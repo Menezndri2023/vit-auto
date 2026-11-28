@@ -11,8 +11,12 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 // Activation des partenaires (§6) et tableau de bord de direction (§13)
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Un numéro distinct par partenaire : l'index unique sur `phone` se reconstruit
+// de façon asynchrone après chaque test, d'où un E11000 intermittent sinon.
+let numeroPartenaire = 0;
 const partenaireComplet = (extra = {}) => createUser({
-  role: "partenaire", firstName: "Karim", lastName: "Alaoui", country: "MA", phone: "+212611111111",
+  role: "partenaire", firstName: "Karim", lastName: "Alaoui", country: "MA",
+  phone: `+2126${String(11111111 + numeroPartenaire++).padStart(8, "0")}`,
   emailVerified: true, validationPartenaire: { statut: "valide" }, ...extra,
 });
 const clientInfo = (u) => ({ firstName: u.firstName, lastName: u.lastName, email: u.email, passportNumber: "P1234567" });
