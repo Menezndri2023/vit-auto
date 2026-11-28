@@ -586,6 +586,14 @@ const bookingSchema = new mongoose.Schema({
     aDecider:     { type: Boolean, default: false },
     calculeLe:    { type: Date, default: null },
     executeLe:    { type: Date, default: null },
+    // Décision de l'équipe (lot 7, 2026-11-28) : remboursement exécuté, ou
+    // classement sans remboursement avec motif. Qui, quoi, combien.
+    // montantExecute cumule aussi une exécution interrompue (échec chez le
+    // prestataire sur un des paiements) pour ne jamais rembourser deux fois.
+    decision:       { type: String, enum: ["rembourse", "aucun", null], default: null },
+    montantExecute: { type: Number, default: null },  // USD
+    motifDecision:  { type: String, default: null, maxlength: 500 },
+    decidePar:      { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
 
   // ── Leasing ───────────────────────────────────────────────

@@ -10,7 +10,7 @@ import Notification from "../models/Notification.js";
 import AuditLog from "../models/AuditLog.js";
 import { initiateCheckout, stripeProvider, waveProvider, orangeMoneyProvider, paydunyaProvider, methodeDisponible, simulationAutorisee, abandonnerCheckout, fournisseurEffectif, fournisseurActivePourPays } from "../services/payment/gateway.js";
 import { traiterUneFois } from "../services/payment/journalEvenements.js";
-import { ecartMontant, toStripeAmount, montantEntier, montantARegler, deviseARegler } from "../services/payment/montants.js";
+import { ecartMontant, toStripeAmount, montantEntier, montantARegler, deviseARegler, arrondiDevise } from "../services/payment/montants.js";
 import { etatReglement, montantPourNature } from "../services/payment/reglement.js";
 import { deviseAnnonce, calculerReglement, DevisError } from "../services/payment/devises.js";
 import { resumeModalites } from "../services/payment/modalites.js";
@@ -306,11 +306,14 @@ async function completePayment(payment, { providerRef, source = payment.method }
     // `transaction.paymentMethod` n'est renseigné que par le workflow partenaire
     // (recordTransaction) : pour un paiement en ligne on retombe sur la méthode
     // réelle du Payment pour que le reçu affiche le bon mode de règlement.
-    // Reçu de la réservation : envoyé quand elle est intégralement réglée.
-    if (!solde) return payment;
-    const bookingForReceipt = booking.transaction?.paymentMethod
-      ? booking
-      : { ...booking.toObject(), transaction: { ...(booking.transaction?.toObject?.() || booking.transaction), paymentMethod: payment.method } };
+    // Lot 7 (2026-11-28) : un reçu pour CHAQUE paiement confirmé — acompte,
+    // solde ou intégral — qui dit ce que ce paiement a réglé et ce qui reste dû.
+    const base = booking.toObject();
+    const bookingForReceipt = {
+      ...base,
+      transaction: booking.transaction?.paymentMethod ? base.transaction : { ...(base.transaction || {}), paymentMethod: payment.method },
+      recuPaiement: recuDuPaiement(payment, etat),
+    };
     dispatch.transactionReceiptReady(bookingForReceipt, booking.clientInfo?.email, booking.client).catch(nonBloquant("paymentController"));
   } else if (type === "serviceRequest" && doc && !doc.isPaid) {
     doc.isPaid = true;
@@ -913,6 +916,62 @@ export const rembourserReservationAdmin = async (req, res) => {
     res.json(result);
   } catch (err) {
     logger.error("rembourserReservationAdmin:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+/**
+ * Contenu du reçu d'un paiement (lot 7) : montant réellement réglé, dans la
+ * devise encaissée, et situation de la réservation ramenée à cette devise au
+ * taux enregistré sur le paiement (montants internes en USD).
+ */
+export function recuDuPaiement(payment, etat) {
+  const devise = deviseARegler(payment);
+  const taux = payment.reglement?.taux;
+  const conv = (x) => arrondiDevise(Number(x || 0) * (taux || 1), taux ? devise : (payment.devise || devise));
+  return {
+    nature: payment.nature || "integral",
+    montant: montantARegler(payment),
+    devise: taux ? devise : (payment.devise || devise),
+    totalDu: conv(etat.totalDu),
+    dejaRegle: conv(etat.regle),
+    reste: conv(etat.reste),
+    methode: payment.method,
+    date: payment.webhookReceivedAt || new Date(),
+    referencePaiement: String(payment._id).slice(-8).toUpperCase(),
+    conversion: payment.reglement?.conversion ? { taux, source: payment.reglement.source || null, deviseTransaction: payment.transaction?.devise || null, montantTransaction: payment.transaction?.montant ?? null } : null,
+  };
+}
+
+// ── ADMIN : remboursements proposés à l'annulation (lot 7, 2026-11-28) ──────
+// GET ?etat=a_decider (défaut) | decides. Montants en USD (unité interne).
+export const listerRemboursementsProposes = async (req, res) => {
+  try {
+    const decides = req.query.etat === "decides";
+    const filtre = { "remboursementPropose.regle": { $gt: 0 }, "remboursementPropose.executeLe": decides ? { $ne: null } : null };
+    const bookings = await Booking.find(filtre)
+      .select("reference type status client montantTotal devise cancelledAt cancelledBy cancelReasonCode cancelReason remboursementPropose modalitesPaiement.mode modalitesPaiement.politiqueAnnulation.libelle")
+      .populate("client", "firstName lastName email")
+      .populate("remboursementPropose.decidePar", "firstName lastName")
+      .sort(decides ? { "remboursementPropose.executeLe": -1 } : { "remboursementPropose.calculeLe": 1 })
+      .limit(200).lean();
+    res.json({ remboursements: bookings });
+  } catch (err) {
+    logger.error("listerRemboursementsProposes:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// POST /booking/:bookingId/refund/classer { motif } : décision « aucun remboursement ».
+export const classerRemboursementAdmin = async (req, res) => {
+  try {
+    const { classerSansRemboursement } = await import("../services/payment/refundService.js");
+    const r = await classerSansRemboursement({ bookingId: req.params.bookingId, motif: req.body?.motif, actorId: req.user._id });
+    if (!r.ok) return res.status(409).json({ message: r.message });
+    await AuditLog.create({ userId: req.user._id, userRole: "admin", action: "booking.refund_declined", resource: "Booking", resourceId: req.params.bookingId, changes: { after: { motif: String(req.body?.motif || "").slice(0, 500) } }, success: true }).catch(nonBloquant("paymentController"));
+    res.json({ ok: true, message: "Proposition close sans remboursement." });
+  } catch (err) {
+    logger.error("classerRemboursementAdmin:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

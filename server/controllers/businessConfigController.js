@@ -5,6 +5,7 @@ import CountryConfig from "../models/CountryConfig.js";
 import DiscountCampaign from "../models/DiscountCampaign.js";
 import { logAction } from "../middleware/auditLog.js";
 import GrilleTarifaire from "../models/GrilleTarifaire.js";
+import { SECTIONS_PAIEMENT, validerSectionPaiement } from "../services/payment/configPaiement.js";
 import { SECTIONS_VERSIONNEES, programmerModification, annulerModification, GrilleError, PREAVIS_JOURS } from "../services/grilleTarifaire.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -57,16 +58,27 @@ export const updatePricingSection = async (req, res) => {
     }
 
     const before = await PricingConfig.findOne({ key: "global" }).select(section).lean();
+    // Réglages de paiement (lot 7, 2026-11-28) : cohérence d'ensemble vérifiée
+    // et valeurs normalisées avant enregistrement (services/payment/configPaiement.js).
+    let valeur = req.body;
+    if (SECTIONS_PAIEMENT.includes(section)) {
+      const r = await validerSectionPaiement(section, req.body, before);
+      if (r.erreurs.length) return res.status(400).json({ message: r.erreurs.join(" "), erreurs: r.erreurs });
+      valeur = r.valeur;
+    }
     const config = await PricingConfig.findOneAndUpdate(
       { key: "global" },
-      { $set: { [section]: req.body, updatedBy: req.user._id } },
+      { $set: { [section]: valeur, updatedBy: req.user._id } },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     await logAction(req, `business_config.pricing.${section}`, "PricingConfig", config._id, {
       before: before?.[section] ?? null, after: config[section],
     });
-    res.json({ config });
+    res.json({ config, message: "Configuration enregistrée." });
   } catch (err) {
+    if (err?.name === "ValidationError" || err?.name === "CastError") {
+      return res.status(400).json({ message: `Valeur refusée : ${Object.values(err.errors || {}).map((e) => e.message).join(" ; ") || err.message}` });
+    }
     logger.error("updatePricingSection:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }

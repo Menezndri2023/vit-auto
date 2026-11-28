@@ -178,9 +178,9 @@ demandes de service (Q6, dernier point) reste en attente.
 | 4 | Fournisseur ChariPay en bac à sable | **BLOQUÉE PAR UN PRESTATAIRE** (clés de test) |
 | 5 | Profil de règlement partenaire, bénéficiaire chez le prestataire (*split*) | **BLOQUÉE PAR UN PRESTATAIRE** (confirmation écrite) |
 | 6 | Frais de service client en ligne distincte (corrige R16), ventilation, frais du prestataire | **TERMINÉE** (§10) |
-| 7 | Écrans | **À FINALISER** : le client voit les modalités et accepte la conversion ; restent les écrans partenaire (choix des modalités), admin (bornes, modèles d'annulation, proposition de remboursement) et le reçu d'acompte |
+| 7 | Écrans | **TERMINÉE** (§11) : réglages de l'exploitant, choix du partenaire, file des remboursements, reçu de chaque paiement |
 | 8 | Annulation, calcul du remboursement, exécution séparés | **TERMINÉE**, barèmes à saisir par l'exploitant (§10) |
-| 9 | Tests de bout en bout en bac à sable et dossier d'activation | **À FINALISER** (après les lots 4 et 7) |
+| 9 | Tests de bout en bout en bac à sable et dossier d'activation | **PRÉPARÉE** (§11) : parcours complet automatisé avec le prestataire simulé, dossier d'activation rédigé ; à rejouer avec ChariPay en bac à sable (lot 4) |
 
 ## 7. Décisions de l'exploitant (28/11) confrontées au code
 
@@ -416,3 +416,61 @@ Le remboursement intégral systématique déclenché par une annulation (R12) es
 - Table d'activation par pays.
 
 Tests : `tests/paiementLots.test.js` (21 cas) et `src/utils/initierPaiement.test.js` (4 cas).
+
+## 11. Lot 7 réalisé et lot 9 préparé (28/11) — aucun effet en production
+
+### Lot 7 — écrans
+
+- **Exploitant** (Configuration métier → « Paiement : acomptes et annulations ») :
+  - bornes d'acompte par service et ouverture des acomptes ;
+  - modèles de politique d'annulation ;
+  - prestataires autorisés par pays.
+
+  Rien n'est prérempli. Le serveur vérifie l'ensemble avant d'enregistrer
+  (`services/payment/configPaiement.js`) : minimum ≤ maximum, codes uniques, paliers distincts,
+  pays et prestataires connus. Une politique déjà choisie par un partenaire se désactive mais ne se
+  supprime pas. Une valeur refusée par le schéma renvoie désormais un 400 lisible, plus une erreur
+  500.
+- **Partenaire** (Mes entreprises → « Modalités de paiement ») :
+  - paiement intégral, ou acompte puis solde, seulement dans les bornes ouvertes ;
+  - moment du solde, politique d'annulation (résumée à l'écran), conditions particulières.
+
+  Le choix s'applique aux réservations futures.
+- **Finance** (onglet Paiements → « Remboursements après annulation ») :
+  - file des propositions à décider ;
+  - exécution du montant proposé ou corrigé (référence exigée pour un remboursement manuel) ;
+  - classement sans remboursement, avec un motif obligatoire.
+
+  La décision enregistre qui a décidé, quand, quel montant et pourquoi (`remboursementPropose.decision`,
+  `montantExecute`, `motifDecision`, `decidePar`). Une décision prise ne s'exécute pas deux fois. Une
+  exécution interrompue chez le prestataire consigne ce qui est déjà parti.
+- **Client** (tableau de bord) :
+  - « Payer l'acompte », puis « Régler le solde » ;
+  - après une annulation, l'état de l'examen du remboursement.
+- **Reçu de chaque paiement** (acompte, solde, intégral), en PDF et par e-mail. Il donne :
+  - le montant réglé, dans la devise encaissée ;
+  - le total dû, le montant réglé à ce jour et le reste à payer, au taux enregistré ;
+  - la conversion acceptée, le cas échéant.
+
+  Avant, aucun reçu ne partait pour un acompte.
+- Liste admin des paiements : nature (acompte ou solde), montant réglé dans la devise du prestataire,
+  frais du prestataire.
+
+### Lot 9 — préparation
+
+- Parcours complet automatisé, avec le prestataire simulé, à travers les points d'entrée réels
+  (`tests/paiementParcoursBacASable.test.js`) :
+  1. bornes et politique saisies par l'exploitant ;
+  2. choix du partenaire, refusé hors bornes ;
+  3. modalités figées sur la réservation ;
+  4. acompte, puis solde, avec deux reçus ;
+  5. annulation par le partenaire et proposition à 100 % ;
+  6. exécution par la finance.
+- Dossier d'activation : `docs/paiement-dossier-activation.md` (préalables, réglages, interrupteurs,
+  11 essais en bac à sable, ouverture pays par pays, retour arrière).
+
+Reste, pour clore le lot 9 : rejouer ces essais avec les clés de test ChariPay (lot 4), une fois
+les préalables levés.
+
+Tests : `tests/paiementLot7.test.js` (12 cas), `tests/paiementParcoursBacASable.test.js` (1 parcours),
+`src/pages/screens.paiementLot7.render.test.jsx` (3 écrans).

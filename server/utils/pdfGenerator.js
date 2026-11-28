@@ -394,15 +394,29 @@ export function buildOnboardingPDFBuffer(content, docTitle, ref, signatureBlock 
 // ══════════════════════════════════════════════════════════════════════════════
 // 4. REÇU DE PAIEMENT
 // ══════════════════════════════════════════════════════════════════════════════
+// Reçu d'un paiement en ligne précis (lot 7, 2026-11-28) : acompte, solde ou
+// intégral — voir paymentController.recuDuPaiement. Absent pour un règlement
+// enregistré par le partenaire (espèces) : reçu de la commande, comme avant.
+const TITRES_RECU = { acompte: "REÇU D'ACOMPTE", solde: "REÇU DE SOLDE", integral: "REÇU DE PAIEMENT" };
+const LIBELLES_NATURE = { acompte: "Acompte", solde: "Solde", integral: "Paiement intégral" };
+
 function drawReceipt(doc, booking) {
   const ref = booking.reference || `VIT-REC-${Date.now()}`;
+  const recu = booking.recuPaiement || null;
 
-  header(doc, "REÇU DE PAIEMENT", ref);
+  header(doc, recu ? (TITRES_RECU[recu.nature] || TITRES_RECU.integral) : "REÇU DE PAIEMENT", ref);
 
   section(doc, "Transaction");
   row(doc, "Référence",      ref);
-  row(doc, "Date",           fmtDate(booking.paidAt || booking.updatedAt));
-  row(doc, "Statut",         booking.status === "completed" ? "✅ Payé" : "⏳ En attente");
+  if (recu) {
+    row(doc, "Paiement n°",  recu.referencePaiement || "—");
+    row(doc, "Date",         fmtDate(recu.date));
+    row(doc, "Nature",       LIBELLES_NATURE[recu.nature] || recu.nature);
+    row(doc, "Statut",       Number(recu.reste) > 0 ? "Réglé partiellement — solde à venir" : "Intégralement réglé");
+  } else {
+    row(doc, "Date",         fmtDate(booking.paidAt || booking.updatedAt));
+    row(doc, "Statut",       booking.status === "completed" ? "✅ Payé" : "⏳ En attente");
+  }
   row(doc, "Mode de paiement", PAYMENT_METHOD_LABELS[booking.transaction?.paymentMethod || booking.paidWith] || booking.transaction?.paymentMethod || booking.paidWith || "—");
   doc.moveDown();
 
@@ -430,7 +444,19 @@ function drawReceipt(doc, booking) {
   }
   doc.moveDown();
 
-  bandeau(doc, { hauteur: 40, taille: 14, gauche: "MONTANT TOTAL :", droite: fmtAmount(booking.montantTotal, booking.devise) });
+  if (recu) {
+    section(doc, "Règlement");
+    row(doc, "Total dû", fmtAmount(recu.totalDu, recu.devise));
+    row(doc, "Réglé à ce jour", fmtAmount(recu.dejaRegle, recu.devise));
+    row(doc, "Reste à payer", Number(recu.reste) > 0 ? fmtAmount(recu.reste, recu.devise) : `0 ${recu.devise}`, true);
+    if (recu.conversion?.taux) {
+      row(doc, "Conversion", `${recu.conversion.montantTransaction != null ? `${fmtAmount(recu.conversion.montantTransaction, recu.conversion.deviseTransaction)} → ` : ""}${fmtAmount(recu.montant, recu.devise)} (taux ${recu.conversion.taux}${recu.conversion.source ? `, source : ${recu.conversion.source}` : ""}), acceptée par le client`);
+    }
+    doc.moveDown();
+    bandeau(doc, { hauteur: 40, taille: 14, gauche: `${(LIBELLES_NATURE[recu.nature] || "Montant").toUpperCase()} RÉGLÉ :`, droite: fmtAmount(recu.montant, recu.devise) });
+  } else {
+    bandeau(doc, { hauteur: 40, taille: 14, gauche: "MONTANT TOTAL :", droite: fmtAmount(booking.montantTotal, booking.devise) });
+  }
 
   footer(doc);
 }

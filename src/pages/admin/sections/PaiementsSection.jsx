@@ -1,5 +1,6 @@
 import { PLAN_TIER_LABELS } from "../shared.jsx";
 import { PaymentsSection } from "./PaymentsSection.jsx";
+import { RemboursementsSection } from "./RemboursementsSection.jsx";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, CreditCard, Ticket, XCircle, Gift } from "lucide-react";
 
@@ -12,6 +13,7 @@ export default function PaiementsSection({
 }) {
   return (
     <div className={styles.tabContent}>
+      <RemboursementsSection headers={headers} />
       <PaymentsSection headers={headers} />
       <div className={styles.uiEnteteSection}>
         <h2 className={styles.uiTitre}>

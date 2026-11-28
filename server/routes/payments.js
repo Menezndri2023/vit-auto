@@ -42,6 +42,9 @@ router.post("/:id/refund",                vid, authenticate, authorizeAdmin, req
 // tous les paiements de la réservation (acompte et solde).
 router.patch("/:id/frais-prestataire",     vid, authenticate, authorizeAdmin, requireAdminScope("finance"), paymentController.enregistrerFraisPrestataire);
 router.post("/booking/:bookingId/refund",  validateObjectId("bookingId"), authenticate, authorizeAdmin, requireAdminScope("finance"), paymentController.rembourserReservationAdmin);
+// Lot 7 : file des propositions à décider, et décision « aucun remboursement ».
+router.get("/admin/remboursements-proposes", authenticate, authorizeAdmin, requireAdminScope("finance"), paymentController.listerRemboursementsProposes);
+router.post("/booking/:bookingId/refund/classer", validateObjectId("bookingId"), authenticate, authorizeAdmin, requireAdminScope("finance"), paymentController.classerRemboursementAdmin);
 
 // Orange Money ne nécessite pas le corps brut (pas de vérification HMAC) —
 // passe par le parsing JSON normal. Stripe et Wave, eux, ont besoin du corps

@@ -5,6 +5,7 @@ import { useCurrency } from "../../context/CurrencyContext";
 import { geocodeAddress } from "../../utils/geo";
 import { Baby, Banknote, Building2, Car, Globe, IdCard, MapPin, Navigation, Phone, Plane, Route, Shield, Store, Truck, UserRound, Users } from "lucide-react";
 import styles from "./PartnerBusinessManager.module.css";
+import ModalitesPaiementPartenaire from "./ModalitesPaiementPartenaire";
 
 // Booking Engine — Éligibilité (2026-09) — voir server/services/eligibilityEngine.js.
 // Chaînes vides pour les champs numériques (pas 0/null) pour que les <input
@@ -73,6 +74,7 @@ const PartnerBusinessManager = () => {
   const [editingId, setEditingId]   = useState(null);
   const [form, setForm]             = useState(EMPTY_FORM);
   const [saving, setSaving]         = useState(false);
+  const [modalitesId, setModalitesId] = useState(null); // entreprise dont les modalités de paiement sont ouvertes
 
   const load = async () => {
     try {
@@ -233,11 +235,17 @@ const PartnerBusinessManager = () => {
                 <button className={styles.linkBtn} onClick={() => handleSetDefault(b)}>Définir par défaut</button>
               )}
               <button className={styles.linkBtn} onClick={() => openEdit(b)}>Modifier</button>
+              <button className={styles.linkBtn} aria-expanded={modalitesId === b._id}
+                onClick={() => setModalitesId((id) => (id === b._id ? null : b._id))}>Modalités de paiement</button>
               <button className={styles.linkBtnDanger} onClick={() => handleDelete(b)}>Supprimer</button>
             </div>
           </div>
         ))}
       </div>
+
+      {modalitesId && businesses.some((b) => b._id === modalitesId) && (
+        <ModalitesPaiementPartenaire business={businesses.find((b) => b._id === modalitesId)} onEnregistre={load} />
+      )}
 
       {showForm && (
         <div className={styles.formCard}>

@@ -1,5 +1,6 @@
 import { Badge } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
+import PaiementConfigSection from "./PaiementConfigSection.jsx";
 import { Banknote, Car, Globe, Pencil, Receipt, Rocket, Settings, Star, Ticket, Trash2, Wrench, ArrowLeftRight, Crown, Megaphone } from "lucide-react";
 
 // Onglet « Configuration métier » (Finance) — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
@@ -29,6 +30,7 @@ export default function BusinessConfigSection({
           ["currencies", "Devises & Pays"],
           ["services_ads", "Services & Publicités"],
           ["discounts", "Codes promo"],
+          ["paiement", "Paiement : acomptes et annulations"],
         ].map(([key, label]) => (
           <button key={key} onClick={() => setBizSubTab(key)}
             style={{
@@ -411,6 +413,10 @@ export default function BusinessConfigSection({
                 </button>
               </div>
             </>
+          )}
+
+          {bizSubTab === "paiement" && (
+            <PaiementConfigSection bizConfig={bizConfig} bizSaving={bizSaving} savePricingSection={savePricingSection} />
           )}
 
           {bizSubTab === "discounts" && (

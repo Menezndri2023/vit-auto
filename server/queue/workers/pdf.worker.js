@@ -124,11 +124,12 @@ export async function processPdfJob(job) {
       if (sendEmail && clientEmail) {
         await sendEmailOrThrow({
           to: clientEmail,
-          subject: `VIT AUTO — Reçu de paiement ${booking?.reference || ""}`,
+          subject: `VIT AUTO — ${booking?.recuPaiement?.nature === "acompte" ? "Reçu d'acompte" : booking?.recuPaiement?.nature === "solde" ? "Reçu de solde" : "Reçu de paiement"} ${booking?.reference || ""}`,
           template: "payment_receipt",
           data: {
             firstName:  booking?.clientInfo?.firstName,
             vehicleName: booking?.vehicle?.title,
+            recu: booking?.recuPaiement || null,
             booking: {
               reference:     booking?.reference,
               montantTotal:  booking?.montantTotal,

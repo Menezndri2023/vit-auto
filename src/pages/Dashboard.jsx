@@ -123,6 +123,10 @@ const normalizeBooking = (b) => {
     paidWith:      b.payment?.method,
     isPaid:        b.isPaid,
     paidAt:        b.paidAt,
+    // Lot 7 (2026-11-28) : acompte réglé, modalités acceptées, remboursement après annulation.
+    acompteRegleLe: b.acompteRegleLe || null,
+    modeReglement:  b.modalitesPaiement?.mode || null,
+    remboursement:  b.remboursementPropose?.regle > 0 ? b.remboursementPropose : null,
     transaction:   b.transaction,
     clientValidation: b.clientValidation,
     devise:        b.devise || "USD",
@@ -1594,8 +1598,22 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       <div className={styles.cardActions}>
         {!booking.isPaid && booking.status !== "cancelled" && ONLINE_PAY_METHODS.includes(booking.paidWith) && (
           <button className={styles.btnContract} onClick={handlePayNow} disabled={payingNow}>
-            💳 {payingNow ? "Redirection…" : "Payer maintenant"}
+            💳 {payingNow ? "Redirection…" : booking.acompteRegleLe ? "Régler le solde" : booking.modeReglement === "acompte" ? "Payer l'acompte" : "Payer maintenant"}
           </button>
+        )}
+        {booking.acompteRegleLe && !booking.isPaid && booking.status !== "cancelled" && (
+          <p style={{ flexBasis: "100%", margin: 0, fontSize: ".8rem", color: "#64748b" }}>
+            Acompte réglé le {new Date(booking.acompteRegleLe).toLocaleDateString("fr-FR")} — le solde reste à régler selon les modalités acceptées.
+          </p>
+        )}
+        {booking.status === "cancelled" && booking.remboursement && (
+          <p role="status" style={{ flexBasis: "100%", margin: 0, fontSize: ".8rem", color: "#64748b" }}>
+            {booking.remboursement.decision === "rembourse"
+              ? `Remboursement effectué le ${new Date(booking.remboursement.executeLe).toLocaleDateString("fr-FR")}.`
+              : booking.remboursement.decision === "aucun"
+                ? "Remboursement examiné : aucun remboursement selon les conditions acceptées. Contactez le support pour toute question."
+                : "Remboursement en cours d'examen par l'équipe VIT AUTO, d'après les conditions d'annulation acceptées à la réservation."}
+          </p>
         )}
         {booking.vehicleId && (
           <Link to={`/vehicle/${booking.vehicleId}`} className={styles.btnSecondary}>

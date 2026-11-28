@@ -247,6 +247,8 @@ export async function rembourserReservation({ bookingId, montant, reason, actorI
   if (!booking) return { ok: false, message: "Réservation introuvable." };
   const voulu = Math.round(Number(montant ?? booking.remboursementPropose?.montant) * 100) / 100;
   if (!(voulu > 0)) return { ok: false, message: "Montant de remboursement à fixer (aucune proposition chiffrée)." };
+  if (booking.remboursementPropose?.executeLe) return { ok: false, message: "La décision de remboursement de cette réservation est déjà prise." };
+  const dejaFait = Number(booking.remboursementPropose?.montantExecute || 0);
 
   const paiements = await Payment.find({ booking: booking._id, status: { $in: ["completed", "partially_refunded"] } }).sort({ createdAt: -1 });
   const disponible = Math.round(paiements.reduce((s, p) => s + p.amount - (p.refundedAmount || 0), 0) * 100) / 100;
@@ -261,10 +263,42 @@ export async function rembourserReservation({ bookingId, montant, reason, actorI
     const r = await refundPayment({ paymentId: p._id, amount: part, reason, actorId, actorType: "ADMIN", preuve });
     details.push({ paymentId: p._id, nature: p.nature, montant: part, ok: r.ok, automatic: r.automatic, message: r.message });
     if (!r.ok) {
-      return { ok: false, rembourse: Math.round((voulu - reste) * 100) / 100, details, message: r.message, preuveRequise: r.preuveRequise };
+      const fait = Math.round((voulu - reste) * 100) / 100;
+      // Exécution interrompue : ce qui est déjà parti est consigné, la
+      // proposition reste ouverte pour le reste (aucun double remboursement).
+      if (fait > 0) await Booking.updateOne({ _id: booking._id }, { $set: { "remboursementPropose.montantExecute": dejaFait + fait } });
+      return { ok: false, rembourse: fait, details, message: r.message, preuveRequise: r.preuveRequise };
     }
     reste = Math.round((reste - part) * 100) / 100;
   }
-  await Booking.updateOne({ _id: booking._id }, { $set: { "remboursementPropose.executeLe": new Date() } });
+  await Booking.updateOne({ _id: booking._id }, { $set: {
+    "remboursementPropose.executeLe": new Date(),
+    "remboursementPropose.decision": "rembourse",
+    "remboursementPropose.montantExecute": Math.round((dejaFait + voulu) * 100) / 100,
+    "remboursementPropose.motifDecision": reason ? String(reason).slice(0, 500) : null,
+    "remboursementPropose.decidePar": actorId || null,
+  } });
   return { ok: true, rembourse: voulu, details };
+}
+
+/**
+ * Décision « aucun remboursement » (lot 7) : la proposition est close sans
+ * mouvement d'argent, avec un motif obligatoire (politique à 0 %, prestation
+ * consommée, accord amiable déjà réglé hors plateforme…).
+ */
+export async function classerSansRemboursement({ bookingId, motif, actorId }) {
+  const { default: Booking } = await import("../../models/Booking.js");
+  const texte = String(motif || "").trim();
+  if (texte.length < 5) return { ok: false, message: "Indiquez le motif de la décision (5 caractères au moins)." };
+  const r = await Booking.updateOne(
+    { _id: bookingId, "remboursementPropose.regle": { $gt: 0 }, "remboursementPropose.executeLe": null },
+    { $set: {
+      "remboursementPropose.executeLe": new Date(),
+      "remboursementPropose.decision": "aucun",
+      "remboursementPropose.motifDecision": texte.slice(0, 500),
+      "remboursementPropose.decidePar": actorId || null,
+    } },
+  );
+  if (!r.matchedCount) return { ok: false, message: "Aucune proposition de remboursement en attente pour cette réservation." };
+  return { ok: true };
 }

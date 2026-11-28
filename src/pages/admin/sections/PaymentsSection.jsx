@@ -87,6 +87,11 @@ export function PaymentsSection({ headers }) {
                     <td>{cible(p)}</td>
                     <td style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
                       {Number(p.amount || 0).toLocaleString("fr-FR")} {p.devise}
+                      {(p.nature === "acompte" || p.nature === "solde") && <span style={{ color: "#6366f1", fontWeight: 600 }}> · {p.nature === "acompte" ? "acompte" : "solde"}</span>}
+                      {p.reglement?.devise && p.reglement.devise !== p.devise && (
+                        <div style={{ color: "#64748b", fontWeight: 500 }}>réglé : {Number(p.reglement.montant || 0).toLocaleString("fr-FR")} {p.reglement.devise}{p.reglement.conversion ? " (conversion acceptée)" : ""}</div>
+                      )}
+                      {p.fraisPrestataire?.montant > 0 && <div style={{ color: "#64748b", fontWeight: 500 }}>frais prestataire (VIT GLOBAL) : {p.fraisPrestataire.montant.toLocaleString("fr-FR")} {p.fraisPrestataire.devise || ""}</div>}
                       {p.refundedAmount > 0 && <div style={{ color: "#64748b", fontWeight: 500 }}>remboursé : {p.refundedAmount.toLocaleString("fr-FR")}</div>}
                       {(p.remboursements || []).map((r, i) => (
                         <div key={i} style={{ color: "#64748b", fontSize: ".75rem" }}>

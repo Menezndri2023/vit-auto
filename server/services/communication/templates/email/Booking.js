@@ -99,36 +99,55 @@ export function newBookingPartnerTemplate({ partnerName, clientName, booking, ve
   });
 }
 
-export function paymentReceiptTemplate({ firstName, vehicleName, booking, downloadUrl, country }, trackingPixel = "") {
+export function paymentReceiptTemplate({ firstName, vehicleName, booking, recu, downloadUrl, country }, trackingPixel = "") {
   const { reference, montantTotal, devise = "XOF", paymentMethod } = booking || {};
   const methodLabels = {
     cash: "Espèces sur place", card: "Carte bancaire", orange_money: "Orange Money",
     wave: "Wave", mtn: "MTN Money", moov: "Moov Money", virement: "Virement bancaire",
   };
   const safeVehicleName = escapeHtml(vehicleName);
-
-  const body = `
-    ${heroSection("Paiement confirmé ✅", "Votre reçu est joint à cet email", "🧾")}
-    ${greeting(firstName)}
-    <p style="font-size:14px;color:${BRAND.muted};line-height:1.7;margin:0 0 20px">
-      Votre transaction pour <strong>${safeVehicleName || "votre véhicule"}</strong> a bien été réglée. Vous trouverez le reçu de paiement au format PDF en pièce jointe.
-    </p>
-
-    ${dataTable([
+  const fmt = (n, d) => `${Number(n || 0).toLocaleString("fr-FR")} ${escapeHtml(d || "")}`;
+  // Lot 7 (2026-11-28) : reçu d'un paiement précis — acompte, solde ou intégral.
+  const partiel = recu && Number(recu.reste) > 0;
+  const titre = recu?.nature === "acompte" ? "Acompte confirmé ✅" : "Paiement confirmé ✅";
+  const lignes = recu
+    ? [
+      ["Référence", escapeHtml(reference) || "—", true],
+      ["Prestation", safeVehicleName || "—"],
+      ["Mode de paiement", methodLabels[recu.methode] || escapeHtml(recu.methode) || "—"],
+      [recu.nature === "acompte" ? "Acompte réglé" : recu.nature === "solde" ? "Solde réglé" : "Montant réglé", fmt(recu.montant, recu.devise), true],
+      ["Total dû", fmt(recu.totalDu, recu.devise)],
+      ["Reste à payer", fmt(recu.reste, recu.devise), partiel],
+      ["Statut", partiel ? badge("Solde à venir", BRAND.warning || "#d97706") : badge("Payé", BRAND.success)],
+    ]
+    : [
       ["Référence", escapeHtml(reference) || "—", true],
       ["Véhicule", safeVehicleName || "—"],
       ["Mode de paiement", methodLabels[paymentMethod] || paymentMethod || "—"],
       ["Montant total", `${Number(montantTotal || 0).toLocaleString("fr-FR")} ${devise}`, true],
       ["Statut", badge("Payé", BRAND.success)],
-    ])}
+    ];
+
+  const body = `
+    ${heroSection(titre, "Votre reçu est joint à cet email", "🧾")}
+    ${greeting(firstName)}
+    <p style="font-size:14px;color:${BRAND.muted};line-height:1.7;margin:0 0 20px">
+      ${partiel
+        ? `Votre acompte pour <strong>${safeVehicleName || "votre réservation"}</strong> est bien reçu. Le solde reste à régler selon les modalités acceptées à la réservation. Le reçu est joint au format PDF.`
+        : `Votre transaction pour <strong>${safeVehicleName || "votre véhicule"}</strong> a bien été réglée. Vous trouverez le reçu de paiement au format PDF en pièce jointe.`}
+    </p>
+
+    ${dataTable(lignes)}
 
     ${downloadUrl ? btn("Voir ma réservation", downloadUrl, "primary") : ""}
     ${signature()}
     ${trackingPixel}
   `;
   return baseEmail({
-    title: "Reçu de paiement",
-    preheader: `Reçu ${escapeHtml(reference)} — ${Number(montantTotal || 0).toLocaleString("fr-FR")} ${devise}`,
+    title: recu?.nature === "acompte" ? "Reçu d'acompte" : "Reçu de paiement",
+    preheader: recu
+      ? `Reçu ${escapeHtml(reference)} — ${fmt(recu.montant, recu.devise)}`
+      : `Reçu ${escapeHtml(reference)} — ${Number(montantTotal || 0).toLocaleString("fr-FR")} ${devise}`,
     body,
     country,
   });
