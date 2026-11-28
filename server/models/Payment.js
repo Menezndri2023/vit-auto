@@ -37,8 +37,19 @@ const paymentSchema = new mongoose.Schema({
   // voir refundedAmount ci-dessous et server/services/payment/refundService.js.
   status: {
     type: String,
-    enum: ["pending", "completed", "failed", "refunded", "partially_refunded"],
+    // "expired" (2026-11-28) : tentative abandonnée par le client (autre moyen
+    // de paiement, montant modifié, page restée ouverte trop longtemps) —
+    // remplacée par une nouvelle tentative, voir paymentController.initiatePayment.
+    enum: ["pending", "completed", "failed", "refunded", "partially_refunded", "expired"],
     default: "pending",
+  },
+  expireLe: { type: Date, default: null },
+  // Règlement reçu APRÈS l'abandon de la tentative alors qu'une autre était
+  // déjà active : argent réellement reçu, doublon possible — l'équipe est
+  // alertée et décide (remboursement avec preuve, refundService.js).
+  encaissementTardif: {
+    recuLe:    { type: Date, default: null },
+    reference: { type: String, default: null },
   },
 
   // ── Référence externe (ID transaction/session opérateur) ──
@@ -100,6 +111,11 @@ const paymentSchema = new mongoose.Schema({
       enregistrePar:  { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
       enregistreLe:   { type: Date, default: Date.now },
       motif:          { type: String, default: null, maxlength: 500 },
+      // Statut chez le prestataire (2026-11-28) : un remboursement Stripe peut
+      // rester « en_attente » puis échouer. Le montant en attente est déjà
+      // compté dans refundedAmount (aucun second remboursement possible) et en
+      // est retiré si le prestataire annonce l'échec.
+      statut:         { type: String, enum: ["effectue", "en_attente", "echoue"], default: "effectue" },
     }],
     default: [],
   },

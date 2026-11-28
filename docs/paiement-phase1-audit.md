@@ -1,7 +1,8 @@
 # Système de paiement VIT AUTO — Phase 1 : audit de l'existant
 
 Base auditée : `main` = `8ae88de` (identique à la production), 28 novembre 2026.
-Aucun code modifié pendant cette phase.
+Aucun code modifié pendant la phase 1. Mis à jour le même jour avec les décisions de l'exploitant
+(§7) et le lot 0 réalisé (§9).
 
 ## 0. Synthèse en cinq points
 
@@ -94,8 +95,12 @@ Aucun code modifié pendant cette phase.
 | R9 | Fonctionnel | Aucun fournisseur actuel n'encaisse en MAD, alors que le Maroc est le marché prioritaire. | `providers/*` |
 | R10 | Fonctionnel | Le choix du fournisseur dépend du seul moyen de paiement, pas du pays, de la devise ni du service. | `gateway.fournisseurPour` |
 | R11 | Fonctionnel | Pièces détachées : aucun paiement en ligne. L'acompte d'import est seulement noté reçu à la main (`depositReceivedAt`). | `PartOrder.jsx`, `bookingController` |
-| R12 | Métier | Annulation par le client d'une réservation payée : remboursement **intégral** tenté, sans règle de délai ni de frais. La politique d'annulation d'une annonce est un **texte libre** (`Vehicle.cancellationPolicy`). | `cancelBookingByClient` |
+| R12 | Métier | Annulation d'une réservation payée (par le client **ou** le partenaire) : `refundPayment` est appelé pour le **montant intégral**, sans règle de délai ni de frais. Depuis le 31/10, ce remboursement est neutralisé tant que l'encaissement pour tiers est fermé (l'équipe est alertée et décide), mais il redeviendrait intégral et automatique à l'ouverture. La politique d'annulation d'une annonce est un **texte libre** (`Vehicle.cancellationPolicy`). | `cancelBookingByClient`, `updateBookingStatus`, `refundService.js` |
 | R13 | Contractuel | Les Conditions partenaires annoncent des frais de service client de 0,5 % (min. 1 $, max. 25 $), suspendus dans le code depuis b891fca. | `ConditionsPartenaires.jsx:140` |
+| R15 | Haute | Wave et Orange Money reçoivent le montant **en USD arrondi à l'unité**, avec la devise `USD` : Wave n'encaisse qu'en XOF, et 45,50 $ deviendrait 46 $. Seul PayDunya convertit. | `waveProvider`, `orangeMoneyProvider` |
+| R16 | Contractuel | Les frais de service client (0,5 %) sont **retirés de la part du partenaire** (`partnerPayout = total − commission − frais`) au lieu d'être une ligne à la charge du client. Sans effet aujourd'hui (frais suspendus), contraire à la décision Q7. | `bookingController` (4 calculs de `partnerPayout`) |
+| R17 | Moyenne | Webhook Wave : le code lisait la session **à plat**, alors que Wave l'enveloppe dans `{ id, type, data }` (documentation publique). Une vraie notification n'aurait jamais été rattachée à son paiement. À confirmer en bac à sable. | `waveWebhook` |
+| R18 | Moyenne | Un échec annoncé en retard pouvait faire passer un paiement **remboursé** à « échoué ». | `failPayment` |
 | R14 | Dette | `Wallet` et `WalletTransaction` sont inutilisés. Ne pas les réactiver par défaut : un portefeuille interne qui détient des soldes de partenaires est un encaissement pour compte de tiers. | `models/` |
 
 ## 4. Prestataires : ce qui est public, ce qui reste à confirmer
@@ -159,35 +164,136 @@ Principe : **étendre, pas remplacer.** Aucun nouveau système de paiement ni se
    `encaissementPourTiersOuvert()`. On ajoute seulement une condition : le fournisseur doit déclarer
    le *split* et le bénéficiaire doit être activé chez lui.
 
-## 6. Plan de modification minimal proposé (à valider)
+## 6. Plan de modification révisé (décisions du 28/11 intégrées)
 
-| Lot | Contenu | Dépend d'une décision ? | Change le comportement en production ? |
+| Lot | Contenu | État | Validation nécessaire avant de commencer |
 |---|---|---|---|
-| 0 | Corriger R1 à R4 : contrôle montant et devise sur Stripe et Wave ; remboursement « en attente » jusqu'à confirmation du prestataire ; journal d'événements idempotent ; expiration des paiements en attente | Non | Non (paiements fermés) |
-| 1 | Paiements multiples (nature, index, reste à payer calculé) + migration (`runOnceMigration`) : paiements existants → `integral` | Non | Non |
-| 2 | Acompte configurable par service dans la configuration tarifaire existante (`PricingConfig`), et pièces branchées sur `piece.depositPercent` | **Oui : Q2** | Non |
-| 3 | Capacités et routage multi-fournisseurs dans `gateway.js` + table d'activation par pays | Non | Non |
-| 4 | Fournisseur ChariPay en bac à sable | Contrat ChariPay (clés de test) | Non |
-| 5 | Profil de règlement partenaire et KYB prestataire | **Oui : Q1** | Non |
-| 6 | Registre par nature de mouvement + frais du prestataire | **Oui : Q5** | Non |
-| 7 | Écrans : solde à régler et historique (client), paiement des pièces, vue des règlements (partenaire), filtres et journal (admin), dans les écrans existants | Q2, Q3 | Non tant que les interrupteurs restent fermés |
-| 8 | Règles d'annulation et de remboursement structurées | **Oui : Q3** | Oui, une fois activées |
-| 9 | Tests (fonctionnels, sécurité, cohérence financière, non-régression) et dossier d'activation en production | Non | Non |
+| 0 | Corrections R1–R4, R17, R18 ; périmètre du paiement verrouillé (Q6) | **TERMINÉ** (§9), non poussé | — |
+| 1 | Plusieurs paiements par réservation : `Payment.nature` (`integral` / `acompte` / `solde`), index « un paiement actif par réservation et par nature », reste à payer **calculé** ; migration `runOnceMigration` (paiements existants → `integral`) | À FINALISER | **Oui : structurel** (index et modèle) |
+| 2 | Modalités de paiement **choisies par le partenaire** dans des **bornes fixées par VIT AUTO** (Q2) : bornes dans `PricingConfig` (existant), choix du partenaire dans `PartnerBusiness` (à côté de `rentalPolicy`) et par annonce ; conditions **figées sur la réservation** et affichées avant confirmation. Réutilise `SparePart.importInfo.depositPercent` pour les pièces. | NON IMPLÉMENTÉE | **Oui : structurel + bornes à fixer** |
+| 3 | Capacités et routage des prestataires dans `gateway.js` (pays × devise × service × capacité) ; devise de l'annonce comme devise de transaction (Q4) | À FINALISER | **Oui : structurel** |
+| 4 | Fournisseur ChariPay en bac à sable | BLOQUÉE PAR UN PRESTATAIRE (clés de test) | Clés de test ChariPay |
+| 5 | Profil de règlement partenaire et identifiant de bénéficiaire chez le prestataire (préparation du *split*, Q1) | BLOQUÉE PAR UN PRESTATAIRE | Confirmation écrite du *split* |
+| 6 | Registre par nature de mouvement ; frais du prestataire enregistrés à part, à la charge de VIT GLOBAL (Q5) ; frais de service client en ligne distincte (Q7, corrige R16) | NON IMPLÉMENTÉE | **Oui : structurel** |
+| 7 | Écrans existants : reste à payer et historique (client), paiement des pièces, règlements (partenaire), journal et filtres (admin) | NON IMPLÉMENTÉE | Après les lots 1, 2 et 6 |
+| 8 | Annulation, calcul du remboursement et exécution **séparés** (Q3) ; suppression du remboursement intégral systématique (R12) | NON IMPLÉMENTÉE | **Oui : règles à valider** (§7, Q3) |
+| 9 | Tests de bout en bout en bac à sable et dossier d'activation | NON IMPLÉMENTÉE | — |
 
-Les lots 0, 1 et 3 peuvent démarrer dès ton accord. Ils ne changent rien pour les utilisateurs
-tant que les interrupteurs restent fermés.
+Ordre proposé : 1 → 3 → 6 → 2 → 8 → 7, puis 4 et 5 dès que les prestataires répondent.
 
-## 7. Décisions à prendre avant les changements structurels
+## 7. Décisions de l'exploitant (28/11) confrontées au code
 
-| # | Question | Pourquoi |
-|---|---|---|
-| Q1 | **Circuit de l'argent.** (a) *Split* chez un prestataire : bloqué tant qu'aucun ne le confirme par écrit. (b) En ligne, le client ne paie que la **commission de VIT AUTO** (revenu propre, déjà autorisé) et règle le reste au partenaire : cela règle aussi le recouvrement des commissions, mais modifie les CGV et demande l'avis du juriste. (c) Tout construire en bac à sable et garder l'encaissement fermé. | Règle du 31/10 et §5 de la mission |
-| Q2 | Taux d'acompte et échéance du solde **par service** (location, chauffeur, loisirs, pièces). | Aucune valeur n'existe (sauf pièces importées, réglé par le vendeur) |
-| Q3 | Règles d'annulation et de remboursement par service (délais, retenues). | Seul un texte libre existe ; l'annulation rembourse aujourd'hui tout |
-| Q4 | Devise d'encaissement : celle de l'annonce (MAD, EUR…) ou une conversion ? | Montants stockés en USD, prix saisis en devise locale |
-| Q5 | Qui supporte les frais du prestataire : VIT AUTO, le partenaire ou le client ? | Aucune règle |
-| Q6 | Leasing et demandes de service ou d'assurance (déjà payables en ligne dans le code) : dans le périmètre ? | Non cités par la mission |
-| Q7 | Clause « frais de service client 0,5 % » : la retirer ou la marquer suspendue ? | R13 |
+### Q1 — Circuit financier : bac à sable seulement, *split* préparé, modèle « part VIT AUTO » à étudier
+
+- **Existant conforme** : `PAYMENTS_ENABLED` et `ENCAISSEMENT_TIERS_AUTORISE` fermés en production ;
+  simulateur interdit en production ; aucune redistribution (`Wallet` inutilisé).
+- **Divergence** : aucune donnée de bénéficiaire (R8) ; aucun fournisseur ne déclare de capacité.
+- **Modification minimale** : lots 3 et 5. Le *split* ne sera déclaré « disponible » qu'avec une
+  confirmation écrite **et** un essai réussi en bac à sable.
+- **Modèle alternatif** (le client paie en ligne la seule part de VIT AUTO) : techniquement, c'est un
+  paiement de `nature` « commission » (lot 1). **À valider par le juriste** et suppose une
+  modification des CGV et des Conditions partenaires. Non développé avant cet avis.
+
+### Q2 — Acompte et solde : liberté du partenaire dans les bornes de VIT AUTO
+
+- **Existant** :
+  - pièces importées : `SparePart.importInfo.depositPercent`, choisi par le vendeur (0–100, 50 par
+    défaut), recopié sur la commande (`Booking.piece.depositPercent` / `depositUSD`) ;
+  - exportateurs : `PartnerOnboarding.commercialTerms.depositPercentage` / `depositTiming`
+    (Import/Export, hors périmètre) ;
+  - chauffeurs au mois : échéancier `Booking.chauffeur.contrat.echeances` ;
+  - location : `PartnerBusiness.rentalPolicy` existe (âge, permis, caution), **sans** acompte.
+- **Divergence** : aucune borne centrale ; aucune modalité pour la location, les chauffeurs à
+  l'heure ou à la journée, ni les activités ; un seul paiement par réservation (R5).
+- **Modification minimale** : lot 1, puis lot 2. Les bornes vont dans `PricingConfig`. Le choix du
+  partenaire va dans `PartnerBusiness` et peut être précisé par annonce. Les modalités sont figées sur
+  la réservation comme la commission (`commissionFigee`).
+- **À fixer par l'exploitant** : les bornes elles-mêmes (acompte minimal et maximal, montant minimal,
+  dernier moment possible pour le solde). Je n'invente aucune valeur.
+
+### Q3 — Annulations et remboursements
+
+- **Existant** :
+  - motifs d'annulation codifiés pour le client et le partenaire
+    (`constants/bookingCancelReasons.js`), y compris l'annulation automatique faute de réponse du
+    partenaire ;
+  - `refundService` est le point d'entrée unique : partiel ou total, avec une preuve, sans double
+    remboursement ;
+  - l'administrateur décide quand l'encaissement pour tiers est fermé.
+- **Divergences** :
+  - remboursement **intégral** appelé à chaque annulation d'une réservation payée (R12) ;
+  - aucun motif « annulation par VIT AUTO », « prestation commencée » ou « solde non réglé » ;
+  - politique d'annulation en texte libre.
+- **Modification minimale (lot 8)** :
+  - l'annulation **calcule** un montant remboursable à partir des conditions figées sur la
+    réservation et l'enregistre comme une **proposition** ;
+  - l'exécution reste `refundService`, déclenchée par une décision ;
+  - les appels qui remboursent tout aujourd'hui sont remplacés par cette proposition.
+- **À valider** : le barème de chaque cas (client, partenaire, VIT AUTO, indisponibilité, prestation
+  commencée, solde impayé). Le seul texte existant est la politique libre de chaque annonce. Je
+  propose un barème **choisi par le partenaire parmi des modèles définis par VIT AUTO**, à faire
+  valider.
+
+### Q4 — Devises : devise de l'annonce, aucune conversion silencieuse
+
+- **Existant** :
+  - devise d'affichage figée par annonce (`Vehicle.currency`) ;
+  - taux gérés dans `ExchangeRate` ;
+  - PayDunya convertit en XOF et vérifie le montant reçu.
+- **Divergence** : les montants des réservations sont **stockés en USD** (`Booking.devise` = `USD`)
+  et envoyés tels quels aux prestataires (R15). Aucune trace du taux appliqué ni de sa source sur le
+  paiement.
+- **Modification minimale (lot 3)** : chaque paiement enregistre le montant dans la devise de
+  l'annonce, la devise de règlement, le taux, sa source et sa date, ainsi que les éventuels frais de
+  conversion. Le client voit le montant converti et l'accepte avant d'être redirigé. Un prestataire
+  ne reçoit jamais une devise qu'il ne déclare pas prendre en charge.
+
+### Q5 — Frais du prestataire à la charge de VIT GLOBAL
+
+- **Existant** : aucun frais de prestataire n'est enregistré (R7) ; la part du partenaire n'en est
+  jamais diminuée.
+- **Modification minimale (lot 6)** : un mouvement « frais du prestataire » est ajouté au registre
+  existant (`CommissionLedger`), au débit de VIT GLOBAL, et le montant reçu du prestataire est
+  conservé sur le paiement. La part du partenaire ne change jamais.
+
+### Q6 — Leasing et assurance : présentation et mise en relation, aucun encaissement
+
+- **Existant** :
+  - demandes d'assurance (`InsuranceRequest`) et de financement (`ServiceRequest`, catégorie
+    `financement`), réservations de type `leasing` ;
+  - assurance proposée **par le partenaire** comme option de location (`rentalOptionsFournisseur`).
+- **Divergence corrigée au lot 0** : la route de paiement acceptait la prime d'assurance, le devis de
+  financement et toute réservation (y compris l'achat direct `essai` et le `leasing`) dès l'ouverture
+  des interrupteurs.
+  - Elle n'accepte plus que la **location, les chauffeurs, les activités et les pièces**.
+  - Elle refuse aussi les services soumis à agrément (financement, change, séquestre).
+  - Les primes et devis **déjà payés** restent consultables.
+- **À valider** : les autres demandes de service (inspection, transport, transit, douanes,
+  immatriculation, garantie) restent payables en ligne dans le code, **sans être dans le périmètre de
+  la mission**. Faut-il aussi les exclure ? Transit et douanes touchent à l'Import/Export.
+
+### Q7 — Frais de service client 0,5 % : conservés, ligne distincte
+
+- **Existant** : mécanisme unique à conserver.
+  - `PricingConfig.serviceFee` contient `actif`, `percent` (0,005), `minUSD` (1) et `maxUSD` (25).
+  - `computeServiceFee` calcule les frais et `fraisServiceAuReglement` les retient au règlement.
+  - Ils sont figés sur la réservation (`serviceFeeFCFA`) et suspendus (`actif: false`).
+- **Divergences** :
+  - ils sont **retirés de la part du partenaire** (R16) ;
+  - le champ s'appelle `serviceFeeFCFA` mais contient des USD ;
+  - aucune ligne distincte n'existe dans le registre.
+- **Modification minimale (lot 6)** :
+  - les frais s'ajoutent au total du client au lieu d'être retirés au partenaire ;
+  - ils figurent en ligne propre sur le récapitulatif avant confirmation, sur le reçu et dans le
+    registre ;
+  - le champ existant est conservé, sans nouvelle implémentation ;
+  - ils restent suspendus jusqu'à la décision d'activation.
+- **À vérifier avant activation (juriste / comptable)** :
+  - l'assiette : prestation seule, ou prestation avec les options et la livraison ;
+  - la TVA sur ces frais, et l'affichage HT ou TTC ;
+  - leur remboursement en cas d'annulation ;
+  - la clause des Conditions partenaires (`ConditionsPartenaires.jsx:140`) et l'absence de clause
+    équivalente dans les CGV clients.
 
 ## 8. Dépendances extérieures (bloquantes)
 
@@ -197,3 +303,22 @@ tant que les interrupteurs restent fermés.
 | Clés de bac à sable ChariPay | Exploitant | À demander |
 | Montage juridique (fonds de tiers, Office des Changes, TVA sur la commission, CGV) | Juriste | **Bloqué par une validation juridique** |
 | Apple : aucun achat de fonctionnalité numérique hors achat intégré dans l'app iOS | Exploitant | Règle à respecter (prestations physiques non concernées) |
+
+## 9. Lot 0 réalisé (28/11) — aucun effet en production
+
+Les paiements restent fermés. Ces corrections s'appliqueront dès l'ouverture, en bac à sable d'abord.
+
+| # | Correction | Fichiers |
+|---|---|---|
+| R1 | Stripe et Wave ne confirment un paiement que si le **montant et la devise annoncés** sont identiques à ceux demandés, et, pour Stripe, si la session est réellement payée (`payment_status = paid`). Un écart laisse le paiement en attente, est consigné (`payment.amount_mismatch`) et alerte l'équipe. Orange Money n'envoie pas le montant : seul son jeton secret rattache la notification (limite connue). | `services/payment/montants.js` (nouveau, partagé avec `stripeProvider`), `paymentController.js` |
+| R2 | Un remboursement Stripe laissé « en attente » est tracé comme tel (`remboursements[].statut`) ; le webhook `refund.updated` le confirme, ou l'annule et retire son montant. Un refus immédiat n'enregistre rien. | `refundService.js` (`appliquerStatutRemboursement`), `stripeProvider.refund` |
+| R3 | Journal des notifications des prestataires (`EvenementPrestataire`, unique par prestataire et identifiant d'événement) : un événement rejoué n'est appliqué qu'une fois ; un traitement en erreur reste à retraiter. | `models/EvenementPrestataire.js`, `services/payment/journalEvenements.js` |
+| R4 | Une tentative en attente n'est réutilisée que si elle a le même moyen de paiement, le même montant et la même devise, et moins de 30 minutes. Sinon elle passe à « Abandonné » (`expired`) et la page Stripe correspondante est fermée. Si elle est réglée quand même alors qu'une autre tentative est active, rien n'est confirmé en double : le règlement est consigné (`encaissementTardif`), l'équipe est alertée et peut le rembourser. | `paymentController.initiatePayment`, `completePayment`, `gateway.abandonnerCheckout`, `stripeProvider.expirerCheckout`, `Payment.js` |
+| R17 | Webhook Wave : enveloppe `{ id, type, data }` lue, ancienne forme acceptée ; la référence enregistrée est celle de la **session** (celle qu'utilise le remboursement). | `paymentController.waveWebhook` |
+| R18 | Seule une tentative **en attente** peut passer à « échouée ». | `failPayment` |
+| Q6 | Périmètre verrouillé : seules la location, les chauffeurs, les activités et les pièces se paient en ligne ; refus `HORS_PERIMETRE_PAIEMENT` pour l'achat direct (`essai`), le leasing, les primes d'assurance et les devis de financement, de change ou de séquestre. | `paymentController.initiatePayment` |
+| — | Admin : statut « Abandonné », remboursement « en attente » ou « échoué » chez le prestataire, règlement tardif signalé. | `PaymentsSection.jsx` |
+
+Tests : `tests/paiementLot0.test.js` (18 cas). Les tests existants ont été ajustés aux nouvelles
+règles : montant et devise dans les notifications simulées, refus de la prime d'assurance, devis
+« transport » au lieu de « financement ». Fichiers de paiement relancés : 86 tests verts.

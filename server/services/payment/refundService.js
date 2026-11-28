@@ -76,7 +76,11 @@ export async function refundPayment({ paymentId, amount, reason, actorId = null,
 
   const payment = await Payment.findById(paymentId);
   if (!payment) return { ok: false, message: "Paiement introuvable." };
-  if (!["completed", "partially_refunded"].includes(payment.status)) {
+  // Un règlement tardif d'une tentative abandonnée (encaissementTardif) est de
+  // l'argent réellement reçu : il se rembourse comme un paiement confirmé.
+  const encaisse = ["completed", "partially_refunded"].includes(payment.status)
+    || (payment.status === "expired" && !!payment.encaissementTardif?.recuLe);
+  if (!encaisse) {
     return { ok: false, message: `Statut actuel du paiement ("${payment.status}") — remboursement impossible.` };
   }
 
@@ -106,9 +110,18 @@ export async function refundPayment({ paymentId, amount, reason, actorId = null,
 
   let automatic = false;
   let referenceAuto = null;
+  let statutPrestataire = "effectue";
   if (canAutomate) {
     try {
       const r = await gatewayConfig.provider.refund({ payment, amount: refundAmount });
+      // Statut annoncé par le prestataire (2026-11-28) : refusé tout de suite =
+      // rien n'est enregistré ; en attente = enregistré « en_attente », confirmé
+      // ou annulé ensuite par son webhook (appliquerStatutRemboursement).
+      const st = String(r?.statut || "succeeded").toLowerCase();
+      if (["failed", "canceled", "cancelled"].includes(st)) {
+        return { ok: false, message: "Le prestataire a refusé le remboursement : rien n'a été remboursé ni enregistré." };
+      }
+      if (st !== "succeeded") statutPrestataire = "en_attente";
       referenceAuto = r?.providerRefundId || null;
       automatic = true;
     } catch (err) {
@@ -125,9 +138,9 @@ export async function refundPayment({ paymentId, amount, reason, actorId = null,
   }
 
   const newRefundedAmount = Math.round((alreadyRefunded + refundAmount) * 100) / 100;
-  const newStatus = newRefundedAmount >= payment.amount ? "refunded" : "partially_refunded";
+  const newStatus = statutApresRemboursement(payment.amount, newRefundedAmount);
   const trace = automatic
-    ? { montant: refundAmount, mode: "automatique", reference: referenceAuto || `${payment.method}-${Date.now()}`, effectueLe: new Date(), enregistrePar: actorId, motif: reason || null }
+    ? { montant: refundAmount, mode: "automatique", reference: referenceAuto || `${payment.method}-${Date.now()}`, effectueLe: new Date(), enregistrePar: actorId, motif: reason || null, statut: statutPrestataire }
     : { montant: refundAmount, mode: "manuel", reference: preuveManuelle.reference, preuve: preuveManuelle.fichier || undefined, effectueLe: preuveManuelle.effectueLe, enregistrePar: actorId, motif: reason || null };
 
   // Concurrence optimiste : le filtre inclut le montant déjà remboursé lu en
@@ -154,8 +167,11 @@ export async function refundPayment({ paymentId, amount, reason, actorId = null,
   const { doc } = await resolvePaymentTarget(updated);
   const clientId = doc?.client;
   if (clientId) {
-    const titre = "💸 Remboursement effectué";
-    const message = automatic
+    const enAttente = trace.statut === "en_attente";
+    const titre = enAttente ? "💸 Remboursement en cours" : "💸 Remboursement effectué";
+    const message = enAttente
+      ? `Votre remboursement de ${refundAmount} ${payment.devise || "USD"} est en cours de traitement par le prestataire de paiement.`
+      : automatic
       ? `Votre remboursement de ${refundAmount} USD a été traité.`
       : `Votre remboursement de ${refundAmount} USD a été effectué par notre équipe (référence ${trace.reference}).`;
     const notifDoc = await Notification.create({ user: clientId, type: "refund_processed", titre, message, lien: "/dashboard" }).catch(() => null);
@@ -167,4 +183,53 @@ export async function refundPayment({ paymentId, amount, reason, actorId = null,
   }
 
   return { ok: true, automatic, payment: updated };
+}
+
+// `sansRemboursement` : statut d'un paiement dont plus rien n'est remboursé —
+// « expired » pour un règlement tardif d'une tentative abandonnée.
+function statutApresRemboursement(montant, rembourse, sansRemboursement = "completed") {
+  if (rembourse <= 0) return sansRemboursement;
+  return rembourse >= montant ? "refunded" : "partially_refunded";
+}
+
+/**
+ * Applique le statut final d'un remboursement annoncé par le prestataire
+ * (webhook refund.updated de Stripe) — 2026-11-28.
+ * - réussi : la trace passe de « en_attente » à « effectue » ;
+ * - échoué / annulé : la trace passe à « echoue », son montant est retiré de
+ *   refundedAmount et l'équipe est alertée (le client n'a rien reçu).
+ * Idempotent : un statut déjà appliqué n'est pas réappliqué.
+ * @returns {"rembourse"|"remboursement_echoue"|"ignore"}
+ */
+export async function appliquerStatutRemboursement({ providerRefundId, statut }) {
+  if (!providerRefundId) return "ignore";
+  const st = String(statut || "").toLowerCase();
+
+  if (st === "succeeded") {
+    const r = await Payment.updateOne(
+      { remboursements: { $elemMatch: { reference: providerRefundId, statut: "en_attente" } } },
+      { $set: { "remboursements.$.statut": "effectue" } },
+    );
+    return r.modifiedCount ? "rembourse" : "ignore";
+  }
+  if (!["failed", "canceled", "cancelled"].includes(st)) return "en_attente";
+
+  const payment = await Payment.findOne({ "remboursements.reference": providerRefundId });
+  const trace = payment?.remboursements?.find((t) => t.reference === providerRefundId);
+  if (!payment || !trace || trace.statut === "echoue") return "ignore";
+
+  const restant = Math.max(Math.round(((payment.refundedAmount || 0) - trace.montant) * 100) / 100, 0);
+  const updated = await Payment.findOneAndUpdate(
+    { _id: payment._id, refundedAmount: payment.refundedAmount, remboursements: { $elemMatch: { reference: providerRefundId, statut: { $ne: "echoue" } } } },
+    { $set: { "remboursements.$.statut": "echoue", refundedAmount: restant, status: statutApresRemboursement(payment.amount, restant, payment.encaissementTardif?.recuLe ? "expired" : "completed") } },
+    { new: true },
+  );
+  if (!updated) throw new Error("Paiement modifié pendant la mise à jour du remboursement — renvoi du prestataire attendu.");
+
+  logger.warn("[refundService] Remboursement refusé par le prestataire", { paymentId: payment._id.toString(), providerRefundId, montant: trace.montant });
+  const { notifyAdmins } = await import("../../utils/notifyAdmins.js");
+  notifyAdmins("warning", "Remboursement refusé par le prestataire",
+    `Paiement ${payment._id} : le remboursement ${providerRefundId} (${trace.montant} ${payment.devise || "USD"}) a échoué chez le prestataire. Le client n'a rien reçu : à reprendre.`,
+    "/admin?tab=paiements").catch(() => {});
+  return "remboursement_echoue";
 }

@@ -44,7 +44,7 @@ describe("paymentController.waveWebhook", () => {
   it("payment_status succeeded marque le paiement complété", async () => {
     const { payment, booking } = await createPendingPayment();
     waveProvider.verifyWebhookSignature.mockImplementation(() => ({
-      client_reference: payment._id.toString(), id: "wv_evt_1", payment_status: "succeeded",
+      client_reference: payment._id.toString(), id: "wv_evt_1", payment_status: "succeeded", amount: "45000", currency: "USD",
     }));
 
     const { req, res } = mockReqRes({ body: Buffer.from("{}") });

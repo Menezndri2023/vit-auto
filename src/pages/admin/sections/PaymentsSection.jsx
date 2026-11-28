@@ -14,7 +14,9 @@ const STATUTS = {
   failed:             { label: "Échoué",              color: "#dc2626" },
   refunded:           { label: "Remboursé",           color: "#64748b" },
   partially_refunded: { label: "Remboursé en partie", color: "#64748b" },
+  expired:            { label: "Abandonné",           color: "#94a3b8" },
 };
+const STATUT_REMBOURSEMENT = { en_attente: " · en attente chez le prestataire", echoue: " · ÉCHOUÉ chez le prestataire" };
 const METHODES = { card: "Carte", orange_money: "Orange Money", wave: "Wave", mtn: "MTN", moov: "Moov", paypal: "PayPal", applepay: "Apple Pay", cash: "Espèces", virement: "Virement", test: "Test" };
 
 const cible = (p) => {
@@ -88,13 +90,16 @@ export function PaymentsSection({ headers }) {
                       {p.refundedAmount > 0 && <div style={{ color: "#64748b", fontWeight: 500 }}>remboursé : {p.refundedAmount.toLocaleString("fr-FR")}</div>}
                       {(p.remboursements || []).map((r, i) => (
                         <div key={i} style={{ color: "#64748b", fontSize: ".75rem" }}>
-                          {r.mode === "manuel" ? "manuel" : "automatique"} · réf. {r.reference}
+                          {r.mode === "manuel" ? "manuel" : "automatique"} · réf. {r.reference}{STATUT_REMBOURSEMENT[r.statut] || ""}
                           {r.preuve?.url && <> · <a href={r.preuve.url} target="_blank" rel="noopener noreferrer">justificatif</a></>}
                         </div>
                       ))}
                     </td>
                     <td>{METHODES[p.method] || p.method}{p.simulated ? " (simulé)" : ""}</td>
-                    <td style={{ color: s.color, fontWeight: 700 }}>{s.label}</td>
+                    <td style={{ color: s.color, fontWeight: 700 }}>
+                      {s.label}
+                      {p.encaissementTardif?.recuLe && <div style={{ color: "#dc2626", fontSize: ".75rem" }}>réglé après abandon : doublon possible</div>}
+                    </td>
                     <td style={{ fontSize: ".75rem", color: "#64748b", overflowWrap: "anywhere" }}>{p.transactionId || "—"}</td>
                   </tr>
                 );

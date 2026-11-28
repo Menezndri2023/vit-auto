@@ -68,4 +68,21 @@ export async function initiateCheckout({ payment, booking }) {
   }
 }
 
+/**
+ * Ferme, quand le prestataire le permet, la page de paiement d'une tentative
+ * abandonnée (voir paymentController.initiatePayment). Jamais bloquant : si la
+ * fermeture échoue, un règlement tardif de l'ancienne page est détecté et
+ * signalé à l'équipe (completePayment, `encaissementTardif`).
+ */
+export async function abandonnerCheckout(payment) {
+  if (payment.simulated || !payment.transactionId || payment.fournisseur === "paydunya") return;
+  const provider = PROVIDERS[payment.method];
+  if (!provider?.expirerCheckout || !provider.isConfigured()) return;
+  try {
+    await provider.expirerCheckout({ payment });
+  } catch (err) {
+    logger.warn("[PaymentGateway] Fermeture de l'ancienne page de paiement impossible", { paymentId: payment._id?.toString?.(), error: err.message });
+  }
+}
+
 export { stripeProvider, orangeMoneyProvider, waveProvider, paydunyaProvider };

@@ -19,9 +19,11 @@ const { default: IETransaction } = await import("../models/IETransaction.js");
 const { createIETransaction } = await import("./helpers/fixtures.js");
 const { mockReqRes } = await import("./helpers/mockReqRes.js");
 
-const sessionCompletedEvent = (paymentId, sessionId = "cs_test_123") => ({
+// Montant et devise d'une session réglée : 45 000 USD = 4 500 000 centimes
+// (le webhook les compare désormais au paiement, voir services/payment/montants.js).
+const sessionCompletedEvent = (paymentId, sessionId = "cs_test_123", { amount_total = 4500000, currency = "usd", payment_status = "paid" } = {}) => ({
   type: "checkout.session.completed",
-  data: { object: { id: sessionId, metadata: { paymentId }, client_reference_id: null } },
+  data: { object: { id: sessionId, metadata: { paymentId }, client_reference_id: null, amount_total, currency, payment_status } },
 });
 const sessionExpiredEvent = (paymentId, sessionId = "cs_test_expired") => ({
   type: "checkout.session.expired",

@@ -93,21 +93,23 @@ describe("paymentController.initiatePayment — devis ServiceRequest/InsuranceRe
     expect(payment.amount).toBe(250);
   });
 
-  it("initie le paiement d'une prime InsuranceRequest approuvée", async () => {
+  // Décision Q6 du 2026-11-28 : VIT AUTO présente les offres d'assurance et
+  // met en relation, mais n'encaisse aucune prime (suspendu jusqu'à validation).
+  it("refuse le paiement en ligne d'une prime InsuranceRequest, même approuvée", async () => {
     const client = await createUser();
     const ir = await InsuranceRequest.create({ client: client._id, type: "auto", status: "approved", premium: 80 });
     const { req, res } = mockReqRes({ user: client, body: { insuranceRequestId: ir._id.toString(), method: "card" } });
     await initiatePayment(req, res);
 
-    expect(res.status).not.toHaveBeenCalledWith(400);
-    const payment = await Payment.findById(res.body.paymentId);
-    expect(payment.insuranceRequest.toString()).toBe(ir._id.toString());
-    expect(payment.amount).toBe(80);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.body.code).toBe("HORS_PERIMETRE_PAIEMENT");
+    expect(await Payment.countDocuments({ insuranceRequest: ir._id })).toBe(0);
   });
 
   it("marque le devis payé après une simulation réussie", async () => {
     const client = await createUser();
-    const sr = await ServiceRequest.create({ client: client._id, category: "financement", status: "approved", quotedAmountUSD: 60 });
+    // « transport » : un devis de financement n'est plus payable en ligne (Q6, 2026-11-28).
+    const sr = await ServiceRequest.create({ client: client._id, category: "transport", status: "approved", quotedAmountUSD: 60 });
     const { req: reqInit, res: resInit } = mockReqRes({ user: client, body: { serviceRequestId: sr._id.toString(), method: "card" } });
     await initiatePayment(reqInit, resInit);
 

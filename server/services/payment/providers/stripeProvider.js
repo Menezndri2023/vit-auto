@@ -1,5 +1,8 @@
 import Stripe from "stripe";
 import logger from "../../../utils/logger.js";
+// Conversion vers la plus petite unité de la devise : partagée avec le contrôle
+// des montants reçus par webhook (voir ../montants.js).
+import { toStripeAmount } from "../montants.js";
 
 let _stripe = null;
 function getClient() {
@@ -14,19 +17,6 @@ export function isConfigured() {
   return !!process.env.STRIPE_SECRET_KEY;
 }
 
-// Stripe attend le montant dans la plus petite unité de la devise (centimes) —
-// SAUF pour les devises "zéro décimale" qu'il liste explicitement (dont le XOF/
-// XAF utilisés par VIT AUTO en Afrique de l'Ouest/Centrale), où le montant
-// s'envoie tel quel. https://stripe.com/docs/currencies#zero-decimal
-const ZERO_DECIMAL_CURRENCIES = new Set([
-  "BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG",
-  "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF",
-]);
-
-function toStripeAmount(amount, currency) {
-  const cur = (currency || "XOF").toUpperCase();
-  return ZERO_DECIMAL_CURRENCIES.has(cur) ? Math.round(amount) : Math.round(amount * 100);
-}
 
 /**
  * Crée une session Stripe Checkout (page de paiement hébergée par Stripe —
@@ -76,8 +66,24 @@ export async function refund({ payment, amount }) {
     payment_intent: session.payment_intent,
     amount: toStripeAmount(amount, payment.devise),
   });
-  logger.info("[Stripe] Remboursement effectué", { paymentId: payment._id.toString(), refundId: refund.id, amount });
-  return { providerRefundId: refund.id };
+  // Un remboursement Stripe peut rester « pending » puis échouer : son statut
+  // est rendu tel quel, et le webhook refund.updated le fait évoluer (voir
+  // refundService.appliquerStatutRemboursement).
+  logger.info("[Stripe] Remboursement demandé", { paymentId: payment._id.toString(), refundId: refund.id, amount, statut: refund.status });
+  return { providerRefundId: refund.id, statut: refund.status || null };
+}
+
+/**
+ * Ferme une session Checkout encore ouverte, quand le client relance un
+ * paiement (autre moyen, montant modifié, tentative trop ancienne) : l'ancienne
+ * page ne peut plus être réglée, ce qui évite un double encaissement.
+ * Sans effet sur une session déjà réglée ou expirée.
+ */
+export async function expirerCheckout({ payment }) {
+  const stripe = getClient();
+  if (!stripe || !payment.transactionId) return;
+  const session = await stripe.checkout.sessions.retrieve(payment.transactionId);
+  if (session?.status === "open") await stripe.checkout.sessions.expire(payment.transactionId);
 }
 
 /**
