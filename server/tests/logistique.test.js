@@ -34,6 +34,11 @@ const DEMANDE_VEHICULE = {
   marchandise: { vehicule: { marque: "Peugeot", modele: "3008", annee: 2021, roulant: true } },
   contact: { telephone: "+212600000000" },
 };
+// Un montant présent comme VALEUR JSON (nombre ou chaîne), pas comme suite de
+// chiffres quelconque : un ObjectId (horodaté, hexadécimal) contient parfois
+// « 1200 » — ex. 6b0b3158091200dbebcec376 —, d'où des échecs selon l'heure.
+const contientMontant = (texte, ...montants) =>
+  new RegExp(`[:\\[,]\\s*"?(${montants.join("|")})(\\.0+)?"?\\s*[,}\\]]`).test(texte);
 const DEVIS = (montant = 1200) => ({
   montant, devise: "EUR", inclus: "Transport roulier, assurance transport", exclus: "Droits de douane",
   delaiJoursMin: 7, delaiJoursMax: 12, valideJusquau: new Date(Date.now() + 10 * 86400000).toISOString(),
@@ -171,7 +176,7 @@ describe("Devis : soumission, actualisation, acceptation", () => {
 
     // Un prestataire ne voit jamais le prix proposé par un concurrent.
     const vueP2 = await appel(L.lireDemandePrestataire, { user: p2.user, params: { id } });
-    expect(JSON.stringify(vueP2.body.demande)).not.toMatch(/1100|1200/);
+    expect(contientMontant(JSON.stringify(vueP2.body.demande), 1100, 1200)).toBe(false);
   });
 
   it("refuse un devis incomplet ou déjà expiré à sa création", async () => {
@@ -524,7 +529,7 @@ describe("Trade / Parts / Logistique : parties, rôles, exportateur, devis, docu
     const vue = await appel(L.lireDemandeVendeur, { user: vendeur, params: { id } });
     const texte = JSON.stringify(vue.body.demande);
     expect(texte).not.toContain("+212600000000");
-    expect(texte).not.toContain("1200");
+    expect(contientMontant(texte, 1200)).toBe(false);
     expect(vue.body.demande.prestataireRetenu.raisonSociale).toBe("Atlas Transport");
 
     expect((await appel(L.confirmerEnlevement, { user: vendeur, params: { id }, body: { disponible: true } })).statusCode).toBe(400);
