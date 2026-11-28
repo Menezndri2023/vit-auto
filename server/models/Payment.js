@@ -25,6 +25,50 @@ const paymentSchema = new mongoose.Schema({
   amount:   { type: Number, required: true },
   devise:   { type: String, default: "USD" },
 
+  // ── Nature (paiement, lot 1, 2026-11-28) ──────────────────
+  // Une réservation peut porter un acompte puis un solde, ou un paiement
+  // intégral. Le reste à payer est calculé depuis les paiements confirmés
+  // (services/payment/reglement.js). Les paiements antérieurs sont « integral ».
+  nature: { type: String, enum: ["integral", "acompte", "solde"], default: "integral" },
+
+  // ── Devises (lot 3, décision Q4 du 2026-11-28) ─────────────
+  // `amount` reste l'unité interne (USD, comme Booking.montantTotal).
+  // transaction = montant dans la devise de l'ANNONCE (référence de la
+  // transaction) ; reglement = ce que le prestataire encaisse réellement.
+  // Toute conversion est affichée au client et acceptée avant redirection.
+  transaction: {
+    montant: { type: Number, default: null },
+    devise:  { type: String, default: null },
+  },
+  reglement: {
+    montant:        { type: Number, default: null },
+    devise:         { type: String, default: null },
+    taux:           { type: Number, default: null },   // unités de la devise de règlement pour 1 unité de `devise` (USD en règle générale)
+    source:         { type: String, default: null },
+    tauxDu:         { type: Date, default: null },
+    conversion:     { type: Boolean, default: false },
+    accepteLe:      { type: Date, default: null },     // accord du client sur le montant converti
+    fraisConversion:{ type: String, default: null },   // tels que communiqués par le prestataire
+  },
+
+  // ── Ventilation (lot 6, décisions Q5 et Q7 du 2026-11-28) ──
+  // Photographie, à la création, de ce que recouvre ce paiement (USD) : part
+  // du partenaire, commission VIT AUTO, frais de service client — et, à la
+  // confirmation, les frais du prestataire, à la charge de VIT GLOBAL et
+  // JAMAIS retirés de la part du partenaire. Le registre des commissions
+  // (CommissionLedger) reste la source des commissions dues.
+  ventilation: {
+    partPartenaire:      { type: Number, default: null },
+    commissionVitAuto:   { type: Number, default: null },
+    fraisServiceClient:  { type: Number, default: null },
+  },
+  fraisPrestataire: {
+    montant:   { type: Number, default: null },
+    devise:    { type: String, default: null },
+    source:    { type: String, default: null },  // « webhook » | « saisie admin »
+    chargeDe:  { type: String, enum: ["vit_global"], default: "vit_global" },
+  },
+
   // ── Méthode de paiement ───────────────────────────────────
   method: {
     type: String,
@@ -129,9 +173,13 @@ paymentSchema.index({ insuranceRequest: 1 });
 paymentSchema.index({ status: 1 });
 // Un seul paiement actif (pending/completed) par cible — empêche les doublons
 // en cas de double-clic/retry concurrent, contrainte appliquée au niveau base.
+// Lot 1 (2026-11-28) : l'unicité porte sur réservation × nature — un acompte
+// confirmé et un solde en attente coexistent. L'ancien index
+// « unique_active_payment_per_booking » est supprimé au démarrage
+// (server.js, migration paiement-nature-2026-11-28).
 paymentSchema.index(
-  { booking: 1 },
-  { unique: true, partialFilterExpression: { booking: { $type: "objectId" }, status: { $in: ["pending", "completed"] } }, name: "unique_active_payment_per_booking" }
+  { booking: 1, nature: 1 },
+  { unique: true, partialFilterExpression: { booking: { $type: "objectId" }, status: { $in: ["pending", "completed"] } }, name: "unique_active_payment_per_booking_nature" }
 );
 paymentSchema.index(
   { serviceRequest: 1 },

@@ -15,6 +15,9 @@ export const PARTNER_CANCEL_REASONS = [
   ["document_client_invalide",   "Documents du client invalides ou manquants"],
   ["erreur_annonce",             "Erreur dans l'annonce (prix, disponibilité)"],
   ["doute_fiabilite",            "Doute sur la fiabilité de la réservation"],
+  // Défaut de règlement du solde (lot 8, 2026-11-28) : cas distinct pour le
+  // calcul du remboursement (services/payment/annulation.js).
+  ["solde_non_regle",            "Le client n'a pas réglé le solde"],
   ["partner_no_response",        "Le partenaire n'a pas répondu à temps"],
   ["autre",                      "Autre raison"],
 ];

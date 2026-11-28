@@ -19,6 +19,9 @@ export const PARTNER_CANCEL_REASONS = [
   ["document_client_invalide",   "Documents du client invalides ou manquants"],
   ["erreur_annonce",             "Erreur dans l'annonce (prix, disponibilité)"],
   ["doute_fiabilite",            "Doute sur la fiabilité de la réservation"],
+  // Défaut de règlement du solde (lot 8, 2026-11-28) : cas distinct pour le
+  // calcul du remboursement (services/payment/annulation.js).
+  ["solde_non_regle",            "Le client n'a pas réglé le solde"],
   // Annulation SYSTÈME (Booking Engine, 2026-09) — jamais choisie par un
   // partenaire depuis un formulaire, écrite directement par
   // partnerResponseReminders.js à l'expiration du délai de réponse.

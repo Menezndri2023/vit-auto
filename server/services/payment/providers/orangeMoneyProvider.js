@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import logger from "../../../utils/logger.js";
+import { montantARegler, deviseARegler } from "../montants.js";
 
 // Délai maximal sur les appels sortants. Sans lui, un fournisseur qui ne
 // répond pas laissait la requête HTTP appelante suspendue jusqu'au timeout
@@ -29,6 +30,13 @@ const OAUTH_URL   = "https://api.orange.com/oauth/v3/token";
 const PAYMENT_URL = (env) => `https://api.orange.com/orange-money-webpay/${env}/v1/webpayment`;
 
 let _tokenCache = null; // { accessToken, expiresAt }
+
+// Capacités déclarées (lot 3, 2026-11-28) : Orange Money Web Payment encaisse
+// en XOF / XAF selon le pays ; contrat propre à chaque pays — à confirmer.
+export const capacites = {
+  nom: "orange_money", devises: ["XOF", "XAF"], pays: ["SN", "CI", "ML", "BF", "CM"],
+  remboursementTotal: false, remboursementPartiel: false, split: false, bacASable: false, confirme: false,
+};
 
 export function isConfigured() {
   return !!(process.env.ORANGE_MONEY_CLIENT_ID && process.env.ORANGE_MONEY_CLIENT_SECRET && process.env.ORANGE_MONEY_MERCHANT_KEY);
@@ -83,9 +91,9 @@ export async function createCheckout({ payment, booking, successUrl, cancelUrl }
     },
     body: JSON.stringify({
       merchant_key: process.env.ORANGE_MONEY_MERCHANT_KEY,
-      currency: payment.devise || "XOF",
+      currency: deviseARegler(payment),
       order_id: payment._id.toString(),
-      amount: Math.round(payment.amount),
+      amount: Math.round(montantARegler(payment)),
       return_url: successUrl,
       cancel_url: cancelUrl,
       notif_url: notifUrl,

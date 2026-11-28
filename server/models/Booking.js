@@ -546,8 +546,47 @@ const bookingSchema = new mongoose.Schema({
     ref: "Payment",
     default: null,
   },
+  // isPaid = INTÉGRALEMENT réglé (reste à payer nul). Un acompte réglé seul
+  // ne le passe pas à true : voir acompteRegleLe et services/payment/reglement.js,
+  // qui calcule le reste à payer depuis les paiements confirmés (jamais saisi).
   isPaid: { type: Boolean, default: false },
   paidAt: { type: Date, default: null },
+  acompteRegleLe: { type: Date, default: null },
+
+  // ── Modalités de paiement figées (paiement, lots 1–2, 2026-11-28) ─────────
+  // Choisies par le partenaire dans les bornes fixées par VIT AUTO
+  // (PricingConfig.modalitesPaiement), recopiées ici à la création et jamais
+  // recalculées : ce sont les conditions présentées au client et acceptées par
+  // lui. Absentes (réservations antérieures) = paiement intégral.
+  modalitesPaiement: {
+    mode:             { type: String, enum: ["integral", "acompte", null], default: null },
+    acomptePct:       { type: Number, default: null },
+    acompteMontant:   { type: Number, default: null },     // USD, comme montantTotal
+    echeanceSolde:    { type: String, enum: ["avant_debut", "au_debut", "a_la_fin", null], default: null },
+    joursAvantDebut:  { type: Number, default: null },
+    conditionsParticulieres: { type: String, default: null, maxlength: 500 },
+    source:           { type: String, enum: ["defaut", "partenaire", "annonce", null], default: null },
+    figeLe:           { type: Date, default: null },
+    // Politique d'annulation (lot 8) : modèle choisi par le partenaire parmi
+    // ceux définis par VIT AUTO (PricingConfig.politiquesAnnulation), copié en
+    // entier — une modification ultérieure du modèle ne touche pas cette réservation.
+    politiqueAnnulation: { type: mongoose.Schema.Types.Mixed, default: null },
+  },
+
+  // ── Remboursement proposé à l'annulation (lot 8, 2026-11-28) ─────────────
+  // L'annulation CALCULE un montant remboursable depuis les conditions figées
+  // ci-dessus ; elle ne rembourse jamais d'elle-même. L'exécution passe par
+  // refundService après décision (aDecider = aucune règle applicable).
+  remboursementPropose: {
+    montant:      { type: Number, default: null },  // USD
+    regle:        { type: Number, default: null },  // montant réglé à l'annulation (USD)
+    pct:          { type: Number, default: null },
+    cas:          { type: String, default: null },  // client | partenaire | vitauto | indisponibilite | prestation_commencee | solde_impaye
+    explication:  { type: String, default: null, maxlength: 500 },
+    aDecider:     { type: Boolean, default: false },
+    calculeLe:    { type: Date, default: null },
+    executeLe:    { type: Date, default: null },
+  },
 
   // ── Leasing ───────────────────────────────────────────────
   leasing: {

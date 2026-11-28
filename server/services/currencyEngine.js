@@ -24,6 +24,17 @@ export async function getRateFromUSD(code) {
   return rate?.rateFromUSD ?? null;
 }
 
+// Taux et sa source, pour l'enregistrer sur un paiement (décision Q4,
+// 2026-11-28 : jamais de conversion sans taux ni source tracés). null si la
+// devise est inconnue ou inactive.
+export async function getRateDetails(code) {
+  const c = String(code || "").toUpperCase();
+  if (c === "USD") return { taux: 1, source: "pivot USD (aucune conversion)", tauxDu: null };
+  const rate = await ExchangeRate.findOne({ code: c, active: true }).lean();
+  if (!rate?.rateFromUSD) return null;
+  return { taux: rate.rateFromUSD, source: "Taux VIT AUTO (Configuration métier › Devises)", tauxDu: rate.updatedAt || null };
+}
+
 // Convertit un montant USD vers `toCode`. Retourne null si la devise est
 // inconnue/inactive plutôt que de deviner un taux (mieux vaut un affichage
 // visiblement cassé qu'un montant silencieusement faux).

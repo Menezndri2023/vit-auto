@@ -50,6 +50,41 @@ const adEntry = {
   durationDays: { type: Number, default: 7, min: 1 },
 };
 
+// Bornes des modalités de paiement qu'un partenaire peut choisir, par service
+// (décision Q2 du 2026-11-28). null = borne non fixée par l'exploitant.
+export const ECHEANCES_SOLDE = ["avant_debut", "au_debut", "a_la_fin"];
+const borneModalites = {
+  acompteMinPct:     { type: Number, min: 1, max: 100, default: null },
+  acompteMaxPct:     { type: Number, min: 1, max: 100, default: null },
+  // Montant minimum exigible à la réservation (USD), si un acompte est demandé.
+  acompteMinUSD:     { type: Number, min: 0, default: null },
+  // Moments autorisés pour le règlement du solde.
+  echeancesSolde:    { type: [{ type: String, enum: ECHEANCES_SOLDE }], default: undefined },
+  // « avant_debut » : au plus N jours avant le début.
+  joursAvantDebutMax:{ type: Number, min: 0, default: null },
+};
+
+// Modèle de politique d'annulation (décision Q3 du 2026-11-28). Chaque cas
+// donne le pourcentage du montant RÉGLÉ rendu au client ; null = aucun barème,
+// le remboursement est « à décider par l'équipe ».
+const pourcentage = { type: Number, min: 0, max: 100, default: null };
+const politiqueAnnulationSchema = new mongoose.Schema({
+  code:        { type: String, required: true, trim: true, maxlength: 40 },
+  libelle:     { type: String, required: true, trim: true, maxlength: 120 },
+  description: { type: String, trim: true, maxlength: 1000, default: null },
+  // Annulation par le client : paliers « au moins N heures avant le début →
+  // X % remboursés » ; le palier le plus exigeant atteint s'applique.
+  client:      { type: [{ heuresAvantDebutMin: { type: Number, min: 0, required: true }, remboursementPct: { ...pourcentage, required: true } }], default: [] },
+  partenaire:          pourcentage,   // annulation par le partenaire
+  vitauto:             pourcentage,   // annulation par VIT AUTO
+  indisponibilite:     pourcentage,   // service devenu indisponible
+  prestationCommencee: pourcentage,   // prestation déjà commencée ou réalisée
+  soldeImpaye:         pourcentage,   // annulation pour défaut de règlement du solde
+  // Frais de service client rendus avec le reste ? null = à décider (Q7).
+  fraisServiceRemboursables: { type: Boolean, default: null },
+  actif:       { type: Boolean, default: true },
+}, { _id: false });
+
 const pricingConfigSchema = new mongoose.Schema({
   key: { type: String, default: "global", unique: true },
 
@@ -88,6 +123,30 @@ const pricingConfigSchema = new mongoose.Schema({
     percent: { type: Number, default: 0.03, min: 0, max: 1 },
     minUSD:  { type: Number, default: 333, min: 0 },
     maxUSD:  { type: Number, default: 1666, min: 0 },
+  },
+
+  // ── Paiement (lots 2, 3 et 8 — décisions de l'exploitant du 2026-11-28) ──
+  // Bornes NON FIXÉES par défaut (null) : tant que l'exploitant ne les a pas
+  // saisies, aucun partenaire ne peut proposer d'acompte (paiement intégral),
+  // et aucune politique d'annulation n'est calculée automatiquement
+  // (remboursement « à décider par l'équipe »). Aucune valeur n'est inventée.
+  modalitesPaiement: {
+    acomptesAutorises: { type: Boolean, default: false },
+    parService: {
+      location:  borneModalites,
+      chauffeur: borneModalites,
+      activite:  borneModalites,
+      piece:     borneModalites,
+    },
+  },
+  // Modèles de politique d'annulation définis par VIT AUTO, parmi lesquels le
+  // partenaire choisit (services/payment/annulation.js). Vide = aucun calcul.
+  politiquesAnnulation: {
+    modeles: { type: [politiqueAnnulationSchema], default: [] },
+  },
+  // Prestataires autorisés par pays (gateway.fournisseurActivePourPays).
+  activationPaiement: {
+    parPays: { type: Map, of: [String], default: undefined },
   },
 
   boosts: {

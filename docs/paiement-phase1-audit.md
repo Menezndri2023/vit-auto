@@ -166,20 +166,21 @@ Principe : **étendre, pas remplacer.** Aucun nouveau système de paiement ni se
 
 ## 6. Plan de modification révisé (décisions du 28/11 intégrées)
 
-| Lot | Contenu | État | Validation nécessaire avant de commencer |
-|---|---|---|---|
-| 0 | Corrections R1–R4, R17, R18 ; périmètre du paiement verrouillé (Q6) | **TERMINÉ** (§9), non poussé | — |
-| 1 | Plusieurs paiements par réservation : `Payment.nature` (`integral` / `acompte` / `solde`), index « un paiement actif par réservation et par nature », reste à payer **calculé** ; migration `runOnceMigration` (paiements existants → `integral`) | À FINALISER | **Oui : structurel** (index et modèle) |
-| 2 | Modalités de paiement **choisies par le partenaire** dans des **bornes fixées par VIT AUTO** (Q2) : bornes dans `PricingConfig` (existant), choix du partenaire dans `PartnerBusiness` (à côté de `rentalPolicy`) et par annonce ; conditions **figées sur la réservation** et affichées avant confirmation. Réutilise `SparePart.importInfo.depositPercent` pour les pièces. | NON IMPLÉMENTÉE | **Oui : structurel + bornes à fixer** |
-| 3 | Capacités et routage des prestataires dans `gateway.js` (pays × devise × service × capacité) ; devise de l'annonce comme devise de transaction (Q4) | À FINALISER | **Oui : structurel** |
-| 4 | Fournisseur ChariPay en bac à sable | BLOQUÉE PAR UN PRESTATAIRE (clés de test) | Clés de test ChariPay |
-| 5 | Profil de règlement partenaire et identifiant de bénéficiaire chez le prestataire (préparation du *split*, Q1) | BLOQUÉE PAR UN PRESTATAIRE | Confirmation écrite du *split* |
-| 6 | Registre par nature de mouvement ; frais du prestataire enregistrés à part, à la charge de VIT GLOBAL (Q5) ; frais de service client en ligne distincte (Q7, corrige R16) | NON IMPLÉMENTÉE | **Oui : structurel** |
-| 7 | Écrans existants : reste à payer et historique (client), paiement des pièces, règlements (partenaire), journal et filtres (admin) | NON IMPLÉMENTÉE | Après les lots 1, 2 et 6 |
-| 8 | Annulation, calcul du remboursement et exécution **séparés** (Q3) ; suppression du remboursement intégral systématique (R12) | NON IMPLÉMENTÉE | **Oui : règles à valider** (§7, Q3) |
-| 9 | Tests de bout en bout en bac à sable et dossier d'activation | NON IMPLÉMENTÉE | — |
+Feu vert de l'exploitant le 28/11 pour les lots structurels 1, 3, 6, 2 et 8 ; le périmètre des autres
+demandes de service (Q6, dernier point) reste en attente.
 
-Ordre proposé : 1 → 3 → 6 → 2 → 8 → 7, puis 4 et 5 dès que les prestataires répondent.
+| Lot | Contenu | État |
+|---|---|---|
+| 0 | Corrections R1–R4, R17, R18 ; périmètre verrouillé (Q6) | **TERMINÉE** (§9) |
+| 1 | Plusieurs paiements par réservation, reste à payer calculé | **TERMINÉE** (§10) |
+| 2 | Modalités choisies par le partenaire dans les bornes de VIT AUTO | **TERMINÉE**, inactive tant que l'exploitant n'a pas fixé les bornes (§10) |
+| 3 | Devise de l'annonce, capacités des prestataires, conversion acceptée, activation par pays | **TERMINÉE** (§10) |
+| 4 | Fournisseur ChariPay en bac à sable | **BLOQUÉE PAR UN PRESTATAIRE** (clés de test) |
+| 5 | Profil de règlement partenaire, bénéficiaire chez le prestataire (*split*) | **BLOQUÉE PAR UN PRESTATAIRE** (confirmation écrite) |
+| 6 | Frais de service client en ligne distincte (corrige R16), ventilation, frais du prestataire | **TERMINÉE** (§10) |
+| 7 | Écrans | **À FINALISER** : le client voit les modalités et accepte la conversion ; restent les écrans partenaire (choix des modalités), admin (bornes, modèles d'annulation, proposition de remboursement) et le reçu d'acompte |
+| 8 | Annulation, calcul du remboursement, exécution séparés | **TERMINÉE**, barèmes à saisir par l'exploitant (§10) |
+| 9 | Tests de bout en bout en bac à sable et dossier d'activation | **À FINALISER** (après les lots 4 et 7) |
 
 ## 7. Décisions de l'exploitant (28/11) confrontées au code
 
@@ -322,3 +323,96 @@ Les paiements restent fermés. Ces corrections s'appliqueront dès l'ouverture, 
 Tests : `tests/paiementLot0.test.js` (18 cas). Les tests existants ont été ajustés aux nouvelles
 règles : montant et devise dans les notifications simulées, refus de la prime d'assurance, devis
 « transport » au lieu de « financement ». Fichiers de paiement relancés : 86 tests verts.
+
+## 10. Lots 1, 2, 3, 6 et 8 réalisés (28/11) — aucun effet en production
+
+Les interrupteurs restent fermés ; tout ce qui suit ne s'exerce qu'en bac à sable tant qu'ils le
+sont. Aucune valeur métier n'a été inventée : les bornes d'acompte et les politiques d'annulation
+sont **vides par défaut** et se saisissent dans la Configuration métier (sections
+`modalitesPaiement`, `politiquesAnnulation`, `activationPaiement` de `PricingConfig`, éditables par
+l'API d'administration existante).
+
+### Lot 1 — acompte et solde
+
+- `Payment.nature` (`integral` / `acompte` / `solde`). L'index unique devient « un paiement actif
+  par réservation **et par nature** ».
+- Migration automatique au démarrage (`paiement-nature-2026-11-28`) : les paiements existants
+  deviennent `integral` et l'ancien index est supprimé.
+- Le reste à payer est **calculé** depuis les paiements confirmés (`services/payment/reglement.js`).
+  `isPaid` ne passe à vrai que quand il est nul ; `acompteRegleLe` date l'acompte.
+- Le serveur choisit la nature et le montant. Avant l'acompte, le client peut tout régler d'un
+  coup ; ensuite, il ne peut régler que le solde. La tentative de l'autre nature est abandonnée.
+- `GET /api/payments/booking/:id` renvoie le reste à payer, les modalités et l'historique des
+  paiements.
+
+### Lot 2 — modalités du partenaire
+
+- **Bornes VIT AUTO** (`PricingConfig.modalitesPaiement`), par service :
+  - interrupteur général `acomptesAutorises` ;
+  - acompte minimal et maximal (%), montant minimal exigible ;
+  - moments autorisés pour le solde, délai maximal avant le début.
+- **Choix du partenaire** (`PartnerBusiness.modalitesPaiement`), validé contre les bornes :
+  - `GET /api/partner/businesses/modalites-paiement/bornes` ;
+  - `PATCH /api/partner/businesses/:id/modalites-paiement`.
+- **Figé sur la réservation** à sa création (`Booking.modalitesPaiement`), avec la politique
+  d'annulation copiée en entier.
+- Un choix devenu hors bornes retombe en paiement intégral. Pour une pièce importée, l'acompte déjà
+  fixé sur l'annonce (`SparePart.importInfo.depositPercent`) est repris s'il respecte les bornes ;
+  sinon, l'acompte manuel existant reste inchangé.
+- **Affiché avant confirmation** : conditions de location (`GET /api/vehicles/:id/rental-conditions`,
+  page de réservation) et devis de paiement.
+
+### Lot 3 — devises et prestataires
+
+- Chaque fournisseur déclare ses capacités (`capacites` : devises, pays, remboursement total ou
+  partiel, *split*, bac à sable, `confirme: false` tant que rien n'est confirmé par écrit).
+  Le *split* est déclaré **absent** partout.
+- La devise de transaction est celle de l'annonce (devise figée, sinon celle du pays, sinon USD).
+- Le montant de règlement (`Payment.reglement`) enregistre le montant, la devise, le taux, sa source
+  et sa date.
+- Si le prestataire ne prend pas cette devise, `POST /api/payments/devis` montre la conversion, et
+  `initiate` la refuse (`CONVERSION_A_ACCEPTER`) tant que le client n'a pas accepté **ce** montant.
+- Les fournisseurs encaissent le montant de règlement, et les webhooks le vérifient (lot 0). R15 est
+  corrigé : plus de dollars arrondis envoyés à Wave ou Orange Money.
+- Une devise sans taux actif bloque le paiement : aucun taux n'est deviné.
+- Table d'activation par pays : un pays listé n'autorise que les prestataires nommés.
+- Limite connue : les montants étant stockés en USD, le montant dans la devise de l'annonce est
+  recalculé au taux du jour, qui peut différer de quelques centimes du prix saisi par le partenaire.
+
+### Lot 6 — frais de service et frais du prestataire
+
+- R16 corrigé : les frais de service client **s'ajoutent** au total dû par le client
+  (`totalDuClient`) et ne sont plus retirés de `partnerPayout` (6 calculs du contrôleur de
+  réservation). L'espace partenaire ne les affiche plus en déduction.
+- Le mécanisme reste **unique** (`PricingConfig.serviceFee`) et **suspendu**.
+- Ventilation enregistrée sur chaque paiement : part partenaire, commission, frais de service client,
+  au prorata.
+- Frais du prestataire : champ séparé `Payment.fraisPrestataire`, à la charge de VIT GLOBAL, saisi
+  depuis le relevé (`PATCH /api/payments/:id/frais-prestataire`). Ils ne modifient ni le montant
+  client ni la part partenaire. Le registre des commissions reste inchangé : y ajouter d'autres
+  natures de lignes aurait faussé les totaux de la Direction, qui les additionnent.
+
+### Lot 8 — annulation, calcul, exécution
+
+1. **Annulation**, inchangée, avec un nouveau motif partenaire « Le client n'a pas réglé le solde ».
+2. **Calcul** (`services/payment/annulation.js`) :
+   - il couvre six cas : client, partenaire, VIT AUTO, indisponibilité, prestation commencée, solde
+     impayé ;
+   - il applique la politique **acceptée par le client**, avec des paliers horaires pour une
+     annulation par le client ;
+   - sans politique, ou si la politique ne prévoit pas le cas, le remboursement est « à décider » ;
+   - la proposition est enregistrée (`Booking.remboursementPropose`) et l'équipe est alertée.
+3. **Exécution** après décision (`POST /api/payments/booking/:id/refund`, périmètre finance) :
+   elle répartit le remboursement sur le solde puis l'acompte et passe par `refundService` (preuve
+   exigée pour un remboursement manuel). Elle ne rembourse jamais plus que le montant réglé.
+
+Le remboursement intégral systématique déclenché par une annulation (R12) est **supprimé**.
+
+### À fixer par l'exploitant avant l'ouverture
+
+- Bornes d'acompte par service et ouverture des acomptes (`acomptesAutorises`).
+- Modèles de politique d'annulation : paliers client et pourcentage de chaque cas, et si les frais de
+  service sont remboursables (Q7).
+- Table d'activation par pays.
+
+Tests : `tests/paiementLots.test.js` (21 cas) et `src/utils/initierPaiement.test.js` (4 cas).

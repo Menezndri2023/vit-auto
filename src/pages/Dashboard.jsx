@@ -19,6 +19,7 @@ import { avecStatutAffiche } from "../utils/contestation";
 import styles from "./Dashboard.module.css";
 import ConditionsIncoterm from "../components/ConditionsIncoterm/ConditionsIncoterm";
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
+import { initierPaiement } from "../utils/initierPaiement.js";
 
 const TIER_LABEL = { bronze: "Bronze", argent: "Argent", or: "Or" };
 
@@ -1279,14 +1280,14 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
     if (payingNow || !booking.id) return;
     setPayingNow(true);
     try {
-      const r = await fetch("/api/payments/initiate", {
-        method: "POST",
+      // Acompte puis solde : le serveur choisit la nature et le montant
+      // d'après le reste à payer (lot 1, 2026-11-28).
+      const { ok, data: d, annule } = await initierPaiement({
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ bookingId: booking.id, method: booking.paidWith }),
+        body: { bookingId: booking.id, method: booking.paidWith },
       });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok && d.checkoutUrl) { window.location.href = d.checkoutUrl; return; }
-      toastErr(d.message || "Paiement indisponible pour le moment, réessayez plus tard.");
+      if (ok) { window.location.href = d.checkoutUrl; return; }
+      if (!annule) toastErr(d.message || "Paiement indisponible pour le moment, réessayez plus tard.");
     } catch {
       toastErr("Erreur réseau — réessayez plus tard.");
     } finally {

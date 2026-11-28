@@ -7,9 +7,11 @@ const router = express.Router();
 const vid = validateObjectId("id");
 
 router.get("/",               authenticate, pb.listBusinesses);
+router.get("/modalites-paiement/bornes", authenticate, pb.getBornesModalites);
 router.post("/",              authenticate, pb.createBusiness);
 router.patch("/:id",          vid, authenticate, pb.updateBusiness);
 router.patch("/:id/default",  vid, authenticate, pb.setDefaultBusiness);
+router.patch("/:id/modalites-paiement", vid, authenticate, pb.updateModalitesPaiement);
 router.delete("/:id",         vid, authenticate, pb.deleteBusiness);
 
 // ── Admin — supervision des politiques partenaire (restructuration 2026-09) ──

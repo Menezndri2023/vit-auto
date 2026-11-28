@@ -11,6 +11,7 @@ import { ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, isWeatherDependent, WEATHER_
 import styles from "./Booking.module.css";
 import { especesUniquement, MESSAGE_ESPECES } from "../constants/paiement";
 import dbStyles from "./DriverBooking.module.css";
+import { initierPaiement } from "../utils/initierPaiement.js";
 
 // Mêmes moyens de paiement que DriverBooking.jsx/Booking.jsx (voir Checkout.jsx).
 const METHOD_LABELS = {
@@ -221,12 +222,8 @@ const ActivityBooking = () => {
 
       if (["card", "orange_money", "wave"].includes(selectedMethod) && data.booking?._id) {
         try {
-          const initRes = await fetch("/api/payments/initiate", {
-            method: "POST", headers,
-            body: JSON.stringify({ bookingId: data.booking._id, method: selectedMethod }),
-          });
-          const initData = await initRes.json().catch(() => ({}));
-          if (initRes.ok && initData.checkoutUrl) {
+          const { ok: initOk, data: initData } = await initierPaiement({ headers, body: { bookingId: data.booking._id, method: selectedMethod } });
+          if (initOk) {
             window.location.href = initData.checkoutUrl;
             return;
           }

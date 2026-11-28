@@ -25,6 +25,7 @@ router.get("/booking/:bookingId",         validateObjectId("bookingId"), authent
 
 // ── Passerelle de paiement réelle (Stripe/Orange Money/Wave, avec repli
 // simulé si aucun identifiant n'est configuré — voir services/payment/) ────
+router.post("/devis",                     optionalAuth, paymentController.devisPaiement);
 router.post("/initiate",                  optionalAuth, paymentController.initiatePayment);
 router.get("/:id/status",                 vid, optionalAuth, paymentController.getPaymentStatus);
 router.post("/:id/simulate",              vid, optionalAuth, simulateLimiter, paymentController.simulatePayment);
@@ -37,6 +38,10 @@ router.post("/:id/simulate",              vid, optionalAuth, simulateLimiter, pa
 // Liste admin de tous les paiements (finance) — voir adminListPayments.
 router.get("/admin/list",                 authenticate, authorizeAdmin, requireAdminScope("finance"), paymentController.adminListPayments);
 router.post("/:id/refund",                vid, authenticate, authorizeAdmin, requireAdminScope("finance"), paymentController.refundPaymentAdmin);
+// Lot 8 (2026-11-28) : exécution du remboursement proposé à l'annulation, sur
+// tous les paiements de la réservation (acompte et solde).
+router.patch("/:id/frais-prestataire",     vid, authenticate, authorizeAdmin, requireAdminScope("finance"), paymentController.enregistrerFraisPrestataire);
+router.post("/booking/:bookingId/refund",  validateObjectId("bookingId"), authenticate, authorizeAdmin, requireAdminScope("finance"), paymentController.rembourserReservationAdmin);
 
 // Orange Money ne nécessite pas le corps brut (pas de vérification HMAC) —
 // passe par le parsing JSON normal. Stripe et Wave, eux, ont besoin du corps

@@ -28,6 +28,8 @@ import { computeLocationTotal } from "../utils/seasonalPricing.js";
 // réécrit sur la réservation par fraisServiceAuReglement (zéro pendant la
 // suspension), pour que reversement, contrat et affichage disent la même chose.
 import { resolveCommissionRate, computeServiceFee, fraisServiceAuReglement, versionGrilleCourante } from "../services/pricingEngine.js";
+import { modalitesPourReservation } from "../services/payment/modalites.js";
+import { proposerRemboursement } from "../services/payment/annulation.js";
 import { priceRentalOptions } from "../services/rentalOptions.js";
 import { resolveOriginCode } from "../constants/importOrigins.js";
 import { isWeatherDependent } from "../constants/activityTypes.js";
@@ -1181,7 +1183,9 @@ export const createBooking = async (req, res) => {
       type, montantBase, montantOptions, montantOptionsVitAuto, assietteRegle, location: { deliveryFee },
     }, montantTotal) * commissionRate * 100) / 100;
     const serviceFeeFCFA  = await computeServiceFee(montantTotal);
-    const partnerPayout   = Math.max(montantTotal - commissionAmount - serviceFeeFCFA, 0);
+    // Frais de service client : ligne à la charge du CLIENT, en plus du prix
+    // (décision Q7 du 2026-11-28) — jamais retirés de la part du partenaire.
+    const partnerPayout   = Math.max(montantTotal - commissionAmount, 0);
 
     const reference = await generateReference(type);
 
@@ -1273,6 +1277,9 @@ export const createBooking = async (req, res) => {
         weatherAcknowledged: !!activite?.weatherAcknowledged,
       } : undefined,
       leasing:  type === "leasing"  ? leasingData : undefined,
+      // Modalités de paiement figées (lot 2, 2026-11-28) : présentées au client
+      // avant confirmation, jamais recalculées.
+      modalitesPaiement: await modalitesPourReservation({ type, annonce: vehicle || driver || activityObj || partObj, ownerId, montantTotal, piece: pieceData }),
       montantBase,
       montantOptions,
       montantOptionsVitAuto,
@@ -1699,7 +1706,7 @@ export const createBookingsBatch = async (req, res) => {
         const commissionRate   = await resolveCommissionRate("location", vehicle.owner);
         const commissionAmount = Math.round(montantTotal * commissionRate * 100) / 100;
         const serviceFeeFCFA   = await computeServiceFee(montantTotal);
-        const partnerPayout    = Math.max(montantTotal - commissionAmount - serviceFeeFCFA, 0);
+        const partnerPayout    = Math.max(montantTotal - commissionAmount, 0); // frais de service à la charge du client (Q7)
         const reference = await generateReference("location");
 
         const bookingData = {
@@ -1715,6 +1722,7 @@ export const createBookingsBatch = async (req, res) => {
           cautionAmount: vehicle.caution || 0,
           devise: "USD",
           commissionRate, commissionAmount, commissionFigee: true, grilleVersion: await versionGrilleCourante(), serviceFeeFCFA, partnerPayout,
+          modalitesPaiement: await modalitesPourReservation({ type: "location", annonce: vehicle, ownerId: vehicle.owner, montantTotal }),
           clientVerification: {
             idType: clientKycSnapshot?.idType || null,
             idNumber: clientKycSnapshot?.idNumber || null,
@@ -2185,7 +2193,7 @@ export const updateBookingStatus = async (req, res) => {
       });
     }
 
-    const wasPaidBeforeCancel = booking.isPaid;
+    const statutAvant = booking.status;
 
     booking.status = status;
     if (status === "cancelled") {
@@ -2231,23 +2239,13 @@ export const updateBookingStatus = async (req, res) => {
       }
     }
 
-    if (status === "cancelled" && wasPaidBeforeCancel) {
-      // Booking Engine — Remboursements (2026-09) : annulation par le
-      // partenaire d'une réservation déjà payée = remboursement prévisible,
-      // aucune décision humaine nécessaire (voir refundService.js — Stripe
-      // automatique, sinon reste "à traiter manuellement" mais tracé).
-      const { refundPayment } = await import("../services/payment/refundService.js");
-      const refundResult = await refundPayment({
-        paymentId: booking.payment, reason: "Réservation payée annulée par le partenaire.", actorType: "SYSTEM",
-      }).catch((e) => { logger.error("refundPayment (updateBookingStatus):", e.message); return { ok: false }; });
-      if (global._io) {
-        global._io.to("admins").emit("refund_needed", {
-          bookingId: booking._id.toString(), reference: booking.reference,
-          reason: refundResult.ok && refundResult.automatic
-            ? "Réservation payée annulée par le partenaire — remboursement traité automatiquement."
-            : "Réservation payée annulée par le partenaire — remboursement à traiter manuellement.",
-        });
-      }
+    if (status === "cancelled") {
+      // Lot 8 (décision Q3 du 2026-11-28) : l'annulation ne rembourse plus
+      // d'elle-même (le remboursement intégral était tenté systématiquement).
+      // Elle CALCULE le montant remboursable d'après la politique acceptée par
+      // le client, l'enregistre et alerte l'équipe, qui décide de l'exécution
+      // (POST /api/payments/booking/:id/refund). Couvre aussi un acompte seul.
+      await proposerRemboursement(booking, { par: booking.cancelledBy, motif: cancelReasonCode, statutAvant });
     }
 
     // ── Synchronisation temps réel (Socket.io) ─────────────────────────────
@@ -2368,7 +2366,9 @@ export const recordTransaction = async (req, res) => {
     // sinon été remplacé par 1, grignotant 1 USD sur le partnerPayout.
     const commissionRate   = await tauxAuReglement(booking, _vOwnerId || _dOwnerId || _aOwnerId);
     const commissionAmount = Math.round(assietteCommission(booking, finalAmount) * commissionRate * 100) / 100;
-    const partnerPayout    = Math.max(finalAmount - commissionAmount - (booking.serviceFeeFCFA = await fraisServiceAuReglement(booking)), 0);
+    // Frais de service client : ligne à la charge du client, jamais retirés au partenaire (Q7, 2026-11-28).
+    booking.serviceFeeFCFA = await fraisServiceAuReglement(booking);
+    const partnerPayout    = Math.max(finalAmount - commissionAmount, 0);
 
     booking.transaction = {
       finalAmount,
@@ -3132,7 +3132,9 @@ export const partnerConfirm = async (req, res) => {
 
     const commissionRate   = await tauxAuReglement(booking, _vOwnerId || _dOwnerId || _aOwnerId);
     const commissionAmount = Math.round(assietteCommission(booking, finalAmount) * commissionRate * 100) / 100;
-    const partnerPayout    = Math.max(finalAmount - commissionAmount - (booking.serviceFeeFCFA = await fraisServiceAuReglement(booking)), 0);
+    // Frais de service client : ligne à la charge du client, jamais retirés au partenaire (Q7, 2026-11-28).
+    booking.serviceFeeFCFA = await fraisServiceAuReglement(booking);
+    const partnerPayout    = Math.max(finalAmount - commissionAmount, 0);
 
     booking.status = "waiting_client_validation";
     booking.transaction = {
@@ -3508,7 +3510,8 @@ export const modifyBookingDates = async (req, res) => {
         booking.montantBase  = newMontantBase;
         booking.montantTotal = newMontantTotal;
         booking.commissionAmount = newCommissionAmount;
-        booking.partnerPayout    = Math.max(newMontantTotal - newCommissionAmount - (booking.serviceFeeFCFA = await fraisServiceAuReglement(booking)), 0);
+        booking.serviceFeeFCFA = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
+        booking.partnerPayout    = Math.max(newMontantTotal - newCommissionAmount, 0);
         await booking.save({ session });
       });
     } catch (txErr) {
@@ -3616,7 +3619,8 @@ export const extendBooking = async (req, res) => {
         booking.montantBase  = newMontantBase;
         booking.montantTotal = newMontantTotal;
         booking.commissionAmount = newCommissionAmount;
-        booking.partnerPayout    = Math.max(newMontantTotal - newCommissionAmount - (booking.serviceFeeFCFA = await fraisServiceAuReglement(booking)), 0);
+        booking.serviceFeeFCFA = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
+        booking.partnerPayout    = Math.max(newMontantTotal - newCommissionAmount, 0);
         // Un solde déjà réglé en ligne ne couvre pas les jours ajoutés — le
         // supplément reste dû (encaissé au retrait/à la restitution, comme le
         // reste de la plateforme le fait déjà pour les paiements en espèces).
@@ -3704,7 +3708,7 @@ export const cancelBookingByClient = async (req, res) => {
       });
     }
 
-    const wasPaid = booking.isPaid;
+    const statutAvant = booking.status;
 
     // Transition atomique — le statut source fait partie du filtre de l'update
     // lui-même (bug réel corrigé en audit) : sans ça, un client qui annule au
@@ -3749,23 +3753,10 @@ export const cancelBookingByClient = async (req, res) => {
       );
     }
 
-    // Un paiement en ligne déjà réglé avant annulation déclenche désormais un
-    // remboursement automatique quand c'est possible (Booking Engine —
-    // Remboursements, 2026-09) — voir refundService.js.
-    if (wasPaid) {
-      const { refundPayment } = await import("../services/payment/refundService.js");
-      const refundResult = await refundPayment({
-        paymentId: booking.payment, reason: "Réservation payée annulée par le client.", actorType: "CLIENT",
-      }).catch((e) => { logger.error("refundPayment (cancelBookingByClient):", e.message); return { ok: false }; });
-      if (global._io) {
-        global._io.to("admins").emit("refund_needed", {
-          bookingId: booking._id.toString(), reference: booking.reference,
-          reason: refundResult.ok && refundResult.automatic
-            ? `${MotTransaction(booking)} payée annulée par le client — remboursement traité automatiquement.`
-            : `${MotTransaction(booking)} payée annulée par le client — remboursement à traiter manuellement.`,
-        });
-      }
-    }
+    // Lot 8 (décision Q3 du 2026-11-28) : calcul et proposition du
+    // remboursement d'après la politique acceptée — jamais d'exécution
+    // automatique (voir services/payment/annulation.js).
+    await proposerRemboursement(booking, { par: "client", motif: reasonCode, statutAvant });
 
     res.json({ success: true, message: `${MotTransaction(booking)} annulée.`, status: "cancelled" });
   } catch (err) {
@@ -4427,7 +4418,8 @@ export const adminForceComplete = async (req, res) => {
     booking.montantTotal     = amount;
     booking.commissionRate   = commRate;
     booking.commissionAmount = Math.round(assietteCommission(booking, amount) * commRate * 100) / 100;
-    booking.partnerPayout    = Math.max(amount - booking.commissionAmount - (booking.serviceFeeFCFA = await fraisServiceAuReglement(booking)), 0);
+    booking.serviceFeeFCFA = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
+    booking.partnerPayout    = Math.max(amount - booking.commissionAmount, 0);
 
     if (!booking.transaction?.finalAmount) {
       booking.transaction = { finalAmount: amount, paymentMethod: "cash", comment: `Force-complete admin: ${note || ""}`, recordedAt: new Date(), recordedBy: req.user._id };

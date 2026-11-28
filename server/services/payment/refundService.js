@@ -233,3 +233,38 @@ export async function appliquerStatutRemboursement({ providerRefundId, statut })
     "/admin?tab=paiements").catch(() => {});
   return "remboursement_echoue";
 }
+
+/**
+ * Étape 3 — exécution, après DÉCISION de l'équipe (lot 8, 2026-11-28) :
+ * rembourse `montant` (USD) sur les paiements confirmés d'une réservation, du
+ * plus récent au plus ancien (solde avant acompte). Chaque paiement passe par
+ * refundPayment (automatique si le prestataire le permet, sinon preuve).
+ * @returns {{ ok, rembourse, details[], message? }}
+ */
+export async function rembourserReservation({ bookingId, montant, reason, actorId, preuve = null }) {
+  const { default: Booking } = await import("../../models/Booking.js");
+  const booking = await Booking.findById(bookingId);
+  if (!booking) return { ok: false, message: "Réservation introuvable." };
+  const voulu = Math.round(Number(montant ?? booking.remboursementPropose?.montant) * 100) / 100;
+  if (!(voulu > 0)) return { ok: false, message: "Montant de remboursement à fixer (aucune proposition chiffrée)." };
+
+  const paiements = await Payment.find({ booking: booking._id, status: { $in: ["completed", "partially_refunded"] } }).sort({ createdAt: -1 });
+  const disponible = Math.round(paiements.reduce((s, p) => s + p.amount - (p.refundedAmount || 0), 0) * 100) / 100;
+  if (voulu > disponible) return { ok: false, message: `Au plus ${disponible} USD peuvent être remboursés sur cette réservation.` };
+
+  let reste = voulu;
+  const details = [];
+  for (const p of paiements) {
+    if (reste <= 0) break;
+    const part = Math.min(Math.round((p.amount - (p.refundedAmount || 0)) * 100) / 100, reste);
+    if (!(part > 0)) continue;
+    const r = await refundPayment({ paymentId: p._id, amount: part, reason, actorId, actorType: "ADMIN", preuve });
+    details.push({ paymentId: p._id, nature: p.nature, montant: part, ok: r.ok, automatic: r.automatic, message: r.message });
+    if (!r.ok) {
+      return { ok: false, rembourse: Math.round((voulu - reste) * 100) / 100, details, message: r.message, preuveRequise: r.preuveRequise };
+    }
+    reste = Math.round((reste - part) * 100) / 100;
+  }
+  await Booking.updateOne({ _id: booking._id }, { $set: { "remboursementPropose.executeLe": new Date() } });
+  return { ok: true, rembourse: voulu, details };
+}

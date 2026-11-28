@@ -33,6 +33,7 @@ import { uploadBase64Images } from "../config/imagekit.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
+import { apercuModalites } from "../services/payment/modalites.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -1599,9 +1600,12 @@ export const getVehicleRentalConditions = async (req, res) => {
   try {
     const { id } = req.params;
     const vehicle = await Vehicle.findById(id)
-      .select("business dureeMinLocation permisRequis ageMin fuelPolicy cancellationPolicy")
+      .select("business owner dureeMinLocation permisRequis ageMin fuelPolicy cancellationPolicy")
       .lean();
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
+    // Modalités de paiement et politique d'annulation choisies par le
+    // partenaire (lot 2, 2026-11-28) : présentées AVANT la confirmation.
+    const modalitesPaiement = await apercuModalites({ type: "location", annonce: vehicle, ownerId: vehicle.owner }).catch(() => null);
 
     const business = vehicle.business
       ? await PartnerBusiness.findById(vehicle.business).select("rentalPolicy").lean()
@@ -1633,6 +1637,7 @@ export const getVehicleRentalConditions = async (req, res) => {
         // le panier ne les voyait donc jamais, tout en y étant lié.
         fuelPolicy:                   vehicle.fuelPolicy || null,
         cancellationPolicy:           vehicle.cancellationPolicy || null,
+        modalitesPaiement,
       },
     });
   } catch (err) {

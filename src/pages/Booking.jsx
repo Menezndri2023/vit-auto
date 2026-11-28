@@ -15,6 +15,7 @@ import PriceTag from "../components/PriceTag/PriceTag";
 import DeliveryMapPicker from "../components/DeliveryMapPicker/DeliveryMapPicker";
 import { especesUniquement } from "../constants/paiement";
 import styles from "./Booking.module.css";
+import { initierPaiement } from "../utils/initierPaiement.js";
 
 /* ── Constantes financières (USD — voir PricingConfig.serviceFee/rentalOptions
    côté serveur ; ceci n'est qu'un aperçu client avant soumission, le serveur
@@ -85,6 +86,9 @@ function PartnerConditions({ conditions, t }) {
   // nouveau ».
   if (conditions.fuelPolicy) lignes.push(t("booking.condFuelPolicy", { v: conditions.fuelPolicy }));
   if (conditions.cancellationPolicy) lignes.push(t("booking.condCancellation", { v: conditions.cancellationPolicy }));
+  // Modalités de paiement et politique d'annulation du partenaire (lot 2,
+  // 2026-11-28), telles qu'elles seront figées sur la réservation.
+  for (const l of conditions.modalitesPaiement || []) lignes.push(l);
 
   const libre = conditions.additionalRequirements;
   if (!lignes.length && !libre) return null;
@@ -750,12 +754,8 @@ export default function Booking() {
         if (["card", "orange_money", "wave"].includes(payMethod)) {
           let paymentInitFailed = false;
           try {
-            const initRes = await fetch("/api/payments/initiate", {
-              method: "POST", headers,
-              body: JSON.stringify({ bookingId: apiData.booking._id, method: payMethod }),
-            });
-            const initData = await initRes.json().catch(() => ({}));
-            if (initRes.ok && initData.checkoutUrl) {
+            const { ok: initOk, data: initData } = await initierPaiement({ headers, body: { bookingId: apiData.booking._id, method: payMethod } });
+            if (initOk) {
               window.location.href = initData.checkoutUrl;
               return;
             }

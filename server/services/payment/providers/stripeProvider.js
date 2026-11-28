@@ -2,7 +2,15 @@ import Stripe from "stripe";
 import logger from "../../../utils/logger.js";
 // Conversion vers la plus petite unité de la devise : partagée avec le contrôle
 // des montants reçus par webhook (voir ../montants.js).
-import { toStripeAmount } from "../montants.js";
+import { toStripeAmount, montantARegler, deviseARegler, versDeviseReglement } from "../montants.js";
+
+// Capacités déclarées (lot 3, 2026-11-28). Devises : celles de l'API Stripe
+// Checkout ; leur disponibilité pour le compte marchand de VIT GLOBAL (société
+// marocaine) n'est PAS confirmée — `confirme: false` tant qu'elle ne l'est pas.
+export const capacites = {
+  nom: "stripe", devises: ["USD", "EUR", "GBP", "MAD", "AED", "CNY", "XOF"], pays: null,
+  remboursementTotal: true, remboursementPartiel: true, split: false, bacASable: true, confirme: false,
+};
 
 let _stripe = null;
 function getClient() {
@@ -31,9 +39,9 @@ export async function createCheckout({ payment, booking, successUrl, cancelUrl }
     payment_method_types: ["card"],
     line_items: [{
       price_data: {
-        currency: (payment.devise || "XOF").toLowerCase(),
+        currency: deviseARegler(payment).toLowerCase(),
         product_data: { name: `Réservation VIT AUTO ${booking.reference || ""}`.trim() },
-        unit_amount: toStripeAmount(payment.amount, payment.devise),
+        unit_amount: toStripeAmount(montantARegler(payment), deviseARegler(payment)),
       },
       quantity: 1,
     }],
@@ -64,7 +72,9 @@ export async function refund({ payment, amount }) {
 
   const refund = await stripe.refunds.create({
     payment_intent: session.payment_intent,
-    amount: toStripeAmount(amount, payment.devise),
+    // `amount` est en unité interne (USD) : ramené à la devise de règlement
+    // au même taux que l'encaissement.
+    amount: toStripeAmount(versDeviseReglement(payment, amount), deviseARegler(payment)),
   });
   // Un remboursement Stripe peut rester « pending » puis échouer : son statut
   // est rendu tel quel, et le webhook refund.updated le fait évoluer (voir

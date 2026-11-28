@@ -35,6 +35,33 @@ export const methodeDisponible = (method) =>
   !!(fournisseurPour(method)?.isConfigured()) || simulationAutorisee();
 
 /**
+ * Fournisseur qui traitera réellement ce moyen de paiement (le vrai s'il est
+ * configuré, sinon le mode simulé là où il est permis) et ses capacités
+ * déclarées — lot 3, 2026-11-28. Sert à calculer le montant de règlement
+ * AVANT de créer le paiement, pour l'afficher au client.
+ */
+export function fournisseurEffectif(method) {
+  const reel = fournisseurPour(method);
+  if (reel?.isConfigured()) return { impl: reel, nom: reel.capacites?.nom || method, capacites: reel.capacites || null, simule: false };
+  if (simulationAutorisee()) return { impl: simulatedProvider, nom: "simule", capacites: simulatedProvider.capacites, simule: true };
+  return null;
+}
+
+/**
+ * Table d'activation par pays (PricingConfig.activationPaiement.parPays) :
+ * pour un pays listé, seuls les prestataires nommés peuvent encaisser. Un pays
+ * absent de la table n'ajoute aucune restriction (les interrupteurs généraux
+ * PAYMENTS_ENABLED / ENCAISSEMENT_TIERS_AUTORISE restent la première barrière).
+ * Le mode simulé n'est jamais restreint (bac à sable).
+ */
+export function fournisseurActivePourPays(nom, pays, config) {
+  if (nom === "simule" || !pays) return true;
+  const table = config?.activationPaiement?.parPays;
+  const liste = table instanceof Map ? table.get(pays) : table?.[pays];
+  return !Array.isArray(liste) || liste.includes(nom);
+}
+
+/**
  * Point d'entrée unique pour initier un paiement : choisit le vrai fournisseur
  * si ses identifiants sont configurés (variables d'environnement), sinon
  * bascule sur le mode simulé — jamais d'erreur pour absence de configuration,

@@ -2,6 +2,8 @@ import logger from "../utils/logger.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import Vehicle from "../models/Vehicle.js";
 import ImportExportListing from "../models/ImportExportListing.js";
+import { getConfig } from "../services/pricingEngine.js";
+import { validerChoix, SERVICES_MODALITES } from "../services/payment/modalites.js";
 
 // Au-delà, il s'agit probablement d'un abus (ou d'un vrai besoin qui mérite
 // une discussion avec VIT AUTO plutôt qu'un formulaire libre) — large marge
@@ -93,6 +95,46 @@ export const updateBusiness = async (req, res) => {
     if (err.name === "ValidationError") {
       return res.status(400).json({ message: "Données invalides : " + err.message });
     }
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── Modalités de paiement du partenaire (lot 2, 2026-11-28) ─────────────────
+// GET : bornes fixées par VIT AUTO et modèles de politique d'annulation, pour
+// que le partenaire choisisse en connaissance de cause.
+export const getBornesModalites = async (req, res) => {
+  try {
+    if (!requirePartnerRole(req, res)) return;
+    const config = await getConfig();
+    res.json({
+      acomptesAutorises: config?.modalitesPaiement?.acomptesAutorises === true,
+      bornes: config?.modalitesPaiement?.parService || {},
+      politiquesAnnulation: (config?.politiquesAnnulation?.modeles || []).filter((m) => m.actif !== false),
+      services: SERVICES_MODALITES,
+    });
+  } catch (err) {
+    logger.error("getBornesModalites:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// PATCH { service, choix } : choix validé contre les bornes avant
+// enregistrement ; il s'appliquera aux réservations FUTURES (les réservations
+// existantes gardent les modalités acceptées par leur client).
+export const updateModalitesPaiement = async (req, res) => {
+  try {
+    if (!requirePartnerRole(req, res)) return;
+    const business = await PartnerBusiness.findOne({ _id: req.params.id, owner: req.user._id });
+    if (!business) return res.status(404).json({ message: "Entreprise introuvable." });
+    const { service, choix } = req.body || {};
+    const { choix: valide, erreurs } = validerChoix(service, choix ?? null, await getConfig());
+    if (erreurs.length) return res.status(400).json({ message: erreurs.join(" "), erreurs });
+    business.modalitesPaiement = { ...(business.modalitesPaiement?.toObject?.() || business.modalitesPaiement || {}), [service]: valide };
+    business.markModified("modalitesPaiement");
+    await business.save();
+    res.json({ modalitesPaiement: business.modalitesPaiement });
+  } catch (err) {
+    logger.error("updateModalitesPaiement:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

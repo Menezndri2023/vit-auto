@@ -8,9 +8,13 @@ import InsuranceRequest from "../models/InsuranceRequest.js";
 import IETransaction from "../models/IETransaction.js";
 import Notification from "../models/Notification.js";
 import AuditLog from "../models/AuditLog.js";
-import { initiateCheckout, stripeProvider, waveProvider, orangeMoneyProvider, paydunyaProvider, methodeDisponible, simulationAutorisee, abandonnerCheckout } from "../services/payment/gateway.js";
+import { initiateCheckout, stripeProvider, waveProvider, orangeMoneyProvider, paydunyaProvider, methodeDisponible, simulationAutorisee, abandonnerCheckout, fournisseurEffectif, fournisseurActivePourPays } from "../services/payment/gateway.js";
 import { traiterUneFois } from "../services/payment/journalEvenements.js";
-import { ecartMontant, toStripeAmount, montantEntier } from "../services/payment/montants.js";
+import { ecartMontant, toStripeAmount, montantEntier, montantARegler, deviseARegler } from "../services/payment/montants.js";
+import { etatReglement, montantPourNature } from "../services/payment/reglement.js";
+import { deviseAnnonce, calculerReglement, DevisError } from "../services/payment/devises.js";
+import { resumeModalites } from "../services/payment/modalites.js";
+import { getConfig } from "../services/pricingEngine.js";
 import { completeIEEscrowPayment } from "./ieTransactionController.js";
 import { dispatch } from "../queue/index.js";
 import { captureException } from "../config/sentry.js";
@@ -88,11 +92,122 @@ const HORS_PERIMETRE = { code: "HORS_PERIMETRE_PAIEMENT", message: "Ce service n
 // abandonnée (« expired ») et remplacée — avant, une page ouverte la veille
 // ou à l'ancien montant restait réutilisée indéfiniment.
 export const DUREE_VIE_TENTATIVE_MS = 30 * 60 * 1000;
-const tentativeReutilisable = (payment, { method, amount, devise }) =>
+const tentativeReutilisable = (payment, { method, amount, devise, reglement = null }) =>
   payment.method === method
   && Number(payment.amount) === Number(amount)
   && (payment.devise || "USD") === (devise || "USD")
+  && (!reglement || (Number(payment.reglement?.montant) === Number(reglement.montant) && payment.reglement?.devise === reglement.devise))
   && Date.now() - new Date(payment.createdAt).getTime() < DUREE_VIE_TENTATIVE_MS;
+
+const arrondi2 = (n) => Math.round(Number(n || 0) * 100) / 100;
+
+/**
+ * Prépare un paiement sans rien écrire (lots 1 et 3, 2026-11-28) : cible et
+ * droits, nature (intégral, acompte, solde) et montant CALCULÉ depuis le reste
+ * à payer, devise de l'annonce et montant de règlement chez le prestataire,
+ * ventilation. Partagé par POST /payments/devis et POST /payments/initiate,
+ * pour que le client paie exactement ce qu'on lui a montré.
+ * @returns {{ erreur: { status, body } } | object}
+ */
+async function preparerPaiement(req, { bookingId, serviceRequestId, insuranceRequestId, method, nature: natureDemandee }) {
+  const err = (status, body) => ({ erreur: { status, body } });
+  if (!ONLINE_METHODS.includes(method)) {
+    return err(400, { message: `Méthode non prise en charge par le paiement en ligne. Acceptées : ${ONLINE_METHODS.join(", ")}` });
+  }
+  // Aucun compte marchand pour ce moyen et simulation fermée (production) :
+  // on le dit tout de suite, sans créer de paiement en attente.
+  if (!methodeDisponible(method)) {
+    return err(503, { code: "PAIEMENT_INDISPONIBLE", message: "Le paiement en ligne n'est pas encore ouvert pour ce moyen. Réglez selon les instructions de la réservation." });
+  }
+  const targetCount = [bookingId, serviceRequestId, insuranceRequestId].filter(Boolean).length;
+  if (targetCount !== 1) return err(400, { message: "Fournissez exactement une cible : bookingId, serviceRequestId ou insuranceRequestId." });
+  // Sans ce contrôle, une cible malformée lève un CastError → 500.
+  if ([bookingId, serviceRequestId, insuranceRequestId].some(isMalformedObjectId)) return err(400, { message: "Identifiant de cible invalide." });
+  // Prime d'assurance : encaissement suspendu (décision Q6 du 2026-11-28).
+  // VIT AUTO présente l'offre et met en relation ; il n'encaisse pas. Les
+  // primes déjà payées avant restent lisibles (resolvePaymentTarget).
+  if (insuranceRequestId) return err(403, HORS_PERIMETRE);
+
+  let target, ownerId, paymentField, alreadyPaidMsg, nature = "integral", amount, etat = null, devisAnnonce = { devise: "USD", pays: null };
+  if (bookingId) {
+    target = await Booking.findById(bookingId);
+    if (!target) return err(404, { message: "Réservation introuvable." });
+    paymentField = "booking"; alreadyPaidMsg = "Cette réservation est déjà payée."; ownerId = target.client;
+    if (!TYPES_RESERVATION_PAYABLES.includes(target.type)) return err(403, HORS_PERIMETRE);
+    if (target.isPaid) return err(409, { message: alreadyPaidMsg });
+    // Une commande annulée ou refusée ne se paie plus : l'argent était
+    // capté sans que personne ne soit prévenu (audit du 2026-10-05).
+    if (STATUTS_NON_PAYABLES.includes(target.status) || target.adminValidation?.status === "rejected") {
+      return err(409, { message: "Cette réservation n'est plus active (annulée ou refusée) : aucun paiement n'est possible.", code: "BOOKING_INACTIVE" });
+    }
+    etat = await etatReglement(target);
+    nature = natureDemandee || etat.natureSuivante;
+    const calc = montantPourNature(etat, nature);
+    if (calc.erreur) return err(409, { code: "NATURE_INVALIDE", message: calc.erreur, natureSuivante: etat.natureSuivante });
+    amount = calc.montant;
+    devisAnnonce = await deviseAnnonce(target);
+    // Commande libellée dans une autre devise que l'USD (anciennes commandes) :
+    // ses montants sont déjà dans cette devise, qui reste celle de la transaction.
+    if (target.devise && target.devise !== "USD") devisAnnonce.devise = String(target.devise).toUpperCase();
+  } else {
+    target = await ServiceRequest.findById(serviceRequestId);
+    if (!target) return err(404, { message: "Demande de service introuvable." });
+    paymentField = "serviceRequest"; alreadyPaidMsg = "Ce devis est déjà payé."; ownerId = target.client;
+    if (CATEGORIES_SERVICE_EXCLUES.includes(target.category)) return err(403, HORS_PERIMETRE);
+    if (target.status !== "approved" || target.quotedAmountUSD == null) return err(409, { message: "Cette demande n'a pas encore de devis approuvé." });
+    if (target.isPaid) return err(409, { message: alreadyPaidMsg });
+    if (natureDemandee && natureDemandee !== "integral") return err(409, { code: "NATURE_INVALIDE", message: "Un devis se règle en une fois." });
+    amount = target.quotedAmountUSD;
+  }
+
+  // Si la cible appartient à un compte, exiger d'être ce client (ou admin).
+  if (ownerId && (!req.user || (req.user.role !== "admin" && ownerId.toString() !== req.user._id.toString()))) {
+    return err(403, { message: "Accès refusé. Vous ne pouvez payer que vos propres demandes." });
+  }
+
+  // Unité interne des montants de la commande (USD, ou devise d'une ancienne commande).
+  const deviseInterne = String((paymentField === "booking" ? target.devise : "USD") || "USD").toUpperCase();
+  const fournisseur = fournisseurEffectif(method);
+  if (!fournisseur) return err(503, { code: "PAIEMENT_INDISPONIBLE", message: "Le paiement en ligne n'est pas encore ouvert pour ce moyen." });
+  const config = await getConfig();
+  if (!fournisseurActivePourPays(fournisseur.nom, devisAnnonce.pays, config)) {
+    return err(503, { code: "PAIEMENT_NON_ACTIVE_PAYS", message: "Ce moyen de paiement n'est pas encore ouvert dans le pays de l'annonce." });
+  }
+  let calcul;
+  try {
+    calcul = await calculerReglement({ montant: amount, deviseMontant: deviseInterne, deviseTransaction: devisAnnonce.devise, capacites: fournisseur.capacites });
+  } catch (e) {
+    if (e instanceof DevisError) return err(503, { code: e.code, message: e.message });
+    throw e;
+  }
+
+  // Ventilation (Q5/Q7) : part de ce paiement dans le total dû, au prorata.
+  let ventilation = null;
+  if (paymentField === "booking" && etat?.totalDu > 0) {
+    const ratio = amount / etat.totalDu;
+    const frais = Math.max(etat.totalDu - Number(target.montantTotal || 0), 0);
+    ventilation = {
+      commissionVitAuto: arrondi2(Number(target.commissionAmount || 0) * ratio),
+      partPartenaire: arrondi2(Math.max(Number(target.montantTotal || 0) - Number(target.commissionAmount || 0), 0) * ratio),
+      fraisServiceClient: arrondi2(frais * ratio),
+    };
+  }
+  return { target, paymentField, ownerId, alreadyPaidMsg, nature, amount, devise: deviseInterne, etat, fournisseur, ventilation, modalites: target.modalitesPaiement || null, ...calcul };
+}
+
+// Ce que le client voit avant de payer (aucune donnée interne du prestataire).
+function devisPublic(prep) {
+  return {
+    nature: prep.nature,
+    montant: prep.amount,
+    deviseMontant: prep.devise,
+    transaction: prep.transaction,
+    reglement: { montant: prep.reglement.montant, devise: prep.reglement.devise, conversion: prep.reglement.conversion, taux: prep.reglement.taux, source: prep.reglement.source, tauxDu: prep.reglement.tauxDu, fraisConversion: prep.reglement.fraisConversion },
+    fournisseur: prep.fournisseur.nom,
+    etat: prep.etat ? { totalDu: prep.etat.totalDu, regle: prep.etat.regle, reste: prep.etat.reste, mode: prep.etat.mode, acompteDu: prep.etat.acompteDu, acompteRegle: prep.etat.acompteRegle, natureSuivante: prep.etat.natureSuivante } : null,
+    modalites: prep.modalites ? resumeModalites(prep.modalites, { devise: "USD" }) : null,
+  };
+}
 
 // Montant ou devise annoncés par le prestataire différents de ceux demandés :
 // le paiement n'est PAS confirmé, l'équipe est alertée.
@@ -154,8 +269,15 @@ async function completePayment(payment, { providerRef, source = payment.method }
 
   if (type === "booking" && doc && !doc.isPaid) {
     const booking = doc;
-    booking.isPaid = true;
-    booking.paidAt = new Date();
+    // Lot 1 (2026-11-28) : « payée » seulement quand le reste à payer, calculé
+    // depuis les paiements confirmés, est nul. Un acompte seul ne suffit pas.
+    const etat = await etatReglement(booking);
+    if (payment.nature === "acompte" && !booking.acompteRegleLe) booking.acompteRegleLe = new Date();
+    const solde = etat.reste <= 0;
+    if (solde) {
+      booking.isPaid = true;
+      booking.paidAt = new Date();
+    }
     await booking.save();
     // Paiement arrivé APRÈS une annulation (paiement lancé avant, ou
     // fournisseur en retard) : l'argent est encaissé, il faut le rendre.
@@ -165,8 +287,10 @@ async function completePayment(payment, { providerRef, source = payment.method }
         "/admin?tab=paiements").catch(nonBloquant("paymentController"));
     }
     if (booking.client) {
-      const titre   = "💳 Paiement confirmé";
-      const message = `Votre paiement pour la réservation ${booking.reference || ""} a été confirmé.`;
+      const titre   = solde ? "💳 Paiement confirmé" : "💳 Acompte confirmé";
+      const message = solde
+        ? `Votre paiement pour la réservation ${booking.reference || ""} a été confirmé.`
+        : `Votre acompte pour la réservation ${booking.reference || ""} a été confirmé. Reste à régler : ${etat.reste} USD.`;
       const notifDoc = await Notification.create({
         user: booking.client, type: "payment_received", titre, message, lien: `/dashboard`,
       }).catch(() => null);
@@ -182,6 +306,8 @@ async function completePayment(payment, { providerRef, source = payment.method }
     // `transaction.paymentMethod` n'est renseigné que par le workflow partenaire
     // (recordTransaction) : pour un paiement en ligne on retombe sur la méthode
     // réelle du Payment pour que le reçu affiche le bon mode de règlement.
+    // Reçu de la réservation : envoyé quand elle est intégralement réglée.
+    if (!solde) return payment;
     const bookingForReceipt = booking.transaction?.paymentMethod
       ? booking
       : { ...booking.toObject(), transaction: { ...(booking.transaction?.toObject?.() || booking.transaction), paymentMethod: payment.method } };
@@ -261,6 +387,23 @@ async function failPayment(payment, reason) {
 // Cible : bookingId (réservation) OU serviceRequestId/insuranceRequestId (devis
 // approuvé — voir Payment.serviceRequest/insuranceRequest). Exactement une des
 // trois doit être fournie.
+// ── Devis avant paiement (lot 3, 2026-11-28) ────────────────────────────────
+// Montant, devise de l'annonce, devise de règlement, taux et source, frais de
+// conversion connus, reste à payer : à afficher au client AVANT qu'il paie.
+// N'écrit rien.
+export const devisPaiement = async (req, res) => {
+  try {
+    if (!paiementsOuverts()) return res.status(503).json({ code: "PAYMENTS_DISABLED", message: PAYMENTS_DISABLED_MESSAGE });
+    if (!encaissementPourTiersOuvert()) return res.status(503).json({ code: "ENCAISSEMENT_TIERS_SUSPENDU", message: ENCAISSEMENT_TIERS_MESSAGE });
+    const prep = await preparerPaiement(req, req.body || {});
+    if (prep.erreur) return res.status(prep.erreur.status).json(prep.erreur.body);
+    res.json({ devis: devisPublic(prep) });
+  } catch (err) {
+    logger.error("devisPaiement:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
 export const initiatePayment = async (req, res) => {
   try {
     // Interrupteur unique des paiements (config/featureFlags.js) : un compte
@@ -275,83 +418,40 @@ export const initiatePayment = async (req, res) => {
     if (!encaissementPourTiersOuvert()) {
       return res.status(503).json({ code: "ENCAISSEMENT_TIERS_SUSPENDU", message: ENCAISSEMENT_TIERS_MESSAGE });
     }
-    const { bookingId, serviceRequestId, insuranceRequestId, method } = req.body;
-    if (!ONLINE_METHODS.includes(method)) {
-      return res.status(400).json({ message: `Méthode non prise en charge par le paiement en ligne. Acceptées : ${ONLINE_METHODS.join(", ")}` });
-    }
-    // Aucun compte marchand pour ce moyen et simulation fermée (production) :
-    // on le dit tout de suite, sans créer de paiement en attente.
-    if (!methodeDisponible(method)) {
-      return res.status(503).json({ code: "PAIEMENT_INDISPONIBLE", message: "Le paiement en ligne n'est pas encore ouvert pour ce moyen. Réglez selon les instructions de la réservation." });
-    }
-    const targetCount = [bookingId, serviceRequestId, insuranceRequestId].filter(Boolean).length;
-    if (targetCount !== 1) {
-      return res.status(400).json({ message: "Fournissez exactement une cible : bookingId, serviceRequestId ou insuranceRequestId." });
-    }
-    // Sans ce contrôle, une cible malformée lève un CastError → 500 (le client
-    // voit "Erreur serveur" au moment de payer, sans savoir quoi corriger).
-    if ([bookingId, serviceRequestId, insuranceRequestId].some(isMalformedObjectId)) {
-      return res.status(400).json({ message: "Identifiant de cible invalide." });
-    }
+    const { method } = req.body;
+    const prep = await preparerPaiement(req, req.body);
+    if (prep.erreur) return res.status(prep.erreur.status).json(prep.erreur.body);
+    const { target, paymentField, nature, amount, devise, transaction, reglement, ventilation } = prep;
+    const alreadyPaidMsg = prep.alreadyPaidMsg;
 
-    let target, amount, devise, ownerId, paymentField, notFoundMsg, alreadyPaidMsg;
-    if (bookingId) {
-      target = await Booking.findById(bookingId);
-      notFoundMsg = "Réservation introuvable.";
-      alreadyPaidMsg = "Cette réservation est déjà payée.";
-      paymentField = "booking";
-      if (target) {
-        if (!TYPES_RESERVATION_PAYABLES.includes(target.type)) return res.status(403).json(HORS_PERIMETRE);
-        if (target.isPaid) return res.status(409).json({ message: alreadyPaidMsg });
-        // Une commande annulée ou refusée ne se paie plus : l'argent était
-        // capté sans que personne ne soit prévenu (audit du 2026-10-05).
-        if (STATUTS_NON_PAYABLES.includes(target.status) || target.adminValidation?.status === "rejected") {
-          return res.status(409).json({ message: "Cette réservation n'est plus active (annulée ou refusée) : aucun paiement n'est possible.", code: "BOOKING_INACTIVE" });
-        }
-        amount = target.montantTotal; devise = target.devise; ownerId = target.client;
+    // Conversion : jamais silencieuse (décision Q4). Le client doit avoir vu
+    // et accepté EXACTEMENT ce montant dans cette devise (POST /payments/devis).
+    if (reglement.conversion) {
+      const accepte = req.body.accepteConversion === true
+        && Number(req.body.montantAccepte) === Number(reglement.montant)
+        && String(req.body.deviseAcceptee || "").toUpperCase() === reglement.devise;
+      if (!accepte) {
+        return res.status(409).json({ code: "CONVERSION_A_ACCEPTER", message: `Ce moyen de paiement règle en ${reglement.devise} : ${reglement.montant} ${reglement.devise} au lieu de ${transaction.montant} ${transaction.devise}. Confirmez ce montant pour continuer.`, devis: devisPublic(prep) });
       }
-    } else if (serviceRequestId) {
-      target = await ServiceRequest.findById(serviceRequestId);
-      notFoundMsg = "Demande de service introuvable.";
-      alreadyPaidMsg = "Ce devis est déjà payé.";
-      paymentField = "serviceRequest";
-      if (target) {
-        if (CATEGORIES_SERVICE_EXCLUES.includes(target.category)) return res.status(403).json(HORS_PERIMETRE);
-        if (target.status !== "approved" || target.quotedAmountUSD == null) {
-          return res.status(409).json({ message: "Cette demande n'a pas encore de devis approuvé." });
-        }
-        if (target.isPaid) return res.status(409).json({ message: alreadyPaidMsg });
-        amount = target.quotedAmountUSD; devise = "USD"; ownerId = target.client;
-      }
-    } else {
-      // Prime d'assurance : encaissement suspendu (décision Q6 du 2026-11-28).
-      // VIT AUTO présente l'offre et met en relation ; il n'encaisse pas. Les
-      // primes déjà payées avant restent lisibles (resolvePaymentTarget).
-      return res.status(403).json(HORS_PERIMETRE);
-    }
-    if (!target) return res.status(404).json({ message: notFoundMsg });
-
-    // Si la cible appartient à un compte (pas une réservation invité), exiger
-    // d'être authentifié en tant que ce client (ou admin) — ne rejette QUE si
-    // req.user est présent ET ne correspond pas, sinon un appel anonyme (sans
-    // en-tête Authorization) passerait sur la ressource d'un compte réel.
-    if (ownerId && (!req.user || (req.user.role !== "admin" && ownerId.toString() !== req.user._id.toString()))) {
-      return res.status(403).json({ message: "Accès refusé. Vous ne pouvez payer que vos propres demandes." });
+      reglement.accepteLe = new Date();
     }
 
-    let payment = await Payment.findOne({ [paymentField]: target._id, status: { $in: ["pending", "completed"] } });
-    if (payment?.status === "completed") {
-      return res.status(409).json({ message: alreadyPaidMsg });
-    }
-    if (payment && !tentativeReutilisable(payment, { method, amount, devise })) {
+    // Tentatives en attente pour cette cible : celle de même nature est
+    // réutilisée si rien n'a changé ; toutes les autres sont abandonnées (un
+    // client qui passe de l'acompte au paiement intégral, de la carte à Wave…).
+    let payment = null;
+    for (const p of await Payment.find({ [paymentField]: target._id, status: "pending" })) {
+      if (!payment && (p.nature || "integral") === nature && tentativeReutilisable(p, { method, amount, devise, reglement })) { payment = p; continue; }
       const abandonne = await Payment.findOneAndUpdate(
-        { _id: payment._id, status: "pending" },
+        { _id: p._id, status: "pending" },
         { $set: { status: "expired", expireLe: new Date() } },
         { new: true },
       );
       if (!abandonne) return res.status(409).json({ message: "Un paiement vient d'être confirmé pour cette commande. Actualisez la page." });
       await abandonnerCheckout(abandonne);
-      payment = null;
+    }
+    if (await Payment.exists({ [paymentField]: target._id, nature, status: "completed" })) {
+      return res.status(409).json({ message: alreadyPaidMsg });
     }
     if (!payment) {
       try {
@@ -359,12 +459,16 @@ export const initiatePayment = async (req, res) => {
           [paymentField]: target._id,
           amount,
           devise: devise || "USD",
+          nature,
+          transaction,
+          reglement,
+          ventilation,
           method,
           status: "pending",
         });
       } catch (err) {
         // Une autre tentative vient d'être créée ou confirmée (double clic,
-        // règlement tardif) : jamais deux paiements actifs pour une commande.
+        // règlement tardif) : jamais deux paiements actifs de même nature.
         if (err?.code === 11000) return res.status(409).json({ message: "Un paiement est déjà en cours pour cette commande. Actualisez la page." });
         throw err;
       }
@@ -388,7 +492,7 @@ export const initiatePayment = async (req, res) => {
     if (webhookToken) payment.webhookToken = webhookToken;
     await payment.save();
 
-    res.json({ checkoutUrl, paymentId: payment._id, simulated });
+    res.json({ checkoutUrl, paymentId: payment._id, simulated, nature, transaction, reglement: { montant: reglement.montant, devise: reglement.devise, conversion: reglement.conversion } });
   } catch (err) {
     logger.error("initiatePayment:", err);
     // Le CORPS COMPLET partait chez Sentry sur toute erreur : montant, méthode,
@@ -554,8 +658,8 @@ export const stripeWebhook = async (req, res) => {
           // Session close sans paiement effectif (moyen asynchrone encore en cours).
           if (obj.payment_status !== "paid") return `en_attente: payment_status ${obj.payment_status ?? "absent"}`;
           const ecart = ecartMontant({
-            attendu: toStripeAmount(payment.amount, payment.devise), recu: obj.amount_total,
-            deviseAttendue: payment.devise || "XOF", deviseRecue: obj.currency,
+            attendu: toStripeAmount(montantARegler(payment), deviseARegler(payment)), recu: obj.amount_total,
+            deviseAttendue: deviseARegler(payment), deviseRecue: obj.currency,
           });
           if (ecart) return signalerMontantIncorrect(payment, "stripe_webhook", ecart);
           await completePayment(payment, { providerRef: obj.id, source: "stripe_webhook" });
@@ -600,8 +704,8 @@ export const waveWebhook = async (req, res) => {
       await traiterUneFois({ prestataire: "wave", evenementId, type: event.type || etat || null, payment: payment._id }, async () => {
         if (session.payment_status === "succeeded" || session.checkout_status === "complete") {
           const ecart = ecartMontant({
-            attendu: montantEntier(payment.amount), recu: session.amount,
-            deviseAttendue: payment.devise || "XOF", deviseRecue: session.currency,
+            attendu: montantEntier(montantARegler(payment)), recu: session.amount,
+            deviseAttendue: deviseARegler(payment), deviseRecue: session.currency,
           });
           if (ecart) return signalerMontantIncorrect(payment, "wave_webhook", ecart);
           await completePayment(payment, { providerRef: session.id, source: "wave_webhook" });
@@ -774,6 +878,45 @@ export const refundPaymentAdmin = async (req, res) => {
 };
 
 // ── Obtenir les paiements d'une réservation (auth) ───────────────────────────
+// ── Frais du prestataire (lot 6, décision Q5 du 2026-11-28) ─────────────────
+// À la charge de VIT GLOBAL, enregistrés à part sur le paiement : ils ne
+// modifient ni le montant payé par le client ni la part du partenaire.
+// Saisis depuis le relevé du prestataire tant qu'aucun ne les transmet.
+export const enregistrerFraisPrestataire = async (req, res) => {
+  try {
+    const montant = Number(req.body?.montant);
+    const devise = String(req.body?.devise || "").toUpperCase().trim();
+    if (!(montant >= 0) || !/^[A-Z]{3}$/.test(devise)) return res.status(400).json({ message: "Indiquez un montant positif et une devise (code à 3 lettres)." });
+    const payment = await Payment.findOneAndUpdate(
+      { _id: req.params.id, status: { $in: ["completed", "partially_refunded", "refunded"] } },
+      { $set: { fraisPrestataire: { montant: Math.round(montant * 100) / 100, devise, source: "saisie admin", chargeDe: "vit_global" } } },
+      { new: true },
+    );
+    if (!payment) return res.status(404).json({ message: "Paiement encaissé introuvable." });
+    await AuditLog.create({ userId: req.user._id, userRole: "admin", action: "payment.frais_prestataire", resource: "Payment", resourceId: payment._id.toString(), changes: { after: payment.fraisPrestataire }, success: true }).catch(nonBloquant("paymentController"));
+    res.json({ payment });
+  } catch (err) {
+    logger.error("enregistrerFraisPrestataire:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── Remboursement d'une réservation annulée, après décision (lot 8) ─────────
+// Montant proposé à l'annulation par défaut (Booking.remboursementPropose),
+// ou montant fixé par l'admin quand le cas était « à décider ».
+export const rembourserReservationAdmin = async (req, res) => {
+  try {
+    const { montant, reason, preuve } = req.body || {};
+    const { rembourserReservation } = await import("../services/payment/refundService.js");
+    const result = await rembourserReservation({ bookingId: req.params.bookingId, montant, reason, actorId: req.user._id, preuve });
+    if (!result.ok) return res.status(409).json({ message: result.message, details: result.details, ...(result.preuveRequise ? { code: "PREUVE_REQUISE" } : {}) });
+    res.json(result);
+  } catch (err) {
+    logger.error("rembourserReservationAdmin:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
 export const getBookingPayment = async (req, res) => {
   try {
     const { bookingId } = req.params;
@@ -784,7 +927,17 @@ export const getBookingPayment = async (req, res) => {
     const isAdmin  = req.user.role === "admin";
     if (!isOwner && !isAdmin) return res.status(403).json({ message: "Accès refusé." });
 
-    res.json({ payment: booking.payment || null });
+    // Lot 1 : reste à payer calculé et historique des paiements (acompte, solde).
+    const etat = await etatReglement(booking);
+    const paiements = await Payment.find({ booking: booking._id, status: { $ne: "expired" } })
+      .select("nature amount devise status method transaction.montant transaction.devise reglement.montant reglement.devise reglement.conversion refundedAmount createdAt")
+      .sort({ createdAt: 1 }).lean();
+    res.json({
+      payment: booking.payment || null,
+      reglement: { totalDu: etat.totalDu, regle: etat.regle, reste: etat.reste, mode: etat.mode, acompteDu: etat.acompteDu, acompteRegle: etat.acompteRegle, natureSuivante: etat.natureSuivante },
+      modalites: booking.modalitesPaiement?.mode ? resumeModalites(booking.modalitesPaiement) : null,
+      paiements,
+    });
   } catch {
     res.status(500).json({ message: "Erreur serveur." });
   }

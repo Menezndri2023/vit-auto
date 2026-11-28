@@ -668,6 +668,20 @@ async function runStartupMigrations() {
       // Seules les clés du barème sont écrites (leasing et le reste du document
       // sont conservés). NB : le taux était en fait recalculé au règlement —
       // corrigé le 2026-10-30 (Booking.commissionFigee, ci-dessous).
+      // Paiement, lot 1 (2026-11-28) : plusieurs paiements par réservation
+      // (acompte, solde). Les paiements existants deviennent « integral » ;
+      // l'ancien index « un paiement actif par réservation » est remplacé par
+      // « un paiement actif par réservation et par nature ».
+      await runOnceMigration("paiement-nature-2026-11-28", async () => {
+        const { default: Payment } = await import("./models/Payment.js");
+        await Payment.updateMany({ nature: { $exists: false } }, { $set: { nature: "integral" } });
+        const index = await Payment.collection.indexes().catch(() => []);
+        if (index.some((i) => i.name === "unique_active_payment_per_booking")) {
+          await Payment.collection.dropIndex("unique_active_payment_per_booking");
+        }
+        await Payment.createIndexes();
+      });
+
       await runOnceMigration("grille-commissions-unique-2026-10-27", async () => {
         const { appliquerGrilleUnique } = await import("./scripts/setCommissionRates.mjs");
         await appliquerGrilleUnique();

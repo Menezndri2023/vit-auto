@@ -39,21 +39,26 @@ async function makePaidLocationBooking({ status = "confirmed" } = {}) {
 }
 
 describe("Booking Engine — Remboursements (câblage)", () => {
-  it("le partenaire qui annule une réservation payée déclenche un remboursement Stripe automatique", async () => {
+  // Décision Q3 du 2026-11-28 (lot 8) : une annulation ne rembourse plus
+  // d'elle-même. Elle calcule et enregistre une proposition ; l'équipe décide
+  // (POST /api/payments/booking/:id/refund, voir tests/paiementLots.test.js).
+  it("le partenaire qui annule une réservation payée : proposition enregistrée, aucun remboursement automatique", async () => {
     const { owner, booking, payment } = await makePaidLocationBooking();
+    stripeProvider.refund.mockClear();
     const { req, res } = mockReqRes({
       user: owner, params: { id: booking._id.toString() },
       body: { status: "cancelled", cancelReasonCode: "vehicule_indisponible" },
     });
     await updateBookingStatus(req, res);
     expect(res.statusCode).toBe(200);
-    expect(stripeProvider.refund).toHaveBeenCalled();
+    expect(stripeProvider.refund).not.toHaveBeenCalled();
 
-    const updatedPayment = await Payment.findById(payment._id);
-    expect(updatedPayment.status).toBe("refunded");
+    expect((await Payment.findById(payment._id)).status).toBe("completed");
+    const b = await Booking.findById(booking._id);
+    expect(b.remboursementPropose).toMatchObject({ regle: 200, cas: "indisponibilite", aDecider: true });
   });
 
-  it("le client qui annule une réservation payée déclenche un remboursement automatique", async () => {
+  it("le client qui annule une réservation payée : proposition enregistrée, paiement intact", async () => {
     const { client, booking, payment } = await makePaidLocationBooking({ status: "pending" });
     const { req, res } = mockReqRes({
       user: client, params: { id: booking._id.toString() },
@@ -62,8 +67,9 @@ describe("Booking Engine — Remboursements (câblage)", () => {
     await cancelBookingByClient(req, res);
     expect(res.statusCode).toBe(200);
 
-    const updatedPayment = await Payment.findById(payment._id);
-    expect(updatedPayment.status).toBe("refunded");
+    expect((await Payment.findById(payment._id)).status).toBe("completed");
+    const b = await Booking.findById(booking._id);
+    expect(b.remboursementPropose).toMatchObject({ regle: 200, cas: "client", aDecider: true });
   });
 
   it("un litige résolu avec refundClient déclenche le remboursement du montant demandé", async () => {

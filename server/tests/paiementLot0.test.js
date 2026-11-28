@@ -173,7 +173,9 @@ describe("initiatePayment : tentatives abandonnées et périmètre", () => {
 
   it("réutilise une tentative récente, au même moyen et au même montant", async () => {
     const { client, booking } = await reservation();
-    const recente = await Payment.create({ booking: booking._id, amount: 120, devise: "USD", method: "card", status: "pending" });
+    // Même montant de règlement (lot 3) : une tentative sans montant de règlement
+    // enregistré (antérieure) est remplacée plutôt que réutilisée.
+    const recente = await Payment.create({ booking: booking._id, amount: 120, devise: "USD", method: "card", status: "pending", reglement: { montant: 120, devise: "USD" } });
     const { req, res } = mockReqRes({ user: client, body: { bookingId: booking._id.toString(), method: "card" } });
     await initiatePayment(req, res);
     expect(res.body.paymentId.toString()).toBe(recente._id.toString());

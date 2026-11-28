@@ -1,6 +1,13 @@
 import crypto from "crypto";
 import logger from "../../../utils/logger.js";
 import { convertAmount } from "../../currencyEngine.js";
+import { montantARegler, deviseARegler } from "../montants.js";
+
+// Capacités déclarées (lot 3, 2026-11-28) : factures en XOF uniquement.
+export const capacites = {
+  nom: "paydunya", devises: ["XOF"], pays: ["SN", "CI", "BJ", "TG", "BF", "ML"],
+  remboursementTotal: false, remboursementPartiel: false, split: false, bacASable: true, confirme: false,
+};
 
 /**
  * PayDunya — agrégateur de paiement (choix de l'exploitant, 2026-10-09).
@@ -46,7 +53,9 @@ export async function montantXOF(montant, devise) {
 
 export async function createCheckout({ payment, booking, successUrl, cancelUrl, description }) {
   const api = (process.env.API_PUBLIC_URL || process.env.APP_URL || "https://vit-auto.com").replace(/\/$/, "");
-  const total = await montantXOF(payment.amount, payment.devise);
+  // Le montant XOF a déjà été calculé et accepté par le client (gateway) ;
+  // repli historique : conversion au taux du jour.
+  const total = await montantXOF(montantARegler(payment), deviseARegler(payment));
   const libelle = description || `VIT AUTO — ${booking?.reference || payment._id.toString().slice(-8).toUpperCase()}`;
   const res = await fetch(`${base()}/checkout-invoice/create`, {
     method: "POST",

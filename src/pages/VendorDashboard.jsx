@@ -437,7 +437,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
   const commRate   = order.commissionRate ?? commRates[order.type] ?? DEFAULT_COMM_RATE[order.type] ?? 0.10;
   const totalAmt   = order.montantTotal || order.total || 0;
   const commAmt    = order.commissionAmount || Math.round(totalAmt * commRate);
-  const netAmt     = order.partnerPayout    || Math.max(totalAmt - commAmt - SERVICE_FEE, 0);
+  const netAmt     = order.partnerPayout    || Math.max(totalAmt - commAmt, 0);
 
   return (
     <div className={styles.modalBackdrop} onClick={onClose}>
@@ -678,7 +678,6 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   {order.piece?.delivery?.feeUSD > 0 && <div className={styles.finRow}><span>dont livraison (reversée intégralement)</span><strong>{fmtXOF(order.piece.delivery.feeUSD)}</strong></div>}
                   {order.piece?.importFeesUSD > 0 && <div className={styles.finRow}><span>dont frais d'importation (reversés intégralement)</span><strong>{fmtXOF(order.piece.importFeesUSD)}</strong></div>}
                   <div className={styles.finRow} style={{color:"#dc2626"}}><span>Commission VIT-AUTO ({Math.round(commRate*100)}%)</span><strong>− {fmtXOF(commAmt)}</strong></div>
-                  {order.serviceFeeFCFA > 0 && <div className={styles.finRow} style={{color:"#dc2626"}}><span>Frais de service</span><strong>− {fmtXOF(order.serviceFeeFCFA)}</strong></div>}
                   <div className={styles.finRowNet}><span>Votre net partenaire</span><strong>{fmtXOF(netAmt)}</strong></div>
                   {order.cautionAmount > 0 && <div className={styles.finRow} style={{color:"#d97706"}}><span>Caution à percevoir sur place</span><strong>{fmtXOF(order.cautionAmount)}</strong></div>}
                 </div>
@@ -4444,7 +4443,7 @@ export default function VendorDashboard() {
                 {transactions.map((tx) => {
                   const amt  = tx.transaction?.finalAmount || tx.montantTotal || 0;
                   const comm = tx.commissionAmount || 0;
-                  const net  = tx.partnerPayout || Math.max(amt - comm - SERVICE_FEE, 0);
+                  const net  = tx.partnerPayout || Math.max(amt - comm, 0);
                   const bst  = BS[tx.status] || BS.pending;
                   return (
                     <div key={tx._id} className={styles.txCard}>
@@ -4458,7 +4457,6 @@ export default function VendorDashboard() {
                       <div className={styles.txBreakdown}>
                         <div className={styles.txBRow}><span>Encaissé</span><strong>{fmtXOF(amt)}</strong></div>
                         <div className={styles.txBRow} style={{ color: "#dc2626" }}><span>Commission ({Math.round((tx.commissionRate || 0.15) * 100)}%)</span><strong>− {fmtXOF(comm)}</strong></div>
-                        {tx.serviceFeeFCFA > 0 && <div className={styles.txBRow} style={{ color: "#dc2626" }}><span>Frais service</span><strong>− {fmtXOF(tx.serviceFeeFCFA)}</strong></div>}
                         <div className={styles.txBNet}><span>Net partenaire</span><strong>{fmtXOF(net)}</strong></div>
                       </div>
                       <div className={styles.txMeta}>

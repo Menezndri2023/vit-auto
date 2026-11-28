@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import logger from "../../../utils/logger.js";
+import { montantARegler, deviseARegler } from "../montants.js";
 
 // Délai maximal sur les appels sortants. Sans lui, un fournisseur qui ne
 // répond pas laissait la requête HTTP appelante suspendue jusqu'au timeout
@@ -21,6 +22,13 @@ const OUTBOUND_TIMEOUT_MS = 15_000;
  */
 const API_BASE = "https://api.wave.com/v1";
 
+// Capacités déclarées (lot 3, 2026-11-28) : Wave Checkout encaisse en XOF
+// (Sénégal, Côte d'Ivoire) — à confirmer par contrat.
+export const capacites = {
+  nom: "wave", devises: ["XOF"], pays: ["SN", "CI"],
+  remboursementTotal: true, remboursementPartiel: false, split: false, bacASable: false, confirme: false,
+};
+
 export function isConfigured() {
   return !!process.env.WAVE_API_KEY;
 }
@@ -34,8 +42,8 @@ export async function createCheckout({ payment, successUrl, cancelUrl }) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      amount: String(Math.round(payment.amount)),
-      currency: payment.devise || "XOF",
+      amount: String(Math.round(montantARegler(payment))),
+      currency: deviseARegler(payment),
       error_url: cancelUrl,
       success_url: successUrl,
       client_reference: payment._id.toString(),

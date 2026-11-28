@@ -14,6 +14,12 @@ import logger from "../../../utils/logger.js";
  * pending → completed/failed réellement exercée par un vrai humain/test,
  * au lieu de biaiser le flux en le confirmant tout seul.
  */
+// Le mode simulé accepte toute devise (bac à sable et vérification locale).
+export const capacites = {
+  nom: "simule", devises: null, pays: null,
+  remboursementTotal: false, remboursementPartiel: false, split: false, bacASable: true, confirme: true,
+};
+
 export async function createCheckout({ payment }) {
   logger.info("[Payment] Mode simulé (aucun identifiant fournisseur configuré)", {
     paymentId: payment._id.toString(),

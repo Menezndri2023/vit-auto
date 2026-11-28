@@ -31,6 +31,18 @@ const partnerBusinessSchema = new mongoose.Schema({
   // de publication quand aucune n'est explicitement choisie.
   isDefault: { type: Boolean, default: false },
 
+  // ── Modalités de paiement choisies par le partenaire (lot 2, 2026-11-28) ──
+  // Par service, dans les bornes fixées par VIT AUTO
+  // (PricingConfig.modalitesPaiement) — validées à l'enregistrement
+  // (services/payment/modalites.js) et RECOPIÉES sur chaque réservation à sa
+  // création. Absent = paiement intégral, aucune politique d'annulation.
+  modalitesPaiement: {
+    location:  { type: mongoose.Schema.Types.Mixed, default: null },
+    chauffeur: { type: mongoose.Schema.Types.Mixed, default: null },
+    activite:  { type: mongoose.Schema.Types.Mixed, default: null },
+    piece:     { type: mongoose.Schema.Types.Mixed, default: null },
+  },
+
   // Marque cette entité comme concessionnaire (vs entreprise/local générique) —
   // indépendant par entité : un même partenaire peut avoir plusieurs entreprises,
   // certaines concessionnaires, d'autres non. Purement déclaratif (auto-toggle
