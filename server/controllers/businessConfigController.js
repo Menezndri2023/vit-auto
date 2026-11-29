@@ -6,6 +6,9 @@ import DiscountCampaign from "../models/DiscountCampaign.js";
 import { logAction } from "../middleware/auditLog.js";
 import GrilleTarifaire from "../models/GrilleTarifaire.js";
 import { SECTIONS_PAIEMENT, validerSectionPaiement } from "../services/payment/configPaiement.js";
+import { SECTIONS_FINANCE, validerSectionFinance } from "../services/finance/configFinance.js";
+import { notifyAdmins } from "../utils/notifyAdmins.js";
+import { nonBloquant } from "../utils/nonBloquant.js";
 import { SECTIONS_VERSIONNEES, programmerModification, annulerModification, GrilleError, PREAVIS_JOURS } from "../services/grilleTarifaire.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -13,7 +16,7 @@ import { SECTIONS_VERSIONNEES, programmerModification, annulerModification, Gril
 // éviter qu'un formulaire partiel n'écrase involontairement les autres
 // sections — même whitelist-par-section que ImportCostConfig/COST_CONFIG_FIELDS).
 // ═══════════════════════════════════════════════════════════════════════════
-const SECTIONS = ["commissions", "foundingPartner", "serviceFee", "importEstimateFee", "boosts", "subscriptions", "services", "ads", "rentalOptions", "rentalOptionsFournisseur", "salesLead", "modalitesPaiement", "politiquesAnnulation", "activationPaiement"];
+const SECTIONS = ["commissions", "foundingPartner", "serviceFee", "importEstimateFee", "boosts", "subscriptions", "services", "ads", "rentalOptions", "rentalOptionsFournisseur", "salesLead", "modalitesPaiement", "politiquesAnnulation", "activationPaiement", ...SECTIONS_FINANCE];
 
 export const getPricingConfig = async (_req, res) => {
   try {
@@ -66,6 +69,11 @@ export const updatePricingSection = async (req, res) => {
       if (r.erreurs.length) return res.status(400).json({ message: r.erreurs.join(" "), erreurs: r.erreurs });
       valeur = r.valeur;
     }
+    if (SECTIONS_FINANCE.includes(section)) {
+      const r = validerSectionFinance(section, req.body);
+      if (r.erreurs.length) return res.status(400).json({ message: r.erreurs.join(" "), erreurs: r.erreurs });
+      valeur = r.valeur;
+    }
     const config = await PricingConfig.findOneAndUpdate(
       { key: "global" },
       { $set: { [section]: valeur, updatedBy: req.user._id } },
@@ -74,6 +82,17 @@ export const updatePricingSection = async (req, res) => {
     await logAction(req, `business_config.pricing.${section}`, "PricingConfig", config._id, {
       before: before?.[section] ?? null, after: config[section],
     });
+    // Coordonnées bancaires : changer le RIB est le premier geste qu'un compte
+    // administrateur compromis ferait. Tous les administrateurs sont avertis,
+    // en plus du journal d'audit.
+    if (section === "coordonneesBancaires") {
+      notifyAdmins(
+        "warning",
+        "Coordonnées bancaires de VIT GLOBAL modifiées",
+        `${req.user.firstName || "Un administrateur"} ${req.user.lastName || ""} a modifié les coordonnées de virement affichées aux partenaires. Vérifiez-les dans Configuration métier.`.replace(/\s+/g, " "),
+        "/admin?tab=business_config"
+      ).catch(nonBloquant("businessConfigController"));
+    }
     res.json({ config, message: "Configuration enregistrée." });
   } catch (err) {
     if (err?.name === "ValidationError" || err?.name === "CastError") {

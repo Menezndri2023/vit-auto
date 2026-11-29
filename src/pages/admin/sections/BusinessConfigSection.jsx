@@ -1,6 +1,7 @@
 import { Badge } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import PaiementConfigSection from "./PaiementConfigSection.jsx";
+import VirementConfigSection from "./VirementConfigSection.jsx";
 import { Banknote, Car, Globe, Pencil, Receipt, Rocket, Settings, Star, Ticket, Trash2, Wrench, ArrowLeftRight, Crown, Megaphone } from "lucide-react";
 
 // Onglet « Configuration métier » (Finance) — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
@@ -31,6 +32,7 @@ export default function BusinessConfigSection({
           ["services_ads", "Services & Publicités"],
           ["discounts", "Codes promo"],
           ["paiement", "Paiement : acomptes et annulations"],
+          ["virement", "Virement et relances"],
         ].map(([key, label]) => (
           <button key={key} onClick={() => setBizSubTab(key)}
             style={{
@@ -382,6 +384,12 @@ export default function BusinessConfigSection({
 
               <div className={styles.chartCard}>
                 <h3 className={styles.chartTitle}><Megaphone size={16} aria-hidden="true" /> Publicités</h3>
+                {/* Référentiel financier v1.0, §3.3 : aucun parcours d'achat
+                    publicitaire n'existe encore. Ces tarifs servent de grille
+                    interne (devis manuels) et ne sont montrés à personne. */}
+                <p style={{ margin: "0 0 10px", fontSize: ".8rem", color: "#64748b" }}>
+                  Grille interne seulement : aucune offre publicitaire n'est achetable en ligne tant que le parcours de commande (format, emplacement, durée, validation, facturation) n'est pas construit.
+                </p>
                 <div className={styles.tableWrap}>
                   <table className={styles.table}>
                     <thead><tr><th>Emplacement</th><th>Prix ($)</th><th>Durée (jours)</th></tr></thead>
@@ -415,6 +423,9 @@ export default function BusinessConfigSection({
             </>
           )}
 
+          {bizSubTab === "virement" && (
+            <VirementConfigSection bizConfig={bizConfig} bizSaving={bizSaving} savePricingSection={savePricingSection} />
+          )}
           {bizSubTab === "paiement" && (
             <PaiementConfigSection bizConfig={bizConfig} bizSaving={bizSaving} savePricingSection={savePricingSection} />
           )}

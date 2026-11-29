@@ -84,8 +84,8 @@ const STATUTS_NON_PAYABLES = ["cancelled", "transaction_not_concluded", "client_
 // jusqu'à validation du cadre réglementaire, contractuel et technique), ainsi
 // que les services soumis à agrément. L'Import/Export n'utilise pas cette route.
 export const TYPES_RESERVATION_PAYABLES = ["location", "chauffeur", "activite", "piece"];
-const CATEGORIES_SERVICE_EXCLUES = ["financement", "change_devises", "sequestre"];
 const HORS_PERIMETRE = { code: "HORS_PERIMETRE_PAIEMENT", message: "Ce service ne se règle pas en ligne sur VIT AUTO : réglez-le directement auprès du partenaire." };
+const HORS_PERIMETRE_SERVICE = { code: "HORS_PERIMETRE_PAIEMENT", message: "Ce service est exécuté par un prestataire : réglez son devis directement auprès de lui. VIT AUTO n'encaisse pas le prix des services externalisés." };
 
 // Une tentative en attente n'est réutilisée que si elle porte le même moyen,
 // le même montant, la même devise et a moins de 30 minutes ; sinon elle est
@@ -127,9 +127,17 @@ async function preparerPaiement(req, { bookingId, serviceRequestId, insuranceReq
   // VIT AUTO présente l'offre et met en relation ; il n'encaisse pas. Les
   // primes déjà payées avant restent lisibles (resolvePaymentTarget).
   if (insuranceRequestId) return err(403, HORS_PERIMETRE);
+  // Services externalisés (inspection, transport, transit, douanes,
+  // immatriculation, garantie — et financement, change, séquestre) : circuit C
+  // du référentiel financier v1.0 (2026-11-28). Exécutés par un tiers, ils se
+  // règlent directement auprès de lui ; VIT AUTO facilite la demande, le devis
+  // et le suivi, sans encaisser le prix. Les devis déjà payés avant restent
+  // lisibles (reçus, historique).
+  if (serviceRequestId) return err(403, HORS_PERIMETRE_SERVICE);
 
   let target, ownerId, paymentField, alreadyPaidMsg, nature = "integral", amount, etat = null, devisAnnonce = { devise: "USD", pays: null };
-  if (bookingId) {
+  {
+    // Seule cible restante : une réservation (devis de service et primes d'assurance refusés ci-dessus).
     target = await Booking.findById(bookingId);
     if (!target) return err(404, { message: "Réservation introuvable." });
     paymentField = "booking"; alreadyPaidMsg = "Cette réservation est déjà payée."; ownerId = target.client;
@@ -149,15 +157,6 @@ async function preparerPaiement(req, { bookingId, serviceRequestId, insuranceReq
     // Commande libellée dans une autre devise que l'USD (anciennes commandes) :
     // ses montants sont déjà dans cette devise, qui reste celle de la transaction.
     if (target.devise && target.devise !== "USD") devisAnnonce.devise = String(target.devise).toUpperCase();
-  } else {
-    target = await ServiceRequest.findById(serviceRequestId);
-    if (!target) return err(404, { message: "Demande de service introuvable." });
-    paymentField = "serviceRequest"; alreadyPaidMsg = "Ce devis est déjà payé."; ownerId = target.client;
-    if (CATEGORIES_SERVICE_EXCLUES.includes(target.category)) return err(403, HORS_PERIMETRE);
-    if (target.status !== "approved" || target.quotedAmountUSD == null) return err(409, { message: "Cette demande n'a pas encore de devis approuvé." });
-    if (target.isPaid) return err(409, { message: alreadyPaidMsg });
-    if (natureDemandee && natureDemandee !== "integral") return err(409, { code: "NATURE_INVALIDE", message: "Un devis se règle en une fois." });
-    amount = target.quotedAmountUSD;
   }
 
   // Si la cible appartient à un compte, exiger d'être ce client (ou admin).

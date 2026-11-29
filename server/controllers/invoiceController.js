@@ -29,6 +29,12 @@ function isDuplicateInvoiceError(err) {
   return err?.code === 11000;
 }
 
+// Envoi de la facture au partenaire : trace dans l'historique des relances
+// (référentiel financier v1.0, §5.2 « notification à l'émission »).
+function marquerEnvoyee(invoiceId) {
+  return Invoice.updateOne({ _id: invoiceId }, { $set: { envoyeeLe: new Date() }, $push: { relances: { type: "emission", numero: 1, envoyeeLe: new Date() } } });
+}
+
 // ── Génération référence facture ───────────────────────────────────────────────
 async function generateInvoiceReference(year) {
   const pattern = new RegExp(`^FACT-${year}-`);
@@ -163,7 +169,9 @@ export const generatePartnerInvoice = async (req, res) => {
 
     // Envoi email de la facture PDF en pièce jointe
     if (partner.email) {
-      dispatch.partnerInvoiceReady(invoice, partner.email, partnerId, partner.firstName).catch(nonBloquant("invoiceController"));
+      dispatch.partnerInvoiceReady(invoice, partner.email, partnerId, partner.firstName)
+        .then(() => marquerEnvoyee(invoice._id))
+        .catch(nonBloquant("invoiceController"));
     }
 
     res.status(201).json({ invoice, message: `Facture ${reference} générée avec ${lines.length} transaction(s).` });
@@ -283,7 +291,9 @@ export const generateAllMonthlyInvoices = async (req, res) => {
       // Envoi email de la facture PDF en pièce jointe
       const partner = await User.findById(partnerId).select("email firstName");
       if (partner?.email) {
-        dispatch.partnerInvoiceReady(invoice, partner.email, partnerId, partner.firstName).catch(nonBloquant("invoiceController"));
+        dispatch.partnerInvoiceReady(invoice, partner.email, partnerId, partner.firstName)
+          .then(() => marquerEnvoyee(invoice._id))
+          .catch(nonBloquant("invoiceController"));
       }
 
       results.push({ partnerId, businessId, status: "created", reference, totalCommission, lines: lines.length });
@@ -338,11 +348,22 @@ export const getAllInvoices = async (req, res) => {
       Invoice.countDocuments(filter),
     ]);
 
-    // Totaux globaux
-    const allCompleted = await Invoice.find({ status: "paid" }).limit(0).select("totalCommission");
-    const allPending   = await Invoice.find({ status: "pending" }).limit(0).select("totalCommission");
-    const totalPaid    = allCompleted.reduce((s, i) => s + (i.totalCommission || 0), 0);
-    const totalPending = allPending.reduce((s, i) => s + (i.totalCommission || 0), 0);
+    // Totaux globaux — le payé est la somme des règlements CONFIRMÉS
+    // (Invoice.montantRegle), règlements partiels compris ; le reste à
+    // encaisser exclut les factures annulées et contestées. Avant le
+    // 2026-11-28, une facture « paid » comptait pour son total et une facture
+    // « overdue » n'entrait nulle part.
+    const totaux = await Invoice.aggregate([
+      { $match: { status: { $ne: "cancelled" } } },
+      { $group: {
+        _id: null,
+        // Réglée = son total ; sinon la part confirmée (règlements partiels).
+        paye: { $sum: { $cond: [{ $eq: ["$status", "paid"] }, "$totalCommission", { $ifNull: ["$montantRegle", 0] }] } },
+        reste: { $sum: { $cond: [{ $in: ["$status", ["pending", "partially_paid", "overdue"]] }, { $subtract: ["$totalCommission", { $ifNull: ["$montantRegle", 0] }] }, 0] } },
+      } },
+    ]);
+    const totalPaid    = totaux[0]?.paye || 0;
+    const totalPending = totaux[0]?.reste || 0;
 
     res.json({ invoices, total, pages: Math.ceil(total / limit), totalPaid, totalPending });
   } catch (err) {
@@ -355,41 +376,81 @@ export const getAllInvoices = async (req, res) => {
 // 5. MARQUER UNE FACTURE COMME PAYÉE (Admin)
 // ═══════════════════════════════════════════════════════════════════════════════
 export const markInvoicePaid = async (req, res) => {
+  // Historique : ce bouton passait la facture à « payée » sans rien
+  // consigner. Il enregistre désormais un règlement (circuit de
+  // rapprochement unique, services/finance/reglementsVitAuto.js) pour le
+  // reste dû — avec la référence bancaire et la source si l'écran les
+  // transmet, sinon en « confirmation par l'administrateur ».
   try {
     const { id } = req.params;
-    const { paymentMethod, notes } = req.body;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(404).json({ message: "Facture introuvable." });
-    }
-
+    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(404).json({ message: "Facture introuvable." });
+    const { saisirReglement, chargerCible, etatCible } = await import("../services/finance/reglementsVitAuto.js");
+    const cible = await chargerCible({ type: "facture_commission", id });
+    if (cible.statut === "paid") return res.status(409).json({ message: "Cette facture est déjà payée." });
+    const etat = await etatCible(cible);
+    const body = req.body || {};
+    const avecReference = Boolean(body.referenceBancaire || body.sourceRapprochement || body.preuve);
+    const r = await saisirReglement({
+      admin: req.user,
+      cible: { type: "facture_commission", id },
+      saisie: { montantConfirme: body.montantConfirme ?? etat.reste, deviseConfirmee: body.deviseConfirmee || cible.devise, ...body },
+      sansReference: !avecReference,
+    });
+    if (body.notes) await Invoice.updateOne({ _id: id }, { $set: { notes: String(body.notes).slice(0, 1000) } });
     const invoice = await Invoice.findById(id).populate("partner", "firstName lastName email");
-    if (!invoice) return res.status(404).json({ message: "Facture introuvable." });
-    if (invoice.status === "paid") return res.status(409).json({ message: "Cette facture est déjà payée." });
-
-    invoice.status        = "paid";
-    invoice.paidAt        = new Date();
-    invoice.paymentMethod = paymentMethod || "virement";
-    invoice.notes         = notes || null;
-    await invoice.save();
-
-    // Notifier le partenaire
-    const paidNotif = {
-      type:    "system",
-      titre:   "✅ Facture réglée",
-      message: `Votre facture ${invoice.reference} a été marquée comme payée.`,
-      lien:    "/vendor/dashboard",
-    };
-    const paidNotifDoc = await Notification.create({ user: invoice.partner._id, ...paidNotif }).catch(() => null);
-    if (paidNotifDoc && global._io) {
-      global._io.to(`user_${invoice.partner._id}`).emit("notification_new", {
-        _id: paidNotifDoc._id, ...paidNotif, lu: false, createdAt: paidNotifDoc.createdAt,
-      });
-    }
-
-    res.json({ invoice, message: "Facture marquée comme payée." });
+    res.json({ invoice, etat: r.etat, message: invoice.status === "paid" ? "Facture réglée." : `Règlement enregistré. Reste dû : ${r.etat.reste} ${r.etat.devise}.` });
   } catch (err) {
+    if (err?.name === "ReglementError") return res.status(err.status).json({ message: err.message, code: err.code });
     logger.error("markInvoicePaid:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 5 bis. CONTESTER, ANNULER OU ROUVRIR UNE FACTURE (Admin)
+// ═══════════════════════════════════════════════════════════════════════════════
+// Contestée : gelée (ni déclaration ni imputation) jusqu'à décision.
+// Annulée : la somme n'est plus exigée ; les commandes restent rattachées à la
+// facture (aucune refacturation automatique). Refusée dès qu'un règlement
+// confirmé existe : on n'annule pas une facture déjà en partie encaissée.
+// Rouvrir : retour au statut calculé d'après les règlements.
+export const changerStatutFacture = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { statut, motif } = req.body || {};
+    if (!["disputed", "cancelled", "reouverte"].includes(statut)) return res.status(400).json({ message: "Statut attendu : disputed, cancelled ou reouverte." });
+    const m = String(motif || "").trim();
+    if (m.length < 5) return res.status(400).json({ message: "Le motif est obligatoire (5 caractères au moins)." });
+    const invoice = await Invoice.findById(id);
+    if (!invoice) return res.status(404).json({ message: "Facture introuvable." });
+    if (invoice.status === "paid") return res.status(409).json({ message: "Facture réglée : elle ne se conteste ni ne s'annule." });
+    if (invoice.status === "cancelled") return res.status(409).json({ message: "Facture annulée : décision définitive." });
+    if (statut === "cancelled" && (invoice.montantRegle || 0) > 0) {
+      return res.status(409).json({ message: "Un règlement est déjà imputé sur cette facture : elle ne peut pas être annulée." });
+    }
+    const avant = invoice.status;
+    if (statut === "reouverte") {
+      if (invoice.status !== "disputed") return res.status(409).json({ message: "Seule une facture contestée se rouvre." });
+      invoice.status = "pending";
+      const { statutFacture } = await import("../services/finance/reglementsVitAuto.js");
+      invoice.status = statutFacture(invoice, invoice.montantRegle || 0);
+    } else {
+      invoice.status = statut;
+    }
+    invoice.decisionStatut = { statut, motif: m.slice(0, 500), par: req.user._id, le: new Date() };
+    await invoice.save();
+    const { logAction } = await import("../middleware/auditLog.js");
+    await logAction(req, `invoice.${statut}`, "Invoice", invoice._id, { before: avant, after: invoice.status, motif: m });
+    const libelles = { disputed: "contestée", cancelled: "annulée", reouverte: "rouverte" };
+    await Notification.create({
+      user: invoice.partner, type: "invoice_available",
+      titre: `Facture ${invoice.reference} ${libelles[statut]}`,
+      message: `Votre facture ${invoice.reference} est ${libelles[statut]} : ${m}`,
+      lien: "/vendor/dashboard?tab=finances",
+    }).catch(() => null);
+    res.json({ invoice, message: `Facture ${libelles[statut]}.` });
+  } catch (err) {
+    logger.error("changerStatutFacture:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

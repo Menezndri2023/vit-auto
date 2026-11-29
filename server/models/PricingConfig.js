@@ -149,6 +149,32 @@ const pricingConfigSchema = new mongoose.Schema({
     parPays: { type: Map, of: [String], default: undefined },
   },
 
+  // ── Règlement par virement des sommes dues À VIT GLOBAL (référentiel
+  // financier v1.0, §4) : abonnements, mises en avant, factures de
+  // commissions. Jamais les sommes dues aux partenaires. Vide par défaut :
+  // tant que l'exploitant n'a pas saisi ces coordonnées, aucune déclaration de
+  // virement n'est possible (services/finance/configFinance.js).
+  coordonneesBancaires: {
+    beneficiaire: { type: String, default: null },
+    banque:       { type: String, default: null },
+    rib:          { type: String, default: null },
+    iban:         { type: String, default: null },
+    bic:          { type: String, default: null },
+    devises:      { type: [String], default: [] },
+    instructions: { type: String, default: null },
+    contact:      { type: String, default: null },
+  },
+  // Calendrier des relances des factures (§5.2). Rien n'est envoyé tant que
+  // `actif` est faux ; chaque délai vide = cette relance n'existe pas. Aucune
+  // pénalité ni résiliation : seulement des rappels.
+  relancesFactures: {
+    actif:                     { type: Boolean, default: false },
+    joursAvantEcheance:        { type: Number, default: null, min: 0 },
+    premiereRelanceJoursApres: { type: Number, default: null, min: 0 },
+    frequenceJours:            { type: Number, default: null, min: 1 },
+    maxRelances:               { type: Number, default: null, min: 1 },
+  },
+
   boosts: {
     "24h":         { type: Number, required: true, min: 0 },
     "7d":          { type: Number, required: true, min: 0 },

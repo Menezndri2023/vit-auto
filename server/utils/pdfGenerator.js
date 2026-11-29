@@ -113,7 +113,13 @@ function fmtDate(d) {
 // ══════════════════════════════════════════════════════════════════════════════
 // 1. FACTURE PARTENAIRE
 // ══════════════════════════════════════════════════════════════════════════════
-function drawInvoice(doc, invoice) {
+// Libellés sans émoji : Helvetica (police standard du PDF) ne les dessine pas.
+const STATUTS_FACTURE = {
+  pending: "À payer", partially_paid: "Partiellement réglée", paid: "Réglée",
+  overdue: "En retard", disputed: "Contestée", cancelled: "Annulée",
+};
+
+function drawInvoice(doc, invoice, { coordonnees = null } = {}) {
   header(doc, "FACTURE DE COMMISSION", invoice.reference);
 
   // ── Période ──────────────────────────────────────────────────────────────
@@ -121,7 +127,7 @@ function drawInvoice(doc, invoice) {
   row(doc, "Période", `${["", "Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"][invoice.month] || ""} ${invoice.year}`);
   row(doc, "Date d'émission", fmtDate(invoice.createdAt || new Date()));
   row(doc, "Échéance", fmtDate(invoice.dueDate));
-  row(doc, "Statut", invoice.status === "paid" ? "✅ Payée" : invoice.status === "overdue" ? "⚠️ En retard" : "🕐 À payer");
+  row(doc, "Statut", STATUTS_FACTURE[invoice.status] || "À payer");
   doc.moveDown();
 
   // ── Partenaire ──────────────────────────────────────────────────────────
@@ -167,23 +173,47 @@ function drawInvoice(doc, invoice) {
 
   // ── Total ──────────────────────────────────────────────────────────────
   bandeau(doc, { hauteur: 40, taille: 14, gauche: "TOTAL COMMISSIONS DUES :", droite: fmtAmount(invoice.totalCommission, invoice.devise) });
+  if (invoice.montantRegle > 0 && invoice.status !== "paid") {
+    row(doc, "Déjà réglé (confirmé)", fmtAmount(invoice.montantRegle, invoice.devise));
+    row(doc, "Reste à régler", fmtAmount(Math.max((invoice.totalCommission || 0) - invoice.montantRegle, 0), invoice.devise), true);
+  }
+
+  // ── Règlement par virement (référentiel financier v1.0, §4) ──────────────
+  if (!["paid", "cancelled"].includes(invoice.status)) {
+    doc.moveDown();
+    section(doc, "Règlement par virement");
+    row(doc, "Référence à indiquer", invoice.reference, true);
+    if (coordonnees) {
+      row(doc, "Bénéficiaire", coordonnees.beneficiaire);
+      row(doc, "Banque", coordonnees.banque);
+      if (coordonnees.rib) row(doc, "RIB", coordonnees.rib);
+      if (coordonnees.iban) row(doc, "IBAN", coordonnees.iban);
+      if (coordonnees.bic) row(doc, "BIC / SWIFT", coordonnees.bic);
+      row(doc, "Devises acceptées", (coordonnees.devises || []).join(", "));
+      if (coordonnees.instructions) row(doc, "Instructions", coordonnees.instructions);
+    } else {
+      row(doc, "Coordonnées", "Communiquées par le support VIT AUTO sur demande");
+    }
+    doc.fontSize(8).fillColor(GRAY).text("Après votre virement, déclarez-le dans votre espace (Factures et règlements). La facture est réglée lorsque l'équipe a constaté la réception des fonds.", 40, doc.y + 4, { width: doc.page.width - 80 });
+    doc.fillColor(NAVY).fontSize(10);
+  }
 
   footer(doc);
 }
 
-export function generateInvoicePDF(invoice, res) {
+export function generateInvoicePDF(invoice, res, options = {}) {
   const doc = new PDFDocument({ margin: 40, size: "A4" });
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `attachment; filename="facture-${invoice.reference}.pdf"`);
   doc.pipe(res);
-  drawInvoice(doc, invoice);
+  drawInvoice(doc, invoice, options);
   doc.end();
 }
 
 // Variante Buffer — pour pièce jointe email (facture mensuelle de commission
 // envoyée au partenaire, voir invoiceController.js).
-export function generateInvoicePDFBuffer(invoice) {
-  return buildPDFBuffer((doc) => drawInvoice(doc, invoice));
+export function generateInvoicePDFBuffer(invoice, options = {}) {
+  return buildPDFBuffer((doc) => drawInvoice(doc, invoice, options));
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

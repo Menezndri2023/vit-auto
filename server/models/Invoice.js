@@ -30,15 +30,45 @@ const invoiceSchema = new mongoose.Schema({
   lines:           [invoiceLineSchema],
   totalCommission: { type: Number, default: 0 },
   devise:          { type: String, default: "USD" },
+  // Cycle de vie (référentiel financier v1.0, §5.1), adapté aux statuts
+  // existants plutôt que dupliqué :
+  //   pending        = émise (et envoyée : voir envoyeeLe)
+  //   partially_paid = règlements CONFIRMÉS inférieurs au montant dû
+  //   paid           = règlements confirmés ≥ montant dû
+  //   overdue        = échéance passée, pas entièrement réglée
+  //   disputed       = contestée (motif) — gelée jusqu'à décision
+  //   cancelled      = annulée (motif) — la somme n'est plus exigée
+  // « Paiement déclaré / en vérification » n'est pas un statut stocké : il se
+  // lit dans les ReglementVitAuto « declare » de la facture, qui ne comptent
+  // jamais dans le payé. Le statut se recalcule par
+  // services/finance/reglementsVitAuto.js (statutFacture).
   status: {
     type: String,
-    enum: ["pending", "paid", "overdue"],
+    enum: ["pending", "partially_paid", "paid", "overdue", "disputed", "cancelled"],
     default: "pending",
   },
   dueDate:       { type: Date },
   paidAt:        { type: Date, default: null },
   paymentMethod: { type: String, default: null },
   notes:         { type: String, default: null },
+  // Total des règlements CONFIRMÉS imputés sur la facture (devise de la facture).
+  montantRegle:  { type: Number, default: 0 },
+  envoyeeLe:     { type: Date, default: null },
+  // Historique des relances (§5.2) — une ligne par envoi, jamais réécrite.
+  relances: [{
+    _id: false,
+    type:       { type: String, enum: ["emission", "avant_echeance", "retard", "paiement_confirme"] },
+    numero:     { type: Number, default: 1 },
+    envoyeeLe:  { type: Date, default: Date.now },
+    canal:      { type: String, default: "notification+email" },
+  }],
+  // Contestation ou annulation : qui, quand, pourquoi.
+  decisionStatut: {
+    statut: { type: String, default: null },
+    motif:  { type: String, default: null },
+    par:    { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    le:     { type: Date, default: null },
+  },
   createdAt:     { type: Date, default: Date.now },
   updatedAt:     { type: Date, default: Date.now },
 });

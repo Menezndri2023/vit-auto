@@ -1,7 +1,69 @@
 import { Badge, MOIS, StatCard } from "../shared.jsx";
 import { downloadAuthFile } from "../../../utils/downloadAuthFile";
 import styles from "../../AdminPanel.module.css";
+import { useState } from "react";
 import { Building2, CheckCircle2, FileText, Receipt, Wrench, Download, Banknote, Clock, Hourglass } from "lucide-react";
+import { FormulaireRapprochement } from "./RapprochementSection.jsx";
+
+const STATUTS = {
+  pending: { l: "À payer", c: "#d97706", bg: "#fef3c7" },
+  partially_paid: { l: "Partiellement réglée", c: "#d97706", bg: "#fef3c7" },
+  overdue: { l: "En retard", c: "#dc2626", bg: "#fef2f2" },
+  paid: { l: "Payée", c: "#10b981", bg: "#dcfce7" },
+  disputed: { l: "Contestée", c: "#7c3aed", bg: "#ede9fe" },
+  cancelled: { l: "Annulée", c: "#64748b", bg: "#f1f5f9" },
+};
+
+// Actions sur une facture non soldée (référentiel financier v1.0) : enregistrer
+// un règlement constaté sur le relevé (référence ou preuve, source), contester,
+// rouvrir, annuler — motif obligatoire pour ces trois derniers.
+function ActionsFacture({ inv, headers, fmtUSD, showToast, onFait }) {
+  const [ouvert, setOuvert] = useState(null);
+  const [motif, setMotif] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const reste = Math.max(Math.round(((inv.totalCommission || 0) - (inv.montantRegle || 0)) * 100) / 100, 0);
+  const appeler = async (url, method, body) => {
+    setEnvoi(true);
+    try {
+      const r = await fetch(url, { method, headers, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { showToast(d.message || "Enregistré."); setOuvert(null); setMotif(""); onFait(); }
+      else showToast(d.message || "Refusé.", "error");
+    } catch { showToast("Erreur réseau", "error"); }
+    finally { setEnvoi(false); }
+  };
+  const statut = (s) => (motif.trim().length < 5 ? showToast("Motif obligatoire (5 caractères au moins).", "error") : appeler(`/api/invoices/${inv._id}/statut`, "PATCH", { statut: s, motif: motif.trim() }));
+  return (
+    <div style={{ display: "grid", gap: 6, minWidth: 200 }}>
+      {inv.montantRegle > 0 && <span style={{ fontSize: ".75rem", color: "#64748b" }}>Réglé : {fmtUSD(inv.montantRegle)} · reste {fmtUSD(reste)}</span>}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {inv.status !== "disputed" && (
+          <button className={styles.btnApprove} style={{ fontSize: ".78rem", padding: "5px 12px", minHeight: 36 }} onClick={() => setOuvert(ouvert === "reglement" ? null : "reglement")}>
+            <CheckCircle2 size={16} aria-hidden="true" /> Enregistrer un règlement
+          </button>
+        )}
+        <button className={styles.btnGhost} style={{ fontSize: ".78rem", padding: "5px 12px", minHeight: 36 }} onClick={() => setOuvert(ouvert === "statut" ? null : "statut")}>
+          {inv.status === "disputed" ? "Rouvrir / annuler" : "Contester / annuler"}
+        </button>
+      </div>
+      {ouvert === "reglement" && (
+        <FormulaireRapprochement montantInitial={reste} deviseInitiale={inv.devise || "USD"} deviseDue={inv.devise || "USD"} envoi={envoi} libelleBouton="Enregistrer le règlement reçu"
+          onValider={(saisie) => appeler("/api/reglements/admin/saisir", "POST", { cible: { type: "facture_commission", id: inv._id }, ...saisie })} />
+      )}
+      {ouvert === "statut" && (
+        <div style={{ display: "grid", gap: 6 }}>
+          <input type="text" maxLength={500} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Motif (obligatoire, lu par le partenaire)" style={{ border: "1.5px solid #e2e8f0", borderRadius: 7, padding: "8px 10px", fontSize: ".82rem", minHeight: 40 }} />
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {inv.status === "disputed"
+              ? <button className={styles.btnGhost} disabled={envoi} onClick={() => statut("reouverte")} style={{ minHeight: 36 }}>Rouvrir</button>
+              : <button className={styles.btnGhost} disabled={envoi} onClick={() => statut("disputed")} style={{ minHeight: 36 }}>Contester</button>}
+            {!(inv.montantRegle > 0) && <button className={styles.btnReject} disabled={envoi} onClick={() => statut("cancelled")} style={{ minHeight: 36 }}>Annuler la facture</button>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // Onglet « Factures » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -72,10 +134,10 @@ export default function FacturesSection({
       {invoicesStats && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px,1fr))", gap: 14, marginBottom: "1.5rem" }}>
           <StatCard icon={<FileText size={20} aria-hidden="true" />} label="Total factures" value={invoices.length} color="#6366f1" />
-          <StatCard icon={<Clock size={20} aria-hidden="true" />} label="En attente de paiement" value={invoices.filter(i => i.status === "pending").length} color="#f59e0b" />
+          <StatCard icon={<Clock size={20} aria-hidden="true" />} label="Non soldées" value={invoices.filter(i => ["pending", "partially_paid", "overdue"].includes(i.status)).length} color="#f59e0b" />
           <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Payées" value={invoices.filter(i => i.status === "paid").length} color="#10b981" />
-          <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Total encaissé" value={fmtUSD(invoicesStats.totalPaid || 0)} color="#10b981" />
-          <StatCard icon={<Hourglass size={20} aria-hidden="true" />} label="En attente" value={fmtUSD(invoicesStats.totalPending || 0)} color="#f59e0b" />
+          <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Encaissé (confirmé)" value={fmtUSD(invoicesStats.totalPaid || 0)} color="#10b981" />
+          <StatCard icon={<Hourglass size={20} aria-hidden="true" />} label="Reste à encaisser" value={fmtUSD(invoicesStats.totalPending || 0)} color="#f59e0b" />
         </div>
       )}
 
@@ -103,11 +165,8 @@ export default function FacturesSection({
             </thead>
             <tbody>
               {invoices.map((inv) => {
-                const isPaid    = inv.status === "paid";
+                const st = STATUTS[inv.status] || STATUTS.pending;
                 const isOverdue = inv.status === "overdue";
-                const statusColor = isPaid ? "#10b981" : isOverdue ? "#dc2626" : "#d97706";
-                const statusBg    = isPaid ? "#dcfce7" : isOverdue ? "#fef2f2" : "#fef3c7";
-                const statusLabel = isPaid ? "Payée" : isOverdue ? "En retard" : "À payer";
                 return (
                   <tr key={inv._id}>
                     <td style={{ fontWeight: 800, fontFamily: "monospace", fontSize: "0.83rem" }}>{inv.reference}</td>
@@ -129,29 +188,16 @@ export default function FacturesSection({
                       {fmtUSD(inv.totalCommission || 0)}
                     </td>
                     <td>
-                      <Badge label={statusLabel} color={statusColor} bg={statusBg} />
+                      <Badge label={st.l} color={st.c} bg={st.bg} />
                     </td>
                     <td style={{ fontSize: "0.83rem", color: isOverdue ? "#dc2626" : "#64748b" }}>
                       {inv.dueDate ? new Date(inv.dueDate).toLocaleDateString("fr-FR") : "—"}
                     </td>
                     <td>
-                      {!isPaid && (
-                        <button
-                          className={styles.btnApprove}
-                          style={{ fontSize: "0.78rem", padding: "5px 12px" }}
-                          onClick={async () => {
-                            const r = await fetch(`/api/invoices/${inv._id}/paid`, {
-                              method: "PATCH", headers,
-                              body: JSON.stringify({ paymentMethod: "virement" }),
-                            });
-                            if (r.ok) { showToast("Facture marquée payée"); loadInvoices(); }
-                            else showToast("Erreur", "error");
-                          }}
-                        >
-                          <CheckCircle2 size={16} aria-hidden="true" /> Marquer payée
-                        </button>
+                      {!["paid", "cancelled"].includes(inv.status) && (
+                        <ActionsFacture inv={inv} headers={headers} fmtUSD={fmtUSD} showToast={showToast} onFait={loadInvoices} />
                       )}
-                      {isPaid && <span style={{ color: "#10b981", fontSize: "0.82rem", fontWeight: 600 }}>
+                      {inv.status === "paid" && <span style={{ color: "#10b981", fontSize: "0.82rem", fontWeight: 600 }}>
                         Payée le {inv.paidAt ? new Date(inv.paidAt).toLocaleDateString("fr-FR") : "—"}
                       </span>}
                     </td>

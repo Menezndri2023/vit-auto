@@ -474,3 +474,11 @@ les préalables levés.
 
 Tests : `tests/paiementLot7.test.js` (12 cas), `tests/paiementParcoursBacASable.test.js` (1 parcours),
 `src/pages/screens.paiementLot7.render.test.jsx` (3 écrans).
+
+## 12. Référentiel financier v1.0 (28/11) — circuit A et circuit C
+
+Le référentiel de l'exploitant (`docs/finance-referentiel-v1.0.md`) sépare trois circuits. Ce
+chantier de paiement (lots 0 à 9) couvre le **circuit B** (paiements des clients aux partenaires,
+toujours fermé). Le **circuit A** (sommes dues à VIT GLOBAL : commissions, abonnements, mises en
+avant, réglées par virement) et le **circuit C** (services externalisés, jamais encaissés) sont
+décrits, avec la matrice de conformité, dans `docs/finance-audit-conformite.md`.

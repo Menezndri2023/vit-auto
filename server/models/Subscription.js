@@ -65,6 +65,10 @@ const subscriptionSchema = new mongoose.Schema({
       priceUSD:  { type: Number, default: 0 },
       paidAt:    { type: Date },
       promoCode: { type: String, default: null }, // code DiscountCampaign appliqué, le cas échéant
+      // Référence de paiement de la commande (libellé du virement) — voir
+      // services/finance/reglementsVitAuto.js referenceCommande.
+      reference: { type: String, default: null },
+      demandeeLe: { type: Date, default: null },
     },
   ],
 
@@ -78,6 +82,7 @@ const subscriptionSchema = new mongoose.Schema({
       status:  { type: String, enum: ["pending", "completed", "failed"], default: "pending" },
       period:  { type: String }, // ex: "2026-04"
       promoCode: { type: String, default: null }, // code DiscountCampaign appliqué, le cas échéant
+      reference: { type: String, default: null }, // référence de paiement de la commande
     },
   ],
 

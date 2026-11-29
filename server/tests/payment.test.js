@@ -63,12 +63,15 @@ describe("paymentController.initiatePayment", () => {
 });
 
 describe("paymentController.initiatePayment — devis ServiceRequest/InsuranceRequest", () => {
-  it("refuse de payer un devis pas encore approuvé", async () => {
+  // Circuit C du référentiel financier v1.0 (2026-11-28) : un service
+  // externalisé se règle directement auprès du prestataire, devis approuvé ou non.
+  it("refuse de payer en ligne un devis de service, même pas encore approuvé", async () => {
     const client = await createUser();
     const sr = await ServiceRequest.create({ client: client._id, category: "transport" });
     const { req, res } = mockReqRes({ user: client, body: { serviceRequestId: sr._id.toString(), method: "card" } });
     await initiatePayment(req, res);
-    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.body.code).toBe("HORS_PERIMETRE_PAIEMENT");
   });
 
   it("refuse qu'un client paie le devis d'un autre compte", async () => {
@@ -80,17 +83,18 @@ describe("paymentController.initiatePayment — devis ServiceRequest/InsuranceRe
     expect(res.status).toHaveBeenCalledWith(403);
   });
 
-  it("initie le paiement d'un devis ServiceRequest approuvé", async () => {
+  it("refuse le paiement en ligne d'un devis approuvé, quelle que soit la catégorie, sans rien créer", async () => {
     const client = await createUser();
-    const sr = await ServiceRequest.create({ client: client._id, category: "transport", status: "approved", quotedAmountUSD: 250 });
-    const { req, res } = mockReqRes({ user: client, body: { serviceRequestId: sr._id.toString(), method: "card" } });
-    await initiatePayment(req, res);
-
-    expect(res.status).not.toHaveBeenCalledWith(400);
-    expect(res.body.checkoutUrl).toBeTruthy();
-    const payment = await Payment.findById(res.body.paymentId);
-    expect(payment.serviceRequest.toString()).toBe(sr._id.toString());
-    expect(payment.amount).toBe(250);
+    for (const category of ["inspection", "transport", "transit", "douanes", "immatriculation", "garantie"]) {
+      const sr = await ServiceRequest.create({ client: client._id, category, status: "approved", quotedAmountUSD: 250 });
+      const { req, res } = mockReqRes({ user: client, body: { serviceRequestId: sr._id.toString(), method: "card" } });
+      await initiatePayment(req, res);
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(res.body.code).toBe("HORS_PERIMETRE_PAIEMENT");
+      expect(res.body.message).toMatch(/directement auprès/);
+      expect(await Payment.countDocuments({ serviceRequest: sr._id })).toBe(0);
+      expect((await ServiceRequest.findById(sr._id).lean()).isPaid).not.toBe(true);
+    }
   });
 
   // Décision Q6 du 2026-11-28 : VIT AUTO présente les offres d'assurance et
@@ -106,14 +110,14 @@ describe("paymentController.initiatePayment — devis ServiceRequest/InsuranceRe
     expect(await Payment.countDocuments({ insuranceRequest: ir._id })).toBe(0);
   });
 
-  it("marque le devis payé après une simulation réussie", async () => {
+  // Paiement d'un devis ouvert AVANT le circuit C (2026-11-28) : s'il se
+  // règle, il est toujours appliqué au devis — rien n'est perdu.
+  it("un paiement de devis déjà en cours reste appliqué s'il se règle", async () => {
     const client = await createUser();
-    // « transport » : un devis de financement n'est plus payable en ligne (Q6, 2026-11-28).
     const sr = await ServiceRequest.create({ client: client._id, category: "transport", status: "approved", quotedAmountUSD: 60 });
-    const { req: reqInit, res: resInit } = mockReqRes({ user: client, body: { serviceRequestId: sr._id.toString(), method: "card" } });
-    await initiatePayment(reqInit, resInit);
+    const ancien = await Payment.create({ serviceRequest: sr._id, amount: 60, devise: "USD", method: "card", status: "pending", simulated: true });
 
-    const { req: reqSim, res: resSim } = mockReqRes({ user: client, params: { id: resInit.body.paymentId.toString() }, body: { outcome: "success" } });
+    const { req: reqSim, res: resSim } = mockReqRes({ user: client, params: { id: ancien._id.toString() }, body: { outcome: "success" } });
     await simulatePayment(reqSim, resSim);
     expect(resSim.body.status).toBe("completed");
 

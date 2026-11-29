@@ -25,6 +25,7 @@ import { startWeeklyFunnelReportScheduler } from "./utils/weeklyFunnelReport.js"
 import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
 import { startCommunicationHealthScheduler } from "./utils/communicationHealthCheck.js";
 import { startAccountHealthScheduler } from "./utils/accountHealthCheck.js";
+import { startInvoiceReminderScheduler } from "./services/finance/relancesFactures.js";
 
 import authRoutes          from "./routes/auth.js";
 import vehicleRoutes       from "./routes/vehicles.js";
@@ -76,6 +77,7 @@ import siteContentRoutes      from "./routes/siteContent.js";
 import driverEmploymentRoutes from "./routes/driverEmployment.js";
 import serviceInvoiceRoutes   from "./routes/serviceInvoices.js";
 import commissionLedgerRoutes from "./routes/commissionLedger.js";
+import reglementRoutes from "./routes/reglements.js";
 import loyaltyRoutes from "./routes/loyalty.js";
 import supportRoutes from "./routes/support.js";
 import teamRoutes from "./routes/team.js";
@@ -518,6 +520,7 @@ app.use("/api/partner/businesses",    apiLimiter, partnerBusinessRoutes);  // En
 app.use("/api/driver-employment",     apiLimiter, driverEmploymentRoutes); // Embauche chauffeur temps plein (CDD/CDI)
 app.use("/api/service-invoices",      apiLimiter, serviceInvoiceRoutes);   // Facture de prestation au partenaire après service
 app.use("/api/commission-ledger",     apiLimiter, commissionLedgerRoutes); // Suivi des reversements partenaire (dû vs déjà versé)
+app.use("/api/reglements",            apiLimiter, reglementRoutes);        // Virements des sommes dues à VIT GLOBAL : déclaration, rapprochement (référentiel financier v1.0)
 app.use("/api/loyalty",               apiLimiter, loyaltyRoutes);          // Programme de fidélité à paliers (solde, historique)
 app.use("/api/support",               apiLimiter, supportRoutes);         // Billetterie d'assistance — file prioritaire pour les abonnés
 app.use("/api/team",                  apiLimiter, teamRoutes);            // Comptes d'équipe rattachés à un partenaire (palier Business)
@@ -680,6 +683,15 @@ async function runStartupMigrations() {
           await Payment.collection.dropIndex("unique_active_payment_per_booking");
         }
         await Payment.createIndexes();
+      });
+
+      // Référentiel financier v1.0 (2026-11-28) : le payé d'une facture devient
+      // la somme des règlements confirmés (Invoice.montantRegle). Une facture
+      // déjà marquée payée avant ce circuit l'était pour son total.
+      await runOnceMigration("factures-montant-regle-2026-11-28", async () => {
+        const { default: Invoice } = await import("./models/Invoice.js");
+        await Invoice.updateMany({ status: "paid", montantRegle: { $exists: false } }, [{ $set: { montantRegle: "$totalCommission" } }]);
+        await Invoice.updateMany({ montantRegle: { $exists: false } }, { $set: { montantRegle: 0 } });
       });
 
       await runOnceMigration("grille-commissions-unique-2026-10-27", async () => {
@@ -1075,6 +1087,7 @@ const startServer = async () => {
 
     // ── Relance automatique des profils/comptes incomplets (tous rôles) ──
     startAccountHealthScheduler();
+    startInvoiceReminderScheduler();
 
     const PORT = process.env.PORT || 5001;
 

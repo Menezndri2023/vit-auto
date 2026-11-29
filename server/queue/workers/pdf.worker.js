@@ -150,7 +150,10 @@ export async function processPdfJob(job) {
     case "invoice": {
       const { generateInvoicePDFBuffer } = await import("../../utils/pdfGenerator.js");
       const { invoice, partnerEmail, partnerName } = data;
-      const buffer = await generateInvoicePDFBuffer(invoice);
+      // Coordonnées de virement et référence à porter au libellé, si publiées.
+      const { coordonneesBancaires } = await import("../../services/finance/configFinance.js");
+      const coordonnees = await coordonneesBancaires().catch(() => null);
+      const buffer = await generateInvoicePDFBuffer(invoice, { coordonnees: coordonnees?.renseignees ? coordonnees : null });
 
       if (sendEmail && partnerEmail) {
         await sendEmailOrThrow({

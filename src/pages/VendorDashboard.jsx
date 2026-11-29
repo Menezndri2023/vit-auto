@@ -31,6 +31,7 @@ import ConditionsIncoterm from "../components/ConditionsIncoterm/ConditionsIncot
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
 import { useOutils } from "../hooks/useOutils";
 import { avecStatutAffiche } from "../utils/contestation";
+import SommesDuesVitAuto from "../components/SommesDuesVitAuto/SommesDuesVitAuto.jsx";
 
 /* ── Utilitaires ────────────────────────────────────────────────────────── */
 // fmtXOF n'existe plus en tant que constante module — chaque composant qui en
@@ -4471,6 +4472,12 @@ export default function VendorDashboard() {
             )}
           </div>
 
+          {/* Sommes dues à VIT AUTO : coordonnées de virement, déclaration,
+              vérification, reçus (référentiel financier v1.0, 2026-11-28). */}
+          <div className={styles.dashSection} style={{ marginTop: 24 }}>
+            <SommesDuesVitAuto token={token} />
+          </div>
+
           {/* Factures */}
           <div className={styles.dashSection} style={{ marginTop: 24 }}>
             <div className={styles.dashSectionHeader}><h3>Factures mensuelles ({invoices.length})</h3></div>
@@ -4479,7 +4486,13 @@ export default function VendorDashboard() {
             ) : (
               <div className={styles.invoiceList}>
                 {invoices.map((inv) => {
-                  const sc = inv.status === "paid" ? { l: "Payée", c: "#059669", bg: "#dcfce7" } : inv.status === "overdue" ? { l: "En retard", c: "#dc2626", bg: "#fee2e2" } : { l: "À payer", c: "#d97706", bg: "#fef3c7" };
+                  const sc = {
+                    paid: { l: "Payée", c: "#059669", bg: "#dcfce7" },
+                    overdue: { l: "En retard", c: "#dc2626", bg: "#fee2e2" },
+                    partially_paid: { l: "Partiellement réglée", c: "#d97706", bg: "#fef3c7" },
+                    disputed: { l: "Contestée", c: "#7c3aed", bg: "#ede9fe" },
+                    cancelled: { l: "Annulée", c: "#64748b", bg: "#f1f5f9" },
+                  }[inv.status] || { l: "À payer", c: "#d97706", bg: "#fef3c7" };
                   return (
                     <div key={inv._id} className={styles.invoiceCard}>
                       <div className={styles.invoiceCardHeader}>
@@ -4505,7 +4518,10 @@ export default function VendorDashboard() {
                           <span style={{ color: "#dc2626" }}>{fmtXOF(l.commissionAmount || 0)}</span>
                         </div>
                       ))}
-                      {inv.dueDate && inv.status !== "paid" && (
+                      {inv.montantRegle > 0 && inv.status !== "paid" && (
+                        <div className={styles.invoiceLineRow}><span>Déjà réglé (confirmé)</span><span>{fmtXOF(inv.montantRegle)}</span></div>
+                      )}
+                      {inv.dueDate && !["paid", "cancelled"].includes(inv.status) && (
                         <div className={styles.invoiceDue}>Échéance : {fmtDate(inv.dueDate)}</div>
                       )}
                       <a href={`/api/invoices/${inv._id}/pdf`} target="_blank" rel="noopener noreferrer"

@@ -14,8 +14,8 @@ export function invoiceTemplate({ firstName, invoice, downloadUrl, country }, tr
   const fmt = (n) => Number(n || 0).toLocaleString("fr-FR");
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR") : "—";
 
-  const statusColors = { paid: BRAND.success, pending: BRAND.warning, overdue: BRAND.danger };
-  const statusLabel  = { paid: "Payée", pending: "En attente", overdue: "En retard" };
+  const statusColors = { paid: BRAND.success, pending: BRAND.warning, partially_paid: BRAND.warning, overdue: BRAND.danger, disputed: BRAND.danger, cancelled: BRAND.danger };
+  const statusLabel  = { paid: "Payée", pending: "En attente", partially_paid: "Partiellement réglée", overdue: "En retard", disputed: "Contestée", cancelled: "Annulée" };
 
   const body = `
     ${heroSection("Votre facture est disponible", `Facture N° ${safeInvoiceNumber || "—"}`, "🧾")}

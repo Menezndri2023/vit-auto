@@ -220,7 +220,10 @@ export default function Plans() {
       const res = await fetch("/api/subscriptions/activate-plan", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ planTier: plan.planTier, promoCode: promoCode.trim() || undefined }),
+        // Virement : règlement direct à VIT GLOBAL (référentiel financier
+        // v1.0) — le serveur renvoie la référence de la commande, à porter au
+        // libellé ; le plan s'active à la réception constatée, jamais avant.
+        body: JSON.stringify({ planTier: plan.planTier, promoCode: promoCode.trim() || undefined, paymentMethod: "virement" }),
       });
       const data = await res.json().catch(() => null);
       // Le serveur distingue « demande enregistrée, paiement à confirmer » de

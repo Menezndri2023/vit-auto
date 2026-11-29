@@ -105,10 +105,6 @@ export default function ServiceRequest() {
   const [error, setError] = useState(null);
   const [myRequests, setMyRequests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [payingId, setPayingId] = useState(null);   // _id de la demande en cours de paiement (affiche le sélecteur de méthode)
-  const [payMethod, setPayMethod] = useState("card");
-  const [payError, setPayError] = useState(null);
-  const [paySubmitting, setPaySubmitting] = useState(false);
 
   useEffect(() => { setDetails(emptyDetails); }, [emptyDetails]);
 
@@ -122,28 +118,6 @@ export default function ServiceRequest() {
   }, [token, category]);
 
   useEffect(() => { loadMine(); }, [loadMine]);
-
-  // Paie un devis approuvé — même passerelle que Booking.jsx (Stripe/Orange
-  // Money/Wave, voir server/controllers/paymentController.initiatePayment).
-  const handlePayQuote = async (requestId) => {
-    if (paySubmitting) return;
-    setPaySubmitting(true);
-    setPayError(null);
-    try {
-      const r = await fetch("/api/payments/initiate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ serviceRequestId: requestId, method: payMethod }),
-      });
-      const data = await r.json().catch(() => ({}));
-      if (r.ok && data.checkoutUrl) { window.location.href = data.checkoutUrl; return; }
-      setPayError(data.message || "Paiement indisponible pour le moment.");
-    } catch {
-      setPayError("Erreur réseau — réessayez plus tard.");
-    } finally {
-      setPaySubmitting(false);
-    }
-  };
 
   // Séquestre et change de devises : suspendus (activités soumises à
   // agrément) — le serveur refuse aussi toute demande.
@@ -255,7 +229,10 @@ export default function ServiceRequest() {
             <div className={styles.list}>
               {myRequests.map((r) => {
                 const st = STATUS_LABELS[r.status];
-                const canPay = r.status === "approved" && r.quotedAmountUSD != null && !r.isPaid;
+                // Service exécuté par un prestataire : son devis se règle
+                // directement auprès de lui (référentiel financier v1.0,
+                // circuit C) — VIT AUTO n'encaisse pas ce prix.
+                const aRegler = r.status === "approved" && r.quotedAmountUSD != null && !r.isPaid;
                 return (
                   <div key={r._id} className={styles.item} style={{ flexDirection: "column", alignItems: "stretch" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
@@ -290,26 +267,11 @@ export default function ServiceRequest() {
                       <span className={styles.badge} style={{ color: st.c, background: st.bg }}>{st.l}</span>
                     </div>
 
-                    {canPay && (
-                      payingId === r._id ? (
-                        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
-                          <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}>
-                            <option value="card">Carte bancaire</option>
-                            <option value="orange_money">Orange Money</option>
-                            <option value="wave">Wave</option>
-                          </select>
-                          <button type="button" disabled={paySubmitting} onClick={() => handlePayQuote(r._id)}>
-                            {paySubmitting ? "…" : "Confirmer"}
-                          </button>
-                          <button type="button" onClick={() => { setPayingId(null); setPayError(null); }}>Annuler</button>
-                        </div>
-                      ) : (
-                        <button type="button" style={{ marginTop: 8, alignSelf: "flex-start" }} onClick={() => { setPayingId(r._id); setPayError(null); }}>
-                          💳 Payer ce devis
-                        </button>
-                      )
+                    {aRegler && (
+                      <p className={styles.muted} style={{ marginTop: 8 }}>
+                        Ce devis se règle directement auprès du prestataire qui réalise le service. VIT AUTO suit votre demande mais n'encaisse pas ce montant.
+                      </p>
                     )}
-                    {payingId === r._id && payError && <div className={styles.error} style={{ marginTop: 6 }}>{payError}</div>}
                   </div>
                 );
               })}

@@ -12,6 +12,7 @@ import { planActifDe as planActif, planEffectif, planOuvre, messageRefus, verdic
 import { invokeController } from "../utils/invokeController.js";
 import { accorderEssai, recompenserParrain, consommerCreditParrainage, DUREE_ESSAI_JOURS } from "../services/subscriptionRewards.js";
 import { csvRow } from "../utils/csv.js";
+import { referenceCommande } from "../services/finance/reglementsVitAuto.js";
 
 // Méthodes qui déclencheraient un ENCAISSEMENT réel. Elles seules dépendent
 // d'une passerelle branchée.
@@ -125,6 +126,10 @@ export const activatePlan = async (req, res) => {
       period,
       promoCode: campaign?.code || null,
     });
+    // Référence de paiement de la commande, à porter dans le libellé du
+    // virement (référentiel financier v1.0, §4.3).
+    const commande = sub.paymentHistory[sub.paymentHistory.length - 1];
+    commande.reference = referenceCommande("abonnement", commande);
 
     // Le code n'est décompté qu'à la confirmation admin d'un paiement
     // réellement reçu (adminApprovePlanPayment) — jamais ici, une simple
@@ -143,9 +148,10 @@ export const activatePlan = async (req, res) => {
     ).catch(nonBloquant("subscriptionController"));
 
     res.status(202).json({
-      message: PAYMENTS_ENABLED
-        ? "Demande d'activation enregistrée, en attente de confirmation du paiement par un administrateur."
-        : "Demande envoyée au support. Un administrateur vous contactera pour activer votre plan.",
+      message: priceUSD > 0
+        ? `Commande enregistrée (référence ${commande.reference}, ${priceUSD} USD). Réglez-la par virement depuis Tableau de bord › Factures et règlements, en indiquant cette référence : le plan s'active dès que l'équipe a constaté la réception.`
+        : "Demande envoyée au support. Un administrateur activera votre plan.",
+      commande: { reference: commande.reference, montant: priceUSD, devise: "USD", type: "abonnement", id: String(sub._id), entree: String(commande._id) },
       subscription: sub,
     });
   } catch (err) {
@@ -249,7 +255,10 @@ export const purchaseBoost = async (req, res) => {
       priceUSD,
       paidAt: null,
       promoCode: campaign?.code || null,
+      demandeeLe: new Date(),
     });
+    const commande = sub.boosts[sub.boosts.length - 1];
+    commande.reference = referenceCommande("boost", commande);
 
     // Le code n'est décompté qu'à la confirmation admin (adminApproveBoost) —
     // jamais ici (voir activatePlan ci-dessus pour la même correction).
@@ -263,9 +272,10 @@ export const purchaseBoost = async (req, res) => {
     ).catch(nonBloquant("subscriptionController"));
 
     res.status(202).json({
-      message: PAYMENTS_ENABLED
-        ? "Demande de mise en avant enregistrée, en attente de confirmation du paiement."
+      message: priceUSD > 0
+        ? `Commande enregistrée (référence ${commande.reference}, ${priceUSD} USD). Réglez-la par virement depuis Tableau de bord › Factures et règlements : la mise en avant démarre dès que l'équipe a constaté la réception.`
         : "Demande envoyée au support. Un administrateur activera votre mise en avant.",
+      commande: { reference: commande.reference, montant: priceUSD, devise: "USD", type: "boost", id: String(sub._id), entree: String(commande._id) },
       includedBoosts: quota,
       subscription: sub,
     });
@@ -501,54 +511,128 @@ async function syncOwnerPlanOnVehicles(vendorId, plan, endDate) {
   }
 }
 
+// ── Activation d'un plan dont le paiement est confirmé ──────────────────────
+// Point d'entrée UNIQUE, partagé par la confirmation manuelle ci-dessous et
+// par le rapprochement d'un virement (services/finance/reglementsVitAuto.js) :
+// mêmes durées, mêmes effets, mêmes codes promo, quel que soit le chemin.
+// Le passage « pending → completed » est atomique : deux confirmations
+// simultanées n'activent jamais deux fois (ni ne décomptent deux fois un code).
+export async function activerPlanPaye(subDoc, entryDoc) {
+  const bascule = await Subscription.updateOne(
+    { _id: subDoc._id, paymentHistory: { $elemMatch: { _id: entryDoc._id, status: "pending" } } },
+    { $set: { "paymentHistory.$.status": "completed" } }
+  );
+  if (!bascule.modifiedCount) return { ok: false, message: "Ce paiement n'est plus en attente." };
+
+  const sub = await Subscription.findById(subDoc._id);
+  const entry = sub.paymentHistory.id(entryDoc._id);
+
+  const startDate = new Date();
+  const endDate   = new Date();
+  endDate.setMonth(endDate.getMonth() + 1);
+  sub.plan = entry.planTier;
+  sub.planDetails = { startDate, endDate, isActive: true, priceUSD: entry.amount, isTrial: false };
+
+  // Mois de parrainage mis en réserve pendant que le compte n'avait pas
+  // d'abonnement : c'est ici qu'ils s'appliquent, avant l'enregistrement.
+  const moisOfferts = consommerCreditParrainage(sub);
+
+  await sub.save();
+  await syncOwnerPlanOnVehicles(sub.vendor, sub.plan, sub.planDetails.endDate);
+
+  // Le parrain de CE partenaire est récompensé maintenant, et pas à
+  // l'inscription : un filleul qui s'inscrit sans jamais souscrire ne vaut
+  // aucune récompense. Non bloquant — l'activation prime.
+  recompenserParrain(sub.vendor).catch(nonBloquant("subscriptionController"));
+
+  // Le partenaire doit savoir que son plan est actif : sans cela, il attend
+  // une réponse qui ne vient jamais et redemande.
+  await Notification.create({
+    user: sub.vendor,
+    type: "system",
+    titre: "✅ Votre plan est actif",
+    // Ne promet plus de « commission réduite » : la faveur commerciale vient
+    // de l'offre Partenaire Fondateur, pas de l'abonnement (décision du
+    // 2026-09-09). Annoncer une réduction que le moteur de commission
+    // n'applique pas produirait une réclamation à la première facture.
+    message: `Le plan « ${sub.plan} » est actif jusqu'au ${sub.planDetails.endDate.toLocaleDateString("fr-FR")}${moisOfferts ? ` (dont ${moisOfferts} mois offert${moisOfferts > 1 ? "s" : ""} par parrainage)` : ""} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.`,
+    lien: "/vendor/pro",
+  }).catch((err) => logger.error("notification plan actif (non bloquant) :", err.message));
+  // Paiement réellement confirmé — c'est le seul moment où un code promo
+  // éventuel est décompté (voir redeemDiscountCode/pricingEngine.js).
+  if (entry.promoCode) await redeemDiscountCodeByCode(entry.promoCode);
+  return { ok: true, subscription: sub };
+}
+
+// ── Activation d'une mise en avant dont le paiement est confirmé ────────────
+// Même principe : partagée par la confirmation manuelle et le rapprochement ;
+// la durée part de CETTE activation, jamais de la commande.
+export async function activerBoostPaye(subDoc, boostDoc) {
+  const startDate = new Date();
+  const durationMs = BOOST_DURATION_MS[boostDoc.tier] ?? BOOST_DURATION_MS["30d"];
+  const endDate = new Date(startDate.getTime() + durationMs);
+  const bascule = await Subscription.updateOne(
+    { _id: subDoc._id, boosts: { $elemMatch: { _id: boostDoc._id, isActive: { $ne: true }, paidAt: null } } },
+    { $set: { "boosts.$.isActive": true, "boosts.$.startDate": startDate, "boosts.$.endDate": endDate, "boosts.$.paidAt": startDate } }
+  );
+  if (!bascule.modifiedCount) return { ok: false, message: "Ce boost est déjà actif." };
+  const sub = await Subscription.findById(subDoc._id);
+  const boost = sub.boosts.id(boostDoc._id);
+
+  // C'est ICI que la mise en avant prend réellement effet sur l'annonce.
+  // Auparavant, seul le sous-document `sub.boosts` était écrit : le
+  // partenaire payait, l'admin confirmait, et le catalogue ne changeait
+  // strictement pas (Vehicle.boostLevel / sponsoredUntil n'étaient lus nulle
+  // part, le tri se faisant uniquement par date de création).
+  // `boostLevel` porte le poids du palier : à date de validité égale, un
+  // boost international passe devant un boost 24h.
+  if (boost.vehicle) {
+    await Vehicle.findByIdAndUpdate(boost.vehicle, {
+      $set: { sponsoredUntil: boost.endDate, boostLevel: BOOST_WEIGHT[boost.tier] ?? 1 },
+    });
+  }
+  // Paiement réellement confirmé — c'est le seul moment où un code promo
+  // éventuel est décompté (voir redeemDiscountCode/pricingEngine.js).
+  if (boost.promoCode) await redeemDiscountCodeByCode(boost.promoCode);
+  await Notification.create({
+    user: sub.vendor, type: "system", titre: "Mise en avant active",
+    message: `Votre mise en avant « ${boost.tier} » est active jusqu'au ${boost.endDate.toLocaleDateString("fr-FR")}.`,
+    lien: "/vendor/dashboard",
+  }).catch((err) => logger.error("notification boost actif (non bloquant) :", err.message));
+  return { ok: true, subscription: sub };
+}
+
+// Confirmation manuelle (bouton « Confirmer » de Finance › Paiements) : la
+// réception est attestée par l'administrateur, sans référence bancaire. Elle
+// laisse désormais une trace de règlement (source « confirmation_admin »),
+// pour que le payé, l'historique et les revenus propres restent exacts.
+async function confirmerSansReference(req, res, type, subscriptionId, entreeId) {
+  const { saisirReglement, chargerCible, etatCible, ReglementError } = await import("../services/finance/reglementsVitAuto.js");
+  try {
+    const cible = await chargerCible({ type, id: subscriptionId, entree: entreeId });
+    if (cible.ferme) return res.status(409).json({ message: type === "abonnement" ? "Ce paiement n'est plus en attente." : "Ce boost est déjà actif." });
+    const etat = await etatCible(cible);
+    if (etat.reste > 0) {
+      const r = await saisirReglement({ admin: req.user, cible: { type, id: subscriptionId, entree: entreeId }, saisie: { montantConfirme: etat.reste, deviseConfirmee: cible.devise }, sansReference: true });
+      if (!r.active) return res.status(409).json({ message: r.message || "Activation impossible." });
+    } else {
+      // Rien à encaisser (offert à 100 % par un code) ou déjà soldé : activation directe.
+      const r = type === "abonnement" ? await activerPlanPaye(cible.sub, cible.ligne) : await activerBoostPaye(cible.sub, cible.ligne);
+      if (!r.ok) return res.status(409).json({ message: r.message });
+    }
+    const sub = await Subscription.findById(subscriptionId);
+    return res.json({ message: type === "abonnement" ? "Plan activé." : "Mise en avant activée.", subscription: sub });
+  } catch (err) {
+    if (err instanceof ReglementError) return res.status(err.status).json({ message: err.message, code: err.code });
+    throw err;
+  }
+}
+
 // ── ADMIN : confirme la réception réelle du paiement → active le plan ───────
 export const adminApprovePlanPayment = async (req, res) => {
   try {
     const { subscriptionId, paymentId } = req.params;
-    const sub = await Subscription.findById(subscriptionId);
-    if (!sub) return res.status(404).json({ message: "Abonnement introuvable." });
-
-    const entry = sub.paymentHistory.id(paymentId);
-    if (!entry) return res.status(404).json({ message: "Paiement introuvable." });
-    if (entry.status !== "pending") return res.status(409).json({ message: "Ce paiement n'est plus en attente." });
-
-    entry.status = "completed";
-
-    const startDate = new Date();
-    const endDate   = new Date();
-    endDate.setMonth(endDate.getMonth() + 1);
-    sub.plan = entry.planTier;
-    sub.planDetails = { startDate, endDate, isActive: true, priceUSD: entry.amount, isTrial: false };
-
-    // Mois de parrainage mis en réserve pendant que le compte n'avait pas
-    // d'abonnement : c'est ici qu'ils s'appliquent, avant l'enregistrement.
-    const moisOfferts = consommerCreditParrainage(sub);
-
-    await sub.save();
-    await syncOwnerPlanOnVehicles(sub.vendor, sub.plan, sub.planDetails.endDate);
-
-    // Le parrain de CE partenaire est récompensé maintenant, et pas à
-    // l'inscription : un filleul qui s'inscrit sans jamais souscrire ne vaut
-    // aucune récompense. Non bloquant — l'activation prime.
-    recompenserParrain(sub.vendor).catch(nonBloquant("subscriptionController"));
-
-    // Le partenaire doit savoir que son plan est actif : sans cela, il attend
-    // une réponse qui ne vient jamais et redemande.
-    await Notification.create({
-      user: sub.vendor,
-      type: "system",
-      titre: "✅ Votre plan est actif",
-      // Ne promet plus de « commission réduite » : la faveur commerciale vient
-      // de l'offre Partenaire Fondateur, pas de l'abonnement (décision du
-      // 2026-09-09). Annoncer une réduction que le moteur de commission
-      // n'applique pas produirait une réclamation à la première facture.
-      message: `Le plan « ${sub.plan} » est actif jusqu'au ${sub.planDetails.endDate.toLocaleDateString("fr-FR")}${moisOfferts ? ` (dont ${moisOfferts} mois offert${moisOfferts > 1 ? "s" : ""} par parrainage)` : ""} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.`,
-      lien: "/vendor/pro",
-    }).catch((err) => logger.error("notification plan actif (non bloquant) :", err.message));
-    // Paiement réellement confirmé — c'est le seul moment où un code promo
-    // éventuel est décompté (voir redeemDiscountCode/pricingEngine.js).
-    if (entry.promoCode) await redeemDiscountCodeByCode(entry.promoCode);
-    res.json({ message: "Plan activé.", subscription: sub });
+    return await confirmerSansReference(req, res, "abonnement", subscriptionId, paymentId);
   } catch (err) {
     res.status(500).json({ message: "Erreur confirmation du plan.", error: err.message });
   }
@@ -615,41 +699,7 @@ export const adminRejectPlanPayment = async (req, res) => {
 export const adminApproveBoost = async (req, res) => {
   try {
     const { subscriptionId, boostId } = req.params;
-    const sub = await Subscription.findById(subscriptionId);
-    if (!sub) return res.status(404).json({ message: "Abonnement introuvable." });
-    const boost = sub.boosts.id(boostId);
-    if (!boost) return res.status(404).json({ message: "Boost introuvable." });
-    if (boost.isActive) return res.status(409).json({ message: "Ce boost est déjà actif." });
-
-    const startDate = new Date();
-    const durationMs = BOOST_DURATION_MS[boost.tier] ?? BOOST_DURATION_MS["30d"];
-    boost.startDate = startDate;
-    boost.endDate   = new Date(startDate.getTime() + durationMs);
-    boost.isActive  = true;
-    boost.paidAt    = new Date();
-
-    await sub.save();
-
-    // C'est ICI que la mise en avant prend réellement effet sur l'annonce.
-    // Auparavant, seul le sous-document `sub.boosts` était écrit : le
-    // partenaire payait, l'admin confirmait, et le catalogue ne changeait
-    // strictement pas (Vehicle.boostLevel / sponsoredUntil n'étaient lus nulle
-    // part, le tri se faisant uniquement par date de création).
-    // `boostLevel` porte le poids du palier : à date de validité égale, un
-    // boost international passe devant un boost 24h.
-    if (boost.vehicle) {
-      await Vehicle.findByIdAndUpdate(boost.vehicle, {
-        $set: {
-          sponsoredUntil: boost.endDate,
-          boostLevel: BOOST_WEIGHT[boost.tier] ?? 1,
-        },
-      });
-    }
-
-    // Paiement réellement confirmé — c'est le seul moment où un code promo
-    // éventuel est décompté (voir redeemDiscountCode/pricingEngine.js).
-    if (boost.promoCode) await redeemDiscountCodeByCode(boost.promoCode);
-    res.json({ message: "Mise en avant activée.", subscription: sub });
+    return await confirmerSansReference(req, res, "boost", subscriptionId, boostId);
   } catch (err) {
     res.status(500).json({ message: "Erreur confirmation boost.", error: err.message });
   }
