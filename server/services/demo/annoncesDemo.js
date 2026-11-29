@@ -32,8 +32,11 @@ export const EMAIL_COMPTE_DEMO = "demonstration@vit-auto.com";
 // Compte créé pour la vérification de l'App Store (annonces à Abidjan).
 export const COMPTE_REVUE_APPLE = "6aac410b57bd1d9862728642";
 
-const SITE = process.env.APP_PUBLIC_URL || "https://vit-auto.com";
-const image = (nom) => `${SITE}/demo/${nom}.svg`;
+// Chemin RELATIF : l'illustration est servie par le site lui-même (dossier
+// public/demo, embarqué aussi dans les applications). Une adresse absolue
+// vers vit-auto.com cassait l'image partout ailleurs (vérification locale,
+// préproduction, première mise en ligne).
+const image = (nom) => `/demo/${nom}.svg`;
 
 const VILLES = {
   MA: "Casablanca", FR: "Paris", CI: "Abidjan", SN: "Dakar", BJ: "Cotonou", TG: "Lomé", ML: "Bamako",
