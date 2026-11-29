@@ -3426,7 +3426,7 @@ export default function VendorDashboard() {
           !isIndividualSeller && { id: "entreprises",  Icone: Building2, label: "Mes entreprises" },
           { id: "calendrier",   Icone: CalendarDays, label: "Calendrier" },
           { id: "clients",      Icone: Users, label: "Clients",         count: analytics?.topClients?.length || null },
-          { id: "finances",     Icone: Wallet, label: "Finances",        count: invoices.filter((i) => i.status === "pending").length || null },
+          { id: "finances",     Icone: Wallet, label: "Finances",        count: invoices.filter((i) => ["pending", "partially_paid", "overdue"].includes(i.status)).length || null },
           { id: "reservations", Icone: Ticket, label: "Mes réservations", alert: myPersonalBookings.filter((b) => b.status === "waiting_client_validation").length || null },
         ].filter(Boolean).map((onglet) => { const { id, Icone, label, count, alert } = onglet; return (
           <button key={id}
@@ -4524,10 +4524,11 @@ export default function VendorDashboard() {
                       {inv.dueDate && !["paid", "cancelled"].includes(inv.status) && (
                         <div className={styles.invoiceDue}>Échéance : {fmtDate(inv.dueDate)}</div>
                       )}
-                      <a href={`/api/invoices/${inv._id}/pdf`} target="_blank" rel="noopener noreferrer"
-                        style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", borderRadius:8, background:"#0f1b3f", color:"#fff", textDecoration:"none", fontSize:".8rem", fontWeight:700 }}>
+                      {/* Téléchargement authentifié : un simple lien n'envoie pas le jeton (401). */}
+                      <button type="button" onClick={() => downloadAuthPdf(`/api/invoices/${inv._id}/pdf`, `facture-${inv.reference || inv._id}.pdf`)}
+                        style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", minHeight:40, borderRadius:8, background:"#0f1b3f", color:"#fff", border:"none", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
                         ⬇️ Télécharger la facture PDF
-                      </a>
+                      </button>
                     </div>
                   );
                 })}
@@ -4537,9 +4538,10 @@ export default function VendorDashboard() {
 
           {/* Factures de prestation — une par commande terminée (voir issueServiceInvoice) */}
           <div className={styles.dashSection} style={{ marginTop: 24 }}>
-            <div className={styles.dashSectionHeader}><h3>Factures de prestation ({serviceInvoices.length})</h3></div>
+            <div className={styles.dashSectionHeader}><h3>Récapitulatifs de prestation ({serviceInvoices.length})</h3></div>
+            <p className={styles.emptyMsg} style={{ marginTop: 0 }}>Un récapitulatif par commande terminée : le client vous a réglé directement ; la commission due à VIT AUTO est reportée sur votre facture mensuelle.</p>
             {serviceInvoiceLoading ? <p className={styles.loadingMsg}>Chargement…</p> : serviceInvoices.length === 0 ? (
-              <p className={styles.emptyMsg}>Aucune facture de prestation pour l'instant.</p>
+              <p className={styles.emptyMsg}>Aucun récapitulatif pour l'instant.</p>
             ) : (
               <div className={styles.invoiceList}>
                 {serviceInvoices.map((inv) => (
@@ -4549,25 +4551,21 @@ export default function VendorDashboard() {
                         <div className={styles.invoiceRef}>{inv.reference}</div>
                         <div className={styles.invoicePeriod}>{inv.bookingReference} · {PAY_LABELS[inv.paymentMethod] || inv.paymentMethod || "—"}</div>
                       </div>
-                      <span className={styles.invoiceStatusBadge} style={{ background: "#dcfce7", color: "#059669" }}><CheckCircle2 size={16} aria-hidden="true" /> Envoyée</span>
-                    </div>
-                    <div className={styles.invoiceTotalRow}>
-                      <span>Net à percevoir</span>
-                      <strong>{fmtXOF(inv.netPayout || 0)}</strong>
+                      <span className={styles.invoiceStatusBadge} style={{ background: "#dcfce7", color: "#059669" }}><CheckCircle2 size={16} aria-hidden="true" /> Émis</span>
                     </div>
                     <div className={styles.invoiceLineRow}>
-                      <span>Brut</span>
+                      <span>Réglé par le client (à vous, directement)</span>
                       <span>{fmtXOF(inv.grossAmount || 0)}</span>
                     </div>
-                    <div className={styles.invoiceLineRow}>
-                      <span>Commission ({Math.round((inv.commissionRate || 0) * 100)}%)</span>
-                      <span style={{ color: "#dc2626" }}>− {fmtXOF(inv.commissionAmount || 0)}</span>
+                    <div className={styles.invoiceTotalRow}>
+                      <span>Commission due à VIT AUTO ({Math.round((inv.commissionRate || 0) * 100)} %)</span>
+                      <strong>{fmtXOF(inv.commissionAmount || 0)}</strong>
                     </div>
                     <div className={styles.invoiceDue}>Terminée le {fmtDate(inv.serviceCompletedAt)}</div>
-                    <a href={`/api/service-invoices/${inv._id}/pdf`} target="_blank" rel="noopener noreferrer"
-                      style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", borderRadius:8, background:"#0f1b3f", color:"#fff", textDecoration:"none", fontSize:".8rem", fontWeight:700 }}>
-                      ⬇️ Télécharger la facture PDF
-                    </a>
+                    <button type="button" onClick={() => downloadAuthPdf(`/api/service-invoices/${inv._id}/pdf`, `recapitulatif-${inv.reference || inv._id}.pdf`)}
+                      style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", minHeight:40, borderRadius:8, background:"#0f1b3f", color:"#fff", border:"none", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
+                      ⬇️ Télécharger le récapitulatif PDF
+                    </button>
                   </div>
                 ))}
               </div>

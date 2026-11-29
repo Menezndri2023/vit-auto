@@ -65,6 +65,20 @@ describe("Corrections flux essai/achat (audit)", () => {
     expect(res.statusCode).not.toBe(400);
   });
 
+  it("leasing : aucun paiement enregistré, même si le client en envoie un (référentiel financier v1.0, Q6)", async () => {
+    const client = await verifiedClient();
+    const vehicle = await createVehicleDoc({ type: "vente", leasing: { disponible: true, apportInitial: 3000, mensualite: 400, duree: 36, tauxInteret: 8 } });
+    const { req, res } = mockReqRes({
+      user: client,
+      body: { type: "leasing", clientInfo, vehicleId: vehicle._id.toString(), leasing: { financingType: "leasing", apportInitial: 5000 }, payment: { method: "mtn", mobileNumber: "+2250700000000" } },
+    });
+    await createBooking(req, res);
+    expect(res.statusCode).not.toBe(400);
+    const Payment = (await import("../models/Payment.js")).default;
+    expect(await Payment.findOne({ booking: res.body.booking._id })).toBeNull();
+    expect(res.body.booking.payment).toBeFalsy();
+  });
+
   it("bloque la progression d'un booking leasing tant que le financement n'est pas accepté", async () => {
     const owner = await createUser({ role: "partenaire" });
     const vehicle = await createVehicleDoc({ owner: owner._id, type: "vente", leasing: { disponible: true } });

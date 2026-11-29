@@ -743,7 +743,15 @@ export default function VehicleDetails() {
                 ) : (
                   <button
                     className={styles.actionBtn}
-                    onClick={() => navigate(`/booking/${vehicle._id || vehicle.id}`)}
+                    onClick={() => navigate(estAImporter
+                      // Véhicule à l'étranger : demande d'accompagnement à
+                      // l'importation préremplie (l'essai sur place est refusé
+                      // par le serveur, le formulaire de réservation était une impasse).
+                      ? `/import-export?${new URLSearchParams({
+                          demande: "import", origine: origineImport?.code || "", annonce: String(vehicle._id || vehicle.id),
+                          titre: vehicle.title || vehicle.name || "", marque: vehicle.marque || "", modele: vehicle.modele || "",
+                        })}`
+                      : `/booking/${vehicle._id || vehicle.id}`)}
                   >
                     {estAImporter ? t("fiche.buyImport") : t("vd.bookBtn")}
                   </button>

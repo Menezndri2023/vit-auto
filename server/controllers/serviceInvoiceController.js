@@ -57,8 +57,8 @@ export async function issueServiceInvoice(booking) {
 
     const svcInvoiceNotif = {
       type: "invoice_available",
-      titre: "🧾 Facture de prestation disponible",
-      message: `Facture ${reference} pour la commande ${booking.reference || ""} — net à percevoir : ${Number(invoice.netPayout).toLocaleString("fr-FR")} ${invoice.currency}.`,
+      titre: "🧾 Récapitulatif de prestation disponible",
+      message: `Récapitulatif ${reference} pour la commande ${booking.reference || ""} — commission due à VIT AUTO : ${Number(invoice.commissionAmount || 0).toLocaleString("fr-FR")} ${invoice.currency}, reportée sur votre facture mensuelle.`,
       lien: "/vendor/dashboard?tab=finances",
     };
     const svcInvoiceNotifDoc = await Notification.create({ user: ownerId, ...svcInvoiceNotif }).catch(() => null);

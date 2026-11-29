@@ -211,14 +211,6 @@ export default {
     zh: "购车或进口前，由 VIT AUTO 专家为车辆验车。",
   },
 
-  "svc.escrow.title": { fr: "Séquestre / Escrow", en: "Escrow", ar: "حساب الضمان", es: "Depósito en garantía", zh: "资金托管" },
-  "svc.escrow.desc": {
-    fr: "Sécurisez le paiement d'une transaction entre particuliers via un compte séquestre VIT AUTO.",
-    en: "Secure payment for a private transaction through a VIT AUTO escrow account.",
-    ar: "أمِّن دفع معاملة بين الأفراد عبر حساب ضمان من VIT AUTO.",
-    es: "Asegura el pago de una transacción entre particulares mediante una cuenta de depósito VIT AUTO.",
-    zh: "通过 VIT AUTO 托管账户，为个人之间的交易保障付款安全。",
-  },
 
   // ─── Comment ça fonctionne ────────────────────────────────────────────────
   "svc.howTag":   { fr: "⚡ PROCESSUS", en: "⚡ PROCESS", ar: "⚡ آلية العمل", es: "⚡ PROCESO", zh: "⚡ 流程" },

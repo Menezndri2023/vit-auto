@@ -149,7 +149,7 @@ export const activatePlan = async (req, res) => {
 
     res.status(202).json({
       message: priceUSD > 0
-        ? `Commande enregistrée (référence ${commande.reference}, ${priceUSD} USD). Réglez-la par virement depuis Tableau de bord › Factures et règlements, en indiquant cette référence : le plan s'active dès que l'équipe a constaté la réception.`
+        ? `Commande enregistrée (référence ${commande.reference}, ${priceUSD} USD). Réglez-la par virement depuis Tableau de bord › Finances, en indiquant cette référence : le plan s'active dès que l'équipe a constaté la réception.`
         : "Demande envoyée au support. Un administrateur activera votre plan.",
       commande: { reference: commande.reference, montant: priceUSD, devise: "USD", type: "abonnement", id: String(sub._id), entree: String(commande._id) },
       subscription: sub,
@@ -273,7 +273,7 @@ export const purchaseBoost = async (req, res) => {
 
     res.status(202).json({
       message: priceUSD > 0
-        ? `Commande enregistrée (référence ${commande.reference}, ${priceUSD} USD). Réglez-la par virement depuis Tableau de bord › Factures et règlements : la mise en avant démarre dès que l'équipe a constaté la réception.`
+        ? `Commande enregistrée (référence ${commande.reference}, ${priceUSD} USD). Réglez-la par virement depuis Tableau de bord › Finances : la mise en avant démarre dès que l'équipe a constaté la réception.`
         : "Demande envoyée au support. Un administrateur activera votre mise en avant.",
       commande: { reference: commande.reference, montant: priceUSD, devise: "USD", type: "boost", id: String(sub._id), entree: String(commande._id) },
       includedBoosts: quota,

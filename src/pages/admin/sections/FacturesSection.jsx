@@ -214,17 +214,17 @@ export default function FacturesSection({
           commission ci-dessus) */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "2rem 0 1rem", flexWrap: "wrap", gap: 12 }}>
         <h2 className={styles.uiTitre}>
-          <Receipt size={16} aria-hidden="true" /> Factures de prestation ({serviceInvoicesAdmin.length})
+          <Receipt size={16} aria-hidden="true" /> Récapitulatifs de prestation ({serviceInvoicesAdmin.length})
         </h2>
         <button className={styles.btnRefresh} onClick={loadServiceInvoicesAdmin}>↻ Actualiser</button>
       </div>
       {serviceInvoicesAdminLoading ? <p style={{ color: "#94a3b8" }}>Chargement…</p> : serviceInvoicesAdmin.length === 0 ? (
-        <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucune facture de prestation émise.</p>
+        <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucun récapitulatif de prestation émis.</p>
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
-              <tr><th>Référence</th><th>Partenaire</th><th>Commande</th><th>Paiement</th><th>Net partenaire</th><th>Émise le</th><th>PDF</th></tr>
+              <tr><th>Référence</th><th>Partenaire</th><th>Commande</th><th>Paiement</th><th>Commission due</th><th>Émis le</th><th>PDF</th></tr>
             </thead>
             <tbody>
               {serviceInvoicesAdmin.map((inv) => (
@@ -236,11 +236,11 @@ export default function FacturesSection({
                   </td>
                   <td style={{ fontSize: "0.83rem" }}>{inv.bookingReference}</td>
                   <td style={{ fontSize: "0.83rem" }}>{inv.paymentMethod || "—"}</td>
-                  <td style={{ fontWeight: 800, color: "#0f1b3f" }}>{fmtUSD(inv.netPayout || 0)}</td>
+                  <td style={{ fontWeight: 800, color: "#0f1b3f" }}>{fmtUSD(inv.commissionAmount || 0)}</td>
                   <td style={{ fontSize: "0.8rem", color: "#64748b" }}>{inv.createdAt ? new Date(inv.createdAt).toLocaleDateString("fr-FR") : "—"}</td>
                   <td>
                     <button type="button" onClick={async () => {
-                        const r = await downloadAuthFile(`/api/service-invoices/${inv._id}/pdf`, `facture-${inv.reference || inv._id}.pdf`, token);
+                        const r = await downloadAuthFile(`/api/service-invoices/${inv._id}/pdf`, `recapitulatif-${inv.reference || inv._id}.pdf`, token);
                         if (!r.ok) showToast(r.message, "error");
                       }} style={{ color: "#2563eb", fontSize: "0.82rem", background: "none", border: "none", cursor: "pointer", padding: 0 }}><Download size={16} aria-hidden="true" /> Voir</button>
                   </td>

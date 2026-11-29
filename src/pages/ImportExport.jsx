@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import Drapeau from "../components/Drapeau/Drapeau";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import styles from "./ImportExport.module.css";
 import { COUNTRIES_ALL, VEHICLE_TYPES } from "../data/autocomplete";
@@ -145,11 +145,11 @@ const INITIAL_FORM = {
   budget: "", message: "",
 };
 
-function RequestModal({ defaultPack, onClose }) {
+function RequestModal({ defaultPack, prefill = null, onClose }) {
   const { token } = useAuth();
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const [form, setForm]     = useState({ ...INITIAL_FORM, pack: defaultPack || "Silver" });
+  const [form, setForm]     = useState({ ...INITIAL_FORM, pack: defaultPack || "Silver", ...(prefill || {}) });
   const [sending, setSending] = useState(false);
   const [done, setDone]     = useState(false);
   // Dossier d'import ouvert par le serveur (2026-10-07) : lien vers son suivi.
@@ -348,6 +348,27 @@ const ImportExport = () => {
   }, []);
 
   const openModal = (pack = "Silver") => { setModalPack(pack); setShowModal(true); };
+
+  // Arrivée depuis la fiche d'un véhicule situé à l'étranger (« Acheter à
+  // l'import ») : la demande d'accompagnement s'ouvre préremplie avec ce
+  // véhicule — un essai sur place serait impossible (refus serveur
+  // IMPORT_VEHICLE_NO_TEST_DRIVE), c'est ce dossier qui organise l'achat.
+  const [searchParams] = useSearchParams();
+  const [prefill, setPrefill] = useState(null);
+  useEffect(() => {
+    if (searchParams.get("demande") !== "import") return;
+    const origine = searchParams.get("origine");
+    const annonce = searchParams.get("annonce");
+    const titre = searchParams.get("titre");
+    setPrefill({
+      serviceType: "import",
+      sourceCountry: ORIGINES.some((o) => o.code === origine) ? origine : "",
+      vehicleMake: searchParams.get("marque") || "",
+      vehicleModel: searchParams.get("modele") || "",
+      message: annonce ? `Véhicule vu sur VIT AUTO : ${titre || "annonce"} — ${window.location.origin}/vehicle/${annonce}` : "",
+    });
+    setShowModal(true);
+  }, [searchParams]);
 
   // Commission réelle sur une transaction Import/Export (voir
   // pricingEngine.resolveCommissionRate("import_export", ...)) — un seul taux
@@ -783,7 +804,7 @@ const ImportExport = () => {
       </div>
     </section>
 
-    {showModal && <RequestModal defaultPack={modalPack} onClose={() => setShowModal(false)} />}
+    {showModal && <RequestModal defaultPack={modalPack} prefill={prefill} onClose={() => { setShowModal(false); setPrefill(null); }} />}
   </div>
   );
 };

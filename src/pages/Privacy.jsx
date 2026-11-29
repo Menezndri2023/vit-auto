@@ -143,7 +143,7 @@ export default function Privacy() {
         <p>Nous ne vendons jamais vos données. Elles peuvent être partagées avec :</p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li><strong>Partenaires</strong> — informations strictement nécessaires à la réservation et à la livraison</Li>
-          <Li><strong>Prestataires de paiement</strong> — Orange Money, Wave, MTN, Stripe, CMI</Li>
+          <Li><strong>Prestataires de paiement</strong> — aucun aujourd'hui (paiement en ligne non ouvert) ; à son ouverture, le prestataire retenu (carte ou mobile money), qui sera nommé ici</Li>
           <Li><strong>Hébergeurs</strong> — MongoDB Atlas (base de données, Paris — France), Upstash (cache, Londres — Royaume-Uni), ImageKit (photos et documents, Francfort — Allemagne), Render (serveur, États-Unis), Vercel (site, États-Unis et réseau mondial)</Li>
           <Li><strong>Messages</strong> — Resend (e-mails, États-Unis), Twilio (codes SMS, États-Unis), Meta (WhatsApp, États-Unis / Irlande)</Li>
           <Li><strong>Diagnostic technique</strong> — Sentry (rapports d'erreur et de performance, Allemagne, sans donnée publicitaire)</Li>

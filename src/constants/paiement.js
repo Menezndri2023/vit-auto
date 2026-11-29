@@ -8,7 +8,7 @@ export const TYPES_ESPECES_UNIQUEMENT = ["location", "activite", "chauffeur", "p
 export const especesUniquement = (type) => TYPES_ESPECES_UNIQUEMENT.includes(type);
 
 export const MESSAGE_ESPECES =
-  "Le règlement se fait en espèces, directement auprès du partenaire, au moment de la prestation.";
+  "Vous réglez directement le partenaire, au moment de la prestation : en espèces ou par un autre moyen qu'il accepte. VIT AUTO n'encaisse rien pour lui.";
 
 // Pièce détachée (secteur « pièces », 2026-09-14) : toujours livrée, réglée à
 // la réception ; une importation peut exiger un acompte à la confirmation,

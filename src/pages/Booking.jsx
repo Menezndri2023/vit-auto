@@ -716,12 +716,9 @@ export default function Booking() {
             tauxInteret:   financingTerms?.tauxInteret   || 8,
             totalLeasing:  (financingTerms?.apportInitial || 0) + (financingTerms?.mensualite || 0) * (financingTerms?.duree || 36),
           },
-          payment: {
-            method:       payMethod,
-            mobileNumber: mobileNumber || undefined,
-            cardLast4:    cardNumber ? cardNumber.replace(/\s/g, "").slice(-4) : undefined,
-            cardHolder:   cardHolder || undefined,
-          },
+          // Aucun moyen de paiement transmis : l'apport et les mensualités se
+          // règlent directement auprès du partenaire ou de l'organisme de
+          // financement (référentiel financier v1.0, Q6) — jamais sur VIT AUTO.
         } : {}),
       };
 
@@ -751,7 +748,7 @@ export default function Booking() {
         // aucun compte marchand n'est configuré — voir server/services/payment/).
         // Les autres méthodes (cash, mtn/moov manuel...) gardent le parcours
         // existant : confirmation immédiate, règlement géré manuellement par la suite.
-        if (["card", "orange_money", "wave"].includes(payMethod)) {
+        if (!isTrial && !isLeasing && ["card", "orange_money", "wave"].includes(payMethod)) {
           let paymentInitFailed = false;
           try {
             const { ok: initOk, data: initData } = await initierPaiement({ headers, body: { bookingId: apiData.booking._id, method: payMethod } });
@@ -832,6 +829,9 @@ export default function Booking() {
   // Le périmètre vit dans src/constants/paiement.js, miroir du serveur : il
   // couvrait la seule location, et les activités de loisir y échappaient.
   const isRentalOnly = especesUniquement(isTrial ? "essai" : isLeasing ? "leasing" : "location");
+  // Essai, leasing, crédit : aucun paiement ne passe par VIT AUTO — l'étape
+  // « Paiement » n'affiche qu'une information, aucune grille de moyens.
+  const sansPaiement = isTrial || isLeasing;
   const visiblePaymentMethods = (isRentalOnly
     ? PAYMENT_METHODS.filter((pm) => pm.value === "cash")
     : allowedPaymentMethods
@@ -1177,7 +1177,15 @@ export default function Booking() {
             {/* Location (hors essai/leasing) : un seul moyen possible (espèces)
                 — pas de grille de sélection pour un choix unique, on va droit
                 au bloc d'information. */}
-            {!isRentalOnly && (
+            {sansPaiement && (
+              <div className={styles.payDetails}>
+                <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", fontSize: "0.85rem", color: "#1e3a8a" }}>
+                  {t(isTrial ? "booking.noPaymentTrialNote" : "booking.noPaymentLeasingNote")}
+                </div>
+              </div>
+            )}
+
+            {!isRentalOnly && !sansPaiement && (
               <div className={styles.payMethodGrid}>
                 {visiblePaymentMethods.map((pm) => (
                   <label key={pm.value} className={`${styles.payCard} ${payMethod === pm.value ? styles.payCardActive : ""}`}>
@@ -1190,7 +1198,7 @@ export default function Booking() {
               </div>
             )}
 
-            {!isRentalOnly && ["orange_money", "wave", "mtn", "moov"].includes(payMethod) && (
+            {!isRentalOnly && !sansPaiement && ["orange_money", "wave", "mtn", "moov"].includes(payMethod) && (
               <div className={styles.payDetails}>
                 <label className={styles.label}>
                   {t("booking.mobileNumberLabel")}
@@ -1200,7 +1208,7 @@ export default function Booking() {
               </div>
             )}
 
-            {payMethod === "cash" && (
+            {!sansPaiement && payMethod === "cash" && (
               <div className={styles.payDetails}>
                 <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", fontSize: "0.85rem", color: "#1e3a8a" }}>
                   {t("booking.cashPaymentNote")}
@@ -1208,7 +1216,7 @@ export default function Booking() {
               </div>
             )}
 
-            {payMethod === "card" && (
+            {!sansPaiement && payMethod === "card" && (
               <div className={styles.payDetails}>
                 <div className={styles.row}>
                   <label className={styles.label}>
@@ -1237,15 +1245,13 @@ export default function Booking() {
               </div>
             )}
 
-            {!isRentalOnly && (
-              <>
-                <div className={styles.securityNote}>
-                  {t("booking.securePaymentNote")}
-                </div>
-                <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "8px 14px", fontSize: "0.8rem", color: "#92400e", marginTop: 8 }}>
-                  {t("booking.simulationModeNote")}
-                </div>
-              </>
+            {/* Paiement en ligne : affiché seulement s'il est réellement ouvert
+                (paiementEnLigne vient du serveur) — plus jamais de « mode
+                simulation » montré à un client réel. */}
+            {!isRentalOnly && !sansPaiement && paiementEnLigne && ["card", "orange_money", "wave"].includes(payMethod) && (
+              <div className={styles.securityNote}>
+                {t("booking.securePaymentNote")}
+              </div>
             )}
 
             <div className={styles.actionRow}>
@@ -1253,10 +1259,10 @@ export default function Booking() {
               <button
                 className={styles.primaryBtn}
                 onClick={() => setStep(4)}
-                disabled={
+                disabled={!sansPaiement && (
                   (["orange_money","wave","mtn","moov"].includes(payMethod) && !mobileNumber) ||
                   (payMethod === "card" && (!cardNumber || !cardHolder || !cardExpiry || !cardCvv))
-                }
+                )}
               >
                 {t("booking.viewSummary")}
               </button>
@@ -1331,11 +1337,13 @@ export default function Booking() {
                 </div>
               )}
               {SERVICE_FEE > 0 && <div className={styles.confirmRow}><span>{t("booking.serviceFeeLabel")}</span><strong>{fmt(SERVICE_FEE)}</strong></div>}
-              <div className={styles.confirmRow}><span>{t("booking.paymentLabel")}</span><strong>{(() => { const pm = PAYMENT_METHODS.find((p) => p.value === payMethod); return pm ? (pm.translate ? t(pm.label) : pm.label) : payMethod; })()}</strong></div>
-              <div className={`${styles.confirmRow} ${styles.confirmTotal}`}>
-                <span>{t("booking.totalToPayLabel")}</span>
-                <strong><PriceTag amountUSD={totalToPay} pinnedCurrency={deviseAnnonce} /></strong>
-              </div>
+              <div className={styles.confirmRow}><span>{t("booking.paymentLabel")}</span><strong>{sansPaiement ? t("booking.noPaymentShort") : (() => { const pm = PAYMENT_METHODS.find((p) => p.value === payMethod); return pm ? (pm.translate ? t(pm.label) : pm.label) : payMethod; })()}</strong></div>
+              {!sansPaiement && (
+                <div className={`${styles.confirmRow} ${styles.confirmTotal}`}>
+                  <span>{t("booking.totalToPayLabel")}</span>
+                  <strong><PriceTag amountUSD={totalToPay} pinnedCurrency={deviseAnnonce} /></strong>
+                </div>
+              )}
             </div>
 
             {/* ── Documents liés à LA RÉSERVATION (restructuration 2026-09) ──
@@ -1430,7 +1438,7 @@ export default function Booking() {
             <div className={styles.actionRow}>
               <button className={styles.secondaryBtn} onClick={() => setStep(3)}>{t("booking.editButton")}</button>
               <button className={styles.confirmBtn} onClick={handleSubmit} disabled={submitting || !documentsReady}>
-                {submitting ? t("booking.sending") : t("booking.confirmButton", { total: fmt(totalToPay) })}
+                {submitting ? t("booking.sending") : sansPaiement ? t("booking.sendRequestButton") : t("booking.confirmButton", { total: fmt(totalToPay) })}
               </button>
             </div>
           </div>
@@ -1492,10 +1500,12 @@ export default function Booking() {
               </>
             )}
             {SERVICE_FEE > 0 && <div className={styles.sidebarRow}><span>{t("booking.serviceFeeShortLabel")}</span><strong>{fmt(SERVICE_FEE)}</strong></div>}
-            <div className={`${styles.sidebarRow} ${styles.sidebarTotal}`}>
-              <span>{t("booking.totalLabel")}</span>
-              <strong><PriceTag amountUSD={totalToPay} pinnedCurrency={deviseAnnonce} /></strong>
-            </div>
+            {!sansPaiement && (
+              <div className={`${styles.sidebarRow} ${styles.sidebarTotal}`}>
+                <span>{t("booking.totalLabel")}</span>
+                <strong><PriceTag amountUSD={totalToPay} pinnedCurrency={deviseAnnonce} /></strong>
+              </div>
+            )}
           </div>
 
           <div className={styles.sidebarKyc} style={{ borderColor: kycBadge.border, background: kycBadge.bg }}>

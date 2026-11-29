@@ -1460,7 +1460,10 @@ export const createBooking = async (req, res) => {
     // location, et les activités de loisir passaient à travers : un client
     // pouvait déclarer un paiement par carte sur une sortie en quad, sans
     // qu'aucun prestataire ne le vérifie.
-    const payMethod = especesUniquement(type) ? null : paymentData?.method;
+    // Essai (gratuit) et leasing/crédit (apport et mensualités réglés au
+    // partenaire ou à l'organisme de financement, référentiel financier v1.0
+    // Q6) : aucun paiement n'est jamais enregistré ici, quoi qu'envoie le client.
+    const payMethod = (especesUniquement(type) || ["essai", "leasing"].includes(type)) ? null : paymentData?.method;
     if (payMethod && payMethod !== "cash" && VALID_PAY_METHODS.includes(payMethod)) {
       try {
         const paiement = await Payment.create({

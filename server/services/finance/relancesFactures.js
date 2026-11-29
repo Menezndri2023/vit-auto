@@ -53,9 +53,9 @@ function texteRelance(inv, relance) {
   const montant = `${reste(inv)} ${inv.devise || "USD"}`;
   const echeance = new Date(inv.dueDate).toLocaleDateString("fr-FR");
   if (relance.type === "avant_echeance") {
-    return { titre: `Rappel : facture ${inv.reference} à régler avant le ${echeance}`, message: `Votre facture ${inv.reference} (reste à régler : ${montant}) arrive à échéance le ${echeance}. Coordonnées de virement et référence à indiquer : Tableau de bord › Factures et règlements.` };
+    return { titre: `Rappel : facture ${inv.reference} à régler avant le ${echeance}`, message: `Votre facture ${inv.reference} (reste à régler : ${montant}) arrive à échéance le ${echeance}. Coordonnées de virement et référence à indiquer : Tableau de bord › Finances.` };
   }
-  return { titre: `Facture ${inv.reference} non réglée`, message: `Votre facture ${inv.reference} est échue depuis le ${echeance} ; reste à régler : ${montant}. Si vous avez déjà viré cette somme, déclarez votre virement dans Tableau de bord › Factures et règlements ; sinon, contactez le support en cas de difficulté.` };
+  return { titre: `Facture ${inv.reference} non réglée`, message: `Votre facture ${inv.reference} est échue depuis le ${echeance} ; reste à régler : ${montant}. Si vous avez déjà viré cette somme, déclarez votre virement dans Tableau de bord › Finances ; sinon, contactez le support en cas de difficulté.` };
 }
 
 export async function traiterFactures(now = new Date()) {

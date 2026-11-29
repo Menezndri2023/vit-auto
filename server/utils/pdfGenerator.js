@@ -194,7 +194,7 @@ function drawInvoice(doc, invoice, { coordonnees = null } = {}) {
     } else {
       row(doc, "Coordonnées", "Communiquées par le support VIT AUTO sur demande");
     }
-    doc.fontSize(8).fillColor(GRAY).text("Après votre virement, déclarez-le dans votre espace (Factures et règlements). La facture est réglée lorsque l'équipe a constaté la réception des fonds.", 40, doc.y + 4, { width: doc.page.width - 80 });
+    doc.fontSize(8).fillColor(GRAY).text("Après votre virement, déclarez-le dans votre espace (Tableau de bord › Finances). La facture est réglée lorsque l'équipe a constaté la réception des fonds.", 40, doc.y + 4, { width: doc.page.width - 80 });
     doc.fillColor(NAVY).fontSize(10);
   }
 
@@ -623,7 +623,10 @@ const PAYMENT_METHOD_LABELS = {
 
 function drawServiceInvoice(doc, invoice) {
   const ref = invoice.reference || `VIT-SRV-${invoice._id.toString().slice(-8).toUpperCase()}`;
-  header(doc, "FACTURE DE PRESTATION", ref);
+  // Récapitulatif, pas une facture : le client a réglé le partenaire
+  // directement ; VIT AUTO n'a rien encaissé et ne reverse rien. Seule la
+  // commission est due à VIT AUTO, via la facture mensuelle.
+  header(doc, "RÉCAPITULATIF DE PRESTATION", ref);
 
   section(doc, "Prestation");
   row(doc, "Commande",         invoice.bookingReference || "—");
@@ -633,19 +636,20 @@ function drawServiceInvoice(doc, invoice) {
   doc.moveDown();
 
   section(doc, "Récapitulatif financier");
-  row(doc, "Montant brut",         fmtAmount(invoice.grossAmount, invoice.currency));
-  row(doc, "Commission VIT AUTO",  `${fmtAmount(invoice.commissionAmount, invoice.currency)} (${Math.round((invoice.commissionRate || 0) * 100)}%)`);
+  row(doc, "Réglé par le client au partenaire", fmtAmount(invoice.grossAmount, invoice.currency));
+  row(doc, "Taux de commission",   `${Math.round((invoice.commissionRate || 0) * 100)} %`);
   doc.moveDown(0.3);
-  bandeau(doc, { hauteur: 30, taille: 12, gauche: "NET À PERCEVOIR :", droite: fmtAmount(invoice.netPayout, invoice.currency) });
+  bandeau(doc, { hauteur: 30, taille: 12, gauche: "COMMISSION DUE À VIT AUTO :", droite: fmtAmount(invoice.commissionAmount, invoice.currency) });
   doc.moveDown(2);
 
   doc.rect(40, doc.y, doc.page.width - 80, 1).fill("#e2e8f0");
   doc.moveDown(0.5);
   doc.fillColor(GRAY).font("Helvetica").fontSize(8)
     .text(
-      "Ce document récapitule la répartition financière de la prestation ci-dessus, générée automatiquement par VIT AUTO " +
-      "à l'issue de la commande. Il ne remplace pas une facture fiscale émise par le partenaire lui-même si la réglementation " +
-      "locale l'exige.",
+      "Le client a réglé le partenaire directement : VIT AUTO n'a rien encaissé et ne reverse aucune somme. La commission " +
+      "ci-dessus est reportée sur la facture mensuelle de commissions, réglée par virement à VIT GLOBAL. Ce récapitulatif, " +
+      "généré automatiquement à l'issue de la commande, ne remplace pas la facture que le partenaire doit lui-même émettre " +
+      "à son client si la réglementation locale l'exige.",
       40, doc.y, { width: doc.page.width - 80, align: "justify" }
     );
 

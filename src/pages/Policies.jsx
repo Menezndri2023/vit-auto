@@ -95,7 +95,7 @@ export default function Policies() {
           <Li>Vérification d'identité (KYC) obligatoire avant publication pour tout vendeur particulier</Li>
           <Li>Détection de document déjà utilisé sur un autre compte (empreinte du document et du numéro extrait)</Li>
           <Li>Verrouillage temporaire du compte après plusieurs tentatives de connexion échouées</Li>
-          <Li>Paiement par carte traité par un prestataire certifié (Stripe) — jamais de numéro de carte stocké par VIT AUTO</Li>
+          <Li>Aucun paiement par carte sur VIT AUTO aujourd'hui : le client règle le partenaire directement. À l'ouverture du paiement en ligne, il sera traité par un prestataire certifié — jamais de numéro de carte stocké par VIT AUTO</Li>
           <Li>Import/Export : règlement direct entre acheteur et exportateur — VIT AUTO ne détient pas les fonds et enregistre seulement les règlements déclarés</Li>
           <Li>Journal d'audit des actions administratives sensibles</Li>
         </ul>

@@ -83,11 +83,19 @@ function Detail({ id }) {
   const [erreur, setErreur] = useState("");
   const [reference, setReference] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  // Coordonnées de virement de VIT GLOBAL (Configuration métier) : les frais
+  // d'accompagnement sont un revenu propre de VIT GLOBAL, réglés par virement.
+  const [coords, setCoords] = useState(null);
 
   const charger = useCallback(() => {
     api(`/api/dossiers-import/${id}`).then((d) => setDossier(d.dossier)).catch((e) => setErreur(e.message));
   }, [api, id]);
   useEffect(() => { charger(); }, [charger]);
+  const packARegler = dossier?.pack?.statut === "a_regler" && dossier?.pack?.prix != null;
+  useEffect(() => {
+    if (!packARegler) return;
+    api("/api/reglements/mine").then((d) => setCoords(d.coordonnees || null)).catch(() => setCoords(null));
+  }, [api, packARegler]);
 
   const declarer = async (e) => {
     e.preventDefault();
@@ -165,7 +173,22 @@ function Detail({ id }) {
           <p>{fmtMontant(dossier.pack.prix, dossier.pack.devise)} — <strong>{STATUTS_PACK[dossier.pack.statut]}</strong></p>
           {dossier.pack.statut === "a_regler" && dossier.pack.prix != null && (
             <form onSubmit={declarer} className={styles.formulaire}>
-              <p className={styles.aide}>Réglez les frais d'accompagnement selon les instructions de votre conseiller, puis indiquez ici la référence de votre virement ou paiement.</p>
+              {coords?.renseignees ? (
+                <div className={styles.aide}>
+                  <p style={{ margin: "0 0 6px" }}>Réglez les frais d'accompagnement par virement à VIT GLOBAL, en indiquant la référence <strong>{dossier.reference}</strong> :</p>
+                  <dl className={styles.infos}>
+                    <dt>Bénéficiaire</dt><dd>{coords.beneficiaire}</dd>
+                    {coords.banque && <><dt>Banque</dt><dd>{coords.banque}</dd></>}
+                    {coords.rib && <><dt>RIB</dt><dd>{coords.rib}</dd></>}
+                    {coords.iban && <><dt>IBAN</dt><dd>{coords.iban}</dd></>}
+                    {coords.bic && <><dt>BIC</dt><dd>{coords.bic}</dd></>}
+                    {coords.devises?.length > 0 && <><dt>Devises acceptées</dt><dd>{coords.devises.join(", ")}</dd></>}
+                  </dl>
+                  <p style={{ margin: "6px 0 0" }}>Indiquez ensuite ici la référence de votre virement : votre conseiller confirme la réception avant de lancer les recherches.</p>
+                </div>
+              ) : (
+                <p className={styles.aide}>Réglez les frais d'accompagnement selon les instructions de votre conseiller, puis indiquez ici la référence de votre virement.</p>
+              )}
               <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Référence du paiement" aria-label="Référence du paiement" required />
               <button type="submit" className={styles.bouton} disabled={envoi || !reference.trim()}>{envoi ? "Envoi…" : "J'ai réglé"}</button>
             </form>
