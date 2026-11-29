@@ -23,11 +23,11 @@ export default {
   // ─── Héros de la page d'accueil ───────────────────────────────────────────
   "hero.fromAnywhere": { fr: "partout au Maroc", en: "anywhere in Morocco", ar: "في كل أنحاء المغرب", es: "en todo Marruecos", zh: "遍及摩洛哥" },
   "hero.desc": {
-    fr: "Location, vente, chauffeur et import depuis la Chine, Dubaï ou l'Europe — VIT AUTO réunit loueurs, vendeurs et acheteurs partout au Maroc. Livraison GPS, contrat digital, paiement sécurisé.",
-    en: "Rental, sales, chauffeurs and imports from China, Dubai or Europe — VIT AUTO brings renters, sellers and buyers together across Morocco. GPS delivery, digital contract, secure payment.",
-    ar: "تأجير وبيع وسائق واستيراد من الصين أو دبي أو أوروبا — تجمع VIT AUTO المؤجّرين والبائعين والمشترين في كل أنحاء المغرب. توصيل بالـGPS، عقد رقمي، دفع آمن.",
-    es: "Alquiler, venta, chófer e importación desde China, Dubái o Europa — VIT AUTO reúne a arrendadores, vendedores y compradores en todo Marruecos. Entrega GPS, contrato digital, pago seguro.",
-    zh: "租车、售车、司机服务，以及从中国、迪拜或欧洲进口——VIT AUTO 汇聚摩洛哥各地的租车方、卖家与买家。GPS 送车、电子合同、安全支付。",
+    fr: "Location, vente, chauffeur et import depuis la Chine, Dubaï ou l'Europe — VIT AUTO réunit loueurs, vendeurs et acheteurs partout au Maroc. Livraison à votre adresse selon le partenaire, reçu numérique, paiement sécurisé.",
+    en: "Rental, sales, chauffeurs and imports from China, Dubai or Europe — VIT AUTO brings renters, sellers and buyers together across Morocco. Delivery to your address where the partner offers it, digital receipt, secure payment.",
+    ar: "تأجير وبيع وسائق واستيراد من الصين أو دبي أو أوروبا — تجمع VIT AUTO المؤجّرين والبائعين والمشترين في كل أنحاء المغرب. توصيل إلى عنوانك حسب الشريك، إيصال رقمي، دفع آمن.",
+    es: "Alquiler, venta, chófer e importación desde China, Dubái o Europa — VIT AUTO reúne a arrendadores, vendedores y compradores en todo Marruecos. Entrega a tu dirección según el socio, recibo digital, pago seguro.",
+    zh: "租车、售车、司机服务，以及从中国、迪拜或欧洲进口——VIT AUTO 汇聚摩洛哥各地的租车方、卖家与买家。视合作伙伴提供送车上门、电子收据、安全支付。",
   },
   "hero.badgeIdentity": { fr: "Identité vérifiée", en: "Verified identity", ar: "هوية موثّقة", es: "Identidad verificada", zh: "身份已认证" },
   "hero.badgePayment":  { fr: "Paiement sécurisé", en: "Secure payment", ar: "دفع آمن", es: "Pago seguro", zh: "安全支付" },

@@ -509,15 +509,19 @@
 
   .hero {
     grid-template-columns: minmax(0, 1fr);
-    /* 5 rangées en portrait : visuel, contenu, recherche, pays, statistiques. */
+    /* 5 rangées en portrait : contenu, recherche, visuel, pays, statistiques.
+       Depuis le 2026-11-29, le titre (« La plateforme automobile du Maroc »)
+       et la recherche passent AVANT la photo : sur un téléphone, le premier
+       écran disait le nom d'une voiture avant de dire ce qu'est VIT AUTO. */
     grid-template-rows: auto auto auto auto auto;
     min-height: auto;
   }
 
   .right {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 3;
     height: 240px;
+    margin-top: 14px;
   }
 
   .right::before {
@@ -530,7 +534,7 @@
 
   .left {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 1;
     padding: 22px 18px 14px;
     gap: 12px;
   }
@@ -542,7 +546,7 @@
   .ctas { flex-direction: column; align-items: flex-start; }
   .ctaPrimary, .ctaSecondary { width: 100%; text-align: center; font-size: 0.9rem; padding: 13px 20px; }
 
-  .searchRow  { grid-row: 3; padding: 0 16px; }
+  .searchRow  { grid-row: 2; padding: 0 16px; }
   .originsRow { grid-row: 4; padding: 0 16px; }
   .statsRow   { grid-row: 5; flex-wrap: wrap; }
   .statItem  { flex: 1 1 45%; padding: 12px 14px; }

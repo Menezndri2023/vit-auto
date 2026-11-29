@@ -55,13 +55,15 @@ export function CurrencyProvider({ children }) {
   // navigateur, donnant l'impression que "la devise par IP ne fonctionne pas"
   // alors que le mécanisme lui-même était sain.
   const isManualChoice = localStorage.getItem("vit_currency_manual") === "true";
-  // Devise par défaut : USD — tant que la géolocalisation (IP/GPS) n'a pas
-  // répondu, et repli final si elle échoue totalement (voir effet de
-  // détection ci-dessous, qui ne bascule plus sur MAD/Maroc en cas d'échec).
-  // `saved` sert uniquement à éviter un flash "USD" à l'affichage initial
+  // Devise par défaut : MAD (voir plus bas) — tant que la géolocalisation
+  // n'a pas répondu, et repli final si elle échoue.
+  // `saved` sert uniquement à éviter un flash de devise à l'affichage initial
   // pour un visiteur déjà détecté par le passé — jamais à bloquer une
   // nouvelle détection (voir isManualChoice ci-dessus).
-  const [currencyCode, setCurrencyState] = useState(saved || "USD");
+  // Depuis le 2026-11-29 (exploitant, « Maroc d'abord ») : dirham par défaut,
+  // tant que la détection n'a pas répondu et si elle échoue ; un visiteur
+  // détecté ailleurs passe ensuite à la devise de son pays.
+  const [currencyCode, setCurrencyState] = useState(saved || "MAD");
   const [detectedCountry, setDetectedCountry] = useState(null);
   const [detecting, setDetecting] = useState(!saved);
 

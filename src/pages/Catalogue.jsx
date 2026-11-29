@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback, Fragment } from "react";
+import { LayoutGrid, KeyRound, Tag, UserRound, Globe, Sailboat, Wrench } from "lucide-react";
 import { useSearchParams, Link } from "react-router-dom";
 import VehicleCard from "../components/VehicleCard/VehicleCard";
 import AdBanner from "../components/AdBanner/AdBanner";
@@ -18,28 +19,25 @@ import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { optimizedImageUrl } from "../utils/imageOptim";
 import { repliInternational, annonceVisible } from "../utils/repliInternational";
 
+// Icônes du jeu commun du site (lucide-react), plus d'émojis : leur rendu
+// changeait d'un téléphone à l'autre (revue des écrans, 2026-11-29).
 const MODES = [
-  { key: "Tout",      icon: "⚡", label: "catalogue.all" },
-  { key: "Louer",     icon: "🔑", label: "catalogue.rent" },
-  { key: "Acheter",   icon: "💰", label: "catalogue.modeBuy" },
-  { key: "Chauffeur", icon: "👨‍✈️", label: "catalogue.modeDriver" },
-  { key: "Import",    icon: "🌍", label: "catalogue.modeImportExport" },
+  { key: "Tout",      Icone: LayoutGrid, label: "catalogue.all" },
+  { key: "Louer",     Icone: KeyRound,   label: "catalogue.rent" },
+  { key: "Acheter",   Icone: Tag,        label: "catalogue.modeBuy" },
+  { key: "Chauffeur", Icone: UserRound,  label: "catalogue.modeDriver" },
+  { key: "Import",    Icone: Globe,      label: "catalogue.modeImportExport" },
   // Section OTHERS — activités culturelles/loisir (Quad, Surf, Montgolfière,
   // Jetski, Jet privé, Bateau...) — voir Activity.js/activityController.js.
-  { key: "Autres",    icon: "🎈", label: "catalogue.modeActivities" },
+  { key: "Autres",    Icone: Sailboat,   label: "catalogue.modeActivities" },
   // Pièces détachées (secteur « pièces », 2026-09-14) — vente directe ou
   // importation, toujours livrées — voir SparePart.js/partController.js.
-  { key: "Pieces",    icon: "🔩", label: "catalogue.modeParts" },
+  { key: "Pieces",    Icone: Wrench,     label: "catalogue.modeParts" },
 ];
 
 const ACTIVITY_TYPE_PILLS = ["Tous", ...ACTIVITY_TYPES];
 const PART_CATEGORY_PILLS = ["Tous", ...PART_CATEGORIES];
 
-const TYPE_ICONS = {
-  "Tous": "🚘", "SUV": "🚙", "Berline": "🚗", "Viano": "🚐",
-  "Monospace": "🚌", "Citadine": "🏎️", "4x4": "🛻", "Sportif": "⚡",
-  "Pick-up": "🛻", "Cabriolet": "🚗", "Utilitaire": "📦", "Minibus": "🚌",
-};
 
 // Valeurs de filtre = valeurs réelles stockées (v.vehicleType, v.etat...) —
 // ne jamais traduire la VALEUR (casserait les comparaisons), seulement son
@@ -263,7 +261,7 @@ export function PartCard({ p }) {
   );
 }
 
-const types         = Object.keys(TYPE_ICONS);
+const types         = ["Tous", "SUV", "Berline", "Viano", "Monospace", "Citadine", "4x4", "Sportif", "Pick-up", "Cabriolet", "Utilitaire", "Minibus"];
 const etats         = ["Tous", "Neuf", "Occasion"];
 const ETAT_LABEL_KEYS = { "Tous": "catalogue.filterAllShort", "Neuf": "catalogue.conditionNew", "Occasion": "catalogue.conditionUsed" };
 const fuels         = ["Tous", "Essence", "Diesel", "Hybride", "Électrique", "GPL"];
@@ -294,21 +292,8 @@ const Catalogue = () => {
   });
 
   const { vehicles, drivers, activities, parts, refreshVehicles, vehiclesLoading } = useVehicles();
-  const { fmt, catalogCountry, setCatalogCountry, COUNTRIES_CONFIG, COUNTRY_INTERNATIONAL, detectPreciseCountry, rateFromUSD, repliInternationalDe } = useCurrency();
-  const { success: toastSuccess, error: toastError } = useToast();
-  const [detectingCountry, setDetectingCountry] = useState(false);
-
-  const handleDetectCountry = async () => {
-    setDetectingCountry(true);
-    const res = await detectPreciseCountry();
-    setDetectingCountry(false);
-    if (res.ok) {
-      const c = COUNTRIES_CONFIG.find((x) => x.code === res.country);
-      toastSuccess(t("catalogue.countryDetectedToast", { country: c ? `${c.flag} ${c.name}` : res.country }));
-    } else {
-      toastError(res.message || t("catalogue.detectionFailedError"));
-    }
-  };
+  const { fmt, catalogCountry, setCatalogCountry, COUNTRIES_CONFIG, COUNTRY_INTERNATIONAL, rateFromUSD, repliInternationalDe } = useCurrency();
+  const { success: toastSuccess } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [refreshing,  setRefreshing]  = useState(false);
   const [filterOpen,  setFilterOpen]  = useState(false);
@@ -701,7 +686,7 @@ const Catalogue = () => {
 
           {/* Tabs mode */}
           <nav className={styles.modeTabs}>
-            {MODES.map(({ key, icon, label }) => (
+            {MODES.map((m) => { const { key, label, Icone } = m; return (
               <button
                 key={key}
                 type="button"
@@ -712,10 +697,10 @@ const Catalogue = () => {
                   setPage(1);
                 }}
               >
-                <span>{icon}</span>
+                <Icone size={16} aria-hidden="true" />
                 <span>{t(label)}</span>
               </button>
-            ))}
+            ); })}
           </nav>
 
           {/* Barre de recherche */}
@@ -796,7 +781,6 @@ const Catalogue = () => {
                 <button key={ty} type="button"
                   className={`${styles.typePill} ${activeType === ty ? styles.typePillActive : ""}`}
                   onClick={() => { setActiveType(ty); setParam("type", ty); }}>
-                  <span>{TYPE_ICONS[ty]}</span>
                   <span>{t(TYPE_LABEL_KEYS[ty] || "catalogue.filterAllShort")}</span>
                 </button>
               ))}
@@ -902,16 +886,9 @@ const Catalogue = () => {
               )}
             </select>
 
-            <button
-              type="button"
-              className={styles.filterToggleBtn}
-              onClick={handleDetectCountry}
-              disabled={detectingCountry}
-              title={t("catalogue.detectCountryTooltip")}
-            >
-              {detectingCountry ? t("catalogue.detectingLabel") : t("catalogue.detectLabel")}
-            </button>
-
+            {/* « Détecter » retiré (2026-11-29) : le pays est réglé
+                automatiquement (Maroc d'abord, international sans partenaire
+                local) ; le sélecteur et « Près de moi » suffisent. */}
             {isStandardMode && (
               <button
                 type="button"

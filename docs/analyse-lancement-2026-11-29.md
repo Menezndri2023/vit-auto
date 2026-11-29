@@ -119,3 +119,20 @@ catalogue, mobile et ordinateur) pour que vous la validiez.
 - Recruter les premiers avis clients réels.
 - Choisir un prestataire de paiement (pour les revenus propres seulement) quand vous voudrez le paiement
   par carte des abonnements.
+
+## 8. Fait le 29/11, après votre accord (« d'accord pour tout »)
+
+- **Apps iOS et Android** : plus aucun achat d'abonnement ni de mise en avant payante dans l'application
+  (`src/utils/achatsNumeriques.js`) ; la page Tarifs l'indique, le tableau de bord ne propose plus que la
+  mise en avant **incluse** dans le plan (gratuite). Le site, lui, est inchangé.
+- **Devise par défaut : dirham** tant que le pays du visiteur n'est pas détecté (remplace l'USD du 24/07).
+- **Accueil mobile** : titre, boutons et recherche avant la photo.
+- **Catalogue** : onglets avec les icônes du site (plus d'émojis), filtres de type en texte seul, bouton
+  « Détecter » retiré (le pays est réglé automatiquement ; restent le sélecteur et « Près de moi »).
+- **Promesse de l'accueil** : « Livraison à votre adresse selon le partenaire, reçu numérique, paiement
+  sécurisé » au lieu de « Livraison GPS, contrat digital ».
+- **Maquette de la nouvelle direction visuelle** : publiée à part pour validation, avant tout changement
+  de code (étapes 1 à 3 du §5).
+
+Restent pour une prochaine passe de design : les émojis des filtres latéraux (💰 ✨ ⛽ ⚙️) et des
+pages Services/Import, à traiter avec le socle visuel commun.

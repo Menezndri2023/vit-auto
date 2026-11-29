@@ -6,6 +6,7 @@ import { useVehicles } from "../context/VehicleContext";
 import { useToast } from "../context/ToastContext";
 import { CAR_MAKES, BODY_TYPES, COUNTRIES_ALL, CURRENCIES, getCountryFlag } from "../data/autocomplete";
 import { PAYMENTS_ENABLED_FALLBACK, PAYMENTS_DISABLED_NOTICE } from "../config/featureFlags";
+import { achatsNumeriquesPermis } from "../utils/achatsNumeriques";
 import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncotermCompatible } from "../constants/incoterms";
 import { Car, Globe, PackageOpen, CheckCircle2, Hourglass, XCircle, Wallet, Search, AlertTriangle, Lightbulb, Megaphone, Eye, Trash2, Zap, FilePen, Tag, Play, Archive, History, Award } from "lucide-react";
 import styles from "./VendorPublish.module.css";
@@ -143,7 +144,7 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
         <div className={styles.cardActions}>
           {/* Actif même paiements fermés : la demande ne prélève rien, elle
               part au support qui l'active (voir purchaseBoost). */}
-          {v.status === "approved" && (
+          {v.status === "approved" && onBoost && (
             <button
               className={styles.boostBtn}
               onClick={() => onBoost(v)}
@@ -840,7 +841,7 @@ const VendorPublish = () => {
           ) : (
             <div className={styles.cardGrid}>
               {filtered.map((v) => (
-                <VehicleCard key={v.id || v._id} v={v} bookings={partnerBookings || []} onDelete={setDelete} onBoost={setBoost} onLifecycle={handleLifecycle} paymentsOpen={paymentsOpen} />
+                <VehicleCard key={v.id || v._id} v={v} bookings={partnerBookings || []} onDelete={setDelete} onBoost={achatsNumeriquesPermis() ? setBoost : undefined} onLifecycle={handleLifecycle} paymentsOpen={paymentsOpen} />
               ))}
             </div>
           )}
@@ -1029,7 +1030,7 @@ const VendorPublish = () => {
       )}
 
       {/* ── Modal boost ── */}
-      {boostVehicle && (
+      {boostVehicle && achatsNumeriquesPermis() && (
         <BoostModal
           vehicle={boostVehicle}
           token={token}

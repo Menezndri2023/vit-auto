@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useI18n } from "../context/I18nContext";
 import { PAYMENTS_ENABLED_FALLBACK } from "../config/featureFlags";
+import { achatsNumeriquesPermis, MESSAGE_ACHAT_HORS_APP } from "../utils/achatsNumeriques";
 import { PLAN_INCLUDED_BOOSTS } from "../constants/subscriptionPlans";
 import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, PLACES_VITRINE_PAR_PLAN, LIBELLE_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, FIN_IMMUNITE_QUOTAS, OUTILS_PAR_SECTEUR, SOCLE_GRATUIT, GRATUIT_PAR_SECTEUR } from "../constants/planFeatures";
 import { ACTIVITIES, SECTEUR_LABELS, secteursDuPartenaire } from "../constants/partnerTaxonomy";
@@ -339,7 +340,10 @@ export default function Plans() {
           ))}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: "1.25rem" }}>
+        {!achatsNumeriquesPermis() && (
+          <p role="note" style={{ textAlign: "center", color: "#475569", fontSize: ".85rem", margin: "0 0 1.25rem" }}>{MESSAGE_ACHAT_HORS_APP}</p>
+        )}
+        <div style={{ display: achatsNumeriquesPermis() ? "flex" : "none", justifyContent: "center", marginBottom: "1.25rem" }}>
           <input
             value={promoCode}
             onChange={(e) => setPromoCode(e.target.value)}
@@ -417,6 +421,8 @@ export default function Plans() {
                 // sache qu'il ne paie pas en ligne à cet instant.
                 const demandeSupport = estDemandeSupport(plan);
                 const isDisabled = plan.ctaDisabled;
+                // Application iOS/Android : aucun bouton d'achat d'un plan payant.
+                if (!achatsNumeriquesPermis() && plan.planTier) return null;
                 return (
                   <button
                     className={`${styles.planCta} ${isDisabled ? styles.planCtaDisabled : ""} ${plan.popular ? styles.planCtaPopular : ""}`}

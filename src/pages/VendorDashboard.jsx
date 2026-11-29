@@ -12,6 +12,9 @@ import { useSocket } from "../context/SocketContext";
 import { useChat } from "../context/ChatContext";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PAYMENTS_ENABLED_FALLBACK, PAYMENTS_DISABLED_NOTICE } from "../config/featureFlags";
+import { achatsNumeriquesPermis, MESSAGE_ACHAT_HORS_APP } from "../utils/achatsNumeriques";
+// Palier de la mise en avant incluse dans un plan (server/constants/subscriptionPlans.js INCLUDED_BOOST_TIER).
+const TIER_BOOST_INCLUS = "7d";
 import PartnerCalendar from "../components/PartnerCalendar/PartnerCalendar";
 import PartnerBusinessManager from "../components/PartnerBusinessManager/PartnerBusinessManager";
 import PartnerOpportunities from "../components/PartnerOpportunities/PartnerOpportunities";
@@ -3910,10 +3913,12 @@ export default function VendorDashboard() {
                       <button className={styles.btnSecondary} onClick={() => handleOpenMaintenance(vehicle)}><Wrench size={16} aria-hidden="true" /> Journal{outils.ferme("journalVehicule") && <> <Lock size={13} role="img" aria-label="verrouillé" /></>}</button>
                       {/* Actif même paiements fermés : la demande ne prélève
                           rien, elle part au support qui l'active. */}
-                      {!isBoosted && (
+                      {/* Application iOS/Android : seule la mise en avant INCLUSE
+                          dans le plan (gratuite) reste proposée — aucun achat. */}
+                      {!isBoosted && (achatsNumeriquesPermis() || includedBoosts?.restants > 0) && (
                         <button
                           className={styles.btnBoost}
-                          onClick={() => { setBoostTier("30d"); setBoostPromoCode(""); setBoostModal({ vehicleId: vid, title: vehicle.name || vehicle.title }); }}
+                          onClick={() => { setBoostTier(includedBoosts?.restants > 0 || !achatsNumeriquesPermis() ? TIER_BOOST_INCLUS : "30d"); setBoostPromoCode(""); setBoostModal({ vehicleId: vid, title: vehicle.name || vehicle.title }); }}
                           disabled={boostTarget === vid}
                           title={!paymentsOpen ? PAYMENTS_DISABLED_NOTICE : undefined}
                         >
@@ -4856,21 +4861,27 @@ export default function VendorDashboard() {
         <div className={styles.modalBackdrop} onClick={() => setBoostModal(null)}>
           <div className={styles.rejectModal} onClick={(e) => e.stopPropagation()}>
             <h3><Star size={16} aria-hidden="true" /> Booster — {boostModal.title}</h3>
-            <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>Choisissez un palier de mise en avant. Le paiement est confirmé par un administrateur.</p>
+            <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>{achatsNumeriquesPermis()
+              ? "Choisissez un palier de mise en avant. Une mise en avant payante démarre quand votre virement est reçu (Finances)."
+              : `Mise en avant incluse dans votre plan (${includedBoosts?.restants || 0} restante${(includedBoosts?.restants || 0) > 1 ? "s" : ""} ce mois-ci). ${MESSAGE_ACHAT_HORS_APP}`}</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-              {Object.keys(BOOST_TIER_LABELS).map((tier) => (
+              {Object.keys(BOOST_TIER_LABELS).filter((tier) => achatsNumeriquesPermis() || tier === TIER_BOOST_INCLUS).map((tier) => (
                 <label key={tier} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 12px", border: `1.5px solid ${boostTier === tier ? "#6366f1" : "#e2e8f0"}`, borderRadius: 9, cursor: "pointer" }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <input type="radio" name="boostTier" checked={boostTier === tier} onChange={() => setBoostTier(tier)} />
                     {BOOST_TIER_LABELS[tier]}
                   </span>
-                  <strong>{boostPricing?.[tier] != null ? fmtXOF(boostPricing[tier]) : "—"}</strong>
+                  <strong>{!achatsNumeriquesPermis() ? "Incluse" : boostPricing?.[tier] != null ? fmtXOF(boostPricing[tier]) : "—"}</strong>
                 </label>
               ))}
             </div>
-            <label style={{ fontSize: ".8rem", fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>Code promo (optionnel)</label>
-            <input value={boostPromoCode} onChange={(e) => setBoostPromoCode(e.target.value)} placeholder="Ex : LAUNCH50"
-              style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem", marginBottom: 14 }} />
+            {achatsNumeriquesPermis() && (
+              <>
+                <label style={{ fontSize: ".8rem", fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>Code promo (optionnel)</label>
+                <input value={boostPromoCode} onChange={(e) => setBoostPromoCode(e.target.value)} placeholder="Ex : LAUNCH50"
+                  style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem", marginBottom: 14 }} />
+              </>
+            )}
             <div className={styles.rejectActions}>
               <button className={styles.btnPrimary} disabled={boostTarget === boostModal.vehicleId}
                 onClick={() => handleBoost(boostModal.vehicleId, boostTier, boostPromoCode)}>
