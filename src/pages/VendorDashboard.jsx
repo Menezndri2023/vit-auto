@@ -3377,7 +3377,8 @@ export default function VendorDashboard() {
               : (user.firstName || "P").charAt(0)}
           </div>
           <div>
-            <h1 className={styles.headerTitle}>Espace Partenaire</h1>
+            <span className={styles.espaceEtiquette}>Professionnel</span>
+            <h1 className={styles.headerTitle}>Espace partenaire</h1>
             <p className={styles.headerSub}>Bienvenue, <strong>{user.firstName} {user.lastName}</strong></p>
           </div>
         </div>

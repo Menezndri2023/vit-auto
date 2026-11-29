@@ -1091,3 +1091,12 @@
 @media (hover: none) and (pointer: coarse) {
   .primaryBtn { min-height: 44px; }
 }
+
+/* Repère d'espace (audit 2026-11-30) : client en bleu, partenaire en ambre,
+   administration en rouge — on sait toujours dans quel espace on se trouve. */
+.espaceEtiquette {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-bottom: 6px; padding: 3px 10px; border-radius: 999px;
+  background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+  font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+}

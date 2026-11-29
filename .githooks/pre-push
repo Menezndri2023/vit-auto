@@ -132,7 +132,7 @@ FICHIERS=$(git diff --name-only "$BASE"...HEAD | grep '^server/' | grep -vE '^se
 if [ -n "$FICHIERS" ]; then
   MOTS=$(echo "$FICHIERS" | xargs -n1 basename | sed 's/\.[a-z]*$//' | sort -u)
   CIBLES=$(for m in $MOTS; do grep -l "$m" server/tests/*.test.js 2>/dev/null || true; done | sort -u)
-  SOCLE="server/tests/auth.security.test.js server/tests/adminGlobalScope.test.js server/tests/listesAdminSansBase64.test.js server/tests/signerDocuments.test.js"
+  SOCLE="server/tests/auth.security.test.js server/tests/adminGlobalScope.test.js server/tests/listesAdminSansBase64.test.js server/tests/signerDocuments.test.js server/tests/http.confidentialite.test.js server/tests/controleCommercial.test.js"
   LISTE=$(echo "$CIBLES $SOCLE" | tr ' ' '\n' | sort -u | sed 's|^server/||' | tr '\n' ' ')
   echo "   $(echo $LISTE | wc -w | tr -d ' ') fichier(s) de test"
   tests_serveur() { (cd server && npx vitest run "$@" --maxWorkers=1 --reporter=dot); }

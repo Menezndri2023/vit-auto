@@ -931,6 +931,7 @@ const Dashboard = () => {
       {/* ── En-tête ── */}
       <header className={styles.header}>
         <div>
+          <span className={styles.espaceEtiquette}>Espace client</span>
           <h1>{t("dash.title")}</h1>
           <p className={styles.welcome}>
             {t("dash.welcome")} <strong>{user?.firstName || user?.name || user?.email}</strong>

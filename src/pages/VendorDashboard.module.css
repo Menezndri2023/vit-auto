@@ -31,6 +31,7 @@
 /* ── Header ───────────────────────────────────────────────────── */
 .header {
   background: #0f1b3f; padding: 18px 28px;
+  border-top: 4px solid #f59e0b; /* repère de l'espace partenaire */
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
 }
 .headerLeft  { display: flex; align-items: center; gap: 14px; }
@@ -587,4 +588,11 @@
 @media (hover: none) and (pointer: coarse) {
   .docImgOverlay { opacity: 1; }
   .upgradeLink { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Repère d'espace (audit 2026-11-30) */
+.espaceEtiquette {
+  display: inline-block; margin-bottom: 4px; padding: 2px 9px; border-radius: 999px;
+  background: rgba(245, 158, 11, .16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, .45);
+  font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
 }
