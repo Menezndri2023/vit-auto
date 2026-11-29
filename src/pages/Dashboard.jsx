@@ -20,6 +20,7 @@ import styles from "./Dashboard.module.css";
 import ConditionsIncoterm from "../components/ConditionsIncoterm/ConditionsIncoterm";
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
 import { initierPaiement } from "../utils/initierPaiement.js";
+import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 
 const TIER_LABEL = { bronze: "Bronze", argent: "Argent", or: "Or" };
 
@@ -1411,6 +1412,12 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
 
       {/* ── Timeline suivi (tous types — indispensable pour valider/contester la transaction) ── */}
       <DeliveryTimeline booking={booking} onValidate={onValidate} onDispute={onDispute} validating={validating} />
+
+      {/* Suivi de livraison en direct (étapes, carte, arrivée estimée) — location
+          livrée et pièce détachée, même écran que le partenaire. */}
+      {(isPiece || isLivraison) && !["cancelled", "completed"].includes(booking.status) && (
+        <SuiviLivraison bookingId={booking.id} token={token} />
+      )}
 
       {/* ── Bloc livraison GPS ── */}
       {!isTrial && isLivraison && (

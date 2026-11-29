@@ -99,6 +99,9 @@ router.patch("/:id/alternative-response", vid, authenticate, b.respondBookingAlt
 // Booking Engine (2026-09) — suivi de livraison.
 router.patch("/:id/delivery/on-the-way", vid, authenticate, b.markBookingVehicleOnTheWay);
 router.patch("/:id/delivery/delivered",  vid, authenticate, b.markBookingVehicleDelivered);
+// Suivi de livraison en direct : étapes, carte, distance, arrivée estimée.
+router.get("/:id/suivi-livraison",            vid, authenticate, b.lireSuiviLivraison);
+router.post("/:id/suivi-livraison/position",  vid, authenticate, b.partagerPositionLivraison);
 router.patch("/:id/caution",             vid, authenticate, b.claimCaution);
 router.post("/:id/dispute-response",     vid, authenticate, b.respondToDispute);
 

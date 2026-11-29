@@ -262,6 +262,21 @@ const bookingSchema = new mongoose.Schema({
     deliveredAt:         { type: Date, default: null },
   },
 
+  // ── Suivi GPS en direct d'une livraison (2026-11-29) ──────────────────────
+  // Location livrée à domicile et pièce détachée : le partenaire (ou son
+  // livreur) partage sa position PENDANT le trajet ; le client voit la carte,
+  // la distance et l'heure d'arrivée estimée. Effacée à la remise.
+  // Voir services/livraison/suiviLivraison.js.
+  suiviLivraison: {
+    partageActif: { type: Boolean, default: false },
+    position: {
+      lat:       { type: Number, default: null },
+      lng:       { type: Number, default: null },
+      precision: { type: Number, default: null }, // mètres
+      majLe:     { type: Date, default: null },
+    },
+  },
+
   // ── Champs spécifiques : ESSAI (rendez-vous d'essai avant achat) ──────────
   essai: {
     preferredDate: { type: Date },

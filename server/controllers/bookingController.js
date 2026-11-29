@@ -2216,6 +2216,24 @@ export const updateBookingStatus = async (req, res) => {
       if (status === "waiting_client_validation") booking.piece.tracking.deliveredAt = new Date();
       if (req.body.depositReceived === true && booking.piece.depositUSD > 0 && !booking.piece.depositReceivedAt) booking.piece.depositReceivedAt = new Date();
     }
+    // Location livrée : le suivi de livraison suit le statut, quel que soit le
+    // chemin (tableau de bord, WhatsApp, administration) — avant le 2026-11-29,
+    // « En route » depuis le tableau de bord laissait la livraison « confirmée ».
+    if (booking.type === "location" && booking.location?.pickupMethod === "livraison" && booking.delivery) {
+      if (status === "in_progress" && ["confirmed", "requested", "rescheduled"].includes(booking.delivery.status)) {
+        booking.delivery.status = "on_the_way";
+        booking.delivery.onTheWaySentAt = booking.delivery.onTheWaySentAt || new Date();
+      }
+      if (["client_arrived", "transaction_concluded", "waiting_client_validation", "completed"].includes(status) && booking.delivery.status === "on_the_way") {
+        booking.delivery.status = "delivered";
+        booking.delivery.deliveredAt = booking.delivery.deliveredAt || new Date();
+      }
+    }
+    // Position du livreur : effacée dès que la livraison est terminée ou annulée.
+    if (["client_arrived", "waiting_client_validation", "completed", "cancelled", "transaction_concluded"].includes(status) && booking.suiviLivraison?.position?.lat != null) {
+      booking.suiviLivraison.position = undefined;
+      booking.suiviLivraison.partageActif = false;
+    }
     await booking.save();
     if (status === "cancelled") await restituerStockPiece(booking).catch(nonBloquant("bookingController"));
 
@@ -5134,5 +5152,26 @@ export const scannerBillet = async (req, res) => {
   } catch (err) {
     logger.error("scannerBillet:", err);
     res.status(500).json({ message: "Erreur lors de la lecture du billet." });
+  }
+};
+
+
+// ── Suivi de livraison en direct (2026-11-29) — voir services/livraison/suiviLivraison.js
+export const lireSuiviLivraison = async (req, res) => {
+  const { lireSuivi, SuiviError } = await import("../services/livraison/suiviLivraison.js");
+  try { res.json(await lireSuivi({ id: req.params.id, user: req.user })); }
+  catch (err) {
+    if (err instanceof SuiviError) return res.status(err.status).json({ message: err.message });
+    logger.error("lireSuiviLivraison:", err); res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+export const partagerPositionLivraison = async (req, res) => {
+  const { majPosition, SuiviError } = await import("../services/livraison/suiviLivraison.js");
+  try {
+    const b = req.body || {};
+    res.json(await majPosition({ id: req.params.id, user: req.user, lat: b.lat, lng: b.lng, precision: b.precision, arret: b.arret === true }));
+  } catch (err) {
+    if (err instanceof SuiviError) return res.status(err.status).json({ message: err.message });
+    logger.error("partagerPositionLivraison:", err); res.status(500).json({ message: "Erreur serveur." });
   }
 };

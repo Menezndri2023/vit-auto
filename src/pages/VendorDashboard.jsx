@@ -4,6 +4,7 @@ import BandeauActivation from "../components/BandeauActivation/BandeauActivation
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useOngletVisible } from "../hooks/useOngletVisible";
 import { useAuth } from "../context/AuthContext";
+import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../data/autocomplete";
@@ -328,6 +329,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
   onClientArrived, onClientAbsent, onRecordTransaction, onPartnerConfirm, onReject, onTransactionNotConcluded, onRespondToDispute, onContactClient,
   onClaimCaution, onRateClient, onShipPart, onDeliverPart,
   onEtatDesLieux, onReportSeance, onReglerEcheance, commRates = DEFAULT_COMM_RATE }) {
+  const { token: jetonSuivi } = useAuth();
   // Pièce détachée : suivi d'expédition saisi à l'expédition, acompte déclaré reçu.
   const [shipForm, setShipForm] = useState({ carrier: "", trackingNumber: "", depositReceived: false });
   // ── Outils de palier (2026-09-27) ──────────────────────────────────────
@@ -997,6 +999,12 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 </>
               )}
             </div>
+          )}
+
+          {/* ── Suivi de livraison en direct (location livrée, pièce) : mêmes étapes
+              que le client ; partage de la position du livreur pendant le trajet. */}
+          {(order.pickupMethod === "livraison" || order.type === "piece") && !["cancelled", "completed", "pending"].includes(order.status) && (
+            <SuiviLivraison bookingId={order.id} token={jetonSuivi} />
           )}
 
           {/* ── Échéancier d'une mise à disposition (outil du palier Business)

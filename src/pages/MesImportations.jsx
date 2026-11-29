@@ -26,6 +26,15 @@ function useApi() {
   }, [token]);
 }
 
+// Les 17 étapes du dossier regroupées en 5 phases lisibles (2026-11-29).
+const PHASES_IMPORT = [
+  { cle: "preparation", libelle: "Préparation", etapes: ["demande_recue", "devis_envoye", "pack_regle"] },
+  { cle: "achat", libelle: "Achat", etapes: ["recherche_vehicule", "vehicule_reserve", "inspection", "paiement_sequestre"] },
+  { cle: "transport", libelle: "Transport", etapes: ["preparation_export", "embarque", "en_mer"] },
+  { cle: "douane", libelle: "Arrivée et douane", etapes: ["arrive_port", "en_douane", "mainlevee", "sorti_port"] },
+  { cle: "livraison", libelle: "Livraison", etapes: ["livre", "immatricule", "cloture"] },
+];
+
 function Progression({ etape }) {
   const rang = rangEtape(etape);
   const pct = Math.round(((rang + 1) / ETAPES.length) * 100);
@@ -148,6 +157,21 @@ function Detail({ id }) {
 
       <section className={styles.bloc}>
         <h2>Suivi</h2>
+        {/* Résumé en 5 phases (2026-11-29) : les 17 étapes restent détaillées
+            dessous ; le client voit d'abord où il en est, en une ligne. */}
+        {dossier.statut !== "annule" && (() => {
+          const phaseCourante = PHASES_IMPORT.findIndex((ph) => ph.etapes.includes(dossier.etape));
+          return (
+            <ol aria-label="Phases de l'importation" style={{ listStyle: "none", padding: 0, margin: "0 0 14px", display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
+              {PHASES_IMPORT.map((ph, i) => (
+                <li key={ph.cle} style={{ textAlign: "center", fontSize: ".72rem", fontWeight: i === phaseCourante ? 700 : 500, color: i <= phaseCourante ? "#0f1b3f" : "#94a3b8" }}>
+                  <div style={{ height: 6, borderRadius: 3, marginBottom: 6, background: i < phaseCourante ? "#16a34a" : i === phaseCourante ? "#ff4d2d" : "#e2e8f0" }} />
+                  {ph.libelle}
+                </li>
+              ))}
+            </ol>
+          );
+        })()}
         <ol className={styles.frise}>
           {ETAPES.map((e, i) => (
             <li key={e.code} className={i < rang ? styles.fait : i === rang ? styles.encours : styles.avenir}>
@@ -167,6 +191,20 @@ function Detail({ id }) {
       {(exp.compagnie || exp.numeroBL || exp.arriveePrevueLe) && (
         <section className={styles.bloc}>
           <h2>Expédition</h2>
+          {/* Traversée : avancement estimé d'après les dates saisies par le transitaire. */}
+          {exp.departLe && exp.arriveePrevueLe && ["embarque", "en_mer"].includes(dossier.etape) && (() => {
+            const debut = new Date(exp.departLe).getTime(); const fin = new Date(exp.arriveePrevueLe).getTime();
+            const pct = fin > debut ? Math.min(100, Math.max(0, Math.round(((Date.now() - debut) / (fin - debut)) * 100))) : 0;
+            const jours = Math.max(0, Math.ceil((fin - Date.now()) / 86400000));
+            return (
+              <div style={{ margin: "0 0 12px" }}>
+                <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avancement de la traversée" style={{ height: 8, borderRadius: 4, background: "#e2e8f0", overflow: "hidden" }}>
+                  <div style={{ width: `${pct}%`, height: "100%", background: "#0ea5e9" }} />
+                </div>
+                <p style={{ margin: "6px 0 0", fontSize: ".85rem", color: "#334155" }}>Traversée estimée à {pct} % — arrivée prévue dans {jours} jour{jours > 1 ? "s" : ""}.</p>
+              </div>
+            );
+          })()}
           <dl className={styles.infos}>
             {exp.compagnie && <><dt>Compagnie</dt><dd>{exp.compagnie}{exp.navire ? ` — ${exp.navire}` : ""}</dd></>}
             {exp.mode && <><dt>Mode</dt><dd>{exp.mode === "roro" ? "Roulier (RoRo)" : "Conteneur"}</dd></>}
@@ -175,6 +213,12 @@ function Detail({ id }) {
             {exp.departLe && <><dt>Départ</dt><dd>{fmtDate(exp.departLe)}</dd></>}
             {exp.arriveePrevueLe && <><dt>Arrivée prévue</dt><dd>{fmtDate(exp.arriveePrevueLe)}</dd></>}
           </dl>
+          {(exp.navire || exp.numeroConteneur) && (
+            <p style={{ margin: "8px 0 0", fontSize: ".85rem", display: "flex", gap: 12, flexWrap: "wrap" }}>
+              {exp.navire && <a href={`https://www.marinetraffic.com/fr/ais/index/search/all/keyword:${encodeURIComponent(exp.navire)}`} target="_blank" rel="noopener noreferrer">Suivre le navire sur la carte</a>}
+              {exp.numeroConteneur && <a href={`https://www.track-trace.com/container?number=${encodeURIComponent(exp.numeroConteneur)}`} target="_blank" rel="noopener noreferrer">Suivre le conteneur</a>}
+            </p>
+          )}
         </section>
       )}
 
