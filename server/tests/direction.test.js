@@ -3,6 +3,7 @@ import { evaluerActivations, activationDe } from "../services/activationPartenai
 import { calculerDirection, monActivation, listeActivation } from "../controllers/directionController.js";
 import Booking from "../models/Booking.js";
 import CommissionLedger from "../models/CommissionLedger.js";
+import ReglementVitAuto from "../models/ReglementVitAuto.js";
 import User from "../models/User.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
@@ -102,13 +103,23 @@ describe("Tableau de bord de direction", () => {
     await CommissionLedger.create({ transactionType: "booking", transactionId: "autre", type: "platform_fee", partnerId: p._id, grossAmount: 200, commissionRate: 10, commissionAmount: 20, currency: "USD", status: "paid" });
     await CommissionLedger.create({ transactionType: "booking", transactionId: "annulee", type: "platform_fee", partnerId: p._id, grossAmount: 500, commissionRate: 10, commissionAmount: 50, currency: "USD", status: "cancelled" });
 
+    // Encaissé = règlements CONFIRMÉS (circuit A), nets des remboursements ;
+    // une déclaration, un compte de test ou un statut « payée » du registre ne comptent pas.
+    const regl = (extra) => ReglementVitAuto.create({ partenaire: p._id, reference: "R", origine: "saisie_admin", statut: "confirme", deviseDu: "USD", verifieLe: new Date(), cible: { type: "facture_commission" }, ...extra });
+    await regl({ montantConfirme: 1500, deviseConfirmee: "MAD", montantImpute: 150 });
+    await regl({ montantConfirme: 40, deviseConfirmee: "USD", montantImpute: 40, montantRembourse: 10, montantDesimpute: 10 });
+    await regl({ cible: { type: "abonnement" }, montantConfirme: 49, deviseConfirmee: "USD", montantImpute: 49 });
+    await regl({ statut: "declare", montantDeclare: 999, deviseDeclaree: "USD", verifieLe: null });
+    await regl({ partenaire: pTest._id, montantConfirme: 777, deviseConfirmee: "USD", montantImpute: 777 });
+
     const d = await calculerDirection();
     expect(d.partenaires).toMatchObject({ inscrits: 1, verifies: 1, actives: 1 });   // le compte de test n'est pas compté
     expect(d.offresDisponibles.location).toBe(1);
     expect(d.demandes.reservations).toBe(2);
     expect(d.volumeAffaires.reservations).toEqual({ USD: 300 });                      // ni l'annulée, ni le compte de test
     expect(d.commissionsCalculees).toEqual({ USD: 50 });                              // hors commission annulée
-    expect(d.commissionsEncaissees).toEqual({ USD: 20 });                             // seulement « payée »
+    expect(d.commissionsEncaissees).toEqual({ USD: 180 });                            // 150 imputés (reçu en MAD) + 40 − 10 remboursés
+    expect(d.revenusPropresEncaisses).toEqual({ abonnements: { USD: 49 }, misesEnAvant: {} });
     expect(d.conversions.reservationVersFinalisee).toBe(50);
     expect(d.annulations.reservations).toBe(1);
     expect(d.revenuLogistique).toBe(0);

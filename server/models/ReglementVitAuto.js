@@ -22,6 +22,10 @@ import mongoose from "mongoose";
 export const TYPES_CIBLE = ["facture_commission", "abonnement", "boost"];
 export const STATUTS_REGLEMENT = ["declare", "confirme", "rejete"];
 export const SOURCES_RAPPROCHEMENT = ["releve_bancaire", "avis_banque", "confirmation_admin", "autre"];
+// « reprise_historique » : règlement confirmé AVANT ce circuit (bouton
+// « Confirmer » de l'abonnement ou de la mise en avant, facture marquée payée),
+// reconstitué une fois pour que l'historique et la Direction soient complets.
+export const ORIGINES_REGLEMENT = ["declaration_partenaire", "saisie_admin", "reprise_historique"];
 
 const pieceSchema = new mongoose.Schema({
   nom:  { type: String, default: null },
@@ -48,7 +52,7 @@ const reglementSchema = new mongoose.Schema({
   deviseDu:   { type: String, default: "USD" },
 
   moyen:   { type: String, enum: ["virement"], default: "virement" },
-  origine: { type: String, enum: ["declaration_partenaire", "saisie_admin"], required: true },
+  origine: { type: String, enum: ORIGINES_REGLEMENT, required: true },
 
   // ── Ce que le partenaire déclare ─────────────────────────────────────────
   montantDeclare:    { type: Number, default: null },
@@ -78,6 +82,27 @@ const reglementSchema = new mongoose.Schema({
   verifiePar:       { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   verifieLe:        { type: Date, default: null },
   motifRejet:       { type: String, default: null },
+
+  // ── Remboursements (virement retour fait À LA MAIN par VIT GLOBAL) ────────
+  // Rien n'est jamais remboursé automatiquement : l'administrateur exécute le
+  // virement depuis la banque, puis l'enregistre ici avec sa référence et son
+  // motif. Deux montants distincts :
+  //   - montant (devise reçue) : ce qui repart du compte de VIT GLOBAL ;
+  //   - montantDesimpute (devise de la créance) : ce qui est retiré du payé de
+  //     la créance — 0 pour un trop-perçu rendu (la créance reste soldée).
+  remboursements: [{
+    montant:           { type: Number, required: true },
+    devise:            { type: String, required: true },
+    montantDesimpute:  { type: Number, default: 0 },
+    referenceBancaire: { type: String, required: true },
+    motif:             { type: String, required: true },
+    dateOperation:     { type: Date, default: null },
+    par:               { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    le:                { type: Date, default: Date.now },
+  }],
+  // Totaux tenus à jour avec la liste (agrégations, garde de concurrence).
+  montantRembourse:  { type: Number, default: 0 },
+  montantDesimpute:  { type: Number, default: 0 },
 }, { timestamps: true });
 
 reglementSchema.index({ "cible.invoice": 1, statut: 1 });

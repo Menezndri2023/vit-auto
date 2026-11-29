@@ -4,7 +4,7 @@
 import logger from "../utils/logger.js";
 import ReglementVitAuto from "../models/ReglementVitAuto.js";
 import {
-  ReglementError, declarerVirement, confirmerDeclaration, saisirReglement, rejeterDeclaration,
+  ReglementError, declarerVirement, confirmerDeclaration, saisirReglement, rejeterDeclaration, rembourserReglement,
   sommesDuesDuPartenaire, listerReglementsAdmin, syntheseRevenusPropres,
 } from "../services/finance/reglementsVitAuto.js";
 import { coordonneesBancaires } from "../services/finance/configFinance.js";
@@ -60,7 +60,8 @@ export const recuReglement = async (req, res) => {
       description: `Référence de paiement : ${r.reference}${r.montantImpute != null && r.deviseConfirmee !== r.deviseDu ? ` — imputé : ${r.montantImpute} ${r.deviseDu}` : ""}`,
       amount: r.montantConfirme,
       currency: r.deviseConfirmee,
-      mention: "Reçu attestant la réception des fonds par VIT GLOBAL après rapprochement bancaire. Il ne remplace pas la facture.",
+      mention: `Reçu attestant la réception des fonds par VIT GLOBAL après rapprochement bancaire. Il ne remplace pas la facture.${
+        (r.montantRembourse || 0) > 0 ? ` Remboursé depuis par VIT GLOBAL : ${r.montantRembourse} ${r.deviseConfirmee} (${(r.remboursements || []).map((x) => `réf. ${x.referenceBancaire}`).join(", ")}).` : ""}`,
     }, res);
   } catch (err) { repondreErreur(res, err, "recuReglement"); }
 };
@@ -96,6 +97,18 @@ export const adminRejeter = async (req, res) => {
     const r = await rejeterDeclaration({ admin: req.user, id: req.params.id, motif: req.body?.motif });
     res.json({ ...r, message: "Déclaration rejetée ; le partenaire est prévenu." });
   } catch (err) { repondreErreur(res, err, "adminRejeterReglement"); }
+};
+
+// Enregistre un remboursement DÉJÀ EXÉCUTÉ depuis la banque de VIT GLOBAL.
+export const adminRembourser = async (req, res) => {
+  try {
+    const b = req.body || {};
+    const r = await rembourserReglement({
+      admin: req.user, id: req.params.id, montant: b.montant, montantDesimpute: b.montantDesimpute,
+      referenceBancaire: b.referenceBancaire, motif: b.motif, dateOperation: b.dateOperation,
+    });
+    res.json({ ...r, message: `Remboursement enregistré ; le partenaire est prévenu.${r.avertissement ? ` ${r.avertissement}` : ""}` });
+  } catch (err) { repondreErreur(res, err, "adminRembourserReglement"); }
 };
 
 // Pièce jointe d'un règlement (justificatif du partenaire ou preuve de

@@ -9,6 +9,7 @@ const { updatePricingSection } = await import("../controllers/businessConfigCont
 const { activatePlan, purchaseBoost, adminApprovePlanPayment } = await import("../controllers/subscriptionController.js");
 const { markInvoicePaid, changerStatutFacture, getAllInvoices } = await import("../controllers/invoiceController.js");
 const rc = await import("../controllers/reglementController.js");
+const { reprendreHistorique } = await import("../services/finance/reglementsVitAuto.js");
 const { relanceDue, traiterFactures } = await import("../services/finance/relancesFactures.js");
 const { default: PricingConfig } = await import("../models/PricingConfig.js");
 const { default: Invoice } = await import("../models/Invoice.js");
@@ -269,8 +270,106 @@ describe("Abonnement et mise en avant : activés seulement après confirmation d
     const inv = await Invoice.findOne({ partner: partner._id });
     await appeler(rc.adminSaisir, { user: admin, body: { cible: { type: "facture_commission", id: String(inv._id) }, montantConfirme: 50, referenceBancaire: "R-5", sourceRapprochement: "releve_bancaire" } });
     res = await appeler(rc.adminSynthese, { user: admin });
-    expect(res.body.recus).toEqual([{ type: "facture_commission", devise: "USD", montant: 50, nombre: 1 }]);
+    expect(res.body.recus).toEqual([{ type: "facture_commission", devise: "USD", montant: 50, rembourse: 0, nombre: 1 }]);
     expect(res.body.commandesEnAttente.abonnements).toBe(1);
+  });
+});
+
+describe("Remboursement d'un virement reçu : enregistré à la main, jamais exécuté", () => {
+  const rembourser = (id, body) => appeler(rc.adminRembourser, { user: admin, params: { id: String(id) }, body });
+
+  it("trop-perçu rendu : la facture reste réglée ; jamais au-delà du reçu ; référence et motif obligatoires", async () => {
+    const partner = await createUser({ role: "partenaire" });
+    const inv = await facture(partner, 100);
+    const cible = { type: "facture_commission", id: String(inv._id) };
+    // Reçu 1 200 MAD pour 100 USD dus : imputé 100, l'excédent est un trop-perçu.
+    let res = await appeler(rc.adminSaisir, { user: admin, body: { cible, montantConfirme: 1200, deviseConfirmee: "MAD", montantImpute: 100, tauxConversion: 0.1, sourceTaux: "Bank Al-Maghrib", referenceBancaire: "RLV-1", sourceRapprochement: "releve_bancaire" } });
+    const id = res.body.reglement._id;
+
+    expect((await rembourser(id, { montant: 200, referenceBancaire: "", motif: "Trop-perçu" })).body.code).toBe("PREUVE_REQUISE");
+    expect((await rembourser(id, { montant: 200, referenceBancaire: "VR-1", motif: "" })).statusCode).toBe(400);
+    expect((await rembourser(id, { montant: 1300, referenceBancaire: "VR-1", motif: "Trop-perçu" })).body.code).toBe("DEPASSE_LE_RECU");
+
+    res = await rembourser(id, { montant: 200, montantDesimpute: 0, referenceBancaire: "VR-1", motif: "Trop-perçu rendu" });
+    expect(res.statusCode).toBe(200);
+    expect((await Invoice.findById(inv._id).lean()).status).toBe("paid");
+    expect(await Notification.countDocuments({ user: partner._id, titre: "Remboursement effectué" })).toBe(1);
+    res = await appeler(rc.adminSynthese, { user: admin });
+    expect(res.body.recus).toEqual([{ type: "facture_commission", devise: "MAD", montant: 1000, rembourse: 200, nombre: 1 }]);
+
+    // Le disponible tient compte du déjà-remboursé.
+    expect((await rembourser(id, { montant: 1001, referenceBancaire: "VR-2", motif: "Trop-perçu" })).body.code).toBe("DEPASSE_LE_RECU");
+  });
+
+  it("règlement annulé : la facture redevient due, puis peut être annulée ; l'abonnement n'est jamais coupé d'office", async () => {
+    const partner = await createUser({ role: "partenaire" });
+    const inv = await facture(partner, 80);
+    const cible = { type: "facture_commission", id: String(inv._id) };
+    let res = await appeler(rc.adminSaisir, { user: admin, body: { cible, montantConfirme: 80, referenceBancaire: "RLV-3", sourceRapprochement: "releve_bancaire" } });
+    const id = res.body.reglement._id;
+    expect((await Invoice.findById(inv._id).lean()).status).toBe("paid");
+
+    expect((await rembourser(id, { montant: 80, montantDesimpute: 90, referenceBancaire: "VR-3", motif: "Erreur de facturation" })).body.code).toBe("DEPASSE_L_IMPUTE");
+    res = await rembourser(id, { montant: 80, montantDesimpute: 80, referenceBancaire: "VR-3", motif: "Erreur de facturation" });
+    expect(res.statusCode).toBe(200);
+    let f = await Invoice.findById(inv._id).lean();
+    expect(f).toMatchObject({ status: "pending", montantRegle: 0, paidAt: null });
+    res = await appeler(changerStatutFacture, { user: admin, params: { id: String(inv._id) }, body: { statut: "cancelled", motif: "Facture émise par erreur" } });
+    expect(res.body.invoice.status).toBe("cancelled");
+    // Plus rien à rembourser.
+    expect((await rembourser(id, { montant: 1, referenceBancaire: "VR-4", motif: "Encore une fois" })).body.code).toBe("DEPASSE_LE_RECU");
+
+    // Abonnement payé puis remboursé : reste actif, l'administrateur est averti.
+    res = await appeler(activatePlan, { user: partner, body: { planTier: "business", paymentMethod: "virement" } });
+    const { commande } = res.body;
+    res = await appeler(rc.adminSaisir, { user: admin, body: { cible: { type: "abonnement", id: commande.id, entree: commande.entree }, montantConfirme: commande.montant, referenceBancaire: "RLV-5", sourceRapprochement: "releve_bancaire" } });
+    expect(res.body.active).toBe(true);
+    res = await rembourser(res.body.reglement._id, { montant: commande.montant, montantDesimpute: commande.montant, referenceBancaire: "VR-5", motif: "Résiliation sous 14 jours" });
+    expect(res.body.message).toMatch(/reste actif/);
+    expect((await Subscription.findById(commande.id).lean()).planDetails.isActive).toBe(true);
+  });
+
+  it("une déclaration non confirmée ne se rembourse pas", async () => {
+    await publierCoordonnees();
+    const partner = await createUser({ role: "partenaire" });
+    const inv = await facture(partner, 100);
+    const res = await declarer(partner, { type: "facture_commission", id: String(inv._id) });
+    expect((await rembourser(res.body.reglement._id, { montant: 10, referenceBancaire: "VR", motif: "Pas reçu" })).body.code).toBe("NON_CONFIRME");
+  });
+});
+
+describe("Reprise de l'historique confirmé avant le circuit de règlement", () => {
+  it("factures payées, abonnements et mises en avant payants confirmés : un règlement chacun, une seule fois ; l'offert et l'attente sont ignorés", async () => {
+    const partner = await createUser({ role: "partenaire" });
+    const payee = await facture(partner, 60, { status: "paid", paidAt: new Date("2026-10-05") });
+    await facture(partner, 40); // en attente : rien
+    const deja = await facture(partner, 30, { status: "paid" });
+    await ReglementVitAuto.create({ cible: { type: "facture_commission", invoice: deja._id }, partenaire: partner._id, reference: deja.reference, origine: "saisie_admin", statut: "confirme", montantConfirme: 30, deviseConfirmee: "USD", montantImpute: 30, deviseDu: "USD", verifieLe: new Date() });
+    const sub = await Subscription.create({ vendor: partner._id,
+      paymentHistory: [
+        { planTier: "business", amount: 49, status: "completed", paidAt: new Date("2026-09-01") },
+        { planTier: "business", amount: 49, status: "pending" },
+      ],
+      boosts: [
+        { tier: "7d", priceUSD: 15, paidAt: new Date("2026-09-10"), isActive: false },
+        { tier: "30d", priceUSD: 0, paidAt: new Date(), isActive: true, promoCode: "INCLUS" },
+        { tier: "24h", priceUSD: 5, paidAt: null },
+      ] });
+
+    expect((await reprendreHistorique()).repris).toBe(3);
+    const repris = await ReglementVitAuto.find({ origine: "reprise_historique" }).lean();
+    expect(repris.map((r) => `${r.cible.type}:${r.montantImpute}`).sort()).toEqual(["abonnement:49", "boost:15", "facture_commission:60"]);
+    const f = repris.find((r) => r.cible.type === "facture_commission");
+    expect(String(f.cible.invoice)).toBe(String(payee._id));
+    expect(f).toMatchObject({ statut: "confirme", sourceRapprochement: "confirmation_admin" });
+    expect(new Date(f.verifieLe).toISOString().slice(0, 10)).toBe("2026-10-05");
+    expect(repris.find((r) => r.cible.type === "abonnement").reference).toMatch(/^VA-ABO-2026-/);
+    expect(String(repris.find((r) => r.cible.type === "boost").cible.entree)).toBe(String(sub.boosts[0]._id));
+
+    // Idempotent, et le partenaire voit son historique (avec reçu).
+    expect((await reprendreHistorique()).repris).toBe(0);
+    const res = await appeler(rc.mesSommesDues, { user: partner });
+    expect(res.body.reglements.filter((r) => r.statut === "confirme")).toHaveLength(4);
   });
 });
 

@@ -92,6 +92,34 @@ describe("Règlements dus à VIT AUTO — rendu", () => {
     verifier("Rapprochement");
   });
 
+  it("administrateur : remboursement d'un règlement confirmé — rien d'envoyé sans référence ni motif, trop-perçu sans retrait de la créance", async () => {
+    const confirme = {
+      _id: "6aa0000000000000000000c1", reference: "FACT-2026-000042", libelle: "Commissions octobre 2026", statut: "confirme", origine: "saisie_admin",
+      cible: { type: "facture_commission" }, partenaire: { firstName: "Awa", lastName: "K." }, montantDu: 100, deviseDu: "USD",
+      montantConfirme: 120, deviseConfirmee: "USD", montantImpute: 100, referenceBancaire: "RLV-1", verifieLe: "2026-11-20T00:00:00.000Z", createdAt: "2026-11-20T00:00:00.000Z",
+      montantRembourse: 0, remboursements: [],
+    };
+    const { fetchSimule } = simulerApi({ routes: {
+      "/api/reglements/admin/synthese": { recus: [], enVerification: [], facturesOuvertes: [], commandesEnAttente: { abonnements: 0, boosts: 0 } },
+      "/rembourser": { message: "Remboursement enregistré ; le partenaire est prévenu." },
+      "/api/reglements/admin?": { reglements: [confirme] },
+    } });
+    render(<RapprochementSection headers={{}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Enregistrer un remboursement/ }));
+    expect(screen.getByText(/Au plus 120 USD/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Remboursé \(USD\)/), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le remboursement" }));
+    expect(await screen.findByText(/sont obligatoires/)).toBeTruthy();
+    expect(fetchSimule.mock.calls.some(([u]) => String(u).includes("/rembourser"))).toBe(false);
+
+    fireEvent.change(screen.getByLabelText(/Référence du virement retour/), { target: { value: "VR-1" } });
+    fireEvent.change(screen.getByLabelText(/Motif \(lu par le partenaire\)/), { target: { value: "Trop-perçu rendu" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le remboursement" }));
+    await waitFor(() => expect(corpsDe(fetchSimule, "/rembourser")).toBeTruthy());
+    expect(corpsDe(fetchSimule, `/api/reglements/admin/${confirme._id}/rembourser`)).toEqual({ montant: 20, montantDesimpute: 0, referenceBancaire: "VR-1", motif: "Trop-perçu rendu" });
+    verifier("Remboursement");
+  });
+
   it("configuration : rien de prérempli ; devises découpées ; relances désactivées par défaut", () => {
     const save = vi.fn();
     render(<VirementConfigSection bizConfig={{}} bizSaving={null} savePricingSection={save} />);

@@ -8,6 +8,9 @@
 //   GET  /api/reglements/admin/synthese
 //   POST /api/reglements/admin/:id/confirmer  { montantConfirme, deviseConfirmee, montantImpute?, tauxConversion?, sourceTaux?, referenceBancaire, sourceRapprochement, noteEcart? }
 //   POST /api/reglements/admin/:id/rejeter    { motif }
+//   POST /api/reglements/admin/:id/rembourser { montant, montantDesimpute, referenceBancaire, motif, dateOperation? }
+//        — enregistre un virement retour DÉJÀ fait depuis la banque ; rien
+//          n'est jamais remboursé automatiquement.
 import { useCallback, useEffect, useState } from "react";
 import { Landmark, ExternalLink } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
@@ -114,6 +117,64 @@ function Declaration({ r, headers, onFait }) {
   );
 }
 
+// Remboursement d'un règlement confirmé : le virement retour est fait à la
+// main depuis la banque, puis enregistré ici (référence et motif obligatoires).
+function Remboursement({ r, headers, onFait }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [v, setV] = useState({ montant: "", nature: "trop_percu", montantDesimpute: "", referenceBancaire: "", motif: "" });
+  const [envoi, setEnvoi] = useState(false);
+  const [retour, setRetour] = useState(null);
+  const maj = (k) => (e) => setV((x) => ({ ...x, [k]: e.target.value }));
+  const disponible = Math.round(((r.montantConfirme || 0) - (r.montantRembourse || 0)) * 100) / 100;
+  const memeDevise = r.deviseConfirmee === r.deviseDu;
+  if (!(disponible > 0)) return null;
+  const valider = async () => {
+    if (!(Number(v.montant) > 0) || !v.referenceBancaire.trim() || v.motif.trim().length < 5) {
+      setRetour({ erreur: true, texte: "Montant, référence du virement retour et motif (5 caractères au moins) sont obligatoires." }); return;
+    }
+    const desimpute = v.nature === "trop_percu" ? 0 : memeDevise ? Number(v.montant) : Number(v.montantDesimpute);
+    setEnvoi(true); setRetour(null);
+    try {
+      const res = await fetch(`/api/reglements/admin/${r._id}/rembourser`, { method: "POST", headers, body: JSON.stringify({ montant: Number(v.montant), montantDesimpute: desimpute, referenceBancaire: v.referenceBancaire.trim(), motif: v.motif.trim() }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) { setRetour({ erreur: true, texte: d.message || `Refusé (HTTP ${res.status}).` }); return; }
+      setRetour({ texte: d.message || "Remboursement enregistré." });
+      onFait();
+    } catch { setRetour({ erreur: true, texte: "Erreur réseau : rien n'a été enregistré." }); }
+    finally { setEnvoi(false); }
+  };
+  if (!ouvert) return <div style={{ marginTop: 8 }}><button type="button" className={styles.btnGhost} onClick={() => setOuvert(true)} style={{ minHeight: 40 }}>Enregistrer un remboursement</button></div>;
+  return (
+    <div style={{ display: "grid", gap: 8, marginTop: 8, padding: 10, background: "#f8fafc", borderRadius: 8 }}>
+      <span style={{ fontSize: ".78rem", color: "#475569" }}>Faites d'abord le virement retour depuis la banque de VIT GLOBAL, puis enregistrez-le ici. Au plus {montant(disponible, r.deviseConfirmee)}.</span>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+        <label style={{ fontSize: ".78rem", color: "#475569" }}>Remboursé ({r.deviseConfirmee})
+          <input type="number" min="0" step="0.01" value={v.montant} onChange={maj("montant")} style={{ ...champ, display: "block", width: 130 }} />
+        </label>
+        <label style={{ fontSize: ".78rem", color: "#475569" }}>Nature
+          <select value={v.nature} onChange={maj("nature")} style={{ ...champ, display: "block" }}>
+            <option value="trop_percu">Trop-perçu rendu (la somme reste réglée)</option>
+            <option value="annulation">Règlement annulé (la somme redevient due)</option>
+          </select>
+        </label>
+        {v.nature === "annulation" && !memeDevise && (
+          <label style={{ fontSize: ".78rem", color: "#475569" }}>Retiré de la créance ({r.deviseDu})
+            <input type="number" min="0" step="0.01" value={v.montantDesimpute} onChange={maj("montantDesimpute")} style={{ ...champ, display: "block", width: 130 }} />
+          </label>
+        )}
+        <label style={{ fontSize: ".78rem", color: "#475569", flex: "1 1 180px" }}>Référence du virement retour
+          <input type="text" maxLength={120} value={v.referenceBancaire} onChange={maj("referenceBancaire")} style={{ ...champ, display: "block", width: "100%" }} />
+        </label>
+      </div>
+      <label style={{ fontSize: ".78rem", color: "#475569" }}>Motif (lu par le partenaire)
+        <input type="text" maxLength={500} value={v.motif} onChange={maj("motif")} style={{ ...champ, display: "block", width: "100%" }} />
+      </label>
+      <div><button className={styles.btnApprove} disabled={envoi} onClick={valider} style={{ minHeight: 44 }}>{envoi ? "…" : "Enregistrer le remboursement"}</button></div>
+      {retour && <p role="status" style={{ margin: 0, fontSize: ".8rem", color: retour.erreur ? "#dc2626" : "#059669" }}>{retour.texte}</p>}
+    </div>
+  );
+}
+
 function Synthese({ s }) {
   if (!s) return null;
   const parType = (liste) => Object.entries(LIBELLES_CIBLE).map(([type, l]) => {
@@ -199,14 +260,18 @@ export function RapprochementSection({ headers }) {
               <div key={r._id} className={styles.chartCard} style={{ margin: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                   <div style={{ fontWeight: 800, color: "#0f172a" }}>{r.libelle || LIBELLES_CIBLE[r.cible?.type]} · <span style={{ fontFamily: "monospace" }}>{r.reference}</span> · {p}</div>
-                  <div style={{ fontSize: ".78rem", color: "#64748b" }}>{r.origine === "saisie_admin" ? "Saisi par l'équipe" : "Déclaré"} le {fmtDate(r.createdAt)}</div>
+                  <div style={{ fontSize: ".78rem", color: "#64748b" }}>{r.origine === "reprise_historique" ? "Confirmé avant le circuit de règlement, repris" : r.origine === "saisie_admin" ? "Saisi par l'équipe" : "Déclaré"} le {fmtDate(r.origine === "reprise_historique" ? r.verifieLe : r.createdAt)}</div>
                 </div>
                 <div style={{ fontSize: ".84rem", color: "#334155", marginTop: 6, display: "grid", gap: 2 }}>
                   <div>Dû : <strong>{montant(r.montantDu, r.deviseDu)}</strong>{r.montantDeclare != null ? <> · déclaré : <strong>{montant(r.montantDeclare, r.deviseDeclaree)}</strong> (virement du {fmtDate(r.dateOperation)}{r.referenceVirement ? `, réf. ${r.referenceVirement}` : ""})</> : null}</div>
                   {r.statut === "confirme" && <div style={{ color: "#047857" }}>Reçu : {montant(r.montantConfirme, r.deviseConfirmee)}{r.deviseConfirmee !== r.deviseDu ? ` → imputé ${montant(r.montantImpute, r.deviseDu)} (taux ${r.tauxConversion}, ${r.sourceTaux})` : ""} · {r.referenceBancaire || "sans référence"} · {fmtDate(r.verifieLe)}{r.verifiePar ? ` par ${`${r.verifiePar.firstName || ""} ${r.verifiePar.lastName || ""}`.trim()}` : ""}{r.noteEcart ? ` — ${r.noteEcart}` : ""}</div>}
                   {r.statut === "rejete" && <div style={{ color: "#b91c1c" }}>Rejeté le {fmtDate(r.verifieLe)} : {r.motifRejet}</div>}
+                  {(r.remboursements || []).map((x, i) => (
+                    <div key={i} style={{ color: "#9a3412" }}>Remboursé {montant(x.montant, x.devise)} le {fmtDate(x.le)} · réf. {x.referenceBancaire}{x.montantDesimpute > 0 ? ` · retiré de la créance : ${montant(x.montantDesimpute, r.deviseDu)}` : " · trop-perçu"} — {x.motif}</div>
+                  ))}
                 </div>
                 {r.statut === "declare" && <Declaration r={r} headers={headers} onFait={charger} />}
+                {r.statut === "confirme" && <Remboursement r={r} headers={headers} onFait={charger} />}
               </div>
             );
           })}

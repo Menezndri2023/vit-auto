@@ -117,7 +117,8 @@ export const filtreCible = (c) => (c.type === "facture_commission"
 export function etatDepuis(cible, reglements) {
   const confirmes = reglements.filter((r) => r.statut === "confirme");
   const declares = reglements.filter((r) => r.statut === "declare");
-  const regle = arrondi(confirmes.reduce((s, r) => s + (Number(r.montantImpute) || 0), 0), cible.devise);
+  // Payé net : imputé moins ce qui a été retiré de la créance par un remboursement.
+  const regle = arrondi(confirmes.reduce((s, r) => s + (Number(r.montantImpute) || 0) - (Number(r.montantDesimpute) || 0), 0), cible.devise);
   return {
     du: cible.du,
     devise: cible.devise,
@@ -330,6 +331,133 @@ export async function rejeterDeclaration({ admin, id, motif }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// 2 bis. Remboursement d'un virement reçu — enregistré, jamais exécuté.
+//   L'administrateur fait le virement retour depuis la banque de VIT GLOBAL,
+//   puis l'enregistre ici (référence + motif obligatoires). Deux cas :
+//   - trop-perçu rendu : montantDesimpute = 0, la créance reste soldée ;
+//   - règlement annulé (erreur, facture à annuler) : montantDesimpute > 0, la
+//     créance redevient due d'autant (une facture repasse « à régler »).
+//   Un abonnement ou une mise en avant déjà activés ne sont JAMAIS coupés
+//   automatiquement (les contrats ne se modifient pas d'eux-mêmes) : la
+//   réponse le signale, la décision reste à l'administrateur.
+// ═══════════════════════════════════════════════════════════════════════════
+export async function rembourserReglement({ admin, id, montant, montantDesimpute = 0, referenceBancaire, motif, dateOperation = null }) {
+  if (!estId(id)) refus(400, "Identifiant invalide.");
+  const r = await ReglementVitAuto.findById(id).lean();
+  if (!r) refus(404, "Règlement introuvable.");
+  if (r.statut !== "confirme") refus(409, "Seul un règlement confirmé (argent reçu) peut être remboursé.", "NON_CONFIRME");
+
+  const dev = r.deviseConfirmee || r.deviseDu;
+  const dejaRembourse = Number(r.montantRembourse) || 0;
+  const dejaDesimpute = Number(r.montantDesimpute) || 0;
+  const m = Number(montant);
+  if (!Number.isFinite(m) || m <= 0) refus(400, "Indiquez le montant remboursé (supérieur à zéro).");
+  const rembourse = arrondi(m, dev);
+  const disponible = arrondi((Number(r.montantConfirme) || 0) - dejaRembourse, dev);
+  if (rembourse > disponible + EPS) refus(409, `Au plus ${disponible} ${dev} peuvent encore être remboursés sur ce règlement.`, "DEPASSE_LE_RECU");
+
+  const d = montantDesimpute === "" || montantDesimpute == null ? 0 : Number(montantDesimpute);
+  if (!Number.isFinite(d) || d < 0) refus(400, "Montant retiré de la créance invalide (0 pour un trop-perçu rendu).");
+  const desimpute = arrondi(d, r.deviseDu);
+  const desimputable = arrondi((Number(r.montantImpute) || 0) - dejaDesimpute, r.deviseDu);
+  if (desimpute > desimputable + EPS) refus(409, `Au plus ${desimputable} ${r.deviseDu} peuvent être retirés de la créance.`, "DEPASSE_L_IMPUTE");
+  if (dev === r.deviseDu && desimpute > rembourse + EPS) refus(400, "Le montant retiré de la créance ne peut pas dépasser le montant remboursé.");
+
+  const refBanque = String(referenceBancaire || "").trim().slice(0, 120);
+  if (!refBanque) refus(400, "Indiquez la référence du virement de remboursement (relevé de VIT GLOBAL).", "PREUVE_REQUISE");
+  const mot = String(motif || "").trim();
+  if (mot.length < 5) refus(400, "Le motif du remboursement est obligatoire (5 caractères au moins) : le partenaire le lira.");
+  const date = dateValide(dateOperation, { requise: false, libelle: "Date du remboursement" });
+
+  const ligne = { montant: rembourse, devise: dev, montantDesimpute: desimpute, referenceBancaire: refBanque, motif: mot.slice(0, 500), dateOperation: date, par: admin?._id ?? null, le: new Date() };
+  // Garde de concurrence : la mise à jour n'a lieu que si personne n'a
+  // remboursé entre la lecture et l'écriture (jamais deux fois le même argent).
+  const tel = (v) => (v ? v : { $in: [0, null] });
+  const maj = await ReglementVitAuto.findOneAndUpdate(
+    { _id: id, statut: "confirme", montantRembourse: tel(r.montantRembourse), montantDesimpute: tel(r.montantDesimpute) },
+    { $push: { remboursements: ligne }, $set: { montantRembourse: arrondi(dejaRembourse + rembourse, dev), montantDesimpute: arrondi(dejaDesimpute + desimpute, r.deviseDu) } },
+    { new: true }
+  );
+  if (!maj) refus(409, "Ce règlement vient d'être modifié par un autre administrateur : rechargez.", "DEJA_TRAITEE");
+  audit(admin?._id ?? null, "reglement.rembourse", maj, { after: ligne });
+
+  let avertissement = null;
+  const cible = { type: r.cible.type, id: String(r.cible.invoice || r.cible.subscription), entree: r.cible.entree ? String(r.cible.entree) : null, devise: r.deviseDu };
+  if (desimpute > 0 && r.cible.type === "facture_commission") {
+    const inv = await Invoice.findById(cible.id);
+    if (inv) {
+      const etat = etatDepuis({ ...cible, du: arrondi(inv.totalCommission, inv.devise) }, await ReglementVitAuto.find(filtreCible(cible)).lean());
+      inv.montantRegle = etat.regle;
+      const statut = statutFacture({ status: inv.status === "paid" ? "pending" : inv.status, totalCommission: inv.totalCommission, dueDate: inv.dueDate }, etat.regle);
+      if (inv.status === "paid" && statut !== "paid") inv.paidAt = null;
+      inv.status = statut;
+      await inv.save();
+    }
+  } else if (desimpute > 0) {
+    avertissement = r.cible.type === "abonnement"
+      ? "L'abonnement reste actif : aucune résiliation automatique. Ajustez-le vous-même si le remboursement l'exige."
+      : "La mise en avant reste active : aucun retrait automatique. Arrêtez-la vous-même si le remboursement l'exige.";
+  }
+  await notifierPartenaire(r.partenaire, "Remboursement effectué",
+    `VIT GLOBAL vous a remboursé ${rembourse} ${dev} sur votre règlement ${r.reference} (virement réf. ${refBanque}) : ${mot}.`);
+  return { reglement: maj, avertissement };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 2 ter. Reprise de l'historique (une fois, au démarrage) : les sommes
+//   confirmées AVANT ce circuit — bouton « Confirmer » d'un abonnement ou d'une
+//   mise en avant payante, facture marquée payée — reçoivent leur règlement
+//   confirmé (origine « reprise_historique », source « confirmation_admin »),
+//   daté de leur paiement d'origine. Idempotent : une créance qui a déjà un
+//   règlement confirmé n'est pas reprise. Rien n'est activé ni notifié.
+// ═══════════════════════════════════════════════════════════════════════════
+export async function reprendreHistorique() {
+  const existants = await ReglementVitAuto.find({ statut: "confirme" }).select("cible").lean();
+  const deja = new Set(existants.map((r) => (r.cible.type === "facture_commission" ? `f:${r.cible.invoice}` : `${r.cible.type}:${r.cible.entree}`)));
+  const base = (champs) => ({
+    origine: "reprise_historique", statut: "confirme", moyen: "virement",
+    sourceRapprochement: "confirmation_admin", verifiePar: null, ...champs,
+  });
+  const docs = [];
+
+  for (const inv of await Invoice.find({ status: "paid", totalCommission: { $gt: 0 } }).lean()) {
+    if (deja.has(`f:${inv._id}`)) continue;
+    const du = arrondi(inv.totalCommission, inv.devise); const devise = inv.devise || "USD";
+    const quand = inv.paidAt || inv.updatedAt || inv.createdAt;
+    docs.push(base({
+      cible: { type: "facture_commission", invoice: inv._id }, partenaire: inv.partner, reference: inv.reference,
+      libelle: `Commissions ${MOIS[inv.month] || ""} ${inv.year}`.replace(/\s+/g, " ").trim(), montantDu: du, deviseDu: devise,
+      montantConfirme: du, deviseConfirmee: devise, montantImpute: du, dateOperation: quand, verifieLe: quand,
+    }));
+  }
+
+  for (const sub of await Subscription.find({ $or: [{ "paymentHistory.status": "completed" }, { "boosts.paidAt": { $ne: null } }] }).lean()) {
+    for (const l of sub.paymentHistory || []) {
+      if (l.status !== "completed" || !(l.amount > 0) || deja.has(`abonnement:${l._id}`)) continue;
+      const du = arrondi(l.amount);
+      docs.push(base({
+        cible: { type: "abonnement", subscription: sub._id, entree: l._id }, partenaire: sub.vendor,
+        reference: l.reference || referenceCommande("abonnement", l), libelle: `Abonnement ${LIBELLES_PLAN[l.planTier] || l.planTier}`,
+        montantDu: du, deviseDu: "USD", montantConfirme: du, deviseConfirmee: "USD", montantImpute: du, dateOperation: l.paidAt, verifieLe: l.paidAt,
+      }));
+    }
+    for (const b of sub.boosts || []) {
+      // priceUSD 0 = mise en avant incluse dans le plan : rien n'a été payé.
+      if (!b.paidAt || !(b.priceUSD > 0) || deja.has(`boost:${b._id}`)) continue;
+      const du = arrondi(b.priceUSD);
+      docs.push(base({
+        cible: { type: "boost", subscription: sub._id, entree: b._id }, partenaire: sub.vendor,
+        reference: b.reference || referenceCommande("boost", b), libelle: `Mise en avant ${LIBELLES_BOOST[b.tier] || b.tier}`,
+        montantDu: du, deviseDu: "USD", montantConfirme: du, deviseConfirmee: "USD", montantImpute: du, dateOperation: b.paidAt, verifieLe: b.paidAt,
+      }));
+    }
+  }
+  if (docs.length) await ReglementVitAuto.insertMany(docs);
+  logger.info?.(`[reglementsVitAuto] reprise de l'historique : ${docs.length} règlement(s) confirmé(s) reconstitué(s).`);
+  return { repris: docs.length };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // 3. Effet des règlements confirmés sur la créance
 // ═══════════════════════════════════════════════════════════════════════════
 export async function appliquerReglements(cible, { actorId = null } = {}) {
@@ -382,6 +510,8 @@ const resume = (r) => ({
   aJustificatif: Boolean(r.justificatif?.url),
   montantConfirme: r.montantConfirme, deviseConfirmee: r.deviseConfirmee, montantImpute: r.montantImpute,
   verifieLe: r.verifieLe, motifRejet: r.motifRejet, createdAt: r.createdAt,
+  montantRembourse: r.montantRembourse || 0, montantDesimpute: r.montantDesimpute || 0,
+  remboursements: (r.remboursements || []).map((x) => ({ montant: x.montant, devise: x.devise, montantDesimpute: x.montantDesimpute, referenceBancaire: x.referenceBancaire, motif: x.motif, le: x.le })),
 });
 
 /** Ce que le partenaire doit à VIT AUTO, ce qu'il a déclaré, ce qui est confirmé. */
@@ -453,13 +583,14 @@ export async function listerReglementsAdmin({ statut = "declare", page = 1, limi
 /** Revenus propres de VIT AUTO effectivement reçus (règlements confirmés) et restes dus. */
 export async function syntheseRevenusPropres() {
   const [recus, imputes, enVerification, factures, commandes] = await Promise.all([
+    // Reçus NETS des remboursements faits par VIT GLOBAL.
     ReglementVitAuto.aggregate([
       { $match: { statut: "confirme" } },
-      { $group: { _id: { type: "$cible.type", devise: "$deviseConfirmee" }, montant: { $sum: "$montantConfirme" }, nombre: { $sum: 1 } } },
+      { $group: { _id: { type: "$cible.type", devise: "$deviseConfirmee" }, montant: { $sum: { $subtract: ["$montantConfirme", { $ifNull: ["$montantRembourse", 0] }] } }, rembourse: { $sum: { $ifNull: ["$montantRembourse", 0] } }, nombre: { $sum: 1 } } },
     ]),
     ReglementVitAuto.aggregate([
       { $match: { statut: "confirme" } },
-      { $group: { _id: { type: "$cible.type", devise: "$deviseDu" }, montant: { $sum: "$montantImpute" } } },
+      { $group: { _id: { type: "$cible.type", devise: "$deviseDu" }, montant: { $sum: { $subtract: ["$montantImpute", { $ifNull: ["$montantDesimpute", 0] }] } } } },
     ]),
     ReglementVitAuto.aggregate([
       { $match: { statut: "declare" } },
@@ -476,7 +607,7 @@ export async function syntheseRevenusPropres() {
     ]),
   ]);
   return {
-    recus: recus.map((r) => ({ type: r._id.type, devise: r._id.devise, montant: arrondi(r.montant, r._id.devise), nombre: r.nombre })),
+    recus: recus.map((r) => ({ type: r._id.type, devise: r._id.devise, montant: arrondi(r.montant, r._id.devise), rembourse: arrondi(r.rembourse, r._id.devise), nombre: r.nombre })),
     imputes: imputes.map((r) => ({ type: r._id.type, devise: r._id.devise, montant: arrondi(r.montant, r._id.devise) })),
     enVerification: enVerification.map((r) => ({ devise: r._id, montant: arrondi(r.montant, r._id), nombre: r.nombre })),
     facturesOuvertes: factures.map((r) => ({ statut: r._id.status, devise: r._id.devise, reste: arrondi(r.reste, r._id.devise), nombre: r.nombre })),

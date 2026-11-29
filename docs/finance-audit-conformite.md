@@ -117,11 +117,34 @@ Les tarifs restent une grille interne, avec une mention explicite dans l'adminis
 
 ## 4. Écarts et points à décider
 
-1. **Direction › « commissions encaissées ».** Ce chiffre lit les lignes payées du registre des commissions, que le règlement d'une facture ne met pas à jour. Les revenus propres réellement reçus (commissions, abonnements, mises en avant) sont dans Finance › Paiements. À décider : brancher Direction sur `ReglementVitAuto`, ou garder deux lectures distinctes.
-2. **Facture fiscale des abonnements et mises en avant.** Le circuit délivre un **reçu de règlement**, qui mentionne qu'il ne remplace pas la facture. Pour une facture avec TVA, il faut d'abord trancher la politique fiscale (§16).
-3. **Raison sociale.** Le référentiel écrit « SARLU » ; les pièces officielles du code portent « SARLAU » (`server/constants/company.js`). Le reçu prend le bénéficiaire saisi dans les coordonnées bancaires.
-4. **Historique.** Les abonnements et mises en avant confirmés avant ce circuit n'ont pas de trace de règlement : la synthèse des revenus propres démarre à la mise en production.
-5. **Remboursement d'un virement** (trop-perçu, annulation). Il passe par la procédure comptable manuelle (§8) : la confirmation refuse d'imputer au-delà du dû.
+Décisions de l'exploitant du 2026-11-29 :
+
+1. **Direction › « commissions encaissées » — fait.** Le chiffre lit désormais les règlements **confirmés** de `ReglementVitAuto` (factures de commissions), nets des remboursements, datés du constat sur le compte. Deux lignes s'ajoutent : abonnements encaissés, mises en avant encaissées. Une déclaration du partenaire, un compte de test ou le statut « payée » du registre ne comptent pas.
+2. **Facture fiscale — à trancher avec l'expert-comptable** (voir §4 bis). Le circuit délivre toujours un **reçu de règlement** qui ne remplace pas la facture.
+3. **Raison sociale — SARLAU retenue.** C'est la forme des pièces officielles (`server/constants/company.js`) ; la mention « SARLU » du référentiel est une coquille.
+4. **Historique — fait.** Migration unique `reglements-reprise-historique-2026-11-29` : chaque facture payée, chaque abonnement et chaque mise en avant **payante** confirmés avant ce circuit reçoivent un règlement confirmé (origine `reprise_historique`, source `confirmation_admin`), daté de leur paiement d'origine. Idempotente ; rien n'est activé ni notifié ; les mises en avant incluses dans un plan (0 USD) et les commandes en attente sont ignorées.
+5. **Remboursement d'un virement — fait.** Finance › Paiements › règlement confirmé › « Enregistrer un remboursement » (`POST /api/reglements/admin/:id/rembourser`) :
+   - le virement retour est **fait à la main** depuis la banque de VIT GLOBAL, puis enregistré avec sa référence et un motif lu par le partenaire — rien n'est jamais remboursé automatiquement ;
+   - **trop-perçu rendu** : la créance reste réglée ; **règlement annulé** : la créance redevient due d'autant (une facture repasse « à régler » et peut alors être annulée) ;
+   - jamais au-delà du reçu ni de l'imputé, garde de concurrence (jamais deux fois) ; reçu, synthèse et Direction en tiennent compte ;
+   - un abonnement ou une mise en avant déjà actifs ne sont **jamais coupés d'office** : l'administrateur est averti et décide.
+
+## 4 bis. Facture fiscale : éléments pour trancher
+
+Aujourd'hui : la facture de commissions mensuelle existe (`FACT-AAAA-NNNNNN`, sans TVA) ; abonnements et mises en avant n'ont qu'un reçu.
+
+**Recommandation :** une facture numérotée pour **chaque** revenu propre (commissions, abonnement, mise en avant, publicité), émise au règlement confirmé, avec HT / TVA / TTC ; le reçu reste la preuve d'encaissement. Le taux ne doit jamais être codé en dur : il se saisit en configuration, après avis de l'expert-comptable.
+
+Questions à poser à l'expert-comptable de VIT GLOBAL (réponses nécessaires avant de construire) :
+
+1. **Assujettissement** : la société est-elle assujettie à la TVA, et sous quel régime (encaissements ou débits) ? Les prestations de services au Maroc relèvent en principe du taux normal de 20 %.
+2. **Prix affichés HT ou TTC** : 49 USD « TTC » donne 40,83 HT + 8,17 de TVA ; 49 USD « HT » fait payer 58,80. Cela change les grilles tarifaires publiées.
+3. **Partenaires hors du Maroc** (France, exportateurs) : régime des prestations de services rendues à des non-résidents (exonération à l'export ou autoliquidation chez le preneur), et mention à porter sur la facture.
+4. **Devise** : facturer et encaisser en USD un partenaire **résident au Maroc** est-il admis par la réglementation des changes, ou faut-il facturer et encaisser en MAD ? (Les prix sont aujourd'hui exprimés en USD.)
+5. **Mentions obligatoires** : IF, ICE, RC, taxe professionnelle sont déjà dans `server/constants/company.js` ; confirmer la liste et la numérotation (série unique continue ou série par nature).
+6. **Avoir** : document à émettre lors d'un remboursement d'un règlement facturé.
+
+Dès les réponses reçues : génération de la facture au règlement confirmé, taux et mentions administrables, avoir lié au remboursement.
 
 ## 5. À faire par l'exploitant avant usage
 

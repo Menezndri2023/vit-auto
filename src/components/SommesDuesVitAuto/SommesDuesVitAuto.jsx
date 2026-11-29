@@ -212,6 +212,9 @@ export default function SommesDuesVitAuto({ token }) {
                       {r.statut === "confirme" ? `Reçu : ${montant(r.montantConfirme, r.deviseConfirmee)} le ${date(r.verifieLe)}` : `Déclaré : ${montant(r.montantDeclare, r.deviseDeclaree)} (virement du ${date(r.dateOperation)})`}
                       {r.motifRejet ? ` — ${r.motifRejet}` : ""}
                     </div>
+                    {(r.remboursements || []).map((x, i) => (
+                      <div key={i} style={{ color: "#9a3412" }}>Remboursé par VIT GLOBAL : {montant(x.montant, x.devise)} le {date(x.le)} (réf. {x.referenceBancaire}) — {x.motif}</div>
+                    ))}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ color: s.c, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}><s.Icone size={16} aria-hidden="true" /> {s.l}</span>

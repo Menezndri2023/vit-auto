@@ -694,6 +694,14 @@ async function runStartupMigrations() {
         await Invoice.updateMany({ montantRegle: { $exists: false } }, { $set: { montantRegle: 0 } });
       });
 
+      // Après la précédente : les sommes confirmées avant le circuit de
+      // règlement (abonnements, mises en avant, factures payées) reçoivent leur
+      // règlement confirmé — historique et tableau de Direction complets.
+      await runOnceMigration("reglements-reprise-historique-2026-11-29", async () => {
+        const { reprendreHistorique } = await import("./services/finance/reglementsVitAuto.js");
+        await reprendreHistorique();
+      });
+
       await runOnceMigration("grille-commissions-unique-2026-10-27", async () => {
         const { appliquerGrilleUnique } = await import("./scripts/setCommissionRates.mjs");
         await appliquerGrilleUnique();

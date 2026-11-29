@@ -426,7 +426,7 @@ export const changerStatutFacture = async (req, res) => {
     if (invoice.status === "paid") return res.status(409).json({ message: "Facture réglée : elle ne se conteste ni ne s'annule." });
     if (invoice.status === "cancelled") return res.status(409).json({ message: "Facture annulée : décision définitive." });
     if (statut === "cancelled" && (invoice.montantRegle || 0) > 0) {
-      return res.status(409).json({ message: "Un règlement est déjà imputé sur cette facture : elle ne peut pas être annulée." });
+      return res.status(409).json({ message: "Un règlement est déjà imputé sur cette facture : enregistrez d'abord son remboursement (Finance › Paiements) pour pouvoir l'annuler." });
     }
     const avant = invoice.status;
     if (statut === "reouverte") {

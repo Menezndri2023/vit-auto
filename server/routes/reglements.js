@@ -20,6 +20,7 @@ router.get("/admin/synthese",  ...finance, rc.adminSynthese);
 router.post("/admin/saisir",   ...finance, rc.adminSaisir);
 router.post("/admin/:id/confirmer", validateObjectId(), ...finance, rc.adminConfirmer);
 router.post("/admin/:id/rejeter",   validateObjectId(), ...finance, rc.adminRejeter);
+router.post("/admin/:id/rembourser", validateObjectId(), ...finance, rc.adminRembourser);
 router.get("/admin/:id/piece",      validateObjectId(), ...finance, rc.adminPiece);
 
 export default router;

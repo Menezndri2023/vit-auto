@@ -4,6 +4,7 @@ import SalesLead from "../models/SalesLead.js";
 import IETransaction from "../models/IETransaction.js";
 import CommissionLedger from "../models/CommissionLedger.js";
 import Payment from "../models/Payment.js";
+import ReglementVitAuto from "../models/ReglementVitAuto.js";
 import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
 import Activity from "../models/Activity.js";
@@ -19,7 +20,9 @@ import { calculerIndicateurs as indicateursLogistique } from "./logistiqueContro
 // Cinq notions toujours séparées, jamais additionnées entre elles :
 //   1. volume d'affaires          — ce que les clients ont réglé aux partenaires ;
 //   2. revenu brut de commission  — commissions calculées (registre, hors annulées) ;
-//   3. montant encaissé           — commissions au statut « payée » ;
+//   3. montant encaissé           — règlements CONFIRMÉS reçus par VIT GLOBAL
+//      (circuit A : factures de commissions, abonnements, mises en avant),
+//      nets des remboursements — jamais une déclaration du partenaire ;
 //   4. coûts d'exploitation       — NON MESURÉS (aucune donnée de coûts en base) ;
 //   5. résultat économique estimé — indisponible tant que 4 manque.
 // Une donnée non mesurée vaut `null` et s'affiche « indisponible », jamais 0.
@@ -65,13 +68,16 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
   ]);
 
   // ── Demandes, conversions, finalisations sur la période ───────────────────
-  const [bookings, leads, trades, ledger, paiements] = await Promise.all([
+  const [bookings, leads, trades, ledger, paiements, reglements] = await Promise.all([
     Booking.find({ ...horsTestClient, createdAt: periode })
       .select("type status montantTotal devise commissionAmount createdAt partnerNotifiedAt auditTrail.actorType auditTrail.timestamp").lean(),
     SalesLead.find({ ...horsTestClient, createdAt: periode }).select("status milestones sla sale commission createdAt").lean(),
     IETransaction.find({ ...horsTestClient, createdAt: periode }).select("status finalOffer createdAt").lean(),
     CommissionLedger.find({ ...(test.length ? { partnerId: { $nin: test } } : {}), createdAt: periode }).select("transactionType status commissionAmount currency").lean(),
     Payment.find({ createdAt: periode, status: { $in: ["refunded", "partially_refunded"] } }).select("refundedAmount devise status").lean(),
+    // Date de constat sur le compte (verifieLe), pas de la déclaration.
+    ReglementVitAuto.find({ ...(test.length ? { partenaire: { $nin: test } } : {}), statut: "confirme", verifieLe: periode })
+      .select("cible.type deviseDu montantImpute montantDesimpute").lean(),
   ]);
   const logistique = await indicateursLogistique({ depuis: debut, jusqua: fin });
 
@@ -101,7 +107,8 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
   const tradesFinalises = trades.filter((t) => ["completed", "funds_released"].includes(t.status));
 
   const ledgerActif = ledger.filter((e) => e.status !== "cancelled");
-  const ledgerPaye = ledger.filter((e) => e.status === "paid");
+  // Imputé net, dans la devise de la créance (conversion saisie au rapprochement).
+  const encaisse = (type) => parDevise(reglements.filter((r) => r.cible?.type === type), (r) => r.deviseDu, (r) => (Number(r.montantImpute) || 0) - (Number(r.montantDesimpute) || 0));
 
   return {
     periode: { depuis: debut, jusqua: fin },
@@ -150,8 +157,9 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
     },
     // 2. Revenu brut de commission — calculé, pas encore forcément encaissé.
     commissionsCalculees: parDevise(ledgerActif, (e) => e.currency, (e) => e.commissionAmount),
-    // 3. Montant effectivement encaissé.
-    commissionsEncaissees: parDevise(ledgerPaye, (e) => e.currency, (e) => e.commissionAmount),
+    // 3. Montant effectivement encaissé par VIT GLOBAL (règlements confirmés).
+    commissionsEncaissees: encaisse("facture_commission"),
+    revenusPropresEncaisses: { abonnements: encaisse("abonnement"), misesEnAvant: encaisse("boost") },
     commissionsParStatut: ledger.reduce((acc, e) => ({ ...acc, [e.status]: (acc[e.status] || 0) + 1 }), {}),
     revenuLogistique: logistique.revenusVitAuto.montantUSD,
     // 4. et 5. — non mesurés : aucune donnée de dépenses n'existe en base.
