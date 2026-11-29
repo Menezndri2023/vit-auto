@@ -724,7 +724,7 @@ export async function getPublicShowroom(req, res) {
     // showroom complet — retirés explicitement, le frontend doit utiliser le
     // service client centralisé (customerServiceContact.js) ou le chat supervisé.
     // eslint-disable-next-line no-unused-vars -- exclusion : contacts jamais exposés
-    const { phone, whatsapp, email, ...safeShowroom } = showroom;
+    const { phone, whatsapp, wechat, email, ...safeShowroom } = showroom;
     res.json({ ...safeShowroom, partnerInfo: partner });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -752,7 +752,10 @@ export async function getPublicShowrooms(req, res) {
 
     const [showrooms, total] = await Promise.all([
       PartnerShowroom.find(filter)
-        .select("-photos -videos -team -openingHours")
+        // Annuaire public : jamais de contact direct (audit 2026-11-30 — la
+        // fiche était protégée depuis 2026-08, la liste livrait encore
+        // téléphone, WhatsApp, WeChat et e-mail de chaque partenaire).
+        .select("-photos -videos -team -openingHours -phone -whatsapp -wechat -email")
         .sort({ "trustScore.overall": -1, createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)

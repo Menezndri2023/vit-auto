@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
 import { createUser, createVehicleDoc, createDriverDoc, createActivityDoc } from "./helpers/fixtures.js";
+import PartnerShowroom from "../models/PartnerShowroom.js";
 
 // Prévention (audit 2026-11-30) : les pages publiques — lues sans connexion —
 // ne livrent jamais les coordonnées d'un partenaire (e-mail, téléphone,
@@ -16,7 +17,8 @@ const EMAIL = "partenaire.secret@vitauto-fixtures.fr";
 const TEL = "+212611223344";
 const TEL_ANNONCE = "+212655667788";
 const TEL_CHAUFFEUR = "+212699887766";
-const SECRETS = [EMAIL, TEL, TEL_ANNONCE, TEL_CHAUFFEUR, "611223344", "655667788", "699887766"];
+const WECHAT = "wechat-secret-vitauto";
+const SECRETS = [EMAIL, TEL, TEL_ANNONCE, TEL_CHAUFFEUR, WECHAT, "611223344", "655667788", "699887766"];
 
 function sansSecret(url, corps) {
   const texte = JSON.stringify(corps ?? "");
@@ -30,6 +32,8 @@ describe("Pages publiques : aucune coordonnée de partenaire", () => {
     const v = await createVehicleDoc({ owner: p._id, country: "MA", ville: "Casablanca", contactTel: TEL_ANNONCE, contactNom: "Agence" });
     const d = await createDriverDoc({ owner: p._id, phone: TEL_CHAUFFEUR, country: "MA" });
     const a = await createActivityDoc({ owner: p._id, country: "MA" });
+    // Vitrine publiée avec ses coordonnées : l'annuaire les livrait (corrigé le 30/11).
+    await PartnerShowroom.create({ partnerId: p._id, companyName: "Agence Secrète", slug: "agence-secrete", isPublished: true, phone: TEL, whatsapp: TEL, wechat: WECHAT, email: EMAIL });
 
     const urls = [
       "/api/vehicles", "/api/vehicles?country=MA", `/api/vehicles/${v._id}`, `/api/vehicles/${v._id}/image-credits`,
@@ -38,7 +42,7 @@ describe("Pages publiques : aucune coordonnée de partenaire", () => {
       "/api/parts",
       `/api/users/${p._id}/public`,
       `/api/partner-certification/public/${p._id}`, `/api/partner-verification/public/${p._id}`,
-      "/api/pms/showrooms", "/api/reviews/showcase", "/api/vehicles/public-stats",
+      "/api/pms/showrooms", "/api/pms/showrooms/agence-secrete", "/api/reviews/showcase", "/api/vehicles/public-stats",
     ];
     const fuites = [];
     let lus = 0;
