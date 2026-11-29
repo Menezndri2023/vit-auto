@@ -167,7 +167,10 @@ const Profile = () => {
   const isPartner = user?.role === "partenaire" || user?.role === "admin";
 
   // ── Tous les hooks avant le return conditionnel ────────────
-  const [activeTab, setActiveTab] = useState("personal");
+  // ?onglet=securite ouvre directement la sécurité (rappel 2FA de l'administration).
+  const [activeTab, setActiveTab] = useState(() => {
+    try { return new URLSearchParams(window.location.search).get("onglet") === "securite" ? "security" : "personal"; } catch { return "personal"; }
+  });
   const barreOnglets = useRef(null);
   useOngletVisible(barreOnglets, activeTab, `.${styles.activeTab}`);
   const [saving, setSaving]       = useState(false);

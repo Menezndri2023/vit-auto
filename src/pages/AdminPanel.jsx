@@ -102,7 +102,7 @@ const CRM_PAR_PAGE = 50;
 import { lienPublic } from "../utils/origineApi.js";
 import VitrinePartage from "../components/VitrinePartage/VitrinePartage.jsx";
 import { avecStatutAffiche } from "../utils/contestation";
-import { AlarmClock, AlertTriangle, Ban, Banknote, BarChart3, Bell, Briefcase, Building2, Car, CheckCircle2, ClipboardList, Clock, Compass, CreditCard, FileText, Globe, HandCoins, Hourglass, IdCard, KeyRound, Landmark, Lock, Mail, MessageCircle, Package, PenLine, Pencil, RefreshCw, Sailboat, Save, Search, Settings, Shield, Ship, Star, TrendingUp, Trophy, Truck, UserRound, Users, Wrench, XCircle, Zap, Anchor, Calculator, Crown, Eye, FilePen, Files, Flag, Folder, FolderOpen, Gift, Headphones, Link2, Megaphone, Menu, Palette, Pause, Scale, ScrollText, Smartphone, Stethoscope, Store, Target, Ticket, User, Handshake } from "lucide-react";
+import { AlarmClock, AlertTriangle, ChevronRight, Ban, Banknote, BarChart3, Bell, Briefcase, Building2, Car, CheckCircle2, ClipboardList, Clock, Compass, CreditCard, FileText, Globe, HandCoins, Hourglass, IdCard, KeyRound, Landmark, Lock, Mail, MessageCircle, Package, PenLine, Pencil, RefreshCw, Sailboat, Save, Search, Settings, Shield, Ship, Star, TrendingUp, Trophy, Truck, UserRound, Users, Wrench, XCircle, Zap, Anchor, Calculator, Crown, Eye, FilePen, Files, Flag, Folder, FolderOpen, Gift, Headphones, Link2, Megaphone, Menu, Palette, Pause, Scale, ScrollText, Smartphone, Stethoscope, Store, Target, Ticket, User, Handshake } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // COMPOSANT PRINCIPAL
@@ -161,6 +161,16 @@ export default function AdminPanel() {
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 900);
   // Filtre du menu latéral (50 onglets) : saisie libre, accents ignorés.
   const [filtreMenu, setFiltreMenu] = useState("");
+  // Rubriques du menu ouvertes/repliées par l'administrateur — confort par
+  // navigateur seulement (localStorage), jamais une donnée métier.
+  const [rubriquesOuvertes, setRubriquesOuvertes] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("admin.rubriques") || "{}") || {}; } catch { return {}; }
+  });
+  const basculerRubrique = (label, ouvrir) => setRubriquesOuvertes((prev) => {
+    const next = { ...prev, [label]: ouvrir };
+    try { localStorage.setItem("admin.rubriques", JSON.stringify(next)); } catch { /* stockage indisponible */ }
+    return next;
+  });
   const isMobile = useRef(window.innerWidth <= 900);
 
   // Détecter le passage mobile/desktop et adapter la sidebar
@@ -1639,109 +1649,118 @@ export default function AdminPanel() {
   // Menu regroupé par domaine métier (2026-11-02) : mêmes onglets, mêmes
   // droits (TAB_SCOPES) — seul l'ordre et les rubriques changent. Les files
   // à traiter restent résumées en tête de la Vue d'ensemble (« À traiter »).
+  // Menu par domaine (refonte 2026-11-30) : mêmes onglets, mêmes droits
+  // (TAB_SCOPES). Chaque rubrique se replie ; celle de l'onglet actif et
+  // celles qui ont des éléments à traiter restent ouvertes. « Séquestre »
+  // (circuit suspendu, terme proscrit) quitte le menu : l'onglet reste
+  // joignable par ?tab=escrow pour l'historique.
   const NAV_GROUPS_ALL = [
     {
       label: "PILOTAGE",
+      description: "Vue d'ensemble, décisions et chiffres",
       items: [
-        { key: "dashboard",  icon: <BarChart3 size={16} aria-hidden="true" />, label: "Vue d'ensemble" },
-        { key: "analytics",  icon: <TrendingUp size={16} aria-hidden="true" />, label: "Analytics" },
+        { key: "dashboard",  icon: <BarChart3 size={16} aria-hidden="true" />, label: "Vue d'ensemble · À traiter" },
         { key: "direction",  icon: <Compass size={16} aria-hidden="true" />, label: "Direction" },
+        { key: "analytics",  icon: <TrendingUp size={16} aria-hidden="true" />, label: "Statistiques" },
       ],
     },
     {
-      label: "COMPTES & CONFORMITÉ",
+      label: "COMPTES ET CONFORMITÉ",
+      description: "Qui est inscrit, qui est vérifié",
       items: [
         { key: "users",         icon: <Users size={16} aria-hidden="true" />, label: `Comptes (${users.length})` },
-        { key: "kyc",           icon: <Shield size={16} aria-hidden="true" />, label: "KYC / Identités",         badge: pendingKyc },
+        { key: "kyc",           icon: <Shield size={16} aria-hidden="true" />, label: "Identités (KYC)",         badge: pendingKyc },
+        { key: "partner_verif",    icon: <Search size={16} aria-hidden="true" />, label: "Vérification des partenaires", badge: pendingPv },
         { key: "certification", icon: <Trophy size={16} aria-hidden="true" />, label: "Certifications",           badge: pendingCert },
       ],
     },
     {
       label: "PARTENAIRES",
+      description: "Recrutement et suivi des partenaires",
       items: [
-        { key: "partner_verif",    icon: <Search size={16} aria-hidden="true" />, label: "Vérification Partenaires", badge: pendingPv },
         { key: "secteurs",         icon: <Compass size={16} aria-hidden="true" />, label: "Secteurs d'activité",     badge: secteursPending || undefined },
-        { key: "founding_partners",icon: <Star size={16} aria-hidden="true" />, label: "Founding Partners",        badge: foundingPending || undefined },
-        { key: "partner_crm",      icon: <Target size={16} aria-hidden="true" />, label: "CRM Partenaires" },
-        { key: "pms_partners",     icon: <Store size={16} aria-hidden="true" />, label: "Partner Hub PMS",          badge: pmsShowrooms.filter(s => !s.isPublished).length || undefined },
+        { key: "founding_partners",icon: <Star size={16} aria-hidden="true" />, label: "Partenaires fondateurs",        badge: foundingPending || undefined },
+        { key: "partner_crm",      icon: <Target size={16} aria-hidden="true" />, label: "Suivi commercial (CRM)" },
+        { key: "pms_partners",     icon: <Store size={16} aria-hidden="true" />, label: "Vitrines partenaires",          badge: pmsShowrooms.filter(s => !s.isPublished).length || undefined },
       ],
     },
     {
-      label: "ANNONCES & CONTENU",
+      label: "ANNONCES",
+      description: "Tout ce qui est publié, par type",
       items: [
-        { key: "catalogue", icon: <Car size={16} aria-hidden="true" />, label: "Annonces & Validations", badge: pendingVeh + pendingDrivers + liveNewListings },
-        { key: "marketing", icon: <Palette size={16} aria-hidden="true" />, label: "Contenu & Mise en avant" },
-        { key: "ads",           icon: <Megaphone size={16} aria-hidden="true" />, label: "Publicités & Campagnes" },
+        { key: "catalogue", icon: <Car size={16} aria-hidden="true" />, label: "Véhicules · validations", badge: pendingVeh + pendingDrivers + liveNewListings },
+        { key: "chauffeurs",    icon: <IdCard size={16} aria-hidden="true" />, label: "Chauffeurs",           badge: pendingDrivers },
+        { key: "activites",     icon: <Sailboat size={16} aria-hidden="true" />, label: "Activités et loisirs",     badge: pendingActivities },
+        { key: "pieces",        icon: <Wrench size={16} aria-hidden="true" />, label: "Pièces détachées" },
+        { key: "marketing", icon: <Palette size={16} aria-hidden="true" />, label: "Mise en avant et contenu" },
+        { key: "ads",           icon: <Megaphone size={16} aria-hidden="true" />, label: "Publicités" },
       ],
     },
     {
-      label: "LOCATION & SERVICES",
+      label: "RÉSERVATIONS ET SERVICES",
+      description: "Demandes des clients, de bout en bout",
       items: [
         { key: "bookings",      icon: <ClipboardList size={16} aria-hidden="true" />, label: "Réservations",          badge: pendingBk },
         { key: "pending_validation", icon: <Clock size={16} aria-hidden="true" />, label: "Demandes à valider", badge: pendingValidationTotal || undefined },
         { key: "contrats",      icon: <Files size={16} aria-hidden="true" />, label: "Contrats" },
-        { key: "chauffeurs",    icon: <IdCard size={16} aria-hidden="true" />, label: "Chauffeurs",           badge: pendingDrivers },
-        { key: "activites",     icon: <Sailboat size={16} aria-hidden="true" />, label: "Activités et Loisirs",     badge: pendingActivities },
-        { key: "rental_policies",  icon: <Truck size={16} aria-hidden="true" />, label: "Politiques de location" },
+        { key: "sales_leads",   icon: <Target size={16} aria-hidden="true" />, label: "Demandes d'essai (vente)" },
         { key: "financement",   icon: <Landmark size={16} aria-hidden="true" />, label: "Financement" },
         { key: "assurance",     icon: <Lock size={16} aria-hidden="true" />, label: "Assurance" },
         { key: "service_requests", icon: <Wrench size={16} aria-hidden="true" />, label: "Autres services", badge: pendingSvcReq || undefined },
+        { key: "rental_policies",  icon: <Truck size={16} aria-hidden="true" />, label: "Politiques de location" },
       ],
     },
     {
-      label: "VENTE & PIÈCES",
+      label: "IMPORT-EXPORT",
+      description: "Dossiers, transport et coûts",
       items: [
-        { key: "sales_leads",   icon: <Target size={16} aria-hidden="true" />, label: "Leads vente (essais)" },
-        { key: "pieces",        icon: <Wrench size={16} aria-hidden="true" />, label: "Pièces détachées" },
-      ],
-    },
-    {
-      label: "IMPORT-EXPORT & LOGISTIQUE",
-      items: [
-        { key: "import_export", icon: <Globe size={16} aria-hidden="true" />, label: "Transactions I/E",      badge: pendingIe },
-        { key: "exportateurs",  icon: <Package size={16} aria-hidden="true" />, label: "Partenaires Export",    badge: pendingImp },
+        { key: "import_export", icon: <Globe size={16} aria-hidden="true" />, label: "Transactions import-export",      badge: pendingIe },
+        { key: "exportateurs",  icon: <Package size={16} aria-hidden="true" />, label: "Partenaires export",    badge: pendingImp },
         { key: "dossiers_import", icon: <Ship size={16} aria-hidden="true" />, label: "Dossiers d'import" },
-        { key: "zone_transit",    icon: <Anchor size={16} aria-hidden="true" />, label: "Zone Transit" },
+        { key: "zone_transit",    icon: <Anchor size={16} aria-hidden="true" />, label: "Zone de transit" },
         { key: "logistique",      icon: <Package size={16} aria-hidden="true" />, label: "Logistique" },
-        { key: "transport",     icon: <Ship size={16} aria-hidden="true" />, label: "Transport Intl." },
-        { key: "import_cost",   icon: <Calculator size={16} aria-hidden="true" />, label: "Coûts Import" },
+        { key: "transport",     icon: <Ship size={16} aria-hidden="true" />, label: "Transport international" },
+        { key: "import_cost",   icon: <Calculator size={16} aria-hidden="true" />, label: "Coûts d'import" },
       ],
     },
     {
-      label: "RÉCLAMATIONS & SUPPORT",
+      label: "FINANCE",
+      description: "Commissions, factures, règlements",
+      items: [
+        { key: "factures",        icon: <FileText size={16} aria-hidden="true" />, label: "Factures",          badge: pendingInv },
+        { key: "commissions",     icon: <Banknote size={16} aria-hidden="true" />, label: "Commissions" },
+        { key: "paiements",       icon: <CreditCard size={16} aria-hidden="true" />, label: "Paiements",         badge: pendingSub || undefined },
+        { key: "reversements",  icon: <HandCoins size={16} aria-hidden="true" />, label: "Reversements", badge: payoutsPendingCount || undefined },
+        { key: "business_config", icon: <Settings size={16} aria-hidden="true" />, label: "Configuration métier" },
+      ],
+    },
+    {
+      label: "SUPPORT ET MODÉRATION",
+      description: "Litiges, demandes et avis",
       items: [
         { key: "litiges",       icon: <Scale size={16} aria-hidden="true" />,  label: "Litiges",              badge: disputedBk + liveDisputes },
-        { key: "support",       icon: <Headphones size={16} aria-hidden="true" />, label: "Support Client",           badge: pendingSupport || undefined },
+        { key: "support",       icon: <Headphones size={16} aria-hidden="true" />, label: "Support client",           badge: pendingSupport || undefined },
         { key: "assistance",    icon: <Ticket size={16} aria-hidden="true" />, label: "Demandes d'assistance",    badge: ticketsEnRetard || undefined },
-        { key: "chat_supervision", icon: <Eye size={16} aria-hidden="true" />, label: "Chats Client↔Partenaire" },
+        { key: "chat_supervision", icon: <Eye size={16} aria-hidden="true" />, label: "Messagerie client ↔ partenaire" },
         { key: "reports",       icon: <Flag size={16} aria-hidden="true" />, label: "Signalements",             badge: pendingReports || undefined },
         { key: "reviews",       icon: <Star size={16} aria-hidden="true" />, label: "Avis clients" },
       ],
     },
     {
-      label: "FINANCE",
-      items: [
-        { key: "commissions",     icon: <Banknote size={16} aria-hidden="true" />, label: "Commissions" },
-        { key: "reversements",  icon: <HandCoins size={16} aria-hidden="true" />, label: "Reversements", badge: payoutsPendingCount || undefined },
-        { key: "factures",        icon: <FileText size={16} aria-hidden="true" />, label: "Factures",          badge: pendingInv },
-        { key: "paiements",       icon: <CreditCard size={16} aria-hidden="true" />, label: "Paiements",         badge: pendingSub || undefined },
-        { key: "business_config", icon: <Settings size={16} aria-hidden="true" />, label: "Configuration métier" },
-        { key: "escrow",          icon: <Lock size={16} aria-hidden="true" />, label: "Séquestre (suspendu)" },
-      ],
-    },
-    {
       label: "COMMUNICATION",
+      description: "Messages envoyés par VIT AUTO",
       items: [
-        { key: "notifications", icon: <Bell size={16} aria-hidden="true" />, label: "Notifications & Broadcast" },
+        { key: "notifications", icon: <Bell size={16} aria-hidden="true" />, label: "Notifications et annonces" },
         { key: "whatsapp",      icon: <MessageCircle size={16} aria-hidden="true" />, label: "Bot WhatsApp partenaires", badge: pendingWa || undefined },
-        { key: "email_delivery",icon: <Mail size={16} aria-hidden="true" />, label: "Emails & Livraison",       badge: emailFailures.length || undefined },
+        { key: "email_delivery",icon: <Mail size={16} aria-hidden="true" />, label: "E-mails et délivrabilité",       badge: emailFailures.length || undefined },
       ],
     },
     {
       label: "SYSTÈME",
+      description: "Accès, traces et état technique",
       items: [
-        { key: "roles", icon: <KeyRound size={16} aria-hidden="true" />, label: "Rôles & Permissions" },
-        { key: "audit", icon: <ScrollText size={16} aria-hidden="true" />, label: "Audit Logs" },
+        { key: "roles", icon: <KeyRound size={16} aria-hidden="true" />, label: "Rôles et permissions" },
+        { key: "audit", icon: <ScrollText size={16} aria-hidden="true" />, label: "Journal d'audit" },
         { key: "system_health", icon: <Stethoscope size={16} aria-hidden="true" />, label: "Santé système" },
       ],
     },
@@ -1758,7 +1777,7 @@ export default function AdminPanel() {
     .filter((group) => group.items.length > 0);
 
   // Titre de l'onglet actif
-  const activeLabel = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === activeTab)?.label || "Dashboard";
+  const activeLabel = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === activeTab)?.label || "Administration";
 
   return (
     <div className={styles.erp}>
@@ -1980,7 +1999,7 @@ export default function AdminPanel() {
         {/* Logo */}
         <div className={styles.sidebarLogo}>
           <span className={styles.sidebarLogoIcon}><Settings size={16} aria-hidden="true" /></span>
-          <span className={styles.sidebarLogoText}>VIT-AUTO ERP</span>
+          <span className={styles.sidebarLogoText}>VIT AUTO · Administration</span>
         </div>
 
         {sidebarOpen && (
@@ -1992,9 +2011,24 @@ export default function AdminPanel() {
 
         {/* Navigation groupée */}
         {NAV_GROUPS_AFFICHES.length === 0 && <p className={styles.navVide}>Aucune rubrique ne correspond.</p>}
-        {NAV_GROUPS_AFFICHES.map((group) => (
-          <div key={group.label}>
-            <span className={styles.navGroup}>{group.label}</span>
+        {NAV_GROUPS_AFFICHES.map((group) => {
+          const aTraiter = group.items.reduce((n, i) => n + (Number(i.badge) > 0 ? Number(i.badge) : 0), 0);
+          const contientActif = group.items.some((i) => i.key === activeTab);
+          // Une recherche dans le menu ouvre tout ; sinon le choix de
+          // l'administrateur, et à défaut : ouverte si active ou à traiter.
+          const ouverte = !!filtre || contientActif || (rubriquesOuvertes[group.label] ?? aTraiter > 0);
+          return (
+          <div key={group.label} className={styles.navRubrique}>
+            {/* Aucun <span> enfant direct : le balayage local du hook
+                (verifierLocalement.mjs) ne compte pas cet en-tête comme onglet. */}
+            <button type="button" className={styles.navGroup} aria-expanded={ouverte}
+              title={group.description}
+              onClick={() => basculerRubrique(group.label, !ouverte)}>
+              {sidebarOpen && <ChevronRight size={14} aria-hidden="true" className={ouverte ? styles.navChevronOuvert : styles.navChevron} />}
+              {group.label}
+              {!ouverte && aTraiter > 0 && <b className={styles.navGroupBadge} aria-label={`${aTraiter} à traiter`}>{aTraiter}</b>}
+            </button>
+            <div hidden={!ouverte && sidebarOpen}>
             {group.items.map((item) => (
               <button
                 key={item.key}
@@ -2014,8 +2048,10 @@ export default function AdminPanel() {
                 )}
               </button>
             ))}
+            </div>
           </div>
-        ))}
+          );
+        })}
       </aside>
 
       {/* ══ CONTENU PRINCIPAL ══ */}
@@ -2157,6 +2193,18 @@ export default function AdminPanel() {
 
         {/* ── Zone de scroll ── */}
         <div className={styles.scrollZone}>
+
+      {/* Prévention (audit 2026-11-30) : un compte administrateur ouvre les
+          pièces d'identité, la finance et les droits des autres comptes. Sans
+          double authentification, un mot de passe volé suffit. Rappel non
+          bloquant : l'activer reste la décision de l'exploitant. */}
+      {user?.twoFactor?.enabled !== true && (
+        <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "0 0 14px", padding: "10px 14px", borderRadius: 10, background: "#fff7ed", border: "1px solid #fdba74", color: "#9a3412", fontSize: ".82rem" }}>
+          <Shield size={16} aria-hidden="true" />
+          <span style={{ flex: "1 1 240px" }}><strong>Protégez ce compte administrateur.</strong> La double authentification n'est pas activée : un mot de passe volé suffirait pour ouvrir les pièces d'identité et la finance.</span>
+          <button type="button" className={styles.btnPrimary} onClick={() => navigate("/profile?onglet=securite")}>Activer la double authentification</button>
+        </div>
+      )}
 
       {/* Compte admin sans AUCUNE permission : message explicite plutôt qu'un
           panneau vide. Depuis le passage aux permissions explicites, un compte
