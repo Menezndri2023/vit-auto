@@ -65,6 +65,8 @@ const normalizeBooking = (b) => {
     lastName:      b.clientInfo?.lastName,
     email:         b.clientInfo?.email,
     phone:         b.clientInfo?.phone,
+    // Coordonnées retenues par le serveur tant que la demande n'est pas acceptée.
+    contactsMasques: b.contactsMasques === true,
     clientInfo:    b.clientInfo,
     clientVerification: b.clientVerification,
     // Dates location

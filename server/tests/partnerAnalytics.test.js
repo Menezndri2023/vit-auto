@@ -55,7 +55,7 @@ describe("bookingController.getPartnerAnalytics", () => {
     const owner = await createUser({ role: "partenaire" });
     const vehicle = await createVehicleDoc({ owner: owner._id });
 
-    await Booking.create({
+    const b = await Booking.create({
       type: "location", status: "pending",
       adminValidation: { status: "approved" },
       clientInfo: { firstName: "Invité", lastName: "Sans compte", email: "guest@example.test" , passportNumber: "P1234567"},
@@ -63,10 +63,16 @@ describe("bookingController.getPartnerAnalytics", () => {
       location: { days: 1 },
     });
 
-    const { req, res } = mockReqRes({ user: owner });
+    let { req, res } = mockReqRes({ user: owner });
     await getPartnerAnalytics(req, res);
-
     expect(res.statusCode).toBe(200);
+    expect(res.body.topClients[0].totalBookings).toBe(1);
+    // Contrôle VIT AUTO : demande pas encore acceptée → pas d'e-mail livré.
+    expect(res.body.topClients[0].email).toBeNull();
+
+    await Booking.updateOne({ _id: b._id }, { status: "confirmed" });
+    ({ req, res } = mockReqRes({ user: owner }));
+    await getPartnerAnalytics(req, res);
     expect(res.body.topClients[0].email).toBe("guest@example.test");
     expect(res.body.topClients[0].totalBookings).toBe(1);
   });

@@ -26,3 +26,29 @@ export function masquerCoordonnees(texte) {
 // Statuts où l'échange de coordonnées reste masqué : demande pas encore
 // acceptée, ou annulée.
 export const STATUTS_MASQUES = ["pending", "cancelled"];
+
+// Même règle pour les fiches de réservation (audit 2026-11-30) : tant que la
+// demande n'est pas acceptée, le partenaire ne reçoit ni le téléphone ni
+// l'e-mail du client, et le client ne reçoit pas le numéro du partenaire.
+// Le nom, les documents de location et la vérification d'identité restent
+// visibles : le partenaire en a besoin pour accepter. `pour` vaut
+// "partenaire" ou "client" ; l'administrateur n'appelle pas cette fonction.
+export function masquerContactsReservation(doc, pour) {
+  if (!doc || !STATUTS_MASQUES.includes(doc.status)) return doc;
+  const sansContact = (o, champs) => {
+    // Référence non peuplée (ObjectId) ou objet sans coordonnées : intact.
+    if (!o || typeof o !== "object" || !champs.some((c) => c in o)) return o;
+    const copie = { ...o };
+    for (const c of champs) if (c in copie) copie[c] = null;
+    return copie;
+  };
+  if (pour === "partenaire") {
+    doc.client = sansContact(doc.client, ["email", "phone"]);
+    doc.clientInfo = sansContact(doc.clientInfo, ["email", "phone", "whatsapp", "telephone"]);
+  } else if (pour === "client") {
+    doc.vehicle = sansContact(doc.vehicle, ["contactTel"]);
+    doc.driver = sansContact(doc.driver, ["phone"]);
+  }
+  doc.contactsMasques = true;
+  return doc;
+}

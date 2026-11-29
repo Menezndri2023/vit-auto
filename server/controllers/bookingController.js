@@ -54,6 +54,7 @@ import { signedDocumentUrl } from "../config/imagekit.js";
 import { logAction } from "../middleware/auditLog.js";
 import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { ouvrirLitigeCible, litigeOuvertPour, ajouterMessage, cloturerParDecision } from "../services/litigeService.js";
+import { masquerContactsReservation, STATUTS_MASQUES } from "../services/controle/filtreCoordonnees.js";
 
 // Contestation d'une réservation (2026-11-01) : elle ne change plus le statut.
 // La réservation reste « en attente de validation », contestée par le client
@@ -1849,7 +1850,7 @@ export const getMyBookings = async (req, res) => {
       Booking.countDocuments(filter),
     ]);
 
-    res.json({ bookings: bookings.map(decryptClientInfo), total, pages: Math.ceil(total / safeLimit), page: safePage });
+    res.json({ bookings: bookings.map((b) => masquerContactsReservation(decryptClientInfo(b), "client")), total, pages: Math.ceil(total / safeLimit), page: safePage });
   } catch (err) {
     logger.error("getMyBookings:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -1914,7 +1915,7 @@ export const getPartnerBookings = async (req, res) => {
       Booking.countDocuments(filter),
     ]);
 
-    res.json({ bookings: bookings.map(decryptClientInfo), total, pages: Math.ceil(total / safeLimit), page: safePage });
+    res.json({ bookings: bookings.map((b) => masquerContactsReservation(decryptClientInfo(b), "partenaire")), total, pages: Math.ceil(total / safeLimit), page: safePage });
   } catch (err) {
     logger.error("getPartnerBookings:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -2909,8 +2910,10 @@ export const getPartnerAnalytics = async (req, res) => {
             _id:          { $ifNull: ["$client", "$clientInfo.email"] },
             firstName:    { $last: "$clientInfo.firstName" },
             lastName:     { $last: "$clientInfo.lastName" },
-            email:        { $last: "$clientInfo.email" },
-            phone:        { $last: "$clientInfo.phone" },
+            // Contrôle VIT AUTO : coordonnées tirées des seules réservations
+            // confirmées — une demande en attente ou annulée ne les livre pas.
+            email:        { $max: { $cond: [{ $in: ["$status", STATUTS_MASQUES] }, null, "$clientInfo.email"] } },
+            phone:        { $max: { $cond: [{ $in: ["$status", STATUTS_MASQUES] }, null, "$clientInfo.phone"] } },
             totalBookings:{ $sum: 1 },
             completed:    { $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] } },
             totalSpent:   { $sum: { $cond: [{ $eq: ["$status", "completed"] }, { $ifNull: ["$partnerPayout", 0] }, 0] } },
@@ -3059,7 +3062,7 @@ export const exportPartnerBookings = async (req, res) => {
         b.type,
         b.status,
         `${b.clientInfo?.firstName || ""} ${b.clientInfo?.lastName || ""}`.trim(),
-        b.clientInfo?.email || "",
+        STATUTS_MASQUES.includes(b.status) ? "" : (b.clientInfo?.email || ""),
         b.vehicle?.title || b.activity?.title || b.part?.title || (b.driver ? `${b.driver.firstName || ""} ${b.driver.lastName || ""}`.trim() : ""),
         b.montantTotal || 0,
         b.commissionAmount || 0,
@@ -3320,6 +3323,7 @@ export const getBookingDetail = async (req, res) => {
     // une URL signée expire. Les fichiers déposés AVANT ce changement sont
     // publics et traversent la signature sans dommage.
     const payload = decryptClientInfo(booking);
+    if (!isAdmin) masquerContactsReservation(payload, isPartnerOwner ? "partenaire" : "client");
     if (payload.clientKycSnapshot) {
       for (const field of ["frontImage", "backImage", "licenseFrontImage", "licenseBackImage", "selfie"]) {
         if (payload.clientKycSnapshot[field]) {

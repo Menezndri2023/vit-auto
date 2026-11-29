@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { traiterClotures, repondreClient, codeRemisePourClient, confirmerRemise, suspendre, sante } from "../services/controle/controleCommercial.js";
-import { createBooking, recordTransaction } from "../controllers/bookingController.js";
+import { createBooking, recordTransaction, getPartnerBookings, getBookingDetail } from "../controllers/bookingController.js";
 import { sendMessage } from "../controllers/chatController.js";
 import Booking from "../models/Booking.js";
 import Chat from "../models/Chat.js";
@@ -122,6 +122,30 @@ describe("Anti-contournement", () => {
     await sendMessage(r.req, r.res);
     dernier = (await Chat.findById(chat._id).lean()).messages.at(-1).content;
     expect(dernier).toMatch(/06 12 34 56 78/);
+
+    // Fiche de réservation (audit 2026-11-30) : même règle que la messagerie.
+    await Booking.updateOne({ _id: b._id }, { status: "pending", "clientInfo.phone": "+212600000999" });
+    const lirePartenaire = async () => {
+      const x = mockReqRes({ user: partenaire, query: {} });
+      await getPartnerBookings(x.req, x.res);
+      return x.res.body.bookings.find((y) => String(y._id) === String(b._id));
+    };
+    const lireDetail = async (user) => {
+      const x = mockReqRes({ user, params: { id: String(b._id) } });
+      await getBookingDetail(x.req, x.res);
+      return x.res.body.booking;
+    };
+    let vue = await lirePartenaire();
+    expect(vue.clientInfo.phone).toBeNull();
+    expect(vue.clientInfo.email).toBeNull();
+    expect(vue.clientInfo.firstName).toBe("A");
+    expect(vue.contactsMasques).toBe(true);
+    expect((await lireDetail(partenaire)).clientInfo.phone).toBeNull();
+    await Booking.updateOne({ _id: b._id }, { status: "confirmed" });
+    vue = await lirePartenaire();
+    expect(vue.clientInfo.phone).toBe("+212600000999");
+    expect(vue.contactsMasques).toBeUndefined();
+    expect((await lireDetail(partenaire)).clientInfo.phone).toBe("+212600000999");
 
     // Le tableau de santé voit la tentative.
     const lignes = await sante();

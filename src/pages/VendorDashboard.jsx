@@ -492,6 +492,12 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
 
                 {/* Contacts */}
                 <div className={styles.contactList}>
+                  {order.contactsMasques && (
+                    <p className={styles.contactItem} role="note">
+                      <span className={styles.contactIcon}><Lock size={16} aria-hidden="true" /></span>
+                      <span>Téléphone et e-mail du client visibles dès que vous acceptez la demande. D'ici là, échangez par la messagerie VIT AUTO.</span>
+                    </p>
+                  )}
                   {order.phone && <a href={`tel:${order.phone}`} className={styles.contactItem}><span className={styles.contactIcon}><Phone size={16} aria-hidden="true" /></span><span>{order.phone}</span><span className={styles.contactAction}>Appeler</span></a>}
                   {order.email && <a href={`mailto:${order.email}`} className={styles.contactItem}><span className={styles.contactIcon}><Mail size={16} aria-hidden="true" /></span><span className={styles.ellipsis}>{order.email}</span><span className={styles.contactAction}>Email</span></a>}
                   {order.phone && <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}`} target="_blank" rel="noopener noreferrer" className={styles.contactItem}><span className={styles.contactIcon}><MessageCircle size={16} aria-hidden="true" /></span><span>WhatsApp</span><span className={styles.contactAction}>Chat</span></a>}
