@@ -93,6 +93,7 @@ export function DirectionSection({ headers }) {
                   <tr><td><strong>3. Commissions effectivement encaissées</strong> (factures, règlements confirmés)</td><td>{montants(d.commissionsEncaissees)}</td></tr>
                   <tr><td>… abonnements encaissés</td><td>{montants(d.revenusPropresEncaisses?.abonnements)}</td></tr>
                   <tr><td>… mises en avant encaissées</td><td>{montants(d.revenusPropresEncaisses?.misesEnAvant)}</td></tr>
+                  <tr><td>… frais d'accompagnement import encaissés</td><td>{montants(d.revenusPropresEncaisses?.accompagnementImport)}</td></tr>
                   <tr><td>… dont logistique</td><td>{d.revenuLogistique} (mise en relation gratuite)</td></tr>
                   <tr><td><strong>4. Coûts d'exploitation</strong> · coût d'acquisition</td><td>{indispo(d.coutsExploitation)} · {indispo(d.coutAcquisition)}</td></tr>
                   <tr><td><strong>5. Résultat économique estimé</strong></td><td>{indispo(d.resultatEstime)}</td></tr>

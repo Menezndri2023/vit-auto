@@ -19,7 +19,10 @@ import mongoose from "mongoose";
 // VIT GLOBAL pour éteindre une créance, et rien d'autre.
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const TYPES_CIBLE = ["facture_commission", "abonnement", "boost"];
+// « frais_import » : frais d'accompagnement d'un dossier d'importation
+// (DossierImport.pack), revenu propre de VIT GLOBAL payé par le CLIENT
+// importateur — `partenaire` désigne alors ce client (le payeur).
+export const TYPES_CIBLE = ["facture_commission", "abonnement", "boost", "frais_import"];
 export const STATUTS_REGLEMENT = ["declare", "confirme", "rejete"];
 export const SOURCES_RAPPROCHEMENT = ["releve_bancaire", "avis_banque", "confirmation_admin", "autre"];
 // « reprise_historique » : règlement confirmé AVANT ce circuit (bouton
@@ -41,6 +44,7 @@ const reglementSchema = new mongoose.Schema({
     subscription: { type: mongoose.Schema.Types.ObjectId, ref: "Subscription", default: null },
     // _id de la ligne Subscription.paymentHistory (abonnement) ou Subscription.boosts (boost)
     entree:       { type: mongoose.Schema.Types.ObjectId, default: null },
+    dossier:      { type: mongoose.Schema.Types.ObjectId, ref: "DossierImport", default: null },
   },
   partenaire: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   // Référence de paiement de la cible, à porter dans le libellé du virement.
@@ -107,6 +111,7 @@ const reglementSchema = new mongoose.Schema({
 
 reglementSchema.index({ "cible.invoice": 1, statut: 1 });
 reglementSchema.index({ "cible.subscription": 1, "cible.entree": 1, statut: 1 });
+reglementSchema.index({ "cible.dossier": 1, statut: 1 });
 reglementSchema.index({ partenaire: 1, createdAt: -1 });
 reglementSchema.index({ statut: 1, createdAt: -1 });
 

@@ -129,6 +129,8 @@ Décisions de l'exploitant du 2026-11-29 :
    - jamais au-delà du reçu ni de l'imputé, garde de concurrence (jamais deux fois) ; reçu, synthèse et Direction en tiennent compte ;
    - un abonnement ou une mise en avant déjà actifs ne sont **jamais coupés d'office** : l'administrateur est averti et décide.
 
+6. **Frais d'accompagnement import — faits (2026-11-29).** Quatrième créance du circuit (`frais_import`, `DossierImport.pack`, payée par le client importateur) : déclaration depuis « Mes importations », rapprochement en Finance › Paiements, confirmation du conseiller enregistrée comme `confirmation_admin`, dossier « réglé » et étape `pack_regle` au solde, reçu, remboursement, synthèse et Direction (« frais d'accompagnement import encaissés »). Reprise des dossiers déjà réglés : migration `reglements-reprise-frais-import-2026-11-29`.
+
 ## 4 bis. Facture fiscale : éléments pour trancher
 
 Aujourd'hui : la facture de commissions mensuelle existe (`FACT-AAAA-NNNNNN`, sans TVA) ; abonnements et mises en avant n'ont qu'un reçu.

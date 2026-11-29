@@ -94,9 +94,12 @@ proposait un moyen de paiement et le serveur enregistrait un paiement « en atte
 1. Le client fait une demande d'accompagnement (pack Silver, Gold, Platinum ou Executive). Depuis le 29/11,
    le bouton « 🚢 Acheter à l'import » d'une voiture située à l'étranger ouvre cette demande, **préremplie**
    avec la voiture (il menait auparavant à une réservation d'essai que le serveur refusait).
-2. Les **frais d'accompagnement** sont un revenu de VIT GLOBAL : réglés **par virement**, avec la référence
-   du dossier ; l'écran « Mes importations » affiche désormais les coordonnées bancaires saisies par
-   l'exploitant. Le client déclare son virement, le conseiller confirme la réception.
+2. Les **frais d'accompagnement** sont un revenu de VIT GLOBAL, dans le **même circuit** que les abonnements
+   (depuis le 29/11) : l'écran « Mes importations » affiche les coordonnées bancaires et la référence du
+   dossier ; le client déclare son virement (montant, devise acceptée, référence) ; la finance le
+   **rapproche** dans Finance › Paiements (ou le conseiller confirme « réglé », enregistré comme
+   confirmation de l'équipe) ; le dossier passe « réglé », l'étape avance, le client télécharge son reçu.
+   Ces frais apparaissent dans la synthèse de la finance et au tableau de Direction.
 3. Recherche, réservation du véhicule, inspection avant départ, règlement du véhicule **directement à
    l'exportateur**, préparation, expédition, dédouanement, livraison : chaque étape est visible du client.
    Transitaire, inspecteur, assureur du transport : réglés **directement** (circuit C).
@@ -140,13 +143,11 @@ annulation se rembourse **à la main** et s'enregistre (jamais automatique).
 | Messages de commande et relances renvoyant vers « Factures et règlements » | onglet introuvable | « Tableau de bord › Finances » |
 | Compteur de l'onglet Finances | ignorait les factures en retard ou partiellement réglées | les compte |
 | Message de règlement : « en espèces » seulement, alors que la FAQ, l'accueil et les CGV disent « par les moyens que le partenaire accepte » | contradiction | message unique : « directement le partenaire, en espèces ou par un autre moyen qu'il accepte » |
-| Frais d'accompagnement import : « selon les instructions de votre conseiller » | aucune coordonnée de virement | coordonnées de VIT GLOBAL et référence du dossier affichées |
+| Frais d'accompagnement import : « selon les instructions de votre conseiller », confirmation à part | aucune coordonnée de virement ; frais absents de la finance et de la Direction | même circuit que les abonnements : coordonnées et référence affichées, déclaration, rapprochement, reçu, synthèse, Direction ; historique repris |
 | Politique de sécurité / confidentialité : « paiement par carte traité par Stripe », prestataires de paiement listés | décrivait un paiement en ligne non ouvert | texte conforme : aucun paiement en ligne aujourd'hui |
 | Textes publics « compte séquestre VIT AUTO » restés dans les traductions | inutilisés, mais interdits | supprimés |
 
 ## Reste à décider ou à construire
 
-- Frais d'accompagnement import : leur confirmation passe par le dossier (conseiller), pas encore par le
-  rapprochement de la finance ni par le tableau de Direction.
 - Facture fiscale (TVA) des revenus propres : en attente de l'expert-comptable (`finance-audit-conformite.md` §4 bis).
 - Paiement en ligne des revenus propres (prestataire de paiement) et parcours d'achat des publicités : non commencés.

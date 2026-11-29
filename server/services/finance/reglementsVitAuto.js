@@ -8,7 +8,9 @@
 // créer une quatrième :
 //   - facture de commissions  → Invoice (registre des commissions inchangé) ;
 //   - commande d'abonnement   → ligne « pending » de Subscription.paymentHistory ;
-//   - commande de mise en avant → ligne non payée de Subscription.boosts.
+//   - commande de mise en avant → ligne non payée de Subscription.boosts ;
+//   - frais d'accompagnement import → DossierImport.pack (payés par le client
+//     importateur, revenu propre de VIT GLOBAL ; ajouté le 2026-11-29).
 //
 // Règles tenues ici :
 //   - une déclaration de virement n'est jamais une preuve : elle ne compte
@@ -26,6 +28,7 @@ import mongoose from "mongoose";
 import ReglementVitAuto, { TYPES_CIBLE, SOURCES_RAPPROCHEMENT } from "../../models/ReglementVitAuto.js";
 import Invoice from "../../models/Invoice.js";
 import Subscription from "../../models/Subscription.js";
+import DossierImport from "../../models/DossierImport.js";
 import Notification from "../../models/Notification.js";
 import AuditLog from "../../models/AuditLog.js";
 import logger from "../../utils/logger.js";
@@ -81,6 +84,22 @@ export async function chargerCible({ type, id, entree } = {}) {
     };
   }
 
+  if (type === "frais_import") {
+    const doc = await DossierImport.findById(id);
+    if (!doc) refus(404, "Dossier d'importation introuvable.");
+    const statut = doc.pack?.statut || "a_regler";
+    return {
+      type, id: String(doc._id), entree: null, doc,
+      partenaireId: String(doc.client),
+      reference: doc.reference,
+      libelle: `Accompagnement import${doc.pack?.code ? ` ${doc.pack.code}` : ""}`,
+      du: arrondi(doc.pack?.prix || 0, doc.pack?.devise || "USD"), devise: doc.pack?.devise || "USD",
+      echeance: null, statut,
+      ferme: ["regle", "offert"].includes(statut),
+      gele: doc.statut === "annule",
+    };
+  }
+
   if (!estId(entree)) refus(400, "Ligne de commande invalide.");
   const sub = await Subscription.findById(id);
   if (!sub) refus(404, "Commande introuvable.");
@@ -111,7 +130,22 @@ export async function chargerCible({ type, id, entree } = {}) {
 
 export const filtreCible = (c) => (c.type === "facture_commission"
   ? { "cible.type": c.type, "cible.invoice": new mongoose.Types.ObjectId(c.id) }
-  : { "cible.type": c.type, "cible.subscription": new mongoose.Types.ObjectId(c.id), "cible.entree": new mongoose.Types.ObjectId(c.entree) });
+  : c.type === "frais_import"
+    ? { "cible.type": c.type, "cible.dossier": new mongoose.Types.ObjectId(c.id) }
+    : { "cible.type": c.type, "cible.subscription": new mongoose.Types.ObjectId(c.id), "cible.entree": new mongoose.Types.ObjectId(c.entree) });
+
+/** Sous-document `cible` d'un règlement, depuis une créance chargée. */
+const cibleDoc = (c) => ({
+  type: c.type,
+  invoice: c.type === "facture_commission" ? c.id : null,
+  subscription: ["abonnement", "boost"].includes(c.type) ? c.id : null,
+  entree: c.entree,
+  dossier: c.type === "frais_import" ? c.id : null,
+});
+/** Identifiant de la créance visée par un règlement enregistré. */
+const idCibleDe = (r) => String(r.cible.invoice || r.cible.subscription || r.cible.dossier);
+/** Où le payeur suit cette somme : Finances (partenaire) ou son dossier d'import (client). */
+const lienPour = (type, id) => (type === "frais_import" ? `/mes-importations/${id}` : "/vendor/dashboard?tab=finances");
 
 /** État de règlement à partir d'une liste de règlements de la créance. */
 export function etatDepuis(cible, reglements) {
@@ -161,8 +195,8 @@ function dateValide(v, { requise, libelle }) {
   return d;
 }
 
-async function notifierPartenaire(userId, titre, message) {
-  const notif = await Notification.create({ user: userId, type: "payment_received", titre, message, lien: "/vendor/dashboard?tab=finances" }).catch(() => null);
+async function notifierPartenaire(userId, titre, message, lien = "/vendor/dashboard?tab=finances") {
+  const notif = await Notification.create({ user: userId, type: "payment_received", titre, message, lien }).catch(() => null);
   if (notif && global._io) {
     global._io.to(`user_${userId}`).emit("notification_new", { _id: notif._id, type: notif.type, titre, message, lien: notif.lien, lu: false, createdAt: notif.createdAt });
   }
@@ -201,11 +235,16 @@ export async function declarerVirement({ user, cible: ref, montant, devise, date
 
   const piece = await deposer(justificatif, `virement_${cible.reference}`);
   const reglement = await ReglementVitAuto.create({
-    cible: { type: cible.type, invoice: cible.type === "facture_commission" ? cible.id : null, subscription: cible.type !== "facture_commission" ? cible.id : null, entree: cible.entree },
+    cible: cibleDoc(cible),
     partenaire: user._id, reference: cible.reference, libelle: cible.libelle, montantDu: cible.du, deviseDu: cible.devise,
     origine: "declaration_partenaire", statut: "declare",
     montantDeclare: arrondi(m, dev), deviseDeclaree: dev, dateOperation: date, referenceVirement: refVir, justificatif: piece,
   });
+  if (cible.type === "frais_import") {
+    // Le dossier affiche « déclaré » au client et au conseiller.
+    await DossierImport.updateOne({ _id: cible.id, "pack.statut": { $in: ["a_regler", "declare"] } },
+      { $set: { "pack.statut": "declare", "pack.referenceReglement": refVir || cible.reference, "pack.declareLe": new Date() } });
+  }
 
   notifyAdmins(
     "payment_received",
@@ -270,7 +309,7 @@ export async function confirmerDeclaration({ admin, id, saisie = {} }) {
   const declare = await ReglementVitAuto.findById(id).lean();
   if (!declare) refus(404, "Déclaration introuvable.");
   if (declare.statut !== "declare") refus(409, "Cette déclaration a déjà été traitée.", "DEJA_TRAITEE");
-  const cible = await chargerCible({ type: declare.cible.type, id: declare.cible.invoice || declare.cible.subscription, entree: declare.cible.entree });
+  const cible = await chargerCible({ type: declare.cible.type, id: idCibleDe(declare), entree: declare.cible.entree });
   if (cible.ferme) refus(409, "La somme est déjà réglée : rejetez cette déclaration (trop-perçu à traiter hors plateforme).", "DEJA_REGLEE");
   if (cible.gele) refus(409, "Facture contestée : tranchez la contestation avant d'imputer un règlement.", "FACTURE_CONTESTEE");
   const etat = await etatCible(cible);
@@ -299,7 +338,7 @@ export async function saisirReglement({ admin, cible: ref, saisie = {}, sansRefe
   const valeurs = controlerRapprochement(cible, etat, saisie, { sansReference });
   const preuve = await deposer(saisie.preuve, `rapprochement_${cible.reference}`);
   const reglement = await ReglementVitAuto.create({
-    cible: { type: cible.type, invoice: cible.type === "facture_commission" ? cible.id : null, subscription: cible.type !== "facture_commission" ? cible.id : null, entree: cible.entree },
+    cible: cibleDoc(cible),
     partenaire: cible.partenaireId, reference: cible.reference, libelle: cible.libelle, montantDu: cible.du, deviseDu: cible.devise,
     origine: "saisie_admin", statut: "confirme",
     dateOperation: dateValide(dateOperation ?? saisie.dateOperation, { requise: false, libelle: "Date de l'opération" }),
@@ -325,8 +364,13 @@ export async function rejeterDeclaration({ admin, id, motif }) {
     refus(existe ? 409 : 404, existe ? "Cette déclaration a déjà été traitée." : "Déclaration introuvable.", existe ? "DEJA_TRAITEE" : null);
   }
   audit(admin?._id ?? null, "reglement.rejete", reglement, { after: { motif: m } });
+  if (reglement.cible.type === "frais_import") {
+    const encore = await ReglementVitAuto.exists({ "cible.dossier": reglement.cible.dossier, statut: "declare" });
+    if (!encore) await DossierImport.updateOne({ _id: reglement.cible.dossier, "pack.statut": "declare" }, { $set: { "pack.statut": "a_regler" } });
+  }
   await notifierPartenaire(reglement.partenaire, "Virement non retrouvé",
-    `Votre déclaration de virement de ${reglement.montantDeclare} ${reglement.deviseDeclaree} (réf. ${reglement.reference}) n'a pas été rapprochée : ${m}. La somme reste due ; contactez le support si besoin.`);
+    `Votre déclaration de virement de ${reglement.montantDeclare} ${reglement.deviseDeclaree} (réf. ${reglement.reference}) n'a pas été rapprochée : ${m}. La somme reste due ; contactez le support si besoin.`,
+    lienPour(reglement.cible.type, idCibleDe(reglement)));
   return { reglement };
 }
 
@@ -382,7 +426,7 @@ export async function rembourserReglement({ admin, id, montant, montantDesimpute
   audit(admin?._id ?? null, "reglement.rembourse", maj, { after: ligne });
 
   let avertissement = null;
-  const cible = { type: r.cible.type, id: String(r.cible.invoice || r.cible.subscription), entree: r.cible.entree ? String(r.cible.entree) : null, devise: r.deviseDu };
+  const cible = { type: r.cible.type, id: idCibleDe(r), entree: r.cible.entree ? String(r.cible.entree) : null, devise: r.deviseDu };
   if (desimpute > 0 && r.cible.type === "facture_commission") {
     const inv = await Invoice.findById(cible.id);
     if (inv) {
@@ -393,13 +437,16 @@ export async function rembourserReglement({ admin, id, montant, montantDesimpute
       inv.status = statut;
       await inv.save();
     }
+  } else if (desimpute > 0 && r.cible.type === "frais_import") {
+    avertissement = "Le dossier d'importation reste ouvert : aucune étape n'est annulée automatiquement. Décidez de sa suite avec le conseiller.";
   } else if (desimpute > 0) {
     avertissement = r.cible.type === "abonnement"
       ? "L'abonnement reste actif : aucune résiliation automatique. Ajustez-le vous-même si le remboursement l'exige."
       : "La mise en avant reste active : aucun retrait automatique. Arrêtez-la vous-même si le remboursement l'exige.";
   }
   await notifierPartenaire(r.partenaire, "Remboursement effectué",
-    `VIT GLOBAL vous a remboursé ${rembourse} ${dev} sur votre règlement ${r.reference} (virement réf. ${refBanque}) : ${mot}.`);
+    `VIT GLOBAL vous a remboursé ${rembourse} ${dev} sur votre règlement ${r.reference} (virement réf. ${refBanque}) : ${mot}.`,
+    lienPour(r.cible.type, cible.id));
   return { reglement: maj, avertissement };
 }
 
@@ -413,7 +460,8 @@ export async function rembourserReglement({ admin, id, montant, montantDesimpute
 // ═══════════════════════════════════════════════════════════════════════════
 export async function reprendreHistorique() {
   const existants = await ReglementVitAuto.find({ statut: "confirme" }).select("cible").lean();
-  const deja = new Set(existants.map((r) => (r.cible.type === "facture_commission" ? `f:${r.cible.invoice}` : `${r.cible.type}:${r.cible.entree}`)));
+  const deja = new Set(existants.map((r) => (r.cible.type === "facture_commission" ? `f:${r.cible.invoice}`
+    : r.cible.type === "frais_import" ? `frais_import:${r.cible.dossier}` : `${r.cible.type}:${r.cible.entree}`)));
   const base = (champs) => ({
     origine: "reprise_historique", statut: "confirme", moyen: "virement",
     sourceRapprochement: "confirmation_admin", verifiePar: null, ...champs,
@@ -428,6 +476,18 @@ export async function reprendreHistorique() {
       cible: { type: "facture_commission", invoice: inv._id }, partenaire: inv.partner, reference: inv.reference,
       libelle: `Commissions ${MOIS[inv.month] || ""} ${inv.year}`.replace(/\s+/g, " ").trim(), montantDu: du, deviseDu: devise,
       montantConfirme: du, deviseConfirmee: devise, montantImpute: du, dateOperation: quand, verifieLe: quand,
+    }));
+  }
+
+  for (const d of await DossierImport.find({ "pack.statut": "regle", "pack.prix": { $gt: 0 } }).lean()) {
+    if (deja.has(`frais_import:${d._id}`)) continue;
+    const devise = d.pack.devise || "USD"; const du = arrondi(d.pack.prix, devise);
+    const quand = d.pack.regleLe || d.updatedAt || d.createdAt;
+    docs.push(base({
+      cible: { type: "frais_import", dossier: d._id }, partenaire: d.client, reference: d.reference,
+      libelle: `Accompagnement import${d.pack.code ? ` ${d.pack.code}` : ""}`, montantDu: du, deviseDu: devise,
+      montantConfirme: du, deviseConfirmee: devise, montantImpute: du, referenceBancaire: d.pack.referenceReglement || null,
+      dateOperation: quand, verifieLe: quand,
     }));
   }
 
@@ -481,6 +541,23 @@ export async function appliquerReglements(cible, { actorId = null } = {}) {
     return { etat, statut: inv.status, active: false };
   }
 
+  if (cible.type === "frais_import") {
+    if (!solde) {
+      await notifierPartenaire(cible.partenaireId, "Règlement reçu", `Un règlement est imputé sur les frais d'accompagnement du dossier ${cible.reference}. Reste à régler : ${etat.reste} ${etat.devise}.`, lienPour(cible.type, cible.id));
+      return { etat, statut: "partiel", active: false };
+    }
+    // Solde confirmé : même effet que l'ancienne confirmation du conseiller
+    // (statut « réglé », étape « frais réglés »), une seule fois.
+    const maj = await DossierImport.findOneAndUpdate(
+      { _id: cible.id, "pack.statut": { $nin: ["regle", "offert"] } },
+      { $set: { "pack.statut": "regle", "pack.regleLe": new Date() } }, { new: true });
+    if (maj && maj.etape !== "pack_regle") {
+      const { avancerDossier } = await import("../dossierImportService.js");
+      await avancerDossier(maj, "pack_regle", { note: "Frais d'accompagnement reçus — votre conseiller lance les recherches.", par: actorId });
+    }
+    return { etat, statut: maj ? "active" : "deja_traitee", active: Boolean(maj) };
+  }
+
   if (!solde) {
     await notifierPartenaire(cible.partenaireId, "Règlement reçu", `Un règlement est imputé sur votre commande ${cible.reference}. Reste à régler : ${etat.reste} ${etat.devise} ; ${cible.type === "abonnement" ? "l'abonnement" : "la mise en avant"} s'activera dès le solde reçu.`);
     return { etat, statut: "partiel", active: false };
@@ -516,15 +593,17 @@ const resume = (r) => ({
 
 /** Ce que le partenaire doit à VIT AUTO, ce qu'il a déclaré, ce qui est confirmé. */
 export async function sommesDuesDuPartenaire(userId) {
-  const [coordonnees, invoices, sub, reglements] = await Promise.all([
+  const [coordonnees, invoices, sub, reglements, dossiers] = await Promise.all([
     coordonneesBancaires(),
     Invoice.find({ partner: userId }).sort({ year: -1, month: -1 }).limit(60).populate("businessId", "companyName").lean(),
     Subscription.findOne({ vendor: userId }).lean(),
     ReglementVitAuto.find({ partenaire: userId }).sort({ createdAt: -1 }).limit(300).lean(),
+    DossierImport.find({ client: userId, "pack.statut": { $in: ["a_regler", "declare"] }, "pack.prix": { $gt: 0 }, statut: { $ne: "annule" } }).select("reference pack").lean(),
   ]);
   const parCle = new Map();
   for (const r of reglements) {
-    const cle = r.cible.type === "facture_commission" ? `f:${r.cible.invoice}` : `${r.cible.type}:${r.cible.entree}`;
+    const cle = r.cible.type === "facture_commission" ? `f:${r.cible.invoice}`
+      : r.cible.type === "frais_import" ? `frais_import:${r.cible.dossier}` : `${r.cible.type}:${r.cible.entree}`;
     if (!parCle.has(cle)) parCle.set(cle, []);
     parCle.get(cle).push(r);
   }
@@ -559,6 +638,16 @@ export async function sommesDuesDuPartenaire(userId) {
     });
   }
 
+  for (const d of dossiers) {
+    const devise = d.pack.devise || "USD";
+    const cible = { type: "frais_import", devise, du: arrondi(d.pack.prix, devise) };
+    dues.push({
+      type: "frais_import", id: String(d._id), entree: null, reference: d.reference,
+      libelle: `Accompagnement import${d.pack.code ? ` ${d.pack.code}` : ""}`, statut: "pending", echeance: null,
+      ...etatDepuis(cible, parCle.get(`frais_import:${d._id}`) || []),
+    });
+  }
+
   const ouvertes = dues.filter((d) => d.reste > 0 && !["paid", "disputed"].includes(d.statut));
   return {
     coordonnees: coordonnees.renseignees ? coordonnees : { renseignees: false, contact: coordonnees.contact },
@@ -582,7 +671,7 @@ export async function listerReglementsAdmin({ statut = "declare", page = 1, limi
 
 /** Revenus propres de VIT AUTO effectivement reçus (règlements confirmés) et restes dus. */
 export async function syntheseRevenusPropres() {
-  const [recus, imputes, enVerification, factures, commandes] = await Promise.all([
+  const [recus, imputes, enVerification, factures, commandes, packs] = await Promise.all([
     // Reçus NETS des remboursements faits par VIT GLOBAL.
     ReglementVitAuto.aggregate([
       { $match: { statut: "confirme" } },
@@ -605,12 +694,13 @@ export async function syntheseRevenusPropres() {
         boosts: { $filter: { input: { $ifNull: ["$boosts", []] }, as: "b", cond: { $and: [{ $ne: ["$$b.isActive", true] }, { $not: ["$$b.paidAt"] }, { $gt: ["$$b.priceUSD", 0] }] } } } } },
       { $group: { _id: null, plans: { $sum: { $size: "$plans" } }, montantPlans: { $sum: { $sum: "$plans.amount" } }, boosts: { $sum: { $size: "$boosts" } }, montantBoosts: { $sum: { $sum: "$boosts.priceUSD" } } } },
     ]),
+    DossierImport.countDocuments({ "pack.statut": { $in: ["a_regler", "declare"] }, "pack.prix": { $gt: 0 }, statut: { $ne: "annule" } }),
   ]);
   return {
     recus: recus.map((r) => ({ type: r._id.type, devise: r._id.devise, montant: arrondi(r.montant, r._id.devise), rembourse: arrondi(r.rembourse, r._id.devise), nombre: r.nombre })),
     imputes: imputes.map((r) => ({ type: r._id.type, devise: r._id.devise, montant: arrondi(r.montant, r._id.devise) })),
     enVerification: enVerification.map((r) => ({ devise: r._id, montant: arrondi(r.montant, r._id), nombre: r.nombre })),
     facturesOuvertes: factures.map((r) => ({ statut: r._id.status, devise: r._id.devise, reste: arrondi(r.reste, r._id.devise), nombre: r.nombre })),
-    commandesEnAttente: commandes[0] ? { abonnements: commandes[0].plans, montantAbonnements: commandes[0].montantPlans, boosts: commandes[0].boosts, montantBoosts: commandes[0].montantBoosts, devise: "USD" } : { abonnements: 0, montantAbonnements: 0, boosts: 0, montantBoosts: 0, devise: "USD" },
+    commandesEnAttente: { ...(commandes[0] ? { abonnements: commandes[0].plans, montantAbonnements: commandes[0].montantPlans, boosts: commandes[0].boosts, montantBoosts: commandes[0].montantBoosts, devise: "USD" } : { abonnements: 0, montantAbonnements: 0, boosts: 0, montantBoosts: 0, devise: "USD" }), fraisImport: packs },
   };
 }

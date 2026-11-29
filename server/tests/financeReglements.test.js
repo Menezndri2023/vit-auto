@@ -17,6 +17,8 @@ const { default: Subscription } = await import("../models/Subscription.js");
 const { default: Vehicle } = await import("../models/Vehicle.js");
 const { default: Notification } = await import("../models/Notification.js");
 const { default: ReglementVitAuto } = await import("../models/ReglementVitAuto.js");
+const { default: DossierImport } = await import("../models/DossierImport.js");
+const dossiers = await import("../controllers/dossierImportController.js");
 const { DEFAULT_PRICING_CONFIG } = await import("../config/defaultPricingConfig.js");
 const { createUser, createVehicleDoc } = await import("./helpers/fixtures.js");
 const { mockReqRes } = await import("./helpers/mockReqRes.js");
@@ -57,8 +59,11 @@ describe("Coordonnées bancaires de VIT GLOBAL", () => {
     expect(res.statusCode).toBe(200);
     const cfg = await PricingConfig.findOne({ key: "global" }).lean();
     expect(cfg.coordonneesBancaires).toMatchObject({ beneficiaire: COORDONNEES.beneficiaire, banque: "Banque Test", devises: ["MAD", "USD"] });
-    await new Promise((r) => setTimeout(r, 50));
-    expect(await Notification.countDocuments({ user: admin._id, titre: /Coordonnées bancaires/ })).toBe(1);
+    // Notification non bloquante : attendue jusqu'à 3 s (un délai fixe de
+    // 50 ms échouait par intermittence sous charge).
+    let n = 0;
+    for (let i = 0; i < 60 && n === 0; i++) { await new Promise((r) => setTimeout(r, 50)); n = await Notification.countDocuments({ user: admin._id, titre: /Coordonnées bancaires/ }); }
+    expect(n).toBe(1);
   });
 
   it("relances : refuse plus de trois relances et une fréquence sans première relance", async () => {
@@ -335,6 +340,72 @@ describe("Remboursement d'un virement reçu : enregistré à la main, jamais ex�
     const inv = await facture(partner, 100);
     const res = await declarer(partner, { type: "facture_commission", id: String(inv._id) });
     expect((await rembourser(res.body.reglement._id, { montant: 10, referenceBancaire: "VR", motif: "Pas reçu" })).body.code).toBe("NON_CONFIRME");
+  });
+});
+
+describe("Frais d'accompagnement import : même circuit que les autres revenus propres", () => {
+  const dossierClient = async (client, extra = {}) => DossierImport.create({
+    reference: `VA-IMP-2026-${String(Math.floor(Math.random() * 1e6)).padStart(6, "0")}`, client: client._id,
+    source: { type: "accompagnement" },
+    pack: { code: "Silver", prix: 390, devise: "USD", statut: "a_regler" }, ...extra,
+  });
+
+  it("déclaré par le client → rapproché par la finance → dossier « réglé » et étape franchie ; reçu ; Direction", async () => {
+    await publierCoordonnees();
+    const client = await createUser({ role: "client" });
+    const dossier = await dossierClient(client);
+    const cible = { type: "frais_import", id: String(dossier._id) };
+
+    // Le client voit la somme due avec ses coordonnées de virement.
+    let res = await appeler(rc.mesSommesDues, { user: client });
+    expect(res.body.dues.find((d) => d.type === "frais_import")).toMatchObject({ reference: dossier.reference, du: 390, reste: 390 });
+
+    // Ancien point d'entrée du dossier : passe désormais par le circuit unique.
+    res = await appeler(dossiers.declarerReglementPack, { user: client, params: { id: String(dossier._id) }, body: { reference: "VIR-IMP-1", montant: 390, devise: "USD" } });
+    expect(res.statusCode).toBe(200);
+    expect((await DossierImport.findById(dossier._id).lean()).pack.statut).toBe("declare");
+    const declare = await ReglementVitAuto.findOne({ "cible.dossier": dossier._id }).lean();
+    expect(declare).toMatchObject({ statut: "declare", partenaire: client._id, referenceVirement: "VIR-IMP-1" });
+
+    // Un autre utilisateur ne peut pas déclarer sur ce dossier.
+    const autre = await createUser({ role: "client" });
+    expect((await declarer(autre, cible)).statusCode).toBe(403);
+
+    res = await appeler(rc.adminConfirmer, { user: admin, params: { id: String(declare._id) }, body: { montantConfirme: 390, referenceBancaire: "RLV-IMP", sourceRapprochement: "releve_bancaire" } });
+    expect(res.body.active).toBe(true);
+    const d = await DossierImport.findById(dossier._id).lean();
+    expect(d.pack.statut).toBe("regle");
+    expect(d.etape).toBe("pack_regle");
+    expect(await Notification.countDocuments({ user: client._id, lien: `/mes-importations/${dossier._id}` })).toBeGreaterThan(0);
+
+    const recu = await appeler(rc.recuReglement, { user: client, params: { id: String(declare._id) } });
+    expect(recu.statusCode).not.toBe(403);
+    res = await appeler(rc.adminSynthese, { user: admin });
+    expect(res.body.recus).toContainEqual({ type: "frais_import", devise: "USD", montant: 390, rembourse: 0, nombre: 1 });
+
+    const { calculerDirection } = await import("../controllers/directionController.js");
+    expect((await calculerDirection()).revenusPropresEncaisses.accompagnementImport).toEqual({ USD: 390 });
+  });
+
+  it("confirmation du conseiller (sans référence) : règlement enregistré ; rejet d'une déclaration : dossier de nouveau « à régler »", async () => {
+    await publierCoordonnees();
+    const client = await createUser({ role: "client" });
+    const d1 = await dossierClient(client);
+    let res = await appeler(dossiers.confirmerPack, { user: admin, params: { id: String(d1._id) }, body: { statut: "regle" } });
+    expect(res.statusCode).toBe(200);
+    expect((await DossierImport.findById(d1._id).lean()).pack.statut).toBe("regle");
+    expect(await ReglementVitAuto.findOne({ "cible.dossier": d1._id, statut: "confirme" }).lean()).toMatchObject({ sourceRapprochement: "confirmation_admin", montantImpute: 390 });
+
+    const d2 = await dossierClient(client);
+    res = await declarer(client, { type: "frais_import", id: String(d2._id) }, { montant: 390 });
+    expect((await DossierImport.findById(d2._id).lean()).pack.statut).toBe("declare");
+    await appeler(rc.adminRejeter, { user: admin, params: { id: String(res.body.reglement._id) }, body: { motif: "Aucun crédit sur le relevé" } });
+    expect((await DossierImport.findById(d2._id).lean()).pack.statut).toBe("a_regler");
+
+    // Reprise : un dossier réglé avant le circuit reçoit son règlement, une fois.
+    const d3 = await dossierClient(client, { pack: { code: "Gold", prix: 890, devise: "USD", statut: "regle", regleLe: new Date("2026-10-01") } });
+    expect((await reprendreHistorique()).repris).toBe(1);
+    expect(await ReglementVitAuto.countDocuments({ "cible.dossier": d3._id, origine: "reprise_historique" })).toBe(1);
   });
 });
 

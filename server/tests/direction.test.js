@@ -109,6 +109,7 @@ describe("Tableau de bord de direction", () => {
     await regl({ montantConfirme: 1500, deviseConfirmee: "MAD", montantImpute: 150 });
     await regl({ montantConfirme: 40, deviseConfirmee: "USD", montantImpute: 40, montantRembourse: 10, montantDesimpute: 10 });
     await regl({ cible: { type: "abonnement" }, montantConfirme: 49, deviseConfirmee: "USD", montantImpute: 49 });
+    await regl({ cible: { type: "frais_import" }, montantConfirme: 390, deviseConfirmee: "USD", montantImpute: 390 });
     await regl({ statut: "declare", montantDeclare: 999, deviseDeclaree: "USD", verifieLe: null });
     await regl({ partenaire: pTest._id, montantConfirme: 777, deviseConfirmee: "USD", montantImpute: 777 });
 
@@ -119,7 +120,7 @@ describe("Tableau de bord de direction", () => {
     expect(d.volumeAffaires.reservations).toEqual({ USD: 300 });                      // ni l'annulée, ni le compte de test
     expect(d.commissionsCalculees).toEqual({ USD: 50 });                              // hors commission annulée
     expect(d.commissionsEncaissees).toEqual({ USD: 180 });                            // 150 imputés (reçu en MAD) + 40 − 10 remboursés
-    expect(d.revenusPropresEncaisses).toEqual({ abonnements: { USD: 49 }, misesEnAvant: {} });
+    expect(d.revenusPropresEncaisses).toEqual({ abonnements: { USD: 49 }, misesEnAvant: {}, accompagnementImport: { USD: 390 } });
     expect(d.conversions.reservationVersFinalisee).toBe(50);
     expect(d.annulations.reservations).toBe(1);
     expect(d.revenuLogistique).toBe(0);

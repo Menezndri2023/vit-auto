@@ -702,6 +702,14 @@ async function runStartupMigrations() {
         await reprendreHistorique();
       });
 
+      // Frais d'accompagnement import déjà confirmés « réglés » par un conseiller
+      // avant leur entrée dans le circuit de règlement (2026-11-29). La reprise
+      // est idempotente : elle ne recrée rien de ce qui a déjà un règlement.
+      await runOnceMigration("reglements-reprise-frais-import-2026-11-29", async () => {
+        const { reprendreHistorique } = await import("./services/finance/reglementsVitAuto.js");
+        await reprendreHistorique();
+      });
+
       await runOnceMigration("grille-commissions-unique-2026-10-27", async () => {
         const { appliquerGrilleUnique } = await import("./scripts/setCommissionRates.mjs");
         await appliquerGrilleUnique();

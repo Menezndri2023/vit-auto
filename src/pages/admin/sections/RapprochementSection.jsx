@@ -16,7 +16,7 @@ import { Landmark, ExternalLink } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 import { fmtDate } from "../shared.jsx";
 
-const LIBELLES_CIBLE = { facture_commission: "Commissions", abonnement: "Abonnements", boost: "Mises en avant" };
+const LIBELLES_CIBLE = { facture_commission: "Commissions", abonnement: "Abonnements", boost: "Mises en avant", frais_import: "Accompagnement import" };
 const SOURCES = [["releve_bancaire", "Relevé bancaire"], ["avis_banque", "Avis de la banque"], ["autre", "Autre (préciser en note)"]];
 const montant = (n, d) => `${Number(n || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${d || ""}`.trim();
 const champ = { border: "1.5px solid #e2e8f0", borderRadius: 7, padding: "8px 10px", fontSize: ".85rem", minHeight: 40, boxSizing: "border-box" };
@@ -200,7 +200,7 @@ function Synthese({ s }) {
       </div>
       <div className={styles.chartCard} style={{ margin: 0 }}>
         <div style={{ fontSize: ".75rem", color: "#64748b" }}>Commandes en attente de paiement</div>
-        <div style={{ fontWeight: 800, color: "#0f1b3f" }}>{s.commandesEnAttente?.abonnements || 0} abonnement(s), {s.commandesEnAttente?.boosts || 0} mise(s) en avant</div>
+        <div style={{ fontWeight: 800, color: "#0f1b3f" }}>{s.commandesEnAttente?.abonnements || 0} abonnement(s), {s.commandesEnAttente?.boosts || 0} mise(s) en avant, {s.commandesEnAttente?.fraisImport || 0} accompagnement(s) import</div>
       </div>
     </div>
   );
@@ -234,7 +234,7 @@ export function RapprochementSection({ headers }) {
         <div>
           <h2 className={styles.uiTitre}><Landmark size={16} aria-hidden="true" /> Revenus propres : virements à rapprocher{statut === "declare" && !chargement ? ` (${liste.length})` : ""}</h2>
           <p style={{ margin: 0, fontSize: ".82rem", color: "#64748b" }}>
-            Sommes dues à VIT GLOBAL seulement (commissions, abonnements, mises en avant). Confirmez après avoir constaté le crédit sur le compte : l'abonnement ou la mise en avant s'active alors, la facture passe réglée.
+            Sommes dues à VIT GLOBAL seulement (commissions, abonnements, mises en avant, frais d'accompagnement import). Confirmez après avoir constaté le crédit sur le compte : l'abonnement ou la mise en avant s'active alors, la facture passe réglée.
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>

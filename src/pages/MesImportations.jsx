@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { downloadAuthFile } from "../utils/downloadAuthFile";
 import { ETAPES, rangEtape, libelleEtape, nomPays, STATUTS_DOCUMENT, STATUTS_PACK } from "../constants/dossierImport";
 import styles from "./MesImportations.module.css";
 import OptionsDossierClient from "./MesImportationsOptions";
@@ -82,28 +83,38 @@ function Detail({ id }) {
   const [dossier, setDossier] = useState(null);
   const [erreur, setErreur] = useState("");
   const [reference, setReference] = useState("");
+  const [montant, setMontant] = useState("");
+  const [devise, setDevise] = useState("");
   const [envoi, setEnvoi] = useState(false);
-  // Coordonnées de virement de VIT GLOBAL (Configuration métier) : les frais
-  // d'accompagnement sont un revenu propre de VIT GLOBAL, réglés par virement.
-  const [coords, setCoords] = useState(null);
+  // Frais d'accompagnement = revenu propre de VIT GLOBAL, réglé par virement
+  // et rapproché par la finance (circuit unique des sommes dues, 2026-11-29) :
+  // coordonnées publiées, reste dû et règlements de CE dossier.
+  const [reglement, setReglement] = useState({ coords: null, due: null, lignes: [] });
+  const { token } = useAuth();
 
   const charger = useCallback(() => {
     api(`/api/dossiers-import/${id}`).then((d) => setDossier(d.dossier)).catch((e) => setErreur(e.message));
   }, [api, id]);
   useEffect(() => { charger(); }, [charger]);
-  const packARegler = dossier?.pack?.statut === "a_regler" && dossier?.pack?.prix != null;
-  useEffect(() => {
-    if (!packARegler) return;
-    api("/api/reglements/mine").then((d) => setCoords(d.coordonnees || null)).catch(() => setCoords(null));
-  }, [api, packARegler]);
+  const packPayant = dossier?.pack?.prix > 0 && dossier?.pack?.statut !== "offert";
+  const chargerReglements = useCallback(() => {
+    api("/api/reglements/mine").then((d) => {
+      const due = (d.dues || []).find((x) => x.type === "frais_import" && x.id === id) || null;
+      setReglement({ coords: d.coordonnees || null, due, lignes: (d.reglements || []).filter((r) => r.cible?.type === "frais_import" && String(r.cible?.dossier) === id) });
+      if (due) { setMontant(String(due.reste)); setDevise((x) => x || (d.coordonnees?.devises?.includes(due.devise) ? due.devise : d.coordonnees?.devises?.[0] || due.devise)); }
+    }).catch(() => {});
+  }, [api, id]);
+  useEffect(() => { if (packPayant) chargerReglements(); }, [packPayant, chargerReglements, dossier?.pack?.statut]);
+  const coords = reglement.coords;
 
   const declarer = async (e) => {
     e.preventDefault();
     setEnvoi(true);
     try {
-      const d = await api(`/api/dossiers-import/${id}/pack/declarer`, { method: "POST", body: JSON.stringify({ reference }) });
+      const d = await api(`/api/dossiers-import/${id}/pack/declarer`, { method: "POST", body: JSON.stringify({ reference, montant: Number(montant), devise }) });
       setDossier(d.dossier);
       setReference("");
+      setErreur("");
     } catch (err) { setErreur(err.message); } finally { setEnvoi(false); }
   };
 
@@ -170,8 +181,26 @@ function Detail({ id }) {
       {dossier.pack?.code && (
         <section className={styles.bloc}>
           <h2>Accompagnement {dossier.pack.code}</h2>
+          {erreur && <p className={styles.erreur} role="alert">{erreur}</p>}
           <p>{fmtMontant(dossier.pack.prix, dossier.pack.devise)} — <strong>{STATUTS_PACK[dossier.pack.statut]}</strong></p>
-          {dossier.pack.statut === "a_regler" && dossier.pack.prix != null && (
+          {reglement.lignes.length > 0 && (
+            <ul className={styles.aide} style={{ listStyle: "none", padding: 0 }}>
+              {reglement.lignes.map((r) => (
+                <li key={r._id} style={{ marginBottom: 4 }}>
+                  {r.statut === "confirme" ? `Reçu par VIT GLOBAL : ${fmtMontant(r.montantConfirme, r.deviseConfirmee)} le ${fmtDate(r.verifieLe)}`
+                    : r.statut === "rejete" ? `Virement non retrouvé : ${r.motifRejet}`
+                      : `Virement déclaré : ${fmtMontant(r.montantDeclare, r.deviseDeclaree)} — en cours de vérification`}
+                  {r.statut === "confirme" && (
+                    <button type="button" className={styles.bouton} style={{ marginLeft: 8 }}
+                      onClick={async () => { const x = await downloadAuthFile(`/api/reglements/${r._id}/recu`, `recu-${r.reference}.pdf`, token); if (!x.ok) setErreur(x.message); }}>
+                      Reçu
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {["a_regler", "declare"].includes(dossier.pack.statut) && dossier.pack.prix > 0 && (reglement.due ? reglement.due.reste > 0 && reglement.due.enVerification.length === 0 : dossier.pack.statut === "a_regler") && (
             <form onSubmit={declarer} className={styles.formulaire}>
               {coords?.renseignees ? (
                 <div className={styles.aide}>
@@ -184,13 +213,25 @@ function Detail({ id }) {
                     {coords.bic && <><dt>BIC</dt><dd>{coords.bic}</dd></>}
                     {coords.devises?.length > 0 && <><dt>Devises acceptées</dt><dd>{coords.devises.join(", ")}</dd></>}
                   </dl>
-                  <p style={{ margin: "6px 0 0" }}>Indiquez ensuite ici la référence de votre virement : votre conseiller confirme la réception avant de lancer les recherches.</p>
+                  <p style={{ margin: "6px 0 0" }}>Déclarez ensuite votre virement ici : l'équipe finance le rapproche de son relevé, puis votre conseiller lance les recherches.</p>
                 </div>
               ) : (
-                <p className={styles.aide}>Réglez les frais d'accompagnement selon les instructions de votre conseiller, puis indiquez ici la référence de votre virement.</p>
+                <p className={styles.aide}>Les coordonnées de virement de VIT AUTO ne sont pas encore publiées : contactez votre conseiller avant tout virement.</p>
               )}
-              <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Référence du paiement" aria-label="Référence du paiement" required />
-              <button type="submit" className={styles.bouton} disabled={envoi || !reference.trim()}>{envoi ? "Envoi…" : "J'ai réglé"}</button>
+              {coords?.renseignees && (
+                <>
+                  <label className={styles.aide}>Montant viré
+                    <input type="number" min="0" step="0.01" value={montant} onChange={(e) => setMontant(e.target.value)} aria-label="Montant viré" required />
+                  </label>
+                  <label className={styles.aide}>Devise
+                    <select value={devise} onChange={(e) => setDevise(e.target.value)} aria-label="Devise du virement">
+                      {(coords.devises || []).map((d) => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                  </label>
+                  <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Référence de votre virement" aria-label="Référence du paiement" required />
+                  <button type="submit" className={styles.bouton} disabled={envoi || !reference.trim() || !(Number(montant) > 0)}>{envoi ? "Envoi…" : "J'ai fait le virement"}</button>
+                </>
+              )}
             </form>
           )}
         </section>

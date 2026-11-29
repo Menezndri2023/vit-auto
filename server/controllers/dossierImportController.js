@@ -59,8 +59,12 @@ export const lireDossier = async (req, res) => {
   }
 };
 
-// Le client déclare avoir réglé ses frais d'accompagnement (paiement en ligne
-// fermé) ; l'admin confirme à réception.
+// Le client déclare avoir réglé ses frais d'accompagnement. Depuis le
+// 2026-11-29, la déclaration passe par le circuit unique des sommes dues à
+// VIT GLOBAL (services/finance/reglementsVitAuto.js) : la finance la
+// rapproche du relevé, et le dossier passe « réglé » à la confirmation.
+// Cet ancien point d'entrée (référence seule) reste accepté : montant = reste
+// dû, devise du pack, date du jour.
 export const declarerReglementPack = async (req, res) => {
   try {
     const dossier = await DossierImport.findOne({ _id: req.params.id, client: req.user._id });
@@ -70,13 +74,20 @@ export const declarerReglementPack = async (req, res) => {
     }
     const reference = String(req.body?.reference || "").trim().slice(0, 120);
     if (!reference) return res.status(400).json({ message: "Indiquez la référence de votre virement ou paiement." });
-    dossier.pack.statut = "declare";
-    dossier.pack.referenceReglement = reference;
-    dossier.pack.declareLe = new Date();
-    await dossier.save();
-    notifyAdmins("ie_request", "💳 Règlement d'accompagnement déclaré",
-      `${dossier.reference} — référence ${reference}. À confirmer à réception.`, "/admin?tab=dossiers_import").catch(() => {});
-    res.json({ dossier: vueClient(dossier) });
+    const { declarerVirement, chargerCible, etatCible, ReglementError } = await import("../services/finance/reglementsVitAuto.js");
+    try {
+      const cible = await chargerCible({ type: "frais_import", id: String(dossier._id) });
+      const etat = await etatCible(cible);
+      await declarerVirement({
+        user: req.user, cible: { type: "frais_import", id: String(dossier._id) },
+        montant: req.body?.montant ?? etat.reste, devise: req.body?.devise || cible.devise,
+        dateOperation: req.body?.dateOperation || new Date().toISOString(), referenceVirement: reference, justificatif: req.body?.justificatif,
+      });
+    } catch (err) {
+      if (err instanceof ReglementError) return res.status(err.status).json({ message: err.message, code: err.code });
+      throw err;
+    }
+    res.json({ dossier: vueClient(await DossierImport.findById(dossier._id)) });
   } catch (err) {
     logger.error("declarerReglementPack:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -209,6 +220,24 @@ export const confirmerPack = async (req, res) => {
     if (!dossier) return res.status(404).json({ message: "Dossier introuvable." });
     const { statut } = req.body || {};
     if (!["regle", "offert", "a_regler"].includes(statut)) return res.status(400).json({ message: "Statut de règlement invalide." });
+    // « Réglé » = argent reçu par VIT GLOBAL : enregistré comme règlement
+    // confirmé (source « confirmation_admin »), visible de la finance, du
+    // tableau de Direction et du client (reçu) — comme les anciens boutons
+    // « Confirmer » des abonnements. Les effets (statut, étape) suivent.
+    if (statut === "regle" && dossier.pack?.prix > 0 && !["regle", "offert"].includes(dossier.pack?.statut)) {
+      const { saisirReglement, chargerCible, etatCible, ReglementError } = await import("../services/finance/reglementsVitAuto.js");
+      try {
+        const cible = await chargerCible({ type: "frais_import", id: String(dossier._id) });
+        const etat = await etatCible(cible);
+        if (etat.reste > 0) {
+          await saisirReglement({ admin: req.user, cible: { type: "frais_import", id: String(dossier._id) }, saisie: { montantConfirme: etat.reste, deviseConfirmee: cible.devise }, sansReference: true });
+          return res.json({ dossier: await DossierImport.findById(dossier._id) });
+        }
+      } catch (err) {
+        if (err instanceof ReglementError) return res.status(err.status).json({ message: err.message, code: err.code });
+        throw err;
+      }
+    }
     dossier.pack.statut = statut;
     dossier.pack.regleLe = statut === "regle" ? new Date() : null;
     await dossier.save();

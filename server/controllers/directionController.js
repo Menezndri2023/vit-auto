@@ -21,7 +21,8 @@ import { calculerIndicateurs as indicateursLogistique } from "./logistiqueContro
 //   1. volume d'affaires          — ce que les clients ont réglé aux partenaires ;
 //   2. revenu brut de commission  — commissions calculées (registre, hors annulées) ;
 //   3. montant encaissé           — règlements CONFIRMÉS reçus par VIT GLOBAL
-//      (circuit A : factures de commissions, abonnements, mises en avant),
+//      (circuit A : factures de commissions, abonnements, mises en avant,
+//      frais d'accompagnement import),
 //      nets des remboursements — jamais une déclaration du partenaire ;
 //   4. coûts d'exploitation       — NON MESURÉS (aucune donnée de coûts en base) ;
 //   5. résultat économique estimé — indisponible tant que 4 manque.
@@ -159,7 +160,7 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
     commissionsCalculees: parDevise(ledgerActif, (e) => e.currency, (e) => e.commissionAmount),
     // 3. Montant effectivement encaissé par VIT GLOBAL (règlements confirmés).
     commissionsEncaissees: encaisse("facture_commission"),
-    revenusPropresEncaisses: { abonnements: encaisse("abonnement"), misesEnAvant: encaisse("boost") },
+    revenusPropresEncaisses: { abonnements: encaisse("abonnement"), misesEnAvant: encaisse("boost"), accompagnementImport: encaisse("frais_import") },
     commissionsParStatut: ledger.reduce((acc, e) => ({ ...acc, [e.status]: (acc[e.status] || 0) + 1 }), {}),
     revenuLogistique: logistique.revenusVitAuto.montantUSD,
     // 4. et 5. — non mesurés : aucune donnée de dépenses n'existe en base.
