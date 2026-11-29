@@ -294,7 +294,7 @@ const Catalogue = () => {
   });
 
   const { vehicles, drivers, activities, parts, refreshVehicles, vehiclesLoading } = useVehicles();
-  const { fmt, catalogCountry, setCatalogCountry, COUNTRIES_CONFIG, COUNTRY_INTERNATIONAL, detectPreciseCountry, rateFromUSD } = useCurrency();
+  const { fmt, catalogCountry, setCatalogCountry, COUNTRIES_CONFIG, COUNTRY_INTERNATIONAL, detectPreciseCountry, rateFromUSD, repliInternationalDe } = useCurrency();
   const { success: toastSuccess, error: toastError } = useToast();
   const [detectingCountry, setDetectingCountry] = useState(false);
 
@@ -840,6 +840,11 @@ const Catalogue = () => {
           </p>
         )}
 
+        {repliInternationalDe && catalogCountry === COUNTRY_INTERNATIONAL && (
+          <p className={styles.resultCount} role="status" style={{ margin: "0 0 10px" }}>
+            📍 {t("pays.repliInternational", { pays: WORLD_COUNTRIES.find((c) => c.code === repliInternationalDe)?.name || repliInternationalDe })}
+          </p>
+        )}
         <div className={styles.resultsBar}>
           <div className={styles.resultsLeft}>
             <span className={styles.resultCount}>
@@ -1069,7 +1074,7 @@ const Catalogue = () => {
                   {catalogCountry && catalogCountry !== COUNTRY_INTERNATIONAL ? (
                     <>
                       <h3>{t("catalogue.emptyCountryTitle")}</h3>
-                      <p>{t("catalogue.emptyCountryDesc", { n: COUNTRIES_CONFIG.length })}</p>
+                      <p>{t("catalogue.emptyCountryDesc")}</p>
                       <button className={styles.emptyReset} onClick={() => { setCatalogCountry(COUNTRY_INTERNATIONAL); setPage(1); }}>
                         {t("catalogue.emptyCountryCta")}
                       </button>

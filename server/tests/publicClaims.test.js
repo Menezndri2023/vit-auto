@@ -154,3 +154,26 @@ describe("Avis mis en avant — GET /api/reviews/showcase", () => {
     expect(res.body.reviews).toHaveLength(0);
   });
 });
+
+// Règle de l'exploitant (2026-11-29) : Maroc d'abord ; un pays sans offre
+// locale reçoit la vue internationale, où le Maroc passe en tête.
+describe("Maroc d'abord — pays couverts et vue internationale", () => {
+  it("paysCouverts liste les pays ayant une offre locale publiée (hors en attente)", async () => {
+    const owner = await createUser({ role: "partenaire" });
+    await createVehicleDoc({ owner: owner._id, status: "approved", country: "MA" });
+    await createVehicleDoc({ owner: owner._id, status: "approved", country: "FR" });
+    await createVehicleDoc({ owner: owner._id, status: "pending", country: "SN" });
+    expect((await stats()).paysCouverts).toEqual(["FR", "MA"]);
+  });
+
+  it("vue internationale : les offres du Maroc d'abord, même plus anciennes", async () => {
+    const { getVehicles } = await import("../controllers/vehicleController.js");
+    const owner = await createUser({ role: "partenaire" });
+    await createVehicleDoc({ owner: owner._id, status: "approved", country: "MA", title: "Maroc ancienne", createdAt: new Date("2026-01-01") });
+    await createVehicleDoc({ owner: owner._id, status: "approved", country: "FR", title: "France récente" });
+    const { req, res } = mockReqRes({ query: { country: "INTL" } });
+    await getVehicles(req, res);
+    const liste = res.body.vehicles || res.body;
+    expect(liste.map((v) => v.country)).toEqual(["MA", "FR"]);
+  });
+});

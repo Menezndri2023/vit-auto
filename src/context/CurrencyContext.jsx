@@ -24,6 +24,8 @@ const FALLBACK_COUNTRIES = [
 // pays confondus" — utilisée par le sélecteur de catalogue, jamais stockée
 // sur un utilisateur/une annonce.
 export const COUNTRY_INTERNATIONAL = "INTL";
+// Marché national (miroir de server/constants/paysNational.js).
+export const PAYS_NATIONAL = "MA";
 
 const INTL_CODES = ["EUR", "USD", "CAD", "CHF", "GBP"];
 
@@ -152,14 +154,38 @@ export function CurrencyProvider({ children }) {
     ecrireSession("vit_pays_choisi", code);
   }, []);
 
-  // Un administrateur gère la plateforme ENTIÈRE : son catalogue s'ouvre sur
-  // « International » (le sélecteur reste disponible pour se restreindre).
+  // Pays où au moins une offre locale existe (GET /api/vehicles/public-stats,
+  // `paysCouverts`). `null` tant qu'inconnu ; `false` si la lecture a échoué
+  // (on garde alors le pays détecté, comme avant).
+  const [paysCouverts, setPaysCouverts] = useState(null);
+  useEffect(() => {
+    let actif = true;
+    fetch("/api/vehicles/public-stats").then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (actif) setPaysCouverts(Array.isArray(d?.paysCouverts) ? d.paysCouverts : false); })
+      .catch(() => { if (actif) setPaysCouverts(false); });
+    return () => { actif = false; };
+  }, []);
+
+  // Règle de l'exploitant (2026-11-29) : « National (Maroc) avant tout, et
+  // affichage international pour les autres pays qui consultent et qui n'ont
+  // pas encore de contenu ». Ordre :
+  //   choix manuel (la visite) > administrateur = International >
+  //   pays détecté (ou profil, ou Maroc si la position reste introuvable) —
+  //   remplacé par International, Maroc en tête, quand ce pays n'a encore
+  //   aucune offre locale.
+  const paysVisiteur = (user?.role === "admin" ? null : (detectedCountry
+    || (geoTermine ? (user?.country || PAYS_NATIONAL) : dernierDetecte))) || null;
+  const sansOffreLocale = !paysChoisi && !!paysVisiteur && paysVisiteur !== COUNTRY_INTERNATIONAL
+    && Array.isArray(paysCouverts) && !paysCouverts.includes(paysVisiteur);
   const catalogCountry = paysChoisi
     || (user?.role === "admin" ? COUNTRY_INTERNATIONAL : null)
-    || detectedCountry
-    || (geoTermine ? (user?.country || COUNTRY_INTERNATIONAL) : dernierDetecte)
+    || (sansOffreLocale ? COUNTRY_INTERNATIONAL : paysVisiteur)
     || null;
-  const paysPret = !!catalogCountry;
+  // On attend la liste des pays couverts avant de charger quoi que ce soit :
+  // sinon un visiteur sénégalais verrait une seconde un catalogue vide.
+  const paysPret = !!catalogCountry && (!!paysChoisi || user?.role === "admin" || paysCouverts !== null);
+  // Pays du visiteur montré en international faute d'offre locale (bandeau).
+  const repliInternationalDe = sansOffreLocale ? paysVisiteur : null;
 
   // Auto-détection pays → devise si aucun choix manuel. Priorité au endpoint
   // serveur (geoip-lite, base locale hors ligne, fiable et sans dépendance
@@ -440,6 +466,8 @@ export function CurrencyProvider({ children }) {
         // et vitrines, eux, attendent paysPret avant de charger.
         catalogCountry: catalogCountry || COUNTRY_INTERNATIONAL,
         paysPret,
+        repliInternationalDe,
+        PAYS_NATIONAL,
         paysChoisiManuellement: !!paysChoisi,
         setCatalogCountry,
         detectPreciseCountry,

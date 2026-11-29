@@ -3,6 +3,10 @@ import mongoose from "mongoose";
 import Vehicle from "../models/Vehicle.js";
 import { idsVitrine, jourDeRotation } from "../services/spotlightEngine.js";
 import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
+import Driver from "../models/Driver.js";
+import Activity from "../models/Activity.js";
+import SparePart from "../models/SparePart.js";
+import { PAYS_NATIONAL } from "../constants/paysNational.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import Booking from "../models/Booking.js";
@@ -559,7 +563,10 @@ export const getVehicles = async (req, res) => {
           } },
           // Le boost payé à l'unité reste DEVANT l'abonnement : sinon
           // l'abonnement dévaloriserait le produit le plus cher.
-          { $sort: { _sponsored: -1, _plan: -1, createdAt: -1 } },
+          // Vue internationale (aucun pays demandé) : le Maroc, marché
+          // national, passe devant (2026-11-29) ; vue d'un pays : sans effet.
+          { $addFields: { _national: { $cond: [{ $eq: ["$country", PAYS_NATIONAL] }, 1, 0] } } },
+          { $sort: { _national: -1, _sponsored: -1, _plan: -1, createdAt: -1 } },
           { $skip: skip },
           { $limit: safeLimit },
           { $lookup: { from: "users", localField: "owner", foreignField: "_id", as: "owner",
@@ -1533,7 +1540,8 @@ export const getPublicStats = async (req, res) => {
     // affiché est « Véhicules disponibles ». Sans ce filtre, un véhicule
     // réservé ou mis en pause par son partenaire resterait compté comme
     // disponible dès la première réservation.
-    const [vehicles, ieListings, paysVehicules, paysIE, notes] = await Promise.all([
+    const horsTestOwner = (await clauseHorsComptesDeTest("owner")) || {};
+    const [vehicles, ieListings, paysVehicules, paysIE, notes, paysChauffeurs, paysActivites, paysPieces] = await Promise.all([
       Vehicle.countDocuments({ status: "approved", available: true, ...(await clauseHorsComptesDeTest("owner") || {}) }),
       ImportExportListing.countDocuments({ status: "approved" }),
       Vehicle.distinct("country", { status: "approved", available: true, ...(await clauseHorsComptesDeTest("owner") || {}) }),
@@ -1542,6 +1550,9 @@ export const getPublicStats = async (req, res) => {
         { $match: { visible: true, targetType: { $in: ["vehicle", "driver", "partner"] } } },
         { $group: { _id: null, moyenne: { $avg: "$note" }, total: { $sum: 1 } } },
       ]),
+      Driver.distinct("country", { status: "approved", ...horsTestOwner }),
+      Activity.distinct("country", { status: "approved", available: true, ...horsTestOwner }),
+      SparePart.distinct("country", { status: "approved", available: true, ...horsTestOwner }),
     ]);
 
     // Les deux collections ne stockent pas le pays de la même façon : Vehicle
@@ -1566,6 +1577,12 @@ export const getPublicStats = async (req, res) => {
       catalogueVehicles: vehicles,
       ieListings,
       countries: pays.size,
+      // Pays où au moins une offre locale est publiée (véhicule, chauffeur,
+      // activité, pièce ; l'Import/Export, international par nature, n'en fait
+      // pas partie). Un visiteur d'un autre pays voit la vue internationale,
+      // Maroc en tête, au lieu d'un catalogue vide (exploitant, 2026-11-29).
+      paysCouverts: [...new Set([...paysVehicules, ...paysChauffeurs, ...paysActivites, ...paysPieces]
+        .filter(Boolean).map((c) => String(c).toUpperCase()))].sort(),
       // `null` tant qu'il n'y a pas d'avis : l'interface masque alors la
       // statistique au lieu d'afficher un 0/5 ou une moyenne sur deux avis.
       rating:      agg?.total ? Math.round(agg.moyenne * 10) / 10 : null,

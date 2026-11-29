@@ -6,13 +6,15 @@ import { useI18n } from "../../context/I18nContext";
 import { WORLD_COUNTRIES } from "../../data/worldCountries";
 import styles from "./PaysContenus.module.css";
 
-// Règle de l'exploitant (2026-10-09) : le site ne montre que les offres du
+// Règle de l'exploitant (2026-11-29) : Maroc d'abord ; un visiteur d'un pays
+// sans partenaire voit automatiquement l'international (Maroc en tête), et ce
+// bandeau le lui dit. Règle antérieure (2026-10-09) : le site ne montre que les offres du
 // pays du visiteur (géolocalisé), sauf s'il en choisit un autre. Ce bandeau
 // dit quel pays est affiché et permet d'en changer depuis l'accueil — le
 // sélecteur n'existait que dans le catalogue. Quand le pays n'a encore aucune
 // offre, il le dit et propose l'international : jamais une page muette.
 export default function PaysContenus() {
-  const { catalogCountry, setCatalogCountry, paysPret, COUNTRIES_CONFIG, COUNTRY_INTERNATIONAL } = useCurrency();
+  const { catalogCountry, setCatalogCountry, paysPret, COUNTRIES_CONFIG, COUNTRY_INTERNATIONAL, repliInternationalDe } = useCurrency();
   const { vehicles, drivers, activities, vehiclesLoading } = useVehicles();
   const { t } = useI18n();
 
@@ -37,6 +39,12 @@ export default function PaysContenus() {
           {options.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
         </select>
       </label>
+      {repliInternationalDe && (
+        <p className={styles.vide}>
+          {t("pays.repliInternational", { pays: WORLD_COUNTRIES.find((c) => c.code === repliInternationalDe)?.name || repliInternationalDe })}{" "}
+          <Link to="/partenaires" className={styles.lien}>{t("pays.devenirPartenaire")}</Link>
+        </p>
+      )}
       {aucuneOffre && (
         <p className={styles.vide}>
           {t("pays.aucuneOffre", { pays: pays?.name || catalogCountry })}{" "}

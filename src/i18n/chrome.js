@@ -46,6 +46,7 @@ export default {
   "hero.partnerFallback": { fr: "Partenaire VIT AUTO", en: "VIT AUTO partner", ar: "شريك VIT AUTO", es: "Socio VIT AUTO", zh: "VIT AUTO 合作伙伴" },
   // ─── Pays des contenus (2026-10-09) ────────────────────────────────────────
   "pays.offresPour":       { fr: "Offres affichées pour :", en: "Showing offers for:", ar: "العروض المعروضة لـ:", es: "Ofertas mostradas para:", zh: "显示以下国家的优惠：" },
+  "pays.repliInternational": { fr: "Pas encore de partenaire en {pays} : voici les offres de tous les pays, le Maroc en tête.", en: "No partner in {pays} yet: here are offers from every country, Morocco first.", ar: "لا يوجد شريك في {pays} بعد: إليك عروض جميع البلدان، والمغرب أولاً.", es: "Aún no hay socios en {pays}: aquí tienes las ofertas de todos los países, Marruecos primero.", zh: "{pays} 暂无合作伙伴：以下是所有国家的报价，摩洛哥优先。" },
   "pays.aucuneOffre":      { fr: "Aucune offre en {pays} pour le moment.", en: "No offers in {pays} yet.", ar: "لا توجد عروض في {pays} حاليًا.", es: "Todavía no hay ofertas en {pays}.", zh: "{pays} 暂无优惠。" },
   "pays.voirInternational": { fr: "Voir les offres internationales", en: "See international offers", ar: "عرض العروض الدولية", es: "Ver ofertas internacionales", zh: "查看国际优惠" },
   "pays.devenirPartenaire": { fr: "Devenir partenaire dans ce pays", en: "Become a partner in this country", ar: "كن شريكًا في هذا البلد", es: "Ser socio en este país", zh: "成为该国合作伙伴" },

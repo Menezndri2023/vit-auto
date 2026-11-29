@@ -130,7 +130,7 @@ const Navbar = () => {
             onClick={() => setActivitiesOpen((o) => !o)}
             title={t("nav.leisure")}
           >
-            <Sailboat size={16} aria-hidden="true" /> <span className={styles.lienTexte}>{t("nav.leisure")}</span>
+            <Sailboat size={16} aria-hidden="true" /> <span className={styles.lienTextePrincipal}>{t("nav.leisure")}</span>
           </button>
           {activitiesOpen && (
             <>

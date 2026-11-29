@@ -733,6 +733,12 @@ a.linkBtn { display: inline-flex; align-items: center; text-decoration: none; }
 @media (min-width: 901px) and (max-width: 1599px) {
   .lienTexte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+/* « Loisirs » est un lien PRINCIPAL (Accueil, Catalogue, Services, Loisirs) :
+   une icône de bateau seule ne se comprenait pas. Libellé visible dès 1 200 px ;
+   en dessous, la place manque encore pour un client connecté (voir ci-dessus). */
+@media (min-width: 901px) and (max-width: 1199px) {
+  .lienTextePrincipal { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 @media (min-width: 901px) and (max-width: 1040px) {
   .navbar { padding-left: 16px; padding-right: 16px; }
   .nomCompact { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
