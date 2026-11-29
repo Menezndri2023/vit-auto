@@ -95,6 +95,8 @@ export default function CGU() {
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li>Restituer le véhicule à la date et en l'état convenu</Li>
           <Li>Régler la caution directement au partenaire à la remise du véhicule — elle n'est pas incluse dans le montant de la réservation et vous est restituée au retour, déduction faite des dommages constatés</Li>
+          <Li>Valider ou contester le montant enregistré par le partenaire à la fin du service : sans réponse sous 72 h, il est réputé validé. Après la date de fin, VIT AUTO peut vous demander si le service a bien eu lieu.</Li>
+          <Li>Présenter au partenaire, à la prise en charge, le code de remise affiché dans votre réservation. Avant la confirmation d'une réservation, les coordonnées échangées dans la messagerie sont masquées.</Li>
           <Li>Signaler tout incident dans les 24 heures</Li>
           <Li>Respecter les conditions d'âge et de permis de l'annonce</Li>
           <Li>Fournir une adresse de livraison précise (GPS ou texte) si livraison à domicile demandée</Li>

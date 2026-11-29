@@ -21,6 +21,7 @@ import ConditionsIncoterm from "../components/ConditionsIncoterm/ConditionsIncot
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
 import { initierPaiement } from "../utils/initierPaiement.js";
 import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
+import { CodeRemiseClient, QuestionServiceRendu } from "../components/ControleService/ControleService";
 
 const TIER_LABEL = { bronze: "Bronze", argent: "Argent", or: "Or" };
 
@@ -130,6 +131,7 @@ const normalizeBooking = (b) => {
     remboursement:  b.remboursementPropose?.regle > 0 ? b.remboursementPropose : null,
     transaction:   b.transaction,
     clientValidation: b.clientValidation,
+    controle:      b.controle || null,
     devise:        b.devise || "USD",
     // Partenaire
     partnerPhone:  veh?.contactTel || drv?.phone || null,
@@ -376,6 +378,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
           </div>
           <div className={styles.validationDetails}>
             <p>Le partenaire a enregistré la transaction suivante :</p>
+            <p style={{ fontSize: ".8rem", color: "#92400e", margin: "4px 0" }}>Sans réponse de votre part sous 72 h, ce montant est validé automatiquement.</p>
             {booking.transaction?.finalAmount && (
               <div className={styles.txSummary}>
                 <div className={styles.txSummaryRow}>
@@ -1415,6 +1418,10 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
 
       {/* Suivi de livraison en direct (étapes, carte, arrivée estimée) — location
           livrée et pièce détachée, même écran que le partenaire. */}
+      {/* Contrôle VIT AUTO : code de remise, et confirmation que le service a eu lieu. */}
+      <CodeRemiseClient booking={booking} token={token} />
+      <QuestionServiceRendu booking={booking} token={token} />
+
       {(isPiece || isLivraison) && !["cancelled", "completed"].includes(booking.status) && (
         <SuiviLivraison bookingId={booking.id} token={token} />
       )}

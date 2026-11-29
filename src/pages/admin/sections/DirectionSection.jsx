@@ -1,3 +1,4 @@
+import SanteCommercialeSection from "./SanteCommercialeSection";
 import { useCallback, useEffect, useState } from "react";
 import { fmtDate } from "../shared.jsx";
 import css from "./DossiersImportSection.module.css";
@@ -153,6 +154,7 @@ export function DirectionSection({ headers }) {
           </div>
         )}
       </div>
+      <SanteCommercialeSection headers={headers} />
     </section>
   );
 }

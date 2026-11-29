@@ -178,6 +178,7 @@ export async function createLead({ vehicleId, user = null, body = {}, source = "
   if (!vehicle) throw new LeadError(404, "Véhicule introuvable.");
   if (vehicle.type !== "vente") throw new LeadError(400, "Une demande d'essai ne concerne qu'un véhicule à vendre.", "NOT_FOR_SALE");
   if (vehicle.status !== "approved" || vehicle.available === false) throw new LeadError(409, "Ce véhicule n'est plus disponible.", "UNAVAILABLE");
+  { const { refusSiSuspendu } = await import("./controle/controleCommercial.js"); const suspendu = await refusSiSuspendu(vehicle.owner?._id || vehicle.owner); if (suspendu) throw new LeadError(409, suspendu.message, suspendu.code); }
   if (vehicle.demo) throw new LeadError(409, "Annonce de démonstration : elle montre à quoi ressemblera ce service, elle ne se réserve pas.", "ANNONCE_DEMONSTRATION");
   if (!vehicle.owner?._id) throw new LeadError(409, "Annonce sans partenaire rattaché.");
 

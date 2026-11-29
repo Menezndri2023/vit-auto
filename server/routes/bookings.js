@@ -102,6 +102,10 @@ router.patch("/:id/delivery/delivered",  vid, authenticate, b.markBookingVehicle
 // Suivi de livraison en direct : étapes, carte, distance, arrivée estimée.
 router.get("/:id/suivi-livraison",            vid, authenticate, b.lireSuiviLivraison);
 router.post("/:id/suivi-livraison/position",  vid, authenticate, b.partagerPositionLivraison);
+// Contrôle VIT AUTO : réponse du client, code de remise (client), saisie (partenaire).
+router.post("/:id/controle/reponse-client",   vid, authenticate, b.repondreControleClient);
+router.get("/:id/code-remise",                vid, authenticate, b.lireCodeRemise);
+router.post("/:id/code-remise",               vid, authenticate, b.saisirCodeRemise);
 router.patch("/:id/caution",             vid, authenticate, b.claimCaution);
 router.post("/:id/dispute-response",     vid, authenticate, b.respondToDispute);
 

@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useOngletVisible } from "../hooks/useOngletVisible";
 import { useAuth } from "../context/AuthContext";
 import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
+import { SaisieCodeRemise } from "../components/ControleService/ControleService";
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../data/autocomplete";
@@ -1003,6 +1004,14 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
 
           {/* ── Suivi de livraison en direct (location livrée, pièce) : mêmes étapes
               que le client ; partage de la position du livreur pendant le trajet. */}
+          {/* Contrôle VIT AUTO : code de remise du client (preuve datée du service). */}
+          <SaisieCodeRemise bookingId={order.id} type={order.type} statut={order.status} confirmeLe={orderDetail?.controle?.remiseConfirmeeLe || order.controle?.remiseConfirmeeLe} token={jetonSuivi} />
+          {(orderDetail?.controle?.clotureDemandeeLe || order.controle?.clotureDemandeeLe) && !["completed", "cancelled", "waiting_client_validation"].includes(order.status) && (
+            <p role="note" style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, padding: "10px 12px", fontSize: ".84rem", color: "#78350f", margin: "10px 0 0" }}>
+              La date de fin est passée : enregistrez la transaction (montant réel), ou indiquez que le service n'a pas eu lieu. Si le client confirme le service et que rien n'est enregistré sous 72 h, la commission est calculée sur le montant réservé.
+            </p>
+          )}
+
           {(order.pickupMethod === "livraison" || order.type === "piece") && !["cancelled", "completed", "pending"].includes(order.status) && (
             <SuiviLivraison bookingId={order.id} token={jetonSuivi} />
           )}

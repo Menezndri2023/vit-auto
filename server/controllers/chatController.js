@@ -4,6 +4,7 @@ import Chat from "../models/Chat.js";
 import User from "../models/User.js";
 import Booking from "../models/Booking.js";
 import Notification from "../models/Notification.js";
+import { masquerCoordonnees, STATUTS_MASQUES } from "../services/controle/filtreCoordonnees.js";
 
 const SUPPORT_TYPES = ["client_support", "partner_support"];
 
@@ -274,14 +275,28 @@ export const sendMessage = async (req, res) => {
       }
     }
 
+    // Contrôle VIT AUTO : coordonnées masquées tant que la réservation n'est
+    // pas confirmée (anti-contournement), avec un compteur par réservation.
+    let contenu = content.trim();
+    if (chat.type === "client_partner" && chat.booking) {
+      const resa = await Booking.findById(chat.booking).select("status").lean();
+      if (!resa || STATUTS_MASQUES.includes(resa.status)) {
+        const { texte, masques } = masquerCoordonnees(contenu);
+        if (masques) {
+          contenu = `${texte}\n\n(Les coordonnées s'échangent une fois la réservation confirmée.)`;
+          await Booking.updateOne({ _id: chat.booking }, { $inc: { "controle.coordonneesMasquees": masques } });
+        }
+      }
+    }
+
     const msg = {
       sender:     req.user._id,
       senderRole: req.user.role,
-      content:    content.trim(),
+      content:    contenu,
     };
 
     chat.messages.push(msg);
-    chat.lastMessage           = content.trim().substring(0, 100);
+    chat.lastMessage           = contenu.substring(0, 100);
     chat.lastMessageAt         = new Date();
     chat.lastMessageSenderRole = req.user.role;
 

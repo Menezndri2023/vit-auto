@@ -262,6 +262,29 @@ const bookingSchema = new mongoose.Schema({
     deliveredAt:         { type: Date, default: null },
   },
 
+  // ── Contrôle VIT AUTO (2026-11-29) ───────────────────────────────────────
+  // Aucun paiement ne transite par VIT AUTO : ces traces prouvent le service
+  // rendu et font naître la commission même quand le partenaire ne clôture
+  // pas. Voir services/controle/controleCommercial.js.
+  controle: {
+    // Fin prévue dépassée : on demande au partenaire de clôturer et au client
+    // si le service a eu lieu.
+    clotureDemandeeLe:    { type: Date, default: null },
+    clientReponse:        { type: String, enum: ["oui", "non", null], default: null },
+    clientReponduLe:      { type: Date, default: null },
+    // Client « oui », partenaire muet 72 h : clôture sur le montant réservé.
+    clotureParDefautLe:   { type: Date, default: null },
+    // Client muet 72 h après la déclaration du partenaire : validé d'office.
+    validationAutoLe:     { type: Date, default: null },
+    // Code de remise : le client le donne au partenaire à la prise en charge
+    // (preuve datée que le service a commencé via VIT AUTO).
+    codeRemise:           { type: String, default: null, select: false },
+    remiseConfirmeeLe:    { type: Date, default: null },
+    essaisCodeRemise:     { type: Number, default: 0 },
+    // Coordonnées masquées dans la messagerie avant confirmation.
+    coordonneesMasquees:  { type: Number, default: 0 },
+  },
+
   // ── Suivi GPS en direct d'une livraison (2026-11-29) ──────────────────────
   // Location livrée à domicile et pièce détachée : le partenaire (ou son
   // livreur) partage sa position PENDANT le trajet ; le client voit la carte,

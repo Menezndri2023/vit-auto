@@ -28,6 +28,8 @@ import { startAccountHealthScheduler } from "./utils/accountHealthCheck.js";
 import { startInvoiceReminderScheduler } from "./services/finance/relancesFactures.js";
 import { startAvailabilityScheduler } from "./services/disponibiliteVehicules.js";
 import { startDemoScheduler } from "./services/demo/annoncesDemo.js";
+import { startControleScheduler } from "./services/controle/controleCommercial.js";
+import controleRoutes from "./routes/controle.js";
 
 import authRoutes          from "./routes/auth.js";
 import vehicleRoutes       from "./routes/vehicles.js";
@@ -523,6 +525,7 @@ app.use("/api/driver-employment",     apiLimiter, driverEmploymentRoutes); // Em
 app.use("/api/service-invoices",      apiLimiter, serviceInvoiceRoutes);   // Facture de prestation au partenaire après service
 app.use("/api/commission-ledger",     apiLimiter, commissionLedgerRoutes); // Suivi des reversements partenaire (dû vs déjà versé)
 app.use("/api/reglements",            apiLimiter, reglementRoutes);        // Virements des sommes dues à VIT GLOBAL : déclaration, rapprochement (référentiel financier v1.0)
+app.use("/api/controle",              apiLimiter, controleRoutes);           // Contrôle VIT AUTO : santé commerciale, suspension (2026-11-29)
 app.use("/api/loyalty",               apiLimiter, loyaltyRoutes);          // Programme de fidélité à paliers (solde, historique)
 app.use("/api/support",               apiLimiter, supportRoutes);         // Billetterie d'assistance — file prioritaire pour les abonnés
 app.use("/api/team",                  apiLimiter, teamRoutes);            // Comptes d'équipe rattachés à un partenaire (palier Business)
@@ -719,6 +722,19 @@ async function runStartupMigrations() {
         const { marquerCompteRevue, semerDemos } = await import("./services/demo/annoncesDemo.js");
         await marquerCompteRevue();
         await semerDemos();
+      });
+
+      // Contrôle VIT AUTO (2026-11-29) : information de chaque partenaire inscrit
+      // sur les nouvelles règles (conditions partenaires, article 5 bis).
+      await runOnceMigration("information-controle-partenaires-2026-11-29", async () => {
+        const { default: User } = await import("./models/User.js");
+        const { default: Notification } = await import("./models/Notification.js");
+        const partenaires = await User.find({ role: "partenaire", isActive: { $ne: false } }).select("_id").lean();
+        if (partenaires.length) await Notification.insertMany(partenaires.map((p) => ({
+          user: p._id, type: "system", titre: "Nouvelles règles de suivi des services",
+          message: "Pour garantir la qualité du service et des commissions : clôture des réservations après la date de fin, validation du client sous 72 h, code de remise à la prise en charge, coordonnées masquées avant confirmation, clients rattachés 12 mois. Détails : conditions partenaires, article 5 bis.",
+          lien: "/conditions-partenaires",
+        })));
       });
 
       await runOnceMigration("grille-commissions-unique-2026-10-27", async () => {
@@ -1117,6 +1133,7 @@ const startServer = async () => {
     startInvoiceReminderScheduler();
     startAvailabilityScheduler();
     startDemoScheduler();
+    startControleScheduler();
 
     const PORT = process.env.PORT || 5001;
 

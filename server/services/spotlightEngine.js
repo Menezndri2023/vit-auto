@@ -50,6 +50,7 @@ import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
 import { MARQUEUR_MONTANT_DOUTEUX } from "../constants/plausibilitePrix.js";
 import SiteContent from "../models/SiteContent.js";
 import { regleEffective } from "./spotlightRules.js";
+import { clauseHorsImpayes } from "./controle/controleCommercial.js";
 
 // ── Places réservées par palier d'abonnement ───────────────────────────────
 // Le nombre progresse avec la formule : c'est la contrepartie visible de
@@ -457,8 +458,12 @@ async function candidats(adaptateur, { country, type, limite }) {
   // fois, plutôt que dans chaque adaptateur — l'oubli d'un adaptateur est
   // exactement le défaut que ce test a trouvé.
   const horsTest = await clauseHorsComptesDeTest(adaptateur.champProprietaire);
+  // Contrôle VIT AUTO (2026-11-29) : un partenaire dont une facture de
+  // commissions a plus de 15 jours de retard sort des vitrines (ses annonces
+  // restent au catalogue). Composé en `$and` avec la clause des comptes de test.
+  const horsImpayes = await clauseHorsImpayes(adaptateur.champProprietaire);
   return adaptateur.modele
-    .find({ ...adaptateur.filtreBase(type), ...clausePays(country), ...(horsTest || {}) })
+    .find({ ...adaptateur.filtreBase(type), ...clausePays(country), $and: [horsTest || {}, horsImpayes || {}] })
     // `$slice: 1` sur les photos, et ce n'est pas une micro-optimisation : les
     // images sont stockées en base64 DANS le document (voir Vehicle.images), ce
     // qui donne des documents de plus d'un mégaoctet. Charger le tableau complet

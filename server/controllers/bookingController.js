@@ -36,6 +36,7 @@ import { isWeatherDependent } from "../constants/activityTypes.js";
 import { convertAmount } from "../services/currencyEngine.js";
 import { issueServiceInvoice } from "./serviceInvoiceController.js";
 import { recordPartnerPayout } from "../utils/commissionLedger.js";
+import { refusSiSuspendu, attribuerClient } from "../services/controle/controleCommercial.js";
 import {
   CLIENT_CANCEL_REASONS, PARTNER_CANCEL_REASONS,
   CLIENT_CANCEL_REASON_CODES, PARTNER_CANCEL_REASON_CODES,
@@ -626,6 +627,7 @@ export const createBooking = async (req, res) => {
       vehicle = await Vehicle.findById(vehicleId);
       if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
       if (vehicle.demo) return res.status(409).json(REFUS_DEMO);
+      { const suspendu = await refusSiSuspendu(vehicle.owner); if (suspendu) return res.status(409).json(suspendu); }
       // `available` est recalculé automatiquement (occupation/pause manuelle,
       // voir syncVehicleAvailability/getVehicleAvailability) sans jamais revérifier
       // `status` — un appel public sur GET /api/vehicles/:id/availability peut donc
@@ -803,6 +805,7 @@ export const createBooking = async (req, res) => {
       driver = await Driver.findById(driverId);
       if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
       if (driver.demo) return res.status(409).json(REFUS_DEMO);
+      { const suspendu = await refusSiSuspendu(driver.owner); if (suspendu) return res.status(409).json(suspendu); }
 
       // ── Éligibilité — même principe que la location (Booking Engine —
       // Éligibilité, 2026-09) : un chauffeur professionnel conduit à la place
@@ -934,6 +937,7 @@ export const createBooking = async (req, res) => {
       activityObj = await Activity.findById(activityId);
       if (!activityObj) return res.status(404).json({ message: "Activité introuvable." });
       if (activityObj.demo) return res.status(409).json(REFUS_DEMO);
+      { const suspendu = await refusSiSuspendu(activityObj.owner); if (suspendu) return res.status(409).json(suspendu); }
       if (activityObj.status !== "approved") {
         return res.status(409).json({ message: "Activité non disponible." });
       }
@@ -1029,6 +1033,7 @@ export const createBooking = async (req, res) => {
       partObj = await SparePart.findById(partId);
       if (!partObj) return res.status(404).json({ message: "Pièce introuvable." });
       if (partObj.demo) return res.status(409).json(REFUS_DEMO);
+      { const suspendu = await refusSiSuspendu(partObj.owner); if (suspendu) return res.status(409).json(suspendu); }
       if (partObj.status !== "approved") return res.status(409).json({ message: "Pièce non disponible." });
       if (!partObj.available || partObj.manuallyPaused) return res.status(409).json({ message: "Pièce temporairement indisponible." });
       ownerId = partObj.owner;
@@ -1441,6 +1446,11 @@ export const createBooking = async (req, res) => {
     } else {
       booking = await Booking.create(bookingData);
     }
+
+    // Contrôle VIT AUTO : le client est rattaché 12 mois au partenaire qu'il a
+    // connu par la plateforme (preuve en cas de transaction hors plateforme).
+    attribuerClient({ client: booking.client, _id: booking._id, vehicle: vehicle || null, driver: driver || null, activity: activityObj || null, part: partObj || null })
+      .catch(nonBloquant("bookingController"));
 
     // ── Paiement en ligne optionnel ────────────────────────────────────────────
     // Aucun prestataire de paiement réel n'est branché (pas de vérification de
@@ -5174,4 +5184,22 @@ export const partagerPositionLivraison = async (req, res) => {
     if (err instanceof SuiviError) return res.status(err.status).json({ message: err.message });
     logger.error("partagerPositionLivraison:", err); res.status(500).json({ message: "Erreur serveur." });
   }
+};
+
+
+// ── Contrôle VIT AUTO (2026-11-29) — voir services/controle/controleCommercial.js
+export const repondreControleClient = async (req, res) => {
+  const { repondreClient } = await import("../services/controle/controleCommercial.js");
+  try { const r = await repondreClient({ bookingId: req.params.id, user: req.user, aEuLieu: req.body?.aEuLieu === true }); res.status(r.statut).json({ message: r.message }); }
+  catch (err) { logger.error("repondreControleClient:", err); res.status(500).json({ message: "Erreur serveur." }); }
+};
+export const lireCodeRemise = async (req, res) => {
+  const { codeRemisePourClient } = await import("../services/controle/controleCommercial.js");
+  try { const r = await codeRemisePourClient({ bookingId: req.params.id, user: req.user }); res.status(r.statut).json(r.statut === 200 ? { code: r.code, confirmeLe: r.confirmeLe } : { message: r.message }); }
+  catch (err) { logger.error("lireCodeRemise:", err); res.status(500).json({ message: "Erreur serveur." }); }
+};
+export const saisirCodeRemise = async (req, res) => {
+  const { confirmerRemise } = await import("../services/controle/controleCommercial.js");
+  try { const r = await confirmerRemise({ bookingId: req.params.id, user: req.user, code: req.body?.code }); res.status(r.statut).json({ message: r.message, confirmeLe: r.confirmeLe || null }); }
+  catch (err) { logger.error("saisirCodeRemise:", err); res.status(500).json({ message: "Erreur serveur." }); }
 };

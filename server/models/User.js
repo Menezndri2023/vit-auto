@@ -2,6 +2,15 @@ import mongoose from "mongoose";
 import { ACTIVITIES, ENTITY_TYPES, entityTypeToSellerType } from "../constants/partnerTaxonomy.js";
 
 const userSchema = new mongoose.Schema({
+  // Contrôle VIT AUTO (2026-11-29) : décidée par l'administration seulement
+  // (jamais automatique), p. ex. pour impayé. Les annonces restent visibles,
+  // les NOUVELLES réservations sont refusées avec un message clair.
+  suspensionReservations: {
+    active: { type: Boolean, default: false },
+    motif:  { type: String, default: null, maxlength: 300 },
+    le:     { type: Date, default: null },
+    par:    { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+  },
   firstName:  { type: String, required: true, trim: true },
   lastName:   { type: String, required: true, trim: true },
   // Vérification d'âge à l'inscription (ajoutée 2026-07-16) — les comptes créés

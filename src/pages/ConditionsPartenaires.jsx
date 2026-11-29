@@ -54,7 +54,7 @@ export default function ConditionsPartenaires() {
           Conditions Générales Partenaires
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          En vigueur depuis le 1er Janvier 2026 · mise à jour le 27 octobre 2026 · VIT AUTO · vit-auto.com
+          En vigueur depuis le 1er Janvier 2026 · mise à jour le 29 novembre 2026 · VIT AUTO · vit-auto.com
         </p>
       </div>
 
@@ -163,6 +163,21 @@ export default function ConditionsPartenaires() {
           publication n'est exigé pour la mise en vente. Le contournement du parcours (coordonnées obtenues via
           VIT AUTO puis vente non déclarée) constitue un manquement au sens de l'article 3.
         </p>
+      </Art>
+
+      <Art n="5 bis" title="Contrôle des services et des commissions">
+        <p>
+          Le client règle le partenaire directement : la commission de VIT AUTO naît de la trace du service rendu.
+          Pour chaque demande reçue par la plateforme :
+        </p>
+        <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
+          <Li><strong>Clôture :</strong> le partenaire enregistre la transaction (montant réel) à la fin du service. 24 h après la fin prévue, VIT AUTO lui demande de clôturer et demande au client si le service a eu lieu. Si le client le confirme et que rien n'est enregistré dans les 72 h, la réservation est clôturée sur le montant réservé et la commission correspondante est due.</Li>
+          <Li><strong>Validation :</strong> le client valide ou conteste le montant déclaré ; sans réponse de sa part sous 72 h, le montant est réputé validé.</Li>
+          <Li><strong>Code de remise :</strong> le client présente un code à 6 chiffres que le partenaire saisit à la prise en charge ; il date le début du service.</Li>
+          <Li><strong>Clients apportés :</strong> un client qui a fait une demande à un partenaire par VIT AUTO lui reste rattaché pendant 12 mois à compter de sa dernière demande. Une transaction conclue avec ce client hors de la plateforme pendant cette période, dès lors qu'elle est établie, donne lieu à la commission applicable au service concerné.</Li>
+          <Li><strong>Messagerie :</strong> avant la confirmation d'une réservation, les coordonnées (téléphone, e-mail, liens de messagerie) sont masquées.</Li>
+          <Li><strong>Factures impayées :</strong> une facture de commissions en retard de plus de 15 jours retire les annonces du partenaire des sélections mises en avant ; au-delà, VIT AUTO peut, après en avoir informé le partenaire, suspendre les nouvelles réservations jusqu'au règlement (les annonces restent visibles).</Li>
+        </ul>
       </Art>
 
       <Art n="6" title="Programme Partenaire Fondateur">
