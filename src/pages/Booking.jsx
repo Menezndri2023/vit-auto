@@ -16,6 +16,7 @@ import DeliveryMapPicker from "../components/DeliveryMapPicker/DeliveryMapPicker
 import { especesUniquement } from "../constants/paiement";
 import styles from "./Booking.module.css";
 import { initierPaiement } from "../utils/initierPaiement.js";
+import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 
 /* ── Constantes financières (USD — voir PricingConfig.serviceFee/rentalOptions
    côté serveur ; ceci n'est qu'un aperçu client avant soumission, le serveur
@@ -838,6 +839,15 @@ export default function Booking() {
       ? PAYMENT_METHODS.filter((pm) => allowedPaymentMethods.includes(pm.value))
       : PAYMENT_METHODS
   ).filter((pm) => paiementEnLigne || !METHODES_EN_LIGNE.includes(pm.value));
+
+  // Annonce de démonstration : jamais réservable (refus serveur ANNONCE_DEMONSTRATION).
+  if (vehicle?.demo) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.content}><BandeauDemo /></div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>

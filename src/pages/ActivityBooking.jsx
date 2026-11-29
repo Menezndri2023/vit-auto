@@ -12,6 +12,7 @@ import styles from "./Booking.module.css";
 import { especesUniquement, MESSAGE_ESPECES } from "../constants/paiement";
 import dbStyles from "./DriverBooking.module.css";
 import { initierPaiement } from "../utils/initierPaiement.js";
+import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 
 // Mêmes moyens de paiement que DriverBooking.jsx/Booking.jsx (voir Checkout.jsx).
 const METHOD_LABELS = {
@@ -251,6 +252,16 @@ const ActivityBooking = () => {
       setSubmitting(false);
     }
   };
+
+  // Annonce de démonstration : explication, aucun formulaire (le serveur
+  // refuserait de toute façon : ANNONCE_DEMONSTRATION).
+  if (activity?.demo) {
+    return (
+    <div className={styles.content} style={{ maxWidth: 640, margin: "32px auto" }}>
+        <BandeauDemo />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.content} style={{ maxWidth: 640, margin: "32px auto" }}>

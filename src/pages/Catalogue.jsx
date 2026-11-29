@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, Fragment } from "react";
 import { LayoutGrid, KeyRound, Tag, UserRound, Globe, Sailboat, Wrench } from "lucide-react";
+import { BadgeDemo } from "../components/BadgeDemo/BadgeDemo";
 import { useSearchParams, Link } from "react-router-dom";
 import VehicleCard from "../components/VehicleCard/VehicleCard";
 import AdBanner from "../components/AdBanner/AdBanner";
@@ -147,6 +148,7 @@ export function DriverCard({ d }) {
         }
       </div>
       <div className={styles.ieCardBody}>
+        {d.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
         <strong className={styles.ieCardTitle}>{d.firstName} {d.lastName}</strong>
         <span className={styles.ieCardMeta}>
           {d.title || t("catalogue.driverDefaultTitle")} · {t("catalogue.driverExperience", { n: d.experience || 0 })}
@@ -175,7 +177,8 @@ export function DriverCard({ d }) {
               </div>
             )}
           </div>
-          <Link to={`/driver-booking/${d._id}`} className={styles.ieCardLink}>{t("catalogue.hireDriver")}</Link>
+          {d.demo ? <span className={styles.ieCardLink} aria-disabled="true" style={{ opacity: .6 }}>{t("demo.nonReservable")}</span>
+            : <Link to={`/driver-booking/${d._id}`} className={styles.ieCardLink}>{t("catalogue.hireDriver")}</Link>}
         </div>
       </div>
     </div>
@@ -197,6 +200,7 @@ export function ActivityCard({ a }) {
         {a.essaiDisponible && <div className={styles.ieCardIncoterm}>{t("catalogue.trialAvailableBadge")}</div>}
       </div>
       <div className={styles.ieCardBody}>
+        {a.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
         <strong className={styles.ieCardTitle}>{a.title}</strong>
         <span className={styles.ieCardMeta}>
           📍 {a.ville || "—"}
@@ -212,7 +216,8 @@ export function ActivityCard({ a }) {
               <PriceTag amountUSD={a.price} pinnedCurrency={a.currency} enteredAmount={a.priceEntered} enteredCurrency={a.priceEntryCurrency} suffix={suffix} />
             </div>
           </div>
-          <Link to={`/activity-booking/${a._id}`} className={styles.ieCardLink}>{t("catalogue.bookActivity")}</Link>
+          {a.demo ? <span className={styles.ieCardLink} aria-disabled="true" style={{ opacity: .6 }}>{t("demo.nonReservable")}</span>
+            : <Link to={`/activity-booking/${a._id}`} className={styles.ieCardLink}>{t("catalogue.bookActivity")}</Link>}
         </div>
       </div>
     </div>
@@ -234,6 +239,7 @@ export function PartCard({ p }) {
         <div className={styles.ieCardIncoterm}>{isImport ? t("catalogue.partImport") : t("catalogue.partDirect")}</div>
       </div>
       <div className={styles.ieCardBody}>
+        {p.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
         <strong className={styles.ieCardTitle}>{p.title}</strong>
         <span className={styles.ieCardMeta}>
           {PART_CONDITION_LABELS[p.condition] || p.condition}
@@ -254,7 +260,8 @@ export function PartCard({ p }) {
               <PriceTag amountUSD={p.price} pinnedCurrency={p.currency} enteredAmount={p.priceEntered} enteredCurrency={p.priceEntryCurrency} />
             </div>
           </div>
-          <Link to={`/part/${p._id}`} className={styles.ieCardLink}>{t("catalogue.orderPart")}</Link>
+          {p.demo ? <span className={styles.ieCardLink} aria-disabled="true" style={{ opacity: .6 }}>{t("demo.nonReservable")}</span>
+            : <Link to={`/part/${p._id}`} className={styles.ieCardLink}>{t("catalogue.orderPart")}</Link>}
         </div>
       </div>
     </div>

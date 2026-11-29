@@ -9,6 +9,7 @@ import { optimizedImageUrl } from "../../utils/imageOptim";
 import { Users, Cog, Fuel, Star, MapPin, Tag, Car, BadgeCheck } from "lucide-react";
 import styles from "./VehicleCard.module.css";
 import { useI18n } from "../../context/I18nContext";
+import { BadgeDemo } from "../BadgeDemo/BadgeDemo";
 
 const VehicleCard = React.memo(({ car, compact }) => {
   const { t } = useI18n();
@@ -112,9 +113,11 @@ const VehicleCard = React.memo(({ car, compact }) => {
           <span className={`${styles.badge} ${(car.mode === "Acheter" || car.listingType === "vente") ? styles.sale : styles.location}`}>
             {t((car.mode === "Acheter" || car.listingType === "vente") ? "card.badgeSale" : "card.badgeRent")}
           </span>
-          <span className={`${styles.badge} ${car.available ? styles.available : styles.reserve}`}>
-            {t(car.available ? "card.available" : "card.booked")}
-          </span>
+          {car.demo ? <BadgeDemo /> : (
+            <span className={`${styles.badge} ${car.available ? styles.available : styles.reserve}`}>
+              {t(car.available ? "card.available" : "card.booked")}
+            </span>
+          )}
           {/* Badge COURT : le libellé du partenaire (« Tarif semaine : 900 €
               les 7 jours »), en capitales espacées, recouvrait la photo
               entière (2026-09-16). Il descend sous le prix, dans le bloc info. */}
@@ -239,8 +242,8 @@ const VehicleCard = React.memo(({ car, compact }) => {
         >
           {t("card.details")}
         </button>
-        <button onClick={() => navigate(`/booking/${car._id || car.id}`)}>
-          {t((car.mode === "Acheter" || car.listingType === "vente") ? "card.freeTestDrive" : "card.book")}
+        <button onClick={() => navigate(`/booking/${car._id || car.id}`)} disabled={!!car.demo} title={car.demo ? t("demo.infobulle") : undefined}>
+          {car.demo ? t("demo.nonReservable") : t((car.mode === "Acheter" || car.listingType === "vente") ? "card.freeTestDrive" : "card.book")}
         </button>
       </div>
     </div>

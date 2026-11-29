@@ -8,6 +8,7 @@ import PriceTag from "../components/PriceTag/PriceTag";
 import styles from "./Booking.module.css";
 import dbStyles from "./DriverBooking.module.css";
 import { MESSAGE_ESPECES } from "../constants/paiement";
+import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 
 const DriverBooking = () => {
   const { id } = useParams();
@@ -173,6 +174,16 @@ const DriverBooking = () => {
       setSubmitting(false);
     }
   };
+
+  // Annonce de démonstration : explication, aucun formulaire (le serveur
+  // refuserait de toute façon : ANNONCE_DEMONSTRATION).
+  if (driver?.demo) {
+    return (
+    <div className={styles.content} style={{ maxWidth: 640, margin: "32px auto" }}>
+        <BandeauDemo />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.content} style={{ maxWidth: 640, margin: "32px auto" }}>

@@ -60,11 +60,11 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
   // ── Offres publiées ET disponibles (hors comptes de test) ─────────────────
   const horsTest = (champ) => (test.length ? { [champ]: { $nin: test } } : {});
   const [vehLoc, vehVente, chauffeurs, activites, pieces, annoncesExport] = await Promise.all([
-    Vehicle.countDocuments({ ...horsTest("owner"), status: "approved", available: true, manuallyPaused: { $ne: true }, type: "location" }),
-    Vehicle.countDocuments({ ...horsTest("owner"), status: "approved", available: true, manuallyPaused: { $ne: true }, type: "vente" }),
-    Driver.countDocuments({ ...horsTest("owner"), status: "approved" }),
-    Activity.countDocuments({ ...horsTest("owner"), status: "approved", available: true, manuallyPaused: { $ne: true } }),
-    SparePart.countDocuments({ ...horsTest("owner"), status: "approved", available: true, manuallyPaused: { $ne: true } }),
+    Vehicle.countDocuments({ ...horsTest("owner"), demo: { $ne: true }, status: "approved", available: true, manuallyPaused: { $ne: true }, type: "location" }),
+    Vehicle.countDocuments({ ...horsTest("owner"), demo: { $ne: true }, status: "approved", available: true, manuallyPaused: { $ne: true }, type: "vente" }),
+    Driver.countDocuments({ ...horsTest("owner"), demo: { $ne: true }, status: "approved" }),
+    Activity.countDocuments({ ...horsTest("owner"), demo: { $ne: true }, status: "approved", available: true, manuallyPaused: { $ne: true } }),
+    SparePart.countDocuments({ ...horsTest("owner"), demo: { $ne: true }, status: "approved", available: true, manuallyPaused: { $ne: true } }),
     ImportExportListing.countDocuments({ ...horsTest("partner"), status: "approved" }),
   ]);
 

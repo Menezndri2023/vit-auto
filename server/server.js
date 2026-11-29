@@ -26,6 +26,8 @@ import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
 import { startCommunicationHealthScheduler } from "./utils/communicationHealthCheck.js";
 import { startAccountHealthScheduler } from "./utils/accountHealthCheck.js";
 import { startInvoiceReminderScheduler } from "./services/finance/relancesFactures.js";
+import { startAvailabilityScheduler } from "./services/disponibiliteVehicules.js";
+import { startDemoScheduler } from "./services/demo/annoncesDemo.js";
 
 import authRoutes          from "./routes/auth.js";
 import vehicleRoutes       from "./routes/vehicles.js";
@@ -710,6 +712,15 @@ async function runStartupMigrations() {
         await reprendreHistorique();
       });
 
+      // Annonces de démonstration (exploitant, 2026-11-29) : celles du compte de
+      // vérification Apple marquées, puis une démonstration par pays actif et
+      // par service sans annonce réelle.
+      await runOnceMigration("annonces-demo-2026-11-29", async () => {
+        const { marquerCompteRevue, semerDemos } = await import("./services/demo/annoncesDemo.js");
+        await marquerCompteRevue();
+        await semerDemos();
+      });
+
       await runOnceMigration("grille-commissions-unique-2026-10-27", async () => {
         const { appliquerGrilleUnique } = await import("./scripts/setCommissionRates.mjs");
         await appliquerGrilleUnique();
@@ -1104,6 +1115,8 @@ const startServer = async () => {
     // ── Relance automatique des profils/comptes incomplets (tous rôles) ──
     startAccountHealthScheduler();
     startInvoiceReminderScheduler();
+    startAvailabilityScheduler();
+    startDemoScheduler();
 
     const PORT = process.env.PORT || 5001;
 

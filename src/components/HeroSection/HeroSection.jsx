@@ -53,47 +53,13 @@ function buildStats(stats, t) {
 // vérité de la plateforme, voir server/scripts/migrate-vehicle-booking-to-usd.mjs)
 // convertis dans la devise du visiteur au rendu, comme les vrais véhicules
 // (voir vehicleToSlide ci-dessous) — jamais un libellé figé en FCFA/EUR.
+// Diapositive de repli (vitrine vide ou en chargement). Jusqu'au 2026-11-29,
+// trois FAUSSES annonces étaient écrites ici (« Toyota Land Cruiser V8 2024 —
+// VIT AUTO Côte d'Ivoire », photos Unsplash, prix inventés) et s'affichaient
+// à tout visiteur dont le pays n'avait pas de sélection. Désormais : une
+// diapositive neutre, sans prix ni partenaire, qui renvoie au catalogue.
 const DEFAULT_SLIDES = [
-  {
-    img:      "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=1200&q=80&auto=format&fit=crop&fm=webp",
-    name:     "Toyota Land Cruiser V8 2024",
-    type:     "SUV Premium",
-    city:     "Abidjan",
-    fuel:     "Diesel",
-    partner:  "VIT AUTO Côte d'Ivoire",
-    priceUSD: 125,
-    isSale:   false,
-  },
-  {
-    img:      "https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1200&q=80&auto=format&fit=crop&fm=webp",
-    name:     "Mercedes-Benz Classe E 2023",
-    type:     "Berline Executive",
-    city:     "Abidjan",
-    fuel:     "Diesel",
-    partner:  "VIT AUTO Premium",
-    priceUSD: 92,
-    isSale:   false,
-  },
-  {
-    img:      "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=1200&q=80&auto=format&fit=crop&fm=webp",
-    name:     "BMW X5 2022 — Import Allemagne",
-    type:     "SUV Import",
-    city:     "Abidjan · Livraison 45j",
-    fuel:     "Essence",
-    partner:  "VIT AUTO Import/Export",
-    priceUSD: 20000,
-    isSale:   true,
-  },
-  {
-    img:      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200&q=80&auto=format&fit=crop&fm=webp",
-    name:     "Hyundai Tucson 2023",
-    type:     "SUV — Vente / Leasing",
-    city:     "Abidjan",
-    fuel:     "Hybride",
-    partner:  "VIT AUTO Vente",
-    priceUSD: 28000,
-    isSale:   true,
-  },
+  { img: "/demo/location.svg", name: "", type: "", city: "", fuel: "", partner: "", priceUSD: null, isSale: false, generique: true },
 ];
 
 export default function HeroSection() {
@@ -135,9 +101,8 @@ export default function HeroSection() {
   }, []);
 
   const defaultSlides = useMemo(() => DEFAULT_SLIDES.map((s) => ({
-    ...s,
-    price: `${fmt(s.priceUSD)}${s.isSale ? "" : " / jour"}`,
-  })), [fmt]);
+    ...s, name: t("hero.slideGenerique"), price: "",
+  })), [t]);
 
   // Un élément de vitrine → une diapositive. Le prix suit la devise épinglée
   // de l'annonce (montant saisi si la devise correspond), sinon celle du visiteur.
@@ -254,9 +219,11 @@ export default function HeroSection() {
 
           {/* Infos toujours visibles */}
           <div className={styles.spotOverlay}>
-            <p className={styles.spotPublisher}>
-              <span>🏢</span> {t("hero.publishedBy")} <strong>{slide.partner}</strong>
-            </p>
+            {!slide.generique && (
+              <p className={styles.spotPublisher}>
+                <span>🏢</span> {t("hero.publishedBy")} <strong>{slide.partner}</strong>
+              </p>
+            )}
             <h3 className={styles.spotName}>{slide.name}</h3>
             <div className={styles.spotTags}>
               {slide.type && <span>{slide.type}</span>}
@@ -265,6 +232,11 @@ export default function HeroSection() {
             </div>
             <div className={styles.spotFooter}>
               <span className={styles.spotPrice}>{slide.price}</span>
+              {slide.generique && (
+                <button type="button" className={styles.spotCta} onClick={() => navigate("/catalogue")}>
+                  {t("hero.voirCatalogue")}
+                </button>
+              )}
               {slide.vid && (
                 <button
                   type="button"

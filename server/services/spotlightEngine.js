@@ -211,7 +211,7 @@ const ADAPTATEURS = {
     supporteBoost: true,
     champs: "title type marque modele annee ville country pricePerDay priceForSale currency images vues noteMoyenne nombreAvis description updatedAt owner featured sponsoredUntil boostLevel carburant vehicleType business pricePerDayEntered priceForSaleEntered priceEntryCurrency",
     filtreBase: (type) => ({
-      status: "approved", available: true,
+      status: "approved", available: true, demo: { $ne: true }, // jamais une démonstration en vitrine
       // Une annonce dont le moteur de validation a signalé un montant douteux
       // n'entre pas en vitrine, même approuvée. L'avertissement n'est pas
       // bloquant et a déjà été ignoré à l'approbation : une Changan à 6 110 USD
@@ -272,7 +272,7 @@ const ADAPTATEURS = {
     champProprietaire: "owner",
     supporteEpinglage: true,
     champs: "title activityType ville country price priceUnit currency durationMinutes capacity images thumbnail vues noteMoyenne nombreAvis description updatedAt owner featured",
-    filtreBase: () => ({ status: "approved", available: true }),
+    filtreBase: () => ({ status: "approved", available: true, demo: { $ne: true } }),
     profil: (d, sig) => ({
       // Une activité peut n'avoir qu'une vignette : la compter comme photo
       // évite de pénaliser une fiche pourtant illustrée.
@@ -351,7 +351,7 @@ const ADAPTATEURS = {
           vendor: { $in: ids }, plan: { $ne: "free" },
           "planDetails.isActive": true, "planDetails.endDate": { $gt: maintenant },
         }),
-        Vehicle.distinct("owner", { owner: { $in: ids }, status: "approved", available: true }),
+        Vehicle.distinct("owner", { owner: { $in: ids }, status: "approved", available: true, demo: { $ne: true } }),
       ]);
       const slugs = new Map(showrooms.filter((sh) => sh.slug).map((sh) => [String(sh.partnerId), sh.slug]));
       const publiants = new Set(avecAnnonces.map(String));
@@ -485,7 +485,7 @@ async function signaux(source, docs, adaptateur) {
   if (source === "partenaires") {
     const ids = docs.map((d) => d._id);
     const agg = await Vehicle.aggregate([
-      { $match: { owner: { $in: ids }, status: "approved" } },
+      { $match: { owner: { $in: ids }, status: "approved", demo: { $ne: true } } },
       // Projection AVANT le regroupement : sans elle, chaque document — photos
       // base64 comprises — traverse le pipeline pour n'en tirer que cinq
       // nombres.

@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import logger from "../utils/logger.js";
 import { avecRepliMondial } from "../utils/repliMondial.js";
 import SparePart from "../models/SparePart.js";
+import { appliquerRegleDemo } from "../services/demo/regleDemo.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import Notification from "../models/Notification.js";
 import PartnerVerification from "../models/PartnerVerification.js";
@@ -345,6 +346,7 @@ export const getParts = async (req, res) => {
 
     // Repli mondial : aucune pièce livrable dans le pays du visiteur → l'offre
     // internationale entière (voir utils/repliMondial.js).
+    Object.assign(filter, await appliquerRegleDemo(SparePart, filter));
     const { resultat: parts } = await avecRepliMondial(filter, clePays, (f) =>
       SparePart.find(f)
         .sort({ noteMoyenne: -1, createdAt: -1 })

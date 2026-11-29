@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import logger from "../utils/logger.js";
 import { avecRepliMondial } from "../utils/repliMondial.js";
 import Activity from "../models/Activity.js";
+import { appliquerRegleDemo } from "../services/demo/regleDemo.js";
 import User from "../models/User.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import Notification from "../models/Notification.js";
@@ -237,6 +238,7 @@ export const getActivities = async (req, res) => {
 
     // Repli mondial : aucune activité dans le pays du visiteur → l'offre
     // internationale entière, jamais une page vide (voir utils/repliMondial.js).
+    Object.assign(filter, await appliquerRegleDemo(Activity, filter));
     const { resultat: activities } = await avecRepliMondial(filter, clePays, (f) =>
       Activity.find(f)
         .sort({ noteMoyenne: -1, createdAt: -1 })

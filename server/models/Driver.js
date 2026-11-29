@@ -23,6 +23,12 @@ const driverSchema = new mongoose.Schema({
 
   // ── Titre de l'annonce ────────────────────────────────────
   title:       { type: String, required: true, trim: true },
+  // Annonce de DÉMONSTRATION (exploitant, 2026-11-29) : illustre un service
+  // dans un pays qui n'a pas encore d'annonce réelle. Badge « Démonstration »,
+  // jamais réservable, jamais comptée (statistiques, pays couverts, vitrines),
+  // et masquée dès qu'une annonce réelle du même service existe dans ce pays.
+  // Voir services/demo/annoncesDemo.js.
+  demo:        { type: Boolean, default: false, index: true },
   description: { type: String, trim: true },
 
   // ── Tarification (stockage toujours en USD — voir

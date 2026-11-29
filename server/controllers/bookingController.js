@@ -159,6 +159,9 @@ export function emitBookingUpdate(booking, eventName = "booking_updated", extra 
   io.to("admins").emit(eventName, payload);
 }
 
+// Annonce de démonstration (2026-11-29) : jamais réservable.
+const REFUS_DEMO = { code: "ANNONCE_DEMONSTRATION", message: "Annonce de démonstration : elle montre à quoi ressemblera ce service, elle ne se réserve pas. Les annonces réelles apparaissent dès qu'un partenaire publie." };
+
 // ── Mettre à jour la disponibilité d'un véhicule après un changement de statut
 // Exportée pour vehicleController.js : un partenaire n'avait jusqu'ici AUCUN
 // moyen de retirer manuellement un véhicule de la disponibilité (ex. en
@@ -168,21 +171,10 @@ export function emitBookingUpdate(booking, eventName = "booking_updated", extra 
 export async function syncVehicleAvailability(vehicleId) {
   if (!vehicleId) return;
   try {
-    const activeStatuses = [
-      "pending", "confirmed", "preparing", "ready", "in_progress",
-      "client_arrived", "driver_arrived", "transaction_concluded", "waiting_client_validation",
-    ];
-    const today    = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today.getTime() + 86400000);
-
+    // Règle commune avec le planificateur horaire (services/disponibiliteVehicules.js).
+    const { filtreOccupationDuJour } = await import("../services/disponibiliteVehicules.js");
     const [hasActiveBooking, vehicle] = await Promise.all([
-      Booking.exists({
-        vehicle: vehicleId,
-        status:  { $in: activeStatuses },
-        "location.startDate": { $lt: tomorrow },
-        "location.endDate":   { $gt: today },
-      }),
+      Booking.exists({ vehicle: vehicleId, ...filtreOccupationDuJour() }),
       Vehicle.findById(vehicleId).select("manuallyPaused status"),
     ]);
     // Un véhicule vendu (voir markVehicleSoldIfApplicable) ne doit plus jamais
@@ -633,6 +625,7 @@ export const createBooking = async (req, res) => {
       if (!vehicleId) return res.status(400).json({ message: "vehicleId requis." });
       vehicle = await Vehicle.findById(vehicleId);
       if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
+      if (vehicle.demo) return res.status(409).json(REFUS_DEMO);
       // `available` est recalculé automatiquement (occupation/pause manuelle,
       // voir syncVehicleAvailability/getVehicleAvailability) sans jamais revérifier
       // `status` — un appel public sur GET /api/vehicles/:id/availability peut donc
@@ -809,6 +802,7 @@ export const createBooking = async (req, res) => {
       if (!driverId) return res.status(400).json({ message: "driverId requis." });
       driver = await Driver.findById(driverId);
       if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
+      if (driver.demo) return res.status(409).json(REFUS_DEMO);
 
       // ── Éligibilité — même principe que la location (Booking Engine —
       // Éligibilité, 2026-09) : un chauffeur professionnel conduit à la place
@@ -939,6 +933,7 @@ export const createBooking = async (req, res) => {
       if (!activityId) return res.status(400).json({ message: "activityId requis." });
       activityObj = await Activity.findById(activityId);
       if (!activityObj) return res.status(404).json({ message: "Activité introuvable." });
+      if (activityObj.demo) return res.status(409).json(REFUS_DEMO);
       if (activityObj.status !== "approved") {
         return res.status(409).json({ message: "Activité non disponible." });
       }
@@ -1033,6 +1028,7 @@ export const createBooking = async (req, res) => {
       if (!partId) return res.status(400).json({ message: "partId requis." });
       partObj = await SparePart.findById(partId);
       if (!partObj) return res.status(404).json({ message: "Pièce introuvable." });
+      if (partObj.demo) return res.status(409).json(REFUS_DEMO);
       if (partObj.status !== "approved") return res.status(409).json({ message: "Pièce non disponible." });
       if (!partObj.available || partObj.manuallyPaused) return res.status(409).json({ message: "Pièce temporairement indisponible." });
       ownerId = partObj.owner;
@@ -1659,6 +1655,10 @@ export const createBookingsBatch = async (req, res) => {
         const vehicle = await Vehicle.findById(vehicleId);
         if (!vehicle) {
           results.push({ vehicleId, ok: false, message: "Véhicule introuvable." });
+          continue;
+        }
+        if (vehicle.demo) {
+          results.push({ vehicleId, ok: false, message: REFUS_DEMO.message });
           continue;
         }
         // Éligibilité (Booking Engine — Éligibilité, 2026-09) — voir createBooking.

@@ -126,7 +126,7 @@ export async function construireSitemap() {
   ]);
 
   const [vehicules, annoncesIE, showrooms, partenaires] = await Promise.all([
-    Vehicle.find({ status: "approved", available: { $ne: false }, ...(horsTestAnnonces || {}) })
+    Vehicle.find({ status: "approved", available: { $ne: false }, demo: { $ne: true }, ...(horsTestAnnonces || {}) })
       .select("_id updatedAt ville type").lean(),
     ImportExportListing.find({ status: "approved" }).select("_id updatedAt sourceCountry").lean(),
     PartnerShowroom.find({ isPublished: true }).select("slug updatedAt").lean(),

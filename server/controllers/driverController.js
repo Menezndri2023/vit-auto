@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import logger from "../utils/logger.js";
 import { avecRepliMondial } from "../utils/repliMondial.js";
 import Driver from "../models/Driver.js";
+import { appliquerRegleDemo } from "../services/demo/regleDemo.js";
 import { outilOuvert, messageRefus } from "../services/planAccess.js";
 import User from "../models/User.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
@@ -331,6 +332,7 @@ export const getDrivers = async (req, res) => {
     // Driver.js — "consultable par l'employeur potentiel").
     // Repli mondial : aucun chauffeur dans le pays du visiteur → l'offre
     // internationale entière (voir utils/repliMondial.js).
+    Object.assign(filter, await appliquerRegleDemo(Driver, filter));
     const { resultat: drivers } = await avecRepliMondial(filter, clePays, (f) =>
       Driver.find(f)
         .sort({ noteMoyenne: -1, createdAt: -1 })

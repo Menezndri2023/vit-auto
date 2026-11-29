@@ -15,6 +15,7 @@ import TestDriveRequestModal from "../components/TestDriveRequest/TestDriveReque
 import styles from "./VehicleDetails.module.css";
 import { getDisplayRule } from "../utils/promotion";
 import { lienPublicCourant } from "../utils/origineApi.js";
+import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 
 const fmtInspDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null;
 // Les notes d'inspection passent par t() : clé insp.<note> (excellent, bon,
@@ -720,7 +721,8 @@ export default function VehicleDetails() {
 
           {/* Bouton CTA */}
           <div className={styles.ctaBlock}>
-            {vehicle.available !== false ? (
+            {/* Démonstration : explication à la place de toute action. */}
+            {vehicle.demo ? <BandeauDemo /> : vehicle.available !== false ? (
               <>
                 {/* Vente classique : pas d'achat en ligne — VIT AUTO apporte le
                     prospect (demande d'essai), la vente se conclut chez le

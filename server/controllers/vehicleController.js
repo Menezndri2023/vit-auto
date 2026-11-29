@@ -7,6 +7,8 @@ import Driver from "../models/Driver.js";
 import Activity from "../models/Activity.js";
 import SparePart from "../models/SparePart.js";
 import { PAYS_NATIONAL } from "../constants/paysNational.js";
+import { synchroniserDisponibilites } from "../services/disponibiliteVehicules.js";
+import { appliquerRegleDemo } from "../services/demo/regleDemo.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import Booking from "../models/Booking.js";
@@ -471,6 +473,9 @@ export const getVehicles = async (req, res) => {
       const horsTest = await clauseHorsComptesDeTest("owner");
       if (horsTest) filter.$and = [...(filter.$and || []), horsTest];
     }
+
+    // Démonstrations : visibles seulement sans annonce réelle pour ces critères.
+    if (!isAdmin) filter = await appliquerRegleDemo(Vehicle, filter);
 
     const maxLimit  = isAdmin ? 500 : 100;
     const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), maxLimit);
@@ -1540,11 +1545,12 @@ export const getPublicStats = async (req, res) => {
     // affiché est « Véhicules disponibles ». Sans ce filtre, un véhicule
     // réservé ou mis en pause par son partenaire resterait compté comme
     // disponible dès la première réservation.
-    const horsTestOwner = (await clauseHorsComptesDeTest("owner")) || {};
+    // Ni les comptes de test ni les démonstrations ne comptent dans les chiffres publics.
+    const horsTestOwner = { ...((await clauseHorsComptesDeTest("owner")) || {}), demo: { $ne: true } };
     const [vehicles, ieListings, paysVehicules, paysIE, notes, paysChauffeurs, paysActivites, paysPieces] = await Promise.all([
-      Vehicle.countDocuments({ status: "approved", available: true, ...(await clauseHorsComptesDeTest("owner") || {}) }),
+      Vehicle.countDocuments({ status: "approved", available: true, ...horsTestOwner }),
       ImportExportListing.countDocuments({ status: "approved" }),
-      Vehicle.distinct("country", { status: "approved", available: true, ...(await clauseHorsComptesDeTest("owner") || {}) }),
+      Vehicle.distinct("country", { status: "approved", available: true, ...horsTestOwner }),
       ImportExportListing.distinct("sourceCountry", { status: "approved" }),
       Review.aggregate([
         { $match: { visible: true, targetType: { $in: ["vehicle", "driver", "partner"] } } },
@@ -1733,51 +1739,9 @@ export const getVehicleAvailability = async (req, res) => {
 // ══════════════════════════════════════════════════════════════════════════════
 export const syncAllAvailability = async (req, res) => {
   try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today.getTime() + 86400000);
-
-    const activeStatuses = [
-      "pending", "confirmed", "preparing", "ready", "in_progress",
-      "client_arrived", "transaction_concluded", "waiting_client_validation",
-    ];
-
-    // Trouver tous les véhicules location
-    // `status: "approved"` OBLIGATOIRE : sans ce filtre, la synchro recalculait
-    // `available` pour TOUTES les annonces, y compris celles dépubliées par un
-    // refus KYC / une suspension partenaire (unpublishPartnerListings), et les
-    // remettait en location.
-    const vehicles = await Vehicle.find({ type: "location", status: "approved" }).select("_id available manuallyPaused").lean();
-
-    // Pour chaque véhicule, vérifier s'il a un booking actif aujourd'hui
-    const activeBookings = await Booking.find({
-      status:  { $in: activeStatuses },
-      "location.startDate": { $lt: tomorrow },
-      "location.endDate":   { $gt: today },
-    }).select("vehicle -_id").lean();
-
-    const occupiedIds = new Set(activeBookings.map((b) => b.vehicle?.toString()));
-
-    // bulkWrite en un seul aller-retour Mongo au lieu d'un findByIdAndUpdate séquentiel
-    // par véhicule — et on n'écrit que les documents dont la valeur change réellement.
-    // Une pause manuelle (bulkUpdateVehicles) prime toujours sur le calcul par
-    // occupation, sinon cette synchro globale annulerait silencieusement toute
-    // pause partenaire dès qu'aucune réservation active ne couvre le véhicule.
-    const ops = [];
-    for (const v of vehicles) {
-      const shouldBeAvailable = !v.manuallyPaused && !occupiedIds.has(v._id.toString());
-      if (v.available !== shouldBeAvailable) {
-        ops.push({ updateOne: { filter: { _id: v._id }, update: { $set: { available: shouldBeAvailable } } } });
-      }
-    }
-    if (ops.length) await Vehicle.bulkWrite(ops);
-
-    res.json({
-      message: `Synchronisation terminée : ${ops.length} véhicule(s) mis à jour.`,
-      total:    vehicles.length,
-      occupied: occupiedIds.size,
-      updated:  ops.length,
-    });
+    // Même calcul que le planificateur horaire (services/disponibiliteVehicules.js).
+    const r = await synchroniserDisponibilites();
+    res.json({ message: `Synchronisation terminée : ${r.updated} véhicule(s) mis à jour.`, ...r });
   } catch (err) {
     logger.error("syncAllAvailability:", err);
     res.status(500).json({ message: "Erreur serveur." });

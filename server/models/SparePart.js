@@ -15,6 +15,12 @@ const sparePartSchema = new mongoose.Schema({
 
   category:    { type: String, enum: PART_CATEGORIES, required: true },
   title:       { type: String, required: true, trim: true, maxlength: 160 },
+  // Annonce de DÉMONSTRATION (exploitant, 2026-11-29) : illustre un service
+  // dans un pays qui n'a pas encore d'annonce réelle. Badge « Démonstration »,
+  // jamais réservable, jamais comptée (statistiques, pays couverts, vitrines),
+  // et masquée dès qu'une annonce réelle du même service existe dans ce pays.
+  // Voir services/demo/annoncesDemo.js.
+  demo:        { type: Boolean, default: false, index: true },
   description: { type: String, trim: true, maxlength: 4000 },
   // Fabricant de la pièce (Bosch, Valeo, pièce d'origine…) et référence
   // constructeur/OEM — la référence est ce que cherche un garagiste.
