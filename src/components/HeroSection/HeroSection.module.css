@@ -698,3 +698,31 @@
   .originsRow { grid-row: 4; }
   .statsRow   { grid-row: 5; }
 }
+
+
+/* ── Nouvelle direction visuelle (maquette validée le 2026-11-29) ──────────
+   La sélection du moment devient une carte blanche posée sur la photo : nom,
+   lieu et prix lisibles quelle que soit l'image (le texte blanc sur photo
+   dépendait de la luminosité du capot). Placée en fin de fichier à dessein :
+   elle remplace le bandeau sombre sur toutes les largeurs, et ne touche à
+   aucune propriété `display`. */
+.spotCarte {
+  left: 16px;
+  right: 16px;
+  bottom: 40px; /* au-dessus des pastilles du carrousel */
+  padding: 14px 16px;
+  gap: 6px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(15, 27, 63, .18);
+}
+.spotCarte .spotPublisher { color: #64748b; text-shadow: none; }
+.spotCarte .spotPublisher strong { color: #0f1b3f; }
+.spotCarte .spotName { color: #0f1b3f; text-shadow: none; font-size: 1.1rem; font-weight: 800; }
+.spotCarte .spotTags span { background: #f1f5f9; color: #334155; backdrop-filter: none; }
+.spotCarte .spotPrice { color: #e23d1c; text-shadow: none; }
+.spotCarte .spotFooter { margin-top: 2px; }
+@media (max-width: 640px) {
+  /* Pastilles en haut à gauche sur téléphone : la carte peut descendre. */
+  .spotCarte { bottom: 12px; left: 12px; right: 12px; padding: 12px 14px; }
+}

@@ -847,6 +847,8 @@ const Catalogue = () => {
                 ? t("catalogue.resultsCountActivities", { n: activitiesFiltered.length })
                 : isPartsMode
                 ? t("catalogue.resultsCountParts", { n: partsFiltered.length })
+                : catalogCountry && catalogCountry !== COUNTRY_INTERNATIONAL
+                ? `${t("catalogue.resultsCountVehicles", { n: filtered.length })} · ${WORLD_COUNTRIES.find((c) => c.code === catalogCountry)?.name || catalogCountry}`
                 : t("catalogue.resultsCountVehicles", { n: filtered.length })
               }
             </span>
@@ -1074,7 +1076,7 @@ const Catalogue = () => {
               ) : (
                 filtered.map((car, i) => (
                   <Fragment key={car._id || car.id}>
-                    <VehicleCard car={car} />
+                    <VehicleCard car={car} enLigneMobile />
                     {/* Insérée une seule fois, à mi-liste, et seulement si la
                         liste est assez longue pour que ce ne soit pas une
                         coupure arbitraire près du premier résultat. */}

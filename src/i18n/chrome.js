@@ -21,13 +21,13 @@ export default {
   "nav.mainNav":      { fr: "Navigation principale", en: "Main navigation", ar: "التنقل الرئيسي", es: "Navegación principal", zh: "主导航" },
 
   // ─── Héros de la page d'accueil ───────────────────────────────────────────
-  "hero.fromAnywhere": { fr: "partout au Maroc", en: "anywhere in Morocco", ar: "في كل أنحاء المغرب", es: "en todo Marruecos", zh: "遍及摩洛哥" },
+  "hero.fromAnywhere": { fr: "au Maroc", en: "in Morocco", ar: "في المغرب", es: "en Marruecos", zh: "在摩洛哥" },
   "hero.desc": {
-    fr: "Location, vente, chauffeur et import depuis la Chine, Dubaï ou l'Europe — VIT AUTO réunit loueurs, vendeurs et acheteurs partout au Maroc. Livraison à votre adresse selon le partenaire, reçu numérique, paiement sécurisé.",
-    en: "Rental, sales, chauffeurs and imports from China, Dubai or Europe — VIT AUTO brings renters, sellers and buyers together across Morocco. Delivery to your address where the partner offers it, digital receipt, secure payment.",
-    ar: "تأجير وبيع وسائق واستيراد من الصين أو دبي أو أوروبا — تجمع VIT AUTO المؤجّرين والبائعين والمشترين في كل أنحاء المغرب. توصيل إلى عنوانك حسب الشريك، إيصال رقمي، دفع آمن.",
-    es: "Alquiler, venta, chófer e importación desde China, Dubái o Europa — VIT AUTO reúne a arrendadores, vendedores y compradores en todo Marruecos. Entrega a tu dirección según el socio, recibo digital, pago seguro.",
-    zh: "租车、售车、司机服务，以及从中国、迪拜或欧洲进口——VIT AUTO 汇聚摩洛哥各地的租车方、卖家与买家。视合作伙伴提供送车上门、电子收据、安全支付。",
+    fr: "Des loueurs, vendeurs et chauffeurs vérifiés de Casablanca à Tanger, et l'import depuis la Chine, Dubaï ou l'Europe. Vous réglez le partenaire directement.",
+    en: "Verified rental agencies, sellers and drivers from Casablanca to Tangier, plus imports from China, Dubai or Europe. You pay the partner directly.",
+    ar: "مؤجّرون وبائعون وسائقون موثّقون من الدار البيضاء إلى طنجة، والاستيراد من الصين أو دبي أو أوروبا. تدفع للشريك مباشرة.",
+    es: "Arrendadores, vendedores y chóferes verificados de Casablanca a Tánger, e importación desde China, Dubái o Europa. Pagas directamente al socio.",
+    zh: "从卡萨布兰卡到丹吉尔的认证租车商、卖家和司机，以及来自中国、迪拜或欧洲的进口服务。您直接向合作伙伴付款。",
   },
   "hero.slideGenerique": { fr: "Les offres de nos partenaires", en: "Our partners' offers", ar: "عروض شركائنا", es: "Las ofertas de nuestros socios", zh: "合作伙伴的报价" },
   "hero.voirCatalogue": { fr: "Voir le catalogue →", en: "See the catalogue →", ar: "عرض الكتالوج ←", es: "Ver el catálogo →", zh: "查看目录 →" },
@@ -44,7 +44,7 @@ export default {
   "hero.nowSelection":  { fr: "🟢 Sélection du moment", en: "🟢 Picked right now", ar: "🟢 اختيار اللحظة", es: "🟢 Selección del momento", zh: "🟢 当下精选" },
 
   "hero.intlBadge":  { fr: "La plateforme automobile du Maroc", en: "Morocco's automotive platform", ar: "منصة السيارات في المغرب", es: "La plataforma automovilística de Marruecos", zh: "摩洛哥汽车平台" },
-  "hero.h1a":        { fr: "Achetez, louez, importez", en: "Buy, rent, import", ar: "اشترِ، استأجر، استورد", es: "Compra, alquila, importa", zh: "购车、租车、进口" },
+  "hero.h1a":        { fr: "Louez, achetez, importez", en: "Rent, buy, import", ar: "استأجر، اشترِ، استورد", es: "Alquila, compra, importa", zh: "租车、购车、进口" },
   "hero.partnerFallback": { fr: "Partenaire VIT AUTO", en: "VIT AUTO partner", ar: "شريك VIT AUTO", es: "Socio VIT AUTO", zh: "VIT AUTO 合作伙伴" },
   // ─── Pays des contenus (2026-10-09) ────────────────────────────────────────
   "pays.offresPour":       { fr: "Offres affichées pour :", en: "Showing offers for:", ar: "العروض المعروضة لـ:", es: "Ofertas mostradas para:", zh: "显示以下国家的优惠：" },

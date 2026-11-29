@@ -136,3 +136,25 @@ catalogue, mobile et ordinateur) pour que vous la validiez.
 
 Restent pour une prochaine passe de design : les émojis des filtres latéraux (💰 ✨ ⛽ ⚙️) et des
 pages Services/Import, à traiter avec le socle visuel commun.
+
+## 9. Fait le 29/11 (3ᵉ passe : démonstrations, livraison, disponibilité, maquette)
+
+- **Annonces de démonstration** (`server/services/demo/`) : une par service (location, vente, chauffeur,
+  activité, pièce) et par pays actif sans annonce réelle, publiées par « VIT AUTO — Démonstration »
+  avec une illustration neutre (`public/demo/`). Badge « Démonstration », jamais réservables (409
+  `ANNONCE_DEMONSTRATION`), jamais comptées ni en vitrine ni dans le plan du site ; masquées dès
+  qu'une annonce réelle répond à la même recherche, supprimées chaque jour pour un pays/service qui a
+  désormais des annonces réelles. Les annonces du compte de vérification Apple sont marquées
+  démonstration. Les trois fausses diapositives écrites en dur sur l'accueil (« Toyota Land Cruiser
+  — VIT AUTO Côte d'Ivoire ») sont supprimées.
+- **Disponibilité des véhicules** : recalculée toutes les heures selon les dates de location (avant :
+  seulement quand une réservation changeait d'état). Règle unique, pause manuelle respectée, véhicule
+  vendu jamais remis en ligne.
+- **Livraison** (location livrée, pièce) : suivi en direct — étapes identiques client/partenaire,
+  partage de la position du livreur pendant le trajet, carte, distance, arrivée estimée, itinéraire
+  Google Maps/Waze ; position effacée à la remise. Le statut de livraison suit désormais toujours la
+  réservation (« En route » depuis le tableau de bord le laissait « confirmée »).
+- **Importation** : suivi résumé en 5 phases, avancement de la traversée, liens de suivi du navire et
+  du conteneur.
+- **Maquette appliquée** : titre et texte de l'accueil, sélection du moment en carte blanche lisible,
+  catalogue mobile en cartes horizontales, nombre d'annonces avec le pays.

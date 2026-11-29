@@ -581,3 +581,25 @@
 @media (hover: none) and (pointer: coarse) {
   .imgArrow { opacity: 1; width: 40px; height: 40px; }
 }
+
+
+/* ── Nouvelle direction visuelle (maquette validée le 2026-11-29) ──────────
+   Catalogue sur téléphone : une annonce par ligne, photo à gauche, nom,
+   caractéristiques, prix et réservation à droite — plus de colonnes de
+   160 px où le prix et les boutons se serraient. Uniquement là où la carte
+   le demande (Catalogue) : le carrousel de l'accueil (`compact`) ne change pas. */
+@media (max-width: 640px) {
+  .enLigneMobile {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .enLigneMobile .cover { grid-row: 1 / span 2; grid-column: 1; min-height: 100%; }
+  .enLigneMobile .cover img,
+  .enLigneMobile .coverPlaceholder { height: 100%; min-height: 176px; }
+  .enLigneMobile .info { grid-column: 2; padding: 10px 12px 4px; }
+  .enLigneMobile .actions { grid-column: 2; padding: 4px 12px 12px; }
+  /* Le catalogue ne liste que des annonces disponibles : le badge
+     « Disponible » encombrait une photo de 128 px. Le type reste affiché. */
+  .enLigneMobile .badges .available { display: none; }
+}

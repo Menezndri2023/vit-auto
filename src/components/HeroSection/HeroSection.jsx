@@ -218,7 +218,7 @@ export default function HeroSection() {
           <span className={styles.spotBadge}>{t(heroInternational ? "hero.intlSelection" : "hero.nowSelection")}</span>
 
           {/* Infos toujours visibles */}
-          <div className={styles.spotOverlay}>
+          <div className={`${styles.spotOverlay} ${styles.spotCarte}`}>
             {!slide.generique && (
               <p className={styles.spotPublisher}>
                 <span>🏢</span> {t("hero.publishedBy")} <strong>{slide.partner}</strong>

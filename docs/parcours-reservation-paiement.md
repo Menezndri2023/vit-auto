@@ -39,6 +39,10 @@ Toutes les demandes sont **transmises directement au partenaire**, sans validati
    (montant réglé par le client, commission due).
 8. La commission (10 %) rejoint la **facture mensuelle** du partenaire (voir §10).
 
+Livraison à domicile : pendant le trajet, le partenaire partage sa position d'un bouton ; le client
+suit le véhicule sur une carte avec la distance et l'heure d'arrivée estimée (position effacée à la
+remise). Même suivi pour les pièces détachées livrées.
+
 Annulation : la politique choisie par le partenaire est figée à la réservation ; un montant remboursable est
 **calculé**, jamais remboursé automatiquement (décision de l'équipe, preuve obligatoire).
 

@@ -1041,3 +1041,11 @@
   .ieCardLink { min-height: 44px; display: inline-flex; align-items: center; }
 }
 .headerTag { font-size: 0.7rem; }
+
+
+/* Maquette du 2026-11-29 : une annonce de véhicule par ligne sur téléphone
+   (carte horizontale, voir VehicleCard .enLigneMobile). Les grilles des
+   chauffeurs, activités et pièces gardent leur propre disposition. */
+@media (max-width: 640px) {
+  .grid:has([class*="enLigneMobile"]) { grid-template-columns: 1fr; }
+}

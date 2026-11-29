@@ -11,7 +11,7 @@ import styles from "./VehicleCard.module.css";
 import { useI18n } from "../../context/I18nContext";
 import { BadgeDemo } from "../BadgeDemo/BadgeDemo";
 
-const VehicleCard = React.memo(({ car, compact }) => {
+const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
   const { t } = useI18n();
   const navigate  = useNavigate();
   const location  = useLocation();
@@ -70,7 +70,7 @@ const VehicleCard = React.memo(({ car, compact }) => {
   }, [imgs]);
 
   return (
-    <div className={`${styles.card} ${compact ? styles.compact : ""}`}>
+    <div className={`${styles.card} ${compact ? styles.compact : ""} ${enLigneMobile ? styles.enLigneMobile : ""}`}>
       <div className={styles.cover}>
         <button
           type="button"
