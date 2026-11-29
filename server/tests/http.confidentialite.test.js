@@ -42,7 +42,7 @@ describe("Pages publiques : aucune coordonnée de partenaire", () => {
       "/api/parts",
       `/api/users/${p._id}/public`,
       `/api/partner-certification/public/${p._id}`, `/api/partner-verification/public/${p._id}`,
-      "/api/pms/showrooms", "/api/pms/showrooms/agence-secrete", "/api/reviews/showcase", "/api/vehicles/public-stats",
+      "/api/pms/showrooms", "/api/pms/showrooms/agence-secrete", "/api/spotlight/hero?country=MA", "/api/spotlight/vedette?country=MA", "/api/spotlight/partenaires?country=MA", "/api/reviews/showcase", "/api/vehicles/public-stats",
     ];
     const fuites = [];
     let lus = 0;
