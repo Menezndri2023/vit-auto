@@ -121,8 +121,11 @@ export const OUTILS_PAR_SECTEUR = {
     individuel_plus: [
       { key: "outil.seasonalRates", feature: "tarifsSaisonniers" },
       { key: "outil.promotions",    feature: "promotions" },
+      { key: "outil.rentalContract", feature: "documentsClient" },
+      { key: "outil.clientInvoice",  feature: "factureClient" },
     ],
     business: [
+      { key: "outil.contractClauses", feature: "clausesContrat" },
       { key: "outil.fleetImport",     feature: "importFlotte" },
       { key: "outil.fleetMgmt",       feature: "journalVehicule" },
       { key: "outil.conditionReport", feature: "etatDesLieux" },
@@ -161,6 +164,7 @@ export const OUTILS_PAR_SECTEUR = {
     // Ce palier n'avait donc RIEN à vendre jusqu'au 2026-09-26.
     individuel_plus: [
       { key: "outil.driverZones", feature: "zonesTarifairesChauffeur" },
+      { key: "outil.clientInvoice", feature: "factureClient" },
     ],
     business: [
       { key: "outil.driverLongTerm", feature: "miseADisposition" },
@@ -181,7 +185,10 @@ export const OUTILS_PAR_SECTEUR = {
   loisirs: {
     // Créneaux, capacité et report météo restent GRATUITS — ils sont dans le
     // modèle Activity et fonctionnent pour tout le monde.
-    individuel_plus: [],
+    // Facture client (2026-11-30) : premier outil du palier Essentiel.
+    individuel_plus: [
+      { key: "outil.clientInvoice", feature: "factureClient" },
+    ],
     business: [
       { key: "outil.groupRates",        feature: "tarifsGroupe" },
       { key: "outil.sessionReschedule", feature: "reportSeance" },

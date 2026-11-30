@@ -22,6 +22,7 @@ import LitigesTransaction from "../components/LitigesConditions/LitigesTransacti
 import { initierPaiement } from "../utils/initierPaiement.js";
 import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 import { CodeRemiseClient, QuestionServiceRendu } from "../components/ControleService/ControleService";
+import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
 
 const TIER_LABEL = { bronze: "Bronze", argent: "Argent", or: "Or" };
 
@@ -1424,6 +1425,8 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       {/* Contrôle VIT AUTO : code de remise, et confirmation que le service a eu lieu. */}
       <CodeRemiseClient booking={booking} token={token} />
       <QuestionServiceRendu booking={booking} token={token} />
+      {/* Contrat et facture envoyés par le partenaire : lire, signer, télécharger. */}
+      <DocumentsReservation bookingId={booking.id} token={token} role="client" typeReservation={booking.type} statutReservation={booking.status} />
 
       {(isPiece || isLivraison) && !["cancelled", "completed"].includes(booking.status) && (
         <SuiviLivraison bookingId={booking.id} token={token} />

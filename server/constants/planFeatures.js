@@ -76,6 +76,12 @@ export const FEATURE_MIN_PLAN = {
   // d'entreprise — et c'est là que le partenaire n'avait aucun levier : un
   // prix par personne identique pour deux plongeurs comme pour quinze.
   tarifsGroupe:       "business",        // loisirs
+  // Documents pro (2026-11-30) : contrat standard gratuit ; envoi au client,
+  // signature en ligne et logo = Essentiel ; facture client = Essentiel ;
+  // clauses personnalisées = Business.
+  documentsClient:    "individuel_plus",
+  factureClient:      "individuel_plus",
+  clausesContrat:     "business",
   // Proposer une nouvelle date plutôt que d'annuler. Une sortie annulée pour
   // météo ne rapporte rien — le client est remboursé, le partenaire a mobilisé
   // matériel et équipe pour rien. Une sortie reportée se facture.

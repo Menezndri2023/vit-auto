@@ -137,6 +137,18 @@ export const getContract = async (req, res) => {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
+    // Le client lit son reçu sans la commission VIT AUTO ni le net du
+    // partenaire (audit 2026-11-30) : elles ne regardent que VIT AUTO et le
+    // partenaire, et la réservation peuplée les portait aussi.
+    const estClientSeul = req.user.role !== "admin" && contract.booking?.client?.toString() === req.user._id.toString();
+    if (estClientSeul) {
+      const c = contract.toObject();
+      for (const k of ["commissionRate", "commissionXOF", "partnerPayoutXOF"]) if (c.terms) delete c.terms[k];
+      if (c.booking && typeof c.booking === "object") {
+        for (const k of ["commissionAmount", "commissionRate", "partnerPayout", "commissionFigee", "controle"]) delete c.booking[k];
+      }
+      return res.json({ contract: c });
+    }
     res.json({ contract });
   } catch (err) {
     logger.error("getContract:", err);

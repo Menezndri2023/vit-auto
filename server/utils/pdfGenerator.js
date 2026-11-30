@@ -321,7 +321,8 @@ export function generateContractPDF(contract, res) {
   row(doc, "Options",            fmtAmount(contract.terms?.optionsXOF, contract.currency));
   // Frais de service suspendus (2026-10-30) : la ligne n'apparaît que s'il y en a un.
   if (Number(contract.terms?.serviceFeeXOF) > 0) row(doc, "Frais de service",   fmtAmount(contract.terms?.serviceFeeXOF, contract.currency));
-  row(doc, "Commission VIT AUTO", fmtAmount(contract.terms?.commissionXOF, contract.currency));
+  // Plus de ligne « Commission VIT AUTO » (audit 2026-11-30) : ce reçu est
+  // remis au client, et la commission ne regarde que VIT AUTO et le partenaire.
   doc.moveDown(0.3);
   bandeau(doc, { hauteur: 30, taille: 12, gauche: "TOTAL À RÉGLER :", droite: fmtAmount(contract.terms?.totalXOF || contract.terms?.totalLeasing, contract.currency) });
   doc.moveDown(2);

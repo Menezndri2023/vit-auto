@@ -32,6 +32,8 @@ const notificationSchema = new mongoose.Schema({
       "payment_received",
       "payment_failed",
       "invoice_available",
+      // Documents pro du partenaire (contrat, facture) — 2026-11-30
+      "document_pro",
       "refund_processed",
       // KYC
       "kyc_submitted",

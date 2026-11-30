@@ -30,6 +30,7 @@ import { startAvailabilityScheduler } from "./services/disponibiliteVehicules.js
 import { startDemoScheduler } from "./services/demo/annoncesDemo.js";
 import { startControleScheduler } from "./services/controle/controleCommercial.js";
 import controleRoutes from "./routes/controle.js";
+import documentsProRoutes from "./routes/documentsPro.js";
 
 import authRoutes          from "./routes/auth.js";
 import vehicleRoutes       from "./routes/vehicles.js";
@@ -525,7 +526,8 @@ app.use("/api/driver-employment",     apiLimiter, driverEmploymentRoutes); // Em
 app.use("/api/service-invoices",      apiLimiter, serviceInvoiceRoutes);   // Facture de prestation au partenaire après service
 app.use("/api/commission-ledger",     apiLimiter, commissionLedgerRoutes); // Suivi des reversements partenaire (dû vs déjà versé)
 app.use("/api/reglements",            apiLimiter, reglementRoutes);        // Virements des sommes dues à VIT GLOBAL : déclaration, rapprochement (référentiel financier v1.0)
-app.use("/api/controle",              apiLimiter, controleRoutes);           // Contrôle VIT AUTO : santé commerciale, suspension (2026-11-29)
+app.use("/api/controle",              apiLimiter, controleRoutes);
+app.use("/api/documents-pro",         apiLimiter, documentsProRoutes);       // Documents pro : contrat et facture du partenaire à son client (2026-11-30)           // Contrôle VIT AUTO : santé commerciale, suspension (2026-11-29)
 app.use("/api/loyalty",               apiLimiter, loyaltyRoutes);          // Programme de fidélité à paliers (solde, historique)
 app.use("/api/support",               apiLimiter, supportRoutes);         // Billetterie d'assistance — file prioritaire pour les abonnés
 app.use("/api/team",                  apiLimiter, teamRoutes);            // Comptes d'équipe rattachés à un partenaire (palier Business)

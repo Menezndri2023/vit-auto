@@ -6,6 +6,8 @@ import { useOngletVisible } from "../hooks/useOngletVisible";
 import { useAuth } from "../context/AuthContext";
 import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 import { SaisieCodeRemise } from "../components/ControleService/ControleService";
+import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
+import EspaceDocuments from "../components/DocumentsPro/EspaceDocuments";
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../data/autocomplete";
@@ -1012,6 +1014,8 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               que le client ; partage de la position du livreur pendant le trajet. */}
           {/* Contrôle VIT AUTO : code de remise du client (preuve datée du service). */}
           <SaisieCodeRemise bookingId={order.id} type={order.type} statut={order.status} confirmeLe={orderDetail?.controle?.remiseConfirmeeLe || order.controle?.remiseConfirmeeLe} token={jetonSuivi} />
+          {/* Documents pro : contrat de location et facture au nom du partenaire (2026-11-30). */}
+          <DocumentsReservation bookingId={order.id} token={jetonSuivi} role="partenaire" typeReservation={order.type} statutReservation={order.status} />
           {(orderDetail?.controle?.clotureDemandeeLe || order.controle?.clotureDemandeeLe) && !["completed", "cancelled", "waiting_client_validation"].includes(order.status) && (
             <p role="note" style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, padding: "10px 12px", fontSize: ".84rem", color: "#78350f", margin: "10px 0 0" }}>
               La date de fin est passée : enregistrez la transaction (montant réel), ou indiquez que le service n'a pas eu lieu. Si le client confirme le service et que rien n'est enregistré sous 72 h, la commission est calculée sur le montant réservé.
@@ -3453,6 +3457,7 @@ export default function VendorDashboard() {
           !isIndividualSeller && { id: "entreprises",  Icone: Building2, label: "Mes entreprises" },
           { id: "calendrier",   Icone: CalendarDays, label: "Calendrier" },
           { id: "clients",      Icone: Users, label: "Clients",         count: analytics?.topClients?.length || null },
+          { id: "documents",    Icone: FileText, label: "Documents" },
           { id: "finances",     Icone: Wallet, label: "Finances",        count: invoices.filter((i) => ["pending", "partially_paid", "overdue"].includes(i.status)).length || null },
           { id: "reservations", Icone: Ticket, label: "Mes réservations", alert: myPersonalBookings.filter((b) => b.status === "waiting_client_validation").length || null },
         ].filter(Boolean).map((onglet) => { const { id, Icone, label, count, alert } = onglet; return (
@@ -4361,6 +4366,9 @@ export default function VendorDashboard() {
       )}
 
       {/* ══ TAB : FINANCES ════════════════════════════════════════════════ */}
+      {/* ══ TAB : DOCUMENTS PRO (contrats et factures du partenaire, 2026-11-30) ══ */}
+      {activeTab === "documents" && <EspaceDocuments token={token} />}
+
       {activeTab === "finances" && (
         <div className={styles.tabContent}>
           {businesses.length > 1 && (

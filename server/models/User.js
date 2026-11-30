@@ -11,6 +11,26 @@ const userSchema = new mongoose.Schema({
     le:     { type: Date, default: null },
     par:    { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
+  // Documents pro (2026-11-30) : identité légale du partenaire imprimée sur
+  // SES contrats et SES factures. VIT AUTO fournit l'outil, n'est pas partie
+  // au document. Mentions marocaines : ICE, IF, RC, patente (CGI art. 145).
+  documentsPro: {
+    raisonSociale:      { type: String, trim: true, maxlength: 120, default: null },
+    formeJuridique:     { type: String, trim: true, maxlength: 40, default: null },
+    adresse:            { type: String, trim: true, maxlength: 240, default: null },
+    ville:              { type: String, trim: true, maxlength: 80, default: null },
+    telephone:          { type: String, trim: true, maxlength: 30, default: null },
+    email:              { type: String, trim: true, maxlength: 120, default: null },
+    ice:                { type: String, trim: true, maxlength: 20, default: null },
+    identifiantFiscal:  { type: String, trim: true, maxlength: 20, default: null },
+    rc:                 { type: String, trim: true, maxlength: 40, default: null },
+    patente:            { type: String, trim: true, maxlength: 20, default: null },
+    tvaAssujetti:       { type: Boolean, default: false },
+    tauxTva:            { type: Number, min: 0, max: 30, default: 20 },
+    logo:               { type: String, default: null },  // URL ImageKit
+    clausesContrat:     { type: String, trim: true, maxlength: 6000, default: null },
+    mentionsFacture:    { type: String, trim: true, maxlength: 600, default: null },
+  },
   firstName:  { type: String, required: true, trim: true },
   lastName:   { type: String, required: true, trim: true },
   // Vérification d'âge à l'inscription (ajoutée 2026-07-16) — les comptes créés
