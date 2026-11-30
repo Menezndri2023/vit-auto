@@ -20,7 +20,7 @@ const SYMB = { MAD: "DH", XOF: "FCFA", EUR: "EUR", USD: "USD" };
 export function montant(n, devise) {
   const x = Number(n || 0);
   const entier = Math.abs(x - Math.round(x)) < 0.005;
-  const t = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: entier ? 0 : 2, maximumFractionDigits: 2 }).format(x).replace(/ | /g, " ");
+  const t = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: entier ? 0 : 2, maximumFractionDigits: 2 }).format(x).replace(/\u202f|\u00a0/g, " ");
   return `${t} ${SYMB[devise] || devise || ""}`.trim();
 }
 
