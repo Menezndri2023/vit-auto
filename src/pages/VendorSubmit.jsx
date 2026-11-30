@@ -42,7 +42,7 @@ const VendorSubmit = () => {
   const [refus, setRefus] = useState(null);
   const { success, error } = useToast();
   const { addVehicle, drivers } = useVehicles();
-  const { CURRENCIES, rateFromUSD } = useCurrency();
+  const { CURRENCIES, rateFromUSD, COUNTRIES_CONFIG, currentCurrency } = useCurrency();
   const navigate = useNavigate();
   // Un partenaire du seul secteur activités & loisirs ne publie ni véhicule
   // ni chauffeur (précision de l'exploitant, 2026-09-14) : l'assistant
@@ -214,7 +214,12 @@ const VendorSubmit = () => {
   // suppose vehicle.pricePerDay/priceForSale toujours en USD. `priceEntry*`
   // garde le nombre brut tel que tapé (dans priceCurrency) pour l'affichage ;
   // vehicle.pricePerDay/priceForSale restent la source de vérité en USD.
-  const [priceCurrency, setPriceCurrency] = useState("USD");
+  // Devise de saisie par défaut = celle du pays du partenaire (audit
+  // 2026-11-30). Elle valait « USD » : un loueur marocain qui tapait 300 sans
+  // toucher au menu publiait à 300 $/jour (≈ 2 975 DH). Brouillon restauré :
+  // sa devise reprend la main (voir plus bas).
+  const [priceCurrency, setPriceCurrency] = useState(() =>
+    COUNTRIES_CONFIG.find((c) => c.code === user?.country)?.currency || currentCurrency?.code || "MAD");
   const [priceEntryPerDay, setPriceEntryPerDay] = useState("");
   const [priceEntryForSale, setPriceEntryForSale] = useState("");
   // Bug réel corrigé (audit) : la caution était étiquetée "USD" dans le
@@ -251,6 +256,14 @@ const VendorSubmit = () => {
     const num = Number(raw);
     const usd = priceCurrency === "USD" ? num : Math.round((num / rateFromUSD(priceCurrency)) * 100) / 100;
     setTarget(field, usd);
+  };
+
+  // Récapitulatif : le montant TEL QUE SAISI, avec sa devise — jamais l'USD
+  // de stockage sans devise (« 30,25 /jour » pour 300 DH saisis).
+  const montantSaisi = (saisi, usd) => {
+    const symbole = CURRENCIES.find((c) => c.code === priceCurrency)?.symbol || priceCurrency;
+    if (saisi !== "" && saisi != null && !isNaN(Number(saisi))) return `${fmt(saisi)} ${symbole}`;
+    return `${fmt(usd)} $`;
   };
 
   const handlePriceCurrencyChange = (code) => {
@@ -1809,11 +1822,11 @@ const VendorSubmit = () => {
             {(vehicle.pricePerDay > 0 || vehicle.priceForSale > 0) && (
               <div className={styles.pricePreview}>
                 {adType === "location" && <>
-                  <div className={styles.priceItem}><span>Prix / jour</span><strong>{fmt(vehicle.pricePerDay)}</strong></div>
-                  {vehicle.caution > 0 && <div className={styles.priceItem}><span>Caution</span><strong>{fmt(vehicle.caution)}</strong></div>}
+                  <div className={styles.priceItem}><span>Prix / jour</span><strong>{montantSaisi(priceEntryPerDay, vehicle.pricePerDay)}</strong></div>
+                  {vehicle.caution > 0 && <div className={styles.priceItem}><span>Caution</span><strong>{montantSaisi(cautionEntry, vehicle.caution)}</strong></div>}
                 </>}
                 {adType === "vente" && (
-                  <div className={styles.priceItem}><span>Prix de vente</span><strong>{fmt(vehicle.priceForSale)}</strong></div>
+                  <div className={styles.priceItem}><span>Prix de vente</span><strong>{montantSaisi(priceEntryForSale, vehicle.priceForSale)}</strong></div>
                 )}
               </div>
             )}
@@ -2074,11 +2087,11 @@ const VendorSubmit = () => {
                 <div className={styles.summaryBlock}>
                   <h4>Tarif</h4>
                   {adType === "location" && <>
-                    <p className={styles.bigPrice}>{fmt(vehicle.pricePerDay)}<small>/jour</small></p>
-                    {vehicle.caution > 0 && <p>Caution : {fmt(vehicle.caution)}</p>}
+                    <p className={styles.bigPrice}>{montantSaisi(priceEntryPerDay, vehicle.pricePerDay)}<small>/jour</small></p>
+                    {vehicle.caution > 0 && <p>Caution : {montantSaisi(cautionEntry, vehicle.caution)}</p>}
                   </>}
                   {adType === "vente" && (
-                    <p className={styles.bigPrice}>{fmt(vehicle.priceForSale)}</p>
+                    <p className={styles.bigPrice}>{montantSaisi(priceEntryForSale, vehicle.priceForSale)}</p>
                   )}
                   {isC && (driver.tarif > 0 || driver.tarifDemiJournee > 0 || driver.tarifHeure > 0 ? (
                     <>

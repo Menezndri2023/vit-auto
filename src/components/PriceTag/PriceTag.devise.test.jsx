@@ -36,3 +36,32 @@ describe("Format des montants hors Intl (MAD, XOF)", () => {
     expect(formaterMontant(1250000, "fr-CI").replace(/\s/g, " ")).toBe("1 250 000");
   });
 });
+
+// Audit 2026-11-30 : prix saisi par le partenaire en dirham, visiteur dans une
+// autre devise. Le « réel » est le prix du partenaire, jamais l'USD de stockage.
+describe("Prix saisi en dirham, visiteur dans une autre devise", () => {
+  beforeEach(() => { localStorage.clear(); });
+
+  it("visiteur en euros : 300 DH → 27 € (300 / 10 × 0,9), réel : 300 DH — pas « réel : 30 $ »", async () => {
+    localStorage.setItem("vit_currency", "EUR");
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES } });
+    renderPage(<PriceTag amountUSD={30.25} enteredAmount={300} enteredCurrency="MAD" suffix=" / jour" />);
+    await waitFor(() => expect(screen.getByText(/réel/).textContent.replace(/\s/g, "")).toMatch(/300DH/));
+    expect(document.body.textContent.replace(/\s/g, "")).toMatch(/^27,00€/);
+    expect(document.body.textContent).not.toMatch(/\$/);
+  });
+
+  it("visiteur au Maroc : le prix saisi tel quel, sans aller-retour par l'USD (350, jamais 349,99)", async () => {
+    localStorage.setItem("vit_currency", "MAD");
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES } });
+    renderPage(<PriceTag amountUSD={34.999} enteredAmount={350} enteredCurrency="MAD" />);
+    await waitFor(() => expect(document.body.textContent.replace(/\s/g, "")).toBe("350DH"));
+  });
+
+  it("annonce en USD vue en dirham : montant converti sans centimes (99,17 → 99 DH)", async () => {
+    const { arrondiConverti } = await import("../../utils/arrondiConverti");
+    expect(arrondiConverti(99.174, "MAD")).toBe(99);
+    expect(arrondiConverti(30.254, "USD")).toBe(30.25);
+    expect(arrondiConverti(2974.83, "EUR")).toBe(2975);
+  });
+});
