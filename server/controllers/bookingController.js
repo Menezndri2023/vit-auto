@@ -56,6 +56,7 @@ import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { ouvrirLitigeCible, litigeOuvertPour, ajouterMessage, cloturerParDecision } from "../services/litigeService.js";
 import { masquerContactsReservation, STATUTS_MASQUES } from "../services/controle/filtreCoordonnees.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 // Contestation d'une réservation (2026-11-01) : elle ne change plus le statut.
 // La réservation reste « en attente de validation », contestée par le client
 // (clientValidation.disputedAt), jusqu'à la décision de l'équipe. Le statut
@@ -329,7 +330,7 @@ async function notifyAdmins(type, titre, message, lien = "/admin") {
 // réponse 409 lui-même (comme les gardes 403 déjà en place dans ce fichier)
 // pour rester un simple `if (!assertPartnerCanAct(...)) return;` au point d'appel.
 function assertPartnerCanAct(booking, req, res) {
-  if (req.user.role === "admin") return true;
+  if (agitEnAdmin(req, "bookings")) return true;
   if (booking.adminValidation?.status !== "approved") {
     res.status(409).json({ message: "Cette demande est encore en attente de validation par notre équipe." });
     return false;
@@ -2189,7 +2190,7 @@ export const updateBookingStatus = async (req, res) => {
                     (activityOwnerId && activityOwnerId === userId) ||
                     (partOwnerId && partOwnerId === userId);
 
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "bookings") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -2202,7 +2203,7 @@ export const updateBookingStatus = async (req, res) => {
     // dans AdminPanel.jsx). Un admin garde donc un droit d'annulation
     // d'urgence même hors machine à états, réservé à ce rôle (pas au
     // partenaire, pour ne pas contourner le workflow transaction/litige).
-    const isAdminEmergencyCancel = req.user.role === "admin" && status === "cancelled";
+    const isAdminEmergencyCancel = agitEnAdmin(req, "bookings") && status === "cancelled";
     const allowed = (VALID_TRANSITIONS[booking.status] ?? []).filter((next) =>
       // Le passage in_progress → waiting_client_validation est propre à la
       // pièce détachée (livrée) ; les autres services y arrivent par
@@ -2235,7 +2236,7 @@ export const updateBookingStatus = async (req, res) => {
     // Délai de réponse du partenaire (2026-11-30) : première décision sur une
     // demande en attente, quel que soit le canal. Base du « répond en général
     // en moins d'une heure » affiché sur le profil chauffeur.
-    if (statutAvant === "pending" && ["confirmed", "cancelled"].includes(status) && req.user.role !== "admin" && !booking.partnerRespondedAt) {
+    if (statutAvant === "pending" && ["confirmed", "cancelled"].includes(status) && !agitEnAdmin(req, "bookings") && !booking.partnerRespondedAt) {
       booking.partnerRespondedAt = new Date();
     }
 
@@ -2244,7 +2245,7 @@ export const updateBookingStatus = async (req, res) => {
       booking.cancelledAt      = new Date();
       booking.cancelReason     = cancelReason ? String(cancelReason).trim().slice(0, 500) : null;
       booking.cancelReasonCode = cancelReasonCode;
-      booking.cancelledBy      = req.user.role === "admin" ? "admin" : "partenaire";
+      booking.cancelledBy      = agitEnAdmin(req, "bookings") ? "admin" : "partenaire";
     }
     if (booking.type === "piece") {
       // Suivi d'expédition transmis par le vendeur avec le changement de statut.
@@ -2353,7 +2354,7 @@ export const updateBookingStatus = async (req, res) => {
       $push: {
         auditTrail: {
           action:    `status_${status}`,
-          actorType: req.user.role === "admin" ? "ADMIN" : "PARTNER",
+          actorType: agitEnAdmin(req, "bookings") ? "ADMIN" : "PARTNER",
           actorId:   req.user._id,
           source:    req.source || "DASHBOARD",
         },
@@ -2415,7 +2416,7 @@ export const recordTransaction = async (req, res) => {
     const _userId    = req.user._id.toString();
     const isOwner = (_vOwnerId && _vOwnerId === _userId) || (_dOwnerId && _dOwnerId === _userId) || (_aOwnerId && _aOwnerId === _userId);
 
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "bookings") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -2519,7 +2520,7 @@ export const validateTransaction = async (req, res) => {
     // Vérification stricte : seul le client lié par ID (ou admin) peut valider
     const isClientById = booking.client?.toString() === req.user._id.toString();
 
-    if (!isClientById && req.user.role !== "admin") {
+    if (!isClientById && !agitEnAdmin(req, "bookings")) {
       return res.status(403).json({ message: "Seul le client concerné peut valider cette transaction." });
     }
 
@@ -3150,7 +3151,7 @@ export const partnerConfirm = async (req, res) => {
     const _userId    = req.user._id.toString();
     const isOwner = (_vOwnerId && _vOwnerId === _userId) || (_dOwnerId && _dOwnerId === _userId) || (_aOwnerId && _aOwnerId === _userId);
 
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "bookings") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -3295,7 +3296,7 @@ export const getBookingDetail = async (req, res) => {
 
     if (!rawBooking) return res.status(404).json({ message: "Commande introuvable." });
 
-    if (req.user.role !== "admin") {
+    if (!agitEnAdmin(req, "bookings")) {
       const uid      = req.user._id.toString();
       const vOwner   = rawBooking.vehicle?.owner?._id?.toString() || rawBooking.vehicle?.owner?.toString();
       const dOwner   = rawBooking.driver?.owner?._id?.toString()  || rawBooking.driver?.owner?.toString();
@@ -3307,7 +3308,7 @@ export const getBookingDetail = async (req, res) => {
 
     // Charger les données complètes uniquement après autorisation vérifiée
     // Les partenaires ne voient PAS les données OCR biométriques du client
-    const isAdmin = req.user.role === "admin";
+    const isAdmin = agitEnAdmin(req, "bookings");
     const uid = req.user._id.toString();
     const vOwner = rawBooking.vehicle?.owner?._id?.toString() || rawBooking.vehicle?.owner?.toString();
     const dOwner = rawBooking.driver?.owner?._id?.toString()  || rawBooking.driver?.owner?.toString();
@@ -3397,7 +3398,7 @@ export const partnerVerifyKyc = async (req, res) => {
     const _userId    = req.user._id.toString();
     const isOwner = (_vOwnerId && _vOwnerId === _userId) || (_dOwnerId && _dOwnerId === _userId) || (_aOwnerId && _aOwnerId === _userId);
 
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "bookings") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -3525,7 +3526,7 @@ export const modifyBookingDates = async (req, res) => {
     // doit pouvoir agir à la place d'un client qui appelle pour modifier sa
     // réservation. Même pattern que isOwner||admin déjà utilisé partout
     // ailleurs dans ce fichier (updateBookingStatus, claimCaution...).
-    if (!isOwnerById && !isOwnerByEmail && req.user?.role !== "admin") {
+    if (!isOwnerById && !isOwnerByEmail && !agitEnAdmin(req, "bookings")) {
       return res.status(403).json({ message: "Accès refusé à cette réservation." });
     }
 
@@ -3640,7 +3641,7 @@ export const extendBooking = async (req, res) => {
       && booking.clientInfo?.email?.toLowerCase() === req.user?.email?.toLowerCase();
     // Admin peut agir à la place d'un client qui appelle le service client
     // centralisé — voir modifyBookingDates ci-dessus pour le même correctif.
-    if (!isOwnerById && !isOwnerByEmail && req.user?.role !== "admin") {
+    if (!isOwnerById && !isOwnerByEmail && !agitEnAdmin(req, "bookings")) {
       return res.status(403).json({ message: "Accès refusé à cette réservation." });
     }
 
@@ -3762,7 +3763,7 @@ export const cancelBookingByClient = async (req, res) => {
       && booking.clientInfo?.email?.toLowerCase() === req.user?.email?.toLowerCase();
     // Admin peut agir à la place d'un client qui appelle le service client
     // centralisé — voir modifyBookingDates ci-dessus pour le même correctif.
-    if (!isOwnerById && !isOwnerByEmail && req.user?.role !== "admin") {
+    if (!isOwnerById && !isOwnerByEmail && !agitEnAdmin(req, "bookings")) {
       return res.status(403).json({ message: "Accès refusé à cette réservation." });
     }
 
@@ -3844,7 +3845,7 @@ export const cancelBookingByClient = async (req, res) => {
 // objet pour une location/vente/essai.
 
 const requireClientOwnership = (booking, req) => {
-  if (req.user?.role === "admin") return true; // service client centralisé, voir modifyBookingDates
+  if (agitEnAdmin(req, "bookings")) return true; // service client centralisé, voir modifyBookingDates
   const userId = req.user?.id || req.user?._id;
   const isOwnerById    = booking.client && booking.client.toString() === userId?.toString();
   // `emailVerified === true` OBLIGATOIRE (audit sécurité 2026-09) : les trois
@@ -3987,7 +3988,7 @@ export const enregistrerEtatDesLieux = async (req, res) => {
     }
 
     const ownerId = booking.vehicle?.owner?._id?.toString() || booking.vehicle?.owner?.toString();
-    if (req.user.role !== "admin" && ownerId !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "bookings") && ownerId !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -4091,7 +4092,7 @@ export const proposerReportSeance = async (req, res) => {
     }
 
     const ownerId = booking.activity?.owner?._id?.toString() || booking.activity?.owner?.toString();
-    if (req.user.role !== "admin" && ownerId !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "bookings") && ownerId !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -4169,7 +4170,7 @@ export const repondreReportSeance = async (req, res) => {
 
     const booking = await Booking.findById(id).populate("activity", "title capacity durationMinutes essaiDurationMinutes");
     if (!booking) return res.status(404).json({ message: "Réservation introuvable." });
-    if (booking.client?.toString() !== req.user._id.toString() && req.user.role !== "admin") {
+    if (booking.client?.toString() !== req.user._id.toString() && !agitEnAdmin(req, "bookings")) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     const report = booking.activite?.report;
@@ -4221,7 +4222,7 @@ export const claimCaution = async (req, res) => {
     }
 
     const ownerId = booking.vehicle?.owner?._id?.toString() || booking.vehicle?.owner?.toString();
-    if (req.user.role !== "admin" && ownerId !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "bookings") && ownerId !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -4419,7 +4420,7 @@ export const respondToDispute = async (req, res) => {
     const partOwnerId     = booking.part?.owner?.toString();
     const userId          = req.user._id.toString();
     const isOwner = (vehicleOwnerId && vehicleOwnerId === userId) || (driverOwnerId && driverOwnerId === userId) || (activityOwnerId && activityOwnerId === userId) || (partOwnerId && partOwnerId === userId);
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "bookings") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -4989,7 +4990,7 @@ export const consulterEcheancier = async (req, res) => {
 
     const ownerId = booking.driver?.owner?._id?.toString() || booking.driver?.owner?.toString();
     const estClient = booking.client?.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !estClient && ownerId !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "bookings") && !estClient && ownerId !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!booking.chauffeur?.contrat?.dureeMois) {
@@ -5030,7 +5031,7 @@ export const reglerEcheance = async (req, res) => {
     if (!booking) return res.status(404).json({ message: "Réservation introuvable." });
 
     const ownerId = booking.driver?.owner?._id?.toString() || booking.driver?.owner?.toString();
-    if (req.user.role !== "admin" && ownerId !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "bookings") && ownerId !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!assertPartnerCanAct(booking, req, res)) return;
@@ -5097,7 +5098,7 @@ export const emettreBillet = async (req, res) => {
 
     const ownerId = booking.activity?.owner?._id?.toString() || booking.activity?.owner?.toString();
     const estClient = booking.client?.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !estClient && ownerId !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "bookings") && !estClient && ownerId !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (["cancelled", "transaction_not_concluded"].includes(booking.status)) {
@@ -5119,7 +5120,7 @@ export const emettreBillet = async (req, res) => {
     }
     if (!booking.activite.billet?.jeton) {
       booking.activite.billet = { jeton: nouveauJeton(), emisLe: new Date(), scanneLe: null, scannePar: null, refus: 0 };
-    } else if (req.body?.reemettre === true && (req.user.role === "admin" || estClient)) {
+    } else if (req.body?.reemettre === true && (agitEnAdmin(req, "bookings") || estClient)) {
       booking.activite.billet.jeton = nouveauJeton();
       booking.activite.billet.emisLe = new Date();
     }
@@ -5162,7 +5163,7 @@ export const scannerBillet = async (req, res) => {
     // L'autorisation AVANT le verdict : sans cela, un partenaire pourrait
     // apprendre qu'un billet existe, et s'il a déjà servi, chez un confrère.
     const ownerId = booking.activity?.owner?._id?.toString() || booking.activity?.owner?.toString();
-    if (req.user.role !== "admin" && ownerId !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "bookings") && ownerId !== req.user._id.toString()) {
       return res.status(403).json({ message: "Ce billet ne concerne pas l'une de vos séances." });
     }
 

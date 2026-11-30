@@ -11,6 +11,7 @@ import { logAction } from "../middleware/auditLog.js";
 import * as svc from "../services/salesLeadService.js";
 import { SALE_LEAD_LABELS, SALE_LEAD_FUNNEL, SALE_LEAD_STATUSES, getWorkflow } from "../constants/leadWorkflows.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 function fail(res, err, where) {
   if (err instanceof svc.LeadError) {
     return res.status(err.statusCode).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
@@ -47,7 +48,7 @@ async function resolveClientLead(req) {
   if (!lead) throw new svc.LeadError(404, "Dossier introuvable.");
   const token = req.query.t || req.body?.t || null;
   const isOwner = req.user && lead.client.userId && lead.client.userId.toString() === req.user._id.toString();
-  const isAdmin = req.user?.role === "admin";
+  const isAdmin = agitEnAdmin(req, "bookings");
   const tokenOk = token && lead.clientAccessToken && token === lead.clientAccessToken;
   if (!isOwner && !tokenOk && !isAdmin) throw new svc.LeadError(404, "Dossier introuvable.");
   return lead;
@@ -94,9 +95,9 @@ async function loadPartnerLead(req) {
   const lead = await SalesLead.findById(req.params.id);
   if (!lead) throw new svc.LeadError(404, "Dossier introuvable.");
   const isOwner = lead.partner.toString() === req.user._id.toString();
-  if (!isOwner && req.user.role !== "admin") throw new svc.LeadError(403, "Accès refusé.");
+  if (!isOwner && !agitEnAdmin(req, "bookings")) throw new svc.LeadError(403, "Accès refusé.");
   // Un partenaire ne connaît pas un lead encore en qualification chez VIT AUTO.
-  if (req.user.role !== "admin" && ["NEW", "QUALIFYING"].includes(lead.status)) throw new svc.LeadError(404, "Dossier introuvable.");
+  if (!agitEnAdmin(req, "bookings") && ["NEW", "QUALIFYING"].includes(lead.status)) throw new svc.LeadError(404, "Dossier introuvable.");
   return lead;
 }
 

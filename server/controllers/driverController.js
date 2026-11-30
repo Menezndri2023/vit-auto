@@ -20,6 +20,7 @@ import { refusDeQuota } from "../services/quotaAnnonces.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_DRIVER_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -498,7 +499,7 @@ export const deleteDriver = async (req, res) => {
     if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
 
     const isOwner = driver.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -519,7 +520,7 @@ export const addDriverBlackout = async (req, res) => {
     if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
 
     const isOwner = driver.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -546,7 +547,7 @@ export const removeDriverBlackout = async (req, res) => {
     if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
 
     const isOwner = driver.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -577,7 +578,7 @@ export const bulkDeleteDrivers = async (req, res) => {
     const validIds = ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
 
     const filter = { _id: { $in: validIds } };
-    if (req.user.role !== "admin") filter.owner = req.user._id;
+    if (!agitEnAdmin(req, "catalogue")) filter.owner = req.user._id;
 
     const toDelete = await Driver.find(filter).select("_id firstName lastName owner").lean();
     if (toDelete.length === 0) {
@@ -587,7 +588,7 @@ export const bulkDeleteDrivers = async (req, res) => {
     const deletedIds = toDelete.map((d) => d._id.toString());
     await Driver.deleteMany({ _id: { $in: deletedIds } });
 
-    if (req.user.role === "admin") {
+    if (agitEnAdmin(req, "catalogue")) {
       await logAction(req, "driver.admin_bulk_delete", "Driver", null, {
         before: { count: deletedIds.length, ids: deletedIds },
       });
@@ -730,7 +731,7 @@ export const updateDriver = async (req, res) => {
     if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
 
     const isOwner = driver.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 

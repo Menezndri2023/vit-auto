@@ -8,6 +8,7 @@ import { generateGenericReceiptPDF } from "../utils/pdfGenerator.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { signalerNonBloquant } from "../utils/nonBloquant.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const CATEGORY_LABELS = {
   inspection:      "Inspection indépendante",
   transport:       "Transport international",
@@ -172,7 +173,7 @@ export const getRequestReceipt = async (req, res) => {
   try {
     const request = await ServiceRequest.findById(req.params.id).populate("client", "firstName lastName email");
     if (!request) return res.status(404).json({ message: "Demande introuvable." });
-    if (req.user.role !== "admin" && request.client._id.toString() !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "finance") && request.client._id.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!request.isPaid) return res.status(409).json({ message: "Ce devis n'a pas encore été payé." });

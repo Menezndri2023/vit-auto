@@ -8,6 +8,7 @@ import { generateEmploymentContractPDF } from "../utils/pdfGenerator.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 // ── Notifier un utilisateur (même schéma que bookingController.notify) ──────
 async function notify(userId, type, titre, message, lien = "/dashboard") {
   if (!userId) return;
@@ -147,7 +148,7 @@ export const respondToEmploymentRequest = async (req, res) => {
     if (!request) return res.status(404).json({ message: "Demande introuvable." });
 
     const ownerId = request.driver?.owner?.toString();
-    if (req.user.role !== "admin" && ownerId !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "catalogue") && ownerId !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (request.status !== "pending") {
@@ -184,7 +185,7 @@ export const cancelEmploymentRequest = async (req, res) => {
   try {
     const request = await DriverEmployment.findById(req.params.id);
     if (!request) return res.status(404).json({ message: "Demande introuvable." });
-    if (request.employer.toString() !== req.user._id.toString() && req.user.role !== "admin") {
+    if (request.employer.toString() !== req.user._id.toString() && !agitEnAdmin(req, "catalogue")) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (request.status !== "pending") {
@@ -303,7 +304,7 @@ export const downloadEmploymentContractPdf = async (req, res) => {
     const uid = req.user._id.toString();
     const isEmployer = request.employer?._id?.toString() === uid;
     const isDriverOwner = request.driver?.owner?.toString() === uid;
-    if (!isEmployer && !isDriverOwner && req.user.role !== "admin") {
+    if (!isEmployer && !isDriverOwner && !agitEnAdmin(req, "catalogue")) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 

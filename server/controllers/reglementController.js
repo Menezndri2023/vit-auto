@@ -12,6 +12,7 @@ import { generateGenericReceiptPDF } from "../utils/pdfGenerator.js";
 import { COMPANY_LEGAL } from "../constants/company.js";
 import { signerDocumentsDansPayload } from "../utils/signerDocuments.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 function repondreErreur(res, err, contexte) {
   if (err instanceof ReglementError) return res.status(err.status).json({ message: err.message, code: err.code });
   logger.error(`${contexte}:`, err);
@@ -44,7 +45,7 @@ export const recuReglement = async (req, res) => {
     const r = await ReglementVitAuto.findById(req.params.id).populate("partenaire", "firstName lastName email").lean();
     if (!r) return res.status(404).json({ message: "Règlement introuvable." });
     const proprietaire = String(r.partenaire?._id) === String(req.user._id);
-    if (req.user.role !== "admin" && !proprietaire) return res.status(403).json({ message: "Accès refusé." });
+    if (!agitEnAdmin(req, "finance") && !proprietaire) return res.status(403).json({ message: "Accès refusé." });
     if (r.statut !== "confirme") return res.status(409).json({ message: "Seul un règlement confirmé donne lieu à un reçu." });
     const coords = await coordonneesBancaires();
     generateGenericReceiptPDF({

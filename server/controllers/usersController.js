@@ -14,7 +14,7 @@ import { validateImageDataUri } from "../utils/imageValidation.js";
 import { deposerPiece } from "../utils/deposerPiece.js";
 import { encryptField } from "../utils/fieldEncryption.js";
 import { isValidCountryCode } from "../utils/countries.js";
-import { ADMIN_SCOPES, isGeneralAdmin } from "../constants/adminScopes.js";
+import { ADMIN_SCOPES, ADMIN_POSTES, posteDe, isGeneralAdmin, dateObligation2FA, obligation2FAActive } from "../constants/adminScopes.js";
 import PartnerVerification from "../models/PartnerVerification.js";
 import PartnerCertification from "../models/PartnerCertification.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
@@ -298,10 +298,21 @@ export const adminUpdatePhone = async (req, res) => {
 export const getAdminAccounts = async (req, res) => {
   try {
     const admins = await User.find({ role: "admin" })
-      .select("firstName lastName email adminScope isActive createdAt lastLogin")
+      .select("firstName lastName email adminScope isActive createdAt lastLogin adminDerniereActivite twoFactor.enabled")
       .sort({ createdAt: 1 })
       .lean();
-    res.json({ admins });
+    // Poste déduit des domaines (constants/adminScopes.js ADMIN_POSTES) et
+    // état de la double authentification, pour l'écran Rôles & Permissions.
+    res.json({
+      admins: admins.map((a) => ({
+        ...a,
+        poste: posteDe(a.adminScope || []),
+        deuxFacteurs: !!a.twoFactor?.enabled,
+        twoFactor: undefined,
+      })),
+      postes: ADMIN_POSTES,
+      obligation2FA: { des: dateObligation2FA(), active: obligation2FAActive() },
+    });
   } catch (err) {
     logger.error("getAdminAccounts:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -388,6 +399,10 @@ export const toggleUserActive = async (req, res) => {
     }
     const wasActive = user.isActive;
     user.isActive = !user.isActive;
+    // Un admin réactivé repart avec une activité « maintenant » : sinon la
+    // suspension pour inactivité (services/gouvernanceAdmin.js) le
+    // désactiverait de nouveau au cycle suivant.
+    if (user.isActive && user.role === "admin") user.adminDerniereActivite = new Date();
     await user.save();
     // Journal d'audit global (activation/désactivation de compte — action sensible)
     await logAction(req, user.isActive ? "user.activate" : "user.deactivate", "User", req.params.id, {

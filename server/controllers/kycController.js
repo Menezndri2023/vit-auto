@@ -19,6 +19,7 @@ import { FOLDERS } from "../config/imagekit.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const MAX_KYC_IMAGE_BYTES = 6 * 1024 * 1024; // 6 Mo — cohérent avec usersController/partnerOnboarding
 
 // ── Ajouter une entrée dans le journal d'audit ────────────────────────────────
@@ -394,7 +395,7 @@ export const submitDriverLicense = async (req, res) => {
 // Admin : liste des dossiers KYC à traiter
 export const getKycList = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
+    if (!agitEnAdmin(req, "kyc")) {
       return res.status(403).json({ message: "Accès réservé aux administrateurs." });
     }
 
@@ -451,7 +452,7 @@ export const getKycList = async (req, res) => {
 // Admin : détail complet d'un dossier KYC
 export const getKycDetail = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
+    if (!agitEnAdmin(req, "kyc")) {
       return res.status(403).json({ message: "Accès réservé aux administrateurs." });
     }
 
@@ -495,7 +496,7 @@ export const getKycDetail = async (req, res) => {
 // Admin : approuver / refuser / mettre en révision un dossier KYC
 export const adminReviewKyc = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
+    if (!agitEnAdmin(req, "kyc")) {
       return res.status(403).json({ message: "Accès réservé aux administrateurs." });
     }
 

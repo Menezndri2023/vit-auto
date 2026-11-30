@@ -1,4 +1,5 @@
 import express from "express";
+import { avecDoubleValidation } from "../services/doubleValidation.js";
 import * as bc from "../controllers/businessConfigController.js";
 import { authenticate, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
@@ -11,7 +12,14 @@ const financeOnly = [authenticate, authorizeAdmin, requireAdminScope("finance")]
 router.get   ("/pricing",           ...financeOnly, bc.getPricingConfig);
 router.get   ("/pricing/grilles",              ...financeOnly, bc.listerVersionsGrille);
 router.patch ("/pricing/grilles/:id/annuler", vid, ...financeOnly, bc.annulerVersionGrille);
-router.patch ("/pricing/:section",  ...financeOnly, bc.updatePricingSection);
+// Double validation (gouvernance 2026-11-30) : la grille de commissions et
+// celle des partenaires fondateurs ne changent que si un second administrateur
+// Direction approuve ; les autres sections restent immédiates.
+router.patch ("/pricing/:section",  ...financeOnly, avecDoubleValidation("grille.commissions", bc.updatePricingSection, {
+  condition: (req) => ["commissions", "foundingPartner"].includes(req.params.section),
+  cible: (req) => `pricing.${req.params.section}`,
+  resume: (req) => `Modifier la grille « ${req.params.section === "commissions" ? "commissions" : "partenaires fondateurs"} »${req.body?.motif ? ` — motif : ${String(req.body.motif).slice(0, 200)}` : ""}`,
+}));
 
 // ── ExchangeRate ──────────────────────────────────────────────────────────
 router.get   ("/exchange-rates",     ...financeOnly, bc.getExchangeRates);

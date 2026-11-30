@@ -41,6 +41,7 @@ import { nonBloquant } from "../utils/nonBloquant.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { apercuModalites } from "../services/payment/modalites.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Retire le contact direct de l'annonceur (Vehicle.contactTel, saisi par le
@@ -342,7 +343,7 @@ export const getVehicles = async (req, res) => {
       featured,  // "true" = uniquement les annonces mises en avant par un admin (carousel/vedette)
     } = req.query;
 
-    const isAdmin = req.user?.role === "admin";
+    const isAdmin = agitEnAdmin(req, "catalogue");
     const clientLat = parseFloat(lat);
     const clientLng = parseFloat(lng);
     const hasGeo = !isAdmin && Number.isFinite(clientLat) && Number.isFinite(clientLng);
@@ -607,7 +608,7 @@ export const getVehicleById = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(404).json({ message: "Véhicule introuvable." });
     }
-    const ownerFields = req.user?.role === "admin"
+    const ownerFields = agitEnAdmin(req, "catalogue")
       ? "firstName lastName email phone profilePhoto role isActive kycStatus certificationBadge createdAt ville partnerRating"
       : "firstName lastName country ville certificationBadge partnerRating";
     const vehicle = await Vehicle.findById(id)
@@ -616,11 +617,11 @@ export const getVehicleById = async (req, res) => {
       .lean();
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
     // Masquer les véhicules non approuvés aux non-admins
-    if (vehicle.status !== "approved" && req.user?.role !== "admin" && vehicle.owner?._id?.toString() !== req.user?._id?.toString()) {
+    if (vehicle.status !== "approved" && !agitEnAdmin(req, "catalogue") && vehicle.owner?._id?.toString() !== req.user?._id?.toString()) {
       return res.status(404).json({ message: "Véhicule introuvable." });
     }
     const isOwnerViewing = vehicle.owner?._id?.toString() === req.user?._id?.toString();
-    if (req.user?.role !== "admin" && !isOwnerViewing) hidePartnerDirectContact(vehicle);
+    if (!agitEnAdmin(req, "catalogue") && !isOwnerViewing) hidePartnerDirectContact(vehicle);
 
     // ── Compteur de vues ────────────────────────────────────────────────────
     // `Vehicle.vues` existait depuis toujours, déclaré au schéma et initialisé
@@ -634,7 +635,7 @@ export const getVehicleById = async (req, res) => {
     //
     // Volontairement détaché de la réponse : la consultation d'une annonce ne
     // doit jamais attendre l'écriture d'un compteur, ni échouer avec elle.
-    if (vehicle.status === "approved" && !isOwnerViewing && req.user?.role !== "admin") {
+    if (vehicle.status === "approved" && !isOwnerViewing && !agitEnAdmin(req, "catalogue")) {
       Vehicle.updateOne({ _id: id }, { $inc: { vues: 1 } })
         .catch((err) => logger.warn("compteur de vues (non bloquant) :", err.message));
     }
@@ -834,7 +835,7 @@ export const updateVehicleLifecycle = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     // "pending" = remise en vente depuis un brouillon : redemande une revue
@@ -863,7 +864,7 @@ export const updateVehicle = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -919,7 +920,7 @@ export const updateVehicle = async (req, res) => {
       if (req.body[key] !== undefined) safeUpdate[key] = req.body[key];
     }
     // Admin peut aussi modifier les champs réservés
-    if (req.user.role === "admin") {
+    if (agitEnAdmin(req, "catalogue")) {
       for (const key of ADMIN_ONLY) {
         if (req.body[key] !== undefined) safeUpdate[key] = req.body[key];
       }
@@ -988,7 +989,7 @@ export const updateVehicle = async (req, res) => {
     // jamais approuver/rejeter silencieusement via une simple édition non plus,
     // ces actions ayant leurs propres boutons dédiés.
     const MODERATION_CYCLE = ["pending", "approved", "rejected"];
-    if (isOwner && req.user.role !== "admin") {
+    if (isOwner && !agitEnAdmin(req, "catalogue")) {
       if (MODERATION_CYCLE.includes(vehicle.status)) {
         safeUpdate.status    = validation.status;
         // Un partenaire peut mettre en pause (available:false) une annonce déjà
@@ -1035,7 +1036,7 @@ export const convertVehicleToExport = async (req, res) => {
     const vehicle = await Vehicle.findById(req.params.id);
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
-    const isAdmin = req.user.role === "admin";
+    const isAdmin = agitEnAdmin(req, "catalogue");
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
     if (!isAdmin && !isOwner) return res.status(403).json({ message: "Accès refusé." });
 
@@ -1130,7 +1131,7 @@ export const updatePromotion = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -1195,7 +1196,7 @@ export const updateSeasonalRates = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -1249,7 +1250,7 @@ export const addMaintenanceLog = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -1287,7 +1288,7 @@ export const getMaintenanceLogs = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -1305,7 +1306,7 @@ export const deleteMaintenanceLog = async (req, res) => {
     if (!log) return res.status(404).json({ message: "Entrée introuvable." });
 
     const isOwner = log.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -1324,14 +1325,14 @@ export const deleteVehicle = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
     await vehicle.deleteOne();
     // Journal d'audit global — uniquement quand un admin supprime l'annonce d'un
     // autre utilisateur (suppression par le propriétaire lui-même = action normale)
-    if (req.user.role === "admin" && !isOwner) {
+    if (agitEnAdmin(req, "catalogue") && !isOwner) {
       await logAction(req, "vehicle.admin_delete", "Vehicle", req.params.id, {
         before: { title: vehicle.title, owner: vehicle.owner },
       });
@@ -1361,7 +1362,7 @@ export const bulkDeleteVehicles = async (req, res) => {
     const validIds = ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
 
     const filter = { _id: { $in: validIds } };
-    if (req.user.role !== "admin") filter.owner = req.user._id;
+    if (!agitEnAdmin(req, "catalogue")) filter.owner = req.user._id;
 
     const toDelete = await Vehicle.find(filter).select("_id title owner").lean();
     if (toDelete.length === 0) {
@@ -1371,7 +1372,7 @@ export const bulkDeleteVehicles = async (req, res) => {
     const deletedIds = toDelete.map((v) => v._id.toString());
     await Vehicle.deleteMany({ _id: { $in: deletedIds } });
 
-    if (req.user.role === "admin") {
+    if (agitEnAdmin(req, "catalogue")) {
       await logAction(req, "vehicle.admin_bulk_delete", "Vehicle", null, {
         before: { count: deletedIds.length, ids: deletedIds, titles: toDelete.map((v) => v.title) },
       });
@@ -1409,7 +1410,7 @@ export const bulkUpdateVehicles = async (req, res) => {
 
     const validIds = ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
     const filter = { _id: { $in: validIds } };
-    if (req.user.role !== "admin") filter.owner = req.user._id;
+    if (!agitEnAdmin(req, "catalogue")) filter.owner = req.user._id;
 
     const vehicles = await Vehicle.find(filter).select("_id pricePerDay priceForSale");
     if (vehicles.length === 0) {
@@ -1843,7 +1844,7 @@ export const generateDescription = async (req, res) => {
     const vehicle = await Vehicle.findById(req.params.id);
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (vehicle.description && !req.body?.force) {

@@ -1,4 +1,6 @@
 import express from "express";
+import { avecDoubleValidation } from "../services/doubleValidation.js";
+import User from "../models/User.js";
 import { monActivation } from "../controllers/directionController.js";
 import { rateLimit } from "express-rate-limit";
 import * as u from "../controllers/usersController.js";
@@ -50,16 +52,47 @@ router.get("/pending-identity",authenticate, authorizeAdmin, requireAdminScope("
 // exactement la garde déjà appliquée manuellement ailleurs dans ce contrôleur
 // (adminScope=[] = accès complet, comportement historique inchangé).
 router.get("/admin/accounts",  authenticate, authorizeAdmin, requireGeneralAdmin, u.getAdminAccounts);
-router.patch("/admin/:id/scope", authenticate, authorizeAdmin, requireGeneralAdmin, validateObjectId(), u.updateAdminScope);
+router.patch("/admin/:id/scope", authenticate, authorizeAdmin, requireGeneralAdmin, validateObjectId(), avecDoubleValidation("admin.direction", u.updateAdminScope, {
+  condition: async (req) => {
+    const scope = req.body?.scope;
+    if (!Array.isArray(scope)) return false; // le contrôleur répondra 400
+    const devientDirection = scope.length === 0 || scope.includes("super_admin");
+    if (!devientDirection) return false;
+    const c = await User.findById(req.params.id).select("role adminScope").lean();
+    if (!c || c.role !== "admin") return false;
+    const s = c.adminScope || [];
+    return !(s.length === 0 || s.includes("super_admin"));
+  },
+  cible: (req) => `admin:${req.params.id}`,
+  resume: async (req) => `Donner l'accès Direction (complet) à ${await nomDe(req.params.id)}`,
+}));
 router.get("/:id",             authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.getUser);
 router.get("/:id/trust-overview", authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.getUserTrustOverview);
-router.patch("/:id/role",      authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.updateUserRole);
+router.patch("/:id/role",      authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), avecDoubleValidation("admin.direction", u.updateUserRole, {
+  // Promu admin = administrateur Direction par défaut (adminScope vide).
+  condition: async (req) => {
+    if (req.body?.role !== "admin") return false;
+    const c = await User.findById(req.params.id).select("role").lean();
+    return !!c && c.role !== "admin";
+  },
+  cible: (req) => `admin:${req.params.id}`,
+  resume: async (req) => `Nommer administrateur Direction : ${await nomDe(req.params.id)}`,
+}));
 router.patch("/:id/phone",     authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.adminUpdatePhone);
 router.patch("/:id/toggle",    authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.toggleUserActive);
 // Autorise un partenaire à publier avant sa certification, pour une durée
 // limitée (days: 0 pour révoquer). N'accorde aucun badge public.
 router.patch("/:id/provisional-publishing", authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.setProvisionalPublishing);
 router.patch("/:id/verify-identity", authenticate, authorizeAdmin, requireAdminScope("kyc"), validateObjectId(), u.adminVerifyIdentity);
-router.delete("/:id",          authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.deleteUser);
+// Double validation (gouvernance 2026-11-30) : supprimer un compte, ou faire
+// d'un compte un administrateur Direction (accès complet), exige l'accord d'un
+// second administrateur Direction.
+const nomDe = async (id) => {
+  const c = await User.findById(id).select("firstName lastName email role").lean();
+  return c ? `${[c.firstName, c.lastName].filter(Boolean).join(" ") || "(sans nom)"} <${c.email || "sans e-mail"}> (${c.role})` : `compte ${id}`;
+};
+router.delete("/:id",          authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), avecDoubleValidation("compte.suppression", u.deleteUser, {
+  resume: async (req) => `Supprimer le compte ${await nomDe(req.params.id)}`,
+}));
 
 export default router;

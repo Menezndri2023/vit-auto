@@ -29,6 +29,7 @@ import { ouvrirLitige, LitigeError } from "../services/litigeService.js";
 import { creerConditionsInitiales, etatConditions } from "../services/conditionsLiberationService.js";
 import { uploadDocument, signedDocumentUrl, FOLDERS } from "../config/imagekit.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const MAX_EXPORT_DOC_BYTES = 8 * 1024 * 1024; // 8 Mo — cohérent avec les autres documents (CV, KYC)
 
 // Commission VIT AUTO sur une vente de véhicule Import/Export : taux de la
@@ -1211,7 +1212,7 @@ export const updateDocuments = async (req, res) => {
     // "payment_submitted" est également accepté : une Lettre de Crédit exige que
     // les documents d'export soient fournis et validés AVANT le déblocage des
     // fonds (voir confirmEscrowPayment) — donc avant même l'entrée en escrow.
-    const isAdmin = req.user.role === "admin";
+    const isAdmin = agitEnAdmin(req, "import_export", "transitaire");
     // "shipped"/"in_transit"/"delivered" acceptés : des documents arrivent
     // légitimement APRÈS l'embarquement (connaissement définitif, certificat
     // d'origine visé, documents de dédouanement à destination). L'interface les
@@ -1435,7 +1436,7 @@ export const releaseFunds = async (req, res) => {
     // Règle de l'exploitant (2026-10-07) : l'exportateur est payé à
     // l'EMBARQUEMENT — son travail s'arrête au chargement — par l'admin seul,
     // une fois le connaissement validé. Le client ne libère plus les fonds.
-    if (req.user.role !== "admin") {
+    if (!agitEnAdmin(req, "import_export", "transitaire")) {
       return res.status(403).json({ message: "Seul VIT AUTO libère les fonds au fournisseur." });
     }
     const STATUTS_VERSABLES = ["shipped", "in_transit", "delivered"];
@@ -1707,7 +1708,7 @@ export const cancelTransaction = async (req, res) => {
     if (!tx) return res.status(404).json({ message: "Transaction introuvable ou annulation impossible à ce stade." });
 
     const isParticipant = [tx.client.toString(), tx.partner.toString()].includes(req.user._id.toString());
-    const isAdmin       = req.user.role === "admin";
+    const isAdmin       = agitEnAdmin(req, "import_export", "transitaire");
     if (!isParticipant && !isAdmin) return res.status(403).json({ message: "Accès refusé." });
 
     const { reason } = req.body;
@@ -1746,7 +1747,7 @@ export const getTransactionById = async (req, res) => {
 
     if (!tx) return res.status(404).json({ message: "Transaction introuvable." });
 
-    const isAdmin       = req.user.role === "admin";
+    const isAdmin       = agitEnAdmin(req, "import_export", "transitaire");
     const isPartner     = tx.partner._id.toString() === req.user._id.toString();
     const isClient      = tx.client._id.toString()  === req.user._id.toString();
     // Transitaire/agent assigné (restructuration logistique 2026-09) — accède
@@ -1793,7 +1794,7 @@ export const getTransactionReceipt = async (req, res) => {
     const moi = req.user._id.toString();
     const isClient = tx.client._id.toString() === moi;
     const isPartner = tx.partner?._id?.toString() === moi;
-    if (!isClient && !isPartner && req.user.role !== "admin") {
+    if (!isClient && !isPartner && !agitEnAdmin(req, "import_export", "transitaire")) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     const reglementDirect = !tx.payment?.paidAt && tx.reglementDirect?.confirmeParExportateurLe;

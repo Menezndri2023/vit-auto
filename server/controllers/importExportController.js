@@ -28,6 +28,7 @@ import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { deposerPiece } from "../utils/deposerPiece.js";
 import { validateDocumentDataUri } from "../utils/imageValidation.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const MAX_LISTING_IMAGE_BYTES = 6 * 1024 * 1024;
 const MAX_IMAGE_URL_LENGTH    = 2048;
 
@@ -454,7 +455,7 @@ export const getListings = async (req, res) => {
     // Seul un admin peut consulter les annonces non approuvées (pending/rejected) —
     // sinon n'importe quel visiteur pourrait lister les annonces en attente de
     // validation d'un partenaire via ?status=pending (fuite d'information).
-    const isAdmin = req.user?.role === "admin";
+    const isAdmin = agitEnAdmin(req, "import_export");
 
     const cacheKey = !isAdmin
       ? buildCacheKey("ie_listings", { sourceCountry, page, limit, partner, country })
@@ -595,7 +596,7 @@ export const getListingById = async (req, res) => {
     // Masquer les annonces non approuvées à tout le monde sauf leur propriétaire et l'admin
     // (sinon une annonce encore en attente/rejetée serait consultable par ID deviné).
     const isOwner = listing.partner?._id?.toString() === req.user?._id?.toString();
-    if (listing.status !== "approved" && req.user?.role !== "admin" && !isOwner) {
+    if (listing.status !== "approved" && !agitEnAdmin(req, "import_export") && !isOwner) {
       return res.status(404).json({ message: "Annonce introuvable." });
     }
 
@@ -822,7 +823,7 @@ export const createListing = async (req, res) => {
 // PUT /api/import-export/listings/:id  — partenaire modifie (si draft ou rejected)
 export const updateListing = async (req, res) => {
   try {
-    const isAdmin = req.user.role === "admin";
+    const isAdmin = agitEnAdmin(req, "import_export");
     // Le filtre `partner: req.user._id` excluait de fait TOUT admin (son ID ne
     // correspond jamais au partenaire propriétaire) — l'édition admin de cet
     // endpoint était inatteignable malgré les vérifications `role !== admin`
@@ -1000,7 +1001,7 @@ export const updateListingStatus = async (req, res) => {
 // DELETE /api/import-export/listings/:id  — partenaire ou admin
 export const deleteListing = async (req, res) => {
   try {
-    const filter = req.user.role === "admin"
+    const filter = agitEnAdmin(req, "import_export")
       ? { _id: req.params.id }
       : { _id: req.params.id, partner: req.user._id };
 

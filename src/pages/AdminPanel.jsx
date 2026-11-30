@@ -12,7 +12,7 @@ import { PARTNER_CANCEL_REASONS } from "../constants/bookingCancelReasons";
 import { ACTIVITY_TYPE_LABELS } from "../constants/activityTypes";
 import { downloadAuthFile } from "../utils/downloadAuthFile";
 import AdminSalesLeads from "../components/AdminSalesLeads/AdminSalesLeads";
-import { ADMIN_SCOPE_CFG, Badge, CERTIF_CFG, ConfirmModal, CountryFlag, KYC_CFG, MOIS, MiniBar, PLAN_TIER_LABELS, Pagination, ROLE_CONFIG, STATUS_BK, StatCard, WipSection, fmtDate, safeHref, safeImgHref } from "./admin/shared.jsx";
+import { ADMIN_SCOPE_CFG, ADMIN_2FA_DES, LECTURE_SEULE_DOMAINES, Badge, CERTIF_CFG, ConfirmModal, CountryFlag, KYC_CFG, MOIS, MiniBar, PLAN_TIER_LABELS, Pagination, ROLE_CONFIG, STATUS_BK, StatCard, WipSection, fmtDate, safeHref, safeImgHref } from "./admin/shared.jsx";
 import { CertLevelDocs, FoundingDocs, FoundingBusinessInfo } from "./admin/sections/FoundingDocs.jsx";
 import { AnalyticsSection } from "./admin/sections/AnalyticsSection.jsx";
 import { ClientDocuments, ClientDocumentsModal } from "./admin/sections/ClientDocuments.jsx";
@@ -21,6 +21,7 @@ import { RentalPolicySection } from "./admin/sections/RentalPolicySection.jsx";
 import { LogisticsAssignmentSection, TransportSection, EscrowSection } from "./admin/sections/ImportExportSections.jsx";
 import { FinancingSection } from "./admin/sections/FinancingSection.jsx";
 import { RolesSection } from "./admin/sections/RolesSection.jsx";
+import ValidationsSection from "./admin/sections/ValidationsSection.jsx";
 import { AdsSection } from "./admin/sections/AdsSection.jsx";
 import { InsuranceSection } from "./admin/sections/InsuranceSection.jsx";
 import { PartsSection } from "./admin/sections/PartsSection.jsx";
@@ -102,7 +103,7 @@ const CRM_PAR_PAGE = 50;
 import { lienPublic } from "../utils/origineApi.js";
 import VitrinePartage from "../components/VitrinePartage/VitrinePartage.jsx";
 import { avecStatutAffiche } from "../utils/contestation";
-import { AlarmClock, AlertTriangle, ChevronRight, Ban, Banknote, BarChart3, Bell, Briefcase, Building2, Car, CheckCircle2, ClipboardList, Clock, Compass, CreditCard, FileText, Globe, HandCoins, Hourglass, IdCard, KeyRound, Landmark, Lock, Mail, MessageCircle, Package, PenLine, Pencil, RefreshCw, Sailboat, Save, Search, Settings, Shield, Ship, Star, TrendingUp, Trophy, Truck, UserRound, Users, Wrench, XCircle, Zap, Anchor, Calculator, Crown, Eye, FilePen, Files, Flag, Folder, FolderOpen, Gift, Headphones, Link2, Megaphone, Menu, Palette, Pause, Scale, ScrollText, Smartphone, Stethoscope, Store, Target, Ticket, User, Handshake } from "lucide-react";
+import { AlarmClock, AlertTriangle, ChevronRight, Ban, Banknote, BarChart3, Bell, Briefcase, Building2, Car, CheckCircle2, ClipboardList, Clock, Compass, CreditCard, FileText, Globe, HandCoins, Hourglass, IdCard, KeyRound, Landmark, Lock, Mail, MessageCircle, Package, PenLine, Pencil, RefreshCw, Sailboat, Save, Search, Settings, Shield, Ship, Star, TrendingUp, Trophy, Truck, UserRound, Users, Wrench, XCircle, Zap, Anchor, Calculator, Crown, Eye, FilePen, Files, Flag, Folder, FolderOpen, Gift, Headphones, Link2, Megaphone, Menu, Palette, Pause, Scale, ScrollText, Smartphone, Stethoscope, Store, Target, Ticket, User, Handshake, ShieldCheck } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // COMPOSANT PRINCIPAL
@@ -309,6 +310,15 @@ export default function AdminPanel() {
 
   // Confirmation
   const [confirm, setConfirm] = useState(null);
+  // Double validation : nombre de demandes à décider (badge du menu).
+  const [validationsEnAttente, setValidationsEnAttente] = useState(0);
+  useEffect(() => {
+    if (!token) return;
+    fetch("/api/admin/validations?statut=en_attente", { headers })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) setValidationsEnAttente(d.enAttente || 0); })
+      .catch(() => {});
+  }, [token, headers]);
 
   // Rejection reason (vehicles)
   const [rejectModal, setRejectModal] = useState(null); // { vid, name }
@@ -700,7 +710,7 @@ export default function AdminPanel() {
 
   // Rôles & permissions : voir admin/hooks/useRoles.js.
   const {
-    adminAccounts, applyAdminScope, loadAdminAccounts, rolesLoading, rolesSavingId,
+    adminAccounts, adminPostes, applyAdminScope, loadAdminAccounts, obligation2FA, rolesLoading, rolesSavingId,
   } = useRoles({ headers, showToast, token });
 
   // Bug réel corrigé (audit) : cliquer une SEULE permission sur un admin à
@@ -714,6 +724,23 @@ export default function AdminPanel() {
   // backend (updateAdminScope) refuse désormais aussi toute modification qui
   // laisserait 0 admin à accès complet sur toute la plateforme, en filet de
   // sécurité final si cette confirmation était contournée.
+  // Attribution d'un POSTE (gouvernance 2026-11-30) : un geste, une
+  // confirmation qui dit ce que la personne pourra faire.
+  const choisirPoste = (compte, cle) => {
+    if (!cle || cle === compte.poste || cle === "personnalise") return;
+    const p = adminPostes[cle];
+    if (!p) return;
+    const qui = [compte.firstName, compte.lastName].filter(Boolean).join(" ") || compte.email;
+    const perte = compte.poste === "direction" && cle !== "direction";
+    setConfirm({
+      message: cle === "direction"
+        ? `Nommer ${qui} au poste Direction (accès complet) ? S'il existe un autre compte Direction, il devra valider ce choix.`
+        : `Donner le poste « ${p.label} » à ${qui} ? ${p.desc}${perte ? " Il perdra l'accès complet et la gestion des autres administrateurs." : ""}`,
+      danger: perte || cle === "direction",
+      action: () => applyAdminScope(compte._id, p.scopes),
+    });
+  };
+
   const toggleAdminScope = (adminId, currentScope, scopeKey) => {
     // Aucun domaine assigné = administrateur général (accès à tout).
     const wasGeneral = currentScope.length === 0 || currentScope.includes("super_admin");
@@ -1233,7 +1260,11 @@ export default function AdminPanel() {
         showToast(d?.message || "Erreur lors du changement de rôle", "error");
         return;
       }
-      const { user: updated } = await res.json();
+      const data = await res.json();
+      // Double validation : nommer un administrateur attend l'accord d'un
+      // second administrateur Direction (onglet « Validations »).
+      if (res.status === 202) { showToast(data.message || "Demande envoyée pour validation."); return; }
+      const { user: updated } = data;
       setUsers((prev) => prev.map((u) => u._id === uid ? { ...u, role: updated.role } : u));
       showToast(`Rôle changé → ${updated.role}`);
     } catch { showToast("Erreur réseau — rôle inchangé.", "error"); }
@@ -1243,6 +1274,9 @@ export default function AdminPanel() {
     try {
       const res = await fetch(`/api/users/${uid}`, { method: "DELETE", headers });
       if (!res.ok) { const d = await res.json(); throw new Error(d.message); }
+      // Double validation : la suppression attend l'accord d'un second
+      // administrateur Direction — le compte reste affiché d'ici là.
+      if (res.status === 202) { const d = await res.json().catch(() => null); showToast(d?.message || "Suppression envoyée pour validation."); return; }
       setUsers((prev) => prev.filter((u) => u._id !== uid));
       showToast("Utilisateur supprimé");
     } catch (e) { showToast(e.message || "Erreur lors de la suppression", "error"); }
@@ -1641,9 +1675,13 @@ export default function AdminPanel() {
     // Onglets sans secteur déclaré (vue d'ensemble, santé système) : visibles
     // par tout compte admin.
     if (!scope) return true;
+    const domaines = Array.isArray(scope) ? scope : [scope];
+    // Poste Lecture seule : consulte les domaines listés dans
+    // LECTURE_SEULE_DOMAINES (miroir du serveur), rien d'autre.
+    if (scopes.includes("lecture_seule") && domaines.some((x) => LECTURE_SEULE_DOMAINES.includes(x))) return true;
     // Un onglet peut relever de plusieurs secteurs : être assigné à l'un
     // d'eux suffit.
-    return Array.isArray(scope) ? scope.some((x) => scopes.includes(x)) : scopes.includes(scope);
+    return domaines.some((x) => scopes.includes(x));
   };
 
   // Menu regroupé par domaine métier (2026-11-02) : mêmes onglets, mêmes
@@ -1661,6 +1699,7 @@ export default function AdminPanel() {
       items: [
         { key: "dashboard",  icon: <BarChart3 size={16} aria-hidden="true" />, label: "Vue d'ensemble · À traiter" },
         { key: "direction",  icon: <Compass size={16} aria-hidden="true" />, label: "Direction" },
+        { key: "validations", icon: <ShieldCheck size={16} aria-hidden="true" />, label: "Validations", badge: validationsEnAttente || undefined },
         { key: "analytics",  icon: <TrendingUp size={16} aria-hidden="true" />, label: "Statistiques" },
       ],
     },
@@ -2201,7 +2240,11 @@ export default function AdminPanel() {
       {user?.twoFactor?.enabled !== true && (
         <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "0 0 14px", padding: "10px 14px", borderRadius: 10, background: "#fff7ed", border: "1px solid #fdba74", color: "#9a3412", fontSize: ".82rem" }}>
           <Shield size={16} aria-hidden="true" />
-          <span style={{ flex: "1 1 240px" }}><strong>Protégez ce compte administrateur.</strong> La double authentification n'est pas activée : un mot de passe volé suffirait pour ouvrir les pièces d'identité et la finance.</span>
+          <span style={{ flex: "1 1 240px" }}>
+            {new Date() >= ADMIN_2FA_DES
+              ? <><strong>Administration fermée à ce compte.</strong> La double authentification est obligatoire pour les administrateurs : activez-la pour retrouver l'accès.</>
+              : <><strong>Double authentification obligatoire à partir du {ADMIN_2FA_DES.toLocaleDateString("fr-FR")}.</strong> Sans elle, l'administration sera fermée à ce compte. Un mot de passe volé suffirait aujourd'hui pour ouvrir les pièces d'identité et la finance.</>}
+          </span>
           <button type="button" className={styles.btnPrimary} onClick={() => navigate("/profile?onglet=securite")}>Activer la double authentification</button>
         </div>
       )}
@@ -5000,12 +5043,15 @@ export default function AdminPanel() {
           <div className={styles.uiEnteteSection}>
             <div>
               <h2 className={styles.uiTitreSection}><KeyRound size={16} aria-hidden="true" /> Rôles & Permissions</h2>
-              <p className={styles.uiSousTitre}>Cliquez une permission pour l'activer/désactiver pour ce compte admin. Aucune permission cochée = accès complet.</p>
+              <p className={styles.uiSousTitre}>Chaque administrateur occupe un poste. Le poste fixe ce qu'il voit et ce qu'il peut faire ; le serveur refuse tout le reste.</p>
             </div>
             <button className={styles.btnRefresh} onClick={loadAdminAccounts}>↻ Actualiser</button>
           </div>
-          <RolesSection admins={adminAccounts} loading={rolesLoading} savingId={rolesSavingId} onToggle={toggleAdminScope} currentUserId={user?.id} />
+          <RolesSection admins={adminAccounts} postes={adminPostes} obligation2FA={obligation2FA} loading={rolesLoading} savingId={rolesSavingId} onPoste={choisirPoste} onToggle={toggleAdminScope} currentUserId={user?.id} />
         </div>
+      )}
+      {activeTab === "validations" && (
+        <ValidationsSection headers={headers} showToast={showToast} isGeneralAdmin={isGeneralAdmin} onCount={setValidationsEnAttente} />
       )}
       {/* ══════════════════════════════════════════════════
           TAB AUDIT LOGS

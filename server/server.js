@@ -24,6 +24,7 @@ import { startSalesLeadScheduler } from "./utils/salesLeadScheduler.js";
 import { startWeeklyFunnelReportScheduler } from "./utils/weeklyFunnelReport.js";
 import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
 import { startTauxDeChangeAuto } from "./services/tauxDeChangeAuto.js";
+import { startGouvernanceAdmin } from "./services/gouvernanceAdmin.js";
 import { startCommunicationHealthScheduler } from "./utils/communicationHealthCheck.js";
 import { startAccountHealthScheduler } from "./utils/accountHealthCheck.js";
 import { startInvoiceReminderScheduler } from "./services/finance/relancesFactures.js";
@@ -54,6 +55,7 @@ import dossiersImportRoutes from "./routes/dossiersImport.js";
 import transitRoutes from "./routes/transit.js";
 import logistiqueRoutes from "./routes/logistique.js";
 import litigesRoutes from "./routes/litiges.js";
+import validationsRoutes from "./routes/validations.js";
 import incotermRoutes from "./routes/incoterms.js";
 import prospectsRoutes from "./routes/prospects.js";
 import importCostRoutes    from "./routes/importCost.js";
@@ -520,7 +522,8 @@ app.use("/api/reports",            apiLimiter, reportRoutes);            // Sign
 app.use("/api/whatsapp",           apiLimiter, whatsappRoutes);           // Bot WhatsApp partenaires (admin)
 app.use("/api/pricing",            catalogueLimiter, pricingRoutes);      // Devises/pays/tarifs — public, consulté au chargement de l'app
 app.use("/api/admin/business-config", apiLimiter, businessConfigRoutes);  // Configuration métier (commissions/abonnements/devises...)
-app.use("/api/admin/maintenance",     apiLimiter, maintenanceRoutes);     // Veille de maintenance (utils/maintenanceWatchdog.js)
+app.use("/api/admin/maintenance",     apiLimiter, maintenanceRoutes);
+app.use("/api/admin/validations",     apiLimiter, validationsRoutes);     // Double validation des actions sensibles (services/doubleValidation.js)     // Veille de maintenance (utils/maintenanceWatchdog.js)
 app.use("/api/site-content",          catalogueLimiter, siteContentRoutes); // Contenu éditorial page d'accueil (hero) — GET public, PATCH admin
 app.use("/api/partner/businesses",    apiLimiter, partnerBusinessRoutes);  // Entreprises gérées par un même partenaire (localisations multiples)
 app.use("/api/driver-employment",     apiLimiter, driverEmploymentRoutes); // Embauche chauffeur temps plein (CDD/CDI)
@@ -1129,6 +1132,7 @@ const startServer = async () => {
     startDailyOpsDigestScheduler();
     // Taux de change de marché, une fois par jour (services/tauxDeChangeAuto.js).
     startTauxDeChangeAuto();
+    startGouvernanceAdmin();
 
     // ── Alerte quotidienne sur les échecs d'envoi e-mail/SMS/WhatsApp/push ─
     startCommunicationHealthScheduler();

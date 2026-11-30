@@ -3,7 +3,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import styles from "../AdminPanel.module.css";
 import { INCOTERMS as IE_LISTING_INCOTERMS } from "../../constants/incoterms";
-import { Banknote, Car, CheckCircle2, ClipboardList, Globe, Handshake, MapPin, MessageCircle, Rocket, Shield, Ship, UserRound, Users, Zap, Flag, Folder, Ticket } from "lucide-react";
+import { Banknote, Car, CheckCircle2, ClipboardList, Globe, Handshake, MapPin, MessageCircle, Rocket, Shield, Ship, UserRound, Users, Zap, Flag, Folder, Eye } from "lucide-react";
 
 // Drapeau pays — reconnaissance rapide du pays d'un partenaire/client par
 // l'admin, à partir du code ISO stocké sur User/Vehicle/Driver (voir
@@ -399,7 +399,7 @@ export function Pagination({ page, total, onChange }) {
 // Miroir EXACT de server/constants/adminScopes.js — toute permission ajoutée
 // côté serveur doit apparaître ici, sinon elle devient inattribuable.
 export const ADMIN_SCOPE_CFG = [
-  { key: "finance",       label: "Finance",         icon: <Banknote size={16} aria-hidden="true" />, desc: "Factures, commissions, reversements, paiements, séquestre, tarification." },
+  { key: "finance",       label: "Finance",         icon: <Banknote size={16} aria-hidden="true" />, desc: "Factures, commissions, reversements, paiements, tarification." },
   { key: "bookings",      label: "Réservations",    icon: <ClipboardList size={16} aria-hidden="true" />, desc: "Validation des demandes, litiges, statuts, export des commandes." },
   { key: "users",         label: "Comptes",         icon: <Users size={16} aria-hidden="true" />, desc: "Comptes clients et partenaires : rôles, activation, suppression." },
   { key: "catalogue",     label: "Catalogue",       icon: <Car size={16} aria-hidden="true" />, desc: "Annonces véhicules, chauffeurs, activités et publicités." },
@@ -408,6 +408,14 @@ export const ADMIN_SCOPE_CFG = [
   { key: "kyc",           label: "KYC & Identités", icon: <Shield size={16} aria-hidden="true" />, desc: "Dossiers KYC et pièces d'identité soumises." },
   { key: "import_export", label: "Import / Export", icon: <Globe size={16} aria-hidden="true" />, desc: "Transactions internationales, annonces export, logistique." },
   { key: "support",       label: "Support client",  icon: <MessageCircle size={16} aria-hidden="true" />, desc: "Conversations, notifications, WhatsApp." },
-  { key: "assistance",    label: "Demandes d'assistance", icon: <Ticket size={16} aria-hidden="true" />, desc: "Billetterie partenaire — file ordonnée par échéance de réponse." },
   { key: "moderation",    label: "Modération",      icon: <Flag size={16} aria-hidden="true" />, desc: "Avis clients et signalements." },
+  { key: "lecture_seule", label: "Lecture seule",   icon: <Eye size={16} aria-hidden="true" />, desc: "Consulte finance, réservations, catalogue et import/export sans rien modifier." },
 ];
+
+// Domaines consultables par le poste Lecture seule — miroir de
+// LECTURE_SEULE_DOMAINES (server/constants/adminScopes.js).
+export const LECTURE_SEULE_DOMAINES = ["finance", "bookings", "catalogue", "import_export", "transitaire"];
+
+// Échéance de la double authentification obligatoire pour les administrateurs
+// — miroir d'ADMIN_2FA_DES_DEFAUT côté serveur (qui reste l'autorité).
+export const ADMIN_2FA_DES = new Date("2026-12-07T00:00:00Z");

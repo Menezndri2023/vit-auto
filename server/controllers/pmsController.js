@@ -14,6 +14,7 @@ import { refusDePublication } from "../utils/publishingGate.js";
 import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { slugUnique } from "../utils/slugPartenaire.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
 // Bug réel corrigé (audit exhaustif routes) : getLead/updateLead/
@@ -27,7 +28,7 @@ const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 // sécurité (l'admin était sous-provisionné, pas sur-exposé) mais une gestion
 // admin des leads/devis PMS non fonctionnelle.
 function pmsOwnerFilter(req) {
-  return req.user.role === "admin"
+  return agitEnAdmin(req, "partners")
     ? { _id: req.params.id }
     : { _id: req.params.id, partnerId: req.user._id };
 }
@@ -165,7 +166,7 @@ async function safeBusinessFilter(rawBusinessId, partnerId) {
 // lui permet de cibler un partenaire précis ; sans lui, il voit tout.
 // Renvoie null pour « aucune restriction » — jamais confondu avec un id.
 function pmsTargetPartner(req) {
-  if (req.user.role !== "admin") return req.user._id;
+  if (!agitEnAdmin(req, "partners")) return req.user._id;
   const asked = req.query.partnerId;
   return mongoose.Types.ObjectId.isValid(asked) ? asked : null;
 }

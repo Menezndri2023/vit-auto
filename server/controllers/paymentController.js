@@ -23,6 +23,7 @@ import { nonBloquant } from "../utils/nonBloquant.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { signedDocumentUrl } from "../config/imagekit.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 // Trace un changement d'état financier (webhook fournisseur ou simulation
 // sandbox) — ces événements n'ont pas de req.user (appels serveur-à-serveur),
 // donc on log directement plutôt que via logAction(req, ...). Ne doit jamais
@@ -160,7 +161,7 @@ async function preparerPaiement(req, { bookingId, serviceRequestId, insuranceReq
   }
 
   // Si la cible appartient à un compte, exiger d'être ce client (ou admin).
-  if (ownerId && (!req.user || (req.user.role !== "admin" && ownerId.toString() !== req.user._id.toString()))) {
+  if (ownerId && (!req.user || (!agitEnAdmin(req, "finance") && ownerId.toString() !== req.user._id.toString()))) {
     return err(403, { message: "Accès refusé. Vous ne pouvez payer que vos propres demandes." });
   }
 
@@ -532,7 +533,7 @@ export const getPaymentStatus = async (req, res) => {
     // dossiers historiques — et laissait un anonyme marquer « payée » la
     // réservation d'un tiers (déclenchant notification et reçu PDF au client).
     const ownerId = await getTargetOwnerId(payment);
-    const isAdmin = req.user?.role === "admin";
+    const isAdmin = agitEnAdmin(req, "finance");
     if (!isAdmin && (!req.user || !ownerId || ownerId.toString() !== req.user._id.toString())) {
       return res.status(403).json({ message: "Accès refusé." });
     }
@@ -582,7 +583,7 @@ export const simulatePayment = async (req, res) => {
     // dossiers historiques — et laissait un anonyme marquer « payée » la
     // réservation d'un tiers (déclenchant notification et reçu PDF au client).
     const ownerId = await getTargetOwnerId(payment);
-    const isAdmin = req.user?.role === "admin";
+    const isAdmin = agitEnAdmin(req, "finance");
     if (!isAdmin && (!req.user || !ownerId || ownerId.toString() !== req.user._id.toString())) {
       return res.status(403).json({ message: "Accès refusé." });
     }
@@ -790,7 +791,7 @@ export const createPayment = async (req, res) => {
       if (!req.user) {
         return res.status(401).json({ message: "Connectez-vous pour payer cette réservation." });
       }
-      if (req.user.role !== "admin" && booking.client.toString() !== req.user._id.toString()) {
+      if (!agitEnAdmin(req, "finance") && booking.client.toString() !== req.user._id.toString()) {
         return res.status(403).json({ message: "Accès refusé. Vous ne pouvez payer que vos propres réservations." });
       }
     }
@@ -982,7 +983,7 @@ export const getBookingPayment = async (req, res) => {
     if (!booking) return res.status(404).json({ message: "Réservation introuvable." });
 
     const isOwner  = booking.client?.toString() === req.user._id.toString();
-    const isAdmin  = req.user.role === "admin";
+    const isAdmin  = agitEnAdmin(req, "finance");
     if (!isOwner && !isAdmin) return res.status(403).json({ message: "Accès refusé." });
 
     // Lot 1 : reste à payer calculé et historique des paiements (acompte, solde).

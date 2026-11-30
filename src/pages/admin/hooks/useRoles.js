@@ -8,6 +8,10 @@ export default function useRoles({
   const [adminAccounts,     setAdminAccounts]     = useState([]);
   const [rolesLoading,      setRolesLoading]      = useState(false);
   const [rolesSavingId,     setRolesSavingId]     = useState(null);
+  // Postes (server/constants/adminScopes.js ADMIN_POSTES) et échéance de la
+  // double authentification, renvoyés avec la liste des comptes.
+  const [adminPostes,       setAdminPostes]       = useState({});
+  const [obligation2FA,     setObligation2FA]     = useState(null);
 
   // ── Rôles & Permissions ──────────────────────────────────────────────────────
   const loadAdminAccounts = useCallback(async () => {
@@ -15,7 +19,12 @@ export default function useRoles({
     setRolesLoading(true);
     try {
       const r = await fetch("/api/users/admin/accounts", { headers });
-      if (r.ok) setAdminAccounts((await r.json()).admins || []);
+      if (r.ok) {
+        const d = await r.json();
+        setAdminAccounts(d.admins || []);
+        setAdminPostes(d.postes || {});
+        setObligation2FA(d.obligation2FA || null);
+      }
     } catch { /* ignore */ }
     setRolesLoading(false);
   }, [token, headers]);
@@ -29,13 +38,16 @@ export default function useRoles({
       });
       const data = await r.json();
       if (!r.ok) { showToast(data.message || "Erreur", "error"); return; }
-      showToast("Permissions mises à jour", "success");
+      // Donner l'accès Direction attend l'accord d'un second administrateur
+      // Direction (onglet « Validations »).
+      if (r.status === 202) { showToast(data.message || "Demande envoyée pour validation.", "success"); return; }
+      showToast("Poste mis à jour", "success");
       loadAdminAccounts();
     } catch { showToast("Erreur réseau", "error"); }
     finally { setRolesSavingId(null); }
   };
 
   return {
-    adminAccounts, applyAdminScope, loadAdminAccounts, rolesLoading, rolesSavingId,
+    adminAccounts, adminPostes, applyAdminScope, loadAdminAccounts, obligation2FA, rolesLoading, rolesSavingId,
   };
 }

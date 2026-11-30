@@ -6,6 +6,7 @@ import { generateGenericReceiptPDF } from "../utils/pdfGenerator.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { signalerNonBloquant } from "../utils/nonBloquant.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 async function notify(userId, titre, message, lien = "/insurance-request") {
   try {
     // `lien` renseigné : sans lui, un clic sur la notification dans la cloche
@@ -135,7 +136,7 @@ export const getRequestReceipt = async (req, res) => {
   try {
     const request = await InsuranceRequest.findById(req.params.id).populate("client", "firstName lastName email");
     if (!request) return res.status(404).json({ message: "Demande introuvable." });
-    if (req.user.role !== "admin" && request.client._id.toString() !== req.user._id.toString()) {
+    if (!agitEnAdmin(req, "finance") && request.client._id.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     if (!request.isPaid) return res.status(409).json({ message: "Cette prime n'a pas encore été payée." });

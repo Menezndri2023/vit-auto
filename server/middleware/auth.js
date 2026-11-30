@@ -3,6 +3,7 @@ import User from "../models/User.js";
 import logger from "../utils/logger.js";
 import { isAccessTokenRevoked } from "../utils/tokenRevocation.js";
 import { signerDocumentsPrives } from "../utils/signerDocuments.js";
+import { admin2FAManquante, lectureSeuleAutorise, dateObligation2FA } from "../constants/adminScopes.js";
 
 // ── Authentification JWT ────────────────────────────────────────────────────
 export const authenticate = async (req, res, next) => {
@@ -53,6 +54,15 @@ export const authenticate = async (req, res, next) => {
     }
 
     req.user = user;
+    // Gouvernance admin : dernière activité d'un compte admin, écrite au plus
+    // une fois par heure (sans attendre) — base de la suspension des accès
+    // délégués inactifs depuis 90 jours (services/gouvernanceAdmin.js).
+    if (user.role === "admin") {
+      const derniere = user.adminDerniereActivite ? new Date(user.adminDerniereActivite).getTime() : 0;
+      if (Date.now() - derniere > 3600 * 1000) {
+        User.updateOne({ _id: user._id }, { $set: { adminDerniereActivite: new Date() } }).catch(() => {});
+      }
+    }
     // Les documents privés (pièces d'identité, documents d'entreprise) ne sont
     // lisibles que par URL signée. Installé ICI, une fois pour toutes les
     // requêtes authentifiées, plutôt que dans chacun des contrôleurs qui les
@@ -113,7 +123,23 @@ export const requireRole = (roles) => (req, res, next) => {
 };
 
 // ── Rétrocompatibilité — alias de requireRole("admin") ─────────────────────
-export const authorizeAdmin = requireRole("admin");
+// 2FA obligatoire pour les administrateurs (constants/adminScopes.js) : passé
+// le délai, un compte admin sans 2FA n'agit plus en admin. Les routes
+// /api/auth/2fa/* restent ouvertes (elles n'utilisent pas ces gardes).
+const refus2FA = (res) => res.status(403).json({
+  code: "ADMIN_2FA_REQUIS",
+  message: "Activez la double authentification (Profil › Sécurité) pour accéder à l'administration.",
+  depuis: dateObligation2FA(),
+});
+
+export const authorizeAdmin = (req, res, next) => {
+  if (!req.user) return res.status(401).json({ message: "Non authentifié." });
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Accès refusé. Rôle requis : admin." });
+  }
+  if (admin2FAManquante(req.user)) return refus2FA(res);
+  next();
+};
 
 // ── Permissions fines admin (Rôles & Permissions) ───────────────────────────
 // Doit être appelée APRÈS authenticate (ne remplace pas authorizeAdmin, la
@@ -143,7 +169,10 @@ export const requireAdminScope = (scope) => (req, res, next) => {
   if (!req.user || req.user.role !== "admin") {
     return res.status(403).json({ message: "Accès réservé aux administrateurs." });
   }
-  if (isGeneralAdminUser(req.user) || (req.user.adminScope || []).includes(scope)) {
+  if (admin2FAManquante(req.user)) return refus2FA(res);
+  if (isGeneralAdminUser(req.user) || (req.user.adminScope || []).includes(scope)
+      || lectureSeuleAutorise(req.user, req.method, [scope])) {
+    req.adminScopeVerifie = true;
     return next();
   }
   return res.status(403).json({
@@ -161,7 +190,10 @@ export const requireAnyAdminScope = (...scopes) => (req, res, next) => {
     return res.status(403).json({ message: "Accès réservé aux administrateurs." });
   }
   const mine = req.user.adminScope || [];
-  if (isGeneralAdminUser(req.user) || scopes.some((s) => mine.includes(s))) {
+  if (admin2FAManquante(req.user)) return refus2FA(res);
+  if (isGeneralAdminUser(req.user) || scopes.some((s) => mine.includes(s))
+      || lectureSeuleAutorise(req.user, req.method, scopes)) {
+    req.adminScopeVerifie = true;
     return next();
   }
   return res.status(403).json({
@@ -176,7 +208,8 @@ export const requireGeneralAdmin = (req, res, next) => {
   if (!req.user || req.user.role !== "admin") {
     return res.status(403).json({ message: "Accès réservé aux administrateurs." });
   }
-  if (isGeneralAdminUser(req.user)) return next();
+  if (admin2FAManquante(req.user)) return refus2FA(res);
+  if (isGeneralAdminUser(req.user)) { req.adminScopeVerifie = true; return next(); }
   return res.status(403).json({
     message: "Action réservée à l'administrateur général.",
     requiredScope: "super_admin",

@@ -129,6 +129,7 @@ const userSchema = new mongoose.Schema({
       "catalogue",       // Annonces véhicules/chauffeurs/activités, publicités
       "partners",        // Onboarding, certification, vérification, CRM, PMS
       "transitaire",     // Transit & logistique : assignation des dossiers export, suivi d'expédition
+      "lecture_seule",   // Consultation sans modification (constants/adminScopes.js LECTURE_SEULE_DOMAINES)
     ],
     default: [],
   },
@@ -480,6 +481,11 @@ const userSchema = new mongoose.Schema({
   documentsVerified: { type: Boolean, default: false },
   isActive:          { type: Boolean, default: true },
   lastLogin:         { type: Date,    default: null },
+  // Gouvernance admin (2026-11-30) : dernière requête authentifiée d'un compte
+  // admin (mise à jour au plus une fois par heure par middleware/auth.js) —
+  // sert à suspendre les accès délégués inactifs depuis 90 jours.
+  adminDerniereActivite: { type: Date, default: null },
+  adminRappelInactivite: { type: Date, default: null },
 
   // Dernière relance "complétez votre profil" — voir utils/accountHealthCheck.js.
   lastAccountHealthNudgeAt: { type: Date, default: null },

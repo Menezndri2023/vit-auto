@@ -14,6 +14,7 @@ import Notification from "../models/Notification.js";
 import { planEffectif, slaHeuresDuPlan, planOuvre } from "../services/planAccess.js";
 import { planRank } from "../constants/subscriptionPlans.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const CATEGORIES = ["billing", "kyc", "booking", "vehicle", "partner", "technical", "other"];
 const STATUTS    = ["open", "in_progress", "waiting_user", "resolved", "closed"];
 const STATUTS_CLOS = ["resolved", "closed"];
@@ -160,7 +161,7 @@ export const replyToTicket = async (req, res) => {
     const t = await SupportTicket.findById(req.params.id);
     if (!t) return res.status(404).json({ message: "Ticket introuvable." });
 
-    const estAdmin = req.user.role === "admin";
+    const estAdmin = agitEnAdmin(req, "support");
     if (!estAdmin && String(t.userId) !== String(req.user._id)) {
       return res.status(403).json({ message: "Ce ticket ne vous appartient pas." });
     }

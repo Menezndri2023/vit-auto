@@ -1,7 +1,7 @@
 // Routes du lien de vitrine partageable (voir vitrinePartenaireController.js).
 import express from "express";
 import * as v from "../controllers/vitrinePartenaireController.js";
-import { authenticate, authorizeAdmin } from "../middleware/auth.js";
+import { authenticate, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 
 const router = express.Router();
@@ -17,6 +17,6 @@ router.get("/p/:slug", v.resoudreSlug);
 router.get("/ma-vitrine", authenticate, v.maVitrine);
 
 // L'administrateur partage la vitrine de n'importe quel partenaire.
-router.get("/:id/vitrine", authenticate, authorizeAdmin, validateObjectId(), v.vitrineDunPartenaire);
+router.get("/:id/vitrine", authenticate, authorizeAdmin, requireAdminScope("partners"), validateObjectId(), v.vitrineDunPartenaire);
 
 export default router;

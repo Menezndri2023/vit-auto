@@ -18,6 +18,7 @@ import {
   buildColumnMappingSuggestion,
 } from "../services/vehicleImportService.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const requirePartnerRole = (req, res) => {
   if (!["partenaire", "admin"].includes(req.user.role)) {
     res.status(403).json({ message: "Réservé aux partenaires." });
@@ -235,7 +236,7 @@ export const getImportBatch = async (req, res) => {
   try {
     const batch = await VehicleImportBatch.findById(req.params.batchId);
     if (!batch) return res.status(404).json({ message: "Import introuvable." });
-    if (String(batch.owner) !== String(req.user._id) && req.user.role !== "admin") {
+    if (String(batch.owner) !== String(req.user._id) && !agitEnAdmin(req, "catalogue")) {
       return res.status(403).json({ message: "Accès refusé." });
     }
     res.json({ batch });
@@ -251,7 +252,7 @@ export const listImportBatches = async (req, res) => {
     // Un administrateur voit les lots de TOUS les partenaires (il n'en importe
     // aucun lui-même : filtré sur son propre identifiant, cet historique lui
     // était toujours vide).
-    const filter = req.user.role === "admin" ? {} : { owner: req.user._id };
+    const filter = agitEnAdmin(req, "catalogue") ? {} : { owner: req.user._id };
     const batches = await VehicleImportBatch.find(filter)
       .select("-pendingRows")
       .sort({ createdAt: -1 })

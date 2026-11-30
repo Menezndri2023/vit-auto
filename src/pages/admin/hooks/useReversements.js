@@ -42,6 +42,8 @@ export default function useReversements({
       });
       const data = await r.json();
       if (!r.ok) { showToast(data.message || "Erreur", "error"); return; }
+      // Au-delà de 10 000 MAD : double validation par un second administrateur.
+      if (r.status === 202) { showToast(data.message || "Envoyé pour validation.", "success"); return; }
       showToast("Reversement marqué comme payé", "success");
       loadPayouts();
     } catch { showToast("Erreur réseau", "error"); }

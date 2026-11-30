@@ -19,6 +19,7 @@ import { refusDeQuota } from "../services/quotaAnnonces.js";
 import { ACTIVITY_TYPES, ACTIVITY_PRICE_UNITS } from "../constants/activityTypes.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_ACTIVITY_IMAGE_BYTES = 6 * 1024 * 1024; // cohérent avec Vehicle/Driver
@@ -265,7 +266,7 @@ export const getActivityById = async (req, res) => {
     if (!activity) return res.status(404).json({ message: "Activité introuvable." });
     // Filtre de statut ABSENT : une activité `pending` ou `rejected` était
     // lisible publiquement par son identifiant, avant toute modération.
-    const isAdmin = req.user?.role === "admin";
+    const isAdmin = agitEnAdmin(req, "catalogue");
     const isOwner = req.user && activity.owner?._id?.toString() === req.user._id?.toString();
     if (activity.status !== "approved" && !isAdmin && !isOwner) {
       return res.status(404).json({ message: "Activité introuvable." });
@@ -349,7 +350,7 @@ export const updateActivity = async (req, res) => {
     if (!activity) return res.status(404).json({ message: "Activité introuvable." });
 
     const isOwner = activity.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -411,7 +412,7 @@ export const deleteActivity = async (req, res) => {
     if (!activity) return res.status(404).json({ message: "Activité introuvable." });
 
     const isOwner = activity.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -431,7 +432,7 @@ export const addActivityBlackout = async (req, res) => {
     if (!activity) return res.status(404).json({ message: "Activité introuvable." });
 
     const isOwner = activity.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -458,7 +459,7 @@ export const removeActivityBlackout = async (req, res) => {
     if (!activity) return res.status(404).json({ message: "Activité introuvable." });
 
     const isOwner = activity.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -542,7 +543,7 @@ export const bulkDeleteActivities = async (req, res) => {
     const validIds = ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
 
     const filter = { _id: { $in: validIds } };
-    if (req.user.role !== "admin") filter.owner = req.user._id;
+    if (!agitEnAdmin(req, "catalogue")) filter.owner = req.user._id;
 
     const toDelete = await Activity.find(filter).select("_id title owner").lean();
     if (toDelete.length === 0) {
@@ -552,7 +553,7 @@ export const bulkDeleteActivities = async (req, res) => {
     const deletedIds = toDelete.map((a) => a._id.toString());
     await Activity.deleteMany({ _id: { $in: deletedIds } });
 
-    if (req.user.role === "admin") {
+    if (agitEnAdmin(req, "catalogue")) {
       await logAction(req, "activity.admin_bulk_delete", "Activity", null, {
         before: { count: deletedIds.length, ids: deletedIds },
       });

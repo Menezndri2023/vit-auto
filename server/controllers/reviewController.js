@@ -4,6 +4,7 @@ import Booking from "../models/Booking.js";
 import Notification from "../models/Notification.js";
 import { isMalformedObjectId } from "../utils/objectId.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 // Champ Booking correspondant à chaque targetType — permet un contrôle
 // "déjà noté" par cible (au lieu du seul champ historique `review`) et de
 // tracer l'avis sur la réservation sans requête Review supplémentaire.
@@ -147,7 +148,7 @@ export const getReviews = async (req, res) => {
     // "platform" (avis VIT AUTO) et "client" (fiabilité) sont des signaux
     // internes, pas des vitrines publiques comme les avis véhicule/chauffeur/
     // agence — réservés à l'admin.
-    if ((targetType === "platform" || targetType === "client") && req.user?.role !== "admin") {
+    if ((targetType === "platform" || targetType === "client") && !agitEnAdmin(req, "moderation")) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 

@@ -23,6 +23,7 @@ import {
   PART_CATEGORIES, PART_CATEGORY_LABELS, PART_CONDITIONS, PART_SALE_MODES, PART_SHIPPING_MODES, MAX_PART_QUANTITY,
 } from "../constants/spareParts.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 // Quota d'annonces du secteur « pièces » (voir services/quotaAnnonces.js) :
 // le compteur vit ici, avec le modèle.
 enregistrerCompteur("pieces", (ownerId, statutsActifs) =>
@@ -371,7 +372,7 @@ export const getPartById = async (req, res) => {
   try {
     const part = await SparePart.findById(req.params.id).populate("owner", "firstName");
     if (!part) return res.status(404).json({ message: "Pièce introuvable." });
-    const isAdmin = req.user?.role === "admin";
+    const isAdmin = agitEnAdmin(req, "catalogue");
     const isOwner = req.user && part.owner?._id?.toString() === req.user._id?.toString();
     if (part.status !== "approved" && !isAdmin && !isOwner) {
       return res.status(404).json({ message: "Pièce introuvable." });
@@ -430,7 +431,7 @@ export const updatePart = async (req, res) => {
     const part = await SparePart.findById(req.params.id);
     if (!part) return res.status(404).json({ message: "Pièce introuvable." });
     const isOwner = part.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) return res.status(403).json({ message: "Accès refusé." });
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) return res.status(403).json({ message: "Accès refusé." });
 
     const { error, data } = await normaliserChamps(req.body, { partial: true });
     if (error) return res.status(400).json({ message: error });
@@ -479,7 +480,7 @@ export const deletePart = async (req, res) => {
     const part = await SparePart.findById(req.params.id);
     if (!part) return res.status(404).json({ message: "Pièce introuvable." });
     const isOwner = part.owner.toString() === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) return res.status(403).json({ message: "Accès refusé." });
+    if (!agitEnAdmin(req, "catalogue") && !isOwner) return res.status(403).json({ message: "Accès refusé." });
     // Une annonce déjà vendue au moins une fois est archivée, jamais effacée :
     // les commandes passées y font référence (Booking.part).
     if (part.ventes > 0) {
@@ -544,7 +545,7 @@ export const bulkDeleteParts = async (req, res) => {
     const ids = (Array.isArray(req.body.ids) ? req.body.ids : []).filter((id) => mongoose.Types.ObjectId.isValid(id)).slice(0, 200);
     if (!ids.length) return res.status(400).json({ message: "Aucune annonce sélectionnée." });
     const filter = { _id: { $in: ids } };
-    if (req.user.role !== "admin") filter.owner = req.user._id;
+    if (!agitEnAdmin(req, "catalogue")) filter.owner = req.user._id;
     const vendues = await SparePart.updateMany({ ...filter, ventes: { $gt: 0 } }, { $set: { status: "archived", available: false } });
     const r = await SparePart.deleteMany({ ...filter, ventes: { $not: { $gt: 0 } } });
     res.json({ deleted: r.deletedCount, archived: vendues.modifiedCount });
@@ -688,7 +689,7 @@ export const importParts = async (req, res) => {
     }
 
     // Quota du plan : le lot entier doit tenir (voir services/quotaAnnonces.js).
-    if (prets.length && req.user.role !== "admin") {
+    if (prets.length && !agitEnAdmin(req, "catalogue")) {
       const refusQuota = await refusDeQuota(req.user, "pieces");
       if (refusQuota) return res.status(403).json({ ...refusQuota, erreurs });
     }

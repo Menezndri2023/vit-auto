@@ -44,7 +44,7 @@ const requirePartner = (req, res, next) => {
   next();
 };
 const isPartner = [protect, requirePartner];
-const isAdmin   = [protect, authorizeAdmin];
+const isAdmin   = [protect, authorizeAdmin, requireAdminScope("partners")];
 
 // PATCH /section/:sectionName transporte des documents/photos en base64 (ressource
 // intensive) — seule cette route reste sous un limiteur strict, contrairement à /my et

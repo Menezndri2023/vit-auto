@@ -13,8 +13,9 @@ import {
   primeIndicative, DUREES_FINANCEMENT, SITUATIONS_PRO, mensualite,
 } from "../constants/dossierImport.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 const MAX_DOC_BYTES = 8 * 1024 * 1024; // 8 Mo, comme les documents d'export
-const estAdmin = (req) => req.user?.role === "admin";
+const estAdmin = (req) => agitEnAdmin(req, "import_export", "transitaire");
 
 // Ce que le client voit de son dossier : ni les notes internes, ni les étapes
 // marquées non visibles par l'admin.

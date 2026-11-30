@@ -7,6 +7,7 @@ import Driver from "../models/Driver.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
 
+import { agitEnAdmin } from "../constants/adminScopes.js";
 // ── Créer un contrat depuis une réservation ───────────────────────────────
 export const createContract = async (req, res) => {
   try {
@@ -25,7 +26,7 @@ export const createContract = async (req, res) => {
     // Vérifier ownership (partenaire ou admin)
     const vehicleOwner = booking.vehicle?.owner?.toString();
     const isOwner = vehicleOwner === req.user._id.toString();
-    if (req.user.role !== "admin" && !isOwner) {
+    if (!agitEnAdmin(req, "bookings") && !isOwner) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
@@ -140,7 +141,7 @@ export const getContract = async (req, res) => {
     // Le client lit son reçu sans la commission VIT AUTO ni le net du
     // partenaire (audit 2026-11-30) : elles ne regardent que VIT AUTO et le
     // partenaire, et la réservation peuplée les portait aussi.
-    const estClientSeul = req.user.role !== "admin" && contract.booking?.client?.toString() === req.user._id.toString();
+    const estClientSeul = !agitEnAdmin(req, "bookings") && contract.booking?.client?.toString() === req.user._id.toString();
     if (estClientSeul) {
       const c = contract.toObject();
       for (const k of ["commissionRate", "commissionXOF", "partnerPayoutXOF"]) if (c.terms) delete c.terms[k];
@@ -236,7 +237,7 @@ export const getPartnerContracts = async (req, res) => {
     // l'autorise déjà explicitement sur un contrat pris isolément : il pouvait
     // ouvrir un contrat dont il connaissait l'identifiant, mais n'avait aucun
     // moyen d'en obtenir la liste.
-    if (req.user.role === "admin") {
+    if (agitEnAdmin(req, "bookings")) {
       const contracts = await Contract.find({})
         .populate("booking", "reference type status montantTotal")
         .sort({ createdAt: -1 })
