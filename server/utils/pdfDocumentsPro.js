@@ -119,7 +119,7 @@ function parties(doc, d, libEmetteur, libDestinataire) {
 export async function contratLocationPDF(d, { signatureImage = null } = {}) {
   const logo = await logoBuffer(d.emetteur?.logo);
   return construire((doc) => {
-    enTete(doc, d, "CONTRAT DE LOCATION", logo);
+    enTete(doc, d, d.modeleUrl ? "CONTRAT DE LOCATION — CONDITIONS PARTICULIÈRES" : "CONTRAT DE LOCATION", logo);
     parties(doc, d, "LE LOUEUR", "LE LOCATAIRE");
 
     titreSection(doc, "Véhicule loué");
@@ -145,21 +145,7 @@ export async function contratLocationPDF(d, { signatureImage = null } = {}) {
     (d.clauses || []).forEach((c, i) => { doc.text(`${i + 1}. ${propre(c)}`, 48, doc.y, { width: doc.page.width - 96, align: "justify" }); doc.y += 2; });
     doc.y += 8;
 
-    if (doc.y > doc.page.height - 150) doc.addPage();
-    const y = doc.y;
-    const l = (doc.page.width - 90) / 2;
-    doc.rect(40, y, l, 80).strokeColor(LIGNE).stroke();
-    doc.rect(50 + l, y, l, 80).stroke();
-    doc.fillColor(NAVY).font("Helvetica-Bold").fontSize(8.5).text("LE LOUEUR (signature et cachet)", 48, y + 6).text("LE LOCATAIRE", 58 + l, y + 6);
-    if (signatureImage) {
-      try {
-        doc.image(Buffer.from(signatureImage.replace(/^data:image\/\w+;base64,/, ""), "base64"), 58 + l, y + 18, { fit: [l - 20, 40] });
-      } catch { /* signature illisible */ }
-      doc.fillColor(GRAY).font("Helvetica").fontSize(7).text(`Signé électroniquement le ${dateHeure(d.signeLe)}`, 58 + l, y + 64);
-    } else {
-      doc.fillColor(GRAY).font("Helvetica-Oblique").fontSize(8).text("Lu et approuvé", 58 + l, y + 40);
-    }
-    doc.y = y + 90;
+    cadresSignature(doc, d, "LE LOUEUR (signature et cachet)", "LE LOCATAIRE", signatureImage);
     piedDePage(doc, d);
   });
 }
@@ -168,8 +154,13 @@ export async function contratLocationPDF(d, { signatureImage = null } = {}) {
 export async function facturePDF(d) {
   const logo = await logoBuffer(d.emetteur?.logo);
   return construire((doc) => {
-    enTete(doc, d, d.statut === "annule" ? "FACTURE (ANNULÉE)" : "FACTURE", logo);
+    const titre = d.type === "avoir" ? "AVOIR" : "FACTURE";
+    enTete(doc, d, d.statut === "annule" ? `${titre} (ANNULÉ${d.type === "avoir" ? "" : "E"})` : titre, logo);
     parties(doc, d, "ÉMETTEUR", "CLIENT");
+    for (const r of d.objet?.details || []) {
+      doc.fillColor(GRAY).font("Helvetica").fontSize(8.5).text(`${propre(r.libelle)} : ${propre(r.valeur)}`, 40, doc.y);
+    }
+    if ((d.objet?.details || []).length) doc.y += 6;
     if (d.objet?.debut) {
       doc.fillColor(GRAY).font("Helvetica").fontSize(8.5)
         .text(`Prestation : ${propre(d.objet?.designation)} — du ${date(d.objet.debut)}${d.objet?.fin ? ` au ${date(d.objet.fin)}` : ""}`, 40, doc.y);
@@ -209,10 +200,130 @@ export async function facturePDF(d) {
     }
     doc.y += 10;
     doc.fillColor(GRAY).font("Helvetica").fontSize(8)
-      .text("Facture émise par le partenaire, réglée directement auprès de lui. VIT AUTO n'encaisse aucune somme pour le compte du partenaire.", 40, doc.y, { width: doc.page.width - 80 });
+      .text(d.type === "avoir"
+        ? "Avoir émis par le partenaire, à déduire de la facture d'origine ou à rembourser directement par lui. VIT AUTO n'encaisse ni ne rembourse aucune somme pour le compte du partenaire."
+        : "Facture émise par le partenaire, réglée directement auprès de lui. VIT AUTO n'encaisse aucune somme pour le compte du partenaire.", 40, doc.y, { width: doc.page.width - 80 });
     if (d.tauxChange) doc.text(`Montants convertis depuis la réservation au taux VIT AUTO du jour (taux appliqué : ${d.tauxChange}).`, 40, doc.y + 2, { width: doc.page.width - 80 });
     if (d.mentions) doc.text(propre(d.mentions), 40, doc.y + 4, { width: doc.page.width - 80 });
     if (d.statut === "annule") doc.fillColor("#b91c1c").font("Helvetica-Bold").text(`Annulée le ${date(d.annuleLe)} : ${propre(d.motifAnnulation)}`, 40, doc.y + 8);
     piedDePage(doc, d);
   });
+}
+
+// ── Cadres de signature (commun aux documents signables) ─────────────────────
+function cadresSignature(doc, d, gauche, droite, signatureImage) {
+  if (doc.y > doc.page.height - 150) doc.addPage();
+  const y = doc.y;
+  const l = (doc.page.width - 90) / 2;
+  doc.rect(40, y, l, 80).strokeColor(LIGNE).stroke();
+  doc.rect(50 + l, y, l, 80).stroke();
+  doc.fillColor(NAVY).font("Helvetica-Bold").fontSize(8.5).text(gauche, 48, y + 6).text(droite, 58 + l, y + 6);
+  if (signatureImage) {
+    try {
+      doc.image(Buffer.from(signatureImage.replace(/^data:image\/\w+;base64,/, ""), "base64"), 58 + l, y + 18, { fit: [l - 20, 40] });
+    } catch { /* signature illisible */ }
+    doc.fillColor(GRAY).font("Helvetica").fontSize(7).text(`Signé électroniquement le ${dateHeure(d.signeLe)}`, 58 + l, y + 64);
+  } else {
+    doc.fillColor(GRAY).font("Helvetica-Oblique").fontSize(8).text("Lu et approuvé", 58 + l, y + 40);
+  }
+  doc.y = y + 90;
+}
+
+// Titres, intitulés des parties et cadres de signature de chaque type.
+const MISE_EN_PAGE = {
+  etat_des_lieux: { titre: (d) => `ÉTAT DES LIEUX — ${d.objet?.phase === "retour" ? "RETOUR" : "DÉPART"}`, parties: ["LE LOUEUR", "LE LOCATAIRE"], signature: ["LE LOUEUR", "LE LOCATAIRE"] },
+  devis: { titre: () => "DEVIS", parties: ["LE VENDEUR", "LE CLIENT"] },
+  bon_livraison: { titre: () => "BON DE LIVRAISON", parties: ["L'EXPÉDITEUR", "LE DESTINATAIRE"], signature: ["L'EXPÉDITEUR", "LE DESTINATAIRE (réception)"] },
+  ordre_mission: { titre: () => "ORDRE DE MISSION", parties: ["LE PRESTATAIRE", "LE CLIENT"] },
+  decharge: { titre: () => "DÉCHARGE DE RESPONSABILITÉ", parties: ["L'ORGANISATEUR", "LE PARTICIPANT"], signature: ["L'ORGANISATEUR", "LE PARTICIPANT"] },
+  bon_commande: { titre: () => "BON DE COMMANDE", parties: ["LE VENDEUR", "L'ACHETEUR"], signature: ["LE VENDEUR (signature et cachet)", "L'ACHETEUR"] },
+  recu_acompte: { titre: () => "REÇU D'ACOMPTE", parties: ["LE VENDEUR", "L'ACHETEUR"] },
+  proforma: { titre: () => "FACTURE PROFORMA", parties: ["LE VENDEUR", "L'ACHETEUR"] },
+  mandat_import: { titre: () => "MANDAT D'IMPORTATION", parties: ["LE MANDATAIRE", "LE MANDANT"], signature: ["LE MANDATAIRE", "LE MANDANT"] },
+  liste_colisage: { titre: () => "LISTE DE COLISAGE", parties: ["L'EXPÉDITEUR", "LE DESTINATAIRE"] },
+};
+
+/**
+ * Document générique (lots 2-3) : rubriques figées, lignes de prix s'il y en
+ * a, textes standard, photos (état des lieux), cadres de signature.
+ * `photos` : tampons JPEG/PNG déjà téléchargés par l'appelant.
+ */
+export async function documentGeneriquePDF(d, { signatureImage = null, photos = [] } = {}) {
+  const logo = await logoBuffer(d.emetteur?.logo);
+  const m = MISE_EN_PAGE[d.type] || { titre: () => "DOCUMENT", parties: ["ÉMETTEUR", "DESTINATAIRE"] };
+  return construire((doc) => {
+    enTete(doc, d, `${m.titre(d)}${d.statut === "annule" ? " (ANNULÉ)" : ""}`, logo);
+    parties(doc, d, m.parties[0], m.parties[1]);
+
+    let rubrique = null;
+    for (const r of d.objet?.details || []) {
+      if (r.rubrique !== rubrique) { titreSection(doc, r.rubrique || "Objet"); rubrique = r.rubrique; }
+      ligne(doc, r.libelle, r.valeur);
+    }
+
+    if ((d.lignes || []).length && d.type !== "bon_commande") {
+      titreSection(doc, d.type === "recu_acompte" ? "Montant" : "Prix");
+      for (const l of d.lignes) ligne(doc, l.libelle, `${l.quantite} × ${montant(l.prixUnitaire, d.devise)}${d.tauxTva ? " HT" : ""}`);
+      if (d.tauxTva) ligne(doc, `TVA ${d.tauxTva} %`, montant(d.montantTva, d.devise));
+      ligne(doc, "Total", montant(d.totalTTC, d.devise) + (d.tauxTva ? " TTC" : ""));
+      if (d.tauxChange) ligne(doc, "Conversion", `au taux VIT AUTO du jour (taux appliqué : ${d.tauxChange})`);
+    }
+
+    if (photos.length) {
+      titreSection(doc, "Photos horodatées");
+      const largeur = (doc.page.width - 80 - 20) / 3;
+      let x = 40, y = doc.y;
+      photos.forEach((p, i) => {
+        if (y + largeur * 0.75 > doc.page.height - 60) { doc.addPage(); y = doc.y; }
+        try { doc.image(p, x, y, { fit: [largeur, largeur * 0.75], align: "center", valign: "center" }); } catch { /* photo illisible */ }
+        doc.rect(x, y, largeur, largeur * 0.75).strokeColor(LIGNE).stroke();
+        x += largeur + 10;
+        if ((i + 1) % 3 === 0) { x = 40; y += largeur * 0.75 + 10; }
+      });
+      doc.y = y + (photos.length % 3 ? largeur * 0.75 + 10 : 0);
+      doc.x = 40;
+    }
+
+    if ((d.clauses || []).length) {
+      titreSection(doc, "Conditions");
+      doc.fillColor("#334155").font("Helvetica").fontSize(8.5);
+      d.clauses.forEach((c, i) => { doc.text(`${i + 1}. ${propre(c)}`, 48, doc.y, { width: doc.page.width - 96, align: "justify" }); doc.y += 2; });
+      doc.y += 8;
+    }
+    if (d.statut === "annule") {
+      doc.fillColor("#b91c1c").font("Helvetica-Bold").fontSize(9).text(`Annulé le ${date(d.annuleLe)} : ${propre(d.motifAnnulation)}`, 40, doc.y);
+      doc.y += 8;
+    }
+    if (m.signature) cadresSignature(doc, d, m.signature[0], m.signature[1], signatureImage);
+    piedDePage(doc, d);
+  });
+}
+
+/**
+ * Contrat téléversé (Business) : la page de conditions particulières remplie
+ * par VIT AUTO, suivie du PDF du partenaire. Si le modèle est illisible ou
+ * injoignable, rien n'est envoyé à moitié : l'appelant reçoit une erreur.
+ */
+export async function annexerModele(pdfConditions, modeleBuffer) {
+  const { PDFDocument: PdfLib } = await import("pdf-lib");
+  const sortie = await PdfLib.load(pdfConditions);
+  const modele = await PdfLib.load(modeleBuffer);
+  const pages = await sortie.copyPages(modele, modele.getPageIndices());
+  for (const p of pages) sortie.addPage(p);
+  return Buffer.from(await sortie.save());
+}
+
+/** Vérifie un PDF téléversé : signature %PDF, lisible, non chiffré, 30 pages au plus. */
+export async function verifierModelePDF(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 100 || buffer.length > 3_000_000) return { ok: false, message: "Le contrat doit être un PDF de 3 Mo au plus." };
+  if (buffer.subarray(0, 5).toString("latin1") !== "%PDF-") return { ok: false, message: "Ce fichier n'est pas un PDF." };
+  try {
+    const { PDFDocument: PdfLib } = await import("pdf-lib");
+    const p = await PdfLib.load(buffer);
+    const pages = p.getPageCount();
+    if (pages < 1 || pages > 30) return { ok: false, message: "Le contrat doit compter de 1 à 30 pages." };
+    return { ok: true, pages };
+  } catch (e) {
+    return { ok: false, message: /encrypt/i.test(e.message) ? "Ce PDF est protégé par un mot de passe : enregistrez-en une version non protégée." : "Ce PDF est illisible." };
+  }
 }

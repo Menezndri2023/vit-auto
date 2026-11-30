@@ -18,9 +18,24 @@ const partieSchema = new mongoose.Schema({
   pieceType: String, pieceNumero: String, permisNumero: String, logo: String,
 }, { _id: false });
 
+// Lots 2 et 3 (2026-11-30) : un document naît d'UNE source — une réservation
+// (location, chauffeur, loisirs, pièce), une demande d'achat (vente) ou un
+// dossier d'import — voir services/documentsPro/catalogue.js.
+export const TYPES_DOCUMENT = [
+  "contrat_location", "etat_des_lieux", "facture", "avoir", "devis", "bon_livraison",
+  "ordre_mission", "decharge", "bon_commande", "recu_acompte",
+  "proforma", "mandat_import", "liste_colisage",
+];
+
 const documentPartenaireSchema = new mongoose.Schema({
-  type:       { type: String, enum: ["contrat_location", "facture"], required: true },
-  booking:    { type: mongoose.Schema.Types.ObjectId, ref: "Booking", required: true, index: true },
+  type:       { type: String, enum: TYPES_DOCUMENT, required: true },
+  booking:       { type: mongoose.Schema.Types.ObjectId, ref: "Booking", default: null, index: true },
+  salesLead:     { type: mongoose.Schema.Types.ObjectId, ref: "SalesLead", default: null, index: true },
+  ieTransaction: { type: mongoose.Schema.Types.ObjectId, ref: "IETransaction", default: null, index: true },
+  metier:     { type: String, default: null },   // location, chauffeur, activite, piece, vente, import
+  referenceSource: { type: String, default: null },
+  // Avoir : facture d'origine. Toujours dans le même registre du partenaire.
+  factureOrigine: { type: mongoose.Schema.Types.ObjectId, ref: "DocumentPartenaire", default: null, index: true },
   partenaire: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   client:     { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   numero:     { type: String, required: true },
@@ -30,7 +45,14 @@ const documentPartenaireSchema = new mongoose.Schema({
     designation: String, immatriculation: String, couleur: String,
     kilometrageDepart: Number, carburantDepart: String,
     debut: Date, fin: Date, jours: Number, lieuDepart: String, lieuRetour: String,
+    phase: String,                 // état des lieux : depart | retour
+    // Rubriques figées « libellé : valeur » propres à chaque type (lots 2-3).
+    details: { type: [{ _id: false, rubrique: String, libelle: String, valeur: String }], default: [] },
+    photos:  { type: [String], default: [] },   // état des lieux (URL privées)
   },
+  // Contrat téléversé par le partenaire (Business) : URL figée à l'émission,
+  // le modèle ultérieur ne change pas un contrat déjà émis.
+  modeleUrl: { type: String, default: null },
   lignes:   { type: [ligneSchema], default: [] },
   totalHT:  { type: Number, default: 0 },
   tauxTva:  { type: Number, default: 0 },

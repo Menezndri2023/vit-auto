@@ -6,6 +6,7 @@ import styles from "./IETransactionTracking.module.css";
 import ConditionsIncoterm from "../components/ConditionsIncoterm/ConditionsIncoterm";
 import ConditionsLiberation from "../components/LitigesConditions/ConditionsLiberation";
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
+import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
 
 const fmtPrice = (p, c = "EUR") =>
   p != null ? `${Number(p).toLocaleString("fr-FR")} ${c}` : "—";
@@ -1021,6 +1022,10 @@ export default function IETransactionTracking() {
         <div className={styles.main}>
           {/* Panneau d'action */}
           <ActionPanel tx={tx} role={role} canDoLogistics={canDoLogistics} token={token} onRefresh={load} paymentProfile={paymentProfile} sequestreActif={sequestreActif} />
+          {/* Documents pro (lot 3) : proforma, mandat d'importation, liste de colisage, au nom du vendeur. */}
+          {(isClient || isPartner) && (
+            <DocumentsReservation source="ie" sourceId={tx._id} token={token} role={isPartner ? "partenaire" : "client"} />
+          )}
 
           {/* Documents export */}
           <DocsPanel docs={tx.documents} txId={tx._id} token={token} role={role} status={tx.status} onRefresh={load} />

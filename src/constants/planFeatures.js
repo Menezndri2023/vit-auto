@@ -129,6 +129,8 @@ export const OUTILS_PAR_SECTEUR = {
       { key: "outil.fleetImport",     feature: "importFlotte" },
       { key: "outil.fleetMgmt",       feature: "journalVehicule" },
       { key: "outil.conditionReport", feature: "etatDesLieux" },
+      { key: "outil.ownContract",     feature: "contratTeleverse" },
+      { key: "outil.accountingExport", feature: "exportComptable" },
     ],
     exportateur: [
       { key: "outil.fleetApi", feature: "accesApi" },
@@ -137,11 +139,14 @@ export const OUTILS_PAR_SECTEUR = {
   vendeur: {
     individuel_plus: [
       { key: "outil.promotions", feature: "promotions" },
+      { key: "outil.salesDocuments", feature: "documentsClient" },
+      { key: "outil.clientInvoice",  feature: "factureClient" },
     ],
     business: [
       { key: "outil.crmSales",    feature: "crmLeadsDevis" },
       { key: "outil.showroom",    feature: "showroom" },
       { key: "outil.salesReport", feature: "rapportMensuel" },
+      { key: "outil.accountingExport", feature: "exportComptable" },
     ],
     exportateur: [
       { key: "outil.stockApi", feature: "accesApi" },
@@ -150,6 +155,7 @@ export const OUTILS_PAR_SECTEUR = {
   exportateur: {
     individuel_plus: [
       { key: "outil.incoterms", feature: "incotermsMultiples" },
+      { key: "outil.importDocuments", feature: "documentsClient" },
     ],
     business: [
       { key: "outil.crmExport",    feature: "crmLeadsDevis" },
@@ -165,20 +171,25 @@ export const OUTILS_PAR_SECTEUR = {
     individuel_plus: [
       { key: "outil.driverZones", feature: "zonesTarifairesChauffeur" },
       { key: "outil.clientInvoice", feature: "factureClient" },
+      { key: "outil.missionOrder",  feature: "documentsClient" },
     ],
     business: [
       { key: "outil.driverLongTerm", feature: "miseADisposition" },
       { key: "outil.driverCompany",  feature: "multiUtilisateurs" },
+      { key: "outil.accountingExport", feature: "exportComptable" },
     ],
     exportateur: [],
   },
   pieces: {
     individuel_plus: [
       { key: "outil.stockAlert", feature: "alerteStockBas" },
+      { key: "outil.partsDocuments", feature: "documentsClient" },
+      { key: "outil.clientInvoice",  feature: "factureClient" },
     ],
     business: [
       { key: "outil.partsImport",   feature: "importCatalogue" },
       { key: "outil.shippingZones", feature: "fraisPortParZone" },
+      { key: "outil.accountingExport", feature: "exportComptable" },
     ],
     exportateur: [],
   },
@@ -188,11 +199,13 @@ export const OUTILS_PAR_SECTEUR = {
     // Facture client (2026-11-30) : premier outil du palier Essentiel.
     individuel_plus: [
       { key: "outil.clientInvoice", feature: "factureClient" },
+      { key: "outil.waiver",        feature: "documentsClient" },
     ],
     business: [
       { key: "outil.groupRates",        feature: "tarifsGroupe" },
       { key: "outil.sessionReschedule", feature: "reportSeance" },
       { key: "outil.instructorTeam", feature: "multiUtilisateurs" },
+      { key: "outil.accountingExport", feature: "exportComptable" },
     ],
     exportateur: [
       { key: "outil.qrTicket", feature: "billetQrCode" },

@@ -127,14 +127,17 @@ const SIGNED_URL_TTL_SECONDS = 12 * 60 * 60;
 // une URL signée ; un fichier public (déposé avant ce changement) traverse la
 // signature sans dommage. Appelée au moment de la LECTURE, jamais stockée :
 // une URL signée expire, elle n'a pas vocation à vivre en base.
-export function signedDocumentUrl(url) {
+// `largeur` (facultatif) : miniature JPEG — pour insérer une photo privée dans
+// un PDF sans télécharger un original de 25 MP (pdfkit ne lit ni WebP ni AVIF).
+export function signedDocumentUrl(url, { largeur } = {}) {
   if (!url || typeof url !== "string") return url;
   const ik = getIK();
   const endpoint = process.env.IMAGEKIT_URL_ENDPOINT;
   // Data URI, URL externe, ou ImageKit non configuré : rien à signer.
   if (!ik || !endpoint || !url.startsWith(endpoint)) return url;
   try {
-    return ik.url({ src: url, signed: true, expireSeconds: SIGNED_URL_TTL_SECONDS });
+    return ik.url({ src: url, signed: true, expireSeconds: SIGNED_URL_TTL_SECONDS,
+      ...(largeur ? { transformation: [{ width: String(largeur), format: "jpg" }] } : {}) });
   } catch (err) {
     logger.error("ImageKit signedDocumentUrl", { error: err.message });
     return url; // ne jamais faire disparaître un document à cause d'une erreur de signature

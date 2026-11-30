@@ -1,14 +1,22 @@
 import { useEffect, useState } from "react";
-import { FileText, Building2, Lock, Download, CheckCircle2, AlertTriangle } from "lucide-react";
+import { FileText, Building2, Lock, Download, CheckCircle2, AlertTriangle, FileUp, Sheet } from "lucide-react";
 import { downloadAuthFile } from "../../utils/downloadAuthFile";
 
 // Onglet « Documents » de l'espace partenaire (2026-11-30) : identité légale
 // imprimée sur ses contrats et factures, logo, TVA, clauses personnalisées,
-// et registre des documents émis.
+// registre des documents émis ; lots 2-3 : contrat téléversé et export
+// comptable (Business).
 const carte = { background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 16, display: "grid", gap: 12 };
 const champ = { minHeight: 42, padding: "8px 10px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: ".9rem", width: "100%", boxSizing: "border-box", fontFamily: "inherit" };
 const bouton = { minHeight: 44, padding: "0 16px", borderRadius: 10, border: "none", background: "#0f1b3f", color: "#fff", fontWeight: 700, cursor: "pointer" };
 const STATUTS = { brouillon: "Brouillon", envoye: "Envoyé", consulte: "Consulté", signe: "Signé", annule: "Annulé" };
+const NOMS = {
+  contrat_location: "Contrat de location", etat_des_lieux: "État des lieux", facture: "Facture", avoir: "Avoir",
+  devis: "Devis", bon_livraison: "Bon de livraison", ordre_mission: "Ordre de mission", decharge: "Décharge",
+  bon_commande: "Bon de commande", recu_acompte: "Reçu d'acompte", proforma: "Proforma",
+  mandat_import: "Mandat d'importation", liste_colisage: "Liste de colisage",
+};
+const verrou = (texte) => <span style={{ color: "#64748b", fontSize: ".82rem", display: "flex", gap: 6, alignItems: "center" }}><Lock size={14} aria-hidden="true" /> {texte}</span>;
 const CHAMPS = [
   ["raisonSociale", "Raison sociale ou nom commercial *"], ["formeJuridique", "Forme juridique (SARL, auto-entrepreneur…)"],
   ["adresse", "Adresse *"], ["ville", "Ville"], ["telephone", "Téléphone imprimé"], ["email", "E-mail imprimé"],
@@ -26,6 +34,8 @@ export default function EspaceDocuments({ token }) {
   const [documents, setDocuments] = useState([]);
   const [message, setMessage] = useState(null);
   const [envoi, setEnvoi] = useState(false);
+  const annee = new Date().getFullYear();
+  const [periode, setPeriode] = useState({ du: `${annee}-01-01`, au: new Date().toISOString().slice(0, 10) });
 
   useEffect(() => {
     if (!token) return;
@@ -49,6 +59,15 @@ export default function EspaceDocuments({ token }) {
     setMessage({ ok, texte: ok ? "Enregistré. Vos prochains documents porteront ces informations." : d.message || "Enregistrement impossible." });
   };
 
+  const choisirModele = (fichier) => {
+    if (!fichier) return;
+    if (fichier.type !== "application/pdf") { setMessage({ ok: false, texte: "Choisissez un fichier PDF." }); return; }
+    if (fichier.size > 3_000_000) { setMessage({ ok: false, texte: "Contrat trop lourd : 3 Mo au plus." }); return; }
+    const lecteur = new FileReader();
+    lecteur.onload = () => enregistrer({ contratModele: lecteur.result, contratModeleNom: fichier.name });
+    lecteur.readAsDataURL(fichier);
+  };
+
   const choisirLogo = (fichier) => {
     if (!fichier) return;
     if (fichier.size > 1_000_000) { setMessage({ ok: false, texte: "Logo trop lourd : 1 Mo au plus." }); return; }
@@ -60,7 +79,7 @@ export default function EspaceDocuments({ token }) {
   return (
     <div style={{ display: "grid", gap: 16, padding: "16px 0" }}>
       <section style={carte} aria-labelledby="docs-identite">
-        <h2 id="docs-identite" style={{ margin: 0, fontSize: "1.05rem", display: "flex", gap: 8, alignItems: "center" }}><Building2 size={18} aria-hidden="true" /> Votre identité sur vos contrats et factures</h2>
+        <h2 id="docs-identite" style={{ margin: 0, fontSize: "1.05rem", display: "flex", gap: 8, alignItems: "center" }}><Building2 size={18} aria-hidden="true" /> Votre identité sur vos documents</h2>
         <p style={{ margin: 0, color: "#475569", fontSize: ".88rem" }}>
           Ces documents sont émis <strong>à votre nom</strong> : VIT AUTO fournit l'outil et n'est pas partie au contrat. Le règlement se fait directement entre vous et votre client.
         </p>
@@ -102,6 +121,24 @@ export default function EspaceDocuments({ token }) {
             : <span style={{ color: "#64748b", fontSize: ".82rem", display: "flex", gap: 6, alignItems: "center" }}><Lock size={14} aria-hidden="true" /> Vos propres clauses : incluses à partir du palier Business.</span>}
         </div>
 
+        <div style={{ display: "grid", gap: 6 }}>
+          <span style={{ fontSize: ".85rem", fontWeight: 700 }}>Votre propre contrat (PDF)</span>
+          {meta.droits.contratTeleverse ? (
+            <>
+              <span style={{ color: "#475569", fontSize: ".82rem" }}>
+                Téléversez votre contrat : VIT AUTO le fait précéder d'une page de conditions particulières remplie automatiquement (parties, véhicule, dates, prix), puis l'envoie au client pour signature.
+              </span>
+              {profil.contratModele?.url
+                ? <span style={{ fontSize: ".85rem", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><CheckCircle2 size={16} color="#047857" aria-hidden="true" /> {profil.contratModele.nom} ({profil.contratModele.pages} page{profil.contratModele.pages > 1 ? "s" : ""})
+                    <button type="button" style={{ ...bouton, background: "#fff", color: "#b91c1c", border: "1.5px solid #fecaca", minHeight: 36 }} onClick={() => enregistrer({ contratModele: null })}>Retirer</button></span>
+                : null}
+              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: ".85rem" }}><FileUp size={16} aria-hidden="true" />
+                <input type="file" accept="application/pdf" aria-label="Téléverser votre contrat" onChange={(e) => choisirModele(e.target.files?.[0])} />
+              </label>
+            </>
+          ) : verrou("Votre propre contrat, complété automatiquement : inclus à partir du palier Business.")}
+        </div>
+
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <button type="button" style={bouton} disabled={envoi} onClick={() => enregistrer()}>{envoi ? "Enregistrement…" : "Enregistrer"}</button>
           {message && <span role="status" style={{ color: message.ok ? "#047857" : "#b91c1c" }}>{message.texte}</span>}
@@ -110,7 +147,19 @@ export default function EspaceDocuments({ token }) {
 
       <section style={carte} aria-labelledby="docs-registre">
         <h2 id="docs-registre" style={{ margin: 0, fontSize: "1.05rem", display: "flex", gap: 8, alignItems: "center" }}><FileText size={18} aria-hidden="true" /> Documents émis</h2>
-        <p style={{ margin: 0, color: "#475569", fontSize: ".85rem" }}>Contrats et factures se créent depuis une commande acceptée (Commandes › Gérer).</p>
+        <p style={{ margin: 0, color: "#475569", fontSize: ".85rem" }}>Les documents se créent depuis le dossier concerné : une commande (Commandes › Gérer), une demande d'achat (Opportunités) ou un dossier d'import.</p>
+        <div style={{ display: "flex", gap: 8, alignItems: "end", flexWrap: "wrap" }}>
+          {meta.droits.exportComptable ? (
+            <>
+              <label style={{ display: "grid", gap: 4, fontSize: ".82rem" }}>Du<input type="date" style={{ ...champ, width: 160 }} value={periode.du} onChange={(e) => setPeriode({ ...periode, du: e.target.value })} /></label>
+              <label style={{ display: "grid", gap: 4, fontSize: ".82rem" }}>Au<input type="date" style={{ ...champ, width: 160 }} value={periode.au} onChange={(e) => setPeriode({ ...periode, au: e.target.value })} /></label>
+              <button type="button" style={{ ...bouton, display: "inline-flex", gap: 6, alignItems: "center" }}
+                onClick={() => downloadAuthFile(`/api/documents-pro/export-comptable?du=${periode.du}&au=${periode.au}`, `registre-${periode.du}-${periode.au}.csv`, token)}>
+                <Sheet size={16} aria-hidden="true" /> Export comptable
+              </button>
+            </>
+          ) : verrou("Export comptable (factures, avoirs, reçus) : inclus à partir du palier Business.")}
+        </div>
         {documents.length === 0 ? <p style={{ margin: 0, color: "#64748b" }}>Aucun document pour l'instant.</p> : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".86rem" }}>
@@ -118,7 +167,7 @@ export default function EspaceDocuments({ token }) {
               <tbody>
                 {documents.map((d) => (
                   <tr key={d._id} style={{ borderTop: "1px solid #e2e8f0" }}>
-                    <td style={{ padding: 6 }}><strong>{d.numero}</strong><br /><span style={{ color: "#64748b" }}>{d.type === "facture" ? "Facture" : "Contrat"}</span></td>
+                    <td style={{ padding: 6 }}><strong>{d.numero}</strong><br /><span style={{ color: "#64748b" }}>{NOMS[d.type] || d.type}</span></td>
                     <td style={{ padding: 6 }}>{d.destinataire?.nom || "—"}</td>
                     <td style={{ padding: 6 }}>{new Intl.NumberFormat("fr-FR").format(d.totalTTC || 0)} {d.devise}</td>
                     <td style={{ padding: 6 }}>{STATUTS[d.statut] || d.statut}</td>

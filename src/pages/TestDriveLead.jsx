@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
 import { getCustomerServiceContact } from "../utils/customerServiceContact";
 import { SALE_LEAD_LABELS, SALE_LEAD_COLORS, SLOT_LABELS, HISTORY_LABELS, fmtLeadDate } from "../constants/salesLeads";
 import styles from "./TestDriveLead.module.css";
@@ -22,7 +23,7 @@ export default function TestDriveLead() {
   const { reference } = useParams();
   const [params] = useSearchParams();
   const token = params.get("t");
-  const { isAuthenticated, authFetch, authReady } = useAuth();
+  const { isAuthenticated, authFetch, authReady, token: jetonSession } = useAuth();
   const [lead, setLead] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -157,6 +158,11 @@ export default function TestDriveLead() {
           <p className={styles.line}>Contact : {lead.client?.firstName} {lead.client?.lastName} · {lead.client?.phone}{lead.client?.city ? ` · ${lead.client.city}` : ""}</p>
           {lead.status === "LOST" && lead.lostReason && <p className={styles.line}>Motif : {lead.lostReason}</p>}
         </section>
+
+        {/* Documents du vendeur (bon de commande à signer, reçus, facture). */}
+        {isAuthenticated && jetonSession && lead._id && (
+          <DocumentsReservation source="lead" sourceId={lead._id} token={jetonSession} role="client" />
+        )}
 
         {/* ── Historique ── */}
         {lead.history?.length > 0 && (

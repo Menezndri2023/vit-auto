@@ -30,6 +30,16 @@ const userSchema = new mongoose.Schema({
     logo:               { type: String, default: null },  // URL ImageKit
     clausesContrat:     { type: String, trim: true, maxlength: 6000, default: null },
     mentionsFacture:    { type: String, trim: true, maxlength: 600, default: null },
+    // Lot 2 : le contrat du partenaire, téléversé en PDF (palier Business).
+    // Il devient les « conditions générales » annexées à la page de
+    // conditions particulières que VIT AUTO remplit (parties, véhicule, dates,
+    // prix). Dossier privé ImageKit, lu par URL signée.
+    contratModele: {
+      url:         { type: String, default: null },
+      nom:         { type: String, trim: true, maxlength: 120, default: null },
+      pages:       { type: Number, default: null },
+      televerseLe: { type: Date, default: null },
+    },
   },
   firstName:  { type: String, required: true, trim: true },
   lastName:   { type: String, required: true, trim: true },

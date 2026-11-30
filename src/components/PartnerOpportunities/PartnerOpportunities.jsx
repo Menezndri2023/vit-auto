@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import DocumentsReservation from "../DocumentsPro/DocumentsReservation";
 import { useAuth } from "../../context/AuthContext";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useToast } from "../../context/ToastContext";
@@ -31,8 +32,12 @@ function todayISO() {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
+// Étapes où le vendeur peut émettre ses documents de vente (le serveur
+// reste juge : voir services/documentsPro/catalogue.js).
+const STATUTS_DOCUMENTS_VENTE = ["TEST_DRIVE_COMPLETED", "CUSTOMER_INTERESTED", "NEGOTIATION", "SALE_PENDING", "SOLD"];
+
 export default function PartnerOpportunities({ businessId = "" }) {
-  const { authFetch } = useAuth();
+  const { authFetch, token } = useAuth();
   const { fmt, currency, CURRENCIES } = useCurrency();
   const { success, error: toastError } = useToast();
   const [leads, setLeads] = useState([]);
@@ -294,6 +299,10 @@ export default function PartnerOpportunities({ businessId = "" }) {
                     </ol>
                     <button className={styles.ghost} onClick={() => openForm(lead, null)}>Fermer</button>
                   </div>
+                )}
+                {/* Documents pro (lot 2) : bon de commande, reçus d'acompte, facture de vente. */}
+                {STATUTS_DOCUMENTS_VENTE.includes(lead.status) && (
+                  <DocumentsReservation source="lead" sourceId={lead._id} token={token} role="partenaire" />
                 )}
               </article>
             );

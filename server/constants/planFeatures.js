@@ -82,6 +82,15 @@ export const FEATURE_MIN_PLAN = {
   documentsClient:    "individuel_plus",
   factureClient:      "individuel_plus",
   clausesContrat:     "business",
+  // Lots 2-3 (2026-11-30) : le partenaire téléverse SON contrat (VIT AUTO le
+  // précède d'une page de conditions particulières remplie automatiquement),
+  // et exporte son registre de factures, avoirs et reçus pour son comptable.
+  // Les autres documents (devis, bon de livraison, ordre de mission,
+  // décharge, bon de commande, proforma, mandat, colisage) suivent la règle
+  // du contrat : brouillon téléchargeable gratuit, envoi et signature en
+  // ligne avec `documentsClient`.
+  contratTeleverse:   "business",
+  exportComptable:    "business",
   // Proposer une nouvelle date plutôt que d'annuler. Une sortie annulée pour
   // météo ne rapporte rien — le client est remboursé, le partenaire a mobilisé
   // matériel et équipe pour rien. Une sortie reportée se facture.
