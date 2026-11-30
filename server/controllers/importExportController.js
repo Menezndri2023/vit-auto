@@ -6,7 +6,8 @@ import { codePays, codesDestinations, codesOrigines } from "../constants/dossier
 import ImportExportRequest     from "../models/ImportExportRequest.js";
 import ImporterPartnerProfile  from "../models/ImporterPartnerProfile.js";
 import ImportExportListing     from "../models/ImportExportListing.js";
-import User                    from "../models/User.js";
+import ImportCostConfig        from "../models/ImportCostConfig.js";
+import User                   from "../models/User.js";
 import Notification            from "../models/Notification.js";
 import PartnerVerification     from "../models/PartnerVerification.js";
 import PartnerOnboarding       from "../models/PartnerOnboarding.js";
@@ -486,7 +487,16 @@ export const getListings = async (req, res) => {
         // Insensible à la casse : sourceCountry/availableIn sont de la saisie
         // libre (datalist, pas un enum strict), la casse exacte n'est pas garantie.
         const re = new RegExp(`^${countryName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
-        filter.$or = [{ sourceCountry: re }, { availableIn: re }];
+        // Limite d'âge légale à l'importation (audit 2026-11-30) : au Maroc,
+        // 58 des 208 annonces proposées avaient plus de 5 ans — visibles,
+        // mais impossibles à importer, ce que l'acheteur découvrait au devis.
+        // Une annonce SITUÉE dans le pays n'est pas une importation : pas de limite.
+        const cfg = await ImportCostConfig.findOne({ country: re, active: true }).select("maxVehicleAgeYears").lean();
+        const anneeMin = cfg?.maxVehicleAgeYears != null ? new Date().getFullYear() - cfg.maxVehicleAgeYears : null;
+        filter.$or = [
+          { sourceCountry: re },
+          anneeMin != null ? { availableIn: re, year: { $gte: anneeMin } } : { availableIn: re },
+        ];
       }
     }
 

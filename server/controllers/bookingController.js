@@ -806,6 +806,10 @@ export const createBooking = async (req, res) => {
       driver = await Driver.findById(driverId);
       if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
       if (driver.demo) return res.status(409).json(REFUS_DEMO);
+      // Même règle que le véhicule, l'activité et la pièce (audit 2026-11-30) :
+      // un profil en attente, refusé ou archivé n'est pas réservable, même par
+      // son lien direct. Le chauffeur était le seul service sans ce contrôle.
+      if (driver.status !== "approved") return res.status(409).json({ message: "Chauffeur non disponible." });
       { const suspendu = await refusSiSuspendu(driver.owner); if (suspendu) return res.status(409).json(suspendu); }
 
       // ── Éligibilité — même principe que la location (Booking Engine —

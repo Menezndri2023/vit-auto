@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import logger from "../utils/logger.js";
+import { codeDePays } from "../utils/countries.js";
 import IETransaction       from "../models/IETransaction.js";
 import ImportExportListing  from "../models/ImportExportListing.js";
 import InspectionReport     from "../models/InspectionReport.js";
@@ -108,7 +109,11 @@ const notifyAdmins = async (type, titre, message, lien) => {
 // jointure supplémentaire.
 async function findActiveTransitaires(country) {
   const filter = { partnerType: "transitaire_logistique", status: "actif" };
-  if (country) filter.country = country;
+  // La destination d'une transaction est le NOM du pays (« Maroc », valeur de
+  // listing.availableIn), le pays d'un transitaire son CODE (« MA », copié de
+  // User.country) : comparés tels quels, ils ne se rencontraient jamais et
+  // aucun transitaire n'était assigné automatiquement (audit 2026-11-30).
+  if (country) filter.country = { $in: [...new Set([country, codeDePays(country)].filter(Boolean))] };
   return PartnerOnboarding.find(filter).select("userId country").populate("userId", "firstName lastName email phone").lean();
 }
 
@@ -153,7 +158,8 @@ async function buildInitialInspectionDoc(listingId) {
   return { status: "fourni", url: `/import-export/listings/${listingId}`, uploadedAt: report.createdAt };
 }
 
-// Déclenché une seule fois, dès que les fonds sont sécurisés (in_escrow) —
+// Déclenché une seule fois, dès que le paiement est réglé : fonds sécurisés
+// (in_escrow) ou, en règlement direct, réception confirmée par le vendeur —
 // avant même la préparation de l'export, comme demandé : le client sait dès
 // ce moment qui gère son dossier, et le partenaire sait s'il doit encore
 // fournir un rapport d'inspection (voir markShipped, qui l'exige avant
@@ -169,6 +175,9 @@ async function onEscrowSecured(tx) {
         "/importer-dashboard");
     }
 
+    // Un dossier déjà confié (assignation manuelle par un admin) n'est jamais
+    // réattribué automatiquement.
+    if (tx.assignment?.assignedTo) return;
     const assignment = await autoAssignTransitaire(tx);
     if (assignment) {
       const { assignedToName, ...toSave } = assignment;
@@ -274,24 +283,31 @@ export const createReservation = async (req, res) => {
       return res.status(409).json({ message: "Vous avez déjà une réservation active sur cette annonce.", txId: existing._id });
     }
 
-    // Créer le chat
-    const chatId = await createTransactionChat(req.user._id, listing.partner, null);
-
     // Devis du coût total d'importation (estimation) — voir Import Cost Engine.
     // Silencieux si aucun barème n'est configuré pour ce pays (pas encore un
     // motif de blocage de la réservation, seulement une estimation manquante).
     let costEstimate = { available: false };
     if (destCountry) {
+      let est = null;
       try {
-        const est = await computeImportCostForListing(listing, { destCountry, destCity, incoterm: req.body.incoterm });
-        if (est.available) {
-          costEstimate = {
-            available: true, breakdown: est.breakdown, totalServices: est.totalServices,
-            grandTotal: est.grandTotal, currency: est.currency, computedAt: est.computedAt,
-          };
-        }
+        est = await computeImportCostForListing(listing, { destCountry, destCity, incoterm: req.body.incoterm });
       } catch (e) { logger.error("createReservation costEstimate:", e); }
+      // Importation INTERDITE vers ce pays (limite d'âge légale) : réserver
+      // engagerait l'acheteur sur un véhicule refusé au port (audit 2026-11-30).
+      if (est?.importAllowed === false) {
+        return res.status(409).json({ code: "IMPORT_INTERDIT", message: est.message });
+      }
+      if (est?.available) {
+        costEstimate = {
+          available: true, breakdown: est.breakdown, totalServices: est.totalServices,
+          grandTotal: est.grandTotal, currency: est.currency, computedAt: est.computedAt,
+        };
+      }
     }
+
+    // Créer le chat (après les refus : pas de conversation pour une
+    // réservation qui n'aura pas lieu).
+    const chatId = await createTransactionChat(req.user._id, listing.partner, null);
 
     const inspectionDocs = await buildInitialInspectionDoc(listingId);
     const tx = await IETransaction.create({
@@ -420,6 +436,11 @@ export const createDirectPurchase = async (req, res) => {
     // plutôt que de facturer un prix incomplet (véhicule seul, sans transport/
     // douane/assurance).
     const est = await computeImportCostForListing(listing, { destCountry, destCity, incoterm: req.body.incoterm });
+    // Le refus pour limite d'âge disait « aucun barème configuré » : faux, et
+    // il renvoyait vers une réservation tout aussi impossible.
+    if (est.importAllowed === false) {
+      return res.status(409).json({ code: "IMPORT_INTERDIT", message: est.message });
+    }
     if (!est.available) {
       return res.status(400).json({
         message: "Achat direct indisponible pour cette destination (aucun barème configuré) — utilisez \"Réserver\" pour négocier directement avec le fournisseur.",
@@ -990,6 +1011,12 @@ export const declarerReglementDirect = async (req, res) => {
     pushHistory(tx, "preparing", req.user._id, "Réception du règlement confirmée par le vendeur (déclaration du vendeur — aucun fonds détenu ni vérifié par VIT AUTO).");
     await tx.save();
     await notify(tx.client, "info", "Réception confirmée par le vendeur", "Le vendeur déclare avoir reçu votre règlement et prépare l'export.", `/import-export/transaction/${tx._id}`);
+    // Audit 2026-11-30 : ce circuit (le seul actif depuis la suspension du
+    // séquestre) passait en préparation SANS l'étape qui suit un paiement
+    // réglé — aucun transitaire assigné, aucun admin prévenu, et
+    // l'exportateur n'apprenait l'obligation du rapport d'inspection qu'au
+    // blocage de l'expédition. Même étape, au même moment du parcours.
+    await onEscrowSecured(tx);
     res.json({ message: "Réception du règlement confirmée. Préparation de l'export ouverte.", transaction: tx });
   } catch (err) {
     logger.error("declarerReglementDirect:", err);

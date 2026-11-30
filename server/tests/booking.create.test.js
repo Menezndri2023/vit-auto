@@ -402,7 +402,7 @@ describe("bookingController.createBooking", () => {
     const client = await verifiedClient();
     const owner = await createUser({ role: "partenaire" });
     const driver = await Driver.create({
-      owner: owner._id,
+      owner: owner._id, status: "approved",
       firstName: "Chauffeur", lastName: "Test", title: "Chauffeur pro Abidjan",
       tarif: 30000, tarifHeure: 5000,
       disponibilite: "Temps plein", zone: "Abidjan", experience: "5 ans",
@@ -424,7 +424,7 @@ describe("bookingController.createBooking", () => {
     const owner = await createUser({ role: "partenaire" });
     // Chauffeur SANS tarif horaire : réservable à la journée et à la demi-journée.
     const driver = await Driver.create({
-      owner: owner._id, firstName: "Youssef", lastName: "Benali", title: "Chauffeur à la journée",
+      owner: owner._id, status: "approved", firstName: "Youssef", lastName: "Benali", title: "Chauffeur à la journée",
       tarif: 40, tarifDemiJournee: 25,
       disponibilite: "Temps plein", zone: "Marrakech", experience: "6 ans",
     });
@@ -457,7 +457,7 @@ describe("bookingController.createBooking", () => {
     const client = await verifiedClient();
     const owner = await createUser({ role: "partenaire" });
     const driver = await Driver.create({
-      owner: owner._id, firstName: "Karim", lastName: "Direct", title: "Chauffeur transmis",
+      owner: owner._id, status: "approved", firstName: "Karim", lastName: "Direct", title: "Chauffeur transmis",
       tarifHeure: 10, disponibilite: "Temps plein", zone: "Casablanca", experience: "4 ans",
     });
     const date = new Date(Date.now() + 9 * 24 * 3600 * 1000).toISOString();
@@ -502,7 +502,7 @@ describe("bookingController.createBooking", () => {
     const client = await verifiedClient();
     const owner = await createUser({ role: "partenaire" });
     const driver = await Driver.create({
-      owner: owner._id, firstName: "Chauffeur", lastName: "Test", title: "Chauffeur pro Abidjan",
+      owner: owner._id, status: "approved", firstName: "Chauffeur", lastName: "Test", title: "Chauffeur pro Abidjan",
       tarif: 30000, tarifHeure: 5000, disponibilite: "Temps plein", zone: "Abidjan", experience: "5 ans",
     });
     const date = new Date(Date.now() + 8 * 24 * 3600 * 1000).toISOString();

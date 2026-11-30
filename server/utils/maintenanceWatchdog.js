@@ -27,6 +27,7 @@ import Driver from "../models/Driver.js";
 import Activity from "../models/Activity.js";
 import ImportExportListing from "../models/ImportExportListing.js";
 import SparePart from "../models/SparePart.js";
+import ExchangeRate from "../models/ExchangeRate.js";
 import logger from "./logger.js";
 
 const h = (n) => n * 3600000;
@@ -161,6 +162,22 @@ export async function calculerEtatMaintenance(maintenant = new Date()) {
       detail: n ? `${n} ${f.libelle} à valider ou refuser.` : "",
       lien: f.lien,
     });
+  });
+
+  // Taux de change (audit 2026-11-30) : saisis à la main, ils n'avaient pas
+  // bougé depuis 4 mois — 6,6 % d'écart sur le yuan des exportateurs, 27 % sur
+  // le cedi. Toute conversion d'affichage et tout devis d'import en dépendent.
+  const taux = await ExchangeRate.find({ active: true, code: { $ne: "USD" } }).select("code updatedAt").lean();
+  const anciens = taux.filter((r) => !r.updatedAt || t - new Date(r.updatedAt).getTime() > j(30));
+  const plusVieux = anciens.reduce((m, r) => Math.min(m, r.updatedAt ? new Date(r.updatedAt).getTime() : 0), t);
+  const ageJours = Math.floor((t - plusVieux) / j(1));
+  checks.push({
+    id: "taux_de_change",
+    titre: "Taux de change non mis à jour depuis plus de 30 jours",
+    niveau: !anciens.length ? "ok" : (ageJours > 90 ? "critique" : "attention"),
+    valeur: anciens.length,
+    detail: anciens.length ? `${anciens.map((r) => r.code).join(", ")} — le plus ancien a ${ageJours} jours. À revoir dans Configuration métier › Devises.` : "",
+    lien: "/admin?tab=business_config",
   });
 
   return checks;

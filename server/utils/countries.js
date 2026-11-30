@@ -52,7 +52,27 @@ export const COUNTRY_CODE_TO_NAME = {
   US: "États-Unis",
   CA: "Canada",
   CN: "Chine",
+  // Destinations d'import ajoutées le 2026-11-30 : toutes ont un barème
+  // douanier et sont proposées à la livraison, mais leurs visiteurs ne
+  // recevaient aucun filtre par pays dans le catalogue export.
+  BJ: "Bénin",
+  TG: "Togo",
+  GN: "Guinée",
+  GH: "Ghana",
+  NG: "Nigeria",
 };
+
+const sansAccents = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+
+// Code ISO-2 d'un pays donné par son code OU son nom français (insensible aux
+// accents et à la casse). null si inconnu.
+export function codeDePays(valeur) {
+  const v = String(valeur || "").trim();
+  if (/^[A-Za-z]{2}$/.test(v)) return v.toUpperCase();
+  const cible = sansAccents(v);
+  const trouve = Object.entries(COUNTRY_CODE_TO_NAME).find(([, nom]) => sansAccents(nom) === cible);
+  return trouve ? trouve[0] : null;
+}
 
 // Valide un code pays ISO-2 contre la liste ISO 3166-1 complète — plus contre
 // CountryConfig (liste d'une trentaine de pays où VIT AUTO a configuré une
