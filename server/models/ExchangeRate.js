@@ -11,6 +11,13 @@ const exchangeRateSchema = new mongoose.Schema({
   rateFromUSD: { type: Number, required: true, min: 0 },
   active:      { type: Boolean, default: true },
   updatedBy:   { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+  // Mise à jour automatique quotidienne (2026-11-30, services/tauxDeChangeAuto.js).
+  // false = taux figé à la main par l'admin, jamais écrasé par la synchronisation.
+  autoUpdate:  { type: Boolean, default: true },
+  // Provenance du dernier taux : « manuel » ou le fournisseur, et la date de
+  // publication du taux chez lui — tracées sur chaque paiement (décision Q4).
+  source:      { type: String, default: null },
+  sourceAt:    { type: Date, default: null },
 }, { timestamps: true });
 
 const ExchangeRate = mongoose.models.ExchangeRate || mongoose.model("ExchangeRate", exchangeRateSchema);

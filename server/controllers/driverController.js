@@ -18,6 +18,7 @@ import { evaluerPartenaire } from "../services/validationPartenaire.js";
 import { refusDePerimetre } from "../utils/perimetre.js";
 import { refusDeQuota } from "../services/quotaAnnonces.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
+import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -170,8 +171,14 @@ export const createDriver = async (req, res) => {
       tarifEntered, tarifDemiJourneeEntered, tarifHeureEntered, tarifMoisEntered, priceEntryCurrency,
       disponibilite, zone, ville,
       experience, langues, permisCategorie, vehiculePersonnel, typeVehicule,
-      images, zonesTarifaires, miseADisposition,
+      images, zonesTarifaires, miseADisposition, forfaitTransfert,
     } = req.body;
+
+    const transfert = normaliserForfaitTransfert(forfaitTransfert);
+    if (transfert.error) return res.status(400).json({ message: transfert.error });
+    if (tarifManquant({ tarif, tarifDemiJournee, tarifHeure, tarifMois, forfaitTransfert: transfert.forfait })) {
+      return res.status(400).json({ code: "TARIF_REQUIS", message: MESSAGE_TARIF_MANQUANT });
+    }
 
     const phone = telephone || contactTel || phoneRaw;
 
@@ -248,6 +255,7 @@ export const createDriver = async (req, res) => {
       disponibilite, zone, ville,
       ...(zonesTarif.zones !== undefined ? { zonesTarifaires: zonesTarif.zones } : {}),
       ...(dispo.offre !== undefined ? { miseADisposition: dispo.offre } : {}),
+      ...(transfert.forfait !== undefined ? { forfaitTransfert: transfert.forfait } : {}),
       experience,
       langues: langues || ["Français"],
       permisCategorie: Array.isArray(permisCategorie) && permisCategorie.length ? permisCategorie : ["B"],
@@ -340,7 +348,8 @@ export const getDrivers = async (req, res) => {
         .lean(),
       (d) => d.country === String(country).toUpperCase());
 
-    const publicDrivers = drivers.map(fichePublique);
+    const delais = await delaisReponseChauffeurs(drivers.map((d) => d._id));
+    const publicDrivers = drivers.map((d) => fichePublique(d, delais.get(String(d._id))));
 
     cacheSet(cacheKey, publicDrivers);
     res.json(publicDrivers);
@@ -360,14 +369,15 @@ export const getDriverPublic = async (req, res) => {
       .populate("owner", "firstName phone identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired")
       .lean();
     if (!d) return res.status(404).json({ message: "Chauffeur introuvable." });
-    res.json({ driver: fichePublique(d) });
+    const delais = await delaisReponseChauffeurs([d._id]);
+    res.json({ driver: fichePublique(d, delais.get(String(d._id))) });
   } catch (err) {
     logger.error("getDriverPublic:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
 
-function fichePublique(d) {
+function fichePublique(d, delai = null) {
   const owner = d.owner || {};
   // Mêmes 4 types acceptés que ci-dessus — sinon un chauffeur avec un
   // titre de séjour/permis vérifié affichait publiquement un badge
@@ -400,6 +410,9 @@ function fichePublique(d) {
     licenseVerified,
     identityProvided: !!identityDocument?.frontImage,
     licenseProvided:  !!licenseDocument?.frontImage,
+    // Délai de réponse médian mesuré (services/delaiReponse.js) — null tant
+    // qu'il n'y a pas assez de demandes pour le dire honnêtement.
+    delaiReponse: delai ? { ...delai, libelle: libelleDelai(delai.medianeMinutes) } : null,
   };
 }
 
@@ -678,6 +691,39 @@ async function normaliserMiseADisposition(user, brut, driver) {
   };
 }
 
+/**
+ * Transfert à prix fixe (2026-11-30). `undefined` = non transmis (inchangé).
+ * Désactiver est toujours possible ; activer exige un prix et un libellé.
+ */
+export function normaliserForfaitTransfert(brut) {
+  if (brut === undefined) return {};
+  if (brut === null || typeof brut !== "object") return { error: "Forfait transfert invalide." };
+  const dureeBrute = Number(brut.dureeHeures);
+  const dureeHeures = Number.isFinite(dureeBrute) && dureeBrute >= 0.5 && dureeBrute <= 12 ? Math.round(dureeBrute * 2) / 2 : 2;
+  if (!brut.actif) {
+    return { forfait: { actif: false, libelle: brut.libelle ? String(brut.libelle).trim().slice(0, 80) : null,
+      prixUSD: Number(brut.prixUSD) > 0 ? Number(brut.prixUSD) : null, prixEntered: Number(brut.prixEntered) > 0 ? Number(brut.prixEntered) : null, dureeHeures } };
+  }
+  const prixUSD = Number(brut.prixUSD);
+  if (!Number.isFinite(prixUSD) || prixUSD <= 0) return { error: "Indiquez le prix du transfert." };
+  const libelle = String(brut.libelle || "").trim().slice(0, 80);
+  if (!libelle) return { error: "Indiquez le trajet du transfert (ex. « Aéroport ↔ centre-ville »)." };
+  return { forfait: { actif: true, libelle, prixUSD: Math.round(prixUSD * 100) / 100,
+    prixEntered: Number(brut.prixEntered) > 0 ? Number(brut.prixEntered) : null, dureeHeures } };
+}
+
+/**
+ * Au moins un prix réservable (2026-11-30). Un profil sans aucun tarif
+ * s'affichait au catalogue mais aucune formule n'était réservable : le client
+ * tombait sur « pas encore de tarif » après avoir tout rempli.
+ */
+export function tarifManquant(d) {
+  const tarifs = [d.tarif, d.tarifDemiJournee, d.tarifHeure, d.tarifMois].map(Number);
+  const forfait = d.forfaitTransfert?.actif && Number(d.forfaitTransfert.prixUSD) > 0;
+  return !tarifs.some((t) => Number.isFinite(t) && t > 0) && !forfait;
+}
+export const MESSAGE_TARIF_MANQUANT = "Indiquez au moins un tarif (à l'heure, à la demi-journée, à la journée, au mois ou un transfert à prix fixe) : sans prix, aucun client ne peut vous réserver.";
+
 export const updateDriver = async (req, res) => {
   try {
     const driver = await Driver.findById(req.params.id);
@@ -692,7 +738,7 @@ export const updateDriver = async (req, res) => {
       "firstName", "lastName", "phone", "profilePhoto", "cv", "title", "description",
       "tarif", "tarifDemiJournee", "tarifHeure", "tarifMois",
       "tarifEntered", "tarifDemiJourneeEntered", "tarifHeureEntered", "tarifMoisEntered", "priceEntryCurrency", "currency",
-      "disponibilite", "zone", "ville", "zonesTarifaires", "miseADisposition",
+      "disponibilite", "zone", "ville", "zonesTarifaires", "miseADisposition", "forfaitTransfert",
       "experience", "langues", "permisCategorie", "vehiculePersonnel", "typeVehicule",
       "images",
     ];
@@ -718,6 +764,18 @@ export const updateDriver = async (req, res) => {
     if (dispo.error) return res.status(400).json({ message: dispo.error });
     if (dispo.refus) return res.status(403).json(dispo.refus);
     if (dispo.offre !== undefined) safeUpdate.miseADisposition = dispo.offre;
+
+    const transfert = normaliserForfaitTransfert(safeUpdate.forfaitTransfert);
+    if (transfert.error) return res.status(400).json({ message: transfert.error });
+    if (transfert.forfait !== undefined) safeUpdate.forfaitTransfert = transfert.forfait;
+
+    // Un profil déjà publié ne peut pas retirer son DERNIER prix. Un profil
+    // ancien encore sans tarif reste modifiable sur ses autres champs (aucun
+    // retrait automatique) : le contrôle ne joue que si un tarif est touché.
+    const toucheTarif = ["tarif", "tarifDemiJournee", "tarifHeure", "tarifMois", "forfaitTransfert"].some((k) => safeUpdate[k] !== undefined);
+    if (toucheTarif && tarifManquant({ ...driver.toObject(), ...safeUpdate })) {
+      return res.status(400).json({ code: "TARIF_REQUIS", message: MESSAGE_TARIF_MANQUANT });
+    }
 
     // Cohérence photos si l'un des deux champs est modifié (voir createDriver)
     const nextProfilePhoto = safeUpdate.profilePhoto !== undefined ? safeUpdate.profilePhoto : driver.profilePhoto;

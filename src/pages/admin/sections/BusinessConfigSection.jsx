@@ -13,6 +13,7 @@ export default function BusinessConfigSection({
   savePricingSection, serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setBoostsForm,
   setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm, setImportFeeForm,
   setRateForm, setRentalOptsForm, setServiceFeeForm, setServicesForm, setSubscriptionsForm, subscriptionsForm,
+  syncExchangeRatesFn,
 }) {
   return (
     <div className={styles.tabContent}>
@@ -274,15 +275,23 @@ export default function BusinessConfigSection({
               <div className={styles.chartCard}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                   <h3 className={styles.chartTitle} style={{ margin: 0 }}><ArrowLeftRight size={16} aria-hidden="true" /> Devises</h3>
-                  <button className={styles.btnApprove} style={{ fontSize: ".8rem" }}
-                    onClick={() => setRateForm({ code: "", name: "", symbol: "", rateFromUSD: "", active: true })}>+ Nouvelle devise</button>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {syncExchangeRatesFn && (
+                      <button className={styles.btnGhost} style={{ fontSize: ".8rem" }} onClick={syncExchangeRatesFn}>Mettre à jour maintenant</button>
+                    )}
+                    <button className={styles.btnApprove} style={{ fontSize: ".8rem" }}
+                      onClick={() => setRateForm({ code: "", name: "", symbol: "", rateFromUSD: "", active: true, autoUpdate: true })}>+ Nouvelle devise</button>
+                  </div>
                 </div>
+                <p style={{ margin: "0 0 12px", fontSize: ".8rem", color: "#64748b" }}>
+                  Les taux suivis se mettent à jour seuls chaque jour depuis les taux de marché (ExchangeRate-API). Une variation de plus de 40 % n'est jamais appliquée sans vous : elle vous est signalée.
+                </p>
                 {exchangeRates.length === 0 ? (
                   <p style={{ textAlign: "center", color: "#94a3b8", padding: "20px 0" }}>Aucune devise configurée.</p>
                 ) : (
                   <div className={styles.tableWrap}>
                     <table className={styles.table}>
-                      <thead><tr><th>Code</th><th>Nom</th><th>Symbole</th><th>Taux depuis 1 USD</th><th>Statut</th><th>Actions</th></tr></thead>
+                      <thead><tr><th>Code</th><th>Nom</th><th>Symbole</th><th>Taux depuis 1 USD</th><th>Mise à jour</th><th>Statut</th><th>Actions</th></tr></thead>
                       <tbody>
                         {exchangeRates.map((r) => (
                           <tr key={r._id} className={styles.tr}>
@@ -290,6 +299,14 @@ export default function BusinessConfigSection({
                             <td>{r.name}</td>
                             <td>{r.symbol}</td>
                             <td>{r.rateFromUSD}</td>
+                            <td style={{ fontSize: ".75rem", color: "#64748b" }}>
+                              {r.code === "USD" ? "pivot" : (
+                                <>
+                                  {r.autoUpdate === false ? "Figé (manuel)" : (r.source && r.source !== "manuel" ? "Automatique" : "Automatique — en attente")}
+                                  {r.updatedAt ? ` · ${new Date(r.updatedAt).toLocaleDateString("fr-FR")}` : ""}
+                                </>
+                              )}
+                            </td>
                             <td><Badge label={r.active ? "Actif" : "Inactif"} color={r.active ? "#10b981" : "#94a3b8"} bg={r.active ? "#ecfdf5" : "#f1f5f9"} /></td>
                             <td>
                               <div className={styles.actionBtns}>

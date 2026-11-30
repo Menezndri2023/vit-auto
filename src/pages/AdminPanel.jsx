@@ -411,7 +411,7 @@ export default function AdminPanel() {
   const {
     adsConfigForm, bizConfig, bizConfigLoading, bizSaving, bizSubTab,
     boostsForm, commissionsForm, countryConfigs, countryForm, deleteCountryConfigFn,
-    deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns, discountForm, exchangeRates,
+    deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns, discountForm, exchangeRates, syncExchangeRatesFn,
     foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig, rateForm,
     rentalOptsForm, saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
     serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setBoostsForm,
@@ -3338,6 +3338,7 @@ export default function AdminPanel() {
           deleteExchangeRateFn={deleteExchangeRateFn}
           discountCampaigns={discountCampaigns}
           exchangeRates={exchangeRates}
+          syncExchangeRatesFn={syncExchangeRatesFn}
           foundingForm={foundingForm}
           fournisseurForm={fournisseurForm}
           importFeeForm={importFeeForm}
@@ -3390,6 +3391,10 @@ export default function AdminPanel() {
             <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: ".85rem", marginBottom: 16 }}>
               <input type="checkbox" checked={!!rateForm.active} onChange={(e) => setRateForm((p) => ({ ...p, active: e.target.checked }))} />
               Devise active
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: ".85rem", marginBottom: 16 }}>
+              <input type="checkbox" checked={rateForm.autoUpdate !== false} onChange={(e) => setRateForm((p) => ({ ...p, autoUpdate: e.target.checked }))} />
+              Mise à jour automatique chaque jour (décocher pour figer ce taux)
             </label>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
               <button className={styles.btnGhost} onClick={() => setRateForm(null)}>Annuler</button>

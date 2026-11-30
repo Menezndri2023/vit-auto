@@ -8,6 +8,7 @@ import GrilleTarifaire from "../models/GrilleTarifaire.js";
 import { SECTIONS_PAIEMENT, validerSectionPaiement } from "../services/payment/configPaiement.js";
 import { SECTIONS_FINANCE, validerSectionFinance } from "../services/finance/configFinance.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
+import { synchroniserTauxDeChange } from "../services/tauxDeChangeAuto.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { SECTIONS_VERSIONNEES, programmerModification, annulerModification, GrilleError, PREAVIS_JOURS } from "../services/grilleTarifaire.js";
 
@@ -139,7 +140,7 @@ export const getExchangeRates = async (_req, res) => {
   }
 };
 
-const RATE_FIELDS = ["code", "name", "symbol", "rateFromUSD", "active"];
+const RATE_FIELDS = ["code", "name", "symbol", "rateFromUSD", "active", "autoUpdate"];
 
 export const upsertExchangeRate = async (req, res) => {
   try {
@@ -150,6 +151,12 @@ export const upsertExchangeRate = async (req, res) => {
     payload.updatedBy = req.user._id;
 
     const before = await ExchangeRate.findOne({ code: code.toUpperCase() }).lean();
+    // Taux saisi à la main : la provenance le dit (sinon un taux tapé par
+    // l'admin resterait attribué au fournisseur de la dernière synchronisation).
+    if (payload.rateFromUSD !== undefined && Number(payload.rateFromUSD) !== before?.rateFromUSD) {
+      payload.source = "manuel";
+      payload.sourceAt = new Date();
+    }
     const rate = await ExchangeRate.findOneAndUpdate(
       { code: code.toUpperCase() },
       payload,
@@ -160,6 +167,19 @@ export const upsertExchangeRate = async (req, res) => {
   } catch (err) {
     logger.error("upsertExchangeRate:", err);
     if (err.code === 11000) return res.status(409).json({ message: "Cette devise existe déjà." });
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// « Mettre à jour maintenant » : même synchronisation que le planificateur
+// quotidien, forcée (ignore le délai entre deux passages).
+export const syncExchangeRatesNow = async (req, res) => {
+  try {
+    const bilan = await synchroniserTauxDeChange({ force: true });
+    await logAction(req, "business_config.exchange_rate.sync", "ExchangeRate", null, { before: null, after: bilan });
+    res.status(bilan.ok ? 200 : 502).json(bilan);
+  } catch (err) {
+    logger.error("syncExchangeRatesNow:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

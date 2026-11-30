@@ -317,6 +317,12 @@ const VendorSubmit = () => {
   const setZoneTarifField = (i, champ, valeur) =>
     setZonesTarif((prev) => prev.map((z, idx) => (idx === i ? { ...z, [champ]: valeur } : z)));
   const [dispo, setDispo] = useState({ active: false, dureeMinMois: 3, dureeMaxMois: 12, paliers: [], conditions: "" });
+  // Transfert à prix fixe (2026-11-30) : aéroport ↔ ville, gare… un prix par
+  // trajet, saisi dans la devise de l'annonce comme les autres tarifs.
+  const [transfert, setTransfert] = useState({ actif: false, libelle: "", prixEntry: "", dureeHeures: 2 });
+  const transfertUSD = transfert.prixEntry !== "" && !isNaN(Number(transfert.prixEntry))
+    ? (priceCurrency === "USD" ? Number(transfert.prixEntry) : Math.round((Number(transfert.prixEntry) / rateFromUSD(priceCurrency)) * 100) / 100)
+    : null;
   const setPalierDispo = (i, champ, valeur) =>
     setDispo((p) => ({ ...p, paliers: p.paliers.map((x, idx) => (idx === i ? { ...x, [champ]: valeur } : x)) }));
 
@@ -680,7 +686,14 @@ const VendorSubmit = () => {
         e.pricePerDay = "Prix/jour requis (min 1 USD)";
       if (adType === "vente" && (!vehicle.priceForSale || vehicle.priceForSale < 1))
         e.priceForSale = "Prix de vente requis (min 1 USD)";
-      // Tarifs chauffeur facultatifs — le partenaire chauffeur fixe librement ses prix.
+      // Chauffeur : prix libres, mais au moins UN (2026-11-30, même règle que
+      // le serveur) — sans prix, aucune formule n'était réservable.
+      if (adType === "chauffeur") {
+        const unTarif = [driver.tarif, driver.tarifDemiJournee, driver.tarifHeure, driver.tarifMois].some((t) => Number(t) > 0);
+        if (transfert.actif && !(transfertUSD > 0)) e.transfert = "Indiquez le prix du transfert";
+        else if (transfert.actif && !txt(transfert.libelle)) e.transfert = "Indiquez le trajet du transfert (ex. « Aéroport ↔ centre-ville »)";
+        else if (!unTarif && !(transfert.actif && transfertUSD > 0)) e.tarif = "Indiquez au moins un tarif : sans prix, aucun client ne peut vous réserver";
+      }
     }
     if (step === 6) {
       const desc = adType === "chauffeur" ? driver.description : vehicle.description;
@@ -784,6 +797,13 @@ const VendorSubmit = () => {
                 .filter((p) => p.aPartirDeMois !== "" && p.remisePourcent !== "")
                 .map((p) => ({ aPartirDeMois: Number(p.aPartirDeMois), remisePourcent: Number(p.remisePourcent) })),
               conditions: dispo.conditions.trim() || null,
+            },
+            forfaitTransfert: {
+              actif: transfert.actif && transfertUSD > 0,
+              libelle: transfert.libelle.trim() || null,
+              prixUSD: transfertUSD,
+              prixEntered: transfert.prixEntry !== "" ? Number(transfert.prixEntry) : null,
+              dureeHeures: Number(transfert.dureeHeures) || 2,
             },
           }),
         });
@@ -1349,7 +1369,40 @@ const VendorSubmit = () => {
           return (
             <div className={styles.card}>
               <h2 className={styles.cardTitle}><Banknote size={16} aria-hidden="true" /> Tarification du service</h2>
-              <p className={styles.hint}>Facultatif — fixez librement vos tarifs, ou laissez vide.</p>
+              <p className={styles.hint}>Fixez librement vos prix — au moins un est nécessaire pour que les clients puissent vous réserver.</p>
+              {errors.tarif && <span className={styles.err} role="alert">{errors.tarif}</span>}
+
+              {/* Transfert à prix fixe — la formule la plus demandée (2026-11-30). */}
+              <div className={styles.pricePreview} style={{ marginBottom: "1rem", display: "grid", gap: 10 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, cursor: "pointer" }}>
+                  <input type="checkbox" checked={transfert.actif} onChange={(e) => setTransfert((t) => ({ ...t, actif: e.target.checked }))} />
+                  Proposer un transfert à prix fixe (aéroport, gare, hôtel)
+                </label>
+                <span className={styles.hint}>Le client voit un prix par trajet, connu d'avance — c'est ce qu'il cherche en premier. Aller-retour = 2 trajets.</span>
+                {transfert.actif && (
+                  <div className={styles.grid2}>
+                    <div className={styles.field}>
+                      <label>Trajet</label>
+                      <input value={transfert.libelle} maxLength={80} onChange={(e) => setTransfert((t) => ({ ...t, libelle: e.target.value }))} placeholder="Ex : Aéroport Marrakech-Ménara ↔ Médina" />
+                    </div>
+                    <div className={styles.field}>
+                      <label>Prix du trajet</label>
+                      <div className={styles.inputAffix}>
+                        <input type="number" min="0" value={transfert.prixEntry} onChange={(e) => setTransfert((t) => ({ ...t, prixEntry: e.target.value }))} placeholder="Ex : 250" />
+                        <span>{priceCurrency}</span>
+                      </div>
+                      {priceCurrency !== "USD" && transfertUSD > 0 && <span className={styles.hint}>≈ {fmt(transfertUSD)} USD (converti automatiquement)</span>}
+                    </div>
+                    <div className={styles.field}>
+                      <label>Temps à bloquer sur votre planning</label>
+                      <select value={transfert.dureeHeures} onChange={(e) => setTransfert((t) => ({ ...t, dureeHeures: Number(e.target.value) }))}>
+                        {[1, 1.5, 2, 3, 4, 6].map((h) => <option key={h} value={h}>{String(h).replace(".", ",")} h</option>)}
+                      </select>
+                    </div>
+                  </div>
+                )}
+                {errors.transfert && <span className={styles.err} role="alert">{errors.transfert}</span>}
+              </div>
               {suggestion && (
                 <div className={styles.pricePreview} style={{ marginBottom: "1rem" }}>
                   <div className={styles.priceItem}>
@@ -1372,7 +1425,7 @@ const VendorSubmit = () => {
                   </span>
                 </div>
                 <div className={styles.field}>
-                  <label>Tarif à la journée — optionnel</label>
+                  <label>Tarif à la journée</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifEntry}
                       onChange={(e) => handlePriceEntryChange("tarif", e.target.value)}
@@ -1386,7 +1439,7 @@ const VendorSubmit = () => {
                   )}
                 </div>
                 <div className={styles.field}>
-                  <label>Tarif à la demi-journée — optionnel</label>
+                  <label>Tarif à la demi-journée</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifDemiJourneeEntry}
                       onChange={(e) => handlePriceEntryChange("tarifDemiJournee", e.target.value)}
@@ -1398,7 +1451,7 @@ const VendorSubmit = () => {
                   )}
                 </div>
                 <div className={styles.field}>
-                  <label>Tarif au mois — optionnel</label>
+                  <label>Tarif au mois</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifMoisEntry}
                       onChange={(e) => handlePriceEntryChange("tarifMois", e.target.value)}

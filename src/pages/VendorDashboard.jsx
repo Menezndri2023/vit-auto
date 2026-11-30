@@ -1022,7 +1022,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
             </p>
           )}
 
-          {(order.pickupMethod === "livraison" || order.type === "piece") && !["cancelled", "completed", "pending"].includes(order.status) && (
+          {(order.pickupMethod === "livraison" || order.type === "piece" || order.type === "chauffeur") && !["cancelled", "completed", "pending"].includes(order.status) && (
             <SuiviLivraison bookingId={order.id} token={jetonSuivi} />
           )}
 
@@ -1699,15 +1699,41 @@ export default function VendorDashboard() {
   const [driverEditSaving,  setDriverEditSaving]  = useState(false);
   const [driverEditCvName,  setDriverEditCvName]  = useState("");
 
+  // Tarifs du chauffeur DANS SA DEVISE DE SAISIE (2026-11-30). Le formulaire
+  // montrait et renvoyait l'USD de stockage, sans toucher au montant saisi
+  // (tarifEntered…) — or c'est ce montant que le site affiche : une
+  // modification de tarif restait invisible pour les clients.
+  const deviseSaisieChauffeur = (drv) => drv?.priceEntryCurrency || "USD";
+  const enSaisie = (drv, champ) => {
+    const devise = deviseSaisieChauffeur(drv);
+    const saisi = drv[`${champ}Entered`];
+    if (saisi != null && saisi !== "") return saisi;
+    const usd = Number(drv[champ]);
+    if (!(usd > 0)) return "";
+    return devise === "USD" ? usd : Math.round(usd * rateFromUSD(devise));
+  };
+  const versUSD = (saisi, devise) => {
+    const n = Number(saisi);
+    if (!(n > 0)) return null;
+    return devise === "USD" ? n : Math.round((n / rateFromUSD(devise)) * 100) / 100;
+  };
+
   const openDriverEdit = (drv) => {
     setDriverEditModal(drv);
+    const devise = deviseSaisieChauffeur(drv);
+    const ft = drv.forfaitTransfert || {};
     setDriverEditForm({
       firstName: drv.firstName || "", lastName: drv.lastName || "", phone: drv.phone || "",
       title: drv.title || "", description: drv.description || "",
-      tarif: drv.tarif ?? "", tarifDemiJournee: drv.tarifDemiJournee ?? "", tarifHeure: drv.tarifHeure ?? "",
+      deviseSaisie: devise,
+      tarif: enSaisie(drv, "tarif"), tarifDemiJournee: enSaisie(drv, "tarifDemiJournee"), tarifHeure: enSaisie(drv, "tarifHeure"),
       // `tarifMois` existait depuis le 2026-09-16 mais manquait ICI : il était
       // saisissable à la publication et plus jamais modifiable ensuite.
-      tarifMois: drv.tarifMois ?? "",
+      tarifMois: enSaisie(drv, "tarifMois"),
+      forfaitTransfert: {
+        actif: !!ft.actif, libelle: ft.libelle || "", dureeHeures: ft.dureeHeures || 2,
+        prix: ft.prixEntered ?? (Number(ft.prixUSD) > 0 ? (devise === "USD" ? ft.prixUSD : Math.round(ft.prixUSD * rateFromUSD(devise))) : ""),
+      },
       // Outils de palier (2026-09-27) — jusqu'ici configurables seulement à la
       // publication : un partenaire ne pouvait pas ajouter une zone à un
       // profil déjà en ligne sans le republier.
@@ -1780,18 +1806,37 @@ export default function VendorDashboard() {
     if (driverEditForm.vehiculePersonnel && driverEditForm.images.length === 0) {
       toastError("Au moins une photo du véhicule est requise."); return;
     }
+    const devise = driverEditForm.deviseSaisie || "USD";
+    const ft = driverEditForm.forfaitTransfert;
+    const ftUSD = versUSD(ft.prix, devise);
+    if (ft.actif && (!ftUSD || !String(ft.libelle || "").trim())) {
+      toastError("Transfert : indiquez le trajet et son prix."); return;
+    }
+    const tarifs = ["tarif", "tarifDemiJournee", "tarifHeure", "tarifMois"];
+    if (!tarifs.some((k) => Number(driverEditForm[k]) > 0) && !(ft.actif && ftUSD)) {
+      toastError("Indiquez au moins un tarif : sans prix, aucun client ne peut vous réserver."); return;
+    }
     setDriverEditSaving(true);
     try {
+      // Chaque tarif part en double : le montant saisi (affiché aux clients)
+      // et son équivalent USD (stockage, conversions). Un champ vidé est
+      // effacé (null) au lieu d'être ignoré.
+      const tarifsPatch = {};
+      for (const k of tarifs) {
+        const saisi = Number(driverEditForm[k]) > 0 ? Number(driverEditForm[k]) : null;
+        tarifsPatch[k] = versUSD(saisi, devise);
+        tarifsPatch[`${k}Entered`] = saisi;
+      }
       const patch = {
         firstName: driverEditForm.firstName, lastName: driverEditForm.lastName, phone: driverEditForm.phone,
         title: driverEditForm.title, description: driverEditForm.description,
-        tarif: Number(driverEditForm.tarif) || undefined,
-        tarifDemiJournee: Number(driverEditForm.tarifDemiJournee) || undefined,
-        tarifHeure: Number(driverEditForm.tarifHeure) || undefined,
-        tarifMois: Number(driverEditForm.tarifMois) || undefined,
-        // Les montants sont déjà en USD ici (le formulaire d'édition affiche
-        // et renvoie le pivot, contrairement à la publication qui convertit
-        // depuis la devise de saisie).
+        ...tarifsPatch,
+        priceEntryCurrency: devise,
+        forfaitTransfert: {
+          actif: !!(ft.actif && ftUSD), libelle: String(ft.libelle || "").trim() || null,
+          prixUSD: ftUSD, prixEntered: Number(ft.prix) > 0 ? Number(ft.prix) : null, dureeHeures: Number(ft.dureeHeures) || 2,
+        },
+        // Les suppléments de zone restent saisis en USD (inchangé).
         zonesTarifaires: driverEditForm.zonesTarifaires
           .filter((z) => String(z.nom || "").trim() && z.supplementUSD !== "")
           .map((z) => ({ nom: String(z.nom).trim(), supplementUSD: Number(z.supplementUSD) || 0 })),
@@ -5222,6 +5267,37 @@ export default function VendorDashboard() {
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem", resize: "vertical" }} />
             </div>
 
+            {/* ── Transfert à prix fixe (2026-11-30) ───────────────────────── */}
+            <div style={{ marginBottom: 10, padding: 10, border: "1px solid #e2e8f0", borderRadius: 10 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".85rem", fontWeight: 700, cursor: "pointer" }}>
+                <input type="checkbox" checked={driverEditForm.forfaitTransfert.actif}
+                  onChange={(e) => setDriverEditForm((p) => ({ ...p, forfaitTransfert: { ...p.forfaitTransfert, actif: e.target.checked } }))} />
+                Transfert à prix fixe (aéroport, gare, hôtel)
+              </label>
+              {driverEditForm.forfaitTransfert.actif && (
+                <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 8, marginTop: 8 }}>
+                  <div>
+                    <label style={{ fontSize: ".78rem", color: "#64748b" }}>Trajet</label>
+                    <input value={driverEditForm.forfaitTransfert.libelle} maxLength={80} placeholder="Aéroport ↔ centre-ville"
+                      onChange={(e) => setDriverEditForm((p) => ({ ...p, forfaitTransfert: { ...p.forfaitTransfert, libelle: e.target.value } }))} style={MI} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: ".78rem", color: "#64748b" }}>Prix / trajet ({driverEditForm.deviseSaisie})</label>
+                    <input type="number" min="0" value={driverEditForm.forfaitTransfert.prix}
+                      onChange={(e) => setDriverEditForm((p) => ({ ...p, forfaitTransfert: { ...p.forfaitTransfert, prix: e.target.value } }))} style={MI} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: ".78rem", color: "#64748b" }}>Durée bloquée</label>
+                    <select value={driverEditForm.forfaitTransfert.dureeHeures}
+                      onChange={(e) => setDriverEditForm((p) => ({ ...p, forfaitTransfert: { ...p.forfaitTransfert, dureeHeures: Number(e.target.value) } }))} style={MI}>
+                      {[1, 1.5, 2, 3, 4, 6].map((h) => <option key={h} value={h}>{String(h).replace(".", ",")} h</option>)}
+                    </select>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <p style={{ fontSize: ".75rem", color: "#64748b", margin: "0 0 6px" }}>Tarifs en {driverEditForm.deviseSaisie} — au moins un est nécessaire pour être réservable.</p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
               <div>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>Tarif / jour</label>

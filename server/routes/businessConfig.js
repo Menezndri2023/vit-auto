@@ -16,6 +16,7 @@ router.patch ("/pricing/:section",  ...financeOnly, bc.updatePricingSection);
 // ── ExchangeRate ──────────────────────────────────────────────────────────
 router.get   ("/exchange-rates",     ...financeOnly, bc.getExchangeRates);
 router.post  ("/exchange-rates",     ...financeOnly, bc.upsertExchangeRate);
+router.post  ("/exchange-rates/sync", ...financeOnly, bc.syncExchangeRatesNow);
 router.delete("/exchange-rates/:id", vid, ...financeOnly, bc.deleteExchangeRate);
 
 // ── CountryConfig ─────────────────────────────────────────────────────────

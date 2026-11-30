@@ -1,0 +1,196 @@
+import { describe, it, expect, afterEach } from "vitest";
+import ExchangeRate from "../models/ExchangeRate.js";
+import Notification from "../models/Notification.js";
+import Booking from "../models/Booking.js";
+import Driver from "../models/Driver.js";
+import { synchroniserTauxDeChange } from "../services/tauxDeChangeAuto.js";
+import { getRateDetails } from "../services/currencyEngine.js";
+import { upsertExchangeRate } from "../controllers/businessConfigController.js";
+import { createBooking, updateBookingStatus, markDriverArrived } from "../controllers/bookingController.js";
+import { updateDriver, getDriverPublic, tarifManquant, normaliserForfaitTransfert } from "../controllers/driverController.js";
+import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.js";
+import { lireSuivi, majPosition } from "../services/livraison/suiviLivraison.js";
+import { calculerEtatMaintenance } from "../utils/maintenanceWatchdog.js";
+import { createUser, createDriverDoc } from "./helpers/fixtures.js";
+import { mockReqRes } from "./helpers/mockReqRes.js";
+
+// Lancement commercial (2026-11-30) : taux de change automatiques, parcours
+// chauffeur (tarif obligatoire, transfert à prix fixe, zone, délai de
+// réponse, suivi GPS du chauffeur en route).
+const appel = async (fn, opts) => { const m = mockReqRes(opts); await fn(m.req, m.res); return m.res; };
+const devise = (code, rateFromUSD, extra = {}) => ExchangeRate.create({ code, name: code, symbol: code, rateFromUSD, active: true, ...extra });
+const fauxFetch = (rates, { ok = true, result = "success" } = {}) => async () => ({
+  ok, status: ok ? 200 : 503,
+  json: async () => ({ result, time_last_update_unix: 1764460800, rates: { USD: 1, ...rates } }),
+});
+
+describe("Taux de change automatiques", () => {
+  afterEach(() => { delete process.env.TAUX_AUTO; });
+
+  it("met à jour les devises suivies, laisse un taux figé, refuse une variation suspecte et prévient l'admin", async () => {
+    await createUser({ role: "admin", isActive: true });
+    await devise("MAD", 9.9174);
+    await devise("GHS", 15.0);                                   // marché : 1,2 → +1150 % (réponse corrompue)
+    await devise("EUR", 0.95, { autoUpdate: false });            // figé par l'admin
+    const bilan = await synchroniserTauxDeChange({ force: true, fetchImpl: fauxFetch({ MAD: 10.040897, GHS: 1.2, EUR: 0.914315 }) });
+
+    expect(bilan.ok).toBe(true);
+    expect(bilan.misesAJour.map((m) => m.code)).toEqual(["MAD"]);
+    expect(bilan.suspectes).toEqual([expect.objectContaining({ code: "GHS", ancien: 15, propose: 1.2 })]);
+    const mad = await ExchangeRate.findOne({ code: "MAD" }).lean();
+    expect(mad.rateFromUSD).toBe(10.0409);
+    expect(mad.source).toBe("ExchangeRate-API");
+    expect((await ExchangeRate.findOne({ code: "GHS" }).lean()).rateFromUSD).toBe(15);
+    expect((await ExchangeRate.findOne({ code: "EUR" }).lean()).rateFromUSD).toBe(0.95);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await Notification.findOne({ titre: "Taux de change à vérifier" }).lean()).toBeTruthy();
+
+    // La provenance suit le taux jusque sur les paiements.
+    expect((await getRateDetails("MAD")).source).toContain("ExchangeRate-API");
+    expect((await getRateDetails("EUR")).source).toContain("Configuration métier");
+  });
+
+  it("un seul passage par jour ; source injoignable = rien de modifié ; interrupteur TAUX_AUTO=off", async () => {
+    await devise("MAD", 9.9);
+    const marche = fauxFetch({ MAD: 10 });
+    expect((await synchroniserTauxDeChange({ fetchImpl: marche })).misesAJour).toHaveLength(1);
+    expect((await synchroniserTauxDeChange({ fetchImpl: marche })).tropTot).toBe(true);
+
+    const panne = await synchroniserTauxDeChange({ force: true, fetchImpl: fauxFetch({}, { ok: false }) });
+    expect(panne).toMatchObject({ ok: false, misesAJour: [] });
+    expect((await ExchangeRate.findOne({ code: "MAD" }).lean()).rateFromUSD).toBe(10);
+
+    process.env.TAUX_AUTO = "off";
+    expect((await synchroniserTauxDeChange({ force: true, fetchImpl: fauxFetch({ MAD: 11 }) })).desactive).toBe(true);
+  });
+
+  it("un taux saisi par l'admin est marqué « manuel » ; la veille tolère 3 jours pour un taux automatique, 30 pour un taux figé", async () => {
+    const admin = await createUser({ role: "admin" });
+    await devise("MAD", 9.9, { source: "ExchangeRate-API" });
+    await appel(upsertExchangeRate, { user: admin, body: { code: "MAD", rateFromUSD: 10.2 } });
+    expect((await ExchangeRate.findOne({ code: "MAD" }).lean()).source).toBe("manuel");
+
+    const maintenant = new Date();
+    await devise("XOF", 600);
+    await devise("EUR", 0.92, { autoUpdate: false });
+    await ExchangeRate.collection.updateMany({}, { $set: { updatedAt: new Date(maintenant - 5 * 864e5) } });
+    const c = (await calculerEtatMaintenance(maintenant)).find((x) => x.id === "taux_de_change");
+    expect(c.niveau).toBe("attention");
+    expect(c.detail).toContain("MAD");
+    expect(c.detail).toContain("XOF");
+    expect(c.detail).not.toContain("EUR");
+  });
+});
+
+describe("Chauffeur : au moins un prix, transfert à prix fixe", () => {
+  it("règles pures", () => {
+    expect(tarifManquant({})).toBe(true);
+    expect(tarifManquant({ tarifMois: 300 })).toBe(false);
+    expect(tarifManquant({ forfaitTransfert: { actif: true, prixUSD: 25 } })).toBe(false);
+    expect(tarifManquant({ forfaitTransfert: { actif: false, prixUSD: 25 } })).toBe(true);
+    expect(normaliserForfaitTransfert({ actif: true, libelle: "Aéroport ↔ Médina" }).error).toMatch(/prix/);
+    expect(normaliserForfaitTransfert({ actif: true, prixUSD: 25 }).error).toMatch(/trajet/);
+    expect(normaliserForfaitTransfert({ actif: true, prixUSD: 25, libelle: "Aéroport", dureeHeures: 99 }).forfait.dureeHeures).toBe(2);
+  });
+
+  it("un profil ne peut pas retirer son dernier prix ; il peut le remplacer par un transfert", async () => {
+    const owner = await createUser({ role: "partenaire" });
+    const d = await createDriverDoc({ owner: owner._id, tarifHeure: 10 });
+    let r = await appel(updateDriver, { user: owner, params: { id: String(d._id) }, body: { tarifHeure: null } });
+    expect(r.statusCode).toBe(400);
+    expect(r.body.code).toBe("TARIF_REQUIS");
+
+    r = await appel(updateDriver, { user: owner, params: { id: String(d._id) }, body: {
+      tarifHeure: null, forfaitTransfert: { actif: true, libelle: "Aéroport Ménara ↔ Médina", prixUSD: 25, prixEntered: 250, dureeHeures: 1.5 },
+    } });
+    expect(r.statusCode).toBe(200);
+    const apres = await Driver.findById(d._id).lean();
+    expect(apres.tarifHeure).toBeNull();
+    expect(apres.forfaitTransfert).toMatchObject({ actif: true, prixUSD: 25, prixEntered: 250, dureeHeures: 1.5 });
+  });
+
+  it("transfert réservé au prix fixe (aller-retour = 2 trajets) + supplément de zone ; 3 trajets refusés ; sans forfait refusé", async () => {
+    const client = await createUser({ role: "client", emailVerified: true });
+    const avec = await createDriverDoc({
+      forfaitTransfert: { actif: true, libelle: "Aéroport ↔ ville", prixUSD: 25, dureeHeures: 1.5 },
+      zonesTarifaires: [{ nom: "Essaouira", supplementUSD: 40 }],
+    });
+    const date = new Date(Date.now() + 9 * 864e5).toISOString();
+    const clientInfo = { firstName: "A", lastName: "B", email: "a@example.test", passportNumber: "P1" };
+    let r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(avec._id), clientInfo,
+      chauffeur: { date, unite: "transfert", quantite: 2, zone: "Essaouira", lieuDepartPosition: { lat: 31.6, lng: -8.03 } } } });
+    expect(r.statusCode).toBe(201);
+    expect(r.body.booking.montantBase).toBe(25 * 2 + 40);
+    expect(r.body.booking.chauffeur).toMatchObject({ unite: "transfert", quantite: 2, heures: 3, zone: "Essaouira", supplementZoneUSD: 40 });
+    expect(r.body.booking.chauffeur.lieuDepartPosition).toMatchObject({ lat: 31.6, lng: -8.03 });
+
+    r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(avec._id), clientInfo,
+      chauffeur: { date: new Date(Date.now() + 12 * 864e5).toISOString(), unite: "transfert", quantite: 3 } } });
+    expect(r.statusCode).toBe(400);
+    expect(r.body.code).toBe("TRANSFERT_QUANTITE");
+
+    const sans = await createDriverDoc();
+    r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(sans._id), clientInfo,
+      chauffeur: { date, unite: "transfert", quantite: 1, lieuDepartPosition: { lat: "abc", lng: 2 } } } });
+    expect(r.statusCode).toBe(400);
+    expect(r.body.code).toBe("DRIVER_RATE_UNAVAILABLE");
+  });
+});
+
+describe("Chauffeur : délai de réponse mesuré", () => {
+  it("horodaté à la première décision du partenaire ; médiane publiée à partir de 3 réponses", async () => {
+    const owner = await createUser({ role: "partenaire" });
+    const d = await createDriverDoc({ owner: owner._id });
+    const client = await createUser({ role: "client" });
+    const b = await Booking.create({ type: "chauffeur", driver: d._id, client: client._id, status: "pending", montantBase: 10, montantTotal: 10,
+      adminValidation: { status: "approved" },   // transmission directe au partenaire
+      clientInfo: { firstName: "A", lastName: "B", email: "a@example.test" }, chauffeur: { date: new Date(Date.now() + 864e5), heures: 1 } });
+    const r = await appel(updateBookingStatus, { user: owner, params: { id: String(b._id) }, body: { status: "confirmed" } });
+    expect(r.statusCode, JSON.stringify(r.body)).toBeLessThan(400);
+    expect((await Booking.findById(b._id).lean()).partnerRespondedAt).toBeTruthy();
+
+    expect((await delaisReponseChauffeurs([d._id])).size).toBe(0);      // 1 seule réponse : rien d'affiché
+    const t0 = Date.now() - 864e5;
+    for (const min of [10, 30, 400]) {
+      await Booking.collection.insertOne({ type: "chauffeur", driver: d._id, status: "confirmed", createdAt: new Date(t0), partnerRespondedAt: new Date(t0 + min * 60000) });
+    }
+    const delai = (await delaisReponseChauffeurs([d._id])).get(String(d._id));
+    expect(delai.reponses).toBe(4);
+    expect(delai.repondVite).toBe(true);
+    expect(delai.medianeMinutes).toBeLessThanOrEqual(60);
+    const pub = await appel(getDriverPublic, { params: { id: String(d._id) } });
+    expect(pub.body.driver.delaiReponse).toMatchObject({ repondVite: true, libelle: expect.stringContaining("moins") });
+    expect(libelleDelai(180)).toBe("en 3 h environ");
+  });
+});
+
+describe("Chauffeur : suivi GPS du trajet vers le client", () => {
+  it("étapes chauffeur, position partagée pendant le trajet, effacée à l'arrivée", async () => {
+    const owner = await createUser({ role: "partenaire" });
+    const d = await createDriverDoc({ owner: owner._id });
+    const client = await createUser({ role: "client" });
+    const b = await Booking.create({ type: "chauffeur", driver: d._id, client: client._id, status: "confirmed", montantBase: 10, montantTotal: 10,
+      clientInfo: { firstName: "A", lastName: "B", email: "a@example.test" },
+      chauffeur: { date: new Date(Date.now() + 3600e3), heures: 2, lieuDepart: "Riad Dar Anika", lieuDepartPosition: { lat: 31.63, lng: -7.99 } } });
+
+    let s = await lireSuivi({ id: b._id, user: client });
+    expect(s.type).toBe("chauffeur");
+    expect(s.etapes[1]).toMatchObject({ cle: "acceptee", courante: true });
+    await expect(majPosition({ id: b._id, user: owner, lat: 31.6, lng: -8 })).rejects.toThrow(/trajet/);
+
+    await Booking.updateOne({ _id: b._id }, { $set: { status: "in_progress" } });
+    await expect(majPosition({ id: b._id, user: client, lat: 31.6, lng: -8 })).rejects.toThrow();   // le client ne publie pas de position
+    const maj = await majPosition({ id: b._id, user: owner, lat: 31.6, lng: -8.0 });
+    expect(maj.ok).toBe(true);
+    expect(maj.distanceKm).toBeGreaterThan(0);
+    s = await lireSuivi({ id: b._id, user: client });
+    expect(s.position).toMatchObject({ lat: 31.6, lng: -8 });
+    expect(s.destination.adresse).toBe("Riad Dar Anika");
+
+    const r = await appel(markDriverArrived, { user: client, params: { id: String(b._id) } });
+    expect(r.statusCode).toBe(200);
+    const apres = await Booking.findById(b._id).lean();
+    expect(apres.status).toBe("driver_arrived");
+    expect(apres.suiviLivraison?.position?.lat ?? null).toBeNull();
+  });
+});

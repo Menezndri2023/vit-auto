@@ -34,8 +34,9 @@ const driverSchema = new mongoose.Schema({
   // ── Tarification (stockage toujours en USD — voir
   // server/scripts/migrate-vehicle-booking-to-usd.mjs pour la migration des
   // profils créés avant ce champ, implicitement en FCFA/XOF) ────────────────
-  // Facultative : le chauffeur fixe librement ses tarifs, aucun n'est obligatoire
-  // (contrairement à Vehicle.pricePerDay/priceForSale) — voir driverController.js.
+  // Le chauffeur fixe librement SES tarifs, mais au moins un est exigé à la
+  // publication depuis le 2026-11-30 (un profil sans prix n'était réservable
+  // sous aucune formule) — voir driverController.tarifManquant.
   //
   // Devise D'AFFICHAGE choisie par le partenaire/admin pour CE profil — même
   // principe que Vehicle.currency (voir son commentaire pour l'explication
@@ -91,6 +92,21 @@ const driverSchema = new mongoose.Schema({
     }],
     default: [],
   },
+  // ── Transfert à prix fixe (2026-11-30) ───────────────────────────────────
+  //
+  // Aéroport ↔ centre-ville, gare, hôtel : le client veut un PRIX, pas un
+  // tarif horaire dont il ne connaît pas la durée. Un forfait par trajet,
+  // facturé une fois (2 pour un aller-retour), en USD de stockage comme les
+  // autres tarifs, avec le montant tapé conservé à côté (prixEntered, dans
+  // priceEntryCurrency). Ouvert à tous les paliers : c'est le produit d'appel.
+  forfaitTransfert: {
+    actif:       { type: Boolean, default: false },
+    libelle:     { type: String, trim: true, maxlength: 80, default: null }, // « Aéroport Marrakech-Ménara ↔ Médina »
+    prixUSD:     { type: Number, min: 0, default: null },
+    prixEntered: { type: Number, min: 0, default: null },
+    dureeHeures: { type: Number, min: 0.5, max: 12, default: 2 },           // temps bloqué sur le planning
+  },
+
   // ── Mise à disposition longue durée (outil de palier, 2026-09-27) ────────
   //
   // Le tarif au mois existait depuis le 2026-09-16, mais s'engager douze mois

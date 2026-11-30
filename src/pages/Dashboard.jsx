@@ -1428,7 +1428,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       {/* Contrat et facture envoyés par le partenaire : lire, signer, télécharger. */}
       <DocumentsReservation bookingId={booking.id} token={token} role="client" typeReservation={booking.type} statutReservation={booking.status} />
 
-      {(isPiece || isLivraison) && !["cancelled", "completed"].includes(booking.status) && (
+      {(isPiece || isLivraison || isChauffeur) && !["cancelled", "completed"].includes(booking.status) && (
         <SuiviLivraison bookingId={booking.id} token={token} />
       )}
 

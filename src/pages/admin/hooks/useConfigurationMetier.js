@@ -106,6 +106,19 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
     } catch { showToast("Erreur réseau — rien n'a été supprimé.", "error"); }
   };
 
+  // Taux de marché à la demande (même synchronisation que le passage
+  // quotidien du serveur, voir server/services/tauxDeChangeAuto.js).
+  const syncExchangeRatesFn = async () => {
+    try {
+      const r = await fetch("/api/admin/business-config/exchange-rates/sync", { method: "POST", headers });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d?.ok) { showToast(d?.erreur ? `Source des taux injoignable : ${d.erreur}` : (d?.message || "Mise à jour impossible."), "error"); return; }
+      const suspects = d.suspectes?.length ? ` — ${d.suspectes.length} variation(s) trop forte(s) non appliquée(s) : ${d.suspectes.map((s) => s.code).join(", ")}` : "";
+      showToast(`${d.misesAJour?.length || 0} taux mis à jour${suspects}.`, suspects ? "error" : undefined);
+      loadBusinessConfig();
+    } catch { showToast("Erreur réseau — aucun taux modifié.", "error"); }
+  };
+
   const saveCountryConfig = async () => {
     if (!countryForm?.code || !countryForm?.name || !countryForm?.defaultCurrency) {
       showToast("Code, nom et devise par défaut sont requis", "error"); return;
@@ -181,7 +194,7 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
   return {
     adsConfigForm, bizConfig, bizConfigLoading, bizSaving, bizSubTab,
     boostsForm, commissionsForm, countryConfigs, countryForm, deleteCountryConfigFn,
-    deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns, discountForm, exchangeRates,
+    deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns, discountForm, exchangeRates, syncExchangeRatesFn,
     foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig, rateForm,
     rentalOptsForm, saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
     serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setBoostsForm,

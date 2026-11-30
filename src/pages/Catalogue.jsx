@@ -139,6 +139,9 @@ export function DriverCard({ d }) {
     : d.tarif > 0 ? { amount: d.tarif, entered: d.tarifEntered, suffix: "/jour" }
     : d.tarifDemiJournee > 0 ? { amount: d.tarifDemiJournee, entered: d.tarifDemiJourneeEntered, suffix: "/demi-j." }
     : null;
+  // Transfert à prix fixe (2026-11-30) : montré en plus du tarif principal —
+  // c'est souvent ce que le visiteur cherche (aéroport ↔ ville).
+  const forfait = d.forfaitTransfert?.actif && Number(d.forfaitTransfert.prixUSD) > 0 ? d.forfaitTransfert : null;
   return (
     <div className={styles.ieCard}>
       <div className={styles.ieCardImg}>
@@ -163,11 +166,21 @@ export function DriverCard({ d }) {
         {d.langues?.length > 0 && (
           <span className={styles.ieCardMeta}>💬 {d.langues.join(", ")}</span>
         )}
+        {d.delaiReponse?.repondVite && (
+          <span className={styles.ieCardMeta} style={{ color: "#15803d", fontWeight: 700 }}>⚡ Répond en général {d.delaiReponse.libelle}</span>
+        )}
+        {forfait && (
+          <span className={styles.ieCardMeta} style={{ fontWeight: 700, color: "#0f1b3f" }}>
+            ✈️ {forfait.libelle || "Transfert"} : <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" compact />
+          </span>
+        )}
         <div className={styles.ieCardFooter}>
           <div>
             <div className={styles.ieCardPrice}>
               {priceUnit
                 ? <PriceTag amountUSD={priceUnit.amount} pinnedCurrency={d.currency} enteredAmount={priceUnit.entered} enteredCurrency={d.priceEntryCurrency} suffix={priceUnit.suffix} />
+                : forfait ? <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" />
+                : d.tarifMois > 0 ? null
                 : t("catalogue.priceOnRequest")}
             </div>
             {/* Tarif mensuel facultatif du chauffeur (2026-09-16). */}

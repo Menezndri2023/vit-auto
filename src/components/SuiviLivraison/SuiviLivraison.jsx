@@ -89,14 +89,16 @@ export default function SuiviLivraison({ bookingId, token }) {
 
   const dest = suivi.destination;
   const pos = suivi.position;
+  // Mission chauffeur (2026-11-30) : même écran, vocabulaire du trajet vers le client.
+  const chauffeur = suivi.type === "chauffeur";
   const points = [pos ? [pos.lat, pos.lng] : null, dest?.lat != null ? [dest.lat, dest.lng] : null];
   const lienNav = dest?.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}` : dest?.adresse ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dest.adresse)}` : null;
   const lienWaze = dest?.lat != null ? `https://waze.com/ul?ll=${dest.lat},${dest.lng}&navigate=yes` : null;
 
   return (
-    <section aria-label="Suivi de livraison" style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 14, display: "grid", gap: 12, marginTop: 10 }}>
+    <section aria-label={chauffeur ? "Suivi du chauffeur" : "Suivi de livraison"} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 14, display: "grid", gap: 12, marginTop: 10 }}>
       <h4 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: ".95rem", color: "#0f1b3f" }}>
-        <Truck size={18} aria-hidden="true" /> Suivi de la livraison
+        <Truck size={18} aria-hidden="true" /> {chauffeur ? "Suivi du chauffeur" : "Suivi de la livraison"}
       </h4>
 
       {suivi.annulee ? <p style={{ margin: 0, color: "#b91c1c" }}>Commande annulée.</p> : (
@@ -124,6 +126,7 @@ export default function SuiviLivraison({ bookingId, token }) {
             <p style={{ margin: 0, fontSize: ".85rem", color: "#475569" }}>
               {suivi.type === "piece" && suivi.transporteur?.numero
                 ? <>Expédiée{suivi.transporteur.nom ? ` par ${suivi.transporteur.nom}` : ""} — n° de suivi <strong>{suivi.transporteur.numero}</strong>.</>
+                : chauffeur ? "Le chauffeur est en route. Sa position s'affichera ici dès qu'il la partage."
                 : "En route. La position du livreur s'affichera ici dès qu'il la partage."}
             </p>
           )}
@@ -154,7 +157,7 @@ export default function SuiviLivraison({ bookingId, token }) {
           )}
           {lienNav && <a href={lienNav} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #e2e8f0", display: "inline-flex", alignItems: "center", fontWeight: 600, color: "#0f1b3f", textDecoration: "none" }}>Itinéraire Google Maps</a>}
           {lienWaze && <a href={lienWaze} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #e2e8f0", display: "inline-flex", alignItems: "center", fontWeight: 600, color: "#0f1b3f", textDecoration: "none" }}>Waze</a>}
-          {partage && <p style={{ margin: 0, flexBasis: "100%", fontSize: ".78rem", color: "#64748b" }}>Position envoyée toutes les 20 secondes tant que cet écran reste ouvert. Elle est effacée à la remise.</p>}
+          {partage && <p style={{ margin: 0, flexBasis: "100%", fontSize: ".78rem", color: "#64748b" }}>Position envoyée toutes les 20 secondes tant que cet écran reste ouvert. Elle est effacée {chauffeur ? "à votre arrivée auprès du client" : "à la remise"}.</p>}
         </div>
       )}
       {erreur && <p role="status" style={{ margin: 0, color: "#b91c1c", fontSize: ".82rem" }}>{erreur}</p>}

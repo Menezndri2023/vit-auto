@@ -105,6 +105,10 @@ const bookingSchema = new mongoose.Schema({
   // min, voir server/utils/partnerResponseReminders.js). `null` tant que la
   // réservation n'a jamais été approuvée (risque élevé toujours en attente).
   partnerNotifiedAt: { type: Date, default: null },
+  // Première décision du partenaire (acceptée ou refusée) sur une demande en
+  // attente — mesure du délai de réponse (2026-11-30, bookingController
+  // .updateBookingStatus ; services/delaiReponse.js).
+  partnerRespondedAt: { type: Date, default: null },
   reminder15SentAt:  { type: Date, default: null },
   reminder25SentAt:  { type: Date, default: null },
 
@@ -324,7 +328,9 @@ const bookingSchema = new mongoose.Schema({
     // Unité de facturation choisie par le client (2026-09-14) : jusqu'ici seul
     // le tarif horaire était réservable en ligne — un chauffeur à la journée
     // ou demi-journée (le cas le plus courant) ne l'était pas du tout.
-    unite:       { type: String, enum: ["heure", "demi_journee", "journee", "mois", null], default: null },
+    // "transfert" (2026-11-30) : trajet à prix fixe (Driver.forfaitTransfert),
+    // quantité 1 = aller simple, 2 = aller-retour.
+    unite:       { type: String, enum: ["heure", "demi_journee", "journee", "mois", "transfert", null], default: null },
     quantite:    { type: Number, default: null },
     // Zone tarifaire retenue et son supplément, figés au moment de la
     // réservation (2026-09-26). Conservés sur la commande et non relus depuis
@@ -333,6 +339,12 @@ const bookingSchema = new mongoose.Schema({
     zone:              { type: String, default: null },
     supplementZoneUSD: { type: Number, default: 0 },
     lieuDepart:  { type: String },
+    // Coordonnées du point de prise en charge, si le client a partagé sa
+    // position : destination du suivi GPS du chauffeur en route (2026-11-30).
+    lieuDepartPosition: {
+      lat: { type: Number, default: null },
+      lng: { type: Number, default: null },
+    },
     destination: { type: String },
     notes:       { type: String },
 

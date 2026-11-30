@@ -9,6 +9,7 @@ import styles from "./Booking.module.css";
 import dbStyles from "./DriverBooking.module.css";
 import { MESSAGE_ESPECES } from "../constants/paiement";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
+import { getCurrentPosition } from "../utils/geo";
 
 const DriverBooking = () => {
   const { id } = useParams();
@@ -47,6 +48,11 @@ const DriverBooking = () => {
   // le tarif horaire était réservable en ligne).
   const [unite,     setUnite]     = useState(null);
   const [quantite,  setQuantite]  = useState(1);
+  const [zone,      setZone]      = useState("");
+  // Position du point de prise en charge (facultative) : permet au client de
+  // suivre le chauffeur sur la carte, distance et heure d'arrivée comprises.
+  const [positionDepart, setPositionDepart] = useState(null);
+  const [geoEnCours, setGeoEnCours] = useState(false);
   const [occupiedSlots, setOccupiedSlots] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -71,8 +77,12 @@ const DriverBooking = () => {
   // serveur, bookingController type "chauffeur") : chaque unité a son tarif,
   // jamais de repli d'une unité sur l'autre (le tarif journée × heures
   // surfacturait ×24).
+  // Transfert à prix fixe (2026-11-30) en tête : c'est la formule la plus
+  // demandée (aéroport, gare) et la seule au prix connu d'avance.
+  const forfait = driver?.forfaitTransfert?.actif && Number(driver.forfaitTransfert.prixUSD) > 0 ? driver.forfaitTransfert : null;
   const UNITES = [
-    { key: "heure",        label: "À l'heure",        tarif: Number(driver?.tarifHeure) || 0,       entered: driver?.tarifHeureEntered,       heures: 1,  unitLabel: "heure",        max: 24 },
+    ...(forfait ? [{ key: "transfert", label: forfait.libelle ? `Transfert · ${forfait.libelle}` : "Transfert à prix fixe", tarif: Number(forfait.prixUSD), entered: forfait.prixEntered, heures: Number(forfait.dureeHeures) || 2, unitLabel: "trajet", max: 2 }] : []),
+    { key: "heure",       label: "À l'heure",        tarif: Number(driver?.tarifHeure) || 0,       entered: driver?.tarifHeureEntered,       heures: 1,  unitLabel: "heure",        max: 24 },
     { key: "demi_journee", label: "Demi-journée",     tarif: Number(driver?.tarifDemiJournee) || 0, entered: driver?.tarifDemiJourneeEntered, heures: 4,  unitLabel: "demi-journée", max: 14 },
     { key: "journee",      label: "Journée complète", tarif: Number(driver?.tarif) || 0,            entered: driver?.tarifEntered,            heures: 24, unitLabel: "jour",         max: 31 },
     { key: "mois",         label: "Au mois",          tarif: Number(driver?.tarifMois) || 0,        entered: driver?.tarifMoisEntered,        heures: 24 * 30, unitLabel: "mois",    max: 12 },
@@ -80,10 +90,17 @@ const DriverBooking = () => {
   const uniteActive = UNITES.find((u) => u.key === unite) || UNITES[0] || null;
   const qte = Math.max(1, Math.floor(Number(quantite) || 1));
   const heures = uniteActive ? uniteActive.heures * qte : 0;
-  const total = uniteActive ? uniteActive.tarif * qte : 0;
+  // Zone tarifaire (supplément UNE fois par mission, même règle que le
+  // serveur). Le choix n'était proposé nulle part : le supplément configuré
+  // par le chauffeur ne s'appliquait jamais (2026-11-30).
+  const zones = Array.isArray(driver?.zonesTarifaires) ? driver.zonesTarifaires : [];
+  const zoneActive = zones.find((z) => z.nom === zone) || null;
+  const supplement = zoneActive ? Number(zoneActive.supplementUSD) || 0 : 0;
+  const total = uniteActive ? uniteActive.tarif * qte + supplement : 0;
   // Multiplier le montant SAISI (pas l'USD reconverti) préserve l'exactitude —
   // même principe que PriceTag (voir son commentaire) appliqué à un total calculé.
-  const enteredTotal = uniteActive && uniteActive.entered != null ? uniteActive.entered * qte : null;
+  // Avec un supplément (stocké en USD seulement), on repasse par l'USD.
+  const enteredTotal = uniteActive && uniteActive.entered != null && !supplement ? uniteActive.entered * qte : null;
 
   const missionEnd = useMemo(() => {
     if (!missionStart) return null;
@@ -152,7 +169,12 @@ const DriverBooking = () => {
           type: "chauffeur",
           driverId: id,
           clientInfo: { firstName, lastName, email, phone },
-          chauffeur: { date: missionStart.toISOString(), unite: uniteActive.key, quantite: qte, heures, lieuDepart: lieuDepart.trim() || undefined },
+          chauffeur: {
+            date: missionStart.toISOString(), unite: uniteActive.key, quantite: qte, heures,
+            lieuDepart: lieuDepart.trim() || undefined,
+            lieuDepartPosition: positionDepart || undefined,
+            zone: zoneActive ? zoneActive.nom : undefined,
+          },
           // Chauffeur = espèces auprès du partenaire (TYPES_ESPECES_UNIQUEMENT,
           // règle serveur) : aucun choix à faire ici.
           payment: { method: "cash" },
@@ -207,6 +229,13 @@ const DriverBooking = () => {
           </p>
           {driver.langues?.length > 0 && (
             <p className={dbStyles.driverMetaTop}>💬 {driver.langues.join(", ")}</p>
+          )}
+          {/* Délai médian MESURÉ sur ses dernières demandes (au moins 3) — rien
+              n'est affiché tant qu'il n'y en a pas assez. */}
+          {driver.delaiReponse?.libelle && (
+            <p className={dbStyles.driverMetaTop} style={driver.delaiReponse.repondVite ? { color: "#15803d", fontWeight: 700 } : undefined}>
+              {driver.delaiReponse.repondVite ? "⚡ " : "⏱ "}Répond en général {driver.delaiReponse.libelle}
+            </p>
           )}
         </div>
         <div className={dbStyles.reportWrap}>
@@ -290,10 +319,44 @@ const DriverBooking = () => {
       )}
       <div className={dbStyles.fieldBlockTight}>
         <label className={dbStyles.fieldLabel}>Lieu de départ (optionnel)</label>
-        <input type="text" placeholder="Ex : Aéroport Félix-Houphouët-Boigny, Abidjan" value={lieuDepart}
+        <input type="text" placeholder="Ex : Aéroport Marrakech-Ménara, terminal 1" value={lieuDepart}
           onChange={(e) => setLieuDepart(e.target.value)}
           className={dbStyles.textInput} />
+        <button type="button" disabled={geoEnCours}
+          onClick={() => {
+            setGeoEnCours(true);
+            getCurrentPosition(
+              (pos) => {
+                const { latitude, longitude } = pos.coords || pos;
+                setPositionDepart({ lat: latitude, lng: longitude });
+                if (!lieuDepart.trim()) setLieuDepart("Ma position au moment de la réservation");
+                setGeoEnCours(false);
+              },
+              () => { error("Position introuvable : autorisez la localisation ou saisissez l'adresse."); setGeoEnCours(false); },
+              { enableHighAccuracy: true, timeout: 15000 },
+            );
+          }}
+          style={{ marginTop: 8, minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0f1b3f", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+          {geoEnCours ? "Localisation…" : positionDepart ? "✓ Position enregistrée — la mettre à jour" : "📍 Utiliser ma position actuelle"}
+        </button>
+        <p className={dbStyles.hoursHint}>Avec votre position, vous suivez le chauffeur sur la carte pendant son trajet vers vous.</p>
       </div>
+      {zones.length > 0 && (
+        <div className={dbStyles.fieldBlockTight}>
+          <label className={dbStyles.fieldLabel} htmlFor="zone-mission">Zone de la mission</label>
+          <select id="zone-mission" value={zone} onChange={(e) => setZone(e.target.value)} className={dbStyles.textInput}>
+            <option value="">Dans sa zone habituelle ({driver.zone || driver.ville || "sans supplément"})</option>
+            {zones.map((z) => (
+              <option key={z.nom} value={z.nom}>{z.nom}</option>
+            ))}
+          </select>
+          {zoneActive && (
+            <p className={dbStyles.hoursHint}>
+              Supplément de déplacement : <PriceTag amountUSD={supplement} pinnedCurrency={driver.currency} compact /> (une fois par mission).
+            </p>
+          )}
+        </div>
+      )}
       <div className={dbStyles.fieldBlock}>
         <label className={dbStyles.fieldLabel}>Formule</label>
         {UNITES.length > 0 ? (
@@ -307,11 +370,25 @@ const DriverBooking = () => {
                 </button>
               ))}
             </div>
-            <label className={dbStyles.fieldLabel}>Nombre de {uniteActive.unitLabel}s</label>
-            <input type="number" min="1" max={uniteActive.max} value={quantite}
-              onChange={(e) => setQuantite(e.target.value)}
-              className={dbStyles.textInput} />
+            {uniteActive.key === "transfert" ? (
+              <div role="radiogroup" aria-label="Trajet" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {[[1, "Aller simple"], [2, "Aller-retour"]].map(([n, l]) => (
+                  <button key={n} type="button" role="radio" aria-checked={qte === n} onClick={() => setQuantite(n)}
+                    style={{ minHeight: 44, padding: "8px 14px", borderRadius: 10, border: `1.5px solid ${qte === n ? "#ff4d2d" : "#cbd5e1"}`, background: qte === n ? "#fff5f3" : "#fff", color: "#0f1b3f", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <>
+                <label className={dbStyles.fieldLabel}>Nombre de {uniteActive.unitLabel}s</label>
+                <input type="number" min="1" max={uniteActive.max} value={quantite}
+                  onChange={(e) => setQuantite(e.target.value)}
+                  className={dbStyles.textInput} />
+              </>
+            )}
             <p className={dbStyles.hoursHint}>
+              {uniteActive.key === "transfert" && "Prix fixe par trajet, connu d'avance : pas de compteur, pas de surprise."}
               {uniteActive.key === "heure" && "Mission facturée à l'heure, à partir de l'heure de départ."}
               {uniteActive.key === "demi_journee" && "Une demi-journée = 4 heures de mise à disposition."}
               {uniteActive.key === "journee" && "Journée complète : le chauffeur est réservé pour la ou les journées choisies."}

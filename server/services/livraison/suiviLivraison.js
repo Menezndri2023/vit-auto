@@ -34,6 +34,15 @@ const ETAPES = {
     { cle: "remise",   libelle: "Véhicule remis" },
     { cle: "terminee", libelle: "Location terminée" },
   ],
+  // Chauffeur (2026-11-30) : le trajet suivi est celui du chauffeur vers le
+  // point de prise en charge ; la position s'efface à son arrivée.
+  chauffeur: [
+    { cle: "demandee", libelle: "Demande envoyée" },
+    { cle: "acceptee", libelle: "Acceptée par le chauffeur" },
+    { cle: "en_route", libelle: "Chauffeur en route vers vous" },
+    { cle: "arrive",   libelle: "Chauffeur arrivé — mission en cours" },
+    { cle: "terminee", libelle: "Mission terminée" },
+  ],
   piece: [
     { cle: "commandee",   libelle: "Commande envoyée" },
     { cle: "confirmee",   libelle: "Confirmée par le vendeur" },
@@ -44,11 +53,20 @@ const ETAPES = {
   ],
 };
 
-export const estLivraison = (b) => b?.type === "piece" || (b?.type === "location" && b?.location?.pickupMethod === "livraison");
+export const estLivraison = (b) => b?.type === "piece" || b?.type === "chauffeur" || (b?.type === "location" && b?.location?.pickupMethod === "livraison");
+
+const parcoursDe = (b) => (b.type === "piece" ? "piece" : b.type === "chauffeur" ? "chauffeur" : "location");
 
 /** Rang de l'étape atteinte (0 = première). */
 export function rangEtape(b) {
   const s = b.status;
+  if (b.type === "chauffeur") {
+    if (s === "completed") return 4;
+    if (["driver_arrived", "client_arrived", "transaction_concluded", "waiting_client_validation"].includes(s)) return 3;
+    if (s === "in_progress") return 2;
+    if (["confirmed", "preparing", "ready"].includes(s)) return 1;
+    return 0;
+  }
   if (b.type === "piece") {
     return { pending: 0, confirmed: 1, preparing: 2, ready: 2, in_progress: 3, waiting_client_validation: 4, completed: 5 }[s] ?? 0;
   }
@@ -59,10 +77,14 @@ export function rangEtape(b) {
   return 0;
 }
 
-export const enRoute = (b) => (b.type === "piece" ? b.status === "in_progress" : b.status === "in_progress" || b.delivery?.status === "on_the_way")
+export const enRoute = (b) => (b.type === "piece" || b.type === "chauffeur" ? b.status === "in_progress" : b.status === "in_progress" || b.delivery?.status === "on_the_way")
   && !["cancelled", "completed"].includes(b.status);
 
 export function destination(b) {
+  if (b.type === "chauffeur") {
+    const p = b.chauffeur?.lieuDepartPosition || {};
+    return { lat: p.lat ?? null, lng: p.lng ?? null, adresse: b.chauffeur?.lieuDepart || null };
+  }
   if (b.type === "piece") {
     const d = b.piece?.delivery || {};
     return { lat: d.lat ?? null, lng: d.lng ?? null, adresse: [d.address, d.ville].filter(Boolean).join(", ") || null };
@@ -79,11 +101,11 @@ export function estimation(pos, dest) {
   return { distanceKm: Math.round(km * 10) / 10, etaMinutes: Math.max(1, Math.round((km * 1.25 / vitesse) * 60)) };
 }
 
-const proprietaireDe = (b) => String(b.vehicle?.owner?._id || b.vehicle?.owner || b.part?.owner?._id || b.part?.owner || "");
+const proprietaireDe = (b) => String(b.vehicle?.owner?._id || b.vehicle?.owner || b.part?.owner?._id || b.part?.owner || b.driver?.owner?._id || b.driver?.owner || "");
 
 async function charger(id) {
   if (!mongoose.Types.ObjectId.isValid(String(id))) throw new SuiviError(404, "Commande introuvable.");
-  const b = await Booking.findById(id).populate("vehicle", "owner title ville").populate("part", "owner title ville");
+  const b = await Booking.findById(id).populate("vehicle", "owner title ville").populate("part", "owner title ville").populate("driver", "owner");
   if (!b) throw new SuiviError(404, "Commande introuvable.");
   if (!estLivraison(b)) throw new SuiviError(409, "Cette commande n'est pas livrée : aucun suivi de livraison.");
   return b;
@@ -101,7 +123,7 @@ export async function lireSuivi({ id, user }) {
   const b = await charger(id);
   const qui = role(b, user);
   if (!qui) throw new SuiviError(403, "Accès refusé.");
-  const etapes = ETAPES[b.type === "piece" ? "piece" : "location"];
+  const etapes = ETAPES[parcoursDe(b)];
   const rang = b.status === "cancelled" ? -1 : rangEtape(b);
   const dest = destination(b);
   const route = enRoute(b);
@@ -109,7 +131,7 @@ export async function lireSuivi({ id, user }) {
   const fraiche = route && pos?.lat != null && pos.majLe && Date.now() - new Date(pos.majLe).getTime() < FRAICHEUR_MS;
   const position = fraiche ? { lat: pos.lat, lng: pos.lng, precision: pos.precision, majLe: pos.majLe } : null;
   return {
-    type: b.type === "piece" ? "piece" : "location",
+    type: parcoursDe(b),
     reference: b.reference || null,
     annulee: b.status === "cancelled",
     etapes: etapes.map((e, i) => ({ ...e, faite: i < rang || (i === rang && i === etapes.length - 1), courante: i === rang && i !== etapes.length - 1 })),
@@ -139,7 +161,9 @@ export async function majPosition({ id, user, lat, lng, precision = null, arret 
     await b.save();
     return { arrete: true };
   }
-  if (!enRoute(b)) throw new SuiviError(409, "La position ne se partage que pendant le trajet (commande « en route » ou « expédiée »).");
+  if (!enRoute(b)) throw new SuiviError(409, b.type === "chauffeur"
+    ? "La position ne se partage que pendant le trajet vers le client (mission « en route »)."
+    : "La position ne se partage que pendant le trajet (commande « en route » ou « expédiée »).");
   const la = Number(lat); const lo = Number(lng);
   if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) throw new SuiviError(400, "Position invalide.");
   const prev = b.suiviLivraison?.position?.majLe;

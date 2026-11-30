@@ -830,11 +830,24 @@ export const createBooking = async (req, res) => {
       // chauffeur n'avait pas de tarif horaire ; désormais l'unité choisie doit
       // avoir un tarif, sinon 400. Un client sans unité explicite est facturé à
       // l'heure (comportement historique), jamais au tarif journée × heures.
-      const UNITES = { heure: { tarif: driver.tarifHeure, heuresParUnite: 1 }, demi_journee: { tarif: driver.tarifDemiJournee, heuresParUnite: 4 }, journee: { tarif: driver.tarif, heuresParUnite: 24 }, mois: { tarif: driver.tarifMois, heuresParUnite: 24 * 30 } };
+      // Transfert à prix fixe (2026-11-30) : aéroport ↔ ville, gare… un trajet
+      // = un prix, connu d'avance. Le service le plus demandé au Maroc, qui
+      // jusqu'ici se réservait « à l'heure » sans que le client sache combien
+      // de temps compterait le chauffeur. Quantité = nombre de trajets (2 =
+      // aller-retour) ; la durée bloquée sur le planning est celle déclarée.
+      const forfait = driver.forfaitTransfert?.actif ? driver.forfaitTransfert : null;
+      const UNITES = {
+        heure: { tarif: driver.tarifHeure, heuresParUnite: 1 }, demi_journee: { tarif: driver.tarifDemiJournee, heuresParUnite: 4 },
+        journee: { tarif: driver.tarif, heuresParUnite: 24 }, mois: { tarif: driver.tarifMois, heuresParUnite: 24 * 30 },
+        transfert: { tarif: forfait ? forfait.prixUSD : 0, heuresParUnite: Number(forfait?.dureeHeures) || 2 },
+      };
       const unite = chauffeur?.unite && UNITES[chauffeur.unite] ? chauffeur.unite : "heure";
       const quantite = Math.max(1, Math.floor(Number(chauffeur?.quantite ?? (unite === "heure" ? chauffeur?.heures : 1)) || 1));
+      if (unite === "transfert" && quantite > 2) {
+        return res.status(400).json({ message: "Un transfert se réserve pour un aller simple ou un aller-retour.", code: "TRANSFERT_QUANTITE" });
+      }
       if (!(UNITES[unite].tarif > 0)) {
-        const libelle = { heure: "à l'heure", demi_journee: "à la demi-journée", journee: "à la journée", mois: "au mois" }[unite];
+        const libelle = { heure: "à l'heure", demi_journee: "à la demi-journée", journee: "à la journée", mois: "au mois", transfert: "de transfert à prix fixe" }[unite];
         return res.status(400).json({ message: `Ce chauffeur ne propose pas de tarif ${libelle}.`, code: "DRIVER_RATE_UNAVAILABLE" });
       }
       montantBase = UNITES[unite].tarif * quantite;
@@ -888,6 +901,12 @@ export const createBooking = async (req, res) => {
         chauffeur.zone = zoneTarifaire ? zoneTarifaire.nom : null;
         chauffeur.supplementZoneUSD = supplementZone;
         chauffeur.contrat = contrat;
+        // Point de prise en charge (facultatif, « utiliser ma position ») :
+        // destination du suivi GPS du chauffeur. Nettoyé, jamais pris tel quel.
+        const lp = chauffeur.lieuDepartPosition;
+        const la = Number(lp?.lat), lo = Number(lp?.lng);
+        chauffeur.lieuDepartPosition = lp && Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180
+          ? { lat: la, lng: lo } : undefined;
       }
       ownerId = driver.owner;
 
@@ -2213,6 +2232,13 @@ export const updateBookingStatus = async (req, res) => {
 
     const statutAvant = booking.status;
 
+    // Délai de réponse du partenaire (2026-11-30) : première décision sur une
+    // demande en attente, quel que soit le canal. Base du « répond en général
+    // en moins d'une heure » affiché sur le profil chauffeur.
+    if (statutAvant === "pending" && ["confirmed", "cancelled"].includes(status) && req.user.role !== "admin" && !booking.partnerRespondedAt) {
+      booking.partnerRespondedAt = new Date();
+    }
+
     booking.status = status;
     if (status === "cancelled") {
       booking.cancelledAt      = new Date();
@@ -2245,7 +2271,8 @@ export const updateBookingStatus = async (req, res) => {
       }
     }
     // Position du livreur : effacée dès que la livraison est terminée ou annulée.
-    if (["client_arrived", "waiting_client_validation", "completed", "cancelled", "transaction_concluded"].includes(status) && booking.suiviLivraison?.position?.lat != null) {
+    // Chauffeur : effacée dès qu'il est arrivé au point de prise en charge.
+    if (["client_arrived", "driver_arrived", "waiting_client_validation", "completed", "cancelled", "transaction_concluded"].includes(status) && booking.suiviLivraison?.position?.lat != null) {
       booking.suiviLivraison.position = undefined;
       booking.suiviLivraison.partageActif = false;
     }
@@ -3853,6 +3880,11 @@ export const markDriverArrived = async (req, res) => {
     }
 
     booking.status = "driver_arrived";
+    // Le trajet est fini : la position du chauffeur n'a plus à être visible.
+    if (booking.suiviLivraison?.position?.lat != null) {
+      booking.suiviLivraison.position = undefined;
+      booking.suiviLivraison.partageActif = false;
+    }
     await booking.save();
     emitBookingUpdate(booking);
 

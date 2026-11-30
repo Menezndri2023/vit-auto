@@ -32,7 +32,10 @@ export async function getRateDetails(code) {
   if (c === "USD") return { taux: 1, source: "pivot USD (aucune conversion)", tauxDu: null };
   const rate = await ExchangeRate.findOne({ code: c, active: true }).lean();
   if (!rate?.rateFromUSD) return null;
-  return { taux: rate.rateFromUSD, source: "Taux VIT AUTO (Configuration métier › Devises)", tauxDu: rate.updatedAt || null };
+  const source = rate.source && rate.source !== "manuel"
+    ? `Taux de marché ${rate.source} (mise à jour automatique VIT AUTO)`
+    : "Taux VIT AUTO (Configuration métier › Devises)";
+  return { taux: rate.rateFromUSD, source, tauxDu: rate.sourceAt || rate.updatedAt || null };
 }
 
 // Convertit un montant USD vers `toCode`. Retourne null si la devise est

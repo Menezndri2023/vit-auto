@@ -167,16 +167,19 @@ export async function calculerEtatMaintenance(maintenant = new Date()) {
   // Taux de change (audit 2026-11-30) : saisis à la main, ils n'avaient pas
   // bougé depuis 4 mois — 6,6 % d'écart sur le yuan des exportateurs, 27 % sur
   // le cedi. Toute conversion d'affichage et tout devis d'import en dépendent.
-  const taux = await ExchangeRate.find({ active: true, code: { $ne: "USD" } }).select("code updatedAt").lean();
-  const anciens = taux.filter((r) => !r.updatedAt || t - new Date(r.updatedAt).getTime() > j(30));
+  // Depuis la mise à jour automatique (services/tauxDeChangeAuto.js), un taux
+  // suivi qui a plus de 3 jours signale une synchronisation en panne ; un taux
+  // figé à la main (autoUpdate=false) garde la tolérance de 30 jours.
+  const taux = await ExchangeRate.find({ active: true, code: { $ne: "USD" } }).select("code updatedAt autoUpdate").lean();
+  const anciens = taux.filter((r) => !r.updatedAt || t - new Date(r.updatedAt).getTime() > (r.autoUpdate === false ? j(30) : j(3)));
   const plusVieux = anciens.reduce((m, r) => Math.min(m, r.updatedAt ? new Date(r.updatedAt).getTime() : 0), t);
   const ageJours = Math.floor((t - plusVieux) / j(1));
   checks.push({
     id: "taux_de_change",
-    titre: "Taux de change non mis à jour depuis plus de 30 jours",
+    titre: "Taux de change en retard (automatiques > 3 jours, figés > 30 jours)",
     niveau: !anciens.length ? "ok" : (ageJours > 90 ? "critique" : "attention"),
     valeur: anciens.length,
-    detail: anciens.length ? `${anciens.map((r) => r.code).join(", ")} — le plus ancien a ${ageJours} jours. À revoir dans Configuration métier › Devises.` : "",
+    detail: anciens.length ? `${anciens.map((r) => r.code).join(", ")} — le plus ancien a ${ageJours} jours. Bouton « Mettre à jour maintenant » dans Configuration métier › Devises.` : "",
     lien: "/admin?tab=business_config",
   });
 
