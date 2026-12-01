@@ -1,0 +1,88 @@
+name: Sauvegarde de la base
+
+# Copie indépendante de la base de production, chaque nuit (2026-12-01).
+# Complète les instantanés quotidiens d'Atlas (palier Flex) : elle survit à la
+# perte du compte Atlas ou à une suppression du cluster.
+#
+#   1. export complet (mongodump) avec un utilisateur Atlas EN LECTURE SEULE ;
+#   2. chiffrement AES-256 avec une phrase connue de l'exploitant seul ;
+#   3. restauration d'ESSAI dans un MongoDB jetable et comparaison collection
+#      par collection — une sauvegarde qui ne se restaure pas échoue ICI ;
+#   4. dépôt sur Backblaze B2 avec une clé en ÉCRITURE SEULE (elle ne peut ni
+#      lire ni effacer les copies existantes) ; la conservation de 30 jours est
+#      une règle du compartiment B2.
+# Échec à n'importe quelle étape → GitHub envoie un e-mail au propriétaire.
+#
+# ⚠️ Dépôt PUBLIC : les journaux de cette tâche sont lisibles par tous. Les
+# scripts n'y écrivent que des résumés ; aucun fichier n'est publié en
+# artefact. Procédures : docs/sauvegarde-base.md.
+on:
+  schedule:
+    - cron: "30 2 * * *"   # 02:30 UTC = 03:30 au Maroc
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde-base
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    # Les forks n'ont pas les secrets ; la tâche ne tourne que sur le dépôt d'origine.
+    if: github.repository == 'Menezndri2023/vit-auto'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:8.0
+        ports: ["27017:27017"]
+    env:
+      MONGO_URI_SAUVEGARDE: ${{ secrets.MONGO_URI_SAUVEGARDE }}
+      PHRASE_SAUVEGARDE: ${{ secrets.PHRASE_SAUVEGARDE }}
+      B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+      B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+      B2_BUCKET: ${{ secrets.B2_BUCKET }}
+      B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secrets présents
+        run: |
+          manque=0
+          for v in MONGO_URI_SAUVEGARDE PHRASE_SAUVEGARDE B2_KEY_ID B2_APPLICATION_KEY B2_BUCKET B2_ENDPOINT; do
+            if [ -z "${!v}" ]; then echo "::error::secret $v absent (Settings › Secrets and variables › Actions)"; manque=1; fi
+          done
+          exit $manque
+
+      - name: Outils MongoDB et pilote Node
+        run: |
+          curl -sfL https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-x86_64-100.10.0.tgz | tar xz
+          echo "$PWD/mongodb-database-tools-ubuntu2204-x86_64-100.10.0/bin" >> "$GITHUB_PATH"
+          npm install --prefix /tmp/outils --no-save --no-audit --no-fund --silent mongodb@6.20.0
+
+      - name: Export chiffré
+        run: scripts/sauvegarde/sauvegarder.sh sortie
+
+      - name: Restauration d'essai
+        env:
+          URI_VERIFICATION: mongodb://localhost:27017
+          OUTILS_NODE: /tmp/outils
+        run: scripts/sauvegarde/verifierRestauration.sh sortie
+
+      - name: Dépôt sur Backblaze B2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          # Les sommes de contrôle ajoutées par défaut dans aws-cli récent ne
+          # sont pas toutes acceptées par les stockages compatibles S3.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          # Région lue dans l'adresse : https://s3.<région>.backblazeb2.com
+          export AWS_DEFAULT_REGION=$(echo "$B2_ENDPOINT" | sed -E 's#https?://s3\.([^.]+)\..*#\1#')
+          for f in sortie/*.archive.gz.enc sortie/*.manifeste.json; do
+            aws s3 cp "$f" "s3://$B2_BUCKET/vit-auto/$(basename "$f")" --endpoint-url "$B2_ENDPOINT" --only-show-errors
+          done
+          echo "✓ déposé sur B2 : $(basename sortie/*.archive.gz.enc)"
