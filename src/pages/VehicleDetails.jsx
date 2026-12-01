@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { CalendarDays, CircleDot, Cog, Fuel, Gauge, Palette, Snowflake, Sparkles, Tag, Users } from "lucide-react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useVehicles } from "../context/VehicleContext";
@@ -248,14 +249,15 @@ function CreditCard({ credit, fmt }) {
   );
 }
 
+// Icônes vectorielles (refonte 2026-12-01, à la place des émojis).
 const SPEC_ICONS = {
-  carburant:    "⛽",
-  transmission: "⚙️",
-  seats:        "👥",
-  annee:        "📅",
-  kilometrage:  "🛣️",
-  couleur:      "🎨",
-  etat:         "✨",
+  carburant:    Fuel,
+  transmission: Cog,
+  seats:        Users,
+  annee:        CalendarDays,
+  kilometrage:  Gauge,
+  couleur:      Palette,
+  etat:         Sparkles,
 };
 
 export default function VehicleDetails() {
@@ -504,7 +506,7 @@ export default function VehicleDetails() {
               pas seulement la première. */}
           {!isSale && (vehicle.promotions || []).filter((r) => getDisplayRule([r])).map((r, i) => (
             <span key={i} className={styles.caution} style={{ background: "#fee2e2", color: "#dc2626" }}>
-              🏷️ {r.label ? r.label : `${r.type === "percent" ? `-${r.value} %` : `-${fmt(r.value)}`}${r.minDays > 1 ? ` dès ${r.minDays} jours` : ""}`}
+              <Tag size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {r.label ? r.label : `${r.type === "percent" ? `-${r.value} %` : `-${fmt(r.value)}`}${r.minDays > 1 ? ` dès ${r.minDays} jours` : ""}`}
             </span>
           ))}
           {!isSale && (vehicle.seasonalRates || []).some((r) => r.active) && (
@@ -567,20 +569,105 @@ export default function VehicleDetails() {
 
         {/* ── Détails ── */}
         <div className={styles.details}>
+          {/* Actions EN TÊTE de colonne (refonte 2026-12-01) : elles étaient tout en
+              bas, sous les avis — sur mobile, après toute la fiche. */}
+          <div className={styles.ctaBlock}>
+            {/* Démonstration : explication à la place de toute action. */}
+            {vehicle.demo ? <BandeauDemo /> : vehicle.available !== false ? (
+              <>
+                {/* Vente classique : pas d'achat en ligne — VIT AUTO apporte le
+                    prospect (demande d'essai), la vente se conclut chez le
+                    vendeur. L'import garde son parcours d'achat (IE) et la
+                    location sa réservation. Voir docs/vente-demande-essai.md. */}
+                {isSale && !estAImporter ? (
+                  <>
+                    <button className={styles.actionBtn} onClick={() => setLeadMode("test_drive")}>
+                      {t("vd.testDriveBtn")}
+                    </button>
+                    <div className={styles.secondaryRow}>
+                      <button type="button" className={styles.secondaryBtn} onClick={() => setLeadMode("callback")}>
+                        {t("vd.callbackBtn")}
+                      </button>
+                      <a href={`tel:${getCustomerServiceContact(vehicle.country).tel}`} className={styles.secondaryBtn}>
+                        {t("vd.contactSellerBtn")}
+                      </a>
+                    </div>
+                  </>
+                ) : (
+                  <button
+                    className={styles.actionBtn}
+                    onClick={() => navigate(estAImporter
+                      // Véhicule à l'étranger : demande d'accompagnement à
+                      // l'importation préremplie (l'essai sur place est refusé
+                      // par le serveur, le formulaire de réservation était une impasse).
+                      ? `/import-export?${new URLSearchParams({
+                          demande: "import", origine: origineImport?.code || "", annonce: String(vehicle._id || vehicle.id),
+                          titre: vehicle.title || vehicle.name || "", marque: vehicle.marque || "", modele: vehicle.modele || "",
+                        })}`
+                      : `/booking/${vehicle._id || vehicle.id}`)}
+                  >
+                    {estAImporter ? t("fiche.buyImport") : t("vd.bookBtn")}
+                  </button>
+                )}
+                {/* Panier multi-véhicules — uniquement location (le panier ne
+                    gère que des réservations "retrait" simples avec
+                    pricePerDay, voir CartContext.jsx). Volontairement absent
+                    des cartes catalogue (retiré le 2026-07-28, gênait
+                    l'affichage) — la page détail reste le seul point d'entrée. */}
+                {!isSale && (
+                  <button
+                    className={styles.leasingBtn}
+                    disabled={isInCart(vehicle._id || vehicle.id)}
+                    onClick={() => {
+                      const result = addItem(vehicle);
+                      if (result.ok) success(t("fiche.addedToCart"));
+                      else toastError(result.message);
+                    }}
+                  >
+                    {isInCart(vehicle._id || vehicle.id) ? t("fiche.alreadyInCart") : t("cart.add")}
+                  </button>
+                )}
+                {isSale && vehicle.leasing?.disponible && (
+                  <button
+                    className={styles.leasingBtn}
+                    onClick={() => navigate(`/booking/${vehicle._id || vehicle.id}?type=leasing`)}
+                  >
+                    {t("vd.leasing.request")}
+                  </button>
+                )}
+                {isSale && vehicle.credit?.disponible && (
+                  <button
+                    className={styles.leasingBtn}
+                    onClick={() => navigate(`/booking/${vehicle._id || vehicle.id}?type=credit`)}
+                  >
+                    {t("fiche.askCredit")}
+                  </button>
+                )}
+              </>
+            ) : (
+              <div className={styles.unavailMsg}>
+                {t("vd.unavailMsg")}
+                <Link to="/catalogue" className={styles.altLink}>{t("vd.seeOther")}</Link>
+              </div>
+            )}
+          </div>
           {/* Spécifications */}
           {specs.length > 0 && (
             <div className={styles.card}>
               <h3 className={styles.cardTitle}>{t("vd.specs")}</h3>
               <div className={styles.specsGrid}>
-                {specs.map(({ key, label, value }) => (
+                {specs.map(({ key, label, value }) => {
+                  const IconeSpec = SPEC_ICONS[key] || CircleDot;
+                  return (
                   <div key={key} className={styles.specItem}>
-                    <span className={styles.specIcon}>{SPEC_ICONS[key] || "•"}</span>
+                    <span className={styles.specIcon}><IconeSpec size={18} aria-hidden="true" /></span>
                     <div>
                       <span className={styles.specLabel}>{label}</span>
                       <span className={styles.specValue}>{value}</span>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -599,13 +686,13 @@ export default function VehicleDetails() {
               <h3 className={styles.cardTitle}>{t("vd.conditions")}</h3>
               <div className={styles.condList}>
                 {vehicle.ageMin && (
-                  <span className={styles.condItem}>🎂 {t("vd.ageMin")} {vehicle.ageMin} {t("vd.ageUnit")}</span>
+                  <span className={styles.condItem}><Ico e="👤" /> {t("vd.ageMin")} {vehicle.ageMin} {t("vd.ageUnit")}</span>
                 )}
                 {vehicle.permisRequis !== false && (
                   <span className={styles.condItem}><Ico e="🪪" /> {t("vd.licenseRequired")}</span>
                 )}
                 {vehicle.climatisation && (
-                  <span className={styles.condItem}>❄️ {t("vd.ac")}</span>
+                  <span className={styles.condItem}><Snowflake size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {t("vd.ac")}</span>
                 )}
                 {vehicle.withDriver && (
                   <span className={styles.condItem}><Ico e="👤" /> {t("vd.withDriver")}</span>
@@ -624,7 +711,7 @@ export default function VehicleDetails() {
               <h3 className={styles.cardTitle}>{t("vd.rentalPolicies")}</h3>
               <div className={styles.condList}>
                 {vehicle.fuelPolicy && (
-                  <span className={styles.condItem}>⛽ {t("vd.fuelPolicy")} : {vehicle.fuelPolicy}</span>
+                  <span className={styles.condItem}><Fuel size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {t("vd.fuelPolicy")} : {vehicle.fuelPolicy}</span>
                 )}
                 {vehicle.cancellationPolicy && (
                   <span className={styles.condItem}><Ico e="🔄" /> {t("vd.cancellationPolicy")} : {vehicle.cancellationPolicy}</span>
@@ -720,87 +807,6 @@ export default function VehicleDetails() {
           {/* ── Avis clients ── */}
           <ReviewsSection vehicleId={vehicle._id || vehicle.id} t={t} />
 
-          {/* Bouton CTA */}
-          <div className={styles.ctaBlock}>
-            {/* Démonstration : explication à la place de toute action. */}
-            {vehicle.demo ? <BandeauDemo /> : vehicle.available !== false ? (
-              <>
-                {/* Vente classique : pas d'achat en ligne — VIT AUTO apporte le
-                    prospect (demande d'essai), la vente se conclut chez le
-                    vendeur. L'import garde son parcours d'achat (IE) et la
-                    location sa réservation. Voir docs/vente-demande-essai.md. */}
-                {isSale && !estAImporter ? (
-                  <>
-                    <button className={styles.actionBtn} onClick={() => setLeadMode("test_drive")}>
-                      {t("vd.testDriveBtn")}
-                    </button>
-                    <div className={styles.secondaryRow}>
-                      <button type="button" className={styles.secondaryBtn} onClick={() => setLeadMode("callback")}>
-                        {t("vd.callbackBtn")}
-                      </button>
-                      <a href={`tel:${getCustomerServiceContact(vehicle.country).tel}`} className={styles.secondaryBtn}>
-                        {t("vd.contactSellerBtn")}
-                      </a>
-                    </div>
-                  </>
-                ) : (
-                  <button
-                    className={styles.actionBtn}
-                    onClick={() => navigate(estAImporter
-                      // Véhicule à l'étranger : demande d'accompagnement à
-                      // l'importation préremplie (l'essai sur place est refusé
-                      // par le serveur, le formulaire de réservation était une impasse).
-                      ? `/import-export?${new URLSearchParams({
-                          demande: "import", origine: origineImport?.code || "", annonce: String(vehicle._id || vehicle.id),
-                          titre: vehicle.title || vehicle.name || "", marque: vehicle.marque || "", modele: vehicle.modele || "",
-                        })}`
-                      : `/booking/${vehicle._id || vehicle.id}`)}
-                  >
-                    {estAImporter ? t("fiche.buyImport") : t("vd.bookBtn")}
-                  </button>
-                )}
-                {/* Panier multi-véhicules — uniquement location (le panier ne
-                    gère que des réservations "retrait" simples avec
-                    pricePerDay, voir CartContext.jsx). Volontairement absent
-                    des cartes catalogue (retiré le 2026-07-28, gênait
-                    l'affichage) — la page détail reste le seul point d'entrée. */}
-                {!isSale && (
-                  <button
-                    className={styles.leasingBtn}
-                    disabled={isInCart(vehicle._id || vehicle.id)}
-                    onClick={() => {
-                      const result = addItem(vehicle);
-                      if (result.ok) success(t("fiche.addedToCart"));
-                      else toastError(result.message);
-                    }}
-                  >
-                    {isInCart(vehicle._id || vehicle.id) ? t("fiche.alreadyInCart") : t("cart.add")}
-                  </button>
-                )}
-                {isSale && vehicle.leasing?.disponible && (
-                  <button
-                    className={styles.leasingBtn}
-                    onClick={() => navigate(`/booking/${vehicle._id || vehicle.id}?type=leasing`)}
-                  >
-                    {t("vd.leasing.request")}
-                  </button>
-                )}
-                {isSale && vehicle.credit?.disponible && (
-                  <button
-                    className={styles.leasingBtn}
-                    onClick={() => navigate(`/booking/${vehicle._id || vehicle.id}?type=credit`)}
-                  >
-                    {t("fiche.askCredit")}
-                  </button>
-                )}
-              </>
-            ) : (
-              <div className={styles.unavailMsg}>
-                {t("vd.unavailMsg")}
-                <Link to="/catalogue" className={styles.altLink}>{t("vd.seeOther")}</Link>
-              </div>
-            )}
-          </div>
         </div>
       </div>
       <TestDriveRequestModal

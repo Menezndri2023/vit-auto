@@ -238,6 +238,10 @@ const translations = {
   "booking.titleCredit":  { fr: "Réserver ce crédit", en: "Reserve this credit plan", ar: "حجز هذا التمويل", es: "Reservar este crédito", zh: "预订此信贷方案" },
   "booking.titleLeasing": { fr: "Réserver ce leasing", en: "Reserve this lease", ar: "حجز هذا الإيجار التمويلي", es: "Reservar este leasing", zh: "预订此租赁方案" },
   "booking.titleRental":  { fr: "Réserver ce véhicule", en: "Book this vehicle", ar: "حجز هذه السيارة", es: "Reservar este vehículo", zh: "预订此车辆" },
+  // Affichage client de l'identité (refonte 2026-12-01) : plus de score /100 ni
+  // de « INSUFFISANT » — un état clair, et ce qui sera demandé.
+  "booking.idOk":      { fr: "Identité vérifiée", en: "Identity verified", ar: "تم التحقق من الهوية", es: "Identidad verificada", zh: "身份已验证" },
+  "booking.idPending": { fr: "Pièce d'identité demandée à la dernière étape", en: "ID requested at the last step", ar: "تُطلب وثيقة الهوية في الخطوة الأخيرة", es: "Documento de identidad solicitado en el último paso", zh: "最后一步将要求提供身份证件" },
   "booking.kycVerifiedScoreBar": { fr: "— Identité vérifiée • {score}/100", en: "— Identity verified • {score}/100", ar: "— تم التحقق من الهوية • {score}/100", es: "— Identidad verificada • {score}/100", zh: "— 身份已验证 • {score}/100" },
   "booking.futureRefLabel": { fr: "Réf. future : ", en: "Future ref.: ", ar: "الرقم المرجعي المستقبلي: ", es: "Ref. futura: ", zh: "预留编号：" },
 

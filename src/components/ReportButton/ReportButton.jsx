@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Flag } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useNavigate } from "react-router-dom";
@@ -55,7 +56,7 @@ export default function ReportButton({ targetType, targetId, compact = false }) 
           : { background: "#fff", border: "1.5px solid #e2e8f0", color: "#64748b", borderRadius: 8, padding: "6px 12px", fontSize: ".82rem", fontWeight: 700, cursor: "pointer" }
         }
       >
-        🚩 Signaler
+        <Flag size={14} aria-hidden="true" /> Signaler
       </button>
 
       {open && (
@@ -63,7 +64,7 @@ export default function ReportButton({ targetType, targetId, compact = false }) 
           style={{ position: "fixed", inset: 0, background: "rgba(15,27,63,.55)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
           <div onClick={(e) => e.stopPropagation()}
             style={{ background: "#fff", borderRadius: 16, padding: "24px 26px", width: "min(420px, 100%)" }}>
-            <h3 style={{ margin: "0 0 14px", fontSize: "1rem", fontWeight: 900, color: "#0f1b3f" }}>🚩 Signaler ce contenu</h3>
+            <h3 style={{ margin: "0 0 14px", fontSize: "1rem", fontWeight: 900, color: "#0f1b3f" }}>Signaler ce contenu</h3>
             <label style={{ display: "block", fontSize: ".82rem", fontWeight: 700, color: "#334155", marginBottom: 6 }}>Motif *</label>
             <select value={reason} onChange={(e) => setReason(e.target.value)}
               style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem", marginBottom: 14 }}>

@@ -744,3 +744,21 @@
 
 /* 10,9 px → 11,2 px (audit 2026-09-15, minimum Apple 11 pt). */
 .stepBtn { font-size: 0.7rem; }
+
+/* ── État de l'identité vu par le client (refonte 2026-12-01) ──────────────
+   Remplace le badge « INSUFFISANT — 0/100 » : un état clair, jamais un score. */
+.barreIdentite {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px;
+  margin: 0 0 18px; padding: 10px 14px; border-radius: 12px;
+  background: #f5f7fb; border: 1px solid var(--c-border, #e5eaf5);
+}
+.sidebarIdentite { margin: 14px 16px 0; display: flex; justify-content: center; }
+.idOk, .idAttente { display: inline-flex; align-items: center; gap: 7px; font-size: .86rem; font-weight: 700; }
+.idOk { color: #047857; }
+.idAttente { color: var(--c-brand, #0f1b3f); }
+.idOk svg { color: #059669; }
+.idAttente svg { color: var(--c-text-secondary, #4a5876); }
+
+/* Sur mobile, la carte du véhicule passe AU-DESSUS du formulaire, qui affiche
+   déjà l'état de l'identité : on ne le répète pas. */
+@media (max-width: 900px) { .sidebarIdentite { display: none; } }

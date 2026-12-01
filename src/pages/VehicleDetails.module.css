@@ -151,6 +151,11 @@
 
 /* ── Galerie ─────────────────────────────────────────────────────────────── */
 .gallery { display: flex; flex-direction: column; gap: 0.75rem; }
+/* Sur ordinateur, la photo reste à l'écran pendant qu'on lit la fiche à droite
+   (refonte 2026-12-01) : la colonne de gauche n'est plus un grand vide. */
+@media (min-width: 861px) {
+  .gallery { position: sticky; top: calc(var(--navbar-total, 64px) + 16px); }
+}
 
 .mainImg {
   border-radius: 16px;
@@ -245,7 +250,10 @@
   gap: 0.6rem;
 }
 
-.specIcon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+.specIcon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px;
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  background: #eef1f8; color: var(--c-brand, #0f1b3f); flex-shrink: 0;
+}
 
 .specLabel {
   display: block;

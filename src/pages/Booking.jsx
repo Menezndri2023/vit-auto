@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { IdCard, ShieldCheck } from "lucide-react";
 import { useParams, useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useVehicles } from "../context/VehicleContext";
@@ -167,6 +168,13 @@ export default function Booking() {
   const kycStatus = liveKycStatus ?? user?.kycStatus ?? "EN_ATTENTE";
   const kycBadge  = getKycBadge(kycScore);
   const kycOk     = kycStatus === "VERIFIE" || kycBadge.canBook;
+  // Ce que le CLIENT voit de sa vérification : un état, jamais un score.
+  const etatIdentite = (
+    <span className={kycOk ? styles.idOk : styles.idAttente}>
+      {kycOk ? <ShieldCheck size={17} aria-hidden="true" /> : <IdCard size={17} aria-hidden="true" />}
+      {kycOk ? t("booking.idOk") : t("booking.idPending")}
+    </span>
+  );
 
   // Le véhicule exige-t-il un permis ? (vehicle.permisRequis = true par défaut)
   const vehicleRequiresLicense = vehicle?.permisRequis !== false;
@@ -859,10 +867,8 @@ export default function Booking() {
         </h1>
 
         {/* KYC Badge */}
-        <div className={styles.kycBadgeBar} style={{ background: kycBadge.bg, borderColor: kycBadge.border }}>
-          <span>{kycBadge.emoji}</span>
-          <span style={{ color: kycBadge.color, fontWeight: 700 }}>{kycBadge.badge}</span>
-          <span style={{ color: "#5a6a8a", fontSize: "0.82rem" }}>{t("booking.kycVerifiedScoreBar", { score: kycScore })}</span>
+        <div className={styles.barreIdentite}>
+          {etatIdentite}
           <span className={styles.kycRef}>{t("booking.futureRefLabel")}<strong>{bookingRef}</strong></span>
         </div>
 
@@ -1368,10 +1374,7 @@ export default function Booking() {
                 <p className={styles.optionsNote}>{t("booking.documentsIntro")}</p>
 
                 {kycStatus === "VERIFIE" ? (
-                  <div className={styles.kycBadgeBar} style={{ background: kycBadge.bg, borderColor: kycBadge.border }}>
-                    {kycBadge.emoji} <span style={{ color: kycBadge.color, fontWeight: 700 }}>{kycBadge.badge}</span>
-                    <span style={{ color: "#5a6a8a", fontSize: "0.82rem" }}>{t("booking.identityVerifiedSuffix")}</span>
-                  </div>
+                  <div className={styles.barreIdentite}>{etatIdentite}</div>
                 ) : (
                   <>
                     <div className={styles.row}>
@@ -1519,11 +1522,7 @@ export default function Booking() {
             )}
           </div>
 
-          <div className={styles.sidebarKyc} style={{ borderColor: kycBadge.border, background: kycBadge.bg }}>
-            {kycBadge.emoji} <span style={{ color: kycBadge.color, fontWeight: 700, fontSize: "0.82rem" }}>
-              {kycBadge.badge} — {kycScore}/100
-            </span>
-          </div>
+          <div className={styles.sidebarIdentite}>{etatIdentite}</div>
 
           <div className={styles.sidebarGuarantee}>
             {t("booking.sidebarGuaranteeNote")}
