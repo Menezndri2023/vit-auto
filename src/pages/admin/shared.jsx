@@ -56,18 +56,18 @@ export const ROLE_CONFIG = {
   client:     { label: "Client",     color: "#3b82f6", bg: "#eff6ff" },
   partenaire: { label: "Partenaire", color: "#10b981", bg: "#ecfdf5" },
   admin:      { label: "Admin",      color: "#f59e0b", bg: "#fffbeb" },
-  chauffeur:  { label: "Chauffeur",  color: "#8b5cf6", bg: "#f5f3ff" },
+  chauffeur:  { label: "Chauffeur",  color: "#33508f", bg: "#f4f6fb" },
 };
 
 export const KYC_CFG = {
   VERIFIE:               { label: "Vérifié",    color: "#16a34a", bg: "#dcfce7" },
   EN_ATTENTE:            { label: "Attente",    color: "#d97706", bg: "#fef3c7" },
   REFUSE:                { label: "Refusé",     color: "#dc2626", bg: "#fee2e2" },
-  A_REVOIR_MANUELLEMENT: { label: "À revoir",  color: "#7c3aed", bg: "#ede9fe" },
+  A_REVOIR_MANUELLEMENT: { label: "À revoir",  color: "#1e3a6e", bg: "#eef1f8" },
 };
 
 export const CERTIF_CFG = {
-  premium:   { label: "Premium",   color: "#7c3aed", bg: "#ede9fe" },
+  premium:   { label: "Premium",   color: "#1e3a6e", bg: "#eef1f8" },
   fondateur: { label: "Fondateur", color: "#d97706", bg: "#fef3c7" },
   verifie:   { label: "🟢 Vérifié",  color: "#16a34a", bg: "#dcfce7" },
 };
@@ -253,7 +253,7 @@ export const STATUS_BK = {
   pending:                   { label: "Nouvelle",           color: "#f59e0b", bg: "#fffbeb" },
   confirmed:                 { label: "Acceptée",           color: "#10b981", bg: "#ecfdf5" },
   preparing:                 { label: "En cours",           color: "#06b6d4", bg: "#ecfeff" },
-  ready:                     { label: "Prête",              color: "#8b5cf6", bg: "#f5f3ff" },
+  ready:                     { label: "Prête",              color: "#33508f", bg: "#f4f6fb" },
   in_progress:               { label: "En route",           color: "#3b82f6", bg: "#eff6ff" },
   client_arrived:            { label: "Client arrivé",      color: "#0ea5e9", bg: "#e0f2fe" },
   client_absent:             { label: "Client absent",      color: "#dc2626", bg: "#fef2f2" },
@@ -277,7 +277,7 @@ export function MiniBar({ value, max, color }) {
 // ─── Carte de stat ──────────────────────────────────────────────────────────────
 export function StatCard({ icon, label, value, sub, color }) {
   return (
-    <div className={styles.statCard} style={{ borderTop: `4px solid ${color}` }}>
+    <div className={styles.statCard}>
       <div className={styles.statIcon} style={{ background: color + "20", color }}>{icon}</div>
       <div className={styles.statBody}>
         <span className={styles.statValue}>{value}</span>
@@ -327,7 +327,7 @@ export const TRUST_LEVEL_CONFIG = {
   bronze:      { label: "Bronze",      color: "#92400e", bg: "#fef3c7" },
   argent:      { label: "Argent",      color: "#475569", bg: "#f1f5f9" },
   or:          { label: "Or",          color: "#b45309", bg: "#fffbeb" },
-  platine:     { label: "Platine",     color: "#6d28d9", bg: "#f5f3ff" },
+  platine:     { label: "Platine",     color: "#0f1b3f", bg: "#f4f6fb" },
 };
 
 export const STATUS_PV_CONFIG = {

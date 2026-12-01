@@ -603,10 +603,10 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
 
   const SUB_TABS = [
     { k: "pending",  l: "En attente",  icon: <Hourglass size={16} aria-hidden="true" />, count: vehicles.filter(v => v.status === "pending").length, color: "#f59e0b" },
-    { k: "scheduled", l: "Programmées", icon: <Clock size={16} aria-hidden="true" />, count: vehicles.filter(estProgrammee).length, color: "#7c3aed" },
+    { k: "scheduled", l: "Programmées", icon: <Clock size={16} aria-hidden="true" />, count: vehicles.filter(estProgrammee).length, color: "#1e3a6e" },
     { k: "approved", l: "Publiées",    icon: <CheckCircle2 size={16} aria-hidden="true" />, count: vehicles.filter(v => v.status === "approved").length, color: "#16a34a" },
     { k: "rejected", l: "Rejetées",    icon: <XCircle size={16} aria-hidden="true" />, count: vehicles.filter(v => v.status === "rejected").length, color: "#ef4444" },
-    { k: "drivers",  l: "Chauffeurs",  icon: <IdCard size={16} aria-hidden="true" />, count: drivers.filter(d => d.status === "pending").length, color: "#8b5cf6" },
+    { k: "drivers",  l: "Chauffeurs",  icon: <IdCard size={16} aria-hidden="true" />, count: drivers.filter(d => d.status === "pending").length, color: "#33508f" },
     { k: "all",      l: "Toutes",      icon: <ClipboardList size={16} aria-hidden="true" />, count: vehicles.length, color: "#64748b" },
   ];
 
@@ -762,9 +762,9 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                     // examen. Les distinguer est ce qui permet de ne perdre
                     // aucune annonce de vue — toutes restent listées.
                     const sc = v.status === "pending" && v.publicationBloqueeA
-                      ? { l: "Bloquée", c: "#7c3aed", bg: "#f5f3ff" }
+                      ? { l: "Bloquée", c: "#1e3a6e", bg: "#f4f6fb" }
                       : estProgrammee(v)
-                        ? { l: `Paraît le ${new Date(v.publicationPlanifieeA).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`, c: "#6d28d9", bg: "#ede9fe" }
+                        ? { l: `Paraît le ${new Date(v.publicationPlanifieeA).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`, c: "#0f1b3f", bg: "#eef1f8" }
                         : (SC[v.status] || SC.pending);
                     const owner = v.owner || v.userId;
                     return (
@@ -813,7 +813,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                             </button>
                             <button title="Modifier l'annonce"
                               onClick={() => openEditVehicle(vid)}
-                              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "4px 10px", fontSize: ".75rem", fontWeight: 700, background: "#f5f3ff", color: "#7c3aed", border: "1.5px solid #ddd6fe", borderRadius: 6, cursor: "pointer" }}>
+                              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "4px 10px", fontSize: ".75rem", fontWeight: 700, background: "#f4f6fb", color: "#1e3a6e", border: "1.5px solid #d3dbec", borderRadius: 6, cursor: "pointer" }}>
                               <Pencil size={16} aria-hidden="true" />
                             </button>
                             {v.type === "location" && (
@@ -846,7 +846,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                             {estProgrammee(v) && (
                               <button title={`Paraîtra le ${new Date(v.publicationPlanifieeA).toLocaleString("fr-FR")} — bloquer`}
                                 onClick={() => bloquerPublication(vid, v.title || v.name)}
-                                style={{ display: "inline-flex", alignItems: "center", padding: "4px 10px", fontSize: ".75rem", fontWeight: 700, background: "#f5f3ff", color: "#6d28d9", border: "1.5px solid #ddd6fe", borderRadius: 6, cursor: "pointer" }}>
+                                style={{ display: "inline-flex", alignItems: "center", padding: "4px 10px", fontSize: ".75rem", fontWeight: 700, background: "#f4f6fb", color: "#0f1b3f", border: "1.5px solid #d3dbec", borderRadius: 6, cursor: "pointer" }}>
                                 <Clock size={16} aria-hidden="true" /> Bloquer
                               </button>
                             )}
@@ -880,7 +880,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
             <div style={{ textAlign: "center", marginTop: 10 }}>
               <p style={{ fontSize: ".8rem", color: "#94a3b8", marginBottom: 6 }}>{vehicles.length} chargées sur {vehiclesTotal} au total</p>
               <button onClick={loadMoreVehicles}
-                style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #6366f1", background: "#fff", color: "#6366f1", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
+                style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #1e3a6e", background: "#fff", color: "#1e3a6e", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
                 Charger plus
               </button>
             </div>
@@ -1271,7 +1271,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                     {/* Statut + actions rapides */}
                     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                       <span style={{ background: sc.bg, color: sc.c, padding: "4px 14px", borderRadius: 99, fontWeight: 800, fontSize: ".82rem" }}>{sc.l}</span>
-                      {v.autoValidated && <span style={{ background: "#ede9fe", color: "#7c3aed", padding: "4px 12px", borderRadius: 99, fontWeight: 700, fontSize: ".78rem" }}><Sparkles size={16} aria-hidden="true" /> Validé automatiquement</span>}
+                      {v.autoValidated && <span style={{ background: "#eef1f8", color: "#1e3a6e", padding: "4px 12px", borderRadius: 99, fontWeight: 700, fontSize: ".78rem" }}><Sparkles size={16} aria-hidden="true" /> Validé automatiquement</span>}
                       {v.validationScore != null && (
                         <span style={{ background: v.validationScore >= 65 ? "#dcfce7" : v.validationScore >= 40 ? "#fef3c7" : "#fee2e2", color: v.validationScore >= 65 ? "#059669" : v.validationScore >= 40 ? "#d97706" : "#dc2626", padding: "4px 12px", borderRadius: 99, fontWeight: 700, fontSize: ".78rem" }}>
                           Score {v.validationScore}/100
@@ -1359,9 +1359,9 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                           ))}
                         </div>
                         {v.leasing?.disponible && (
-                          <div style={{ marginTop: 10, padding: "8px 12px", background: "#ede9fe", borderRadius: 8 }}>
-                            <div style={{ fontSize: ".78rem", fontWeight: 800, color: "#6d28d9", marginBottom: 4 }}><Landmark size={16} aria-hidden="true" /> Leasing disponible</div>
-                            <div style={{ fontSize: ".78rem", color: "#4c1d95" }}>Apport : {fmtUSD(v.leasing.apportInitial)} • {v.leasing.mensualite && `${fmtUSD(v.leasing.mensualite)}/mois`} • {v.leasing.duree} mois • {v.leasing.tauxInteret}%</div>
+                          <div style={{ marginTop: 10, padding: "8px 12px", background: "#eef1f8", borderRadius: 8 }}>
+                            <div style={{ fontSize: ".78rem", fontWeight: 800, color: "#0f1b3f", marginBottom: 4 }}><Landmark size={16} aria-hidden="true" /> Leasing disponible</div>
+                            <div style={{ fontSize: ".78rem", color: "#0f1b3f" }}>Apport : {fmtUSD(v.leasing.apportInitial)} • {v.leasing.mensualite && `${fmtUSD(v.leasing.mensualite)}/mois`} • {v.leasing.duree} mois • {v.leasing.tauxInteret}%</div>
                           </div>
                         )}
                       </div>
@@ -1464,17 +1464,17 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                     {[{ v: "location", l: "Location" }, { v: "vente", l: "Vente" }].map((o) => (
                       <button key={o.v} type="button" onClick={() => { setExportMode(false); setEditForm((p) => ({ ...p, type: o.v })); }}
                         style={{ flex: 1, padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontWeight: 700, fontSize: ".85rem",
-                          border: !exportMode && editForm.type === o.v ? "2px solid #7c3aed" : "1.5px solid #e2e8f0",
-                          background: !exportMode && editForm.type === o.v ? "rgba(124,58,237,.08)" : "#fff",
-                          color: !exportMode && editForm.type === o.v ? "#7c3aed" : "#475569" }}>
+                          border: !exportMode && editForm.type === o.v ? "2px solid #1e3a6e" : "1.5px solid #e2e8f0",
+                          background: !exportMode && editForm.type === o.v ? "rgba(30, 58, 110,.08)" : "#fff",
+                          color: !exportMode && editForm.type === o.v ? "#1e3a6e" : "#475569" }}>
                         {o.l}
                       </button>
                     ))}
                     <button type="button" onClick={() => setExportMode(true)}
                       style={{ flex: 1, padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontWeight: 700, fontSize: ".85rem",
-                        border: exportMode ? "2px solid #6366f1" : "1.5px solid #e2e8f0",
-                        background: exportMode ? "rgba(99,102,241,.08)" : "#fff",
-                        color: exportMode ? "#6366f1" : "#475569" }}>
+                        border: exportMode ? "2px solid #1e3a6e" : "1.5px solid #e2e8f0",
+                        background: exportMode ? "rgba(30, 58, 110,.08)" : "#fff",
+                        color: exportMode ? "#1e3a6e" : "#475569" }}>
                       <Globe size={16} aria-hidden="true" /> Exportation
                     </button>
                   </div>
@@ -1507,14 +1507,14 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                             placeholder="Côte d'Ivoire, Sénégal…" />
                           <datalist id="dl-export-avail-admin">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
                           <button type="button" onClick={addExportAvail}
-                            style={{ padding: "8px 14px", background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
+                            style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
                         </div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                           {exportForm.availableIn.map((c) => (
-                            <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(99,102,241,.1)", color: "#6366f1", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
+                            <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(30, 58, 110,.1)", color: "#1e3a6e", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
                               {getCountryFlag(c)} {c}
                               <button onClick={() => setExportForm((p) => ({ ...p, availableIn: p.availableIn.filter((x) => x !== c) }))}
-                                style={{ background: "none", border: "none", cursor: "pointer", color: "#6366f1", padding: 0, lineHeight: 1 }}>×</button>
+                                style={{ background: "none", border: "none", cursor: "pointer", color: "#1e3a6e", padding: 0, lineHeight: 1 }}>×</button>
                             </span>
                           ))}
                         </div>

@@ -68,7 +68,7 @@ const BS = {
   pending:                   { label: "Nouvelle",             color: "#d97706", bg: "#fef3c7", dot: "#f59e0b" },
   confirmed:                 { label: "Acceptée",             color: "#059669", bg: "#d1fae5", dot: "#10b981" },
   preparing:                 { label: "En préparation",       color: "#0891b2", bg: "#e0f2fe", dot: "#06b6d4" },
-  ready:                     { label: "Prête",                color: "#7c3aed", bg: "#ede9fe", dot: "#8b5cf6" },
+  ready:                     { label: "Prête",                color: "#1e3a6e", bg: "#eef1f8", dot: "#33508f" },
   in_progress:               { label: "En route",             color: "#2563eb", bg: "#dbeafe", dot: "#3b82f6" },
   client_arrived:            { label: "Client présent",       color: "#0284c7", bg: "#e0f2fe", dot: "#0ea5e9" },
   client_absent:             { label: "Client absent",        color: "#dc2626", bg: "#fee2e2", dot: "#ef4444" },
@@ -128,10 +128,10 @@ const ORDER_WORKFLOWS = {
   // "preparing" reste géré : une réservation déjà à ce statut s'affiche et
   // avance normalement (voir PREPARING_FALLBACK_BTN).
   location_agence: {
-    badge: "Location · À l'agence", color: "#6366f1",
+    badge: "Location · À l'agence", color: "#1e3a6e",
     steps: [
       { s:"confirmed",    l:"Acceptée",          i:"✓",  c:"#059669", desc:"Réservation confirmée — préparez le véhicule" },
-      { s:"ready",        l:"Prêt à l'agence",   i:<Building2 size={16} aria-hidden="true" />, c:"#7c3aed", desc:"Véhicule prêt, client attendu" },
+      { s:"ready",        l:"Prêt à l'agence",   i:<Building2 size={16} aria-hidden="true" />, c:"#1e3a6e", desc:"Véhicule prêt, client attendu" },
       { s:"client_arrived",l:"Remise au client", i:<Handshake size={16} aria-hidden="true" />, c:"#0284c7", desc:"Client présent — remise et transaction" },
       // Étape MANQUANTE : recordTransaction fait systématiquement passer la
       // commande par "waiting_client_validation" (côté serveur), statut absent
@@ -186,7 +186,7 @@ const ORDER_WORKFLOWS = {
     rdvAbsentLabel: "Client ne s'est pas présenté",
   },
   chauffeur: {
-    badge: "Service Chauffeur", color: "#7c3aed",
+    badge: "Service Chauffeur", color: "#1e3a6e",
     steps: [
       { s:"confirmed",    l:"Mission acceptée",  i:"✓",   c:"#059669", desc:"Mission confirmée" },
       { s:"preparing",    l:"En route client",   i:<Rocket size={16} aria-hidden="true" />,  c:"#0891b2", desc:"Chauffeur en route vers le client" },
@@ -209,7 +209,7 @@ const ORDER_WORKFLOWS = {
     steps: [
       { s:"confirmed",    l:"Dossier accepté",      i:"✓",  c:"#059669", desc:"Dossier de leasing accepté" },
       { s:"preparing",    l:"Étude financière",     i:<BarChart3 size={16} aria-hidden="true" />, c:"#0891b2", desc:"Analyse du dossier financier" },
-      { s:"ready",        l:"Contrat prêt",         i:<FileText size={16} aria-hidden="true" />, c:"#7c3aed", desc:"Contrat prêt à signer" },
+      { s:"ready",        l:"Contrat prêt",         i:<FileText size={16} aria-hidden="true" />, c:"#1e3a6e", desc:"Contrat prêt à signer" },
       { s:"client_arrived",l:"Signature client",    i:<PenLine size={16} aria-hidden="true" />, c:"#0284c7", desc:"Client présent pour signer" },
       { s:"waiting_client_validation",l:"Validation finale",i:<Hand size={16} aria-hidden="true" />,c:"#b45309",desc:"Validation de la transaction de leasing" },
       { s:"completed",    l:"Leasing actif",        i:<CheckCircle2 size={16} aria-hidden="true" />, c:"#059669", desc:"Leasing en cours" },
@@ -617,7 +617,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               <div className={styles.sectionCard}>
                 <div className={styles.sectionCardTitle}><ClipboardList size={16} aria-hidden="true" /> Détails de la commande</div>
                 <div className={styles.detailGrid}>
-                  <div className={styles.detailItem}><span className={styles.detailLabel}>Référence</span><span className={styles.detailValue} style={{ fontFamily:"monospace", fontWeight:800, color:"#6366f1" }}>{order.reference||"—"}</span></div>
+                  <div className={styles.detailItem}><span className={styles.detailLabel}>Référence</span><span className={styles.detailValue} style={{ fontFamily:"monospace", fontWeight:800, color:"#1e3a6e" }}>{order.reference||"—"}</span></div>
                   <div className={styles.detailItem}><span className={styles.detailLabel}>Reçue le</span><span className={styles.detailValue}>{fmtDateTime(order.createdAt)}</span></div>
                   <div className={styles.detailItem}><span className={styles.detailLabel}>Paiement</span><span className={styles.detailValue} style={{ color:order.isPaid?"#059669":"#d97706" }}>{order.isPaid?"Payé":"En attente"}</span></div>
                   {order.paidWith && <div className={styles.detailItem}><span className={styles.detailLabel}>Méthode</span><span className={styles.detailValue}>{PAY_LABELS[order.paidWith]||order.paidWith}</span></div>}
@@ -3526,8 +3526,8 @@ export default function VendorDashboard() {
           <VitrinePartage />
           {/* KPIs */}
           <div className={styles.kpiGrid}>
-            <div className={styles.kpiCard} style={{ borderTopColor: "#6366f1" }}>
-              <div className={styles.kpiIcon} style={{ background: "#eef2ff", color: "#6366f1" }}><ClipboardList size={20} aria-hidden="true" /></div>
+            <div className={styles.kpiCard} style={{ borderTopColor: "#1e3a6e" }}>
+              <div className={styles.kpiIcon} style={{ background: "#eef1f8", color: "#1e3a6e" }}><ClipboardList size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
                 <div className={styles.kpiValue}>{stats.totalOrders}</div>
                 <div className={styles.kpiLabel}>Total commandes</div>
@@ -3561,8 +3561,8 @@ export default function VendorDashboard() {
                 <div className={styles.kpiLabel}>Revenus nets</div>
               </div>
             </div>
-            <div className={styles.kpiCard} style={{ borderTopColor: "#7c3aed" }}>
-              <div className={styles.kpiIcon} style={{ background: "#ede9fe", color: "#7c3aed" }}><CarFront size={20} aria-hidden="true" /></div>
+            <div className={styles.kpiCard} style={{ borderTopColor: "#1e3a6e" }}>
+              <div className={styles.kpiIcon} style={{ background: "#eef1f8", color: "#1e3a6e" }}><CarFront size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
                 <div className={styles.kpiValue}>{stats.approved}<span style={{ fontSize: ".8rem", color: "#9ca3af" }}>/{stats.totalVehicles}</span></div>
                 <div className={styles.kpiLabel}>Annonces actives</div>
@@ -3618,7 +3618,7 @@ export default function VendorDashboard() {
                     return analytics.monthlyRevenue.map((m) => (
                       <div key={m.month} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                         <span style={{ fontSize: ".7rem", color: "#64748b", fontWeight: 700 }}>{fmtXOF(m.revenue)}</span>
-                        <div style={{ width: "100%", height: Math.max(4, Math.round((m.revenue / maxRev) * 70)), background: "linear-gradient(180deg,#6366f1,#4f46e5)", borderRadius: "6px 6px 0 0" }} />
+                        <div style={{ width: "100%", height: Math.max(4, Math.round((m.revenue / maxRev) * 70)), background: "linear-gradient(180deg,#1e3a6e,#0f1b3f)", borderRadius: "6px 6px 0 0" }} />
                         <span style={{ fontSize: ".68rem", color: "#94a3b8" }}>{m.month.slice(5)}/{m.month.slice(2, 4)}</span>
                       </div>
                     ));
@@ -4392,7 +4392,7 @@ export default function VendorDashboard() {
                 <div key={c.clientId || c.email || i} className={styles.sectionCard} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                   <div>
                     <strong style={{ fontSize: ".9rem" }}>{c.firstName} {c.lastName}</strong>
-                    {c.totalBookings > 1 && <span style={{ marginLeft: 8, background: "#eef2ff", color: "#4f46e5", fontSize: ".72rem", fontWeight: 800, padding: "2px 8px", borderRadius: 999 }}><Repeat size={16} aria-hidden="true" /> Client régulier</span>}
+                    {c.totalBookings > 1 && <span style={{ marginLeft: 8, background: "#eef1f8", color: "#0f1b3f", fontSize: ".72rem", fontWeight: 800, padding: "2px 8px", borderRadius: 999 }}><Repeat size={16} aria-hidden="true" /> Client régulier</span>}
                     <div style={{ display: "flex", gap: 14, marginTop: 4, fontSize: ".8rem", color: "#64748b" }}>
                       {c.email && <a href={`mailto:${c.email}`} style={{ color: "#64748b" }}><Mail size={16} aria-hidden="true" /> {c.email}</a>}
                       {c.phone && <a href={`tel:${c.phone}`} style={{ color: "#64748b" }}><Phone size={16} aria-hidden="true" /> {c.phone}</a>}
@@ -4572,7 +4572,7 @@ export default function VendorDashboard() {
                     paid: { l: "Payée", c: "#059669", bg: "#dcfce7" },
                     overdue: { l: "En retard", c: "#dc2626", bg: "#fee2e2" },
                     partially_paid: { l: "Partiellement réglée", c: "#d97706", bg: "#fef3c7" },
-                    disputed: { l: "Contestée", c: "#7c3aed", bg: "#ede9fe" },
+                    disputed: { l: "Contestée", c: "#1e3a6e", bg: "#eef1f8" },
                     cancelled: { l: "Annulée", c: "#64748b", bg: "#f1f5f9" },
                   }[inv.status] || { l: "À payer", c: "#d97706", bg: "#fef3c7" };
                   return (
@@ -4585,7 +4585,7 @@ export default function VendorDashboard() {
                               multi-entités reçoit plusieurs factures le même mois, sans ce
                               libellé elles seraient indiscernables. */}
                           {inv.businessId?.companyName && (
-                            <div style={{ fontSize: ".78rem", color: "#8b5cf6", fontWeight: 600 }}><Building2 size={16} aria-hidden="true" /> {inv.businessId.companyName}</div>
+                            <div style={{ fontSize: ".78rem", color: "#33508f", fontWeight: 600 }}><Building2 size={16} aria-hidden="true" /> {inv.businessId.companyName}</div>
                           )}
                         </div>
                         <span className={styles.invoiceStatusBadge} style={{ background: sc.bg, color: sc.c }}>{sc.l}</span>
@@ -4798,7 +4798,7 @@ export default function VendorDashboard() {
                   "À confirmer":             { label:"En attente",        color:"#f59e0b", bg:"#fffbeb" },
                   confirmed:                 { label:"Acceptée",          color:"#10b981", bg:"#ecfdf5" },
                   preparing:                 { label:"En préparation",    color:"#06b6d4", bg:"#ecfeff" },
-                  ready:                     { label:"Prêt",              color:"#8b5cf6", bg:"#f5f3ff" },
+                  ready:                     { label:"Prêt",              color:"#33508f", bg:"#f4f6fb" },
                   in_progress:               { label:"En route",          color:"#3b82f6", bg:"#eff6ff" },
                   client_arrived:            { label:"Vous êtes arrivé",  color:"#0ea5e9", bg:"#e0f2fe" },
                   waiting_client_validation: { label:"Validation",      color:"#d97706", bg:"#fef3c7" },
@@ -4943,7 +4943,7 @@ export default function VendorDashboard() {
               : `Mise en avant incluse dans votre plan (${includedBoosts?.restants || 0} restante${(includedBoosts?.restants || 0) > 1 ? "s" : ""} ce mois-ci). ${MESSAGE_ACHAT_HORS_APP}`}</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
               {Object.keys(BOOST_TIER_LABELS).filter((tier) => achatsNumeriquesPermis() || tier === TIER_BOOST_INCLUS).map((tier) => (
-                <label key={tier} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 12px", border: `1.5px solid ${boostTier === tier ? "#6366f1" : "#e2e8f0"}`, borderRadius: 9, cursor: "pointer" }}>
+                <label key={tier} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 12px", border: `1.5px solid ${boostTier === tier ? "#1e3a6e" : "#e2e8f0"}`, borderRadius: 9, cursor: "pointer" }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <input type="radio" name="boostTier" checked={boostTier === tier} onChange={() => setBoostTier(tier)} />
                     {BOOST_TIER_LABELS[tier]}
@@ -5633,9 +5633,9 @@ export default function VendorDashboard() {
                   <button key={t} type="button" onClick={() => setActivityEditForm((p) => ({ ...p, activityType: t }))}
                     style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, padding: "8px 4px",
                       borderRadius: 8, cursor: "pointer", fontSize: ".72rem", fontFamily: "inherit",
-                      border: `1.5px solid ${activityEditForm.activityType === t ? "#6366f1" : "#e2e8f0"}`,
-                      background: activityEditForm.activityType === t ? "#eef2ff" : "#fff",
-                      color: activityEditForm.activityType === t ? "#4338ca" : "#475569" }}>
+                      border: `1.5px solid ${activityEditForm.activityType === t ? "#1e3a6e" : "#e2e8f0"}`,
+                      background: activityEditForm.activityType === t ? "#eef1f8" : "#fff",
+                      color: activityEditForm.activityType === t ? "#0f1b3f" : "#475569" }}>
                     <span style={{ fontSize: "1.2rem" }}>{ACTIVITY_TYPE_ICONS[t] || <Ticket size={16} aria-hidden="true" />}</span>
                     {ACTIVITY_TYPE_LABELS[t] || t}
                   </button>
@@ -5907,9 +5907,9 @@ export default function VendorDashboard() {
                   <button type="button" onClick={() => setExportMode(true)}
                     style={{
                       flex: 1, padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontWeight: 700, fontSize: ".85rem",
-                      border: exportMode ? "2px solid #6366f1" : "1.5px solid #e2e8f0",
-                      background: exportMode ? "rgba(99,102,241,.08)" : "#fff",
-                      color: exportMode ? "#6366f1" : "#475569",
+                      border: exportMode ? "2px solid #1e3a6e" : "1.5px solid #e2e8f0",
+                      background: exportMode ? "rgba(30, 58, 110,.08)" : "#fff",
+                      color: exportMode ? "#1e3a6e" : "#475569",
                     }}>
                     <Globe size={16} aria-hidden="true" /> Exportation
                   </button>
@@ -5943,14 +5943,14 @@ export default function VendorDashboard() {
                           placeholder="Côte d'Ivoire, Sénégal…" />
                         <datalist id="dl-export-avail">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
                         <button type="button" onClick={addExportAvail}
-                          style={{ padding: "8px 14px", background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
+                          style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
                       </div>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                         {exportForm.availableIn.map((c) => (
-                          <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(99,102,241,.1)", color: "#6366f1", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
+                          <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(30, 58, 110,.1)", color: "#1e3a6e", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
                             {getCountryFlag(c)} {c}
                             <button onClick={() => setExportForm((p) => ({ ...p, availableIn: p.availableIn.filter((x) => x !== c) }))}
-                              style={{ background: "none", border: "none", cursor: "pointer", color: "#6366f1", padding: 0, lineHeight: 1 }}>×</button>
+                              style={{ background: "none", border: "none", cursor: "pointer", color: "#1e3a6e", padding: 0, lineHeight: 1 }}>×</button>
                           </span>
                         ))}
                       </div>

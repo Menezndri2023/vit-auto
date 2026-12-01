@@ -26,7 +26,7 @@ const STATUS_CFG = {
   pending:  { label: "En attente", color: "#f59e0b", bg: "#fffbeb" },
   approved: { label: "Publiée",    color: "#10b981", bg: "#ecfdf5" },
   rejected: { label: "Refusée",    color: "#ef4444", bg: "#fef2f2" },
-  sold:     { label: "Vendue",     color: "#6366f1", bg: "#f0f4ff" },
+  sold:     { label: "Vendue",     color: "#1e3a6e", bg: "#f0f4ff" },
   archived: { label: "Archivée",   color: "#64748b", bg: "#f8fafc" },
 };
 
@@ -341,7 +341,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
                       ? f.acceptedPaymentMethods.filter((x) => x !== pm.value)
                       : [...f.acceptedPaymentMethods, pm.value])}
                     className={styles.tag}
-                    style={active ? { background: "#6366f1", color: "#fff" } : { background: "#f1f5f9", color: "#475569" }}>
+                    style={active ? { background: "#1e3a6e", color: "#fff" } : { background: "#f1f5f9", color: "#475569" }}>
                     {pm.label}
                   </button>
                 );
@@ -434,15 +434,15 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
 const TX_STATUS_CFG = {
   reserved:             { label: "Réservé",            color: "#2563eb", bg: "#eff6ff" },
   confirmed:            { label: "Confirmé",            color: "#059669", bg: "#ecfdf5" },
-  in_discussion:        { label: "En discussion",       color: "#6366f1", bg: "#f0f4ff" },
+  in_discussion:        { label: "En discussion",       color: "#1e3a6e", bg: "#f0f4ff" },
   inspection_requested: { label: "Inspection demandée", color: "#d97706", bg: "#fffbeb" },
   inspection_done:      { label: "Inspection terminée", color: "#059669", bg: "#ecfdf5" },
-  offer_sent:           { label: "Offre envoyée",       color: "#9333ea", bg: "#fdf4ff" },
-  offer_accepted:       { label: "Offre acceptée",      color: "#9333ea", bg: "#fdf4ff" },
+  offer_sent:           { label: "Offre envoyée",       color: "#1e3a6e", bg: "#fdf4ff" },
+  offer_accepted:       { label: "Offre acceptée",      color: "#1e3a6e", bg: "#fdf4ff" },
   payment_pending:      { label: "Paiement en attente", color: "#ea580c", bg: "#fff7ed" },
   payment_submitted:    { label: "Paiement à vérifier",  color: "#d97706", bg: "#fffbeb" },
   in_escrow:            { label: "Paiement confirmé",     color: "#059669", bg: "#ecfdf5" },
-  preparing:            { label: "Préparation export",  color: "#6366f1", bg: "#f0f4ff" },
+  preparing:            { label: "Préparation export",  color: "#1e3a6e", bg: "#f0f4ff" },
   shipped:              { label: "Expédié",             color: "#2563eb", bg: "#eff6ff" },
   in_transit:           { label: "En transit",          color: "#2563eb", bg: "#eff6ff" },
   delivered:            { label: "Livré",               color: "#059669", bg: "#ecfdf5" },
@@ -526,7 +526,7 @@ export default function ImporterDashboard() {
   const stats = [
     { icon: "📢", label: "Annonces",          value: listings.length },
     { icon: "✅", label: "Publiées",          value: listings.filter((l) => l.status === "approved").length, color: "#10b981" },
-    { icon: "📋", label: "Transactions",      value: transactions.length, color: "#6366f1" },
+    { icon: "📋", label: "Transactions",      value: transactions.length, color: "#1e3a6e" },
     { icon: "🔴", label: "À traiter",         value: transactions.filter((t) => ["reserved", "in_escrow", "preparing"].includes(t.status)).length, color: "#ef4444" },
   ];
 

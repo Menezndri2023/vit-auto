@@ -54,7 +54,7 @@ const ZONES = [
   },
   {
     flag: "🌐", nameKey: "ie.zone.mg.name", descKey: "ie.zone.mg.desc",
-    color: "#8b5cf6", bg: "rgba(139,92,246,.09)",
+    color: "#33508f", bg: "rgba(51, 80, 143,.09)",
     tags: ["country.ma", "country.dz", "country.tn", "country.mr"],
   },
 ];
@@ -86,8 +86,8 @@ const PACKS = [
     items: ["ie.svc.proInspection", "ie.svc.fullLogistics", "ie.svc.prioritySupport", "ie.svc.negotiation"],
   },
   {
-    name: "Platinum", priceUSD: 1790, color: "#6366f1",
-    accent: "rgba(99,102,241,.10)", border: "rgba(99,102,241,.35)",
+    name: "Platinum", priceUSD: 1790, color: "#1e3a6e",
+    accent: "rgba(30, 58, 110,.10)", border: "rgba(30, 58, 110,.35)",
     inherits: "Gold",
     items: ["ie.svc.fullFile", "ie.svc.customs", "ie.svc.deliveryCoord", "ie.svc.advisor"],
   },
@@ -390,7 +390,7 @@ const ImportExport = () => {
   // Outils export réellement livrés, par palier — lus dans la même table que
   // /plans, pour que les deux pages ne puissent pas diverger.
   const PALIERS_EXPORT = [
-    { plan: "individuel_plus", nom: LIBELLE_PLAN.individuel_plus, prix: pricing.subscriptions?.individuel_plus?.priceUSD, couleur: "#6366f1" },
+    { plan: "individuel_plus", nom: LIBELLE_PLAN.individuel_plus, prix: pricing.subscriptions?.individuel_plus?.priceUSD, couleur: "#1e3a6e" },
     { plan: "business",        nom: LIBELLE_PLAN.business,        prix: pricing.subscriptions?.business?.priceUSD,        couleur: "#f59e0b" },
     { plan: "exportateur",     nom: LIBELLE_PLAN.exportateur,     prix: pricing.subscriptions?.exportateur?.priceUSD,     couleur: "#0ea5e9" },
     // Entreprise reste à devis manuel (pas de self-service, voir
@@ -484,7 +484,7 @@ const ImportExport = () => {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 18 }}>
           {[
-            { ancre: "#importateur", icone: "📥", titre: t("ie.doorImport"), desc: t("ie.doorImportDesc"), qui: t("ie.doorImportWho"), couleur: "#6366f1", fond: "rgba(99,102,241,.06)" },
+            { ancre: "#importateur", icone: "📥", titre: t("ie.doorImport"), desc: t("ie.doorImportDesc"), qui: t("ie.doorImportWho"), couleur: "#1e3a6e", fond: "rgba(30, 58, 110,.06)" },
             { ancre: "#exportateur", icone: "📤", titre: t("ie.doorExport"), desc: t("ie.doorExportDesc"), qui: t("ie.doorExportWho"), couleur: "#0ea5e9", fond: "rgba(14,165,233,.06)" },
           ].map((porte) => (
             <a key={porte.ancre} href={porte.ancre}

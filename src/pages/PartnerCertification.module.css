@@ -7,7 +7,7 @@
   --cert-blue:    #1e3a6e;
   --cert-gold:    #f59e0b;
   --cert-green:   #059669;
-  --cert-purple:  #6366f1;
+  --cert-purple:  #1e3a6e;
   --cert-red:     #dc2626;
   --cert-text:    #0f172a;
   --cert-sub:     #64748b;
@@ -186,8 +186,8 @@
 .levelBtn:hover { background: #f8fafc; }
 
 .levelBtnActive {
-  background: linear-gradient(90deg, rgba(99,102,241,.08) 0%, transparent 100%) !important;
-  border-left: 3px solid var(--lv-color, #6366f1);
+  background: linear-gradient(90deg, rgba(30, 58, 110,.08) 0%, transparent 100%) !important;
+  border-left: 3px solid var(--lv-color, #1e3a6e);
 }
 .levelBtnApproved .lvIcon { opacity: 1; }
 
@@ -313,7 +313,7 @@
 .input:focus {
   outline: none;
   border-color: var(--cert-purple);
-  box-shadow: 0 0 0 3px rgba(99,102,241,.12);
+  box-shadow: 0 0 0 3px rgba(30, 58, 110,.12);
   background: #fff;
 }
 
@@ -358,7 +358,7 @@
   transition: border-color .2s, background .2s;
   text-align: left;
 }
-.fileBtn:hover { border-color: var(--cert-purple); background: #f5f3ff; }
+.fileBtn:hover { border-color: var(--cert-purple); background: #f4f6fb; }
 
 /* ── Multi-checkbox chips ──────────────────────────────────── */
 .multiCheck { margin-bottom: 18px; }
@@ -375,7 +375,7 @@
 }
 .chipActive {
   border-color: var(--cert-purple);
-  background: #ede9fe;
+  background: #eef1f8;
   color: var(--cert-purple);
   font-weight: 600;
 }
@@ -449,7 +449,7 @@
   transition: all .15s;
   background: #fafbfc;
 }
-.exportDocCard:hover { border-color: var(--cert-purple); background: #f5f3ff; }
+.exportDocCard:hover { border-color: var(--cert-purple); background: #f4f6fb; }
 .exportDocActive {
   border-color: var(--cert-green) !important;
   background: #d1fae5 !important;
@@ -549,12 +549,12 @@
   background: #fafbfc;
 }
 @media (hover: hover) {
-  .badgeCard:hover { border-color: var(--badge-color, #6366f1); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.09); }
+  .badgeCard:hover { border-color: var(--badge-color, #1e3a6e); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.09); }
 }
 .badgeCardActive {
-  border-color: var(--badge-color, #6366f1) !important;
+  border-color: var(--badge-color, #1e3a6e) !important;
   background: var(--cert-card) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--badge-color, #6366f1) 18%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--badge-color, #1e3a6e) 18%, transparent) !important;
 }
 .badgeCardIcon  { display: block; font-size: 2.5rem; margin-bottom: 10px; }
 .badgeCardLabel { font-size: 0.95rem; font-weight: 800; color: var(--cert-text); margin: 0 0 6px; }
@@ -566,8 +566,8 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: .06em;
-  color: var(--badge-color, #6366f1);
-  background: color-mix(in srgb, var(--badge-color, #6366f1) 12%, white);
+  color: var(--badge-color, #1e3a6e);
+  background: color-mix(in srgb, var(--badge-color, #1e3a6e) 12%, white);
   padding: 3px 10px;
   border-radius: 20px;
 }

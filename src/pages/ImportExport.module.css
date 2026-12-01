@@ -26,7 +26,7 @@
 .heroBubble2 {
   position: absolute; bottom: -80px; left: -60px;
   width: 260px; height: 260px; border-radius: 50%;
-  border: 50px solid rgba(99,102,241,.06); pointer-events: none;
+  border: 50px solid rgba(30, 58, 110,.06); pointer-events: none;
 }
 
 .heroGlobe {
@@ -36,7 +36,7 @@
   border: 1.5px solid rgba(255,255,255,.04);
   background:
     radial-gradient(ellipse at 30% 40%, rgba(255,77,45,.06) 0%, transparent 60%),
-    radial-gradient(ellipse at 70% 60%, rgba(99,102,241,.05) 0%, transparent 60%);
+    radial-gradient(ellipse at 70% 60%, rgba(30, 58, 110,.05) 0%, transparent 60%);
   pointer-events: none;
   opacity: .6;
 }

@@ -501,7 +501,7 @@ export default function KYC() {
         <div className={styles.heroProgress}>
           <svg viewBox="0 0 44 44" className={styles.heroProgressCircle}>
             <circle cx="22" cy="22" r="18" fill="none" stroke="#e2e8f0" strokeWidth="4"/>
-            <circle cx="22" cy="22" r="18" fill="none" stroke="#6366f1" strokeWidth="4"
+            <circle cx="22" cy="22" r="18" fill="none" stroke="#1e3a6e" strokeWidth="4"
               strokeDasharray={`${(completedCount / TOTAL_STEPS) * 113} 113`}
               strokeLinecap="round" transform="rotate(-90 22 22)"/>
           </svg>

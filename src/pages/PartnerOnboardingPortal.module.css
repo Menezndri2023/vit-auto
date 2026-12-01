@@ -190,7 +190,7 @@
   padding: 1.2rem 2rem;
   flex-wrap: wrap;
 }
-.signingBanner { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; }
+.signingBanner { background: linear-gradient(135deg, #1e3a6e, #0f1b3f); color: white; }
 .signingBannerAccord { background: linear-gradient(135deg, #059669, #047857); color: white; }
 .signingBannerText { display: flex; flex-direction: column; gap: .3rem; }
 .signingBannerText strong { font-size: 1rem; }
@@ -593,7 +593,7 @@
 
 .btnSign {
   padding: .65rem 1.4rem;
-  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  background: linear-gradient(135deg, #1e3a6e, #0f1b3f);
   color: white;
   border: none;
   border-radius: 10px;
@@ -604,7 +604,7 @@
   white-space: nowrap;
 }
 @media (hover: hover) {
-  .btnSign:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(124,58,237,.3); }
+  .btnSign:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(30, 58, 110,.3); }
 }
 .btnSign:disabled { opacity: .5; cursor: not-allowed; }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Ship } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import styles from "./Auth.module.css";
 
@@ -47,7 +48,7 @@ export default function TransitInscription() {
     <div className={styles.page}>
       <div className={styles.card}>
         <div className={styles.logo}>
-          <div className={styles.logoIcon}>🚢</div>
+          <div className={styles.logoIcon}><Ship size={26} aria-hidden="true" /></div>
           <h1>Zone Transit VIT AUTO</h1>
           <p>Espace des transitaires, commissionnaires en douane et inspecteurs partenaires de VIT AUTO.</p>
         </div>

@@ -26,7 +26,7 @@ export default function ChauffeursSection({
           { icon:<IdCard size={16} aria-hidden="true" />, label:"En attente validation", value: pendingDrivers,                                                  color:"#f59e0b" },
           { icon:<CheckCircle2 size={16} aria-hidden="true" />,   label:"Chauffeurs actifs",      value: activeDrivers.length,       color:"#10b981" },
           { icon:<Car size={16} aria-hidden="true" />,   label:"Missions terminées",     value: bookings.filter(b=>b.type==="chauffeur"&&b.status==="completed").length, color:"#3b82f6" },
-          { icon:<Banknote size={16} aria-hidden="true" />,   label:"Revenue chauffeurs",     value: fmtUSD(bookings.filter(b=>b.type==="chauffeur"&&b.status==="completed").reduce((s,b)=>s+(b.montantTotal||0),0)), color:"#6366f1" },
+          { icon:<Banknote size={16} aria-hidden="true" />,   label:"Revenue chauffeurs",     value: fmtUSD(bookings.filter(b=>b.type==="chauffeur"&&b.status==="completed").reduce((s,b)=>s+(b.montantTotal||0),0)), color:"#1e3a6e" },
         ].map(k => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
 
@@ -53,7 +53,7 @@ export default function ChauffeursSection({
                         </div>
                       </div>
                     </td>
-                    <td><Badge label={d.disponibilite||"—"} color="#8b5cf6" bg="#f5f3ff" /></td>
+                    <td><Badge label={d.disponibilite||"—"} color="#33508f" bg="#f4f6fb" /></td>
                     <td className={styles.tdPrice}>{d.tarif?`${fmtUSD(d.tarif)}/j`:"—"}</td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{d.zone||d.ville||"—"}</td>
                     <td>

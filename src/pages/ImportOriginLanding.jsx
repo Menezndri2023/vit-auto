@@ -125,7 +125,7 @@ export default function ImportOriginLanding() {
       ) : annonces.length === 0 ? (
         <p style={{ color: "#64748b" }}>
           {t("origine.noStock", { pays: nomPays })}{" "}
-          <Link to="/import-export/listings" style={{ color: "#4338ca", fontWeight: 700 }}>{t("origine.allOrigins")}</Link>.
+          <Link to="/import-export/listings" style={{ color: "#0f1b3f", fontWeight: 700 }}>{t("origine.allOrigins")}</Link>.
         </p>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16 }}>

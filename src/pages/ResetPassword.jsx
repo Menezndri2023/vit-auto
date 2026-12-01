@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LockKeyhole } from "lucide-react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import styles from "./Auth.module.css";
 
@@ -75,7 +76,7 @@ const ResetPassword = () => {
         ) : (
           <>
             <div className={styles.logo}>
-              <div className={styles.logoIcon}>🔒</div>
+              <div className={styles.logoIcon}><LockKeyhole size={26} aria-hidden="true" /></div>
               <h1>Nouveau mot de passe</h1>
               <p>Choisissez un mot de passe sécurisé d'au moins 8 caractères.</p>
             </div>

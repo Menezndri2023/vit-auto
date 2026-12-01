@@ -176,7 +176,7 @@ export default function PartnerShowroomPublic() {
             </span>
           )}
           {trust.overall >= 85 && (
-            <span style={{ background:"linear-gradient(135deg,#7c3aed,#a855f7)", color:"#fff", padding:"5px 12px", borderRadius:999, fontSize:".75rem", fontWeight:800 }}>
+            <span style={{ background:"linear-gradient(135deg,#1e3a6e,#33508f)", color:"#fff", padding:"5px 12px", borderRadius:999, fontSize:".75rem", fontWeight:800 }}>
               🏆 PREMIUM EXPORTER
             </span>
           )}

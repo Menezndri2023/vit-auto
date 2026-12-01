@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import styles from "./Auth.module.css";
 
@@ -62,7 +63,7 @@ const ForgotPassword = () => {
         ) : (
           <>
             <div className={styles.logo}>
-              <div className={styles.logoIcon}>🔑</div>
+              <div className={styles.logoIcon}><KeyRound size={26} aria-hidden="true" /></div>
               <h1>Mot de passe oublié</h1>
               <p>{smsDispo
                 ? "Saisissez votre adresse e-mail (lien de réinitialisation) ou, si votre compte n'en a pas, votre numéro de téléphone (code SMS)."

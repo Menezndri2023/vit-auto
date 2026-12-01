@@ -20,7 +20,7 @@ export default function KycSection({
           <p className={styles.uiSousTitre}>Examinez et validez les dossiers d'identité soumis par les utilisateurs.</p>
         </div>
         <button
-          style={{ padding: "8px 16px", borderRadius: 10, background: "#6366f1", color: "#fff", border: "none", fontWeight: 700, fontSize: ".85rem", cursor: "pointer" }}
+          style={{ padding: "8px 16px", borderRadius: 10, background: "#1e3a6e", color: "#fff", border: "none", fontWeight: 700, fontSize: ".85rem", cursor: "pointer" }}
           onClick={() => loadKycList(kycFilter)}
         >
           <RefreshCw size={16} aria-hidden="true" /> Actualiser
@@ -51,8 +51,8 @@ export default function KycSection({
             style={{
               padding: "6px 14px", borderRadius: 20, border: "1.5px solid",
               fontSize: ".82rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
-              borderColor: kycFilter === v ? "#6366f1" : "#e2e8f0",
-              background:  kycFilter === v ? "#6366f1" : "#f8fafc",
+              borderColor: kycFilter === v ? "#1e3a6e" : "#e2e8f0",
+              background:  kycFilter === v ? "#1e3a6e" : "#f8fafc",
               color:       kycFilter === v ? "#fff"    : "#64748b",
             }}
             onClick={() => setKycFilter(v)}
@@ -147,7 +147,7 @@ export default function KycSection({
                     <Shield size={16} aria-hidden="true" />
                   </button>
                   <button
-                    style={{ padding: "8px 18px", borderRadius: 10, background: "#6366f1", color: "#fff", border: "none", fontWeight: 700, fontSize: ".85rem", cursor: "pointer", whiteSpace: "nowrap" }}
+                    style={{ padding: "8px 18px", borderRadius: 10, background: "#1e3a6e", color: "#fff", border: "none", fontWeight: 700, fontSize: ".85rem", cursor: "pointer", whiteSpace: "nowrap" }}
                     onClick={() => openKycDetail(u)}
                   >
                     Examiner →
@@ -174,7 +174,7 @@ export default function KycSection({
             {kycList.length} affichés sur {kycTotal} au total
           </p>
           <button onClick={loadMoreKyc}
-            style={{ padding: "8px 20px", borderRadius: 10, border: "1.5px solid #6366f1", background: "#fff", color: "#6366f1", fontWeight: 700, fontSize: ".85rem", cursor: "pointer" }}>
+            style={{ padding: "8px 20px", borderRadius: 10, border: "1.5px solid #1e3a6e", background: "#fff", color: "#1e3a6e", fontWeight: 700, fontSize: ".85rem", cursor: "pointer" }}>
             Charger plus
           </button>
         </div>
@@ -187,7 +187,7 @@ export default function KycSection({
             onClick={(e) => e.stopPropagation()}>
 
             {/* Header modal KYC */}
-            <div style={{ background: "linear-gradient(135deg,#1e3a8a,#4f46e5)", borderRadius: "20px 20px 0 0", padding: "20px 24px", color: "#fff" }}>
+            <div style={{ background: "linear-gradient(135deg,#1e3a8a,#0f1b3f)", borderRadius: "20px 20px 0 0", padding: "20px 24px", color: "#fff" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                   {kycDetailUser.profilePhoto
@@ -211,7 +211,7 @@ export default function KycSection({
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 10, marginBottom: 16 }}>
                 {[
                   { l: "Score KYC",      v: `${kycDetailUser.kycScore ?? 0}/100`,      color: (kycDetailUser.kycScore ?? 0) >= 70 ? "#16a34a" : "#ef4444" },
-                  { l: "OCR Confiance",  v: `${kycDetailUser.kycOcrData?.ocrConfidence ?? 0}%`, color: "#6366f1" },
+                  { l: "OCR Confiance",  v: `${kycDetailUser.kycOcrData?.ocrConfidence ?? 0}%`, color: "#1e3a6e" },
                   { l: "Face match",     v: kycDetailUser.kycFaceMatchScore !== null ? `${kycDetailUser.kycFaceMatchScore}%` : "—", color: "#f59e0b" },
                   { l: "Badge KYC",      v: kycDetailUser.kycBadge || "—",              color: "#0f1b3f" },
                 ].map(({ l, v, color }) => (
@@ -240,7 +240,7 @@ export default function KycSection({
 
               {/* Données OCR */}
               {kycDetailUser.kycOcrData && (
-                <div style={{ background: "#f5f3ff", border: "1.5px solid #c4b5fd", borderRadius: 10, padding: "12px 16px", marginBottom: 14, fontSize: ".86rem", color: "#3730a3" }}>
+                <div style={{ background: "#f4f6fb", border: "1.5px solid #9fb0d4", borderRadius: 10, padding: "12px 16px", marginBottom: 14, fontSize: ".86rem", color: "#0f1b3f" }}>
                   <strong style={{ display: "block", marginBottom: 8 }}><FileText size={16} aria-hidden="true" /> Données OCR du document</strong>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 16px" }}>
                     {kycDetailUser.kycOcrData.firstName      && <div><span style={{ opacity: .7 }}>Prénom </span><strong>{kycDetailUser.kycOcrData.firstName}</strong></div>}
@@ -378,7 +378,7 @@ export default function KycSection({
                   <p style={{ fontSize: ".85rem", color: kycReviewMsg.startsWith("") ? "#059669" : "#dc2626", fontWeight: 600, marginBottom: 10 }}>{kycReviewMsg}</p>
                 )}
                 <button
-                  style={{ width: "100%", padding: "12px", borderRadius: 10, background: kycReviewLoading ? "#94a3b8" : "#6366f1", color: "#fff", border: "none", fontWeight: 800, fontSize: ".95rem", cursor: kycReviewLoading ? "not-allowed" : "pointer", fontFamily: "inherit" }}
+                  style={{ width: "100%", padding: "12px", borderRadius: 10, background: kycReviewLoading ? "#94a3b8" : "#1e3a6e", color: "#fff", border: "none", fontWeight: 800, fontSize: ".95rem", cursor: kycReviewLoading ? "not-allowed" : "pointer", fontFamily: "inherit" }}
                   onClick={() => handleKycReview(kycDetailUser._id)} disabled={kycReviewLoading}
                 >
                   {kycReviewLoading ? "Enregistrement…" : "Valider la décision"}

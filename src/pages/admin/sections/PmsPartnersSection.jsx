@@ -21,11 +21,11 @@ export default function PmsPartnersSection({
       {/* KPIs */}
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))", gap:12, marginBottom:"1.5rem" }}>
         {[
-          { icon:<Store size={16} aria-hidden="true" />, label:"Showrooms total",  value: pmsStats?.totalShowrooms  || 0, color:"#6366f1" },
+          { icon:<Store size={16} aria-hidden="true" />, label:"Showrooms total",  value: pmsStats?.totalShowrooms  || 0, color:"#1e3a6e" },
           { icon:<Globe size={16} aria-hidden="true" />, label:"Publiés",           value: pmsStats?.publishedShowrooms || 0, color:"#10b981" },
           { icon:<Target size={16} aria-hidden="true" />, label:"Leads total",       value: pmsStats?.totalLeads      || 0, color:"#3b82f6" },
           { icon:<Trophy size={16} aria-hidden="true" />, label:"Leads gagnés",      value: pmsStats?.wonLeads        || 0, color:"#059669" },
-          { icon:<FileText size={16} aria-hidden="true" />, label:"Devis total",       value: pmsStats?.totalQuotes     || 0, color:"#8b5cf6" },
+          { icon:<FileText size={16} aria-hidden="true" />, label:"Devis total",       value: pmsStats?.totalQuotes     || 0, color:"#33508f" },
           { icon:<CheckCircle2 size={16} aria-hidden="true" />, label:"Devis acceptés",    value: pmsStats?.acceptedQuotes  || 0, color:"#d97706" },
         ].map(k => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
@@ -38,8 +38,8 @@ export default function PmsPartnersSection({
           { v:"hidden",    l:"Non publiés" },
         ].map(f => (
           <button key={f.v} onClick={() => { setPmsFilter(f.v); }}
-            style={{ padding:"6px 14px", borderRadius:8, border:`2px solid ${pmsFilter===f.v?"#6366f1":"#e2e8f0"}`,
-              background: pmsFilter===f.v?"#6366f1":"#fff", color: pmsFilter===f.v?"#fff":"#374151",
+            style={{ padding:"6px 14px", borderRadius:8, border:`2px solid ${pmsFilter===f.v?"#1e3a6e":"#e2e8f0"}`,
+              background: pmsFilter===f.v?"#1e3a6e":"#fff", color: pmsFilter===f.v?"#fff":"#374151",
               fontWeight:700, fontSize:".8rem", cursor:"pointer" }}>
             {f.l}
           </button>
@@ -101,7 +101,7 @@ export default function PmsPartnersSection({
                     </td>
                     <td style={{ fontSize:".82rem", color:"#64748b" }}>{s.viewCount || 0}</td>
                     <td>
-                      {p.certificationBadge === "premium"   && <Badge label="Premium"   color="#7c3aed" bg="#ede9fe" />}
+                      {p.certificationBadge === "premium"   && <Badge label="Premium"   color="#1e3a6e" bg="#eef1f8" />}
                       {p.certificationBadge === "fondateur" && <Badge label="Fondateur" color="#d97706" bg="#fef3c7" />}
                       {p.certificationBadge === "verifie"   && <Badge label="🟢 Vérifié"  color="#16a34a" bg="#dcfce7" />}
                       {!p.certificationBadge && <span style={{ color:"#cbd5e1", fontSize:".75rem" }}>—</span>}

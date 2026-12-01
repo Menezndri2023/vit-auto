@@ -38,7 +38,7 @@
 .headerActions { display: flex; gap: 10px; flex-wrap: wrap; }
 .importBtn {
   display: inline-flex; align-items: center; justify-content: center;
-  padding: 11px 20px; background: #6366f1; color: #fff; border-radius: 10px;
+  padding: 11px 20px; background: #1e3a6e; color: #fff; border-radius: 10px;
   font-weight: 700; text-decoration: none; font-size: .88rem; white-space: nowrap;
 }
 .newBtn {
@@ -377,7 +377,7 @@
 }
 
 .boostBtn {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: linear-gradient(135deg, #1e3a6e, #0f1b3f);
   color: #fff;
   border: none;
   padding: 7px 14px;
@@ -386,10 +386,10 @@
   font-weight: 700;
   cursor: pointer;
   transition: all .18s;
-  box-shadow: 0 2px 8px rgba(99,102,241,.30);
+  box-shadow: 0 2px 8px rgba(30, 58, 110,.30);
 }
 @media (hover: hover) {
-  .boostBtn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(99,102,241,.40); }
+  .boostBtn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(30, 58, 110,.40); }
 }
 
 .deleteBtn {
@@ -461,8 +461,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  background: rgba(99,102,241,.06);
-  border: 1.5px solid rgba(99,102,241,.18);
+  background: rgba(30, 58, 110,.06);
+  border: 1.5px solid rgba(30, 58, 110,.18);
   border-radius: 12px;
   padding: 14px 18px;
   font-size: .85rem;
@@ -688,7 +688,7 @@
 .newBtn, .boostBtn, .deleteBtn, .errorTag { display: inline-flex; align-items: center; gap: 6px; }
 .importBtn { gap: 7px; }
 .boostTitle { display: flex; align-items: center; gap: 8px; color: #0f1b3f; }
-.boostTitle svg { color: #6366f1; }
+.boostTitle svg { color: #1e3a6e; }
 .kpiIcon { display: inline-flex; color: #64748b; }
 .searchIcon { display: inline-flex; color: #94a3b8; }
 .rejectAlert > svg { color: #d97706; flex-shrink: 0; margin-top: 1px; }

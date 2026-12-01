@@ -37,7 +37,7 @@
 .headerLeft  { display: flex; align-items: center; gap: 14px; }
 .headerAvatar {
   width: 46px; height: 46px; border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: linear-gradient(135deg, #1e3a6e, #33508f);
   display: flex; align-items: center; justify-content: center;
   font-size: 1.3rem; font-weight: 800; color: #fff; flex-shrink: 0;
 }
@@ -55,7 +55,7 @@
 .headerLinkPro:hover { background: rgba(255,255,255,.08); }
 .headerTitle { font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0 0 2px; }
 .headerSub   { font-size: .85rem; color: #94a3b8; margin: 0; }
-.headerSub strong { color: #c7d2fe; }
+.headerSub strong { color: #c9d3e8; }
 .headerRight { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .alertBadge  {
   background: #ef4444; color: #fff; border: none; border-radius: 99px; padding: 6px 14px;
@@ -76,10 +76,10 @@
 .refreshBtn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ── Plan banner ──────────────────────────────────────────────── */
-.proBanner  { background: linear-gradient(135deg,#312e81,#4f46e5); color: #c7d2fe; padding: 10px 28px; display: flex; align-items: center; gap: 12px; font-size: .88rem; }
+.proBanner  { background: linear-gradient(135deg,#0f1b3f,#0f1b3f); color: #c9d3e8; padding: 10px 28px; display: flex; align-items: center; gap: 12px; font-size: .88rem; }
 .freeBanner { background: #1e293b; color: #94a3b8; padding: 10px 28px; display: flex; align-items: center; gap: 12px; font-size: .88rem; }
 .planBadge  { background: rgba(255,255,255,.15); padding: 2px 12px; border-radius: 99px; font-size: .78rem; font-weight: 700; color: #fff; white-space: nowrap; }
-.upgradeLink { margin-left: auto; color: #a5b4fc; font-weight: 700; text-decoration: none; }
+.upgradeLink { margin-left: auto; color: #9fb0d4; font-weight: 700; text-decoration: none; }
 .upgradeLink:hover { color: #fff; }
 
 /* ── Navigation ───────────────────────────────────────────────── */
@@ -107,7 +107,11 @@
 .kpiGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
 .kpiCard {
   background: var(--vd-card); border-radius: var(--vd-radius);
-  border: 1.5px solid var(--vd-border); border-top: 4px solid transparent;
+  border: 1px solid var(--vd-border);
+  /* Refonte 2026-12-01 : plus de bordure supérieure colorée (arc-en-ciel) —
+     la couleur reste dans la pastille d'icône. !important : la couleur était
+     posée en ligne sur chaque carte (VendorDashboard.jsx). */
+  border-top: 1px solid var(--vd-border) !important;
   padding: 16px; display: flex; align-items: center; gap: 12px;
   box-shadow: var(--vd-shadow); transition: transform .15s;
 }
@@ -137,13 +141,13 @@
 .dashSectionHeader { padding: 14px 18px; border-bottom: 1.5px solid var(--vd-border); display: flex; align-items: center; justify-content: space-between; }
 .dashSectionHeader h3 { margin: 0; font-size: .95rem; font-weight: 700; color: var(--vd-text); }
 .viewAllBtn { background: transparent; border: none; color: var(--vd-primary); font-size: .82rem; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
-.viewAllBtn:hover { background: #eef2ff; }
+.viewAllBtn:hover { background: #eef1f8; }
 .miniOrderRow { padding: 12px 18px; border-bottom: 1px solid var(--vd-border); display: flex; align-items: center; gap: 10px; cursor: pointer; transition: background .12s; }
 .miniOrderRow:last-child { border-bottom: none; }
 .miniOrderRow:hover { background: var(--vd-bg); }
 .miniOrderDot    { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .miniOrderMain   { flex: 1; display: flex; align-items: center; gap: 10px; }
-.miniOrderRef    { font-size: .78rem; font-weight: 700; color: #6366f1; font-family: monospace; }
+.miniOrderRef    { font-size: .78rem; font-weight: 700; color: #1e3a6e; font-family: monospace; }
 .miniOrderClient { font-size: .85rem; font-weight: 600; color: var(--vd-text); }
 .miniOrderRight  { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .miniOrderStatus { font-size: .72rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
@@ -190,19 +194,19 @@
 .orderProgressFill { height: 100%; border-radius: 0; transition: width .4s; }
 .orderCardHeader   { padding: 14px 18px 0; display: flex; align-items: center; justify-content: space-between; }
 .orderCardRef      { display: flex; align-items: center; gap: 8px; }
-.orderRefCode      { font-family: monospace; font-size: .85rem; font-weight: 800; color: #6366f1; }
-.orderTypePill     { background: #eef2ff; color: #6366f1; font-size: .72rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+.orderRefCode      { font-family: monospace; font-size: .85rem; font-weight: 800; color: #1e3a6e; }
+.orderTypePill     { background: #eef1f8; color: #1e3a6e; font-size: .72rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
 .orderStatusBadge  { font-size: .78rem; font-weight: 700; padding: 4px 12px; border-radius: 99px; }
 .orderCardBody     { padding: 12px 18px; }
 .orderCardVehicle  { font-size: 1rem; font-weight: 800; color: var(--vd-text); margin-bottom: 10px; }
 .orderClientRow    { display: flex; align-items: center; gap: 10px; background: var(--vd-bg); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
-.orderClientAvatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: .95rem; font-weight: 800; color: #fff; flex-shrink: 0; }
+.orderClientAvatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #1e3a6e, #33508f); display: flex; align-items: center; justify-content: center; font-size: .95rem; font-weight: 800; color: #fff; flex-shrink: 0; }
 .orderClientInfo   { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .orderClientInfo strong { font-size: .9rem; color: var(--vd-text); }
 .orderKycBadge     { font-size: .72rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; width: fit-content; }
 .orderClientContacts { display: flex; gap: 6px; }
 .contactBtn        { width: 30px; height: 30px; border-radius: 8px; background: var(--vd-card); border: 1.5px solid var(--vd-border); display: flex; align-items: center; justify-content: center; font-size: 1rem; text-decoration: none; transition: background .15s; }
-.contactBtn:hover  { background: #eef2ff; }
+.contactBtn:hover  { background: #eef1f8; }
 .orderCardDetails  { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
 .orderDetailItem   { display: flex; align-items: flex-start; gap: 8px; font-size: .83rem; color: var(--vd-sub); }
 .orderDetailItem span:first-child { flex-shrink: 0; }
@@ -241,7 +245,7 @@
 .vehicleTags     { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .vTag            { background: var(--vd-bg); border: 1px solid var(--vd-border); font-size: .72rem; font-weight: 600; padding: 2px 10px; border-radius: 99px; color: var(--vd-sub); }
 .vehiclePrice    { font-size: .9rem; font-weight: 700; color: var(--vd-text); margin-bottom: 8px; }
-.vehicleOrderCount { background: #eef2ff; color: var(--vd-primary); border: none; border-radius: 8px; padding: 5px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; font-family: inherit; width: 100%; margin-bottom: 4px; }
+.vehicleOrderCount { background: #eef1f8; color: var(--vd-primary); border: none; border-radius: 8px; padding: 5px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; font-family: inherit; width: 100%; margin-bottom: 4px; }
 .validErr        { font-size: .78rem; color: #dc2626; margin: 2px 12px; }
 .vehicleCardActions { padding: 10px 14px; border-top: 1.5px solid var(--vd-border); display: flex; gap: 6px; flex-wrap: wrap; }
 
@@ -264,7 +268,7 @@
 .txCard  { padding: 14px 18px; border-bottom: 1px solid var(--vd-border); }
 .txCard:last-child { border-bottom: none; }
 .txCardHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.txRef    { font-family: monospace; font-size: .82rem; font-weight: 800; color: #6366f1; }
+.txRef    { font-family: monospace; font-size: .82rem; font-weight: 800; color: #1e3a6e; }
 .txClient { font-size: .85rem; color: var(--vd-sub); margin-top: 2px; }
 .txStatus { font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
 .txBreakdown { background: var(--vd-bg); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
@@ -276,7 +280,7 @@
 .invoiceCard { padding: 14px 18px; border-bottom: 1px solid var(--vd-border); }
 .invoiceCard:last-child { border-bottom: none; }
 .invoiceCardHeader { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
-.invoiceRef    { font-family: monospace; font-size: .85rem; font-weight: 800; color: #6366f1; }
+.invoiceRef    { font-family: monospace; font-size: .85rem; font-weight: 800; color: #1e3a6e; }
 .invoicePeriod { font-size: .82rem; color: var(--vd-sub); margin-top: 2px; }
 .invoiceStatusBadge { font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
 .invoiceTotalRow { display: flex; justify-content: space-between; font-size: .9rem; font-weight: 700; color: var(--vd-text); margin-bottom: 6px; }
@@ -315,10 +319,10 @@
   position: sticky; top: 0; z-index: 10;
 }
 .modalHeaderLeft { flex: 1; }
-.modalRef     { font-family: monospace; font-size: .85rem; font-weight: 800; color: #a5b4fc; margin-bottom: 3px; }
+.modalRef     { font-family: monospace; font-size: .85rem; font-weight: 800; color: #9fb0d4; margin-bottom: 3px; }
 .modalVehicle { font-size: 1.2rem; font-weight: 900; color: #fff; margin-bottom: 8px; }
 .modalMeta    { display: flex; gap: 6px; flex-wrap: wrap; }
-.typePill   { background: rgba(255,255,255,.15); color: #e0e7ff; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+.typePill   { background: rgba(255,255,255,.15); color: #dfe5f2; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
 .statusPill { font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
 .kycPill    { font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
 .modalClose {
@@ -338,18 +342,18 @@
 
 /* Client */
 .clientAvatar   { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.avatarCircle   { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 800; color: #fff; flex-shrink: 0; }
-.avatarSelfie   { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #6366f1; flex-shrink: 0; }
+.avatarCircle   { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #1e3a6e, #33508f); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 800; color: #fff; flex-shrink: 0; }
+.avatarSelfie   { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #1e3a6e; flex-shrink: 0; }
 .clientName     { font-size: 1rem; font-weight: 800; color: var(--vd-text); }
 .kycBadgeLarge  { font-size: .75rem; font-weight: 700; padding: 3px 12px; border-radius: 99px; display: inline-block; margin-top: 4px; }
 .contactList    { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .contactItem    { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--vd-card); border: 1.5px solid var(--vd-border); border-radius: 9px; text-decoration: none; color: var(--vd-text); font-size: .83rem; transition: background .12s; }
-.contactItem:hover { background: #eef2ff; border-color: var(--vd-primary); }
+.contactItem:hover { background: #eef1f8; border-color: var(--vd-primary); }
 .contactIcon    { font-size: 1rem; flex-shrink: 0; }
-.contactAction  { margin-left: auto; font-size: .72rem; font-weight: 700; color: var(--vd-primary); padding: 2px 8px; background: #eef2ff; border-radius: 6px; }
-.docInfoBlock   { background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 10px; padding: 10px 12px; }
-.docInfoTitle   { font-size: .72rem; font-weight: 800; color: #7c3aed; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 7px; }
-.docInfoRow     { display: flex; justify-content: space-between; font-size: .82rem; padding: 3px 0; border-top: 1px solid #e9d5ff; }
+.contactAction  { margin-left: auto; font-size: .72rem; font-weight: 700; color: var(--vd-primary); padding: 2px 8px; background: #eef1f8; border-radius: 6px; }
+.docInfoBlock   { background: #f4f6fb; border: 1.5px solid #9fb0d4; border-radius: 10px; padding: 10px 12px; }
+.docInfoTitle   { font-size: .72rem; font-weight: 800; color: #1e3a6e; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 7px; }
+.docInfoRow     { display: flex; justify-content: space-between; font-size: .82rem; padding: 3px 0; border-top: 1px solid #d3dbec; }
 .docInfoRow:first-of-type { border-top: none; }
 .docInfoRow span { color: var(--vd-sub); }
 
@@ -376,7 +380,7 @@
 /* ── Carte d'identité intégrée ──────────────────────────────── */
 .idCardBlock   { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
 .idCardHeader  { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-.idCardBadge   { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #6366f1; background: #eef2ff; border-radius: 6px; padding: 2px 8px; }
+.idCardBadge   { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #1e3a6e; background: #eef1f8; border-radius: 6px; padding: 2px 8px; }
 .idCardNum     { font-family: monospace; font-size: .8rem; font-weight: 700; color: #0f172a; background: #f1f5f9; border-radius: 5px; padding: 2px 8px; }
 .idPhotosRow   { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .ellipsis      { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
@@ -434,11 +438,11 @@
 .contractActions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 .contractLinkLarge {
   display: inline-flex; align-items: center; gap: 8px;
-  background: #7c3aed; color: #fff; border-radius: 10px;
+  background: #1e3a6e; color: #fff; border-radius: 10px;
   padding: 10px 20px; font-size: .9rem; font-weight: 700; text-decoration: none;
   transition: background .15s;
 }
-.contractLinkLarge:hover { background: #6d28d9; }
+.contractLinkLarge:hover { background: #0f1b3f; }
 
 /* Finance */
 .finBreakdown { background: var(--vd-card); border: 1.5px solid var(--vd-border); border-radius: 10px; padding: 12px; margin-top: 6px; }
@@ -446,7 +450,7 @@
 .finRow       { display: flex; justify-content: space-between; font-size: .82rem; padding: 3px 0; }
 .finRowNet    { display: flex; justify-content: space-between; font-size: .95rem; font-weight: 800; color: #059669; padding: 8px 0 2px; border-top: 2px solid var(--vd-border); margin-top: 4px; }
 .optionsList  { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.optionTag    { background: #ede9fe; color: #7c3aed; font-size: .72rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+.optionTag    { background: #eef1f8; color: #1e3a6e; font-size: .72rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
 
 /* Pickup */
 .pickupBlock   { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -464,7 +468,7 @@
 .timeline { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
 .timelineStep { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 70px; position: relative; }
 .timelineDot  { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .95rem; color: #fff; font-weight: 700; z-index: 1; transition: background .2s; }
-.timelineCurrent .timelineDot { box-shadow: 0 0 0 4px rgba(99,102,241,.2); }
+.timelineCurrent .timelineDot { box-shadow: 0 0 0 4px rgba(30, 58, 110,.2); }
 .timelineFuture  .timelineDot { background: #e2e8f0 !important; color: var(--vd-sub); }
 .timelineLine { position: absolute; top: 18px; left: 50%; right: -50%; height: 3px; background: #e2e8f0; z-index: 0; }
 .timelineLineDone { background: #10b981; }
@@ -475,7 +479,7 @@
 .nextStepBtn:hover { background: var(--vd-primary-d); }
 .completedBanner { background: #d1fae5; color: #065f46; padding: 10px 14px; border-radius: 10px; font-size: .88rem; font-weight: 700; text-align: center; margin-bottom: 10px; }
 .workflowLinks { display: flex; gap: 10px; flex-wrap: wrap; }
-.contractLink  { display: inline-flex; align-items: center; gap: 6px; background: #eef2ff; color: var(--vd-primary); border: 1.5px solid #c7d2fe; border-radius: 9px; padding: 7px 14px; font-size: .82rem; font-weight: 700; text-decoration: none; }
+.contractLink  { display: inline-flex; align-items: center; gap: 6px; background: #eef1f8; color: var(--vd-primary); border: 1.5px solid #c9d3e8; border-radius: 9px; padding: 7px 14px; font-size: .82rem; font-weight: 700; text-decoration: none; }
 .cancelOrderBtn { background: #fee2e2; color: #dc2626; border: 1.5px solid #fca5a5; border-radius: 9px; padding: 7px 14px; font-size: .82rem; font-weight: 700; cursor: pointer; font-family: inherit; }
 
 /* Decision */

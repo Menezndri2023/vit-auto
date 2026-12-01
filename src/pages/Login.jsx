@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { VitAutoMark } from "../components/Logo/VitAutoLogo";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -148,7 +149,7 @@ const Login = () => {
     <div className={styles.page}>
       <div className={styles.card}>
         <div className={styles.logo}>
-          <div className={styles.logoIcon}>🚗</div>
+          <div className={`${styles.logoIcon} ${styles.logoMarque}`}><VitAutoMark height={30} variant="white" title="VIT AUTO" /></div>
           <h1>VIT AUTO</h1>
           <p>{t("auth.loginSubtitle")}</p>
         </div>

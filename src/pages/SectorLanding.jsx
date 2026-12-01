@@ -153,7 +153,7 @@ export default function SectorLanding({ mode = "activites" }) {
       {annonces.length === 0 ? (
         <p style={{ color: "#64748b" }}>
           {t("secteur.noListing")}{" "}
-          <Link to={mode === "pieces" ? "/catalogue?mode=Pieces" : "/catalogue?mode=Autres"} style={{ color: "#4338ca", fontWeight: 700 }}>{t("secteur.browse")}</Link>.
+          <Link to={mode === "pieces" ? "/catalogue?mode=Pieces" : "/catalogue?mode=Autres"} style={{ color: "#0f1b3f", fontWeight: 700 }}>{t("secteur.browse")}</Link>.
         </p>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 18 }}>

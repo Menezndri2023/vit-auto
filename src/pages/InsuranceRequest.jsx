@@ -130,7 +130,7 @@ export default function InsuranceRequest() {
                             {r.isPaid && (
                               <button
                                 type="button"
-                                style={{ marginLeft: 10, background: "none", border: "none", color: "#6366f1", cursor: "pointer", textDecoration: "underline", fontSize: ".82rem" }}
+                                style={{ marginLeft: 10, background: "none", border: "none", color: "#1e3a6e", cursor: "pointer", textDecoration: "underline", fontSize: ".82rem" }}
                                 onClick={async () => {
                                   const res = await fetch(`/api/insurance/${r._id}/receipt`, { headers: { Authorization: `Bearer ${token}` } });
                                   if (!res.ok) return;

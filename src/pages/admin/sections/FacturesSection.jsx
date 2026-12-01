@@ -10,7 +10,7 @@ const STATUTS = {
   partially_paid: { l: "Partiellement réglée", c: "#d97706", bg: "#fef3c7" },
   overdue: { l: "En retard", c: "#dc2626", bg: "#fef2f2" },
   paid: { l: "Payée", c: "#10b981", bg: "#dcfce7" },
-  disputed: { l: "Contestée", c: "#7c3aed", bg: "#ede9fe" },
+  disputed: { l: "Contestée", c: "#1e3a6e", bg: "#eef1f8" },
   cancelled: { l: "Annulée", c: "#64748b", bg: "#f1f5f9" },
 };
 
@@ -133,7 +133,7 @@ export default function FacturesSection({
       {/* KPIs factures */}
       {invoicesStats && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px,1fr))", gap: 14, marginBottom: "1.5rem" }}>
-          <StatCard icon={<FileText size={20} aria-hidden="true" />} label="Total factures" value={invoices.length} color="#6366f1" />
+          <StatCard icon={<FileText size={20} aria-hidden="true" />} label="Total factures" value={invoices.length} color="#1e3a6e" />
           <StatCard icon={<Clock size={20} aria-hidden="true" />} label="Non soldées" value={invoices.filter(i => ["pending", "partially_paid", "overdue"].includes(i.status)).length} color="#f59e0b" />
           <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Payées" value={invoices.filter(i => i.status === "paid").length} color="#10b981" />
           <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Encaissé (confirmé)" value={fmtUSD(invoicesStats.totalPaid || 0)} color="#10b981" />
@@ -177,7 +177,7 @@ export default function FacturesSection({
                           Invoice.businessId) — sans ce libellé, deux factures du même mois
                           pour le même partenaire seraient indiscernables dans ce tableau. */}
                       {inv.businessId?.companyName && (
-                        <div style={{ fontSize: "0.72rem", color: "#8b5cf6", fontWeight: 600 }}><Building2 size={16} aria-hidden="true" /> {inv.businessId.companyName}</div>
+                        <div style={{ fontSize: "0.72rem", color: "#33508f", fontWeight: 600 }}><Building2 size={16} aria-hidden="true" /> {inv.businessId.companyName}</div>
                       )}
                     </td>
                     <td style={{ fontSize: "0.85rem" }}>

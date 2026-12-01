@@ -74,7 +74,7 @@ export function PartsSection({ headers, bookings = [], onToast }) {
         <StatCard icon={<Hourglass size={20} aria-hidden="true" />} label="En attente"          value={counts.pending}  color="#f59e0b" />
         <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Publiées"            value={counts.approved} color="#10b981" />
         <StatCard icon={<Package size={20} aria-hidden="true" />} label="Commandes"           value={commandes.length} color="#3b82f6" />
-        <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="CA livré / commission" value={`${fmt(ca)} / ${fmt(commission)}`} color="#6366f1" />
+        <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="CA livré / commission" value={`${fmt(ca)} / ${fmt(commission)}`} color="#1e3a6e" />
       </div>
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>

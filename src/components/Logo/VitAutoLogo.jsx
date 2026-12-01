@@ -1,13 +1,52 @@
-import { useId } from "react";
-
 /**
- * VIT-AUTO logo — monogramme VA vectoriel fidèle au logo officiel.
+ * Logo VIT AUTO — version modernisée (2026-12-01), dessinée d'après le logo
+ * officiel fourni par l'exploitant : V orange, A marine creusé d'une route en
+ * perspective (pointillés centraux) et de sa contre-forme. Mêmes couleurs que
+ * le logo officiel, échantillonnées sur ses fichiers : orange #ff4d2d, marine
+ * #0f1b3f (= --c-primary et --c-brand de src/index.css).
  *
- * @param {number}  iconSize  diamètre du cercle en px (défaut 48)
+ * Mêmes propriétés qu'avant, pour que chaque usage passe au nouveau logo sans
+ * modification :
+ * @param {number}  iconSize  taille de référence en px (défaut 48) ; le symbole
+ *                            fait 0,8 × iconSize de haut
  * @param {"color"|"white"} variant  "color" = fond clair, "white" = fond sombre
- * @param {boolean} showText  affiche "VIT-AUTO" à côté de l'icône
- * @param {boolean} tagline   affiche "Achetez. Louez. Roulez." (nécessite showText)
+ * @param {boolean} showText  affiche « VIT AUTO » à côté du symbole
+ * @param {boolean} tagline   affiche « Achetez. Louez. Roulez. » (avec showText)
  */
+export const ORANGE = "#ff4d2d";
+export const MARINE = "#0f1b3f";
+
+// Symbole seul, réutilisable (favicon, icônes d'application, écran de démarrage).
+export function VitAutoMark({ height = 32, variant = "color", title, style }) {
+  const a = variant === "white" ? "#ffffff" : MARINE;
+  return (
+    <svg
+      width={Math.round(height * 1.55)}
+      height={height}
+      viewBox="0 0 124 80"
+      xmlns="http://www.w3.org/2000/svg"
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : "true"}
+      style={{ display: "block", flexShrink: 0, ...style }}
+    >
+      <g strokeLinejoin="round" strokeWidth="2.4">
+        <path fill={ORANGE} stroke={ORANGE} d="M3.2 3.2 H25.4 L45 41.5 L66 3.2 H88.4 L51.6 76.8 H38.2 Z" />
+        <path
+          fill={a} stroke={a} fillRule="evenodd"
+          d="M97 3.2 L121 76.8 H62.2 Z M97 6.5 L70 76.8 H86 L97.5 6.5 Z M100.2 53 L93.4 76.8 H107.4 Z"
+        />
+      </g>
+      <g fill={a}>
+        <path d="M95.02 13 H95.92 L94.55 18 H93.65 Z" />
+        <path d="M91.71 24 H93.21 L91.29 31 H89.79 Z" />
+        <path d="M87.30 39 H89.40 L86.94 48 H84.84 Z" />
+        <path d="M82.30 56 H85.10 L81.81 68 H79.01 Z" />
+      </g>
+    </svg>
+  );
+}
+
 const VitAutoLogo = ({
   iconSize = 48,
   variant  = "color",
@@ -15,121 +54,52 @@ const VitAutoLogo = ({
   tagline  = false,
   style    = {},
 }) => {
-  const uid    = useId();
-  const clipId = `clip-${uid}`;
-  const bgId   = `bg-${uid}`;
-
-  const navy   = variant === "white" ? "#ffffff" : "#162040";
-  const orange = "#f47d20";
-
-  const borderCol = navy;
-
+  const markH = Math.round(iconSize * 0.8);
+  const vit = variant === "white" ? "#ffffff" : MARINE;
   return (
-    <div
+    <span
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: showText ? `${Math.round(iconSize * 0.27)}px` : 0,
+        gap: showText ? `${Math.round(iconSize * 0.24)}px` : 0,
         userSelect: "none",
         textDecoration: "none",
         ...style,
       }}
     >
-      {/* ═══════════ Cercle VA ═══════════ */}
-      <svg
-        width={iconSize}
-        height={iconSize}
-        viewBox="0 0 200 200"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        style={{ flexShrink: 0, display: "block" }}
-      >
-        <defs>
-          {/* Fond intérieur du cercle */}
-          {variant === "white" ? (
-            <radialGradient id={bgId} cx="45%" cy="38%" r="65%">
-              <stop offset="0%"   stopColor="rgba(255,255,255,0.15)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0.03)" />
-            </radialGradient>
-          ) : (
-            <radialGradient id={bgId} cx="40%" cy="35%" r="70%">
-              <stop offset="0%"   stopColor="#f8fafc" />
-              <stop offset="100%" stopColor="#d4dae6" />
-            </radialGradient>
-          )}
-
-          {/* Clip : monogramme reste dans le cercle */}
-          <clipPath id={clipId}>
-            <circle cx="100" cy="100" r="90" />
-          </clipPath>
-        </defs>
-
-        {/* ── Fond ── */}
-        <circle cx="100" cy="100" r="95" fill={`url(#${bgId})`} />
-
-        {/* ── Monogramme VA ─────────────────────────────────────── */}
-        <g clipPath={`url(#${clipId})`}>
-
-          {/* V ORANGE — bras gauche (haut-gauche → bas-centre) */}
-          <polygon points="15,22 45,22 88,162 74,162" fill={orange} />
-
-          {/* V ORANGE — bras droit (bas-centre → hauteur mi-droite)
-              Le bras droit monte seulement jusqu'à ~y=22 pour chevaucher le A */}
-          <polygon points="74,162 88,162 130,22 104,22" fill={orange} />
-
-          {/* A MARINE — jambe gauche (sommet droite → bas, chevauchant V) */}
-          <polygon points="112,22 138,22 108,162 80,162" fill={navy} />
-
-          {/* A MARINE — jambe droite (sommet droite → bas-droit) */}
-          <polygon points="112,22 138,22 178,162 152,162" fill={navy} />
-
-          {/* A MARINE — barre transversale */}
-          <rect x="93" y="85" width="66" height="18" rx="2" fill={navy} />
-
-        </g>
-
-        {/* ── Bordure du cercle ── */}
-        <circle
-          cx="100" cy="100" r="93"
-          fill="none"
-          stroke={borderCol}
-          strokeWidth="10"
-        />
-      </svg>
-
-      {/* ═══════════ Texte ═══════════ */}
+      <VitAutoMark height={markH} variant={variant} title={showText ? undefined : "VIT AUTO"} />
       {showText && (
-        <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
+        <span style={{ display: "flex", flexDirection: "column", lineHeight: 1 }}>
           <span
             style={{
-              fontFamily: "'Poppins', 'Arial Black', sans-serif",
-              fontWeight: 900,
-              fontSize: `${Math.round(iconSize * 0.58)}px`,
-              color: orange,
-              letterSpacing: "-0.03em",
+              fontFamily: "var(--font-base, 'Poppins', sans-serif)",
+              fontWeight: 800,
+              fontSize: `${Math.round(iconSize * 0.5)}px`,
+              letterSpacing: "-0.02em",
+              whiteSpace: "nowrap",
               lineHeight: 1,
             }}
           >
-            VIT-AUTO
+            <span style={{ color: vit }}>VIT</span> <span style={{ color: ORANGE }}>AUTO</span>
           </span>
           {tagline && (
             <span
               style={{
-                fontFamily: "'Poppins', Arial, sans-serif",
+                fontFamily: "var(--font-base, 'Poppins', sans-serif)",
                 fontWeight: 600,
-                fontSize: `${Math.round(iconSize * 0.22)}px`,
-                color: variant === "white" ? "rgba(255,255,255,0.65)" : "#8a9bbf",
-                marginTop: "3px",
+                fontSize: `${Math.max(10, Math.round(iconSize * 0.21))}px`,
+                color: variant === "white" ? "rgba(255,255,255,0.72)" : "#4a5876",
+                marginTop: `${Math.round(iconSize * 0.1)}px`,
                 letterSpacing: "0.01em",
+                whiteSpace: "nowrap",
               }}
             >
               Achetez. Louez. Roulez.
             </span>
           )}
-        </div>
+        </span>
       )}
-    </div>
+    </span>
   );
 };
 

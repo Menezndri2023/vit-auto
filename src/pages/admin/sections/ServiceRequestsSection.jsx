@@ -36,7 +36,7 @@ export function ServiceRequestsSection({ requests, loading, category, onCategory
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: 14, marginBottom: "1.5rem" }}>
-        <StatCard icon={<ClipboardList size={20} aria-hidden="true" />} label="Total demandes" value={requests.length}  color="#6366f1" />
+        <StatCard icon={<ClipboardList size={20} aria-hidden="true" />} label="Total demandes" value={requests.length}  color="#1e3a6e" />
         <StatCard icon={<Search size={20} aria-hidden="true" />} label="En attente"      value={counts.pending}  color="#d97706" />
         <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Approuvées"      value={counts.approved} color="#10b981" />
         <StatCard icon={<XCircle size={20} aria-hidden="true" />} label="Refusées"        value={counts.rejected} color="#dc2626" />

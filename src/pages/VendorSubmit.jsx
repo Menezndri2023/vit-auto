@@ -938,7 +938,7 @@ const VendorSubmit = () => {
               <div className={`${styles.field} ${styles.mt2}`} style={{ marginBottom: 16 }}>
                 <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                   Quelle entreprise publie cette annonce ?
-                  <Link to="/vendor/dashboard?tab=entreprises" style={{ fontSize: ".76rem", fontWeight: 700, color: "#6366f1" }}>
+                  <Link to="/vendor/dashboard?tab=entreprises" style={{ fontSize: ".76rem", fontWeight: 700, color: "#1e3a6e" }}>
                     + Gérer mes entreprises
                   </Link>
                 </label>
@@ -1011,7 +1011,7 @@ const VendorSubmit = () => {
                 <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                   Adresse exacte *
                   <button type="button" onClick={useMyLocation} disabled={geoLocating}
-                    style={{ fontSize: ".76rem", fontWeight: 700, color: "#6366f1", background: "none", border: "none", cursor: geoLocating ? "not-allowed" : "pointer", padding: 0, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    style={{ fontSize: ".76rem", fontWeight: 700, color: "#1e3a6e", background: "none", border: "none", cursor: geoLocating ? "not-allowed" : "pointer", padding: 0, display: "inline-flex", alignItems: "center", gap: 4 }}>
                     <MapPin size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {geoLocating ? "Localisation…" : "Utiliser ma position"}
                   </button>
                 </label>
@@ -1788,7 +1788,7 @@ const VendorSubmit = () => {
                           <div className={styles.priceItem}><span>Mensualité</span><strong>{fmt(leasing.mensualite)} / mois</strong></div>
                           <div className={styles.priceItem}><span>Durée</span><strong>{leasing.duree} mois</strong></div>
                           <div className={styles.priceItem}><span>Total estimé</span>
-                            <strong style={{ color: "#6366f1" }}>
+                            <strong style={{ color: "#1e3a6e" }}>
                               {fmt(Number(leasing.apportInitial || 0) + Number(leasing.mensualite) * Number(leasing.duree))}
                             </strong>
                           </div>
@@ -1860,7 +1860,7 @@ const VendorSubmit = () => {
                           <div className={styles.priceItem}><span>Mensualité</span><strong>{fmt(credit.mensualite)} / mois</strong></div>
                           <div className={styles.priceItem}><span>Durée</span><strong>{credit.duree} mois</strong></div>
                           <div className={styles.priceItem}><span>Total estimé</span>
-                            <strong style={{ color: "#6366f1" }}>
+                            <strong style={{ color: "#1e3a6e" }}>
                               {fmt(Number(credit.apportInitial || 0) + Number(credit.mensualite) * Number(credit.duree))}
                             </strong>
                           </div>
@@ -2316,8 +2316,8 @@ const VendorSubmit = () => {
           vendeur n'a rien à y publier (secteurs séparés, règle de l'exploitant). */}
       {step === 1 && couvreSecteur(user, "exportateur") && (
         <div style={{
-          background: "linear-gradient(135deg, rgba(99,102,241,.07), rgba(255,77,45,.06))",
-          border: "1.5px solid rgba(99,102,241,.20)",
+          background: "linear-gradient(135deg, rgba(30, 58, 110,.07), rgba(255,77,45,.06))",
+          border: "1.5px solid rgba(30, 58, 110,.20)",
           borderRadius: 14,
           padding: "14px 20px",
           marginBottom: 20,

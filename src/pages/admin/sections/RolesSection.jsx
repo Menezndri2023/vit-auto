@@ -9,7 +9,7 @@ const ORDRE_POSTES = ["direction", "operations_conformite", "support", "finance"
 const COULEURS = {
   direction: ["#fef3c7", "#b45309"],
   operations_conformite: ["#e0f2fe", "#0369a1"],
-  support: ["#ede9fe", "#6d28d9"],
+  support: ["#eef1f8", "#0f1b3f"],
   finance: ["#dcfce7", "#15803d"],
   import_export: ["#ffedd5", "#c2410c"],
   lecture_seule: ["#f1f5f9", "#475569"],
@@ -123,7 +123,7 @@ export function RolesSection({ admins, postes, obligation2FA, loading, savingId,
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
               <div style={{ minWidth: 0 }}>
                 <strong style={{ fontSize: ".9rem", color: "#0f1b3f" }}>{a.firstName} {a.lastName}</strong>
-                {a._id === currentUserId && <span style={{ marginLeft: 8, fontSize: ".72rem", color: "#6366f1", fontWeight: 700 }}>(vous)</span>}
+                {a._id === currentUserId && <span style={{ marginLeft: 8, fontSize: ".72rem", color: "#1e3a6e", fontWeight: 700 }}>(vous)</span>}
                 <div style={{ fontSize: ".78rem", color: "#94a3b8", overflowWrap: "anywhere" }}>{a.email}</div>
                 <div style={{ fontSize: ".74rem", color: "#64748b", marginTop: 4, display: "flex", gap: 10, flexWrap: "wrap" }}>
                   <span>Dernière activité : {depuis(a.adminDerniereActivite || a.lastLogin)}</span>
@@ -157,7 +157,7 @@ export function RolesSection({ admins, postes, obligation2FA, loading, savingId,
             )}
 
             <button type="button" onClick={() => setAvance(avance === a._id ? null : a._id)}
-              style={{ background: "none", border: "none", padding: "6px 0", color: "#6366f1", fontWeight: 700, fontSize: ".78rem", cursor: "pointer", minHeight: 32 }}>
+              style={{ background: "none", border: "none", padding: "6px 0", color: "#1e3a6e", fontWeight: 700, fontSize: ".78rem", cursor: "pointer", minHeight: 32 }}>
               {avance === a._id ? "Masquer le réglage avancé" : "Réglage avancé (domaines un par un)"}
             </button>
             {avance === a._id && (
@@ -169,8 +169,8 @@ export function RolesSection({ admins, postes, obligation2FA, loading, savingId,
                       onClick={() => onToggle(a._id, scope, s.key)}
                       style={{
                         padding: "6px 12px", borderRadius: 20, border: "1.5px solid", minHeight: 36,
-                        borderColor: active ? "#6366f1" : "#e2e8f0",
-                        background: active ? "#6366f1" : "#f8fafc",
+                        borderColor: active ? "#1e3a6e" : "#e2e8f0",
+                        background: active ? "#1e3a6e" : "#f8fafc",
                         color: active ? "#fff" : "#64748b",
                         fontWeight: 700, fontSize: ".78rem", cursor: saving ? "wait" : "pointer",
                         opacity: saving ? 0.6 : 1,

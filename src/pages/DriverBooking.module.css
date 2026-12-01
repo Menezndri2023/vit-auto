@@ -55,7 +55,7 @@
 .badgeCv {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 5px 12px; border-radius: 99px;
-  background: #eef2ff; color: #4338ca; font-size: 0.8rem; font-weight: 700;
+  background: #eef1f8; color: #0f1b3f; font-size: 0.8rem; font-weight: 700;
   text-decoration: none;
 }
 

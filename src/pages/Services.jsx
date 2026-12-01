@@ -8,12 +8,12 @@ import { useI18n } from "../context/I18nContext";
 // indexée, et servie en cinq langues. Seuls l'icône, la couleur et le lien
 // restent ici — ils ne se traduisent pas.
 const SERVICES = [
-  { cle: "shortRent",    icon: "🚗",   color: "#6366f1", bg: "rgba(99,102,241,.10)",  link: "/catalogue?mode=Louer&duree=Courte" },
+  { cle: "shortRent",    icon: "🚗",   color: "#1e3a6e", bg: "rgba(30, 58, 110,.10)",  link: "/catalogue?mode=Louer&duree=Courte" },
   { cle: "longRent",     icon: "📅",   color: "#10b981", bg: "rgba(16,185,129,.10)",  link: "/catalogue?mode=Louer&duree=Longue" },
   { cle: "delivery",     icon: "🚚",   color: "#f59e0b", bg: "rgba(245,158,11,.10)",  link: "/catalogue", highlight: true },
   { cle: "sale",         icon: "💰",   color: "#ff4d2d", bg: "rgba(255,77,45,.10)",   link: "/catalogue?mode=Acheter" },
   { cle: "driver",       icon: "👨‍✈️", color: "#0f1b3f", bg: "rgba(15,27,63,.08)",    link: "/catalogue?mode=Chauffeur" },
-  { cle: "leasing",      icon: "🏦",   color: "#6366f1", bg: "rgba(99,102,241,.10)",  link: "/catalogue?mode=Acheter" },
+  { cle: "leasing",      icon: "🏦",   color: "#1e3a6e", bg: "rgba(30, 58, 110,.10)",  link: "/catalogue?mode=Acheter" },
   { cle: "corporate",    icon: "🏢",   color: "#0ea5e9", bg: "rgba(14,165,233,.10)",  link: "/help" },
   { cle: "contract",     icon: "📄",   color: "#10b981", bg: "rgba(16,185,129,.10)",  link: "/dashboard" },
   { cle: "ie",           icon: "🌍",   color: "#ff4d2d", bg: "rgba(255,77,45,.10)",   link: "/import-export", highlight: true },
@@ -21,7 +21,7 @@ const SERVICES = [
   // clé (`svc.ctaRequest`) au lieu de onze copies à traduire.
   { cle: "insurance",    icon: "🔒",   color: "#0891b2", bg: "rgba(8,145,178,.10)",   link: "/insurance-request",       cta: "svc.ctaRequest" },
   { cle: "transport",    icon: "🚢",   color: "#0ea5e9", bg: "rgba(14,165,233,.10)",  link: "/logistique",              cta: "svc.ctaRequest" }, // VIT-AUTO Logistique : devis comparés, mise en relation gratuite
-  { cle: "transit",      icon: "🛃",   color: "#6366f1", bg: "rgba(99,102,241,.10)",  link: "/services/transit",        cta: "svc.ctaRequest" },
+  { cle: "transit",      icon: "🛃",   color: "#1e3a6e", bg: "rgba(30, 58, 110,.10)",  link: "/services/transit",        cta: "svc.ctaRequest" },
   { cle: "customs",      icon: "🏛️",  color: "#f59e0b", bg: "rgba(245,158,11,.10)",  link: "/services/douanes",        cta: "svc.ctaRequest" },
   { cle: "registration", icon: "🪪",   color: "#10b981", bg: "rgba(16,185,129,.10)",  link: "/services/immatriculation", cta: "svc.ctaRequest" },
   { cle: "warranty",     icon: "🛡️",  color: "#0891b2", bg: "rgba(8,145,178,.10)",   link: "/services/garantie",       cta: "svc.ctaRequest" },

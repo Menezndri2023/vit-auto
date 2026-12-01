@@ -143,7 +143,7 @@ export default function ComptesSection({
         <div style={{ textAlign: "center", marginTop: 10 }}>
           <p style={{ fontSize: ".8rem", color: "#94a3b8", marginBottom: 6 }}>{users.length} chargés sur {usersTotal} au total</p>
           <button onClick={loadMoreUsers}
-            style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #6366f1", background: "#fff", color: "#6366f1", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
+            style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #1e3a6e", background: "#fff", color: "#1e3a6e", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
             Charger plus
           </button>
         </div>

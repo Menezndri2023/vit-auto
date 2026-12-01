@@ -22,7 +22,7 @@ export default function TransactionsIESection({
       {/* KPIs */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
         {[
-          { icon: <Globe size={16} aria-hidden="true" />, label: "Total demandes",       value: ieRequests.length,                                             color: "#6366f1" },
+          { icon: <Globe size={16} aria-hidden="true" />, label: "Total demandes",       value: ieRequests.length,                                             color: "#1e3a6e" },
           { icon: <Hourglass size={16} aria-hidden="true" />, label: "En attente",           value: ieRequests.filter(r => r.status === "pending").length,          color: "#f59e0b" },
           { icon: <CheckCircle2 size={16} aria-hidden="true" />, label: "Approuvées",           value: ieRequests.filter(r => r.status === "approved").length,         color: "#10b981" },
           { icon: <XCircle size={16} aria-hidden="true" />, label: "Rejetées",             value: ieRequests.filter(r => r.status === "rejected").length,         color: "#ef4444" },
@@ -44,12 +44,12 @@ export default function TransactionsIESection({
             </thead>
             <tbody>
               {ieRequests.map((r) => {
-                const ST = { pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, approved: { l: "Approuvée", c: "#16a34a", bg: "#dcfce7" }, rejected: { l: "Rejetée", c: "#dc2626", bg: "#fee2e2" }, in_progress: { l: "En cours", c: "#3b82f6", bg: "#eff6ff" }, completed: { l: "Terminée", c: "#6366f1", bg: "#eef2ff" }, processing: { l: "En traitement", c: "#3b82f6", bg: "#eff6ff" }, contacted: { l: "Contacté", c: "#6366f1", bg: "#eef2ff" } };
+                const ST = { pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, approved: { l: "Approuvée", c: "#16a34a", bg: "#dcfce7" }, rejected: { l: "Rejetée", c: "#dc2626", bg: "#fee2e2" }, in_progress: { l: "En cours", c: "#3b82f6", bg: "#eff6ff" }, completed: { l: "Terminée", c: "#1e3a6e", bg: "#eef1f8" }, processing: { l: "En traitement", c: "#3b82f6", bg: "#eff6ff" }, contacted: { l: "Contacté", c: "#1e3a6e", bg: "#eef1f8" } };
                 const st = ST[r.status] || ST.pending;
                 return (
                   <tr key={r._id} className={styles.tr}>
                     <td style={{ fontWeight: 700, fontSize: ".85rem", fontFamily: "monospace" }}>{r.reference || r._id?.slice(-8)}</td>
-                    <td><Badge label={r.type === "import" ? "Import" : r.type === "export" ? "Export" : r.type || "—"} color="#6366f1" bg="#eef2ff" /></td>
+                    <td><Badge label={r.type === "import" ? "Import" : r.type === "export" ? "Export" : r.type || "—"} color="#1e3a6e" bg="#eef1f8" /></td>
                     <td>
                       <div>
                         <strong style={{ fontSize: ".87rem" }}>{r.clientInfo?.firstName || r.buyer?.firstName || ""} {r.clientInfo?.lastName || r.buyer?.lastName || ""}</strong>
@@ -68,7 +68,7 @@ export default function TransactionsIESection({
                             <button disabled={ieActionSaving} onClick={() => updateIeRequestStatus(r._id, "rejected")}
                               title="Rejeter" style={{ padding: "4px 8px", borderRadius: 6, border: "none", background: "#dc2626", color: "#fff", fontWeight: 700, fontSize: ".72rem", cursor: ieActionSaving ? "not-allowed" : "pointer" }}><XCircle size={16} aria-hidden="true" /></button>
                             <button disabled={ieActionSaving} onClick={() => updateIeRequestStatus(r._id, "contacted")}
-                              title="Marquer contacté" style={{ padding: "4px 8px", borderRadius: 6, border: "none", background: "#6366f1", color: "#fff", fontWeight: 700, fontSize: ".72rem", cursor: ieActionSaving ? "not-allowed" : "pointer" }}><Phone size={16} aria-hidden="true" /></button>
+                              title="Marquer contacté" style={{ padding: "4px 8px", borderRadius: 6, border: "none", background: "#1e3a6e", color: "#fff", fontWeight: 700, fontSize: ".72rem", cursor: ieActionSaving ? "not-allowed" : "pointer" }}><Phone size={16} aria-hidden="true" /></button>
                           </>
                         )}
                         <button disabled={ieActionSaving}
@@ -89,7 +89,7 @@ export default function TransactionsIESection({
         <div style={{ textAlign: "center", margin: "10px 0" }}>
           <p style={{ fontSize: ".8rem", color: "#94a3b8", marginBottom: 6 }}>{ieRequests.length} chargées sur {ieRequestsTotal} au total</p>
           <button onClick={loadMoreIeRequests}
-            style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #6366f1", background: "#fff", color: "#6366f1", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
+            style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #1e3a6e", background: "#fff", color: "#1e3a6e", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
             Charger plus
           </button>
         </div>
@@ -106,7 +106,7 @@ export default function TransactionsIESection({
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
         {[
-          { icon: <Lock size={16} aria-hidden="true" />, label: "Total",         value: ieTransactions.length, color: "#6366f1" },
+          { icon: <Lock size={16} aria-hidden="true" />, label: "Total",         value: ieTransactions.length, color: "#1e3a6e" },
           { icon: <Scale size={16} aria-hidden="true" />, label: "En litige",      value: ieTransactions.filter(t => t.status === "disputed").length, color: "#dc2626" },
           { icon: <Search size={16} aria-hidden="true" />, label: "Inspection en attente", value: ieTransactions.filter(t => t.status === "inspection_requested").length, color: "#d97706" },
           { icon: <Hourglass size={16} aria-hidden="true" />, label: "Paiement à vérifier", value: ieTransactions.filter(t => t.status === "payment_submitted").length, color: "#d97706" },
@@ -130,7 +130,7 @@ export default function TransactionsIESection({
             <tbody>
               {ieTransactions.map((t) => {
                 const ST = {
-                  reserved: { l: "Réservée", c: "#6366f1", bg: "#eef2ff" },
+                  reserved: { l: "Réservée", c: "#1e3a6e", bg: "#eef1f8" },
                   disputed: { l: "Litige", c: "#dc2626", bg: "#fee2e2" },
                   inspection_requested: { l: "Inspection demandée", c: "#d97706", bg: "#fef3c7" },
                   payment_submitted: { l: "Paiement à vérifier", c: "#d97706", bg: "#fef3c7" },

@@ -141,7 +141,7 @@ export default function Plans() {
     {
       id: "individuel_plus", planTier: "individuel_plus", name: LIBELLE_PLAN.individuel_plus,
       price: pricing.subscriptions?.individuel_plus?.priceUSD, period: t("plans.perMonth"),
-      badge: null, color: "#6366f1", icon: "⚡",
+      badge: null, color: "#1e3a6e", icon: "⚡",
       desc: t("plans.desc.individuel"),
       features: [
         { ok: true,  text: t("plans.f.allOf", { plan: LIBELLE_PLAN.free }) },
@@ -243,13 +243,13 @@ export default function Plans() {
   const sf   = pricing.serviceFee             || FALLBACK_PRICING.serviceFee;
 
   const COMMISSIONS = [
-    { label: t("plans.comm.rental"),  color: "#6366f1", standard: std.location,      founder: fp.entreprise?.location },
+    { label: t("plans.comm.rental"),  color: "#1e3a6e", standard: std.location,      founder: fp.entreprise?.location },
     { label: t("plans.comm.sale"),    color: "#10b981", standard: std.vente,         founder: fp.entreprise?.vente },
     { label: t("plans.comm.driver"),  color: "#f59e0b", standard: std.chauffeur,     founder: fp.entreprise?.chauffeur },
     { label: t("plans.comm.ie"),      color: "#0ea5e9", standard: std.import_export, founder: fp.entreprise?.import_export },
     { label: t("plans.comm.leisure"), color: "#ec4899", standard: std.activite ?? FALLBACK_PRICING.commissions.standard.activite, founder: fp.entreprise?.activite ?? FALLBACK_PRICING.foundingPartner.entreprise.activite },
     { label: t("plans.comm.parts"),   color: "#64748b", standard: std.piece ?? FALLBACK_PRICING.commissions.standard.piece, founder: fp.entreprise?.piece ?? FALLBACK_PRICING.foundingPartner.entreprise.piece },
-    { label: t("plans.comm.leasing"), color: "#8b5cf6", standard: std.leasing,       founder: null },
+    { label: t("plans.comm.leasing"), color: "#33508f", standard: std.leasing,       founder: null },
   ];
 
   // Grille unique depuis le 2026-10-27 : la colonne « Fondateur » ne s'affiche
@@ -492,7 +492,7 @@ export default function Plans() {
             {/* Frais service */}
             <div className={styles.commRow}>
               <div className={styles.commCell}>
-                <span style={{ color: "#6366f1", fontWeight: 700 }}>{t("plans.comm.clientFee")}</span>
+                <span style={{ color: "#1e3a6e", fontWeight: 700 }}>{t("plans.comm.clientFee")}</span>
               </div>
               <div className={`${styles.commCell} ${styles.commCellActive}`} style={{ gridColumn: `span ${afficherFondateur ? 2 : 1}`, fontSize: "0.82rem", color: "#64748b" }}>
                 {t("plans.comm.feeFormula", { min: fmtUSD(sf.minUSD), pct: sf.percent * 100, max: fmtUSD(sf.maxUSD) })}
@@ -503,7 +503,7 @@ export default function Plans() {
           {/* Exemples calcul */}
           <div className={styles.commExamples}>
             <div className={styles.commExample}>
-              <span style={{ color: "#6366f1" }}>📊</span>
+              <span style={{ color: "#1e3a6e" }}>📊</span>
               <span>{t("plans.ex.rental", { loue: fmtUSD(50), net: fmtUSD(50 * (1 - std.location) - 1), taux: pct(std.location) })}</span>
             </div>
             <div className={styles.commExample}>

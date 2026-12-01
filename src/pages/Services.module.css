@@ -26,7 +26,7 @@
 .heroBubble2 {
   position: absolute; bottom: -60px; left: -40px;
   width: 200px; height: 200px; border-radius: 50%;
-  border: 40px solid rgba(99,102,241,.08); pointer-events: none;
+  border: 40px solid rgba(30, 58, 110,.08); pointer-events: none;
 }
 
 .heroContent {

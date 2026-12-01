@@ -25,11 +25,11 @@ export default function CertificationSection({
       {/* KPIs */}
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))", gap:12, marginBottom:"1.5rem" }}>
         {[
-          { icon:<ClipboardList size={16} aria-hidden="true" />, label:"Dossiers total",    value: certList.length,                                                    color:"#6366f1" },
+          { icon:<ClipboardList size={16} aria-hidden="true" />, label:"Dossiers total",    value: certList.length,                                                    color:"#1e3a6e" },
           { icon:<Hourglass size={16} aria-hidden="true" />, label:"En attente review", value: pendingCert,                                                         color:"#d97706" },
           { icon:"🟢", label:"Badge Vérifié",     value: certList.filter(c=>c.certificationBadge==="verifie").length,          color:"#059669" },
           { icon:<Trophy size={16} aria-hidden="true" />, label:"Badge Fondateur",   value: certList.filter(c=>c.certificationBadge==="fondateur").length,        color:"#d97706" },
-          { icon:<Star size={16} aria-hidden="true" />, label:"Badge Premium",     value: certList.filter(c=>c.certificationBadge==="premium").length,          color:"#7c3aed" },
+          { icon:<Star size={16} aria-hidden="true" />, label:"Badge Premium",     value: certList.filter(c=>c.certificationBadge==="premium").length,          color:"#1e3a6e" },
         ].map(k => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
 
@@ -78,7 +78,7 @@ export default function CertificationSection({
                 })
                 .map((c) => {
                   const u = c.userId;
-                  const badgeColors = { verifie:"#059669", fondateur:"#d97706", premium:"#7c3aed", none:"#94a3b8" };
+                  const badgeColors = { verifie:"#059669", fondateur:"#d97706", premium:"#1e3a6e", none:"#94a3b8" };
                   const pendingLevels = [1,2,3,4,5,6,7].filter(n => c[`level${n}`]?.status === "submitted");
                   return (
                     <tr key={c._id}>
@@ -114,10 +114,10 @@ export default function CertificationSection({
                           {c.certificationBadge === "premium" ? "Premium" : c.certificationBadge === "fondateur" ? "Fondateur" : c.certificationBadge === "verifie" ? "🟢 Vérifié" : "○ Aucun"}
                         </span>
                       </td>
-                      <td style={{ fontWeight:800, color:"#6366f1" }}>{c.certificationScore ?? 0}/100</td>
+                      <td style={{ fontWeight:800, color:"#1e3a6e" }}>{c.certificationScore ?? 0}/100</td>
                       <td>
                         <button
-                          style={{ padding:"5px 12px", background:"#ede9fe", color:"#7c3aed", border:"1px solid #c4b5fd", borderRadius:8, cursor:"pointer", fontWeight:700, fontSize:"0.78rem" }}
+                          style={{ padding:"5px 12px", background:"#eef1f8", color:"#1e3a6e", border:"1px solid #9fb0d4", borderRadius:8, cursor:"pointer", fontWeight:700, fontSize:"0.78rem" }}
                           onClick={async () => {
                             setCertReviewMsg("");
                             const r = await fetch(`/api/certification/admin/${u?._id}`, { headers });

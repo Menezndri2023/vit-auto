@@ -86,7 +86,7 @@ export default function PaiementConfigSection({ bizConfig, bizSaving, savePricin
             const b = f.modalites.parService[s];
             return (
               <fieldset key={s} style={{ border: "1.5px solid #e2e8f0", borderRadius: 10, padding: 12, margin: 0, minWidth: 0 }}>
-                <legend style={{ fontWeight: 800, fontSize: ".82rem", color: "#4338ca", padding: "0 4px" }}>{nom}</legend>
+                <legend style={{ fontWeight: 800, fontSize: ".82rem", color: "#0f1b3f", padding: "0 4px" }}>{nom}</legend>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                   <label style={lib}>Acompte min. (%)<input type="number" min="1" max="100" value={b.acompteMinPct} onChange={(e) => setBorne(s, "acompteMinPct", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
                   <label style={lib}>Acompte max. (%)<input type="number" min="1" max="100" value={b.acompteMaxPct} onChange={(e) => setBorne(s, "acompteMaxPct", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
@@ -125,7 +125,7 @@ export default function PaiementConfigSection({ bizConfig, bizSaving, savePricin
         <div style={{ display: "grid", gap: 14 }}>
           {f.modeles.map((m, i) => (
             <fieldset key={i} style={{ border: "1.5px solid #e2e8f0", borderRadius: 10, padding: 12, margin: 0, minWidth: 0, opacity: m.actif ? 1 : 0.7 }}>
-              <legend style={{ fontWeight: 800, fontSize: ".82rem", color: "#4338ca", padding: "0 4px" }}>{m.libelle || `Modèle ${i + 1}`}{m.actif ? "" : " (désactivé)"}</legend>
+              <legend style={{ fontWeight: 800, fontSize: ".82rem", color: "#0f1b3f", padding: "0 4px" }}>{m.libelle || `Modèle ${i + 1}`}{m.actif ? "" : " (désactivé)"}</legend>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
                 <label style={lib}>Code<input type="text" maxLength={40} value={m.code} onChange={(e) => setModele(i, "code", e.target.value.toLowerCase())} placeholder="ex. souple" style={{ ...champ, width: "100%" }} /></label>
                 <label style={lib}>Libellé montré au client<input type="text" maxLength={120} value={m.libelle} onChange={(e) => setModele(i, "libelle", e.target.value)} style={{ ...champ, width: "100%" }} /></label>

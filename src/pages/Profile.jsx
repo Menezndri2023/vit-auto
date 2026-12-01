@@ -17,7 +17,7 @@ const STATUS_CFG = {
   "À confirmer": { label: "En attente",  color: "#f59e0b", bg: "#fffbeb" },
   pending:       { label: "En attente",  color: "#f59e0b", bg: "#fffbeb" },
   confirmed:     { label: "Confirmé",    color: "#3b82f6", bg: "#eff6ff" },
-  in_progress:   { label: "En cours",    color: "#8b5cf6", bg: "#f5f3ff" },
+  in_progress:   { label: "En cours",    color: "#33508f", bg: "#f4f6fb" },
   completed:     { label: "Terminé",     color: "#10b981", bg: "#ecfdf5" },
   cancelled:     { label: "Annulé",      color: "#ef4444", bg: "#fef2f2" },
 };

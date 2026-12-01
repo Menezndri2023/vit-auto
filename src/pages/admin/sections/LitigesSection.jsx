@@ -91,7 +91,7 @@ export default function LitigesSection({
                 const vName = b.vehicle ? [b.vehicle.marque, b.vehicle.modele].filter(Boolean).join(" ") : (b.driver ? `Chauffeur` : "—");
                 return (
                   <tr key={b._id} className={styles.tr} style={{ background: "#fff5f5" }}>
-                    <td><strong style={{ fontSize:"0.8rem", fontFamily:"monospace", color:"#6366f1" }}>{b.reference||b._id?.slice(-6)}</strong></td>
+                    <td><strong style={{ fontSize:"0.8rem", fontFamily:"monospace", color:"#1e3a6e" }}>{b.reference||b._id?.slice(-6)}</strong></td>
                     <td><div><strong style={{ fontSize:"0.82rem" }}>{clientName||"—"}</strong><span className={styles.vehMeta}>{b.clientInfo?.email}</span></div></td>
                     <td style={{ fontSize:"0.82rem" }}>{vName}</td>
                     <td style={{ fontSize:"0.8rem", color:"#dc2626", maxWidth:200 }}>{b.clientValidation?.disputeReason||"Non précisée"}</td>

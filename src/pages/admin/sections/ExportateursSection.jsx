@@ -23,7 +23,7 @@ export default function ExportateursSection({
       {/* KPIs */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px,1fr))", gap: 14, marginBottom: "1.5rem" }}>
         {[
-          { icon: <Package size={16} aria-hidden="true" />, label: "Total exportateurs",  value: importerProfiles.length, color: "#6366f1" },
+          { icon: <Package size={16} aria-hidden="true" />, label: "Total exportateurs",  value: importerProfiles.length, color: "#1e3a6e" },
           { icon: <Hourglass size={16} aria-hidden="true" />, label: "En attente",          value: importerProfiles.filter(p => p.status === "pending").length,  color: "#f59e0b" },
           { icon: <CheckCircle2 size={16} aria-hidden="true" />, label: "Vérifiés",            value: importerProfiles.filter(p => p.status === "verified").length, color: "#10b981" },
           { icon: <XCircle size={16} aria-hidden="true" />, label: "Refusés",             value: importerProfiles.filter(p => p.status === "rejected").length, color: "#ef4444" },
@@ -233,7 +233,7 @@ export default function ExportateursSection({
                       <td style={{ fontSize: ".82rem" }}>{l.sourceCountry}</td>
                       <td style={{ fontSize: ".82rem" }}>
                         {l.incoterm
-                          ? <span title={ieListingIncotermLabel(l.incoterm)} style={{ fontSize: ".72rem", fontWeight: 800, padding: "3px 9px", borderRadius: 20, background: "#f5f3ff", color: "#7c3aed", border: "1px solid #ddd6fe" }}><Package size={16} aria-hidden="true" /> {l.incoterm}</span>
+                          ? <span title={ieListingIncotermLabel(l.incoterm)} style={{ fontSize: ".72rem", fontWeight: 800, padding: "3px 9px", borderRadius: 20, background: "#f4f6fb", color: "#1e3a6e", border: "1px solid #d3dbec" }}><Package size={16} aria-hidden="true" /> {l.incoterm}</span>
                           : <span style={{ color: "#94a3b8" }}>—</span>}
                       </td>
                       <td className={styles.tdPrice}>
@@ -287,7 +287,7 @@ export default function ExportateursSection({
           <div style={{ textAlign: "center", marginTop: 10 }}>
             <p style={{ fontSize: ".8rem", color: "#94a3b8", marginBottom: 6 }}>{importerListings.length} chargées sur {importerListingsTotal} au total</p>
             <button onClick={loadMoreImporterListings}
-              style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #6366f1", background: "#fff", color: "#6366f1", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
+              style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #1e3a6e", background: "#fff", color: "#1e3a6e", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
               Charger plus
             </button>
           </div>

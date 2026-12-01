@@ -223,7 +223,7 @@ const PartnerBusinessManager = () => {
         {businesses.map((b) => (
           <div key={b._id} className={styles.card}>
             {b.isDefault && <span className={styles.defaultBadge}>Par défaut</span>}
-            {b.isConcessionnaire && <span className={styles.defaultBadge} style={{ background: "#eef2ff", color: "#4338ca" }}><Store size={15} aria-hidden="true" /> Concessionnaire</span>}
+            {b.isConcessionnaire && <span className={styles.defaultBadge} style={{ background: "#eef1f8", color: "#0f1b3f" }}><Store size={15} aria-hidden="true" /> Concessionnaire</span>}
             <h3 className={styles.cardTitle}>{b.companyName}</h3>
             <p className={styles.cardLine}>{flagFor(b.country)} {nameFor(b.country)}</p>
             <p className={styles.cardLine}><MapPin size={15} aria-hidden="true" /> {b.ville}{b.adresse ? `, ${b.adresse}` : ""}</p>

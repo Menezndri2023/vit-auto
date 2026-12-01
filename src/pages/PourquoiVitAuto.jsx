@@ -7,11 +7,11 @@ import { useI18n } from "../context/I18nContext";
 // restent ici : ils ne se traduisent pas.
 const SERVICE_CARDS = [
   { cle: "ie",         icon: "🌍",   color: "#ff4d2d", bg: "rgba(255,77,45,.08)",  link: "/import-export",         cta: "svc.ie.cta", highlight: true },
-  { cle: "rent",       icon: "🚗",   color: "#6366f1", bg: "rgba(99,102,241,.08)", link: "/catalogue?mode=Louer" },
+  { cle: "rent",       icon: "🚗",   color: "#1e3a6e", bg: "rgba(30, 58, 110,.08)", link: "/catalogue?mode=Louer" },
   { cle: "sale",       icon: "💰",   color: "#10b981", bg: "rgba(16,185,129,.08)", link: "/catalogue?mode=Acheter" },
   { cle: "driver",     icon: "👨‍✈️", color: "#f59e0b", bg: "rgba(245,158,11,.08)", link: "/catalogue?mode=Chauffeur", cta: "svc.driver.cta" },
   { cle: "insurance",  icon: "🛡️",  color: "#ff4d2d", bg: "rgba(255,77,45,.08)",  link: "/services" },
-  { cle: "leasing",    icon: "🏦",   color: "#8b5cf6", bg: "rgba(139,92,246,.08)", link: "/catalogue?mode=Acheter" },
+  { cle: "leasing",    icon: "🏦",   color: "#33508f", bg: "rgba(51, 80, 143,.08)", link: "/catalogue?mode=Acheter" },
   { cle: "inspection", icon: "🔍",   color: "#0ea5e9", bg: "rgba(14,165,233,.08)", link: "/services" },
   { cle: "delivery",   icon: "🚚",   color: "#f59e0b", bg: "rgba(245,158,11,.08)", link: "/catalogue",             cta: "svc.delivery.cta", highlight: true },
 ];

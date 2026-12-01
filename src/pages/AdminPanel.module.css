@@ -116,9 +116,9 @@
 .navItem:hover { background: rgba(255,255,255,0.08); color: #fff; }
 
 .navActive {
-  background: rgba(99,102,241,0.22) !important;
-  color: #a5b4fc !important;
-  border-left-color: #6366f1 !important;
+  background: rgba(30, 58, 110,0.22) !important;
+  color: #9fb0d4 !important;
+  border-left-color: #1e3a6e !important;
 }
 
 .navIcon { font-size: 1rem; flex-shrink: 0; width: 22px; display: inline-flex; align-items: center; justify-content: center; }
@@ -297,7 +297,7 @@
   padding: 1.25rem 1.5rem;
   box-shadow: 0 2px 8px rgba(0,0,0,0.05);
   border: 1px solid #e2e8f0;
-  border-top-width: 4px;
+  border-top-width: 1px;
   display: flex; align-items: flex-start; gap: 1rem;
   min-width: 0;
   transition: box-shadow 0.2s, transform 0.2s;
@@ -564,7 +564,7 @@
   border: 1.5px solid #e2e8f0;
 }
 .wipBanner {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: linear-gradient(135deg, #1e3a6e, #0f1b3f);
   color: #fff; padding: 12px 28px; border-radius: 12px;
   font-size: 0.85rem; font-weight: 700; letter-spacing: 0.03em;
 }
@@ -634,7 +634,7 @@
   background: #fff;
   border-radius: 10px;
   padding: 14px 18px;
-  border-left: 4px solid #6d28d9;
+  border-left: 4px solid #0f1b3f;
   box-shadow: 0 1px 4px rgba(0,0,0,0.06);
   min-width: 120px;
   flex: 1;
@@ -736,7 +736,7 @@
   transition: border-color 0.15s;
   resize: vertical;
 }
-.pvInput:focus { border-color: #6d28d9; }
+.pvInput:focus { border-color: #0f1b3f; }
 
 /* Barre de filtres (recherche/pays/type) des pickers carrousel/vedette
    (MarketingSection, AdminPanel.jsx) — colonne unique en dessous de 480px

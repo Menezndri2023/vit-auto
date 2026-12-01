@@ -117,6 +117,13 @@ export default {
   "nav.myPurchasesIE": { fr: "Mes achats Import/Export", en: "My import/export purchases", ar: "مشترياتي من الاستيراد/التصدير", es: "Mis compras de importación/exportación", zh: "我的进出口订单" },
   "nav.myProfile":  { fr: "Mon profil", en: "My profile", ar: "ملفي الشخصي", es: "Mi perfil", zh: "我的资料" },
   "nav.seeProfile": { fr: "Voir mon profil", en: "View my profile", ar: "عرض ملفي الشخصي", es: "Ver mi perfil", zh: "查看我的资料" },
+  // ─── Barre de navigation refondue (2026-12-01) : navigation par intention ──
+  "nav.rent":       { fr: "Louer", en: "Rent", ar: "استئجار", es: "Alquilar", zh: "租车" },
+  "nav.buy":        { fr: "Acheter", en: "Buy", ar: "شراء", es: "Comprar", zh: "购车" },
+  "nav.parts":      { fr: "Pièces", en: "Parts", ar: "قطع الغيار", es: "Repuestos", zh: "配件" },
+  "nav.account":    { fr: "Mon compte", en: "My account", ar: "حسابي", es: "Mi cuenta", zh: "我的账户" },
+  "nav.adminPanel": { fr: "Administration", en: "Administration", ar: "الإدارة", es: "Administración", zh: "管理后台" },
+  "nav.signedInAs": { fr: "Connecté en tant que", en: "Signed in as", ar: "متصل باسم", es: "Sesión iniciada como", zh: "当前登录" },
   "cat.rentByCity": { fr: "Location de voiture par ville", en: "Car rental by city", ar: "تأجير السيارات حسب المدينة", es: "Alquiler de coches por ciudad", zh: "按城市租车" },
   "hero.seeListing": { fr: "Voir l'annonce →", en: "View the listing →", ar: "عرض الإعلان →", es: "Ver el anuncio →", zh: "查看房源 →" },
   "search.useGps":  { fr: "Utiliser ma position GPS", en: "Use my GPS location", ar: "استخدام موقعي عبر GPS", es: "Usar mi ubicación GPS", zh: "使用我的 GPS 定位" },

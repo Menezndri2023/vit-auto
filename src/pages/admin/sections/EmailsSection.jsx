@@ -32,7 +32,7 @@ export default function EmailsSection({
           </div>
 
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
-            <StatCard icon={<Upload size={20} aria-hidden="true" />} label="Envoyés (email)" value={emailStats?.email?.totalSent || 0} color="#6366f1" />
+            <StatCard icon={<Upload size={20} aria-hidden="true" />} label="Envoyés (email)" value={emailStats?.email?.totalSent || 0} color="#1e3a6e" />
             <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Livrés/Ouverts" value={emailStats?.email?.totalOpened || 0} sub={`${emailStats?.email?.openRate || 0}% de taux d'ouverture`} color="#10b981" />
             <StatCard icon={<Ban size={20} aria-hidden="true" />} label="Rejetés / Signalés spam" value={(emailStats?.byStatus?.bounced || 0) + (emailStats?.byStatus?.complained || 0)} color="#ef4444" />
             <StatCard icon={<AlertTriangle size={20} aria-hidden="true" />} label="Échecs immédiats" value={emailStats?.byStatus?.failed || 0} color="#f59e0b" />

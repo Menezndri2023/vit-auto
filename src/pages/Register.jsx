@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import { VitAutoMark } from "../components/Logo/VitAutoLogo";
+import { Mail, Smartphone } from "lucide-react";
 import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -297,7 +299,7 @@ const Register = () => {
       <div className={styles.page}>
         <div className={styles.card}>
           <div className={styles.logo}>
-            <div className={styles.logoIcon}>{parSms ? "📱" : "✉️"}</div>
+            <div className={styles.logoIcon}>{parSms ? <Smartphone size={26} aria-hidden="true" /> : <Mail size={26} aria-hidden="true" />}</div>
             <h1>{parSms ? t("reg.confirmPhone") : t("reg.confirmEmail")}</h1>
             <p>{t("reg.codeSentTo")} <strong>{parSms ? pendingPhoneDisplay : pendingEmailDisplay}</strong> {t("reg.codeValid")}</p>
           </div>
@@ -365,7 +367,7 @@ const Register = () => {
     <div className={styles.page}>
       <div className={`${styles.card} ${styles.cardLarge}`}>
         <div className={styles.logo}>
-          <div className={styles.logoIcon}>🚗</div>
+          <div className={`${styles.logoIcon} ${styles.logoMarque}`}><VitAutoMark height={30} variant="white" title="VIT AUTO" /></div>
           <h1>VIT AUTO</h1>
           <p>{t("reg.subtitle")}</p>
         </div>

@@ -96,36 +96,36 @@
 .statCard {
   background: var(--c-bg-card, #fff);
   border-radius: var(--r-md, 14px);
-  padding: 1.1rem 0.9rem;
-  text-align: center;
-  box-shadow: var(--sh-sm);
-  border: 1.5px solid var(--c-border, #e5eaf5);
-  border-top: 3px solid var(--c-primary, #ff4d2d);
+  padding: 1.1rem 1rem;
+  box-shadow: var(--sh-xs);
+  border: 1px solid var(--c-border, #e5eaf5);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
+  align-items: flex-start;
+  gap: 0.35rem;
   transition: transform var(--t-base), box-shadow var(--t-base);
 }
 @media (hover: hover) {
-  .statCard:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sh-md);
-}
+  .statCard:hover { transform: translateY(-2px); box-shadow: var(--sh-md); }
 }
 
-.statBlue  { border-color: #3b82f6; }
-.statGreen { border-color: #10b981; }
-.statRed   { border-color: #ff4d2d; }
-
+/* Pastille d'icône : seule touche de couleur de la carte (refonte 2026-12-01). */
 .statIcon {
-  font-size: 1.4rem;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  margin-bottom: 0.25rem;
 }
+.teinte_marine { background: #eef1f8; color: var(--c-brand, #0f1b3f); }
+.teinte_orange { background: var(--c-primary-bg, #fff5f3); color: var(--c-primary-dark, #e03519); }
+.teinte_vert   { background: #ecfdf5; color: #047857; }
 
 .statNumber {
   font-size: 1.7rem;
-  font-weight: 900;
-  color: #ff4d2d;
+  font-weight: 800;
+  color: var(--c-brand, #0f1b3f);
   line-height: 1;
 }
 
@@ -552,7 +552,7 @@
   gap: 0.5rem;
   margin-top: 0.75rem;
   padding: 0.6rem 0.875rem;
-  background: #7c3aed;
+  background: #1e3a6e;
   color: #fff;
   border-radius: 0.6rem;
   font-size: 0.875rem;
@@ -693,11 +693,11 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.65rem 0.875rem;
-  background: linear-gradient(135deg, #f5f3ff, #ede9fe);
-  border: 1px solid #c4b5fd;
+  background: linear-gradient(135deg, #f4f6fb, #eef1f8);
+  border: 1px solid #9fb0d4;
   border-radius: 0.6rem;
   font-size: 0.85rem;
-  color: #5b21b6;
+  color: #0f1b3f;
   font-weight: 700;
   margin-top: 0.5rem;
   animation: pulse 2.5s infinite;
@@ -730,14 +730,14 @@
   cursor: pointer;
   text-decoration: none;
   background: #f0f4ff;
-  color: #4f46e5;
-  border: 1px solid #c7d2fe;
+  color: #0f1b3f;
+  border: 1px solid #c9d3e8;
   transition: all 0.2s;
 }
 .btnContract:hover {
-  background: #6366f1;
+  background: #1e3a6e;
   color: #fff;
-  border-color: #6366f1;
+  border-color: #1e3a6e;
 }
 
 .btnContact {

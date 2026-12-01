@@ -1152,7 +1152,7 @@
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
   width: 100%; box-sizing: border-box; font-family: inherit;
 }
-.input:focus { border-color: #6366f1; background: #fff; }
+.input:focus { border-color: #1e3a6e; background: #fff; }
 .resultRef { font-size: 0.8rem; color: #64748b; text-align: center; margin: 4px 0 0; }
 
 /* ── Rangée répétable : zone tarifaire, palier de groupe, compatibilité ─────

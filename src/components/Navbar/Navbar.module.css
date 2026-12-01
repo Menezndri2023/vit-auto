@@ -1,745 +1,318 @@
-/* ═══════════════════════════════════════════════════
-   NAVBAR — Design professionnel + Mobile optimisé
-   ═══════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════════
+   BARRE DE NAVIGATION — refonte du 2026-12-01 (voir Navbar.jsx)
+   Marine profond de la marque, logo blanc et orange, une seule action
+   orange par profil, menu du compte regroupé.
+   ═══════════════════════════════════════════════════════════════════ */
 
 .navbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 clamp(16px, 4vw, 48px);
-  height: var(--navbar-h, 64px);
   position: sticky;
   top: 0;
   z-index: 500;
-  background: rgba(8, 12, 28, 0.92);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  color: white;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  /* Encoche iOS : la barre absorbe la zone de la barre d'état — elle est
-     sombre, la barre d'état est claire, l'ensemble ne fait qu'un. Répété dans
-     chaque bloc responsive qui redéfinit `padding` en raccourci, sinon le
-     raccourci remettait ce padding-top à 0 sous 900 px. */
-  padding-top: var(--safe-top, 0px);
-  transition: background var(--t-base, 0.25s ease);
-}
-
-/* ── Logo ──────────────────────────────────────────── */
-.logo {
-  flex-shrink: 0;
   display: flex;
   align-items: center;
-  user-select: none;
-  transition: opacity 0.2s ease;
+  gap: 24px;
+  height: var(--navbar-total, var(--navbar-h, 64px));
+  padding: 0 clamp(16px, 3.5vw, 40px);
+  /* Encoche iOS : la barre absorbe la zone de la barre d'état (une seule
+     réserve, voir src/test/css.test.js). Répété dans chaque bloc qui
+     redéfinit `padding` en raccourci. */
+  padding-top: var(--safe-top, 0px);
+  background: rgba(15, 27, 63, 0.96);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
 }
 
-.logo:hover {
-  opacity: 0.85;
+/* ── Logo ─────────────────────────────────────────────────────────── */
+.logo {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  text-decoration: none;
+  border-radius: 10px;
+  transition: opacity var(--t-fast, .15s ease);
 }
+.logo:hover { opacity: .88; }
+.logo:focus-visible { outline: 2px solid var(--c-primary, #ff4d2d); outline-offset: 4px; }
 
-/* ── Nav links (desktop) ───────────────────────────── */
+/* ── Navigation par intention ─────────────────────────────────────── */
 .navLinks {
   display: flex;
-  gap: 2px;
-  list-style: none;
   align-items: center;
-  margin: 0;
+  gap: 4px;
+  margin: 0 auto 0 8px;
   padding: 0;
+  list-style: none;
 }
 
-.navLinks a {
-  color: rgba(255, 255, 255, 0.78);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.9rem;
-  padding: 7px 13px;
-  border-radius: var(--r-sm, 10px);
-  transition: color var(--t-base), background var(--t-base);
-  display: block;
-  white-space: nowrap;
-}
-
-.navLinks a:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.09);
-}
-
-.active {
-  color: var(--c-primary, #ff4d2d) !important;
-  background: rgba(255, 77, 45, 0.12) !important;
-  font-weight: 600 !important;
-}
-
-/* ── Côté droit ────────────────────────────────────── */
-.navRight {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-/* ── Badges utilisateur ────────────────────────────── */
-.userBadge {
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 5px 12px;
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--r-full, 9999px);
-  white-space: nowrap;
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.badgePartner {
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 5px 12px;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: #fff;
-  border: none;
-  border-radius: var(--r-full, 9999px);
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
-}
-
-/* ── Boutons ───────────────────────────────────────── */
-.linkBtn {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.30);
-  color: rgba(255, 255, 255, 0.90);
-  padding: 7px 15px;
-  border-radius: var(--r-sm, 10px);
-  cursor: pointer;
-  font-size: 0.88rem;
-  font-weight: 500;
-  transition: all var(--t-base);
-  white-space: nowrap;
-  min-height: 36px;
-}
-
-.publishBtn {
-  background: var(--c-primary, #ff4d2d);
-  color: #fff;
-  padding: 7px 16px;
-  border-radius: var(--r-sm, 10px);
-  font-size: 0.88rem;
-  font-weight: 700;
-  white-space: nowrap;
-  min-height: 36px;
+.navLinks a,
+.lienBouton {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  text-decoration: none;
-  transition: filter var(--t-base);
-}
-.publishBtn:hover { filter: brightness(1.08); }
-a.linkBtn { display: inline-flex; align-items: center; text-decoration: none; }
-
-.linkBtn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #fff;
-}
-
-.ctaBtn {
-  background: linear-gradient(135deg, var(--c-primary, #ff4d2d), var(--c-primary-dark, #e03519));
+  gap: 4px;
+  padding: 8px 14px;
   border: none;
-  padding: 8px 18px;
-  border-radius: var(--r-sm, 10px);
-  color: white;
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 0.88rem;
-  transition: all var(--t-base);
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
-  min-height: 36px;
-  box-shadow: 0 3px 10px rgba(255, 77, 45, 0.30);
+  cursor: pointer;
+  transition: color var(--t-fast, .15s ease), background var(--t-fast, .15s ease);
+}
+.navLinks a:hover,
+.lienBouton:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.navLinks a:focus-visible,
+.lienBouton:focus-visible { outline: 2px solid var(--c-primary, #ff4d2d); outline-offset: 2px; }
+
+/* Lien actif : texte blanc et trait orange sous le libellé */
+.active { color: #fff !important; }
+.active::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--c-primary, #ff4d2d);
+}
+
+.chevronOuvert { transform: rotate(180deg); }
+.lienBouton svg, .compteChevron { transition: transform var(--t-fast, .15s ease); }
+
+/* ── Méga-menu Loisirs ────────────────────────────────────────────── */
+.loisirs { position: relative; }
+.megaMenu {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 560;
+  width: 540px;
+  max-width: calc(100vw - 32px);
+  padding: 18px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(15, 27, 63, 0.24), 0 0 0 1px rgba(15, 27, 63, 0.05);
+  animation: apparition .16s ease;
+}
+.megaEntete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.megaTitre { font-size: .95rem; font-weight: 800; color: var(--c-brand, #0f1b3f); }
+.megaTout {
+  padding: 8px 12px; border: none; border-radius: 10px; background: transparent;
+  color: var(--c-primary, #ff4d2d); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer;
+}
+.megaTout:hover { background: var(--c-primary-bg, #fff5f3); }
+.megaGrille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.megaItem {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 14px 8px; border: 1.5px solid transparent; border-radius: 14px;
+  background: #f5f7fb; color: #334155; font: inherit; font-size: .8rem; font-weight: 600;
+  text-align: center; cursor: pointer;
+  transition: background var(--t-fast, .15s), border-color var(--t-fast, .15s), transform var(--t-fast, .15s);
 }
 @media (hover: hover) {
-  .ctaBtn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 5px 16px rgba(255, 77, 45, 0.45);
+  .megaItem:hover { background: var(--c-primary-bg, #fff5f3); border-color: rgba(255, 77, 45, .3); transform: translateY(-2px); }
 }
-}
+.megaIcone { font-size: 1.5rem; line-height: 1; }
 
-.ctaBtn:active {
-  transform: translateY(0);
-}
-
-/* ── Dropdown (burger desktop) ─────────────────────── */
-.burgerDropdownWrapper {
-  position: relative;
-}
-
-.dropdownTrigger {
+/* ── Côté droit ───────────────────────────────────────────────────── */
+.navRight {
   display: flex;
   align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.iconeBouton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.88);
+  text-decoration: none;
+  transition: background var(--t-fast, .15s ease);
+}
+.iconeBouton:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.pastille {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--c-primary, #ff4d2d);
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #0f1b3f;
+}
+
+.boutonDiscret,
+.boutonPrincipal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: .88rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--t-fast, .15s ease), filter var(--t-fast, .15s ease), transform var(--t-fast, .15s ease);
+}
+.boutonDiscret { color: #fff; border: 1px solid rgba(255, 255, 255, 0.28); }
+.boutonDiscret:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.45); }
+.boutonPrincipal { color: #fff; background: var(--c-primary, #ff4d2d); box-shadow: 0 4px 14px rgba(255, 77, 45, 0.35); }
+.boutonPrincipal:hover { filter: brightness(1.07); }
+@media (hover: hover) { .boutonPrincipal:hover { transform: translateY(-1px); } }
+
+/* ── Menu du compte ───────────────────────────────────────────────── */
+.compte { position: relative; }
+.compteDeclencheur {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: white;
-  padding: 8px 15px;
-  border-radius: var(--r-full, 9999px);
+  min-height: 42px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 600;
   cursor: pointer;
-  font-size: 0.88rem;
-  font-weight: 500;
-  transition: all var(--t-base);
-  min-height: 36px;
+  transition: background var(--t-fast, .15s ease), border-color var(--t-fast, .15s ease);
 }
+.compteDeclencheur:not(:has(.avatar)) { padding-left: 12px; }
+.compteDeclencheur:hover,
+.compteOuvert { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
+.compteDeclencheur:focus-visible { outline: 2px solid var(--c-primary, #ff4d2d); outline-offset: 2px; }
 
-.dropdownTrigger:hover,
-.dropdownTriggerOpen {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.35);
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--c-brand, #0f1b3f);
+  font-size: .85rem;
+  font-weight: 800;
 }
+.avatarPartenaire { background: var(--c-primary, #ff4d2d); color: #fff; }
+.avatarAdmin { background: #fbbf24; color: #0f1b3f; }
+.comptePrenom { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.dropdownLines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.dropdownLines span {
-  display: block;
-  width: 16px;
-  height: 2px;
-  background: white;
-  border-radius: 2px;
-  transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  transform-origin: center;
-}
-
-.dropdownTriggerOpen .dropdownLines span:nth-child(1) {
-  transform: translateY(6px) rotate(45deg);
-}
-.dropdownTriggerOpen .dropdownLines span:nth-child(2) {
-  opacity: 0;
-  transform: scaleX(0);
-}
-.dropdownTriggerOpen .dropdownLines span:nth-child(3) {
-  transform: translateY(-6px) rotate(-45deg);
-}
-
-.dropdownLabel {
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-/* ── Menu dropdown ─────────────────────────────────── */
-.dropdownMenu {
+.compteMenu {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  background: #13151d;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: var(--r-lg, 18px);
-  min-width: 220px;
-  padding: 6px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.03);
-  animation: slideDown 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 600;
+  width: 270px;
+  padding: 6px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 56px rgba(15, 27, 63, 0.25), 0 0 0 1px rgba(15, 27, 63, 0.06);
+  animation: apparition .16s ease;
 }
-
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+.compteEntete {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--c-border, #e5eaf5);
 }
+.compteEnteteLabel { font-size: .72rem; color: var(--c-text-muted, #8493b0); font-weight: 600; }
+.compteEnteteNom { font-size: .92rem; color: var(--c-brand, #0f1b3f); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compteEnteteMail { font-size: .76rem; color: var(--c-text-secondary, #4a5876); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.dropdownMenu button {
+.compteMenu button {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.82);
-  padding: 10px 13px;
-  border-radius: var(--r-sm, 10px);
-  cursor: pointer;
-  font-size: 0.88rem;
-  font-weight: 500;
-  transition: background var(--t-fast), color var(--t-fast);
-  text-align: left;
   min-height: 42px;
-}
-
-.dropdownMenu button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-}
-
-.dropdownDivider {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.07);
-  margin: 5px 3px;
-}
-
-.diIcon {
-  font-size: 1rem;
-  width: 22px;
-  text-align: center;
-  flex-shrink: 0;
-  opacity: 0.85;
-}
-
-/* ── Section OTHERS (activités) — remplace l'ancien lien "❤️ Favoris" ──── */
-.activitiesDropdownWrapper {
-  position: relative;
-}
-
-/* Typographie strictement identique à .navLinks a (même famille/poids/
-   taille/padding que Accueil, Catalogue, Publier...) — aucun traitement
-   spécial, juste un <button> plutôt qu'un <a> (+ override mobile dédié plus
-   bas, un <button> n'est jamais atteint par le sélecteur ".navLinks a"). */
-.activitiesTrigger {
-  background: transparent;
+  padding: 0 12px;
   border: none;
-  color: rgba(255, 255, 255, 0.78);
-  font-weight: 500;
-  font-size: 0.9rem;
-  padding: 7px 13px;
-  border-radius: var(--r-sm, 10px);
-  cursor: pointer;
-  font-family: inherit;
-  transition: color var(--t-base), background var(--t-base);
-}
-
-.activitiesTrigger:hover,
-.activitiesTriggerOpen {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.09);
-}
-
-/* Toile de fond sous le méga-menu — commence sous la navbar (jamais
-   par-dessus elle) pour qu'elle reste pleinement utilisable. Corrigé (retour
-   utilisateur) : un fond sombre à 45% + flou masquait le reste du site,
-   donnant l'impression qu'il "barre" la page plutôt que de la laisser
-   consultable derrière le menu. Désormais à peine visible — même teinte que
-   --c-primary-soft (déjà utilisée ailleurs sur le site pour les états actifs/
-   survol) plutôt qu'un gris/noir générique — juste assez pour capter le clic
-   de fermeture, jamais pour gêner la lecture du reste de la page. */
-.activitiesBackdrop {
-  position: fixed;
-  top: var(--navbar-total, var(--navbar-h, 64px));
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--c-primary-soft, rgba(255, 77, 45, 0.12));
-  z-index: 550;
-  animation: activitiesFadeIn .15s ease;
-}
-
-@keyframes activitiesFadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-/* Méga-menu — panneau clair (se distingue volontairement du dropdown sombre
-   du burger) avec une grille d'activités plutôt qu'une simple liste. */
-.activitiesMenu {
-  position: absolute;
-  top: calc(100% + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 560;
-  width: 560px;
-  max-width: calc(100vw - 32px);
-  background: #fff;
-  border-radius: var(--r-lg, 18px);
-  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.04);
-  padding: 18px;
-  animation: slideDown 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.activitiesMenuHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.activitiesMenuTitle {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: #0f1b3f;
-}
-
-.activitiesMenuAll {
+  border-radius: 10px;
   background: transparent;
-  border: none;
-  color: #ff4d2d;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: var(--r-sm, 10px);
-  font-family: inherit;
-  transition: background var(--t-fast, .15s);
-  white-space: nowrap;
-}
-
-.activitiesMenuAll:hover {
-  background: rgba(255, 77, 45, 0.08);
-}
-
-.activitiesGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.activitiesGridItem {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  background: #f8fafc;
-  border: 1.5px solid transparent;
-  border-radius: 14px;
-  padding: 14px 8px;
-  cursor: pointer;
-  font-family: inherit;
-  color: #334155;
-  font-size: 0.8rem;
+  color: var(--c-text-primary, #0f1b3f);
+  font: inherit;
+  font-size: .88rem;
   font-weight: 600;
-  text-align: center;
-  transition: background var(--t-fast, .15s), border-color var(--t-fast, .15s), transform var(--t-fast, .15s);
-}
-@media (hover: hover) {
-  .activitiesGridItem:hover {
-  background: #fff5f2;
-  border-color: rgba(255, 77, 45, 0.3);
-  transform: translateY(-2px);
-}
-}
-
-.activitiesGridIcon {
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-.partnerItem {
-  color: #f59e0b !important;
-}
-.partnerItem:hover {
-  background: rgba(245, 158, 11, 0.10) !important;
-}
-
-/* ── Burger mobile ─────────────────────────────────── */
-.burger {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  background: rgba(255,255,255,0.07);
-  border: 1px solid rgba(255,255,255,0.14);
+  text-align: left;
   cursor: pointer;
-  padding: 9px 10px;
-  border-radius: var(--r-sm, 10px);
-  transition: background var(--t-base);
-  /* Touch target minimum 44px */
-  min-width: 44px;
-  min-height: 44px;
-  align-items: center;
+}
+.compteMenu button svg { color: var(--c-text-secondary, #4a5876); flex-shrink: 0; }
+.compteMenu button:hover { background: #f5f7fb; }
+.entreeForte, .entreeForte svg { color: var(--c-primary-dark, #e03519) !important; }
+.entreeSortie, .entreeSortie svg { color: #b91c1c !important; }
+.separateur { height: 1px; margin: 4px 6px; background: var(--c-border, #e5eaf5); }
+
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.megaMenu { animation-name: apparitionCentree; }
+@keyframes apparitionCentree {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
 }
 
-.burger:hover,
-.burgerOpen {
-  background: rgba(255,255,255,0.13);
-  border-color: rgba(255,255,255,0.25);
+/* ═════════════════════════ RESPONSIVE ═════════════════════════ */
+
+/* Écrans moyens : on resserre sans masquer de libellé. */
+@media (max-width: 1180px) {
+  .navbar { gap: 12px; padding: 0 20px; padding-top: var(--safe-top, 0px); }
+  .navLinks a, .lienBouton { padding: 8px 10px; }
+  .active::after { left: 10px; right: 10px; }
+  .comptePrenom { display: none; }
+  .compteDeclencheur { padding-right: 8px; }
 }
 
-.burger span {
-  display: block;
-  width: 20px;
-  height: 2px;
-  background: #fff;
-  border-radius: 2px;
-  transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  transform-origin: center;
-}
-
-.burgerOpen span:nth-child(1) {
-  transform: translateY(7px) rotate(45deg);
-}
-.burgerOpen span:nth-child(2) {
-  opacity: 0;
-  transform: scaleX(0);
-}
-.burgerOpen span:nth-child(3) {
-  transform: translateY(-7px) rotate(-45deg);
-}
-
-/* ── Items mobile-only ─────────────────────────────── */
-.mobileOnly  { display: none; }
-.mobileDivider { display: none; }
-
-/* ═══════════════════ RESPONSIVE ═══════════════════ */
+/* Sous 900 px : la barre du bas (BottomNav) porte la navigation ; ici ne
+   restent que logo, langue, panier, cloche et menu du compte. */
 @media (max-width: 900px) {
   .navbar {
-    padding: 0 16px;
+    gap: 8px;
+    padding: 0 10px 0 14px;
     padding-top: var(--safe-top, 0px);
-    height: auto;
-    min-height: var(--navbar-total, var(--navbar-h, 64px));
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0;
   }
-
-  /* Ligne principale : logo + right */
-  .logo, .navRight {
-    height: var(--navbar-h, 64px);
-    display: flex;
-    align-items: center;
-  }
-
-  /* Cacher le dropdown desktop */
-  .burgerDropdownWrapper {
-    display: none;
-  }
-
-  /* Burger : ouvre le menu principal sous la ligne logo/langue. Il était
-     déclaré caché ici mais réaffiché par la règle tactile plus bas — donc
-     visible sur les téléphones, invisible en émulation : on l'assume et on
-     l'affiche pour tous les écrans étroits. La ligne du haut (logo, langue,
-     burger) reste en place quand le menu s'ouvre grâce à `order`. */
-  .burger {
-    display: flex;
-  }
-
-  /* Entrées de la grande barre absentes du menu burger (ex. Loisirs, porté
-     par l'onglet de la barre du bas sur mobile). */
-  .desktopOnly,
-  /* `a.linkBtn` (lien « Connexion ») est plus spécifique que `.desktopOnly` :
-     sans ce sélecteur, le bouton restait affiché sur mobile (2026-11-02). */
-  .navRight a.desktopOnly {
-    display: none;
-  }
-  .navRight {
-    order: 2;
-    margin-left: auto;
-  }
-
-  /* Menu déroulant mobile */
-  .navLinks {
-    display: none;
-    order: 3;
-    /* Pleine largeur : `width:100%` + marges négatives laissait 32 px de vide à
-       droite (la boîte gardait la largeur du parent, décalée à gauche). */
-    width: calc(100% + 32px);
-    flex-direction: column;
-    gap: 2px;
-    background: #13151d;
-    border-radius: 0 0 var(--r-lg) var(--r-lg);
-    padding: 8px 8px 12px;
-    margin: 0 -16px;
-    border-top: 1px solid rgba(255,255,255,0.06);
-    border-bottom: 1px solid rgba(255,255,255,0.06);
-    animation: slideDown 0.22s ease;
-  }
-
-  .navLinks li {
-    width: 100%;
-  }
-
-  .navLinks a {
-    display: flex;
-    width: 100%;
-    box-sizing: border-box;
-    align-items: center;
-    padding: 12px 16px;
-    border-radius: var(--r-sm);
-    font-size: 0.95rem;
-    min-height: 48px; /* touch target */
-    border-bottom: none;
-  }
-
-  .navLinks a:hover {
-    background: rgba(255,255,255,0.06);
-  }
-
-  .navOpen {
-    display: flex;
-  }
-
-  /* Badge profil + déconnexion : redondants avec la BottomNav (onglet Profil)
-     et son onglet "Plus" (Déconnexion) en dessous de 900px — Navbar mobile
-     ne garde que logo/notifications/langue. */
-  .badgePartner,
-  .userBadge,
-  .linkBtn {
-    display: none;
-  }
-
-  .ctaBtn {
-    padding: 8px 12px;
-    font-size: 0.82rem;
-  }
-
-  /* Afficher items mobiles */
-  .mobileOnly {
-    display: block;
-  }
-
-  .mobileDivider {
-    display: block;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.08);
-    margin: 4px 12px;
-    list-style: none;
-  }
-
-  .mobilePartner a {
-    color: #f59e0b !important;
-    font-weight: 600;
-  }
-
-  .mobileLogout {
-    color: #fca5a5 !important;
-  }
+  .navLinks,
+  .desktopOnly { display: none !important; }
+  .navRight { gap: 2px; }
+  .compteDeclencheur { border-color: transparent; background: transparent; padding: 4px; min-height: 44px; }
+  .compteChevron { display: none; }
+  .compteMenu { position: fixed; top: calc(var(--navbar-total, 56px) + 6px); right: 8px; width: min(300px, calc(100vw - 16px)); }
 }
 
-/* Très petits écrans */
-@media (max-width: 380px) {
-  .logo { font-size: 1.3rem; }
-  .logo::before { display: none; }
-  .linkBtn { display: none; }
-
-  .navLinks a {
-    font-size: .88rem;
-    padding: 11px 14px;
-    min-height: 44px;
-  }
-
-  .navbar { padding: 0 8px; padding-top: var(--safe-top, 0px); }
-}
-
-/* Amélioration du menu mobile ouvert */
-@media (max-width: 900px) {
-  .navLinks {
-    max-height: 80vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* Ombre sous le menu ouvert pour mieux le distinguer */
-  .navOpen {
-    box-shadow: 0 8px 24px rgba(0,0,0,.18);
-  }
-}
-
-/* ── Cibles tactiles ────────────────────────────────────────────
-   Mesuré dans un navigateur : les liens de la barre faisaient 35 px, le
-   déclencheur Loisirs 38 px, le sélecteur de langue 34 px et le bouton Menu
-   39 px — tous sous le seuil de 44 px d'une pastille de doigt.
-   La condition porte sur le POINTEUR, pas sur la largeur : une tablette de
-   1024 px se touche, un portable de 1280 px se clique. Élargir à la souris
-   n'apporterait rien et écarterait les éléments sans raison.
-   La barre fait 64 px de haut : 44 px y tiennent sans la déformer. */
+/* Cibles tactiles : sur un écran que l'on touche (et non selon la largeur),
+   44 px minimum pour tout ce qui se tape dans la barre. */
 @media (hover: none) and (pointer: coarse) {
-  /* Hauteur tactile seulement — ne jamais imposer `display` ici : cette
-     règle forçait .burger en inline-flex sur les téléphones (visible sur
-     tactile, absent en émulation) et réduisait les liens du menu mobile à
-     la largeur de leur texte, d'où une pastille active plus courte que la
-     ligne. */
   .navLinks a,
-  .linkBtn,
-  .ctaBtn,
-  .dropdownTrigger {
-    min-height: 44px;
-    align-items: center;
-  }
-  /* Mesurés le 2026-09-15 : Loisirs 38 px, badge partenaire 31 px, badge
-     profil 34 px — absents de la liste ci-dessus. Boutons : min-height suffit. */
-  .activitiesTrigger,
-  .badgePartner,
-  .userBadge {
+  .lienBouton,
+  .boutonDiscret,
+  .boutonPrincipal,
+  .compteDeclencheur,
+  .compteMenu button {
     min-height: 44px;
   }
-}
-
-/* ── Téléphone : en-tête d'application ──────────────────────────────
-   Mesuré le 2026-09-15 à 320/375/430 px : trois commandes de trois styles
-   (langue encadrée de 47 px, cloche nue, burger encadré de 44 px), un logo
-   de 161 px, et à 320 px connecté la rangée de droite PASSAIT À LA LIGNE —
-   barre de 129 px, deux étages. Ici : barre de 56 px (index.css), logo
-   réduit par sa prop (Navbar.jsx), trois commandes identiques de 44 px sans
-   cadre, aucun retour à la ligne possible. */
-@media (max-width: 640px) {
-  .navbar {
-    padding: 0 10px;
-    padding-top: var(--safe-top, 0px);
-    flex-wrap: nowrap;
-  }
-  .logo, .navRight { height: var(--navbar-h, 56px); }
-  .logo { min-width: 0; }
-  .navRight {
-    gap: 2px;
-    flex-wrap: nowrap;
-  }
-  .navRight > * { flex-shrink: 0; }
-
-  /* Même gabarit que la langue et la cloche (44 px, sans cadre au repos) */
-  .burger {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    gap: 4px;
-    background: transparent;
-    border-color: transparent;
-    border-radius: 10px;
-  }
-  .burger span { width: 18px; }
-  .burgerOpen {
-    background: rgba(255,255,255,0.12);
-    border-color: rgba(255,255,255,0.18);
-  }
-  .burgerOpen span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
-  .burgerOpen span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
-
-  /* Le menu ouvert se pose sous la barre, en superposition, sans la
-     déformer : la barre garde ses 56 px et le menu défile seul. */
-  .navLinks {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    width: auto;
-    margin: 0;
-    border-radius: 0 0 16px 16px;
-    max-height: calc(100dvh - var(--navbar-total, 56px) - 72px);
-  }
-  .navLinks a { padding: 12px 14px; min-height: 46px; }
-}
-
-/* Icônes vectorielles (2026-11-06) : à la place des émojis. */
-/* Réservé à l'ordinateur : placées en fin de fichier, ces règles écrasaient
-   le masquage mobile (badge et Déconnexion réapparaissaient sous 900 px et
-   élargissaient la page à 515 px). */
-@media (min-width: 901px) {
-  .activitiesTrigger, .userBadge, .badgePartner { display: inline-flex; align-items: center; gap: 6px; }
-}
-.diIcon { display: inline-flex; }
-.navbar a svg { vertical-align: -3px; flex-shrink: 0; }
-/* Écrans moyens (901–1599 px) : un client connecté a jusqu'à huit liens et la
-   barre débordait (1 454 px nécessaires, « Déconnexion » hors écran, défilement
-   horizontal). Les liens secondaires n'y gardent que leur icône ; le libellé
-   reste en info-bulle (title) et revient en entier au-delà de 1 600 px et dans
-   le menu mobile. */
-@media (min-width: 901px) { .lienAvecIcone { display: inline-flex; align-items: center; gap: 6px; } }
-@media (min-width: 901px) and (max-width: 1599px) {
-  .lienTexte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-/* « Loisirs » est un lien PRINCIPAL (Accueil, Catalogue, Services, Loisirs) :
-   une icône de bateau seule ne se comprenait pas. Libellé visible dès 1 200 px ;
-   en dessous, la place manque encore pour un client connecté (voir ci-dessus). */
-@media (min-width: 901px) and (max-width: 1199px) {
-  .lienTextePrincipal { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-@media (min-width: 901px) and (max-width: 1040px) {
-  .navbar { padding-left: 16px; padding-right: 16px; }
-  .nomCompact { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .iconeBouton { width: 44px; height: 44px; }
 }

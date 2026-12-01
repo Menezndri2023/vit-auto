@@ -87,7 +87,7 @@ export function PaymentsSection({ headers }) {
                     <td>{cible(p)}</td>
                     <td style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
                       {Number(p.amount || 0).toLocaleString("fr-FR")} {p.devise}
-                      {(p.nature === "acompte" || p.nature === "solde") && <span style={{ color: "#6366f1", fontWeight: 600 }}> · {p.nature === "acompte" ? "acompte" : "solde"}</span>}
+                      {(p.nature === "acompte" || p.nature === "solde") && <span style={{ color: "#1e3a6e", fontWeight: 600 }}> · {p.nature === "acompte" ? "acompte" : "solde"}</span>}
                       {p.reglement?.devise && p.reglement.devise !== p.devise && (
                         <div style={{ color: "#64748b", fontWeight: 500 }}>réglé : {Number(p.reglement.montant || 0).toLocaleString("fr-FR")} {p.reglement.devise}{p.reglement.conversion ? " (conversion acceptée)" : ""}</div>
                       )}

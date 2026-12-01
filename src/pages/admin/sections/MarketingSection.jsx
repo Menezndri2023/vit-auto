@@ -199,7 +199,7 @@ export function MarketingSection({ vehicles, token, onRefresh, adsList, adsLoadi
         {[
           { l: "Annonces publiées", v: approved.length, c: "#16a34a" },
           { l: "En vedette",        v: featuredCount,   c: "#f59e0b" },
-          { l: "Dans le carrousel", v: spotlightIds.length, c: "#6366f1" },
+          { l: "Dans le carrousel", v: spotlightIds.length, c: "#1e3a6e" },
         ].map(({ l, v, c }) => (
           <div key={l} className={styles.pvStatCard} style={{ borderLeftColor: c }}>
             <div className={styles.pvStatVal} style={{ color: c }}>{v}</div>
@@ -212,7 +212,7 @@ export function MarketingSection({ vehicles, token, onRefresh, adsList, adsLoadi
       <div style={{ display: "flex", gap: 0, borderBottom: "2px solid #e2e8f0", marginBottom: 24 }}>
         {SUB_TABS_M.map((t) => (
           <button key={t.k} onClick={() => setSubTab(t.k)}
-            style={{ padding: "10px 20px", border: "none", background: "none", cursor: "pointer", fontWeight: 700, fontSize: ".82rem", borderBottom: subTab === t.k ? "3px solid #6366f1" : "3px solid transparent", color: subTab === t.k ? "#6366f1" : "#64748b", fontFamily: "inherit" }}>
+            style={{ padding: "10px 20px", border: "none", background: "none", cursor: "pointer", fontWeight: 700, fontSize: ".82rem", borderBottom: subTab === t.k ? "3px solid #1e3a6e" : "3px solid transparent", color: subTab === t.k ? "#1e3a6e" : "#64748b", fontFamily: "inherit" }}>
             {t.l}
           </button>
         ))}
@@ -273,7 +273,7 @@ export function MarketingSection({ vehicles, token, onRefresh, adsList, adsLoadi
                   const vid = String(v._id || v.id);
                   const inSpotlight = spotlightIds.includes(vid);
                   return (
-                    <div key={vid} style={{ border: `2px solid ${inSpotlight ? "#6366f1" : "#e2e8f0"}`, borderRadius: 10, overflow: "hidden", transition: "border-color .2s" }}>
+                    <div key={vid} style={{ border: `2px solid ${inSpotlight ? "#1e3a6e" : "#e2e8f0"}`, borderRadius: 10, overflow: "hidden", transition: "border-color .2s" }}>
                       {(v.images?.[0] || v.image)
                         ? <img src={v.images?.[0] || v.image} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: 90, objectFit: "cover" }} />
                         : <div style={{ height: 90, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.8rem" }}><Car size={16} aria-hidden="true" /></div>
@@ -285,7 +285,7 @@ export function MarketingSection({ vehicles, token, onRefresh, adsList, adsLoadi
                         </div>
                         <button onClick={() => toggleSpotlight(vid)}
                           style={{ width: "100%", padding: "4px 0", borderRadius: 6, border: "none", cursor: "pointer", fontWeight: 700, fontSize: ".74rem",
-                            background: inSpotlight ? "#6366f1" : "#f1f5f9", color: inSpotlight ? "#fff" : "#475569" }}>
+                            background: inSpotlight ? "#1e3a6e" : "#f1f5f9", color: inSpotlight ? "#fff" : "#475569" }}>
                           {inSpotlight ? "✓ Dans le carrousel" : "+ Ajouter"}
                         </button>
                       </div>

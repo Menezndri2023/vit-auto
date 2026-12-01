@@ -27,7 +27,7 @@ export default function ActivitesSection({
           { icon:<Sailboat size={16} aria-hidden="true" />, label:"En attente validation", value: pendingActivities,                                                        color:"#f59e0b" },
           { icon:<CheckCircle2 size={16} aria-hidden="true" />, label:"Activités actives",      value: activeActivities.length,     color:"#10b981" },
           { icon:<CalendarDays size={16} aria-hidden="true" />, label:"Réservations terminées", value: bookings.filter(b=>b.type==="activite"&&b.status==="completed").length, color:"#3b82f6" },
-          { icon:<Banknote size={16} aria-hidden="true" />, label:"Revenue activités",      value: fmtUSD(bookings.filter(b=>b.type==="activite"&&b.status==="completed").reduce((s,b)=>s+(b.montantTotal||0),0)), color:"#6366f1" },
+          { icon:<Banknote size={16} aria-hidden="true" />, label:"Revenue activités",      value: fmtUSD(bookings.filter(b=>b.type==="activite"&&b.status==="completed").reduce((s,b)=>s+(b.montantTotal||0),0)), color:"#1e3a6e" },
         ].map(k => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
 
@@ -53,7 +53,7 @@ export default function ActivitesSection({
                         </div>
                       </div>
                     </td>
-                    <td><Badge label={ACTIVITY_TYPE_LABELS[a.activityType] || a.activityType} color="#8b5cf6" bg="#f5f3ff" /></td>
+                    <td><Badge label={ACTIVITY_TYPE_LABELS[a.activityType] || a.activityType} color="#33508f" bg="#f4f6fb" /></td>
                     <td className={styles.tdPrice}>{a.price ? `${fmtUSD(a.price)}${a.priceUnit === "per_session" ? "/sortie" : "/pers."}` : "—"}</td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{a.ville || "—"}</td>
                     <td className={styles.tdDate}>{fmtDate(a.createdAt)}</td>
@@ -89,7 +89,7 @@ export default function ActivitesSection({
                       </div>
                     </td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{a.owner?.firstName||"—"} {a.owner?.phone ? `· ${a.owner.phone}` : ""}</td>
-                    <td><Badge label={ACTIVITY_TYPE_LABELS[a.activityType] || a.activityType} color="#8b5cf6" bg="#f5f3ff" /></td>
+                    <td><Badge label={ACTIVITY_TYPE_LABELS[a.activityType] || a.activityType} color="#33508f" bg="#f4f6fb" /></td>
                     <td className={styles.tdPrice}>{a.price ? `${fmtUSD(a.price)}${a.priceUnit === "per_session" ? "/sortie" : "/pers."}` : "—"}</td>
                     <td>{a.noteMoyenne > 0 ? `${a.noteMoyenne.toFixed(1)}` : "—"}</td>
                     <td>

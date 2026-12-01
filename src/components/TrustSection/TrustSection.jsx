@@ -5,7 +5,7 @@ import { useI18n } from "../../context/I18nContext";
 // Comme WhySection : le tableau ne porte que l'habillage et la clé. Les textes
 // sont dans i18n/accueil.js, en cinq langues.
 const TRUST_ITEMS = [
-  { cle: "t1", icon: "🪪", color: "#6366f1" },
+  { cle: "t1", icon: "🪪", color: "#1e3a6e" },
   { cle: "t2", icon: "🔐", color: "#10b981" },
   { cle: "t3", icon: "📄", color: "#f59e0b" },
   { cle: "t4", icon: "🎧", color: "#ff4d2d" },

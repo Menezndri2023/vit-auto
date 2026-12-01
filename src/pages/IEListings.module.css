@@ -278,7 +278,7 @@
   position: absolute;
   bottom: 8px;
   left: 10px;
-  background: #6366f1;
+  background: #1e3a6e;
   color: #fff;
   border-radius: 8px;
   padding: 3px 9px;
@@ -290,7 +290,7 @@
   position: absolute;
   bottom: 34px;
   left: 10px;
-  background: #7c3aed;
+  background: #1e3a6e;
   color: #fff;
   border-radius: 8px;
   padding: 3px 9px;
@@ -466,7 +466,7 @@
 
 .emptyBtnPrimary {
   padding: 10px 20px;
-  background: #6366f1;
+  background: #1e3a6e;
   color: #fff;
   border: none;
   border-radius: 10px;
@@ -656,9 +656,9 @@
 /* ── Nouveaux styles (lien détail + inspection badge) ── */
 .cardImgLink { display: block; text-decoration: none; }
 .cardTitleLink { text-decoration: none; color: inherit; }
-.cardTitleLink:hover .cardTitle { color: #6366f1; }
+.cardTitleLink:hover .cardTitle { color: #1e3a6e; }
 .cardInspected { position: absolute; top: 8px; left: 8px; background: rgba(16,185,129,.9); color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; backdrop-filter: blur(4px); }
-.cardDelay { font-size: 11px; color: #6366f1; margin: 4px 0 0; }
+.cardDelay { font-size: 11px; color: #1e3a6e; margin: 4px 0 0; }
 
 /* ── Cibles tactiles — audit d'affichage 2026-09-15 ─────────────────────
    Condition sur le POINTEUR (un iPad se touche à 1024 px). Hauteur imposée

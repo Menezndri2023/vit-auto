@@ -29,7 +29,7 @@ const CHANNELS = [
 
 // Libellé et icône selon le type de conversation
 const CHAT_META = {
-  client_partner:  { icon: <Handshake size={16} aria-hidden="true" />, label: "Partenaire",           color: "#f5f3ff" },
+  client_partner:  { icon: <Handshake size={16} aria-hidden="true" />, label: "Partenaire",           color: "#f4f6fb" },
   client_support:  { icon: <Headphones size={16} aria-hidden="true" />, label: "Service Client VIT AUTO", color: "#f0f6ff" },
   partner_support: { icon: <Headphones size={16} aria-hidden="true" />, label: "Support Partenaires",  color: "#fff7ed" },
 };

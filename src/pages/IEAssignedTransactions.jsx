@@ -16,7 +16,7 @@ const fmtDate = (d) =>
 
 const STATUS_CFG = {
   in_escrow:  { label: "Paiement confirmé — à préparer", icon: "✅", color: "#059669", bg: "#ecfdf5" },
-  preparing:  { label: "Préparation export",           icon: "📦", color: "#6366f1", bg: "#f0f4ff" },
+  preparing:  { label: "Préparation export",           icon: "📦", color: "#1e3a6e", bg: "#f0f4ff" },
   shipped:    { label: "Expédié",                      icon: "🚢", color: "#2563eb", bg: "#eff6ff" },
   in_transit: { label: "En transit",                   icon: "🌍", color: "#2563eb", bg: "#eff6ff" },
   delivered:  { label: "Livré",                        icon: "📬", color: "#d97706", bg: "#fffbeb" },

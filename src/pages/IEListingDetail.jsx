@@ -260,7 +260,7 @@ function ImportCostCalculator({ listingId, availableIn }) {
         <input value={destCity} onChange={(e) => setDestCity(e.target.value)} placeholder="Ville d'arrivée (optionnel)"
           style={{ flex: "1 1 160px", padding: "9px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
         <button onClick={() => compute()} disabled={loading || !destCountry}
-          style={{ padding: "9px 18px", background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, fontWeight: 700, cursor: "pointer" }}>
+          style={{ padding: "9px 18px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, fontWeight: 700, cursor: "pointer" }}>
           {loading ? "Calcul…" : "Calculer"}
         </button>
       </div>

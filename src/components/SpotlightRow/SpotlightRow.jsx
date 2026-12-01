@@ -34,7 +34,7 @@ export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 
         <div>
           <h2 id={`spotlight-${emplacement}`} className={styles.titre}>
             {titre}
-            {repliMondial && <span style={{ marginLeft: 10, fontSize: ".72rem", fontWeight: 700, color: "#4338ca", background: "#e0e7ff", padding: "3px 10px", borderRadius: 999, verticalAlign: "middle" }}>🌍 Sélection internationale</span>}
+            {repliMondial && <span style={{ marginLeft: 10, fontSize: ".72rem", fontWeight: 700, color: "#0f1b3f", background: "#dfe5f2", padding: "3px 10px", borderRadius: 999, verticalAlign: "middle" }}>🌍 Sélection internationale</span>}
           </h2>
           {sousTitre && <p className={styles.sousTitre}>{sousTitre}</p>}
         </div>

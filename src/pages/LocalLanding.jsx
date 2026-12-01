@@ -157,7 +157,7 @@ export default function LocalLanding({ mode = "location" }) {
       {annonces.length === 0 ? (
         <p style={{ color: "#64748b" }}>
           {t("ville.noListing", { ville: nomVille })}{" "}
-          <Link to="/catalogue" style={{ color: "#4338ca", fontWeight: 700 }}>{t("ville.browseAll")}</Link>.
+          <Link to="/catalogue" style={{ color: "#0f1b3f", fontWeight: 700 }}>{t("ville.browseAll")}</Link>.
         </p>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 18 }}>

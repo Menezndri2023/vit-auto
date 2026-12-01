@@ -20,7 +20,7 @@ export default function VueEnsembleSection({
         <StatCard icon={<Handshake size={20} aria-hidden="true" />} label="Partenaires" value={stats?.users?.partenaires || 0}
           sub={`${stats?.users?.admins || 0} admin(s)`} color="#10b981" />
         <StatCard icon={<Car size={20} aria-hidden="true" />} label="Annonces publiées" value={stats?.vehicles?.approved || 0}
-          sub={`${stats?.vehicles?.pending || 0} en attente`} color="#8b5cf6" />
+          sub={`${stats?.vehicles?.pending || 0} en attente`} color="#33508f" />
         <StatCard icon={<ClipboardList size={20} aria-hidden="true" />} label="Commandes totales" value={stats?.bookings?.total || 0}
           sub={`+${stats?.bookings?.newThisMonth || 0} ce mois`} color="#f59e0b" />
         <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Commandes terminées" value={stats?.bookings?.completed || 0}
@@ -82,7 +82,7 @@ export default function VueEnsembleSection({
                     <span style={{ fontSize: "1.05rem" }}>{q.icon}</span>
                     <span style={{ fontWeight: 800, color: q.urgent ? "#b91c1c" : "#0f1b3f", fontSize: ".9rem", minWidth: 28 }}>{q.n}</span>
                     <span style={{ fontSize: ".85rem", color: "#475569", flex: 1 }}>{q.label}</span>
-                    <span style={{ fontSize: ".8rem", color: "#6366f1", fontWeight: 700 }}>Traiter →</span>
+                    <span style={{ fontSize: ".8rem", color: "#1e3a6e", fontWeight: 700 }}>Traiter →</span>
                   </button>
                 ))}
               </div>
@@ -115,7 +115,7 @@ export default function VueEnsembleSection({
           <h3 className={styles.chartTitle}><BarChart3 size={16} aria-hidden="true" /> Commandes par type</h3>
           <div className={styles.pieGrid}>
             {stats.bookings.byType.map(({ _id, count }) => {
-              const colors = { location: "#3b82f6", essai: "#10b981", chauffeur: "#f59e0b", leasing: "#8b5cf6", import_export: "#ff4d2d" };
+              const colors = { location: "#3b82f6", essai: "#10b981", chauffeur: "#f59e0b", leasing: "#33508f", import_export: "#ff4d2d" };
               const labels = { location: "Location", essai: "Essai", chauffeur: "Chauffeur", leasing: "Leasing", import_export: "Import/Export" };
               return (
                 <div key={_id} className={styles.pieItem}>

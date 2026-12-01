@@ -97,8 +97,19 @@
   background: linear-gradient(135deg, #ff4d2d, #e03519);
   border-radius: 16px;
   font-size: 1.6rem;
+  color: #fff;
   box-shadow: 0 8px 20px rgba(255, 77, 45, 0.35);
   margin-bottom: 12px;
+}
+
+/* Connexion / inscription : l'icône d'application VIT AUTO (marine, symbole
+   VA) à la place de l'émoji de voiture (refonte 2026-12-01). */
+.logoMarque {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--c-brand, #0f1b3f);
+  box-shadow: 0 10px 24px rgba(15, 27, 63, 0.28);
 }
 
 .logo h1 {

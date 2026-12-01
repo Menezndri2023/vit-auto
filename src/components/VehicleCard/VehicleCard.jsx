@@ -165,7 +165,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
             {estPartenaireAbonne(car) && (
               <span
                 className={styles.certBadge}
-                style={{ background: "linear-gradient(135deg,#4338ca,#6366f1)" }}
+                style={{ background: "linear-gradient(135deg,#0f1b3f,#1e3a6e)" }}
                 title={INFOBULLE_BADGE_ABONNE}
               >
                 ⭐ {LIBELLE_BADGE_ABONNE}
@@ -177,7 +177,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
                 className={styles.certBadge}
                 style={{
                   background:
-                    car.certificationBadge === "premium"   ? "linear-gradient(135deg,#7c3aed,#a855f7)" :
+                    car.certificationBadge === "premium"   ? "linear-gradient(135deg,#1e3a6e,#33508f)" :
                     car.certificationBadge === "fondateur" ? "linear-gradient(135deg,#d97706,#f59e0b)" :
                     "linear-gradient(135deg,#059669,#10b981)",
                 }}

@@ -10,7 +10,7 @@ const ACTIVE_STATUSES = new Set([
 ]);
 
 const TYPE_LABELS = { location: "🚗 Location", chauffeur: "👨‍✈️ Chauffeur", essai: "🔑 Essai" };
-const TYPE_COLORS = { location: "#2563eb", chauffeur: "#7c3aed", essai: "#0d9488" };
+const TYPE_COLORS = { location: "#2563eb", chauffeur: "#1e3a6e", essai: "#0d9488" };
 
 const DAY_LABELS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 

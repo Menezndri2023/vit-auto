@@ -37,7 +37,7 @@ export default function CommissionsSection({
       {/* KPIs */}
       {commissionsStats && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px,1fr))", gap: 14, marginBottom: "1.5rem" }}>
-          <StatCard icon={<BarChart3 size={20} aria-hidden="true" />} label="Transactions terminées" value={commissionsStats.count} color="#6366f1" />
+          <StatCard icon={<BarChart3 size={20} aria-hidden="true" />} label="Transactions terminées" value={commissionsStats.count} color="#1e3a6e" />
           <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Montant total transactions" value={fmtUSD(commissionsStats.transactions || 0)} color="#0ea5e9" />
           <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Commissions générées" value={fmtUSD(commissionsStats.total || 0)} color="#10b981" />
         </div>
@@ -67,12 +67,12 @@ export default function CommissionsSection({
               {commissions.map((b) => (
                 <tr key={b._id}>
                   <td style={{ fontWeight: 700, fontFamily: "monospace", fontSize: "0.83rem" }}>{b.reference || "—"}</td>
-                  <td><Badge label={b.type} color="#6366f1" bg="#f5f3ff" /></td>
+                  <td><Badge label={b.type} color="#1e3a6e" bg="#f4f6fb" /></td>
                   <td style={{ fontSize: "0.83rem" }}>{b.clientInfo?.firstName} {b.clientInfo?.lastName}</td>
                   <td style={{ fontWeight: 700 }}>
                     {fmtUSD(b.transaction?.finalAmount || b.montantTotal || 0)}
                   </td>
-                  <td style={{ color: "#6366f1", fontWeight: 700 }}>
+                  <td style={{ color: "#1e3a6e", fontWeight: 700 }}>
                     {Math.round((b.commissionRate || 0) * 100)} %
                   </td>
                   <td style={{ fontWeight: 800, color: "#10b981" }}>

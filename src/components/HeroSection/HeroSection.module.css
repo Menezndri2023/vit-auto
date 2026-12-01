@@ -664,9 +664,9 @@
 
 .originChip:hover,
 .originChip:focus-visible {
-  background: #eef2ff;
-  border-color: #6366f1;
-  color: #4338ca;
+  background: #eef1f8;
+  border-color: #1e3a6e;
+  color: #0f1b3f;
 }
 
 @media (max-width: 700px) {

@@ -15,7 +15,7 @@
 .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
 .filterBtn { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 20px; padding: 7px 16px; font-size: 13px; font-weight: 500; color: #475569; cursor: pointer; transition: all .2s; white-space: nowrap; }
 .filterBtn:hover { background: #f1f5f9; color: #0f172a; }
-.filterBtnActive { background: #6366f1; border-color: #6366f1; color: #fff; }
+.filterBtnActive { background: #1e3a6e; border-color: #1e3a6e; color: #fff; }
 
 /* ── Compteur ── */
 .count { font-size: 13px; color: #64748b; margin: 0 0 14px; }
@@ -26,7 +26,7 @@
 /* ── Carte transaction ── */
 .txCard { display: flex; gap: 0; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; transition: border-color .2s, box-shadow .2s, transform .15s; }
 @media (hover: hover) {
-  .txCard:hover { border-color: #6366f1; box-shadow: 0 4px 20px rgba(99,102,241,.12); transform: translateY(-2px); }
+  .txCard:hover { border-color: #1e3a6e; box-shadow: 0 4px 20px rgba(30, 58, 110,.12); transform: translateY(-2px); }
 }
 .txCardUrgent { border-color: #fed7aa; }
 .txCardUrgent:hover { border-color: #f97316; }
@@ -44,10 +44,10 @@
 
 .txFooter { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
 .txPartner { display: flex; align-items: center; gap: 6px; }
-.txPartner img, .txPartner span { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #6366f1; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.txPartner img, .txPartner span { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #1e3a6e; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .txPartner p { font-size: 12px; color: #64748b; margin: 0; }
 .txRight { text-align: right; }
-.txPrice { font-size: 14px; font-weight: 700; color: #6366f1; display: block; }
+.txPrice { font-size: 14px; font-weight: 700; color: #1e3a6e; display: block; }
 .txPriceRef { font-size: 13px; color: #94a3b8; display: block; }
 .txDate { font-size: 11px; color: #94a3b8; }
 
@@ -64,16 +64,16 @@
 /* ── Pagination ── */
 .pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 24px; }
 .pageBtn { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .2s; }
-.pageBtn:hover { background: #f8fafc; border-color: #6366f1; color: #6366f1; }
+.pageBtn:hover { background: #f8fafc; border-color: #1e3a6e; color: #1e3a6e; }
 .pagination span { font-size: 13px; color: #64748b; }
 
 /* ── CTA bas ── */
-.bottomCta { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border-radius: 16px; padding: 24px 28px; margin-top: 32px; flex-wrap: wrap; }
+.bottomCta { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: linear-gradient(135deg, #1e3a6e, #33508f); border-radius: 16px; padding: 24px 28px; margin-top: 32px; flex-wrap: wrap; }
 .bottomCta h3 { font-size: 17px; font-weight: 700; color: #fff; margin: 0 0 4px; }
 .bottomCta p  { font-size: 13px; color: rgba(255,255,255,.75); margin: 0; }
 
 /* ── Boutons ── */
-.btnPrimary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; border-radius: 10px; padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; transition: opacity .2s; white-space: nowrap; }
+.btnPrimary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(135deg, #1e3a6e, #33508f); color: #fff; border: none; border-radius: 10px; padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; transition: opacity .2s; white-space: nowrap; }
 .btnPrimary:hover { opacity: .9; }
 .btnGhost { display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.15); backdrop-filter: blur(4px); color: #fff; border: 1.5px solid rgba(255,255,255,.4); border-radius: 10px; padding: 10px 20px; font-size: 14px; font-weight: 600; text-decoration: none; transition: all .2s; white-space: nowrap; }
 .btnGhost:hover { background: rgba(255,255,255,.25); }

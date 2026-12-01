@@ -30,8 +30,8 @@ export default function BandeauValidation({ token, styles, publicationOuverte })
 
   const premier = manquants[0];
   return (
-    <div className={styles.freeBanner} style={{ borderColor: publicationOuverte ? "#a5b4fc" : "#fde68a" }}>
-      <span className={styles.planBadge} style={publicationOuverte ? { background: "#e0e7ff", color: "#4338ca" } : { background: "#fef3c7", color: "#d97706" }}>
+    <div className={styles.freeBanner} style={{ borderColor: publicationOuverte ? "#9fb0d4" : "#fde68a" }}>
+      <span className={styles.planBadge} style={publicationOuverte ? { background: "#dfe5f2", color: "#0f1b3f" } : { background: "#fef3c7", color: "#d97706" }}>
         {publicationOuverte ? <><Check size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Publication ouverte</> : <><Hourglass size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Compte à valider</>}
       </span>
       <span>

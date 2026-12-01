@@ -63,8 +63,8 @@ const PartnerRoute = ({ children }) => {
               to="/plans"
               style={{
                 background: "transparent",
-                color: "#6366f1",
-                border: "1.5px solid #c7d2fe",
+                color: "#1e3a6e",
+                border: "1.5px solid #c9d3e8",
                 borderRadius: 12,
                 padding: "11px 20px",
                 fontWeight: 700,

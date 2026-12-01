@@ -13,7 +13,7 @@ const BADGE_CONFIG = {
   none:      { icon: "🔒", label: "Aucun badge",           color: "#94a3b8", bg: "#f1f5f9",  gradient: "none" },
   verifie:   { icon: "🟢", label: "Partenaire Vérifié",    color: "#059669", bg: "#d1fae5",  gradient: "linear-gradient(135deg,#059669,#10b981)" },
   fondateur: { icon: "🏆", label: "Partenaire Fondateur",  color: "#d97706", bg: "#fef3c7",  gradient: "linear-gradient(135deg,#d97706,#f59e0b)" },
-  premium:   { icon: "⭐", label: "Partenaire Premium",    color: "#7c3aed", bg: "#ede9fe",  gradient: "linear-gradient(135deg,#7c3aed,#a855f7)" },
+  premium:   { icon: "⭐", label: "Partenaire Premium",    color: "#1e3a6e", bg: "#eef1f8",  gradient: "linear-gradient(135deg,#1e3a6e,#33508f)" },
 };
 
 const STATUS_CONFIG = {
@@ -25,12 +25,12 @@ const STATUS_CONFIG = {
 };
 
 const LEVELS = [
-  { num: 1, icon: "🏢", title: "Entreprise",         subtitle: "RCCM, NIF, adresse officielle", color: "#6366f1" },
+  { num: 1, icon: "🏢", title: "Entreprise",         subtitle: "RCCM, NIF, adresse officielle", color: "#1e3a6e" },
   { num: 2, icon: "👤", title: "Représentant",        subtitle: "Identité, selfie, visio",        color: "#0ea5e9" },
   { num: 3, icon: "📊", title: "Activité commerciale",subtitle: "Expérience, pays, volumes",       color: "#10b981" },
   { num: 4, icon: "🏦", title: "Banque",              subtitle: "Compte pro, IBAN/SWIFT",          color: "#f59e0b" },
   { num: 5, icon: "🚗", title: "Véhicules",           subtitle: "Carte grise, VIN, photos",        color: "#ef4444" },
-  { num: 6, icon: "📦", title: "Export",              subtitle: "BL, proforma, origine...",        color: "#8b5cf6" },
+  { num: 6, icon: "📦", title: "Export",              subtitle: "BL, proforma, origine...",        color: "#33508f" },
   { num: 7, icon: "📝", title: "Contrat",             subtitle: "Charte, CGU, anti-fraude",        color: "#ec4899" },
   { num: 8, icon: "🏅", title: "Badge final",         subtitle: "Attribution par VIT AUTO",        color: "#f59e0b" },
 ];
@@ -381,7 +381,7 @@ function ProgressRing({ score }) {
       <defs>
         <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#f59e0b" />
-          <stop offset="100%" stopColor="#6366f1" />
+          <stop offset="100%" stopColor="#1e3a6e" />
         </linearGradient>
       </defs>
       <text x="48" y="52" textAnchor="middle" fontSize="15" fontWeight="800" fill="#0f172a">{score}%</text>
@@ -773,7 +773,7 @@ function Level8Panel({ cert }) {
         {[
           { id: "verifie",   icon: "🟢", label: "Partenaire Vérifié",   req: "Niveaux 1 à 3 approuvés",      color: "#059669" },
           { id: "fondateur", icon: "🏆", label: "Partenaire Fondateur", req: "Niveaux 1 à 7 approuvés",      color: "#d97706" },
-          { id: "premium",   icon: "⭐", label: "Partenaire Premium",   req: "Niveaux 1 à 7 + validation VIP", color: "#7c3aed" },
+          { id: "premium",   icon: "⭐", label: "Partenaire Premium",   req: "Niveaux 1 à 7 + validation VIP", color: "#1e3a6e" },
         ].map((b) => (
           <div
             key={b.id}

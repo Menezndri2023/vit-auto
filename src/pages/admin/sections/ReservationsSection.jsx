@@ -18,7 +18,7 @@ export default function ReservationsSection({
     <div className={styles.tabContent}>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(130px,1fr))", gap:10, marginBottom:16 }}>
         {[
-          { l:"Toutes",    v: bookings.length,                                                                              c:"#6366f1", s:"all" },
+          { l:"Toutes",    v: bookings.length,                                                                              c:"#1e3a6e", s:"all" },
           { l:"Nouvelles", v: bookings.filter(b=>b.status==="pending").length,                                              c:"#f59e0b", s:"pending" },
           { l:"En cours",  v: bookings.filter(b=>["confirmed","preparing","ready","in_progress","client_arrived"].includes(b.status)).length, c:"#2563eb", s:"confirmed,preparing,ready,in_progress,client_arrived" },
           { l:"À valider", v: bookings.filter(b=>b.status==="waiting_client_validation").length,                            c:"#d97706", s:"waiting_client_validation" },
@@ -81,7 +81,7 @@ export default function ReservationsSection({
                 <tr key={b._id} className={styles.tr} style={isDisputed ? { background:"#fff5f5" } : {}}>
                   <td>
                     <div>
-                      <strong style={{ fontSize:"0.8rem", fontFamily:"monospace", color:"#6366f1" }}>{b.reference || b._id?.slice(-6)}</strong>
+                      <strong style={{ fontSize:"0.8rem", fontFamily:"monospace", color:"#1e3a6e" }}>{b.reference || b._id?.slice(-6)}</strong>
                       {isDisputed && <span style={{ display:"block", fontSize:"0.7rem", color:"#dc2626", fontWeight:700 }}><AlertTriangle size={16} aria-hidden="true" /> LITIGE</span>}
                     </div>
                   </td>
@@ -188,7 +188,7 @@ export default function ReservationsSection({
         <div style={{ textAlign: "center", marginTop: 10 }}>
           <p style={{ fontSize: ".8rem", color: "#94a3b8", marginBottom: 6 }}>{bookings.length} chargées sur {bookingsTotal} au total</p>
           <button onClick={loadMoreBookings}
-            style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #6366f1", background: "#fff", color: "#6366f1", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
+            style={{ padding: "6px 16px", borderRadius: 10, border: "1.5px solid #1e3a6e", background: "#fff", color: "#1e3a6e", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
             Charger plus
           </button>
         </div>

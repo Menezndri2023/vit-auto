@@ -63,7 +63,7 @@ export function AnalyticsSection({ analytics, loading }) {
   return (
     <div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px,1fr))", gap: 14, marginBottom: "1.5rem" }}>
-        <StatCard icon={<Package size={20} aria-hidden="true" />} label="Réservations (12 mois)" value={totalBookings12mo} color="#6366f1" />
+        <StatCard icon={<Package size={20} aria-hidden="true" />} label="Réservations (12 mois)" value={totalBookings12mo} color="#1e3a6e" />
         <StatCard icon={<Banknote size={20} aria-hidden="true" />} label={`CA réalisé (${totalRevenueByPrimaryCurrency?.currency || "—"})`}
           value={(totalRevenueByPrimaryCurrency?.total || 0).toLocaleString("fr-FR")} color="#10b981" />
         <StatCard icon={<Users size={20} aria-hidden="true" />} label="Nouveaux comptes (12 mois)" value={totalNewUsers12mo} color="#f59e0b" />
@@ -73,7 +73,7 @@ export function AnalyticsSection({ analytics, loading }) {
       <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
         <h3 className={styles.chartTitle} style={{ marginBottom: 14 }}><TrendingUp size={16} aria-hidden="true" /> Tendances mensuelles (12 derniers mois)</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px,1fr))", gap: 24 }}>
-          <MonthTrendChart data={analytics.monthlyBookings} valueKey="count" color="#6366f1" label="Volume de réservations" />
+          <MonthTrendChart data={analytics.monthlyBookings} valueKey="count" color="#1e3a6e" label="Volume de réservations" />
           <MonthTrendChart data={analytics.monthlyBookings} valueKey="revenue" color="#10b981" label="Chiffre d'affaires (toutes devises confondues)" />
           <MonthTrendChart data={analytics.monthlyUsers} valueKey="count" color="#f59e0b" label="Nouveaux comptes" />
           <MonthTrendChart data={analytics.ieMonthly} valueKey="count" color="#0891b2" label="Nouvelles transactions Import/Export" />
@@ -87,7 +87,7 @@ export function AnalyticsSection({ analytics, loading }) {
         </div>
         <div className={styles.chartCard}>
           <h3 className={styles.chartTitle} style={{ marginBottom: 14 }}><Car size={16} aria-hidden="true" /> Chiffre d'affaires par service</h3>
-          <BreakdownList items={analytics.byType} labelKey="type" valueKey="total" color="#6366f1"
+          <BreakdownList items={analytics.byType} labelKey="type" valueKey="total" color="#1e3a6e"
             labels={{ location: "Location", essai: "Vente", chauffeur: "Chauffeur", leasing: "Leasing" }} />
         </div>
         <div className={styles.chartCard}>

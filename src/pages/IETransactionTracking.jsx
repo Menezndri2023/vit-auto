@@ -753,12 +753,12 @@ function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
               <div className={styles.docLeft}>
                 <span className={styles.docLabel}>{label}</span>
                 {doc.uploadedAt && <span className={styles.docDate}>{fmtDate(doc.uploadedAt)}</span>}
-                {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: ".78rem", color: "#6366f1" }}>📎 Voir le document</a>}
+                {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: ".78rem", color: "#1e3a6e" }}>📎 Voir le document</a>}
               </div>
               <div className={styles.docRight}>
                 <span className={styles.docStatus} style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>
                 {(role === "partner" || role === "admin") && doc.status !== "valide" && (
-                  <label style={{ cursor: "pointer", fontSize: ".78rem", color: "#6366f1" }}>
+                  <label style={{ cursor: "pointer", fontSize: ".78rem", color: "#1e3a6e" }}>
                     📤 {doc.url ? "Remplacer" : "Joindre"}
                     <input type="file" accept="image/*,application/pdf" style={{ display: "none" }} disabled={loading}
                       onChange={(e) => uploadDocFile(key, e.target.files?.[0])} />
@@ -1176,7 +1176,7 @@ export default function IETransactionTracking() {
               {(role === "client" || role === "partner") && (tx.payment?.paidAt || tx.reglementDirect?.confirmeParExportateurLe) && (
                 <button
                   type="button"
-                  style={{ marginTop: 8, background: "none", border: "none", color: "#6366f1", cursor: "pointer", textDecoration: "underline", fontSize: ".85rem", padding: 0 }}
+                  style={{ marginTop: 8, background: "none", border: "none", color: "#1e3a6e", cursor: "pointer", textDecoration: "underline", fontSize: ".85rem", padding: 0 }}
                   onClick={async () => {
                     const res = await fetch(`/api/import-export/transactions/${tx._id}/receipt`, { headers: { Authorization: `Bearer ${token}` } });
                     if (!res.ok) return;

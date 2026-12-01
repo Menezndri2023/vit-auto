@@ -48,8 +48,8 @@ export default function BandeauActivation({ token, styles, partenaire = true }) 
 
   if (!manquants.length) return null;
   return (
-    <div className={styles.freeBanner} style={{ borderColor: "#a5b4fc" }}>
-      <span className={styles.planBadge} style={{ background: "#e0e7ff", color: "#4338ca" }}><Rocket size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Presque activé</span>
+    <div className={styles.freeBanner} style={{ borderColor: "#9fb0d4" }}>
+      <span className={styles.planBadge} style={{ background: "#dfe5f2", color: "#0f1b3f" }}><Rocket size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Presque activé</span>
       <span>
         Vos documents sont en règle. Pour recevoir vos premières demandes, il reste :{" "}
         {manquants.map((m, i) => <span key={m.code}>{i ? ", " : ""}<Link to={LIENS[m.code] || "/vendor/dashboard"}>{m.libelle.toLowerCase()}</Link></span>)}.

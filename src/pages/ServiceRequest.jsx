@@ -244,7 +244,7 @@ export default function ServiceRequest() {
                             {r.isPaid && (
                               <button
                                 type="button"
-                                style={{ marginLeft: 10, background: "none", border: "none", color: "#6366f1", cursor: "pointer", textDecoration: "underline", fontSize: ".82rem" }}
+                                style={{ marginLeft: 10, background: "none", border: "none", color: "#1e3a6e", cursor: "pointer", textDecoration: "underline", fontSize: ".82rem" }}
                                 onClick={async () => {
                                   // La route est montée sur /api/service-requests (server.js), pas /api/services —
                                   // 404 silencieux jusqu'à ce correctif (bug réel trouvé en audit).

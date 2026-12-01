@@ -144,7 +144,7 @@ export function TransportSection({ ieTransactions, loading }) {
     <div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: 14, marginBottom: "1.5rem" }}>
         <StatCard icon={<Package size={20} aria-hidden="true" />} label="En préparation" value={counts.preparing}  color="#f59e0b" />
-        <StatCard icon={<Ship size={20} aria-hidden="true" />} label="Expédiées"       value={counts.shipped}   color="#6366f1" />
+        <StatCard icon={<Ship size={20} aria-hidden="true" />} label="Expédiées"       value={counts.shipped}   color="#1e3a6e" />
         <StatCard icon={<Waves size={20} aria-hidden="true" />} label="En transit"      value={counts.in_transit} color="#0891b2" />
         <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Livrées"          value={counts.delivered} color="#10b981" />
       </div>
@@ -162,7 +162,7 @@ export function TransportSection({ ieTransactions, loading }) {
             </thead>
             <tbody>
               {inLogistics.map((t) => {
-                const st = { preparing: { l: "Préparation", c: "#f59e0b", bg: "#fef3c7" }, shipped: { l: "Expédiée", c: "#6366f1", bg: "#eef2ff" },
+                const st = { preparing: { l: "Préparation", c: "#f59e0b", bg: "#fef3c7" }, shipped: { l: "Expédiée", c: "#1e3a6e", bg: "#eef1f8" },
                   in_transit: { l: "En transit", c: "#0891b2", bg: "#ecfeff" }, delivered: { l: "Livrée", c: "#10b981", bg: "#d1fae5" } }[t.status];
                 return (
                   <tr key={t._id} className={styles.tr}>
@@ -220,7 +220,7 @@ export function EscrowSection({ ieTransactions, loading }) {
         <StatCard icon={<Lock size={20} aria-hidden="true" />} label="Dossiers en séquestre" value={held.length} color="#0891b2" />
         <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Total bloqué"          value={totalHeld} color="#f59e0b" />
         <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Dossiers libérés"       value={released.length} color="#10b981" />
-        <StatCard icon={<Upload size={20} aria-hidden="true" />} label="Libéré ce mois"         value={releasedThisMonth} color="#6366f1" />
+        <StatCard icon={<Upload size={20} aria-hidden="true" />} label="Libéré ce mois"         value={releasedThisMonth} color="#1e3a6e" />
       </div>
 
       {held.length === 0 && released.length === 0 ? (

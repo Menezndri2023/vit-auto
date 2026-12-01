@@ -1,20 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-  <defs>
-    <clipPath id="c"><circle cx="100" cy="100" r="91"/></clipPath>
-  </defs>
-  <!-- Fond navy -->
-  <circle cx="100" cy="100" r="100" fill="#162040"/>
-  <g clip-path="url(#c)">
-    <!-- V orange : bras gauche -->
-    <polygon points="18,18 46,18 90,163 78,163" fill="#f47d20"/>
-    <!-- V orange : bras droit -->
-    <polygon points="78,163 90,163 132,18 106,18" fill="#f47d20"/>
-    <!-- A blanc : jambe gauche -->
-    <polygon points="116,18 140,18 110,163 82,163" fill="#ffffff"/>
-    <!-- A blanc : jambe droite -->
-    <polygon points="116,18 140,18 175,163 148,163" fill="#ffffff"/>
-    <!-- A blanc : barre -->
-    <rect x="97" y="88" width="62" height="17" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Favicon VIT AUTO (2026-12-01) : symbole VA modernisé sur fond marine,
+       même dessin que src/components/Logo/VitAutoLogo.jsx (VitAutoMark). -->
+  <rect width="64" height="64" rx="14" fill="#0f1b3f"/>
+  <g transform="translate(6 19.2) scale(0.42)">
+    <g stroke-linejoin="round" stroke-width="2.4">
+      <path fill="#ff4d2d" stroke="#ff4d2d" d="M3.2 3.2 H25.4 L45 41.5 L66 3.2 H88.4 L51.6 76.8 H38.2 Z"/>
+      <path fill="#fff" stroke="#fff" fill-rule="evenodd" d="M97 3.2 L121 76.8 H62.2 Z M97 6.5 L70 76.8 H86 L97.5 6.5 Z M100.2 53 L93.4 76.8 H107.4 Z"/>
+    </g>
+    <g fill="#fff">
+      <path d="M95.02 13 H95.92 L94.55 18 H93.65 Z"/>
+      <path d="M91.71 24 H93.21 L91.29 31 H89.79 Z"/>
+      <path d="M87.30 39 H89.40 L86.94 48 H84.84 Z"/>
+      <path d="M82.30 56 H85.10 L81.81 68 H79.01 Z"/>
+    </g>
   </g>
-  <circle cx="100" cy="100" r="96" fill="none" stroke="#ffffff" stroke-width="6" opacity="0.15"/>
 </svg>

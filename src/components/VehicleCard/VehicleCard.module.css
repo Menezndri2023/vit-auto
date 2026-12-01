@@ -312,7 +312,7 @@
   align-items: center;
   gap: 6px;
   background: #f8faff;
-  border: 1px solid #e0e7ff;
+  border: 1px solid #dfe5f2;
   border-radius: 999px;
   padding: 4px 10px 4px 4px;
   cursor: default;
@@ -328,8 +328,8 @@
 
 .publisherChipLink:hover {
   background: #eff0ff;
-  border-color: #6366f1;
-  box-shadow: 0 2px 8px rgba(99,102,241,0.15);
+  border-color: #1e3a6e;
+  box-shadow: 0 2px 8px rgba(30, 58, 110,0.15);
 }
 @media (hover: hover) {
   .publisherChipLink:hover .publisherArrow {
@@ -364,7 +364,7 @@
 
 .publisherArrow {
   font-size: 0.8rem;
-  color: #6366f1;
+  color: #1e3a6e;
   font-weight: 700;
   flex-shrink: 0;
   transition: transform 0.15s ease;

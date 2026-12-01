@@ -22,16 +22,16 @@ export const SALE_LEAD_LABELS = {
 
 // Couleur de badge par statut (fond, texte).
 export const SALE_LEAD_COLORS = {
-  NEW:                  ["#e0e7ff", "#3730a3"],
-  QUALIFYING:           ["#e0e7ff", "#3730a3"],
+  NEW:                  ["#dfe5f2", "#0f1b3f"],
+  QUALIFYING:           ["#dfe5f2", "#0f1b3f"],
   SENT_TO_PARTNER:      ["#fef3c7", "#92400e"],
   PARTNER_ACCEPTED:     ["#dcfce7", "#166534"],
   ALTERNATIVE_PROPOSED: ["#fde68a", "#78350f"],
   CUSTOMER_CONFIRMED:   ["#dcfce7", "#166534"],
   TEST_DRIVE_SCHEDULED: ["#dcfce7", "#166534"],
   TEST_DRIVE_COMPLETED: ["#dbeafe", "#1e40af"],
-  CUSTOMER_INTERESTED:  ["#ede9fe", "#5b21b6"],
-  NEGOTIATION:          ["#ede9fe", "#5b21b6"],
+  CUSTOMER_INTERESTED:  ["#eef1f8", "#0f1b3f"],
+  NEGOTIATION:          ["#eef1f8", "#0f1b3f"],
   SALE_PENDING:         ["#fef3c7", "#92400e"],
   SOLD:                 ["#bbf7d0", "#14532d"],
   LOST:                 ["#fee2e2", "#991b1b"],

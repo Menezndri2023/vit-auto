@@ -31,7 +31,7 @@
   bottom: -60px; left: -40px;
   width: 220px; height: 220px;
   border-radius: 50%;
-  border: 40px solid rgba(99,102,241,.08);
+  border: 40px solid rgba(30, 58, 110,.08);
   pointer-events: none;
 }
 

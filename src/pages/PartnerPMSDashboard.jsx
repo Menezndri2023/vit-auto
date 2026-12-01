@@ -22,7 +22,7 @@ const fmtMoney = (n, c = "USD") => `${fmtNum(n)} ${c}`;
 // ── Statut badges ─────────────────────────────────────────────────────────────
 const LEAD_STATUS = {
   nouveau:       { label: "Nouveau",        color: "#3b82f6", bg: "#eff6ff" },
-  contacte:      { label: "Contacté",       color: "#8b5cf6", bg: "#f5f3ff" },
+  contacte:      { label: "Contacté",       color: "#33508f", bg: "#f4f6fb" },
   en_discussion: { label: "En discussion",  color: "#f59e0b", bg: "#fffbeb" },
   devis_envoye:  { label: "Devis envoyé",   color: "#0891b2", bg: "#ecfeff" },
   negociation:   { label: "Négociation",    color: "#d97706", bg: "#fef3c7" },
@@ -34,7 +34,7 @@ const LEAD_STATUS = {
 const QUOTE_STATUS = {
   brouillon: { label: "Brouillon",    color: "#64748b", bg: "#f8fafc" },
   envoye:    { label: "Envoyé",       color: "#3b82f6", bg: "#eff6ff" },
-  vu:        { label: "Vu",           color: "#8b5cf6", bg: "#f5f3ff" },
+  vu:        { label: "Vu",           color: "#33508f", bg: "#f4f6fb" },
   accepte:   { label: "Accepté ✓",   color: "#059669", bg: "#ecfdf5" },
   refuse:    { label: "Refusé",       color: "#dc2626", bg: "#fef2f2" },
   expire:    { label: "Expiré",       color: "#f59e0b", bg: "#fffbeb" },
@@ -79,7 +79,7 @@ function HomeSection({ token, user, onNav, businessId }) {
   const kpiCards = data ? [
     { icon:<Target size={18} aria-hidden="true" />, label:"Leads totaux",    value:data.leadsStats?.total || 0,  sub:`${data.leadsStats?.nouveau || 0} nouveaux`, color:"#3b82f6" },
     { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:"Leads gagnés",    value:data.leadsStats?.gagne || 0,  sub:`Taux ${data.leadsStats?.conversionRate || 0}%`, color:"#059669" },
-    { icon:<FileText size={18} aria-hidden="true" />, label:"Devis envoyés",   value:data.quotesStats?.envoye || 0,sub:`${data.quotesStats?.accepte || 0} acceptés`, color:"#8b5cf6" },
+    { icon:<FileText size={18} aria-hidden="true" />, label:"Devis envoyés",   value:data.quotesStats?.envoye || 0,sub:`${data.quotesStats?.accepte || 0} acceptés`, color:"#33508f" },
     { icon:<Car size={18} aria-hidden="true" />, label:"Véhicules",       value:data.vehicles?.total || 0,    sub:`${data.vehicles?.available || 0} disponibles`, color:"#f59e0b" },
   ] : [];
 
@@ -1029,7 +1029,7 @@ function PerformanceSection({ token, user }) {
   const meters = [
     { label:"Taux de complétion",       val:data.completionRate,   color:"#059669", icon:<CheckCircle2 size={18} aria-hidden="true" /> },
     { label:"Taux de conversion leads", val:data.conversionRate,   color:"#3b82f6", icon:<Target size={18} aria-hidden="true" /> },
-    { label:"Taux d'acceptation devis", val:data.quoteRate,        color:"#8b5cf6", icon:<FileText size={18} aria-hidden="true" /> },
+    { label:"Taux d'acceptation devis", val:data.quoteRate,        color:"#33508f", icon:<FileText size={18} aria-hidden="true" /> },
     { label:"Taux d'annulation (bas=bon)", val:100 - data.cancellationRate, color:"#f59e0b", icon:<Zap size={18} aria-hidden="true" /> },
   ];
 
@@ -1108,7 +1108,7 @@ function PerformanceSection({ token, user }) {
           {[
             { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:"VERIFIED",         desc:"Entreprise & documents vérifiés",      earned:valide, gradient:"linear-gradient(135deg,#059669,#10b981)" },
             { icon:<Star size={18} aria-hidden="true" />, label:"FOUNDING PARTNER",  desc:"Programme Founding Partner (LOI + Accord)",  earned: !!user?.isFounder, gradient:"linear-gradient(135deg,#d97706,#f59e0b)" },
-            { icon:<Trophy size={18} aria-hidden="true" />, label:"PREMIUM EXPORTER",  desc:"Score ≥ 85 + 50 commandes finalisées", earned:data.score >= 85, gradient:"linear-gradient(135deg,#7c3aed,#a855f7)" },
+            { icon:<Trophy size={18} aria-hidden="true" />, label:"PREMIUM EXPORTER",  desc:"Score ≥ 85 + 50 commandes finalisées", earned:data.score >= 85, gradient:"linear-gradient(135deg,#1e3a6e,#33508f)" },
           ].map((b) => (
             <div key={b.label} className={`${styles.badgeCard} ${!b.earned ? styles.badgeLocked : ""}`}>
               {b.earned && <div style={{ background:b.gradient }} className={styles.badgeEarned} />}
@@ -1299,7 +1299,7 @@ function AnalyticsSection({ token }) {
           { label:"Leads gagnés",          val:data?.leadsStats?.gagne || 0,       icon:<CheckCircle2 size={18} aria-hidden="true" />, color:"#059669" },
           { label:"Leads perdus",          val:data?.leadsStats?.perdu || 0,       icon:<XCircle size={18} aria-hidden="true" />, color:"#dc2626" },
           { label:"Taux de conversion",    val:`${data?.leadsStats?.conversionRate || 0}%`, icon:<TrendingUp size={18} aria-hidden="true" />, color:"#059669" },
-          { label:"Devis créés",           val:data?.quotesStats?.total || 0,      icon:<FileText size={18} aria-hidden="true" />, color:"#8b5cf6" },
+          { label:"Devis créés",           val:data?.quotesStats?.total || 0,      icon:<FileText size={18} aria-hidden="true" />, color:"#33508f" },
           { label:"Devis acceptés",        val:data?.quotesStats?.accepte || 0,    icon:<CheckCircle2 size={18} aria-hidden="true" />, color:"#059669" },
           { label:"Commandes",             val:data?.bookings?.total || 0,         icon:<Package size={18} aria-hidden="true" />, color:"#f59e0b" },
           { label:"Véhicules en ligne",    val:data?.vehicles?.available || 0,     icon:<Car size={18} aria-hidden="true" />, color:"#0891b2" },
@@ -1381,9 +1381,9 @@ function OnboardingSection({ token }) {
     soumis:        { label: "Soumis — En attente",     color: "#3b82f6", bg: "#eff6ff", icon: <Hourglass size={18} aria-hidden="true" /> },
     en_review:     { label: "En cours de revue",       color: "#f59e0b", bg: "#fffbeb", icon:<Search size={18} aria-hidden="true" /> },
     info_demandee: { label: "Infos requises",           color: "#f97316", bg: "#fff7ed", icon:<AlertTriangle size={18} aria-hidden="true" /> },
-    loi_envoyee:   { label: "LOI à signer",            color: "#8b5cf6", bg: "#f5f3ff", icon:<PenLine size={18} aria-hidden="true" /> },
+    loi_envoyee:   { label: "LOI à signer",            color: "#33508f", bg: "#f4f6fb", icon:<PenLine size={18} aria-hidden="true" /> },
     loi_signee:    { label: "LOI signée",              color: "#0891b2", bg: "#ecfeff", icon:<CheckCircle2 size={18} aria-hidden="true" /> },
-    accord_envoye: { label: "Accord à signer",         color: "#8b5cf6", bg: "#f5f3ff", icon:<ScrollText size={18} aria-hidden="true" /> },
+    accord_envoye: { label: "Accord à signer",         color: "#33508f", bg: "#f4f6fb", icon:<ScrollText size={18} aria-hidden="true" /> },
     accord_signe:  { label: "Accord signé — Actif",   color: "#059669", bg: "#ecfdf5", icon:<Crown size={18} aria-hidden="true" /> },
     actif:         { label: "Partenaire Fondateur",    color: "#059669", bg: "#ecfdf5", icon:<Crown size={18} aria-hidden="true" /> },
     rejete:        { label: "Rejeté",                  color: "#dc2626", bg: "#fef2f2", icon:<XCircle size={18} aria-hidden="true" /> },
@@ -1422,7 +1422,7 @@ function OnboardingSection({ token }) {
         <button
           onClick={() => navigate("/partner-onboarding")}
           style={{
-            padding:".65rem 1.25rem", background: needsAction ? "#7c3aed" : "#1a7a8a",
+            padding:".65rem 1.25rem", background: needsAction ? "#1e3a6e" : "#1a7a8a",
             color:"white", border:"none", borderRadius:"10px", fontSize:".88rem",
             fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:".5rem",
           }}
@@ -1549,7 +1549,7 @@ function OnboardingSection({ token }) {
       {["loi_envoyee", "accord_envoye"].includes(status) && (
         <div style={{
           marginTop:"1.5rem", padding:"1.25rem", borderRadius:14,
-          background: "linear-gradient(135deg, #7c3aed, #6d28d9)", color:"white",
+          background: "linear-gradient(135deg, #1e3a6e, #0f1b3f)", color:"white",
           display:"flex", alignItems:"center", justifyContent:"space-between", gap:"1rem", flexWrap:"wrap",
         }}>
           <div>
@@ -1564,7 +1564,7 @@ function OnboardingSection({ token }) {
           </div>
           <button
             onClick={() => navigate("/partner-onboarding")}
-            style={{ padding:".7rem 1.4rem", background:"white", color:"#7c3aed", border:"none", borderRadius:10, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", fontSize:".88rem" }}
+            style={{ padding:".7rem 1.4rem", background:"white", color:"#1e3a6e", border:"none", borderRadius:10, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", fontSize:".88rem" }}
           >
             <PenLine size={18} aria-hidden="true" /> Signer maintenant →
           </button>

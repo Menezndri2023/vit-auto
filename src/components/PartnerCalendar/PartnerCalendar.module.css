@@ -33,7 +33,7 @@
   color: #0f1b3f;
   cursor: pointer;
 }
-.navBtn:hover { background: #eef2ff; }
+.navBtn:hover { background: #eef1f8; }
 
 .todayBtn {
   border: 1.5px solid #e2e8f0;
@@ -102,7 +102,7 @@
   cursor: pointer;
   min-height: 44px;
 }
-.dayCell:hover { background: #eef2ff; }
+.dayCell:hover { background: #eef1f8; }
 
 .dayCellToday {
   border-color: #2563eb;

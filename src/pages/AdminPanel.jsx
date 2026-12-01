@@ -2240,7 +2240,7 @@ export default function AdminPanel() {
             </button>
 
             <button
-              style={{ background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, padding: "7px 12px", fontWeight: 700, fontSize: "0.78rem", cursor: "pointer" }}
+              style={{ background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, padding: "7px 12px", fontWeight: 700, fontSize: "0.78rem", cursor: "pointer" }}
               onClick={() => setBroadcastModal(true)} title="Envoyer une notification groupée"
             >
               <Megaphone size={16} aria-hidden="true" /> Broadcast
@@ -2603,7 +2603,7 @@ export default function AdminPanel() {
                                   onClick={() => foundingResendDocuments(e.onboarding._id)}
                                   disabled={foundingRowActionId === e.onboarding._id}
                                   title="Renvoyer le lien de signature en attente"
-                                  style={{ padding: "2px 8px", borderRadius: 6, border: "none", background: "#7c3aed", color: "#fff", fontWeight: 700, fontSize: ".7rem", cursor: foundingRowActionId === e.onboarding._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === e.onboarding._id ? 0.6 : 1 }}>
+                                  style={{ padding: "2px 8px", borderRadius: 6, border: "none", background: "#1e3a6e", color: "#fff", fontWeight: 700, fontSize: ".7rem", cursor: foundingRowActionId === e.onboarding._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === e.onboarding._id ? 0.6 : 1 }}>
                                   <RefreshCw size={16} aria-hidden="true" /> Renvoyer
                                 </button>
                               )}
@@ -2869,7 +2869,7 @@ export default function AdminPanel() {
               none:     null,
               silver:   { icon: "🥈", label: "Silver",   color: "#64748b", bg: "#f1f5f9" },
               gold:     { icon: "🥇", label: "Gold",     color: "#d97706", bg: "#fffbeb" },
-              platinum: { icon: "💎", label: "Platinum", color: "#6d28d9", bg: "#ede9fe" },
+              platinum: { icon: "💎", label: "Platinum", color: "#0f1b3f", bg: "#eef1f8" },
             };
             const STATUS_CFG = {
               pending:       { label: "En attente",    color: "#d97706", bg: "#fef3c7" },
@@ -2912,7 +2912,7 @@ export default function AdminPanel() {
                           style={{ width: 52, height: 52, borderRadius: 10, objectFit: "contain", border: "1.5px solid #e2e8f0", background: "#fff", padding: 4 }}
                           onError={(e) => { e.target.style.display = "none"; }} />
                       ) : (
-                        <div style={{ width: 52, height: 52, borderRadius: 10, background: "#e0e7ff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6rem" }}><Package size={16} aria-hidden="true" /></div>
+                        <div style={{ width: 52, height: 52, borderRadius: 10, background: "#dfe5f2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6rem" }}><Package size={16} aria-hidden="true" /></div>
                       )}
                       <div>
                         <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 900, color: "#0f1b3f" }}>{p.companyName}</h2>
@@ -3009,7 +3009,7 @@ export default function AdminPanel() {
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                             {(p.activityType || []).length > 0
                               ? (p.activityType).map((a) => (
-                                <span key={a} style={{ background: "#e0e7ff", color: "#3730a3", padding: "3px 10px", borderRadius: 99, fontSize: ".78rem", fontWeight: 700 }}>
+                                <span key={a} style={{ background: "#dfe5f2", color: "#0f1b3f", padding: "3px 10px", borderRadius: 99, fontSize: ".78rem", fontWeight: 700 }}>
                                   {ACTIVITY_LABELS[a] || a}
                                 </span>
                               ))
@@ -3974,7 +3974,7 @@ export default function AdminPanel() {
           brouillon:    { l: "Brouillon",      c: "#94a3b8", bg: "#f8fafc" },
           soumis:       { l: "Soumis",      c: "#d97706", bg: "#fef3c7" },
           en_review:    { l: "En Review",      c: "#3b82f6", bg: "#eff6ff" },
-          loi_envoyee:  { l: "LOI Envoyée",    c: "#7c3aed", bg: "#f5f3ff" },
+          loi_envoyee:  { l: "LOI Envoyée",    c: "#1e3a6e", bg: "#f4f6fb" },
           loi_signee:   { l: "LOI Signée ✓",  c: "#059669", bg: "#d1fae5" },
           accord_envoye:{ l: "Accord Envoyé",  c: "#f59e0b", bg: "#fff7ed" },
           accord_signe: { l: "Accord Signé ✓", c: "#059669", bg: "#d1fae5" },
@@ -4011,7 +4011,7 @@ export default function AdminPanel() {
               {[
                 { icon:<ClipboardList size={16} aria-hidden="true" />, label:"Total dossiers",    value: foundingStats?.total        || 0, color:"#0f1b3f" },
                 { icon:<Hourglass size={16} aria-hidden="true" />, label:"En attente",         value: foundingPending              || 0, color:"#d97706" },
-                { icon:<PenLine size={16} aria-hidden="true" />, label:"LOI envoyées",       value: foundingStats?.byStatus?.loi_envoyee || 0, color:"#7c3aed" },
+                { icon:<PenLine size={16} aria-hidden="true" />, label:"LOI envoyées",       value: foundingStats?.byStatus?.loi_envoyee || 0, color:"#1e3a6e" },
                 { icon:<ScrollText size={16} aria-hidden="true" />, label:"Accords envoyés",    value: foundingStats?.byStatus?.accord_envoye || 0, color:"#f59e0b" },
                 { icon:<Star size={16} aria-hidden="true" />, label:"Fondateurs actifs",  value: foundingStats?.activeFounders || 0, color:"#16a34a" },
                 { icon:<XCircle size={16} aria-hidden="true" />, label:"Rejetés",             value: foundingStats?.byStatus?.rejete || 0, color:"#dc2626" },
@@ -4023,7 +4023,7 @@ export default function AdminPanel() {
             {foundingView === "crm" && (() => {
               const CRM_STATUS = {
                 interested: { l:"Intéressé",  c:"#d97706", bg:"#fef3c7" },
-                reserved:   { l:"Réservé",    c:"#7c3aed", bg:"#f5f3ff" },
+                reserved:   { l:"Réservé",    c:"#1e3a6e", bg:"#f4f6fb" },
                 verified:   { l:"Vérifié ✓",  c:"#0284c7", bg:"#e0f2fe" },
                 active:     { l:"Actif",   c:"#16a34a", bg:"#dcfce7" },
                 inactive:   { l:"Inactif",    c:"#94a3b8", bg:"#f8fafc" },
@@ -4445,7 +4445,7 @@ export default function AdminPanel() {
                           <div style={{ fontWeight:800, fontSize:".9rem", color:"#0f1b3f", display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
                             {o.companyInfo?.legalName || "Société non renseignée"}
                             <span style={{ fontSize:".7rem", background:st.bg, color:st.c, padding:"2px 8px", borderRadius:20, fontWeight:700 }}>{st.l}</span>
-                            {o.legalEntityType === "particulier" && <span style={{ fontSize:".7rem", background:"#e0e7ff", color:"#4338ca", padding:"2px 8px", borderRadius:20, fontWeight:700 }}><User size={16} aria-hidden="true" /> Particulier</span>}
+                            {o.legalEntityType === "particulier" && <span style={{ fontSize:".7rem", background:"#dfe5f2", color:"#0f1b3f", padding:"2px 8px", borderRadius:20, fontWeight:700 }}><User size={16} aria-hidden="true" /> Particulier</span>}
                             {o.isFoundingPartner && <span style={{ fontSize:".7rem", background:"#fef3c7", color:"#b45309", padding:"2px 8px", borderRadius:20, fontWeight:700 }}><Star size={16} aria-hidden="true" /> FP</span>}
                           </div>
                           <div style={{ fontSize:".76rem", color:"#64748b", marginTop:2 }}>
@@ -4454,7 +4454,7 @@ export default function AdminPanel() {
                             {/* Le Founding Partner Program est par entité (PartnerBusiness) — un même
                                 partenaire peut avoir plusieurs dossiers, un par entité. */}
                             {o.businessId?.companyName && (
-                              <span style={{ marginLeft:8, color:"#6366f1", fontWeight:700 }}><Building2 size={16} aria-hidden="true" /> {o.businessId.companyName}</span>
+                              <span style={{ marginLeft:8, color:"#1e3a6e", fontWeight:700 }}><Building2 size={16} aria-hidden="true" /> {o.businessId.companyName}</span>
                             )}
                           </div>
                         </div>
@@ -4493,12 +4493,12 @@ export default function AdminPanel() {
                           {o.status === "loi_signee" && (
                             <button onClick={e => { e.stopPropagation(); foundingSendAgreement(o._id); }}
                               disabled={foundingRowActionId === o._id}
-                              style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#7c3aed", color:"#fff", fontWeight:700, fontSize:".76rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
+                              style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#1e3a6e", color:"#fff", fontWeight:700, fontSize:".76rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
                               <ScrollText size={16} aria-hidden="true" /> Envoyer Accord
                             </button>
                           )}
                           {["loi_envoyee","accord_envoye"].includes(o.status) && (
-                            <span style={{ fontSize:".75rem", color:"#7c3aed", fontWeight:600 }}><Hourglass size={16} aria-hidden="true" /> En attente signature</span>
+                            <span style={{ fontSize:".75rem", color:"#1e3a6e", fontWeight:600 }}><Hourglass size={16} aria-hidden="true" /> En attente signature</span>
                           )}
                           {["accord_signe","actif"].includes(o.status) && (
                             <span style={{ fontSize:".75rem", color:"#16a34a", fontWeight:700 }}><Star size={16} aria-hidden="true" /> Actif</span>
@@ -4541,7 +4541,7 @@ export default function AdminPanel() {
                             <div>
                               <div style={{ fontSize:".72rem", color:"#94a3b8", fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Documents LOI/Accord</div>
                               <div style={{ fontSize:".8rem" }}>
-                                LOI: {o.loi?.signedAt ? <span style={{ color:"#16a34a", fontWeight:700 }}>✓ Signée {new Date(o.loi.signedAt).toLocaleDateString("fr-FR")}</span> : o.loi?.sentAt ? <span style={{ color:"#7c3aed" }}>Envoyée</span> : <span style={{ color:"#94a3b8" }}>—</span>}
+                                LOI: {o.loi?.signedAt ? <span style={{ color:"#16a34a", fontWeight:700 }}>✓ Signée {new Date(o.loi.signedAt).toLocaleDateString("fr-FR")}</span> : o.loi?.sentAt ? <span style={{ color:"#1e3a6e" }}>Envoyée</span> : <span style={{ color:"#94a3b8" }}>—</span>}
                               </div>
                               <div style={{ fontSize:".8rem" }}>
                                 Accord: {o.agreement?.signedAt ? <span style={{ color:"#16a34a", fontWeight:700 }}>✓ Signé {new Date(o.agreement.signedAt).toLocaleDateString("fr-FR")}</span> : o.agreement?.sentAt ? <span style={{ color:"#f59e0b" }}>Envoyé</span> : <span style={{ color:"#94a3b8" }}>—</span>}
@@ -4553,13 +4553,13 @@ export default function AdminPanel() {
                           <FoundingBusinessInfo o={o} />
                           {/* Regénérer le lien sécurisé */}
                           {o.status === "loi_envoyee" && (
-                            <div style={{ background:"#f5f3ff", border:"1px solid #ddd6fe", borderRadius:10, padding:"10px 14px", marginTop:8 }}>
-                              <p style={{ margin:"0 0 8px", fontSize:".8rem", color:"#4c1d95", fontWeight:700 }}><Lock size={16} aria-hidden="true" /> Partenaire n'a pas encore signé la LOI</p>
-                              <p style={{ margin:"0 0 10px", fontSize:".77rem", color:"#6d28d9" }}>Le lien envoyé peut avoir expiré ou ne pas s'être ouvert correctement.</p>
+                            <div style={{ background:"#f4f6fb", border:"1px solid #d3dbec", borderRadius:10, padding:"10px 14px", marginTop:8 }}>
+                              <p style={{ margin:"0 0 8px", fontSize:".8rem", color:"#0f1b3f", fontWeight:700 }}><Lock size={16} aria-hidden="true" /> Partenaire n'a pas encore signé la LOI</p>
+                              <p style={{ margin:"0 0 10px", fontSize:".77rem", color:"#0f1b3f" }}>Le lien envoyé peut avoir expiré ou ne pas s'être ouvert correctement.</p>
                               <button
                                 onClick={() => { foundingResendDocuments(o._id); }}
                                 disabled={foundingRowActionId === o._id}
-                                style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#7c3aed", color:"#fff", fontWeight:700, fontSize:".78rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
+                                style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#1e3a6e", color:"#fff", fontWeight:700, fontSize:".78rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
                                 <RefreshCw size={16} aria-hidden="true" /> Renvoyer la LOI
                               </button>
                             </div>
@@ -4608,7 +4608,7 @@ export default function AdminPanel() {
           CONTACTE:             { l: "Contacté",                c: "#d97706", bg: "#fef3c7" },
           INTERESSE:            { l: "Intéressé",               c: "#f59e0b", bg: "#fff7ed" },
           QUALIFIE:             { l: "Qualifié",                c: "#3b82f6", bg: "#eff6ff" },
-          NEGOCIATION:          { l: "Négociation",             c: "#7c3aed", bg: "#f5f3ff" },
+          NEGOCIATION:          { l: "Négociation",             c: "#1e3a6e", bg: "#f4f6fb" },
           INSCRIT:              { l: "Inscrit",                 c: "#0284c7", bg: "#e0f2fe" },
           ACTIF:                { l: "Actif",                   c: "#16a34a", bg: "#dcfce7" },
           PREMIERE_TRANSACTION: { l: "1ère transaction",     c: "#059669", bg: "#d1fae5" },

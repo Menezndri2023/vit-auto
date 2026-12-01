@@ -9,7 +9,7 @@ import { getCustomerServiceContact } from "../utils/customerServiceContact";
 import styles from "./PartnerProfile.module.css";
 
 const CERT_BADGE = {
-  premium:   { icon: "⭐", label: "Partenaire Premium",   bg: "linear-gradient(135deg,#7c3aed,#a855f7)", color: "#fff" },
+  premium:   { icon: "⭐", label: "Partenaire Premium",   bg: "linear-gradient(135deg,#1e3a6e,#33508f)", color: "#fff" },
   fondateur: { icon: "🏆", label: "Partenaire Fondateur", bg: "linear-gradient(135deg,#d97706,#f59e0b)", color: "#fff" },
   verifie:   { icon: "🟢", label: "Partenaire Vérifié",   bg: "linear-gradient(135deg,#059669,#10b981)", color: "#fff" },
 };

@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useCallback } from "react";
+import { CarFront, CircleCheck, ClipboardList, Wallet } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useVehicles } from "../context/VehicleContext";
@@ -156,7 +157,7 @@ const STATUS_CONFIG = {
   pending:                   { label: "En attente",          color: "#f59e0b", bg: "#fffbeb" },
   confirmed:                 { label: "Acceptée",            color: "#10b981", bg: "#ecfdf5" },
   preparing:                 { label: "En cours",            color: "#06b6d4", bg: "#ecfeff" },
-  ready:                     { label: "Prêt !",              color: "#8b5cf6", bg: "#f5f3ff" },
+  ready:                     { label: "Prêt !",              color: "#33508f", bg: "#f4f6fb" },
   in_progress:               { label: "En route",            color: "#3b82f6", bg: "#eff6ff" },
   client_arrived:            { label: "Rendez-vous confirmé",color: "#0ea5e9", bg: "#e0f2fe" },
   client_absent:             { label: "Absence signalée",    color: "#dc2626", bg: "#fef2f2" },
@@ -979,26 +980,24 @@ const Dashboard = () => {
 
       {/* ── Statistiques ── */}
       <div className={styles.statsGrid}>
-        <div className={styles.statCard}>
-          <span className={styles.statIcon}>📋</span>
-          <span className={styles.statNumber}>{myOrders.length}</span>
-          <span className={styles.statLabel}>{t("dash.total")} {t("dash.myBookings")}</span>
-        </div>
-        <div className={`${styles.statCard} ${styles.statBlue}`}>
-          <span className={styles.statIcon}>🚗</span>
-          <span className={styles.statNumber}>{activeBookings.length}</span>
-          <span className={styles.statLabel}>{t("dash.status.active")}</span>
-        </div>
-        <div className={`${styles.statCard} ${styles.statGreen}`}>
-          <span className={styles.statIcon}>✅</span>
-          <span className={styles.statNumber}>{doneBookings.length}</span>
-          <span className={styles.statLabel}>{t("dash.status.completed")}</span>
-        </div>
-        <div className={`${styles.statCard} ${styles.statRed}`}>
-          <span className={styles.statIcon}>💰</span>
-          <span className={`${styles.statNumber} ${styles.statNumberSm}`}>{fmt(totalSpent)}</span>
-          <span className={styles.statLabel}>{t("dash.spend")}</span>
-        </div>
+        {/* Refonte 2026-12-01 : icônes vectorielles et cartes neutres (les
+            émojis et les quatre bordures de couleurs différentes faisaient
+            amateur). La couleur ne vit plus que dans la pastille de l'icône. */}
+        {[
+          { Icone: ClipboardList, valeur: myOrders.length, label: `${t("dash.total")} ${t("dash.myBookings")}`, teinte: "marine" },
+          { Icone: CarFront, valeur: activeBookings.length, label: t("dash.status.active"), teinte: "orange" },
+          { Icone: CircleCheck, valeur: doneBookings.length, label: t("dash.status.completed"), teinte: "vert" },
+          { Icone: Wallet, valeur: fmt(totalSpent), label: t("dash.spend"), teinte: "marine", petit: true },
+        ].map((c) => {
+          const { Icone } = c;
+          return (
+            <div key={c.label} className={styles.statCard}>
+              <span className={`${styles.statIcon} ${styles["teinte_" + c.teinte]}`}><Icone size={20} aria-hidden="true" /></span>
+              <span className={`${styles.statNumber} ${c.petit ? styles.statNumberSm : ""}`}>{c.valeur}</span>
+              <span className={styles.statLabel}>{c.label}</span>
+            </div>
+          );
+        })}
       </div>
 
       {/* ── Onglets ── */}

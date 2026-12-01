@@ -92,7 +92,7 @@ export default function PaiementsSection({
                   <div key={p._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: "1px solid #f1f5f9", flexWrap: "wrap" }}>
                     <div style={{ fontSize: ".88rem" }}>
                       <strong>{PLAN_TIER_LABELS[p.planTier] || p.planTier}</strong> — {fmtUSD(p.amount)} · {p.method} · période {p.period}
-                      {p.promoCode && <span style={{ marginLeft: 8, fontSize: ".72rem", fontWeight: 700, color: "#7c3aed", background: "#ede9fe", padding: "2px 8px", borderRadius: 6 }}><Ticket size={16} aria-hidden="true" /> {p.promoCode}</span>}
+                      {p.promoCode && <span style={{ marginLeft: 8, fontSize: ".72rem", fontWeight: 700, color: "#1e3a6e", background: "#eef1f8", padding: "2px 8px", borderRadius: 6 }}><Ticket size={16} aria-hidden="true" /> {p.promoCode}</span>}
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
                       <button
@@ -112,7 +112,7 @@ export default function PaiementsSection({
                   <div key={b._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: "1px solid #f1f5f9", flexWrap: "wrap" }}>
                     <div style={{ fontSize: ".88rem" }}>
                       <strong>Mise en avant ({b.tier})</strong> — véhicule #{String(b.vehicle).slice(-6)} · {fmtUSD(b.priceUSD)}
-                      {b.promoCode && <span style={{ marginLeft: 8, fontSize: ".72rem", fontWeight: 700, color: "#7c3aed", background: "#ede9fe", padding: "2px 8px", borderRadius: 6 }}><Ticket size={16} aria-hidden="true" /> {b.promoCode}</span>}
+                      {b.promoCode && <span style={{ marginLeft: 8, fontSize: ".72rem", fontWeight: 700, color: "#1e3a6e", background: "#eef1f8", padding: "2px 8px", borderRadius: 6 }}><Ticket size={16} aria-hidden="true" /> {b.promoCode}</span>}
                     </div>
                     <button
                       className={styles.btnPrimary}

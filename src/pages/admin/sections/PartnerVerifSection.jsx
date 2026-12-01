@@ -10,7 +10,7 @@ function TrustScoreRing({ score }) {
   const r = 28; const circ = 2 * Math.PI * r;
   const offset = circ - (score / 100) * circ;
   const level = score >= 95 ? "platine" : score >= 75 ? "or" : score >= 50 ? "argent" : score >= 25 ? "bronze" : "non_verifie";
-  const colors = { non_verifie: "#cbd5e1", bronze: "#d97706", argent: "#64748b", or: "#f59e0b", platine: "#8b5cf6" };
+  const colors = { non_verifie: "#cbd5e1", bronze: "#d97706", argent: "#64748b", or: "#f59e0b", platine: "#33508f" };
   return (
     <div style={{ position: "relative", width: 72, height: 72, flexShrink: 0 }}>
       <svg width={72} height={72} style={{ transform: "rotate(-90deg)" }}>
@@ -181,7 +181,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
     <div className={styles.scrollZone}>
       {/* ── En-tête stats ── */}
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 20 }}>
-        <div className={styles.pvStatCard} style={{ borderLeftColor: "#6d28d9" }}>
+        <div className={styles.pvStatCard} style={{ borderLeftColor: "#0f1b3f" }}>
           <div className={styles.pvStatVal}>{totalPv}</div>
           <div className={styles.pvStatLbl}>Dossiers total</div>
         </div>
@@ -222,7 +222,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
         <button className={styles.btnPrimary} onClick={onRefresh} disabled={pvLoading}>
           {pvLoading ? "…" : "Filtrer"}
         </button>
-        <button className={styles.btnPrimary} style={{ background: "#6d28d9" }} onClick={() => setPvCreateModal(true)}>
+        <button className={styles.btnPrimary} style={{ background: "#0f1b3f" }} onClick={() => setPvCreateModal(true)}>
           + Nouveau dossier
         </button>
       </div>
@@ -426,7 +426,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
             <div style={{ display: "flex", gap: 0, borderBottom: "1px solid #e2e8f0", padding: "0 20px" }}>
               {[["dossier","Dossier"],["criteres","Critères"],["docs","Documents"],["audit","Audit"]].map(([k, lbl]) => (
                 <button key={k} onClick={() => setDetailTab(k)}
-                  style={{ padding: "10px 16px", fontSize: "0.82rem", fontWeight: 700, border: "none", cursor: "pointer", background: "none", borderBottom: detailTab === k ? "3px solid #6d28d9" : "3px solid transparent", color: detailTab === k ? "#6d28d9" : "#64748b" }}>
+                  style={{ padding: "10px 16px", fontSize: "0.82rem", fontWeight: 700, border: "none", cursor: "pointer", background: "none", borderBottom: detailTab === k ? "3px solid #0f1b3f" : "3px solid transparent", color: detailTab === k ? "#0f1b3f" : "#64748b" }}>
                   {lbl}
                 </button>
               ))}
@@ -445,7 +445,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                           ["Type", COMPANY_TYPES.find((t) => t.value === pvDetail.companyType)?.label],
                           ["Pays", pvDetail.country],
                           ["Ville", pvDetail.city],
-                          ["Site web", pvDetail.website ? <a href={safeHref(pvDetail.website)} target="_blank" rel="noreferrer noopener" style={{ color: "#6d28d9" }}>{pvDetail.website}</a> : "—"],
+                          ["Site web", pvDetail.website ? <a href={safeHref(pvDetail.website)} target="_blank" rel="noreferrer noopener" style={{ color: "#0f1b3f" }}>{pvDetail.website}</a> : "—"],
                           ["Email pro", pvDetail.email],
                           ["Téléphone", pvDetail.phone],
                           ["Exp. (années)", pvDetail.yearsExperience],
@@ -463,7 +463,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                         <div style={{ marginBottom: 10 }}>
                           <div style={{ fontSize: "0.72rem", color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", marginBottom: 4 }}>Pays d'export</div>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                            {pvDetail.exportCountries.map((c) => <span key={c} style={{ background: "#ede9fe", color: "#6d28d9", padding: "2px 10px", borderRadius: 12, fontSize: "0.78rem", fontWeight: 600 }}>{c}</span>)}
+                            {pvDetail.exportCountries.map((c) => <span key={c} style={{ background: "#eef1f8", color: "#0f1b3f", padding: "2px 10px", borderRadius: 12, fontSize: "0.78rem", fontWeight: 600 }}>{c}</span>)}
                           </div>
                         </div>
                       )}
@@ -533,7 +533,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                           <div style={{ flex: 1 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                               <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0f1b3f" }}>{c.label}</span>
-                              <span style={{ fontSize: "0.72rem", color: "#6d28d9", fontWeight: 700, background: "#ede9fe", padding: "1px 8px", borderRadius: 12 }}>+{c.weight} pts</span>
+                              <span style={{ fontSize: "0.72rem", color: "#0f1b3f", fontWeight: 700, background: "#eef1f8", padding: "1px 8px", borderRadius: 12 }}>+{c.weight} pts</span>
                               {isVerified && verif?.verifiedAt && (
                                 <span style={{ fontSize: "0.72rem", color: "#16a34a" }}>Validé le {new Date(verif.verifiedAt).toLocaleDateString("fr-FR")}</span>
                               )}
@@ -568,7 +568,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                           {verif?.docUrl && (
                             <a href={safeImgHref(verif.docUrl) !== "#" ? safeImgHref(verif.docUrl) : safeHref(verif.docUrl)}
                               target="_blank" rel="noreferrer noopener"
-                              style={{ fontSize: "0.78rem", color: "#6d28d9", textDecoration: "underline", whiteSpace: "nowrap" }}>
+                              style={{ fontSize: "0.78rem", color: "#0f1b3f", textDecoration: "underline", whiteSpace: "nowrap" }}>
                               Voir →
                             </a>
                           )}
@@ -618,7 +618,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                                 clic "Voir le document" ne faisait jamais rien, contrairement à tous les
                                 autres blocs documents du fichier (KYC, Certification, Founding Partner). */}
                             <a href={safeImgHref(pvDetail.documents[key])} target="_blank" rel="noreferrer noopener"
-                              style={{ fontSize: "0.78rem", color: "#6d28d9", textDecoration: "underline" }}>Voir le document</a>
+                              style={{ fontSize: "0.78rem", color: "#0f1b3f", textDecoration: "underline" }}>Voir le document</a>
                           </div>
                         ) : (
                           <div style={{ color: "#cbd5e1", fontSize: "0.8rem", textAlign: "center", padding: "10px 0" }}>Aucun document</div>
@@ -642,13 +642,13 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                   )}
                   {pvDetail.auditLog?.slice().reverse().map((log, i) => (
                     <div key={i} style={{ display: "flex", gap: 12, paddingBottom: 12, borderBottom: "1px solid #f1f5f9", marginBottom: 12 }}>
-                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#6d28d9", marginTop: 6, flexShrink: 0 }} />
+                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#0f1b3f", marginTop: 6, flexShrink: 0 }} />
                       <div style={{ flex: 1 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                           <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#0f1b3f" }}>{log.action}</span>
                           <span style={{ fontSize: "0.72rem", color: "#94a3b8" }}>{new Date(log.timestamp).toLocaleString("fr-FR")}</span>
                         </div>
-                        {log.criterion && <div style={{ fontSize: "0.75rem", color: "#6d28d9", marginTop: 1 }}>Critère : {log.criterion}</div>}
+                        {log.criterion && <div style={{ fontSize: "0.75rem", color: "#0f1b3f", marginTop: 1 }}>Critère : {log.criterion}</div>}
                         {log.note && <div style={{ fontSize: "0.78rem", color: "#475569", marginTop: 2 }}>{log.note}</div>}
                         {log.performedBy && <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: 1 }}>Par : {log.performedBy?.firstName} {log.performedBy?.lastName}</div>}
                       </div>

@@ -11,7 +11,7 @@ const STATUS_CFG = {
   pending:     { label: "En attente",  color: "#f59e0b" },
   confirmed:   { label: "Acceptée",   color: "#10b981" },
   preparing:   { label: "En cours",   color: "#06b6d4" },
-  ready:       { label: "Prête",      color: "#8b5cf6" },
+  ready:       { label: "Prête",      color: "#33508f" },
   in_progress: { label: "En route",   color: "#3b82f6" },
   completed:   { label: "Terminée",   color: "#64748b" },
   cancelled:   { label: "Annulée",    color: "#ef4444" },
@@ -188,7 +188,7 @@ function TopVehicles({ bookings, isAdmin, fmt }) {
                 className={styles.topBarFill}
                 style={{
                   width: `${(v.revenue / maxRev) * 100}%`,
-                  background: ["#ff4d2d","#f59e0b","#10b981","#6366f1","#0ea5e9"][i] || "#94a3b8",
+                  background: ["#ff4d2d","#f59e0b","#10b981","#1e3a6e","#0ea5e9"][i] || "#94a3b8",
                 }}
               />
             </div>
@@ -290,7 +290,7 @@ const DashboardStats = () => {
       {/* ── KPI Row ── */}
       <div className={styles.kpiRow}>
         <div className={styles.kpiCard}>
-          <div className={styles.kpiIcon} style={{ background: "rgba(99,102,241,.10)", color: "#6366f1" }}>🚗</div>
+          <div className={styles.kpiIcon} style={{ background: "rgba(30, 58, 110,.10)", color: "#1e3a6e" }}>🚗</div>
           <div className={styles.kpiBody}>
             <span className={styles.kpiValue}>{fmtNum(totalVehicles)}</span>
             <span className={styles.kpiLabel}>Véhicules total</span>

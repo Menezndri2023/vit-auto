@@ -401,7 +401,7 @@ const styles = {
   ipNote: { background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: ".6rem .85rem", fontSize: ".75rem", color: "#1d4ed8" },
   btnSign: {
     padding: ".85rem",
-    background: "linear-gradient(135deg, #7c3aed, #6d28d9)",
+    background: "linear-gradient(135deg, #1e3a6e, #0f1b3f)",
     color: "#fff",
     border: "none",
     borderRadius: 10,

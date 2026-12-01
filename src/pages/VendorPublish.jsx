@@ -35,12 +35,12 @@ const STATUS_CFG = {
   pending:  { label: "En attente",  color: "#f59e0b", bg: "#fffbeb", dot: "#f59e0b" },
   rejected: { label: "Rejeté",      color: "#ef4444", bg: "#fef2f2", dot: "#ef4444" },
   draft:    { label: "Brouillon",   color: "#64748b", bg: "#f1f5f9", dot: "#64748b" },
-  sold:     { label: "Vendu",       color: "#6366f1", bg: "#eef2ff", dot: "#6366f1" },
+  sold:     { label: "Vendu",       color: "#1e3a6e", bg: "#eef1f8", dot: "#1e3a6e" },
   archived: { label: "Archivé",     color: "#94a3b8", bg: "#f8fafc", dot: "#94a3b8" },
 };
 
 const TYPE_CFG = {
-  location:  { label: "Location",  color: "#6366f1", bg: "rgba(99,102,241,.10)" },
+  location:  { label: "Location",  color: "#1e3a6e", bg: "rgba(30, 58, 110,.10)" },
   vente:     { label: "Vente",     color: "#ff4d2d", bg: "rgba(255,77,45,.10)"  },
   chauffeur: { label: "Chauffeur", color: "#0ea5e9", bg: "rgba(14,165,233,.10)" },
 };
@@ -50,7 +50,7 @@ const IE_STATUS_CFG = {
   pending:  { label: "En attente", color: "#f59e0b", bg: "#fffbeb" },
   approved: { label: "Publiée",    color: "#10b981", bg: "#ecfdf5" },
   rejected: { label: "Refusée",    color: "#ef4444", bg: "#fef2f2" },
-  sold:     { label: "Vendue",     color: "#6366f1", bg: "#f0f4ff" },
+  sold:     { label: "Vendue",     color: "#1e3a6e", bg: "#f0f4ff" },
   archived: { label: "Archivée",   color: "#64748b", bg: "#f8fafc" },
 };
 
@@ -160,7 +160,7 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
             <button className={styles.deleteBtn} style={{ background: "#f1f5f9", color: "#475569" }} onClick={() => onLifecycle(v, "draft")}><FilePen size={14} aria-hidden="true" /> Brouillon</button>
           )}
           {isLive && (
-            <button className={styles.deleteBtn} style={{ background: "#eef2ff", color: "#6366f1" }} onClick={() => onLifecycle(v, "sold")}><Tag size={14} aria-hidden="true" /> Marquer vendu</button>
+            <button className={styles.deleteBtn} style={{ background: "#eef1f8", color: "#1e3a6e" }} onClick={() => onLifecycle(v, "sold")}><Tag size={14} aria-hidden="true" /> Marquer vendu</button>
           )}
           {["draft", "archived"].includes(v.status) && (
             <button className={styles.deleteBtn} style={{ background: "#ecfdf5", color: "#10b981" }} onClick={() => onLifecycle(v, "pending")}><Play size={14} aria-hidden="true" /> Remettre en vente</button>
@@ -198,7 +198,7 @@ const BOOST_TIERS = [
   { tier: "24h",           label: "Flash 24 h",       days: "1 jour",   color: "#f59e0b" },
   { tier: "7d",             label: "Semaine",          days: "7 jours",  color: "#0ea5e9" },
   { tier: "30d",            label: "Mise en avant",    days: "30 jours", color: "#ff4d2d" },
-  { tier: "international",  label: "Internationale",   days: "30 jours", color: "#8b5cf6" },
+  { tier: "international",  label: "Internationale",   days: "30 jours", color: "#33508f" },
 ];
 
 const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
@@ -509,8 +509,8 @@ function IEListingForm({ onClose, onSaved, token }) {
                   style={{
                     padding: "6px 12px", borderRadius: 20, border: "1px solid", cursor: "pointer",
                     fontSize: ".78rem", fontWeight: 600,
-                    borderColor: active ? "#6366f1" : "#e2e8f0",
-                    background: active ? "#6366f1" : "#f8fafc",
+                    borderColor: active ? "#1e3a6e" : "#e2e8f0",
+                    background: active ? "#1e3a6e" : "#f8fafc",
                     color: active ? "#fff" : "#475569",
                   }}>
                   {pm.label}
@@ -526,12 +526,12 @@ function IEListingForm({ onClose, onSaved, token }) {
           <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
             <input style={{ ...iStyle, flex: 1 }} value={includeText} onChange={(e) => setIncludeText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addInclude())} placeholder="Dédouanement, transport local…" />
-            <button type="button" onClick={addInclude} style={{ padding: "8px 14px", background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
+            <button type="button" onClick={addInclude} style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {f.priceIncludes.map((c) => (
-              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(99,102,241,.1)", color: "#6366f1", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
-                {c}<button onClick={() => set("priceIncludes", f.priceIncludes.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#6366f1", padding: 0, lineHeight: 1 }}>×</button>
+              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(30, 58, 110,.1)", color: "#1e3a6e", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
+                {c}<button onClick={() => set("priceIncludes", f.priceIncludes.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#1e3a6e", padding: 0, lineHeight: 1 }}>×</button>
               </span>
             ))}
           </div>
@@ -543,12 +543,12 @@ function IEListingForm({ onClose, onSaved, token }) {
           <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
             <input style={{ ...iStyle, flex: 1 }} value={docText} onChange={(e) => setDocText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDoc())} placeholder="Facture, connaissement, certificat d'origine…" />
-            <button type="button" onClick={addDoc} style={{ padding: "8px 14px", background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
+            <button type="button" onClick={addDoc} style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {f.exportDocumentsAvailable.map((c) => (
-              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(99,102,241,.1)", color: "#6366f1", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
-                {c}<button onClick={() => set("exportDocumentsAvailable", f.exportDocumentsAvailable.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#6366f1", padding: 0, lineHeight: 1 }}>×</button>
+              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(30, 58, 110,.1)", color: "#1e3a6e", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
+                {c}<button onClick={() => set("exportDocumentsAvailable", f.exportDocumentsAvailable.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#1e3a6e", padding: 0, lineHeight: 1 }}>×</button>
               </span>
             ))}
           </div>
@@ -560,12 +560,12 @@ function IEListingForm({ onClose, onSaved, token }) {
           <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
             <input list="dl-vp-avail" style={{ ...iStyle, flex: 1 }} value={availText} onChange={(e) => setAvailText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Côte d'Ivoire, Sénégal…" />
-            <button type="button" onClick={addAvail} style={{ padding: "8px 14px", background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
+            <button type="button" onClick={addAvail} style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {f.availableIn.map((c) => (
-              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(99,102,241,.1)", color: "#6366f1", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
-                {getCountryFlag(c)} {c}<button onClick={() => set("availableIn", f.availableIn.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#6366f1", padding: 0, lineHeight: 1 }}>×</button>
+              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(30, 58, 110,.1)", color: "#1e3a6e", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
+                {getCountryFlag(c)} {c}<button onClick={() => set("availableIn", f.availableIn.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#1e3a6e", padding: 0, lineHeight: 1 }}>×</button>
               </span>
             ))}
           </div>
@@ -919,7 +919,7 @@ const VendorPublish = () => {
                 <button onClick={() => setShowIeForm(true)} style={{ padding: "9px 20px", background: "#10b981", color: "#fff", border: "none", borderRadius: 10, fontWeight: 700, cursor: "pointer" }}>
                   + Nouvelle annonce
                 </button>
-                <Link to="/partner-fleet-import?type=export" style={{ display: "inline-block", padding: "9px 20px", background: "#6366f1", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
+                <Link to="/partner-fleet-import?type=export" style={{ display: "inline-block", padding: "9px 20px", background: "#1e3a6e", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
                   Importer en masse
                 </Link>
                 <Link to="/importer-dashboard" style={{ display: "inline-block", padding: "9px 20px", border: "1.5px solid #10b981", color: "#10b981", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
@@ -949,8 +949,8 @@ const VendorPublish = () => {
               <span className={styles.kpiLabel}>En attente</span>
             </div>
             <div className={styles.kpiCard}>
-              <span className={styles.kpiIcon} style={{ color: "#6366f1" }}><Eye size={20} aria-hidden="true" /></span>
-              <span className={styles.kpiValue} style={{ color: "#6366f1" }}>{ieListings.reduce((acc, l) => acc + (l.views || 0), 0)}</span>
+              <span className={styles.kpiIcon} style={{ color: "#1e3a6e" }}><Eye size={20} aria-hidden="true" /></span>
+              <span className={styles.kpiValue} style={{ color: "#1e3a6e" }}>{ieListings.reduce((acc, l) => acc + (l.views || 0), 0)}</span>
               <span className={styles.kpiLabel}>Vues totales</span>
             </div>
           </div>
@@ -1021,7 +1021,7 @@ const VendorPublish = () => {
           {/* Lien vers le tableau de bord complet */}
           {ieListings.length > 0 && (
             <div style={{ textAlign: "center", marginTop: 24 }}>
-              <Link to="/importer-dashboard" style={{ color: "#6366f1", fontWeight: 700, textDecoration: "none" }}>
+              <Link to="/importer-dashboard" style={{ color: "#1e3a6e", fontWeight: 700, textDecoration: "none" }}>
                 Accéder au tableau de bord importateur complet →
               </Link>
             </div>

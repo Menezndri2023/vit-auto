@@ -38,9 +38,9 @@ export default function BusinessConfigSection({
           <button key={key} onClick={() => setBizSubTab(key)}
             style={{
               padding: "8px 16px", borderRadius: 9, cursor: "pointer", fontWeight: 700, fontSize: ".82rem",
-              border: bizSubTab === key ? "1.5px solid #6366f1" : "1.5px solid #e2e8f0",
-              background: bizSubTab === key ? "#eef2ff" : "#fff",
-              color: bizSubTab === key ? "#4338ca" : "#475569",
+              border: bizSubTab === key ? "1.5px solid #1e3a6e" : "1.5px solid #e2e8f0",
+              background: bizSubTab === key ? "#eef1f8" : "#fff",
+              color: bizSubTab === key ? "#0f1b3f" : "#475569",
             }}>{label}</button>
         ))}
       </div>
@@ -58,7 +58,7 @@ export default function BusinessConfigSection({
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 10 }}>
                   {["standard", "premium"].map((tier) => (
                     <div key={tier}>
-                      <div style={{ fontWeight: 800, fontSize: ".82rem", color: tier === "standard" ? "#64748b" : "#6366f1", marginBottom: 8, textTransform: "uppercase" }}>
+                      <div style={{ fontWeight: 800, fontSize: ".82rem", color: tier === "standard" ? "#64748b" : "#1e3a6e", marginBottom: 8, textTransform: "uppercase" }}>
                         {tier === "standard" ? "Standard" : "Abonné premium"}
                       </div>
                       {[["vente", "Vente"], ["location", "Location"], ["chauffeur", "Chauffeur"], ["import_export", "Import/Export"], ["leasing", "Leasing"]].map(([key, label]) => (

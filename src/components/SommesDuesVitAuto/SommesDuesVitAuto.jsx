@@ -16,7 +16,7 @@ const STATUTS = {
   partially_paid: { l: "Partiellement réglée", c: "#b45309", bg: "#fef3c7" },
   overdue: { l: "En retard", c: "#b91c1c", bg: "#fee2e2" },
   paid: { l: "Réglée", c: "#047857", bg: "#dcfce7" },
-  disputed: { l: "Contestée", c: "#7c3aed", bg: "#ede9fe" },
+  disputed: { l: "Contestée", c: "#1e3a6e", bg: "#eef1f8" },
 };
 const STATUTS_REGLEMENT = {
   declare: { l: "En vérification", c: "#b45309", Icone: Clock },
@@ -192,7 +192,7 @@ export default function SommesDuesVitAuto({ token }) {
                 </button>
               )}
             </div>
-            {d.statut === "disputed" && <p style={{ margin: "8px 0 0", fontSize: ".8rem", color: "#7c3aed" }}>Facture contestée : l'équipe finance revient vers vous avant tout règlement.</p>}
+            {d.statut === "disputed" && <p style={{ margin: "8px 0 0", fontSize: ".8rem", color: "#1e3a6e" }}>Facture contestée : l'équipe finance revient vers vous avant tout règlement.</p>}
             {ouverte === cle && <Declaration due={d} devises={coordonnees.devises} token={token} onFait={() => { setOuverte(null); charger(); }} />}
           </div>
         );

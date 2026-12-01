@@ -431,7 +431,7 @@
   flex-wrap: wrap;
 }
 .leasingBadge {
-  background: #6366f1;
+  background: #1e3a6e;
   color: #fff;
   font-size: 0.72rem;
   font-weight: 800;
@@ -458,11 +458,11 @@
   background: #fff;
   border-radius: 0.6rem;
   padding: 0.6rem 0.875rem;
-  border: 1px solid #e0e7ff;
+  border: 1px solid #dfe5f2;
 }
 .leasingItem span { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
 .leasingItem strong { font-size: 0.9rem; color: #1e293b; font-weight: 700; }
-.leasingHighlight { color: #6366f1 !important; font-size: 1rem !important; }
+.leasingHighlight { color: #1e3a6e !important; font-size: 1rem !important; }
 .leasingDesc { font-size: 0.82rem; color: #64748b; margin: 0 0 0.75rem; font-style: italic; }
 .leasingTotal {
   display: flex;
@@ -473,11 +473,11 @@
   font-size: 0.875rem;
 }
 .leasingTotal span { color: #64748b; }
-.leasingTotal strong { font-size: 1rem; color: #6366f1; font-weight: 800; }
+.leasingTotal strong { font-size: 1rem; color: #1e3a6e; font-weight: 800; }
 
 /* ── Bouton leasing CTA ─────────────────────────────────────────────────── */
 .leasingBtn {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: linear-gradient(135deg, #1e3a6e, #0f1b3f);
   color: #fff;
   border: none;
   border-radius: 0.75rem;
@@ -487,10 +487,10 @@
   cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
-  box-shadow: 0 4px 14px rgba(99,102,241,0.3);
+  box-shadow: 0 4px 14px rgba(30, 58, 110,0.3);
 }
 @media (hover: hover) {
-  .leasingBtn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,0.4); }
+  .leasingBtn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(30, 58, 110,0.4); }
 }
 
 /* ── Carte annonceur ─────────────────────────────────────────────────────── */
@@ -607,9 +607,9 @@
 .publisherProfile {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #6366f1;
+  color: #1e3a6e;
   background: #eff0ff;
-  border: 1.5px solid #c7d2fe;
+  border: 1.5px solid #c9d3e8;
   border-radius: 8px;
   padding: 6px 14px;
   text-decoration: none;
@@ -618,8 +618,8 @@
 }
 
 .publisherProfile:hover {
-  background: #e0e7ff;
-  border-color: #6366f1;
+  background: #dfe5f2;
+  border-color: #1e3a6e;
 }
 
 /* ── Rapport d'inspection ─────────────────────────────────────────────── */
