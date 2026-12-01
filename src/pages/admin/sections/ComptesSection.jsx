@@ -79,7 +79,15 @@ export default function ComptesSection({
                   <td className={styles.tdEmail}>{u.email}</td>
                   <td>
                     <select className={styles.roleSelect} value={u.role} disabled={isSelf}
-                      onChange={(e) => setConfirm({ message: `Changer le rôle de ${u.firstName} en "${e.target.value}" ?`, action: () => changeRole(u._id, e.target.value) })}
+                      onChange={(e) => {
+                        // Valeur lue TOUT DE SUITE (bug corrigé 2026-12-01) : lue dans
+                        // `action`, au clic sur « Confirmer », elle valait déjà de
+                        // nouveau l'ancien rôle — la liste, contrôlée par u.role,
+                        // revient à sa valeur au rendu suivant. Le serveur recevait
+                        // donc « client », répondait « réussi », et rien ne changeait.
+                        const nouveauRole = e.target.value;
+                        setConfirm({ message: `Changer le rôle de ${u.firstName} en « ${nouveauRole} » ?`, action: () => changeRole(u._id, nouveauRole) });
+                      }}
                       style={{ color: rc.color, background: rc.bg, borderColor: rc.color + "60" }}>
                       <option value="client">Client</option>
                       <option value="partenaire">Partenaire</option>
