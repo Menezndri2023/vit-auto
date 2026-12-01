@@ -813,7 +813,7 @@ export default function KYC() {
               {videoReady && <p className={styles.cameraHint}>Centrez votre visage dans le cadre ovale</p>}
               <div className={styles.cameraControls}>
                 <button className={styles.captureBtn} onClick={handleCaptureSelfie} disabled={!videoReady}>
-                  {videoReady ? "📸 Capturer" : "Chargement…"}
+                  {videoReady ? "Capturer" : "Chargement…"}
                 </button>
                 <button className={styles.cancelBtn} onClick={handleStopCamera}>Annuler</button>
               </div>
@@ -901,7 +901,7 @@ export default function KYC() {
               <div className={styles.cardFooter}>
                 <button className={styles.secondaryBtn} onClick={() => setStep(3)}>← Retour</button>
                 <button className={styles.primaryBtn} onClick={handleSubmitKyc} disabled={submitting}>
-                  {submitting ? "Envoi en cours…" : "✅ Soumettre mon dossier KYC"}
+                  {submitting ? "Envoi en cours…" : "Soumettre mon dossier KYC"}
                 </button>
               </div>
             </>
@@ -972,7 +972,7 @@ export default function KYC() {
                 <div className={styles.pendingInfo}>
                   {myOnboardings.filter((o) => ["rejete", "info_demandee"].includes(o.status)).map((o) => (
                     <p key={o._id}>
-                      {o.status === "rejete" ? "❌ Dossier rejeté" : "📝 Informations complémentaires requises"}
+                      {o.status === "rejete" ? "Dossier rejeté" : "Informations complémentaires requises"}
                       {o.businessId?.companyName ? ` (${o.businessId.companyName})` : ""} :{" "}
                       {o.adminReview?.note || o.adminReview?.infoRequested || "Voir votre dossier pour le détail."}
                     </p>
@@ -1118,7 +1118,7 @@ export default function KYC() {
               <div className={styles.cardFooter}>
                 <div />
                 <button className={styles.primaryBtn} onClick={handleSubmitLicense} disabled={licenseSubmitting}>
-                  {licenseSubmitting ? "Envoi en cours…" : "✅ Enregistrer mon permis"}
+                  {licenseSubmitting ? "Envoi en cours…" : "Enregistrer mon permis"}
                 </button>
               </div>
             </>

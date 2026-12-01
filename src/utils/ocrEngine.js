@@ -475,10 +475,10 @@ export async function checkDocumentQuality(dataUrl) {
       resolve({
         ok: qualityScore >= 40,
         message: qualityScore >= 70
-          ? `✓ Document de bonne qualité (${w}×${h}px)`
+          ? `Document de bonne qualité (${w}×${h}px)`
           : qualityScore >= 40
-          ? `⚠ Qualité acceptable mais faible — essayez d'améliorer l'éclairage.`
-          : `✗ Qualité insuffisante pour l'OCR — reprenez la photo en conditions optimales.`,
+          ? `Qualité acceptable mais faible — essayez d'améliorer l'éclairage.`
+          : `Qualité insuffisante pour l'OCR — reprenez la photo en conditions optimales.`,
         score: qualityScore,
         dimensions: { w, h },
         mean: Math.round(mean),

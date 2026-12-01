@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { VitAutoMark } from "../components/Logo/VitAutoLogo";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { pointsToUSD } from "../constants/loyalty";
@@ -2068,8 +2069,13 @@ export default function AdminPanel() {
       <aside className={`${styles.sidebar} ${!sidebarOpen ? styles.sidebarCollapsed : styles.sidebarOpen}`}>
         {/* Logo */}
         <div className={styles.sidebarLogo}>
-          <span className={styles.sidebarLogoIcon}><Settings size={16} aria-hidden="true" /></span>
-          <span className={styles.sidebarLogoText}>VIT AUTO · Administration</span>
+          {/* Logo VIT AUTO + « Administration » sur deux lignes (refonte 2026-12-01) :
+              « VIT AUTO · Administration » sur une ligne était tronqué. */}
+          <span className={styles.sidebarLogoIcon}><VitAutoMark height={22} variant="white" /></span>
+          <span className={styles.sidebarLogoText}>
+            <span className={styles.sidebarLogoMarque}>VIT <span style={{ color: "#ff4d2d" }}>AUTO</span></span>
+            <span className={styles.sidebarLogoSous}>Administration</span>
+          </span>
         </div>
 
         {sidebarOpen && (
@@ -2621,10 +2627,10 @@ export default function AdminPanel() {
                       <div style={{ padding: "8px 12px", background: "#f8fafc", borderRadius: 8 }}>
                         <div style={{ fontWeight: 700, marginBottom: 6 }}><FileText size={16} aria-hidden="true" /> Documents</div>
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".8rem", padding: "2px 0" }}>
-                          <span>Pièce d'identité (recto)</span><strong>{trustOverview.documents.identityFront ? "✓ fourni" : "—"}</strong>
+                          <span>Pièce d'identité (recto)</span><strong>{trustOverview.documents.identityFront ? "fourni" : "—"}</strong>
                         </div>
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".8rem", padding: "2px 0" }}>
-                          <span>Selfie KYC</span><strong>{trustOverview.documents.kycSelfie ? "✓ fourni" : "—"}</strong>
+                          <span>Selfie KYC</span><strong>{trustOverview.documents.kycSelfie ? "fourni" : "—"}</strong>
                         </div>
                         {trustOverview.documents.driverProfiles?.map((d) => (
                           <div key={d.id} style={{ display: "flex", justifyContent: "space-between", fontSize: ".8rem", padding: "2px 0" }}>
@@ -4268,11 +4274,11 @@ export default function AdminPanel() {
               const businessSub = bizConfig?.subscriptions?.business?.priceUSD ?? 19.99;
               const subValue    = `$${Math.round(businessSub * fpDuration)}+`;
               const waMsg = encodeURIComponent(
-                `Bonjour ! 👋\n\nVIT-AUTO vous invite à rejoindre notre *Programme Partenaire Fondateur* — l'étape d'intégration de tout nouveau partenaire.\n\n✅ *Vos avantages Founding Partner :*\n• Commission Location : *${fpLocation}%* (standard ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (standard ${stdVente}%)\n• Abonnement Premium *OFFERT ${fpDuration} mois* (valeur ${subValue})\n• Badge *"Founding Partner"* sur toutes vos annonces\n• Placement prioritaire dans le catalogue international\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT-AUTO — Plateforme Automobile Internationale_`
+                `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Programme Partenaire Fondateur* — l'étape d'intégration de tout nouveau partenaire.\n\n✅ *Vos avantages Founding Partner :*\n• Commission Location : *${fpLocation}%* (standard ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (standard ${stdVente}%)\n• Abonnement Premium *OFFERT ${fpDuration} mois* (valeur ${subValue})\n• Badge *"Founding Partner"* sur toutes vos annonces\n• Placement prioritaire dans le catalogue international\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`
               );
-              const mailSubject = encodeURIComponent("Rejoignez le Programme Founding Partner VIT-AUTO");
+              const mailSubject = encodeURIComponent("Rejoignez le Programme Founding Partner VIT AUTO");
               const mailBody = encodeURIComponent(
-                `Bonjour,\n\nVIT-AUTO vous invite à rejoindre son Programme Partenaire Fondateur — l'étape d'intégration de tout nouveau partenaire.\n\nVos avantages Founding Partner :\n• Commission Location : ${fpLocation}% (standard ${stdLocation}%)\n• Commission Vente : ${fpVente}% (standard ${stdVente}%)\n• Abonnement Premium OFFERT ${fpDuration} mois (valeur ${subValue})\n• Badge "Founding Partner" sur toutes vos annonces\n• Placement prioritaire dans le catalogue international\n\nInscrivez-vous et déposez votre dossier directement ici :\n${inviteLink}\n\nCordialement,\nManassé N'DRI N'GUESSAN — Founder & CEO\nVIT-AUTO | contact@vit-auto.com`
+                `Bonjour,\n\nVIT AUTO vous invite à rejoindre son Programme Partenaire Fondateur — l'étape d'intégration de tout nouveau partenaire.\n\nVos avantages Founding Partner :\n• Commission Location : ${fpLocation}% (standard ${stdLocation}%)\n• Commission Vente : ${fpVente}% (standard ${stdVente}%)\n• Abonnement Premium OFFERT ${fpDuration} mois (valeur ${subValue})\n• Badge "Founding Partner" sur toutes vos annonces\n• Placement prioritaire dans le catalogue international\n\nInscrivez-vous et déposez votre dossier directement ici :\n${inviteLink}\n\nCordialement,\nManassé N'DRI N'GUESSAN — Founder & CEO\nVIT AUTO | contact@vit-auto.com`
               );
               return (
                 <div style={{ background:"#fff", border:"2px solid #e2e8f0", borderRadius:14, padding:"18px 20px", marginBottom:"1.5rem" }}>
@@ -4347,8 +4353,8 @@ export default function AdminPanel() {
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
                       foundingSignLink.type === "loi"
-                        ? `Bonjour ! Votre Lettre d'Intention VIT-AUTO (${foundingSignLink.companyName}) est prête pour signature. Cliquez ici pour lire et signer votre LOI : ${foundingSignLink.link}\n\nCe lien est sécurisé, valable 7 jours et à usage unique.\n\nVIT-AUTO — contact@vit-auto.com`
-                        : `Bonjour ! Votre Accord de Partenariat Fondateur VIT-AUTO (${foundingSignLink.companyName}) est prêt. Cliquez ici pour signer et activer votre statut Founding Partner : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nVIT-AUTO — contact@vit-auto.com`
+                        ? `Bonjour ! Votre Lettre d'Intention VIT AUTO (${foundingSignLink.companyName}) est prête pour signature. Cliquez ici pour lire et signer votre LOI : ${foundingSignLink.link}\n\nCe lien est sécurisé, valable 7 jours et à usage unique.\n\nVIT AUTO — contact@vit-auto.com`
+                        : `Bonjour ! Votre Accord de Partenariat Fondateur VIT AUTO (${foundingSignLink.companyName}) est prêt. Cliquez ici pour signer et activer votre statut Founding Partner : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nVIT AUTO — contact@vit-auto.com`
                     )}`}
                     target="_blank" rel="noopener noreferrer"
                     style={{ display:"inline-flex", alignItems:"center", gap:8, background:"#25D366", color:"#fff", textDecoration:"none", padding:"10px 18px", borderRadius:10, fontWeight:800, fontSize:".88rem" }}>
@@ -4356,10 +4362,10 @@ export default function AdminPanel() {
                     Envoyer via WhatsApp
                   </a>
                   <a
-                    href={`mailto:?subject=VIT-AUTO%20—%20${encodeURIComponent(foundingSignLink.type === "loi" ? "Votre LOI est prête" : "Votre Accord est prêt")}&body=${encodeURIComponent(
+                    href={`mailto:?subject=VIT AUTO%20—%20${encodeURIComponent(foundingSignLink.type === "loi" ? "Votre LOI est prête" : "Votre Accord est prêt")}&body=${encodeURIComponent(
                       foundingSignLink.type === "loi"
-                        ? `Bonjour,\n\nVotre Lettre d'Intention VIT-AUTO est prête pour signature.\n\nCliquez ici pour signer : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nCordialement,\nVIT-AUTO — contact@vit-auto.com`
-                        : `Bonjour,\n\nVotre Accord de Partenariat Fondateur VIT-AUTO est prêt.\n\nCliquez ici pour signer et activer votre statut : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nCordialement,\nVIT-AUTO — contact@vit-auto.com`
+                        ? `Bonjour,\n\nVotre Lettre d'Intention VIT AUTO est prête pour signature.\n\nCliquez ici pour signer : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nCordialement,\nVIT AUTO — contact@vit-auto.com`
+                        : `Bonjour,\n\nVotre Accord de Partenariat Fondateur VIT AUTO est prêt.\n\nCliquez ici pour signer et activer votre statut : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nCordialement,\nVIT AUTO — contact@vit-auto.com`
                     )}`}
                     style={{ display:"inline-flex", alignItems:"center", gap:8, background:"#0f1b3f", color:"#fff", textDecoration:"none", padding:"10px 18px", borderRadius:10, fontWeight:800, fontSize:".88rem" }}>
                     <Mail size={16} aria-hidden="true" /> Email manuel
@@ -4642,7 +4648,7 @@ export default function AdminPanel() {
                 <button className={styles.btnRefresh} onClick={loadPartnerCrm}>↻</button>
                 <button onClick={() => setCrmCreating((v) => !v)}
                   style={{ padding:"8px 16px", border:"none", borderRadius:8, background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}>
-                  {crmCreating ? "✕ Annuler" : "+ Nouveau prospect"}
+                  {crmCreating ? "Annuler" : "+ Nouveau prospect"}
                 </button>
               </div>
             </div>

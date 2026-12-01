@@ -547,7 +547,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                               disabled={isLoading}
                               className={isVerified ? styles.btnDanger : styles.btnPrimary}
                               style={{ fontSize: "0.78rem", padding: "5px 14px", minWidth: 100 }}>
-                              {isLoading ? "…" : isVerified ? "✕ Retirer" : "✓ Valider"}
+                              {isLoading ? "…" : isVerified ? "Retirer" : "Valider"}
                             </button>
                           </div>
                         </div>

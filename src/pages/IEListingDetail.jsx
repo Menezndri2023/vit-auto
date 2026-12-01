@@ -926,7 +926,7 @@ export default function IEListingDetail() {
               onClick={handleDirectPurchaseClick}
               disabled={listing.status !== "approved" || listing.stockQty <= 0 || !listing.availableIn?.length}
             >
-              {listing.stockQty <= 0 ? "Épuisé" : "🛒 Achat direct"}
+              {listing.stockQty <= 0 ? "Épuisé" : "Achat direct"}
             </button>
 
             <button

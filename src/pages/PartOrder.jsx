@@ -185,7 +185,7 @@ const PartOrder = () => {
             {part.reference && <> · réf. {part.reference}</>}
           </p>
           <p className={dbStyles.driverMeta}>
-            {PART_CONDITION_LABELS[part.condition] || part.condition} · {isImport ? "🌍 Vente importation" : "📦 En stock — vente directe"}
+            {PART_CONDITION_LABELS[part.condition] || part.condition} · {isImport ? "Vente importation" : "En stock — vente directe"}
             {part.ville && <> · <Ico e="📍" /> {part.ville}</>}
             {part.noteMoyenne > 0 && <> · <Ico e="⭐" /> {part.noteMoyenne.toFixed(1)} ({part.nombreAvis || 0})</>}
           </p>

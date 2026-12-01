@@ -266,7 +266,7 @@ const DashboardStats = () => {
       <div className={styles.header}>
         <div>
           <h1 className={styles.title}>
-            {isAdmin ? "📊 Statistiques globales" : "📊 Mes performances"}
+            {isAdmin ? "Statistiques globales" : "Mes performances"}
           </h1>
           <p className={styles.sub}>
             {isAdmin

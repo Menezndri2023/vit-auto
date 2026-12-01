@@ -15,11 +15,11 @@ const fmtPrice = (p, c = "EUR") => p ? `${Number(p).toLocaleString("fr-FR")} ${c
 // Cohérent avec IETransaction.escrow.method (server/models/IETransaction.js).
 // Pas d'espèces pour un achat international (véhicule expédié par container/fret).
 const PAYMENT_METHOD_OPTIONS = [
-  { value: "carte",        label: "💳 Carte bancaire" },
-  { value: "virement",     label: "🏦 Virement bancaire" },
-  { value: "mobile_money", label: "📱 Mobile Money" },
+  { value: "carte",        label: "Carte bancaire" },
+  { value: "virement",     label: "Virement bancaire" },
+  { value: "mobile_money", label: "Mobile Money" },
   { value: "crypto",       label: "₿ Cryptomonnaie" },
-  { value: "lc",           label: "📄 Lettre de crédit (L/C)" },
+  { value: "lc",           label: "Lettre de crédit (L/C)" },
 ];
 
 const STATUS_CFG = {

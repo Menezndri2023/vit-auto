@@ -98,7 +98,7 @@ export default function useKycAdmin({
         // Toast global + mise à jour immédiate de la ligne dans la liste.
         const libelles = { VERIFIE: "validé", REFUSE: "refusé", A_REVOIR_MANUELLEMENT: "mis en révision", EN_ATTENTE: "remis en attente" };
         const nom = `${kycDetailUser?.firstName || ""} ${kycDetailUser?.lastName || ""}`.trim() || "Le dossier";
-        showToast(`✅ Dossier KYC de ${nom} ${libelles[kycReviewForm.decision] || kycReviewForm.decision}.`);
+        showToast(`Dossier KYC de ${nom} ${libelles[kycReviewForm.decision] || kycReviewForm.decision}.`);
         setKycList((liste) => liste.map((u) => (u._id === userId ? { ...u, kycStatus: kycReviewForm.decision } : u)));
         setKycReviewMsg("");
         setKycDetailUser(null);

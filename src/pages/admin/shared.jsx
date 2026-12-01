@@ -69,7 +69,7 @@ export const KYC_CFG = {
 export const CERTIF_CFG = {
   premium:   { label: "Premium",   color: "#1e3a6e", bg: "#eef1f8" },
   fondateur: { label: "Fondateur", color: "#d97706", bg: "#fef3c7" },
-  verifie:   { label: "🟢 Vérifié",  color: "#16a34a", bg: "#dcfce7" },
+  verifie:   { label: "Vérifié",  color: "#16a34a", bg: "#dcfce7" },
 };
 
 // Champs texte + documents soumis par niveau de certification partenaire (voir

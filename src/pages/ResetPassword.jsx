@@ -126,7 +126,7 @@ const ResetPassword = () => {
                 </div>
                 {confirm && (
                   <p className={`${styles.concordance} ${password === confirm ? styles.concordanceOk : styles.concordanceNon}`}>
-                    {password === confirm ? "✓ Les mots de passe correspondent" : "✗ Les mots de passe ne correspondent pas"}
+                    {password === confirm ? "Les mots de passe correspondent" : "Les mots de passe ne correspondent pas"}
                   </p>
                 )}
               </div>

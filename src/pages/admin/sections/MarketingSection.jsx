@@ -286,7 +286,7 @@ export function MarketingSection({ vehicles, token, onRefresh, adsList, adsLoadi
                         <button onClick={() => toggleSpotlight(vid)}
                           style={{ width: "100%", padding: "4px 0", borderRadius: 6, border: "none", cursor: "pointer", fontWeight: 700, fontSize: ".74rem",
                             background: inSpotlight ? "#1e3a6e" : "#f1f5f9", color: inSpotlight ? "#fff" : "#475569" }}>
-                          {inSpotlight ? "✓ Dans le carrousel" : "+ Ajouter"}
+                          {inSpotlight ? "Dans le carrousel" : "+ Ajouter"}
                         </button>
                       </div>
                     </div>

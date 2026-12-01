@@ -1062,7 +1062,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                             <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
                               <button className={styles.btnApprove} style={{ fontSize: ".72rem", padding: "3px 8px" }} disabled={reviewing}
                                 onClick={() => forwardEmploymentRequest(reqm)}>
-                                {reviewing ? "…" : "✓ Transmettre"}
+                                {reviewing ? "…" : "Transmettre"}
                               </button>
                               <button className={styles.btnDanger} style={{ fontSize: ".72rem", padding: "3px 8px" }} disabled={reviewing}
                                 onClick={() => { setEmploymentRejectModal({ id: reqm._id, driverName: `${reqm.driver?.firstName || ""} ${reqm.driver?.lastName || ""}`.trim() }); setEmploymentRejectReason(""); }}>

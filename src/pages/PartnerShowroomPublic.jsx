@@ -132,10 +132,10 @@ export default function PartnerShowroomPublic() {
 
   const trust = showroom.trustScore || {};
   const TABS = [
-    { id:"vehicules",     label:`🚗 Véhicules (${partnerVehicles.length})`   },
-    { id:"about",         label:"🏢 À propos"                                },
-    { id:"equipe",        label:"👥 Équipe"                                  },
-    { id:"contact",       label:"📞 Contact"                                 },
+    { id:"vehicules",     label:`Véhicules (${partnerVehicles.length})`   },
+    { id:"about",         label:"À propos"                                },
+    { id:"equipe",        label:"Équipe"                                  },
+    { id:"contact",       label:"Contact"                                 },
   ];
 
   return (

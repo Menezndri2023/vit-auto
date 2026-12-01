@@ -8,7 +8,7 @@
 export default {
 
   // Les trois services Import-Export (exploitant, 2026-10-27).
-  "ie.svcTag": { fr: "VIT-AUTO Trade", en: "VIT-AUTO Trade", ar: "VIT-AUTO Trade", es: "VIT-AUTO Trade", zh: "VIT-AUTO Trade" },
+  "ie.svcTag": { fr: "VIT AUTO Trade", en: "VIT AUTO Trade", ar: "VIT AUTO Trade", es: "VIT AUTO Trade", zh: "VIT AUTO Trade" },
   "ie.svcTitle": { fr: "Trois services, un seul compte", en: "Three services, one account", ar: "ثلاث خدمات، حساب واحد", es: "Tres servicios, una sola cuenta", zh: "三项服务，一个账户" },
   "ie.svcSub": { fr: "Demande de cotation, comparaison des offres, documents et suivi restent communs aux trois.", en: "Quotation requests, offer comparison, documents and tracking are shared by all three.", ar: "طلب التسعير ومقارنة العروض والوثائق والمتابعة مشتركة بين الخدمات الثلاث.", es: "La solicitud de cotización, la comparación de ofertas, los documentos y el seguimiento son comunes a los tres.", zh: "询价、比价、单据与跟踪在三项服务间通用。" },
   "ie.svcVehTitle": { fr: "Vehicle Trade", en: "Vehicle Trade", ar: "Vehicle Trade — تجارة المركبات", es: "Vehicle Trade", zh: "Vehicle Trade 整车贸易" },

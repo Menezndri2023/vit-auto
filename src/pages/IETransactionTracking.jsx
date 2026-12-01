@@ -87,7 +87,7 @@ function ProgressBar({ status }) {
     return (
       <div className={styles.progressWrap}>
         <div className={`${styles.statusBadge} ${styles[`badge_${status}`]}`}>
-          {status === "cancelled" ? "❌ Annulée" : "⚠️ Litige en cours"}
+          {status === "cancelled" ? "Annulée" : "Litige en cours"}
         </div>
       </div>
     );
@@ -484,7 +484,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
           </p>
         )}
         <button className={styles.btnPrimary} disabled={loading || !form.method || (isLc && !form.lcReference)} onClick={payAction}>
-          {form.method === "carte" ? "💳 Payer par carte" : "🔒 Déclarer mon paiement"}
+          {form.method === "carte" ? "Payer par carte" : "Déclarer mon paiement"}
         </button>
         {error && <p className={styles.err}>{error}</p>}
       </div>
@@ -533,9 +533,9 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         </div>
         {inst?.enabled && (
           <div className={styles.escrowInfo}>
-            <p>Acompte ({inst.depositPercent}%) : <strong>{fmtPrice(inst.depositAmount, tx.payment?.currency)}</strong> — {depositVerified ? "✅ vérifié" : "⏳ en attente de vérification"}</p>
+            <p>Acompte ({inst.depositPercent}%) : <strong>{fmtPrice(inst.depositAmount, tx.payment?.currency)}</strong> — {depositVerified ? "vérifié" : "⏳ en attente de vérification"}</p>
             {depositVerified && (
-              <p>Solde restant : <strong>{fmtPrice(inst.balanceAmount || (tx.payment?.amount - inst.depositAmount), tx.payment?.currency)}</strong> — {balanceDeclared ? (inst.balancePaidAt ? "✅ vérifié" : "⏳ en attente de vérification") : "à déclarer"}</p>
+              <p>Solde restant : <strong>{fmtPrice(inst.balanceAmount || (tx.payment?.amount - inst.depositAmount), tx.payment?.currency)}</strong> — {balanceDeclared ? (inst.balancePaidAt ? "vérifié" : "⏳ en attente de vérification") : "à déclarer"}</p>
             )}
           </div>
         )}
@@ -972,7 +972,7 @@ export default function IETransactionTracking() {
               {tx.destCountry && <> → {tx.destCountry}{tx.destCity ? `, ${tx.destCity}` : ""}</>}
             </p>
             <p className={styles.headerRef}>Réf. TXN-{tx._id?.slice(-8).toUpperCase()} · {fmtDate(tx.createdAt)}</p>
-            {/* VIT-AUTO Logistique : transport demandé à des prestataires partenaires,
+            {/* VIT AUTO Logistique : transport demandé à des prestataires partenaires,
                 mise en relation gratuite — n'affecte ni le paiement ni la commission. */}
             {(role === "client" || (role === "partner" && isPartner)) && tx.status !== "cancelled" && (
               <p className={styles.headerRef}>
@@ -1119,7 +1119,7 @@ export default function IETransactionTracking() {
                   <div>
                     <p className={styles.contactName}>{other.firstName} {other.lastName}</p>
                     {other.business?.name && <p className={styles.contactCo}>{other.business.name}</p>}
-                    <p className={styles.contactRole}>{role === "client" ? "🏢 Exportateur partenaire VIT AUTO" : "👤 Client"}</p>
+                    <p className={styles.contactRole}>{role === "client" ? "Exportateur partenaire VIT AUTO" : "Client"}</p>
                     {role === "partner" && (() => {
                       const kycCfg = KYC_CFG[other.kycStatus] || null;
                       return kycCfg ? (

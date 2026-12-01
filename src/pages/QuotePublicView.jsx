@@ -75,7 +75,7 @@ export default function QuotePublicView() {
           background: (respondedAction === "accept" || quote.status === "accepte") ? "#d1fae5" : "#fee2e2",
           color: (respondedAction === "accept" || quote.status === "accepte") ? "#059669" : "#dc2626",
         }}>
-          {(respondedAction === "accept" || quote.status === "accepte") ? "✅ Vous avez accepté ce devis." : "❌ Vous avez refusé ce devis."}
+          {(respondedAction === "accept" || quote.status === "accepte") ? "Vous avez accepté ce devis." : "Vous avez refusé ce devis."}
           {" "}Le partenaire a été notifié.
         </div>
       )}

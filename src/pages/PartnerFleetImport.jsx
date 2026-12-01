@@ -331,7 +331,7 @@ const PartnerFleetImport = () => {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>{isExport ? "📦 Publier mes véhicules à exporter" : "📦 Importer ma flotte"}</h1>
+        <h1 className={styles.title}>{isExport ? "Publier mes véhicules à exporter" : "Importer ma flotte"}</h1>
         <p className={styles.subtitle}>
           {isExport
             ? "Ajoutez plusieurs véhicules à exporter d'un coup, sans les saisir un par un."
@@ -549,7 +549,7 @@ const PartnerFleetImport = () => {
           {batch && !["processing", "failed"].includes(batch.status) && (
             <>
               <h2 className={styles.cardTitle}>
-                {batch.status === "completed" ? "✅ Import terminé" : "⚠️ Import terminé avec des erreurs"}
+                {batch.status === "completed" ? "Import terminé" : "Import terminé avec des erreurs"}
               </h2>
               <div className={styles.summaryRow}>
                 <span className={styles.summaryCreated}>{created} créé(s)</span>

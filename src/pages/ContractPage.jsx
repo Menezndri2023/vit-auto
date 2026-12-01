@@ -327,7 +327,7 @@ export default function ContractPage() {
                   onClick={handleSign}
                   disabled={!hasDrawn || signing}
                 >
-                  {signing ? "Signature en cours..." : "✍️ Signer le reçu"}
+                  {signing ? "Signature en cours..." : "Signer le reçu"}
                 </button>
               </div>
             </div>

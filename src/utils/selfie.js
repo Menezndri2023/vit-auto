@@ -17,7 +17,7 @@ export function checkSelfieQuality(dataUrl) {
       if (img.width < 200 || img.height < 200) {
         resolve({ ok: false, message: `Image trop petite (${img.width}×${img.height}px). Minimum 200×200px.` });
       } else {
-        resolve({ ok: true, message: "✓ Selfie enregistré — notre équipe le comparera à votre pièce d'identité." });
+        resolve({ ok: true, message: "Selfie enregistré — notre équipe le comparera à votre pièce d'identité." });
       }
     };
     img.onerror = () => resolve({ ok: false, message: "Image illisible." });

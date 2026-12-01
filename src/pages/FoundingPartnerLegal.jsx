@@ -30,9 +30,9 @@ const Li = ({ children }) => (
 );
 
 const TABS = [
-  { id: "loi",        label: "📄 Letter of Intent" },
-  { id: "agreement",  label: "🤝 Founding Partner Agreement" },
-  { id: "policy",     label: "🛡️ Partner Verification Policy" },
+  { id: "loi",        label: "Letter of Intent" },
+  { id: "agreement",  label: "Founding Partner Agreement" },
+  { id: "policy",     label: "Partner Verification Policy" },
 ];
 
 const VALID_TABS = TABS.map((t) => t.id);
@@ -64,8 +64,8 @@ export default function FoundingPartnerLegal() {
           Legal Documents
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.7)", fontSize: "0.88rem", lineHeight: 1.6, maxWidth: 640 }}>
-          VIT-AUTO operates the Founding Partner Program under a structured legal framework.
-          Below are the three documents that govern the relationship between VIT-AUTO and its
+          VIT AUTO operates the Founding Partner Program under a structured legal framework.
+          Below are the three documents that govern the relationship between VIT AUTO and its
           Founding Partners — read them before applying.
         </p>
       </div>
@@ -93,14 +93,14 @@ export default function FoundingPartnerLegal() {
             borderRadius: 14, padding: "16px 20px", marginBottom: 28,
           }}>
             <p style={{ margin: 0, color: "#0f1b3f", fontSize: "0.86rem", lineHeight: 1.7 }}>
-              This is a preview of the standard Letter of Intent. Upon application, VIT-AUTO
+              This is a preview of the standard Letter of Intent. Upon application, VIT AUTO
               generates a personalized version referencing your company and application number,
               which you accept electronically as part of the Founding Partner application.
             </p>
           </div>
 
           <p style={{ color: "#64748b", fontSize: "0.82rem", marginBottom: 24 }}>
-            Between <strong>{COMPANY.legalName} {COMPANY.legalForm}</strong>, operator of the VIT-AUTO
+            Between <strong>{COMPANY.legalName} {COMPANY.legalForm}</strong>, operator of the VIT AUTO
             platform, share capital {COMPANY.capital}, RC {COMPANY.rc} (Casablanca), ICE {COMPANY.ice},{" "}
             {COMPANY_ADDRESS_EN}, represented by {COMPANY.manager}, Founder &amp; CEO
             (the "Platform") — and the applying company (the "Founding Partner").
@@ -111,21 +111,21 @@ export default function FoundingPartnerLegal() {
             a long-term business relationship focused on:
             <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
               <Li>International vehicle sales and export opportunities</Li>
-              <Li>Promotion of the Founding Partner's inventory through the VIT-AUTO platform</Li>
+              <Li>Promotion of the Founding Partner's inventory through the VIT AUTO platform</Li>
               <Li>Connection with qualified buyers, dealerships, rental companies, and fleet operators across Africa and other international markets</Li>
               <Li>Future cooperation in automotive services, logistics, and digital commerce solutions</Li>
             </ul>
           </Art>
 
           <Art n="2" title="Founding Partner Status">
-            Upon approval by VIT-AUTO's verification team, the applying company may receive the
+            Upon approval by VIT AUTO's verification team, the applying company may receive the
             status of "Verified Founding Partner" and benefit from:
             <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
               <Li>Priority visibility on the platform</Li>
               <Li>Founding Partner recognition badge on all listings</Li>
               <Li>Early access to platform features and services</Li>
               <Li>Preferential commercial conditions during the launch phase (see the Founding Partner Agreement)</Li>
-              <Li>Direct communication with the VIT-AUTO Partner Success Team</Li>
+              <Li>Direct communication with the VIT AUTO Partner Success Team</Li>
             </ul>
           </Art>
 
@@ -141,7 +141,7 @@ export default function FoundingPartnerLegal() {
           </Art>
 
           <Art n="5" title="Acceptance">
-            By submitting the Founding Partner application on VIT-AUTO, the applicant acknowledges
+            By submitting the Founding Partner application on VIT AUTO, the applicant acknowledges
             that they have read and accepted this Letter of Intent.
           </Art>
         </div>
@@ -163,13 +163,13 @@ export default function FoundingPartnerLegal() {
 
           <Art n="1" title="Purpose">
             This Founding Partner Agreement defines the terms under which an approved company joins
-            VIT-AUTO as a Founding Partner and benefits from preferential conditions in recognition
+            VIT AUTO as a Founding Partner and benefits from preferential conditions in recognition
             of early commitment.
           </Art>
 
           <Art n="2" title="Founding Partner Status">
-            The Partner is recognized as a Founding Partner of VIT-AUTO, having completed the
-            mandatory Founding Partner onboarding required of every VIT-AUTO partner. This status
+            The Partner is recognized as a Founding Partner of VIT AUTO, having completed the
+            mandatory Founding Partner onboarding required of every VIT AUTO partner. This status
             is non-transferable and permanently recorded in the Partner profile under a unique
             reference number. The exclusive "Founding Partner" badge is displayed on all Partner
             listings for the duration of the partnership.
@@ -207,7 +207,7 @@ export default function FoundingPartnerLegal() {
           <Art n="4" title="Independence of the Parties">
             The Founding Partner remains an independent company and is solely responsible for vehicle
             pricing, sales negotiations, payment collection, export documentation, shipping arrangements,
-            after-sales obligations, and compliance with local and international regulations. VIT-AUTO
+            after-sales obligations, and compliance with local and international regulations. VIT AUTO
             acts as a digital business platform and does not become the owner or seller of the vehicles.
           </Art>
 
@@ -215,7 +215,7 @@ export default function FoundingPartnerLegal() {
             <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
               <Li>Maintain accurate and up-to-date listings on the platform</Li>
               <Li>Respond to customer inquiries within 48 hours maximum</Li>
-              <Li>Uphold VIT-AUTO quality and compliance standards</Li>
+              <Li>Uphold VIT AUTO quality and compliance standards</Li>
               <Li>Keep all verification documents current and valid</Li>
               <Li>Comply with all applicable laws in countries of operation</Li>
               <Li>Not engage in fraudulent or misleading practices</Li>
@@ -223,27 +223,27 @@ export default function FoundingPartnerLegal() {
           </Art>
 
           <Art n="6" title="Inventory Integration">
-            To simplify inventory management, VIT-AUTO may support API integration, XML feeds, CSV
+            To simplify inventory management, VIT AUTO may support API integration, XML feeds, CSV
             imports, Dealer Management System (DMS) integrations, and other compatible synchronization
             methods. The Founding Partner remains responsible for the accuracy and legality of all
-            inventory data provided to VIT-AUTO.
+            inventory data provided to VIT AUTO.
           </Art>
 
           <Art n="7" title="Intellectual Property &amp; Confidentiality">
-            The Partner grants VIT-AUTO a non-exclusive license to use submitted logos, photos, and
+            The Partner grants VIT AUTO a non-exclusive license to use submitted logos, photos, and
             media for platform display; each party retains rights to its own content. Both parties
             agree to keep the commercial terms of this Agreement confidential.
           </Art>
 
           <Art n="8" title="Verification &amp; Compliance">
-            VIT-AUTO reserves the right to verify company documents, business licenses, export
+            VIT AUTO reserves the right to verify company documents, business licenses, export
             authorizations, and other relevant information before granting or maintaining Founding
             Partner status — see the Partner Verification Policy below.
           </Art>
 
           <Art n="9" title="Term, Termination &amp; Dispute Resolution">
             This Agreement is valid for 24 months from signing. Either party may terminate with 30
-            days' written notice after the initial 12-month period; VIT-AUTO may terminate immediately
+            days' written notice after the initial 12-month period; VIT AUTO may terminate immediately
             for fraud or material breach. Disputes are resolved first through good-faith negotiation,
             then through mediation or arbitration under Moroccan Law No. 95-17, failing which the
             Commercial Court of Casablanca has exclusive jurisdiction. This Agreement is governed by
@@ -260,13 +260,13 @@ export default function FoundingPartnerLegal() {
             borderRadius: 14, padding: "16px 20px", marginBottom: 28,
           }}>
             <p style={{ margin: 0, color: "#0f1b3f", fontSize: "0.86rem", lineHeight: 1.7 }}>
-              VIT-AUTO is committed to building a trusted international automotive network. This
+              VIT AUTO is committed to building a trusted international automotive network. This
               policy protects buyers and professional partners alike.
             </p>
           </div>
 
           <Art n="1" title="Why Verification Matters">
-            Verification allows VIT-AUTO to maintain a reliable ecosystem for international buyers,
+            Verification allows VIT AUTO to maintain a reliable ecosystem for international buyers,
             dealerships, rental companies, and automotive professionals. Every company applying for
             the Founding Partner Program is reviewed before being granted "Verified Founding Partner"
             status.
@@ -285,13 +285,13 @@ export default function FoundingPartnerLegal() {
 
           <Art n="3" title="Review Process">
             Approval as a "Verified Founding Partner" is granted after successful review by the
-            VIT-AUTO Partner Verification Team. VIT-AUTO may request additional information or
+            VIT AUTO Partner Verification Team. VIT AUTO may request additional information or
             clarification at any stage, and reserves the right to decline an application that does
             not meet the platform's standards.
           </Art>
 
           <Art n="4" title="Ongoing Compliance">
-            Verified status is not permanent by default: VIT-AUTO may periodically request updated
+            Verified status is not permanent by default: VIT AUTO may periodically request updated
             documents (e.g. renewed licenses) and may suspend a Partner's verified status if
             information provided is found to be inaccurate, expired, or misleading.
           </Art>

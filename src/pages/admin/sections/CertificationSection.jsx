@@ -112,7 +112,7 @@ export default function CertificationSection({
                       </td>
                       <td>
                         <span style={{ fontWeight:800, color: badgeColors[c.certificationBadge] || "#94a3b8", fontSize:".85rem" }}>
-                          {c.certificationBadge === "premium" ? "Premium" : c.certificationBadge === "fondateur" ? "Fondateur" : c.certificationBadge === "verifie" ? "🟢 Vérifié" : "○ Aucun"}
+                          {c.certificationBadge === "premium" ? "Premium" : c.certificationBadge === "fondateur" ? "Fondateur" : c.certificationBadge === "verifie" ? "Vérifié" : "○ Aucun"}
                         </span>
                       </td>
                       <td style={{ fontWeight:800, color:"#1e3a6e" }}>{c.certificationScore ?? 0}/100</td>

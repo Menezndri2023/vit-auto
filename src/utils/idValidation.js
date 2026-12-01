@@ -159,13 +159,13 @@ function validateMarocCIN(n) {
   if (parseInt(digits, 10) === 0) {
     return { status: "error", message: "Partie numérique nulle — numéro invalide." };
   }
-  return { status: "valid", message: `✓ CIN Maroc — Série ${series} reconnue`, country: "🇲🇦 Maroc" };
+  return { status: "valid", message: `CIN Maroc — Série ${series} reconnue`, country: "🇲🇦 Maroc" };
 }
 
 function validateFranceCNI(n) {
   // Nouveau format depuis août 2021 : 9 chiffres
   if (/^\d{9}$/.test(n)) {
-    return { status: "valid", message: "✓ CNI France (nouveau format 2021, 9 chiffres)", country: "🇫🇷 France" };
+    return { status: "valid", message: "CNI France (nouveau format 2021, 9 chiffres)", country: "🇫🇷 France" };
   }
   // Ancien format : 12 chiffres — AAMMDDNNNKKK
   if (/^\d{12}$/.test(n)) {
@@ -173,7 +173,7 @@ function validateFranceCNI(n) {
     if (month < 1 || month > 12) {
       return { status: "error", message: `CNI France invalide — mois "${month}" impossible dans le numéro.` };
     }
-    return { status: "valid", message: "✓ CNI France (ancien format 12 chiffres)", country: "🇫🇷 France" };
+    return { status: "valid", message: "CNI France (ancien format 12 chiffres)", country: "🇫🇷 France" };
   }
   return null;
 }
@@ -184,11 +184,11 @@ function validateCotedIvoireCNI(n) {
     if (/^0+$/.test(digits)) {
       return { status: "error", message: "CNI ivoirienne invalide — partie numérique nulle." };
     }
-    return { status: "valid", message: "✓ CNI Côte d'Ivoire (format CI-XXXXXXXX)", country: "🇨🇮 Côte d'Ivoire" };
+    return { status: "valid", message: "CNI Côte d'Ivoire (format CI-XXXXXXXX)", country: "🇨🇮 Côte d'Ivoire" };
   }
   if (/^\d{9,12}$/.test(n)) {
     if (/^0+$/.test(n)) return { status: "error", message: "Numéro invalide — uniquement des zéros." };
-    return { status: "valid", message: "✓ CNI Côte d'Ivoire (format numérique)", country: "🇨🇮 Côte d'Ivoire" };
+    return { status: "valid", message: "CNI Côte d'Ivoire (format numérique)", country: "🇨🇮 Côte d'Ivoire" };
   }
   return null;
 }
@@ -209,7 +209,7 @@ function validateAlgerieCNI(n) {
   if (day < 1 || day > 31) {
     return { status: "error", message: `Jour de naissance encodé invalide (${day}) dans le numéro algérien.` };
   }
-  return { status: "valid", message: `✓ CNI Algérie — Né(e) le ${String(day).padStart(2,"0")}/${String(month).padStart(2,"0")}/${year}`, country: "🇩🇿 Algérie" };
+  return { status: "valid", message: `CNI Algérie — Né(e) le ${String(day).padStart(2,"0")}/${String(month).padStart(2,"0")}/${year}`, country: "🇩🇿 Algérie" };
 }
 
 // Tunisie — 8 chiffres avec chiffre de contrôle algorithmique
@@ -227,22 +227,22 @@ function validateTunisieCNI(n) {
       message: `CIN Tunisie invalide — chiffre de contrôle incorrect (attendu: ${expected}, trouvé: ${digits[7]}). Vérifiez le numéro.`,
     };
   }
-  return { status: "valid", message: "✓ CIN Tunisie (algorithme de contrôle validé)", country: "🇹🇳 Tunisie" };
+  return { status: "valid", message: "CIN Tunisie (algorithme de contrôle validé)", country: "🇹🇳 Tunisie" };
 }
 
 function validateAfriqueOuest(n) {
   // Sénégal — NINA : 13 chiffres
   if (/^\d{13}$/.test(n)) {
-    return { status: "valid", message: "✓ NINA Sénégal (13 chiffres)", country: "🇸🇳 Sénégal" };
+    return { status: "valid", message: "NINA Sénégal (13 chiffres)", country: "🇸🇳 Sénégal" };
   }
   // Sénégal / Afrique de l'Ouest — numérique 10-12 chiffres
   if (/^\d{10,12}$/.test(n)) {
-    return { status: "valid", message: "✓ CNI Sénégal / format Afrique de l'Ouest", country: "🇸🇳 Sénégal" };
+    return { status: "valid", message: "CNI Sénégal / format Afrique de l'Ouest", country: "🇸🇳 Sénégal" };
   }
   // Mali, Burkina Faso, Guinée, Bénin, Togo, Niger — 1-2 LETTRES en tête + 6-12 chiffres
   // ⚠ Maximum 2 lettres de préfixe — 3 lettres+ = format non reconnu
   if (/^[A-Z]{1,2}\d{6,12}$/i.test(n)) {
-    return { status: "valid", message: "✓ Document Afrique de l'Ouest — format reconnu", country: "🌍 Afrique de l'Ouest" };
+    return { status: "valid", message: "Document Afrique de l'Ouest — format reconnu", country: "🌍 Afrique de l'Ouest" };
   }
   return null;
 }
@@ -258,7 +258,7 @@ function validateAfriqueOuest(n) {
 function validatePassport(n) {
   // Maroc / Afrique du Nord : 1 lettre + 6–8 chiffres
   if (/^[A-Z]\d{6,8}$/.test(n)) {
-    return { status: "valid", message: "✓ Passeport Maroc / Afrique du Nord", country: "🇲🇦 Maroc" };
+    return { status: "valid", message: "Passeport Maroc / Afrique du Nord", country: "🇲🇦 Maroc" };
   }
   // ICAO avec chiffre de contrôle : 2 lettres + 8 chiffres (dernier = check digit)
   if (/^[A-Z]{2}\d{8}$/.test(n)) {
@@ -266,28 +266,28 @@ function validatePassport(n) {
     if (checkOk === false) {
       return {
         status: "error",
-        message: "❌ Chiffre de contrôle OACI invalide. Retranscrivez le numéro exactement tel qu'il apparaît sur votre passeport.",
+        message: "Chiffre de contrôle OACI invalide. Retranscrivez le numéro exactement tel qu'il apparaît sur votre passeport.",
       };
     }
-    return { status: "valid", message: "✓ Passeport ICAO (chiffre de contrôle validé)", country: "🌍 International" };
+    return { status: "valid", message: "Passeport ICAO (chiffre de contrôle validé)", country: "🌍 International" };
   }
   // ICAO standard : 2 lettres + 6 ou 7 chiffres
   if (/^[A-Z]{2}\d{6,7}$/.test(n)) {
-    return { status: "valid", message: "✓ Passeport international ICAO", country: "🌍 International" };
+    return { status: "valid", message: "Passeport international ICAO", country: "🌍 International" };
   }
   // France : 9 chiffres exactement
   if (/^\d{9}$/.test(n)) {
-    return { status: "valid", message: "✓ Passeport France (9 chiffres)", country: "🇫🇷 France" };
+    return { status: "valid", message: "Passeport France (9 chiffres)", country: "🇫🇷 France" };
   }
   // Côte d'Ivoire biométrique & Afrique subsaharienne : chiffres + lettres + chiffres
   // Ex: 25AD30067 (CI), 1AB12345 (Cameroun), 23BC4567 (Gabon), 2A123456 (Bénin)
   if (/^\d{1,3}[A-Z]{1,3}\d{4,7}$/.test(n)) {
-    return { status: "valid", message: "✓ Passeport Afrique subsaharienne (format alphanumérique)", country: "🌍 Afrique" };
+    return { status: "valid", message: "Passeport Afrique subsaharienne (format alphanumérique)", country: "🌍 Afrique" };
   }
   // Format mixte : lettres + chiffres + lettres + chiffres (certains passeports africains)
   // Ex: A12B3456, AB1C12345
   if (/^[A-Z]{1,2}\d{1,3}[A-Z]{1,2}\d{4,7}$/.test(n)) {
-    return { status: "valid", message: "✓ Passeport format alphanumérique mixte", country: "🌍 International" };
+    return { status: "valid", message: "Passeport format alphanumérique mixte", country: "🌍 International" };
   }
   // Aucun autre format accepté
   return {
@@ -314,11 +314,11 @@ function validatePermis(n) {
     if (dept < 1 || dept > 99) {
       return { status: "error", message: `Permis France invalide — code département "${n.substring(0,2)}" incorrect (01–99 attendu).` };
     }
-    return { status: "valid", message: `✓ Permis France (département ${String(dept).padStart(2,"0")})`, country: "🇫🇷 France" };
+    return { status: "valid", message: `Permis France (département ${String(dept).padStart(2,"0")})`, country: "🇫🇷 France" };
   }
   // Côte d'Ivoire / Afrique de l'Ouest — 1-2 LETTRES en tête puis chiffres, 8–16 chars
   if (/^[A-Z]{1,2}\d{6,14}$/i.test(n)) {
-    return { status: "valid", message: "✓ Permis de conduire Côte d'Ivoire / Afrique de l'Ouest", country: "🌍 Afrique de l'Ouest" };
+    return { status: "valid", message: "Permis de conduire Côte d'Ivoire / Afrique de l'Ouest", country: "🌍 Afrique de l'Ouest" };
   }
   return {
     status: "error",
@@ -361,7 +361,7 @@ export function validateExpiryDate(dateStr) {
     return {
       ok: false,
       expired: true,
-      message: `🚫 DOCUMENT EXPIRÉ (${ago}) — Vous devez utiliser une pièce d'identité en cours de validité.`,
+      message: `DOCUMENT EXPIRÉ (${ago}) — Vous devez utiliser une pièce d'identité en cours de validité.`,
     };
   }
 
@@ -373,13 +373,13 @@ export function validateExpiryDate(dateStr) {
     return {
       ok: true,
       soonExpired: true,
-      message: `⚠️ Document expire dans ${diffDays} jour${diffDays > 1 ? "s" : ""} — accepté mais à renouveler rapidement.`,
+      message: `Document expire dans ${diffDays} jour${diffDays > 1 ? "s" : ""} — accepté mais à renouveler rapidement.`,
     };
   }
 
   return {
     ok: true,
-    message: `✓ Valide jusqu'au ${expiry.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}`,
+    message: `Valide jusqu'au ${expiry.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}`,
   };
 }
 
@@ -402,7 +402,7 @@ export function validateIdentityDocument(type, rawNumber) {
   // Détection fraude
   const fraud = detectFraud(n.replace(/-/g, ""));
   if (fraud.fraud) {
-    return { status: "error", message: `❌ ${fraud.reason}`, confidence: 0, fraud: true };
+    return { status: "error", message: `${fraud.reason}`, confidence: 0, fraud: true };
   }
 
   // Validation par type
@@ -621,13 +621,13 @@ export function validatePhoneNumber(raw) {
   // Détecter patterns évidemment faux
   const body = p.replace(/^\+\d{1,3}/, "").replace(/^0/, "");
   if (FAKE_PHONE_BODIES.has(body)) {
-    return { ok: false, fraud: true, message: "❌ Numéro fictif détecté — veuillez saisir votre vrai numéro de téléphone." };
+    return { ok: false, fraud: true, message: "Numéro fictif détecté — veuillez saisir votre vrai numéro de téléphone." };
   }
   if (/^(.)\1{6,}$/.test(body)) {
-    return { ok: false, fraud: true, message: "❌ Numéro composé du même chiffre répété — invalide." };
+    return { ok: false, fraud: true, message: "Numéro composé du même chiffre répété — invalide." };
   }
   if (/^(0123456|1234567|2345678|3456789|9876543|8765432)/.test(body)) {
-    return { ok: false, fraud: true, message: "❌ Séquence numérique consécutive détectée — numéro invalide." };
+    return { ok: false, fraud: true, message: "Séquence numérique consécutive détectée — numéro invalide." };
   }
 
   // Format international
@@ -662,13 +662,13 @@ export function validatePhoneNumber(raw) {
             message: `Préfixe opérateur "${twoDigit}" invalide pour ${info.flag} ${info.name}. Préfixes valides : ${validList}…`,
           };
         }
-        return { ok: true, message: `✓ ${info.flag} ${info.name} — ${matched}`, country: info.name };
+        return { ok: true, message: `${info.flag} ${info.name} — ${matched}`, country: info.name };
       }
 
-      return { ok: true, message: `✓ ${info.flag} ${info.name}`, country: info.name };
+      return { ok: true, message: `${info.flag} ${info.name}`, country: info.name };
     }
 
-    return { ok: true, message: "✓ Numéro international reconnu" };
+    return { ok: true, message: "Numéro international reconnu" };
   }
 
   // Format local (0 + numéro)
@@ -680,7 +680,7 @@ export function validatePhoneNumber(raw) {
     return {
       ok: true,
       warning: true,
-      message: "⚠ Numéro local — ajoutez l'indicatif pays (+225, +212, +33…) pour une validation précise.",
+      message: "Numéro local — ajoutez l'indicatif pays (+225, +212, +33…) pour une validation précise.",
     };
   }
 
@@ -821,7 +821,7 @@ export function analyzeDocumentImage(dataUrl) {
 
       resolve({
         ok: true,
-        message: `✓ Image de document valide (${img.width}×${img.height}px)`,
+        message: `Image de document valide (${img.width}×${img.height}px)`,
         dimensions: { w: img.width, h: img.height },
         variance: Math.round(variance),
       });

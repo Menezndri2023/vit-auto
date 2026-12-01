@@ -5,7 +5,7 @@ import css from "./DossiersImportSection.module.css";
 import { BarChart3, CheckCircle2, Package, AlarmClock } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════
-// VIT-AUTO Logistique — pilotage admin (2026-10-27)
+// VIT AUTO Logistique — pilotage admin (2026-10-27)
 // ═══════════════════════════════════════════════════════════════════════════
 // Mise en relation GRATUITE (modèle FREE_REFERRAL) : rien ici ne facture. Les
 // indicateurs ne lisent que des événements enregistrés ; un ratio sans
@@ -280,7 +280,7 @@ export function LogistiqueSection({ headers }) {
 
   return (
     <section className={css.section}>
-      <h2><Package size={16} aria-hidden="true" /> VIT-AUTO Logistique — mise en relation gratuite</h2>
+      <h2><Package size={16} aria-hidden="true" /> VIT AUTO Logistique — mise en relation gratuite</h2>
       <p className={css.muted}>Demandes de transport de véhicules et de pièces. VIT AUTO qualifie, sollicite les prestataires de la Zone Transit et trace le dossier ; elle ne facture rien.</p>
       <Indicateurs appel={appel} />
       <div className={css.panneau}>

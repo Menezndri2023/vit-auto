@@ -826,7 +826,7 @@ const Profile = () => {
 
                 <div className={styles.formFooter}>
                   <button type="submit" className={styles.primaryBtn} disabled={saving}>
-                    {saving ? `${t("dash.loading")}` : saved ? `✓ ${t("profile.saved")}` : t("profile.save")}
+                    {saving ? `${t("dash.loading")}` : saved ? `${t("profile.saved")}` : t("profile.save")}
                   </button>
                   {saved && <span className={styles.savedMsg}>{t("profile.saved")}</span>}
                 </div>
@@ -1098,7 +1098,7 @@ const Profile = () => {
               </div>
               <div className={styles.formFooter} style={{ marginTop: "1.5rem" }}>
                 <button className={styles.primaryBtn} onClick={handleSave} disabled={saving}>
-                  {saving ? t("dash.loading") : saved ? `✓ ${t("profile.saved")}` : t("profile.save")}
+                  {saving ? t("dash.loading") : saved ? `${t("profile.saved")}` : t("profile.save")}
                 </button>
               </div>
             </section>
@@ -1186,7 +1186,7 @@ const Profile = () => {
                     <span style={{ padding: "6px 14px", borderRadius: 20, fontSize: "0.78rem", fontWeight: 700,
                       color: user?.emailVerified ? "#10b981" : "#f59e0b",
                       background: user?.emailVerified ? "#ecfdf5" : "#fffbeb" }}>
-                      {user?.emailVerified ? "✓ Vérifié" : "Non vérifié"}
+                      {user?.emailVerified ? "Vérifié" : "Non vérifié"}
                     </span>
                     <button className={styles.secondaryBtn} onClick={() => setShowEmailChangeForm((v) => !v)}>
                       {showEmailChangeForm ? t("profile.cancel") : "Changer"}

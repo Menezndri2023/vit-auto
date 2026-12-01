@@ -94,7 +94,7 @@ const PAY_LABELS = {
 };
 
 /* ══════════════════════════════════════════════════════════════════════════════
-   CONFIGURATION WORKFLOWS PAR TYPE DE COMMANDE VIT-AUTO
+   CONFIGURATION WORKFLOWS PAR TYPE DE COMMANDE VIT AUTO
    ══════════════════════════════════════════════════════════════════════════════ */
 
 // Style des champs des modales d'édition (même rendu que la modale activité).
@@ -287,7 +287,7 @@ const InfoLine = ({ label, value, color, mono }) => value ? (
 ) : null;
 
 /* ══════════════════════════════════════════════════════════════════════════════
-   MODAL GÉRER — Gestion complète, identité intégrée, workflow par type VIT-AUTO
+   MODAL GÉRER — Gestion complète, identité intégrée, workflow par type VIT AUTO
    ══════════════════════════════════════════════════════════════════════════════ */
 // Compression et lecture d'image — HISSÉES au niveau module (2026-09-27) :
 // elles étaient locales au composant parent, donc invisibles depuis
@@ -661,7 +661,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                     {order.piece?.tracking?.trackingNumber && <div className={styles.detailItem}><span className={styles.detailLabel}>Suivi</span><span className={styles.detailValue}>{order.piece.tracking.carrier || ""} {order.piece.tracking.trackingNumber}</span></div>}
                     {/* Vente transfrontalière : conditions Incoterms® convenues avec l'acheteur. */}
                     {order.piece?.international && <div style={{ gridColumn: "1 / -1" }}><ConditionsIncoterm type="booking" id={order.id || order._id} /></div>}
-                    {/* VIT-AUTO Logistique : le vendeur peut organiser le transport
+                    {/* VIT AUTO Logistique : le vendeur peut organiser le transport
                         de sa vente, ou suivre celui que l'acheteur a demandé. */}
                     {!["cancelled", "rejected"].includes(order.status) && (
                       <div className={styles.detailItem} style={{ gridColumn: "1 / -1" }}>
@@ -692,7 +692,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   {order.deliveryFee > 0 && <div className={styles.finRow}><span>dont livraison</span><strong>{fmtXOF(order.deliveryFee)}</strong></div>}
                   {order.piece?.delivery?.feeUSD > 0 && <div className={styles.finRow}><span>dont livraison (reversée intégralement)</span><strong>{fmtXOF(order.piece.delivery.feeUSD)}</strong></div>}
                   {order.piece?.importFeesUSD > 0 && <div className={styles.finRow}><span>dont frais d'importation (reversés intégralement)</span><strong>{fmtXOF(order.piece.importFeesUSD)}</strong></div>}
-                  <div className={styles.finRow} style={{color:"#dc2626"}}><span>Commission VIT-AUTO ({Math.round(commRate*100)}%)</span><strong>− {fmtXOF(commAmt)}</strong></div>
+                  <div className={styles.finRow} style={{color:"#dc2626"}}><span>Commission VIT AUTO ({Math.round(commRate*100)}%)</span><strong>− {fmtXOF(commAmt)}</strong></div>
                   <div className={styles.finRowNet}><span>Votre net partenaire</span><strong>{fmtXOF(netAmt)}</strong></div>
                   {order.cautionAmount > 0 && <div className={styles.finRow} style={{color:"#d97706"}}><span>Caution à percevoir sur place</span><strong>{fmtXOF(order.cautionAmount)}</strong></div>}
                 </div>
@@ -1270,7 +1270,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 </button>
               </div>
               <div style={{ fontSize:".8rem", color:"#9ca3af", padding:"8px 0 0", borderTop:"1px solid #fee2e2" }}>
-                ℹ️ Cette commande reste dans votre historique. VIT-AUTO sera informé automatiquement.
+                ℹ️ Cette commande reste dans votre historique. VIT AUTO sera informé automatiquement.
               </div>
             </div>
           )}
@@ -1498,7 +1498,7 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
       {amt > 0 && (
         <div className={styles.txPreview}>
           <div className={styles.txPreviewRow}><span>Montant encaissé</span><strong>{amt.toLocaleString("fr-FR")} USD</strong></div>
-          <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Commission VIT-AUTO ({Math.round(commRate * 100)}%)</span><strong>− {comm.toLocaleString("fr-FR")} USD</strong></div>
+          <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Commission VIT AUTO ({Math.round(commRate * 100)}%)</span><strong>− {comm.toLocaleString("fr-FR")} USD</strong></div>
           {SERVICE_FEE > 0 && <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Frais de service</span><strong>− {SERVICE_FEE.toLocaleString("fr-FR")} USD</strong></div>}
           <div className={styles.txPreviewNet}><span>Votre net</span><strong>{netPay.toLocaleString("fr-FR")} USD</strong></div>
         </div>
@@ -3970,36 +3970,42 @@ export default function VendorDashboard() {
                         </button>
                       )}
                     </div>
+                    {/* Actions sur deux niveaux (refonte 2026-12-01) : sept boutons de
+                        couleurs différentes s'empilaient sur deux ou trois lignes. */}
                     <div className={styles.vehicleCardActions}>
-                      <button className={styles.btnSecondary} onClick={() => handleOpenEdit(vehicle)}><Pencil size={16} aria-hidden="true" /> Modifier</button>
-                      <Link to={`/vehicle/${vid}`} className={styles.btnSecondary}>Voir</Link>
-                      <button className={styles.btnSecondary} onClick={() => handleOpenPromo(vehicle)}>
-                        {(vehicle.promotions || []).some((r) => r.active) ? "Promos actives" : "Promo"}{outils.ferme("promotions") && <> <Lock size={13} role="img" aria-label="verrouillé" /></>}
-                      </button>
-                      {/* `type` porte la CATÉGORIE du véhicule après normalizeVehicle (VehicleContext) ;
-                          le type d'annonce est dans `listingType`. Testé sur `type`, ce
-                          bouton n'est apparu à AUCUN partenaire depuis sa création. */}
-                      {vehicle.listingType === "location" && (
-                        <button className={styles.btnSecondary} onClick={() => handleOpenSeasonal(vehicle)}>
-                          {(vehicle.seasonalRates || []).some((r) => r.active) ? "Saisons actives" : "Tarifs saisonniers"}{outils.ferme("tarifsSaisonniers") && <> <Lock size={13} role="img" aria-label="verrouillé" /></>}
+                      <div className={styles.actionsPrincipales}>
+                        <button className={styles.btnModifier} onClick={() => handleOpenEdit(vehicle)}><Pencil size={15} aria-hidden="true" /> Modifier</button>
+                        <Link to={`/vehicle/${vid}`} className={styles.btnSecondary}>Voir</Link>
+                        <button className={styles.btnCorbeille} onClick={() => handleDeleteVehicle(vid)} aria-label="Supprimer l'annonce" title="Supprimer l'annonce"><Trash2 size={16} aria-hidden="true" /></button>
+                      </div>
+                      <div className={styles.outilsAnnonce}>
+                        <button className={styles.btnOutil} onClick={() => handleOpenPromo(vehicle)}>
+                          <Tag size={14} aria-hidden="true" /> {(vehicle.promotions || []).some((r) => r.active) ? "Promos actives" : "Promo"}{outils.ferme("promotions") && <> <Lock size={12} role="img" aria-label="verrouillé" /></>}
                         </button>
-                      )}
-                      <button className={styles.btnSecondary} onClick={() => handleOpenMaintenance(vehicle)}><Wrench size={16} aria-hidden="true" /> Journal{outils.ferme("journalVehicule") && <> <Lock size={13} role="img" aria-label="verrouillé" /></>}</button>
-                      {/* Actif même paiements fermés : la demande ne prélève
-                          rien, elle part au support qui l'active. */}
-                      {/* Application iOS/Android : seule la mise en avant INCLUSE
-                          dans le plan (gratuite) reste proposée — aucun achat. */}
-                      {!isBoosted && (achatsNumeriquesPermis() || includedBoosts?.restants > 0) && (
-                        <button
-                          className={styles.btnBoost}
-                          onClick={() => { setBoostTier(includedBoosts?.restants > 0 || !achatsNumeriquesPermis() ? TIER_BOOST_INCLUS : "30d"); setBoostPromoCode(""); setBoostModal({ vehicleId: vid, title: vehicle.name || vehicle.title }); }}
-                          disabled={boostTarget === vid}
-                          title={!paymentsOpen ? PAYMENTS_DISABLED_NOTICE : undefined}
-                        >
-                          {boostTarget === vid ? "…" : "Booster"}
-                        </button>
-                      )}
-                      <button className={styles.btnDanger} onClick={() => handleDeleteVehicle(vid)}>Suppr.</button>
+                        {/* `type` porte la CATÉGORIE du véhicule après normalizeVehicle (VehicleContext) ;
+                            le type d'annonce est dans `listingType`. Testé sur `type`, ce
+                            bouton n'est apparu à AUCUN partenaire depuis sa création. */}
+                        {vehicle.listingType === "location" && (
+                          <button className={styles.btnOutil} onClick={() => handleOpenSeasonal(vehicle)}>
+                            <CalendarDays size={14} aria-hidden="true" /> {(vehicle.seasonalRates || []).some((r) => r.active) ? "Saisons actives" : "Tarifs saisonniers"}{outils.ferme("tarifsSaisonniers") && <> <Lock size={12} role="img" aria-label="verrouillé" /></>}
+                          </button>
+                        )}
+                        <button className={styles.btnOutil} onClick={() => handleOpenMaintenance(vehicle)}><Wrench size={14} aria-hidden="true" /> Journal{outils.ferme("journalVehicule") && <> <Lock size={12} role="img" aria-label="verrouillé" /></>}</button>
+                        {/* Actif même paiements fermés : la demande ne prélève
+                            rien, elle part au support qui l'active. */}
+                        {/* Application iOS/Android : seule la mise en avant INCLUSE
+                            dans le plan (gratuite) reste proposée — aucun achat. */}
+                        {!isBoosted && (achatsNumeriquesPermis() || includedBoosts?.restants > 0) && (
+                          <button
+                            className={`${styles.btnOutil} ${styles.btnOutilBoost}`}
+                            onClick={() => { setBoostTier(includedBoosts?.restants > 0 || !achatsNumeriquesPermis() ? TIER_BOOST_INCLUS : "30d"); setBoostPromoCode(""); setBoostModal({ vehicleId: vid, title: vehicle.name || vehicle.title }); }}
+                            disabled={boostTarget === vid}
+                            title={!paymentsOpen ? PAYMENTS_DISABLED_NOTICE : undefined}
+                          >
+                            <Rocket size={14} aria-hidden="true" /> {boostTarget === vid ? "…" : "Booster"}
+                          </button>
+                        )}
+                      </div>
                     </div>
                     {(vehicle.validationErrors || []).map((e, i) => <p key={i} className={styles.validErr}><XCircle size={16} aria-hidden="true" /> {e}</p>)}
                   </div>
@@ -4435,11 +4441,11 @@ export default function VendorDashboard() {
               <span className={styles.finSummaryLabel}>Revenus bruts</span>
               <span className={styles.finSummaryValue}>{fmtXOF(stats.revenue)}</span>
             </div>
-            <div className={styles.finSummaryCard} style={{ borderColor: "#ef4444" }}>
-              <span className={styles.finSummaryLabel}>Commissions VIT-AUTO</span>
+            <div className={styles.finSummaryCard}>
+              <span className={styles.finSummaryLabel}>Commissions VIT AUTO</span>
               <span className={styles.finSummaryValue} style={{ color: "#dc2626" }}>{fmtXOF(stats.revenue - stats.netRevenue)}</span>
             </div>
-            <div className={styles.finSummaryCard} style={{ borderColor: "#059669" }}>
+            <div className={styles.finSummaryCard}>
               <span className={styles.finSummaryLabel}>Vos revenus nets</span>
               <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{fmtXOF(stats.netRevenue)}</span>
             </div>
@@ -4465,11 +4471,11 @@ export default function VendorDashboard() {
               <div key={bloc.sens} className={styles.dashSection} style={{ marginBottom: 20 }}>
                 <div className={styles.dashSectionHeader}><h3><Icone size={16} aria-hidden="true" /> {bloc.titre}</h3></div>
                 <div className={styles.finSummary}>
-                  <div className={styles.finSummaryCard} style={{ borderColor: "#d97706" }}>
+                  <div className={styles.finSummaryCard}>
                     <span className={styles.finSummaryLabel}>{bloc.attente}</span>
                     <span className={styles.finSummaryValue} style={{ color: "#d97706" }}>{fmtXOF(aRegler)}</span>
                   </div>
-                  <div className={styles.finSummaryCard} style={{ borderColor: "#059669" }}>
+                  <div className={styles.finSummaryCard}>
                     <span className={styles.finSummaryLabel}>{bloc.fait}</span>
                     <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{fmtXOF(t.paid || 0)}</span>
                   </div>

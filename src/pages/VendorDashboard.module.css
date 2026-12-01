@@ -247,7 +247,20 @@
 .vehiclePrice    { font-size: .9rem; font-weight: 700; color: var(--vd-text); margin-bottom: 8px; }
 .vehicleOrderCount { background: #eef1f8; color: var(--vd-primary); border: none; border-radius: 8px; padding: 5px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; font-family: inherit; width: 100%; margin-bottom: 4px; }
 .validErr        { font-size: .78rem; color: #dc2626; margin: 2px 12px; }
-.vehicleCardActions { padding: 10px 14px; border-top: 1.5px solid var(--vd-border); display: flex; gap: 6px; flex-wrap: wrap; }
+.vehicleCardActions { padding: 12px 14px; border-top: 1px solid var(--vd-border); display: flex; flex-direction: column; gap: 10px; }
+/* Carte d'annonce : actions principales, puis outils (refonte 2026-12-01). */
+.actionsPrincipales { display: flex; gap: 8px; align-items: center; }
+.actionsPrincipales > a, .actionsPrincipales > button:not(.btnCorbeille) { flex: 1; justify-content: center; }
+.btnModifier { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 14px; border: none; border-radius: 10px; background: var(--c-brand, #0f1b3f); color: #fff; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.btnModifier:hover { background: #1e3a6e; }
+.btnCorbeille { display: inline-grid; place-items: center; width: 40px; height: 38px; flex-shrink: 0; border: 1px solid var(--vd-border); border-radius: 10px; background: #fff; color: #94a3b8; cursor: pointer; }
+.btnCorbeille:hover { color: #dc2626; border-color: #fca5a5; background: #fef2f2; }
+.outilsAnnonce { display: flex; flex-wrap: wrap; gap: 6px; }
+.btnOutil { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border: 1px solid var(--vd-border); border-radius: 999px; background: #fff; color: var(--vd-sub); font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; }
+.btnOutil:hover { color: var(--vd-text); border-color: #c8d3e8; background: #f5f7fb; }
+.btnOutil:disabled { opacity: .5; cursor: not-allowed; }
+.btnOutilBoost { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+@media (hover: none) and (pointer: coarse) { .btnModifier, .btnCorbeille, .btnOutil { min-height: 44px; } .btnCorbeille { width: 44px; } }
 
 /* ── Buttons ──────────────────────────────────────────────────── */
 .btnPrimary   { background: var(--vd-primary); color: #fff; border: none; border-radius: 10px; padding: 10px 20px; font-size: .88rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; font-family: inherit; }
@@ -260,7 +273,7 @@
 
 /* ── Finance tab ──────────────────────────────────────────────── */
 .finSummary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
-.finSummaryCard { background: var(--vd-card); border: 1.5px solid var(--vd-border); border-radius: var(--vd-radius); padding: 16px 18px; border-top: 4px solid var(--vd-primary); box-shadow: var(--vd-shadow); }
+.finSummaryCard { background: var(--vd-card); border: 1px solid var(--vd-border); border-radius: var(--vd-radius); padding: 16px 18px; box-shadow: var(--vd-shadow); }
 .finSummaryLabel { font-size: .78rem; font-weight: 600; color: var(--vd-sub); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
 .finSummaryValue { font-size: 1.2rem; font-weight: 900; color: var(--vd-text); }
 

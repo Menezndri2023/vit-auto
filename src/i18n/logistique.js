@@ -1,5 +1,5 @@
 /**
- * Traductions — VIT-AUTO Logistique : espaces client (/logistique),
+ * Traductions — VIT AUTO Logistique : espaces client (/logistique),
  * prestataire (/transit/logistique) et vendeur / exportateur
  * (/logistique/vendeur), blocs partagés (2026-10-28).
  *
@@ -84,7 +84,7 @@ export default {
   "log.champ.typeBesoin":                  T("type de besoin", "type of need", "نوع الحاجة", "tipo de necesidad", "需求类型"),
 
   // ── Commun ───────────────────────────────────────────────────────────────
-  "log.metaTitre":   T("VIT-AUTO Logistique — transport de véhicules et de pièces", "VIT-AUTO Logistics — vehicle and parts transport", "VIT-AUTO اللوجستيك — نقل المركبات والقطع", "VIT-AUTO Logística — transporte de vehículos y piezas", "VIT-AUTO 物流——车辆与配件运输"),
+  "log.metaTitre":   T("VIT AUTO Logistique — transport de véhicules et de pièces", "VIT AUTO Logistics — vehicle and parts transport", "VIT AUTO اللوجستيك — نقل المركبات والقطع", "VIT AUTO Logística — transporte de vehículos y piezas", "VIT AUTO 物流——车辆与配件运输"),
   "log.metaDesc":    T("Demandez un transport de véhicule ou de pièces détachées et comparez les devis de prestataires partenaires. Mise en relation gratuite.", "Request vehicle or spare parts transport and compare quotes from partner providers. Free matchmaking.", "اطلب نقل مركبة أو قطع غيار وقارن عروض مقدمي الخدمة الشركاء. ربط مجاني.", "Solicita el transporte de un vehículo o de repuestos y compara presupuestos de proveedores socios. Puesta en contacto gratuita.", "申请车辆或配件运输，比较合作服务商的报价。对接免费。"),
   "log.chargement":  T("Chargement…", "Loading…", "جارٍ التحميل…", "Cargando…", "加载中…"),
   "log.erreurReseau": T("Erreur réseau.", "Network error.", "خطأ في الشبكة.", "Error de red.", "网络错误。"),
@@ -114,10 +114,10 @@ export default {
   "log.roulant":     T(" — roulant", " — running", " — تسير", " — rueda", " — 可行驶"),
   "log.unites":      T(" — {n} unités", " — {n} units", " — {n} وحدات", " — {n} unidades", " — {n} 件"),
   "log.libCommandePiece": T("Commande de pièces détachées", "Spare parts order", "طلب قطع غيار", "Pedido de repuestos", "配件订单"),
-  "log.libTransaction":   T("Transaction VIT-AUTO Trade", "VIT-AUTO Trade transaction", "معاملة VIT-AUTO Trade", "Transacción VIT-AUTO Trade", "VIT-AUTO Trade 交易"),
+  "log.libTransaction":   T("Transaction VIT AUTO Trade", "VIT AUTO Trade transaction", "معاملة VIT AUTO Trade", "Transacción VIT AUTO Trade", "VIT AUTO Trade 交易"),
 
   // ── Espace client : formulaire ───────────────────────────────────────────
-  "log.titre":       T("📦 VIT-AUTO Logistique", "📦 VIT-AUTO Logistics", "📦 VIT-AUTO اللوجستيك", "📦 VIT-AUTO Logística", "📦 VIT-AUTO 物流"),
+  "log.titre":       T("📦 VIT AUTO Logistique", "📦 VIT AUTO Logistics", "📦 VIT AUTO اللوجستيك", "📦 VIT AUTO Logística", "📦 VIT AUTO 物流"),
   "log.intro":       T("Décrivez votre transport de véhicule ou de pièces : nous le transmettons à des transporteurs et transitaires partenaires, vous comparez leurs devis et choisissez librement.", "Describe your vehicle or parts transport: we pass it on to partner carriers and forwarders, you compare their quotes and choose freely.", "صف نقل مركبتك أو قطعك: نرسله إلى ناقلين ووكلاء عبور شركاء، فتقارن عروضهم وتختار بحرية.", "Describe tu transporte de vehículo o de piezas: lo transmitimos a transportistas y transitarios socios, comparas sus presupuestos y eliges libremente.", "描述您的车辆或配件运输需求：我们转给合作承运商和货代，您比较报价并自由选择。"),
   "log.gratuitTitre": T("Mise en relation gratuite.", "Free matchmaking.", "ربط مجاني.", "Puesta en contacto gratuita.", "对接免费。"),
   "log.gratuitTexte": T("VIT AUTO ne prélève aucune commission ni aucun frais sur la logistique. Le prix du transport se règle directement avec le prestataire retenu, selon ses conditions. VIT AUTO n'est ni transporteur, ni transitaire, ni commissionnaire en douane.", "VIT AUTO takes no commission or fee on logistics. The transport price is paid directly to the chosen provider, on its terms. VIT AUTO is neither a carrier, nor a forwarder, nor a customs broker.", "لا تقتطع VIT AUTO أي عمولة أو رسوم على اللوجستيك. يُدفع ثمن النقل مباشرة لمقدم الخدمة المختار وفق شروطه. VIT AUTO ليست ناقلاً ولا وكيل عبور ولا مخلّصاً جمركياً.", "VIT AUTO no cobra ninguna comisión ni gasto sobre la logística. El precio del transporte se paga directamente al proveedor elegido, según sus condiciones. VIT AUTO no es transportista, ni transitario, ni agente de aduanas.", "VIT AUTO 不对物流收取任何佣金或费用。运费按所选服务商的条件直接支付给该服务商。VIT AUTO 不是承运人、货代或报关行。"),
@@ -131,7 +131,7 @@ export default {
   "log.achat":           T("Achat · ", "Purchase · ", "شراء · ", "Compra · ", "采购 · "),
   "log.dossiersOuverts": T(" — {n} dossier(s) de transport déjà ouvert(s)", " — {n} transport file(s) already open", " — {n} ملف نقل مفتوح بالفعل", " — {n} expediente(s) de transporte ya abierto(s)", " — 已有 {n} 个运输档案"),
   "log.aidePrerempli":   T("Trajet et marchandise préremplis depuis la commande : vérifiez-les et complétez si besoin. Une même commande peut avoir plusieurs expéditions.", "Route and goods prefilled from the order: check them and complete if needed. One order can have several shipments.", "تمت تعبئة المسار والبضاعة من الطلب: تحقق منها وأكملها عند الحاجة. يمكن أن يكون للطلب الواحد عدة شحنات.", "Ruta y mercancía rellenadas desde el pedido: compruébalas y completa si es necesario. Un mismo pedido puede tener varios envíos.", "路线和货物已根据订单预填：请核对并按需补充。一个订单可有多次发运。"),
-  "log.aideCommande":    T("Une commande de pièces ou une transaction VIT-AUTO Trade, que vous achetiez ou vendiez. Aucun paiement ni frais n'est déclenché.", "A parts order or a VIT-AUTO Trade transaction, whether you buy or sell. No payment or fee is triggered.", "طلب قطع أو معاملة VIT-AUTO Trade، سواء كنت تشتري أو تبيع. لا يُطلق أي دفع أو رسوم.", "Un pedido de piezas o una transacción VIT-AUTO Trade, compres o vendas. No se activa ningún pago ni gasto.", "配件订单或 VIT-AUTO Trade 交易，无论您是买方还是卖方。不会触发任何付款或费用。"),
+  "log.aideCommande":    T("Une commande de pièces ou une transaction VIT AUTO Trade, que vous achetiez ou vendiez. Aucun paiement ni frais n'est déclenché.", "A parts order or a VIT AUTO Trade transaction, whether you buy or sell. No payment or fee is triggered.", "طلب قطع أو معاملة VIT AUTO Trade، سواء كنت تشتري أو تبيع. لا يُطلق أي دفع أو رسوم.", "Un pedido de piezas o una transacción VIT AUTO Trade, compres o vendas. No se activa ningún pago ni gasto.", "配件订单或 VIT AUTO Trade 交易，无论您是买方还是卖方。不会触发任何付款或费用。"),
   "log.incotermCommandeAide": T("Incoterm de la commande : {libelle}{etat}. Il ne désigne pas d'office qui commande ni qui paie le transport.", "Order Incoterm: {libelle}{etat}. It does not by itself determine who orders or pays for the transport.", "إنكوترم الطلب: {libelle}{etat}. لا يحدد تلقائياً من يطلب النقل أو يدفع ثمنه.", "Incoterm del pedido: {libelle}{etat}. No designa por sí solo quién contrata ni quién paga el transporte.", "订单贸易术语：{libelle}{etat}。它本身并不决定由谁委托或支付运输。"),
   "log.proposeNonAccepte": T(" (proposé, non encore accepté)", " (proposed, not yet accepted)", " (مقترح، لم يُقبل بعد)", " (propuesto, aún no aceptado)", "（已提议，尚未接受）"),
   "log.typeBesoin":   T("Type de besoin", "Type of need", "نوع الحاجة", "Tipo de necesidad", "需求类型"),
@@ -322,7 +322,7 @@ export default {
 
   // ── Espace vendeur / exportateur ─────────────────────────────────────────
   "log.v.titre":     T("📦 Transports de mes ventes", "📦 Transport for my sales", "📦 نقل مبيعاتي", "📦 Transportes de mis ventas", "📦 我的销售运输"),
-  "log.v.intro":     T("Les dossiers logistiques rattachés à vos commandes VIT-AUTO Trade ou Parts. Confirmez l'enlèvement et déposez les documents qui relèvent de vous.", "Logistics files linked to your VIT-AUTO Trade or Parts orders. Confirm pickup and upload the documents that are yours to provide.", "الملفات اللوجستية المرتبطة بطلباتك في VIT-AUTO Trade أو Parts. أكّد الاستلام وارفع الوثائق التي تخصك.", "Los expedientes logísticos vinculados a tus pedidos VIT-AUTO Trade o Parts. Confirma la recogida y sube los documentos que te corresponden.", "与您的 VIT-AUTO Trade 或 Parts 订单关联的物流档案。请确认提货并上传应由您提供的文件。"),
+  "log.v.intro":     T("Les dossiers logistiques rattachés à vos commandes VIT AUTO Trade ou Parts. Confirmez l'enlèvement et déposez les documents qui relèvent de vous.", "Logistics files linked to your VIT AUTO Trade or Parts orders. Confirm pickup and upload the documents that are yours to provide.", "الملفات اللوجستية المرتبطة بطلباتك في VIT AUTO Trade أو Parts. أكّد الاستلام وارفع الوثائق التي تخصك.", "Los expedientes logísticos vinculados a tus pedidos VIT AUTO Trade o Parts. Confirma la recogida y sube los documentos que te corresponden.", "与您的 VIT AUTO Trade 或 Parts 订单关联的物流档案。请确认提货并上传应由您提供的文件。"),
   "log.v.gratuit":   T("Mise en relation gratuite : VIT AUTO ne prélève rien sur le transport.", "Free matchmaking: VIT AUTO takes nothing on transport.", "ربط مجاني: لا تقتطع VIT AUTO شيئاً على النقل.", "Puesta en contacto gratuita: VIT AUTO no cobra nada sobre el transporte.", "对接免费：VIT AUTO 不从运输中收取任何费用。"),
   "log.v.organiser": T("Organiser vous-même un transport", "Arrange a transport yourself", "رتّب نقلاً بنفسك", "Organizar tú mismo un transporte", "自行安排运输"),
   "log.v.aucun":     T("Aucun transport rattaché à vos ventes pour l'instant.", "No transport linked to your sales yet.", "لا يوجد نقل مرتبط بمبيعاتك حتى الآن.", "Aún no hay transportes vinculados a tus ventas.", "暂无与您销售关联的运输。"),

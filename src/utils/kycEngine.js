@@ -122,7 +122,7 @@ export function analyzeImage(dataUrl) {
       if (mean < 12)      { resolve({ ok: false, message: "Image trop sombre — améliorez l'éclairage." }); return; }
       if (mean > 245)     { resolve({ ok: false, message: "Image surexposée — réduisez la lumière directe." }); return; }
 
-      resolve({ ok: true, message: `✓ Image valide (${img.width}×${img.height}px)`, dimensions: { w: img.width, h: img.height }, variance: Math.round(variance) });
+      resolve({ ok: true, message: `Image valide (${img.width}×${img.height}px)`, dimensions: { w: img.width, h: img.height }, variance: Math.round(variance) });
     };
 
     img.onerror = () => resolve({ ok: false, message: "Image illisible ou corrompue." });

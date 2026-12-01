@@ -30,7 +30,7 @@ export function useLog() {
       // reconnaît pour le traduire.
       libCommande: (c) => {
         if (c?.type === "booking" || c?.libelle === "Commande de pièces détachées") return t("log.libCommandePiece");
-        if (c?.type === "transaction" || c?.libelle === "Transaction VIT-AUTO Trade") return t("log.libTransaction");
+        if (c?.type === "transaction" || c?.libelle === "Transaction VIT AUTO Trade") return t("log.libTransaction");
         return c?.libelle || "";
       },
     };

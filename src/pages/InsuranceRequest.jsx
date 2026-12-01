@@ -6,9 +6,9 @@ import { useCurrency } from "../context/CurrencyContext";
 import styles from "./InsuranceRequest.module.css";
 
 const TYPE_OPTIONS = [
-  { value: "auto",          label: "🚗 Assurance auto (véhicule personnel)" },
-  { value: "location",      label: "🔑 Assurance location (véhicule loué)" },
-  { value: "import_export", label: "🌍 Assurance import/export" },
+  { value: "auto",          label: "Assurance auto (véhicule personnel)" },
+  { value: "location",      label: "Assurance location (véhicule loué)" },
+  { value: "import_export", label: "Assurance import/export" },
 ];
 
 const STATUS_LABELS = {

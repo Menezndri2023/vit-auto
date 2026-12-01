@@ -32,9 +32,9 @@ const TIER_LABEL = { bronze: "Bronze", argent: "Argent", or: "Or" };
 // une demande leasing/crédit n'était jusqu'ici visible que via une notification
 // ponctuelle, jamais affichée durablement sur la carte de réservation elle-même.
 const FINANCING_DECISION_CFG = {
-  en_etude: { label: "🔍 En étude", color: "#d97706" },
-  accepte:  { label: "✅ Accepté",  color: "#10b981" },
-  refuse:   { label: "❌ Refusé",   color: "#dc2626" },
+  en_etude: { label: "En étude", color: "#d97706" },
+  accepte:  { label: "Accepté",  color: "#10b981" },
+  refuse:   { label: "Refusé",   color: "#dc2626" },
 };
 
 // Transforme une réservation brute du backend en objet plat utilisable par les composants
@@ -392,7 +392,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
                 </div>
                 <div className={styles.txSummaryRow}>
                   <span>Mode de paiement</span>
-                  <strong>{booking.transaction?.paymentMethod === "cash" ? "💵 Espèces" : booking.transaction?.paymentMethod || "—"}</strong>
+                  <strong>{booking.transaction?.paymentMethod === "cash" ? "Espèces" : booking.transaction?.paymentMethod || "—"}</strong>
                 </div>
                 {booking.transaction?.comment && (
                   <div className={styles.txSummaryRow}>
@@ -405,7 +405,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
           </div>
           <div className={styles.validationActions}>
             <button className={styles.btnValidate} onClick={() => onValidate("validate")} disabled={validating}>
-              {validating ? "⏳ En cours…" : "✅ Valider — Service effectué"}
+              {validating ? "⏳ En cours…" : "Valider — Service effectué"}
             </button>
             <button className={styles.btnDispute} onClick={onDispute} disabled={validating}>
               <Ico e="⚠" /> Signaler un problème
@@ -759,9 +759,9 @@ const Dashboard = () => {
       const d = await r.json();
       if (r.ok) {
         if (action === "validate") {
-          toastSuccess("✅ Transaction validée. Merci !");
+          toastSuccess("Transaction validée. Merci !");
         } else {
-          toastSuccess("⚠️ Réclamation enregistrée. L’équipe VIT AUTO l’instruit avec le partenaire.");
+          toastSuccess("Réclamation enregistrée. L’équipe VIT AUTO l’instruit avec le partenaire.");
           setDisputeTarget(null);
           setDisputeReason("");
         }
@@ -787,7 +787,7 @@ const Dashboard = () => {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
-        toastSuccess(action === "arrived" ? "📍 Arrivée du chauffeur confirmée." : "🏁 Mission terminée. Merci !");
+        toastSuccess(action === "arrived" ? "Arrivée du chauffeur confirmée." : "Mission terminée. Merci !");
         await fetchMyOrders();
       } else {
         toastError(d.message || "Erreur lors de la mise à jour.");
@@ -1662,7 +1662,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             )}
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" className={styles.btnContract} disabled={reportBusy} onClick={() => repondreAuReport(true)}>
-                {reportBusy ? "…" : "✅ J'accepte cette date"}
+                {reportBusy ? "…" : "J'accepte cette date"}
               </button>
               <button type="button" className={styles.btnContract}
                 style={{ background: "transparent", border: "1.5px solid currentColor", cursor: "pointer", font: "inherit" }}
@@ -1811,7 +1811,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             <Ico e="✅" /> Avis publié
           </span>
         )}
-        {/* VIT-AUTO Logistique : demande de transport rattachée à la commande,
+        {/* VIT AUTO Logistique : demande de transport rattachée à la commande,
             mise en relation gratuite (aucun paiement ni frais déclenché). */}
         {booking.type === "piece" && !["cancelled", "rejected"].includes(booking.status) && (
           <Link to={`/logistique?commande=booking:${booking.id}`} className={styles.btnContract}><Ico e="📦" /> Organiser le transport</Link>

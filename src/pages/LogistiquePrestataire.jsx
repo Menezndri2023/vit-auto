@@ -8,7 +8,7 @@ import { useLog } from "./logistiqueI18n";
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
 
 // ═══════════════════════════════════════════════════════════════════════════
-// VIT-AUTO Logistique — espace prestataire (2026-10-27, traduit le 2026-10-28)
+// VIT AUTO Logistique — espace prestataire (2026-10-27, traduit le 2026-10-28)
 // ═══════════════════════════════════════════════════════════════════════════
 // Le prestataire ne voit que les demandes pour lesquelles VIT AUTO l'a
 // sollicité, sans l'identité ni les coordonnées du client tant que son devis

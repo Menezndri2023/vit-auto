@@ -85,7 +85,7 @@ export default function PartnerSignByToken() {
   return (
     <div style={styles.page}>
       <div style={styles.card}>
-        {/* Header VIT-AUTO */}
+        {/* Header VIT AUTO */}
         <div style={styles.header}>
           <div style={styles.logo}>VIT<span style={styles.logoAccent}>AUTO</span></div>
           <div style={styles.headerSub}>Portail de Signature Sécurisé</div>
@@ -107,7 +107,7 @@ export default function PartnerSignByToken() {
               <h2 style={styles.h2}>Lien invalide ou expiré</h2>
               <p style={styles.muted}>{errMsg || "Ce lien de signature n'est plus valide."}</p>
               <p style={{ ...styles.muted, marginTop: "1rem" }}>
-                Contactez votre responsable VIT-AUTO ou connectez-vous à votre espace partenaire.
+                Contactez votre responsable VIT AUTO ou connectez-vous à votre espace partenaire.
               </p>
               <button style={styles.btnPrimary} onClick={() => navigate("/partner-onboarding")}>
                 Mon espace partenaire
@@ -127,7 +127,7 @@ export default function PartnerSignByToken() {
               {/* Info document */}
               <div style={styles.docMeta}>
                 <div style={styles.docTypeTag}>
-                  {docInfo.type === "loi" ? "📄 Étape 1/2 — Lettre d'Intention" : "📜 Étape 2/2 — Accord de Partenariat Fondateur"}
+                  {docInfo.type === "loi" ? "Étape 1/2 — Lettre d'Intention" : "Étape 2/2 — Accord de Partenariat Fondateur"}
                 </div>
                 <div style={styles.metaGrid}>
                   <MetaRow label="Référence" value={docInfo.referenceNumber} />
@@ -288,7 +288,7 @@ export default function PartnerSignByToken() {
 
         {/* Footer */}
         <div style={styles.footer}>
-          <span>VIT-AUTO © 2026</span>
+          <span>VIT AUTO © 2026</span>
           <span>·</span>
           <a href="mailto:contact@vit-auto.com" style={{ color: "#1a7a8a" }}>contact@vit-auto.com</a>
           <span>·</span>

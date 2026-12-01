@@ -124,14 +124,14 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
           // un visiteur est renvoyé vers la connexion, puis revient sur l'annonce.
           <div className={styles.success}>
             <div className={styles.successIcon}><Ico e="🔐" /></div>
-            <h2 id="tdr-title" className={styles.title}>{isCallback ? "📞 Être rappelé" : "🔑 Demander un essai"}</h2>
+            <h2 id="tdr-title" className={styles.title}>{isCallback ? "Être rappelé" : "Demander un essai"}</h2>
             <p className={styles.lead}>Connectez-vous (ou créez un compte en une minute) pour envoyer votre demande et la suivre depuis votre espace.</p>
             <Link to="/login" state={{ from: { pathname: window.location.pathname + window.location.search } }} className={styles.primary} onClick={onClose}>Se connecter</Link>
             <Link to="/register" state={{ from: { pathname: window.location.pathname + window.location.search } }} className={styles.hint} onClick={onClose} style={{ display: "block", marginTop: 10 }}>Créer un compte</Link>
           </div>
         ) : (
           <form onSubmit={submit} className={styles.form} noValidate>
-            <h2 id="tdr-title" className={styles.title}>{isCallback ? "📞 Être rappelé" : "🔑 Demander un essai"}</h2>
+            <h2 id="tdr-title" className={styles.title}>{isCallback ? "Être rappelé" : "Demander un essai"}</h2>
             <p className={styles.lead}>
               {vehicle?.name || vehicle?.title}{vehicle?.ville ? ` — ${vehicle.ville}` : ""}. {isCallback ? "Le vendeur vous rappelle au numéro indiqué." : "Choisissez votre créneau, le vendeur confirme sous 2 h."}
             </p>

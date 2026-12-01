@@ -9,7 +9,7 @@ import { useLog } from "./logistiqueI18n";
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
 
 // ═══════════════════════════════════════════════════════════════════════════
-// VIT-AUTO Logistique — espace client (2026-10-27, traduit le 2026-10-28)
+// VIT AUTO Logistique — espace client (2026-10-27, traduit le 2026-10-28)
 // ═══════════════════════════════════════════════════════════════════════════
 // Mise en relation GRATUITE : le client décrit son besoin, VIT AUTO sollicite
 // des transporteurs et transitaires partenaires, le client compare les devis

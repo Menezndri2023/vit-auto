@@ -1,6 +1,6 @@
 // Miroir de server/constants/logistique.js (pas de dossier partagé entre
 // server/ et src/ dans ce dépôt — voir constants/partnerTaxonomy.js).
-// VIT-AUTO Logistique : mise en relation GRATUITE (exploitant, 2026-10-27).
+// VIT AUTO Logistique : mise en relation GRATUITE (exploitant, 2026-10-27).
 
 import { WORLD_COUNTRIES } from "../data/worldCountries";
 

@@ -59,7 +59,7 @@ function FileUploader({ label, value, onChange, hint }) {
       <p className={styles.fileLabel}>{label}</p>
       {hint && <p className={styles.fileHint}>{hint}</p>}
       <button type="button" className={styles.fileBtn} onClick={() => ref.current.click()}>
-        {lecture ? "⏳ Préparation du fichier…" : value?.name ? `✅ ${value.name}` : "📎 Choisir un fichier"}
+        {lecture ? "⏳ Préparation du fichier…" : value?.name ? `${value.name}` : "Choisir un fichier"}
       </button>
       {erreur && <p role="alert" style={{ color: "#dc2626", fontSize: ".82rem", margin: "6px 0 0" }}>{erreur}</p>}
       <input
@@ -413,7 +413,7 @@ function StatusBanner({ level, cert }) {
 function SubmitBtn({ submitting, approved, label = "Soumettre ce niveau" }) {
   return (
     <button type="submit" className={styles.submitBtn} disabled={submitting || approved}>
-      {approved ? "✅ Niveau approuvé" : submitting ? "Envoi en cours…" : label}
+      {approved ? "Niveau approuvé" : submitting ? "Envoi en cours…" : label}
     </button>
   );
 }
@@ -673,7 +673,7 @@ function Level6Form({ data, setData, onSubmit, submitting, approved }) {
         <div className={styles.exportScoreBar}>
           <div style={{ width: `${(checkedCount / 7) * 100}%`, background: checkedCount >= 6 ? "#059669" : checkedCount >= 4 ? "#d97706" : "#ef4444" }} />
         </div>
-        <span>{checkedCount}/7 documents — {checkedCount >= 6 ? "✅ Excellent" : checkedCount >= 4 ? "⚠️ Suffisant" : "❌ Insuffisant"}</span>
+        <span>{checkedCount}/7 documents — {checkedCount >= 6 ? "Excellent" : checkedCount >= 4 ? "Suffisant" : "Insuffisant"}</span>
       </div>
 
       {checkedCount < 5 && (

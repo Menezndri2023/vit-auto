@@ -76,11 +76,11 @@ const VEHICLE_TYPES = [
 ];
 
 const ENTITY_TYPES = [
-  { key: "factory",  label: "🏭 Usine / Fabricant" },
-  { key: "dealer",   label: "🏪 Concessionnaire" },
-  { key: "exporter", label: "🚢 Exportateur" },
-  { key: "importer", label: "📦 Importateur" },
-  { key: "agent",    label: "🤝 Agent / Courtier" },
+  { key: "factory",  label: "Usine / Fabricant" },
+  { key: "dealer",   label: "Concessionnaire" },
+  { key: "exporter", label: "Exportateur" },
+  { key: "importer", label: "Importateur" },
+  { key: "agent",    label: "Agent / Courtier" },
 ];
 
 const PAYMENT_MODES = [
@@ -443,7 +443,7 @@ export default function PartnerOnboardingPortal() {
       {/* ── Hero ── */}
       <div className={styles.hero}>
         <div className={styles.heroContent}>
-          <div className={styles.heroLabel}>VIT-AUTO · FOUNDING PARTNER PROGRAM</div>
+          <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
           <h1 className={styles.heroTitle}>
             Devenir Partenaire<br />
             <span className={styles.heroAccent}>Fondateur</span>
@@ -1420,7 +1420,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
             <Link to="/founding-partner-legal?tab=agreement" target="_blank" rel="noopener noreferrer" style={{ color: "#ff4d2d", fontWeight: 700 }}>Accord de Partenariat Fondateur</Link>{" "}
             et la{" "}
             <Link to="/founding-partner-legal?tab=policy" target="_blank" rel="noopener noreferrer" style={{ color: "#ff4d2d", fontWeight: 700 }}>Politique de Vérification Partenaire</Link>{" "}
-            de VIT-AUTO.
+            de VIT AUTO.
           </span>
         </label>
       )}
@@ -1433,7 +1433,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
             onClick={onSubmit}
             disabled={saving || !ci.legalName || !legalChecked}
           >
-            {saving ? "Soumission…" : "🚀 Soumettre ma candidature"}
+            {saving ? "Soumission…" : "Soumettre ma candidature"}
           </button>
         )}
       </div>
@@ -1667,7 +1667,7 @@ function SignatureModal({ type, onboarding, saving, onSign, onClose }) {
             onClick={() => onSign(type, signerName, signerPosition)}
             disabled={saving || !signerName.trim() || !accepted}
           >
-            {saving ? "Signature en cours…" : `✍️ Signer ${type === "loi" ? "la LOI" : "l'Accord"}`}
+            {saving ? "Signature en cours…" : `Signer ${type === "loi" ? "la LOI" : "l'Accord"}`}
           </button>
         </div>
       </div>
@@ -1684,7 +1684,7 @@ function SuccessScreen({ onboarding, onNavigate }) {
       <div className={styles.successCard}>
         <div className={styles.successBadge}><Ico e="👑" /></div>
         <h1>Félicitations !</h1>
-        <h2>Vous êtes maintenant un Partenaire Fondateur VIT-AUTO</h2>
+        <h2>Vous êtes maintenant un Partenaire Fondateur VIT AUTO</h2>
         <p>Votre accord a été signé et votre profil est maintenant activé avec les avantages exclusifs Founding Partner.</p>
 
         <div className={styles.successStats}>
@@ -1737,11 +1737,11 @@ function SubmittedScreen({ onboarding, onNavigate }) {
 // ════════════════════════════════════════════════════════════════════════════════
 const WHY_JOIN = [
   { icon: "🌍", title: "International Visibility",   text: "Your inventory shown to buyers, dealerships, rental companies and fleet operators across 20+ countries." },
-  { icon: "🛡️", title: "Verified Founding Partner Badge", text: "A recognizable badge on every listing, backed by VIT-AUTO's Partner Verification Policy." },
+  { icon: "🛡️", title: "Verified Founding Partner Badge", text: "A recognizable badge on every listing, backed by VIT AUTO's Partner Verification Policy." },
   { icon: "💰", title: "One Simple Commission Grid",  text: "10% on rentals, chauffeur and leisure, 2% on vehicle sales (imported or exported included), 5% on spare parts, 0% on logistics — charged only on completed transactions, never cumulated." },
   { icon: "🔌", title: "Inventory Integration",       text: "API, XML feeds, CSV imports or DMS synchronization — bring your existing catalog in, not one car at a time." },
   { icon: "🎁", title: "12 Months Free Premium",      text: "No registration fee, no mandatory subscription during the Founding Partner phase." },
-  { icon: "🤝", title: "Dedicated Partner Success",   text: "Direct line to VIT-AUTO's team for onboarding, integration and early feature access." },
+  { icon: "🤝", title: "Dedicated Partner Success",   text: "Direct line to VIT AUTO's team for onboarding, integration and early feature access." },
 ];
 
 const HOW_IT_WORKS = [
@@ -1760,7 +1760,7 @@ function EntitySelectorScreen({ onboardings, onChoose }) {
   return (
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent}>
-        <div className={styles.heroLabel}>VIT-AUTO · FOUNDING PARTNER PROGRAM</div>
+        <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
         <h1>Quelle entité souhaitez-vous<br /><span className={styles.heroAccent}>gérer ici ?</span></h1>
         <p>Vous possédez plusieurs entités — chacune a son propre dossier Founding Partner (documents, LOI, Accord).</p>
         <div className={styles.publicActions} style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}>
@@ -1788,7 +1788,7 @@ function StartApplicationScreen({ onStart, starting }) {
   return (
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent}>
-        <div className={styles.heroLabel}>VIT-AUTO · FOUNDING PARTNER PROGRAM</div>
+        <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
         <h1>Prêt à rejoindre le<br /><span className={styles.heroAccent}>programme Founding Partner ?</span></h1>
         <p>
           En continuant, votre compte devient un compte partenaire et un dossier de candidature est créé.
@@ -1811,8 +1811,8 @@ function PublicHero() {
       {/* ── Hero ── */}
       <div className={styles.publicHero}>
         <div className={styles.publicHeroContent}>
-          <div className={styles.heroLabel}>VIT-AUTO · FOUNDING PARTNER PROGRAM</div>
-          <h1>Join the VIT-AUTO International<br /><span className={styles.heroAccent}>Founding Partner Program</span></h1>
+          <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
+          <h1>Join the VIT AUTO International<br /><span className={styles.heroAccent}>Founding Partner Program</span></h1>
           <p>Launch support, 12 months free Premium subscription, exclusive "Founding Partner" badge — the mandatory step for every new partner.</p>
           <div className={styles.heroStats}>
             <div className={styles.heroStat}><span>12 mo.</span><small>Free Premium</small></div>
@@ -1865,7 +1865,7 @@ function PublicHero() {
       <section className={styles.publicSection}>
         <h2 className={styles.publicSectionTitle}>Legal Documents</h2>
         <p className={styles.publicSectionSubtitle}>
-          VIT-AUTO operates under a structured legal framework — read the documents that
+          VIT AUTO operates under a structured legal framework — read the documents that
           govern the Founding Partner relationship before applying.
         </p>
         <div className={styles.legalLinks}>
@@ -1878,7 +1878,7 @@ function PublicHero() {
       {/* ── Apply Now ── */}
       <section className={`${styles.publicSection} ${styles.applySection}`}>
         <h2 className={styles.publicSectionTitle}>Ready to Apply?</h2>
-        <p className={styles.publicSectionSubtitle}>The mandatory first step for every VIT-AUTO partner.</p>
+        <p className={styles.publicSectionSubtitle}>The mandatory first step for every VIT AUTO partner.</p>
         <div className={styles.publicActions}>
           <button className={styles.btnPrimary} onClick={() => navigate("/register?role=partenaire&redirect=/partner-onboarding")}>
             Apply Now →
@@ -1894,8 +1894,8 @@ function OnboardingErrorScreen({ message }) {
   return (
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent}>
-        <div className={styles.heroLabel}>VIT-AUTO · FOUNDING PARTNER PROGRAM</div>
-        <h1>{message ? "⚠️ Un problème est survenu" : "🎉 Programme complet"}</h1>
+        <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
+        <h1>{message ? "Un problème est survenu" : "Programme complet"}</h1>
         <p>{message || "Le programme Founding Partner est complet."}</p>
         <p style={{ marginTop: "1rem", fontSize: ".9rem", opacity: .8 }}>
           Contactez VIT AUTO à <strong>contact@vit-auto.com</strong> si le problème persiste.

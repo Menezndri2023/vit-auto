@@ -26,10 +26,14 @@ export default function ReservationsSection({
           { l:"Litiges",   v: bookings.filter(b=>b.status==="disputed").length,                                             c:"#dc2626", s:"disputed" },
           { l:"Annulées",  v: bookings.filter(b=>b.status==="cancelled").length,                                            c:"#94a3b8", s:"cancelled" },
         ].map(k => (
-          <button key={k.s} onClick={() => { setBkStatus(k.s); setBkPage(1); }}
-            style={{ background: bkStatus===k.s?k.c:"#f8fafc", color: bkStatus===k.s?"#fff":k.c, border:`2px solid ${k.c}`, borderRadius:10, padding:"8px 6px", cursor:"pointer", fontWeight:700, fontSize:"0.8rem" }}>
-            <div style={{ fontSize:"1.3rem", lineHeight:1.2 }}>{k.v}</div>
-            <div style={{ fontSize:"0.7rem", opacity:.85 }}>{k.l}</div>
+          // Refonte 2026-12-01 : cases neutres, la couleur du statut ne vit plus
+          // que dans la pastille ; la case choisie passe en marine.
+          <button key={k.s} onClick={() => { setBkStatus(k.s); setBkPage(1); }} aria-pressed={bkStatus===k.s}
+            style={{ background: bkStatus===k.s?"#0f1b3f":"#fff", color: bkStatus===k.s?"#fff":"#0f1b3f", border:`1px solid ${bkStatus===k.s?"#0f1b3f":"#e2e8f0"}`, borderRadius:12, padding:"10px 8px", cursor:"pointer", fontWeight:700, fontSize:"0.8rem", textAlign:"left", minHeight:44 }}>
+            <div style={{ fontSize:"1.3rem", lineHeight:1.2, fontWeight:800 }}>{k.v}</div>
+            <div style={{ fontSize:"0.72rem", display:"flex", alignItems:"center", gap:6, color: bkStatus===k.s?"rgba(255,255,255,.85)":"#475569" }}>
+              <span aria-hidden="true" style={{ width:8, height:8, borderRadius:"50%", background:k.c, flexShrink:0 }} />{k.l}
+            </div>
           </button>
         ))}
       </div>

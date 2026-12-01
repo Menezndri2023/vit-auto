@@ -12,7 +12,7 @@ export default function CommissionsSection({
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
         <h2 className={styles.uiTitre}>
-          <Banknote size={16} aria-hidden="true" /> Commissions VIT-AUTO
+          <Banknote size={16} aria-hidden="true" /> Commissions VIT AUTO
         </h2>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <input
@@ -58,7 +58,7 @@ export default function CommissionsSection({
                 <th>Client</th>
                 <th>Montant transaction</th>
                 <th>Taux commission</th>
-                <th>Commission VIT-AUTO</th>
+                <th>Commission VIT AUTO</th>
                 <th>Date</th>
                 <th>Facturé</th>
               </tr>

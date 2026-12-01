@@ -6,7 +6,7 @@ import styles from "./Logistique.module.css";
 import { useLog } from "./logistiqueI18n";
 
 // ═══════════════════════════════════════════════════════════════════════════
-// VIT-AUTO Logistique — espace vendeur / exportateur (2026-10-28)
+// VIT AUTO Logistique — espace vendeur / exportateur (2026-10-28)
 // ═══════════════════════════════════════════════════════════════════════════
 // Les dossiers de transport rattachés à SES ventes (Trade ou Parts). Il
 // confirme ce qui relève de lui — disponibilité, lieu d'enlèvement, poids,

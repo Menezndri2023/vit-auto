@@ -56,7 +56,7 @@ const SplashScreen = ({ onDone, persistent = false, ready = true }) => {
 
           {!persistent && (
             <div className={styles.textBlock}>
-              <h1 className={styles.title}>VIT-AUTO</h1>
+              <h1 className={styles.title}>VIT AUTO</h1>
               <p className={styles.tagline1}>Achetez. Louez. Roulez.</p>
               <p className={styles.tagline2}>La mobilité en toute confiance.</p>
             </div>

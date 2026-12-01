@@ -501,7 +501,7 @@ const translations = {
 
   // ─── Admin — Navigation ───────────────────────────────────────────────────
   "admin.title":          { fr: "Administration",     en: "Administration",   ar: "الإدارة",          es: "Administración",    zh: "管理后台" },
-  "admin.erp":            { fr: "VIT-AUTO ERP",       en: "VIT-AUTO ERP",     ar: "VIT-AUTO ERP",     es: "VIT-AUTO ERP",      zh: "VIT-AUTO ERP" },
+  "admin.erp":            { fr: "VIT AUTO ERP",       en: "VIT AUTO ERP",     ar: "VIT AUTO ERP",     es: "VIT AUTO ERP",      zh: "VIT AUTO ERP" },
   "admin.overview":       { fr: "Vue d'ensemble",     en: "Overview",         ar: "نظرة عامة",        es: "Resumen",           zh: "总览"     },
   "admin.analytics":      { fr: "Analytics",          en: "Analytics",        ar: "التحليلات",        es: "Analítica",         zh: "数据分析" },
   "admin.users":          { fr: "Comptes",            en: "Accounts",         ar: "الحسابات",         es: "Cuentas",           zh: "账户"     },
@@ -588,7 +588,7 @@ const translations = {
   "admin.ie.requests":   { fr: "Demandes reçues",                en: "Received requests",             ar: "الطلبات المستلمة",         es: "Solicitudes recibidas",   zh: "收到的请求" },
 
   // ─── Admin — Commissions ──────────────────────────────────────────────────
-  "admin.commissions.title":    { fr: "Commissions VIT-AUTO",        en: "VIT-AUTO Commissions",      ar: "عمولات VIT-AUTO",     es: "Comisiones VIT-AUTO",     zh: "VIT-AUTO 佣金" },
+  "admin.commissions.title":    { fr: "Commissions VIT AUTO",        en: "VIT AUTO Commissions",      ar: "عمولات VIT AUTO",     es: "Comisiones VIT AUTO",     zh: "VIT AUTO 佣金" },
   "admin.commissions.transactions": { fr: "Transactions terminées",  en: "Completed transactions",    ar: "المعاملات المكتملة",  es: "Transacciones completadas", zh: "已完成交易" },
   "admin.commissions.total":    { fr: "Commissions générées",         en: "Generated commissions",     ar: "العمولات المولدة",    es: "Comisiones generadas",    zh: "已生成佣金" },
 

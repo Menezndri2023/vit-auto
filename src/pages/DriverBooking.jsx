@@ -226,7 +226,7 @@ const DriverBooking = () => {
             {driver.noteMoyenne > 0 && <> · <Ico e="⭐" /> {driver.noteMoyenne.toFixed(1)} ({driver.nombreAvis || 0})</>}
           </p>
           <p className={dbStyles.driverMetaTop}>
-            {driver.vehiculePersonnel ? `🚗 Avec véhicule${driver.typeVehicule ? ` (${driver.typeVehicule})` : ""}` : "🚶 Sans véhicule — conduit votre véhicule"}
+            {driver.vehiculePersonnel ? `Avec véhicule${driver.typeVehicule ? ` (${driver.typeVehicule})` : ""}` : "Sans véhicule — conduit votre véhicule"}
           </p>
           {driver.langues?.length > 0 && (
             <p className={dbStyles.driverMetaTop}><Ico e="💬" /> {driver.langues.join(", ")}</p>
@@ -338,7 +338,7 @@ const DriverBooking = () => {
             );
           }}
           style={{ marginTop: 8, minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0f1b3f", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-          {geoEnCours ? "Localisation…" : positionDepart ? "✓ Position enregistrée — la mettre à jour" : "📍 Utiliser ma position actuelle"}
+          {geoEnCours ? "Localisation…" : positionDepart ? "Position enregistrée — la mettre à jour" : "Utiliser ma position actuelle"}
         </button>
         <p className={dbStyles.hoursHint}>Avec votre position, vous suivez le chauffeur sur la carte pendant son trajet vers vous.</p>
       </div>
