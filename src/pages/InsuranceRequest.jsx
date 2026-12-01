@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -64,7 +65,7 @@ export default function InsuranceRequest() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1>🔒 Demande d'assurance</h1>
+        <h1><Ico e="🔒" /> Demande d'assurance</h1>
         <p>Auto, location ou import/export — notre équipe étudie votre dossier et vous propose une prime adaptée.</p>
       </div>
 
@@ -142,7 +143,7 @@ export default function InsuranceRequest() {
                                   URL.revokeObjectURL(url);
                                 }}
                               >
-                                📥 Reçu
+                                <Ico e="📥" /> Reçu
                               </button>
                             )}
                           </div>

@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import React from "react";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -58,7 +59,7 @@ export default function Cookies() {
         background: "#fffbeb", border: "1.5px solid #fde68a", borderRadius: 12,
         padding: "14px 18px", marginBottom: 40, fontSize: "0.85rem", color: "#92400e",
       }}>
-        ⚠️ <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant toute
+        <Ico e="⚠" /> <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant toute
         communication officielle.</strong> Le contenu ci-dessous décrit fidèlement ce que fait
         réellement le site à cette date — il devra être tenu à jour à chaque ajout de traceur.
       </div>
@@ -116,13 +117,13 @@ export default function Cookies() {
         padding: "20px 24px", display: "flex", gap: 20, flexWrap: "wrap",
       }}>
         <Link to="/privacy" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🔒 Politique de confidentialité
+          <Ico e="🔒" /> Politique de confidentialité
         </Link>
         <Link to="/cgu" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          📄 Conditions générales d'utilisation
+          <Ico e="📄" /> Conditions générales d'utilisation
         </Link>
         <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          ✉️ Nous contacter
+          <Ico e="✉️" /> Nous contacter
         </a>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
@@ -102,7 +103,7 @@ export default function PartnerSignByToken() {
           {/* Lien invalide */}
           {state === "invalid" && (
             <div style={styles.center}>
-              <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>❌</div>
+              <div style={{ fontSize: "3rem", marginBottom: "1rem" }}><Ico e="❌" /></div>
               <h2 style={styles.h2}>Lien invalide ou expiré</h2>
               <p style={styles.muted}>{errMsg || "Ce lien de signature n'est plus valide."}</p>
               <p style={{ ...styles.muted, marginTop: "1rem" }}>
@@ -119,7 +120,7 @@ export default function PartnerSignByToken() {
             <>
               {justChained && (
                 <div style={styles.chainedBanner}>
-                  ✅ LOI signée avec succès — plus qu'une étape : signez votre Accord ci-dessous (même lien, aucun autre email nécessaire).
+                  <Ico e="✅" /> LOI signée avec succès — plus qu'une étape : signez votre Accord ci-dessous (même lien, aucun autre email nécessaire).
                 </div>
               )}
 
@@ -196,7 +197,7 @@ export default function PartnerSignByToken() {
                 </label>
 
                 <div style={styles.ipNote}>
-                  📍 Votre signature sera horodatée et enregistrée avec votre adresse IP pour valeur légale.
+                  <Ico e="📍" /> Votre signature sera horodatée et enregistrée avec votre adresse IP pour valeur légale.
                 </div>
 
                 <button
@@ -208,7 +209,7 @@ export default function PartnerSignByToken() {
                   onClick={handleSign}
                   disabled={!signerName.trim() || !accepted}
                 >
-                  ✍️ {docInfo.type === "loi" ? "Signer la LOI" : "Signer l'Accord de Partenariat"}
+                  <Ico e="✍️" /> {docInfo.type === "loi" ? "Signer la LOI" : "Signer l'Accord de Partenariat"}
                 </button>
               </div>
             </>
@@ -270,7 +271,7 @@ export default function PartnerSignByToken() {
           {/* Erreur */}
           {state === "error" && (
             <div style={styles.center}>
-              <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>⚠️</div>
+              <div style={{ fontSize: "3rem", marginBottom: "1rem" }}><Ico e="⚠" /></div>
               <h2 style={{ ...styles.h2, color: "#dc2626" }}>Erreur lors de la signature</h2>
               <p style={styles.muted}>{errMsg}</p>
               <div style={{ display: "flex", gap: "1rem", justifyContent: "center", marginTop: "1.5rem" }}>

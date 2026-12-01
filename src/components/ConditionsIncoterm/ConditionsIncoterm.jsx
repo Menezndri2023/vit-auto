@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { INCOTERMS, INCOTERM_STAGES, getIncoterm } from "../../constants/incoterms";
@@ -54,7 +55,7 @@ function Assistant({ onChoisir }) {
               <button type="button" className={styles.boutonSec} onClick={() => onChoisir(p.code, s.modeTransport)}>Utiliser {p.code}</button>
             </div>
           ))}
-          {r.avertissements?.map((a) => <p key={a} className={styles.alerte}>⚠️ {a}</p>)}
+          {r.avertissements?.map((a) => <p key={a} className={styles.alerte}><Ico e="⚠" /> {a}</p>)}
           <p className={styles.muted}>{r.avertissementAide}</p>
         </>
       )}
@@ -104,7 +105,7 @@ export default function ConditionsIncoterm({ type, id }) {
 
   return (
     <section className={styles.bloc} aria-labelledby={`incoterm-${id}`}>
-      <h3 id={`incoterm-${id}`} className={styles.titre}>📦 Conditions Incoterms® 2020</h3>
+      <h3 id={`incoterm-${id}`} className={styles.titre}><Ico e="📦" /> Conditions Incoterms® 2020</h3>
       {erreur && <p className={styles.erreur} role="alert">{erreur}</p>}
       {c?.regle ? (
         <>
@@ -121,7 +122,7 @@ export default function ConditionsIncoterm({ type, id }) {
               </div>
             </>
           )}
-          {c.avertissements?.map((a) => <p key={a} className={styles.alerte}>⚠️ {a}</p>)}
+          {c.avertissements?.map((a) => <p key={a} className={styles.alerte}><Ico e="⚠" /> {a}</p>)}
           {c.notes && <p className={styles.muted}>Notes : {c.notes}</p>}
           <p className={styles.muted}>Ces responsabilités décrivent la règle ; elles ne désignent pas d'office qui commande ni qui paie le transport, que les parties précisent par ailleurs.</p>
         </>

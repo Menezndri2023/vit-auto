@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -286,7 +287,7 @@ export default function Plans() {
         }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-              <span style={{ fontSize: "1.6rem" }}>👑</span>
+              <span style={{ fontSize: "1.6rem" }}><Ico e="👑" /></span>
               <span style={{
                 background: "#fbbf24", color: "#7c2d12", fontWeight: 900,
                 fontSize: "0.7rem", padding: "3px 12px", borderRadius: 99,
@@ -503,16 +504,16 @@ export default function Plans() {
           {/* Exemples calcul */}
           <div className={styles.commExamples}>
             <div className={styles.commExample}>
-              <span style={{ color: "#1e3a6e" }}>📊</span>
+              <span style={{ color: "#1e3a6e" }}><Ico e="📊" /></span>
               <span>{t("plans.ex.rental", { loue: fmtUSD(50), net: fmtUSD(50 * (1 - std.location) - 1), taux: pct(std.location) })}</span>
             </div>
             <div className={styles.commExample}>
-              <span style={{ color: "#10b981" }}>📊</span>
+              <span style={{ color: "#10b981" }}><Ico e="📊" /></span>
               <span>{t("plans.ex.sale", { prix: fmtUSD(10000), net: fmtUSD(10000 * (1 - std.vente) - 25), taux: pct(std.vente) })}</span>
             </div>
             {afficherFondateur && (
               <div className={styles.commExample}>
-                <span style={{ color: "#f59e0b" }}>👑</span>
+                <span style={{ color: "#f59e0b" }}><Ico e="👑" /></span>
                 <span>{t("plans.ex.founder", { loue: fmtUSD(50), net: fmtUSD(50 * (1 - (fp.entreprise?.location ?? std.location)) - 1), taux: pct(fp.entreprise?.location) })}</span>
               </div>
             )}

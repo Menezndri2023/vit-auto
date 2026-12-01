@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -30,9 +31,9 @@ function Liste() {
   }, [api]);
   return (
     <div className={styles.page}>
-      <h1 className={styles.titre}>🚢 Zone Transit</h1>
+      <h1 className={styles.titre}><Ico e="🚢" /> Zone Transit</h1>
       <p className={styles.intro}>Les importations que VIT AUTO vous a confiées.</p>
-      <p className={styles.intro}><Link to="/transit/logistique" className={styles.bouton}>📦 Demandes logistiques (devis)</Link></p>
+      <p className={styles.intro}><Link to="/transit/logistique" className={styles.bouton}><Ico e="📦" /> Demandes logistiques (devis)</Link></p>
       {etat.chargement && <p className={styles.attente}>Chargement…</p>}
       {etat.erreur && <p className={styles.erreur}>{etat.erreur}</p>}
       {!etat.chargement && !etat.erreur && etat.dossiers.length === 0 && <div className={styles.vide}><p>Aucun dossier ne vous est encore affecté.</p></div>}
@@ -152,7 +153,7 @@ function Detail({ id }) {
         </div>
         <span className={styles.reference}>{d.reference}</span>
       </div>
-      <div className={styles.encart}>👤 Client : <strong>{d.client?.firstName} {d.client?.lastName}</strong>{d.client?.phone ? ` — ${d.client.phone}` : ""}</div>
+      <div className={styles.encart}><Ico e="👤" /> Client : <strong>{d.client?.firstName} {d.client?.lastName}</strong>{d.client?.phone ? ` — ${d.client.phone}` : ""}</div>
       {erreur && <p className={styles.erreur}>{erreur}</p>}
 
       {d.inspection?.inspecteur && String(d.inspection.inspecteur) === String(user?.id || user?._id) && d.inspection.statut !== "non_demandee" && (

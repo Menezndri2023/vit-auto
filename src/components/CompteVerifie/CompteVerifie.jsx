@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { Link } from "react-router-dom";
 
 // Bandeau « compte vérifié » des anciennes pages de vérification : affiché à un
@@ -13,7 +14,7 @@ export default function CompteVerifie({ suite }) {
         padding: "14px 18px", margin: "0 0 20px", color: "#065f46",
       }}
     >
-      <span aria-hidden="true" style={{ fontSize: "1.3rem", lineHeight: 1 }}>✅</span>
+      <span aria-hidden="true" style={{ fontSize: "1.3rem", lineHeight: 1 }}><Ico e="✅" /></span>
       <div style={{ flex: 1, minWidth: 220 }}>
         <strong style={{ display: "block", marginBottom: 2 }}>Votre compte partenaire est vérifié</strong>
         <span style={{ fontSize: ".88rem", lineHeight: 1.5 }}>

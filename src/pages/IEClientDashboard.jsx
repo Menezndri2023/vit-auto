@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -40,7 +41,7 @@ function TxCard({ tx }) {
       <div className={styles.txImg}>
         {tx.listing?.mainPhoto
           ? <img src={tx.listing.mainPhoto} alt="" loading="lazy" decoding="async" />
-          : <span>🚗</span>
+          : <span><Ico e="🚗" /></span>
         }
         {isUrgent && <div className={styles.urgentBadge}>Action requise</div>}
       </div>
@@ -55,7 +56,7 @@ function TxCard({ tx }) {
 
         <p className={styles.txMeta}>
           {tx.listing?.make} {tx.listing?.model} {tx.listing?.year}
-          {tx.listing?.sourceCountry && <> · 🌍 {tx.listing.sourceCountry}</>}
+          {tx.listing?.sourceCountry && <> · <Ico e="🌍" /> {tx.listing.sourceCountry}</>}
           {tx.destCountry && <> → {tx.destCountry}</>}
         </p>
 
@@ -151,7 +152,7 @@ export default function IEClientDashboard() {
       {/* ── Alerte actions requises ── */}
       {urgentCount > 0 && (
         <div className={styles.urgentAlert}>
-          <span>⚡</span>
+          <span><Ico e="⚡" /></span>
           <div>
             <strong>{urgentCount} action{urgentCount > 1 ? "s" : ""} requise{urgentCount > 1 ? "s" : ""}</strong>
             <p>Des transactions nécessitent votre attention (offre à valider, paiement, livraison à confirmer).</p>
@@ -175,7 +176,7 @@ export default function IEClientDashboard() {
       {/* ── Erreur de chargement ── */}
       {error && (
         <div className={styles.urgentAlert} style={{ borderColor: "#fca5a5", background: "#fef2f2" }}>
-          <span>⚠️</span>
+          <span><Ico e="⚠" /></span>
           <div>
             <strong style={{ color: "#dc2626" }}>Erreur de chargement</strong>
             <p style={{ color: "#991b1b" }}>{error}</p>
@@ -190,7 +191,7 @@ export default function IEClientDashboard() {
         </div>
       ) : txList.length === 0 ? (
         <div className={styles.empty}>
-          <span>🌍</span>
+          <span><Ico e="🌍" /></span>
           <h3>{filter === "all" ? "Aucune transaction" : "Aucune transaction dans cette catégorie"}</h3>
           <p>Parcourez nos annonces de véhicules import et réservez gratuitement.</p>
           <Link to="/import-export/listings" className={styles.btnPrimary}>Voir les annonces</Link>

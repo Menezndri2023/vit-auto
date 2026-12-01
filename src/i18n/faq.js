@@ -38,7 +38,7 @@ export default {
   "faq.chatUs":   { fr: "chattez avec nous", en: "chat with us", ar: "تحدث معنا", es: "chatea con nosotros", zh: "在线咨询" },
 
   // ─── Réservation ──────────────────────────────────────────────────────────
-  "faq.cat.booking": { fr: "📋 Réservation", en: "📋 Booking", ar: "📋 الحجز", es: "📋 Reserva", zh: "📋 预订" },
+  "faq.cat.booking": { fr: "Réservation", en: "Booking", ar: "الحجز", es: "Reserva", zh: "预订" },
   "faq.booking.1.q": { fr: "Comment réserver un véhicule ?", en: "How do I book a vehicle?", ar: "كيف أحجز مركبة؟", es: "¿Cómo reservo un vehículo?", zh: "如何预订车辆？" },
   "faq.booking.1.a": {
     fr: "Depuis le catalogue, choisissez un véhicule, cliquez sur « Réserver » puis suivez les 3 étapes : informations personnelles, vérification d'identité et paiement. Le contrat digital est généré automatiquement ; le partenaire confirme ensuite votre demande, et vous suivez sa réponse par e-mail et dans votre espace.",
@@ -73,7 +73,7 @@ export default {
   },
 
   // ─── Paiement ─────────────────────────────────────────────────────────────
-  "faq.cat.payment": { fr: "💳 Paiement", en: "💳 Payment", ar: "💳 الدفع", es: "💳 Pago", zh: "💳 支付" },
+  "faq.cat.payment": { fr: "Paiement", en: "Payment", ar: "الدفع", es: "Pago", zh: "支付" },
   "faq.payment.1.q": { fr: "Quels modes de paiement acceptez-vous ?", en: "Which payment methods do you accept?", ar: "ما طرق الدفع المقبولة؟", es: "¿Qué métodos de pago aceptáis?", zh: "支持哪些支付方式？" },
   "faq.payment.1.a": {
     fr: "Vous payez directement le partenaire, par les moyens qu'il accepte : selon le pays, mobile money (Orange Money, Wave, MTN, Moov…), carte, virement ou espèces. Ils sont indiqués sur l'annonce et dans votre réservation. VIT AUTO n'encaisse pas le paiement pour le compte des partenaires.",
@@ -108,7 +108,7 @@ export default {
   },
 
   // ─── Livraison ────────────────────────────────────────────────────────────
-  "faq.cat.delivery": { fr: "🚚 Livraison GPS", en: "🚚 GPS delivery", ar: "🚚 التوصيل بـ GPS", es: "🚚 Entrega GPS", zh: "🚚 GPS 配送" },
+  "faq.cat.delivery": { fr: "Livraison GPS", en: "GPS delivery", ar: "التوصيل بـ GPS", es: "Entrega GPS", zh: "GPS 配送" },
   "faq.delivery.1.q": { fr: "Comment fonctionne la livraison à domicile ?", en: "How does home delivery work?", ar: "كيف يعمل التوصيل إلى المنزل؟", es: "¿Cómo funciona la entrega a domicilio?", zh: "送车上门如何运作？" },
   "faq.delivery.1.a": {
     fr: "Sélectionnez « Livraison à domicile » lors de la réservation. Votre position GPS sert à calculer la distance réelle entre le partenaire et vous (formule de Haversine). Les frais dépendent de cette distance et du tarif de votre pays ; ils sont affichés avant la confirmation. Le partenaire se déplace ensuite avec le véhicule.",
@@ -143,7 +143,7 @@ export default {
   },
 
   // ─── Partenaires ──────────────────────────────────────────────────────────
-  "faq.cat.partners": { fr: "🤝 Partenaires", en: "🤝 Partners", ar: "🤝 الشركاء", es: "🤝 Socios", zh: "🤝 合作伙伴" },
+  "faq.cat.partners": { fr: "Partenaires", en: "Partners", ar: "الشركاء", es: "Socios", zh: "合作伙伴" },
   "faq.partners.1.q": { fr: "Comment devenir partenaire ?", en: "How do I become a partner?", ar: "كيف أصبح شريكاً؟", es: "¿Cómo me hago socio?", zh: "如何成为合作伙伴？" },
   "faq.partners.1.a": {
     fr: "Créez un compte avec le rôle « Partenaire », puis complétez le programme Founding Partner (lettre d'intention + accord de partenariat) — une étape obligatoire avant de publier. Renseignez ensuite votre identité et publiez votre première annonce ; l'adresse exacte est obligatoire pour le calcul de livraison.",
@@ -179,7 +179,7 @@ export default {
   },
 
   // ─── Import / Export ──────────────────────────────────────────────────────
-  "faq.cat.ie": { fr: "🌍 Import / Export International", en: "🌍 International import / export", ar: "🌍 الاستيراد والتصدير الدولي", es: "🌍 Importación / exportación internacional", zh: "🌍 国际进出口" },
+  "faq.cat.ie": { fr: "Import / Export International", en: "International import / export", ar: "الاستيراد والتصدير الدولي", es: "Importación / exportación internacional", zh: "国际进出口" },
   "faq.ie.1.q": { fr: "Qu'est-ce que le service Import/Export ?", en: "What is the import/export service?", ar: "ما هي خدمة الاستيراد والتصدير؟", es: "¿Qué es el servicio de importación/exportación?", zh: "进出口服务是什么？" },
   "faq.ie.1.a": {
     fr: "VIT AUTO vous permet d'importer des véhicules depuis la Chine, Dubaï ou l'Europe, ou d'en exporter vers l'Afrique et le Maghreb. Nous vous mettons en relation avec des exportateurs, inspecteurs, transporteurs et transitaires, et suivons votre dossier ; chaque prestation est assurée par le professionnel choisi.",
@@ -222,7 +222,7 @@ export default {
   },
 
   // ─── Sécurité ─────────────────────────────────────────────────────────────
-  "faq.cat.security": { fr: "🛡️ Sécurité & Données", en: "🛡️ Security & data", ar: "🛡️ الأمان والبيانات", es: "🛡️ Seguridad y datos", zh: "🛡️ 安全与数据" },
+  "faq.cat.security": { fr: "Sécurité & Données", en: "Security & data", ar: "الأمان والبيانات", es: "Seguridad y datos", zh: "安全与数据" },
   "faq.security.1.q": { fr: "Comment mes données sont-elles protégées ?", en: "How is my data protected?", ar: "كيف تُحمى بياناتي؟", es: "¿Cómo se protegen mis datos?", zh: "我的数据如何受到保护？" },
   "faq.security.1.a": {
     fr: "Conformément au RGPD et à la loi marocaine 09-08, vos données sont chiffrées (TLS 1.3), ne sont jamais revendues et sont supprimables sur demande. Consultez notre politique de confidentialité.",

@@ -1,3 +1,4 @@
+import Ico from "../../../components/Icone/Ico";
 import { Badge, StatCard } from "../shared.jsx";
 import { CertLevelDocs } from "./FoundingDocs.jsx";
 import { AlertTriangle, ClipboardList, Hourglass, RefreshCw, Search, Star, Trophy, XCircle } from "lucide-react";
@@ -239,7 +240,7 @@ export default function CertificationSection({
 
             {/* Attribution du badge final */}
             <div style={{ border:"2px solid #fcd34d", borderRadius:12, padding:16, background:"#fffbeb", marginTop:4 }}>
-              <h4 style={{ margin:"0 0 12px", fontWeight:900, color:"#92400e" }}>🏅 Attribution du Badge Final</h4>
+              <h4 style={{ margin:"0 0 12px", fontWeight:900, color:"#92400e" }}><Ico e="🏅" /> Attribution du Badge Final</h4>
               <div style={{ display:"flex", gap:8, marginBottom:10, flexWrap:"wrap" }}>
                 {[{v:"verifie",l:"🟢 Vérifié"},{v:"fondateur",l:"Fondateur"},{v:"premium",l:"Premium"},{v:"none",l:"○ Aucun"}].map(b => (
                   <button key={b.v} onClick={() => setCertBadgeForm(p=>({...p,badge:b.v}))}

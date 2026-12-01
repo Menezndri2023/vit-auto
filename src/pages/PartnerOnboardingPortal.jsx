@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -496,7 +497,7 @@ export default function PartnerOnboardingPortal() {
       {/* ── Alertes status ── */}
       {status === "info_demandee" && onboarding?.adminReview?.infoRequested && (
         <div className={styles.alertWarn}>
-          <strong>📝 Informations complémentaires requises :</strong>{" "}
+          <strong><Ico e="📝" /> Informations complémentaires requises :</strong>{" "}
           {onboarding.adminReview.infoRequested}
         </div>
       )}
@@ -664,7 +665,7 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
   return (
     <div className={styles.stepCard}>
       <div className={styles.stepHeader}>
-        <div className={styles.stepIcon}>🏢</div>
+        <div className={styles.stepIcon}><Ico e="🏢" /></div>
         <div>
           <h2>Type de partenaire & Informations entreprise</h2>
           <p>Choisissez votre catégorie et renseignez les informations de votre entreprise (VA-FP-001 — Section 1)</p>
@@ -893,7 +894,7 @@ function StepDocuments({ onboarding, saving, onSaveSection, onNext, onBack }) {
 
       {fileError && (
         <div className={styles.alertError} style={{ margin: "0 0 1rem" }}>
-          ⚠️ {fileError}
+          <Ico e="⚠" /> {fileError}
         </div>
       )}
 
@@ -916,13 +917,13 @@ function StepDocuments({ onboarding, saving, onSaveSection, onNext, onBack }) {
               <div className={styles.docHint}>Une seule suffit — au choix</div>
               {individualDoc.file ? (
                 <div className={styles.docUploaded}>
-                  <span>✅ Document chargé</span>
+                  <span><Ico e="✅" /> Document chargé</span>
                   <button className={styles.docRemove} onClick={() => setIndividualDoc((d) => ({ ...d, file: null }))}>×</button>
                 </div>
               ) : (
                 <label className={styles.docDropzone}>
                   <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleIndividualFile} />
-                  <span>📎 Cliquez pour choisir un fichier</span>
+                  <span><Ico e="📎" /> Cliquez pour choisir un fichier</span>
                   <small>PDF, JPG ou PNG — max 5 Mo</small>
                 </label>
               )}
@@ -938,13 +939,13 @@ function StepDocuments({ onboarding, saving, onSaveSection, onNext, onBack }) {
                 <div className={styles.docHint}>{hint}</div>
                 {files[key] ? (
                   <div className={styles.docUploaded}>
-                    <span>✅ Document chargé</span>
+                    <span><Ico e="✅" /> Document chargé</span>
                     <button className={styles.docRemove} onClick={() => setFiles((f) => ({ ...f, [key]: null }))}>×</button>
                   </div>
                 ) : (
                   <label className={styles.docDropzone}>
                     <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile(key)} />
-                    <span>📎 Cliquez pour choisir un fichier</span>
+                    <span><Ico e="📎" /> Cliquez pour choisir un fichier</span>
                     <small>PDF, JPG ou PNG — max 5 Mo</small>
                   </label>
                 )}
@@ -1073,7 +1074,7 @@ function StepBusiness({ onboarding, saving, onSaveSection, onNext, onBack }) {
   return (
     <div className={styles.stepCard}>
       <div className={styles.stepHeader}>
-        <div className={styles.stepIcon}>🔍</div>
+        <div className={styles.stepIcon}><Ico e="🔍" /></div>
         <div>
           <h2>Vérification commerciale & Capacités</h2>
           <p>Sections 3 à 8 du document VA-FP-001</p>
@@ -1352,7 +1353,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
   return (
     <div className={styles.stepCard}>
       <div className={styles.stepHeader}>
-        <div className={styles.stepIcon}>📋</div>
+        <div className={styles.stepIcon}><Ico e="📋" /></div>
         <div>
           <h2>Récapitulatif & Soumission</h2>
           <p>Vérifiez votre dossier avant de soumettre votre candidature officielle</p>
@@ -1390,7 +1391,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
           </div>
           <div className={styles.commissionItem}>
             <span>Badge</span>
-            <strong className={styles.commBadge}>👑 Founding Partner</strong>
+            <strong className={styles.commBadge}><Ico e="👑" /> Founding Partner</strong>
           </div>
         </div>
         <p className={styles.commNote}>
@@ -1400,7 +1401,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
 
       {isSubmitted && (
         <div className={styles.alertSuccess}>
-          <strong>✅ Dossier soumis</strong> — Réf. {onboarding?.referenceNumber}<br />
+          <strong><Ico e="✅" /> Dossier soumis</strong> — Réf. {onboarding?.referenceNumber}<br />
           Notre équipe examine votre candidature. Vous recevrez une notification dès qu'une décision sera prise.
         </div>
       )}
@@ -1467,7 +1468,7 @@ function StepDocumentSigning({ onboarding, status, token, businessId, onSign }) 
   return (
     <div className={styles.stepCard}>
       <div className={styles.stepHeader}>
-        <div className={styles.stepIcon}>✍️</div>
+        <div className={styles.stepIcon}><Ico e="✍️" /></div>
         <div>
           <h2>Documents à signer</h2>
           <p>Signez vos documents officiels pour activer votre partenariat fondateur</p>
@@ -1477,14 +1478,14 @@ function StepDocumentSigning({ onboarding, status, token, businessId, onSign }) 
       <div className={styles.docSigningFlow}>
         {/* LOI */}
         <div className={`${styles.docSignCard} ${["loi_envoyee", "loi_signee", "accord_envoye", "accord_signe"].includes(status) ? styles.docSignAvailable : ""}`}>
-          <div className={styles.docSignIcon}>📄</div>
+          <div className={styles.docSignIcon}><Ico e="📄" /></div>
           <div className={styles.docSignInfo}>
             <h3>Lettre d'Intention (LOI)</h3>
             <p>Formalise votre intention de rejoindre le programme Founding Partner</p>
             {onboarding?.loi?.sentAt && <small>Envoyée le {new Date(onboarding.loi.sentAt).toLocaleDateString("fr-FR")}</small>}
             {onboarding?.loi?.signedAt && (
               <div className={styles.signedBadge}>
-                ✅ Signée le {new Date(onboarding.loi.signedAt).toLocaleDateString("fr-FR")} par {onboarding.loi.signerName}
+                <Ico e="✅" /> Signée le {new Date(onboarding.loi.signedAt).toLocaleDateString("fr-FR")} par {onboarding.loi.signerName}
                 {onboarding.loi.documentHash && (
                   <div style={{ fontSize: ".65rem", color: "#64748b", marginTop: ".2rem", fontFamily: "monospace" }}>
                     SHA-256 : {onboarding.loi.documentHash.slice(0, 24)}…
@@ -1495,7 +1496,7 @@ function StepDocumentSigning({ onboarding, status, token, businessId, onSign }) 
           </div>
           <div className={styles.docSignAction} style={{ flexDirection: "column", gap: ".5rem", alignItems: "flex-end" }}>
             {status === "loi_envoyee" ? (
-              <button className={styles.btnSign} onClick={() => onSign("loi")}>✍️ Signer la LOI</button>
+              <button className={styles.btnSign} onClick={() => onSign("loi")}><Ico e="✍️" /> Signer la LOI</button>
             ) : ["loi_signee", "accord_envoye", "accord_signe"].includes(status) ? (
               <span className={styles.docSignDone}>✓ Signé</span>
             ) : (
@@ -1517,14 +1518,14 @@ function StepDocumentSigning({ onboarding, status, token, businessId, onSign }) 
 
         {/* Founding Partner Agreement */}
         <div className={`${styles.docSignCard} ${["accord_envoye", "accord_signe"].includes(status) ? styles.docSignAvailable : ""}`}>
-          <div className={styles.docSignIcon}>📜</div>
+          <div className={styles.docSignIcon}><Ico e="📜" /></div>
           <div className={styles.docSignInfo}>
             <h3>Accord de Partenariat Fondateur</h3>
             <p>Contrat officiel définissant vos droits, obligations et conditions commerciales</p>
             {onboarding?.agreement?.sentAt && <small>Envoyé le {new Date(onboarding.agreement.sentAt).toLocaleDateString("fr-FR")}</small>}
             {onboarding?.agreement?.signedAt && (
               <div className={styles.signedBadge}>
-                ✅ Signé le {new Date(onboarding.agreement.signedAt).toLocaleDateString("fr-FR")} par {onboarding.agreement.signerName}
+                <Ico e="✅" /> Signé le {new Date(onboarding.agreement.signedAt).toLocaleDateString("fr-FR")} par {onboarding.agreement.signerName}
                 {onboarding.agreement.documentHash && (
                   <div style={{ fontSize: ".65rem", color: "#64748b", marginTop: ".2rem", fontFamily: "monospace" }}>
                     SHA-256 : {onboarding.agreement.documentHash.slice(0, 24)}…
@@ -1535,7 +1536,7 @@ function StepDocumentSigning({ onboarding, status, token, businessId, onSign }) 
           </div>
           <div className={styles.docSignAction} style={{ flexDirection: "column", gap: ".5rem", alignItems: "flex-end" }}>
             {status === "accord_envoye" ? (
-              <button className={styles.btnSign} onClick={() => onSign("agreement")}>✍️ Signer l'Accord</button>
+              <button className={styles.btnSign} onClick={() => onSign("agreement")}><Ico e="✍️" /> Signer l'Accord</button>
             ) : status === "accord_signe" ? (
               <span className={styles.docSignDone}>✓ Signé</span>
             ) : (
@@ -1578,19 +1579,19 @@ function DocumentSigningBanner({ status, onboarding, onSign }) {
   if (status === "loi_envoyee") return (
     <div className={styles.signingBanner}>
       <div className={styles.signingBannerText}>
-        <strong>📄 Votre LOI est prête à être signée !</strong>
+        <strong><Ico e="📄" /> Votre LOI est prête à être signée !</strong>
         <span>Réf. {onboarding?.referenceNumber} — Signez votre Lettre d'Intention pour continuer vers l'accord de partenariat.</span>
       </div>
-      <button className={styles.btnSign} onClick={() => onSign("loi")}>✍️ Signer la LOI</button>
+      <button className={styles.btnSign} onClick={() => onSign("loi")}><Ico e="✍️" /> Signer la LOI</button>
     </div>
   );
   if (status === "accord_envoye") return (
     <div className={styles.signingBannerAccord}>
       <div className={styles.signingBannerText}>
-        <strong>📜 L'Accord de Partenariat Fondateur est prêt !</strong>
+        <strong><Ico e="📜" /> L'Accord de Partenariat Fondateur est prêt !</strong>
         <span>Signez l'accord pour activer votre statut de Partenaire Fondateur et débloquer tous vos avantages.</span>
       </div>
-      <button className={styles.btnSign} onClick={() => onSign("agreement")}>✍️ Signer l'Accord</button>
+      <button className={styles.btnSign} onClick={() => onSign("agreement")}><Ico e="✍️" /> Signer l'Accord</button>
     </div>
   );
   return null;
@@ -1617,7 +1618,7 @@ function SignatureModal({ type, onboarding, saving, onSign, onClose }) {
     <div className={styles.modalOverlay} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className={styles.modal}>
         <div className={styles.modalHeader}>
-          <h3>✍️ {title}</h3>
+          <h3><Ico e="✍️" /> {title}</h3>
           <button className={styles.modalClose} onClick={onClose}>×</button>
         </div>
 
@@ -1654,7 +1655,7 @@ function SignatureModal({ type, onboarding, saving, onSign, onClose }) {
               </span>
             </label>
             <div className={styles.signatureMetaNote}>
-              📍 Votre signature sera enregistrée avec la date, l'heure et l'adresse IP pour valeur légale.
+              <Ico e="📍" /> Votre signature sera enregistrée avec la date, l'heure et l'adresse IP pour valeur légale.
             </div>
           </div>
         </div>
@@ -1681,7 +1682,7 @@ function SuccessScreen({ onboarding, onNavigate }) {
   return (
     <div className={styles.successScreen}>
       <div className={styles.successCard}>
-        <div className={styles.successBadge}>👑</div>
+        <div className={styles.successBadge}><Ico e="👑" /></div>
         <h1>Félicitations !</h1>
         <h2>Vous êtes maintenant un Partenaire Fondateur VIT-AUTO</h2>
         <p>Votre accord a été signé et votre profil est maintenant activé avec les avantages exclusifs Founding Partner.</p>
@@ -1711,7 +1712,7 @@ function SubmittedScreen({ onboarding, onNavigate }) {
   return (
     <div className={styles.successScreen}>
       <div className={styles.successCard}>
-        <div className={styles.successBadge}>✅</div>
+        <div className={styles.successBadge}><Ico e="✅" /></div>
         <h1>Candidature soumise !</h1>
         <h2>Votre dossier Founding Partner est en cours d'examen</h2>
         <p>
@@ -1772,7 +1773,7 @@ function EntitySelectorScreen({ onboardings, onChoose }) {
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left" }}
                 onClick={() => onChoose(o.businessId?._id || o.businessId)}
               >
-                <span>🏢 {o.businessId?.companyName || "Entité"}</span>
+                <span><Ico e="🏢" /> {o.businessId?.companyName || "Entité"}</span>
                 <span style={{ fontSize: ".8rem", opacity: 0.85 }}>{cfg.label}</span>
               </button>
             );
@@ -1868,9 +1869,9 @@ function PublicHero() {
           govern the Founding Partner relationship before applying.
         </p>
         <div className={styles.legalLinks}>
-          <Link to="/founding-partner-legal?tab=loi" className={styles.legalLinkCard}>📄 Letter of Intent</Link>
-          <Link to="/founding-partner-legal?tab=agreement" className={styles.legalLinkCard}>🤝 Founding Partner Agreement</Link>
-          <Link to="/founding-partner-legal?tab=policy" className={styles.legalLinkCard}>🛡️ Partner Verification Policy</Link>
+          <Link to="/founding-partner-legal?tab=loi" className={styles.legalLinkCard}><Ico e="📄" /> Letter of Intent</Link>
+          <Link to="/founding-partner-legal?tab=agreement" className={styles.legalLinkCard}><Ico e="🤝" /> Founding Partner Agreement</Link>
+          <Link to="/founding-partner-legal?tab=policy" className={styles.legalLinkCard}><Ico e="🛡" /> Partner Verification Policy</Link>
         </div>
       </section>
 

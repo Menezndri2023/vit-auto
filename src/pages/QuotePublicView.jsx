@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 
@@ -94,12 +95,12 @@ export default function QuotePublicView() {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: ".85rem", color: "#334155", marginBottom: 20 }}>
-        {quote.incoterm && <span>📦 Incoterm : <strong>{quote.incoterm}</strong></span>}
-        {quote.paymentTerms && <span>💳 Conditions de paiement : {quote.paymentTerms}</span>}
-        {quote.deliveryTime && <span>🚢 Délai estimé : {quote.deliveryTime}</span>}
+        {quote.incoterm && <span><Ico e="📦" /> Incoterm : <strong>{quote.incoterm}</strong></span>}
+        {quote.paymentTerms && <span><Ico e="💳" /> Conditions de paiement : {quote.paymentTerms}</span>}
+        {quote.deliveryTime && <span><Ico e="🚢" /> Délai estimé : {quote.deliveryTime}</span>}
         {quote.portOfLoading && <span>⚓ Port de chargement : {quote.portOfLoading}</span>}
         {quote.portOfDischarge && <span>⚓ Port de déchargement : {quote.portOfDischarge}</span>}
-        {quote.notes && <span>📝 {quote.notes}</span>}
+        {quote.notes && <span><Ico e="📝" /> {quote.notes}</span>}
       </div>
 
       {!alreadyAnswered && state !== "done" && (
@@ -109,14 +110,14 @@ export default function QuotePublicView() {
             onClick={() => respond("accept")}
             style={{ flex: 1, padding: "12px 0", background: "#059669", color: "#fff", border: "none", borderRadius: 10, fontWeight: 700, fontSize: ".92rem", cursor: "pointer" }}
           >
-            ✅ Accepter ce devis
+            <Ico e="✅" /> Accepter ce devis
           </button>
           <button
             disabled={state === "responding"}
             onClick={() => respond("refuse")}
             style={{ flex: 1, padding: "12px 0", background: "#fff", color: "#dc2626", border: "1.5px solid #dc2626", borderRadius: 10, fontWeight: 700, fontSize: ".92rem", cursor: "pointer" }}
           >
-            ❌ Refuser
+            <Ico e="❌" /> Refuser
           </button>
         </div>
       )}

@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -36,7 +37,7 @@ function AssignedCard({ tx }) {
   return (
     <Link to={`/import-export/transaction/${tx._id}`} className={styles.txCard}>
       <div className={styles.txImg}>
-        {tx.listing?.mainPhoto ? <img src={tx.listing.mainPhoto} alt="" loading="lazy" decoding="async" /> : <span>🚗</span>}
+        {tx.listing?.mainPhoto ? <img src={tx.listing.mainPhoto} alt="" loading="lazy" decoding="async" /> : <span><Ico e="🚗" /></span>}
         {needsInspection && <div className={styles.urgentBadge}>Inspection requise</div>}
       </div>
 
@@ -48,7 +49,7 @@ function AssignedCard({ tx }) {
 
         <p className={styles.txMeta}>
           {tx.listing?.make} {tx.listing?.model} {tx.listing?.year}
-          {tx.listing?.sourceCountry && <> · 🌍 {tx.listing.sourceCountry}</>}
+          {tx.listing?.sourceCountry && <> · <Ico e="🌍" /> {tx.listing.sourceCountry}</>}
           {tx.destCountry && <> → {tx.destCountry}</>}
         </p>
 
@@ -110,7 +111,7 @@ export default function IEAssignedTransactions() {
 
       {error && (
         <div className={styles.urgentAlert} style={{ borderColor: "#fca5a5", background: "#fef2f2" }}>
-          <span>⚠️</span>
+          <span><Ico e="⚠" /></span>
           <div>
             <strong style={{ color: "#dc2626" }}>Erreur de chargement</strong>
             <p style={{ color: "#991b1b" }}>{error}</p>
@@ -124,7 +125,7 @@ export default function IEAssignedTransactions() {
         </div>
       ) : txList.length === 0 ? (
         <div className={styles.empty}>
-          <span>📦</span>
+          <span><Ico e="📦" /></span>
           <h3>Aucun dossier assigné pour le moment</h3>
           <p>Vous serez notifié dès qu'une transaction vous sera confiée.</p>
         </div>

@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useCurrency } from "../../context/CurrencyContext";
@@ -33,7 +34,7 @@ export default function PaysContenus() {
   return (
     <section className={styles.bandeau} aria-label={t("pays.offresPour")}>
       <label className={styles.ligne}>
-        <span>📍 {t("pays.offresPour")}</span>
+        <span><Ico e="📍" /> {t("pays.offresPour")}</span>
         <select value={catalogCountry} onChange={(e) => setCatalogCountry(e.target.value)} className={styles.select}>
           <option value={COUNTRY_INTERNATIONAL}>{t("catalogue.allCountriesInternational")}</option>
           {options.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}

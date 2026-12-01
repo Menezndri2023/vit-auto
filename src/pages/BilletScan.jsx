@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -74,7 +75,7 @@ export default function BilletScan() {
     return (
       <div style={carte}>
         <div style={bloc("#f8fafc", "#e2e8f0")}>
-          <div style={{ fontSize: "2rem" }}>🎟️</div>
+          <div style={{ fontSize: "2rem" }}><Ico e="🎟️" /></div>
           <h1 style={{ fontSize: "1.05rem", margin: "8px 0" }}>Billet de séance</h1>
           <p style={{ fontSize: ".88rem", color: "#475569" }}>
             Connectez-vous avec votre compte partenaire pour valider ce billet.
@@ -99,7 +100,7 @@ export default function BilletScan() {
 
       {etat === "valide" && billet && (
         <div style={bloc("#f0fdf4", "#86efac")}>
-          <div style={{ fontSize: "2.4rem" }}>✅</div>
+          <div style={{ fontSize: "2.4rem" }}><Ico e="✅" /></div>
           <h1 style={{ fontSize: "1.15rem", margin: "6px 0 2px", color: "#166534" }}>Billet valide</h1>
           <p style={{ fontSize: ".82rem", color: "#15803d", margin: "0 0 14px" }}>Entrée enregistrée à l'instant.</p>
           <div style={{ textAlign: "left" }}>
@@ -114,7 +115,7 @@ export default function BilletScan() {
             // soir ou une sortie de deux jours sont des cas réels. C'est le
             // partenaire, sur place, qui tranche.
             <p style={{ marginTop: 12, padding: "8px 10px", borderRadius: 8, background: "#fffbeb", border: "1px solid #fde68a", fontSize: ".82rem", color: "#92400e" }}>
-              ⚠️ Ce billet n'est pas pour aujourd'hui. À vous de voir si vous l'acceptez.
+              <Ico e="⚠" /> Ce billet n'est pas pour aujourd'hui. À vous de voir si vous l'acceptez.
             </p>
           )}
         </div>
@@ -122,7 +123,7 @@ export default function BilletScan() {
 
       {etat === "refus" && (
         <div style={bloc("#fef2f2", "#fca5a5")}>
-          <div style={{ fontSize: "2.4rem" }}>⛔</div>
+          <div style={{ fontSize: "2.4rem" }}><Ico e="⛔" /></div>
           <h1 style={{ fontSize: "1.15rem", margin: "6px 0 8px", color: "#991b1b" }}>Billet refusé</h1>
           <p style={{ fontSize: ".9rem", color: "#7f1d1d", margin: 0 }}>{message}</p>
           <button onClick={() => { lance.current = false; setEtat("encours"); valider(); }}

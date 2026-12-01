@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -141,7 +142,7 @@ export default function ContractPage() {
   if (error) return (
     <div className={styles.page}>
       <div className={styles.errorBox}>
-        <span>📄</span>
+        <span><Ico e="📄" /></span>
         <p>{error}</p>
         <button className={styles.btnBack} onClick={() => navigate("/dashboard")}>
           ← Mon tableau de bord
@@ -160,7 +161,7 @@ export default function ContractPage() {
         {/* ── En-tête ── */}
         <div className={styles.contractHeader}>
           <div className={styles.contractLogo}>
-            <span className={styles.contractLogoIcon}>🚗</span>
+            <span className={styles.contractLogoIcon}><Ico e="🚗" /></span>
             <div>
               <h1 className={styles.contractBrand}>VIT AUTO</h1>
               <p className={styles.contractSubBrand}>Plateforme de location & vente de véhicules</p>
@@ -171,7 +172,7 @@ export default function ContractPage() {
             <div className={styles.contractType}>{RECEIPT_TITLE} — {TYPE_LABELS[contract.type] || contract.type}</div>
             <div className={styles.contractDate}>Émis le {fmtDate(contract.createdAt)}</div>
             {contract.isSigned && (
-              <div className={styles.contractSigned}>✅ Signé le {fmtDate(contract.signedAt)}</div>
+              <div className={styles.contractSigned}><Ico e="✅" /> Signé le {fmtDate(contract.signedAt)}</div>
             )}
           </div>
         </div>
@@ -179,7 +180,7 @@ export default function ContractPage() {
         {/* ── Avis : reçu tripartite, pas un contrat définitif ── */}
         <div className={styles.section} style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>
           <p style={{ margin: 0, fontSize: "0.85rem", color: "#1e3a8a" }}>
-            📋 Ce document est un <strong>reçu de réservation</strong>, établi par VIT AUTO entre les trois parties ci-dessous — il est à présenter
+            <Ico e="📋" /> Ce document est un <strong>reçu de réservation</strong>, établi par VIT AUTO entre les trois parties ci-dessous — il est à présenter
             au partenaire lors de la récupération du véhicule. Il ne remplace pas un contrat de location définitif : le partenaire peut, s'il le
             souhaite, délivrer son propre contrat au client (optionnel).
           </p>
@@ -188,11 +189,11 @@ export default function ContractPage() {
         {/* ── Parties ── */}
         <div className={styles.partiesGrid}>
           <div className={styles.partyBlock}>
-            <h3 className={styles.partyTitle}>👤 Client (Locataire / Acheteur)</h3>
+            <h3 className={styles.partyTitle}><Ico e="👤" /> Client (Locataire / Acheteur)</h3>
             <div className={styles.partyInfo}>
               <span>{contract.client?.firstName} {contract.client?.lastName}</span>
               {contract.client?.email && <span>✉ {contract.client.email}</span>}
-              {contract.client?.phone && <span>📞 {contract.client.phone}</span>}
+              {contract.client?.phone && <span><Ico e="📞" /> {contract.client.phone}</span>}
               {contract.client?.idType && (
                 <span className={styles.idChip}>
                   {contract.client.idType.toUpperCase()} : {contract.client.idNumber}
@@ -201,7 +202,7 @@ export default function ContractPage() {
             </div>
           </div>
           <div className={styles.partyBlock}>
-            <h3 className={styles.partyTitle}>🚗 VIT AUTO (Plateforme intermédiaire)</h3>
+            <h3 className={styles.partyTitle}><Ico e="🚗" /> VIT AUTO (Plateforme intermédiaire)</h3>
             <div className={styles.partyInfo}>
               <span>VIT AUTO</span>
               <span>✉ contact@vit-auto.com</span>
@@ -209,18 +210,18 @@ export default function ContractPage() {
             </div>
           </div>
           <div className={styles.partyBlock}>
-            <h3 className={styles.partyTitle}>🏢 Partenaire (Loueur / Vendeur)</h3>
+            <h3 className={styles.partyTitle}><Ico e="🏢" /> Partenaire (Loueur / Vendeur)</h3>
             <div className={styles.partyInfo}>
               <span>{contract.vendor?.name}</span>
               {contract.vendor?.email && <span>✉ {contract.vendor.email}</span>}
-              {contract.vendor?.phone && <span>📞 {contract.vendor.phone}</span>}
+              {contract.vendor?.phone && <span><Ico e="📞" /> {contract.vendor.phone}</span>}
             </div>
           </div>
         </div>
 
         {/* ── Véhicule ── */}
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>🚗 Véhicule concerné</h3>
+          <h3 className={styles.sectionTitle}><Ico e="🚗" /> Véhicule concerné</h3>
           <div className={styles.vehicleGrid}>
             {contract.vehicle?.name  && <div className={styles.vehicleField}><span>Désignation</span><strong>{contract.vehicle.name}</strong></div>}
             {contract.vehicle?.brand && <div className={styles.vehicleField}><span>Marque</span><strong>{contract.vehicle.brand}</strong></div>}
@@ -232,7 +233,7 @@ export default function ContractPage() {
 
         {/* ── Conditions financières ── */}
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>💰 Conditions financières</h3>
+          <h3 className={styles.sectionTitle}><Ico e="💰" /> Conditions financières</h3>
           {!isLeasing ? (
             <div className={styles.finGrid}>
               {t.startDate && <div className={styles.finRow}><span>Date de début</span><strong>{fmtDate(t.startDate)}</strong></div>}
@@ -272,7 +273,7 @@ export default function ContractPage() {
 
         {/* ── Conditions générales ── */}
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>📜 Conditions générales</h3>
+          <h3 className={styles.sectionTitle}><Ico e="📜" /> Conditions générales</h3>
           <div className={styles.conditionsBox}>
             {(contract.conditions || "").split("\n").filter(Boolean).map((line, i) => (
               <p key={i} className={styles.conditionLine}>{line}</p>
@@ -282,11 +283,11 @@ export default function ContractPage() {
 
         {/* ── Zone de signature ── */}
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>✍️ Signature électronique</h3>
+          <h3 className={styles.sectionTitle}><Ico e="✍️" /> Signature électronique</h3>
 
           {signed ? (
             <div className={styles.signedBlock}>
-              <div className={styles.signedIcon}>✅</div>
+              <div className={styles.signedIcon}><Ico e="✅" /></div>
               <p className={styles.signedText}>Reçu signé électroniquement le {fmtDate(contract.signedAt)}</p>
               {contract.clientSignature && (
                 <img src={contract.clientSignature} alt="Signature" className={styles.signatureImg} />

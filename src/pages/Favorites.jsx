@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useState, useCallback } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -29,7 +30,7 @@ export default function Favorites() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1>❤️ Mes favoris</h1>
+        <h1><Ico e="❤️" /> Mes favoris</h1>
         <p>Retrouvez ici les véhicules et annonces que vous avez enregistrés.</p>
       </div>
 
@@ -39,7 +40,7 @@ export default function Favorites() {
         </div>
       ) : favorites.length === 0 ? (
         <div className={styles.empty}>
-          <div className={styles.emptyIcon}>🤍</div>
+          <div className={styles.emptyIcon}><Ico e="🤍" /></div>
           <p>Aucun favori pour l'instant.</p>
           <Link to="/catalogue" className={styles.cta}>Explorer le catalogue →</Link>
         </div>
@@ -47,7 +48,7 @@ export default function Favorites() {
         <>
           {vehicles.length > 0 && (
             <>
-              <h2 className={styles.sectionTitle}>🚗 Véhicules ({vehicles.length})</h2>
+              <h2 className={styles.sectionTitle}><Ico e="🚗" /> Véhicules ({vehicles.length})</h2>
               <div className={styles.grid}>
                 {vehicles.map((f) => <VehicleCard key={f.favoriteId} car={f.item} />)}
               </div>
@@ -55,7 +56,7 @@ export default function Favorites() {
           )}
           {listings.length > 0 && (
             <>
-              <h2 className={styles.sectionTitle}>🌍 Annonces Import/Export ({listings.length})</h2>
+              <h2 className={styles.sectionTitle}><Ico e="🌍" /> Annonces Import/Export ({listings.length})</h2>
               <div className={styles.grid}>
                 {listings.map((f) => (
                   <Link key={f.favoriteId} to={`/import-export/listings/${f.item._id}`} className={styles.ieCard}>

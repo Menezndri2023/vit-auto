@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -38,7 +39,7 @@ function Gallery({ photos, mainPhoto, title }) {
   const all = mainPhoto && !safePhotos.includes(mainPhoto) ? [mainPhoto, ...safePhotos] : safePhotos;
 
   if (!all.length) {
-    return <div className={styles.galleryFallback}><span>🚗</span><p>{title}</p></div>;
+    return <div className={styles.galleryFallback}><span><Ico e="🚗" /></span><p>{title}</p></div>;
   }
   return (
     <div className={styles.gallery}>
@@ -84,7 +85,7 @@ function InspectionSection({ listingId }) {
   if (loading) return <div className={styles.card}><p className={styles.loading}>Chargement du rapport…</p></div>;
   if (!report) return (
     <div className={styles.card}>
-      <div className={styles.sectionHeader}><span>🔍</span><h3>Rapport d'inspection</h3></div>
+      <div className={styles.sectionHeader}><span><Ico e="🔍" /></span><h3>Rapport d'inspection</h3></div>
       <p className={styles.noReport}>Rapport en cours de préparation par le fournisseur.</p>
     </div>
   );
@@ -104,16 +105,16 @@ function InspectionSection({ listingId }) {
   return (
     <div className={styles.card}>
       <div className={styles.sectionHeader}>
-        <span>🔍</span><h3>Rapport d'inspection fournisseur</h3>
+        <span><Ico e="🔍" /></span><h3>Rapport d'inspection fournisseur</h3>
         <div className={styles.overallBadge} style={{ background: RATING_COLOR[report.overallRating] + "22", color: RATING_COLOR[report.overallRating] }}>
           {RATING_LABEL[report.overallRating]}
         </div>
       </div>
 
       <div className={styles.inspMeta}>
-        {report.inspectorName && <span>👤 {report.inspectorName}</span>}
-        {report.inspectionDate && <span>📅 {fmtDate(report.inspectionDate)}</span>}
-        {report.inspectionLocation && <span>📍 {report.inspectionLocation}</span>}
+        {report.inspectorName && <span><Ico e="👤" /> {report.inspectorName}</span>}
+        {report.inspectionDate && <span><Ico e="📅" /> {fmtDate(report.inspectionDate)}</span>}
+        {report.inspectionLocation && <span><Ico e="📍" /> {report.inspectionLocation}</span>}
       </div>
 
       <div className={styles.inspGrid}>
@@ -145,7 +146,7 @@ function InspectionSection({ listingId }) {
       {report.defects?.length > 0 && (
         <div className={styles.defects}>
           <button className={styles.defectsToggle} onClick={() => setOpen((o) => !o)}>
-            ⚠️ {report.defects.length} défaut(s) signalé(s) {open ? "▲" : "▼"}
+            <Ico e="⚠" /> {report.defects.length} défaut(s) signalé(s) {open ? "▲" : "▼"}
           </button>
           {open && (
             <div className={styles.defectsList}>
@@ -290,7 +291,7 @@ function ImportCostCalculator({ listingId, availableIn }) {
       )}
 
       {!nonConfigure && error && (
-        <p style={{ color: "#dc2626", fontSize: ".85rem" }}>❌ {error}</p>
+        <p style={{ color: "#dc2626", fontSize: ".85rem" }}><Ico e="❌" /> {error}</p>
       )}
 
       {result && (
@@ -312,7 +313,7 @@ function ImportCostCalculator({ listingId, availableIn }) {
           )}
           {result.ageSurchargeApplied && (
             <p style={{ fontSize: ".72rem", color: "#d97706", margin: "8px 0 0" }}>
-              ⚠️ Surtaxe douanière appliquée — véhicule au-delà de l'âge seuil pour ce pays.
+              <Ico e="⚠" /> Surtaxe douanière appliquée — véhicule au-delà de l'âge seuil pour ce pays.
             </p>
           )}
         </div>
@@ -369,14 +370,14 @@ function ReservationModal({ listing, onClose, onSuccess }) {
 
         <div className={styles.modalInfo}>
           <div className={styles.infoBox}>
-            <span>✅</span>
+            <span><Ico e="✅" /></span>
             <div>
               <strong>Réservation sans frais</strong>
               <p>Le véhicule sera marqué comme réservé pendant 72h. Aucun paiement n'est requis à cette étape.</p>
             </div>
           </div>
           <div className={styles.infoBox}>
-            <span>🔒</span>
+            <span><Ico e="🔒" /></span>
             <div>
               <strong>Processus sécurisé</strong>
               <p>Votre paiement sera effectué uniquement après confirmation du fournisseur et validation de l'offre finale.</p>
@@ -413,7 +414,7 @@ function ReservationModal({ listing, onClose, onSuccess }) {
               placeholder="Précisez vos attentes, questions sur le véhicule…"
             />
           </label>
-          {error && <p className={styles.formError}>❌ {error}</p>}
+          {error && <p className={styles.formError}><Ico e="❌" /> {error}</p>}
           <div className={styles.modalActions}>
             <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>
             <button type="submit" className={styles.btnPrimary} disabled={loading}>
@@ -500,7 +501,7 @@ function DirectPurchaseModal({ listing, onClose, onSuccess }) {
 
         <div className={styles.modalInfo}>
           <div className={styles.infoBox}>
-            <span>⚡</span>
+            <span><Ico e="⚡" /></span>
             <div>
               <strong>Prix affiché, sans négociation</strong>
               <p>Vous achetez immédiatement au prix de l'annonce + frais d'export réels (transport, douane, assurance) — pas d'étape de discussion ni d'attente d'offre.</p>
@@ -550,7 +551,7 @@ function DirectPurchaseModal({ listing, onClose, onSuccess }) {
               </>
             )}
 
-            {error && <p className={styles.formError}>❌ {error}</p>}
+            {error && <p className={styles.formError}><Ico e="❌" /> {error}</p>}
 
             <div className={styles.modalActions}>
               <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>
@@ -675,9 +676,9 @@ export default function IEListingDetail() {
               <div>
                 <h1 className={styles.title}>{listing.title}</h1>
                 <div className={styles.metaRow}>
-                  <span className={styles.badgePill}>🌍 Import/Export</span>
+                  <span className={styles.badgePill}><Ico e="🌍" /> Import/Export</span>
                   {listing.incoterm && (
-                    <span className={styles.badgePill} title={getIncoterm(listing.incoterm)?.label}>📦 {listing.incoterm}</span>
+                    <span className={styles.badgePill} title={getIncoterm(listing.incoterm)?.label}><Ico e="📦" /> {listing.incoterm}</span>
                   )}
                   <span className={styles.origin}>{getCountryFlag(listing.sourceCountry)} {listing.sourceCountry}</span>
                   {listing.sourceCity && <span>· {listing.sourceCity}</span>}
@@ -711,7 +712,7 @@ export default function IEListingDetail() {
           {/* ── Onglet Détails ── */}
           {activeTab === "details" && (
             <div className={styles.card}>
-              <div className={styles.sectionHeader}><span>📋</span><h3>Caractéristiques</h3></div>
+              <div className={styles.sectionHeader}><span><Ico e="📋" /></span><h3>Caractéristiques</h3></div>
               <div className={styles.specsGrid}>
                 <div className={styles.specItem}><span>Marque</span><strong>{listing.make}</strong></div>
                 <div className={styles.specItem}><span>Modèle</span><strong>{listing.model}</strong></div>
@@ -734,7 +735,7 @@ export default function IEListingDetail() {
 
               {listing.vehicleHistory && (
                 <div className={styles.history}>
-                  <h4>📜 Historique du véhicule</h4>
+                  <h4><Ico e="📜" /> Historique du véhicule</h4>
                   <p>{listing.vehicleHistory}</p>
                 </div>
               )}
@@ -760,7 +761,7 @@ export default function IEListingDetail() {
 
               {listing.availableIn?.length > 0 && (
                 <div className={styles.availability}>
-                  <h4>🌍 Livraison disponible vers</h4>
+                  <h4><Ico e="🌍" /> Livraison disponible vers</h4>
                   <div className={styles.availTags}>
                     {listing.availableIn.map((c) => <span key={c}>{getCountryFlag(c)} {c}</span>)}
                   </div>
@@ -769,7 +770,7 @@ export default function IEListingDetail() {
 
               {listing.priceIncludes?.length > 0 && (
                 <div className={styles.includes}>
-                  <h4>✅ Prix inclut</h4>
+                  <h4><Ico e="✅" /> Prix inclut</h4>
                   <ul>{listing.priceIncludes.map((item, i) => <li key={i}>{item}</li>)}</ul>
                 </div>
               )}
@@ -782,11 +783,11 @@ export default function IEListingDetail() {
           {/* ── Onglet Transport ── */}
           {activeTab === "transport" && (
             <div className={styles.card}>
-              <div className={styles.sectionHeader}><span>🚢</span><h3>Informations de transport</h3></div>
+              <div className={styles.sectionHeader}><span><Ico e="🚢" /></span><h3>Informations de transport</h3></div>
 
               {listing.incoterm && getIncoterm(listing.incoterm) && (
                 <div className={styles.incotermBox}>
-                  <h4>📦 Incoterm : {listing.incoterm} — {getIncoterm(listing.incoterm).label.replace(`${listing.incoterm} — `, "")}</h4>
+                  <h4><Ico e="📦" /> Incoterm : {listing.incoterm} — {getIncoterm(listing.incoterm).label.replace(`${listing.incoterm} — `, "")}</h4>
                   <p className={styles.incotermSummary}>{getIncoterm(listing.incoterm).summary}</p>
                   <div className={styles.incotermStages}>
                     {INCOTERM_STAGES.map(([key, stageLabel]) => {
@@ -807,7 +808,7 @@ export default function IEListingDetail() {
               <div className={styles.transportGrid}>
                 {listing.estimatedShippingCost != null && (
                   <div className={styles.transportItem}>
-                    <span>💶</span>
+                    <span><Ico e="💶" /></span>
                     <div>
                       <p>Coût de transport estimatif</p>
                       <strong><PriceTag amount={listing.estimatedShippingCost} sourceCurrency={listing.shippingCostCurrency} /></strong>
@@ -825,7 +826,7 @@ export default function IEListingDetail() {
                 )}
                 {listing.shippingType && (
                   <div className={styles.transportItem}>
-                    <span>🚢</span>
+                    <span><Ico e="🚢" /></span>
                     <div>
                       <p>Type de transport</p>
                       <strong style={{ textTransform: "capitalize" }}>{listing.shippingType}</strong>
@@ -836,7 +837,7 @@ export default function IEListingDetail() {
 
               {listing.exportDocumentsAvailable?.length > 0 && (
                 <div className={styles.exportDocs}>
-                  <h4>📄 Documents disponibles</h4>
+                  <h4><Ico e="📄" /> Documents disponibles</h4>
                   <div className={styles.docTags}>
                     {listing.exportDocumentsAvailable.map((doc, i) => (
                       <span key={i} className={styles.docTag}>✓ {doc}</span>
@@ -847,7 +848,7 @@ export default function IEListingDetail() {
 
               {listing.acceptedPaymentMethods?.length > 0 && (
                 <div className={styles.exportDocs}>
-                  <h4>💳 Moyens de paiement acceptés</h4>
+                  <h4><Ico e="💳" /> Moyens de paiement acceptés</h4>
                   <div className={styles.docTags}>
                     {listing.acceptedPaymentMethods.map((pm, i) => (
                       <span key={i} className={styles.docTag}>{PAYMENT_METHOD_LABELS[pm] || pm}</span>
@@ -870,7 +871,7 @@ export default function IEListingDetail() {
           {/* ── Onglet Fournisseur ── */}
           {activeTab === "fournisseur" && (
             <div className={styles.card}>
-              <div className={styles.sectionHeader}><span>🏢</span><h3>Profil du fournisseur</h3></div>
+              <div className={styles.sectionHeader}><span><Ico e="🏢" /></span><h3>Profil du fournisseur</h3></div>
               <div className={styles.partnerCard}>
                 <div className={styles.partnerAvatar}>
                   {listing.partner?.profilePhoto
@@ -881,17 +882,17 @@ export default function IEListingDetail() {
                 <div className={styles.partnerInfo}>
                   <h4>{listing.partner?.firstName} {listing.partner?.lastName}</h4>
                   {listing.partner?.business?.name && <p className={styles.company}>{listing.partner.business.name}</p>}
-                  {listing.importerProfile?.companyName && <p className={styles.company}>🏢 {listing.importerProfile.companyName}</p>}
+                  {listing.importerProfile?.companyName && <p className={styles.company}><Ico e="🏢" /> {listing.importerProfile.companyName}</p>}
                   {badge && <p className={styles.partnerBadge}>{badge} Importateur vérifié VIT AUTO</p>}
                   {listing.importerProfile?.operatingCountries?.length > 0 && (
-                    <p className={styles.countries}>🌍 {listing.importerProfile.operatingCountries.slice(0, 5).join(", ")}</p>
+                    <p className={styles.countries}><Ico e="🌍" /> {listing.importerProfile.operatingCountries.slice(0, 5).join(", ")}</p>
                   )}
                 </div>
               </div>
               <div className={styles.partnerStats}>
-                <div><span>👁️</span><strong>{listing.views || 0}</strong><p>Vues</p></div>
+                <div><span><Ico e="👁" /></span><strong>{listing.views || 0}</strong><p>Vues</p></div>
                 <div><span>📩</span><strong>{listing.inquiries || 0}</strong><p>Demandes</p></div>
-                <div><span>📅</span><strong>{fmtDate(listing.createdAt)}</strong><p>Publié le</p></div>
+                <div><span><Ico e="📅" /></span><strong>{fmtDate(listing.createdAt)}</strong><p>Publié le</p></div>
               </div>
             </div>
           )}
@@ -908,7 +909,7 @@ export default function IEListingDetail() {
 
             {listing.estimatedShippingCost != null && (
               <div className={styles.sideShipping}>
-                <span>🚢 Transport estimé</span>
+                <span><Ico e="🚢" /> Transport estimé</span>
                 <strong><PriceTag amount={listing.estimatedShippingCost} sourceCurrency={listing.shippingCostCurrency} /></strong>
               </div>
             )}

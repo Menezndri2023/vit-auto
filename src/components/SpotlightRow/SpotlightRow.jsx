@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { Link } from "react-router-dom";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useSpotlight } from "../../hooks/useSpotlight";
@@ -34,7 +35,7 @@ export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 
         <div>
           <h2 id={`spotlight-${emplacement}`} className={styles.titre}>
             {titre}
-            {repliMondial && <span style={{ marginLeft: 10, fontSize: ".72rem", fontWeight: 700, color: "#0f1b3f", background: "#dfe5f2", padding: "3px 10px", borderRadius: 999, verticalAlign: "middle" }}>🌍 Sélection internationale</span>}
+            {repliMondial && <span style={{ marginLeft: 10, fontSize: ".72rem", fontWeight: 700, color: "#0f1b3f", background: "#dfe5f2", padding: "3px 10px", borderRadius: 999, verticalAlign: "middle" }}><Ico e="🌍" /> Sélection internationale</span>}
           </h2>
           {sousTitre && <p className={styles.sousTitre}>{sousTitre}</p>}
         </div>
@@ -47,7 +48,7 @@ export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 
             <div className={styles.visuel}>
               {item.image
                 ? <img src={optimizedImageUrl(item.image, { width: 640 })} alt="" loading="lazy" decoding="async" />
-                : <span className={styles.sansVisuel} aria-hidden="true">🎟️</span>}
+                : <span className={styles.sansVisuel} aria-hidden="true"><Ico e="🎟️" /></span>}
             </div>
             <div className={styles.corps}>
               <h3 className={styles.nom}>{item.titre}</h3>

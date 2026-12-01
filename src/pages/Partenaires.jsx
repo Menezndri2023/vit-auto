@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { useI18n } from "../context/I18nContext";
@@ -136,7 +137,7 @@ export default function Partenaires() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
-          <span style={{ fontSize: "2rem" }}>👑</span>
+          <span style={{ fontSize: "2rem" }}><Ico e="👑" /></span>
           <div>
             <h2 style={{ margin: 0, fontSize: "clamp(1.2rem,2.2vw,1.65rem)", fontWeight: 900, color: "#0f1b3f" }}>
               {t("part.founderTitle")}

@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useState, useMemo, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
 import L from "leaflet";
@@ -62,7 +63,7 @@ export default function DeliveryMapPicker({ initialPosition, fallbackCenter, onC
   return (
     <div className={styles.backdrop} onClick={onClose}>
       <div className={styles.panel} onClick={(e) => e.stopPropagation()}>
-        <h3 className={styles.title}>📍 Choisir le lieu de livraison</h3>
+        <h3 className={styles.title}><Ico e="📍" /> Choisir le lieu de livraison</h3>
         <p className={styles.hint}>Déplacez le repère ou touchez la carte pour ajuster précisément l'emplacement.</p>
 
         <div className={styles.mapWrap}>
@@ -100,7 +101,7 @@ export default function DeliveryMapPicker({ initialPosition, fallbackCenter, onC
 
         <div className={styles.actions}>
           <button type="button" className={styles.confirmBtn} onClick={() => onConfirm({ ...position, address, city, postalCode })}>
-            ✅ Utiliser cet emplacement
+            <Ico e="✅" /> Utiliser cet emplacement
           </button>
           <button type="button" className={styles.cancelBtn} onClick={onClose}>Annuler</button>
         </div>

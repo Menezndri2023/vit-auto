@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -49,22 +50,22 @@ const Help = () => {
       {/* Quick links */}
       <section className={styles.quickLinks}>
         <div className={styles.qlCard} onClick={() => navigate("/catalogue")}>
-          <span className={styles.qlIcon}>🚗</span>
+          <span className={styles.qlIcon}><Ico e="🚗" /></span>
           <h3>{t("aide.qlVehicles")}</h3>
           <p>{t("aide.qlVehiclesSub")}</p>
         </div>
         <div className={styles.qlCard} onClick={() => navigate(isAuthenticated ? "/profile" : "/login")}>
-          <span className={styles.qlIcon}>👤</span>
+          <span className={styles.qlIcon}><Ico e="👤" /></span>
           <h3>{t("aide.qlAccount")}</h3>
           <p>{t(isAuthenticated ? "aide.qlAccountIn" : "aide.qlAccountOut")}</p>
         </div>
         <div className={styles.qlCard} onClick={() => navigate("/services")}>
-          <span className={styles.qlIcon}>🛡️</span>
+          <span className={styles.qlIcon}><Ico e="🛡" /></span>
           <h3>{t("aide.qlServices")}</h3>
           <p>{t("aide.qlServicesSub")}</p>
         </div>
         <div className={styles.qlCard} onClick={() => navigate("/import-export")}>
-          <span className={styles.qlIcon}>🌍</span>
+          <span className={styles.qlIcon}><Ico e="🌍" /></span>
           <h3>{t("nav.importExport")}</h3>
           <p>{t("aide.qlIESub")}</p>
         </div>
@@ -86,7 +87,7 @@ const Help = () => {
       {/* Contact */}
       <section className={styles.contact}>
         <div className={styles.contactCard}>
-          <div className={styles.contactIcon}>✉️</div>
+          <div className={styles.contactIcon}><Ico e="✉️" /></div>
           <h3>{t("aide.email")}</h3>
           <p>{t("aide.emailSub")}</p>
           <a href="mailto:contact@vit-auto.com" className={styles.contactBtn}>
@@ -94,7 +95,7 @@ const Help = () => {
           </a>
         </div>
         <div className={styles.contactCard}>
-          <div className={styles.contactIcon}>📞</div>
+          <div className={styles.contactIcon}><Ico e="📞" /></div>
           <h3>{t("aide.phone")}</h3>
           <p>{t("aide.phoneSub")}</p>
           <a href="tel:+212607742672" className={styles.contactBtn}>
@@ -102,7 +103,7 @@ const Help = () => {
           </a>
         </div>
         <div className={styles.contactCard}>
-          <div className={styles.contactIcon}>💬</div>
+          <div className={styles.contactIcon}><Ico e="💬" /></div>
           <h3>WhatsApp</h3>
           <p>{t("aide.whatsappSub")}</p>
           <a href="https://wa.me/212607742672" target="_blank" rel="noopener noreferrer" className={styles.contactBtn}>

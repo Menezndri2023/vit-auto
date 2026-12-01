@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import React from "react";
 import { useToast } from "../../context/ToastContext";
 import styles from "./Toast.module.css";
@@ -11,8 +12,8 @@ const Toast = ({ id, message, type, onRemove }) => {
   return (
     <div className={`${styles.toast} ${styles[type]}`}>
       <div className={styles.content}>
-        {type === "success" && <span>✅</span>}
-        {type === "error" && <span>❌</span>}
+        {type === "success" && <span><Ico e="✅" /></span>}
+        {type === "error" && <span><Ico e="❌" /></span>}
         {type === "info" && <span>ℹ️</span>}
         <p>{message}</p>
       </div>

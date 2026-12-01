@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -26,7 +27,7 @@ export default function MyTestDriveLeads() {
 
   return (
     <section className={styles.block}>
-      <h2 className={styles.title}>🔑 Mes demandes d'essai</h2>
+      <h2 className={styles.title}><Ico e="🔑" /> Mes demandes d'essai</h2>
       <ul className={styles.list}>
         {leads.map((l) => {
           const [bg, fg] = SALE_LEAD_COLORS[l.status] || ["#e5e7eb", "#374151"];

@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -315,7 +316,7 @@ const PartnerFleetImport = () => {
     return (
       <div className={styles.page}>
         <div className={styles.card} style={{ textAlign: "center" }}>
-          <h2 className={styles.cardTitle}>🔒 Réservé aux Founding Partners</h2>
+          <h2 className={styles.cardTitle}><Ico e="🔒" /> Réservé aux Founding Partners</h2>
           <p className={styles.hint}>
             La publication d'annonces Import/Export (manuelle ou en masse) est réservée aux partenaires ayant signé l'Accord Founding Partner.
           </p>
@@ -380,7 +381,7 @@ const PartnerFleetImport = () => {
           >
             {file ? (
               <>
-                <div className={styles.dropIcon}>📄</div>
+                <div className={styles.dropIcon}><Ico e="📄" /></div>
                 <p className={styles.dropTitle}>{file.name}</p>
                 <p className={styles.dropSub}>{(file.size / 1024).toFixed(0)} Ko — cliquez pour changer</p>
               </>
@@ -533,7 +534,7 @@ const PartnerFleetImport = () => {
 
           {batch && batch.status === "failed" && (
             <>
-              <h2 className={styles.cardTitle}>❌ L'import a échoué</h2>
+              <h2 className={styles.cardTitle}><Ico e="❌" /> L'import a échoué</h2>
               <p className={styles.resultErrorText} style={{ marginTop: 8 }}>
                 {batch.errorMessage || "Une erreur inattendue est survenue pendant le traitement du fichier."}
               </p>
@@ -559,7 +560,7 @@ const PartnerFleetImport = () => {
               {batch.incompleteCount > 0 && (
                 <div style={{ background: "#fffbeb", border: "1.5px solid #fcd34d", borderRadius: 12, padding: "14px 18px", marginBottom: 16 }}>
                   <strong style={{ display: "block", color: "#92400e", fontSize: ".88rem", marginBottom: 6 }}>
-                    ⚠️ {batch.incompleteCount} véhicule(s) créé(s) mais incomplet(s) — à compléter avant de pouvoir être réellement publiés/réservés :
+                    <Ico e="⚠" /> {batch.incompleteCount} véhicule(s) créé(s) mais incomplet(s) — à compléter avant de pouvoir être réellement publiés/réservés :
                   </strong>
                   <p style={{ margin: 0, color: "#92400e", fontSize: ".82rem" }}>
                     {Object.entries(batch.missingFieldsBreakdown || {})
@@ -592,11 +593,11 @@ const PartnerFleetImport = () => {
                       <span className={styles.resultIcon}>{cfg.icon}</span>
                       <div className={styles.resultInfo}>
                         <strong>{r.vehicleLabel || `Ligne ${r.rowIndex}`}</strong>
-                        {(r.errors || []).map((e, i) => <p key={`e${i}`} className={styles.resultErrorText}>❌ {e}</p>)}
-                        {(r.warnings || []).map((w, i) => <p key={`w${i}`} className={styles.resultWarningText}>⚠️ {w}</p>)}
+                        {(r.errors || []).map((e, i) => <p key={`e${i}`} className={styles.resultErrorText}><Ico e="❌" /> {e}</p>)}
+                        {(r.warnings || []).map((w, i) => <p key={`w${i}`} className={styles.resultWarningText}><Ico e="⚠" /> {w}</p>)}
                         {r.missingKeyFields?.length > 0 && (
                           <p className={styles.resultWarningText}>
-                            ⚠️ À compléter avant publication : {r.missingKeyFields.map((f) => MISSING_FIELD_LABELS[f] || f).join(", ")}
+                            <Ico e="⚠" /> À compléter avant publication : {r.missingKeyFields.map((f) => MISSING_FIELD_LABELS[f] || f).join(", ")}
                           </p>
                         )}
                       </div>
@@ -613,7 +614,7 @@ const PartnerFleetImport = () => {
                 )}
                 {errored > 0 && (
                   <button type="button" className={created > 0 ? styles.secondaryBtn : styles.primaryBtn} onClick={retrySameMethod}>
-                    🔄 Réessayer
+                    <Ico e="🔄" /> Réessayer
                   </button>
                 )}
                 <button type="button" className={styles.secondaryBtn} onClick={resetAll}>

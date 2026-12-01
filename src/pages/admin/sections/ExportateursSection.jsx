@@ -1,3 +1,4 @@
+import Ico from "../../../components/Icone/Ico";
 import { Badge, StatCard, fmtDate, ieListingIncotermLabel } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, Globe, Hourglass, MapPin, Package, Pencil, XCircle, Eye, Megaphone } from "lucide-react";
@@ -57,7 +58,7 @@ export default function ExportateursSection({
           </div>
         ) : filteredImporterProfiles.length === 0 ? (
           <div style={{ textAlign: "center", padding: "24px 0", color: "#94a3b8" }}>
-            <div style={{ fontSize: "2rem", marginBottom: 8 }}>🏅</div>
+            <div style={{ fontSize: "2rem", marginBottom: 8 }}><Ico e="🏅" /></div>
             <p style={{ margin: 0 }}>Aucune candidature pour ce filtre.</p>
           </div>
         ) : (

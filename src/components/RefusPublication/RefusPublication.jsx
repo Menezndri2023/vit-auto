@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { Link } from "react-router-dom";
 
 // Encadré affiché sur le formulaire quand le serveur refuse la publication
@@ -11,7 +12,7 @@ export default function RefusPublication({ refus }) {
       background: "#fff7ed", border: "1.5px solid #fdba74", borderRadius: 14,
       padding: "14px 18px", margin: "0 0 18px", color: "#7c2d12", fontSize: ".92rem", lineHeight: 1.5,
     }}>
-      <span aria-hidden="true" style={{ fontSize: "1.3rem" }}>⚠️</span>
+      <span aria-hidden="true" style={{ fontSize: "1.3rem" }}><Ico e="⚠" /></span>
       <div style={{ flex: "1 1 240px", minWidth: 0 }}>{refus.message}</div>
       {refus.lien && (
         <Link to={refus.lien} style={{

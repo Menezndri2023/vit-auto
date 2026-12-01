@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { Link } from "react-router-dom";
 import { LIBELLE_PLAN } from "../../constants/planFeatures";
 import styles from "./VerrouOutil.module.css";
@@ -12,7 +13,7 @@ export default function VerrouOutil({ outils, feature, nom, lecture }) {
   if (!requis) return null;
   return (
     <p className={styles.verrou} role="note" data-verrou-outil={feature}>
-      🔒 <strong>{nom}</strong> — inclus à partir du plan {LIBELLE_PLAN[requis] || requis}.
+      <Ico e="🔒" /> <strong>{nom}</strong> — inclus à partir du plan {LIBELLE_PLAN[requis] || requis}.
       {lecture ? ` ${lecture}` : ""}{" "}
       <Link to="/plans">Voir les plans</Link>
     </p>

@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -418,7 +419,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
             <span>Prix négociable</span>
           </label>
 
-          {err && <p className={styles.formErr}>❌ {err}</p>}
+          {err && <p className={styles.formErr}><Ico e="❌" /> {err}</p>}
         </div>
         <div className={styles.formModalFooter}>
           <button className={styles.btnGhost} onClick={onClose}>Annuler</button>
@@ -569,8 +570,8 @@ export default function ImporterDashboard() {
         </nav>
 
         <div className={styles.sideLinks}>
-          <Link to="/import-export" className={styles.sideLink}>🌍 Page Import/Export</Link>
-          <Link to="/partner-onboarding" className={styles.sideLink}>🚀 Founding Partner Program</Link>
+          <Link to="/import-export" className={styles.sideLink}><Ico e="🌍" /> Page Import/Export</Link>
+          <Link to="/partner-onboarding" className={styles.sideLink}><Ico e="🚀" /> Founding Partner Program</Link>
           <Link to="/vendor/dashboard" className={styles.sideLink}>← Dashboard partenaire</Link>
         </div>
       </aside>
@@ -590,7 +591,7 @@ export default function ImporterDashboard() {
                 {/* Statut de vérification — Founding Partner Program uniquement */}
                 {!user?.isFounder && (!profile || profile.status === "none") ? (
                   <div className={styles.alertBox} style={{ borderColor: "#f59e0b" }}>
-                    <span>⚠️</span>
+                    <span><Ico e="⚠" /></span>
                     <div>
                       <strong>Devenez Founding Partner pour publier en export</strong>
                       <p>La publication d'annonces Import/Export est réservée aux partenaires ayant signé l'Accord Founding Partner VIT AUTO.</p>
@@ -607,7 +608,7 @@ export default function ImporterDashboard() {
                   </div>
                 ) : !user?.isFounder && profile?.status === "rejected" ? (
                   <div className={styles.alertBox} style={{ borderColor: "#ef4444" }}>
-                    <span>❌</span>
+                    <span><Ico e="❌" /></span>
                     <div>
                       <strong>Candidature refusée</strong>
                       {profile.rejectionReason && <p>Motif : {profile.rejectionReason}</p>}
@@ -616,14 +617,14 @@ export default function ImporterDashboard() {
                   </div>
                 ) : profile ? (
                   <div className={styles.verifiedBanner}>
-                    <span className={styles.verifiedIcon}>✅</span>
+                    <span className={styles.verifiedIcon}><Ico e="✅" /></span>
                     <div>
                       <strong>Founding Partner {badgeIcon} {profile.badgeLevel?.toUpperCase()}</strong>
                       <p>Publiez vos annonces import/export — manuellement ou en masse.</p>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
                       <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>+ Nouvelle annonce</button>
-                      <Link to="/partner-fleet-import?type=export" className={styles.btnPrimary}>📦 Importer en masse</Link>
+                      <Link to="/partner-fleet-import?type=export" className={styles.btnPrimary}><Ico e="📦" /> Importer en masse</Link>
                     </div>
                   </div>
                 ) : (
@@ -662,7 +663,7 @@ export default function ImporterDashboard() {
                           } catch { showMsg("Erreur réseau.", "error"); }
                         }}
                       >
-                        📥 Exporter (CSV)
+                        <Ico e="📥" /> Exporter (CSV)
                       </button>
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -692,7 +693,7 @@ export default function ImporterDashboard() {
                         <div key={l._id} className={styles.recentRow}>
                           {l.mainPhoto
                             ? <img src={l.mainPhoto} className={styles.recentThumb} alt={l.title} loading="lazy" decoding="async" />
-                            : <div className={styles.recentThumbEmpty}>🚗</div>
+                            : <div className={styles.recentThumbEmpty}><Ico e="🚗" /></div>
                           }
                           <div className={styles.recentInfo}>
                             <strong>{l.title}</strong>
@@ -718,7 +719,7 @@ export default function ImporterDashboard() {
 
                 {transactions.length === 0 ? (
                   <div className={styles.emptyState}>
-                    <span>📋</span>
+                    <span><Ico e="📋" /></span>
                     <p>Aucune transaction pour l'instant. Lorsque des clients réservent vos véhicules, elles apparaissent ici.</p>
                   </div>
                 ) : (
@@ -735,7 +736,7 @@ export default function ImporterDashboard() {
                           <div className={styles.txRowImg}>
                             {tx.listing?.mainPhoto
                               ? <img src={tx.listing.mainPhoto} alt="" loading="lazy" decoding="async" />
-                              : <span>🚗</span>
+                              : <span><Ico e="🚗" /></span>
                             }
                           </div>
                           <div className={styles.txRowInfo}>
@@ -772,7 +773,7 @@ export default function ImporterDashboard() {
 
                 {!isVerified && (
                   <div className={styles.alertBox} style={{ borderColor: "#f59e0b" }}>
-                    <span>⚠️</span>
+                    <span><Ico e="⚠" /></span>
                     <p>Vous devez être <strong>exportateur vérifié</strong> pour publier des annonces.</p>
                   </div>
                 )}
@@ -790,17 +791,17 @@ export default function ImporterDashboard() {
                       return (
                         <div key={l._id} className={styles.listingCard}>
                           <div className={styles.listingImg}>
-                            {l.mainPhoto ? <img src={l.mainPhoto} alt={l.title} loading="lazy" decoding="async" /> : <span>🚗</span>}
+                            {l.mainPhoto ? <img src={l.mainPhoto} alt={l.title} loading="lazy" decoding="async" /> : <span><Ico e="🚗" /></span>}
                             <span className={styles.listingBadge} style={{ color: st.color, background: st.bg }}>{st.label}</span>
                           </div>
                           <div className={styles.listingBody}>
                             <strong className={styles.listingTitle}>{l.title}</strong>
                             <span className={styles.listingMeta}>{l.make} {l.model} {l.year} · {l.condition}</span>
-                            <span className={styles.listingMeta}>🌍 {l.sourceCountry} · {fmtDate(l.createdAt)}</span>
+                            <span className={styles.listingMeta}><Ico e="🌍" /> {l.sourceCountry} · {fmtDate(l.createdAt)}</span>
                             <span className={styles.listingPrice}>{fmtPrice(l.price, l.currency)}</span>
                             <div className={styles.listingStats}>
-                              <span>👁️ {l.views || 0} vues</span>
-                              <span>💬 {l.inquiries || 0} demandes</span>
+                              <span><Ico e="👁" /> {l.views || 0} vues</span>
+                              <span><Ico e="💬" /> {l.inquiries || 0} demandes</span>
                             </div>
                             {l.adminNote && (
                               <p className={styles.adminNote}>Note admin : {l.adminNote}</p>
@@ -824,7 +825,7 @@ export default function ImporterDashboard() {
                 <h2 className={styles.tabTitle}>Mon profil exportateur</h2>
                 {!profile ? (
                   <div className={styles.emptyState}>
-                    <span>🏢</span>
+                    <span><Ico e="🏢" /></span>
                     <p>Devenez Founding Partner pour activer votre profil Import/Export.</p>
                     <Link to="/partner-onboarding" className={styles.btnPrimary}>Devenir Founding Partner</Link>
                   </div>

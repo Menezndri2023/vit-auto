@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -195,7 +196,7 @@ const ActivitySubmit = () => {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1>🎈 Publier une activité — Activités et Loisirs</h1>
+        <h1><Ico e="🎈" /> Publier une activité — Activités et Loisirs</h1>
         <p>Quad, Surf, Montgolfière, Jetski, Jet privé, Bateau... proposez une sortie réservable par les clients.</p>
       </div>
 
@@ -360,7 +361,7 @@ const ActivitySubmit = () => {
           {photos.length < MAX_PHOTOS && (
             <label className={styles.photoAdd}>
               <input type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />
-              <span className={styles.dropIcon}>📷</span>
+              <span className={styles.dropIcon}><Ico e="📷" /></span>
               <span className={styles.dropTitle}>Ajouter</span>
             </label>
           )}

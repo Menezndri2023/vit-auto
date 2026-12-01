@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useMemo, useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -290,19 +291,19 @@ const DashboardStats = () => {
       {/* ── KPI Row ── */}
       <div className={styles.kpiRow}>
         <div className={styles.kpiCard}>
-          <div className={styles.kpiIcon} style={{ background: "rgba(30, 58, 110,.10)", color: "#1e3a6e" }}>🚗</div>
+          <div className={styles.kpiIcon} style={{ background: "rgba(30, 58, 110,.10)", color: "#1e3a6e" }}><Ico e="🚗" /></div>
           <div className={styles.kpiBody}>
             <span className={styles.kpiValue}>{fmtNum(totalVehicles)}</span>
             <span className={styles.kpiLabel}>Véhicules total</span>
           </div>
           <div className={styles.kpiSub}>
-            <span style={{ color: "#10b981" }}>✅ {approvedCount} publiés</span>
+            <span style={{ color: "#10b981" }}><Ico e="✅" /> {approvedCount} publiés</span>
             {pendingCount > 0 && <span style={{ color: "#f59e0b" }}> · ⏳ {pendingCount} en attente</span>}
           </div>
         </div>
 
         <div className={styles.kpiCard}>
-          <div className={styles.kpiIcon} style={{ background: "rgba(16,185,129,.10)", color: "#10b981" }}>💰</div>
+          <div className={styles.kpiIcon} style={{ background: "rgba(16,185,129,.10)", color: "#10b981" }}><Ico e="💰" /></div>
           <div className={styles.kpiBody}>
             <span className={styles.kpiValue}>{fmtDH(totalRevenue)}</span>
             <span className={styles.kpiLabel}>Revenus sur la période</span>
@@ -311,7 +312,7 @@ const DashboardStats = () => {
         </div>
 
         <div className={styles.kpiCard}>
-          <div className={styles.kpiIcon} style={{ background: "rgba(59,130,246,.10)", color: "#3b82f6" }}>📋</div>
+          <div className={styles.kpiIcon} style={{ background: "rgba(59,130,246,.10)", color: "#3b82f6" }}><Ico e="📋" /></div>
           <div className={styles.kpiBody}>
             <span className={styles.kpiValue}>{fmtNum(totalBks)}</span>
             <span className={styles.kpiLabel}>Réservations</span>
@@ -324,7 +325,7 @@ const DashboardStats = () => {
         </div>
 
         <div className={`${styles.kpiCard} ${conversionRate >= 60 ? styles.kpiGood : conversionRate >= 30 ? styles.kpiWarn : styles.kpiDanger}`}>
-          <div className={styles.kpiIcon} style={{ background: "rgba(245,158,11,.10)", color: "#f59e0b" }}>🎯</div>
+          <div className={styles.kpiIcon} style={{ background: "rgba(245,158,11,.10)", color: "#f59e0b" }}><Ico e="🎯" /></div>
           <div className={styles.kpiBody}>
             <span className={styles.kpiValue}>{conversionRate} %</span>
             <span className={styles.kpiLabel}>Taux de conversion</span>
@@ -365,7 +366,7 @@ const DashboardStats = () => {
       {/* ── Top véhicules ── */}
       <div className={styles.topCard}>
         <div className={styles.chartHeader}>
-          <h3>🏆 Top véhicules</h3>
+          <h3><Ico e="🏆" /> Top véhicules</h3>
           <span className={styles.chartSub}>classés par revenu généré</span>
         </div>
         <TopVehicles vehicles={allVehicles} bookings={periodBks} isAdmin={isAdmin} fmt={fmtDH} />
@@ -374,28 +375,28 @@ const DashboardStats = () => {
       {/* ── Métriques avancées ── */}
       <div className={styles.metricsGrid}>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}>📅</span>
+          <span className={styles.metricIcon}><Ico e="📅" /></span>
           <div>
             <span className={styles.metricVal}>{fmtNum(completedBks.length)}</span>
             <span className={styles.metricLbl}>Réservations terminées</span>
           </div>
         </div>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}>⚡</span>
+          <span className={styles.metricIcon}><Ico e="⚡" /></span>
           <div>
             <span className={styles.metricVal}>{fmtNum(activeBks.length)}</span>
             <span className={styles.metricLbl}>En cours actuellement</span>
           </div>
         </div>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}>❌</span>
+          <span className={styles.metricIcon}><Ico e="❌" /></span>
           <div>
             <span className={styles.metricVal}>{fmtNum(cancelledBks.length)}</span>
             <span className={styles.metricLbl}>Annulations</span>
           </div>
         </div>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}>📦</span>
+          <span className={styles.metricIcon}><Ico e="📦" /></span>
           <div>
             <span className={styles.metricVal}>{fmtNum(approvedCount)}</span>
             <span className={styles.metricLbl}>Annonces actives</span>
@@ -409,7 +410,7 @@ const DashboardStats = () => {
           </div>
         </div>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}>🎯</span>
+          <span className={styles.metricIcon}><Ico e="🎯" /></span>
           <div>
             <span className={styles.metricVal}>{conversionRate} %</span>
             <span className={styles.metricLbl}>Taux de conversion</span>
@@ -426,7 +427,7 @@ const DashboardStats = () => {
               <span>Gérer les commandes</span>
             </Link>
             <Link to="/vendor/publish" className={styles.quickLink}>
-              <span>📦</span>
+              <span><Ico e="📦" /></span>
               <span>Mes publications</span>
             </Link>
             <Link to="/vendor" className={styles.quickLink}>
@@ -437,12 +438,12 @@ const DashboardStats = () => {
         )}
         {isAdmin && (
           <Link to="/admin" className={styles.quickLink}>
-            <span>⚙️</span>
+            <span><Ico e="⚙️" /></span>
             <span>Panneau admin</span>
           </Link>
         )}
         <Link to="/catalogue" className={styles.quickLink}>
-          <span>🔍</span>
+          <span><Ico e="🔍" /></span>
           <span>Voir le catalogue</span>
         </Link>
       </div>

@@ -24,7 +24,7 @@ export default {
     es: "Contratos digitales, identidades verificadas, pago seguro, entrega GPS: lo que distingue a VIT AUTO de un anuncio clasificado.",
     zh: "电子合同、身份认证、安全支付、GPS 配送：VIT AUTO 与普通分类广告的区别所在。",
   },
-  "pourquoi.badge": { fr: "🚗 LA PLATEFORME AUTOMOBILE DU MAROC", en: "🚗 MOROCCO'S AUTOMOTIVE PLATFORM", ar: "🚗 منصة السيارات في المغرب", es: "🚗 LA PLATAFORMA AUTOMOVILÍSTICA DE MARRUECOS", zh: "🚗 摩洛哥汽车平台" },
+  "pourquoi.badge": { fr: "LA PLATEFORME AUTOMOBILE DU MAROC", en: "MOROCCO'S AUTOMOTIVE PLATFORM", ar: "منصة السيارات في المغرب", es: "LA PLATAFORMA AUTOMOVILÍSTICA DE MARRUECOS", zh: "摩洛哥汽车平台" },
   "pourquoi.h1": { fr: "Pourquoi choisir VIT AUTO ?", en: "Why choose VIT AUTO?", ar: "لماذا تختار VIT AUTO؟", es: "¿Por qué elegir VIT AUTO?", zh: "为什么选择 VIT AUTO？" },
   "pourquoi.heroDesc1": { fr: "Location, vente, import depuis la Chine ou Dubaï, chauffeur, assurance —", en: "Rental, sales, import from China or Dubai, chauffeur, insurance —", ar: "تأجير وبيع واستيراد من الصين أو دبي وسائق وتأمين —", es: "Alquiler, venta, importación desde China o Dubái, chófer, seguro —", zh: "租赁、销售、自中国或迪拜进口、司机、保险——" },
   "pourquoi.heroDescStrong": { fr: " tout sur une seule plateforme", en: " all on a single platform", ar: " كل ذلك على منصة واحدة", es: " todo en una sola plataforma", zh: "全部集中于一个平台" },

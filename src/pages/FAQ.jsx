@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -121,16 +122,16 @@ export default function FAQ() {
         display: "flex", gap: 20, flexWrap: "wrap", justifyContent: "center",
       }}>
         <Link to="/cgu" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          📄 {t("footer.shortCgu")}
+          <Ico e="📄" /> {t("footer.shortCgu")}
         </Link>
         <Link to="/privacy" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🔒 {t("footer.shortPrivacy")}
+          <Ico e="🔒" /> {t("footer.shortPrivacy")}
         </Link>
         <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          ✉️ contact@vit-auto.com
+          <Ico e="✉️" /> contact@vit-auto.com
         </a>
         <a href="tel:+212607742672" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          📞 +212 6 07 74 26 72
+          <Ico e="📞" /> +212 6 07 74 26 72
         </a>
       </div>
     </div>

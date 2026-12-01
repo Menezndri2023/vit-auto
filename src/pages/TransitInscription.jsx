@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useState } from "react";
 import { Ship } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -62,7 +63,7 @@ export default function TransitInscription() {
           </div>
         )}
 
-        {etat === "fait" && <p>✅ Compte créé. Redirection vers la connexion…</p>}
+        {etat === "fait" && <p><Ico e="✅" /> Compte créé. Redirection vers la connexion…</p>}
 
         {etat === "pret" && (
           <form className={styles.form} onSubmit={envoyer}>

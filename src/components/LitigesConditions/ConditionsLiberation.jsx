@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import styles from "./LitigesConditions.module.css";
@@ -76,7 +77,7 @@ export default function ConditionsLiberation({ txId, role, onChange }) {
 
   return (
     <section className={styles.bloc} aria-labelledby="titre-conditions">
-      <h3 id="titre-conditions" className={styles.titre}>📜 Conditions de livraison et de réclamation</h3>
+      <h3 id="titre-conditions" className={styles.titre}><Ico e="📜" /> Conditions de livraison et de réclamation</h3>
       <p className={styles.note}>
         Règlement direct : ces conditions encadrent la livraison, la conformité et les réclamations entre l'acheteur et le vendeur.
         Elles doivent être acceptées par les deux parties avant que l'acheteur puisse déclarer son règlement ; toute

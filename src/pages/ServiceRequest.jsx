@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -258,7 +259,7 @@ export default function ServiceRequest() {
                                   URL.revokeObjectURL(url);
                                 }}
                               >
-                                📥 Reçu
+                                <Ico e="📥" /> Reçu
                               </button>
                             )}
                           </div>

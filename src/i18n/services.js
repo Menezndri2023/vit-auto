@@ -15,7 +15,7 @@ export default {
     es: "Seguro, financiación, transporte, inspección, garantía mecánica: los servicios de VIT AUTO que acompañan tu alquiler, compra o importación.",
     zh: "保险、融资、运输、验车、机械质保：VIT AUTO 为您的租赁、购车或进口提供全程服务。",
   },
-  "svc.heroBadge": { fr: "🚗 NOS SERVICES AU MAROC", en: "🚗 OUR SERVICES IN MOROCCO", ar: "🚗 خدماتنا في المغرب", es: "🚗 NUESTROS SERVICIOS EN MARRUECOS", zh: "🚗 我们在摩洛哥的服务" },
+  "svc.heroBadge": { fr: "NOS SERVICES AU MAROC", en: "OUR SERVICES IN MOROCCO", ar: "خدماتنا في المغرب", es: "NUESTROS SERVICIOS EN MARRUECOS", zh: "我们在摩洛哥的服务" },
   "svc.heroTitle1": { fr: "La passerelle automobile", en: "The automotive gateway", ar: "الجسر الدولي للسيارات", es: "La pasarela automotriz", zh: "汽车桥梁" },
   "svc.heroTitle2": { fr: "au Maroc, et au-delà", en: "in Morocco, and beyond", ar: "في المغرب وما بعده", es: "en Marruecos, y más allá", zh: "立足摩洛哥，连接世界" },
   "svc.heroDesc": {
@@ -29,7 +29,7 @@ export default {
   "svc.countriesLabel": { fr: "Au Maroc, en France, et chez nos exportateurs :", en: "In Morocco, France, and with our exporters:", ar: "في المغرب وفرنسا ولدى مصدّرينا:", es: "En Marruecos, en Francia y con nuestros exportadores:", zh: "覆盖摩洛哥、法国及我们的出口合作方：" },
 
   // ─── Grille de services ───────────────────────────────────────────────────
-  "svc.sectionTag":   { fr: "🚀 NOS OFFRES", en: "🚀 OUR OFFERS", ar: "🚀 عروضنا", es: "🚀 NUESTRAS OFERTAS", zh: "🚀 我们的服务" },
+  "svc.sectionTag":   { fr: "NOS OFFRES", en: "OUR OFFERS", ar: "عروضنا", es: "NUESTRAS OFERTAS", zh: "我们的服务" },
   "svc.sectionTitle": { fr: "Tous vos services automobiles, une seule plateforme", en: "All your automotive services, one platform", ar: "كل خدماتك للسيارات على منصة واحدة", es: "Todos tus servicios automovilísticos, una sola plataforma", zh: "所有汽车服务，一个平台" },
   "svc.sectionDesc": {
     fr: "Location, vente, chauffeur privé et import depuis l'Asie ou le Moyen-Orient — tout en un, au Maroc.",
@@ -213,7 +213,7 @@ export default {
 
 
   // ─── Comment ça fonctionne ────────────────────────────────────────────────
-  "svc.howTag":   { fr: "⚡ PROCESSUS", en: "⚡ PROCESS", ar: "⚡ آلية العمل", es: "⚡ PROCESO", zh: "⚡ 流程" },
+  "svc.howTag":   { fr: "PROCESSUS", en: "PROCESS", ar: "آلية العمل", es: "PROCESO", zh: "流程" },
   "svc.howTitle": { fr: "Comment ça fonctionne ?", en: "How does it work?", ar: "كيف تعمل المنصة؟", es: "¿Cómo funciona?", zh: "如何运作？" },
   "svc.howDesc":  { fr: "Réservez un véhicule ou publiez une annonce en quelques minutes.", en: "Book a vehicle or publish a listing in minutes.", ar: "احجز مركبة أو انشر إعلاناً في دقائق.", es: "Reserva un vehículo o publica un anuncio en minutos.", zh: "几分钟内完成预订或发布车源。" },
   "svc.step1.desc": { fr: "Filtrez par ville, type, état (neuf/occasion) et budget depuis la barre de recherche.", en: "Filter by city, type, condition (new/used) and budget from the search bar.", ar: "صفِّ حسب المدينة والنوع والحالة (جديدة/مستعملة) والميزانية من شريط البحث.", es: "Filtra por ciudad, tipo, estado (nuevo/usado) y presupuesto desde la barra de búsqueda.", zh: "在搜索栏按城市、类型、车况（全新/二手）和预算筛选。" },

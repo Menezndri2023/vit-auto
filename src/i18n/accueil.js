@@ -78,7 +78,7 @@ export default {
   "home.partnersSub":     { fr: "Les professionnels les plus actifs sur VIT AUTO.", en: "The most active professionals on VIT AUTO.", ar: "أكثر المحترفين نشاطاً على VIT AUTO.", es: "Los profesionales más activos en VIT AUTO.", zh: "VIT AUTO 上最活跃的专业商家。" },
 
   // ─── Pourquoi VIT AUTO (section d'accueil) ────────────────────────────────
-  "why.tag":    { fr: "⭐ POURQUOI VIT AUTO",   en: "⭐ WHY VIT AUTO",        ar: "⭐ لماذا VIT AUTO",      es: "⭐ POR QUÉ VIT AUTO",     zh: "⭐ 为什么选择 VIT AUTO" },
+  "why.tag":    { fr: "POURQUOI VIT AUTO",   en: "WHY VIT AUTO",        ar: "لماذا VIT AUTO",      es: "POR QUÉ VIT AUTO",     zh: "为什么选择 VIT AUTO" },
   "why.title1": { fr: "La passerelle automobile", en: "The automotive gateway", ar: "الجسر الدولي للسيارات", es: "La pasarela automotriz", zh: "汽车桥梁" },
   "why.title2": { fr: "au Maroc, et au-delà", en: "in Morocco, and beyond", ar: "في المغرب وما بعده", es: "en Marruecos, y más allá", zh: "立足摩洛哥，连接世界" },
   "why.sub": {
@@ -147,7 +147,7 @@ export default {
   "why.s4.desc":  { fr: "Contrat digital, support 7j/7", en: "Digital contract, support 7 days a week", ar: "عقد رقمي ودعم طوال أيام الأسبوع", es: "Contrato digital, soporte los 7 días", zh: "电子合同，全周客服支持" },
 
   // ─── Sécurité & Confiance (section d'accueil) ─────────────────────────────
-  "trust.tag":    { fr: "🛡️ SÉCURITÉ & CONFIANCE", en: "🛡️ SECURITY & TRUST", ar: "🛡️ الأمان والثقة", es: "🛡️ SEGURIDAD Y CONFIANZA", zh: "🛡️ 安全与信任" },
+  "trust.tag":    { fr: "SÉCURITÉ & CONFIANCE", en: "SECURITY & TRUST", ar: "الأمان والثقة", es: "SEGURIDAD Y CONFIANZA", zh: "安全与信任" },
   "trust.title1": { fr: "Vous êtes entre de", en: "You are in", ar: "أنت في", es: "Estás en", zh: "您可以" },
   "trust.title2": { fr: "bonnes mains", en: "good hands", ar: "أيدٍ أمينة", es: "buenas manos", zh: "完全放心" },
   "trust.sub": {
@@ -197,8 +197,8 @@ export default {
   "trust.certHosting":    { fr: "Hébergeurs",     en: "Hosting",        ar: "الاستضافة",    es: "Alojamiento",     zh: "托管服务" },
 
   // ─── Bannière partenaire (accueil) ────────────────────────────────────────
-  "vendor.tagPartner": { fr: "🚀 ESPACE PARTENAIRE", en: "🚀 PARTNER SPACE", ar: "🚀 فضاء الشريك", es: "🚀 ESPACIO DE SOCIO", zh: "🚀 合作伙伴空间" },
-  "vendor.tagVisitor": { fr: "🤝 DEVENEZ PARTENAIRE", en: "🤝 BECOME A PARTNER", ar: "🤝 كن شريكاً", es: "🤝 SÉ NUESTRO SOCIO", zh: "🤝 成为合作伙伴" },
+  "vendor.tagPartner": { fr: "ESPACE PARTENAIRE", en: "PARTNER SPACE", ar: "فضاء الشريك", es: "ESPACIO DE SOCIO", zh: "合作伙伴空间" },
+  "vendor.tagVisitor": { fr: "DEVENEZ PARTENAIRE", en: "BECOME A PARTNER", ar: "كن شريكاً", es: "SÉ NUESTRO SOCIO", zh: "成为合作伙伴" },
   "vendor.titlePartner": { fr: "Publiez votre prochain véhicule", en: "Publish your next vehicle", ar: "انشر مركبتك التالية", es: "Publica tu próximo vehículo", zh: "发布您的下一辆车" },
   "vendor.titleVisitor": { fr: "Vendez ou importez à l'international", en: "Sell or import internationally", ar: "بِع أو استورد دولياً", es: "Vende o importa a nivel internacional", zh: "面向国际销售或进口" },
   "vendor.descPartner": {
@@ -225,7 +225,7 @@ export default {
   "vendor.statValidationSub":{ fr: "annonce en ligne",     en: "listing goes live", ar: "الإعلان على الإنترنت", es: "anuncio en línea", zh: "车源上线" },
 
   // ─── Appel à l'action final (accueil) ─────────────────────────────────────
-  "routecta.badge":  { fr: "🌍 MARCHÉ AUTOMOBILE MONDIAL", en: "🌍 GLOBAL CAR MARKET", ar: "🌍 سوق السيارات العالمي", es: "🌍 MERCADO AUTOMOTRIZ MUNDIAL", zh: "🌍 全球汽车市场" },
+  "routecta.badge":  { fr: "MARCHÉ AUTOMOBILE MONDIAL", en: "GLOBAL CAR MARKET", ar: "سوق السيارات العالمي", es: "MERCADO AUTOMOTRIZ MUNDIAL", zh: "全球汽车市场" },
   "routecta.title1": { fr: "Votre véhicule, depuis n'importe", en: "Your vehicle, from any", ar: "مركبتك، من أي", es: "Tu vehículo, desde cualquier", zh: "您的座驾，来自" },
   "routecta.title2": { fr: "quel pays du monde", en: "country in the world", ar: "بلد في العالم", es: "país del mundo", zh: "世界任何国家" },
   "routecta.desc": {

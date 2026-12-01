@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { COMPANY, COMPANY_ADDRESS_EN } from "../constants/company";
@@ -58,7 +59,7 @@ export default function FoundingPartnerLegal() {
           display: "inline-block", background: "rgba(255,77,45,.18)", color: "#ff8060",
           fontSize: "0.72rem", fontWeight: 800, padding: "4px 14px",
           borderRadius: 999, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16,
-        }}>🌟 FOUNDING PARTNER PROGRAM — LEGAL FRAMEWORK</span>
+        }}><Ico e="🌟" /> FOUNDING PARTNER PROGRAM — LEGAL FRAMEWORK</span>
         <h1 style={{ margin: "0 0 10px", fontSize: "clamp(1.5rem,2.5vw,2rem)", fontWeight: 900 }}>
           Legal Documents
         </h1>

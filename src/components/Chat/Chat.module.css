@@ -357,7 +357,7 @@
   max-height: 80px;
   line-height: 1.4;
 }
-.input:focus { border-color: #2563eb; }
+.input:focus { border-color: var(--c-brand, #0f1b3f); }
 
 .sendBtn {
   width: 38px;
@@ -375,7 +375,7 @@
   align-self: flex-end;
   transition: background 0.2s;
 }
-.sendBtn:hover:not(:disabled) { background: #1d4ed8; }
+.sendBtn:hover:not(:disabled) { background: var(--c-primary-dark, #e03519); }
 .sendBtn:disabled { background: #94a3b8; cursor: not-allowed; }
 
 /* ── Loading ── */

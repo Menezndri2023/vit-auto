@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useParams, useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useVehicles } from "../context/VehicleContext";
@@ -811,7 +812,7 @@ export default function Booking() {
     return (
       <div className={styles.page}>
         <div className={styles.emptyState}>
-          <span>🚗</span>
+          <span><Ico e="🚗" /></span>
           <h2>{t("booking.vehicleNotFoundTitle")}</h2>
           <p>{t("booking.vehicleNotFoundDesc")}</p>
           <button className={styles.primaryBtn} onClick={() => navigate("/catalogue")}>{t("booking.backToCatalogue")}</button>
@@ -888,7 +889,7 @@ export default function Booking() {
             {showDocumentStep && (
               <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "12px 14px", marginBottom: 18 }}>
                 <div style={{ fontWeight: 800, fontSize: ".88rem", color: "#0f1b3f", marginBottom: 6 }}>
-                  🪪 Documents à préparer pour cette réservation
+                  <Ico e="🪪" /> Documents à préparer pour cette réservation
                 </div>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".83rem", color: "#475569", lineHeight: 1.7 }}>
                   <li>
@@ -1018,7 +1019,7 @@ export default function Booking() {
                     className={`${styles.pickupCard} ${pickupMethod === "retrait" ? styles.pickupCardActive : ""}`}
                     onClick={() => setPickupMethod("retrait")}
                   >
-                    <span>🏢</span>
+                    <span><Ico e="🏢" /></span>
                     <div>
                       <strong>{t("booking.pickupAgencyLabel")}</strong>
                       <span>{t("booking.pickupAgencyFreeDesc", { address: agencyFull || t("booking.addressAfterConfirmation") })}</span>
@@ -1029,7 +1030,7 @@ export default function Booking() {
                     className={`${styles.pickupCard} ${pickupMethod === "livraison" ? styles.pickupCardActive : ""}`}
                     onClick={() => setPickupMethod("livraison")}
                   >
-                    <span>🚚</span>
+                    <span><Ico e="🚚" /></span>
                     <div>
                       <strong>{t("booking.pickupDeliveryLabel")}</strong>
                       <span>{t("booking.pickupDeliveryDesc")}</span>
@@ -1053,7 +1054,7 @@ export default function Booking() {
                         {t("booking.chooseOnMap")}
                       </button>
                     </div>
-                    {gpsError && <p className={styles.errorMsg}>⚠️ {gpsError}</p>}
+                    {gpsError && <p className={styles.errorMsg}><Ico e="⚠" /> {gpsError}</p>}
                     <input
                       type="text"
                       className={styles.input}
@@ -1099,7 +1100,7 @@ export default function Booking() {
 
                 {pickupMethod === "retrait" && agencyFull && (
                   <div className={styles.agencyCard}>
-                    <span>📍</span>
+                    <span><Ico e="📍" /></span>
                     <div>
                       <strong>{agencyName}</strong>
                       <span>{agencyFull}</span>
@@ -1389,14 +1390,14 @@ export default function Booking() {
                           onChange={(e) => readImageFile(e.target.files?.[0], setIdFrontImage)} />
                         {idFrontImage
                           ? <img src={idFrontImage} alt="" style={{ maxHeight: 90, borderRadius: 8 }} />
-                          : <span>📄 {t("booking.uploadIdFront")}</span>}
+                          : <span><Ico e="📄" /> {t("booking.uploadIdFront")}</span>}
                       </label>
                       <label style={{ flex: 1, cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
                         <input type="file" accept="image/*" capture="environment" style={{ display: "none" }}
                           onChange={(e) => readImageFile(e.target.files?.[0], setIdBackImage)} />
                         {idBackImage
                           ? <img src={idBackImage} alt="" style={{ maxHeight: 90, borderRadius: 8 }} />
-                          : <span>📄 {t("booking.uploadIdBackOptional")}</span>}
+                          : <span><Ico e="📄" /> {t("booking.uploadIdBackOptional")}</span>}
                       </label>
                     </div>
                   </>
@@ -1407,7 +1408,7 @@ export default function Booking() {
                     <h3 className={styles.sectionTitle} style={{ marginTop: 16 }}>{t("booking.licenseDocTitle")}</h3>
                     {licenseExpired && (
                       <p style={{ background: "#fef3c7", border: "1px solid #fde68a", color: "#92400e", borderRadius: 8, padding: "8px 10px", fontSize: ".82rem", margin: "0 0 10px" }}>
-                        ⚠️ Le permis enregistré sur votre profil a expiré — joignez un permis en cours de validité pour cette réservation.
+                        <Ico e="⚠" /> Le permis enregistré sur votre profil a expiré — joignez un permis en cours de validité pour cette réservation.
                       </p>
                     )}
                     <div className={styles.row}>
@@ -1416,20 +1417,20 @@ export default function Booking() {
                           onChange={(e) => readImageFile(e.target.files?.[0], setLicenseFrontImage)} />
                         {licenseFrontImage
                           ? <img src={licenseFrontImage} alt="" style={{ maxHeight: 90, borderRadius: 8 }} />
-                          : <span>🪪 {t("booking.uploadLicenseFront")}</span>}
+                          : <span><Ico e="🪪" /> {t("booking.uploadLicenseFront")}</span>}
                       </label>
                       <label style={{ flex: 1, cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
                         <input type="file" accept="image/*" capture="environment" style={{ display: "none" }}
                           onChange={(e) => readImageFile(e.target.files?.[0], setLicenseBackImage)} />
                         {licenseBackImage
                           ? <img src={licenseBackImage} alt="" style={{ maxHeight: 90, borderRadius: 8 }} />
-                          : <span>🪪 {t("booking.uploadLicenseBackOptional")}</span>}
+                          : <span><Ico e="🪪" /> {t("booking.uploadLicenseBackOptional")}</span>}
                       </label>
                     </div>
                   </>
                 )}
 
-                {docError && <p className={styles.errorMsg}>⚠️ {docError}</p>}
+                {docError && <p className={styles.errorMsg}><Ico e="⚠" /> {docError}</p>}
                 <p className={styles.optionsNote}>{t("booking.documentsPrivacyNote")}</p>
               </div>
             )}

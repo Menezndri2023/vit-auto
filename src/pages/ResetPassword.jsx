@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
@@ -23,7 +24,7 @@ const ResetPassword = () => {
       <div className={styles.page}>
         <div className={styles.card}>
           <div className={styles.statut}>
-            <div className={styles.statutIcone}>⚠️</div>
+            <div className={styles.statutIcone}><Ico e="⚠" /></div>
             <h1 className={styles.statutTitre}>Lien invalide</h1>
             <p className={styles.statutTexte}>
               Ce lien est incomplet ou corrompu. Recommencez la procédure depuis la page de connexion.
@@ -67,7 +68,7 @@ const ResetPassword = () => {
       <div className={styles.card}>
         {success ? (
           <div className={styles.statut}>
-            <div className={styles.statutIcone}>✅</div>
+            <div className={styles.statutIcone}><Ico e="✅" /></div>
             <h1 className={styles.statutTitre}>Mot de passe modifié !</h1>
             <p className={styles.statutTexte}>
               Votre mot de passe a été réinitialisé. Redirection vers la connexion…

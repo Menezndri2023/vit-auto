@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useState, useCallback } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -85,7 +86,7 @@ export default function Loyalty() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1>🎁 Programme de fidélité</h1>
+        <h1><Ico e="🎁" /> Programme de fidélité</h1>
         <p>Cumulez des points à chaque commande et échangez-les contre des réductions.</p>
       </div>
 
@@ -129,14 +130,14 @@ export default function Loyalty() {
             </div>
           </div>
         ) : (
-          <div className={styles.progressLabel}>🏆 Vous avez atteint le palier le plus élevé !</div>
+          <div className={styles.progressLabel}><Ico e="🏆" /> Vous avez atteint le palier le plus élevé !</div>
         )}
       </div>
 
       {user?.referralCode && (
         <div className={styles.statusCard}>
           <div className={styles.progressLabel} style={{ marginBottom: 10 }}>
-            🎁 Parrainez un ami — 500 points offerts dès sa première réservation terminée
+            <Ico e="🎁" /> Parrainez un ami — 500 points offerts dès sa première réservation terminée
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
             <code style={{ background: "#f1f5f9", padding: "8px 14px", borderRadius: 8, fontWeight: 700, letterSpacing: 1 }}>
@@ -150,7 +151,7 @@ export default function Loyalty() {
               }}
               style={{ background: "#0f1b3f", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontWeight: 700, cursor: "pointer" }}
             >
-              📋 Copier le lien de parrainage
+              <Ico e="📋" /> Copier le lien de parrainage
             </button>
           </div>
         </div>

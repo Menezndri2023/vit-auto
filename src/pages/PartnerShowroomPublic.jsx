@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import VehicleCard from "../components/VehicleCard/VehicleCard";
@@ -167,17 +168,17 @@ export default function PartnerShowroomPublic() {
         <div style={{ position:"absolute", top:16, right:16, display:"flex", gap:8 }}>
           {showroom.partnerInfo?.isFounder && (
             <span style={{ background:"linear-gradient(135deg,#d97706,#f59e0b)", color:"#fff", padding:"5px 12px", borderRadius:999, fontSize:".75rem", fontWeight:800 }}>
-              👑 FOUNDING PARTNER
+              <Ico e="👑" /> FOUNDING PARTNER
             </span>
           )}
           {trust.verifiedDocs && (
             <span style={{ background:"#059669", color:"#fff", padding:"5px 12px", borderRadius:999, fontSize:".75rem", fontWeight:800 }}>
-              ✅ VERIFIED
+              <Ico e="✅" /> VERIFIED
             </span>
           )}
           {trust.overall >= 85 && (
             <span style={{ background:"linear-gradient(135deg,#1e3a6e,#33508f)", color:"#fff", padding:"5px 12px", borderRadius:999, fontSize:".75rem", fontWeight:800 }}>
-              🏆 PREMIUM EXPORTER
+              <Ico e="🏆" /> PREMIUM EXPORTER
             </span>
           )}
         </div>
@@ -204,7 +205,7 @@ export default function PartnerShowroomPublic() {
                 </p>
               )}
               <div style={{ display:"flex", gap:14, marginTop:6, flexWrap:"wrap" }}>
-                {showroom.city && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}>📍 {showroom.city}, {showroom.country}</span>}
+                {showroom.city && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}><Ico e="📍" /> {showroom.city}, {showroom.country}</span>}
                 {showroom.foundedYear && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}>🗓 Depuis {showroom.foundedYear}</span>}
               </div>
             </div>
@@ -235,7 +236,7 @@ export default function PartnerShowroomPublic() {
             <div>
               {partnerVehicles.length === 0 ? (
                 <div style={{ textAlign:"center", padding:"48px 0", color:"#94a3b8" }}>
-                  <div style={{ fontSize:"2.5rem", marginBottom:12 }}>🚗</div>
+                  <div style={{ fontSize:"2.5rem", marginBottom:12 }}><Ico e="🚗" /></div>
                   <p>Aucun véhicule disponible pour le moment.</p>
                 </div>
               ) : (
@@ -295,7 +296,7 @@ export default function PartnerShowroomPublic() {
                   <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
                     {showroom.exportCountries.map((c) => (
                       <span key={c} style={{ background:"#eff6ff", color:"#1d4ed8", borderRadius:8, padding:"5px 12px", fontSize:".82rem", fontWeight:600 }}>
-                        🌍 {c}
+                        <Ico e="🌍" /> {c}
                       </span>
                     ))}
                   </div>
@@ -361,12 +362,12 @@ export default function PartnerShowroomPublic() {
                 <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
                   <a href={`tel:${getCustomerServiceContact(showroom.partnerInfo?.country).tel}`}
                     style={{ display:"flex", alignItems:"center", gap:10, background:"#fff1ee", color:"#ff4d2d", border:"1.5px solid #ffd4c7", borderRadius:10, padding:"12px 16px", textDecoration:"none", fontWeight:700, fontSize:".88rem" }}>
-                    <span style={{ fontSize:"1.3rem" }}>📞</span> Appeler le service client VIT AUTO
+                    <span style={{ fontSize:"1.3rem" }}><Ico e="📞" /></span> Appeler le service client VIT AUTO
                   </a>
                   {showroom.partnerId && (
                     <Link to={`/partner/${showroom.partnerId}`}
                       style={{ display:"flex", alignItems:"center", gap:10, background:"#eff6ff", color:"#1d4ed8", border:"1.5px solid #bfdbfe", borderRadius:10, padding:"12px 16px", textDecoration:"none", fontWeight:700, fontSize:".88rem" }}>
-                      <span style={{ fontSize:"1.3rem" }}>👤</span> Voir le profil du partenaire
+                      <span style={{ fontSize:"1.3rem" }}><Ico e="👤" /></span> Voir le profil du partenaire
                     </Link>
                   )}
                 </div>
@@ -388,7 +389,7 @@ export default function PartnerShowroomPublic() {
         <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
           {/* Trust Score */}
           <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:16, padding:20 }}>
-            <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}>⭐ Score de confiance</h4>
+            <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="⭐" /> Score de confiance</h4>
             <div style={{ display:"flex", alignItems:"center", gap:14 }}>
               <ScoreDonut score={trust.overall || 0} />
               <div style={{ flex:1, display:"flex", flexDirection:"column", gap:8 }}>
@@ -422,7 +423,7 @@ export default function PartnerShowroomPublic() {
           {/* Photos */}
           {showroom.photos?.length > 0 && (
             <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:16, padding:20 }}>
-              <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}>📸 Photos</h4>
+              <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="📸" /> Photos</h4>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
                 {showroom.photos.slice(0, 4).map((p, i) => (
                   <div key={i} style={{ borderRadius:8, overflow:"hidden", aspectRatio:"4/3", background:"#f8fafc" }}>
@@ -439,10 +440,10 @@ export default function PartnerShowroomPublic() {
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
               <a href={`tel:${getCustomerServiceContact(showroom.partnerInfo?.country).tel}`}
                 style={{ background:"#ff4d2d", color:"#fff", textDecoration:"none", padding:"11px 16px", borderRadius:10, fontWeight:700, fontSize:".85rem", textAlign:"center" }}>
-                📞 Appeler le service client
+                <Ico e="📞" /> Appeler le service client
               </a>
               <Link to="/import-export" style={{ background:"rgba(255,77,45,.25)", color:"#ff8060", textDecoration:"none", padding:"11px 16px", borderRadius:10, fontWeight:700, fontSize:".85rem", textAlign:"center", border:"1px solid rgba(255,77,45,.3)" }}>
-                📦 Demander un import
+                <Ico e="📦" /> Demander un import
               </Link>
             </div>
           </div>

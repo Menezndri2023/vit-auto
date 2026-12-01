@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useCallback, useEffect } from "react";
 import Drapeau from "../components/Drapeau/Drapeau";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -63,7 +64,7 @@ const ZONES = [
    Silver/Gold/Platinum/Executive sont des noms commerciaux : ils ne se
    traduisent pas, leur contenu si.
 
-   ⚠️ Ces montants étaient les SEULS du site libellés en euros, figés et non
+   ⚠ Ces montants étaient les SEULS du site libellés en euros, figés et non
    convertis — un client ivoirien voyait des FCFA partout et « 399 € » ici.
    Ils passent par fmtUSD comme le reste et suivent la devise du visiteur.
 
@@ -194,7 +195,7 @@ function RequestModal({ defaultPack, prefill = null, onClose }) {
 
         {done ? (
           <div className={styles.modalSuccess}>
-            <div className={styles.modalSuccessIcon}>✅</div>
+            <div className={styles.modalSuccessIcon}><Ico e="✅" /></div>
             <h3>{t("ie.sent")}</h3>
             <p>{t("ie.sentDesc")} <strong>{form.email}</strong>.</p>
             {dossier
@@ -304,7 +305,7 @@ function RequestModal({ defaultPack, prefill = null, onClose }) {
                 <textarea rows={3} value={form.message} onChange={(e) => set("message", e.target.value)} placeholder={t("ie.needPh")} />
               </label>
 
-              {error && <p className={styles.formError}>❌ {error}</p>}
+              {error && <p className={styles.formError}><Ico e="❌" /> {error}</p>}
 
               <button type="submit" className={styles.primaryBtn} disabled={sending}>
                 {sending ? t("ie.sending") : t("ie.submit")}
@@ -616,7 +617,7 @@ const ImportExport = () => {
         <div className={styles.econGrid}>
           <div className={styles.econCard}>
             <div className={styles.econCardHeader}>
-              <span className={styles.econIcon}>🧾</span>
+              <span className={styles.econIcon}><Ico e="🧾" /></span>
               <h3>{t("ie.impWhatYouPay")}</h3>
             </div>
             <ul style={{ margin: 0, padding: "0 0 0 18px", color: "#475569", fontSize: ".9rem", lineHeight: 1.7 }}>
@@ -723,7 +724,7 @@ const ImportExport = () => {
         {/* La commission, à la charge du vendeur */}
         <div className={styles.econCard} style={{ marginTop: 32, maxWidth: 640, marginInline: "auto" }}>
           <div className={styles.econCardHeader}>
-            <span className={styles.econIcon}>📊</span>
+            <span className={styles.econIcon}><Ico e="📊" /></span>
             <h3>{t("ie.expCommTitle")}</h3>
           </div>
           <table className={styles.econTable}>

@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
@@ -59,12 +60,12 @@ const EmailBanner = ({ email }) => {
       position: "relative",
     }}>
       <span style={{ color: "#78350f" }}>
-        📧 <strong>Vérifiez votre e-mail</strong> — Un lien de confirmation a été envoyé à{" "}
+        <Ico e="📧" /> <strong>Vérifiez votre e-mail</strong> — Un lien de confirmation a été envoyé à{" "}
         <strong>{email}</strong>. Votre accès est limité jusqu'à la vérification.
       </span>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         {sent ? (
-          <span style={{ color: "#10b981", fontWeight: 700 }}>✅ Lien renvoyé !</span>
+          <span style={{ color: "#10b981", fontWeight: 700 }}><Ico e="✅" /> Lien renvoyé !</span>
         ) : (
           <button onClick={resend} disabled={sending}
             style={{ padding: "5px 14px", borderRadius: 8, border: "none", cursor: "pointer",

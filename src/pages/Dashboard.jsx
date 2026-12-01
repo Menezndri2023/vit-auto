@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useMemo, useState, useEffect, useCallback } from "react";
 import { CarFront, CircleCheck, ClipboardList, Wallet } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
@@ -292,7 +293,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
   if (isCancelled) {
     return (
       <div className={styles.timelineCancelled}>
-        <span>❌</span>
+        <span><Ico e="❌" /></span>
         <span>Commande annulée{booking.vendorNote ? ` — ${booking.vendorNote}` : ""}</span>
       </div>
     );
@@ -327,22 +328,22 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
       {/* Description étape courante — une seule alerte contextuelle selon le statut */}
       {booking.status === "pending" || booking.status === "À confirmer" ? (
         <div className={styles.timelineStatusMsg}>
-          <span className={styles.timelineStatusIcon}>📋</span>
+          <span className={styles.timelineStatusIcon}><Ico e="📋" /></span>
           <span>Demande envoyée — en attente de confirmation du partenaire.</span>
         </div>
       ) : booking.status === "confirmed" ? (
         <div className={styles.timelineStatusMsg}>
-          <span className={styles.timelineStatusIcon}>✅</span>
+          <span className={styles.timelineStatusIcon}><Ico e="✅" /></span>
           <span>Réservation acceptée ! Le partenaire prépare votre véhicule.</span>
         </div>
       ) : booking.status === "preparing" ? (
         <div className={styles.timelineStatusMsg}>
-          <span className={styles.timelineStatusIcon}>⚙️</span>
+          <span className={styles.timelineStatusIcon}><Ico e="⚙️" /></span>
           <span>Votre véhicule est en cours de préparation.</span>
         </div>
       ) : booking.status === "ready" ? (
         <div className={styles.readyAlert}>
-          <span>🎉</span>
+          <span><Ico e="🎉" /></span>
           <span>
             {booking.pickupMethod === "livraison"
               ? "Votre véhicule est prêt ! Le partenaire va partir en livraison."
@@ -351,12 +352,12 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
         </div>
       ) : booking.status === "in_progress" ? (
         <div className={styles.enRouteAlertClient}>
-          <span>🚀</span>
+          <span><Ico e="🚀" /></span>
           <span>Le partenaire est en route vers vous. Préparez votre pièce d'identité.</span>
         </div>
       ) : booking.status === "client_arrived" ? (
         <div className={styles.timelineStatusMsg} style={{ background: "#e0f2fe", borderLeft: "3px solid #0ea5e9" }}>
-          <span className={styles.timelineStatusIcon}>📍</span>
+          <span className={styles.timelineStatusIcon}><Ico e="📍" /></span>
           <span>
             {booking.pickupMethod === "livraison"
               ? "Véhicule livré. Le partenaire enregistre la transaction."
@@ -365,19 +366,19 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
         </div>
       ) : booking.status === "transaction_concluded" ? (
         <div className={styles.timelineStatusMsg} style={{ background: "#fef3c7", borderLeft: "3px solid #f59e0b" }}>
-          <span className={styles.timelineStatusIcon}>💰</span>
+          <span className={styles.timelineStatusIcon}><Ico e="💰" /></span>
           <span>Transaction enregistrée par le partenaire — votre validation est requise.</span>
         </div>
       ) : booking.status === "client_absent" ? (
         <div className={styles.timelineStatusMsg} style={{ background: "#fef2f2", borderLeft: "3px solid #f87171" }}>
-          <span className={styles.timelineStatusIcon}>🚫</span>
+          <span className={styles.timelineStatusIcon}><Ico e="🚫" /></span>
           <span>Absence enregistrée. Contactez le partenaire pour reprogrammer.</span>
         </div>
       ) : null}
       {booking.status === "waiting_client_validation" && onValidate && (
         <div className={styles.validationAlert}>
           <div className={styles.validationAlertHeader}>
-            <span>✋</span>
+            <span><Ico e="✋" /></span>
             <strong>Validation requise</strong>
           </div>
           <div className={styles.validationDetails}>
@@ -407,7 +408,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
               {validating ? "⏳ En cours…" : "✅ Valider — Service effectué"}
             </button>
             <button className={styles.btnDispute} onClick={onDispute} disabled={validating}>
-              ⚠️ Signaler un problème
+              <Ico e="⚠" /> Signaler un problème
             </button>
           </div>
         </div>
@@ -415,7 +416,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
       {booking.status === "disputed" && (
         <>
           <div className={styles.disputedAlert}>
-            <span>⚠️</span>
+            <span><Ico e="⚠" /></span>
             <span>Problème signalé. L'équipe VIT AUTO l'instruit avec le partenaire : suivez votre réclamation et ajoutez vos pièces ci-dessous.</span>
           </div>
           <LitigesTransaction txId={booking._id} type="reservation" role="client" ouvrable={false} />
@@ -885,7 +886,7 @@ const Dashboard = () => {
     return (
       <div className={styles.page}>
         <div className={styles.guardCard}>
-          <div className={styles.guardIcon}>🤝</div>
+          <div className={styles.guardIcon}><Ico e="🤝" /></div>
           <h2>Espace Partenaire</h2>
           <p>Gérez vos commandes et réservations personnelles depuis votre espace partenaire.</p>
           <Link to="/vendor/dashboard" className={styles.primaryBtn}>Mon espace partenaire →</Link>
@@ -911,7 +912,7 @@ const Dashboard = () => {
           borderRadius: 14, padding: "16px 24px", margin: "16px 0 0",
           display: "flex", alignItems: "flex-start", gap: 14,
         }}>
-          <span style={{ fontSize: "1.8rem", flexShrink: 0 }}>✋</span>
+          <span style={{ fontSize: "1.8rem", flexShrink: 0 }}><Ico e="✋" /></span>
           <div style={{ flex: 1 }}>
             <p style={{ margin: "0 0 6px", fontWeight: 800, color: "#92400e", fontSize: "1rem" }}>
               Action requise — Validation de transaction
@@ -944,7 +945,7 @@ const Dashboard = () => {
             <Link to="/loyalty" style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 6, textDecoration: "none" }}>
               <LoyaltyTierBadge tierKey={user.loyaltyTier || "bronze"} label={TIER_LABEL[user.loyaltyTier] || "Bronze"} />
               <span style={{ fontSize: ".85rem", fontWeight: 700, color: "#d97706" }}>
-                🎁 {user.loyaltyPoints} points (≈ {fmt(user.loyaltyPoints / 100)} de remise) →
+                <Ico e="🎁" /> {user.loyaltyPoints} points (≈ {fmt(user.loyaltyPoints / 100)} de remise) →
               </span>
             </Link>
           )}
@@ -1056,7 +1057,7 @@ const Dashboard = () => {
         <div style={{ marginTop: 32 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
             <h2 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0f1b3f", margin: 0 }}>
-              ❤️ Mes favoris
+              <Ico e="❤️" /> Mes favoris
             </h2>
             <Link to="/favorites" style={{ fontSize: "0.85rem", fontWeight: 700, color: "#ff4d2d", textDecoration: "none" }}>
               Voir tout ({favorites.length}) →
@@ -1149,7 +1150,7 @@ const Dashboard = () => {
         <div className={styles.modalOverlay} onClick={() => setDisputeTarget(null)}>
           <div className={styles.reviewModal} onClick={(e) => e.stopPropagation()}>
             <div className={styles.reviewHeader}>
-              <h3>⚠️ Signaler un problème</h3>
+              <h3><Ico e="⚠" /> Signaler un problème</h3>
               <button className={styles.closeBtn} onClick={() => setDisputeTarget(null)}>✕</button>
             </div>
             <p style={{ fontSize: "0.9rem", color: "#64748b", marginBottom: "1rem" }}>
@@ -1366,10 +1367,10 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
               {TYPE_TAG[booking.type] || TYPE_TAG.location}
             </span>
             {needsValidation && (
-              <span className={styles.actionRequiredBadge}>✋ Validation requise</span>
+              <span className={styles.actionRequiredBadge}><Ico e="✋" /> Validation requise</span>
             )}
             {isEnRoute && (
-              <span className={styles.enRouteBadge}>🚀 En route</span>
+              <span className={styles.enRouteBadge}><Ico e="🚀" /> En route</span>
             )}
           </div>
           <h3 className={styles.vehicleName}>{booking.vehicleName || "Véhicule"}</h3>
@@ -1384,7 +1385,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       {isPiece && booking.piece && (
         <div className={styles.deliveryBlock}>
           <div className={styles.deliveryHeader}>
-            <strong>🚚 Livraison de la pièce</strong>
+            <strong><Ico e="🚚" /> Livraison de la pièce</strong>
           </div>
           <p style={{ margin: "4px 0", fontSize: ".88rem", color: "#334155" }}>
             {booking.piece.quantity} × <PriceTag amountUSD={booking.piece.unitPriceUSD || 0} pinnedCurrency={booking.piece.currency} enteredAmount={booking.piece.unitPriceEntered} enteredCurrency={booking.piece.currency} compact />
@@ -1392,7 +1393,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             {booking.piece.delivery?.feeUSD > 0 && <> · livraison <PriceTag amountUSD={booking.piece.delivery.feeUSD} compact /></>}
           </p>
           <p style={{ margin: "4px 0", fontSize: ".88rem", color: "#334155" }}>
-            📍 {booking.piece.delivery?.address}, {booking.piece.delivery?.ville} ({booking.piece.delivery?.country})
+            <Ico e="📍" /> {booking.piece.delivery?.address}, {booking.piece.delivery?.ville} ({booking.piece.delivery?.country})
           </p>
           {booking.piece.depositUSD > 0 && (
             <p style={{ margin: "4px 0", fontSize: ".85rem", color: booking.piece.depositReceivedAt ? "#059669" : "#b45309" }}>
@@ -1401,7 +1402,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           )}
           {booking.piece.tracking?.shippedAt && (
             <p style={{ margin: "4px 0", fontSize: ".85rem", color: "#334155" }}>
-              📦 Expédiée le {new Date(booking.piece.tracking.shippedAt).toLocaleDateString("fr-FR")}
+              <Ico e="📦" /> Expédiée le {new Date(booking.piece.tracking.shippedAt).toLocaleDateString("fr-FR")}
               {booking.piece.tracking.carrier && <> via {booking.piece.tracking.carrier}</>}
               {booking.piece.tracking.trackingNumber && <> — n° {booking.piece.tracking.trackingNumber}</>}
             </p>
@@ -1435,7 +1436,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       {!isTrial && isLivraison && (
         <div className={styles.deliveryBlock}>
           <div className={styles.deliveryHeader}>
-            <span className={styles.deliveryIcon}>🚚</span>
+            <span className={styles.deliveryIcon}><Ico e="🚚" /></span>
             <span className={styles.deliveryLabel}>Livraison à domicile</span>
           </div>
           <DeliveryNegotiationStatus status={booking.deliveryStatus} />
@@ -1445,7 +1446,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             </p>
             {hasGps && (
               <p className={styles.deliveryCoords}>
-                📍 GPS : {Number(booking.pickupLat).toFixed(5)}, {Number(booking.pickupLng).toFixed(5)}
+                <Ico e="📍" /> GPS : {Number(booking.pickupLat).toFixed(5)}, {Number(booking.pickupLng).toFixed(5)}
               </p>
             )}
           </div>
@@ -1456,7 +1457,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           )}
           {booking.status === "in_progress" && (
             <div className={styles.enRouteAlert}>
-              <span>🚗</span>
+              <span><Ico e="🚗" /></span>
               <span>
                 Le partenaire est en route vers vous !
                 {booking.deliveryOnTheWayAt && ` Départ à ${new Date(booking.deliveryOnTheWayAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.`}
@@ -1466,7 +1467,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           {booking.deliveryDeliveredAt && ["client_arrived", "transaction_concluded", "waiting_client_validation", "completed"].includes(booking.status) && (
             <div className={styles.deliveryAddress} style={{ marginTop: 6 }}>
               <p className={styles.deliveryAddressText}>
-                📍 Livré à {new Date(booking.deliveryDeliveredAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                <Ico e="📍" /> Livré à {new Date(booking.deliveryDeliveredAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
               </p>
             </div>
           )}
@@ -1617,7 +1618,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       <div className={styles.cardActions}>
         {!booking.isPaid && booking.status !== "cancelled" && ONLINE_PAY_METHODS.includes(booking.paidWith) && (
           <button className={styles.btnContract} onClick={handlePayNow} disabled={payingNow}>
-            💳 {payingNow ? "Redirection…" : booking.acompteRegleLe ? "Régler le solde" : booking.modeReglement === "acompte" ? "Payer l'acompte" : "Payer maintenant"}
+            <Ico e="💳" /> {payingNow ? "Redirection…" : booking.acompteRegleLe ? "Régler le solde" : booking.modeReglement === "acompte" ? "Payer l'acompte" : "Payer maintenant"}
           </button>
         )}
         {booking.acompteRegleLe && !booking.isPaid && booking.status !== "cancelled" && (
@@ -1650,7 +1651,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             payée sans son accord reviendrait à confisquer son paiement. */}
         {booking.activite?.report?.proposeLe && !booking.activite.report.accepteLe && !booking.activite.report.refuseLe && (
           <div style={{ margin: "10px 0", padding: 12, borderRadius: 10, background: "#eff6ff", border: "1.5px solid #bfdbfe" }}>
-            <strong style={{ display: "block", fontSize: ".9rem", color: "#1e40af" }}>📅 Nouvelle date proposée</strong>
+            <strong style={{ display: "block", fontSize: ".9rem", color: "#1e40af" }}><Ico e="📅" /> Nouvelle date proposée</strong>
             <p style={{ margin: "6px 0", fontSize: ".86rem", color: "#334155" }}>
               Le partenaire propose de reporter votre séance au{" "}
               <strong>{new Date(booking.activite.report.nouvelleDate).toLocaleString("fr-FR")}</strong>
@@ -1678,7 +1679,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         {/* ── Billet à QR code (séances de loisirs) ─────────────────────── */}
         {booking.type === "activite" && ["confirmed", "preparing", "ready", "in_progress"].includes(booking.status) && booking.id && (
           <div style={{ margin: "10px 0", padding: 12, borderRadius: 10, background: "#fafafa", border: "1.5px solid #e2e8f0" }}>
-            <strong style={{ display: "block", fontSize: ".9rem", color: "#0f1b3f" }}>🎟️ Votre billet</strong>
+            <strong style={{ display: "block", fontSize: ".9rem", color: "#0f1b3f" }}><Ico e="🎟️" /> Votre billet</strong>
             {booking.activite?.billet?.scanneLe ? (
               <p style={{ margin: "6px 0 0", fontSize: ".86rem", color: "#059669" }}>
                 ✓ Présenté le {new Date(booking.activite.billet.scanneLe).toLocaleString("fr-FR")}.
@@ -1714,7 +1715,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         {booking.chauffeurContrat && (
           <div style={{ margin: "10px 0", padding: 12, borderRadius: 10, background: "#fafafa", border: "1.5px solid #e2e8f0" }}>
             <strong style={{ display: "block", fontSize: ".9rem", color: "#0f1b3f" }}>
-              🧾 Contrat de {booking.chauffeurContrat.dureeMois} mois
+              <Ico e="🧾" /> Contrat de {booking.chauffeurContrat.dureeMois} mois
             </strong>
             <p style={{ margin: "6px 0", fontSize: ".84rem", color: "#475569" }}>
               {fmt(booking.chauffeurContrat.mensualiteUSD)} par mois
@@ -1748,7 +1749,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           "driver_arrived", "disputed", "completed"].includes(booking.status) && booking.id && (
           <>
             <Link to={`/contract/${booking.id}`} className={styles.btnContract}>
-              📄 Mon contrat
+              <Ico e="📄" /> Mon contrat
             </Link>
             <button
               type="button"
@@ -1773,7 +1774,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
               if (!r.ok) toastErr(r.message);
             }}
           >
-            🧾 Reçu
+            <Ico e="🧾" /> Reçu
           </button>
         )}
         {/* Refonte (demande explicite) : l'appel ne passe plus jamais
@@ -1782,38 +1783,38 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             puisse gérer la demande à la place du partenaire si besoin. */}
         {isActive && booking.partnerPhone && (
           <a href={`tel:${booking.country === "CI" ? "+2250748124635" : "+212607742672"}`} className={styles.btnContact}>
-            📞 Appeler le service client
+            <Ico e="📞" /> Appeler le service client
           </a>
         )}
         {canMessagePartner && (
           <button className={styles.btnContact} onClick={handleContactPartner} disabled={contacting}>
-            💬 {contacting ? "Ouverture…" : "Message au partenaire"}
+            <Ico e="💬" /> {contacting ? "Ouverture…" : "Message au partenaire"}
           </button>
         )}
         {canMarkDriverArrived && (
           <button className={styles.btnContract} onClick={() => onMissionAction("arrived")} disabled={validating}>
-            📍 {validating ? "…" : "Confirmer l'arrivée du chauffeur"}
+            <Ico e="📍" /> {validating ? "…" : "Confirmer l'arrivée du chauffeur"}
           </button>
         )}
         {canCompleteMission && (
           <button className={styles.btnSubmitReview} onClick={() => onMissionAction("complete")} disabled={validating}>
-            🏁 {validating ? "…" : "Terminer la mission"}
+            <Ico e="🏁" /> {validating ? "…" : "Terminer la mission"}
           </button>
         )}
         {isCompleted && cibleAvis(booking) && !booking.hasReview && (
           <button className={styles.btnReview} onClick={() => onReview(booking)}>
-            ⭐ Laisser un avis
+            <Ico e="⭐" /> Laisser un avis
           </button>
         )}
         {isCompleted && cibleAvis(booking) && booking.hasReview && (
           <span className={styles.btnReview} style={{ opacity: 0.6, cursor: "default" }}>
-            ✅ Avis publié
+            <Ico e="✅" /> Avis publié
           </span>
         )}
         {/* VIT-AUTO Logistique : demande de transport rattachée à la commande,
             mise en relation gratuite (aucun paiement ni frais déclenché). */}
         {booking.type === "piece" && !["cancelled", "rejected"].includes(booking.status) && (
-          <Link to={`/logistique?commande=booking:${booking.id}`} className={styles.btnContract}>📦 Organiser le transport</Link>
+          <Link to={`/logistique?commande=booking:${booking.id}`} className={styles.btnContract}><Ico e="📦" /> Organiser le transport</Link>
         )}
         {(isCompleted || booking.status === "cancelled") && booking.type === "location" && booking.vehicleId && (
           <Link to={`/booking/${booking.vehicleId}`} className={styles.btnContract}>
@@ -1822,7 +1823,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         )}
         {canCancel && booking.type === "location" && !showModify && (
           <button className={styles.btnContract} onClick={() => { setShowModify(true); setModifyForm({ startDate: "", endDate: "" }); setModifyError(null); }}>
-            📅 Modifier les dates
+            <Ico e="📅" /> Modifier les dates
           </button>
         )}
         {canExtend && !showExtend && (

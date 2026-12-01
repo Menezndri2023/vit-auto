@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -64,7 +65,7 @@ function QuickRequestModal({ listing, onClose }) {
         <button className={ieModalStyles.modalClose} onClick={onClose}>✕</button>
         {done ? (
           <div className={ieModalStyles.modalSuccess}>
-            <div className={ieModalStyles.modalSuccessIcon}>✅</div>
+            <div className={ieModalStyles.modalSuccessIcon}><Ico e="✅" /></div>
             <h3>{t("ie.sent")}</h3>
             <p>{t("ie.sentDesc")} <strong>{form.email}</strong>.</p>
             <button className={ieModalStyles.primaryBtn} onClick={onClose}>{t("ie.close")}</button>
@@ -96,7 +97,7 @@ function QuickRequestModal({ listing, onClose }) {
                 <span>Message</span>
                 <textarea rows={3} value={form.message} onChange={(e) => set("message", e.target.value)} />
               </label>
-              {error && <p className={ieModalStyles.formError}>❌ {error}</p>}
+              {error && <p className={ieModalStyles.formError}><Ico e="❌" /> {error}</p>}
               <button type="submit" className={ieModalStyles.primaryBtn} disabled={sending}>
                 {sending ? t("iel.sending") : t("iel.submit")}
               </button>
@@ -118,18 +119,18 @@ function ListingCard({ l }) {
         <div className={styles.cardImg}>
           {l.mainPhoto
             ? <img src={optimizedImageUrl(l.mainPhoto, { width: 640 })} alt={l.title} loading="lazy" decoding="async" />
-            : <div className={styles.cardImgFallback}>🚗</div>
+            : <div className={styles.cardImgFallback}><Ico e="🚗" /></div>
           }
           <div className={styles.cardOrigin}>{getCountryFlag(l.sourceCountry)} {l.sourceCountry}</div>
-          <div className={styles.cardTypeBadge}>🌍 Import/Export</div>
+          <div className={styles.cardTypeBadge}><Ico e="🌍" /> Import/Export</div>
           {l.incoterm && (
-            <div className={styles.cardIncoterm}>📦 {l.incoterm}</div>
+            <div className={styles.cardIncoterm}><Ico e="📦" /> {l.incoterm}</div>
           )}
           {badge.icon && (
             <div className={styles.cardBadge}>{badge.icon} {badge.label}</div>
           )}
           {(l.photosCount ?? l.photos?.length ?? 0) > 1 && (
-            <div className={styles.cardPhotoCount}>📷 {l.photosCount ?? l.photos.length}</div>
+            <div className={styles.cardPhotoCount}><Ico e="📷" /> {l.photosCount ?? l.photos.length}</div>
           )}
           {l.inspectionReport && (
             <div className={styles.cardInspected}>{t("iel.inspected")}</div>
@@ -157,7 +158,7 @@ function ListingCard({ l }) {
         )}
 
         {l.importerProfile?.companyName && (
-          <div className={styles.cardCompany}>🏢 {l.importerProfile.companyName}</div>
+          <div className={styles.cardCompany}><Ico e="🏢" /> {l.importerProfile.companyName}</div>
         )}
 
         {l.estimatedDelay && (
@@ -170,7 +171,7 @@ function ListingCard({ l }) {
             {l.negotiable && <span className={styles.cardNeg}>{t("iel.negotiable")}</span>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span className={styles.cardViews}>👁️ {l.views || 0}</span>
+            <span className={styles.cardViews}><Ico e="👁" /> {l.views || 0}</span>
             <Link to={`/import-export/listings/${l._id}`} className={styles.cardCta}>
               Voir →
             </Link>
@@ -243,7 +244,7 @@ export default function IEListings() {
       {/* ── Hero ── */}
       <section className={styles.hero}>
         <div className={styles.heroGlow} />
-        <span className={styles.heroBadge}>🌍 ANNONCES IMPORT / EXPORT</span>
+        <span className={styles.heroBadge}><Ico e="🌍" /> ANNONCES IMPORT / EXPORT</span>
         <h1 className={styles.heroTitle}>{t("iel.h1")}</h1>
         <p className={styles.heroSub}>
           {t("iel.sub")}
@@ -260,7 +261,7 @@ export default function IEListings() {
 
         <div className={styles.filterInputs}>
           <div className={styles.filterSearch}>
-            <span className={styles.filterSearchIcon}>🔍</span>
+            <span className={styles.filterSearchIcon}><Ico e="🔍" /></span>
             <input
               list="fl-makes"
               className={styles.filterInput}
@@ -316,7 +317,7 @@ export default function IEListings() {
           </div>
         ) : listings.length === 0 ? (
           <div className={styles.empty}>
-            <div className={styles.emptyIcon}>🌍</div>
+            <div className={styles.emptyIcon}><Ico e="🌍" /></div>
             <h3>{t(searchMake || filterCountry ? "iel.noResult" : "iel.noListing")}</h3>
             <p>
               {searchMake || filterCountry

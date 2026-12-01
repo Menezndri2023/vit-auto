@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../utils/apiClient";
@@ -424,7 +425,7 @@ function Level1Form({ data, setData, onSubmit, submitting, approved }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <h2 className={styles.formTitle}><span className={styles.fIcon}>🏢</span> Niveau 1 — Vérification Entreprise</h2>
+      <h2 className={styles.formTitle}><span className={styles.fIcon}><Ico e="🏢" /></span> Niveau 1 — Vérification Entreprise</h2>
       <p className={styles.formDesc}>
         Prouvez que votre entreprise existe légalement. Ces documents donnent confiance à vos clients.
       </p>
@@ -451,7 +452,7 @@ function Level1Form({ data, setData, onSubmit, submitting, approved }) {
       </div>
 
       <div className={styles.docSection}>
-        <h3 className={styles.docTitle}>📎 Documents requis</h3>
+        <h3 className={styles.docTitle}><Ico e="📎" /> Documents requis</h3>
         <div className={styles.docGrid}>
           <FileUploader label="Certificat d'immatriculation *" value={data.registrationDoc} onChange={upd("registrationDoc")} hint="RCCM, Kbis, Business License…" />
           <FileUploader label="Justificatif fiscal" value={data.taxDoc} onChange={upd("taxDoc")} hint="NIF, TVA, ICE…" />
@@ -471,7 +472,7 @@ function Level2Form({ data, setData, onSubmit, submitting, approved }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <h2 className={styles.formTitle}><span className={styles.fIcon}>👤</span> Niveau 2 — Vérification Représentant</h2>
+      <h2 className={styles.formTitle}><span className={styles.fIcon}><Ico e="👤" /></span> Niveau 2 — Vérification Représentant</h2>
       <p className={styles.formDesc}>
         Nous devons savoir avec qui nous signons. Cela élimine la quasi-totalité des arnaques.
       </p>
@@ -504,7 +505,7 @@ function Level2Form({ data, setData, onSubmit, submitting, approved }) {
       <InfoBox icon="💡" text="La vidéo de 10 minutes est facultative pour le dépôt, mais sera demandée par notre équipe pour validation finale. Elle élimine 95% des faux profils." />
 
       <div className={styles.docSection}>
-        <h3 className={styles.docTitle}>📎 Documents requis</h3>
+        <h3 className={styles.docTitle}><Ico e="📎" /> Documents requis</h3>
         <div className={styles.docGrid}>
           <FileUploader label="Recto pièce d'identité *" value={data.idFrontDoc} onChange={upd("idFrontDoc")} />
           <FileUploader label="Verso pièce d'identité" value={data.idBackDoc} onChange={upd("idBackDoc")} />
@@ -527,7 +528,7 @@ function Level3Form({ data, setData, onSubmit, submitting, approved }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <h2 className={styles.formTitle}><span className={styles.fIcon}>📊</span> Niveau 3 — Vérification Commerciale</h2>
+      <h2 className={styles.formTitle}><span className={styles.fIcon}><Ico e="📊" /></span> Niveau 3 — Vérification Commerciale</h2>
       <p className={styles.formDesc}>
         Prouvez votre expertise réelle. Un vrai exportateur répond facilement à ces questions.
       </p>
@@ -558,7 +559,7 @@ function Level4Form({ data, setData, onSubmit, submitting, approved }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <h2 className={styles.formTitle}><span className={styles.fIcon}>🏦</span> Niveau 4 — Vérification Bancaire</h2>
+      <h2 className={styles.formTitle}><span className={styles.fIcon}><Ico e="🏦" /></span> Niveau 4 — Vérification Bancaire</h2>
       <p className={styles.formDesc}>
         Très important : seul un compte professionnel au nom de l'entreprise est accepté.
         Jamais un compte personnel.
@@ -577,7 +578,7 @@ function Level4Form({ data, setData, onSubmit, submitting, approved }) {
       </div>
 
       <div className={styles.docSection}>
-        <h3 className={styles.docTitle}>📎 Documents</h3>
+        <h3 className={styles.docTitle}><Ico e="📎" /> Documents</h3>
         <FileUploader label="RIB / Relevé d'identité bancaire *" value={data.bankDoc} onChange={upd("bankDoc")} hint="Document officiel de la banque au nom de l'entreprise" />
       </div>
 
@@ -593,7 +594,7 @@ function Level5Form({ data, setData, onSubmit, submitting, approved }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <h2 className={styles.formTitle}><span className={styles.fIcon}>🚗</span> Niveau 5 — Vérification Véhicules</h2>
+      <h2 className={styles.formTitle}><span className={styles.fIcon}><Ico e="🚗" /></span> Niveau 5 — Vérification Véhicules</h2>
       <p className={styles.formDesc}>
         Fournissez les informations et documents d'un véhicule représentatif de votre stock.
       </p>
@@ -615,7 +616,7 @@ function Level5Form({ data, setData, onSubmit, submitting, approved }) {
       </div>
 
       <div className={styles.docSection}>
-        <h3 className={styles.docTitle}>📎 Documents</h3>
+        <h3 className={styles.docTitle}><Ico e="📎" /> Documents</h3>
         <div className={styles.docGrid}>
           <FileUploader label="Carte grise / Titre de propriété *" value={data.grayCardDoc} onChange={upd("grayCardDoc")} />
           <FileUploader label="Photos du véhicule *" value={data.photoDoc} onChange={upd("photoDoc")} hint="Photos originales (pas de stock internet)" />
@@ -647,7 +648,7 @@ function Level6Form({ data, setData, onSubmit, submitting, approved }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <h2 className={styles.formTitle}><span className={styles.fIcon}>📦</span> Niveau 6 — Documents d'Export</h2>
+      <h2 className={styles.formTitle}><span className={styles.fIcon}><Ico e="📦" /></span> Niveau 6 — Documents d'Export</h2>
       <p className={styles.formDesc}>
         Un vrai exportateur connaît et peut fournir tous ces documents. Si vous ne les connaissez pas,
         ce n'est probablement pas votre cœur de métier.
@@ -680,7 +681,7 @@ function Level6Form({ data, setData, onSubmit, submitting, approved }) {
       )}
 
       <div className={styles.docSection}>
-        <h3 className={styles.docTitle}>📎 Exemple de document (facultatif)</h3>
+        <h3 className={styles.docTitle}><Ico e="📎" /> Exemple de document (facultatif)</h3>
         <FileUploader label="Joindre un exemple (BL, proforma, etc.)" value={data.sampleDoc} onChange={upd("sampleDoc")} hint="Optionnel — accélère la validation" />
       </div>
 
@@ -714,7 +715,7 @@ function Level7Form({ data, setData, onSubmit, submitting, approved, cert }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <h2 className={styles.formTitle}><span className={styles.fIcon}>📝</span> Niveau 7 — Contrat Partenaire Fondateur</h2>
+      <h2 className={styles.formTitle}><span className={styles.fIcon}><Ico e="📝" /></span> Niveau 7 — Contrat Partenaire Fondateur</h2>
       <p className={styles.formDesc}>
         La dernière étape avant d'obtenir votre badge. En signant, vous vous engagez sur l'honneur
         envers nos clients et notre plateforme.
@@ -763,7 +764,7 @@ function Level8Panel({ cert }) {
   return (
     <div className={styles.level8Panel}>
       <div className={styles.l8Header}>
-        <h2 className={styles.l8Title}>🏅 Niveau 8 — Attribution du Badge VIT AUTO</h2>
+        <h2 className={styles.l8Title}><Ico e="🏅" /> Niveau 8 — Attribution du Badge VIT AUTO</h2>
         <p className={styles.l8Sub}>
           Une fois les niveaux 1 à 7 approuvés, notre équipe vous attribue votre badge officiel.
         </p>

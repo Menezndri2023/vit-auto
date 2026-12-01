@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import React from "react";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -58,7 +59,7 @@ export default function Policies() {
           display: "inline-block", background: "rgba(255,77,45,.18)", color: "#ff8060",
           fontSize: "0.72rem", fontWeight: 800, padding: "4px 14px",
           borderRadius: 999, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16,
-        }}>🛡️ CONFIANCE & CONFORMITÉ</span>
+        }}><Ico e="🛡" /> CONFIANCE & CONFORMITÉ</span>
         <h1 style={{ margin: "0 0 10px", fontSize: "clamp(1.5rem,2.5vw,2rem)", fontWeight: 900 }}>
           Politiques de confiance et conformité
         </h1>
@@ -71,7 +72,7 @@ export default function Policies() {
         background: "#fffbeb", border: "1.5px solid #fde68a", borderRadius: 12,
         padding: "14px 18px", marginBottom: 32, fontSize: "0.85rem", color: "#92400e",
       }}>
-        ⚠️ <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant publication
+        <Ico e="⚠" /> <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant publication
         officielle.</strong> Ces politiques ne sont pas toutes exigées dès le premier jour d'activité,
         mais posent une base cohérente pour une plateforme internationale. Chacune décrit fidèlement
         ce qui existe réellement aujourd'hui — pas un objectif présenté comme déjà atteint.
@@ -100,7 +101,7 @@ export default function Policies() {
           <Li>Journal d'audit des actions administratives sensibles</Li>
         </ul>
         <p style={{ marginTop: 10 }}>
-          ⚠️ Il n'existe pas aujourd'hui de moteur de scoring de fraude automatisé (machine learning) ni de
+          <Ico e="⚠" /> Il n'existe pas aujourd'hui de moteur de scoring de fraude automatisé (machine learning) ni de
           vérification en temps réel contre des bases de données externes de fraude connue — la détection
           repose sur les règles ci-dessus et la vigilance humaine (modération, support).
         </p>
@@ -118,13 +119,13 @@ export default function Policies() {
           avant validation définitive — aucune décision n'est jamais entièrement automatique.
         </p>
         <p style={{ marginTop: 10 }}>
-          🔒 Les documents d'identité (photos et numéro) sont chiffrés au repos depuis le 2026-07-16.
+          <Ico e="🔒" /> Les documents d'identité (photos et numéro) sont chiffrés au repos depuis le 2026-07-16.
         </p>
       </Section>
 
       <Section id="aml-sanctions" title="💰 AML (lutte anti-blanchiment) & Sanctions internationales">
         <p>
-          ⚠️ <strong>Non applicable dans leur forme complète à ce jour</strong> — VIT AUTO est une plateforme
+          <Ico e="⚠" /> <strong>Non applicable dans leur forme complète à ce jour</strong> — VIT AUTO est une plateforme
           de mise en relation, pas un établissement de paiement ni un service financier réglementé. Ces
           politiques deviendront pertinentes si des services financiers propres (financement, portefeuille
           électronique, etc.) sont un jour proposés directement par VIT AUTO.
@@ -147,7 +148,7 @@ export default function Policies() {
           <Li>Avis clients modérables a posteriori (masquage réversible)</Li>
         </ul>
         <p style={{ marginTop: 10 }}>
-          ⚠️ Aucune modération automatique du contenu visuel (détection d'images inappropriées) n'est en
+          <Ico e="⚠" /> Aucune modération automatique du contenu visuel (détection d'images inappropriées) n'est en
           place à ce jour — la revue humaine est la seule protection contre ce type de contenu.
         </p>
       </Section>
@@ -172,7 +173,7 @@ export default function Policies() {
 
       <Section id="signalement" title="🚩 Signalement">
         <p>
-          ⚠️ <strong>Pas de bouton de signalement dédié à ce jour</strong> sur les annonces, avis ou
+          <Ico e="⚠" /> <strong>Pas de bouton de signalement dédié à ce jour</strong> sur les annonces, avis ou
           conversations. Pour signaler un contenu ou comportement problématique, contactez le support via
           la bulle de chat du site ou{" "}
           <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700 }}>contact@vit-auto.com</a>,
@@ -189,7 +190,7 @@ export default function Policies() {
         </p>
         <p style={{ marginTop: 10 }}>
           La décision (remboursement total/partiel, versement au partenaire, ou solution intermédiaire) est
-          prise par un administrateur après examen. ⚠️ Aucun remboursement n'est exécuté automatiquement
+          prise par un administrateur après examen. <Ico e="⚠" /> Aucun remboursement n'est exécuté automatiquement
           par la plateforme — voir les{" "}
           <Link to="/cgv" style={{ color: "#ff4d2d", fontWeight: 700 }}>CGV</Link> article 9.
         </p>
@@ -198,7 +199,7 @@ export default function Policies() {
       <Section id="mineurs" title="🔞 Protection des mineurs">
         <p>
           L'utilisation de VIT AUTO est réservée aux personnes majeures selon la loi de leur pays de
-          résidence. ⚠️ <strong>Aucune vérification d'âge n'est actuellement demandée à l'inscription</strong>{" "}
+          résidence. <Ico e="⚠" /> <strong>Aucune vérification d'âge n'est actuellement demandée à l'inscription</strong>{" "}
           (pas de date de naissance collectée) — la restriction repose aujourd'hui uniquement sur la
           déclaration implicite de l'utilisateur en acceptant les CGU. Une vérification d'âge réelle à
           l'inscription est un chantier à prévoir avant toute communication affirmant une protection
@@ -233,19 +234,19 @@ export default function Policies() {
         padding: "20px 24px", display: "flex", gap: 20, flexWrap: "wrap",
       }}>
         <Link to="/cgu" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          📄 CGU
+          <Ico e="📄" /> CGU
         </Link>
         <Link to="/cgv" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🧾 CGV
+          <Ico e="🧾" /> CGV
         </Link>
         <Link to="/privacy" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🔒 Confidentialité
+          <Ico e="🔒" /> Confidentialité
         </Link>
         <Link to="/cookies" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
           🍪 Cookies
         </Link>
         <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          ✉️ Nous contacter
+          <Ico e="✉️" /> Nous contacter
         </a>
       </div>
     </div>

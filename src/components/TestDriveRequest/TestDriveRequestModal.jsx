@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -107,7 +108,7 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
 
         {done ? (
           <div className={styles.success}>
-            <div className={styles.successIcon}>✅</div>
+            <div className={styles.successIcon}><Ico e="✅" /></div>
             <h2 className={styles.title}>{done.duplicate ? "Demande déjà enregistrée" : isCallback ? "Demande de rappel envoyée" : "Demande d'essai envoyée"}</h2>
             <p className={styles.lead}>
               Référence <strong>{done.lead?.reference}</strong>. Le vendeur vous répond rapidement — vous serez prévenu par
@@ -122,7 +123,7 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
           // Tout service exige un compte (règle de l'exploitant, 2026-09-14) :
           // un visiteur est renvoyé vers la connexion, puis revient sur l'annonce.
           <div className={styles.success}>
-            <div className={styles.successIcon}>🔐</div>
+            <div className={styles.successIcon}><Ico e="🔐" /></div>
             <h2 id="tdr-title" className={styles.title}>{isCallback ? "📞 Être rappelé" : "🔑 Demander un essai"}</h2>
             <p className={styles.lead}>Connectez-vous (ou créez un compte en une minute) pour envoyer votre demande et la suivre depuis votre espace.</p>
             <Link to="/login" state={{ from: { pathname: window.location.pathname + window.location.search } }} className={styles.primary} onClick={onClose}>Se connecter</Link>

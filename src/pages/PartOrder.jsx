@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { useVehicles } from "../context/VehicleContext";
@@ -185,8 +186,8 @@ const PartOrder = () => {
           </p>
           <p className={dbStyles.driverMeta}>
             {PART_CONDITION_LABELS[part.condition] || part.condition} · {isImport ? "🌍 Vente importation" : "📦 En stock — vente directe"}
-            {part.ville && <> · 📍 {part.ville}</>}
-            {part.noteMoyenne > 0 && <> · ⭐ {part.noteMoyenne.toFixed(1)} ({part.nombreAvis || 0})</>}
+            {part.ville && <> · <Ico e="📍" /> {part.ville}</>}
+            {part.noteMoyenne > 0 && <> · <Ico e="⭐" /> {part.noteMoyenne.toFixed(1)} ({part.nombreAvis || 0})</>}
           </p>
         </div>
         <div className={dbStyles.reportWrap}>
@@ -209,13 +210,13 @@ const PartOrder = () => {
 
       {(compat.length > 0 || part.compatibilityText) && (
         <div className={dbStyles.fieldBlock}>
-          <span className={dbStyles.fieldLabel}>🚗 Véhicules compatibles</span>
+          <span className={dbStyles.fieldLabel}><Ico e="🚗" /> Véhicules compatibles</span>
           <p className={dbStyles.hoursHint} style={{ margin: 0 }}>{[...compat, part.compatibilityText].filter(Boolean).join(" · ")}</p>
         </div>
       )}
 
       <div className={dbStyles.fieldBlock} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px" }}>
-        <span className={dbStyles.fieldLabel}>🚚 Livraison</span>
+        <span className={dbStyles.fieldLabel}><Ico e="🚚" /> Livraison</span>
         <p className={dbStyles.hoursHint} style={{ margin: 0 }}>
           {part.shipping?.mode === "gratuit" ? "Livraison offerte"
             : part.shipping?.mode === "forfait" ? <>Forfait de livraison : <PriceTag amountUSD={part.shipping.forfaitUSD || 0} pinnedCurrency={part.currency} compact />{part.shipping?.freeAboveUSD != null && <> — offerte à partir de <PriceTag amountUSD={part.shipping.freeAboveUSD} pinnedCurrency={part.currency} compact /></>}</>
@@ -257,7 +258,7 @@ const PartOrder = () => {
           {part.stock != null && <> · {part.stock} en stock</>}
           {part.minOrderQty > 1 && <> · minimum {part.minOrderQty}</>}
         </p>
-        {stockInsuffisant && <div className={dbStyles.conflictWarning}>⛔ Stock insuffisant pour cette quantité.</div>}
+        {stockInsuffisant && <div className={dbStyles.conflictWarning}><Ico e="⛔" /> Stock insuffisant pour cette quantité.</div>}
       </div>
 
       <h2 className={dbStyles.sectionTitle}>Adresse de livraison</h2>
@@ -289,7 +290,7 @@ const PartOrder = () => {
 
       <h2 className={dbStyles.sectionTitle}>Paiement</h2>
       <p style={{ margin: "0 0 18px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
-        💵 <strong>Espèces au livreur, à la réception.</strong>{isImport && part.importInfo?.depositPercent > 0 && <> Acompte de {part.importInfo.depositPercent} % réglé au vendeur à la confirmation.</>} Le vendeur reçoit votre commande immédiatement et vous tient informé(e) de l'expédition.
+        <Ico e="💵" /> <strong>Espèces au livreur, à la réception.</strong>{isImport && part.importInfo?.depositPercent > 0 && <> Acompte de {part.importInfo.depositPercent} % réglé au vendeur à la confirmation.</>} Le vendeur reçoit votre commande immédiatement et vous tient informé(e) de l'expédition.
       </p>
 
       <div className={dbStyles.totalBar} style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>

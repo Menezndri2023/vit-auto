@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import useVersionCheck from "../../hooks/useVersionCheck";
 import styles from "./UpdateBanner.module.css";
 
@@ -7,7 +8,7 @@ const UpdateBanner = () => {
 
   return (
     <div className={styles.bar}>
-      <span>🔄 Une nouvelle version de VIT AUTO est disponible.</span>
+      <span><Ico e="🔄" /> Une nouvelle version de VIT AUTO est disponible.</span>
       <button className={styles.btn} onClick={() => window.location.reload()}>
         Recharger
       </button>

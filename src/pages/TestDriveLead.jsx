@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -96,9 +97,9 @@ export default function TestDriveLead() {
         {/* ── Rendez-vous ── */}
         {lead.appointment?.date && !["CANCELLED", "LOST"].includes(lead.status) && (
           <section className={styles.section}>
-            <h2 className={styles.h2}>📅 Votre rendez-vous</h2>
+            <h2 className={styles.h2}><Ico e="📅" /> Votre rendez-vous</h2>
             <p className={styles.big}>{fmtLeadDate(lead.appointment.date)}{lead.appointment.time ? ` à ${lead.appointment.time}` : ""}</p>
-            {lead.appointment.address && <p className={styles.line}>📍 {lead.appointment.address}</p>}
+            {lead.appointment.address && <p className={styles.line}><Ico e="📍" /> {lead.appointment.address}</p>}
             {lead.appointment.instructions && <p className={styles.line}>ℹ️ {lead.appointment.instructions}</p>}
             <p className={styles.line}>☎️ Service client VIT AUTO : <a href={`tel:${service.tel}`}>{service.display}</a></p>
           </section>
@@ -107,7 +108,7 @@ export default function TestDriveLead() {
         {/* ── Créneau proposé par le vendeur ── */}
         {lead.status === "ALTERNATIVE_PROPOSED" && lead.alternative?.date && (
           <section className={`${styles.section} ${styles.highlight}`}>
-            <h2 className={styles.h2}>🔄 Le vendeur vous propose un nouveau créneau</h2>
+            <h2 className={styles.h2}><Ico e="🔄" /> Le vendeur vous propose un nouveau créneau</h2>
             <p className={styles.big}>{fmtLeadDate(lead.alternative.date)}{lead.alternative.time ? ` à ${lead.alternative.time}` : lead.alternative.slot ? ` (${SLOT_LABELS[lead.alternative.slot] || lead.alternative.slot})` : ""}</p>
             {lead.alternative.note && <p className={styles.line}>« {lead.alternative.note} »</p>}
             {!otherSlot ? (

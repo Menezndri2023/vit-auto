@@ -4300,7 +4300,7 @@ export default function AdminPanel() {
                       WhatsApp
                     </a>
                     <a href={`mailto:?subject=${mailSubject}&body=${mailBody}`}
-                      style={{ display:"inline-flex", alignItems:"center", gap:7, background:"#3b82f6", color:"#fff", textDecoration:"none", padding:"9px 16px", borderRadius:10, fontWeight:800, fontSize:".82rem" }}>
+                      style={{ display:"inline-flex", alignItems:"center", gap:7, background:"#0f1b3f", color:"#fff", textDecoration:"none", padding:"9px 16px", borderRadius:10, fontWeight:800, fontSize:".82rem" }}>
                       <Mail size={16} aria-hidden="true" /> Email
                     </a>
                     <a href={inviteLink} target="_blank" rel="noopener noreferrer"
@@ -4361,7 +4361,7 @@ export default function AdminPanel() {
                         ? `Bonjour,\n\nVotre Lettre d'Intention VIT-AUTO est prête pour signature.\n\nCliquez ici pour signer : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nCordialement,\nVIT-AUTO — contact@vit-auto.com`
                         : `Bonjour,\n\nVotre Accord de Partenariat Fondateur VIT-AUTO est prêt.\n\nCliquez ici pour signer et activer votre statut : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nCordialement,\nVIT-AUTO — contact@vit-auto.com`
                     )}`}
-                    style={{ display:"inline-flex", alignItems:"center", gap:8, background:"#3b82f6", color:"#fff", textDecoration:"none", padding:"10px 18px", borderRadius:10, fontWeight:800, fontSize:".88rem" }}>
+                    style={{ display:"inline-flex", alignItems:"center", gap:8, background:"#0f1b3f", color:"#fff", textDecoration:"none", padding:"10px 18px", borderRadius:10, fontWeight:800, fontSize:".88rem" }}>
                     <Mail size={16} aria-hidden="true" /> Email manuel
                   </a>
                   <a href={foundingSignLink.link} target="_blank" rel="noopener noreferrer"

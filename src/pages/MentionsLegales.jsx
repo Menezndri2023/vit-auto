@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { Link } from "react-router-dom";
 import { COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL } from "../constants/company";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -160,14 +161,14 @@ export default function MentionsLegales() {
             background: "#ff4d2d", color: "#fff", fontWeight: 700, fontSize: "0.88rem",
             padding: "10px 20px", borderRadius: 10, textDecoration: "none",
           }}>
-            ✉️ contact@vit-auto.com
+            <Ico e="✉️" /> contact@vit-auto.com
           </a>
           <a href="tel:+212607742672" style={{
             background: "#f8fafc", color: "#0f1b3f", fontWeight: 700, fontSize: "0.88rem",
             padding: "10px 20px", borderRadius: 10, textDecoration: "none",
             border: "1px solid #e2e8f0",
           }}>
-            📞 +212 6 07 74 26 72
+            <Ico e="📞" /> +212 6 07 74 26 72
           </a>
         </div>
       </Section>
@@ -178,13 +179,13 @@ export default function MentionsLegales() {
         padding: "20px 24px", display: "flex", gap: 20, flexWrap: "wrap",
       }}>
         <Link to="/cgu" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          📄 Conditions d'utilisation
+          <Ico e="📄" /> Conditions d'utilisation
         </Link>
         <Link to="/privacy" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🔒 Politique de confidentialité
+          <Ico e="🔒" /> Politique de confidentialité
         </Link>
         <Link to="/conditions-partenaires" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🤝 Conditions partenaires
+          <Ico e="🤝" /> Conditions partenaires
         </Link>
       </div>
     </div>

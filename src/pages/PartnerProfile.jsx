@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useParams, useNavigate } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { useEffect, useState } from "react";
@@ -175,10 +176,10 @@ export default function PartnerProfile() {
           {logo ? (
             <img src={logo} alt={displayName} />
           ) : (
-            <span className={styles.avatarIcon}>🤝</span>
+            <span className={styles.avatarIcon}><Ico e="🤝" /></span>
           )}
           {partner?.isFounder && (
-            <span className={styles.founderBadge}>🏆 Fondateur</span>
+            <span className={styles.founderBadge}><Ico e="🏆" /> Fondateur</span>
           )}
         </div>
 
@@ -207,10 +208,10 @@ export default function PartnerProfile() {
             </p>
           )}
           {partner?.defaultLocation?.city && (
-            <p className={styles.location}>📍 {partner.defaultLocation.city}</p>
+            <p className={styles.location}><Ico e="📍" /> {partner.defaultLocation.city}</p>
           )}
           {partner?.business?.companyName && partner?.firstName && (
-            <p className={styles.contact}>👤 {partner.firstName} {partner.lastName}</p>
+            <p className={styles.contact}><Ico e="👤" /> {partner.firstName} {partner.lastName}</p>
           )}
           {partner?.business?.description && (
             <p className={styles.description}>{partner.business.description}</p>
@@ -220,7 +221,7 @@ export default function PartnerProfile() {
               dédié au pays du partenaire. */}
           {partner && (
             <a href={`tel:${getCustomerServiceContact(partner.country).tel}`} className={styles.phoneLink}>
-              📞 Appeler le service client VIT AUTO
+              <Ico e="📞" /> Appeler le service client VIT AUTO
             </a>
           )}
           <div style={{ marginTop: 10 }}>
@@ -231,7 +232,7 @@ export default function PartnerProfile() {
           {certBadge && (
             <div className={styles.certExplainer}>
               <div className={styles.certExplainerInner}>
-                <span className={styles.certExplainerIcon}>🛡️</span>
+                <span className={styles.certExplainerIcon}><Ico e="🛡" /></span>
                 <div>
                   <p className={styles.certExplainerTitle}>Vérifié par VIT AUTO</p>
                   <p className={styles.certExplainerSub}>
@@ -291,7 +292,7 @@ export default function PartnerProfile() {
             )}
             {partnerActivities.length > 0 && (
               <>
-                <h3 className={styles.subTitle}>🎈 Activités & loisirs ({partnerActivities.length})</h3>
+                <h3 className={styles.subTitle}><Ico e="🎈" /> Activités & loisirs ({partnerActivities.length})</h3>
                 <div className={styles.grid}>
                   {partnerActivities.map((a) => <ActivityCard key={a._id} a={a} />)}
                 </div>
@@ -299,7 +300,7 @@ export default function PartnerProfile() {
             )}
             {partnerParts.length > 0 && (
               <>
-                <h3 className={styles.subTitle}>🔩 Pièces détachées ({partnerParts.length})</h3>
+                <h3 className={styles.subTitle}><Ico e="🔩" /> Pièces détachées ({partnerParts.length})</h3>
                 <div className={styles.grid}>
                   {partnerParts.map((p) => <PartCard key={p._id} p={p} />)}
                 </div>
@@ -307,7 +308,7 @@ export default function PartnerProfile() {
             )}
             {partnerDrivers.length > 0 && (
               <>
-                <h3 className={styles.subTitle}>🧑‍✈️ Chauffeurs ({partnerDrivers.length})</h3>
+                <h3 className={styles.subTitle}><Ico e="🧑‍✈️" /> Chauffeurs ({partnerDrivers.length})</h3>
                 <div className={styles.grid}>
                   {partnerDrivers.map((d) => <DriverCard key={d._id} d={d} />)}
                 </div>

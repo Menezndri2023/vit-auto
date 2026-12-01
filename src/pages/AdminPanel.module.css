@@ -465,7 +465,7 @@
 .btnDeleteSm:hover { background: #fef2f2; color: #dc2626; border-color: #fca5a5; }
 
 .btnPrimary {
-  background: #2563eb; color: #fff; border: none;
+  background: var(--c-brand, #0f1b3f); color: #fff; border: none;
   border-radius: 0.6rem; padding: 0.6rem 1.4rem;
   font-size: 0.875rem; font-weight: 700; cursor: pointer;
   font-family: inherit; transition: opacity 0.15s;
@@ -538,7 +538,7 @@
 }
 .pageBtn:hover:not(:disabled) { background: #f1f5f9; border-color: #2563eb; color: #2563eb; }
 .pageBtn:disabled { opacity: 0.4; cursor: not-allowed; }
-.pageBtnActive { background: #2563eb !important; color: #fff !important; border-color: #2563eb !important; }
+.pageBtnActive { background: var(--c-brand, #0f1b3f) !important; color: #fff !important; border-color: var(--c-brand, #0f1b3f) !important; }
 
 /* ─────────────────────────────────────────────────────
    9. WIP SECTIONS
@@ -817,7 +817,7 @@
   cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 .filterBtn:hover { background: #f1f5f9; }
-.filterActive { background: #2563eb; border-color: #2563eb; color: #fff; }
+.filterActive { background: var(--c-brand, #0f1b3f); border-color: var(--c-brand, #0f1b3f); color: #fff; }
 .filterActive:hover { background: #1d4ed8; }
 
 /* Barre d'outils / en-tête de section — une rangée qui respire, alignée sur

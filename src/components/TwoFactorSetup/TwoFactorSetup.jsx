@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useState } from "react";
 import { useToast } from "../../context/ToastContext";
 import ConfirmDialog from "../ConfirmDialog/ConfirmDialog";
@@ -90,7 +91,7 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
     return (
       <div className={styles.card}>
         <p className={styles.warning}>
-          ⚠️ Sauvegardez ces 10 codes de secours maintenant — ils ne seront plus jamais affichés.
+          <Ico e="⚠" /> Sauvegardez ces 10 codes de secours maintenant — ils ne seront plus jamais affichés.
           Chacun permet une seule connexion si vous perdez l'accès à votre application d'authentification.
         </p>
         <div className={styles.codesGrid}>
@@ -99,7 +100,7 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
           ))}
         </div>
         <div className={styles.actions}>
-          <button type="button" className={styles.secondaryBtn} onClick={copyBackupCodes}>📋 Copier les codes</button>
+          <button type="button" className={styles.secondaryBtn} onClick={copyBackupCodes}><Ico e="📋" /> Copier les codes</button>
           <button type="button" className={styles.primaryBtn} onClick={finishBackupCodes}>J'ai sauvegardé mes codes</button>
         </div>
       </div>

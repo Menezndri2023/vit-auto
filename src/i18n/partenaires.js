@@ -36,7 +36,7 @@ export default {
     es: "Publica tus vehículos en VIT AUTO y alquila o vende en Marruecos. Comisión transparente, contratos automáticos, tus clientes te pagan directamente.",
     zh: "在 VIT AUTO 发布车辆，在摩洛哥出租或出售。佣金透明，合同自动生成，客户直接向您付款。",
   },
-  "part.badge":  { fr: "🤝 PROGRAMME PARTENAIRES VIT AUTO", en: "🤝 VIT AUTO PARTNER PROGRAMME", ar: "🤝 برنامج شركاء VIT AUTO", es: "🤝 PROGRAMA DE SOCIOS VIT AUTO", zh: "🤝 VIT AUTO 合作伙伴计划" },
+  "part.badge":  { fr: "PROGRAMME PARTENAIRES VIT AUTO", en: "VIT AUTO PARTNER PROGRAMME", ar: "برنامج شركاء VIT AUTO", es: "PROGRAMA DE SOCIOS VIT AUTO", zh: "VIT AUTO 合作伙伴计划" },
   "part.h1a":    { fr: "Rejoignez la plateforme automobile", en: "Join the car platform", ar: "انضم إلى المنصة الأولى للسيارات", es: "Únete a la plataforma automotriz", zh: "加入这个汽车平台" },
   "part.h1b":    { fr: "qui propulse vos revenus", en: "that grows your revenue", ar: "التي تنمّي دخلك", es: "que impulsa tus ingresos", zh: "让您的收入更上一层楼" },
   "part.heroDesc": {
@@ -47,10 +47,10 @@ export default {
     zh: "车行、经销商、个人卖家——在 VIT AUTO 发布车辆，触达摩洛哥各地客户。佣金透明，客户直接向您付款。",
   },
   "part.becomeCta":  { fr: "Devenir partenaire →", en: "Become a partner →", ar: "← كن شريكاً", es: "Hazte socio →", zh: "成为合作伙伴 →" },
-  "part.hubCta":     { fr: "🤝 Espace Partner Hub", en: "🤝 Partner Hub", ar: "🤝 فضاء الشريك", es: "🤝 Espacio Partner Hub", zh: "🤝 合作伙伴中心" },
-  "part.seeFounder": { fr: "Voir l'Offre Fondateur ⭐", en: "See the Founder offer ⭐", ar: "⭐ اطّلع على عرض المؤسس", es: "Ver la oferta Fundador ⭐", zh: "查看创始人方案 ⭐" },
+  "part.hubCta":     { fr: "Espace Partner Hub", en: "Partner Hub", ar: "فضاء الشريك", es: "Espacio Partner Hub", zh: "合作伙伴中心" },
+  "part.seeFounder": { fr: "Voir l'Offre Fondateur ⭐", en: "See the Founder offer ⭐", ar: "اطّلع على عرض المؤسس", es: "Ver la oferta Fundador ⭐", zh: "查看创始人方案 ⭐" },
 
-  "part.mandatory":     { fr: "⭐ 1ʳᵉ ÉTAPE · OFFERTE 12 MOIS", en: "⭐ STEP 1 · FREE FOR 12 MONTHS", ar: "⭐ الخطوة الأولى · مجانية 12 شهراً", es: "⭐ PASO 1 · GRATIS 12 MESES", zh: "⭐ 第一步 · 免费 12 个月" },
+  "part.mandatory":     { fr: "1ʳᵉ ÉTAPE · OFFERTE 12 MOIS", en: "STEP 1 · FREE FOR 12 MONTHS", ar: "الخطوة الأولى · مجانية 12 شهراً", es: "PASO 1 · GRATIS 12 MESES", zh: "第一步 · 免费 12 个月" },
   "part.founderTitle":  { fr: "Programme Fondateur", en: "Founder programme", ar: "برنامج الشريك المؤسس", es: "Programa Fundador", zh: "创始人计划" },
   "part.founderSub":    { fr: "La première étape de tout nouveau partenaire, offerte 12 mois", en: "Every new partner's first step, free for 12 months", ar: "الخطوة الأولى لكل شريك جديد، مجانية لمدة 12 شهراً", es: "El primer paso de todo nuevo socio, gratis durante 12 meses", zh: "每位新合作方的第一步，免费 12 个月" },
   "part.founderDesc": {
@@ -150,12 +150,12 @@ export default {
   "part.p5": { fr: "Documents en règle : assurance, carte grise, contrôle technique", en: "Valid documents: insurance, registration, roadworthiness certificate", ar: "وثائق سارية: التأمين وبطاقة التسجيل والفحص التقني", es: "Documentos en regla: seguro, permiso de circulación, inspección técnica", zh: "证件齐全：保险、行驶证、年检证明" },
   "part.p6": { fr: "Disponibilité pour confirmer les réservations dans les 24 heures", en: "Availability to confirm bookings within 24 hours", ar: "الاستعداد لتأكيد الحجوزات خلال ٢٤ ساعة", es: "Disponibilidad para confirmar las reservas en 24 horas", zh: "能在 24 小时内确认预订" },
 
-  "part.hubBadge": { fr: "🤝 PARTNER HUB", en: "🤝 PARTNER HUB", ar: "🤝 فضاء الشريك", es: "🤝 PARTNER HUB", zh: "🤝 合作伙伴中心" },
+  "part.hubBadge": { fr: "PARTNER HUB", en: "PARTNER HUB", ar: "فضاء الشريك", es: "PARTNER HUB", zh: "合作伙伴中心" },
   "part.hubTitle": { fr: "Tableau de bord partenaire professionnel", en: "Professional partner dashboard", ar: "لوحة تحكم احترافية للشريك", es: "Panel profesional para socios", zh: "专业合作伙伴管理面板" },
   "part.hubDesc":  { fr: "Gérez vos leads, créez des devis professionnels, construisez votre showroom en ligne et suivez vos performances avec le Partner Management System (PMS) de VIT AUTO.", en: "Manage your leads, build professional quotes, create your online showroom and track your performance with the VIT AUTO Partner Management System (PMS).", ar: "أدِر عملاءك المحتملين وأنشئ عروض أسعار احترافية وابنِ صالة عرضك الإلكترونية وتابع أداءك عبر نظام إدارة الشركاء (PMS) من VIT AUTO.", es: "Gestiona tus contactos, crea presupuestos profesionales, construye tu showroom en línea y sigue tu rendimiento con el Partner Management System (PMS) de VIT AUTO.", zh: "通过 VIT AUTO 的合作伙伴管理系统（PMS）管理线索、制作专业报价、搭建线上展厅并跟踪业绩。" },
   "part.hubCta2":  { fr: "Accéder au Partner Hub →", en: "Open the Partner Hub →", ar: "← ادخل إلى فضاء الشريك", es: "Acceder al Partner Hub →", zh: "进入合作伙伴中心 →" },
 
-  "part.ieBadge": { fr: "🌍 SERVICE EXCLUSIF", en: "🌍 EXCLUSIVE SERVICE", ar: "🌍 خدمة حصرية", es: "🌍 SERVICIO EXCLUSIVO", zh: "🌍 专属服务" },
+  "part.ieBadge": { fr: "SERVICE EXCLUSIF", en: "EXCLUSIVE SERVICE", ar: "خدمة حصرية", es: "SERVICIO EXCLUSIVO", zh: "专属服务" },
   "part.ieDesc":  { fr: "Importez des véhicules depuis la Chine, Dubaï ou l'Europe et revendez-les au Maroc. VIT AUTO vous met en relation avec inspecteurs, transporteurs et transitaires, et suit votre dossier.", en: "Import vehicles from China, Dubai or Europe and resell them in Morocco. VIT AUTO connects you with inspectors, carriers and freight forwarders, and tracks your file.", ar: "استورد سيارات من الصين أو دبي أو أوروبا وأعد بيعها في المغرب. تضعك VIT AUTO على تواصل مع المفتشين والناقلين ووكلاء العبور وتتابع ملفك.", es: "Importa vehículos desde China, Dubái o Europa y revéndelos en Marruecos. VIT AUTO te pone en contacto con inspectores, transportistas y transitarios, y sigue tu expediente.", zh: "从中国、迪拜或欧洲进口车辆并在摩洛哥转售。VIT AUTO 为您对接验车机构、承运商与货代，并跟进您的订单。" },
   "part.ieCta":   { fr: "Découvrir Import/Export →", en: "Discover import/export →", ar: "← اكتشف الاستيراد والتصدير", es: "Descubrir Importación/Exportación →", zh: "了解进出口 →" },
 

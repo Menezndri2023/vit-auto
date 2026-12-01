@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useCurrency } from "../context/CurrencyContext";
@@ -68,7 +69,7 @@ export default function PaymentSimulate() {
   if (error || !payment) {
     return (
       <div style={{ minHeight: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem", textAlign: "center" }}>
-        <div style={{ fontSize: "2.5rem", marginBottom: 12 }}>⚠️</div>
+        <div style={{ fontSize: "2.5rem", marginBottom: 12 }}><Ico e="⚠" /></div>
         <p style={{ color: "#64748b" }}>{error || "Paiement introuvable."}</p>
       </div>
     );
@@ -95,14 +96,14 @@ export default function PaymentSimulate() {
             disabled={acting}
             style={{ background: "#10b981", color: "#fff", border: "none", borderRadius: 10, padding: "13px 20px", fontWeight: 800, fontSize: "0.9rem", cursor: acting ? "not-allowed" : "pointer", opacity: acting ? 0.7 : 1 }}
           >
-            ✅ Simuler un paiement réussi
+            <Ico e="✅" /> Simuler un paiement réussi
           </button>
           <button
             onClick={() => handleOutcome("fail")}
             disabled={acting}
             style={{ background: "#fff", color: "#dc2626", border: "1.5px solid #fca5a5", borderRadius: 10, padding: "13px 20px", fontWeight: 700, fontSize: "0.9rem", cursor: acting ? "not-allowed" : "pointer", opacity: acting ? 0.7 : 1 }}
           >
-            ❌ Simuler un échec
+            <Ico e="❌" /> Simuler un échec
           </button>
         </div>
       </div>

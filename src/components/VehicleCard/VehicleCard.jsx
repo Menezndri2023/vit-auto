@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { estPartenaireAbonne, LIBELLE_BADGE_ABONNE, INFOBULLE_BADGE_ABONNE } from "../../constants/subscriptionPlans";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -6,7 +7,7 @@ import { useFavorites } from "../../context/FavoritesContext";
 import PriceTag from "../PriceTag/PriceTag";
 import { getDisplayRule } from "../../utils/promotion";
 import { optimizedImageUrl } from "../../utils/imageOptim";
-import { Users, Cog, Fuel, Star, MapPin, Tag, Car, BadgeCheck } from "lucide-react";
+import { Users, Cog, Fuel, Star, MapPin, Tag, Car, BadgeCheck, Heart } from "lucide-react";
 import styles from "./VehicleCard.module.css";
 import { useI18n } from "../../context/I18nContext";
 import { BadgeDemo } from "../BadgeDemo/BadgeDemo";
@@ -79,7 +80,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
           aria-label={t(favActive ? "card.removeFav" : "card.addFav")}
           title={t(favActive ? "card.removeFav" : "card.addFav")}
         >
-          {favActive ? "❤️" : "🤍"}
+          <Heart size={20} aria-hidden="true" color={favActive ? "#dc2626" : "#0f1b3f"} fill={favActive ? "#dc2626" : "none"} strokeWidth={2.2} />
         </button>
         {imgs ? (
           <>
@@ -168,7 +169,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
                 style={{ background: "linear-gradient(135deg,#0f1b3f,#1e3a6e)" }}
                 title={INFOBULLE_BADGE_ABONNE}
               >
-                ⭐ {LIBELLE_BADGE_ABONNE}
+                <Ico e="⭐" /> {LIBELLE_BADGE_ABONNE}
               </span>
             )}
             {/* Badge certification VIT AUTO */}

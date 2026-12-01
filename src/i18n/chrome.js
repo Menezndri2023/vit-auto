@@ -9,7 +9,7 @@
 export default {
 
   // ─── Barre de navigation ──────────────────────────────────────────────────
-  "nav.leisureMenu":  { fr: "🎈 Activités et Loisirs", en: "🎈 Activities & leisure", ar: "🎈 الأنشطة والترفيه", es: "🎈 Actividades y ocio", zh: "🎈 活动与休闲" },
+  "nav.leisureMenu":  { fr: "Activités et Loisirs", en: "Activities & leisure", ar: "الأنشطة والترفيه", es: "Actividades y ocio", zh: "活动与休闲" },
   "nav.allActivities":{ fr: "Toutes les activités →", en: "All activities →", ar: "← كل الأنشطة", es: "Todas las actividades →", zh: "全部活动 →" },
   "nav.openMenu":     { fr: "Ouvrir le menu", en: "Open menu", ar: "افتح القائمة", es: "Abrir el menú", zh: "打开菜单" },
   "nav.closeMenu":    { fr: "Fermer le menu", en: "Close menu", ar: "أغلق القائمة", es: "Cerrar el menú", zh: "关闭菜单" },
@@ -40,8 +40,8 @@ export default {
   "hero.onRequest":     { fr: "Sur demande", en: "On request", ar: "عند الطلب", es: "Bajo petición", zh: "价格面议" },
   "hero.vehicleAlt":    { fr: "Véhicule VIT AUTO", en: "VIT AUTO vehicle", ar: "مركبة VIT AUTO", es: "Vehículo VIT AUTO", zh: "VIT AUTO 车辆" },
   "hero.vehicle":       { fr: "Véhicule", en: "Vehicle", ar: "مركبة", es: "Vehículo", zh: "车辆" },
-  "hero.intlSelection": { fr: "🌍 Sélection internationale", en: "🌍 International selection", ar: "🌍 اختيارات دولية", es: "🌍 Selección internacional", zh: "🌍 国际精选" },
-  "hero.nowSelection":  { fr: "🟢 Sélection du moment", en: "🟢 Picked right now", ar: "🟢 اختيار اللحظة", es: "🟢 Selección del momento", zh: "🟢 当下精选" },
+  "hero.intlSelection": { fr: "Sélection internationale", en: "International selection", ar: "اختيارات دولية", es: "Selección internacional", zh: "国际精选" },
+  "hero.nowSelection":  { fr: "Sélection du moment", en: "Picked right now", ar: "اختيار اللحظة", es: "Selección del momento", zh: "当下精选" },
 
   "hero.intlBadge":  { fr: "La plateforme automobile du Maroc", en: "Morocco's automotive platform", ar: "منصة السيارات في المغرب", es: "La plataforma automovilística de Marruecos", zh: "摩洛哥汽车平台" },
   "hero.h1a":        { fr: "Louez, achetez, importez", en: "Rent, buy, import", ar: "استأجر، اشترِ، استورد", es: "Alquila, compra, importa", zh: "租车、购车、进口" },
@@ -65,7 +65,7 @@ export default {
   "search.allModels":   { fr: "Tous modèles", en: "All models", ar: "كل الطرازات", es: "Todos los modelos", zh: "全部车型" },
   "search.reset":       { fr: "Réinitialiser", en: "Reset", ar: "إعادة الضبط", es: "Restablecer", zh: "重置" },
   "search.located":     { fr: "Position détectée", en: "Location detected", ar: "تم تحديد الموقع", es: "Ubicación detectada", zh: "已定位" },
-  "search.locatedLabel":{ fr: "📍 Position détectée —", en: "📍 Location detected —", ar: "📍 تم تحديد الموقع —", es: "📍 Ubicación detectada —", zh: "📍 已定位 —" },
+  "search.locatedLabel":{ fr: "Position détectée —", en: "Location detected —", ar: "تم تحديد الموقع —", es: "Ubicación detectada —", zh: "已定位 —" },
 
   "search.all":       { fr: "Tous", en: "All", ar: "الكل", es: "Todos", zh: "全部" },
   "search.new":       { fr: "Neuf", en: "New", ar: "جديدة", es: "Nuevo", zh: "全新" },
@@ -87,7 +87,7 @@ export default {
   "bodyType.Minibus":    { fr: "Minibus",    en: "Minibus",      ar: "حافلة صغيرة",   es: "Microbús",    zh: "小巴" },
 
   // ─── Carte véhicule ───────────────────────────────────────────────────────
-  "card.instant":       { fr: "⚡ Instantanée", en: "⚡ Instant", ar: "⚡ فورية", es: "⚡ Instantánea", zh: "⚡ 即时确认" },
+  "card.instant":       { fr: "Instantanée", en: "Instant", ar: "فورية", es: "Instantánea", zh: "即时确认" },
   "card.instantTitle":  { fr: "Confirmée automatiquement, sans attendre le partenaire", en: "Confirmed automatically, without waiting for the partner", ar: "تُؤكَّد تلقائياً دون انتظار الشريك", es: "Confirmada automáticamente, sin esperar al socio", zh: "自动确认，无需等待商家回复" },
   "card.details":       { fr: "Détails", en: "Details", ar: "التفاصيل", es: "Detalles", zh: "详情" },
   "card.book":          { fr: "Réserver", en: "Book", ar: "احجز", es: "Reservar", zh: "预订" },
@@ -129,7 +129,7 @@ export default {
   "search.useGps":  { fr: "Utiliser ma position GPS", en: "Use my GPS location", ar: "استخدام موقعي عبر GPS", es: "Usar mi ubicación GPS", zh: "使用我的 GPS 定位" },
   "login.googleError": { fr: "Erreur de connexion Google.", en: "Google sign-in error.", ar: "خطأ في تسجيل الدخول عبر Google.", es: "Error al iniciar sesión con Google.", zh: "Google 登录出错。" },
   "reg.confirmMyEmail": { fr: "Confirmer mon e-mail", en: "Confirm my email", ar: "تأكيد بريدي الإلكتروني", es: "Confirmar mi correo", zh: "确认我的邮箱" },
-  "iel.contactBadge": { fr: "🌍 DEMANDE DE CONTACT", en: "🌍 CONTACT REQUEST", ar: "🌍 طلب تواصل", es: "🌍 SOLICITUD DE CONTACTO", zh: "🌍 联系请求" },
+  "iel.contactBadge": { fr: "DEMANDE DE CONTACT", en: "CONTACT REQUEST", ar: "طلب تواصل", es: "SOLICITUD DE CONTACTO", zh: "联系请求" },
   "iel.destCountry": { fr: "Pays de destination", en: "Destination country", ar: "بلد الوجهة", es: "País de destino", zh: "目的国" },
   "iel.sourcePh":   { fr: "Pays d'origine…", en: "Country of origin…", ar: "بلد المنشأ…", es: "País de origen…", zh: "来源国…" },
   "iel.sending":    { fr: "Envoi en cours…", en: "Sending…", ar: "جارٍ الإرسال…", es: "Enviando…", zh: "发送中…" },

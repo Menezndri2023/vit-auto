@@ -57,19 +57,19 @@ export default {
     zh: "从中国、迪拜或欧洲向摩洛哥进口车辆，或从您所在国家出口。VIT AUTO 为您对接已核验的专业方——寻车、验车、运输、清关——并跟进每一步。",
   },
   "ie.seeListings": { fr: "Voir les annonces disponibles →", en: "See available listings →", ar: "← عرض الإعلانات المتاحة", es: "Ver los anuncios disponibles →", zh: "查看可选车源 →" },
-  "ie.zonesTag":    { fr: "🌐 ZONES STRATÉGIQUES", en: "🌐 STRATEGIC ZONES", ar: "🌐 مناطق استراتيجية", es: "🌐 ZONAS ESTRATÉGICAS", zh: "🌐 战略区域" },
+  "ie.zonesTag":    { fr: "ZONES STRATÉGIQUES", en: "STRATEGIC ZONES", ar: "مناطق استراتيجية", es: "ZONAS ESTRATÉGICAS", zh: "战略区域" },
   "ie.zonesTitle":  { fr: "Des marchés clés, un seul service", en: "Key markets, one single service", ar: "أسواق رئيسية وخدمة واحدة", es: "Mercados clave, un solo servicio", zh: "多个关键市场，同一项服务" },
   "ie.stepsTitle":  { fr: "De la recherche à la livraison", en: "From sourcing to delivery", ar: "من البحث إلى التسليم", es: "De la búsqueda a la entrega", zh: "从寻源到交付" },
   "ie.stepsSub":    { fr: "Un accompagnement en 7 étapes, suivi par VIT AUTO, pour votre importation ou exportation.", en: "A 7-step process, tracked by VIT AUTO, for your import or export.", ar: "مرافقة من 7 مراحل تتابعها VIT AUTO لاستيرادك أو تصديرك.", es: "Un acompañamiento en 7 etapas, supervisado por VIT AUTO, para tu importación o exportación.", zh: "进出口 7 步流程，VIT AUTO 全程跟进。" },
   "ie.packsTitle":  { fr: "Choisissez votre niveau d'accompagnement", en: "Choose your level of support", ar: "اختر مستوى المرافقة الذي يناسبك", es: "Elige tu nivel de acompañamiento", zh: "选择您需要的服务级别" },
   "ie.packsSub":    { fr: "Des packs conciergerie automobile adaptés à chaque besoin, du simple achat à la gestion complète.", en: "Automotive concierge packages for every need, from a simple purchase to full handling.", ar: "باقات خدمة سيارات متكاملة تناسب كل حاجة، من الشراء البسيط إلى الإدارة الكاملة.", es: "Paquetes de conserjería automotriz adaptados a cada necesidad, de la compra simple a la gestión completa.", zh: "汽车管家套餐，覆盖从单纯购车到全程代办的各种需求。" },
-  "ie.mostPopular": { fr: "⭐ Plus populaire", en: "⭐ Most popular", ar: "⭐ الأكثر اختياراً", es: "⭐ Más popular", zh: "⭐ 最受欢迎" },
+  "ie.mostPopular": { fr: "Plus populaire", en: "Most popular", ar: "الأكثر اختياراً", es: "Más popular", zh: "最受欢迎" },
   "ie.feesSub":     { fr: "Des frais clairs sur chaque transaction internationale.", en: "Clear fees on every international transaction.", ar: "رسوم واضحة على كل معاملة دولية.", es: "Tarifas claras en cada transacción internacional.", zh: "每笔跨境交易费用清晰。" },
   "ie.onQuote":     { fr: "Sur devis", en: "On quotation", ar: "حسب عرض السعر", es: "Bajo presupuesto", zh: "按需报价" },
-  "ie.partsTag":    { fr: "🔩 NOUVELLE ACTIVITÉ", en: "🔩 NEW ACTIVITY", ar: "🔩 نشاط جديد", es: "🔩 NUEVA ACTIVIDAD", zh: "🔩 新增业务" },
+  "ie.partsTag":    { fr: "NOUVELLE ACTIVITÉ", en: "NEW ACTIVITY", ar: "نشاط جديد", es: "NUEVA ACTIVIDAD", zh: "新增业务" },
   "ie.partsTitle":  { fr: "Pièces détachées internationales", en: "International spare parts", ar: "قطع غيار دولية", es: "Repuestos internacionales", zh: "国际零配件" },
   "ie.partsDesc":   { fr: "Importation depuis la Chine, Dubaï et l'Europe. Distribution en Afrique de l'Ouest et au Maghreb. Moteurs, carrosserie, pneumatiques, batteries, accessoires.", en: "Imported from China, Dubai and Europe. Distributed across West Africa and the Maghreb. Engines, bodywork, tyres, batteries, accessories.", ar: "استيراد من الصين ودبي وأوروبا، وتوزيع في غرب إفريقيا والمغرب العربي. محركات وهياكل وإطارات وبطاريات وإكسسوارات.", es: "Importación desde China, Dubái y Europa. Distribución en África Occidental y el Magreb. Motores, carrocería, neumáticos, baterías, accesorios.", zh: "自中国、迪拜与欧洲进口，在西非与马格里布地区分销。发动机、车身件、轮胎、电池、配件。" },
-  "ie.ecoTag":      { fr: "🤝 ÉCOSYSTÈME", en: "🤝 ECOSYSTEM", ar: "🤝 المنظومة", es: "🤝 ECOSISTEMA", zh: "🤝 生态体系" },
+  "ie.ecoTag":      { fr: "ÉCOSYSTÈME", en: "ECOSYSTEM", ar: "المنظومة", es: "ECOSISTEMA", zh: "生态体系" },
   "ie.ecoTitle":    { fr: "Nos partenaires stratégiques", en: "Our strategic partners", ar: "شركاؤنا الاستراتيجيون", es: "Nuestros socios estratégicos", zh: "我们的战略伙伴" },
   "ie.ecoSub":      { fr: "Un réseau solide pour garantir chaque étape de votre transaction internationale.", en: "A solid network securing every step of your international transaction.", ar: "شبكة متينة تضمن كل خطوة في معاملتك الدولية.", es: "Una red sólida para garantizar cada etapa de tu transacción internacional.", zh: "稳固的网络，为您跨境交易的每一步保驾护航。" },
   "ie.finalTitle":  { fr: "Votre prochain véhicule, importé au Maroc", en: "Your next vehicle, imported to Morocco", ar: "سيارتك القادمة، مستوردة إلى المغرب", es: "Tu próximo vehículo, importado a Marruecos", zh: "您的下一辆车，进口到摩洛哥" },
@@ -102,17 +102,17 @@ export default {
   "ie.svc.unlimited":    { fr: "Fonctionnalités illimitées", en: "Unlimited features", ar: "ميزات غير محدودة", es: "Funciones ilimitadas", zh: "功能不限" },
   "ie.svc.fullExpertise":{ fr: "Expertise complète", en: "Full expertise", ar: "خبرة كاملة", es: "Experiencia completa", zh: "全面专业服务" },
   "ie.svc.autoCredit":   { fr: "Crédit auto", en: "Car credit", ar: "قرض سيارة", es: "Crédito de auto", zh: "汽车信贷" },
-  "ie.svc.electronics":  { fr: "💡 Électronique", en: "💡 Electronics", ar: "💡 الإلكترونيات", es: "💡 Electrónica", zh: "💡 电子系统" },
+  "ie.svc.electronics":  { fr: "Électronique", en: "Electronics", ar: "الإلكترونيات", es: "Electrónica", zh: "电子系统" },
 
   // ─── /import-export/listings ──────────────────────────────────────────────
   "iel.h1":       { fr: "Véhicules disponibles à l'import", en: "Vehicles available for import", ar: "مركبات متاحة للاستيراد", es: "Vehículos disponibles para importar", zh: "可进口车辆" },
   "iel.sub":      { fr: "Annonces publiées par nos exportateurs partenaires vérifiés — Chine, Émirats, Europe.", en: "Listings published by our verified exporter partners — China, UAE, Europe.", ar: "إعلانات ينشرها شركاؤنا المصدّرون الموثّقون — الصين والإمارات وأوروبا.", es: "Anuncios publicados por nuestros exportadores socios verificados — China, EAU, Europa.", zh: "由经认证的出口合作伙伴发布——中国、阿联酋、欧洲。" },
   "iel.metaDesc": { fr: "Véhicules disponibles à l'import depuis la Chine, Dubaï, l'Europe et le Japon, avec coût rendu-dédouané estimé.", en: "Vehicles available for import from China, Dubai, Europe and Japan, with an estimated landed cost.", ar: "مركبات متاحة للاستيراد من الصين ودبي وأوروبا واليابان، مع تكلفة تقديرية شاملة التخليص.", es: "Vehículos disponibles para importar desde China, Dubái, Europa y Japón, con coste estimado puesto en destino.", zh: "可自中国、迪拜、欧洲与日本进口的车辆，并附到岸完税成本估算。" },
-  "iel.inspected":  { fr: "🔍 Inspecté", en: "🔍 Inspected", ar: "🔍 تم فحصها", es: "🔍 Inspeccionado", zh: "🔍 已验车" },
+  "iel.inspected":  { fr: "Inspecté", en: "Inspected", ar: "تم فحصها", es: "Inspeccionado", zh: "已验车" },
   "iel.negotiable": { fr: "Négociable", en: "Negotiable", ar: "قابل للتفاوض", es: "Negociable", zh: "价格可议" },
   "iel.refurbished":{ fr: "Reconditionné", en: "Refurbished", ar: "مجدَّدة", es: "Reacondicionado", zh: "翻新" },
-  "iel.newest":     { fr: "📅 Plus récentes", en: "📅 Newest first", ar: "📅 الأحدث", es: "📅 Más recientes", zh: "📅 最新优先" },
-  "iel.priceDesc":  { fr: "💶 Prix décroissant", en: "💶 Price high to low", ar: "💶 السعر تنازلياً", es: "💶 Precio descendente", zh: "💶 价格从高到低" },
+  "iel.newest":     { fr: "Plus récentes", en: "Newest first", ar: "الأحدث", es: "Más recientes", zh: "最新优先" },
+  "iel.priceDesc":  { fr: "Prix décroissant", en: "Price high to low", ar: "السعر تنازلياً", es: "Precio descendente", zh: "价格从高到低" },
   "iel.clearFilters": { fr: "Effacer les filtres", en: "Clear filters", ar: "مسح عوامل التصفية", es: "Borrar filtros", zh: "清除筛选" },
   "iel.customRequest":{ fr: "Faire une demande personnalisée →", en: "Make a custom request →", ar: "← قدّم طلباً مخصصاً", es: "Hacer una solicitud personalizada →", zh: "提交定制申请 →" },
   "iel.previous":   { fr: "← Précédent", en: "← Previous", ar: "التالي →", es: "← Anterior", zh: "← 上一页" },
@@ -146,7 +146,7 @@ export default {
   "country.gn":     { fr: "Guinée", en: "Guinea", ar: "غينيا", es: "Guinea", zh: "几内亚" },
 
   // ─── Modale de demande de devis ───────────────────────────────────────────
-  "ie.modalBadge":  { fr: "🌍 IMPORT / EXPORT", en: "🌍 IMPORT / EXPORT", ar: "🌍 استيراد / تصدير", es: "🌍 IMPORTACIÓN / EXPORTACIÓN", zh: "🌍 进口 / 出口" },
+  "ie.modalBadge":  { fr: "IMPORT / EXPORT", en: "IMPORT / EXPORT", ar: "استيراد / تصدير", es: "IMPORTACIÓN / EXPORTACIÓN", zh: "进口 / 出口" },
   "ie.quoteTitle":  { fr: "Demande de devis gratuit", en: "Free quotation request", ar: "طلب عرض سعر مجاني", es: "Solicitud de presupuesto gratuito", zh: "免费报价申请" },
   "ie.lastName":    { fr: "Nom *", en: "Last name *", ar: "اسم العائلة *", es: "Apellido *", zh: "姓氏 *" },
   "ie.email":       { fr: "Email *", en: "Email *", ar: "البريد الإلكتروني *", es: "Correo electrónico *", zh: "邮箱 *" },
@@ -167,7 +167,7 @@ export default {
   "ie.serverError": { fr: "Erreur serveur", en: "Server error", ar: "خطأ في الخادم", es: "Error del servidor", zh: "服务器错误" },
 
   // ─── Hero et bandeau pays ─────────────────────────────────────────────────
-  "ie.heroBadge":   { fr: "🌍 IMPORT / EXPORT INTERNATIONAL", en: "🌍 INTERNATIONAL IMPORT / EXPORT", ar: "🌍 الاستيراد والتصدير الدولي", es: "🌍 IMPORTACIÓN / EXPORTACIÓN INTERNACIONAL", zh: "🌍 国际进出口" },
+  "ie.heroBadge":   { fr: "IMPORT / EXPORT INTERNATIONAL", en: "INTERNATIONAL IMPORT / EXPORT", ar: "الاستيراد والتصدير الدولي", es: "IMPORTACIÓN / EXPORTACIÓN INTERNACIONAL", zh: "国际进出口" },
   "ie.askQuote":    { fr: "Demander un devis gratuit", en: "Request a free quote", ar: "اطلب عرض سعر مجاني", es: "Pedir un presupuesto gratuito", zh: "申请免费报价" },
   "ie.coverage":    { fr: "Exportateurs partenaires :", en: "Partner exporters:", ar: "المصدّرون الشركاء:", es: "Exportadores socios:", zh: "合作出口方：" },
 
@@ -185,7 +185,7 @@ export default {
   "ie.tag.morePays": { fr: "+7 pays", en: "+7 countries", ar: "+٧ دول", es: "+7 países", zh: "+7 个国家" },
 
   // ─── Processus en 7 étapes ────────────────────────────────────────────────
-  "ie.stepsTag":    { fr: "⚡ PROCESSUS", en: "⚡ PROCESS", ar: "⚡ المسار", es: "⚡ PROCESO", zh: "⚡ 流程" },
+  "ie.stepsTag":    { fr: "PROCESSUS", en: "PROCESS", ar: "المسار", es: "PROCESO", zh: "流程" },
   "ie.step1":       { fr: "Choisir le service", en: "Choose the service", ar: "اختيار الخدمة", es: "Elegir el servicio", zh: "选择服务" },
   "ie.step1d":      { fr: "Achat local, importation ou exportation selon votre besoin.", en: "Local purchase, import or export, depending on your need.", ar: "شراء محلي أو استيراد أو تصدير حسب حاجتك.", es: "Compra local, importación o exportación según tu necesidad.", zh: "根据需求选择本地购车、进口或出口。" },
   "ie.step2":       { fr: "Recherche du véhicule", en: "Vehicle sourcing", ar: "البحث عن المركبة", es: "Búsqueda del vehículo", zh: "车辆寻源" },
@@ -202,7 +202,7 @@ export default {
   "ie.step7d":      { fr: "Remise du véhicule à votre adresse avec tous les documents.", en: "Vehicle handed over at your address with all the paperwork.", ar: "تسليم المركبة إلى عنوانك مع كل المستندات.", es: "Entrega del vehículo en tu dirección con toda la documentación.", zh: "车辆连同全部文件送达您的地址。" },
 
   // ─── Packs Import Assist ──────────────────────────────────────────────────
-  "ie.packsTag":    { fr: "🚀 IMPORT ASSIST", en: "🚀 IMPORT ASSIST", ar: "🚀 IMPORT ASSIST", es: "🚀 IMPORT ASSIST", zh: "🚀 IMPORT ASSIST" },
+  "ie.packsTag":    { fr: "IMPORT ASSIST", en: "IMPORT ASSIST", ar: "IMPORT ASSIST", es: "IMPORT ASSIST", zh: "IMPORT ASSIST" },
   "ie.onePack":     { fr: "pack unique", en: "one-off package", ar: "باقة لمرة واحدة", es: "paquete único", zh: "一次性套餐" },
   "ie.choose":      { fr: "Choisir {pack} →", en: "Choose {pack} →", ar: "اختر {pack} →", es: "Elegir {pack} →", zh: "选择 {pack} →" },
   "ie.allIncluded": { fr: "Tout {pack} inclus", en: "Everything in {pack}", ar: "كل ما في {pack}", es: "Todo {pack} incluido", zh: "包含 {pack} 全部内容" },
@@ -217,7 +217,7 @@ export default {
   "ie.svc.satisfaction": { fr: "Garantie satisfaction", en: "Satisfaction guarantee", ar: "ضمان الرضا", es: "Garantía de satisfacción", zh: "满意保证" },
 
   // ─── Modèle économique ────────────────────────────────────────────────────
-  "ie.feesTag":     { fr: "💰 TARIFICATION", en: "💰 PRICING", ar: "💰 التسعير", es: "💰 TARIFAS", zh: "💰 收费" },
+  "ie.feesTag":     { fr: "TARIFICATION", en: "PRICING", ar: "التسعير", es: "TARIFAS", zh: "收费" },
   "ie.addlServices": { fr: "Services additionnels", en: "Additional services", ar: "خدمات إضافية", es: "Servicios adicionales", zh: "附加服务" },
   "ie.svc.inspStd": { fr: "Inspection standard", en: "Standard inspection", ar: "فحص قياسي", es: "Inspección estándar", zh: "标准检验" },
   "ie.svc.inspPrem": { fr: "Inspection premium", en: "Premium inspection", ar: "فحص متميّز", es: "Inspección premium", zh: "高级检验" },
@@ -235,11 +235,11 @@ export default {
 
   // ─── Pièces détachées et écosystème ───────────────────────────────────────
   "ie.askCatalog":  { fr: "Demander un catalogue", en: "Request a catalogue", ar: "اطلب الفهرس", es: "Pedir un catálogo", zh: "索取目录" },
-  "ie.part.engines": { fr: "⚙️ Moteurs", en: "⚙️ Engines", ar: "⚙️ محركات", es: "⚙️ Motores", zh: "⚙️ 发动机" },
-  "ie.part.body":   { fr: "🚗 Carrosserie", en: "🚗 Bodywork", ar: "🚗 هيكل السيارة", es: "🚗 Carrocería", zh: "🚗 车身" },
-  "ie.part.batteries": { fr: "🔋 Batteries & VE", en: "🔋 Batteries & EV", ar: "🔋 بطاريات ومركبات كهربائية", es: "🔋 Baterías y VE", zh: "🔋 电池与电动车" },
-  "ie.part.tyres":  { fr: "🛞 Pneumatiques", en: "🛞 Tyres", ar: "🛞 إطارات", es: "🛞 Neumáticos", zh: "🛞 轮胎" },
-  "ie.part.access": { fr: "🔧 Accessoires", en: "🔧 Accessories", ar: "🔧 إكسسوارات", es: "🔧 Accesorios", zh: "🔧 配件" },
+  "ie.part.engines": { fr: "Moteurs", en: "Engines", ar: "محركات", es: "Motores", zh: "发动机" },
+  "ie.part.body":   { fr: "Carrosserie", en: "Bodywork", ar: "هيكل السيارة", es: "Carrocería", zh: "车身" },
+  "ie.part.batteries": { fr: "Batteries & VE", en: "Batteries & EV", ar: "بطاريات ومركبات كهربائية", es: "Baterías y VE", zh: "电池与电动车" },
+  "ie.part.tyres":  { fr: "Pneumatiques", en: "Tyres", ar: "إطارات", es: "Neumáticos", zh: "轮胎" },
+  "ie.part.access": { fr: "Accessoires", en: "Accessories", ar: "إكسسوارات", es: "Accesorios", zh: "配件" },
   "ie.eco.forwarders": { fr: "Transitaires internationaux", en: "International freight forwarders", ar: "وكلاء شحن دوليون", es: "Transitarios internacionales", zh: "国际货运代理" },
   "ie.eco.insurers": { fr: "Assureurs partenaires", en: "Partner insurers", ar: "شركات تأمين شريكة", es: "Aseguradoras asociadas", zh: "合作保险公司" },
   "ie.eco.banks":   { fr: "Banques & crédit auto", en: "Banks & car finance", ar: "بنوك وتمويل السيارات", es: "Bancos y crédito automotriz", zh: "银行与车贷" },
@@ -250,7 +250,7 @@ export default {
   "ie.eco.makers":  { fr: "Constructeurs asiatiques", en: "Asian manufacturers", ar: "صنّاع آسيويون", es: "Fabricantes asiáticos", zh: "亚洲汽车制造商" },
 
   // ─── Appel à l'action final ───────────────────────────────────────────────
-  "ie.ctaTag":      { fr: "🌍 COMMENCEZ MAINTENANT", en: "🌍 START NOW", ar: "🌍 ابدأ الآن", es: "🌍 EMPIEZA AHORA", zh: "🌍 立即开始" },
+  "ie.ctaTag":      { fr: "COMMENCEZ MAINTENANT", en: "START NOW", ar: "ابدأ الآن", es: "EMPIEZA AHORA", zh: "立即开始" },
   "ie.chooseCountry": { fr: "Choisir…", en: "Choose…", ar: "اختر…", es: "Elegir…", zh: "请选择…" },
   "ie.trackFile":     { fr: "Suivre mon dossier d'import →", en: "Track my import file →", ar: "تتبّع ملف الاستيراد ←", es: "Seguir mi expediente de importación →", zh: "跟踪我的进口档案 →" },
   "ie.becomeImporter": { fr: "Devenir partenaire exportateur →", en: "Become an exporter partner →", ar: "كن شريكاً مصدّراً →", es: "Ser socio exportador →", zh: "成为出口合作伙伴 →" },
@@ -269,7 +269,7 @@ export default {
   "ie.doorExportWho": { fr: "Professionnel vérifié · Compte partenaire", en: "Verified professional · Partner account", ar: "محترف موثّق · حساب شريك", es: "Profesional verificado · Cuenta de socio", zh: "经核验的专业机构 · 合作伙伴账户" },
 
   // ─── Côté importateur (client) ────────────────────────────────────────────
-  "ie.impTag":       { fr: "📥 CÔTÉ IMPORTATEUR", en: "📥 IMPORTER SIDE", ar: "📥 جانب المستورد", es: "📥 LADO IMPORTADOR", zh: "📥 进口方" },
+  "ie.impTag":       { fr: "CÔTÉ IMPORTATEUR", en: "IMPORTER SIDE", ar: "جانب المستورد", es: "LADO IMPORTADOR", zh: "进口方" },
   "ie.impTitle":     { fr: "Vous faites venir un véhicule", en: "You are bringing a vehicle in", ar: "أنت تُحضر مركبة", es: "Traes un vehículo", zh: "您正在引进车辆" },
   "ie.impSub":       { fr: "Vous achetez dans un pays, vous recevez chez vous. Entre les deux : recherche, inspection, transport, dédouanement. Vous réglez le vendeur directement, selon votre contrat. Vous choisissez jusqu'où nous allons.", en: "You buy in one country and take delivery at home. In between: sourcing, inspection, shipping, customs. You pay the seller directly, under your contract. You decide how far we go.", ar: "تشتري في بلد وتستلم في بلدك. وبينهما: البحث والفحص والنقل والتخليص الجمركي. تدفع للبائع مباشرةً وفق عقدكما. وأنت تختار إلى أي حد نرافقك.", es: "Compras en un país y recibes en casa. Entre medias: búsqueda, inspección, transporte, aduanas. Pagas al vendedor directamente, según vuestro contrato. Tú decides hasta dónde llegamos.", zh: "您在一个国家购买，在本国收车。其间包括：寻车、检验、运输、清关。您按合同直接向卖方付款。由您决定我们服务到哪一步。" },
   "ie.impWhatYouPay": { fr: "Ce que vous payez", en: "What you pay", ar: "ما الذي تدفعه", es: "Lo que pagas", zh: "您需要支付的费用" },
@@ -280,7 +280,7 @@ export default {
   "ie.impNoCommission": { fr: "Aucune commission ne vous est prélevée : elle est à la charge du vendeur.", en: "No commission is taken from you: it is charged to the seller.", ar: "لا تُقتطع منك أي عمولة: فهي على عاتق البائع.", es: "No se te cobra ninguna comisión: corre a cargo del vendedor.", zh: "不向您收取佣金：佣金由卖方承担。" },
 
   // ─── Côté exportateur (partenaire) ────────────────────────────────────────
-  "ie.expTag":       { fr: "📤 CÔTÉ EXPORTATEUR", en: "📤 EXPORTER SIDE", ar: "📤 جانب المصدّر", es: "📤 LADO EXPORTADOR", zh: "📤 出口方" },
+  "ie.expTag":       { fr: "CÔTÉ EXPORTATEUR", en: "EXPORTER SIDE", ar: "جانب المصدّر", es: "LADO EXPORTADOR", zh: "出口方" },
   "ie.expTitle":     { fr: "Vous expédiez depuis votre pays", en: "You ship from your country", ar: "أنت تشحن من بلدك", es: "Envías desde tu país", zh: "您从本国发运" },
   "ie.expSub":       { fr: "Concessionnaire, parc automobile ou négociant : vous publiez vos véhicules sur VIT AUTO et vendez à des acheteurs de vingt pays. Pas de pack à acheter — un abonnement ouvre vos outils, et vous ne payez la commission qu'à la vente.", en: "Dealership, fleet or trader: you list your vehicles on VIT AUTO and sell to buyers in twenty countries. No package to buy — a subscription unlocks your tools, and commission is due only on a sale.", ar: "وكيل أو أسطول أو تاجر: تنشر مركباتك على VIT AUTO وتبيع لمشترين في عشرين دولة. لا باقة تُشترى — الاشتراك يفتح أدواتك، والعمولة لا تُستحق إلا عند البيع.", es: "Concesionario, flota o comerciante: publicas tus vehículos en VIT AUTO y vendes a compradores de veinte países. No hay paquete que comprar: una suscripción abre tus herramientas y la comisión solo se paga al vender.", zh: "经销商、车队或贸易商：在 VIT AUTO 发布车辆，面向二十个国家的买家销售。无需购买套餐——订阅即开启工具，仅在成交时收取佣金。" },
   "ie.expHowTitle":  { fr: "Comment on commence", en: "How you get started", ar: "كيف تبدأ", es: "Cómo se empieza", zh: "如何开始" },

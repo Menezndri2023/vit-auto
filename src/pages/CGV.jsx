@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import React from "react";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -49,7 +50,7 @@ export default function CGV() {
           display: "inline-block", background: "rgba(255,77,45,.18)", color: "#ff8060",
           fontSize: "0.72rem", fontWeight: 800, padding: "4px 14px",
           borderRadius: 999, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16,
-        }}>🧾 CONDITIONS DE VENTE</span>
+        }}><Ico e="🧾" /> CONDITIONS DE VENTE</span>
         <h1 style={{ margin: "0 0 10px", fontSize: "clamp(1.5rem,2.5vw,2rem)", fontWeight: 900 }}>
           Conditions Générales de Vente
         </h1>
@@ -62,7 +63,7 @@ export default function CGV() {
         background: "#fffbeb", border: "1.5px solid #fde68a", borderRadius: 12,
         padding: "14px 18px", marginBottom: 40, fontSize: "0.85rem", color: "#92400e",
       }}>
-        ⚠️ <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant publication
+        <Ico e="⚠" /> <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant publication
         officielle</strong> — en particulier les articles 6 (droit de rétractation) et 8 (garanties),
         dont l'application exacte dépend du pays de l'acheteur et du statut (particulier/professionnel)
         du vendeur, et doit être confirmée pays par pays (voir la phase "International" de ce projet).
@@ -161,7 +162,7 @@ export default function CGV() {
 
       <Art n="6" title="Droit de rétractation">
         <p>
-          ⚠️ <strong>À confirmer par un juriste selon la juridiction de l'acheteur</strong> — l'existence et l'étendue d'un
+          <Ico e="⚠" /> <strong>À confirmer par un juriste selon la juridiction de l'acheteur</strong> — l'existence et l'étendue d'un
           droit de rétractation pour l'achat d'un véhicule à distance varient selon le pays, le statut du vendeur
           (particulier ou professionnel) et le type de transaction. Certaines juridictions excluent ou limitent ce
           droit pour les biens fabriqués/personnalisés à la demande, ou une fois la prestation de transport engagée.
@@ -187,7 +188,7 @@ export default function CGV() {
           indépendante lorsque ce service est disponible (transactions Import/Export).
         </p>
         <p style={{ marginTop: 10 }}>
-          ⚠️ La garantie légale contre les vices cachés et, le cas échéant, la garantie de conformité applicable aux
+          <Ico e="⚠" /> La garantie légale contre les vices cachés et, le cas échéant, la garantie de conformité applicable aux
           ventes par un professionnel à un consommateur, s'appliquent selon le droit applicable et ne peuvent être
           exclues par une simple mention "vendu en l'état" — <strong>à confirmer et détailler par un juriste</strong> pour
           chaque pays d'opération.
@@ -228,16 +229,16 @@ export default function CGV() {
         padding: "20px 24px", display: "flex", gap: 20, flexWrap: "wrap",
       }}>
         <Link to="/cgu" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          📄 Conditions générales d'utilisation
+          <Ico e="📄" /> Conditions générales d'utilisation
         </Link>
         <Link to="/privacy" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🔒 Politique de confidentialité
+          <Ico e="🔒" /> Politique de confidentialité
         </Link>
         <Link to="/cookies" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
           🍪 Politique Cookies
         </Link>
         <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          ✉️ Nous contacter
+          <Ico e="✉️" /> Nous contacter
         </a>
       </div>
     </div>

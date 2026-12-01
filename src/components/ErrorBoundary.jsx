@@ -1,3 +1,4 @@
+import Ico from "./Icone/Ico";
 import { rechargerProprement } from '../utils/rechargementPropre.js';
 import React from 'react';
 import * as Sentry from '@sentry/react';
@@ -76,7 +77,7 @@ class ErrorBoundary extends React.Component {
           background: '#f8fafc',
           direction: lang === 'ar' ? 'rtl' : 'ltr',
         }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}><Ico e="⚠" /></div>
           <h2 style={{ color: '#0f1b3f', fontSize: '1.3rem', margin: '0 0 0.75rem' }}>
             {m.title}
           </h2>

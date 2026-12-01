@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState } from "react";
 import { VitAutoMark } from "../components/Logo/VitAutoLogo";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -170,7 +171,7 @@ const Login = () => {
         {/* Bloc email non vérifié */}
         {notVerified && (
           <div className={`${styles.encart} ${styles.encartAttention}`}>
-            <p className={styles.encartTitre}>📧 {t("auth.verifyEmail")}</p>
+            <p className={styles.encartTitre}><Ico e="📧" /> {t("auth.verifyEmail")}</p>
             <p>{t("login.notVerified", { email: notVerified })}</p>
             {resendDone ? (
               <p className={styles.encartSucces}>{t("login.linkSent")}</p>

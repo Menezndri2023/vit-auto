@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { useVehicles } from "../context/VehicleContext";
@@ -276,8 +277,8 @@ const ActivityBooking = () => {
           <strong className={dbStyles.driverName}>{activity.title}</strong>
           <p className={dbStyles.driverSubtitle}>{ACTIVITY_TYPE_ICONS[activity.activityType] || "🎟️"} {ACTIVITY_TYPE_LABELS[activity.activityType] || activity.activityType}</p>
           <p className={dbStyles.driverMeta}>
-            📍 {activity.ville || "—"} · ⏱️ {activity.durationMinutes || 60} min · 👥 jusqu'à {activity.capacity || 1} pers.
-            {activity.noteMoyenne > 0 && <> · ⭐ {activity.noteMoyenne.toFixed(1)} ({activity.nombreAvis || 0})</>}
+            <Ico e="📍" /> {activity.ville || "—"} · ⏱️ {activity.durationMinutes || 60} min · <Ico e="👥" /> jusqu'à {activity.capacity || 1} pers.
+            {activity.noteMoyenne > 0 && <> · <Ico e="⭐" /> {activity.noteMoyenne.toFixed(1)} ({activity.nombreAvis || 0})</>}
           </p>
         </div>
         <div className={dbStyles.reportWrap}>
@@ -348,7 +349,7 @@ const ActivityBooking = () => {
       </div>
       {capacityExceeded && (
         <div className={dbStyles.conflictWarning}>
-          ⛔ Capacité insuffisante sur ce créneau ({remainingCapacity} place(s) restante(s)). Choisissez une autre date/heure ou réduisez le nombre de participants.
+          <Ico e="⛔" /> Capacité insuffisante sur ce créneau ({remainingCapacity} place(s) restante(s)). Choisissez une autre date/heure ou réduisez le nombre de participants.
         </div>
       )}
       <div className={dbStyles.fieldBlock}>

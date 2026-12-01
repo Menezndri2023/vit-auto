@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useOngletVisible } from "../hooks/useOngletVisible";
 import { Link, useNavigate, Navigate, useLocation } from "react-router-dom";
@@ -96,7 +97,7 @@ const PublicationCard = ({ vehicle }) => {
       <div className={styles.pubCardLeft}>
         {vehicle.image
           ? <img src={vehicle.image} alt={vehicle.name} className={styles.pubThumb} loading="lazy" decoding="async" />
-          : <div className={styles.pubThumbFallback}>🚗</div>
+          : <div className={styles.pubThumbFallback}><Ico e="🚗" /></div>
         }
       </div>
       <div className={styles.pubCardBody}>
@@ -123,7 +124,7 @@ const PublicationCard = ({ vehicle }) => {
         {vehicle.validationErrors?.length > 0 && vehicle.status !== "approved" && (
           <ul className={styles.pubErrors}>
             {vehicle.validationErrors.slice(0, 2).map((e, i) => (
-              <li key={i}>❌ {e}</li>
+              <li key={i}><Ico e="❌" /> {e}</li>
             ))}
           </ul>
         )}
@@ -602,7 +603,7 @@ const Profile = () => {
               width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: "0.85rem", border: "2px solid #fff",
             }}>
-              📷
+              <Ico e="📷" />
             </span>
           </label>
           <input
@@ -722,14 +723,14 @@ const Profile = () => {
                     ))}
                   </select>
                   <small style={{ color: "#8493b0", fontSize: "0.78rem" }}>
-                    📍 Détermine les annonces de votre pays affichées dans le catalogue.
+                    <Ico e="📍" /> Détermine les annonces de votre pays affichées dans le catalogue.
                   </small>
                 </div>
 
                 {/* Fiabilité (avis laissés par les partenaires — Booking Engine Phase 5) */}
                 {!isPartner && user?.clientReliability?.nombreAvis > 0 && (
                   <div className={styles.field} style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: "12px 16px" }}>
-                    <label style={{ marginBottom: 4 }}>🤝 Votre fiabilité</label>
+                    <label style={{ marginBottom: 4 }}><Ico e="🤝" /> Votre fiabilité</label>
                     <p style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700, color: "#059669" }}>
                       ★ {user.clientReliability.noteMoyenne.toFixed(1)} / 5
                       <span style={{ marginLeft: 6, fontWeight: 500, color: "#64748b" }}>
@@ -746,7 +747,7 @@ const Profile = () => {
                     visiteurs sur /partner/:id */}
                 {isPartner && (
                   <>
-                    <div className={styles.sectionDivider}><span>🏢 Mon entreprise — page publique</span></div>
+                    <div className={styles.sectionDivider}><span><Ico e="🏢" /> Mon entreprise — page publique</span></div>
                     <div className={styles.row}>
                       <div className={styles.field}>
                         <label>Nom commercial</label>
@@ -784,7 +785,7 @@ const Profile = () => {
                           {profileData.business.logo ? (
                             <img src={profileData.business.logo} alt="Logo" style={{ width: 56, height: 56, objectFit: "contain", borderRadius: 10, border: "1px solid var(--c-border, #e2e8f0)", background: "#fff" }} />
                           ) : (
-                            <span style={{ width: 56, height: 56, borderRadius: 10, border: "1px dashed var(--c-border, #cbd5e1)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-muted)" }}>🏢</span>
+                            <span style={{ width: 56, height: 56, borderRadius: 10, border: "1px dashed var(--c-border, #cbd5e1)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-muted)" }}><Ico e="🏢" /></span>
                           )}
                           <label className={styles.secondaryBtn} style={{ cursor: "pointer", margin: 0 }}>
                             {profileData.business.logo ? "Changer" : "Ajouter un logo"}
@@ -921,13 +922,13 @@ const Profile = () => {
 
                     {(idStatus === "pending" || identitySubmitted) && (
                       <p style={{ color: "#f59e0b", margin: 0 }}>
-                        📋 Votre dossier est en cours d'examen par notre équipe. Vous recevrez une notification une fois la vérification effectuée.
+                        <Ico e="📋" /> Votre dossier est en cours d'examen par notre équipe. Vous recevrez une notification une fois la vérification effectuée.
                       </p>
                     )}
 
                     {idStatus === "verified" && (
                       <p style={{ color: "#10b981", margin: 0 }}>
-                        ✅ Votre identité a été vérifiée et validée par notre équipe.
+                        <Ico e="✅" /> Votre identité a été vérifiée et validée par notre équipe.
                       </p>
                     )}
                   </div>
@@ -950,7 +951,7 @@ const Profile = () => {
                 // Secteur activités & loisirs : ses annonces sont des activités,
                 // gérées depuis l'espace partenaire.
                 <div className={styles.emptyState}>
-                  <div className={styles.emptyIcon}>🎈</div>
+                  <div className={styles.emptyIcon}><Ico e="🎈" /></div>
                   <h3>Vos activités & loisirs</h3>
                   <p>Vos annonces d'activités se modifient depuis votre espace partenaire (onglet Annonces → Mes activités).</p>
                   <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
@@ -962,7 +963,7 @@ const Profile = () => {
                 // Secteur pièces détachées — distinct des loisirs : ses annonces
                 // sont des pièces (vente directe ou importation, livrées).
                 <div className={styles.emptyState}>
-                  <div className={styles.emptyIcon}>🔩</div>
+                  <div className={styles.emptyIcon}><Ico e="🔩" /></div>
                   <h3>Vos pièces détachées</h3>
                   <p>Vos annonces de pièces se modifient depuis votre espace partenaire (onglet Annonces → Mes pièces détachées).</p>
                   <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
@@ -972,7 +973,7 @@ const Profile = () => {
                 </div>
               ) : partnerVehicles.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <div className={styles.emptyIcon}>🚗</div>
+                  <div className={styles.emptyIcon}><Ico e="🚗" /></div>
                   <h3>Aucune publication</h3>
                   <p>Publiez votre première annonce pour commencer à recevoir des réservations.</p>
                   <button className={styles.primaryBtn} onClick={() => navigate("/vendor")}>
@@ -1041,7 +1042,7 @@ const Profile = () => {
               <h2>{t("dash.myBookings")}</h2>
               {userBookings.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <div className={styles.emptyIcon}>🚗</div>
+                  <div className={styles.emptyIcon}><Ico e="🚗" /></div>
                   <h3>{t("dash.noBookings")}</h3>
                   <p>{t("dash.noBookings")}</p>
                   <button className={styles.primaryBtn} onClick={() => navigate("/catalogue")}>

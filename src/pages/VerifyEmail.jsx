@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -69,7 +70,7 @@ const VerifyEmail = () => {
 
         {status === "success" && (
           <div className={styles.statut}>
-            <div className={styles.statutIcone}>✅</div>
+            <div className={styles.statutIcone}><Ico e="✅" /></div>
             <h1 className={styles.statutTitre}>Vérification réussie !</h1>
             <p className={styles.statutTexte}>
               {dest.startsWith("/kyc")
@@ -86,7 +87,7 @@ const VerifyEmail = () => {
 
         {status === "error" && (
           <div className={styles.statut}>
-            <div className={styles.statutIcone}>❌</div>
+            <div className={styles.statutIcone}><Ico e="❌" /></div>
             <h1 className={styles.statutTitre}>Lien invalide</h1>
             <p className={styles.statutTexte}>{message}</p>
             <p className={styles.statutTexte}>
@@ -100,7 +101,7 @@ const VerifyEmail = () => {
 
         {status === "missing" && (
           <div className={styles.statut}>
-            <div className={styles.statutIcone}>⚠️</div>
+            <div className={styles.statutIcone}><Ico e="⚠" /></div>
             <h1 className={styles.statutTitre}>Lien manquant</h1>
             <p className={styles.statutTexte}>
               Ce lien de vérification est incomplet. Cliquez sur le lien exact reçu par e-mail.

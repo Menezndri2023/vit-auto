@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import React from "react";
 import { Link } from "react-router-dom";
 import { COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL } from "../constants/company";
@@ -46,7 +47,7 @@ export default function Privacy() {
           display: "inline-block", background: "rgba(255,77,45,.18)", color: "#ff8060",
           fontSize: "0.72rem", fontWeight: 800, padding: "4px 14px",
           borderRadius: 999, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16,
-        }}>🔒 DONNÉES & CONFIDENTIALITÉ</span>
+        }}><Ico e="🔒" /> DONNÉES & CONFIDENTIALITÉ</span>
         <h1 style={{ margin: "0 0 10px", fontSize: "clamp(1.5rem,2.5vw,2rem)", fontWeight: 900 }}>
           Politique de confidentialité
         </h1>
@@ -222,13 +223,13 @@ export default function Privacy() {
         padding: "20px 24px", display: "flex", gap: 20, flexWrap: "wrap",
       }}>
         <Link to="/cgu" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          📄 Conditions générales d'utilisation
+          <Ico e="📄" /> Conditions générales d'utilisation
         </Link>
         <Link to="/faq" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
           ❓ FAQ
         </Link>
         <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          ✉️ Contacter le DPO
+          <Ico e="✉️" /> Contacter le DPO
         </a>
       </div>
     </div>

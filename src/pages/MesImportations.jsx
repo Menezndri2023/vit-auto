@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -58,7 +59,7 @@ function Liste() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.titre}>📦 Mes importations</h1>
+      <h1 className={styles.titre}><Ico e="📦" /> Mes importations</h1>
       <p className={styles.intro}>Suivez chaque étape de l'importation de votre véhicule, du devis jusqu'à l'immatriculation.</p>
       {etat.chargement && <p className={styles.attente}>Chargement…</p>}
       {etat.erreur && <p className={styles.erreur}>{etat.erreur}</p>}
@@ -150,7 +151,7 @@ function Detail({ id }) {
 
       {dossier.conseiller && (
         <div className={styles.encart}>
-          👤 Votre conseiller VIT AUTO : <strong>{dossier.conseiller.firstName} {dossier.conseiller.lastName}</strong>
+          <Ico e="👤" /> Votre conseiller VIT AUTO : <strong>{dossier.conseiller.firstName} {dossier.conseiller.lastName}</strong>
           {dossier.conseiller.email && <> — <a href={`mailto:${dossier.conseiller.email}`}>{dossier.conseiller.email}</a></>}
         </div>
       )}

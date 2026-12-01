@@ -1,3 +1,4 @@
+import Ico from "./Icone/Ico";
 import { Navigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -29,7 +30,7 @@ const AdminRoute = ({ children }) => {
           boxShadow: "0 8px 32px rgba(15,27,63,0.10)",
           border: "1.5px solid #e8edf8",
         }}>
-          <div style={{ fontSize: "3.5rem", marginBottom: 16, lineHeight: 1 }}>🔐</div>
+          <div style={{ fontSize: "3.5rem", marginBottom: 16, lineHeight: 1 }}><Ico e="🔐" /></div>
           <h2 style={{ color: "#0f1b3f", fontSize: "1.4rem", fontWeight: 900, margin: "0 0 12px" }}>
             Accès Administrateur
           </h2>

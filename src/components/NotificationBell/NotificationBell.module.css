@@ -182,7 +182,7 @@
   top: 0;
   bottom: 0;
   width: 3px;
-  background: #2563eb;
+  background: var(--c-primary, #ff4d2d);
   border-radius: 0 2px 2px 0;
 }
 

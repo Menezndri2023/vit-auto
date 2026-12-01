@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { useVehicles } from "../context/VehicleContext";
@@ -215,20 +216,20 @@ const DriverBooking = () => {
       <div className={dbStyles.driverSummary}>
         {driver.profilePhoto || driver.images?.[0]
           ? <img src={driver.profilePhoto || driver.images[0]} alt={`${driver.firstName} ${driver.lastName}`} className={dbStyles.driverAvatar} />
-          : <div className={dbStyles.driverAvatarFallback}>🧑‍✈️</div>
+          : <div className={dbStyles.driverAvatarFallback}><Ico e="🧑‍✈️" /></div>
         }
         <div>
           <strong className={dbStyles.driverName}>{driver.firstName} {driver.lastName}</strong>
           <p className={dbStyles.driverSubtitle}>{driver.title || "Chauffeur professionnel"}</p>
           <p className={dbStyles.driverMeta}>
-            📍 {driver.zone || driver.ville || "—"} · {driver.experience || 0} ans d'expérience
-            {driver.noteMoyenne > 0 && <> · ⭐ {driver.noteMoyenne.toFixed(1)} ({driver.nombreAvis || 0})</>}
+            <Ico e="📍" /> {driver.zone || driver.ville || "—"} · {driver.experience || 0} ans d'expérience
+            {driver.noteMoyenne > 0 && <> · <Ico e="⭐" /> {driver.noteMoyenne.toFixed(1)} ({driver.nombreAvis || 0})</>}
           </p>
           <p className={dbStyles.driverMetaTop}>
             {driver.vehiculePersonnel ? `🚗 Avec véhicule${driver.typeVehicule ? ` (${driver.typeVehicule})` : ""}` : "🚶 Sans véhicule — conduit votre véhicule"}
           </p>
           {driver.langues?.length > 0 && (
-            <p className={dbStyles.driverMetaTop}>💬 {driver.langues.join(", ")}</p>
+            <p className={dbStyles.driverMetaTop}><Ico e="💬" /> {driver.langues.join(", ")}</p>
           )}
           {/* Délai médian MESURÉ sur ses dernières demandes (au moins 3) — rien
               n'est affiché tant qu'il n'y en a pas assez. */}
@@ -251,16 +252,16 @@ const DriverBooking = () => {
           {driver.identityVerified ? (
             <span className={dbStyles.badgeVerified}>✓ Identité vérifiée</span>
           ) : driver.identityProvided && (
-            <span className={dbStyles.badgeVerified}>📄 Identité fournie</span>
+            <span className={dbStyles.badgeVerified}><Ico e="📄" /> Identité fournie</span>
           )}
           {driver.licenseVerified ? (
             <span className={dbStyles.badgeVerified}>✓ Permis vérifié</span>
           ) : driver.licenseProvided && (
-            <span className={dbStyles.badgeVerified}>📄 Permis fourni</span>
+            <span className={dbStyles.badgeVerified}><Ico e="📄" /> Permis fourni</span>
           )}
           {driver.cv && (
             <a href={driver.cv} target="_blank" rel="noopener noreferrer" className={dbStyles.badgeCv}>
-              📄 Voir le CV
+              <Ico e="📄" /> Voir le CV
             </a>
           )}
         </div>
@@ -314,7 +315,7 @@ const DriverBooking = () => {
       </div>
       {slotConflict && (
         <div className={dbStyles.conflictWarning}>
-          ⛔ Ce chauffeur est déjà réservé sur ce créneau. Choisissez une autre date/heure.
+          <Ico e="⛔" /> Ce chauffeur est déjà réservé sur ce créneau. Choisissez une autre date/heure.
         </div>
       )}
       <div className={dbStyles.fieldBlockTight}>
@@ -396,7 +397,7 @@ const DriverBooking = () => {
           </>
         ) : (
           <div className={dbStyles.noRateWarning}>
-            ⚠️ Ce chauffeur n'a pas encore de tarif réservable en ligne. Le service client VIT AUTO peut organiser la mission pour vous.
+            <Ico e="⚠" /> Ce chauffeur n'a pas encore de tarif réservable en ligne. Le service client VIT AUTO peut organiser la mission pour vous.
           </div>
         )}
       </div>

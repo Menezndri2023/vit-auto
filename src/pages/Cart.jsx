@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -97,13 +98,13 @@ export default function Cart() {
               <div key={it.vehicleId} className={styles.item}>
                 {it.image
                   ? <img src={it.image} alt={it.title} className={styles.itemImg} loading="lazy" decoding="async" />
-                  : <div className={styles.itemImgPlaceholder}>🚗</div>}
+                  : <div className={styles.itemImgPlaceholder}><Ico e="🚗" /></div>}
                 <div className={styles.itemBody}>
                   <div className={styles.itemTitleRow}>
                     <span className={styles.itemTitle}>{it.title}</span>
                     <button type="button" className={styles.removeBtn} onClick={() => removeItem(it.vehicleId)} aria-label="Retirer du panier">✕</button>
                   </div>
-                  {it.ville && <span className={styles.itemVille}>📍 {it.ville}</span>}
+                  {it.ville && <span className={styles.itemVille}><Ico e="📍" /> {it.ville}</span>}
                   <div className={styles.itemDates}>
                     <label>
                       Début

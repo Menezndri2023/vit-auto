@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import React from "react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../context/I18nContext";
@@ -31,7 +32,7 @@ export default function NotFound() {
       textAlign: "center",
       background: "#f8faff",
     }}>
-      <div style={{ fontSize: "5rem", marginBottom: 16, lineHeight: 1 }}>🚗</div>
+      <div style={{ fontSize: "5rem", marginBottom: 16, lineHeight: 1 }}><Ico e="🚗" /></div>
       <h1 style={{
         fontSize: "clamp(4rem,10vw,7rem)",
         fontWeight: 900,

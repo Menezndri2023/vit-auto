@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect } from "react";
 import { useSearchParams, useLocation, Link } from "react-router-dom";
 import { useCurrency } from "../context/CurrencyContext";
@@ -63,7 +64,7 @@ export default function PaymentResult() {
           </>
         ) : isSuccess ? (
           <>
-            <div style={{ fontSize: "2.8rem", marginBottom: 10 }}>✅</div>
+            <div style={{ fontSize: "2.8rem", marginBottom: 10 }}><Ico e="✅" /></div>
             <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>Paiement confirmé</h1>
             <p style={{ color: "#64748b", fontSize: "0.88rem", margin: "0 0 4px" }}>
               {payment?.amount != null && <>Montant réglé : <strong>{fmt(payment.amount)}</strong></>}
@@ -84,7 +85,7 @@ export default function PaymentResult() {
           </>
         ) : isFailed ? (
           <>
-            <div style={{ fontSize: "2.8rem", marginBottom: 10 }}>❌</div>
+            <div style={{ fontSize: "2.8rem", marginBottom: 10 }}><Ico e="❌" /></div>
             <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>Paiement non abouti</h1>
             <p style={{ color: "#64748b", fontSize: "0.88rem" }}>
               Le paiement a été annulé ou a échoué. Votre réservation reste enregistrée — vous pouvez réessayer depuis votre tableau de bord.

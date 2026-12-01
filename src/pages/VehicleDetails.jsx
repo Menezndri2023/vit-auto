@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useVehicles } from "../context/VehicleContext";
@@ -56,16 +57,16 @@ function InspectionSection({ vehicleId }) {
   return (
     <div className={styles.card}>
       <div className={styles.inspSectionHeader}>
-        <span>🔍</span><h3 className={styles.cardTitle}>{t("insp.title")}</h3>
+        <span><Ico e="🔍" /></span><h3 className={styles.cardTitle}>{t("insp.title")}</h3>
         <div className={styles.overallBadge} style={{ background: RATING_COLOR[report.overallRating] + "22", color: RATING_COLOR[report.overallRating] }}>
           {t(`insp.${report.overallRating}`)}
         </div>
       </div>
 
       <div className={styles.inspMeta}>
-        {report.inspectorName && <span>👤 {report.inspectorName}</span>}
-        {report.inspectionDate && <span>📅 {fmtInspDate(report.inspectionDate)}</span>}
-        {report.inspectionLocation && <span>📍 {report.inspectionLocation}</span>}
+        {report.inspectorName && <span><Ico e="👤" /> {report.inspectorName}</span>}
+        {report.inspectionDate && <span><Ico e="📅" /> {fmtInspDate(report.inspectionDate)}</span>}
+        {report.inspectionLocation && <span><Ico e="📍" /> {report.inspectionLocation}</span>}
       </div>
 
       <div className={styles.inspGrid}>
@@ -97,7 +98,7 @@ function InspectionSection({ vehicleId }) {
       {report.defects?.length > 0 && (
         <div className={styles.defects}>
           <button className={styles.defectsToggle} onClick={() => setOpen((o) => !o)}>
-            ⚠️ {report.defects.length} défaut(s) signalé(s) {open ? "▲" : "▼"}
+            <Ico e="⚠" /> {report.defects.length} défaut(s) signalé(s) {open ? "▲" : "▼"}
           </button>
           {open && (
             <div className={styles.defectsList}>
@@ -387,7 +388,7 @@ export default function VehicleDetails() {
   if (notFound || (!vehicle && !vehiclesCtx.vehiclesLoading)) {
     return (
       <div className={styles.notFound}>
-        <div className={styles.notFoundIcon}>🚗</div>
+        <div className={styles.notFoundIcon}><Ico e="🚗" /></div>
         <h2>{t("vd.notFound")}</h2>
         <p>{t("vd.notFoundSub")}</p>
         <Link to="/catalogue" className={styles.backBtn}>{t("vd.back")}</Link>
@@ -479,7 +480,7 @@ export default function VehicleDetails() {
             <span className={styles.condItem} title={t("card.instantTitle")}>{t("fiche.instantBook")}</span>
           )}
           {(vehicle.ville || vehicle.adresse) && (
-            <p className={styles.location}>📍 {[vehicle.ville, vehicle.adresse].filter(Boolean).join(", ")}</p>
+            <p className={styles.location}><Ico e="📍" /> {[vehicle.ville, vehicle.adresse].filter(Boolean).join(", ")}</p>
           )}
         </div>
         <div className={styles.priceBlock}>
@@ -487,11 +488,11 @@ export default function VehicleDetails() {
             enteredAmount={isSale ? vehicle.priceForSaleEntered : vehicle.pricePerDayEntered} enteredCurrency={vehicle.priceEntryCurrency} /></span>
           {priceSuffix && <span className={styles.priceSuffix}>{priceSuffix}</span>}
           {!isSale && vehicle.pricePerWeek > 0 && (
-            <span className={styles.caution}>📅 ou <PriceTag amountUSD={vehicle.pricePerWeek} pinnedCurrency={vehicle.currency}
+            <span className={styles.caution}><Ico e="📅" /> ou <PriceTag amountUSD={vehicle.pricePerWeek} pinnedCurrency={vehicle.currency}
               enteredAmount={vehicle.pricePerWeekEntered} enteredCurrency={vehicle.priceEntryCurrency} suffix=" / semaine" compact /> {t("fiche.fromDays7")}</span>
           )}
           {!isSale && vehicle.pricePerMonth > 0 && (
-            <span className={styles.caution}>📅 ou <PriceTag amountUSD={vehicle.pricePerMonth} pinnedCurrency={vehicle.currency}
+            <span className={styles.caution}><Ico e="📅" /> ou <PriceTag amountUSD={vehicle.pricePerMonth} pinnedCurrency={vehicle.currency}
               enteredAmount={vehicle.pricePerMonthEntered} enteredCurrency={vehicle.priceEntryCurrency} suffix=" / mois" compact /> {t("fiche.fromDays30")}</span>
           )}
           {vehicle.caution > 0 && !isSale && (
@@ -524,7 +525,7 @@ export default function VehicleDetails() {
           <div className={styles.mainImg}>
             {images.length > 0
               ? <img src={optimizedImageUrl(images[imgIdx], { width: 1024 })} alt={vehicle.name} />
-              : <div className={styles.noImg}>🚗</div>}
+              : <div className={styles.noImg}><Ico e="🚗" /></div>}
           </div>
           {images.length > 1 && (
             <div className={styles.thumbRow}>
@@ -601,16 +602,16 @@ export default function VehicleDetails() {
                   <span className={styles.condItem}>🎂 {t("vd.ageMin")} {vehicle.ageMin} {t("vd.ageUnit")}</span>
                 )}
                 {vehicle.permisRequis !== false && (
-                  <span className={styles.condItem}>🪪 {t("vd.licenseRequired")}</span>
+                  <span className={styles.condItem}><Ico e="🪪" /> {t("vd.licenseRequired")}</span>
                 )}
                 {vehicle.climatisation && (
                   <span className={styles.condItem}>❄️ {t("vd.ac")}</span>
                 )}
                 {vehicle.withDriver && (
-                  <span className={styles.condItem}>👤 {t("vd.withDriver")}</span>
+                  <span className={styles.condItem}><Ico e="👤" /> {t("vd.withDriver")}</span>
                 )}
                 {vehicle.dureeMinLocation > 1 && (
-                  <span className={styles.condItem}>📅 {t("vd.minDuration")} {vehicle.dureeMinLocation} {t("vd.daysUnit")}</span>
+                  <span className={styles.condItem}><Ico e="📅" /> {t("vd.minDuration")} {vehicle.dureeMinLocation} {t("vd.daysUnit")}</span>
                 )}
               </div>
             </div>
@@ -626,10 +627,10 @@ export default function VehicleDetails() {
                   <span className={styles.condItem}>⛽ {t("vd.fuelPolicy")} : {vehicle.fuelPolicy}</span>
                 )}
                 {vehicle.cancellationPolicy && (
-                  <span className={styles.condItem}>🔄 {t("vd.cancellationPolicy")} : {vehicle.cancellationPolicy}</span>
+                  <span className={styles.condItem}><Ico e="🔄" /> {t("vd.cancellationPolicy")} : {vehicle.cancellationPolicy}</span>
                 )}
                 {vehicle.insuranceIncluded && (
-                  <span className={styles.condItem}>🛡️ {t("vd.insuranceIncluded")}</span>
+                  <span className={styles.condItem}><Ico e="🛡" /> {t("vd.insuranceIncluded")}</span>
                 )}
               </div>
             </div>
@@ -680,10 +681,10 @@ export default function VehicleDetails() {
                       {vehicle.ownerName || vehicle.contactNom || vehicle.partnerName || "Partenaire VIT AUTO"}
                     </strong>
                     {vehicle.ownerCity && (
-                      <span className={styles.publisherMeta}>📍 {vehicle.ownerCity}</span>
+                      <span className={styles.publisherMeta}><Ico e="📍" /> {vehicle.ownerCity}</span>
                     )}
                     {vehicle.isConcessionnaire && (
-                      <span className={styles.publisherMeta}>🏬 {t("vd.dealer")}</span>
+                      <span className={styles.publisherMeta}><Ico e="🏬" /> {t("vd.dealer")}</span>
                     )}
                     {vehicle.ownerReviewCount > 0 && (
                       <span className={styles.publisherMeta}>★ {vehicle.ownerRating.toFixed(1)} ({vehicle.ownerReviewCount} avis agence)</span>

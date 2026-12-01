@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useMemo, useState, useEffect, useCallback } from "react"; // useCallback pour vehicleToSlide
 import { useNavigate, Link } from "react-router-dom";
 import { useSpotlight } from "../../hooks/useSpotlight";
@@ -221,13 +222,13 @@ export default function HeroSection() {
           <div className={`${styles.spotOverlay} ${styles.spotCarte}`}>
             {!slide.generique && (
               <p className={styles.spotPublisher}>
-                <span>🏢</span> {t("hero.publishedBy")} <strong>{slide.partner}</strong>
+                <span><Ico e="🏢" /></span> {t("hero.publishedBy")} <strong>{slide.partner}</strong>
               </p>
             )}
             <h3 className={styles.spotName}>{slide.name}</h3>
             <div className={styles.spotTags}>
               {slide.type && <span>{slide.type}</span>}
-              {slide.city && <span>📍 {slide.city}</span>}
+              {slide.city && <span><Ico e="📍" /> {slide.city}</span>}
               {slide.fuel && <span>{slide.fuel}</span>}
             </div>
             <div className={styles.spotFooter}>

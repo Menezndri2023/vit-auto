@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState } from "react";
 import {
   FORMULES_INSPECTION, inspectionIncluse, RUBRIQUES_INSPECTION, ETATS_RUBRIQUE, VERDICTS, STATUTS_INSPECTION,
@@ -61,7 +62,7 @@ export default function OptionsDossierClient({ dossier, api, onDossier }) {
       </section>
 
       <section className={styles.bloc}>
-        <h2>🛡️ Assurance du transport</h2>
+        <h2><Ico e="🛡" /> Assurance du transport</h2>
         <p className={styles.aide}>Couvre le véhicule pendant le trajet maritime, du port de départ jusqu'à l'arrivée.</p>
         <p><strong>{STATUTS_ASSURANCE[ass.statut] || "Non demandée"}</strong>{ass.garantie ? ` — ${GARANTIES_ASSURANCE[ass.garantie]?.libelle}` : ""}</p>
         {ass.prime != null && <p>Prime : <strong>{fmt(ass.prime, ass.devise)}</strong>{ass.assureur ? ` — ${ass.assureur}` : ""}</p>}
@@ -83,7 +84,7 @@ export default function OptionsDossierClient({ dossier, api, onDossier }) {
       </section>
 
       <section className={styles.bloc}>
-        <h2>🏦 Financement</h2>
+        <h2><Ico e="🏦" /> Financement</h2>
         <p className={styles.aide}>VIT AUTO étudie votre demande avec un organisme partenaire. Frais de dossier selon le montant (de 110 à 2 200 USD).</p>
         <p><strong>{STATUTS_FINANCEMENT[f.statut] || "Non demandé"}</strong></p>
         {f.statut === "accorde" && (

@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCurrency } from "../context/CurrencyContext";
@@ -69,7 +70,7 @@ const BookingSuccess = () => {
         minHeight: "60vh", display: "flex", flexDirection: "column",
         alignItems: "center", justifyContent: "center", padding: "3rem 1.5rem", textAlign: "center",
       }}>
-        <div style={{ fontSize: "3rem", marginBottom: 16 }}>📋</div>
+        <div style={{ fontSize: "3rem", marginBottom: 16 }}><Ico e="📋" /></div>
         <h2 style={{ color: "#0f1b3f", margin: "0 0 10px" }}>Aucune réservation trouvée</h2>
         <p style={{ color: "#5a6a8a", marginBottom: 24 }}>
           Cette page est accessible uniquement après une réservation.
@@ -123,7 +124,7 @@ const BookingSuccess = () => {
       {/* ── Prochaines étapes — en attente de confirmation partenaire ───── */}
       {isPendingConfirmation && (
         <div style={{ background: "#eff6ff", border: "1.5px solid #bfdbfe", borderRadius: 12, padding: "16px 18px", margin: "0 auto 1.5rem", maxWidth: 900 }}>
-          <strong style={{ color: "#1e3a8a", display: "block", marginBottom: 8 }}>📋 Ce qui se passe maintenant</strong>
+          <strong style={{ color: "#1e3a8a", display: "block", marginBottom: 8 }}><Ico e="📋" /> Ce qui se passe maintenant</strong>
           <ol style={{ margin: 0, paddingLeft: 20, color: "#1e3a8a", fontSize: ".88rem", lineHeight: 1.7 }}>
             <li>Votre demande a été <strong>transmise directement au partenaire</strong> — aucune étape intermédiaire.</li>
             <li>Le {isPiece ? "vendeur" : "partenaire"} dispose de <strong>24 heures</strong> pour confirmer votre {booking.type === "chauffeur" ? "mission" : isPiece ? "commande" : "réservation"}.</li>
@@ -136,7 +137,7 @@ const BookingSuccess = () => {
       {/* ── Avertissement paiement en ligne non initié ─────────────────── */}
       {paymentInitFailed && (
         <div style={{ background: "#fef3c7", border: "1.5px solid #f59e0b", borderRadius: 12, padding: "14px 18px", margin: "0 auto 1.5rem", maxWidth: 900, display: "flex", gap: 12, alignItems: "flex-start" }}>
-          <span style={{ fontSize: "1.3rem" }}>⚠️</span>
+          <span style={{ fontSize: "1.3rem" }}><Ico e="⚠" /></span>
           <div style={{ fontSize: ".88rem", color: "#78350f" }}>
             <strong>Votre réservation est bien enregistrée</strong>, mais le paiement en ligne n'a pas pu être initié (passerelle momentanément indisponible). Rendez-vous sur votre <Link to="/dashboard" style={{ color: "#78350f", textDecoration: "underline", fontWeight: 700 }}>tableau de bord</Link> pour réessayer le paiement, ou contactez le support.
           </div>

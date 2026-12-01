@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -26,7 +27,7 @@ const ONGLETS = [
 function Verrou({ message, titre }) {
   return (
     <div className={styles.verrou}>
-      <div className={styles.verrouIcone} aria-hidden="true">🔒</div>
+      <div className={styles.verrouIcone} aria-hidden="true"><Ico e="🔒" /></div>
       <h3>{titre}</h3>
       <p>{message}</p>
       <Link to="/plans" className={styles.btnPrimaire}>Voir les formules</Link>

@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useMemo, useEffect, useCallback, Fragment } from "react";
 import { LayoutGrid, KeyRound, Tag, UserRound, Globe, Sailboat, Wrench } from "lucide-react";
 import { BadgeDemo } from "../components/BadgeDemo/BadgeDemo";
@@ -80,12 +81,12 @@ function IECard({ l }) {
       <div className={styles.ieCardImg}>
         {l.mainPhoto
           ? <img src={optimizedImageUrl(l.mainPhoto, { width: 640 })} alt={l.title} loading="lazy" decoding="async" width="320" height="200" />
-          : <div className={styles.ieCardImgFallback}>🚗</div>
+          : <div className={styles.ieCardImgFallback}><Ico e="🚗" /></div>
         }
         <div className={styles.ieCardOrigin}>{getCountryFlag(l.sourceCountry)} {l.sourceCountry}</div>
-        <div className={styles.ieCardTypeBadge}>🌍 {t("catalogue.ieBadge")}</div>
+        <div className={styles.ieCardTypeBadge}><Ico e="🌍" /> {t("catalogue.ieBadge")}</div>
         {l.incoterm && (
-          <div className={styles.ieCardIncoterm}>📦 {l.incoterm}</div>
+          <div className={styles.ieCardIncoterm}><Ico e="📦" /> {l.incoterm}</div>
         )}
         {l.importerProfile?.badgeLevel && l.importerProfile.badgeLevel !== "none" && (
           <div className={styles.ieCardBadge}>
@@ -110,7 +111,7 @@ function IECard({ l }) {
         )}
 
         {l.importerProfile?.companyName && (
-          <span className={styles.ieCardCompany}>🏢 {l.importerProfile.companyName}</span>
+          <span className={styles.ieCardCompany}><Ico e="🏢" /> {l.importerProfile.companyName}</span>
         )}
 
         <div className={styles.ieCardFooter}>
@@ -147,7 +148,7 @@ export function DriverCard({ d }) {
       <div className={styles.ieCardImg}>
         {d.profilePhoto || d.images?.[0]
           ? <img src={optimizedImageUrl(d.profilePhoto || d.images[0], { width: 640 })} alt={`${d.firstName} ${d.lastName}`} loading="lazy" decoding="async" width="320" height="200" />
-          : <div className={styles.ieCardImgFallback}>🧑‍✈️</div>
+          : <div className={styles.ieCardImgFallback}><Ico e="🧑‍✈️" /></div>
         }
       </div>
       <div className={styles.ieCardBody}>
@@ -157,21 +158,21 @@ export function DriverCard({ d }) {
           {d.title || t("catalogue.driverDefaultTitle")} · {t("catalogue.driverExperience", { n: d.experience || 0 })}
         </span>
         <span className={styles.ieCardMeta}>
-          📍 {d.zone || d.ville || "—"}
-          {d.noteMoyenne > 0 && <> · ⭐ {d.noteMoyenne.toFixed(1)} ({d.nombreAvis || 0})</>}
+          <Ico e="📍" /> {d.zone || d.ville || "—"}
+          {d.noteMoyenne > 0 && <> · <Ico e="⭐" /> {d.noteMoyenne.toFixed(1)} ({d.nombreAvis || 0})</>}
         </span>
         <span className={styles.ieCardMeta}>
           {d.vehiculePersonnel ? t("catalogue.driverWithVehicle", { type: d.typeVehicule ? ` (${d.typeVehicule})` : "" }) : t("catalogue.driverNoVehicle")}
         </span>
         {d.langues?.length > 0 && (
-          <span className={styles.ieCardMeta}>💬 {d.langues.join(", ")}</span>
+          <span className={styles.ieCardMeta}><Ico e="💬" /> {d.langues.join(", ")}</span>
         )}
         {d.delaiReponse?.repondVite && (
-          <span className={styles.ieCardMeta} style={{ color: "#15803d", fontWeight: 700 }}>⚡ Répond en général {d.delaiReponse.libelle}</span>
+          <span className={styles.ieCardMeta} style={{ color: "#15803d", fontWeight: 700 }}><Ico e="⚡" /> Répond en général {d.delaiReponse.libelle}</span>
         )}
         {forfait && (
           <span className={styles.ieCardMeta} style={{ fontWeight: 700, color: "#0f1b3f" }}>
-            ✈️ {forfait.libelle || "Transfert"} : <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" compact />
+            <Ico e="✈️" /> {forfait.libelle || "Transfert"} : <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" compact />
           </span>
         )}
         <div className={styles.ieCardFooter}>
@@ -216,8 +217,8 @@ export function ActivityCard({ a }) {
         {a.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
         <strong className={styles.ieCardTitle}>{a.title}</strong>
         <span className={styles.ieCardMeta}>
-          📍 {a.ville || "—"}
-          {a.noteMoyenne > 0 && <> · ⭐ {a.noteMoyenne.toFixed(1)} ({a.nombreAvis || 0})</>}
+          <Ico e="📍" /> {a.ville || "—"}
+          {a.noteMoyenne > 0 && <> · <Ico e="⭐" /> {a.noteMoyenne.toFixed(1)} ({a.nombreAvis || 0})</>}
         </span>
         <span className={styles.ieCardMeta}>
           {t("catalogue.activityDurationCapacity", { min: a.durationMinutes || 60, n: a.capacity || 1 })}
@@ -260,12 +261,12 @@ export function PartCard({ p }) {
           {p.reference && <> · réf. {p.reference}</>}
         </span>
         <span className={styles.ieCardMeta}>
-          📍 {p.ville || "—"} · 🚚 {p.shipping?.mode === "gratuit" ? t("catalogue.partFreeShipping") : t("catalogue.partDelivered")}
+          <Ico e="📍" /> {p.ville || "—"} · <Ico e="🚚" /> {p.shipping?.mode === "gratuit" ? t("catalogue.partFreeShipping") : t("catalogue.partDelivered")}
           {p.stock != null && p.stock > 0 && <> · {p.stock} {t("catalogue.partInStock")}</>}
-          {p.noteMoyenne > 0 && <> · ⭐ {p.noteMoyenne.toFixed(1)} ({p.nombreAvis || 0})</>}
+          {p.noteMoyenne > 0 && <> · <Ico e="⭐" /> {p.noteMoyenne.toFixed(1)} ({p.nombreAvis || 0})</>}
         </span>
         {(p.compatibility?.length > 0) && (
-          <span className={styles.ieCardMeta}>🚗 {p.compatibility.slice(0, 3).map((c) => `${c.marque}${c.modele ? ` ${c.modele}` : ""}`).join(", ")}{p.compatibility.length > 3 ? "…" : ""}</span>
+          <span className={styles.ieCardMeta}><Ico e="🚗" /> {p.compatibility.slice(0, 3).map((c) => `${c.marque}${c.modele ? ` ${c.modele}` : ""}`).join(", ")}{p.compatibility.length > 3 ? "…" : ""}</span>
         )}
         <div className={styles.ieCardFooter}>
           <div>
@@ -690,7 +691,7 @@ const Catalogue = () => {
 
           <div className={styles.headerRow}>
             <div>
-              <span className={styles.headerTag}>{isImportMode ? "🌍 VIT AUTO" : isChauffeurMode ? "🧑‍✈️ VIT AUTO" : isOthersMode ? "🎈 VIT AUTO" : "🚗 VIT AUTO"}</span>
+              <span className={styles.headerTag}><Ico e={isImportMode ? "🌍" : isChauffeurMode ? "🧑‍✈️" : isOthersMode ? "🎈" : "🚗"} /> VIT AUTO</span>
               <h1 className={styles.headerTitle}>{t(isImportMode ? "catalogue.pageTitleImportExport" : isChauffeurMode ? "catalogue.pageTitleDrivers" : isOthersMode ? "catalogue.pageTitleActivities" : "catalogue.pageTitleDefault")}</h1>
             </div>
             <button
@@ -725,7 +726,7 @@ const Catalogue = () => {
 
           {/* Barre de recherche */}
           <div className={styles.searchBar}>
-            <span className={styles.searchIcon}>🔍</span>
+            <span className={styles.searchIcon}><Ico e="🔍" /></span>
             <input
               type="search"
               value={isImportMode ? ieSearch : searchTerm}
@@ -846,7 +847,7 @@ const Catalogue = () => {
 
         {repliInternationalDe && catalogCountry === COUNTRY_INTERNATIONAL && (
           <p className={styles.resultCount} role="status" style={{ margin: "0 0 10px" }}>
-            📍 {t("pays.repliInternational", { pays: WORLD_COUNTRIES.find((c) => c.code === repliInternationalDe)?.name || repliInternationalDe })}
+            <Ico e="📍" /> {t("pays.repliInternational", { pays: WORLD_COUNTRIES.find((c) => c.code === repliInternationalDe)?.name || repliInternationalDe })}
           </p>
         )}
         <div className={styles.resultsBar}>
@@ -867,7 +868,7 @@ const Catalogue = () => {
             </span>
 
             {geoError && isStandardMode && (
-              <span className={styles.activeChip} title={geoError}>⚠️ {geoError}</span>
+              <span className={styles.activeChip} title={geoError}><Ico e="⚠" /> {geoError}</span>
             )}
 
             {isStandardMode && activeChips.map((chip, i) => (
@@ -1063,7 +1064,7 @@ const Catalogue = () => {
                 Array.from({ length: 8 }).map((_, i) => <div key={i} className={styles.ieSkeleton} />)
               ) : filtered.length === 0 ? (
                 <div className={styles.empty}>
-                  <div className={styles.emptyIcon}>🔍</div>
+                  <div className={styles.emptyIcon}><Ico e="🔍" /></div>
                   {/* Le pays est le filtre le plus souvent responsable d'un
                       catalogue vide, et le SEUL que `resetFilters` ne touche
                       pas — volontairement : ouvrir sur le pays du visiteur est
@@ -1149,7 +1150,7 @@ const Catalogue = () => {
           <div className={styles.ieSection}>
             {chauffeursFiltered.length === 0 ? (
               <div className={styles.ieEmpty}>
-                <span style={{ fontSize: "3rem" }}>🧑‍✈️</span>
+                <span style={{ fontSize: "3rem" }}><Ico e="🧑‍✈️" /></span>
                 <h3>{searchTerm ? t("catalogue.noDriverSearchResults") : t("catalogue.noDriversAvailable")}</h3>
                 <p>{searchTerm ? t("catalogue.tryAnotherTerm") : t("catalogue.driversComingSoon")}</p>
                 {searchTerm && (
@@ -1193,7 +1194,7 @@ const Catalogue = () => {
               </div>
             ) : ieListings.length === 0 ? (
               <div className={styles.ieEmpty}>
-                <span style={{ fontSize: "3rem" }}>🌍</span>
+                <span style={{ fontSize: "3rem" }}><Ico e="🌍" /></span>
                 <h3>{ieSearch || ieSource ? t("catalogue.noFilterResults") : t("catalogue.noIeListingsAvailable")}</h3>
                 <p>{ieSearch || ieSource ? t("catalogue.tryAnotherFilter") : t("catalogue.ieListingsComingSoon")}</p>
                 {(ieSearch || ieSource) && (
@@ -1231,7 +1232,7 @@ const Catalogue = () => {
 
             {activitiesFiltered.length === 0 ? (
               <div className={styles.ieEmpty}>
-                <span style={{ fontSize: "3rem" }}>🎈</span>
+                <span style={{ fontSize: "3rem" }}><Ico e="🎈" /></span>
                 <h3>{searchTerm || activityTypeFilter !== "Tous" ? t("catalogue.noFilterResults") : t("catalogue.noActivitiesAvailable")}</h3>
                 <p>{searchTerm || activityTypeFilter !== "Tous" ? t("catalogue.tryAnotherFilter") : t("catalogue.activitiesComingSoon")}</p>
                 {(searchTerm || activityTypeFilter !== "Tous") && (
@@ -1260,7 +1261,7 @@ const Catalogue = () => {
 
             {partsFiltered.length === 0 ? (
               <div className={styles.ieEmpty}>
-                <span style={{ fontSize: "3rem" }}>🔩</span>
+                <span style={{ fontSize: "3rem" }}><Ico e="🔩" /></span>
                 <h3>{searchTerm || partCategoryFilter !== "Tous" || partSaleMode !== "Tous" ? t("catalogue.noFilterResults") : t("catalogue.noPartsAvailable")}</h3>
                 <p>{searchTerm || partCategoryFilter !== "Tous" || partSaleMode !== "Tous" ? t("catalogue.tryAnotherFilter") : t("catalogue.partsComingSoon")}</p>
                 {(searchTerm || partCategoryFilter !== "Tous" || partSaleMode !== "Tous") && (

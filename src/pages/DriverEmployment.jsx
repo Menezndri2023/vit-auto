@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useVehicles } from "../context/VehicleContext";
@@ -127,12 +128,12 @@ const DriverEmployment = () => {
       <div style={{ display: "flex", gap: 16, alignItems: "center", margin: "16px 0 24px", padding: 16, background: "#f8fafc", borderRadius: 14, border: "1.5px solid #e5e9f4" }}>
         {driver.profilePhoto || driver.images?.[0]
           ? <img src={driver.profilePhoto || driver.images[0]} alt={`${driver.firstName} ${driver.lastName}`} style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover" }} />
-          : <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#e5e9f4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.8rem" }}>🧑‍✈️</div>
+          : <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#e5e9f4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.8rem" }}><Ico e="🧑‍✈️" /></div>
         }
         <div>
           <strong style={{ color: "#0f1b3f", fontSize: "1.1rem" }}>{driver.firstName} {driver.lastName}</strong>
           <p style={{ margin: "2px 0", color: "#64748b", fontSize: "0.9rem" }}>{driver.title || "Chauffeur professionnel"}</p>
-          <p style={{ margin: 0, color: "#94a3b8", fontSize: "0.82rem" }}>📍 {driver.zone || driver.ville || "—"} · {driver.experience || 0} ans d'expérience</p>
+          <p style={{ margin: 0, color: "#94a3b8", fontSize: "0.82rem" }}><Ico e="📍" /> {driver.zone || driver.ville || "—"} · {driver.experience || 0} ans d'expérience</p>
         </div>
       </div>
 

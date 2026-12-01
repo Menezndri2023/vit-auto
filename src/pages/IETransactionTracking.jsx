@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -188,7 +189,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         ) : (
           <div className={styles.actionBtns}>
             <button className={styles.btnPrimary} disabled={loading} onClick={() => call(`${base}/confirm`)}>
-              ✅ Confirmer la disponibilité
+              <Ico e="✅" /> Confirmer la disponibilité
             </button>
             <button className={styles.btnDanger} disabled={loading} onClick={() => setCancelReason("")}>
               Annuler la réservation
@@ -208,7 +209,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         <p>Le fournisseur a confirmé la disponibilité. Vous pouvez maintenant discuter directement ou demander une inspection indépendante VIT AUTO.</p>
         <div className={styles.actionBtns}>
           <button className={styles.btnSecondary} disabled={loading} onClick={() => call(`${base}/request-inspection`, "PATCH")}>
-            🔍 Demander une inspection indépendante
+            <Ico e="🔍" /> Demander une inspection indépendante
           </button>
         </div>
         <p className={styles.actionNote}>L'inspection indépendante est réalisée par un inspecteur partenaire VIT AUTO. Elle peut prendre 3 à 7 jours.</p>
@@ -225,7 +226,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         <h4>Envoyer l'offre finale</h4>
         <p>Composez l'offre finale avec tous les frais détaillés.</p>
         {form.prefilled && (
-          <p className={styles.actionNote}>💡 Pré-rempli à partir du devis automatique (transport, douanes et commission VIT AUTO déjà inclus dans "Frais d'export"/"Frais de transport") — ajustez si besoin avant d'envoyer.</p>
+          <p className={styles.actionNote}><Ico e="💡" /> Pré-rempli à partir du devis automatique (transport, douanes et commission VIT AUTO déjà inclus dans "Frais d'export"/"Frais de transport") — ajustez si besoin avant d'envoyer.</p>
         )}
         <div className={styles.offerForm}>
           <div className={styles.formRow2}>
@@ -252,7 +253,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
           )}
           <button className={styles.btnPrimary} disabled={loading || !form.vehiclePrice}
             onClick={() => call(`${base}/final-offer`, "POST", { ...form, currency: offerCurrency })}>
-            📄 Envoyer l'offre finale
+            <Ico e="📄" /> Envoyer l'offre finale
           </button>
         </div>
         {error && <p className={styles.err}>{error}</p>}
@@ -294,7 +295,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         ) : (
           <div className={styles.actionBtns}>
             <button className={styles.btnPrimary} disabled={loading} onClick={() => call(`${base}/accept-offer`)}>
-              🤝 Accepter l'offre
+              <Ico e="🤝" /> Accepter l'offre
             </button>
             <button className={styles.btnDanger} disabled={loading} onClick={() => setCancelReason("")}>
               Décliner l'offre
@@ -430,7 +431,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
           </p>
         )}
         <div className={styles.escrowInfo}>
-          <div>💰 <strong>{fmtPrice(total, tx.finalOffer?.currency)}</strong></div>
+          <div><Ico e="💰" /> <strong>{fmtPrice(total, tx.finalOffer?.currency)}</strong></div>
         </div>
         <div className={styles.formRow2}>
           <label><span>Moyen de paiement</span>
@@ -456,7 +457,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         )}
         {isLc && (
           <p className={styles.actionNote}>
-            🏦 VIT AUTO ne gère pas l'exécution bancaire de la LC : votre banque libérera les fonds au fournisseur une fois les documents d'export (facture commerciale, connaissement, certificat d'origine, rapport d'inspection) validés par VIT AUTO.
+            <Ico e="🏦" /> VIT AUTO ne gère pas l'exécution bancaire de la LC : votre banque libérera les fonds au fournisseur une fois les documents d'export (facture commerciale, connaissement, certificat d'origine, rapport d'inspection) validés par VIT AUTO.
           </p>
         )}
         {installmentAllowed && (
@@ -474,7 +475,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         )}
         {form.installmentEnabled && (
           <p className={styles.actionNote}>
-            💡 Acompte à déclarer maintenant : <strong>{fmtPrice(Math.round(total * depositPercent / 100), tx.finalOffer?.currency)}</strong> ({depositPercent}%). Le solde de {fmtPrice(total - Math.round(total * depositPercent / 100), tx.finalOffer?.currency)} sera à régler avant l'expédition, une fois l'acompte vérifié.
+            <Ico e="💡" /> Acompte à déclarer maintenant : <strong>{fmtPrice(Math.round(total * depositPercent / 100), tx.finalOffer?.currency)}</strong> ({depositPercent}%). Le solde de {fmtPrice(total - Math.round(total * depositPercent / 100), tx.finalOffer?.currency)} sera à régler avant l'expédition, une fois l'acompte vérifié.
           </p>
         )}
         {isManual && (
@@ -524,10 +525,10 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
             : "Le client a déclaré son paiement. VIT AUTO vérifie la réception des fonds avant de sécuriser l'entiercement — vous serez notifié dès confirmation."}
         </p>
         <div className={styles.escrowInfo}>
-          <div>💰 <strong>{fmtPrice(tx.payment?.amount, tx.payment?.currency)}</strong></div>
+          <div><Ico e="💰" /> <strong>{fmtPrice(tx.payment?.amount, tx.payment?.currency)}</strong></div>
           {tx.payment?.transactionRef && <p>Référence déclarée : <code>{tx.payment.transactionRef}</code></p>}
           {tx.payment?.method === "lc" && tx.payment?.lc?.reference && (
-            <p>🏦 Lettre de Crédit : <code>{tx.payment.lc.reference}</code> — les documents d'export doivent être validés avant tout déblocage de fonds.</p>
+            <p><Ico e="🏦" /> Lettre de Crédit : <code>{tx.payment.lc.reference}</code> — les documents d'export doivent être validés avant tout déblocage de fonds.</p>
           )}
         </div>
         {inst?.enabled && (
@@ -541,7 +542,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         {canPayBalance && (
           <div className={styles.inlineForm}>
             <input placeholder="Référence de votre paiement du solde" onChange={(e) => setForm((f) => ({ ...f, transactionRef: e.target.value }))} className={styles.inlineInput} />
-            <button className={styles.btnPrimary} disabled={loading} onClick={payBalance}>💰 Déclarer le règlement du solde</button>
+            <button className={styles.btnPrimary} disabled={loading} onClick={payBalance}><Ico e="💰" /> Déclarer le règlement du solde</button>
           </div>
         )}
         {error && <p className={styles.err}>{error}</p>}
@@ -572,7 +573,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         <label><span>Arrivée estimée</span><input type="date" onChange={(e) => setForm((f) => ({ ...f, estimatedArrival: e.target.value }))} /></label>
         <button className={styles.btnPrimary} disabled={loading}
           onClick={() => call(`${base}/ship`, "PATCH", { ...form, shippingType: form.shippingType || "maritime" })}>
-          🚢 Marquer comme expédié
+          <Ico e="🚢" /> Marquer comme expédié
         </button>
         {error && <p className={styles.err}>{error}</p>}
       </div>
@@ -611,11 +612,11 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
           ? "Connaissement validé : la part de l'exportateur peut lui être versée."
           : "Validez d'abord le connaissement (B/L) dans les documents ci-dessous."}</p>
         <div className={styles.escrowInfo}>
-          <div>💰 <strong>{fmtPrice(partExportateur, tx.payment?.currency)}</strong> → Exportateur (avant commission)</div>
+          <div><Ico e="💰" /> <strong>{fmtPrice(partExportateur, tx.payment?.currency)}</strong> → Exportateur (avant commission)</div>
         </div>
         <div className={styles.actionBtns}>
           <button className={styles.btnPrimary} disabled={loading || !blValide} onClick={() => call(`${base}/release-funds`)}>
-            💰 Verser la part exportateur
+            <Ico e="💰" /> Verser la part exportateur
           </button>
         </div>
         {error && <p className={styles.err}>{error}</p>}
@@ -641,13 +642,13 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
           ? "Le client a confirmé la réception : la part de l'exportateur peut lui être versée."
           : "VIT AUTO verse la part du fournisseur. Un problème avec le véhicule ? Ouvrez une réclamation ci-dessous."}</p>
         <div className={styles.escrowInfo}>
-          <div>💰 <strong>{fmtPrice(partExportateur, tx.payment?.currency)}</strong> → Fournisseur</div>
+          <div><Ico e="💰" /> <strong>{fmtPrice(partExportateur, tx.payment?.currency)}</strong> → Fournisseur</div>
           <p>Réf. entiercement : <code>{tx.payment?.escrowRef}</code></p>
         </div>
         {role === "admin" && (
           <div className={styles.actionBtns}>
             <button className={styles.btnPrimary} disabled={loading} onClick={() => call(`${base}/release-funds`)}>
-              💰 Verser la part exportateur
+              <Ico e="💰" /> Verser la part exportateur
             </button>
           </div>
         )}
@@ -661,14 +662,14 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     const hasMyReview = (role === "client" && tx.clientReview?.rating) || (role === "partner" && tx.partnerReview?.rating);
     if (hasMyReview) return (
       <div className={styles.actionCard}>
-        <h4>✅ Vous avez déjà laissé votre évaluation</h4>
+        <h4><Ico e="✅" /> Vous avez déjà laissé votre évaluation</h4>
         {role === "client" && <div className={styles.stars}>{"⭐".repeat(tx.clientReview.rating)}</div>}
         {role === "partner" && <div className={styles.stars}>{"⭐".repeat(tx.partnerReview.rating)}</div>}
       </div>
     );
     return (
       <div className={styles.actionCard}>
-        <h4>⭐ Laissez votre évaluation</h4>
+        <h4><Ico e="⭐" /> Laissez votre évaluation</h4>
         <p>Votre note alimente le Trust Score de la plateforme.</p>
         <div className={styles.starPicker}>
           {[1, 2, 3, 4, 5].map((n) => (
@@ -743,7 +744,7 @@ function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
 
   return (
     <div className={styles.section}>
-      <div className={styles.sectionHeader}><span>📄</span><h3>Documents d'export</h3></div>
+      <div className={styles.sectionHeader}><span><Ico e="📄" /></span><h3>Documents d'export</h3></div>
       <div className={styles.docsList}>
         {Object.entries(DOC_LABELS).map(([key, label]) => {
           const doc    = docs?.[key] || {};
@@ -753,7 +754,7 @@ function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
               <div className={styles.docLeft}>
                 <span className={styles.docLabel}>{label}</span>
                 {doc.uploadedAt && <span className={styles.docDate}>{fmtDate(doc.uploadedAt)}</span>}
-                {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: ".78rem", color: "#1e3a6e" }}>📎 Voir le document</a>}
+                {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: ".78rem", color: "#1e3a6e" }}><Ico e="📎" /> Voir le document</a>}
               </div>
               <div className={styles.docRight}>
                 <span className={styles.docStatus} style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>
@@ -816,7 +817,7 @@ function ShippingPanel({ shipping, txId, token, canDoLogistics, status, onRefres
 
   return (
     <div className={styles.section}>
-      <div className={styles.sectionHeader}><span>🚢</span><h3>Suivi d'expédition</h3></div>
+      <div className={styles.sectionHeader}><span><Ico e="🚢" /></span><h3>Suivi d'expédition</h3></div>
       <div className={styles.shippingInfo}>
         {shipping.carrier       && <div className={styles.shippingRow}><span>Transporteur</span><strong>{shipping.carrier}</strong></div>}
         {shipping.trackingNumber && <div className={styles.shippingRow}><span>N° de suivi</span><strong className={styles.tracking}>{shipping.trackingNumber}</strong></div>}
@@ -967,7 +968,7 @@ export default function IETransactionTracking() {
           <div>
             <h1 className={styles.headerTitle}>{tx.listing?.title || "Véhicule"}</h1>
             <p className={styles.headerMeta}>
-              {tx.listing?.make} {tx.listing?.model} {tx.listing?.year} · 🌍 {tx.listing?.sourceCountry}
+              {tx.listing?.make} {tx.listing?.model} {tx.listing?.year} · <Ico e="🌍" /> {tx.listing?.sourceCountry}
               {tx.destCountry && <> → {tx.destCountry}{tx.destCity ? `, ${tx.destCity}` : ""}</>}
             </p>
             <p className={styles.headerRef}>Réf. TXN-{tx._id?.slice(-8).toUpperCase()} · {fmtDate(tx.createdAt)}</p>
@@ -975,7 +976,7 @@ export default function IETransactionTracking() {
                 mise en relation gratuite — n'affecte ni le paiement ni la commission. */}
             {(role === "client" || (role === "partner" && isPartner)) && tx.status !== "cancelled" && (
               <p className={styles.headerRef}>
-                <Link to={`/logistique?commande=transaction:${tx._id}`}>📦 Organiser le transport</Link>
+                <Link to={`/logistique?commande=transaction:${tx._id}`}><Ico e="📦" /> Organiser le transport</Link>
                 {role === "partner" && isPartner && <> · <Link to="/logistique/vendeur">Transports de mes ventes</Link></>}
               </p>
             )}
@@ -1036,11 +1037,11 @@ export default function IETransactionTracking() {
           {/* Inspection indépendante */}
           {tx.independentInspection?.requested && (
             <div className={styles.section}>
-              <div className={styles.sectionHeader}><span>🔍</span><h3>Inspection indépendante VIT AUTO</h3></div>
+              <div className={styles.sectionHeader}><span><Ico e="🔍" /></span><h3>Inspection indépendante VIT AUTO</h3></div>
               <div className={styles.inspStatus}>
                 {tx.independentInspection.completedAt ? (
                   <>
-                    <span className={styles.inspDone}>✅ Inspection terminée le {fmtDate(tx.independentInspection.completedAt)}</span>
+                    <span className={styles.inspDone}><Ico e="✅" /> Inspection terminée le {fmtDate(tx.independentInspection.completedAt)}</span>
                     {tx.independentInspection.reportNotes && (
                       <div className={styles.inspReport}>
                         <strong>Rapport :</strong>
@@ -1058,7 +1059,7 @@ export default function IETransactionTracking() {
           {/* Évaluations */}
           {(tx.clientReview?.rating || tx.partnerReview?.rating) && (
             <div className={styles.section}>
-              <div className={styles.sectionHeader}><span>⭐</span><h3>Évaluations</h3></div>
+              <div className={styles.sectionHeader}><span><Ico e="⭐" /></span><h3>Évaluations</h3></div>
               {tx.clientReview?.rating && (
                 <div className={styles.reviewCard}>
                   <span className={styles.reviewRole}>Client</span>
@@ -1086,7 +1087,7 @@ export default function IETransactionTracking() {
           {/* Ancien litige (avant le 2026-10-31), conservé pour l'historique */}
           {tx.dispute?.opened && (
             <div className={`${styles.section} ${styles.disputeSection}`}>
-              <div className={styles.sectionHeader}><span>⚠️</span><h3>Litige (ancien suivi)</h3></div>
+              <div className={styles.sectionHeader}><span><Ico e="⚠" /></span><h3>Litige (ancien suivi)</h3></div>
               <p><strong>Motif :</strong> {tx.dispute.reason}</p>
               <p className={styles.disputeDate}>Ouvert le {fmtDate(tx.dispute.openedAt)}</p>
               {tx.dispute.resolution && (
@@ -1188,7 +1189,7 @@ export default function IETransactionTracking() {
                     URL.revokeObjectURL(url);
                   }}
                 >
-                  📥 {tx.payment?.paidAt ? "Télécharger le reçu" : "Télécharger l'attestation de règlement"}
+                  <Ico e="📥" /> {tx.payment?.paidAt ? "Télécharger le reçu" : "Télécharger l'attestation de règlement"}
                 </button>
               )}
             </div>
@@ -1209,14 +1210,14 @@ export default function IETransactionTracking() {
                 setChatOpen(true);
               }}
             >
-              <h4>💬 Messagerie sécurisée</h4>
+              <h4><Ico e="💬" /> Messagerie sécurisée</h4>
               <p className={styles.chatNote}>Toutes vos communications sont enregistrées et sécurisées sur VIT AUTO. Cliquez pour ouvrir la conversation.</p>
             </button>
           )}
 
           {/* Lien vers l'annonce */}
           <Link to={`/import-export/listings/${tx.listing?._id}`} className={styles.listingLink}>
-            👁️ Voir l'annonce complète
+            <Ico e="👁" /> Voir l'annonce complète
           </Link>
         </div>
       </div>
