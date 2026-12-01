@@ -12,7 +12,7 @@ import { PARTNER_CANCEL_REASONS } from "../constants/bookingCancelReasons";
 import { ACTIVITY_TYPE_LABELS } from "../constants/activityTypes";
 import { downloadAuthFile } from "../utils/downloadAuthFile";
 import AdminSalesLeads from "../components/AdminSalesLeads/AdminSalesLeads";
-import { ADMIN_SCOPE_CFG, ADMIN_2FA_DES, LECTURE_SEULE_DOMAINES, Badge, CERTIF_CFG, ConfirmModal, CountryFlag, KYC_CFG, MOIS, MiniBar, PLAN_TIER_LABELS, Pagination, ROLE_CONFIG, STATUS_BK, StatCard, WipSection, fmtDate, safeHref, safeImgHref } from "./admin/shared.jsx";
+import { ADMIN_SCOPE_CFG, LECTURE_SEULE_DOMAINES, Badge, CERTIF_CFG, ConfirmModal, CountryFlag, KYC_CFG, MOIS, MiniBar, PLAN_TIER_LABELS, Pagination, ROLE_CONFIG, STATUS_BK, StatCard, WipSection, fmtDate, safeHref, safeImgHref } from "./admin/shared.jsx";
 import { CertLevelDocs, FoundingDocs, FoundingBusinessInfo } from "./admin/sections/FoundingDocs.jsx";
 import { AnalyticsSection } from "./admin/sections/AnalyticsSection.jsx";
 import { ClientDocuments, ClientDocumentsModal } from "./admin/sections/ClientDocuments.jsx";
@@ -2241,9 +2241,13 @@ export default function AdminPanel() {
         <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "0 0 14px", padding: "10px 14px", borderRadius: 10, background: "#fff7ed", border: "1px solid #fdba74", color: "#9a3412", fontSize: ".82rem" }}>
           <Shield size={16} aria-hidden="true" />
           <span style={{ flex: "1 1 240px" }}>
-            {new Date() >= ADMIN_2FA_DES
+            {/* Échéance fixée par l'exploitant côté serveur (ADMIN_2FA_DES) ; sans
+                elle, la 2FA est seulement recommandée. */}
+            {obligation2FA?.active
               ? <><strong>Administration fermée à ce compte.</strong> La double authentification est obligatoire pour les administrateurs : activez-la pour retrouver l'accès.</>
-              : <><strong>Double authentification obligatoire à partir du {ADMIN_2FA_DES.toLocaleDateString("fr-FR")}.</strong> Sans elle, l'administration sera fermée à ce compte. Un mot de passe volé suffirait aujourd'hui pour ouvrir les pièces d'identité et la finance.</>}
+              : obligation2FA?.des
+                ? <><strong>Double authentification obligatoire à partir du {new Date(obligation2FA.des).toLocaleDateString("fr-FR")}.</strong> Sans elle, l'administration sera fermée à ce compte.</>
+                : <><strong>Double authentification recommandée.</strong> Un mot de passe volé suffirait aujourd'hui pour ouvrir les pièces d'identité et la finance.</>}
           </span>
           <button type="button" className={styles.btnPrimary} onClick={() => navigate("/profile?onglet=securite")}>Activer la double authentification</button>
         </div>

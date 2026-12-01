@@ -22,7 +22,7 @@ Le poste se choisit dans **Administration › Système › Rôles et permissions
 1. **Seule la Direction** nomme, change, suspend ou retire un administrateur.
 2. **Deux comptes Direction au minimum**, trois au maximum. Le second est le compte de secours : si le premier est perdu, la plateforme reste pilotable. Aujourd'hui, le compte de secours est celui de VIT GLOBAL.
 3. **Un compte par personne**, jamais partagé. Le journal d'audit n'a de valeur que comme ça.
-4. **Double authentification obligatoire** pour tout administrateur, à partir du 7 décembre 2026. Après cette date, un compte sans double authentification n'a plus accès à l'administration tant qu'il ne l'a pas activée (Profil › Sécurité). Conservez les codes de secours hors du téléphone.
+4. **Double authentification** pour tout administrateur (Profil › Sécurité). Elle est **recommandée sans date imposée** tant que les postes ne sont pas pourvus (décision du 1er décembre 2026). Pour la rendre obligatoire, posez sur le serveur (Render) la variable `ADMIN_2FA_DES` avec la date choisie, par exemple `2027-03-01`. À partir de cette date, un compte sans double authentification n'a plus accès à l'administration tant qu'il ne l'a pas activée. Conservez les codes de secours hors du téléphone.
 5. **Double validation** : quatre actions ne s'exécutent qu'après l'accord d'un **autre** administrateur Direction.
    - Modifier la grille de commissions (ou celle des partenaires fondateurs).
    - Marquer payé un reversement de plus de 10 000 MAD (équivalent dans la devise du reversement).

@@ -110,19 +110,24 @@ export const lectureSeuleAutorise = (user, method, domaines) =>
   domaines.some((d) => LECTURE_SEULE_DOMAINES.includes(d));
 
 // ── Double authentification obligatoire pour les administrateurs ────────────
-// Décision de l'exploitant (2026-11-30). Délai de mise en conformité : jusqu'à
-// ADMIN_2FA_DES (défaut 7 décembre 2026) l'administration reste ouverte et un
-// bandeau demande d'activer la 2FA ; ensuite, un compte admin sans 2FA n'agit
-// plus en admin (403 ADMIN_2FA_REQUIS) tant qu'il ne l'a pas activée — l'écran
-// d'activation reste accessible (routes /api/auth/2fa/*, hors administration).
+// AUCUNE DATE PAR DÉFAUT (décision de l'exploitant, 2026-12-01 : les postes
+// ne sont pas encore pourvus). Tant que la variable ADMIN_2FA_DES n'est pas
+// posée sur le serveur, la 2FA est seulement RECOMMANDÉE (bandeau). Le jour
+// où l'exploitant fixe une date (ADMIN_2FA_DES=2027-03-01 sur Render), un
+// compte admin sans 2FA n'agit plus en admin à partir de cette date (403
+// ADMIN_2FA_REQUIS) tant qu'il ne l'a pas activée — l'écran d'activation
+// reste accessible (routes /api/auth/2fa/*, hors administration).
 // Coupe-circuit : ADMIN_2FA=off. En tests (NODE_ENV=test, y compris l'API
 // locale du hook), l'obligation est inactive sauf ADMIN_2FA=on.
-export const ADMIN_2FA_DES_DEFAUT = "2026-12-07T00:00:00Z";
-export const dateObligation2FA = () => new Date(process.env.ADMIN_2FA_DES || ADMIN_2FA_DES_DEFAUT);
+export const dateObligation2FA = () => {
+  const d = process.env.ADMIN_2FA_DES ? new Date(process.env.ADMIN_2FA_DES) : null;
+  return d && !Number.isNaN(d.getTime()) ? d : null;
+};
 export const obligation2FAActive = (maintenant = new Date()) => {
   if (process.env.ADMIN_2FA === "off") return false;
   if (process.env.NODE_ENV === "test" && process.env.ADMIN_2FA !== "on") return false;
-  return maintenant >= dateObligation2FA();
+  const des = dateObligation2FA();
+  return !!des && maintenant >= des;
 };
 export const admin2FAManquante = (user, maintenant = new Date()) =>
   user?.role === "admin" && !user?.twoFactor?.enabled && obligation2FAActive(maintenant);

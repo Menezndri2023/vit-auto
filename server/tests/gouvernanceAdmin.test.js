@@ -123,6 +123,19 @@ describe("Double authentification obligatoire", () => {
     expect((await get(avec, "/api/litiges")).status).toBe(200);
   });
 
+  it("sans date fixée par l'exploitant, la 2FA est seulement recommandée", async () => {
+    process.env.ADMIN_2FA = "on";
+    delete process.env.ADMIN_2FA_DES;
+    const sans = await direction();
+    expect(admin2FAManquante(sans)).toBe(false);
+    expect((await get(sans, "/api/litiges")).status).toBe(200);
+    process.env.ADMIN_2FA_DES = "pas une date";
+    expect(admin2FAManquante(sans)).toBe(false);
+    const d = await direction();
+    const r = await get(d, "/api/users/admin/accounts");
+    expect(r.body.obligation2FA).toEqual({ des: null, active: false });
+  });
+
   it("avant l'échéance, l'accès reste ouvert", async () => {
     process.env.ADMIN_2FA = "on";
     process.env.ADMIN_2FA_DES = new Date(Date.now() + 5 * J).toISOString();

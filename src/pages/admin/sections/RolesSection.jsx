@@ -38,7 +38,7 @@ export function RolesSection({ admins, postes, obligation2FA, loading, savingId,
         <strong>Règles</strong> — seule la Direction nomme, change ou retire un administrateur ·
         {" "}toujours 2 comptes Direction (le second sert de secours), jamais plus de 3 ·
         {" "}un compte par personne, jamais partagé ·
-        {" "}double authentification obligatoire{des ? ` à partir du ${des}` : ""} ·
+        {" "}double authentification {des ? `obligatoire à partir du ${des}` : "recommandée"} ·
         {" "}un accès délégué inutilisé 90 jours est suspendu (jamais supprimé) ·
         {" "}4 actions demandent l'accord d'un second Direction (onglet Validations).
         {directionActifs < 2 && (

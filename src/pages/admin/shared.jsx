@@ -416,6 +416,3 @@ export const ADMIN_SCOPE_CFG = [
 // LECTURE_SEULE_DOMAINES (server/constants/adminScopes.js).
 export const LECTURE_SEULE_DOMAINES = ["finance", "bookings", "catalogue", "import_export", "transitaire"];
 
-// Échéance de la double authentification obligatoire pour les administrateurs
-// — miroir d'ADMIN_2FA_DES_DEFAUT côté serveur (qui reste l'autorité).
-export const ADMIN_2FA_DES = new Date("2026-12-07T00:00:00Z");
