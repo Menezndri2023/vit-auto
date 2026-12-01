@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import React from "react";
 import styles from "./TrustSection.module.css";
 import { useI18n } from "../../context/I18nContext";
@@ -42,7 +43,7 @@ const TrustSection = () => {
           {TRUST_ITEMS.map((item) => (
             <article key={item.cle} className={styles.card}>
               <div className={styles.iconBox} style={{ background: `${item.color}18`, color: item.color }}>
-                {item.icon}
+                <Ico e={item.icon} />
               </div>
               <div className={styles.cardBody}>
                 <h3 className={styles.cardTitle}>{t(`trust.${item.cle}.title`)}</h3>

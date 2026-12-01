@@ -127,7 +127,7 @@ function ListingCard({ l }) {
             <div className={styles.cardIncoterm}><Ico e="📦" /> {l.incoterm}</div>
           )}
           {badge.icon && (
-            <div className={styles.cardBadge}>{badge.icon} {badge.label}</div>
+            <div className={styles.cardBadge}><Ico e={badge.icon} /> {badge.label}</div>
           )}
           {(l.photosCount ?? l.photos?.length ?? 0) > 1 && (
             <div className={styles.cardPhotoCount}><Ico e="📷" /> {l.photosCount ?? l.photos.length}</div>
@@ -294,7 +294,7 @@ export default function IEListings() {
           onChange={(e) => { setSortOrder(e.target.value); setPage(1); }}
         >
           <option value="newest">{t("iel.newest")}</option>
-          <option value="price_asc">💶 Prix croissant</option>
+          <option value="price_asc">Prix croissant</option>
           <option value="price_desc">{t("iel.priceDesc")}</option>
         </select>
       </div>

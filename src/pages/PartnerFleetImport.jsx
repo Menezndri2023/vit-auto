@@ -352,7 +352,7 @@ const PartnerFleetImport = () => {
               onClick={() => chooseMethod(m)}
               disabled={m.soon || importFerme}
             >
-              <span className={styles.methodIcon}>{m.icon}</span>
+              <span className={styles.methodIcon}><Ico e={m.icon} /></span>
               <strong>
                 {m.title}
                 {m.soon && <span className={styles.soonBadge}>Bientôt</span>}
@@ -590,7 +590,7 @@ const PartnerFleetImport = () => {
                   const cfg = STATUS_CONFIG[r.status] || {};
                   return (
                     <li key={r.rowIndex} className={styles.resultRow}>
-                      <span className={styles.resultIcon}>{cfg.icon}</span>
+                      <span className={styles.resultIcon}><Ico e={cfg.icon} /></span>
                       <div className={styles.resultInfo}>
                         <strong>{r.vehicleLabel || `Ligne ${r.rowIndex}`}</strong>
                         {(r.errors || []).map((e, i) => <p key={`e${i}`} className={styles.resultErrorText}><Ico e="❌" /> {e}</p>)}

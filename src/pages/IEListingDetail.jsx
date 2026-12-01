@@ -123,7 +123,7 @@ function InspectionSection({ listingId }) {
           if (!comp || comp.rating === "na") return null;
           return (
             <div key={key} className={styles.inspItem}>
-              <span className={styles.inspIcon}>{icon}</span>
+              <span className={styles.inspIcon}><Ico e={icon} /></span>
               <div>
                 <p className={styles.inspLabel}>{label}</p>
                 <span className={styles.inspRating} style={{ color: RATING_COLOR[comp.rating] }}>

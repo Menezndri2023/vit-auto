@@ -18,7 +18,9 @@ import {
   MapPin, Medal, MessageCircle, NotebookPen, Package, Paperclip, PartyPopper, PenLine, Phone,
   Plane, Receipt, RefreshCw, Rocket, ScrollText, Search, Settings, ShieldCheck, Ship, Smartphone,
   Sparkles, Star, Store, Target, Ticket, TriangleAlert, Trophy, Truck, UserRound, UserRoundCheck,
-  Users, Wallet, Wrench, Zap,
+  Users, Wallet, Wrench, Zap, Megaphone, LockOpen, Tag, Pencil, CircleStop, BatteryCharging,
+  Thermometer, Wind, Droplet, Armchair, Snowflake, Scale, Coins, Clock, Hourglass, Bell, Link,
+  Printer, Download, Upload, Info, Map, Navigation, Building, Baby, Route,
 } from "lucide-react";
 
 const OR = "#f59e0b";
@@ -43,6 +45,16 @@ const TABLE = {
   "⛔": [Ban, ROUGE], "🚫": [Ban, ROUGE], "✋": [Hand], "🏁": [Flag], "🎁": [Gift], "🎯": [Target],
   "🧾": [Receipt], "💵": [Banknote], "💶": [Banknote], "💡": [Lightbulb], "👥": [Users], "✈️": [Plane],
   "🏬": [Store], "❤️": [Heart, ROUGE, true], "🤍": [Heart], "📱": [Smartphone],
+  // Ajouts du lot 5 (tables de données affichées via {x.icon})
+  "💸": [Banknote], "📢": [Megaphone], "📣": [Megaphone], "🔓": [LockOpen], "🏪": [Store], "👨‍✈️": [UserRoundCheck],
+  "🏷️": [Tag], "🏷": [Tag], "✏️": [Pencil], "🖊️": [Pencil], "🤳": [Camera], "🛑": [CircleStop, ROUGE],
+  "🔋": [BatteryCharging], "🌡️": [Thermometer], "💨": [Wind], "🛢️": [Droplet], "💺": [Armchair], "❄️": [Snowflake],
+  "⚖️": [Scale], "🪙": [Coins], "⏰": [Clock], "⏱️": [Clock], "🕐": [Clock], "⏳": [Hourglass], "⌛": [Hourglass],
+  "🔔": [Bell], "🔗": [Link], "🖨️": [Printer], "⬇️": [Download], "⬆️": [Upload], "ℹ️": [Info], "🗺️": [Map],
+  "🧭": [Navigation], "🏛️": [Building], "🏗️": [Building], "📃": [FileText], "📑": [FileText], "🗂️": [ClipboardList],
+  "👶": [Baby], "🧑‍🤝‍🧑": [Users], "🛣️": [Route], "🛣": [Route],
+  "🟠": [Circle, "#f97316", true], "🔵": [Circle, "#2563eb", true], "💛": [Circle, "#facc15", true],
+  "🧰": [Wrench], "🛞": [Car], "🚙": [Car], "🏎️": [Car], "📤": [Upload], "🛠️": [Wrench], "📌": [MapPin],
 };
 
 

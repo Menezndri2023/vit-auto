@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -73,13 +74,13 @@ export default function WelcomeGuide() {
     <div className={styles.card} role="dialog" aria-label="Guide de bienvenue">
       <button className={styles.close} onClick={dismiss} aria-label="Fermer le guide">×</button>
       <div className={styles.header}>
-        <span className={styles.emoji}>{guide.emoji}</span>
+        <span className={styles.emoji}><Ico e={guide.emoji} /></span>
         <h4 className={styles.title}>{guide.title}</h4>
       </div>
       <ul className={styles.tips}>
         {guide.tips.map((tip, i) => (
           <li key={i} className={styles.tip}>
-            <span className={styles.tipIcon}>{tip.icon}</span>
+            <span className={styles.tipIcon}><Ico e={tip.icon} /></span>
             <span>{tip.text}</span>
           </li>
         ))}

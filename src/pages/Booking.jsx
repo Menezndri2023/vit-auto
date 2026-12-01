@@ -1157,7 +1157,7 @@ export default function Booking() {
                   <input type="checkbox" className={styles.optionCheckbox}
                     checked={selectedOptions[opt.id]}
                     onChange={(e) => setSelectedOptions({ ...selectedOptions, [opt.id]: e.target.checked })} />
-                  <span className={styles.optionIcon}>{opt.icon}</span>
+                  <span className={styles.optionIcon}><Ico e={opt.icon} /></span>
                   <div className={styles.optionInfo}>
                     <strong>{t(opt.label)}</strong>
                     <span>{t(opt.unit === "rental" ? "booking.optionPricePerRental" : "booking.optionPricePerDay", { price: fmt(opt.price) })}</span>
@@ -1208,7 +1208,7 @@ export default function Booking() {
                   <label key={pm.value} className={`${styles.payCard} ${payMethod === pm.value ? styles.payCardActive : ""}`}>
                     <input type="radio" name="payMethod" value={pm.value}
                       checked={payMethod === pm.value} onChange={() => setPayMethod(pm.value)} />
-                    <span className={styles.payIcon}>{pm.icon}</span>
+                    <span className={styles.payIcon}><Ico e={pm.icon} /></span>
                     <span className={styles.payLabel}>{pm.translate ? t(pm.label) : pm.label}</span>
                   </label>
                 ))}

@@ -447,7 +447,7 @@ function DeliveryNegotiationStatus({ status }) {
   if (!cfg) return null;
   return (
     <div style={{ background: cfg.bg, border: `1px solid ${cfg.border}`, borderRadius: 8, padding: "10px 14px", fontSize: "0.85rem", color: cfg.color, marginTop: 8, display: "flex", gap: 8, alignItems: "flex-start" }}>
-      <span>{cfg.icon}</span>
+      <span><Ico e={cfg.icon} /></span>
       <span>{cfg.text}</span>
     </div>
   );
@@ -1917,7 +1917,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
 const DetailRow = ({ icon, label, value }) => (
   <div className={styles.detailRow}>
     <span className={styles.detailLabel}>
-      <span className={styles.detailIcon}>{icon}</span>
+      <span className={styles.detailIcon}><Ico e={icon} /></span>
       {label}
     </span>
     <span className={styles.detailValue}>{value}</span>

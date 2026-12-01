@@ -1,4 +1,5 @@
 // Extrait d'AdminPanel.jsx (découpe par onglet, 2026-09-12) — logique inchangée.
+import Ico from "../../../components/Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { useCurrency } from "../../../context/CurrencyContext";
 import styles from "../../AdminPanel.module.css";
@@ -649,7 +650,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
         {SUB_TABS.map((t) => (
           <button key={t.k} onClick={() => { setSubTab(t.k); setVehPage(1); }}
             style={{ padding: "10px 18px", border: "none", background: "none", cursor: "pointer", fontWeight: 700, fontSize: "0.82rem", borderBottom: subTab === t.k ? `3px solid ${t.color}` : "3px solid transparent", color: subTab === t.k ? t.color : "#64748b", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}>
-            {t.icon} {t.l}
+            <Ico e={t.icon} /> {t.l}
             <span style={{ fontSize: ".72rem", background: subTab === t.k ? t.color : "#e2e8f0", color: subTab === t.k ? "#fff" : "#64748b", borderRadius: 12, padding: "1px 7px", minWidth: 20, textAlign: "center" }}>{t.count}</span>
           </button>
         ))}

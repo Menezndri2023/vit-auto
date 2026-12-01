@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useEffect, useState } from "react";
 import { api } from "../../utils/apiClient";
 import { useToast } from "../../context/ToastContext";
@@ -379,7 +380,7 @@ const PartnerBusinessManager = () => {
                 });
                 return (
                   <div key={o.id} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
-                    <span style={{ minWidth: 190, fontSize: ".85rem" }}>{o.icon} {o.label}</span>
+                    <span style={{ minWidth: 190, fontSize: ".85rem" }}><Ico e={o.icon} /> {o.label}</span>
                     <select value={saisie.offered} onChange={(e) => setOpt("offered", e.target.value)}>
                       {OFFERED_OPTIONS.map((x) => (
                         <option key={x.value} value={x.value}>

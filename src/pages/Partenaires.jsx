@@ -16,7 +16,7 @@ const BenefitCard = ({ icon, title, desc }) => (
     padding: "28px 24px", textAlign: "center", boxShadow: "0 2px 12px rgba(15,27,63,.06)",
     transition: "transform .2s, box-shadow .2s",
   }}>
-    <div style={{ fontSize: "2.2rem", marginBottom: 14 }}>{icon}</div>
+    <div style={{ fontSize: "2.2rem", marginBottom: 14 }}><Ico e={icon} /></div>
     <h3 style={{ margin: "0 0 10px", fontSize: "1rem", fontWeight: 800, color: "#0f1b3f" }}>{title}</h3>
     <p style={{ margin: 0, color: "#64748b", fontSize: "0.88rem", lineHeight: 1.65 }}>{desc}</p>
   </div>
@@ -158,7 +158,7 @@ export default function Partenaires() {
               background: "#fff", border: "1px solid #fde68a", borderRadius: 14,
               padding: "18px 16px", boxShadow: "0 2px 8px rgba(251,191,36,.12)",
             }}>
-              <div style={{ fontSize: "1.6rem", marginBottom: 8 }}>{item.icon}</div>
+              <div style={{ fontSize: "1.6rem", marginBottom: 8 }}><Ico e={item.icon} /></div>
               <div style={{ fontWeight: 800, color: "#0f1b3f", fontSize: "0.9rem", marginBottom: 5 }}>{t(`part.${item.cle}.label`)}</div>
               <div style={{ color: "#78350f", fontSize: "0.82rem", lineHeight: 1.55 }}>{t(`part.${item.cle}.desc`)}</div>
             </div>
@@ -223,7 +223,7 @@ export default function Partenaires() {
               background: "#fff", borderRadius: 14, padding: "22px 20px",
               border: "1px solid #e2e8f0",
             }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: 10 }}>{profil.icon}</div>
+              <div style={{ fontSize: "1.8rem", marginBottom: 10 }}><Ico e={profil.icon} /></div>
               <div style={{ fontWeight: 800, color: "#0f1b3f", fontSize: "0.95rem", marginBottom: 6 }}>{t(`part.${profil.cle}.title`)}</div>
               <div style={{ color: "#64748b", fontSize: "0.86rem", lineHeight: 1.6 }}>{t(`part.${profil.cle}.desc`)}</div>
             </div>
@@ -246,7 +246,7 @@ export default function Partenaires() {
               display: "flex", alignItems: "center", justifyContent: "center",
               margin: "0 auto 14px", fontSize: "1.1rem", fontWeight: 900, color: "#fff",
             }}>{s.n}</div>
-            <div style={{ fontSize: "1.5rem", marginBottom: 10 }}>{s.icon}</div>
+            <div style={{ fontSize: "1.5rem", marginBottom: 10 }}><Ico e={s.icon} /></div>
             <h3 style={{ margin: "0 0 8px", fontWeight: 800, color: "#0f1b3f", fontSize: "0.95rem" }}>{t(`part.${s.cle}.title`)}</h3>
             <p style={{ margin: 0, color: "#64748b", fontSize: "0.86rem", lineHeight: 1.6 }}>{t(`part.${s.cle}.desc`)}</p>
           </div>
@@ -268,7 +268,7 @@ export default function Partenaires() {
               background: "rgba(255,255,255,.08)", borderRadius: 14, padding: "22px 20px",
               border: "1px solid rgba(255,255,255,.12)",
             }}>
-              <div style={{ fontSize: "1.5rem", marginBottom: 10 }}>{c.icon}</div>
+              <div style={{ fontSize: "1.5rem", marginBottom: 10 }}><Ico e={c.icon} /></div>
               <div style={{ fontWeight: 800, fontSize: "1rem", marginBottom: 12 }}>{t(`part.c.${c.cle}`)}</div>
               <div style={{
                 display: "flex", justifyContent: "space-between",

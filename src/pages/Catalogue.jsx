@@ -769,7 +769,7 @@ const Catalogue = () => {
                 <button key={mode} type="button" aria-pressed={partSaleMode === mode}
                   className={`${styles.typePill} ${partSaleMode === mode ? styles.typePillActive : ""}`}
                   onClick={() => { setPartSaleMode(mode); setParam("vente", mode === "Tous" ? "" : mode); }}>
-                  <span>{icone}</span>
+                  <span><Ico e={icone} /></span>
                   <span>{t(cle)}</span>
                 </button>
               ))}

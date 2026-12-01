@@ -1,3 +1,4 @@
+import Ico from "../../../components/Icone/Ico";
 import { Badge, CountryFlag, safeImgHref } from "../shared.jsx";
 import { PendingIdentitiesSection } from "./PendingIdentitiesSection.jsx";
 import styles from "../../AdminPanel.module.css";
@@ -134,7 +135,7 @@ export default function KycSection({
                 ) : <div />}
                 {/* Badge statut */}
                 <span style={{ padding: "4px 14px", borderRadius: 20, background: kc.bg, color: kc.c, fontSize: ".8rem", fontWeight: 800, whiteSpace: "nowrap" }}>
-                  {kc.emoji} {(u.kycStatus || "EN_ATTENTE").replace(/_/g, " ")}
+                  <Ico e={kc.emoji} /> {(u.kycStatus || "EN_ATTENTE").replace(/_/g, " ")}
                 </span>
                 {/* Boutons — examen KYC + vue de confiance unifiée (croise
                     KYC/Founding Partner/Certification/PMS sans changer d'onglet) */}

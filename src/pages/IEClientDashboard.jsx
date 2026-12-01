@@ -50,7 +50,7 @@ function TxCard({ tx }) {
         <div className={styles.txTop}>
           <p className={styles.txTitle}>{tx.listing?.title || "Véhicule"}</p>
           <span className={styles.txStatus} style={{ color: cfg.color, background: cfg.bg }}>
-            {cfg.icon} {cfg.label}
+            <Ico e={cfg.icon} /> {cfg.label}
           </span>
         </div>
 

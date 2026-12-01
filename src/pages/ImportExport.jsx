@@ -440,7 +440,7 @@ const ImportExport = () => {
             { cle: "Log", icone: "📦", couleur: "#0f1b3f", principal: { to: "/logistique", label: t("ie.svcLogCta") }, second: { to: "/transit/inscription", label: t("ie.svcLogPartner") } },
           ].map((svc) => (
             <article key={svc.cle} style={{ display: "flex", flexDirection: "column", background: "#fff", border: `1.5px solid ${svc.couleur}33`, borderRadius: 16, padding: "22px 22px 20px" }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: 8 }} aria-hidden="true">{svc.icone}</div>
+              <div style={{ fontSize: "1.8rem", marginBottom: 8 }} aria-hidden="true"><Ico e={svc.icone} /></div>
               <h3 style={{ margin: "0 0 8px", color: svc.couleur, fontSize: "1.1rem", fontWeight: 800 }}>{t(`ie.svc${svc.cle}Title`)}</h3>
               <p style={{ margin: "0 0 16px", color: "#475569", fontSize: ".9rem", lineHeight: 1.55, flex: 1 }}>{t(`ie.svc${svc.cle}Desc`)}</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -490,7 +490,7 @@ const ImportExport = () => {
           ].map((porte) => (
             <a key={porte.ancre} href={porte.ancre}
               style={{ display: "block", background: porte.fond, border: `1.5px solid ${porte.couleur}33`, borderRadius: 16, padding: "22px 24px", textDecoration: "none", color: "inherit" }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: 8 }}>{porte.icone}</div>
+              <div style={{ fontSize: "1.8rem", marginBottom: 8 }}><Ico e={porte.icone} /></div>
               <h3 style={{ margin: "0 0 8px", color: porte.couleur, fontSize: "1.05rem", fontWeight: 800 }}>{porte.titre}</h3>
               <p style={{ margin: "0 0 12px", color: "#475569", fontSize: ".9rem", lineHeight: 1.55 }}>{porte.desc}</p>
               <span style={{ fontSize: ".76rem", color: "#64748b", fontWeight: 700, letterSpacing: ".02em" }}>{porte.qui}</span>
@@ -547,7 +547,7 @@ const ImportExport = () => {
             <div key={s.num} className={styles.stepCard}>
               <div className={styles.stepNumBadge}>{s.num}</div>
               {i < STEPS.length - 1 && <div className={styles.stepArrow}>→</div>}
-              <div className={styles.stepIcon}>{s.icon}</div>
+              <div className={styles.stepIcon}><Ico e={s.icon} /></div>
               <h4 className={styles.stepTitle}>{t(s.key)}</h4>
               <p className={styles.stepDesc}>{t(`${s.key}d`)}</p>
             </div>
@@ -783,7 +783,7 @@ const ImportExport = () => {
         <div className={styles.partnersGrid}>
           {PARTNERS.map((p) => (
             <div key={p.key} className={styles.partnerChip}>
-              <span className={styles.partnerIcon}>{p.icon}</span>
+              <span className={styles.partnerIcon}><Ico e={p.icon} /></span>
               <span>{t(p.key)}</span>
             </div>
           ))}

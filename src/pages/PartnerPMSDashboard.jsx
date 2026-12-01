@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -108,7 +109,7 @@ function HomeSection({ token, user, onNav, businessId }) {
       <div className={styles.kpiGrid}>
         {kpiCards.map((k) => (
           <div key={k.label} className={styles.kpiCard} style={{ borderTopColor: k.color }}>
-            <div className={styles.kpiIcon} style={{ background: k.color + "18", color: k.color }}>{k.icon}</div>
+            <div className={styles.kpiIcon} style={{ background: k.color + "18", color: k.color }}><Ico e={k.icon} /></div>
             <div className={styles.kpiValue}>{fmtNum(k.value)}</div>
             <div className={styles.kpiLabel}>{k.label}</div>
             <div className={styles.kpiSub}>{k.sub}</div>
@@ -180,13 +181,13 @@ function HomeSection({ token, user, onNav, businessId }) {
           >
             {q.to ? (
               <Link to={q.to} className={styles.quickCardInner}>
-                <span className={styles.quickIcon}>{q.icon}</span>
+                <span className={styles.quickIcon}><Ico e={q.icon} /></span>
                 <span className={styles.quickLabel}>{q.label}</span>
                 {q.sub && <span className={styles.quickSub}>{q.sub}</span>}
               </Link>
             ) : (
               <div className={styles.quickCardInner}>
-                <span className={styles.quickIcon}>{q.icon}</span>
+                <span className={styles.quickIcon}><Ico e={q.icon} /></span>
                 <span className={styles.quickLabel}>{q.label}</span>
                 {q.sub && <span className={styles.quickSub}>{q.sub}</span>}
               </div>
@@ -1075,7 +1076,7 @@ function PerformanceSection({ token, user }) {
       <div className={styles.metricsGrid}>
         {meters.map((m) => (
           <div key={m.label} className={styles.metricCard}>
-            <div className={styles.metricIcon}>{m.icon}</div>
+            <div className={styles.metricIcon}><Ico e={m.icon} /></div>
             <div className={styles.metricValue} style={{ color: m.color }}>{m.val}%</div>
             <div className={styles.metricLabel}>{m.label}</div>
             <div className={styles.metricBar}>
@@ -1203,7 +1204,7 @@ function CompanySection({ token }) {
         {levels.map((l) => (
           <Link to={l.route} key={l.n} className={styles.certLevel}>
             <div className={styles.certLevelNum}>{l.n}</div>
-            <span className={styles.certLevelIcon}>{l.icon}</span>
+            <span className={styles.certLevelIcon}><Ico e={l.icon} /></span>
             <span className={styles.certLevelLabel}>{l.label}</span>
             <span className={styles.certLevelArrow}>→</span>
           </Link>
@@ -1251,7 +1252,7 @@ function FleetSection() {
         ].map((c) => (
           c.soon ? (
             <div key={c.title} className={`${styles.fleetCard} ${styles.fleetCardSoon}`}>
-              <span className={styles.fleetCardIcon}>{c.icon}</span>
+              <span className={styles.fleetCardIcon}><Ico e={c.icon} /></span>
               <div>
                 <strong>{c.title} <span className={styles.soonBadge}>Bientôt</span></strong>
                 <p>{c.desc}</p>
@@ -1259,7 +1260,7 @@ function FleetSection() {
             </div>
           ) : (
             <Link to={c.to} key={c.title} className={styles.fleetCard}>
-              <span className={styles.fleetCardIcon}>{c.icon}</span>
+              <span className={styles.fleetCardIcon}><Ico e={c.icon} /></span>
               <div>
                 <strong>{c.title}</strong>
                 <p>{c.desc}</p>
@@ -1305,7 +1306,7 @@ function AnalyticsSection({ token }) {
           { label:"Véhicules en ligne",    val:data?.vehicles?.available || 0,     icon:<Car size={18} aria-hidden="true" />, color:"#0891b2" },
         ].map((k) => (
           <div key={k.label} className={styles.analyticKpi}>
-            <span className={styles.analyticIcon}>{k.icon}</span>
+            <span className={styles.analyticIcon}><Ico e={k.icon} /></span>
             <span className={styles.analyticVal} style={{ color:k.color }}>{k.val}</span>
             <span className={styles.analyticLabel}>{k.label}</span>
           </div>
@@ -1436,7 +1437,7 @@ function OnboardingSection({ token }) {
         {/* Status card */}
         <div style={{ background: si.bg, border:`1.5px solid ${si.color}20`, borderRadius:14, padding:"1.25rem" }}>
           <div style={{ display:"flex", alignItems:"center", gap:".75rem", marginBottom:".75rem" }}>
-            <span style={{ display:"inline-flex", color:si.color }}>{si.icon}</span>
+            <span style={{ display:"inline-flex", color:si.color }}><Ico e={si.icon} /></span>
             <div>
               <div style={{ fontSize:".72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".08em", color:si.color }}>
                 STATUT DOSSIER
@@ -1676,7 +1677,7 @@ export default function PartnerPMSDashboard() {
             if (item.to) {
               return (
                 <Link key={item.id} to={item.to} className={styles.navItem}>
-                  <span className={styles.navIcon}>{item.icon}</span>
+                  <span className={styles.navIcon}><Ico e={item.icon} /></span>
                   <span className={styles.navLabel}>{item.label}</span>
                   <span className={styles.navExternal}>↗</span>
                 </Link>
@@ -1688,7 +1689,7 @@ export default function PartnerPMSDashboard() {
                 className={`${styles.navItem} ${activeSection === item.id ? styles.navItemActive : ""}`}
                 onClick={() => onNav(item.id)}
               >
-                <span className={styles.navIcon}>{item.icon}</span>
+                <span className={styles.navIcon}><Ico e={item.icon} /></span>
                 <span className={styles.navLabel}>{item.label}</span>
               </button>
             );

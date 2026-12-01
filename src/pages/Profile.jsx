@@ -854,7 +854,7 @@ const Profile = () => {
                         <div style={{ background: kycCfg.bg, border: `1.5px solid ${kycCfg.color}40`, borderRadius: 12, padding: "10px 16px", textAlign: "right" }}>
                           <p style={{ margin: 0, fontSize: "0.76rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 700 }}>Vérification KYC</p>
                           <p style={{ margin: "4px 0 0", fontWeight: 800, color: kycCfg.color, fontSize: "0.88rem" }}>
-                            {kycCfg.icon} {kycCfg.label}
+                            <Ico e={kycCfg.icon} /> {kycCfg.label}
                           </p>
                           {kycScore > 0 && (
                             <p style={{ margin: "2px 0 0", fontSize: "0.75rem", color: "#64748b" }}>Score : {kycScore}/100</p>

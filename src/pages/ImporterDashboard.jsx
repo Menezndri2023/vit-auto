@@ -547,7 +547,7 @@ export default function ImporterDashboard() {
           <strong>{user?.firstName} {user?.lastName}</strong>
           <span className={styles.sideSub}>{profile?.companyName || "Mon entreprise"}</span>
           <span className={styles.sideStatus} style={{ color: pStatus.color, background: pStatus.bg }}>
-            {pStatus.icon} {pStatus.label} {badgeIcon}
+            <Ico e={pStatus.icon} /> {pStatus.label} {badgeIcon}
           </span>
         </div>
 
@@ -563,7 +563,7 @@ export default function ImporterDashboard() {
               className={`${styles.navBtn} ${activeTab === t.key ? styles.navActive : ""}`}
               onClick={() => setActiveTab(t.key)}
             >
-              <span>{t.icon}</span> {t.label}
+              <span><Ico e={t.icon} /></span> {t.label}
               {t.badge > 0 && <span className={styles.navBadge}>{t.badge}</span>}
             </button>
           ))}
@@ -635,7 +635,7 @@ export default function ImporterDashboard() {
                 <div className={styles.statsGrid}>
                   {stats.map((s) => (
                     <div key={s.label} className={styles.statCard} style={{ borderTop: `3px solid ${s.color || "#e2e8f0"}` }}>
-                      <span className={styles.statIcon}>{s.icon}</span>
+                      <span className={styles.statIcon}><Ico e={s.icon} /></span>
                       <span className={styles.statValue}>{s.value}</span>
                       <span className={styles.statLabel}>{s.label}</span>
                     </div>
@@ -838,7 +838,7 @@ export default function ImporterDashboard() {
                       <div>
                         <h3>{profile.companyName}</h3>
                         <span className={styles.badge} style={{ color: pStatus.color, background: pStatus.bg }}>
-                          {pStatus.icon} {pStatus.label} {badgeIcon}
+                          <Ico e={pStatus.icon} /> {pStatus.label} {badgeIcon}
                         </span>
                         {profile.submittedAt && <p className={styles.profileDate}>Soumis le {fmtDate(profile.submittedAt)}</p>}
                         {profile.reviewedAt && <p className={styles.profileDate}>Examiné le {fmtDate(profile.reviewedAt)}</p>}

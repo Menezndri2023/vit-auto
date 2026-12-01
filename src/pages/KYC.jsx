@@ -636,7 +636,7 @@ export default function KYC() {
                 <button key={d.value} type="button"
                   className={[styles.docTypeBtn, docType === d.value ? styles.docTypeBtnActive : ""].join(" ")}
                   onClick={() => { setDocType(d.value); resetDocument(); }}>
-                  <span className={styles.docTypeBtnIcon}>{d.icon}</span><span>{d.label}</span>
+                  <span className={styles.docTypeBtnIcon}><Ico e={d.icon} /></span><span>{d.label}</span>
                 </button>
               ))}
             </div>
@@ -908,7 +908,7 @@ export default function KYC() {
           ) : (
             <div className={styles.finalResult}>
               <div className={styles.finalCard} style={{ borderColor: statusCfg.border, background: statusCfg.bg }}>
-                <div className={styles.finalEmoji}>{statusCfg.emoji}</div>
+                <div className={styles.finalEmoji}><Ico e={statusCfg.emoji} /></div>
                 <div className={styles.finalStatus} style={{ color: statusCfg.color }}>{statusCfg.label}</div>
                 <div className={styles.finalDesc}>
                   {kycResult?.kycStatus === "VERIFIE"               && "Votre identité a été vérifiée. Vous pouvez accéder à toutes les réservations."}
@@ -1141,5 +1141,5 @@ function OcrField({ label, value, expired }) {
 function SummaryItem({ ok, warn, label }) {
   const cls  = ok ? styles.summaryOk : warn ? styles.summaryWarn : styles.summaryKo;
   const icon = ok ? "✅" : warn ? "⚠" : "❌";
-  return <div className={[styles.summaryItem, cls].join(" ")}>{icon} {label}</div>;
+  return <div className={[styles.summaryItem, cls].join(" ")}><Ico e={icon} /> {label}</div>;
 }

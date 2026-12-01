@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -80,7 +81,7 @@ function ChannelList({ onSelect, onOpenChannel, user }) {
       <div className={styles.divider}>Assistance</div>
       {visibleChannels.map((ch) => (
         <div key={ch.id} className={styles.channelCard} onClick={() => onOpenChannel(ch)}>
-          <div className={styles.channelIcon} style={{ background: ch.color }}>{ch.icon}</div>
+          <div className={styles.channelIcon} style={{ background: ch.color }}><Ico e={ch.icon} /></div>
           <div className={styles.channelInfo}>
             <div className={styles.channelName}>{ch.name}</div>
             <div className={styles.channelDesc}>{ch.desc}</div>

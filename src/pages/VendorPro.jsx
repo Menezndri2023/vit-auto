@@ -113,7 +113,7 @@ export default function VendorPro() {
             className={onglet === o.id ? styles.ongletActif : styles.onglet}
             onClick={() => setOnglet(o.id)}
           >
-            <span aria-hidden="true">{o.icone}</span> {o.libelle}
+            <span aria-hidden="true"><Ico e={o.icone} /></span> {o.libelle}
           </button>
         ))}
       </nav>

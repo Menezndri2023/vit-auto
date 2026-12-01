@@ -1,3 +1,4 @@
+import Ico from "../../../components/Icone/Ico";
 import { MOIS, MiniBar, StatCard } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { BarChart3, Car, CheckCircle2, CreditCard, FileText, Globe, Handshake, Hourglass, IdCard, Sailboat, Shield, TrendingUp, Users, Flag, Scale, Target, Wrench, Banknote, ClipboardList } from "lucide-react";
@@ -79,7 +80,7 @@ export default function VueEnsembleSection({
                       border: "1.5px solid", borderColor: q.urgent ? "#fecaca" : "#e2e8f0",
                       background: q.urgent ? "#fef2f2" : "#f8fafc",
                     }}>
-                    <span style={{ fontSize: "1.05rem" }}>{q.icon}</span>
+                    <span style={{ fontSize: "1.05rem" }}><Ico e={q.icon} /></span>
                     <span style={{ fontWeight: 800, color: q.urgent ? "#b91c1c" : "#0f1b3f", fontSize: ".9rem", minWidth: 28 }}>{q.n}</span>
                     <span style={{ fontSize: ".85rem", color: "#475569", flex: 1 }}>{q.label}</span>
                     <span style={{ fontSize: ".8rem", color: "#1e3a6e", fontWeight: 700 }}>Traiter →</span>

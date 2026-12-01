@@ -778,7 +778,7 @@ function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
                     onChange={(e) => updateDoc(key, e.target.value)}>
                     <option value="en_attente">En attente</option>
                     <option value="fourni">Fourni</option>
-                    <option value="valide">✅ Valider (conformité vérifiée)</option>
+                    <option value="valide">Valider (conformité vérifiée)</option>
                     <option value="non_requis">Non requis</option>
                   </select>
                 )}
@@ -1124,7 +1124,7 @@ export default function IETransactionTracking() {
                       const kycCfg = KYC_CFG[other.kycStatus] || null;
                       return kycCfg ? (
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 6, padding: "3px 10px", borderRadius: 999, fontSize: ".75rem", fontWeight: 700, color: kycCfg.color, background: kycCfg.bg }}>
-                          {kycCfg.icon} {kycCfg.label}
+                          <Ico e={kycCfg.icon} /> {kycCfg.label}
                         </span>
                       ) : (
                         <span style={{ display: "inline-block", marginTop: 6, padding: "3px 10px", borderRadius: 999, fontSize: ".75rem", fontWeight: 700, color: "#64748b", background: "#f1f5f9" }}>

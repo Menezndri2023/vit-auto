@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import React from "react";
 import { Link } from "react-router-dom";
 import styles from "./RouteCTA.module.css";
@@ -42,7 +43,7 @@ const RouteCTA = () => {
           <div className={styles.highlights}>
             {HIGHLIGHTS.map((h) => (
               <div key={h.cle} className={styles.hl}>
-                <span className={styles.hlIcon}>{h.icon}</span>
+                <span className={styles.hlIcon}><Ico e={h.icon} /></span>
                 <span>{t(h.cle)}</span>
               </div>
             ))}

@@ -183,7 +183,7 @@ export default function Loyalty() {
               const style = TYPE_STYLE[tx.type] || TYPE_STYLE.credit;
               return (
                 <div key={tx._id} className={styles.historyRow}>
-                  <span className={`${styles.historyIcon} ${styles[style.className]}`}>{style.emoji}</span>
+                  <span className={`${styles.historyIcon} ${styles[style.className]}`}><Ico e={style.emoji} /></span>
                   <div className={styles.historyInfo}>
                     <strong>{reasonLabel(tx.reason)}</strong>
                     <span>{new Date(tx.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}</span>

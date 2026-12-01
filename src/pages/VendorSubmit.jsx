@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -2214,7 +2215,7 @@ const VendorSubmit = () => {
       <div className={styles.page}>
         <div className={styles.resultCard} style={{ borderColor: cfg.border, background: cfg.bg }}>
           {/* Icone + titre */}
-          <div className={styles.resultIcon} style={{ color: cfg.color }}>{cfg.icon}</div>
+          <div className={styles.resultIcon} style={{ color: cfg.color }}><Ico e={cfg.icon} /></div>
           <h2 className={styles.resultTitle} style={{ color: cfg.color }}>{cfg.title}</h2>
           <p className={styles.resultDesc}>{cfg.desc}</p>
 

@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -160,7 +161,7 @@ function Formulaire({ onCree, lienInitial }) {
       <div className={styles.choixType} role="group" aria-label={t("log.typeBesoin")}>
         {TYPES_BESOIN.map((x) => (
           <button key={x.code} type="button" className={styles.choix} aria-pressed={f.typeBesoin === x.code} onClick={() => maj("typeBesoin", x.code)}>
-            <span aria-hidden="true">{x.icone}</span>{L.type(x.code)}
+            <span aria-hidden="true"><Ico e={x.icone} /></span>{L.type(x.code)}
           </button>
         ))}
       </div>

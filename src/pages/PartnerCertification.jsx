@@ -279,7 +279,7 @@ export default function PartnerCertification() {
         <div className={styles.heroRight}>
           {/* Badge actuel */}
           <div className={styles.currentBadge} style={{ background: badge.gradient === "none" ? badge.bg : badge.gradient }}>
-            <span className={styles.badgeIcon}>{badge.icon}</span>
+            <span className={styles.badgeIcon}><Ico e={badge.icon} /></span>
             <div>
               <p className={styles.badgeLabel} style={{ color: badge.gradient !== "none" ? "#fff" : badge.color }}>
                 {badge.label}
@@ -311,13 +311,13 @@ export default function PartnerCertification() {
                 style={{ "--lv-color": lv.color }}
               >
                 <span className={styles.lvIcon} style={{ background: lv.color + "20", color: lv.color }}>
-                  {lv.icon}
+                  <Ico e={lv.icon} />
                 </span>
                 <div className={styles.lvInfo}>
                   <span className={styles.lvTitle}>Niveau {lv.num} — {lv.title}</span>
                   <span className={styles.lvSub}>{lv.subtitle}</span>
                 </div>
-                <span className={styles.lvStatus} style={{ color: sc.color }}>{sc.icon}</span>
+                <span className={styles.lvStatus} style={{ color: sc.color }}><Ico e={sc.icon} /></span>
               </button>
             );
           })}
@@ -403,7 +403,7 @@ function StatusBanner({ level, cert }) {
   };
   return (
     <div className={`${styles.statusBanner} ${styles["status_" + lv.status]}`}>
-      <span>{sc.icon}</span>
+      <span><Ico e={sc.icon} /></span>
       <span>{msgs[lv.status] || ""}</span>
     </div>
   );
@@ -781,7 +781,7 @@ function Level8Panel({ cert }) {
             className={`${styles.badgeCard} ${cert?.certificationBadge === b.id ? styles.badgeCardActive : ""}`}
             style={{ "--badge-color": b.color }}
           >
-            <span className={styles.badgeCardIcon}>{b.icon}</span>
+            <span className={styles.badgeCardIcon}><Ico e={b.icon} /></span>
             <h3 className={styles.badgeCardLabel}>{b.label}</h3>
             <p className={styles.badgeCardReq}>{b.req}</p>
             {cert?.certificationBadge === b.id && (
@@ -850,7 +850,7 @@ function CheckRow({ label, checked, onChange }) {
 function InfoBox({ icon, text, type = "info" }) {
   return (
     <div className={`${styles.infoBox} ${styles["infoBox_" + type]}`}>
-      <span>{icon}</span>
+      <span><Ico e={icon} /></span>
       <span>{text}</span>
     </div>
   );

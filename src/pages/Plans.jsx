@@ -370,7 +370,7 @@ export default function Plans() {
 
               {/* Header */}
               <div className={styles.planHeader} style={{ borderColor: plan.color + "33" }}>
-                <span className={styles.planIcon}>{plan.icon}</span>
+                <span className={styles.planIcon}><Ico e={plan.icon} /></span>
                 <h3 className={styles.planName}>{plan.name}</h3>
                 <p className={styles.planDesc}>{plan.desc}</p>
 
@@ -530,7 +530,7 @@ export default function Plans() {
           {HOW_IT_WORKS.map((step, i) => (
             <div key={step.key} className={styles.howCard}>
               <div className={styles.howNum}>{String(i + 1).padStart(2, "0")}</div>
-              <span className={styles.howIcon}>{step.icon}</span>
+              <span className={styles.howIcon}><Ico e={step.icon} /></span>
               <h3>{t(step.key)}</h3>
               <p>{t(`${step.key}d`)}</p>
             </div>

@@ -44,7 +44,7 @@ function AssignedCard({ tx }) {
       <div className={styles.txBody}>
         <div className={styles.txTop}>
           <p className={styles.txTitle}>{tx.listing?.title || "Véhicule"}</p>
-          <span className={styles.txStatus} style={{ color: cfg.color, background: cfg.bg }}>{cfg.icon} {cfg.label}</span>
+          <span className={styles.txStatus} style={{ color: cfg.color, background: cfg.bg }}><Ico e={cfg.icon} /> {cfg.label}</span>
         </div>
 
         <p className={styles.txMeta}>

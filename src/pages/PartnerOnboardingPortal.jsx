@@ -526,7 +526,7 @@ export default function PartnerOnboardingPortal() {
               className={`${styles.sideBtn} ${activeStep === s.id ? styles.sideBtnActive : ""}`}
               onClick={() => setActiveStep(s.id)}
             >
-              <span className={styles.sideBtnNum}>{s.icon}</span>
+              <span className={styles.sideBtnNum}><Ico e={s.icon} /></span>
               <span>{s.label}</span>
             </button>
           ))}
@@ -684,7 +684,7 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
               disabled={saving}
               title={lt.desc}
             >
-              <span className={styles.typeIcon}>{lt.icon}</span>
+              <span className={styles.typeIcon}><Ico e={lt.icon} /></span>
               <span>{lt.label}</span>
             </button>
           ))}
@@ -721,7 +721,7 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
               onClick={() => onSetType(pt.value)}
               disabled={saving}
             >
-              <span className={styles.typeIcon}>{pt.icon}</span>
+              <span className={styles.typeIcon}><Ico e={pt.icon} /></span>
               <span>{pt.label}</span>
             </button>
           ))}
@@ -1838,7 +1838,7 @@ function PublicHero() {
         <div className={styles.whyGrid}>
           {WHY_JOIN.map((w) => (
             <div key={w.title} className={styles.whyCard}>
-              <div className={styles.whyIcon}>{w.icon}</div>
+              <div className={styles.whyIcon}><Ico e={w.icon} /></div>
               <h3>{w.title}</h3>
               <p>{w.text}</p>
             </div>

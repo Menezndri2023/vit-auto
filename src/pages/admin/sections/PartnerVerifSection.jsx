@@ -1,4 +1,5 @@
 // Extrait d'AdminPanel.jsx (découpe par onglet, 2026-09-12) — logique inchangée.
+import Ico from "../../../components/Icone/Ico";
 import { useState } from "react";
 import { useCurrency } from "../../../context/CurrencyContext";
 import { AlertTriangle, FileText, Shield, Star } from "lucide-react";
@@ -292,7 +293,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                       {CRITERIA_CONFIG.map((c) => (
                         <span key={c.key} title={c.label}
                           style={{ fontSize: "0.85rem", opacity: pv.criteria?.[c.key]?.verified ? 1 : 0.2 }}>
-                          {c.icon}
+                          <Ico e={c.icon} />
                         </span>
                       ))}
                     </div>
@@ -529,7 +530,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                     return (
                       <div key={c.key} className={styles.pvCriterionCard} style={{ borderLeft: `4px solid ${isVerified ? "#16a34a" : "#e2e8f0"}` }}>
                         <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-                          <div style={{ fontSize: "1.5rem", lineHeight: 1, marginTop: 2 }}>{c.icon}</div>
+                          <div style={{ fontSize: "1.5rem", lineHeight: 1, marginTop: 2 }}><Ico e={c.icon} /></div>
                           <div style={{ flex: 1 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                               <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0f1b3f" }}>{c.label}</span>

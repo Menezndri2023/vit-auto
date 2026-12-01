@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -115,7 +116,7 @@ export default function PourquoiVitAuto() {
             padding: "24px 20px", textAlign: "center",
             boxShadow: "0 2px 12px rgba(15,27,63,.06)",
           }}>
-            <div style={{ fontSize: "1.8rem", marginBottom: 8 }}>{s.icon}</div>
+            <div style={{ fontSize: "1.8rem", marginBottom: 8 }}><Ico e={s.icon} /></div>
             <div style={{ fontSize: "1.8rem", fontWeight: 900, color: "#ff4d2d", lineHeight: 1 }}>{s.value}</div>
             <div style={{ color: "#64748b", fontSize: "0.82rem", marginTop: 6 }}>{t(s.cle)}</div>
           </div>
@@ -154,7 +155,7 @@ export default function PourquoiVitAuto() {
               width: 52, height: 52, background: s.bg, borderRadius: 14,
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: "1.6rem", marginBottom: 16,
-            }}>{s.icon}</div>
+            }}><Ico e={s.icon} /></div>
             <h3 style={{ margin: "0 0 10px", fontWeight: 800, color: "#0f1b3f", fontSize: "1.05rem" }}>{t(`pourquoi.card.${s.cle}.title`)}</h3>
             <p style={{ margin: "0 0 18px", color: "#64748b", fontSize: "0.88rem", lineHeight: 1.65 }}>{t(`pourquoi.card.${s.cle}.desc`)}</p>
             <Link to={s.link} style={{
@@ -187,7 +188,7 @@ export default function PourquoiVitAuto() {
                 width: 44, height: 44, background: "rgba(255,77,45,.08)", borderRadius: 12,
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: "1.4rem", flexShrink: 0,
-              }}>{w.icon}</div>
+              }}><Ico e={w.icon} /></div>
               <div>
                 <div style={{ fontWeight: 800, color: "#0f1b3f", fontSize: "0.92rem", marginBottom: 6 }}>{t(`pourquoi.${w.cle}.title`)}</div>
                 <div style={{ color: "#64748b", fontSize: "0.84rem", lineHeight: 1.6 }}>{t(`pourquoi.${w.cle}.desc`)}</div>

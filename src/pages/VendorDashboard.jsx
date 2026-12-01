@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import BandeauValidation from "../components/BandeauValidation/BandeauValidation";
 import { FileSpreadsheet, Star, RefreshCw, LayoutDashboard, ClipboardList, Target, Sailboat, Wrench, CarFront, Building2, CalendarDays, Users, Wallet, Ticket, Hourglass, Rocket, Flag, Banknote, AlertTriangle, Baby, Ban, BarChart3, Bell, BookOpen, Briefcase, Camera, Car, CheckCircle2, Clock, Compass, CreditCard, DollarSign, FileText, Globe, Hand, HandCoins, Handshake, IdCard, Inbox, Landmark, Mail, MailOpen, MapPin, MessageCircle, MessageSquare, Navigation, OctagonAlert, Package, PenLine, Pencil, Phone, Plane, Plus, Radio, Receipt, Repeat, Route, Save, Search, Settings, Shield, Ship, Snowflake, Sprout, Sun, Tag, Timer, Trash2, TrendingUp, Trophy, Truck, UserRound, Waves, XCircle, Zap, Pause, Play, Lock } from "lucide-react";
 import BandeauActivation from "../components/BandeauActivation/BandeauActivation";
@@ -460,7 +461,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
             <div className={styles.modalMeta}>
               <span className={styles.typePill} style={{ background: wf.color + "18", color: wf.color }}>{wf.badge}</span>
               <span className={styles.statusPill} style={{ background: bst.bg, color: bst.color }}>{bst.label}</span>
-              {kycCfg && <span className={styles.kycPill} style={{ background: kycCfg.bg, color: kycCfg.color }}>{kycCfg.icon} {kycCfg.label}</span>}
+              {kycCfg && <span className={styles.kycPill} style={{ background: kycCfg.bg, color: kycCfg.color }}><Ico e={kycCfg.icon} /> {kycCfg.label}</span>}
             </div>
           </div>
           <button className={styles.modalClose} onClick={onClose}>✕</button>
@@ -482,7 +483,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   <div style={{ flex:1, minWidth:0 }}>
                     <div className={styles.clientName}>{order.firstName} {order.lastName}</div>
                     {kycCfg
-                      ? <div className={styles.kycBadgeLarge} style={{ background:kycCfg.bg, color:kycCfg.color }}>{kycCfg.icon} {kycCfg.label} · {kycScore}/100</div>
+                      ? <div className={styles.kycBadgeLarge} style={{ background:kycCfg.bg, color:kycCfg.color }}><Ico e={kycCfg.icon} /> {kycCfg.label} · {kycScore}/100</div>
                       : <div className={styles.kycBadgeLarge} style={{ background:"#f1f5f9", color:"#94a3b8" }}>KYC non soumis</div>
                     }
                     <div className={styles.verifiedRow}>
@@ -1122,7 +1123,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 <p className={styles.decisionHelp}>{wf.steps.find(s=>s.s===stepStatus)?.desc}</p>
               )}
               <button className={styles.nextStepBtn} onClick={() => FN_MAP[nextBtnCfg.fn]?.(order.id)}>
-                {nextBtnCfg.icon} {nextBtnCfg.label} →
+                <Ico e={nextBtnCfg.icon} /> {nextBtnCfg.label} →
               </button>
 
               {/* Fast-mode : UNIQUEMENT si la prochaine étape = remise directe au client */}
@@ -1445,10 +1446,10 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
         <label className={styles.txLabel}>Mode de paiement *</label>
         <select className={styles.txSelect} value={form.paymentMethod} onChange={(e) => setForm((p) => ({ ...p, paymentMethod: e.target.value }))}>
           <option value="cash">Espèces</option>
-          <option value="orange_money">🟠 Orange Money</option>
+          <option value="orange_money">Orange Money</option>
           <option value="wave">Wave</option>
-          <option value="mtn">🟡 MTN Mobile Money</option>
-          <option value="moov">🔵 Moov Money</option>
+          <option value="mtn">MTN Mobile Money</option>
+          <option value="moov">Moov Money</option>
           <option value="card">Carte bancaire</option>
           <option value="virement">Virement bancaire</option>
         </select>
@@ -3758,7 +3759,7 @@ export default function VendorDashboard() {
                         <div className={styles.orderClientAvatar}>{(order.firstName || "?").charAt(0)}</div>
                         <div className={styles.orderClientInfo}>
                           <strong>{order.firstName} {order.lastName}</strong>
-                          {kyc && <span className={styles.orderKycBadge} style={{ background: kyc.bg, color: kyc.color }}>{kyc.icon} {kyc.label}</span>}
+                          {kyc && <span className={styles.orderKycBadge} style={{ background: kyc.bg, color: kyc.color }}><Ico e={kyc.icon} /> {kyc.label}</span>}
                           {order.clientVerification?.idNumber && (
                             <span style={{ fontSize:".72rem", color:"#64748b", fontFamily:"monospace" }}>
                               <IdCard size={16} aria-hidden="true" /> {(order.clientVerification.idType||"").toUpperCase()} {order.clientVerification.idNumber}
@@ -4371,7 +4372,7 @@ export default function VendorDashboard() {
                   <select value={autoAccept.minRating} disabled={autoAcceptSaving}
                     onChange={(e) => saveAutoAccept({ ...autoAccept, minRating: Number(e.target.value) })}
                     style={{ display: "block", marginTop: 4, padding: "6px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0" }}>
-                    {[3, 3.5, 4, 4.5, 5].map((n) => <option key={n} value={n}>★ {n}+</option>)}
+                    {[3, 3.5, 4, 4.5, 5].map((n) => <option key={n} value={n}>{n}+</option>)}
                   </select>
                 </label>
                 <label style={{ fontSize: ".82rem", color: "#334155" }}>

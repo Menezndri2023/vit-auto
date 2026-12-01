@@ -193,7 +193,7 @@ export default function PartnerProfile() {
                 style={{ background: certBadge.bg, color: certBadge.color }}
                 title={`Certifié par VIT AUTO — Score ${certBadge.score}/100`}
               >
-                {certBadge.icon} {certBadge.label}
+                <Ico e={certBadge.icon} /> {certBadge.label}
               </span>
             )}
           </div>

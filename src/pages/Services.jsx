@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { Link } from "react-router-dom";
 import Drapeau from "../components/Drapeau/Drapeau";
 import styles from "./Services.module.css";
@@ -112,7 +113,7 @@ const Services = () => {
             className={`${styles.card} ${s.highlight ? styles.cardHighlight : ""}`}
           >
             <div className={styles.cardIconWrap} style={{ background: s.bg }}>
-              <span style={{ color: s.color }}>{s.icon}</span>
+              <span style={{ color: s.color }}><Ico e={s.icon} /></span>
             </div>
             <h3 className={styles.cardTitle}>{t(`svc.${s.cle}.title`)}</h3>
             <p className={styles.cardDesc}>{t(`svc.${s.cle}.desc`)}</p>
@@ -137,7 +138,7 @@ const Services = () => {
             <div key={s.num} className={styles.stepCard}>
               <div className={styles.stepNum}>{s.num}</div>
               {i < STEPS.length - 1 && <div className={styles.stepConnector} />}
-              <div className={styles.stepIcon}>{s.icon}</div>
+              <div className={styles.stepIcon}><Ico e={s.icon} /></div>
               <h4 className={styles.stepTitle}>{t(s.titre)}</h4>
               <p className={styles.stepDesc}>{t(s.desc)}</p>
             </div>

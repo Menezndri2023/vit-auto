@@ -1,6 +1,7 @@
 // Extrait d'AdminPanel.jsx (découpe par onglet, 2026-09-12) — logique inchangée.
 // Constantes, helpers et petits composants partagés par les onglets d'administration.
 /* eslint-disable react-refresh/only-export-components */
+import Ico from "../../components/Icone/Ico";
 import styles from "../AdminPanel.module.css";
 import { INCOTERMS as IE_LISTING_INCOTERMS } from "../../constants/incoterms";
 import { Banknote, Car, CheckCircle2, ClipboardList, Globe, Handshake, MapPin, MessageCircle, Rocket, Shield, Ship, UserRound, Users, Zap, Flag, Folder, Eye } from "lucide-react";
@@ -278,7 +279,7 @@ export function MiniBar({ value, max, color }) {
 export function StatCard({ icon, label, value, sub, color }) {
   return (
     <div className={styles.statCard}>
-      <div className={styles.statIcon} style={{ background: color + "20", color }}>{icon}</div>
+      <div className={styles.statIcon} style={{ background: color + "20", color }}><Ico e={icon} /></div>
       <div className={styles.statBody}>
         <span className={styles.statValue}>{value}</span>
         <span className={styles.statLabel}>{label}</span>
@@ -363,7 +364,7 @@ export const MAX_SPOTLIGHTS_M = 5;
 export function WipSection({ icon, title, subtitle, features = [] }) {
   return (
     <div className={styles.wipSection}>
-      <div className={styles.wipIcon}>{icon}</div>
+      <div className={styles.wipIcon}><Ico e={icon} /></div>
       <h2 className={styles.wipTitle}>{title}</h2>
       <p className={styles.wipSubtitle}>{subtitle || "Ce module sera disponible prochainement."}</p>
       {features.length > 0 && (

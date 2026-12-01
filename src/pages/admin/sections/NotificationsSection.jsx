@@ -1,3 +1,4 @@
+import Ico from "../../../components/Icone/Ico";
 import { Badge } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Bell, MessageCircle, Radio, Globe, Mail, Megaphone, Smartphone } from "lucide-react";
@@ -51,7 +52,7 @@ export default function NotificationsSection({
             { icon:<Globe size={16} aria-hidden="true" />, label:"Push Web (PWA)",        status:"Bientôt",     color:"#94a3b8" },
           ].map(c => (
             <div key={c.label} style={{ background:"#f8fafc", borderRadius:12, padding:"16px", border:"1.5px solid #e2e8f0" }}>
-              <div style={{ fontSize:"1.5rem", marginBottom:8 }}>{c.icon}</div>
+              <div style={{ fontSize:"1.5rem", marginBottom:8 }}><Ico e={c.icon} /></div>
               <div style={{ fontWeight:700, fontSize:"0.88rem", color:"#0f1b3f", marginBottom:4 }}>{c.label}</div>
               <Badge label={c.status} color={c.color} bg={c.color+"18"} />
             </div>

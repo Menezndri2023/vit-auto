@@ -1,3 +1,4 @@
+import Ico from "../components/Icone/Ico";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { VitAutoMark } from "../components/Logo/VitAutoLogo";
 import { useAuth } from "../context/AuthContext";
@@ -2775,9 +2776,9 @@ export default function AdminPanel() {
                       onChange={(e) => setReviewDecision((d) => ({ ...d, badgeLevel: e.target.value }))}
                       style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1.5px solid #e2e8f0", fontSize: ".88rem" }}
                     >
-                      <option value="silver">🥈 Silver</option>
-                      <option value="gold">🥇 Gold</option>
-                      <option value="platinum">💎 Platinum</option>
+                      <option value="silver">Silver</option>
+                      <option value="gold">Gold</option>
+                      <option value="platinum">Platinum</option>
                     </select>
                   </div>
                 )}
@@ -2924,7 +2925,7 @@ export default function AdminPanel() {
                         <h2 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 900, color: "#0f1b3f" }}>{p.companyName}</h2>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
                           <span style={{ background: stCfg.bg, color: stCfg.color, padding: "2px 12px", borderRadius: 99, fontWeight: 800, fontSize: ".76rem" }}>{stCfg.label}</span>
-                          {badgeCfg && <span style={{ background: badgeCfg.bg, color: badgeCfg.color, padding: "2px 12px", borderRadius: 99, fontWeight: 700, fontSize: ".76rem" }}>{badgeCfg.icon} {badgeCfg.label}</span>}
+                          {badgeCfg && <span style={{ background: badgeCfg.bg, color: badgeCfg.color, padding: "2px 12px", borderRadius: 99, fontWeight: 700, fontSize: ".76rem" }}><Ico e={badgeCfg.icon} /> {badgeCfg.label}</span>}
                           <span style={{ fontSize: ".75rem", color: "#94a3b8" }}>ID : {p._id}</span>
                         </div>
                       </div>
@@ -4192,9 +4193,9 @@ export default function AdminPanel() {
                                     <select value={editData.priority}
                                       onChange={e => setFoundingCRMEdit(prev => ({ ...prev, data: { ...prev.data, priority: e.target.value } }))}
                                       style={{ width:"100%", padding:"6px 8px", border:"1.5px solid #e2e8f0", borderRadius:8, fontSize:".82rem" }}>
-                                      <option value="high">🔴 Haute</option>
-                                      <option value="medium">🟡 Moyenne</option>
-                                      <option value="low">🟢 Basse</option>
+                                      <option value="high">Haute</option>
+                                      <option value="medium">Moyenne</option>
+                                      <option value="low">Basse</option>
                                     </select>
                                   </div>
                                   {/* Dernier contact */}
@@ -4898,7 +4899,7 @@ export default function AdminPanel() {
                             <label style={{ fontSize:".72rem", fontWeight:700, color:"#64748b", display:"block", marginBottom:3 }}>Priorité</label>
                             <select value={crmEditData.priority} onChange={e=>setCrmEditData(d=>({...d,priority:e.target.value}))}
                               style={{ width:"100%", padding:"6px 8px", border:"1.5px solid #e2e8f0", borderRadius:8, fontSize:".8rem" }}>
-                              <option value="high">🔴 Haute</option><option value="medium">🟡 Moyenne</option><option value="low">🟢 Basse</option>
+                              <option value="high">Haute</option><option value="medium">Moyenne</option><option value="low">Basse</option>
                             </select>
                           </div>
                           <div>

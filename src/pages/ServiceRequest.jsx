@@ -171,7 +171,7 @@ export default function ServiceRequest() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1>{meta.icon} {meta.title}</h1>
+        <h1><Ico e={meta.icon} /> {meta.title}</h1>
         <p>{meta.desc} Notre équipe étudie votre dossier et vous propose un devis adapté.</p>
       </div>
 

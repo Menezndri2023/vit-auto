@@ -268,7 +268,7 @@ export default function PartnerShowroomPublic() {
                   { label:"Capacité/an",     val:showroom.annualCapacity || "—", icon:"📦" },
                 ].map((s) => (
                   <div key={s.label} style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:12, padding:"16px", textAlign:"center" }}>
-                    <div style={{ fontSize:"1.4rem", marginBottom:6 }}>{s.icon}</div>
+                    <div style={{ fontSize:"1.4rem", marginBottom:6 }}><Ico e={s.icon} /></div>
                     <div style={{ fontWeight:900, fontSize:"1.1rem", color:"#0f1b3f" }}>{s.val}</div>
                     <div style={{ fontSize:".75rem", color:"#64748b" }}>{s.label}</div>
                   </div>
@@ -345,7 +345,7 @@ export default function PartnerShowroomPublic() {
                   { icon:"🌐", label:"Site web",  val:showroom.website },
                 ].filter((r) => r.val).map((row) => (
                   <div key={row.label} style={{ display:"flex", gap:10, marginBottom:12, alignItems:"flex-start" }}>
-                    <span style={{ fontSize:"1.1rem" }}>{row.icon}</span>
+                    <span style={{ fontSize:"1.1rem" }}><Ico e={row.icon} /></span>
                     <div>
                       <div style={{ fontSize:".72rem", color:"#94a3b8", fontWeight:600 }}>{row.label}</div>
                       <div style={{ fontSize:".85rem", color:"#0f1b3f", fontWeight:600, wordBreak:"break-all" }}>{row.val}</div>

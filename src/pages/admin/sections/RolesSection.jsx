@@ -2,6 +2,7 @@
 // Un poste = un ensemble de domaines nommé comme un métier (server/constants/
 // adminScopes.js ADMIN_POSTES, renvoyé par GET /api/users/admin/accounts).
 // Les domaines un par un restent accessibles en « Réglage avancé ».
+import Ico from "../../../components/Icone/Ico";
 import { useState } from "react";
 import { ADMIN_SCOPE_CFG } from "../shared.jsx";
 
@@ -175,7 +176,7 @@ export function RolesSection({ admins, postes, obligation2FA, loading, savingId,
                         fontWeight: 700, fontSize: ".78rem", cursor: saving ? "wait" : "pointer",
                         opacity: saving ? 0.6 : 1,
                       }}>
-                      {s.icon} {s.label}
+                      <Ico e={s.icon} /> {s.label}
                     </button>
                   );
                 })}
