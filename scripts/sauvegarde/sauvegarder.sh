@@ -29,6 +29,36 @@ if [ "${#PHRASE_SAUVEGARDE}" -lt 20 ]; then
 fi
 
 mkdir -p "$SORTIE"
+
+# Diagnostic de FORME de l'adresse, sans jamais afficher le mot de passe (les
+# journaux GitHub de ce dépôt sont publics). Trois saisies fausses d'affilée
+# le 2026-12-01 n'ont produit que « bad auth » : ce bloc dit ce qui cloche.
+node - <<'EOF' || exit 1
+const brut = process.env.MONGO_URI_SAUVEGARDE;
+const pb = [];
+if (brut !== brut.trim()) pb.push("espace ou retour à la ligne au début ou à la fin");
+if (/^["']|["']$/.test(brut.trim())) pb.push("guillemets autour de l'adresse");
+const uri = brut.trim().replace(/^["']|["']$/g, "");
+const m = uri.match(/^(mongodb(?:\+srv)?):\/\/([^@/]*)@([^/?]+)(\/[^?]*)?/);
+if (/^mongodb:\/\/(127\.0\.0\.1|localhost)[:/]/.test(uri)) { /* serveur local d'essai, sans identifiants */ }
+else if (!/^mongodb(\+srv)?:\/\//.test(uri)) pb.push("ne commence pas par mongodb+srv://");
+else if ((uri.split("//")[1] || "").split("/")[0].split("@").length > 2) pb.push("plusieurs « @ » : le mot de passe contient un @ non encodé");
+else if (!m) pb.push("forme attendue : mongodb+srv://utilisateur:motdepasse@hôte/base");
+else {
+  const [, , cred, hote, chemin] = m;
+  const i = cred.indexOf(":");
+  const user = i < 0 ? cred : cred.slice(0, i);
+  const mdp = i < 0 ? "" : cred.slice(i + 1);
+  if (i < 0 || !mdp) pb.push("aucun mot de passe après « utilisateur: »");
+  if (/[<>]/.test(cred)) pb.push("le texte modèle <…> est resté dans l'adresse");
+  if (/[:/?#\[\]\s]/.test(mdp)) pb.push("le mot de passe contient un caractère réservé (: / ? # [ ] ou espace)");
+  if (/%(?![0-9A-Fa-f]{2})/.test(mdp)) pb.push("le mot de passe contient un % non encodé");
+  console.log(`  adresse lue : utilisateur « ${decodeURIComponent(user)} », hôte ${hote}, base « ${(chemin || "/").slice(1) || "(aucune)"} »`);
+  if (!chemin || chemin === "/") pb.push("aucun nom de base à la fin (attendu : /test)");
+}
+if (pb.length) { console.log("✗ MONGO_URI_SAUVEGARDE mal formée :"); pb.forEach((p) => console.log("  - " + p)); process.exit(1); }
+EOF
+
 NOM="vit-auto-$(date -u +%Y-%m-%dT%H%MZ)"
 ARCHIVE="$SORTIE/$NOM.archive.gz"
 JOURNAL="$SORTIE/.mongodump.log"
@@ -38,6 +68,11 @@ if ! mongodump --uri="$MONGO_URI_SAUVEGARDE" --archive="$ARCHIVE" --gzip 2> "$JO
   # Le journal peut contenir l'hôte : seules les lignes d'erreur sont montrées,
   # sans l'URI (mongodump ne l'affiche jamais en entier, mot de passe compris).
   echo "✗ mongodump a échoué :"; grep -iE "error|failed" "$JOURNAL" | sed -E 's#mongodb(\+srv)?://[^ ]*#<uri>#g' | tail -5
+  if grep -q "bad auth" "$JOURNAL"; then
+    echo "  → Atlas refuse ce couple utilisateur / mot de passe. Vérifiez dans Atlas › Database Access que l'utilisateur"
+    echo "    ci-dessus existe DANS LE PROJET du cluster vit-auto, en authentification par mot de passe (SCRAM),"
+    echo "    sans restriction à un autre cluster, et que le mot de passe est celui de l'adresse."
+  fi
   exit 1
 fi
 
