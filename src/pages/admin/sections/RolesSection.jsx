@@ -22,10 +22,69 @@ const depuis = (d) => {
   return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : `il y a ${j} jours`;
 };
 
-export function RolesSection({ admins, postes, obligation2FA, loading, savingId, onPoste, onToggle, currentUserId }) {
+// Nommer un administrateur : recherche d'un compte existant (nom, e-mail,
+// téléphone), confirmation, puis le compte apparaît ci-dessous au poste
+// Direction — on lui choisit aussitôt son vrai poste.
+function NommerAdministrateur({ onChercherCompte, onNommer }) {
+  const [q, setQ] = useState("");
+  const [resultats, setResultats] = useState(null);
+  const [cherche, setCherche] = useState(false);
+  const [enCours, setEnCours] = useState(null);
+  if (!onChercherCompte || !onNommer) return null;
+  const chercher = async (e) => {
+    e.preventDefault();
+    if (q.trim().length < 3) return;
+    setCherche(true);
+    try { setResultats(await onChercherCompte(q)); } finally { setCherche(false); }
+  };
+  const nommer = async (c) => {
+    setEnCours(c._id);
+    const ok = await onNommer(c);
+    setEnCours(null);
+    if (ok) { setResultats(null); setQ(""); }
+  };
+  return (
+    <div style={{ background: "#fff", border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "14px 18px" }}>
+      <strong style={{ fontSize: ".9rem", color: "#0f1b3f" }}>Nommer un administrateur</strong>
+      <div style={{ fontSize: ".78rem", color: "#64748b", margin: "4px 0 10px" }}>
+        La personne crée d'abord un compte ordinaire sur le site et confirme son e-mail. Cherchez-la ici par son e-mail.
+      </div>
+      <form onSubmit={chercher} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="E-mail, nom ou téléphone du compte"
+          aria-label="Compte à nommer administrateur"
+          style={{ flex: "1 1 240px", minHeight: 44, padding: "8px 12px", borderRadius: 10, border: "1.5px solid #e2e8f0", fontSize: ".86rem", fontFamily: "inherit" }} />
+        <button type="submit" disabled={cherche || q.trim().length < 3}
+          style={{ minHeight: 44, padding: "0 18px", borderRadius: 10, border: "none", background: "#0f1b3f", color: "#fff", fontWeight: 700, cursor: "pointer", opacity: q.trim().length < 3 ? 0.5 : 1 }}>
+          {cherche ? "Recherche…" : "Rechercher"}
+        </button>
+      </form>
+      {resultats && (
+        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          {resultats.length === 0 && <div style={{ fontSize: ".82rem", color: "#64748b" }}>Aucun compte non-admin ne correspond.</div>}
+          {resultats.map((c) => (
+            <div key={c._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "8px 12px", border: "1px solid #e2e8f0", borderRadius: 10 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: ".86rem", color: "#0f1b3f" }}>{[c.firstName, c.lastName].filter(Boolean).join(" ") || "(sans nom)"}</div>
+                <div style={{ fontSize: ".76rem", color: "#64748b", overflowWrap: "anywhere" }}>
+                  {c.email} · {c.role === "partenaire" ? "partenaire" : "client"}{c.emailVerified === false ? " · e-mail non confirmé" : ""}{c.isActive === false ? " · bloqué" : ""}
+                </div>
+              </div>
+              <button type="button" disabled={enCours === c._id} onClick={() => nommer(c)}
+                style={{ minHeight: 40, padding: "0 14px", borderRadius: 10, border: "1.5px solid #ff5131", background: "#fff7f5", color: "#c2410c", fontWeight: 700, cursor: "pointer" }}>
+                {enCours === c._id ? "Nomination…" : "Nommer administrateur"}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function RolesSection({ admins, postes, obligation2FA, loading, savingId, onPoste, onToggle, currentUserId, onChercherCompte, onNommer }) {
   const [avance, setAvance] = useState(null);
   if (loading) return <div style={{ textAlign: "center", padding: "3rem", color: "#94a3b8" }}>Chargement…</div>;
-  if (!admins.length) return <div style={{ textAlign: "center", padding: "3rem", color: "#94a3b8" }}>Aucun compte admin.</div>;
+  if (!admins.length) return <NommerAdministrateur onChercherCompte={onChercherCompte} onNommer={onNommer} />;
 
   const libelle = (cle) => (cle === "personnalise" ? "Personnalisé" : postes?.[cle]?.label || cle);
   const directionActifs = admins.filter((a) => a.poste === "direction" && a.isActive !== false).length;
@@ -52,6 +111,8 @@ export function RolesSection({ admins, postes, obligation2FA, loading, savingId,
           </div>
         )}
       </div>
+
+      <NommerAdministrateur onChercherCompte={onChercherCompte} onNommer={onNommer} />
 
       {admins.map((a) => {
         const scope = a.adminScope || [];

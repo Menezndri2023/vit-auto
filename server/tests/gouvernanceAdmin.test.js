@@ -7,6 +7,7 @@ import CommissionLedger from "../models/CommissionLedger.js";
 import ExchangeRate from "../models/ExchangeRate.js";
 import DemandeValidation from "../models/DemandeValidation.js";
 import Notification from "../models/Notification.js";
+import AuditLog from "../models/AuditLog.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { PARTNER_CANCEL_REASON_CODES } from "../constants/bookingCancelReasons.js";
 import { agitEnAdmin, posteDe, ADMIN_POSTES, admin2FAManquante } from "../constants/adminScopes.js";
@@ -263,5 +264,25 @@ describe("Inactivité des comptes admin", () => {
     expect(r.status).toBe(200);
     const again = await controlerInactiviteAdmins();
     expect(again.suspendus).toHaveLength(0);
+  });
+});
+
+describe("Changement de rôle : chaque refus est tracé (2026-12-01)", () => {
+  it("un refus est écrit au journal avec son code et son message ; une promotion réussie n'en écrit pas", async () => {
+    const support = await adminPoste("support");
+    const cible = await createUser({ role: "client" });
+    const refus = await send(support, "patch", `/api/users/${cible._id}/role`, { role: "admin" });
+    expect(refus.status).toBe(403);
+    const trace = await AuditLog.findOne({ action: "user.role_change.refus", resourceId: String(cible._id) }).lean();
+    expect(trace.success).toBe(false);
+    expect(trace.errorMessage).toMatch(/^403 /);
+    expect(String(trace.userId)).toBe(String(support._id));
+
+    const d = await direction();
+    const ok = await send(d, "patch", `/api/users/${cible._id}/role`, { role: "admin" });
+    expect(ok.status).toBe(200);
+    expect(ok.body.user.role).toBe("admin");
+    expect(ok.body.user.adminScope).toEqual([]);
+    expect(await AuditLog.countDocuments({ action: "user.role_change.refus" })).toBe(1);
   });
 });

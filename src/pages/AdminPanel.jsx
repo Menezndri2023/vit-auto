@@ -414,7 +414,10 @@ export default function AdminPanel() {
   // ── Toasts ─────────────────────────────────────────────────────────────────
   const showToast = useCallback((msg, type = "success") => {
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3500);
+    // Une erreur reste 9 s à l'écran (3,5 s auparavant) : un refus affiché le
+    // temps que la fenêtre de confirmation se ferme passait inaperçu, et
+    // l'exploitant concluait que « rien ne se passait » (2026-12-01).
+    setTimeout(() => setToast(null), type === "error" ? 9000 : 3500);
   }, []);
 
   // Configuration métier : voir admin/hooks/useConfigurationMetier.js.
@@ -1256,19 +1259,47 @@ export default function AdminPanel() {
       if (!res.ok) {
         // Le message du serveur était jeté : « rôle invalide » et « seul un super
         // admin peut… » devenaient tous deux « Erreur lors du changement de rôle ».
+        // Code HTTP ajouté : une réponse sans message (pare-feu, limiteur,
+        // session expirée) restait sinon indéchiffrable. Chaque refus est
+        // aussi écrit au journal d'audit côté serveur (auditerRefus).
         const d = await res.json().catch(() => null);
-        showToast(d?.message || "Erreur lors du changement de rôle", "error");
-        return;
+        const raison = d?.message || (res.status === 401 ? "session expirée, reconnectez-vous" : res.status === 429 ? "trop de requêtes, réessayez dans quelques minutes" : "refus du serveur");
+        showToast(`Rôle inchangé (${res.status}) : ${raison}`, "error");
+        return false;
       }
       const data = await res.json();
       // Double validation : nommer un administrateur attend l'accord d'un
       // second administrateur Direction (onglet « Validations »).
-      if (res.status === 202) { showToast(data.message || "Demande envoyée pour validation."); return; }
+      if (res.status === 202) { showToast(data.message || "Demande envoyée pour validation."); return true; }
       const { user: updated } = data;
       setUsers((prev) => prev.map((u) => u._id === uid ? { ...u, role: updated.role } : u));
-      showToast(`Rôle changé → ${updated.role}`);
-    } catch { showToast("Erreur réseau — rôle inchangé.", "error"); }
-  }, [headers, showToast]);
+      const nomCompte = [updated.firstName, updated.lastName].filter(Boolean).join(" ") || updated.email;
+      if (updated.role === "admin") {
+        showToast(`${nomCompte} est maintenant administrateur — poste Direction (accès complet). Choisissez son poste dans Rôles & permissions.`);
+        loadAdminAccounts();
+      } else {
+        showToast(`${nomCompte} est maintenant ${updated.role === "partenaire" ? "partenaire" : "client"}.`);
+      }
+      return true;
+    } catch { showToast("Erreur réseau — rôle inchangé.", "error"); return false; }
+  }, [headers, showToast, loadAdminAccounts]);
+
+  // « Nommer un administrateur » (Rôles & permissions, 2026-12-01) : l'onglet
+  // ne listait que les comptes déjà admin — impossible d'y nommer quelqu'un.
+  const chercherCompteANommer = useCallback(async (q) => {
+    const r = await fetch(`/api/users?search=${encodeURIComponent(q.trim())}&limit=8`, { headers });
+    if (!r.ok) return [];
+    const d = await r.json().catch(() => ({}));
+    return (d.users || []).filter((c) => c.role !== "admin");
+  }, [headers]);
+  const nommerAdministrateur = useCallback((compte) => new Promise((resolve) => {
+    const nom = [compte.firstName, compte.lastName].filter(Boolean).join(" ") || compte.email;
+    setConfirm({
+      message: `Nommer ${nom} (${compte.email}) administrateur ? Il commence au poste Direction (accès complet) ; vous choisirez ensuite son poste ici même.`,
+      action: async () => resolve(await changeRole(compte._id, "admin")),
+      onCancel: () => resolve(false),
+    });
+  }), [changeRole]);
 
   const deleteUser = useCallback(async (uid) => {
     try {
@@ -1869,7 +1900,7 @@ export default function AdminPanel() {
           message={confirm.message}
           danger={confirm.danger}
           onConfirm={() => { confirm.action(); setConfirm(null); }}
-          onCancel={() => setConfirm(null)}
+          onCancel={() => { confirm.onCancel?.(); setConfirm(null); }}
         />
       )}
 
@@ -5051,7 +5082,7 @@ export default function AdminPanel() {
             </div>
             <button className={styles.btnRefresh} onClick={loadAdminAccounts}>↻ Actualiser</button>
           </div>
-          <RolesSection admins={adminAccounts} postes={adminPostes} obligation2FA={obligation2FA} loading={rolesLoading} savingId={rolesSavingId} onPoste={choisirPoste} onToggle={toggleAdminScope} currentUserId={user?.id} />
+          <RolesSection onChercherCompte={chercherCompteANommer} onNommer={nommerAdministrateur} admins={adminAccounts} postes={adminPostes} obligation2FA={obligation2FA} loading={rolesLoading} savingId={rolesSavingId} onPoste={choisirPoste} onToggle={toggleAdminScope} currentUserId={user?.id} />
         </div>
       )}
       {activeTab === "validations" && (

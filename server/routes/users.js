@@ -9,6 +9,7 @@ import { validateObjectId } from "../middleware/validateObjectId.js";
 import { validate } from "../middleware/validate.js";
 import { requestEmailChangeSchema, deactivateAccountSchema } from "../validators/auth.validators.js";
 import { makeRateLimitStore } from "../utils/rateLimitStore.js";
+import { auditerRefus } from "../middleware/auditLog.js";
 
 const router = express.Router();
 
@@ -52,7 +53,7 @@ router.get("/pending-identity",authenticate, authorizeAdmin, requireAdminScope("
 // exactement la garde déjà appliquée manuellement ailleurs dans ce contrôleur
 // (adminScope=[] = accès complet, comportement historique inchangé).
 router.get("/admin/accounts",  authenticate, authorizeAdmin, requireGeneralAdmin, u.getAdminAccounts);
-router.patch("/admin/:id/scope", authenticate, authorizeAdmin, requireGeneralAdmin, validateObjectId(), avecDoubleValidation("admin.direction", u.updateAdminScope, {
+router.patch("/admin/:id/scope", auditerRefus("user.scope_change", "User"), authenticate, authorizeAdmin, requireGeneralAdmin, validateObjectId(), avecDoubleValidation("admin.direction", u.updateAdminScope, {
   condition: async (req) => {
     const scope = req.body?.scope;
     if (!Array.isArray(scope)) return false; // le contrôleur répondra 400
@@ -68,7 +69,7 @@ router.patch("/admin/:id/scope", authenticate, authorizeAdmin, requireGeneralAdm
 }));
 router.get("/:id",             authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.getUser);
 router.get("/:id/trust-overview", authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.getUserTrustOverview);
-router.patch("/:id/role",      authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), avecDoubleValidation("admin.direction", u.updateUserRole, {
+router.patch("/:id/role",      auditerRefus("user.role_change", "User"), authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), avecDoubleValidation("admin.direction", u.updateUserRole, {
   // Promu admin = administrateur Direction par défaut (adminScope vide).
   condition: async (req) => {
     if (req.body?.role !== "admin") return false;

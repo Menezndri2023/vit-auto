@@ -30,6 +30,42 @@ export async function logAction(req, action, resource, resourceId = null, change
   }
 }
 
+// ── Refus tracés (2026-12-01) ────────────────────────────────────────────────
+// Placé EN TÊTE d'une route sensible : toute réponse d'échec (4xx/5xx), quelle
+// que soit l'étape qui refuse (authentification, permission, double
+// validation, contrôleur), est écrite au journal d'audit avec son code et son
+// message, success:false. Cas réel : l'exploitant confirmait la nomination d'un
+// administrateur, « rien ne se passait », et aucun journal ne disait pourquoi.
+// L'écriture est ATTENDUE avant l'envoi de la réponse (jamais lancée sans
+// attendre — voir le piège du 2026-11-30 dans middleware/auth.js).
+export function auditerRefus(action, resource) {
+  return (req, res, next) => {
+    const envoyer = res.json.bind(res);
+    res.json = (corps) => {
+      if (res.statusCode < 400) return envoyer(corps);
+      AuditLog.create({
+        userId: req.user?._id ?? null,
+        userRole: req.user?.role ?? "anonymous",
+        userEmail: req.user?.email ?? null,
+        action: `${action}.refus`,
+        resource,
+        resourceId: req.params?.id ?? null,
+        changes: { before: null, after: { demande: req.body ?? null } },
+        ip: req.ip || null,
+        userAgent: req.headers?.["user-agent"] || null,
+        method: req.method,
+        path: req.originalUrl,
+        success: false,
+        errorMessage: `${res.statusCode} ${String(corps?.message || corps?.code || "").slice(0, 300)}`,
+      })
+        .catch((err) => logger.error("AuditLog refus", { action, error: err.message }))
+        .finally(() => envoyer(corps));
+      return res;
+    };
+    next();
+  };
+}
+
 // ── Middleware Express automatique sur les routes sensibles ──────────────────
 // Exemple : router.delete("/:id", authenticate, auditMiddleware("user.delete", "User"), controller)
 export function auditMiddleware(action, resource) {
