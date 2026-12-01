@@ -55,12 +55,16 @@ export const authenticate = async (req, res, next) => {
 
     req.user = user;
     // Gouvernance admin : dernière activité d'un compte admin, écrite au plus
-    // une fois par heure (sans attendre) — base de la suspension des accès
-    // délégués inactifs depuis 90 jours (services/gouvernanceAdmin.js).
+    // une fois par heure — base de la suspension des accès délégués inactifs
+    // depuis 90 jours (services/gouvernanceAdmin.js). ATTENDUE exprès : lancée
+    // sans attendre, l'écriture survivait à la requête et tombait parfois au
+    // milieu du vidage de base entre deux tests, effaçant les données du test
+    // suivant (échecs intermittents, 2026-11-30). Une écriture par heure et
+    // par admin : le coût est négligeable. Un échec ne bloque jamais l'accès.
     if (user.role === "admin") {
       const derniere = user.adminDerniereActivite ? new Date(user.adminDerniereActivite).getTime() : 0;
       if (Date.now() - derniere > 3600 * 1000) {
-        User.updateOne({ _id: user._id }, { $set: { adminDerniereActivite: new Date() } }).catch(() => {});
+        await User.updateOne({ _id: user._id }, { $set: { adminDerniereActivite: new Date() } }).catch(() => {});
       }
     }
     // Les documents privés (pièces d'identité, documents d'entreprise) ne sont
