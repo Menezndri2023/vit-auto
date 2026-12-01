@@ -109,7 +109,7 @@ describe("generateLOI / generateAgreement — grille de commissions", () => {
   it("la LOI annonce la même grille", async () => {
     const user = await createUser({ role: "partenaire" });
     const loi = await generateLOI(docFondateur("VA-FP-2026-GRILLE2"), user, date);
-    expect(loi).toContain("same grid as every VIT-AUTO partner");
+    expect(loi).toContain("same grid as every VIT AUTO partner");
     expect(loi).toMatch(/vehicle sales, imported or exported included, 2%.*spare parts 5%.*import-export transactions 3% \(never added\).*logistics 0%/);
     expect(loi).not.toMatch(/then standard rate/);
   });

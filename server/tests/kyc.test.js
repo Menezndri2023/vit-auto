@@ -144,7 +144,7 @@ describe("kycController", () => {
         expect(emitted[0].room).toBe(`user_${target._id}`);
         expect(emitted[0].event).toBe("notification_new");
         expect(emitted[0].payload.celebrate).toBe(true);
-        expect(emitted[0].payload.titre).toMatch(/partenaires VIT-AUTO/i);
+        expect(emitted[0].payload.titre).toMatch(/partenaires VIT AUTO/i);
       } finally {
         delete global._io;
       }

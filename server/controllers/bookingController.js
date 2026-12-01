@@ -2551,7 +2551,7 @@ export const validateTransaction = async (req, res) => {
         ownerId,
         "booking_completed",
         "✅ Transaction validée",
-        `Le client a validé la transaction ${booking.reference}. Commission VIT-AUTO : ${Number(booking.commissionAmount).toLocaleString("fr-FR")} ${booking.devise || "USD"}.`,
+        `Le client a validé la transaction ${booking.reference}. Commission VIT AUTO : ${Number(booking.commissionAmount).toLocaleString("fr-FR")} ${booking.devise || "USD"}.`,
         "/vendor/dashboard"
       );
 

@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { INCOTERM_CODES } from "../../constants/incoterms.js";
 
 // Conditions Incoterms® convenues sur une commande commerciale (transaction
-// VIT-AUTO Trade ou commande Parts) — exploitant, 2026-10-28. La commande
+// VIT AUTO Trade ou commande Parts) — exploitant, 2026-10-28. La commande
 // reste la référence commerciale ; un dossier logistique n'en garde qu'une
 // copie informative.
 //

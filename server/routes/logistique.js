@@ -3,7 +3,7 @@ import * as l from "../controllers/logistiqueController.js";
 import { authenticate, authorizeAdmin, requireRole, requireAnyAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 
-// VIT-AUTO Logistique (2026-10-27) — mise en relation gratuite. Aucune route
+// VIT AUTO Logistique (2026-10-27) — mise en relation gratuite. Aucune route
 // ne calcule, ne facture ni n'encaisse quoi que ce soit.
 const router = express.Router();
 const vid = validateObjectId("id", "devisId");

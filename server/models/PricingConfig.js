@@ -213,7 +213,7 @@ const pricingConfigSchema = new mongoose.Schema({
     airportDelivery:  { type: String, enum: ["partenaire", "vitauto"], default: "partenaire" },
   },
 
-  // VIT-AUTO Logistique (exploitant, 2026-10-27) — modèle A, mise en relation
+  // VIT AUTO Logistique (exploitant, 2026-10-27) — modèle A, mise en relation
   // GRATUITE. Section volontairement VERROUILLÉE : les validateurs refusent
   // toute valeur autre que « gratuit, aucun taux, aucun frais », et elle
   // n'est pas éditable depuis l'admin (businessConfigController.SECTIONS).

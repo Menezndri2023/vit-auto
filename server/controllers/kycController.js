@@ -570,7 +570,7 @@ export const adminReviewKyc = async (req, res) => {
     const isPartner = user.role === "partenaire";
     const notifMap = {
       VERIFIE: isPartner
-        ? { type: "kyc_approved", titre: "🎉 Bienvenue parmi nos partenaires VIT-AUTO !", message: "Votre profil a été approuvé par notre équipe. Bienvenue parmi nos partenaires VIT-AUTO — vous pouvez dès maintenant publier vos annonces." }
+        ? { type: "kyc_approved", titre: "🎉 Bienvenue parmi nos partenaires VIT AUTO !", message: "Votre profil a été approuvé par notre équipe. Bienvenue parmi nos partenaires VIT AUTO — vous pouvez dès maintenant publier vos annonces." }
         : { type: "kyc_approved", titre: "✅ Profil vérifié",                              message: "Votre identité a été vérifiée avec succès. Vous pouvez effectuer des réservations en toute confiance." },
       REFUSE:                { type: "kyc_rejected", titre: "❌ Dossier KYC refusé",      message: `Votre dossier KYC a été refusé. Motif : ${note || "Documents insuffisants."}` },
       A_REVOIR_MANUELLEMENT: { type: "system",       titre: "🔍 Dossier en révision",     message: "Votre dossier KYC est en cours d'examen approfondi par notre équipe. Vous serez notifié sous 48h." },

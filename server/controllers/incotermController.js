@@ -9,8 +9,8 @@ import { validerConditions, recommanderIncoterms, libelleIncoterm, avertissement
 // ═══════════════════════════════════════════════════════════════════════════
 // Conditions Incoterms® 2020 d'une commande (exploitant, 2026-10-28)
 // ═══════════════════════════════════════════════════════════════════════════
-// Commandes concernées : transaction VIT-AUTO Trade (IETransaction) et
-// commande VIT-AUTO Parts (Booking type "piece"). L'acheteur et le vendeur
+// Commandes concernées : transaction VIT AUTO Trade (IETransaction) et
+// commande VIT AUTO Parts (Booking type "piece"). L'acheteur et le vendeur
 // sont lus sur la commande, jamais reçus du client. Un accord exige la
 // validation des deux ; toute modification ultérieure est motivée et tracée.
 

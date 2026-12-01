@@ -1,4 +1,4 @@
-// VIT-AUTO Logistique (exploitant, 2026-10-27) — modèle économique A :
+// VIT AUTO Logistique (exploitant, 2026-10-27) — modèle économique A :
 // mise en relation GRATUITE entre clients et prestataires logistiques.
 // Aucune commission, aucun taux, aucun frais de mise en relation, aucun
 // paiement intégré. Le prix du transport se règle directement entre les

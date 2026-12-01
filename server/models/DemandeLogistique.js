@@ -4,7 +4,7 @@ import {
   DONNEURS_ORDRE, PAYEURS, POSTES_COUT, NATURES_DEVIS, TYPES_DOCUMENT,
 } from "../constants/logistique.js";
 
-// Demande logistique (VIT-AUTO Logistique, 2026-10-27) — mise en relation
+// Demande logistique (VIT AUTO Logistique, 2026-10-27) — mise en relation
 // GRATUITE entre un client et des prestataires (models/Prestataire.js). VIT
 // AUTO n'est ni transporteur ni transitaire : elle qualifie la demande,
 // sollicite les prestataires compatibles et trace le dossier. Le prix du
@@ -151,7 +151,7 @@ const demandeLogistiqueSchema = new mongoose.Schema({
   dateSouhaitee:        { type: Date, default: null },
   documentsDisponibles: { type: String, trim: true, maxlength: 1000, default: "" },
 
-  // Rattachement facultatif à une commande d'un autre pôle (VIT-AUTO Trade ou
+  // Rattachement facultatif à une commande d'un autre pôle (VIT AUTO Trade ou
   // Parts) — la logistique n'y ajoute aucune commission.
   liens: {
     booking:     { type: mongoose.Schema.Types.ObjectId, ref: "Booking", default: null },

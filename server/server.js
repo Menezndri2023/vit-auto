@@ -496,7 +496,7 @@ app.use("/api/contracts",      apiLimiter,       contractRoutes);
 app.use("/api/import-export",  apiLimiter,       importExportRoutes);
 app.use("/api/dossiers-import", apiLimiter,       dossiersImportRoutes);  // Suivi des importations (client + admin)
 app.use("/api/transit",         apiLimiter,       transitRoutes);         // Zone Transit : prestataires sur invitation
-app.use("/api/logistique",      apiLimiter,       logistiqueRoutes);      // VIT-AUTO Logistique : mise en relation gratuite
+app.use("/api/logistique",      apiLimiter,       logistiqueRoutes);      // VIT AUTO Logistique : mise en relation gratuite
 app.use("/api/litiges",         apiLimiter,       litigesRoutes);         // Réclamations : Import/Export, réservations, logistique
 app.use("/api/incoterms",       apiLimiter,       incotermRoutes);        // Incoterms® 2020 : référentiel, aide au choix, conditions de commande
 app.use("/api/prospects",       apiLimiter,       prospectsRoutes);       // Prospects : CRM partenaire + demandes d'essai VIT AUTO, vue unifiée

@@ -29,7 +29,7 @@ import {
 } from "../constants/logistique.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
-// VIT-AUTO LOGISTIQUE — mise en relation gratuite (exploitant, 2026-10-27)
+// VIT AUTO LOGISTIQUE — mise en relation gratuite (exploitant, 2026-10-27)
 // ═══════════════════════════════════════════════════════════════════════════
 // Parcours : demande du client → qualification par l'admin → sollicitation
 // des prestataires compatibles → devis → acceptation par le client →
@@ -57,7 +57,7 @@ async function envoyerEmailLogistique(userId, titre, message, lien) {
     if (!u?.email || u.isActive === false || u.notif_bookingConfirmations === false) return;
     await sendEmail({
       to: u.email,
-      subject: `VIT-AUTO Logistique — ${titre}`,
+      subject: `VIT AUTO Logistique — ${titre}`,
       html: logistiqueNotificationTemplate({ firstName: u.firstName, titre, message, lien, country: u.country }),
       template: "logistique_notification",
       userId: u._id,
@@ -181,7 +181,7 @@ function commandeLiee(d) {
   }
   if (d.liens?.transaction) {
     const t = d.liens.transaction;
-    return { type: "transaction", id: String(t._id || t), reference: `TXN-${String(t._id || t).slice(-8).toUpperCase()}`, libelle: "Transaction VIT-AUTO Trade" };
+    return { type: "transaction", id: String(t._id || t), reference: `TXN-${String(t._id || t).slice(-8).toUpperCase()}`, libelle: "Transaction VIT AUTO Trade" };
   }
   return null;
 }
@@ -259,7 +259,7 @@ const echec = (res, nom) => (err) => {
 
 // ── Rattachement à une commande Parts ou Trade ─────────────────────────────
 // Une demande logistique peut référencer UNE commande du client : une
-// commande de pièces (Booking type "piece") ou une transaction VIT-AUTO Trade
+// commande de pièces (Booking type "piece") ou une transaction VIT AUTO Trade
 // (IETransaction). Seule la référence est stockée — les données de la
 // commande ne sont pas recopiées, le formulaire ne fait que préremplir.
 // Le rattachement ne déclenche ni paiement ni commission.
@@ -286,7 +286,7 @@ function resumeTransactionTrade(t) {
   const l = t.listing || {};
   return {
     type: "transaction", id: String(t._id), reference: `TXN-${String(t._id).slice(-8).toUpperCase()}`,
-    libelle: `Véhicule — ${l.title || [l.make, l.model, l.year].filter(Boolean).join(" ") || "VIT-AUTO Trade"}`,
+    libelle: `Véhicule — ${l.title || [l.make, l.model, l.year].filter(Boolean).join(" ") || "VIT AUTO Trade"}`,
     prefill: {
       typeBesoin: "vehicule",
       // sourceCountry est parfois un NOM (« Émirats Arabes Unis ») : on ne

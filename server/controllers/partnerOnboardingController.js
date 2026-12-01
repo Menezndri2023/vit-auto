@@ -724,7 +724,7 @@ export const signAgreement = async (req, res) => {
     await addAudit(doc._id, "ACCORD_SIGNE", req.user.id, `Signé par: ${signerName} — Commissions verrouillées`);
 
     await notify(doc.userId,
-      "🎉 Bienvenue dans le programme Founding Partner VIT-AUTO !",
+      "🎉 Bienvenue dans le programme Founding Partner VIT AUTO !",
       `Félicitations ! Votre accord de partenariat fondateur a été signé. Votre badge exclusif "Founding Partner" est maintenant actif. Commissions : Location ${doc.commissions.location}% / Vente ${doc.commissions.vente}%.`,
       "/partner-pms", true, true, // skipEmail : dispatch.agreementSigned envoie déjà un email dédié juste en dessous
     );
@@ -1340,7 +1340,7 @@ export const verifySigningToken = async (req, res) => {
       });
     }
 
-    res.status(404).json({ valid: false, message: "Lien invalide ou expiré. Contactez votre responsable VIT-AUTO." });
+    res.status(404).json({ valid: false, message: "Lien invalide ou expiré. Contactez votre responsable VIT AUTO." });
   } catch (err) {
     logger.error("verifySigningToken:", err);
     res.status(500).json({ valid: false, message: "Erreur serveur." });
@@ -1452,7 +1452,7 @@ export const signByToken = async (req, res) => {
 
       await addAudit(doc._id, "ACCORD_SIGNE_PAR_LIEN", null, `Via lien sécurisé — IP: ${ip}`);
 
-      await notify(doc.userId, "🎉 Bienvenue dans le programme Founding Partner VIT-AUTO !",
+      await notify(doc.userId, "🎉 Bienvenue dans le programme Founding Partner VIT AUTO !",
         `Votre accord a été signé. Badge "Founding Partner" activé ! Commissions : Location ${doc.commissions.location}% / Vente ${doc.commissions.vente}%.`,
         "/partner-pms", true, true); // skipEmail : dispatch.agreementSigned envoie déjà un email dédié juste en dessous
 
@@ -1625,13 +1625,13 @@ export async function generateLOI(doc, user, date) {
   const businessSub  = config.subscriptions.business?.priceUSD ?? 0;
   const std          = config.commissions.standard;
   const lignesCommission = grilleFondateurIdentique(config, loiTier)
-    ? `  ✓  Commission Grid ................... same grid as every VIT-AUTO partner, charged only on completed transactions:
+    ? `  ✓  Commission Grid ................... same grid as every VIT AUTO partner, charged only on completed transactions:
                                          rental, driver and leisure ${pctTexte(std.location)} · vehicle sales, imported or exported included, ${pctTexte(std.vente)} · spare parts ${pctTexte(std.piece ?? 0.05)} · other eligible import-export transactions ${pctTexte(std.import_export)} (never added) · logistics 0%`
     : `  ✓  Rental Commission ................. ${pctTexte(fpRate.location)} for ${fpDuration} months, then standard rate (${stdLocation}%)
   ✓  Sales Commission .................. ${pctTexte(fpRate.vente)} for ${fpDuration} months, then standard rate (${stdVente}%)
   ✓  Driver Commission ................. ${doc.commissions?.chauffeur || 10}%`;
 
-  return `LETTER OF INTENT — VIT-AUTO FOUNDING PARTNER PROGRAM
+  return `LETTER OF INTENT — VIT AUTO FOUNDING PARTNER PROGRAM
 ══════════════════════════════════════════════════════════════
 
 Reference  : VA-LOI-${doc.referenceNumber}
@@ -1642,7 +1642,7 @@ Status     : PENDING PARTNER SIGNATURE
 
 BETWEEN:
 
-  ${COMPANY.legalName} ${COMPANY.legalForm} — operator of the VIT-AUTO platform
+  ${COMPANY.legalName} ${COMPANY.legalForm} — operator of the VIT AUTO platform
   Limited liability company with a sole shareholder, share capital ${COMPANY.capital}
   RC ${COMPANY.rc} (Casablanca Commercial Court) · ICE ${COMPANY.ice} · Tax ID ${COMPANY.taxId}
   ${COMPANY_ADDRESS_EN}
@@ -1664,11 +1664,11 @@ AND:
 
 INTENT
 
-This Letter of Intent formalizes the mutual intention of VIT-AUTO
+This Letter of Intent formalizes the mutual intention of VIT AUTO
 and ${company} to enter into a Founding Partner relationship.
 
 Partner Category : ${typeLabel}
-Program          : Founding Partner Program (mandatory onboarding step for every VIT-AUTO partner)
+Program          : Founding Partner Program (mandatory onboarding step for every VIT AUTO partner)
 Reference        : ${doc.referenceNumber}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1690,14 +1690,14 @@ NEXT STEPS
 Upon signing this LOI, both parties agree to:
   1. Proceed to the Founding Partner Agreement within 7 business days
   2. Complete platform integration and profile activation
-  3. Go live in the VIT-AUTO catalog at platform launch
+  3. Go live in the VIT AUTO catalog at platform launch
 
 This LOI is non-binding but constitutes a formal statement of intent.
 All binding obligations will be defined in the Founding Partner Agreement.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-For ${COMPANY.legalName} ${COMPANY.legalForm} (VIT-AUTO):
+For ${COMPANY.legalName} ${COMPANY.legalForm} (VIT AUTO):
   ${COMPANY.manager} — Founder & CEO, Managing Director
   Signed: ${date}
 
@@ -1706,7 +1706,7 @@ For the Partner:
 
 ─────────────────────────────────────────────────────────────
 Document Reference: ${doc.referenceNumber}
-VIT-AUTO © 2026 · vit-auto.com · contact@vit-auto.com`;
+VIT AUTO © 2026 · vit-auto.com · contact@vit-auto.com`;
 }
 
 export async function generateAgreement(doc, user, date) {
@@ -1745,7 +1745,7 @@ export async function generateAgreement(doc, user, date) {
   const std         = config.commissions.standard;
   const unique      = grilleFondateurIdentique(config, agrTier);
   const article3 = unique
-    ? `3.1  Commission rates — the same grid applies to every VIT-AUTO partner,
+    ? `3.1  Commission rates — the same grid applies to every VIT AUTO partner,
      Founding Partners included:
 
      Transaction Type       Rate
@@ -1762,7 +1762,7 @@ export async function generateAgreement(doc, user, date) {
 3.2  Each transaction bears a single rate — the one in force when the
      transaction is created. Rates are never cumulated. Rental, driver and
      leisure commissions apply to the service price and to options supplied
-     by VIT-AUTO only — never to delivery or to options the Partner supplies.
+     by VIT AUTO only — never to delivery or to options the Partner supplies.
 
 3.3  Agreement signing date: ${date}`
     : `3.1  Preferential rate for ${fpDuration} months from the Agreement signing date, then automatic return to the standard rate:
@@ -1799,7 +1799,7 @@ Status     : PENDING PARTNER SIGNATURE
 
 BETWEEN:
 
-  ${COMPANY.legalName} ${COMPANY.legalForm} — operator of the VIT-AUTO platform
+  ${COMPANY.legalName} ${COMPANY.legalForm} — operator of the VIT AUTO platform
   Limited liability company with a sole shareholder, share capital ${COMPANY.capital}
   RC ${COMPANY.rc} (Casablanca Commercial Court) · ICE ${COMPANY.ice} · Tax ID ${COMPANY.taxId}
   ${COMPANY_ADDRESS_EN}
@@ -1820,14 +1820,14 @@ AND:
 ARTICLE 1 — PURPOSE
 
 This Founding Partner Agreement defines the terms under which
-${company} joins VIT-AUTO as a Founding Partner and benefits
+${company} joins VIT AUTO as a Founding Partner and benefits
 from preferential conditions in recognition of early commitment.
 
 ARTICLE 2 — FOUNDING PARTNER STATUS
 
-2.1  The Partner is recognized as a Founding Partner of VIT-AUTO,
+2.1  The Partner is recognized as a Founding Partner of VIT AUTO,
      having completed the mandatory Founding Partner onboarding
-     required of every VIT-AUTO partner.
+     required of every VIT AUTO partner.
 
 2.2  This status is non-transferable and permanently recorded
      in the Partner profile under reference ${doc.referenceNumber}.
@@ -1841,20 +1841,20 @@ ARTICLE 3 — COMMERCIAL CONDITIONS
 
 ${article3}
 
-3.4  Vehicle sales originated by VIT-AUTO (test-drive and call-back requests).
-     VIT-AUTO is not an online vehicle store: the sale is concluded directly
+3.4  Vehicle sales originated by VIT AUTO (test-drive and call-back requests).
+     VIT AUTO is not an online vehicle store: the sale is concluded directly
      between the Partner and the buyer, on the Partner's own terms (vehicle,
-     price, negotiation, financing, delivery). VIT-AUTO supplies the prospect,
+     price, negotiation, financing, delivery). VIT AUTO supplies the prospect,
      identified by a unique reference, and follows the process to its outcome.
-     a) Attribution window: any prospect supplied by VIT-AUTO remains
-        attributed to VIT-AUTO for ${leadWindow} days from the request date.
+     a) Attribution window: any prospect supplied by VIT AUTO remains
+        attributed to VIT AUTO for ${leadWindow} days from the request date.
      b) Commission: the "Vehicle Sales" rate of Article 3.1 (${tauxVente}), applied to the
         final sale price and due only when such a prospect purchases the
         vehicle concerned from the Partner within the attribution window. No
         subscription, registration or listing fee applies to vehicle sales.
      c) Declaration: the Partner declares the sale (final price, date) from
-        the partner dashboard; VIT-AUTO confirms it before invoicing.
-        Obtaining a prospect's contact details through VIT-AUTO and concluding
+        the partner dashboard; VIT AUTO confirms it before invoicing.
+        Obtaining a prospect's contact details through VIT AUTO and concluding
         the sale without declaring it is a breach of Article 4.
 
 ARTICLE 4 — PARTNER OBLIGATIONS
@@ -1862,7 +1862,7 @@ ARTICLE 4 — PARTNER OBLIGATIONS
 4.1  The Partner agrees to:
      a) Maintain accurate and up-to-date listings on the platform
      b) Respond to customer inquiries within 48 hours maximum
-     c) Uphold VIT-AUTO quality and compliance standards
+     c) Uphold VIT AUTO quality and compliance standards
      d) Keep all verification documents current and valid
      e) Comply with all applicable laws in countries of operation
      f) Participate in the platform feedback and improvement process
@@ -1870,7 +1870,7 @@ ARTICLE 4 — PARTNER OBLIGATIONS
 
 ARTICLE 5 — PLATFORM OBLIGATIONS
 
-5.1  VIT-AUTO agrees to:
+5.1  VIT AUTO agrees to:
      a) Provide and maintain a verified Founding Partner profile
      b) Apply the commission rates in Article 3
      c) Grant permanent priority placement in search catalog
@@ -1881,10 +1881,10 @@ ARTICLE 5 — PLATFORM OBLIGATIONS
 
 ARTICLE 6 — INTELLECTUAL PROPERTY
 
-6.1  The Partner grants VIT-AUTO a non-exclusive license to use
+6.1  The Partner grants VIT AUTO a non-exclusive license to use
      submitted logos, photos, and media for platform display.
 
-6.2  VIT-AUTO retains all platform and technology rights.
+6.2  VIT AUTO retains all platform and technology rights.
      The Partner retains full rights to their own content.
 
 ARTICLE 7 — CONFIDENTIALITY
@@ -1900,7 +1900,7 @@ ARTICLE 8 — TERM AND TERMINATION
 8.2  Either party may terminate with 30 days' written notice
      after the initial 12-month period.
 
-8.3  VIT-AUTO may terminate immediately for material breach,
+8.3  VIT AUTO may terminate immediately for material breach,
      fraud, or non-compliance with platform quality standards.
 
 8.4  Upon termination, Founding Partner benefits end from the termination
@@ -1926,7 +1926,7 @@ ARTICLE 10 — GOVERNING LAW
 
 SIGNATURES
 
-For ${COMPANY.legalName} ${COMPANY.legalForm} (VIT-AUTO):
+For ${COMPANY.legalName} ${COMPANY.legalForm} (VIT AUTO):
   ${COMPANY.manager}
   Founder & CEO, Managing Director
   Signed: ${date}
@@ -1938,6 +1938,6 @@ For the Partner (${company}):
   Signature: [Pending]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Reference: ${doc.referenceNumber} · VIT-AUTO © 2026
+Reference: ${doc.referenceNumber} · VIT AUTO © 2026
 vit-auto.com · contact@vit-auto.com`;
 }
