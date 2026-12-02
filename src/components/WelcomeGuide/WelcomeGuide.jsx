@@ -17,7 +17,7 @@ const GUIDES = {
     tips: [
       { icon: <FilePen size={17} aria-hidden="true" />, text: "Complétez votre profil et vos documents (KYC) pour être vérifié." },
       { icon: <Car size={17} aria-hidden="true" />, text: "Publiez votre première annonce depuis votre tableau de bord." },
-      { icon: <LayoutDashboard size={17} aria-hidden="true" />, text: "Suivez vos réservations et paiements en temps réel." },
+      { icon: <LayoutDashboard size={17} aria-hidden="true" />, text: "Suivez vos demandes et réservations en temps réel." },
     ],
     cta: { label: "Mon tableau de bord", to: "/vendor/dashboard" },
   },
@@ -37,6 +37,10 @@ const GUIDES = {
 // milieu des formulaires — vérification d'identité, portail d'intégration,
 // publication d'annonce — et masquait des champs à remplir.
 const PAGES_ACCUEIL = ["/", "/dashboard", "/vendor/dashboard", "/catalogue"];
+// Espace partenaire : la liste « Démarrer comme partenaire » y donne déjà les
+// mêmes conseils, dans l'ordre — la carte les répétait et renvoyait vers la
+// page affichée (revue du parcours partenaire, 2026-12-02).
+const SANS_GUIDE = { partenaire: ["/vendor/dashboard"] };
 
 const AUTO_DISMISS_MS = 25_000;
 const APPEAR_DELAY_MS = 900; // laisse la page respirer avant d'afficher quoi que ce soit
@@ -45,7 +49,7 @@ export default function WelcomeGuide() {
   const { user, isAuthenticated } = useAuth();
   const { pathname } = useLocation();
   const [visible, setVisible] = useState(false);
-  const surAccueil = PAGES_ACCUEIL.includes(pathname);
+  const surAccueil = PAGES_ACCUEIL.includes(pathname) && !(SANS_GUIDE[user?.role] || []).includes(pathname);
 
   useEffect(() => {
     // Un admin n'a pas besoin d'un guide "explorez le catalogue" — ce compte

@@ -187,6 +187,14 @@ function safeUser(u) {
     clientReliability:         u.clientReliability         || { noteMoyenne: 0, nombreAvis: 0 },
     autoAcceptTrustedClients:  u.autoAcceptTrustedClients  || { enabled: false, minRating: 4, minReviews: 2 },
     referralCode:              u.referralCode || null,
+    // Revue du parcours partenaire (2026-12-02) : le dossier Partenaire
+    // fondateur redemandait le RC saisi à l'inscription, faute de le recevoir.
+    // Données du titulaire du compte uniquement (jamais le logo ni le reste).
+    business: u.role === "partenaire" ? {
+      companyName: u.business?.companyName || null,
+      rccm:        u.business?.rccm        || null,
+      address:     u.business?.address     || null,
+    } : undefined,
   };
 }
 

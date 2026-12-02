@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
+import PriceTag from "../components/PriceTag/PriceTag";
 import { useVehicles } from "../context/VehicleContext";
 import { useToast } from "../context/ToastContext";
 import { CAR_MAKES, BODY_TYPES, COUNTRIES_ALL, CURRENCIES, getCountryFlag } from "../data/autocomplete";
@@ -11,10 +12,10 @@ import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncot
 import { Car, Globe, PackageOpen, CheckCircle2, Hourglass, XCircle, Wallet, Search, AlertTriangle, Lightbulb, Megaphone, Eye, Trash2, Zap, FilePen, Tag, Play, Archive, History, Award } from "lucide-react";
 import styles from "./VendorPublish.module.css";
 
-// USD est la devise de base réelle des montants véhicule/réservation sur tout
-// le site depuis la refonte du modèle économique (voir server/models/ExchangeRate.js,
-// server/scripts/migrate-vehicle-booking-to-usd.mjs) — plus du FCFA/XOF.
-const fmt = (n) => Number(n || 0).toLocaleString("fr-FR") + " USD";
+// Montants véhicule/réservation stockés en USD (server/models/ExchangeRate.js) :
+// ils s'affichent comme partout ailleurs — dirham par défaut, prix saisi par le
+// partenaire tel quel (PriceTag). Jusqu'au 2026-12-02 ils sortaient en « USD »
+// bruts (« 0 USD » de revenus, « 45 USD / jour »).
 const fmtIE = (p, c = "EUR") => p ? `${Number(p).toLocaleString("fr-FR")} ${c}` : "—";
 
 // Cohérent avec IETransaction.escrow.method (server/models/IETransaction.js).
@@ -95,6 +96,7 @@ const ScoreBar = ({ score }) => {
 
 // ── Carte véhicule standard ───────────────────────────────────────────────────
 const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen }) => {
+  const { fmtUSD: fmt } = useCurrency();
   const [showHistory, setShowHistory] = useState(false);
   const st   = STATUS_CFG[v.status]   || STATUS_CFG.pending;
   const tp   = TYPE_CFG[v.type]       || TYPE_CFG.location;
@@ -120,8 +122,8 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
           </div>
           <p className={styles.cardMeta}>
             {v.type === "location"
-              ? `${(v.pricePerDay || 0).toLocaleString("fr-FR")} USD / jour`
-              : `${(v.priceForSale || 0).toLocaleString("fr-FR")} USD`}
+              ? <PriceTag amountUSD={v.pricePerDay || 0} enteredAmount={v.pricePerDayEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} suffix=" / jour" />
+              : <PriceTag amountUSD={v.priceForSale || 0} enteredAmount={v.priceForSaleEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} />}
             {v.ville ? ` · ${v.ville}` : ""}
             {v.year  ? ` · ${v.year}`  : ""}
           </p>
@@ -613,6 +615,7 @@ const lStyle = { display: "flex", flexDirection: "column", gap: 4, fontSize: ".8
 // PAGE PRINCIPALE
 // ═════════════════════════════════════════════════════════════════════════════
 const VendorPublish = () => {
+  const { fmtUSD: fmt } = useCurrency();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, token } = useAuth();

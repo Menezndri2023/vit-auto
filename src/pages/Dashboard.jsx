@@ -735,7 +735,7 @@ const Dashboard = () => {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
-        toastSuccess(`Location prolongée de ${d.addedDays} jour(s)${d.priceDelta > 0 ? ` (+${d.priceDelta.toFixed(2)} USD)` : ""}.`);
+        toastSuccess(`Location prolongée de ${d.addedDays} jour(s)${d.priceDelta > 0 ? ` (+${fmt(d.priceDelta)})` : ""}.`);
         fetchMyOrders();
         return { ok: true };
       }
@@ -745,7 +745,7 @@ const Dashboard = () => {
       toastError("Erreur réseau.");
       return { ok: false };
     }
-  }, [token, fetchMyOrders, toastSuccess, toastError]);
+  }, [token, fetchMyOrders, toastSuccess, toastError, fmt]);
 
   const handleValidate = useCallback(async (bookingId, action, reason) => {
     if (!token || !bookingId) return;

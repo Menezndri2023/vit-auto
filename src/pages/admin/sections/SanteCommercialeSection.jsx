@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useCurrency } from "../../../context/CurrencyContext";
 import { ShieldAlert } from "lucide-react";
 
 // Contrôle VIT AUTO (2026-11-29) — santé commerciale des partenaires.
@@ -11,6 +12,7 @@ import { ShieldAlert } from "lucide-react";
 const cellule = { padding: "8px 10px", borderBottom: "1px solid #eef2f7", fontSize: ".82rem", textAlign: "center" };
 
 export default function SanteCommercialeSection({ headers: entetes = {} }) {
+  const { fmt } = useCurrency();
   const [lignes, setLignes] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [motifs, setMotifs] = useState({});
@@ -62,7 +64,7 @@ export default function SanteCommercialeSection({ headers: entetes = {} }) {
                   <td style={cellule}>{l.annulationsApresEchange}</td>
                   <td style={cellule}>{l.coordonneesMasquees}</td>
                   <td style={cellule}>{l.clientsAttribues}</td>
-                  <td style={cellule}>{l.facturesEnRetard ? `${l.facturesEnRetard} (${l.montantEnRetard} USD)` : 0}</td>
+                  <td style={cellule}>{l.facturesEnRetard ? `${l.facturesEnRetard} (${fmt(l.montantEnRetard)})` : 0}</td>
                   <td style={cellule}>{l.servicesTermines ? `${l.servicesProuves}/${l.servicesTermines}` : "—"}</td>
                   <td style={{ ...cellule, minWidth: 220 }}>
                     {l.suspendu ? (

@@ -32,7 +32,7 @@ import { PARTNER_CANCEL_REASONS } from "../constants/bookingCancelReasons";
 import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS } from "../constants/licenseCategories";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, ACTIVITY_PRICE_UNITS, isWeatherDependent } from "../constants/activityTypes";
 import { PART_CATEGORY_LABELS, PART_CATEGORY_ICONS, PART_CONDITIONS, PART_CONDITION_LABELS, PART_SALE_MODE_LABELS, PART_SHIPPING_MODES, PART_SHIPPING_MODE_LABELS } from "../constants/spareParts";
-import { estUniquementLoisirs, estUniquementPieces, couvreSecteur } from "../constants/partnerTaxonomy";
+import { estUniquementLoisirs, estUniquementPieces, couvreSecteur, ENTITY_TYPE_LABELS } from "../constants/partnerTaxonomy";
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
 import styles from "./VendorDashboard.module.css";
 import VitrinePartage from "../components/VitrinePartage/VitrinePartage.jsx";
@@ -3415,7 +3415,7 @@ export default function VendorDashboard() {
               : (user.firstName || "P").charAt(0)}
           </div>
           <div>
-            <span className={styles.espaceEtiquette}>Professionnel</span>
+            <span className={styles.espaceEtiquette}>{ENTITY_TYPE_LABELS[user.entityType || user.sellerType] || "Partenaire"}</span>
             <h1 className={styles.headerTitle}>Espace partenaire</h1>
             <p className={styles.headerSub}>Bienvenue, <strong>{user.firstName} {user.lastName}</strong></p>
           </div>

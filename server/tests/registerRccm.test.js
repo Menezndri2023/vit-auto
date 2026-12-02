@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
-import { register } from "../controllers/authController.js";
+import { register, getMe } from "../controllers/authController.js";
 import User from "../models/User.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
@@ -44,6 +44,19 @@ describe("Inscription partenaire — Registre de Commerce", () => {
     expect(res.statusCode).not.toBe(400);
     const cree = await User.findOne({ email: res.body?.user?.email || /./ }).sort({ createdAt: -1 }).lean();
     expect(cree.business?.rccm).toBe("CI-ABJ-2020-B-00123");
+  });
+
+  it("renvoie le RC au partenaire lui-même (/auth/me) : le dossier Partenaire fondateur le pré-remplit", async () => {
+    const r = await inscrire({ entityType: "entreprise", rccm: "MA-CASA-2024-456" });
+    expect(r.statusCode).not.toBe(400);
+    const u = await User.findOne({ "business.rccm": "MA-CASA-2024-456" });
+    const { req, res } = mockReqRes({ user: u });
+    await getMe(req, res);
+    expect(res.body.user.business.rccm).toBe("MA-CASA-2024-456");
+    // Un client ne reçoit pas ce bloc.
+    const client = { ...u.toObject(), role: "client" };
+    const m = mockReqRes({ user: client }); await getMe(m.req, m.res);
+    expect(m.res.body.user.business).toBeUndefined();
   });
 
   it("n'exige rien d'un particulier — il n'a pas de registre de commerce", async () => {

@@ -8,6 +8,7 @@ import CompteVerifie from "../components/CompteVerifie/CompteVerifie";
 import { useToast } from "../context/ToastContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { ACTIVITIES, ACTIVITY_LABELS } from "../constants/partnerTaxonomy";
+import { valeursEntreprise } from "../utils/valeursEntreprise";
 import styles from "./PartnerOnboardingPortal.module.css";
 import { lireDocument } from "../utils/compresserDocument";
 
@@ -545,7 +546,7 @@ export default function PartnerOnboardingPortal() {
               <li>✓ Accompagnement au lancement</li>
               <li>✓ Badge exclusif</li>
               <li>✓ Priorité catalogue</li>
-              <li>✓ Accès early features</li>
+              <li>✓ Accès en avant-première aux nouveautés</li>
             </ul>
           </div>
         </nav>
@@ -633,38 +634,12 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
   const ci = onboarding?.companyInfo || {};
   const legalEntityType = onboarding?.legalEntityType || "entreprise";
   const isIndividual = legalEntityType === "particulier";
-  const { form, set, reset } = useFormState({
-    legalName: ci.legalName || "",
-    registrationNumber: ci.registrationNumber || "",
-    registrationCountry: ci.registrationCountry || "",
-    address: ci.address || "",
-    website: ci.website || "",
-    email: ci.email || "",
-    phone: ci.phone || "",
-    whatsapp: ci.whatsapp || "",
-    wechat: ci.wechat || "",
-    mainContact: ci.mainContact || "",
-    mainContactPosition: ci.mainContactPosition || "",
-    incorporationDate: ci.incorporationDate ? ci.incorporationDate.slice(0, 10) : "",
-  });
+  const { user } = useAuth();
+  const { form, set, reset } = useFormState(valeursEntreprise(ci, user));
 
   useEffect(() => {
-    const ci = onboarding?.companyInfo || {};
-    reset({
-      legalName: ci.legalName || "",
-      registrationNumber: ci.registrationNumber || "",
-      registrationCountry: ci.registrationCountry || "",
-      address: ci.address || "",
-      website: ci.website || "",
-      email: ci.email || "",
-      phone: ci.phone || "",
-      whatsapp: ci.whatsapp || "",
-      wechat: ci.wechat || "",
-      mainContact: ci.mainContact || "",
-      mainContactPosition: ci.mainContactPosition || "",
-      incorporationDate: ci.incorporationDate ? ci.incorporationDate.slice(0, 10) : "",
-    });
-  }, [onboarding, reset]);
+    reset(valeursEntreprise(onboarding?.companyInfo || {}, user));
+  }, [onboarding, user, reset]);
 
   const handleSave = async () => {
     const ok = await onSaveSection("company-info", form);

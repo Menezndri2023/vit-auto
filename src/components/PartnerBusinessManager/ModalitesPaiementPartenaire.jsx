@@ -6,6 +6,7 @@
 // serveur revalide tout (PATCH /:id/modalites-paiement). Le choix s'applique
 // aux réservations FUTURES ; chaque réservation garde ce que son client a
 // accepté.
+import { useCurrency } from "../../context/CurrencyContext";
 import { useEffect, useState } from "react";
 import { api } from "../../utils/apiClient";
 import { useToast } from "../../context/ToastContext";
@@ -32,6 +33,7 @@ function resumePolitique(p) {
 }
 
 export default function ModalitesPaiementPartenaire({ business, onEnregistre }) {
+  const { fmt } = useCurrency();
   const { success, error } = useToast();
   const [bornes, setBornes] = useState(null);
   const [erreurChargement, setErreurChargement] = useState(null);
@@ -110,7 +112,7 @@ export default function ModalitesPaiementPartenaire({ business, onEnregistre }) 
             <div className={styles.field}>
               <label htmlFor={`mp-pct-${business._id}`}>Acompte (%) — entre {b.acompteMinPct} et {b.acompteMaxPct}</label>
               <input id={`mp-pct-${business._id}`} type="number" min={b.acompteMinPct} max={b.acompteMaxPct} value={form.acomptePct} onChange={(e) => set("acomptePct", e.target.value)} />
-              {b.acompteMinUSD != null && <span className={styles.hint} style={{ margin: "4px 0 0" }}>Montant minimal exigé : {b.acompteMinUSD} USD.</span>}
+              {b.acompteMinUSD != null && <span className={styles.hint} style={{ margin: "4px 0 0" }}>Montant minimal exigé : {fmt(b.acompteMinUSD)}.</span>}
             </div>
             <div className={styles.field}>
               <label htmlFor={`mp-ech-${business._id}`}>Moment du solde</label>
