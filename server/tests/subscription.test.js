@@ -48,6 +48,20 @@ describe("activatePlan / purchaseBoost — jamais d'activation automatique", () 
     expect(res.body.subscription.paymentHistory[0].planTier).toBe("business");
   });
 
+  it("prix officiel en dirhams : la commande est passée en MAD, au prix exact (2026-12-02)", async () => {
+    await PricingConfig.updateOne({ key: "global" }, { $set: { "subscriptions.business.priceMAD": 199 } });
+    const vendor = await createUser({ role: "partenaire" });
+    const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { planTier: "business", paymentMethod: "support" } });
+    await activatePlan(req, res);
+    expect(res.statusCode).toBe(202);
+    const ligne = res.body.subscription.paymentHistory[0];
+    expect(ligne.amount).toBe(199);
+    expect(ligne.devise).toBe("MAD");
+    expect(res.body.commande).toMatchObject({ montant: 199, devise: "MAD" });
+    expect(res.body.message).toContain("199 MAD");
+    expect(res.body.message).not.toContain("USD");
+  });
+
   it("refuse un palier de plan invalide", async () => {
     const vendor = await createUser({ role: "partenaire" });
     const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { planTier: "pro" } });
@@ -102,6 +116,18 @@ describe("adminApprovePlanPayment / adminRejectPlanPayment", () => {
     expect(res.body.subscription.plan).toBe("exportateur");
     expect(res.body.subscription.planDetails.isActive).toBe(true);
     expect(res.body.subscription.planDetails.priceUSD).toBe(49.99);
+  });
+
+  it("approuve une commande en MAD : montant et devise conservés, aucun prix en dollars inventé", async () => {
+    const vendor = await createUser({ role: "partenaire" });
+    const sub = await Subscription.create({
+      vendor: vendor._id,
+      paymentHistory: [{ planTier: "business", amount: 199, devise: "MAD", method: "support", status: "pending", period: "2026-12" }],
+    });
+    const { req, res } = mockReqRes({ params: { subscriptionId: sub._id.toString(), paymentId: sub.paymentHistory[0]._id.toString() } });
+    await adminApprovePlanPayment(req, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.subscription.planDetails).toMatchObject({ isActive: true, montant: 199, devise: "MAD", priceUSD: 0 });
   });
 
   it("409 si le paiement n'est plus en attente (déjà traité)", async () => {
@@ -169,5 +195,22 @@ describe("getPendingSubscriptionRequests (admin)", () => {
     await getPendingSubscriptionRequests(req, res);
     expect(res.body.subscriptions).toHaveLength(1);
     expect(res.body.subscriptions[0].vendor._id.toString()).toBe(vendor1._id.toString());
+  });
+});
+
+describe("Règlement d'une commande d'abonnement en dirhams", () => {
+  it("le montant dû est exprimé dans la devise de la commande, côté partenaire comme côté admin", async () => {
+    const { chargerCible, sommesDuesDuPartenaire } = await import("../services/finance/reglementsVitAuto.js");
+    const vendor = await createUser({ role: "partenaire" });
+    const sub = await Subscription.create({
+      vendor: vendor._id,
+      paymentHistory: [{ planTier: "individuel_plus", amount: 99, devise: "MAD", method: "support", status: "pending", period: "2026-12", reference: "AB-TEST-1" }],
+    });
+    const cible = await chargerCible({ type: "abonnement", id: String(sub._id), entree: String(sub.paymentHistory[0]._id) });
+    expect(cible).toMatchObject({ devise: "MAD", du: 99 });
+    const dues = await sommesDuesDuPartenaire(vendor._id);
+    const ligne = JSON.stringify(dues);
+    expect(ligne).toContain('"devise":"MAD"');
+    expect(ligne).not.toMatch(/"devise":"USD"[^}]*"reference":"AB-TEST-1"/);
   });
 });

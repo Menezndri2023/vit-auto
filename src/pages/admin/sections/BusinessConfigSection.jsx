@@ -179,14 +179,22 @@ export default function BusinessConfigSection({
           {bizSubTab === "subs_boosts" && subscriptionsForm && boostsForm && (
             <>
               <div className={styles.chartCard}>
-                <h3 className={styles.chartTitle}><Star size={16} aria-hidden="true" /> Abonnements (mensuel, USD)</h3>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14, maxWidth: 560, marginTop: 10 }}>
+                <h3 className={styles.chartTitle}><Star size={16} aria-hidden="true" /> Abonnements (mensuel)</h3>
+                <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 620 }}>
+                  Le prix officiel en dirhams, quand il est renseigné, est celui affiché, commandé et réglé (en MAD).
+                  Le prix en dollars ne sert qu'en son absence. Laisser le prix en DH vide pour revenir au dollar.
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14, maxWidth: 620, marginTop: 10 }}>
                   {[["individuel_plus", "Individuel Plus"], ["business", "Business"], ["exportateur", "Exportateur"]].map(([key, label]) => (
                     <div key={key}>
-                      <label className={styles.uiLibelle}>{label} ($/mois)</label>
+                      <label className={styles.uiLibelle}>{label} — prix officiel (DH/mois)</label>
+                      <input type="number" min="0" step="1" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
+                        value={subscriptionsForm[key]?.priceMAD ?? ""}
+                        onChange={(e) => setSubscriptionsForm((p) => ({ ...p, [key]: { ...p[key], priceMAD: e.target.value === "" ? null : Number(e.target.value) } }))} />
+                      <label className={styles.uiLibelle} style={{ marginTop: 8 }}>{label} — à défaut ($/mois)</label>
                       <input type="number" min="0" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
                         value={subscriptionsForm[key]?.priceUSD ?? 0}
-                        onChange={(e) => setSubscriptionsForm((p) => ({ ...p, [key]: { priceUSD: Number(e.target.value) } }))} />
+                        onChange={(e) => setSubscriptionsForm((p) => ({ ...p, [key]: { ...p[key], priceUSD: Number(e.target.value) } }))} />
                     </div>
                   ))}
                 </div>

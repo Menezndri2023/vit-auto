@@ -30,9 +30,9 @@ const FALLBACK_PRICING = {
   },
   serviceFee: { actif: false, minUSD: 1, percent: 0.005, maxUSD: 25 },
   subscriptions: {
-    individuel_plus: { priceUSD: 9.99 },
-    business:         { priceUSD: 19.99 },
-    exportateur:      { priceUSD: 49.99 },
+    individuel_plus: { priceUSD: 9.99,  priceMAD: 99 },
+    business:         { priceUSD: 19.99, priceMAD: 199 },
+    exportateur:      { priceUSD: 49.99, priceMAD: 499 },
   },
 };
 
@@ -141,7 +141,7 @@ export default function Plans() {
     },
     {
       id: "individuel_plus", planTier: "individuel_plus", name: LIBELLE_PLAN.individuel_plus,
-      price: pricing.subscriptions?.individuel_plus?.priceUSD, period: t("plans.perMonth"),
+      price: pricing.subscriptions?.individuel_plus?.priceUSD, priceMAD: pricing.subscriptions?.individuel_plus?.priceMAD, period: t("plans.perMonth"),
       badge: null, color: "#1e3a6e", icon: "⚡",
       desc: t("plans.desc.individuel"),
       features: [
@@ -163,7 +163,7 @@ export default function Plans() {
     },
     {
       id: "business", planTier: "business", name: LIBELLE_PLAN.business,
-      price: pricing.subscriptions?.business?.priceUSD, period: t("plans.perMonth"),
+      price: pricing.subscriptions?.business?.priceUSD, priceMAD: pricing.subscriptions?.business?.priceMAD, period: t("plans.perMonth"),
       badge: t("plans.badge.recommended"), color: "#f59e0b", icon: "🏆",
       desc: t("plans.desc.business"),
       features: [
@@ -184,7 +184,7 @@ export default function Plans() {
     },
     {
       id: "exportateur", planTier: "exportateur", name: LIBELLE_PLAN.exportateur,
-      price: pricing.subscriptions?.exportateur?.priceUSD, period: t("plans.perMonth"),
+      price: pricing.subscriptions?.exportateur?.priceUSD, priceMAD: pricing.subscriptions?.exportateur?.priceMAD, period: t("plans.perMonth"),
       badge: t("plans.badge.volume"), color: "#0ea5e9", icon: "🌍",
       desc: t("plans.desc.exportateur"),
       features: [
@@ -381,7 +381,9 @@ export default function Plans() {
                     <span className={styles.planFree}>{t("plans.free")}</span>
                   ) : (
                     <div className={styles.planPrice}>
-                      <span className={styles.planAmount}>{fmtUSD(plan.price)}</span>
+                      {/* Prix officiel en dirhams quand il existe (2026-12-02) : affiché
+                          tel quel au Maroc (99 DH), converti et arrondi ailleurs. */}
+                      <span className={styles.planAmount}>{plan.priceMAD > 0 ? fmtFromMAD(plan.priceMAD) : fmtUSD(plan.price)}</span>
                       <span className={styles.planPeriod}>/{t("plans.perMonth")}</span>
                     </div>
                   )}

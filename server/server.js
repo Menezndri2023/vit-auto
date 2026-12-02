@@ -721,6 +721,19 @@ async function runStartupMigrations() {
         await reprendreHistorique();
       });
 
+      // Prix officiels des abonnements en dirhams (exploitant, 2026-12-02) :
+      // 99 / 199 / 499 DH par mois. Ne remplace jamais un prix en DH déjà
+      // saisi par l'administration.
+      await runOnceMigration("prix-abonnements-mad-2026-12-02", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        for (const [palier, prix] of [["individuel_plus", 99], ["business", 199], ["exportateur", 499]]) {
+          await PricingConfig.updateOne(
+            { key: "global", [`subscriptions.${palier}.priceMAD`]: { $in: [null] } },
+            { $set: { [`subscriptions.${palier}.priceMAD`]: prix } }
+          );
+        }
+      });
+
       // Annonces de démonstration (exploitant, 2026-11-29) : celles du compte de
       // vérification Apple marquées, puis une démonstration par pays actif et
       // par service sans annonce réelle.

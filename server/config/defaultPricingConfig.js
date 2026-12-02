@@ -56,9 +56,10 @@ export const DEFAULT_PRICING_CONFIG = {
   logistique: { modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelationUSD: null },
   rentalOptionsFournisseur: { gps: "partenaire", babySeat: "partenaire", insurance: "partenaire", driver: "partenaire", additionalDriver: "partenaire", unlimitedMileage: "partenaire", airportDelivery: "partenaire" },
   subscriptions: {
-    individuel_plus: { priceUSD: 9.99 },
-    business:         { priceUSD: 19.99 },
-    exportateur:      { priceUSD: 49.99 },
+    // Prix officiels en dirhams (2026-12-02) : 99 / 199 / 499 DH par mois.
+    individuel_plus: { priceUSD: 9.99,  priceMAD: 99 },
+    business:         { priceUSD: 19.99, priceMAD: 199 },
+    exportateur:      { priceUSD: 49.99, priceMAD: 499 },
   },
   services: {
     inspection:      { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },

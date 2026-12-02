@@ -112,7 +112,10 @@ export async function chargerCible({ type, id, entree } = {}) {
       ...base, ligne,
       reference: ligne.reference || referenceCommande("abonnement", ligne),
       libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}`,
-      du: arrondi(ligne.amount), statut: ligne.status,
+      // Devise de la commande : MAD pour les prix officiels en dirhams
+      // (2026-12-02), USD pour les commandes antérieures.
+      devise: ligne.devise || "USD",
+      du: arrondi(ligne.amount, ligne.devise || "USD"), statut: ligne.status,
       ferme: ligne.status !== "pending",
     };
   }
@@ -494,11 +497,11 @@ export async function reprendreHistorique() {
   for (const sub of await Subscription.find({ $or: [{ "paymentHistory.status": "completed" }, { "boosts.paidAt": { $ne: null } }] }).lean()) {
     for (const l of sub.paymentHistory || []) {
       if (l.status !== "completed" || !(l.amount > 0) || deja.has(`abonnement:${l._id}`)) continue;
-      const du = arrondi(l.amount);
+      const dev = l.devise || "USD"; const du = arrondi(l.amount, dev);
       docs.push(base({
         cible: { type: "abonnement", subscription: sub._id, entree: l._id }, partenaire: sub.vendor,
         reference: l.reference || referenceCommande("abonnement", l), libelle: `Abonnement ${LIBELLES_PLAN[l.planTier] || l.planTier}`,
-        montantDu: du, deviseDu: "USD", montantConfirme: du, deviseConfirmee: "USD", montantImpute: du, dateOperation: l.paidAt, verifieLe: l.paidAt,
+        montantDu: du, deviseDu: dev, montantConfirme: du, deviseConfirmee: dev, montantImpute: du, dateOperation: l.paidAt, verifieLe: l.paidAt,
       }));
     }
     for (const b of sub.boosts || []) {
@@ -621,7 +624,7 @@ export async function sommesDuesDuPartenaire(userId) {
   }
   for (const ligne of sub?.paymentHistory || []) {
     if (ligne.status !== "pending" || !(ligne.amount > 0)) continue;
-    const cible = { type: "abonnement", devise: "USD", du: arrondi(ligne.amount) };
+    const cible = { type: "abonnement", devise: ligne.devise || "USD", du: arrondi(ligne.amount, ligne.devise || "USD") };
     dues.push({
       type: "abonnement", id: String(sub._id), entree: String(ligne._id), reference: ligne.reference || referenceCommande("abonnement", ligne),
       libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}`, statut: "pending", echeance: null,
@@ -692,7 +695,10 @@ export async function syntheseRevenusPropres() {
     Subscription.aggregate([
       { $project: { plans: { $filter: { input: { $ifNull: ["$paymentHistory", []] }, as: "p", cond: { $and: [{ $eq: ["$$p.status", "pending"] }, { $gt: ["$$p.amount", 0] }] } } },
         boosts: { $filter: { input: { $ifNull: ["$boosts", []] }, as: "b", cond: { $and: [{ $ne: ["$$b.isActive", true] }, { $not: ["$$b.paidAt"] }, { $gt: ["$$b.priceUSD", 0] }] } } } } },
-      { $group: { _id: null, plans: { $sum: { $size: "$plans" } }, montantPlans: { $sum: { $sum: "$plans.amount" } }, boosts: { $sum: { $size: "$boosts" } }, montantBoosts: { $sum: { $sum: "$boosts.priceUSD" } } } },
+      { $project: { boosts: 1, plans: 1,
+        plansUSD: { $filter: { input: "$plans", as: "p", cond: { $ne: [{ $ifNull: ["$$p.devise", "USD"] }, "MAD"] } } },
+        plansMAD: { $filter: { input: "$plans", as: "p", cond: { $eq: ["$$p.devise", "MAD"] } } } } },
+      { $group: { _id: null, plans: { $sum: { $size: "$plans" } }, montantPlans: { $sum: { $sum: "$plansUSD.amount" } }, montantPlansMAD: { $sum: { $sum: "$plansMAD.amount" } }, boosts: { $sum: { $size: "$boosts" } }, montantBoosts: { $sum: { $sum: "$boosts.priceUSD" } } } },
     ]),
     DossierImport.countDocuments({ "pack.statut": { $in: ["a_regler", "declare"] }, "pack.prix": { $gt: 0 }, statut: { $ne: "annule" } }),
   ]);
@@ -701,6 +707,6 @@ export async function syntheseRevenusPropres() {
     imputes: imputes.map((r) => ({ type: r._id.type, devise: r._id.devise, montant: arrondi(r.montant, r._id.devise) })),
     enVerification: enVerification.map((r) => ({ devise: r._id, montant: arrondi(r.montant, r._id), nombre: r.nombre })),
     facturesOuvertes: factures.map((r) => ({ statut: r._id.status, devise: r._id.devise, reste: arrondi(r.reste, r._id.devise), nombre: r.nombre })),
-    commandesEnAttente: { ...(commandes[0] ? { abonnements: commandes[0].plans, montantAbonnements: commandes[0].montantPlans, boosts: commandes[0].boosts, montantBoosts: commandes[0].montantBoosts, devise: "USD" } : { abonnements: 0, montantAbonnements: 0, boosts: 0, montantBoosts: 0, devise: "USD" }), fraisImport: packs },
+    commandesEnAttente: { ...(commandes[0] ? { abonnements: commandes[0].plans, montantAbonnements: commandes[0].montantPlans, montantAbonnementsMAD: commandes[0].montantPlansMAD, boosts: commandes[0].boosts, montantBoosts: commandes[0].montantBoosts, devise: "USD" } : { abonnements: 0, montantAbonnements: 0, montantAbonnementsMAD: 0, boosts: 0, montantBoosts: 0, devise: "USD" }), fraisImport: packs },
   };
 }

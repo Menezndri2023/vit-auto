@@ -208,7 +208,10 @@ describe("Abonnement et mise en avant : activés seulement après confirmation d
     expect(commande.montant).toBeGreaterThan(0);
     const cible = { type: "abonnement", id: commande.id, entree: commande.entree };
 
-    res = await declarer(partner, cible, { montant: commande.montant });
+    // Prix officiels en dirhams (2026-12-02) : la commande est en MAD et le
+    // partenaire vire dans la devise de la commande.
+    expect(commande.devise).toBe("MAD");
+    res = await declarer(partner, cible, { montant: commande.montant, devise: commande.devise });
     expect(res.statusCode).toBe(201);
     let sub = await Subscription.findById(commande.id).lean();
     expect(sub.planDetails?.isActive ?? false).toBe(false);

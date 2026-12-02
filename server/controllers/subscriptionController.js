@@ -25,7 +25,7 @@ const METHODES_ENCAISSANTES = ["card", "stripe", "paypal", "orange_money", "wave
 const encaisse = (methode) => METHODES_ENCAISSANTES.includes(String(methode || "").toLowerCase());
 import User from "../models/User.js";
 import Vehicle from "../models/Vehicle.js";
-import { getSubscriptionPrice, getBoostPrice, applyDiscountCode, redeemDiscountCodeByCode } from "../services/pricingEngine.js";
+import { getSubscriptionPrice, getSubscriptionOffer, getBoostPrice, applyDiscountCode, redeemDiscountCodeByCode } from "../services/pricingEngine.js";
 import { isMalformedObjectId } from "../utils/objectId.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
@@ -103,12 +103,16 @@ export const activatePlan = async (req, res) => {
     if (!PLAN_TIERS.includes(planTier)) {
       return res.status(400).json({ message: `Palier invalide. Attendu : ${PLAN_TIERS.join(", ")}.` });
     }
-    const basePriceUSD = await getSubscriptionPrice(planTier);
-    if (basePriceUSD == null) return res.status(503).json({ message: "Tarification indisponible pour le moment." });
+    // Prix officiel en dirhams quand il existe (2026-12-02) : la commande est
+    // alors passée, virée et rapprochée en MAD.
+    const offre = await getSubscriptionOffer(planTier);
+    if (!offre) return res.status(503).json({ message: "Tarification indisponible pour le moment." });
+    const devise = offre.devise;
 
-    let priceUSD, campaign;
+    let montant, campaign;
     try {
-      ({ priceUSD, campaign } = await applyDiscountCode(promoCode, "subscriptions", basePriceUSD));
+      // La remise est un pourcentage : elle s'applique à l'identique en MAD.
+      ({ priceUSD: montant, campaign } = await applyDiscountCode(promoCode, "subscriptions", offre.montant));
     } catch (err) {
       return res.status(400).json({ message: err.message });
     }
@@ -119,7 +123,8 @@ export const activatePlan = async (req, res) => {
     const period = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
     sub.paymentHistory.push({
       planTier,
-      amount: priceUSD,
+      amount: montant,
+      devise,
       method: paymentMethod || (PAYMENTS_ENABLED ? "card" : "support"),
       paidAt: new Date(),
       status: "pending",
@@ -143,15 +148,15 @@ export const activatePlan = async (req, res) => {
     await notifyAdmins(
       "dossier_admin",
       "💳 Demande d'abonnement partenaire",
-      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${planTier} » (${priceUSD} USD). À confirmer dans Finance › Paiements.`.trim(),
+      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${planTier} » (${montant} ${devise}). À confirmer dans Finance › Paiements.`.trim(),
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
     res.status(202).json({
-      message: priceUSD > 0
-        ? `Commande enregistrée (référence ${commande.reference}, ${priceUSD} USD). Réglez-la par virement depuis Tableau de bord › Finances, en indiquant cette référence : le plan s'active dès que l'équipe a constaté la réception.`
+      message: montant > 0
+        ? `Commande enregistrée (référence ${commande.reference}, ${montant} ${devise}). Réglez-la par virement depuis Tableau de bord › Finances, en indiquant cette référence : le plan s'active dès que l'équipe a constaté la réception.`
         : "Demande envoyée au support. Un administrateur activera votre plan.",
-      commande: { reference: commande.reference, montant: priceUSD, devise: "USD", type: "abonnement", id: String(sub._id), entree: String(commande._id) },
+      commande: { reference: commande.reference, montant, devise, type: "abonnement", id: String(sub._id), entree: String(commande._id) },
       subscription: sub,
     });
   } catch (err) {
@@ -531,7 +536,8 @@ export async function activerPlanPaye(subDoc, entryDoc) {
   const endDate   = new Date();
   endDate.setMonth(endDate.getMonth() + 1);
   sub.plan = entry.planTier;
-  sub.planDetails = { startDate, endDate, isActive: true, priceUSD: entry.amount, isTrial: false };
+  const devise = entry.devise || "USD";
+  sub.planDetails = { startDate, endDate, isActive: true, priceUSD: devise === "USD" ? entry.amount : 0, montant: entry.amount, devise, isTrial: false };
 
   // Mois de parrainage mis en réserve pendant que le compte n'avait pas
   // d'abonnement : c'est ici qu'ils s'appliquent, avant l'enregistrement.

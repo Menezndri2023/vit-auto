@@ -25,6 +25,10 @@ const subscriptionSchema = new mongoose.Schema({
     endDate:   { type: Date },
     isActive:  { type: Boolean, default: false },
     priceUSD:  { type: Number, default: 0 },
+    // Montant et devise réellement commandés (2026-12-02). priceUSD n'est
+    // renseigné que pour une commande en USD.
+    montant:   { type: Number, default: null },
+    devise:    { type: String, default: null },
     // Période d'essai accordée par le support. Le plan est ACTIF au sens plein
     // — mêmes avantages, mêmes gardes — mais rien n'a été facturé, et le
     // partenaire doit le savoir : lui laisser croire à un abonnement payé
@@ -77,6 +81,9 @@ const subscriptionSchema = new mongoose.Schema({
     {
       planTier: { type: String, enum: ["individuel_plus", "business", "exportateur"] },
       amount:  { type: Number },
+      // Devise de `amount` (2026-12-02) : MAD pour les prix officiels en
+      // dirhams ; absente sur les commandes antérieures, toutes en USD.
+      devise:  { type: String, default: "USD" },
       method:  { type: String },
       paidAt:  { type: Date, default: Date.now },
       status:  { type: String, enum: ["pending", "completed", "failed"], default: "pending" },

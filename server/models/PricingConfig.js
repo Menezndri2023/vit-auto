@@ -227,9 +227,12 @@ const pricingConfigSchema = new mongoose.Schema({
   },
 
   subscriptions: {
-    individuel_plus: { priceUSD: { type: Number, required: true, min: 0 } },
-    business:         { priceUSD: { type: Number, required: true, min: 0 } },
-    exportateur:       { priceUSD: { type: Number, required: true, min: 0 } },
+    // priceMAD (2026-12-02, décision de l'exploitant : 99 / 199 / 499 DH) :
+    // prix OFFICIEL en dirhams. Quand il est renseigné, la commande est passée
+    // et réglée en MAD ; priceUSD ne sert plus qu'en son absence.
+    individuel_plus: { priceUSD: { type: Number, required: true, min: 0 }, priceMAD: { type: Number, min: 0, default: null } },
+    business:         { priceUSD: { type: Number, required: true, min: 0 }, priceMAD: { type: Number, min: 0, default: null } },
+    exportateur:       { priceUSD: { type: Number, required: true, min: 0 }, priceMAD: { type: Number, min: 0, default: null } },
     // "entreprise" = devis manuel, volontairement absent d'ici (pas de self-service).
   },
 

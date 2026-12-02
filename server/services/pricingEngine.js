@@ -150,6 +150,19 @@ export async function getSubscriptionPrice(tier) {
   return config.subscriptions[tier]?.priceUSD ?? null;
 }
 
+/**
+ * Prix d'un palier tel qu'il est COMMANDÉ : { montant, devise }. Le prix
+ * officiel en dirhams l'emporte quand il est renseigné (2026-12-02) — la
+ * commande, le virement attendu et le rapprochement sont alors en MAD.
+ */
+export async function getSubscriptionOffer(tier) {
+  const config = await getConfig();
+  const t = config.subscriptions?.[tier];
+  if (!t) return null;
+  if (t.priceMAD != null && t.priceMAD > 0) return { montant: t.priceMAD, devise: "MAD" };
+  return t.priceUSD != null ? { montant: t.priceUSD, devise: "USD" } : null;
+}
+
 export async function getServiceConfig(serviceKey) {
   const config = await getConfig();
   return config.services[serviceKey] ?? null;
