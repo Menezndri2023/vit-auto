@@ -277,7 +277,7 @@ export default function PartnerProfile() {
 
         {totalListings === 0 ? (
           <div className={styles.empty}>
-            <span>🗂️</span>
+            <span><Ico e="🗂️" /></span>
             <p>Aucune annonce disponible pour ce partenaire.</p>
             <button onClick={() => navigate("/catalogue")}>Voir le catalogue général</button>
           </div>

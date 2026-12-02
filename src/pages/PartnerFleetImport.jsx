@@ -387,7 +387,7 @@ const PartnerFleetImport = () => {
               </>
             ) : (
               <>
-                <div className={styles.dropIcon}>🖼️</div>
+                <div className={styles.dropIcon}><Ico e="🖼️" /></div>
                 <p className={styles.dropTitle}>Glissez votre fichier ici</p>
                 <p className={styles.dropSub}>ou cliquez pour sélectionner (.csv ou .xlsx)</p>
               </>
@@ -517,7 +517,7 @@ const PartnerFleetImport = () => {
         <div className={styles.card}>
           {(!batch || batch.status === "processing") && (
             <>
-              <h2 className={styles.cardTitle}>⏳ Import en cours...</h2>
+              <h2 className={styles.cardTitle}><Ico e="⏳" /> Import en cours...</h2>
               <div className={styles.progressWrap}>
                 <div className={styles.progressBar}>
                   <div

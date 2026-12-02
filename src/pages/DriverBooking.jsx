@@ -273,7 +273,7 @@ const DriverBooking = () => {
 
       {/* Alternative à la mission ponctuelle ci-dessous : embauche durable CDD/CDI */}
       <Link to={`/driver-employment/${driver._id || driver.id}`} className={dbStyles.employLink}>
-        💼 Employer ce chauffeur à temps plein (CDD / CDI)
+        <Ico e="💼" /> Employer ce chauffeur à temps plein (CDD / CDI)
       </Link>
 
       {/* Photos du véhicule (chauffeur avec véhicule) — distinctes de la photo de profil ci-dessus */}

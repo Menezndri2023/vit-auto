@@ -1020,7 +1020,7 @@ const Profile = () => {
 
               {partnerOrders.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <div className={styles.emptyIcon}>📭</div>
+                  <div className={styles.emptyIcon}><Ico e="📭" /></div>
                   <h3>Aucune commande</h3>
                   <p>Les réservations de vos clients apparaîtront ici une fois vos annonces publiées.</p>
                 </div>
@@ -1178,7 +1178,7 @@ const Profile = () => {
                     <p className={styles.secDesc}>{user?.email}</p>
                     {user?.pendingEmail && (
                       <p className={styles.secDesc} style={{ color: "var(--c-warning)" }}>
-                        📩 Changement en attente vers <strong>{user.pendingEmail}</strong> — vérifiez votre boîte de réception.
+                        <Ico e="📩" /> Changement en attente vers <strong>{user.pendingEmail}</strong> — vérifiez votre boîte de réception.
                       </p>
                     )}
                   </div>

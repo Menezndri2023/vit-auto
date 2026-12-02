@@ -120,7 +120,7 @@ export default function PartnerShowroomPublic() {
   if (!showroom) {
     return (
       <div style={{ maxWidth:600, margin:"80px auto", textAlign:"center", padding:"0 24px" }}>
-        <div style={{ fontSize:"3rem", marginBottom:16 }}>🏪</div>
+        <div style={{ fontSize:"3rem", marginBottom:16 }}><Ico e="🏪" /></div>
         <h2 style={{ color:"#0f1b3f", marginBottom:8 }}>Showroom introuvable</h2>
         <p style={{ color:"#64748b", marginBottom:24 }}>Ce showroom n'existe pas ou n'est pas encore publié.</p>
         <Link to="/partenaires" style={{ background:"#0f1b3f", color:"#fff", padding:"12px 28px", borderRadius:10, textDecoration:"none", fontWeight:700 }}>
@@ -189,7 +189,7 @@ export default function PartnerShowroomPublic() {
             {showroom.logo ? (
               <img src={showroom.logo} alt="Logo" style={{ width:72, height:72, borderRadius:12, objectFit:"cover", border:"3px solid rgba(255,255,255,.3)", background:"#fff" }} />
             ) : (
-              <div style={{ width:72, height:72, borderRadius:12, background:"rgba(255,255,255,.1)", border:"3px solid rgba(255,255,255,.3)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.8rem" }}>🏪</div>
+              <div style={{ width:72, height:72, borderRadius:12, background:"rgba(255,255,255,.1)", border:"3px solid rgba(255,255,255,.3)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.8rem" }}><Ico e="🏪" /></div>
             )}
             <div>
               <h1 style={{ margin:"0 0 4px", color:"#fff", fontSize:"clamp(1.3rem,3vw,1.9rem)", fontWeight:900, textShadow:"0 2px 8px rgba(0,0,0,.4)" }}>
@@ -206,7 +206,7 @@ export default function PartnerShowroomPublic() {
               )}
               <div style={{ display:"flex", gap:14, marginTop:6, flexWrap:"wrap" }}>
                 {showroom.city && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}><Ico e="📍" /> {showroom.city}, {showroom.country}</span>}
-                {showroom.foundedYear && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}>🗓 Depuis {showroom.foundedYear}</span>}
+                {showroom.foundedYear && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}><Ico e="🗓" /> Depuis {showroom.foundedYear}</span>}
               </div>
             </div>
           </div>
@@ -415,7 +415,7 @@ export default function PartnerShowroomPublic() {
           {/* Horaires */}
           {showroom.openingHours && (
             <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:16, padding:20 }}>
-              <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}>🕐 Horaires d'ouverture</h4>
+              <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="🕐" /> Horaires d'ouverture</h4>
               <Horaires hours={showroom.openingHours} />
             </div>
           )}

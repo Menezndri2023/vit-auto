@@ -95,7 +95,7 @@ export default function PartnerSignByToken() {
           {/* Chargement */}
           {state === "loading" && (
             <div style={styles.center}>
-              <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>⏳</div>
+              <div style={{ fontSize: "2rem", marginBottom: "1rem" }}><Ico e="⏳" /></div>
               <p style={styles.muted}>Vérification du lien sécurisé…</p>
             </div>
           )}
@@ -218,7 +218,7 @@ export default function PartnerSignByToken() {
           {/* Signature en cours */}
           {state === "signing" && (
             <div style={styles.center}>
-              <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>⏳</div>
+              <div style={{ fontSize: "2rem", marginBottom: "1rem" }}><Ico e="⏳" /></div>
               <p style={styles.muted}>Enregistrement de votre signature…</p>
             </div>
           )}

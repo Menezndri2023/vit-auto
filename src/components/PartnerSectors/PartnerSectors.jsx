@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -111,7 +112,7 @@ export default function PartnerSectors() {
         <div style={{ marginBottom: 12 }}>
           {enAttente.map((d) => (
             <div key={d._id} style={{ fontSize: ".8rem", color: "#b45309", background: "#fef3c7", borderRadius: 8, padding: "6px 10px", marginBottom: 6 }}>
-              ⏳ Demande en attente : {SECTEUR_LABELS[d.secteur] || d.secteur} (déposée le {fmtDate(d.createdAt)})
+              <Ico e="⏳" /> Demande en attente : {SECTEUR_LABELS[d.secteur] || d.secteur} (déposée le {fmtDate(d.createdAt)})
             </div>
           ))}
         </div>

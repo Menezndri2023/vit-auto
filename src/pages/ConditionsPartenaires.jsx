@@ -266,7 +266,7 @@ export default function ConditionsPartenaires() {
           <Ico e="🔒" /> Politique de confidentialité
         </Link>
         <Link to="/mentions-legales" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          ⚖️ Mentions légales
+          <Ico e="⚖️" /> Mentions légales
         </Link>
       </div>
 

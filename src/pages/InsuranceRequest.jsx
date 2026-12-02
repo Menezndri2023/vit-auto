@@ -127,7 +127,7 @@ export default function InsuranceRequest() {
                         <div className={styles.itemMeta}>{r.vehicleInfo || "—"} · {r.coveragePeriodMonths} mois</div>
                         {r.status === "approved" && r.premium != null && (
                           <div className={styles.premium}>
-                            Prime proposée : {fmtUSD(r.premium)}{r.isPaid ? " — ✅ Payée" : ""}
+                            Prime proposée : {fmtUSD(r.premium)}{r.isPaid ? <> — <Ico e="✅" /> Payée</> : ""}
                             {r.isPaid && (
                               <button
                                 type="button"

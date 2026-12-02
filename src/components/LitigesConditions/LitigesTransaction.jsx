@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import styles from "./LitigesConditions.module.css";
@@ -178,7 +179,7 @@ export default function LitigesTransaction({ txId, role, ouvrable, type = "ie" }
 
   return (
     <section className={styles.bloc} aria-labelledby="titre-litiges" aria-busy={envoi}>
-      <h3 id="titre-litiges" className={styles.titre}>⚖️ Réclamations</h3>
+      <h3 id="titre-litiges" className={styles.titre}><Ico e="⚖️" /> Réclamations</h3>
       <p className={styles.muted}>
         Une réclamation est instruite par l'équipe VIT AUTO avec les deux parties. Elle ne modifie pas le suivi de la
         transaction et ne bloque aucun fonds.

@@ -493,7 +493,7 @@ export default function PartnerOnboardingPortal() {
                 {/* Pastille PUIS libellé (2026-12-01) : le chiffre était un texte nu,
                     le libellé prenait donc le style de la pastille (28 px) et
                     débordait sur ses voisins. */}
-                <span>{activeStep > s.id ? <Check size={14} aria-hidden="true" /> : s.icon}</span>
+                <span>{activeStep > s.id ? <Check size={14} aria-hidden="true" /> : <Ico e={s.icon} />}</span>
                 <span>{s.label}</span>
               </div>
             ))}
@@ -903,7 +903,7 @@ function StepDocuments({ onboarding, saving, onSaveSection, onNext, onBack }) {
   return (
     <div className={styles.stepCard}>
       <div className={styles.stepHeader}>
-        <div className={styles.stepIcon}>📁</div>
+        <div className={styles.stepIcon}><Ico e="📁" /></div>
         <div>
           <h2>{isIndividual ? "Pièce justificative" : "Documents légaux"}</h2>
           <p>
@@ -1532,7 +1532,7 @@ function StepDocumentSigning({ onboarding, status, token, businessId, onSign }) 
                 style={{ fontSize: ".75rem", padding: ".4rem .75rem" }}
                 onClick={() => downloadPDF("loi")}
               >
-                ⬇ PDF
+                <Ico e="⬇" /> PDF
               </button>
             )}
           </div>
@@ -1572,7 +1572,7 @@ function StepDocumentSigning({ onboarding, status, token, businessId, onSign }) 
                 style={{ fontSize: ".75rem", padding: ".4rem .75rem" }}
                 onClick={() => downloadPDF("agreement")}
               >
-                ⬇ PDF
+                <Ico e="⬇" /> PDF
               </button>
             )}
           </div>
@@ -1970,7 +1970,7 @@ function LoadingScreen() {
   return (
     <div style={{ display:"flex", alignItems:"center", justifyContent:"center", minHeight:"60vh" }}>
       <div style={{ textAlign:"center", color:"#64748b" }}>
-        <div style={{ fontSize:"2rem", marginBottom:"1rem" }}>⏳</div>
+        <div style={{ fontSize:"2rem", marginBottom:"1rem" }}><Ico e="⏳" /></div>
         <p>Chargement de votre dossier…</p>
       </div>
     </div>

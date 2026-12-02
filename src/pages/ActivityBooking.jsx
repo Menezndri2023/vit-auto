@@ -277,7 +277,7 @@ const ActivityBooking = () => {
           <strong className={dbStyles.driverName}>{activity.title}</strong>
           <p className={dbStyles.driverSubtitle}>{ACTIVITY_TYPE_ICONS[activity.activityType] || "🎟️"} {ACTIVITY_TYPE_LABELS[activity.activityType] || activity.activityType}</p>
           <p className={dbStyles.driverMeta}>
-            <Ico e="📍" /> {activity.ville || "—"} · ⏱️ {activity.durationMinutes || 60} min · <Ico e="👥" /> jusqu'à {activity.capacity || 1} pers.
+            <Ico e="📍" /> {activity.ville || "—"} · <Ico e="⏱️" /> {activity.durationMinutes || 60} min · <Ico e="👥" /> jusqu'à {activity.capacity || 1} pers.
             {activity.noteMoyenne > 0 && <> · <Ico e="⭐" /> {activity.noteMoyenne.toFixed(1)} ({activity.nombreAvis || 0})</>}
           </p>
         </div>
@@ -316,14 +316,14 @@ const ActivityBooking = () => {
         <div className={dbStyles.fieldBlockTight}>
           <label className={dbStyles.fieldLabel} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
             <input type="checkbox" checked={wantEssai} onChange={(e) => setWantEssai(e.target.checked)} />
-            🔰 Réserver un essai/découverte ({activity.essaiDurationMinutes || 30} min{activity.essaiPrice != null && <>, <PriceTag amountUSD={activity.essaiPrice} pinnedCurrency={activity.currency} compact /></>}) au lieu de la session complète
+            <Ico e="🔰" /> Réserver un essai/découverte ({activity.essaiDurationMinutes || 30} min{activity.essaiPrice != null && <>, <PriceTag amountUSD={activity.essaiPrice} pinnedCurrency={activity.currency} compact /></>}) au lieu de la session complète
           </label>
         </div>
       )}
 
       {isWeatherDependent(activity) && (
         <div className={dbStyles.fieldBlockTight} style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "12px 14px" }}>
-          <p style={{ margin: "0 0 8px", fontWeight: 800, color: "#1e3a8a", fontSize: ".92rem" }}>🌤️ Condition météo</p>
+          <p style={{ margin: "0 0 8px", fontWeight: 800, color: "#1e3a8a", fontSize: ".92rem" }}><Ico e="🌤️" /> Condition météo</p>
           <p style={{ margin: "0 0 10px", fontSize: ".86rem", color: "#1e3a8a", lineHeight: 1.5 }}>{WEATHER_CONDITION_TEXT}</p>
           <label className={dbStyles.fieldLabel} style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", minHeight: 44 }}>
             <input type="checkbox" checked={weatherAck} onChange={(e) => setWeatherAck(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flex: "0 0 auto" }} />

@@ -574,7 +574,7 @@ export default function KYC() {
               {!emailVerified && (
                 <div className={styles.verifyAction}>
                   {!emailResent
-                    ? <button className={styles.actionBtn} onClick={handleResendEmail}>📨 Renvoyer le lien</button>
+                    ? <button className={styles.actionBtn} onClick={handleResendEmail}><Ico e="📨" /> Renvoyer le lien</button>
                     : <div className={styles.infoBox}><strong>Email envoyé !</strong><p>Cliquez sur le lien reçu à <em>{user.email}</em>, puis revenez et actualisez la page.</p></div>
                   }
                   {emailError && <p className={styles.errorMsg}>{emailError}</p>}
@@ -784,7 +784,7 @@ export default function KYC() {
       {step === 3 && (
         <div className={styles.card}>
           <div className={styles.cardHeader}>
-            <span className={styles.cardHeaderIcon}>🤳</span>
+            <span className={styles.cardHeaderIcon}><Ico e="🤳" /></span>
             <div>
               <h2 className={styles.cardTitle}>Selfie de vérification</h2>
               <p className={styles.cardDesc}>Prenez une photo de votre visage. Notre équipe la compare à votre document — aucune analyse automatique du visage.</p>
@@ -973,8 +973,8 @@ export default function KYC() {
               </div>
               {(kycResult?.kycStatus === "EN_ATTENTE" || kycResult?.kycStatus === "A_REVOIR_MANUELLEMENT") && (
                 <div className={styles.pendingInfo}>
-                  <p>📨 Notification par email à <strong>{user.email}</strong> dès que votre dossier sera traité.</p>
-                  <p>⏱ Délai habituel : <strong>24 à 48 heures</strong> ouvrables.</p>
+                  <p><Ico e="📨" /> Notification par email à <strong>{user.email}</strong> dès que votre dossier sera traité.</p>
+                  <p><Ico e="⏱" /> Délai habituel : <strong>24 à 48 heures</strong> ouvrables.</p>
                 </div>
               )}
               {/* Dossier(s) Founding Partner nécessitant une action — le wizard

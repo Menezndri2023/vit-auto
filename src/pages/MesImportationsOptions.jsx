@@ -37,7 +37,7 @@ export default function OptionsDossierClient({ dossier, api, onDossier }) {
       {erreur && <p className={styles.erreur}>{erreur}</p>}
 
       <section className={styles.bloc}>
-        <h2>🛠️ Inspection avant départ</h2>
+        <h2><Ico e="🛠️" /> Inspection avant départ</h2>
         <p className={styles.aide}>Un inspecteur indépendant, mandaté par VIT AUTO et sans lien avec le vendeur, contrôle le véhicule avant tout paiement. S'il le juge non conforme, rien n'est payé ni embarqué.</p>
         <p><strong>{STATUTS_INSPECTION[insp.statut] || "Non demandée"}</strong>{insp.formule ? ` — ${FORMULES_INSPECTION[insp.formule]?.libelle}${insp.prix === 0 ? " (incluse dans votre pack)" : insp.prix ? ` (${fmt(insp.prix)})` : ""}` : ""}</p>
         {insp.statut === "realisee" && (

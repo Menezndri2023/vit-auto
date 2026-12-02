@@ -103,7 +103,7 @@ function ProgressBar({ status }) {
           return (
             <div key={s.status} className={styles.stepItem}>
               <div className={`${styles.stepDot} ${isDone ? styles.stepDotDone : ""} ${isCurrent ? styles.stepDotCurrent : ""}`}>
-                {isDone ? "✓" : s.icon}
+                {isDone ? "✓" : <Ico e={s.icon} />}
               </div>
               <p className={`${styles.stepLabel} ${isCurrent ? styles.stepLabelCurrent : ""}`}>{s.label}</p>
               {i < arr.length - 1 && (
@@ -273,7 +273,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
           <div className={styles.offerLine}><span>Frais de transport</span><strong>{fmtPrice(o.shippingCost, o.currency)}</strong></div>
           {o.insurance > 0 && <div className={styles.offerLine}><span>Assurance</span><strong>{fmtPrice(o.insurance, o.currency)}</strong></div>}
           <div className={`${styles.offerLine} ${styles.offerTotal}`}><span>TOTAL</span><strong>{fmtPrice(o.totalAmount, o.currency)}</strong></div>
-          {o.estimatedDelay && <div className={styles.offerLine}><span>⏱️ Délai estimé</span><strong>{o.estimatedDelay}</strong></div>}
+          {o.estimatedDelay && <div className={styles.offerLine}><span><Ico e="⏱️" /> Délai estimé</span><strong>{o.estimatedDelay}</strong></div>}
           {o.notes && <p className={styles.offerNotes}>{o.notes}</p>}
         </div>
         {cancelReason !== null ? (
@@ -426,7 +426,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         <p>Votre paiement sera placé sur un compte d'entiercement (Escrow). Les fonds ne seront versés au fournisseur qu'après confirmation de livraison.</p>
         {paymentProfile && (
           <p className={styles.actionNote}>
-            ℹ️ Profil fournisseur : <strong>{paymentProfile.label}</strong> — méthodes recommandées : {paymentProfile.recommended?.map((m) => ({ carte: "Carte", virement: "Virement SWIFT", lc: "Lettre de Crédit" }[m] || m)).join(", ")}.
+            <Ico e="ℹ️" /> Profil fournisseur : <strong>{paymentProfile.label}</strong> — méthodes recommandées : {paymentProfile.recommended?.map((m) => ({ carte: "Carte", virement: "Virement SWIFT", lc: "Lettre de Crédit" }[m] || m)).join(", ")}.
             Ceci n'est qu'une recommandation, vous restez libre de choisir n'importe quelle option ci-dessous.
           </p>
         )}
@@ -480,7 +480,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         )}
         {isManual && (
           <p className={styles.actionNote}>
-            ⏳ Cette méthode ne peut pas être vérifiée automatiquement — VIT AUTO confirmera manuellement la réception des fonds avant de sécuriser l'entiercement.
+            <Ico e="⏳" /> Cette méthode ne peut pas être vérifiée automatiquement — VIT AUTO confirmera manuellement la réception des fonds avant de sécuriser l'entiercement.
           </p>
         )}
         <button className={styles.btnPrimary} disabled={loading || !form.method || (isLc && !form.lcReference)} onClick={payAction}>
@@ -518,7 +518,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
 
     return (
       <div className={styles.actionCard}>
-        <h4>⏳ Paiement en cours de vérification</h4>
+        <h4><Ico e="⏳" /> Paiement en cours de vérification</h4>
         <p>
           {role === "client"
             ? "Vous avez déclaré votre paiement. VIT AUTO vérifie la réception réelle des fonds avant de sécuriser l'entiercement — vous serez notifié dès confirmation."
@@ -533,9 +533,9 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         </div>
         {inst?.enabled && (
           <div className={styles.escrowInfo}>
-            <p>Acompte ({inst.depositPercent}%) : <strong>{fmtPrice(inst.depositAmount, tx.payment?.currency)}</strong> — {depositVerified ? "vérifié" : "⏳ en attente de vérification"}</p>
+            <p>Acompte ({inst.depositPercent}%) : <strong>{fmtPrice(inst.depositAmount, tx.payment?.currency)}</strong> — {depositVerified ? "vérifié" : <><Ico e="⏳" /> en attente de vérification</>}</p>
             {depositVerified && (
-              <p>Solde restant : <strong>{fmtPrice(inst.balanceAmount || (tx.payment?.amount - inst.depositAmount), tx.payment?.currency)}</strong> — {balanceDeclared ? (inst.balancePaidAt ? "vérifié" : "⏳ en attente de vérification") : "à déclarer"}</p>
+              <p>Solde restant : <strong>{fmtPrice(inst.balanceAmount || (tx.payment?.amount - inst.depositAmount), tx.payment?.currency)}</strong> — {balanceDeclared ? (inst.balancePaidAt ? "vérifié" : <><Ico e="⏳" /> en attente de vérification</>) : "à déclarer"}</p>
             )}
           </div>
         )}
@@ -589,7 +589,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         <label><span>Notes de livraison (optionnel)</span><textarea rows={2} placeholder="Tout est conforme / Observations…" onChange={(e) => setForm((f) => ({ ...f, deliveryNotes: e.target.value }))} /></label>
         <div className={styles.actionBtns}>
           <button className={styles.btnPrimary} disabled={loading} onClick={() => call(`${base}/deliver`, "PATCH", form)}>
-            📬 Confirmer la réception
+            <Ico e="📬" /> Confirmer la réception
           </button>
         </div>
         <p className={styles.actionNote}>Un problème ? Ouvrez une réclamation dans le bloc « Réclamations » ci-dessous.</p>
@@ -673,8 +673,8 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         <p>Votre note alimente le Trust Score de la plateforme.</p>
         <div className={styles.starPicker}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} className={`${styles.starBtn} ${(form.rating || 0) >= n ? styles.starActive : ""}`}
-              onClick={() => setForm((f) => ({ ...f, rating: n }))}>⭐</button>
+            <button key={n} type="button" aria-label={`${n} étoile${n > 1 ? "s" : ""} sur 5`} className={`${styles.starBtn} ${(form.rating || 0) >= n ? styles.starActive : ""}`}
+              onClick={() => setForm((f) => ({ ...f, rating: n }))}><Ico e="⭐" /></button>
           ))}
         </div>
         <textarea rows={2} placeholder="Commentaire (optionnel)…" onChange={(e) => setForm((f) => ({ ...f, comment: e.target.value }))} className={styles.reviewTextarea} />
@@ -760,7 +760,7 @@ function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
                 <span className={styles.docStatus} style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>
                 {(role === "partner" || role === "admin") && doc.status !== "valide" && (
                   <label style={{ cursor: "pointer", fontSize: ".78rem", color: "#1e3a6e" }}>
-                    📤 {doc.url ? "Remplacer" : "Joindre"}
+                    <Ico e="📤" /> {doc.url ? "Remplacer" : "Joindre"}
                     <input type="file" accept="image/*,application/pdf" style={{ display: "none" }} disabled={loading}
                       onChange={(e) => uploadDocFile(key, e.target.files?.[0])} />
                   </label>
@@ -826,7 +826,7 @@ function ShippingPanel({ shipping, txId, token, canDoLogistics, status, onRefres
         {shipping.estimatedArrival && <div className={styles.shippingRow}><span>Arrivée estimée</span><strong>{fmtDate(shipping.estimatedArrival)}</strong></div>}
         {shipping.currentStatus  && (
           <div className={styles.currentStatus}>
-            <span>📡 Statut actuel</span>
+            <span><Ico e="📡" /> Statut actuel</span>
             <p>{shipping.currentStatus}</p>
           </div>
         )}
@@ -851,7 +851,7 @@ function HistoryPanel({ history }) {
   return (
     <div className={styles.section}>
       <button className={styles.historyToggle} onClick={() => setOpen((o) => !o)}>
-        🕐 Historique ({history.length}) {open ? "▲" : "▼"}
+        <Ico e="🕐" /> Historique ({history.length}) {open ? "▲" : "▼"}
       </button>
       {open && (
         <div className={styles.historyList}>
@@ -922,7 +922,7 @@ export default function IETransactionTracking() {
   if (error || !tx) return (
     <div className={styles.page}>
       <div className={styles.centeredLoad}>
-        <span className={styles.errIcon}>😕</span>
+        <span className={styles.errIcon}><Ico e="😕" /></span>
         <p>{error || "Transaction introuvable."}</p>
         <Link to="/import-export/dashboard" className={styles.btnPrimary}>← Mes transactions</Link>
       </div>
@@ -1050,7 +1050,7 @@ export default function IETransactionTracking() {
                     )}
                   </>
                 ) : (
-                  <span className={styles.inspPending}>⏳ Demandée le {fmtDate(tx.independentInspection.requestedAt)} — En cours d'organisation par VIT AUTO</span>
+                  <span className={styles.inspPending}><Ico e="⏳" /> Demandée le {fmtDate(tx.independentInspection.requestedAt)} — En cours d'organisation par VIT AUTO</span>
                 )}
               </div>
             </div>
@@ -1141,7 +1141,7 @@ export default function IETransactionTracking() {
           {/* Devis estimatif (Import Cost Engine) — avant l'offre finale contractuelle */}
           {!tx.finalOffer?.totalAmount && tx.costEstimate?.available && (
             <div className={styles.sideCard}>
-              <h4>🧮 Devis estimatif</h4>
+              <h4><Ico e="🧮" /> Devis estimatif</h4>
               <div className={styles.finLines}>
                 <div className={styles.finLine}><span>Véhicule</span><strong>{fmtPrice(tx.costEstimate.breakdown.vehiclePrice, tx.costEstimate.currency)}</strong></div>
                 <div className={styles.finLine}><span>Transport intérieur</span><strong>{fmtPrice(tx.costEstimate.breakdown.inlandTransport, tx.costEstimate.currency)}</strong></div>

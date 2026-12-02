@@ -34,7 +34,7 @@ function Assistant({ onChoisir }) {
   );
   return (
     <div className={styles.bloc} style={{ background: "#f8fafc" }}>
-      <h4 className={styles.titre}>🧭 Aide au choix de l'Incoterm</h4>
+      <h4 className={styles.titre}><Ico e="🧭" /> Aide au choix de l'Incoterm</h4>
       <div className={styles.grille}>
         {choix("modeTransport", "Mode de transport", MODES)}
         {s.modeTransport === "maritime" && choix("conteneurise", "Conteneur remis au terminal ?", [[false, "Non — chargé à bord"], [true, "Oui — conteneur"]])}

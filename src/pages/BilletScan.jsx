@@ -93,7 +93,7 @@ export default function BilletScan() {
     <div style={carte}>
       {etat === "encours" && (
         <div style={bloc("#f8fafc", "#e2e8f0")}>
-          <div style={{ fontSize: "2rem" }}>⏳</div>
+          <div style={{ fontSize: "2rem" }}><Ico e="⏳" /></div>
           <p style={{ fontSize: ".9rem", color: "#475569" }}>Vérification du billet…</p>
         </div>
       )}

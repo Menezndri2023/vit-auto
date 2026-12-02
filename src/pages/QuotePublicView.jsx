@@ -98,8 +98,8 @@ export default function QuotePublicView() {
         {quote.incoterm && <span><Ico e="📦" /> Incoterm : <strong>{quote.incoterm}</strong></span>}
         {quote.paymentTerms && <span><Ico e="💳" /> Conditions de paiement : {quote.paymentTerms}</span>}
         {quote.deliveryTime && <span><Ico e="🚢" /> Délai estimé : {quote.deliveryTime}</span>}
-        {quote.portOfLoading && <span>⚓ Port de chargement : {quote.portOfLoading}</span>}
-        {quote.portOfDischarge && <span>⚓ Port de déchargement : {quote.portOfDischarge}</span>}
+        {quote.portOfLoading && <span><Ico e="⚓" /> Port de chargement : {quote.portOfLoading}</span>}
+        {quote.portOfDischarge && <span><Ico e="⚓" /> Port de déchargement : {quote.portOfDischarge}</span>}
         {quote.notes && <span><Ico e="📝" /> {quote.notes}</span>}
       </div>
 

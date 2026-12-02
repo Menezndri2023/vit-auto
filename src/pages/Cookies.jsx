@@ -46,7 +46,7 @@ export default function Cookies() {
           display: "inline-block", background: "rgba(255,77,45,.18)", color: "#ff8060",
           fontSize: "0.72rem", fontWeight: 800, padding: "4px 14px",
           borderRadius: 999, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16,
-        }}>🍪 COOKIES & TRACEURS</span>
+        }}><Ico e="🍪" /> COOKIES & TRACEURS</span>
         <h1 style={{ margin: "0 0 10px", fontSize: "clamp(1.5rem,2.5vw,2rem)", fontWeight: 900 }}>
           Politique Cookies
         </h1>

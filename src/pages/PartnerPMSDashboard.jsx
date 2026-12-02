@@ -1113,7 +1113,7 @@ function PerformanceSection({ token, user }) {
           ].map((b) => (
             <div key={b.label} className={`${styles.badgeCard} ${!b.earned ? styles.badgeLocked : ""}`}>
               {b.earned && <div style={{ background:b.gradient }} className={styles.badgeEarned} />}
-              <span className={styles.badgeIcon}>{b.earned ? b.icon : <Lock size={22} aria-hidden="true" />}</span>
+              <span className={styles.badgeIcon}>{b.earned ? <Ico e={b.icon} /> : <Lock size={22} aria-hidden="true" />}</span>
               <span className={styles.badgeName}>{b.label}</span>
               <span className={styles.badgeDesc}>{b.desc}</span>
             </div>
@@ -1153,7 +1153,7 @@ function PerformanceSection({ token, user }) {
                   const ok = !!c?.verified;
                   return (
                     <div key={key} className={styles.metricCard} style={{ opacity: ok ? 1 : .7 }}>
-                      <div className={styles.metricIcon}>{ok ? <CheckCircle2 size={18} aria-hidden="true" /> : meta.icon}</div>
+                      <div className={styles.metricIcon}>{ok ? <CheckCircle2 size={18} aria-hidden="true" /> : <Ico e={meta.icon} />}</div>
                       <div className={styles.metricValue} style={{ color: ok ? "#059669" : "#94a3b8", fontSize: ".95rem" }}>
                         {ok ? "Validé" : "En attente"}
                       </div>

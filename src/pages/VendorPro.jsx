@@ -179,7 +179,7 @@ function Statistiques({ appel, token }) {
     <>
       <div className={styles.barreAction}>
         <button className={styles.btnPrimaire} onClick={telecharger} disabled={export_.occupe}>
-          {export_.occupe ? "Préparation…" : "⬇ Exporter en tableur (CSV)"}
+          {export_.occupe ? "Préparation…" : <><Ico e="⬇" /> Exporter en tableur (CSV)</>}
         </button>
         {export_.erreur && <span className={styles.erreur}>{export_.erreur}</span>}
       </div>

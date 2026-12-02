@@ -176,7 +176,7 @@ function Detail({ id }) {
         <ol className={styles.frise}>
           {ETAPES.map((e, i) => (
             <li key={e.code} className={i < rang ? styles.fait : i === rang ? styles.encours : styles.avenir}>
-              <span className={styles.pastille}>{i <= rang ? e.icone : ""}</span>
+              <span className={styles.pastille}>{i <= rang ? <Ico e={e.icone} /> : ""}</span>
               <span className={styles.libelle}>{e.libelle}</span>
               {datesParEtape[e.code] && <span className={styles.date}>{fmtDate(datesParEtape[e.code])}</span>}
             </li>

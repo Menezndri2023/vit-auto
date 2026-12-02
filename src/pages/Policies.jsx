@@ -243,7 +243,7 @@ export default function Policies() {
           <Ico e="🔒" /> Confidentialité
         </Link>
         <Link to="/cookies" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🍪 Cookies
+          <Ico e="🍪" /> Cookies
         </Link>
         <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
           <Ico e="✉️" /> Nous contacter

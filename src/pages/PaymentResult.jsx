@@ -98,7 +98,7 @@ export default function PaymentResult() {
           </>
         ) : (
           <>
-            <div style={{ fontSize: "2.8rem", marginBottom: 10 }}>⏳</div>
+            <div style={{ fontSize: "2.8rem", marginBottom: 10 }}><Ico e="⏳" /></div>
             <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>Paiement en cours de traitement</h1>
             <p style={{ color: "#64748b", fontSize: "0.88rem" }}>
               La confirmation prend un peu plus de temps que prévu — vous recevrez une notification dès qu'elle sera traitée.

@@ -1,3 +1,4 @@
+import Ico from "../Icone/Ico";
 import { useEffect, useState } from "react";
 import styles from "./OfflineBanner.module.css";
 
@@ -21,7 +22,7 @@ export default function OfflineBanner() {
 
   return (
     <div className={styles.banner} role="status">
-      📡 Pas de connexion internet — certaines fonctionnalités sont indisponibles.
+      <Ico e="📡" /> Pas de connexion internet — certaines fonctionnalités sont indisponibles.
     </div>
   );
 }

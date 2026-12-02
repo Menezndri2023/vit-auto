@@ -1,3 +1,4 @@
+import Ico from "../../../components/Icone/Ico";
 import { useState } from "react";
 import { fmtDate } from "../shared.jsx";
 import {
@@ -32,7 +33,7 @@ export function OptionsDossierAdmin({ d, id, appel, occupe, prestataires }) {
         {insp.formule && <p className={css.muted}>{FORMULES_INSPECTION[insp.formule]?.libelle} · {insp.prix === 0 ? "incluse dans le pack" : `${insp.prix} USD`}{insp.demandeeLe ? ` · demandée le ${fmtDate(insp.demandeeLe)}` : ""}</p>}
         {insp.statut === "realisee" && (
           <>
-            <p><strong style={{ color: VERDICTS[insp.verdict]?.couleur }}>{VERDICTS[insp.verdict]?.libelle}</strong> — le {fmtDate(insp.realiseeLe)}{insp.lieu ? ` à ${insp.lieu}` : ""}{insp.kilometrage != null ? ` · ${insp.kilometrage.toLocaleString("fr-FR")} km` : ""}{insp.vinConforme === false ? " · ⚠️ VIN non conforme" : ""}</p>
+            <p><strong style={{ color: VERDICTS[insp.verdict]?.couleur }}>{VERDICTS[insp.verdict]?.libelle}</strong> — le {fmtDate(insp.realiseeLe)}{insp.lieu ? ` à ${insp.lieu}` : ""}{insp.kilometrage != null ? ` · ${insp.kilometrage.toLocaleString("fr-FR")} km` : ""}{insp.vinConforme === false ? <> · <Ico e="⚠️" /> VIN non conforme</> : ""}</p>
             <p className={css.muted}>{insp.synthese}</p>
             <ul className={css.historique}>
               {(insp.points || []).map((p) => <li key={p.rubrique}>{RUBRIQUES_INSPECTION.find((r) => r.code === p.rubrique)?.libelle} : <strong>{ETATS_RUBRIQUE[p.etat]}</strong>{p.note ? ` — ${p.note}` : ""}</li>)}

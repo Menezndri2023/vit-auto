@@ -241,7 +241,7 @@ export default function ServiceRequest() {
                         <strong>{r.vehicleInfo || meta.title}</strong>
                         {r.status === "approved" && r.quotedAmountUSD != null && (
                           <div className={styles.premium}>
-                            Devis proposé : {fmtUSD(r.quotedAmountUSD)}{r.isPaid ? " — ✅ Payé" : ""}
+                            Devis proposé : {fmtUSD(r.quotedAmountUSD)}{r.isPaid ? <> — <Ico e="✅" /> Payé</> : ""}
                             {r.isPaid && (
                               <button
                                 type="button"

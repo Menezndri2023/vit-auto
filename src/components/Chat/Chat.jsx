@@ -108,7 +108,7 @@ function ChannelList({ onSelect, onOpenChannel, user }) {
               <div key={c._id} className={styles.channelCard} onClick={() => onSelect(c)}>
                 <div className={styles.channelIcon} style={{ background: meta.color, fontSize: isSupport ? "1.2rem" : "1rem", fontWeight: 700 }}>
                   {isSupport
-                    ? meta.icon
+                    ? <Ico e={meta.icon} />
                     : other?.profilePhoto
                       ? <img src={other.profilePhoto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 8 }} />
                       : initials}

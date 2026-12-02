@@ -162,7 +162,7 @@ function ListingCard({ l }) {
         )}
 
         {l.estimatedDelay && (
-          <div className={styles.cardDelay}>⏱️ {l.estimatedDelay}</div>
+          <div className={styles.cardDelay}><Ico e="⏱️" /> {l.estimatedDelay}</div>
         )}
 
         <div className={styles.cardFooter}>

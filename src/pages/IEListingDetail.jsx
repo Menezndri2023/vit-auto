@@ -249,7 +249,7 @@ function ImportCostCalculator({ listingId, availableIn }) {
 
   return (
     <div className={styles.card}>
-      <div className={styles.sectionHeader}><span>🧮</span><h3>Calculateur du coût total d'importation</h3></div>
+      <div className={styles.sectionHeader}><span><Ico e="🧮" /></span><h3>Calculateur du coût total d'importation</h3></div>
       <p style={{ fontSize: ".85rem", color: "#64748b", margin: "0 0 14px" }}>
         Estimation instantanée — transport, fret, assurance, douanes et livraison inclus. Le montant définitif sera confirmé dans l'offre du fournisseur.
       </p>
@@ -363,7 +363,7 @@ function ReservationModal({ listing, onClose, onSuccess }) {
         <button className={styles.modalClose} onClick={onClose} aria-label="Fermer">✕</button>
 
         <div className={styles.modalHeader}>
-          <span className={styles.modalBadge}>🆓 RÉSERVATION GRATUITE</span>
+          <span className={styles.modalBadge}><Ico e="🆓" /> RÉSERVATION GRATUITE</span>
           <h2>Réserver ce véhicule</h2>
           <p className={styles.modalSub}>{listing.title}</p>
         </div>
@@ -494,7 +494,7 @@ function DirectPurchaseModal({ listing, onClose, onSuccess }) {
         <button className={styles.modalClose} onClick={onClose} aria-label="Fermer">✕</button>
 
         <div className={styles.modalHeader}>
-          <span className={styles.modalBadge}>🛒 ACHAT DIRECT</span>
+          <span className={styles.modalBadge}><Ico e="🛒" /> ACHAT DIRECT</span>
           <h2>Acheter maintenant</h2>
           <p className={styles.modalSub}>{listing.title}</p>
         </div>
@@ -640,7 +640,7 @@ export default function IEListingDetail() {
   if (error || !listing) return (
     <div className={styles.page}>
       <div className={styles.errorWrap}>
-        <span>😕</span>
+        <span><Ico e="😕" /></span>
         <h2>Annonce introuvable</h2>
         <p>{error}</p>
         <Link to="/import-export/listings" className={styles.btnPrimary}>← Retour aux annonces</Link>
@@ -747,7 +747,7 @@ export default function IEListingDetail() {
                 if (!ytMatch) return null;
                 return (
                   <div className={styles.videoWrap}>
-                    <h4>📹 Vidéo du véhicule</h4>
+                    <h4><Ico e="📹" /> Vidéo du véhicule</h4>
                     <div className={styles.videoEmbed}>
                       <iframe
                         src={`https://www.youtube.com/embed/${ytMatch[1]}`}
@@ -817,7 +817,7 @@ export default function IEListingDetail() {
                 )}
                 {listing.estimatedDelay && (
                   <div className={styles.transportItem}>
-                    <span>⏱️</span>
+                    <span><Ico e="⏱️" /></span>
                     <div>
                       <p>Délai d'expédition estimé</p>
                       <strong>{listing.estimatedDelay}</strong>
@@ -858,7 +858,7 @@ export default function IEListingDetail() {
               )}
 
               <div className={styles.transportNote}>
-                <span>ℹ️</span>
+                <span><Ico e="ℹ️" /></span>
                 <p>Les coûts de transport définitifs seront précisés dans l'offre finale du fournisseur après confirmation de votre destination.</p>
               </div>
             </div>
@@ -891,7 +891,7 @@ export default function IEListingDetail() {
               </div>
               <div className={styles.partnerStats}>
                 <div><span><Ico e="👁" /></span><strong>{listing.views || 0}</strong><p>Vues</p></div>
-                <div><span>📩</span><strong>{listing.inquiries || 0}</strong><p>Demandes</p></div>
+                <div><span><Ico e="📩" /></span><strong>{listing.inquiries || 0}</strong><p>Demandes</p></div>
                 <div><span><Ico e="📅" /></span><strong>{fmtDate(listing.createdAt)}</strong><p>Publié le</p></div>
               </div>
             </div>
@@ -916,7 +916,7 @@ export default function IEListingDetail() {
 
             {listing.estimatedDelay && (
               <div className={styles.sideDelay}>
-                <span>⏱️ Délai estimé</span>
+                <span><Ico e="⏱️" /> Délai estimé</span>
                 <strong>{listing.estimatedDelay}</strong>
               </div>
             )}
@@ -935,7 +935,7 @@ export default function IEListingDetail() {
               onClick={handleReserveClick}
               disabled={listing.status !== "approved" || listing.stockQty <= 0}
             >
-              {listing.stockQty <= 0 ? "Épuisé" : "🆓 Réserver gratuitement (négocier)"}
+              {listing.stockQty <= 0 ? "Épuisé" : <><Ico e="🆓" /> Réserver gratuitement (négocier)</>}
             </button>
 
             <p className={styles.reserveNote}>

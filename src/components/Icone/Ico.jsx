@@ -21,6 +21,10 @@ import {
   Users, Wallet, Wrench, Zap, Megaphone, LockOpen, Tag, Pencil, CircleStop, BatteryCharging,
   Thermometer, Wind, Droplet, Armchair, Snowflake, Scale, Coins, Clock, Hourglass, Bell, Link,
   Printer, Download, Upload, Info, Map, Navigation, Building, Baby, Route, BookOpen, Briefcase,
+  Mailbox, Anchor, Cookie, ShoppingCart, Plus, Square, ArrowLeftRight, Radio, Headphones, Wind as Vent,
+  Folder, CircleHelp, Timer, Calculator, BadgePercent, Frown, Plug, UserSearch, Accessibility, Smile,
+  Bike, Waves, Sailboat, Fish, Sprout, CloudSun, ThumbsUp, ThumbsDown, Repeat, Video, Microscope,
+  SquareParking, Minus, Undo2, Image, CalendarClock, Mountain,
 } from "lucide-react";
 
 const OR = "#f59e0b";
@@ -54,6 +58,18 @@ const TABLE = {
   "🧭": [Navigation], "🏛️": [Building], "🏗️": [Building], "📃": [FileText], "📑": [FileText], "🗂️": [ClipboardList],
   "🧑": [UserRound], "💼": [Briefcase], "📘": [BookOpen], "👶": [Baby], "🧑‍🤝‍🧑": [Users], "🛣️": [Route], "🛣": [Route],
   "🟠": [Circle, "#f97316", true], "🔵": [Circle, "#2563eb", true], "💛": [Circle, "#facc15", true],
+  // Ajouts du 2026-12-02 (fin du chantier émojis)
+  "📬": [Mailbox], "👋": [Hand], "📨": [Mail], "📩": [Mail], "✉": [Mail], "⚓": [Anchor], "🛃": [ShieldCheck],
+  "🍪": [Cookie], "🛒": [ShoppingCart], "➕": [Plus], "➖": [Minus], "⬜": [Square], "⬛": [Square, "#0f1b3f", true],
+  "💱": [ArrowLeftRight], "⬇": [Download], "📡": [Radio], "🎧": [Headphones], "🪂": [Vent], "📁": [Folder],
+  "❓": [CircleHelp], "📭": [Inbox], "⏱": [Timer], "🪑": [Armchair], "🧮": [Calculator], "🆓": [BadgePercent],
+  "😕": [Frown], "🔌": [Plug], "🕵️": [UserSearch], "🕵": [UserSearch], "©️": [ScrollText], "🚩": [Flag, ROUGE],
+  "🔞": [Ban, ROUGE], "♿": [Accessibility], "😊": [Smile], "🤔": [CircleHelp], "🏍️": [Bike], "🏍": [Bike],
+  "🏄": [Waves], "🚤": [Sailboat], "🛩️": [Plane], "⛵": [Sailboat], "🔫": [Target], "🤿": [Fish], "🛥️": [Ship],
+  "🌊": [Waves], "🚛": [Truck], "🔰": [Sprout], "🌤️": [CloudSun], "🥳": [PartyPopper], "👍": [ThumbsUp],
+  "👎": [ThumbsDown], "📆": [CalendarDays], "🗓": [CalendarDays], "🔁": [Repeat], "📹": [Video],
+  "🧑‍💼": [Briefcase], "🔬": [Microscope], "🅿️": [SquareParking], "↩️": [Undo2], "🖼️": [Image], "🔜": [CalendarClock],
+  "☎️": [Phone], "🏔️": [Mountain],
   "🧰": [Wrench], "🛞": [Car], "🚙": [Car], "🏎️": [Car], "📤": [Upload], "🛠️": [Wrench], "📌": [MapPin],
 };
 

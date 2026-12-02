@@ -600,7 +600,7 @@ export default function ImporterDashboard() {
                   </div>
                 ) : !user?.isFounder && profile?.status === "pending" ? (
                   <div className={styles.alertBox} style={{ borderColor: "#f59e0b" }}>
-                    <span>⏳</span>
+                    <span><Ico e="⏳" /></span>
                     <div>
                       <strong>Candidature en cours d'examen</strong>
                       <p>Notre équipe examine votre dossier sous 48–72h ouvrables. Vous recevrez une notification.</p>
@@ -647,7 +647,7 @@ export default function ImporterDashboard() {
                 {ieAnalytics.length > 0 && (
                   <div className={styles.recentCard}>
                     <div className={styles.recentHeader}>
-                      <h3>💱 Totaux par devise</h3>
+                      <h3><Ico e="💱" /> Totaux par devise</h3>
                       <button
                         className={styles.btnLink}
                         onClick={async () => {
@@ -780,7 +780,7 @@ export default function ImporterDashboard() {
 
                 {listings.length === 0 ? (
                   <div className={styles.emptyState}>
-                    <span>📢</span>
+                    <span><Ico e="📢" /></span>
                     <p>Aucune annonce publiée pour l'instant.</p>
                     {isVerified && <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>Créer ma première annonce</button>}
                   </div>
@@ -808,7 +808,7 @@ export default function ImporterDashboard() {
                             )}
                           </div>
                           <div className={styles.listingActions}>
-                            <button className={styles.btnGhost} onClick={() => openEditListing(l._id)}>✏️ Modifier</button>
+                            <button className={styles.btnGhost} onClick={() => openEditListing(l._id)}><Ico e="✏️" /> Modifier</button>
                             <button className={styles.btnDanger} onClick={() => deleteListing(l._id)}>Supprimer</button>
                           </div>
                         </div>

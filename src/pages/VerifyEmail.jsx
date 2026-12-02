@@ -62,7 +62,7 @@ const VerifyEmail = () => {
             empilements de styles en ligne légèrement différents. */}
         {status === "loading" && (
           <div className={styles.statut}>
-            <div className={styles.statutIcone}>⏳</div>
+            <div className={styles.statutIcone}><Ico e="⏳" /></div>
             <h1 className={styles.statutTitre}>Vérification en cours…</h1>
             <p className={styles.statutTexte}>Un instant, nous vérifions votre lien.</p>
           </div>

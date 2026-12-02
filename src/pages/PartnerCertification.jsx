@@ -59,7 +59,7 @@ function FileUploader({ label, value, onChange, hint }) {
       <p className={styles.fileLabel}>{label}</p>
       {hint && <p className={styles.fileHint}>{hint}</p>}
       <button type="button" className={styles.fileBtn} onClick={() => ref.current.click()}>
-        {lecture ? "⏳ Préparation du fichier…" : value?.name ? `${value.name}` : "Choisir un fichier"}
+        {lecture ? <><Ico e="⏳" /> Préparation du fichier…</> : value?.name ? `${value.name}` : "Choisir un fichier"}
       </button>
       {erreur && <p role="alert" style={{ color: "#dc2626", fontSize: ".82rem", margin: "6px 0 0" }}>{erreur}</p>}
       <input
@@ -742,7 +742,7 @@ function Level7Form({ data, setData, onSubmit, submitting, approved, cert }) {
 
       {prereqsMet && !approved && (
         <div className={styles.signatureBox}>
-          <p className={styles.signatureTitle}>🖊️ Signature électronique</p>
+          <p className={styles.signatureTitle}><Ico e="🖊️" /> Signature électronique</p>
           <p className={styles.signatureSub}>
             En cliquant "Signer le contrat", vous attestez que toutes les informations fournies
             sont exactes et que vous vous engagez à respecter les conditions ci-dessus.

@@ -14,7 +14,7 @@ const Toast = ({ id, message, type, onRemove }) => {
       <div className={styles.content}>
         {type === "success" && <span><Ico e="✅" /></span>}
         {type === "error" && <span><Ico e="❌" /></span>}
-        {type === "info" && <span>ℹ️</span>}
+        {type === "info" && <span><Ico e="ℹ️" /></span>}
         <p>{message}</p>
       </div>
       <button onClick={() => onRemove(id)} className={styles.close}>×</button>

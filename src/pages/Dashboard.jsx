@@ -313,7 +313,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
                 isDone    ? styles.timelineDotDone   : "",
                 isCurrent ? styles.timelineDotActive : "",
               ].join(" ")}>
-                <span>{isDone ? "✓" : step.icon}</span>
+                <span>{isDone ? "✓" : <Ico e={step.icon} />}</span>
               </div>
               {idx < steps.length - 1 && (
                 <div className={`${styles.timelineLine}${isDone ? ` ${styles.timelineLineDone}` : ""}`} />
@@ -405,7 +405,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
           </div>
           <div className={styles.validationActions}>
             <button className={styles.btnValidate} onClick={() => onValidate("validate")} disabled={validating}>
-              {validating ? "⏳ En cours…" : "Valider — Service effectué"}
+              {validating ? <><Ico e="⏳" /> En cours…</> : "Valider — Service effectué"}
             </button>
             <button className={styles.btnDispute} onClick={onDispute} disabled={validating}>
               <Ico e="⚠" /> Signaler un problème
@@ -587,13 +587,13 @@ function ReviewModal({ booking, token, onClose, onSuccess }) {
                 onClick={() => setCurrent({ wentWell: true })}
                 className={styles.btnGhost}
                 style={current.wentWell === true ? { background: "#10b981", color: "#fff", borderColor: "#10b981" } : undefined}
-              >👍 Oui</button>
+              ><Ico e="👍" /> Oui</button>
               <button
                 type="button"
                 onClick={() => setCurrent({ wentWell: false })}
                 className={styles.btnGhost}
                 style={current.wentWell === false ? { background: "#dc2626", color: "#fff", borderColor: "#dc2626" } : undefined}
-              >👎 Non</button>
+              ><Ico e="👎" /> Non</button>
             </div>
           </div>
         )}
@@ -1027,7 +1027,7 @@ const Dashboard = () => {
         </div>
       ) : displayed.length === 0 ? (
         <div className={styles.emptyCard}>
-          <div className={styles.emptyIcon}>📭</div>
+          <div className={styles.emptyIcon}><Ico e="📭" /></div>
           <h3>{t("dash.noBookings")}</h3>
           <Link to="/catalogue" className={styles.primaryBtn}>{t("dash.book")}</Link>
         </div>
@@ -1085,7 +1085,7 @@ const Dashboard = () => {
       {employmentRequests.length > 0 && (
         <div style={{ marginTop: 32 }}>
           <h2 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0f1b3f", marginBottom: 12 }}>
-            💼 Mes propositions d'embauche
+            <Ico e="💼" /> Mes propositions d'embauche
           </h2>
           <div className={styles.bookingList}>
             {employmentRequests.map((reqm) => {
@@ -1119,7 +1119,7 @@ const Dashboard = () => {
                           if (!r.ok) toastError(r.message);
                         }}
                       >
-                        ⬇️ Récapitulatif PDF
+                        <Ico e="⬇️" /> Récapitulatif PDF
                       </button>
                     )}
                     {reqm.status === "pending" && (
@@ -1452,7 +1452,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           </div>
           {mapsUrl && (
             <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={styles.mapsLink}>
-              🗺️ Voir sur Maps
+              <Ico e="🗺️" /> Voir sur Maps
             </a>
           )}
           {booking.status === "in_progress" && (
@@ -1760,7 +1760,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
                 if (!r.ok) toastErr(r.message);
               }}
             >
-              ⬇️ PDF
+              <Ico e="⬇️" /> PDF
             </button>
           </>
         )}
@@ -1818,7 +1818,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         )}
         {(isCompleted || booking.status === "cancelled") && booking.type === "location" && booking.vehicleId && (
           <Link to={`/booking/${booking.vehicleId}`} className={styles.btnContract}>
-            🔁 Réserver à nouveau
+            <Ico e="🔁" /> Réserver à nouveau
           </Link>
         )}
         {canCancel && booking.type === "location" && !showModify && (
@@ -1828,7 +1828,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         )}
         {canExtend && !showExtend && (
           <button className={styles.btnContract} onClick={() => { setShowExtend(true); setExtendDate(""); setExtendError(null); }}>
-            ➕ Prolonger
+            <Ico e="➕" /> Prolonger
           </button>
         )}
         {canCancel && !confirmCancel && (

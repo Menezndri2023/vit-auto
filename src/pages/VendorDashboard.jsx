@@ -1272,7 +1272,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 </button>
               </div>
               <div style={{ fontSize:".8rem", color:"#9ca3af", padding:"8px 0 0", borderTop:"1px solid #fee2e2" }}>
-                ℹ️ Cette commande reste dans votre historique. VIT AUTO sera informé automatiquement.
+                <Ico e="ℹ️" /> Cette commande reste dans votre historique. VIT AUTO sera informé automatiquement.
               </div>
             </div>
           )}
@@ -1419,7 +1419,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Fallback ─────────────────────────────────────────────────── */}
           {ACTION === "info" && (
             <div className={styles.sectionCard} style={{ background:"#f8fafc" }}>
-              <div className={styles.sectionCardTitle}>ℹ️ Information</div>
+              <div className={styles.sectionCardTitle}><Ico e="ℹ️" /> Information</div>
               <p className={styles.decisionHelp}>Statut actuel : <strong>{bst.label}</strong>. Aucune action requise pour le moment.</p>
             </div>
           )}
@@ -4620,7 +4620,7 @@ export default function VendorDashboard() {
                       {/* Téléchargement authentifié : un simple lien n'envoie pas le jeton (401). */}
                       <button type="button" onClick={() => downloadAuthPdf(`/api/invoices/${inv._id}/pdf`, `facture-${inv.reference || inv._id}.pdf`)}
                         style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", minHeight:40, borderRadius:8, background:"#0f1b3f", color:"#fff", border:"none", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
-                        ⬇️ Télécharger la facture PDF
+                        <Ico e="⬇️" /> Télécharger la facture PDF
                       </button>
                     </div>
                   );
@@ -4657,7 +4657,7 @@ export default function VendorDashboard() {
                     <div className={styles.invoiceDue}>Terminée le {fmtDate(inv.serviceCompletedAt)}</div>
                     <button type="button" onClick={() => downloadAuthPdf(`/api/service-invoices/${inv._id}/pdf`, `recapitulatif-${inv.reference || inv._id}.pdf`)}
                       style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", minHeight:40, borderRadius:8, background:"#0f1b3f", color:"#fff", border:"none", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
-                      ⬇️ Télécharger le récapitulatif PDF
+                      <Ico e="⬇️" /> Télécharger le récapitulatif PDF
                     </button>
                   </div>
                 ))}
@@ -4688,7 +4688,7 @@ export default function VendorDashboard() {
                       </div>
                       <button type="button" onClick={() => downloadAuthPdf(`/api/contracts/${ct._id}/pdf`, `contrat-${ct.booking?.reference || ct._id}.pdf`)}
                         style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
-                        ⬇️ Télécharger le contrat PDF
+                        <Ico e="⬇️" /> Télécharger le contrat PDF
                       </button>
                     </div>
                   );
@@ -4719,7 +4719,7 @@ export default function VendorDashboard() {
                       </div>
                       <button type="button" onClick={() => downloadAuthPdf(doc.pdfUrl, `${doc.key}.pdf`)}
                         style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
-                        ⬇️ Télécharger le PDF
+                        <Ico e="⬇️" /> Télécharger le PDF
                       </button>
                     </div>
                   );

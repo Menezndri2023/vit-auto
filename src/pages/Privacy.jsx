@@ -226,7 +226,7 @@ export default function Privacy() {
           <Ico e="📄" /> Conditions générales d'utilisation
         </Link>
         <Link to="/faq" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          ❓ FAQ
+          <Ico e="❓" /> FAQ
         </Link>
         <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
           <Ico e="✉️" /> Contacter le DPO

@@ -68,7 +68,7 @@ export default function Cart() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1>🛒 Mon panier</h1>
+        <h1><Ico e="🛒" /> Mon panier</h1>
         <p>Réservez plusieurs véhicules en une seule fois — retrait à l'agence, sans options additionnelles.</p>
       </div>
 
@@ -87,7 +87,7 @@ export default function Cart() {
 
       {items.length === 0 ? (
         <div className={styles.empty}>
-          <div className={styles.emptyIcon}>🛒</div>
+          <div className={styles.emptyIcon}><Ico e="🛒" /></div>
           <p>Votre panier est vide.</p>
           <Link to="/catalogue" className={styles.cta}>Explorer le catalogue →</Link>
         </div>

@@ -636,7 +636,7 @@ const ImportExport = () => {
           {/* Services additionnels */}
           <div className={styles.econCard}>
             <div className={styles.econCardHeader}>
-              <span className={styles.econIcon}>🛠️</span>
+              <span className={styles.econIcon}><Ico e="🛠️" /></span>
               <h3>{t("ie.addlServices")}</h3>
             </div>
             <div className={styles.servicesList}>

@@ -2166,7 +2166,7 @@ const VendorSubmit = () => {
             </div>
 
             <div className={styles.submitNotice}>
-              <span>ℹ️</span>
+              <span><Ico e="ℹ️" /></span>
               <p>En publiant, vous acceptez que votre annonce soit examinée par notre équipe. Elle sera visible après validation (sous 24h).</p>
             </div>
           </div>

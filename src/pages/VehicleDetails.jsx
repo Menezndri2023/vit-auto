@@ -381,7 +381,7 @@ export default function VehicleDetails() {
   if (apiLoading || (vehiclesCtx.vehiclesLoading && !vehicle)) {
     return (
       <div className={styles.notFound}>
-        <div className={styles.notFoundIcon} style={{ animation: "none", fontSize: "2rem" }}>⏳</div>
+        <div className={styles.notFoundIcon} style={{ animation: "none", fontSize: "2rem" }}><Ico e="⏳" /></div>
         <h2>{t("vd.loading")}</h2>
       </div>
     );

@@ -192,7 +192,7 @@ export default function ContractPage() {
             <h3 className={styles.partyTitle}><Ico e="👤" /> Client (Locataire / Acheteur)</h3>
             <div className={styles.partyInfo}>
               <span>{contract.client?.firstName} {contract.client?.lastName}</span>
-              {contract.client?.email && <span>✉ {contract.client.email}</span>}
+              {contract.client?.email && <span><Ico e="✉" /> {contract.client.email}</span>}
               {contract.client?.phone && <span><Ico e="📞" /> {contract.client.phone}</span>}
               {contract.client?.idType && (
                 <span className={styles.idChip}>
@@ -205,7 +205,7 @@ export default function ContractPage() {
             <h3 className={styles.partyTitle}><Ico e="🚗" /> VIT AUTO (Plateforme intermédiaire)</h3>
             <div className={styles.partyInfo}>
               <span>VIT AUTO</span>
-              <span>✉ contact@vit-auto.com</span>
+              <span><Ico e="✉" /> contact@vit-auto.com</span>
               <span>Met en relation client et partenaire, sans être partie au contrat de location définitif.</span>
             </div>
           </div>
@@ -213,7 +213,7 @@ export default function ContractPage() {
             <h3 className={styles.partyTitle}><Ico e="🏢" /> Partenaire (Loueur / Vendeur)</h3>
             <div className={styles.partyInfo}>
               <span>{contract.vendor?.name}</span>
-              {contract.vendor?.email && <span>✉ {contract.vendor.email}</span>}
+              {contract.vendor?.email && <span><Ico e="✉" /> {contract.vendor.email}</span>}
               {contract.vendor?.phone && <span><Ico e="📞" /> {contract.vendor.phone}</span>}
             </div>
           </div>
@@ -344,7 +344,7 @@ export default function ContractPage() {
       {/* ── Actions hors impression ── */}
       <div className={styles.pageActions}>
         <button className={styles.btnBack} onClick={() => navigate(-1)}>← Retour</button>
-        <button className={styles.btnPrint} onClick={handlePrint}>🖨️ Imprimer / PDF</button>
+        <button className={styles.btnPrint} onClick={handlePrint}><Ico e="🖨️" /> Imprimer / PDF</button>
       </div>
     </div>
   );

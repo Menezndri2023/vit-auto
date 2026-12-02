@@ -235,7 +235,7 @@ export default function CGV() {
           <Ico e="🔒" /> Politique de confidentialité
         </Link>
         <Link to="/cookies" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
-          🍪 Politique Cookies
+          <Ico e="🍪" /> Politique Cookies
         </Link>
         <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700, fontSize: "0.9rem", textDecoration: "none" }}>
           <Ico e="✉️" /> Nous contacter

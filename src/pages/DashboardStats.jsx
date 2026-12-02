@@ -298,7 +298,7 @@ const DashboardStats = () => {
           </div>
           <div className={styles.kpiSub}>
             <span style={{ color: "#10b981" }}><Ico e="✅" /> {approvedCount} publiés</span>
-            {pendingCount > 0 && <span style={{ color: "#f59e0b" }}> · ⏳ {pendingCount} en attente</span>}
+            {pendingCount > 0 && <span style={{ color: "#f59e0b" }}> · <Ico e="⏳" /> {pendingCount} en attente</span>}
           </div>
         </div>
 
@@ -403,7 +403,7 @@ const DashboardStats = () => {
           </div>
         </div>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}>💸</span>
+          <span className={styles.metricIcon}><Ico e="💸" /></span>
           <div>
             <span className={styles.metricVal}>{fmtDH(avgBasket)}</span>
             <span className={styles.metricLbl}>Panier moyen</span>
@@ -423,7 +423,7 @@ const DashboardStats = () => {
         {isPartner && (
           <>
             <Link to="/vendor/dashboard" className={styles.quickLink}>
-              <span>🗂️</span>
+              <span><Ico e="🗂️" /></span>
               <span>Gérer les commandes</span>
             </Link>
             <Link to="/vendor/publish" className={styles.quickLink}>
@@ -431,7 +431,7 @@ const DashboardStats = () => {
               <span>Mes publications</span>
             </Link>
             <Link to="/vendor" className={styles.quickLink}>
-              <span>➕</span>
+              <span><Ico e="➕" /></span>
               <span>Nouvelle annonce</span>
             </Link>
           </>

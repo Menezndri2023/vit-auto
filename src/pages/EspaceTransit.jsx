@@ -85,7 +85,7 @@ function RapportInspection({ id, dossier, api, onDossier }) {
   };
   return (
     <section className={styles.bloc}>
-      <h2>🛠️ Rapport d'inspection — {FORMULES_INSPECTION[insp.formule]?.libelle || "inspection"}</h2>
+      <h2><Ico e="🛠️" /> Rapport d'inspection — {FORMULES_INSPECTION[insp.formule]?.libelle || "inspection"}</h2>
       <p className={styles.aide}>Vous inspectez pour le compte de l'acheteur, en toute indépendance du vendeur. Joignez aussi le rapport complet et les photos dans « Documents » (Rapport d'inspection avant départ).</p>
       {erreur && <p className={styles.erreur}>{erreur}</p>}
       <form onSubmit={envoyer} style={{ display: "grid", gap: 12 }}>

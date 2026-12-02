@@ -110,7 +110,7 @@ const DriverEmployment = () => {
   if (sent) {
     return (
       <div className={styles.content} style={{ maxWidth: 560, margin: "60px auto", textAlign: "center" }}>
-        <div style={{ fontSize: "3rem", marginBottom: 12 }}>💼</div>
+        <div style={{ fontSize: "3rem", marginBottom: 12 }}><Ico e="💼" /></div>
         <h1 style={{ color: "#0f1b3f" }}>Proposition envoyée !</h1>
         <p style={{ color: "#64748b" }}>
           Votre proposition {contractType.toUpperCase()} pour {driver.firstName} {driver.lastName} est transmise à VIT AUTO pour validation, puis au chauffeur. Vous serez prévenu de sa réponse par notification et e-mail, et vous pouvez la suivre depuis votre tableau de bord.
@@ -137,7 +137,7 @@ const DriverEmployment = () => {
         </div>
       </div>
 
-      <h1 style={{ color: "#0f1b3f", fontSize: "1.3rem", marginBottom: 4 }}>💼 Employer à temps plein</h1>
+      <h1 style={{ color: "#0f1b3f", fontSize: "1.3rem", marginBottom: 4 }}><Ico e="💼" /> Employer à temps plein</h1>
       <p style={{ color: "#64748b", fontSize: "0.9rem", marginBottom: 20 }}>
         Proposez un contrat CDD ou CDI à ce chauffeur — la plateforme transmet votre proposition, la négociation et la
         signature du contrat de travail se font ensuite directement entre vous et le chauffeur.

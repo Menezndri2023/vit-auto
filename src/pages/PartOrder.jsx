@@ -277,7 +277,7 @@ const PartOrder = () => {
       <div className={dbStyles.fieldBlock}>
         <button type="button" onClick={() => setShowMap(true)}
           style={{ background: "#fff", color: "#0f1b3f", border: "1.5px solid #d1d9e8", padding: "10px 16px", borderRadius: 10, cursor: "pointer", fontWeight: 700 }}>
-          🗺️ {position ? "Modifier la position sur la carte" : "Placer mon adresse sur la carte"}
+          <Ico e="🗺️" /> {position ? "Modifier la position sur la carte" : "Placer mon adresse sur la carte"}
         </button>
         {position && <p className={dbStyles.hoursHint}>Position enregistrée ({position.lat.toFixed(4)}, {position.lng.toFixed(4)}).</p>}
         {needsPosition && <p className={dbStyles.hoursHint} style={{ color: "#b45309" }}>Ce vendeur facture la livraison selon la distance : placez votre adresse sur la carte pour connaître le montant.</p>}
