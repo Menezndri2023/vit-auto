@@ -58,5 +58,35 @@ const rendre = async (taille, nom, part) => {
 for (const t of [72, 96, 128, 144, 152, 192, 384, 512]) await rendre(t, `icon-${t}x${t}.png`, 0.8);
 // Icône « maskable » : le symbole tient dans la zone sûre (80 % central).
 await rendre(512, "icon-maskable-512x512.png", 0.62);
+
+// ── Application mobile (Android / iOS) ─────────────────────────────────────
+// Chaque image native existante est redessinée À SA TAILLE ACTUELLE (lue dans
+// l'en-tête PNG) : aucune liste de tailles à tenir à jour ici.
+const tailleDe = (f) => { const b = fs.readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+const svgPlein = (w, h, part, { fond = MARINE, rond = false } = {}) => {
+  // symbole centré, de largeur `part` × le plus petit côté
+  const l = Math.min(w, h) * part, k = l / 236, hs = 100 * k;
+  const fondSvg = fond ? (rond ? `<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 2}" fill="${fond}"/>` : `<rect width="${w}" height="${h}" fill="${fond}"/>`) : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" style="display:block" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${fondSvg}`
+    + `<g transform="translate(${(w - l) / 2} ${(h - hs) / 2}) scale(${k})">${symbole("#ffffff")}</g></svg>`;
+};
+const dessiner = async (fichier, svg, transparent = false) => {
+  const [w, h] = tailleDe(fichier);
+  await page.setViewportSize({ width: w + 64, height: h + 64 });
+  await page.setContent(`<html><body style="margin:0;overflow:hidden;background:transparent">${svg(w, h)}</body></html>`);
+  await page.screenshot({ path: fichier, clip: { x: 0, y: 0, width: w, height: h }, omitBackground: transparent });
+};
+const lister = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).map((f) => path.join(d, String(f))).filter((f) => f.endsWith(".png")) : []);
+let natives = 0;
+for (const f of [...lister(path.join(racine, "android/app/src/main/res")), ...lister(path.join(racine, "ios/App/App/Assets.xcassets")), ...lister(path.join(racine, "resources"))]) {
+  const nom = path.basename(f);
+  if (/splash|Default@/.test(nom)) await dessiner(f, (w, h) => svgPlein(w, h, Math.min(w, h) < 600 ? 0.5 : 0.3));
+  else if (nom === "ic_launcher_foreground.png") await dessiner(f, (w, h) => svgPlein(w, h, 0.9, { fond: null }), true);
+  else if (nom === "ic_launcher_background.png") await dessiner(f, (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" style="display:block" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${MARINE}"/></svg>`);
+  else if (nom === "ic_launcher_round.png") await dessiner(f, (w, h) => svgPlein(w, h, 0.66, { rond: true }), true);
+  else if (/ic_launcher|AppIcon|^icon\.png$/.test(nom)) await dessiner(f, (w, h) => svgPlein(w, h, 0.8));
+  else continue;
+  natives++;
+}
 await navigateur.close();
-console.log("favicon.svg et 9 icônes régénérés.");
+console.log(`favicon.svg, 9 icônes web et ${natives} images de l'application mobile régénérés.`);
