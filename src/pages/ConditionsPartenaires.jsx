@@ -138,7 +138,7 @@ export default function ConditionsPartenaires() {
           <Li><strong>Logistique et transport :</strong> 0 % au lancement — mise en relation gratuite, aucune commission ni frais automatique ; le prix du transport est celui du prestataire</Li>
           <Li><strong>Assurance :</strong> commission négociée directement avec le partenaire assureur (généralement 5–15 %)</Li>
           <Li><strong>Crédit / Leasing :</strong> commission négociée avec la banque ou le courtier (généralement 1–3 % du montant financé)</Li>
-          <Li><strong>Frais de service client :</strong> 0,5 % du montant, au minimum 1,00 $US et au plus 25,00 $US par transaction (à la charge du client)</Li>
+          <Li><strong>Frais de service client :</strong> aucun à ce jour (suspendus depuis le 30 octobre 2026)</Li>
           <Li><strong>Livraison GPS :</strong> 15 DH de base + 3 DH/km, calculée dynamiquement, à la charge du client</Li>
         </ul>
         <p style={{ marginTop: 12 }}>

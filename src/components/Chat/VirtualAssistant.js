@@ -6,11 +6,11 @@ const FAQS = [
   },
   {
     keywords: ["prix", "tarif", "coût", "combien", "fcfa"],
-    answer: "Les tarifs varient selon le véhicule et la durée. Consultez le catalogue pour voir le prix par jour. Des frais de service de 15 DH s'appliquent à chaque réservation.",
+    answer: "Les tarifs varient selon le véhicule et la durée : le prix par jour est affiché sur chaque annonce du catalogue. VIT AUTO ne facture aucun frais de service au client.",
   },
   {
     keywords: ["livraison", "domicile", "livr", "déposer"],
-    answer: "La livraison à domicile est disponible pour toutes les locations. Le GPS de livraison est inclus automatiquement — il suffit de sélectionner « Livraison à domicile » lors de la réservation et de renseigner votre adresse.",
+    answer: "Quand le partenaire la propose, choisissez « Livraison à domicile » lors de la réservation et indiquez votre adresse ou partagez votre position : les frais sont calculés automatiquement selon la distance. Le retrait en agence reste gratuit.",
   },
   {
     keywords: ["annuler", "annulation", "cancel"],
@@ -18,7 +18,7 @@ const FAQS = [
   },
   {
     keywords: ["paiement", "payer", "orange", "wave", "mtn", "moov", "carte"],
-    answer: "VIT AUTO accepte les paiements par **Orange Money**, **Wave**, **MTN Mobile Money**, **Moov Money**, carte bancaire et PayPal. Le paiement se fait à l'étape 3 de la réservation.",
+    answer: "Vous payez **directement le partenaire**, par les moyens qu'il accepte (espèces, carte, virement…), indiqués sur l'annonce et dans votre réservation. VIT AUTO n'encaisse pas le paiement à sa place.",
   },
   {
     keywords: ["partenaire", "vendeur", "publier", "annonce", "vendre"],
@@ -30,7 +30,7 @@ const FAQS = [
   },
   {
     keywords: ["essai", "tester", "test", "essayer"],
-    answer: "Pour demander un essai d'un véhicule à vendre, cliquez sur « Essai » dans la fiche véhicule. Vous choisissez une date et heure de rendez-vous. Des frais de service de 15 DH s'appliquent.",
+    answer: "Pour demander un essai d'un véhicule à vendre, cliquez sur « Essai » dans la fiche véhicule et choisissez une date et une heure de rendez-vous. La demande est gratuite.",
   },
   {
     keywords: ["leasing", "crédit", "mensualité", "financement"],
@@ -38,15 +38,15 @@ const FAQS = [
   },
   {
     keywords: ["chauffeur", "driver", "conducteur"],
-    answer: "VIT AUTO propose des chauffeurs privés professionnels. Ajoutez l'option « Chauffeur privé » lors de votre réservation, ou consultez la section Chauffeurs dans le catalogue.",
+    answer: "VIT AUTO propose des chauffeurs privés professionnels : consultez la rubrique **Chauffeurs** du catalogue et réservez directement le chauffeur de votre choix.",
   },
   {
     keywords: ["gps", "navigation", "position", "localisation"],
-    answer: "Le GPS est inclus automatiquement pour toute livraison à domicile. Il permet au partenaire de vous localiser précisément. Pour les autres types de location, vous pouvez ajouter l'option GPS.",
+    answer: "Pour une livraison à domicile, votre position sert à calculer les frais et à guider le partenaire jusqu'à vous. Elle n'est utilisée que pour cette réservation, avec votre accord.",
   },
   {
     keywords: ["assurance", "accident", "garantie"],
-    answer: "VIT AUTO propose une prime d'assurance optionnelle (250 DH/jour) qui couvre les dommages accidentels. Vous pouvez l'ajouter lors de la réservation.",
+    answer: "Vérifiez auprès du partenaire la couverture d'assurance du véhicule loué. Pour une assurance complémentaire, faites une demande depuis la page **Services** : notre équipe vous oriente vers une solution adaptée.",
   },
   {
     keywords: ["contrat", "document", "accord"],

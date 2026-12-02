@@ -152,7 +152,7 @@ export default function Partenaires() {
           {t("part.founderDesc")}
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px,1fr))", gap: 16, marginBottom: 28 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px,1fr))", gap: 16, marginBottom: 28 }}>
           {FONDATEUR.map((item) => (
             <div key={item.cle} style={{
               background: "#fff", border: "1px solid #fde68a", borderRadius: 14,
@@ -204,7 +204,7 @@ export default function Partenaires() {
         {t("part.whySub")}
       </p>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px,1fr))", gap: 20, marginBottom: 56 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px,1fr))", gap: 20, marginBottom: 56 }}>
         {AVANTAGES.map((a) => (
           <BenefitCard key={a.cle} icon={a.icon} title={t(`part.${a.cle}.title`)} desc={t(`part.${a.cle}.desc`)} />
         ))}
@@ -217,7 +217,7 @@ export default function Partenaires() {
         <h2 style={{ margin: "0 0 28px", fontSize: "1.3rem", fontWeight: 900, color: "#0f1b3f" }}>
           {t("part.whoTitle")}
         </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px,1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px,1fr))", gap: 16 }}>
           {PROFILS.map((profil) => (
             <div key={profil.cle} style={{
               background: "#fff", borderRadius: 14, padding: "22px 20px",
@@ -271,7 +271,7 @@ export default function Partenaires() {
               <div style={{ fontSize: "1.5rem", marginBottom: 10 }}><Ico e={c.icon} /></div>
               <div style={{ fontWeight: 800, fontSize: "1rem", marginBottom: 12 }}>{t(`part.c.${c.cle}`)}</div>
               <div style={{
-                display: "flex", justifyContent: "space-between",
+                display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "2px 8px",
                 background: "rgba(255,215,0,.15)", borderRadius: 8, padding: "6px 10px",
               }}>
                 <span style={{ color: "#ffd700", fontSize: "0.82rem", fontWeight: 700 }}>{t("part.standard")}</span>
@@ -320,7 +320,7 @@ export default function Partenaires() {
             {t("part.hubDesc")}
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 16 }}>
-            {["🎯 Lead Management","📄 Quotation Builder","🏪 Showroom","📊 Analytics","⭐ Trust Score"].map((f) => (
+            {["part.hubF1", "part.hubF2", "part.hubF3", "part.hubF4", "part.hubF5"].map((cle) => t(cle)).map((f) => (
               <span key={f} style={{
                 background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.8)",
                 fontSize: "0.75rem", fontWeight: 600, padding: "4px 10px",

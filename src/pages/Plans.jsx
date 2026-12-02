@@ -28,7 +28,7 @@ const FALLBACK_PRICING = {
     entreprise:  { location: 0.10, vente: 0.02, import_export: 0.03, chauffeur: 0.10, activite: 0.10, piece: 0.05, piece_import: 0.05 },
     particulier: { location: 0.10, vente: 0.02, import_export: 0.03, chauffeur: 0.10, activite: 0.10, piece: 0.05, piece_import: 0.05 },
   },
-  serviceFee: { minUSD: 1, percent: 0.005, maxUSD: 25 },
+  serviceFee: { actif: false, minUSD: 1, percent: 0.005, maxUSD: 25 },
   subscriptions: {
     individuel_plus: { priceUSD: 9.99 },
     business:         { priceUSD: 19.99 },
@@ -71,7 +71,7 @@ export default function Plans() {
   useEffect(() => {
     if (secteurDuCompte && !secteurChoisi) setSecteur(secteurDuCompte);
   }, [secteurDuCompte, secteurChoisi]);
-  const { fmtUSD, currentCurrency } = useCurrency();
+  const { fmtUSD, fmtFromMAD, currentCurrency } = useCurrency();
   const navigate = useNavigate();
   const [activating,  setActivating]  = useState(null);
   const [successMsg,  setSuccessMsg]  = useState("");
@@ -490,31 +490,33 @@ export default function Plans() {
                 </div>
               </div>
             ))}
-            {/* Frais service */}
-            <div className={styles.commRow}>
+            {/* Frais de service client : SUSPENDUS depuis le 2026-10-30
+                (server/config/defaultPricingConfig.js, actif: false). La ligne
+                ne s'affiche que s'ils sont réactivés. */}
+            {sf.actif === true && <div className={styles.commRow}>
               <div className={styles.commCell}>
                 <span style={{ color: "#1e3a6e", fontWeight: 700 }}>{t("plans.comm.clientFee")}</span>
               </div>
               <div className={`${styles.commCell} ${styles.commCellActive}`} style={{ gridColumn: `span ${afficherFondateur ? 2 : 1}`, fontSize: "0.82rem", color: "#64748b" }}>
                 {t("plans.comm.feeFormula", { min: fmtUSD(sf.minUSD), pct: sf.percent * 100, max: fmtUSD(sf.maxUSD) })}
               </div>
-            </div>
+            </div>}
           </div>
 
           {/* Exemples calcul */}
           <div className={styles.commExamples}>
             <div className={styles.commExample}>
               <span style={{ color: "#1e3a6e" }}><Ico e="📊" /></span>
-              <span>{t("plans.ex.rental", { loue: fmtUSD(50), net: fmtUSD(50 * (1 - std.location) - 1), taux: pct(std.location) })}</span>
+              <span>{t("plans.ex.rental", { loue: fmtFromMAD(500), comm: fmtFromMAD(500 * std.location), taux: pct(std.location) })}</span>
             </div>
             <div className={styles.commExample}>
               <span style={{ color: "#10b981" }}><Ico e="📊" /></span>
-              <span>{t("plans.ex.sale", { prix: fmtUSD(10000), net: fmtUSD(10000 * (1 - std.vente) - 25), taux: pct(std.vente) })}</span>
+              <span>{t("plans.ex.sale", { prix: fmtFromMAD(100000), comm: fmtFromMAD(100000 * std.vente), taux: pct(std.vente) })}</span>
             </div>
             {afficherFondateur && (
               <div className={styles.commExample}>
                 <span style={{ color: "#f59e0b" }}><Ico e="👑" /></span>
-                <span>{t("plans.ex.founder", { loue: fmtUSD(50), net: fmtUSD(50 * (1 - (fp.entreprise?.location ?? std.location)) - 1), taux: pct(fp.entreprise?.location) })}</span>
+                <span>{t("plans.ex.founder", { loue: fmtFromMAD(500), comm: fmtFromMAD(500 * (fp.entreprise?.location ?? std.location)), taux: pct(fp.entreprise?.location) })}</span>
               </div>
             )}
           </div>

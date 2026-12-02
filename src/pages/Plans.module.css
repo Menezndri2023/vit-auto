@@ -139,6 +139,14 @@
   gap: 20px;
   align-items: stretch;
 }
+/* Un plan seul sur la dernière ligne (5 plans sur 4 colonnes : « Entreprise »)
+   est centré, à la largeur d'une colonne, au lieu de rester collé à gauche. */
+@media (min-width: 1101px) {
+  .plansGrid > :last-child:nth-child(4n + 1) { grid-column: 2 / span 2; justify-self: center; width: calc((100% - 20px) / 2); }
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+  .plansGrid > :last-child:nth-child(2n + 1) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 20px) / 2); }
+}
 
 .planCard {
   background: #fff;
@@ -551,7 +559,7 @@
   .plansSection, .commSection, .howSection { padding: 48px 20px; }
   .plansGrid { grid-template-columns: 1fr; max-width: 440px; margin: 0 auto; }
   .commTable { overflow-x: auto; }
-  .commRow { min-width: calc(220px + var(--comm-cols, 2) * 170px); }
+  .commRow { min-width: calc(160px + var(--comm-cols, 2) * 150px); }
   .howGrid { grid-template-columns: 1fr 1fr; gap: 14px; }
   .finalInner { padding: 40px 24px; border-radius: 18px; }
   .finalBtns { flex-direction: column; width: 100%; }
