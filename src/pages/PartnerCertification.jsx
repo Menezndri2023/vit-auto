@@ -44,7 +44,7 @@ const REGISTRATION_TYPES = [
   { value: "other",            label: "Autre équivalent" },
 ];
 
-const PAYMENT_METHODS_LIST = ["Virement SWIFT", "L/C (Lettre de Crédit)", "Western Union", "PayPal Pro", "Escrow", "CAD", "Crypto"];
+const PAYMENT_METHODS_LIST = ["Virement SWIFT", "L/C (Lettre de Crédit)", "Western Union", "PayPal Pro", "CAD", "Crypto"];
 const ACTIVITY_TYPES_LIST  = ["Import", "Export", "Transit", "Courtage", "Pièces détachées", "Location", "Vente"];
 const VEHICLE_CATS_LIST    = ["Berline", "SUV", "Pickup", "4x4", "Camion", "Bus", "Utilitaire", "Moto", "Luxe"];
 const EXPORT_COUNTRIES     = ["France", "Côte d'Ivoire", "Sénégal", "Mali", "Burkina Faso", "Cameroun", "Maroc", "Algérie", "Tunisie", "Bénin", "Togo", "Guinée", "Congo", "Gabon", "Autre"];

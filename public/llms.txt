@@ -1,0 +1,40 @@
+# VIT AUTO
+
+> VIT AUTO (vit-auto.com) est une plateforme automobile marocaine de mise en relation : location de voitures, vente de véhicules neufs et d'occasion, chauffeurs privés, activités et loisirs, pièces détachées, et import de véhicules au Maroc depuis la Chine, Dubaï (Émirats arabes unis) ou l'Europe. Le client règle directement le partenaire ; VIT AUTO n'encaisse pas de paiement pour le compte des partenaires.
+
+Faits essentiels :
+
+- Pays : le Maroc d'abord, aussi la France ; exportateurs partenaires en Chine, aux Émirats arabes unis et en Europe.
+- Langues : français, anglais, arabe, espagnol, chinois. Prix affichés dans la devise du visiteur.
+- Paiement : direct au partenaire (espèces, carte, virement… selon le partenaire). VIT AUTO ne détient jamais les fonds des clients.
+- Contrat : chaque réservation génère un contrat signé en ligne, horodaté et téléchargeable.
+- Partenaires vérifiés : identité et documents d'entreprise contrôlés par VIT AUTO.
+- Assistance : 7 jours sur 7, 24 h/24 — contact@vit-auto.com.
+- Éditeur : VIT GLOBAL TECHNOLOGIES GROUP SARLAU, Casablanca, Maroc.
+
+## Pour les clients
+
+- [Catalogue de véhicules](https://vit-auto.com/catalogue) : location, vente, chauffeurs
+- [Import-export de véhicules](https://vit-auto.com/import-export) : import au Maroc depuis la Chine, Dubaï ou l'Europe, avec des exportateurs, inspecteurs, transporteurs et transitaires
+- [Services](https://vit-auto.com/services) : location courte et longue durée, livraison GPS, chauffeur privé, leasing, assurance sur demande
+- [Pourquoi VIT AUTO](https://vit-auto.com/pourquoi)
+- [Questions fréquentes](https://vit-auto.com/faq)
+- [Centre d'aide](https://vit-auto.com/help)
+
+## Pour les professionnels (agences, concessionnaires, chauffeurs, loueurs de loisirs, vendeurs de pièces)
+
+- [Devenir partenaire](https://vit-auto.com/partenaires) : inscription et publication gratuites ; programme Partenaire Fondateur, outils pro offerts pendant 12 mois
+- [Tarifs et commissions](https://vit-auto.com/plans) : une seule grille pour tous les partenaires — location 10 %, vente de véhicules 2 % (importés ou exportés compris), pièces détachées 5 %, chauffeurs 10 %, activités et loisirs 10 %, logistique 0 % au lancement. Une seule commission par transaction, facturée à part ; aucun frais d'inscription ni de publication.
+
+## Informations légales
+
+- [Mentions légales](https://vit-auto.com/mentions-legales)
+- [Conditions générales d'utilisation](https://vit-auto.com/cgu)
+- [Conditions générales de vente](https://vit-auto.com/cgv)
+- [Conditions partenaires](https://vit-auto.com/conditions-partenaires)
+- [Confidentialité](https://vit-auto.com/privacy)
+
+## Optional
+
+- [Plan du site](https://vit-auto.com/sitemap.xml)
+- English: https://vit-auto.com/en · العربية: https://vit-auto.com/ar · Español: https://vit-auto.com/es · 中文: https://vit-auto.com/zh

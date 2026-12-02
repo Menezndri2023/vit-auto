@@ -34,7 +34,7 @@ export default {
   "ie.budget":      { fr: "Budget estimé (€)", en: "Estimated budget (€)", ar: "الميزانية التقديرية (يورو)", es: "Presupuesto estimado (€)", zh: "预算估计（欧元）" },
   "ie.makeModel":   { fr: "Marque & modèle recherché", en: "Make & model wanted", ar: "العلامة والطراز المطلوبان", es: "Marca y modelo buscados", zh: "目标品牌与车型" },
   "ie.message":     { fr: "Message / précisions", en: "Message / details", ar: "رسالة / تفاصيل", es: "Mensaje / detalles", zh: "留言 / 补充说明" },
-  "ie.countryPh":   { fr: "Côte d'Ivoire, Sénégal…", en: "Côte d'Ivoire, Senegal…", ar: "كوت ديفوار، السنغال…", es: "Costa de Marfil, Senegal…", zh: "科特迪瓦、塞内加尔……" },
+  "ie.countryPh":   { fr: "Maroc, France…", en: "Morocco, France…", ar: "المغرب، فرنسا…", es: "Marruecos, Francia…", zh: "摩洛哥、法国…" },
   "ie.needPh":      { fr: "Décrivez votre besoin en détail…", en: "Describe what you need in detail…", ar: "صِف حاجتك بالتفصيل…", es: "Describe tu necesidad en detalle…", zh: "请详细描述您的需求……" },
   "ie.customReq":   { fr: "Demande personnalisée", en: "Custom request", ar: "طلب مخصص", es: "Solicitud personalizada", zh: "定制申请" },
 
@@ -47,7 +47,7 @@ export default {
     zh: "从中国、迪拜或欧洲将车辆进口到摩洛哥：出口商、验车机构、承运商与货代均经核验，VIT AUTO 全程跟进。",
   },
   "ie.h1a":     { fr: "La passerelle automobile", en: "The automotive gateway", ar: "الجسر الدولي للسيارات", es: "La pasarela automotriz", zh: "汽车桥梁" },
-  "ie.h1b":     { fr: "entre l'Afrique, l'Europe,", en: "between Africa, Europe,", ar: "بين إفريقيا وأوروبا", es: "entre África, Europa,", zh: "连接非洲、欧洲、" },
+  "ie.h1b":     { fr: "entre le Maroc, l'Europe,", en: "linking Morocco with Europe,", ar: "بين المغرب وأوروبا", es: "entre Marruecos, Europa,", zh: "连接摩洛哥与欧洲、" },
   "ie.h1c":     { fr: "l'Asie & le Moyen-Orient", en: "Asia & the Middle East", ar: "وآسيا والشرق الأوسط", es: "Asia y Oriente Medio", zh: "亚洲与中东" },
   "ie.heroDesc": {
     fr: "Importez au Maroc un véhicule de Chine, de Dubaï ou d'Europe, ou exportez depuis votre pays. VIT AUTO vous met en relation avec des professionnels vérifiés — recherche, inspection, transport, dédouanement — et suit chaque étape.",
@@ -68,7 +68,7 @@ export default {
   "ie.onQuote":     { fr: "Sur devis", en: "On quotation", ar: "حسب عرض السعر", es: "Bajo presupuesto", zh: "按需报价" },
   "ie.partsTag":    { fr: "NOUVELLE ACTIVITÉ", en: "NEW ACTIVITY", ar: "نشاط جديد", es: "NUEVA ACTIVIDAD", zh: "新增业务" },
   "ie.partsTitle":  { fr: "Pièces détachées internationales", en: "International spare parts", ar: "قطع غيار دولية", es: "Repuestos internacionales", zh: "国际零配件" },
-  "ie.partsDesc":   { fr: "Importation depuis la Chine, Dubaï et l'Europe. Distribution en Afrique de l'Ouest et au Maghreb. Moteurs, carrosserie, pneumatiques, batteries, accessoires.", en: "Imported from China, Dubai and Europe. Distributed across West Africa and the Maghreb. Engines, bodywork, tyres, batteries, accessories.", ar: "استيراد من الصين ودبي وأوروبا، وتوزيع في غرب إفريقيا والمغرب العربي. محركات وهياكل وإطارات وبطاريات وإكسسوارات.", es: "Importación desde China, Dubái y Europa. Distribución en África Occidental y el Magreb. Motores, carrocería, neumáticos, baterías, accesorios.", zh: "自中国、迪拜与欧洲进口，在西非与马格里布地区分销。发动机、车身件、轮胎、电池、配件。" },
+  "ie.partsDesc":   { fr: "Importation depuis la Chine, Dubaï et l'Europe. Livraison partout au Maroc. Moteurs, carrosserie, pneumatiques, batteries, accessoires.", en: "Imported from China, Dubai and Europe. Delivered anywhere in Morocco. Engines, bodywork, tyres, batteries, accessories.", ar: "استيراد من الصين ودبي وأوروبا، والتوصيل إلى جميع أنحاء المغرب. محركات وهياكل وإطارات وبطاريات وإكسسوارات.", es: "Importación desde China, Dubái y Europa. Entrega en todo Marruecos. Motores, carrocería, neumáticos, baterías, accesorios.", zh: "自中国、迪拜与欧洲进口，可配送至摩洛哥全境。发动机、车身件、轮胎、电池、配件。" },
   "ie.ecoTag":      { fr: "ÉCOSYSTÈME", en: "ECOSYSTEM", ar: "المنظومة", es: "ECOSISTEMA", zh: "生态体系" },
   "ie.ecoTitle":    { fr: "Nos partenaires stratégiques", en: "Our strategic partners", ar: "شركاؤنا الاستراتيجيون", es: "Nuestros socios estratégicos", zh: "我们的战略伙伴" },
   "ie.ecoSub":      { fr: "Un réseau solide pour garantir chaque étape de votre transaction internationale.", en: "A solid network securing every step of your international transaction.", ar: "شبكة متينة تضمن كل خطوة في معاملتك الدولية.", es: "Una red sólida para garantizar cada etapa de tu transacción internacional.", zh: "稳固的网络，为您跨境交易的每一步保驾护航。" },
@@ -192,7 +192,7 @@ export default {
   "ie.step2d":      { fr: "Notre équipe localise le véhicule dans le pays source.", en: "Our team locates the vehicle in the source country.", ar: "يحدّد فريقنا موقع المركبة في بلد المصدر.", es: "Nuestro equipo localiza el vehículo en el país de origen.", zh: "我们的团队在来源国锁定车辆。" },
   "ie.step3":       { fr: "Inspection", en: "Inspection", ar: "الفحص", es: "Inspección", zh: "检验" },
   "ie.step3d":      { fr: "Vérification technique par un expert partenaire sur place.", en: "Technical check by a partner expert on site.", ar: "فحص فني على يد خبير شريك في الموقع.", es: "Verificación técnica por un experto asociado in situ.", zh: "由当地合作专家进行技术检查。" },
-  "ie.step4":       { fr: "Paiement sécurisé", en: "Secure payment", ar: "دفع آمن", es: "Pago seguro", zh: "安全支付" },
+  "ie.step4":       { fr: "Règlement direct au vendeur", en: "Direct payment to the seller", ar: "الدفع مباشرة للبائع", es: "Pago directo al vendedor", zh: "直接付款给卖家" },
   "ie.step4d":      { fr: "Transaction protégée sur la plateforme VIT AUTO.", en: "Transaction protected on the VIT AUTO platform.", ar: "معاملة محمية على منصة VIT AUTO.", es: "Transacción protegida en la plataforma VIT AUTO.", zh: "交易在 VIT AUTO 平台受保护。" },
   "ie.step5":       { fr: "Transport international", en: "International shipping", ar: "النقل الدولي", es: "Transporte internacional", zh: "国际运输" },
   "ie.step5d":      { fr: "Coordination avec nos transitaires partenaires.", en: "Coordinated with our partner freight forwarders.", ar: "بالتنسيق مع وكلاء الشحن الشركاء.", es: "Coordinación con nuestros transitarios asociados.", zh: "与合作货运代理协调。" },
@@ -214,7 +214,7 @@ export default {
   "ie.svc.deliveryCoord": { fr: "Coordination livraison", en: "Delivery coordination", ar: "تنسيق التسليم", es: "Coordinación de entrega", zh: "交付协调" },
   "ie.svc.concierge": { fr: "Conciergerie 24h/7j", en: "24/7 concierge", ar: "خدمة كونسيرج ٢٤/٧", es: "Conserjería 24/7", zh: "7×24 礼宾服务" },
   "ie.svc.financeIns": { fr: "Financement & assurance", en: "Financing & insurance", ar: "تمويل وتأمين", es: "Financiación y seguro", zh: "融资与保险" },
-  "ie.svc.satisfaction": { fr: "Garantie satisfaction", en: "Satisfaction guarantee", ar: "ضمان الرضا", es: "Garantía de satisfacción", zh: "满意保证" },
+  "ie.svc.satisfaction": { fr: "Suivi personnalisé jusqu'à la livraison", en: "Personal follow-up until delivery", ar: "متابعة شخصية حتى التسليم", es: "Seguimiento personalizado hasta la entrega", zh: "专人跟进直至交付" },
 
   // ─── Modèle économique ────────────────────────────────────────────────────
   "ie.feesTag":     { fr: "TARIFICATION", en: "PRICING", ar: "التسعير", es: "TARIFAS", zh: "收费" },

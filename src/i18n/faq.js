@@ -100,11 +100,11 @@ export default {
   },
   "faq.payment.4.q": { fr: "Quand suis-je débité ?", en: "When am I charged?", ar: "متى يتم الخصم مني؟", es: "¿Cuándo se me cobra?", zh: "何时扣款？" },
   "faq.payment.4.a": {
-    fr: "Vous êtes débité lors de la confirmation de la réservation. En cas d'annulation dans les conditions prévues, un remboursement est initié sous 5 à 7 jours ouvrés.",
-    en: "You are charged when the booking is confirmed. If you cancel within the agreed terms, a refund is initiated within 5 to 7 business days.",
-    ar: "يتم الخصم عند تأكيد الحجز. وفي حال الإلغاء وفق الشروط المتفق عليها، يُباشَر الاسترداد خلال ٥ إلى ٧ أيام عمل.",
-    es: "Se te cobra al confirmar la reserva. En caso de cancelación según las condiciones previstas, el reembolso se inicia en 5 a 7 días hábiles.",
-    zh: "预订确认时扣款。若按约定条件取消，将在 5 至 7 个工作日内启动退款。",
+    fr: "Vous ne payez rien à VIT AUTO pour réserver : vous réglez directement le partenaire, au moment et par les moyens indiqués dans votre réservation. En cas d'annulation, un éventuel remboursement se règle avec le partenaire, selon les conditions affichées sur l'annonce.",
+    en: "You pay nothing to VIT AUTO to book: you pay the partner directly, at the time and by the methods shown in your booking. If you cancel, any refund is settled with the partner, under the terms shown on the listing.",
+    ar: "لا تدفع أي شيء لـ VIT AUTO عند الحجز: تدفع للشريك مباشرة، في الوقت وبالوسائل المبيّنة في حجزك. عند الإلغاء، تتم تسوية أي استرداد مع الشريك وفق الشروط المعروضة في الإعلان.",
+    es: "No pagas nada a VIT AUTO para reservar: pagas directamente al socio, en el momento y por los medios indicados en tu reserva. Si cancelas, el posible reembolso se acuerda con el socio, según las condiciones indicadas en el anuncio.",
+    zh: "预订时您无需向 VIT AUTO 支付任何费用：您按预订中注明的时间和方式直接向合作伙伴付款。如取消预订，任何退款均按车辆页面上显示的条件与合作伙伴协商处理。",
   },
 
   // ─── Livraison ────────────────────────────────────────────────────────────
@@ -163,11 +163,11 @@ export default {
 
   "faq.partners.3.q": { fr: "Comment sont versés mes revenus ?", en: "How are my earnings paid out?", ar: "كيف تُدفع أرباحي؟", es: "¿Cómo se abonan mis ingresos?", zh: "我的收入如何结算？" },
   "faq.partners.3.a": {
-    fr: "Après chaque réservation confirmée et terminée, le montant net (prix − commission − frais de service) est versé via la méthode de paiement renseignée dans votre profil.",
-    en: "After each confirmed and completed booking, the net amount (price − commission − service fee) is paid out through the payment method set in your profile.",
-    ar: "بعد كل حجز مؤكد ومكتمل، يُحوَّل المبلغ الصافي (السعر − العمولة − رسوم الخدمة) عبر وسيلة الدفع المسجّلة في ملفك.",
-    es: "Tras cada reserva confirmada y finalizada, el importe neto (precio − comisión − gastos de servicio) se abona mediante el método de pago indicado en tu perfil.",
-    zh: "每笔预订确认并完成后，净额（价格 − 佣金 − 服务费）将通过您在个人资料中设置的收款方式支付。",
+    fr: "Vos clients vous paient directement, par les moyens que vous acceptez : VIT AUTO ne détient jamais votre argent et ne fait aucun reversement. La commission VIT AUTO vous est facturée séparément, pour les transactions conclues sur la plateforme.",
+    en: "Your customers pay you directly, by the methods you accept: VIT AUTO never holds your money and makes no payouts. The VIT AUTO commission is invoiced to you separately, for transactions concluded on the platform.",
+    ar: "يدفع لكم عملاؤكم مباشرة بالوسائل التي تقبلونها: لا تحتفظ VIT AUTO بأموالكم أبداً ولا تقوم بأي تحويل. تُفوتَر لكم عمولة VIT AUTO بشكل منفصل، عن المعاملات المبرمة عبر المنصة.",
+    es: "Tus clientes te pagan directamente, por los medios que aceptas: VIT AUTO nunca retiene tu dinero ni realiza transferencias. La comisión de VIT AUTO se te factura por separado, por las transacciones cerradas en la plataforma.",
+    zh: "客户通过您接受的方式直接向您付款：VIT AUTO 从不持有您的资金，也不进行任何转账。VIT AUTO 的佣金针对平台上达成的交易另行向您开具发票。",
   },
   "faq.partners.4.q": { fr: "Puis-je publier depuis l'étranger ?", en: "Can I publish from abroad?", ar: "هل يمكنني النشر من الخارج؟", es: "¿Puedo publicar desde el extranjero?", zh: "可以从国外发布吗？" },
   "faq.partners.4.a": {

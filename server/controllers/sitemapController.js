@@ -21,6 +21,8 @@
 import Vehicle from "../models/Vehicle.js";
 import ImportExportListing from "../models/ImportExportListing.js";
 import PartnerShowroom from "../models/PartnerShowroom.js";
+import Activity from "../models/Activity.js";
+import SparePart from "../models/SparePart.js";
 import User from "../models/User.js";
 import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
 import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
@@ -59,6 +61,11 @@ export const PAGES_STATIQUES = [
   { loc: "/privacy",                changefreq: "yearly",  priority: "0.2" },
   { loc: "/cgu",                    changefreq: "yearly",  priority: "0.2" },
   { loc: "/mentions-legales",       changefreq: "yearly",  priority: "0.2" },
+  // Ajoutées au lancement (2026-12-02) : elles existaient sans être annoncées.
+  { loc: "/cgv",                    changefreq: "yearly",  priority: "0.2" },
+  { loc: "/cookies",                changefreq: "yearly",  priority: "0.2" },
+  { loc: "/conditions-partenaires", changefreq: "yearly",  priority: "0.3" },
+  { loc: "/politiques",             changefreq: "yearly",  priority: "0.3" },
 ];
 
 // Repris de src/constants/citySlug.js — le sitemap et l'application DOIVENT
@@ -125,7 +132,7 @@ export async function construireSitemap() {
     clauseHorsComptesDeTest("_id"),
   ]);
 
-  const [vehicules, annoncesIE, showrooms, partenaires] = await Promise.all([
+  const [vehicules, annoncesIE, showrooms, partenaires, activites, pieces] = await Promise.all([
     Vehicle.find({ status: "approved", available: { $ne: false }, demo: { $ne: true }, ...(horsTestAnnonces || {}) })
       .select("_id updatedAt ville type").lean(),
     ImportExportListing.find({ status: "approved" }).select("_id updatedAt sourceCountry").lean(),
@@ -135,6 +142,10 @@ export async function construireSitemap() {
     // uniquement par un identifiant Mongo n'a rien à faire dans un sitemap.
     User.find({ role: "partenaire", isActive: true, vitrineSlug: { $ne: null }, ...(horsTestComptes || {}) })
       .select("vitrineSlug updatedAt").lean(),
+    // Pages /activites/:ville et /pieces-detachees/:marque (SectorLanding) :
+    // jamais annoncées jusqu'ici.
+    Activity.find({ status: "approved", demo: { $ne: true } }).select("ville").lean(),
+    SparePart.find({ status: "approved", demo: { $ne: true } }).select("compatibility.marque").lean(),
   ]);
 
   for (const v of vehicules) {
@@ -164,6 +175,22 @@ export async function construireSitemap() {
     // elles méritent donc leurs cinq versions et leurs alternates.
     if (n >= MIN_ANNONCES_PAR_VILLE) {
       urls.push(...entreesToutesLangues({ loc: `/${chemin}`, changefreq: "daily", priority: "0.8", traduite: true }));
+    }
+  }
+
+  const parSecteur = new Map();
+  for (const a of activites) {
+    const slug = slugifyVille(a.ville);
+    if (slug) parSecteur.set(`activites/${slug}`, (parSecteur.get(`activites/${slug}`) || 0) + 1);
+  }
+  for (const p of pieces) {
+    for (const marque of new Set((p.compatibility || []).map((c) => slugifyVille(c.marque)).filter(Boolean))) {
+      parSecteur.set(`pieces-detachees/${marque}`, (parSecteur.get(`pieces-detachees/${marque}`) || 0) + 1);
+    }
+  }
+  for (const [chemin, n] of parSecteur) {
+    if (n >= MIN_ANNONCES_PAR_VILLE) {
+      urls.push(...entreesToutesLangues({ loc: `/${chemin}`, changefreq: "daily", priority: "0.7", traduite: true }));
     }
   }
 

@@ -9,8 +9,8 @@ const SITE = "https://vit-auto.com";
 // SSR : ce fichier ne porte qu'un seul jeu de balises meta, partagé par
 // TOUTES les routes tant qu'aucun composant n'appelle ce hook).
 const DEFAULTS = {
-  title:       "VIT AUTO — Location, vente et import de véhicules à l'international",
-  description: "Louez, achetez, importez ou exportez un véhicule dans 28 pays. Inspection, transport, dédouanement et livraison gérés de bout en bout, avec paiement sécurisé.",
+  title:       "VIT AUTO — Location, vente et import de véhicules au Maroc",
+  description: "Louez, achetez ou importez votre véhicule au Maroc : agences et particuliers, chauffeurs privés, et import depuis la Chine, Dubaï ou l'Europe avec des professionnels vérifiés.",
   // Visuel de partage 1200×630 (WhatsApp, Facebook, LinkedIn) — 2026-11-02 ;
   // l'icône 512×512 s'y affichait en vignette carrée.
   image:       "https://vit-auto.com/og-vit-auto.jpg",

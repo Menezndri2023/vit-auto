@@ -15,7 +15,7 @@
     "test:watch": "vitest --config vitest.config.js",
     "test:server": "cd server && vitest run --maxWorkers=1",
     "prebuild": "npm run check:deps-order",
-    "build": "vite build",
+    "build": "vite build && node scripts/pagesStatiques.mjs",
     "build:mobile": "vite build && npx cap sync",
     "lint": "eslint .",
     "preview": "vite preview",

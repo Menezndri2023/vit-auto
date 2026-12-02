@@ -99,6 +99,9 @@ const serveur = http.createServer((req, res) => {
   if (versApi) { req.url = versApi; return relayerApi(req, res); }
   let p = decodeURIComponent(req.url.split("?")[0]);
   let f = path.join(RACINE, p);
+  // Comme Vercel : un dossier qui a son index.html le sert (pages publiques
+  // pré-remplies par scripts/pagesStatiques.mjs), sinon repli sur l'application.
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory() && fs.existsSync(path.join(f, "index.html"))) f = path.join(f, "index.html");
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(RACINE, "index.html");
   for (const [k, v] of Object.entries(entetes)) res.setHeader(k, v);
   res.setHeader("Content-Type", TYPES[path.extname(f)] || "application/octet-stream");

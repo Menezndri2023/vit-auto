@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { construireSitemap, PAGES_STATIQUES, slugifyVille, servirSitemap } from "../controllers/sitemapController.js";
-import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
+import { createUser, createVehicleDoc, createActivityDoc } from "./helpers/fixtures.js";
+import SparePart from "../models/SparePart.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 import { cacheClear } from "../utils/catalogCache.js";
 import { slugifyCity } from "../../src/constants/citySlug.js";
@@ -84,6 +85,27 @@ describe("Sitemap", () => {
     // aussi la ville dans ses six alternates.
     expect(compter(xml, "<loc>https://vit-auto\\.com/location-voiture/yamoussoukro</loc>")).toBe(1);
     expect(compter(xml, "<loc>https://vit-auto\\.com/(?:en|ar|es|zh)/location-voiture/yamoussoukro</loc>")).toBe(4);
+  });
+
+  it("annonce les pages loisirs par ville et pièces par marque à partir de deux offres", async () => {
+    cacheClear();
+    const p = await createUser({ role: "partenaire" });
+    await createActivityDoc({ owner: p._id, ville: "Agadir" });
+    await SparePart.create({ owner: p._id, category: "FREINAGE", title: "Plaquettes", price: 40, stock: 5, compatibility: [{ marque: "Dacia" }], status: "approved" });
+    let xml = await construireSitemap();
+    expect(compter(xml, "<loc>https://vit-auto\\.com/activites/agadir</loc>")).toBe(0);
+    expect(compter(xml, "<loc>https://vit-auto\\.com/pieces-detachees/dacia</loc>")).toBe(0);
+
+    await createActivityDoc({ owner: p._id, ville: "Agadir" });
+    await createActivityDoc({ owner: p._id, ville: "Agadir", status: "pending" }); // non publiée : ignorée
+    await SparePart.create({ owner: p._id, category: "MOTEUR", title: "Filtre", price: 10, stock: 2, compatibility: [{ marque: "Dacia" }, { marque: "dacia" }], status: "approved" });
+    await SparePart.create({ owner: p._id, category: "MOTEUR", title: "Démo", price: 10, stock: 2, compatibility: [{ marque: "Renault" }], status: "approved", demo: true });
+    cacheClear();
+    xml = await construireSitemap();
+    expect(compter(xml, "<loc>https://vit-auto\\.com/activites/agadir</loc>")).toBe(1);
+    expect(compter(xml, "<loc>https://vit-auto\\.com/(?:en|ar|es|zh)/activites/agadir</loc>")).toBe(4);
+    expect(compter(xml, "<loc>https://vit-auto\\.com/pieces-detachees/dacia</loc>")).toBe(1);
+    expect(xml).not.toContain("pieces-detachees/renault");
   });
 
   it("annonce les vitrines partenaires qui ont une adresse lisible", async () => {

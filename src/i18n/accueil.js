@@ -175,11 +175,11 @@ export default {
   },
   "trust.t3.title": { fr: "Contrat digital", en: "Digital contract", ar: "عقد رقمي", es: "Contrato digital", zh: "电子合同" },
   "trust.t3.desc": {
-    fr: "Un contrat électronique signé numériquement est généré à chaque réservation. Valeur juridique reconnue en Afrique et en Europe.",
-    en: "A digitally signed electronic contract is generated for every booking. Legally recognised in Africa and in Europe.",
-    ar: "يُنشأ عقد إلكتروني موقّع رقمياً مع كل حجز، وله قيمة قانونية معترف بها في إفريقيا وأوروبا.",
-    es: "Se genera un contrato electrónico firmado digitalmente en cada reserva. Con valor jurídico reconocido en África y Europa.",
-    zh: "每次预订均生成电子签署合同，在非洲与欧洲具有法律效力。",
+    fr: "Un contrat électronique signé numériquement est généré à chaque réservation, horodaté et téléchargeable à tout moment.",
+    en: "A digitally signed electronic contract is generated for every booking, time-stamped and downloadable at any time.",
+    ar: "يُنشأ عقد إلكتروني موقّع رقمياً مع كل حجز، مؤرَّخ ويمكن تنزيله في أي وقت.",
+    es: "Se genera un contrato electrónico firmado digitalmente en cada reserva, con fecha y hora, descargable en cualquier momento.",
+    zh: "每次预订均生成电子签署合同，加盖时间戳，可随时下载。",
   },
   "trust.t4.title": { fr: "Support 7j/7", en: "Support 7 days a week", ar: "دعم طوال الأسبوع", es: "Soporte los 7 días", zh: "全周客服" },
   "trust.t4.desc": {

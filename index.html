@@ -8,7 +8,7 @@
     <!-- SEO -->
     <title>VIT AUTO — Location, vente et import de véhicules au Maroc</title>
     <meta name="description" content="Louez, achetez ou importez votre véhicule au Maroc : agences et particuliers, chauffeurs privés, et import depuis la Chine, Dubaï ou l'Europe avec des professionnels suivis par VIT AUTO." />
-    <meta name="keywords" content="location voiture, vente voiture, import véhicule, export véhicule, chauffeur privé, Casablanca, Abidjan, Dakar, VIT AUTO" />
+    <meta name="keywords" content="location voiture Maroc, location voiture Casablanca, location voiture Marrakech, voiture occasion Maroc, chauffeur privé Maroc, import voiture Chine Maroc, pièces détachées Maroc, activités loisirs Maroc, VIT AUTO" />
     <meta name="author" content="VIT AUTO" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://vit-auto.com" />
@@ -95,32 +95,44 @@
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "AutoDealer",
-      "name": "VIT AUTO",
-      "description": "Location, vente et import de véhicules au Maroc — agences et particuliers, chauffeurs privés, import depuis la Chine, Dubaï ou l'Europe avec des professionnels vérifiés.",
-      "url": "https://vit-auto.com",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://vit-auto.com/favicon.svg"
-      },
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "Boulevard Lalla Yacout & Rue El Arrar, Résidence Galis",
-        "addressLocality": "Casablanca",
-        "addressCountry": "MA"
-      },
-      "email": "contact@vit-auto.com",
-      "telephone": "+212607742672",
-      "areaServed": ["Maroc", "France"],
-      "serviceType": ["Car Rental","Car Sales","Vehicle Import","Vehicle Export","Private Driver"],
-      "priceRange": "$$",
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer service",
-        "telephone": "+212607742672",
-        "email": "contact@vit-auto.com",
-        "availableLanguage": ["French","English","Arabic"]
-      }
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://vit-auto.com/#organisation",
+          "name": "VIT AUTO",
+          "legalName": "VIT GLOBAL TECHNOLOGIES GROUP SARLAU",
+          "url": "https://vit-auto.com",
+          "logo": "https://vit-auto.com/icons/icon-512x512.png",
+          "image": "https://vit-auto.com/og-vit-auto.jpg",
+          "description": "Plateforme marocaine de mise en relation automobile : location de véhicules, vente neuf et occasion, chauffeurs privés, activités de loisirs, pièces détachées et import depuis la Chine, Dubaï ou l'Europe, avec des partenaires vérifiés. Le client règle directement le partenaire.",
+          "email": "contact@vit-auto.com",
+          "telephone": "+212607742672",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Boulevard Lalla Yacout et Rue El Araar, Immeuble 9, 4ème étage, Appartement 17, Résidence Galis",
+            "addressLocality": "Casablanca",
+            "addressCountry": "MA"
+          },
+          "areaServed": [{ "@type": "Country", "name": "Maroc" }, { "@type": "Country", "name": "France" }],
+          "knowsLanguage": ["fr", "ar", "en", "es", "zh"],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer service",
+            "telephone": "+212607742672",
+            "email": "contact@vit-auto.com",
+            "availableLanguage": ["French", "Arabic", "English", "Spanish", "Chinese"],
+            "hoursAvailable": { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"], "opens": "00:00", "closes": "23:59" }
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://vit-auto.com/#site",
+          "url": "https://vit-auto.com",
+          "name": "VIT AUTO",
+          "inLanguage": ["fr", "ar", "en", "es", "zh"],
+          "publisher": { "@id": "https://vit-auto.com/#organisation" }
+        }
+      ]
     }
     </script>
   </head>

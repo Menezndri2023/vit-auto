@@ -39,7 +39,7 @@ export default {
   "aide.email":          { fr: "Email — réponse sous 24 h", en: "Email — reply within 24 h", ar: "البريد الإلكتروني — رد خلال ٢٤ ساعة", es: "Correo — respuesta en 24 h", zh: "邮件——24 小时内回复" },
   "aide.emailSub":       { fr: "Pour toute question ou réclamation.", en: "For any question or complaint.", ar: "لأي سؤال أو شكوى.", es: "Para cualquier consulta o reclamación.", zh: "任何咨询或投诉均可。" },
   "aide.phone":          { fr: "Assistance téléphonique", en: "Phone support", ar: "الدعم الهاتفي", es: "Asistencia telefónica", zh: "电话支持" },
-  "aide.phoneSub":       { fr: "Disponible lundi – samedi, 8 h – 20 h.", en: "Available Monday to Saturday, 8 am – 8 pm.", ar: "متاح من الاثنين إلى السبت، من ٨ صباحاً إلى ٨ مساءً.", es: "Disponible de lunes a sábado, 8 h – 20 h.", zh: "周一至周六 8:00–20:00。" },
+  "aide.phoneSub":       { fr: "Disponible 7 jours sur 7, 24 h/24.", en: "Available 7 days a week, 24 hours a day.", ar: "متاح طوال أيام الأسبوع، على مدار الساعة.", es: "Disponible los 7 días de la semana, las 24 horas.", zh: "每周 7 天，全天 24 小时服务。" },
   "aide.whatsappSub":    { fr: "Réponse rapide via WhatsApp.", en: "Quick reply on WhatsApp.", ar: "رد سريع عبر واتساب.", es: "Respuesta rápida por WhatsApp.", zh: "通过 WhatsApp 快速回复。" },
   "aide.openWhatsapp":   { fr: "Ouvrir WhatsApp", en: "Open WhatsApp", ar: "افتح واتساب", es: "Abrir WhatsApp", zh: "打开 WhatsApp" },
 
@@ -61,11 +61,11 @@ export default {
   },
   "aide.q3": { fr: "Quels modes de paiement sont acceptés ?", en: "Which payment methods are accepted?", ar: "ما طرق الدفع المقبولة؟", es: "¿Qué métodos de pago se aceptan?", zh: "支持哪些支付方式？" },
   "aide.a3": {
-    fr: "Nous acceptons les cartes bancaires (Visa, Mastercard) ainsi que les paiements via Mobile Money. Le paiement est sécurisé et chiffré.",
-    en: "We accept bank cards (Visa, Mastercard) as well as Mobile Money payments. Payment is secure and encrypted.",
-    ar: "نقبل البطاقات البنكية (فيزا وماستركارد) وكذلك الدفع عبر Mobile Money. الدفع آمن ومشفّر.",
-    es: "Aceptamos tarjetas bancarias (Visa, Mastercard) y pagos por Mobile Money. El pago es seguro y cifrado.",
-    zh: "我们支持银行卡（Visa、Mastercard）以及 Mobile Money 支付。支付安全且加密。",
+    fr: "Vous payez directement le partenaire, par les moyens qu'il accepte (espèces, carte, virement…), indiqués sur l'annonce et dans votre réservation. VIT AUTO n'encaisse pas le paiement à sa place.",
+    en: "You pay the partner directly, by the methods they accept (cash, card, bank transfer…), shown on the listing and in your booking. VIT AUTO does not collect payment on their behalf.",
+    ar: "تدفع للشريك مباشرة بالوسائل التي يقبلها (نقداً، بالبطاقة، بالتحويل…) والمبيّنة في الإعلان وفي حجزك. لا تحصّل VIT AUTO المبلغ نيابة عنه.",
+    es: "Pagas directamente al socio, por los medios que acepta (efectivo, tarjeta, transferencia…), indicados en el anuncio y en tu reserva. VIT AUTO no cobra el pago en su nombre.",
+    zh: "您通过合作伙伴接受的方式（现金、银行卡、转账等）直接向其付款，具体方式会在车辆页面和您的预订中注明。VIT AUTO 不代为收款。",
   },
   "aide.q4": { fr: "Puis-je annuler ma réservation ?", en: "Can I cancel my booking?", ar: "هل يمكنني إلغاء حجزي؟", es: "¿Puedo cancelar mi reserva?", zh: "可以取消预订吗？" },
   "aide.a4": {

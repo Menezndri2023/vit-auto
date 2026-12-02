@@ -16,7 +16,7 @@ const CATEGORY_META = {
     icon: "🔍", title: "Inspection indépendante",
     desc: "Faites inspecter un véhicule par un expert VIT AUTO avant achat ou import.",
     fields: [
-      { key: "location", label: "Ville / lieu de l'inspection", type: "text", placeholder: "Abidjan, Côte d'Ivoire" },
+      { key: "location", label: "Ville / lieu de l'inspection", type: "text", placeholder: "Casablanca, Maroc" },
     ],
   },
   transport: {
@@ -24,7 +24,7 @@ const CATEGORY_META = {
     desc: "Organisez le transport de votre véhicule entre deux pays — maritime, terrestre ou aérien.",
     fields: [
       { key: "origin",      label: "Pays / ville d'origine",      type: "text", placeholder: "Dubaï, Émirats Arabes Unis" },
-      { key: "destination", label: "Pays / ville de destination", type: "text", placeholder: "Abidjan, Côte d'Ivoire" },
+      { key: "destination", label: "Pays / ville de destination", type: "text", placeholder: "Casablanca, Maroc" },
       { key: "mode",        label: "Mode de transport souhaité",  type: "select", options: [["maritime", "Maritime"], ["terrestre", "Terrestre"], ["aerien", "Aérien"]] },
     ],
   },
