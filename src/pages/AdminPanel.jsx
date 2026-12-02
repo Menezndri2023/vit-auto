@@ -2018,7 +2018,7 @@ export default function AdminPanel() {
               Cette action finalise la commande sans validation client. À utiliser uniquement si la commande est bloquée.
             </p>
             <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:14 }}>
-              <label style={{ fontSize:".85rem", fontWeight:600 }}>Montant final (USD) :</label>
+              <label style={{ fontSize:".85rem", fontWeight:600 }}>Montant final ({forceModal.booking.devise || "USD"}) :</label>
               <input type="number" min="0" value={forceAmount} onChange={e=>setForceAmount(e.target.value)}
                 placeholder={`Montant original: ${forceModal.booking.montantTotal||0}`}
                 style={{ padding:"0.5rem", borderRadius:8, border:"1.5px solid #e2e8f0", fontSize:".9rem" }} />
@@ -3820,7 +3820,7 @@ export default function AdminPanel() {
           <div className={styles.confirmBox} onClick={(e) => e.stopPropagation()}>
             <h3>{insuranceModal.status === "approved" ? "Approuver la demande" : "Refuser la demande"}</h3>
             {insuranceModal.status === "approved" && (
-              <input type="number" placeholder="Prime proposée (USD)" value={insurancePremium}
+              <input type="number" placeholder="Prime proposée (DH)" value={insurancePremium}
                 onChange={(e) => setInsurancePremium(e.target.value)}
                 style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem", marginBottom: 10 }} />
             )}
@@ -3866,7 +3866,7 @@ export default function AdminPanel() {
           <div className={styles.confirmBox} onClick={(e) => e.stopPropagation()}>
             <h3>{svcReqModal.status === "approved" ? "Approuver la demande" : "Refuser la demande"}</h3>
             {svcReqModal.status === "approved" && (
-              <input type="number" placeholder="Devis proposé (USD)" value={svcReqAmount}
+              <input type="number" placeholder="Devis proposé (DH)" value={svcReqAmount}
                 onChange={(e) => setSvcReqAmount(e.target.value)}
                 style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem", marginBottom: 10 }} />
             )}

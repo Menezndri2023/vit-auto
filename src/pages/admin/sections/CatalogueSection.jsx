@@ -2,6 +2,7 @@
 import Ico from "../../../components/Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { useCurrency } from "../../../context/CurrencyContext";
+import { convertirSaisie, deviseDeSaisie, montantDeSaisie } from "../../../utils/saisieDevise";
 import styles from "../../AdminPanel.module.css";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../../../data/autocomplete";
 import { downloadAuthFile } from "../../../utils/downloadAuthFile";
@@ -70,12 +71,13 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
   const emptySeasonalRule = () => ({ label: "Haute saison", startMonth: 6, startDay: 15, endMonth: 9, endDay: 5, price: "", active: true });
   const openSeasonalModal = (vehicle) => {
     const existing = Array.isArray(vehicle.seasonalRates) ? vehicle.seasonalRates : [];
-    setSeasonalCurrency(existing[0]?.priceEntryCurrency || vehicle.priceEntryCurrency || "USD");
+    const devise = deviseDeSaisie({ deviseSaisie: existing[0]?.priceEntryCurrency || vehicle.priceEntryCurrency, deviseAnnonce: vehicle.currency, pays: vehicle.country, COUNTRIES_CONFIG });
+    setSeasonalCurrency(devise);
     setSeasonalRules(existing.map((r) => ({
       label: r.label || "",
       startMonth: r.startMonth || 6, startDay: r.startDay || 15,
       endMonth:   r.endMonth   || 9, endDay:   r.endDay   || 5,
-      price:  r.pricePerDayEntered != null ? String(r.pricePerDayEntered) : String(r.pricePerDay ?? ""),
+      price:  montantDeSaisie({ saisi: r.pricePerDayEntered, usd: r.pricePerDay, deviseSaisie: r.priceEntryCurrency, devise, rateFromUSD }),
       active: r.active !== false,
     })));
     setSeasonalModal(vehicle);
@@ -382,18 +384,16 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
       // cautionEntered), le réafficher tel quel avec sa devise d'origine plutôt
       // que de retomber sur le prix USD stocké (arrondi) affiché comme si
       // c'était de l'USD (même correctif que VendorDashboard.jsx).
-      setEditPriceCurrency(v.priceEntryCurrency || "USD");
-      setEditPriceEntryPerDay(
-        v.pricePerDayEntered != null ? String(v.pricePerDayEntered) : (v.pricePerDay ? String(v.pricePerDay) : "")
-      );
-      setEditPriceEntryForSale(
-        v.priceForSaleEntered != null ? String(v.priceForSaleEntered) : (v.priceForSale ? String(v.priceForSale) : "")
-      );
-      setEditCautionEntry(
-        v.cautionEntered != null ? String(v.cautionEntered) : (v.caution ? String(v.caution) : "")
-      );
-      setEditWeekEntry(v.pricePerWeekEntered != null ? String(v.pricePerWeekEntered) : (v.pricePerWeek ? String(v.pricePerWeek) : ""));
-      setEditMonthEntry(v.pricePerMonthEntered != null ? String(v.pricePerMonthEntered) : (v.pricePerMonth ? String(v.pricePerMonth) : ""));
+      // Devise d'ouverture : celle de la saisie, sinon de l'annonce, de son
+      // pays, ou le dirham — jamais l'USD par défaut (voir utils/saisieDevise.js).
+      const devise = deviseDeSaisie({ deviseSaisie: v.priceEntryCurrency, deviseAnnonce: v.currency, pays: v.country, COUNTRIES_CONFIG });
+      const ouvrir = (saisi, usd) => montantDeSaisie({ saisi, usd, deviseSaisie: v.priceEntryCurrency, devise, rateFromUSD });
+      setEditPriceCurrency(devise);
+      setEditPriceEntryPerDay(ouvrir(v.pricePerDayEntered, v.pricePerDay));
+      setEditPriceEntryForSale(ouvrir(v.priceForSaleEntered, v.priceForSale));
+      setEditCautionEntry(ouvrir(v.cautionEntered, v.caution));
+      setEditWeekEntry(ouvrir(v.pricePerWeekEntered, v.pricePerWeek));
+      setEditMonthEntry(ouvrir(v.pricePerMonthEntered, v.pricePerMonth));
       setEditForm({
         type: v.type || "location",
         title: v.title || "", marque: v.marque || "", modele: v.modele || "",
@@ -434,26 +434,17 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
     setEditForm((p) => ({ ...p, [field]: usd }));
   };
 
+  // Changer la devise CONVERTIT les montants affichés ; les prix en USD
+  // (editForm) ne bougent pas — voir utils/saisieDevise.js (bug du 2026-12-02 :
+  // le nombre était réinterprété, 19 000 USD devenaient 19 000 MAD).
   const handleEditPriceCurrencyChange = (code) => {
+    const conv = (saisie) => convertirSaisie(saisie, editPriceCurrency, code, rateFromUSD);
+    setEditPriceEntryPerDay(conv);
+    setEditPriceEntryForSale(conv);
+    setEditCautionEntry(conv);
+    setEditWeekEntry(conv);
+    setEditMonthEntry(conv);
     setEditPriceCurrency(code);
-    if (editPriceEntryPerDay !== "" && !isNaN(Number(editPriceEntryPerDay))) {
-      const num = Number(editPriceEntryPerDay);
-      setEditForm((p) => ({ ...p, pricePerDay: code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100 }));
-    }
-    if (editPriceEntryForSale !== "" && !isNaN(Number(editPriceEntryForSale))) {
-      const num = Number(editPriceEntryForSale);
-      setEditForm((p) => ({ ...p, priceForSale: code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100 }));
-    }
-    if (editCautionEntry !== "" && !isNaN(Number(editCautionEntry))) {
-      const num = Number(editCautionEntry);
-      setEditForm((p) => ({ ...p, caution: code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100 }));
-    }
-    for (const [entree, champ] of [[editWeekEntry, "pricePerWeek"], [editMonthEntry, "pricePerMonth"]]) {
-      if (entree !== "" && !isNaN(Number(entree))) {
-        const num = Number(entree);
-        setEditForm((p) => ({ ...p, [champ]: code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100 }));
-      }
-    }
   };
 
   const handleSaveEditVehicle = async () => {
@@ -1830,7 +1821,12 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Devise de saisie</label>
               <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", width: "100%" }}
-                value={seasonalCurrency} onChange={(e) => setSeasonalCurrency(e.target.value)}>
+                value={seasonalCurrency} onChange={(e) => {
+                  // Les montants déjà saisis sont convertis, pas réinterprétés.
+                  const code = e.target.value;
+                  setSeasonalRules((rules) => rules.map((r) => ({ ...r, price: convertirSaisie(r.price, seasonalCurrency, code, rateFromUSD) })));
+                  setSeasonalCurrency(code);
+                }}>
                 {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}
               </select>
             </div>

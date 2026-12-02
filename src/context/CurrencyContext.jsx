@@ -227,13 +227,13 @@ export function CurrencyProvider({ children }) {
         const r = await fetch("https://ipapi.co/json/", { signal: controller.signal });
         if (r.ok) {
           const d = await r.json();
-          // Si même ce repli ne renvoie rien d'exploitable, on reste sur le
-          // défaut USD plutôt que de forcer un pays — voir décision produit :
-          // pas de biais Maroc pour un visiteur non localisable.
+          // Si même ce repli ne renvoie rien d'exploitable, la devise reste
+          // le dirham (défaut de VIT AUTO depuis le 2026-11-29) et le
+          // catalogue passe en sélection internationale.
           if (d.country_code) applyCountry(d.country_code);
         }
       } catch {
-        // Géolocalisation totalement indisponible — on reste sur USD par défaut.
+        // Géolocalisation totalement indisponible — on reste sur le dirham.
       } finally {
         clearTimeout(timer);
         if (!cancelled) { setDetecting(false); setGeoTermine(true); }

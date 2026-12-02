@@ -50,7 +50,7 @@ const ActivitySubmit = () => {
   const { token, user } = useAuth();
   const [refus, setRefus] = useState(null);
   const { addActivity } = useVehicles();
-  const { CURRENCIES, rateFromUSD } = useCurrency();
+  const { CURRENCIES, COUNTRIES_CONFIG, rateFromUSD, currencyCode } = useCurrency();
   const { success, error } = useToast();
   const navigate = useNavigate();
 
@@ -68,7 +68,10 @@ const ActivitySubmit = () => {
   const [title,        setTitle]        = useState("");
   const [description,  setDescription]  = useState("");
   const [priceUnit,    setPriceUnit]    = useState("per_person");
-  const [priceCurrency, setPriceCurrency] = useState("USD");
+  // Devise de saisie : celle du pays du partenaire, sinon la devise affichée,
+  // sinon le dirham — plus jamais l'USD par défaut (même règle que VendorSubmit).
+  const [priceCurrency, setPriceCurrency] = useState(() =>
+    COUNTRIES_CONFIG.find((c) => c.code === user?.country)?.currency || currencyCode || "MAD");
   const [priceEntry,   setPriceEntry]   = useState("");
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [capacity,     setCapacity]     = useState(1);

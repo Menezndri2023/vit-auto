@@ -31,7 +31,7 @@ export default function useAssurance({
     try {
       const r = await fetch(`/api/insurance/${insuranceModal.id}/decision`, {
         method: "PATCH", headers,
-        body: JSON.stringify({ status: insuranceModal.status, premium: insurancePremium, note: insuranceNote }),
+        body: JSON.stringify({ status: insuranceModal.status, premium: insurancePremium, devise: "MAD", note: insuranceNote }),
       });
       const data = await r.json();
       if (!r.ok) { showToast(data.message || "Erreur", "error"); return; }

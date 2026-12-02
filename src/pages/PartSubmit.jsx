@@ -78,7 +78,7 @@ const PartSubmit = () => {
   const [depositPercent,  setDepositPercent]  = useState(50);
 
   // Devise de saisie : celle affichée au partenaire (son pays), pas USD par défaut.
-  const [priceCurrency, setPriceCurrency] = useState(currencyCode || "USD");
+  const [priceCurrency, setPriceCurrency] = useState(() => COUNTRIES_CONFIG.find((c) => c.code === user?.country)?.currency || currencyCode || "MAD");
   const [priceEntry,    setPriceEntry]    = useState("");
   const [stock,         setStock]         = useState("");
   const [seuilStockBas, setSeuilStockBas] = useState("");
