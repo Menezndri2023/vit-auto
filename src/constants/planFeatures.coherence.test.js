@@ -37,7 +37,9 @@ const tousOutils = Object.entries(OUTILS_PAR_SECTEUR).flatMap(([secteur, paliers
 describe("outils vendus par palier", () => {
   it("la matrice serveur a bien été lue", () => {
     expect(Object.keys(FEATURE_MIN_PLAN).length).toBeGreaterThan(8);
-    expect(FEATURE_MIN_PLAN.importFlotte).toBe("business");
+    expect(FEATURE_MIN_PLAN.journalVehicule).toBe("business");
+    // Import de flotte ouvert à tous (décision de l'exploitant, 2026-12-01).
+    expect(FEATURE_MIN_PLAN.importFlotte).toBe("free");
   });
 
   it("chaque outil annoncé porte le nom de sa garde serveur", () => {

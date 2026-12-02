@@ -30,7 +30,7 @@ const passer = async (user, feature, maintenant) => {
   return { suivant, res };
 };
 
-const OUTILS = ["tarifsSaisonniers", "promotions", "journalVehicule", "importFlotte", "showroom", "crmLeadsDevis", "incotermsMultiples"];
+const OUTILS = ["tarifsSaisonniers", "promotions", "journalVehicule", "showroom", "crmLeadsDevis", "incotermsMultiples"];
 
 describe("Outils par secteur — verrouillage par plan", () => {
   it("chaque outil vendu sur la page Tarifs a une entrée dans la matrice, et un palier supérieur hérite", () => {
@@ -40,8 +40,12 @@ describe("Outils par secteur — verrouillage par plan", () => {
       expect(planOuvre(null, o)).toBe(false);
     }
     expect(planOuvre("individuel_plus", "tarifsSaisonniers")).toBe(true);
-    expect(planOuvre("individuel_plus", "importFlotte")).toBe(false);
-    expect(planOuvre("business", "importFlotte")).toBe(true);
+    expect(planOuvre("individuel_plus", "journalVehicule")).toBe(false);
+    expect(planOuvre("business", "journalVehicule")).toBe(true);
+    // Import de flotte et de catalogue ouverts à tous, même sans abonnement
+    // (décision de l'exploitant, 2026-12-01).
+    expect(planOuvre(null, "importFlotte")).toBe(true);
+    expect(planOuvre(null, "importCatalogue")).toBe(true);
   });
 
   it("pendant l'immunité de lancement (avant le 27/09/2026), tout partenaire passait", async () => {
@@ -75,10 +79,18 @@ describe("Outils par secteur — verrouillage par plan", () => {
     // Elle parcourt la matrice ENTIÈRE plutôt qu'une liste recopiée : un outil
     // ajouté demain sans verrou fait rougir ce test, sans que personne ait à y
     // penser. C'est la différence entre une garde et un inventaire.
-    const features = Object.keys(FEATURE_MIN_PLAN);
+    // Les outils déclarés « free » sont ouverts PAR DÉCISION (import de flotte
+    // et de catalogue, 2026-12-01) : ils sortent de la garde des refus, et l'on
+    // vérifie à l'inverse qu'ils s'ouvrent bien à un compte gratuit.
+    const ouvertsATous = Object.keys(FEATURE_MIN_PLAN).filter((f) => FEATURE_MIN_PLAN[f] === "free");
+    const features = Object.keys(FEATURE_MIN_PLAN).filter((f) => FEATURE_MIN_PLAN[f] !== "free");
     expect(features.length).toBeGreaterThan(20); // plancher : si la matrice ne se lit plus, le test rougit
+    expect(ouvertsATous.sort()).toEqual(["importCatalogue", "importFlotte"]);
 
     const gratuit = await createUser({ role: "partenaire" });
+    for (const f of ouvertsATous) {
+      expect((await passer(gratuit, f, MAINTENANT)).suivant, `${f} doit s'ouvrir à un compte gratuit`).toBe(true);
+    }
     const refuses = [];
     for (const f of features) {
       const { suivant, res } = await passer(gratuit, f, MAINTENANT);
@@ -102,7 +114,7 @@ describe("Outils par secteur — verrouillage par plan", () => {
   it("AUJOURD'HUI, le palier souscrit ouvre l'outil", async () => {
     const p = await createUser({ role: "partenaire" });
     await abonner(p, "business");
-    expect((await passer(p, "importFlotte", MAINTENANT)).suivant).toBe(true);
+    expect((await passer(p, "journalVehicule", MAINTENANT)).suivant).toBe(true);
     expect((await passer(p, "promotions", MAINTENANT)).suivant).toBe(true);
     // Un outil au-dessus du palier reste fermé.
     expect((await passer(p, "accesApi", MAINTENANT)).suivant).toBe(false);
@@ -110,11 +122,11 @@ describe("Outils par secteur — verrouillage par plan", () => {
 
   it("après l'immunité, un compte gratuit est refusé avec PLAN_REQUIS et le nom du palier commercial", async () => {
     const p = await createUser({ role: "partenaire" });
-    const { suivant, res } = await passer(p, "importFlotte", APRES);
+    const { suivant, res } = await passer(p, "journalVehicule", APRES);
     expect(suivant).toBe(false);
     expect(res.statusCode).toBe(403);
     expect(res.body.code).toBe("PLAN_REQUIS");
-    expect(res.body.feature).toBe("importFlotte");
+    expect(res.body.feature).toBe("journalVehicule");
     expect(res.body.message).toMatch(/plan Business/);
     // Les libellés de refus suivent les noms commerciaux, pas les identifiants.
     const essentiel = await passer(p, "promotions", APRES);
@@ -124,12 +136,12 @@ describe("Outils par secteur — verrouillage par plan", () => {
   it("après l'immunité, le plan effectif ouvre l'outil ; un abonnement expiré ne compte pas", async () => {
     const business = await createUser({ role: "partenaire" });
     await abonner(business, "business");
-    expect((await passer(business, "importFlotte", APRES)).suivant).toBe(true);
+    expect((await passer(business, "journalVehicule", APRES)).suivant).toBe(true);
     expect((await passer(business, "promotions", APRES)).suivant).toBe(true);
 
     const expire = await createUser({ role: "partenaire" });
     await Subscription.create({ vendor: expire._id, plan: "business", planDetails: { startDate: new Date(), isActive: true, priceUSD: 19.99, endDate: new Date(Date.now() - 86400000) } });
-    expect((await passer(expire, "importFlotte", APRES)).suivant).toBe(false);
+    expect((await passer(expire, "journalVehicule", APRES)).suivant).toBe(false);
   });
 
   it("un Partenaire Fondateur en cours garde tous ses outils ; un dossier non signé ou expiré ne compte pas", async () => {
@@ -236,7 +248,8 @@ describe("Verdict des outils lu avant le clic", () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.plan).toBe("individuel_plus");
     expect(res.body.outils.promotions).toEqual({ ouvert: true, raison: "plan" });
-    expect(res.body.outils.importFlotte).toEqual({ ouvert: false, raison: "plan_insuffisant", planRequis: "business" });
+    expect(res.body.outils.journalVehicule).toEqual({ ouvert: false, raison: "plan_insuffisant", planRequis: "business" });
+    expect(res.body.outils.importFlotte.ouvert).toBe(true);
     expect(JSON.stringify(res.body)).not.toMatch(/proprietaireId/);
   });
 });

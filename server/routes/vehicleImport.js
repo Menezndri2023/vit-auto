@@ -22,7 +22,7 @@ const importCreateLimiter = rateLimit({
 });
 
 // ── IMPORTANT : routes statiques AVANT les routes paramétrées ────────────────
-// Import de flotte : outil du palier Business (planFeatures.importFlotte).
+// Import de flotte : ouvert à tous les partenaires depuis le 2026-12-01 (planFeatures.importFlotte = "free").
 router.post("/preview",  authenticate, exigeOutil("importFlotte"), importCreateLimiter, vi.previewImportFile);
 router.post("/",         authenticate, exigeOutil("importFlotte"), importCreateLimiter, vi.createImportBatch);
 router.get("/",          authenticate, vi.listImportBatches);

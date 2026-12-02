@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import DemarragePartenaire from "../components/DemarragePartenaire/DemarragePartenaire";
 import BandeauValidation from "../components/BandeauValidation/BandeauValidation";
 import { FileSpreadsheet, Star, RefreshCw, LayoutDashboard, ClipboardList, Target, Sailboat, Wrench, CarFront, Building2, CalendarDays, Users, Wallet, Ticket, Hourglass, Rocket, Flag, Banknote, AlertTriangle, Baby, Ban, BarChart3, Bell, BookOpen, Briefcase, Camera, Car, CheckCircle2, Clock, Compass, CreditCard, DollarSign, FileText, Globe, Hand, HandCoins, Handshake, IdCard, Inbox, Landmark, Mail, MailOpen, MapPin, MessageCircle, MessageSquare, Navigation, OctagonAlert, Package, PenLine, Pencil, Phone, Plane, Plus, Radio, Receipt, Repeat, Route, Save, Search, Settings, Shield, Ship, Snowflake, Sprout, Sun, Tag, Timer, Trash2, TrendingUp, Trophy, Truck, UserRound, Waves, XCircle, Zap, Pause, Play, Lock } from "lucide-react";
 import BandeauActivation from "../components/BandeauActivation/BandeauActivation";
@@ -3524,6 +3525,9 @@ export default function VendorDashboard() {
           {/* Le lien de vitrine, en tête : c'est ce qu'un partenaire vient
               chercher pour l'envoyer à un client, et il n'existait nulle part
               avant le 2026-09-25. */}
+          {/* Une seule liste « Démarrer comme partenaire » (2026-12-01), en
+              tête tant qu'il reste quelque chose à faire ; disparaît ensuite. */}
+          <DemarragePartenaire token={token} user={user} nbAnnonces={(stats.totalVehicles || 0) + (myActivities?.length || 0) + (myParts?.length || 0)} />
           <VitrinePartage />
           {/* KPIs */}
           <div className={styles.kpiGrid}>

@@ -37,7 +37,7 @@ export const FEATURE_MIN_PLAN = {
   tarifsSaisonniers:    "individuel_plus",
   promotions:           "individuel_plus",
   journalVehicule:      "business",
-  importFlotte:         "business",
+  importFlotte:         "free",        // ouvert à tous (2026-12-01)
   showroom:             "business",
   crmLeadsDevis:        "business",
   lienCourtVitrine:     "individuel_plus",
@@ -126,7 +126,6 @@ export const OUTILS_PAR_SECTEUR = {
     ],
     business: [
       { key: "outil.contractClauses", feature: "clausesContrat" },
-      { key: "outil.fleetImport",     feature: "importFlotte" },
       { key: "outil.fleetMgmt",       feature: "journalVehicule" },
       { key: "outil.conditionReport", feature: "etatDesLieux" },
       { key: "outil.ownContract",     feature: "contratTeleverse" },
@@ -187,7 +186,6 @@ export const OUTILS_PAR_SECTEUR = {
       { key: "outil.clientInvoice",  feature: "factureClient" },
     ],
     business: [
-      { key: "outil.partsImport",   feature: "importCatalogue" },
       { key: "outil.shippingZones", feature: "fraisPortParZone" },
       { key: "outil.accountingExport", feature: "exportComptable" },
     ],
@@ -226,11 +224,12 @@ export const SOCLE_GRATUIT = [
 // Outils gratuits PROPRES à un métier — affichés dans l'onglet du secteur,
 // pour que le partenaire voie ce qu'il a avant ce qu'il peut acheter.
 export const GRATUIT_PAR_SECTEUR = {
-  loueur:      [{ key: "socle.planning" }],
-  vendeur:     [],
+  // Import par fichier ouvert à tous (2026-12-01) : annoncé dans le socle.
+  loueur:      [{ key: "socle.planning" }, { key: "outil.fleetImport" }],
+  vendeur:     [{ key: "outil.fleetImport" }],
   exportateur: [{ key: "socle.unIncoterm" }],
   chauffeur:   [{ key: "socle.planning" }, { key: "socle.zonesDesservies" }],
   loisirs:     [{ key: "socle.creneaux" }, { key: "socle.meteo" }],
-  pieces:      [{ key: "socle.stock" }],
+  pieces:      [{ key: "socle.stock" }, { key: "outil.partsImport" }],
 };
 

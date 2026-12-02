@@ -39,7 +39,10 @@ export const FEATURE_MIN_PLAN = {
   tarifsSaisonniers: "individuel_plus", // loueur
   promotions:        "individuel_plus", // loueur, vendeur
   journalVehicule:   "business",        // gestion de parc : entretien, incidents
-  importFlotte:      "business",        // import CSV / Excel / Google Sheets
+  // Ouvert à TOUS les partenaires (décision de l'exploitant, 2026-12-01) :
+  // c'est la porte d'entrée de l'intégration d'une flotte ; le réserver au
+  // plan Business obligeait un nouveau loueur à saisir 30 véhicules un par un.
+  importFlotte:      "free",            // import CSV / Excel / Google Sheets
   showroom:          "business",        // page showroom publique personnalisée
   crmLeadsDevis:     "business",        // leads et devis du PMS
   // Lien court /p/<nom> + QR code de la vitrine partageable. La PAGE
@@ -59,7 +62,7 @@ export const FEATURE_MIN_PLAN = {
   alerteStockBas:     "individuel_plus", // pièces
   // Import d'un catalogue de pièces par fichier — jumeau d'`importFlotte`,
   // vendu séparément : un vendeur de pièces n'achète pas l'import de flotte.
-  importCatalogue:    "business",        // pièces
+  importCatalogue:    "free",            // pièces — ouvert à tous (2026-12-01), jumeau d'importFlotte
   // Un forfait de livraison PAR ZONE de pays, au lieu d'un forfait unique
   // pour tout le corridor. Sans lui, livrer dans sa propre ville coûte au
   // client le même prix qu'à l'autre bout de l'Afrique de l'Ouest : le

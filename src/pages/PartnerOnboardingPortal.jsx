@@ -24,6 +24,10 @@ const apiFetch = (path, token, opts = {}) =>
   });
 
 // ── Constantes ────────────────────────────────────────────────────────────────
+// Métiers sans activité équivalente (assurance, financement…) : les seuls
+// pour lesquels le type de partenaire se choisit encore à la main.
+const METIERS_SPECIALISES = ["expert_auto", "transitaire_logistique", "financement", "assurance", "inspecteur_vehicles"];
+
 const PARTNER_TYPES = [
   { value: "concessionnaire",         label: "Concessionnaire",     icon: "🏢" },
   { value: "agence_location",         label: "Agence de location",                icon: "🔑" },
@@ -624,6 +628,8 @@ const LEGAL_ENTITY_TYPES = [
 ];
 
 function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegalEntityType, onSetActivity, onNext }) {
+  // Ouvert d'emblée si le dossier porte déjà un métier spécialisé.
+  const [metierSpecialise, setMetierSpecialise] = useState(METIERS_SPECIALISES.includes(onboarding?.partnerType));
   const ci = onboarding?.companyInfo || {};
   const legalEntityType = onboarding?.legalEntityType || "entreprise";
   const isIndividual = legalEntityType === "particulier";
@@ -678,6 +684,7 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
       {/* Statut du partenaire — détermine les documents exigés à l'étape suivante */}
       <div className={styles.sectionBlock}>
         <h3 className={styles.sectionTitle}>Statut du partenaire *</h3>
+        <p className={styles.noteReprise}>Statut et activité sont repris de votre inscription : modifiez-les seulement s'ils ont changé.</p>
         <div className={styles.typeGrid}>
           {LEGAL_ENTITY_TYPES.map((lt) => (
             <button
@@ -713,11 +720,21 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
         </div>
       </div>
 
-      {/* Choix du type */}
+      {/* « Type de partenaire » (2026-12-01) : la grille complète faisait doublon
+          avec l'activité — le serveur DÉDUIT le type des documents juridiques
+          de l'activité (effectivePartnerType, ACTIVITY_TO_PARTNER_TYPE). Seuls
+          les métiers sans activité équivalente restent à choisir, et derrière
+          un lien : assurance, financement, expertise, inspection, transport. */}
       <div className={styles.sectionBlock}>
-        <h3 className={styles.sectionTitle}>Type de partenaire</h3>
+        {!metierSpecialise ? (
+          <button type="button" className={styles.lienMetier} onClick={() => setMetierSpecialise(true)}>
+            Votre métier n'est pas dans la liste (assurance, financement, expertise, inspection, transport) ?
+          </button>
+        ) : (
+        <>
+        <h3 className={styles.sectionTitle}>Métier spécialisé</h3>
         <div className={styles.typeGrid}>
-          {PARTNER_TYPES.map((pt) => (
+          {PARTNER_TYPES.filter((pt) => METIERS_SPECIALISES.includes(pt.value)).map((pt) => (
             <button
               key={pt.value}
               className={`${styles.typeCard} ${onboarding?.partnerType === pt.value ? styles.typeCardActive : ""}`}
@@ -729,6 +746,8 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
             </button>
           ))}
         </div>
+        </>
+        )}
       </div>
 
       {/* Informations entreprise / personnelles */}
@@ -1370,7 +1389,9 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
         <CheckRow label="Pays d'immatriculation" value={ci.registrationCountry} onEdit={() => onEditStep(0)} />
         <CheckRow label="Contact principal" value={ci.mainContact} onEdit={() => onEditStep(0)} />
         <CheckRow label="Email entreprise" value={ci.email} onEdit={() => onEditStep(0)} />
-        <CheckRow label="Type de partenaire" value={onboarding?.partnerType} onEdit={() => onEditStep(0)} />
+        <CheckRow label="Métier" value={METIERS_SPECIALISES.includes(onboarding?.partnerType)
+          ? PARTNER_TYPES.find((p) => p.value === onboarding.partnerType)?.label
+          : ACTIVITY_LABELS[onboarding?.activity]} onEdit={() => onEditStep(0)} />
         <CheckRow label="Documents légaux" value={onboarding?.legalDocs?.businessRegistration || onboarding?.legalDocs?.businessLicense} onEdit={() => onEditStep(1)} okText="Chargés" />
         <CheckRow label="Marques représentées" value={bv.brands?.length > 0 ? bv.brands.join(", ") : null} onEdit={() => onEditStep(2)} />
         <CheckRow label="Marchés d'export" value={bv.exportMarkets?.length > 0 ? bv.exportMarkets.join(", ") : null} onEdit={() => onEditStep(2)} />
