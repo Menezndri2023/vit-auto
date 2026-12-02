@@ -41,29 +41,25 @@ export function formaterMontant(montant, locale) {
   }).format(n);
 }
 
+// Moyens de paiement en ligne (miroir de server/services/payment/gateway.js).
+const METHODES_EN_LIGNE = ["card", "orange_money", "wave", "mtn", "moov"];
+
 export function CurrencyProvider({ children }) {
   const { user } = useAuth();
   const saved = localStorage.getItem("vit_currency");
-  // Distingue un choix EXPLICITE (futur sélecteur manuel, voir setCurrency)
-  // d'une simple valeur mise en cache par la détection automatique — bug réel
-  // corrigé (audit) : `saved` seul servait à la fois de cache d'affichage ET
-  // de verrou empêchant TOUTE re-détection IP future, y compris quand la
-  // valeur ne vient que d'une détection automatique passée (jamais d'un choix
-  // utilisateur réel, puisqu'aucun sélecteur de devise n'existe encore dans
-  // l'UI). Résultat : une détection IP erronée une seule fois (VPN, proxy,
-  // base geoip-lite imprécise ce jour-là) restait bloquée indéfiniment sur ce
-  // navigateur, donnant l'impression que "la devise par IP ne fonctionne pas"
-  // alors que le mécanisme lui-même était sain.
+  // Devise d'affichage — décision de l'exploitant (2026-12-02) : « VIT AUTO,
+  // plateforme marocaine avant tout, a sa devise en MAD par défaut », pour
+  // TOUS les visiteurs, quel que soit leur pays. La géolocalisation continue
+  // de choisir les CONTENUS montrés (pays du catalogue), plus la devise.
+  // Seul un choix explicite dans le sélecteur de devise (CurrencySelector,
+  // voir setCurrency) change la devise, et il est mémorisé sur ce navigateur.
+  // Une valeur `vit_currency` sans le drapeau « manuel » vient de l'ancienne
+  // détection automatique (EUR pour un visiteur de France…) : ignorée.
   const isManualChoice = localStorage.getItem("vit_currency_manual") === "true";
-  // Devise par défaut : MAD (voir plus bas) — tant que la géolocalisation
-  // n'a pas répondu, et repli final si elle échoue.
-  // `saved` sert uniquement à éviter un flash de devise à l'affichage initial
-  // pour un visiteur déjà détecté par le passé — jamais à bloquer une
-  // nouvelle détection (voir isManualChoice ci-dessus).
-  // Depuis le 2026-11-29 (exploitant, « Maroc d'abord ») : dirham par défaut,
-  // tant que la détection n'a pas répondu et si elle échoue ; un visiteur
-  // détecté ailleurs passe ensuite à la devise de son pays.
-  const [currencyCode, setCurrencyState] = useState(saved || "MAD");
+  const [currencyCode, setCurrencyState] = useState((isManualChoice && saved) || "MAD");
+  // Vrai dès que le visiteur a choisi sa devise au sélecteur : son choix
+  // l'emporte alors sur la devise figée d'une annonce (voir fmtPinned).
+  const [choixManuel, setChoixManuel] = useState(isManualChoice && !!saved);
   const [detectedCountry, setDetectedCountry] = useState(null);
   const [detecting, setDetecting] = useState(!saved);
 
@@ -117,6 +113,9 @@ export function CurrencyProvider({ children }) {
     // quel que soit le pays. Un tableau vide = pays pas encore configuré : aucune
     // restriction (voir getPaymentMethodsForCountry ci-dessous), jamais "aucun moyen".
     paymentMethods: Array.isArray(c.paymentMethods) ? c.paymentMethods : [],
+    // Moyens en ligne autorisés par la table des prestataires par pays
+    // (null = pays non listé, aucune restriction).
+    methodesEnLigne: Array.isArray(c.methodesEnLigne) ? c.methodesEnLigne : null,
   }));
 
   // Liste des moyens de paiement activés pour un pays — repli sur "aucune
@@ -125,6 +124,18 @@ export function CurrencyProvider({ children }) {
   const getPaymentMethodsForCountry = useCallback((countryCode) => {
     const cfg = COUNTRIES_CONFIG.find((c) => c.code === countryCode);
     return cfg?.paymentMethods?.length ? cfg.paymentMethods : null;
+  }, [COUNTRIES_CONFIG]);
+
+  // Ce moyen de paiement peut-il être proposé pour une annonce de ce pays ?
+  // Deux réglages de l'administration s'appliquent (2026-12-02) : les moyens
+  // du pays (Devises & Pays) et, pour les moyens EN LIGNE, les prestataires
+  // autorisés dans ce pays (Paiement). Jusqu'ici le second n'était lu qu'au
+  // moment de payer : le client choisissait un moyen que le serveur refusait.
+  const methodePermise = useCallback((method, countryCode) => {
+    const cfg = COUNTRIES_CONFIG.find((c) => c.code === countryCode);
+    if (cfg?.paymentMethods?.length && !cfg.paymentMethods.includes(method)) return false;
+    if (METHODES_EN_LIGNE.includes(method) && Array.isArray(cfg?.methodesEnLigne)) return cfg.methodesEnLigne.includes(method);
+    return true;
   }, [COUNTRIES_CONFIG]);
 
   // ── Pays des contenus (catalogues, vitrines, mises en avant) ───────────────
@@ -206,9 +217,8 @@ export function CurrencyProvider({ children }) {
       if (cancelled || !cc) return false;
       setDetectedCountry(cc);
       try { localStorage.setItem("vit_pays_detecte", cc); } catch { /* rien */ }
-      // Un choix de devise explicite n'est jamais écrasé ; le pays, lui, est
-      // toujours détecté (il décide des contenus montrés).
-      if (!isManualChoice) setCurrencyState(COUNTRY_TO_CURRENCY[cc] || "MAD");
+      // Le pays décide des contenus montrés, jamais de la devise (MAD par
+      // défaut, décision du 2026-12-02 — voir plus haut).
       return true;
     };
 
@@ -241,8 +251,9 @@ export function CurrencyProvider({ children }) {
     })();
 
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [countriesConfig]);
+  // Une seule détection par chargement : elle ne dépend plus des devises des
+  // pays (relancée jusqu'ici à l'arrivée du référentiel, pour rien).
+  }, []);
 
   // Détection précise optionnelle via géolocalisation navigateur (GPS/Wi-Fi) —
   // complète la détection IP quand elle est disponible (ex : IP faussée par un
@@ -260,9 +271,7 @@ export function CurrencyProvider({ children }) {
             const d = await r.json();
             const cc = d?.address?.country_code?.toUpperCase();
             if (cc && countriesConfig.some((c) => c.code === cc)) {
-              const cur = COUNTRY_TO_CURRENCY[cc] || "MAD";
               setDetectedCountry(cc);
-              setCurrencyState(cur);
               try { localStorage.setItem("vit_pays_detecte", cc); } catch { /* rien */ }
               // Position précise : elle vaut pour la visite, comme un choix.
               setCatalogCountry(cc);
@@ -285,7 +294,12 @@ export function CurrencyProvider({ children }) {
 
   const setCurrency = useCallback((code) => {
     setCurrencyState(code);
-    localStorage.setItem("vit_currency", code);
+    setChoixManuel(true);
+    // Choix explicite du visiteur (sélecteur de devise) : mémorisé.
+    try {
+      localStorage.setItem("vit_currency", code);
+      localStorage.setItem("vit_currency_manual", "true");
+    } catch { /* navigation privée : le choix vaut pour la visite */ }
   }, []);
 
   // Formate un montant déjà en USD — formateur canonique pour toute nouvelle
@@ -366,14 +380,18 @@ export function CurrencyProvider({ children }) {
   // préférence explicite ("afficher mon annonce en EUR pour tout le monde"),
   // qui doit primer. Le montant stocké reste toujours en USD en interne —
   // seule la conversion d'AFFICHAGE change.
+  // Exception (2026-12-02) : un visiteur qui a CHOISI sa devise au sélecteur
+  // voit les montants dans cette devise — sinon le sélecteur semblait sans
+  // effet sur toutes les annonces figées en dirhams.
   const fmtPinned = useCallback(
     (amountUSD, pinnedCode) => {
       if (amountUSD == null || isNaN(amountUSD)) return "—";
-      if (!pinnedCode || pinnedCode === "USD") return formatLiteral(amountUSD, "USD");
-      const converted = amountUSD * rateFromUSD(pinnedCode);
-      return formatLiteral(converted, pinnedCode);
+      const code = choixManuel ? currencyCode : (pinnedCode || "USD");
+      if (code === "USD") return formatLiteral(amountUSD, "USD");
+      const converted = amountUSD * rateFromUSD(code);
+      return formatLiteral(converted, code);
     },
-    [formatLiteral, rateFromUSD]
+    [formatLiteral, rateFromUSD, choixManuel, currencyCode]
   );
 
   // Affichage double géolocalisé : prix converti dans la devise active du
@@ -431,6 +449,7 @@ export function CurrencyProvider({ children }) {
     <CurrencyContext.Provider
       value={{
         currencyCode,
+        choixManuel,
         currentCurrency,
         currency: currentCurrency,
         setCurrency,
@@ -453,6 +472,7 @@ export function CurrencyProvider({ children }) {
         countryCode: detectedCountry || "MA",
         COUNTRIES_CONFIG,
         getPaymentMethodsForCountry,
+        methodePermise,
         setCountry: (cc) => {
           const cur = COUNTRY_TO_CURRENCY[cc];
           if (cur) setCurrency(cur);

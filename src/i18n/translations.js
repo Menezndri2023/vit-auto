@@ -37,6 +37,7 @@ const translations = {
   "nav.register":     { fr: "Inscription",        en: "Sign Up",          ar: "إنشاء حساب",        es: "Registrarse",     zh: "注册"    },
   "nav.logout":       { fr: "Déconnexion",        en: "Sign Out",         ar: "تسجيل الخروج",      es: "Cerrar sesión",   zh: "退出"    },
   "nav.help":         { fr: "Centre d'aide",      en: "Help Center",      ar: "مركز المساعدة",     es: "Centro de ayuda", zh: "帮助中心" },
+  "nav.currency":     { fr: "Devise",             en: "Currency",         ar: "العملة",            es: "Moneda",          zh: "货币" },
   "nav.becomePartner":{ fr: "Devenez partenaire", en: "Become a Partner", ar: "كن شريكاً",         es: "Ser socio",       zh: "成为合作伙伴" },
 
   // ─── Hero ─────────────────────────────────────────────────────────────────

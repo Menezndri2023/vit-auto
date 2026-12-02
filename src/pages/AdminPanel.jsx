@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { VitAutoMark } from "../components/Logo/VitAutoLogo";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
+import CurrencySelector from "../components/CurrencySelector/CurrencySelector";
 import { pointsToUSD } from "../constants/loyalty";
 import { useSocket } from "../context/SocketContext";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -2244,6 +2245,9 @@ export default function AdminPanel() {
               {isGeneralAdmin ? <Crown size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />} {user.firstName} · {isGeneralAdmin ? "Admin général" : "Admin"}
             </button>
 
+            {/* Devise d'affichage des montants (MAD par défaut) — 2026-12-02 */}
+            <CurrencySelector clair />
+
             {/* Bouton "Voir le site" — retour au site public */}
             <button
               onClick={() => navigate("/")}
@@ -3558,19 +3562,34 @@ export default function AdminPanel() {
               </div>
               <div>
                 <label className={styles.uiLibelle}>Langues (séparées par virgule)</label>
-                <input value={(countryForm.languages || []).join(", ")}
-                  onChange={(e) => setCountryForm((p) => ({ ...p, languages: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) }))}
+                {/* Texte saisi gardé tel quel (_langues) : reformaté à chaque
+                    frappe, la virgule tapée disparaissait aussitôt et l'on ne
+                    pouvait pas saisir une deuxième langue (2026-12-02). */}
+                <input value={countryForm._langues ?? (countryForm.languages || []).join(", ")}
+                  onChange={(e) => { const v = e.target.value; setCountryForm((p) => ({ ...p, _langues: v, languages: v.split(",").map((s) => s.trim()).filter(Boolean) })); }}
                   placeholder="fr, en" style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
               </div>
               <div>
-                <label className={styles.uiLibelle}>Moyens de paiement (séparés par virgule)</label>
-                <input value={(countryForm.paymentMethods || []).join(", ")}
-                  onChange={(e) => setCountryForm((p) => ({ ...p, paymentMethods: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) }))}
-                  placeholder="card, cash, orange_money, wave, mtn, moov, paypal" style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
+                <label className={styles.uiLibelle}>Moyens de paiement proposés dans ce pays</label>
+                {/* Cases à cocher (2026-12-02) : la saisie libre « séparés par
+                    virgule » perdait la virgule à chaque frappe — impossible
+                    d'en saisir deux — et un code mal orthographié était écarté
+                    sans un mot par le serveur. */}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
+                  {[["cash", "Espèces"], ["card", "Carte bancaire"], ["orange_money", "Orange Money"], ["wave", "Wave"], ["mtn", "MTN MoMo"], ["moov", "Moov Money"], ["paypal", "PayPal"]].map(([code, nom]) => {
+                    const coche = (countryForm.paymentMethods || []).includes(code);
+                    return (
+                      <label key={code} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".8rem", color: "#334155", minHeight: 32, cursor: "pointer" }}>
+                        <input type="checkbox" checked={coche}
+                          onChange={() => setCountryForm((p) => { const l = p.paymentMethods || []; return { ...p, paymentMethods: coche ? l.filter((x) => x !== code) : [...l, code] }; })} />
+                        {nom}
+                      </label>
+                    );
+                  })}
+                </div>
                 <p style={{ margin: "4px 0 0", fontSize: ".72rem", color: "#94a3b8" }}>
-                  Codes exacts attendus (pas de traduction) : card, cash, orange_money, wave, mtn, moov, paypal.
-                  Laisser vide = tous proposés au client, sans restriction. Espèces ("cash") n'a pas de sens pour un
-                  paiement d'import/export international, distinct de ce réglage.
+                  Aucune case cochée = tous proposés, sans restriction. Les moyens en ligne restent soumis aux prestataires
+                  autorisés pour ce pays (Configuration métier → Paiement) et à l'ouverture des paiements.
                 </p>
               </div>
             </div>

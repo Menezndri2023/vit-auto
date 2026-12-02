@@ -32,7 +32,7 @@ export default function BusinessConfigSection({
           ["currencies", "Devises & Pays"],
           ["services_ads", "Services & Publicités"],
           ["discounts", "Codes promo"],
-          ["paiement", "Paiement : acomptes et annulations"],
+          ["paiement", "Paiement : prestataires par pays, acomptes, annulations"],
           ["virement", "Virement et relances"],
         ].map(([key, label]) => (
           <button key={key} onClick={() => setBizSubTab(key)}

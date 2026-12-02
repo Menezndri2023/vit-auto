@@ -133,7 +133,7 @@ export default function Booking() {
   const [searchParams]  = useSearchParams();
   const navigate        = useNavigate();
   const location        = useLocation();
-  const { fmt: fmtVisiteur, fmtPinned, getPaymentMethodsForCountry, catalogCountry, countryCode } = useCurrency();
+  const { fmt: fmtVisiteur, fmtPinned, methodePermise, catalogCountry, countryCode } = useCurrency();
   const { vehicles, addBooking, removeLocalBooking, getItemById } = useVehicles();
   const { token, user } = useAuth();
   const { error: toastError } = useToast();
@@ -385,12 +385,15 @@ export default function Booking() {
       .catch(() => {});
     return () => { actif = false; };
   }, []);
+  // Moyen choisi devenu impossible (paiements fermés, ou prestataire non
+  // autorisé dans le pays de l'annonce) : repli sur le premier moyen permis.
   useEffect(() => {
-    if (paiementEnLigne || !METHODES_EN_LIGNE.includes(payMethod)) return;
-    const pays = getPaymentMethodsForCountry(vehicle?.country || catalogCountry || countryCode);
-    const repli = PAYMENT_METHODS.find((pm) => !METHODES_EN_LIGNE.includes(pm.value) && (!pays || pays.includes(pm.value)));
+    const pays = vehicle?.country || catalogCountry || countryCode;
+    const enLigneOk = paiementEnLigne && methodePermise(payMethod, pays);
+    if (!METHODES_EN_LIGNE.includes(payMethod) || enLigneOk) return;
+    const repli = PAYMENT_METHODS.find((pm) => !METHODES_EN_LIGNE.includes(pm.value) && methodePermise(pm.value, pays));
     setPayMethod(repli?.value || "cash");
-  }, [paiementEnLigne, payMethod, vehicle?.country, catalogCountry, countryCode, getPaymentMethodsForCountry]);
+  }, [paiementEnLigne, payMethod, vehicle?.country, catalogCountry, countryCode, methodePermise]);
 
   /* ── Infos partenaire ──────────────────────────────────────────── */
   const agencyName    = vehicle?.contactNom  || vehicle?.ownerName  || "Partenaire VIT AUTO";
@@ -837,9 +840,10 @@ export default function Booking() {
     );
   }
 
-  // Restreint les moyens de paiement à ceux activés par l'admin pour le pays du
-  // véhicule (CountryConfig.paymentMethods) — voir Checkout.jsx pour le même mécanisme.
-  const allowedPaymentMethods = getPaymentMethodsForCountry(vehicle.country || catalogCountry || countryCode);
+  // Restreint les moyens de paiement à ceux permis par l'admin pour le pays du
+  // véhicule : moyens du pays (CountryConfig.paymentMethods) et, en ligne,
+  // prestataires autorisés dans ce pays (CurrencyContext.methodePermise).
+  const paysAnnonce = vehicle.country || catalogCountry || countryCode;
   // Décision produit (2026-09) : la location (hors essai/leasing, voir `type`
   // ci-dessus) passe exclusivement en espèces en attendant la configuration
   // des vraies clés de paiement — bookingController.createBooking applique le
@@ -852,9 +856,7 @@ export default function Booking() {
   const sansPaiement = isTrial || isLeasing;
   const visiblePaymentMethods = (isRentalOnly
     ? PAYMENT_METHODS.filter((pm) => pm.value === "cash")
-    : allowedPaymentMethods
-      ? PAYMENT_METHODS.filter((pm) => allowedPaymentMethods.includes(pm.value))
-      : PAYMENT_METHODS
+    : PAYMENT_METHODS.filter((pm) => methodePermise(pm.value, paysAnnonce))
   ).filter((pm) => paiementEnLigne || !METHODES_EN_LIGNE.includes(pm.value));
   // Étape « Paiement » (2026-12-02) : elle ne s'affiche que s'il y a un VRAI
   // choix à faire. Location (espèces chez le partenaire), essai, financement :

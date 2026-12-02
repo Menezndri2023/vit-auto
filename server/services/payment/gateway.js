@@ -61,6 +61,46 @@ export function fournisseurActivePourPays(nom, pays, config) {
   return !Array.isArray(liste) || liste.includes(nom);
 }
 
+// Moyens de paiement EN LIGNE connus du site (src/constants/paiement.js).
+export const METHODES_EN_LIGNE = ["card", "orange_money", "wave", "mtn", "moov"];
+
+/**
+ * Pour chaque pays de la table d'activation : les moyens en ligne que le
+ * client peut réellement choisir (prestataire effectif autorisé dans ce pays).
+ * Exposé à l'interface (GET /api/pricing/config) — jusqu'ici la table n'était
+ * lue qu'au moment de payer : le client voyait tous les moyens, choisissait
+ * la carte au Maroc où seul ChariPay était coché, et le serveur refusait
+ * (« prestataire par pays ne fonctionne pas », exploitant, 2026-12-02).
+ * Un pays absent de la table n'apparaît pas : aucune restriction.
+ */
+export function methodesEnLigneParPays(config) {
+  const table = config?.activationPaiement?.parPays;
+  const entrees = table instanceof Map ? [...table.entries()] : Object.entries(table || {});
+  const resultat = {};
+  for (const [pays] of entrees) {
+    resultat[pays] = METHODES_EN_LIGNE.filter((m) => {
+      const f = fournisseurEffectif(m);
+      return !!f && fournisseurActivePourPays(f.nom, pays, config);
+    });
+  }
+  return resultat;
+}
+
+/**
+ * État réel de chaque prestataire, pour l'administration : true = clés
+ * présentes sur le serveur, false = intégré mais non branché, null = pas
+ * encore intégré (ChariPay, lot 4 — en attente du contrat).
+ */
+export function etatPrestataires() {
+  return {
+    stripe: stripeProvider.isConfigured(),
+    wave: waveProvider.isConfigured(),
+    orange_money: orangeMoneyProvider.isConfigured(),
+    paydunya: paydunyaProvider.isConfigured(),
+    charipay: null,
+  };
+}
+
 /**
  * Point d'entrée unique pour initier un paiement : choisit le vrai fournisseur
  * si ses identifiants sont configurés (variables d'environnement), sinon

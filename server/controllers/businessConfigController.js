@@ -10,6 +10,8 @@ import { SECTIONS_FINANCE, validerSectionFinance } from "../services/finance/con
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { synchroniserTauxDeChange } from "../services/tauxDeChangeAuto.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import { etatPrestataires } from "../services/payment/gateway.js";
+import { PAYMENTS_ENABLED, encaissementPourTiersOuvert } from "../config/featureFlags.js";
 import { SECTIONS_VERSIONNEES, programmerModification, annulerModification, GrilleError, PREAVIS_JOURS } from "../services/grilleTarifaire.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -28,6 +30,18 @@ export const getPricingConfig = async (_req, res) => {
     logger.error("getPricingConfig:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
+};
+
+// ── GET /api/admin/business-config/prestataires ─────────────────────────────
+// État réel des prestataires (clés présentes ou non) et interrupteurs généraux,
+// montrés à côté de la table d'activation par pays : sans eux, cocher un
+// prestataire non branché semblait « ne pas fonctionner ».
+export const getEtatPrestataires = async (_req, res) => {
+  res.json({
+    prestataires: etatPrestataires(),
+    paiementsOuverts: PAYMENTS_ENABLED,
+    encaissementTiers: encaissementPourTiersOuvert(),
+  });
 };
 
 export const updatePricingSection = async (req, res) => {

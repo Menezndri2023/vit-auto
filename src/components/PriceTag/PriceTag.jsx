@@ -20,8 +20,13 @@ import { arrondiConverti } from "../../utils/arrondiConverti";
 // stockage (350 → 35.29 USD → 349,99 MAD ré-affiché), une perte de précision
 // à l'aller-retour. Quand la devise affichée correspond exactement à celle de
 // la saisie, on affiche ce montant tel quel plutôt que de le recalculer.
-export default function PriceTag({ amountUSD, amount, sourceCurrency, pinnedCurrency, enteredAmount, enteredCurrency, suffix = "", compact = false, className = "" }) {
-  const { fmtDual, fmtPinned, fmtFromCurrencyDual, formatLiteral, currentCurrency, rateFromUSD } = useCurrency();
+//
+// Exception (2026-12-02) : un visiteur qui a CHOISI sa devise au sélecteur
+// voit le prix dans cette devise, avec en discret le prix réel dans la devise
+// figée de l'annonce — sinon le sélecteur paraissait sans effet.
+export default function PriceTag({ amountUSD, amount, sourceCurrency, pinnedCurrency: devisFigee, enteredAmount, enteredCurrency, suffix = "", compact = false, className = "" }) {
+  const { fmtDual, fmtPinned, fmtFromCurrencyDual, formatLiteral, currentCurrency, rateFromUSD, choixManuel } = useCurrency();
+  const pinnedCurrency = choixManuel ? null : devisFigee;
 
   const displayCode = pinnedCurrency || currentCurrency.code;
   const aUneSaisie = enteredAmount != null && !!enteredCurrency;
@@ -48,6 +53,10 @@ export default function PriceTag({ amountUSD, amount, sourceCurrency, pinnedCurr
       const converti = (amount / (rateFromUSD(sourceCurrency) || 1)) * rateFromUSD(displayCode);
       primary = formatLiteral(arrondiConverti(converti, displayCode), displayCode);
     }
+  } else if (devisFigee && devisFigee !== displayCode && amountUSD != null && !isNaN(amountUSD)) {
+    // Devise choisie par le visiteur, annonce figée dans une autre devise.
+    primary = formatLiteral(arrondiConverti(amountUSD * rateFromUSD(displayCode), displayCode), displayCode);
+    secondary = formatLiteral(arrondiConverti(amountUSD * rateFromUSD(devisFigee), devisFigee), devisFigee);
   } else {
     ({ primary, secondary } = fmtDual(amountUSD));
     if (secondary && amountUSD != null && !isNaN(amountUSD)) {

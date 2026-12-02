@@ -1,0 +1,13 @@
+/* Libellé de la devise dans le bouton : symbole + code sur ordinateur,
+   symbole seul sur téléphone (le sélecteur de langue n'y garde que son
+   drapeau ; ici, sans libellé, le bouton n'affichait qu'une flèche). */
+.devise {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .codeBureau { display: none; }
+}

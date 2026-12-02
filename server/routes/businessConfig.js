@@ -10,6 +10,7 @@ const financeOnly = [authenticate, authorizeAdmin, requireAdminScope("finance")]
 
 // ── PricingConfig (commissions, abonnements, boosts, frais de service, services, pubs) ──
 router.get   ("/pricing",           ...financeOnly, bc.getPricingConfig);
+router.get   ("/prestataires",      ...financeOnly, bc.getEtatPrestataires);
 router.get   ("/pricing/grilles",              ...financeOnly, bc.listerVersionsGrille);
 router.patch ("/pricing/grilles/:id/annuler", vid, ...financeOnly, bc.annulerVersionGrille);
 // Double validation (gouvernance 2026-11-30) : la grille de commissions et

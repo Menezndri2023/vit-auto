@@ -31,7 +31,7 @@ const ActivityBooking = () => {
   const { getItemById } = useVehicles();
   const { user, token } = useAuth();
   const { success, error } = useToast();
-  const { getPaymentMethodsForCountry, catalogCountry, countryCode } = useCurrency();
+  const { methodePermise, catalogCountry, countryCode } = useCurrency();
 
   // Fiche absente du catalogue chargé (filtré par pays du visiteur depuis le
   // 2026-10-09, ou lien direct avant chargement) : on la lit directement.
@@ -139,12 +139,12 @@ const ActivityBooking = () => {
   // encore Orange Money par défaut et la carte bancaire, alors qu'aucun
   // prestataire n'est branché : un client pouvait croire avoir payé sa sortie
   // en quad, et le partenaire le recevoir sans avoir rien encaissé.
-  const allowedMethods = getPaymentMethodsForCountry(activity.country || catalogCountry || countryCode);
+  // Moyens permis pour le pays de l'activité : moyens du pays et, en ligne,
+  // prestataires autorisés dans ce pays (CurrencyContext.methodePermise).
+  const paysActivite = activity.country || catalogCountry || countryCode;
   const visibleMethodLabels = especesUniquement("activite")
     ? { cash: METHOD_LABELS.cash }
-    : allowedMethods
-      ? Object.fromEntries(Object.entries(METHOD_LABELS).filter(([val]) => allowedMethods.includes(val)))
-      : METHOD_LABELS;
+    : Object.fromEntries(Object.entries(METHOD_LABELS).filter(([val]) => methodePermise(val, paysActivite)));
 
   const handleSubmit = async () => {
     if (submitting) return;

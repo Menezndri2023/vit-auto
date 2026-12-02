@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { HandCoins, Percent, Globe, Plus, Trash2 } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
+import { api } from "../../../utils/apiClient";
 
 const SERVICES = [["location", "Location"], ["chauffeur", "Chauffeur"], ["activite", "Activités"], ["piece", "Pièces"]];
 const ECHEANCES = [["avant_debut", "Avant le début"], ["au_debut", "Au début"], ["a_la_fin", "À la fin"]];
@@ -49,6 +50,20 @@ export default function PaiementConfigSection({ bizConfig, bizSaving, savePricin
   const [f, setF] = useState(() => depuisConfig(bizConfig));
   const [nouveauPays, setNouveauPays] = useState("");
   useEffect(() => { setF(depuisConfig(bizConfig)); }, [bizConfig]);
+  // État réel des prestataires (2026-12-02) : cocher un prestataire non
+  // branché, ou tant que les paiements en ligne sont fermés, ne change rien
+  // pour le client — l'écran le dit au lieu de laisser croire à une panne.
+  const [etat, setEtat] = useState(null);
+  useEffect(() => {
+    api.get("/api/admin/business-config/prestataires").then(setEtat).catch(() => setEtat(null));
+  }, []);
+  const statut = (k) => {
+    const v = etat?.prestataires?.[k];
+    if (v === true) return { t: "Branché", c: "#047857", bg: "#ecfdf5" };
+    if (v === null) return { t: "Pas encore intégré", c: "#64748b", bg: "#f1f5f9" };
+    if (v === false) return { t: "Clés absentes", c: "#b45309", bg: "#fffbeb" };
+    return null;
+  };
 
   const setBorne = (s, k, v) => setF((p) => ({ ...p, modalites: { ...p.modalites, parService: { ...p.modalites.parService, [s]: { ...p.modalites.parService[s], [k]: v } } } }));
   const basculerEcheance = (s, e) => {
@@ -181,12 +196,27 @@ export default function PaiementConfigSection({ bizConfig, bizSaving, savePricin
         <p style={{ margin: "0 0 12px", fontSize: ".8rem", color: "#64748b" }}>
           Un pays absent de la liste n'ajoute aucune restriction. Un pays listé n'autorise que les prestataires cochés ; sans case cochée, aucun paiement en ligne n'y est possible.
           N'activer un prestataire qu'après sa confirmation écrite et un essai en bac à sable.
+          Le client ne voit que les moyens permis dans le pays de l'annonce (carte → Stripe, Orange Money, Wave ; PayDunya les prend tous quand il est branché).
         </p>
+        {etat && (!etat.paiementsOuverts || !etat.encaissementTiers) && (
+          <p role="status" style={{ margin: "0 0 12px", padding: "10px 12px", borderRadius: 8, background: "#fffbeb", border: "1px solid #fde68a", color: "#92400e", fontSize: ".8rem" }}>
+            Paiements en ligne <strong>fermés</strong> sur le serveur ({!etat.paiementsOuverts ? "paiements désactivés" : "encaissement pour compte de tiers non autorisé"}) : ce réglage est enregistré
+            et s'appliquera à l'ouverture ; d'ici là, les clients règlent directement le partenaire.
+          </p>
+        )}
         {Object.keys(f.parPays).length === 0 && <p style={{ color: "#94a3b8", fontSize: ".85rem" }}>Aucun pays listé.</p>}
         {Object.keys(f.parPays).length > 0 && (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
-              <thead><tr><th>Pays</th>{PRESTATAIRES.map(([k, l]) => <th key={k}>{l}</th>)}<th /></tr></thead>
+              <thead>
+                <tr><th>Pays</th>{PRESTATAIRES.map(([k, l]) => <th key={k}>{l}</th>)}<th /></tr>
+                {etat && (
+                  <tr><th style={{ fontWeight: 600, fontSize: ".72rem", color: "#64748b" }}>État</th>{PRESTATAIRES.map(([k]) => {
+                    const st = statut(k);
+                    return <th key={k}>{st && <span style={{ fontSize: ".7rem", fontWeight: 700, color: st.c, background: st.bg, borderRadius: 6, padding: "2px 6px", whiteSpace: "nowrap" }}>{st.t}</span>}</th>;
+                  })}<th /></tr>
+                )}
+              </thead>
               <tbody>
                 {Object.entries(f.parPays).sort(([a], [b]) => a.localeCompare(b)).map(([pays, liste]) => (
                   <tr key={pays} className={styles.tr}>

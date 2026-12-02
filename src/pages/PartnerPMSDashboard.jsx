@@ -9,6 +9,7 @@ import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
 import { useOutils } from "../hooks/useOutils";
 import useValidationPartenaire, { estValide } from "../hooks/useValidationPartenaire";
 import CompteVerifie from "../components/CompteVerifie/CompteVerifie";
+import ChampListe from "../components/ChampListe/ChampListe";
 
 const API = (path, token, opts = {}) =>
   fetch(`/api/pms${path}`, {
@@ -895,10 +896,10 @@ function ShowroomSection({ token, showToast }) {
             <label>Surface showroom<input value={data?.showroomSurface || ""} onChange={(e) => set("showroomSurface", e.target.value)} placeholder="500 m²" /></label>
             <label>Capacité annuelle<input value={data?.annualCapacity || ""} onChange={(e) => set("annualCapacity", e.target.value)} placeholder="200 véhicules/an" /></label>
             <label className={styles.fullCol}>Marques proposées (séparées par virgule)
-              <input value={(data?.brands || []).join(", ")} onChange={(e) => set("brands", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Toyota, BMW, Mercedes…" />
+              <ChampListe valeurs={data?.brands} onChange={(l) => set("brands", l)} placeholder="Toyota, BMW, Mercedes…" />
             </label>
             <label className={styles.fullCol}>Pays d'export
-              <input value={(data?.exportCountries || []).join(", ")} onChange={(e) => set("exportCountries", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Maroc, France, Sénégal…" />
+              <ChampListe valeurs={data?.exportCountries} onChange={(l) => set("exportCountries", l)} placeholder="Maroc, France, Sénégal…" />
             </label>
           </div>
         )}
@@ -961,7 +962,7 @@ function ShowroomSection({ token, showToast }) {
                 <div className={styles.formGrid3}>
                   <label>Nom<input value={m.name || ""} onChange={(e) => { const t = [...(data.team||[])]; t[i]={...t[i],name:e.target.value}; set("team",t); }} /></label>
                   <label>Rôle<input value={m.role || ""} onChange={(e) => { const t = [...(data.team||[])]; t[i]={...t[i],role:e.target.value}; set("team",t); }} /></label>
-                  <label>Langues<input value={(m.languages||[]).join(", ")} onChange={(e) => { const t=[...(data.team||[])]; t[i]={...t[i],languages:e.target.value.split(",").map(s=>s.trim()).filter(Boolean)}; set("team",t); }} placeholder="FR, EN, AR" /></label>
+                  <label>Langues<ChampListe valeurs={m.languages} onChange={(l) => { const t=[...(data.team||[])]; t[i]={...t[i],languages:l}; set("team",t); }} placeholder="FR, EN, AR" /></label>
                 </div>
                 <button className={styles.btnSmDanger} onClick={() => set("team", (data.team||[]).filter((_,j) => j !== i))}>Retirer</button>
               </div>

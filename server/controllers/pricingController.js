@@ -2,6 +2,7 @@ import logger from "../utils/logger.js";
 import { PAYMENTS_ENABLED, SEQUESTRE_IE_ACTIF, encaissementPourTiersOuvert } from "../config/featureFlags.js";
 import { getActiveRates, getActiveCountries } from "../services/currencyEngine.js";
 import { getConfig } from "../services/pricingEngine.js";
+import { methodesEnLigneParPays } from "../services/payment/gateway.js";
 
 // ── GET /api/pricing/currencies (public) ────────────────────────────────────
 export const getCurrencies = async (_req, res) => {
@@ -18,10 +19,16 @@ export const getCurrencies = async (_req, res) => {
 export const getCountries = async (_req, res) => {
   try {
     const countries = await getActiveCountries();
+    // Moyens EN LIGNE autorisés dans chaque pays (Configuration métier →
+    // Paiement, « Prestataires autorisés par pays ») ; null = aucune
+    // restriction. L'interface ne propose que ceux-là (CurrencyContext,
+    // methodePermise) — le serveur refuse de toute façon les autres.
+    const enLigne = methodesEnLigneParPays(await getConfig());
     res.json({
       countries: countries.map((c) => ({
         code: c.code, name: c.name, flag: c.flag, currency: c.defaultCurrency,
         locale: c.locale, phone: c.phone, languages: c.languages, paymentMethods: c.paymentMethods,
+        methodesEnLigne: enLigne[c.code] ?? null,
       })),
     });
   } catch (err) {

@@ -43,7 +43,9 @@ describe("Prix saisi en dirham, visiteur dans une autre devise", () => {
   beforeEach(() => { localStorage.clear(); });
 
   it("visiteur en euros : 300 DH → 27 € (300 / 10 × 0,9), réel : 300 DH — pas « réel : 30 $ »", async () => {
+    // Choix explicite au sélecteur de devise (sinon : MAD pour tous).
     localStorage.setItem("vit_currency", "EUR");
+    localStorage.setItem("vit_currency_manual", "true");
     simulerApi({ routes: { "/api/pricing/currencies": DEVISES } });
     renderPage(<PriceTag amountUSD={30.25} enteredAmount={300} enteredCurrency="MAD" suffix=" / jour" />);
     await waitFor(() => expect(screen.getByText(/réel/).textContent.replace(/\s/g, "")).toMatch(/300DH/));
