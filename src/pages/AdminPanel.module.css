@@ -501,12 +501,14 @@
 .btnSmall:hover { background: #e2e8f0; border-color: #cbd5e1; }
 
 .btnRefresh {
-  background: #f1f5f9; color: #0f1b3f;
-  border: 1.5px solid #e2e8f0; border-radius: 0.6rem;
-  padding: 0.5rem 1rem; font-size: 0.8rem; font-weight: 600;
-  cursor: pointer; font-family: inherit; transition: background 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #fff; color: var(--c-navy, #0f1b3f);
+  border: 1.5px solid #e2e8f0; border-radius: 8px;
+  min-height: 36px; padding: 0 14px; font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; font-family: inherit; transition: background 0.15s, border-color 0.15s;
 }
-.btnRefresh:hover { background: #e2e8f0; }
+.btnRefresh:hover { background: #f1f5f9; border-color: #cbd5e1; }
+.btnRefresh:disabled { opacity: .6; cursor: default; }
 
 /* ─────────────────────────────────────────────────────
    7. CHARGEMENT
@@ -633,11 +635,14 @@
 
 /* Cartes statistiques */
 .pvStatCard {
+  /* Même carte que .statCard (harmonisation 2026-12-02) : la couleur passée
+     en ligne (borderLeftColor) ne colore plus qu'un filet discret. */
   background: #fff;
-  border-radius: 10px;
-  padding: 14px 18px;
-  border-left: 4px solid #0f1b3f;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  border-radius: 1rem;
+  padding: 1.1rem 1.4rem;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #0f1b3f;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
   min-width: 120px;
   flex: 1;
 }
@@ -881,3 +886,19 @@
   color: #64748b;
   font-size: .88rem;
 }
+
+/* Gabarit commun des onglets (2026-12-02) — voir shared.jsx */
+.uiActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.uiTourne { animation: uiTourne 0.8s linear infinite; }
+@keyframes uiTourne { to { transform: rotate(360deg); } }
+.uiPastilles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+.uiPastille {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 0 14px; border-radius: 999px;
+  background: #fff; color: #475569; border: 1.5px solid #e2e8f0;
+  font-size: 0.8rem; font-weight: 600; font-family: inherit; cursor: pointer;
+}
+.uiPastille:hover { border-color: #cbd5e1; color: var(--c-navy, #0f1b3f); }
+.uiPastilleActive, .uiPastilleActive:hover { background: var(--c-navy, #0f1b3f); border-color: var(--c-navy, #0f1b3f); color: #fff; }
+.uiPastilleNombre { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(15,27,63,.08); }
+.uiPastilleActive .uiPastilleNombre { background: rgba(255,255,255,.2); }

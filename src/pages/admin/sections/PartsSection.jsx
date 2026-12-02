@@ -3,7 +3,7 @@
 // (même contrat que les autres sections, voir docs/pieces-detachees.md).
 import { useCallback, useEffect, useState } from "react";
 import styles from "../../AdminPanel.module.css";
-import { Badge, StatCard, fmtDate } from "../shared.jsx";
+import { Badge, StatCard, fmtDate, BoutonActualiser, Pastilles } from "../shared.jsx";
 import { PART_CATEGORY_LABELS, PART_CONDITION_LABELS } from "../../../constants/spareParts";
 import { useCurrency } from "../../../context/CurrencyContext";
 import { AlertTriangle, CheckCircle2, Package, Wrench, Banknote, Hourglass } from "lucide-react";
@@ -64,10 +64,10 @@ export function PartsSection({ headers, bookings = [], onToast }) {
     <div>
       <div className={styles.sectionHeaderRow} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: "1rem" }}>
         <div>
-          <h2 style={{ margin: 0 }}><Wrench size={16} aria-hidden="true" /> Pièces détachées</h2>
+          <h2 className={styles.uiTitreSection}><Wrench size={17} aria-hidden="true" /> Pièces détachées</h2>
           <p className={styles.uiSousTitre}>Validez les annonces (vente directe ou importation, toujours livrées) ; les commandes sont transmises directement au vendeur et suivies dans Réservations.</p>
         </div>
-        <button className={styles.btnRefresh} style={{ background: "#f1f5f9", color: "#0f1b3f", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 14px" }} onClick={load}>↻ Actualiser</button>
+        <BoutonActualiser onClick={load} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
@@ -77,14 +77,9 @@ export function PartsSection({ headers, bookings = [], onToast }) {
         <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="CA livré / commission" value={`${fmt(ca)} / ${fmt(commission)}`} color="#1e3a6e" />
       </div>
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-        {[["pending", "En attente"], ["approved", "Publiées"], ["rejected", "Rejetées"], ["archived", "Archivées"], ["all", "Toutes"]].map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setFilter(k)}
-            style={{ padding: "6px 12px", borderRadius: 999, border: "1.5px solid", borderColor: filter === k ? "#0f766e" : "#e2e8f0", background: filter === k ? "#ccfbf1" : "#fff", color: filter === k ? "#0f766e" : "#475569", fontWeight: 700, fontSize: ".8rem", cursor: "pointer" }}>
-            {l}{k !== "all" ? ` (${counts[k]})` : ` (${parts.length})`}
-          </button>
-        ))}
-      </div>
+      <Pastilles valeur={filter} onChange={setFilter} label="Filtrer les pièces"
+        options={[["pending", "En attente"], ["approved", "Publiées"], ["rejected", "Rejetées"], ["archived", "Archivées"], ["all", "Toutes"]]
+          .map(([k, l]) => ({ valeur: k, libelle: l, nombre: k === "all" ? parts.length : counts[k] }))} />
 
       {loading ? (
         <div className={styles.uiVide}>Chargement…</div>

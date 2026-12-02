@@ -1,4 +1,4 @@
-import { Badge, fmtDate } from "../shared.jsx";
+import { Badge, fmtDate, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Flag } from "lucide-react";
 
@@ -23,7 +23,7 @@ export default function SignalementsSection({
             <option value="classe_sans_suite">Classé sans suite</option>
             <option value="action_prise">Action prise</option>
           </select>
-          <button className={styles.btnRefresh} onClick={loadReports}>↻ Actualiser</button>
+          <BoutonActualiser onClick={loadReports} />
         </div>
       </div>
       {reportsLoading ? (

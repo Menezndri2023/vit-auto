@@ -4,7 +4,7 @@
 import Ico from "../../components/Icone/Ico";
 import styles from "../AdminPanel.module.css";
 import { INCOTERMS as IE_LISTING_INCOTERMS } from "../../constants/incoterms";
-import { Banknote, Car, CheckCircle2, ClipboardList, Globe, Handshake, MapPin, MessageCircle, Rocket, Shield, Ship, UserRound, Users, Zap, Flag, Folder, Eye } from "lucide-react";
+import { Banknote, Car, CheckCircle2, ClipboardList, Globe, Handshake, MapPin, MessageCircle, Rocket, Shield, Ship, UserRound, Users, Zap, Flag, Folder, Eye, RefreshCw } from "lucide-react";
 
 // Drapeau pays — reconnaissance rapide du pays d'un partenaire/client par
 // l'admin, à partir du code ISO stocké sur User/Vehicle/Driver (voir
@@ -417,3 +417,41 @@ export const ADMIN_SCOPE_CFG = [
 // LECTURE_SEULE_DOMAINES (server/constants/adminScopes.js).
 export const LECTURE_SEULE_DOMAINES = ["finance", "bookings", "catalogue", "import_export", "transitaire"];
 
+
+// ─── Gabarit commun des onglets (harmonisation 2026-12-02) ─────────────────────
+// Un onglet = un en-tête (icône, titre, phrase d'explication, actions à droite),
+// un bouton « Actualiser » identique partout, des filtres en pastilles.
+export function EnTeteSection({ icone: Icone, titre, sousTitre, children }) {
+  return (
+    <div className={styles.uiEnteteSection}>
+      <div style={{ minWidth: 0 }}>
+        <h2 className={styles.uiTitreSection}>{Icone && <Icone size={17} aria-hidden="true" />} {titre}</h2>
+        {sousTitre && <p className={styles.uiSousTitre}>{sousTitre}</p>}
+      </div>
+      {children && <div className={styles.uiActions}>{children}</div>}
+    </div>
+  );
+}
+
+export function BoutonActualiser({ onClick, chargement = false }) {
+  return (
+    <button type="button" className={styles.btnRefresh} onClick={onClick} disabled={chargement}>
+      <RefreshCw size={14} aria-hidden="true" className={chargement ? styles.uiTourne : undefined} /> Actualiser
+    </button>
+  );
+}
+
+// options : [{ valeur, libelle, nombre? }]
+export function Pastilles({ options, valeur, onChange, label = "Filtrer" }) {
+  return (
+    <div className={styles.uiPastilles} role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.valeur} type="button" aria-pressed={valeur === o.valeur}
+          className={`${styles.uiPastille} ${valeur === o.valeur ? styles.uiPastilleActive : ""}`}
+          onClick={() => onChange(o.valeur)}>
+          {o.libelle}{o.nombre != null && <span className={styles.uiPastilleNombre}>{o.nombre}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}

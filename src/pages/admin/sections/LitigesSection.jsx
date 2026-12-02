@@ -1,5 +1,5 @@
 import { ReclamationsIESection } from "./ReclamationsIESection.jsx";
-import { StatCard, fmtDate } from "../shared.jsx";
+import { StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Banknote, CheckCircle2, Scale } from "lucide-react";
 
@@ -16,7 +16,7 @@ export default function LitigesSection({
           <h2 className={styles.uiTitreSection}><Scale size={16} aria-hidden="true" /> Gestion des litiges</h2>
           <p className={styles.uiSousTitre}>Toutes les commandes en dispute requérant une décision administrative.</p>
         </div>
-        <button className={styles.btnRefresh} style={{ background: "#f1f5f9", color: "#0f1b3f", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 14px" }} onClick={loadAll}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadAll} />
       </div>
 
       {/* Réclamations Import/Export (2026-10-31) — modèle Litige, statut des transactions inchangé. */}

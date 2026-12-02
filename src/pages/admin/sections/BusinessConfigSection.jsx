@@ -1,4 +1,4 @@
-import { Badge } from "../shared.jsx";
+import { Badge, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import PaiementConfigSection from "./PaiementConfigSection.jsx";
 import VirementConfigSection from "./VirementConfigSection.jsx";
@@ -22,7 +22,7 @@ export default function BusinessConfigSection({
           <h2 className={styles.uiTitreSection}><Settings size={16} aria-hidden="true" /> Configuration métier</h2>
           <p className={styles.uiSousTitre}>Commissions, abonnements, boosts, devises, pays, services et publicités — modifiables sans redéploiement. Tous les montants en USD.</p>
         </div>
-        <button className={styles.btnRefresh} onClick={loadBusinessConfig}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadBusinessConfig} />
       </div>
 
       <div style={{ display: "flex", gap: 8, marginBottom: "1.25rem", flexWrap: "wrap" }}>

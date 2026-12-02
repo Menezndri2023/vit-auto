@@ -1,4 +1,4 @@
-import { Badge, fmtDate } from "../shared.jsx";
+import { Badge, fmtDate, BoutonActualiser, Pastilles } from "../shared.jsx";
 import { HandCoins } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 
@@ -17,18 +17,12 @@ export default function ReversementsSection({
             Ce que VIT AUTO doit à chaque partenaire (généré automatiquement à la complétion d'une commande) — aucun virement n'est exécuté automatiquement, "Marquer payé" trace seulement qu'il a été fait manuellement (banque/mobile money).
           </p>
         </div>
-        <button className={styles.btnRefresh} onClick={loadPayouts}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadPayouts} />
       </div>
 
-      <div className={styles.filterBar} style={{ marginBottom: 16 }}>
-        {["pending", "paid", ""].map((s) => (
-          <button key={s || "all"}
-            className={`${styles.filterBtn} ${payoutsFilter === s ? styles.filterActive : ""}`}
-            onClick={() => setPayoutsFilter(s)}>
-            {s === "pending" ? "En attente" : s === "paid" ? "Payés" : "Tous"}
-          </button>
-        ))}
-      </div>
+      <Pastilles valeur={payoutsFilter} onChange={setPayoutsFilter} label="Filtrer les reversements" options={[
+        { valeur: "pending", libelle: "En attente" }, { valeur: "paid", libelle: "Payés" }, { valeur: "", libelle: "Tous" },
+      ]} />
 
       {payoutsLoading ? (
         <div className={styles.uiVide}>Chargement…</div>

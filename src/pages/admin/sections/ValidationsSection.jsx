@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
+import { BoutonActualiser } from "../shared.jsx";
 
 // Double validation des actions sensibles (gouvernance 2026-11-30) — voir
 // server/services/doubleValidation.js. Un administrateur propose, un AUTRE
@@ -106,7 +107,7 @@ export default function ValidationsSection({ headers, showToast, isGeneralAdmin,
             Personne ne valide sa propre demande ; une demande expire après 72 h.
           </p>
         </div>
-        <button className={styles.btnRefresh} onClick={charger}>↻ Actualiser</button>
+        <BoutonActualiser onClick={charger} />
       </div>
 
       {loading ? (

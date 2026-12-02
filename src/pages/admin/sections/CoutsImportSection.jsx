@@ -1,4 +1,4 @@
-import { Badge } from "../shared.jsx";
+import { Badge, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Globe, Pencil, Ship, Trash2, Calculator } from "lucide-react";
 
@@ -15,7 +15,7 @@ export default function CoutsImportSection({
           <h2 className={styles.uiTitreSection}><Calculator size={16} aria-hidden="true" /> Coûts Import — Barèmes</h2>
           <p className={styles.uiSousTitre}>Configure le moteur de calcul du coût total d'importation (devis instantané côté acheteur). Montants en USD.</p>
         </div>
-        <button className={styles.btnRefresh} onClick={loadImportCostData}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadImportCostData} />
       </div>
 
       {/* ── Barèmes pays de destination ── */}

@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
+import { BoutonActualiser } from "../shared.jsx";
 
 // Onglet « Avis clients » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -25,7 +26,7 @@ export default function AvisSection({
             <option value="true">Visibles</option>
             <option value="false">Masqués</option>
           </select>
-          <button className={styles.btnRefresh} onClick={loadReviews}>↻ Actualiser</button>
+          <BoutonActualiser onClick={loadReviews} />
         </div>
       </div>
 

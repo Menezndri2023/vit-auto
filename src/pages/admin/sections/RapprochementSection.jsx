@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Landmark, ExternalLink } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
-import { fmtDate } from "../shared.jsx";
+import { fmtDate, BoutonActualiser } from "../shared.jsx";
 
 const LIBELLES_CIBLE = { facture_commission: "Commissions", abonnement: "Abonnements", boost: "Mises en avant", frais_import: "Accompagnement import" };
 const SOURCES = [["releve_bancaire", "Relevé bancaire"], ["avis_banque", "Avis de la banque"], ["autre", "Autre (préciser en note)"]];
@@ -244,7 +244,7 @@ export function RapprochementSection({ headers }) {
             <option value="rejete">Rejetés</option>
             <option value="tous">Tous</option>
           </select>
-          <button className={styles.btnRefresh} onClick={charger}>↻ Actualiser</button>
+          <BoutonActualiser onClick={charger} />
         </div>
       </div>
 

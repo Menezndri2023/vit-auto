@@ -1,4 +1,4 @@
-import { PLAN_TIER_LABELS } from "../shared.jsx";
+import { PLAN_TIER_LABELS, BoutonActualiser } from "../shared.jsx";
 import { PaymentsSection } from "./PaymentsSection.jsx";
 import { RemboursementsSection } from "./RemboursementsSection.jsx";
 import { RapprochementSection } from "./RapprochementSection.jsx";
@@ -21,7 +21,7 @@ export default function PaiementsSection({
         <h2 className={styles.uiTitre}>
           <CreditCard size={16} aria-hidden="true" /> Abonnements Pro & Mises en avant — confirmation de paiement
         </h2>
-        <button className={styles.btnRefresh} onClick={loadSubRequests}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadSubRequests} />
       </div>
 
       {/* ── Essai gratuit ────────────────────────────────────────────

@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Undo2 } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
-import { fmtDate } from "../shared.jsx";
+import { fmtDate, BoutonActualiser } from "../shared.jsx";
 
 const CAS_LIBELLES = {
   client: "Annulé par le client",
@@ -121,7 +121,7 @@ export function RemboursementsSection({ headers }) {
             <option value="a_decider">À décider</option>
             <option value="decides">Décidés</option>
           </select>
-          <button className={styles.btnRefresh} onClick={charger}>↻ Actualiser</button>
+          <BoutonActualiser onClick={charger} />
         </div>
       </div>
 

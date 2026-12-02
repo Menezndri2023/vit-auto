@@ -1,4 +1,4 @@
-import { Badge, MOIS, StatCard } from "../shared.jsx";
+import { Badge, MOIS, StatCard, BoutonActualiser } from "../shared.jsx";
 import { downloadAuthFile } from "../../../utils/downloadAuthFile";
 import styles from "../../AdminPanel.module.css";
 import { useState } from "react";
@@ -78,7 +78,7 @@ export default function FacturesSection({
         <h2 className={styles.uiTitre}>
           <FileText size={16} aria-hidden="true" /> Gestion des factures partenaires
         </h2>
-        <button className={styles.btnRefresh} onClick={loadInvoices}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadInvoices} />
       </div>
 
       {/* Génération facture */}
@@ -216,7 +216,7 @@ export default function FacturesSection({
         <h2 className={styles.uiTitre}>
           <Receipt size={16} aria-hidden="true" /> Récapitulatifs de prestation ({serviceInvoicesAdmin.length})
         </h2>
-        <button className={styles.btnRefresh} onClick={loadServiceInvoicesAdmin}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadServiceInvoicesAdmin} />
       </div>
       {serviceInvoicesAdminLoading ? <p style={{ color: "#94a3b8" }}>Chargement…</p> : serviceInvoicesAdmin.length === 0 ? (
         <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucun récapitulatif de prestation émis.</p>

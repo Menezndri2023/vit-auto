@@ -1,4 +1,4 @@
-import { Badge, fmtDate } from "../shared.jsx";
+import { Badge, fmtDate, BoutonActualiser } from "../shared.jsx";
 import { MessageCircle } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 
@@ -23,7 +23,7 @@ export default function WhatsappSection({
             <option value="closed">Clôturées</option>
             <option value="">Toutes</option>
           </select>
-          <button className={styles.btnRefresh} onClick={loadWaConversations}>↻ Actualiser</button>
+          <BoutonActualiser onClick={loadWaConversations} />
         </div>
       </div>
 

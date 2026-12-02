@@ -5,7 +5,7 @@
 // serveur a refusées, auparavant introuvables (aucune trace nulle part).
 import { useCallback, useEffect, useState } from "react";
 import styles from "../../AdminPanel.module.css";
-import { fmtDate } from "../shared.jsx";
+import { fmtDate, BoutonActualiser } from "../shared.jsx";
 import { BellRing } from "lucide-react";
 
 const NIVEAU = {
@@ -50,7 +50,7 @@ export function MaintenanceSection({ headers }) {
             Les points non verts figurent aussi dans le digest quotidien.
           </p>
         </div>
-        <button className={styles.btnRefresh} onClick={load}>↻ Actualiser</button>
+        <BoutonActualiser onClick={load} />
       </div>
 
       {loading && <p style={{ color: "#64748b" }}>Vérifications en cours…</p>}

@@ -1,6 +1,13 @@
 import { MaintenanceSection } from "./MaintenanceSection.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Plug, Stethoscope } from "lucide-react";
+import { BoutonActualiser, EnTeteSection } from "../shared.jsx";
+
+// Libellés français des états renvoyés par /api/health (valeurs techniques
+// inchangées côté serveur).
+const ETATS = { healthy: "opérationnel", degraded: "dégradé", unhealthy: "en panne", connected: "connecté", ready: "prêt", configured: "configuré", disabled: "désactivé", "sync-mode": "mode synchrone", unavailable: "indisponible", console: "console (non envoyé)", resend: "Resend", smtp: "SMTP", disconnected: "déconnecté", true: "actif", false: "inactif" };
+const SERVICES = { database: "Base de données", redis: "Cache Redis", queues: "Files de tâches", socketio: "Temps réel (Socket.IO)", email: "E-mails", imagekit: "Images (ImageKit)", whatsapp: "WhatsApp", push: "Notifications push", sentry: "Suivi d'erreurs (Sentry)", fieldencryption: "Chiffrement des champs", adminalertemail: "Alertes e-mail admin" };
+const libEtat = (v) => ETATS[String(v)] || String(v);
 
 // Onglet « Santé système » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -9,10 +16,9 @@ export default function SanteSystemeSection({
 }) {
   return (
     <div className={styles.tabContent}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
-        <h2 className={styles.uiTitre}><Stethoscope size={16} aria-hidden="true" /> Santé système</h2>
-        <button className={styles.btnRefresh} onClick={loadSystemHealth}>↻ Actualiser</button>
-      </div>
+      <EnTeteSection icone={Stethoscope} titre="Santé système" sousTitre="État des services du serveur et des intégrations en production.">
+        <BoutonActualiser onClick={loadSystemHealth} />
+      </EnTeteSection>
 
       {systemHealthLoading ? (
         <p style={{ color: "#64748b" }}>Chargement…</p>
@@ -21,8 +27,8 @@ export default function SanteSystemeSection({
       ) : (
         <>
           <p style={{ color: "#64748b", fontSize: ".85rem", marginBottom: 16 }}>
-            Statut global : <strong style={{ color: systemHealth.status === "healthy" ? "#059669" : "#dc2626" }}>{systemHealth.status}</strong>
-            {" · "}Uptime : {Math.floor((systemHealth.uptime || 0) / 3600)}h{Math.floor(((systemHealth.uptime || 0) % 3600) / 60)}min
+            Statut global : <strong style={{ color: systemHealth.status === "healthy" ? "#059669" : "#dc2626" }}>{libEtat(systemHealth.status)}</strong>
+            {" · "}En service depuis : {Math.floor((systemHealth.uptime || 0) / 3600)}h{Math.floor(((systemHealth.uptime || 0) % 3600) / 60)}min
             {systemHealth.memory && ` · Mémoire : ${systemHealth.memory.used} / ${systemHealth.memory.total}`}
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 }}>
@@ -33,8 +39,8 @@ export default function SanteSystemeSection({
               const bg = ok ? "#f0fdf4" : neutral ? "#f8fafc" : "#fef2f2";
               return (
                 <div key={name} className={styles.chartCard} style={{ background: bg, borderColor: color }}>
-                  <div style={{ fontSize: ".72rem", color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}>{name}</div>
-                  <div style={{ fontSize: "1rem", fontWeight: 800, color }}>{String(value)}</div>
+                  <div style={{ fontSize: ".72rem", color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}>{SERVICES[name.toLowerCase()] || name}</div>
+                  <div style={{ fontSize: "1rem", fontWeight: 800, color }}>{libEtat(value)}</div>
                 </div>
               );
             })}

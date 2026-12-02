@@ -1,4 +1,4 @@
-import { Badge, StatCard, fmtDate } from "../shared.jsx";
+import { Badge, StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
 import { CatalogueSection } from "./CatalogueSection.jsx";
 import { Ban, Banknote, Car, CheckCircle2, Hourglass, IdCard, UserRound } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
@@ -17,7 +17,7 @@ export default function ChauffeursSection({
           <h2 className={styles.uiTitreSection}><IdCard size={16} aria-hidden="true" /> Gestion des chauffeurs</h2>
           <p className={styles.uiSousTitre}>Validez les dossiers, gérez les chauffeurs actifs et leurs missions.</p>
         </div>
-        <button className={styles.btnRefresh} style={{ background: "#f1f5f9", color: "#0f1b3f", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 14px" }} onClick={loadAll}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadAll} />
       </div>
 
       {/* KPIs chauffeurs */}

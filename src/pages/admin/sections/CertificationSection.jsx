@@ -1,5 +1,5 @@
 import Ico from "../../../components/Icone/Ico";
-import { Badge, StatCard } from "../shared.jsx";
+import { Badge, StatCard, BoutonActualiser, Pastilles } from "../shared.jsx";
 import { CertLevelDocs } from "./FoundingDocs.jsx";
 import { AlertTriangle, ClipboardList, Hourglass, RefreshCw, Search, Star, Trophy, XCircle } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
@@ -19,8 +19,7 @@ export default function CertificationSection({
           <h2 className={styles.uiTitreSection}><Trophy size={16} aria-hidden="true" /> Certifications Partenaire VIT AUTO</h2>
           <p className={styles.uiSousTitre}>Examinez chaque niveau de certification et attribuez les badges officiels.</p>
         </div>
-        <button style={{ padding:"8px 16px", borderRadius:10, background:"#f59e0b", color:"#fff", border:"none", fontWeight:700, fontSize:".85rem", cursor:"pointer" }}
-          onClick={loadCertList}><RefreshCw size={16} aria-hidden="true" /> Actualiser</button>
+        <BoutonActualiser onClick={loadCertList} />
       </div>
 
       {/* KPIs */}
@@ -35,26 +34,16 @@ export default function CertificationSection({
       </div>
 
       {/* Filtres */}
-      <div style={{ display:"flex", gap:8, marginBottom:"1.25rem", flexWrap:"wrap" }}>
-        {[
-          { v:"all",      l:"Tous" },
-          { v:"pending",  l:"Niveaux soumis" },
-          { v:"verifie",  l:"🟢 Vérifié" },
-          { v:"fondateur",l:"Fondateur" },
-          { v:"premium",  l:"Premium" },
-        ].map(f => (
-          <button key={f.v} onClick={() => setCertFilter(f.v)}
-            style={{ padding:"6px 14px", borderRadius:20, border:"2px solid", fontSize:"0.8rem", fontWeight:700, cursor:"pointer",
-              borderColor: certFilter===f.v ? "#f59e0b" : "#e2e8f0",
-              background:  certFilter===f.v ? "#f59e0b" : "#f8fafc",
-              color:       certFilter===f.v ? "#fff"    : "#64748b" }}>
-            {f.l}
-          </button>
-        ))}
-      </div>
+      <Pastilles valeur={certFilter} onChange={setCertFilter} label="Filtrer les certifications" options={[
+        { valeur: "all", libelle: "Tous" },
+        { valeur: "pending", libelle: "Niveaux soumis" },
+        { valeur: "verifie", libelle: "Vérifié" },
+        { valeur: "fondateur", libelle: "Fondateur" },
+        { valeur: "premium", libelle: "Premium" },
+      ]} />
 
       {certReviewMsg && (
-        <div style={{ padding:"10px 16px", borderRadius:10, marginBottom:12, background: certReviewMsg.startsWith("") ? "#d1fae5" : "#fee2e2", color: certReviewMsg.startsWith("") ? "#059669" : "#dc2626", fontWeight:700, fontSize:".85rem" }}>
+        <div style={{ padding:"10px 16px", borderRadius:10, marginBottom:12, background: !certReviewMsg.startsWith("❌") ? "#d1fae5" : "#fee2e2", color: !certReviewMsg.startsWith("❌") ? "#059669" : "#dc2626", fontWeight:700, fontSize:".85rem" }}>
           {certReviewMsg}
         </div>
       )}
@@ -153,7 +142,7 @@ export default function CertificationSection({
             </div>
 
             {certReviewMsg && (
-              <div style={{ padding:"8px 14px", borderRadius:8, marginBottom:12, background: certReviewMsg.startsWith("") ? "#d1fae5" : "#fee2e2", color: certReviewMsg.startsWith("") ? "#059669" : "#dc2626", fontWeight:700, fontSize:".83rem" }}>
+              <div style={{ padding:"8px 14px", borderRadius:8, marginBottom:12, background: !certReviewMsg.startsWith("❌") ? "#d1fae5" : "#fee2e2", color: !certReviewMsg.startsWith("❌") ? "#059669" : "#dc2626", fontWeight:700, fontSize:".83rem" }}>
                 {certReviewMsg}
               </div>
             )}
@@ -229,7 +218,7 @@ export default function CertificationSection({
                       </div>
                     ) : (
                       <button onClick={() => { setCertReviewLevel(n); setCertReviewForm({ decision:"approved", note:"" }); }}
-                        style={{ marginTop:8, padding:"6px 14px", background:"#f59e0b", color:"#fff", border:"none", borderRadius:8, fontWeight:700, fontSize:".8rem", cursor:"pointer" }}>
+                        style={{ marginTop:8, padding:"6px 14px", background:"#0f1b3f", color:"#fff", border:"none", borderRadius:8, fontWeight:700, fontSize:".8rem", cursor:"pointer" }}>
                         Examiner ce niveau
                       </button>
                     )

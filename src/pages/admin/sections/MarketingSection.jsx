@@ -228,10 +228,10 @@ export function MarketingSection({ vehicles, token, onRefresh, adsList, adsLoadi
             <h3 className={styles.chartTitle}><Pencil size={16} aria-hidden="true" /> Texte de la bannière principale</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div><label className={styles.pvLabel}>Titre principal</label>
-                <input className={styles.pvInput} value={heroText} onChange={e => setHeroText(e.target.value)} placeholder="Ex : Trouvez votre véhicule idéal en Afrique" />
+                <input className={styles.pvInput} value={heroText} onChange={e => setHeroText(e.target.value)} placeholder="Ex : Trouvez votre véhicule idéal au Maroc" />
               </div>
               <div><label className={styles.pvLabel}>Sous-titre</label>
-                <input className={styles.pvInput} value={heroSub} onChange={e => setHeroSub(e.target.value)} placeholder="Ex : Location, vente et import/export dans 14 pays" />
+                <input className={styles.pvInput} value={heroSub} onChange={e => setHeroSub(e.target.value)} placeholder="Ex : Location, vente et pièces partout au Maroc" />
               </div>
               <button className={styles.btnPrimary} style={{ alignSelf: "flex-start" }} onClick={saveHero} disabled={heroLoading}>
                 {heroLoading ? "Chargement…" : "Sauvegarder"}

@@ -1,5 +1,6 @@
 import styles from "../../AdminPanel.module.css";
 import { Ticket } from "lucide-react";
+import { BoutonActualiser } from "../shared.jsx";
 
 // Onglet « Demandes d'assistance » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -28,8 +29,7 @@ export default function AssistanceSection({
             <option value="resolved">Résolues</option>
             <option value="closed">Clôturées</option>
           </select>
-          <button style={{ background: "#f1f5f9", color: "#0f1b3f", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 14px", cursor: "pointer", fontWeight: 700, fontSize: ".8rem" }}
-            onClick={loadTickets}>↻ Actualiser</button>
+          <BoutonActualiser onClick={loadTickets} />
         </div>
       </div>
 
@@ -83,7 +83,7 @@ export default function AssistanceSection({
           <textarea rows={4} value={ticketReponse} onChange={(e) => setTicketReponse(e.target.value)} placeholder="Votre réponse…"
             style={{ width: "100%", padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: 8, fontFamily: "inherit", fontSize: ".9rem", boxSizing: "border-box", resize: "vertical" }} />
           <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
-            <button style={{ background: "#f59e0b", color: "#fff", border: "none", borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontWeight: 700, fontSize: ".85rem" }}
+            <button style={{ background: "#ff4d2d", color: "#fff", border: "none", borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontWeight: 700, fontSize: ".85rem" }}
               onClick={() => repondreTicket(ticketOuvert._id, ticketReponse)}>Répondre</button>
             <button style={{ background: "#fff", color: "#16a34a", border: "1.5px solid #bbf7d0", borderRadius: 8, padding: "9px 18px", cursor: "pointer", fontWeight: 700, fontSize: ".85rem" }}
               onClick={() => changerStatutTicket(ticketOuvert._id, "resolved")}>Marquer résolue</button>

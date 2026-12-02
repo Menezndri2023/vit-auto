@@ -5,7 +5,7 @@ import { useCurrency } from "../../../context/CurrencyContext";
 import styles from "../../AdminPanel.module.css";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../../../data/autocomplete";
 import { downloadAuthFile } from "../../../utils/downloadAuthFile";
-import { MOIS_LONGS } from "../shared.jsx";
+import { MOIS_LONGS, BoutonActualiser } from "../shared.jsx";
 import { AlertTriangle, Briefcase, CalendarDays, Car, CheckCircle2, ClipboardList, FileText, Globe, Hourglass, IdCard, Landmark, MapPin, MessageCircle, Pencil, Plus, Snowflake, Sparkles, Tag, Trash2, Trophy, UserRound, XCircle, Zap, Clock, Eye, FilePen, Shuffle } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -692,7 +692,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                 ✕ Réinitialiser les filtres
               </button>
             )}
-            <button className={styles.btnSmall} onClick={onRefresh}>↻ Actualiser</button>
+            <BoutonActualiser onClick={onRefresh} />
             {selectedVehicleIds.size > 0 && (
               <button className={styles.btnDanger} disabled={bulkDeleting} onClick={handleBulkDeleteVehicles}>
                 <Trash2 size={16} aria-hidden="true" /> Supprimer la sélection ({selectedVehicleIds.size})

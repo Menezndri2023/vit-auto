@@ -1,4 +1,4 @@
-import { Badge, StatCard } from "../shared.jsx";
+import { Badge, StatCard, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, FileText, Shield, Trophy, Globe, Store, Target } from "lucide-react";
 
@@ -12,10 +12,10 @@ export default function PmsPartnersSection({
     <div className={styles.tabContent}>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"1.2rem", flexWrap:"wrap", gap:12 }}>
         <div>
-          <h2 className={styles.uiTitreSection}><Store size={16} aria-hidden="true" /> Partner Hub PMS</h2>
+          <h2 className={styles.uiTitreSection}><Store size={16} aria-hidden="true" /> Vitrines partenaires</h2>
           <p className={styles.uiSousTitre}>Showrooms, leads et devis de tous les partenaires.</p>
         </div>
-        <button className={styles.btnRefresh} onClick={loadPMSAdmin}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadPMSAdmin} />
       </div>
 
       {/* KPIs */}

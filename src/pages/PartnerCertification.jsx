@@ -272,7 +272,7 @@ export default function PartnerCertification() {
             Certification <span className={styles.heroAccent}>Partenaire Vit-Auto</span>
           </h1>
           <p className={styles.heroSub}>
-            Devenez un partenaire certifié reconnu par des milliers de clients dans 14 pays.
+            Devenez un partenaire certifié, reconnu par les clients VIT AUTO partout au Maroc.
             Chaque niveau de vérification renforce votre crédibilité.
           </p>
         </div>

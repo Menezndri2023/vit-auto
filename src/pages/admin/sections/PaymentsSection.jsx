@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CreditCard } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
-import { fmtDate } from "../shared.jsx";
+import { fmtDate, BoutonActualiser } from "../shared.jsx";
 
 const STATUTS = {
   pending:            { label: "En attente",          color: "#d97706" },
@@ -57,7 +57,7 @@ export function PaymentsSection({ headers }) {
         <div>
           <h2 className={styles.uiTitre}><CreditCard size={16} aria-hidden="true" /> Tous les paiements ({total})</h2>
           <p style={{ margin: 0, fontSize: ".82rem", color: "#64748b" }}>
-            Réservations, devis de service et assurances. Import/Export : onglet Escrow.
+            Réservations, devis de service et assurances. Import-export : voir l'onglet Transactions import-export.
             {encaisse.length > 0 && <> Encaissé : {encaisse.map((x) => `${Math.round(x.montant).toLocaleString("fr-FR")} ${x._id.devise}`).join(" · ")}.</>}
           </p>
         </div>
@@ -67,7 +67,7 @@ export function PaymentsSection({ headers }) {
             <option value="">Tous les statuts</option>
             {Object.entries(STATUTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
-          <button className={styles.btnRefresh} onClick={charger}>↻ Actualiser</button>
+          <BoutonActualiser onClick={charger} />
         </div>
       </div>
 

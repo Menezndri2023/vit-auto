@@ -1,5 +1,5 @@
 import styles from "../../AdminPanel.module.css";
-import { timeAgo } from "../shared.jsx";
+import { timeAgo, BoutonActualiser } from "../shared.jsx";
 import { MessageCircle, Handshake, Headphones } from "lucide-react";
 
 // Onglet « Support Client » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
@@ -15,8 +15,7 @@ export default function SupportSection({
           <h2 className={styles.uiTitreSection}><Headphones size={16} aria-hidden="true" /> Support Client</h2>
           <p className={styles.uiSousTitre}>Conversations client_support / partner_support — file partagée entre tous les admins actifs.</p>
         </div>
-        <button style={{ background: "#f1f5f9", color: "#0f1b3f", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 14px", cursor: "pointer", fontWeight: 700, fontSize: ".8rem" }}
-          onClick={loadSupportChats}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadSupportChats} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 340px) 1fr", gap: 16, minHeight: 480, alignItems: "stretch" }}>

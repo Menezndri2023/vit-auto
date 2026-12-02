@@ -1,4 +1,4 @@
-import { Badge, StatCard, fmtDate } from "../shared.jsx";
+import { Badge, StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { AlertTriangle, Mail, Ban, CheckCircle2, Upload } from "lucide-react";
 
@@ -17,7 +17,7 @@ export default function EmailsSection({
             (ou l'ouverture du message) ; "Rejeté/Signalé spam" signifie que le serveur destinataire a explicitement refusé l'email.
           </p>
         </div>
-        <button className={styles.btnRefresh} onClick={loadEmailDelivery}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadEmailDelivery} />
       </div>
 
       {emailDeliveryLoading ? (

@@ -1,5 +1,5 @@
 import Ico from "../../../components/Icone/Ico";
-import { Badge, CountryFlag, safeImgHref } from "../shared.jsx";
+import { Badge, BoutonActualiser, CountryFlag, safeImgHref, Pastilles } from "../shared.jsx";
 import { PendingIdentitiesSection } from "./PendingIdentitiesSection.jsx";
 import styles from "../../AdminPanel.module.css";
 import { AlertTriangle, Building2, Car, CheckCircle2, ClipboardList, FileText, Hourglass, IdCard, RefreshCw, Search, Shield, UserRound, XCircle, FilePen } from "lucide-react";
@@ -20,12 +20,7 @@ export default function KycSection({
           <h2 className={styles.uiTitreSection}><Shield size={16} aria-hidden="true" /> Gestion des dossiers KYC</h2>
           <p className={styles.uiSousTitre}>Examinez et validez les dossiers d'identité soumis par les utilisateurs.</p>
         </div>
-        <button
-          style={{ padding: "8px 16px", borderRadius: 10, background: "#1e3a6e", color: "#fff", border: "none", fontWeight: 700, fontSize: ".85rem", cursor: "pointer" }}
-          onClick={() => loadKycList(kycFilter)}
-        >
-          <RefreshCw size={16} aria-hidden="true" /> Actualiser
-        </button>
+        <BoutonActualiser onClick={() => loadKycList(kycFilter)} />
       </div>
 
       {/* Pièces d'identité soumises depuis le profil client — file distincte
@@ -40,28 +35,13 @@ export default function KycSection({
       </div>
 
       {/* Filtres par statut */}
-      <div style={{ display: "flex", gap: 8, marginBottom: "1rem", flexWrap: "wrap" }}>
-        {[
-          { v: "ALL",                   l: "Tous",       ic: <ClipboardList size={16} aria-hidden="true" /> },
-          { v: "EN_ATTENTE",            l: "En attente", ic: <Hourglass size={16} aria-hidden="true" /> },
-          { v: "A_REVOIR_MANUELLEMENT", l: "En révision", ic: <Search size={16} aria-hidden="true" /> },
-          { v: "VERIFIE",               l: "Vérifiés",   ic: <CheckCircle2 size={16} aria-hidden="true" /> },
-          { v: "REFUSE",                l: "Refusés",    ic: <XCircle size={16} aria-hidden="true" /> },
-        ].map(({ v, l, ic }) => (
-          <button key={v}
-            style={{
-              padding: "6px 14px", borderRadius: 20, border: "1.5px solid",
-              fontSize: ".82rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
-              borderColor: kycFilter === v ? "#1e3a6e" : "#e2e8f0",
-              background:  kycFilter === v ? "#1e3a6e" : "#f8fafc",
-              color:       kycFilter === v ? "#fff"    : "#64748b",
-            }}
-            onClick={() => setKycFilter(v)}
-          >
-            {ic} {l}
-          </button>
-        ))}
-      </div>
+      <Pastilles valeur={kycFilter} onChange={setKycFilter} label="Filtrer les dossiers KYC" options={[
+        { valeur: "ALL", libelle: "Tous" },
+        { valeur: "EN_ATTENTE", libelle: "En attente" },
+        { valeur: "A_REVOIR_MANUELLEMENT", libelle: "En révision" },
+        { valeur: "VERIFIE", libelle: "Vérifiés" },
+        { valeur: "REFUSE", libelle: "Refusés" },
+      ]} />
 
       {/* Recherche — pratique pour retrouver un compte précis (ex: déjà
           approuvé) sans devoir deviner sous quel filtre de statut il se trouve */}
@@ -376,7 +356,7 @@ export default function KycSection({
                   style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem", fontFamily: "inherit", resize: "vertical", minHeight: 68, marginBottom: 12, boxSizing: "border-box" }}
                 />
                 {kycReviewMsg && (
-                  <p style={{ fontSize: ".85rem", color: kycReviewMsg.startsWith("") ? "#059669" : "#dc2626", fontWeight: 600, marginBottom: 10 }}>{kycReviewMsg}</p>
+                  <p style={{ fontSize: ".85rem", color: !kycReviewMsg.startsWith("❌") ? "#059669" : "#dc2626", fontWeight: 600, marginBottom: 10 }}>{kycReviewMsg}</p>
                 )}
                 <button
                   style={{ width: "100%", padding: "12px", borderRadius: 10, background: kycReviewLoading ? "#94a3b8" : "#1e3a6e", color: "#fff", border: "none", fontWeight: 800, fontSize: ".95rem", cursor: kycReviewLoading ? "not-allowed" : "pointer", fontFamily: "inherit" }}

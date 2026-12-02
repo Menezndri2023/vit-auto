@@ -1,5 +1,5 @@
 import Ico from "../../../components/Icone/Ico";
-import { Badge, StatCard, fmtDate, ieListingIncotermLabel } from "../shared.jsx";
+import { Badge, StatCard, fmtDate, ieListingIncotermLabel, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, Globe, Hourglass, MapPin, Package, Pencil, XCircle, Eye, Megaphone } from "lucide-react";
 
@@ -18,7 +18,7 @@ export default function ExportateursSection({
         <h2 className={styles.uiTitre}>
           <Package size={16} aria-hidden="true" /> Partenaires Exportateurs — Dossiers & Annonces d'Export
         </h2>
-        <button className={styles.btnRefresh} onClick={loadImporters}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadImporters} />
       </div>
 
       {/* KPIs */}

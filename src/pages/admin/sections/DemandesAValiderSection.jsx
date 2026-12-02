@@ -1,6 +1,6 @@
 import { CheckCircle2, ClipboardList, Clock, FileText, Globe, XCircle, Zap } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
-import { timeAgo } from "../shared.jsx";
+import { timeAgo, BoutonActualiser } from "../shared.jsx";
 
 // Onglet « Demandes à valider » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -17,8 +17,7 @@ export default function DemandesAValiderSection({
             Aucune réservation, demande d'essai ou achat direct n'atteint le partenaire tant qu'elle n'est pas approuvée ici.
           </p>
         </div>
-        <button style={{ background: "#f1f5f9", color: "#0f1b3f", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 14px", cursor: "pointer", fontWeight: 700, fontSize: ".8rem" }}
-          onClick={loadPendingValidation}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadPendingValidation} />
       </div>
 
       <h3 style={{ fontSize: ".9rem", color: "#0f1b3f", margin: "0 0 10px" }}><ClipboardList size={16} aria-hidden="true" /> Réservations / essais ({pendingValidationBookings.length})</h3>

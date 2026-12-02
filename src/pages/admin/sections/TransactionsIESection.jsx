@@ -1,4 +1,4 @@
-import { Badge, StatCard, fmtDate } from "../shared.jsx";
+import { Badge, StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, Globe, Hourglass, Lock, Phone, Search, Trash2, XCircle, Scale } from "lucide-react";
 
@@ -16,7 +16,7 @@ export default function TransactionsIESection({
           <h2 className={styles.uiTitreSection}><Globe size={16} aria-hidden="true" /> Transactions Import / Export</h2>
           <p className={styles.uiSousTitre}>Suivi de toutes les demandes et transactions internationales.</p>
         </div>
-        <button className={styles.btnRefresh} onClick={loadImportExport}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadImportExport} />
       </div>
 
       {/* KPIs */}
@@ -101,7 +101,7 @@ export default function TransactionsIESection({
           <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 3px" }}>Transactions Import/Export en cours</h3>
           <p className={styles.uiSousTitre}>Pipeline réel étapes 4-14 — argent bloqué en entiercement, litiges et inspections à traiter ici.</p>
         </div>
-        <button className={styles.btnRefresh} onClick={loadIeTransactions}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadIeTransactions} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
@@ -119,7 +119,7 @@ export default function TransactionsIESection({
       ) : ieTransactions.length === 0 ? (
         <div className={styles.uiVide}>
           <div className={styles.uiVideIcone}><Lock size={16} aria-hidden="true" /></div>
-          <p style={{ fontWeight: 600 }}>Aucune transaction escrow pour le moment.</p>
+          <p style={{ fontWeight: 600 }}>Aucune transaction import-export en cours.</p>
         </div>
       ) : (
         <div className={styles.tableWrap}>
@@ -134,7 +134,7 @@ export default function TransactionsIESection({
                   disputed: { l: "Litige", c: "#dc2626", bg: "#fee2e2" },
                   inspection_requested: { l: "Inspection demandée", c: "#d97706", bg: "#fef3c7" },
                   payment_submitted: { l: "Paiement à vérifier", c: "#d97706", bg: "#fef3c7" },
-                  in_escrow: { l: "En entiercement", c: "#0891b2", bg: "#ecfeff" },
+                  in_escrow: { l: "Paiement confirmé", c: "#0891b2", bg: "#ecfeff" },
                   funds_released: { l: "Fonds libérés", c: "#10b981", bg: "#d1fae5" },
                   completed: { l: "Terminée", c: "#10b981", bg: "#d1fae5" },
                   cancelled: { l: "Annulée", c: "#94a3b8", bg: "#f1f5f9" },

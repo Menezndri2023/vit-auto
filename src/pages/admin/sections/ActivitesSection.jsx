@@ -1,5 +1,5 @@
 import { ACTIVITY_TYPE_LABELS } from "../../../constants/activityTypes";
-import { Badge, StatCard, fmtDate } from "../shared.jsx";
+import { Badge, StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
 import { CatalogueSection } from "./CatalogueSection.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Ban, Banknote, CalendarDays, CheckCircle2, Hourglass, Sailboat, Shuffle } from "lucide-react";
@@ -19,7 +19,7 @@ export default function ActivitesSection({
           <h2 className={styles.uiTitreSection}><Sailboat size={16} aria-hidden="true" /> Activités et Loisirs</h2>
           <p className={styles.uiSousTitre}>Validez les annonces (Quad, Surf, Montgolfière, Jetski, Jet privé, Bateau...) et gérez les activités actives.</p>
         </div>
-        <button className={styles.btnRefresh} style={{ background: "#f1f5f9", color: "#0f1b3f", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 14px" }} onClick={loadAll}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadAll} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, marginBottom: "1.5rem" }}>

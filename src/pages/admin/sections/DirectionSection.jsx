@@ -1,6 +1,6 @@
 import SanteCommercialeSection from "./SanteCommercialeSection";
 import { useCallback, useEffect, useState } from "react";
-import { fmtDate } from "../shared.jsx";
+import { EnTeteSection, fmtDate } from "../shared.jsx";
 import css from "./DossiersImportSection.module.css";
 import { Compass, Crown } from "lucide-react";
 
@@ -56,7 +56,7 @@ export function DirectionSection({ headers }) {
 
   return (
     <section className={css.section}>
-      <h2><Compass size={16} aria-hidden="true" /> Tableau de bord de direction</h2>
+      <EnTeteSection icone={Compass} titre="Direction" sousTitre="Partenaires, offres publiées, demandes et conversion sur la période choisie." />
       <div className={css.filtres}>
         <label>Du <input type="date" value={periode.depuis} onChange={(e) => setPeriode((p) => ({ ...p, depuis: e.target.value }))} /></label>
         <label>au <input type="date" value={periode.jusqua} onChange={(e) => setPeriode((p) => ({ ...p, jusqua: e.target.value }))} /></label>

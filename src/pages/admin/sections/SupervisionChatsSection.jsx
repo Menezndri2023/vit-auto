@@ -1,5 +1,5 @@
 import styles from "../../AdminPanel.module.css";
-import { timeAgo } from "../shared.jsx";
+import { timeAgo, BoutonActualiser } from "../shared.jsx";
 import { Eye } from "lucide-react";
 
 // Onglet « Chats Client↔Partenaire » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
@@ -12,11 +12,10 @@ export default function SupervisionChatsSection({
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
         <div>
-          <h2 className={styles.uiTitreSection}><Eye size={16} aria-hidden="true" /> Chats Client↔Partenaire</h2>
+          <h2 className={styles.uiTitreSection}><Eye size={16} aria-hidden="true" /> Messagerie client ↔ partenaire</h2>
           <p className={styles.uiSousTitre}>Supervision en lecture seule — aucun échange n'a lieu hors de la plateforme.</p>
         </div>
-        <button style={{ background: "#f1f5f9", color: "#0f1b3f", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 14px", cursor: "pointer", fontWeight: 700, fontSize: ".8rem" }}
-          onClick={loadClientPartnerChats}>↻ Actualiser</button>
+        <BoutonActualiser onClick={loadClientPartnerChats} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 340px) 1fr", gap: 16, minHeight: 480, alignItems: "stretch" }}>

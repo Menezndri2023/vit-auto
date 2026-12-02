@@ -14,7 +14,7 @@ import { PARTNER_CANCEL_REASONS } from "../constants/bookingCancelReasons";
 import { ACTIVITY_TYPE_LABELS } from "../constants/activityTypes";
 import { downloadAuthFile } from "../utils/downloadAuthFile";
 import AdminSalesLeads from "../components/AdminSalesLeads/AdminSalesLeads";
-import { ADMIN_SCOPE_CFG, LECTURE_SEULE_DOMAINES, Badge, CERTIF_CFG, ConfirmModal, CountryFlag, KYC_CFG, MOIS, MiniBar, PLAN_TIER_LABELS, Pagination, ROLE_CONFIG, STATUS_BK, StatCard, WipSection, fmtDate, safeHref, safeImgHref } from "./admin/shared.jsx";
+import { ADMIN_SCOPE_CFG, LECTURE_SEULE_DOMAINES, Badge, CERTIF_CFG, ConfirmModal, CountryFlag, KYC_CFG, MOIS, MiniBar, PLAN_TIER_LABELS, Pagination, ROLE_CONFIG, STATUS_BK, StatCard, WipSection, fmtDate, safeHref, safeImgHref, BoutonActualiser, EnTeteSection } from "./admin/shared.jsx";
 import { CertLevelDocs, FoundingDocs, FoundingBusinessInfo } from "./admin/sections/FoundingDocs.jsx";
 import { AnalyticsSection } from "./admin/sections/AnalyticsSection.jsx";
 import { ClientDocuments, ClientDocumentsModal } from "./admin/sections/ClientDocuments.jsx";
@@ -110,6 +110,19 @@ import { AlarmClock, AlertTriangle, ChevronRight, Ban, Banknote, BarChart3, Bell
 // ═══════════════════════════════════════════════════════════════════════════════
 // COMPOSANT PRINCIPAL
 // ═══════════════════════════════════════════════════════════════════════════════
+
+// Onglets dont le composant ne porte pas d'en-tête propre.
+const ENTETES_ONGLETS = {
+  users:           { icone: Users, titre: "Comptes", sousTitre: "Tous les comptes : rôle, statut, vérification d'identité. Recherchez par nom, e-mail ou téléphone." },
+  partner_verif:   { icone: Search, titre: "Vérification des partenaires", sousTitre: "Dossiers d'entreprise, score de confiance et niveau de vérification de chaque partenaire." },
+  secteurs:        { icone: Compass, titre: "Secteurs d'activité", sousTitre: "Demandes d'ouverture d'un secteur supplémentaire (location, vente, loisirs, pièces…) par un partenaire." },
+  catalogue:       { icone: Car, titre: "Véhicules · validations", sousTitre: "Annonces à valider, programmées, publiées ou rejetées." },
+  marketing:       { icone: Palette, titre: "Mise en avant et contenu", sousTitre: "Bannière d'accueil, carrousel, véhicules en vedette et campagnes, par pays." },
+  bookings:        { icone: ClipboardList, titre: "Réservations", sousTitre: "Toutes les réservations, essais et commandes, avec leur statut et leur suivi." },
+  dossiers_import: { icone: Ship, titre: "Dossiers d'import", sousTitre: "Dossiers d'importation accompagnés, de la commande à la livraison." },
+  zone_transit:    { icone: Anchor, titre: "Zone de transit", sousTitre: "Prestataires logistiques (transitaires, douane, inspection, transport) : invitations et suivi." },
+};
+
 export default function AdminPanel() {
   const { user, isAuthenticated, token, logout } = useAuth();
   const { COUNTRIES_CONFIG, fmtUSD } = useCurrency();
@@ -2250,7 +2263,7 @@ export default function AdminPanel() {
               style={{ background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, padding: "7px 12px", fontWeight: 700, fontSize: "0.78rem", cursor: "pointer" }}
               onClick={() => setBroadcastModal(true)} title="Envoyer une notification groupée"
             >
-              <Megaphone size={16} aria-hidden="true" /> Broadcast
+              <Megaphone size={16} aria-hidden="true" /> Notifier
             </button>
             <button
               style={{ background: "#f1f5f9", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "7px 10px", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer", color: "#0f1b3f" }}
@@ -2314,6 +2327,13 @@ export default function AdminPanel() {
           </button>
         </div>
       )}
+
+      {/* En-tête des onglets qui n'en avaient pas (harmonisation 2026-12-02) :
+          même gabarit que les autres — titre, phrase d'explication. */}
+      {ENTETES_ONGLETS[activeTab] && (() => {
+        const e = ENTETES_ONGLETS[activeTab];
+        return <EnTeteSection icone={e.icone} titre={e.titre} sousTitre={e.sousTitre} />;
+      })()}
 
       {loading ? (
         <div className={styles.loadingBox}>
@@ -3372,10 +3392,10 @@ export default function AdminPanel() {
         <div className={styles.tabContent}>
           <div className={styles.uiEnteteSection}>
             <div>
-              <h2 className={styles.uiTitreSection}><TrendingUp size={16} aria-hidden="true" /> Analytics Avancé</h2>
+              <h2 className={styles.uiTitreSection}><TrendingUp size={16} aria-hidden="true" /> Statistiques</h2>
               <p className={styles.uiSousTitre}>Chiffre d'affaires, croissance et répartition — 12 derniers mois.</p>
             </div>
-            <button className={styles.btnRefresh} onClick={loadAnalytics}>↻ Actualiser</button>
+            <BoutonActualiser onClick={loadAnalytics} />
           </div>
           <AnalyticsSection analytics={analytics} loading={analyticsLoading} />
         </div>
@@ -3387,7 +3407,7 @@ export default function AdminPanel() {
               <h2 className={styles.uiTitreSection}><Ship size={16} aria-hidden="true" /> Transport International</h2>
               <p className={styles.uiSousTitre}>Suivi logistique des transactions Import/Export en cours d'acheminement.</p>
             </div>
-            <button className={styles.btnRefresh} onClick={loadIeTransactions}>↻ Actualiser</button>
+            <BoutonActualiser onClick={loadIeTransactions} />
           </div>
           <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#0f1b3f", margin: "0 0 10px" }}><Package size={16} aria-hidden="true" /> Assignation transitaire / agent</h3>
           <LogisticsAssignmentSection ieTransactions={ieTransactions} loading={ieTxLoading} token={token} onRefresh={loadIeTransactions} />
@@ -3762,7 +3782,7 @@ export default function AdminPanel() {
               <h2 className={styles.uiTitreSection}><Landmark size={16} aria-hidden="true" /> Financement Automobile</h2>
               <p className={styles.uiSousTitre}>Demandes de leasing (LOA) et crédit classique — décision manuelle en attendant une intégration bancaire.</p>
             </div>
-            <button className={styles.btnRefresh} onClick={loadFinancing}>↻ Actualiser</button>
+            <BoutonActualiser onClick={loadFinancing} />
           </div>
           <FinancingSection requests={financingRequests} loading={financingLoading}
             onDecide={(m) => { setFinancingModal(m); setFinancingNote(""); }} />
@@ -3788,7 +3808,7 @@ export default function AdminPanel() {
               <h2 className={styles.uiTitreSection}><Lock size={16} aria-hidden="true" /> Assurance Automobile</h2>
               <p className={styles.uiSousTitre}>Demandes auto/location/import — décision manuelle en attendant une intégration assureur.</p>
             </div>
-            <button className={styles.btnRefresh} onClick={loadInsurance}>↻ Actualiser</button>
+            <BoutonActualiser onClick={loadInsurance} />
           </div>
           <InsuranceSection requests={insuranceList} loading={insuranceLoading}
             onDecide={(m) => { setInsuranceModal(m); setInsurancePremium(""); setInsuranceNote(""); }} />
@@ -3834,7 +3854,7 @@ export default function AdminPanel() {
               <h2 className={styles.uiTitreSection}><Wrench size={16} aria-hidden="true" /> Autres services</h2>
               <p className={styles.uiSousTitre}>Transport, transit, douanes, immatriculation, garantie, financement, change de devises — décision manuelle en attendant une intégration prestataire.</p>
             </div>
-            <button className={styles.btnRefresh} onClick={loadServiceRequests}>↻ Actualiser</button>
+            <BoutonActualiser onClick={loadServiceRequests} />
           </div>
           <ServiceRequestsSection requests={svcReqList} loading={svcReqLoading} category={svcReqCategory} onCategoryChange={setSvcReqCategory}
             onDecide={(m) => { setSvcReqModal(m); setSvcReqAmount(""); setSvcReqNote(""); }} />
@@ -3922,7 +3942,7 @@ export default function AdminPanel() {
               <h2 className={styles.uiTitreSection}><Lock size={16} aria-hidden="true" /> Ancien séquestre Import/Export — suspendu</h2>
               <p className={styles.uiSousTitre}>Depuis le 30/10/2026, VIT AUTO n'encaisse, ne bloque ni ne libère aucun fonds : acheteur et exportateur se règlent directement. Cette liste sert à régulariser les transactions ouvertes avant la suspension.</p>
             </div>
-            <button className={styles.btnRefresh} onClick={loadIeTransactions}>↻ Actualiser</button>
+            <BoutonActualiser onClick={loadIeTransactions} />
           </div>
           <EscrowSection ieTransactions={ieTransactions} loading={ieTxLoading} />
         </div>
@@ -3995,12 +4015,12 @@ export default function AdminPanel() {
             {/* Header + vue toggle */}
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"1rem", flexWrap:"wrap", gap:12 }}>
               <div>
-                <h2 className={styles.uiTitreSection}><Star size={16} aria-hidden="true" /> Founding Partners</h2>
+                <h2 className={styles.uiTitreSection}><Star size={16} aria-hidden="true" /> Partenaires fondateurs</h2>
                 <p className={styles.uiSousTitre}>Étape obligatoire de tout partenaire — aucune limite de places.</p>
               </div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}>
                 <div style={{ display:"flex", background:"#f1f5f9", borderRadius:10, padding:3, gap:2 }}>
-                  {[{v:"onboarding",l:"Onboarding"},{v:"crm",l:"CRM Directory"}].map(({v,l})=>(
+                  {[{v:"onboarding",l:"Dossiers"},{v:"crm",l:"Annuaire"}].map(({v,l})=>(
                     <button key={v} onClick={()=>setFoundingView(v)}
                       style={{ padding:"6px 14px", borderRadius:8, border:"none", fontWeight:700, fontSize:".8rem", cursor:"pointer",
                         background: foundingView===v ? "#0f1b3f" : "transparent",
@@ -4481,7 +4501,7 @@ export default function AdminPanel() {
                           )}
                           {["brouillon","info_demandee"].includes(o.status) && (
                             <button onClick={e => { e.stopPropagation(); setFoundingAction({ id: o._id, type:"request-info" }); setFoundingNote(""); }}
-                              style={{ padding:"6px 12px", borderRadius:8, border:"none", background:"#f59e0b", color:"#fff", fontWeight:700, fontSize:".76rem", cursor:"pointer" }}
+                              style={{ padding:"6px 12px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".76rem", cursor:"pointer" }}
                               title="Dossier incomplet — notifier le partenaire pour qu'il le complète">
                               <Bell size={16} aria-hidden="true" /> Relancer
                             </button>
@@ -4492,7 +4512,7 @@ export default function AdminPanel() {
                           {o.noDossier && (
                             <button onClick={e => { e.stopPropagation(); foundingRelaunchBusiness(o._id); }}
                               disabled={foundingRowActionId === o._id}
-                              style={{ padding:"6px 12px", borderRadius:8, border:"none", background:"#dc2626", color:"#fff", fontWeight:700, fontSize:".76rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}
+                              style={{ padding:"6px 12px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".76rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}
                               title="Aucune candidature démarrée pour cette entité — envoyer une invitation à démarrer">
                               <Bell size={16} aria-hidden="true" /> Relancer
                             </button>
@@ -4577,7 +4597,7 @@ export default function AdminPanel() {
                               <button
                                 onClick={() => { foundingResendDocuments(o._id); }}
                                 disabled={foundingRowActionId === o._id}
-                                style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#f59e0b", color:"#fff", fontWeight:700, fontSize:".78rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
+                                style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".78rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
                                 <RefreshCw size={16} aria-hidden="true" /> Renvoyer l'accord
                               </button>
                             </div>
@@ -4988,7 +5008,7 @@ export default function AdminPanel() {
               <h2 className={styles.uiTitreSection}><Megaphone size={16} aria-hidden="true" /> Publicités & Sponsoring</h2>
               <p className={styles.uiSousTitre}>Bannières affichées sur le site public — accueil, catalogue, barre latérale.</p>
             </div>
-            <button className={styles.btnRefresh} onClick={loadAds}>↻ Actualiser</button>
+            <BoutonActualiser onClick={loadAds} />
           </div>
           <AdsSection ads={adsList} loading={adsLoading} form={adForm} setForm={setAdForm} saving={adSaving} onSave={saveAd} onToggle={toggleAdActive} onDelete={deleteAd} />
         </div>
@@ -5087,7 +5107,7 @@ export default function AdminPanel() {
               <h2 className={styles.uiTitreSection}><KeyRound size={16} aria-hidden="true" /> Rôles & Permissions</h2>
               <p className={styles.uiSousTitre}>Chaque administrateur occupe un poste. Le poste fixe ce qu'il voit et ce qu'il peut faire ; le serveur refuse tout le reste.</p>
             </div>
-            <button className={styles.btnRefresh} onClick={loadAdminAccounts}>↻ Actualiser</button>
+            <BoutonActualiser onClick={loadAdminAccounts} />
           </div>
           <RolesSection onChercherCompte={chercherCompteANommer} onNommer={nommerAdministrateur} admins={adminAccounts} postes={adminPostes} obligation2FA={obligation2FA} loading={rolesLoading} savingId={rolesSavingId} onPoste={choisirPoste} onToggle={toggleAdminScope} currentUserId={user?.id} />
         </div>

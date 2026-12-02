@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { fmtDate } from "../shared.jsx";
+import { EnTeteSection, fmtDate } from "../shared.jsx";
 import { LIBELLES_STATUT, TYPES_BESOIN, LIBELLES_DEVIS, nomPays, DONNEURS_ORDRE, PAYEURS, libelleDe, TYPES_DOCUMENT } from "../../../constants/logistique";
 import css from "./DossiersImportSection.module.css";
 import { BarChart3, CheckCircle2, Package, AlarmClock } from "lucide-react";
@@ -280,8 +280,7 @@ export function LogistiqueSection({ headers }) {
 
   return (
     <section className={css.section}>
-      <h2><Package size={16} aria-hidden="true" /> VIT AUTO Logistique — mise en relation gratuite</h2>
-      <p className={css.muted}>Demandes de transport de véhicules et de pièces. VIT AUTO qualifie, sollicite les prestataires de la Zone Transit et trace le dossier ; elle ne facture rien.</p>
+      <EnTeteSection icone={Package} titre="Logistique — mise en relation gratuite" sousTitre="Demandes de transport de véhicules et de pièces. VIT AUTO qualifie, sollicite les prestataires de la Zone de transit et trace le dossier ; elle ne facture rien." />
       <Indicateurs appel={appel} />
       <div className={css.panneau}>
         <div className={css.panneauEntete}>

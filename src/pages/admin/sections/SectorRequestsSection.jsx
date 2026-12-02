@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Compass } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
-import { fmtDate } from "../shared.jsx";
+import { fmtDate, Pastilles } from "../shared.jsx";
 import { SECTEUR_LABELS, ACTIVITY_LABELS } from "../../../constants/partnerTaxonomy";
 
 // ── Demandes d'ajout de secteur d'activité ─────────────────────────────────
@@ -70,14 +70,7 @@ export function SectorRequestsSection({ headers, onCountChange }) {
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-        {STATUTS.map((s) => (
-          <button key={s.id} type="button" onClick={() => setStatut(s.id)} className={styles.btnRefresh}
-            style={{ background: statut === s.id ? "#0f1b3f" : "#fff", color: statut === s.id ? "#fff" : "#334155", border: "1.5px solid #e2e8f0" }}>
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <Pastilles valeur={statut} onChange={setStatut} label="Filtrer les demandes" options={STATUTS.map((s) => ({ valeur: s.id, libelle: s.label }))} />
 
       {erreur && <p style={{ color: "#dc2626", fontSize: ".85rem" }}>{erreur}</p>}
 
