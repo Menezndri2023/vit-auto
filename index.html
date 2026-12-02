@@ -125,7 +125,34 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Écran de chargement IMMÉDIAT (2026-12-01). Mesuré en connexion lente :
+         la page restait entièrement vide ~5 s, le temps de télécharger le code ;
+         l'écran de démarrage animé (SplashScreen.jsx) n'apparaissait qu'après.
+         Ce bloc, en HTML et CSS seuls (aucun script : CSP), s'affiche dès les
+         premiers octets ; React le remplace en montant l'application. Même fond
+         et même symbole que SplashScreen, pour un enchaînement sans saut. -->
+    <div id="root"><div class="va-charge" role="status" aria-label="Chargement de VIT AUTO">
+      <svg class="va-charge-logo" width="124" height="80" viewBox="0 0 124 80" aria-hidden="true">
+        <g stroke-linejoin="round" stroke-width="2.4"><path fill="#ff4d2d" stroke="#ff4d2d" d="M3.2 3.2 H25.4 L45 41.5 L66 3.2 H88.4 L51.6 76.8 H38.2 Z"/><path fill="#fff" stroke="#fff" fill-rule="evenodd" d="M97 3.2 L121 76.8 H62.2 Z M97 6.5 L70 76.8 H86 L97.5 6.5 Z M100.2 53 L93.4 76.8 H107.4 Z"/></g>
+        <g fill="#fff"><path d="M95.02 13 H95.92 L94.55 18 H93.65 Z"/><path d="M91.71 24 H93.21 L91.29 31 H89.79 Z"/><path d="M87.30 39 H89.40 L86.94 48 H84.84 Z"/><path d="M82.30 56 H85.10 L81.81 68 H79.01 Z"/></g>
+      </svg>
+      <div class="va-charge-nom">VIT <span>AUTO</span></div>
+      <div class="va-charge-devise">Achetez. Louez. Roulez.</div>
+      <div class="va-charge-barre"><span></span></div>
+    </div></div>
+    <style>
+      .va-charge { position: fixed; inset: 0; z-index: 9998; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        background: radial-gradient(ellipse at 30% 35%, #1e3875 0%, #0f1e3d 50%, #050c1a 100%); color: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .va-charge-logo { width: 112px; height: auto; animation: va-respire 1.6s ease-in-out infinite; }
+      .va-charge-nom { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+      .va-charge-nom span { color: #ff4d2d; }
+      .va-charge-devise { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.7); letter-spacing: .02em; }
+      .va-charge-barre { width: 140px; height: 3px; margin-top: 10px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+      .va-charge-barre span { display: block; width: 40%; height: 100%; border-radius: 3px; background: #ff4d2d; animation: va-glisse 1.1s ease-in-out infinite; }
+      @keyframes va-respire { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.94); opacity: .85; } }
+      @keyframes va-glisse { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+      @media (prefers-reduced-motion: reduce) { .va-charge-logo, .va-charge-barre span { animation: none; } }
+    </style>
     <!-- L'enregistrement du service worker vivait ici, en script INLINE. La
          Content-Security-Policy posée sur vercel.json (script-src 'self', sans
          'unsafe-inline') le bloquait silencieusement : plus aucun nouveau

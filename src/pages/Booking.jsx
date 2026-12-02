@@ -1219,7 +1219,7 @@ export default function Booking() {
               <div className={styles.payDetails}>
                 <label className={styles.label}>
                   {t("booking.mobileNumberLabel")}
-                  <input className={styles.input} type="tel" placeholder="+225 07 00 00 00 00"
+                  <input className={styles.input} type="tel" placeholder="+212 6 00 00 00 00"
                     value={mobileNumber} onChange={(e) => setMobileNumber(e.target.value)} required />
                 </label>
               </div>

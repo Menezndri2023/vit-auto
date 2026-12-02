@@ -13,7 +13,7 @@
 
 /* ─── Header — dégradé navy premium ────────────────────────── */
 .header {
-  background: linear-gradient(135deg, #0f1b3f 0%, #1e3a6e 60%, #2563eb 100%);
+  background: linear-gradient(135deg, #0f1b3f 0%, #1e3a6e 100%);
   border-radius: 0 0 22px 22px;
   padding: 2rem 2.5rem 1.5rem;
   margin: 0 -1.5rem 2rem;

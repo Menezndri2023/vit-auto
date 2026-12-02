@@ -1,6 +1,6 @@
 import Ico from "../Icone/Ico";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { CalendarDays, Car, FilePen, Hand, LayoutDashboard, Receipt, Search } from "lucide-react";
 import styles from "./WelcomeGuide.module.css";
@@ -33,12 +33,19 @@ const GUIDES = {
   },
 };
 
+// Pages où le guide peut apparaître (2026-12-01) : il s'affichait aussi au
+// milieu des formulaires — vérification d'identité, portail d'intégration,
+// publication d'annonce — et masquait des champs à remplir.
+const PAGES_ACCUEIL = ["/", "/dashboard", "/vendor/dashboard", "/catalogue"];
+
 const AUTO_DISMISS_MS = 25_000;
 const APPEAR_DELAY_MS = 900; // laisse la page respirer avant d'afficher quoi que ce soit
 
 export default function WelcomeGuide() {
   const { user, isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
   const [visible, setVisible] = useState(false);
+  const surAccueil = PAGES_ACCUEIL.includes(pathname);
 
   useEffect(() => {
     // Un admin n'a pas besoin d'un guide "explorez le catalogue" — ce compte
@@ -60,14 +67,16 @@ export default function WelcomeGuide() {
     } catch { /* ignore */ }
   };
 
+  // Le compte à rebours ne court que pendant que le guide est réellement à
+  // l'écran : masqué sur un formulaire, il ne doit pas s'épuiser sans être lu.
   useEffect(() => {
-    if (!visible) return undefined;
+    if (!visible || !surAccueil) return undefined;
     const t = setTimeout(dismiss, AUTO_DISMISS_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }, [visible, surAccueil]);
 
-  if (!visible || !user) return null;
+  if (!visible || !user || !surAccueil) return null;
   const guide = GUIDES[user.role] || GUIDES.client;
 
   return (

@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { Check } from "lucide-react";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
@@ -42,7 +43,13 @@ export default function KYC() {
   const { user, token, updateUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const returnTo = searchParams.get("returnTo") || "/dashboard";
+  // Partenaire (2026-12-01) : sans returnTo, il était renvoyé vers /dashboard —
+  // le tableau de bord CLIENT. Il reprend désormais son propre parcours : le
+  // portail d'intégration s'il en venait (?next=partner-onboarding, posé à
+  // l'inscription), sinon son espace partenaire.
+  const estPartenaire = user?.role === "partenaire";
+  const versPortail = estPartenaire && searchParams.get("next") === "partner-onboarding";
+  const returnTo = searchParams.get("returnTo") || (estPartenaire ? (versPortail ? "/partner-onboarding" : "/vendor/dashboard") : "/dashboard");
   // Activité chauffeur (choisie à l'inscription — voir Register.jsx/authController.js)
   // OU redirection explicite ?next=driver-docs (voir src/utils/partnerRequirements.js) :
   // dans les deux cas, une 5e étape "Permis de conduire" s'ajoute, obligatoire
@@ -496,8 +503,10 @@ export default function KYC() {
         <div>
           <h1 className={styles.heroTitle}>Vérification d'identité KYC</h1>
           <p className={styles.heroSub}>{dejaVerifie
-            ? "Votre identité est vérifiée : toutes les réservations vous sont ouvertes."
-            : "Complétez votre dossier pour accéder aux réservations VIT AUTO."}</p>
+            ? (estPartenaire ? "Votre identité est vérifiée : votre compte partenaire peut publier." : "Votre identité est vérifiée : toutes les réservations vous sont ouvertes.")
+            : user?.role === "partenaire"
+              ? "Faites vérifier votre identité pour valider votre compte partenaire et publier vos annonces."
+              : "Complétez votre dossier pour accéder aux réservations VIT AUTO."}</p>
         </div>
         <div className={styles.heroProgress}>
           <svg viewBox="0 0 44 44" className={styles.heroProgressCircle}>
@@ -510,6 +519,10 @@ export default function KYC() {
             <span className={styles.heroProgressNum}>{completedCount}</span>
             <span className={styles.heroProgressMax}>/{TOTAL_STEPS}</span>
           </div>
+          {/* Légende (2026-12-01) : l'anneau compte les 3 éléments à fournir
+              (e-mail, pièce, selfie), la barre affiche 4 étapes dont
+              « Résultat » — sans légende, « 1/3 » semblait faux. */}
+          <span className={styles.heroProgressLegende}>fournis</span>
         </div>
       </div>
 
@@ -522,7 +535,7 @@ export default function KYC() {
               onClick={() => step > s.id && setStep(s.id)}
               role={step > s.id ? "button" : undefined}
             >
-              <div className={styles.stepDotCircle}>{step > s.id ? "✓" : s.icon}</div>
+              <div className={styles.stepDotCircle}>{step > s.id ? <Check size={18} aria-hidden="true" /> : <Ico e={s.icon} />}</div>
               <span className={styles.stepDotLabel}>{s.label}</span>
             </div>
             {i < STEPS.length - 1 && (
@@ -911,7 +924,7 @@ export default function KYC() {
                 <div className={styles.finalEmoji}><Ico e={statusCfg.emoji} /></div>
                 <div className={styles.finalStatus} style={{ color: statusCfg.color }}>{statusCfg.label}</div>
                 <div className={styles.finalDesc}>
-                  {kycResult?.kycStatus === "VERIFIE"               && "Votre identité a été vérifiée. Vous pouvez accéder à toutes les réservations."}
+                  {kycResult?.kycStatus === "VERIFIE"               && (estPartenaire ? "Votre identité a été vérifiée. Vous pouvez poursuivre votre intégration et publier vos annonces." : "Votre identité a été vérifiée. Vous pouvez accéder à toutes les réservations.")}
                   {kycResult?.kycStatus === "EN_ATTENTE"            && "Votre dossier a bien été reçu. Notre équipe l'examine et vous notifiera sous 24 à 48h."}
                   {kycResult?.kycStatus === "A_REVOIR_MANUELLEMENT" && "Votre dossier est en cours d'examen approfondi. Résultat attendu sous 24h."}
                   {kycResult?.kycStatus === "REFUSE"                && (kycResult.kycRejectionReason || "Dossier refusé. Contactez notre support.")}
@@ -934,7 +947,7 @@ export default function KYC() {
                 )}
                 {kycResult?.kycStatus === "VERIFIE" && (
                   <button className={(!isDriverFlow || licenseAlreadyVerified) ? styles.primaryBtn : styles.secondaryBtn} onClick={() => navigate(returnTo)}>
-                    <Ico e="🚗" /> Accéder aux réservations
+                    <Ico e="🚗" /> {estPartenaire ? (versPortail ? "Continuer mon intégration" : "Mon espace partenaire") : "Accéder aux réservations"}
                   </button>
                 )}
                 {kycResult?.kycStatus === "VERIFIE" && requiresBusinessDocs(user?.entityType) && myOnboardings !== null && (

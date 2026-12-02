@@ -139,7 +139,7 @@ export default function ActivitesSection({
               </label>
               <input type="text" value={activityTransferForm.selectedOwner ? `${activityTransferForm.selectedOwner.firstName} ${activityTransferForm.selectedOwner.lastName} (${activityTransferForm.selectedOwner.email})` : activityTransferForm.ownerQuery}
                 onChange={(e) => { setActivityTransferForm((p) => ({ ...p, selectedOwner: null })); searchActivityTransferOwners(e.target.value); }}
-                placeholder="Ex : Jean Kouassi ou jean@exemple.com"
+                placeholder="Ex : Yassine Bennani ou yassine@exemple.com"
                 style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".88rem", boxSizing: "border-box" }} />
               {activityTransferForm.ownerResults.length > 0 && !activityTransferForm.selectedOwner && (
                 <div style={{ border: "1.5px solid #e2e8f0", borderRadius: 8, marginTop: 4, maxHeight: 160, overflowY: "auto", background: "#fff" }}>

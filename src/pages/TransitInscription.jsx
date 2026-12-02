@@ -79,7 +79,7 @@ export default function TransitInscription() {
             </div>
             <div className={styles.field}>
               <label htmlFor="transit-tel">Téléphone</label>
-              <input id="transit-tel" name="telephone" type="tel" autoComplete="tel" value={form.telephone} onChange={maj} placeholder="+225 07 00 00 00 00" />
+              <input id="transit-tel" name="telephone" type="tel" autoComplete="tel" value={form.telephone} onChange={maj} placeholder="+212 6 00 00 00 00" />
             </div>
             <div className={styles.field}>
               <label htmlFor="transit-mdp">Mot de passe</label>

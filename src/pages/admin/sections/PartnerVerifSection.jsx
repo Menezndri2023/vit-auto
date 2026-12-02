@@ -359,12 +359,12 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                 </div>
                 <div className={styles.pvFormRow}>
                   <label className={styles.pvLabel}>Pays</label>
-                  <input className={styles.pvInput} placeholder="Côte d'Ivoire"
+                  <input className={styles.pvInput} placeholder="Maroc"
                     value={pvCreateForm.country} onChange={(e) => setPvCreateForm((f) => ({ ...f, country: e.target.value }))} />
                 </div>
                 <div className={styles.pvFormRow}>
                   <label className={styles.pvLabel}>Ville</label>
-                  <input className={styles.pvInput} placeholder="Abidjan"
+                  <input className={styles.pvInput} placeholder="Casablanca"
                     value={pvCreateForm.city} onChange={(e) => setPvCreateForm((f) => ({ ...f, city: e.target.value }))} />
                 </div>
                 <div className={styles.pvFormRow}>
@@ -379,7 +379,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                 </div>
                 <div className={styles.pvFormRow}>
                   <label className={styles.pvLabel}>Téléphone</label>
-                  <input className={styles.pvInput} placeholder="+225..."
+                  <input className={styles.pvInput} placeholder="+212..."
                     value={pvCreateForm.phone} onChange={(e) => setPvCreateForm((f) => ({ ...f, phone: e.target.value }))} />
                 </div>
               </div>

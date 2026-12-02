@@ -20,7 +20,7 @@ import {
   Sparkles, Star, Store, Target, Ticket, TriangleAlert, Trophy, Truck, UserRound, UserRoundCheck,
   Users, Wallet, Wrench, Zap, Megaphone, LockOpen, Tag, Pencil, CircleStop, BatteryCharging,
   Thermometer, Wind, Droplet, Armchair, Snowflake, Scale, Coins, Clock, Hourglass, Bell, Link,
-  Printer, Download, Upload, Info, Map, Navigation, Building, Baby, Route,
+  Printer, Download, Upload, Info, Map, Navigation, Building, Baby, Route, BookOpen, Briefcase,
 } from "lucide-react";
 
 const OR = "#f59e0b";
@@ -52,7 +52,7 @@ const TABLE = {
   "⚖️": [Scale], "🪙": [Coins], "⏰": [Clock], "⏱️": [Clock], "🕐": [Clock], "⏳": [Hourglass], "⌛": [Hourglass],
   "🔔": [Bell], "🔗": [Link], "🖨️": [Printer], "⬇️": [Download], "⬆️": [Upload], "ℹ️": [Info], "🗺️": [Map],
   "🧭": [Navigation], "🏛️": [Building], "🏗️": [Building], "📃": [FileText], "📑": [FileText], "🗂️": [ClipboardList],
-  "👶": [Baby], "🧑‍🤝‍🧑": [Users], "🛣️": [Route], "🛣": [Route],
+  "🧑": [UserRound], "💼": [Briefcase], "📘": [BookOpen], "👶": [Baby], "🧑‍🤝‍🧑": [Users], "🛣️": [Route], "🛣": [Route],
   "🟠": [Circle, "#f97316", true], "🔵": [Circle, "#2563eb", true], "💛": [Circle, "#facc15", true],
   "🧰": [Wrench], "🛞": [Car], "🚙": [Car], "🏎️": [Car], "📤": [Upload], "🛠️": [Wrench], "📌": [MapPin],
 };

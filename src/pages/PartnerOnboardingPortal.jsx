@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { Check } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -24,15 +25,15 @@ const apiFetch = (path, token, opts = {}) =>
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 const PARTNER_TYPES = [
-  { value: "concessionnaire",         label: "Dealer / Concessionnaire",     icon: "🏢" },
-  { value: "agence_location",         label: "Rental Agency",                icon: "🔑" },
-  { value: "importateur_exportateur", label: "Importer & Exporter",          icon: "🚢" },
-  { value: "chauffeur_professionnel", label: "Professional Driver",           icon: "🧑‍✈️" },
-  { value: "expert_auto",             label: "Automotive Expert",             icon: "🔧" },
-  { value: "transitaire_logistique",  label: "Freight & Logistics",          icon: "📦" },
-  { value: "financement",             label: "Financing Partner",             icon: "🏦" },
-  { value: "assurance",               label: "Insurance Partner",             icon: "🛡️" },
-  { value: "inspecteur_vehicles",     label: "Vehicle Inspector",             icon: "🔍" },
+  { value: "concessionnaire",         label: "Concessionnaire",     icon: "🏢" },
+  { value: "agence_location",         label: "Agence de location",                icon: "🔑" },
+  { value: "importateur_exportateur", label: "Importateur / exportateur",          icon: "🚢" },
+  { value: "chauffeur_professionnel", label: "Chauffeur professionnel",           icon: "🧑‍✈️" },
+  { value: "expert_auto",             label: "Expert automobile",             icon: "🔧" },
+  { value: "transitaire_logistique",  label: "Transport & logistique",          icon: "📦" },
+  { value: "financement",             label: "Partenaire financement",             icon: "🏦" },
+  { value: "assurance",               label: "Partenaire assurance",             icon: "🛡️" },
+  { value: "inspecteur_vehicles",     label: "Inspecteur de véhicules",             icon: "🔍" },
 ];
 
 // step correspond à l'index dans STEPS (0=Type&Info … 4=LOI/Sign) — sert à
@@ -45,24 +46,24 @@ const PARTNER_TYPES = [
 // dessous n'avait plus rien à voir avec la signature, ce qui donnait
 // l'impression qu'"il n'y a pas de suite" après approbation du dossier.
 const STATUS_CONFIG = {
-  brouillon:     { label: "Draft",              color: "#64748b", bg: "#f8fafc", step: 0 },
-  soumis:        { label: "Submitted",          color: "#3b82f6", bg: "#eff6ff", step: 1 },
-  en_review:     { label: "Under Review",       color: "#f59e0b", bg: "#fffbeb", step: 1 },
-  info_demandee: { label: "Info Required",      color: "#f97316", bg: "#fff7ed", step: 1 },
-  loi_envoyee:   { label: "LOI Ready to Sign",  color: "#33508f", bg: "#f4f6fb", step: 4 },
-  loi_signee:    { label: "LOI Signed",         color: "#0891b2", bg: "#ecfeff", step: 4 },
-  accord_envoye: { label: "Agreement Ready",    color: "#33508f", bg: "#f4f6fb", step: 4 },
-  accord_signe:  { label: "Agreement Signed",   color: "#059669", bg: "#ecfdf5", step: 4 },
-  actif:         { label: "Active Partner",     color: "#059669", bg: "#ecfdf5", step: 4 },
-  rejete:        { label: "Rejected",           color: "#dc2626", bg: "#fef2f2", step: -1 },
+  brouillon:     { label: "Brouillon",              color: "#64748b", bg: "#f8fafc", step: 0 },
+  soumis:        { label: "Envoyé",          color: "#3b82f6", bg: "#eff6ff", step: 1 },
+  en_review:     { label: "En examen",       color: "#f59e0b", bg: "#fffbeb", step: 1 },
+  info_demandee: { label: "Informations demandées",      color: "#f97316", bg: "#fff7ed", step: 1 },
+  loi_envoyee:   { label: "Lettre d'intention à signer",  color: "#33508f", bg: "#f4f6fb", step: 4 },
+  loi_signee:    { label: "Lettre d'intention signée",         color: "#0891b2", bg: "#ecfeff", step: 4 },
+  accord_envoye: { label: "Accord à signer",    color: "#33508f", bg: "#f4f6fb", step: 4 },
+  accord_signe:  { label: "Accord signé",   color: "#059669", bg: "#ecfdf5", step: 4 },
+  actif:         { label: "Partenaire actif",     color: "#059669", bg: "#ecfdf5", step: 4 },
+  rejete:        { label: "Refusé",           color: "#dc2626", bg: "#fef2f2", step: -1 },
 };
 
 const STEPS = [
-  { id: 0, label: "Type & Info",  icon: "1" },
+  { id: 0, label: "Profil",  icon: "1" },
   { id: 1, label: "Documents",    icon: "2" },
-  { id: 2, label: "Business",     icon: "3" },
-  { id: 3, label: "Submit",       icon: "4" },
-  { id: 4, label: "LOI / Sign",   icon: "5" },
+  { id: 2, label: "Activité",     icon: "3" },
+  { id: 3, label: "Envoi",       icon: "4" },
+  { id: 4, label: "Signature",   icon: "5" },
 ];
 
 // ── Constantes StepBusiness (module-level pour éviter les réallocations) ─────
@@ -87,8 +88,7 @@ const PAYMENT_MODES = [
   { key: "wire_transfer", label: "Virement bancaire" },
   { key: "lc",            label: "L/C (Lettre de crédit)" },
   { key: "tt",            label: "TT (Télégraphic Transfer)" },
-  { key: "cash",          label: "Cash" },
-  { key: "escrow",        label: "Escrow" },
+  { key: "cash",          label: "Espèces" },
 ];
 
 // ── Visibilité des sections de StepBusiness selon l'activité choisie (voir
@@ -443,7 +443,7 @@ export default function PartnerOnboardingPortal() {
       {/* ── Hero ── */}
       <div className={styles.hero}>
         <div className={styles.heroContent}>
-          <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
+          <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
           <h1 className={styles.heroTitle}>
             Devenir Partenaire<br />
             <span className={styles.heroAccent}>Fondateur</span>
@@ -456,7 +456,7 @@ export default function PartnerOnboardingPortal() {
             <div className={styles.heroStatDivider} />
             <div className={styles.heroStat}><span>0</span><small>Frais d'inscription</small></div>
             <div className={styles.heroStatDivider} />
-            <div className={styles.heroStat}><span>20+</span><small>Pays couverts</small></div>
+            <div className={styles.heroStat}><span>7j/7</span><small>Accompagnement</small></div>
           </div>
         </div>
         {/* Status badge */}
@@ -486,7 +486,10 @@ export default function PartnerOnboardingPortal() {
                 onClick={() => setActiveStep(s.id)}
                 title={s.label}
               >
-                {activeStep > s.id ? "✓" : s.icon}
+                {/* Pastille PUIS libellé (2026-12-01) : le chiffre était un texte nu,
+                    le libellé prenait donc le style de la pastille (28 px) et
+                    débordait sur ses voisins. */}
+                <span>{activeStep > s.id ? <Check size={14} aria-hidden="true" /> : s.icon}</span>
                 <span>{s.label}</span>
               </div>
             ))}
@@ -736,7 +739,7 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
           {!isIndividual && (
             <>
               <Field label="Numéro d'immatriculation *" value={form.registrationNumber} onChange={set("registrationNumber")} placeholder="Ex. RC-2023-12345" />
-              <Field label="Pays d'immatriculation *" value={form.registrationCountry} onChange={set("registrationCountry")} placeholder="Ex. Côte d'Ivoire" />
+              <Field label="Pays d'immatriculation *" value={form.registrationCountry} onChange={set("registrationCountry")} placeholder="Ex. Maroc" />
               <Field label="Date de création" value={form.incorporationDate} onChange={set("incorporationDate")} type="date" />
             </>
           )}
@@ -745,8 +748,8 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
             <Field label="Site web" value={form.website} onChange={set("website")} placeholder="https://exemple.com" />
           )}
           <Field label={isIndividual ? "Email" : "Email entreprise"} value={form.email} onChange={set("email")} type="email" placeholder={isIndividual ? "vous@exemple.com" : "contact@entreprise.com"} />
-          <Field label="Téléphone" value={form.phone} onChange={set("phone")} placeholder="+225 07 00 00 00 00" />
-          <Field label="WhatsApp" value={form.whatsapp} onChange={set("whatsapp")} placeholder="+225 07 00 00 00 00" />
+          <Field label="Téléphone" value={form.phone} onChange={set("phone")} placeholder="+212 6 00 00 00 00" />
+          <Field label="WhatsApp" value={form.whatsapp} onChange={set("whatsapp")} placeholder="+212 6 00 00 00 00" />
           <Field label="WeChat ID" value={form.wechat} onChange={set("wechat")} placeholder="ID WeChat (pour partenaires chinois)" />
           {!isIndividual && (
             <>
@@ -1094,7 +1097,7 @@ function StepBusiness({ onboarding, saving, onSaveSection, onNext, onBack }) {
               : "Présentez votre activité en quelques lignes…"}
           />
           {vis.brands && <FieldFull label="Marques représentées (séparées par virgule)" value={brands} onChange={(e) => setBrands(e.target.value)} placeholder="Toyota, BYD, Hyundai…" />}
-          {vis.exportInfo && <FieldFull label="Marchés d'export (pays, séparés par virgule)" value={exportMarkets} onChange={(e) => setExportMarkets(e.target.value)} placeholder="Côte d'Ivoire, Sénégal, Mali…" />}
+          {vis.exportInfo && <FieldFull label="Marchés d'export (pays, séparés par virgule)" value={exportMarkets} onChange={(e) => setExportMarkets(e.target.value)} placeholder="Maroc, France, Sénégal…" />}
           <FieldFull label="Activités principales" value={activities} onChange={(e) => setActivities(e.target.value)} placeholder={onboarding?.activity === "chauffeur" ? "VTC, transferts aéroport, tourisme…" : "Import, Export, Transit, Courtage…"} />
           <Field label="Années d'expérience" value={years} onChange={(e) => setYears(e.target.value)} type="number" min="0" />
           {vis.exportInfo && <Field label="Capacité annuelle d'export" value={annualCap} onChange={(e) => setAnnualCap(e.target.value)} placeholder="Ex. 500 véhicules/an" />}
@@ -1142,7 +1145,7 @@ function StepBusiness({ onboarding, saving, onSaveSection, onNext, onBack }) {
       <div className={styles.sectionBlock}>
         <h3 className={styles.sectionTitle}>Capacités d'export</h3>
         <div className={styles.formGrid}>
-          <FieldFull label="Ports d'expédition disponibles" value={ports} onChange={(e) => setPorts(e.target.value)} placeholder="Abidjan, Dakar, Lomé, Shanghai…" />
+          <FieldFull label="Ports d'expédition disponibles" value={ports} onChange={(e) => setPorts(e.target.value)} placeholder="Casablanca, Tanger Med, Agadir, Shanghai…" />
         </div>
         <div className={styles.incotermGrid}>
           <span className={styles.incotermLabel}>Incoterms proposés :</span>
@@ -1736,19 +1739,19 @@ function SubmittedScreen({ onboarding, onNavigate }) {
 // HERO PUBLIC (si non connecté)
 // ════════════════════════════════════════════════════════════════════════════════
 const WHY_JOIN = [
-  { icon: "🌍", title: "International Visibility",   text: "Your inventory shown to buyers, dealerships, rental companies and fleet operators across 20+ countries." },
-  { icon: "🛡️", title: "Verified Founding Partner Badge", text: "A recognizable badge on every listing, backed by VIT AUTO's Partner Verification Policy." },
-  { icon: "💰", title: "One Simple Commission Grid",  text: "10% on rentals, chauffeur and leisure, 2% on vehicle sales (imported or exported included), 5% on spare parts, 0% on logistics — charged only on completed transactions, never cumulated." },
-  { icon: "🔌", title: "Inventory Integration",       text: "API, XML feeds, CSV imports or DMS synchronization — bring your existing catalog in, not one car at a time." },
-  { icon: "🎁", title: "12 Months Free Premium",      text: "No registration fee, no mandatory subscription during the Founding Partner phase." },
-  { icon: "🤝", title: "Dedicated Partner Success",   text: "Direct line to VIT AUTO's team for onboarding, integration and early feature access." },
+  { icon: "🌍", title: "Visibilité dans tout le Maroc", text: "Vos annonces présentées aux clients, agences, concessionnaires et gestionnaires de flotte, en 5 langues." },
+  { icon: "🛡️", title: "Badge Partenaire Fondateur", text: "Un badge reconnaissable sur chaque annonce, adossé à notre politique de vérification des partenaires." },
+  { icon: "💰", title: "Une grille de commission simple", text: "10 % sur la location, le chauffeur et les loisirs, 2 % sur la vente de véhicules (import et export compris), 5 % sur les pièces, 0 % sur la logistique — uniquement sur les opérations conclues." },
+  { icon: "🔌", title: "Import de votre flotte", text: "Fichier CSV, flux ou saisie guidée : intégrez votre catalogue existant d'un coup, pas véhicule par véhicule." },
+  { icon: "🎁", title: "12 mois offerts", text: "Aucun frais d'inscription, aucun abonnement obligatoire pendant la phase Partenaire Fondateur." },
+  { icon: "🤝", title: "Un interlocuteur dédié", text: "Une ligne directe avec l'équipe VIT AUTO pour l'intégration, la mise en ligne et l'accès anticipé aux nouveautés." },
 ];
 
 const HOW_IT_WORKS = [
-  { n: "1", title: "Register",                text: "Create your partner account in a few minutes." },
-  { n: "2", title: "Verification",             text: "Submit your company documents for review by our Partner Verification Team." },
-  { n: "3", title: "Inventory Integration",    text: "Connect your catalog via API, CSV, XML or manual entry." },
-  { n: "4", title: "Founding Partner Approval",text: "Sign your LOI and Agreement electronically — you're live." },
+  { n: "1", title: "Inscription",           text: "Créez votre compte partenaire en quelques minutes." },
+  { n: "2", title: "Vérification",          text: "Envoyez vos documents ; notre équipe les examine." },
+  { n: "3", title: "Votre flotte en ligne", text: "Importez votre catalogue (CSV) ou publiez vos annonces une par une." },
+  { n: "4", title: "Signature",             text: "Signez en ligne la lettre d'intention et l'accord : vous êtes en ligne." },
 ];
 
 // ── Écran affiché à un compte connecté qui n'a pas encore de dossier — la création
@@ -1760,7 +1763,7 @@ function EntitySelectorScreen({ onboardings, onChoose }) {
   return (
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent}>
-        <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
+        <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
         <h1>Quelle entité souhaitez-vous<br /><span className={styles.heroAccent}>gérer ici ?</span></h1>
         <p>Vous possédez plusieurs entités — chacune a son propre dossier Founding Partner (documents, LOI, Accord).</p>
         <div className={styles.publicActions} style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}>
@@ -1788,7 +1791,7 @@ function StartApplicationScreen({ onStart, starting }) {
   return (
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent}>
-        <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
+        <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
         <h1>Prêt à rejoindre le<br /><span className={styles.heroAccent}>programme Founding Partner ?</span></h1>
         <p>
           En continuant, votre compte devient un compte partenaire et un dossier de candidature est créé.
@@ -1811,19 +1814,19 @@ function PublicHero() {
       {/* ── Hero ── */}
       <div className={styles.publicHero}>
         <div className={styles.publicHeroContent}>
-          <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
-          <h1>Join the VIT AUTO International<br /><span className={styles.heroAccent}>Founding Partner Program</span></h1>
-          <p>Launch support, 12 months free Premium subscription, exclusive "Founding Partner" badge — the mandatory step for every new partner.</p>
+          <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
+          <h1>Rejoignez le programme<br /><span className={styles.heroAccent}>Partenaire Fondateur VIT AUTO</span></h1>
+          <p>Accompagnement au lancement, 12 mois d'abonnement offerts, badge « Partenaire Fondateur » exclusif — l'étape d'entrée de tout nouveau partenaire.</p>
           <div className={styles.heroStats}>
-            <div className={styles.heroStat}><span>12 mo.</span><small>Free Premium</small></div>
+            <div className={styles.heroStat}><span>12 mois</span><small>Offerts</small></div>
             <div className={styles.heroStatDivider} />
-            <div className={styles.heroStat}><span>0</span><small>Sign-up fee</small></div>
+            <div className={styles.heroStat}><span>0</span><small>Frais d'inscription</small></div>
             <div className={styles.heroStatDivider} />
-            <div className={styles.heroStat}><span>20+</span><small>Countries</small></div>
+            <div className={styles.heroStat}><span>7j/7</span><small>Accompagnement</small></div>
           </div>
           <div className={styles.publicActions}>
             <button className={styles.btnPrimary} onClick={() => navigate("/register?role=partenaire&redirect=/partner-onboarding")}>
-              Apply Now →
+              Devenir partenaire →
             </button>
             <button className={styles.btnSecondary} onClick={() => navigate("/login?redirect=/partner-onboarding")}>
               Se connecter
@@ -1834,7 +1837,7 @@ function PublicHero() {
 
       {/* ── Why Join ── */}
       <section className={styles.publicSection}>
-        <h2 className={styles.publicSectionTitle}>Why Join?</h2>
+        <h2 className={styles.publicSectionTitle}>Pourquoi nous rejoindre ?</h2>
         <div className={styles.whyGrid}>
           {WHY_JOIN.map((w) => (
             <div key={w.title} className={styles.whyCard}>
@@ -1848,7 +1851,7 @@ function PublicHero() {
 
       {/* ── How It Works ── */}
       <section className={`${styles.publicSection} ${styles.publicSectionAlt}`}>
-        <h2 className={styles.publicSectionTitle}>How It Works</h2>
+        <h2 className={styles.publicSectionTitle}>Comment ça marche</h2>
         <div className={styles.stepsRow}>
           {HOW_IT_WORKS.map((s, i) => (
             <div key={s.n} className={styles.stepItemPublic}>
@@ -1863,25 +1866,25 @@ function PublicHero() {
 
       {/* ── Legal Documents ── */}
       <section className={styles.publicSection}>
-        <h2 className={styles.publicSectionTitle}>Legal Documents</h2>
+        <h2 className={styles.publicSectionTitle}>Documents juridiques</h2>
         <p className={styles.publicSectionSubtitle}>
-          VIT AUTO operates under a structured legal framework — read the documents that
-          govern the Founding Partner relationship before applying.
+          Lisez les documents qui encadrent la relation Partenaire Fondateur avant de
+          vous engager.
         </p>
         <div className={styles.legalLinks}>
-          <Link to="/founding-partner-legal?tab=loi" className={styles.legalLinkCard}><Ico e="📄" /> Letter of Intent</Link>
-          <Link to="/founding-partner-legal?tab=agreement" className={styles.legalLinkCard}><Ico e="🤝" /> Founding Partner Agreement</Link>
-          <Link to="/founding-partner-legal?tab=policy" className={styles.legalLinkCard}><Ico e="🛡" /> Partner Verification Policy</Link>
+          <Link to="/founding-partner-legal?tab=loi" className={styles.legalLinkCard}><Ico e="📄" /> Lettre d'intention</Link>
+          <Link to="/founding-partner-legal?tab=agreement" className={styles.legalLinkCard}><Ico e="🤝" /> Accord Partenaire Fondateur</Link>
+          <Link to="/founding-partner-legal?tab=policy" className={styles.legalLinkCard}><Ico e="🛡" /> Politique de vérification des partenaires</Link>
         </div>
       </section>
 
       {/* ── Apply Now ── */}
       <section className={`${styles.publicSection} ${styles.applySection}`}>
-        <h2 className={styles.publicSectionTitle}>Ready to Apply?</h2>
-        <p className={styles.publicSectionSubtitle}>The mandatory first step for every VIT AUTO partner.</p>
+        <h2 className={styles.publicSectionTitle}>Prêt à nous rejoindre ?</h2>
+        <p className={styles.publicSectionSubtitle}>La première étape de tout partenaire VIT AUTO.</p>
         <div className={styles.publicActions}>
           <button className={styles.btnPrimary} onClick={() => navigate("/register?role=partenaire&redirect=/partner-onboarding")}>
-            Apply Now →
+            Devenir partenaire →
           </button>
         </div>
       </section>
@@ -1894,7 +1897,7 @@ function OnboardingErrorScreen({ message }) {
   return (
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent}>
-        <div className={styles.heroLabel}>VIT AUTO · FOUNDING PARTNER PROGRAM</div>
+        <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
         <h1>{message ? "Un problème est survenu" : "Programme complet"}</h1>
         <p>{message || "Le programme Founding Partner est complet."}</p>
         <p style={{ marginTop: "1rem", fontSize: ".9rem", opacity: .8 }}>

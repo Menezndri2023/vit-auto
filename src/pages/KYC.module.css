@@ -66,6 +66,10 @@
 }
 .heroProgressNum  { font-size: 1.15rem; color: var(--kyc-primary); }
 .heroProgressMax  { font-size: 0.72rem; color: var(--kyc-sub); }
+.heroProgressLegende { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; white-space: nowrap; font-size: .68rem; font-weight: 600; color: var(--kyc-sub); }
+/* Le titre se resserre au lieu de pousser l'anneau à la ligne (sous-titre
+   partenaire plus long, 2026-12-01). */
+.hero > div:first-child { min-width: 0; flex: 1 1 0%; }
 
 /* ── Barre d'étapes ─────────────────────────────────────────── */
 .stepsBar {

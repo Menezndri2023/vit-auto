@@ -265,11 +265,11 @@ const PartnerBusinessManager = () => {
             </div>
             <div className={styles.field}>
               <label>Ville *</label>
-              <input value={form.ville} onChange={(e) => setF("ville", e.target.value)} placeholder="Ex : Dakar, Abidjan, Bamako..." />
+              <input value={form.ville} onChange={(e) => setF("ville", e.target.value)} placeholder="Ex : Casablanca, Rabat, Tanger..." />
             </div>
             <div className={`${styles.field} ${styles.colSpan2}`}>
               <label>Adresse</label>
-              <input value={form.adresse} onChange={(e) => setF("adresse", e.target.value)} placeholder="Ex : Rue 10, Plateau, Abidjan" />
+              <input value={form.adresse} onChange={(e) => setF("adresse", e.target.value)} placeholder="Ex : 12 boulevard d'Anfa, Casablanca" />
             </div>
             <div className={styles.field}>
               <label>Contact — nom</label>
@@ -277,7 +277,7 @@ const PartnerBusinessManager = () => {
             </div>
             <div className={styles.field}>
               <label>Contact — téléphone</label>
-              <input value={form.contactTel} onChange={(e) => setF("contactTel", e.target.value)} placeholder="+221 77 000 00 00" />
+              <input value={form.contactTel} onChange={(e) => setF("contactTel", e.target.value)} placeholder="+212 6 00 00 00 00" />
             </div>
             <div className={`${styles.field} ${styles.colSpan2}`}>
               <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>

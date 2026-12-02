@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { VitAutoMark } from "../components/Logo/VitAutoLogo";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -250,7 +251,7 @@ const Login = () => {
                 <button type="button" onClick={() => setShowPassword((p) => !p)}
                   className={styles.pwToggle}
                   aria-label={showPassword ? t("login.hidePwd") : t("login.showPwd")}>
-                  {showPassword ? "🙈" : "👁️"}
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
             </div>

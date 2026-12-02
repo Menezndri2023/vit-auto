@@ -235,7 +235,7 @@ function RequestModal({ defaultPack, prefill = null, onClose }) {
                 </label>
                 <label>
                   <span>{t("ie.phone")}</span>
-                  <input type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+225 07 00 00 00" />
+                  <input type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+212 6 00 00 00 00" />
                 </label>
               </div>
               <label className={styles.formFull}>

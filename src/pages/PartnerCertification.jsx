@@ -435,7 +435,7 @@ function Level1Form({ data, setData, onSubmit, submitting, approved }) {
         <Field label="Forme juridique" value={data.legalForm} onChange={upd("legalForm")} placeholder="SARL, SAS, LLC…" />
       </div>
       <div className={styles.row}>
-        <Field label="Pays d'immatriculation *" value={data.country} onChange={upd("country")} placeholder="Côte d'Ivoire" required />
+        <Field label="Pays d'immatriculation *" value={data.country} onChange={upd("country")} placeholder="Maroc" required />
         <SelectField label="Type de registre *" value={data.registrationType} onChange={upd("registrationType")} options={REGISTRATION_TYPES} required />
       </div>
       <div className={styles.row}>
@@ -444,7 +444,7 @@ function Level1Form({ data, setData, onSubmit, submitting, approved }) {
       </div>
       <div className={styles.row}>
         <Field label="Adresse officielle *" value={data.officialAddress} onChange={upd("officialAddress")} placeholder="123 rue du Commerce" required />
-        <Field label="Ville" value={data.city} onChange={upd("city")} placeholder="Abidjan" />
+        <Field label="Ville" value={data.city} onChange={upd("city")} placeholder="Casablanca" />
       </div>
       <div className={styles.row}>
         <Field label="Site web" value={data.website} onChange={upd("website")} placeholder="https://monentreprise.com" type="url" />
@@ -478,8 +478,8 @@ function Level2Form({ data, setData, onSubmit, submitting, approved }) {
       </p>
 
       <div className={styles.row}>
-        <Field label="Prénom du représentant *" value={data.repFirstName} onChange={upd("repFirstName")} placeholder="Moussa" required />
-        <Field label="Nom *" value={data.repLastName} onChange={upd("repLastName")} placeholder="Koné" required />
+        <Field label="Prénom du représentant *" value={data.repFirstName} onChange={upd("repFirstName")} placeholder="Yassine" required />
+        <Field label="Nom *" value={data.repLastName} onChange={upd("repLastName")} placeholder="El Amrani" required />
       </div>
       <div className={styles.row}>
         <Field label="Fonction *" value={data.repFunction} onChange={upd("repFunction")} placeholder="Directeur Général, CEO, Export Manager…" required />
@@ -538,7 +538,7 @@ function Level3Form({ data, setData, onSubmit, submitting, approved }) {
         <Field label="Volume mensuel moyen" value={data.monthlyVolume} onChange={upd("monthlyVolume")} placeholder="20-50 véhicules / mois" />
       </div>
       <div className={styles.row}>
-        <Field label="Ports utilisés" value={data.portsUsed} onChange={upd("portsUsed")} placeholder="Abidjan, Le Havre, Shanghai, Jebel Ali…" />
+        <Field label="Ports utilisés" value={data.portsUsed} onChange={upd("portsUsed")} placeholder="Tanger Med, Casablanca, Le Havre, Shanghai, Jebel Ali…" />
         <Field label="Délais moyens de livraison" value={data.averageDelay} onChange={upd("averageDelay")} placeholder="30-45 jours" />
       </div>
 
@@ -569,7 +569,7 @@ function Level4Form({ data, setData, onSubmit, submitting, approved }) {
 
       <div className={styles.row}>
         <Field label="Nom de la banque *" value={data.bankName} onChange={upd("bankName")} placeholder="Société Générale CI, SGBCI…" required />
-        <Field label="Pays de la banque *" value={data.bankCountry} onChange={upd("bankCountry")} placeholder="Côte d'Ivoire" required />
+        <Field label="Pays de la banque *" value={data.bankCountry} onChange={upd("bankCountry")} placeholder="Maroc" required />
       </div>
       <Field label="Titulaire du compte *" value={data.accountHolder} onChange={upd("accountHolder")} placeholder="VIT MOTORS SARL (= nom entreprise)" required />
       <div className={styles.row}>

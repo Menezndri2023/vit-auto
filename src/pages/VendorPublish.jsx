@@ -559,7 +559,7 @@ function IEListingForm({ onClose, onSaved, token }) {
           <div style={{ fontSize: ".82rem", fontWeight: 600, marginBottom: 6 }}>Disponible pour livraison dans *</div>
           <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
             <input list="dl-vp-avail" style={{ ...iStyle, flex: 1 }} value={availText} onChange={(e) => setAvailText(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Côte d'Ivoire, Sénégal…" />
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Maroc, France…" />
             <button type="button" onClick={addAvail} style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

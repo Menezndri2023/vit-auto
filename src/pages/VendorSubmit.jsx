@@ -99,7 +99,9 @@ const VendorSubmit = () => {
       // posait `null` ici, et `identity.nomEntreprise.trim()` levait une
       // exception dès le premier « Suivant » — écran d'erreur, rechargement.
       nomEntreprise: business.companyName || p.nomEntreprise,
-      ville: business.ville || p.ville,
+      // « — » = ville non renseignée (entreprise par défaut créée par le
+      // serveur, utils/ensureDefaultPartnerBusiness.js) : jamais préremplie.
+      ville: (business.ville && business.ville !== "—" ? business.ville : "") || p.ville,
       adresse: business.adresse || p.adresse,
       telephone: business.contactTel || p.telephone,
       nom: business.contactNom || p.nom,
@@ -949,7 +951,7 @@ const VendorSubmit = () => {
                 }}>
                   <option value="">Compte personnel (aucune entreprise)</option>
                   {businesses.map((b) => (
-                    <option key={b._id} value={b._id}>{b.companyName} — {b.ville}, {b.country}</option>
+                    <option key={b._id} value={b._id}>{[b.companyName, [b.ville !== "—" && b.ville, b.country].filter(Boolean).join(", ")].filter(Boolean).join(" — ")}</option>
                   ))}
                 </select>
                 <small style={{ color: "#8493b0", fontSize: "0.78rem", marginTop: 3 }}>
@@ -993,19 +995,19 @@ const VendorSubmit = () => {
               <div className={styles.field}>
                 <label>{identity.typePubliant === "particulier" ? "Nom *" : "Nom du responsable *"}</label>
                 <input value={identity.nom} onChange={e => setId("nom", e.target.value)}
-                  placeholder="Ex : Diallo" />
+                  placeholder="Ex : Bennani" />
                 {errors.nom && <span className={styles.err}>{errors.nom}</span>}
               </div>
               <div className={styles.field}>
                 <label>Téléphone *</label>
                 <input value={identity.telephone} onChange={e => setId("telephone", e.target.value)}
-                  placeholder="+221 77 000 00 00" type="tel" />
+                  placeholder="+212 6 00 00 00 00" type="tel" />
                 {errors.telephone && <span className={styles.err}>{errors.telephone}</span>}
               </div>
               <div className={styles.field}>
                 <label>Ville *</label>
                 <input value={identity.ville} onChange={e => setId("ville", e.target.value)}
-                  placeholder="Ex : Dakar, Abidjan, Bamako..." />
+                  placeholder="Ex : Casablanca, Rabat, Tanger..." />
                 {errors.ville && <span className={styles.err}>{errors.ville}</span>}
               </div>
               <div className={`${styles.field} ${styles.colSpan2}`}>
@@ -1017,7 +1019,7 @@ const VendorSubmit = () => {
                   </button>
                 </label>
                 <input value={identity.adresse} onChange={e => setId("adresse", e.target.value)}
-                  placeholder="Ex : Rue 10, Plateau, Abidjan — utilisée pour la livraison GPS" />
+                  placeholder="Ex : 12 boulevard d'Anfa, Casablanca — utilisée pour la livraison GPS" />
                 {errors.adresse && <span className={styles.err}>{errors.adresse}</span>}
                 <small style={{ color: "#8493b0", fontSize: "0.78rem", marginTop: "3px" }}>
                   <MapPin size={16} aria-hidden="true" /> Cette adresse servira à calculer automatiquement les frais de livraison pour vos clients.
@@ -1162,13 +1164,13 @@ const VendorSubmit = () => {
               <div className={`${styles.field} ${styles.colSpan2}`}>
                 <label>Titre du service *</label>
                 <input name="title" value={driver.title} onChange={handleDrvChange}
-                  placeholder="Ex : Chauffeur VIP Dakar — Disponible 7j/7" />
+                  placeholder="Ex : Chauffeur VIP Casablanca — Disponible 7j/7" />
                 {errors.title && <span className={styles.err}>{errors.title}</span>}
               </div>
               <div className={styles.field}>
                 <label>Téléphone de contact</label>
                 <input name="telephone" value={driver.telephone} onChange={handleDrvChange}
-                  placeholder="+221 77 000 00 00" type="tel" />
+                  placeholder="+212 6 00 00 00 00" type="tel" />
               </div>
               <div className={styles.field}>
                 <label>Années d'expérience *</label>
@@ -1261,13 +1263,13 @@ const VendorSubmit = () => {
               <div className={styles.field}>
                 <label>Zone couverte *</label>
                 <input name="zone" value={driver.zone} onChange={handleDrvChange}
-                  placeholder="Ex : Grand Dakar, Toute la Côte d'Ivoire..." />
+                  placeholder="Ex : Grand Casablanca, Tout le Maroc..." />
                 {errors.zone && <span className={styles.err}>{errors.zone}</span>}
               </div>
               <div className={styles.field}>
                 <label>Ville principale</label>
                 <input name="ville" value={driver.ville} onChange={handleDrvChange}
-                  placeholder="Ex : Dakar" />
+                  placeholder="Ex : Casablanca" />
               </div>
 
               <div className={`${styles.field} ${styles.colSpan2}`}>

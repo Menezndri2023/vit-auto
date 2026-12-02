@@ -5947,7 +5947,7 @@ export default function VendorDashboard() {
                         <input list="dl-export-avail" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", flex: 1 }}
                           value={exportAvailText} onChange={(e) => setExportAvailText(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addExportAvail())}
-                          placeholder="Côte d'Ivoire, Sénégal…" />
+                          placeholder="Maroc, France…" />
                         <datalist id="dl-export-avail">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
                         <button type="button" onClick={addExportAvail}
                           style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>

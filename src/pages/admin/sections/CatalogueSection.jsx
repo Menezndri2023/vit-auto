@@ -1160,7 +1160,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
               </label>
               <input type="text" value={transferForm.selectedOwner ? `${transferForm.selectedOwner.firstName} ${transferForm.selectedOwner.lastName} (${transferForm.selectedOwner.email})` : transferForm.ownerQuery}
                 onChange={(e) => { setTransferForm((p) => ({ ...p, selectedOwner: null })); searchTransferOwners(e.target.value); }}
-                placeholder="Ex : Jean Kouassi ou jean@exemple.com"
+                placeholder="Ex : Yassine Bennani ou yassine@exemple.com"
                 style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".88rem", boxSizing: "border-box" }} />
               {transferForm.ownerResults.length > 0 && !transferForm.selectedOwner && (
                 <div style={{ border: "1.5px solid #e2e8f0", borderRadius: 8, marginTop: 4, maxHeight: 160, overflowY: "auto", background: "#fff" }}>
@@ -1505,7 +1505,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                           <input list="dl-export-avail-admin" style={{ flex: 1, padding: "8px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }}
                             value={exportAvailText} onChange={(e) => setExportAvailText(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addExportAvail())}
-                            placeholder="Côte d'Ivoire, Sénégal…" />
+                            placeholder="Maroc, France…" />
                           <datalist id="dl-export-avail-admin">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
                           <button type="button" onClick={addExportAvail}
                             style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>

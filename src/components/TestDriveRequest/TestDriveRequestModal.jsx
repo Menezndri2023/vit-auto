@@ -149,7 +149,7 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
 
             <label className={styles.field}>
               <span>Téléphone *</span>
-              <input type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" placeholder="+225 07 00 00 00 00" required />
+              <input type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" placeholder="+212 6 00 00 00 00" required />
             </label>
 
             <label className={styles.check}>
@@ -159,7 +159,7 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
             {!form.sameWhatsapp && (
               <label className={styles.field}>
                 <span>WhatsApp</span>
-                <input type="tel" inputMode="tel" value={form.whatsapp} onChange={set("whatsapp")} placeholder="+225 …" />
+                <input type="tel" inputMode="tel" value={form.whatsapp} onChange={set("whatsapp")} placeholder="+212 …" />
               </label>
             )}
 

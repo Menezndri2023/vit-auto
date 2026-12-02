@@ -85,7 +85,7 @@ function QuickRequestModal({ listing, onClose }) {
               </div>
               <div className={ieModalStyles.formRow}>
                 <label><span>Email *</span><input type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="vous@exemple.com" required /></label>
-                <label><span>{t("ie.phone")}</span><input type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+225 07 00 00 00" /></label>
+                <label><span>{t("ie.phone")}</span><input type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+212 6 00 00 00 00" /></label>
               </div>
               <div className={ieModalStyles.formRow}>
                 <label className={ieModalStyles.formFull}>

@@ -3670,7 +3670,7 @@ export default function AdminPanel() {
               <label className={styles.uiLibelle}>Pays de destination *</label>
               <input value={costConfigForm.country} disabled={!!costConfigForm._id}
                 onChange={(e) => setCostConfigForm((p) => ({ ...p, country: e.target.value }))}
-                placeholder="Côte d'Ivoire" style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
+                placeholder="Maroc" style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               {[
@@ -3718,7 +3718,7 @@ export default function AdminPanel() {
                 <label className={styles.uiLibelle}>Pays de destination *</label>
                 <input value={laneForm.destCountry} disabled={!!laneForm._id}
                   onChange={(e) => setLaneForm((p) => ({ ...p, destCountry: e.target.value }))}
-                  placeholder="Côte d'Ivoire" style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
+                  placeholder="Maroc" style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
               </div>
             </div>
             <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>

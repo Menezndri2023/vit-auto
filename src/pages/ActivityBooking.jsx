@@ -393,7 +393,7 @@ const ActivityBooking = () => {
       {isMobile && (
         <div className={dbStyles.fieldBlock}>
           <label className={dbStyles.fieldLabel}>Numéro Mobile Money</label>
-          <input type="tel" placeholder="Ex: +225 07 00 00 00 00" value={mobileNumber}
+          <input type="tel" placeholder="Ex: +212 6 00 00 00 00" value={mobileNumber}
             onChange={(e) => setMobileNumber(e.target.value)}
             className={dbStyles.textInput} />
         </div>

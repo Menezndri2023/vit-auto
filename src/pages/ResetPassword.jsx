@@ -1,6 +1,6 @@
 import Ico from "../components/Icone/Ico";
 import { useState } from "react";
-import { LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import styles from "./Auth.module.css";
 
@@ -107,7 +107,7 @@ const ResetPassword = () => {
                   <button type="button" onClick={() => setShowPass((p) => !p)}
                     className={styles.pwToggle}
                     aria-label={showPass ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
-                    {showPass ? "🙈" : "👁️"}
+                    {showPass ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -121,7 +121,7 @@ const ResetPassword = () => {
                   <button type="button" onClick={() => setShowPass((p) => !p)}
                     className={styles.pwToggle}
                     aria-label={showPass ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
-                    {showPass ? "🙈" : "👁️"}
+                    {showPass ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                   </button>
                 </div>
                 {confirm && (

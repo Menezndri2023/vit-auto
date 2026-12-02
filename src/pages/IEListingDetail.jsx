@@ -392,7 +392,7 @@ function ReservationModal({ listing, onClose, onSuccess }) {
               <input
                 value={form.destCountry}
                 onChange={(e) => set("destCountry", e.target.value)}
-                placeholder="Ex : Côte d'Ivoire, Sénégal…"
+                placeholder="Ex : Maroc, France…"
                 required
               />
             </label>
@@ -401,7 +401,7 @@ function ReservationModal({ listing, onClose, onSuccess }) {
               <input
                 value={form.destCity}
                 onChange={(e) => set("destCity", e.target.value)}
-                placeholder="Ex : Abidjan, Dakar…"
+                placeholder="Ex : Casablanca, Marrakech…"
               />
             </label>
           </div>
@@ -522,7 +522,7 @@ function DirectPurchaseModal({ listing, onClose, onSuccess }) {
               </label>
               <label>
                 <span>Ville</span>
-                <input value={destCity} onChange={(e) => { setDestCity(e.target.value); setEstimate(null); }} placeholder="Ex : Abidjan, Dakar…" />
+                <input value={destCity} onChange={(e) => { setDestCity(e.target.value); setEstimate(null); }} placeholder="Ex : Casablanca, Marrakech…" />
               </label>
             </div>
 

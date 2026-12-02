@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { VitAutoMark } from "../components/Logo/VitAutoLogo";
-import { Mail, Smartphone } from "lucide-react";
+import { Eye, EyeOff, Mail, Smartphone } from "lucide-react";
 import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -426,6 +426,89 @@ const Register = () => {
         <div className={styles.divider}>{t("reg.orForm")}</div>
 
         <form className={styles.form} onSubmit={onSubmit} autoComplete="on">
+          {/* « Vous êtes » EN PREMIER (refonte 2026-12-01) : ce choix décide des
+              champs à remplir (activité, statut, registre de commerce) — il
+              arrivait au milieu du formulaire, après l'identité. */}
+          <fieldset className={styles.groupe}>
+            <legend className={styles.legende}>{t("reg.youAre")}</legend>
+
+            {/* C'était un menu déroulant : le choix le plus structurant de
+                l'inscription — il change la nature du compte et fait
+                apparaître trois champs — était caché derrière un contrôle
+                qu'il fallait ouvrir pour voir les deux options. */}
+            <div className={styles.choix} role="radiogroup" aria-label={t("reg.accountType")}>
+              {[
+                { valeur: "client",     titre: t("reg.roleClient"),  desc: t("reg.roleClientDesc") },
+                { valeur: "partenaire", titre: t("reg.rolePartner"), desc: t("reg.publishAds") },
+              ].map((option) => (
+                <label
+                  key={option.valeur}
+                  className={`${styles.choixOption} ${form.role === option.valeur ? styles.choixActif : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={option.valeur}
+                    checked={form.role === option.valeur}
+                    onChange={handleChange}
+                  />
+                  <span className={styles.choixTitre}>{option.titre}</span>
+                  <span className={styles.choixDesc}>{option.desc}</span>
+                </label>
+              ))}
+            </div>
+
+            {form.role === "partenaire" && (
+              <>
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label htmlFor="register-activity">{t("reg.yourBusiness")}</label>
+                    <select id="register-activity" name="activity" value={form.activity} onChange={handleChange} autoComplete="off">
+                      {ACTIVITIES.map((a) => (
+                        <option key={a} value={a}>{libelleTraduit(t, "metier", a, ACTIVITY_LABELS)}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="register-entityType">{t("reg.entityType")}</label>
+                    <select id="register-entityType" name="entityType" value={form.entityType} onChange={handleChange} autoComplete="off">
+                      {ENTITY_TYPES.map((type) => (
+                        <option key={type} value={type}>{libelleTraduit(t, "entite", type, ENTITY_TYPE_LABELS)}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Registre de Commerce — demandé dès l'inscription pour toute
+                    entité qui exerce au nom d'une société. Un particulier n'en a
+                    pas : le champ n'apparaît pas pour lui plutôt que d'être
+                    affiché puis ignoré. */}
+                {requiresBusinessDocs(form.entityType) && (
+                  <div className={styles.field}>
+                    <label htmlFor="register-rccm">{t("reg.rcNumber")} <span className={styles.requis}>*</span></label>
+                    <input
+                      id="register-rccm"
+                      name="rccm"
+                      value={form.rccm}
+                      onChange={handleChange}
+                      placeholder="CI-ABJ-2024-B-12345"
+                      autoComplete="off"
+                      maxLength={60}
+                    />
+                  </div>
+                )}
+
+                <p className={styles.hint}>
+                  {form.activity === "chauffeur"
+                    ? t("reg.noteDriver")
+                    : requiresBusinessDocs(form.entityType)
+                      ? t("reg.noteCompany")
+                      : t("reg.notePerson")}
+                </p>
+              </>
+            )}
+          </fieldset>
+
           <fieldset className={styles.groupe}>
             <legend className={styles.legende}>{t("reg.yourIdentity")}</legend>
 
@@ -438,7 +521,7 @@ const Register = () => {
                   autoComplete="given-name"
                   value={form.firstName}
                   onChange={handleChange}
-                  placeholder="Awa"
+                  placeholder="Yasmine"
                   required
                 />
               </div>
@@ -528,86 +611,6 @@ const Register = () => {
           </fieldset>
 
           <fieldset className={styles.groupe}>
-            <legend className={styles.legende}>{t("reg.youAre")}</legend>
-
-            {/* C'était un menu déroulant : le choix le plus structurant de
-                l'inscription — il change la nature du compte et fait
-                apparaître trois champs — était caché derrière un contrôle
-                qu'il fallait ouvrir pour voir les deux options. */}
-            <div className={styles.choix} role="radiogroup" aria-label={t("reg.accountType")}>
-              {[
-                { valeur: "client",     titre: t("reg.roleClient"),  desc: t("reg.roleClientDesc") },
-                { valeur: "partenaire", titre: t("reg.rolePartner"), desc: t("reg.publishAds") },
-              ].map((option) => (
-                <label
-                  key={option.valeur}
-                  className={`${styles.choixOption} ${form.role === option.valeur ? styles.choixActif : ""}`}
-                >
-                  <input
-                    type="radio"
-                    name="role"
-                    value={option.valeur}
-                    checked={form.role === option.valeur}
-                    onChange={handleChange}
-                  />
-                  <span className={styles.choixTitre}>{option.titre}</span>
-                  <span className={styles.choixDesc}>{option.desc}</span>
-                </label>
-              ))}
-            </div>
-
-            {form.role === "partenaire" && (
-              <>
-                <div className={styles.row}>
-                  <div className={styles.field}>
-                    <label htmlFor="register-activity">{t("reg.yourBusiness")}</label>
-                    <select id="register-activity" name="activity" value={form.activity} onChange={handleChange} autoComplete="off">
-                      {ACTIVITIES.map((a) => (
-                        <option key={a} value={a}>{libelleTraduit(t, "metier", a, ACTIVITY_LABELS)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className={styles.field}>
-                    <label htmlFor="register-entityType">{t("reg.entityType")}</label>
-                    <select id="register-entityType" name="entityType" value={form.entityType} onChange={handleChange} autoComplete="off">
-                      {ENTITY_TYPES.map((type) => (
-                        <option key={type} value={type}>{libelleTraduit(t, "entite", type, ENTITY_TYPE_LABELS)}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Registre de Commerce — demandé dès l'inscription pour toute
-                    entité qui exerce au nom d'une société. Un particulier n'en a
-                    pas : le champ n'apparaît pas pour lui plutôt que d'être
-                    affiché puis ignoré. */}
-                {requiresBusinessDocs(form.entityType) && (
-                  <div className={styles.field}>
-                    <label htmlFor="register-rccm">{t("reg.rcNumber")} <span className={styles.requis}>*</span></label>
-                    <input
-                      id="register-rccm"
-                      name="rccm"
-                      value={form.rccm}
-                      onChange={handleChange}
-                      placeholder="CI-ABJ-2024-B-12345"
-                      autoComplete="off"
-                      maxLength={60}
-                    />
-                  </div>
-                )}
-
-                <p className={styles.hint}>
-                  {form.activity === "chauffeur"
-                    ? t("reg.noteDriver")
-                    : requiresBusinessDocs(form.entityType)
-                      ? t("reg.noteCompany")
-                      : t("reg.notePerson")}
-                </p>
-              </>
-            )}
-          </fieldset>
-
-          <fieldset className={styles.groupe}>
             <legend className={styles.legende}>{t("reg.security")}</legend>
 
             {/* Les deux mots de passe étaient côte à côte : sur téléphone comme
@@ -630,7 +633,7 @@ const Register = () => {
                 <button type="button" onClick={() => setShowPassword((p) => !p)}
                   className={styles.pwToggle}
                   aria-label={showPassword ? t("login.hidePwd") : t("login.showPwd")}>
-                  {showPassword ? "🙈" : "👁️"}
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
               {form.password && (
@@ -663,7 +666,7 @@ const Register = () => {
                 <button type="button" onClick={() => setShowPassword((p) => !p)}
                   className={styles.pwToggle}
                   aria-label={showPassword ? t("login.hidePwd") : t("login.showPwd")}>
-                  {showPassword ? "🙈" : "👁️"}
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
               {/* Feedback instantané : jusqu'ici la seule façon de savoir que

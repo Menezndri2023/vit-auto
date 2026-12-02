@@ -490,7 +490,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
                 <label>Email<input type="email" value={form.buyer.email || ""} onChange={(e) => setF("buyer.email", e.target.value)} /></label>
                 <label>Téléphone<input value={form.buyer.phone || ""} onChange={(e) => setF("buyer.phone", e.target.value)} /></label>
                 <label>WhatsApp<input value={form.buyer.whatsapp || ""} onChange={(e) => setF("buyer.whatsapp", e.target.value)} /></label>
-                <label>Pays<input value={form.buyer.country || ""} onChange={(e) => setF("buyer.country", e.target.value)} placeholder="Côte d'Ivoire" /></label>
+                <label>Pays<input value={form.buyer.country || ""} onChange={(e) => setF("buyer.country", e.target.value)} placeholder="Maroc" /></label>
                 <label>Société<input value={form.buyer.company || ""} onChange={(e) => setF("buyer.company", e.target.value)} /></label>
               </div>
 
@@ -774,7 +774,7 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
                 </label>
                 <label>Validité (jours)<input type="number" min="1" value={form.validityDays} onChange={(e) => setF("validityDays", Number(e.target.value) || 30)} /></label>
                 <label>Port d'embarquement<input value={form.portOfLoading} onChange={(e) => setF("portOfLoading", e.target.value)} placeholder="Shanghai, Guangzhou…" /></label>
-                <label>Port de destination<input value={form.portOfDischarge} onChange={(e) => setF("portOfDischarge", e.target.value)} placeholder="Abidjan, Dakar…" /></label>
+                <label>Port de destination<input value={form.portOfDischarge} onChange={(e) => setF("portOfDischarge", e.target.value)} placeholder="Casablanca, Marrakech…" /></label>
                 <label>Délai de livraison<input value={form.deliveryTime} onChange={(e) => setF("deliveryTime", e.target.value)} /></label>
               </div>
               <label>Conditions de paiement<input value={form.paymentTerms} onChange={(e) => setF("paymentTerms", e.target.value)} /></label>
@@ -898,7 +898,7 @@ function ShowroomSection({ token, showToast }) {
               <input value={(data?.brands || []).join(", ")} onChange={(e) => set("brands", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Toyota, BMW, Mercedes…" />
             </label>
             <label className={styles.fullCol}>Pays d'export
-              <input value={(data?.exportCountries || []).join(", ")} onChange={(e) => set("exportCountries", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Côte d'Ivoire, Sénégal, Mali…" />
+              <input value={(data?.exportCountries || []).join(", ")} onChange={(e) => set("exportCountries", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Maroc, France, Sénégal…" />
             </label>
           </div>
         )}

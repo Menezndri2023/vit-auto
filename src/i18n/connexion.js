@@ -57,7 +57,7 @@ export default {
   "reg.confirmEmail": { fr: "Confirmez votre e-mail", en: "Confirm your email", ar: "أكّد بريدك الإلكتروني", es: "Confirma tu correo", zh: "确认您的邮箱" },
   "reg.codeSentTo":   { fr: "Code envoyé à", en: "Code sent to", ar: "أُرسل الرمز إلى", es: "Código enviado a", zh: "验证码已发送至" },
   "reg.code6":        { fr: "Code à 6 chiffres", en: "Six-digit code", ar: "رمز من ٦ أرقام", es: "Código de 6 dígitos", zh: "六位验证码" },
-  "reg.lastNamePh":   { fr: "Koné", en: "Smith", ar: "العلوي", es: "García", zh: "王" },
+  "reg.lastNamePh":   { fr: "Alaoui", en: "Smith", ar: "العلوي", es: "García", zh: "王" },
   "reg.accountType":  { fr: "Type de compte", en: "Account type", ar: "نوع الحساب", es: "Tipo de cuenta", zh: "账户类型" },
   "reg.publishAds":   { fr: "Publier des annonces", en: "Publish listings", ar: "نشر الإعلانات", es: "Publicar anuncios", zh: "发布房源" },
   "reg.noteDriver":   { fr: "En tant que chauffeur, une pièce d'identité, un permis de conduire vérifié et un CV vous seront demandés avant de publier.", en: "As a chauffeur, you will be asked for an ID document, a verified driving licence and a CV before publishing.", ar: "بصفتك سائقاً، سيُطلب منك إثبات هوية ورخصة قيادة موثّقة وسيرة ذاتية قبل النشر.", es: "Como chófer, se te pedirán un documento de identidad, un permiso de conducir verificado y un CV antes de publicar.", zh: "作为司机，发布前需提供身份证件、已核验的驾照与简历。" },

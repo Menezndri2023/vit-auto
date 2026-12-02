@@ -382,7 +382,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           <div className={styles.fieldset}>
             <label className={styles.fsLegend}>Disponible pour livraison dans *</label>
             <div className={styles.addRow}>
-              <input list="dl-dash-avail" value={availText} onChange={(e) => setAvailText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Côte d'Ivoire, Sénégal…" />
+              <input list="dl-dash-avail" value={availText} onChange={(e) => setAvailText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Maroc, France…" />
               <button type="button" className={styles.btnAdd} onClick={addAvail}>+</button>
             </div>
             <div className={styles.tagList}>

@@ -3,9 +3,11 @@
    ══════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --po-dark:   #0d2137;
-  --po-teal:   #1a7a8a;
-  --po-orange: #f5a623;
+  /* Rattachées à la charte VIT AUTO (refonte 2026-12-01) : bleu pétrole,
+     turquoise et orange jaune étaient propres à ce portail. */
+  --po-dark:   #0f1b3f;
+  --po-teal:   #1e3a6e;
+  --po-orange: #ff4d2d;
   --po-white:  #ffffff;
   --po-light:  #f0f4f8;
   --po-border: #e2e8f0;
@@ -25,7 +27,7 @@
 
 /* ── Hero ─────────────────────────────────────────────────────────── */
 .hero {
-  background: linear-gradient(135deg, var(--po-dark) 0%, #0f3460 60%, var(--po-teal) 100%);
+  background: linear-gradient(135deg, var(--po-dark) 0%, #1e3a6e 60%, var(--po-teal) 100%);
   color: var(--po-white);
   padding: 3rem 2rem;
   display: grid;
@@ -116,7 +118,7 @@
 }
 .progressFill {
   height: 100%;
-  background: linear-gradient(90deg, var(--po-orange), #fcd34d);
+  background: linear-gradient(90deg, var(--po-orange), #ff7557);
   border-radius: 999px;
   transition: width .5s ease;
 }
@@ -148,7 +150,7 @@
   font-size: .8rem; font-weight: 700; color: rgba(255,255,255,.6);
 }
 .stepDot span:last-child { font-size: .7rem; color: rgba(255,255,255,.5); text-align: center; }
-.stepActive span:first-child { background: var(--po-orange); color: var(--po-dark); }
+.stepActive span:first-child { background: var(--po-orange); color: #fff; }
 .stepActive span:last-child { color: var(--po-orange); font-weight: 600; }
 .stepDone span:first-child { background: var(--po-success); color: white; }
 .stepDone span:last-child { color: rgba(255,255,255,.7); }
@@ -470,7 +472,7 @@
 
 /* ── Commission box ─────────────────────────────────────────────── */
 .commissionBox {
-  background: linear-gradient(135deg, var(--po-dark) 0%, #0f3460 100%);
+  background: linear-gradient(135deg, var(--po-dark) 0%, #1e3a6e 100%);
   color: white;
   border-radius: 14px;
   padding: 1.5rem;
@@ -689,7 +691,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--po-dark) 0%, #0f3460 100%);
+  background: linear-gradient(135deg, var(--po-dark) 0%, #1e3a6e 100%);
   padding: 2rem;
 }
 .successCard {
@@ -729,7 +731,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--po-dark) 0%, #0f3460 60%, var(--po-teal) 100%);
+  background: linear-gradient(135deg, var(--po-dark) 0%, #1e3a6e 60%, var(--po-teal) 100%);
   padding: 3rem 2rem;
 }
 .publicHeroContent {
@@ -814,7 +816,7 @@
 }
 
 .applySection {
-  background: linear-gradient(135deg, var(--po-dark) 0%, #0f3460 60%, var(--po-teal) 100%);
+  background: linear-gradient(135deg, var(--po-dark) 0%, #1e3a6e 60%, var(--po-teal) 100%);
 }
 .applySection .publicSectionTitle,
 .applySection .publicSectionSubtitle { color: var(--po-white); }
