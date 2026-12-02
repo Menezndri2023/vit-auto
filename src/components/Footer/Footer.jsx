@@ -24,7 +24,7 @@ const Footer = () => {
       <div className={styles.top}>
         <div className={styles.brand}>
           <div className={styles.brandLogo}>
-            <VitAutoLogo iconSize={52} variant="white" showText tagline />
+            <VitAutoLogo iconSize={52} variant="white" showText tagline arc />
           </div>
           <p className={styles.brandTagline}>{t("footer.tagline")}</p>
           <div className={styles.socials}>

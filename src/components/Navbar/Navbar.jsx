@@ -89,7 +89,7 @@ const Navbar = () => {
   return (
     <nav className={styles.navbar} aria-label={t("nav.mainNav")}>
       <Link to="/" className={styles.logo} aria-label="VIT AUTO — accueil">
-        <VitAutoLogo iconSize={isMobile ? 34 : 40} variant="white" showText tagline={false} />
+        <VitAutoLogo iconSize={isMobile ? 36 : 46} variant="white" showText tagline={false} />
       </Link>
 
       {/* ── Navigation par intention (ordinateur) ── */}

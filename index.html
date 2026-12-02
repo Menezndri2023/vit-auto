@@ -62,7 +62,7 @@
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
     />
     <!-- Chargée normalement, et non par l'astuce `media="print"` +
          `onload="this.media='all'"` : la CSP de production interdit les
@@ -76,7 +76,7 @@
          le lien normal ne fait qu'appliquer une feuille déjà en vol. -->
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
     />
 
     <!-- CSS critique inline pour éviter le FOUT avant chargement Poppins -->
@@ -131,27 +131,58 @@
          Ce bloc, en HTML et CSS seuls (aucun script : CSP), s'affiche dès les
          premiers octets ; React le remplace en montant l'application. Même fond
          et même symbole que SplashScreen, pour un enchaînement sans saut. -->
+    <!-- Écran de chargement IMMÉDIAT — version 2 (2026-12-02). HTML et CSS seuls
+         (aucun script : CSP), affiché dès les premiers octets ; React le
+         remplace en montant SplashScreen.jsx, de composition IDENTIQUE, qui
+         reprend la suite sans saut. Tracés copiés de
+         src/components/Logo/vaGeometrie.js — src/test/chargement.test.js
+         vérifie qu'ils restent identiques. -->
     <div id="root"><div class="va-charge" role="status" aria-label="Chargement de VIT AUTO">
-      <svg class="va-charge-logo" width="124" height="80" viewBox="0 0 124 80" aria-hidden="true">
-        <g stroke-linejoin="round" stroke-width="2.4"><path fill="#ff4d2d" stroke="#ff4d2d" d="M3.2 3.2 H25.4 L45 41.5 L66 3.2 H88.4 L51.6 76.8 H38.2 Z"/><path fill="#fff" stroke="#fff" fill-rule="evenodd" d="M97 3.2 L121 76.8 H62.2 Z M97 6.5 L70 76.8 H86 L97.5 6.5 Z M100.2 53 L93.4 76.8 H107.4 Z"/></g>
-        <g fill="#fff"><path d="M95.02 13 H95.92 L94.55 18 H93.65 Z"/><path d="M91.71 24 H93.21 L91.29 31 H89.79 Z"/><path d="M87.30 39 H89.40 L86.94 48 H84.84 Z"/><path d="M82.30 56 H85.10 L81.81 68 H79.01 Z"/></g>
-      </svg>
-      <div class="va-charge-nom">VIT <span>AUTO</span></div>
-      <div class="va-charge-devise">Achetez. Louez. Roulez.</div>
-      <div class="va-charge-barre"><span></span></div>
+      <div class="va-halo"></div>
+      <div class="va-contenu">
+        <svg class="va-symbole" width="220" height="93" viewBox="0 0 236 100" aria-hidden="true">
+          <g stroke-linejoin="round" stroke-width="2.6">
+            <path class="va-v" fill="#ff4d2d" stroke="#ff4d2d" d="M1.5 1.5 H50.9 L84 50.4 L120.4 1.5 H158.4 L83.3 98.5 H60.9 Z"/>
+            <g class="va-a"><path fill="#fff" stroke="#fff" d="M164.4 1.5 H172.5 L186.2 23 Q156 52 137 98.5 H89.8 Z"/><path fill="#fff" stroke="#fff" d="M189.6 27 L235 98.5 H194.4 L175.9 68.3 L164.4 98.5 H158.6 Q170 58 189.6 27 Z"/></g>
+          </g>
+          <path class="va-route" d="M187.9 25 Q163 55 147.8 98.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div class="va-nom"><span class="va-vit">VIT</span> <span class="va-auto"><svg viewBox="0 0 80 100" class="va-lambda" aria-hidden="true"><path fill="#ff4d2d" d="M26 0 H54 L80 100 H56 L40 40 L24 100 H0 Z M40 60 L49 86 H31 Z"/></svg>UTO</span></div>
+        <div class="va-devise">Achetez. Louez. Roulez.</div>
+        <svg class="va-arc" viewBox="0 0 260 14" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 Q130 -6 256 12 Q130 2 4 12 Z" fill="#ff4d2d"/></svg>
+        <div class="va-barre"><span></span></div>
+      </div>
     </div></div>
     <style>
-      .va-charge { position: fixed; inset: 0; z-index: 9998; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-        background: radial-gradient(ellipse at 30% 35%, #1e3875 0%, #0f1e3d 50%, #050c1a 100%); color: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-      .va-charge-logo { width: 112px; height: auto; animation: va-respire 1.6s ease-in-out infinite; }
-      .va-charge-nom { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
-      .va-charge-nom span { color: #ff4d2d; }
-      .va-charge-devise { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.7); letter-spacing: .02em; }
-      .va-charge-barre { width: 140px; height: 3px; margin-top: 10px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
-      .va-charge-barre span { display: block; width: 40%; height: 100%; border-radius: 3px; background: #ff4d2d; animation: va-glisse 1.1s ease-in-out infinite; }
-      @keyframes va-respire { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.94); opacity: .85; } }
-      @keyframes va-glisse { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
-      @media (prefers-reduced-motion: reduce) { .va-charge-logo, .va-charge-barre span { animation: none; } }
+      .va-charge { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; overflow: hidden;
+        background: radial-gradient(ellipse at 50% 40%, #1e3a6e 0%, #0f1b3f 55%, #070e22 100%); color: #fff; }
+      .va-halo { position: absolute; top: 40%; left: 50%; width: min(520px, 90vw); height: min(520px, 90vw); transform: translate(-50%, -50%);
+        border-radius: 50%; background: radial-gradient(circle, rgba(255,77,45,.16) 0%, rgba(255,77,45,0) 62%); }
+      .va-contenu { position: relative; display: flex; flex-direction: column; align-items: center; }
+      .va-symbole { display: block; filter: drop-shadow(0 10px 28px rgba(0,0,0,.35)); }
+      .va-v { animation: va-v .7s cubic-bezier(.22,1,.36,1) both; }
+      .va-a { animation: va-a .7s cubic-bezier(.22,1,.36,1) .12s both; }
+      .va-route { stroke-dasharray: 5 9; animation: va-defile .9s linear infinite, va-fondu .4s ease .5s both; }
+      .va-nom { margin-top: 22px; font-family: Poppins, system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 800; font-size: clamp(2rem, 7vw, 2.6rem);
+        letter-spacing: -0.01em; line-height: 1; white-space: nowrap; animation: va-monte .6s ease .35s both; }
+      .va-vit { color: #fff; } .va-auto { color: #ff4d2d; }
+      .va-lambda { height: .72em; width: auto; vertical-align: baseline; margin-right: .03em; display: inline; }
+      .va-devise { margin-top: 10px; font-family: Poppins, system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 600; font-size: .95rem;
+        letter-spacing: .02em; color: rgba(255,255,255,.75); animation: va-monte .6s ease .5s both; }
+      .va-arc { display: block; width: 200px; height: 8px; margin-top: 6px; clip-path: inset(0 100% 0 0); animation: va-trace .7s ease .7s both; }
+      .va-barre { width: 160px; height: 3px; margin-top: 34px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; animation: va-fondu .4s ease .8s both; }
+      .va-barre span { display: block; width: 38%; height: 100%; border-radius: 3px; background: #ff4d2d; animation: va-glisse 1.1s ease-in-out infinite; }
+      @keyframes va-v { from { transform: translateX(-26px); opacity: 0; } }
+      @keyframes va-a { from { transform: translateY(16px); opacity: 0; } }
+      @keyframes va-monte { from { transform: translateY(10px); opacity: 0; } }
+      @keyframes va-fondu { from { opacity: 0; } }
+      @keyframes va-trace { to { clip-path: inset(0 0 0 0); } }
+      @keyframes va-defile { to { stroke-dashoffset: -14; } }
+      @keyframes va-glisse { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
+      @media (prefers-reduced-motion: reduce) {
+        .va-v, .va-a, .va-route, .va-nom, .va-devise, .va-barre, .va-barre span { animation: none; }
+        .va-arc { animation: none; clip-path: none; }
+      }
     </style>
     <!-- L'enregistrement du service worker vivait ici, en script INLINE. La
          Content-Security-Policy posée sur vercel.json (script-src 'self', sans

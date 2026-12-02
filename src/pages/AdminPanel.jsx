@@ -2072,7 +2072,7 @@ export default function AdminPanel() {
         <div className={styles.sidebarLogo}>
           {/* Logo VIT AUTO + « Administration » sur deux lignes (refonte 2026-12-01) :
               « VIT AUTO · Administration » sur une ligne était tronqué. */}
-          <span className={styles.sidebarLogoIcon}><VitAutoMark height={22} variant="white" /></span>
+          <span className={styles.sidebarLogoIcon}><VitAutoMark height={18} variant="white" /></span>
           <span className={styles.sidebarLogoText}>
             <span className={styles.sidebarLogoMarque}>VIT <span style={{ color: "#ff4d2d" }}>AUTO</span></span>
             <span className={styles.sidebarLogoSous}>Administration</span>

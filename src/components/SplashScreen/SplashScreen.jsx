@@ -1,24 +1,38 @@
 import { useState, useEffect } from "react";
-import VitAutoLogo from "../Logo/VitAutoLogo";
+import { LAMBDA, LAMBDA_VIEWBOX, ORANGE, VA_A_BANDE, VA_A_JAMBE, VA_AXE_ROUTE, VA_V, VA_VIEWBOX } from "../Logo/vaGeometrie";
 import styles from "./SplashScreen.module.css";
 
-// Durée : le splash ne fait plus attendre pour rien. Il restait 3,5 s à
-// heure fixe (2,8 s + 0,65 s de sortie) quelle que soit la vitesse de
-// chargement — sur l'app iOS, après le splash natif, c'était 3,5 s de plus
-// avant le premier écran (« le projet doit être beaucoup plus rapide »,
-// exploitant, 2026-09-18). Désormais : un minimum de MIN_MS pour que le logo
-// se pose, puis il s'efface dès que l'app est prête (`ready` : session
-// validée) — ou au plus tard à MAX_MS si l'API tarde, l'écran d'attente
-// discret prenant alors le relais.
+// ═══════════════════════════════════════════════════════════════════════════
+// Écran de démarrage — version 2 (2026-12-02)
+// ═══════════════════════════════════════════════════════════════════════════
+// Il SUCCÈDE à l'écran de chargement immédiat écrit en HTML dans index.html
+// (affiché dès les premiers octets, avant le code) : même fond, même symbole,
+// même composition. L'animation d'entrée vit dans la version HTML ; ici,
+// seules tournent les boucles (pointillés de la route qui défilent, barre),
+// pour que le passage de l'un à l'autre ne se voie pas.
 const MIN_MS = 900;
 const MAX_MS = 4000;
 const SORTIE_MS = 450;
+
+function SymboleAnime({ largeur }) {
+  return (
+    <svg className={styles.symbole} width={largeur} height={Math.round(largeur / 2.36)} viewBox={VA_VIEWBOX} aria-hidden="true">
+      <g strokeLinejoin="round" strokeWidth="2.6">
+        <path fill={ORANGE} stroke={ORANGE} d={VA_V} />
+        <path fill="#fff" stroke="#fff" d={VA_A_BANDE} />
+        <path fill="#fff" stroke="#fff" d={VA_A_JAMBE} />
+      </g>
+      {/* Pointillés qui défilent sur l'axe de la route, vers le spectateur. */}
+      <path className={styles.route} d={VA_AXE_ROUTE} fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 const SplashScreen = ({ onDone, persistent = false, ready = true }) => {
   const [phase, setPhase] = useState("visible");
 
   useEffect(() => {
-    if (persistent) return;
+    if (persistent) return undefined;
     const debut = Date.now();
     let exitTimer, doneTimer;
     const sortir = () => {
@@ -33,44 +47,31 @@ const SplashScreen = ({ onDone, persistent = false, ready = true }) => {
       doneTimer = setTimeout(sortir, MAX_MS);
     }
     return () => { clearTimeout(exitTimer); clearTimeout(doneTimer); };
-    // `ready` qui bascule relance l'effet : le minutage repart mais MIN_MS
-    // est déjà écoulé dans le cas courant (session validée après 1 s).
   }, [onDone, persistent, ready]);
 
   if (phase === "done") return null;
 
   return (
-    <div
-      className={`${styles.splash} ${phase === "exit" ? styles.exit : ""} ${persistent ? styles.compact : ""}`}
-      aria-hidden="true"
-    >
-      <div className={styles.ring1} />
-      <div className={styles.ring2} />
-      <div className={styles.ring3} />
-
-      <div className={styles.content}>
-        <div className={styles.logoBlock}>
-          <div className={styles.logoIcon}>
-            <VitAutoLogo iconSize={persistent ? 72 : 150} variant="white" />
-          </div>
-
-          {!persistent && (
-            <div className={styles.textBlock}>
-              <h1 className={styles.title}>VIT AUTO</h1>
-              <p className={styles.tagline1}>Achetez. Louez. Roulez.</p>
-              <p className={styles.tagline2}>La mobilité en toute confiance.</p>
+    <div className={`${styles.splash} ${phase === "exit" ? styles.exit : ""} ${persistent ? styles.compact : ""}`} aria-hidden="true">
+      <div className={styles.halo} />
+      <div className={styles.contenu}>
+        <SymboleAnime largeur={persistent ? 132 : 220} />
+        {!persistent && (
+          <>
+            <div className={styles.nom}>
+              <span className={styles.vit}>VIT</span>{" "}
+              <span className={styles.auto}>
+                <svg viewBox={LAMBDA_VIEWBOX} className={styles.lambda}><path fill={ORANGE} d={LAMBDA} /></svg>UTO
+              </span>
             </div>
-          )}
-        </div>
-
-        <div className={styles.dots}>
-          <div className={styles.dot} />
-          <div className={styles.dot} />
-          <div className={styles.dot} />
-        </div>
+            <div className={styles.devise}>Achetez. Louez. Roulez.</div>
+            <svg className={styles.arc} viewBox="0 0 260 14" preserveAspectRatio="none">
+              <path d="M4 12 Q130 -6 256 12 Q130 2 4 12 Z" fill={ORANGE} />
+            </svg>
+          </>
+        )}
+        <div className={styles.barre}><span /></div>
       </div>
-
-      {!persistent && <div className={styles.progress} />}
     </div>
   );
 };

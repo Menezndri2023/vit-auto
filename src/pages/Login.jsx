@@ -151,7 +151,7 @@ const Login = () => {
     <div className={styles.page}>
       <div className={styles.card}>
         <div className={styles.logo}>
-          <div className={`${styles.logoIcon} ${styles.logoMarque}`}><VitAutoMark height={30} variant="white" title="VIT AUTO" /></div>
+          <div className={`${styles.logoIcon} ${styles.logoMarque}`}><VitAutoMark height={21} variant="white" title="VIT AUTO" /></div>
           <h1>VIT AUTO</h1>
           <p>{t("auth.loginSubtitle")}</p>
         </div>
