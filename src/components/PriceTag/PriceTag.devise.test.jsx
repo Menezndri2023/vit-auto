@@ -60,6 +60,12 @@ describe("Prix saisi en dirham, visiteur dans une autre devise", () => {
     await waitFor(() => expect(document.body.textContent.replace(/\s/g, "")).toBe("350DH"));
   });
 
+  it("devise figée MAD, prix stocké en USD : converti sans centimes (450,28 → 450 DH), comme le récapitulatif de réservation", async () => {
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES } });
+    renderPage(<PriceTag amountUSD={45.028} pinnedCurrency="MAD" />);
+    await waitFor(() => expect(document.body.textContent.replace(/\s/g, "")).toBe("450DH"));
+  });
+
   it("annonce en USD vue en dirham : montant converti sans centimes (99,17 → 99 DH)", async () => {
     const { arrondiConverti } = await import("../../utils/arrondiConverti");
     expect(arrondiConverti(99.174, "MAD")).toBe(99);

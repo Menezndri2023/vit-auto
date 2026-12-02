@@ -140,7 +140,7 @@ export default {
   "why.s1.label": { fr: "Recherchez", en: "Search",  ar: "ابحث",   es: "Busca",    zh: "搜索" },
   "why.s1.desc":  { fr: "Filtrez par ville, type, état et budget", en: "Filter by city, type, condition and budget", ar: "صفِّ حسب المدينة والنوع والحالة والميزانية", es: "Filtra por ciudad, tipo, estado y presupuesto", zh: "按城市、类型、车况和预算筛选" },
   "why.s2.label": { fr: "Réservez",   en: "Book",    ar: "احجز",   es: "Reserva",  zh: "预订" },
-  "why.s2.desc":  { fr: "Complétez en 3 étapes, payez sécurisé", en: "Complete in 3 steps, pay securely", ar: "أكمل في ٣ خطوات وادفع بأمان", es: "Completa en 3 pasos y paga de forma segura", zh: "三步完成，安全支付" },
+  "why.s2.desc":  { fr: "Complétez en 3 étapes, le partenaire confirme", en: "Complete in 3 steps, the partner confirms", ar: "أكمل في ٣ خطوات ويؤكد الشريك", es: "Completa en 3 pasos, el socio confirma", zh: "三步完成，合作伙伴确认" },
   "why.s3.label": { fr: "Recevez",    en: "Receive", ar: "استلم",  es: "Recibe",   zh: "接车" },
   "why.s3.desc":  { fr: "Livraison GPS à domicile ou retrait agence", en: "GPS delivery to your door or agency pickup", ar: "توصيل بـ GPS إلى المنزل أو استلام من الوكالة", es: "Entrega GPS a domicilio o recogida en agencia", zh: "GPS 送车上门或到店自取" },
   "why.s4.label": { fr: "Profitez",   en: "Enjoy",   ar: "استمتع", es: "Disfruta", zh: "享受" },

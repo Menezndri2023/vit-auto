@@ -221,6 +221,7 @@ const translations = {
   "booking.paymentCard":      { fr: "Carte bancaire",    en: "Credit card",         ar: "بطاقة مصرفية",       es: "Tarjeta bancaria",    zh: "银行卡"       },
   "booking.paymentCash":      { fr: "Espèces sur place", en: "Cash on site",        ar: "نقداً في الموقع",    es: "Efectivo en el lugar",zh: "现场现金支付"  },
   "booking.step1Label":       { fr: "Dates & Prise en charge", en: "Dates & Pickup", ar: "التواريخ والاستلام", es: "Fechas y recogida",   zh: "日期与提车"   },
+  "booking.step1LabelTrial":  { fr: "Date & coordonnées", en: "Date & details", ar: "الموعد والبيانات", es: "Fecha y datos", zh: "日期与联系方式" },
   "booking.step2Label":       { fr: "Options",           en: "Options",             ar: "الخيارات",           es: "Opciones",            zh: "选项"         },
   "booking.step3Label":       { fr: "Paiement",          en: "Payment",             ar: "الدفع",              es: "Pago",                zh: "支付"         },
   "booking.step4Label":       { fr: "Confirmation",      en: "Confirmation",        ar: "التأكيد",            es: "Confirmación",        zh: "确认"         },
@@ -423,6 +424,7 @@ const translations = {
   "booking.pickupAgencySidebarLabel": { fr: "Retrait agence", en: "Agency pickup", ar: "الاستلام من الوكالة", es: "Recogida en agencia", zh: "门店取车" },
   "booking.serviceFeeShortLabel": { fr: "Frais service", en: "Service fee", ar: "رسوم الخدمة", es: "Gastos de servicio", zh: "服务费" },
   "booking.totalLabel": { fr: "Total", en: "Total", ar: "الإجمالي", es: "Total", zh: "总计" },
+  "booking.sidebarGuaranteeNoteTrial": { fr: "Identité vérifiée · Rendez-vous confirmé par le partenaire · Sans engagement d'achat", en: "Verified identity · Appointment confirmed by the partner · No obligation to buy", ar: "هوية موثّقة · موعد يؤكده الشريك · دون التزام بالشراء", es: "Identidad verificada · Cita confirmada por el socio · Sin compromiso de compra", zh: "身份已验证 · 由合作伙伴确认预约 · 无购买义务" },
   "booking.sidebarGuaranteeNote": { fr: "Identité vérifiée · Paiement direct au partenaire · Contrat digital", en: "Verified identity · Direct payment to the partner · Digital contract", ar: "هوية موثّقة · دفع مباشر للشريك · عقد رقمي", es: "Identidad verificada · Pago directo al socio · Contrato digital", zh: "身份已验证 · 直接付款给合作伙伴 · 电子合同" },
 
   // ─── Paiement ─────────────────────────────────────────────────────────────

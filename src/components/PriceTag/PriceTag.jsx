@@ -45,7 +45,9 @@ export default function PriceTag({ amountUSD, amount, sourceCurrency, pinnedCurr
     primary = formatLiteral(arrondiConverti(converti, displayCode), displayCode);
     secondary = formatLiteral(enteredAmount, enteredCurrency);
   } else if (pinnedCurrency) {
-    primary = fmtPinned(amountUSD, pinnedCurrency);
+    // Prix stocké en USD affiché dans la devise figée : c'est une conversion,
+    // donc arrondie comme les autres (« 496 DH », pas « 495,87 DH »).
+    primary = fmtPinned(amountUSD, pinnedCurrency, { arrondi: true });
     secondary = null;
   } else if (sourceCurrency) {
     ({ primary, secondary } = fmtFromCurrencyDual(amount, sourceCurrency));

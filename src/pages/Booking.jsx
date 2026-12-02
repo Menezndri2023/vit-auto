@@ -147,7 +147,7 @@ export default function Booking() {
   // trois devises pour un même prix (audit mobile 2026-09-16). Tous les
   // montants de la page suivent la devise de l'annonce quand elle en a une.
   const deviseAnnonce = vehicle?.currency && vehicle.currency !== "USD" ? vehicle.currency : null;
-  const fmt = useCallback((usd) => (deviseAnnonce ? fmtPinned(usd, deviseAnnonce) : fmtVisiteur(usd)), [deviseAnnonce, fmtPinned, fmtVisiteur]);
+  const fmt = useCallback((usd) => (deviseAnnonce ? fmtPinned(usd, deviseAnnonce, { arrondi: true }) : fmtVisiteur(usd)), [deviseAnnonce, fmtPinned, fmtVisiteur]);
 
   // "leasing" (LOA) et "credit" (crédit classique) partagent exactement le
   // même parcours de réservation — seule la source des conditions financières
@@ -863,7 +863,12 @@ export default function Booking() {
   // ce n'était qu'un écran d'information, un clic de plus avant le
   // récapitulatif — l'information passe dans le récapitulatif.
   const etapePaiementUtile = !sansPaiement && !isRentalOnly && visiblePaymentMethods.length > 1;
-  const etapesVisibles = STEPS.filter((s) => (s.id !== 3 || etapePaiementUtile) && (s.id !== 2 || !isLeasing));
+  // Pas d'étape « Options » pour un essai ni un financement : les options
+  // (GPS, siège enfant…, tarifées à la journée) ne concernent que la location,
+  // et le serveur ne les compte que pour `type === "location"` — elles
+  // s'affichaient puis disparaissaient sans prévenir.
+  const sansOptions = isLeasing || isTrial;
+  const etapesVisibles = STEPS.filter((s) => (s.id !== 3 || etapePaiementUtile) && (s.id !== 2 || !sansOptions));
   const apresOptions = etapePaiementUtile ? 3 : 4;
 
   // Annonce de démonstration : jamais réservable (refus serveur ANNONCE_DEMONSTRATION).
@@ -896,7 +901,7 @@ export default function Booking() {
               key={s.id}
               className={`${styles.stepBtn} ${step === s.id ? styles.stepActive : ""} ${step > s.id ? styles.stepDone : ""}`}
             >
-              {step > s.id ? "✓ " : ""}{t(s.label)}
+              {step > s.id ? "✓ " : ""}{t(isTrial && s.id === 1 ? "booking.step1LabelTrial" : s.label)}
             </div>
           ))}
         </div>
@@ -912,7 +917,7 @@ export default function Booking() {
             {showDocumentStep && (
               <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "12px 14px", marginBottom: 18 }}>
                 <div style={{ fontWeight: 800, fontSize: ".88rem", color: "#0f1b3f", marginBottom: 6 }}>
-                  <Ico e="🪪" /> Documents à préparer pour cette réservation
+                  <Ico e="🪪" /> Documents à préparer pour {isTrial ? "cet essai" : "cette réservation"}
                 </div>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".83rem", color: "#475569", lineHeight: 1.7 }}>
                   <li>
@@ -931,7 +936,7 @@ export default function Booking() {
                   )}
                 </ul>
                 <div style={{ fontSize: ".78rem", color: "#94a3b8", marginTop: 8 }}>
-                  Ils vous seront demandés à la dernière étape, pour conclure la réservation. Le partenaire les recevra avec votre réservation et n'aura jamais à vous les redemander.
+                  Ils vous seront demandés à la dernière étape, pour conclure {isTrial ? "la demande" : "la réservation"}. Le partenaire les recevra avec votre {isTrial ? "demande" : "réservation"} et n'aura jamais à vous les redemander.
                 </div>
               </div>
             )}
@@ -1142,7 +1147,7 @@ export default function Booking() {
               <div />
               <button
                 className={styles.primaryBtn}
-                onClick={() => setStep(isLeasing ? apresOptions : 2)}
+                onClick={() => setStep(sansOptions ? apresOptions : 2)}
                 disabled={
                   !form.firstName || !form.lastName || !form.email || !form.phone ||
                   (isLeasing && !leasingAccepted) ||
@@ -1287,7 +1292,7 @@ export default function Booking() {
             )}
 
             <div className={styles.actionRow}>
-              <button className={styles.secondaryBtn} onClick={() => setStep(isLeasing ? 1 : 2)}>{t("booking.back")}</button>
+              <button className={styles.secondaryBtn} onClick={() => setStep(sansOptions ? 1 : 2)}>{t("booking.back")}</button>
               <button
                 className={styles.primaryBtn}
                 onClick={() => setStep(4)}
@@ -1471,7 +1476,7 @@ export default function Booking() {
             )}
 
             <div className={styles.actionRow}>
-              <button className={styles.secondaryBtn} onClick={() => setStep(etapePaiementUtile ? 3 : (isLeasing ? 1 : 2))}>{t("booking.editButton")}</button>
+              <button className={styles.secondaryBtn} onClick={() => setStep(etapePaiementUtile ? 3 : (sansOptions ? 1 : 2))}>{t("booking.editButton")}</button>
               <button className={styles.confirmBtn} onClick={handleSubmit} disabled={submitting || !documentsReady}>
                 {submitting ? t("booking.sending") : sansPaiement ? t("booking.sendRequestButton") : t("booking.confirmButton", { total: fmt(totalToPay) })}
               </button>
@@ -1546,7 +1551,7 @@ export default function Booking() {
           <div className={styles.sidebarIdentite}>{etatIdentite}</div>
 
           <div className={styles.sidebarGuarantee}>
-            {t("booking.sidebarGuaranteeNote")}
+            {t(isTrial ? "booking.sidebarGuaranteeNoteTrial" : "booking.sidebarGuaranteeNote")}
           </div>
         </div>
       </aside>

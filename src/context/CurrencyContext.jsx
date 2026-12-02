@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 import { getCurrentPosition } from "../utils/geo.js";
+import { arrondiConverti } from "../utils/arrondiConverti.js";
 
 const CurrencyContext = createContext(null);
 
@@ -384,12 +385,15 @@ export function CurrencyProvider({ children }) {
   // voit les montants dans cette devise — sinon le sélecteur semblait sans
   // effet sur toutes les annonces figées en dirhams.
   const fmtPinned = useCallback(
-    (amountUSD, pinnedCode) => {
+    // `arrondi` : montant converti arrondi comme un prix affiché (arrondiConverti :
+    // jamais de centimes en dirham) — PriceTag et la réservation l'utilisent
+    // pour qu'une même page n'affiche pas « 453 DH » et « 453,28 DH ».
+    (amountUSD, pinnedCode, { arrondi = false } = {}) => {
       if (amountUSD == null || isNaN(amountUSD)) return "—";
       const code = choixManuel ? currencyCode : (pinnedCode || "USD");
       if (code === "USD") return formatLiteral(amountUSD, "USD");
       const converted = amountUSD * rateFromUSD(code);
-      return formatLiteral(converted, code);
+      return formatLiteral(arrondi ? arrondiConverti(converted, code) : converted, code);
     },
     [formatLiteral, rateFromUSD, choixManuel, currencyCode]
   );
