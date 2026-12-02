@@ -18,7 +18,7 @@ import { combinePaginated } from "../utils/paginateWithOrphans.js";
 import { ensureDefaultPartnerBusiness } from "../utils/ensureDefaultPartnerBusiness.js";
 import { ACTIVITIES, ACTIVITY_TO_PARTNER_TYPE } from "../constants/partnerTaxonomy.js";
 import { autoLinkProspect } from "./partnerCrmController.js";
-import { COMPANY, COMPANY_ADDRESS_EN } from "../constants/company.js";
+import { COMPANY, COMPANY_ADDRESS, COMPANY_ADDRESS_EN } from "../constants/company.js";
 import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { deposerPiece } from "../utils/deposerPiece.js";
 import { FOLDERS } from "../config/imagekit.js";
@@ -265,7 +265,7 @@ async function cascadeFoundingPartnerApproval(doc) {
 async function autoGenerateAgreement(doc, reuseToken = null) {
   const user = await User.findById(doc.userId).lean();
   const refDate = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
-  doc.agreement.content = await generateAgreement(doc, user, refDate);
+  doc.agreement.content = await generateAgreement(doc, user, refDate, { langue: langueDocuments(doc, user) });
   doc.agreement.sentAt  = new Date();
   if (reuseToken) {
     doc.agreement.signingToken        = reuseToken;
@@ -925,7 +925,7 @@ export const adminApprove = async (req, res) => {
     const user = doc.userId;
     const refDate = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
 
-    const loiContent = await generateLOI(doc, user, refDate);
+    const loiContent = await generateLOI(doc, user, refDate, { langue: langueDocuments(doc, user) });
     const loiToken = crypto.randomBytes(32).toString("hex");
 
     doc.loi.content             = loiContent;
@@ -983,7 +983,7 @@ export const adminSendAgreement = async (req, res) => {
 
     const user = doc.userId;
     const refDate = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
-    const agreementContent = await generateAgreement(doc, user, refDate);
+    const agreementContent = await generateAgreement(doc, user, refDate, { langue: langueDocuments(doc, user) });
     const agrToken = crypto.randomBytes(32).toString("hex");
 
     doc.agreement.content             = agreementContent;
@@ -1566,6 +1566,34 @@ const PARTNER_TYPE_LABELS = {
   inspecteur_vehicles:     "Vehicle Inspector",
 };
 
+// Libellés français des types de partenaire (documents en français, 2026-12-02).
+const PARTNER_TYPE_LABELS_FR = {
+  agence_location:         "Agence de location",
+  concessionnaire:         "Concessionnaire",
+  importateur_exportateur: "Importateur / exportateur",
+  chauffeur_professionnel: "Chauffeur professionnel",
+  activites_loisirs:       "Activités et loisirs",
+  pieces_detachees:        "Pièces détachées",
+  expert_auto:             "Expert automobile",
+  transitaire_logistique:  "Transitaire et logistique",
+  financement:             "Partenaire financement",
+  assurance:               "Partenaire assurance",
+  inspecteur_vehicles:     "Inspecteur de véhicules",
+};
+
+// ── Langue de la lettre d'intention et de l'accord (exploitant, 2026-12-02) ──
+// Français pour les partenaires établis au Maroc, en France et dans les pays
+// francophones ; anglais pour les autres (exportateurs de Chine, des Émirats…).
+// Le document signé est celui généré : sa langue est figée à l'envoi.
+const PAYS_DOCUMENTS_FR = new Set([
+  "MA", "FR", "BE", "CH", "LU", "MC", "CA", "DZ", "TN", "MR", "SN", "CI", "ML", "BF", "NE", "TG", "BJ",
+  "GN", "CM", "GA", "CG", "CD", "CF", "TD", "MG", "DJ", "KM", "BI", "RW", "HT",
+]);
+export function langueDocuments(doc, user) {
+  const code = String(doc?.country || user?.country || "").trim().toUpperCase();
+  return PAYS_DOCUMENTS_FR.has(code) ? "fr" : "en";
+}
+
 // ── Type de partenaire réellement affiché dans les documents légaux ──────────
 // `activity` (Loueur/Vendeur/Exportateur/Chauffeur — voir StepTypeInfo.jsx)
 // est le champ canonique choisi en premier dans l'assistant et marqué "*"
@@ -1599,7 +1627,7 @@ function grilleFondateurIdentique(config, tier) {
   return CLES_GRILLE.every((k) => fp[k] == null || fp[k] === std[k]);
 }
 
-export async function generateLOI(doc, user, date) {
+export async function generateLOI(doc, user, date, { langue = "en" } = {}) {
   const company   = doc.companyInfo?.legalName   || "—";
   const contact   = doc.companyInfo?.mainContact || `${user.firstName || ""} ${user.lastName || ""}`.trim() || "—";
   const position  = doc.companyInfo?.mainContactPosition || "—";
@@ -1630,6 +1658,93 @@ export async function generateLOI(doc, user, date) {
     : `  ✓  Rental Commission ................. ${pctTexte(fpRate.location)} for ${fpDuration} months, then standard rate (${stdLocation}%)
   ✓  Sales Commission .................. ${pctTexte(fpRate.vente)} for ${fpDuration} months, then standard rate (${stdVente}%)
   ✓  Driver Commission ................. ${doc.commissions?.chauffeur || 10}%`;
+
+  if (langue === "fr") {
+    const typeFr = PARTNER_TYPE_LABELS_FR[partnerTypeValue] || typeLabel;
+    const lignesFr = grilleFondateurIdentique(config, loiTier)
+      ? `  ✓  Grille de commission ............. la même pour tous les partenaires VIT AUTO, uniquement sur les opérations conclues :
+                                         location, chauffeur et loisirs ${pctTexte(std.location)} · vente de véhicules, importés ou exportés compris, ${pctTexte(std.vente)} · pièces détachées ${pctTexte(std.piece ?? 0.05)} · autres opérations d'import-export éligibles ${pctTexte(std.import_export)} (jamais cumulé) · logistique 0 %`
+      : `  ✓  Commission location .............. ${pctTexte(fpRate.location)} pendant ${fpDuration} mois, puis taux standard (${stdLocation} %)
+  ✓  Commission vente ................. ${pctTexte(fpRate.vente)} pendant ${fpDuration} mois, puis taux standard (${stdVente} %)
+  ✓  Commission chauffeur ............. ${doc.commissions?.chauffeur || 10} %`;
+    return `LETTRE D'INTENTION — PROGRAMME PARTENAIRE FONDATEUR VIT AUTO
+══════════════════════════════════════════════════════════════
+
+Référence  : VA-LOI-${doc.referenceNumber}
+Date       : ${date}
+Statut     : EN ATTENTE DE LA SIGNATURE DU PARTENAIRE
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ENTRE :
+
+  ${COMPANY.legalName} ${COMPANY.legalForm} — exploitant de la plateforme VIT AUTO
+  Société à responsabilité limitée à associé unique, au capital de ${COMPANY.capital}
+  RC ${COMPANY.rc} (Tribunal de commerce de Casablanca) · ICE ${COMPANY.ice} · IF ${COMPANY.taxId}
+  ${COMPANY_ADDRESS}
+  contact@vit-auto.com · vit-auto.com
+  Représentée par : ${COMPANY.manager}, fondateur et gérant
+
+  (ci-après « la Plateforme »)
+
+ET :
+
+  ${company}
+  Pays d'immatriculation : ${country}
+  Représenté(e) par : ${contact} — ${position}
+  E-mail de contact : ${email}
+
+  (ci-après « le Partenaire »)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+OBJET
+
+La présente lettre d'intention formalise l'intention commune de VIT AUTO
+et de ${company} d'établir une relation de Partenaire Fondateur.
+
+Catégorie de partenaire : ${typeFr}
+Programme               : Programme Partenaire Fondateur (étape d'intégration obligatoire de tout partenaire VIT AUTO)
+Référence               : ${doc.referenceNumber}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+AVANTAGES DU PARTENAIRE FONDATEUR
+
+  ✓  Abonnement Premium offert ........ ${fpDuration} mois (valeur : ${(businessSub * fpDuration).toFixed(0)} $ et plus)
+${lignesFr}
+  ✓  Badge exclusif « Partenaire Fondateur » sur toutes les annonces
+  ✓  Placement prioritaire au catalogue  positionnement en tête permanent
+  ✓  Accès anticipé aux nouveautés ...... toutes les nouvelles fonctions en premier
+  ✓  Accompagnement dédié à l'intégration
+  ✓  Visibilité ........................ dans tout le Maroc, en 5 langues
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ÉTAPES SUIVANTES
+
+Par la signature de la présente lettre, les deux parties s'engagent à :
+  1. Conclure l'Accord Partenaire Fondateur dans un délai de 7 jours ouvrés
+  2. Achever l'intégration sur la plateforme et l'activation du profil
+  3. Mettre le Partenaire en ligne au catalogue VIT AUTO au lancement de la plateforme
+
+La présente lettre d'intention n'a pas de caractère contraignant ; elle constitue
+une déclaration d'intention formelle. Les obligations des parties seront définies
+dans l'Accord Partenaire Fondateur.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pour ${COMPANY.legalName} ${COMPANY.legalForm} (VIT AUTO) :
+  ${COMPANY.manager} — fondateur et gérant
+  Signé le : ${date}
+
+Pour le Partenaire :
+  Signature en attente sur l'espace partenaire sécurisé
+
+─────────────────────────────────────────────────────────────
+Référence du document : ${doc.referenceNumber}
+VIT AUTO © 2026 · vit-auto.com · contact@vit-auto.com`;
+  }
 
   return `LETTER OF INTENT — VIT AUTO FOUNDING PARTNER PROGRAM
 ══════════════════════════════════════════════════════════════
@@ -1681,7 +1796,7 @@ ${lignesCommission}
   ✓  Priority Catalog Placement ........ permanent top positioning
   ✓  Early Feature Access .............. all new features first
   ✓  Dedicated Onboarding Support ...... hands-on integration
-  ✓  International Coverage ............ 20+ countries
+  ✓  Nationwide Visibility ............. across Morocco, in 5 languages
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -1709,7 +1824,7 @@ Document Reference: ${doc.referenceNumber}
 VIT AUTO © 2026 · vit-auto.com · contact@vit-auto.com`;
 }
 
-export async function generateAgreement(doc, user, date) {
+export async function generateAgreement(doc, user, date, { langue = "en" } = {}) {
   const company   = doc.companyInfo?.legalName   || "—";
   const contact   = doc.companyInfo?.mainContact || `${user.firstName || ""} ${user.lastName || ""}`.trim() || "—";
   const position  = doc.companyInfo?.mainContactPosition || "—";
@@ -1786,6 +1901,205 @@ export async function generateAgreement(doc, user, date) {
     ? `${pctTexte(std.vente)}`
     : `${pctTexte(fpRate.vente)}
         during the Founding Partner period, then ${stdVente}%`;
+
+  if (langue === "fr") {
+    const typeFr = PARTNER_TYPE_LABELS_FR[partnerTypeValue] || typeLabel;
+    const article3Fr = unique
+      ? `3.1  Taux de commission — la même grille s'applique à tous les partenaires
+     VIT AUTO, Partenaires Fondateurs compris :
+
+     Type d'opération         Taux
+     ─────────────────────────────────────────────────────────────────
+     Location de véhicule     ${pctTexte(std.location)}
+     Vente de véhicule        ${pctTexte(std.vente)}    véhicules importés ou exportés compris (jamais ${pctTexte(std.vente)} + ${pctTexte(std.import_export)})
+     Pièces détachées         ${pctTexte(std.piece ?? 0.05)}    locales ou à l'export (prix des pièces seul, hors livraison et frais d'importation)
+     Import-export            ${pctTexte(std.import_export)}    opérations générales éligibles uniquement, jamais cumulé avec les taux ci-dessus
+     Chauffeur professionnel  ${pctTexte(std.chauffeur)}
+     Activités et loisirs     ${pctTexte(std.activite ?? 0.10)}
+     Logistique               aucune commission à ce stade
+     Abonnement Premium       OFFERT pendant ${fpDuration} mois, puis facultatif
+
+3.2  Chaque opération supporte un seul taux : celui en vigueur à la création de
+     l'opération. Les taux ne se cumulent jamais. Les commissions de location,
+     de chauffeur et de loisirs portent sur le prix de la prestation et sur les
+     seules options fournies par VIT AUTO — jamais sur la livraison ni sur les
+     options fournies par le Partenaire.
+
+3.3  Date de signature de l'Accord : ${date}`
+      : `3.1  Taux préférentiel pendant ${fpDuration} mois à compter de la signature de l'Accord, puis retour automatique au taux standard :
+
+     Type d'opération         Taux standard   Taux Partenaire Fondateur (${fpDuration} mois)
+     ─────────────────────────────────────────────────────────────────
+     Location de véhicule     ${stdLocation} %            ${pctTexte(fpRate.location)}
+     Vente de véhicule        ${stdVente} %             ${pctTexte(fpRate.vente)}
+     Vente à l'export         ${stdExport} %             ${fpExport} %
+     Chauffeur professionnel  ${stdDrv} %            ${drvRate} %
+     Activités et loisirs     ${stdActivite} %            ${fpActivite} %
+     Abonnement Premium       Payant          OFFERT (${fpDuration} mois)
+
+3.2  Le taux Partenaire Fondateur ci-dessus s'applique pendant les ${fpDuration} premiers
+     mois suivant la signature de l'Accord (article 3.3). À partir du mois ${fpDuration + 1},
+     le taux standard s'applique automatiquement, sans nouvel accord ni
+     intervention de l'administration.
+
+3.3  Taux de commission figés à la date de signature de l'Accord : ${date}`;
+    const tauxVenteFr = unique ? `${pctTexte(std.vente)}` : `${pctTexte(fpRate.vente)} pendant la période Partenaire Fondateur, puis ${stdVente} %`;
+    return `ACCORD PARTENAIRE FONDATEUR
+══════════════════════════════════════════════════════════════
+
+Référence  : VA-FPA-${doc.referenceNumber}
+Date       : ${date}
+Version    : 1.0
+Statut     : EN ATTENTE DE LA SIGNATURE DU PARTENAIRE
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ENTRE :
+
+  ${COMPANY.legalName} ${COMPANY.legalForm} — exploitant de la plateforme VIT AUTO
+  Société à responsabilité limitée à associé unique, au capital de ${COMPANY.capital}
+  RC ${COMPANY.rc} (Tribunal de commerce de Casablanca) · ICE ${COMPANY.ice} · IF ${COMPANY.taxId}
+  ${COMPANY_ADDRESS}
+  contact@vit-auto.com · vit-auto.com
+  Représentée par : ${COMPANY.manager}, fondateur et gérant
+  (ci-après « la Plateforme »)
+
+ET :
+
+  ${company}
+  N° d'immatriculation : ${regNum} · Pays : ${country}
+  Représenté(e) par : ${contact}, ${position}
+  E-mail : ${email}
+  (ci-après « le Partenaire »)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ARTICLE 1 — OBJET
+
+Le présent Accord Partenaire Fondateur définit les conditions dans lesquelles
+${company} rejoint VIT AUTO en qualité de Partenaire Fondateur et bénéficie
+de conditions préférentielles en reconnaissance de son engagement précoce.
+
+ARTICLE 2 — STATUT DE PARTENAIRE FONDATEUR
+
+2.1  Le Partenaire est reconnu Partenaire Fondateur de VIT AUTO, ayant achevé
+     l'intégration Partenaire Fondateur exigée de tout partenaire VIT AUTO.
+
+2.2  Ce statut est incessible et enregistré de façon permanente dans le profil
+     du Partenaire sous la référence ${doc.referenceNumber}.
+
+2.3  Type de partenaire : ${typeFr}
+
+2.4  Le badge exclusif « Partenaire Fondateur » est affiché sur toutes les
+     annonces du Partenaire pendant toute la durée du partenariat.
+
+ARTICLE 3 — CONDITIONS COMMERCIALES
+
+${article3Fr}
+
+3.4  Ventes de véhicules apportées par VIT AUTO (demandes d'essai et de rappel).
+     VIT AUTO n'est pas une boutique en ligne de véhicules : la vente est conclue
+     directement entre le Partenaire et l'acheteur, aux conditions propres du
+     Partenaire (véhicule, prix, négociation, financement, livraison). VIT AUTO
+     apporte le prospect, identifié par une référence unique, et suit la démarche
+     jusqu'à son issue.
+     a) Période d'attribution : tout prospect apporté par VIT AUTO lui reste
+        attribué pendant ${leadWindow} jours à compter de la date de la demande.
+     b) Commission : le taux « Vente de véhicule » de l'article 3.1 (${tauxVenteFr}),
+        appliqué au prix de vente final et dû uniquement si ce prospect achète au
+        Partenaire le véhicule concerné pendant la période d'attribution. Aucun
+        abonnement, frais d'inscription ou de publication ne s'applique aux ventes
+        de véhicules.
+     c) Déclaration : le Partenaire déclare la vente (prix final, date) depuis son
+        espace partenaire ; VIT AUTO la confirme avant facturation. Obtenir les
+        coordonnées d'un prospect par VIT AUTO et conclure la vente sans la
+        déclarer constitue un manquement à l'article 4.
+
+ARTICLE 4 — OBLIGATIONS DU PARTENAIRE
+
+4.1  Le Partenaire s'engage à :
+     a) Tenir ses annonces exactes et à jour sur la plateforme
+     b) Répondre aux demandes des clients dans un délai maximal de 48 heures
+     c) Respecter les exigences de qualité et de conformité de VIT AUTO
+     d) Maintenir ses documents de vérification à jour et valides
+     e) Respecter les lois applicables dans ses pays d'activité
+     f) Participer aux retours et à l'amélioration de la plateforme
+     g) S'abstenir de toute pratique frauduleuse ou trompeuse
+
+ARTICLE 5 — OBLIGATIONS DE LA PLATEFORME
+
+5.1  VIT AUTO s'engage à :
+     a) Fournir et tenir à jour un profil vérifié de Partenaire Fondateur
+     b) Appliquer les taux de commission de l'article 3
+     c) Accorder un placement prioritaire permanent au catalogue
+     d) Fournir un accompagnement dédié à l'intégration
+     e) Donner un accès anticipé à toutes les nouvelles fonctions
+     f) Afficher le badge Partenaire Fondateur sur toutes les annonces
+     g) Préserver la confidentialité des données du Partenaire
+
+ARTICLE 6 — PROPRIÉTÉ INTELLECTUELLE
+
+6.1  Le Partenaire concède à VIT AUTO une licence non exclusive d'utilisation des
+     logos, photos et médias transmis, pour leur affichage sur la plateforme.
+
+6.2  VIT AUTO conserve tous les droits sur la plateforme et sa technologie.
+     Le Partenaire conserve l'intégralité des droits sur ses propres contenus.
+
+ARTICLE 7 — CONFIDENTIALITÉ
+
+7.1  Les parties s'engagent à garder strictement confidentielles les conditions
+     du présent Accord et à ne pas les divulguer à des tiers sans accord écrit
+     préalable.
+
+ARTICLE 8 — DURÉE ET RÉSILIATION
+
+8.1  Le présent Accord est conclu pour 24 mois à compter de sa signature.
+
+8.2  Chaque partie peut le résilier moyennant un préavis écrit de 30 jours,
+     à l'issue de la période initiale de 12 mois.
+
+8.3  VIT AUTO peut le résilier sans délai en cas de manquement grave, de fraude
+     ou de non-respect des exigences de qualité de la plateforme.
+
+8.4  En cas de résiliation, les avantages de Partenaire Fondateur prennent fin à
+     la date de résiliation seulement ; les taux déjà appliqués aux opérations
+     passées ne sont pas révisés.
+
+ARTICLE 9 — RÈGLEMENT DES DIFFÉRENDS
+
+9.1  Les différends sont d'abord réglés par une négociation de bonne foi dans les
+     30 jours suivant une notification écrite.
+
+9.2  À défaut, chaque partie peut soumettre le différend à la médiation
+     conventionnelle ou à l'arbitrage, conformément à la loi marocaine n° 95-17
+     relative à l'arbitrage et à la médiation conventionnelle.
+
+9.3  À défaut d'accord sur la médiation ou l'arbitrage, le Tribunal de commerce
+     de Casablanca est seul compétent.
+
+ARTICLE 10 — DROIT APPLICABLE
+
+10.1  Le présent Accord est régi par le droit du Royaume du Maroc.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SIGNATURES
+
+Pour ${COMPANY.legalName} ${COMPANY.legalForm} (VIT AUTO) :
+  ${COMPANY.manager}
+  Fondateur et gérant
+  Signé le : ${date}
+
+Pour le Partenaire (${company}) :
+  Signature électronique sur l'espace partenaire sécurisé
+  Nom : ${contact}
+  Fonction : ${position}
+  Signature : [En attente]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Référence : ${doc.referenceNumber} · VIT AUTO © 2026
+vit-auto.com · contact@vit-auto.com`;
+  }
 
   return `FOUNDING PARTNER AGREEMENT
 ══════════════════════════════════════════════════════════════

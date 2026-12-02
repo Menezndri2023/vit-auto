@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { generateLOI, generateAgreement } from "../controllers/partnerOnboardingController.js";
+import { generateLOI, generateAgreement, langueDocuments } from "../controllers/partnerOnboardingController.js";
 import { createUser } from "./helpers/fixtures.js";
 
 // Bug réel trouvé en audit : applyToProgram ne renseigne jamais `partnerType`
@@ -112,5 +112,51 @@ describe("generateLOI / generateAgreement — grille de commissions", () => {
     expect(loi).toContain("same grid as every VIT AUTO partner");
     expect(loi).toMatch(/vehicle sales, imported or exported included, 2%.*spare parts 5%.*import-export transactions 3% \(never added\).*logistics 0%/);
     expect(loi).not.toMatch(/then standard rate/);
+  });
+});
+
+// Documents en français (décision de l'exploitant, 2026-12-02) : partenaires
+// établis au Maroc, en France ou dans un pays francophone ; anglais sinon.
+describe("lettre d'intention et accord en français", () => {
+  const docMaroc = (ref) => ({
+    referenceNumber: ref, activity: "loueur", partnerType: "concessionnaire", country: "MA",
+    legalEntityType: "entreprise", companyInfo: { legalName: "Atlas Rent SARL", registrationCountry: "Maroc" }, commissions: { chauffeur: 10 },
+  });
+
+  it("la langue suit le pays du partenaire", () => {
+    expect(langueDocuments({ country: "MA" })).toBe("fr");
+    expect(langueDocuments({ country: "fr" })).toBe("fr");
+    expect(langueDocuments({ country: "CI" })).toBe("fr");
+    expect(langueDocuments({ country: "CN" })).toBe("en");
+    expect(langueDocuments({ country: "AE" })).toBe("en");
+    expect(langueDocuments({}, { country: "MA" })).toBe("fr");
+    expect(langueDocuments({}, {})).toBe("en");
+  });
+
+  it("l'accord français porte la même grille, le métier réel et le droit marocain", async () => {
+    const user = await createUser({ role: "partenaire" });
+    const a = await generateAgreement(docMaroc("VA-FP-2026-FR1"), user, date, { langue: "fr" });
+    expect(a).toContain("ACCORD PARTENAIRE FONDATEUR");
+    expect(a).toMatch(/Location de véhicule\s+10%/);
+    expect(a).toMatch(/Vente de véhicule\s+2%\s+véhicules importés ou exportés compris \(jamais 2% \+ 3%\)/);
+    expect(a).toMatch(/Pièces détachées\s+5%/);
+    expect(a).toMatch(/Chauffeur professionnel\s+10%/);
+    expect(a).toMatch(/Activités et loisirs\s+10%/);
+    expect(a).toContain("Les taux ne se cumulent jamais");
+    expect(a).toContain("Type de partenaire : Agence de location"); // l'activité, pas le défaut « concessionnaire »
+    expect(a).toContain("régi par le droit du Royaume du Maroc");
+    expect(a).not.toMatch(/\b(ARTICLE \d+ — PURPOSE|hereinafter|Partner type)\b/);
+    expect(a).not.toMatch(/\d\.\d{5,}%/);
+  });
+
+  it("la lettre d'intention française ne promet plus « 20+ pays » (ni en anglais)", async () => {
+    const user = await createUser({ role: "partenaire" });
+    const fr = await generateLOI(docMaroc("VA-FP-2026-FR2"), user, date, { langue: "fr" });
+    expect(fr).toContain("LETTRE D'INTENTION");
+    expect(fr).toContain("la même pour tous les partenaires VIT AUTO");
+    expect(fr).toContain("dans tout le Maroc");
+    expect(fr).not.toMatch(/20\+/);
+    const en = await generateLOI(docMaroc("VA-FP-2026-EN2"), user, date);
+    expect(en).not.toMatch(/20\+ countries/);
   });
 });
