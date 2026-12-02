@@ -31,10 +31,16 @@ describe("Matrice des fonctionnalités par palier", () => {
   });
 
   it("le palier gratuit n'ouvre AUCUNE fonctionnalité de palier", async () => {
+    // Sauf celles déclarées « free » PAR DÉCISION (import de flotte et de
+    // catalogue, 2026-12-02) — limitées à cette liste, toute autre ouverture
+    // au gratuit fait rougir le test.
+    const ouvertsATous = Object.keys(FEATURE_MIN_PLAN).filter((f) => FEATURE_MIN_PLAN[f] === "free");
+    expect(ouvertsATous.sort()).toEqual(["importCatalogue", "importFlotte"]);
     for (const feature of Object.keys(FEATURE_MIN_PLAN)) {
-      expect(planOuvre("free", feature), feature).toBe(false);
-      expect(planOuvre(null, feature), feature).toBe(false);
-      expect(planOuvre(undefined, feature), feature).toBe(false);
+      const attendu = ouvertsATous.includes(feature);
+      expect(planOuvre("free", feature), feature).toBe(attendu);
+      expect(planOuvre(null, feature), feature).toBe(attendu);
+      expect(planOuvre(undefined, feature), feature).toBe(attendu);
     }
   });
 
