@@ -32,7 +32,7 @@ export default {
   "hero.slideGenerique": { fr: "Les offres de nos partenaires", en: "Our partners' offers", ar: "عروض شركائنا", es: "Las ofertas de nuestros socios", zh: "合作伙伴的报价" },
   "hero.voirCatalogue": { fr: "Voir le catalogue →", en: "See the catalogue →", ar: "عرض الكتالوج ←", es: "Ver el catálogo →", zh: "查看目录 →" },
   "hero.badgeIdentity": { fr: "Identité vérifiée", en: "Verified identity", ar: "هوية موثّقة", es: "Identidad verificada", zh: "身份已认证" },
-  "hero.badgePayment":  { fr: "Paiement sécurisé", en: "Secure payment", ar: "دفع آمن", es: "Pago seguro", zh: "安全支付" },
+  "hero.badgePayment":  { fr: "Paiement direct", en: "Direct payment", ar: "دفع مباشر", es: "Pago directo", zh: "直接付款" },
   "hero.badgeImport":   { fr: "Import accompagné", en: "Guided import", ar: "استيراد بمرافقة", es: "Importación acompañada", zh: "进口全程协助" },
   "hero.publishedBy":   { fr: "Publié par", en: "Published by", ar: "نشره", es: "Publicado por", zh: "发布者" },
   "hero.importFrom":    { fr: "Import depuis :", en: "Import from:", ar: "استيراد من:", es: "Importación desde:", zh: "进口自：" },

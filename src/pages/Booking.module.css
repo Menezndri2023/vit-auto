@@ -704,8 +704,10 @@
 
 .secondaryBtn:hover { border-color: #ff4d2d; background: #fff5f3; }
 
+/* Action finale aux couleurs de la marque (2026-12-02) : elle était verte,
+   seule action principale du site hors charte. */
 .confirmBtn {
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, var(--c-primary, #ff4d2d), var(--c-primary-dark, #e03519));
   color: #fff;
   border: none;
   padding: 14px 32px;
@@ -718,9 +720,9 @@
   max-width: 340px;
 }
 @media (hover: hover) {
-  .confirmBtn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(16,185,129,0.35); }
+  .confirmBtn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(255,77,45,0.35); }
 }
-.confirmBtn:disabled               { opacity: 0.5; cursor: not-allowed; transform: none; }
+.confirmBtn:disabled               { background: #cbd5e1; color: #fff; cursor: not-allowed; transform: none; }
 
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 768px) {
@@ -762,3 +764,17 @@
 /* Sur mobile, la carte du véhicule passe AU-DESSUS du formulaire, qui affiche
    déjà l'état de l'identité : on ne le répète pas. */
 @media (max-width: 900px) { .sidebarIdentite { display: none; } }
+
+/* Information de paiement dans le récapitulatif, quand l'étape « Paiement »
+   n'a pas de choix à proposer (2026-12-02). */
+.notePaiement {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f5f7fb;
+  border: 1px solid var(--c-border, #e5eaf5);
+  border-left: 4px solid var(--c-brand, #0f1b3f);
+  font-size: .85rem;
+  line-height: 1.55;
+  color: var(--c-text-primary, #0f1b3f);
+}

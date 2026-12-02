@@ -422,7 +422,7 @@ const translations = {
   "booking.pickupAgencySidebarLabel": { fr: "Retrait agence", en: "Agency pickup", ar: "الاستلام من الوكالة", es: "Recogida en agencia", zh: "门店取车" },
   "booking.serviceFeeShortLabel": { fr: "Frais service", en: "Service fee", ar: "رسوم الخدمة", es: "Gastos de servicio", zh: "服务费" },
   "booking.totalLabel": { fr: "Total", en: "Total", ar: "الإجمالي", es: "Total", zh: "总计" },
-  "booking.sidebarGuaranteeNote": { fr: "Identité vérifiée · Paiement sécurisé · Contrat digital", en: "Verified identity · Secure payment · Digital contract", ar: "هوية موثّقة · دفع آمن · عقد رقمي", es: "Identidad verificada · Pago seguro · Contrato digital", zh: "身份已验证 · 安全支付 · 电子合同" },
+  "booking.sidebarGuaranteeNote": { fr: "Identité vérifiée · Paiement direct au partenaire · Contrat digital", en: "Verified identity · Direct payment to the partner · Digital contract", ar: "هوية موثّقة · دفع مباشر للشريك · عقد رقمي", es: "Identidad verificada · Pago directo al socio · Contrato digital", zh: "身份已验证 · 直接付款给合作伙伴 · 电子合同" },
 
   // ─── Paiement ─────────────────────────────────────────────────────────────
   "payment.title":   { fr: "Paiement",              en: "Payment",           ar: "الدفع",            es: "Pago",              zh: "支付"     },

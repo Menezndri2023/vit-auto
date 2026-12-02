@@ -582,7 +582,15 @@ export default function Booking() {
       vehicleMode:  vehicle?.mode,
       vehicleType:  vehicle?.type || vehicle?.vehicleType || "Voiture",
       pricePerDay:  vehicle?.pricePerDay,
-      type:         isTrial ? "essai" : isLeasing ? "leasing" : "location",
+      // Devise de l'annonce et prix saisi : le contrat affiche les montants
+      // tels que le partenaire les a fixés (pas reconvertis au taux du jour).
+      devise:             deviseAnnonce,
+      pricePerDayEntered: vehicle?.pricePerDayEntered,
+      priceEntryCurrency: vehicle?.priceEntryCurrency,
+      // Le bailleur est le partenaire ; VIT AUTO n'est que la plateforme.
+      partnerName:  vehicle?.contactNom || vehicle?.ownerName || "",
+      partnerCity:  vehicle?.ville || vehicle?.ownerCity || "",
+      type:        isTrial ? "essai" : isLeasing ? "leasing" : "location",
       status:       "pending",
       createdAt:    new Date().toISOString(),
       // Champs top-level pour BookingSuccess + normalizeBackendBooking
@@ -810,7 +818,7 @@ export default function Booking() {
 
     setSubmitting(false);
     navigate("/booking/success", { state: { booking: bookingData, trial: isTrial, payment: { paymentMethod: payMethod, mobileNumber } } });
-  }, [submitting, form, pickupMethod, pickupAddress, pickupPosition, deliveryCity, deliveryPostalCode, deliveryInstructions, selectedOptions, payMethod, mobileNumber, cardNumber, cardHolder, days, deliveryFee, geoDistance, baseTotal, optionsTotal, totalToPay, kycOk, kycScore, kycBadge, bookingRef, isTrial, isLeasing, financingType, financingTerms, vehicle, token, user, addBooking, removeLocalBooking, navigate, location, agencyFull, toastError, showDocumentStep, idType, idFrontImage, idBackImage, licenseFrontImage, licenseBackImage, pointsToApply, kycStatus, t]);
+  }, [submitting, form, pickupMethod, pickupAddress, pickupPosition, deliveryCity, deliveryPostalCode, deliveryInstructions, selectedOptions, payMethod, mobileNumber, cardNumber, cardHolder, days, deliveryFee, geoDistance, baseTotal, optionsTotal, totalToPay, kycOk, kycScore, kycBadge, bookingRef, isTrial, isLeasing, financingType, financingTerms, vehicle, token, user, addBooking, removeLocalBooking, navigate, location, agencyFull, toastError, showDocumentStep, idType, idFrontImage, idBackImage, licenseFrontImage, licenseBackImage, pointsToApply, kycStatus, deviseAnnonce, t]);
 
   /* ════════════════════════════════════════════════════════════════
      RENDU
@@ -848,6 +856,13 @@ export default function Booking() {
       ? PAYMENT_METHODS.filter((pm) => allowedPaymentMethods.includes(pm.value))
       : PAYMENT_METHODS
   ).filter((pm) => paiementEnLigne || !METHODES_EN_LIGNE.includes(pm.value));
+  // Étape « Paiement » (2026-12-02) : elle ne s'affiche que s'il y a un VRAI
+  // choix à faire. Location (espèces chez le partenaire), essai, financement :
+  // ce n'était qu'un écran d'information, un clic de plus avant le
+  // récapitulatif — l'information passe dans le récapitulatif.
+  const etapePaiementUtile = !sansPaiement && !isRentalOnly && visiblePaymentMethods.length > 1;
+  const etapesVisibles = STEPS.filter((s) => (s.id !== 3 || etapePaiementUtile) && (s.id !== 2 || !isLeasing));
+  const apresOptions = etapePaiementUtile ? 3 : 4;
 
   // Annonce de démonstration : jamais réservable (refus serveur ANNONCE_DEMONSTRATION).
   if (vehicle?.demo) {
@@ -874,7 +889,7 @@ export default function Booking() {
 
         {/* ── Progress steps ──────────────────────────── */}
         <div className={styles.stepIndicator}>
-          {STEPS.map((s) => (
+          {etapesVisibles.map((s) => (
             <div
               key={s.id}
               className={`${styles.stepBtn} ${step === s.id ? styles.stepActive : ""} ${step > s.id ? styles.stepDone : ""}`}
@@ -933,11 +948,9 @@ export default function Booking() {
               <input className={styles.input} type="tel"   placeholder={t("booking.phonePlaceholder")} value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
             </div>
-            {showDocumentStep && (
-              <p className={styles.optionsNote} style={{ marginTop: -8, marginBottom: 12 }}>
-                {t("booking.documentsLaterNote")}
-              </p>
-            )}
+            {/* Note « pièces demandées à la dernière étape » retirée ici
+                (2026-12-02) : l'encadré « Documents à préparer », en tête de
+                cette étape, le dit déjà. */}
 
             {/* Essai / Leasing / Location */}
             {isLeasing ? (
@@ -1127,7 +1140,7 @@ export default function Booking() {
               <div />
               <button
                 className={styles.primaryBtn}
-                onClick={() => setStep(isLeasing ? 3 : 2)}
+                onClick={() => setStep(isLeasing ? apresOptions : 2)}
                 disabled={
                   !form.firstName || !form.lastName || !form.email || !form.phone ||
                   (isLeasing && !leasingAccepted) ||
@@ -1181,7 +1194,7 @@ export default function Booking() {
 
             <div className={styles.actionRow}>
               <button className={styles.secondaryBtn} onClick={() => setStep(1)}>{t("booking.back")}</button>
-              <button className={styles.primaryBtn} onClick={() => setStep(3)}>{t("booking.next")}</button>
+              <button className={styles.primaryBtn} onClick={() => setStep(apresOptions)}>{t("booking.next")}</button>
             </div>
           </div>
         )}
@@ -1438,6 +1451,12 @@ export default function Booking() {
               </div>
             )}
 
+            {!etapePaiementUtile && (
+              <div className={styles.notePaiement}>
+                {t(isTrial ? "booking.noPaymentTrialNote" : isLeasing ? "booking.noPaymentLeasingNote" : "booking.cashPaymentNote")}
+              </div>
+            )}
+
             <div className={styles.legalNote}>
               {t("booking.legalAcceptPrefix")}
               <Link to="/cgu" target="_blank">{t("booking.termsLink")}</Link>
@@ -1450,7 +1469,7 @@ export default function Booking() {
             )}
 
             <div className={styles.actionRow}>
-              <button className={styles.secondaryBtn} onClick={() => setStep(3)}>{t("booking.editButton")}</button>
+              <button className={styles.secondaryBtn} onClick={() => setStep(etapePaiementUtile ? 3 : (isLeasing ? 1 : 2))}>{t("booking.editButton")}</button>
               <button className={styles.confirmBtn} onClick={handleSubmit} disabled={submitting || !documentsReady}>
                 {submitting ? t("booking.sending") : sansPaiement ? t("booking.sendRequestButton") : t("booking.confirmButton", { total: fmt(totalToPay) })}
               </button>

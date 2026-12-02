@@ -73,7 +73,7 @@
   font-weight: 900;
   display: block;
   letter-spacing: 2px;
-  color: #f59e0b;
+  color: var(--c-primary, #ff4d2d);
 }
 
 .contractLogo span {
@@ -145,7 +145,7 @@
 /* Parties */
 .partiesGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1.5rem;
 }
 
@@ -318,7 +318,7 @@
 .btnPrint:hover { opacity: 0.85; }
 
 .btnPrimary {
-  background: #f59e0b;
+  background: var(--c-primary, #ff4d2d);
   color: #fff;
   border: none;
   border-radius: 0.75rem;

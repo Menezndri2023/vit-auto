@@ -12,7 +12,7 @@ const CONDITIONS = [
   "2. Tout dommage constaté sera imputé sur la caution versée.",
   "3. Le véhicule doit être restitué avec le même niveau d'essence.",
   "4. L'utilisation hors territoire national est interdite sauf accord écrit.",
-  "5. En cas d'accident ou panne, contacter immédiatement VIT AUTO.",
+  "5. En cas d'accident ou de panne, prévenir immédiatement le partenaire bailleur (et VIT AUTO si besoin d'assistance).",
   "6. Le non-respect entraîne la perte totale ou partielle de la caution.",
   "7. Sous-location à un tiers formellement interdite.",
 ];
@@ -41,7 +41,7 @@ const fmtDate = (d) => {
 const BookingSuccess = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { fmt }  = useCurrency();
+  const { fmt: fmtVisiteur, fmtPinned } = useCurrency();
   const booking  = location.state?.booking;
   const paymentInitFailed = !!location.state?.payment?.initFailed;
   const { triggerCelebration } = useNotifications();
@@ -88,6 +88,13 @@ const BookingSuccess = () => {
   }
 
   const isEssai = booking.type === "essai";
+  const isLeasing = booking.type === "leasing";
+  // Montants dans la devise de l'annonce (celle du partenaire), comme à l'étape
+  // de réservation — sinon le contrat change de chiffre avec le taux du jour.
+  const devise = booking.devise || null;
+  const fmt = (usd) => (devise ? fmtPinned(usd, devise) : fmtVisiteur(usd));
+  const MODES_PAIEMENT = { cash: "Espèces, au partenaire", card: "Carte bancaire", virement: "Virement bancaire", mobile: "Mobile money" };
+  const modePaiement = MODES_PAIEMENT[booking.paidWith] || (booking.paidWith ? booking.paidWith : "Directement au partenaire");
   // Pièce détachée : commande livrée, pas de contrat de location — un
   // récapitulatif de commande remplace le bloc contrat ci-dessous.
   const isPiece = booking.type === "piece";
@@ -195,7 +202,7 @@ const BookingSuccess = () => {
             <div>
               <span>Type</span>
               <strong className={isEssai ? styles.tagEssai : styles.tagLocation}>
-                {isEssai ? "Essai" : "Location"}
+                {isEssai ? "Essai" : isLeasing ? "Leasing" : "Location"}
               </strong>
             </div>
           </div>
@@ -207,12 +214,18 @@ const BookingSuccess = () => {
             <h2>Parties du contrat</h2>
             <div className={styles.partiesGrid}>
               <div className={styles.party}>
-                <h3>Le Bailleur</h3>
-                {/* Bloc de partie contractuelle : il portait « support@vitauto.ci »,
-                    seule occurrence d'un domaine différent des 39 autres du site,
-                    et aucune adresse de siège — sur un contrat. */}
+                <h3>{isEssai ? "Le Vendeur" : "Le Bailleur"}</h3>
+                {/* Le bailleur est le PARTENAIRE propriétaire du véhicule : le
+                    client le paie directement. VIT AUTO n'est que la plateforme
+                    de mise en relation (bloc ci-dessous). */}
+                <p><strong>{booking.partnerName || "Le partenaire propriétaire du véhicule"}</strong></p>
+                {booking.partnerCity && <p>{booking.partnerCity}</p>}
+                <p>Partenaire vérifié VIT AUTO</p>
+              </div>
+              <div className={styles.party}>
+                <h3>Plateforme de mise en relation</h3>
                 <p><strong>{COMPANY.name}</strong></p>
-                <p>Plateforme éditée par {COMPANY.legalName} {COMPANY.legalForm}</p>
+                <p>Éditée par {COMPANY.legalName} {COMPANY.legalForm}</p>
                 <p>RC {COMPANY.rc} Casablanca · ICE {COMPANY.ice}</p>
                 <p>{COMPANY_ADDRESS}</p>
                 <p>{COMPANY.email}</p>
@@ -241,7 +254,7 @@ const BookingSuccess = () => {
               <div className={styles.infoItem}><span>Modèle</span><strong>{booking.vehicleName}</strong></div>
               <div className={styles.infoItem}><span>Type</span><strong>{booking.vehicleType || "—"}</strong></div>
               <div className={styles.infoItem}><span>Mode</span><strong>{booking.vehicleMode || "Location"}</strong></div>
-              <div className={styles.infoItem}><span>Tarif journalier</span><strong><PriceTag amountUSD={booking.pricePerDay || 0} /></strong></div>
+              <div className={styles.infoItem}><span>Tarif journalier</span><strong><PriceTag amountUSD={booking.pricePerDay || 0} pinnedCurrency={devise} enteredAmount={booking.pricePerDayEntered} enteredCurrency={booking.priceEntryCurrency} /></strong></div>
             </div>
           </div>
 
@@ -284,7 +297,7 @@ const BookingSuccess = () => {
               <div className={`${styles.fRow} ${styles.fRowTotal}`}>
                 <span>Total à payer</span>
                 {/* montantTotal = champ backend, total = champ frontend booking */}
-                <span><PriceTag amountUSD={booking.montantTotal || booking.total || 0} /></span>
+                <span><PriceTag amountUSD={booking.montantTotal || booking.total || 0} pinnedCurrency={devise} /></span>
               </div>
               {!isEssai && (booking.cautionAmount > 0) && (
                 <div className={`${styles.fRow} ${styles.fRowCaution}`}>
@@ -294,7 +307,7 @@ const BookingSuccess = () => {
               )}
               <div className={styles.fRow} style={{ color: "#64748b", fontSize: "0.82rem" }}>
                 <span>Mode de paiement</span>
-                <span>{booking.paidWith === "card" ? "Carte bancaire" : (booking.paidWith || "—")}</span>
+                <span>{modePaiement}</span>
               </div>
             </div>
           </div>
@@ -314,11 +327,11 @@ const BookingSuccess = () => {
             <h2>Signatures</h2>
             <div className={styles.signaturesGrid}>
               <div className={styles.signatureBox}>
-                <p>Pour VIT AUTO</p>
+                <p>{isEssai ? "Le Vendeur" : "Le Bailleur"}</p>
                 <div className={styles.signatureLine}>
-                  <em>VIT AUTO — Service Contrats</em>
+                  <em>{booking.partnerName || "Le partenaire"}</em>
                 </div>
-                <small>Signature électronique validée</small>
+                <small>Acceptation à la confirmation de la demande</small>
               </div>
               <div className={styles.signatureBox}>
                 <p>Le Locataire</p>
