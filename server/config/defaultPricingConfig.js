@@ -45,6 +45,8 @@ export const DEFAULT_PRICING_CONFIG = {
   serviceFee: { actif: false, minUSD: 1, percent: 0.005, maxUSD: 25 },
   importEstimateFee: { actif: false, percent: 0.03, minUSD: 333, maxUSD: 1666 },
   boosts: { "24h": 2, "7d": 5, "30d": 12, international: 20 },
+  // Prix officiels en dirhams (2026-12-03), convertis pour les autres pays.
+  boostsMAD: { "24h": 20, "7d": 50, "30d": 120, international: 200 },
   // Repli des anciens PRIX_OPTIONS FCFA (bookingController.js) convertis au
   // taux ~600 XOF/USD en vigueur à la migration : 10000→16.67, 7000→11.67,
   // 15000→25, 50000→83.33.

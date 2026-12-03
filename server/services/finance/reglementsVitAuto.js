@@ -39,6 +39,12 @@ import { uploadDocument, FOLDERS } from "../../config/imagekit.js";
 import { arrondiDevise } from "../payment/montants.js";
 import { coordonneesBancaires } from "./configFinance.js";
 
+
+// Montant et devise d'une commande de mise en avant : ceux commandés depuis le
+// 2026-12-03 (devise du pays du partenaire), sinon priceUSD des anciennes.
+const montantBoost = (b) => (b?.montant != null ? b.montant : b?.priceUSD) || 0;
+const deviseBoost  = (b) => (b?.montant != null && b?.devise) ? b.devise : "USD";
+
 export class ReglementError extends Error {
   constructor(status, message, code = null) { super(message); this.name = "ReglementError"; this.status = status; this.code = code; }
 }
@@ -126,7 +132,8 @@ export async function chargerCible({ type, id, entree } = {}) {
     ...base, ligne,
     reference: ligne.reference || referenceCommande("boost", ligne),
     libelle: `Mise en avant ${LIBELLES_BOOST[ligne.tier] || ligne.tier}`,
-    du: arrondi(ligne.priceUSD), statut: ligne.isActive ? "active" : ligne.paidAt ? "reglee" : "pending",
+    devise: deviseBoost(ligne),
+    du: arrondi(montantBoost(ligne), deviseBoost(ligne)), statut: ligne.isActive ? "active" : ligne.paidAt ? "reglee" : "pending",
     ferme: Boolean(ligne.isActive || ligne.paidAt),
   };
 }
@@ -505,13 +512,13 @@ export async function reprendreHistorique() {
       }));
     }
     for (const b of sub.boosts || []) {
-      // priceUSD 0 = mise en avant incluse dans le plan : rien n'a été payé.
-      if (!b.paidAt || !(b.priceUSD > 0) || deja.has(`boost:${b._id}`)) continue;
-      const du = arrondi(b.priceUSD);
+      // Montant 0 = mise en avant incluse dans le plan : rien n'a été payé.
+      if (!b.paidAt || !(montantBoost(b) > 0) || deja.has(`boost:${b._id}`)) continue;
+      const devB = deviseBoost(b); const du = arrondi(montantBoost(b), devB);
       docs.push(base({
         cible: { type: "boost", subscription: sub._id, entree: b._id }, partenaire: sub.vendor,
         reference: b.reference || referenceCommande("boost", b), libelle: `Mise en avant ${LIBELLES_BOOST[b.tier] || b.tier}`,
-        montantDu: du, deviseDu: "USD", montantConfirme: du, deviseConfirmee: "USD", montantImpute: du, dateOperation: b.paidAt, verifieLe: b.paidAt,
+        montantDu: du, deviseDu: devB, montantConfirme: du, deviseConfirmee: devB, montantImpute: du, dateOperation: b.paidAt, verifieLe: b.paidAt,
       }));
     }
   }
@@ -632,8 +639,8 @@ export async function sommesDuesDuPartenaire(userId) {
     });
   }
   for (const ligne of sub?.boosts || []) {
-    if (ligne.isActive || ligne.paidAt || !(ligne.priceUSD > 0)) continue;
-    const cible = { type: "boost", devise: "USD", du: arrondi(ligne.priceUSD) };
+    if (ligne.isActive || ligne.paidAt || !(montantBoost(ligne) > 0)) continue;
+    const cible = { type: "boost", devise: deviseBoost(ligne), du: arrondi(montantBoost(ligne), deviseBoost(ligne)) };
     dues.push({
       type: "boost", id: String(sub._id), entree: String(ligne._id), reference: ligne.reference || referenceCommande("boost", ligne),
       libelle: `Mise en avant ${LIBELLES_BOOST[ligne.tier] || ligne.tier}`, statut: "pending", echeance: null,
@@ -694,11 +701,10 @@ export async function syntheseRevenusPropres() {
     ]),
     Subscription.aggregate([
       { $project: { plans: { $filter: { input: { $ifNull: ["$paymentHistory", []] }, as: "p", cond: { $and: [{ $eq: ["$$p.status", "pending"] }, { $gt: ["$$p.amount", 0] }] } } },
-        boosts: { $filter: { input: { $ifNull: ["$boosts", []] }, as: "b", cond: { $and: [{ $ne: ["$$b.isActive", true] }, { $not: ["$$b.paidAt"] }, { $gt: ["$$b.priceUSD", 0] }] } } } } },
-      { $project: { boosts: 1, plans: 1,
-        plansUSD: { $filter: { input: "$plans", as: "p", cond: { $ne: [{ $ifNull: ["$$p.devise", "USD"] }, "MAD"] } } },
-        plansMAD: { $filter: { input: "$plans", as: "p", cond: { $eq: ["$$p.devise", "MAD"] } } } } },
-      { $group: { _id: null, plans: { $sum: { $size: "$plans" } }, montantPlans: { $sum: { $sum: "$plansUSD.amount" } }, montantPlansMAD: { $sum: { $sum: "$plansMAD.amount" } }, boosts: { $sum: { $size: "$boosts" } }, montantBoosts: { $sum: { $sum: "$boosts.priceUSD" } } } },
+        boosts: { $filter: { input: { $ifNull: ["$boosts", []] }, as: "b", cond: { $and: [{ $ne: ["$$b.isActive", true] }, { $not: ["$$b.paidAt"] }, { $gt: [{ $ifNull: ["$$b.montant", "$$b.priceUSD"] }, 0] }] } } } } },
+      // Nombre seulement : les commandes sont dans plusieurs devises (DH, €,
+      // FCFA…) depuis le 2026-12-03, un total unique n'aurait pas de sens.
+      { $group: { _id: null, plans: { $sum: { $size: "$plans" } }, boosts: { $sum: { $size: "$boosts" } } } },
     ]),
     DossierImport.countDocuments({ "pack.statut": { $in: ["a_regler", "declare"] }, "pack.prix": { $gt: 0 }, statut: { $ne: "annule" } }),
   ]);
@@ -707,6 +713,6 @@ export async function syntheseRevenusPropres() {
     imputes: imputes.map((r) => ({ type: r._id.type, devise: r._id.devise, montant: arrondi(r.montant, r._id.devise) })),
     enVerification: enVerification.map((r) => ({ devise: r._id, montant: arrondi(r.montant, r._id), nombre: r.nombre })),
     facturesOuvertes: factures.map((r) => ({ statut: r._id.status, devise: r._id.devise, reste: arrondi(r.reste, r._id.devise), nombre: r.nombre })),
-    commandesEnAttente: { ...(commandes[0] ? { abonnements: commandes[0].plans, montantAbonnements: commandes[0].montantPlans, montantAbonnementsMAD: commandes[0].montantPlansMAD, boosts: commandes[0].boosts, montantBoosts: commandes[0].montantBoosts, devise: "USD" } : { abonnements: 0, montantAbonnements: 0, montantAbonnementsMAD: 0, boosts: 0, montantBoosts: 0, devise: "USD" }), fraisImport: packs },
+    commandesEnAttente: { abonnements: commandes[0]?.plans || 0, boosts: commandes[0]?.boosts || 0, fraisImport: packs },
   };
 }

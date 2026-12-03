@@ -330,4 +330,32 @@ describe("Lot 8 — annulation, calcul, exécution", () => {
     expect(res.status).toHaveBeenCalledWith(409);
     expect(res.body.message).toMatch(/Au plus 50/);
   });
+
+  // Remboursement dans la devise de la transaction (exploitant, 2026-12-03) :
+  // l'équipe saisit des DH, le client est remboursé exactement de ce montant.
+  it("rembourse un montant saisi en DH, au taux de l'encaissement, sans écart d'arrondi", async () => {
+    const { booking } = await reservation();
+    const reglement = { montant: 1983.48, devise: "MAD", taux: 9.9174, source: "test" };
+    const p = await Payment.create({ booking: booking._id, amount: 200, method: "cash", status: "completed", reglement, transaction: { montant: 1983.48, devise: "MAD" } });
+    const admin = await createUser({ role: "admin" });
+
+    let r = mockReqRes({ user: admin, params: { bookingId: booking._id.toString() }, body: { montant: 2500, devise: "MAD", preuve: { reference: "X" } } });
+    await rembourserReservationAdmin(r.req, r.res);
+    expect(r.res.status).toHaveBeenCalledWith(409);
+    expect(r.res.body.message).toMatch(/Au plus 1 983 DH/);
+
+    r = mockReqRes({ user: admin, params: { bookingId: booking._id.toString() }, body: { montant: 500, devise: "EUR", preuve: { reference: "X" } } });
+    await rembourserReservationAdmin(r.req, r.res);
+    expect(r.res.status).toHaveBeenCalledWith(409);
+
+    r = mockReqRes({ user: admin, params: { bookingId: booking._id.toString() }, body: { montant: 500, devise: "MAD", preuve: { reference: "VIR-DH-1" } } });
+    await rembourserReservationAdmin(r.req, r.res);
+    expect(r.res.body.ok).toBe(true);
+    const apres = await Payment.findById(p._id);
+    expect(apres.status).toBe("partially_refunded");
+    expect(apres.refundedAmount).toBeCloseTo(500 / 9.9174, 2);
+    const { default: Notification } = await import("../models/Notification.js");
+    const notif = await Notification.findOne({ type: "refund_processed" }).sort({ createdAt: -1 }).lean();
+    expect(notif.message).toContain("500 DH");
+  });
 });

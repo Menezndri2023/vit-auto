@@ -27,8 +27,9 @@ describe("getMySubscription", () => {
     await getMySubscription(req, res);
     expect(res.statusCode).toBe(200);
     expect(res.body.subscription.plan).toBe("free");
-    expect(res.body.pricing.plans.business).toBe(19.99);
-    expect(res.body.pricing.boosts["24h"]).toBe(2);
+    // Sans prix en DH ni taux : repli sur l'ancien prix en USD, devise dite.
+    expect(res.body.pricing.plans.business).toEqual({ montant: 19.99, devise: "USD" });
+    expect(res.body.pricing.boosts["24h"]).toEqual({ montant: 2, devise: "USD" });
 
     const count = await Subscription.countDocuments({ vendor: vendor._id });
     expect(count).toBe(1);
@@ -58,7 +59,7 @@ describe("activatePlan / purchaseBoost — jamais d'activation automatique", () 
     expect(ligne.amount).toBe(199);
     expect(ligne.devise).toBe("MAD");
     expect(res.body.commande).toMatchObject({ montant: 199, devise: "MAD" });
-    expect(res.body.message).toContain("199 MAD");
+    expect(res.body.message).toContain("199 DH");
     expect(res.body.message).not.toContain("USD");
   });
 
@@ -212,5 +213,65 @@ describe("Règlement d'une commande d'abonnement en dirhams", () => {
     const ligne = JSON.stringify(dues);
     expect(ligne).toContain('"devise":"MAD"');
     expect(ligne).not.toMatch(/"devise":"USD"[^}]*"reference":"AB-TEST-1"/);
+  });
+});
+
+// Devise du pays du partenaire (exploitant, 2026-12-03) : prix officiels en DH,
+// convertis au taux du jour et arrondis à l'unité ; jamais de dollars.
+describe("abonnements et mises en avant dans la devise du pays du partenaire", () => {
+  const preparer = async () => {
+    const { default: ExchangeRate } = await import("../models/ExchangeRate.js");
+    const { default: CountryConfig } = await import("../models/CountryConfig.js");
+    await ExchangeRate.insertMany([
+      { code: "MAD", name: "Dirham", symbol: "DH", rateFromUSD: 10, active: true },
+      { code: "EUR", name: "Euro", symbol: "€", rateFromUSD: 0.9, active: true },
+      { code: "XOF", name: "Franc CFA", symbol: "FCFA", rateFromUSD: 600, active: true },
+    ]);
+    await CountryConfig.insertMany([
+      { code: "MA", name: "Maroc", defaultCurrency: "MAD" },
+      { code: "FR", name: "France", defaultCurrency: "EUR" },
+      { code: "CI", name: "Côte d'Ivoire", defaultCurrency: "XOF" },
+    ]);
+    await PricingConfig.updateOne({ key: "global" }, { $set: {
+      "subscriptions.business.priceMAD": 199,
+      boostsMAD: { "24h": 20, "7d": 50, "30d": 120, international: 200 },
+    } });
+  };
+
+  it("un partenaire français voit et commande en euros, un ivoirien en FCFA, un marocain en DH", async () => {
+    await preparer();
+    const fr = await createUser({ role: "partenaire", country: "FR" });
+    const ci = await createUser({ role: "partenaire", country: "CI" });
+    const ma = await createUser({ role: "partenaire", country: "MA" });
+
+    let r = mockReqRes({ user: fr });
+    await getMySubscription(r.req, r.res);
+    expect(r.res.body.pricing.plans.business).toEqual({ montant: 18, devise: "EUR" }); // 199 / 10 × 0,9 = 17,91
+    expect(r.res.body.pricing.boosts.international).toEqual({ montant: 18, devise: "EUR" });
+
+    r = mockReqRes({ user: fr, body: { planTier: "business", paymentMethod: "support" } });
+    await activatePlan(r.req, r.res);
+    expect(r.res.body.subscription.paymentHistory[0]).toMatchObject({ amount: 18, devise: "EUR" });
+    expect(r.res.body.message).toContain("18 €");
+
+    r = mockReqRes({ user: ci, body: { planTier: "business", paymentMethod: "support" } });
+    await activatePlan(r.req, r.res);
+    expect(r.res.body.commande).toMatchObject({ montant: 11940, devise: "XOF" });
+
+    r = mockReqRes({ user: ma, body: { planTier: "business", paymentMethod: "support" } });
+    await activatePlan(r.req, r.res);
+    expect(r.res.body.commande).toMatchObject({ montant: 199, devise: "MAD" });
+  });
+
+  it("une mise en avant payante est commandée dans la devise du partenaire, sans prix en dollars", async () => {
+    await preparer();
+    const fr = await createUser({ role: "partenaire", country: "FR" });
+    const vehicle = await createVehicleDoc({ owner: fr._id });
+    const { req, res } = mockReqRes({ user: fr, body: { vehicleId: vehicle._id.toString(), tier: "7d", paymentMethod: "support" } });
+    await purchaseBoost(req, res);
+    expect(res.statusCode).toBe(202);
+    const b = res.body.subscription.boosts[0];
+    expect(b).toMatchObject({ montant: 5, devise: "EUR", priceUSD: 0 });
+    expect(res.body.commande).toMatchObject({ montant: 5, devise: "EUR", type: "boost" });
   });
 });

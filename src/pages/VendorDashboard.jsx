@@ -1992,7 +1992,7 @@ export default function VendorDashboard() {
 
   const [boostTier,      setBoostTier]      = useState("30d");
   const [boostPromoCode, setBoostPromoCode] = useState("");
-  const [boostPricing,   setBoostPricing]   = useState(null); // { "24h": priceUSD, ... } — depuis /api/subscriptions/me
+  const [boostPricing,   setBoostPricing]   = useState(null); // { "24h": { montant, devise }, ... } — devise du pays du partenaire, depuis /api/subscriptions/me
   const [orderFilter,    setOrderFilter]    = useState("all");
   const [statusFilter,   setStatusFilter]   = useState("all");
   // Suppression par sélection (annonces véhicules ET profils chauffeur) —
@@ -4951,7 +4951,7 @@ export default function VendorDashboard() {
                     <input type="radio" name="boostTier" checked={boostTier === tier} onChange={() => setBoostTier(tier)} />
                     {BOOST_TIER_LABELS[tier]}
                   </span>
-                  <strong>{!achatsNumeriquesPermis() ? "Incluse" : boostPricing?.[tier] != null ? fmtXOF(boostPricing[tier]) : "—"}</strong>
+                  <strong>{!achatsNumeriquesPermis() ? "Incluse" : boostPricing?.[tier]?.montant != null ? formatLiteral(boostPricing[tier].montant, boostPricing[tier].devise) : "—"}</strong>
                 </label>
               ))}
             </div>

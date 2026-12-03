@@ -25,11 +25,21 @@ const METHODES_ENCAISSANTES = ["card", "stripe", "paypal", "orange_money", "wave
 const encaisse = (methode) => METHODES_ENCAISSANTES.includes(String(methode || "").toLowerCase());
 import User from "../models/User.js";
 import Vehicle from "../models/Vehicle.js";
-import { getSubscriptionPrice, getSubscriptionOffer, getBoostPrice, applyDiscountCode, redeemDiscountCodeByCode } from "../services/pricingEngine.js";
+import { getSubscriptionOffer, getBoostOffer, applyDiscountCode, redeemDiscountCodeByCode } from "../services/pricingEngine.js";
+import { deviseDuPays, formaterMontant } from "../utils/montantLocal.js";
 import { isMalformedObjectId } from "../utils/objectId.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
 const PLAN_TIERS  = ["individuel_plus", "business", "exportateur"];
+
+// Devise du pays du partenaire (exploitant, 2026-12-03) : abonnements et mises
+// en avant y sont commandés, convertis depuis le prix officiel en DH.
+async function deviseDuPartenaire(user) {
+  let pays = user?.country;
+  const id = user?._id || user?.id;
+  if (pays === undefined && id) pays = (await User.findById(id).select("country").lean().catch(() => null))?.country;
+  return deviseDuPays(pays);
+}
 const BOOST_TIERS = ["24h", "7d", "30d", "international"];
 
 // Poids du palier dans le tri du catalogue : à validité égale, un boost
@@ -55,10 +65,12 @@ export const getMySubscription = async (req, res) => {
     if (!sub) {
       sub = await Subscription.create({ vendor: req.user.id, plan: "free" });
     }
+    // Prix dans la devise du partenaire : { montant, devise } par palier.
+    const devise = await deviseDuPartenaire(req.user);
     const pricing = {};
-    for (const tier of PLAN_TIERS) pricing[tier] = await getSubscriptionPrice(tier);
+    for (const tier of PLAN_TIERS) pricing[tier] = await getSubscriptionOffer(tier, devise);
     const boostPricing = {};
-    for (const tier of BOOST_TIERS) boostPricing[tier] = await getBoostPrice(tier);
+    for (const tier of BOOST_TIERS) boostPricing[tier] = await getBoostOffer(tier, devise);
 
     // Le quota de mises en avant incluses est ce que le partenaire vient
     // vérifier : sans lui renvoyé ici, il ne peut pas savoir combien il lui en
@@ -103,16 +115,17 @@ export const activatePlan = async (req, res) => {
     if (!PLAN_TIERS.includes(planTier)) {
       return res.status(400).json({ message: `Palier invalide. Attendu : ${PLAN_TIERS.join(", ")}.` });
     }
-    // Prix officiel en dirhams quand il existe (2026-12-02) : la commande est
-    // alors passée, virée et rapprochée en MAD.
-    const offre = await getSubscriptionOffer(planTier);
+    // Prix officiel en dirhams (2026-12-02), converti dans la devise du pays
+    // du partenaire (2026-12-03) : la commande est passée, virée et
+    // rapprochée dans cette devise.
+    const offre = await getSubscriptionOffer(planTier, await deviseDuPartenaire(req.user));
     if (!offre) return res.status(503).json({ message: "Tarification indisponible pour le moment." });
     const devise = offre.devise;
 
     let montant, campaign;
     try {
-      // La remise est un pourcentage : elle s'applique à l'identique en MAD.
-      ({ priceUSD: montant, campaign } = await applyDiscountCode(promoCode, "subscriptions", offre.montant));
+      // La remise est un pourcentage : elle s'applique à l'identique dans la devise de la commande.
+      ({ priceUSD: montant, campaign } = await applyDiscountCode(promoCode, "subscriptions", offre.montant, devise));
     } catch (err) {
       return res.status(400).json({ message: err.message });
     }
@@ -148,13 +161,13 @@ export const activatePlan = async (req, res) => {
     await notifyAdmins(
       "dossier_admin",
       "💳 Demande d'abonnement partenaire",
-      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${planTier} » (${montant} ${devise}). À confirmer dans Finance › Paiements.`.trim(),
+      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${planTier} » (${formaterMontant(montant, devise)}). À confirmer dans Finance › Paiements.`.trim(),
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
     res.status(202).json({
       message: montant > 0
-        ? `Commande enregistrée (référence ${commande.reference}, ${montant} ${devise}). Réglez-la par virement depuis Tableau de bord › Finances, en indiquant cette référence : le plan s'active dès que l'équipe a constaté la réception.`
+        ? `Commande enregistrée (référence ${commande.reference}, ${formaterMontant(montant, devise)}). Réglez-la par virement depuis Tableau de bord › Finances, en indiquant cette référence : le plan s'active dès que l'équipe a constaté la réception.`
         : "Demande envoyée au support. Un administrateur activera votre plan.",
       commande: { reference: commande.reference, montant, devise, type: "abonnement", id: String(sub._id), entree: String(commande._id) },
       subscription: sub,
@@ -201,12 +214,14 @@ export const purchaseBoost = async (req, res) => {
     const vehicle = await Vehicle.findOne({ _id: vehicleId, owner: req.user.id });
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable ou ne vous appartenant pas." });
 
-    const basePriceUSD = await getBoostPrice(tier);
-    if (basePriceUSD == null) return res.status(503).json({ message: "Tarification indisponible pour le moment." });
+    // Prix officiel en DH converti dans la devise du pays du partenaire (2026-12-03).
+    const offre = await getBoostOffer(tier, await deviseDuPartenaire(req.user));
+    if (!offre) return res.status(503).json({ message: "Tarification indisponible pour le moment." });
+    const devise = offre.devise;
 
-    let priceUSD, campaign;
+    let montant, campaign;
     try {
-      ({ priceUSD, campaign } = await applyDiscountCode(promoCode, "boosts", basePriceUSD));
+      ({ priceUSD: montant, campaign } = await applyDiscountCode(promoCode, "boosts", offre.montant, devise));
     } catch (err) {
       return res.status(400).json({ message: err.message });
     }
@@ -230,6 +245,8 @@ export const purchaseBoost = async (req, res) => {
         tier,
         isActive: true,
         priceUSD: 0,
+        montant: 0,
+        devise,
         startDate: debut,
         endDate: fin,
         paidAt: debut,
@@ -257,7 +274,9 @@ export const purchaseBoost = async (req, res) => {
       vehicle: vehicleId,
       tier,
       isActive: false, // activé par un admin après confirmation du paiement
-      priceUSD,
+      priceUSD: devise === "USD" ? montant : 0,
+      montant,
+      devise,
       paidAt: null,
       promoCode: campaign?.code || null,
       demandeeLe: new Date(),
@@ -272,15 +291,15 @@ export const purchaseBoost = async (req, res) => {
     await notifyAdmins(
       "system",
       "⭐ Demande de mise en avant",
-      `${req.user.firstName || "Un partenaire"} demande une mise en avant « ${tier} » (${priceUSD} USD). À confirmer dans Finance › Paiements.`,
+      `${req.user.firstName || "Un partenaire"} demande une mise en avant « ${tier} » (${formaterMontant(montant, devise)}). À confirmer dans Finance › Paiements.`,
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
     res.status(202).json({
-      message: priceUSD > 0
-        ? `Commande enregistrée (référence ${commande.reference}, ${priceUSD} USD). Réglez-la par virement depuis Tableau de bord › Finances : la mise en avant démarre dès que l'équipe a constaté la réception.`
+      message: montant > 0
+        ? `Commande enregistrée (référence ${commande.reference}, ${formaterMontant(montant, devise)}). Réglez-la par virement depuis Tableau de bord › Finances : la mise en avant démarre dès que l'équipe a constaté la réception.`
         : "Demande envoyée au support. Un administrateur activera votre mise en avant.",
-      commande: { reference: commande.reference, montant: priceUSD, devise: "USD", type: "boost", id: String(sub._id), entree: String(commande._id) },
+      commande: { reference: commande.reference, montant, devise, type: "boost", id: String(sub._id), entree: String(commande._id) },
       includedBoosts: quota,
       subscription: sub,
     });

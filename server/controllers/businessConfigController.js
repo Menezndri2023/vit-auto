@@ -19,7 +19,7 @@ import { SECTIONS_VERSIONNEES, programmerModification, annulerModification, Gril
 // éviter qu'un formulaire partiel n'écrase involontairement les autres
 // sections — même whitelist-par-section que ImportCostConfig/COST_CONFIG_FIELDS).
 // ═══════════════════════════════════════════════════════════════════════════
-const SECTIONS = ["commissions", "foundingPartner", "serviceFee", "importEstimateFee", "boosts", "subscriptions", "services", "ads", "rentalOptions", "rentalOptionsFournisseur", "salesLead", "modalitesPaiement", "politiquesAnnulation", "activationPaiement", ...SECTIONS_FINANCE];
+const SECTIONS = ["commissions", "foundingPartner", "serviceFee", "importEstimateFee", "boosts", "boostsMAD", "subscriptions", "services", "ads", "rentalOptions", "rentalOptionsFournisseur", "salesLead", "modalitesPaiement", "politiquesAnnulation", "activationPaiement", ...SECTIONS_FINANCE];
 
 export const getPricingConfig = async (_req, res) => {
   try {

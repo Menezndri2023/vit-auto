@@ -11,8 +11,22 @@ import * as waveProvider from "./providers/waveProvider.js";
 import { encaissementPourTiersOuvert } from "../../config/featureFlags.js";
 import { validateDocumentDataUri } from "../../utils/imageValidation.js";
 import { uploadDocument, FOLDERS } from "../../config/imagekit.js";
-import { versDeviseReglement } from "./montants.js";
+import { versDeviseReglement, arrondiDevise } from "./montants.js";
 import { formaterMontant } from "../../utils/montantLocal.js";
+
+/**
+ * Devise et taux de la transaction d'une réservation : ceux de son
+ * encaissement le plus récent (tous ses paiements sont dans la devise de
+ * l'annonce). { devise: "USD", taux: null } si aucun taux n'a été gardé.
+ */
+export function deviseTransactionDe(paiements) {
+  const p = (paiements || []).find((x) => x?.reglement?.taux && x?.reglement?.devise);
+  return p ? { devise: String(p.reglement.devise).toUpperCase(), taux: p.reglement.taux } : { devise: "USD", taux: null };
+}
+
+/** Montant interne (USD) écrit dans la devise de la transaction. */
+export const montantTransaction = (usd, tx) =>
+  tx?.taux ? formaterMontant(Number(usd || 0) * tx.taux, tx.devise) : formaterMontant(usd, "USD");
 
 // Import dynamique pour éviter un cycle (paymentController.js pourrait un
 // jour appeler ce service directement) — même pattern que
@@ -248,18 +262,35 @@ export async function appliquerStatutRemboursement({ providerRefundId, statut })
  * refundPayment (automatique si le prestataire le permet, sinon preuve).
  * @returns {{ ok, rembourse, details[], message? }}
  */
-export async function rembourserReservation({ bookingId, montant, reason, actorId, preuve = null }) {
+export async function rembourserReservation({ bookingId, montant, devise = null, reason, actorId, preuve = null }) {
   const { default: Booking } = await import("../../models/Booking.js");
   const booking = await Booking.findById(bookingId);
   if (!booking) return { ok: false, message: "Réservation introuvable." };
-  const voulu = Math.round(Number(montant ?? booking.remboursementPropose?.montant) * 100) / 100;
+  const paiements = await Payment.find({ booking: booking._id, status: { $in: ["completed", "partially_refunded"] } }).sort({ createdAt: -1 });
+  // Montant saisi dans la devise de la transaction (exploitant, 2026-12-03 :
+  // « un client marocain se fait rembourser dans sa devise »), ramené à
+  // l'unité interne au taux de l'encaissement. Sans arrondi intermédiaire :
+  // le prestataire rend ainsi exactement le montant saisi.
+  const tx = deviseTransactionDe(paiements);
+  let voulu;
+  if (montant != null && devise && String(devise).toUpperCase() === tx.devise && tx.taux) {
+    const local = Number(montant);
+    const disponibleLocal = paiements.reduce((s, p) => s + versDeviseReglement(p, p.amount - (p.refundedAmount || 0)), 0);
+    if (local > arrondiDevise(disponibleLocal, tx.devise) + 1e-9) return { ok: false, message: `Au plus ${formaterMontant(disponibleLocal, tx.devise)} peuvent être remboursés sur cette réservation.` };
+    voulu = Math.abs(local - disponibleLocal) < 0.005
+      ? Math.round(paiements.reduce((s, p) => s + p.amount - (p.refundedAmount || 0), 0) * 100) / 100
+      : local / tx.taux;
+  } else if (montant != null && devise && String(devise).toUpperCase() !== "USD") {
+    return { ok: false, message: `Montant à saisir en ${tx.devise}, la devise de la transaction.` };
+  } else {
+    voulu = Math.round(Number(montant ?? booking.remboursementPropose?.montant) * 100) / 100;
+  }
   if (!(voulu > 0)) return { ok: false, message: "Montant de remboursement à fixer (aucune proposition chiffrée)." };
   if (booking.remboursementPropose?.executeLe) return { ok: false, message: "La décision de remboursement de cette réservation est déjà prise." };
   const dejaFait = Number(booking.remboursementPropose?.montantExecute || 0);
 
-  const paiements = await Payment.find({ booking: booking._id, status: { $in: ["completed", "partially_refunded"] } }).sort({ createdAt: -1 });
   const disponible = Math.round(paiements.reduce((s, p) => s + p.amount - (p.refundedAmount || 0), 0) * 100) / 100;
-  if (voulu > disponible) return { ok: false, message: `Au plus ${disponible} USD peuvent être remboursés sur cette réservation.` };
+  if (voulu > disponible + 1e-9) return { ok: false, message: `Au plus ${montantTransaction(disponible, tx)} peuvent être remboursés sur cette réservation.` };
 
   let reste = voulu;
   const details = [];
@@ -273,7 +304,7 @@ export async function rembourserReservation({ bookingId, montant, reason, actorI
       const fait = Math.round((voulu - reste) * 100) / 100;
       // Exécution interrompue : ce qui est déjà parti est consigné, la
       // proposition reste ouverte pour le reste (aucun double remboursement).
-      if (fait > 0) await Booking.updateOne({ _id: booking._id }, { $set: { "remboursementPropose.montantExecute": dejaFait + fait } });
+      if (fait > 0) await Booking.updateOne({ _id: booking._id }, { $set: { "remboursementPropose.montantExecute": Math.round((dejaFait + fait) * 100) / 100 } });
       return { ok: false, rembourse: fait, details, message: r.message, preuveRequise: r.preuveRequise };
     }
     reste = Math.round((reste - part) * 100) / 100;

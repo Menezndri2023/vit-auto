@@ -67,6 +67,10 @@ const subscriptionSchema = new mongoose.Schema({
       endDate:   { type: Date },
       isActive:  { type: Boolean, default: false },
       priceUSD:  { type: Number, default: 0 },
+      // Montant et devise réellement commandés (2026-12-03) : devise du pays
+      // du partenaire. Absents sur les commandes antérieures (priceUSD, en USD).
+      montant:   { type: Number, default: null },
+      devise:    { type: String, default: null },
       paidAt:    { type: Date },
       promoCode: { type: String, default: null }, // code DiscountCampaign appliqué, le cas échéant
       // Référence de paiement de la commande (libellé du virement) — voir

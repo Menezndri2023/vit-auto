@@ -4329,8 +4329,9 @@ export default function AdminPanel() {
               const stdVente    = Math.round((bizConfig?.commissions?.standard?.vente ?? 0.03) * 100);
               const fpLocation  = Math.round((fpRate?.location ?? 0.10) * 100);
               const fpVente     = Math.round((fpRate?.vente ?? 0.015) * 100);
-              const businessSub = bizConfig?.subscriptions?.business?.priceUSD ?? 19.99;
-              const subValue    = `$${Math.round(businessSub * fpDuration)}+`;
+              // Prix officiel en DH (2026-12-03) : plus aucun montant en dollars.
+              const businessSub = bizConfig?.subscriptions?.business?.priceMAD ?? 199;
+              const subValue    = `${Math.round(businessSub * fpDuration).toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ")} DH et plus`;
               const waMsg = encodeURIComponent(
                 `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Programme Partenaire Fondateur* — l'étape d'intégration de tout nouveau partenaire.\n\n✅ *Vos avantages Founding Partner :*\n• Commission Location : *${fpLocation}%* (standard ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (standard ${stdVente}%)\n• Abonnement Premium *OFFERT ${fpDuration} mois* (valeur ${subValue})\n• Badge *"Founding Partner"* sur toutes vos annonces\n• Placement prioritaire dans le catalogue international\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`
               );

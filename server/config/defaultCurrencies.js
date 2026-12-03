@@ -22,6 +22,8 @@ export const CURRENCIES = [
   { code: "AED", name: "Dirham EAU",        symbol: "AED",  rateFromUSD: 3.6810 },
   { code: "GHS", name: "Cedi ghanéen",      symbol: "GH₵",  rateFromUSD: 15 },
   { code: "NGN", name: "Naira nigérian",    symbol: "₦",    rateFromUSD: 1500 },
+  // Kenya (2026-12-03) : un partenaire y est inscrit ; taux corrigé chaque jour.
+  { code: "KES", name: "Shilling kényan",   symbol: "KSh",  rateFromUSD: 129 },
 ];
 
 // ── Pays (union des 3 listes : server/config/countries.js — la plus riche,
@@ -38,6 +40,7 @@ export const COUNTRIES = [
   { code: "GN", name: "Guinée",        flag: "🇬🇳", defaultCurrency: "GNF", locale: "fr-GN", phone: "+224", languages: ["fr"], paymentMethods: ["orange_money", "mtn", "card", "cash"], deliveryRatePerKm: 200, deliveryBaseRate: 1000, deliveryMaxKm: 80 },
   { code: "GH", name: "Ghana",         flag: "🇬🇭", defaultCurrency: "GHS", locale: "en-GH", phone: "+233", languages: ["en"], paymentMethods: ["mtn", "vodafone_cash", "airteltigo", "card", "cash"], deliveryRatePerKm: 2, deliveryBaseRate: 10, deliveryMaxKm: 150 },
   { code: "NG", name: "Nigeria",       flag: "🇳🇬", defaultCurrency: "NGN", locale: "en-NG", phone: "+234", languages: ["en"], paymentMethods: ["flutterwave", "paystack", "mtn", "airtel", "card", "cash"], deliveryRatePerKm: 150, deliveryBaseRate: 1000, deliveryMaxKm: 200 },
+  { code: "KE", name: "Kenya",         flag: "🇰🇪", defaultCurrency: "KES", locale: "en-KE", phone: "+254", languages: ["en"], paymentMethods: ["airtel", "card", "cash"], deliveryRatePerKm: 50, deliveryBaseRate: 300, deliveryMaxKm: 150 },
   { code: "CM", name: "Cameroun",      flag: "🇨🇲", defaultCurrency: "XAF", locale: "fr-CM", phone: "+237", languages: ["fr"], paymentMethods: ["orange_money", "mtn", "card", "cash"], deliveryRatePerKm: 200, deliveryBaseRate: 1000, deliveryMaxKm: 150 },
   { code: "AE", name: "Émirats Arabes Unis", flag: "🇦🇪", defaultCurrency: "AED", locale: "ar-AE", phone: "+971", languages: ["ar", "en"], paymentMethods: ["stripe", "paypal", "card", "apple_pay", "google_pay"], deliveryRatePerKm: 1.5, deliveryBaseRate: 10, deliveryMaxKm: 500 },
   { code: "CN", name: "Chine",         flag: "🇨🇳", defaultCurrency: "CNY", locale: "zh-CN", phone: "+86", languages: ["zh"], paymentMethods: ["alipay", "wechat_pay", "card", "unionpay"], deliveryRatePerKm: 4, deliveryBaseRate: 20, deliveryMaxKm: 1000 },

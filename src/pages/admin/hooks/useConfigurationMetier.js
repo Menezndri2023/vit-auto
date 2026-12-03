@@ -44,7 +44,8 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
         setServiceFeeForm(config.serviceFee);
         setImportFeeForm(config.importEstimateFee);
         setSubscriptionsForm(config.subscriptions);
-        setBoostsForm(config.boosts);
+        // Prix officiels en DH (2026-12-03), convertis pour les autres pays.
+        setBoostsForm(config.boostsMAD || {});
         setRentalOptsForm(config.rentalOptions);
         setFournisseurForm(config.rentalOptionsFournisseur || {});
         setServicesForm(config.services);

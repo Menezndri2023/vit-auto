@@ -20,7 +20,7 @@ export default function BusinessConfigSection({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.25rem", flexWrap: "wrap", gap: 12 }}>
         <div>
           <h2 className={styles.uiTitreSection}><Settings size={16} aria-hidden="true" /> Configuration métier</h2>
-          <p className={styles.uiSousTitre}>Commissions, abonnements, boosts, devises, pays, services et publicités — modifiables sans redéploiement. Tous les montants en USD.</p>
+          <p className={styles.uiSousTitre}>Commissions, abonnements, mises en avant, devises, pays, services et publicités — modifiables sans redéploiement. Abonnements et mises en avant en DH (convertis pour les autres pays) ; les autres montants sont encore en USD.</p>
         </div>
         <BoutonActualiser onClick={loadBusinessConfig} />
       </div>
@@ -181,8 +181,8 @@ export default function BusinessConfigSection({
               <div className={styles.chartCard}>
                 <h3 className={styles.chartTitle}><Star size={16} aria-hidden="true" /> Abonnements (mensuel)</h3>
                 <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 620 }}>
-                  Le prix officiel en dirhams, quand il est renseigné, est celui affiché, commandé et réglé (en MAD).
-                  Le prix en dollars ne sert qu'en son absence. Laisser le prix en DH vide pour revenir au dollar.
+                  Le prix officiel en dirhams est celui affiché, commandé et réglé au Maroc. Un partenaire d'un autre pays
+                  commande dans la devise de son pays, convertie depuis ce prix au taux du jour et arrondie à l'unité.
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14, maxWidth: 620, marginTop: 10 }}>
                   {[["individuel_plus", "Individuel Plus"], ["business", "Business"], ["exportateur", "Exportateur"]].map(([key, label]) => (
@@ -205,20 +205,23 @@ export default function BusinessConfigSection({
               </div>
 
               <div className={styles.chartCard}>
-                <h3 className={styles.chartTitle}><Rocket size={16} aria-hidden="true" /> Boosts (mise en avant, USD)</h3>
+                <h3 className={styles.chartTitle}><Rocket size={16} aria-hidden="true" /> Mises en avant — prix officiels (DH)</h3>
+                <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 700 }}>
+                  Comme les abonnements : un partenaire d'un autre pays commande dans la devise de son pays, convertie depuis ce prix au taux du jour et arrondie à l'unité.
+                </p>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14, maxWidth: 700, marginTop: 10 }}>
                   {[["24h", "24 heures"], ["7d", "7 jours"], ["30d", "30 jours"], ["international", "Internationale"]].map(([key, label]) => (
                     <div key={key}>
-                      <label className={styles.uiLibelle}>{label} ($)</label>
-                      <input type="number" min="0" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                        value={boostsForm[key] ?? 0}
-                        onChange={(e) => setBoostsForm((p) => ({ ...p, [key]: Number(e.target.value) }))} />
+                      <label className={styles.uiLibelle}>{label} (DH)</label>
+                      <input type="number" min="0" step="1" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
+                        value={boostsForm[key] ?? ""}
+                        onChange={(e) => setBoostsForm((p) => ({ ...p, [key]: e.target.value === "" ? null : Number(e.target.value) }))} />
                     </div>
                   ))}
                 </div>
-                <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "boosts"}
-                  onClick={() => savePricingSection("boosts", boostsForm)}>
-                  {bizSaving === "boosts" ? "…" : "Enregistrer les boosts"}
+                <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "boostsMAD"}
+                  onClick={() => savePricingSection("boostsMAD", boostsForm)}>
+                  {bizSaving === "boostsMAD" ? "…" : "Enregistrer les mises en avant"}
                 </button>
               </div>
 

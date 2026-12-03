@@ -11,7 +11,8 @@ import { buildOnboardingPDFBuffer } from "../utils/pdfGenerator.js";
 import { dispatch } from "../queue/index.js";
 import { validateDocumentDataUri } from "../utils/imageValidation.js";
 import { computeScore, computeBadge, syncUserBadge } from "./partnerCertificationController.js";
-import { getConfig } from "../services/pricingEngine.js";
+import { getConfig, getSubscriptionOffer } from "../services/pricingEngine.js";
+import { deviseDuPays, formaterMontant } from "../utils/montantLocal.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { decryptField } from "../utils/fieldEncryption.js";
 import { combinePaginated } from "../utils/paginateWithOrphans.js";
@@ -1650,7 +1651,10 @@ export async function generateLOI(doc, user, date, { langue = "en" } = {}) {
   const fpDuration   = config.foundingPartner.durationMonths;
   const stdLocation  = Math.round(config.commissions.standard.location * 100);
   const stdVente     = Math.round(config.commissions.standard.vente * 100);
-  const businessSub  = config.subscriptions.business?.priceUSD ?? 0;
+  // Valeur de l'abonnement offert : prix officiel en DH, converti dans la
+  // devise du pays du partenaire (2026-12-03).
+  const offreBusiness = await getSubscriptionOffer("business", await deviseDuPays(user?.country || doc.companyInfo?.country));
+  const valeurOfferte = offreBusiness ? formaterMontant(offreBusiness.montant * fpDuration, offreBusiness.devise) : "—";
   const std          = config.commissions.standard;
   const lignesCommission = grilleFondateurIdentique(config, loiTier)
     ? `  ✓  Commission Grid ................... same grid as every VIT AUTO partner, charged only on completed transactions:
@@ -1711,7 +1715,7 @@ Référence               : ${doc.referenceNumber}
 
 AVANTAGES DU PARTENAIRE FONDATEUR
 
-  ✓  Abonnement Premium offert ........ ${fpDuration} mois (valeur : ${(businessSub * fpDuration).toFixed(0)} $ et plus)
+  ✓  Abonnement Premium offert ........ ${fpDuration} mois (valeur : ${valeurOfferte} et plus)
 ${lignesFr}
   ✓  Badge exclusif « Partenaire Fondateur » sur toutes les annonces
   ✓  Placement prioritaire au catalogue  positionnement en tête permanent
@@ -1790,7 +1794,7 @@ Reference        : ${doc.referenceNumber}
 
 FOUNDING PARTNER BENEFITS
 
-  ✓  Free Premium Subscription ......... ${fpDuration} months (value: $${(businessSub * fpDuration).toFixed(0)}+)
+  ✓  Free Premium Subscription ......... ${fpDuration} months (value: ${valeurOfferte}+)
 ${lignesCommission}
   ✓  Exclusive "Founding Partner" Badge  on all listings
   ✓  Priority Catalog Placement ........ permanent top positioning

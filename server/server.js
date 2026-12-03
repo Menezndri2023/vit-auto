@@ -734,6 +734,38 @@ async function runStartupMigrations() {
         }
       });
 
+      // Kenya (exploitant, 2026-12-03) : « devise du pays, comme tous les pays
+      // qui intégreront ». Pays et shilling kényan ajoutés s'ils manquent ;
+      // le taux de départ est corrigé par la mise à jour quotidienne.
+      await runOnceMigration("pays-kenya-kes-2026-12-03", async () => {
+        const { CURRENCIES, COUNTRIES } = await import("./config/defaultCurrencies.js");
+        const { default: ExchangeRate } = await import("./models/ExchangeRate.js");
+        const { default: CountryConfig } = await import("./models/CountryConfig.js");
+        const kes = CURRENCIES.find((c) => c.code === "KES");
+        const ke = COUNTRIES.find((c) => c.code === "KE");
+        await ExchangeRate.updateOne({ code: "KES" }, { $setOnInsert: { ...kes, active: true } }, { upsert: true });
+        await CountryConfig.updateOne({ code: "KE" }, { $setOnInsert: { ...ke, active: true } }, { upsert: true });
+      });
+
+      // Mises en avant en dirhams (exploitant, 2026-12-03) : prix officiels en
+      // DH, convertis des anciens prix en USD au taux du jour, arrondis au
+      // dirham. Ne remplace jamais un prix en DH déjà saisi.
+      await runOnceMigration("prix-mises-en-avant-mad-2026-12-03", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        const { getRateDetails } = await import("./services/currencyEngine.js");
+        const mad = await getRateDetails("MAD");
+        const conf = await PricingConfig.findOne({ key: "global" }).lean();
+        if (!mad?.taux || !conf) return;
+        for (const palier of ["24h", "7d", "30d", "international"]) {
+          const usd = conf.boosts?.[palier];
+          if (usd == null) continue;
+          await PricingConfig.updateOne(
+            { key: "global", [`boostsMAD.${palier}`]: { $in: [null] } },
+            { $set: { [`boostsMAD.${palier}`]: Math.round(usd * mad.taux) } }
+          );
+        }
+      });
+
       // Annonces de démonstration (exploitant, 2026-11-29) : celles du compte de
       // vérification Apple marquées, puis une démonstration par pays actif et
       // par service sans annonce réelle.

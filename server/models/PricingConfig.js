@@ -181,6 +181,16 @@ const pricingConfigSchema = new mongoose.Schema({
     "30d":         { type: Number, required: true, min: 0 },
     international: { type: Number, required: true, min: 0 },
   },
+  // Prix OFFICIELS des mises en avant en dirhams (exploitant, 2026-12-03) :
+  // un partenaire les commande dans la devise de son pays, convertis depuis
+  // ces prix au taux du jour (pricingEngine.getBoostOffer). `boosts` (USD)
+  // ne sert plus qu'en leur absence.
+  boostsMAD: {
+    "24h":         { type: Number, min: 0, default: null },
+    "7d":          { type: Number, min: 0, default: null },
+    "30d":         { type: Number, min: 0, default: null },
+    international: { type: Number, min: 0, default: null },
+  },
 
   // Options de location véhicule (GPS, siège bébé, assurance, chauffeur en
   // sus) — remplace PRIX_OPTIONS en dur dans bookingController.js. Prix fixe

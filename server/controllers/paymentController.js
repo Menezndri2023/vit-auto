@@ -913,9 +913,9 @@ export const enregistrerFraisPrestataire = async (req, res) => {
 // ou montant fixé par l'admin quand le cas était « à décider ».
 export const rembourserReservationAdmin = async (req, res) => {
   try {
-    const { montant, reason, preuve } = req.body || {};
+    const { montant, devise, reason, preuve } = req.body || {};
     const { rembourserReservation } = await import("../services/payment/refundService.js");
-    const result = await rembourserReservation({ bookingId: req.params.bookingId, montant, reason, actorId: req.user._id, preuve });
+    const result = await rembourserReservation({ bookingId: req.params.bookingId, montant, devise, reason, actorId: req.user._id, preuve });
     if (!result.ok) return res.status(409).json({ message: result.message, details: result.details, ...(result.preuveRequise ? { code: "PREUVE_REQUISE" } : {}) });
     res.json(result);
   } catch (err) {
@@ -948,7 +948,9 @@ export function recuDuPaiement(payment, etat) {
 }
 
 // ── ADMIN : remboursements proposés à l'annulation (lot 7, 2026-11-28) ──────
-// GET ?etat=a_decider (défaut) | decides. Montants en USD (unité interne).
+// GET ?etat=a_decider (défaut) | decides. Montants internes en USD, et
+// `enDevise` : les mêmes dans la devise de la transaction, au taux de
+// l'encaissement (2026-12-03) — c'est ce que l'équipe lit et saisit.
 export const listerRemboursementsProposes = async (req, res) => {
   try {
     const decides = req.query.etat === "decides";
@@ -959,6 +961,21 @@ export const listerRemboursementsProposes = async (req, res) => {
       .populate("remboursementPropose.decidePar", "firstName lastName")
       .sort(decides ? { "remboursementPropose.executeLe": -1 } : { "remboursementPropose.calculeLe": 1 })
       .limit(200).lean();
+    const { deviseTransactionDe } = await import("../services/payment/refundService.js");
+    const paiements = await Payment.find({ booking: { $in: bookings.map((b) => b._id) }, status: { $in: ["completed", "partially_refunded", "refunded"] } })
+      .select("booking reglement createdAt").sort({ createdAt: -1 }).lean();
+    const parReservation = new Map();
+    for (const p of paiements) {
+      const k = String(p.booking);
+      if (!parReservation.has(k)) parReservation.set(k, []);
+      parReservation.get(k).push(p);
+    }
+    for (const b of bookings) {
+      const tx = deviseTransactionDe(parReservation.get(String(b._id)));
+      const conv = (x) => (x == null ? null : tx.taux ? arrondiDevise(Number(x) * tx.taux, tx.devise) : x);
+      const rp = b.remboursementPropose || {};
+      b.enDevise = { devise: tx.devise, taux: tx.taux, montant: conv(rp.montant), regle: conv(rp.regle), montantExecute: conv(rp.montantExecute) };
+    }
     res.json({ remboursements: bookings });
   } catch (err) {
     logger.error("listerRemboursementsProposes:", err);

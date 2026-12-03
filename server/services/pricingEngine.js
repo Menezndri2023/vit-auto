@@ -4,6 +4,8 @@ import Subscription from "../models/Subscription.js";
 import DiscountCampaign from "../models/DiscountCampaign.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { appliquerModificationsEchues } from "./grilleTarifaire.js";
+import { getRateDetails } from "./currencyEngine.js";
+import { arrondirLocal } from "../utils/montantLocal.js";
 
 // Moteur central de tarification — remplace les constantes en dur dispersées
 // dans bookingController.js (COMMISSION_RATES), ieTransactionController.js et
@@ -145,6 +147,32 @@ export async function getBoostPrice(tier) {
   return config.boosts[tier] ?? null;
 }
 
+// ── Prix dans la devise du partenaire (exploitant, 2026-12-03) ──────────────
+// Abonnements et mises en avant ont un prix OFFICIEL en dirhams ; un
+// partenaire d'un autre pays les commande dans la devise de son pays, au
+// taux du jour, arrondis à l'unité (« toujours converti du DH », pas de
+// grille par devise). Sans taux pour sa devise, la commande reste en DH.
+export async function prixDepuisDirhams(montantMAD, devise = "MAD") {
+  const cible = String(devise || "MAD").toUpperCase();
+  if (montantMAD == null) return null;
+  if (cible === "MAD") return { montant: montantMAD, devise: "MAD" };
+  const [mad, dest] = await Promise.all([getRateDetails("MAD").catch(() => null), getRateDetails(cible).catch(() => null)]);
+  if (!mad?.taux || !dest?.taux) return { montant: montantMAD, devise: "MAD" };
+  return { montant: Math.round(montantMAD / mad.taux * dest.taux), devise: cible };
+}
+
+/** Prix d'une mise en avant tel qu'il est COMMANDÉ : { montant, devise }. */
+export async function getBoostOffer(tier, devise = "MAD") {
+  const config = await getConfig();
+  const mad = config.boostsMAD?.[tier];
+  if (mad != null) return prixDepuisDirhams(mad, devise);
+  // Repli (avant la migration des prix en DH) : prix historique en USD.
+  const usd = config.boosts?.[tier];
+  if (usd == null) return null;
+  const madTaux = await getRateDetails("MAD").catch(() => null);
+  return madTaux?.taux ? prixDepuisDirhams(Math.round(usd * madTaux.taux), devise) : { montant: usd, devise: "USD" };
+}
+
 export async function getSubscriptionPrice(tier) {
   const config = await getConfig();
   return config.subscriptions[tier]?.priceUSD ?? null;
@@ -155,11 +183,11 @@ export async function getSubscriptionPrice(tier) {
  * officiel en dirhams l'emporte quand il est renseigné (2026-12-02) — la
  * commande, le virement attendu et le rapprochement sont alors en MAD.
  */
-export async function getSubscriptionOffer(tier) {
+export async function getSubscriptionOffer(tier, devise = "MAD") {
   const config = await getConfig();
   const t = config.subscriptions?.[tier];
   if (!t) return null;
-  if (t.priceMAD != null && t.priceMAD > 0) return { montant: t.priceMAD, devise: "MAD" };
+  if (t.priceMAD != null && t.priceMAD > 0) return prixDepuisDirhams(t.priceMAD, devise);
   return t.priceUSD != null ? { montant: t.priceUSD, devise: "USD" } : null;
 }
 
@@ -192,7 +220,7 @@ export async function getRentalOptionPrice(option) {
 // campaign.appliesTo. Renvoie { priceUSD (remisé), campaign } ou lève une
 // Error avec un message destiné à l'utilisateur si le code est invalide —
 // jamais de remise silencieuse appliquée à tort.
-export async function applyDiscountCode(code, productType, baseUSD) {
+export async function applyDiscountCode(code, productType, baseUSD, devise = null) {
   if (!code) return { priceUSD: baseUSD, campaign: null };
 
   const campaign = await DiscountCampaign.findOne({ code: code.trim().toUpperCase() });
@@ -206,7 +234,10 @@ export async function applyDiscountCode(code, productType, baseUSD) {
     throw new Error("Ce code promo a atteint sa limite d'utilisation.");
   }
 
-  const priceUSD = Math.round(baseUSD * (1 - campaign.discountPercent / 100) * 100) / 100;
+  // Montant remisé dans la devise de la commande (le nom priceUSD est
+  // historique) : à l'unité pour le dirham et le FCFA, au centime sinon.
+  const brut = baseUSD * (1 - campaign.discountPercent / 100);
+  const priceUSD = devise ? arrondirLocal(brut, devise) : Math.round(brut * 100) / 100;
   return { priceUSD, campaign };
 }
 
