@@ -20,6 +20,7 @@ import { useI18n } from "../context/I18nContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { optimizedImageUrl } from "../utils/imageOptim";
 import { repliInternational, annonceVisible } from "../utils/repliInternational";
+import { montantEnUSD } from "../utils/prixAnnonce";
 
 // Icônes du jeu commun du site (lucide-react), plus d'émojis : leur rendu
 // changeait d'un téléphone à l'autre (revue des écrans, 2026-11-29).
@@ -623,8 +624,8 @@ const Catalogue = () => {
       // USD) n'a de toute façon pas de sens pour un prix de vente. Échelle
       // dédiée maxSalePrice (défaut haut, rien de caché par défaut).
       const priceOk = activeMode === "Acheter"
-        ? (v.priceForSale || 0) <= maxSalePrice
-        : (v.pricePerDay || 0) <= maxPrice;
+        ? (montantEnUSD(v, v.priceForSale || 0, rateFromUSD) || 0) <= maxSalePrice
+        : (montantEnUSD(v, v.pricePerDay || 0, rateFromUSD) || 0) <= maxPrice;
       // Un véhicule sans durée renseignée (créé avant cette fonctionnalité) ou
       // marqué "les_deux" reste visible sous les deux filtres.
       const dureeOk = activeMode !== "Louer" || activeDuree === "Tous"
@@ -654,11 +655,13 @@ const Catalogue = () => {
       return list;
     }
 
-    if (sortKey === "price_asc")  list = [...list].sort((a,b) => (a.pricePerDay||a.priceForSale||0) - (b.pricePerDay||b.priceForSale||0));
-    if (sortKey === "price_desc") list = [...list].sort((a,b) => (b.pricePerDay||b.priceForSale||0) - (a.pricePerDay||a.priceForSale||0));
+    // Prix dans la devise de chaque annonce (2026-12-03) : comparés au pivot USD.
+    const prixTri = (v) => montantEnUSD(v, v.pricePerDay || v.priceForSale || 0, rateFromUSD) || 0;
+    if (sortKey === "price_asc")  list = [...list].sort((a,b) => prixTri(a) - prixTri(b));
+    if (sortKey === "price_desc") list = [...list].sort((a,b) => prixTri(b) - prixTri(a));
     if (sortKey === "newest")     list = [...list].sort((a,b) => new Date(b.createdAt||0) - new Date(a.createdAt||0));
     return list;
-  }, [vehicles, ownerFilter, activeMode, activeType, activeEtat, activeDuree, fuelType, transmission, maxPrice, maxSalePrice, searchTerm, sortKey, isImportMode, isChauffeurMode, isOthersMode, paysOk, nomDuPays, nearMeActive, userPos]);
+  }, [vehicles, ownerFilter, activeMode, activeType, activeEtat, activeDuree, fuelType, transmission, maxPrice, maxSalePrice, searchTerm, sortKey, isImportMode, isChauffeurMode, isOthersMode, paysOk, nomDuPays, nearMeActive, userPos, rateFromUSD]);
 
   const isStandardMode = !isImportMode && !isChauffeurMode && !isOthersMode && !isPartsMode;
 

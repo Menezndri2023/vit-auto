@@ -254,7 +254,7 @@ const BookingSuccess = () => {
               <div className={styles.infoItem}><span>Modèle</span><strong>{booking.vehicleName}</strong></div>
               <div className={styles.infoItem}><span>Type</span><strong>{booking.vehicleType || "—"}</strong></div>
               <div className={styles.infoItem}><span>Mode</span><strong>{booking.vehicleMode || "Location"}</strong></div>
-              <div className={styles.infoItem}><span>Tarif journalier</span><strong><PriceTag amountUSD={booking.pricePerDay || 0} pinnedCurrency={devise} enteredAmount={booking.pricePerDayEntered} enteredCurrency={booking.priceEntryCurrency} /></strong></div>
+              <div className={styles.infoItem}><span>Tarif journalier</span><strong><PriceTag amountUSD={booking.pricePerDay || 0} pinnedCurrency={devise} devisePrix={booking.pricePerDayDevise} enteredAmount={booking.pricePerDayEntered} enteredCurrency={booking.priceEntryCurrency} /></strong></div>
             </div>
           </div>
 

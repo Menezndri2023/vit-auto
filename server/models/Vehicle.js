@@ -72,6 +72,15 @@ const vehicleSchema = new mongoose.Schema({
   // présentation change) — voir PriceTag `pinnedCurrency`.
   currency: { type: String, default: null },
 
+  // Devise dans laquelle sont ENREGISTRÉS tous les montants de l'annonce
+  // (pricePerDay, priceForSale, caution, pricePerMonth, pricePerWeek, tarifs
+  // saisonniers, apport/mensualité LOA et crédit, remises à montant fixe) —
+  // la devise du pays de l'annonce (décision de l'exploitant, 2026-12-03 :
+  // plus aucun montant stocké en USD). Vide = annonce pas encore convertie,
+  // montants en USD. Voir server/utils/prixAnnonce.js. Les commentaires
+  // « USD » ci-dessus et ci-dessous décrivent l'ancien stockage.
+  prixDevise: { type: String, default: null },
+
   // Montant EXACT tel que tapé par le partenaire (dans `priceEntryCurrency`),
   // conservé à côté de pricePerDay/priceForSale (toujours en USD, arrondis à
   // 2 décimales) — bug réel corrigé (audit) : sans ce champ, l'aller-retour

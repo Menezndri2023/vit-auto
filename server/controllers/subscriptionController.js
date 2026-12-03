@@ -29,6 +29,7 @@ import { getSubscriptionOffer, getBoostOffer, applyDiscountCode, redeemDiscountC
 import { deviseDuPays, formaterMontant } from "../utils/montantLocal.js";
 import { isMalformedObjectId } from "../utils/objectId.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import { deviseDesPrix } from "../utils/prixAnnonce.js";
 
 const PLAN_TIERS  = ["individuel_plus", "business", "exportateur"];
 
@@ -351,7 +352,7 @@ export const getPartnerInsights = async (req, res) => {
     }
 
     const annonces = await Vehicle.find({ owner: req.user._id, status: "approved" }).limit(0)
-      .select("title ville vues pricePerDay priceForSale type images description caution dureeMinLocation")
+      .select("title ville vues pricePerDay priceForSale prixDevise type images description caution dureeMinLocation")
       .lean();
     if (!annonces.length) return res.json({ annonces: [], resume: null });
 
@@ -377,19 +378,29 @@ export const getPartnerInsights = async (req, res) => {
     // Prix médian de la ville, TOUTES annonces confondues et non les seules du
     // partenaire : se comparer à soi-même n'apprend rien. La médiane plutôt que
     // la moyenne — un seul véhicule de luxe déplacerait une moyenne.
+    // Comparaison dans une même devise (2026-12-03 : chaque annonce est
+    // enregistrée dans la devise de son pays) — clé ville + devise.
+    const cleMediane = (a) => `${a.ville}|${deviseDesPrix(a)}`;
     const villes = [...new Set(annonces.map((a) => a.ville).filter(Boolean))];
     const medianes = new Map();
     for (const ville of villes) {
-      const prix = (await Vehicle.find({ ville, status: "approved", available: true, type: "location", pricePerDay: { $gt: 0 } }).limit(0)
-        .select("pricePerDay").lean()).map((v) => v.pricePerDay).sort((a, b) => a - b);
-      if (prix.length) medianes.set(ville, prix[Math.floor(prix.length / 2)]);
+      const parDevise = new Map();
+      for (const v of await Vehicle.find({ ville, status: "approved", available: true, type: "location", pricePerDay: { $gt: 0 } }).limit(0)
+        .select("pricePerDay prixDevise").lean()) {
+        const cle = cleMediane({ ville, prixDevise: v.prixDevise });
+        parDevise.set(cle, [...(parDevise.get(cle) || []), v.pricePerDay]);
+      }
+      for (const [cle, prix] of parDevise) {
+        prix.sort((a, b) => a - b);
+        medianes.set(cle, prix[Math.floor(prix.length / 2)]);
+      }
     }
 
     const detail = annonces.map((a) => {
       const reservations = parVehicule.get(String(a._id)) || 0;
       const vues = a.vues || 0;
       const prix = a.type === "vente" ? a.priceForSale : a.pricePerDay;
-      const mediane = medianes.get(a.ville) ?? null;
+      const mediane = medianes.get(cleMediane(a)) ?? null;
       const favoris = favorisParVehicule.get(String(a._id)) || 0;
       const ecart = prix && mediane ? Math.round(((prix - mediane) / mediane) * 100) : null;
 
@@ -430,6 +441,7 @@ export const getPartnerInsights = async (req, res) => {
         tauxConversion: vues > 0 ? Math.round((reservations / vues) * 1000) / 10 : null,
         prix: prix ?? null,
         medianeVille: mediane,
+        devise: deviseDesPrix(a), // devise de prix et medianeVille (2026-12-03)
         ecartMediane: ecart,
       };
     });

@@ -9,6 +9,7 @@
 import logger from "../utils/logger.js";
 import Vehicle from "../models/Vehicle.js";
 import Booking from "../models/Booking.js";
+import { deviseDesPrix } from "../utils/prixAnnonce.js";
 
 const MAX_LIMITE = 100;
 const lirePagination = (q) => {
@@ -36,7 +37,8 @@ const vueVehicule = (v) => ({
   pays: v.country,
   prix_jour: v.pricePerDay ?? null,
   prix_vente: v.priceForSale ?? null,
-  devise: v.currency || "USD",
+  // Devise des montants ci-dessus : celle de l'annonce (2026-12-03).
+  devise: deviseDesPrix(v),
   disponible: !!v.available,
   statut: v.status,
   vues: v.vues || 0,
@@ -77,7 +79,7 @@ export const apiListVehicles = async (req, res) => {
     const [total, vehicules] = await Promise.all([
       Vehicle.countDocuments(filtre),
       Vehicle.find(filtre).sort({ createdAt: -1 }).skip(saut).limit(limite)
-        .select("title marque modele annee type ville country pricePerDay priceForSale currency available status vues images createdAt updatedAt")
+        .select("title marque modele annee type ville country pricePerDay priceForSale currency prixDevise available status vues images createdAt updatedAt")
         .lean(),
     ]);
     res.json({ total, limit: limite, offset: saut, data: vehicules.map(vueVehicule) });

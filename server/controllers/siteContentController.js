@@ -2,7 +2,7 @@ import { cacheClear } from "../utils/catalogCache.js";
 import logger from "../utils/logger.js";
 import SiteContent from "../models/SiteContent.js";
 
-const SPOTLIGHT_POPULATE = "title images image pricePerDay buyPrice priceForSale listingType mode ville marque modele type country";
+const SPOTLIGHT_POPULATE = "title images image pricePerDay buyPrice priceForSale prixDevise listingType mode ville marque modele type country";
 
 // ── GET /api/site-content/hero — public ──────────────────────────────────────
 // Renvoie la sélection globale ET la sélection par pays (voir SiteContent.js)

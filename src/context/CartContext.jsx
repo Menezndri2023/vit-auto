@@ -44,6 +44,7 @@ export const CartProvider = ({ children }) => {
         title: vehicle.title || [vehicle.marque, vehicle.modele].filter(Boolean).join(" ") || "Véhicule",
         image: vehicle.thumbnail || vehicle.image || (Array.isArray(vehicle.images) ? vehicle.images[0] : null) || null,
         pricePerDay: vehicle.pricePerDay || 0,
+        prixDevise: vehicle.prixDevise || null, // devise du tarif (2026-12-03)
         ville: vehicle.ville || vehicle.city || null,
         startDate: "",
         endDate: "",

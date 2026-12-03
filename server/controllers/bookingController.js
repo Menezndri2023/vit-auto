@@ -24,6 +24,7 @@ import { QUEUE_NAMES } from "../queue/definitions.js";
 import { resolveDeliveryFee, detectCountryFromCoords } from "../services/deliveryFee.js";
 import { evaluateEligibility, ELIGIBILITY_MESSAGES } from "../services/eligibilityEngine.js";
 import { computeLocationTotal } from "../utils/seasonalPricing.js";
+import { annonceEnUSD, montantAnnonceEnUSD, tarifJourEnUSD } from "../utils/prixAnnonce.js";
 // Frais de service suspendus (2026-10-30) : au règlement, le frais retenu est
 // réécrit sur la réservation par fraisServiceAuReglement (zéro pendant la
 // suspension), pour que reversement, contrat et affichage disent la même chose.
@@ -726,7 +727,9 @@ export const createBooking = async (req, res) => {
         // Prix/jour toujours recalculé côté serveur (jamais confiance dans un
         // prix déjà remisé envoyé par le client) — applique la meilleure règle
         // de promotion éligible pour la durée réservée (voir Vehicle.promotions).
-        montantBase = computeLocationTotal(vehicle, startDate, location?.days || 1);
+        // Prix de l'annonce dans sa devise (2026-12-03) → USD au taux du jour,
+        // unité des réservations jusqu'au lot 3 (rien n'est enregistré).
+        montantBase = computeLocationTotal(await annonceEnUSD(vehicle), startDate, location?.days || 1);
 
         // Réservation instantanée : le partenaire a activé Vehicle.instantBook,
         // mais ça ne suffit jamais seul — re-vérifié à chaque réservation que le
@@ -746,7 +749,7 @@ export const createBooking = async (req, res) => {
       // montants de caution différents peuvent coexister (véhicule, client,
       // contrat) sans jamais se recouper.
       if (type === "location") {
-        cautionAmount = vehicle.caution || 0;
+        cautionAmount = (await montantAnnonceEnUSD(vehicle, vehicle.caution)) || 0;
       }
       if (type === "leasing") {
         // Un client pouvait demander un financement (leasing ou crédit) sur
@@ -1744,7 +1747,8 @@ export const createBookingsBatch = async (req, res) => {
           results.push({ vehicleId, ok: false, message: `Ce véhicule nécessite une location d'au moins ${minDays} jour(s).`, title: vehicle.title });
           continue;
         }
-        const montantBase  = computeLocationTotal(vehicle, startDate, days);
+        const vehiculeUSD  = await annonceEnUSD(vehicle); // devise de l'annonce → USD (lot 3)
+        const montantBase  = computeLocationTotal(vehiculeUSD, startDate, days);
         const montantTotal = montantBase;
         const commissionRate   = await resolveCommissionRate("location", vehicle.owner);
         const commissionAmount = Math.round(montantTotal * commissionRate * 100) / 100;
@@ -1762,7 +1766,7 @@ export const createBookingsBatch = async (req, res) => {
           // Panier : retrait sans option ni livraison — l'assiette vaut le
           // total, mais la règle est posée pour que les recalculs la suivent.
           montantBase, montantOptions: 0, montantOptionsVitAuto: 0, assietteRegle: ASSIETTE_REGLE, montantTotal,
-          cautionAmount: vehicle.caution || 0,
+          cautionAmount: vehiculeUSD.caution || 0,
           devise: "USD",
           commissionRate, commissionAmount, commissionFigee: true, grilleVersion: await versionGrilleCourante(), serviceFeeFCFA, partnerPayout,
           modalitesPaiement: await modalitesPourReservation({ type: "location", annonce: vehicle, ownerId: vehicle.owner, montantTotal }),
@@ -1870,7 +1874,7 @@ export const getMyBookings = async (req, res) => {
         .sort({ createdAt: -1 })
         .skip((safePage - 1) * safeLimit)
         .limit(safeLimit)
-        .populate("vehicle", "title marque modele pricePerDay ville contactTel contactNom owner country")
+        .populate("vehicle", "title marque modele pricePerDay ville contactTel contactNom owner country prixDevise")
         .populate("driver",  "firstName lastName profilePhoto tarif zone phone owner country")
         .populate("activity", "title activityType price priceUnit owner country ville")
         .populate("part", "title category price saleMode owner country ville")
@@ -1932,7 +1936,7 @@ export const getPartnerBookings = async (req, res) => {
         .sort({ createdAt: -1 })
         .skip((safePage - 1) * safeLimit)
         .limit(safeLimit)
-        .populate("vehicle", "title marque modele owner pricePerDay contactNom contactTel")
+        .populate("vehicle", "title marque modele owner pricePerDay contactNom contactTel prixDevise")
         .populate("driver",  "firstName lastName owner tarif phone")
         .populate("activity", "title activityType owner price")
         .populate("part", "title category owner price")
@@ -2046,7 +2050,9 @@ export async function ensureBookingContract(booking, vendorUser = null) {
           days:             booking.location?.days,
           pickupLocation:   booking.location?.pickupLocation,
           returnLocation:   booking.location?.returnLocation,
-          dailyRateXOF:     veh?.pricePerDay,
+          // Tarif de l'annonce (dans sa devise depuis le 2026-12-03) ramené à
+          // l'unité des autres termes (USD) avant la conversion du contrat.
+          dailyRateXOF:     await tarifJourEnUSD(veh),
           cautionXOF:       booking.cautionAmount ?? 0,
           serviceFeeXOF:    booking.serviceFeeFCFA ?? 0,
           optionsXOF:       booking.montantOptions ?? 0,
@@ -2179,7 +2185,7 @@ export const updateBookingStatus = async (req, res) => {
     }
 
     const booking = await Booking.findById(id)
-      .populate("vehicle", "owner title marque modele contactNom contactTel pricePerDay")
+      .populate("vehicle", "owner title marque modele contactNom contactTel pricePerDay prixDevise")
       .populate("driver",  "owner firstName lastName")
       .populate("activity", "owner title activityType price")
       .populate("part", "owner title category price");
@@ -3350,7 +3356,7 @@ export const getBookingDetail = async (req, res) => {
     if (docSelect) bookingQuery = bookingQuery.select(docSelect);
     const booking = await bookingQuery
       .populate("client",   clientFields)
-      .populate("vehicle",  "title marque modele owner images pricePerDay contactNom contactTel")
+      .populate("vehicle",  "title marque modele owner images pricePerDay contactNom contactTel prixDevise")
       .populate("driver",   "firstName lastName phone owner tarif")
       .populate("activity", "title activityType owner images price priceUnit")
       .populate("part", "title category owner images price saleMode")
@@ -3552,7 +3558,7 @@ export const modifyBookingDates = async (req, res) => {
     }
 
     const days = Math.max(1, Math.round((newEnd - newStart) / 86400000));
-    const newMontantBase = computeLocationTotal(booking.vehicle, newStart, days);
+    const newMontantBase = computeLocationTotal(await annonceEnUSD(booking.vehicle), newStart, days);
     const priceDelta = newMontantBase - (booking.montantBase || 0);
     // La remise fidélité accordée à la réservation reste acquise : sans elle,
     // changer de dates faisait repayer le plein tarif alors que les points
@@ -3665,7 +3671,7 @@ export const extendBooking = async (req, res) => {
 
     const totalDays = Math.max(1, Math.round((newEnd - new Date(booking.location.startDate)) / 86400000));
     const addedDays  = totalDays - (booking.location.days || 0);
-    const newMontantBase = computeLocationTotal(booking.vehicle, new Date(booking.location.startDate), totalDays);
+    const newMontantBase = computeLocationTotal(await annonceEnUSD(booking.vehicle), new Date(booking.location.startDate), totalDays);
     const priceDelta = newMontantBase - (booking.montantBase || 0);
     // Remise fidélité conservée (voir modifyBookingDates).
     const newMontantTotal = Math.max(newMontantBase + (booking.montantOptions || 0) + (booking.location.deliveryFee || 0) - (booking.loyaltyDiscount || 0), 0);
@@ -4727,7 +4733,7 @@ export const getFinancingRequests = async (req, res) => {
 
     const requests = await Booking.find(filter)
       .populate("client",  "firstName lastName email phone")
-      .populate("vehicle", "title marque modele priceForSale")
+      .populate("vehicle", "title marque modele priceForSale prixDevise")
       .sort({ createdAt: -1 })
       .limit(200)
       .lean();

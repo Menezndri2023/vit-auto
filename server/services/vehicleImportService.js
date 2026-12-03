@@ -19,6 +19,7 @@ import { ensureImporterProfile } from "../utils/ensureImporterProfile.js";
 import { getActiveRates } from "./currencyEngine.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import { annonceEnUSD, deviseDeLAnnonce, normaliserSaisiePrix } from "../utils/prixAnnonce.js";
 
 // Demande explicite : plus de limite significative par import. On garde un
 // plafond technique très large (jamais business) plutôt qu'un nombre
@@ -746,9 +747,23 @@ async function processVehicleImportRow(batch, rawRow, rowIndex, budgetDeadline, 
     // l'intention et reste cohérent avec la publication manuelle.
     data.thumbnail = data.images[0] || null;
 
-    const validation = scoreAnnonce(data);
+    // Montants du fichier : dans la devise de la colonne « Devise » si elle
+    // est renseignée et active, sinon dans la devise du pays de l'annonce —
+    // enregistrés dans la devise du pays (2026-12-03, plus aucun prix en USD).
+    const deviseCible = await deviseDeLAnnonce({ country: business?.country || ownerUser?.country || null });
+    const activeRatesImport = await getActiveRates();
+    const deviseFichier = data.currency && activeRatesImport.some((r) => r.code === String(data.currency).toUpperCase())
+      ? String(data.currency).toUpperCase() : deviseCible;
+    // Sans taux du jour (rare) : ancien enregistrement en USD, lu comme tel.
+    const prixNormalises = await normaliserSaisiePrix({ ...data, priceEntryCurrency: null, prixDevise: deviseFichier }, deviseCible)
+      .catch((err) => { if (err.code === "TAUX_INDISPONIBLE") return null; throw err; });
+
+    // Seuils d'avertissement exprimés en USD : montants ramenés au pivot.
+    const validation = scoreAnnonce(prixNormalises ? await annonceEnUSD({ ...data, ...prixNormalises, prixDevise: deviseCible }).catch(() => data) : data);
     validation.warnings = [...rowWarnings, ...validation.warnings];
-    const whitelisted = buildVehicleWhitelist(data);
+    const whitelisted = prixNormalises
+      ? { ...buildVehicleWhitelist(data), ...prixNormalises, prixDevise: deviseCible, priceEntryCurrency: deviseCible }
+      : buildVehicleWhitelist(data);
 
     // Devise d'affichage (facultative, colonne CSV/Excel "currency") — même
     // garde qu'une publication manuelle (vehicleController.createVehicle) :
@@ -759,12 +774,12 @@ async function processVehicleImportRow(batch, rawRow, rowIndex, budgetDeadline, 
     // on retombe sur "automatique" (null) avec un avertissement, comme les
     // autres champs de cette pipeline tolérante aux erreurs.
     if (whitelisted.currency) {
-      const activeRates = await getActiveRates();
-      if (!activeRates.some((r) => r.code === whitelisted.currency)) {
-        validation.warnings.push(`Devise d'affichage "${whitelisted.currency}" inconnue — ignorée (affichage automatique).`);
-        whitelisted.currency = null;
+      if (!activeRatesImport.some((r) => r.code === whitelisted.currency)) {
+        validation.warnings.push(`Devise "${whitelisted.currency}" inconnue — montants lus dans la devise du pays.`);
       }
     }
+    // Devise affichée = devise du pays de l'annonce (règle du 2026-12-03).
+    whitelisted.currency = prixNormalises ? deviseCible : null;
 
     const vehicle = await Vehicle.create({
       ...whitelisted,

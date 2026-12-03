@@ -74,6 +74,7 @@ const normalizeBackendBooking = (brut) => {
     cautionAmount:     b.cautionAmount,
     cautionClaim:      b.cautionClaim,
     pricePerDay:       veh?.pricePerDay,
+    pricePerDayDevise: veh?.prixDevise || null, // devise du tarif ci-dessus (2026-12-03)
     // Paiement & transaction
     paidWith:      b.payment?.method,
     isPaid:        b.isPaid,

@@ -25,7 +25,9 @@ import { optimizedImageUrl } from "../../utils/imageOptim";
  */
 export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 3, lienTout = null, libelleTout = null }) {
   const { chargement, items, repliMondial } = useSpotlight(emplacement);
-  const { fmt } = useCurrency();
+  const { fmt, rateFromUSD } = useCurrency();
+  // `prix` dans la devise de l'annonce (`devise`, 2026-12-03) → pivot USD pour fmt().
+  const prixUSD = (item) => (item.devise && item.devise !== "USD" ? item.prix / (rateFromUSD(item.devise) || 1) : item.prix);
 
   if (chargement || items.length < minimum) return null;
 
@@ -60,7 +62,7 @@ export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 
               )}
               {item.prix != null && (
                 <p className={styles.prix}>
-                  {fmt ? fmt(item.prix) : `${item.prix} ${item.devise}`}
+                  {fmt ? fmt(prixUSD(item)) : `${item.prix} ${item.devise}`}
                   {item.unite ? <span className={styles.unite}> / {item.unite}</span> : null}
                 </p>
               )}

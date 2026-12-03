@@ -132,15 +132,24 @@ async function location(browser) {
   const mine = (await client("/api/bookings/mine")).data;
   const b = (mine.bookings || mine).find((x) => x.type === "location" && String(x.vehicle?._id || x.vehicle) === String(veh._id));
   if (!b) throw new Error("réservation absente de « mes réservations »");
-  if (Math.abs(b.montantBase - veh.pricePerDay * 3) > 0.01) throw new Error(`montant ${b.montantBase} ≠ ${veh.pricePerDay} × 3`);
-  ok(`montant = ${veh.pricePerDay} × 3 = ${b.montantBase} USD`);
+  // Tarif dans la devise de l'annonce (2026-12-03) → USD au taux du jour,
+  // unité des réservations jusqu'au lot 3.
+  const devise = veh.prixDevise && veh.prixDevise !== "USD" ? veh.prixDevise : null;
+  let tarifUSD = veh.pricePerDay;
+  if (devise) {
+    const taux = ((await client("/api/pricing/currencies")).data.currencies || []).find((c) => c.code === devise)?.rateFromUSD;
+    if (!taux) throw new Error(`taux ${devise} introuvable dans /api/pricing/currencies`);
+    tarifUSD = veh.pricePerDay / taux;
+  }
+  if (Math.abs(b.montantBase - tarifUSD * 3) > 0.01) throw new Error(`montant ${b.montantBase} ≠ ${veh.pricePerDay} ${devise || "USD"} × 3`);
+  ok(`montant = ${veh.pricePerDay} ${devise || "USD"} × 3 = ${b.montantBase} USD`);
   attendu(await partner(`/api/bookings/${b._id}/status`, { method: "PATCH", body: { status: "confirmed" } }), 200, "partenaire confirme");
   ok("partenaire : réservation confirmée");
   // Prolongation par le client (PATCH /extend, statuts prolongeables), avant la remise.
   const ext = await client(`/api/bookings/${b._id}/extend`, { method: "PATCH", body: { newEndDate: dateISO(DECALAGE + 5) } });
   attendu(ext, 200, "prolongation");
   const prolongee = (await client(`/api/bookings/${b._id}/detail`)).data.booking;
-  if (Math.abs(prolongee.montantBase - veh.pricePerDay * 5) > 0.01) throw new Error(`après prolongation, montant ${prolongee.montantBase} ≠ ${veh.pricePerDay} × 5`);
+  if (Math.abs(prolongee.montantBase - tarifUSD * 5) > 0.01) throw new Error(`après prolongation, montant ${prolongee.montantBase} ≠ ${veh.pricePerDay} ${devise || "USD"} × 5`);
   ok(`client : prolongée de 2 jours → ${prolongee.montantBase} USD`);
   // Remise du véhicule : le client se présente, la transaction est conclue,
   // puis le client valide — la machine à états des rendez-vous.

@@ -8,12 +8,15 @@ import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../.
 import { downloadAuthFile } from "../../../utils/downloadAuthFile";
 import { MOIS_LONGS, BoutonActualiser } from "../shared.jsx";
 import { AlertTriangle, Briefcase, CalendarDays, Car, CheckCircle2, ClipboardList, FileText, Globe, Hourglass, IdCard, Landmark, MapPin, MessageCircle, Pencil, Plus, Snowflake, Sparkles, Tag, Trash2, Trophy, UserRound, XCircle, Zap, Clock, Eye, FilePen, Shuffle } from "lucide-react";
+import { annonceEnUSD, deviseDesPrix, montantEnUSD } from "../../../utils/prixAnnonce";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CATALOGUE SECTION — Annonces & Validations (combiné)
 // ═══════════════════════════════════════════════════════════════════════════════
 export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVehicles, headers, token, onRefresh, showToast, setConfirm, rejectModal, setRejectModal, rejectReason, setRejectReason, driverRejectModal, setDriverRejectModal, driverRejectReason, setDriverRejectReason, updateVehicleStatus, deleteVehicle, updateDriverStatusInPlace }) {
   const { COUNTRIES_CONFIG, fmtUSD, fmtPinned, CURRENCIES, rateFromUSD } = useCurrency();
+  // Montant d'une annonce (dans sa devise depuis le 2026-12-03) → pivot USD.
+  const enUSD = (v, m) => montantEnUSD(v, m, rateFromUSD);
   // `?sub=drivers` : les notifications d'embauche pointent directement sur la
   // liste des propositions (voir driverEmploymentController).
   const [subTab,         setSubTab]         = useState(() => new URLSearchParams(window.location.search).get("sub") || "pending");
@@ -70,7 +73,8 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
   const [seasonalSaving,   setSeasonalSaving]   = useState(false);
   const emptySeasonalRule = () => ({ label: "Haute saison", startMonth: 6, startDay: 15, endMonth: 9, endDay: 5, price: "", active: true });
   const openSeasonalModal = (vehicle) => {
-    const existing = Array.isArray(vehicle.seasonalRates) ? vehicle.seasonalRates : [];
+    // Tarifs dans la devise de l'annonce (2026-12-03) → pivot USD du formulaire.
+    const existing = Array.isArray(vehicle.seasonalRates) ? annonceEnUSD(vehicle, rateFromUSD).seasonalRates : [];
     const devise = deviseDeSaisie({ deviseSaisie: existing[0]?.priceEntryCurrency || vehicle.priceEntryCurrency, deviseAnnonce: vehicle.currency, pays: vehicle.country, COUNTRIES_CONFIG });
     setSeasonalCurrency(devise);
     setSeasonalRules(existing.map((r) => ({
@@ -378,8 +382,11 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
       const r = await fetch(`/api/vehicles/${vid}`, { headers });
       const d = await r.json();
       if (!r.ok) throw new Error();
-      const v = d.vehicle;
-      setEditVehicle(v);
+      // Montants de l'annonce dans sa devise (2026-12-03) → pivot USD : le
+      // formulaire travaille en USD + montant saisi ; le serveur ramène tout
+      // dans la devise de l'annonce (le montant saisi fait foi).
+      const v = annonceEnUSD(d.vehicle, rateFromUSD);
+      setEditVehicle(d.vehicle);
       // Si un montant exact a déjà été saisi (voir Vehicle.js pricePerDayEntered/
       // cautionEntered), le réafficher tel quel avec sa devise d'origine plutôt
       // que de retomber sur le prix USD stocké (arrondi) affiché comme si
@@ -782,7 +789,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                         </td>
                         <td><span className={styles.badge} style={{ color: "#64748b", background: "#f1f5f9" }}>{v.type === "location" ? "Location" : "Vente"}</span></td>
                         <td style={{ fontSize: ".85rem", fontWeight: 700 }}>
-                          {v.pricePerDay ? `${Number(v.pricePerDay).toLocaleString()} /j` : v.priceForSale ? `${Number(v.priceForSale).toLocaleString()}` : "—"}
+                          {v.pricePerDay ? `${Number(v.pricePerDay).toLocaleString()} ${deviseDesPrix(v)} /j` : v.priceForSale ? `${Number(v.priceForSale).toLocaleString()} ${deviseDesPrix(v)}` : "—"}
                         </td>
                         <td>
                           {score != null && (
@@ -1332,11 +1339,11 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                             ["Climatisation", v.climatisation ? "Oui" : "Non"],
                             ["Avec chauffeur", v.withDriver ? "Oui" : "Non"],
                             v.type === "location"
-                              ? ["Prix / jour", v.pricePerDay ? (v.currency ? fmtPinned(v.pricePerDay, v.currency) : fmtUSD(v.pricePerDay)) : "—"]
-                              : ["Prix vente", v.priceForSale ? (v.currency ? fmtPinned(v.priceForSale, v.currency) : fmtUSD(v.priceForSale)) : "—"],
-                            v.type === "location" && v.pricePerWeek ? ["Tarif semaine", v.currency ? fmtPinned(v.pricePerWeek, v.currency) : fmtUSD(v.pricePerWeek)] : null,
-                            v.type === "location" && v.pricePerMonth ? ["Tarif mensuel", v.currency ? fmtPinned(v.pricePerMonth, v.currency) : fmtUSD(v.pricePerMonth)] : null,
-                            v.type === "location" && v.caution ? ["Caution", v.currency ? fmtPinned(v.caution, v.currency) : fmtUSD(v.caution)] : null,
+                              ? ["Prix / jour", v.pricePerDay ? (v.currency ? fmtPinned(enUSD(v, v.pricePerDay), v.currency) : fmtUSD(enUSD(v, v.pricePerDay))) : "—"]
+                              : ["Prix vente", v.priceForSale ? (v.currency ? fmtPinned(enUSD(v, v.priceForSale), v.currency) : fmtUSD(enUSD(v, v.priceForSale))) : "—"],
+                            v.type === "location" && v.pricePerWeek ? ["Tarif semaine", v.currency ? fmtPinned(enUSD(v, v.pricePerWeek), v.currency) : fmtUSD(enUSD(v, v.pricePerWeek))] : null,
+                            v.type === "location" && v.pricePerMonth ? ["Tarif mensuel", v.currency ? fmtPinned(enUSD(v, v.pricePerMonth), v.currency) : fmtUSD(enUSD(v, v.pricePerMonth))] : null,
+                            v.type === "location" && v.caution ? ["Caution", v.currency ? fmtPinned(enUSD(v, v.caution), v.currency) : fmtUSD(enUSD(v, v.caution))] : null,
                             ["Ville", v.ville || "—"],
                             ["Adresse", v.adresse || "—"],
                             ["Âge min", v.ageMin ? `${v.ageMin} ans` : "—"],
@@ -1353,7 +1360,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                         {v.leasing?.disponible && (
                           <div style={{ marginTop: 10, padding: "8px 12px", background: "#eef1f8", borderRadius: 8 }}>
                             <div style={{ fontSize: ".78rem", fontWeight: 800, color: "#0f1b3f", marginBottom: 4 }}><Landmark size={16} aria-hidden="true" /> Leasing disponible</div>
-                            <div style={{ fontSize: ".78rem", color: "#0f1b3f" }}>Apport : {fmtUSD(v.leasing.apportInitial)} • {v.leasing.mensualite && `${fmtUSD(v.leasing.mensualite)}/mois`} • {v.leasing.duree} mois • {v.leasing.tauxInteret}%</div>
+                            <div style={{ fontSize: ".78rem", color: "#0f1b3f" }}>Apport : {fmtUSD(annonceEnUSD(v, rateFromUSD).leasing.apportInitial)} • {v.leasing.mensualite && `${fmtUSD(annonceEnUSD(v, rateFromUSD).leasing.mensualite)}/mois`} • {v.leasing.duree} mois • {v.leasing.tauxInteret}%</div>
                           </div>
                         )}
                       </div>

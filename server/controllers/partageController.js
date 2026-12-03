@@ -3,6 +3,7 @@ import Vehicle from "../models/Vehicle.js";
 import ImportExportListing from "../models/ImportExportListing.js";
 import User from "../models/User.js";
 import logger from "../utils/logger.js";
+import { deviseDesPrix } from "../utils/prixAnnonce.js";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // APERÇUS DE PARTAGE (WhatsApp, Facebook, LinkedIn, Telegram…) — 2026-11-02
@@ -68,11 +69,11 @@ export const apercuVehicule = async (req, res) => {
   const chemin = `/vehicle/${encodeURIComponent(req.params.id || "")}`;
   try {
     const v = idValide(req.params.id) && await Vehicle.findOne({ _id: req.params.id, status: "approved" })
-      .select("title marque modele annee type pricePerDay priceForSale pricePerDayEntered priceForSaleEntered priceEntryCurrency ville description images").lean();
+      .select("title marque modele annee type pricePerDay priceForSale pricePerDayEntered priceForSaleEntered priceEntryCurrency prixDevise ville description images").lean();
     if (!v) return page(res, { ...DEFAUT, chemin });
     const vente = v.type === "vente";
     const montant = vente ? (v.priceForSaleEntered ?? v.priceForSale) : (v.pricePerDayEntered ?? v.pricePerDay);
-    const devise = (vente ? v.priceForSaleEntered : v.pricePerDayEntered) != null ? v.priceEntryCurrency : "USD";
+    const devise = (vente ? v.priceForSaleEntered : v.pricePerDayEntered) != null ? v.priceEntryCurrency : deviseDesPrix(v);
     const p = prix(montant, devise);
     const accroche = [p && (vente ? p : `${p} / jour`), v.ville].filter(Boolean).join(" · ");
     page(res, {

@@ -25,7 +25,7 @@ export const getFavorites = async (req, res) => {
     // d'exposer), son adresse, son `rejectionReason` et ses erreurs de
     // validation. Restreint aux annonces réellement publiées, et projeté sur
     // les seuls champs d'affichage d'une carte de favori.
-    const VEHICLE_PUBLIC_FIELDS = "title marque modele annee images thumbnail pricePerDay prixVente type ville country status currency available withDriver";
+    const VEHICLE_PUBLIC_FIELDS = "title marque modele annee images thumbnail pricePerDay prixVente prixDevise type ville country status currency available withDriver";
     const LISTING_PUBLIC_FIELDS = "title marque modele annee photos price currency sourceCountry status vehicleType";
     const [vehicles, listings] = await Promise.all([
       vehicleIds.length

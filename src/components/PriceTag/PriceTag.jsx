@@ -23,8 +23,18 @@ import { arrondiConverti } from "../../utils/arrondiConverti";
 // Exception (2026-12-02) : un visiteur qui a CHOISI sa devise au sélecteur
 // voit le prix dans cette devise, avec en discret le prix réel dans la devise
 // figée de l'annonce — sinon le sélecteur paraissait sans effet.
-export default function PriceTag({ amountUSD, amount, sourceCurrency, pinnedCurrency: devisFigee, enteredAmount, enteredCurrency, suffix = "", compact = false, className = "" }) {
+//
+// `devisePrix` (Vehicle.prixDevise, 2026-12-03) : devise dans laquelle
+// `amountUSD` est réellement enregistré — les annonces de véhicule sont
+// désormais en DH, €, FCFA… Le montant est alors le prix réel (traité comme
+// une saisie exacte) et son équivalent USD n'est qu'un pivot de calcul.
+export default function PriceTag({ amountUSD: montantRecu, amount, sourceCurrency, pinnedCurrency: devisFigee, enteredAmount: saisie, enteredCurrency: deviseSaisieRecue, devisePrix, suffix = "", compact = false, className = "" }) {
   const { fmtDual, fmtPinned, fmtFromCurrencyDual, formatLiteral, currentCurrency, rateFromUSD, choixManuel } = useCurrency();
+  const enDevise = !!devisePrix && String(devisePrix).toUpperCase() !== "USD" && montantRecu != null && !isNaN(montantRecu);
+  const codePrix = enDevise ? String(devisePrix).toUpperCase() : null;
+  const amountUSD = enDevise ? montantRecu / (rateFromUSD(codePrix) || 1) : montantRecu;
+  const enteredAmount = enDevise ? montantRecu : saisie;
+  const enteredCurrency = enDevise ? codePrix : deviseSaisieRecue;
   const pinnedCurrency = choixManuel ? null : devisFigee;
 
   const displayCode = pinnedCurrency || currentCurrency.code;

@@ -6,6 +6,7 @@ import { useCurrency } from "../../context/CurrencyContext";
 import { useFavorites } from "../../context/FavoritesContext";
 import PriceTag from "../PriceTag/PriceTag";
 import { getDisplayRule } from "../../utils/promotion";
+import { montantEnUSD } from "../../utils/prixAnnonce";
 import { optimizedImageUrl } from "../../utils/imageOptim";
 import { Users, Cog, Fuel, Star, MapPin, Tag, Car, BadgeCheck, Heart } from "lucide-react";
 import styles from "./VehicleCard.module.css";
@@ -16,7 +17,9 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
   const { t } = useI18n();
   const navigate  = useNavigate();
   const location  = useLocation();
-  const { fmt } = useCurrency();
+  const { fmt, rateFromUSD } = useCurrency();
+  // Remise fixe : dans la devise de l'annonce (2026-12-03), convertie pour fmt().
+  const fmtRemise = (m) => fmt(montantEnUSD(car, m, rateFromUSD));
   const { isFavorite, toggleFavorite } = useFavorites();
   const carId = car._id || car.id;
   const favActive = isFavorite("vehicle", carId);
@@ -125,7 +128,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
         </div>
         {promoActive && (
           <span className={`${styles.badge} ${styles.promo}`}>
-            <Tag size={12} aria-hidden="true" /> {promo.type === "percent" ? `-${promo.value} %` : `-${fmt(promo.value)}`}
+            <Tag size={12} aria-hidden="true" /> {promo.type === "percent" ? `-${promo.value} %` : `-${fmtRemise(promo.value)}`}
             {promo.minDays > 1 ? ` dès ${promo.minDays} j` : ""}
           </span>
         )}
@@ -205,28 +208,28 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
               ci-dessus). La remise n'est calculée qu'à la réservation. */}
           <p className={styles.price}>
             {(car.mode === "Acheter" || car.listingType === "vente")
-              ? <PriceTag amountUSD={car.buyPrice || car.priceForSale || 0} pinnedCurrency={car.currency}
+              ? <PriceTag amountUSD={car.buyPrice || car.priceForSale || 0} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
                   enteredAmount={car.priceForSaleEntered} enteredCurrency={car.priceEntryCurrency} compact />
-              : <PriceTag amountUSD={car.pricePerDay || 0} pinnedCurrency={car.currency}
+              : <PriceTag amountUSD={car.pricePerDay || 0} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
                   enteredAmount={car.pricePerDayEntered} enteredCurrency={car.priceEntryCurrency} suffix=" / jour" compact />}
           </p>
           {promoActive && (
             <p className={styles.promoLine}>
               <Tag size={12} aria-hidden="true" /> {promo.label
                 ? promo.label
-                : `${promo.type === "percent" ? `-${promo.value} %` : `-${fmt(promo.value)}`}${promo.minDays > 1 ? ` dès ${promo.minDays} jours` : ""}`}
+                : `${promo.type === "percent" ? `-${promo.value} %` : `-${fmtRemise(promo.value)}`}${promo.minDays > 1 ? ` dès ${promo.minDays} jours` : ""}`}
             </p>
           )}
           {/* Tarifs semaine / mois facultatifs du loueur, affichés dès qu'ils existent. */}
           {!(car.mode === "Acheter" || car.listingType === "vente") && car.pricePerWeek > 0 && (
             <p className={styles.priceMonth}>
-              ou <PriceTag amountUSD={car.pricePerWeek} pinnedCurrency={car.currency}
+              ou <PriceTag amountUSD={car.pricePerWeek} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
                 enteredAmount={car.pricePerWeekEntered} enteredCurrency={car.priceEntryCurrency} suffix=" / semaine" compact />
             </p>
           )}
           {!(car.mode === "Acheter" || car.listingType === "vente") && car.pricePerMonth > 0 && (
             <p className={styles.priceMonth}>
-              ou <PriceTag amountUSD={car.pricePerMonth} pinnedCurrency={car.currency}
+              ou <PriceTag amountUSD={car.pricePerMonth} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
                 enteredAmount={car.pricePerMonthEntered} enteredCurrency={car.priceEntryCurrency} suffix=" / mois" compact />
             </p>
           )}

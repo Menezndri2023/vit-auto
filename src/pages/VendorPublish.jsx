@@ -122,8 +122,8 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
           </div>
           <p className={styles.cardMeta}>
             {v.type === "location"
-              ? <PriceTag amountUSD={v.pricePerDay || 0} enteredAmount={v.pricePerDayEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} suffix=" / jour" />
-              : <PriceTag amountUSD={v.priceForSale || 0} enteredAmount={v.priceForSaleEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} />}
+              ? <PriceTag amountUSD={v.pricePerDay || 0} enteredAmount={v.pricePerDayEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} devisePrix={v.prixDevise} suffix=" / jour" />
+              : <PriceTag amountUSD={v.priceForSale || 0} enteredAmount={v.priceForSaleEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} devisePrix={v.prixDevise} />}
             {v.ville ? ` · ${v.ville}` : ""}
             {v.year  ? ` · ${v.year}`  : ""}
           </p>

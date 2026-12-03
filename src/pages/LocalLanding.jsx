@@ -6,6 +6,7 @@ import { useCurrency } from "../context/CurrencyContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { slugifyCity } from "../constants/citySlug";
 import { useI18n } from "../context/I18nContext";
+import { deviseDesPrix, montantEnUSD } from "../utils/prixAnnonce";
 
 // Page d'entrée par VILLE — le seul levier de référencement local qui manquait.
 //
@@ -49,7 +50,7 @@ const MODES = {
 export default function LocalLanding({ mode = "location" }) {
   const { ville: slug } = useParams();
   const { vehicles } = useVehicles();
-  const { fmtUSD } = useCurrency();
+  const { fmtUSD, rateFromUSD } = useCurrency();
   const { t } = useI18n();
   const cfg = MODES[mode] || MODES.location;
 
@@ -76,12 +77,19 @@ export default function LocalLanding({ mode = "location" }) {
     };
   }, [vehicles, slug, cfg.listingType]);
 
-  const prixMin = useMemo(() => {
-    const prix = annonces
-      .map((v) => (cfg.listingType === "vente" ? v.priceForSale : v.pricePerDay))
-      .filter((p) => typeof p === "number" && p > 0);
-    return prix.length ? Math.min(...prix) : null;
-  }, [annonces, cfg.listingType]);
+  // Prix dans la devise de chaque annonce (2026-12-03) : comparés au pivot
+  // USD ; l'offre schema.org garde le prix réel et sa devise.
+  const moinsChere = useMemo(() => {
+    let min = null;
+    for (const v of annonces) {
+      const p = cfg.listingType === "vente" ? v.priceForSale : v.pricePerDay;
+      if (!(typeof p === "number" && p > 0)) continue;
+      const usd = montantEnUSD(v, p, rateFromUSD);
+      if (!min || usd < min.usd) min = { usd, prix: p, devise: deviseDesPrix(v) };
+    }
+    return min;
+  }, [annonces, cfg.listingType, rateFromUSD]);
+  const prixMin = moinsChere?.usd ?? null;
 
   const marques = useMemo(
     () => [...new Set(annonces.map((v) => v.marque).filter(Boolean))].slice(0, 8),
@@ -119,7 +127,7 @@ export default function LocalLanding({ mode = "location" }) {
           areaServed: { "@type": "City", name: nomVille },
           url,
           ...(prixMin
-            ? { offers: { "@type": "Offer", priceCurrency: "USD", price: prixMin, availability: "https://schema.org/InStock" } }
+            ? { offers: { "@type": "Offer", priceCurrency: moinsChere.devise, price: moinsChere.prix, availability: "https://schema.org/InStock" } }
             : {}),
         }
       : null,

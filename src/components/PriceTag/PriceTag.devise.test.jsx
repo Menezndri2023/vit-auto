@@ -71,3 +71,30 @@ describe("Prix saisi en dirham, visiteur dans une autre devise", () => {
     expect(arrondiConverti(2974.83, "EUR")).toBe(2975);
   });
 });
+
+// Lot 2 (2026-12-03) : les annonces de véhicule sont ENREGISTRÉES dans leur
+// devise (Vehicle.prixDevise). Le montant reçu est le prix réel, plus un USD.
+describe("Prix d'annonce enregistré dans sa devise (devisePrix)", () => {
+  beforeEach(() => { localStorage.clear(); });
+
+  it("visiteur au Maroc : 300 DH enregistrés → « 300 DH », jamais 3 000 DH", async () => {
+    localStorage.setItem("vit_currency", "MAD");
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES } });
+    renderPage(<PriceTag amountUSD={300} devisePrix="MAD" pinnedCurrency="MAD" />);
+    await waitFor(() => expect(document.body.textContent.replace(/\s/g, "")).toBe("300DH"));
+  });
+
+  it("visiteur en France : 300 DH → 27 € avec le prix réel en dirhams", async () => {
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES, "/api/geo/my-country": { country: "FR" } } });
+    renderPage(<PriceTag amountUSD={300} devisePrix="MAD" suffix=" / jour" />);
+    await waitFor(() => expect(screen.getByText(/réel/).textContent.replace(/\s/g, "")).toMatch(/300DH/));
+    expect(document.body.textContent.replace(/\s/g, "")).toMatch(/^27,00€/);
+  });
+
+  it("annonce pas encore convertie (sans devisePrix) : montant lu en USD comme avant", async () => {
+    localStorage.setItem("vit_currency", "MAD");
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES } });
+    renderPage(<PriceTag amountUSD={30} pinnedCurrency="MAD" />);
+    await waitFor(() => expect(document.body.textContent.replace(/\s/g, "")).toBe("300DH"));
+  });
+});

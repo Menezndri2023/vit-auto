@@ -83,7 +83,7 @@ async function chargerSource(kind, id) {
     };
   }
   if (kind === "lead") {
-    const l = await SalesLead.findById(id).populate("vehicle", "owner title marque modele annee couleur kilometrage priceEntryCurrency priceForSale priceForSaleEntered").lean();
+    const l = await SalesLead.findById(id).populate("vehicle", "owner title marque modele annee couleur kilometrage priceEntryCurrency priceForSale priceForSaleEntered prixDevise").lean();
     if (!l) return null;
     return {
       kind, id: l._id, raw: l, metier: "vente", statut: l.status, reference: l.reference || null,

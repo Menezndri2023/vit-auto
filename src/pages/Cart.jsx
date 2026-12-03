@@ -6,6 +6,7 @@ import { useCart } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useToast } from "../context/ToastContext";
 import styles from "./Cart.module.css";
+import { montantEnUSD } from "../utils/prixAnnonce";
 
 // Réservation "panier" — plusieurs véhicules réservés en une fois, retrait
 // uniquement, sans options ni financement (voir bookingController
@@ -14,7 +15,7 @@ import styles from "./Cart.module.css";
 export default function Cart() {
   const { isAuthenticated, authFetch } = useAuth();
   const { items, removeItem, updateItemDates, clear } = useCart();
-  const { fmt } = useCurrency();
+  const { fmt, rateFromUSD } = useCurrency();
   const { error: toastError } = useToast();
 
   const [submitting, setSubmitting] = useState(false);
@@ -30,7 +31,8 @@ export default function Cart() {
     const d = Math.round((new Date(it.endDate) - new Date(it.startDate)) / 86400000);
     return d > 0 ? d : 0;
   };
-  const estimate = (it) => days(it) * (it.pricePerDay || 0);
+  // Tarif dans la devise de l'annonce (2026-12-03) → USD pour fmt().
+  const estimate = (it) => days(it) * (montantEnUSD(it, it.pricePerDay || 0, rateFromUSD) || 0);
   const totalEstimate = items.reduce((s, it) => s + estimate(it), 0);
   const allDatesFilled = items.length > 0 && items.every((it) => days(it) > 0);
   const canSubmit = allDatesFilled && passportNumber.trim().length > 0;

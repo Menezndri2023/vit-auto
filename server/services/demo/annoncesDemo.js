@@ -27,6 +27,8 @@ import CountryConfig from "../../models/CountryConfig.js";
 import logger from "../../utils/logger.js";
 import { nonBloquant } from "../../utils/nonBloquant.js";
 import { avecVerrou } from "../../utils/schedulerLock.js";
+import { conversionVersDevise } from "../../utils/prixAnnonce.js";
+import { deviseDuPays } from "../../utils/montantLocal.js";
 
 export const EMAIL_COMPTE_DEMO = "demonstration@vit-auto.com";
 // Compte créé pour la vérification de l'App Store (annonces à Abidjan).
@@ -135,8 +137,14 @@ export async function semerDemos() {
       ]);
       if (reel || demo) continue;
       try {
-        await Modele.create({ ...gabarit(code, ville, owner), ...COMMUN });
+        const cree = await Modele.create({ ...gabarit(code, ville, owner), ...COMMUN });
         crees += 1;
+        // Annonce de véhicule : montants dans la devise du pays (2026-12-03).
+        // Sans taux actif, l'annonce reste lisible en USD (prixDevise vide).
+        if (Modele === Vehicle) {
+          const set = await conversionVersDevise(cree.toObject(), await deviseDuPays(code)).catch(() => null);
+          if (set) await Vehicle.updateOne({ _id: cree._id }, { $set: set });
+        }
       } catch (err) {
         logger.warn(`[annoncesDemo] ${service} ${code} non créée : ${err.message}`);
       }

@@ -21,6 +21,7 @@ import {
 import { notifyPartner, notifyClient, notifyAdminsLead } from "./salesLeadNotifier.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { formaterMontant, usdEnDevise } from "../utils/montantLocal.js";
+import { montantAnnonceEnUSD } from "../utils/prixAnnonce.js";
 
 const SLOT_LABELS = { morning: "Matin", afternoon: "Après-midi", evening: "Soir", custom: "Créneau personnalisé" };
 const TEST_DRIVE_DURATION_MS = 60 * 60 * 1000;
@@ -241,8 +242,10 @@ export async function createLead({ vehicleId, user = null, body = {}, source = "
       marque:   vehicle.marque,
       modele:   vehicle.modele,
       annee:    vehicle.annee,
-      priceUSD: vehicle.priceForSale ?? null,
-      currency: vehicle.priceEntryCurrency || vehicle.currency || "USD",
+      // Prix de l'annonce (dans sa devise depuis le 2026-12-03) ramené à
+      // l'unité des demandes de vente (USD jusqu'au lot 3).
+      priceUSD: (await montantAnnonceEnUSD(vehicle, vehicle.priceForSale).catch(() => null)) ?? null,
+      currency: vehicle.prixDevise || vehicle.priceEntryCurrency || vehicle.currency || "USD",
       ville:    vehicle.ville,
       country:  vehicle.country,
       image:    vehicle.thumbnail || vehicle.images?.[0] || null,

@@ -35,6 +35,8 @@ import { ensureImporterProfile } from "../utils/ensureImporterProfile.js";
 import { COUNTRY_CODE_TO_NAME } from "../utils/countries.js";
 import { isIncotermCompatible } from "../constants/incoterms.js";
 import { getActiveRates, getActiveCountries } from "../services/currencyEngine.js";
+import { annonceEnUSD, deviseDeLAnnonce, deviseDesPrix, normaliserSaisiePrix, conversionVersDevise, facteurEntre } from "../utils/prixAnnonce.js";
+import { arrondirLocal } from "../utils/montantLocal.js";
 import { uploadBase64Images } from "../config/imagekit.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
@@ -209,11 +211,31 @@ export const createVehicle = async (req, res) => {
       }
     }
 
+    // ── Montants dans la devise de l'annonce (2026-12-03) ──────────────────
+    // Devise du pays de l'annonce ; le montant tapé fait foi (voir
+    // utils/prixAnnonce.js normaliserSaisiePrix).
+    const deviseCible = await deviseDeLAnnonce({ country: business?.country || req.user.country || null });
+    // Sans taux du jour pour cette devise (rare), la publication n'est jamais
+    // bloquée : l'annonce garde l'ancien enregistrement en USD (prixDevise
+    // vide), lu comme tel partout, et sera convertie à sa prochaine modification.
+    let prixNormalises = null;
+    try {
+      prixNormalises = await normaliserSaisiePrix(req.body, deviseCible);
+    } catch (err) {
+      if (err.code !== "TAUX_INDISPONIBLE") throw err;
+      logger.warn(`createVehicle : ${err.message} — annonce enregistrée en USD.`);
+    }
+
     // ── Validation automatique ──────────────────────────────────────────────
-    const validation = scoreAnnonce(req.body);
+    // Seuils d'avertissement exprimés en USD : montants ramenés au pivot.
+    const validation = scoreAnnonce(prixNormalises
+      ? await annonceEnUSD({ ...req.body, ...prixNormalises, prixDevise: deviseCible }).catch(() => req.body)
+      : req.body);
 
     // Extraire uniquement les champs légitimes du formulaire (pas de mass assignment sur stats/owner)
-    const whitelisted = buildVehicleWhitelist(req.body);
+    const whitelisted = prixNormalises
+      ? { ...buildVehicleWhitelist(req.body), ...prixNormalises, prixDevise: deviseCible, currency: deviseCible, priceEntryCurrency: deviseCible }
+      : buildVehicleWhitelist(req.body);
 
     // Convertit les photos base64 en URLs ImageKit hébergées avant stockage
     // (voir uploadBase64Images) — jamais bloquant si ImageKit est indisponible.
@@ -398,9 +420,20 @@ export const getVehicles = async (req, res) => {
       ];
     }
     if (minPrice || maxPrice) {
-      filter.pricePerDay = {};
-      if (minPrice) filter.pricePerDay.$gte = Number(minPrice);
-      if (maxPrice) filter.pricePerDay.$lte = Number(maxPrice);
+      // Bornes reçues en USD (pivot de calcul) ; chaque annonce est comparée
+      // dans SA devise (2026-12-03), au taux du jour. Une annonce pas encore
+      // convertie (prixDevise vide) est en USD.
+      const borne = (t) => {
+        const b = {};
+        if (minPrice) b.$gte = Number(minPrice) * t;
+        if (maxPrice) b.$lte = Number(maxPrice) * t;
+        return b;
+      };
+      const taux = (await getActiveRates()).filter((r) => r.code !== "USD" && r.rateFromUSD > 0);
+      (filter.$and ||= []).push({ $or: [
+        { prixDevise: { $in: [null, "", "USD"] }, pricePerDay: borne(1) },
+        ...taux.map((r) => ({ prixDevise: r.code, pricePerDay: borne(r.rateFromUSD) })),
+      ] });
     }
     // Filtre par propriétaire (showroom public partenaire) — validé ObjectId uniquement
     // Demander un partenaire précis et recevoir TOUT le catalogue serait le
@@ -971,7 +1004,42 @@ export const updateVehicle = async (req, res) => {
     // manquant" alors que l'admin venait justement de les renseigner, donnant
     // l'impression trompeuse que la modification n'avait pas été prise en
     // compte alors que les champs eux-mêmes étaient bien enregistrés.
-    const validation = scoreAnnonce({ ...vehicle.toObject(), ...safeUpdate });
+    // ── Montants dans la devise de l'annonce (2026-12-03) ──────────────────
+    // Devise du pays (après un éventuel changement de pays). Une annonce encore
+    // dans une autre devise (USD d'avant la conversion, ou ancien pays) est
+    // d'abord entièrement convertie, puis les montants reçus s'appliquent —
+    // jamais un mélange de devises sur une même annonce.
+    const deviseCible = await deviseDeLAnnonce({ country: safeUpdate.country !== undefined ? safeUpdate.country : vehicle.country });
+    let prixNormalises = {}, conversion = null;
+    try {
+      prixNormalises = await normaliserSaisiePrix(req.body, deviseCible);
+      conversion = vehicle.prixDevise && deviseDesPrix(vehicle) === deviseCible
+        ? null
+        : await conversionVersDevise(vehicle.toObject(), deviseCible);
+    } catch (err) {
+      if (err.code !== "TAUX_INDISPONIBLE") throw err;
+      // Annonce encore en USD : ancien enregistrement conservé (lu comme tel).
+      // Annonce déjà dans sa devise : refus plutôt qu'un montant mal converti.
+      if (vehicle.prixDevise) return res.status(503).json({ code: err.code, message: `${err.message} Réessayez dans quelques minutes.` });
+      prixNormalises = {}; conversion = null;
+    }
+    if (conversion) {
+      for (const [cle, valeur] of Object.entries(conversion)) {
+        const racine = cle.split(".")[0];
+        if (racine in prixNormalises) continue; // le montant reçu prime
+        if (cle !== racine && racine in safeUpdate) continue; // objet leasing/crédit reçu entier
+        safeUpdate[cle] = valeur;
+      }
+    }
+    Object.assign(safeUpdate, prixNormalises);
+    if (conversion || Object.keys(prixNormalises).length || (vehicle.prixDevise && (safeUpdate.currency !== undefined || safeUpdate.priceEntryCurrency !== undefined))) {
+      safeUpdate.prixDevise = deviseCible;
+      safeUpdate.currency = deviseCible;
+      safeUpdate.priceEntryCurrency = deviseCible;
+    }
+
+    // Seuils d'avertissement exprimés en USD : montants ramenés au pivot.
+    const validation = scoreAnnonce(await annonceEnUSD({ ...vehicle.toObject(), ...safeUpdate }).catch(() => ({ ...vehicle.toObject(), ...safeUpdate })));
     safeUpdate.validationScore    = validation.score;
     safeUpdate.validationErrors   = validation.errors;
     safeUpdate.validationWarnings = validation.warnings;
@@ -1127,7 +1195,7 @@ const MAX_PROMOTION_RULES = 20;
 
 export const updatePromotion = async (req, res) => {
   try {
-    const vehicle = await Vehicle.findById(req.params.id);
+    let vehicle = await Vehicle.findById(req.params.id);
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
@@ -1138,6 +1206,28 @@ export const updatePromotion = async (req, res) => {
     const rawRules = Array.isArray(req.body.rules) ? req.body.rules : [];
     if (rawRules.length > MAX_PROMOTION_RULES) {
       return res.status(400).json({ message: `Maximum ${MAX_PROMOTION_RULES} règles de promotion par véhicule.` });
+    }
+
+    // Remise à montant fixe : dans la devise de l'annonce (2026-12-03). Le
+    // montant reçu est lu dans la devise que le formulaire a affichée
+    // (body.prixDevise, à défaut celle où l'annonce est enregistrée) — une
+    // annonce encore en USD est d'abord convertie entièrement.
+    let deviseCible = await deviseDeLAnnonce(vehicle);
+    let facteurFixe;
+    try {
+      facteurFixe = await facteurEntre(req.body.prixDevise || deviseDesPrix(vehicle), deviseCible);
+      if (!vehicle.prixDevise || deviseDesPrix(vehicle) !== deviseCible) {
+        const conversion = await conversionVersDevise(vehicle.toObject(), deviseCible);
+        if (conversion) {
+          for (const [cle, valeur] of Object.entries(conversion)) if (cle !== "promotions") vehicle.set(cle, valeur);
+        }
+      }
+    } catch (err) {
+      if (err.code !== "TAUX_INDISPONIBLE") throw err;
+      if (vehicle.prixDevise) return res.status(503).json({ code: err.code, message: `${err.message} Réessayez dans quelques minutes.` });
+      // Annonce encore en USD, sans taux : remises gardées telles quelles.
+      vehicle = await Vehicle.findById(vehicle._id);
+      deviseCible = "USD"; facteurFixe = 1;
     }
 
     const rules = [];
@@ -1162,7 +1252,7 @@ export const updatePromotion = async (req, res) => {
       }
       rules.push({
         type,
-        value,
+        value: type === "fixed" ? arrondirLocal(value * facteurFixe, deviseCible) : value,
         minDays,
         label:     (r.label || "").slice(0, 60),
         active:    r.active !== false,
@@ -1192,7 +1282,7 @@ const MAX_SEASONAL_RULES = 12;
 
 export const updateSeasonalRates = async (req, res) => {
   try {
-    const vehicle = await Vehicle.findById(req.params.id);
+    let vehicle = await Vehicle.findById(req.params.id);
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
 
     const isOwner = vehicle.owner.toString() === req.user._id.toString();
@@ -1203,6 +1293,34 @@ export const updateSeasonalRates = async (req, res) => {
     const rawRules = Array.isArray(req.body.rules) ? req.body.rules : [];
     if (rawRules.length > MAX_SEASONAL_RULES) {
       return res.status(400).json({ message: `Maximum ${MAX_SEASONAL_RULES} périodes saisonnières par véhicule.` });
+    }
+
+    // Montants dans la devise de l'annonce (2026-12-03) : une annonce encore
+    // en USD est d'abord convertie entièrement ; chaque tarif reçu est ramené
+    // à cette devise (le montant tapé fait foi, un montant seul est lu dans
+    // body.prixDevise, à défaut en USD — ancien format).
+    let deviseCible = await deviseDeLAnnonce(vehicle);
+    let facteurBrut;
+    const facteursSaisie = {};
+    try {
+      if (!vehicle.prixDevise || deviseDesPrix(vehicle) !== deviseCible) {
+        const conversion = await conversionVersDevise(vehicle.toObject(), deviseCible);
+        if (conversion) {
+          for (const [cle, valeur] of Object.entries(conversion)) if (cle !== "seasonalRates") vehicle.set(cle, valeur);
+        }
+      }
+      facteurBrut = await facteurEntre(req.body.prixDevise || "USD", deviseCible);
+      for (const r of rawRules) {
+        const d = r?.priceEntryCurrency ? String(r.priceEntryCurrency).toUpperCase() : null;
+        if (d && !(d in facteursSaisie)) facteursSaisie[d] = await facteurEntre(d, deviseCible);
+      }
+    } catch (err) {
+      if (err.code !== "TAUX_INDISPONIBLE") throw err;
+      if (vehicle.prixDevise) return res.status(503).json({ code: err.code, message: `${err.message} Réessayez dans quelques minutes.` });
+      // Annonce encore en USD, sans taux : tarifs reçus gardés en USD (ancien format).
+      vehicle = await Vehicle.findById(vehicle._id);
+      deviseCible = "USD"; facteurBrut = 1;
+      for (const r of rawRules) if (r?.priceEntryCurrency) facteursSaisie[String(r.priceEntryCurrency).toUpperCase()] = null;
     }
 
     const rules = [];
@@ -1216,7 +1334,11 @@ export const updateSeasonalRates = async (req, res) => {
           return res.status(400).json({ message: `Période ${i + 1} : date de ${label} invalide.` });
         }
       }
-      const pricePerDay = Number(r.pricePerDay);
+      const dSaisie = r.priceEntryCurrency ? String(r.priceEntryCurrency).toUpperCase() : null;
+      const tape = r.pricePerDayEntered != null && r.pricePerDayEntered !== "" ? Number(r.pricePerDayEntered) : null;
+      const pricePerDay = dSaisie && Number.isFinite(tape) && tape > 0 && facteursSaisie[dSaisie] != null
+        ? arrondirLocal(tape * facteursSaisie[dSaisie], deviseCible)
+        : arrondirLocal(Number(r.pricePerDay) * facteurBrut, deviseCible);
       if (!Number.isFinite(pricePerDay) || pricePerDay <= 0) {
         return res.status(400).json({ message: `Période ${i + 1} : prix/jour invalide.` });
       }
@@ -1224,8 +1346,8 @@ export const updateSeasonalRates = async (req, res) => {
         label: (r.label || "").slice(0, 60),
         startMonth, startDay, endMonth, endDay,
         pricePerDay,
-        pricePerDayEntered: r.pricePerDayEntered != null ? Number(r.pricePerDayEntered) : null,
-        priceEntryCurrency: r.priceEntryCurrency || null,
+        pricePerDayEntered: deviseCible === "USD" ? (Number.isFinite(tape) ? tape : null) : pricePerDay,
+        priceEntryCurrency: deviseCible === "USD" ? (dSaisie || null) : deviseCible,
         active: r.active !== false,
       });
     }
@@ -1412,7 +1534,7 @@ export const bulkUpdateVehicles = async (req, res) => {
     const filter = { _id: { $in: validIds } };
     if (!agitEnAdmin(req, "catalogue")) filter.owner = req.user._id;
 
-    const vehicles = await Vehicle.find(filter).select("_id pricePerDay priceForSale");
+    const vehicles = await Vehicle.find(filter).select("_id pricePerDay priceForSale prixDevise");
     if (vehicles.length === 0) {
       return res.status(404).json({ message: "Aucune annonce trouvée ou accès refusé." });
     }
@@ -1425,8 +1547,12 @@ export const bulkUpdateVehicles = async (req, res) => {
         // le prix réel — sans ce nettoyage, l'affichage continuerait de
         // montrer l'ancien montant "exact" (plus rond mais désormais faux)
         // au lieu du nouveau prix ajusté.
-        if (vehicle.pricePerDay)  { vehicle.pricePerDay  = Math.max(1, Math.round(vehicle.pricePerDay  * factor)); vehicle.pricePerDayEntered  = null; }
-        if (vehicle.priceForSale) { vehicle.priceForSale = Math.max(1, Math.round(vehicle.priceForSale * factor)); vehicle.priceForSaleEntered = null; }
+        // Arrondi dans la devise de l'annonce (dirham, franc CFA, centime
+        // d'euro — 2026-12-03) ; le montant saisi suit le nouveau prix.
+        const devise = deviseDesPrix(vehicle);
+        const ajuste = (m) => Math.max(1, devise === "USD" ? Math.round(m * factor) : arrondirLocal(m * factor, devise));
+        if (vehicle.pricePerDay)  { vehicle.pricePerDay  = ajuste(vehicle.pricePerDay);  vehicle.pricePerDayEntered  = vehicle.prixDevise ? vehicle.pricePerDay : null; }
+        if (vehicle.priceForSale) { vehicle.priceForSale = ajuste(vehicle.priceForSale); vehicle.priceForSaleEntered = vehicle.prixDevise ? vehicle.priceForSale : null; }
       }
       if (manuallyPaused !== undefined) vehicle.manuallyPaused = !!manuallyPaused;
       await vehicle.save();

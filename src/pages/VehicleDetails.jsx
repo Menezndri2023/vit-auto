@@ -17,6 +17,7 @@ import { resolveImportOrigin } from "../constants/importOrigins";
 import TestDriveRequestModal from "../components/TestDriveRequest/TestDriveRequestModal";
 import styles from "./VehicleDetails.module.css";
 import { getDisplayRule } from "../utils/promotion";
+import { annonceEnUSD, deviseDesPrix, montantEnUSD } from "../utils/prixAnnonce";
 import { lienPublicCourant } from "../utils/origineApi.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 
@@ -265,7 +266,7 @@ export default function VehicleDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const vehiclesCtx = useVehicles();
-  const { fmt, countryCode } = useCurrency();
+  const { fmt, countryCode, rateFromUSD } = useCurrency();
   const { user } = useAuth();
   const { t } = useI18n();
   const { addItem, isInCart } = useCart();
@@ -365,7 +366,7 @@ export default function VehicleDetails() {
     offers: {
       "@type": "Offer",
       price: vehiclePrice || undefined,
-      priceCurrency: vehicle.currency || "USD",
+      priceCurrency: deviseDesPrix(vehicle), // devise réelle du prix (2026-12-03)
       availability: vehicle.available !== false ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       url: `https://vit-auto.com/vehicle/${id}`,
       ...(vehicle.ownerName ? { seller: { "@type": "Organization", name: vehicle.ownerName } } : {}),
@@ -489,19 +490,19 @@ export default function VehicleDetails() {
           )}
         </div>
         <div className={styles.priceBlock}>
-          <span className={styles.price}><PriceTag amountUSD={priceAmountUSD} pinnedCurrency={vehicle.currency}
+          <span className={styles.price}><PriceTag amountUSD={priceAmountUSD} pinnedCurrency={vehicle.currency} devisePrix={vehicle.prixDevise}
             enteredAmount={isSale ? vehicle.priceForSaleEntered : vehicle.pricePerDayEntered} enteredCurrency={vehicle.priceEntryCurrency} /></span>
           {priceSuffix && <span className={styles.priceSuffix}>{priceSuffix}</span>}
           {!isSale && vehicle.pricePerWeek > 0 && (
-            <span className={styles.caution}><Ico e="📅" /> ou <PriceTag amountUSD={vehicle.pricePerWeek} pinnedCurrency={vehicle.currency}
+            <span className={styles.caution}><Ico e="📅" /> ou <PriceTag amountUSD={vehicle.pricePerWeek} pinnedCurrency={vehicle.currency} devisePrix={vehicle.prixDevise}
               enteredAmount={vehicle.pricePerWeekEntered} enteredCurrency={vehicle.priceEntryCurrency} suffix=" / semaine" compact /> {t("fiche.fromDays7")}</span>
           )}
           {!isSale && vehicle.pricePerMonth > 0 && (
-            <span className={styles.caution}><Ico e="📅" /> ou <PriceTag amountUSD={vehicle.pricePerMonth} pinnedCurrency={vehicle.currency}
+            <span className={styles.caution}><Ico e="📅" /> ou <PriceTag amountUSD={vehicle.pricePerMonth} pinnedCurrency={vehicle.currency} devisePrix={vehicle.prixDevise}
               enteredAmount={vehicle.pricePerMonthEntered} enteredCurrency={vehicle.priceEntryCurrency} suffix=" / mois" compact /> {t("fiche.fromDays30")}</span>
           )}
           {vehicle.caution > 0 && !isSale && (
-            <span className={styles.caution}>{t("vd.caution")} <PriceTag amountUSD={vehicle.caution} pinnedCurrency={vehicle.currency}
+            <span className={styles.caution}>{t("vd.caution")} <PriceTag amountUSD={vehicle.caution} pinnedCurrency={vehicle.currency} devisePrix={vehicle.prixDevise}
               enteredAmount={vehicle.cautionEntered} enteredCurrency={vehicle.priceEntryCurrency} compact /></span>
           )}
           {/* Promotion du partenaire : visible sur la carte, elle n'apparaissait
@@ -509,7 +510,7 @@ export default function VehicleDetails() {
               pas seulement la première. */}
           {!isSale && (vehicle.promotions || []).filter((r) => getDisplayRule([r])).map((r, i) => (
             <span key={i} className={styles.caution} style={{ background: "#fee2e2", color: "#dc2626" }}>
-              <Tag size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {r.label ? r.label : `${r.type === "percent" ? `-${r.value} %` : `-${fmt(r.value)}`}${r.minDays > 1 ? ` dès ${r.minDays} jours` : ""}`}
+              <Tag size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {r.label ? r.label : `${r.type === "percent" ? `-${r.value} %` : `-${fmt(montantEnUSD(vehicle, r.value, rateFromUSD))}`}${r.minDays > 1 ? ` dès ${r.minDays} jours` : ""}`}
             </span>
           ))}
           {!isSale && (vehicle.seasonalRates || []).some((r) => r.active) && (
@@ -742,12 +743,12 @@ export default function VehicleDetails() {
 
           {/* ── Leasing Calculator (vente avec leasing) ── */}
           {isSale && vehicle.leasing?.disponible && (
-            <LeasingCard leasing={vehicle.leasing} priceForSale={vehicle.buyPrice || vehicle.priceForSale} vehicleId={vehicle._id || vehicle.id} navigate={navigate} fmt={fmt} t={t} />
+            <LeasingCard leasing={annonceEnUSD(vehicle, rateFromUSD).leasing} priceForSale={annonceEnUSD(vehicle, rateFromUSD).priceForSale} vehicleId={vehicle._id || vehicle.id} navigate={navigate} fmt={fmt} t={t} />
           )}
 
           {/* ── Crédit classique (vente avec crédit) ── */}
           {isSale && vehicle.credit?.disponible && (
-            <CreditCard credit={vehicle.credit} fmt={fmt} />
+            <CreditCard credit={annonceEnUSD(vehicle, rateFromUSD).credit} fmt={fmt} />
           )}
 
           {/* ── Carte annonceur ── */}

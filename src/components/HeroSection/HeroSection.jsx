@@ -70,7 +70,7 @@ export default function HeroSection() {
   // partenaires, international sans partenaire dans le pays. Un seul chemin,
   // le même que les autres vitrines (voir server/services/spotlightEngine.js).
   const { items: heroItems, repliMondial: heroInternational } = useSpotlight("hero");
-  const { fmt, fmtPinned, formatLiteral } = useCurrency();
+  const { fmt, fmtPinned, formatLiteral, rateFromUSD } = useCurrency();
   const { t } = useI18n();
   const navigate     = useNavigate();
 
@@ -111,9 +111,13 @@ export default function HeroSection() {
     const isSale = it.type === "vente";
     let price = t("hero.onRequest");
     if (it.prix != null) {
-      if (it.deviseAffichage && it.deviseSaisie === it.deviseAffichage && it.prixSaisi != null) price = formatLiteral(it.prixSaisi, it.deviseAffichage);
-      else if (it.deviseAffichage) price = fmtPinned(it.prix, it.deviseAffichage);
-      else price = fmt(it.prix);
+      // `prix` est dans la devise de l'annonce (`devise`, 2026-12-03) ; ramené
+      // au pivot USD pour les conversions d'affichage.
+      const prixUSD = it.devise && it.devise !== "USD" ? it.prix / (rateFromUSD(it.devise) || 1) : it.prix;
+      if (it.deviseAffichage && it.devise === it.deviseAffichage) price = formatLiteral(it.prix, it.devise);
+      else if (it.deviseAffichage && it.deviseSaisie === it.deviseAffichage && it.prixSaisi != null) price = formatLiteral(it.prixSaisi, it.deviseAffichage);
+      else if (it.deviseAffichage) price = fmtPinned(prixUSD, it.deviseAffichage);
+      else price = fmt(prixUSD);
       if (!isSale) price += " / jour";
     }
     return {
@@ -127,7 +131,7 @@ export default function HeroSection() {
       vid:     it.id,
       ownerId: null,
     };
-  }, [fmt, fmtPinned, formatLiteral, t]);
+  }, [fmt, fmtPinned, formatLiteral, rateFromUSD, t]);
 
   // Construire les slides : sélection admin (ordre choisi) > featured > défauts
   // — JAMAIS de repli sur des annonces non validées par un admin (bug réel

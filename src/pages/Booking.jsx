@@ -19,6 +19,7 @@ import { especesUniquement } from "../constants/paiement";
 import styles from "./Booking.module.css";
 import { initierPaiement } from "../utils/initierPaiement.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
+import { annonceEnUSD } from "../utils/prixAnnonce";
 
 /* ── Constantes financières (USD — voir PricingConfig.serviceFee/rentalOptions
    côté serveur ; ceci n'est qu'un aperçu client avant soumission, le serveur
@@ -133,7 +134,7 @@ export default function Booking() {
   const [searchParams]  = useSearchParams();
   const navigate        = useNavigate();
   const location        = useLocation();
-  const { fmt: fmtVisiteur, fmtPinned, methodePermise, catalogCountry, countryCode } = useCurrency();
+  const { fmt: fmtVisiteur, fmtPinned, methodePermise, catalogCountry, countryCode, rateFromUSD } = useCurrency();
   const { vehicles, addBooking, removeLocalBooking, getItemById } = useVehicles();
   const { token, user } = useAuth();
   const { error: toastError } = useToast();
@@ -141,7 +142,11 @@ export default function Booking() {
 
   const getVehicleById = getItemById
     || ((vid) => vehicles?.find((v) => String(v.id) === String(vid) || v._id === String(vid)));
-  const vehicle = getVehicleById(id);
+  const vehiculeBrut = getVehicleById(id);
+  // Montants de l'annonce enregistrés dans sa devise (DH, €… — 2026-12-03) :
+  // cette page calcule et affiche en USD, pivot de calcul des réservations
+  // (lot 3). Montants saisis (…Entered) et devise inchangés.
+  const vehicle = useMemo(() => annonceEnUSD(vehiculeBrut, rateFromUSD), [vehiculeBrut, rateFromUSD]);
   // Devise épinglée de l'annonce (Vehicle.currency, choix du partenaire) : la
   // fiche affichait « 170 € / jour » et cette page « 1 843 DH réel : $185 » —
   // trois devises pour un même prix (audit mobile 2026-09-16). Tous les

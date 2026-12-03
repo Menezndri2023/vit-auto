@@ -25,6 +25,7 @@ import { initierPaiement } from "../utils/initierPaiement.js";
 import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 import { CodeRemiseClient, QuestionServiceRendu } from "../components/ControleService/ControleService";
 import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
+import { montantEnUSD } from "../utils/prixAnnonce";
 
 const TIER_LABEL = { bronze: "Bronze", argent: "Argent", or: "Or" };
 
@@ -126,6 +127,7 @@ const normalizeBooking = (b) => {
     optionsTotal:  b.montantOptions,
     serviceFeeFCFA: b.serviceFeeFCFA ?? 0,
     pricePerDay:   veh?.pricePerDay,
+    pricePerDayDevise: veh?.prixDevise || null, // devise du tarif (2026-12-03)
     // Paiement
     paidWith:      b.payment?.method,
     isPaid:        b.isPaid,
@@ -1190,7 +1192,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   const [cancelReasonCode, setCancelReasonCode] = useState("");
   const [cancelReasonText, setCancelReasonText] = useState("");
   const [cancelling, setCancelling] = useState(false);
-  const { fmt } = useCurrency();
+  const { fmt, rateFromUSD } = useCurrency();
   const { openOrCreateChat } = useChat();
   const { error: toastErr, success: toastSuccessModify } = useToast();
   const { token } = useAuth();
@@ -1555,7 +1557,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       <div className={styles.cardFinance}>
         {booking.type === "location" && booking.baseTotal > 0 && (
           <div className={styles.finRow}>
-            <span>Location ({booking.days}j × {fmt(booking.pricePerDay)})</span>
+            <span>Location ({booking.days}j × {fmt(montantEnUSD({ prixDevise: booking.pricePerDayDevise }, booking.pricePerDay, rateFromUSD))})</span>
             <span>{fmt(booking.baseTotal)}</span>
           </div>
         )}

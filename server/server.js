@@ -775,6 +775,35 @@ async function runStartupMigrations() {
         await semerDemos();
       });
 
+      // Prix des annonces dans la devise de l'annonce (exploitant, 2026-12-03 :
+      // « le USD ne devrait être stocké nulle part ») : chaque annonce encore
+      // en USD passe dans la devise de son pays — montant exact saisi repris
+      // quand il est dans cette devise (DH, €…), sinon conversion au taux du
+      // jour arrondie à l'unité (dirham, franc CFA) ou au centime (euro).
+      // Idempotent (seules les annonces sans prixDevise sont lues) ; une
+      // annonce sans taux actif reste en USD, lue comme telle, et la migration
+      // est retentée au prochain démarrage.
+      await runOnceMigration("prix-annonces-devise-annonce-2026-12-03", async () => {
+        const { default: Vehicle } = await import("./models/Vehicle.js");
+        const { conversionVersDevise, deviseDeLAnnonce } = await import("./utils/prixAnnonce.js");
+        const curseur = Vehicle.find({ prixDevise: { $in: [null, ""] } }).lean().cursor();
+        let converties = 0;
+        const sansTaux = new Set();
+        for await (const v of curseur) {
+          const devise = await deviseDeLAnnonce(v);
+          try {
+            const set = await conversionVersDevise(v, devise);
+            if (set) await Vehicle.updateOne({ _id: v._id, prixDevise: { $in: [null, ""] } }, { $set: set });
+            converties += 1;
+          } catch (err) {
+            if (err.code !== "TAUX_INDISPONIBLE") throw err;
+            sansTaux.add(err.devise);
+          }
+        }
+        logger.info(`[Migration] prix des annonces : ${converties} annonce(s) dans la devise de leur pays.`);
+        if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — annonces concernées laissées en USD`);
+      });
+
       // Contrôle VIT AUTO (2026-11-29) : information de chaque partenaire inscrit
       // sur les nouvelles règles (conditions partenaires, article 5 bis).
       await runOnceMigration("information-controle-partenaires-2026-11-29", async () => {

@@ -51,6 +51,7 @@ import { MARQUEUR_MONTANT_DOUTEUX } from "../constants/plausibilitePrix.js";
 import SiteContent from "../models/SiteContent.js";
 import { regleEffective } from "./spotlightRules.js";
 import { clauseHorsImpayes } from "./controle/controleCommercial.js";
+import { deviseDesPrix } from "../utils/prixAnnonce.js";
 
 // ── Places réservées par palier d'abonnement ───────────────────────────────
 // Le nombre progresse avec la formule : c'est la contrepartie visible de
@@ -210,7 +211,7 @@ const ADAPTATEURS = {
     // s'achète pour un `vehicleId` (voir purchaseBoost). Le jour où les
     // activités le pourront, il suffira de passer ce drapeau à `true`.
     supporteBoost: true,
-    champs: "title type marque modele annee ville country pricePerDay priceForSale currency images vues noteMoyenne nombreAvis description updatedAt owner featured sponsoredUntil boostLevel carburant vehicleType business pricePerDayEntered priceForSaleEntered priceEntryCurrency",
+    champs: "title type marque modele annee ville country pricePerDay priceForSale currency images vues noteMoyenne nombreAvis description updatedAt owner featured sponsoredUntil boostLevel carburant vehicleType business pricePerDayEntered priceForSaleEntered priceEntryCurrency prixDevise",
     filtreBase: (type) => ({
       status: "approved", available: true, demo: { $ne: true }, // jamais une démonstration en vitrine
       // Une annonce dont le moteur de validation a signalé un montant douteux
@@ -234,13 +235,10 @@ const ADAPTATEURS = {
       type: d.type, ville: d.ville || null, pays: d.country || null,
       prix: d.type === "vente" ? (d.priceForSale ?? null) : (d.pricePerDay ?? null),
       unite: d.type === "vente" ? null : "jour",
-      // `prix` est TOUJOURS en USD — c'est l'unité de stockage de la
-      // plateforme, et c'est ce qu'attend fmt() côté interface, qui convertit
-      // vers la devise du visiteur. `Vehicle.currency` est autre chose : la
-      // devise d'AFFICHAGE épinglée par le partenaire. Les apparier revenait à
-      // étiqueter 40,33 (USD) comme des dirhams — un prix divisé par dix dans
-      // le repli d'affichage.
-      devise: "USD",
+      // `prix` est dans la devise de l'annonce (`devise`, 2026-12-03 : plus
+      // aucun prix stocké en USD ; USD seulement pour une annonce pas encore
+      // convertie). L'interface convertit vers la devise du visiteur.
+      devise: deviseDesPrix(d),
       // Devise épinglée par le partenaire, si une surface veut la rappeler.
       deviseAffichage: d.currency || null,
       image: d.images?.[0] || null,

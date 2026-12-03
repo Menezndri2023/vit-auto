@@ -44,6 +44,7 @@ import LitigesTransaction from "../components/LitigesConditions/LitigesTransacti
 import { useOutils } from "../hooks/useOutils";
 import { avecStatutAffiche } from "../utils/contestation";
 import SommesDuesVitAuto from "../components/SommesDuesVitAuto/SommesDuesVitAuto.jsx";
+import { annonceEnUSD, deviseDesPrix } from "../utils/prixAnnonce";
 
 /* ── Utilitaires ────────────────────────────────────────────────────────── */
 // fmtXOF n'existe plus en tant que constante module — chaque composant qui en
@@ -1537,6 +1538,8 @@ export default function VendorDashboard() {
   // converti dans la devise du visiteur) ; repli sur la devise épinglée de
   // l'annonce, puis sur la devise d'affichage (audit mobile 2026-09-16).
   const prixDuPartenaire = (v, champUSD, champSaisi) => {
+    // Annonce enregistrée dans sa devise (2026-12-03) : le montant tel quel.
+    if (v.prixDevise && v.prixDevise !== "USD") return formatLiteral(v[champUSD === "buyPrice" ? "priceForSale" : champUSD] ?? v[champUSD], v.prixDevise);
     if (v[champSaisi] != null && v.priceEntryCurrency) return formatLiteral(v[champSaisi], v.priceEntryCurrency);
     if (v.currency && v.currency !== "USD") return formatLiteral(v[champUSD] * rateFromUSD(v.currency), v.currency);
     return fmtXOF(v[champUSD]);
@@ -2343,7 +2346,7 @@ export default function VendorDashboard() {
   const updatePromoRule = (i, patch) => setPromoRules((rules) => rules.map((r, idx) => idx === i ? { ...r, ...patch } : r));
 
   const handleOpenSeasonal = (vehicle) => {
-    const existing = Array.isArray(vehicle.seasonalRates) ? vehicle.seasonalRates : [];
+    const existing = Array.isArray(vehicle.seasonalRates) ? annonceEnUSD(vehicle, rateFromUSD).seasonalRates : [];
     const devise = deviseDeSaisie({ deviseSaisie: existing[0]?.priceEntryCurrency || vehicle.priceEntryCurrency, deviseAnnonce: vehicle.currency, pays: vehicle.country, COUNTRIES_CONFIG });
     setSeasonalCurrency(devise);
     setSeasonalRules(existing.map((r) => ({
@@ -2401,7 +2404,8 @@ export default function VendorDashboard() {
       const r = await fetch(`/api/vehicles/${vid}/promotion`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ rules: promoRules }),
+        // Remise fixe saisie dans la devise de l'annonce (2026-12-03).
+        body: JSON.stringify({ rules: promoRules, prixDevise: deviseDesPrix(promoModal) }),
       });
       const d = await r.json();
       if (r.ok) {
@@ -2505,7 +2509,10 @@ export default function VendorDashboard() {
       // lève rien. On échoue donc explicitement, comme le fait déjà le
       // formulaire équivalent de l'administration.
       if (!r.ok || !d?.vehicle) throw new Error("Annonce indisponible");
-      const v = d.vehicle;
+      // Montants de l'annonce dans sa devise (2026-12-03) → pivot USD : le
+      // formulaire travaille en USD + montant saisi, le serveur ramène tout
+      // dans la devise de l'annonce (le montant saisi fait foi).
+      const v = annonceEnUSD(d.vehicle, rateFromUSD);
       // Si un montant exact a déjà été saisi (voir Vehicle.js pricePerDayEntered),
       // le réafficher tel quel avec sa devise d'origine plutôt que de retomber
       // sur le prix USD stocké (arrondi) affiché comme si c'était de l'USD.
@@ -5019,7 +5026,7 @@ export default function VendorDashboard() {
                       value={rule.value}
                       onChange={(e) => updatePromoRule(i, { value: Number(e.target.value) })} />
                     {rule.type === "fixed" && (
-                      <p style={{ fontSize: "0.72rem", color: "#94a3b8", margin: "4px 0 0" }}>≈ {fmtXOF(rule.value || 0)} déduit du prix total du séjour</p>
+                      <p style={{ fontSize: "0.72rem", color: "#94a3b8", margin: "4px 0 0" }}>≈ {promoModal?.prixDevise ? formatLiteral(rule.value || 0, deviseDesPrix(promoModal)) : fmtXOF(rule.value || 0)} déduit du prix total du séjour</p>
                     )}
                   </div>
                 </div>

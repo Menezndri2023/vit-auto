@@ -12,6 +12,7 @@ import TwoFactorSetup from "../components/TwoFactorSetup/TwoFactorSetup";
 import ConfirmDialog from "../components/ConfirmDialog/ConfirmDialog";
 import styles from "./Profile.module.css";
 import { lireDocument } from "../utils/compresserDocument";
+import { montantEnUSD } from "../utils/prixAnnonce";
 
 // ── Statuts des réservations / commandes ───────────────────
 const STATUS_CFG = {
@@ -86,7 +87,7 @@ const OrderCard = ({ order, fmt }) => {
 
 // ── Carte de publication (partenaires) ─────────────────────
 const PublicationCard = ({ vehicle }) => {
-  const { fmt } = useCurrency();
+  const { fmt, rateFromUSD } = useCurrency();
   const st    = VEHICLE_STATUS[vehicle.status] || VEHICLE_STATUS.pending;
   const score = vehicle.validationScore;
   const scoreColor =
@@ -106,7 +107,7 @@ const PublicationCard = ({ vehicle }) => {
           <span className={styles.bcBadge} style={{ color: st.color, background: st.bg }}>{st.label}</span>
         </div>
         <p className={styles.pubMeta}>
-          {vehicle.type === "location" ? `${fmt(vehicle.pricePerDay)} / jour` : fmt(vehicle.priceForSale || vehicle.buyPrice)}
+          {vehicle.type === "location" ? `${fmt(montantEnUSD(vehicle, vehicle.pricePerDay, rateFromUSD))} / jour` : fmt(montantEnUSD(vehicle, vehicle.priceForSale || vehicle.buyPrice, rateFromUSD))}
           {vehicle.ville ? ` · ${vehicle.ville}` : ""}
         </p>
 
