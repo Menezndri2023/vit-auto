@@ -9,6 +9,8 @@ import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { signalerNonBloquant } from "../utils/nonBloquant.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import User from "../models/User.js";
+import { usdEnDevise, deviseDuPays } from "../utils/montantLocal.js";
 const CATEGORY_LABELS = {
   inspection:      "Inspection indépendante",
   transport:       "Transport international",
@@ -154,9 +156,12 @@ export const setDecision = async (req, res) => {
 
     const label = CATEGORY_LABELS[request.category] || request.category;
     const title = status === "approved" ? "✅ Demande approuvée" : "❌ Demande refusée";
-    const quoteMsg = status === "approved" && request.quotedAmountUSD
-      ? ` Devis proposé : ${request.quotedAmountUSD} USD.`
-      : "";
+    // Devis (USD interne) écrit dans la devise du pays du client (03/12).
+    let quoteMsg = "";
+    if (status === "approved" && request.quotedAmountUSD) {
+      const client = await User.findById(request.client).select("country").lean().catch(() => null);
+      quoteMsg = ` Devis proposé : ${await usdEnDevise(request.quotedAmountUSD, await deviseDuPays(client?.country))}.`;
+    }
     await notify(request.client, title, `Votre demande "${label}" a été traitée.${quoteMsg}${note ? ` Note : ${note}` : ""}`);
 
     res.json({ success: true, request });

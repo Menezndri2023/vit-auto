@@ -20,6 +20,7 @@ import {
 } from "../constants/leadWorkflows.js";
 import { notifyPartner, notifyClient, notifyAdminsLead } from "./salesLeadNotifier.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import { formaterMontant, usdEnDevise } from "../utils/montantLocal.js";
 
 const SLOT_LABELS = { morning: "Matin", afternoon: "Après-midi", evening: "Soir", custom: "Créneau personnalisé" };
 const TEST_DRIVE_DURATION_MS = 60 * 60 * 1000;
@@ -730,9 +731,15 @@ export async function confirmSale(lead, { actorId, source = "DASHBOARD" } = {}) 
   } catch (err) {
     logger.warn("confirmSale — autres demandes (non bloquant) :", err.message);
   }
+  // Commission écrite dans la devise de la vente déclarée (03/12) : taux ×
+  // prix final, sans conversion ; USD interne converti s'il manque le prix.
+  const commission = !lead.commission?.amountUSD ? formaterMontant(0, lead.sale?.currency || "MAD")
+    : lead.sale?.finalPrice != null && lead.sale?.currency
+      ? formaterMontant(lead.sale.finalPrice * lead.commission.rate, lead.sale.currency)
+      : await usdEnDevise(lead.commission.amountUSD, "MAD");
   await notifyPartner(lead, {
     titre:   "🎉 Vente confirmée",
-    message: `${lead.reference} — ${lead.listingSnapshot.title} : vente confirmée par VIT AUTO. Commission : ${lead.commission.amountUSD} USD (${Math.round(lead.commission.rate * 10000) / 100} % du prix final).`,
+    message: `${lead.reference} — ${lead.listingSnapshot.title} : vente confirmée par VIT AUTO. Commission : ${commission} (${Math.round(lead.commission.rate * 10000) / 100} % du prix final).`,
   });
   await notifyClient(lead, {
     titre:   "🎉 Félicitations pour votre achat",

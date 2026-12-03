@@ -11,6 +11,8 @@ import * as waveProvider from "./providers/waveProvider.js";
 import { encaissementPourTiersOuvert } from "../../config/featureFlags.js";
 import { validateDocumentDataUri } from "../../utils/imageValidation.js";
 import { uploadDocument, FOLDERS } from "../../config/imagekit.js";
+import { versDeviseReglement } from "./montants.js";
+import { formaterMontant } from "../../utils/montantLocal.js";
 
 // Import dynamique pour éviter un cycle (paymentController.js pourrait un
 // jour appeler ce service directement) — même pattern que
@@ -169,11 +171,16 @@ export async function refundPayment({ paymentId, amount, reason, actorId = null,
   if (clientId) {
     const enAttente = trace.statut === "en_attente";
     const titre = enAttente ? "💸 Remboursement en cours" : "💸 Remboursement effectué";
+    // Montant remboursé (USD interne) écrit dans la devise de l'encaissement,
+    // au taux de l'encaissement (03/12) ; en USD si ce taux n'a pas été gardé.
+    const montantRendu = payment.reglement?.taux && payment.reglement?.devise
+      ? formaterMontant(versDeviseReglement(payment, refundAmount), payment.reglement.devise)
+      : formaterMontant(refundAmount, "USD");
     const message = enAttente
-      ? `Votre remboursement de ${refundAmount} ${payment.devise || "USD"} est en cours de traitement par le prestataire de paiement.`
+      ? `Votre remboursement de ${montantRendu} est en cours de traitement par le prestataire de paiement.`
       : automatic
-      ? `Votre remboursement de ${refundAmount} USD a été traité.`
-      : `Votre remboursement de ${refundAmount} USD a été effectué par notre équipe (référence ${trace.reference}).`;
+      ? `Votre remboursement de ${montantRendu} a été traité.`
+      : `Votre remboursement de ${montantRendu} a été effectué par notre équipe (référence ${trace.reference}).`;
     const notifDoc = await Notification.create({ user: clientId, type: "refund_processed", titre, message, lien: "/dashboard" }).catch(() => null);
     if (notifDoc && global._io) {
       global._io.to(`user_${clientId}`).emit("notification_new", {

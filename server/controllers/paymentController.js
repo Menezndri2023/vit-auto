@@ -24,6 +24,7 @@ import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { signedDocumentUrl } from "../config/imagekit.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { usdEnDevise } from "../utils/montantLocal.js";
 // Trace un changement d'état financier (webhook fournisseur ou simulation
 // sandbox) — ces événements n'ont pas de req.user (appels serveur-à-serveur),
 // donc on log directement plutôt que via logAction(req, ...). Ne doit jamais
@@ -288,9 +289,12 @@ async function completePayment(payment, { providerRef, source = payment.method }
     }
     if (booking.client) {
       const titre   = solde ? "💳 Paiement confirmé" : "💳 Acompte confirmé";
+      // Reste à payer (USD interne) écrit dans la devise de l'annonce (03/12).
+      const reste = solde ? null
+        : await usdEnDevise(etat.reste, payment.transaction?.devise || (await deviseAnnonce(booking).catch(() => ({}))).devise);
       const message = solde
         ? `Votre paiement pour la réservation ${booking.reference || ""} a été confirmé.`
-        : `Votre acompte pour la réservation ${booking.reference || ""} a été confirmé. Reste à régler : ${etat.reste} USD.`;
+        : `Votre acompte pour la réservation ${booking.reference || ""} a été confirmé. Reste à régler : ${reste}.`;
       const notifDoc = await Notification.create({
         user: booking.client, type: "payment_received", titre, message, lien: `/dashboard`,
       }).catch(() => null);
