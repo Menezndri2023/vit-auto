@@ -223,8 +223,20 @@ async function chauffeur(browser) {
   const booking = (mine.bookings || mine).find((b) => b.type === "chauffeur");
   if (!booking) throw new Error("réservation chauffeur absente de « mes réservations »");
   if (booking.chauffeur?.unite !== "journee" || booking.chauffeur?.quantite !== 2 || booking.chauffeur?.heures !== 48) throw new Error(`unité/quantité inattendues : ${JSON.stringify(booking.chauffeur)}`);
-  if (Math.abs(booking.montantBase - chauffeurDoc.tarif * 2) > 0.01) throw new Error(`montant ${booking.montantBase} ≠ tarif journée × 2 (${chauffeurDoc.tarif * 2})`);
-  ok(`montant = tarif journée × 2 = ${booking.montantBase} USD, 48 h bloquées`);
+  // Tarif dans la devise du pays du chauffeur (lot 3b-1, 2026-12-03) ; la
+  // réservation est dans sa propre devise (USD jusqu'au lot 3b-2) → ramenée
+  // au taux du jour si les deux diffèrent.
+  const deviseTarif = chauffeurDoc.prixDevise || "USD";
+  const deviseResa = booking.devise || "USD";
+  let attenduChauffeur = chauffeurDoc.tarif * 2;
+  if (deviseTarif !== deviseResa) {
+    const taux = Object.fromEntries(((await client("/api/pricing/currencies")).data.currencies || []).map((c) => [c.code, c.rateFromUSD]));
+    taux.USD = 1;
+    if (!taux[deviseTarif] || !taux[deviseResa]) throw new Error(`taux ${deviseTarif}/${deviseResa} introuvable dans /api/pricing/currencies`);
+    attenduChauffeur = (attenduChauffeur / taux[deviseTarif]) * taux[deviseResa];
+  }
+  if (Math.abs(booking.montantBase - attenduChauffeur) > 0.01) throw new Error(`montant ${booking.montantBase} ${deviseResa} ≠ tarif journée × 2 (${chauffeurDoc.tarif * 2} ${deviseTarif})`);
+  ok(`montant = tarif journée × 2 = ${chauffeurDoc.tarif * 2} ${deviseTarif} → ${booking.montantBase} ${deviseResa}, 48 h bloquées`);
 
   // 2. Transmission DIRECTE (2026-09-14) : aucune validation admin, le
   //    partenaire voit la mission immédiatement et l'accepte.
