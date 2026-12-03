@@ -789,6 +789,8 @@ const VendorSubmit = () => {
               .filter((z) => z.nom.trim() && z.supplementEntry !== "")
               .map((z) => ({
                 nom: z.nom.trim(),
+                // Montant tapé : fait foi côté serveur (devise du pays de la fiche).
+                supplementEntered: Number(z.supplementEntry),
                 supplementUSD: priceCurrency === "USD"
                   ? Number(z.supplementEntry)
                   : Math.round((Number(z.supplementEntry) / rateFromUSD(priceCurrency)) * 100) / 100,

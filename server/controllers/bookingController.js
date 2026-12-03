@@ -25,6 +25,7 @@ import { resolveDeliveryFee, detectCountryFromCoords } from "../services/deliver
 import { evaluateEligibility, ELIGIBILITY_MESSAGES } from "../services/eligibilityEngine.js";
 import { computeLocationTotal } from "../utils/seasonalPricing.js";
 import { annonceEnUSD, montantAnnonceEnUSD, tarifJourEnUSD } from "../utils/prixAnnonce.js";
+import { tarifsEnUSD } from "../utils/prixTarifs.js";
 // Frais de service suspendus (2026-10-30) : au règlement, le frais retenu est
 // réécrit sur la réservation par fraisServiceAuReglement (zéro pendant la
 // suspension), pour que reversement, contrat et affichage disent la même chose.
@@ -844,10 +845,13 @@ export const createBooking = async (req, res) => {
       // jusqu'ici se réservait « à l'heure » sans que le client sache combien
       // de temps compterait le chauffeur. Quantité = nombre de trajets (2 =
       // aller-retour) ; la durée bloquée sur le planning est celle déclarée.
-      const forfait = driver.forfaitTransfert?.actif ? driver.forfaitTransfert : null;
+      // Tarifs du chauffeur (dans sa devise depuis le 2026-12-03) ramenés en
+      // USD, unité des réservations jusqu'au lot 3b-2 (rien n'est enregistré).
+      const tarifsChauffeur = await tarifsEnUSD(driver, "chauffeur");
+      const forfait = tarifsChauffeur.forfaitTransfert?.actif ? tarifsChauffeur.forfaitTransfert : null;
       const UNITES = {
-        heure: { tarif: driver.tarifHeure, heuresParUnite: 1 }, demi_journee: { tarif: driver.tarifDemiJournee, heuresParUnite: 4 },
-        journee: { tarif: driver.tarif, heuresParUnite: 24 }, mois: { tarif: driver.tarifMois, heuresParUnite: 24 * 30 },
+        heure: { tarif: tarifsChauffeur.tarifHeure, heuresParUnite: 1 }, demi_journee: { tarif: tarifsChauffeur.tarifDemiJournee, heuresParUnite: 4 },
+        journee: { tarif: tarifsChauffeur.tarif, heuresParUnite: 24 }, mois: { tarif: tarifsChauffeur.tarifMois, heuresParUnite: 24 * 30 },
         transfert: { tarif: forfait ? forfait.prixUSD : 0, heuresParUnite: Number(forfait?.dureeHeures) || 2 },
       };
       const unite = chauffeur?.unite && UNITES[chauffeur.unite] ? chauffeur.unite : "heure";
@@ -868,7 +872,7 @@ export const createBooking = async (req, res) => {
       // une zone retirée entre-temps ne doit pas bloquer sa réservation.
       const zoneDemandee = String(chauffeur?.zone || "").trim();
       const zoneTarifaire = zoneDemandee
-        ? (driver.zonesTarifaires || []).find((z) => String(z.nom).trim().toLowerCase() === zoneDemandee.toLowerCase())
+        ? (tarifsChauffeur.zonesTarifaires || []).find((z) => String(z.nom).trim().toLowerCase() === zoneDemandee.toLowerCase())
         : null;
       const supplementZone = zoneTarifaire ? (Number(zoneTarifaire.supplementUSD) || 0) : 0;
       montantBase += supplementZone;
@@ -887,7 +891,7 @@ export const createBooking = async (req, res) => {
             code: "CONTRACT_TOO_LONG",
           });
         }
-        const devis = montantContrat(driver, quantite);
+        const devis = montantContrat(tarifsChauffeur, quantite);
         // Le total du contrat REMPLACE le calcul tarif × quantité : c'est le
         // même montant, remise déduite. Le supplément de zone reste ajouté une
         // fois, comme pour toute mission.
@@ -1048,9 +1052,12 @@ export const createBooking = async (req, res) => {
       // Les paliers de groupe (services/tarifGroupe.js) ne s'appliquent PAS à
       // un essai : un essai est individuel par nature, et son prix est déjà
       // une faveur commerciale.
+      // Prix de l'activité (dans sa devise depuis le 2026-12-03) ramenés en
+      // USD, unité des réservations jusqu'au lot 3b-2 (rien n'est enregistré).
+      const tarifsActivite = await tarifsEnUSD(activityObj, "activite");
       const unitPrice = activityIsEssai
-        ? (activityObj.essaiPrice ?? activityObj.price)
-        : prixParPersonne(activityObj, activityParticipants);
+        ? (tarifsActivite.essaiPrice ?? tarifsActivite.price)
+        : prixParPersonne(tarifsActivite, activityParticipants);
       montantBase = activityObj.priceUnit === "per_person" ? unitPrice * activityParticipants : unitPrice;
     }
 

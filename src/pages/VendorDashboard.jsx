@@ -1533,7 +1533,7 @@ export default function VendorDashboard() {
   // saisonniers, journal du véhicule).
   const outils = useOutils();
   const { openOrCreateChat } = useChat();
-  const { COUNTRIES_CONFIG, fmt: fmtXOF, CURRENCIES, rateFromUSD, formatLiteral, deviseSaisie } = useCurrency();
+  const { COUNTRIES_CONFIG, fmt: fmtXOF, CURRENCIES, rateFromUSD, formatLiteral, deviseSaisie, symboleDe } = useCurrency();
   // Le partenaire voit SON prix, tel qu'il l'a saisi (65 € — pas « 704 DH »
   // converti dans la devise du visiteur) ; repli sur la devise épinglée de
   // l'annonce, puis sur la devise d'affichage (audit mobile 2026-09-16).
@@ -1713,8 +1713,11 @@ export default function VendorDashboard() {
   // montrait et renvoyait l'USD de stockage, sans toucher au montant saisi
   // (tarifEntered…) — or c'est ce montant que le site affiche : une
   // modification de tarif restait invisible pour les clients.
-  const deviseSaisieChauffeur = (drv) => drv?.priceEntryCurrency || "USD";
+  // Tarifs enregistrés dans la devise du pays (drv.prixDevise, 2026-12-03,
+  // lot 3b-1) : affichés et saisis tels quels, sans conversion.
+  const deviseSaisieChauffeur = (drv) => drv?.prixDevise || drv?.priceEntryCurrency || "USD";
   const enSaisie = (drv, champ) => {
+    if (drv?.prixDevise) return Number(drv[champ]) > 0 ? drv[champ] : "";
     const devise = deviseSaisieChauffeur(drv);
     const saisi = drv[`${champ}Entered`];
     if (saisi != null && saisi !== "") return saisi;
@@ -1742,12 +1745,18 @@ export default function VendorDashboard() {
       tarifMois: enSaisie(drv, "tarifMois"),
       forfaitTransfert: {
         actif: !!ft.actif, libelle: ft.libelle || "", dureeHeures: ft.dureeHeures || 2,
-        prix: ft.prixEntered ?? (Number(ft.prixUSD) > 0 ? (devise === "USD" ? ft.prixUSD : Math.round(ft.prixUSD * rateFromUSD(devise))) : ""),
+        prix: drv.prixDevise ? (Number(ft.prixUSD) > 0 ? ft.prixUSD : "")
+          : ft.prixEntered ?? (Number(ft.prixUSD) > 0 ? (devise === "USD" ? ft.prixUSD : Math.round(ft.prixUSD * rateFromUSD(devise))) : ""),
       },
       // Outils de palier (2026-09-27) — jusqu'ici configurables seulement à la
       // publication : un partenaire ne pouvait pas ajouter une zone à un
       // profil déjà en ligne sans le republier.
-      zonesTarifaires: Array.isArray(drv.zonesTarifaires) ? drv.zonesTarifaires.map((z) => ({ ...z })) : [],
+      // Supplément dans la devise de saisie (`supplement`) : tel quel pour une
+      // fiche déjà dans sa devise, sinon converti depuis l'ancien USD.
+      zonesTarifaires: Array.isArray(drv.zonesTarifaires) ? drv.zonesTarifaires.map((z) => ({
+        nom: z.nom,
+        supplement: drv.prixDevise || devise === "USD" ? z.supplementUSD : Math.round(Number(z.supplementUSD) * rateFromUSD(devise)),
+      })) : [],
       miseADisposition: {
         active: !!drv.miseADisposition?.active,
         dureeMinMois: drv.miseADisposition?.dureeMinMois ?? 3,
@@ -1846,10 +1855,11 @@ export default function VendorDashboard() {
           actif: !!(ft.actif && ftUSD), libelle: String(ft.libelle || "").trim() || null,
           prixUSD: ftUSD, prixEntered: Number(ft.prix) > 0 ? Number(ft.prix) : null, dureeHeures: Number(ft.dureeHeures) || 2,
         },
-        // Suppléments de zone : saisis dans la devise du partenaire (ChampMontant), stockés en USD.
+        // Suppléments de zone saisis dans la devise de la fiche : le montant
+        // tapé (supplementEntered) fait foi côté serveur.
         zonesTarifaires: driverEditForm.zonesTarifaires
-          .filter((z) => String(z.nom || "").trim() && z.supplementUSD !== "")
-          .map((z) => ({ nom: String(z.nom).trim(), supplementUSD: Number(z.supplementUSD) || 0 })),
+          .filter((z) => String(z.nom || "").trim() && z.supplement !== "" && z.supplement != null)
+          .map((z) => ({ nom: String(z.nom).trim(), supplementEntered: Number(z.supplement) || 0, supplementUSD: versUSD(z.supplement, devise) ?? 0 })),
         miseADisposition: {
           active: driverEditForm.miseADisposition.active,
           dureeMinMois: Number(driverEditForm.miseADisposition.dureeMinMois) || 1,
@@ -1915,15 +1925,20 @@ export default function VendorDashboard() {
       images: Array.isArray(act.images) ? act.images : [],
       thumbnail: act.thumbnail || null,
       // Paliers de groupe (2026-09-27) — jusqu'ici configurables seulement à
-      // la publication. Les montants sont en USD ici, comme le reste de cette
-      // modale d'édition.
-      tarifsGroupe: Array.isArray(act.tarifsGroupe) ? act.tarifsGroupe.map((x) => ({ ...x })) : [],
+      // la publication. Montants dans la devise de saisie (ci-dessous).
+      tarifsGroupe: Array.isArray(act.tarifsGroupe) ? act.tarifsGroupe.map((x) => ({
+        ...x,
+        prixParPersonne: act.prixDevise ? x.prixParPersonne : montantDeSaisie({ usd: x.prixParPersonne, devise: deviseDeSaisie({ deviseSaisie: act.priceEntryCurrency, deviseAnnonce: act.currency, pays: act.country, COUNTRIES_CONFIG }), rateFromUSD }),
+      })) : [],
     });
-    const entryCurrency = deviseDeSaisie({ deviseSaisie: act.priceEntryCurrency, deviseAnnonce: act.currency, pays: act.country, COUNTRIES_CONFIG });
+    // Tarifs enregistrés dans la devise du pays (act.prixDevise, 2026-12-03,
+    // lot 3b-1) : affichés et saisis tels quels, sans conversion.
+    const entryCurrency = act.prixDevise || deviseDeSaisie({ deviseSaisie: act.priceEntryCurrency, deviseAnnonce: act.currency, pays: act.country, COUNTRIES_CONFIG });
     setActivityEditPriceCurrency(entryCurrency);
-    setActivityEditPriceEntry(montantDeSaisie({ saisi: act.priceEntered, usd: act.price, deviseSaisie: act.priceEntryCurrency, devise: entryCurrency, rateFromUSD }));
-    // essaiPrice est stocké en USD (voir l'enregistrement) : affiché dans la devise de saisie.
-    setActivityEditEssaiPriceEntry(act.essaiPrice != null ? montantDeSaisie({ usd: act.essaiPrice, devise: entryCurrency, rateFromUSD }) : "");
+    setActivityEditPriceEntry(act.prixDevise ? String(act.price ?? "") : montantDeSaisie({ saisi: act.priceEntered, usd: act.price, deviseSaisie: act.priceEntryCurrency, devise: entryCurrency, rateFromUSD }));
+    setActivityEditEssaiPriceEntry(act.essaiPrice != null
+      ? (act.prixDevise ? String(act.essaiPrice) : montantDeSaisie({ usd: act.essaiPrice, devise: entryCurrency, rateFromUSD }))
+      : "");
   };
 
   const addActivityEditPhotos = async (files) => {
@@ -1948,9 +1963,6 @@ export default function VendorDashboard() {
     if (!(priceNum > 0)) { toastError("Prix invalide."); return; }
     const priceUSD = activityEditPriceCurrency === "USD" ? priceNum : Math.round((priceNum / rateFromUSD(activityEditPriceCurrency)) * 100) / 100;
     const essaiNum = activityEditEssaiPriceEntry !== "" ? Number(activityEditEssaiPriceEntry) : null;
-    const essaiPriceUSD = essaiNum != null && !isNaN(essaiNum)
-      ? (activityEditPriceCurrency === "USD" ? essaiNum : Math.round((essaiNum / rateFromUSD(activityEditPriceCurrency)) * 100) / 100)
-      : null;
 
     setActivityEditSaving(true);
     try {
@@ -1966,7 +1978,10 @@ export default function VendorDashboard() {
         essaiDisponible: activityEditForm.essaiDisponible,
         weatherDependent: !!activityEditForm.weatherDependent,
         essaiDurationMinutes: Number(activityEditForm.essaiDurationMinutes) || 30,
-        essaiPrice: activityEditForm.essaiDisponible ? essaiPriceUSD : null,
+        // Prix d'essai et paliers de groupe dans la devise de saisie
+        // (`prixDevise`) ; le prix principal suit son montant tapé.
+        prixDevise: activityEditPriceCurrency,
+        essaiPrice: activityEditForm.essaiDisponible && Number.isFinite(essaiNum) ? essaiNum : null,
         images: activityEditForm.images,
         thumbnail: activityEditForm.thumbnail,
         // Un forfait par sortie ne se dégresse pas au nombre de participants :
@@ -4096,7 +4111,7 @@ export default function VendorDashboard() {
                       {drv.missionsTotal > 0 && (
                         <div style={{ fontSize: ".78rem", color: "#64748b", marginTop: 2 }}>{drv.missionsTotal} mission{drv.missionsTotal > 1 ? "s" : ""} terminée{drv.missionsTotal > 1 ? "s" : ""}</div>
                       )}
-                      <div className={styles.vehiclePrice}>{drv.tarif ? `${fmtXOF(drv.tarif)} / jour` : "Tarif non renseigné"}</div>
+                      <div className={styles.vehiclePrice}>{drv.tarif ? `${drv.prixDevise ? formatLiteral(drv.tarif, drv.prixDevise) : fmtXOF(drv.tarif)} / jour` : "Tarif non renseigné"}</div>
                       {drv.status === "rejected" && drv.rejectionReason && (
                         <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>Motif : {drv.rejectionReason}</div>
                       )}
@@ -4149,7 +4164,7 @@ export default function VendorDashboard() {
                         {act.essaiDisponible && <span className={styles.vTag}><Sprout size={16} aria-hidden="true" /> Essai activable</span>}
                       </div>
                       <div className={styles.vehiclePrice}>
-                        {act.price ? `${fmtXOF(act.price)}${act.priceUnit === "per_session" ? " / sortie" : " / pers."}` : "Prix non renseigné"}
+                        {act.price ? `${act.prixDevise ? formatLiteral(act.price, act.prixDevise) : fmtXOF(act.price)}${act.priceUnit === "per_session" ? " / sortie" : " / pers."}` : "Prix non renseigné"}
                       </div>
                       {act.status === "rejected" && act.rejectionReason && (
                         <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>Motif : {act.rejectionReason}</div>
@@ -5349,15 +5364,16 @@ export default function VendorDashboard() {
                   <input value={z.nom} placeholder="Aéroport" maxLength={60}
                     onChange={(e) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, nom: e.target.value } : x) }))}
                     style={{ ...MI, marginTop: 0, flex: 2 }} />
-                  <ChampMontant valeurUSD={z.supplementUSD} placeholder="{devise}" aria-label="Supplément de la zone ({devise})"
-                    onChangeUSD={(v) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, supplementUSD: v } : x) }))}
+                  <input type="number" inputMode="decimal" min="0" step="any" value={z.supplement ?? ""}
+                    placeholder={symboleDe(driverEditForm.deviseSaisie)} aria-label={`Supplément de la zone (${symboleDe(driverEditForm.deviseSaisie)})`}
+                    onChange={(e) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, supplement: e.target.value } : x) }))}
                     style={{ ...MI, marginTop: 0, flex: 1 }} />
                   <button type="button" onClick={() => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.filter((_, idx) => idx !== i) }))}
                     style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label="Retirer la zone">✕</button>
                 </div>
               ))}
               <button type="button" disabled={driverEditForm.zonesTarifaires.length >= 12}
-                onClick={() => setDriverEditForm((p) => ({ ...p, zonesTarifaires: [...p.zonesTarifaires, { nom: "", supplementUSD: "" }] }))}
+                onClick={() => setDriverEditForm((p) => ({ ...p, zonesTarifaires: [...p.zonesTarifaires, { nom: "", supplement: "" }] }))}
                 style={{ padding: "5px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", background: "#fff", fontSize: ".78rem", cursor: "pointer" }}>
                 + Ajouter une zone
               </button>
@@ -5736,8 +5752,9 @@ export default function VendorDashboard() {
                     <input type="number" min="2" value={x.aPartirDe} placeholder="À partir de (pers.)"
                       onChange={(e) => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.map((y, idx) => idx === i ? { ...y, aPartirDe: e.target.value } : y) }))}
                       style={{ ...MI, marginTop: 0, flex: 1 }} />
-                    <ChampMontant valeurUSD={x.prixParPersonne} placeholder="Prix / pers. ({devise})" aria-label="Prix par personne ({devise})"
-                      onChangeUSD={(v) => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.map((y, idx) => idx === i ? { ...y, prixParPersonne: v } : y) }))}
+                    <input type="number" inputMode="decimal" min="0" step="any" value={x.prixParPersonne ?? ""}
+                      placeholder={`Prix / pers. (${symboleDe(activityEditPriceCurrency)})`} aria-label={`Prix par personne (${symboleDe(activityEditPriceCurrency)})`}
+                      onChange={(e) => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.map((y, idx) => idx === i ? { ...y, prixParPersonne: e.target.value } : y) }))}
                       style={{ ...MI, marginTop: 0, flex: 1 }} />
                     <button type="button" onClick={() => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.filter((_, idx) => idx !== i) }))}
                       style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label="Retirer le palier">✕</button>

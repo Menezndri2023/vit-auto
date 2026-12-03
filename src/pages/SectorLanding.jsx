@@ -36,6 +36,8 @@ const MODES = {
     serviceType: "Leisure activities",
     cle: (a) => a.ville,
     prix: (a) => a.price,
+    // Tarifs enregistrés dans la devise du pays de l'activité (2026-12-03).
+    devise: (a) => a.prixDevise || "USD",
     Card: ActivityCard,
     facettes: (annonces, t) => [...new Set(annonces.map((a) => libelleTraduit(t, "activity", a.activityType, ACTIVITY_TYPE_LABELS)).filter(Boolean))].slice(0, 8),
     facettesLibelle: "secteur.act.facets",
@@ -56,6 +58,7 @@ const MODES = {
     serviceType: "Auto parts",
     cle: null, // marque : plusieurs par annonce (compatibility[])
     prix: (p) => p.price,
+    devise: () => "USD", // pièces : en USD jusqu'au lot 4
     Card: PartCard,
     facettes: (annonces, t) => [...new Set(annonces.map((p) => libelleTraduit(t, "part", p.category, PART_CATEGORY_LABELS)).filter(Boolean))].slice(0, 8),
     facettesLibelle: "secteur.parts.facets",
@@ -68,7 +71,7 @@ export default function SectorLanding({ mode = "activites" }) {
   const params = useParams();
   const slug = params.ville || params.marque;
   const { activities, parts } = useVehicles();
-  const { fmtUSD } = useCurrency();
+  const { fmtUSD, formatLiteral } = useCurrency();
   const { t } = useI18n();
   const cfg = MODES[mode] || MODES.activites;
 
@@ -91,17 +94,27 @@ export default function SectorLanding({ mode = "activites" }) {
     return { annonces: correspond, nom: nomReel, autres: [...compte.values()].sort((a, b) => b.n - a.n).slice(0, 12) };
   }, [activities, parts, mode, slug]);
 
-  const prixMin = useMemo(() => {
-    const prix = annonces.map(cfg.prix).filter((p) => typeof p === "number" && p > 0);
-    return prix.length ? Math.min(...prix) : null;
+  // Prix « à partir de » dans la devise la plus représentée, sans conversion :
+  // jamais un minimum qui compare des DH et des euros.
+  const { prixMin, devisePrixMin } = useMemo(() => {
+    const parDevise = new Map();
+    for (const a of annonces) {
+      const p = cfg.prix(a);
+      if (!(typeof p === "number" && p > 0)) continue;
+      const d = cfg.devise(a);
+      parDevise.set(d, [...(parDevise.get(d) || []), p]);
+    }
+    const [d, liste] = [...parDevise.entries()].sort((x, y) => y[1].length - x[1].length)[0] || [];
+    return liste ? { prixMin: Math.min(...liste), devisePrixMin: d } : { prixMin: null, devisePrixMin: null };
   }, [annonces, cfg]);
+  const prixTexte = (m) => (devisePrixMin && devisePrixMin !== "USD" ? formatLiteral(m, devisePrixMin) : fmtUSD(m));
   const facettes = useMemo(() => cfg.facettes(annonces, t), [annonces, cfg, t]);
 
   const url = `https://vit-auto.com/${cfg.chemin}/${slug}`;
   // Assemblée de morceaux traduits (voir LocalLanding pour le raisonnement).
   const description = annonces.length
     ? t(annonces.length > 1 ? cfg.comptePl : cfg.compteUn, { n: annonces.length, nom })
-      + (prixMin ? t(cfg.prixCle, { prix: fmtUSD(prixMin) }) : "")
+      + (prixMin ? t(cfg.prixCle, { prix: prixTexte(prixMin) }) : "")
       + t(cfg.tail)
     : t(cfg.vide, { nom });
 
@@ -120,7 +133,7 @@ export default function SectorLanding({ mode = "activites" }) {
           provider: { "@type": "Organization", name: "VIT AUTO", url: "https://vit-auto.com" },
           ...(mode === "activites" ? { areaServed: { "@type": "City", name: nom } } : { category: nom }),
           url,
-          ...(prixMin ? { offers: { "@type": "Offer", priceCurrency: "USD", price: prixMin, availability: "https://schema.org/InStock" } } : {}),
+          ...(prixMin ? { offers: { "@type": "Offer", priceCurrency: devisePrixMin || "USD", price: prixMin, availability: "https://schema.org/InStock" } } : {}),
         }
       : null,
   });

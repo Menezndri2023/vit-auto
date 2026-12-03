@@ -143,7 +143,10 @@ const ActivitySubmit = () => {
         essaiDisponible,
         weatherDependent,
         essaiDurationMinutes: Number(essaiDurationMinutes) || 30,
-        essaiPrice: essaiDisponible && essaiPriceUSD != null ? essaiPriceUSD : null,
+        // Prix d'essai et paliers dans la devise de saisie (`prixDevise`) : le
+        // serveur les enregistre dans la devise du pays, sans aller-retour USD.
+        prixDevise: priceCurrency,
+        essaiPrice: essaiDisponible && essaiPriceUSD != null && essaiPriceEntry !== "" ? Number(essaiPriceEntry) : null,
         // Seulement par personne : un forfait par sortie ne se dégresse pas au
         // nombre de participants, et le serveur ignore les paliers dans ce cas.
         tarifsGroupe: priceUnit === "per_person"
@@ -151,7 +154,7 @@ const ActivitySubmit = () => {
               .filter((p) => p.aPartirDe !== "" && p.prixEntry !== "")
               .map((p) => ({
                 aPartirDe: Number(p.aPartirDe),
-                prixParPersonne: toUSD(p.prixEntry, priceCurrency, rateFromUSD),
+                prixParPersonne: Number(p.prixEntry),
               }))
           : [],
         ville: ville.trim(), adresse: adresse.trim(),

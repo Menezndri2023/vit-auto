@@ -3,6 +3,7 @@ import { Badge, StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
 import { CatalogueSection } from "./CatalogueSection.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Ban, Banknote, CalendarDays, CheckCircle2, Hourglass, Sailboat, Shuffle } from "lucide-react";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 // Onglet « Activités et Loisirs » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -12,6 +13,9 @@ export default function ActivitesSection({
   openActivityTransfer, pendingActivities, pendingActivitiesList, searchActivityTransferOwners, setActivityRejectModal, setActivityRejectReason,
   setActivityTransferForm, setActivityTransferModal, setConfirm, submitActivityTransfer, updateActivityStatus,
 }) {
+  // Tarifs dans la devise du pays de la fiche (prixDevise, 2026-12-03) : affichés tels quels.
+  const { formatLiteral } = useCurrency();
+  const prixFiche = (fiche, montant) => (fiche?.prixDevise ? formatLiteral(montant, fiche.prixDevise) : fmtUSD(montant));
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -54,7 +58,7 @@ export default function ActivitesSection({
                       </div>
                     </td>
                     <td><Badge label={ACTIVITY_TYPE_LABELS[a.activityType] || a.activityType} color="#33508f" bg="#f4f6fb" /></td>
-                    <td className={styles.tdPrice}>{a.price ? `${fmtUSD(a.price)}${a.priceUnit === "per_session" ? "/sortie" : "/pers."}` : "—"}</td>
+                    <td className={styles.tdPrice}>{a.price ? `${prixFiche(a, a.price)}${a.priceUnit === "per_session" ? "/sortie" : "/pers."}` : "—"}</td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{a.ville || "—"}</td>
                     <td className={styles.tdDate}>{fmtDate(a.createdAt)}</td>
                     <td>
@@ -90,7 +94,7 @@ export default function ActivitesSection({
                     </td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{a.owner?.firstName||"—"} {a.owner?.phone ? `· ${a.owner.phone}` : ""}</td>
                     <td><Badge label={ACTIVITY_TYPE_LABELS[a.activityType] || a.activityType} color="#33508f" bg="#f4f6fb" /></td>
-                    <td className={styles.tdPrice}>{a.price ? `${fmtUSD(a.price)}${a.priceUnit === "per_session" ? "/sortie" : "/pers."}` : "—"}</td>
+                    <td className={styles.tdPrice}>{a.price ? `${prixFiche(a, a.price)}${a.priceUnit === "per_session" ? "/sortie" : "/pers."}` : "—"}</td>
                     <td>{a.noteMoyenne > 0 ? `${a.noteMoyenne.toFixed(1)}` : "—"}</td>
                     <td>
                       <div className={styles.actionBtns}>

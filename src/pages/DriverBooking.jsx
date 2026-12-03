@@ -353,7 +353,7 @@ const DriverBooking = () => {
           </select>
           {zoneActive && (
             <p className={dbStyles.hoursHint}>
-              Supplément de déplacement : <PriceTag amountUSD={supplement} pinnedCurrency={driver.currency} compact /> (une fois par mission).
+              Supplément de déplacement : <PriceTag amountUSD={supplement} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /> (une fois par mission).
             </p>
           )}
         </div>
@@ -367,7 +367,7 @@ const DriverBooking = () => {
                 <button key={u.key} type="button" onClick={() => { setUnite(u.key); setQuantite(1); }}
                   aria-pressed={uniteActive?.key === u.key}
                   style={{ minHeight: 44, padding: "8px 14px", borderRadius: 999, border: `1.5px solid ${uniteActive?.key === u.key ? "#ff4d2d" : "#cbd5e1"}`, background: uniteActive?.key === u.key ? "#fff5f3" : "#fff", color: uniteActive?.key === u.key ? "#c2410c" : "#0f1b3f", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                  {u.label} · <PriceTag amountUSD={u.tarif} pinnedCurrency={driver.currency} enteredAmount={u.entered} enteredCurrency={driver.priceEntryCurrency} compact />
+                  {u.label} · <PriceTag amountUSD={u.tarif} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} enteredAmount={u.entered} enteredCurrency={driver.priceEntryCurrency} compact />
                 </button>
               ))}
             </div>
@@ -422,7 +422,7 @@ const DriverBooking = () => {
       <div className={dbStyles.totalBar}>
         <span className={dbStyles.totalLabel}>Total estimé</span>
         <strong className={dbStyles.totalValue}>
-          <PriceTag amountUSD={total} pinnedCurrency={driver.currency} enteredAmount={enteredTotal} enteredCurrency={driver.priceEntryCurrency} />
+          <PriceTag amountUSD={total} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} enteredAmount={enteredTotal} enteredCurrency={driver.priceEntryCurrency} />
         </strong>
       </div>
 

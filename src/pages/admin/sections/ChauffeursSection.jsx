@@ -2,6 +2,7 @@ import { Badge, StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
 import { CatalogueSection } from "./CatalogueSection.jsx";
 import { Ban, Banknote, Car, CheckCircle2, Hourglass, IdCard, UserRound } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 // Onglet « Chauffeurs » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -10,6 +11,9 @@ export default function ChauffeursSection({
   loadAll, pendingDrivers, pendingDriversList, setConfirm, setDriverRejectModal, setDriverRejectReason,
   updateDriverStatus,
 }) {
+  // Tarifs dans la devise du pays de la fiche (prixDevise, 2026-12-03) : affichés tels quels.
+  const { formatLiteral } = useCurrency();
+  const prixFiche = (fiche, montant) => (fiche?.prixDevise ? formatLiteral(montant, fiche.prixDevise) : fmtUSD(montant));
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -54,7 +58,7 @@ export default function ChauffeursSection({
                       </div>
                     </td>
                     <td><Badge label={d.disponibilite||"—"} color="#33508f" bg="#f4f6fb" /></td>
-                    <td className={styles.tdPrice}>{d.tarif?`${fmtUSD(d.tarif)}/j`:"—"}</td>
+                    <td className={styles.tdPrice}>{d.tarif?`${prixFiche(d, d.tarif)}/j`:"—"}</td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{d.zone||d.ville||"—"}</td>
                     <td>
                       {/* Restructuration réservation 2026-09 : documents joints
@@ -108,7 +112,7 @@ export default function ChauffeursSection({
                     </td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{d.owner?.firstName||"—"} {d.owner?.phone ? `· ${d.owner.phone}` : ""}</td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{d.zone||"—"}</td>
-                    <td className={styles.tdPrice}>{d.tarif?`${fmtUSD(d.tarif)}/j`:"—"}</td>
+                    <td className={styles.tdPrice}>{d.tarif?`${prixFiche(d, d.tarif)}/j`:"—"}</td>
                     <td>{d.noteMoyenne > 0 ? `${d.noteMoyenne.toFixed(1)}` : "—"}</td>
                     <td>
                       <button className={styles.btnReject}

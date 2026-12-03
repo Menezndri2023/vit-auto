@@ -20,6 +20,8 @@ import { ACTIVITY_TYPES, ACTIVITY_PRICE_UNITS } from "../constants/activityTypes
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs } from "../utils/prixTarifs.js";
+import { deviseDuPays } from "../utils/montantLocal.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_ACTIVITY_IMAGE_BYTES = 6 * 1024 * 1024; // cohérent avec Vehicle/Driver
@@ -120,6 +122,26 @@ export const createActivity = async (req, res) => {
       });
     }
 
+    // ── Tarifs dans la devise du pays de la fiche (2026-12-03, lot 3b-1) ───
+    // Le montant tapé fait foi (utils/prixTarifs.js). Sans taux du jour pour
+    // cette devise (rare), la publication n'est jamais bloquée : la fiche garde
+    // l'ancien enregistrement en USD (prixDevise vide), lu comme tel.
+    let prixDeviseFiche = null;
+    {
+      const bizPays = req.body.businessId && mongoose.Types.ObjectId.isValid(req.body.businessId)
+        ? (await PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).select("country").lean())?.country
+        : null;
+      const deviseCible = await deviseDuPays(bizPays || req.user.country || null);
+      try {
+        const tarifs = await normaliserSaisieTarifs(req.body, "activite", deviseCible);
+        Object.assign(req.body, tarifs);
+        prixDeviseFiche = tarifs.prixDevise || deviseCible;
+      } catch (err) {
+        if (err.code !== "TAUX_INDISPONIBLE") throw err;
+        logger.warn(`createActivity : ${err.message} — tarifs enregistrés en USD.`);
+      }
+    }
+
     const {
       activityType, title, description,
       price, priceUnit, currency, priceEntered, priceEntryCurrency,
@@ -170,6 +192,7 @@ export const createActivity = async (req, res) => {
       price: Number(price),
       priceUnit: priceUnit || "per_person",
       currency: currency || null,
+      prixDevise: prixDeviseFiche,
       priceEntered: priceEntered != null ? Number(priceEntered) : null,
       priceEntryCurrency: priceEntryCurrency || null,
       durationMinutes: Number(durationMinutes) > 0 ? Number(durationMinutes) : 60,
@@ -354,10 +377,35 @@ export const updateActivity = async (req, res) => {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
+    // ── Tarifs dans la devise du pays de la fiche (2026-12-03, lot 3b-1) ───
+    // Fiche encore dans une autre devise (USD d'avant la conversion) : d'abord
+    // entièrement convertie, puis les montants reçus s'appliquent.
+    let conversionTarifs = null;
+    {
+      const deviseCible = await deviseDuPays(activity.country || null);
+      try {
+        const tarifs = await normaliserSaisieTarifs(req.body, "activite", deviseCible);
+        conversionTarifs = deviseDesTarifs(activity) === deviseCible ? null : await conversionTarifsVersDevise(activity.toObject(), "activite", deviseCible);
+        Object.assign(req.body, tarifs);
+      } catch (err) {
+        if (err.code !== "TAUX_INDISPONIBLE") throw err;
+        if (activity.prixDevise) return res.status(503).json({ code: err.code, message: `${err.message} Réessayez dans quelques minutes.` });
+        conversionTarifs = null;
+      }
+    }
+
     const safeUpdate = {};
     for (const key of EDITABLE) {
       if (req.body[key] !== undefined) safeUpdate[key] = req.body[key];
     }
+    if (conversionTarifs) {
+      // Les montants reçus priment ; le reste de la fiche est converti.
+      for (const [cle, valeur] of Object.entries(conversionTarifs)) {
+        if (cle.split(".")[0] in safeUpdate) continue;
+        safeUpdate[cle] = valeur;
+      }
+    }
+    if (req.body.prixDevise) safeUpdate.prixDevise = req.body.prixDevise;
 
     if (safeUpdate.activityType && !ACTIVITY_TYPES.includes(safeUpdate.activityType)) {
       return res.status(400).json({ message: "Type d'activité invalide." });

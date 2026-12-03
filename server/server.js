@@ -831,6 +831,35 @@ async function runStartupMigrations() {
         if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — annonces concernées laissées en USD`);
       });
 
+      // Tarifs des chauffeurs et des activités dans la devise de leur pays
+      // (exploitant, 2026-12-03 : « zéro conversion » — lot 3b-1), comme les
+      // annonces de véhicule au lot 2 : montant exact saisi repris quand il est
+      // dans cette devise, sinon conversion au taux du jour arrondie à l'unité
+      // (dirham, franc CFA) ou au centime (euro). Idempotent ; une fiche sans
+      // taux actif reste en USD, lue comme telle, et la migration est retentée.
+      await runOnceMigration("tarifs-chauffeurs-activites-devise-pays-2026-12-03", async () => {
+        const { default: Driver } = await import("./models/Driver.js");
+        const { default: Activity } = await import("./models/Activity.js");
+        const { conversionTarifsVersDevise } = await import("./utils/prixTarifs.js");
+        const { deviseDuPays } = await import("./utils/montantLocal.js");
+        const sansTaux = new Set();
+        for (const [Modele, sorte] of [[Driver, "chauffeur"], [Activity, "activite"]]) {
+          let converties = 0;
+          for await (const d of Modele.find({ prixDevise: { $in: [null, ""] } }).lean().cursor()) {
+            try {
+              const set = await conversionTarifsVersDevise(d, sorte, await deviseDuPays(d.country || null));
+              if (set) await Modele.updateOne({ _id: d._id, prixDevise: { $in: [null, ""] } }, { $set: set });
+              converties += 1;
+            } catch (err) {
+              if (err.code !== "TAUX_INDISPONIBLE") throw err;
+              sansTaux.add(err.devise);
+            }
+          }
+          logger.info(`[Migration] tarifs ${sorte} : ${converties} fiche(s) dans la devise de leur pays.`);
+        }
+        if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — fiches concernées laissées en USD`);
+      });
+
       // Contrôle VIT AUTO (2026-11-29) : information de chaque partenaire inscrit
       // sur les nouvelles règles (conditions partenaires, article 5 bis).
       await runOnceMigration("information-controle-partenaires-2026-11-29", async () => {

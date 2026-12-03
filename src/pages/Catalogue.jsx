@@ -173,22 +173,22 @@ export function DriverCard({ d }) {
         )}
         {forfait && (
           <span className={styles.ieCardMeta} style={{ fontWeight: 700, color: "#0f1b3f" }}>
-            <Ico e="✈️" /> {forfait.libelle || "Transfert"} : <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" compact />
+            <Ico e="✈️" /> {forfait.libelle || "Transfert"} : <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" compact />
           </span>
         )}
         <div className={styles.ieCardFooter}>
           <div>
             <div className={styles.ieCardPrice}>
               {priceUnit
-                ? <PriceTag amountUSD={priceUnit.amount} pinnedCurrency={d.currency} enteredAmount={priceUnit.entered} enteredCurrency={d.priceEntryCurrency} suffix={priceUnit.suffix} />
-                : forfait ? <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" />
+                ? <PriceTag amountUSD={priceUnit.amount} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={priceUnit.entered} enteredCurrency={d.priceEntryCurrency} suffix={priceUnit.suffix} />
+                : forfait ? <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" />
                 : d.tarifMois > 0 ? null
                 : t("catalogue.priceOnRequest")}
             </div>
             {/* Tarif mensuel facultatif du chauffeur (2026-09-16). */}
             {d.tarifMois > 0 && (
               <div style={{ fontSize: ".78rem", fontWeight: 700, color: "#475569", marginTop: 2 }}>
-                ou <PriceTag amountUSD={d.tarifMois} pinnedCurrency={d.currency} enteredAmount={d.tarifMoisEntered} enteredCurrency={d.priceEntryCurrency} suffix="/mois" compact />
+                ou <PriceTag amountUSD={d.tarifMois} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={d.tarifMoisEntered} enteredCurrency={d.priceEntryCurrency} suffix="/mois" compact />
               </div>
             )}
           </div>
@@ -228,7 +228,7 @@ export function ActivityCard({ a }) {
         <div className={styles.ieCardFooter}>
           <div>
             <div className={styles.ieCardPrice}>
-              <PriceTag amountUSD={a.price} pinnedCurrency={a.currency} enteredAmount={a.priceEntered} enteredCurrency={a.priceEntryCurrency} suffix={suffix} />
+              <PriceTag amountUSD={a.price} pinnedCurrency={a.currency} devisePrix={a.prixDevise} enteredAmount={a.priceEntered} enteredCurrency={a.priceEntryCurrency} suffix={suffix} />
             </div>
           </div>
           {a.demo ? <span className={styles.ieCardLink} aria-disabled="true" style={{ opacity: .6 }}>{t("demo.nonReservable")}</span>

@@ -316,7 +316,7 @@ const ActivityBooking = () => {
         <div className={dbStyles.fieldBlockTight}>
           <label className={dbStyles.fieldLabel} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
             <input type="checkbox" checked={wantEssai} onChange={(e) => setWantEssai(e.target.checked)} />
-            <Ico e="🔰" /> Réserver un essai/découverte ({activity.essaiDurationMinutes || 30} min{activity.essaiPrice != null && <>, <PriceTag amountUSD={activity.essaiPrice} pinnedCurrency={activity.currency} compact /></>}) au lieu de la session complète
+            <Ico e="🔰" /> Réserver un essai/découverte ({activity.essaiDurationMinutes || 30} min{activity.essaiPrice != null && <>, <PriceTag amountUSD={activity.essaiPrice} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} compact /></>}) au lieu de la session complète
           </label>
         </div>
       )}
@@ -360,7 +360,7 @@ const ActivityBooking = () => {
         <p className={dbStyles.hoursHint}>
           {activity.priceUnit === "per_session"
             ? "Prix forfaitaire, quel que soit le nombre de participants."
-            : <><PriceTag amountUSD={unitPrice} pinnedCurrency={activity.currency} enteredAmount={enteredUnitPrice} enteredCurrency={activity.priceEntryCurrency} compact /> par personne.</>}
+            : <><PriceTag amountUSD={unitPrice} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} enteredAmount={enteredUnitPrice} enteredCurrency={activity.priceEntryCurrency} compact /> par personne.</>}
         </p>
       </div>
       <div className={dbStyles.fieldBlockTight}>
@@ -419,7 +419,7 @@ const ActivityBooking = () => {
       <div className={dbStyles.totalBar}>
         <span className={dbStyles.totalLabel}>Total estimé</span>
         <strong className={dbStyles.totalValue}>
-          <PriceTag amountUSD={total} pinnedCurrency={activity.currency} enteredAmount={enteredTotal} enteredCurrency={activity.priceEntryCurrency} />
+          <PriceTag amountUSD={total} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} enteredAmount={enteredTotal} enteredCurrency={activity.priceEntryCurrency} />
         </strong>
       </div>
 

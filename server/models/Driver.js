@@ -31,7 +31,7 @@ const driverSchema = new mongoose.Schema({
   demo:        { type: Boolean, default: false, index: true },
   description: { type: String, trim: true },
 
-  // ── Tarification (stockage toujours en USD — voir
+  // ── Tarification (dans `prixDevise` depuis le 2026-12-03, USD avant — voir
   // server/scripts/migrate-vehicle-booking-to-usd.mjs pour la migration des
   // profils créés avant ce champ, implicitement en FCFA/XOF) ────────────────
   // Le chauffeur fixe librement SES tarifs, mais au moins un est exigé à la
@@ -49,6 +49,10 @@ const driverSchema = new mongoose.Schema({
   // "driver-currency-reset-2026-08-04" (server.js) pour la remise à null des
   // profils déjà en base (l'ancien défaut "USD" n'était jamais un choix réel).
   currency: { type: String, default: null },
+  // Devise dans laquelle les tarifs sont ENREGISTRÉS (2026-12-03, lot 3b-1 —
+  // « zéro conversion ») : celle du pays de la fiche (DH, €, FCFA…). Vide =
+  // fiche d'avant la conversion, montants en USD. Voir utils/prixTarifs.js.
+  prixDevise: { type: String, uppercase: true, trim: true, default: null },
 
   tarif:            { type: Number }, // par jour
   tarifDemiJournee: { type: Number }, // demi-journée
@@ -88,7 +92,7 @@ const driverSchema = new mongoose.Schema({
     type: [{
       _id:           false,
       nom:           { type: String, required: true, trim: true, maxlength: 60 },
-      supplementUSD: { type: Number, required: true, min: 0 },
+      supplementUSD: { type: Number, required: true, min: 0 }, // dans prixDevise (nom historique)
     }],
     default: [],
   },
@@ -102,7 +106,7 @@ const driverSchema = new mongoose.Schema({
   forfaitTransfert: {
     actif:       { type: Boolean, default: false },
     libelle:     { type: String, trim: true, maxlength: 80, default: null }, // « Aéroport Marrakech-Ménara ↔ Médina »
-    prixUSD:     { type: Number, min: 0, default: null },
+    prixUSD:     { type: Number, min: 0, default: null }, // dans prixDevise (nom historique)
     prixEntered: { type: Number, min: 0, default: null },
     dureeHeures: { type: Number, min: 0.5, max: 12, default: 2 },           // temps bloqué sur le planning
   },

@@ -21,6 +21,8 @@ import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs } from "../utils/prixTarifs.js";
+import { deviseDuPays } from "../utils/montantLocal.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_DRIVER_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -164,6 +166,26 @@ export const createDriver = async (req, res) => {
       return res.status(400).json({ code: "DRIVER_DOCS_REQUIRED", message: driverDocsResult.error });
     }
 
+    // ── Tarifs dans la devise du pays de la fiche (2026-12-03, lot 3b-1) ───
+    // Le montant tapé fait foi (utils/prixTarifs.js). Sans taux du jour pour
+    // cette devise (rare), la publication n'est jamais bloquée : la fiche garde
+    // l'ancien enregistrement en USD (prixDevise vide), lu comme tel.
+    let prixDeviseFiche = null;
+    {
+      const bizPays = req.body.businessId && mongoose.Types.ObjectId.isValid(req.body.businessId)
+        ? (await PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).select("country").lean())?.country
+        : null;
+      const deviseCible = await deviseDuPays(bizPays || req.user.country || null);
+      try {
+        const tarifs = await normaliserSaisieTarifs(req.body, "chauffeur", deviseCible);
+        Object.assign(req.body, tarifs);
+        prixDeviseFiche = tarifs.prixDevise || deviseCible;
+      } catch (err) {
+        if (err.code !== "TAUX_INDISPONIBLE") throw err;
+        logger.warn(`createDriver : ${err.message} — tarifs enregistrés en USD.`);
+      }
+    }
+
     // Whitelist des champs autorisés (évite mass assignment sur owner, stats, status)
     const {
       firstName, lastName, telephone, contactTel, phone: phoneRaw,
@@ -253,6 +275,7 @@ export const createDriver = async (req, res) => {
       tarifMoisEntered: tarifMoisEntered != null && tarifMoisEntered !== "" ? Number(tarifMoisEntered) : null,
       priceEntryCurrency: priceEntryCurrency || null,
       currency: req.body.currency || null,
+      prixDevise: prixDeviseFiche,
       disponibilite, zone, ville,
       ...(zonesTarif.zones !== undefined ? { zonesTarifaires: zonesTarif.zones } : {}),
       ...(dispo.offre !== undefined ? { miseADisposition: dispo.offre } : {}),
@@ -751,10 +774,37 @@ export const updateDriver = async (req, res) => {
       }
     }
 
+    // ── Tarifs dans la devise du pays de la fiche (2026-12-03, lot 3b-1) ───
+    // Une fiche encore dans une autre devise (USD d'avant la conversion) est
+    // d'abord entièrement convertie, puis les montants reçus s'appliquent —
+    // jamais un mélange de devises sur une même fiche.
+    let conversionTarifs = null;
+    {
+      const deviseCible = await deviseDuPays(driver.country || null);
+      try {
+        const tarifs = await normaliserSaisieTarifs(req.body, "chauffeur", deviseCible);
+        conversionTarifs = deviseDesTarifs(driver) === deviseCible ? null : await conversionTarifsVersDevise(driver.toObject(), "chauffeur", deviseCible);
+        Object.assign(req.body, tarifs);
+      } catch (err) {
+        if (err.code !== "TAUX_INDISPONIBLE") throw err;
+        if (driver.prixDevise) return res.status(503).json({ code: err.code, message: `${err.message} Réessayez dans quelques minutes.` });
+        conversionTarifs = null;
+      }
+    }
+
     const safeUpdate = {};
     for (const key of EDITABLE) {
       if (req.body[key] !== undefined) safeUpdate[key] = req.body[key];
     }
+    if (conversionTarifs) {
+      // Les montants reçus priment ; le reste de la fiche est converti.
+      for (const [cle, valeur] of Object.entries(conversionTarifs)) {
+        const racine = cle.split(".")[0];
+        if (racine in safeUpdate) continue;
+        safeUpdate[cle] = valeur;
+      }
+    }
+    if (req.body.prixDevise) safeUpdate.prixDevise = req.body.prixDevise;
 
     const zonesTarif = await normaliserZonesTarifaires(req.user, safeUpdate.zonesTarifaires);
     if (zonesTarif.error) return res.status(400).json({ message: zonesTarif.error });

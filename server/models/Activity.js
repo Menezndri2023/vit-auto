@@ -38,7 +38,7 @@ const activitySchema = new mongoose.Schema({
   demo:        { type: Boolean, default: false, index: true },
   description: { type: String, trim: true },
 
-  // ── Tarification (toujours en USD au stockage — voir Vehicle.pricePerDay
+  // ── Tarification (dans `prixDevise` depuis le 2026-12-03, USD avant — voir Vehicle.pricePerDay
   // pour le même principe) ───────────────────────────────────────────────
   price: { type: Number, required: true, min: 0 },
   // "per_person" = price × participants ; "per_session" = prix forfaitaire
@@ -53,6 +53,10 @@ const activitySchema = new mongoose.Schema({
   // saisi par le partenaire (voir Vehicle.pricePerDayEntered) — même principe
   // pour ne jamais perdre de précision à l'aller-retour de conversion.
   currency:      { type: String, default: null },
+  // Devise dans laquelle les tarifs sont ENREGISTRÉS (2026-12-03, lot 3b-1 —
+  // « zéro conversion ») : celle du pays de la fiche (DH, €, FCFA…). Vide =
+  // fiche d'avant la conversion, montants en USD. Voir utils/prixTarifs.js.
+  prixDevise: { type: String, uppercase: true, trim: true, default: null },
   priceEntered:  { type: Number, default: null },
 
   // ── Tarifs de groupe dégressifs (outil de palier, 2026-09-26) ────────────
