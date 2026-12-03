@@ -202,9 +202,19 @@ async function loisirs(browser) {
   const mine = (await client("/api/bookings/mine")).data;
   const b = (mine.bookings || mine).find((x) => x.type === "activite" && String(x.activity?._id || x.activity) === String(act._id));
   if (!b) throw new Error("réservation d'activité absente de « mes réservations »");
-  const attenduBase = act.priceUnit === "per_person" ? act.price * 2 : act.price;
-  if (Math.abs(b.montantBase - attenduBase) > 0.01) throw new Error(`montant ${b.montantBase} ≠ ${attenduBase} (${act.priceUnit})`);
-  ok(`montant = ${b.montantBase} USD (${act.priceUnit === "per_person" ? "par personne × 2" : "forfait"})`);
+  // Prix dans la devise du pays de l'activité (lot 3b-1) ; la réservation
+  // est dans sa propre devise (USD jusqu'au lot 3b-2) → taux du jour si elles diffèrent.
+  const deviseAct = act.prixDevise || "USD";
+  const deviseResaAct = b.devise || "USD";
+  let attenduBase = act.priceUnit === "per_person" ? act.price * 2 : act.price;
+  if (deviseAct !== deviseResaAct) {
+    const taux = Object.fromEntries(((await client("/api/pricing/currencies")).data.currencies || []).map((c) => [c.code, c.rateFromUSD]));
+    taux.USD = 1;
+    if (!taux[deviseAct] || !taux[deviseResaAct]) throw new Error(`taux ${deviseAct}/${deviseResaAct} introuvable dans /api/pricing/currencies`);
+    attenduBase = (attenduBase / taux[deviseAct]) * taux[deviseResaAct];
+  }
+  if (Math.abs(b.montantBase - attenduBase) > 0.01) throw new Error(`montant ${b.montantBase} ${deviseResaAct} ≠ ${attenduBase} (${act.priceUnit}, prix en ${deviseAct})`);
+  ok(`montant = ${b.montantBase} ${deviseResaAct} (${act.priceUnit === "per_person" ? "par personne × 2" : "forfait"}, prix en ${deviseAct})`);
   attendu(await partner(`/api/bookings/${b._id}/status`, { method: "PATCH", body: { status: "confirmed" } }), 200, "partenaire confirme");
   for (const status of ["in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"]) {
     attendu(await partner(`/api/bookings/${b._id}/status`, { method: "PATCH", body: { status } }), 200, `partenaire → ${status}`);
