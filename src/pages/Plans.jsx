@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
+import { grilleDuPays, GRILLES_PAYS_REPLI } from "../utils/grillePays";
 import { useI18n } from "../context/I18nContext";
 import { PAYMENTS_ENABLED_FALLBACK } from "../config/featureFlags";
 import { achatsNumeriquesPermis, MESSAGE_ACHAT_HORS_APP } from "../utils/achatsNumeriques";
@@ -34,6 +35,7 @@ const FALLBACK_PRICING = {
     business:         { priceUSD: 19.99, priceMAD: 199 },
     exportateur:      { priceUSD: 49.99, priceMAD: 499 },
   },
+  grillesPays: GRILLES_PAYS_REPLI,
 };
 
 const HOW_IT_WORKS = [
@@ -71,11 +73,16 @@ export default function Plans() {
   useEffect(() => {
     if (secteurDuCompte && !secteurChoisi) setSecteur(secteurDuCompte);
   }, [secteurDuCompte, secteurChoisi]);
-  const { fmtUSD, fmtFromMAD, currentCurrency } = useCurrency();
+  const { fmtUSD, fmtFromMAD, formatLiteral, symboleDe, countryCode, COUNTRIES_CONFIG } = useCurrency();
   const navigate = useNavigate();
   const [activating,  setActivating]  = useState(null);
   const [successMsg,  setSuccessMsg]  = useState("");
   const [pricing,     setPricing]     = useState(FALLBACK_PRICING);
+  // Grille fixe du pays (2026-12-03, « zéro conversion ») : celui du compte,
+  // sinon celui du visiteur. Le prix s'affiche dans la devise de cette grille.
+  const paysGrille = String(user?.country || countryCode || "MA").toUpperCase();
+  const grille = grilleDuPays(pricing.grillesPays, paysGrille, COUNTRIES_CONFIG?.find((c) => c.code === paysGrille)?.currency);
+  const prixGrille = (palier) => grille?.abonnements?.[palier] ?? null;
   const [promoCode,   setPromoCode]   = useState("");
 
   // Ouverture des paiements : décidée par le SERVEUR (PAYMENTS_ENABLED), lue
@@ -141,7 +148,7 @@ export default function Plans() {
     },
     {
       id: "individuel_plus", planTier: "individuel_plus", name: LIBELLE_PLAN.individuel_plus,
-      price: pricing.subscriptions?.individuel_plus?.priceUSD, priceMAD: pricing.subscriptions?.individuel_plus?.priceMAD, period: t("plans.perMonth"),
+      price: prixGrille("individuel_plus"), period: t("plans.perMonth"),
       badge: null, color: "#1e3a6e", icon: "⚡",
       desc: t("plans.desc.individuel"),
       features: [
@@ -163,7 +170,7 @@ export default function Plans() {
     },
     {
       id: "business", planTier: "business", name: LIBELLE_PLAN.business,
-      price: pricing.subscriptions?.business?.priceUSD, priceMAD: pricing.subscriptions?.business?.priceMAD, period: t("plans.perMonth"),
+      price: prixGrille("business"), period: t("plans.perMonth"),
       badge: t("plans.badge.recommended"), color: "#f59e0b", icon: "🏆",
       desc: t("plans.desc.business"),
       features: [
@@ -184,7 +191,7 @@ export default function Plans() {
     },
     {
       id: "exportateur", planTier: "exportateur", name: LIBELLE_PLAN.exportateur,
-      price: pricing.subscriptions?.exportateur?.priceUSD, priceMAD: pricing.subscriptions?.exportateur?.priceMAD, period: t("plans.perMonth"),
+      price: prixGrille("exportateur"), period: t("plans.perMonth"),
       badge: t("plans.badge.volume"), color: "#0ea5e9", icon: "🌍",
       desc: t("plans.desc.exportateur"),
       features: [
@@ -381,16 +388,16 @@ export default function Plans() {
                     <span className={styles.planFree}>{t("plans.free")}</span>
                   ) : (
                     <div className={styles.planPrice}>
-                      {/* Prix officiel en dirhams quand il existe (2026-12-02) : affiché
-                          tel quel au Maroc (99 DH), converti et arrondi ailleurs. */}
-                      <span className={styles.planAmount}>{plan.priceMAD > 0 ? fmtFromMAD(plan.priceMAD) : fmtUSD(plan.price)}</span>
+                      {/* Prix fixe de la grille du pays (99 DH, 19 €, 12 000 FCFA) :
+                          affiché tel quel, jamais converti. */}
+                      <span className={styles.planAmount}>{formatLiteral(plan.price, grille?.devise || "MAD")}</span>
                       <span className={styles.planPeriod}>/{t("plans.perMonth")}</span>
                     </div>
                   )}
                 </div>
                 {plan.price > 0 && (
                   <p style={{ margin: "4px 0 0", fontSize: ".72rem", color: "#94a3b8" }}>
-                    {t("plans.currency")} {currentCurrency?.symbol || "$"}
+                    {t("plans.currency")} {symboleDe ? symboleDe(grille?.devise || "MAD") : (grille?.devise || "MAD")}
                   </p>
                 )}
               </div>

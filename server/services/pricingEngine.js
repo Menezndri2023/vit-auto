@@ -4,8 +4,7 @@ import Subscription from "../models/Subscription.js";
 import DiscountCampaign from "../models/DiscountCampaign.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { appliquerModificationsEchues } from "./grilleTarifaire.js";
-import { getRateDetails } from "./currencyEngine.js";
-import { arrondirLocal } from "../utils/montantLocal.js";
+import { arrondirLocal, deviseDuPays } from "../utils/montantLocal.js";
 
 // Moteur central de tarification — remplace les constantes en dur dispersées
 // dans bookingController.js (COMMISSION_RATES), ieTransactionController.js et
@@ -147,30 +146,48 @@ export async function getBoostPrice(tier) {
   return config.boosts[tier] ?? null;
 }
 
-// ── Prix dans la devise du partenaire (exploitant, 2026-12-03) ──────────────
-// Abonnements et mises en avant ont un prix OFFICIEL en dirhams ; un
-// partenaire d'un autre pays les commande dans la devise de son pays, au
-// taux du jour, arrondis à l'unité (« toujours converti du DH », pas de
-// grille par devise). Sans taux pour sa devise, la commande reste en DH.
-export async function prixDepuisDirhams(montantMAD, devise = "MAD") {
-  const cible = String(devise || "MAD").toUpperCase();
-  if (montantMAD == null) return null;
-  if (cible === "MAD") return { montant: montantMAD, devise: "MAD" };
-  const [mad, dest] = await Promise.all([getRateDetails("MAD").catch(() => null), getRateDetails(cible).catch(() => null)]);
-  if (!mad?.taux || !dest?.taux) return { montant: montantMAD, devise: "MAD" };
-  return { montant: Math.round(montantMAD / mad.taux * dest.taux), devise: cible };
+// ── Grilles fixes par pays (exploitant, 2026-12-03 : « zéro conversion ») ──
+// Abonnements et mises en avant ont un prix FIXÉ par VIT AUTO dans chaque
+// pays, dans sa devise (PricingConfig.grillesPays) — jamais déduit d'un autre
+// prix au taux du jour. Pays sans grille : celle d'un pays de même devise
+// (Belgique → France, Sénégal → Côte d'Ivoire), sinon celle du Maroc.
+
+/** Grilles enregistrées, en objet simple { MA: {...}, FR: {...} }. */
+function grillesDe(config) {
+  const g = config?.grillesPays;
+  if (!g) return {};
+  return g instanceof Map ? Object.fromEntries(g) : g;
 }
 
-/** Prix d'une mise en avant tel qu'il est COMMANDÉ : { montant, devise }. */
-export async function getBoostOffer(tier, devise = "MAD") {
+/**
+ * Grille applicable à un pays (code ISO à 2 lettres). Accepte aussi un code
+ * devise à 3 lettres (anciens appelants) : grille d'un pays de cette devise.
+ * → { pays, devise, abonnements, boosts } ou null si aucune grille n'existe.
+ */
+export async function grilleDuPays(paysOuDevise, config = null) {
+  const grilles = grillesDe(config || await getConfig());
+  const code = String(paysOuDevise || "").toUpperCase();
+  if (code.length === 2 && grilles[code]) return { pays: code, ...grilles[code] };
+  const devise = code.length === 3 ? code : await deviseDuPays(code || null);
+  const memeDevise = Object.entries(grilles).find(([, g]) => String(g?.devise || "").toUpperCase() === devise);
+  if (memeDevise) return { pays: memeDevise[0], ...memeDevise[1] };
+  return grilles.MA ? { pays: "MA", ...grilles.MA } : null;
+}
+
+/**
+ * Prix d'une mise en avant tel qu'il est COMMANDÉ dans le pays du partenaire :
+ * { montant, devise }, lu dans la grille du pays — aucune conversion.
+ * Avant la création des grilles : prix officiel en DH (boostsMAD).
+ */
+export async function getBoostOffer(tier, pays = "MA") {
   const config = await getConfig();
+  const grille = await grilleDuPays(pays, config);
+  if (grille) {
+    const montant = grille.boosts?.[tier];
+    return montant != null ? { montant, devise: grille.devise } : null;
+  }
   const mad = config.boostsMAD?.[tier];
-  if (mad != null) return prixDepuisDirhams(mad, devise);
-  // Repli (avant la migration des prix en DH) : prix historique en USD.
-  const usd = config.boosts?.[tier];
-  if (usd == null) return null;
-  const madTaux = await getRateDetails("MAD").catch(() => null);
-  return madTaux?.taux ? prixDepuisDirhams(Math.round(usd * madTaux.taux), devise) : { montant: usd, devise: "USD" };
+  return mad != null ? { montant: mad, devise: "MAD" } : null;
 }
 
 export async function getSubscriptionPrice(tier) {
@@ -179,16 +196,19 @@ export async function getSubscriptionPrice(tier) {
 }
 
 /**
- * Prix d'un palier tel qu'il est COMMANDÉ : { montant, devise }. Le prix
- * officiel en dirhams l'emporte quand il est renseigné (2026-12-02) — la
- * commande, le virement attendu et le rapprochement sont alors en MAD.
+ * Prix d'un palier d'abonnement tel qu'il est COMMANDÉ dans le pays du
+ * partenaire : { montant, devise }, lu dans la grille du pays — aucune
+ * conversion. Avant la création des grilles : prix officiel en DH (priceMAD).
  */
-export async function getSubscriptionOffer(tier, devise = "MAD") {
+export async function getSubscriptionOffer(tier, pays = "MA") {
   const config = await getConfig();
+  const grille = await grilleDuPays(pays, config);
+  if (grille) {
+    const montant = grille.abonnements?.[tier];
+    return montant != null && montant > 0 ? { montant, devise: grille.devise } : null;
+  }
   const t = config.subscriptions?.[tier];
-  if (!t) return null;
-  if (t.priceMAD != null && t.priceMAD > 0) return prixDepuisDirhams(t.priceMAD, devise);
-  return t.priceUSD != null ? { montant: t.priceUSD, devise: "USD" } : null;
+  return t?.priceMAD != null && t.priceMAD > 0 ? { montant: t.priceMAD, devise: "MAD" } : null;
 }
 
 export async function getServiceConfig(serviceKey) {
@@ -259,4 +279,37 @@ export async function redeemDiscountCode(campaignId) {
 export async function redeemDiscountCodeByCode(code) {
   if (!code) return;
   await DiscountCampaign.findOneAndUpdate({ code: code.trim().toUpperCase() }, { $inc: { redemptionCount: 1 } });
+}
+
+// ── Validation de la section admin « grillesPays » ─────────────────────────
+const PALIERS_ABONNEMENT = ["individuel_plus", "business", "exportateur"];
+const PALIERS_BOOST = ["24h", "7d", "30d", "international"];
+
+/**
+ * Normalise les grilles saisies par l'admin : { MA: { devise, abonnements, boosts }, … }.
+ * → { valeur, erreurs }. Le Maroc est obligatoire (grille par défaut).
+ */
+export function validerGrillesPays(corps) {
+  const erreurs = [];
+  const valeur = {};
+  if (!corps || typeof corps !== "object" || Array.isArray(corps)) return { valeur, erreurs: ["Grilles attendues par pays."] };
+  const lireMontant = (v, ou) => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) { erreurs.push(`${ou} : montant positif attendu.`); return null; }
+    return n;
+  };
+  for (const [brut, g] of Object.entries(corps)) {
+    const pays = String(brut).toUpperCase();
+    if (!/^[A-Z]{2}$/.test(pays)) { erreurs.push(`Code pays invalide : ${brut}.`); continue; }
+    const devise = String(g?.devise || "").toUpperCase();
+    if (!/^[A-Z]{3}$/.test(devise)) { erreurs.push(`${pays} : devise invalide.`); continue; }
+    valeur[pays] = {
+      devise,
+      abonnements: Object.fromEntries(PALIERS_ABONNEMENT.map((k) => [k, lireMontant(g?.abonnements?.[k], `${pays} — abonnement ${k}`)])),
+      boosts: Object.fromEntries(PALIERS_BOOST.map((k) => [k, lireMontant(g?.boosts?.[k], `${pays} — mise en avant ${k}`)])),
+    };
+  }
+  if (!valeur.MA) erreurs.push("La grille du Maroc est obligatoire : elle sert par défaut.");
+  return { valeur, erreurs };
 }

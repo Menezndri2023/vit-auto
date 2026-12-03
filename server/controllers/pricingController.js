@@ -49,6 +49,8 @@ export const getPublicConfig = async (_req, res) => {
       serviceFee:      config.serviceFee,
       boosts:          config.boosts,
       subscriptions:   config.subscriptions,
+      // Grilles fixes par pays (abonnements, mises en avant), devise du pays.
+      grillesPays:     config.grillesPays || {},
       services:        config.services,
       ads:             config.ads,
       rentalOptions:   config.rentalOptions,

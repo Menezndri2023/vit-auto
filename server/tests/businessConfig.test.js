@@ -52,6 +52,27 @@ describe("Admin — PricingConfig", () => {
     expect(res.body.config.commissions.standard.location).toBe(0.15);
   });
 
+  it("grilles par pays : enregistrées telles quelles, exposées par l'API publique, une saisie invalide est refusée", async () => {
+    const admin = await createUser({ role: "admin" });
+    const grilles = {
+      MA: { devise: "MAD", abonnements: { individuel_plus: 99, business: 199, exportateur: 499 }, boosts: { "24h": 20, "7d": 50, "30d": 120, international: 200 } },
+      FR: { devise: "EUR", abonnements: { individuel_plus: 9, business: 19, exportateur: 49 }, boosts: { "24h": 2, "7d": 5, "30d": 11, international: 19 } },
+    };
+    let r = mockReqRes({ user: { _id: admin._id }, params: { section: "grillesPays" }, body: grilles });
+    await updatePricingSection(r.req, r.res);
+    expect(r.res.statusCode).toBe(200);
+
+    r = mockReqRes({});
+    await getPublicConfig(r.req, r.res);
+    const publiques = JSON.parse(JSON.stringify(r.res.body.grillesPays));
+    expect(publiques.FR).toMatchObject({ devise: "EUR", abonnements: { business: 19 }, boosts: { international: 19 } });
+    expect(publiques.MA.abonnements.business).toBe(199);
+
+    r = mockReqRes({ user: { _id: admin._id }, params: { section: "grillesPays" }, body: { FR: grilles.FR } });
+    await updatePricingSection(r.req, r.res);
+    expect(r.res.statusCode).toBe(400); // le Maroc est obligatoire
+  });
+
   it("refuse une section inconnue", async () => {
     const admin = await createUser({ role: "admin" });
     const { req, res } = mockReqRes({ user: { _id: admin._id }, params: { section: "n_importe_quoi" }, body: {} });

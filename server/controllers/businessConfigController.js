@@ -13,13 +13,14 @@ import { nonBloquant } from "../utils/nonBloquant.js";
 import { etatPrestataires } from "../services/payment/gateway.js";
 import { PAYMENTS_ENABLED, encaissementPourTiersOuvert } from "../config/featureFlags.js";
 import { SECTIONS_VERSIONNEES, programmerModification, annulerModification, GrilleError, PREAVIS_JOURS } from "../services/grilleTarifaire.js";
+import { validerGrillesPays } from "../services/pricingEngine.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PricingConfig — patch par section (jamais le document entier d'un coup, pour
 // éviter qu'un formulaire partiel n'écrase involontairement les autres
 // sections — même whitelist-par-section que ImportCostConfig/COST_CONFIG_FIELDS).
 // ═══════════════════════════════════════════════════════════════════════════
-const SECTIONS = ["commissions", "foundingPartner", "serviceFee", "importEstimateFee", "boosts", "boostsMAD", "subscriptions", "services", "ads", "rentalOptions", "rentalOptionsFournisseur", "salesLead", "modalitesPaiement", "politiquesAnnulation", "activationPaiement", ...SECTIONS_FINANCE];
+const SECTIONS = ["commissions", "foundingPartner", "serviceFee", "importEstimateFee", "boosts", "boostsMAD", "subscriptions", "grillesPays", "services", "ads", "rentalOptions", "rentalOptionsFournisseur", "salesLead", "modalitesPaiement", "politiquesAnnulation", "activationPaiement", ...SECTIONS_FINANCE];
 
 export const getPricingConfig = async (_req, res) => {
   try {
@@ -81,6 +82,11 @@ export const updatePricingSection = async (req, res) => {
     let valeur = req.body;
     if (SECTIONS_PAIEMENT.includes(section)) {
       const r = await validerSectionPaiement(section, req.body, before);
+      if (r.erreurs.length) return res.status(400).json({ message: r.erreurs.join(" "), erreurs: r.erreurs });
+      valeur = r.valeur;
+    }
+    if (section === "grillesPays") {
+      const r = validerGrillesPays(req.body);
       if (r.erreurs.length) return res.status(400).json({ message: r.erreurs.join(" "), erreurs: r.erreurs });
       valeur = r.valeur;
     }

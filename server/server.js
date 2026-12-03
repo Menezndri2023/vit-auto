@@ -766,6 +766,33 @@ async function runStartupMigrations() {
         }
       });
 
+      // Grilles fixes par pays (exploitant, 2026-12-03 : « zéro conversion ») :
+      // abonnements et mises en avant ont un prix propre à chaque pays, dans
+      // sa devise. Le Maroc reprend les prix en DH déjà en vigueur ; France et
+      // Côte d'Ivoire reçoivent une grille de départ, modifiable en admin.
+      // Ne remplace jamais une grille déjà saisie.
+      await runOnceMigration("grilles-pays-abonnements-boosts-2026-12-03", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        const { GRILLES_PAYS_DEPART } = await import("./config/defaultPricingConfig.js");
+        const conf = await PricingConfig.findOne({ key: "global" }).lean();
+        if (!conf) return;
+        const ma = GRILLES_PAYS_DEPART.MA;
+        const depart = {
+          ...GRILLES_PAYS_DEPART,
+          MA: {
+            devise: "MAD",
+            abonnements: Object.fromEntries(Object.keys(ma.abonnements).map((k) => [k, conf.subscriptions?.[k]?.priceMAD ?? ma.abonnements[k]])),
+            boosts: Object.fromEntries(Object.keys(ma.boosts).map((k) => [k, conf.boostsMAD?.[k] ?? ma.boosts[k]])),
+          },
+        };
+        for (const [pays, grille] of Object.entries(depart)) {
+          await PricingConfig.updateOne(
+            { key: "global", [`grillesPays.${pays}`]: { $exists: false } },
+            { $set: { [`grillesPays.${pays}`]: grille } }
+          );
+        }
+      });
+
       // Annonces de démonstration (exploitant, 2026-11-29) : celles du compte de
       // vérification Apple marquées, puis une démonstration par pays actif et
       // par service sans annonce réelle.

@@ -6,6 +6,13 @@
 // test). Un repli en mémoire est préférable à un crash : les vraies valeurs,
 // éditables sans redéploiement, restent dans la collection PricingConfig dès
 // que la migration a tourné une fois.
+// Grilles de départ (exploitant, 2026-12-03) — modifiables en admin.
+export const GRILLES_PAYS_DEPART = {
+  MA: { devise: "MAD", abonnements: { individuel_plus: 99, business: 199, exportateur: 499 }, boosts: { "24h": 20, "7d": 50, "30d": 120, international: 200 } },
+  FR: { devise: "EUR", abonnements: { individuel_plus: 9, business: 19, exportateur: 49 }, boosts: { "24h": 2, "7d": 5, "30d": 11, international: 19 } },
+  CI: { devise: "XOF", abonnements: { individuel_plus: 6000, business: 12000, exportateur: 30000 }, boosts: { "24h": 1200, "7d": 3000, "30d": 7000, international: 12000 } },
+};
+
 export const DEFAULT_PRICING_CONFIG = {
   key: "global",
   // GRILLE OFFICIELLE (exploitant, 2026-10-30) — remplace celle du 27/10 :
@@ -57,6 +64,9 @@ export const DEFAULT_PRICING_CONFIG = {
   // Logistique : mise en relation gratuite, verrouillée (models/PricingConfig.js).
   logistique: { modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelationUSD: null },
   rentalOptionsFournisseur: { gps: "partenaire", babySeat: "partenaire", insurance: "partenaire", driver: "partenaire", additionalDriver: "partenaire", unlimitedMileage: "partenaire", airportDelivery: "partenaire" },
+  // Grilles fixes par pays (2026-12-03) : abonnements et mises en avant dans
+  // la devise du pays, sans conversion. Repli : pays de même devise, sinon Maroc.
+  grillesPays: GRILLES_PAYS_DEPART,
   subscriptions: {
     // Prix officiels en dirhams (2026-12-02) : 99 / 199 / 499 DH par mois.
     individuel_plus: { priceUSD: 9.99,  priceMAD: 99 },

@@ -8,6 +8,8 @@ import Subscription from "../models/Subscription.js";
 import PricingConfig from "../models/PricingConfig.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
+import { GRILLES_PAYS_DEPART } from "../config/defaultPricingConfig.js";
+import { grilleDuPays, validerGrillesPays } from "../services/pricingEngine.js";
 
 beforeEach(async () => {
   await PricingConfig.create({
@@ -17,6 +19,8 @@ beforeEach(async () => {
     serviceFee: { minUSD: 1, percent: 0.005, maxUSD: 25 },
     boosts: { "24h": 2, "7d": 5, "30d": 12, international: 20 },
     subscriptions: { individuel_plus: { priceUSD: 9.99 }, business: { priceUSD: 19.99 }, exportateur: { priceUSD: 49.99 } },
+    // Grilles fixes par pays (2026-12-03, « zéro conversion ») — valeurs de départ.
+    grillesPays: GRILLES_PAYS_DEPART,
   });
 });
 
@@ -27,9 +31,9 @@ describe("getMySubscription", () => {
     await getMySubscription(req, res);
     expect(res.statusCode).toBe(200);
     expect(res.body.subscription.plan).toBe("free");
-    // Sans prix en DH ni taux : repli sur l'ancien prix en USD, devise dite.
-    expect(res.body.pricing.plans.business).toEqual({ montant: 19.99, devise: "USD" });
-    expect(res.body.pricing.boosts["24h"]).toEqual({ montant: 2, devise: "USD" });
+    // Compte sans pays : grille du Maroc, en DH, jamais de dollars.
+    expect(res.body.pricing.plans.business).toEqual({ montant: 199, devise: "MAD" });
+    expect(res.body.pricing.boosts["24h"]).toEqual({ montant: 20, devise: "MAD" });
 
     const count = await Subscription.countDocuments({ vendor: vendor._id });
     expect(count).toBe(1);
@@ -45,12 +49,12 @@ describe("activatePlan / purchaseBoost — jamais d'activation automatique", () 
     expect(res.body.subscription.plan).toBe("free");
     expect(res.body.subscription.paymentHistory).toHaveLength(1);
     expect(res.body.subscription.paymentHistory[0].status).toBe("pending");
-    expect(res.body.subscription.paymentHistory[0].amount).toBe(19.99);
+    expect(res.body.subscription.paymentHistory[0].amount).toBe(199);
+    expect(res.body.subscription.paymentHistory[0].devise).toBe("MAD");
     expect(res.body.subscription.paymentHistory[0].planTier).toBe("business");
   });
 
-  it("prix officiel en dirhams : la commande est passée en MAD, au prix exact (2026-12-02)", async () => {
-    await PricingConfig.updateOne({ key: "global" }, { $set: { "subscriptions.business.priceMAD": 199 } });
+  it("grille du Maroc : la commande est passée en MAD, au prix exact", async () => {
     const vendor = await createUser({ role: "partenaire" });
     const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { planTier: "business", paymentMethod: "support" } });
     await activatePlan(req, res);
@@ -98,7 +102,7 @@ describe("activatePlan / purchaseBoost — jamais d'activation automatique", () 
     expect(res.body.subscription.boosts).toHaveLength(1);
     expect(res.body.subscription.boosts[0].isActive).toBe(false);
     expect(res.body.subscription.boosts[0].tier).toBe("international");
-    expect(res.body.subscription.boosts[0].priceUSD).toBe(20);
+    expect(res.body.subscription.boosts[0]).toMatchObject({ montant: 200, devise: "MAD" });
   });
 });
 
@@ -216,55 +220,42 @@ describe("Règlement d'une commande d'abonnement en dirhams", () => {
   });
 });
 
-// Devise du pays du partenaire (exploitant, 2026-12-03) : prix officiels en DH,
-// convertis au taux du jour et arrondis à l'unité ; jamais de dollars.
-describe("abonnements et mises en avant dans la devise du pays du partenaire", () => {
-  const preparer = async () => {
-    const { default: ExchangeRate } = await import("../models/ExchangeRate.js");
-    const { default: CountryConfig } = await import("../models/CountryConfig.js");
-    await ExchangeRate.insertMany([
-      { code: "MAD", name: "Dirham", symbol: "DH", rateFromUSD: 10, active: true },
-      { code: "EUR", name: "Euro", symbol: "€", rateFromUSD: 0.9, active: true },
-      { code: "XOF", name: "Franc CFA", symbol: "FCFA", rateFromUSD: 600, active: true },
-    ]);
-    await CountryConfig.insertMany([
-      { code: "MA", name: "Maroc", defaultCurrency: "MAD" },
-      { code: "FR", name: "France", defaultCurrency: "EUR" },
-      { code: "CI", name: "Côte d'Ivoire", defaultCurrency: "XOF" },
-    ]);
-    await PricingConfig.updateOne({ key: "global" }, { $set: {
-      "subscriptions.business.priceMAD": 199,
-      boostsMAD: { "24h": 20, "7d": 50, "30d": 120, international: 200 },
-    } });
-  };
-
-  it("un partenaire français voit et commande en euros, un ivoirien en FCFA, un marocain en DH", async () => {
-    await preparer();
+// Grilles fixes par pays (exploitant, 2026-12-03 : « zéro conversion ») :
+// chaque pays a ses prix, dans sa devise ; aucun taux n'intervient.
+describe("abonnements et mises en avant : grille fixe du pays du partenaire", () => {
+  it("un partenaire français commande en euros, un ivoirien en FCFA, un marocain en DH — prix de la grille, tels quels", async () => {
     const fr = await createUser({ role: "partenaire", country: "FR" });
     const ci = await createUser({ role: "partenaire", country: "CI" });
     const ma = await createUser({ role: "partenaire", country: "MA" });
 
     let r = mockReqRes({ user: fr });
     await getMySubscription(r.req, r.res);
-    expect(r.res.body.pricing.plans.business).toEqual({ montant: 18, devise: "EUR" }); // 199 / 10 × 0,9 = 17,91
-    expect(r.res.body.pricing.boosts.international).toEqual({ montant: 18, devise: "EUR" });
+    expect(r.res.body.pricing.plans.business).toEqual({ montant: 19, devise: "EUR" });
+    expect(r.res.body.pricing.boosts.international).toEqual({ montant: 19, devise: "EUR" });
 
     r = mockReqRes({ user: fr, body: { planTier: "business", paymentMethod: "support" } });
     await activatePlan(r.req, r.res);
-    expect(r.res.body.subscription.paymentHistory[0]).toMatchObject({ amount: 18, devise: "EUR" });
-    expect(r.res.body.message).toContain("18 €");
+    expect(r.res.body.subscription.paymentHistory[0]).toMatchObject({ amount: 19, devise: "EUR" });
+    expect(r.res.body.message).toContain("19 €");
 
     r = mockReqRes({ user: ci, body: { planTier: "business", paymentMethod: "support" } });
     await activatePlan(r.req, r.res);
-    expect(r.res.body.commande).toMatchObject({ montant: 11940, devise: "XOF" });
+    expect(r.res.body.commande).toMatchObject({ montant: 12000, devise: "XOF" });
 
     r = mockReqRes({ user: ma, body: { planTier: "business", paymentMethod: "support" } });
     await activatePlan(r.req, r.res);
     expect(r.res.body.commande).toMatchObject({ montant: 199, devise: "MAD" });
   });
 
-  it("une mise en avant payante est commandée dans la devise du partenaire, sans prix en dollars", async () => {
-    await preparer();
+  it("une grille modifiée en admin s'applique telle quelle (aucun taux de change lu)", async () => {
+    await PricingConfig.updateOne({ key: "global" }, { $set: { "grillesPays.FR.abonnements.business": 24 } });
+    const fr = await createUser({ role: "partenaire", country: "FR" });
+    const r = mockReqRes({ user: fr, body: { planTier: "business", paymentMethod: "support" } });
+    await activatePlan(r.req, r.res);
+    expect(r.res.body.commande).toMatchObject({ montant: 24, devise: "EUR" });
+  });
+
+  it("une mise en avant payante est commandée au prix de la grille du pays, sans prix en dollars", async () => {
     const fr = await createUser({ role: "partenaire", country: "FR" });
     const vehicle = await createVehicleDoc({ owner: fr._id });
     const { req, res } = mockReqRes({ user: fr, body: { vehicleId: vehicle._id.toString(), tier: "7d", paymentMethod: "support" } });
@@ -273,5 +264,52 @@ describe("abonnements et mises en avant dans la devise du pays du partenaire", (
     const b = res.body.subscription.boosts[0];
     expect(b).toMatchObject({ montant: 5, devise: "EUR", priceUSD: 0 });
     expect(res.body.commande).toMatchObject({ montant: 5, devise: "EUR", type: "boost" });
+  });
+
+  it("palier vide dans la grille du pays : indisponible (503), jamais converti d'un autre pays", async () => {
+    await PricingConfig.updateOne({ key: "global" }, { $set: { "grillesPays.FR.abonnements.exportateur": null } });
+    const fr = await createUser({ role: "partenaire", country: "FR" });
+    const r = mockReqRes({ user: fr, body: { planTier: "exportateur", paymentMethod: "support" } });
+    await activatePlan(r.req, r.res);
+    expect(r.res.statusCode).toBe(503);
+  });
+});
+
+describe("grilleDuPays — repli", () => {
+  const preparerPays = async () => {
+    const { default: ExchangeRate } = await import("../models/ExchangeRate.js");
+    const { default: CountryConfig } = await import("../models/CountryConfig.js");
+    await ExchangeRate.insertMany([
+      { code: "MAD", name: "Dirham", symbol: "DH", rateFromUSD: 10, active: true },
+      { code: "XOF", name: "Franc CFA", symbol: "FCFA", rateFromUSD: 600, active: true },
+      { code: "KES", name: "Shilling", symbol: "KSh", rateFromUSD: 130, active: true },
+    ]);
+    await CountryConfig.insertMany([
+      { code: "SN", name: "Sénégal", defaultCurrency: "XOF" },
+      { code: "KE", name: "Kenya", defaultCurrency: "KES" },
+    ]);
+  };
+
+  it("pays sans grille, même devise qu'un pays doté : sa grille (Sénégal → Côte d'Ivoire, FCFA)", async () => {
+    await preparerPays();
+    expect(await grilleDuPays("SN")).toMatchObject({ pays: "CI", devise: "XOF" });
+  });
+
+  it("pays sans grille ni devise partagée : grille du Maroc, en DH", async () => {
+    await preparerPays();
+    expect(await grilleDuPays("KE")).toMatchObject({ pays: "MA", devise: "MAD" });
+  });
+});
+
+describe("validerGrillesPays (section admin)", () => {
+  it("normalise codes et montants", () => {
+    const { valeur, erreurs } = validerGrillesPays({ ma: { devise: "mad", abonnements: { business: "199" }, boosts: { "24h": 20 } } });
+    expect(erreurs).toEqual([]);
+    expect(valeur.MA).toMatchObject({ devise: "MAD", abonnements: { business: 199, individuel_plus: null }, boosts: { "24h": 20 } });
+  });
+  it("refuse un montant négatif, une devise invalide et l'absence du Maroc", () => {
+    expect(validerGrillesPays({ MA: { devise: "MAD", abonnements: { business: -1 } } }).erreurs.length).toBe(1);
+    expect(validerGrillesPays({ MA: { devise: "DH" } }).erreurs.join(" ")).toMatch(/devise invalide/);
+    expect(validerGrillesPays({ FR: { devise: "EUR" } }).erreurs.join(" ")).toMatch(/Maroc/);
   });
 });

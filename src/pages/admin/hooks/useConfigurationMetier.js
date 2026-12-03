@@ -12,8 +12,8 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
   const [foundingForm,     setFoundingForm]     = useState(null);
   const [serviceFeeForm,   setServiceFeeForm]   = useState(null);
   const [importFeeForm,    setImportFeeForm]    = useState(null);
-  const [subscriptionsForm,setSubscriptionsForm]= useState(null);
-  const [boostsForm,       setBoostsForm]       = useState(null);
+  // Grilles fixes par pays (2026-12-03) : abonnements et mises en avant.
+  const [grillesForm,      setGrillesForm]      = useState(null);
   const [rentalOptsForm,   setRentalOptsForm]   = useState(null);
   const [fournisseurForm,  setFournisseurForm]  = useState(null);
   const [servicesForm,     setServicesForm]     = useState(null);
@@ -43,9 +43,7 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
         setFoundingForm(config.foundingPartner);
         setServiceFeeForm(config.serviceFee);
         setImportFeeForm(config.importEstimateFee);
-        setSubscriptionsForm(config.subscriptions);
-        // Prix officiels en DH (2026-12-03), convertis pour les autres pays.
-        setBoostsForm(config.boostsMAD || {});
+        setGrillesForm(config.grillesPays || {});
         setRentalOptsForm(config.rentalOptions);
         setFournisseurForm(config.rentalOptionsFournisseur || {});
         setServicesForm(config.services);
@@ -194,13 +192,11 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
 
   return {
     adsConfigForm, bizConfig, bizConfigLoading, bizSaving, bizSubTab,
-    boostsForm, commissionsForm, countryConfigs, countryForm, deleteCountryConfigFn,
+    grillesForm, setGrillesForm, commissionsForm, countryConfigs, countryForm, deleteCountryConfigFn,
     deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns, discountForm, exchangeRates, syncExchangeRatesFn,
     foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig, rateForm,
     rentalOptsForm, saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
-    serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setBoostsForm,
-    setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm,
+    serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm,
     setImportFeeForm, setRateForm, setRentalOptsForm, setServiceFeeForm, setServicesForm,
-    setSubscriptionsForm, subscriptionsForm,
-  };
+    };
 }

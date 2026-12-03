@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Badge, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import PaiementConfigSection from "./PaiementConfigSection.jsx";
@@ -7,13 +8,11 @@ import { Banknote, Car, Globe, Pencil, Receipt, Rocket, Settings, Star, Ticket, 
 // Onglet « Configuration métier » (Finance) — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function BusinessConfigSection({
-  adsConfigForm, bizConfig, bizConfigLoading, bizSaving, bizSubTab, boostsForm,
+  adsConfigForm, bizConfig, bizConfigLoading, bizSaving, bizSubTab, grillesForm, setGrillesForm,
   commissionsForm, countryConfigs, deleteCountryConfigFn, deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns,
   exchangeRates, foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig, rentalOptsForm,
-  savePricingSection, serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setBoostsForm,
-  setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm, setImportFeeForm,
-  setRateForm, setRentalOptsForm, setServiceFeeForm, setServicesForm, setSubscriptionsForm, subscriptionsForm,
-  syncExchangeRatesFn,
+  savePricingSection, serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm, setImportFeeForm,
+  setRateForm, setRentalOptsForm, setServiceFeeForm, setServicesForm, syncExchangeRatesFn,
 }) {
   return (
     <div className={styles.tabContent}>
@@ -176,54 +175,11 @@ export default function BusinessConfigSection({
             </>
           )}
 
-          {bizSubTab === "subs_boosts" && subscriptionsForm && boostsForm && (
+          {bizSubTab === "subs_boosts" && grillesForm && (
             <>
-              <div className={styles.chartCard}>
-                <h3 className={styles.chartTitle}><Star size={16} aria-hidden="true" /> Abonnements (mensuel)</h3>
-                <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 620 }}>
-                  Le prix officiel en dirhams est celui affiché, commandé et réglé au Maroc. Un partenaire d'un autre pays
-                  commande dans la devise de son pays, convertie depuis ce prix au taux du jour et arrondie à l'unité.
-                </p>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14, maxWidth: 620, marginTop: 10 }}>
-                  {[["individuel_plus", "Individuel Plus"], ["business", "Business"], ["exportateur", "Exportateur"]].map(([key, label]) => (
-                    <div key={key}>
-                      <label className={styles.uiLibelle}>{label} — prix officiel (DH/mois)</label>
-                      <input type="number" min="0" step="1" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                        value={subscriptionsForm[key]?.priceMAD ?? ""}
-                        onChange={(e) => setSubscriptionsForm((p) => ({ ...p, [key]: { ...p[key], priceMAD: e.target.value === "" ? null : Number(e.target.value) } }))} />
-                      <label className={styles.uiLibelle} style={{ marginTop: 8 }}>{label} — à défaut ($/mois)</label>
-                      <input type="number" min="0" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                        value={subscriptionsForm[key]?.priceUSD ?? 0}
-                        onChange={(e) => setSubscriptionsForm((p) => ({ ...p, [key]: { ...p[key], priceUSD: Number(e.target.value) } }))} />
-                    </div>
-                  ))}
-                </div>
-                <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "subscriptions"}
-                  onClick={() => savePricingSection("subscriptions", subscriptionsForm)}>
-                  {bizSaving === "subscriptions" ? "…" : "Enregistrer les abonnements"}
-                </button>
-              </div>
-
-              <div className={styles.chartCard}>
-                <h3 className={styles.chartTitle}><Rocket size={16} aria-hidden="true" /> Mises en avant — prix officiels (DH)</h3>
-                <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 700 }}>
-                  Comme les abonnements : un partenaire d'un autre pays commande dans la devise de son pays, convertie depuis ce prix au taux du jour et arrondie à l'unité.
-                </p>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14, maxWidth: 700, marginTop: 10 }}>
-                  {[["24h", "24 heures"], ["7d", "7 jours"], ["30d", "30 jours"], ["international", "Internationale"]].map(([key, label]) => (
-                    <div key={key}>
-                      <label className={styles.uiLibelle}>{label} (DH)</label>
-                      <input type="number" min="0" step="1" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                        value={boostsForm[key] ?? ""}
-                        onChange={(e) => setBoostsForm((p) => ({ ...p, [key]: e.target.value === "" ? null : Number(e.target.value) }))} />
-                    </div>
-                  ))}
-                </div>
-                <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "boostsMAD"}
-                  onClick={() => savePricingSection("boostsMAD", boostsForm)}>
-                  {bizSaving === "boostsMAD" ? "…" : "Enregistrer les mises en avant"}
-                </button>
-              </div>
+              <GrillesPaysEditeur grilles={grillesForm} setGrilles={setGrillesForm}
+                enregistrement={bizSaving === "grillesPays"}
+                enregistrer={() => savePricingSection("grillesPays", grillesForm)} />
 
               {rentalOptsForm && (
                 <div className={styles.chartCard}>
@@ -500,6 +456,98 @@ export default function BusinessConfigSection({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+// ── Grilles fixes par pays (exploitant, 2026-12-03 : « zéro conversion ») ──
+// Chaque pays a ses prix d'abonnement et de mise en avant, dans sa devise :
+// rien n'est converti. Un pays sans grille prend celle d'un pays de même
+// devise, sinon celle du Maroc (obligatoire).
+const PALIERS_ABONNEMENT = [["individuel_plus", "Individuel Plus"], ["business", "Business"], ["exportateur", "Exportateur"]];
+const PALIERS_BOOST = [["24h", "Avant 24 h"], ["7d", "Avant 7 jours"], ["30d", "Avant 30 jours"], ["international", "Internationale"]];
+const champ = { width: "100%", boxSizing: "border-box", padding: "7px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" };
+
+function GrillesPaysEditeur({ grilles, setGrilles, enregistrer, enregistrement }) {
+  const [nouveauPays, setNouveauPays] = useState("");
+  const [nouvelleDevise, setNouvelleDevise] = useState("");
+  const pays = Object.keys(grilles).sort((a, b) => (a === "MA" ? -1 : b === "MA" ? 1 : a.localeCompare(b)));
+  const montant = (v) => (v === "" ? null : Number(v));
+  const modifier = (code, groupe, cle, v) => setGrilles((g) => ({ ...g, [code]: { ...g[code], [groupe]: { ...(g[code]?.[groupe] || {}), [cle]: montant(v) } } }));
+  const ajouter = () => {
+    const code = nouveauPays.trim().toUpperCase();
+    const devise = nouvelleDevise.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code) || !/^[A-Z]{3}$/.test(devise) || grilles[code]) return;
+    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {} } }));
+    setNouveauPays(""); setNouvelleDevise("");
+  };
+  const retirer = (code) => setGrilles((g) => { const n = { ...g }; delete n[code]; return n; });
+  return (
+    <div className={styles.chartCard}>
+      <h3 className={styles.chartTitle}><Star size={16} aria-hidden="true" /> Abonnements et mises en avant — grille par pays</h3>
+      <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 760 }}>
+        Chaque pays a ses prix, dans sa devise : ils sont affichés, commandés et réglés tels quels, sans conversion.
+        Un pays sans grille prend celle d'un pays de même devise (Sénégal → Côte d'Ivoire), sinon celle du Maroc.
+        Une case vide rend le palier indisponible dans ce pays.
+      </p>
+      <div style={{ overflowX: "auto", marginTop: 12 }}>
+        <table style={{ borderCollapse: "collapse", fontSize: ".82rem", minWidth: 900 }}>
+          <thead>
+            <tr>
+              <th style={{ textAlign: "left", padding: "6px 8px" }}>Pays</th>
+              <th style={{ textAlign: "left", padding: "6px 8px" }}>Devise</th>
+              {PALIERS_ABONNEMENT.map(([k, l]) => <th key={k} style={{ textAlign: "left", padding: "6px 8px" }}>{l} / mois</th>)}
+              {PALIERS_BOOST.map(([k, l]) => <th key={k} style={{ textAlign: "left", padding: "6px 8px" }}>{l}</th>)}
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {pays.map((code) => {
+              const g = grilles[code] || {};
+              return (
+                <tr key={code} style={{ borderTop: "1px solid #e2e8f0" }}>
+                  <td style={{ padding: "6px 8px", fontWeight: 700 }}>{code}</td>
+                  <td style={{ padding: "6px 8px", width: 80 }}>
+                    <input aria-label={`Devise ${code}`} style={champ} value={g.devise || ""} maxLength={3}
+                      onChange={(e) => setGrilles((x) => ({ ...x, [code]: { ...x[code], devise: e.target.value.toUpperCase() } }))} />
+                  </td>
+                  {PALIERS_ABONNEMENT.map(([k, l]) => (
+                    <td key={k} style={{ padding: "6px 8px", width: 100 }}>
+                      <input aria-label={`${l} ${code}`} type="number" min="0" step="any" style={champ}
+                        value={g.abonnements?.[k] ?? ""} onChange={(e) => modifier(code, "abonnements", k, e.target.value)} />
+                    </td>
+                  ))}
+                  {PALIERS_BOOST.map(([k, l]) => (
+                    <td key={k} style={{ padding: "6px 8px", width: 100 }}>
+                      <input aria-label={`${l} ${code}`} type="number" min="0" step="any" style={champ}
+                        value={g.boosts?.[k] ?? ""} onChange={(e) => modifier(code, "boosts", k, e.target.value)} />
+                    </td>
+                  ))}
+                  <td style={{ padding: "6px 8px" }}>
+                    {code !== "MA" && (
+                      <button type="button" className={styles.btnReject} onClick={() => retirer(code)} aria-label={`Retirer la grille ${code}`}>Retirer</button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ display: "flex", gap: 8, alignItems: "flex-end", marginTop: 12, flexWrap: "wrap" }}>
+        <div>
+          <label className={styles.uiLibelle}>Code pays (ex. SN)</label>
+          <input style={{ ...champ, width: 90 }} maxLength={2} value={nouveauPays} onChange={(e) => setNouveauPays(e.target.value)} />
+        </div>
+        <div>
+          <label className={styles.uiLibelle}>Devise (ex. XOF)</label>
+          <input style={{ ...champ, width: 90 }} maxLength={3} value={nouvelleDevise} onChange={(e) => setNouvelleDevise(e.target.value)} />
+        </div>
+        <button type="button" className={styles.btnApprove} onClick={ajouter}>Ajouter un pays</button>
+      </div>
+      <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={enregistrement} onClick={enregistrer}>
+        {enregistrement ? "…" : "Enregistrer les grilles"}
+      </button>
     </div>
   );
 }

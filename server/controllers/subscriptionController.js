@@ -26,20 +26,21 @@ const encaisse = (methode) => METHODES_ENCAISSANTES.includes(String(methode || "
 import User from "../models/User.js";
 import Vehicle from "../models/Vehicle.js";
 import { getSubscriptionOffer, getBoostOffer, applyDiscountCode, redeemDiscountCodeByCode } from "../services/pricingEngine.js";
-import { deviseDuPays, formaterMontant } from "../utils/montantLocal.js";
+import { formaterMontant } from "../utils/montantLocal.js";
 import { isMalformedObjectId } from "../utils/objectId.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { deviseDesPrix } from "../utils/prixAnnonce.js";
 
 const PLAN_TIERS  = ["individuel_plus", "business", "exportateur"];
 
-// Devise du pays du partenaire (exploitant, 2026-12-03) : abonnements et mises
-// en avant y sont commandés, convertis depuis le prix officiel en DH.
-async function deviseDuPartenaire(user) {
+// Pays du partenaire (exploitant, 2026-12-03) : abonnements et mises en avant
+// y sont commandés au prix FIXE de la grille de ce pays, dans sa devise —
+// aucune conversion (pricingEngine.grilleDuPays). Sans pays : le Maroc.
+async function paysDuPartenaire(user) {
   let pays = user?.country;
   const id = user?._id || user?.id;
   if (pays === undefined && id) pays = (await User.findById(id).select("country").lean().catch(() => null))?.country;
-  return deviseDuPays(pays);
+  return String(pays || "MA").toUpperCase();
 }
 const BOOST_TIERS = ["24h", "7d", "30d", "international"];
 
@@ -67,11 +68,11 @@ export const getMySubscription = async (req, res) => {
       sub = await Subscription.create({ vendor: req.user.id, plan: "free" });
     }
     // Prix dans la devise du partenaire : { montant, devise } par palier.
-    const devise = await deviseDuPartenaire(req.user);
+    const pays = await paysDuPartenaire(req.user);
     const pricing = {};
-    for (const tier of PLAN_TIERS) pricing[tier] = await getSubscriptionOffer(tier, devise);
+    for (const tier of PLAN_TIERS) pricing[tier] = await getSubscriptionOffer(tier, pays);
     const boostPricing = {};
-    for (const tier of BOOST_TIERS) boostPricing[tier] = await getBoostOffer(tier, devise);
+    for (const tier of BOOST_TIERS) boostPricing[tier] = await getBoostOffer(tier, pays);
 
     // Le quota de mises en avant incluses est ce que le partenaire vient
     // vérifier : sans lui renvoyé ici, il ne peut pas savoir combien il lui en
@@ -116,10 +117,9 @@ export const activatePlan = async (req, res) => {
     if (!PLAN_TIERS.includes(planTier)) {
       return res.status(400).json({ message: `Palier invalide. Attendu : ${PLAN_TIERS.join(", ")}.` });
     }
-    // Prix officiel en dirhams (2026-12-02), converti dans la devise du pays
-    // du partenaire (2026-12-03) : la commande est passée, virée et
-    // rapprochée dans cette devise.
-    const offre = await getSubscriptionOffer(planTier, await deviseDuPartenaire(req.user));
+    // Prix fixe de la grille du pays du partenaire (2026-12-03), dans sa
+    // devise : la commande est passée, virée et rapprochée dans cette devise.
+    const offre = await getSubscriptionOffer(planTier, await paysDuPartenaire(req.user));
     if (!offre) return res.status(503).json({ message: "Tarification indisponible pour le moment." });
     const devise = offre.devise;
 
@@ -216,7 +216,7 @@ export const purchaseBoost = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable ou ne vous appartenant pas." });
 
     // Prix officiel en DH converti dans la devise du pays du partenaire (2026-12-03).
-    const offre = await getBoostOffer(tier, await deviseDuPartenaire(req.user));
+    const offre = await getBoostOffer(tier, await paysDuPartenaire(req.user));
     if (!offre) return res.status(503).json({ message: "Tarification indisponible pour le moment." });
     const devise = offre.devise;
 

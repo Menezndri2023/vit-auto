@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import styles from "./ImportExport.module.css";
 import { COUNTRIES_ALL, VEHICLE_TYPES } from "../data/autocomplete";
 import { useCurrency } from "../context/CurrencyContext";
+import { grilleDuPays, GRILLES_PAYS_REPLI } from "../utils/grillePays";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { ORIGINES, DESTINATIONS } from "../constants/dossierImport";
 import { useI18n } from "../context/I18nContext";
@@ -25,6 +26,7 @@ const FALLBACK_PRICING = {
   foundingPartner: { durationMonths: 12, entreprise: { import_export: 0.03 } },
   serviceFee:   { minUSD: 1, percent: 0.005, maxUSD: 25 },
   subscriptions:{ individuel_plus: { priceUSD: 9.99, priceMAD: 99 }, business: { priceUSD: 19.99, priceMAD: 199 }, exportateur: { priceUSD: 49.99, priceMAD: 499 } },
+  grillesPays: GRILLES_PAYS_REPLI,
 };
 
 // Les tableaux ci-dessous portent des CLÉS de traduction, pas du texte : la
@@ -322,11 +324,13 @@ const ImportExport = () => {
   // `t` d'abord : useDocumentMeta le lit, et lire une const déclarée plus bas
   // plante toute la page (règle vit/lecture-avant-declaration).
   const { t } = useI18n();
-  const { fmtUSD, fmtFromMAD } = useCurrency();
+  const { fmtUSD, formatLiteral, countryCode, COUNTRIES_CONFIG } = useCurrency();
   // Le parcours exportateur mène au dossier partenaire (/partner-onboarding), réservé aux partenaires
   // connectés : un visiteur y serait refoulé sans explication.
   const { user } = useAuthSession();
   const estPartenaire = user?.role === "partenaire" || user?.role === "admin";
+  // Grille fixe du pays (2026-12-03, « zéro conversion ») : compte, sinon visiteur.
+  const paysGrille = String(user?.country || countryCode || "MA").toUpperCase();
 
   // Métadonnées propres à cette page. Sans cet appel, elle hérite du titre
   // générique d'index.html — les 153 URLs du sitemap apparaissaient toutes
@@ -390,10 +394,11 @@ const ImportExport = () => {
 
   // Outils export réellement livrés, par palier — lus dans la même table que
   // /plans, pour que les deux pages ne puissent pas diverger.
+  const grille = grilleDuPays(pricing.grillesPays, paysGrille, COUNTRIES_CONFIG?.find((c) => c.code === paysGrille)?.currency);
   const PALIERS_EXPORT = [
-    { plan: "individuel_plus", nom: LIBELLE_PLAN.individuel_plus, prix: pricing.subscriptions?.individuel_plus?.priceUSD, prixMAD: pricing.subscriptions?.individuel_plus?.priceMAD, couleur: "#1e3a6e" },
-    { plan: "business",        nom: LIBELLE_PLAN.business,        prix: pricing.subscriptions?.business?.priceUSD,        prixMAD: pricing.subscriptions?.business?.priceMAD,        couleur: "#f59e0b" },
-    { plan: "exportateur",     nom: LIBELLE_PLAN.exportateur,     prix: pricing.subscriptions?.exportateur?.priceUSD,     prixMAD: pricing.subscriptions?.exportateur?.priceMAD,     couleur: "#0ea5e9" },
+    { plan: "individuel_plus", nom: LIBELLE_PLAN.individuel_plus, prix: grille?.abonnements?.individuel_plus ?? null, couleur: "#1e3a6e" },
+    { plan: "business",        nom: LIBELLE_PLAN.business,        prix: grille?.abonnements?.business ?? null,        couleur: "#f59e0b" },
+    { plan: "exportateur",     nom: LIBELLE_PLAN.exportateur,     prix: grille?.abonnements?.exportateur ?? null,     couleur: "#0ea5e9" },
     // Entreprise reste à devis manuel (pas de self-service, voir
     // PricingConfig.subscriptions) : aucun prix, et des avantages propres
     // plutôt que la table des outils, qui n'en déclare pas pour ce palier.
@@ -704,7 +709,7 @@ const ImportExport = () => {
               <div key={palier.plan} className={`${styles.subCard} ${palier.plan === "exportateur" ? styles.subHighlight : ""}`}>
                 <h4 className={styles.subName} style={{ color: palier.couleur }}>{palier.nom}</h4>
                 <div className={styles.subPrice}>
-                  {palier.prixMAD > 0 ? `${fmtFromMAD(palier.prixMAD)}${t("ie.perMonth")}` : typeof palier.prix === "number" ? `${fmtUSD(palier.prix)}${t("ie.perMonth")}` : t("ie.onQuote")}
+                  {typeof palier.prix === "number" && palier.prix > 0 ? `${formatLiteral(palier.prix, grille?.devise || "MAD")}${t("ie.perMonth")}` : t("ie.onQuote")}
                 </div>
                 <ul className={styles.subFeatures}>
                   {palier.avantages

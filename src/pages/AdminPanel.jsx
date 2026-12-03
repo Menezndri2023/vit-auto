@@ -447,15 +447,13 @@ export default function AdminPanel() {
   // Configuration métier : voir admin/hooks/useConfigurationMetier.js.
   const {
     adsConfigForm, bizConfig, bizConfigLoading, bizSaving, bizSubTab,
-    boostsForm, commissionsForm, countryConfigs, countryForm, deleteCountryConfigFn,
+    grillesForm, setGrillesForm, commissionsForm, countryConfigs, countryForm, deleteCountryConfigFn,
     deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns, discountForm, exchangeRates, syncExchangeRatesFn,
     foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig, rateForm,
     rentalOptsForm, saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
-    serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setBoostsForm,
-    setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm,
+    serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm,
     setImportFeeForm, setRateForm, setRentalOptsForm, setServiceFeeForm, setServicesForm,
-    setSubscriptionsForm, subscriptionsForm,
-  } = useConfigurationMetier({ token, headers, showToast, setConfirm });
+    } = useConfigurationMetier({ token, headers, showToast, setConfirm });
 
   // ── Recherche globale classée par entité ────────────────────────────────────
   // Bug réel corrigé (audit) : chaque type d'annonce (véhicule, chauffeur,
@@ -3447,7 +3445,8 @@ export default function AdminPanel() {
           bizConfigLoading={bizConfigLoading}
           bizSaving={bizSaving}
           bizSubTab={bizSubTab}
-          boostsForm={boostsForm}
+          grillesForm={grillesForm}
+          setGrillesForm={setGrillesForm}
           commissionsForm={commissionsForm}
           countryConfigs={countryConfigs}
           deleteCountryConfigFn={deleteCountryConfigFn}
@@ -3466,7 +3465,6 @@ export default function AdminPanel() {
           servicesForm={servicesForm}
           setAdsConfigForm={setAdsConfigForm}
           setBizSubTab={setBizSubTab}
-          setBoostsForm={setBoostsForm}
           setCommissionsForm={setCommissionsForm}
           setCountryForm={setCountryForm}
           setDiscountForm={setDiscountForm}
@@ -3477,8 +3475,6 @@ export default function AdminPanel() {
           setRentalOptsForm={setRentalOptsForm}
           setServiceFeeForm={setServiceFeeForm}
           setServicesForm={setServicesForm}
-          setSubscriptionsForm={setSubscriptionsForm}
-          subscriptionsForm={subscriptionsForm}
         />
       )}
 
@@ -4329,8 +4325,8 @@ export default function AdminPanel() {
               const stdVente    = Math.round((bizConfig?.commissions?.standard?.vente ?? 0.03) * 100);
               const fpLocation  = Math.round((fpRate?.location ?? 0.10) * 100);
               const fpVente     = Math.round((fpRate?.vente ?? 0.015) * 100);
-              // Prix officiel en DH (2026-12-03) : plus aucun montant en dollars.
-              const businessSub = bizConfig?.subscriptions?.business?.priceMAD ?? 199;
+              // Grille fixe du Maroc (2026-12-03) : prix Business en DH, sans conversion.
+              const businessSub = bizConfig?.grillesPays?.MA?.abonnements?.business ?? bizConfig?.subscriptions?.business?.priceMAD ?? 199;
               const subValue    = `${Math.round(businessSub * fpDuration).toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ")} DH et plus`;
               const waMsg = encodeURIComponent(
                 `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Programme Partenaire Fondateur* — l'étape d'intégration de tout nouveau partenaire.\n\n✅ *Vos avantages Founding Partner :*\n• Commission Location : *${fpLocation}%* (standard ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (standard ${stdVente}%)\n• Abonnement Premium *OFFERT ${fpDuration} mois* (valeur ${subValue})\n• Badge *"Founding Partner"* sur toutes vos annonces\n• Placement prioritaire dans le catalogue international\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`

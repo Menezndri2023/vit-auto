@@ -85,6 +85,26 @@ const politiqueAnnulationSchema = new mongoose.Schema({
   actif:       { type: Boolean, default: true },
 }, { _id: false });
 
+// Grille FIXE d'un pays, dans SA devise (exploitant, 2026-12-03 : « zéro
+// conversion » — DH au Maroc, € en France, FCFA en Côte d'Ivoire). Aucun prix
+// n'est déduit d'un autre par un taux de change : chaque montant est fixé par
+// VIT AUTO. null = pas de prix dans ce pays pour ce palier.
+const montantGrille = { type: Number, min: 0, default: null };
+const grillePaysSchema = new mongoose.Schema({
+  devise: { type: String, required: true, uppercase: true, trim: true, match: /^[A-Z]{3}$/ },
+  abonnements: {
+    individuel_plus: montantGrille,
+    business:        montantGrille,
+    exportateur:     montantGrille,
+  },
+  boosts: {
+    "24h":         montantGrille,
+    "7d":          montantGrille,
+    "30d":         montantGrille,
+    international: montantGrille,
+  },
+}, { _id: false });
+
 const pricingConfigSchema = new mongoose.Schema({
   key: { type: String, default: "global", unique: true },
 
@@ -191,6 +211,12 @@ const pricingConfigSchema = new mongoose.Schema({
     "30d":         { type: Number, min: 0, default: null },
     international: { type: Number, min: 0, default: null },
   },
+
+  // Grilles fixes PAR PAYS (code ISO à 2 lettres → grille dans la devise du
+  // pays) — abonnements et mises en avant (2026-12-03). Un pays sans grille
+  // prend celle d'un pays de même devise, sinon celle du Maroc (pricingEngine.grilleDuPays).
+  // Remplace subscriptions.*.priceMAD / boostsMAD et toute conversion au taux du jour.
+  grillesPays: { type: Map, of: grillePaysSchema, default: undefined },
 
   // Options de location véhicule (GPS, siège bébé, assurance, chauffeur en
   // sus) — remplace PRIX_OPTIONS en dur dans bookingController.js. Prix fixe

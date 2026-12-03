@@ -12,7 +12,7 @@ import { dispatch } from "../queue/index.js";
 import { validateDocumentDataUri } from "../utils/imageValidation.js";
 import { computeScore, computeBadge, syncUserBadge } from "./partnerCertificationController.js";
 import { getConfig, getSubscriptionOffer } from "../services/pricingEngine.js";
-import { deviseDuPays, formaterMontant } from "../utils/montantLocal.js";
+import { formaterMontant } from "../utils/montantLocal.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { decryptField } from "../utils/fieldEncryption.js";
 import { combinePaginated } from "../utils/paginateWithOrphans.js";
@@ -1651,9 +1651,9 @@ export async function generateLOI(doc, user, date, { langue = "en" } = {}) {
   const fpDuration   = config.foundingPartner.durationMonths;
   const stdLocation  = Math.round(config.commissions.standard.location * 100);
   const stdVente     = Math.round(config.commissions.standard.vente * 100);
-  // Valeur de l'abonnement offert : prix officiel en DH, converti dans la
-  // devise du pays du partenaire (2026-12-03).
-  const offreBusiness = await getSubscriptionOffer("business", await deviseDuPays(user?.country || doc.companyInfo?.country));
+  // Valeur de l'abonnement offert : prix de la grille fixe du pays du
+  // partenaire, dans sa devise, sans conversion (2026-12-03).
+  const offreBusiness = await getSubscriptionOffer("business", user?.country || doc.companyInfo?.country || "MA");
   const valeurOfferte = offreBusiness ? formaterMontant(offreBusiness.montant * fpDuration, offreBusiness.devise) : "—";
   const std          = config.commissions.standard;
   const lignesCommission = grilleFondateurIdentique(config, loiTier)
