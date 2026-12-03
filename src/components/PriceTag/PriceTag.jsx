@@ -2,11 +2,10 @@ import { useCurrency } from "../../context/CurrencyContext";
 import styles from "./PriceTag.module.css";
 import { arrondiConverti } from "../../utils/arrondiConverti";
 
-// Affiche un prix converti dans la devise active du visiteur (détectée par
-// géolocalisation IP/GPS, voir CurrencyContext) avec, en discret à côté, le
-// prix réel d'origine quand il diffère — soit le montant USD stocké
-// (Vehicle/Booking), soit la devise choisie par le partenaire (annonces
-// Import/Export via `sourceCurrency`).
+// Affiche un prix converti dans la devise du pays (voir CurrencyContext,
+// règle du 2026-12-03) avec, en discret à côté, le prix réel d'origine quand
+// le partenaire l'a saisi dans une autre devise (`enteredCurrency`, ou
+// `sourceCurrency` pour les annonces Import/Export) — jamais l'USD de stockage.
 //
 // `pinnedCurrency` (Vehicle.currency) prend le pas sur tout le reste : le
 // partenaire/admin a explicitement choisi d'afficher CETTE annonce dans une
@@ -60,8 +59,12 @@ export default function PriceTag({ amountUSD, amount, sourceCurrency, pinnedCurr
     primary = formatLiteral(arrondiConverti(amountUSD * rateFromUSD(displayCode), displayCode), displayCode);
     secondary = formatLiteral(arrondiConverti(amountUSD * rateFromUSD(devisFigee), devisFigee), devisFigee);
   } else {
-    ({ primary, secondary } = fmtDual(amountUSD));
-    if (secondary && amountUSD != null && !isNaN(amountUSD)) {
+    // Prix stocké en USD sans saisie connue : affiché dans la devise du pays,
+    // sans « réel : … $ » — l'USD n'est que l'unité de stockage, ce n'est la
+    // devise de personne (règle du 2026-12-03 : uniquement la devise du pays).
+    ({ primary } = fmtDual(amountUSD));
+    secondary = null;
+    if (displayCode !== "USD" && amountUSD != null && !isNaN(amountUSD)) {
       primary = formatLiteral(arrondiConverti(amountUSD * rateFromUSD(displayCode), displayCode), displayCode);
     }
   }

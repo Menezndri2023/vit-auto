@@ -9,7 +9,7 @@ import VitAutoLogo from "../Logo/VitAutoLogo";
 import useIsMobile from "../../hooks/useIsMobile";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS } from "../../constants/activityTypes";
 import {
-  ChevronDown, Handshake, HelpCircle, LayoutDashboard, LogIn, LogOut, Package, Plus,
+  Car, ChevronDown, Cog, Handshake, HelpCircle, LayoutDashboard, LogIn, LogOut, Package, Plus,
   Settings, Ship, ShoppingCart, UserPlus, UserRound,
 } from "lucide-react";
 import styles from "./Navbar.module.css";
@@ -46,10 +46,13 @@ const Navbar = () => {
 
   const [compteOuvert, setCompteOuvert] = useState(false);
   const [loisirsOuvert, setLoisirsOuvert] = useState(false);
+  const [achatOuvert, setAchatOuvert] = useState(false);
   const compteRef = useRef(null);
   const loisirsRef = useRef(null);
+  const achatRef = useRef(null);
   useFermetureExterieure(compteRef, compteOuvert, () => setCompteOuvert(false));
   useFermetureExterieure(loisirsRef, loisirsOuvert, () => setLoisirsOuvert(false));
+  useFermetureExterieure(achatRef, achatOuvert, () => setAchatOuvert(false));
 
   const isAdmin = user?.role === "admin";
   const isPartner = user?.role === "partenaire" || isAdmin;
@@ -69,6 +72,15 @@ const Navbar = () => {
   };
 
   const aller = (chemin) => { setCompteOuvert(false); navigate(chemin); };
+  const allerAchat = (chemin) => { setAchatOuvert(false); navigate(chemin); };
+  // Achat (règle de l'exploitant, 2026-12-03) : véhicules à vendre (vente
+  // nationale, sur demande d'essai), pièces détachées et importation.
+  const entreesAchat = [
+    { chemin: "/catalogue?mode=Acheter", icone: <Car size={24} aria-hidden="true" className={styles.achatIcone} />, label: t("nav.buyVehicles"), aide: t("nav.buyVehiclesHint") },
+    { chemin: "/catalogue?mode=Pieces", icone: <Cog size={24} aria-hidden="true" className={styles.achatIcone} />, label: t("nav.buyParts"), aide: t("nav.buyPartsHint") },
+    { chemin: "/import-export", icone: <Ship size={24} aria-hidden="true" className={styles.achatIcone} />, label: t("nav.buyImport"), aide: t("nav.buyImportHint") },
+  ];
+  const achatActif = actif("/catalogue", "Acheter") || actif("/catalogue", "Pieces") || location.pathname === "/import-export";
   const initiale = (user?.firstName || user?.email || "?").trim().charAt(0).toUpperCase();
 
   // Entrées du menu « Mon compte », selon le profil.
@@ -96,7 +108,33 @@ const Navbar = () => {
       {/* ── Navigation par intention (ordinateur) ── */}
       <ul className={styles.navLinks}>
         <li><Link to="/catalogue?mode=Louer" className={actif("/catalogue", "Louer") ? styles.active : undefined}>{t("nav.rent")}</Link></li>
-        <li><Link to="/catalogue?mode=Acheter" className={actif("/catalogue", "Acheter") ? styles.active : undefined}>{t("nav.buy")}</Link></li>
+        <li className={styles.loisirs} ref={achatRef}>
+          <button
+            type="button"
+            className={`${styles.lienBouton} ${achatOuvert || achatActif ? styles.active : ""}`}
+            onClick={() => setAchatOuvert((o) => !o)}
+            aria-expanded={achatOuvert}
+            aria-haspopup="true"
+          >
+            {t("nav.buy")} <ChevronDown size={15} aria-hidden="true" className={achatOuvert ? styles.chevronOuvert : undefined} />
+          </button>
+          {achatOuvert && (
+            <div className={`${styles.megaMenu} ${styles.menuAchat}`}>
+              <div className={styles.megaEntete}>
+                <span className={styles.megaTitre}>{t("nav.buyMenu")}</span>
+              </div>
+              <div className={styles.megaGrille}>
+                {entreesAchat.map(({ chemin, icone, label, aide }) => (
+                  <button type="button" key={chemin} className={styles.megaItem} onClick={() => allerAchat(chemin)}>
+                    {icone}
+                    <span>{label}</span>
+                    <span className={styles.megaAide}>{aide}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </li>
         <li className={styles.loisirs} ref={loisirsRef}>
           <button
             type="button"
@@ -124,7 +162,6 @@ const Navbar = () => {
             </div>
           )}
         </li>
-        <li><Link to="/catalogue?mode=Pieces" className={actif("/catalogue", "Pieces") ? styles.active : undefined}>{t("nav.parts")}</Link></li>
         <li><NavLink to="/services" className={({ isActive }) => (isActive ? styles.active : undefined)}>{t("nav.services")}</NavLink></li>
       </ul>
 

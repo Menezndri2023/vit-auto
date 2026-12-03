@@ -1,6 +1,8 @@
 import { Badge, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Globe, Pencil, Ship, Trash2, Calculator } from "lucide-react";
+import { useCurrency } from "../../../context/CurrencyContext";
+import { arrondiConverti } from "../../../utils/arrondiConverti";
 
 // Onglet « Coûts Import » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -8,12 +10,21 @@ export default function CoutsImportSection({
   costConfigs, deleteCostConfig, deleteLaneRate, importCostLoading, laneRates, loadImportCostData,
   setCostConfigForm, setLaneForm,
 }) {
+  // Montants stockés en USD, affichés dans la devise du pays de destination
+  // (règle du 2026-12-03 : la devise du pays).
+  const { COUNTRIES_CONFIG, rateFromUSD, formatLiteral } = useCurrency();
+  const montant = (usd, pays) => {
+    if (usd == null || usd === "" || isNaN(usd)) return "—";
+    const p = String(pays || "").trim().toLowerCase();
+    const devise = COUNTRIES_CONFIG.find((c) => c.code?.toLowerCase() === p || c.name?.toLowerCase() === p)?.currency || "MAD";
+    return formatLiteral(arrondiConverti(Number(usd) * rateFromUSD(devise), devise), devise);
+  };
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
         <div>
           <h2 className={styles.uiTitreSection}><Calculator size={16} aria-hidden="true" /> Coûts Import — Barèmes</h2>
-          <p className={styles.uiSousTitre}>Configure le moteur de calcul du coût total d'importation (devis instantané côté acheteur). Montants en USD.</p>
+          <p className={styles.uiSousTitre}>Configure le moteur de calcul du coût total d'importation (devis instantané côté acheteur). Montants saisis et affichés dans la devise du pays de destination.</p>
         </div>
         <BoutonActualiser onClick={loadImportCostData} />
       </div>
@@ -46,12 +57,12 @@ export default function CoutsImportSection({
                     <td style={{ fontWeight: 700 }}>{c.country}</td>
                     <td>{c.customsDutyPercent}%</td>
                     <td>{c.vatPercent}%</td>
-                    <td>${c.transitFixedFeeUSD}</td>
-                    <td>${c.redevancesFixedFeeUSD}</td>
-                    <td>${c.portFeesFixedUSD}</td>
-                    <td>${c.deliveryFixedFeeUSD}</td>
+                    <td>{montant(c.transitFixedFeeUSD, c.country)}</td>
+                    <td>{montant(c.redevancesFixedFeeUSD, c.country)}</td>
+                    <td>{montant(c.portFeesFixedUSD, c.country)}</td>
+                    <td>{montant(c.deliveryFixedFeeUSD, c.country)}</td>
                     <td>{c.insurancePercent}%</td>
-                    <td>${c.defaultSeaFreightUSD}</td>
+                    <td>{montant(c.defaultSeaFreightUSD, c.country)}</td>
                     <td><Badge label={c.active ? "Actif" : "Inactif"} color={c.active ? "#10b981" : "#94a3b8"} bg={c.active ? "#ecfdf5" : "#f1f5f9"} /></td>
                     <td>
                       <div className={styles.actionBtns}>
@@ -88,8 +99,8 @@ export default function CoutsImportSection({
                   <tr key={l._id} className={styles.tr}>
                     <td>{l.sourceCountry}</td>
                     <td>{l.destCountry}</td>
-                    <td>${l.seaFreightUSD}</td>
-                    <td>${l.inlandTransportUSD}</td>
+                    <td>{montant(l.seaFreightUSD, l.destCountry)}</td>
+                    <td>{montant(l.inlandTransportUSD, l.destCountry)}</td>
                     <td>{l.carrier || "—"}</td>
                     <td>{l.estimatedDelayDays ? `${l.estimatedDelayDays} j` : "—"}</td>
                     <td><Badge label={l.active ? "Actif" : "Inactif"} color={l.active ? "#10b981" : "#94a3b8"} bg={l.active ? "#ecfdf5" : "#f1f5f9"} /></td>

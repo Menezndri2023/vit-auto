@@ -46,7 +46,7 @@ async function demandeEssai({ paysVehicule, paysClient }) {
   return res;
 }
 
-describe("Essai refusé sur un véhicule à l'import", () => {
+describe("Essai réservé à la vente nationale", () => {
   it("un client marocain ne peut pas demander l'essai d'un véhicule en Chine", async () => {
     const res = await demandeEssai({ paysVehicule: "CN", paysClient: "MA" });
 
@@ -69,12 +69,16 @@ describe("Essai refusé sur un véhicule à l'import", () => {
     expect(res.body?.code).not.toBe("IMPORT_VEHICLE_NO_TEST_DRIVE");
   });
 
-  it("un véhicule au Maroc reste essayable par un client ivoirien", async () => {
-    // Le Maroc et la Côte d'Ivoire sont des marchés de DESTINATION, pas des
-    // origines d'import : un déplacement y est plausible, contrairement à la
-    // Chine ou au Japon.
+  it("un véhicule au Maroc n'est pas essayable par un client ivoirien : seule la vente nationale est en essai", async () => {
+    // Règle de l'exploitant (2026-12-03) : hors de son pays, le client achète
+    // par importation, quel que soit le pays du véhicule.
     const res = await demandeEssai({ paysVehicule: "MA", paysClient: "CI" });
-    expect(res.body?.code).not.toBe("IMPORT_VEHICLE_NO_TEST_DRIVE");
+    expect(res.body?.code).toBe("IMPORT_VEHICLE_NO_TEST_DRIVE");
+  });
+
+  it("un véhicule en France n'est pas essayable par un client marocain", async () => {
+    const res = await demandeEssai({ paysVehicule: "FR", paysClient: "MA" });
+    expect(res.body?.code).toBe("IMPORT_VEHICLE_NO_TEST_DRIVE");
   });
 
   it("la règle vaut pour toutes les origines d'import, pas seulement la Chine", async () => {

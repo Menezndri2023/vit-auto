@@ -31,10 +31,9 @@ import { resolveCommissionRate, computeServiceFee, fraisServiceAuReglement, vers
 import { modalitesPourReservation } from "../services/payment/modalites.js";
 import { proposerRemboursement } from "../services/payment/annulation.js";
 import { priceRentalOptions } from "../services/rentalOptions.js";
-import { resolveOriginCode } from "../constants/importOrigins.js";
 import { isWeatherDependent } from "../constants/activityTypes.js";
 import { convertAmount } from "../services/currencyEngine.js";
-import { termesEnDirhams } from "../utils/contratEnDirhams.js";
+import { termesEnDeviseLocale, deviseLocaleAnnonce } from "../utils/contratEnDeviseLocale.js";
 import { issueServiceInvoice } from "./serviceInvoiceController.js";
 import { recordPartnerPayout } from "../utils/commissionLedger.js";
 import { refusSiSuspendu, attribuerClient } from "../services/controle/controleCommercial.js";
@@ -666,13 +665,18 @@ export const createBooking = async (req, res) => {
       // toute annonce future venue d'une origine d'import est couverte. Un
       // véhicule situé dans le pays du client reste essayable — c'est la
       // distance qui rend l'essai absurde, pas la nationalité du véhicule.
+      //
+      // Règle de l'exploitant (2026-12-03) : « seule la vente NATIONALE est en
+      // demande d'essai » — tout véhicule situé hors du pays du client
+      // s'achète par importation, quel que soit ce pays (plus seulement les
+      // origines d'import Chine, Japon…).
       if (type === "essai") {
-        const origineImport = resolveOriginCode(vehicle.country);
-        const paysClient = req.user?.country || null;
-        if (origineImport && paysClient && vehicle.country !== paysClient) {
+        const paysVehicule = vehicle.country ? String(vehicle.country).toUpperCase() : null;
+        const paysClient = req.user?.country ? String(req.user.country).toUpperCase() : null;
+        if (paysVehicule && paysClient && paysVehicule !== paysClient) {
           return res.status(400).json({
             code: "IMPORT_VEHICLE_NO_TEST_DRIVE",
-            message: "Ce véhicule se trouve à l'étranger : il s'achète à l'import, il ne se visite pas. Demandez plutôt une estimation du coût rendu dans votre pays.",
+            message: "Ce véhicule se trouve dans un autre pays : il s'achète à l'import, il ne se visite pas. Demandez plutôt une estimation du coût rendu dans votre pays.",
           });
         }
       }
@@ -2035,8 +2039,8 @@ export async function ensureBookingContract(booking, vendorUser = null) {
   try {
     const veh = booking.vehicle;
       const ci  = booking.clientInfo;
-      // Montants figés en dirhams au taux du jour (utils/contratEnDirhams.js).
-      const enDH = await termesEnDirhams({
+      // Montants figés dans la devise du pays de l'annonce, au taux du jour (utils/contratEnDeviseLocale.js).
+      const enDH = await termesEnDeviseLocale({
           startDate:        booking.location?.startDate,
           endDate:          booking.location?.endDate,
           days:             booking.location?.days,
@@ -2056,7 +2060,7 @@ export async function ensureBookingContract(booking, vendorUser = null) {
           dureeLeasing:     booking.leasing?.duree         ?? 0,
           tauxInteret:      booking.leasing?.tauxInteret   ?? 0,
           totalLeasing:     booking.leasing?.totalLeasing  ?? 0,
-        }, booking.devise || "USD");
+        }, { deviseCible: await deviseLocaleAnnonce(veh), deviseSource: booking.devise || "USD" });
       const contract = await Contract.create({
         booking: booking._id,
         type:    booking.type,

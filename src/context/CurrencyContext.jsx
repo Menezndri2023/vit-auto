@@ -19,6 +19,7 @@ const FALLBACK_CURRENCIES = [
 const FALLBACK_COUNTRIES = [
   { code: "MA", name: "Maroc",         flag: "🇲🇦", currency: "MAD", locale: "fr-MA" },
   { code: "CI", name: "Côte d'Ivoire", flag: "🇨🇮", currency: "XOF", locale: "fr-CI" },
+  { code: "FR", name: "France",        flag: "🇫🇷", currency: "EUR", locale: "fr-FR" },
 ];
 
 // Valeur spéciale (pas un vrai code pays ISO) pour "toutes les annonces, tous
@@ -45,24 +46,36 @@ export function formaterMontant(montant, locale) {
 // Moyens de paiement en ligne (miroir de server/services/payment/gateway.js).
 const METHODES_EN_LIGNE = ["card", "orange_money", "wave", "mtn", "moov"];
 
+// Devise choisie au sélecteur, ou null. Lu une fois au montage.
+function lireDeviseChoisie() {
+  try {
+    if (localStorage.getItem("vit_currency_regle") !== "pays") {
+      localStorage.removeItem("vit_currency");
+      localStorage.removeItem("vit_currency_manual");
+      localStorage.setItem("vit_currency_regle", "pays");
+      return null;
+    }
+    return localStorage.getItem("vit_currency_manual") === "true" ? (localStorage.getItem("vit_currency") || null) : null;
+  } catch { return null; }
+}
+
 export function CurrencyProvider({ children }) {
   const { user } = useAuth();
-  const saved = localStorage.getItem("vit_currency");
-  // Devise d'affichage — décision de l'exploitant (2026-12-02) : « VIT AUTO,
-  // plateforme marocaine avant tout, a sa devise en MAD par défaut », pour
-  // TOUS les visiteurs, quel que soit leur pays. La géolocalisation continue
-  // de choisir les CONTENUS montrés (pays du catalogue), plus la devise.
-  // Seul un choix explicite dans le sélecteur de devise (CurrencySelector,
-  // voir setCurrency) change la devise, et il est mémorisé sur ce navigateur.
-  // Une valeur `vit_currency` sans le drapeau « manuel » vient de l'ancienne
-  // détection automatique (EUR pour un visiteur de France…) : ignorée.
-  const isManualChoice = localStorage.getItem("vit_currency_manual") === "true";
-  const [currencyCode, setCurrencyState] = useState((isManualChoice && saved) || "MAD");
+  // Devise d'affichage — décision de l'exploitant (2026-12-03) : « la devise
+  // doit être celle du pays : Maroc dirham, Côte d'Ivoire CFA, France euro ».
+  // Elle suit le pays dont le visiteur voit les offres (voir `paysDevise`
+  // plus bas) ; le dirham reste le repli (le Maroc d'abord). Seul un choix
+  // explicite au sélecteur (CurrencySelector, voir setCurrency) l'emporte,
+  // mémorisé sur ce navigateur.
+  // Les choix faits sous l'ancienne règle (« MAD pour tous », 02/12) ou par
+  // l'ancienne détection automatique sont oubliés une fois : sinon un
+  // visiteur de France ayant touché au sélecteur resterait en dirhams.
+  const [deviseChoisie, setCurrencyState] = useState(lireDeviseChoisie);
   // Vrai dès que le visiteur a choisi sa devise au sélecteur : son choix
   // l'emporte alors sur la devise figée d'une annonce (voir fmtPinned).
-  const [choixManuel, setChoixManuel] = useState(isManualChoice && !!saved);
+  const choixManuel = !!deviseChoisie;
   const [detectedCountry, setDetectedCountry] = useState(null);
-  const [detecting, setDetecting] = useState(!saved);
+  const [detecting, setDetecting] = useState(true);
 
   // ── Référentiels devises/pays, chargés une fois au montage ────────────────
   const [currencies, setCurrencies] = useState(FALLBACK_CURRENCIES);
@@ -201,6 +214,20 @@ export function CurrencyProvider({ children }) {
   // Pays du visiteur montré en international faute d'offre locale (bandeau).
   const repliInternationalDe = sansOffreLocale ? paysVisiteur : null;
 
+  // Pays dont la devise s'affiche : celui des offres montrées ; en sélection
+  // internationale, celui du visiteur (un visiteur du Sénégal voit des FCFA) ;
+  // un partenaire voit la devise de SON pays (ses tarifs, ses revenus) ;
+  // l'administration, le dirham.
+  const paysDevise = user?.role === "admin" ? PAYS_NATIONAL
+    : user?.role === "partenaire" && user?.country ? String(user.country).toUpperCase()
+    : (catalogCountry && catalogCountry !== COUNTRY_INTERNATIONAL ? catalogCountry : paysVisiteur) || PAYS_NATIONAL;
+  const deviseLocale = COUNTRY_TO_CURRENCY[paysDevise] || "MAD";
+  // Devise de SAISIE d'un montant : celle du pays (un partenaire de France
+  // saisit en euros, un client de Côte d'Ivoire en FCFA), jamais un choix
+  // d'affichage fait au sélecteur.
+  const deviseSaisie = deviseLocale;
+  const currencyCode = deviseChoisie || deviseLocale;
+
   // Auto-détection pays → devise si aucun choix manuel. Priorité au endpoint
   // serveur (geoip-lite, base locale hors ligne, fiable et sans dépendance
   // réseau tierce) — l'ancienne approche 100% côté client (fetch direct vers
@@ -210,7 +237,7 @@ export function CurrencyProvider({ children }) {
   // de l'Ouest (marché principal). Gardé uniquement en second repli.
   useEffect(() => {
     // Le pays est détecté à CHAQUE chargement (il décide des contenus
-    // montrés) ; seul un choix de devise explicite (isManualChoice) est
+    // montrés et la devise) ; seul un choix de devise explicite (deviseChoisie) est
     // préservé — voir applyCountry.
     let cancelled = false;
 
@@ -291,17 +318,30 @@ export function CurrencyProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [countriesConfig]);
 
-  const currentCurrency = CURRENCIES.find((c) => c.code === currencyCode) || CURRENCIES[0];
+  const currentCurrency = CURRENCIES.find((c) => c.code === currencyCode)
+    || CURRENCIES.find((c) => c.code === "MAD") || CURRENCIES[0];
 
   const setCurrency = useCallback((code) => {
-    setCurrencyState(code);
-    setChoixManuel(true);
-    // Choix explicite du visiteur (sélecteur de devise) : mémorisé.
+    // Choisir la devise de son pays = revenir à la règle automatique (la
+    // devise suivra ensuite le pays) ; une autre devise est mémorisée.
+    const auto = code === deviseLocale;
+    setCurrencyState(auto ? null : code);
     try {
-      localStorage.setItem("vit_currency", code);
-      localStorage.setItem("vit_currency_manual", "true");
+      if (auto) {
+        localStorage.removeItem("vit_currency");
+        localStorage.removeItem("vit_currency_manual");
+      } else {
+        localStorage.setItem("vit_currency", code);
+        localStorage.setItem("vit_currency_manual", "true");
+      }
     } catch { /* navigation privée : le choix vaut pour la visite */ }
-  }, []);
+  }, [deviseLocale]);
+
+  // Symbole d'une devise (« DH », « FCFA », « € »), pour les libellés.
+  const symboleDe = useCallback(
+    (code) => currencies.find((c) => c.code === code)?.symbol || code,
+    [currencies]
+  );
 
   // Formate un montant déjà en USD — formateur canonique pour toute nouvelle
   // donnée (PricingConfig, et progressivement Vehicle/Booking après migration).
@@ -454,6 +494,9 @@ export function CurrencyProvider({ children }) {
       value={{
         currencyCode,
         choixManuel,
+        deviseLocale,
+        deviseSaisie,
+        symboleDe,
         currentCurrency,
         currency: currentCurrency,
         setCurrency,

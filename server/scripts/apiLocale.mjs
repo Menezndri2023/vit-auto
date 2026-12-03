@@ -195,8 +195,10 @@ async function semer(uri) {
       profilePhoto: PHOTOS[i % 2], images: [PHOTOS[i % 2]], cv: null, description: "Chauffeur de démonstration pour la vérification locale." });
   }
 
+  // Client marocain (numéro +212) : seule la vente NATIONALE est en demande
+  // d'essai (2026-12-03) — la garde demande l'essai d'une vente au Maroc.
   await createUser({ role: "client", email: "client@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true, phone: "+212600000200",
-    password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), firstName: "Client", lastName: "Démo", country: "CI", kycStatus: "VERIFIE",
+    password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), firstName: "Client", lastName: "Démo", country: "MA", kycStatus: "VERIFIE",
     identity: { type: "cni", number: "CI-DEMO-1", status: "pending", submittedAt: new Date(), frontImage: PHOTOS[0], selfie: PHOTOS[1] } });
 
   // Compte jamais vérifié : la garde y fait une vraie analyse OCR du KYC (les

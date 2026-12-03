@@ -50,7 +50,7 @@ export default function ContratsSection({
                       correspond plus à la pièce signée. */}
                   <td style={{ fontSize: ".8rem", whiteSpace: "nowrap" }}>
                     {ct.terms?.totalXOF != null
-                      ? `${Number(ct.terms.totalXOF).toLocaleString("fr-FR")} ${(ct.currency || "USD") === "MAD" ? "DH" : (ct.currency || "USD")}`
+                      ? `${Number(ct.terms.totalXOF).toLocaleString("fr-FR")} ${({ MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" })[ct.currency] || ct.currency || "USD"}`
                       : "—"}
                   </td>
                   <td style={{ fontSize: ".8rem", whiteSpace: "nowrap" }}>

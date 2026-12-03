@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import ChampMontant from "../components/ChampMontant/ChampMontant";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { VitAutoMark } from "../components/Logo/VitAutoLogo";
 import { useAuth } from "../context/AuthContext";
@@ -126,7 +127,14 @@ const ENTETES_ONGLETS = {
 
 export default function AdminPanel() {
   const { user, isAuthenticated, token, logout } = useAuth();
-  const { COUNTRIES_CONFIG, fmtUSD } = useCurrency();
+  const { COUNTRIES_CONFIG, fmtUSD, symboleDe } = useCurrency();
+  // Devise d'un pays saisi en toutes lettres (« Maroc ») ou par son code
+  // (« MA ») : barèmes d'import saisis dans la devise du pays de destination
+  // (règle du 2026-12-03), le dirham à défaut.
+  const deviseDuPays = (pays) => {
+    const p = String(pays || "").trim().toLowerCase();
+    return COUNTRIES_CONFIG.find((c) => c.code?.toLowerCase() === p || c.name?.toLowerCase() === p)?.currency || "MAD";
+  };
   const { on: onSocket } = useSocket();
   const navigate = useNavigate();
 
@@ -3714,18 +3722,28 @@ export default function AdminPanel() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               {[
                 ["customsDutyPercent", "Droits de douane (%)"], ["vatPercent", "TVA (%)"],
-                ["transitFixedFeeUSD", "Transit fixe ($)"], ["redevancesFixedFeeUSD", "Redevances fixes ($)"],
-                ["portFeesFixedUSD", "Frais portuaires ($)"], ["deliveryFixedFeeUSD", "Livraison finale ($)"],
-                ["insurancePercent", "Assurance (%)"], ["defaultSeaFreightUSD", "Fret maritime défaut ($)"],
+                ["transitFixedFeeUSD", "Transit fixe ({devise})"], ["redevancesFixedFeeUSD", "Redevances fixes ({devise})"],
+                ["portFeesFixedUSD", "Frais portuaires ({devise})"], ["deliveryFixedFeeUSD", "Livraison finale ({devise})"],
+                ["insurancePercent", "Assurance (%)"], ["defaultSeaFreightUSD", "Fret maritime défaut ({devise})"],
                 ["ageSurchargeThresholdYears", "Seuil d'âge surtaxe (ans)"], ["ageSurchargePercent", "Surtaxe véhicule ancien (%)"],
-              ].map(([key, label]) => (
-                <div key={key}>
-                  <label className={styles.uiLibelle}>{label}</label>
-                  <input type="number" value={costConfigForm[key]}
-                    onChange={(e) => setCostConfigForm((p) => ({ ...p, [key]: e.target.value }))}
-                    style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
-                </div>
-              ))}
+              ].map(([key, label]) => {
+                // Montants (clé en …USD) : saisis dans la devise du pays de
+                // destination, stockés en USD comme avant.
+                const devise = deviseDuPays(costConfigForm.country);
+                const style = { width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" };
+                return (
+                  <div key={key}>
+                    <label className={styles.uiLibelle}>{label.replace("{devise}", symboleDe(devise))}</label>
+                    {key.endsWith("USD") ? (
+                      <ChampMontant devise={devise} valeurUSD={costConfigForm[key] ?? ""}
+                        onChangeUSD={(v) => setCostConfigForm((p) => ({ ...p, [key]: v }))} style={style} />
+                    ) : (
+                      <input type="number" value={costConfigForm[key]}
+                        onChange={(e) => setCostConfigForm((p) => ({ ...p, [key]: e.target.value }))} style={style} />
+                    )}
+                  </div>
+                );
+              })}
             </div>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".85rem", marginBottom: 14 }}>
               <input type="checkbox" checked={costConfigForm.active} onChange={(e) => setCostConfigForm((p) => ({ ...p, active: e.target.checked }))} />
@@ -3762,15 +3780,15 @@ export default function AdminPanel() {
             </div>
             <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
               <div style={{ flex: 1 }}>
-                <label className={styles.uiLibelle}>Fret maritime ($) *</label>
-                <input type="number" value={laneForm.seaFreightUSD}
-                  onChange={(e) => setLaneForm((p) => ({ ...p, seaFreightUSD: e.target.value }))}
+                <label className={styles.uiLibelle}>Fret maritime ({symboleDe(deviseDuPays(laneForm.destCountry))}) *</label>
+                <ChampMontant devise={deviseDuPays(laneForm.destCountry)} valeurUSD={laneForm.seaFreightUSD ?? ""}
+                  onChangeUSD={(v) => setLaneForm((p) => ({ ...p, seaFreightUSD: v }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
               </div>
               <div style={{ flex: 1 }}>
-                <label className={styles.uiLibelle}>Transport intérieur ($)</label>
-                <input type="number" value={laneForm.inlandTransportUSD}
-                  onChange={(e) => setLaneForm((p) => ({ ...p, inlandTransportUSD: e.target.value }))}
+                <label className={styles.uiLibelle}>Transport intérieur ({symboleDe(deviseDuPays(laneForm.destCountry))})</label>
+                <ChampMontant devise={deviseDuPays(laneForm.destCountry)} valeurUSD={laneForm.inlandTransportUSD ?? ""}
+                  onChangeUSD={(v) => setLaneForm((p) => ({ ...p, inlandTransportUSD: v }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
               </div>
             </div>

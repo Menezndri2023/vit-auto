@@ -12,7 +12,8 @@ import OptionsDossierClient from "./MesImportationsOptions";
 // AUTO. Le client voit ici où en est son véhicule, étape par étape.
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—");
-const fmtMontant = (n, devise = "USD") => (n == null ? "—" : `${Number(n).toLocaleString("fr-FR")} ${devise}`);
+const SYMBOLES = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" };
+const fmtMontant = (n, devise = "USD") => (n == null ? "—" : `${Number(n).toLocaleString("fr-FR")} ${SYMBOLES[devise] || devise}`);
 
 function useApi() {
   const { token } = useAuth();

@@ -115,7 +115,7 @@ export default function ConditionsPartenaires() {
         <p>Chaque annonce publiée doit respecter les règles suivantes :</p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li>Photos réelles et récentes du véhicule (minimum 3 photos)</Li>
-          <Li>Prix clairement affiché en Dirhams (DH) ou en devise locale selon le pays</Li>
+          <Li>Prix clairement affiché dans la devise du pays (dirham au Maroc, euro en France, franc CFA en Côte d'Ivoire…)</Li>
           <Li>Description honnête de l'état du véhicule (kilométrage, options, défauts éventuels)</Li>
           <Li>Conditions spéciales (âge minimum du conducteur, caution demandée) clairement indiquées</Li>
         </ul>
@@ -139,7 +139,7 @@ export default function ConditionsPartenaires() {
           <Li><strong>Assurance :</strong> commission négociée directement avec le partenaire assureur (généralement 5–15 %)</Li>
           <Li><strong>Crédit / Leasing :</strong> commission négociée avec la banque ou le courtier (généralement 1–3 % du montant financé)</Li>
           <Li><strong>Frais de service client :</strong> aucun à ce jour (suspendus depuis le 30 octobre 2026)</Li>
-          <Li><strong>Livraison GPS :</strong> 15 DH de base + 3 DH/km, calculée dynamiquement, à la charge du client</Li>
+          <Li><strong>Livraison GPS :</strong> forfait de base + tarif au kilomètre, fixés par pays dans sa devise, calculée dynamiquement, à la charge du client</Li>
         </ul>
         <p style={{ marginTop: 12 }}>
           Une même transaction ne porte qu'un seul taux : les commissions ne se cumulent pas. Le taux applicable

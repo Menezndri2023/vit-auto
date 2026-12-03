@@ -14,7 +14,6 @@ import logger from "../utils/logger.js";
 import { getConfig, resolveCommissionRate } from "./pricingEngine.js";
 import { convertAmount } from "./currencyEngine.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
-import { resolveOriginCode } from "../constants/importOrigins.js";
 import { prochainNumero, formatReference } from "../utils/sequence.js";
 import {
   canTransition, getWorkflow, SALE_LEAD_LABELS, TEST_DRIVE_OUTCOMES, COMMERCIAL_OUTCOMES, FOLLOW_UP_RESPONSES,
@@ -202,9 +201,11 @@ export async function createLead({ vehicleId, user = null, body = {}, source = "
   // Un véhicule à l'étranger s'achète à l'import, il ne se visite pas —
   // même règle que bookingController (IMPORT_VEHICLE_NO_TEST_DRIVE).
   const clientCountry = (user?.country || clean(body.country, 2) || null)?.toUpperCase() || null;
-  const origineImport = resolveOriginCode(vehicle.country);
-  if (requestType === "test_drive" && origineImport && clientCountry && vehicle.country !== clientCountry) {
-    throw new LeadError(400, "Ce véhicule se trouve à l'étranger : il s'achète à l'import, il ne se visite pas.", "IMPORT_VEHICLE_NO_TEST_DRIVE");
+  // Seule la vente NATIONALE est en demande d'essai (règle de l'exploitant,
+  // 2026-12-03) : un véhicule hors du pays du client s'achète par importation.
+  const paysVehicule = vehicle.country ? String(vehicle.country).toUpperCase() : null;
+  if (requestType === "test_drive" && paysVehicule && clientCountry && paysVehicule !== clientCountry) {
+    throw new LeadError(400, "Ce véhicule se trouve dans un autre pays : il s'achète à l'import, il ne se visite pas.", "IMPORT_VEHICLE_NO_TEST_DRIVE");
   }
 
   // Doublon : même téléphone, même véhicule, dossier encore ouvert → on rend

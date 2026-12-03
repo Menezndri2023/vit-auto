@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { HandCoins, Percent, Globe, Plus, Trash2 } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 import { api } from "../../../utils/apiClient";
+import ChampMontant from "../../../components/ChampMontant/ChampMontant";
 
 const SERVICES = [["location", "Location"], ["chauffeur", "Chauffeur"], ["activite", "Activités"], ["piece", "Pièces"]];
 const ECHEANCES = [["avant_debut", "Avant le début"], ["au_debut", "Au début"], ["a_la_fin", "À la fin"]];
@@ -105,7 +106,7 @@ export default function PaiementConfigSection({ bizConfig, bizSaving, savePricin
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                   <label style={lib}>Acompte min. (%)<input type="number" min="1" max="100" value={b.acompteMinPct} onChange={(e) => setBorne(s, "acompteMinPct", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
                   <label style={lib}>Acompte max. (%)<input type="number" min="1" max="100" value={b.acompteMaxPct} onChange={(e) => setBorne(s, "acompteMaxPct", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
-                  <label style={lib}>Montant min. (USD)<input type="number" min="0" step="0.01" value={b.acompteMinUSD} onChange={(e) => setBorne(s, "acompteMinUSD", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
+                  <label style={lib}>Montant min. (DH)<ChampMontant devise="MAD" valeurUSD={b.acompteMinUSD ?? ""} onChangeUSD={(v) => setBorne(s, "acompteMinUSD", v)} style={{ ...champ, width: "100%" }} /></label>
                   <label style={lib}>Solde : jours avant début (max.)<input type="number" min="0" step="1" value={b.joursAvantDebutMax} onChange={(e) => setBorne(s, "joursAvantDebutMax", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
                 </div>
                 <div style={{ ...lib, marginTop: 8 }}>Moments autorisés pour le solde</div>

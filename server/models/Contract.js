@@ -19,7 +19,7 @@ const contractSchema = new mongoose.Schema({
   // contrats historiques migrés (valeurs converties, jamais réinterprétées).
   currency: { type: String, default: "USD" },
   // Taux appliqué quand les montants USD de la réservation ont été figés en
-  // dirhams à la création (utils/contratEnDirhams.js, 2026-12-02).
+  // devise du pays de l'annonce à la création (utils/contratEnDeviseLocale.js, 2026-12-03).
   tauxChange: {
     de:     { type: String },
     vers:   { type: String },

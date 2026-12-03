@@ -1,5 +1,5 @@
 import Ico from "../components/Icone/Ico";
-import ChampMontantDH from "../components/ChampMontantDH/ChampMontantDH";
+import ChampMontant, { SymboleDevise } from "../components/ChampMontant/ChampMontant";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -1701,7 +1701,7 @@ const VendorSubmit = () => {
                   <label>Conditions de location particulières — optionnel</label>
                   <textarea name="conditionsLocation" value={vehicle.conditionsLocation}
                     onChange={handleVehChange} rows={3}
-                    placeholder="Ex : kilométrage inclus 200km/jour, pénalité retard 500 DH/heure, plein d'essence requis au retour..." />
+                    placeholder="Ex : kilométrage inclus 200km/jour, pénalité de retard à l'heure, plein d'essence requis au retour..." />
                 </div>
               </>}
 
@@ -1742,21 +1742,21 @@ const VendorSubmit = () => {
                   {leasing.disponible && (
                     <>
                       <div className={styles.field}>
-                        <label>Apport initial (DH)</label>
+                        <label>Apport initial (<SymboleDevise />)</label>
                         <div className={styles.inputAffix}>
-                          <ChampMontantDH valeurUSD={leasing.apportInitial} aria-label="Apport initial (DH)"
+                          <ChampMontant valeurUSD={leasing.apportInitial} aria-label="Apport initial ({devise})"
                             onChangeUSD={(v) => setLeasing(p => ({ ...p, apportInitial: v }))}
                             placeholder="Ex : 20000" />
-                          <span>DH</span>
+                          <span><SymboleDevise /></span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Mensualité (DH/mois)</label>
+                        <label>Mensualité (<SymboleDevise />/mois)</label>
                         <div className={styles.inputAffix}>
-                          <ChampMontantDH valeurUSD={leasing.mensualite} aria-label="Mensualité (DH/mois)"
+                          <ChampMontant valeurUSD={leasing.mensualite} aria-label="Mensualité ({devise}/mois)"
                             onChangeUSD={(v) => setLeasing(p => ({ ...p, mensualite: v }))}
                             placeholder="Ex : 3500" />
-                          <span>DH/mois</span>
+                          <span><SymboleDevise />/mois</span>
                         </div>
                       </div>
                       <div className={styles.field}>
@@ -1814,21 +1814,21 @@ const VendorSubmit = () => {
                   {credit.disponible && (
                     <>
                       <div className={styles.field}>
-                        <label>Apport initial (DH)</label>
+                        <label>Apport initial (<SymboleDevise />)</label>
                         <div className={styles.inputAffix}>
-                          <ChampMontantDH valeurUSD={credit.apportInitial} aria-label="Apport initial (DH)"
+                          <ChampMontant valeurUSD={credit.apportInitial} aria-label="Apport initial ({devise})"
                             onChangeUSD={(v) => setCredit(p => ({ ...p, apportInitial: v }))}
                             placeholder="Ex : 20000" />
-                          <span>DH</span>
+                          <span><SymboleDevise /></span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Mensualité (DH/mois)</label>
+                        <label>Mensualité (<SymboleDevise />/mois)</label>
                         <div className={styles.inputAffix}>
-                          <ChampMontantDH valeurUSD={credit.mensualite} aria-label="Mensualité (DH/mois)"
+                          <ChampMontant valeurUSD={credit.mensualite} aria-label="Mensualité ({devise}/mois)"
                             onChangeUSD={(v) => setCredit(p => ({ ...p, mensualite: v }))}
                             placeholder="Ex : 3500" />
-                          <span>DH/mois</span>
+                          <span><SymboleDevise />/mois</span>
                         </div>
                       </div>
                       <div className={styles.field}>

@@ -1,5 +1,5 @@
 import Ico from "../Icone/Ico";
-import ChampMontantDH from "../ChampMontantDH/ChampMontantDH";
+import ChampMontant from "../ChampMontant/ChampMontant";
 import { useEffect, useState } from "react";
 import { api } from "../../utils/apiClient";
 import { useToast } from "../../context/ToastContext";
@@ -389,12 +389,12 @@ const PartnerBusinessManager = () => {
                         </option>
                       ))}
                     </select>
-                    <ChampMontantDH
+                    <ChampMontant
                       style={{ maxWidth: 140 }}
                       valeurUSD={saisie.pricePerDay}
                       onChangeUSD={(v) => setOpt("pricePerDay", v)}
-                      placeholder="Prix (DH)"
-                      aria-label="Prix de l'option (DH)"
+                      placeholder="Prix ({devise})"
+                      aria-label="Prix de l'option ({devise})"
                       disabled={saisie.offered === "0"}
                     />
                     <select value={saisie.unit || o.unit} onChange={(e) => setOpt("unit", e.target.value)} disabled={saisie.offered === "0"}>

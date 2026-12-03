@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
+import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
@@ -264,7 +265,8 @@ export default function VehicleDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const vehiclesCtx = useVehicles();
-  const { fmt, catalogCountry } = useCurrency();
+  const { fmt, countryCode } = useCurrency();
+  const { user } = useAuth();
   const { t } = useI18n();
   const { addItem, isInCart } = useCart();
   const { success, error: toastError } = useToast();
@@ -414,14 +416,15 @@ export default function VehicleDetails() {
   // rendez-vous d'essai pour une voiture à Shanghai. Le client prenait
   // rendez-vous, le partenaire recevait une demande impossible à honorer.
   //
-  // La règle porte sur le PAYS et non sur ces neuf annonces : toute annonce
-  // future venue d'un pays d'origine d'import est couverte sans nouvelle
-  // intervention. Un véhicule situé dans le pays du visiteur reste essayable —
-  // c'est la distance qui rend l'essai absurde, pas la nationalité du véhicule.
-  // Le serveur applique la même règle (bookingController), seule autorité.
+  // Règle de l'exploitant (2026-12-03) : « seule la vente NATIONALE est en
+  // demande d'essai ». Un véhicule à vendre situé hors du pays du client
+  // (pays du compte, sinon pays détecté) s'achète par importation, quel que
+  // soit ce pays. Le serveur applique la même règle (salesLeadService,
+  // bookingController), seule autorité.
   const origineImport = resolveImportOrigin(vehicle.country);
-  const estAImporter = isSale && !!origineImport
-    && !!catalogCountry && vehicle.country !== catalogCountry;
+  const paysClient = String(user?.country || countryCode || "").toUpperCase();
+  const paysVehicule = String(vehicle.country || "").toUpperCase();
+  const estAImporter = isSale && !!paysVehicule && !!paysClient && paysVehicule !== paysClient;
   const priceAmountUSD = isSale ? (vehicle.buyPrice || vehicle.priceForSale) : vehicle.pricePerDay;
   const priceSuffix = isSale ? "" : ` ${t("vd.perDay")}`;
 

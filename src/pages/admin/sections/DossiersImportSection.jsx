@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { fmtDate } from "../shared.jsx";
+import { useCurrency } from "../../../context/CurrencyContext";
 import { ETAPES, libelleEtape, nomPays, DESTINATIONS, ORIGINES, STATUTS_DOCUMENT, STATUTS_PACK } from "../../../constants/dossierImport";
 import css from "./DossiersImportSection.module.css";
 import { OptionsDossierAdmin } from "./OptionsDossierAdmin.jsx";
@@ -25,6 +26,7 @@ function Detail({ id, headers, moi, onFermer, onChange }) {
   const [etape, setEtape] = useState({ code: "", note: "", visible: true });
   const [note, setNote] = useState("");
   const [lignes, setLignes] = useState([]);
+  const { COUNTRIES_CONFIG } = useCurrency();
   const [prestataires, setPrestataires] = useState([]);
   const [choixPresta, setChoixPresta] = useState("");
 
@@ -49,6 +51,14 @@ function Detail({ id, headers, moi, onFermer, onChange }) {
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!d) return <div className={css.panneau}><p>{erreur || "Chargement…"}</p></div>;
+
+  // Devise du devis : celle du pays de destination (règle du 2026-12-03) tant
+  // que le devis est vide ; une fois des montants enregistrés, leur devise ne
+  // change plus (changer la devise réinterpréterait les montants).
+  const devisVide = !(d.devis?.lignes || []).length;
+  const paysDest = String(d.destination?.pays || "").trim().toLowerCase();
+  const deviseDest = COUNTRIES_CONFIG.find((c) => c.code?.toLowerCase() === paysDest || c.name?.toLowerCase() === paysDest)?.currency || "MAD";
+  const deviseDevis = devisVide ? deviseDest : (d.devis?.devise || "USD");
 
   const modifier = (corps) => appel(`/api/dossiers-import/${id}`, { method: "PATCH", body: JSON.stringify(corps) });
   const champ = (chemin, valeur) => {
@@ -164,13 +174,13 @@ function Detail({ id, headers, moi, onFermer, onChange }) {
         {lignes.map((l, i) => (
           <div key={i} className={css.ligneForm}>
             <input value={l.libelle} onChange={(e) => setLignes(lignes.map((x, j) => (j === i ? { ...x, libelle: e.target.value } : x)))} placeholder="Libellé (véhicule, fret, douane…)" aria-label="Libellé" />
-            <input type="number" inputMode="decimal" value={l.montant} onChange={(e) => setLignes(lignes.map((x, j) => (j === i ? { ...x, montant: e.target.value } : x)))} placeholder="Montant USD" aria-label="Montant" className={css.montant} />
+            <input type="number" inputMode="decimal" value={l.montant} onChange={(e) => setLignes(lignes.map((x, j) => (j === i ? { ...x, montant: e.target.value } : x)))} placeholder={`Montant (${deviseDevis})`} aria-label={`Montant (${deviseDevis})`} className={css.montant} />
             <button type="button" className={css.btnSec} onClick={() => setLignes(lignes.filter((_, j) => j !== i))} aria-label="Retirer la ligne">✕</button>
           </div>
         ))}
         <div className={css.actions}>
           <button type="button" className={css.btnSec} onClick={() => setLignes([...lignes, { libelle: "", montant: "" }])}>+ Ligne</button>
-          <button type="button" className={css.btn} disabled={occupe} onClick={() => modifier({ devis: { lignes: [...lignes, ...(d.devis?.lignes || []).filter((l) => l.cle)] } })}>Enregistrer le devis</button>
+          <button type="button" className={css.btn} disabled={occupe} onClick={() => modifier({ devis: { lignes: [...lignes, ...(d.devis?.lignes || []).filter((l) => l.cle)], devise: deviseDevis } })}>Enregistrer le devis</button>
           <span className={css.muted}>Total : {d.devis?.total ?? "—"} {d.devis?.devise}</span>
         </div>
         <p className={css.muted}>Pour l'envoyer au client, passez le dossier à l'étape « Devis envoyé ».</p>

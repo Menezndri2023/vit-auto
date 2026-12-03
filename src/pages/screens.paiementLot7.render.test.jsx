@@ -22,7 +22,9 @@ describe("Paiement, lot 7 — rendu", () => {
 
   it("configuration admin : rien de prérempli ; l'envoi transmet les valeurs saisies, vides comprises", () => {
     const save = vi.fn();
-    render(<PaiementConfigSection bizConfig={CONFIG_VIDE} bizSaving={null} savePricingSection={save} />);
+    // Contextes complets : le montant minimal se saisit en dirhams (ChampMontant).
+    simulerApi();
+    renderPage(<PaiementConfigSection bizConfig={CONFIG_VIDE} bizSaving={null} savePricingSection={save} />);
     expect(screen.getByText(/Aucun modèle : toute annulation/)).toBeTruthy();
     const casesAcompte = screen.getByRole("checkbox", { name: /Autoriser les partenaires à demander un acompte/ });
     expect(casesAcompte.checked).toBe(false);

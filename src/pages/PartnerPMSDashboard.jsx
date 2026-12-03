@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { useCurrency } from "../context/CurrencyContext";
 import { AlertTriangle, BarChart3, Building2, Car, CheckCircle2, ClipboardList, CreditCard, Crown, Eye, FilePen, FileText, Globe, Handshake, House, Landmark, Link2, Lock, MapPin, Medal, Menu, MessageCircle, MousePointerClick, Package, PenLine, Plus, Rocket, Save, ScrollText, Search, Send, ShieldCheck, Star, Store, Target, Trash2, TrendingUp, Trophy, Upload, UserRound, XCircle, Zap, LifeBuoy, Hourglass } from "lucide-react";
 import styles from "./PartnerPMSDashboard.module.css";
 import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
@@ -19,7 +20,8 @@ const API = (path, token, opts = {}) =>
 
 const fmtNum = (n) => Number(n || 0).toLocaleString("fr-FR");
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
-const fmtMoney = (n, c = "USD") => `${fmtNum(n)} ${c === "MAD" ? "DH" : c}`;
+const SYMBOLES = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" };
+const fmtMoney = (n, c = "USD") => `${fmtNum(n)} ${SYMBOLES[c] || c}`;
 
 // ── Statut badges ─────────────────────────────────────────────────────────────
 const LEAD_STATUS = {
@@ -209,13 +211,15 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
   // non une section masquée.
   const outils = useOutils();
   const crmFerme = outils.ferme("crmLeadsDevis");
+  // Budget d'un prospect dans la devise du pays du partenaire (2026-12-03).
+  const { deviseSaisie, symboleDe } = useCurrency();
   const [leads, setLeads]     = useState([]);
   const [total, setTotal]     = useState(0);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("");
   const [selected, setSelected] = useState(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ buyer: {}, vehicle: {}, budget: { currency: "MAD" }, status: "nouveau", urgency: "moyen", source: "website", businessId: "" });
+  const [form, setForm] = useState({ buyer: {}, vehicle: {}, budget: { currency: deviseSaisie }, status: "nouveau", urgency: "moyen", source: "website", businessId: "" });
   const [saving, setSaving]   = useState(false);
   const [followUpNote, setFollowUpNote] = useState("");
   // Bug réel corrigé (audit) : ce composant n'envoyait jamais `page`/`limit` —
@@ -253,7 +257,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
       const r = await API("/leads", token, { method: "POST", body: JSON.stringify(form) });
       if (!r.ok) throw new Error((await r.json()).message);
       setShowForm(false);
-      setForm({ buyer: {}, vehicle: {}, budget: { currency: "MAD" }, status: "nouveau", urgency: "moyen", source: "website" });
+      setForm({ buyer: {}, vehicle: {}, budget: { currency: deviseSaisie }, status: "nouveau", urgency: "moyen", source: "website" });
       showToast("Lead créé avec succès", "success");
       load();
     } catch (e) { showToast(e.message, "error"); }
@@ -261,7 +265,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
   };
 
   const openNewLeadForm = () => {
-    setForm({ buyer: {}, vehicle: {}, budget: { currency: "MAD" }, status: "nouveau", urgency: "moyen", source: "website", businessId: businessId || "" });
+    setForm({ buyer: {}, vehicle: {}, budget: { currency: deviseSaisie }, status: "nouveau", urgency: "moyen", source: "website", businessId: businessId || "" });
     setShowForm(true);
   };
 
@@ -504,8 +508,8 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 
               <p className={styles.fieldGroupLabel}>Budget & Priorité</p>
               <div className={styles.formGrid3}>
-                <label>Budget min (DH)<input type="number" value={form.budget.min || ""} onChange={(e) => setF("budget.min", e.target.value)} /></label>
-                <label>Budget max (DH)<input type="number" value={form.budget.max || ""} onChange={(e) => setF("budget.max", e.target.value)} /></label>
+                <label>Budget min ({symboleDe(form.budget.currency || deviseSaisie)})<input type="number" value={form.budget.min || ""} onChange={(e) => setF("budget.min", e.target.value)} /></label>
+                <label>Budget max ({symboleDe(form.budget.currency || deviseSaisie)})<input type="number" value={form.budget.max || ""} onChange={(e) => setF("budget.max", e.target.value)} /></label>
                 <label>
                   Urgence
                   <select value={form.urgency} onChange={(e) => setF("urgency", e.target.value)}>

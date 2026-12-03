@@ -10,24 +10,50 @@ const DEVISES = { currencies: [
   { code: "EUR", symbol: "€", name: "Euro", rateFromUSD: 0.9 },
   { code: "AED", symbol: "AED", name: "Dirham émirati", rateFromUSD: 3.67 },
   { code: "MAD", symbol: "DH", name: "Dirham marocain", rateFromUSD: 10 },
+  { code: "XOF", symbol: "FCFA", name: "Franc CFA", rateFromUSD: 600 },
 ] };
+const sansEspaces = () => document.body.textContent.replace(/\s/g, "");
 
-// Décision de l'exploitant (2026-12-02) : MAD par défaut pour tous les
-// visiteurs, quel que soit le pays détecté ; seul le sélecteur change la devise.
-describe("Devise d'affichage : MAD par défaut, sélecteur mémorisé", () => {
+// Décision de l'exploitant (2026-12-03) : « la devise doit être celle du
+// pays : Maroc dirham, Côte d'Ivoire CFA, France euro » ; le sélecteur reste,
+// un choix explicite l'emporte.
+describe("Devise d'affichage : celle du pays, sélecteur mémorisé", () => {
   beforeEach(() => { localStorage.clear(); });
 
-  it("un visiteur détecté en France voit les prix en dirhams", async () => {
+  it("un visiteur détecté en France voit les prix en euros, sans rappel en dollars", async () => {
     simulerApi({ routes: { "/api/pricing/currencies": DEVISES, "/api/geo/my-country": { country: "FR" } } });
     renderPage(<PriceTag amountUSD={30} />);
-    await waitFor(() => expect(document.body.textContent.replace(/\s/g, "")).toMatch(/^300DH/));
+    await waitFor(() => expect(sansEspaces()).toMatch(/^27,00€$/));
   });
 
-  it("une ancienne devise détectée automatiquement (EUR, sans choix manuel) est ignorée", async () => {
-    localStorage.setItem("vit_currency", "EUR");
-    simulerApi({ routes: { "/api/pricing/currencies": DEVISES } });
+  it("un visiteur détecté en Côte d'Ivoire voit les prix en FCFA", async () => {
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES, "/api/geo/my-country": { country: "CI" } } });
     renderPage(<PriceTag amountUSD={30} />);
-    await waitFor(() => expect(document.body.textContent.replace(/\s/g, "")).toMatch(/^300DH/));
+    await waitFor(() => expect(sansEspaces()).toMatch(/^18[\s.]?000FCFA$/));
+  });
+
+  it("un visiteur au Maroc, ou dont le pays reste inconnu, voit des dirhams", async () => {
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES, "/api/geo/my-country": { country: "MA" } } });
+    renderPage(<PriceTag amountUSD={30} />);
+    await waitFor(() => expect(sansEspaces()).toMatch(/^300DH$/));
+  });
+
+  it("un choix fait sous l'ancienne règle (MAD pour tous) est oublié une fois", async () => {
+    localStorage.setItem("vit_currency", "MAD");
+    localStorage.setItem("vit_currency_manual", "true");
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES, "/api/geo/my-country": { country: "FR" } } });
+    renderPage(<PriceTag amountUSD={30} />);
+    await waitFor(() => expect(sansEspaces()).toMatch(/^27,00€$/));
+    expect(localStorage.getItem("vit_currency_manual")).toBeNull();
+  });
+
+  it("choisir la devise de son pays revient à la règle automatique (rien de mémorisé)", async () => {
+    simulerApi({ routes: { "/api/pricing/currencies": DEVISES, "/api/geo/my-country": { country: "MA" } } });
+    renderPage(<><CurrencySelector /><PriceTag amountUSD={30} /></>);
+    await waitFor(() => expect(sansEspaces()).toMatch(/300DH/));
+    fireEvent.click(await screen.findByRole("button", { name: /MAD/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Dirham marocain/ }));
+    expect(localStorage.getItem("vit_currency_manual")).toBeNull();
   });
 
   it("choisir l'euro au sélecteur convertit les prix et le choix est mémorisé", async () => {
@@ -50,6 +76,6 @@ describe("Devise d'affichage : MAD par défaut, sélecteur mémorisé", () => {
   });
 
   it("ordre du menu : dirham en tête, puis EUR, USD, puis les autres", () => {
-    expect(ordonnerDevises(DEVISES.currencies).map((c) => c.code)).toEqual(["MAD", "EUR", "USD", "AED"]);
+    expect(ordonnerDevises(DEVISES.currencies).map((c) => c.code)).toEqual(["MAD", "EUR", "USD", "XOF", "AED"]);
   });
 });

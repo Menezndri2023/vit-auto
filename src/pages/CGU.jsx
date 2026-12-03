@@ -107,7 +107,7 @@ export default function CGU() {
       <Art n="5" title="Système de livraison géolocalisée 🚚">
         <p>
           VIT AUTO propose une <strong>livraison à domicile calculée automatiquement</strong> par algorithme GPS (Haversine).
-          Les frais sont : <strong>15 DH de base + 3 DH/km</strong> de distance réelle entre le partenaire et le client.
+          Les frais sont : <strong>un forfait de base + un tarif au kilomètre</strong> de distance réelle entre le partenaire et le client, fixés pour chaque pays dans sa devise et affichés avant validation.
         </p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li>Le client partage sa position GPS (avec consentement) lors de la réservation</Li>
@@ -127,7 +127,7 @@ export default function CGU() {
           <Li><strong>Chauffeur :</strong> 10 % du montant de la course</Li>
           <Li><strong>Activités et loisirs :</strong> 10 % du montant de la réservation</Li>
           <Li><strong>Frais de service :</strong> aucun à ce jour (suspendus)</Li>
-          <Li><strong>Livraison GPS :</strong> 15 DH de base + 3 DH/km, calculée dynamiquement, à la charge du client</Li>
+          <Li><strong>Livraison GPS :</strong> forfait de base + tarif au kilomètre, fixés par pays dans sa devise, calculée dynamiquement, à la charge du client</Li>
           <Li><strong>Assurance / Crédit / Leasing :</strong> commissions négociées avec les partenaires concernés</Li>
         </ul>
       </Art>

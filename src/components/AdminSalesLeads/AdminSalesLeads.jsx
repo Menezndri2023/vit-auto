@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useCurrency } from "../../context/CurrencyContext";
+import ChampMontant from "../ChampMontant/ChampMontant";
 import { useToast } from "../../context/ToastContext";
 import {
   SALE_LEAD_LABELS, SALE_LEAD_COLORS, SLOT_LABELS, HISTORY_LABELS, fmtLeadDate, fmtResponseTime,
@@ -128,8 +129,9 @@ export default function AdminSalesLeads() {
         <input placeholder="Ville" value={filters.city} onChange={setF("city")} />
         <input type="date" value={filters.from} onChange={setF("from")} title="Du" />
         <input type="date" value={filters.to} onChange={setF("to")} title="Au" />
-        <input type="number" placeholder="Prix min (USD)" value={filters.minPrice} onChange={setF("minPrice")} />
-        <input type="number" placeholder="Prix max (USD)" value={filters.maxPrice} onChange={setF("maxPrice")} />
+        {/* Saisis en dirhams, envoyés en USD (unité du prix stocké). */}
+        <ChampMontant devise="MAD" placeholder="Prix min (DH)" aria-label="Prix min (DH)" valeurUSD={filters.minPrice} onChangeUSD={(v) => setFilters((f) => ({ ...f, minPrice: v }))} />
+        <ChampMontant devise="MAD" placeholder="Prix max (DH)" aria-label="Prix max (DH)" valeurUSD={filters.maxPrice} onChangeUSD={(v) => setFilters((f) => ({ ...f, maxPrice: v }))} />
       </div>
 
       <div className={styles.split}>

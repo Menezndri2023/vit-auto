@@ -1,5 +1,5 @@
 import Ico from "../components/Icone/Ico";
-import ChampMontantDH from "../components/ChampMontantDH/ChampMontantDH";
+import ChampMontant from "../components/ChampMontant/ChampMontant";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -42,7 +42,7 @@ const CATEGORY_META = {
     desc: "Faites dédouaner votre véhicule à l'import ou à l'export.",
     fields: [
       { key: "country",         label: "Pays de dédouanement",             type: "text", placeholder: "Côte d'Ivoire" },
-      { key: "vehicleValueUSD", label: "Valeur déclarée du véhicule (DH)", type: "number", placeholder: "150000" },
+      { key: "vehicleValueUSD", label: "Valeur déclarée du véhicule ({devise})", type: "number", placeholder: "150000" },
     ],
   },
   immatriculation: {
@@ -63,7 +63,7 @@ const CATEGORY_META = {
     icon: "🏦", title: "Financement",
     desc: "Demandez une solution de financement personnalisée pour votre achat.",
     fields: [
-      { key: "amountUSD",      label: "Montant à financer (DH)", type: "number", placeholder: "100000" },
+      { key: "amountUSD",      label: "Montant à financer ({devise})", type: "number", placeholder: "100000" },
       { key: "durationMonths", label: "Durée souhaitée (mois)",    type: "number", placeholder: "36" },
     ],
   },
@@ -95,7 +95,7 @@ export default function ServiceRequest() {
   const { category } = useParams();
   const meta = CATEGORY_META[category];
   const { isAuthenticated, token } = useAuth();
-  const { fmtUSD } = useCurrency();
+  const { fmtUSD, deviseSaisie, symboleDe } = useCurrency();
   const navigate = useNavigate();
 
   const emptyDetails = useMemo(() => Object.fromEntries((meta?.fields || []).map((f) => [f.key, f.type === "select" ? f.options[0][0] : ""])), [meta]);
@@ -189,14 +189,14 @@ export default function ServiceRequest() {
 
           {meta.fields.map((f) => (
             <div key={f.key}>
-              <label>{f.label}</label>
+              <label>{f.label.replace("{devise}", symboleDe(deviseSaisie))}</label>
               {f.type === "select" ? (
                 <select value={details[f.key] ?? ""} onChange={(e) => setDetails((p) => ({ ...p, [f.key]: e.target.value }))}>
                   {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               ) : f.key.endsWith("USD") ? (
-                // Saisi en dirhams, envoyé en USD comme avant (2026-12-02).
-                <ChampMontantDH
+                // Saisi dans la devise du pays, envoyé en USD comme avant.
+                <ChampMontant
                   placeholder={f.placeholder}
                   valeurUSD={details[f.key] ?? ""}
                   onChangeUSD={(v) => setDetails((p) => ({ ...p, [f.key]: v }))}

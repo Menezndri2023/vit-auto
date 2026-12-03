@@ -10,7 +10,8 @@ import styles from "./MesImportations.module.css";
 // demande l'inspection indépendante, l'assurance du transport et un
 // financement ; VIT AUTO instruit et répond dans le même dossier.
 
-const fmt = (n, devise = "USD") => (n == null ? "—" : `${Number(n).toLocaleString("fr-FR")} ${devise}`);
+const SYMBOLES = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" };
+const fmt = (n, devise = "USD") => (n == null ? "—" : `${Number(n).toLocaleString("fr-FR")} ${SYMBOLES[devise] || devise}`);
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "");
 const champ = { display: "block", width: "100%", minHeight: 44, borderRadius: 10, border: "1px solid #cbd5e1", padding: "0 10px", fontSize: 16, boxSizing: "border-box" };
 

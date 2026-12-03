@@ -1,7 +1,7 @@
 import logger from "../utils/logger.js";
 import mongoose from "mongoose";
 import Contract from "../models/Contract.js";
-import { termesEnDirhams } from "../utils/contratEnDirhams.js";
+import { termesEnDeviseLocale, deviseLocaleAnnonce } from "../utils/contratEnDeviseLocale.js";
 import Booking from "../models/Booking.js";
 import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
@@ -38,8 +38,8 @@ export const createContract = async (req, res) => {
     const veh = booking.vehicle;
     const ci  = booking.clientInfo;
 
-    // Montants figés en dirhams au taux du jour (utils/contratEnDirhams.js).
-    const enDH = await termesEnDirhams({
+    // Montants figés dans la devise du pays de l'annonce, au taux du jour (utils/contratEnDeviseLocale.js).
+    const enDH = await termesEnDeviseLocale({
         startDate:      booking.location?.startDate,
         endDate:        booking.location?.endDate,
         days:           booking.location?.days,
@@ -60,7 +60,7 @@ export const createContract = async (req, res) => {
         dureeLeasing:  booking.leasing?.duree ?? 0,
         tauxInteret:   booking.leasing?.tauxInteret ?? 0,
         totalLeasing:  booking.leasing?.totalLeasing ?? 0,
-      }, "USD");
+      }, { deviseCible: await deviseLocaleAnnonce(veh), deviseSource: "USD" });
     const contract = await Contract.create({
       booking:  booking._id,
       type:     booking.type,

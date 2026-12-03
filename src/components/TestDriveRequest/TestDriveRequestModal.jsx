@@ -2,6 +2,7 @@ import Ico from "../Icone/Ico";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useCurrency } from "../../context/CurrencyContext";
 import styles from "./TestDriveRequestModal.module.css";
 
 // Formulaire « Demander un essai » / « Être rappelé » — un seul écran, mobile
@@ -21,6 +22,7 @@ function todayISO() {
 
 export default function TestDriveRequestModal({ open, vehicle, mode = "test_drive", onClose }) {
   const { user, isAuthenticated, authFetch } = useAuth();
+  const { countryCode } = useCurrency();
   const isCallback = mode === "callback";
   const [form, setForm] = useState({
     firstName: "", lastName: "", phone: "", whatsapp: "", sameWhatsapp: true, city: "",
@@ -86,6 +88,9 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
           customSlot: form.slot === "custom" ? form.customSlot : undefined,
           message: form.message, financing: form.financing, multipleVehicles: form.multipleVehicles, urgent: form.urgent,
           consent: form.consent, website: form.website, language: "fr",
+          // Pays du client (compte, sinon détecté) : seule la vente nationale
+          // est en essai, le serveur le vérifie.
+          country: user?.country || countryCode || undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));

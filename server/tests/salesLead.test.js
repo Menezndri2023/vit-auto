@@ -75,6 +75,14 @@ describe("Demande d'essai — création, qualification, transmission", () => {
     const { vehicle: abroad } = await setup({ country: "AE" });
     r = await createViaController(abroad, { country: "CI" });
     expect(r.statusCode).toBe(400); expect(r.body.code).toBe("IMPORT_VEHICLE_NO_TEST_DRIVE");
+
+    // Seule la vente nationale est en essai (2026-12-03) : un véhicule au
+    // Maroc pour un client ivoirien s'achète aussi par importation.
+    const { vehicle: auMaroc } = await setup({ country: "MA" });
+    r = await createViaController(auMaroc, { country: "CI" });
+    expect(r.statusCode).toBe(400); expect(r.body.code).toBe("IMPORT_VEHICLE_NO_TEST_DRIVE");
+    r = await createViaController(auMaroc, { country: "MA", phone: "+212600000999" });
+    expect(r.statusCode).toBe(201);
   });
 
   it("transmission directe (défaut, 2026-09-14) : un niveau 2 ou 3 part chez le vendeur à l'instant, les admins informés", async () => {

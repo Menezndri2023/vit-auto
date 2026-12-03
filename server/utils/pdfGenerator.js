@@ -101,7 +101,7 @@ function bandeau(doc, { hauteur = 30, couleur = NAVY, taille = 12, gauche = "", 
 // pas dessiner — « 12 500 » sortait « 12 /500 ». Espace ordinaire à la place.
 function fmtAmount(n, currency = "USD") {
   return n != null && n !== 0
-    ? `${Number(n).toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ")} ${currency === "MAD" ? "DH" : currency}`
+    ? `${Number(n).toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ")} ${({ MAD: "DH", XOF: "FCFA", XAF: "FCFA" })[currency] || currency}`
     : "—";
 }
 

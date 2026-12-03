@@ -6,10 +6,14 @@ import styles from "./ContractPage.module.css";
 import { COMPANY, COMPANY_ADDRESS } from "../constants/company";
 
 // Montants dans la devise DU CONTRAT : « MAD » depuis le 2026-12-02 (montants
-// figés en dirhams à la création, voir server/utils/contratEnDirhams.js),
+// figés dans la devise du pays de l'annonce à la création, voir
+// server/utils/contratEnDeviseLocale.js),
 // « USD » pour les contrats antérieurs — jamais une étiquette écrite en dur.
+const SYMBOLES = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€", USD: "$" };
+const NOMS = { MAD: "dirhams", XOF: "francs CFA", XAF: "francs CFA", EUR: "euros", USD: "dollars US" };
+const symbole = (devise) => SYMBOLES[devise] || devise || "USD";
 const fmtMontant = (n, devise) => n != null && n !== 0
-  ? `${Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${devise === "MAD" ? "DH" : (devise || "USD")}`
+  ? `${Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${symbole(devise || "USD")}`
   : null;
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : "—";
 
@@ -278,7 +282,7 @@ export default function ContractPage() {
           )}
           {tc?.taux && (
             <p style={{ fontSize: ".78rem", color: "#64748b", margin: "10px 0 0" }}>
-              Montants en dirhams, figés le {fmtDate(contract.createdAt)} au taux de 1 USD = {Number(tc.taux).toLocaleString("fr-FR", { maximumFractionDigits: 4 })} DH{tc.source ? ` — ${tc.source}` : ""}.
+              Montants en {NOMS[tc.vers] || tc.vers}, figés le {fmtDate(contract.createdAt)} au taux de 1 USD = {Number(tc.taux).toLocaleString("fr-FR", { maximumFractionDigits: 4 })} {symbole(tc.vers)}{tc.source ? ` — ${tc.source}` : ""}.
             </p>
           )}
         </section>

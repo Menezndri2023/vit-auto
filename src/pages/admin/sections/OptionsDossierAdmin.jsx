@@ -73,7 +73,7 @@ export function OptionsDossierAdmin({ d, id, appel, occupe, prestataires }) {
         {ass.numeroPolice && <p>Police n° <strong>{ass.numeroPolice}</strong></p>}
         {["demandee", "proposee"].includes(ass.statut) && (
           <div className={css.ligneForm}>
-            <input type="number" inputMode="decimal" value={proposition.prime} onChange={(e) => setProposition({ ...proposition, prime: e.target.value })} placeholder="Prime (USD)" aria-label="Prime" className={css.montant} />
+            <input type="number" inputMode="decimal" value={proposition.prime} onChange={(e) => setProposition({ ...proposition, prime: e.target.value })} placeholder={`Prime (${ass.devise || "USD"})`} aria-label={`Prime (${ass.devise || "USD"})`} className={css.montant} />
             <input value={proposition.assureur} onChange={(e) => setProposition({ ...proposition, assureur: e.target.value })} placeholder="Assureur" aria-label="Assureur" />
             <button type="button" className={css.btn} disabled={occupe || !proposition.prime} onClick={() => patch("assurance", { statut: "proposee", ...proposition })}>Proposer au client</button>
           </div>
