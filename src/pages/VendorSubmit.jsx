@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import ChampMontantDH from "../components/ChampMontantDH/ChampMontantDH";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -43,7 +44,7 @@ const VendorSubmit = () => {
   const [refus, setRefus] = useState(null);
   const { success, error } = useToast();
   const { addVehicle, drivers } = useVehicles();
-  const { CURRENCIES, rateFromUSD, COUNTRIES_CONFIG, currentCurrency } = useCurrency();
+  const { CURRENCIES, rateFromUSD, COUNTRIES_CONFIG, currentCurrency, fmtUSD } = useCurrency();
   const navigate = useNavigate();
   // Un partenaire du seul secteur activités & loisirs ne publie ni véhicule
   // ni chauffeur (précision de l'exploitant, 2026-09-14) : l'assistant
@@ -1057,7 +1058,7 @@ const VendorSubmit = () => {
                 <h3>Location de véhicule</h3>
                 <p>Mettez votre véhicule en location à la journée. Définissez vos tarifs et conditions.</p>
                 <ul className={styles.adTypeList}>
-                  <li>✓ Tarif à la journée (USD)</li>
+                  <li>✓ Tarif à la journée</li>
                   <li>✓ Caution paramétrable</li>
                   <li>✓ Conditions d'âge & permis</li>
                 </ul>
@@ -1700,7 +1701,7 @@ const VendorSubmit = () => {
                   <label>Conditions de location particulières — optionnel</label>
                   <textarea name="conditionsLocation" value={vehicle.conditionsLocation}
                     onChange={handleVehChange} rows={3}
-                    placeholder="Ex : kilométrage inclus 200km/jour, pénalité retard 5000 USD/heure, plein d'essence requis au retour..." />
+                    placeholder="Ex : kilométrage inclus 200km/jour, pénalité retard 500 DH/heure, plein d'essence requis au retour..." />
                 </div>
               </>}
 
@@ -1741,21 +1742,21 @@ const VendorSubmit = () => {
                   {leasing.disponible && (
                     <>
                       <div className={styles.field}>
-                        <label>Apport initial (USD)</label>
+                        <label>Apport initial (DH)</label>
                         <div className={styles.inputAffix}>
-                          <input type="number" value={leasing.apportInitial} min="0"
-                            onChange={(e) => setLeasing(p => ({ ...p, apportInitial: e.target.value }))}
-                            placeholder="Ex : 2000000" />
-                          <span>USD</span>
+                          <ChampMontantDH valeurUSD={leasing.apportInitial} aria-label="Apport initial (DH)"
+                            onChangeUSD={(v) => setLeasing(p => ({ ...p, apportInitial: v }))}
+                            placeholder="Ex : 20000" />
+                          <span>DH</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Mensualité (USD/mois)</label>
+                        <label>Mensualité (DH/mois)</label>
                         <div className={styles.inputAffix}>
-                          <input type="number" value={leasing.mensualite} min="0"
-                            onChange={(e) => setLeasing(p => ({ ...p, mensualite: e.target.value }))}
-                            placeholder="Ex : 350000" />
-                          <span>USD/mois</span>
+                          <ChampMontantDH valeurUSD={leasing.mensualite} aria-label="Mensualité (DH/mois)"
+                            onChangeUSD={(v) => setLeasing(p => ({ ...p, mensualite: v }))}
+                            placeholder="Ex : 3500" />
+                          <span>DH/mois</span>
                         </div>
                       </div>
                       <div className={styles.field}>
@@ -1787,12 +1788,12 @@ const VendorSubmit = () => {
                       </div>
                       {leasing.mensualite > 0 && (
                         <div className={`${styles.pricePreview} ${styles.colSpan2}`} style={{ marginTop: 0 }}>
-                          <div className={styles.priceItem}><span>Apport initial</span><strong>{fmt(leasing.apportInitial || 0)}</strong></div>
-                          <div className={styles.priceItem}><span>Mensualité</span><strong>{fmt(leasing.mensualite)} / mois</strong></div>
+                          <div className={styles.priceItem}><span>Apport initial</span><strong>{fmtUSD(leasing.apportInitial || 0)}</strong></div>
+                          <div className={styles.priceItem}><span>Mensualité</span><strong>{fmtUSD(leasing.mensualite)} / mois</strong></div>
                           <div className={styles.priceItem}><span>Durée</span><strong>{leasing.duree} mois</strong></div>
                           <div className={styles.priceItem}><span>Total estimé</span>
                             <strong style={{ color: "#1e3a6e" }}>
-                              {fmt(Number(leasing.apportInitial || 0) + Number(leasing.mensualite) * Number(leasing.duree))}
+                              {fmtUSD(Number(leasing.apportInitial || 0) + Number(leasing.mensualite) * Number(leasing.duree))}
                             </strong>
                           </div>
                         </div>
@@ -1813,21 +1814,21 @@ const VendorSubmit = () => {
                   {credit.disponible && (
                     <>
                       <div className={styles.field}>
-                        <label>Apport initial (USD)</label>
+                        <label>Apport initial (DH)</label>
                         <div className={styles.inputAffix}>
-                          <input type="number" value={credit.apportInitial} min="0"
-                            onChange={(e) => setCredit(p => ({ ...p, apportInitial: e.target.value }))}
-                            placeholder="Ex : 2000000" />
-                          <span>USD</span>
+                          <ChampMontantDH valeurUSD={credit.apportInitial} aria-label="Apport initial (DH)"
+                            onChangeUSD={(v) => setCredit(p => ({ ...p, apportInitial: v }))}
+                            placeholder="Ex : 20000" />
+                          <span>DH</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Mensualité (USD/mois)</label>
+                        <label>Mensualité (DH/mois)</label>
                         <div className={styles.inputAffix}>
-                          <input type="number" value={credit.mensualite} min="0"
-                            onChange={(e) => setCredit(p => ({ ...p, mensualite: e.target.value }))}
-                            placeholder="Ex : 350000" />
-                          <span>USD/mois</span>
+                          <ChampMontantDH valeurUSD={credit.mensualite} aria-label="Mensualité (DH/mois)"
+                            onChangeUSD={(v) => setCredit(p => ({ ...p, mensualite: v }))}
+                            placeholder="Ex : 3500" />
+                          <span>DH/mois</span>
                         </div>
                       </div>
                       <div className={styles.field}>
@@ -1859,12 +1860,12 @@ const VendorSubmit = () => {
                       </div>
                       {credit.mensualite > 0 && (
                         <div className={`${styles.pricePreview} ${styles.colSpan2}`} style={{ marginTop: 0 }}>
-                          <div className={styles.priceItem}><span>Apport initial</span><strong>{fmt(credit.apportInitial || 0)}</strong></div>
-                          <div className={styles.priceItem}><span>Mensualité</span><strong>{fmt(credit.mensualite)} / mois</strong></div>
+                          <div className={styles.priceItem}><span>Apport initial</span><strong>{fmtUSD(credit.apportInitial || 0)}</strong></div>
+                          <div className={styles.priceItem}><span>Mensualité</span><strong>{fmtUSD(credit.mensualite)} / mois</strong></div>
                           <div className={styles.priceItem}><span>Durée</span><strong>{credit.duree} mois</strong></div>
                           <div className={styles.priceItem}><span>Total estimé</span>
                             <strong style={{ color: "#1e3a6e" }}>
-                              {fmt(Number(credit.apportInitial || 0) + Number(credit.mensualite) * Number(credit.duree))}
+                              {fmtUSD(Number(credit.apportInitial || 0) + Number(credit.mensualite) * Number(credit.duree))}
                             </strong>
                           </div>
                         </div>

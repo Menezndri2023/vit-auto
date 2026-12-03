@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import ChampMontantDH from "../components/ChampMontantDH/ChampMontantDH";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -41,7 +42,7 @@ const CATEGORY_META = {
     desc: "Faites dédouaner votre véhicule à l'import ou à l'export.",
     fields: [
       { key: "country",         label: "Pays de dédouanement",             type: "text", placeholder: "Côte d'Ivoire" },
-      { key: "vehicleValueUSD", label: "Valeur déclarée du véhicule (USD)", type: "number", placeholder: "15000" },
+      { key: "vehicleValueUSD", label: "Valeur déclarée du véhicule (DH)", type: "number", placeholder: "150000" },
     ],
   },
   immatriculation: {
@@ -62,7 +63,7 @@ const CATEGORY_META = {
     icon: "🏦", title: "Financement",
     desc: "Demandez une solution de financement personnalisée pour votre achat.",
     fields: [
-      { key: "amountUSD",      label: "Montant à financer (USD)", type: "number", placeholder: "10000" },
+      { key: "amountUSD",      label: "Montant à financer (DH)", type: "number", placeholder: "100000" },
       { key: "durationMonths", label: "Durée souhaitée (mois)",    type: "number", placeholder: "36" },
     ],
   },
@@ -126,7 +127,7 @@ export default function ServiceRequest() {
     return (
       <div className={styles.page}>
         <div className={styles.header}>
-          <h1>{meta?.title || "Service"} — indisponible</h1>
+          <h1>Service indisponible</h1>
           <p>Ce service n'est pas proposé pour le moment : il exige un prestataire agréé, qui n'est pas encore en place.</p>
           <p>Retournez à la <Link to="/services">liste des services</Link>.</p>
         </div>
@@ -193,6 +194,13 @@ export default function ServiceRequest() {
                 <select value={details[f.key] ?? ""} onChange={(e) => setDetails((p) => ({ ...p, [f.key]: e.target.value }))}>
                   {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
+              ) : f.key.endsWith("USD") ? (
+                // Saisi en dirhams, envoyé en USD comme avant (2026-12-02).
+                <ChampMontantDH
+                  placeholder={f.placeholder}
+                  valeurUSD={details[f.key] ?? ""}
+                  onChangeUSD={(v) => setDetails((p) => ({ ...p, [f.key]: v }))}
+                />
               ) : (
                 <input
                   type={f.type}

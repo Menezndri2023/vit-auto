@@ -1,5 +1,6 @@
 // Extrait d'AdminPanel.jsx (découpe par onglet, 2026-09-12) — logique inchangée.
 import styles from "../../AdminPanel.module.css";
+import { useCurrency } from "../../../context/CurrencyContext";
 import { Badge, StatCard } from "../shared.jsx";
 import { CheckCircle2, XCircle, Wrench, ClipboardList, Search } from "lucide-react";
 
@@ -19,6 +20,8 @@ const SVC_REQ_STATUS_CFG = {
 };
 
 export function ServiceRequestsSection({ requests, loading, category, onCategoryChange, onDecide }) {
+  // Montants des demandes (clés en …USD) affichés dans la devise du site (DH par défaut).
+  const { fmt } = useCurrency();
   const counts = {
     pending:  requests.filter((r) => r.status === "pending").length,
     approved: requests.filter((r) => r.status === "approved").length,
@@ -58,7 +61,7 @@ export function ServiceRequestsSection({ requests, loading, category, onCategory
             <tbody>
               {requests.map((r) => {
                 const st = SVC_REQ_STATUS_CFG[r.status];
-                const detailsStr = Object.entries(r.details || {}).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `${k}: ${v}`).join(" · ");
+                const detailsStr = Object.entries(r.details || {}).filter(([, v]) => v !== "" && v != null).map(([k, v]) => (k.endsWith("USD") && Number.isFinite(Number(v)) ? `${k.slice(0, -3)}: ${fmt(Number(v))}` : `${k}: ${v}`)).join(" · ");
                 return (
                   <tr key={r._id} className={styles.tr}>
                     <td><strong style={{ fontSize: ".85rem" }}>{r.client?.firstName} {r.client?.lastName}</strong><div style={{ fontSize: ".74rem", color: "#94a3b8" }}>{r.client?.email}</div></td>

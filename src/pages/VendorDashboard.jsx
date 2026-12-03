@@ -12,6 +12,8 @@ import DocumentsReservation from "../components/DocumentsPro/DocumentsReservatio
 import EspaceDocuments from "../components/DocumentsPro/EspaceDocuments";
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
+import ChampMontantDH from "../components/ChampMontantDH/ChampMontantDH";
+import { dhVersUsd } from "../components/ChampMontantDH/conversionDh";
 import { convertirSaisie, deviseDeSaisie, montantDeSaisie } from "../utils/saisieDevise";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../data/autocomplete";
 import { useToast } from "../context/ToastContext";
@@ -1432,6 +1434,8 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
 
 /* ── Formulaire de transaction réutilisable ──────────────────────────────── */
 function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", submitting = false, commRate = 0.15, isVente = false }) {
+  // Saisie et aperçu en dirhams (2026-12-02) ; le formulaire garde l'USD envoyé au serveur.
+  const { fmt } = useCurrency();
   const amt    = Number(form.finalAmount) || 0;
   const comm   = Math.round(amt * commRate * 100) / 100;
   const netPay = Math.max(Math.round((amt - comm - SERVICE_FEE) * 100) / 100, 0);
@@ -1440,9 +1444,9 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
   return (
     <div className={styles.txForm}>
       <div className={styles.txRow}>
-        <label className={styles.txLabel}>Montant encaissé (USD) *</label>
-        <input type="number" min="1" className={styles.txInput} placeholder="Ex : 1200"
-          value={form.finalAmount} onChange={(e) => setForm((p) => ({ ...p, finalAmount: e.target.value }))} />
+        <label className={styles.txLabel}>Montant encaissé (DH) *</label>
+        <ChampMontantDH className={styles.txInput} placeholder="Ex : 12000"
+          valeurUSD={form.finalAmount} onChangeUSD={(v) => setForm((p) => ({ ...p, finalAmount: v }))} />
       </div>
       <div className={styles.txRow}>
         <label className={styles.txLabel}>Mode de paiement *</label>
@@ -1473,9 +1477,9 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
                 Conditions négociées sur place — le montant encaissé ci-dessus correspond à l'apport initial.
               </p>
               <div className={styles.txRow}>
-                <label className={styles.txLabel}>Mensualité (USD) *</label>
-                <input type="number" min="1" className={styles.txInput} placeholder="Ex : 350"
-                  value={financing.mensualite} onChange={(e) => setFinancing({ mensualite: e.target.value })} />
+                <label className={styles.txLabel}>Mensualité (DH) *</label>
+                <ChampMontantDH className={styles.txInput} placeholder="Ex : 3500"
+                  valeurUSD={financing.mensualite} onChangeUSD={(v) => setFinancing({ mensualite: v })} />
               </div>
               <div className={styles.txRow}>
                 <label className={styles.txLabel}>Durée (mois)</label>
@@ -1500,10 +1504,10 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
       </div>
       {amt > 0 && (
         <div className={styles.txPreview}>
-          <div className={styles.txPreviewRow}><span>Montant encaissé</span><strong>{amt.toLocaleString("fr-FR")} USD</strong></div>
-          <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Commission VIT AUTO ({Math.round(commRate * 100)}%)</span><strong>− {comm.toLocaleString("fr-FR")} USD</strong></div>
-          {SERVICE_FEE > 0 && <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Frais de service</span><strong>− {SERVICE_FEE.toLocaleString("fr-FR")} USD</strong></div>}
-          <div className={styles.txPreviewNet}><span>Votre net</span><strong>{netPay.toLocaleString("fr-FR")} USD</strong></div>
+          <div className={styles.txPreviewRow}><span>Montant encaissé</span><strong>{fmt(amt)}</strong></div>
+          <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Commission VIT AUTO ({Math.round(commRate * 100)}%)</span><strong>− {fmt(comm)}</strong></div>
+          {SERVICE_FEE > 0 && <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Frais de service</span><strong>− {fmt(SERVICE_FEE)}</strong></div>}
+          <div className={styles.txPreviewNet}><span>Votre net</span><strong>{fmt(netPay)}</strong></div>
         </div>
       )}
       <div className={styles.txActions}>
@@ -1839,7 +1843,7 @@ export default function VendorDashboard() {
           actif: !!(ft.actif && ftUSD), libelle: String(ft.libelle || "").trim() || null,
           prixUSD: ftUSD, prixEntered: Number(ft.prix) > 0 ? Number(ft.prix) : null, dureeHeures: Number(ft.dureeHeures) || 2,
         },
-        // Les suppléments de zone restent saisis en USD (inchangé).
+        // Suppléments de zone : saisis en DH (ChampMontantDH), stockés en USD.
         zonesTarifaires: driverEditForm.zonesTarifaires
           .filter((z) => String(z.nom || "").trim() && z.supplementUSD !== "")
           .map((z) => ({ nom: String(z.nom).trim(), supplementUSD: Number(z.supplementUSD) || 0 })),
@@ -3032,12 +3036,12 @@ export default function VendorDashboard() {
       const d = await r.json();
       if (r.ok) {
         if (!payload.clientPresent) toastError("Absence enregistrée.");
-        else toastSuccess(`Transaction enregistrée — ${Number(payload.finalAmount).toLocaleString("fr-FR")} USD. Attente validation client.`);
+        else toastSuccess(`Transaction enregistrée — ${fmtXOF(Number(payload.finalAmount))}. Attente validation client.`);
         setGererModalId(null);
         setTimeout(() => { refreshOrders(); loadTransactions(); }, 800);
       } else toastError(d.message || "Erreur.");
     } catch { toastError("Erreur réseau."); }
-  }, [token, toastSuccess, toastError, refreshOrders, loadTransactions]);
+  }, [token, toastSuccess, toastError, refreshOrders, loadTransactions, fmtXOF]);
 
   const loadInvoices = useCallback(async () => {
     if (!token) return;
@@ -3113,8 +3117,9 @@ export default function VendorDashboard() {
       // Zones tarifaires : saisies en texte (« MA,EH: 5 » une par ligne), la
       // forme la plus rapide à remplir et à relire. Un tableau de champs pour
       // deux ou trois zones coûterait plus de clics qu'il n'en fait gagner.
+      // Montants en DIRHAMS dans le texte (2026-12-02) ; lireZones les remet en USD.
       zonesTexte: (part.shipping?.zones || [])
-        .map((z) => `${(z.countries || []).join(",")}: ${z.forfaitUSD ?? 0}${z.freeAboveUSD != null ? ` offerte dès ${z.freeAboveUSD}` : ""}`)
+        .map((z) => `${(z.countries || []).join(",")}: ${Math.round((z.forfaitUSD ?? 0) * rateFromUSD("MAD"))}${z.freeAboveUSD != null ? ` offerte dès ${Math.round(z.freeAboveUSD * rateFromUSD("MAD"))}` : ""}`)
         .join("\n"),
       deliveryDaysMin: part.shipping?.deliveryDaysMin ?? 1, deliveryDaysMax: part.shipping?.deliveryDaysMax ?? 5,
       originCountry: part.importInfo?.originCountry || "", leadTimeDays: part.importInfo?.leadTimeDays || 21, importFeesUSD: part.importInfo?.feesUSD ?? 0,
@@ -3163,7 +3168,7 @@ export default function VendorDashboard() {
     + "Plaquettes de frein avant;Freinage;Bosch;0986424797;neuf;400;MAD;10;3;1;direct;;;;;forfait;40;1500;1;3;Volkswagen Golf 2004-2012 | Seat Leon 2005-2012;https://exemple.com/photo1.jpg | https://exemple.com/photo2.jpg;Jeu de 4 plaquettes;Casablanca\n"
     + "Alternateur 150 A;Électrique / batterie;Valeo;439731;reconditionné;1600;MAD;;;1;import;FR;15;250;50;gratuit;;;2;5;Dacia Duster 2010-2018;https://exemple.com/alternateur.jpg;Garantie 6 mois;Casablanca\n";
   /**
-   * « MA,EH: 5 offerte dès 300 » → { countries: ["MA","EH"], forfaitUSD: 5, freeAboveUSD: 300 }
+   * « MA,EH: 50 offerte dès 3000 » (en DH) → { countries: ["MA","EH"], forfaitUSD: 50/taux, freeAboveUSD: 3000/taux }
    *
    * Le serveur revalide tout (pays réels, chevauchement, bornes) : cette
    * lecture ne fait que transformer, elle n'autorise rien.
@@ -3175,8 +3180,8 @@ export default function VendorDashboard() {
     const offerte = droite.match(/(?:offerte|free)[^\d]*(\d+(?:[.,]\d+)?)/i);
     return {
       countries,
-      forfaitUSD: forfait ? Number(String(forfait[0]).replace(",", ".")) : 0,
-      freeAboveUSD: offerte ? Number(String(offerte[1]).replace(",", ".")) : null,
+      forfaitUSD: forfait ? dhVersUsd(String(forfait[0]).replace(",", "."), rateFromUSD("MAD")) || 0 : 0,
+      freeAboveUSD: offerte ? dhVersUsd(String(offerte[1]).replace(",", "."), rateFromUSD("MAD")) || 0 : null,
     };
   }).filter((z) => z.countries.length > 0);
 
@@ -4840,7 +4845,7 @@ export default function VendorDashboard() {
                       <div style={{ background:"#fef3c7", border:"1.5px solid #f59e0b", borderRadius:10, padding:"14px 16px", marginBottom:12 }}>
                         <p style={{ margin:"0 0 8px", fontWeight:800, color:"#92400e" }}><Hand size={16} aria-hidden="true" /> Validation de transaction requise</p>
                         <div style={{ display:"flex", gap:20, flexWrap:"wrap", fontSize:"0.86rem", color:"#78350f", marginBottom:12 }}>
-                          <span>Montant : <strong>{Number(b.transaction.finalAmount).toLocaleString("fr-FR")} {b.devise}</strong></span>
+                          <span>Montant : <strong>{fmtXOF(Number(b.transaction.finalAmount))}</strong></span>
                           <span>Mode : <strong>{b.transaction.paymentMethod === "cash" ? "Espèces" : b.transaction.paymentMethod}</strong></span>
                           {b.transaction.comment && <span>Note : <em>{b.transaction.comment}</em></span>}
                         </div>
@@ -5179,8 +5184,8 @@ export default function VendorDashboard() {
                 <input type="number" placeholder="Kilométrage" value={maintenanceForm.kilometrage}
                   onChange={(e) => setMaintenanceForm((p) => ({ ...p, kilometrage: e.target.value }))}
                   style={{ flex: 1, padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
-                <input type="number" placeholder="Coût (USD)" value={maintenanceForm.cost}
-                  onChange={(e) => setMaintenanceForm((p) => ({ ...p, cost: e.target.value }))}
+                <ChampMontantDH placeholder="Coût (DH)" valeurUSD={maintenanceForm.cost}
+                  onChangeUSD={(v) => setMaintenanceForm((p) => ({ ...p, cost: v }))}
                   style={{ width: 110, padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
               </div>
               <textarea placeholder="Description (obligatoire)" value={maintenanceForm.description}
@@ -5337,8 +5342,8 @@ export default function VendorDashboard() {
                   <input value={z.nom} placeholder="Aéroport" maxLength={60}
                     onChange={(e) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, nom: e.target.value } : x) }))}
                     style={{ ...MI, marginTop: 0, flex: 2 }} />
-                  <input type="number" min="0" value={z.supplementUSD} placeholder="USD"
-                    onChange={(e) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, supplementUSD: e.target.value } : x) }))}
+                  <ChampMontantDH valeurUSD={z.supplementUSD} placeholder="DH" aria-label="Supplément de la zone (DH)"
+                    onChangeUSD={(v) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, supplementUSD: v } : x) }))}
                     style={{ ...MI, marginTop: 0, flex: 1 }} />
                   <button type="button" onClick={() => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.filter((_, idx) => idx !== i) }))}
                     style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label="Retirer la zone">✕</button>
@@ -5530,8 +5535,8 @@ export default function VendorDashboard() {
                     </select></label>
                   <label style={{ fontSize: ".78rem", color: "#64748b" }}>Délai (jours)
                     <input type="number" min="1" max="120" value={partEditForm.leadTimeDays} onChange={(e) => setPartEditForm((p) => ({ ...p, leadTimeDays: e.target.value }))} style={MI} /></label>
-                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Frais d'importation (USD / commande)
-                    <input type="number" min="0" value={partEditForm.importFeesUSD} onChange={(e) => setPartEditForm((p) => ({ ...p, importFeesUSD: e.target.value }))} style={MI} /></label>
+                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Frais d'importation (DH / commande)
+                    <ChampMontantDH valeurUSD={partEditForm.importFeesUSD} onChangeUSD={(v) => setPartEditForm((p) => ({ ...p, importFeesUSD: v }))} style={MI} /></label>
                   <label style={{ fontSize: ".78rem", color: "#64748b" }}>Acompte (%)
                     <input type="number" min="0" max="100" value={partEditForm.depositPercent} onChange={(e) => setPartEditForm((p) => ({ ...p, depositPercent: e.target.value }))} style={MI} /></label>
                 </div>
@@ -5560,10 +5565,10 @@ export default function VendorDashboard() {
                   <select value={partEditForm.shippingMode} onChange={(e) => setPartEditForm((p) => ({ ...p, shippingMode: e.target.value }))} style={MI}>
                     {PART_SHIPPING_MODES.map((m) => <option key={m} value={m}>{PART_SHIPPING_MODE_LABELS[m]}</option>)}
                   </select></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Forfait (USD)
-                  <input type="number" min="0" value={partEditForm.forfaitUSD} disabled={partEditForm.shippingMode !== "forfait"} onChange={(e) => setPartEditForm((p) => ({ ...p, forfaitUSD: e.target.value }))} style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Offerte dès (USD)
-                  <input type="number" min="0" value={partEditForm.freeAboveUSD} disabled={partEditForm.shippingMode !== "forfait"} onChange={(e) => setPartEditForm((p) => ({ ...p, freeAboveUSD: e.target.value }))} style={MI} /></label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Forfait (DH)
+                  <ChampMontantDH valeurUSD={partEditForm.forfaitUSD} disabled={partEditForm.shippingMode !== "forfait"} onChangeUSD={(v) => setPartEditForm((p) => ({ ...p, forfaitUSD: v }))} style={MI} /></label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Offerte dès (DH)
+                  <ChampMontantDH valeurUSD={partEditForm.freeAboveUSD} disabled={partEditForm.shippingMode !== "forfait"} onChangeUSD={(v) => setPartEditForm((p) => ({ ...p, freeAboveUSD: v }))} style={MI} /></label>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr", gap: 10 }}>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>Délai min (j)
@@ -5578,12 +5583,12 @@ export default function VendorDashboard() {
                   l'autre bout du corridor. */}
               {partEditForm.shippingMode === "forfait" && (
                 <label style={{ fontSize: ".78rem", color: "#64748b", display: "block" }}>
-                  Frais de port par zone <span style={{ color: "#94a3b8" }}>— une zone par ligne, « pays : forfait » (inclus à partir de Business)</span>
+                  Frais de port par zone <span style={{ color: "#94a3b8" }}>— une zone par ligne, « pays : forfait en DH » (inclus à partir de Business)</span>
                   <textarea
                     rows={3}
                     value={partEditForm.zonesTexte}
                     onChange={(e) => setPartEditForm((p) => ({ ...p, zonesTexte: e.target.value }))}
-                    placeholder={"MA: 5 offerte dès 300\nSN,CI: 60"}
+                    placeholder={"MA: 50 offerte dès 3000\nSN,CI: 600"}
                     style={{ ...MI, fontFamily: "monospace", resize: "vertical" }}
                   />
                 </label>
@@ -5724,8 +5729,8 @@ export default function VendorDashboard() {
                     <input type="number" min="2" value={x.aPartirDe} placeholder="À partir de (pers.)"
                       onChange={(e) => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.map((y, idx) => idx === i ? { ...y, aPartirDe: e.target.value } : y) }))}
                       style={{ ...MI, marginTop: 0, flex: 1 }} />
-                    <input type="number" min="0" value={x.prixParPersonne} placeholder="Prix / pers. (USD)"
-                      onChange={(e) => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.map((y, idx) => idx === i ? { ...y, prixParPersonne: e.target.value } : y) }))}
+                    <ChampMontantDH valeurUSD={x.prixParPersonne} placeholder="Prix / pers. (DH)" aria-label="Prix par personne (DH)"
+                      onChangeUSD={(v) => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.map((y, idx) => idx === i ? { ...y, prixParPersonne: v } : y) }))}
                       style={{ ...MI, marginTop: 0, flex: 1 }} />
                     <button type="button" onClick={() => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.filter((_, idx) => idx !== i) }))}
                       style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label="Retirer le palier">✕</button>
@@ -6220,7 +6225,7 @@ export default function VendorDashboard() {
                       value={editForm.conditionsVente} onChange={(e) => setEditForm((p) => ({ ...p, conditionsVente: e.target.value }))} />
                   ) : (
                     <textarea className={styles.rejectTextarea} rows={3}
-                      placeholder="Ex : kilométrage inclus 200km/jour, pénalité retard 5000 USD/heure..."
+                      placeholder="Ex : kilométrage inclus 200km/jour, pénalité retard 500 DH/heure..."
                       value={editForm.conditionsLocation} onChange={(e) => setEditForm((p) => ({ ...p, conditionsLocation: e.target.value }))} />
                   )}
                 </div>
@@ -6234,15 +6239,15 @@ export default function VendorDashboard() {
                     {editForm.leasing.disponible && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial (USD)</label>
-                          <input type="number" min="0" value={editForm.leasing.apportInitial}
-                            onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, apportInitial: e.target.value } }))}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial (DH)</label>
+                          <ChampMontantDH valeurUSD={editForm.leasing.apportInitial} aria-label="Apport initial (DH)"
+                            onChangeUSD={(v) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, apportInitial: v } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité (USD/mois)</label>
-                          <input type="number" min="0" value={editForm.leasing.mensualite}
-                            onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, mensualite: e.target.value } }))}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité (DH/mois)</label>
+                          <ChampMontantDH valeurUSD={editForm.leasing.mensualite} aria-label="Mensualité (DH/mois)"
+                            onChangeUSD={(v) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, mensualite: v } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
@@ -6274,15 +6279,15 @@ export default function VendorDashboard() {
                     {editForm.credit.disponible && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial (USD)</label>
-                          <input type="number" min="0" value={editForm.credit.apportInitial}
-                            onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, apportInitial: e.target.value } }))}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial (DH)</label>
+                          <ChampMontantDH valeurUSD={editForm.credit.apportInitial} aria-label="Apport initial (DH)"
+                            onChangeUSD={(v) => setEditForm((p) => ({ ...p, credit: { ...p.credit, apportInitial: v } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité (USD/mois)</label>
-                          <input type="number" min="0" value={editForm.credit.mensualite}
-                            onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, mensualite: e.target.value } }))}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité (DH/mois)</label>
+                          <ChampMontantDH valeurUSD={editForm.credit.mensualite} aria-label="Mensualité (DH/mois)"
+                            onChangeUSD={(v) => setEditForm((p) => ({ ...p, credit: { ...p.credit, mensualite: v } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>

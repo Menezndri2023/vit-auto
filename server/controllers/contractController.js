@@ -1,6 +1,7 @@
 import logger from "../utils/logger.js";
 import mongoose from "mongoose";
 import Contract from "../models/Contract.js";
+import { termesEnDirhams } from "../utils/contratEnDirhams.js";
 import Booking from "../models/Booking.js";
 import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
@@ -37,6 +38,29 @@ export const createContract = async (req, res) => {
     const veh = booking.vehicle;
     const ci  = booking.clientInfo;
 
+    // Montants figés en dirhams au taux du jour (utils/contratEnDirhams.js).
+    const enDH = await termesEnDirhams({
+        startDate:      booking.location?.startDate,
+        endDate:        booking.location?.endDate,
+        days:           booking.location?.days,
+        pickupLocation: booking.location?.pickupLocation,
+        returnLocation: booking.location?.returnLocation,
+        dailyRateXOF:   veh?.pricePerDay,
+        cautionXOF:     booking.cautionAmount || 0,
+        serviceFeeXOF:  booking.serviceFeeFCFA ?? 0,
+        optionsXOF:     booking.montantOptions ?? 0,
+        baseXOF:        booking.montantBase,
+        totalXOF:       booking.montantTotal,
+        commissionRate: booking.commissionRate,
+        commissionXOF:  booking.commissionAmount,
+        partnerPayoutXOF: booking.partnerPayout,
+        // Leasing
+        apportInitial: booking.leasing?.apportInitial ?? 0,
+        mensualite:    booking.leasing?.mensualite ?? 0,
+        dureeLeasing:  booking.leasing?.duree ?? 0,
+        tauxInteret:   booking.leasing?.tauxInteret ?? 0,
+        totalLeasing:  booking.leasing?.totalLeasing ?? 0,
+      }, "USD");
     const contract = await Contract.create({
       booking:  booking._id,
       type:     booking.type,
@@ -60,28 +84,9 @@ export const createContract = async (req, res) => {
         color: veh?.couleur,
         mileage: veh?.kilometrage,
       },
-      terms: {
-        startDate:      booking.location?.startDate,
-        endDate:        booking.location?.endDate,
-        days:           booking.location?.days,
-        pickupLocation: booking.location?.pickupLocation,
-        returnLocation: booking.location?.returnLocation,
-        dailyRateXOF:   veh?.pricePerDay,
-        cautionXOF:     booking.cautionAmount || 0,
-        serviceFeeXOF:  booking.serviceFeeFCFA ?? 0,
-        optionsXOF:     booking.montantOptions ?? 0,
-        baseXOF:        booking.montantBase,
-        totalXOF:       booking.montantTotal,
-        commissionRate: booking.commissionRate,
-        commissionXOF:  booking.commissionAmount,
-        partnerPayoutXOF: booking.partnerPayout,
-        // Leasing
-        apportInitial: booking.leasing?.apportInitial ?? 0,
-        mensualite:    booking.leasing?.mensualite ?? 0,
-        dureeLeasing:  booking.leasing?.duree ?? 0,
-        tauxInteret:   booking.leasing?.tauxInteret ?? 0,
-        totalLeasing:  booking.leasing?.totalLeasing ?? 0,
-      },
+      terms: enDH.terms,
+      currency: enDH.currency,
+      tauxChange: enDH.tauxChange,
       status: "sent",
     });
 

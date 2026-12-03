@@ -5,7 +5,12 @@ import { useAuth } from "../context/AuthContext";
 import styles from "./ContractPage.module.css";
 import { COMPANY, COMPANY_ADDRESS } from "../constants/company";
 
-const fmt = (n) => n != null && n !== 0 ? Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " USD" : null;
+// Montants dans la devise DU CONTRAT : « MAD » depuis le 2026-12-02 (montants
+// figés en dirhams à la création, voir server/utils/contratEnDirhams.js),
+// « USD » pour les contrats antérieurs — jamais une étiquette écrite en dur.
+const fmtMontant = (n, devise) => n != null && n !== 0
+  ? `${Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${devise === "MAD" ? "DH" : (devise || "USD")}`
+  : null;
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : "—";
 
 // Restructuration réservation (2026-09) : ce document n'est plus présenté
@@ -153,6 +158,8 @@ export default function ContractPage() {
 
   const t = contract?.terms || {};
   const isLeasing = contract?.type === "leasing";
+  const fmt = (n) => fmtMontant(n, contract?.currency);
+  const tc = contract?.tauxChange;
 
   return (
     <div className={styles.page}>
@@ -268,6 +275,11 @@ export default function ContractPage() {
               {Number(t.serviceFeeXOF) > 0 && <div className={styles.finRow}><span>Frais de service VIT AUTO</span><strong>{fmt(t.serviceFeeXOF)}</strong></div>}
               {fmt(t.totalLeasing)   && <div className={`${styles.finRow} ${styles.finTotal}`}><span>TOTAL LEASING</span><strong>{fmt(t.totalLeasing)}</strong></div>}
             </div>
+          )}
+          {tc?.taux && (
+            <p style={{ fontSize: ".78rem", color: "#64748b", margin: "10px 0 0" }}>
+              Montants en dirhams, figés le {fmtDate(contract.createdAt)} au taux de 1 USD = {Number(tc.taux).toLocaleString("fr-FR", { maximumFractionDigits: 4 })} DH{tc.source ? ` — ${tc.source}` : ""}.
+            </p>
           )}
         </section>
 

@@ -19,7 +19,7 @@ const API = (path, token, opts = {}) =>
 
 const fmtNum = (n) => Number(n || 0).toLocaleString("fr-FR");
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
-const fmtMoney = (n, c = "USD") => `${fmtNum(n)} ${c}`;
+const fmtMoney = (n, c = "USD") => `${fmtNum(n)} ${c === "MAD" ? "DH" : c}`;
 
 // ── Statut badges ─────────────────────────────────────────────────────────────
 const LEAD_STATUS = {
@@ -215,7 +215,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
   const [filterStatus, setFilterStatus] = useState("");
   const [selected, setSelected] = useState(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ buyer: {}, vehicle: {}, budget: {}, status: "nouveau", urgency: "moyen", source: "website", businessId: "" });
+  const [form, setForm] = useState({ buyer: {}, vehicle: {}, budget: { currency: "MAD" }, status: "nouveau", urgency: "moyen", source: "website", businessId: "" });
   const [saving, setSaving]   = useState(false);
   const [followUpNote, setFollowUpNote] = useState("");
   // Bug réel corrigé (audit) : ce composant n'envoyait jamais `page`/`limit` —
@@ -253,7 +253,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
       const r = await API("/leads", token, { method: "POST", body: JSON.stringify(form) });
       if (!r.ok) throw new Error((await r.json()).message);
       setShowForm(false);
-      setForm({ buyer: {}, vehicle: {}, budget: {}, status: "nouveau", urgency: "moyen", source: "website" });
+      setForm({ buyer: {}, vehicle: {}, budget: { currency: "MAD" }, status: "nouveau", urgency: "moyen", source: "website" });
       showToast("Lead créé avec succès", "success");
       load();
     } catch (e) { showToast(e.message, "error"); }
@@ -261,7 +261,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
   };
 
   const openNewLeadForm = () => {
-    setForm({ buyer: {}, vehicle: {}, budget: {}, status: "nouveau", urgency: "moyen", source: "website", businessId: businessId || "" });
+    setForm({ buyer: {}, vehicle: {}, budget: { currency: "MAD" }, status: "nouveau", urgency: "moyen", source: "website", businessId: businessId || "" });
     setShowForm(true);
   };
 
@@ -504,8 +504,8 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 
               <p className={styles.fieldGroupLabel}>Budget & Priorité</p>
               <div className={styles.formGrid3}>
-                <label>Budget min ($)<input type="number" value={form.budget.min || ""} onChange={(e) => setF("budget.min", e.target.value)} /></label>
-                <label>Budget max ($)<input type="number" value={form.budget.max || ""} onChange={(e) => setF("budget.max", e.target.value)} /></label>
+                <label>Budget min (DH)<input type="number" value={form.budget.min || ""} onChange={(e) => setF("budget.min", e.target.value)} /></label>
+                <label>Budget max (DH)<input type="number" value={form.budget.max || ""} onChange={(e) => setF("budget.max", e.target.value)} /></label>
                 <label>
                   Urgence
                   <select value={form.urgency} onChange={(e) => setF("urgency", e.target.value)}>

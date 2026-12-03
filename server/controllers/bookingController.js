@@ -34,6 +34,7 @@ import { priceRentalOptions } from "../services/rentalOptions.js";
 import { resolveOriginCode } from "../constants/importOrigins.js";
 import { isWeatherDependent } from "../constants/activityTypes.js";
 import { convertAmount } from "../services/currencyEngine.js";
+import { termesEnDirhams } from "../utils/contratEnDirhams.js";
 import { issueServiceInvoice } from "./serviceInvoiceController.js";
 import { recordPartnerPayout } from "../utils/commissionLedger.js";
 import { refusSiSuspendu, attribuerClient } from "../services/controle/controleCommercial.js";
@@ -2034,10 +2035,31 @@ export async function ensureBookingContract(booking, vendorUser = null) {
   try {
     const veh = booking.vehicle;
       const ci  = booking.clientInfo;
+      // Montants figés en dirhams au taux du jour (utils/contratEnDirhams.js).
+      const enDH = await termesEnDirhams({
+          startDate:        booking.location?.startDate,
+          endDate:          booking.location?.endDate,
+          days:             booking.location?.days,
+          pickupLocation:   booking.location?.pickupLocation,
+          returnLocation:   booking.location?.returnLocation,
+          dailyRateXOF:     veh?.pricePerDay,
+          cautionXOF:       booking.cautionAmount ?? 0,
+          serviceFeeXOF:    booking.serviceFeeFCFA ?? 0,
+          optionsXOF:       booking.montantOptions ?? 0,
+          baseXOF:          booking.montantBase,
+          totalXOF:         booking.montantTotal,
+          commissionRate:   booking.commissionRate,
+          commissionXOF:    booking.commissionAmount,
+          partnerPayoutXOF: booking.partnerPayout,
+          apportInitial:    booking.leasing?.apportInitial ?? 0,
+          mensualite:       booking.leasing?.mensualite    ?? 0,
+          dureeLeasing:     booking.leasing?.duree         ?? 0,
+          tauxInteret:      booking.leasing?.tauxInteret   ?? 0,
+          totalLeasing:     booking.leasing?.totalLeasing  ?? 0,
+        }, booking.devise || "USD");
       const contract = await Contract.create({
         booking: booking._id,
         type:    booking.type,
-        currency: booking.devise || "USD",
         client: {
           firstName: ci?.firstName,
           lastName:  ci?.lastName,
@@ -2058,27 +2080,9 @@ export async function ensureBookingContract(booking, vendorUser = null) {
           color:   veh?.couleur,
           mileage: veh?.kilometrage,
         },
-        terms: {
-          startDate:        booking.location?.startDate,
-          endDate:          booking.location?.endDate,
-          days:             booking.location?.days,
-          pickupLocation:   booking.location?.pickupLocation,
-          returnLocation:   booking.location?.returnLocation,
-          dailyRateXOF:     veh?.pricePerDay,
-          cautionXOF:       booking.cautionAmount ?? 0,
-          serviceFeeXOF:    booking.serviceFeeFCFA ?? 0,
-          optionsXOF:       booking.montantOptions ?? 0,
-          baseXOF:          booking.montantBase,
-          totalXOF:         booking.montantTotal,
-          commissionRate:   booking.commissionRate,
-          commissionXOF:    booking.commissionAmount,
-          partnerPayoutXOF: booking.partnerPayout,
-          apportInitial:    booking.leasing?.apportInitial ?? 0,
-          mensualite:       booking.leasing?.mensualite    ?? 0,
-          dureeLeasing:     booking.leasing?.duree         ?? 0,
-          tauxInteret:      booking.leasing?.tauxInteret   ?? 0,
-          totalLeasing:     booking.leasing?.totalLeasing  ?? 0,
-        },
+        terms: enDH.terms,
+        currency: enDH.currency,
+        tauxChange: enDH.tauxChange,
         status: "sent",
       });
     booking.contract = contract._id;

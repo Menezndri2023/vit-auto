@@ -18,6 +18,15 @@ const contractSchema = new mongoose.Schema({
   // contrat généré après la refonte du modèle économique, "XOF" pour les
   // contrats historiques migrés (valeurs converties, jamais réinterprétées).
   currency: { type: String, default: "USD" },
+  // Taux appliqué quand les montants USD de la réservation ont été figés en
+  // dirhams à la création (utils/contratEnDirhams.js, 2026-12-02).
+  tauxChange: {
+    de:     { type: String },
+    vers:   { type: String },
+    taux:   { type: Number },
+    source: { type: String },
+    tauxDu: { type: Date },
+  },
 
   type: {
     type: String,
