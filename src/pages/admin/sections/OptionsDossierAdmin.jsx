@@ -30,7 +30,7 @@ export function OptionsDossierAdmin({ d, id, appel, occupe, prestataires }) {
     <div className={css.grille2}>
       <fieldset className={css.bloc}>
         <legend>Inspection avant départ — {STATUTS_INSPECTION[insp.statut] || "Non demandée"}</legend>
-        {insp.formule && <p className={css.muted}>{FORMULES_INSPECTION[insp.formule]?.libelle} · {insp.prix === 0 ? "incluse dans le pack" : `${insp.prix} USD`}{insp.demandeeLe ? ` · demandée le ${fmtDate(insp.demandeeLe)}` : ""}</p>}
+        {insp.formule && <p className={css.muted}>{FORMULES_INSPECTION[insp.formule]?.libelle} · {insp.prix === 0 ? "incluse dans le pack" : `${Number(insp.prix).toLocaleString("fr-FR")} ${d.devis?.devise || "USD"}`}{insp.demandeeLe ? ` · demandée le ${fmtDate(insp.demandeeLe)}` : ""}</p>}
         {insp.statut === "realisee" && (
           <>
             <p><strong style={{ color: VERDICTS[insp.verdict]?.couleur }}>{VERDICTS[insp.verdict]?.libelle}</strong> — le {fmtDate(insp.realiseeLe)}{insp.lieu ? ` à ${insp.lieu}` : ""}{insp.kilometrage != null ? ` · ${insp.kilometrage.toLocaleString("fr-FR")} km` : ""}{insp.vinConforme === false ? <> · <Ico e="⚠️" /> VIN non conforme</> : ""}</p>
@@ -43,7 +43,7 @@ export function OptionsDossierAdmin({ d, id, appel, occupe, prestataires }) {
         {insp.statut !== "demandee" && d.statut === "en_cours" && (
           <div className={css.ligneForm}>
             <select value={formule} onChange={(e) => setFormule(e.target.value)} aria-label="Formule d'inspection">
-              {Object.entries(FORMULES_INSPECTION).map(([k, v]) => <option key={k} value={k}>{v.libelle} — {v.prix} USD</option>)}
+              {Object.entries(FORMULES_INSPECTION).map(([k, v]) => <option key={k} value={k}>{v.libelle}</option>)}
             </select>
             <button type="button" className={css.btn} disabled={occupe} onClick={() => patch("inspection", { formule, nouvelle: insp.statut === "realisee" })}>
               {insp.statut === "realisee" ? "Nouvelle inspection" : "Demander l'inspection"}

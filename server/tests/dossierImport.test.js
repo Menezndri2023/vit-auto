@@ -21,7 +21,8 @@ describe("dossiers d'import", () => {
     expect(dossier.reference).toMatch(/^VA-IMP-\d{4}-\d+/);
     expect(dossier.origine.pays).toBe("CN");
     expect(dossier.destination.pays).toBe("CI");
-    expect(dossier.pack).toMatchObject({ code: "Gold", prix: 890, statut: "a_regler" });
+    // Prix fixe du pays de destination, dans sa devise (lot 4c-2) : Côte d'Ivoire.
+    expect(dossier.pack).toMatchObject({ code: "Gold", prix: 530000, devise: "XOF", statut: "a_regler" });
     expect(dossier.documents.map((x) => x.code)).toContain("bsc_ectn"); // exigé en Côte d'Ivoire
     expect(await Notification.countDocuments({ user: client._id })).toBeGreaterThan(0);
   });

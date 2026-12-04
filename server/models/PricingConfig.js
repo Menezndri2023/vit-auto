@@ -115,6 +115,13 @@ const grillePaysSchema = new mongoose.Schema({
   fidelite: {
     uniteParPoint: { type: Number, min: 0, default: null },
   },
+  // Accompagnement import (lot 4c-2, exploitant 2026-12-04) : prix VIT AUTO
+  // des packs et des inspections dans la devise du pays de destination.
+  // Executive reste sur devis (pas de prix fixe).
+  importAssist: {
+    Silver: montantGrille, Gold: montantGrille, Platinum: montantGrille,
+    standard: montantGrille, premium: montantGrille, expertise: montantGrille,
+  },
 }, { _id: false });
 
 const pricingConfigSchema = new mongoose.Schema({

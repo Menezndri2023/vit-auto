@@ -287,6 +287,7 @@ export async function redeemDiscountCodeByCode(code) {
 const PALIERS_ABONNEMENT = ["individuel_plus", "business", "exportateur"];
 const PALIERS_BOOST = ["24h", "7d", "30d", "international"];
 const OPTIONS_LOCATION = ["gps", "babySeat", "insurance", "driver", "additionalDriver", "unlimitedMileage", "airportDelivery"];
+const IMPORT_ASSIST = ["Silver", "Gold", "Platinum", "standard", "premium", "expertise"];
 
 /**
  * Normalise les grilles saisies par l'admin : { MA: { devise, abonnements, boosts }, … }.
@@ -313,6 +314,7 @@ export function validerGrillesPays(corps) {
       boosts: Object.fromEntries(PALIERS_BOOST.map((k) => [k, lireMontant(g?.boosts?.[k], `${pays} — mise en avant ${k}`)])),
       options: Object.fromEntries(OPTIONS_LOCATION.map((k) => [k, lireMontant(g?.options?.[k], `${pays} — option ${k}`)])),
       fidelite: { uniteParPoint: lireMontant(g?.fidelite?.uniteParPoint, `${pays} — fidélité`) },
+      importAssist: Object.fromEntries(IMPORT_ASSIST.map((k) => [k, lireMontant(g?.importAssist?.[k], `${pays} — accompagnement import ${k}`)])),
     };
   }
   if (!valeur.MA) erreurs.push("La grille du Maroc est obligatoire : elle sert par défaut.");

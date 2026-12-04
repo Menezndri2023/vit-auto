@@ -988,6 +988,39 @@ async function runStartupMigrations() {
         logger.info(`[Migration] import-export : transport par défaut posé sur ${n} barème(s).`);
       });
 
+      // Accompagnement import dans la devise du pays (exploitant, 2026-12-04 —
+      // lot 4c-2) : 1) grille des packs et inspections (Maroc en DH, Côte
+      // d'Ivoire en FCFA, reprise par les pays de même devise), jamais
+      // remplacée si déjà saisie ; 2) dossiers encore en USD ramenés dans la
+      // devise de leur pays de destination (voir utils/tarifsImport.js
+      // conversionDossier). Idempotent ; un dossier sans taux reste en USD.
+      await runOnceMigration("accompagnement-import-devise-2026-12-04", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        const { default: DossierImport } = await import("./models/DossierImport.js");
+        const { GRILLES_PAYS_DEPART } = await import("./config/defaultPricingConfig.js");
+        const { tarifsImport, conversionDossier } = await import("./utils/tarifsImport.js");
+        const { PACKS, FORMULES_INSPECTION } = await import("./constants/dossierImport.js");
+        const { facteurEntre } = await import("./utils/prixAnnonce.js");
+        const { arrondirLocal } = await import("./utils/montantLocal.js");
+        for (const [pays, g] of Object.entries(GRILLES_PAYS_DEPART)) {
+          if (!g.importAssist) continue;
+          await PricingConfig.updateOne(
+            { key: "global", [`grillesPays.${pays}`]: { $exists: true }, [`grillesPays.${pays}.importAssist.Silver`]: { $in: [null] } },
+            { $set: { [`grillesPays.${pays}.importAssist`]: g.importAssist } });
+        }
+        const sansTaux = new Set();
+        let n = 0;
+        for (const d of await DossierImport.find({ "devis.devise": { $in: ["USD", null] } }).lean()) {
+          const tarifs = await tarifsImport(d.destination?.pays);
+          const f = await facteurEntre("USD", tarifs.devise).catch(() => null);
+          if (f == null) { sansTaux.add(tarifs.devise); continue; }
+          const set = conversionDossier(d, tarifs, f, { arrondir: arrondirLocal, PACKS, FORMULES_INSPECTION });
+          if (set) { await DossierImport.updateOne({ _id: d._id, "devis.devise": d.devis?.devise ?? null }, { $set: set }); n += 1; }
+        }
+        logger.info(`[Migration] accompagnement import : ${n} dossier(s) dans la devise de leur pays.`);
+        if (sansTaux.size) logger.warn(`[Migration] accompagnement import : taux manquant pour ${[...sansTaux].join(", ")} — dossiers laissés en USD.`);
+      });
+
       // Options de location et fidélité dans la devise du pays (exploitant,
       // 2026-12-03 : « zéro conversion » — lot 3b-2). 1) Grilles par pays :
       // tarif VIT AUTO des options (Maroc et France repris des anciens prix en

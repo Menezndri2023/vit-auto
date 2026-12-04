@@ -184,6 +184,9 @@ export default function BusinessConfigSection({
               <OptionsFideliteParPays grilles={grillesForm} setGrilles={setGrillesForm}
                 enregistrement={bizSaving === "grillesPays"}
                 enregistrer={() => savePricingSection("grillesPays", grillesForm)} />
+              <AccompagnementImportParPays grilles={grillesForm} setGrilles={setGrillesForm}
+                enregistrement={bizSaving === "grillesPays"}
+                enregistrer={() => savePricingSection("grillesPays", grillesForm)} />
 
               {fournisseurForm && (
                 <div className={styles.chartCard}>
@@ -504,6 +507,55 @@ function OptionsFideliteParPays({ grilles, setGrilles, enregistrer, enregistreme
   );
 }
 
+// Accompagnement import par pays (lot 4c-2, exploitant 2026-12-04) : prix
+// VIT AUTO des packs et des inspections dans la devise du pays de
+// destination. Vide = pays qui reprend la grille d'un pays de même devise
+// (Sénégal, Bénin, Togo → Côte d'Ivoire), sinon celle du Maroc. Executive
+// reste sur devis.
+const IMPORT_ASSIST_GRILLE = [["Silver", "Pack Silver"], ["Gold", "Pack Gold"], ["Platinum", "Pack Platinum"], ["standard", "Inspection standard"], ["premium", "Inspection premium"], ["expertise", "Expertise complète"]];
+function AccompagnementImportParPays({ grilles, setGrilles, enregistrer, enregistrement }) {
+  const pays = Object.keys(grilles).sort((a, b) => (a === "MA" ? -1 : b === "MA" ? 1 : a.localeCompare(b)));
+  const montant = (v) => (v === "" ? null : Number(v));
+  const modifier = (code, cle, v) => setGrilles((g) => ({ ...g, [code]: { ...g[code], importAssist: { ...(g[code]?.importAssist || {}), [cle]: montant(v) } } }));
+  return (
+    <div className={styles.chartCard}>
+      <h3 className={styles.chartTitle}><Globe size={16} aria-hidden="true" /> Accompagnement import — grille par pays</h3>
+      <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 760 }}>
+        Prix des packs et des inspections dans la devise du pays de destination du client. Une ligne vide reprend la grille d'un pays de même devise, sinon celle du Maroc. Le pack Executive reste sur devis.
+      </p>
+      <div style={{ overflowX: "auto", marginTop: 12 }}>
+        <table style={{ borderCollapse: "collapse", fontSize: ".82rem", minWidth: 760 }}>
+          <thead>
+            <tr>
+              <th style={{ textAlign: "left", padding: "6px 8px" }}>Pays</th>
+              {IMPORT_ASSIST_GRILLE.map(([k, l]) => <th key={k} style={{ textAlign: "left", padding: "6px 8px" }}>{l}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {pays.map((code) => {
+              const g = grilles[code] || {};
+              return (
+                <tr key={code} style={{ borderTop: "1px solid #e2e8f0" }}>
+                  <td style={{ padding: "6px 8px", fontWeight: 700 }}>{code} · {g.devise || "?"}</td>
+                  {IMPORT_ASSIST_GRILLE.map(([k, l]) => (
+                    <td key={k} style={{ padding: "6px 8px", width: 110 }}>
+                      <input aria-label={`${l} ${code}`} type="number" min="0" step="any" style={champ}
+                        value={g.importAssist?.[k] ?? ""} onChange={(e) => modifier(code, k, e.target.value)} />
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={enregistrement} onClick={enregistrer}>
+        {enregistrement ? "…" : "Enregistrer les grilles"}
+      </button>
+    </div>
+  );
+}
+
 function GrillesPaysEditeur({ grilles, setGrilles, enregistrer, enregistrement }) {
   const [nouveauPays, setNouveauPays] = useState("");
   const [nouvelleDevise, setNouvelleDevise] = useState("");
@@ -514,7 +566,7 @@ function GrillesPaysEditeur({ grilles, setGrilles, enregistrer, enregistrement }
     const code = nouveauPays.trim().toUpperCase();
     const devise = nouvelleDevise.trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(code) || !/^[A-Z]{3}$/.test(devise) || grilles[code]) return;
-    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {}, options: {}, fidelite: {} } }));
+    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {}, options: {}, fidelite: {}, importAssist: {} } }));
     setNouveauPays(""); setNouvelleDevise("");
   };
   const retirer = (code) => setGrilles((g) => { const n = { ...g }; delete n[code]; return n; });

@@ -2,6 +2,7 @@ import DossierImport from "../models/DossierImport.js";
 import Notification from "../models/Notification.js";
 import logger from "../utils/logger.js";
 import { prochainNumero, formatReference } from "../utils/sequence.js";
+import { tarifsImport } from "../utils/tarifsImport.js";
 import { PACKS, codePays, documentsPour, libelleEtape, rangEtape, ETAPES_BLOQUEES_SI_NON_CONFORME } from "../constants/dossierImport.js";
 
 async function genererReference() {
@@ -61,6 +62,8 @@ export async function creerDossierDepuisDemande(demande) {
   if (existant) return existant;
   const destination = codePays(demande.destCountry);
   const pack = PACKS[demande.pack] ? demande.pack : "Silver";
+  // Prix VIT AUTO du pack dans la devise du pays de destination (lot 4c-2).
+  const tarifs = await tarifsImport(destination || demande.destCountry);
   const dossier = await DossierImport.create({
     reference: await genererReference(),
     client: demande.userId,
@@ -72,9 +75,12 @@ export async function creerDossierDepuisDemande(demande) {
       modele: demande.vehicleModel || null, annee: demande.vehicleYear || null,
       titre: [demande.vehicleMake, demande.vehicleModel, demande.vehicleYear].filter(Boolean).join(" ") || null,
     },
-    budget: { montant: demande.budget ?? null, devise: demande.currency || "USD" },
+    budget: { montant: demande.budget ?? null, devise: demande.currency || tarifs.devise },
     message: demande.message || "",
-    pack: { code: pack, prix: PACKS[pack].prix, devise: PACKS[pack].devise, statut: "a_regler" },
+    pack: { code: pack, prix: tarifs.packs[pack] ?? null, devise: tarifs.devise, statut: "a_regler" },
+    devis: { devise: tarifs.devise },
+    assurance: { devise: tarifs.devise },
+    financement: { devise: tarifs.devise },
     documents: documentsPour(destination),
     historique: [{ etape: "demande_recue", note: "Demande d'accompagnement reçue. Un conseiller VIT AUTO vous recontacte.", visibleClient: true }],
   });
@@ -89,6 +95,9 @@ export async function creerDossierDepuisTransaction(tx, annonce) {
   const existant = await DossierImport.findOne({ "source.transaction": tx._id });
   if (existant) return existant;
   const destination = codePays(tx.destCountry);
+  // Montants du dossier dans la devise du client (celle du devis de la
+  // transaction, sinon celle du pays de destination) — lot 4c-2.
+  const devise = tx.costEstimate?.currency || (await tarifsImport(destination || tx.destCountry)).devise;
   return DossierImport.create({
     reference: await genererReference(),
     client: tx.client,
@@ -101,7 +110,8 @@ export async function creerDossierDepuisTransaction(tx, annonce) {
     },
     // Achat sur annonce : les frais de service VIT AUTO sont déjà dans le prix
     // (voir IETransaction.ventilation) — pas de pack à régler en plus.
-    pack: { code: null, prix: null, statut: "offert" },
+    pack: { code: null, prix: null, statut: "offert", devise: devise },
+    devis: { devise }, assurance: { devise }, financement: { devise },
     documents: documentsPour(destination),
     etape: "vehicule_reserve",
     historique: [{ etape: "vehicule_reserve", note: `Véhicule réservé : ${annonce?.title || "annonce export"}.`, visibleClient: true }],

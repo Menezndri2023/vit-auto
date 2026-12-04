@@ -68,7 +68,11 @@ export function codePays(valeur, liste = [...ORIGINES, ...DESTINATIONS]) {
   return null;
 }
 
-// ── Packs d'accompagnement (prix affichés sur la page Import/Export) ─────────
+// ── Packs d'accompagnement ───────────────────────────────────────────────────
+// Codes des packs. Leurs PRIX sont fixés par pays, dans la devise du pays de
+// destination (PricingConfig.grillesPays.X.importAssist — lot 4c-2, voir
+// utils/tarifsImport.js). Les montants ci-dessous sont les ANCIENS prix en
+// dollars, gardés pour reconnaître les dossiers ouverts avant ce lot.
 export const PACKS = {
   Silver:    { prix: 390,  devise: "USD" },
   Gold:      { prix: 890,  devise: "USD" },
@@ -144,11 +148,14 @@ export const FORMULES_INSPECTION = {
 const RANG_FORMULE = { standard: 1, premium: 2, expertise: 3 };
 const FORMULE_INCLUSE = { Gold: "premium", Platinum: "premium", Executive: "expertise" };
 // Prix à facturer pour une formule, compte tenu du pack du dossier.
-export function prixInspection(formule, pack) {
+// `tarifs` : prix du pays de destination (utils/tarifsImport.js, lot 4c-2) ;
+// sans lui, ancien prix en dollars (`prix` ci-dessus, historique).
+export function prixInspection(formule, pack, tarifs = null) {
   const f = FORMULES_INSPECTION[formule];
   if (!f) return null;
   const incluse = FORMULE_INCLUSE[pack];
-  return incluse && RANG_FORMULE[incluse] >= RANG_FORMULE[formule] ? 0 : f.prix;
+  if (incluse && RANG_FORMULE[incluse] >= RANG_FORMULE[formule]) return 0;
+  return tarifs?.inspections?.[formule] ?? f.prix;
 }
 export const RUBRIQUES_INSPECTION = [
   { code: "documents",    libelle: "Documents et numéro de châssis (VIN)" },

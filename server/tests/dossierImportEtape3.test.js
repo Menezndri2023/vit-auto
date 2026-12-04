@@ -49,7 +49,9 @@ describe("inspection indépendante", () => {
     const res = await appeler(d.demanderInspection, { user: client, params: { id }, body: { formule: "standard" } });
     const vu = corps(res).dossier;
     expect(vu.inspection.statut).toBe("demandee");
-    expect(vu.devis.lignes.find((l) => l.cle === "inspection").montant).toBe(90);
+    // Sénégal : grille de la Côte d'Ivoire (même devise), en FCFA (lot 4c-2).
+    expect(vu.devis.lignes.find((l) => l.cle === "inspection").montant).toBe(55000);
+    expect(vu.devis.devise).toBe("XOF");
 
     const transitaire = await prestataire(admin, ["transitaire"]);
     const refus = await appeler(d.piloterInspection, { user: admin, params: { id }, body: { inspecteur: transitaire._id.toString() } });

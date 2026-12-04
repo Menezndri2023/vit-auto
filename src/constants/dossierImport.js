@@ -45,10 +45,12 @@ export const STATUTS_PACK = {
 };
 
 // ── Étape 3 (2026-10-09) : inspection, assurance, financement ───────────────
+// Prix : fixés par pays, dans la devise du pays de destination (lot 4c-2) —
+// lus dans /api/dossiers-import/referentiel?pays=XX, jamais écrits ici.
 export const FORMULES_INSPECTION = {
-  standard:  { libelle: "Inspection standard", prix: 90 },
-  premium:   { libelle: "Inspection premium",  prix: 220 },
-  expertise: { libelle: "Expertise complète",  prix: 490 },
+  standard:  { libelle: "Inspection standard" },
+  premium:   { libelle: "Inspection premium" },
+  expertise: { libelle: "Expertise complète" },
 };
 // Gold et Platinum incluent l'inspection premium, Executive l'expertise.
 const RANG_FORMULE = { standard: 1, premium: 2, expertise: 3 };

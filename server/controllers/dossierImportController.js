@@ -14,6 +14,7 @@ import {
 } from "../constants/dossierImport.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { tarifsImport } from "../utils/tarifsImport.js";
 const MAX_DOC_BYTES = 8 * 1024 * 1024; // 8 Mo, comme les documents d'export
 const estAdmin = (req) => agitEnAdmin(req, "import_export", "transitaire");
 
@@ -123,10 +124,20 @@ export const listerDossiers = async (req, res) => {
   }
 };
 
-// Référentiel pour les formulaires (trajets, ports, étapes, packs).
-export const referentiel = (_req, res) => {
-  res.json({ origines: codesOrigines(), destinations: codesDestinations(), ports: PORTS, etapes: CODES_ETAPES.map((c) => ({ code: c, libelle: libelleEtape(c) })), packs: PACKS,
-    formulesInspection: FORMULES_INSPECTION, garanties: GARANTIES_ASSURANCE, dureesFinancement: DUREES_FINANCEMENT });
+// Référentiel pour les formulaires (trajets, ports, étapes, packs). Prix des
+// packs et des inspections dans la devise du pays demandé (?pays=MA ; Maroc
+// par défaut) — lot 4c-2.
+export const referentiel = async (req, res) => {
+  try {
+    const tarifs = await tarifsImport(req.query?.pays || "MA");
+    const packs = Object.fromEntries(Object.keys(PACKS).map((k) => [k, { prix: tarifs.packs[k] ?? null, devise: tarifs.devise }]));
+    const formulesInspection = Object.fromEntries(Object.entries(FORMULES_INSPECTION).map(([k, v]) => [k, { ...v, prix: tarifs.inspections[k] ?? null, devise: tarifs.devise }]));
+    res.json({ origines: codesOrigines(), destinations: codesDestinations(), ports: PORTS, etapes: CODES_ETAPES.map((c) => ({ code: c, libelle: libelleEtape(c) })), packs,
+      formulesInspection, devise: tarifs.devise, garanties: GARANTIES_ASSURANCE, dureesFinancement: DUREES_FINANCEMENT });
+  } catch (err) {
+    logger.error("referentiel:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
 };
 
 const texte = (v, max = 200) => (v == null ? null : String(v).trim().slice(0, max) || null);
@@ -175,7 +186,12 @@ export const modifierDossier = async (req, res) => {
       if (b.pack.code !== undefined) {
         if (b.pack.code && !PACKS[b.pack.code]) return res.status(400).json({ message: "Pack inconnu." });
         dossier.pack.code = b.pack.code || null;
-        if (b.pack.prix === undefined && b.pack.code) dossier.pack.prix = PACKS[b.pack.code].prix;
+        // Prix du pack : grille du pays de destination, dans sa devise.
+        if (b.pack.prix === undefined && b.pack.code) {
+          const tarifs = await tarifsImport(dossier.destination?.pays);
+          dossier.pack.prix = tarifs.packs[b.pack.code] ?? null;
+          dossier.pack.devise = tarifs.devise;
+        }
       }
       if (b.pack.prix !== undefined) dossier.pack.prix = b.pack.prix == null ? null : Math.max(0, Number(b.pack.prix) || 0);
     }
@@ -324,8 +340,13 @@ const dossierClient = (req) => DossierImport.findOne({ _id: req.params.id, clien
 const prevenirAdmins = (titre, message) =>
   notifyAdmins("ie_request", titre, message, "/admin?tab=dossiers_import").catch(() => {});
 
-function demanderInspectionSur(dossier, formule) {
-  const prix = prixInspection(formule, dossier.pack?.code);
+async function demanderInspectionSur(dossier, formule) {
+  // Prix de la grille du pays, dans sa devise — seulement si le devis du
+  // dossier est dans cette devise (un ancien dossier en USD garde l'ancien
+  // prix en dollars, jamais un montant en DH posé dans un devis en USD).
+  const tarifs = await tarifsImport(dossier.destination?.pays);
+  const memeDevise = String(dossier.devis?.devise || tarifs.devise).toUpperCase() === tarifs.devise;
+  const prix = prixInspection(formule, dossier.pack?.code, memeDevise ? tarifs : null);
   dossier.inspection.statut = "demandee";
   dossier.inspection.formule = formule;
   dossier.inspection.prix = prix;
@@ -348,7 +369,7 @@ export const demanderInspection = async (req, res) => {
     if (dossier.inspection?.statut === "realisee" && dossier.inspection.verdict !== "non_conforme") {
       return res.status(409).json({ message: "Le véhicule a déjà été inspecté." });
     }
-    demanderInspectionSur(dossier, formule);
+    await demanderInspectionSur(dossier, formule);
     await dossier.save();
     prevenirAdmins("🛠️ Inspection demandée", `${dossier.reference} — ${FORMULES_INSPECTION[formule].libelle}. Affectez un inspecteur de la zone Transit.`);
     res.json({ dossier: vueClient(dossier) });
@@ -454,7 +475,7 @@ export const piloterInspection = async (req, res) => {
     if (aDemander || (formule && formule !== dossier.inspection.formule && dossier.inspection.statut === "demandee")) {
       const f = formule || dossier.inspection.formule;
       if (!f) return res.status(400).json({ message: "Choisissez la formule d'inspection." });
-      demanderInspectionSur(dossier, f);
+      await demanderInspectionSur(dossier, f);
     }
     if (inspecteur !== undefined) {
       if (dossier.inspection.statut !== "demandee") return res.status(400).json({ message: "L'inspection est déjà réalisée : relancez-en une nouvelle d'abord." });

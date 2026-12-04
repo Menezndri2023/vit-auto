@@ -68,7 +68,9 @@ const ZONES = [
 
    ⚠ Ces montants étaient les SEULS du site libellés en euros, figés et non
    convertis — un client ivoirien voyait des FCFA partout et « 399 € » ici.
-   Ils passent par fmtUSD comme le reste et suivent la devise du visiteur.
+   Depuis le 2026-12-04 (lot 4c-2, exploitant) : prix FIXES par pays, dans la
+   devise du pays (grillesPays.X.importAssist : Maroc 3 900 / 8 900 / 17 900 DH,
+   Côte d'Ivoire et voisins 230 000 / 530 000 / 1 070 000 FCFA).
 
    Grille proposée le 2026-09-26, à valider par l'exploitant : la progression
    double à chaque palier, et l'inspection à l'unité (90/220/490 $) reste
@@ -78,24 +80,24 @@ const ZONES = [
    unique, c'est soit se tromper, soit refuser le dossier ensuite. ── */
 const PACKS = [
   {
-    name: "Silver", priceUSD: 390, color: "#94a3b8",
+    name: "Silver", color: "#94a3b8",
     accent: "rgba(148,163,184,.12)", border: "rgba(148,163,184,.3)",
     items: ["ie.svc.sellerCheck", "ie.svc.buyAssist", "ie.svc.fileTracking", "ie.svc.emailSupport"],
   },
   {
-    name: "Gold", priceUSD: 890, color: "#f59e0b",
+    name: "Gold", color: "#f59e0b",
     accent: "rgba(245,158,11,.10)", border: "rgba(245,158,11,.35)", popular: true,
     inherits: "Silver",
     items: ["ie.svc.proInspection", "ie.svc.fullLogistics", "ie.svc.prioritySupport", "ie.svc.negotiation"],
   },
   {
-    name: "Platinum", priceUSD: 1790, color: "#1e3a6e",
+    name: "Platinum", color: "#1e3a6e",
     accent: "rgba(30, 58, 110,.10)", border: "rgba(30, 58, 110,.35)",
     inherits: "Gold",
     items: ["ie.svc.fullFile", "ie.svc.customs", "ie.svc.deliveryCoord", "ie.svc.advisor"],
   },
   {
-    name: "Executive", priceUSD: null, color: "#ff4d2d",
+    name: "Executive", color: "#ff4d2d",
     accent: "rgba(255,77,45,.10)", border: "rgba(255,77,45,.35)",
     inherits: "Platinum",
     items: ["ie.svc.concierge", "ie.svc.financeIns", "ie.svc.doorToDoor", "ie.svc.satisfaction"],
@@ -395,6 +397,13 @@ const ImportExport = () => {
   // Outils export réellement livrés, par palier — lus dans la même table que
   // /plans, pour que les deux pages ne puissent pas diverger.
   const grille = grilleDuPays(pricing.grillesPays, paysGrille, COUNTRIES_CONFIG?.find((c) => c.code === paysGrille)?.currency);
+  // Accompagnement import (lot 4c-2) : prix fixes du pays, dans sa devise ;
+  // pays sans grille d'import (ex. France, non desservie) → celle du Maroc.
+  const grilleImport = grille?.importAssist?.Silver != null ? grille : grilleDuPays(pricing.grillesPays, "MA");
+  const prixImport = (cle) => {
+    const v = grilleImport?.importAssist?.[cle];
+    return v == null ? t("ie.onQuote") : formatLiteral(v, grilleImport.devise);
+  };
   const PALIERS_EXPORT = [
     { plan: "individuel_plus", nom: LIBELLE_PLAN.individuel_plus, prix: grille?.abonnements?.individuel_plus ?? null, couleur: "#1e3a6e" },
     { plan: "business",        nom: LIBELLE_PLAN.business,        prix: grille?.abonnements?.business ?? null,        couleur: "#f59e0b" },
@@ -579,7 +588,7 @@ const ImportExport = () => {
               {p.popular && <div className={styles.popularBadge}>{t("ie.mostPopular")}</div>}
               <div className={styles.packTop} style={{ background: p.accent }}>
                 <span className={styles.packName} style={{ color: p.color }}>{p.name}</span>
-                <span className={styles.packPrice}>{p.priceUSD === null ? t("ie.onQuote") : fmtUSD(p.priceUSD)}</span>
+                <span className={styles.packPrice}>{prixImport(p.name)}</span>
                 <span className={styles.packPriceSub}>{t("ie.onePack")}</span>
               </div>
               <ul className={styles.packFeatures}>
@@ -646,9 +655,9 @@ const ImportExport = () => {
             </div>
             <div className={styles.servicesList}>
               {[
-                { key: "ie.svc.inspStd",        price: fmtUSD(90) },
-                { key: "ie.svc.inspPrem",       price: fmtUSD(220) },
-                { key: "ie.svc.fullExpertise",  price: fmtUSD(490) },
+                { key: "ie.svc.inspStd",        price: prixImport("standard") },
+                { key: "ie.svc.inspPrem",       price: prixImport("premium") },
+                { key: "ie.svc.fullExpertise",  price: prixImport("expertise") },
                 { key: "ie.svc.intlTransport",  price: t("ie.price.margin") },
                 { key: "ie.svc.partnerIns",     price: t("ie.price.comm") },
                 { key: "ie.svc.autoCredit",     price: t("ie.price.perFile", { min: fmtUSD(110), max: fmtUSD(2200) }) },

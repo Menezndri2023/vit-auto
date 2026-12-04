@@ -1,5 +1,5 @@
 import Ico from "../components/Icone/Ico";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FORMULES_INSPECTION, inspectionIncluse, RUBRIQUES_INSPECTION, ETATS_RUBRIQUE, VERDICTS, STATUTS_INSPECTION,
   GARANTIES_ASSURANCE, primeIndicative, STATUTS_ASSURANCE, DUREES_FINANCEMENT, SITUATIONS_PRO, STATUTS_FINANCEMENT,
@@ -26,6 +26,18 @@ export default function OptionsDossierClient({ dossier, api, onDossier }) {
   const ass = dossier.assurance || {};
   const f = dossier.financement || {};
   const devise = dossier.devis?.devise || "USD";
+  // Prix des inspections du pays de destination, dans sa devise (lot 4c-2).
+  const [tarifs, setTarifs] = useState(null);
+  const paysDossier = dossier.destination?.pays || "";
+  useEffect(() => {
+    let actif = true;
+    api(`/api/dossiers-import/referentiel?pays=${encodeURIComponent(paysDossier)}`).then((r) => { if (actif) setTarifs(r); }).catch(() => {});
+    return () => { actif = false; };
+  }, [api, paysDossier]);
+  const prixFormule = (k) => {
+    const t = tarifs?.formulesInspection?.[k];
+    return t?.prix != null && t.devise === devise ? fmt(t.prix, t.devise) : "prix communiqué par votre conseiller";
+  };
 
   const envoyer = async (chemin, corps) => {
     setOccupe(true); setErreur("");
@@ -40,7 +52,7 @@ export default function OptionsDossierClient({ dossier, api, onDossier }) {
       <section className={styles.bloc}>
         <h2><Ico e="🛠️" /> Inspection avant départ</h2>
         <p className={styles.aide}>Un inspecteur indépendant, mandaté par VIT AUTO et sans lien avec le vendeur, contrôle le véhicule avant tout paiement. S'il le juge non conforme, rien n'est payé ni embarqué.</p>
-        <p><strong>{STATUTS_INSPECTION[insp.statut] || "Non demandée"}</strong>{insp.formule ? ` — ${FORMULES_INSPECTION[insp.formule]?.libelle}${insp.prix === 0 ? " (incluse dans votre pack)" : insp.prix ? ` (${fmt(insp.prix)})` : ""}` : ""}</p>
+        <p><strong>{STATUTS_INSPECTION[insp.statut] || "Non demandée"}</strong>{insp.formule ? ` — ${FORMULES_INSPECTION[insp.formule]?.libelle}${insp.prix === 0 ? " (incluse dans votre pack)" : insp.prix ? ` (${fmt(insp.prix, devise)})` : ""}` : ""}</p>
         {insp.statut === "realisee" && (
           <div className={styles.encart}>
             <p><strong style={{ color: VERDICTS[insp.verdict]?.couleur }}>{VERDICTS[insp.verdict]?.libelle}</strong> — inspecté le {fmtDate(insp.realiseeLe)}{insp.lieu ? ` à ${insp.lieu}` : ""}{insp.kilometrage != null ? `, ${insp.kilometrage.toLocaleString("fr-FR")} km` : ""}</p>
@@ -54,7 +66,7 @@ export default function OptionsDossierClient({ dossier, api, onDossier }) {
           <form className={styles.formulaire} onSubmit={(e) => { e.preventDefault(); envoyer("inspection/demander", { formule }); }}>
             <select value={formule} onChange={(e) => setFormule(e.target.value)} aria-label="Formule d'inspection" style={champ}>
               {Object.entries(FORMULES_INSPECTION).map(([k, v]) => (
-                <option key={k} value={k}>{v.libelle} — {inspectionIncluse(k, dossier.pack?.code) ? "incluse dans votre pack" : fmt(v.prix)}</option>
+                <option key={k} value={k}>{v.libelle} — {inspectionIncluse(k, dossier.pack?.code) ? "incluse dans votre pack" : prixFormule(k)}</option>
               ))}
             </select>
             <button type="submit" className={styles.bouton} disabled={occupe}>Demander l'inspection</button>
