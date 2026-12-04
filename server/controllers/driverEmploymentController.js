@@ -7,6 +7,7 @@ import Notification from "../models/Notification.js";
 import { generateEmploymentContractPDF } from "../utils/pdfGenerator.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import { deviseDuPaysConnu } from "../utils/deviseImport.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 // ── Notifier un utilisateur (même schéma que bookingController.notify) ──────
@@ -63,7 +64,8 @@ export const createEmploymentRequest = async (req, res) => {
       startDate,
       endDate: contractType === "cdd" ? endDate : null,
       proposedSalary,
-      currency: currency || "USD",
+      // Devise choisie, sinon celle du pays de l'employeur (lot 5b-2).
+      currency: currency ? String(currency).toUpperCase() : await deviseDuPaysConnu(country || req.user?.country),
       workSchedule,
       missionDescription,
       location: { country: country || null, ville: ville || null },

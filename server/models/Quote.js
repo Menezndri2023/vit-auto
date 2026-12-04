@@ -78,7 +78,7 @@ const quoteSchema = new mongoose.Schema({
   taxRate:          { type: Number, default: 0 },    // en %
   taxAmount:        { type: Number, default: 0 },
   total:            { type: Number, default: 0 },
-  currency:         { type: String, default: "USD" },
+  currency:         { type: String, default: null }, // posée à la création (lot 5b-2)
 
   // Incoterm & paiement
   // Les ONZE règles Incoterms® 2020 (2026-10-28) — l'enum n'en acceptait que

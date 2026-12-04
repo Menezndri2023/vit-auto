@@ -988,6 +988,73 @@ async function runStartupMigrations() {
         logger.info(`[Migration] import-export : transport par défaut posé sur ${n} barème(s).`);
       });
 
+      // Données encore OUVERTES en USD reprises une fois dans la devise du
+      // pays (exploitant, 2026-12-04, lot 5b-2). Les enregistrements clos
+      // (payés, réglés, facturés, annulés, terminés) restent tels quels : ils
+      // disent ce qui a été facturé. 1) Réservations pending/confirmed ni
+      // réglées ni avec acompte → devise de l'annonce, sinon du pays du
+      // client. 2) Demandes d'assurance non payées → devise du pays du client.
+      // 3) Devise absente des demandes d'assurance, emplois chauffeur, leads
+      // et devis PMS anciens → « USD » écrit (c'était leur devise), avant que
+      // le défaut du schéma ne soit plus le dollar. Sans taux → laissé, signalé.
+      await runOnceMigration("donnees-ouvertes-devise-2026-12-04", async () => {
+        const { default: Booking } = await import("./models/Booking.js");
+        const { default: InsuranceRequest } = await import("./models/InsuranceRequest.js");
+        const { default: User } = await import("./models/User.js");
+        const { default: Vehicle } = await import("./models/Vehicle.js");
+        const { default: Driver } = await import("./models/Driver.js");
+        const { default: Activity } = await import("./models/Activity.js");
+        const { default: SparePart } = await import("./models/SparePart.js");
+        const { conversionReservationOuverte, conversionAssuranceOuverte, STATUTS_RESERVATION_OUVERTE } = await import("./utils/donneesOuvertesDevise.js");
+        const { deviseDuPaysConnu } = await import("./utils/deviseImport.js");
+        const { facteurEntre } = await import("./utils/prixAnnonce.js");
+        const { arrondirLocal } = await import("./utils/montantLocal.js");
+        const maj = (d) => (d ? String(d).toUpperCase() : null);
+        const paysDe = async (id) => (id ? (await User.findById(id).select("country").lean())?.country : null);
+
+        // 3) d'abord : la devise historique écrite là où elle manque.
+        for (const [Modele, chemin] of [[InsuranceRequest, "devise"]]) {
+          await Modele.collection.updateMany({ [chemin]: { $exists: false } }, { $set: { [chemin]: "USD" } });
+        }
+        const { default: DriverEmployment } = await import("./models/DriverEmployment.js");
+        const { default: Lead } = await import("./models/Lead.js");
+        const { default: Quote } = await import("./models/Quote.js");
+        await DriverEmployment.collection.updateMany({ currency: { $exists: false } }, { $set: { currency: "USD" } });
+        await Lead.collection.updateMany({ budget: { $type: "object" }, "budget.currency": { $exists: false } }, { $set: { "budget.currency": "USD" } });
+        await Quote.collection.updateMany({ currency: { $exists: false } }, { $set: { currency: "USD" } });
+
+        const sansTaux = new Set();
+        let nResa = 0;
+        const resas = await Booking.find({ devise: { $in: ["USD", null] }, status: { $in: STATUTS_RESERVATION_OUVERTE }, isPaid: { $ne: true }, acompteRegleLe: null }).lean();
+        for (const b of resas) {
+          let devise = null;
+          if (b.vehicle) devise = maj((await Vehicle.findById(b.vehicle).select("prixDevise").lean())?.prixDevise);
+          else if (b.driver) devise = maj((await Driver.findById(b.driver).select("prixDevise").lean())?.prixDevise);
+          else if (b.activity) devise = maj((await Activity.findById(b.activity).select("prixDevise").lean())?.prixDevise);
+          else if (b.part) devise = maj(b.piece?.currency) || maj((await SparePart.findById(b.part).select("prixDevise").lean())?.prixDevise);
+          if (!devise || devise === "USD") devise = await deviseDuPaysConnu(await paysDe(b.client));
+          const f = await facteurEntre("USD", devise).catch(() => null);
+          if (f == null) { sansTaux.add(devise); continue; }
+          const op = conversionReservationOuverte(b, devise, f, arrondirLocal);
+          if (!op) continue;
+          await Booking.collection.updateOne({ _id: b._id, devise: b.devise ?? null, isPaid: { $ne: true } }, op);
+          nResa += 1;
+        }
+
+        let nAss = 0;
+        for (const r of await InsuranceRequest.find({ devise: "USD", isPaid: { $ne: true }, status: { $ne: "rejected" } }).lean()) {
+          const devise = await deviseDuPaysConnu(await paysDe(r.client));
+          const f = await facteurEntre("USD", devise).catch(() => null);
+          if (f == null) { sansTaux.add(devise); continue; }
+          const op = conversionAssuranceOuverte(r, devise, f, arrondirLocal);
+          if (!op) continue;
+          await InsuranceRequest.collection.updateOne({ _id: r._id, devise: "USD" }, op);
+          nAss += 1;
+        }
+        logger.info(`[Migration] données ouvertes : ${nResa} réservation(s), ${nAss} demande(s) d'assurance dans la devise du pays.`);
+        if (sansTaux.size) logger.warn(`[Migration] données ouvertes : taux manquant pour ${[...sansTaux].join(", ")} — laissées en USD.`);
+      });
+
       // Frais de service et frais de l'estimateur d'import : minimum et
       // plafond par pays, dans la devise locale (exploitant, 2026-12-04, lot
       // 5b-1) — posés s'ils manquent, jamais écrasés. Frais toujours suspendus.

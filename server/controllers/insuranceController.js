@@ -3,6 +3,7 @@ import InsuranceRequest from "../models/InsuranceRequest.js";
 import Notification from "../models/Notification.js";
 import { getServiceConfig } from "../services/pricingEngine.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
+import { deviseDuPaysConnu } from "../utils/deviseImport.js";
 import { generateGenericReceiptPDF } from "../utils/pdfGenerator.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { signalerNonBloquant } from "../utils/nonBloquant.js";
@@ -39,6 +40,8 @@ export const createRequest = async (req, res) => {
       vehicleInfo: (vehicleInfo || "").slice(0, 300),
       coveragePeriodMonths: Number(coveragePeriodMonths) || 12,
       notes: (notes || "").slice(0, 1000),
+      // Prime à venir dans la devise du pays du client (lot 5b-2), jamais USD par défaut.
+      devise: await deviseDuPaysConnu(req.user?.country),
     });
 
     // ── Notifier les admins (non bloquant) ───────────────────────────────

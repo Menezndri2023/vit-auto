@@ -39,7 +39,7 @@ const DriverEmployment = () => {
   const [proposedSalary, setProposedSalary] = useState("");
   // Devise du salaire : celle affichée au client par défaut (MAD, XOF…), pas
   // un USD imposé — le partenaire et l'admin voient le montant dans SA devise.
-  const [salaryCurrency, setSalaryCurrency] = useState(displayCurrency?.code || "USD");
+  const [salaryCurrency, setSalaryCurrency] = useState(displayCurrency?.code || "MAD");
   const [ville, setVille] = useState("");
   const [workSchedule, setWorkSchedule] = useState("");
   const [missionDescription, setMissionDescription] = useState("");

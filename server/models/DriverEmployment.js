@@ -40,7 +40,7 @@ const driverEmploymentSchema = new mongoose.Schema({
   endDate:   { type: Date, default: null },
 
   proposedSalary: { type: Number, required: true, min: 1 },
-  currency:       { type: String, default: "USD" },
+  currency:       { type: String, default: null }, // posée à la création (lot 5b-2)
   workSchedule:   { type: String, trim: true, default: null }, // ex: "Temps plein, 6j/7, 8h-18h"
   missionDescription: { type: String, trim: true, maxlength: 2000 },
 

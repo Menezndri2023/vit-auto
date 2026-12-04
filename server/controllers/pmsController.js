@@ -16,6 +16,7 @@ import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { slugUnique } from "../utils/slugPartenaire.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { deviseDuPaysConnu } from "../utils/deviseImport.js";
 const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
 // Bug réel corrigé (audit exhaustif routes) : getLead/updateLead/
@@ -309,6 +310,8 @@ export async function createLead(req, res) {
       const targetVehicle = await Vehicle.findOne({ _id: safe.vehicle.listingId, owner: req.user._id }).select("business").lean();
       if (targetVehicle?.business) safe.businessId = targetVehicle.business;
     }
+    // Budget dans la devise choisie, sinon celle du pays du partenaire (lot 5b-2).
+    if (!safe.budget?.currency) safe.budget = { ...(safe.budget || {}), currency: await deviseDuPaysConnu(req.user?.country) };
     const lead = await Lead.create({ ...safe, partnerId: req.user._id });
     res.status(201).json(lead);
   } catch (err) {
@@ -466,6 +469,12 @@ export async function createQuote(req, res) {
     // Sans entité explicitement choisie, hérite de celle du lead d'origine.
     if (!safe.businessId && leadForBusiness?.businessId) {
       safe.businessId = leadForBusiness.businessId;
+    }
+    // Devis dans la devise choisie, sinon celle du pays du partenaire ; lignes
+    // et véhicules sans devise → celle du devis (lot 5b-2, jamais USD par défaut).
+    if (!safe.currency) safe.currency = await deviseDuPaysConnu(req.user?.country);
+    for (const cle of ["lines", "vehicles"]) {
+      if (Array.isArray(safe[cle])) safe[cle] = safe[cle].map((l) => (l && !l.currency ? { ...l, currency: safe.currency } : l));
     }
     const data = calcTotals({ ...safe, partnerId: req.user._id });
     const quote = await Quote.create(data);

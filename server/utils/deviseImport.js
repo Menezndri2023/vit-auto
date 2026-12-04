@@ -45,6 +45,15 @@ export async function deviseDestination(pays) {
   return (code && DEVISE_DESTINATION[code]) || null;
 }
 
+/**
+ * Devise du pays d'un utilisateur ou d'une transaction (lot 5b-2) : fiche pays,
+ * sinon table des devises connues (CI → FCFA même sans fiche), sinon DH —
+ * jamais le dollar par défaut.
+ */
+export async function deviseDuPaysConnu(pays) {
+  return (await deviseDestination(pays).catch(() => null)) || "MAD";
+}
+
 /** Devise dans laquelle un barème ou une liaison est saisi (vide = ancien USD). */
 export const deviseBareme = (doc) => majuscule(doc?.devise) || "USD";
 

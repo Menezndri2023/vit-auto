@@ -51,7 +51,7 @@ const leadSchema = new mongoose.Schema({
   budget: {
     min:      { type: Number, default: null },
     max:      { type: Number, default: null },
-    currency: { type: String, default: "USD" },
+    currency: { type: String, default: null }, // posée à la création (lot 5b-2)
     // Onze règles Incoterms® 2020 (2026-10-28) ; « autre » conservé pour l'existant.
     incoterm: { type: String, enum: [...INCOTERM_CODES, "autre", null], default: null },
     financing: { type: String, enum: ["cash", "credit", "lc", "wire", "autre", null], default: null },

@@ -10,12 +10,8 @@ import { signalerNonBloquant } from "../utils/nonBloquant.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import User from "../models/User.js";
-import { arrondirLocal, formaterMontant, deviseDuPays } from "../utils/montantLocal.js";
-import { deviseDestination } from "../utils/deviseImport.js";
-
-// Devise du pays du client : CountryConfig, sinon table des devises connues
-// (CI → FCFA même sans fiche pays), sinon DH (plateforme marocaine d'abord).
-const deviseClient = async (pays) => (await deviseDestination(pays).catch(() => null)) || deviseDuPays(pays);
+import { arrondirLocal, formaterMontant } from "../utils/montantLocal.js";
+import { deviseDuPaysConnu as deviseClient } from "../utils/deviseImport.js";
 const CATEGORY_LABELS = {
   inspection:      "Inspection indépendante",
   transport:       "Transport international",

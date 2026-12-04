@@ -26,8 +26,9 @@ const insuranceRequestSchema = new mongoose.Schema({
     enum: ["pending", "approved", "rejected"],
     default: "pending",
   },
-  premium:       { type: Number, default: null },      // prime proposée, en USD
-  devise:        { type: String, default: "USD" },
+  premium:       { type: Number, default: null },      // prime proposée, dans `devise`
+  // Devise du pays du client, posée à la création (lot 5b-2) — plus de dollar par défaut.
+  devise:        { type: String, default: null },
   commission: {
     rate:   { type: Number, default: null }, // depuis PricingConfig.services.assurance
     amount: { type: Number, default: null },

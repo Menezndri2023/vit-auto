@@ -545,6 +545,9 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 // SECTION: DEVIS (Quotation Builder)
 // ══════════════════════════════════════════════════════════════════════════════
 function QuotesSection({ token, showToast, businessId, businesses = [] }) {
+  // Devis dans la devise du pays du partenaire par défaut (lot 5b-2) ; il peut
+  // en choisir une autre pour un acheteur étranger.
+  const { deviseSaisie } = useCurrency();
   const outils = useOutils();
   const crmFerme = outils.ferme("crmLeadsDevis");
   const [quotes, setQuotes]   = useState([]);
@@ -559,15 +562,15 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({
     buyer: {},
-    vehicles: [{ make:"", model:"", year: new Date().getFullYear(), quantity:1, unitPrice:0, currency:"USD" }],
+    vehicles: [{ make:"", model:"", year: new Date().getFullYear(), quantity:1, unitPrice:0, currency: deviseSaisie }],
     lines: [
-      { description:"Véhicule(s)", qty:1, unitPrice:0, currency:"USD", category:"vehicule" },
-      { description:"Transport maritime", qty:1, unitPrice:0, currency:"USD", category:"transport" },
-      { description:"Assurance transport", qty:1, unitPrice:0, currency:"USD", category:"assurance" },
-      { description:"Inspection pré-expédition", qty:1, unitPrice:0, currency:"USD", category:"inspection" },
-      { description:"Frais portuaires", qty:1, unitPrice:0, currency:"USD", category:"port" },
+      { description:"Véhicule(s)", qty:1, unitPrice:0, currency: deviseSaisie, category:"vehicule" },
+      { description:"Transport maritime", qty:1, unitPrice:0, currency: deviseSaisie, category:"transport" },
+      { description:"Assurance transport", qty:1, unitPrice:0, currency: deviseSaisie, category:"assurance" },
+      { description:"Inspection pré-expédition", qty:1, unitPrice:0, currency: deviseSaisie, category:"inspection" },
+      { description:"Frais portuaires", qty:1, unitPrice:0, currency: deviseSaisie, category:"port" },
     ],
-    incoterm:"CIF", currency:"USD", discount:0, taxRate:0,
+    incoterm:"CIF", currency: deviseSaisie, discount:0, taxRate:0,
     paymentTerms:"30% acompte, 70% avant expédition",
     deliveryTime:"30-45 jours après paiement",
     validityDays:30,
@@ -774,7 +777,7 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
                 <label>
                   Devise
                   <select value={form.currency} onChange={(e) => setF("currency", e.target.value)}>
-                    {["USD","EUR","XOF","CNY","AED","GBP"].map((c) => <option key={c} value={c}>{c}</option>)}
+                    {[...new Set([deviseSaisie, "MAD", "EUR", "XOF", "USD", "CNY", "AED", "GBP"].filter(Boolean))].map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </label>
                 <label>Validité (jours)<input type="number" min="1" value={form.validityDays} onChange={(e) => setF("validityDays", Number(e.target.value) || 30)} /></label>
