@@ -1,5 +1,4 @@
 import Ico from "../components/Icone/Ico";
-import ChampMontant from "../components/ChampMontant/ChampMontant";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { VitAutoMark } from "../components/Logo/VitAutoLogo";
 import { useAuth } from "../context/AuthContext";
@@ -3720,22 +3719,19 @@ export default function AdminPanel() {
                 ["transitFixedFeeUSD", "Transit fixe ({devise})"], ["redevancesFixedFeeUSD", "Redevances fixes ({devise})"],
                 ["portFeesFixedUSD", "Frais portuaires ({devise})"], ["deliveryFixedFeeUSD", "Livraison finale ({devise})"],
                 ["insurancePercent", "Assurance (%)"], ["defaultSeaFreightUSD", "Fret maritime défaut ({devise})"],
+                ["defaultInlandTransportUSD", "Transport jusqu'au port de départ, défaut ({devise})"],
                 ["ageSurchargeThresholdYears", "Seuil d'âge surtaxe (ans)"], ["ageSurchargePercent", "Surtaxe véhicule ancien (%)"],
               ].map(([key, label]) => {
-                // Montants (clé en …USD) : saisis dans la devise du pays de
-                // destination, stockés en USD comme avant.
-                const devise = deviseDuPays(costConfigForm.country);
+                // Montants (clé historique en …USD) : saisis et enregistrés
+                // dans la devise du barème, celle du pays de destination
+                // (lot 4c, zéro conversion). Aucun passage par le dollar.
+                const devise = costConfigForm.devise || deviseDuPays(costConfigForm.country);
                 const style = { width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" };
                 return (
                   <div key={key}>
                     <label className={styles.uiLibelle}>{label.replace("{devise}", symboleDe(devise))}</label>
-                    {key.endsWith("USD") ? (
-                      <ChampMontant devise={devise} valeurUSD={costConfigForm[key] ?? ""}
-                        onChangeUSD={(v) => setCostConfigForm((p) => ({ ...p, [key]: v }))} style={style} />
-                    ) : (
-                      <input type="number" value={costConfigForm[key]}
-                        onChange={(e) => setCostConfigForm((p) => ({ ...p, [key]: e.target.value }))} style={style} />
-                    )}
+                    <input type="number" min="0" value={costConfigForm[key] ?? ""}
+                      onChange={(e) => setCostConfigForm((p) => ({ ...p, [key]: e.target.value }))} style={style} />
                   </div>
                 );
               })}
@@ -3775,15 +3771,15 @@ export default function AdminPanel() {
             </div>
             <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
               <div style={{ flex: 1 }}>
-                <label className={styles.uiLibelle}>Fret maritime ({symboleDe(deviseDuPays(laneForm.destCountry))}) *</label>
-                <ChampMontant devise={deviseDuPays(laneForm.destCountry)} valeurUSD={laneForm.seaFreightUSD ?? ""}
-                  onChangeUSD={(v) => setLaneForm((p) => ({ ...p, seaFreightUSD: v }))}
+                <label className={styles.uiLibelle}>Fret maritime ({symboleDe(laneForm.devise || deviseDuPays(laneForm.destCountry))}) *</label>
+                <input type="number" min="0" value={laneForm.seaFreightUSD ?? ""}
+                  onChange={(e) => setLaneForm((p) => ({ ...p, seaFreightUSD: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
               </div>
               <div style={{ flex: 1 }}>
-                <label className={styles.uiLibelle}>Transport intérieur ({symboleDe(deviseDuPays(laneForm.destCountry))})</label>
-                <ChampMontant devise={deviseDuPays(laneForm.destCountry)} valeurUSD={laneForm.inlandTransportUSD ?? ""}
-                  onChangeUSD={(v) => setLaneForm((p) => ({ ...p, inlandTransportUSD: v }))}
+                <label className={styles.uiLibelle}>Transport intérieur ({symboleDe(laneForm.devise || deviseDuPays(laneForm.destCountry))})</label>
+                <input type="number" min="0" value={laneForm.inlandTransportUSD ?? ""}
+                  onChange={(e) => setLaneForm((p) => ({ ...p, inlandTransportUSD: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
               </div>
             </div>

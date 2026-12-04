@@ -3,9 +3,10 @@ import mongoose from "mongoose";
 // Barème douanier/logistique configuré par l'admin, un document par PAYS DE
 // DESTINATION (nom de pays, même convention que ImportExportListing.sourceCountry/
 // availableIn — chaîne libre suggérée par datalist, pas un enum ISO strict).
-// Tous les montants fixes sont saisis en USD (devise de référence du moteur de
-// calcul, voir server/utils/exchangeRates.js) puis convertis à l'affichage
-// dans la devise de l'annonce/transaction concernée.
+// Montants fixes saisis dans `devise`, celle du pays de destination (DH pour
+// le Maroc — lot 4c, exploitant 2026-12-03 « zéro conversion »). Les noms de
+// champs en …USD sont historiques (renommés au lot 5) : `devise` vide = ancien
+// format, montants en USD. Voir server/utils/deviseImport.js.
 //
 // Simplification volontaire du barème réel (douane variable selon l'âge du
 // véhicule, la cylindrée, la valeur CIF précise...) : v1 applique un taux fixe
@@ -13,6 +14,8 @@ import mongoose from "mongoose";
 // pas un objectif de cette première version.
 const importCostConfigSchema = new mongoose.Schema({
   country: { type: String, required: true, unique: true, trim: true },
+  // Devise des montants fixes ci-dessous et du devis rendu au client.
+  devise:  { type: String, uppercase: true, trim: true, default: null },
 
   // ── Douane / fiscalité import ──────────────────────────────────────────
   customsDutyPercent: { type: Number, default: 20 },   // % appliqué sur la base CIF (prix + fret + assurance)
@@ -91,6 +94,9 @@ const importCostConfigSchema = new mongoose.Schema({
   // ── Fret maritime par défaut (utilisé si aucune ShippingLaneRate exacte
   // n'est configurée pour la paire origine/destination) ──────────────────
   defaultSeaFreightUSD: { type: Number, default: 1200 },
+  // Transport garage → port d'origine quand aucune liaison n'est configurée
+  // (le moteur utilisait une constante de 150 $US).
+  defaultInlandTransportUSD: { type: Number, default: 150 },
 
   // ── Traçabilité et péremption ─────────────────────────────────────────────
   // Un barème douanier n'est pas une constante : un pays peut relever ses

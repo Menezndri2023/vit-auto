@@ -21,6 +21,14 @@ describe("Amorçage des barèmes d'importation", () => {
   beforeEach(async () => {
     await ImportCostConfig.deleteMany({});
     await ExchangeRate.deleteMany({});
+    // Devis dans la devise du client (lot 4c) : taux du jour des pays desservis.
+    await ExchangeRate.insertMany([
+      { code: "MAD", name: "Dirham", symbol: "DH", rateFromUSD: 10, active: true },
+      { code: "XOF", name: "Franc CFA", symbol: "FCFA", rateFromUSD: 600, active: true },
+      { code: "NGN", name: "Naira", symbol: "₦", rateFromUSD: 1500, active: true },
+      { code: "GHS", name: "Cedi", symbol: "GH₵", rateFromUSD: 12, active: true },
+      { code: "GNF", name: "Franc guinéen", symbol: "GNF", rateFromUSD: 8600, active: true },
+    ]);
   });
 
   it("crée les barèmes vérifiés, et eux seuls", async () => {

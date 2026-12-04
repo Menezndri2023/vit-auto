@@ -29,6 +29,7 @@ import { deposerPiece } from "../utils/deposerPiece.js";
 import { validateDocumentDataUri } from "../utils/imageValidation.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { deviseDestination } from "../utils/deviseImport.js";
 const MAX_LISTING_IMAGE_BYTES = 6 * 1024 * 1024;
 const MAX_IMAGE_URL_LENGTH    = 2048;
 
@@ -115,7 +116,10 @@ export const createRequest = async (req, res) => {
       sourceCountry, destCountry,
       vehicleType, vehicleMake, vehicleModel, vehicleYear,
       budget: budget ? Number(budget) : undefined,
-      currency: currency || "EUR",
+      // Budget dans la devise du client : celle envoyée, sinon celle de son
+      // pays de destination (lot 4c), jamais l'euro par défaut.
+      currency: (typeof currency === "string" && currency.trim() ? currency.trim().toUpperCase() : null)
+        || (await deviseDestination(destCountry)) || "MAD",
       message,
     });
 

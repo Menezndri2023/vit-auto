@@ -155,6 +155,8 @@ const ieTransactionSchema = new mongoose.Schema({
     totalServices: { type: Number, default: null },
     grandTotal:    { type: Number, default: null },
     currency:      { type: String, default: null },
+    // Prix de l'exportateur dans SA devise (le devis est dans celle du client).
+    prixVendeur:   { montant: { type: Number, default: null }, devise: { type: String, default: null } },
     computedAt:    { type: Date,   default: null },
   },
 
@@ -203,6 +205,9 @@ const ieTransactionSchema = new mongoose.Schema({
     droitsTaxes: { type: Number, default: 0 },
     fraisVitAuto: { type: Number, default: 0 },
     currency:    { type: String, default: null },
+    // Ce que l'exportateur attend, dans sa devise (lot 4c) ; `exportateur`
+    // en est la conversion dans la devise du client.
+    prixVendeur: { montant: { type: Number, default: null }, devise: { type: String, default: null } },
   },
 
   // Règlement DIRECT acheteur → exportateur (séquestre suspendu, 2026-10-30).

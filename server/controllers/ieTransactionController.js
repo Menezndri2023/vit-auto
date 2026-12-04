@@ -301,7 +301,7 @@ export const createReservation = async (req, res) => {
       if (est?.available) {
         costEstimate = {
           available: true, breakdown: est.breakdown, totalServices: est.totalServices,
-          grandTotal: est.grandTotal, currency: est.currency, computedAt: est.computedAt,
+          grandTotal: est.grandTotal, currency: est.currency, prixVendeur: est.prixVendeur || null, computedAt: est.computedAt,
         };
       }
     }
@@ -468,7 +468,7 @@ export const createDirectPurchase = async (req, res) => {
       ...(inspectionDocs ? { documents: { inspectionDocs } } : {}),
       costEstimate: {
         available: true, breakdown: est.breakdown, totalServices: est.totalServices,
-        grandTotal: est.grandTotal, currency: est.currency, computedAt: est.computedAt,
+        grandTotal: est.grandTotal, currency: est.currency, prixVendeur: est.prixVendeur || null, computedAt: est.computedAt,
       },
       // Répartition dans les 4 champs existants de finalOffer (vehiclePrice/
       // exportFees/shippingCost/insurance) — la somme reste exactement
@@ -736,6 +736,11 @@ export const sendFinalOffer = async (req, res) => {
     if (!vehiclePrice) return res.status(400).json({ message: "Prix du véhicule requis." });
 
     const total = Number(vehiclePrice) + Number(exportFees || 0) + Number(shippingCost || 0) + Number(insurance || 0);
+    // Sans devise envoyée : celle de l'annonce (l'exportateur cote dans sa
+    // devise), jamais l'euro imposé par défaut (lot 4c).
+    const deviseOffre = (typeof currency === "string" && currency.trim())
+      ? currency.trim().toUpperCase()
+      : ((await ImportExportListing.findById(tx.listing).select("currency").lean())?.currency || tx.costEstimate?.prixVendeur?.devise || "USD");
 
     tx.finalOffer = {
       vehiclePrice:   Number(vehiclePrice),
@@ -743,21 +748,21 @@ export const sendFinalOffer = async (req, res) => {
       shippingCost:   Number(shippingCost || 0),
       insurance:      Number(insurance || 0),
       totalAmount:    total,
-      currency:       currency || "EUR",
+      currency:       deviseOffre,
       estimatedDelay: estimatedDelay || null,
       notes:          notes || null,
       sentAt:         new Date(),
       acceptedAt:     null,
     };
     tx.status = "offer_sent";
-    pushHistory(tx, "offer_sent", req.user._id, `Offre finale envoyée : ${total} ${currency || "EUR"}`);
+    pushHistory(tx, "offer_sent", req.user._id, `Offre finale envoyée : ${total} ${deviseOffre}`);
     await tx.save();
 
     await notify(
       tx.client,
       "ie_offer",
       "Offre finale reçue !",
-      `Le fournisseur vous a envoyé une offre finale de ${total.toLocaleString("fr-FR")} ${currency || "EUR"}. Consultez-la pour valider.`,
+      `Le fournisseur vous a envoyé une offre finale de ${total.toLocaleString("fr-FR")} ${deviseOffre}. Consultez-la pour valider.`,
       `/import-export/transaction/${tx._id}`
     );
 

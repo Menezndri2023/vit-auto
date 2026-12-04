@@ -8,7 +8,7 @@ describe("ventilation d'un devis d'import", () => {
     const borneByBuyer = { inlandTransport: false, seaFreight: true, insurance: true, portFees: true, customs: true, delivery: true };
     const grandTotal = 20000 + 1500 + 200 + 400 + 8000 + 250 + 600;
     const v = ventilerDevis({ breakdown, borneByBuyer, grandTotal, currency: "USD" });
-    expect(v).toEqual({ exportateur: 20000, logistique: 2350, droitsTaxes: 8000, fraisVitAuto: 600, currency: "USD" });
+    expect(v).toEqual({ exportateur: 20000, logistique: 2350, droitsTaxes: 8000, fraisVitAuto: 600, currency: "USD", prixVendeur: null });
     expect(v.exportateur + v.logistique + v.droitsTaxes + v.fraisVitAuto).toBe(grandTotal);
   });
 

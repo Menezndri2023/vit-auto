@@ -3,6 +3,18 @@ import ImportExportListing from "../models/ImportExportListing.js";
 import ImportCostConfig from "../models/ImportCostConfig.js";
 import ShippingLaneRate from "../models/ShippingLaneRate.js";
 import { computeImportCostForListing } from "../services/importCostEngine.js";
+import { deviseDestination, conversionBareme, CHAMPS_BAREME, CHAMPS_LIAISON } from "../utils/deviseImport.js";
+import { TauxIndisponible } from "../utils/prixAnnonce.js";
+
+const echapper = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const deviseSaisie = (v) => (typeof v === "string" && /^[A-Za-z]{3}$/.test(v.trim()) ? v.trim().toUpperCase() : null);
+
+// Devise d'une liaison : celle du barème du pays de destination, à défaut
+// celle du pays lui-même (lot 4c — montants saisis dans la devise du client).
+async function deviseDeLiaison(destCountry) {
+  const conf = await ImportCostConfig.findOne({ country: new RegExp(`^${echapper(destCountry)}$`, "i") }).select("devise").lean();
+  return conf?.devise || (await deviseDestination(destCountry)) || null;
+}
 
 // ── GET /api/import-cost/listings/:id/estimate — devis acheteur (public) ────
 // L'acheteur choisit un pays (et éventuellement une ville) de destination sur
@@ -67,7 +79,7 @@ export const getCostConfigs = async (req, res) => {
 const COST_CONFIG_FIELDS = [
   "country", "customsDutyPercent", "vatPercent", "transitFixedFeeUSD", "redevancesFixedFeeUSD",
   "portFeesFixedUSD", "deliveryFixedFeeUSD", "insurancePercent", "defaultSeaFreightUSD",
-  "ageSurchargeThresholdYears", "ageSurchargePercent", "active",
+  "defaultInlandTransportUSD", "ageSurchargeThresholdYears", "ageSurchargePercent", "active",
 ];
 
 export const upsertCostConfig = async (req, res) => {
@@ -80,9 +92,28 @@ export const upsertCostConfig = async (req, res) => {
       if (req.body[key] !== undefined) payload[key] = req.body[key];
     }
     payload.updatedBy = req.user._id;
+    // Montants saisis dans la devise du pays de destination (lot 4c) : posée
+    // à la création, jamais changée en silence — changer la devise d'un
+    // barème réinterpréterait tous ses montants.
+    // Les montants que l'admin n'a pas saisis (anciens USD, ou valeurs par
+    // défaut du modèle, en USD) sont convertis une fois dans cette devise :
+    // sans cela, 150 $US de transit deviendraient 150 DH.
+    const existant = await ImportCostConfig.findOne({ country: new RegExp(`^${echapper(country)}$`, "i") }).lean();
+    if (!existant?.devise) {
+      const devise = deviseSaisie(req.body.devise) || await deviseDestination(country);
+      if (!devise) return res.status(400).json({ code: "DEVISE_REQUISE", message: "Devise du pays de destination inconnue : précisez-la (ex. MAD, XOF)." });
+      const base = existant || new ImportCostConfig({ country }).toObject();
+      try {
+        const $set = await conversionBareme({ ...base, devise: null }, CHAMPS_BAREME.filter((c) => payload[c] === undefined), devise);
+        Object.assign(payload, $set || {}, { devise });
+      } catch (e) {
+        if (e instanceof TauxIndisponible) return res.status(409).json({ code: "TAUX_INDISPONIBLE", message: e.message });
+        throw e;
+      }
+    }
 
     const config = await ImportCostConfig.findOneAndUpdate(
-      { country: new RegExp(`^${country.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
+      { country: new RegExp(`^${echapper(country)}$`, "i") },
       payload,
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
@@ -123,8 +154,10 @@ export const createLaneRate = async (req, res) => {
     if (!sourceCountry || !destCountry || !seaFreightUSD) {
       return res.status(400).json({ message: "Pays d'origine, pays de destination et tarif de fret requis." });
     }
+    const devise = deviseSaisie(req.body.devise) || await deviseDeLiaison(destCountry);
+    if (!devise) return res.status(400).json({ code: "DEVISE_REQUISE", message: "Devise du pays de destination inconnue : précisez-la (ex. MAD, XOF)." });
     const lane = await ShippingLaneRate.create({
-      sourceCountry, destCountry,
+      sourceCountry, destCountry, devise,
       seaFreightUSD: Number(seaFreightUSD),
       inlandTransportUSD: req.body.inlandTransportUSD != null ? Number(req.body.inlandTransportUSD) : undefined,
       carrier: req.body.carrier || null,
@@ -148,6 +181,22 @@ export const updateLaneRate = async (req, res) => {
       if (req.body[key] !== undefined) payload[key] = req.body[key];
     }
     payload.updatedBy = req.user._id;
+    // Liaison encore en USD : devise du client posée, montants non saisis
+    // convertis une fois (lot 4c).
+    const avant = await ShippingLaneRate.findById(req.params.id).lean();
+    if (!avant) return res.status(404).json({ message: "Liaison introuvable." });
+    if (!avant.devise) {
+      const devise = await deviseDeLiaison(avant.destCountry);
+      if (devise) {
+        try {
+          const $set = await conversionBareme(avant, CHAMPS_LIAISON.filter((c) => payload[c] === undefined), devise);
+          Object.assign(payload, $set || {}, { devise });
+        } catch (e) {
+          if (e instanceof TauxIndisponible) return res.status(409).json({ code: "TAUX_INDISPONIBLE", message: e.message });
+          throw e;
+        }
+      }
+    }
     const lane = await ShippingLaneRate.findByIdAndUpdate(req.params.id, payload, { new: true, runValidators: true });
     if (!lane) return res.status(404).json({ message: "Liaison introuvable." });
     res.json({ lane });

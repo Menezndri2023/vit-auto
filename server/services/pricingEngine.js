@@ -130,11 +130,14 @@ export async function computeServiceFee(montant, devise = "USD") {
 // — formule identique à computeServiceFee mais barème distinct et éditable
 // séparément (config.importEstimateFee), car facturé à l'acheteur pour un
 // service différent de la commission import_export prélevée au partenaire.
-export async function computeImportEstimateFee(vehiclePriceUSD) {
+export async function computeImportEstimateFee(montant, devise = "USD") {
   const config = await getConfig();
   if (config?.importEstimateFee?.actif !== true) return 0;   // suspendu (2026-10-30)
   const { minUSD, percent, maxUSD } = config.importEstimateFee;
-  return Math.min(Math.max(vehiclePriceUSD * percent, minUSD), maxUSD);
+  // Devis dans la devise du client (lot 4c) : bornes en USD jamais
+  // converties — seul le pourcentage s'applique, comme computeServiceFee.
+  if (String(devise || "USD").toUpperCase() !== "USD") return arrondirLocal(montant * percent, devise);
+  return Math.min(Math.max(montant * percent, minUSD), maxUSD);
 }
 
 // Frais retenus au RÈGLEMENT d'une réservation : celui figé à sa création

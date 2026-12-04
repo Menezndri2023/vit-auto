@@ -25,6 +25,7 @@ import { EU_ORIGINS } from "../constants/importOrigins.js";
 
 const MAROC = {
   country: "Maroc",
+  devise: "MAD",                 // barème saisi en dirhams (lot 4c)
   customsDutyPercent: 17.5,      // origine sans accord (Chine, Japon, Émirats…)
   parafiscalPercent: 0.25,
   vatPercent: 20,
@@ -47,7 +48,7 @@ describe("Barème marocain — droits, parafiscale, TVA", () => {
   });
 
   const calcul = (over = {}) => computeImportCost({
-    vehiclePrice: 10000, currency: "USD",
+    vehiclePrice: 10000, currency: "MAD",
     sourceCountry: "Chine", destCountry: "Maroc",
     vehicleYear: ANNEE_COURANTE, incoterm: null,
     ...over,
@@ -118,7 +119,7 @@ describe("Barème marocain — droits, parafiscale, TVA", () => {
 
   it("sans barème pour le pays, rien n'est inventé", async () => {
     const r = await computeImportCost({
-      vehiclePrice: 10000, currency: "USD", sourceCountry: "Chine",
+      vehiclePrice: 10000, currency: "MAD", sourceCountry: "Chine",
       destCountry: "Sénégal", vehicleYear: ANNEE_COURANTE,
     });
     expect(r.available).toBe(false);

@@ -306,6 +306,13 @@ function ImportCostCalculator({ listingId, availableIn }) {
             <span>Total à payer</span>
             <span><PriceTag amount={result.grandTotal} sourceCurrency={result.currency} /></span>
           </div>
+          {result.prixVendeur && result.prixVendeur.devise !== result.currency && (
+            // Lot 4c : le devis est dans la devise du client ; le prix de
+            // l'exportateur, lui, reste celui qu'il a coté, dans sa devise.
+            <p style={{ fontSize: ".72rem", color: "#64748b", margin: "8px 0 0" }}>
+              Prix de l'exportateur : {Number(result.prixVendeur.montant).toLocaleString("fr-FR")} {result.prixVendeur.devise}, converti au taux du jour.
+            </p>
+          )}
           {!result.laneConfigured && (
             <p style={{ fontSize: ".72rem", color: "#94a3b8", margin: "8px 0 0" }}>
               Fret estimé sur une base générique (aucune liaison exacte configurée pour cette route).

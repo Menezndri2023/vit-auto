@@ -1,6 +1,8 @@
 import logger from "../utils/logger.js";
 import ImportCostConfig from "../models/ImportCostConfig.js";
 import { EU_ORIGINS } from "../constants/importOrigins.js";
+import { deviseDestination, conversionBareme, CHAMPS_BAREME } from "../utils/deviseImport.js";
+import { TauxIndisponible } from "../utils/prixAnnonce.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // AMORÇAGE DES BARÈMES DOUANIERS PAR PAYS DE DESTINATION
@@ -194,7 +196,17 @@ export async function seedImportCostConfigs() {
 
     if (existant) { skipped += 1; continue; }
 
-    await ImportCostConfig.create({ ...bareme, lastVerifiedAt: new Date(), active: true });
+    // Frais fixes par défaut (valeurs génériques du modèle, en USD) posés dans
+    // la devise du pays (lot 4c) ; sans taux du jour, ancien format USD.
+    const doc = new ImportCostConfig({ ...bareme, lastVerifiedAt: new Date(), active: true });
+    const devise = await deviseDestination(bareme.country);
+    if (devise) {
+      try {
+        const $set = await conversionBareme(doc.toObject(), CHAMPS_BAREME, devise);
+        if ($set) doc.set($set);
+      } catch (e) { if (!(e instanceof TauxIndisponible)) throw e; }
+    }
+    await doc.save();
     created += 1;
   }
 

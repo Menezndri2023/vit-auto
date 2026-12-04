@@ -29,7 +29,9 @@ export default function useCoutsImport({
     if (!costConfigForm?.country) { showToast("Pays requis", "error"); return; }
     try {
       const r = await fetch("/api/import-cost/admin/configs", {
-        method: "POST", headers, body: JSON.stringify(costConfigForm),
+        // Champs de montant laissés vides : non envoyés (le serveur garde la
+        // valeur existante ou la valeur générique convertie).
+        method: "POST", headers, body: JSON.stringify(Object.fromEntries(Object.entries(costConfigForm).filter(([, v]) => v !== ""))),
       });
       const d = await r.json().catch(() => null);
       if (r.ok) { showToast("Barème enregistré."); setCostConfigForm(null); loadImportCostData(); }
@@ -64,7 +66,7 @@ export default function useCoutsImport({
     try {
       const isEdit = !!laneForm._id;
       const r = await fetch(isEdit ? `/api/import-cost/admin/lanes/${laneForm._id}` : "/api/import-cost/admin/lanes", {
-        method: isEdit ? "PATCH" : "POST", headers, body: JSON.stringify(laneForm),
+        method: isEdit ? "PATCH" : "POST", headers, body: JSON.stringify(Object.fromEntries(Object.entries(laneForm).filter(([, v]) => v !== ""))),
       });
       const d = await r.json().catch(() => null);
       if (r.ok) { showToast("Liaison enregistrée."); setLaneForm(null); loadImportCostData(); }

@@ -930,6 +930,44 @@ async function runStartupMigrations() {
         if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — pièces concernées laissées en USD`);
       });
 
+      // Barèmes d'importation et liaisons de fret dans la devise du pays de
+      // destination (exploitant, 2026-12-03 : « zéro conversion » — lot 4c) :
+      // le devis est rendu dans la devise du client. Montants fixes saisis en
+      // USD convertis une fois au taux du jour, arrondis à l'unité locale.
+      // Idempotent ; un pays sans taux ou de devise inconnue reste en USD (lu
+      // comme tel par le moteur) et la migration est retentée.
+      await runOnceMigration("baremes-import-devise-2026-12-04", async () => {
+        const { default: ImportCostConfig } = await import("./models/ImportCostConfig.js");
+        const { default: ShippingLaneRate } = await import("./models/ShippingLaneRate.js");
+        const { deviseDestination, conversionBareme, CHAMPS_BAREME, CHAMPS_LIAISON } = await import("./utils/deviseImport.js");
+        const manquants = new Set();
+        let n = 0;
+        const convertir = async (Modele, doc, champs, pays) => {
+          const devise = (Modele === ShippingLaneRate
+            ? (await ImportCostConfig.findOne({ country: doc.destCountry }).select("devise").lean())?.devise
+            : null) || await deviseDestination(pays);
+          if (!devise) { manquants.add(pays); return; }
+          try {
+            const set = await conversionBareme(doc, champs, devise);
+            if (set) { await Modele.updateOne({ _id: doc._id, devise: { $in: [null, ""] } }, { $set: set }); n += 1; }
+          } catch (err) {
+            if (err.code !== "TAUX_INDISPONIBLE") throw err;
+            manquants.add(err.devise);
+          }
+        };
+        for (const c of await ImportCostConfig.find({ devise: { $in: [null, ""] } }).lean()) {
+          await convertir(ImportCostConfig, c, CHAMPS_BAREME, c.country);
+        }
+        for (const l of await ShippingLaneRate.find({ devise: { $in: [null, ""] } }).lean()) {
+          await convertir(ShippingLaneRate, l, CHAMPS_LIAISON, l.destCountry);
+        }
+        logger.info(`[Migration] import-export : ${n} barème(s)/liaison(s) dans la devise du pays de destination.`);
+        // Pas d'échec pour autant : le moteur lit ces barèmes comme des USD et
+        // convertit vers la devise du client ; un taux ajouté plus tard est
+        // pris en compte à la prochaine saisie du barème par l'admin.
+        if (manquants.size) logger.warn(`[Migration] import-export : devise ou taux manquant pour ${[...manquants].join(", ")} — laissés en USD.`);
+      });
+
       // Options de location et fidélité dans la devise du pays (exploitant,
       // 2026-12-03 : « zéro conversion » — lot 3b-2). 1) Grilles par pays :
       // tarif VIT AUTO des options (Maroc et France repris des anciens prix en
