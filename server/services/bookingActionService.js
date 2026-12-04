@@ -7,6 +7,8 @@
 // (dashboard) ou par ce service (WhatsApp, auto-approbation par score de
 // fraude) : jamais deux implémentations différentes de la même transition.
 import Booking from "../models/Booking.js";
+import { annonceDansDevise } from "../utils/prixAnnonce.js";
+import { arrondirLocal } from "../utils/montantLocal.js";
 import Vehicle from "../models/Vehicle.js";
 import logger from "../utils/logger.js";
 import { invokeController } from "../utils/invokeController.js";
@@ -207,8 +209,12 @@ export async function respondToAlternative({ bookingId, clientId, accept }) {
     if (alt.proposedEndDate)   booking.location.endDate   = alt.proposedEndDate;
     const days = booking.location.days || 1;
     const vehicleForPrice = await Vehicle.findById(booking.vehicle).lean();
-    booking.montantBase  = alt.proposedPrice ?? computeLocationTotal(vehicleForPrice, alt.proposedStartDate, days);
-    booking.montantTotal = booking.montantBase + (booking.montantOptions || 0) + (booking.location.deliveryFee || 0);
+    // Prix proposé par le partenaire : dans la devise de la réservation ;
+    // sinon tarif de l'annonce ramené à cette devise (zéro conversion pour une
+    // réservation native — même devise que l'annonce).
+    const deviseResa = booking.devise || "USD";
+    booking.montantBase  = alt.proposedPrice ?? computeLocationTotal(await annonceDansDevise(vehicleForPrice, deviseResa), alt.proposedStartDate, days);
+    booking.montantTotal = arrondirLocal(booking.montantBase + (booking.montantOptions || 0) + (booking.location.deliveryFee || 0), deviseResa);
     booking.status = "confirmed";
     // Livraison reprogrammée acceptée par le client → re-confirmée avec le
     // nouvel horaire (voir proposeAlternative ci-dessus).

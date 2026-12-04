@@ -84,6 +84,20 @@ export async function annonceEnUSD(v) {
   return transformerMontants(v, (m) => Math.round((m / t) * 1e6) / 1e6);
 }
 
+/**
+ * L'annonce exprimée dans `devise` (celle d'une réservation, lot 3b-2) :
+ * telle quelle si c'est déjà sa devise, sinon copie convertie au taux du
+ * jour (réservation d'avant le lot en USD, annonce changée de devise depuis).
+ * Rien n'est enregistré.
+ */
+export async function annonceDansDevise(v, devise) {
+  const d = String(devise || "USD").toUpperCase();
+  if (!v || deviseDesPrix(v) === d) return v;
+  if (d === "USD") return annonceEnUSD(v);
+  const f = await facteurEntre(deviseDesPrix(v), d);
+  return transformerMontants(v, (m) => m * f);
+}
+
 /** Un montant de l'annonce (champ ou valeur déjà lue) en USD, au taux du jour. */
 export async function montantAnnonceEnUSD(v, montant) {
   if (vide(montant)) return montant;
@@ -103,6 +117,20 @@ export async function tarifJourEnUSD(veh) {
     ? await Vehicle.findById(veh._id || veh).select("pricePerDay prixDevise").lean()
     : veh;
   return v ? montantAnnonceEnUSD(v, v.pricePerDay) : undefined;
+}
+
+/**
+ * Tarif/jour de l'annonce dans la devise d'une réservation : tel quel quand
+ * c'est la sienne (lot 3b-2), en USD pour une ancienne réservation en USD.
+ */
+export async function tarifJourDansDevise(veh, devise) {
+  const d = majuscule(devise) || "USD";
+  if (d === "USD") return tarifJourEnUSD(veh);
+  if (!veh) return undefined;
+  const v = veh.prixDevise === undefined || veh.pricePerDay === undefined
+    ? await Vehicle.findById(veh._id || veh).select("pricePerDay prixDevise").lean()
+    : veh;
+  return v && deviseDesPrix(v) === d ? v.pricePerDay : undefined;
 }
 
 /** Un montant de l'annonce dans sa devise : { montant, devise }. */

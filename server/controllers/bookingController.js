@@ -24,8 +24,10 @@ import { QUEUE_NAMES } from "../queue/definitions.js";
 import { resolveDeliveryFee, detectCountryFromCoords } from "../services/deliveryFee.js";
 import { evaluateEligibility, ELIGIBILITY_MESSAGES } from "../services/eligibilityEngine.js";
 import { computeLocationTotal } from "../utils/seasonalPricing.js";
-import { annonceEnUSD, montantAnnonceEnUSD, tarifJourEnUSD } from "../utils/prixAnnonce.js";
-import { tarifsEnUSD } from "../utils/prixTarifs.js";
+import { annonceDansDevise, deviseDesPrix, facteurEntre, tarifJourDansDevise } from "../utils/prixAnnonce.js";
+import { deviseDesTarifs } from "../utils/prixTarifs.js";
+import { uniteParPoint, valeurPoint } from "../utils/fideliteDevise.js";
+import { arrondirLocal, DEVISE_PAR_DEFAUT, deviseDuPays, formaterMontant } from "../utils/montantLocal.js";
 // Frais de service suspendus (2026-10-30) : au règlement, le frais retenu est
 // réécrit sur la réservation par fraisServiceAuReglement (zéro pendant la
 // suspension), pour que reversement, contrat et affichage disent la même chose.
@@ -43,7 +45,7 @@ import {
   CLIENT_CANCEL_REASONS, PARTNER_CANCEL_REASONS,
   CLIENT_CANCEL_REASON_CODES, PARTNER_CANCEL_REASON_CODES,
 } from "../constants/bookingCancelReasons.js";
-import { resolveTier, MAX_LOYALTY_BALANCE_POINTS, MAX_LOYALTY_DISCOUNT_RATE, POINTS_PER_USD } from "../constants/loyaltyTiers.js";
+import { resolveTier, MAX_LOYALTY_BALANCE_POINTS, MAX_LOYALTY_DISCOUNT_RATE } from "../constants/loyaltyTiers.js";
 import LoyaltyTransaction from "../models/LoyaltyTransaction.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
 import { uploadBase64Document, uploadBase64Images, FOLDERS } from "../config/imagekit.js";
@@ -63,6 +65,8 @@ import { agitEnAdmin } from "../constants/adminScopes.js";
 // La réservation reste « en attente de validation », contestée par le client
 // (clientValidation.disputedAt), jusqu'à la décision de l'équipe. Le statut
 // « disputed » n'est plus posé ; il reste lu pour les réservations anciennes.
+
+
 export const estContestee = (b) => b?.status === "disputed" || (b?.status === "waiting_client_validation" && !!b?.clientValidation?.disputedAt);
 // Statistiques : une réservation contestée compte parmi les litiges.
 const STATUT_AVEC_CONTESTATION = { $cond: [
@@ -216,8 +220,8 @@ async function markVehicleSoldIfApplicable(booking) {
   } catch (err) { signalerNonBloquant("bookingController", err); }
 }
 
-// Tarifs options (gps/babySeat/insurance/driver) : voir
-// pricingEngine.getRentalOptionPrice() / PricingConfig.rentalOptions (USD).
+// Tarifs options : voir services/rentalOptions.js (grille du pays de
+// l'annonce et prix du partenaire, dans la devise de ce pays — lot 3b-2).
 
 // ── Durée fixe d'un rendez-vous d'essai (véhicule en vente) ────────────────────
 // Sert uniquement à détecter les chevauchements de créneaux sur le même
@@ -455,7 +459,11 @@ async function awardLoyaltyPoints(booking) {
   if (booking?.type === "piece") await enregistrerVentePiece(booking).catch(nonBloquant("bookingController"));
   if (!booking?.client) return; // réservation invité sans compte — rien à créditer
   await awardReferralBonusIfEligible(booking);
-  const basePoints = Math.floor(Number(booking.montantTotal) || 0);
+  // 1 point par `uniteParPoint` dépensés dans la devise de la réservation
+  // (grille du pays, lot 3b-2 ; 1 point par USD pour une réservation en USD).
+  const unite = await uniteParPoint(booking.devise || "USD");
+  if (!unite) return;
+  const basePoints = Math.floor((Number(booking.montantTotal) || 0) / unite);
   if (basePoints <= 0) return;
   try {
     const user = await User.findById(booking.client).select("loyaltyLifetimePoints loyaltyTier").lean();
@@ -478,7 +486,7 @@ async function awardLoyaltyPoints(booking) {
     }).catch(nonBloquant("bookingController"));
 
     await notify(booking.client, "system", "🎁 Points de fidélité crédités",
-      `+${points} points pour votre commande ${booking.reference || ""} — ${POINTS_PER_USD} points = 1 USD de remise sur vos prochaines réservations (solde plafonné à ${MAX_LOYALTY_BALANCE_POINTS} points).`,
+      `+${points} points pour votre commande ${booking.reference || ""} — 100 points = ${formaterMontant(unite, booking.devise || "USD")} de remise sur vos prochaines réservations dans ce pays (solde plafonné à ${MAX_LOYALTY_BALANCE_POINTS} points).`,
       "/dashboard");
 
     if (tierAfter.key !== tierBefore.key) {
@@ -611,6 +619,11 @@ export const createBooking = async (req, res) => {
 
     let montantBase = 0;
     let cautionAmount = 0;
+    // Devise de la réservation (2026-12-03, lot 3b-2 — « zéro conversion ») :
+    // celle des prix de l'annonce réservée. Tous les montants ci-dessous y
+    // sont calculés et enregistrés, sans passer par le dollar. "USD" = annonce
+    // pas encore convertie, ou pièce détachée (lot 4).
+    let deviseResa = "USD";
     let vehicle = null;
     let driver  = null;
     let ownerId = null;
@@ -632,6 +645,7 @@ export const createBooking = async (req, res) => {
       if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
       if (vehicle.demo) return res.status(409).json(REFUS_DEMO);
       { const suspendu = await refusSiSuspendu(vehicle.owner); if (suspendu) return res.status(409).json(suspendu); }
+      deviseResa = deviseDesPrix(vehicle);
       // `available` est recalculé automatiquement (occupation/pause manuelle,
       // voir syncVehicleAvailability/getVehicleAvailability) sans jamais revérifier
       // `status` — un appel public sur GET /api/vehicles/:id/availability peut donc
@@ -728,9 +742,8 @@ export const createBooking = async (req, res) => {
         // Prix/jour toujours recalculé côté serveur (jamais confiance dans un
         // prix déjà remisé envoyé par le client) — applique la meilleure règle
         // de promotion éligible pour la durée réservée (voir Vehicle.promotions).
-        // Prix de l'annonce dans sa devise (2026-12-03) → USD au taux du jour,
-        // unité des réservations jusqu'au lot 3 (rien n'est enregistré).
-        montantBase = computeLocationTotal(await annonceEnUSD(vehicle), startDate, location?.days || 1);
+        // Prix de l'annonce dans sa devise, tel quel (lot 3b-2).
+        montantBase = computeLocationTotal(vehicle, startDate, location?.days || 1);
 
         // Réservation instantanée : le partenaire a activé Vehicle.instantBook,
         // mais ça ne suffit jamais seul — re-vérifié à chaque réservation que le
@@ -750,7 +763,7 @@ export const createBooking = async (req, res) => {
       // montants de caution différents peuvent coexister (véhicule, client,
       // contrat) sans jamais se recouper.
       if (type === "location") {
-        cautionAmount = (await montantAnnonceEnUSD(vehicle, vehicle.caution)) || 0;
+        cautionAmount = Number(vehicle.caution) || 0;
       }
       if (type === "leasing") {
         // Un client pouvait demander un financement (leasing ou crédit) sur
@@ -845,9 +858,9 @@ export const createBooking = async (req, res) => {
       // jusqu'ici se réservait « à l'heure » sans que le client sache combien
       // de temps compterait le chauffeur. Quantité = nombre de trajets (2 =
       // aller-retour) ; la durée bloquée sur le planning est celle déclarée.
-      // Tarifs du chauffeur (dans sa devise depuis le 2026-12-03) ramenés en
-      // USD, unité des réservations jusqu'au lot 3b-2 (rien n'est enregistré).
-      const tarifsChauffeur = await tarifsEnUSD(driver, "chauffeur");
+      // Tarifs du chauffeur dans sa devise, tels quels (lot 3b-2).
+      const tarifsChauffeur = driver;
+      deviseResa = deviseDesTarifs(driver);
       const forfait = tarifsChauffeur.forfaitTransfert?.actif ? tarifsChauffeur.forfaitTransfert : null;
       const UNITES = {
         heure: { tarif: tarifsChauffeur.tarifHeure, heuresParUnite: 1 }, demi_journee: { tarif: tarifsChauffeur.tarifDemiJournee, heuresParUnite: 4 },
@@ -891,11 +904,11 @@ export const createBooking = async (req, res) => {
             code: "CONTRACT_TOO_LONG",
           });
         }
-        const devis = montantContrat(tarifsChauffeur, quantite);
+        const devis = montantContrat(tarifsChauffeur, quantite, deviseResa);
         // Le total du contrat REMPLACE le calcul tarif × quantité : c'est le
         // même montant, remise déduite. Le supplément de zone reste ajouté une
         // fois, comme pour toute mission.
-        montantBase = Math.round((devis.totalUSD + supplementZone) * 100) / 100;
+        montantBase = arrondirLocal(devis.totalUSD + supplementZone, deviseResa);
         contrat = {
           dureeMois: devis.dureeMois,
           mensualiteUSD: devis.mensualiteUSD,
@@ -905,6 +918,7 @@ export const createBooking = async (req, res) => {
             dureeMois: devis.dureeMois,
             mensualiteUSD: devis.mensualiteUSD,
             supplementInitialUSD: supplementZone,
+            devise: deviseResa,
           }),
         };
       }
@@ -1052,9 +1066,9 @@ export const createBooking = async (req, res) => {
       // Les paliers de groupe (services/tarifGroupe.js) ne s'appliquent PAS à
       // un essai : un essai est individuel par nature, et son prix est déjà
       // une faveur commerciale.
-      // Prix de l'activité (dans sa devise depuis le 2026-12-03) ramenés en
-      // USD, unité des réservations jusqu'au lot 3b-2 (rien n'est enregistré).
-      const tarifsActivite = await tarifsEnUSD(activityObj, "activite");
+      // Prix de l'activité dans sa devise, tels quels (lot 3b-2).
+      const tarifsActivite = activityObj;
+      deviseResa = deviseDesTarifs(activityObj);
       const unitPrice = activityIsEssai
         ? (tarifsActivite.essaiPrice ?? tarifsActivite.price)
         : prixParPersonne(tarifsActivite, activityParticipants);
@@ -1126,9 +1140,14 @@ export const createBooking = async (req, res) => {
     let montantOptions = 0;
     let montantOptionsVitAuto = 0;
     if (type === "location" && location?.options) {
-      const { montant, montantVitAuto, refusees } = await priceRentalOptions(
-        location.options, rentalPolicyBusiness?.rentalPolicy, location.days || 1
+      const { montant, montantVitAuto, refusees, devise: deviseOptions } = await priceRentalOptions(
+        location.options, rentalPolicyBusiness?.rentalPolicy, location.days || 1, vehicle?.country || "MA"
       );
+      // Options tarifées dans la devise du pays de l'annonce : une annonce pas
+      // encore convertie (USD) ne peut pas les additionner sans conversion.
+      if (montant > 0 && deviseOptions && deviseOptions !== deviseResa) {
+        return res.status(409).json({ message: "Les options ne peuvent pas être ajoutées à cette annonce pour le moment. Retirez-les pour continuer.", code: "OPTIONS_DEVISE" });
+      }
       if (refusees.length) {
         // Refus, jamais d'allègement silencieux : le client a choisi ces
         // options, il ne doit pas en découvrir l'absence sur place.
@@ -1148,19 +1167,22 @@ export const createBooking = async (req, res) => {
       const cLat = location?.pickupPosition?.lat;
       const cLng = location?.pickupPosition?.lng;
       if (cLat != null && cLng != null && vehicle?.coordonnees?.lat != null && vehicle?.coordonnees?.lng != null) {
-        const countryCode = detectCountryFromCoords(cLat, cLng);
+        // Barème du pays de l'ANNONCE (lot 3b-2) : frais dans sa devise, celle
+        // de la réservation. Position du client en repli si le pays manque.
+        const countryCode = vehicle.country || detectCountryFromCoords(cLat, cLng);
         const fee = await resolveDeliveryFee({
           clientLat: cLat, clientLng: cLng,
           vehicleLat: vehicle.coordonnees.lat, vehicleLng: vehicle.coordonnees.lng,
           countryCode, rentalPolicy: rentalPolicyBusiness?.rentalPolicy,
         });
         // resolveDeliveryFee renvoie un montant dans la devise LOCALE du pays
-        // (barème deliveryBaseRate/deliveryRatePerKm de CountryConfig) —
-        // conversion en USD indispensable avant de l'additionner à montantTotal,
-        // qui est désormais toujours en USD (montantBase/montantOptions).
+        // (barème deliveryBaseRate/deliveryRatePerKm de CountryConfig) : celle
+        // de la réservation, pris tel quel. Seule une annonce pas encore
+        // convertie (USD) passe encore par le taux du jour.
         if (fee?.fee != null) {
-          const feeUSD = await convertAmount(fee.fee, fee.currency, "USD");
-          deliveryFee = feeUSD ?? 0;
+          deliveryFee = String(fee.currency || "").toUpperCase() === deviseResa
+            ? Number(fee.fee) || 0
+            : (await convertAmount(fee.fee, fee.currency, deviseResa)) ?? 0;
         }
         // Zone de livraison (Booking Engine — Éligibilité, 2026-09) — vérifiée
         // ici, une fois la distance connue, plutôt que de réordonner le reste
@@ -1188,10 +1210,13 @@ export const createBooking = async (req, res) => {
     // concurrentes) — le montant réellement débité est celui qui compte, jamais
     // celui demandé par le client.
     let loyaltyDiscount = 0;
-    if (type === "location" && req.user?._id && Number(req.body?.pointsToRedeem) > 0) {
+    // Valeur d'un point dans la devise de la réservation (grille du pays,
+    // lot 3b-2) : aucune remise si la fidélité n'existe pas dans cette devise.
+    const valeurUnPoint = await valeurPoint(deviseResa);
+    if (type === "location" && req.user?._id && Number(req.body?.pointsToRedeem) > 0 && valeurUnPoint) {
       const requestedPoints = Math.floor(Number(req.body.pointsToRedeem));
-      const maxDiscountUSD  = montantBase * MAX_LOYALTY_DISCOUNT_RATE;
-      const maxPointsByCap  = Math.floor(maxDiscountUSD * POINTS_PER_USD);
+      const maxDiscount     = montantBase * MAX_LOYALTY_DISCOUNT_RATE;
+      const maxPointsByCap  = Math.floor(maxDiscount / valeurUnPoint);
       const pointsToTry     = Math.min(requestedPoints, maxPointsByCap);
       if (pointsToTry > 0) {
         const debited = await User.updateOne(
@@ -1200,7 +1225,7 @@ export const createBooking = async (req, res) => {
         );
         if (debited.modifiedCount > 0) {
           loyaltyPointsRedeemed = pointsToTry;
-          loyaltyDiscount = pointsToTry / POINTS_PER_USD;
+          loyaltyDiscount = arrondirLocal(pointsToTry * valeurUnPoint, deviseResa);
           const afterDebit = await User.findById(req.user._id).select("loyaltyPoints").lean();
           await LoyaltyTransaction.create({
             user: req.user._id, type: "debit", points: pointsToTry, reason: "booking_redeemed",
@@ -1217,16 +1242,18 @@ export const createBooking = async (req, res) => {
       deliveryFee = pieceData.delivery.feeUSD;
       montantOptions = pieceData.importFeesUSD;
     }
-    const montantTotal    = Math.max(montantBase + montantOptions + deliveryFee - loyaltyDiscount, 0);
+    // Tous les montants sont dans `deviseResa` (lot 3b-2) : additionnés tels
+    // quels, arrondis à l'unité de cette devise (dirham, franc CFA, centime).
+    const montantTotal    = Math.max(arrondirLocal(montantBase + montantOptions + deliveryFee - loyaltyDiscount, deviseResa), 0);
     const commissionRate  = await resolveCommissionRate(type === "piece" ? cleCommission({ type, piece: pieceData }) : type, ownerId);
     const assietteRegle    = type === "piece" ? null : ASSIETTE_REGLE;
-    const commissionAmount = Math.round(assietteCommission({
+    const commissionAmount = arrondirLocal(assietteCommission({
       type, montantBase, montantOptions, montantOptionsVitAuto, assietteRegle, location: { deliveryFee },
-    }, montantTotal) * commissionRate * 100) / 100;
-    const serviceFeeFCFA  = await computeServiceFee(montantTotal);
+    }, montantTotal) * commissionRate, deviseResa);
+    const serviceFeeFCFA  = await computeServiceFee(montantTotal, deviseResa);
     // Frais de service client : ligne à la charge du CLIENT, en plus du prix
     // (décision Q7 du 2026-11-28) — jamais retirés de la part du partenaire.
-    const partnerPayout   = Math.max(montantTotal - commissionAmount, 0);
+    const partnerPayout   = Math.max(arrondirLocal(montantTotal - commissionAmount, deviseResa), 0);
 
     const reference = await generateReference(type);
 
@@ -1320,7 +1347,7 @@ export const createBooking = async (req, res) => {
       leasing:  type === "leasing"  ? leasingData : undefined,
       // Modalités de paiement figées (lot 2, 2026-11-28) : présentées au client
       // avant confirmation, jamais recalculées.
-      modalitesPaiement: await modalitesPourReservation({ type, annonce: vehicle || driver || activityObj || partObj, ownerId, montantTotal, piece: pieceData }),
+      modalitesPaiement: await modalitesPourReservation({ type, annonce: vehicle || driver || activityObj || partObj, ownerId, montantTotal, piece: pieceData, devise: deviseResa }),
       montantBase,
       montantOptions,
       montantOptionsVitAuto,
@@ -1329,7 +1356,7 @@ export const createBooking = async (req, res) => {
       loyaltyPointsRedeemed,
       loyaltyDiscount,
       cautionAmount,
-      devise: "USD",
+      devise: deviseResa, // devise de l'annonce (lot 3b-2)
       commissionRate,
       commissionAmount,
       commissionFigee: true,
@@ -1515,6 +1542,7 @@ export const createBooking = async (req, res) => {
         const paiement = await Payment.create({
           booking: booking._id,
           amount:  montantTotal,
+          devise:  deviseResa,
           method:  payMethod,
           status:  "pending",
           paymentDetails: {
@@ -1556,7 +1584,7 @@ export const createBooking = async (req, res) => {
             ? { _id: partObj._id, title: partObj.title, owner: { _id: ownerId } }
             : null;
     dispatch.bookingCreated(
-      { _id: booking._id, reference, type, montantTotal, location, status: booking.status },
+      { _id: booking._id, reference, type, montantTotal, devise: deviseResa, location, status: booking.status },
       req.user ? { _id: req.user._id, email: req.user.email, phone: req.user.phone, firstName: req.user.firstName } : null,
       vehicleOrDriverForDispatch
     ).catch((e) => logger.error("dispatch.bookingCreated:", { error: e.message }));
@@ -1754,13 +1782,14 @@ export const createBookingsBatch = async (req, res) => {
           results.push({ vehicleId, ok: false, message: `Ce véhicule nécessite une location d'au moins ${minDays} jour(s).`, title: vehicle.title });
           continue;
         }
-        const vehiculeUSD  = await annonceEnUSD(vehicle); // devise de l'annonce → USD (lot 3)
-        const montantBase  = computeLocationTotal(vehiculeUSD, startDate, days);
+        // Devise de l'annonce, montants tels quels (lot 3b-2 — zéro conversion).
+        const deviseResa   = deviseDesPrix(vehicle);
+        const montantBase  = arrondirLocal(computeLocationTotal(vehicle, startDate, days), deviseResa);
         const montantTotal = montantBase;
         const commissionRate   = await resolveCommissionRate("location", vehicle.owner);
-        const commissionAmount = Math.round(montantTotal * commissionRate * 100) / 100;
-        const serviceFeeFCFA   = await computeServiceFee(montantTotal);
-        const partnerPayout    = Math.max(montantTotal - commissionAmount, 0); // frais de service à la charge du client (Q7)
+        const commissionAmount = arrondirLocal(montantTotal * commissionRate, deviseResa);
+        const serviceFeeFCFA   = await computeServiceFee(montantTotal, deviseResa);
+        const partnerPayout    = Math.max(arrondirLocal(montantTotal - commissionAmount, deviseResa), 0); // frais de service à la charge du client (Q7)
         const reference = await generateReference("location");
 
         const bookingData = {
@@ -1773,10 +1802,10 @@ export const createBookingsBatch = async (req, res) => {
           // Panier : retrait sans option ni livraison — l'assiette vaut le
           // total, mais la règle est posée pour que les recalculs la suivent.
           montantBase, montantOptions: 0, montantOptionsVitAuto: 0, assietteRegle: ASSIETTE_REGLE, montantTotal,
-          cautionAmount: vehiculeUSD.caution || 0,
-          devise: "USD",
+          cautionAmount: Number(vehicle.caution) || 0,
+          devise: deviseResa,
           commissionRate, commissionAmount, commissionFigee: true, grilleVersion: await versionGrilleCourante(), serviceFeeFCFA, partnerPayout,
-          modalitesPaiement: await modalitesPourReservation({ type: "location", annonce: vehicle, ownerId: vehicle.owner, montantTotal }),
+          modalitesPaiement: await modalitesPourReservation({ type: "location", annonce: vehicle, ownerId: vehicle.owner, montantTotal, devise: deviseResa }),
           clientVerification: {
             idType: clientKycSnapshot?.idType || null,
             idNumber: clientKycSnapshot?.idNumber || null,
@@ -2057,9 +2086,9 @@ export async function ensureBookingContract(booking, vendorUser = null) {
           days:             booking.location?.days,
           pickupLocation:   booking.location?.pickupLocation,
           returnLocation:   booking.location?.returnLocation,
-          // Tarif de l'annonce (dans sa devise depuis le 2026-12-03) ramené à
-          // l'unité des autres termes (USD) avant la conversion du contrat.
-          dailyRateXOF:     await tarifJourEnUSD(veh),
+          // Tarif de l'annonce dans l'unité des autres termes : la devise de
+          // la réservation (lot 3b-2), USD pour une ancienne réservation.
+          dailyRateXOF:     await tarifJourDansDevise(veh, booking.devise),
           cautionXOF:       booking.cautionAmount ?? 0,
           serviceFeeXOF:    booking.serviceFeeFCFA ?? 0,
           optionsXOF:       booking.montantOptions ?? 0,
@@ -2395,7 +2424,8 @@ export const updateBookingStatus = async (req, res) => {
 export const recordTransaction = async (req, res) => {
   try {
     const { id } = req.params;
-    const { finalAmount, paymentMethod, comment, financing } = req.body;
+    const { paymentMethod, comment, financing } = req.body;
+    let { finalAmount } = req.body;
 
     if (!finalAmount || finalAmount <= 0) {
       return res.status(400).json({ message: "Montant final requis et doit être positif." });
@@ -2425,6 +2455,7 @@ export const recordTransaction = async (req, res) => {
       .populate("part", "owner");
 
     if (!booking) return res.status(404).json({ message: "Commande introuvable." });
+    finalAmount = await montantSaisiResa(finalAmount, req.body.devise, booking);
 
     // Cap : le montant final ne peut pas dépasser 10× le montant estimé (protection fraude)
     if (booking.montantTotal && finalAmount > booking.montantTotal * 10) {
@@ -2450,7 +2481,7 @@ export const recordTransaction = async (req, res) => {
     // bug réel corrigé en audit) : un serviceFeeFCFA légitimement à 0 aurait
     // sinon été remplacé par 1, grignotant 1 USD sur le partnerPayout.
     const commissionRate   = await tauxAuReglement(booking, _vOwnerId || _dOwnerId || _aOwnerId);
-    const commissionAmount = Math.round(assietteCommission(booking, finalAmount) * commissionRate * 100) / 100;
+    const commissionAmount = arrondirLocal(assietteCommission(booking, finalAmount) * commissionRate, booking.devise || "USD");
     // Frais de service client : ligne à la charge du client, jamais retirés au partenaire (Q7, 2026-11-28).
     booking.serviceFeeFCFA = await fraisServiceAuReglement(booking);
     const partnerPayout    = Math.max(finalAmount - commissionAmount, 0);
@@ -2503,7 +2534,7 @@ export const recordTransaction = async (req, res) => {
         booking.client,
         "system",
         "✋ Validation requise",
-        `Le partenaire a enregistré votre transaction de ${Number(finalAmount).toLocaleString("fr-FR")} ${booking.devise || "USD"}. Veuillez valider dans votre tableau de bord.`,
+        `Le partenaire a enregistré votre transaction de ${formaterMontant(finalAmount, booking.devise || "USD")}. Veuillez valider dans votre tableau de bord.`,
         "/dashboard"
       );
     }
@@ -2572,7 +2603,7 @@ export const validateTransaction = async (req, res) => {
         ownerId,
         "booking_completed",
         "✅ Transaction validée",
-        `Le client a validé la transaction ${booking.reference}. Commission VIT AUTO : ${Number(booking.commissionAmount).toLocaleString("fr-FR")} ${booking.devise || "USD"}.`,
+        `Le client a validé la transaction ${booking.reference}. Commission VIT AUTO : ${formaterMontant(booking.commissionAmount, booking.devise || "USD")}.`,
         "/vendor/dashboard"
       );
 
@@ -2828,6 +2859,29 @@ export const getEssaiOccupiedSlots = async (req, res) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // 8. STATISTIQUES PARTENAIRE (pour dashboard)
 // ═══════════════════════════════════════════════════════════════════════════════
+// Lot 3b-2 : un montant SAISI (montant final, retenue de caution,
+// remboursement…) est lu dans `devise`, que les écrans à jour envoient
+// toujours (celle de la réservation). Sans `devise`, c'est l'ancien format
+// (applications mobiles installées : saisie convertie en USD), comme pour
+// les annonces au lot 2. Une devise différente de celle de la réservation
+// est ramenée au taux du jour, arrondie dans la devise de la réservation.
+async function montantSaisiResa(montant, devise, booking) {
+  if (montant === undefined || montant === null || montant === "") return montant;
+  const d = booking.devise || "USD";
+  const src = devise ? String(devise).toUpperCase() : "USD";
+  if (src === d) return Number(montant);
+  return arrondirLocal(Number(montant) * (await facteurEntre(src, d)), d);
+}
+
+// Lot 3b-2 (zéro conversion) : les montants d'un partenaire ne sont JAMAIS
+// additionnés entre devises. La devise « principale » est celle du plus grand
+// nombre de commandes (à défaut, celle du pays du partenaire) ; les totaux
+// affichés sont dans cette devise, le détail des autres dans `parDevise`.
+async function devisePrincipale(comptes, user) {
+  const tri = Object.entries(comptes).sort((a, b) => b[1] - a[1]);
+  return tri[0]?.[0] || (await deviseDuPays(user?.country));
+}
+
 export const getPartnerStats = async (req, res) => {
   try {
     const { year, month, businessId } = req.query;
@@ -2866,7 +2920,7 @@ export const getPartnerStats = async (req, res) => {
       },
       {
         $group: {
-          _id: STATUT_AVEC_CONTESTATION,
+          _id: { statut: STATUT_AVEC_CONTESTATION, devise: { $ifNull: ["$devise", "USD"] } },
           count:      { $sum: 1 },
           revenue:    { $sum: { $ifNull: ["$transaction.finalAmount", { $ifNull: ["$montantTotal", 0] }] } },
           commission: { $sum: { $ifNull: ["$commissionAmount", 0] } },
@@ -2875,8 +2929,17 @@ export const getPartnerStats = async (req, res) => {
       },
     ]);
 
-    const byStatus = Object.fromEntries(statsAgg.map((g) => [g._id, g.count]));
-    const completedGroup = statsAgg.find((g) => g._id === "completed");
+    const byStatus = {};
+    for (const g of statsAgg) byStatus[g._id.statut] = (byStatus[g._id.statut] || 0) + g.count;
+    const termines = statsAgg.filter((g) => g._id.statut === "completed");
+    const comptes = {};
+    for (const g of statsAgg) comptes[g._id.devise] = (comptes[g._id.devise] || 0) + g.count;
+    const devise = await devisePrincipale(comptes, req.user);
+    const parDevise = termines.map((g) => ({
+      devise: g._id.devise, count: g.count,
+      revenue: arrondirLocal(g.revenue, g._id.devise), commission: arrondirLocal(g.commission, g._id.devise), payout: arrondirLocal(g.payout, g._id.devise),
+    }));
+    const completedGroup = parDevise.find((g) => g.devise === devise);
     const total = statsAgg.reduce((s, g) => s + g.count, 0);
     const inProgress = ["preparing", "ready", "in_progress", "client_arrived"]
       .reduce((s, st) => s + (byStatus[st] || 0), 0);
@@ -2890,9 +2953,12 @@ export const getPartnerStats = async (req, res) => {
       completed:     byStatus.completed || 0,
       cancelled:     byStatus.cancelled || 0,
       disputed:      byStatus.disputed || 0,
+      // Totaux dans la devise principale ; les autres devises dans parDevise.
+      devise,
       totalRevenue:    completedGroup?.revenue || 0,
       totalCommission: completedGroup?.commission || 0,
       totalPayout:     completedGroup?.payout || 0,
+      parDevise,
     });
   } catch (err) {
     logger.error("getPartnerStats:", err);
@@ -2935,7 +3001,7 @@ export const getPartnerAnalytics = async (req, res) => {
         { $match: { ...scopeMatch, status: "completed", createdAt: { $gte: sixMonthsAgo } } },
         {
           $group: {
-            _id:     { y: { $year: "$createdAt" }, m: { $month: "$createdAt" } },
+            _id:     { y: { $year: "$createdAt" }, m: { $month: "$createdAt" }, devise: { $ifNull: ["$devise", "USD"] } },
             revenue: { $sum: { $ifNull: ["$partnerPayout", 0] } },
             count:   { $sum: 1 },
           },
@@ -2947,13 +3013,13 @@ export const getPartnerAnalytics = async (req, res) => {
         { $match: { vehicle: { $in: vehicleIds }, status: "completed" } },
         {
           $group: {
-            _id:     "$vehicle",
+            _id:     { vehicle: "$vehicle", devise: { $ifNull: ["$devise", "USD"] } },
             revenue: { $sum: { $ifNull: ["$partnerPayout", 0] } },
             count:   { $sum: 1 },
           },
         },
-        { $sort: { revenue: -1 } },
-        { $limit: 5 },
+        { $sort: { count: -1, revenue: -1 } },
+        { $limit: 20 },
       ]),
       // ── Clientèle : regroupée par client connecté, sinon par email (invité) ─
       Booking.aggregate([
@@ -2969,7 +3035,8 @@ export const getPartnerAnalytics = async (req, res) => {
             phone:        { $max: { $cond: [{ $in: ["$status", STATUTS_MASQUES] }, null, "$clientInfo.phone"] } },
             totalBookings:{ $sum: 1 },
             completed:    { $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] } },
-            totalSpent:   { $sum: { $cond: [{ $eq: ["$status", "completed"] }, { $ifNull: ["$partnerPayout", 0] }, 0] } },
+            // Montants par devise, jamais additionnés entre elles.
+            depenses:     { $push: { $cond: [{ $eq: ["$status", "completed"] }, { devise: { $ifNull: ["$devise", "USD"] }, montant: { $ifNull: ["$partnerPayout", 0] } }, null] } },
             lastBookingAt:{ $max: "$createdAt" },
           },
         },
@@ -2978,22 +3045,38 @@ export const getPartnerAnalytics = async (req, res) => {
       ]),
     ]);
 
-    const monthlyRevenue = monthlyAgg.map((g) => ({
-      month:   `${g._id.y}-${String(g._id.m).padStart(2, "0")}`,
-      revenue: g.revenue,
+    // Devise principale (lot 3b-2) : la tendance et les classements sont dans
+    // cette devise ; une autre devise apparaît à part (monthlyParDevise).
+    const comptes = {};
+    for (const g of monthlyAgg) comptes[g._id.devise] = (comptes[g._id.devise] || 0) + g.count;
+    for (const g of topVehiclesAgg) comptes[g._id.devise] = (comptes[g._id.devise] || 0) + g.count;
+    const devise = await devisePrincipale(comptes, req.user);
+    const mois = (g) => `${g._id.y}-${String(g._id.m).padStart(2, "0")}`;
+    const monthlyRevenue = monthlyAgg.filter((g) => g._id.devise === devise).map((g) => ({
+      month:   mois(g),
+      revenue: arrondirLocal(g.revenue, devise),
       count:   g.count,
+      devise,
+    }));
+    const monthlyParDevise = monthlyAgg.filter((g) => g._id.devise !== devise).map((g) => ({
+      month: mois(g), revenue: arrondirLocal(g.revenue, g._id.devise), count: g.count, devise: g._id.devise,
     }));
 
     const vehicleById = new Map(myVehicles.map((v) => [v._id.toString(), v]));
-    const topVehicles = topVehiclesAgg.map((g) => {
-      const veh = vehicleById.get(g._id?.toString());
-      return {
-        vehicleId: g._id,
-        title:     veh ? [veh.title, veh.marque, veh.modele].filter(Boolean).join(" ") : "Véhicule",
-        revenue:   g.revenue,
-        count:     g.count,
-      };
-    });
+    const topVehicles = topVehiclesAgg
+      .filter((g) => g._id.devise === devise)
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5)
+      .map((g) => {
+        const veh = vehicleById.get(g._id.vehicle?.toString());
+        return {
+          vehicleId: g._id.vehicle,
+          title:     veh ? [veh.title, veh.marque, veh.modele].filter(Boolean).join(" ") : "Véhicule",
+          revenue:   arrondirLocal(g.revenue, devise),
+          count:     g.count,
+          devise,
+        };
+      });
 
     const topClients = clientsAgg.map((g) => ({
       clientId:      typeof g._id === "object" ? g._id : null,
@@ -3003,7 +3086,11 @@ export const getPartnerAnalytics = async (req, res) => {
       phone:         g.phone,
       totalBookings: g.totalBookings,
       completed:     g.completed,
-      totalSpent:    g.totalSpent,
+      // totalSpent : dans la devise principale ; les autres dans depensesParDevise.
+      totalSpent:    arrondirLocal((g.depenses || []).filter((d) => d && d.devise === devise).reduce((t, d) => t + d.montant, 0), devise),
+      depensesParDevise: Object.entries((g.depenses || []).filter(Boolean).reduce((acc, d) => ({ ...acc, [d.devise]: (acc[d.devise] || 0) + d.montant }), {}))
+        .map(([d, m]) => ({ devise: d, montant: arrondirLocal(m, d) })),
+      devise,
       lastBookingAt: g.lastBookingAt,
     }));
 
@@ -3050,7 +3137,7 @@ export const getPartnerAnalytics = async (req, res) => {
       ? Math.round(responseTimesMin.reduce((a, b) => a + b, 0) / responseTimesMin.length)
       : null;
 
-    res.json({ monthlyRevenue, topVehicles, topClients, occupancyRate, fleetSize, avgResponseTimeMinutes });
+    res.json({ devise, monthlyRevenue, monthlyParDevise, topVehicles, topClients, occupancyRate, fleetSize, avgResponseTimeMinutes });
   } catch (err) {
     logger.error("getPartnerAnalytics:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -3145,11 +3232,11 @@ export const partnerConfirm = async (req, res) => {
     const { id } = req.params;
     const {
       clientPresent,   // boolean
-      finalAmount,     // number
       paymentMethod,   // string
       comment,         // string optionnel
       financing,       // objet optionnel { type, apportInitial, mensualite, duree, tauxInteret }
     } = req.body;
+    let { finalAmount } = req.body; // number, dans body.devise (défaut : devise de la réservation)
 
     if (typeof clientPresent !== "boolean") {
       return res.status(400).json({ message: "clientPresent (boolean) est requis." });
@@ -3198,6 +3285,7 @@ export const partnerConfirm = async (req, res) => {
     if (!finalAmount || finalAmount <= 0) {
       return res.status(400).json({ message: "Le montant final est requis quand le client est présent." });
     }
+    finalAmount = await montantSaisiResa(finalAmount, req.body.devise, booking);
     // Mêmes plafonds anti-fraude que recordTransaction (même opération :
     // enregistrer un montant final) — absents ici jusqu'à ce correctif, un
     // partenaire pouvait imposer un montant final arbitraire sans aucun
@@ -3218,7 +3306,7 @@ export const partnerConfirm = async (req, res) => {
     }
 
     const commissionRate   = await tauxAuReglement(booking, _vOwnerId || _dOwnerId || _aOwnerId);
-    const commissionAmount = Math.round(assietteCommission(booking, finalAmount) * commissionRate * 100) / 100;
+    const commissionAmount = arrondirLocal(assietteCommission(booking, finalAmount) * commissionRate, booking.devise || "USD");
     // Frais de service client : ligne à la charge du client, jamais retirés au partenaire (Q7, 2026-11-28).
     booking.serviceFeeFCFA = await fraisServiceAuReglement(booking);
     const partnerPayout    = Math.max(finalAmount - commissionAmount, 0);
@@ -3262,7 +3350,7 @@ export const partnerConfirm = async (req, res) => {
         booking.client,
         "system",
         "✋ Confirmez votre transaction",
-        `Le partenaire a enregistré votre transaction de ${Number(finalAmount).toLocaleString("fr-FR")} ${booking.devise || "USD"} (${paymentMethod}). Confirmez dans votre tableau de bord.`,
+        `Le partenaire a enregistré votre transaction de ${formaterMontant(finalAmount, booking.devise || "USD")} (${paymentMethod}). Confirmez dans votre tableau de bord.`,
         "/dashboard"
       );
     }
@@ -3565,13 +3653,13 @@ export const modifyBookingDates = async (req, res) => {
     }
 
     const days = Math.max(1, Math.round((newEnd - newStart) / 86400000));
-    const newMontantBase = computeLocationTotal(await annonceEnUSD(booking.vehicle), newStart, days);
+    const newMontantBase = computeLocationTotal(await annonceDansDevise(booking.vehicle, booking.devise), newStart, days);
     const priceDelta = newMontantBase - (booking.montantBase || 0);
     // La remise fidélité accordée à la réservation reste acquise : sans elle,
     // changer de dates faisait repayer le plein tarif alors que les points
     // restaient dépensés (audit du 2026-10-05). Même formule qu'à la création.
-    const newMontantTotal = Math.max(newMontantBase + (booking.montantOptions || 0) + (booking.location.deliveryFee || 0) - (booking.loyaltyDiscount || 0), 0);
-    const newCommissionAmount = Math.round(assietteCommission(booking, newMontantTotal) * (booking.commissionRate || 0) * 100) / 100;
+    const newMontantTotal = arrondirLocal(Math.max(newMontantBase + (booking.montantOptions || 0) + (booking.location.deliveryFee || 0) - (booking.loyaltyDiscount || 0), 0), booking.devise || "USD");
+    const newCommissionAmount = arrondirLocal(assietteCommission(booking, newMontantTotal) * (booking.commissionRate || 0), booking.devise || "USD");
 
     // Contrôle de chevauchement + écriture dans une transaction — même pattern
     // que createBooking (bug réel corrigé en audit) : le contrôle précédent
@@ -3678,11 +3766,11 @@ export const extendBooking = async (req, res) => {
 
     const totalDays = Math.max(1, Math.round((newEnd - new Date(booking.location.startDate)) / 86400000));
     const addedDays  = totalDays - (booking.location.days || 0);
-    const newMontantBase = computeLocationTotal(await annonceEnUSD(booking.vehicle), new Date(booking.location.startDate), totalDays);
+    const newMontantBase = computeLocationTotal(await annonceDansDevise(booking.vehicle, booking.devise), new Date(booking.location.startDate), totalDays);
     const priceDelta = newMontantBase - (booking.montantBase || 0);
     // Remise fidélité conservée (voir modifyBookingDates).
-    const newMontantTotal = Math.max(newMontantBase + (booking.montantOptions || 0) + (booking.location.deliveryFee || 0) - (booking.loyaltyDiscount || 0), 0);
-    const newCommissionAmount = Math.round(assietteCommission(booking, newMontantTotal) * (booking.commissionRate || 0) * 100) / 100;
+    const newMontantTotal = arrondirLocal(Math.max(newMontantBase + (booking.montantOptions || 0) + (booking.location.deliveryFee || 0) - (booking.loyaltyDiscount || 0), 0), booking.devise || "USD");
+    const newCommissionAmount = arrondirLocal(assietteCommission(booking, newMontantTotal) * (booking.commissionRate || 0), booking.devise || "USD");
 
     // Contrôle de chevauchement + écriture dans une transaction — même
     // correctif que modifyBookingDates ci-dessus (bug réel corrigé en audit) :
@@ -4263,7 +4351,7 @@ export const claimCaution = async (req, res) => {
     }
 
     const caution = Number(booking.cautionAmount) || 0;
-    const amount  = Number(amountClaimed) || 0;
+    const amount  = Number(await montantSaisiResa(amountClaimed, req.body.devise, booking)) || 0;
     if (amount < 0 || amount > caution) {
       return res.status(400).json({ message: `Montant invalide (caution disponible : ${caution}).` });
     }
@@ -4304,8 +4392,8 @@ export const claimCaution = async (req, res) => {
         "system",
         amount > 0 ? "💳 Caution partiellement retenue" : "💳 Caution restituée intégralement",
         amount > 0
-          ? `Le partenaire a retenu ${amount} ${devise} sur votre caution pour ${booking.reference} (${reason}). Montant restitué : ${returned} ${devise}.`
-          : `Votre caution de ${caution} ${devise} pour ${booking.reference} vous a été intégralement restituée.`,
+          ? `Le partenaire a retenu ${formaterMontant(amount, devise)} sur votre caution pour ${booking.reference} (${reason}). Montant restitué : ${formaterMontant(returned, devise)}.`
+          : `Votre caution de ${formaterMontant(caution, devise)} pour ${booking.reference} vous a été intégralement restituée.`,
         "/dashboard"
       );
     }
@@ -4325,8 +4413,9 @@ export const resolveDispute = async (req, res) => {
     const { id } = req.params;
     const { resolution, note, refundClient = false, refundAmount } = req.body;
     // resolution: "completed" | "cancelled" | "compensated"
-    // refundAmount (Booking Engine — Remboursements, 2026-09) : montant USD
-    // optionnel, seulement si refundClient — défaut = solde restant total.
+    // refundAmount (Booking Engine — Remboursements, 2026-09) : montant
+    // optionnel dans la devise du paiement (= celle de la réservation, ou
+    // body.devise), seulement si refundClient — défaut = solde restant total.
 
     const allowed = ["completed", "cancelled", "compensated"];
     if (!allowed.includes(resolution)) {
@@ -4372,7 +4461,7 @@ export const resolveDispute = async (req, res) => {
     if (refundClient) {
       const { refundPayment } = await import("../services/payment/refundService.js");
       const refundResult = await refundPayment({
-        paymentId: booking.payment, amount: refundAmount,
+        paymentId: booking.payment, amount: await montantSaisiResa(refundAmount, req.body.devise, booking),
         reason: `Litige résolu en "${resolution}".`, actorId: req.user._id, actorType: "ADMIN", preuve: req.body.preuve,
       }).catch((e) => { logger.error("refundPayment (resolveDispute):", e.message); return { ok: false }; });
       if (global._io) {
@@ -4497,7 +4586,7 @@ export const adminForceComplete = async (req, res) => {
     // un montant incohérent.
     let amount = booking.montantTotal || 0;
     if (finalAmount !== undefined && finalAmount !== null && finalAmount !== "") {
-      const parsed = Number(finalAmount);
+      const parsed = Number(await montantSaisiResa(finalAmount, req.body.devise, booking));
       if (!Number.isFinite(parsed) || parsed <= 0) {
         return res.status(400).json({ message: "Montant final invalide — doit être un nombre positif." });
       }
@@ -4510,7 +4599,7 @@ export const adminForceComplete = async (req, res) => {
     booking.paidAt           = new Date();
     booking.montantTotal     = amount;
     booking.commissionRate   = commRate;
-    booking.commissionAmount = Math.round(assietteCommission(booking, amount) * commRate * 100) / 100;
+    booking.commissionAmount = arrondirLocal(assietteCommission(booking, amount) * commRate, booking.devise || "USD");
     booking.serviceFeeFCFA = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
     booking.partnerPayout    = Math.max(amount - booking.commissionAmount, 0);
 
@@ -4696,7 +4785,7 @@ export const getAdminBookingStats = async (req, res) => {
         // sinon ces deux chiffres divergeaient de "revenue" ci-dessous (même
         // période, filtré correctement) — bug réel corrigé en audit.
         { $group: {
-          _id:        "$type",
+          _id:        { type: "$type", devise: { $ifNull: ["$devise", "USD"] } },
           count:      { $sum: 1 },
           revenue:    { $sum: { $cond: [{ $eq: ["$status", "completed"] }, "$montantTotal", 0] } },
           commission: { $sum: { $cond: [{ $eq: ["$status", "completed"] }, "$commissionAmount", 0] } },
@@ -4704,20 +4793,35 @@ export const getAdminBookingStats = async (req, res) => {
       ]),
       Booking.aggregate([
         { $match: { status: "completed", paidAt: { $gte: start, $lt: end } } },
-        { $group: { _id: null, total: { $sum: "$montantTotal" }, commission: { $sum: "$commissionAmount" }, payout: { $sum: "$partnerPayout" }, count: { $sum: 1 } } },
+        // Lot 3b-2 (zéro conversion) : une ligne par devise, jamais additionnées.
+        { $group: { _id: { $ifNull: ["$devise", "USD"] }, total: { $sum: "$montantTotal" }, commission: { $sum: "$commissionAmount" }, payout: { $sum: "$partnerPayout" }, count: { $sum: 1 } } },
+        { $sort: { count: -1, total: -1 } },
       ]),
     ]);
 
     const statusMap = Object.fromEntries(byStatus.map(s => [s._id, s.count]));
-    const typeMap   = Object.fromEntries(byType.map(t => [t._id, { count: t.count, revenue: t.revenue, commission: t.commission }]));
-    const rev = revenue[0] || { total: 0, commission: 0, payout: 0, count: 0 };
+    // Chiffre d'affaires d'un type : dans la devise principale ; le détail par
+    // devise reste dans revenue.parDevise.
+    const parDeviseRev = revenue.map((r) => ({
+      devise: r._id, total: arrondirLocal(r.total, r._id), commission: arrondirLocal(r.commission, r._id),
+      partnerPayout: arrondirLocal(r.payout, r._id), completedCount: r.count,
+    }));
+    const devise = parDeviseRev[0]?.devise || DEVISE_PAR_DEFAUT;
+    const typeMap = {};
+    for (const t of byType) {
+      const e = typeMap[t._id.type] || (typeMap[t._id.type] = { count: 0, revenue: 0, commission: 0, devise });
+      e.count += t.count;
+      if (t._id.devise === devise) { e.revenue = arrondirLocal(t.revenue, devise); e.commission = arrondirLocal(t.commission, devise); }
+    }
+    const rev = parDeviseRev[0] || { total: 0, commission: 0, partnerPayout: 0, completedCount: 0 };
 
     res.json({
       period: { year: Number(year), month: month ? Number(month) : null, start, end },
       total: all,
       byStatus: statusMap,
       byType:   typeMap,
-      revenue: { total: rev.total, commission: rev.commission, partnerPayout: rev.payout, completedCount: rev.count },
+      devise,
+      revenue: { total: rev.total, commission: rev.commission, partnerPayout: rev.partnerPayout, completedCount: rev.completedCount, devise, parDevise: parDeviseRev },
       disputes: statusMap.disputed || 0,
       pending:  statusMap.pending  || 0,
     });
@@ -5024,6 +5128,8 @@ export const consulterEcheancier = async (req, res) => {
         mensualiteUSD: booking.chauffeur.contrat.mensualiteUSD,
         remisePourcent: booking.chauffeur.contrat.remisePourcent,
       },
+      // Devise des montants (mensualiteUSD, montantUSD : noms historiques).
+      devise: booking.devise || "USD",
       echeances: echeancierAvecStatuts(booking),
     });
   } catch (err) {

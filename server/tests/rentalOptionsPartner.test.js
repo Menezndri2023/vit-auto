@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolveRentalOptions, priceRentalOptions } from "../services/rentalOptions.js";
-import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
+import { GRILLES_PAYS_DEPART } from "../config/defaultPricingConfig.js";
 
 // Options supplémentaires accordées aux conditions du partenaire (2026-09-08).
 //
@@ -19,9 +19,12 @@ import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 // Aucune PricingConfig n'est enregistrée en test : getConfig() retombe sur
 // DEFAULT_PRICING_CONFIG. On lit donc les tarifs à la source plutôt que de
 // recopier des nombres qui divergeraient au premier changement de barème.
-const TARIFS_GLOBAUX = DEFAULT_PRICING_CONFIG.rentalOptions;
+// Zéro conversion (2026-12-03, lot 3b-2) : le tarif VIT AUTO est celui de la
+// grille du pays de l'annonce (Maroc par défaut), en DH ; le prix partenaire
+// n'est retenu que s'il est enregistré dans cette devise.
+const TARIFS_GLOBAUX = GRILLES_PAYS_DEPART.MA.options;
 
-const politique = (rentalOptions) => ({ rentalOptions });
+const politique = (rentalOptions) => ({ rentalOptions, prixDevise: "MAD" });
 
 describe("Options de location — conditions du partenaire", () => {
 

@@ -41,7 +41,7 @@ const fmtDate = (d) => {
 const BookingSuccess = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { fmt: fmtVisiteur, fmtPinned } = useCurrency();
+  const { fmt: fmtVisiteur, fmtPinned, formatLiteral } = useCurrency();
   const booking  = location.state?.booking;
   const paymentInitFailed = !!location.state?.payment?.initFailed;
   const { triggerCelebration } = useNotifications();
@@ -92,7 +92,10 @@ const BookingSuccess = () => {
   // Montants dans la devise de l'annonce (celle du partenaire), comme à l'étape
   // de réservation — sinon le contrat change de chiffre avec le taux du jour.
   const devise = booking.devise || null;
-  const fmt = (usd) => (devise ? fmtPinned(usd, devise) : fmtVisiteur(usd));
+  // Montants renvoyés par le serveur dans la devise de la réservation (lot 3,
+  // 2026-12-03) : affichés tels quels. Sinon (estimation locale), en USD.
+  const montantsDevise = booking.montantsDevise && booking.montantsDevise !== "USD" ? booking.montantsDevise : null;
+  const fmt = (m) => (montantsDevise ? formatLiteral(Number(m) || 0, montantsDevise) : devise ? fmtPinned(m, devise) : fmtVisiteur(m));
   const MODES_PAIEMENT = { cash: "Espèces, au partenaire", card: "Carte bancaire", virement: "Virement bancaire", mobile: "Mobile money" };
   const modePaiement = MODES_PAIEMENT[booking.paidWith] || (booking.paidWith ? booking.paidWith : "Directement au partenaire");
   // Pièce détachée : commande livrée, pas de contrat de location — un
@@ -297,7 +300,7 @@ const BookingSuccess = () => {
               <div className={`${styles.fRow} ${styles.fRowTotal}`}>
                 <span>Total à payer</span>
                 {/* montantTotal = champ backend, total = champ frontend booking */}
-                <span><PriceTag amountUSD={booking.montantTotal || booking.total || 0} pinnedCurrency={devise} /></span>
+                <span>{montantsDevise ? fmt(booking.montantTotal || booking.total || 0) : <PriceTag amountUSD={booking.montantTotal || booking.total || 0} pinnedCurrency={devise} />}</span>
               </div>
               {!isEssai && (booking.cautionAmount > 0) && (
                 <div className={`${styles.fRow} ${styles.fRowCaution}`}>

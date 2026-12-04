@@ -4,6 +4,8 @@ import Vehicle from "../models/Vehicle.js";
 import ImportExportListing from "../models/ImportExportListing.js";
 import { getConfig } from "../services/pricingEngine.js";
 import { validerChoix, SERVICES_MODALITES } from "../services/payment/modalites.js";
+import { optionsPartenaireEnDevise } from "../services/rentalOptions.js";
+import { deviseDuPays } from "../utils/montantLocal.js";
 
 // Au-delà, il s'agit probablement d'un abus (ou d'un vrai besoin qui mérite
 // une discussion avec VIT AUTO plutôt qu'un formulaire libre) — large marge
@@ -77,6 +79,22 @@ export const createBusiness = async (req, res) => {
 };
 
 // ── PATCH /api/partner/businesses/:id ───────────────────────────────────────
+// Prix d'options du partenaire ramenés dans la devise du pays de l'entité
+// (2026-12-03, lot 3b-2 — « zéro conversion »). `rentalPolicy.prixDevise` dit
+// dans quelle devise ils ont été saisis (absente = USD, ancien format) ; sans
+// taux pour la conversion (rare), la politique est gardée telle quelle.
+async function politiqueEnDevise(rentalPolicy, pays) {
+  if (!rentalPolicy || typeof rentalPolicy !== "object" || !rentalPolicy.rentalOptions) return rentalPolicy;
+  const cible = await deviseDuPays(pays || null);
+  try {
+    return { ...rentalPolicy, rentalOptions: await optionsPartenaireEnDevise(rentalPolicy.rentalOptions, rentalPolicy.prixDevise, cible), prixDevise: cible };
+  } catch (err) {
+    if (err.code !== "TAUX_INDISPONIBLE") throw err;
+    logger.warn(`politiqueEnDevise : ${err.message} — prix d'options gardés tels quels.`);
+    return rentalPolicy;
+  }
+}
+
 export const updateBusiness = async (req, res) => {
   try {
     if (!requirePartnerRole(req, res)) return;
@@ -84,6 +102,10 @@ export const updateBusiness = async (req, res) => {
     if (!business) return res.status(404).json({ message: "Entreprise introuvable." });
 
     const EDITABLE = ["companyName", "country", "ville", "adresse", "coordonnees", "contactNom", "contactTel", "isConcessionnaire", "rentalPolicy"];
+    // Prix d'options dans la devise du pays de l'entité (lot 3b-2).
+    if (req.body.rentalPolicy !== undefined) {
+      req.body.rentalPolicy = await politiqueEnDevise(req.body.rentalPolicy, req.body.country ?? business.country);
+    }
     for (const key of EDITABLE) {
       if (req.body[key] !== undefined) business[key] = req.body[key];
     }
@@ -235,10 +257,11 @@ export const adminUpdateRentalPolicy = async (req, res) => {
       // — le formulaire afficherait « enregistré » sans rien changer.
       "rentalOptions",
     ];
-    const incoming = req.body?.rentalPolicy || {};
+    const incoming = await politiqueEnDevise(req.body?.rentalPolicy || {}, business.country);
     for (const key of EDITABLE) {
       if (incoming[key] !== undefined) business.rentalPolicy[key] = incoming[key];
     }
+    if (incoming.prixDevise) business.rentalPolicy.prixDevise = incoming.prixDevise;
     await business.save();
 
     res.json({ business });

@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { grilleDuPays } from "../utils/grillePays";
 import { useMemo, useState, useEffect, useCallback } from "react";
 import { CarFront, CircleCheck, ClipboardList, Wallet } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
@@ -287,7 +288,7 @@ function getStepIndex(status, steps) {
 
 // ── Timeline suivi ────────────────────────────────────────────────────────────
 function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
-  const { fmt } = useCurrency();
+  const { fmtResa } = useCurrency();
   const steps       = getTrackingSteps(booking);
   const currentIdx  = getStepIndex(booking.status, steps);
   const isCancelled = booking.status === "cancelled";
@@ -390,7 +391,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
               <div className={styles.txSummary}>
                 <div className={styles.txSummaryRow}>
                   <span>Montant</span>
-                  <strong>{fmt(booking.transaction.finalAmount)}</strong>
+                  <strong>{fmtResa(booking, booking.transaction.finalAmount)}</strong>
                 </div>
                 <div className={styles.txSummaryRow}>
                   <span>Mode de paiement</span>
@@ -632,7 +633,7 @@ const Dashboard = () => {
   const { user, isAuthenticated, token } = useAuth();
   const { removeBooking } = useVehicles();
   const { success: toastSuccess, error: toastError } = useToast();
-  const { fmt, formatLiteral } = useCurrency();
+  const { fmt, fmtResa, fmtParDevise, formatLiteral } = useCurrency();
   const { on } = useSocket();
   const { t } = useI18n();
 
@@ -737,7 +738,7 @@ const Dashboard = () => {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
-        toastSuccess(`Location prolongée de ${d.addedDays} jour(s)${d.priceDelta > 0 ? ` (+${fmt(d.priceDelta)})` : ""}.`);
+        toastSuccess(`Location prolongée de ${d.addedDays} jour(s)${d.priceDelta > 0 ? ` (+${fmtResa(d.booking, d.priceDelta)})` : ""}.`);
         fetchMyOrders();
         return { ok: true };
       }
@@ -747,7 +748,7 @@ const Dashboard = () => {
       toastError("Erreur réseau.");
       return { ok: false };
     }
-  }, [token, fetchMyOrders, toastSuccess, toastError, fmt]);
+  }, [token, fetchMyOrders, toastSuccess, toastError, fmtResa]);
 
   const handleValidate = useCallback(async (bookingId, action, reason) => {
     if (!token || !bookingId) return;
@@ -869,9 +870,19 @@ const Dashboard = () => {
     [myOrders]
   );
 
+  // Valeur des points dans la devise du pays du client (grille fidélité,
+  // lot 3b-2 : 100 points = uniteParPoint) ; repli sur l'ancien calcul.
+  const valeurPointsClient = (pts) => {
+    const g = grilleDuPays(null, user?.country);
+    const unite = Number(g?.fidelite?.uniteParPoint);
+    return unite > 0 && g?.devise ? formatLiteral((Number(pts) || 0) * unite / 100, g.devise) : fmt((Number(pts) || 0) / 100);
+  };
+
   const totalSpent = useMemo(
-    () => myOrders.reduce((s, b) => s + (b.total || b.montantTotal || 0), 0),
-    [myOrders]
+    // Réservations dans leur devise (lot 3b-2) : total DEVISE PAR DEVISE,
+    // jamais additionné entre devises (« 1 200 DH · 50 € »).
+    () => fmtParDevise(myOrders, (b) => b.total || b.montantTotal || 0),
+    [myOrders, fmtParDevise]
   );
 
   const location = useLocation();
@@ -947,7 +958,7 @@ const Dashboard = () => {
             <Link to="/loyalty" style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 6, textDecoration: "none" }}>
               <LoyaltyTierBadge tierKey={user.loyaltyTier || "bronze"} label={TIER_LABEL[user.loyaltyTier] || "Bronze"} />
               <span style={{ fontSize: ".85rem", fontWeight: 700, color: "#d97706" }}>
-                <Ico e="🎁" /> {user.loyaltyPoints} points (≈ {fmt(user.loyaltyPoints / 100)} de remise) →
+                <Ico e="🎁" /> {user.loyaltyPoints} points (≈ {valeurPointsClient(user.loyaltyPoints)} de remise) →
               </span>
             </Link>
           )}
@@ -990,7 +1001,7 @@ const Dashboard = () => {
           { Icone: ClipboardList, valeur: myOrders.length, label: `${t("dash.total")} ${t("dash.myBookings")}`, teinte: "marine" },
           { Icone: CarFront, valeur: activeBookings.length, label: t("dash.status.active"), teinte: "orange" },
           { Icone: CircleCheck, valeur: doneBookings.length, label: t("dash.status.completed"), teinte: "vert" },
-          { Icone: Wallet, valeur: fmt(totalSpent), label: t("dash.spend"), teinte: "marine", petit: true },
+          { Icone: Wallet, valeur: totalSpent, label: t("dash.spend"), teinte: "marine", petit: true },
         ].map((c) => {
           const { Icone } = c;
           return (
@@ -1192,7 +1203,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   const [cancelReasonCode, setCancelReasonCode] = useState("");
   const [cancelReasonText, setCancelReasonText] = useState("");
   const [cancelling, setCancelling] = useState(false);
-  const { fmt, rateFromUSD } = useCurrency();
+  const { fmt, fmtResa, rateFromUSD } = useCurrency();
   const { openOrCreateChat } = useChat();
   const { error: toastErr, success: toastSuccessModify } = useToast();
   const { token } = useAuth();
@@ -1496,8 +1507,8 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         ) : isLeasing ? (
           <>
             <DetailRow icon="🏦" label="Type de financement" value={booking.financingType === "credit" ? "Crédit classique" : "Leasing (LOA)"} />
-            {booking.leasingApportInitial != null && <DetailRow icon="💰" label="Apport initial" value={fmt(booking.leasingApportInitial)} />}
-            {booking.leasingMensualite != null && <DetailRow icon="📆" label="Mensualité" value={fmt(booking.leasingMensualite)} />}
+            {booking.leasingApportInitial != null && <DetailRow icon="💰" label="Apport initial" value={fmtResa(booking, booking.leasingApportInitial)} />}
+            {booking.leasingMensualite != null && <DetailRow icon="📆" label="Mensualité" value={fmtResa(booking, booking.leasingMensualite)} />}
             {booking.leasingDuree && <DetailRow icon="🗓️" label="Durée" value={`${booking.leasingDuree} mois`} />}
             <DetailRow icon="📋" label="Statut de la demande"
               value={<span style={{ color: FINANCING_DECISION_CFG[booking.financingDecision || "en_etude"].color, fontWeight: 700 }}>
@@ -1520,7 +1531,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
               return (
                 <>
                   <DetailRow icon="📊" label="Échéancier (indicatif)" value={`Mensualité ${Math.min(monthsElapsed + 1, booking.leasingDuree)} / ${booking.leasingDuree}`} />
-                  {remaining > 0 && <DetailRow icon="💵" label="Solde restant estimé" value={fmt((booking.leasingMensualite || 0) * remaining)} />}
+                  {remaining > 0 && <DetailRow icon="💵" label="Solde restant estimé" value={fmtResa(booking, (booking.leasingMensualite || 0) * remaining)} />}
                   {remaining > 0 && <DetailRow icon="📅" label="Prochaine échéance estimée" value={nextDue.toLocaleDateString("fr-FR")} />}
                   {remaining <= 0 && <DetailRow icon="✅" label="Échéancier" value="Durée théorique écoulée" />}
                 </>
@@ -1557,26 +1568,26 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       <div className={styles.cardFinance}>
         {booking.type === "location" && booking.baseTotal > 0 && (
           <div className={styles.finRow}>
-            <span>Location ({booking.days}j × {fmt(montantEnUSD({ prixDevise: booking.pricePerDayDevise }, booking.pricePerDay, rateFromUSD))})</span>
-            <span>{fmt(booking.baseTotal)}</span>
+            <span>Location ({booking.days}j × {booking.devise && booking.devise !== "USD" && booking.pricePerDayDevise === booking.devise ? fmtResa(booking, booking.pricePerDay) : fmt(montantEnUSD({ prixDevise: booking.pricePerDayDevise }, booking.pricePerDay, rateFromUSD))})</span>
+            <span>{fmtResa(booking, booking.baseTotal)}</span>
           </div>
         )}
         {isChauffeur && booking.baseTotal > 0 && (
           <div className={styles.finRow}>
             <span>Prestation chauffeur ({booking.chauffeurDuree})</span>
-            <span>{fmt(booking.baseTotal)}</span>
+            <span>{fmtResa(booking, booking.baseTotal)}</span>
           </div>
         )}
         {booking.type === "location" && booking.optionsTotal > 0 && (
           <div className={styles.finRow}>
             <span>Options</span>
-            <span>{fmt(booking.optionsTotal)}</span>
+            <span>{fmtResa(booking, booking.optionsTotal)}</span>
           </div>
         )}
         {booking.type === "location" && booking.deliveryFee > 0 && (
           <div className={styles.finRow}>
             <span>Livraison</span>
-            <span>{fmt(booking.deliveryFee)}</span>
+            <span>{fmtResa(booking, booking.deliveryFee)}</span>
           </div>
         )}
         {/* Pièce détachée : le client règle exactement le total annoncé (pièces +
@@ -1584,24 +1595,24 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             le reversement au vendeur, pas ajoutés au client. */}
         {isPiece ? (
           <>
-            <div className={styles.finRow}><span>Pièce{booking.piece?.quantity > 1 ? "s" : ""} × {booking.piece?.quantity || 1}</span><span>{fmt((booking.piece?.unitPriceUSD || 0) * (booking.piece?.quantity || 1))}</span></div>
-            {booking.piece?.importFeesUSD > 0 && <div className={styles.finRow}><span>Frais d'importation</span><span>{fmt(booking.piece.importFeesUSD)}</span></div>}
-            <div className={styles.finRow}><span>Livraison</span><span>{booking.piece?.delivery?.feeUSD > 0 ? fmt(booking.piece.delivery.feeUSD) : "Offerte"}</span></div>
+            <div className={styles.finRow}><span>Pièce{booking.piece?.quantity > 1 ? "s" : ""} × {booking.piece?.quantity || 1}</span><span>{fmtResa(booking, (booking.piece?.unitPriceUSD || 0) * (booking.piece?.quantity || 1))}</span></div>
+            {booking.piece?.importFeesUSD > 0 && <div className={styles.finRow}><span>Frais d'importation</span><span>{fmtResa(booking, booking.piece.importFeesUSD)}</span></div>}
+            <div className={styles.finRow}><span>Livraison</span><span>{booking.piece?.delivery?.feeUSD > 0 ? fmtResa(booking, booking.piece.delivery.feeUSD) : "Offerte"}</span></div>
           </>
         ) : booking.serviceFeeFCFA > 0 ? (
         <div className={styles.finRow}>
           <span>Frais de service VIT AUTO</span>
-          <span>{fmt(booking.serviceFeeFCFA)}</span>
+          <span>{fmtResa(booking, booking.serviceFeeFCFA)}</span>
         </div>
         ) : null}
         <div className={`${styles.finRow} ${styles.finTotal}`}>
           <span>{isPiece ? (booking.status === "completed" ? "Total réglé au livreur" : "Total à régler au livreur") : "Total réglé"}</span>
-          <strong>{fmt(booking.total || 0)}</strong>
+          <strong>{fmtResa(booking, booking.total || 0)}</strong>
         </div>
         {booking.type === "location" && booking.cautionAmount > 0 && !booking.cautionClaim?.claimedAt && (
           <div className={styles.finRow} style={{ color: "#d97706" }}>
             <span>Caution à prévoir sur place</span>
-            <span>{fmt(booking.cautionAmount)}</span>
+            <span>{fmtResa(booking, booking.cautionAmount)}</span>
           </div>
         )}
         {booking.type === "location" && booking.cautionClaim?.claimedAt && (
@@ -1611,7 +1622,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
                 ? `Caution retenue (${booking.cautionClaim.reason || "voir partenaire"})`
                 : "Caution restituée intégralement"}
             </span>
-            <span>{fmt(booking.cautionClaim.amountClaimed)}</span>
+            <span>{fmtResa(booking, booking.cautionClaim.amountClaimed)}</span>
           </div>
         )}
       </div>
@@ -1720,7 +1731,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
               <Ico e="🧾" /> Contrat de {booking.chauffeurContrat.dureeMois} mois
             </strong>
             <p style={{ margin: "6px 0", fontSize: ".84rem", color: "#475569" }}>
-              {fmt(booking.chauffeurContrat.mensualiteUSD)} par mois
+              {fmtResa(booking, booking.chauffeurContrat.mensualiteUSD)} par mois
               {booking.chauffeurContrat.remisePourcent > 0 && ` — remise d'engagement de ${booking.chauffeurContrat.remisePourcent} %`}.
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -1733,7 +1744,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
                   <div key={e.numero} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".82rem", padding: "4px 0", borderTop: "1px solid #e9eef5" }}>
                     <span style={{ minWidth: 26, fontWeight: 700, color: "#334155" }}>#{e.numero}</span>
                     <span style={{ flex: 1, color: "#6d7a95" }}>{new Date(e.dateEcheance).toLocaleDateString("fr-FR")}</span>
-                    <strong style={{ textDecoration: statut === "annulee" ? "line-through" : "none" }}>{fmt(e.montantUSD)}</strong>
+                    <strong style={{ textDecoration: statut === "annulee" ? "line-through" : "none" }}>{fmtResa(booking, e.montantUSD)}</strong>
                     <span style={{ minWidth: 68, textAlign: "right", fontWeight: 600, color: COULEUR_ECHEANCE[statut] }}>
                       {LIBELLE_ECHEANCE[statut]}
                     </span>

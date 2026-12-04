@@ -168,7 +168,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
     expect(titres).toEqual(["DH 300", "USD 20"]);
   });
 
-  it("réservation : montant et caution calculés depuis le prix en DH, au taux du jour", async () => {
+  it("réservation : montant et caution en DH, sans conversion (lot 3b-2)", async () => {
     const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
     const client = await createUser({ role: "client", emailVerified: true });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", prixDevise: "MAD", currency: "MAD", pricePerDay: 300, caution: 5000 });
@@ -179,7 +179,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
     await createBooking(req, res);
     const b = await Booking.findOne({ vehicle: v._id }).lean();
     expect(b).toBeTruthy();
-    expect(b.montantBase).toBe(60); // 2 × 300 DH = 600 DH = 60 USD (unité des réservations jusqu'au lot 3)
-    expect(b.cautionAmount).toBe(500);
+    // Lot 3b-2 : la réservation est dans la devise de l'annonce, plus en USD.
+    expect(b).toMatchObject({ devise: "MAD", montantBase: 600, cautionAmount: 5000 });
   });
 });

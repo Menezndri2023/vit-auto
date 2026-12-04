@@ -56,11 +56,9 @@ const vueReservation = (b) => ({
   fin:   b.location?.endDate   || b.essai?.dateFin || null,
   jours: b.location?.days ?? null,
   montant_total: b.montantTotal ?? 0,
-  // Booking ne porte AUCUN champ de devise : les montants y sont stockés en USD
-  // (voir le commentaire de serviceFeeFCFA dans le modèle). Écrire
-  // `b.currency || "USD"` aurait laissé croire à un champ lu, alors qu'il
-  // n'existe pas — et masqué le jour où une devise serait réellement ajoutée.
-  devise: "USD",
+  // Devise de la réservation (Booking.devise, lot 3b-2 : celle de l'annonce) ;
+  // USD pour les réservations d'avant le 2026-12-03.
+  devise: b.devise || "USD",
   // Le nom du client est nécessaire pour rapprocher la réservation d'un dossier
   // interne. Son e-mail, son téléphone et ses pièces d'identité ne le sont pas :
   // une clé volée ne doit pas exfiltrer un fichier client.

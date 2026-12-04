@@ -1,4 +1,6 @@
-import { getRentalOptionPrice, getRentalOptionFournisseur } from "./pricingEngine.js";
+import { getRentalOptionFournisseur, grilleDuPays } from "./pricingEngine.js";
+import { arrondirLocal, deviseDuPays } from "../utils/montantLocal.js";
+import { facteurEntre } from "../utils/prixAnnonce.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // OPTIONS SUPPLÉMENTAIRES DE LOCATION — accordées aux conditions du partenaire
@@ -62,24 +64,32 @@ export const RENTAL_OPTION_DEFAULT_UNIT = {
  * intégralement sur le catalogue global, c'est-à-dire le comportement
  * antérieur. Un partenaire qui ne configure rien ne voit donc rien changer.
  */
-export async function resolveRentalOptions(rentalPolicy = null) {
+export async function resolveRentalOptions(rentalPolicy = null, pays = "MA") {
+  // Zéro conversion (2026-12-03, lot 3b-2) : tout est dans la devise du pays
+  // de l'annonce. Tarif VIT AUTO = grille de ce pays ; une grille d'une autre
+  // devise (pays sans grille propre) n'est jamais convertie : pas de tarif
+  // plateforme. Prix partenaire = seulement s'il est dans cette devise.
+  const devise = await deviseDuPays(pays || null);
+  const grille = await grilleDuPays(pays || "MA");
+  const grilleUtilisable = grille && String(grille.devise).toUpperCase() === devise;
+  const prixPartenaireDansDevise = String(rentalPolicy?.prixDevise || "").toUpperCase() === devise;
   const reglages = rentalPolicy?.rentalOptions || {};
 
   return Promise.all(RENTAL_OPTION_IDS.map(async (id) => {
     const regle = reglages?.[id] || {};
-    const prixGlobal = await getRentalOptionPrice(id);
+    const prixGlobal = grilleUtilisable ? (Number(grille.options?.[id]) || 0) : 0;
 
     // Refus explicite du partenaire : l'option disparaît du parcours.
     const unit = RENTAL_OPTION_UNITS.includes(regle.unit) ? regle.unit : RENTAL_OPTION_DEFAULT_UNIT[id];
     if (regle.offered === false) {
-      return { id, label: RENTAL_OPTION_LABELS[id], offered: false, pricePerDay: 0, unit, source: "partenaire" };
+      return { id, label: RENTAL_OPTION_LABELS[id], offered: false, pricePerDay: 0, unit, source: "partenaire", devise };
     }
 
     // Prix partenaire : accepté seulement s'il est fini et positif. Un 0 ou un
     // négatif enregistré par erreur donnerait une option gratuite — on préfère
     // retomber sur le tarif global, jamais offrir un service par accident.
     const prixPartenaire = Number(regle.pricePerDay);
-    const prixPartenaireValide = Number.isFinite(prixPartenaire) && prixPartenaire > 0;
+    const prixPartenaireValide = prixPartenaireDansDevise && Number.isFinite(prixPartenaire) && prixPartenaire > 0;
 
     const pricePerDay = prixPartenaireValide ? prixPartenaire : prixGlobal;
     return {
@@ -92,6 +102,7 @@ export async function resolveRentalOptions(rentalPolicy = null) {
       pricePerDay,
       unit,
       source:      prixPartenaireValide ? "partenaire" : "global",
+      devise,
     };
   }));
 }
@@ -109,8 +120,8 @@ export async function resolveRentalOptions(rentalPolicy = null) {
  *   réservation doit être rejetée, jamais silencieusement allégée : le client
  *   a choisi ces options, il ne doit pas découvrir leur absence sur place.
  */
-export async function priceRentalOptions(optionsDemandees, rentalPolicy, jours = 1) {
-  const disponibles = await resolveRentalOptions(rentalPolicy);
+export async function priceRentalOptions(optionsDemandees, rentalPolicy, jours = 1, pays = "MA") {
+  const disponibles = await resolveRentalOptions(rentalPolicy, pays);
   const parId = Object.fromEntries(disponibles.map((o) => [o.id, o]));
 
   const duree = Number.isFinite(Number(jours)) && Number(jours) > 0 ? Number(jours) : 1;
@@ -128,5 +139,23 @@ export async function priceRentalOptions(optionsDemandees, rentalPolicy, jours =
     if (await getRentalOptionFournisseur(id) === "vitauto") montantVitAuto += prix;
   }
 
-  return { montant, montantVitAuto, refusees };
+  return { montant, montantVitAuto, refusees, devise: disponibles[0]?.devise || null };
+}
+
+/**
+ * Prix d'options saisis par un partenaire → devise du pays de son entité
+ * (lot 3b-2). `deviseSaisie` : devise des montants reçus (absente = USD,
+ * ancien format des formulaires). Renvoie une copie ; rien n'est modifié.
+ */
+export async function optionsPartenaireEnDevise(rentalOptions, deviseSaisie, cible) {
+  if (!rentalOptions || typeof rentalOptions !== "object") return rentalOptions;
+  const source = String(deviseSaisie || "USD").toUpperCase();
+  const vers = String(cible).toUpperCase();
+  const f = source === vers ? 1 : await facteurEntre(source, vers);
+  const copie = {};
+  for (const [id, regle] of Object.entries(typeof rentalOptions.toObject === "function" ? rentalOptions.toObject() : rentalOptions)) {
+    const p = Number(regle?.pricePerDay);
+    copie[id] = { ...regle, pricePerDay: regle?.pricePerDay == null || regle.pricePerDay === "" || !Number.isFinite(p) ? (regle?.pricePerDay ?? null) : arrondirLocal(p * f, vers) };
+  }
+  return copie;
 }

@@ -1,4 +1,5 @@
 import logger from "../utils/logger.js";
+import { arrondirLocal, formaterMontant } from "../utils/montantLocal.js";
 import mongoose from "mongoose";
 import Invoice from "../models/Invoice.js";
 import Booking from "../models/Booking.js";
@@ -129,7 +130,15 @@ export const generatePartnerInvoice = async (req, res) => {
       completedAt:        b.paidAt,
     }));
 
-    const totalCommission = lines.reduce((s, l) => s + l.commissionAmount, 0);
+    // Zéro conversion (lot 3b-2) : une facture est dans UNE devise, celle de
+    // ses commandes. Des commandes en devises différentes (anciennes
+    // commandes en USD, jusqu'à leur reprise au lot 5) ne sont jamais
+    // additionnées : la génération est refusée, rien n'est marqué facturé.
+    const devisesLignes = [...new Set(lines.map((l) => l.devise))];
+    if (devisesLignes.length > 1) {
+      return res.status(409).json({ code: "DEVISES_MULTIPLES", devises: devisesLignes, message: `Commandes en plusieurs devises (${devisesLignes.join(", ")}) sur cette période : facture non générée, aucune conversion n'est faite.` });
+    }
+    const totalCommission = arrondirLocal(lines.reduce((s, l) => s + l.commissionAmount, 0), devisesLignes[0]);
 
     const reference = await generateInvoiceReference(year);
     const dueDate   = new Date(year, month, 15);  // 15 du mois suivant
@@ -142,7 +151,7 @@ export const generatePartnerInvoice = async (req, res) => {
       year,
       lines,
       totalCommission,
-      devise: "USD",
+      devise: devisesLignes[0],
       status: "pending",
       dueDate,
     });
@@ -157,7 +166,7 @@ export const generatePartnerInvoice = async (req, res) => {
     const invoiceNotif = {
       type:    "system",
       titre:   "📄 Nouvelle facture disponible",
-      message: `Votre facture ${reference} de ${Number(totalCommission).toLocaleString("fr-FR")} ${invoice.devise} est disponible. Échéance : ${dueDate.toLocaleDateString("fr-FR")}.`,
+      message: `Votre facture ${reference} de ${formaterMontant(totalCommission, invoice.devise)} est disponible. Échéance : ${dueDate.toLocaleDateString("fr-FR")}.`,
       lien:    "/vendor/dashboard",
     };
     const invoiceNotifDoc = await Notification.create({ user: partnerId, ...invoiceNotif }).catch(() => null);
@@ -238,7 +247,13 @@ export const generateAllMonthlyInvoices = async (req, res) => {
         completedAt:        b.paidAt,
       }));
 
-      const totalCommission = lines.reduce((s, l) => s + l.commissionAmount, 0);
+      // Une seule devise par facture (voir generatePartnerInvoice).
+      const devisesLignes = [...new Set(lines.map((l) => l.devise))];
+      if (devisesLignes.length > 1) {
+        results.push({ partnerId, businessId, status: "devises_multiples", devises: devisesLignes });
+        continue;
+      }
+      const totalCommission = arrondirLocal(lines.reduce((s, l) => s + l.commissionAmount, 0), devisesLignes[0]);
       const reference       = await generateInvoiceReference(year);
       const dueDate         = new Date(year, month, 15);
 
@@ -256,7 +271,7 @@ export const generateAllMonthlyInvoices = async (req, res) => {
           year,
           lines,
           totalCommission,
-          devise: "USD",
+          devise: devisesLignes[0],
           status: "pending",
           dueDate,
         });
@@ -278,7 +293,7 @@ export const generateAllMonthlyInvoices = async (req, res) => {
       const batchInvoiceNotif = {
         type:    "system",
         titre:   "📄 Nouvelle facture disponible",
-        message: `Votre facture ${reference} de ${Number(totalCommission).toLocaleString("fr-FR")} ${invoice.devise} est disponible.`,
+        message: `Votre facture ${reference} de ${formaterMontant(totalCommission, invoice.devise)} est disponible.`,
         lien:    "/vendor/dashboard",
       };
       const batchInvoiceNotifDoc = await Notification.create({ user: partnerId, ...batchInvoiceNotif }).catch(() => null);
@@ -506,10 +521,22 @@ export const getAdminCommissions = async (req, res) => {
       .sort({ paidAt: -1 })
       .lean();
 
-    const totalCommissions = bookings.reduce((s, b) => s + (b.commissionAmount || 0), 0);
-    const totalTransactions = bookings.reduce((s, b) => s + (b.transaction?.finalAmount || b.montantTotal || 0), 0);
+    // Totaux par devise (zéro conversion) ; totalCommissions / totalTransactions
+    // = devise principale (la plus fréquente), le reste dans parDevise.
+    const acc = {};
+    for (const b of bookings) {
+      const d = b.devise || "USD";
+      const e = acc[d] || (acc[d] = { devise: d, count: 0, totalCommissions: 0, totalTransactions: 0 });
+      e.count += 1;
+      e.totalCommissions += b.commissionAmount || 0;
+      e.totalTransactions += b.transaction?.finalAmount || b.montantTotal || 0;
+    }
+    const parDevise = Object.values(acc).sort((a, b) => b.count - a.count).map((e) => ({
+      ...e, totalCommissions: arrondirLocal(e.totalCommissions, e.devise), totalTransactions: arrondirLocal(e.totalTransactions, e.devise),
+    }));
+    const p0 = parDevise[0] || { totalCommissions: 0, totalTransactions: 0, devise: null };
 
-    res.json({ bookings, totalCommissions, totalTransactions, count: bookings.length });
+    res.json({ bookings, totalCommissions: p0.totalCommissions, totalTransactions: p0.totalTransactions, devise: p0.devise, parDevise, count: bookings.length });
   } catch (err) {
     logger.error("getAdminCommissions:", err);
     res.status(500).json({ message: "Erreur serveur." });

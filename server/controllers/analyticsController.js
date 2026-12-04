@@ -2,6 +2,7 @@ import logger from "../utils/logger.js";
 import Booking from "../models/Booking.js";
 import IETransaction from "../models/IETransaction.js";
 import User from "../models/User.js";
+import { arrondirLocal, DEVISE_PAR_DEFAUT } from "../utils/montantLocal.js";
 
 // ── GET /api/analytics/admin ────────────────────────────────────────────────
 // Vue "Analytics Avancé" de l'admin — construite entièrement à partir des
@@ -21,7 +22,8 @@ export const getAnalytics = async (req, res) => {
       Booking.aggregate([
         { $match: { createdAt: { $gte: since } } },
         { $group: {
-          _id:        { y: { $year: "$createdAt" }, m: { $month: "$createdAt" } },
+          // Lot 3b-2 (zéro conversion) : jamais de CA additionné entre devises.
+          _id:        { y: { $year: "$createdAt" }, m: { $month: "$createdAt" }, devise: { $ifNull: ["$devise", "USD"] } },
           count:      { $sum: 1 },
           revenue:    { $sum: { $cond: [{ $eq: ["$status", "completed"] }, "$montantTotal", 0] } },
           commission: { $sum: { $cond: [{ $eq: ["$status", "completed"] }, "$commissionAmount", 0] } },
@@ -31,13 +33,13 @@ export const getAnalytics = async (req, res) => {
       // Répartition par devise (commandes terminées uniquement — CA réel)
       Booking.aggregate([
         { $match: { status: "completed" } },
-        { $group: { _id: "$devise", total: { $sum: "$montantTotal" }, count: { $sum: 1 } } },
+        { $group: { _id: { $ifNull: ["$devise", "USD"] }, total: { $sum: "$montantTotal" }, count: { $sum: 1 } } },
         { $sort: { total: -1 } },
       ]),
       // Répartition par type de service
       Booking.aggregate([
         { $match: { status: "completed" } },
-        { $group: { _id: "$type", total: { $sum: "$montantTotal" }, commission: { $sum: "$commissionAmount" }, count: { $sum: 1 } } },
+        { $group: { _id: { type: "$type", devise: { $ifNull: ["$devise", "USD"] } }, total: { $sum: "$montantTotal" }, commission: { $sum: "$commissionAmount" }, count: { $sum: 1 } } },
         { $sort: { total: -1 } },
       ]),
       // Répartition par pays du CLIENT (d'où viennent nos utilisateurs actifs)
@@ -45,7 +47,7 @@ export const getAnalytics = async (req, res) => {
         { $match: { status: "completed", client: { $ne: null } } },
         { $lookup: { from: "users", localField: "client", foreignField: "_id", as: "clientUser" } },
         { $unwind: "$clientUser" },
-        { $group: { _id: { $ifNull: ["$clientUser.country", "—"] }, total: { $sum: "$montantTotal" }, count: { $sum: 1 } } },
+        { $group: { _id: { pays: { $ifNull: ["$clientUser.country", "—"] }, devise: { $ifNull: ["$devise", "USD"] } }, total: { $sum: "$montantTotal" }, count: { $sum: 1 } } },
         { $sort: { total: -1 } },
         { $limit: 15 },
       ]),
@@ -76,14 +78,35 @@ export const getAnalytics = async (req, res) => {
     const monthKey = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
     const fmtMonthly = (rows) => rows.map((r) => ({ month: monthKey(r._id.y, r._id.m), ...r, _id: undefined }));
 
+    // Devise principale = celle du plus grand CA terminé (à défaut, la plus
+    // fréquente) : la courbe de CA est dans cette devise, chaque autre devise
+    // a la sienne (revenueParDevise). Le volume, lui, compte tout.
+    const parMois = new Map();
+    const revenueParDevise = {};
+    for (const r of monthlyBookings) {
+      const k = monthKey(r._id.y, r._id.m);
+      const m = parMois.get(k) || { month: k, count: 0 };
+      m.count += r.count;
+      parMois.set(k, m);
+      if (r.revenue || r.commission) (revenueParDevise[r._id.devise] ||= []).push({ month: k, revenue: arrondirLocal(r.revenue, r._id.devise), commission: arrondirLocal(r.commission, r._id.devise) });
+    }
+    const devise = byCurrency[0]?._id || Object.keys(revenueParDevise)[0] || DEVISE_PAR_DEFAUT;
+    const duPrincipal = new Map((revenueParDevise[devise] || []).map((r) => [r.month, r]));
+    const monthlyBookingsDevise = [...parMois.values()].map((m) => ({
+      ...m, revenue: duPrincipal.get(m.month)?.revenue || 0, commission: duPrincipal.get(m.month)?.commission || 0, devise,
+    }));
+
     res.json({
       period: { since, until: now },
-      monthlyBookings: fmtMonthly(monthlyBookings),
+      devise,
+      monthlyBookings: monthlyBookingsDevise,
+      revenueParDevise,
       monthlyUsers:    fmtMonthly(monthlyUsers),
       ieMonthly:       fmtMonthly(ieMonthly),
-      byCurrency:      byCurrency.map((r) => ({ currency: r._id || "—", total: r.total, count: r.count })),
-      byType:          byType.map((r) => ({ type: r._id || "—", total: r.total, commission: r.commission, count: r.count })),
-      byCountry:       byCountry.map((r) => ({ country: r._id || "—", total: r.total, count: r.count })),
+      byCurrency:      byCurrency.map((r) => ({ currency: r._id || "USD", total: arrondirLocal(r.total, r._id || "USD"), count: r.count })),
+      // Une ligne par (type, devise) et (pays, devise) : jamais de somme entre devises.
+      byType:          byType.map((r) => ({ type: r._id.type || "—", devise: r._id.devise, total: arrondirLocal(r.total, r._id.devise), commission: arrondirLocal(r.commission, r._id.devise), count: r.count })),
+      byCountry:       byCountry.map((r) => ({ country: r._id.pays || "—", devise: r._id.devise, total: arrondirLocal(r.total, r._id.devise), count: r.count })),
       ieByStatus:      ieByStatus.map((r) => ({ status: r._id, count: r.count, total: r.total || 0 })),
     });
   } catch (err) {

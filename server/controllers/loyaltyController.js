@@ -1,14 +1,26 @@
 import logger from "../utils/logger.js";
+import { uniteParPoint } from "../utils/fideliteDevise.js";
+import { arrondirLocal, deviseDuPays } from "../utils/montantLocal.js";
 import User from "../models/User.js";
 import LoyaltyTransaction from "../models/LoyaltyTransaction.js";
 import { LOYALTY_TIERS, MANUAL_ADJUSTMENT_PREFIX, MAX_LOYALTY_BALANCE_POINTS, MAX_MANUAL_ADJUSTMENT_POINTS, POINTS_PER_USD, pointsToUSD, resolveTier, resolveNextTier } from "../constants/loyaltyTiers.js";
 import { logAction } from "../middleware/auditLog.js";
 
 // ── Mon statut fidélité (solde, palier, progression) ──────────────────────
+
+// Valeur du solde de points dans la devise du pays du client (grille
+// fidélité par pays, lot 3b-2). Sans grille pour cette devise : rien (le
+// front garde l'ancien affichage pointsValueUSD).
+async function valeurSoldeLocale(user) {
+  const devise = await deviseDuPays(user?.country);
+  const unite = await uniteParPoint(devise);
+  if (!unite) return {};
+  return { devise, uniteParPoint: unite, valeurSolde: arrondirLocal((Number(user?.loyaltyPoints) || 0) * unite / 100, devise) };
+}
 export const getMyLoyaltyStatus = async (req, res) => {
   try {
     const user = await User.findById(req.user._id)
-      .select("loyaltyPoints loyaltyLifetimePoints loyaltyTier")
+      .select("loyaltyPoints loyaltyLifetimePoints loyaltyTier country")
       .lean();
     if (!user) return res.status(404).json({ message: "Utilisateur introuvable." });
 
@@ -25,6 +37,9 @@ export const getMyLoyaltyStatus = async (req, res) => {
       // remise réellement appliquée le jour où le taux change.
       pointsValueUSD: pointsToUSD(user.loyaltyPoints),
       pointsPerUSD:   POINTS_PER_USD,
+      // Lot 3b-2 (grille par pays) : valeur du solde dans la devise du pays
+      // du client — celle des remises qu'il obtiendra sur ses réservations.
+      ...(await valeurSoldeLocale(user)),
       maxBalance:     MAX_LOYALTY_BALANCE_POINTS,
       tier,
       nextTier,
@@ -78,7 +93,7 @@ export const getUserLoyaltyAdmin = async (req, res) => {
     const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
 
     const user = await User.findById(userId)
-      .select("firstName lastName email loyaltyPoints loyaltyLifetimePoints loyaltyTier")
+      .select("firstName lastName email loyaltyPoints loyaltyLifetimePoints loyaltyTier country")
       .lean();
     if (!user) return res.status(404).json({ message: "Utilisateur introuvable." });
 
@@ -108,6 +123,7 @@ export const getUserLoyaltyAdmin = async (req, res) => {
       lifetimePoints: user.loyaltyLifetimePoints || 0,
       pointsValueUSD: pointsToUSD(user.loyaltyPoints),
       pointsPerUSD:   POINTS_PER_USD,
+      ...(await valeurSoldeLocale(user)),
       maxBalance:     MAX_LOYALTY_BALANCE_POINTS,
       tier,
       storedTier:     user.loyaltyTier || null,

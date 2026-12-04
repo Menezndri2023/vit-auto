@@ -2,7 +2,8 @@
 //
 // Le reste à payer n'est JAMAIS saisi : il est calculé à partir des paiements
 // réellement confirmés par un prestataire, moins ce qui a été remboursé.
-// Montants en USD, l'unité interne de Booking.montantTotal et Payment.amount.
+// Montants dans la devise de la réservation (Booking.devise, = Payment.devise) ;
+// USD pour les réservations d'avant le lot 3b-2 (2026-12-03).
 import Payment from "../../models/Payment.js";
 import { fraisServiceAuReglement } from "../pricingEngine.js";
 

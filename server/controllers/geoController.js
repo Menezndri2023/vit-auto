@@ -48,11 +48,14 @@ export const getDeliveryFee = async (req, res) => {
     let rentalPolicy = null;
     if (vehicleId) {
       try {
-        const vehicle = await Vehicle.findById(vehicleId).select("coordonnees adresse ville business");
+        const vehicle = await Vehicle.findById(vehicleId).select("coordonnees adresse ville business country");
         if ((isNaN(pLat) || isNaN(pLng)) && vehicle?.coordonnees?.lat != null && vehicle?.coordonnees?.lng != null) {
           pLat = vehicle.coordonnees.lat;
           pLng = vehicle.coordonnees.lng;
         }
+        // Barème du pays de l'ANNONCE, comme à la réservation (lot 3b-2) :
+        // frais dans la devise de la réservation.
+        if (vehicle?.country) countryCode = vehicle.country;
         if (vehicle?.business) {
           const business = await PartnerBusiness.findById(vehicle.business).select("rentalPolicy").lean();
           rentalPolicy = business?.rentalPolicy || null;

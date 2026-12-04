@@ -2,13 +2,16 @@ import { ReclamationsIESection } from "./ReclamationsIESection.jsx";
 import { StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Banknote, CheckCircle2, Scale } from "lucide-react";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 // Onglet « Litiges » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function LitigesSection({
-  bookings, fmtUSD, headers, loadAll, setDisputeModal, setDisputeNote,
+  bookings, headers, loadAll, setDisputeModal, setDisputeNote,
   setDisputeResol,
 }) {
+  // Montants de réservation dans leur devise (lot 3, 2026-12-03).
+  const { fmtResa, fmtParDevise } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -32,7 +35,7 @@ export default function LitigesSection({
             const now = new Date(); const rd = new Date(d);
             return rd.getMonth() === now.getMonth() && rd.getFullYear() === now.getFullYear();
           }).length, color: "#10b981" },
-          { icon: <Banknote size={16} aria-hidden="true" />, label: "Montant en jeu",    value: fmtUSD(bookings.filter(b=>b.status==="disputed").reduce((s,b)=>s+(b.montantTotal||0),0)), color: "#f59e0b" },
+          { icon: <Banknote size={16} aria-hidden="true" />, label: "Montant en jeu",    value: fmtParDevise(bookings.filter(b=>b.status==="disputed"), (b)=>b.montantTotal||0), color: "#f59e0b" },
         ].map(k => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
 
@@ -95,7 +98,7 @@ export default function LitigesSection({
                     <td><div><strong style={{ fontSize:"0.82rem" }}>{clientName||"—"}</strong><span className={styles.vehMeta}>{b.clientInfo?.email}</span></div></td>
                     <td style={{ fontSize:"0.82rem" }}>{vName}</td>
                     <td style={{ fontSize:"0.8rem", color:"#dc2626", maxWidth:200 }}>{b.clientValidation?.disputeReason||"Non précisée"}</td>
-                    <td className={styles.tdPrice}>{b.montantTotal>0?fmtUSD(b.montantTotal):"—"}</td>
+                    <td className={styles.tdPrice}>{b.montantTotal>0?fmtResa(b, b.montantTotal):"—"}</td>
                     <td className={styles.tdDate}>{fmtDate(b.createdAt)}</td>
                     <td>
                       <button style={{ padding:"5px 12px", background:"#fee2e2", color:"#dc2626", border:"1px solid #fca5a5", borderRadius:8, cursor:"pointer", fontWeight:700, fontSize:"0.78rem" }}

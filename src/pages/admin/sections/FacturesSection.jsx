@@ -4,6 +4,7 @@ import styles from "../../AdminPanel.module.css";
 import { useState } from "react";
 import { Building2, CheckCircle2, FileText, Receipt, Wrench, Download, Banknote, Clock, Hourglass } from "lucide-react";
 import { FormulaireRapprochement } from "./RapprochementSection.jsx";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 const STATUTS = {
   pending: { l: "À payer", c: "#d97706", bg: "#fef3c7" },
@@ -17,7 +18,9 @@ const STATUTS = {
 // Actions sur une facture non soldée (référentiel financier v1.0) : enregistrer
 // un règlement constaté sur le relevé (référence ou preuve, source), contester,
 // rouvrir, annuler — motif obligatoire pour ces trois derniers.
-function ActionsFacture({ inv, headers, fmtUSD, showToast, onFait }) {
+function ActionsFacture({ inv, headers, showToast, onFait }) {
+  // Facture dans la devise des réservations du partenaire (lot 3, 2026-12-03).
+  const { fmtResa } = useCurrency();
   const [ouvert, setOuvert] = useState(null);
   const [motif, setMotif] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -35,7 +38,7 @@ function ActionsFacture({ inv, headers, fmtUSD, showToast, onFait }) {
   const statut = (s) => (motif.trim().length < 5 ? showToast("Motif obligatoire (5 caractères au moins).", "error") : appeler(`/api/invoices/${inv._id}/statut`, "PATCH", { statut: s, motif: motif.trim() }));
   return (
     <div style={{ display: "grid", gap: 6, minWidth: 200 }}>
-      {inv.montantRegle > 0 && <span style={{ fontSize: ".75rem", color: "#64748b" }}>Réglé : {fmtUSD(inv.montantRegle)} · reste {fmtUSD(reste)}</span>}
+      {inv.montantRegle > 0 && <span style={{ fontSize: ".75rem", color: "#64748b" }}>Réglé : {fmtResa(inv, inv.montantRegle)} · reste {fmtResa(inv, reste)}</span>}
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {inv.status !== "disputed" && (
           <button className={styles.btnApprove} style={{ fontSize: ".78rem", padding: "5px 12px", minHeight: 36 }} onClick={() => setOuvert(ouvert === "reglement" ? null : "reglement")}>
@@ -72,6 +75,7 @@ export default function FacturesSection({
   invoicesStats, loadInvoices, loadServiceInvoicesAdmin, serviceInvoicesAdmin, serviceInvoicesAdminLoading, setGenerateForm,
   setGenerating, showToast, token,
 }) {
+  const { fmtResa } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -185,7 +189,7 @@ export default function FacturesSection({
                     </td>
                     <td style={{ textAlign: "center" }}>{(inv.lines || []).length}</td>
                     <td style={{ fontWeight: 800, color: "#0f1b3f" }}>
-                      {fmtUSD(inv.totalCommission || 0)}
+                      {fmtResa(inv, inv.totalCommission || 0)}
                     </td>
                     <td>
                       <Badge label={st.l} color={st.c} bg={st.bg} />
@@ -195,7 +199,7 @@ export default function FacturesSection({
                     </td>
                     <td>
                       {!["paid", "cancelled"].includes(inv.status) && (
-                        <ActionsFacture inv={inv} headers={headers} fmtUSD={fmtUSD} showToast={showToast} onFait={loadInvoices} />
+                        <ActionsFacture inv={inv} headers={headers} showToast={showToast} onFait={loadInvoices} />
                       )}
                       {inv.status === "paid" && <span style={{ color: "#10b981", fontSize: "0.82rem", fontWeight: 600 }}>
                         Payée le {inv.paidAt ? new Date(inv.paidAt).toLocaleDateString("fr-FR") : "—"}
@@ -236,7 +240,7 @@ export default function FacturesSection({
                   </td>
                   <td style={{ fontSize: "0.83rem" }}>{inv.bookingReference}</td>
                   <td style={{ fontSize: "0.83rem" }}>{inv.paymentMethod || "—"}</td>
-                  <td style={{ fontWeight: 800, color: "#0f1b3f" }}>{fmtUSD(inv.commissionAmount || 0)}</td>
+                  <td style={{ fontWeight: 800, color: "#0f1b3f" }}>{fmtResa({ devise: inv.currency }, inv.commissionAmount || 0)}</td>
                   <td style={{ fontSize: "0.8rem", color: "#64748b" }}>{inv.createdAt ? new Date(inv.createdAt).toLocaleDateString("fr-FR") : "—"}</td>
                   <td>
                     <button type="button" onClick={async () => {

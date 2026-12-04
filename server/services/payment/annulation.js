@@ -11,6 +11,7 @@
 // Aucune politique n'est inventée : sans modèle choisi par le partenaire, ou si
 // le modèle ne prévoit pas le cas, le remboursement est « à décider ».
 import { etatReglement } from "./reglement.js";
+import { formaterMontant } from "../../utils/montantLocal.js";
 
 export const CAS_ANNULATION = ["client", "partenaire", "vitauto", "indisponibilite", "prestation_commencee", "solde_impaye"];
 const LIBELLES = {
@@ -81,7 +82,7 @@ export async function calculerRemboursement({ booking, cas, maintenant = new Dat
   }
   const assiette = pol.fraisServiceRemboursables === false ? Math.max(regle - fraisRegles, 0) : regle;
   const montant = Math.min(arrondi(assiette * pct / 100), regle);
-  return { ...base, montant, pct, aDecider: false, explication: `Politique « ${pol.libelle} », ${LIBELLES[cas]}${detail} : ${pct} % de ${arrondi(assiette)} USD réglés.` };
+  return { ...base, montant, pct, aDecider: false, explication: `Politique « ${pol.libelle} », ${LIBELLES[cas]}${detail} : ${pct} % de ${formaterMontant(assiette, booking.devise || "USD")} réglés.` };
 }
 
 /**
@@ -100,7 +101,7 @@ export async function proposerRemboursement(booking, { par, motif, statutAvant }
       global._io.to("admins").emit("refund_needed", {
         bookingId: booking._id.toString(), reference: booking.reference,
         montantPropose: p.montant, aDecider: p.aDecider,
-        reason: p.aDecider ? `Annulation d'une commande réglée — ${p.explication}` : `Annulation d'une commande réglée — remboursement proposé : ${p.montant} USD (${p.explication}). À valider.`,
+        reason: p.aDecider ? `Annulation d'une commande réglée — ${p.explication}` : `Annulation d'une commande réglée — remboursement proposé : ${formaterMontant(p.montant, booking.devise || "USD")} (${p.explication}). À valider.`,
       });
     }
     return p;

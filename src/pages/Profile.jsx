@@ -31,7 +31,8 @@ const VEHICLE_STATUS = {
 };
 
 // ── Carte de réservation (clients) ─────────────────────────
-const BookingCard = ({ booking, onCancel, fmt }) => {
+const BookingCard = ({ booking, onCancel }) => {
+  const { fmtResa } = useCurrency(); // montant dans la devise de la réservation (lot 3)
   const cfg  = STATUS_CFG[booking.status] || STATUS_CFG["À confirmer"];
   const date = booking.createdAt
     ? new Date(booking.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
@@ -47,7 +48,7 @@ const BookingCard = ({ booking, onCancel, fmt }) => {
       </div>
       <div className={styles.bcRight}>
         {(booking.total || booking.montantTotal) > 0 && (
-          <p className={styles.bcTotal}>{fmt(booking.total || booking.montantTotal)}</p>
+          <p className={styles.bcTotal}>{fmtResa(booking, booking.total || booking.montantTotal)}</p>
         )}
         <span className={styles.bcBadge} style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>
         {canCancel && onCancel && (
@@ -61,7 +62,8 @@ const BookingCard = ({ booking, onCancel, fmt }) => {
 };
 
 // ── Carte de commande reçue (partenaires) ──────────────────
-const OrderCard = ({ order, fmt }) => {
+const OrderCard = ({ order }) => {
+  const { fmtResa } = useCurrency(); // montant dans la devise de la réservation (lot 3)
   const cfg  = STATUS_CFG[order.status] || STATUS_CFG["À confirmer"];
   const date = order.createdAt
     ? new Date(order.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
@@ -78,7 +80,7 @@ const OrderCard = ({ order, fmt }) => {
         {order.reference && <p className={styles.bcDate} style={{ fontFamily:"monospace" }}>Réf. {order.reference}</p>}
       </div>
       <div className={styles.bcRight}>
-        {order.partnerPayout > 0 && <p className={styles.bcTotal} style={{ color: "#10b981" }}>{fmt(order.partnerPayout)}</p>}
+        {order.partnerPayout > 0 && <p className={styles.bcTotal} style={{ color: "#10b981" }}>{fmtResa(order, order.partnerPayout)}</p>}
         <span className={styles.bcBadge} style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>
       </div>
     </div>

@@ -14,7 +14,6 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
   const [importFeeForm,    setImportFeeForm]    = useState(null);
   // Grilles fixes par pays (2026-12-03) : abonnements et mises en avant.
   const [grillesForm,      setGrillesForm]      = useState(null);
-  const [rentalOptsForm,   setRentalOptsForm]   = useState(null);
   const [fournisseurForm,  setFournisseurForm]  = useState(null);
   const [servicesForm,     setServicesForm]     = useState(null);
   const [adsConfigForm,    setAdsConfigForm]    = useState(null);
@@ -44,7 +43,6 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
         setServiceFeeForm(config.serviceFee);
         setImportFeeForm(config.importEstimateFee);
         setGrillesForm(config.grillesPays || {});
-        setRentalOptsForm(config.rentalOptions);
         setFournisseurForm(config.rentalOptionsFournisseur || {});
         setServicesForm(config.services);
         setAdsConfigForm(config.ads);
@@ -195,8 +193,8 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
     grillesForm, setGrillesForm, commissionsForm, countryConfigs, countryForm, deleteCountryConfigFn,
     deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns, discountForm, exchangeRates, syncExchangeRatesFn,
     foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig, rateForm,
-    rentalOptsForm, saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
+    saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
     serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm,
-    setImportFeeForm, setRateForm, setRentalOptsForm, setServiceFeeForm, setServicesForm,
+    setImportFeeForm, setRateForm, setServiceFeeForm, setServicesForm,
     };
 }

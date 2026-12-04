@@ -466,6 +466,35 @@ export function CurrencyProvider({ children }) {
     [fmtFromCurrency, currentCurrency, formatLiteral]
   );
 
+  // Somme de montants de réservations, DEVISE PAR DEVISE (zéro conversion,
+  // lot 3b-2) : « 1 200 DH · 50 € », jamais un total mélangé. `montant(b)`
+  // donne le montant de chaque élément, `b.devise` sa devise (USD à défaut).
+  const fmtParDevise = useCallback(
+    (items, montant) => {
+      const tot = new Map();
+      for (const b of items || []) {
+        const d = String(b?.devise || "USD").toUpperCase();
+        tot.set(d, (tot.get(d) || 0) + (Number(montant(b)) || 0));
+      }
+      if (!tot.size) return formatLiteral(0, deviseSaisie || "MAD");
+      return [...tot.entries()].sort((a, b) => b[1] - a[1]).map(([d, m]) => formatLiteral(m, d)).join(" · ");
+    },
+    [formatLiteral, deviseSaisie]
+  );
+
+  // Montant d'une RÉSERVATION (lot 3, 2026-12-03) : ses montants sont tenus
+  // dans sa devise (booking.devise : DH au Maroc, € en France…), affichés tels
+  // quels — c'est le montant de la transaction. Ancienne réservation en USD :
+  // convertie pour l'affichage comme avant (fmt).
+  const fmtResa = useCallback(
+    (booking, montant) => {
+      const d = String(booking?.devise || "USD").toUpperCase();
+      if (d === "USD") return fmt(montant);
+      return formatLiteral(montant == null || montant === "" || isNaN(montant) ? NaN : Number(montant), d);
+    },
+    [fmt, formatLiteral]
+  );
+
   // Convertit MAD → devise active (pour Plans, commissions)
   const fmtFromMAD = useCallback(
     (amountMAD) => {
@@ -510,6 +539,8 @@ export function CurrencyProvider({ children }) {
         fmtFromCurrencyDual,
         formatLiteral,
         fmtFromMAD,
+        fmtResa,
+        fmtParDevise,
         fromMAD,
         detecting,
         detectedCountry: detectedCountry || "MA",

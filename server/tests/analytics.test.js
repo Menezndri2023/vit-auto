@@ -34,8 +34,9 @@ describe("getAnalytics", () => {
     await getAnalytics(req, res);
     expect(res.statusCode).toBe(200);
     expect(res.body.byCurrency).toEqual([{ currency: "XOF", total: 100000, count: 1 }]);
-    expect(res.body.byType).toEqual([{ type: "location", total: 100000, commission: 15000, count: 1 }]);
-    expect(res.body.byCountry).toEqual([{ country: "CI", total: 100000, count: 1 }]);
+    // Lot 3b-2 : chaque agrégat porte sa devise, jamais un total multi-devises.
+    expect(res.body.byType).toEqual([{ type: "location", devise: "XOF", total: 100000, commission: 15000, count: 1 }]);
+    expect(res.body.byCountry).toEqual([{ country: "CI", devise: "XOF", total: 100000, count: 1 }]);
   });
 
   it("agrège les transactions Import/Export par statut", async () => {

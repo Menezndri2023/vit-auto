@@ -103,6 +103,18 @@ const grillePaysSchema = new mongoose.Schema({
     "30d":         montantGrille,
     international: montantGrille,
   },
+  // Options de location au tarif VIT AUTO (par jour, sauf forfait), dans la
+  // devise du pays (lot 3b-2) : appliquées quand le partenaire n'a pas fixé
+  // son prix. 0 / vide = option non proposée par défaut dans ce pays.
+  options: {
+    gps: montantGrille, babySeat: montantGrille, insurance: montantGrille, driver: montantGrille,
+    additionalDriver: montantGrille, unlimitedMileage: montantGrille, airportDelivery: montantGrille,
+  },
+  // Fidélité (lot 3b-2) : 1 point gagné par `uniteParPoint` dépensés dans la
+  // devise du pays, et 100 points valent `uniteParPoint` (1 % rendu).
+  fidelite: {
+    uniteParPoint: { type: Number, min: 0, default: null },
+  },
 }, { _id: false });
 
 const pricingConfigSchema = new mongoose.Schema({

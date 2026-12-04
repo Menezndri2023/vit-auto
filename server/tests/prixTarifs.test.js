@@ -70,7 +70,7 @@ describe("conversionTarifsVersDevise (migration)", () => {
   });
 });
 
-describe("tarifsEnUSD — calcul de réservation (encore en USD jusqu'au lot 3b-2)", () => {
+describe("tarifsEnUSD et réservations dans la devise des tarifs (lot 3b-2)", () => {
   it("ramène une fiche en DH au pivot USD sans la modifier", async () => {
     const fiche = { prixDevise: "MAD", price: 400, tarifsGroupe: [{ aPartirDe: 4, prixParPersonne: 300 }] };
     const usd = await tarifsEnUSD(fiche, "activite");
@@ -79,7 +79,7 @@ describe("tarifsEnUSD — calcul de réservation (encore en USD jusqu'au lot 3b-
     expect(fiche.price).toBe(400);
   });
 
-  it("réservation d'un chauffeur marocain : 4 h à 100 DH + zone à 50 DH = 45 $ (montant de réservation inchangé)", async () => {
+  it("réservation d'un chauffeur marocain : 4 h à 100 DH + zone à 50 DH = 450 DH, enregistrés en DH", async () => {
     const owner = await createUser({ role: "partenaire", isFounder: true });
     await donnerPalier(owner, "individuel_plus");
     const driver = await createDriverDoc({ owner: owner._id, country: "MA", prixDevise: "MAD", tarifHeure: 100 });
@@ -91,10 +91,10 @@ describe("tarifsEnUSD — calcul de réservation (encore en USD jusqu'au lot 3b-
     } });
     await createBooking(req, res);
     expect(res.statusCode).toBe(201);
-    expect(res.body.booking.montantBase).toBe(45);
+    expect(res.body.booking).toMatchObject({ devise: "MAD", montantBase: 450 });
   });
 
-  it("réservation d'une activité en euros : 2 participants à 45 € = 100 $", async () => {
+  it("réservation d'une activité en euros : 2 participants à 45 € = 90 €", async () => {
     const activity = await createActivityDoc({ country: "FR", prixDevise: "EUR", price: 45 });
     const client = await createUser({ role: "client", emailVerified: true });
     const { req, res } = mockReqRes({ user: client, body: {
@@ -103,7 +103,7 @@ describe("tarifsEnUSD — calcul de réservation (encore en USD jusqu'au lot 3b-
     } });
     await createBooking(req, res);
     expect(res.statusCode).toBe(201);
-    expect(res.body.booking.montantBase).toBe(100);
+    expect(res.body.booking).toMatchObject({ devise: "EUR", montantBase: 90 });
   });
 });
 

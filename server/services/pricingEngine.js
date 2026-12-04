@@ -116,11 +116,14 @@ export async function versionGrilleCourante() {
   return (await getConfig()).versionGrille ?? 1;
 }
 
-export async function computeServiceFee(amountUSD) {
+export async function computeServiceFee(montant, devise = "USD") {
   const config = await getConfig();
   if (!fraisServiceActifs(config)) return 0;
   const { minUSD, percent, maxUSD } = config.serviceFee;
-  return Math.min(Math.max(minUSD, amountUSD * percent), maxUSD);
+  // Réservation dans une autre devise (lot 3b-2) : bornes en USD jamais
+  // converties — seul le pourcentage s'applique (frais suspendus à ce jour).
+  if (String(devise || "USD").toUpperCase() !== "USD") return arrondirLocal(montant * percent, devise);
+  return Math.min(Math.max(minUSD, montant * percent), maxUSD);
 }
 
 // Frais de l'estimateur de coût d'import (server/services/importCostEngine.js)
@@ -230,10 +233,6 @@ export async function getRentalOptionFournisseur(option) {
   return config.rentalOptionsFournisseur?.[option] === "vitauto" ? "vitauto" : "partenaire";
 }
 
-export async function getRentalOptionPrice(option) {
-  const config = await getConfig();
-  return config.rentalOptions?.[option] ?? 0;
-}
 
 // ── Campagnes de réduction (DiscountCampaign) ───────────────────────────────
 // `productType` : "subscriptions" | "boosts" — doit figurer dans
@@ -284,6 +283,7 @@ export async function redeemDiscountCodeByCode(code) {
 // ── Validation de la section admin « grillesPays » ─────────────────────────
 const PALIERS_ABONNEMENT = ["individuel_plus", "business", "exportateur"];
 const PALIERS_BOOST = ["24h", "7d", "30d", "international"];
+const OPTIONS_LOCATION = ["gps", "babySeat", "insurance", "driver", "additionalDriver", "unlimitedMileage", "airportDelivery"];
 
 /**
  * Normalise les grilles saisies par l'admin : { MA: { devise, abonnements, boosts }, … }.
@@ -308,6 +308,8 @@ export function validerGrillesPays(corps) {
       devise,
       abonnements: Object.fromEntries(PALIERS_ABONNEMENT.map((k) => [k, lireMontant(g?.abonnements?.[k], `${pays} — abonnement ${k}`)])),
       boosts: Object.fromEntries(PALIERS_BOOST.map((k) => [k, lireMontant(g?.boosts?.[k], `${pays} — mise en avant ${k}`)])),
+      options: Object.fromEntries(OPTIONS_LOCATION.map((k) => [k, lireMontant(g?.options?.[k], `${pays} — option ${k}`)])),
+      fidelite: { uniteParPoint: lireMontant(g?.fidelite?.uniteParPoint, `${pays} — fidélité`) },
     };
   }
   if (!valeur.MA) erreurs.push("La grille du Maroc est obligatoire : elle sert par défaut.");

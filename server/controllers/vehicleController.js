@@ -1750,7 +1750,7 @@ export const getVehicleRentalConditions = async (req, res) => {
   try {
     const { id } = req.params;
     const vehicle = await Vehicle.findById(id)
-      .select("business owner dureeMinLocation permisRequis ageMin fuelPolicy cancellationPolicy")
+      .select("business owner country dureeMinLocation permisRequis ageMin fuelPolicy cancellationPolicy")
       .lean();
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
     // Modalités de paiement et politique d'annulation choisies par le
@@ -1762,13 +1762,14 @@ export const getVehicleRentalConditions = async (req, res) => {
       : null;
     const policy = business?.rentalPolicy || null;
 
-    const options = await resolveRentalOptions(policy);
+    // Prix des options dans la devise du pays de l'annonce (lot 3b-2).
+    const options = await resolveRentalOptions(policy, vehicle.country || "MA");
 
     res.json({
       // Seules les options réellement proposées sont renvoyées : le parcours
       // ne doit pas afficher une case que la réservation refusera ensuite.
-      options: options.filter((o) => o.offered).map(({ id: optId, label, pricePerDay, unit }) => ({
-        id: optId, label, pricePerDay, unit,
+      options: options.filter((o) => o.offered).map(({ id: optId, label, pricePerDay, unit, devise }) => ({
+        id: optId, label, pricePerDay, unit, devise,
       })),
       conditions: {
         minimumAge:                   policy?.minimumAge ?? vehicle.ageMin ?? null,

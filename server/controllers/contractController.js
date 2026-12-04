@@ -9,7 +9,7 @@ import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
-import { tarifJourEnUSD } from "../utils/prixAnnonce.js";
+import { tarifJourDansDevise } from "../utils/prixAnnonce.js";
 // ── Créer un contrat depuis une réservation ───────────────────────────────
 export const createContract = async (req, res) => {
   try {
@@ -46,8 +46,8 @@ export const createContract = async (req, res) => {
         days:           booking.location?.days,
         pickupLocation: booking.location?.pickupLocation,
         returnLocation: booking.location?.returnLocation,
-        // Tarif de l'annonce (dans sa devise depuis le 2026-12-03) → USD, unité des autres termes.
-        dailyRateXOF:   await tarifJourEnUSD(veh),
+        // Tarif de l'annonce dans la devise de la réservation (lot 3b-2), USD pour une ancienne.
+        dailyRateXOF:   await tarifJourDansDevise(veh, booking.devise),
         cautionXOF:     booking.cautionAmount || 0,
         serviceFeeXOF:  booking.serviceFeeFCFA ?? 0,
         optionsXOF:     booking.montantOptions ?? 0,

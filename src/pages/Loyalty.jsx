@@ -39,7 +39,9 @@ const TYPE_STYLE = {
 export default function Loyalty() {
   const { isAuthenticated, authFetch, user } = useAuth();
   const { success: toastSuccess } = useToast();
-  const { fmtUSD } = useCurrency();
+  // Valeur du solde dans la devise du pays du client (grille fidélité, lot
+  // 3b-2) quand le serveur la donne ; sinon l'ancien affichage converti.
+  const { fmtUSD, formatLiteral } = useCurrency();
   const [status,  setStatus]  = useState(null);
   const [tiers,   setTiers]   = useState([]);
   const [history, setHistory] = useState([]);
@@ -102,7 +104,7 @@ export default function Loyalty() {
                   applique le taux du jour), comme partout ailleurs sur le site.
                   `pointsValueUSD` vient du serveur — le taux de conversion des
                   points n'est plus réécrit ici. */}
-              <span>points disponibles (≈ {fmtUSD(status?.pointsValueUSD ?? pointsToUSD(status?.points))} de remise sur vos prochaines réservations)</span>
+              <span>points disponibles (≈ {status?.devise && status?.valeurSolde != null ? formatLiteral(status.valeurSolde, status.devise) : fmtUSD(status?.pointsValueUSD ?? pointsToUSD(status?.points))} de remise sur vos prochaines réservations)</span>
               {/* Un solde qui cesse de grimper sans explication ressemble à un
                   bug. Le plafond n'est annoncé qu'une fois atteint, pour ne pas
                   encombrer l'écran des clients que ça ne concerne pas. */}

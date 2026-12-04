@@ -108,14 +108,15 @@ const partnerBusinessSchema = new mongoose.Schema({
     // toute réservation la demandant est refusée) ; `true` = proposée, au tarif
     // `pricePerDay` s'il est renseigné, sinon au tarif global.
     //
-    // `pricePerDay` est exprimé en USD, comme PricingConfig.rentalOptions —
-    // la conversion d'affichage reste au PriceTag.
+    // `pricePerDay` est exprimé dans `prixDevise` (devise du pays de l'entité,
+    // 2026-12-03, lot 3b-2 — « zéro conversion ») ; vide = ancien USD.
     //
     // `unit` (2026-09-16) : « day » = prix × durée, « rental » = forfait compté
     // une fois ; null = unité par défaut de l'option (voir
     // services/rentalOptions.js RENTAL_OPTION_DEFAULT_UNIT). Les trois
     // suppléments additionalDriver/unlimitedMileage/airportDelivery n'ont pas
     // de tarif plateforme : ils n'existent que chez le partenaire qui les tarife.
+    prixDevise: { type: String, uppercase: true, trim: true, default: null },
     rentalOptions: {
       driver:           { offered: { type: Boolean, default: null }, pricePerDay: { type: Number, default: null }, unit: { type: String, enum: ["day", "rental", null], default: null } },
       babySeat:         { offered: { type: Boolean, default: null }, pricePerDay: { type: Number, default: null }, unit: { type: String, enum: ["day", "rental", null], default: null } },

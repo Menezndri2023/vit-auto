@@ -42,27 +42,29 @@ describe("Assiette de la commission — location", () => {
   it("options fournies par le partenaire : facturées au client, hors commission", async () => {
     await config();
     const client = await createUser({ role: "client", emailVerified: true });
-    const vehicle = await createVehicleDoc({ pricePerDay: 100 });
+    // Lot 3b-2 : annonce marocaine en DH, options de la grille du Maroc.
+    const vehicle = await createVehicleDoc({ country: "MA", prixDevise: "MAD", pricePerDay: 1000 });
     const res = await reserver(vehicle, client, 2, { gps: true, insurance: true });
     expect(res.statusCode).toBe(201);
     const b = res.body.booking;
 
-    expect(b.montantBase).toBe(200);
-    expect(b.montantOptions).toBeCloseTo((16.67 + 25) * 2, 2);   // tarif plateforme par défaut
+    expect(b.devise).toBe("MAD");
+    expect(b.montantBase).toBe(2000);
+    expect(b.montantOptions).toBe((167 + 250) * 2);               // grille du Maroc
     expect(b.montantOptionsVitAuto).toBe(0);
     expect(b.assietteRegle).toBe(ASSIETTE_REGLE);
     expect(b.commissionRate).toBe(0.10);
-    expect(b.commissionAmount).toBe(20);                          // 10 % de 200, pas de 283,34
+    expect(b.commissionAmount).toBe(200);                         // 10 % de 2 000, pas de 2 834
   });
 
   it("assurance fournie par VIT AUTO : entre dans l'assiette, le GPS du partenaire non", async () => {
     await config({ insurance: "vitauto" });
     const client = await createUser({ role: "client", emailVerified: true });
-    const vehicle = await createVehicleDoc({ pricePerDay: 100 });
+    const vehicle = await createVehicleDoc({ country: "MA", prixDevise: "MAD", pricePerDay: 1000 });
     const b = (await reserver(vehicle, client, 2, { gps: true, insurance: true })).body.booking;
 
-    expect(b.montantOptionsVitAuto).toBe(50);
-    expect(b.commissionAmount).toBe(25);                          // 10 % de (200 + 50)
+    expect(b.montantOptionsVitAuto).toBe(500);
+    expect(b.commissionAmount).toBe(250);                         // 10 % de (2 000 + 500)
   });
 });
 

@@ -1,4 +1,5 @@
 import { evaluerActivations, CHAMPS_PARTENAIRE } from "../services/activationPartenaire.js";
+import { arrondirLocal } from "../utils/montantLocal.js";
 import mongoose from "mongoose";
 import PartnerCrm, { STATUT_PIPELINE, STATUTS_CRM, STATUT_ABANDON, CONTACT_CHANNELS, PRIORITY_LEVELS } from "../models/PartnerCrm.js";
 import User from "../models/User.js";
@@ -88,22 +89,34 @@ async function computeLinkedStats(linkedUserId) {
     vehicleIds.length
       ? Booking.aggregate([
           { $match: { vehicle: { $in: vehicleIds }, status: "completed" } },
-          { $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: { $ifNull: ["$transaction.finalAmount", { $ifNull: ["$montantTotal", 0] }] } } } },
+          // Lot 3b-2 : par devise (jamais additionnées), la plus fréquente d'abord.
+          { $group: { _id: { $ifNull: ["$devise", "USD"] }, count: { $sum: 1 }, revenue: { $sum: { $ifNull: ["$transaction.finalAmount", { $ifNull: ["$montantTotal", 0] }] } } } },
+          { $sort: { count: -1 } },
         ])
       : [],
     IETransaction.aggregate([
       { $match: { partner: linkedUserId } },
-      { $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: { $ifNull: ["$payment.totalAmount", 0] } } } },
+      { $group: { _id: { $ifNull: ["$payment.currency", "EUR"] }, count: { $sum: 1 }, revenue: { $sum: { $ifNull: ["$payment.totalAmount", 0] } } } },
     ]),
   ]);
 
-  const bookingStats = bookingAgg[0] || { count: 0, revenue: 0 };
-  const ieStats = ieAgg[0] || { count: 0, revenue: 0 };
+  // Chiffre d'affaires par devise (zéro conversion) : réservations et
+  // import-export réunis devise par devise, jamais additionnés entre devises.
+  const parDevise = {};
+  for (const g of [...bookingAgg, ...ieAgg]) {
+    const d = String(g._id || "USD").toUpperCase();
+    const e = parDevise[d] || (parDevise[d] = { devise: d, count: 0, montant: 0 });
+    e.count += g.count; e.montant += g.revenue;
+  }
+  const lignes = Object.values(parDevise).sort((a, b) => b.count - a.count)
+    .map((e) => ({ ...e, montant: arrondirLocal(e.montant, e.devise) }));
 
   return {
     nombreAnnonces: vehicleIds.length,
-    transactionsCount: bookingStats.count + ieStats.count,
-    chiffreAffairesGenere: bookingStats.revenue + ieStats.revenue,
+    transactionsCount: lignes.reduce((t, e) => t + e.count, 0),
+    chiffreAffairesGenere: lignes[0]?.montant || 0,
+    deviseChiffreAffaires: lignes[0]?.devise || null,
+    chiffreAffairesParDevise: lignes,
   };
 }
 

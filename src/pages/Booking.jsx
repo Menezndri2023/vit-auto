@@ -19,7 +19,9 @@ import { especesUniquement } from "../constants/paiement";
 import styles from "./Booking.module.css";
 import { initierPaiement } from "../utils/initierPaiement.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
-import { annonceEnUSD } from "../utils/prixAnnonce";
+import { annonceEnUSD, deviseDesPrix } from "../utils/prixAnnonce";
+import { grilleDeDevise } from "../utils/grillePays";
+import { arrondiDevise } from "../utils/arrondiConverti";
 
 /* ── Constantes financières (USD — voir PricingConfig.serviceFee/rentalOptions
    côté serveur ; ceci n'est qu'un aperçu client avant soumission, le serveur
@@ -134,7 +136,7 @@ export default function Booking() {
   const [searchParams]  = useSearchParams();
   const navigate        = useNavigate();
   const location        = useLocation();
-  const { fmt: fmtVisiteur, fmtPinned, methodePermise, catalogCountry, countryCode, rateFromUSD } = useCurrency();
+  const { fmt: fmtVisiteur, fmtPinned, formatLiteral, methodePermise, catalogCountry, countryCode, rateFromUSD } = useCurrency();
   const { vehicles, addBooking, removeLocalBooking, getItemById } = useVehicles();
   const { token, user } = useAuth();
   const { error: toastError } = useToast();
@@ -143,16 +145,20 @@ export default function Booking() {
   const getVehicleById = getItemById
     || ((vid) => vehicles?.find((v) => String(v.id) === String(vid) || v._id === String(vid)));
   const vehiculeBrut = getVehicleById(id);
-  // Montants de l'annonce enregistrés dans sa devise (DH, €… — 2026-12-03) :
-  // cette page calcule et affiche en USD, pivot de calcul des réservations
-  // (lot 3). Montants saisis (…Entered) et devise inchangés.
-  const vehicle = useMemo(() => annonceEnUSD(vehiculeBrut, rateFromUSD), [vehiculeBrut, rateFromUSD]);
+  // Zéro conversion (lot 3b-2, 2026-12-03) : une annonce enregistrée dans sa
+  // devise (DH, €, FCFA) est réservée DANS cette devise — estimation, options,
+  // livraison et remise fidélité y sont calculées et affichées telles quelles,
+  // comme le serveur les enregistre. Seule une annonce encore en USD (avant
+  // conversion) passe par l'ancien calcul en USD affiché converti.
+  const deviseNative = deviseDesPrix(vehiculeBrut) !== "USD" ? deviseDesPrix(vehiculeBrut) : null;
+  const vehicle = useMemo(() => (deviseNative ? vehiculeBrut : annonceEnUSD(vehiculeBrut, rateFromUSD)), [vehiculeBrut, rateFromUSD, deviseNative]);
   // Devise épinglée de l'annonce (Vehicle.currency, choix du partenaire) : la
   // fiche affichait « 170 € / jour » et cette page « 1 843 DH réel : $185 » —
   // trois devises pour un même prix (audit mobile 2026-09-16). Tous les
   // montants de la page suivent la devise de l'annonce quand elle en a une.
   const deviseAnnonce = vehicle?.currency && vehicle.currency !== "USD" ? vehicle.currency : null;
-  const fmt = useCallback((usd) => (deviseAnnonce ? fmtPinned(usd, deviseAnnonce, { arrondi: true }) : fmtVisiteur(usd)), [deviseAnnonce, fmtPinned, fmtVisiteur]);
+  const fmt = useCallback((m) => (deviseNative ? formatLiteral(Number(m) || 0, deviseNative)
+    : deviseAnnonce ? fmtPinned(m, deviseAnnonce, { arrondi: true }) : fmtVisiteur(m)), [deviseNative, deviseAnnonce, fmtPinned, fmtVisiteur, formatLiteral]);
 
   // "leasing" (LOA) et "credit" (crédit classique) partagent exactement le
   // même parcours de réservation — seule la source des conditions financières
@@ -320,6 +326,9 @@ export default function Booking() {
      Le serveur reste seul autoritaire sur les prix (voir
      services/rentalOptions.js) : ce qui suit n'est que l'affichage. */
   const [rentalConditions, setRentalConditions] = useState(null);
+  // Grilles par pays (options de location, fidélité — lot 3b-2), chargées
+  // avec la configuration publique (voir paiementEnLigne plus bas).
+  const [grillesPays, setGrillesPays] = useState(null);
   useEffect(() => {
     const vid = vehicle?._id || vehicle?.id;
     if (!vid || isSaleMode) return;
@@ -334,13 +343,24 @@ export default function Booking() {
   // Options réellement proposées. Tant que les conditions ne sont pas chargées
   // — ou si l'appel échoue — on retombe sur le catalogue global : le parcours
   // ne doit jamais se retrouver sans aucune option à cause d'un aléa réseau.
+  // Lot 3b-2 : le serveur renvoie chaque option dans sa devise (celle du
+  // pays) ; seules celles de la devise de l'annonce sont réservables (le
+  // serveur refuse les autres, OPTIONS_DEVISE). Repli : grille du pays.
   const availableOptions = useMemo(() => {
-    if (!rentalConditions?.options?.length) return OPTIONS_SANS_REGLE;
     const parId = Object.fromEntries(OPTIONS_CATALOG.map((o) => [o.id, o]));
+    if (!rentalConditions?.options?.length) {
+      if (!deviseNative) return OPTIONS_SANS_REGLE;
+      const grille = grilleDeDevise(grillesPays, deviseNative, vehicle?.country);
+      if (!grille?.options) return [];
+      return OPTIONS_SANS_REGLE
+        .filter((o) => grille.options[o.id] != null)
+        .map((o) => ({ ...o, price: Number(grille.options[o.id]) || 0 }));
+    }
     return rentalConditions.options
       .filter((o) => parId[o.id])
+      .filter((o) => !deviseNative || String(o.devise || "").toUpperCase() === deviseNative)
       .map((o) => ({ ...parId[o.id], price: o.pricePerDay, unit: o.unit || parId[o.id].unit }));
-  }, [rentalConditions]);
+  }, [rentalConditions, deviseNative, grillesPays, vehicle?.country]);
 
   // Une option retirée par le partenaire ne doit pas rester cochée d'un choix
   // antérieur : elle serait facturée à l'affichage puis refusée au serveur.
@@ -386,7 +406,7 @@ export default function Booking() {
   useEffect(() => {
     let actif = true;
     fetch("/api/pricing/config").then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (actif && d) setPaiementEnLigne(!!(d.paymentsEnabled && d.encaissementTiers)); })
+      .then((d) => { if (actif && d) { setPaiementEnLigne(!!(d.paymentsEnabled && d.encaissementTiers)); setGrillesPays(d.grillesPays || null); } })
       .catch(() => {});
     return () => { actif = false; };
   }, []);
@@ -468,9 +488,15 @@ export default function Booking() {
   // serveur annoncerait au client une remise qu'il n'obtiendrait pas.
   // `loyaltyDiscountPreview` est en USD ; l'affichage passe par fmt() qui le
   // convertit dans la devise du client.
-  const maxPointsUsable = maxRedeemablePoints(user?.loyaltyPoints, baseTotal);
+  // Lot 3b-2 : valeur d'un point dans la devise de l'annonce (grille fidélité
+  // du pays : 100 points = uniteParPoint), comme bookingController.
+  const unitePoint = deviseNative ? Number(grilleDeDevise(grillesPays, deviseNative, vehicle?.country)?.fidelite?.uniteParPoint) || 0 : null;
+  const maxPointsUsable = deviseNative
+    ? (unitePoint > 0 ? Math.max(0, Math.min(Number(user?.loyaltyPoints) || 0, Math.floor((baseTotal * MAX_LOYALTY_DISCOUNT_RATE) / (unitePoint / 100)))) : 0)
+    : maxRedeemablePoints(user?.loyaltyPoints, baseTotal);
   const pointsToApply   = applyPoints ? maxPointsUsable : 0;
-  const loyaltyDiscountPreview = pointsToUSD(pointsToApply);
+  const valeurPoints = (n) => (deviseNative ? arrondiDevise(n * unitePoint / 100, deviseNative) : pointsToUSD(n));
+  const loyaltyDiscountPreview = valeurPoints(pointsToApply);
   // Reliquat conservé pour les réservations suivantes — le client doit voir
   // qu'il ne perd rien, sinon la case cochée par défaut inquiète plus qu'elle
   // ne sert.
@@ -767,6 +793,9 @@ export default function Booking() {
         if (apiData.booking.location?.deliveryFee != null) bookingData.deliveryFee = apiData.booking.location.deliveryFee;
         if (apiData.booking.commissionAmount != null) bookingData.commissionAmount = apiData.booking.commissionAmount;
         if (apiData.booking.partnerPayout    != null) bookingData.partnerPayout    = apiData.booking.partnerPayout;
+        // Devise des montants serveur ci-dessus (lot 3, 2026-12-03 : la
+        // réservation est tenue dans la devise de l'annonce, DH au Maroc).
+        bookingData.montantsDevise = apiData.booking.devise || "USD";
         bookingData.isFirstBooking = !!apiData.isFirstBooking;
 
         // Paiement en ligne (carte/Orange Money/Wave) : redirection vers la
@@ -1365,7 +1394,7 @@ export default function Booking() {
                     {/* Ce que les points valent RÉELLEMENT ici : la remise est
                         plafonnée, et le solde entier part quoi qu'il arrive. */}
                     <span style={{ color: "#64748b", fontSize: ".8rem" }}>
-                      (≈ {fmt(pointsToUSD(maxPointsUsable))})
+                      (≈ {fmt(valeurPoints(maxPointsUsable))})
                     </span>
                   </label>
                   {applyPoints && <strong style={{ color: "#059669" }}>-{fmt(loyaltyDiscountPreview)}</strong>}
@@ -1383,7 +1412,7 @@ export default function Booking() {
               {!sansPaiement && (
                 <div className={`${styles.confirmRow} ${styles.confirmTotal}`}>
                   <span>{t("booking.totalToPayLabel")}</span>
-                  <strong><PriceTag amountUSD={totalToPay} pinnedCurrency={deviseAnnonce} /></strong>
+                  <strong><PriceTag amountUSD={totalToPay} devisePrix={deviseNative} pinnedCurrency={deviseAnnonce} /></strong>
                 </div>
               )}
             </div>
@@ -1511,7 +1540,7 @@ export default function Booking() {
               </>
             ) : (
               <>
-                {!isTrial && <div className={styles.sidebarRow}><span>{t("booking.pricePerDayLabel")}</span><strong><PriceTag amountUSD={vehicle.pricePerDay || 0} pinnedCurrency={deviseAnnonce} enteredAmount={vehicle.pricePerDayEntered} enteredCurrency={vehicle.priceEntryCurrency} /></strong></div>}
+                {!isTrial && <div className={styles.sidebarRow}><span>{t("booking.pricePerDayLabel")}</span><strong><PriceTag amountUSD={vehicle.pricePerDay || 0} devisePrix={deviseNative} pinnedCurrency={deviseAnnonce} enteredAmount={vehicle.pricePerDayEntered} enteredCurrency={vehicle.priceEntryCurrency} /></strong></div>}
                 {days > 0 && !isTrial && <div className={styles.sidebarRow}><span>{t("booking.durationLabel")}</span><strong>{t("booking.daysAbbrev", { n: days })}</strong></div>}
                 {!isTrial && tranchesFacturees(vehicle, days).mois > 0 && (
                   <div className={styles.sidebarRow} style={{ color: "#059669" }}>
@@ -1548,7 +1577,7 @@ export default function Booking() {
             {!sansPaiement && (
               <div className={`${styles.sidebarRow} ${styles.sidebarTotal}`}>
                 <span>{t("booking.totalLabel")}</span>
-                <strong><PriceTag amountUSD={totalToPay} pinnedCurrency={deviseAnnonce} /></strong>
+                <strong><PriceTag amountUSD={totalToPay} devisePrix={deviseNative} pinnedCurrency={deviseAnnonce} /></strong>
               </div>
             )}
           </div>

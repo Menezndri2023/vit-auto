@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { arrondirLocal } from "../utils/montantLocal.js";
 import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
 import logger from "../utils/logger.js";
 import Lead from "../models/Lead.js";
@@ -217,7 +218,17 @@ export async function getPMSOverview(req, res) {
       brouillon: quotes.filter((q) => q.status === "brouillon").length,
     };
 
-    const revenue = bookings.reduce((sum, b) => sum + (b.montantTotal || 0), 0);
+    // Chiffre d'affaires par devise (zéro conversion, lot 3b-2) : `revenue`
+    // est celui de la devise la plus fréquente, `revenueParDevise` le détail.
+    const parDev = {};
+    for (const b of bookings) {
+      const d = b.devise || "USD";
+      const e = parDev[d] || (parDev[d] = { devise: d, count: 0, montant: 0 });
+      e.count += 1; e.montant += b.montantTotal || 0;
+    }
+    const revenueParDevise = Object.values(parDev).sort((a, b) => b.count - a.count).map((e) => ({ ...e, montant: arrondirLocal(e.montant, e.devise) }));
+    const revenue = revenueParDevise[0]?.montant || 0;
+    const deviseRevenue = revenueParDevise[0]?.devise || null;
 
     const leadsByCountry = leads.reduce((acc, l) => {
       const c = l.buyer?.country || l.destinationCountry || "Inconnu";
@@ -243,6 +254,8 @@ export async function getPMSOverview(req, res) {
       quotesStats,
       vehicles:  { total: vehicles.length, available: vehicles.filter((v) => v.available).length },
       revenue,
+      deviseRevenue,
+      revenueParDevise,
       bookings:  { total: bookings.length },
       showroom:  showroom ? { isPublished: showroom.isPublished, viewCount: showroom.viewCount } : null,
       leadsByCountry,

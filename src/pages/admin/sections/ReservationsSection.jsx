@@ -3,17 +3,20 @@ import { ClientDocumentsModal } from "./ClientDocuments.jsx";
 import { downloadAuthFile } from "../../../utils/downloadAuthFile";
 import styles from "../../AdminPanel.module.css";
 import { AlertTriangle, Banknote, BookOpen, CalendarDays, Car, CheckCircle2, FileText, Flag, Handshake, KeyRound, Landmark, MapPin, Receipt, Sailboat, Settings, Trash2, Wrench, Zap, BadgeCheck, Download, Scale } from "lucide-react";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 // Onglet « Réservations » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function ReservationsSection({
   adminDeleteBooking, adminUpdateBooking, bkPage, bkSearch, bkStatus, bkType,
-  bookings, bookingsTotal, exportBookings, filteredBookings, fmtUSD, loadAll,
+  bookings, bookingsTotal, exportBookings, filteredBookings, loadAll,
   loadMoreBookings, paginate, setBkActionModal, setBkCancelReason, setBkCancelReasonCode, setBkPage,
   setBkSearch, setBkStatus, setBkType, setConfirm, setDisputeModal, setDisputeNote,
   setDisputeResol, setDocsModal, setForceAmount, setForceModal, setForceNote, showToast,
   token, totalPages,
 }) {
+  // Montants de réservation dans leur devise (lot 3, 2026-12-03).
+  const { fmtResa } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(130px,1fr))", gap:10, marginBottom:16 }}>
@@ -108,8 +111,8 @@ export default function ReservationsSection({
                     </div>
                   </td>
                   <td className={styles.tdPrice}>
-                    {b.montantTotal > 0 ? fmtUSD(b.montantTotal) : "—"}
-                    {b.commissionAmount > 0 && <span style={{ display:"block", fontSize:"0.68rem", color:"#dc2626" }}>Com: {fmtUSD(b.commissionAmount)}</span>}
+                    {b.montantTotal > 0 ? fmtResa(b, b.montantTotal) : "—"}
+                    {b.commissionAmount > 0 && <span style={{ display:"block", fontSize:"0.68rem", color:"#dc2626" }}>Com: {fmtResa(b, b.commissionAmount)}</span>}
                   </td>
                   <td><Badge label={bs.label} color={bs.color} bg={bs.bg} /></td>
                   <td className={styles.tdDate}>{fmtDate(b.createdAt)}</td>

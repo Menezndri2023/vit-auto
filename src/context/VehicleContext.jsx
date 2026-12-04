@@ -60,7 +60,9 @@ const normalizeBackendBooking = (brut) => {
     chauffeur:     b.chauffeur,
     // Leasing
     leasing:       b.leasing,
-    // Finances
+    // Finances — dans la devise de la réservation (lot 3b-2, 2026-12-03 : DH au
+    // Maroc, € en France) ; "USD" pour une réservation antérieure.
+    devise:        b.devise || "USD",
     montantTotal:  b.montantTotal,
     montantBase:   b.montantBase,
     montantOptions: b.montantOptions,

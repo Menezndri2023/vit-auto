@@ -9,3 +9,12 @@ export function arrondiConverti(montant, code) {
   if (SANS_CENTIMES.includes(code) || Math.abs(n) >= 100) return Math.round(n);
   return Math.round(n * 100) / 100;
 }
+
+// Arrondi d'un montant DANS sa devise (miroir de arrondirLocal,
+// server/utils/montantLocal.js) : à l'unité pour le dirham et le franc CFA,
+// au centime pour l'euro et le dollar — l'aperçu suit le calcul du serveur.
+export function arrondiDevise(montant, code) {
+  const n = Number(montant);
+  if (!Number.isFinite(n)) return n;
+  return SANS_CENTIMES.includes(String(code || "").toUpperCase()) ? Math.round(n) : Math.round(n * 100) / 100;
+}

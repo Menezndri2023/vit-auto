@@ -10,9 +10,9 @@ import { Banknote, Car, Globe, Pencil, Receipt, Rocket, Settings, Star, Ticket, 
 export default function BusinessConfigSection({
   adsConfigForm, bizConfig, bizConfigLoading, bizSaving, bizSubTab, grillesForm, setGrillesForm,
   commissionsForm, countryConfigs, deleteCountryConfigFn, deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns,
-  exchangeRates, foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig, rentalOptsForm,
+  exchangeRates, foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig,
   savePricingSection, serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm, setImportFeeForm,
-  setRateForm, setRentalOptsForm, setServiceFeeForm, setServicesForm, syncExchangeRatesFn,
+  setRateForm, setServiceFeeForm, setServicesForm, syncExchangeRatesFn,
 }) {
   return (
     <div className={styles.tabContent}>
@@ -181,30 +181,9 @@ export default function BusinessConfigSection({
                 enregistrement={bizSaving === "grillesPays"}
                 enregistrer={() => savePricingSection("grillesPays", grillesForm)} />
 
-              {rentalOptsForm && (
-                <div className={styles.chartCard}>
-                  <h3 className={styles.chartTitle}><Car size={16} aria-hidden="true" /> Options de location (par jour, USD)</h3>
-                  <p style={{ fontSize: ".78rem", color: "#64748b", margin: "4px 0 0" }}>
-                    Tarif plateforme, appliqué quand le partenaire n'a pas fixé le sien. Les suppléments d'agence
-                    (conducteur additionnel, km illimité, remise gare/aéroport) restent à 0 : proposés seulement par
-                    les partenaires qui les tarifent — un montant ici les rendrait payants chez tous les loueurs.
-                  </p>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14, maxWidth: 700, marginTop: 10 }}>
-                    {[["gps", "GPS"], ["babySeat", "Siège bébé"], ["insurance", "Assurance"], ["driver", "Chauffeur"], ["additionalDriver", "Conducteur additionnel"], ["unlimitedMileage", "Km illimité"], ["airportDelivery", "Remise gare/aéroport (forfait)"]].map(([key, label]) => (
-                      <div key={key}>
-                        <label className={styles.uiLibelle}>{label} ($)</label>
-                        <input type="number" min="0" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                          value={rentalOptsForm[key] ?? 0}
-                          onChange={(e) => setRentalOptsForm((p) => ({ ...p, [key]: Number(e.target.value) }))} />
-                      </div>
-                    ))}
-                  </div>
-                  <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "rentalOptions"}
-                    onClick={() => savePricingSection("rentalOptions", rentalOptsForm)}>
-                    {bizSaving === "rentalOptions" ? "…" : "Enregistrer les options de location"}
-                  </button>
-                </div>
-              )}
+              <OptionsFideliteParPays grilles={grillesForm} setGrilles={setGrillesForm}
+                enregistrement={bizSaving === "grillesPays"}
+                enregistrer={() => savePricingSection("grillesPays", grillesForm)} />
 
               {fournisseurForm && (
                 <div className={styles.chartCard}>
@@ -468,6 +447,63 @@ const PALIERS_ABONNEMENT = [["individuel_plus", "Individuel Plus"], ["business",
 const PALIERS_BOOST = [["24h", "Avant 24 h"], ["7d", "Avant 7 jours"], ["30d", "Avant 30 jours"], ["international", "Internationale"]];
 const champ = { width: "100%", boxSizing: "border-box", padding: "7px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" };
 
+// Options de location et fidélité par pays (lot 3b-2, 2026-12-03 — « zéro
+// conversion ») : mêmes grilles que les abonnements (PricingConfig.grillesPays),
+// dans la devise du pays. Options : tarif plateforme quand le partenaire n'a
+// pas fixé le sien ; les trois suppléments d'agence restent à 0 (proposés
+// seulement par les partenaires qui les tarifent). Fidélité : 100 points
+// valent `uniteParPoint` unités de la devise (1 point par unité dépensée).
+const OPTIONS_GRILLE = [["gps", "GPS"], ["babySeat", "Siège bébé"], ["insurance", "Assurance"], ["driver", "Chauffeur"], ["additionalDriver", "Conducteur add."], ["unlimitedMileage", "Km illimité"], ["airportDelivery", "Remise gare/aéroport"]];
+function OptionsFideliteParPays({ grilles, setGrilles, enregistrer, enregistrement }) {
+  const pays = Object.keys(grilles).sort((a, b) => (a === "MA" ? -1 : b === "MA" ? 1 : a.localeCompare(b)));
+  const montant = (v) => (v === "" ? null : Number(v));
+  const modifier = (code, groupe, cle, v) => setGrilles((g) => ({ ...g, [code]: { ...g[code], [groupe]: { ...(g[code]?.[groupe] || {}), [cle]: montant(v) } } }));
+  return (
+    <div className={styles.chartCard}>
+      <h3 className={styles.chartTitle}><Car size={16} aria-hidden="true" /> Options de location et fidélité — grille par pays</h3>
+      <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 760 }}>
+        Prix par jour (forfait pour la remise gare/aéroport), dans la devise du pays, appliqués tels quels quand le partenaire n'a pas fixé le sien.
+        Les suppléments d'agence restent à 0 : un montant ici les rendrait payants chez tous les loueurs.
+        Fidélité : valeur de 100 points dans la devise (le client gagne 1 point par unité dépensée).
+      </p>
+      <div style={{ overflowX: "auto", marginTop: 12 }}>
+        <table style={{ borderCollapse: "collapse", fontSize: ".82rem", minWidth: 900 }}>
+          <thead>
+            <tr>
+              <th style={{ textAlign: "left", padding: "6px 8px" }}>Pays</th>
+              {OPTIONS_GRILLE.map(([k, l]) => <th key={k} style={{ textAlign: "left", padding: "6px 8px" }}>{l}</th>)}
+              <th style={{ textAlign: "left", padding: "6px 8px" }}>100 points =</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pays.map((code) => {
+              const g = grilles[code] || {};
+              return (
+                <tr key={code} style={{ borderTop: "1px solid #e2e8f0" }}>
+                  <td style={{ padding: "6px 8px", fontWeight: 700 }}>{code} · {g.devise || "?"}</td>
+                  {OPTIONS_GRILLE.map(([k, l]) => (
+                    <td key={k} style={{ padding: "6px 8px", width: 96 }}>
+                      <input aria-label={`${l} ${code}`} type="number" min="0" step="any" style={champ}
+                        value={g.options?.[k] ?? ""} onChange={(e) => modifier(code, "options", k, e.target.value)} />
+                    </td>
+                  ))}
+                  <td style={{ padding: "6px 8px", width: 96 }}>
+                    <input aria-label={`Valeur de 100 points ${code}`} type="number" min="0" step="any" style={champ}
+                      value={g.fidelite?.uniteParPoint ?? ""} onChange={(e) => modifier(code, "fidelite", "uniteParPoint", e.target.value)} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={enregistrement} onClick={enregistrer}>
+        {enregistrement ? "…" : "Enregistrer les grilles"}
+      </button>
+    </div>
+  );
+}
+
 function GrillesPaysEditeur({ grilles, setGrilles, enregistrer, enregistrement }) {
   const [nouveauPays, setNouveauPays] = useState("");
   const [nouvelleDevise, setNouvelleDevise] = useState("");
@@ -478,7 +514,7 @@ function GrillesPaysEditeur({ grilles, setGrilles, enregistrer, enregistrement }
     const code = nouveauPays.trim().toUpperCase();
     const devise = nouvelleDevise.trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(code) || !/^[A-Z]{3}$/.test(devise) || grilles[code]) return;
-    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {} } }));
+    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {}, options: {}, fidelite: {} } }));
     setNouveauPays(""); setNouvelleDevise("");
   };
   const retirer = (code) => setGrilles((g) => { const n = { ...g }; delete n[code]; return n; });

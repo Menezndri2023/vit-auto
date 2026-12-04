@@ -1,5 +1,4 @@
 import Ico from "../Icone/Ico";
-import ChampMontant from "../ChampMontant/ChampMontant";
 import { useEffect, useState } from "react";
 import { api } from "../../utils/apiClient";
 import { useToast } from "../../context/ToastContext";
@@ -68,7 +67,7 @@ const EMPTY_FORM = { companyName: "", country: "", ville: "", adresse: "", conta
 
 const PartnerBusinessManager = () => {
   const { success, error } = useToast();
-  const { COUNTRIES_CONFIG } = useCurrency();
+  const { COUNTRIES_CONFIG, symboleDe } = useCurrency();
 
   const [businesses, setBusinesses] = useState([]);
   const [loading, setLoading]       = useState(true);
@@ -114,6 +113,9 @@ const PartnerBusinessManager = () => {
         deliveryFeeSameCity:      b.rentalPolicy?.deliveryFeeSameCity ?? "",
         deliverySameCityRadiusKm: b.rentalPolicy?.deliverySameCityRadiusKm ?? "",
         additionalRequirements: b.rentalPolicy?.additionalRequirements || "",
+        // Devise dans laquelle les prix d'options sont enregistrés (lot 3b-2 :
+        // celle du pays de l'entité ; absente = ancien format USD).
+        prixDevise: b.rentalPolicy?.prixDevise || "USD",
         rentalOptions: Object.fromEntries(RENTAL_OPTIONS.map((o) => [o.id, {
           offered:     toTristateValue(b.rentalPolicy?.rentalOptions?.[o.id]?.offered),
           pricePerDay: b.rentalPolicy?.rentalOptions?.[o.id]?.pricePerDay ?? "",
@@ -126,6 +128,13 @@ const PartnerBusinessManager = () => {
 
   const setF  = (field, val) => setForm((p) => ({ ...p, [field]: val }));
   const setRP = (field, val) => setForm((p) => ({ ...p, rentalPolicy: { ...p.rentalPolicy, [field]: val } }));
+
+  // Devise des prix d'options (lot 3b-2 — zéro conversion) : celle du pays
+  // de l'entité ; des prix déjà enregistrés dans une autre devise restent
+  // affichés dans la leur (le serveur les ramène à l'enregistrement).
+  const deviseDuPaysForm = COUNTRIES_CONFIG.find((c) => c.code === form.country)?.currency || "MAD";
+  const optionsTarifees = Object.values(form.rentalPolicy?.rentalOptions || {}).some((r) => r?.pricePerDay !== "" && r?.pricePerDay != null);
+  const deviseOptions = optionsTarifees && form.rentalPolicy?.prixDevise ? form.rentalPolicy.prixDevise : deviseDuPaysForm;
 
   const handleSave = async () => {
     if (!form.companyName.trim() || !form.country || !form.ville.trim()) {
@@ -148,6 +157,9 @@ const PartnerBusinessManager = () => {
         drivingLicenseRequired:       fromTristateValue(form.rentalPolicy.drivingLicenseRequired),
         internationalLicenseRequired: fromTristateValue(form.rentalPolicy.internationalLicenseRequired),
         depositRequired:              fromTristateValue(form.rentalPolicy.depositRequired),
+        // Devise de saisie des prix d'options : le serveur les ramène dans la
+        // devise du pays de l'entité (zéro conversion si c'est déjà elle).
+        prixDevise: deviseOptions,
         rentalOptions: Object.fromEntries(RENTAL_OPTIONS.map((o) => {
           const saisie = form.rentalPolicy.rentalOptions?.[o.id] || {};
           return [o.id, {
@@ -389,12 +401,13 @@ const PartnerBusinessManager = () => {
                         </option>
                       ))}
                     </select>
-                    <ChampMontant
+                    <input
+                      type="number" inputMode="decimal" min="0" step="any"
                       style={{ maxWidth: 140 }}
-                      valeurUSD={saisie.pricePerDay}
-                      onChangeUSD={(v) => setOpt("pricePerDay", v)}
-                      placeholder="Prix ({devise})"
-                      aria-label="Prix de l'option ({devise})"
+                      value={saisie.pricePerDay ?? ""}
+                      onChange={(e) => setOpt("pricePerDay", e.target.value === "" ? "" : Number(e.target.value))}
+                      placeholder={`Prix (${symboleDe(deviseOptions)})`}
+                      aria-label={`Prix de l'option (${symboleDe(deviseOptions)})`}
                       disabled={saisie.offered === "0"}
                     />
                     <select value={saisie.unit || o.unit} onChange={(e) => setOpt("unit", e.target.value)} disabled={saisie.offered === "0"}>

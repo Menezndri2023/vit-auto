@@ -127,7 +127,7 @@ const ENTETES_ONGLETS = {
 
 export default function AdminPanel() {
   const { user, isAuthenticated, token, logout } = useAuth();
-  const { COUNTRIES_CONFIG, fmtUSD, symboleDe } = useCurrency();
+  const { COUNTRIES_CONFIG, fmtUSD, formatLiteral, symboleDe } = useCurrency();
   // Devise d'un pays saisi en toutes lettres (« Maroc ») ou par son code
   // (« MA ») : barèmes d'import saisis dans la devise du pays de destination
   // (règle du 2026-12-03), le dirham à défaut.
@@ -450,9 +450,9 @@ export default function AdminPanel() {
     grillesForm, setGrillesForm, commissionsForm, countryConfigs, countryForm, deleteCountryConfigFn,
     deleteDiscountCampaignFn, deleteExchangeRateFn, discountCampaigns, discountForm, exchangeRates, syncExchangeRatesFn,
     foundingForm, fournisseurForm, importFeeForm, loadBusinessConfig, rateForm,
-    rentalOptsForm, saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
+    saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
     serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm,
-    setImportFeeForm, setRateForm, setRentalOptsForm, setServiceFeeForm, setServicesForm,
+    setImportFeeForm, setRateForm, setServiceFeeForm, setServicesForm,
     } = useConfigurationMetier({ token, headers, showToast, setConfirm });
 
   // ── Recherche globale classée par entité ────────────────────────────────────
@@ -1485,10 +1485,11 @@ export default function AdminPanel() {
     } catch (e) { showToast(e.message || "Erreur résolution litige", "error"); }
   }, [headers, showToast]);
 
-  const adminForceComplete = useCallback(async (bid, finalAmount, note) => {
+  // Montant tapé dans la devise de la réservation (lot 3, 2026-12-03), envoyé avec elle.
+  const adminForceComplete = useCallback(async (bid, finalAmount, note, devise = "USD") => {
     try {
       const res = await fetch(`/api/bookings/${bid}/admin-force-complete`, {
-        method: "PATCH", headers, body: JSON.stringify({ finalAmount, note }),
+        method: "PATCH", headers, body: JSON.stringify({ finalAmount, note, devise }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.message);
@@ -2036,7 +2037,7 @@ export default function AdminPanel() {
             </div>
             <div className={styles.confirmActions}>
               <button className={styles.btnPrimary} disabled={!forceNote.trim()}
-                onClick={() => { adminForceComplete(forceModal.booking._id, Number(forceAmount)||forceModal.booking.montantTotal, forceNote); setForceModal(null); }}>
+                onClick={() => { adminForceComplete(forceModal.booking._id, Number(forceAmount)||forceModal.booking.montantTotal, forceNote, forceModal.booking.devise || "USD"); setForceModal(null); }}>
                 <Zap size={16} aria-hidden="true" /> Finaliser la commande
               </button>
               <button className={styles.btnGhost} onClick={() => setForceModal(null)}>Annuler</button>
@@ -2459,7 +2460,7 @@ export default function AdminPanel() {
                       <strong>
                         {loyaltyData.points} pts
                         <span style={{ color: "#64748b", fontWeight: 500 }}>
-                          {" "}≈ {fmtUSD(loyaltyData.pointsValueUSD ?? 0)} de remise
+                          {" "}≈ {loyaltyData.devise && loyaltyData.valeurSolde != null ? formatLiteral(loyaltyData.valeurSolde, loyaltyData.devise) : fmtUSD(loyaltyData.pointsValueUSD ?? 0)} de remise
                         </span>
                       </strong>
                     </div>
@@ -2533,7 +2534,7 @@ export default function AdminPanel() {
                               c'est le chiffre qui fait repérer un zéro de trop
                               avant de valider, pas après. */}
                           <span style={{ alignSelf: "center", fontSize: ".8rem", color: "#64748b" }}>
-                            ≈ {fmtUSD(pointsToUSD(Number(loyaltyForm.points) || 0))}
+                            ≈ {loyaltyData?.devise && loyaltyData?.uniteParPoint ? formatLiteral((Number(loyaltyForm.points) || 0) * loyaltyData.uniteParPoint / 100, loyaltyData.devise) : fmtUSD(pointsToUSD(Number(loyaltyForm.points) || 0))}
                           </span>
                         </div>
                         <input type="text" placeholder="Motif (obligatoire) — ex. « Geste commercial, dossier #4821 »"
@@ -3459,7 +3460,6 @@ export default function AdminPanel() {
           fournisseurForm={fournisseurForm}
           importFeeForm={importFeeForm}
           loadBusinessConfig={loadBusinessConfig}
-          rentalOptsForm={rentalOptsForm}
           savePricingSection={savePricingSection}
           serviceFeeForm={serviceFeeForm}
           servicesForm={servicesForm}
@@ -3472,7 +3472,6 @@ export default function AdminPanel() {
           setFournisseurForm={setFournisseurForm}
           setImportFeeForm={setImportFeeForm}
           setRateForm={setRateForm}
-          setRentalOptsForm={setRentalOptsForm}
           setServiceFeeForm={setServiceFeeForm}
           setServicesForm={setServicesForm}
         />

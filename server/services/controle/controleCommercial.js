@@ -27,6 +27,7 @@ import Chat from "../../models/Chat.js";
 import AttributionClient from "../../models/AttributionClient.js";
 import Notification from "../../models/Notification.js";
 import logger from "../../utils/logger.js";
+import { formaterMontant } from "../../utils/montantLocal.js";
 import { nonBloquant } from "../../utils/nonBloquant.js";
 import { avecVerrou } from "../../utils/schedulerLock.js";
 import { invokeController } from "../../utils/invokeController.js";
@@ -89,7 +90,7 @@ export async function traiterClotures(now = new Date()) {
   const aClore = await Booking.find({
     status: { $in: STATUTS_OUVERTS }, "controle.clientReponse": "oui",
     "controle.clotureDemandeeLe": { $lt: limiteDefaut }, "controle.clotureParDefautLe": null,
-  }).select("_id reference montantTotal").limit(200);
+  }).select("_id reference montantTotal devise").limit(200);
   for (const b of aClore) {
     const { adminForceComplete } = await import("../../controllers/bookingController.js");
     const r = await invokeController(adminForceComplete, {
@@ -100,7 +101,7 @@ export async function traiterClotures(now = new Date()) {
     if (r.statusCode < 400) {
       await Booking.updateOne({ _id: b._id }, { $set: { "controle.clotureParDefautLe": now } });
       bilan.cloturesDefaut += 1;
-      notifyAdmins("warning", "Clôture par défaut", `${b.reference || b._id} : confirmée par le client, non déclarée par le partenaire. Commission calculée sur ${b.montantTotal} USD.`, "/admin?tab=direction").catch(nonBloquant("controle"));
+      notifyAdmins("warning", "Clôture par défaut", `${b.reference || b._id} : confirmée par le client, non déclarée par le partenaire. Commission calculée sur ${formaterMontant(b.montantTotal, b.devise || "USD")}.`, "/admin?tab=direction").catch(nonBloquant("controle"));
     }
   }
 

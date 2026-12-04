@@ -860,6 +860,52 @@ async function runStartupMigrations() {
         if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — fiches concernées laissées en USD`);
       });
 
+      // Options de location et fidélité dans la devise du pays (exploitant,
+      // 2026-12-03 : « zéro conversion » — lot 3b-2). 1) Grilles par pays :
+      // tarif VIT AUTO des options (Maroc et France repris des anciens prix en
+      // USD au taux du jour, arrondis ; Côte d'Ivoire : anciens prix FCFA
+      // exacts) et valeur des points. 2) Prix d'options des partenaires
+      // convertis dans la devise du pays de leur entité. Ne remplace jamais
+      // une grille déjà saisie ; idempotent, retenté si un taux manque.
+      await runOnceMigration("options-fidelite-devise-pays-2026-12-03", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        const { default: PartnerBusiness } = await import("./models/PartnerBusiness.js");
+        const { GRILLES_PAYS_DEPART } = await import("./config/defaultPricingConfig.js");
+        const { optionsPartenaireEnDevise } = await import("./services/rentalOptions.js");
+        const { arrondirLocal, deviseDuPays } = await import("./utils/montantLocal.js");
+        const { tauxUSD } = await import("./utils/prixAnnonce.js");
+        const conf = await PricingConfig.findOne({ key: "global" }).lean();
+        if (!conf) return;
+        const grilles = conf.grillesPays || {};
+        for (const [pays, g] of Object.entries(grilles)) {
+          const depart = GRILLES_PAYS_DEPART[pays];
+          let options = depart?.options || null;
+          if (pays !== "CI" && conf.rentalOptions) {
+            const t = await tauxUSD(g.devise);
+            options = Object.fromEntries(Object.entries(conf.rentalOptions).map(([k, usd]) => [k, Number(usd) > 0 ? arrondirLocal(Number(usd) * t, g.devise) : 0]));
+          }
+          if (options) {
+            await PricingConfig.updateOne({ key: "global", [`grillesPays.${pays}.options`]: { $exists: false } }, { $set: { [`grillesPays.${pays}.options`]: options } });
+          }
+          if (depart?.fidelite) {
+            await PricingConfig.updateOne({ key: "global", [`grillesPays.${pays}.fidelite`]: { $exists: false } }, { $set: { [`grillesPays.${pays}.fidelite`]: depart.fidelite } });
+          }
+        }
+        let entites = 0;
+        for await (const b of PartnerBusiness.find({ "rentalPolicy.prixDevise": { $in: [null, ""] } }).lean().cursor()) {
+          const cible = await deviseDuPays(b.country || null);
+          const rentalOptions = b.rentalPolicy?.rentalOptions
+            ? await optionsPartenaireEnDevise(b.rentalPolicy.rentalOptions, "USD", cible)
+            : undefined;
+          await PartnerBusiness.updateOne(
+            { _id: b._id, "rentalPolicy.prixDevise": { $in: [null, ""] } },
+            { $set: { "rentalPolicy.prixDevise": cible, ...(rentalOptions ? { "rentalPolicy.rentalOptions": rentalOptions } : {}) } }
+          );
+          entites += 1;
+        }
+        logger.info(`[Migration] options de location : ${entites} entité(s) partenaire dans la devise de leur pays.`);
+      });
+
       // Contrôle VIT AUTO (2026-11-29) : information de chaque partenaire inscrit
       // sur les nouvelles règles (conditions partenaires, article 5 bis).
       await runOnceMigration("information-controle-partenaires-2026-11-29", async () => {

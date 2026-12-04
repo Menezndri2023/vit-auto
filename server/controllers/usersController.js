@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { arrondirLocal, DEVISE_PAR_DEFAUT } from "../utils/montantLocal.js";
 import crypto from "crypto";
 import logger from "../utils/logger.js";
 import { dispatch } from "../queue/index.js";
@@ -583,11 +584,13 @@ export const getAdminStats = async (req, res) => {
     const [revenueAgg, revenueMonthAgg] = await Promise.all([
       Booking.aggregate([
         { $match: { isPaid: true } },
-        { $group: { _id: null, total: { $sum: "$montantTotal" } } },
+        // Lot 3b-2 (zéro conversion) : par devise, jamais additionnées.
+        { $group: { _id: { $ifNull: ["$devise", "USD"] }, total: { $sum: "$montantTotal" }, count: { $sum: 1 } } },
+        { $sort: { count: -1, total: -1 } },
       ]),
       Booking.aggregate([
         { $match: { isPaid: true, createdAt: { $gte: start } } },
-        { $group: { _id: null, total: { $sum: "$montantTotal" } } },
+        { $group: { _id: { $ifNull: ["$devise", "USD"] }, total: { $sum: "$montantTotal" } } },
       ]),
     ]);
 
@@ -601,12 +604,15 @@ export const getAdminStats = async (req, res) => {
     const revenueByMonth = await Booking.aggregate([
       { $match: { isPaid: true, createdAt: { $gte: sixMonthsAgo } } },
       { $group: {
-        _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },
+        _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" }, devise: { $ifNull: ["$devise", "USD"] } },
         total: { $sum: "$montantTotal" },
         count: { $sum: 1 },
       }},
       { $sort: { "_id.year": 1, "_id.month": 1 } },
     ]);
+    // Devise principale : celle du plus grand nombre de réservations payées.
+    const deviseRev = revenueAgg[0]?._id || DEVISE_PAR_DEFAUT;
+    const duMois = Object.fromEntries(revenueMonthAgg.map((r) => [r._id, r.total]));
 
     res.json({
       users: {
@@ -634,10 +640,13 @@ export const getAdminStats = async (req, res) => {
         byType: bookingsByType,
       },
       revenue: {
-        total: revenueAgg[0]?.total || 0,
-        thisMonth: revenueMonthAgg[0]?.total || 0,
-        byMonth: revenueByMonth,
-        devise: "XOF",
+        total: arrondirLocal(revenueAgg[0]?.total || 0, deviseRev),
+        thisMonth: arrondirLocal(duMois[deviseRev] || 0, deviseRev),
+        byMonth: revenueByMonth
+          .filter((r) => r._id.devise === deviseRev)
+          .map((r) => ({ ...r, _id: { year: r._id.year, month: r._id.month }, total: arrondirLocal(r.total, deviseRev) })),
+        devise: deviseRev,
+        parDevise: revenueAgg.map((r) => ({ devise: r._id, total: arrondirLocal(r.total, r._id), thisMonth: arrondirLocal(duMois[r._id] || 0, r._id), count: r.count })),
       },
     });
   } catch (err) {

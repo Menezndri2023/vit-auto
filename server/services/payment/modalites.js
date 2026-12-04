@@ -12,9 +12,9 @@
 import { ECHEANCES_SOLDE } from "../../models/PricingConfig.js";
 import PartnerBusiness from "../../models/PartnerBusiness.js";
 import { getConfig } from "../pricingEngine.js";
+import { arrondirLocal } from "../../utils/montantLocal.js";
 
 export const SERVICES_MODALITES = ["location", "chauffeur", "activite", "piece"];
-const arrondi = (n) => Math.round(Number(n || 0) * 100) / 100;
 
 const bornesDe = (config, service) => config?.modalitesPaiement?.parService?.[service] || {};
 const politiqueDe = (config, code) =>
@@ -76,7 +76,7 @@ export function validerChoix(service, brut, config) {
  * (SparePart.importInfo.depositPercent) s'il respecte les bornes. Sinon :
  * paiement intégral.
  */
-export function figerModalites({ type, business, montantTotal, piece, config }) {
+export function figerModalites({ type, business, montantTotal, piece, config, devise = "USD" }) {
   if (!SERVICES_MODALITES.includes(type)) return undefined;
   const base = { mode: "integral", acomptePct: null, acompteMontant: null, echeanceSolde: null, joursAvantDebut: null, conditionsParticulieres: null, source: "defaut", figeLe: new Date(), politiqueAnnulation: null };
 
@@ -100,8 +100,13 @@ export function figerModalites({ type, business, montantTotal, piece, config }) 
 
   if (resultat.mode === "acompte" && montantTotal != null) {
     const b = bornesDe(config, type);
-    const brut = arrondi(montantTotal * resultat.acomptePct / 100);
-    resultat.acompteMontant = Math.min(Math.max(brut, Number(b.acompteMinUSD || 0)), arrondi(montantTotal));
+    // Montant dans la devise de la réservation (lot 3b-2) : arrondi à son
+    // unité. Le plancher `acompteMinUSD` est en dollars : il ne s'applique
+    // qu'à une réservation en USD — jamais converti.
+    const d = String(devise || "USD").toUpperCase();
+    const brut = arrondirLocal(montantTotal * resultat.acomptePct / 100, d);
+    const plancher = d === "USD" ? Number(b.acompteMinUSD || 0) : 0;
+    resultat.acompteMontant = Math.min(Math.max(brut, plancher), arrondirLocal(montantTotal, d));
   }
 
   // Politique d'annulation : copiée EN ENTIER (pas une référence).
@@ -147,14 +152,14 @@ export async function apercuModalites({ type, annonce, ownerId }) {
  * l'annonce (Vehicle.business…), sinon entité par défaut du partenaire.
  * Jamais bloquant : en cas d'erreur, paiement intégral.
  */
-export async function modalitesPourReservation({ type, annonce, ownerId, montantTotal, piece }) {
+export async function modalitesPourReservation({ type, annonce, ownerId, montantTotal, piece, devise = "USD" }) {
   if (!SERVICES_MODALITES.includes(type)) return undefined;
   try {
     const businessId = annonce?.business?._id || annonce?.business || null;
     const business = businessId
       ? await PartnerBusiness.findById(businessId).select("modalitesPaiement").lean()
       : (ownerId ? await PartnerBusiness.findOne({ owner: ownerId }).sort({ isDefault: -1, createdAt: 1 }).select("modalitesPaiement").lean() : null);
-    return figerModalites({ type, business, montantTotal, piece, config: await getConfig() });
+    return figerModalites({ type, business, montantTotal, piece, config: await getConfig(), devise });
   } catch {
     return { mode: "integral", source: "defaut", figeLe: new Date() };
   }

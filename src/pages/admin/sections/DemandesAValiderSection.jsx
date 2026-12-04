@@ -1,6 +1,7 @@
 import { CheckCircle2, ClipboardList, Clock, FileText, Globe, XCircle, Zap } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 import { timeAgo, BoutonActualiser } from "../shared.jsx";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 // Onglet « Demandes à valider » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -8,6 +9,8 @@ export default function DemandesAValiderSection({
   adminValidateBookingReq, adminValidateDirectReq, loadPendingValidation, pendingValidationBookings, pendingValidationDirect, pendingValidationLoading,
   setDocsModal, setValidationRejectModal, setValidationRejectReason,
 }) {
+  // Montants de réservation dans leur devise (lot 3, 2026-12-03).
+  const { fmtResa } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -40,7 +43,7 @@ export default function DemandesAValiderSection({
                     {b.clientInfo?.firstName} {b.clientInfo?.lastName} → {itemLabel}
                   </div>
                   <div style={{ fontSize: ".76rem", color: "#94a3b8", marginTop: 2 }}>
-                    {(b.montantTotal || 0).toLocaleString("fr-FR")} $ · {timeAgo(b.createdAt)}
+                    {fmtResa(b, b.montantTotal || 0)} · {timeAgo(b.createdAt)}
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>

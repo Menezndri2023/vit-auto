@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { updateBusiness } from "../controllers/partnerBusinessController.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
+import CountryConfig from "../models/CountryConfig.js";
 import { createUser, makeTestPartnerBusiness } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 import { resolveRentalOptions } from "../services/rentalOptions.js";
@@ -37,6 +38,7 @@ describe("Options du partenaire — persistance jusqu'au calcul du prix", () => 
   });
 
   it("un tarif partenaire enregistré est bien celui qui sera facturé", async () => {
+    await CountryConfig.create({ code: "CI", name: "Côte d'Ivoire", defaultCurrency: "XOF" });
     const partenaire = await createUser({ role: "partenaire" });
     const business = await makeTestPartnerBusiness(partenaire._id);
 
@@ -44,7 +46,9 @@ describe("Options du partenaire — persistance jusqu'au calcul du prix", () => 
       user: partenaire,
       params: { id: business._id.toString() },
       body: {
+        // Entité de test en Côte d'Ivoire : prix saisi en FCFA (lot 3b-2).
         rentalPolicy: {
+          prixDevise: "XOF",
           rentalOptions: { driver: { offered: true, pricePerDay: 150 } },
         },
       },
@@ -53,7 +57,7 @@ describe("Options du partenaire — persistance jusqu'au calcul du prix", () => 
 
     // Le chemin complet : base → service de résolution → prix facturé.
     const relu = await PartnerBusiness.findById(business._id).lean();
-    const options = await resolveRentalOptions(relu.rentalPolicy);
+    const options = await resolveRentalOptions(relu.rentalPolicy, "CI");
     const chauffeur = options.find((o) => o.id === "driver");
 
     expect(chauffeur.pricePerDay).toBe(150);

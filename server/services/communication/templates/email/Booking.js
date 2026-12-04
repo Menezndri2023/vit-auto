@@ -1,4 +1,5 @@
 import { baseEmail, BRAND } from "../shared/base.js";
+import { formaterMontant } from "../../../../utils/montantLocal.js";
 import { btn, heroSection, greeting, signature, dataTable, badge, infoBox, escapeHtml } from "../shared/components.js";
 
 function formatDate(d) {
@@ -16,7 +17,7 @@ function formatDate(d) {
 // champ non fiable rencontre le HTML.
 
 export function bookingConfirmationTemplate({ firstName, booking, vehicleName, vehicleImage, dashboardUrl, country }, trackingPixel = "") {
-  const { startDate, endDate, montantTotal, devise = "XOF", status, reference } = booking || {};
+  const { startDate, endDate, montantTotal, devise = "USD", status, reference } = booking || {};
   const statusBadge = { confirmed: "Confirmée", preparing: "En préparation", pending: "En attente" };
   const safeVehicleName = escapeHtml(vehicleName);
 
@@ -35,7 +36,7 @@ export function bookingConfirmationTemplate({ firstName, booking, vehicleName, v
       ["Véhicule", safeVehicleName || "—"],
       ["Début", formatDate(startDate)],
       ["Fin", formatDate(endDate)],
-      ["Montant total", `${Number(montantTotal || 0).toLocaleString("fr-FR")} ${devise}`, true],
+      ["Montant total", `${formaterMontant(montantTotal, devise)}`, true],
       ["Statut", badge(statusBadge[status] || status || "—", BRAND.success)],
     ])}
 
@@ -52,7 +53,7 @@ export function bookingConfirmationTemplate({ firstName, booking, vehicleName, v
 }
 
 export function newBookingPartnerTemplate({ partnerName, clientName, booking, vehicleName, acceptUrl, declineUrl, country }, trackingPixel = "") {
-  const { startDate, endDate, montantTotal, devise = "XOF", reference } = booking || {};
+  const { startDate, endDate, montantTotal, devise = "USD", reference } = booking || {};
   const safeClientName  = escapeHtml(clientName);
   const safeVehicleName = escapeHtml(vehicleName);
 
@@ -69,7 +70,7 @@ export function newBookingPartnerTemplate({ partnerName, clientName, booking, ve
       ["Client", safeClientName],
       ["Véhicule", safeVehicleName || "—"],
       ["Période", `${formatDate(startDate)} → ${formatDate(endDate)}`],
-      ["Montant", `${Number(montantTotal || 0).toLocaleString("fr-FR")} ${devise}`, true],
+      ["Montant", `${formaterMontant(montantTotal, devise)}`, true],
     ])}
 
     <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0">
@@ -100,7 +101,7 @@ export function newBookingPartnerTemplate({ partnerName, clientName, booking, ve
 }
 
 export function paymentReceiptTemplate({ firstName, vehicleName, booking, recu, downloadUrl, country }, trackingPixel = "") {
-  const { reference, montantTotal, devise = "XOF", paymentMethod } = booking || {};
+  const { reference, montantTotal, devise = "USD", paymentMethod } = booking || {};
   const methodLabels = {
     cash: "Espèces sur place", card: "Carte bancaire", orange_money: "Orange Money",
     wave: "Wave", mtn: "MTN Money", moov: "Moov Money", virement: "Virement bancaire",
@@ -124,7 +125,7 @@ export function paymentReceiptTemplate({ firstName, vehicleName, booking, recu, 
       ["Référence", escapeHtml(reference) || "—", true],
       ["Véhicule", safeVehicleName || "—"],
       ["Mode de paiement", methodLabels[paymentMethod] || paymentMethod || "—"],
-      ["Montant total", `${Number(montantTotal || 0).toLocaleString("fr-FR")} ${devise}`, true],
+      ["Montant total", `${formaterMontant(montantTotal, devise)}`, true],
       ["Statut", badge("Payé", BRAND.success)],
     ];
 
@@ -147,7 +148,7 @@ export function paymentReceiptTemplate({ firstName, vehicleName, booking, recu, 
     title: recu?.nature === "acompte" ? "Reçu d'acompte" : "Reçu de paiement",
     preheader: recu
       ? `Reçu ${escapeHtml(reference)} — ${fmt(recu.montant, recu.devise)}`
-      : `Reçu ${escapeHtml(reference)} — ${Number(montantTotal || 0).toLocaleString("fr-FR")} ${devise}`,
+      : `Reçu ${escapeHtml(reference)} — ${formaterMontant(montantTotal, devise)}`,
     body,
     country,
   });

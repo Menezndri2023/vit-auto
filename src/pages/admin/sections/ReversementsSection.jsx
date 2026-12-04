@@ -1,13 +1,16 @@
 import { Badge, fmtDate, BoutonActualiser, Pastilles } from "../shared.jsx";
 import { HandCoins } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 // Onglet « Reversements » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function ReversementsSection({
-  fmtUSD, loadPayouts, markPayoutPaid, payoutMarkingId, payoutsFilter, payoutsList,
+  loadPayouts, markPayoutPaid, payoutMarkingId, payoutsFilter, payoutsList,
   payoutsLoading, payoutsTotal, setPayoutsFilter,
 }) {
+  // Montants de réservation dans leur devise (lot 3, 2026-12-03).
+  const { fmtResa } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -40,7 +43,7 @@ export default function ReversementsSection({
                     <div style={{ fontSize: ".78rem", color: "#64748b" }}>{p.partnerId?.email}</div>
                   </td>
                   <td style={{ fontSize: ".82rem" }}>{p.notes || p.transactionId}</td>
-                  <td className={styles.tdPrice}>{fmtUSD(p.commissionAmount)}</td>
+                  <td className={styles.tdPrice}>{fmtResa({ devise: p.currency }, p.commissionAmount)}</td>
                   <td>
                     {p.status === "paid"
                       ? <Badge label="Payé" color="#16a34a" bg="#dcfce7" />

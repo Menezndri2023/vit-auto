@@ -1,6 +1,7 @@
 import { Badge, MOIS, StatCard } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Banknote, CreditCard, BarChart3 } from "lucide-react";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 // Onglet « Commissions » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -8,6 +9,8 @@ export default function CommissionsSection({
   commissions, commissionsStats, fmtUSD, invoiceMonth, invoiceYear, loadCommissions,
   setInvoiceMonth, setInvoiceYear,
 }) {
+  // Montants de réservation dans leur devise (lot 3, 2026-12-03).
+  const { fmtResa } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -70,13 +73,13 @@ export default function CommissionsSection({
                   <td><Badge label={b.type} color="#1e3a6e" bg="#f4f6fb" /></td>
                   <td style={{ fontSize: "0.83rem" }}>{b.clientInfo?.firstName} {b.clientInfo?.lastName}</td>
                   <td style={{ fontWeight: 700 }}>
-                    {fmtUSD(b.transaction?.finalAmount || b.montantTotal || 0)}
+                    {fmtResa(b, b.transaction?.finalAmount || b.montantTotal || 0)}
                   </td>
                   <td style={{ color: "#1e3a6e", fontWeight: 700 }}>
                     {Math.round((b.commissionRate || 0) * 100)} %
                   </td>
                   <td style={{ fontWeight: 800, color: "#10b981" }}>
-                    {fmtUSD(b.commissionAmount || 0)}
+                    {fmtResa(b, b.commissionAmount || 0)}
                   </td>
                   <td style={{ fontSize: "0.83rem" }}>
                     {b.paidAt ? new Date(b.paidAt).toLocaleDateString("fr-FR") : "—"}

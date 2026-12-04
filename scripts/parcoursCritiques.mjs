@@ -257,7 +257,7 @@ async function chauffeur(browser) {
   const fini = (await client(`/api/bookings/${booking._id}/detail`)).data.booking;
   if (fini?.status !== "completed") throw new Error(`statut final ${fini?.status}`);
   if (!(fini.commissionAmount > 0)) throw new Error("commission non calculée");
-  ok(`client : arrivée confirmée, mission clôturée → completed, commission ${fini.commissionAmount} USD (${Math.round(fini.commissionRate * 100)} %)`);
+  ok(`client : arrivée confirmée, mission clôturée → completed, commission ${fini.commissionAmount} ${fini.devise || "USD"} (${Math.round(fini.commissionRate * 100)} %)`);
 
   // 3. Embauche CDD depuis la page employeur.
   await pc.goto(`${BASE}/driver-employment/${chauffeurDoc._id}`, { waitUntil: "domcontentloaded", timeout: 60000 });

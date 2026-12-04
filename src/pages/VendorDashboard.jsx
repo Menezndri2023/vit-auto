@@ -348,7 +348,10 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
   const [reportBusy, setReportBusy] = useState(false);
   const [echeanceBusy, setEcheanceBusy] = useState(null);
   // Tous les hooks AVANT tout return conditionnel (règles des hooks React)
-  const { fmt: fmtXOF } = useCurrency();
+  // Montants de la commande dans SA devise (lot 3, 2026-12-03 : DH au Maroc) ;
+  // ancienne commande en USD : convertie à l'affichage comme avant.
+  const { fmtResa } = useCurrency();
+  const fmtXOF = (m) => fmtResa(order, m);
   const [cautionForm, setCautionForm] = useState({ retain: false, amount: "", reason: "" });
   const [cautionSubmitting, setCautionSubmitting] = useState(false);
   const [txForm, setTxForm] = useState({
@@ -1147,12 +1150,12 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                       </button>
                     </div>
                   ) : (
-                    <TxForm form={txForm} setForm={setTxForm} commRate={commRate} isVente={subType === "vente"}
+                    <TxForm devise={order?.devise} form={txForm} setForm={setTxForm} commRate={commRate} isVente={subType === "vente"}
                       onSubmit={() => {
                         if(!txForm.finalAmount||Number(txForm.finalAmount)<=0) return;
                         if(txForm.financing?.type!=="comptant" && (!txForm.financing?.mensualite||Number(txForm.financing.mensualite)<=0)) return;
                         onPartnerConfirm(order.id,{
-                          clientPresent:true,finalAmount:Number(txForm.finalAmount),paymentMethod:txForm.paymentMethod,comment:txForm.comment,
+                          clientPresent:true,finalAmount:Number(txForm.finalAmount),devise:order?.devise||"USD",paymentMethod:txForm.paymentMethod,comment:txForm.comment,
                           financing: subType==="vente" ? {
                             type: txForm.financing?.type||"comptant",
                             apportInitial: Number(txForm.financing?.apportInitial)||0,
@@ -1204,13 +1207,13 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               <div className={styles.sectionCardTitle}><Banknote size={16} aria-hidden="true" /> Enregistrement de la transaction</div>
               <p className={styles.decisionHelp}>Saisissez le montant exact encaissé auprès du client. La transaction sera soumise à validation.</p>
               {txError && <p className={styles.txError}>{txError}</p>}
-              <TxForm form={txForm} setForm={setTxForm} submitting={txSubmitting} commRate={commRate} isVente={subType === "vente"}
+              <TxForm devise={order?.devise} form={txForm} setForm={setTxForm} submitting={txSubmitting} commRate={commRate} isVente={subType === "vente"}
                 onSubmit={async () => {
                   if(!txForm.finalAmount||Number(txForm.finalAmount)<=0){setTxError("Saisissez un montant valide.");return;}
                   if(txForm.financing?.type!=="comptant" && (!txForm.financing?.mensualite||Number(txForm.financing.mensualite)<=0)){setTxError("Saisissez une mensualité valide pour ce financement.");return;}
                   setTxError(""); setTxSubmitting(true);
                   await onRecordTransaction(order.id,{
-                    finalAmount:Number(txForm.finalAmount),paymentMethod:txForm.paymentMethod,comment:txForm.comment,
+                    finalAmount:Number(txForm.finalAmount),devise:order?.devise||"USD",paymentMethod:txForm.paymentMethod,comment:txForm.comment,
                     financing: subType==="vente" ? {
                       type: txForm.financing?.type||"comptant",
                       apportInitial: Number(txForm.financing?.apportInitial)||0,
@@ -1359,6 +1362,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                         setCautionSubmitting(true);
                         await onClaimCaution(order.id, {
                           amountClaimed: cautionForm.retain ? Number(cautionForm.amount) : 0,
+                          devise: order?.devise || "USD", // montant tapé dans l'unité de la caution affichée
                           reason: cautionForm.retain ? cautionForm.reason.trim() : undefined,
                         });
                         setCautionSubmitting(false);
@@ -1434,20 +1438,31 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
 }
 
 /* ── Formulaire de transaction réutilisable ──────────────────────────────── */
-function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", submitting = false, commRate = 0.15, isVente = false }) {
-  // Saisie et aperçu en dirhams (2026-12-02) ; le formulaire garde l'USD envoyé au serveur.
-  const { fmt } = useCurrency();
+function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", submitting = false, commRate = 0.15, isVente = false, devise = "USD" }) {
+  // Commande tenue dans sa devise (lot 3, 2026-12-03 : DH au Maroc) : saisie
+  // directe dans cette devise, envoyée telle quelle avec `devise`. Ancienne
+  // commande en USD : saisie en dirhams convertie en USD (ChampMontant), comme avant.
+  const { fmt, fmtResa, symboleDe } = useCurrency();
+  const enDevise = !!devise && String(devise).toUpperCase() !== "USD";
+  const resa = { devise };
+  const fmtTx = (m) => fmtResa(resa, m);
+  const zeroDecimale = ["MAD", "XOF", "XAF", "GNF", "KES"].includes(String(devise).toUpperCase());
+  const arrondiTx = (n) => zeroDecimale ? Math.round(n) : Math.round(n * 100) / 100;
   const amt    = Number(form.finalAmount) || 0;
-  const comm   = Math.round(amt * commRate * 100) / 100;
-  const netPay = Math.max(Math.round((amt - comm - SERVICE_FEE) * 100) / 100, 0);
+  const comm   = arrondiTx(amt * commRate);
+  const netPay = Math.max(arrondiTx(amt - comm - SERVICE_FEE), 0);
+  const symbole = enDevise ? symboleDe(devise) : <SymboleDevise />;
+  const Champ = ({ valeur, onChange, placeholder }) => enDevise
+    ? <input type="number" inputMode="decimal" min="0" step="any" className={styles.txInput} placeholder={placeholder}
+        value={valeur ?? ""} onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))} />
+    : <ChampMontant className={styles.txInput} placeholder={placeholder} valeurUSD={valeur} onChangeUSD={onChange} />;
   const financing = form.financing || { type: "comptant" };
   const setFinancing = (patch) => setForm((p) => ({ ...p, financing: { ...(p.financing || {}), ...patch } }));
   return (
     <div className={styles.txForm}>
       <div className={styles.txRow}>
-        <label className={styles.txLabel}>Montant encaissé (<SymboleDevise />) *</label>
-        <ChampMontant className={styles.txInput} placeholder="Ex : 12000"
-          valeurUSD={form.finalAmount} onChangeUSD={(v) => setForm((p) => ({ ...p, finalAmount: v }))} />
+        <label className={styles.txLabel}>Montant encaissé ({symbole}) *</label>
+        {Champ({ placeholder: "Ex : 12000", valeur: form.finalAmount, onChange: (v) => setForm((p) => ({ ...p, finalAmount: v })) })}
       </div>
       <div className={styles.txRow}>
         <label className={styles.txLabel}>Mode de paiement *</label>
@@ -1478,9 +1493,8 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
                 Conditions négociées sur place — le montant encaissé ci-dessus correspond à l'apport initial.
               </p>
               <div className={styles.txRow}>
-                <label className={styles.txLabel}>Mensualité (<SymboleDevise />) *</label>
-                <ChampMontant className={styles.txInput} placeholder="Ex : 3500"
-                  valeurUSD={financing.mensualite} onChangeUSD={(v) => setFinancing({ mensualite: v })} />
+                <label className={styles.txLabel}>Mensualité ({symbole}) *</label>
+                {Champ({ placeholder: "Ex : 3500", valeur: financing.mensualite, onChange: (v) => setFinancing({ mensualite: v }) })}
               </div>
               <div className={styles.txRow}>
                 <label className={styles.txLabel}>Durée (mois)</label>
@@ -1505,10 +1519,10 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
       </div>
       {amt > 0 && (
         <div className={styles.txPreview}>
-          <div className={styles.txPreviewRow}><span>Montant encaissé</span><strong>{fmt(amt)}</strong></div>
-          <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Commission VIT AUTO ({Math.round(commRate * 100)}%)</span><strong>− {fmt(comm)}</strong></div>
+          <div className={styles.txPreviewRow}><span>Montant encaissé</span><strong>{fmtTx(amt)}</strong></div>
+          <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Commission VIT AUTO ({Math.round(commRate * 100)}%)</span><strong>− {fmtTx(comm)}</strong></div>
           {SERVICE_FEE > 0 && <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Frais de service</span><strong>− {fmt(SERVICE_FEE)}</strong></div>}
-          <div className={styles.txPreviewNet}><span>Votre net</span><strong>{fmt(netPay)}</strong></div>
+          <div className={styles.txPreviewNet}><span>Votre net</span><strong>{fmtTx(netPay)}</strong></div>
         </div>
       )}
       <div className={styles.txActions}>
@@ -1533,7 +1547,7 @@ export default function VendorDashboard() {
   // saisonniers, journal du véhicule).
   const outils = useOutils();
   const { openOrCreateChat } = useChat();
-  const { COUNTRIES_CONFIG, fmt: fmtXOF, CURRENCIES, rateFromUSD, formatLiteral, deviseSaisie, symboleDe } = useCurrency();
+  const { COUNTRIES_CONFIG, fmt: fmtXOF, fmtResa, fmtParDevise, CURRENCIES, rateFromUSD, formatLiteral, deviseSaisie, symboleDe } = useCurrency();
   // Le partenaire voit SON prix, tel qu'il l'a saisi (65 € — pas « 704 DH »
   // converti dans la devise du visiteur) ; repli sur la devise épinglée de
   // l'annonce, puis sur la devise d'affichage (audit mobile 2026-09-16).
@@ -1562,6 +1576,7 @@ export default function VendorDashboard() {
   // sans distinguer ce qui est dû de ce qui a déjà été versé (voir
   // server/utils/commissionLedger.js).
   const [payoutTotals,   setPayoutTotals]   = useState(null);
+  const [payoutDevise,   setPayoutDevise]   = useState("USD"); // devise des totaux du registre (lot 3)
   const [payoutEntries,  setPayoutEntries]  = useState([]);
   // Commissions DUES par le partenaire à VIT AUTO (lignes « platform_fee » du
   // registre) — jamais additionnées aux reversements à recevoir.
@@ -2293,17 +2308,25 @@ export default function VendorDashboard() {
     const active     = allOrders.filter((b) => ["confirmed","preparing","ready","in_progress","client_arrived","client_absent"].includes(b.status));
     const waiting    = allOrders.filter((b) => b.status === "waiting_client_validation");
 
-    let revenue, netRevenue;
+    // Zéro conversion (lot 3b-2) : revenus dans la devise PRINCIPALE des
+    // commandes (celle du serveur, sinon la plus fréquente), jamais un total
+    // mélangé ; les autres devises restent dans partnerStats.parDevise.
+    let revenue, netRevenue, devise;
     if (partnerStats) {
       revenue    = partnerStats.totalRevenue;
       netRevenue = partnerStats.totalPayout;
+      devise     = partnerStats.devise || "USD";
     } else {
-      revenue    = completed.reduce((s, b) => s + (b.transaction?.finalAmount || b.montantTotal || 0), 0);
-      const commission = completed.reduce((s, b) => s + (b.commissionAmount || Math.round((b.montantTotal || 0) * 0.15)), 0);
-      netRevenue = Math.max(revenue - commission - completed.length * SERVICE_FEE, 0);
+      const comptes = {};
+      for (const b of completed) comptes[b.devise || "USD"] = (comptes[b.devise || "USD"] || 0) + 1;
+      devise = Object.entries(comptes).sort((a, b) => b[1] - a[1])[0]?.[0] || "USD";
+      const memes = completed.filter((b) => (b.devise || "USD") === devise);
+      revenue    = memes.reduce((s, b) => s + (b.transaction?.finalAmount || b.montantTotal || 0), 0);
+      const commission = memes.reduce((s, b) => s + (b.commissionAmount || Math.round((b.montantTotal || 0) * 0.15)), 0);
+      netRevenue = Math.max(revenue - commission - memes.length * SERVICE_FEE, 0);
     }
 
-    return { totalVehicles: myVehicles.length, approved: myVehicles.filter((v) => v.status === "approved").length, totalOrders: allOrders.length, pending: pending.length, active: active.length, waiting: waiting.length, completed: completed.length, revenue, netRevenue };
+    return { totalVehicles: myVehicles.length, approved: myVehicles.filter((v) => v.status === "approved").length, totalOrders: allOrders.length, pending: pending.length, active: active.length, waiting: waiting.length, completed: completed.length, revenue, netRevenue, devise };
   }, [allOrders, myVehicles, partnerStats]);
 
   // Un particulier vendant 1-2 véhicules personnels n'a aucun usage des outils
@@ -3058,12 +3081,12 @@ export default function VendorDashboard() {
       const d = await r.json();
       if (r.ok) {
         if (!payload.clientPresent) toastError("Absence enregistrée.");
-        else toastSuccess(`Transaction enregistrée — ${fmtXOF(Number(payload.finalAmount))}. Attente validation client.`);
+        else toastSuccess(`Transaction enregistrée — ${fmtResa({ devise: payload.devise }, Number(payload.finalAmount))}. Attente validation client.`);
         setGererModalId(null);
         setTimeout(() => { refreshOrders(); loadTransactions(); }, 800);
       } else toastError(d.message || "Erreur.");
     } catch { toastError("Erreur réseau."); }
-  }, [token, toastSuccess, toastError, refreshOrders, loadTransactions, fmtXOF]);
+  }, [token, toastSuccess, toastError, refreshOrders, loadTransactions, fmtResa]);
 
   const loadInvoices = useCallback(async () => {
     if (!token) return;
@@ -3088,7 +3111,7 @@ export default function VendorDashboard() {
     setPayoutLoading(true);
     try {
       const r = await fetch("/api/commission-ledger/mine", { headers: { Authorization: `Bearer ${token}` } });
-      if (r.ok) { const d = await r.json(); setPayoutTotals(d.totals || null); setCreanceTotals(d.creances || null); setPayoutEntries(d.entries || []); }
+      if (r.ok) { const d = await r.json(); setPayoutTotals(d.totals || null); setPayoutDevise(d.devise || "USD"); setCreanceTotals(d.creances || null); setPayoutEntries(d.entries || []); }
     } catch { /* ignore */ }
     setPayoutLoading(false);
   }, [token]);
@@ -3576,7 +3599,7 @@ export default function VendorDashboard() {
             <div className={styles.kpiCard} style={{ borderTopColor: "#059669" }}>
               <div className={styles.kpiIcon} style={{ background: "#d1fae5", color: "#059669" }}><Banknote size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
-                <div className={styles.kpiValue} style={{ color: "#059669", fontSize: "1.1rem" }}>{fmtXOF(stats.netRevenue)}</div>
+                <div className={styles.kpiValue} style={{ color: "#059669", fontSize: "1.1rem" }}>{fmtResa(stats, stats.netRevenue)}</div>
                 <div className={styles.kpiLabel}>Revenus nets</div>
               </div>
             </div>
@@ -3636,7 +3659,7 @@ export default function VendorDashboard() {
                     const maxRev = Math.max(...analytics.monthlyRevenue.map((m) => m.revenue), 1);
                     return analytics.monthlyRevenue.map((m) => (
                       <div key={m.month} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                        <span style={{ fontSize: ".7rem", color: "#64748b", fontWeight: 700 }}>{fmtXOF(m.revenue)}</span>
+                        <span style={{ fontSize: ".7rem", color: "#64748b", fontWeight: 700 }}>{fmtResa({ devise: m.devise || analytics.devise }, m.revenue)}</span>
                         <div style={{ width: "100%", height: Math.max(4, Math.round((m.revenue / maxRev) * 70)), background: "linear-gradient(180deg,#1e3a6e,#0f1b3f)", borderRadius: "6px 6px 0 0" }} />
                         <span style={{ fontSize: ".68rem", color: "#94a3b8" }}>{m.month.slice(5)}/{m.month.slice(2, 4)}</span>
                       </div>
@@ -3652,7 +3675,7 @@ export default function VendorDashboard() {
                     {analytics.topVehicles.map((v, i) => (
                       <div key={v.vehicleId} style={{ display: "flex", justifyContent: "space-between", fontSize: ".82rem", padding: "5px 0", borderBottom: i < analytics.topVehicles.length - 1 ? "1px solid #f1f5f9" : "none" }}>
                         <span>{v.title}</span>
-                        <strong>{fmtXOF(v.revenue)} <span style={{ color: "#94a3b8", fontWeight: 500 }}>({v.count} location{v.count > 1 ? "s" : ""})</span></strong>
+                        <strong>{fmtResa({ devise: v.devise || analytics.devise }, v.revenue)} <span style={{ color: "#94a3b8", fontWeight: 500 }}>({v.count} location{v.count > 1 ? "s" : ""})</span></strong>
                       </div>
                     ))}
                   </div>
@@ -3820,11 +3843,11 @@ export default function VendorDashboard() {
                           {order.chauffeur?.lieuDepart && <div className={styles.orderDetailItem}><span><Rocket size={16} aria-hidden="true" /></span><span>{order.chauffeur.lieuDepart} → {order.chauffeur?.destination||"?"}</span></div>}
                         </>}
                         {subT==="piece" && <>
-                          <div className={styles.orderDetailItem}><span><Wrench size={16} aria-hidden="true" /></span><span>{order.piece?.quantity||1} × {fmtXOF(order.piece?.unitPriceUSD||0)} · {order.piece?.saleMode==="import" ? "importation" : "en stock"}</span></div>
+                          <div className={styles.orderDetailItem}><span><Wrench size={16} aria-hidden="true" /></span><span>{order.piece?.quantity||1} × {fmtResa(order, order.piece?.unitPriceUSD||0)} · {order.piece?.saleMode==="import" ? "importation" : "en stock"}</span></div>
                           <div className={styles.orderDetailItem}><span><Truck size={16} aria-hidden="true" /></span><span>{order.piece?.delivery?.ville} ({order.piece?.delivery?.country}){order.piece?.tracking?.trackingNumber ? ` · suivi ${order.piece.tracking.trackingNumber}` : ""}</span></div>
                         </>}
                         {subT==="leasing" && <>
-                          <div className={styles.orderDetailItem}><span><Banknote size={16} aria-hidden="true" /></span><span>Apport : {fmtXOF(order.leasing?.apportInitial||0)} · {order.leasing?.duree||"?"}mois</span></div>
+                          <div className={styles.orderDetailItem}><span><Banknote size={16} aria-hidden="true" /></span><span>Apport : {fmtResa(order, order.leasing?.apportInitial||0)} · {order.leasing?.duree||"?"}mois</span></div>
                         </>}
                         {subT==="import_export" && (
                           <div className={styles.orderDetailItem}><span><Globe size={16} aria-hidden="true" /></span><span>Import/Export · {fmtDate(order.createdAt)}</span></div>
@@ -3836,11 +3859,11 @@ export default function VendorDashboard() {
                       <div className={styles.orderCardFinance}>
                         <div className={styles.orderFinItem}>
                           <span>Total client</span>
-                          <strong>{fmtXOF(order.montantTotal||order.total||0)}</strong>
+                          <strong>{fmtResa(order, order.montantTotal||order.total||0)}</strong>
                         </div>
                         <div className={styles.orderFinItem}>
                           <span>Votre net</span>
-                          <strong style={{ color:"#059669" }}>{fmtXOF(order.partnerPayout||Math.max((order.montantTotal||order.total||0)*(1-(activeCommRates[order.type]??0.15))-SERVICE_FEE,0))}</strong>
+                          <strong style={{ color:"#059669" }}>{fmtResa(order, order.partnerPayout||Math.max((order.montantTotal||order.total||0)*(1-(activeCommRates[order.type]??0.15))-SERVICE_FEE,0))}</strong>
                         </div>
                         <div className={styles.orderFinItem}>
                           <span>Paiement</span>
@@ -4425,7 +4448,7 @@ export default function VendorDashboard() {
                   </div>
                   <div style={{ textAlign: "right" }}>
                     <div style={{ fontSize: ".85rem", fontWeight: 800 }}>{c.totalBookings} commande{c.totalBookings > 1 ? "s" : ""}</div>
-                    <div style={{ fontSize: ".78rem", color: "#059669" }}>{fmtXOF(c.totalSpent)} de net cumulé</div>
+                    <div style={{ fontSize: ".78rem", color: "#059669" }}>{(c.depensesParDevise?.length ? fmtParDevise(c.depensesParDevise, (d) => d.montant) : fmtResa({ devise: c.devise || analytics.devise }, c.totalSpent))} de net cumulé</div>
                     <div style={{ fontSize: ".72rem", color: "#94a3b8" }}>Dernière : {new Date(c.lastBookingAt).toLocaleDateString("fr-FR")}</div>
                   </div>
                 </div>
@@ -4458,15 +4481,15 @@ export default function VendorDashboard() {
           <div className={styles.finSummary}>
             <div className={styles.finSummaryCard}>
               <span className={styles.finSummaryLabel}>Revenus bruts</span>
-              <span className={styles.finSummaryValue}>{fmtXOF(stats.revenue)}</span>
+              <span className={styles.finSummaryValue}>{fmtResa(stats, stats.revenue)}</span>
             </div>
             <div className={styles.finSummaryCard}>
               <span className={styles.finSummaryLabel}>Commissions VIT AUTO</span>
-              <span className={styles.finSummaryValue} style={{ color: "#dc2626" }}>{fmtXOF(stats.revenue - stats.netRevenue)}</span>
+              <span className={styles.finSummaryValue} style={{ color: "#dc2626" }}>{fmtResa(stats, stats.revenue - stats.netRevenue)}</span>
             </div>
             <div className={styles.finSummaryCard}>
               <span className={styles.finSummaryLabel}>Vos revenus nets</span>
-              <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{fmtXOF(stats.netRevenue)}</span>
+              <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{fmtResa(stats, stats.netRevenue)}</span>
             </div>
           </div>
 
@@ -4492,11 +4515,11 @@ export default function VendorDashboard() {
                 <div className={styles.finSummary}>
                   <div className={styles.finSummaryCard}>
                     <span className={styles.finSummaryLabel}>{bloc.attente}</span>
-                    <span className={styles.finSummaryValue} style={{ color: "#d97706" }}>{fmtXOF(aRegler)}</span>
+                    <span className={styles.finSummaryValue} style={{ color: "#d97706" }}>{fmtResa({ devise: payoutDevise }, aRegler)}</span>
                   </div>
                   <div className={styles.finSummaryCard}>
                     <span className={styles.finSummaryLabel}>{bloc.fait}</span>
-                    <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{fmtXOF(t.paid || 0)}</span>
+                    <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{fmtResa({ devise: payoutDevise }, t.paid || 0)}</span>
                   </div>
                 </div>
                 {!payoutLoading && lignes.length > 0 && (
@@ -4505,7 +4528,7 @@ export default function VendorDashboard() {
                       <div key={p._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: ".82rem", padding: "6px 10px", background: "#f8fafc", borderRadius: 8 }}>
                         <span style={{ color: "#64748b" }}>{p.notes || p.transactionId} · {fmtDate(p.createdAt)}</span>
                         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <strong>{fmtXOF(p.commissionAmount)}</strong>
+                          <strong>{fmtResa({ devise: p.currency }, p.commissionAmount)}</strong>
                           <span style={{ fontSize: ".72rem", fontWeight: 700, color: p.status === "paid" ? "#059669" : "#d97706" }}>
                             {p.status === "paid" ? bloc.ligneFaite : bloc.ligneAttente}
                           </span>
@@ -4563,9 +4586,9 @@ export default function VendorDashboard() {
                         <span className={styles.txStatus} style={{ background: bst.bg, color: bst.color }}>{bst.label}</span>
                       </div>
                       <div className={styles.txBreakdown}>
-                        <div className={styles.txBRow}><span>Encaissé</span><strong>{fmtXOF(amt)}</strong></div>
-                        <div className={styles.txBRow} style={{ color: "#dc2626" }}><span>Commission ({Math.round((tx.commissionRate || 0.15) * 100)}%)</span><strong>− {fmtXOF(comm)}</strong></div>
-                        <div className={styles.txBNet}><span>Net partenaire</span><strong>{fmtXOF(net)}</strong></div>
+                        <div className={styles.txBRow}><span>Encaissé</span><strong>{fmtResa(tx, amt)}</strong></div>
+                        <div className={styles.txBRow} style={{ color: "#dc2626" }}><span>Commission ({Math.round((tx.commissionRate || 0.15) * 100)}%)</span><strong>− {fmtResa(tx, comm)}</strong></div>
+                        <div className={styles.txBNet}><span>Net partenaire</span><strong>{fmtResa(tx, net)}</strong></div>
                       </div>
                       <div className={styles.txMeta}>
                         <span>{PAY_LABELS[tx.transaction?.paymentMethod] || "—"}</span>
@@ -4617,16 +4640,16 @@ export default function VendorDashboard() {
                       </div>
                       <div className={styles.invoiceTotalRow}>
                         <span>Total commissions dues</span>
-                        <strong>{fmtXOF(inv.totalCommission || 0)}</strong>
+                        <strong>{fmtResa(inv, inv.totalCommission || 0)}</strong>
                       </div>
                       {(inv.lines || []).map((l, i) => (
                         <div key={i} className={styles.invoiceLineRow}>
                           <span>{l.bookingRef} ({l.serviceType})</span>
-                          <span style={{ color: "#dc2626" }}>{fmtXOF(l.commissionAmount || 0)}</span>
+                          <span style={{ color: "#dc2626" }}>{fmtResa({ devise: l.devise || inv.devise }, l.commissionAmount || 0)}</span>
                         </div>
                       ))}
                       {inv.montantRegle > 0 && inv.status !== "paid" && (
-                        <div className={styles.invoiceLineRow}><span>Déjà réglé (confirmé)</span><span>{fmtXOF(inv.montantRegle)}</span></div>
+                        <div className={styles.invoiceLineRow}><span>Déjà réglé (confirmé)</span><span>{fmtResa(inv, inv.montantRegle)}</span></div>
                       )}
                       {inv.dueDate && !["paid", "cancelled"].includes(inv.status) && (
                         <div className={styles.invoiceDue}>Échéance : {fmtDate(inv.dueDate)}</div>
@@ -4662,11 +4685,11 @@ export default function VendorDashboard() {
                     </div>
                     <div className={styles.invoiceLineRow}>
                       <span>Réglé par le client (à vous, directement)</span>
-                      <span>{fmtXOF(inv.grossAmount || 0)}</span>
+                      <span>{fmtResa({ devise: inv.currency }, inv.grossAmount || 0)}</span>
                     </div>
                     <div className={styles.invoiceTotalRow}>
                       <span>Commission due à VIT AUTO ({Math.round((inv.commissionRate || 0) * 100)} %)</span>
-                      <strong>{fmtXOF(inv.commissionAmount || 0)}</strong>
+                      <strong>{fmtResa({ devise: inv.currency }, inv.commissionAmount || 0)}</strong>
                     </div>
                     <div className={styles.invoiceDue}>Terminée le {fmtDate(inv.serviceCompletedAt)}</div>
                     <button type="button" onClick={() => downloadAuthPdf(`/api/service-invoices/${inv._id}/pdf`, `recapitulatif-${inv.reference || inv._id}.pdf`)}
@@ -4696,7 +4719,7 @@ export default function VendorDashboard() {
                       <div className={styles.invoiceCardHeader}>
                         <div>
                           <div className={styles.invoiceRef}>{ct.booking?.reference || ct.booking?._id}</div>
-                          <div className={styles.invoicePeriod}>{ct.type} — {fmtXOF(ct.booking?.montantTotal || 0)}</div>
+                          <div className={styles.invoicePeriod}>{ct.type} — {fmtResa(ct.booking, ct.booking?.montantTotal || 0)}</div>
                         </div>
                         <span className={styles.invoiceStatusBadge} style={{ background: cs.bg, color: cs.c }}>{cs.l}</span>
                       </div>
@@ -4859,7 +4882,7 @@ export default function VendorDashboard() {
                     <div style={{ display:"flex", gap:16, flexWrap:"wrap", fontSize:"0.84rem", color:"#475569", marginBottom:12 }}>
                       {b.startDate && <span><CalendarDays size={16} aria-hidden="true" /> {fmtDate(b.startDate)} → {fmtDate(b.endDate)}</span>}
                       {b.days > 0   && <span><Timer size={14} aria-hidden="true" /> {b.days} jour{b.days > 1 ? "s" : ""}</span>}
-                      {b.montantTotal > 0 && <span style={{ fontWeight:700, color:"#0f1b3f" }}><Banknote size={16} aria-hidden="true" /> {Number(b.montantTotal).toLocaleString("fr-FR")} {b.devise}</span>}
+                      {b.montantTotal > 0 && <span style={{ fontWeight:700, color:"#0f1b3f" }}><Banknote size={16} aria-hidden="true" /> {fmtResa(b, b.montantTotal)}</span>}
                     </div>
 
                     {/* Bloc validation si en attente */}
@@ -4867,7 +4890,7 @@ export default function VendorDashboard() {
                       <div style={{ background:"#fef3c7", border:"1.5px solid #f59e0b", borderRadius:10, padding:"14px 16px", marginBottom:12 }}>
                         <p style={{ margin:"0 0 8px", fontWeight:800, color:"#92400e" }}><Hand size={16} aria-hidden="true" /> Validation de transaction requise</p>
                         <div style={{ display:"flex", gap:20, flexWrap:"wrap", fontSize:"0.86rem", color:"#78350f", marginBottom:12 }}>
-                          <span>Montant : <strong>{fmtXOF(Number(b.transaction.finalAmount))}</strong></span>
+                          <span>Montant : <strong>{fmtResa(b, Number(b.transaction.finalAmount))}</strong></span>
                           <span>Mode : <strong>{b.transaction.paymentMethod === "cash" ? "Espèces" : b.transaction.paymentMethod}</strong></span>
                           {b.transaction.comment && <span>Note : <em>{b.transaction.comment}</em></span>}
                         </div>
