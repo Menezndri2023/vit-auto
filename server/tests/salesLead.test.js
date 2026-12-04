@@ -86,8 +86,10 @@ describe("Demande d'essai — création, qualification, transmission", () => {
   });
 
   it("transmission directe (défaut, 2026-09-14) : un niveau 2 ou 3 part chez le vendeur à l'instant, les admins informés", async () => {
+    // Aucun seuil de prix (exploitant, 2026-12-04) : le niveau 2 vient d'un
+    // critère du client (financement demandé), jamais du prix de l'annonce.
     const { partner, vehicle, admin } = await setup({ price: 20000 });
-    const r = await createViaController(vehicle);
+    const r = await createViaController(vehicle, { financing: true });
     const lead = await SalesLead.findOne({ reference: r.body.lead.reference });
     expect(lead.qualification.level).toBe(2);
     expect(lead.status).toBe("SENT_TO_PARTNER");
@@ -100,7 +102,7 @@ describe("Demande d'essai — création, qualification, transmission", () => {
     expect(info.titre).toMatch(/transmis au vendeur/);
 
     const { vehicle: luxe } = await setup({ price: 60000 });
-    const r3 = await createViaController(luxe, { phone: "+2250700000078" });
+    const r3 = await createViaController(luxe, { phone: "+2250700000078" }, await createUser({ role: "partenaire", phone: "+2250700000079" }));
     const lead3 = await SalesLead.findOne({ reference: r3.body.lead.reference });
     expect(lead3.qualification.level).toBe(3);
     expect(lead3.status).toBe("SENT_TO_PARTNER");
@@ -109,7 +111,7 @@ describe("Demande d'essai — création, qualification, transmission", () => {
   it("directTransmission désactivée : qualifie en niveau 2 sans transmettre, puis l'admin transmet ; niveau 3 pour forte valeur", async () => {
     await PricingConfig.updateOne({ key: "global" }, { $set: { key: "global", "salesLead.directTransmission": false } }, { upsert: true });
     const { partner, vehicle, admin } = await setup({ price: 20000 });
-    const r = await createViaController(vehicle);
+    const r = await createViaController(vehicle, { financing: true });
     let lead = await SalesLead.findOne({ reference: r.body.lead.reference });
     expect(lead.qualification.level).toBe(2);
     expect(lead.status).toBe("QUALIFYING");
@@ -129,17 +131,20 @@ describe("Demande d'essai — création, qualification, transmission", () => {
     expect(lead.qualification.qualifiedBy.toString()).toBe(admin._id.toString());
 
     const { vehicle: luxe } = await setup({ price: 60000 });
-    const r3 = await createViaController(luxe, { phone: "+2250700000077" });
+    // Aucun seuil de prix (exploitant, 2026-12-04) : une annonce chère ne
+    // change rien au niveau ; un acheteur professionnel, si.
+    const r3 = await createViaController(luxe, { phone: "+2250700000077" }, await createUser({ role: "partenaire", phone: "+2250700000078" }));
     const lead3 = await SalesLead.findOne({ reference: r3.body.lead.reference });
     expect(lead3.qualification.level).toBe(3);
-    expect(lead3.qualification.reasons).toContain("high_value");
+    expect(lead3.qualification.reasons).toContain("professional");
+    expect(lead3.qualification.reasons).not.toContain("high_value");
     expect(lead3.qualification.autoSendAt).toBeNull();
   });
 
   it("le planificateur transmet un niveau 2 oublié par l'admin après le délai (directTransmission désactivée)", async () => {
     await PricingConfig.updateOne({ key: "global" }, { $set: { key: "global", "salesLead.directTransmission": false } }, { upsert: true });
     const { vehicle } = await setup({ price: 20000 });
-    const r = await createViaController(vehicle);
+    const r = await createViaController(vehicle, { financing: true });
     await SalesLead.updateOne({ reference: r.body.lead.reference }, { $set: { "qualification.autoSendAt": new Date(Date.now() - 1000) } });
     const stats = await runSalesLeadScheduler();
     expect(stats.autoSent).toBe(1);
@@ -314,13 +319,14 @@ describe("Demande d'essai — après l'essai, opportunité, vente et commission"
     await c.partnerDeclareSale(m.req, m.res);
     expect(m.res.statusCode).toBe(200);
     expect(m.res.body.lead.status).toBe("SALE_PENDING");
-    expect(m.res.body.lead.sale.finalPriceUSD).toBe(10000);
+    // Lot 4b : prix final et commission dans la devise de la vente, sans conversion.
+    expect(m.res.body.lead.sale).toMatchObject({ finalPrice: 6_000_000, currency: "XOF" });
     expect(m.res.body.lead.commission.rate).toBe(0.02);
-    expect(m.res.body.lead.commission.amountUSD).toBe(200);
+    expect(m.res.body.lead.commission).toMatchObject({ amount: 120_000, devise: "XOF" });
     expect(m.res.body.lead.commission.dueWithinAttribution).toBe(true);
     const ledger = await CommissionLedger.findOne({ transactionId: id, transactionType: "sale" });
     expect(ledger.status).toBe("pending");
-    expect(ledger.commissionAmount).toBe(200);
+    expect(ledger).toMatchObject({ commissionAmount: 120_000, grossAmount: 6_000_000, currency: "XOF" });
     expect(ledger.commissionRate).toBe(2);
 
     // Rejouer la déclaration ne crée pas de seconde ligne.
@@ -342,9 +348,9 @@ describe("Demande d'essai — après l'essai, opportunité, vente et commission"
     await c.getPartnerStats(m.req, m.res);
     expect(m.res.body.stats.sales).toBe(1);
     expect(m.res.body.stats.conversionRate).toBe(100);
-    // La seconde déclaration (6 100 000 XOF ≈ 10 166,67 USD × 2 %) a remplacé la première.
-    expect(m.res.body.stats.commissionUSD).toBeCloseTo(203.33, 1);
-    expect(m.res.body.stats.revenueUSD).toBeCloseTo(10166.67, 1);
+    // La seconde déclaration (6 100 000 FCFA × 2 %) a remplacé la première ;
+    // statistiques dans la devise de la vente, jamais converties.
+    expect(m.res.body.stats).toMatchObject({ devise: "XOF", revenue: 6_100_000, commission: 122_000 });
   });
 
   it("un Partenaire Fondateur actif paie la même grille que tous (2 %), jamais plus", async () => {
@@ -353,7 +359,7 @@ describe("Demande d'essai — après l'essai, opportunité, vente et commission"
     await c.partnerDeclareSale(m.req, m.res);
     expect(m.res.statusCode).toBe(200);
     expect(m.res.body.lead.commission.rate).toBe(0.02);
-    expect(m.res.body.lead.commission.amountUSD).toBe(200);
+    expect(m.res.body.lead.commission).toMatchObject({ amount: 200, devise: "USD" });
   });
 
   it("hors fenêtre d'attribution : déclaration acceptée mais commission nulle", async () => {
@@ -362,7 +368,7 @@ describe("Demande d'essai — après l'essai, opportunité, vente et commission"
     await c.partnerDeclareSale(m.req, m.res);
     expect(m.res.statusCode).toBe(200);
     expect(m.res.body.lead.commission.dueWithinAttribution).toBe(false);
-    expect(m.res.body.lead.commission.amountUSD).toBe(0);
+    expect(m.res.body.lead.commission.amount).toBe(0);
   });
 
   it("l'admin peut rejeter une déclaration (retour négociation, ledger annulé) et intervenir sur le statut", async () => {

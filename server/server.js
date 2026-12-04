@@ -860,6 +860,50 @@ async function runStartupMigrations() {
         if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — fiches concernées laissées en USD`);
       });
 
+      // Demandes de vente dans la devise de l'annonce (exploitant, 2026-12-03 :
+      // « zéro conversion » — lot 4b). Anciennes demandes : prix de l'annonce
+      // ramené dans sa devise (taux du jour, arrondi local) ; commission dans
+      // la devise de la vente déclarée (taux × prix final, exact) et sa ligne
+      // du registre alignée. Idempotent, retenté si un taux manque.
+      await runOnceMigration("demandes-vente-devise-2026-12-03", async () => {
+        const { default: SalesLead } = await import("./models/SalesLead.js");
+        const { default: CommissionLedger } = await import("./models/CommissionLedger.js");
+        const { arrondirLocal } = await import("./utils/montantLocal.js");
+        const { facteurEntre } = await import("./utils/prixAnnonce.js");
+        const sansTaux = new Set();
+        let converties = 0;
+        for await (const l of SalesLead.find({ $or: [
+          { "listingSnapshot.price": null, "listingSnapshot.priceUSD": { $ne: null } },
+          { "commission.amount": null, "commission.amountUSD": { $ne: null } },
+        ] }).lean().cursor()) {
+          try {
+            const set = {};
+            const snap = l.listingSnapshot || {};
+            if (snap.price == null && snap.priceUSD != null) {
+              const d = String(snap.currency || "USD").toUpperCase();
+              set["listingSnapshot.price"] = d === "USD" ? snap.priceUSD : arrondirLocal(snap.priceUSD * await facteurEntre("USD", d), d);
+              set["listingSnapshot.currency"] = d;
+            }
+            const c = l.commission || {};
+            if (c.amount == null && c.amountUSD != null) {
+              const dv = l.sale?.currency && l.sale?.finalPrice != null ? String(l.sale.currency).toUpperCase() : null;
+              set["commission.amount"] = dv ? (c.amountUSD > 0 ? arrondirLocal(l.sale.finalPrice * c.rate, dv) : 0) : c.amountUSD;
+              set["commission.devise"] = dv || "USD";
+              if (dv && c.ledgerId) {
+                await CommissionLedger.updateOne({ _id: c.ledgerId, currency: "USD" }, { $set: { grossAmount: l.sale.finalPrice, commissionAmount: set["commission.amount"], currency: dv } });
+              }
+            }
+            if (Object.keys(set).length) await SalesLead.updateOne({ _id: l._id }, { $set: set });
+            converties += 1;
+          } catch (err) {
+            if (err.code !== "TAUX_INDISPONIBLE") throw err;
+            sansTaux.add(err.devise);
+          }
+        }
+        logger.info(`[Migration] demandes de vente : ${converties} demande(s) dans la devise de l'annonce.`);
+        if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — demandes concernées laissées en USD`);
+      });
+
       // Pièces détachées dans la devise de leur pays (exploitant, 2026-12-03 :
       // « zéro conversion » — lot 4a) : prix, frais d'importation et
       // conditions de livraison. Montant exact saisi repris quand il est dans

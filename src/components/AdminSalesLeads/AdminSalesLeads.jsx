@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useCurrency } from "../../context/CurrencyContext";
-import ChampMontant from "../ChampMontant/ChampMontant";
 import { useToast } from "../../context/ToastContext";
 import {
   SALE_LEAD_LABELS, SALE_LEAD_COLORS, SLOT_LABELS, HISTORY_LABELS, fmtLeadDate, fmtResponseTime,
@@ -17,7 +16,16 @@ const LEVEL_LABELS = { 1: "Niv. 1 — standard", 2: "Niv. 2 — important", 3: "
 
 export default function AdminSalesLeads() {
   const { authFetch } = useAuth();
-  const { fmt } = useCurrency();
+  const { fmt, formatLiteral } = useCurrency();
+  // Montants des demandes dans leur devise (lot 4b) ; anciennes demandes en
+  // USD : ancien affichage converti.
+  const prixAnnonce = (snap) => (snap?.price != null ? formatLiteral(snap.price, snap.currency || "MAD") : snap?.priceUSD ? fmt(snap.priceUSD) : "—");
+  const montantsParDevise = (st, champ) => (st?.parDevise?.length
+    ? st.parDevise.map((d) => formatLiteral(d[champ] || 0, d.devise)).join(" · ")
+    : formatLiteral(0, "MAD"));
+  const commissionDe = (l) => (l.commission?.amount != null
+    ? formatLiteral(l.commission.amount, l.commission.devise || l.sale?.currency || "MAD")
+    : fmt(l.commission?.amountUSD || 0));
   const { success, error: toastError } = useToast();
   const [params, setParams] = useSearchParams();
   const [funnel, setFunnel] = useState(null);
@@ -107,8 +115,8 @@ export default function AdminSalesLeads() {
               ["Ventes à confirmer", funnel.pendingSales, funnel.pendingSales > 0],
               ["Taux de conversion", `${funnel.stats?.conversionRate ?? 0} %`],
               ["Réponse partenaire (moy.)", fmtResponseTime(funnel.stats?.avgResponseMs)],
-              ["CA généré", fmt(funnel.stats?.revenueUSD || 0)],
-              ["Commissions", fmt(funnel.stats?.commissionUSD || 0)],
+              ["CA généré", montantsParDevise(funnel.stats, "revenue")],
+              ["Commissions", montantsParDevise(funnel.stats, "commission")],
             ].map(([label, value, alert]) => (
               <div key={label} className={[styles.kpi, alert ? styles.kpiAlert : ""].join(" ")}><span className={styles.kpiValue}>{value}</span><span className={styles.kpiLabel}>{label}</span></div>
             ))}
@@ -129,9 +137,9 @@ export default function AdminSalesLeads() {
         <input placeholder="Ville" value={filters.city} onChange={setF("city")} />
         <input type="date" value={filters.from} onChange={setF("from")} title="Du" />
         <input type="date" value={filters.to} onChange={setF("to")} title="Au" />
-        {/* Saisis en dirhams, envoyés en USD (unité du prix stocké). */}
-        <ChampMontant devise="MAD" placeholder="Prix min (DH)" aria-label="Prix min (DH)" valeurUSD={filters.minPrice} onChangeUSD={(v) => setFilters((f) => ({ ...f, minPrice: v }))} />
-        <ChampMontant devise="MAD" placeholder="Prix max (DH)" aria-label="Prix max (DH)" valeurUSD={filters.maxPrice} onChangeUSD={(v) => setFilters((f) => ({ ...f, maxPrice: v }))} />
+        {/* Bornes en dirhams, comparées aux demandes en DH (lot 4b, aucune conversion). */}
+        <input type="number" min="0" placeholder="Prix min (DH)" aria-label="Prix min (DH)" value={filters.minPrice} onChange={setF("minPrice")} />
+        <input type="number" min="0" placeholder="Prix max (DH)" aria-label="Prix max (DH)" value={filters.maxPrice} onChange={setF("maxPrice")} />
       </div>
 
       <div className={styles.split}>
@@ -146,7 +154,7 @@ export default function AdminSalesLeads() {
                     <tr key={l._id} className={selectedId === l._id ? styles.rowOn : ""} onClick={() => openLead(l._id)}>
                       <td className={styles.mono}>{l.reference}</td>
                       <td>{l.client?.firstName} {l.client?.lastName}<br /><small>{l.client?.city || "—"}</small></td>
-                      <td>{l.listingSnapshot?.title}<br /><small>{l.listingSnapshot?.priceUSD ? fmt(l.listingSnapshot.priceUSD) : "—"}</small></td>
+                      <td>{l.listingSnapshot?.title}<br /><small>{prixAnnonce(l.listingSnapshot)}</small></td>
                       <td>{l.partner?.firstName} {l.partner?.lastName}</td>
                       <td><span className={[styles.level, l.qualification?.level === 3 ? styles.level3 : l.qualification?.level === 2 ? styles.level2 : ""].join(" ")}>{l.qualification?.level}</span></td>
                       <td><span className={styles.badge} style={{ background: b, color: f }}>{SALE_LEAD_LABELS[l.status]}</span></td>
@@ -173,14 +181,14 @@ export default function AdminSalesLeads() {
             <dl className={styles.dl}>
               <dt>Client</dt><dd>{detail.client?.firstName} {detail.client?.lastName} · <a href={`tel:${detail.client?.phone}`}>{detail.client?.phone}</a>{detail.client?.whatsapp && detail.client.whatsapp !== detail.client.phone ? ` · WA ${detail.client.whatsapp}` : ""}{detail.client?.email ? ` · ${detail.client.email}` : ""}<br /><small>{detail.client?.city || "—"} {detail.client?.country ? `(${detail.client.country})` : ""} · {detail.client?.userId ? "compte client" : "invité"}</small></dd>
               <dt>Partenaire</dt><dd>{detail.partner?.firstName} {detail.partner?.lastName}<br /><small>{detail.partner?.email} · {detail.partner?.phone || "—"}</small></dd>
-              <dt>Véhicule</dt><dd>{detail.listingSnapshot?.title} · {detail.listingSnapshot?.priceUSD ? fmt(detail.listingSnapshot.priceUSD) : "—"} · {detail.listingSnapshot?.ville || "—"}</dd>
+              <dt>Véhicule</dt><dd>{detail.listingSnapshot?.title} · {prixAnnonce(detail.listingSnapshot)} · {detail.listingSnapshot?.ville || "—"}</dd>
               <dt>Souhait</dt><dd>{detail.requested?.date ? `${fmtLeadDate(detail.requested.date)} — ${detail.requested.slot === "custom" ? detail.requested.customSlot : SLOT_LABELS[detail.requested.slot]}` : "Rappel"}{detail.requested?.message ? <><br /><small>« {detail.requested.message} »</small></> : null}</dd>
               {detail.qualification?.reasons?.length > 0 && <><dt>Signaux</dt><dd>{detail.qualification.reasons.join(", ")}</dd></>}
               {detail.appointment?.date && <><dt>Rendez-vous</dt><dd>{fmtLeadDate(detail.appointment.date)}{detail.appointment.time ? ` à ${detail.appointment.time}` : ""}{detail.appointment.address ? ` · ${detail.appointment.address}` : ""}</dd></>}
               {detail.sla?.responseTimeMs != null && <><dt>Réponse partenaire</dt><dd>{fmtResponseTime(detail.sla.responseTimeMs)}</dd></>}
               {detail.outcome?.testDrive || detail.outcome?.commercial ? <><dt>Résultat</dt><dd>{[detail.outcome.testDrive, detail.outcome.commercial].filter(Boolean).join(" · ")}{detail.outcome.note ? <><br /><small>{detail.outcome.note}</small></> : null}</dd></> : null}
               {detail.followUp?.response && <><dt>Suivi client</dt><dd>{detail.followUp.response}</dd></>}
-              {detail.sale?.finalPrice && <><dt>Vente</dt><dd>{detail.sale.finalPrice} {detail.sale.currency} (≈ {fmt(detail.sale.finalPriceUSD || 0)}) le {fmtLeadDate(detail.sale.soldAt)}<br /><small>Commission {Math.round((detail.commission?.rate || 0) * 10000) / 100} % = {fmt(detail.commission?.amountUSD || 0)} · {detail.commission?.dueWithinAttribution ? "dans la fenêtre d'attribution" : "HORS fenêtre d'attribution"}</small></dd></>}
+              {detail.sale?.finalPrice && <><dt>Vente</dt><dd>{detail.sale.currency ? formatLiteral(detail.sale.finalPrice, detail.sale.currency) : fmt(detail.sale.finalPriceUSD || 0)} le {fmtLeadDate(detail.sale.soldAt)}<br /><small>Commission {Math.round((detail.commission?.rate || 0) * 10000) / 100} % = {commissionDe(detail)} · {detail.commission?.dueWithinAttribution ? "dans la fenêtre d'attribution" : "HORS fenêtre d'attribution"}</small></dd></>}
               <dt>Attribution</dt><dd>{detail.attribution?.windowDays} jours · expire le {fmtLeadDate(detail.attribution?.expiresAt)}</dd>
               {detail.lostReason && <><dt>Perdu</dt><dd>{detail.lostReason}</dd></>}
               {detail.partnerNotes && <><dt>Note partenaire</dt><dd>{detail.partnerNotes}</dd></>}

@@ -83,6 +83,9 @@ Bloc `salesLead` (strict Mongoose : un champ non déclaré est perdu en silence)
 `attributionDays 90`, `responseSlaMinutes 120`,
 `reminderMinutes 120`, `escalationMinutes 360`, `adminInterventionMinutes 1440`,
 `highValueUSD 40000`, `mediumValueUSD 15000`, `contactDisclosureStage`.
+Depuis le 2026-12-04 (exploitant : « ne mets pas de seuils de vente »), le prix
+de l'annonce n'entre plus dans la qualification : `highValueUSD` et
+`mediumValueUSD` ne sont plus lus (retirés au lot 5).
 
 ### Modifié : `Notification.type` — valeur `sales_lead`.
 

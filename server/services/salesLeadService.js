@@ -12,7 +12,6 @@ import Vehicle from "../models/Vehicle.js";
 import CommissionLedger from "../models/CommissionLedger.js";
 import logger from "../utils/logger.js";
 import { getConfig, resolveCommissionRate } from "./pricingEngine.js";
-import { convertAmount } from "./currencyEngine.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { prochainNumero, formatReference } from "../utils/sequence.js";
 import {
@@ -21,7 +20,8 @@ import {
 import { notifyPartner, notifyClient, notifyAdminsLead } from "./salesLeadNotifier.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { formaterMontant, usdEnDevise } from "../utils/montantLocal.js";
-import { montantAnnonceEnUSD } from "../utils/prixAnnonce.js";
+import { deviseDesPrix } from "../utils/prixAnnonce.js";
+import { arrondirLocal } from "../utils/montantLocal.js";
 
 const SLOT_LABELS = { morning: "Matin", afternoon: "Après-midi", evening: "Soir", custom: "Créneau personnalisé" };
 const TEST_DRIVE_DURATION_MS = 60 * 60 * 1000;
@@ -149,11 +149,11 @@ function markPartnerResponded(lead) {
 
 // ── §2 Création + §3 qualification ─────────────────────────────────────────
 
+// Aucun seuil de prix (exploitant, 2026-12-04 : « ne mets pas de seuils de
+// vente ») : le prix de l'annonce n'entre plus dans la qualification ; seuls
+// les critères du client et de la demande comptent.
 export function qualify(lead, cfg) {
   const reasons = [];
-  const price = lead.listingSnapshot?.priceUSD || 0;
-  if (price >= cfg.highValueUSD)          reasons.push("high_value");
-  else if (price >= cfg.mediumValueUSD)   reasons.push("medium_value");
   if (lead.flags.multipleVehicles)        reasons.push("multiple_vehicles");
   if (lead.flags.international)           reasons.push("international");
   if (lead.flags.professional)            reasons.push("professional");
@@ -161,7 +161,7 @@ export function qualify(lead, cfg) {
   if (lead.flags.urgent)                  reasons.push("urgent");
 
   let level = 1;
-  if (reasons.some((r) => ["high_value", "multiple_vehicles", "international", "professional"].includes(r))) level = 3;
+  if (reasons.some((r) => ["multiple_vehicles", "international", "professional"].includes(r))) level = 3;
   else if (reasons.length) level = 2;
 
   lead.qualification.level = level;
@@ -242,10 +242,10 @@ export async function createLead({ vehicleId, user = null, body = {}, source = "
       marque:   vehicle.marque,
       modele:   vehicle.modele,
       annee:    vehicle.annee,
-      // Prix de l'annonce (dans sa devise depuis le 2026-12-03) ramené à
-      // l'unité des demandes de vente (USD jusqu'au lot 3).
-      priceUSD: (await montantAnnonceEnUSD(vehicle, vehicle.priceForSale).catch(() => null)) ?? null,
-      currency: vehicle.prixDevise || vehicle.priceEntryCurrency || vehicle.currency || "USD",
+      // Prix de vente de l'annonce dans SA devise (lot 4b, « zéro
+      // conversion ») — plus d'équivalent en dollars enregistré.
+      price:    vehicle.priceForSale ?? null,
+      currency: deviseDesPrix(vehicle),
       ville:    vehicle.ville,
       country:  vehicle.country,
       image:    vehicle.thumbnail || vehicle.images?.[0] || null,
@@ -635,26 +635,26 @@ export async function clientFollowUpResponse(lead, { response, actorId = null, s
 
 // ── §12–§14 Vente, commission, attribution ──────────────────────────────────
 
-export async function declareSale(lead, { actorId, source = "DASHBOARD", finalPrice, currency = "USD", soldAt = null, note = null } = {}) {
+export async function declareSale(lead, { actorId, source = "DASHBOARD", finalPrice, currency = null, soldAt = null, note = null } = {}) {
   const price = Number(finalPrice);
   if (!Number.isFinite(price) || price <= 0) throw new LeadError(400, "Prix de vente final invalide.");
-  const cur = String(currency || "USD").toUpperCase().slice(0, 3);
+  // Devise de la vente (lot 4b) : celle envoyée, sinon celle de l'annonce.
+  // Aucune conversion : prix final et commission restent dans cette devise.
+  const cur = String(currency || lead.listingSnapshot?.currency || "MAD").toUpperCase().slice(0, 3);
+  if (!/^[A-Z]{3}$/.test(cur)) throw new LeadError(400, `Devise ${cur} inconnue.`);
   const date = soldAt ? parseCalendarDate(soldAt) : new Date();
   if (!date || date > new Date(Date.now() + 86400000)) throw new LeadError(400, "Date de vente invalide.");
-
-  const priceUSD = await convertAmount(price, cur, "USD");
-  if (priceUSD == null) throw new LeadError(400, `Devise ${cur} inconnue.`);
 
   const within = !lead.attribution.expiresAt || date <= new Date(lead.attribution.expiresAt);
   // Ligne « vente » de la grille unique (2 %, fondateur = standard, voir
   // docs/commissions.md) ; taux × prix, sans minimum.
   const rate = await resolveCommissionRate("vente", lead.partner?._id || lead.partner);
-  const amountUSD = within ? Math.round(priceUSD * rate * 100) / 100 : 0;
+  const montantCommission = within ? arrondirLocal(price * rate, cur) : 0;
 
-  transition(lead, "SALE_PENDING", { actorType: "PARTNER", actorId, source, action: "sale_declared", metadata: { finalPrice: price, currency: cur, finalPriceUSD: priceUSD, soldAt: date } });
+  transition(lead, "SALE_PENDING", { actorType: "PARTNER", actorId, source, action: "sale_declared", metadata: { finalPrice: price, currency: cur, soldAt: date } });
   lead.sale.finalPrice    = price;
   lead.sale.currency      = cur;
-  lead.sale.finalPriceUSD = priceUSD;
+  lead.sale.finalPriceUSD = null;
   lead.sale.soldAt        = date;
   lead.sale.declaredAt    = new Date();
   lead.sale.declaredBy    = actorId;
@@ -664,10 +664,12 @@ export async function declareSale(lead, { actorId, source = "DASHBOARD", finalPr
   lead.outcome.commercial = "sold";
   if (note) lead.outcome.note = clean(note, 1000);
   lead.commission.rate                 = rate;
-  lead.commission.amountUSD            = amountUSD;
+  lead.commission.amount               = montantCommission;
+  lead.commission.devise               = cur;
+  lead.commission.amountUSD            = null;
   lead.commission.dueWithinAttribution = within;
   lead.commission.computedAt           = new Date();
-  logEvent(lead, "commission_computed", { actorType: "SYSTEM", source: "SYSTEM", metadata: { rate, amountUSD, dueWithinAttribution: within } });
+  logEvent(lead, "commission_computed", { actorType: "SYSTEM", source: "SYSTEM", metadata: { rate, amount: montantCommission, devise: cur, dueWithinAttribution: within } });
 
   // Ligne de commission (suivi dû / versé) — idempotente par lead.
   try {
@@ -675,8 +677,8 @@ export async function declareSale(lead, { actorId, source = "DASHBOARD", finalPr
       { transactionId: lead._id.toString(), transactionType: "sale" },
       {
         $set: {
-          partnerId: lead.partner, grossAmount: priceUSD, commissionRate: Math.round(rate * 10000) / 100,
-          commissionAmount: amountUSD, currency: "USD", type: "platform_fee", status: "pending",
+          partnerId: lead.partner, grossAmount: price, commissionRate: Math.round(rate * 10000) / 100,
+          commissionAmount: montantCommission, currency: cur, type: "platform_fee", status: "pending",
           notes: `Lead ${lead.reference} — ${lead.listingSnapshot.title}${within ? "" : " — hors fenêtre d'attribution"}`,
         },
         $setOnInsert: { transactionId: lead._id.toString(), transactionType: "sale" },
@@ -690,7 +692,7 @@ export async function declareSale(lead, { actorId, source = "DASHBOARD", finalPr
   await lead.save();
 
   await notifyAdminsLead(lead, "💰 Vente déclarée — à confirmer",
-    `${lead.reference} — ${lead.listingSnapshot.title} vendu ${price} ${cur} (≈ ${priceUSD} USD). Commission ${within ? `${amountUSD} USD (${rate * 100} %)` : "hors fenêtre d'attribution"}.`);
+    `${lead.reference} — ${lead.listingSnapshot.title} vendu ${formaterMontant(price, cur)}. Commission ${within ? `${formaterMontant(montantCommission, cur)} (${Math.round(rate * 10000) / 100} %)` : "hors fenêtre d'attribution"}.`);
   return lead;
 }
 
@@ -734,12 +736,14 @@ export async function confirmSale(lead, { actorId, source = "DASHBOARD" } = {}) 
   } catch (err) {
     logger.warn("confirmSale — autres demandes (non bloquant) :", err.message);
   }
-  // Commission écrite dans la devise de la vente déclarée (03/12) : taux ×
-  // prix final, sans conversion ; USD interne converti s'il manque le prix.
-  const commission = !lead.commission?.amountUSD ? formaterMontant(0, lead.sale?.currency || "MAD")
-    : lead.sale?.finalPrice != null && lead.sale?.currency
-      ? formaterMontant(lead.sale.finalPrice * lead.commission.rate, lead.sale.currency)
-      : await usdEnDevise(lead.commission.amountUSD, "MAD");
+  // Commission dans la devise de la vente déclarée (lot 4b) ; ancienne
+  // demande : taux × prix final, sinon l'ancien montant USD converti.
+  const commission = lead.commission?.amount != null
+    ? formaterMontant(lead.commission.amount, lead.commission.devise || lead.sale?.currency || "MAD")
+    : !lead.commission?.amountUSD ? formaterMontant(0, lead.sale?.currency || "MAD")
+      : lead.sale?.finalPrice != null && lead.sale?.currency
+        ? formaterMontant(lead.sale.finalPrice * lead.commission.rate, lead.sale.currency)
+        : await usdEnDevise(lead.commission.amountUSD, "MAD");
   await notifyPartner(lead, {
     titre:   "🎉 Vente confirmée",
     message: `${lead.reference} — ${lead.listingSnapshot.title} : vente confirmée par VIT AUTO. Commission : ${commission} (${Math.round(lead.commission.rate * 10000) / 100} % du prix final).`,
@@ -755,6 +759,8 @@ export async function rejectSale(lead, { actorId, source = "DASHBOARD", reason =
   transition(lead, "NEGOTIATION", { actorType: "ADMIN", actorId, source, action: "sale_rejected", metadata: { reason } });
   lead.sale.rejectReason = clean(reason, 300);
   lead.commission.rate                 = null;
+  lead.commission.amount               = null;
+  lead.commission.devise               = null;
   lead.commission.amountUSD            = null;
   lead.commission.dueWithinAttribution = null;
   lead.commission.computedAt           = null;

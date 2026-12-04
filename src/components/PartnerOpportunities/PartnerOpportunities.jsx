@@ -38,7 +38,17 @@ const STATUTS_DOCUMENTS_VENTE = ["TEST_DRIVE_COMPLETED", "CUSTOMER_INTERESTED", 
 
 export default function PartnerOpportunities({ businessId = "" }) {
   const { authFetch, token } = useAuth();
-  const { fmt, currency, CURRENCIES } = useCurrency();
+  const { fmt, formatLiteral, currency, CURRENCIES } = useCurrency();
+  // Montants par devise (lot 4b) : « 1 200 000 DH · 15 000 € ». Anciennes
+  // statistiques sans détail par devise : 0.
+  const montantsParDevise = (st, champ) => (st?.parDevise?.length
+    ? st.parDevise.map((d) => formatLiteral(d[champ] || 0, d.devise)).join(" · ")
+    : formatLiteral(0, currency?.code || "MAD"));
+  // Commission d'une vente : dans la devise de la vente (lot 4b), sinon
+  // l'ancien montant USD.
+  const commissionDe = (lead) => (lead.commission?.amount != null
+    ? formatLiteral(lead.commission.amount, lead.commission.devise || lead.sale?.currency || "MAD")
+    : fmt(lead.commission?.amountUSD || 0));
   const { success, error: toastError } = useToast();
   const [leads, setLeads] = useState([]);
   const [stats, setStats] = useState(null);
@@ -90,7 +100,7 @@ export default function PartnerOpportunities({ businessId = "" }) {
   const setData = (lead, patch) => setOpen((o) => ({ ...o, [lead._id]: { ...o[lead._id], data: { ...o[lead._id].data, ...patch } } }));
 
   const currencyOptions = useMemo(() => {
-    const codes = new Set(["USD", currency?.code || "USD", ...(CURRENCIES || []).map((c) => c.code)]);
+    const codes = new Set([currency?.code || "MAD", ...(CURRENCIES || []).map((c) => c.code)]);
     return [...codes].filter(Boolean);
   }, [CURRENCIES, currency]);
 
@@ -114,8 +124,9 @@ export default function PartnerOpportunities({ businessId = "" }) {
             ["Ventes", stats.sales],
             ["Taux de conversion", `${stats.conversionRate} %`],
             ["Temps de réponse moyen", fmtResponseTime(stats.avgResponseMs)],
-            ["CA via VIT AUTO", fmt(stats.revenueUSD || 0)],
-            ["Commission VIT AUTO", fmt(stats.commissionUSD || 0)],
+            // Par devise (lot 4b) : jamais un total qui mélange DH et euros.
+            ["CA via VIT AUTO", montantsParDevise(stats, "revenue")],
+            ["Commission VIT AUTO", montantsParDevise(stats, "commission")],
           ].map(([label, value]) => (
             <div key={label} className={styles.kpi}><span className={styles.kpiValue}>{value}</span><span className={styles.kpiLabel}>{label}</span></div>
           ))}
@@ -168,8 +179,8 @@ export default function PartnerOpportunities({ businessId = "" }) {
                   {waitingSince != null && <span className={waitingSince > 2 * 3600000 ? styles.late : ""}><Timer size={15} aria-hidden="true" /> En attente depuis {fmtResponseTime(waitingSince)}</span>}
                   {lead.status === "ALTERNATIVE_PROPOSED" && lead.alternative?.date && <span><RefreshCw size={15} aria-hidden="true" /> Proposé : {fmtLeadDate(lead.alternative.date)}{lead.alternative.time ? ` à ${lead.alternative.time}` : ""} — en attente du client</span>}
                   {lead.followUp?.response && <span><MessageSquare size={15} aria-hidden="true" /> Client : {{ interested: "intéressé", offer: "souhaite faire une offre", thinking: "réfléchit encore", not_interested: "plus intéressé" }[lead.followUp.response]}</span>}
-                  {lead.status === "SALE_PENDING" && <span><Banknote size={15} aria-hidden="true" /> Vente déclarée {lead.sale?.finalPrice} {lead.sale?.currency} — en attente de confirmation VIT AUTO</span>}
-                  {lead.status === "SOLD" && <span><PartyPopper size={15} aria-hidden="true" /> Vendu {lead.sale?.finalPrice} {lead.sale?.currency} · commission {fmt(lead.commission?.amountUSD || 0)}</span>}
+                  {lead.status === "SALE_PENDING" && <span><Banknote size={15} aria-hidden="true" /> Vente déclarée {formatLiteral(lead.sale?.finalPrice, lead.sale?.currency || "MAD")} — en attente de confirmation VIT AUTO</span>}
+                  {lead.status === "SOLD" && <span><PartyPopper size={15} aria-hidden="true" /> Vendu {formatLiteral(lead.sale?.finalPrice, lead.sale?.currency || "MAD")} · commission {commissionDe(lead)}</span>}
                   {lead.status === "LOST" && lead.lostReason && <span><X size={15} aria-hidden="true" /> {lead.lostReason}</span>}
                 </div>
 
@@ -187,7 +198,7 @@ export default function PartnerOpportunities({ businessId = "" }) {
                       <button className={styles.primary} disabled={isBusy} onClick={() => openForm(lead, "outcome", { key: "", note: "", newDate: "", newTime: "" })}><HelpCircle size={15} aria-hidden="true" /> Résultat de la demande</button>
                     )}
                     {CAN_SELL.includes(lead.status) && (
-                      <button className={styles.success} disabled={isBusy} onClick={() => openForm(lead, "sale", { finalPrice: "", currency: currency?.code || "USD", soldAt: todayISO() })}><Banknote size={15} aria-hidden="true" /> Vente conclue</button>
+                      <button className={styles.success} disabled={isBusy} onClick={() => openForm(lead, "sale", { finalPrice: "", currency: lead.listingSnapshot?.currency || currency?.code || "MAD", soldAt: todayISO() })}><Banknote size={15} aria-hidden="true" /> Vente conclue</button>
                     )}
                     <button className={styles.ghost} onClick={() => openForm(lead, "history")}>Historique</button>
                   </div>
@@ -246,7 +257,7 @@ export default function PartnerOpportunities({ businessId = "" }) {
                     <div className={styles.chips}>
                       {OUTCOMES.filter((o) => lead.requestType === "test_drive" || !o.testDrive).map((o) => (
                         <button key={o.key} type="button" className={[styles.chip, f.data.key === o.key ? styles.chipOn : ""].join(" ")}
-                          onClick={() => o.sale ? openForm(lead, "sale", { finalPrice: "", currency: currency?.code || "USD", soldAt: todayISO() }) : setData(lead, { key: o.key })}>
+                          onClick={() => o.sale ? openForm(lead, "sale", { finalPrice: "", currency: lead.listingSnapshot?.currency || currency?.code || "MAD", soldAt: todayISO() }) : setData(lead, { key: o.key })}>
                           {o.label}
                         </button>
                       ))}

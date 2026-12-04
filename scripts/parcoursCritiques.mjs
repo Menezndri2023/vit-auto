@@ -162,11 +162,14 @@ async function demandeEssai(browser) {
 
   r = await admin(`/api/sales-leads/${lead._id}/outcome`, { method: "POST", body: { testDrive: "completed", commercial: "interested" } });
   if (r.status !== 200) throw new Error(`outcome ${r.status}`);
-  r = await admin(`/api/sales-leads/${lead._id}/declare-sale`, { method: "POST", body: { finalPrice: 18000, currency: "USD" } });
+  // Lot 4b : vente déclarée sans devise = devise de l'annonce ; commission
+  // dans cette devise, exactement prix × taux, jamais convertie.
+  r = await admin(`/api/sales-leads/${lead._id}/declare-sale`, { method: "POST", body: { finalPrice: 180000 } });
   const com = r.data.lead?.commission;
-  // Grille : 5 % standard, 3 % fondateur — la commission doit être exactement prix × taux.
-  if (r.status !== 200 || !com?.rate || Math.abs(com.amountUSD - 18000 * com.rate) > 0.01) throw new Error(`declare-sale ${r.status} commission=${JSON.stringify(com)}`);
-  ok(`vendeur : essai réalisé, vente déclarée 18 000 USD → commission ${com.amountUSD} USD (${com.rate * 100} %)`);
+  const deviseVente = r.data.lead?.sale?.currency;
+  if (r.status !== 200 || !com?.rate || Math.abs(com.amount - 180000 * com.rate) > 1) throw new Error(`declare-sale ${r.status} commission=${JSON.stringify(com)}`);
+  if (!deviseVente || com.devise !== deviseVente || deviseVente !== (r.data.lead?.listingSnapshot?.currency || deviseVente)) throw new Error(`devise de la vente/commission incohérente : ${JSON.stringify({ vente: deviseVente, com })}`);
+  ok(`vendeur : essai réalisé, vente déclarée 180 000 ${deviseVente} → commission ${com.amount} ${com.devise} (${com.rate * 100} %)`);
 
   await pa.goto(`${BASE}/admin?tab=sales_leads&lead=${lead._id}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await pa.getByRole("button", { name: /Confirmer la vente/ }).click({ timeout: 60000 });
@@ -418,7 +421,7 @@ async function pieceDetachee(browser) {
   const fini = (await client(`/api/bookings/${cmd._id}/detail`)).data.booking;
   if (fini?.status !== "completed") throw new Error(`statut final ${fini?.status}`);
   if (Math.abs(fini.commissionAmount - fini.montantBase * fini.commissionRate) > 0.01) throw new Error(`commission ${fini.commissionAmount} ≠ pièce × taux`);
-  ok(`client : réception confirmée → completed, commission ${fini.commissionAmount} USD (${Math.round(fini.commissionRate * 100)} % de la pièce seule)`);
+  ok(`client : réception confirmée → completed, commission ${fini.commissionAmount} ${fini.devise || "USD"} (${Math.round(fini.commissionRate * 100)} % de la pièce seule)`);
   await ctx.close();
   for (const j of journal) ko(`pièce détachée — ${j}`);
 }

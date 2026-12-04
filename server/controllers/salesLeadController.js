@@ -5,6 +5,7 @@
 // choisir la vue renvoyée (coordonnées masquées pour le partenaire avant le
 // stade de divulgation — §19).
 import mongoose from "mongoose";
+import { ventesParDevise } from "../utils/ventesParDevise.js";
 import SalesLead from "../models/SalesLead.js";
 import logger from "../utils/logger.js";
 import { logAction } from "../middleware/auditLog.js";
@@ -134,16 +135,22 @@ export function computeStats(leads) {
   const sold = leads.filter((l) => l.status === "SOLD");
   const responseTimes = leads.map((l) => l.sla?.responseTimeMs).filter((v) => Number.isFinite(v));
   const avgResponseMs = responseTimes.length ? Math.round(responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length) : null;
-  const revenueUSD = Math.round(sold.reduce((a, l) => a + (l.sale?.finalPriceUSD || 0), 0) * 100) / 100;
-  const commissionUSD = Math.round(sold.reduce((a, l) => a + (l.commission?.amountUSD || 0), 0) * 100) / 100;
+  // Chiffre d'affaires et commissions PAR DEVISE (lot 4b) : jamais un total
+  // qui additionne des DH et des euros. `devise` = celle qui a le plus de
+  // ventes ; `revenue` / `commission` sont ceux de cette devise.
+  const parDevise = ventesParDevise(sold);
+  const principale = parDevise[0] || null;
   const byStatus = {};
   for (const l of leads) byStatus[l.status] = (byStatus[l.status] || 0) + 1;
   return {
     leads: n, testDriveRequests, confirmed, completed, sales: sold.length,
     conversionRate: n ? Math.round((sold.length / n) * 1000) / 10 : 0,
-    avgResponseMs, revenueUSD, commissionUSD, byStatus,
+    avgResponseMs,
+    devise: principale?.devise || null, revenue: principale?.revenue || 0, commission: principale?.commission || 0,
+    parDevise, byStatus,
   };
 }
+
 
 export const partnerAccept = async (req, res) => {
   try {
@@ -220,10 +227,15 @@ export const adminList = async (req, res) => {
       if (q.from) filter.createdAt.$gte = new Date(q.from);
       if (q.to)   filter.createdAt.$lte = new Date(q.to);
     }
+    // Filtre de prix (lot 4b) : bornes dans la devise demandée (DH par
+    // défaut), comparées aux seules demandes dans cette devise — jamais
+    // converties.
     if (q.minPrice || q.maxPrice) {
-      filter["listingSnapshot.priceUSD"] = {};
-      if (q.minPrice) filter["listingSnapshot.priceUSD"].$gte = Number(q.minPrice);
-      if (q.maxPrice) filter["listingSnapshot.priceUSD"].$lte = Number(q.maxPrice);
+      const devise = String(q.devise || "MAD").toUpperCase().slice(0, 3);
+      filter["listingSnapshot.currency"] = devise;
+      filter["listingSnapshot.price"] = {};
+      if (q.minPrice) filter["listingSnapshot.price"].$gte = Number(q.minPrice);
+      if (q.maxPrice) filter["listingSnapshot.price"].$lte = Number(q.maxPrice);
     }
     if (q.search) {
       const rx = new RegExp(String(q.search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");

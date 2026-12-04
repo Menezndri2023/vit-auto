@@ -318,7 +318,8 @@ const pricingConfigSchema = new mongoose.Schema({
     responseSlaMinutes:      { type: Number, default: 120, min: 5 },
     escalationMinutes:       { type: Number, default: 360, min: 5 },
     adminInterventionMinutes:{ type: Number, default: 1440, min: 5 },
-    // Seuils de qualification (§3) — prix de l'annonce en USD.
+    // Anciens seuils de qualification par prix (USD) : plus utilisés depuis
+    // le 2026-12-04 (exploitant : aucun seuil de vente). Retirés au lot 5.
     mediumValueUSD:          { type: Number, default: 15000, min: 0 },
     highValueUSD:            { type: Number, default: 40000, min: 0 },
     // Transmission directe au vendeur quel que soit le niveau (décision de

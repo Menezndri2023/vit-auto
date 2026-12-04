@@ -1,3 +1,5 @@
+import { ventesParDevise } from "./ventesParDevise.js";
+import { formaterMontant } from "./montantLocal.js";
 /**
  * VIT AUTO — Rapport hebdomadaire du funnel de vente aux administrateurs
  *
@@ -65,8 +67,8 @@ export async function calculerResume(depuis, jusqua, cfg) {
     realises: leads.filter((l) => l.milestones?.completedAt).length,
     opportunites: leads.filter((l) => l.milestones?.interestedAt || l.milestones?.negotiationAt).length,
     ventes: sold.length,
-    caUSD: Math.round(sold.reduce((a, l) => a + (l.sale?.finalPriceUSD || 0), 0)),
-    commissionUSD: Math.round(sold.reduce((a, l) => a + (l.commission?.amountUSD || 0), 0) * 100) / 100,
+    // Par devise (lot 4b) : jamais un total qui mélange DH et euros.
+    parDevise: ventesParDevise(sold),
     reponseMoyenneMin: responses.length ? Math.round(responses.reduce((a, b) => a + b, 0) / responses.length / 60000) : null,
     horsDelai,
     aQualifier: enCours.filter((l) => l.status === "QUALIFYING").length,
@@ -90,7 +92,9 @@ export function composerMessage(r, depuis, jusqua) {
     `${r.ventes} vente${r.ventes > 1 ? "s" : ""}`,
   ];
   let message = `Semaine ${periode} : ${parties.join(", ")}.`;
-  if (r.ventes) message += ` CA généré ≈ ${r.caUSD} USD, commissions ${r.commissionUSD} USD.`;
+  if (r.ventes && r.parDevise?.length) {
+    message += ` CA généré ${r.parDevise.map((d) => formaterMontant(d.revenue, d.devise)).join(" · ")}, commissions ${r.parDevise.map((d) => formaterMontant(d.commission, d.devise)).join(" · ")}.`;
+  }
   if (r.reponseMoyenneMin != null) {
     message += ` Réponse partenaire moyenne : ${r.reponseMoyenneMin} min${r.horsDelai ? ` (${r.horsDelai} au-delà du délai)` : ""}.`;
   }

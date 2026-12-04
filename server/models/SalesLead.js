@@ -56,6 +56,10 @@ const salesLeadSchema = new mongoose.Schema({
     marque:   { type: String, default: null },
     modele:   { type: String, default: null },
     annee:    { type: Number, default: null },
+    // Lot 4b (2026-12-03, « zéro conversion ») : `price` = prix de vente de
+    // l'annonce dans `currency` (devise de l'annonce). `priceUSD` = ancien
+    // format, conservé pour les demandes d'avant la migration.
+    price:    { type: Number, default: null },
     priceUSD: { type: Number, default: null },
     currency: { type: String, default: "USD" },
     ville:    { type: String, default: null },
@@ -172,6 +176,10 @@ const salesLeadSchema = new mongoose.Schema({
   // ── Commission VIT AUTO (§13) ────────────────────────────────────────────
   commission: {
     rate:                 { type: Number, default: null },
+    // Lot 4b : montant dans `devise` (celle de la vente déclarée). `amountUSD`
+    // = ancien format, conservé pour l'historique.
+    amount:               { type: Number, default: null },
+    devise:               { type: String, default: null },
     amountUSD:            { type: Number, default: null },
     dueWithinAttribution: { type: Boolean, default: null },
     ledgerId:             { type: mongoose.Schema.Types.ObjectId, ref: "CommissionLedger", default: null },
