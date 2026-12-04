@@ -94,6 +94,13 @@ describe("devis dans la devise du client", () => {
     expect(r.currency).toBe("USD");
   });
 
+  it("barème en DH antérieur au champ du transport par défaut : 150 $US convertis, jamais 150 DH", async () => {
+    await ImportCostConfig.collection.insertOne({ ...MAROC, defaultInlandTransportUSD: undefined, active: true });
+    await ImportCostConfig.collection.updateOne({ country: "Maroc" }, { $unset: { defaultInlandTransportUSD: "" } });
+    const r = await computeImportCost({ vehiclePrice: 100000, currency: "MAD", destCountry: "Maroc", vehicleYear: ANNEE });
+    expect(r.breakdown.inlandTransport).toBe(1500);
+  });
+
   it("limite d'âge : refus même sans aucun taux de change", async () => {
     await ImportCostConfig.create({ ...MAROC, maxVehicleAgeYears: 5 });
     await ExchangeRate.deleteMany({});

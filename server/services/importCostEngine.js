@@ -118,7 +118,12 @@ export async function computeImportCost({ vehiclePrice, currency, sourceCountry,
   const aLaChargeDeLAcheteur = (etape) =>
     !regle || regle.responsibilities?.[etape] !== "vendeur";
 
-  const inlandTransport = lane?.inlandTransportUSD != null ? lane.inlandTransportUSD * fLiaison : bareme("defaultInlandTransportUSD", 150);
+  // Barème antérieur au champ defaultInlandTransportUSD : valeur générique du
+  // modèle (150 $US) convertie dans la devise du client, jamais 150 DH.
+  let transportDefaut;
+  if (config.defaultInlandTransportUSD != null) transportDefaut = bareme("defaultInlandTransportUSD");
+  else transportDefaut = 150 * await facteurEntre("USD", deviseClient).catch(() => 0);
+  const inlandTransport = lane?.inlandTransportUSD != null ? lane.inlandTransportUSD * fLiaison : transportDefaut;
   const seaFreight      = lane?.seaFreightUSD != null ? lane.seaFreightUSD * fLiaison : bareme("defaultSeaFreightUSD");
   const insurance       = prixVehicule * (config.insurancePercent / 100);
   const portFees        = bareme("portFeesFixedUSD");

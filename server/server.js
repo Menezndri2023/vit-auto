@@ -968,6 +968,26 @@ async function runStartupMigrations() {
         if (manquants.size) logger.warn(`[Migration] import-export : devise ou taux manquant pour ${[...manquants].join(", ")} — laissés en USD.`);
       });
 
+      // Correctif du lot 4c-1 : le champ defaultInlandTransportUSD, ajouté par
+      // ce lot, manquait aux barèmes déjà en base ; la migration précédente ne
+      // l'a donc pas converti et le moteur lisait 150 (dollars par défaut du
+      // modèle) comme 150 DH. Valeur générique de 150 $US posée dans la devise
+      // de chaque barème. Idempotent : ne touche qu'un champ absent.
+      await runOnceMigration("baremes-import-transport-defaut-2026-12-04", async () => {
+        const { default: ImportCostConfig } = await import("./models/ImportCostConfig.js");
+        const { facteurEntre } = await import("./utils/prixAnnonce.js");
+        const { arrondirLocal } = await import("./utils/montantLocal.js");
+        let n = 0;
+        for (const c of await ImportCostConfig.find({ defaultInlandTransportUSD: { $exists: false } }).select("devise").lean()) {
+          const devise = c.devise || "USD";
+          const f = await facteurEntre("USD", devise).catch(() => null);
+          if (f == null) continue;
+          await ImportCostConfig.updateOne({ _id: c._id, defaultInlandTransportUSD: { $exists: false } }, { $set: { defaultInlandTransportUSD: arrondirLocal(150 * f, devise) } });
+          n += 1;
+        }
+        logger.info(`[Migration] import-export : transport par défaut posé sur ${n} barème(s).`);
+      });
+
       // Options de location et fidélité dans la devise du pays (exploitant,
       // 2026-12-03 : « zéro conversion » — lot 3b-2). 1) Grilles par pays :
       // tarif VIT AUTO des options (Maroc et France repris des anciens prix en
