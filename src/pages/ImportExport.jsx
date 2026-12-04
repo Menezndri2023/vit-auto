@@ -24,7 +24,7 @@ const FALLBACK_PRICING = {
   // Miroir exact de server/config/defaultPricingConfig.js.
   commissions:  { standard: { import_export: 0.05 }, premium: { import_export: 0.05 } },
   foundingPartner: { durationMonths: 12, entreprise: { import_export: 0.03 } },
-  serviceFee:   { minUSD: 1, percent: 0.005, maxUSD: 25 },
+  serviceFee:   { percent: 0.005 },
   subscriptions:{ individuel_plus: { priceUSD: 9.99, priceMAD: 99 }, business: { priceUSD: 19.99, priceMAD: 199 }, exportateur: { priceUSD: 49.99, priceMAD: 499 } },
   grillesPays: GRILLES_PAYS_REPLI,
 };
@@ -326,7 +326,7 @@ const ImportExport = () => {
   // `t` d'abord : useDocumentMeta le lit, et lire une const déclarée plus bas
   // plante toute la page (règle vit/lecture-avant-declaration).
   const { t } = useI18n();
-  const { fmtUSD, formatLiteral, countryCode, COUNTRIES_CONFIG } = useCurrency();
+  const { formatLiteral, countryCode, COUNTRIES_CONFIG } = useCurrency();
   // Le parcours exportateur mène au dossier partenaire (/partner-onboarding), réservé aux partenaires
   // connectés : un visiteur y serait refoulé sans explication.
   const { user } = useAuthSession();
@@ -392,7 +392,7 @@ const ImportExport = () => {
   const stdRate = pricing.commissions?.standard?.vente ?? FALLBACK_PRICING.commissions.standard.vente;
   const fondateur = pricing.foundingPartner || FALLBACK_PRICING.foundingPartner;
   const fpRate = fondateur.entreprise?.vente;
-  const { minUSD, percent, maxUSD } = pricing.serviceFee || FALLBACK_PRICING.serviceFee;
+  const { percent } = pricing.serviceFee || FALLBACK_PRICING.serviceFee;
 
   // Outils export réellement livrés, par palier — lus dans la même table que
   // /plans, pour que les deux pages ne puissent pas diverger.
@@ -400,6 +400,8 @@ const ImportExport = () => {
   // Accompagnement import (lot 4c-2) : prix fixes du pays, dans sa devise ;
   // pays sans grille d'import (ex. France, non desservie) → celle du Maroc.
   const grilleImport = grille?.importAssist?.Silver != null ? grille : grilleDuPays(pricing.grillesPays, "MA");
+  // Minimum et plafond des frais de service : grille du pays, dans sa devise (lot 5b-1).
+  const grilleFrais = grille?.fraisService?.min != null ? grille : grilleDuPays(pricing.grillesPays, "MA");
   const prixImport = (cle) => {
     const v = grilleImport?.importAssist?.[cle];
     return v == null ? t("ie.onQuote") : formatLiteral(v, grilleImport.devise);
@@ -638,7 +640,7 @@ const ImportExport = () => {
               <li>{t("ie.impPay1")}</li>
               {/* Frais de service suspendus (2026-10-30) : annoncés seulement si le serveur les dit actifs. */}
               <li>{pricing.serviceFee?.actif === true
-                ? t("ie.impPay2", { min: fmtUSD(minUSD), pct: percent * 100, max: fmtUSD(maxUSD) })
+                ? t("ie.impPay2", { min: formatLiteral(grilleFrais?.fraisService?.min ?? 0, grilleFrais?.devise || "MAD"), pct: percent * 100, max: formatLiteral(grilleFrais?.fraisService?.max ?? 0, grilleFrais?.devise || "MAD") })
                 : t("ie.impPay2Suspendu")}</li>
               <li>{t("ie.impPay3")}</li>
             </ul>

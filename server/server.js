@@ -988,6 +988,22 @@ async function runStartupMigrations() {
         logger.info(`[Migration] import-export : transport par défaut posé sur ${n} barème(s).`);
       });
 
+      // Frais de service et frais de l'estimateur d'import : minimum et
+      // plafond par pays, dans la devise locale (exploitant, 2026-12-04, lot
+      // 5b-1) — posés s'ils manquent, jamais écrasés. Frais toujours suspendus.
+      await runOnceMigration("frais-service-devise-2026-12-04", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        const { GRILLES_PAYS_DEPART } = await import("./config/defaultPricingConfig.js");
+        for (const [pays, g] of Object.entries(GRILLES_PAYS_DEPART)) {
+          for (const section of ["fraisService", "fraisEstimationImport"]) {
+            if (!g[section]) continue;
+            await PricingConfig.updateOne(
+              { key: "global", [`grillesPays.${pays}`]: { $exists: true }, [`grillesPays.${pays}.${section}.min`]: { $in: [null] } },
+              { $set: { [`grillesPays.${pays}.${section}`]: g[section] } });
+          }
+        }
+      });
+
       // Services et publicités dans la devise du pays (exploitant, 2026-12-04,
       // lot 5a). 1) Grilles par pays : tarifs publicitaires et fourchette des
       // frais de dossier du crédit auto, posés s'ils manquent (jamais écrasés).

@@ -14,7 +14,7 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // pricingEngine.computeImportEstimateFee()). Distinct de la commission
 // import_export prélevée sur le partenaire à la libération des fonds —
 // celle-ci est un frais de service facturé à l'ACHETEUR, visible dans son devis.
-export async function computeImportServiceFee(montant, devise = "USD") {
+export async function computeImportServiceFee(montant, devise) {
   return computeImportEstimateFee(montant, devise);
 }
 

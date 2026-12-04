@@ -2,6 +2,7 @@ import logger from "../utils/logger.js";
 import InsuranceRequest from "../models/InsuranceRequest.js";
 import Notification from "../models/Notification.js";
 import { getServiceConfig } from "../services/pricingEngine.js";
+import { arrondirLocal } from "../utils/montantLocal.js";
 import { generateGenericReceiptPDF } from "../utils/pdfGenerator.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { signalerNonBloquant } from "../utils/nonBloquant.js";
@@ -108,7 +109,9 @@ export const setDecision = async (req, res) => {
     if (status === "approved" && request.premium) {
       const svc = await getServiceConfig("assurance");
       request.commission = svc?.enabled
-        ? { rate: svc.commissionRate || 0, amount: Math.round((request.premium * (svc.commissionRate || 0) + (svc.fixedFeeUSD || 0)) * 100) / 100 }
+        // Commission dans la devise de la prime : seul le taux s'applique —
+        // l'ancien frais fixe en dollars est supprimé (lot 5b-1, 2026-12-04).
+        ? { rate: svc.commissionRate || 0, amount: arrondirLocal(request.premium * (svc.commissionRate || 0), request.devise || "MAD") }
         : { rate: null, amount: null };
     } else {
       request.commission = { rate: null, amount: null };

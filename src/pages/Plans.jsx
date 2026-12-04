@@ -29,7 +29,7 @@ const FALLBACK_PRICING = {
     entreprise:  { location: 0.10, vente: 0.02, import_export: 0.03, chauffeur: 0.10, activite: 0.10, piece: 0.05, piece_import: 0.05 },
     particulier: { location: 0.10, vente: 0.02, import_export: 0.03, chauffeur: 0.10, activite: 0.10, piece: 0.05, piece_import: 0.05 },
   },
-  serviceFee: { actif: false, minUSD: 1, percent: 0.005, maxUSD: 25 },
+  serviceFee: { actif: false, percent: 0.005 },
   subscriptions: {
     individuel_plus: { priceUSD: 9.99,  priceMAD: 99 },
     business:         { priceUSD: 19.99, priceMAD: 199 },
@@ -73,7 +73,7 @@ export default function Plans() {
   useEffect(() => {
     if (secteurDuCompte && !secteurChoisi) setSecteur(secteurDuCompte);
   }, [secteurDuCompte, secteurChoisi]);
-  const { fmtUSD, fmtFromMAD, formatLiteral, symboleDe, countryCode, COUNTRIES_CONFIG } = useCurrency();
+  const { fmtFromMAD, formatLiteral, symboleDe, countryCode, COUNTRIES_CONFIG } = useCurrency();
   const navigate = useNavigate();
   const [activating,  setActivating]  = useState(null);
   const [successMsg,  setSuccessMsg]  = useState("");
@@ -249,6 +249,8 @@ export default function Plans() {
   const std  = pricing.commissions?.standard  || FALLBACK_PRICING.commissions.standard;
   const fp   = pricing.foundingPartner        || FALLBACK_PRICING.foundingPartner;
   const sf   = pricing.serviceFee             || FALLBACK_PRICING.serviceFee;
+  // Minimum et plafond des frais de service : grille du pays, dans sa devise (lot 5b-1).
+  const grilleFrais = grille?.fraisService?.min != null ? grille : grilleDuPays(pricing.grillesPays, "MA");
 
   const COMMISSIONS = [
     { label: t("plans.comm.rental"),  color: "#1e3a6e", standard: std.location,      founder: fp.entreprise?.location },
@@ -507,7 +509,7 @@ export default function Plans() {
                 <span style={{ color: "#1e3a6e", fontWeight: 700 }}>{t("plans.comm.clientFee")}</span>
               </div>
               <div className={`${styles.commCell} ${styles.commCellActive}`} style={{ gridColumn: `span ${afficherFondateur ? 2 : 1}`, fontSize: "0.82rem", color: "#64748b" }}>
-                {t("plans.comm.feeFormula", { min: fmtUSD(sf.minUSD), pct: sf.percent * 100, max: fmtUSD(sf.maxUSD) })}
+                {t("plans.comm.feeFormula", { min: formatLiteral(grilleFrais?.fraisService?.min ?? 0, grilleFrais?.devise || "MAD"), pct: sf.percent * 100, max: formatLiteral(grilleFrais?.fraisService?.max ?? 0, grilleFrais?.devise || "MAD") })}
               </div>
             </div>}
           </div>

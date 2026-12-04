@@ -55,7 +55,7 @@ describe("Frais de service suspendus", () => {
 
   it("réactivation explicite seulement : `actif: true` restaure le barème", async () => {
     await PricingConfig.create({ ...DEFAULT_PRICING_CONFIG, key: "global", serviceFee: { ...DEFAULT_PRICING_CONFIG.serviceFee, actif: true } });
-    expect(await computeServiceFee(50)).toBe(1);
+    expect(await computeServiceFee(50, "MAD")).toBe(10);   // minimum du Maroc (lot 5b-1)
     expect(await fraisServiceAuReglement({ serviceFeeFCFA: 1 })).toBe(1);
     expect(await computeImportEstimateFee(20000)).toBe(0);    // l'autre frais reste suspendu
   });

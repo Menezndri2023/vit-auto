@@ -119,23 +119,13 @@ export default function BusinessConfigSection({
 
               <div className={styles.chartCard}>
                 <h3 className={styles.chartTitle}><Receipt size={16} aria-hidden="true" /> Frais de service client — suspendus</h3>
-                <p style={{ margin: "0 0 10px", fontSize: ".8rem", color: "#64748b" }}>Suspendus depuis le 30/10/2026 (nature, payeur et montant à valider) : aucun frais n'est appliqué, quel que soit le barème ci-dessous, conservé pour mémoire.</p>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, maxWidth: 460 }}>
-                  <div>
-                    <label className={styles.uiLibelle}>Minimum ($)</label>
-                    <input type="number" min="0" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                      value={serviceFeeForm.minUSD} onChange={(e) => setServiceFeeForm((p) => ({ ...p, minUSD: Number(e.target.value) }))} />
-                  </div>
+                <p style={{ margin: "0 0 10px", fontSize: ".8rem", color: "#64748b" }}>Suspendus depuis le 30/10/2026 (nature, payeur et montant à valider) : aucun frais n'est appliqué, quel que soit le barème ci-dessous, conservé pour mémoire. Minimum et plafond : par pays, dans la devise locale (grille ci-dessous).</p>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, maxWidth: 160 }}>
                   <div>
                     <label className={styles.uiLibelle}>Pourcentage (%)</label>
                     <input type="number" min="0" max="100" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
                       value={Math.round(serviceFeeForm.percent * 1000) / 10}
                       onChange={(e) => setServiceFeeForm((p) => ({ ...p, percent: Number(e.target.value) / 100 }))} />
-                  </div>
-                  <div>
-                    <label className={styles.uiLibelle}>Maximum ($)</label>
-                    <input type="number" min="0" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                      value={serviceFeeForm.maxUSD} onChange={(e) => setServiceFeeForm((p) => ({ ...p, maxUSD: Number(e.target.value) }))} />
                   </div>
                 </div>
                 <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "serviceFee"}
@@ -143,27 +133,23 @@ export default function BusinessConfigSection({
                   {bizSaving === "serviceFee" ? "…" : "Enregistrer les frais de service"}
                 </button>
               </div>
+              {grillesForm && (
+                <FraisParPays grilles={grillesForm} setGrilles={setGrillesForm} section="fraisService"
+                  titre="Frais de service — minimum et plafond par pays"
+                  enregistrement={bizSaving === "grillesPays"}
+                  enregistrer={() => savePricingSection("grillesPays", grillesForm)} />
+              )}
 
               {importFeeForm && (
                 <div className={styles.chartCard}>
                   <h3 className={styles.chartTitle}><Globe size={16} aria-hidden="true" /> Frais de l'estimateur d'import — suspendus</h3>
-                  <p style={{ margin: "0 0 10px", fontSize: ".8rem", color: "#64748b" }}>Suspendus depuis le 30/10/2026 : ils s'ajoutaient au total de l'acheteur en plus de la commission exportateur. Aucun frais n'est appliqué ; barème conservé pour mémoire.</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, maxWidth: 460 }}>
-                    <div>
-                      <label className={styles.uiLibelle}>Minimum ($)</label>
-                      <input type="number" min="0" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                        value={importFeeForm.minUSD} onChange={(e) => setImportFeeForm((p) => ({ ...p, minUSD: Number(e.target.value) }))} />
-                    </div>
+                  <p style={{ margin: "0 0 10px", fontSize: ".8rem", color: "#64748b" }}>Suspendus depuis le 30/10/2026 : ils s'ajoutaient au total de l'acheteur en plus de la commission exportateur. Aucun frais n'est appliqué ; barème conservé pour mémoire. Minimum et plafond : par pays, dans la devise locale (grille ci-dessous).</p>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, maxWidth: 160 }}>
                     <div>
                       <label className={styles.uiLibelle}>Pourcentage (%)</label>
                       <input type="number" min="0" max="100" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
                         value={Math.round(importFeeForm.percent * 1000) / 10}
                         onChange={(e) => setImportFeeForm((p) => ({ ...p, percent: Number(e.target.value) / 100 }))} />
-                    </div>
-                    <div>
-                      <label className={styles.uiLibelle}>Maximum ($)</label>
-                      <input type="number" min="0" step="0.01" style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" }}
-                        value={importFeeForm.maxUSD} onChange={(e) => setImportFeeForm((p) => ({ ...p, maxUSD: Number(e.target.value) }))} />
                     </div>
                   </div>
                   <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "importEstimateFee"}
@@ -171,6 +157,12 @@ export default function BusinessConfigSection({
                     {bizSaving === "importEstimateFee" ? "…" : "Enregistrer les frais d'estimation import"}
                   </button>
                 </div>
+              )}
+              {grillesForm && (
+                <FraisParPays grilles={grillesForm} setGrilles={setGrillesForm} section="fraisEstimationImport"
+                  titre="Frais d'estimation import — minimum et plafond par pays"
+                  enregistrement={bizSaving === "grillesPays"}
+                  enregistrer={() => savePricingSection("grillesPays", grillesForm)} />
               )}
             </>
           )}
@@ -314,7 +306,7 @@ export default function BusinessConfigSection({
                 <h3 className={styles.chartTitle}><Wrench size={16} aria-hidden="true" /> Plateforme de services</h3>
                 <div className={styles.tableWrap}>
                   <table className={styles.table}>
-                    <thead><tr><th>Service</th><th>Activé</th><th>Commission (%)</th><th>Frais fixe ($)</th></tr></thead>
+                    <thead><tr><th>Service</th><th>Activé</th><th>Commission (%)</th></tr></thead>
                     <tbody>
                       {[
                         ["inspection", "Inspection"], ["assurance", "Assurance"], ["transport", "Transport"], ["transit", "Transit"],
@@ -331,11 +323,6 @@ export default function BusinessConfigSection({
                             <input type="number" min="0" max="100" step="0.1" style={{ width: 80, padding: "6px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".82rem" }}
                               value={Math.round((servicesForm[key]?.commissionRate ?? 0) * 1000) / 10}
                               onChange={(e) => setServicesForm((p) => ({ ...p, [key]: { ...p[key], commissionRate: Number(e.target.value) / 100 } }))} />
-                          </td>
-                          <td>
-                            <input type="number" min="0" step="0.01" style={{ width: 90, padding: "6px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".82rem" }}
-                              value={servicesForm[key]?.fixedFeeUSD ?? 0}
-                              onChange={(e) => setServicesForm((p) => ({ ...p, [key]: { ...p[key], fixedFeeUSD: Number(e.target.value) } }))} />
                           </td>
                         </tr>
                       ))}
@@ -529,6 +516,13 @@ function PublicitesParPays(props) {
       texte="Grille interne seulement (devis manuels) : aucune offre publicitaire n'est achetable en ligne tant que le parcours de commande n'est pas construit. Prix dans la devise du pays de l'annonceur ; la durée se règle plus bas." />
   );
 }
+const BORNES_GRILLE = [["min", "Minimum"], ["max", "Plafond"]];
+function FraisParPays({ titre, ...props }) {
+  return (
+    <GrilleSectionParPays {...props} colonnes={BORNES_GRILLE} titre={titre}
+      texte="Dans la devise du pays de la transaction ; le pourcentage reste celui réglé ci-dessus. Une ligne vide reprend la grille de départ du pays." />
+  );
+}
 function GrilleSectionParPays({ grilles, setGrilles, enregistrer, enregistrement, section, colonnes, titre, texte }) {
   const pays = Object.keys(grilles).sort((a, b) => (a === "MA" ? -1 : b === "MA" ? 1 : a.localeCompare(b)));
   const montant = (v) => (v === "" ? null : Number(v));
@@ -582,7 +576,7 @@ function GrillesPaysEditeur({ grilles, setGrilles, enregistrer, enregistrement }
     const code = nouveauPays.trim().toUpperCase();
     const devise = nouvelleDevise.trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(code) || !/^[A-Z]{3}$/.test(devise) || grilles[code]) return;
-    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {}, options: {}, fidelite: {}, importAssist: {}, publicites: {} } }));
+    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {}, options: {}, fidelite: {}, importAssist: {}, publicites: {}, fraisService: {}, fraisEstimationImport: {} } }));
     setNouveauPays(""); setNouvelleDevise("");
   };
   const retirer = (code) => setGrilles((g) => { const n = { ...g }; delete n[code]; return n; });

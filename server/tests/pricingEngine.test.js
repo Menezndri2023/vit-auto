@@ -159,17 +159,21 @@ describe("resolveCommissionRate", () => {
   });
 });
 
+// Lot 5b-1 : minimum et plafond de la grille du pays, dans sa devise
+// (Maroc 10–250 DH, France 1–23 €, Côte d'Ivoire 600–15 000 FCFA).
 describe("computeServiceFee", () => {
-  it("applique le plancher minUSD pour un petit montant", async () => {
-    expect(await computeServiceFee(50)).toBe(1); // 0.5% de 50 = 0.25 < 1
+  it("applique le minimum du pays pour un petit montant", async () => {
+    expect(await computeServiceFee(50, "MAD")).toBe(10); // 0,5 % de 50 = 0,25 < 10 DH
   });
 
   it("applique le pourcentage pour un montant intermédiaire", async () => {
-    expect(await computeServiceFee(2000)).toBe(10); // 0.5% de 2000 = 10
+    expect(await computeServiceFee(4000, "MAD")).toBe(20); // 0,5 % de 4 000 = 20 DH
   });
 
-  it("applique le plafond maxUSD pour un gros montant", async () => {
-    expect(await computeServiceFee(100000)).toBe(25); // 0.5% de 100000 = 500 > 25
+  it("applique le plafond du pays pour un gros montant", async () => {
+    expect(await computeServiceFee(100000, "MAD")).toBe(250); // 500 > 250 DH
+    expect(await computeServiceFee(100000, "EUR")).toBe(23);
+    expect(await computeServiceFee(10000000, "XOF")).toBe(15000);
   });
 });
 

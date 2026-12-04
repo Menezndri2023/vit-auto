@@ -2,7 +2,7 @@ import PricingConfig from "../models/PricingConfig.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import Subscription from "../models/Subscription.js";
 import DiscountCampaign from "../models/DiscountCampaign.js";
-import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
+import { DEFAULT_PRICING_CONFIG, GRILLES_PAYS_DEPART } from "../config/defaultPricingConfig.js";
 import { appliquerModificationsEchues } from "./grilleTarifaire.js";
 import { arrondirLocal, deviseDuPays } from "../utils/montantLocal.js";
 
@@ -116,28 +116,49 @@ export async function versionGrilleCourante() {
   return (await getConfig()).versionGrille ?? 1;
 }
 
-export async function computeServiceFee(montant, devise = "USD") {
+// Bornes (min / max) d'un frais dans la grille du pays dont la devise est
+// celle du montant (lot 5b-1, zéro conversion) : MAD → Maroc, EUR → France,
+// XOF → Côte d'Ivoire… Aucune grille dans cette devise → pas de borne.
+const grillesObjet = (g) => (g instanceof Map ? Object.fromEntries(g) : (g || {}));
+export function bornesFrais(config, section, devise) {
+  const d = String(devise || "").toUpperCase();
+  const grilles = { ...GRILLES_PAYS_DEPART, ...grillesObjet(config?.grillesPays) };
+  const ordre = ["MA", ...Object.keys(grilles).filter((p) => p !== "MA")];
+  for (const p of ordre) {
+    const g = grilles[p];
+    if (String(g?.devise || "").toUpperCase() !== d) continue;
+    const saisie = g?.[section];
+    const b = saisie && (saisie.min != null || saisie.max != null) ? saisie : GRILLES_PAYS_DEPART[p]?.[section];
+    if (b && (b.min != null || b.max != null)) return { min: b.min ?? null, max: b.max ?? null };
+  }
+  return null;
+}
+
+function appliquerBornes(montant, percent, bornes, devise) {
+  let v = Number(montant) * (Number(percent) || 0);
+  if (bornes?.min != null) v = Math.max(v, bornes.min);
+  if (bornes?.max != null) v = Math.min(v, bornes.max);
+  return arrondirLocal(v, devise);
+}
+
+export async function computeServiceFee(montant, devise = "MAD") {
   const config = await getConfig();
   if (!fraisServiceActifs(config)) return 0;
-  const { minUSD, percent, maxUSD } = config.serviceFee;
-  // Réservation dans une autre devise (lot 3b-2) : bornes en USD jamais
-  // converties — seul le pourcentage s'applique (frais suspendus à ce jour).
-  if (String(devise || "USD").toUpperCase() !== "USD") return arrondirLocal(montant * percent, devise);
-  return Math.min(Math.max(minUSD, montant * percent), maxUSD);
+  // Pourcentage global ; minimum et plafond de la grille du pays, dans la
+  // devise de la réservation (lot 5b-1) — jamais de bornes en dollars.
+  return appliquerBornes(montant, config.serviceFee.percent, bornesFrais(config, "fraisService", devise), devise);
 }
 
 // Frais de l'estimateur de coût d'import (server/services/importCostEngine.js)
 // — formule identique à computeServiceFee mais barème distinct et éditable
 // séparément (config.importEstimateFee), car facturé à l'acheteur pour un
 // service différent de la commission import_export prélevée au partenaire.
-export async function computeImportEstimateFee(montant, devise = "USD") {
+export async function computeImportEstimateFee(montant, devise = "MAD") {
   const config = await getConfig();
   if (config?.importEstimateFee?.actif !== true) return 0;   // suspendu (2026-10-30)
-  const { minUSD, percent, maxUSD } = config.importEstimateFee;
-  // Devis dans la devise du client (lot 4c) : bornes en USD jamais
-  // converties — seul le pourcentage s'applique, comme computeServiceFee.
-  if (String(devise || "USD").toUpperCase() !== "USD") return arrondirLocal(montant * percent, devise);
-  return Math.min(Math.max(montant * percent, minUSD), maxUSD);
+  // Devis dans la devise du client (lot 4c) ; bornes de la grille du pays
+  // dans cette devise (lot 5b-1), comme computeServiceFee.
+  return appliquerBornes(montant, config.importEstimateFee.percent, bornesFrais(config, "fraisEstimationImport", devise), devise);
 }
 
 // Frais retenus au RÈGLEMENT d'une réservation : celui figé à sa création
@@ -295,6 +316,7 @@ const PALIERS_BOOST = ["24h", "7d", "30d", "international"];
 const OPTIONS_LOCATION = ["gps", "babySeat", "insurance", "driver", "additionalDriver", "unlimitedMileage", "airportDelivery"];
 const IMPORT_ASSIST = ["Silver", "Gold", "Platinum", "standard", "premium", "expertise", "creditMin", "creditMax"];
 const PUBLICITES = ["banner", "homepage_feature", "category_promo", "seo"];
+const BORNES = ["min", "max"];
 
 /**
  * Normalise les grilles saisies par l'admin : { MA: { devise, abonnements, boosts }, … }.
@@ -323,6 +345,8 @@ export function validerGrillesPays(corps) {
       fidelite: { uniteParPoint: lireMontant(g?.fidelite?.uniteParPoint, `${pays} — fidélité`) },
       importAssist: Object.fromEntries(IMPORT_ASSIST.map((k) => [k, lireMontant(g?.importAssist?.[k], `${pays} — accompagnement import ${k}`)])),
       publicites: Object.fromEntries(PUBLICITES.map((k) => [k, lireMontant(g?.publicites?.[k], `${pays} — publicité ${k}`)])),
+      fraisService: Object.fromEntries(BORNES.map((k) => [k, lireMontant(g?.fraisService?.[k], `${pays} — frais de service ${k}`)])),
+      fraisEstimationImport: Object.fromEntries(BORNES.map((k) => [k, lireMontant(g?.fraisEstimationImport?.[k], `${pays} — frais d'estimation import ${k}`)])),
     };
   }
   if (!valeur.MA) erreurs.push("La grille du Maroc est obligatoire : elle sert par défaut.");

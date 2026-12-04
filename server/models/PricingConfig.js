@@ -129,6 +129,11 @@ const grillePaysSchema = new mongoose.Schema({
   publicites: {
     banner: montantGrille, homepage_feature: montantGrille, category_promo: montantGrille, seo: montantGrille,
   },
+  // Bornes des frais de service et des frais de l'estimateur d'import (lot
+  // 5b-1, exploitant 2026-12-04) : minimum et plafond dans la devise du pays ;
+  // le pourcentage reste global (serviceFee.percent / importEstimateFee.percent).
+  fraisService:          { min: montantGrille, max: montantGrille },
+  fraisEstimationImport: { min: montantGrille, max: montantGrille },
 }, { _id: false });
 
 const pricingConfigSchema = new mongoose.Schema({

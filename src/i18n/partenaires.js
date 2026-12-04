@@ -136,11 +136,8 @@ export default {
   "part.c.logisticsNote": { fr: "Mise en relation gratuite au lancement : aucune commission ni frais automatique.", en: "Free matchmaking at launch: no commission or automatic fee.", ar: "وساطة مجانية عند الإطلاق: بلا عمولة ولا رسوم تلقائية.", es: "Puesta en contacto gratuita en el lanzamiento: sin comisión ni cargos automáticos.", zh: "上线期间免费对接：不收取佣金或自动费用。" },
   "part.c.insurance":     { fr: "Assurance", en: "Insurance", ar: "التأمين", es: "Seguro", zh: "保险" },
   "part.c.insuranceNote": { fr: "Selon accord partenaire", en: "According to the partner agreement", ar: "حسب اتفاقية الشريك", es: "Según el acuerdo con el socio", zh: "依合作协议而定" },
-  "part.c.serviceFee":     { fr: "Frais de service client", en: "Customer service fee", ar: "رسوم خدمة العميل", es: "Gastos de servicio al cliente", zh: "客户服务费" },
   // Annonçait « 15 DH fixe », alors que /plans et le moteur appliquent
   // max(1 $US ; 0,5 %) plafonné à 25 $US, en dollars, depuis 2026-07-24.
-  "part.c.serviceFeeValue":{ fr: "max(1,00 $US ; 0,5 %)", en: "max($1.00; 0.5%)", ar: "الأعلى بين ١٫٠٠ دولار و٠٫٥٪", es: "máx(1,00 US$; 0,5 %)", zh: "取 1.00 美元与 0.5% 的较高者" },
-  "part.c.serviceFeeNote": { fr: "Plafonné à 25,00 $US, à la charge du client", en: "Capped at $25.00, paid by the customer", ar: "بحد أقصى ٢٥٫٠٠ دولاراً، على حساب العميل", es: "Limitado a 25,00 US$, a cargo del cliente", zh: "上限 25.00 美元，由客户承担" },
 
   "part.provideTitle": { fr: "Ce que vous devez fournir", en: "What you need to provide", ar: "ما يجب أن تقدّمه", es: "Lo que debes aportar", zh: "您需要提供的材料" },
   "part.p1": { fr: "Pièce d'identité valide (CNI ou passeport)", en: "Valid identity document (ID card or passport)", ar: "وثيقة هوية سارية (بطاقة وطنية أو جواز سفر)", es: "Documento de identidad válido (DNI o pasaporte)", zh: "有效身份证件（身份证或护照）" },

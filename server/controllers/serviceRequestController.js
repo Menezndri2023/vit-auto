@@ -168,8 +168,8 @@ export const setDecision = async (req, res) => {
         request.commission = { rate: 0, amount: 0, devise };
       } else if (svc?.enabled) {
         const rate = svc.commissionRate || 0;
-        // Frais fixe en USD (fixedFeeUSD, à 0 partout) jamais converti : seul
-        // le taux s'applique au devis dans la devise du client.
+        // Seul le taux s'applique au devis dans la devise du client — l'ancien
+        // frais fixe en dollars est supprimé (lot 5b-1, 2026-12-04).
         request.commission = { rate, amount: arrondirLocal(amount * rate, devise), devise };
       } else {
         request.commission = { rate: null, amount: null, devise: null };
