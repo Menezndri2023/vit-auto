@@ -6,6 +6,7 @@ import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
 import Activity from "../models/Activity.js";
 import SparePart from "../models/SparePart.js";
+import { devisePiece } from "../utils/prixPiece.js";
 import { calculerLivraisonPiece, fraisImportationPiece } from "../services/partShipping.js";
 import { prixParPersonne } from "../services/tarifGroupe.js";
 import { montantContrat, construireEcheancier, echeancierAvecStatuts, statutEcheance } from "../services/miseADisposition.js";
@@ -622,7 +623,7 @@ export const createBooking = async (req, res) => {
     // Devise de la réservation (2026-12-03, lot 3b-2 — « zéro conversion ») :
     // celle des prix de l'annonce réservée. Tous les montants ci-dessous y
     // sont calculés et enregistrés, sans passer par le dollar. "USD" = annonce
-    // pas encore convertie, ou pièce détachée (lot 4).
+    // pas encore convertie.
     let deviseResa = "USD";
     let vehicle = null;
     let driver  = null;
@@ -1113,15 +1114,20 @@ export const createBooking = async (req, res) => {
       if (livraison.feeUSD == null) {
         return res.status(400).json({ message: "Placez votre adresse sur la carte : ce vendeur facture la livraison selon la distance.", code: "DELIVERY_POSITION_REQUIRED" });
       }
+      // Commande dans la devise de la pièce (lot 4a, « zéro conversion ») :
+      // prix, frais d'importation et livraison sont déjà dans cette devise.
+      // Les noms …USD de Booking.piece sont historiques (renommés au lot 5).
+      deviseResa = devisePiece(partObj);
       const importFeesUSD = fraisImportationPiece(partObj);
       const depositPercent = partObj.saleMode === "import" ? (Number(partObj.importInfo?.depositPercent) || 0) : 0;
-      montantBase = Math.round(partObj.price * quantity * 100) / 100;
+      montantBase = arrondirLocal(partObj.price * quantity, deviseResa);
       pieceData = {
         quantity, unitPriceUSD: partObj.price, saleMode: partObj.saleMode,
         international: partObj.saleMode === "import" || (!!partObj.country && country !== partObj.country),
-        unitPriceEntered: partObj.priceEntered ?? null, currency: partObj.priceEntryCurrency || partObj.currency || null,
+        unitPriceEntered: partObj.prixDevise ? partObj.price : (partObj.priceEntered ?? null),
+        currency: partObj.prixDevise ? deviseResa : (partObj.priceEntryCurrency || partObj.currency || null),
         importFeesUSD, depositPercent,
-        depositUSD: Math.round((montantBase + importFeesUSD) * (depositPercent / 100) * 100) / 100,
+        depositUSD: arrondirLocal((montantBase + importFeesUSD) * (depositPercent / 100), deviseResa),
         delivery: {
           address, ville, country, lat, lng,
           instructions: d.instructions ? String(d.instructions).trim().slice(0, 500) : null,

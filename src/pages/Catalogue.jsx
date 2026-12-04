@@ -272,7 +272,7 @@ export function PartCard({ p }) {
         <div className={styles.ieCardFooter}>
           <div>
             <div className={styles.ieCardPrice}>
-              <PriceTag amountUSD={p.price} pinnedCurrency={p.currency} enteredAmount={p.priceEntered} enteredCurrency={p.priceEntryCurrency} />
+              <PriceTag amountUSD={p.price} pinnedCurrency={p.currency} devisePrix={p.prixDevise} enteredAmount={p.priceEntered} enteredCurrency={p.priceEntryCurrency} />
             </div>
           </div>
           {p.demo ? <span className={styles.ieCardLink} aria-disabled="true" style={{ opacity: .6 }}>{t("demo.nonReservable")}</span>

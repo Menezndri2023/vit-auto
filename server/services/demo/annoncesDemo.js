@@ -29,6 +29,8 @@ import { nonBloquant } from "../../utils/nonBloquant.js";
 import { avecVerrou } from "../../utils/schedulerLock.js";
 import { conversionVersDevise } from "../../utils/prixAnnonce.js";
 import { deviseDuPays } from "../../utils/montantLocal.js";
+import { conversionTarifsVersDevise } from "../../utils/prixTarifs.js";
+import { conversionPiece } from "../../utils/prixPiece.js";
 
 export const EMAIL_COMPTE_DEMO = "demonstration@vit-auto.com";
 // Compte créé pour la vérification de l'App Store (annonces à Abidjan).
@@ -139,12 +141,17 @@ export async function semerDemos() {
       try {
         const cree = await Modele.create({ ...gabarit(code, ville, owner), ...COMMUN });
         crees += 1;
-        // Annonce de véhicule : montants dans la devise du pays (2026-12-03).
-        // Sans taux actif, l'annonce reste lisible en USD (prixDevise vide).
-        if (Modele === Vehicle) {
-          const set = await conversionVersDevise(cree.toObject(), await deviseDuPays(code)).catch(() => null);
-          if (set) await Vehicle.updateOne({ _id: cree._id }, { $set: set });
-        }
+        // Montants dans la devise du pays (2026-12-03 : véhicules au lot 2,
+        // chauffeurs et activités au lot 3b-1, pièces au lot 4a). Sans taux
+        // actif, la démonstration reste lisible en USD (prixDevise vide).
+        const devise = await deviseDuPays(code);
+        const objet = cree.toObject();
+        const set = Modele === Vehicle ? await conversionVersDevise(objet, devise).catch(() => null)
+          : Modele === Driver ? await conversionTarifsVersDevise(objet, "chauffeur", devise).catch(() => null)
+          : Modele === Activity ? await conversionTarifsVersDevise(objet, "activite", devise).catch(() => null)
+          : Modele === SparePart ? await conversionPiece(objet, devise).catch(() => null)
+          : null;
+        if (set) await Modele.updateOne({ _id: cree._id }, { $set: set });
       } catch (err) {
         logger.warn(`[annoncesDemo] ${service} ${code} non créée : ${err.message}`);
       }

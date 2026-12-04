@@ -16,7 +16,7 @@ const STATUS_CFG = {
 };
 
 export function PartsSection({ headers, bookings = [], onToast }) {
-  const { fmt } = useCurrency();
+  const { fmt, formatLiteral } = useCurrency();
   const [parts, setParts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -113,7 +113,7 @@ export function PartsSection({ headers, bookings = [], onToast }) {
                     </td>
                     <td><Badge label={PART_CATEGORY_LABELS[p.category] || p.category} color="#0f766e" bg="#ccfbf1" /></td>
                     <td style={{ fontSize: ".85rem" }}>{p.saleMode === "import" ? `Import (${p.importInfo?.originCountry || "?"}, ${p.importInfo?.leadTimeDays || "?"} j)` : "En stock"}</td>
-                    <td className={styles.tdPrice}>{p.price ? fmt(p.price) : "—"}</td>
+                    <td className={styles.tdPrice}>{p.price ? (p.prixDevise ? formatLiteral(p.price, p.prixDevise) : fmt(p.price)) : "—"}</td>
                     <td style={{ fontSize: ".85rem", color: "#64748b" }}>{p.stock == null ? "sur cde" : p.stock}{p.ventes > 0 ? ` · ${p.ventes} vendue(s)` : ""}</td>
                     <td style={{ fontSize: ".85rem", color: "#64748b" }}>{p.ville || "—"}{p.country ? ` (${p.country})` : ""}</td>
                     <td><Badge label={st.label} color={st.color} bg={st.bg} /></td>

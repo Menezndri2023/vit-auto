@@ -170,11 +170,11 @@ const BookingSuccess = () => {
               <h2>Commande</h2>
               <div className={styles.infoGrid}>
                 <div className={styles.infoItem}><span>Quantité</span><strong>{booking.piece?.quantity || 1}</strong></div>
-                <div className={styles.infoItem}><span>Prix unitaire</span><strong><PriceTag amountUSD={booking.piece?.unitPriceUSD || 0} pinnedCurrency={booking.piece?.currency} enteredAmount={booking.piece?.unitPriceEntered} enteredCurrency={booking.piece?.currency} /></strong></div>
-                <div className={styles.infoItem}><span>Livraison</span><strong><PriceTag amountUSD={booking.piece?.delivery?.feeUSD || 0} pinnedCurrency={booking.piece?.currency} /></strong></div>
-                {booking.piece?.importFeesUSD > 0 && <div className={styles.infoItem}><span>Frais d'importation</span><strong><PriceTag amountUSD={booking.piece.importFeesUSD} pinnedCurrency={booking.piece?.currency} /></strong></div>}
+                <div className={styles.infoItem}><span>Prix unitaire</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece?.unitPriceUSD || 0} pinnedCurrency={booking.piece?.currency} enteredAmount={booking.piece?.unitPriceEntered} enteredCurrency={booking.piece?.currency} /></strong></div>
+                <div className={styles.infoItem}><span>Livraison</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece?.delivery?.feeUSD || 0} pinnedCurrency={booking.piece?.currency} /></strong></div>
+                {booking.piece?.importFeesUSD > 0 && <div className={styles.infoItem}><span>Frais d'importation</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece.importFeesUSD} pinnedCurrency={booking.piece?.currency} /></strong></div>}
                 <div className={styles.infoItem}><span>Total</span><strong><PriceTag amountUSD={booking.montantTotal || 0} pinnedCurrency={booking.piece?.currency} /></strong></div>
-                {booking.piece?.depositUSD > 0 && <div className={styles.infoItem}><span>Acompte à la confirmation</span><strong><PriceTag amountUSD={booking.piece.depositUSD} pinnedCurrency={booking.piece?.currency} /></strong></div>}
+                {booking.piece?.depositUSD > 0 && <div className={styles.infoItem}><span>Acompte à la confirmation</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece.depositUSD} pinnedCurrency={booking.piece?.currency} /></strong></div>}
               </div>
             </div>
             <div className={styles.contractSection}>

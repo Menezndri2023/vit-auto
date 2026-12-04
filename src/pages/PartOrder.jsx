@@ -98,9 +98,10 @@ const PartOrder = () => {
   const qty = Math.max(1, Math.floor(Number(quantity) || 1));
   const stockInsuffisant = part.stock != null && qty > part.stock;
   const needsPosition = part.shipping?.mode === "distance" && !position;
-  // Montants dans la devise saisie par le vendeur (380 DH), pas la
-  // conversion USD arrondie (376,86 DH) : les frais, stockés en USD, sont
-  // convertis au même taux.
+  // Pièce enregistrée dans la devise de son pays (lot 4a, `part.prixDevise`) :
+  // prix, frais et devis sont déjà dans cette devise, affichés tels quels
+  // (PriceTag devisePrix). Ancienne pièce en USD : montants dans la devise
+  // saisie par le vendeur (380 DH), frais convertis au même taux.
   const entryCur = part.priceEntryCurrency || part.currency || null;
   const entered = (usd) => (entryCur && entryCur !== "USD" && part.priceEntered != null ? Math.round(usd * rateFromUSD(entryCur) * 100) / 100 : null);
   const sousTotalEntered = part.priceEntered != null ? part.priceEntered * qty : null;
@@ -219,14 +220,14 @@ const PartOrder = () => {
         <span className={dbStyles.fieldLabel}><Ico e="🚚" /> Livraison</span>
         <p className={dbStyles.hoursHint} style={{ margin: 0 }}>
           {part.shipping?.mode === "gratuit" ? "Livraison offerte"
-            : part.shipping?.mode === "forfait" ? <>Forfait de livraison : <PriceTag amountUSD={part.shipping.forfaitUSD || 0} pinnedCurrency={part.currency} compact />{part.shipping?.freeAboveUSD != null && <> — offerte à partir de <PriceTag amountUSD={part.shipping.freeAboveUSD} pinnedCurrency={part.currency} compact /></>}</>
+            : part.shipping?.mode === "forfait" ? <>Forfait de livraison : <PriceTag devisePrix={part.prixDevise} amountUSD={part.shipping.forfaitUSD || 0} pinnedCurrency={part.currency} compact />{part.shipping?.freeAboveUSD != null && <> — offerte à partir de <PriceTag devisePrix={part.prixDevise} amountUSD={part.shipping.freeAboveUSD} pinnedCurrency={part.currency} compact /></>}</>
             : "Frais calculés selon la distance (barème du pays)"}
           {" · "}délai {part.shipping?.deliveryDaysMin ?? 1}–{part.shipping?.deliveryDaysMax ?? 5} jours
           {isImport && <> après réception de la pièce importée (≈ {part.importInfo?.leadTimeDays || "—"} jours depuis {COUNTRIES_CONFIG.find((c) => c.code === part.importInfo?.originCountry)?.name || part.importInfo?.originCountry || "l'étranger"})</>}
         </p>
         {isImport && (
           <p className={dbStyles.hoursHint}>
-            Frais d'importation par commande : <PriceTag amountUSD={part.importInfo?.feesUSD || 0} pinnedCurrency={part.currency} compact />
+            Frais d'importation par commande : <PriceTag devisePrix={part.prixDevise} amountUSD={part.importInfo?.feesUSD || 0} pinnedCurrency={part.currency} compact />
             {part.importInfo?.customsIncluded ? " (droits de douane inclus)" : " (hors droits de douane)"}
             {part.importInfo?.depositPercent > 0 && <> · acompte de {part.importInfo.depositPercent} % à la confirmation</>}
           </p>
@@ -254,7 +255,7 @@ const PartOrder = () => {
         <input type="number" min={part.minOrderQty || 1} max={part.stock != null ? Math.min(part.stock, MAX_PART_QUANTITY) : MAX_PART_QUANTITY}
           value={quantity} onChange={(e) => setQuantity(e.target.value)} className={dbStyles.textInput} style={{ maxWidth: 140 }} />
         <p className={dbStyles.hoursHint}>
-          <PriceTag amountUSD={part.price} pinnedCurrency={part.currency} enteredAmount={part.priceEntered} enteredCurrency={part.priceEntryCurrency} compact /> l'unité
+          <PriceTag devisePrix={part.prixDevise} amountUSD={part.price} pinnedCurrency={part.currency} enteredAmount={part.priceEntered} enteredCurrency={part.priceEntryCurrency} compact /> l'unité
           {part.stock != null && <> · {part.stock} en stock</>}
           {part.minOrderQty > 1 && <> · minimum {part.minOrderQty}</>}
         </p>
@@ -294,19 +295,19 @@ const PartOrder = () => {
       </p>
 
       <div className={dbStyles.totalBar} style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Pièce × {qty}</span><span><PriceTag amountUSD={part.price * qty} pinnedCurrency={part.currency} enteredAmount={sousTotalEntered} enteredCurrency={part.priceEntryCurrency} compact /></span></div>
-        {isImport && <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Frais d'importation</span><span><PriceTag amountUSD={quote?.importFeesUSD ?? part.importInfo?.feesUSD ?? 0} pinnedCurrency={part.currency} compact /></span></div>}
+        <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Pièce × {qty}</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={part.price * qty} pinnedCurrency={part.currency} enteredAmount={sousTotalEntered} enteredCurrency={part.priceEntryCurrency} compact /></span></div>
+        {isImport && <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Frais d'importation</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote?.importFeesUSD ?? part.importInfo?.feesUSD ?? 0} pinnedCurrency={part.currency} compact /></span></div>}
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <span className={dbStyles.totalLabel}>Livraison</span>
-          <span>{quote?.shipping?.feeUSD == null ? (quote?.shipping?.detail || "—") : <PriceTag amountUSD={quote.shipping.feeUSD} pinnedCurrency={part.currency} compact />}</span>
+          <span>{quote?.shipping?.feeUSD == null ? (quote?.shipping?.detail || "—") : <PriceTag devisePrix={part.prixDevise} amountUSD={quote.shipping.feeUSD} pinnedCurrency={part.currency} compact />}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #e2e8f0", paddingTop: 6 }}>
           <span className={dbStyles.totalLabel}>Total estimé</span>
-          <strong className={dbStyles.totalValue}>{quote?.totalUSD == null ? "—" : <PriceTag amountUSD={quote.totalUSD} pinnedCurrency={part.currency} enteredAmount={totalEntered} enteredCurrency={part.priceEntryCurrency} />}</strong>
+          <strong className={dbStyles.totalValue}>{quote?.totalUSD == null ? "—" : <PriceTag devisePrix={part.prixDevise} amountUSD={quote.totalUSD} pinnedCurrency={part.currency} enteredAmount={totalEntered} enteredCurrency={part.priceEntryCurrency} />}</strong>
         </div>
         {quote?.depositUSD > 0 && (
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".86rem", color: "#475569" }}>
-            <span>dont acompte à la confirmation</span><span><PriceTag amountUSD={quote.depositUSD} pinnedCurrency={part.currency} compact /></span>
+            <span>dont acompte à la confirmation</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote.depositUSD} pinnedCurrency={part.currency} compact /></span>
           </div>
         )}
       </div>

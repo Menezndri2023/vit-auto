@@ -860,6 +860,32 @@ async function runStartupMigrations() {
         if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — fiches concernées laissées en USD`);
       });
 
+      // Pièces détachées dans la devise de leur pays (exploitant, 2026-12-03 :
+      // « zéro conversion » — lot 4a) : prix, frais d'importation et
+      // conditions de livraison. Montant exact saisi repris quand il est dans
+      // cette devise, sinon conversion au taux du jour arrondie à l'unité
+      // locale. Idempotent ; une pièce sans taux actif reste en USD, lue comme
+      // telle, et la migration est retentée au démarrage suivant.
+      await runOnceMigration("pieces-devise-pays-2026-12-03", async () => {
+        const { default: SparePart } = await import("./models/SparePart.js");
+        const { conversionPiece } = await import("./utils/prixPiece.js");
+        const { deviseDuPays } = await import("./utils/montantLocal.js");
+        const sansTaux = new Set();
+        let converties = 0;
+        for await (const p of SparePart.find({ prixDevise: { $in: [null, ""] } }).lean().cursor()) {
+          try {
+            const set = await conversionPiece(p, await deviseDuPays(p.country || null));
+            if (set) await SparePart.updateOne({ _id: p._id, prixDevise: { $in: [null, ""] } }, { $set: set });
+            converties += 1;
+          } catch (err) {
+            if (err.code !== "TAUX_INDISPONIBLE") throw err;
+            sansTaux.add(err.devise);
+          }
+        }
+        logger.info(`[Migration] pièces détachées : ${converties} pièce(s) dans la devise de leur pays.`);
+        if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — pièces concernées laissées en USD`);
+      });
+
       // Options de location et fidélité dans la devise du pays (exploitant,
       // 2026-12-03 : « zéro conversion » — lot 3b-2). 1) Grilles par pays :
       // tarif VIT AUTO des options (Maroc et France repris des anciens prix en

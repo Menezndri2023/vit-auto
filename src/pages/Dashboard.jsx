@@ -1401,16 +1401,16 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             <strong><Ico e="🚚" /> Livraison de la pièce</strong>
           </div>
           <p style={{ margin: "4px 0", fontSize: ".88rem", color: "#334155" }}>
-            {booking.piece.quantity} × <PriceTag amountUSD={booking.piece.unitPriceUSD || 0} pinnedCurrency={booking.piece.currency} enteredAmount={booking.piece.unitPriceEntered} enteredCurrency={booking.piece.currency} compact />
-            {booking.piece.saleMode === "import" && <> · importation{booking.piece.importFeesUSD > 0 && <> (frais <PriceTag amountUSD={booking.piece.importFeesUSD} compact />)</>}</>}
-            {booking.piece.delivery?.feeUSD > 0 && <> · livraison <PriceTag amountUSD={booking.piece.delivery.feeUSD} compact /></>}
+            {booking.piece.quantity} × <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.unitPriceUSD || 0} pinnedCurrency={booking.piece.currency} enteredAmount={booking.piece.unitPriceEntered} enteredCurrency={booking.piece.currency} compact />
+            {booking.piece.saleMode === "import" && <> · importation{booking.piece.importFeesUSD > 0 && <> (frais <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.importFeesUSD} compact />)</>}</>}
+            {booking.piece.delivery?.feeUSD > 0 && <> · livraison <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.delivery.feeUSD} compact /></>}
           </p>
           <p style={{ margin: "4px 0", fontSize: ".88rem", color: "#334155" }}>
             <Ico e="📍" /> {booking.piece.delivery?.address}, {booking.piece.delivery?.ville} ({booking.piece.delivery?.country})
           </p>
           {booking.piece.depositUSD > 0 && (
             <p style={{ margin: "4px 0", fontSize: ".85rem", color: booking.piece.depositReceivedAt ? "#059669" : "#b45309" }}>
-              Acompte <PriceTag amountUSD={booking.piece.depositUSD} compact /> — {booking.piece.depositReceivedAt ? "reçu par le vendeur" : "à régler au vendeur à la confirmation"}
+              Acompte <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.depositUSD} compact /> — {booking.piece.depositReceivedAt ? "reçu par le vendeur" : "à régler au vendeur à la confirmation"}
             </p>
           )}
           {booking.piece.tracking?.shippedAt && (

@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import logger from "../utils/logger.js";
 import { avecRepliMondial } from "../utils/repliMondial.js";
 import SparePart from "../models/SparePart.js";
+import { conversionPiece, normaliserSaisiePiece, devisePiece } from "../utils/prixPiece.js";
+import { deviseDuPays, arrondirLocal } from "../utils/montantLocal.js";
 import { appliquerRegleDemo } from "../services/demo/regleDemo.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import Notification from "../models/Notification.js";
@@ -195,6 +197,14 @@ async function normaliserChamps(body, { partial = false } = {}) {
   return { data };
 }
 
+// Saisie qui n'a pas pu être ramenée dans la devise du pays (taux absent) :
+// enregistrée telle quelle, dans la devise déclarée par la requête — sinon
+// en USD, ancien format. Jamais un montant étiqueté d'une autre devise.
+function saisieSansTaux(data, body) {
+  const d = body?.prixDevise ? String(body.prixDevise).toUpperCase() : null;
+  return d ? { ...data, prixDevise: d, currency: d } : data;
+}
+
 async function dossierSuspendu(userId) {
   const v = await PartnerVerification.findOne({ userId, status: { $in: ["suspendu", "rejete"] } }).select("status").lean();
   if (!v) return null;
@@ -254,20 +264,30 @@ export const createPart = async (req, res) => {
     const imagesError = validatePartImages([...images, thumbnail].filter(Boolean));
     if (imagesError) return res.status(400).json({ message: imagesError });
 
-    const { error, data } = await normaliserChamps(req.body);
+    const { error, data: champs } = await normaliserChamps(req.body);
     if (error) return res.status(400).json({ message: error });
+    let business = null;
+    if (req.body.businessId) {
+      business = await (mongoose.Types.ObjectId.isValid(req.body.businessId) ? PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).lean() : null);
+      if (!business) return res.status(400).json({ message: "Entreprise introuvable." });
+    }
+    // Montants dans la devise du pays de la pièce (lot 4a). Sans taux pour
+    // une ancienne saisie en USD, la publication n'est jamais bloquée : la
+    // pièce garde l'ancien format, lu comme tel.
+    const paysPiece = business?.country || req.user.country || null;
+    let data = champs;
+    try {
+      data = await normaliserSaisiePiece(champs, req.body, await deviseDuPays(paysPiece));
+    } catch (e) {
+      if (e.code !== "TAUX_INDISPONIBLE") throw e;
+      data = saisieSansTaux(champs, req.body);
+    }
     const refusSeuil = await refusSeuilAlerte(req.user, data.seuilStockBas);
     if (refusSeuil) return res.status(403).json(refusSeuil);
     const refusZones = await refusZonesLivraison(req.user, data.shipping?.zones);
     if (refusZones) return res.status(403).json(refusZones);
     if (data.saleMode === "import" && !data.importInfo?.originCountry) {
       return res.status(400).json({ message: "Pays d'origine requis pour une vente importation." });
-    }
-
-    let business = null;
-    if (req.body.businessId) {
-      business = await (mongoose.Types.ObjectId.isValid(req.body.businessId) ? PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).lean() : null);
-      if (!business) return res.status(400).json({ message: "Entreprise introuvable." });
     }
 
     const uploadedImages = await uploadBase64Images(images, FOLDERS.parts);
@@ -280,7 +300,7 @@ export const createPart = async (req, res) => {
       // Champs serveur — jamais depuis req.body
       owner:    req.user._id,
       business: business?._id || null,
-      country:  business?.country || req.user.country || null,
+      country:  paysPiece,
       // Localisation héritée de l'entité si l'annonce n'en donne pas.
       ville:    data.ville || business?.ville || null,
       coordonnees: data.coordonnees?.lat != null ? data.coordonnees : (business?.coordonnees?.lat != null ? business.coordonnees : undefined),
@@ -398,15 +418,20 @@ export const quoteShipping = async (req, res) => {
     // fiche, quand il compare encore.
     const destCountry = String(req.query.country || "").trim().toUpperCase().slice(0, 2) || null;
     const livraison = await calculerLivraisonPiece(part, { quantity, clientLat: lat, clientLng: lng, destCountry });
-    const importFeesUSD = fraisImportationPiece(part);
-    const sousTotal = Math.round(part.price * quantity * 100) / 100;
+    // Montants dans la devise de la pièce (lot 4a). Les clés …USD sont
+    // conservées pour les applications déjà installées ; `devise` dit
+    // dans quelle devise elles sont exprimées.
+    const devise = devisePiece(part);
+    const importFees = fraisImportationPiece(part);
+    const sousTotal = arrondirLocal(part.price * quantity, devise);
+    const total = livraison.feeUSD == null ? null : arrondirLocal(sousTotal + importFees + livraison.feeUSD, devise);
+    const acompte = part.saleMode === "import" && part.importInfo?.depositPercent > 0
+      ? arrondirLocal((sousTotal + importFees) * (part.importInfo.depositPercent / 100), devise)
+      : 0;
     res.json({
-      quantity, sousTotalUSD: sousTotal, importFeesUSD,
+      quantity, devise, sousTotal, importFees, total, acompte,
+      sousTotalUSD: sousTotal, importFeesUSD: importFees, totalUSD: total, depositUSD: acompte,
       shipping: livraison,
-      totalUSD: livraison.feeUSD == null ? null : Math.round((sousTotal + importFeesUSD + livraison.feeUSD) * 100) / 100,
-      depositUSD: part.saleMode === "import" && part.importInfo?.depositPercent > 0
-        ? Math.round((sousTotal + importFeesUSD) * (part.importInfo.depositPercent / 100) * 100) / 100
-        : 0,
     });
   } catch (err) {
     logger.error("quoteShipping:", err);
@@ -462,7 +487,27 @@ export const updatePart = async (req, res) => {
     const refusZones = await refusZonesLivraison(req.user, data.shipping?.zones);
     if (refusZones) return res.status(403).json(refusZones);
 
-    Object.assign(part, data);
+    // Montants dans la devise du pays de la pièce (lot 4a) : une ancienne
+    // pièce encore en USD est d'abord convertie en entier, puis la saisie s'y
+    // applique — jamais un mélange de deux devises sur une même annonce.
+    let montants = data;
+    try {
+      const cible = await deviseDuPays(part.country || null);
+      const conversion = await conversionPiece(part.toObject(), cible);
+      if (conversion) part.set(conversion);
+      montants = await normaliserSaisiePiece(data, req.body, cible);
+    } catch (e) {
+      if (e.code !== "TAUX_INDISPONIBLE") throw e;
+      // Sans taux, rien n'est converti. Une saisie en USD (ancien format) sur
+      // une ancienne pièce en USD reste cohérente ; toute autre combinaison
+      // mélangerait deux devises sur la même annonce : refusée.
+      const deviseSaisie = req.body.prixDevise ? String(req.body.prixDevise).toUpperCase() : "USD";
+      if (deviseSaisie !== devisePiece(part)) {
+        return res.status(409).json({ code: "TAUX_INDISPONIBLE", message: `Taux de change indisponible pour ${e.devise} : modification des prix impossible pour le moment.` });
+      }
+      montants = data;
+    }
+    Object.assign(part, montants);
     await part.save();
     // Un réassort saisi à la main doit réarmer l'alerte, sinon la rupture
     // suivante passerait sous silence.
@@ -652,6 +697,11 @@ export const importParts = async (req, res) => {
     // ligne, ce qui ferait une requête d'abonnement par référence.
     const seuilAutorise = (await outilOuvert(req.user, "alerteStockBas")).ouvert;
 
+    // Devise du pays des pièces importées (lot 4a) : un fichier sans colonne
+    // « currency » est lu dans cette devise, comme l'import de flotte.
+    const paysImport = business?.country || req.user.country || null;
+    const deviseCible = await deviseDuPays(paysImport);
+
     const erreurs = [];
     const prets = [];
     for (const [i, row] of rows.entries()) {
@@ -669,23 +719,30 @@ export const importParts = async (req, res) => {
         compatibility: parseCompatibilite(val("compatibility")), compatibilityText: null,
         saleMode: mode,
         importInfo: mode === "import" ? { originCountry: val("originCountry"), leadTimeDays: val("leadTimeDays") || 21, feesUSD: val("importFees") || 0, customsIncluded: true, depositPercent: val("depositPercent") ?? 50 } : undefined,
-        price: val("price"), currency: val("currency") || null, priceEntered: val("price"), priceEntryCurrency: val("currency") || "USD",
+        price: val("price"),
         stock: val("stock"), minOrderQty: val("minOrderQty") || 1, weightKg: val("weightKg"),
       seuilStockBas: seuilAutorise ? val("seuilStockBas") : undefined,
         shipping: { mode: shippingMode, forfaitUSD: val("forfait") || 0, freeAboveUSD: val("freeAbove") || null, deliveryDaysMin: val("deliveryDaysMin") || 1, deliveryDaysMax: val("deliveryDaysMax") || 5, countries: [] },
         ville: val("ville") || business?.ville || "",
       };
-      // Prix saisi dans la devise indiquée : converti en USD comme le formulaire.
-      if (body.currency && body.currency !== "USD") {
-        const { convertAmount } = await import("../services/currencyEngine.js");
-        const usd = await convertAmount(Number(body.price), body.currency.toUpperCase(), "USD");
-        if (usd == null) { erreurs.push({ ligne, message: `Devise inconnue « ${body.currency} »` }); continue; }
-        body.price = usd; body.currency = body.currency.toUpperCase(); body.priceEntryCurrency = body.currency;
-      }
-      const { error, data } = await normaliserChamps(body);
+      const { error, data: champs } = await normaliserChamps(body);
       if (error) { erreurs.push({ ligne, message: error }); continue; }
+      // Montants du fichier dans la devise indiquée (sinon celle du pays),
+      // enregistrés dans la devise du pays — converti seulement si elle diffère.
+      const deviseLigne = val("currency") ? String(val("currency")).trim().toUpperCase() : deviseCible;
+      let data;
+      try {
+        data = await normaliserSaisiePiece(champs, { prixDevise: deviseLigne }, deviseCible);
+      } catch (e) {
+        if (e.code !== "TAUX_INDISPONIBLE") throw e;
+        // Sans taux du jour : une ligne en USD garde l'ancien format, lu comme
+        // tel (comme l'import de flotte) ; une autre devise ne peut pas être
+        // enregistrée sans être étiquetée faussement — ligne refusée.
+        if (deviseLigne !== "USD") { erreurs.push({ ligne, message: `Devise inconnue ou sans taux « ${deviseLigne} »` }); continue; }
+        data = champs;
+      }
       if (data.saleMode === "import" && !data.importInfo?.originCountry) { erreurs.push({ ligne, message: "Pays d'origine requis pour une importation" }); continue; }
-      prets.push({ ...data, images, thumbnail: images[0], owner: req.user._id, business: business?._id || null, country: business?.country || req.user.country || null, status: "pending" });
+      prets.push({ ...data, images, thumbnail: images[0], owner: req.user._id, business: business?._id || null, country: paysImport, status: "pending" });
     }
 
     // Quota du plan : le lot entier doit tenir (voir services/quotaAnnonces.js).

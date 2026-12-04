@@ -55,7 +55,12 @@ const sparePartSchema = new mongoose.Schema({
     depositPercent:  { type: Number, min: 0, max: 100, default: 50 },
   },
 
-  // ── Prix (USD au stockage, devise d'affichage figée — voir Activity.js) ──
+  // ── Prix ──
+  // Lot 4a (2026-12-03, « zéro conversion ») : `prixDevise` = devise dans
+  // laquelle sont enregistrés le prix, `importInfo.feesUSD` et les montants de
+  // `shipping` (noms en …USD historiques) — celle du pays de la pièce. Vide =
+  // ancienne pièce, montants en USD (voir utils/prixPiece.js).
+  prixDevise:         { type: String, uppercase: true, trim: true, default: null },
   price:              { type: Number, required: true, min: 0 },
   currency:           { type: String, default: null },
   priceEntered:       { type: Number, default: null },

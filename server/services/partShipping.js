@@ -3,12 +3,15 @@
 // Une pièce est TOUJOURS livrée (règle du secteur, 2026-09-14). Le partenaire
 // choisit sur l'annonce comment il facture cette livraison (voir
 // constants/spareParts.js PART_SHIPPING_MODES) ; ce module calcule le montant
-// en USD pour une commande donnée. Point de passage unique : le devis affiché
+// pour une commande donnée, dans la DEVISE DE LA PIÈCE (lot 4a, 2026-12-03 —
+// `feeUSD` est un nom historique ; `devise` dit dans quelle devise il est). Point de passage unique : le devis affiché
 // au client (partController.quoteShipping) et le montant facturé
 // (bookingController, branche "piece") passent par la même fonction — jamais
 // deux calculs qui divergent.
 import { resolveDeliveryFee, detectCountryFromCoords } from "./deliveryFee.js";
 import { convertAmount } from "./currencyEngine.js";
+import { devisePiece } from "../utils/prixPiece.js";
+import { arrondirLocal } from "../utils/montantLocal.js";
 
 /**
  * La zone tarifaire qui couvre le pays de destination, s'il y en a une.
@@ -25,7 +28,12 @@ export function zoneDeLivraison(part, destCountry) {
     (z.countries || []).some((c) => String(c).trim().toUpperCase() === pays)) || null;
 }
 
-export async function calculerLivraisonPiece(part, { quantity = 1, clientLat = null, clientLng = null, destCountry = null } = {}) {
+export async function calculerLivraisonPiece(part, opts = {}) {
+  const devise = devisePiece(part);
+  return { ...(await calculer(part, opts, devise)), devise };
+}
+
+async function calculer(part, { quantity = 1, clientLat = null, clientLng = null, destCountry = null } = {}, devise) {
   const qty = Math.max(1, Math.floor(Number(quantity) || 1));
   const sousTotal = (part.price || 0) * qty;
   const mode = part.shipping?.mode || "forfait";
@@ -59,8 +67,12 @@ export async function calculerLivraisonPiece(part, { quantity = 1, clientLat = n
   const countryCode = detectCountryFromCoords(clientLat, clientLng) || part.country || "CI";
   const fee = await resolveDeliveryFee({ clientLat, clientLng, vehicleLat: pLat, vehicleLng: pLng, countryCode });
   if (!fee || fee.fee == null) return { feeUSD: null, mode, detail: "Distance non calculable" };
-  const feeUSD = (await convertAmount(fee.fee, fee.currency, "USD")) ?? 0;
-  return { feeUSD: Math.round(feeUSD * 100) / 100, mode, distanceKm: fee.distanceKm, detail: `${fee.distanceKm} km — ${fee.feeDisplay || ""}`.trim() };
+  // Barème de livraison du pays : converti seulement s'il n'est pas déjà
+  // dans la devise de la pièce (même règle que la livraison d'un véhicule).
+  const montant = String(fee.currency || "").toUpperCase() === devise
+    ? Number(fee.fee)
+    : (await convertAmount(fee.fee, fee.currency, devise)) ?? 0;
+  return { feeUSD: arrondirLocal(montant, devise), mode, distanceKm: fee.distanceKm, detail: `${fee.distanceKm} km — ${fee.feeDisplay || ""}`.trim() };
 }
 
 // Frais d'importation (transport international + douane), annoncés sur

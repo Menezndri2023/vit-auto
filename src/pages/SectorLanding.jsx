@@ -58,7 +58,7 @@ const MODES = {
     serviceType: "Auto parts",
     cle: null, // marque : plusieurs par annonce (compatibility[])
     prix: (p) => p.price,
-    devise: () => "USD", // pièces : en USD jusqu'au lot 4
+    devise: (p) => p.prixDevise || "USD", // lot 4a : devise du pays de la pièce
     Card: PartCard,
     facettes: (annonces, t) => [...new Set(annonces.map((p) => libelleTraduit(t, "part", p.category, PART_CATEGORY_LABELS)).filter(Boolean))].slice(0, 8),
     facettesLibelle: "secteur.parts.facets",

@@ -400,6 +400,8 @@ async function pieceDetachee(browser) {
   const cmd = (mine.bookings || mine).find((b) => b.type === "piece");
   if (!cmd) throw new Error("commande pièce absente de « mes réservations »");
   if (cmd.piece?.quantity !== 2 || Math.abs(cmd.montantBase - piece.price * 2) > 0.01) throw new Error(`quantité/montant inattendus : ${JSON.stringify(cmd.piece)} ${cmd.montantBase}`);
+  // Lot 4a : la commande est dans la devise de la pièce, jamais convertie.
+  if ((cmd.devise || "USD") !== (piece.prixDevise || "USD")) throw new Error(`devise de la commande ${cmd.devise} ≠ devise de la pièce ${piece.prixDevise || "USD"}`);
   if (cmd.adminValidation?.status !== "approved") throw new Error("commande non transmise directement au vendeur");
   const apres = (await partner("/api/parts/mine")).data.parts.find((p) => p._id === piece._id);
   if (apres.stock !== stockAvant - 2) throw new Error(`stock non réservé : ${stockAvant} → ${apres.stock}`);

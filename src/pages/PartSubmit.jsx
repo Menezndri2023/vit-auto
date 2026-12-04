@@ -40,17 +40,15 @@ const compressImage = (dataUrl) =>
     img.src = dataUrl;
   });
 
-// Convertit un montant saisi dans la devise choisie vers l'USD de stockage.
-const toUSD = (entry, currency, rateFromUSD) =>
-  entry !== "" && !isNaN(Number(entry))
-    ? (currency === "USD" ? Number(entry) : Math.round((Number(entry) / rateFromUSD(currency)) * 100) / 100)
-    : null;
+// Montant tapé → nombre (vide ou illisible = null), sans conversion.
+const montantSaisi = (entry) =>
+  entry !== "" && entry != null && !isNaN(Number(entry)) ? Number(entry) : null;
 
 const PartSubmit = () => {
   const { token, user } = useAuth();
   const [refus, setRefus] = useState(null);
   const { addPart } = useVehicles();
-  const { CURRENCIES, COUNTRIES_CONFIG, rateFromUSD, currencyCode } = useCurrency();
+  const { COUNTRIES_CONFIG, currencyCode } = useCurrency();
   const { success, error } = useToast();
   const navigate = useNavigate();
 
@@ -77,8 +75,11 @@ const PartSubmit = () => {
   const [customsIncluded, setCustomsIncluded] = useState(true);
   const [depositPercent,  setDepositPercent]  = useState(50);
 
-  // Devise de saisie : celle affichée au partenaire (son pays), pas USD par défaut.
-  const [priceCurrency, setPriceCurrency] = useState(() => COUNTRIES_CONFIG.find((c) => c.code === user?.country)?.currency || currencyCode || "MAD");
+  // Devise de la pièce = celle du pays de l'entité choisie, sinon du
+  // partenaire (lot 4a, « zéro conversion ») : fixe, tous les montants y sont
+  // tapés et enregistrés tels quels.
+  const paysPiece = businesses.find((b) => b._id === businessId)?.country || user?.country;
+  const priceCurrency = COUNTRIES_CONFIG.find((c) => c.code === paysPiece)?.currency || currencyCode || "MAD";
   const [priceEntry,    setPriceEntry]    = useState("");
   const [stock,         setStock]         = useState("");
   const [seuilStockBas, setSeuilStockBas] = useState("");
@@ -107,10 +108,13 @@ const PartSubmit = () => {
   const [result,     setResult]     = useState(null);
   const [avance,     setAvance]     = useState(false);
 
-  const priceUSD      = toUSD(priceEntry, priceCurrency, rateFromUSD);
-  const forfaitUSD    = toUSD(forfaitEntry, priceCurrency, rateFromUSD);
-  const freeAboveUSD  = toUSD(freeAboveEntry, priceCurrency, rateFromUSD);
-  const importFeesUSD = toUSD(importFeesEntry, priceCurrency, rateFromUSD);
+  // Montants envoyés tels que tapés, dans `priceCurrency` (lot 4a, « zéro
+  // conversion ») : le serveur les enregistre dans la devise du pays de la
+  // pièce, sans passer par le dollar.
+  const priceNum      = montantSaisi(priceEntry);
+  const forfaitNum    = montantSaisi(forfaitEntry);
+  const freeAboveNum  = montantSaisi(freeAboveEntry);
+  const importFeesNum = montantSaisi(importFeesEntry);
 
   const readFile = (file) =>
     new Promise((resolve) => {
@@ -134,10 +138,10 @@ const PartSubmit = () => {
   const validate = () => {
     const e = {};
     if (!title.trim()) e.title = "Titre requis";
-    if (!(priceUSD > 0)) e.priceEntry = "Prix requis";
+    if (!(priceNum > 0)) e.priceEntry = "Prix requis";
     if (photos.length === 0) e.photos = "Au moins une photo est requise";
     if (saleMode === "import" && !originCountry) e.originCountry = "Pays d'origine requis pour une importation";
-    if (shippingMode === "forfait" && forfaitEntry !== "" && !(forfaitUSD >= 0)) e.forfait = "Forfait invalide";
+    if (shippingMode === "forfait" && forfaitEntry !== "" && !(forfaitNum >= 0)) e.forfait = "Forfait invalide";
     if (Number(deliveryDaysMax) < Number(deliveryDaysMin)) e.delivery = "Le délai maximum doit être ≥ au minimum";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -154,12 +158,10 @@ const PartSubmit = () => {
         compatibilityText: compatibilityText.trim(),
         saleMode,
         importInfo: saleMode === "import"
-          ? { originCountry, leadTimeDays: Number(leadTimeDays) || 21, feesUSD: importFeesUSD ?? 0, customsIncluded, depositPercent: Number(depositPercent) || 0 }
+          ? { originCountry, leadTimeDays: Number(leadTimeDays) || 21, feesUSD: importFeesNum ?? 0, customsIncluded, depositPercent: Number(depositPercent) || 0 }
           : undefined,
-        price: priceUSD,
-        currency: priceCurrency !== "USD" ? priceCurrency : null,
-        priceEntered: priceEntry !== "" ? Number(priceEntry) : null,
-        priceEntryCurrency: priceCurrency,
+        price: priceNum,
+        prixDevise: priceCurrency,
         stock: stock === "" ? null : Number(stock),
         // Vide = aucune alerte. Le serveur refuse de POSER un seuil sans le
         // palier qui l'ouvre, et le message de refus nomme ce palier.
@@ -167,7 +169,7 @@ const PartSubmit = () => {
         minOrderQty: Number(minOrderQty) || 1,
         weightKg: weightKg === "" ? null : Number(weightKg),
         shipping: {
-          mode: shippingMode, forfaitUSD: forfaitUSD ?? 0, freeAboveUSD: freeAboveUSD,
+          mode: shippingMode, forfaitUSD: forfaitNum ?? 0, freeAboveUSD: freeAboveNum,
           deliveryDaysMin: Number(deliveryDaysMin) || 0, deliveryDaysMax: Number(deliveryDaysMax) || 0,
           countries: shipCountries,
           // Une zone sans aucun pays ne désigne rien : elle est écartée
@@ -177,8 +179,8 @@ const PartSubmit = () => {
             .filter((z) => (z.countries || []).length > 0)
             .map((z) => ({
               countries: z.countries,
-              forfaitUSD: toUSD(z.forfaitEntry, priceCurrency, rateFromUSD) ?? 0,
-              freeAboveUSD: toUSD(z.freeAboveEntry, priceCurrency, rateFromUSD),
+              forfaitUSD: montantSaisi(z.forfaitEntry) ?? 0,
+              freeAboveUSD: montantSaisi(z.freeAboveEntry),
               deliveryDaysMin: z.deliveryDaysMin === "" ? null : Number(z.deliveryDaysMin),
               deliveryDaysMax: z.deliveryDaysMax === "" ? null : Number(z.deliveryDaysMax),
             })),
@@ -276,9 +278,7 @@ const PartSubmit = () => {
             <span>Prix unitaire *</span>
             <div className={styles.inputAffix}>
               <input type="number" min="0" value={priceEntry} onChange={(e) => setPriceEntry(e.target.value)} placeholder="Ex : 380" />
-              <select value={priceCurrency} onChange={(e) => setPriceCurrency(e.target.value)}>
-                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
-              </select>
+              <span aria-label="Devise de la pièce" style={{ alignSelf: "center", padding: "0 10px", fontWeight: 600 }}>{priceCurrency}</span>
             </div>
           </label>
           <label className={styles.field}>

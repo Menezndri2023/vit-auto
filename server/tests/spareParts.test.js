@@ -341,8 +341,9 @@ describe("Pièces détachées — import CSV en masse", () => {
     expect(alt.status).toBe("pending");
     expect(alt.saleMode).toBe("import");
     expect(alt.importInfo.originCountry).toBe("FR");
-    expect(alt.price).toBe(160);            // 1600 MAD → USD au taux 10
-    expect(alt.currency).toBe("MAD");
+    // Lot 4a : enregistré en DH, tel que saisi (plus de conversion en USD).
+    expect(alt).toMatchObject({ price: 1600, prixDevise: "MAD", currency: "MAD" });
+    expect(alt.importInfo.feesUSD).toBe(250);
     expect(alt.condition).toBe("reconditionne");
     expect(alt.shipping.mode).toBe("gratuit");
     const plaq = parts.find((p) => p.title === "Plaquettes avant");

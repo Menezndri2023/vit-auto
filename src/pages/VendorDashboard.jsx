@@ -13,7 +13,6 @@ import EspaceDocuments from "../components/DocumentsPro/EspaceDocuments";
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
 import ChampMontant, { SymboleDevise } from "../components/ChampMontant/ChampMontant";
-import { localVersUsd } from "../components/ChampMontant/conversionMontant";
 import { convertirSaisie, deviseDeSaisie, montantDeSaisie } from "../utils/saisieDevise";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../data/autocomplete";
 import { useToast } from "../context/ToastContext";
@@ -1547,7 +1546,7 @@ export default function VendorDashboard() {
   // saisonniers, journal du véhicule).
   const outils = useOutils();
   const { openOrCreateChat } = useChat();
-  const { COUNTRIES_CONFIG, fmt: fmtXOF, fmtResa, fmtParDevise, CURRENCIES, rateFromUSD, formatLiteral, deviseSaisie, symboleDe } = useCurrency();
+  const { COUNTRIES_CONFIG, fmt: fmtXOF, fmtResa, fmtParDevise, CURRENCIES, rateFromUSD, formatLiteral, symboleDe } = useCurrency();
   // Le partenaire voit SON prix, tel qu'il l'a saisi (65 € — pas « 704 DH »
   // converti dans la devise du visiteur) ; repli sur la devise épinglée de
   // l'annonce, puis sur la devise d'affichage (audit mobile 2026-09-16).
@@ -3149,25 +3148,32 @@ export default function VendorDashboard() {
     setPartEditForm({
       title: part.title || "", description: part.description || "", brand: part.brand || "", reference: part.reference || "",
       condition: part.condition || "neuf", saleMode: part.saleMode || "direct",
+      // Montants dans la devise de la pièce (lot 4a, `part.prixDevise`), tels
+      // qu'enregistrés. Ancienne pièce en USD : présentés dans la devise de
+      // saisie ; le serveur convertit l'annonce entière à l'enregistrement.
       ...(() => {
-        const devise = deviseDeSaisie({ deviseSaisie: part.priceEntryCurrency, deviseAnnonce: part.currency, pays: part.country, COUNTRIES_CONFIG });
-        return { priceCurrency: devise, priceEntry: montantDeSaisie({ saisi: part.priceEntered, usd: part.price, deviseSaisie: part.priceEntryCurrency, devise, rateFromUSD }) };
+        const devise = part.prixDevise || deviseDeSaisie({ deviseSaisie: part.priceEntryCurrency, deviseAnnonce: part.currency, pays: part.country, COUNTRIES_CONFIG });
+        const enSaisie = (m) => (m == null || m === "" ? "" : part.prixDevise ? String(m) : String(Math.round(Number(m) * rateFromUSD(devise) * 100) / 100));
+        return {
+          priceCurrency: devise,
+          priceEntry: part.prixDevise ? String(part.price ?? "") : montantDeSaisie({ saisi: part.priceEntered, usd: part.price, deviseSaisie: part.priceEntryCurrency, devise, rateFromUSD }),
+          forfait: enSaisie(part.shipping?.forfaitUSD ?? 0), freeAbove: enSaisie(part.shipping?.freeAboveUSD),
+          importFees: enSaisie(part.importInfo?.feesUSD ?? 0),
+          // Zones tarifaires : saisies en texte (« MA,EH: 5 » une par ligne), la
+          // forme la plus rapide à remplir et à relire, dans la même devise.
+          zonesTexte: (part.shipping?.zones || [])
+            .map((z) => `${(z.countries || []).join(",")}: ${enSaisie(z.forfaitUSD ?? 0)}${z.freeAboveUSD != null ? ` offerte dès ${enSaisie(z.freeAboveUSD)}` : ""}`)
+            .join("\n"),
+        };
       })(),
       stock: part.stock == null ? "" : String(part.stock), minOrderQty: part.minOrderQty || 1,
       // Manquait ici (2026-09-27) : le seuil d'alerte se posait à la
       // publication et n'était plus jamais modifiable — même trou que
       // `tarifMois` côté chauffeur.
       seuilStockBas: part.seuilStockBas == null ? "" : String(part.seuilStockBas),
-      shippingMode: part.shipping?.mode || "forfait", forfaitUSD: part.shipping?.forfaitUSD ?? 0, freeAboveUSD: part.shipping?.freeAboveUSD ?? "",
-      // Zones tarifaires : saisies en texte (« MA,EH: 5 » une par ligne), la
-      // forme la plus rapide à remplir et à relire. Un tableau de champs pour
-      // deux ou trois zones coûterait plus de clics qu'il n'en fait gagner.
-      // Montants en DIRHAMS dans le texte (2026-12-02) ; lireZones les remet en USD.
-      zonesTexte: (part.shipping?.zones || [])
-        .map((z) => `${(z.countries || []).join(",")}: ${Math.round((z.forfaitUSD ?? 0) * rateFromUSD(deviseSaisie))}${z.freeAboveUSD != null ? ` offerte dès ${Math.round(z.freeAboveUSD * rateFromUSD(deviseSaisie))}` : ""}`)
-        .join("\n"),
+      shippingMode: part.shipping?.mode || "forfait",
       deliveryDaysMin: part.shipping?.deliveryDaysMin ?? 1, deliveryDaysMax: part.shipping?.deliveryDaysMax ?? 5,
-      originCountry: part.importInfo?.originCountry || "", leadTimeDays: part.importInfo?.leadTimeDays || 21, importFeesUSD: part.importInfo?.feesUSD ?? 0,
+      originCountry: part.importInfo?.originCountry || "", leadTimeDays: part.importInfo?.leadTimeDays || 21,
       customsIncluded: part.importInfo?.customsIncluded !== false, depositPercent: part.importInfo?.depositPercent ?? 50,
       compatibilityText: part.compatibilityText || "", ville: part.ville || "",
       images: Array.isArray(part.images) ? part.images : [],
@@ -3179,18 +3185,18 @@ export default function VendorDashboard() {
     const priceNum = Number(f.priceEntry);
     if (!(priceNum > 0)) { toastError("Prix invalide."); return; }
     if (f.images.length === 0) { toastError("Au moins une photo est requise."); return; }
-    const priceUSD = f.priceCurrency === "USD" ? priceNum : Math.round((priceNum / rateFromUSD(f.priceCurrency)) * 100) / 100;
     setPartEditSaving(true);
     try {
       const r = await fetch(`/api/parts/${partEditModal._id}`, {
         method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           title: f.title, description: f.description, brand: f.brand, reference: f.reference, condition: f.condition, saleMode: f.saleMode,
-          price: priceUSD, currency: f.priceCurrency !== "USD" ? f.priceCurrency : null, priceEntered: priceNum, priceEntryCurrency: f.priceCurrency,
+          // Montants tels que tapés, dans la devise de la pièce (lot 4a).
+          price: priceNum, prixDevise: f.priceCurrency,
           stock: f.stock === "" ? null : Number(f.stock), minOrderQty: Number(f.minOrderQty) || 1,
           seuilStockBas: f.seuilStockBas === "" ? null : Number(f.seuilStockBas),
-          shipping: { mode: f.shippingMode, forfaitUSD: Number(f.forfaitUSD) || 0, freeAboveUSD: f.freeAboveUSD === "" ? null : Number(f.freeAboveUSD), deliveryDaysMin: Number(f.deliveryDaysMin) || 0, deliveryDaysMax: Number(f.deliveryDaysMax) || 0, countries: partEditModal.shipping?.countries || [], zones: lireZones(f.zonesTexte) },
-          importInfo: f.saleMode === "import" ? { originCountry: f.originCountry, leadTimeDays: Number(f.leadTimeDays) || 21, feesUSD: Number(f.importFeesUSD) || 0, customsIncluded: !!f.customsIncluded, depositPercent: Number(f.depositPercent) || 0 } : undefined,
+          shipping: { mode: f.shippingMode, forfaitUSD: Number(f.forfait) || 0, freeAboveUSD: f.freeAbove === "" || f.freeAbove == null ? null : Number(f.freeAbove), deliveryDaysMin: Number(f.deliveryDaysMin) || 0, deliveryDaysMax: Number(f.deliveryDaysMax) || 0, countries: partEditModal.shipping?.countries || [], zones: lireZones(f.zonesTexte) },
+          importInfo: f.saleMode === "import" ? { originCountry: f.originCountry, leadTimeDays: Number(f.leadTimeDays) || 21, feesUSD: Number(f.importFees) || 0, customsIncluded: !!f.customsIncluded, depositPercent: Number(f.depositPercent) || 0 } : undefined,
           compatibilityText: f.compatibilityText, ville: f.ville, images: f.images, thumbnail: f.images[0] || null,
         }),
       });
@@ -3213,7 +3219,8 @@ export default function VendorDashboard() {
     + "Plaquettes de frein avant;Freinage;Bosch;0986424797;neuf;400;MAD;10;3;1;direct;;;;;forfait;40;1500;1;3;Volkswagen Golf 2004-2012 | Seat Leon 2005-2012;https://exemple.com/photo1.jpg | https://exemple.com/photo2.jpg;Jeu de 4 plaquettes;Casablanca\n"
     + "Alternateur 150 A;Électrique / batterie;Valeo;439731;reconditionné;1600;MAD;;;1;import;FR;15;250;50;gratuit;;;2;5;Dacia Duster 2010-2018;https://exemple.com/alternateur.jpg;Garantie 6 mois;Casablanca\n";
   /**
-   * « MA,EH: 50 offerte dès 3000 » (dans la devise du partenaire) → { countries: ["MA","EH"], forfaitUSD: 50/taux, freeAboveUSD: 3000/taux }
+   * « MA,EH: 50 offerte dès 3000 » (dans la devise de la pièce) → { countries: ["MA","EH"], forfaitUSD: 50, freeAboveUSD: 3000 }
+   * (noms …USD historiques : montants dans la devise de la pièce, lot 4a)
    *
    * Le serveur revalide tout (pays réels, chevauchement, bornes) : cette
    * lecture ne fait que transformer, elle n'autorise rien.
@@ -3225,8 +3232,8 @@ export default function VendorDashboard() {
     const offerte = droite.match(/(?:offerte|free)[^\d]*(\d+(?:[.,]\d+)?)/i);
     return {
       countries,
-      forfaitUSD: forfait ? localVersUsd(String(forfait[0]).replace(",", "."), rateFromUSD(deviseSaisie)) || 0 : 0,
-      freeAboveUSD: offerte ? localVersUsd(String(offerte[1]).replace(",", "."), rateFromUSD(deviseSaisie)) || 0 : null,
+      forfaitUSD: forfait ? Number(String(forfait[0]).replace(",", ".")) || 0 : 0,
+      freeAboveUSD: offerte ? Number(String(offerte[1]).replace(",", ".")) || 0 : null,
     };
   }).filter((z) => z.countries.length > 0);
 
@@ -4272,7 +4279,7 @@ export default function VendorDashboard() {
                         {part.stock != null && <span className={styles.vTag} style={part.stock === 0 ? { color: "#dc2626" } : undefined}>{part.stock} en stock</span>}
                         {part.ventes > 0 && <span className={styles.vTag}>{part.ventes} vendue(s)</span>}
                       </div>
-                      <div className={styles.vehiclePrice}>{part.price ? `${fmtXOF(part.price)} / unité` : "Prix non renseigné"}</div>
+                      <div className={styles.vehiclePrice}>{part.price ? `${part.prixDevise ? formatLiteral(part.price, part.prixDevise) : fmtXOF(part.price)} / unité` : "Prix non renseigné"}</div>
                       {part.status === "rejected" && part.rejectionReason && (
                         <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>Motif : {part.rejectionReason}</div>
                       )}
@@ -5581,8 +5588,8 @@ export default function VendorDashboard() {
                     </select></label>
                   <label style={{ fontSize: ".78rem", color: "#64748b" }}>Délai (jours)
                     <input type="number" min="1" max="120" value={partEditForm.leadTimeDays} onChange={(e) => setPartEditForm((p) => ({ ...p, leadTimeDays: e.target.value }))} style={MI} /></label>
-                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Frais d'importation (<SymboleDevise /> / commande)
-                    <ChampMontant valeurUSD={partEditForm.importFeesUSD} onChangeUSD={(v) => setPartEditForm((p) => ({ ...p, importFeesUSD: v }))} style={MI} /></label>
+                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Frais d'importation ({symboleDe(partEditForm.priceCurrency)} / commande)
+                    <input type="number" min="0" value={partEditForm.importFees} onChange={(e) => setPartEditForm((p) => ({ ...p, importFees: e.target.value }))} style={MI} /></label>
                   <label style={{ fontSize: ".78rem", color: "#64748b" }}>Acompte (%)
                     <input type="number" min="0" max="100" value={partEditForm.depositPercent} onChange={(e) => setPartEditForm((p) => ({ ...p, depositPercent: e.target.value }))} style={MI} /></label>
                 </div>
@@ -5590,10 +5597,9 @@ export default function VendorDashboard() {
               <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 10 }}>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>Prix unitaire
                   <input type="number" min="0" value={partEditForm.priceEntry} onChange={(e) => setPartEditForm((p) => ({ ...p, priceEntry: e.target.value }))} style={MI} /></label>
+                {/* Devise de la pièce (celle de son pays) : fixe, aucun montant n'est converti. */}
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>Devise
-                  <select value={partEditForm.priceCurrency} onChange={(e) => { const code = e.target.value; setPartEditForm((p) => ({ ...p, priceCurrency: code, priceEntry: convertirSaisie(p.priceEntry, p.priceCurrency, code, rateFromUSD) })); }} style={MI}>
-                    {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
-                  </select></label>
+                  <input type="text" value={partEditForm.priceCurrency} readOnly style={MI} /></label>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>Stock
                   <input type="number" min="0" value={partEditForm.stock} placeholder="sur cde" onChange={(e) => setPartEditForm((p) => ({ ...p, stock: e.target.value }))} style={MI} /></label>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>Qté min.
@@ -5611,10 +5617,10 @@ export default function VendorDashboard() {
                   <select value={partEditForm.shippingMode} onChange={(e) => setPartEditForm((p) => ({ ...p, shippingMode: e.target.value }))} style={MI}>
                     {PART_SHIPPING_MODES.map((m) => <option key={m} value={m}>{PART_SHIPPING_MODE_LABELS[m]}</option>)}
                   </select></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Forfait (<SymboleDevise />)
-                  <ChampMontant valeurUSD={partEditForm.forfaitUSD} disabled={partEditForm.shippingMode !== "forfait"} onChangeUSD={(v) => setPartEditForm((p) => ({ ...p, forfaitUSD: v }))} style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Offerte dès (<SymboleDevise />)
-                  <ChampMontant valeurUSD={partEditForm.freeAboveUSD} disabled={partEditForm.shippingMode !== "forfait"} onChangeUSD={(v) => setPartEditForm((p) => ({ ...p, freeAboveUSD: v }))} style={MI} /></label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Forfait ({symboleDe(partEditForm.priceCurrency)})
+                  <input type="number" min="0" value={partEditForm.forfait} disabled={partEditForm.shippingMode !== "forfait"} onChange={(e) => setPartEditForm((p) => ({ ...p, forfait: e.target.value }))} style={MI} /></label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Offerte dès ({symboleDe(partEditForm.priceCurrency)})
+                  <input type="number" min="0" value={partEditForm.freeAbove} disabled={partEditForm.shippingMode !== "forfait"} onChange={(e) => setPartEditForm((p) => ({ ...p, freeAbove: e.target.value }))} style={MI} /></label>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr", gap: 10 }}>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>Délai min (j)
