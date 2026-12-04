@@ -21,7 +21,7 @@ const SVC_REQ_STATUS_CFG = {
 
 export function ServiceRequestsSection({ requests, loading, category, onCategoryChange, onDecide }) {
   // Montants des demandes (clés en …USD) affichés dans la devise du site (DH par défaut).
-  const { fmt } = useCurrency();
+  const { fmt, formatLiteral } = useCurrency();
   const counts = {
     pending:  requests.filter((r) => r.status === "pending").length,
     approved: requests.filter((r) => r.status === "approved").length,
@@ -61,7 +61,10 @@ export function ServiceRequestsSection({ requests, loading, category, onCategory
             <tbody>
               {requests.map((r) => {
                 const st = SVC_REQ_STATUS_CFG[r.status];
-                const detailsStr = Object.entries(r.details || {}).filter(([, v]) => v !== "" && v != null).map(([k, v]) => (k.endsWith("USD") && Number.isFinite(Number(v)) ? `${k.slice(0, -3)}: ${fmt(Number(v))}` : `${k}: ${v}`)).join(" · ");
+                const detailsStr = Object.entries(r.details || {}).filter(([, v]) => v !== "" && v != null).map(([k, v]) => (k === "devise" ? null
+                  : k.endsWith("USD") && Number.isFinite(Number(v)) ? `${k.slice(0, -3)}: ${fmt(Number(v))}`
+                  : ["amount", "vehicleValue"].includes(k) && r.details?.devise && Number.isFinite(Number(v)) ? `${k}: ${formatLiteral(Number(v), r.details.devise)}`
+                  : `${k}: ${v}`)).filter(Boolean).join(" · ");
                 return (
                   <tr key={r._id} className={styles.tr}>
                     <td><strong style={{ fontSize: ".85rem" }}>{r.client?.firstName} {r.client?.lastName}</strong><div style={{ fontSize: ".74rem", color: "#94a3b8" }}>{r.client?.email}</div></td>
@@ -71,16 +74,16 @@ export function ServiceRequestsSection({ requests, loading, category, onCategory
                     <td style={{ fontSize: ".78rem", color: "#64748b", maxWidth: 160 }}>{r.notes || "—"}</td>
                     <td><Badge label={st.label} color={st.color} bg={st.bg} /></td>
                     <td style={{ fontSize: ".78rem" }}>
-                      {r.quotedAmountUSD != null ? `$${r.quotedAmountUSD}` : "—"}
-                      {r.commission?.amount != null && <div style={{ color: "#10b981" }}>Comm. ${r.commission.amount}</div>}
+                      {r.quotedAmount != null ? formatLiteral(r.quotedAmount, r.quotedCurrency) : r.quotedAmountUSD != null ? `$${r.quotedAmountUSD}` : "—"}
+                      {r.commission?.amount != null && <div style={{ color: "#10b981" }}>Comm. {r.commission.devise ? formatLiteral(r.commission.amount, r.commission.devise) : `$${r.commission.amount}`}</div>}
                     </td>
                     <td>
                       {r.status === "pending" && (
                         <div style={{ display: "flex", gap: 6 }}>
                           <button className={styles.btnRefresh} style={{ background: "#10b981", color: "#fff", border: "none" }}
-                            onClick={() => onDecide({ id: r._id, status: "approved" })}><CheckCircle2 size={16} aria-hidden="true" /></button>
+                            onClick={() => onDecide({ id: r._id, status: "approved", devise: r.deviseClient })}><CheckCircle2 size={16} aria-hidden="true" /></button>
                           <button className={styles.btnRefresh} style={{ background: "#dc2626", color: "#fff", border: "none" }}
-                            onClick={() => onDecide({ id: r._id, status: "rejected" })}><XCircle size={16} aria-hidden="true" /></button>
+                            onClick={() => onDecide({ id: r._id, status: "rejected", devise: r.deviseClient })}><XCircle size={16} aria-hidden="true" /></button>
                         </div>
                       )}
                     </td>

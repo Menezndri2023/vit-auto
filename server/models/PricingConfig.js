@@ -121,6 +121,13 @@ const grillePaysSchema = new mongoose.Schema({
   importAssist: {
     Silver: montantGrille, Gold: montantGrille, Platinum: montantGrille,
     standard: montantGrille, premium: montantGrille, expertise: montantGrille,
+    // Frais de dossier du crédit auto (fourchette affichée), lot 5a.
+    creditMin: montantGrille, creditMax: montantGrille,
+  },
+  // Publicités (lot 5a, exploitant 2026-12-04) : prix fixe par pays, dans sa
+  // devise ; la durée reste celle de PricingConfig.ads.<clé>.durationDays.
+  publicites: {
+    banner: montantGrille, homepage_feature: montantGrille, category_promo: montantGrille, seo: montantGrille,
   },
 }, { _id: false });
 

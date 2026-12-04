@@ -3894,7 +3894,7 @@ export default function AdminPanel() {
           <div className={styles.confirmBox} onClick={(e) => e.stopPropagation()}>
             <h3>{svcReqModal.status === "approved" ? "Approuver la demande" : "Refuser la demande"}</h3>
             {svcReqModal.status === "approved" && (
-              <input type="number" placeholder="Devis proposé (DH)" value={svcReqAmount}
+              <input type="number" placeholder={`Devis proposé (${symboleDe(svcReqModal.devise || "MAD")})`} aria-label="Devis proposé" value={svcReqAmount}
                 onChange={(e) => setSvcReqAmount(e.target.value)}
                 style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem", marginBottom: 10 }} />
             )}

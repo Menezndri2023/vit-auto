@@ -113,7 +113,7 @@ export function OptionsDossierAdmin({ d, id, appel, occupe, prestataires }) {
                   {DUREES_FINANCEMENT.map((n) => <option key={n} value={n}>{n} mois</option>)}
                 </select>
               </label>
-              <label>Frais de dossier<input type="number" inputMode="decimal" value={offre.fraisDossier} onChange={(e) => setOffre({ ...offre, fraisDossier: e.target.value })} placeholder="110 à 2 200" /></label>
+              <label>Frais de dossier<input type="number" inputMode="decimal" value={offre.fraisDossier} onChange={(e) => setOffre({ ...offre, fraisDossier: e.target.value })} placeholder={`Montant (${fin.devise || d.devis?.devise || "MAD"})`} /></label>
               <label>Organisme<input value={offre.organisme} onChange={(e) => setOffre({ ...offre, organisme: e.target.value })} /></label>
               <label>Message au client<input value={offre.note} onChange={(e) => setOffre({ ...offre, note: e.target.value })} /></label>
             </div>

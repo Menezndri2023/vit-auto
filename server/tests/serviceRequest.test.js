@@ -54,7 +54,7 @@ describe("createRequest", () => {
     const client = await createUser();
     const admin = await createUser({ role: "admin" });
     const ancienne = await ServiceRequest.create({ client: client._id, category: "sequestre" });
-    let m = mockReqRes({ user: admin, params: { id: String(ancienne._id) }, body: { status: "approved", quotedAmountUSD: 5000 } });
+    let m = mockReqRes({ user: admin, params: { id: String(ancienne._id) }, body: { status: "approved", quotedAmount: 5000 } });
     await setDecision(m.req, m.res);
     expect(m.res.statusCode).toBe(409);
     m = mockReqRes({ user: admin, params: { id: String(ancienne._id) }, body: { status: "rejected", note: "Service suspendu" } });
@@ -116,18 +116,23 @@ describe("setDecision (admin)", () => {
       services: { inspection: { enabled: true, commissionRate: 0.1, fixedFeeUSD: 5 } },
     });
 
-    const client = await createUser();
+    const client = await createUser({ country: "CI" });
     const admin = await createUser({ role: "admin" });
     // Catégorie NON logistique : depuis le 2026-10-27, transport / transit /
     // douanes sont gratuits quelle que soit la config (voir logistique.test.js).
     const request = await ServiceRequest.create({ client: client._id, category: "inspection" });
 
-    const { req, res } = mockReqRes({ user: admin, params: { id: request._id.toString() }, body: { status: "approved", quotedAmountUSD: 1000 } });
+    // Lot 5a : devis saisi dans la devise du pays du client (CI → FCFA) ;
+    // le frais fixe historique en USD n'est jamais converti ni ajouté.
+    const { req, res } = mockReqRes({ user: admin, params: { id: request._id.toString() }, body: { status: "approved", quotedAmount: 100000 } });
     await setDecision(req, res);
     expect(res.statusCode).toBe(200);
-    expect(res.body.request.quotedAmountUSD).toBe(1000);
+    expect(res.body.request.quotedAmount).toBe(100000);
+    expect(res.body.request.quotedCurrency).toBe("XOF");
+    expect(res.body.request.quotedAmountUSD).toBeNull();
     expect(res.body.request.commission.rate).toBe(0.1);
-    expect(res.body.request.commission.amount).toBe(105); // 1000*0.1 + 5
+    expect(res.body.request.commission.amount).toBe(10000);
+    expect(res.body.request.commission.devise).toBe("XOF");
   });
 
   it("refus vide le devis et la commission", async () => {
@@ -138,6 +143,7 @@ describe("setDecision (admin)", () => {
     const { req, res } = mockReqRes({ user: admin, params: { id: request._id.toString() }, body: { status: "rejected", note: "Véhicule inéligible" } });
     await setDecision(req, res);
     expect(res.body.request.quotedAmountUSD).toBeNull();
+    expect(res.body.request.quotedAmount).toBeNull();
     expect(res.body.request.commission.amount).toBeNull();
     expect(res.body.request.decisionNote).toBe("Véhicule inéligible");
   });

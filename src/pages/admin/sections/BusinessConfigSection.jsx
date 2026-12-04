@@ -348,17 +348,23 @@ export default function BusinessConfigSection({
                 </button>
               </div>
 
+              {grillesForm && (
+                <PublicitesParPays grilles={grillesForm} setGrilles={setGrillesForm}
+                  enregistrement={bizSaving === "grillesPays"}
+                  enregistrer={() => savePricingSection("grillesPays", grillesForm)} />
+              )}
+
               <div className={styles.chartCard}>
                 <h3 className={styles.chartTitle}><Megaphone size={16} aria-hidden="true" /> Publicités</h3>
                 {/* Référentiel financier v1.0, §3.3 : aucun parcours d'achat
                     publicitaire n'existe encore. Ces tarifs servent de grille
                     interne (devis manuels) et ne sont montrés à personne. */}
                 <p style={{ margin: "0 0 10px", fontSize: ".8rem", color: "#64748b" }}>
-                  Grille interne seulement : aucune offre publicitaire n'est achetable en ligne tant que le parcours de commande (format, emplacement, durée, validation, facturation) n'est pas construit.
+                  Durée de chaque emplacement. Les prix sont fixés par pays, dans la devise locale, dans la grille ci-dessus.
                 </p>
                 <div className={styles.tableWrap}>
                   <table className={styles.table}>
-                    <thead><tr><th>Emplacement</th><th>Prix ($)</th><th>Durée (jours)</th></tr></thead>
+                    <thead><tr><th>Emplacement</th><th>Durée (jours)</th></tr></thead>
                     <tbody>
                       {[
                         ["banner", "Bannière"], ["homepage_feature", "Mise en avant page d'accueil"],
@@ -366,11 +372,6 @@ export default function BusinessConfigSection({
                       ].map(([key, label]) => (
                         <tr key={key} className={styles.tr}>
                           <td style={{ fontWeight: 700 }}>{label}</td>
-                          <td>
-                            <input type="number" min="0" step="0.01" style={{ width: 90, padding: "6px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".82rem" }}
-                              value={adsConfigForm[key]?.priceUSD ?? 0}
-                              onChange={(e) => setAdsConfigForm((p) => ({ ...p, [key]: { ...p[key], priceUSD: Number(e.target.value) } }))} />
-                          </td>
                           <td>
                             <input type="number" min="1" style={{ width: 80, padding: "6px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".82rem" }}
                               value={adsConfigForm[key]?.durationDays ?? 7}
@@ -383,7 +384,7 @@ export default function BusinessConfigSection({
                 </div>
                 <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "ads"}
                   onClick={() => savePricingSection("ads", adsConfigForm)}>
-                  {bizSaving === "ads" ? "…" : "Enregistrer les publicités"}
+                  {bizSaving === "ads" ? "…" : "Enregistrer les durées"}
                 </button>
               </div>
             </>
@@ -512,23 +513,38 @@ function OptionsFideliteParPays({ grilles, setGrilles, enregistrer, enregistreme
 // destination. Vide = pays qui reprend la grille d'un pays de même devise
 // (Sénégal, Bénin, Togo → Côte d'Ivoire), sinon celle du Maroc. Executive
 // reste sur devis.
-const IMPORT_ASSIST_GRILLE = [["Silver", "Pack Silver"], ["Gold", "Pack Gold"], ["Platinum", "Pack Platinum"], ["standard", "Inspection standard"], ["premium", "Inspection premium"], ["expertise", "Expertise complète"]];
-function AccompagnementImportParPays({ grilles, setGrilles, enregistrer, enregistrement }) {
+const IMPORT_ASSIST_GRILLE = [["Silver", "Pack Silver"], ["Gold", "Pack Gold"], ["Platinum", "Pack Platinum"], ["standard", "Inspection standard"], ["premium", "Inspection premium"], ["expertise", "Expertise complète"], ["creditMin", "Crédit auto min."], ["creditMax", "Crédit auto max."]];
+const PUBLICITES_GRILLE = [["banner", "Bannière"], ["homepage_feature", "Mise en avant accueil"], ["category_promo", "Promotion catégorie"], ["seo", "SEO"]];
+function AccompagnementImportParPays(props) {
+  return (
+    <GrilleSectionParPays {...props} section="importAssist" colonnes={IMPORT_ASSIST_GRILLE}
+      titre="Accompagnement import — grille par pays"
+      texte="Prix des packs, des inspections et de l'accompagnement crédit auto (fourchette par dossier) dans la devise du pays de destination du client. Une ligne vide reprend la grille d'un pays de même devise, sinon celle du Maroc. Le pack Executive reste sur devis." />
+  );
+}
+function PublicitesParPays(props) {
+  return (
+    <GrilleSectionParPays {...props} section="publicites" colonnes={PUBLICITES_GRILLE}
+      titre="Publicités — grille par pays"
+      texte="Grille interne seulement (devis manuels) : aucune offre publicitaire n'est achetable en ligne tant que le parcours de commande n'est pas construit. Prix dans la devise du pays de l'annonceur ; la durée se règle plus bas." />
+  );
+}
+function GrilleSectionParPays({ grilles, setGrilles, enregistrer, enregistrement, section, colonnes, titre, texte }) {
   const pays = Object.keys(grilles).sort((a, b) => (a === "MA" ? -1 : b === "MA" ? 1 : a.localeCompare(b)));
   const montant = (v) => (v === "" ? null : Number(v));
-  const modifier = (code, cle, v) => setGrilles((g) => ({ ...g, [code]: { ...g[code], importAssist: { ...(g[code]?.importAssist || {}), [cle]: montant(v) } } }));
+  const modifier = (code, cle, v) => setGrilles((g) => ({ ...g, [code]: { ...g[code], [section]: { ...(g[code]?.[section] || {}), [cle]: montant(v) } } }));
   return (
     <div className={styles.chartCard}>
-      <h3 className={styles.chartTitle}><Globe size={16} aria-hidden="true" /> Accompagnement import — grille par pays</h3>
+      <h3 className={styles.chartTitle}><Globe size={16} aria-hidden="true" /> {titre}</h3>
       <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 760 }}>
-        Prix des packs et des inspections dans la devise du pays de destination du client. Une ligne vide reprend la grille d'un pays de même devise, sinon celle du Maroc. Le pack Executive reste sur devis.
+        {texte}
       </p>
       <div style={{ overflowX: "auto", marginTop: 12 }}>
         <table style={{ borderCollapse: "collapse", fontSize: ".82rem", minWidth: 760 }}>
           <thead>
             <tr>
               <th style={{ textAlign: "left", padding: "6px 8px" }}>Pays</th>
-              {IMPORT_ASSIST_GRILLE.map(([k, l]) => <th key={k} style={{ textAlign: "left", padding: "6px 8px" }}>{l}</th>)}
+              {colonnes.map(([k, l]) => <th key={k} style={{ textAlign: "left", padding: "6px 8px" }}>{l}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -537,10 +553,10 @@ function AccompagnementImportParPays({ grilles, setGrilles, enregistrer, enregis
               return (
                 <tr key={code} style={{ borderTop: "1px solid #e2e8f0" }}>
                   <td style={{ padding: "6px 8px", fontWeight: 700 }}>{code} · {g.devise || "?"}</td>
-                  {IMPORT_ASSIST_GRILLE.map(([k, l]) => (
+                  {colonnes.map(([k, l]) => (
                     <td key={k} style={{ padding: "6px 8px", width: 110 }}>
                       <input aria-label={`${l} ${code}`} type="number" min="0" step="any" style={champ}
-                        value={g.importAssist?.[k] ?? ""} onChange={(e) => modifier(code, k, e.target.value)} />
+                        value={g[section]?.[k] ?? ""} onChange={(e) => modifier(code, k, e.target.value)} />
                     </td>
                   ))}
                 </tr>
@@ -566,7 +582,7 @@ function GrillesPaysEditeur({ grilles, setGrilles, enregistrer, enregistrement }
     const code = nouveauPays.trim().toUpperCase();
     const devise = nouvelleDevise.trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(code) || !/^[A-Z]{3}$/.test(devise) || grilles[code]) return;
-    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {}, options: {}, fidelite: {}, importAssist: {} } }));
+    setGrilles((g) => ({ ...g, [code]: { devise, abonnements: {}, boosts: {}, options: {}, fidelite: {}, importAssist: {}, publicites: {} } }));
     setNouveauPays(""); setNouvelleDevise("");
   };
   const retirer = (code) => setGrilles((g) => { const n = { ...g }; delete n[code]; return n; });

@@ -988,6 +988,55 @@ async function runStartupMigrations() {
         logger.info(`[Migration] import-export : transport par défaut posé sur ${n} barème(s).`);
       });
 
+      // Services et publicités dans la devise du pays (exploitant, 2026-12-04,
+      // lot 5a). 1) Grilles par pays : tarifs publicitaires et fourchette des
+      // frais de dossier du crédit auto, posés s'ils manquent (jamais écrasés).
+      // 2) Demandes de service : devis et montants saisis en USD repris une
+      // fois dans la devise du pays du client. Idempotent ; sans taux → laissé.
+      await runOnceMigration("services-pubs-devise-2026-12-04", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        const { default: ServiceRequest } = await import("./models/ServiceRequest.js");
+        const { default: User } = await import("./models/User.js");
+        const { GRILLES_PAYS_DEPART } = await import("./config/defaultPricingConfig.js");
+        const { conversionDemandeService } = await import("./utils/demandeServiceDevise.js");
+        const { deviseDestination } = await import("./utils/deviseImport.js");
+        const { facteurEntre } = await import("./utils/prixAnnonce.js");
+        const { arrondirLocal, deviseDuPays } = await import("./utils/montantLocal.js");
+        for (const [pays, g] of Object.entries(GRILLES_PAYS_DEPART)) {
+          const existe = { key: "global", [`grillesPays.${pays}`]: { $exists: true } };
+          if (g.publicites) {
+            await PricingConfig.updateOne({ ...existe, [`grillesPays.${pays}.publicites.banner`]: { $in: [null] } },
+              { $set: { [`grillesPays.${pays}.publicites`]: g.publicites } });
+          }
+          if (g.importAssist?.creditMin != null) {
+            await PricingConfig.updateOne({ ...existe, [`grillesPays.${pays}.importAssist.creditMin`]: { $in: [null] } },
+              { $set: { [`grillesPays.${pays}.importAssist.creditMin`]: g.importAssist.creditMin,
+                [`grillesPays.${pays}.importAssist.creditMax`]: g.importAssist.creditMax } });
+          }
+        }
+        const sansTaux = new Set();
+        let n = 0;
+        const demandes = await ServiceRequest.find({ $or: [
+          { quotedAmountUSD: { $ne: null }, quotedAmount: null },
+          { "details.amountUSD": { $exists: true } }, { "details.vehicleValueUSD": { $exists: true } },
+        ] }).lean();
+        for (const r of demandes) {
+          const client = await User.findById(r.client).select("country").lean();
+          const devise = r.quotedCurrency || r.details?.devise
+            || (await deviseDestination(client?.country).catch(() => null)) || await deviseDuPays(client?.country);
+          const f = await facteurEntre("USD", devise).catch(() => null);
+          if (f == null) { sansTaux.add(devise); continue; }
+          const maj = conversionDemandeService(r, devise, f, arrondirLocal);
+          if (!maj) continue;
+          const op = { $set: maj.$set };
+          if (Object.keys(maj.$unset).length) op.$unset = maj.$unset;
+          await ServiceRequest.collection.updateOne({ _id: r._id }, op);
+          n += 1;
+        }
+        logger.info(`[Migration] services : ${n} demande(s) dans la devise du client.`);
+        if (sansTaux.size) logger.warn(`[Migration] services : taux manquant pour ${[...sansTaux].join(", ")} — demandes laissées en USD.`);
+      });
+
       // Accompagnement import dans la devise du pays (exploitant, 2026-12-04 —
       // lot 4c-2) : 1) grille des packs et inspections (Maroc en DH, Côte
       // d'Ivoire en FCFA, reprise par les pays de même devise), jamais

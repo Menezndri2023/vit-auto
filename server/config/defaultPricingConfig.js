@@ -10,13 +10,16 @@
 export const GRILLES_PAYS_DEPART = {
   MA: { devise: "MAD", abonnements: { individuel_plus: 99, business: 199, exportateur: 499 }, boosts: { "24h": 20, "7d": 50, "30d": 120, international: 200 },
     options: { gps: 167, babySeat: 117, insurance: 250, driver: 833, additionalDriver: 0, unlimitedMileage: 0, airportDelivery: 0 }, fidelite: { uniteParPoint: 10 },
-    importAssist: { Silver: 3900, Gold: 8900, Platinum: 17900, standard: 900, premium: 2200, expertise: 4900 } },
+    importAssist: { Silver: 3900, Gold: 8900, Platinum: 17900, standard: 900, premium: 2200, expertise: 4900, creditMin: 1100, creditMax: 22000 },
+    publicites: { banner: 100, homepage_feature: 200, category_promo: 150, seo: 250 } },
   FR: { devise: "EUR", abonnements: { individuel_plus: 9, business: 19, exportateur: 49 }, boosts: { "24h": 2, "7d": 5, "30d": 11, international: 19 },
-    options: { gps: 15, babySeat: 10.5, insurance: 22.5, driver: 75, additionalDriver: 0, unlimitedMileage: 0, airportDelivery: 0 }, fidelite: { uniteParPoint: 1 } },
+    options: { gps: 15, babySeat: 10.5, insurance: 22.5, driver: 75, additionalDriver: 0, unlimitedMileage: 0, airportDelivery: 0 }, fidelite: { uniteParPoint: 1 },
+    publicites: { banner: 9, homepage_feature: 19, category_promo: 14, seo: 23 } },
   // Côte d'Ivoire : les anciens prix PRIX_OPTIONS en FCFA, retrouvés exacts.
   CI: { devise: "XOF", abonnements: { individuel_plus: 6000, business: 12000, exportateur: 30000 }, boosts: { "24h": 1200, "7d": 3000, "30d": 7000, international: 12000 },
     options: { gps: 10000, babySeat: 7000, insurance: 15000, driver: 50000, additionalDriver: 0, unlimitedMileage: 0, airportDelivery: 0 }, fidelite: { uniteParPoint: 600 },
-    importAssist: { Silver: 230000, Gold: 530000, Platinum: 1070000, standard: 55000, premium: 130000, expertise: 290000 } },
+    importAssist: { Silver: 230000, Gold: 530000, Platinum: 1070000, standard: 55000, premium: 130000, expertise: 290000, creditMin: 65000, creditMax: 1300000 },
+    publicites: { banner: 6000, homepage_feature: 12000, category_promo: 9000, seo: 15000 } },
 };
 
 export const DEFAULT_PRICING_CONFIG = {

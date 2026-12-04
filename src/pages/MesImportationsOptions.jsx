@@ -98,7 +98,9 @@ export default function OptionsDossierClient({ dossier, api, onDossier }) {
 
       <section className={styles.bloc}>
         <h2><Ico e="🏦" /> Financement</h2>
-        <p className={styles.aide}>VIT AUTO étudie votre demande avec un organisme partenaire. Frais de dossier selon le montant (de 110 à 2 200 USD).</p>
+        <p className={styles.aide}>VIT AUTO étudie votre demande avec un organisme partenaire. Frais de dossier selon le montant{tarifs?.fraisDossierCredit?.min != null && tarifs?.fraisDossierCredit?.max != null
+          ? ` (de ${fmt(tarifs.fraisDossierCredit.min, tarifs.fraisDossierCredit.devise)} à ${fmt(tarifs.fraisDossierCredit.max, tarifs.fraisDossierCredit.devise)})`
+          : ", communiqués par votre conseiller"}.</p>
         <p><strong>{STATUTS_FINANCEMENT[f.statut] || "Non demandé"}</strong></p>
         {f.statut === "accorde" && (
           <div className={styles.encart}>

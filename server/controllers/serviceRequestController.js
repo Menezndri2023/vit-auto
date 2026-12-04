@@ -10,7 +10,12 @@ import { signalerNonBloquant } from "../utils/nonBloquant.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import User from "../models/User.js";
-import { usdEnDevise, deviseDuPays } from "../utils/montantLocal.js";
+import { arrondirLocal, formaterMontant, deviseDuPays } from "../utils/montantLocal.js";
+import { deviseDestination } from "../utils/deviseImport.js";
+
+// Devise du pays du client : CountryConfig, sinon table des devises connues
+// (CI → FCFA même sans fiche pays), sinon DH (plateforme marocaine d'abord).
+const deviseClient = async (pays) => (await deviseDestination(pays).catch(() => null)) || deviseDuPays(pays);
 const CATEGORY_LABELS = {
   inspection:      "Inspection indépendante",
   transport:       "Transport international",
@@ -53,7 +58,7 @@ export const createRequest = async (req, res) => {
       category,
       vehicle: vehicle || null,
       vehicleInfo: (vehicleInfo || "").slice(0, 300),
-      details: details && typeof details === "object" && !Array.isArray(details) ? details : {},
+      details: await detailsEnDevise(details, req.user, category),
       notes: (notes || "").slice(0, 1000),
     });
 
@@ -86,6 +91,17 @@ export const getMyRequests = async (req, res) => {
   }
 };
 
+// Montants saisis par le client (montant à financer, valeur déclarée…) :
+// dans la devise de son pays, qui les accompagne (lot 5a, zéro conversion).
+async function detailsEnDevise(details, user, category) {
+  const d = details && typeof details === "object" && !Array.isArray(details) ? { ...details } : {};
+  // Change de devises (suspendu) : sa devise source est saisie par le client.
+  if (category === "change_devises") return d;
+  delete d.devise;
+  if (["amount", "vehicleValue"].some((k) => d[k] !== undefined && d[k] !== "")) d.devise = await deviseClient(user?.country);
+  return d;
+}
+
 // ── GET /api/service-requests/admin/list ─────────────────────────────────────
 export const getAllRequests = async (req, res) => {
   try {
@@ -99,6 +115,15 @@ export const getAllRequests = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(200)
       .lean();
+    // Devise dans laquelle l'admin saisit le devis : celle du pays du client.
+    const clients = await User.find({ _id: { $in: requests.map((r) => r.client?._id).filter(Boolean) } }).select("country").lean();
+    const paysDe = new Map(clients.map((u) => [String(u._id), u.country]));
+    const devises = new Map();
+    for (const r of requests) {
+      const pays = paysDe.get(String(r.client?._id)) || null;
+      if (!devises.has(pays)) devises.set(pays, await deviseClient(pays));
+      r.deviseClient = devises.get(pays);
+    }
     res.json({ requests });
   } catch (err) {
     logger.error("getAllServiceRequests:", err);
@@ -109,7 +134,7 @@ export const getAllRequests = async (req, res) => {
 // ── PATCH /api/service-requests/:id/decision (admin) ─────────────────────────
 export const setDecision = async (req, res) => {
   try {
-    const { status, quotedAmountUSD, note } = req.body;
+    const { status, quotedAmount, note } = req.body;
     if (!["approved", "rejected"].includes(status)) {
       return res.status(400).json({ message: "Décision invalide." });
     }
@@ -126,28 +151,34 @@ export const setDecision = async (req, res) => {
     }
 
     request.status = status;
+    // Devise du devis : celle du pays du client (lot 5a, zéro conversion).
+    const client = await User.findById(request.client).select("country").lean().catch(() => null);
+    const devise = await deviseClient(client?.country);
     if (status === "approved") {
-      const amount = Number(quotedAmountUSD) || 0;
-      request.quotedAmountUSD = amount;
+      const amount = Number(quotedAmount) || 0;
+      request.quotedAmount = amount;
+      request.quotedCurrency = devise;
+      request.quotedAmountUSD = null;
       const svc = await getServiceConfig(request.category);
       // Logistique (transport, transit, douanes) : mise en relation GRATUITE
       // (exploitant, 2026-10-27, modèle FREE_REFERRAL). Aucune commission ni
       // frais, quel que soit le réglage de PricingConfig.services — un taux
       // saisi par erreur dans l'admin ne doit pas facturer un transport.
       if (CATEGORIES_LOGISTIQUE.includes(request.category)) {
-        request.commission = { rate: 0, amount: 0 };
+        request.commission = { rate: 0, amount: 0, devise };
       } else if (svc?.enabled) {
         const rate = svc.commissionRate || 0;
-        request.commission = {
-          rate,
-          amount: Math.round((amount * rate + (svc.fixedFeeUSD || 0)) * 100) / 100,
-        };
+        // Frais fixe en USD (fixedFeeUSD, à 0 partout) jamais converti : seul
+        // le taux s'applique au devis dans la devise du client.
+        request.commission = { rate, amount: arrondirLocal(amount * rate, devise), devise };
       } else {
-        request.commission = { rate: null, amount: null };
+        request.commission = { rate: null, amount: null, devise: null };
       }
     } else {
+      request.quotedAmount = null;
+      request.quotedCurrency = null;
       request.quotedAmountUSD = null;
-      request.commission = { rate: null, amount: null };
+      request.commission = { rate: null, amount: null, devise: null };
     }
     request.decisionNote = note || null;
     request.decisionAt   = new Date();
@@ -156,11 +187,9 @@ export const setDecision = async (req, res) => {
 
     const label = CATEGORY_LABELS[request.category] || request.category;
     const title = status === "approved" ? "✅ Demande approuvée" : "❌ Demande refusée";
-    // Devis (USD interne) écrit dans la devise du pays du client (03/12).
     let quoteMsg = "";
-    if (status === "approved" && request.quotedAmountUSD) {
-      const client = await User.findById(request.client).select("country").lean().catch(() => null);
-      quoteMsg = ` Devis proposé : ${await usdEnDevise(request.quotedAmountUSD, await deviseDuPays(client?.country))}.`;
+    if (status === "approved" && request.quotedAmount) {
+      quoteMsg = ` Devis proposé : ${formaterMontant(request.quotedAmount, request.quotedCurrency)}.`;
     }
     await notify(request.client, title, `Votre demande "${label}" a été traitée.${quoteMsg}${note ? ` Note : ${note}` : ""}`);
 
@@ -188,8 +217,8 @@ export const getRequestReceipt = async (req, res) => {
       title:       `Service — ${CATEGORY_LABELS[request.category] || request.category}`,
       clientName:  `${request.client.firstName} ${request.client.lastName}`,
       clientEmail: request.client.email,
-      amount:      request.quotedAmountUSD,
-      currency:    "USD",
+      amount:      request.quotedAmount ?? request.quotedAmountUSD,
+      currency:    request.quotedAmount != null ? request.quotedCurrency : "USD",
       paidAt:      request.paidAt,
       method:      "Paiement en ligne",
     }, res);

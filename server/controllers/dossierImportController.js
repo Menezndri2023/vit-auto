@@ -133,7 +133,7 @@ export const referentiel = async (req, res) => {
     const packs = Object.fromEntries(Object.keys(PACKS).map((k) => [k, { prix: tarifs.packs[k] ?? null, devise: tarifs.devise }]));
     const formulesInspection = Object.fromEntries(Object.entries(FORMULES_INSPECTION).map(([k, v]) => [k, { ...v, prix: tarifs.inspections[k] ?? null, devise: tarifs.devise }]));
     res.json({ origines: codesOrigines(), destinations: codesDestinations(), ports: PORTS, etapes: CODES_ETAPES.map((c) => ({ code: c, libelle: libelleEtape(c) })), packs,
-      formulesInspection, devise: tarifs.devise, garanties: GARANTIES_ASSURANCE, dureesFinancement: DUREES_FINANCEMENT });
+      formulesInspection, devise: tarifs.devise, fraisDossierCredit: { ...tarifs.credit, devise: tarifs.devise }, garanties: GARANTIES_ASSURANCE, dureesFinancement: DUREES_FINANCEMENT });
   } catch (err) {
     logger.error("referentiel:", err);
     res.status(500).json({ message: "Erreur serveur." });

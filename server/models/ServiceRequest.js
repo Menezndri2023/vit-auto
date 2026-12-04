@@ -35,12 +35,16 @@ const serviceRequestSchema = new mongoose.Schema({
 
   status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
 
-  // Devis proposé par l'admin à l'approbation, en USD (source de vérité de la
-  // plateforme depuis la refonte du modèle économique).
+  // Devis proposé par l'admin à l'approbation, dans la devise du pays du
+  // client (lot 5a, exploitant 2026-12-04 « zéro conversion »).
+  quotedAmount:   { type: Number, default: null },
+  quotedCurrency: { type: String, uppercase: true, trim: true, default: null },
+  // Ancien devis en USD (avant le lot 5a), gardé pour l'historique jusqu'au lot 5b.
   quotedAmountUSD: { type: Number, default: null },
   commission: {
     rate:   { type: Number, default: null }, // depuis PricingConfig.services.<category>
-    amount: { type: Number, default: null },
+    amount: { type: Number, default: null }, // dans `devise` (celle du devis)
+    devise: { type: String, uppercase: true, trim: true, default: null },
   },
 
   decisionNote: { type: String, default: null },

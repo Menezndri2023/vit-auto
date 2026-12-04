@@ -21,7 +21,8 @@ function choisir(grilles, code, devise) {
 
 /**
  * Tarifs d'un pays de destination (code ISO ou nom) :
- * → { pays, devise, packs: { Silver, Gold, Platinum, Executive: null }, inspections: { standard, premium, expertise } }
+ * → { pays, devise, packs: { Silver, Gold, Platinum, Executive: null }, inspections: { standard, premium, expertise },
+ *     credit: { min, max } (frais de dossier du crédit auto, lot 5a) }
  */
 export async function tarifsImport(pays) {
   const code = String(pays || "").trim().toUpperCase();
@@ -34,6 +35,7 @@ export async function tarifsImport(pays) {
     devise: String(g.devise).toUpperCase(),
     packs: { Silver: a.Silver, Gold: a.Gold, Platinum: a.Platinum, Executive: null },
     inspections: { standard: a.standard, premium: a.premium, expertise: a.expertise },
+    credit: { min: a.creditMin ?? null, max: a.creditMax ?? null },
   };
 }
 

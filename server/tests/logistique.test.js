@@ -326,10 +326,10 @@ describe("Gratuité : aucune commission, aucun frais, aucun revenu fictif", () =
       services: { ...DEFAULT_PRICING_CONFIG.services, transport: { enabled: true, commissionRate: 0.03, fixedFeeUSD: 20 } },
     });
     const sr = await ServiceRequest.create({ client: client._id, category: "transport" });
-    const r = await appel(setDecision, { user: admin, params: { id: sr._id }, body: { status: "approved", quotedAmountUSD: 1000 } });
+    const r = await appel(setDecision, { user: admin, params: { id: sr._id }, body: { status: "approved", quotedAmount: 1000 } });
     expect(r.statusCode).toBe(200);
     const apres = await ServiceRequest.findById(sr._id).lean();
-    expect(apres.commission).toEqual({ rate: 0, amount: 0 });
+    expect(apres.commission).toMatchObject({ rate: 0, amount: 0 });
   });
 
   it("les indicateurs comptent les vrais événements et affichent un revenu VIT AUTO nul", async () => {

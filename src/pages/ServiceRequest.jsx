@@ -1,5 +1,4 @@
 import Ico from "../components/Icone/Ico";
-import ChampMontant from "../components/ChampMontant/ChampMontant";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -42,7 +41,7 @@ const CATEGORY_META = {
     desc: "Faites dédouaner votre véhicule à l'import ou à l'export.",
     fields: [
       { key: "country",         label: "Pays de dédouanement",             type: "text", placeholder: "Côte d'Ivoire" },
-      { key: "vehicleValueUSD", label: "Valeur déclarée du véhicule ({devise})", type: "number", placeholder: "150000" },
+      { key: "vehicleValue", label: "Valeur déclarée du véhicule ({devise})", type: "number", placeholder: "150000", montant: true },
     ],
   },
   immatriculation: {
@@ -63,7 +62,7 @@ const CATEGORY_META = {
     icon: "🏦", title: "Financement",
     desc: "Demandez une solution de financement personnalisée pour votre achat.",
     fields: [
-      { key: "amountUSD",      label: "Montant à financer ({devise})", type: "number", placeholder: "100000" },
+      { key: "amount",         label: "Montant à financer ({devise})", type: "number", placeholder: "100000", montant: true },
       { key: "durationMonths", label: "Durée souhaitée (mois)",    type: "number", placeholder: "36" },
     ],
   },
@@ -80,7 +79,7 @@ const CATEGORY_META = {
     icon: "🔒", title: "Séquestre / Escrow",
     desc: "Sécurisez le paiement d'une transaction entre particuliers via un compte séquestre VIT AUTO.",
     fields: [
-      { key: "amountUSD", label: "Montant à sécuriser (USD)", type: "number", placeholder: "5000" },
+      { key: "amount", label: "Montant à sécuriser ({devise})", type: "number", placeholder: "5000", montant: true },
     ],
   },
 };
@@ -95,7 +94,7 @@ export default function ServiceRequest() {
   const { category } = useParams();
   const meta = CATEGORY_META[category];
   const { isAuthenticated, token } = useAuth();
-  const { fmtUSD, deviseSaisie, symboleDe } = useCurrency();
+  const { fmtUSD, formatLiteral, deviseSaisie, symboleDe } = useCurrency();
   const navigate = useNavigate();
 
   const emptyDetails = useMemo(() => Object.fromEntries((meta?.fields || []).map((f) => [f.key, f.type === "select" ? f.options[0][0] : ""])), [meta]);
@@ -156,7 +155,9 @@ export default function ServiceRequest() {
       const r = await fetch("/api/service-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ category, vehicleInfo, details, notes }),
+        // Montants saisis et envoyés dans la devise du pays (lot 5a, zéro
+        // conversion) : la devise accompagne les détails.
+        body: JSON.stringify({ category, vehicleInfo, details: meta.fields.some((f) => f.montant) ? { ...details, devise: deviseSaisie } : details, notes }),
       });
       const data = await r.json();
       if (!r.ok) { setError(data.message || "Erreur lors de l'envoi."); return; }
@@ -194,13 +195,6 @@ export default function ServiceRequest() {
                 <select value={details[f.key] ?? ""} onChange={(e) => setDetails((p) => ({ ...p, [f.key]: e.target.value }))}>
                   {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
-              ) : f.key.endsWith("USD") ? (
-                // Saisi dans la devise du pays, envoyé en USD comme avant.
-                <ChampMontant
-                  placeholder={f.placeholder}
-                  valeurUSD={details[f.key] ?? ""}
-                  onChangeUSD={(v) => setDetails((p) => ({ ...p, [f.key]: v }))}
-                />
               ) : (
                 <input
                   type={f.type}
@@ -241,15 +235,16 @@ export default function ServiceRequest() {
                 // Service exécuté par un prestataire : son devis se règle
                 // directement auprès de lui (référentiel financier v1.0,
                 // circuit C) — VIT AUTO n'encaisse pas ce prix.
-                const aRegler = r.status === "approved" && r.quotedAmountUSD != null && !r.isPaid;
+                const aDevis = r.quotedAmount != null || r.quotedAmountUSD != null;
+                const aRegler = r.status === "approved" && aDevis && !r.isPaid;
                 return (
                   <div key={r._id} className={styles.item} style={{ flexDirection: "column", alignItems: "stretch" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                       <div>
                         <strong>{r.vehicleInfo || meta.title}</strong>
-                        {r.status === "approved" && r.quotedAmountUSD != null && (
+                        {r.status === "approved" && aDevis && (
                           <div className={styles.premium}>
-                            Devis proposé : {fmtUSD(r.quotedAmountUSD)}{r.isPaid ? <> — <Ico e="✅" /> Payé</> : ""}
+                            Devis proposé : {r.quotedAmount != null ? formatLiteral(r.quotedAmount, r.quotedCurrency) : fmtUSD(r.quotedAmountUSD)}{r.isPaid ? <> — <Ico e="✅" /> Payé</> : ""}
                             {r.isPaid && (
                               <button
                                 type="button"

@@ -222,9 +222,15 @@ export async function getServiceConfig(serviceKey) {
   return config.services[serviceKey] ?? null;
 }
 
-export async function getAdConfig(adKey) {
+// Publicité : durée de PricingConfig.ads, prix FIXE du pays dans sa devise
+// (grillesPays.X.publicites, lot 5a) — jamais l'ancien prix en dollars.
+export async function getAdConfig(adKey, pays = "MA") {
   const config = await getConfig();
-  return config.ads[adKey] ?? null;
+  const ad = config.ads?.[adKey];
+  if (!ad) return null;
+  const grille = await grilleDuPays(pays, config);
+  const prix = grille?.publicites?.[adKey];
+  return { durationDays: ad.durationDays, montant: prix ?? null, devise: prix != null ? grille.devise : null };
 }
 
 // Options de location véhicule (gps/babySeat/insurance/driver) — remplace
@@ -287,7 +293,8 @@ export async function redeemDiscountCodeByCode(code) {
 const PALIERS_ABONNEMENT = ["individuel_plus", "business", "exportateur"];
 const PALIERS_BOOST = ["24h", "7d", "30d", "international"];
 const OPTIONS_LOCATION = ["gps", "babySeat", "insurance", "driver", "additionalDriver", "unlimitedMileage", "airportDelivery"];
-const IMPORT_ASSIST = ["Silver", "Gold", "Platinum", "standard", "premium", "expertise"];
+const IMPORT_ASSIST = ["Silver", "Gold", "Platinum", "standard", "premium", "expertise", "creditMin", "creditMax"];
+const PUBLICITES = ["banner", "homepage_feature", "category_promo", "seo"];
 
 /**
  * Normalise les grilles saisies par l'admin : { MA: { devise, abonnements, boosts }, … }.
@@ -315,6 +322,7 @@ export function validerGrillesPays(corps) {
       options: Object.fromEntries(OPTIONS_LOCATION.map((k) => [k, lireMontant(g?.options?.[k], `${pays} — option ${k}`)])),
       fidelite: { uniteParPoint: lireMontant(g?.fidelite?.uniteParPoint, `${pays} — fidélité`) },
       importAssist: Object.fromEntries(IMPORT_ASSIST.map((k) => [k, lireMontant(g?.importAssist?.[k], `${pays} — accompagnement import ${k}`)])),
+      publicites: Object.fromEntries(PUBLICITES.map((k) => [k, lireMontant(g?.publicites?.[k], `${pays} — publicité ${k}`)])),
     };
   }
   if (!valeur.MA) erreurs.push("La grille du Maroc est obligatoire : elle sert par défaut.");

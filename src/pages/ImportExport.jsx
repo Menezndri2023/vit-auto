@@ -660,7 +660,9 @@ const ImportExport = () => {
                 { key: "ie.svc.fullExpertise",  price: prixImport("expertise") },
                 { key: "ie.svc.intlTransport",  price: t("ie.price.margin") },
                 { key: "ie.svc.partnerIns",     price: t("ie.price.comm") },
-                { key: "ie.svc.autoCredit",     price: t("ie.price.perFile", { min: fmtUSD(110), max: fmtUSD(2200) }) },
+                { key: "ie.svc.autoCredit",     price: grilleImport?.importAssist?.creditMin != null && grilleImport?.importAssist?.creditMax != null
+                  ? t("ie.price.perFile", { min: formatLiteral(grilleImport.importAssist.creditMin, grilleImport.devise), max: formatLiteral(grilleImport.importAssist.creditMax, grilleImport.devise) })
+                  : t("ie.onQuote") },
                 { key: "ie.delivery",           price: t("ie.onQuote") },
               ].map((sv) => (
                 <div key={sv.key} className={styles.servicesRow}>
