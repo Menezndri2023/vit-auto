@@ -158,9 +158,9 @@ describe("après la réservation : tout reste dans sa devise", () => {
 describe("services en devise locale", () => {
   it("contrat chauffeur au mois : mensualité et échéances arrondies au dirham", () => {
     const devis = montantContrat({ tarifMois: 7999, miseADisposition: { active: true, paliers: [{ aPartirDeMois: 3, remisePourcent: 7 }] } }, 3, "MAD");
-    expect(Number.isInteger(devis.mensualiteUSD)).toBe(true);
-    const ech = construireEcheancier({ debut: new Date("2027-01-01"), dureeMois: 3, mensualiteUSD: devis.mensualiteUSD, supplementInitialUSD: 50, devise: "MAD" });
-    expect(ech.reduce((s, e) => s + e.montantUSD, 0)).toBe(devis.totalUSD + 50);
+    expect(Number.isInteger(devis.mensualite)).toBe(true);
+    const ech = construireEcheancier({ debut: new Date("2027-01-01"), dureeMois: 3, mensualite: devis.mensualite, supplementInitial: 50, devise: "MAD" });
+    expect(ech.reduce((s, e) => s + e.montant, 0)).toBe(devis.total + 50);
   });
 
   it("acompte : pourcentage arrondi au dirham, sans le plancher en dollars", async () => {

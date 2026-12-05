@@ -76,20 +76,20 @@ describe("Mise à disposition — calcul du contrat", () => {
     // expliquer au client.
     const driver = { tarifMois: 1000, miseADisposition: { paliers: [{ aPartirDeMois: 3, remisePourcent: 66.667 }] } };
     const devis = montantContrat(driver, 3);
-    expect(devis.mensualiteUSD).toBe(333.33);
-    expect(devis.totalUSD).toBe(999.99);
+    expect(devis.mensualite).toBe(333.33);
+    expect(devis.total).toBe(999.99);
   });
 
   it("sans offre, le contrat vaut exactement tarif × durée", () => {
     const devis = montantContrat({ tarifMois: 1000 }, 12);
-    expect(devis.totalUSD).toBe(12000);
+    expect(devis.total).toBe(12000);
     expect(devis.remisePourcent).toBe(0);
   });
 });
 
 describe("Mise à disposition — échéancier", () => {
   it("une échéance par mois, la première à la prise d'effet", () => {
-    const e = construireEcheancier({ debut: new Date("2027-03-10T09:00:00.000Z"), dureeMois: 3, mensualiteUSD: 900 });
+    const e = construireEcheancier({ debut: new Date("2027-03-10T09:00:00.000Z"), dureeMois: 3, mensualite: 900 });
     expect(e.map((x) => x.numero)).toEqual([1, 2, 3]);
     expect(e[0].dateEcheance.getUTCMonth()).toBe(2);
     expect(e[1].dateEcheance.getUTCMonth()).toBe(3);
@@ -105,9 +105,9 @@ describe("Mise à disposition — échéancier", () => {
   });
 
   it("le supplément de zone est porté par la PREMIÈRE échéance, jamais réparti", () => {
-    const e = construireEcheancier({ debut: new Date("2027-03-01"), dureeMois: 3, mensualiteUSD: 900, supplementInitialUSD: 50 });
-    expect(e[0].montantUSD).toBe(950);
-    expect(e[1].montantUSD).toBe(900);
+    const e = construireEcheancier({ debut: new Date("2027-03-01"), dureeMois: 3, mensualite: 900, supplementInitial: 50 });
+    expect(e[0].montant).toBe(950);
+    expect(e[1].montant).toBe(900);
   });
 
   it("une échéance à venir devient due à sa date, et réglée reste réglée", () => {
@@ -137,12 +137,12 @@ describe("Mise à disposition — à la réservation", () => {
     // 1 000 − 20 % = 800 par mois, soit 9 600 au lieu de 12 000.
     const contrat = res.body.booking.chauffeur.contrat;
     expect(contrat.remisePourcent).toBe(20);
-    expect(contrat.mensualiteUSD).toBe(800);
+    expect(contrat.mensualite).toBe(800);
     expect(res.body.booking.montantBase).toBe(9600);
 
     // L'invariant qui compte : l'échéancier DÉCOUPE le montant, il ne s'y ajoute pas.
     expect(contrat.echeances).toHaveLength(12);
-    const somme = contrat.echeances.reduce((s, e) => s + e.montantUSD, 0);
+    const somme = contrat.echeances.reduce((s, e) => s + e.montant, 0);
     expect(Math.round(somme * 100) / 100).toBe(res.body.booking.montantBase);
   });
 
@@ -179,7 +179,7 @@ describe("Mise à disposition — à la réservation", () => {
     expect(res.statusCode).toBe(201);
     // 1 000 − 10 % = 900 × 6 = 5 400, + 50 une seule fois.
     expect(res.body.booking.montantBase).toBe(5450);
-    expect(res.body.booking.chauffeur.contrat.echeances[0].montantUSD).toBe(950);
+    expect(res.body.booking.chauffeur.contrat.echeances[0].montant).toBe(950);
   });
 });
 

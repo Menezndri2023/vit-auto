@@ -49,7 +49,7 @@ export const createContract = async (req, res) => {
         // Tarif de l'annonce dans la devise de la réservation (lot 3b-2), USD pour une ancienne.
         dailyRateXOF:   await tarifJourDansDevise(veh, booking.devise),
         cautionXOF:     booking.cautionAmount || 0,
-        serviceFeeXOF:  booking.serviceFeeFCFA ?? 0,
+        serviceFeeXOF:  booking.fraisService ?? 0,
         optionsXOF:     booking.montantOptions ?? 0,
         baseXOF:        booking.montantBase,
         totalXOF:       booking.montantTotal,

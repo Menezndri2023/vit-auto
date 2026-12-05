@@ -44,19 +44,19 @@ describe("Frais de service suspendus", () => {
     await createBooking(req, res);
     expect(res.statusCode).toBe(201);
     const b = res.body.booking;
-    expect(b.serviceFeeFCFA).toBe(0);
+    expect(b.fraisService).toBe(0);
     expect(b.partnerPayout).toBe(b.montantTotal - b.commissionAmount);
   });
 
   it("au règlement d'une réservation ancienne (1 $US figé), le frais n'est plus retenu", async () => {
     await configProduction();
-    expect(await fraisServiceAuReglement({ serviceFeeFCFA: 1 })).toBe(0);
+    expect(await fraisServiceAuReglement({ fraisService: 1 })).toBe(0);
   });
 
   it("réactivation explicite seulement : `actif: true` restaure le barème", async () => {
     await PricingConfig.create({ ...DEFAULT_PRICING_CONFIG, key: "global", serviceFee: { ...DEFAULT_PRICING_CONFIG.serviceFee, actif: true } });
     expect(await computeServiceFee(50, "MAD")).toBe(10);   // minimum du Maroc (lot 5b-1)
-    expect(await fraisServiceAuReglement({ serviceFeeFCFA: 1 })).toBe(1);
+    expect(await fraisServiceAuReglement({ fraisService: 1 })).toBe(1);
     expect(await computeImportEstimateFee(20000)).toBe(0);    // l'autre frais reste suspendu
   });
 });

@@ -105,8 +105,8 @@ const PartOrder = () => {
   const entryCur = part.priceEntryCurrency || part.currency || null;
   const entered = (usd) => (entryCur && entryCur !== "USD" && part.priceEntered != null ? Math.round(usd * rateFromUSD(entryCur) * 100) / 100 : null);
   const sousTotalEntered = part.priceEntered != null ? part.priceEntered * qty : null;
-  const fees = (quote?.importFeesUSD ?? (isImport ? part.importInfo?.fees || 0 : 0)) + (quote?.shipping?.feeUSD ?? 0);
-  const totalEntered = sousTotalEntered != null && quote?.totalUSD != null ? Math.round((sousTotalEntered + (entered(fees) ?? fees)) * 100) / 100 : null;
+  const fees = (quote?.importFees ?? (isImport ? part.importInfo?.fees || 0 : 0)) + (quote?.shipping?.fee ?? 0);
+  const totalEntered = sousTotalEntered != null && quote?.total != null ? Math.round((sousTotalEntered + (entered(fees) ?? fees)) * 100) / 100 : null;
   const compat = (part.compatibility || []).map((c) =>
     `${c.marque}${c.modele ? ` ${c.modele}` : ""}${c.anneeDebut || c.anneeFin ? ` (${c.anneeDebut || "…"}–${c.anneeFin || "…"})` : ""}`);
 
@@ -296,18 +296,18 @@ const PartOrder = () => {
 
       <div className={dbStyles.totalBar} style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Pièce × {qty}</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={part.price * qty} pinnedCurrency={part.currency} enteredAmount={sousTotalEntered} enteredCurrency={part.priceEntryCurrency} compact /></span></div>
-        {isImport && <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Frais d'importation</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote?.importFeesUSD ?? part.importInfo?.fees ?? 0} pinnedCurrency={part.currency} compact /></span></div>}
+        {isImport && <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Frais d'importation</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote?.importFees ?? part.importInfo?.fees ?? 0} pinnedCurrency={part.currency} compact /></span></div>}
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <span className={dbStyles.totalLabel}>Livraison</span>
-          <span>{quote?.shipping?.feeUSD == null ? (quote?.shipping?.detail || "—") : <PriceTag devisePrix={part.prixDevise} amountUSD={quote.shipping.feeUSD} pinnedCurrency={part.currency} compact />}</span>
+          <span>{quote?.shipping?.fee == null ? (quote?.shipping?.detail || "—") : <PriceTag devisePrix={part.prixDevise} amountUSD={quote.shipping.fee} pinnedCurrency={part.currency} compact />}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #e2e8f0", paddingTop: 6 }}>
           <span className={dbStyles.totalLabel}>Total estimé</span>
-          <strong className={dbStyles.totalValue}>{quote?.totalUSD == null ? "—" : <PriceTag devisePrix={part.prixDevise} amountUSD={quote.totalUSD} pinnedCurrency={part.currency} enteredAmount={totalEntered} enteredCurrency={part.priceEntryCurrency} />}</strong>
+          <strong className={dbStyles.totalValue}>{quote?.total == null ? "—" : <PriceTag devisePrix={part.prixDevise} amountUSD={quote.total} pinnedCurrency={part.currency} enteredAmount={totalEntered} enteredCurrency={part.priceEntryCurrency} />}</strong>
         </div>
-        {quote?.depositUSD > 0 && (
+        {quote?.acompte > 0 && (
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".86rem", color: "#475569" }}>
-            <span>dont acompte à la confirmation</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote.depositUSD} pinnedCurrency={part.currency} compact /></span>
+            <span>dont acompte à la confirmation</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote.acompte} pinnedCurrency={part.currency} compact /></span>
           </div>
         )}
       </div>

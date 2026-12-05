@@ -107,8 +107,8 @@ describe("commande d'une pièce dans sa devise", () => {
 
   it("livraison : forfait en DH, offerte au-delà du seuil en DH", async () => {
     const p = await pieceDH();
-    expect(await calculerLivraisonPiece(p, { quantity: 2, destCountry: "MA" })).toMatchObject({ feeUSD: 40, devise: "MAD" });
-    expect(await calculerLivraisonPiece(p, { quantity: 4, destCountry: "MA" })).toMatchObject({ feeUSD: 0, devise: "MAD" });
+    expect(await calculerLivraisonPiece(p, { quantity: 2, destCountry: "MA" })).toMatchObject({ fee: 40, devise: "MAD" });
+    expect(await calculerLivraisonPiece(p, { quantity: 4, destCountry: "MA" })).toMatchObject({ fee: 0, devise: "MAD" });
   });
 
   it("devis affiché au client : en DH, avec sa devise", async () => {
@@ -129,8 +129,8 @@ describe("commande d'une pièce dans sa devise", () => {
     expect(res.statusCode).toBe(201);
     const b = await Booking.findById(res.body.booking._id).lean();
     expect(b).toMatchObject({ devise: "MAD", montantBase: 760, montantTotal: 800 });
-    expect(b.piece).toMatchObject({ unitPriceUSD: 380, unitPriceEntered: 380, currency: "MAD" });
-    expect(b.piece.delivery.feeUSD).toBe(40);
+    expect(b.piece).toMatchObject({ unitPrice: 380, unitPriceEntered: 380, currency: "MAD" });
+    expect(b.piece.delivery.fee).toBe(40);
     expect(Number.isInteger(b.commissionAmount)).toBe(true);
     expect(b.commissionAmount + b.partnerPayout).toBe(800);
   });

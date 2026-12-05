@@ -4,7 +4,7 @@
 // choisit sur l'annonce comment il facture cette livraison (voir
 // constants/spareParts.js PART_SHIPPING_MODES) ; ce module calcule le montant
 // pour une commande donnée, dans la DEVISE DE LA PIÈCE (lot 4a, 2026-12-03 —
-// `feeUSD` est un nom historique ; `devise` dit dans quelle devise il est). Point de passage unique : le devis affiché
+// `fee` est dans `devise`). Point de passage unique : le devis affiché
 // au client (partController.quoteShipping) et le montant facturé
 // (bookingController, branche "piece") passent par la même fonction — jamais
 // deux calculs qui divergent.
@@ -38,7 +38,7 @@ async function calculer(part, { quantity = 1, clientLat = null, clientLng = null
   const sousTotal = (part.price || 0) * qty;
   const mode = part.shipping?.mode || "forfait";
 
-  if (mode === "gratuit") return { feeUSD: 0, mode, detail: "Livraison offerte" };
+  if (mode === "gratuit") return { fee: 0, mode, detail: "Livraison offerte" };
 
   if (mode === "forfait") {
     // Une zone tarifaire l'emporte sur le forfait unique. Sans zone qui
@@ -49,10 +49,10 @@ async function calculer(part, { quantity = 1, clientLat = null, clientLng = null
     const seuil = zone ? zone.freeAbove : part.shipping?.freeAbove;
     const suffixe = zone ? ` (zone ${(zone.countries || []).join(", ")})` : "";
     if (seuil != null && seuil >= 0 && sousTotal >= seuil) {
-      return { feeUSD: 0, mode, zone: zone || null, detail: `Livraison offerte (montant de commande atteint)${suffixe}` };
+      return { fee: 0, mode, zone: zone || null, detail: `Livraison offerte (montant de commande atteint)${suffixe}` };
     }
     return {
-      feeUSD: forfait, mode, zone: zone || null,
+      fee: forfait, mode, zone: zone || null,
       detail: (forfait > 0 ? "Forfait de livraison" : "Livraison offerte") + suffixe,
       ...(zone && zone.deliveryDaysMin != null ? { deliveryDaysMin: zone.deliveryDaysMin, deliveryDaysMax: zone.deliveryDaysMax } : {}),
     };
@@ -62,17 +62,17 @@ async function calculer(part, { quantity = 1, clientLat = null, clientLng = null
   // le devis n'est pas encore calculable (le client la fournit au paiement).
   const pLat = part.coordonnees?.lat, pLng = part.coordonnees?.lng;
   if (clientLat == null || clientLng == null || pLat == null || pLng == null) {
-    return { feeUSD: null, mode, detail: "Calculée à la commande selon l'adresse de livraison" };
+    return { fee: null, mode, detail: "Calculée à la commande selon l'adresse de livraison" };
   }
   const countryCode = detectCountryFromCoords(clientLat, clientLng) || part.country || "CI";
   const fee = await resolveDeliveryFee({ clientLat, clientLng, vehicleLat: pLat, vehicleLng: pLng, countryCode });
-  if (!fee || fee.fee == null) return { feeUSD: null, mode, detail: "Distance non calculable" };
+  if (!fee || fee.fee == null) return { fee: null, mode, detail: "Distance non calculable" };
   // Barème de livraison du pays : converti seulement s'il n'est pas déjà
   // dans la devise de la pièce (même règle que la livraison d'un véhicule).
   const montant = String(fee.currency || "").toUpperCase() === devise
     ? Number(fee.fee)
     : (await convertAmount(fee.fee, fee.currency, devise)) ?? 0;
-  return { feeUSD: arrondirLocal(montant, devise), mode, distanceKm: fee.distanceKm, detail: `${fee.distanceKm} km — ${fee.feeDisplay || ""}`.trim() };
+  return { fee: arrondirLocal(montant, devise), mode, distanceKm: fee.distanceKm, detail: `${fee.distanceKm} km — ${fee.feeDisplay || ""}`.trim() };
 }
 
 // Frais d'importation (transport international + douane), annoncés sur

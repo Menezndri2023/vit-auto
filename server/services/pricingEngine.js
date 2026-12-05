@@ -165,7 +165,7 @@ export async function computeImportEstimateFee(montant, devise = "MAD") {
 // tant que les frais sont actifs, zéro pendant la suspension — une réservation
 // créée avant le 2026-10-30 (1 $US figé) ne se le voit plus retirer.
 export async function fraisServiceAuReglement(booking) {
-  return fraisServiceActifs(await getConfig()) ? (booking?.serviceFeeFCFA ?? 0) : 0;
+  return fraisServiceActifs(await getConfig()) ? (booking?.fraisService ?? 0) : 0;
 }
 
 

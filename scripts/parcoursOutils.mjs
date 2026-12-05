@@ -96,12 +96,12 @@ titre("Pièces — alerte de stock bas, frais de port par zone");
     await approuver(admin, `/api/parts/${piece._id}/status`);
 
     // ⚠️ le paramètre s'appelle `country` et le montant vit sous
-    // `shipping.feeUSD` — lire à côté rend `undefined`, qui ressemble
+    // `shipping.fee` — lire à côté rend `undefined`, qui ressemble
     // exactement à « la zone est ignorée ».
     const devisZone = await client(`/api/parts/${piece._id}/shipping-quote?country=CI&quantity=1`);
     const devisHors = await client(`/api/parts/${piece._id}/shipping-quote?country=MA&quantity=1`);
-    const fZone = devisZone.data?.shipping?.feeUSD;
-    const fHors = devisHors.data?.shipping?.feeUSD;
+    const fZone = devisZone.data?.shipping?.fee;
+    const fHors = devisHors.data?.shipping?.fee;
     if (fZone === 5) ok("frais de port par zone appliqués (5 $ en CI au lieu de 20 $)");
     else ko(`zone ignorée : CI facturé ${JSON.stringify(fZone)} au lieu de 5`);
     if (fHors === 20) ok("un pays hors zone garde le forfait unique — comportement d'avant préservé");
@@ -224,7 +224,7 @@ titre("Chauffeur — zones tarifaires, mise à disposition longue durée");
       if (b.montantBase === 5450) ok("contrat 6 mois : remise d'engagement + supplément de zone une seule fois (5 450 $)");
       else ko(`montant du contrat faux : ${b.montantBase} au lieu de 5 450`);
       const ech = b.chauffeur?.contrat?.echeances || [];
-      const somme = Math.round(ech.reduce((s, e) => s + e.montantUSD, 0) * 100) / 100;
+      const somme = Math.round(ech.reduce((s, e) => s + e.montant, 0) * 100) / 100;
       if (ech.length === 6) ok("échéancier de 6 mensualités construit");
       else ko(`échéancier incomplet : ${ech.length} échéance(s)`);
       if (somme === b.montantBase) ok("la somme des échéances vaut EXACTEMENT le montant de la commande");

@@ -50,7 +50,7 @@ describe("Chauffeur — supplément par zone", () => {
     // 100 × 4 heures + 50 de supplément, et non 50 × 4.
     expect(res.body.booking.montantBase).toBe(450);
     expect(res.body.booking.chauffeur.zone).toBe("Aéroport");
-    expect(res.body.booking.chauffeur.supplementZoneUSD).toBe(50);
+    expect(res.body.booking.chauffeur.supplementZone).toBe(50);
   });
 
   it("sans zone demandée, le tarif ne change pas", async () => {
@@ -58,7 +58,7 @@ describe("Chauffeur — supplément par zone", () => {
     const res = await reserver(driver, { date: "2027-03-02T09:00:00.000Z", heures: 4 });
     expect(res.statusCode).toBe(201);
     expect(res.body.booking.montantBase).toBe(400);
-    expect(res.body.booking.chauffeur.supplementZoneUSD).toBe(0);
+    expect(res.body.booking.chauffeur.supplementZone).toBe(0);
   });
 
   it("une zone inconnue est ignorée, pas refusée", async () => {
@@ -74,7 +74,7 @@ describe("Chauffeur — supplément par zone", () => {
   it("la casse du nom de zone n'a pas d'importance", async () => {
     const { driver } = await avecZones([{ nom: "Aéroport", supplementUSD: 50 }]);
     const res = await reserver(driver, { date: "2027-03-04T09:00:00.000Z", heures: 1, zone: "aéroport" });
-    expect(res.body.booking.chauffeur.supplementZoneUSD).toBe(50);
+    expect(res.body.booking.chauffeur.supplementZone).toBe(50);
   });
 
   it("refuse deux zones de même nom, et une zone sans nom", async () => {

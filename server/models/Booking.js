@@ -337,7 +337,7 @@ const bookingSchema = new mongoose.Schema({
     // le chauffeur : un supplément modifié après coup changerait le montant
     // d'une mission déjà payée — même principe que Vehicle.currency figée.
     zone:              { type: String, default: null },
-    supplementZoneUSD: { type: Number, default: 0 },
+    supplementZone: { type: Number, default: 0 },
     lieuDepart:  { type: String },
     // Coordonnées du point de prise en charge, si le client a partagé sa
     // position : destination du suivi GPS du chauffeur en route (2026-11-30).
@@ -357,17 +357,17 @@ const bookingSchema = new mongoose.Schema({
     //
     // Mensualité et remise sont FIGÉES ici, jamais relues depuis le chauffeur :
     // une remise retirée six mois plus tard ne doit pas renchérir un contrat
-    // déjà signé (même principe que zone/supplementZoneUSD ci-dessus).
+    // déjà signé (même principe que zone/supplementZone ci-dessus).
     contrat: {
       dureeMois:      { type: Number, default: null },
-      mensualiteUSD:  { type: Number, default: 0 },
+      mensualite:  { type: Number, default: 0 },
       remisePourcent: { type: Number, default: 0 },
       echeances: {
         type: [{
           _id:           false,
           numero:        { type: Number, required: true },
           dateEcheance:  { type: Date, required: true },
-          montantUSD:    { type: Number, required: true, min: 0 },
+          montant:       { type: Number, required: true, min: 0 },
           // Le statut n'est PAS stocké : il se calcule (voir
           // services/miseADisposition.statutEcheance). Seul le fait du
           // règlement l'est, parce que lui seul est un événement.
@@ -453,7 +453,7 @@ const bookingSchema = new mongoose.Schema({
   // confirmée par le client, voir validateTransaction).
   piece: {
     quantity:       { type: Number, min: 1, default: 1 },
-    unitPriceUSD:   { type: Number, default: 0 },
+    unitPrice:   { type: Number, default: 0 },
     // Prix saisi par le vendeur et sa devise (380 DH) — pour afficher au client
     // le montant exact de l'annonce, pas une conversion arrondie.
     unitPriceEntered: { type: Number, default: null },
@@ -464,9 +464,9 @@ const bookingSchema = new mongoose.Schema({
     // la clé de commission `piece_import` (7 %) au lieu de `piece` (5 %), y
     // compris aux recalculs du règlement.
     international:  { type: Boolean, default: false },
-    importFeesUSD:  { type: Number, default: 0 },
+    importFees:  { type: Number, default: 0 },
     depositPercent: { type: Number, default: 0 },
-    depositUSD:     { type: Number, default: 0 },
+    deposit:     { type: Number, default: 0 },
     depositReceivedAt: { type: Date, default: null },
     delivery: {
       address:      { type: String, default: null },
@@ -475,7 +475,7 @@ const bookingSchema = new mongoose.Schema({
       lat:          { type: Number, default: null },
       lng:          { type: Number, default: null },
       instructions: { type: String, default: null },
-      feeUSD:       { type: Number, default: 0 },
+      fee:       { type: Number, default: 0 },
       distanceKm:   { type: Number, default: null },
       daysMin:      { type: Number, default: null },
       daysMax:      { type: Number, default: null },
@@ -532,7 +532,7 @@ const bookingSchema = new mongoose.Schema({
   commissionFigee:  { type: Boolean, default: false },
   grilleVersion:    { type: Number, default: null },  // version de la grille à la création
   commissionAmount: { type: Number, default: 0 },      // montantBase * commissionRate
-  serviceFeeFCFA:   { type: Number, default: 0 },      // nom conservé (voir Vehicle/Booking dans le plan de refonte), désormais en USD — calculé par pricingEngine.computeServiceFee()
+  fraisService:     { type: Number, default: 0 },      // frais de service client, dans la devise de la réservation (ex-serviceFeeFCFA, renommé le 05/12) — pricingEngine.computeServiceFee()
   cautionAmount:    { type: Number, default: 0 },      // caution / dépôt de garantie
   partnerPayout:    { type: Number, default: 0 },      // net versé au partenaire
 

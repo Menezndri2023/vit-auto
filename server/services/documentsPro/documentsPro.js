@@ -200,10 +200,10 @@ function lignesParDefaut(src, conv, corps) {
   if (src.kind === "booking") {
     if (b.type === "piece") {
       const q = Number(b.piece?.quantity) || 1;
-      const pu = b.piece?.unitPriceEntered != null && b.piece?.currency ? ARRONDI(b.piece.unitPriceEntered) : conv(b.piece?.unitPriceUSD);
+      const pu = b.piece?.unitPriceEntered != null && b.piece?.currency ? ARRONDI(b.piece.unitPriceEntered) : conv(b.piece?.unitPrice);
       lignes.push({ libelle: designation(src), quantite: q, prixUnitaire: pu });
-      if (Number(b.piece?.importFeesUSD) > 0) lignes.push({ libelle: "Frais d'importation", quantite: 1, prixUnitaire: conv(b.piece.importFeesUSD) });
-      if (Number(b.piece?.delivery?.feeUSD) > 0) lignes.push({ libelle: "Livraison", quantite: 1, prixUnitaire: conv(b.piece.delivery.feeUSD) });
+      if (Number(b.piece?.importFees) > 0) lignes.push({ libelle: "Frais d'importation", quantite: 1, prixUnitaire: conv(b.piece.importFees) });
+      if (Number(b.piece?.delivery?.fee) > 0) lignes.push({ libelle: "Livraison", quantite: 1, prixUnitaire: conv(b.piece.delivery.fee) });
       return lignes;
     }
     const base = conv(b.montantBase ?? b.montantTotal);

@@ -142,7 +142,7 @@ describe("Lot 1 — reste à payer calculé, acompte puis solde", () => {
     await PricingConfig.deleteMany({});
     await PricingConfig.create({ ...DEFAULT_PRICING_CONFIG, key: "global", serviceFee: { actif: true, minUSD: 1, percent: 0.005, maxUSD: 25 } });
     const { booking } = await reservation();
-    booking.serviceFeeFCFA = 1;
+    booking.fraisService = 1;
     expect(await totalDuClient(booking)).toBe(201);
   });
 });

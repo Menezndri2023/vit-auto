@@ -56,9 +56,9 @@ describe("Échéancier — miroir front ↔ règle serveur", () => {
 
   it("le reste à encaisser ignore le réglé ET l'annulé", () => {
     const ech = [
-      { numero: 1, dateEcheance: "2020-01-01", montantUSD: 900, regleeLe: "2020-01-02" },
-      { numero: 2, dateEcheance: "2020-02-01", montantUSD: 900 },
-      { numero: 3, dateEcheance: "2099-01-01", montantUSD: 900 },
+      { numero: 1, dateEcheance: "2020-01-01", montant: 900, regleeLe: "2020-01-02" },
+      { numero: 2, dateEcheance: "2020-02-01", montant: 900 },
+      { numero: 3, dateEcheance: "2099-01-01", montant: 900 },
     ];
     expect(resteAEncaisser(ech, "confirmed")).toBe(1800);
     // Contrat annulé : seul ce qui fut réglé compte, plus rien n'est dû.

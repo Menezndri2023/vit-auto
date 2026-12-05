@@ -126,7 +126,7 @@ const normalizeBooking = (b) => {
     montantTotal:  b.montantTotal,
     baseTotal:     b.montantBase,
     optionsTotal:  b.montantOptions,
-    serviceFeeFCFA: b.serviceFeeFCFA ?? 0,
+    fraisService: b.fraisService ?? 0,
     pricePerDay:   veh?.pricePerDay,
     pricePerDayDevise: veh?.prixDevise || null, // devise du tarif (2026-12-03)
     // Paiement
@@ -1401,16 +1401,16 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             <strong><Ico e="🚚" /> Livraison de la pièce</strong>
           </div>
           <p style={{ margin: "4px 0", fontSize: ".88rem", color: "#334155" }}>
-            {booking.piece.quantity} × <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.unitPriceUSD || 0} pinnedCurrency={booking.piece.currency} enteredAmount={booking.piece.unitPriceEntered} enteredCurrency={booking.piece.currency} compact />
-            {booking.piece.saleMode === "import" && <> · importation{booking.piece.importFeesUSD > 0 && <> (frais <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.importFeesUSD} compact />)</>}</>}
-            {booking.piece.delivery?.feeUSD > 0 && <> · livraison <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.delivery.feeUSD} compact /></>}
+            {booking.piece.quantity} × <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.unitPrice || 0} pinnedCurrency={booking.piece.currency} enteredAmount={booking.piece.unitPriceEntered} enteredCurrency={booking.piece.currency} compact />
+            {booking.piece.saleMode === "import" && <> · importation{booking.piece.importFees > 0 && <> (frais <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.importFees} compact />)</>}</>}
+            {booking.piece.delivery?.fee > 0 && <> · livraison <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.delivery.fee} compact /></>}
           </p>
           <p style={{ margin: "4px 0", fontSize: ".88rem", color: "#334155" }}>
             <Ico e="📍" /> {booking.piece.delivery?.address}, {booking.piece.delivery?.ville} ({booking.piece.delivery?.country})
           </p>
-          {booking.piece.depositUSD > 0 && (
+          {booking.piece.deposit > 0 && (
             <p style={{ margin: "4px 0", fontSize: ".85rem", color: booking.piece.depositReceivedAt ? "#059669" : "#b45309" }}>
-              Acompte <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.depositUSD} compact /> — {booking.piece.depositReceivedAt ? "reçu par le vendeur" : "à régler au vendeur à la confirmation"}
+              Acompte <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.deposit} compact /> — {booking.piece.depositReceivedAt ? "reçu par le vendeur" : "à régler au vendeur à la confirmation"}
             </p>
           )}
           {booking.piece.tracking?.shippedAt && (
@@ -1595,14 +1595,14 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             le reversement au vendeur, pas ajoutés au client. */}
         {isPiece ? (
           <>
-            <div className={styles.finRow}><span>Pièce{booking.piece?.quantity > 1 ? "s" : ""} × {booking.piece?.quantity || 1}</span><span>{fmtResa(booking, (booking.piece?.unitPriceUSD || 0) * (booking.piece?.quantity || 1))}</span></div>
-            {booking.piece?.importFeesUSD > 0 && <div className={styles.finRow}><span>Frais d'importation</span><span>{fmtResa(booking, booking.piece.importFeesUSD)}</span></div>}
-            <div className={styles.finRow}><span>Livraison</span><span>{booking.piece?.delivery?.feeUSD > 0 ? fmtResa(booking, booking.piece.delivery.feeUSD) : "Offerte"}</span></div>
+            <div className={styles.finRow}><span>Pièce{booking.piece?.quantity > 1 ? "s" : ""} × {booking.piece?.quantity || 1}</span><span>{fmtResa(booking, (booking.piece?.unitPrice || 0) * (booking.piece?.quantity || 1))}</span></div>
+            {booking.piece?.importFees > 0 && <div className={styles.finRow}><span>Frais d'importation</span><span>{fmtResa(booking, booking.piece.importFees)}</span></div>}
+            <div className={styles.finRow}><span>Livraison</span><span>{booking.piece?.delivery?.fee > 0 ? fmtResa(booking, booking.piece.delivery.fee) : "Offerte"}</span></div>
           </>
-        ) : booking.serviceFeeFCFA > 0 ? (
+        ) : booking.fraisService > 0 ? (
         <div className={styles.finRow}>
           <span>Frais de service VIT AUTO</span>
-          <span>{fmtResa(booking, booking.serviceFeeFCFA)}</span>
+          <span>{fmtResa(booking, booking.fraisService)}</span>
         </div>
         ) : null}
         <div className={`${styles.finRow} ${styles.finTotal}`}>
@@ -1731,7 +1731,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
               <Ico e="🧾" /> Contrat de {booking.chauffeurContrat.dureeMois} mois
             </strong>
             <p style={{ margin: "6px 0", fontSize: ".84rem", color: "#475569" }}>
-              {fmtResa(booking, booking.chauffeurContrat.mensualiteUSD)} par mois
+              {fmtResa(booking, booking.chauffeurContrat.mensualite)} par mois
               {booking.chauffeurContrat.remisePourcent > 0 && ` — remise d'engagement de ${booking.chauffeurContrat.remisePourcent} %`}.
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -1744,7 +1744,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
                   <div key={e.numero} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".82rem", padding: "4px 0", borderTop: "1px solid #e9eef5" }}>
                     <span style={{ minWidth: 26, fontWeight: 700, color: "#334155" }}>#{e.numero}</span>
                     <span style={{ flex: 1, color: "#6d7a95" }}>{new Date(e.dateEcheance).toLocaleDateString("fr-FR")}</span>
-                    <strong style={{ textDecoration: statut === "annulee" ? "line-through" : "none" }}>{fmtResa(booking, e.montantUSD)}</strong>
+                    <strong style={{ textDecoration: statut === "annulee" ? "line-through" : "none" }}>{fmtResa(booking, e.montant)}</strong>
                     <span style={{ minWidth: 68, textAlign: "right", fontWeight: 600, color: COULEUR_ECHEANCE[statut] }}>
                       {LIBELLE_ECHEANCE[statut]}
                     </span>

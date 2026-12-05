@@ -122,7 +122,7 @@ describe("Pièces détachées : devis, bon de livraison, facture", () => {
     const b = await Booking.create({
       type: "piece", part: part._id, client: client._id, status, adminValidation: { status: "approved" }, clientInfo,
       montantBase: 76, montantTotal: 81, devise: "USD", reference: ref(),
-      piece: { quantity: 2, unitPriceUSD: 38, unitPriceEntered: 380, currency: "MAD", delivery: { address: "5 rue Fès", ville: "Rabat", feeUSD: 5, daysMin: 2, daysMax: 4 } },
+      piece: { quantity: 2, unitPrice: 38, unitPriceEntered: 380, currency: "MAD", delivery: { address: "5 rue Fès", ville: "Rabat", fee: 5, daysMin: 2, daysMax: 4 } },
     });
     return { p, client, b };
   }

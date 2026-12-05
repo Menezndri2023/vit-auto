@@ -76,33 +76,33 @@ export function montantContrat(driver, dureeMois = 1, devise = "USD") {
   const base = Number(driver?.tarifMois) || 0;
   const duree = Math.max(1, Math.floor(Number(dureeMois) || 1));
   const palier = remiseApplicable(driver?.miseADisposition, duree);
-  const mensualiteUSD = arrondi(base * (1 - (palier ? palier.remisePourcent : 0) / 100), devise);
+  const mensualite = arrondi(base * (1 - (palier ? palier.remisePourcent : 0) / 100), devise);
   return {
     dureeMois: duree,
-    mensualiteUSD,
-    totalUSD: arrondi(mensualiteUSD * duree, devise),
+    mensualite,
+    total: arrondi(mensualite * duree, devise),
     remisePourcent: palier ? palier.remisePourcent : 0,
-    economieUSD: arrondi((base - mensualiteUSD) * duree, devise),
+    economie: arrondi((base - mensualite) * duree, devise),
   };
 }
 
 /**
  * L'échéancier : une ligne par mois, la première à la prise d'effet.
  *
- * `supplementInitialUSD` (le supplément de zone, facturé une fois par mission)
+ * `supplementInitial` (le supplément de zone, facturé une fois par mission)
  * est porté par la PREMIÈRE échéance, jamais réparti : il est dû au départ.
  * L'invariant qui compte — et que les tests vérifient — est que la somme des
  * échéances vaut exactement le montant de la commande.
  */
-export function construireEcheancier({ debut, dureeMois, mensualiteUSD, supplementInitialUSD = 0, devise = "USD" }) {
+export function construireEcheancier({ debut, dureeMois, mensualite: mensualiteSaisie, supplementInitial = 0, devise = "USD" }) {
   const duree = Math.max(1, Math.floor(Number(dureeMois) || 1));
-  const mensualite = arrondi(Number(mensualiteUSD) || 0, devise);
-  const supplement = arrondi(Number(supplementInitialUSD) || 0, devise);
+  const mensualite = arrondi(Number(mensualiteSaisie) || 0, devise);
+  const supplement = arrondi(Number(supplementInitial) || 0, devise);
   const depart = new Date(debut);
   return Array.from({ length: duree }, (_, i) => ({
     numero: i + 1,
     dateEcheance: ajouterMois(depart, i),
-    montantUSD: i === 0 ? arrondi(mensualite + supplement, devise) : mensualite,
+    montant: i === 0 ? arrondi(mensualite + supplement, devise) : mensualite,
     regleeLe: null,
     regleePar: null,
     moyenPaiement: null,
@@ -129,7 +129,7 @@ export function echeancierAvecStatuts(booking, maintenant = new Date()) {
   return echeances.map((e) => ({
     numero: e.numero,
     dateEcheance: e.dateEcheance,
-    montantUSD: e.montantUSD,
+    montant: e.montant,
     regleeLe: e.regleeLe || null,
     statut: statutEcheance(e, booking, maintenant),
   }));
@@ -140,7 +140,7 @@ export function resteAEncaisser(booking, maintenant = new Date()) {
   return arrondi(
     echeancierAvecStatuts(booking, maintenant)
       .filter((e) => e.statut === "due" || e.statut === "a_venir")
-      .reduce((s, e) => s + (Number(e.montantUSD) || 0), 0),
+      .reduce((s, e) => s + (Number(e.montant) || 0), 0),
     booking?.devise || "USD"
   );
 }

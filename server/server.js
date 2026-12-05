@@ -1078,6 +1078,15 @@ async function runStartupMigrations() {
         if (sansTaux.size) logger.warn(`[Migration] données ouvertes : taux manquant pour ${[...sansTaux].join(", ")} — laissées en USD.`);
       });
 
+      // Montants des réservations renommés (lot 5b, étape 3b) : ils sont dans
+      // `devise` depuis le lot 3b-2 ; seuls les noms en …USD/…FCFA changent.
+      // Placée APRÈS la reprise des données ouvertes, qui lit les anciens noms.
+      await runOnceMigration("renommage-reservations-2026-12-05", async () => {
+        const { default: Booking } = await import("./models/Booking.js");
+        const { renommerChampsReservations } = await import("./utils/renommageReservations.js");
+        logger.info(`[Migration] réservations renommées : ${JSON.stringify(await renommerChampsReservations(Booking))}`);
+      });
+
       // Frais de service et frais de l'estimateur d'import : minimum et
       // plafond par pays, dans la devise locale (exploitant, 2026-12-04, lot
       // 5b-1) — posés s'ils manquent, jamais écrasés. Frais toujours suspendus.

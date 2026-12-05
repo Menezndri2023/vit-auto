@@ -104,19 +104,19 @@ describe("Pièces détachées — publication", () => {
 describe("Pièces détachées — livraison et devis", () => {
   it("forfait, offerte au-delà d'un montant, gratuite, ou selon la distance (position requise)", async () => {
     const forfait = { price: 40, shipping: { mode: "forfait", forfait: 5, freeAbove: 200 } };
-    expect((await calculerLivraisonPiece(forfait, { quantity: 1 })).feeUSD).toBe(5);
-    expect((await calculerLivraisonPiece(forfait, { quantity: 5 })).feeUSD).toBe(0);
-    expect((await calculerLivraisonPiece({ price: 40, shipping: { mode: "gratuit" } })).feeUSD).toBe(0);
+    expect((await calculerLivraisonPiece(forfait, { quantity: 1 })).fee).toBe(5);
+    expect((await calculerLivraisonPiece(forfait, { quantity: 5 })).fee).toBe(0);
+    expect((await calculerLivraisonPiece({ price: 40, shipping: { mode: "gratuit" } })).fee).toBe(0);
     const distance = { price: 40, shipping: { mode: "distance" }, coordonnees: { lat: 33.57, lng: -7.59 }, country: "MA" };
-    expect((await calculerLivraisonPiece(distance, { quantity: 1 })).feeUSD).toBeNull();
+    expect((await calculerLivraisonPiece(distance, { quantity: 1 })).fee).toBeNull();
     // Barème pays (devise locale) + taux de change vers l'USD, comme en prod.
     await CountryConfig.create({ code: "MA", name: "Maroc", defaultCurrency: "MAD", deliveryBaseRate: 30, deliveryRatePerKm: 5, deliveryMaxKm: 300 });
     await ExchangeRate.create({ code: "MAD", symbol: "DH", name: "Dirham", rateFromUSD: 10 });
     const avecPosition = await calculerLivraisonPiece(distance, { quantity: 1, clientLat: 33.60, clientLng: -7.62 });
     expect(avecPosition.distanceKm).toBeGreaterThan(0);
     // fee = round(30 + km × 5) MAD → USD au taux 10 ; arrondi à 2 décimales.
-    expect(avecPosition.feeUSD).toBeGreaterThan(3);
-    expect(avecPosition.feeUSD).toBeLessThan(6);
+    expect(avecPosition.fee).toBeGreaterThan(3);
+    expect(avecPosition.fee).toBeLessThan(6);
   });
 
   it("le devis public additionne pièce × quantité, frais d'importation et livraison, et calcule l'acompte", async () => {
@@ -125,11 +125,11 @@ describe("Pièces détachées — livraison et devis", () => {
     const { req, res } = mockReqRes({ params: { id: part._id.toString() }, query: { quantity: "2" } });
     await quoteShipping(req, res);
     expect(res.statusCode).toBe(200);
-    expect(res.body.sousTotalUSD).toBe(80);
-    expect(res.body.importFeesUSD).toBe(30);
-    expect(res.body.shipping.feeUSD).toBe(5);
-    expect(res.body.totalUSD).toBe(115);
-    expect(res.body.depositUSD).toBe(55); // 50 % de (80 + 30)
+    expect(res.body.sousTotal).toBe(80);
+    expect(res.body.importFees).toBe(30);
+    expect(res.body.shipping.fee).toBe(5);
+    expect(res.body.total).toBe(115);
+    expect(res.body.acompte).toBe(55); // 50 % de (80 + 30)
   });
 });
 
@@ -157,7 +157,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
     expect(b.part.toString()).toBe(part._id.toString());
     expect(b.piece.quantity).toBe(2);
     expect(b.montantBase).toBe(80);
-    expect(b.piece.delivery.feeUSD).toBe(5);
+    expect(b.piece.delivery.fee).toBe(5);
     expect(b.montantTotal).toBe(85);
     expect(b.commissionRate).toBe(0.05);
     expect(b.commissionAmount).toBe(4);          // 5 % de 80, pas de 85
@@ -193,8 +193,8 @@ describe("Pièces détachées — commande, de la transmission à la réception"
     expect(res.statusCode).toBe(201);
     const b = await Booking.findById(res.body.booking._id);
     expect(b.piece.saleMode).toBe("import");
-    expect(b.piece.importFeesUSD).toBe(30);
-    expect(b.piece.depositUSD).toBe(55);
+    expect(b.piece.importFees).toBe(30);
+    expect(b.piece.deposit).toBe(55);
     expect(b.montantTotal).toBe(115);
     expect(b.commissionRate).toBe(0.05);
     expect(b.commissionAmount).toBe(4);
@@ -520,11 +520,11 @@ describe("Pièces détachées — frais de port par zone", () => {
         ],
       },
     };
-    expect((await calculerLivraisonPiece(part, { quantity: 1, destCountry: "MA" })).feeUSD).toBe(5);
-    expect((await calculerLivraisonPiece(part, { quantity: 1, destCountry: "CI" })).feeUSD).toBe(60);
+    expect((await calculerLivraisonPiece(part, { quantity: 1, destCountry: "MA" })).fee).toBe(5);
+    expect((await calculerLivraisonPiece(part, { quantity: 1, destCountry: "CI" })).fee).toBe(60);
     // Pays hors zones : on retombe EXACTEMENT sur le comportement d'avant.
-    expect((await calculerLivraisonPiece(part, { quantity: 1, destCountry: "FR" })).feeUSD).toBe(40);
-    expect((await calculerLivraisonPiece(part, { quantity: 1 })).feeUSD).toBe(40);
+    expect((await calculerLivraisonPiece(part, { quantity: 1, destCountry: "FR" })).fee).toBe(40);
+    expect((await calculerLivraisonPiece(part, { quantity: 1 })).fee).toBe(40);
   });
 
   it("le seuil de gratuité est celui de la zone, pas celui du forfait unique", async () => {
@@ -538,7 +538,7 @@ describe("Pièces détachées — frais de port par zone", () => {
     // 3 × 100 = 300 : au-dessus du seuil GÉNÉRAL (50) mais sous celui de la
     // zone (500). C'est la zone qui doit trancher.
     const vu = await calculerLivraisonPiece(part, { quantity: 3, destCountry: "CI" });
-    expect(vu.feeUSD).toBe(60);
+    expect(vu.fee).toBe(60);
     expect(vu.detail).toMatch(/zone CI/);
   });
 

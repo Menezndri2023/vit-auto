@@ -53,7 +53,7 @@ export async function calculerDigest(maintenant = new Date()) {
     DriverEmployment.countDocuments({ status: "pending", "adminReview.status": "forwarded", createdAt: { $lte: new Date(maintenant - h(48)) } }),
     PartnerSectorRequest.countDocuments({ status: "pending" }),
     SalesLead.find({ status: "SENT_TO_PARTNER", "milestones.sentToPartnerAt": { $lte: new Date(maintenant - slaMs) } }).limit(0).select("reference").lean(),
-    Booking.countDocuments({ type: "piece", status: { $in: ["confirmed", "preparing"] }, "piece.depositUSD": { $gt: 0 }, "piece.depositReceivedAt": null, updatedAt: { $lte: new Date(maintenant - h(48)) } }),
+    Booking.countDocuments({ type: "piece", status: { $in: ["confirmed", "preparing"] }, "piece.deposit": { $gt: 0 }, "piece.depositReceivedAt": null, updatedAt: { $lte: new Date(maintenant - h(48)) } }),
     // Annonces qui paraîtront dans les prochaines 24 h sans intervention.
     // C'est ce qui rend la fenêtre de blocage utilisable : sans cette ligne,
     // l'administrateur devrait deviner ce qui est sur le point de sortir.

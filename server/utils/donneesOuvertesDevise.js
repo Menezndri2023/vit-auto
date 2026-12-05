@@ -10,7 +10,9 @@
 /** Statuts d'une réservation qui n'a encore donné lieu à rien. */
 export const STATUTS_RESERVATION_OUVERTE = ["pending", "confirmed"];
 
-/** Montants d'une réservation, tous exprimés dans `booking.devise`. */
+/** Montants d'une réservation, tous exprimés dans `booking.devise`. Noms
+ * d'AVANT le renommage de l'étape 3b (utils/renommageReservations.js) : cette
+ * migration passe avant lui et lit les documents bruts. */
 export const MONTANTS_RESERVATION = [
   "alternative.proposedPrice",
   "location.deliveryFee",

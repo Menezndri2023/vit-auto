@@ -47,6 +47,6 @@ export const COULEUR_ECHEANCE = {
 export function resteAEncaisser(echeances = [], statutCommande, maintenant = new Date()) {
   const total = echeances
     .filter((e) => ["due", "a_venir"].includes(statutEcheance(e, statutCommande, maintenant)))
-    .reduce((s, e) => s + (Number(e.montantUSD) || 0), 0);
+    .reduce((s, e) => s + (Number(e.montant) || 0), 0);
   return Math.round(total * 100) / 100;
 }

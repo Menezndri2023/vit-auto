@@ -909,16 +909,16 @@ export const createBooking = async (req, res) => {
         // Le total du contrat REMPLACE le calcul tarif × quantité : c'est le
         // même montant, remise déduite. Le supplément de zone reste ajouté une
         // fois, comme pour toute mission.
-        montantBase = arrondirLocal(devis.totalUSD + supplementZone, deviseResa);
+        montantBase = arrondirLocal(devis.total + supplementZone, deviseResa);
         contrat = {
           dureeMois: devis.dureeMois,
-          mensualiteUSD: devis.mensualiteUSD,
+          mensualite: devis.mensualite,
           remisePourcent: devis.remisePourcent,
           echeances: construireEcheancier({
             debut: chauffeur?.date ? new Date(chauffeur.date) : new Date(),
             dureeMois: devis.dureeMois,
-            mensualiteUSD: devis.mensualiteUSD,
-            supplementInitialUSD: supplementZone,
+            mensualite: devis.mensualite,
+            supplementInitial: supplementZone,
             devise: deviseResa,
           }),
         };
@@ -927,7 +927,7 @@ export const createBooking = async (req, res) => {
       if (chauffeur) {
         chauffeur.unite = unite; chauffeur.quantite = quantite; chauffeur.heures = quantite * UNITES[unite].heuresParUnite;
         chauffeur.zone = zoneTarifaire ? zoneTarifaire.nom : null;
-        chauffeur.supplementZoneUSD = supplementZone;
+        chauffeur.supplementZone = supplementZone;
         chauffeur.contrat = contrat;
         // Point de prise en charge (facultatif, « utiliser ma position ») :
         // destination du suivi GPS du chauffeur. Nettoyé, jamais pris tel quel.
@@ -1111,27 +1111,26 @@ export const createBooking = async (req, res) => {
       const lat = d.lat != null && d.lat !== "" ? Number(d.lat) : null;
       const lng = d.lng != null && d.lng !== "" ? Number(d.lng) : null;
       const livraison = await calculerLivraisonPiece(partObj, { quantity, clientLat: lat, clientLng: lng, destCountry: country });
-      if (livraison.feeUSD == null) {
+      if (livraison.fee == null) {
         return res.status(400).json({ message: "Placez votre adresse sur la carte : ce vendeur facture la livraison selon la distance.", code: "DELIVERY_POSITION_REQUIRED" });
       }
       // Commande dans la devise de la pièce (lot 4a, « zéro conversion ») :
       // prix, frais d'importation et livraison sont déjà dans cette devise.
-      // Les noms …USD de Booking.piece sont historiques (renommés au lot 5).
       deviseResa = devisePiece(partObj);
-      const importFeesUSD = fraisImportationPiece(partObj);
+      const importFees = fraisImportationPiece(partObj);
       const depositPercent = partObj.saleMode === "import" ? (Number(partObj.importInfo?.depositPercent) || 0) : 0;
       montantBase = arrondirLocal(partObj.price * quantity, deviseResa);
       pieceData = {
-        quantity, unitPriceUSD: partObj.price, saleMode: partObj.saleMode,
+        quantity, unitPrice: partObj.price, saleMode: partObj.saleMode,
         international: partObj.saleMode === "import" || (!!partObj.country && country !== partObj.country),
         unitPriceEntered: partObj.prixDevise ? partObj.price : (partObj.priceEntered ?? null),
         currency: partObj.prixDevise ? deviseResa : (partObj.priceEntryCurrency || partObj.currency || null),
-        importFeesUSD, depositPercent,
-        depositUSD: arrondirLocal((montantBase + importFeesUSD) * (depositPercent / 100), deviseResa),
+        importFees, depositPercent,
+        deposit: arrondirLocal((montantBase + importFees) * (depositPercent / 100), deviseResa),
         delivery: {
           address, ville, country, lat, lng,
           instructions: d.instructions ? String(d.instructions).trim().slice(0, 500) : null,
-          feeUSD: livraison.feeUSD, distanceKm: livraison.distanceKm ?? null,
+          fee: livraison.fee, distanceKm: livraison.distanceKm ?? null,
           daysMin: partObj.shipping?.deliveryDaysMin ?? null, daysMax: partObj.shipping?.deliveryDaysMax ?? null,
         },
       };
@@ -1245,8 +1244,8 @@ export const createBooking = async (req, res) => {
       // Livraison + frais d'importation s'ajoutent au total ; la commission ne
       // porte que sur le prix de la pièce (montantBase) — les frais de
       // logistique reviennent intégralement au vendeur.
-      deliveryFee = pieceData.delivery.feeUSD;
-      montantOptions = pieceData.importFeesUSD;
+      deliveryFee = pieceData.delivery.fee;
+      montantOptions = pieceData.importFees;
     }
     // Tous les montants sont dans `deviseResa` (lot 3b-2) : additionnés tels
     // quels, arrondis à l'unité de cette devise (dirham, franc CFA, centime).
@@ -1256,7 +1255,7 @@ export const createBooking = async (req, res) => {
     const commissionAmount = arrondirLocal(assietteCommission({
       type, montantBase, montantOptions, montantOptionsVitAuto, assietteRegle, location: { deliveryFee },
     }, montantTotal) * commissionRate, deviseResa);
-    const serviceFeeFCFA  = await computeServiceFee(montantTotal, deviseResa);
+    const fraisService  = await computeServiceFee(montantTotal, deviseResa);
     // Frais de service client : ligne à la charge du CLIENT, en plus du prix
     // (décision Q7 du 2026-11-28) — jamais retirés de la part du partenaire.
     const partnerPayout   = Math.max(arrondirLocal(montantTotal - commissionAmount, deviseResa), 0);
@@ -1367,7 +1366,7 @@ export const createBooking = async (req, res) => {
       commissionAmount,
       commissionFigee: true,
       grilleVersion: await versionGrilleCourante(),
-      serviceFeeFCFA,
+      fraisService,
       partnerPayout,
       clientVerification: {
         idType:     clientInfo?.idType || null,
@@ -1794,7 +1793,7 @@ export const createBookingsBatch = async (req, res) => {
         const montantTotal = montantBase;
         const commissionRate   = await resolveCommissionRate("location", vehicle.owner);
         const commissionAmount = arrondirLocal(montantTotal * commissionRate, deviseResa);
-        const serviceFeeFCFA   = await computeServiceFee(montantTotal, deviseResa);
+        const fraisService   = await computeServiceFee(montantTotal, deviseResa);
         const partnerPayout    = Math.max(arrondirLocal(montantTotal - commissionAmount, deviseResa), 0); // frais de service à la charge du client (Q7)
         const reference = await generateReference("location");
 
@@ -1810,7 +1809,7 @@ export const createBookingsBatch = async (req, res) => {
           montantBase, montantOptions: 0, montantOptionsVitAuto: 0, assietteRegle: ASSIETTE_REGLE, montantTotal,
           cautionAmount: Number(vehicle.caution) || 0,
           devise: deviseResa,
-          commissionRate, commissionAmount, commissionFigee: true, grilleVersion: await versionGrilleCourante(), serviceFeeFCFA, partnerPayout,
+          commissionRate, commissionAmount, commissionFigee: true, grilleVersion: await versionGrilleCourante(), fraisService, partnerPayout,
           modalitesPaiement: await modalitesPourReservation({ type: "location", annonce: vehicle, ownerId: vehicle.owner, montantTotal, devise: deviseResa }),
           clientVerification: {
             idType: clientKycSnapshot?.idType || null,
@@ -2096,7 +2095,7 @@ export async function ensureBookingContract(booking, vendorUser = null) {
           // la réservation (lot 3b-2), USD pour une ancienne réservation.
           dailyRateXOF:     await tarifJourDansDevise(veh, booking.devise),
           cautionXOF:       booking.cautionAmount ?? 0,
-          serviceFeeXOF:    booking.serviceFeeFCFA ?? 0,
+          serviceFeeXOF:    booking.fraisService ?? 0,
           optionsXOF:       booking.montantOptions ?? 0,
           baseXOF:          booking.montantBase,
           totalXOF:         booking.montantTotal,
@@ -2312,7 +2311,7 @@ export const updateBookingStatus = async (req, res) => {
         if (t.trackingNumber !== undefined) booking.piece.tracking.trackingNumber = String(t.trackingNumber || "").trim().slice(0, 80) || null;
       }
       if (status === "waiting_client_validation") booking.piece.tracking.deliveredAt = new Date();
-      if (req.body.depositReceived === true && booking.piece.depositUSD > 0 && !booking.piece.depositReceivedAt) booking.piece.depositReceivedAt = new Date();
+      if (req.body.depositReceived === true && booking.piece.deposit > 0 && !booking.piece.depositReceivedAt) booking.piece.depositReceivedAt = new Date();
     }
     // Location livrée : le suivi de livraison suit le statut, quel que soit le
     // chemin (tableau de bord, WhatsApp, administration) — avant le 2026-11-29,
@@ -2484,12 +2483,12 @@ export const recordTransaction = async (req, res) => {
     }
 
     // Recalcul commission sur montant final réel — `?? 0` (jamais `|| 1`,
-    // bug réel corrigé en audit) : un serviceFeeFCFA légitimement à 0 aurait
+    // bug réel corrigé en audit) : un fraisService légitimement à 0 aurait
     // sinon été remplacé par 1, grignotant 1 USD sur le partnerPayout.
     const commissionRate   = await tauxAuReglement(booking, _vOwnerId || _dOwnerId || _aOwnerId);
     const commissionAmount = arrondirLocal(assietteCommission(booking, finalAmount) * commissionRate, booking.devise || "USD");
     // Frais de service client : ligne à la charge du client, jamais retirés au partenaire (Q7, 2026-11-28).
-    booking.serviceFeeFCFA = await fraisServiceAuReglement(booking);
+    booking.fraisService = await fraisServiceAuReglement(booking);
     const partnerPayout    = Math.max(finalAmount - commissionAmount, 0);
 
     booking.transaction = {
@@ -3314,7 +3313,7 @@ export const partnerConfirm = async (req, res) => {
     const commissionRate   = await tauxAuReglement(booking, _vOwnerId || _dOwnerId || _aOwnerId);
     const commissionAmount = arrondirLocal(assietteCommission(booking, finalAmount) * commissionRate, booking.devise || "USD");
     // Frais de service client : ligne à la charge du client, jamais retirés au partenaire (Q7, 2026-11-28).
-    booking.serviceFeeFCFA = await fraisServiceAuReglement(booking);
+    booking.fraisService = await fraisServiceAuReglement(booking);
     const partnerPayout    = Math.max(finalAmount - commissionAmount, 0);
 
     booking.status = "waiting_client_validation";
@@ -3692,7 +3691,7 @@ export const modifyBookingDates = async (req, res) => {
         booking.montantBase  = newMontantBase;
         booking.montantTotal = newMontantTotal;
         booking.commissionAmount = newCommissionAmount;
-        booking.serviceFeeFCFA = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
+        booking.fraisService = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
         booking.partnerPayout    = Math.max(newMontantTotal - newCommissionAmount, 0);
         await booking.save({ session });
       });
@@ -3801,7 +3800,7 @@ export const extendBooking = async (req, res) => {
         booking.montantBase  = newMontantBase;
         booking.montantTotal = newMontantTotal;
         booking.commissionAmount = newCommissionAmount;
-        booking.serviceFeeFCFA = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
+        booking.fraisService = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
         booking.partnerPayout    = Math.max(newMontantTotal - newCommissionAmount, 0);
         // Un solde déjà réglé en ligne ne couvre pas les jours ajoutés — le
         // supplément reste dû (encaissé au retrait/à la restitution, comme le
@@ -4606,7 +4605,7 @@ export const adminForceComplete = async (req, res) => {
     booking.montantTotal     = amount;
     booking.commissionRate   = commRate;
     booking.commissionAmount = arrondirLocal(assietteCommission(booking, amount) * commRate, booking.devise || "USD");
-    booking.serviceFeeFCFA = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
+    booking.fraisService = await fraisServiceAuReglement(booking); // à la charge du client (Q7)
     booking.partnerPayout    = Math.max(amount - booking.commissionAmount, 0);
 
     if (!booking.transaction?.finalAmount) {
@@ -5131,10 +5130,10 @@ export const consulterEcheancier = async (req, res) => {
     res.json({
       contrat: {
         dureeMois: booking.chauffeur.contrat.dureeMois,
-        mensualiteUSD: booking.chauffeur.contrat.mensualiteUSD,
+        mensualite: booking.chauffeur.contrat.mensualite,
         remisePourcent: booking.chauffeur.contrat.remisePourcent,
       },
-      // Devise des montants (mensualiteUSD, montantUSD : noms historiques).
+      // Devise des montants (mensualite, montant des échéances).
       devise: booking.devise || "USD",
       echeances: echeancierAvecStatuts(booking),
     });

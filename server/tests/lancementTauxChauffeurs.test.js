@@ -121,7 +121,7 @@ describe("Chauffeur : au moins un prix, transfert à prix fixe", () => {
       chauffeur: { date, unite: "transfert", quantite: 2, zone: "Essaouira", lieuDepartPosition: { lat: 31.6, lng: -8.03 } } } });
     expect(r.statusCode).toBe(201);
     expect(r.body.booking.montantBase).toBe(25 * 2 + 40);
-    expect(r.body.booking.chauffeur).toMatchObject({ unite: "transfert", quantite: 2, heures: 3, zone: "Essaouira", supplementZoneUSD: 40 });
+    expect(r.body.booking.chauffeur).toMatchObject({ unite: "transfert", quantite: 2, heures: 3, zone: "Essaouira", supplementZone: 40 });
     expect(r.body.booking.chauffeur.lieuDepartPosition).toMatchObject({ lat: 31.6, lng: -8.03 });
 
     r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(avec._id), clientInfo,

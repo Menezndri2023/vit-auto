@@ -425,13 +425,12 @@ export const quoteShipping = async (req, res) => {
     const devise = devisePiece(part);
     const importFees = fraisImportationPiece(part);
     const sousTotal = arrondirLocal(part.price * quantity, devise);
-    const total = livraison.feeUSD == null ? null : arrondirLocal(sousTotal + importFees + livraison.feeUSD, devise);
+    const total = livraison.fee == null ? null : arrondirLocal(sousTotal + importFees + livraison.fee, devise);
     const acompte = part.saleMode === "import" && part.importInfo?.depositPercent > 0
       ? arrondirLocal((sousTotal + importFees) * (part.importInfo.depositPercent / 100), devise)
       : 0;
     res.json({
       quantity, devise, sousTotal, importFees, total, acompte,
-      sousTotalUSD: sousTotal, importFeesUSD: importFees, totalUSD: total, depositUSD: acompte,
       shipping: livraison,
     });
   } catch (err) {

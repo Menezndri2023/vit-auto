@@ -69,7 +69,7 @@ const normalizeBackendBooking = (brut) => {
     total:         b.montantTotal,
     baseTotal:     b.montantBase,
     optionsTotal:  b.montantOptions,
-    serviceFeeFCFA: b.serviceFeeFCFA ?? 0,
+    fraisService: b.fraisService ?? 0,
     commissionRate:    b.commissionRate,
     commissionAmount:  b.commissionAmount,
     partnerPayout:     b.partnerPayout,

@@ -61,7 +61,7 @@ const MONTH_NAMES = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Jui
 // l'admin modifie les commissions depuis le panneau Configuration métier.
 const DEFAULT_COMM_RATE = { location: 0.10, essai: 0.02, vente: 0.02, chauffeur: 0.10, leasing: 0.05, activite: 0.10, piece: 0.05 };
 // Frais de service suspendus (2026-10-30) : repli d'affichage à zéro — le frais
-// réel, s'il existe un jour, vient de la réservation (serviceFeeFCFA).
+// réel, s'il existe un jour, vient de la réservation (fraisService).
 const SERVICE_FEE = 0;
 
 const MOIS = ["Jan","Fév","Mar","Avr","Mai","Jun","Jul","Aoû","Sep","Oct","Nov","Déc"];
@@ -659,13 +659,13 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                     {order.chauffeur?.notes && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>Notes</span><span className={styles.detailValue}>{order.chauffeur.notes}</span></div>}
                   </>}
                   {subType==="piece" && <>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Quantité</span><span className={styles.detailValue}>{order.piece?.quantity||1} × {fmtXOF(order.piece?.unitPriceUSD||0)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>Quantité</span><span className={styles.detailValue}>{order.piece?.quantity||1} × {fmtXOF(order.piece?.unitPrice||0)}</span></div>
                     <div className={styles.detailItem}><span className={styles.detailLabel}>Mode</span><span className={styles.detailValue}>{order.piece?.saleMode==="import" ? "Importation" : "Vente directe"}</span></div>
                     <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>Adresse de livraison</span><span className={styles.detailValue}>{order.piece?.delivery?.address}, {order.piece?.delivery?.ville} ({order.piece?.delivery?.country})</span></div>
                     {order.piece?.delivery?.instructions && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>Instructions livreur</span><span className={styles.detailValue}>{order.piece.delivery.instructions}</span></div>}
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Livraison</span><span className={styles.detailValue}>{fmtXOF(order.piece?.delivery?.feeUSD||0)}{order.piece?.delivery?.distanceKm ? ` (${order.piece.delivery.distanceKm} km)` : ""}</span></div>
-                    {order.piece?.importFeesUSD > 0 && <div className={styles.detailItem}><span className={styles.detailLabel}>Frais d'importation</span><span className={styles.detailValue}>{fmtXOF(order.piece.importFeesUSD)}</span></div>}
-                    {order.piece?.depositUSD > 0 && <div className={styles.detailItem}><span className={styles.detailLabel}>Acompte</span><span className={styles.detailValue} style={{ color: order.piece.depositReceivedAt ? "#059669" : "#b45309" }}>{fmtXOF(order.piece.depositUSD)} — {order.piece.depositReceivedAt ? "reçu" : "à recevoir"}</span></div>}
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>Livraison</span><span className={styles.detailValue}>{fmtXOF(order.piece?.delivery?.fee||0)}{order.piece?.delivery?.distanceKm ? ` (${order.piece.delivery.distanceKm} km)` : ""}</span></div>
+                    {order.piece?.importFees > 0 && <div className={styles.detailItem}><span className={styles.detailLabel}>Frais d'importation</span><span className={styles.detailValue}>{fmtXOF(order.piece.importFees)}</span></div>}
+                    {order.piece?.deposit > 0 && <div className={styles.detailItem}><span className={styles.detailLabel}>Acompte</span><span className={styles.detailValue} style={{ color: order.piece.depositReceivedAt ? "#059669" : "#b45309" }}>{fmtXOF(order.piece.deposit)} — {order.piece.depositReceivedAt ? "reçu" : "à recevoir"}</span></div>}
                     {order.piece?.tracking?.trackingNumber && <div className={styles.detailItem}><span className={styles.detailLabel}>Suivi</span><span className={styles.detailValue}>{order.piece.tracking.carrier || ""} {order.piece.tracking.trackingNumber}</span></div>}
                     {/* Vente transfrontalière : conditions Incoterms® convenues avec l'acheteur. */}
                     {order.piece?.international && <div style={{ gridColumn: "1 / -1" }}><ConditionsIncoterm type="booking" id={order.id || order._id} /></div>}
@@ -698,8 +698,8 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   <div className={styles.finTitle}>Décomposition financière</div>
                   <div className={styles.finRow}><span>Total client</span><strong>{fmtXOF(totalAmt)}</strong></div>
                   {order.deliveryFee > 0 && <div className={styles.finRow}><span>dont livraison</span><strong>{fmtXOF(order.deliveryFee)}</strong></div>}
-                  {order.piece?.delivery?.feeUSD > 0 && <div className={styles.finRow}><span>dont livraison (reversée intégralement)</span><strong>{fmtXOF(order.piece.delivery.feeUSD)}</strong></div>}
-                  {order.piece?.importFeesUSD > 0 && <div className={styles.finRow}><span>dont frais d'importation (reversés intégralement)</span><strong>{fmtXOF(order.piece.importFeesUSD)}</strong></div>}
+                  {order.piece?.delivery?.fee > 0 && <div className={styles.finRow}><span>dont livraison (reversée intégralement)</span><strong>{fmtXOF(order.piece.delivery.fee)}</strong></div>}
+                  {order.piece?.importFees > 0 && <div className={styles.finRow}><span>dont frais d'importation (reversés intégralement)</span><strong>{fmtXOF(order.piece.importFees)}</strong></div>}
                   <div className={styles.finRow} style={{color:"#dc2626"}}><span>Commission VIT AUTO ({Math.round(commRate*100)}%)</span><strong>− {fmtXOF(commAmt)}</strong></div>
                   <div className={styles.finRowNet}><span>Votre net partenaire</span><strong>{fmtXOF(netAmt)}</strong></div>
                   {order.cautionAmount > 0 && <div className={styles.finRow} style={{color:"#d97706"}}><span>Caution à percevoir sur place</span><strong>{fmtXOF(order.cautionAmount)}</strong></div>}
@@ -1044,7 +1044,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 <Receipt size={16} aria-hidden="true" /> Contrat de mise à disposition — {orderDetail.chauffeur.contrat.dureeMois} mois
               </div>
               <p className={styles.decisionHelp}>
-                {fmtXOF(orderDetail.chauffeur.contrat.mensualiteUSD)} par mois
+                {fmtXOF(orderDetail.chauffeur.contrat.mensualite)} par mois
                 {orderDetail.chauffeur.contrat.remisePourcent > 0 && ` · remise d'engagement de ${orderDetail.chauffeur.contrat.remisePourcent} %`}.
                 Marquez chaque échéance encaissée au fur et à mesure.
               </p>
@@ -1064,7 +1064,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                       <span style={{ fontSize: ".8rem", color: "#6d7a95", flex: 1 }}>
                         {new Date(e.dateEcheance).toLocaleDateString("fr-FR")}
                       </span>
-                      <strong style={{ fontSize: ".84rem", textDecoration: statut === "annulee" ? "line-through" : "none" }}>{fmtXOF(e.montantUSD)}</strong>
+                      <strong style={{ fontSize: ".84rem", textDecoration: statut === "annulee" ? "line-through" : "none" }}>{fmtXOF(e.montant)}</strong>
                       {statut === "due" ? (
                         <button type="button" className={styles.btnSecondary} style={{ padding: "4px 10px", fontSize: ".78rem" }}
                           disabled={echeanceBusy === e.numero}
@@ -1094,10 +1094,10 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 <Settings size={16} aria-hidden="true" /> Étape en cours — {wf.steps.find(s=>s.s===order.status)?.l || "Avancement"}
               </div>
               <p className={styles.decisionHelp}>{wf.steps.find(s=>s.s===order.status)?.desc}</p>
-              {order.piece?.depositUSD > 0 && !order.piece?.depositReceivedAt && (
+              {order.piece?.deposit > 0 && !order.piece?.depositReceivedAt && (
                 <label style={{ display:"flex", alignItems:"center", gap:8, fontSize:".85rem", marginBottom:10, cursor:"pointer" }}>
                   <input type="checkbox" checked={shipForm.depositReceived} onChange={(e) => setShipForm((f) => ({ ...f, depositReceived: e.target.checked }))} />
-                  Acompte de {fmtXOF(order.piece.depositUSD)} reçu du client
+                  Acompte de {fmtXOF(order.piece.deposit)} reçu du client
                 </label>
               )}
               {order.status === "preparing" ? (
@@ -3850,7 +3850,7 @@ export default function VendorDashboard() {
                           {order.chauffeur?.lieuDepart && <div className={styles.orderDetailItem}><span><Rocket size={16} aria-hidden="true" /></span><span>{order.chauffeur.lieuDepart} → {order.chauffeur?.destination||"?"}</span></div>}
                         </>}
                         {subT==="piece" && <>
-                          <div className={styles.orderDetailItem}><span><Wrench size={16} aria-hidden="true" /></span><span>{order.piece?.quantity||1} × {fmtResa(order, order.piece?.unitPriceUSD||0)} · {order.piece?.saleMode==="import" ? "importation" : "en stock"}</span></div>
+                          <div className={styles.orderDetailItem}><span><Wrench size={16} aria-hidden="true" /></span><span>{order.piece?.quantity||1} × {fmtResa(order, order.piece?.unitPrice||0)} · {order.piece?.saleMode==="import" ? "importation" : "en stock"}</span></div>
                           <div className={styles.orderDetailItem}><span><Truck size={16} aria-hidden="true" /></span><span>{order.piece?.delivery?.ville} ({order.piece?.delivery?.country}){order.piece?.tracking?.trackingNumber ? ` · suivi ${order.piece.tracking.trackingNumber}` : ""}</span></div>
                         </>}
                         {subT==="leasing" && <>
