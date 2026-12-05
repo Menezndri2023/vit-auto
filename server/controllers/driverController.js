@@ -21,7 +21,7 @@ import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
-import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs } from "../utils/prixTarifs.js";
+import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs, nomsActuelsTarifs } from "../utils/prixTarifs.js";
 import { deviseDuPays } from "../utils/montantLocal.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -176,6 +176,7 @@ export const createDriver = async (req, res) => {
         ? (await PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).select("country").lean())?.country
         : null;
       const deviseCible = await deviseDuPays(bizPays || req.user.country || null);
+      nomsActuelsTarifs(req.body);
       try {
         const tarifs = await normaliserSaisieTarifs(req.body, "chauffeur", deviseCible);
         Object.assign(req.body, tarifs);
@@ -649,13 +650,13 @@ async function normaliserZonesTarifaires(user, brut) {
   const noms = new Set();
   for (const z of brut.slice(0, 12)) {
     const nom = String(z?.nom || "").trim().slice(0, 60);
-    const supplement = Number(z?.supplementUSD);
+    const supplement = Number(z?.supplement);
     if (!nom) return { error: "Chaque zone tarifaire doit porter un nom." };
     if (!Number.isFinite(supplement) || supplement < 0) return { error: `Supplément invalide pour la zone « ${nom} ».` };
     const cle = nom.toLowerCase();
     if (noms.has(cle)) return { error: `Deux zones s'appellent « ${nom} » — le supplément deviendrait ambigu.` };
     noms.add(cle);
-    zones.push({ nom, supplementUSD: Math.round(supplement * 100) / 100 });
+    zones.push({ nom, supplement: Math.round(supplement * 100) / 100 });
   }
   return { zones };
 }
@@ -726,13 +727,13 @@ export function normaliserForfaitTransfert(brut) {
   const dureeHeures = Number.isFinite(dureeBrute) && dureeBrute >= 0.5 && dureeBrute <= 12 ? Math.round(dureeBrute * 2) / 2 : 2;
   if (!brut.actif) {
     return { forfait: { actif: false, libelle: brut.libelle ? String(brut.libelle).trim().slice(0, 80) : null,
-      prixUSD: Number(brut.prixUSD) > 0 ? Number(brut.prixUSD) : null, prixEntered: Number(brut.prixEntered) > 0 ? Number(brut.prixEntered) : null, dureeHeures } };
+      prix: Number(brut.prix) > 0 ? Number(brut.prix) : null, prixEntered: Number(brut.prixEntered) > 0 ? Number(brut.prixEntered) : null, dureeHeures } };
   }
-  const prixUSD = Number(brut.prixUSD);
-  if (!Number.isFinite(prixUSD) || prixUSD <= 0) return { error: "Indiquez le prix du transfert." };
+  const prix = Number(brut.prix);
+  if (!Number.isFinite(prix) || prix <= 0) return { error: "Indiquez le prix du transfert." };
   const libelle = String(brut.libelle || "").trim().slice(0, 80);
   if (!libelle) return { error: "Indiquez le trajet du transfert (ex. « Aéroport ↔ centre-ville »)." };
-  return { forfait: { actif: true, libelle, prixUSD: Math.round(prixUSD * 100) / 100,
+  return { forfait: { actif: true, libelle, prix: Math.round(prix * 100) / 100,
     prixEntered: Number(brut.prixEntered) > 0 ? Number(brut.prixEntered) : null, dureeHeures } };
 }
 
@@ -743,7 +744,7 @@ export function normaliserForfaitTransfert(brut) {
  */
 export function tarifManquant(d) {
   const tarifs = [d.tarif, d.tarifDemiJournee, d.tarifHeure, d.tarifMois].map(Number);
-  const forfait = d.forfaitTransfert?.actif && Number(d.forfaitTransfert.prixUSD) > 0;
+  const forfait = d.forfaitTransfert?.actif && Number(d.forfaitTransfert.prix) > 0;
   return !tarifs.some((t) => Number.isFinite(t) && t > 0) && !forfait;
 }
 export const MESSAGE_TARIF_MANQUANT = "Indiquez au moins un tarif (à l'heure, à la demi-journée, à la journée, au mois ou un transfert à prix fixe) : sans prix, aucun client ne peut vous réserver.";
@@ -781,6 +782,7 @@ export const updateDriver = async (req, res) => {
     let conversionTarifs = null;
     {
       const deviseCible = await deviseDuPays(driver.country || null);
+      nomsActuelsTarifs(req.body);
       try {
         const tarifs = await normaliserSaisieTarifs(req.body, "chauffeur", deviseCible);
         conversionTarifs = deviseDesTarifs(driver) === deviseCible ? null : await conversionTarifsVersDevise(driver.toObject(), "chauffeur", deviseCible);

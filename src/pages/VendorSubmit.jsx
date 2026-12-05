@@ -324,9 +324,8 @@ const VendorSubmit = () => {
   // Transfert à prix fixe (2026-11-30) : aéroport ↔ ville, gare… un prix par
   // trajet, saisi dans la devise de l'annonce comme les autres tarifs.
   const [transfert, setTransfert] = useState({ actif: false, libelle: "", prixEntry: "", dureeHeures: 2 });
-  const transfertUSD = transfert.prixEntry !== "" && !isNaN(Number(transfert.prixEntry))
-    ? (priceCurrency === "USD" ? Number(transfert.prixEntry) : Math.round((Number(transfert.prixEntry) / rateFromUSD(priceCurrency)) * 100) / 100)
-    : null;
+  // Prix du transfert dans la devise de l'annonce, tel que tapé (zéro conversion).
+  const prixTransfert = transfert.prixEntry !== "" && !isNaN(Number(transfert.prixEntry)) ? Number(transfert.prixEntry) : null;
   const setPalierDispo = (i, champ, valeur) =>
     setDispo((p) => ({ ...p, paliers: p.paliers.map((x, idx) => (idx === i ? { ...x, [champ]: valeur } : x)) }));
 
@@ -694,9 +693,9 @@ const VendorSubmit = () => {
       // le serveur) — sans prix, aucune formule n'était réservable.
       if (adType === "chauffeur") {
         const unTarif = [driver.tarif, driver.tarifDemiJournee, driver.tarifHeure, driver.tarifMois].some((t) => Number(t) > 0);
-        if (transfert.actif && !(transfertUSD > 0)) e.transfert = "Indiquez le prix du transfert";
+        if (transfert.actif && !(prixTransfert > 0)) e.transfert = "Indiquez le prix du transfert";
         else if (transfert.actif && !txt(transfert.libelle)) e.transfert = "Indiquez le trajet du transfert (ex. « Aéroport ↔ centre-ville »)";
-        else if (!unTarif && !(transfert.actif && transfertUSD > 0)) e.tarif = "Indiquez au moins un tarif : sans prix, aucun client ne peut vous réserver";
+        else if (!unTarif && !(transfert.actif && prixTransfert > 0)) e.tarif = "Indiquez au moins un tarif : sans prix, aucun client ne peut vous réserver";
       }
     }
     if (step === 6) {
@@ -791,9 +790,7 @@ const VendorSubmit = () => {
                 nom: z.nom.trim(),
                 // Montant tapé : fait foi côté serveur (devise du pays de la fiche).
                 supplementEntered: Number(z.supplementEntry),
-                supplementUSD: priceCurrency === "USD"
-                  ? Number(z.supplementEntry)
-                  : Math.round((Number(z.supplementEntry) / rateFromUSD(priceCurrency)) * 100) / 100,
+                supplement: Number(z.supplementEntry),
               })),
             miseADisposition: {
               active: dispo.active,
@@ -805,9 +802,9 @@ const VendorSubmit = () => {
               conditions: dispo.conditions.trim() || null,
             },
             forfaitTransfert: {
-              actif: transfert.actif && transfertUSD > 0,
+              actif: transfert.actif && prixTransfert > 0,
               libelle: transfert.libelle.trim() || null,
-              prixUSD: transfertUSD,
+              prix: prixTransfert,
               prixEntered: transfert.prixEntry !== "" ? Number(transfert.prixEntry) : null,
               dureeHeures: Number(transfert.dureeHeures) || 2,
             },
@@ -1397,7 +1394,6 @@ const VendorSubmit = () => {
                         <input type="number" min="0" value={transfert.prixEntry} onChange={(e) => setTransfert((t) => ({ ...t, prixEntry: e.target.value }))} placeholder="Ex : 250" />
                         <span>{priceCurrency}</span>
                       </div>
-                      {priceCurrency !== "USD" && transfertUSD > 0 && <span className={styles.hint}>≈ {fmt(transfertUSD)} USD (converti automatiquement)</span>}
                     </div>
                     <div className={styles.field}>
                       <label>Temps à bloquer sur votre planning</label>

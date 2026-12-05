@@ -866,7 +866,7 @@ export const createBooking = async (req, res) => {
       const UNITES = {
         heure: { tarif: tarifsChauffeur.tarifHeure, heuresParUnite: 1 }, demi_journee: { tarif: tarifsChauffeur.tarifDemiJournee, heuresParUnite: 4 },
         journee: { tarif: tarifsChauffeur.tarif, heuresParUnite: 24 }, mois: { tarif: tarifsChauffeur.tarifMois, heuresParUnite: 24 * 30 },
-        transfert: { tarif: forfait ? forfait.prixUSD : 0, heuresParUnite: Number(forfait?.dureeHeures) || 2 },
+        transfert: { tarif: forfait ? forfait.prix : 0, heuresParUnite: Number(forfait?.dureeHeures) || 2 },
       };
       const unite = chauffeur?.unite && UNITES[chauffeur.unite] ? chauffeur.unite : "heure";
       const quantite = Math.max(1, Math.floor(Number(chauffeur?.quantite ?? (unite === "heure" ? chauffeur?.heures : 1)) || 1));
@@ -888,7 +888,7 @@ export const createBooking = async (req, res) => {
       const zoneTarifaire = zoneDemandee
         ? (tarifsChauffeur.zonesTarifaires || []).find((z) => String(z.nom).trim().toLowerCase() === zoneDemandee.toLowerCase())
         : null;
-      const supplementZone = zoneTarifaire ? (Number(zoneTarifaire.supplementUSD) || 0) : 0;
+      const supplementZone = zoneTarifaire ? (Number(zoneTarifaire.supplement) || 0) : 0;
       montantBase += supplementZone;
 
       // ── Mise à disposition longue durée (outil `miseADisposition`) ──────

@@ -173,7 +173,7 @@ describe("Mise à disposition — à la réservation", () => {
 
   it("le supplément de zone s'ajoute une fois au contrat, pas à chaque mois", async () => {
     const { driver } = await chauffeurSousContrat();
-    await Driver.updateOne({ _id: driver._id }, { $set: { zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 50 }] } });
+    await Driver.updateOne({ _id: driver._id }, { $set: { zonesTarifaires: [{ nom: "Aéroport", supplement: 50 }] } });
     const frais = await Driver.findById(driver._id);
     const { res } = await reserver(frais, { date: "2027-03-01T09:00:00.000Z", unite: "mois", quantite: 6, zone: "Aéroport" });
     expect(res.statusCode).toBe(201);
@@ -349,11 +349,11 @@ describe("Outils saisis dès la PUBLICATION", () => {
   it("les zones tarifaires saisies à la publication sont bien enregistrées", async () => {
     const owner = await createUser({ role: "partenaire", isFounder: true, sellerType: "particulier" });
     await donnerPalier(owner, "individuel_plus");
-    const res = await publier(owner, { zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 50 }] });
+    const res = await publier(owner, { zonesTarifaires: [{ nom: "Aéroport", supplement: 50 }] });
     expect(res.statusCode).toBe(201);
     const driver = await Driver.findById(res.body.driver?._id || res.body._id);
     expect(driver.zonesTarifaires).toHaveLength(1);
-    expect(driver.zonesTarifaires[0].supplementUSD).toBe(50);
+    expect(driver.zonesTarifaires[0].supplement).toBe(50);
   });
 
   it("le verrou de palier s'applique AUSSI à la publication", async () => {

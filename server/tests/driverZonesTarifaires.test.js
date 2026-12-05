@@ -44,7 +44,7 @@ describe("Chauffeur — supplément par zone", () => {
 
   it("ajoute le supplément UNE fois, jamais multiplié par la durée", async () => {
     // C'est le déplacement qui coûte, pas le temps passé sur place.
-    const { driver } = await avecZones([{ nom: "Aéroport", supplementUSD: 50 }]);
+    const { driver } = await avecZones([{ nom: "Aéroport", supplement: 50 }]);
     const res = await reserver(driver, { date: "2027-03-01T09:00:00.000Z", heures: 4, zone: "Aéroport" });
     expect(res.statusCode).toBe(201);
     // 100 × 4 heures + 50 de supplément, et non 50 × 4.
@@ -54,7 +54,7 @@ describe("Chauffeur — supplément par zone", () => {
   });
 
   it("sans zone demandée, le tarif ne change pas", async () => {
-    const { driver } = await avecZones([{ nom: "Aéroport", supplementUSD: 50 }]);
+    const { driver } = await avecZones([{ nom: "Aéroport", supplement: 50 }]);
     const res = await reserver(driver, { date: "2027-03-02T09:00:00.000Z", heures: 4 });
     expect(res.statusCode).toBe(201);
     expect(res.body.booking.montantBase).toBe(400);
@@ -64,7 +64,7 @@ describe("Chauffeur — supplément par zone", () => {
   it("une zone inconnue est ignorée, pas refusée", async () => {
     // Le client choisit dans une liste ; une zone retirée entre-temps ne doit
     // pas bloquer sa réservation.
-    const { driver } = await avecZones([{ nom: "Aéroport", supplementUSD: 50 }]);
+    const { driver } = await avecZones([{ nom: "Aéroport", supplement: 50 }]);
     const res = await reserver(driver, { date: "2027-03-03T09:00:00.000Z", heures: 2, zone: "Lune" });
     expect(res.statusCode).toBe(201);
     expect(res.body.booking.montantBase).toBe(200);
@@ -72,7 +72,7 @@ describe("Chauffeur — supplément par zone", () => {
   });
 
   it("la casse du nom de zone n'a pas d'importance", async () => {
-    const { driver } = await avecZones([{ nom: "Aéroport", supplementUSD: 50 }]);
+    const { driver } = await avecZones([{ nom: "Aéroport", supplement: 50 }]);
     const res = await reserver(driver, { date: "2027-03-04T09:00:00.000Z", heures: 1, zone: "aéroport" });
     expect(res.body.booking.chauffeur.supplementZone).toBe(50);
   });
@@ -83,20 +83,20 @@ describe("Chauffeur — supplément par zone", () => {
     const driver = await createDriverDoc({ owner: owner._id });
 
     const doublon = mockReqRes({ user: owner, params: { id: driver._id.toString() }, body: {
-      zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 10 }, { nom: "aeroport", supplementUSD: 20 }],
+      zonesTarifaires: [{ nom: "Aéroport", supplement: 10 }, { nom: "aeroport", supplement: 20 }],
     } });
     await updateDriver(doublon.req, doublon.res);
     // « Aéroport » et « aeroport » diffèrent par l'accent : ce ne sont pas des
     // doublons pour la comparaison, mais deux zones distinctes. On vérifie le
     // vrai doublon juste après.
     const vraiDoublon = mockReqRes({ user: owner, params: { id: driver._id.toString() }, body: {
-      zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 10 }, { nom: "AÉROPORT", supplementUSD: 20 }],
+      zonesTarifaires: [{ nom: "Aéroport", supplement: 10 }, { nom: "AÉROPORT", supplement: 20 }],
     } });
     await updateDriver(vraiDoublon.req, vraiDoublon.res);
     expect(vraiDoublon.res.statusCode).toBe(400);
 
     const sansNom = mockReqRes({ user: owner, params: { id: driver._id.toString() }, body: {
-      zonesTarifaires: [{ nom: "   ", supplementUSD: 10 }],
+      zonesTarifaires: [{ nom: "   ", supplement: 10 }],
     } });
     await updateDriver(sansNom.req, sansNom.res);
     expect(sansNom.res.statusCode).toBe(400);
@@ -108,7 +108,7 @@ describe("Chauffeur — supplément par zone", () => {
     const driver = await createDriverDoc({ owner: owner._id });
 
     const pose = mockReqRes({ user: owner, params: { id: driver._id.toString() }, body: {
-      zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 50 }, { nom: "Hors ville", supplementUSD: 25.5 }],
+      zonesTarifaires: [{ nom: "Aéroport", supplement: 50 }, { nom: "Hors ville", supplement: 25.5 }],
     } });
     await updateDriver(pose.req, pose.res);
     expect(pose.res.statusCode).toBe(200);
@@ -119,5 +119,21 @@ describe("Chauffeur — supplément par zone", () => {
     await updateDriver(retrait.req, retrait.res);
     expect(retrait.res.statusCode).toBe(200);
     expect((await Driver.findById(driver._id).lean()).zonesTarifaires).toHaveLength(0);
+  });
+
+  it("une page restée ouverte qui envoie encore supplementUSD est comprise (lot 5b, étape 3c)", async () => {
+    const owner = await createUser({ role: "partenaire", isFounder: true });
+    await donnerPalier(owner, "individuel_plus");
+    const driver = await createDriverDoc({ owner: owner._id });
+    const { req, res } = mockReqRes({ user: owner, params: { id: driver._id.toString() }, body: {
+      zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 50 }],
+    } });
+    await updateDriver(req, res);
+    expect(res.statusCode).toBe(200);
+    const z = (await Driver.findById(driver._id).lean()).zonesTarifaires;
+    expect(z).toHaveLength(1);
+    expect(z[0].nom).toBe("Aéroport");
+    expect(z[0].supplement).toBe(50); // fiche sans taux en base : montant repris tel quel
+    expect(z[0].supplementUSD).toBeUndefined();
   });
 });

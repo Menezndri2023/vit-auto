@@ -86,11 +86,11 @@ describe("Chauffeur : au moins un prix, transfert à prix fixe", () => {
   it("règles pures", () => {
     expect(tarifManquant({})).toBe(true);
     expect(tarifManquant({ tarifMois: 300 })).toBe(false);
-    expect(tarifManquant({ forfaitTransfert: { actif: true, prixUSD: 25 } })).toBe(false);
-    expect(tarifManquant({ forfaitTransfert: { actif: false, prixUSD: 25 } })).toBe(true);
+    expect(tarifManquant({ forfaitTransfert: { actif: true, prix: 25 } })).toBe(false);
+    expect(tarifManquant({ forfaitTransfert: { actif: false, prix: 25 } })).toBe(true);
     expect(normaliserForfaitTransfert({ actif: true, libelle: "Aéroport ↔ Médina" }).error).toMatch(/prix/);
-    expect(normaliserForfaitTransfert({ actif: true, prixUSD: 25 }).error).toMatch(/trajet/);
-    expect(normaliserForfaitTransfert({ actif: true, prixUSD: 25, libelle: "Aéroport", dureeHeures: 99 }).forfait.dureeHeures).toBe(2);
+    expect(normaliserForfaitTransfert({ actif: true, prix: 25 }).error).toMatch(/trajet/);
+    expect(normaliserForfaitTransfert({ actif: true, prix: 25, libelle: "Aéroport", dureeHeures: 99 }).forfait.dureeHeures).toBe(2);
   });
 
   it("un profil ne peut pas retirer son dernier prix ; il peut le remplacer par un transfert", async () => {
@@ -101,19 +101,19 @@ describe("Chauffeur : au moins un prix, transfert à prix fixe", () => {
     expect(r.body.code).toBe("TARIF_REQUIS");
 
     r = await appel(updateDriver, { user: owner, params: { id: String(d._id) }, body: {
-      tarifHeure: null, forfaitTransfert: { actif: true, libelle: "Aéroport Ménara ↔ Médina", prixUSD: 25, prixEntered: 250, dureeHeures: 1.5 },
+      tarifHeure: null, forfaitTransfert: { actif: true, libelle: "Aéroport Ménara ↔ Médina", prix: 25, prixEntered: 250, dureeHeures: 1.5 },
     } });
     expect(r.statusCode).toBe(200);
     const apres = await Driver.findById(d._id).lean();
     expect(apres.tarifHeure).toBeNull();
-    expect(apres.forfaitTransfert).toMatchObject({ actif: true, prixUSD: 25, prixEntered: 250, dureeHeures: 1.5 });
+    expect(apres.forfaitTransfert).toMatchObject({ actif: true, prix: 25, prixEntered: 250, dureeHeures: 1.5 });
   });
 
   it("transfert réservé au prix fixe (aller-retour = 2 trajets) + supplément de zone ; 3 trajets refusés ; sans forfait refusé", async () => {
     const client = await createUser({ role: "client", emailVerified: true });
     const avec = await createDriverDoc({
-      forfaitTransfert: { actif: true, libelle: "Aéroport ↔ ville", prixUSD: 25, dureeHeures: 1.5 },
-      zonesTarifaires: [{ nom: "Essaouira", supplementUSD: 40 }],
+      forfaitTransfert: { actif: true, libelle: "Aéroport ↔ ville", prix: 25, dureeHeures: 1.5 },
+      zonesTarifaires: [{ nom: "Essaouira", supplement: 40 }],
     });
     const date = new Date(Date.now() + 9 * 864e5).toISOString();
     const clientInfo = { firstName: "A", lastName: "B", email: "a@example.test", passportNumber: "P1" };

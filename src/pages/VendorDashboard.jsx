@@ -1759,8 +1759,8 @@ export default function VendorDashboard() {
       tarifMois: enSaisie(drv, "tarifMois"),
       forfaitTransfert: {
         actif: !!ft.actif, libelle: ft.libelle || "", dureeHeures: ft.dureeHeures || 2,
-        prix: drv.prixDevise ? (Number(ft.prixUSD) > 0 ? ft.prixUSD : "")
-          : ft.prixEntered ?? (Number(ft.prixUSD) > 0 ? (devise === "USD" ? ft.prixUSD : Math.round(ft.prixUSD * rateFromUSD(devise))) : ""),
+        prix: drv.prixDevise ? (Number(ft.prix) > 0 ? ft.prix : "")
+          : ft.prixEntered ?? (Number(ft.prix) > 0 ? (devise === "USD" ? ft.prix : Math.round(ft.prix * rateFromUSD(devise))) : ""),
       },
       // Outils de palier (2026-09-27) — jusqu'ici configurables seulement à la
       // publication : un partenaire ne pouvait pas ajouter une zone à un
@@ -1769,7 +1769,7 @@ export default function VendorDashboard() {
       // fiche déjà dans sa devise, sinon converti depuis l'ancien USD.
       zonesTarifaires: Array.isArray(drv.zonesTarifaires) ? drv.zonesTarifaires.map((z) => ({
         nom: z.nom,
-        supplement: drv.prixDevise || devise === "USD" ? z.supplementUSD : Math.round(Number(z.supplementUSD) * rateFromUSD(devise)),
+        supplement: drv.prixDevise || devise === "USD" ? z.supplement : Math.round(Number(z.supplement) * rateFromUSD(devise)),
       })) : [],
       miseADisposition: {
         active: !!drv.miseADisposition?.active,
@@ -1841,12 +1841,12 @@ export default function VendorDashboard() {
     }
     const devise = driverEditForm.deviseSaisie || "USD";
     const ft = driverEditForm.forfaitTransfert;
-    const ftUSD = versUSD(ft.prix, devise);
-    if (ft.actif && (!ftUSD || !String(ft.libelle || "").trim())) {
+    const prixTransfert = Number(ft.prix) > 0 ? Number(ft.prix) : null; // dans la devise de la fiche, tel que tapé
+    if (ft.actif && (!prixTransfert || !String(ft.libelle || "").trim())) {
       toastError("Transfert : indiquez le trajet et son prix."); return;
     }
     const tarifs = ["tarif", "tarifDemiJournee", "tarifHeure", "tarifMois"];
-    if (!tarifs.some((k) => Number(driverEditForm[k]) > 0) && !(ft.actif && ftUSD)) {
+    if (!tarifs.some((k) => Number(driverEditForm[k]) > 0) && !(ft.actif && prixTransfert)) {
       toastError("Indiquez au moins un tarif : sans prix, aucun client ne peut vous réserver."); return;
     }
     setDriverEditSaving(true);
@@ -1866,14 +1866,14 @@ export default function VendorDashboard() {
         ...tarifsPatch,
         priceEntryCurrency: devise,
         forfaitTransfert: {
-          actif: !!(ft.actif && ftUSD), libelle: String(ft.libelle || "").trim() || null,
-          prixUSD: ftUSD, prixEntered: Number(ft.prix) > 0 ? Number(ft.prix) : null, dureeHeures: Number(ft.dureeHeures) || 2,
+          actif: !!(ft.actif && prixTransfert), libelle: String(ft.libelle || "").trim() || null,
+          prix: prixTransfert, prixEntered: prixTransfert, dureeHeures: Number(ft.dureeHeures) || 2,
         },
         // Suppléments de zone saisis dans la devise de la fiche : le montant
         // tapé (supplementEntered) fait foi côté serveur.
         zonesTarifaires: driverEditForm.zonesTarifaires
           .filter((z) => String(z.nom || "").trim() && z.supplement !== "" && z.supplement != null)
-          .map((z) => ({ nom: String(z.nom).trim(), supplementEntered: Number(z.supplement) || 0, supplementUSD: versUSD(z.supplement, devise) ?? 0 })),
+          .map((z) => ({ nom: String(z.nom).trim(), supplementEntered: Number(z.supplement) || 0, supplement: Number(z.supplement) || 0 })),
         miseADisposition: {
           active: driverEditForm.miseADisposition.active,
           dureeMinMois: Number(driverEditForm.miseADisposition.dureeMinMois) || 1,

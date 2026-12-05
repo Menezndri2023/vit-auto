@@ -31,12 +31,12 @@ describe("normaliserSaisieTarifs", () => {
   it("chauffeur : le montant tapé fait foi (tarifs, zone, transfert), dans la devise du pays", async () => {
     const s = await normaliserSaisieTarifs({
       tarifHeure: 9.87, tarifHeureEntered: 100, priceEntryCurrency: "MAD",
-      zonesTarifaires: [{ nom: "Aéroport", supplementEntered: 50, supplementUSD: 4.99 }],
-      forfaitTransfert: { actif: true, libelle: "Aéroport ↔ Médina", prixUSD: 29.9, prixEntered: 300 },
+      zonesTarifaires: [{ nom: "Aéroport", supplementEntered: 50, supplement: 4.99 }],
+      forfaitTransfert: { actif: true, libelle: "Aéroport ↔ Médina", prix: 29.9, prixEntered: 300 },
     }, "chauffeur", "MAD");
     expect(s).toMatchObject({ tarifHeure: 100, tarifHeureEntered: 100, prixDevise: "MAD", priceEntryCurrency: "MAD" });
-    expect(s.zonesTarifaires).toEqual([{ nom: "Aéroport", supplementUSD: 50 }]);
-    expect(s.forfaitTransfert).toMatchObject({ prixUSD: 300, prixEntered: 300 });
+    expect(s.zonesTarifaires).toEqual([{ nom: "Aéroport", supplement: 50 }]);
+    expect(s.forfaitTransfert).toMatchObject({ prix: 300, prixEntered: 300 });
   });
 
   it("ancien format (application installée) : un montant seul est lu en USD et converti une fois", async () => {
@@ -58,11 +58,11 @@ describe("conversionTarifsVersDevise (migration)", () => {
   it("reprend le montant exact tapé en DH, convertit le reste au taux, arrondi au dirham", async () => {
     const set = await conversionTarifsVersDevise({
       tarifHeure: 9.87, tarifHeureEntered: 100, tarif: 40, priceEntryCurrency: "MAD",
-      zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 5.04 }],
-      forfaitTransfert: { actif: true, prixUSD: 30, prixEntered: 300 },
+      zonesTarifaires: [{ nom: "Aéroport", supplement: 5.04 }],
+      forfaitTransfert: { actif: true, prix: 30, prixEntered: 300 },
     }, "chauffeur", "MAD");
-    expect(set).toMatchObject({ prixDevise: "MAD", tarifHeure: 100, tarif: 400, "forfaitTransfert.prixUSD": 300 });
-    expect(set.zonesTarifaires).toEqual([{ nom: "Aéroport", supplementUSD: 50 }]);
+    expect(set).toMatchObject({ prixDevise: "MAD", tarifHeure: 100, tarif: 400, "forfaitTransfert.prix": 300 });
+    expect(set.zonesTarifaires).toEqual([{ nom: "Aéroport", supplement: 50 }]);
   });
 
   it("fiche déjà dans sa devise : rien à faire", async () => {
@@ -83,7 +83,7 @@ describe("tarifsEnUSD et réservations dans la devise des tarifs (lot 3b-2)", ()
     const owner = await createUser({ role: "partenaire", isFounder: true });
     await donnerPalier(owner, "individuel_plus");
     const driver = await createDriverDoc({ owner: owner._id, country: "MA", prixDevise: "MAD", tarifHeure: 100 });
-    await Driver.updateOne({ _id: driver._id }, { $set: { zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 50 }] } });
+    await Driver.updateOne({ _id: driver._id }, { $set: { zonesTarifaires: [{ nom: "Aéroport", supplement: 50 }] } });
     const client = await createUser({ role: "client", emailVerified: true });
     const { req, res } = mockReqRes({ user: client, body: {
       type: "chauffeur", clientInfo, documents: { identity: { type: "cni", frontImage: IMG } },
@@ -119,7 +119,7 @@ describe("modification d'une fiche encore en USD", () => {
     expect(res.statusCode).toBe(200);
     const d = await Driver.findById(driver._id).lean();
     expect(d).toMatchObject({ prixDevise: "MAD", tarifHeure: 120, tarif: 800 });
-    expect(d.zonesTarifaires[0].supplementUSD).toBe(60);
+    expect(d.zonesTarifaires[0].supplement).toBe(60);
   });
 
   it("activité : un nouveau prix tapé en euros est enregistré tel quel", async () => {

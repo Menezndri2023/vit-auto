@@ -143,7 +143,7 @@ export function DriverCard({ d }) {
     : null;
   // Transfert à prix fixe (2026-11-30) : montré en plus du tarif principal —
   // c'est souvent ce que le visiteur cherche (aéroport ↔ ville).
-  const forfait = d.forfaitTransfert?.actif && Number(d.forfaitTransfert.prixUSD) > 0 ? d.forfaitTransfert : null;
+  const forfait = d.forfaitTransfert?.actif && Number(d.forfaitTransfert.prix) > 0 ? d.forfaitTransfert : null;
   return (
     <div className={styles.ieCard}>
       <div className={styles.ieCardImg}>
@@ -173,7 +173,7 @@ export function DriverCard({ d }) {
         )}
         {forfait && (
           <span className={styles.ieCardMeta} style={{ fontWeight: 700, color: "#0f1b3f" }}>
-            <Ico e="✈️" /> {forfait.libelle || "Transfert"} : <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" compact />
+            <Ico e="✈️" /> {forfait.libelle || "Transfert"} : <PriceTag amountUSD={forfait.prix} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" compact />
           </span>
         )}
         <div className={styles.ieCardFooter}>
@@ -181,7 +181,7 @@ export function DriverCard({ d }) {
             <div className={styles.ieCardPrice}>
               {priceUnit
                 ? <PriceTag amountUSD={priceUnit.amount} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={priceUnit.entered} enteredCurrency={d.priceEntryCurrency} suffix={priceUnit.suffix} />
-                : forfait ? <PriceTag amountUSD={forfait.prixUSD} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" />
+                : forfait ? <PriceTag amountUSD={forfait.prix} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" />
                 : d.tarifMois > 0 ? null
                 : t("catalogue.priceOnRequest")}
             </div>

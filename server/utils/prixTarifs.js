@@ -5,8 +5,9 @@
 // - `prixDevise` (Driver, Activity) dit dans quelle devise sont enregistrés
 //   leurs montants (liste SPEC ci-dessous). Vide = fiche d'avant la
 //   conversion : montants en USD, lus comme tels.
-// - Les noms historiques `supplementUSD` et `forfaitTransfert.prixUSD` sont
-//   conservés (renommage au lot 5) mais portent un montant dans `prixDevise`.
+// - `zonesTarifaires[].supplement` et `forfaitTransfert.prix` sont dans
+//   `prixDevise` (ex-supplementUSD / prixUSD, renommés au lot 5b étape 3c ;
+//   les anciens noms restent compris en entrée, voir `nomsActuelsTarifs`).
 // - Saisie : le montant TAPÉ (`<champ>Entered` + `priceEntryCurrency`) fait
 //   foi. Un montant envoyé seul est lu dans `body.prixDevise` si la requête la
 //   précise, sinon en USD (ancien format, applications mobiles installées).
@@ -25,8 +26,8 @@ const nombre = (v) => !vide(v) && Number.isFinite(Number(v));
 export const SPEC = {
   chauffeur: {
     simples: [["tarif", "tarifEntered"], ["tarifDemiJournee", "tarifDemiJourneeEntered"], ["tarifHeure", "tarifHeureEntered"], ["tarifMois", "tarifMoisEntered"]],
-    listes: [["zonesTarifaires", "supplementUSD", "supplementEntered"]],
-    objets: [["forfaitTransfert", "prixUSD", "prixEntered"]],
+    listes: [["zonesTarifaires", "supplement", "supplementEntered"]],
+    objets: [["forfaitTransfert", "prix", "prixEntered"]],
   },
   activite: {
     simples: [["price", "priceEntered"], ["essaiPrice", null]],
@@ -34,6 +35,28 @@ export const SPEC = {
     objets: [],
   },
 };
+
+/**
+ * Anciens noms reçus d'une page restée ouverte ou d'une application installée
+ * (supplementUSD, prixUSD) → noms actuels. Modifie `body` sur place ; un nom
+ * actuel déjà présent prime.
+ */
+export function nomsActuelsTarifs(body) {
+  if (!body || typeof body !== "object") return body;
+  if (Array.isArray(body.zonesTarifaires)) {
+    body.zonesTarifaires = body.zonesTarifaires.map((z) => {
+      if (!z || typeof z !== "object" || !("supplementUSD" in z)) return z;
+      const { supplementUSD, ...reste } = z;
+      return reste.supplement === undefined ? { ...reste, supplement: supplementUSD } : reste;
+    });
+  }
+  const ft = body.forfaitTransfert;
+  if (ft && typeof ft === "object" && "prixUSD" in ft) {
+    const { prixUSD, ...reste } = ft;
+    body.forfaitTransfert = reste.prix === undefined ? { ...reste, prix: prixUSD } : reste;
+  }
+  return body;
+}
 
 /** Devise dans laquelle les tarifs de la fiche sont enregistrés. */
 export const deviseDesTarifs = (doc) => majuscule(doc?.prixDevise) || "USD";

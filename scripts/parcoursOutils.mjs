@@ -192,7 +192,7 @@ titre("Chauffeur — zones tarifaires, mise à disposition longue durée");
       profilePhoto: PNG, cv: "https://cdn.example.test/cv.pdf",
       disponibilite: "Temps plein", zone: "Abidjan", ville: "Abidjan", experience: "8 ans",
       tarifHeure: 20, tarifMois: 1000,
-      zonesTarifaires: [{ nom: "Aéroport", supplementUSD: 50 }],
+      zonesTarifaires: [{ nom: "Aéroport", supplement: 50 }],
       miseADisposition: { active: true, dureeMinMois: 3, dureeMaxMois: 12, paliers: [{ aPartirDeMois: 6, remisePourcent: 10 }] },
       identityDocument: { type: "cni", frontImage: PNG },
       licenseDocument: { frontImage: PNG },

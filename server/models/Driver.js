@@ -92,7 +92,7 @@ const driverSchema = new mongoose.Schema({
     type: [{
       _id:           false,
       nom:           { type: String, required: true, trim: true, maxlength: 60 },
-      supplementUSD: { type: Number, required: true, min: 0 }, // dans prixDevise (nom historique)
+      supplement: { type: Number, required: true, min: 0 }, // dans prixDevise (ex-…USD, renommé au lot 5b étape 3c)
     }],
     default: [],
   },
@@ -100,13 +100,13 @@ const driverSchema = new mongoose.Schema({
   //
   // Aéroport ↔ centre-ville, gare, hôtel : le client veut un PRIX, pas un
   // tarif horaire dont il ne connaît pas la durée. Un forfait par trajet,
-  // facturé une fois (2 pour un aller-retour), en USD de stockage comme les
+  // facturé une fois (2 pour un aller-retour), dans `prixDevise` comme les
   // autres tarifs, avec le montant tapé conservé à côté (prixEntered, dans
   // priceEntryCurrency). Ouvert à tous les paliers : c'est le produit d'appel.
   forfaitTransfert: {
     actif:       { type: Boolean, default: false },
     libelle:     { type: String, trim: true, maxlength: 80, default: null }, // « Aéroport Marrakech-Ménara ↔ Médina »
-    prixUSD:     { type: Number, min: 0, default: null }, // dans prixDevise (nom historique)
+    prix:     { type: Number, min: 0, default: null }, // dans prixDevise (ex-…USD, renommé au lot 5b étape 3c)
     prixEntered: { type: Number, min: 0, default: null },
     dureeHeures: { type: Number, min: 0.5, max: 12, default: 2 },           // temps bloqué sur le planning
   },

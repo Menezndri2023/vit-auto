@@ -80,9 +80,9 @@ const DriverBooking = () => {
   // surfacturait ×24).
   // Transfert à prix fixe (2026-11-30) en tête : c'est la formule la plus
   // demandée (aéroport, gare) et la seule au prix connu d'avance.
-  const forfait = driver?.forfaitTransfert?.actif && Number(driver.forfaitTransfert.prixUSD) > 0 ? driver.forfaitTransfert : null;
+  const forfait = driver?.forfaitTransfert?.actif && Number(driver.forfaitTransfert.prix) > 0 ? driver.forfaitTransfert : null;
   const UNITES = [
-    ...(forfait ? [{ key: "transfert", label: forfait.libelle ? `Transfert · ${forfait.libelle}` : "Transfert à prix fixe", tarif: Number(forfait.prixUSD), entered: forfait.prixEntered, heures: Number(forfait.dureeHeures) || 2, unitLabel: "trajet", max: 2 }] : []),
+    ...(forfait ? [{ key: "transfert", label: forfait.libelle ? `Transfert · ${forfait.libelle}` : "Transfert à prix fixe", tarif: Number(forfait.prix), entered: forfait.prixEntered, heures: Number(forfait.dureeHeures) || 2, unitLabel: "trajet", max: 2 }] : []),
     { key: "heure",       label: "À l'heure",        tarif: Number(driver?.tarifHeure) || 0,       entered: driver?.tarifHeureEntered,       heures: 1,  unitLabel: "heure",        max: 24 },
     { key: "demi_journee", label: "Demi-journée",     tarif: Number(driver?.tarifDemiJournee) || 0, entered: driver?.tarifDemiJourneeEntered, heures: 4,  unitLabel: "demi-journée", max: 14 },
     { key: "journee",      label: "Journée complète", tarif: Number(driver?.tarif) || 0,            entered: driver?.tarifEntered,            heures: 24, unitLabel: "jour",         max: 31 },
@@ -96,7 +96,7 @@ const DriverBooking = () => {
   // par le chauffeur ne s'appliquait jamais (2026-11-30).
   const zones = Array.isArray(driver?.zonesTarifaires) ? driver.zonesTarifaires : [];
   const zoneActive = zones.find((z) => z.nom === zone) || null;
-  const supplement = zoneActive ? Number(zoneActive.supplementUSD) || 0 : 0;
+  const supplement = zoneActive ? Number(zoneActive.supplement) || 0 : 0;
   const total = uniteActive ? uniteActive.tarif * qte + supplement : 0;
   // Multiplier le montant SAISI (pas l'USD reconverti) préserve l'exactitude —
   // même principe que PriceTag (voir son commentaire) appliqué à un total calculé.

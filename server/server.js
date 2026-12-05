@@ -1078,6 +1078,15 @@ async function runStartupMigrations() {
         if (sansTaux.size) logger.warn(`[Migration] données ouvertes : taux manquant pour ${[...sansTaux].join(", ")} — laissées en USD.`);
       });
 
+      // Montants des chauffeurs renommés (lot 5b, étape 3c) : ils sont dans
+      // `prixDevise` depuis le lot 3b-1 ; seuls les noms en …USD changent.
+      // Placée APRÈS la reprise des données ouvertes, comme l'étape 3b.
+      await runOnceMigration("renommage-chauffeurs-2026-12-05", async () => {
+        const { default: Driver } = await import("./models/Driver.js");
+        const { renommerChampsChauffeurs } = await import("./utils/renommageChauffeurs.js");
+        logger.info(`[Migration] chauffeurs renommés : ${JSON.stringify(await renommerChampsChauffeurs(Driver))}`);
+      });
+
       // Montants des réservations renommés (lot 5b, étape 3b) : ils sont dans
       // `devise` depuis le lot 3b-2 ; seuls les noms en …USD/…FCFA changent.
       // Placée APRÈS la reprise des données ouvertes, qui lit les anciens noms.
