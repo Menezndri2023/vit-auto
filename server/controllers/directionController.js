@@ -151,9 +151,8 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
     // 1. Volume d'affaires — ce que les clients ont réglé aux partenaires.
     volumeAffaires: {
       reservations: parDevise(termines, (b) => b.devise, (b) => b.montantTotal),
-      // Prix final dans la devise de la vente (lot 4b) ; ancienne vente sans
-      // devise : son montant USD historique.
-      ventes: parDevise(leadsVendus, (l) => (l.sale?.currency ? l.sale.currency : "USD"), (l) => (l.sale?.currency ? l.sale.finalPrice : l.sale?.finalPriceUSD)),
+      // Prix final dans la devise de la vente (anciennes ventes : « USD »).
+      ventes: parDevise(leadsVendus, (l) => l.sale?.currency || "USD", (l) => l.sale?.finalPrice),
       trade: parDevise(tradesFinalises, (t) => t.finalOffer?.currency, (t) => t.finalOffer?.totalAmount),
       // Logistique : valeur DÉCLARÉE des opérations conclues, entre les parties.
       logistiqueDeclaree: logistique.montantsDeclares.conclues,

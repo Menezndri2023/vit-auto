@@ -38,17 +38,14 @@ const STATUTS_DOCUMENTS_VENTE = ["TEST_DRIVE_COMPLETED", "CUSTOMER_INTERESTED", 
 
 export default function PartnerOpportunities({ businessId = "" }) {
   const { authFetch, token } = useAuth();
-  const { fmt, formatLiteral, currency, CURRENCIES } = useCurrency();
+  const { formatLiteral, currency, CURRENCIES } = useCurrency();
   // Montants par devise (lot 4b) : « 1 200 000 DH · 15 000 € ». Anciennes
   // statistiques sans détail par devise : 0.
   const montantsParDevise = (st, champ) => (st?.parDevise?.length
     ? st.parDevise.map((d) => formatLiteral(d[champ] || 0, d.devise)).join(" · ")
     : formatLiteral(0, currency?.code || "MAD"));
-  // Commission d'une vente : dans la devise de la vente (lot 4b), sinon
-  // l'ancien montant USD.
-  const commissionDe = (lead) => (lead.commission?.amount != null
-    ? formatLiteral(lead.commission.amount, lead.commission.devise || lead.sale?.currency || "MAD")
-    : fmt(lead.commission?.amountUSD || 0));
+  // Commission d'une vente, dans la devise de la vente (lot 4b).
+  const commissionDe = (lead) => formatLiteral(lead.commission?.amount ?? 0, lead.commission?.devise || lead.sale?.currency || "MAD");
   const { success, error: toastError } = useToast();
   const [leads, setLeads] = useState([]);
   const [stats, setStats] = useState(null);

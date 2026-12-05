@@ -98,7 +98,7 @@ describe("VIT-AUTO Logistique — écrans", () => {
         delais: { premiereReponseH: null, demandeAuPremierDevisH: null },
         conversions: { demandeVersDevis: null, devisVersCommande: null, commandeVersConclue: null },
         montantsDeclares: { devis: {}, commandes: {}, conclues: {} }, revenusVitAuto: { montantUSD: 0, ecritures: 0 }, zones: [], types: {}, motifs: { annulation: [], refusPrestataires: [] },
-        monetisation: { active: false, modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelationUSD: null },
+        monetisation: { active: false, modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelation: null },
         evenementsDeclencheursPotentiels: [{ code: "operation_conclue", libelle: "Réception confirmée — opération conclue", usage: "commission sur l'opération conclue", nombre: 0, actif: false }],
       } },
       "/api/logistique/admin/demandes": { demandes: [] },

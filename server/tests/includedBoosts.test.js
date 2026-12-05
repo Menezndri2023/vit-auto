@@ -40,7 +40,7 @@ describe("Mises en avant incluses dans l'abonnement", () => {
     expect(res.statusCode).toBe(201);
     const sub = await Subscription.findOne({ vendor: partenaire._id }).lean();
     expect(sub.boosts.at(-1).isActive, "incluse ⇒ active tout de suite").toBe(true);
-    expect(sub.boosts.at(-1).priceUSD, "rien n'est facturé").toBe(0);
+    expect(sub.boosts.at(-1).montant, "rien n'est facturé").toBe(0);
   });
 
   it("prend réellement effet sur l'annonce, pas seulement dans l'abonnement", async () => {

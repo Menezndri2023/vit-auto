@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
-  resolveCommissionRate, computeServiceFee, getBoostPrice, getSubscriptionPrice, getServiceConfig,
+  resolveCommissionRate, computeServiceFee, getServiceConfig,
 } from "../services/pricingEngine.js";
 import PricingConfig from "../models/PricingConfig.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
@@ -178,11 +178,8 @@ describe("computeServiceFee", () => {
 });
 
 describe("getters de configuration", () => {
-  it("getBoostPrice/getSubscriptionPrice/getServiceConfig renvoient les valeurs seedées", async () => {
-    expect(await getBoostPrice("24h")).toBe(2);
-    expect(await getBoostPrice("international")).toBe(20);
-    expect(await getSubscriptionPrice("business")).toBe(19.99);
-    expect(await getServiceConfig("inspection")).toEqual({ enabled: true, commissionRate: 0.05, fixedFeeUSD: 0 });
-    expect(await getBoostPrice("inexistant")).toBeNull();
+  it("getServiceConfig renvoie la valeur seedée, sans frais fixe en dollars (lot 5b)", async () => {
+    expect(await getServiceConfig("inspection")).toMatchObject({ enabled: true, commissionRate: 0.05 });
+    expect((await getServiceConfig("inspection")).fixedFeeUSD).toBeUndefined();
   });
 });

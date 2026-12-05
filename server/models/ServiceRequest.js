@@ -39,8 +39,6 @@ const serviceRequestSchema = new mongoose.Schema({
   // client (lot 5a, exploitant 2026-12-04 « zéro conversion »).
   quotedAmount:   { type: Number, default: null },
   quotedCurrency: { type: String, uppercase: true, trim: true, default: null },
-  // Ancien devis en USD (avant le lot 5a), gardé pour l'historique jusqu'au lot 5b.
-  quotedAmountUSD: { type: Number, default: null },
   commission: {
     rate:   { type: Number, default: null }, // depuis PricingConfig.services.<category>
     amount: { type: Number, default: null }, // dans `devise` (celle du devis)

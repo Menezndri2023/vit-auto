@@ -61,41 +61,36 @@ export const DEFAULT_PRICING_CONFIG = {
   // Ils se cumulaient avec la commission (achat direct export : 3 % de frais
   // acheteur + 3 % de commission exportateur) et leur payeur n'était pas
   // tranché (location : retirés au partenaire, affichés au client).
-  serviceFee: { actif: false, minUSD: 1, percent: 0.005, maxUSD: 25 },
-  importEstimateFee: { actif: false, percent: 0.03, minUSD: 333, maxUSD: 1666 },
-  boosts: { "24h": 2, "7d": 5, "30d": 12, international: 20 },
+  serviceFee: { actif: false, percent: 0.005 },
+  importEstimateFee: { actif: false, percent: 0.03 },
   // Prix officiels en dirhams (2026-12-03), convertis pour les autres pays.
   boostsMAD: { "24h": 20, "7d": 50, "30d": 120, international: 200 },
-  // Repli des anciens PRIX_OPTIONS FCFA (bookingController.js) convertis au
-  // taux ~600 XOF/USD en vigueur à la migration : 10000→16.67, 7000→11.67,
-  // 15000→25, 50000→83.33.
-  rentalOptions: { gps: 16.67, babySeat: 11.67, insurance: 25, driver: 83.33, additionalDriver: 0, unlimitedMileage: 0, airportDelivery: 0 },
   // Fournisseur de chaque option (2026-10-27) : seules les options "vitauto"
   // entrent dans l'assiette de la commission. Toutes sont fournies par le
   // partenaire aujourd'hui (voir models/PricingConfig.js).
   // Logistique : mise en relation gratuite, verrouillée (models/PricingConfig.js).
-  logistique: { modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelationUSD: null },
+  logistique: { modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelation: null },
   rentalOptionsFournisseur: { gps: "partenaire", babySeat: "partenaire", insurance: "partenaire", driver: "partenaire", additionalDriver: "partenaire", unlimitedMileage: "partenaire", airportDelivery: "partenaire" },
   // Grilles fixes par pays (2026-12-03) : abonnements et mises en avant dans
   // la devise du pays, sans conversion. Repli : pays de même devise, sinon Maroc.
   grillesPays: GRILLES_PAYS_DEPART,
   subscriptions: {
     // Prix officiels en dirhams (2026-12-02) : 99 / 199 / 499 DH par mois.
-    individuel_plus: { priceUSD: 9.99,  priceMAD: 99 },
-    business:         { priceUSD: 19.99, priceMAD: 199 },
-    exportateur:      { priceUSD: 49.99, priceMAD: 499 },
+    individuel_plus: { priceMAD: 99 },
+    business:         { priceMAD: 199 },
+    exportateur:      { priceMAD: 499 },
   },
   services: {
-    inspection:      { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    assurance:        { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    transport:        { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    transit:          { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    douanes:          { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    immatriculation:  { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    garantie:         { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    financement:      { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    sequestre:        { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
-    change_devises:   { enabled: true, commissionRate: 0, fixedFeeUSD: 0 },
+    inspection:      { enabled: true, commissionRate: 0 },
+    assurance:        { enabled: true, commissionRate: 0 },
+    transport:        { enabled: true, commissionRate: 0 },
+    transit:          { enabled: true, commissionRate: 0 },
+    douanes:          { enabled: true, commissionRate: 0 },
+    immatriculation:  { enabled: true, commissionRate: 0 },
+    garantie:         { enabled: true, commissionRate: 0 },
+    financement:      { enabled: true, commissionRate: 0 },
+    sequestre:        { enabled: true, commissionRate: 0 },
+    change_devises:   { enabled: true, commissionRate: 0 },
   },
   // Vente par demande d'essai — commission = ligne `vente` de la grille
   // (2 %) ; ici seulement attribution 90 jours et délais
@@ -105,17 +100,15 @@ export const DEFAULT_PRICING_CONFIG = {
     responseSlaMinutes: 120,
     escalationMinutes: 360,
     adminInterventionMinutes: 1440,
-    mediumValueUSD: 15000,
-    highValueUSD: 40000,
     directTransmission: true,
     level2AutoSendMinutes: 240,
     staleAfterDays: 14,
     contactDisclosureStage: "PARTNER_ACCEPTED",
   },
   ads: {
-    banner:            { priceUSD: 10, durationDays: 7 },
-    homepage_feature:  { priceUSD: 20, durationDays: 7 },
-    category_promo:    { priceUSD: 15, durationDays: 7 },
-    seo:               { priceUSD: 25, durationDays: 30 },
+    banner:            { durationDays: 7 },
+    homepage_feature:  { durationDays: 7 },
+    category_promo:    { durationDays: 7 },
+    seo:               { durationDays: 30 },
   },
 };

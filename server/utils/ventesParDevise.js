@@ -8,18 +8,13 @@ import { arrondirLocal } from "./montantLocal.js";
 export function ventesParDevise(sold) {
   const groupes = new Map();
   for (const l of sold) {
-    // Vente déclarée : prix final dans sa devise ; ancienne demande sans
-    // devise de vente : ancien montant USD, présenté comme tel.
-    const devise = String(l.sale?.currency || (l.sale?.finalPriceUSD != null ? "USD" : "") || "USD").toUpperCase();
+    // Prix final dans la devise de la vente ; les anciennes ventes en USD ont
+    // été reprises telles quelles (currency « USD », lot 5b 3-0).
+    const devise = String(l.sale?.currency || "USD").toUpperCase();
     const g = groupes.get(devise) || { devise, ventes: 0, revenue: 0, commission: 0 };
     g.ventes += 1;
-    g.revenue += Number(l.sale?.currency ? l.sale.finalPrice : l.sale?.finalPriceUSD) || 0;
-    const commission = l.commission?.amount != null
-      ? l.commission.amount
-      : l.sale?.currency && l.sale?.finalPrice != null && l.commission?.rate != null && l.commission?.amountUSD
-        ? l.sale.finalPrice * l.commission.rate
-        : (l.commission?.amountUSD || 0);
-    g.commission += Number(commission) || 0;
+    g.revenue += Number(l.sale?.finalPrice) || 0;
+    g.commission += Number(l.commission?.amount) || 0;
     groupes.set(devise, g);
   }
   return [...groupes.values()]

@@ -42,12 +42,12 @@ describe("Admin — PricingConfig", () => {
     const admin = await createUser({ role: "admin" });
     const { req, res } = mockReqRes({
       user: { _id: admin._id },
-      params: { section: "boosts" },
-      body: { "24h": 3, "7d": 6, "30d": 15, international: 25 },
+      params: { section: "boostsMAD" },
+      body: { "24h": 30, "7d": 60, "30d": 150, international: 250 },
     });
     await updatePricingSection(req, res);
     expect(res.statusCode).toBe(200);
-    expect(res.body.config.boosts["24h"]).toBe(3);
+    expect(res.body.config.boostsMAD["24h"]).toBe(30);
     // Les autres sections restent intactes
     expect(res.body.config.commissions.standard.location).toBe(0.15);
   });
@@ -176,15 +176,15 @@ describe("Admin — DiscountCampaign CRUD", () => {
 
 describe("pricingEngine — applyDiscountCode / redeemDiscountCode", () => {
   it("renvoie le prix inchangé si aucun code fourni", async () => {
-    const { priceUSD, campaign } = await applyDiscountCode(null, "subscriptions", 19.99);
-    expect(priceUSD).toBe(19.99);
+    const { montant, campaign } = await applyDiscountCode(null, "subscriptions", 199);
+    expect(montant).toBe(199);
     expect(campaign).toBeNull();
   });
 
   it("applique la réduction pour un code valide et applicable", async () => {
     const c = await DiscountCampaign.create({ code: "LAUNCH50", discountPercent: 50, appliesTo: ["subscriptions"] });
-    const { priceUSD, campaign } = await applyDiscountCode("launch50", "subscriptions", 20);
-    expect(priceUSD).toBe(10);
+    const { montant, campaign } = await applyDiscountCode("launch50", "subscriptions", 200, "MAD");
+    expect(montant).toBe(100);
     expect(campaign._id.toString()).toBe(c._id.toString());
   });
 
@@ -240,7 +240,7 @@ describe("Public — /api/pricing", () => {
     const { req, res } = mockReqRes({});
     await getPublicConfig(req, res);
     expect(res.body.commissions.standard.location).toBe(0.15);
-    expect(res.body.subscriptions.business.priceUSD).toBe(19.99);
+    expect(res.body.subscriptions.business.priceUSD).toBeUndefined(); // lot 5b : plus de prix en dollars
     expect(res.body.updatedBy).toBeUndefined();
     expect(res.body._id).toBeUndefined();
   });

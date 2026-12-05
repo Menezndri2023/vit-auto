@@ -24,9 +24,8 @@ const subscriptionSchema = new mongoose.Schema({
     startDate: { type: Date },
     endDate:   { type: Date },
     isActive:  { type: Boolean, default: false },
-    priceUSD:  { type: Number, default: 0 },
-    // Montant et devise réellement commandés (2026-12-02). priceUSD n'est
-    // renseigné que pour une commande en USD.
+    // Montant et devise réellement commandés (2026-12-02) ; anciennes
+    // commandes en USD reprises telles quelles (lot 5b, 3-0).
     montant:   { type: Number, default: null },
     devise:    { type: String, default: null },
     // Période d'essai accordée par le support. Le plan est ACTIF au sens plein
@@ -66,9 +65,8 @@ const subscriptionSchema = new mongoose.Schema({
       startDate: { type: Date },
       endDate:   { type: Date },
       isActive:  { type: Boolean, default: false },
-      priceUSD:  { type: Number, default: 0 },
       // Montant et devise réellement commandés (2026-12-03) : devise du pays
-      // du partenaire. Absents sur les commandes antérieures (priceUSD, en USD).
+      // du partenaire ; anciennes commandes en USD reprises telles quelles.
       montant:   { type: Number, default: null },
       devise:    { type: String, default: null },
       paidAt:    { type: Date },

@@ -25,7 +25,7 @@ const FALLBACK_PRICING = {
   commissions:  { standard: { import_export: 0.05 }, premium: { import_export: 0.05 } },
   foundingPartner: { durationMonths: 12, entreprise: { import_export: 0.03 } },
   serviceFee:   { percent: 0.005 },
-  subscriptions:{ individuel_plus: { priceUSD: 9.99, priceMAD: 99 }, business: { priceUSD: 19.99, priceMAD: 199 }, exportateur: { priceUSD: 49.99, priceMAD: 499 } },
+  subscriptions:{ individuel_plus: { priceMAD: 99 }, business: { priceMAD: 199 }, exportateur: { priceMAD: 499 } },
   grillesPays: GRILLES_PAYS_REPLI,
 };
 

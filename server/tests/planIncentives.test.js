@@ -32,7 +32,7 @@ describe("Essai gratuit accordé par le support", () => {
     expect(sub.planDetails.isActive).toBe(true);
     // Gratuit ET signalé comme tel : laisser croire à un abonnement payé
     // rendrait l'expiration incompréhensible.
-    expect(sub.planDetails.priceUSD).toBe(0);
+    expect(sub.planDetails.montant).toBe(0);
     expect(sub.planDetails.isTrial).toBe(true);
     const duree = Math.round((new Date(sub.planDetails.endDate) - new Date(sub.planDetails.startDate)) / JOUR);
     expect(duree).toBe(DUREE_ESSAI_JOURS);

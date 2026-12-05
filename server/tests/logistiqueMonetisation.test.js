@@ -54,10 +54,10 @@ async function operationConclue(montant = 2400) {
 describe("Monétisation logistique désactivée", () => {
   it("la configuration en vigueur dit explicitement : gratuit, aucune commission, aucun taux, aucun frais", async () => {
     const i = await L.calculerIndicateurs();
-    expect(i.monetisation).toMatchObject({ active: false, modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelationUSD: null });
+    expect(i.monetisation).toMatchObject({ active: false, modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelation: null });
     const m = mockReqRes({});
     await getPublicConfig(m.req, m.res);
-    expect(m.res.body.logistique).toMatchObject({ modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelationUSD: null });
+    expect(m.res.body.logistique).toMatchObject({ modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelation: null });
   });
 
   it("une opération conclue : sa valeur est mesurée, le revenu VIT AUTO lu dans le registre reste 0", async () => {

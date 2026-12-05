@@ -988,6 +988,21 @@ async function runStartupMigrations() {
         logger.info(`[Migration] import-export : transport par défaut posé sur ${n} barème(s).`);
       });
 
+      // Anciens champs en dollars retirés (exploitant, 2026-12-04, lot 5b
+      // étape 3-0) : historiques USD doublés par un champ natif, et réglages
+      // en dollars devenus inutiles. Chaque valeur est sauvegardée dans la
+      // collection « sauvegardechampsusd » avant retrait ; une valeur sans
+      // équivalent natif est reprise telle quelle avec la devise « USD ».
+      await runOnceMigration("suppression-champs-usd-2026-12-04", async () => {
+        const { supprimerChampsUSD } = await import("./utils/suppressionChampsUSD.js");
+        const modeles = {};
+        for (const nom of ["SalesLead", "ServiceRequest", "Subscription", "PricingConfig", "DemandeLogistique"]) {
+          modeles[nom] = (await import(`./models/${nom}.js`)).default;
+        }
+        const bilan = await supprimerChampsUSD(modeles);
+        logger.info(`[Migration] champs USD retirés : ${JSON.stringify(bilan)}`);
+      });
+
       // Données encore OUVERTES en USD reprises une fois dans la devise du
       // pays (exploitant, 2026-12-04, lot 5b-2). Les enregistrements clos
       // (payés, réglés, facturés, annulés, terminés) restent tels quels : ils

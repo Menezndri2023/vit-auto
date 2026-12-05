@@ -120,7 +120,8 @@ describe("adminApprovePlanPayment / adminRejectPlanPayment", () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.subscription.plan).toBe("exportateur");
     expect(res.body.subscription.planDetails.isActive).toBe(true);
-    expect(res.body.subscription.planDetails.priceUSD).toBe(49.99);
+    expect(res.body.subscription.planDetails.montant).toBe(49.99);
+    expect(res.body.subscription.planDetails.priceUSD).toBeUndefined();
   });
 
   it("approuve une commande en MAD : montant et devise conservés, aucun prix en dollars inventé", async () => {
@@ -132,7 +133,8 @@ describe("adminApprovePlanPayment / adminRejectPlanPayment", () => {
     const { req, res } = mockReqRes({ params: { subscriptionId: sub._id.toString(), paymentId: sub.paymentHistory[0]._id.toString() } });
     await adminApprovePlanPayment(req, res);
     expect(res.statusCode).toBe(200);
-    expect(res.body.subscription.planDetails).toMatchObject({ isActive: true, montant: 199, devise: "MAD", priceUSD: 0 });
+    expect(res.body.subscription.planDetails).toMatchObject({ isActive: true, montant: 199, devise: "MAD" });
+    expect(res.body.subscription.planDetails.priceUSD).toBeUndefined();
   });
 
   it("409 si le paiement n'est plus en attente (déjà traité)", async () => {
@@ -262,7 +264,8 @@ describe("abonnements et mises en avant : grille fixe du pays du partenaire", ()
     await purchaseBoost(req, res);
     expect(res.statusCode).toBe(202);
     const b = res.body.subscription.boosts[0];
-    expect(b).toMatchObject({ montant: 5, devise: "EUR", priceUSD: 0 });
+    expect(b).toMatchObject({ montant: 5, devise: "EUR" });
+    expect(b.priceUSD).toBeUndefined();
     expect(res.body.commande).toMatchObject({ montant: 5, devise: "EUR", type: "boost" });
   });
 

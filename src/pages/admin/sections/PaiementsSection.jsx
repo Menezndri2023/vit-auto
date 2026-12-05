@@ -4,14 +4,17 @@ import { RemboursementsSection } from "./RemboursementsSection.jsx";
 import { RapprochementSection } from "./RapprochementSection.jsx";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, CreditCard, Ticket, XCircle, Gift } from "lucide-react";
+import { useCurrency } from "../../../context/CurrencyContext";
 
 // Onglet « Paiements » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function PaiementsSection({
   accorderEssai, chercherPartenaireEssai, essaiPalier, essaiRecherche, essaiResultats, essaiRetour,
-  essaiVendeur, fmtUSD, headers, loadSubRequests, setEssaiPalier, setEssaiResultats,
+  essaiVendeur, headers, loadSubRequests, setEssaiPalier, setEssaiResultats,
   setEssaiVendeur, subAction, subActioning, subLoading, subRequests,
 }) {
+  // Montants dans la devise de la commande, jamais convertis (lot 5b, 3-0).
+  const { formatLiteral } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <RapprochementSection headers={headers} />
@@ -91,7 +94,7 @@ export default function PaiementsSection({
                 {pendingPayments.map((p) => (
                   <div key={p._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: "1px solid #f1f5f9", flexWrap: "wrap" }}>
                     <div style={{ fontSize: ".88rem" }}>
-                      <strong>{PLAN_TIER_LABELS[p.planTier] || p.planTier}</strong> — {p.devise === "MAD" ? `${Number(p.amount || 0).toLocaleString("fr-FR")} DH` : fmtUSD(p.amount)} · {p.method} · période {p.period}
+                      <strong>{PLAN_TIER_LABELS[p.planTier] || p.planTier}</strong> — {formatLiteral(p.amount || 0, p.devise || "USD")} · {p.method} · période {p.period}
                       {p.promoCode && <span style={{ marginLeft: 8, fontSize: ".72rem", fontWeight: 700, color: "#1e3a6e", background: "#eef1f8", padding: "2px 8px", borderRadius: 6 }}><Ticket size={16} aria-hidden="true" /> {p.promoCode}</span>}
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
@@ -111,7 +114,7 @@ export default function PaiementsSection({
                 {pendingBoosts.map((b) => (
                   <div key={b._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: "1px solid #f1f5f9", flexWrap: "wrap" }}>
                     <div style={{ fontSize: ".88rem" }}>
-                      <strong>Mise en avant ({b.tier})</strong> — véhicule #{String(b.vehicle).slice(-6)} · {fmtUSD(b.priceUSD)}
+                      <strong>Mise en avant ({b.tier})</strong> — véhicule #{String(b.vehicle).slice(-6)} · {formatLiteral(b.montant ?? 0, b.devise || "USD")}
                       {b.promoCode && <span style={{ marginLeft: 8, fontSize: ".72rem", fontWeight: 700, color: "#1e3a6e", background: "#eef1f8", padding: "2px 8px", borderRadius: 6 }}><Ticket size={16} aria-hidden="true" /> {b.promoCode}</span>}
                     </div>
                     <button

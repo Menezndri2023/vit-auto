@@ -46,7 +46,7 @@ export async function accorderEssai(vendorId, planTier, { jours = DUREE_ESSAI_JO
   const startDate = new Date();
   const endDate   = new Date(Date.now() + jours * 24 * 60 * 60 * 1000);
   sub.plan = planTier;
-  sub.planDetails = { startDate, endDate, isActive: true, priceUSD: 0, isTrial: true };
+  sub.planDetails = { startDate, endDate, isActive: true, montant: 0, isTrial: true };
   sub.trialUsedAt = startDate;
   await sub.save();
 

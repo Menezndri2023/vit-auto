@@ -46,7 +46,7 @@ describe("demandes de service dans la devise du client", () => {
 
     r = await appeler(setDecision, { user: admin, params: { id: String(id) }, body: { status: "approved", quotedAmount: 2500 } });
     expect(r.statusCode).toBe(200);
-    expect(r.body.request).toMatchObject({ quotedAmount: 2500, quotedCurrency: "MAD", quotedAmountUSD: null });
+    expect(r.body.request).toMatchObject({ quotedAmount: 2500, quotedCurrency: "MAD" });
   });
 
   it("migration unique : ancien devis et montants USD repris dans la devise du client", () => {

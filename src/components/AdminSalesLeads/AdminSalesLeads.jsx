@@ -16,16 +16,14 @@ const LEVEL_LABELS = { 1: "Niv. 1 — standard", 2: "Niv. 2 — important", 3: "
 
 export default function AdminSalesLeads() {
   const { authFetch } = useAuth();
-  const { fmt, formatLiteral } = useCurrency();
+  const { formatLiteral } = useCurrency();
   // Montants des demandes dans leur devise (lot 4b) ; anciennes demandes en
   // USD : ancien affichage converti.
-  const prixAnnonce = (snap) => (snap?.price != null ? formatLiteral(snap.price, snap.currency || "MAD") : snap?.priceUSD ? fmt(snap.priceUSD) : "—");
+  const prixAnnonce = (snap) => (snap?.price != null ? formatLiteral(snap.price, snap.currency || "MAD") : "—");
   const montantsParDevise = (st, champ) => (st?.parDevise?.length
     ? st.parDevise.map((d) => formatLiteral(d[champ] || 0, d.devise)).join(" · ")
     : formatLiteral(0, "MAD"));
-  const commissionDe = (l) => (l.commission?.amount != null
-    ? formatLiteral(l.commission.amount, l.commission.devise || l.sale?.currency || "MAD")
-    : fmt(l.commission?.amountUSD || 0));
+  const commissionDe = (l) => formatLiteral(l.commission?.amount ?? 0, l.commission?.devise || l.sale?.currency || "MAD");
   const { success, error: toastError } = useToast();
   const [params, setParams] = useSearchParams();
   const [funnel, setFunnel] = useState(null);
@@ -188,7 +186,7 @@ export default function AdminSalesLeads() {
               {detail.sla?.responseTimeMs != null && <><dt>Réponse partenaire</dt><dd>{fmtResponseTime(detail.sla.responseTimeMs)}</dd></>}
               {detail.outcome?.testDrive || detail.outcome?.commercial ? <><dt>Résultat</dt><dd>{[detail.outcome.testDrive, detail.outcome.commercial].filter(Boolean).join(" · ")}{detail.outcome.note ? <><br /><small>{detail.outcome.note}</small></> : null}</dd></> : null}
               {detail.followUp?.response && <><dt>Suivi client</dt><dd>{detail.followUp.response}</dd></>}
-              {detail.sale?.finalPrice && <><dt>Vente</dt><dd>{detail.sale.currency ? formatLiteral(detail.sale.finalPrice, detail.sale.currency) : fmt(detail.sale.finalPriceUSD || 0)} le {fmtLeadDate(detail.sale.soldAt)}<br /><small>Commission {Math.round((detail.commission?.rate || 0) * 10000) / 100} % = {commissionDe(detail)} · {detail.commission?.dueWithinAttribution ? "dans la fenêtre d'attribution" : "HORS fenêtre d'attribution"}</small></dd></>}
+              {detail.sale?.finalPrice && <><dt>Vente</dt><dd>{formatLiteral(detail.sale.finalPrice, detail.sale.currency || "USD")} le {fmtLeadDate(detail.sale.soldAt)}<br /><small>Commission {Math.round((detail.commission?.rate || 0) * 10000) / 100} % = {commissionDe(detail)} · {detail.commission?.dueWithinAttribution ? "dans la fenêtre d'attribution" : "HORS fenêtre d'attribution"}</small></dd></>}
               <dt>Attribution</dt><dd>{detail.attribution?.windowDays} jours · expire le {fmtLeadDate(detail.attribution?.expiresAt)}</dd>
               {detail.lostReason && <><dt>Perdu</dt><dd>{detail.lostReason}</dd></>}
               {detail.partnerNotes && <><dt>Note partenaire</dt><dd>{detail.partnerNotes}</dd></>}

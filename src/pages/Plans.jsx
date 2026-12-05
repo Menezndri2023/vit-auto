@@ -31,9 +31,9 @@ const FALLBACK_PRICING = {
   },
   serviceFee: { actif: false, percent: 0.005 },
   subscriptions: {
-    individuel_plus: { priceUSD: 9.99,  priceMAD: 99 },
-    business:         { priceUSD: 19.99, priceMAD: 199 },
-    exportateur:      { priceUSD: 49.99, priceMAD: 499 },
+    individuel_plus: { priceMAD: 99 },
+    business:         { priceMAD: 199 },
+    exportateur:      { priceMAD: 499 },
   },
   grillesPays: GRILLES_PAYS_REPLI,
 };

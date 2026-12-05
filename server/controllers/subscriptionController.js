@@ -126,7 +126,7 @@ export const activatePlan = async (req, res) => {
     let montant, campaign;
     try {
       // La remise est un pourcentage : elle s'applique à l'identique dans la devise de la commande.
-      ({ priceUSD: montant, campaign } = await applyDiscountCode(promoCode, "subscriptions", offre.montant, devise));
+      ({ montant, campaign } = await applyDiscountCode(promoCode, "subscriptions", offre.montant, devise));
     } catch (err) {
       return res.status(400).json({ message: err.message });
     }
@@ -222,7 +222,7 @@ export const purchaseBoost = async (req, res) => {
 
     let montant, campaign;
     try {
-      ({ priceUSD: montant, campaign } = await applyDiscountCode(promoCode, "boosts", offre.montant, devise));
+      ({ montant, campaign } = await applyDiscountCode(promoCode, "boosts", offre.montant, devise));
     } catch (err) {
       return res.status(400).json({ message: err.message });
     }
@@ -245,7 +245,6 @@ export const purchaseBoost = async (req, res) => {
         vehicle: vehicleId,
         tier,
         isActive: true,
-        priceUSD: 0,
         montant: 0,
         devise,
         startDate: debut,
@@ -275,7 +274,6 @@ export const purchaseBoost = async (req, res) => {
       vehicle: vehicleId,
       tier,
       isActive: false, // activé par un admin après confirmation du paiement
-      priceUSD: devise === "USD" ? montant : 0,
       montant,
       devise,
       paidAt: null,
@@ -568,7 +566,7 @@ export async function activerPlanPaye(subDoc, entryDoc) {
   endDate.setMonth(endDate.getMonth() + 1);
   sub.plan = entry.planTier;
   const devise = entry.devise || "USD";
-  sub.planDetails = { startDate, endDate, isActive: true, priceUSD: devise === "USD" ? entry.amount : 0, montant: entry.amount, devise, isTrial: false };
+  sub.planDetails = { startDate, endDate, isActive: true, montant: entry.amount, devise, isTrial: false };
 
   // Mois de parrainage mis en réserve pendant que le compte n'avait pas
   // d'abonnement : c'est ici qu'ils s'appliquent, avant l'enregistrement.

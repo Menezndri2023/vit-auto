@@ -40,10 +40,10 @@ import { arrondiDevise } from "../payment/montants.js";
 import { coordonneesBancaires } from "./configFinance.js";
 
 
-// Montant et devise d'une commande de mise en avant : ceux commandés depuis le
-// 2026-12-03 (devise du pays du partenaire), sinon priceUSD des anciennes.
-const montantBoost = (b) => (b?.montant != null ? b.montant : b?.priceUSD) || 0;
-const deviseBoost  = (b) => (b?.montant != null && b?.devise) ? b.devise : "USD";
+// Montant et devise d'une commande de mise en avant (anciennes commandes en
+// USD reprises telles quelles dans montant/devise, lot 5b 3-0).
+const montantBoost = (b) => b?.montant || 0;
+const deviseBoost  = (b) => b?.devise || "USD";
 
 export class ReglementError extends Error {
   constructor(status, message, code = null) { super(message); this.name = "ReglementError"; this.status = status; this.code = code; }
@@ -701,7 +701,7 @@ export async function syntheseRevenusPropres() {
     ]),
     Subscription.aggregate([
       { $project: { plans: { $filter: { input: { $ifNull: ["$paymentHistory", []] }, as: "p", cond: { $and: [{ $eq: ["$$p.status", "pending"] }, { $gt: ["$$p.amount", 0] }] } } },
-        boosts: { $filter: { input: { $ifNull: ["$boosts", []] }, as: "b", cond: { $and: [{ $ne: ["$$b.isActive", true] }, { $not: ["$$b.paidAt"] }, { $gt: [{ $ifNull: ["$$b.montant", "$$b.priceUSD"] }, 0] }] } } } } },
+        boosts: { $filter: { input: { $ifNull: ["$boosts", []] }, as: "b", cond: { $and: [{ $ne: ["$$b.isActive", true] }, { $not: ["$$b.paidAt"] }, { $gt: [{ $ifNull: ["$$b.montant", 0] }, 0] }] } } } } },
       // Nombre seulement : les commandes sont dans plusieurs devises (DH, €,
       // FCFA…) depuis le 2026-12-03, un total unique n'aurait pas de sens.
       { $group: { _id: null, plans: { $sum: { $size: "$plans" } }, boosts: { $sum: { $size: "$boosts" } } } },

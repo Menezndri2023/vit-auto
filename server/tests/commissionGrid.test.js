@@ -69,7 +69,7 @@ describe("Grille de commissions", () => {
     for (const service of ["transport", "transit", "douanes"]) {
       const cfg = await getServiceConfig(service);
       expect(cfg.commissionRate, service).toBe(0);
-      expect(cfg.fixedFeeUSD, service).toBe(0);
+      expect(cfg.fixedFeeUSD, service).toBeUndefined(); // frais fixe en $ supprimé (lot 5b)
     }
   });
 

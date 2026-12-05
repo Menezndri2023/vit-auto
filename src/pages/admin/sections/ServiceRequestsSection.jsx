@@ -74,7 +74,7 @@ export function ServiceRequestsSection({ requests, loading, category, onCategory
                     <td style={{ fontSize: ".78rem", color: "#64748b", maxWidth: 160 }}>{r.notes || "—"}</td>
                     <td><Badge label={st.label} color={st.color} bg={st.bg} /></td>
                     <td style={{ fontSize: ".78rem" }}>
-                      {r.quotedAmount != null ? formatLiteral(r.quotedAmount, r.quotedCurrency) : r.quotedAmountUSD != null ? `$${r.quotedAmountUSD}` : "—"}
+                      {r.quotedAmount != null ? formatLiteral(r.quotedAmount, r.quotedCurrency || "USD") : "—"}
                       {r.commission?.amount != null && <div style={{ color: "#10b981" }}>Comm. {r.commission.devise ? formatLiteral(r.commission.amount, r.commission.devise) : `$${r.commission.amount}`}</div>}
                     </td>
                     <td>

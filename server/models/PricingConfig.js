@@ -42,11 +42,9 @@ const foundingRateByType = {
 const serviceEntry = {
   enabled:        { type: Boolean, default: true },
   commissionRate: { type: Number, default: 0, min: 0, max: 1 },   // % prélevé sur le montant du service
-  fixedFeeUSD:    { type: Number, default: 0, min: 0 },    // frais fixe alternatif/additionnel
 };
 
 const adEntry = {
-  priceUSD:     { type: Number, default: 0, min: 0 },
   durationDays: { type: Number, default: 7, min: 1 },
 };
 
@@ -160,9 +158,8 @@ const pricingConfigSchema = new mongoose.Schema({
   // du document = suspendu : réactiver est une décision explicite (actif: true).
   serviceFee: {
     actif:   { type: Boolean, default: false },
-    minUSD:  { type: Number, default: 1, min: 0 },
+    // Minimum et plafond : grillesPays.X.fraisService (lot 5b-1).
     percent: { type: Number, default: 0.005, min: 0, max: 1 },
-    maxUSD:  { type: Number, default: 25, min: 0 },
   },
 
   // Frais de service de l'estimateur de coût d'import (distinct de la
@@ -172,8 +169,7 @@ const pricingConfigSchema = new mongoose.Schema({
   importEstimateFee: {
     actif:   { type: Boolean, default: false },   // suspendu, comme serviceFee
     percent: { type: Number, default: 0.03, min: 0, max: 1 },
-    minUSD:  { type: Number, default: 333, min: 0 },
-    maxUSD:  { type: Number, default: 1666, min: 0 },
+    // Minimum et plafond : grillesPays.X.fraisEstimationImport (lot 5b-1).
   },
 
   // ── Paiement (lots 2, 3 et 8 — décisions de l'exploitant du 2026-11-28) ──
@@ -226,12 +222,7 @@ const pricingConfigSchema = new mongoose.Schema({
     maxRelances:               { type: Number, default: null, min: 1 },
   },
 
-  boosts: {
-    "24h":         { type: Number, required: true, min: 0 },
-    "7d":          { type: Number, required: true, min: 0 },
-    "30d":         { type: Number, required: true, min: 0 },
-    international: { type: Number, required: true, min: 0 },
-  },
+  // boosts (prix en USD) retiré au lot 5b (3-0) : grillesPays.X.boosts.
   // Prix OFFICIELS des mises en avant en dirhams (exploitant, 2026-12-03) :
   // un partenaire les commande dans la devise de son pays, convertis depuis
   // ces prix au taux du jour (pricingEngine.getBoostOffer). `boosts` (USD)
@@ -252,17 +243,8 @@ const pricingConfigSchema = new mongoose.Schema({
   // Options de location véhicule (GPS, siège bébé, assurance, chauffeur en
   // sus) — remplace PRIX_OPTIONS en dur dans bookingController.js. Prix fixe
   // par jour de location, en USD.
-  rentalOptions: {
-    gps:       { type: Number, default: 0, min: 0 },
-    babySeat:  { type: Number, default: 0, min: 0 },
-    insurance: { type: Number, default: 0, min: 0 },
-    driver:    { type: Number, default: 0, min: 0 },
-    // Suppléments sans tarif plateforme (0) : proposés seulement par les
-    // partenaires qui les tarifent — voir services/rentalOptions.js.
-    additionalDriver: { type: Number, default: 0, min: 0 },
-    unlimitedMileage: { type: Number, default: 0, min: 0 },
-    airportDelivery:  { type: Number, default: 0, min: 0 },
-  },
+  // rentalOptions (tarifs d'options en USD) retiré au lot 5b (3-0) : options
+  // au tarif VIT AUTO dans grillesPays.X.options.
 
   // QUI fournit chaque option de location (exploitant, 2026-10-27) : seules
   // les options fournies par VIT AUTO entrent dans l'assiette de la
@@ -290,16 +272,18 @@ const pricingConfigSchema = new mongoose.Schema({
     modeEconomique:         { type: String, enum: ["FREE_REFERRAL"], default: "FREE_REFERRAL" },
     commissionActive:       { type: Boolean, default: false, validate: { validator: (v) => v === false, message: "Commission logistique non autorisée." } },
     taux:                   { type: Number, default: null, validate: { validator: (v) => v == null, message: "Aucun taux logistique n'est autorisé." } },
-    fraisMiseEnRelationUSD: { type: Number, default: null, validate: { validator: (v) => v == null, message: "Aucun frais de mise en relation n'est autorisé." } },
+    // Ex-fraisMiseEnRelationUSD (lot 5b, 3-0) : toujours nul, quelle que soit la devise.
+    fraisMiseEnRelation:    { type: Number, default: null, validate: { validator: (v) => v == null, message: "Aucun frais de mise en relation n'est autorisé." } },
   },
 
   subscriptions: {
     // priceMAD (2026-12-02, décision de l'exploitant : 99 / 199 / 499 DH) :
     // prix OFFICIEL en dirhams. Quand il est renseigné, la commande est passée
     // et réglée en MAD ; priceUSD ne sert plus qu'en son absence.
-    individuel_plus: { priceUSD: { type: Number, required: true, min: 0 }, priceMAD: { type: Number, min: 0, default: null } },
-    business:         { priceUSD: { type: Number, required: true, min: 0 }, priceMAD: { type: Number, min: 0, default: null } },
-    exportateur:       { priceUSD: { type: Number, required: true, min: 0 }, priceMAD: { type: Number, min: 0, default: null } },
+    // priceUSD retiré au lot 5b (3-0) : prix par pays dans grillesPays.X.abonnements.
+    individuel_plus: { priceMAD: { type: Number, min: 0, default: null } },
+    business:         { priceMAD: { type: Number, min: 0, default: null } },
+    exportateur:       { priceMAD: { type: Number, min: 0, default: null } },
     // "entreprise" = devis manuel, volontairement absent d'ici (pas de self-service).
   },
 
@@ -337,10 +321,6 @@ const pricingConfigSchema = new mongoose.Schema({
     responseSlaMinutes:      { type: Number, default: 120, min: 5 },
     escalationMinutes:       { type: Number, default: 360, min: 5 },
     adminInterventionMinutes:{ type: Number, default: 1440, min: 5 },
-    // Anciens seuils de qualification par prix (USD) : plus utilisés depuis
-    // le 2026-12-04 (exploitant : aucun seuil de vente). Retirés au lot 5.
-    mediumValueUSD:          { type: Number, default: 15000, min: 0 },
-    highValueUSD:            { type: Number, default: 40000, min: 0 },
     // Transmission directe au vendeur quel que soit le niveau (décision de
     // l'exploitant, 2026-09-14 : aucun service n'attend une validation admin).
     // Les niveaux restent calculés pour l'information et la priorité admin.

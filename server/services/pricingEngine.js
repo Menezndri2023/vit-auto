@@ -168,10 +168,6 @@ export async function fraisServiceAuReglement(booking) {
   return fraisServiceActifs(await getConfig()) ? (booking?.serviceFeeFCFA ?? 0) : 0;
 }
 
-export async function getBoostPrice(tier) {
-  const config = await getConfig();
-  return config.boosts[tier] ?? null;
-}
 
 // ── Grilles fixes par pays (exploitant, 2026-12-03 : « zéro conversion ») ──
 // Abonnements et mises en avant ont un prix FIXÉ par VIT AUTO dans chaque
@@ -217,10 +213,6 @@ export async function getBoostOffer(tier, pays = "MA") {
   return mad != null ? { montant: mad, devise: "MAD" } : null;
 }
 
-export async function getSubscriptionPrice(tier) {
-  const config = await getConfig();
-  return config.subscriptions[tier]?.priceUSD ?? null;
-}
 
 /**
  * Prix d'un palier d'abonnement tel qu'il est COMMANDÉ dans le pays du
@@ -266,11 +258,11 @@ export async function getRentalOptionFournisseur(option) {
 
 // ── Campagnes de réduction (DiscountCampaign) ───────────────────────────────
 // `productType` : "subscriptions" | "boosts" — doit figurer dans
-// campaign.appliesTo. Renvoie { priceUSD (remisé), campaign } ou lève une
+// campaign.appliesTo. Renvoie { montant (remisé), campaign } ou lève une
 // Error avec un message destiné à l'utilisateur si le code est invalide —
 // jamais de remise silencieuse appliquée à tort.
-export async function applyDiscountCode(code, productType, baseUSD, devise = null) {
-  if (!code) return { priceUSD: baseUSD, campaign: null };
+export async function applyDiscountCode(code, productType, base, devise = null) {
+  if (!code) return { montant: base, campaign: null };
 
   const campaign = await DiscountCampaign.findOne({ code: code.trim().toUpperCase() });
   if (!campaign || !campaign.active) throw new Error("Code promo invalide ou expiré.");
@@ -283,11 +275,11 @@ export async function applyDiscountCode(code, productType, baseUSD, devise = nul
     throw new Error("Ce code promo a atteint sa limite d'utilisation.");
   }
 
-  // Montant remisé dans la devise de la commande (le nom priceUSD est
-  // historique) : à l'unité pour le dirham et le FCFA, au centime sinon.
-  const brut = baseUSD * (1 - campaign.discountPercent / 100);
-  const priceUSD = devise ? arrondirLocal(brut, devise) : Math.round(brut * 100) / 100;
-  return { priceUSD, campaign };
+  // Montant remisé dans la devise de la commande : à l'unité pour le dirham
+  // et le FCFA, au centime sinon.
+  const brut = base * (1 - campaign.discountPercent / 100);
+  const montant = devise ? arrondirLocal(brut, devise) : Math.round(brut * 100) / 100;
+  return { montant, campaign };
 }
 
 // Incrémente le compteur d'utilisation — appelé UNIQUEMENT au moment de la

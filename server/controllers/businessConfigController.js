@@ -20,7 +20,7 @@ import { validerGrillesPays } from "../services/pricingEngine.js";
 // éviter qu'un formulaire partiel n'écrase involontairement les autres
 // sections — même whitelist-par-section que ImportCostConfig/COST_CONFIG_FIELDS).
 // ═══════════════════════════════════════════════════════════════════════════
-const SECTIONS = ["commissions", "foundingPartner", "serviceFee", "importEstimateFee", "boosts", "boostsMAD", "subscriptions", "grillesPays", "services", "ads", "rentalOptions", "rentalOptionsFournisseur", "salesLead", "modalitesPaiement", "politiquesAnnulation", "activationPaiement", ...SECTIONS_FINANCE];
+const SECTIONS = ["commissions", "foundingPartner", "serviceFee", "importEstimateFee", "boostsMAD", "subscriptions", "grillesPays", "services", "ads", "rentalOptionsFournisseur", "salesLead", "modalitesPaiement", "politiquesAnnulation", "activationPaiement", ...SECTIONS_FINANCE];
 
 export const getPricingConfig = async (_req, res) => {
   try {

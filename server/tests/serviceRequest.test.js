@@ -129,7 +129,7 @@ describe("setDecision (admin)", () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.request.quotedAmount).toBe(100000);
     expect(res.body.request.quotedCurrency).toBe("XOF");
-    expect(res.body.request.quotedAmountUSD).toBeNull();
+    expect(res.body.request.quotedAmountUSD).toBeUndefined(); // champ retiré (lot 5b)
     expect(res.body.request.commission.rate).toBe(0.1);
     expect(res.body.request.commission.amount).toBe(10000);
     expect(res.body.request.commission.devise).toBe("XOF");
@@ -138,12 +138,12 @@ describe("setDecision (admin)", () => {
   it("refus vide le devis et la commission", async () => {
     const client = await createUser();
     const admin = await createUser({ role: "admin" });
-    const request = await ServiceRequest.create({ client: client._id, category: "garantie", quotedAmountUSD: 200 });
+    const request = await ServiceRequest.create({ client: client._id, category: "garantie", quotedAmount: 2000, quotedCurrency: "MAD" });
 
     const { req, res } = mockReqRes({ user: admin, params: { id: request._id.toString() }, body: { status: "rejected", note: "Véhicule inéligible" } });
     await setDecision(req, res);
-    expect(res.body.request.quotedAmountUSD).toBeNull();
     expect(res.body.request.quotedAmount).toBeNull();
+    expect(res.body.request.quotedCurrency).toBeNull();
     expect(res.body.request.commission.amount).toBeNull();
     expect(res.body.request.decisionNote).toBe("Véhicule inéligible");
   });

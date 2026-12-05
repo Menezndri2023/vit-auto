@@ -19,7 +19,7 @@ import {
 } from "../constants/leadWorkflows.js";
 import { notifyPartner, notifyClient, notifyAdminsLead } from "./salesLeadNotifier.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
-import { formaterMontant, usdEnDevise } from "../utils/montantLocal.js";
+import { formaterMontant } from "../utils/montantLocal.js";
 import { deviseDesPrix } from "../utils/prixAnnonce.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
 
@@ -654,7 +654,6 @@ export async function declareSale(lead, { actorId, source = "DASHBOARD", finalPr
   transition(lead, "SALE_PENDING", { actorType: "PARTNER", actorId, source, action: "sale_declared", metadata: { finalPrice: price, currency: cur, soldAt: date } });
   lead.sale.finalPrice    = price;
   lead.sale.currency      = cur;
-  lead.sale.finalPriceUSD = null;
   lead.sale.soldAt        = date;
   lead.sale.declaredAt    = new Date();
   lead.sale.declaredBy    = actorId;
@@ -666,7 +665,6 @@ export async function declareSale(lead, { actorId, source = "DASHBOARD", finalPr
   lead.commission.rate                 = rate;
   lead.commission.amount               = montantCommission;
   lead.commission.devise               = cur;
-  lead.commission.amountUSD            = null;
   lead.commission.dueWithinAttribution = within;
   lead.commission.computedAt           = new Date();
   logEvent(lead, "commission_computed", { actorType: "SYSTEM", source: "SYSTEM", metadata: { rate, amount: montantCommission, devise: cur, dueWithinAttribution: within } });
@@ -736,14 +734,9 @@ export async function confirmSale(lead, { actorId, source = "DASHBOARD" } = {}) 
   } catch (err) {
     logger.warn("confirmSale — autres demandes (non bloquant) :", err.message);
   }
-  // Commission dans la devise de la vente déclarée (lot 4b) ; ancienne
-  // demande : taux × prix final, sinon l'ancien montant USD converti.
-  const commission = lead.commission?.amount != null
-    ? formaterMontant(lead.commission.amount, lead.commission.devise || lead.sale?.currency || "MAD")
-    : !lead.commission?.amountUSD ? formaterMontant(0, lead.sale?.currency || "MAD")
-      : lead.sale?.finalPrice != null && lead.sale?.currency
-        ? formaterMontant(lead.sale.finalPrice * lead.commission.rate, lead.sale.currency)
-        : await usdEnDevise(lead.commission.amountUSD, "MAD");
+  // Commission dans la devise de la vente déclarée (lot 4b) ; les anciennes
+  // en USD ont été reprises telles quelles dans `amount` (lot 5b, 3-0).
+  const commission = formaterMontant(lead.commission?.amount ?? 0, lead.commission?.devise || lead.sale?.currency || "MAD");
   await notifyPartner(lead, {
     titre:   "🎉 Vente confirmée",
     message: `${lead.reference} — ${lead.listingSnapshot.title} : vente confirmée par VIT AUTO. Commission : ${commission} (${Math.round(lead.commission.rate * 10000) / 100} % du prix final).`,
@@ -761,7 +754,6 @@ export async function rejectSale(lead, { actorId, source = "DASHBOARD", reason =
   lead.commission.rate                 = null;
   lead.commission.amount               = null;
   lead.commission.devise               = null;
-  lead.commission.amountUSD            = null;
   lead.commission.dueWithinAttribution = null;
   lead.commission.computedAt           = null;
   await lead.save();

@@ -293,7 +293,7 @@ describe("Gratuité : aucune commission, aucun frais, aucun revenu fictif", () =
     await appel(L.confirmerLivraison, { user: client, params: { id } });
 
     const d = await DemandeLogistique.findById(id).lean();
-    expect(d.remuneration).toEqual({ modele: "FREE_REFERRAL", montantUSD: 0 });
+    expect(d.remuneration).toEqual({ modele: "FREE_REFERRAL", montant: 0 });
     expect(await CommissionLedger.countDocuments({ transactionId: String(id) })).toBe(0);
     expect(await CommissionLedger.countDocuments({})).toBe(0);
     expect(await Invoice.countDocuments({})).toBe(0);
@@ -302,9 +302,9 @@ describe("Gratuité : aucune commission, aucun frais, aucun revenu fictif", () =
   it("le modèle refuse toute rémunération logistique", async () => {
     const { id } = await jusquAuxDevis();
     const d = await DemandeLogistique.findById(id);
-    d.remuneration.montantUSD = 25;
+    d.remuneration.montant = 25;
     await expect(d.save()).rejects.toThrow(/Aucune rémunération logistique/);
-    d.remuneration.montantUSD = 0;
+    d.remuneration.montant = 0;
     d.remuneration.modele = "COMMISSION";
     await expect(d.save()).rejects.toThrow();
   });
@@ -313,7 +313,7 @@ describe("Gratuité : aucune commission, aucun frais, aucun revenu fictif", () =
     await PricingConfig.create({ ...DEFAULT_PRICING_CONFIG, key: "global" });
     const cfg = await PricingConfig.findOne({ key: "global" });
     expect(cfg.logistique.modeEconomique).toBe("FREE_REFERRAL");
-    for (const [champ, valeur] of [["logistique.commissionActive", true], ["logistique.taux", 0.03], ["logistique.fraisMiseEnRelationUSD", 10]]) {
+    for (const [champ, valeur] of [["logistique.commissionActive", true], ["logistique.taux", 0.03], ["logistique.fraisMiseEnRelation", 10]]) {
       const c = await PricingConfig.findOne({ key: "global" });
       c.set(champ, valeur);
       await expect(c.save(), champ).rejects.toThrow();

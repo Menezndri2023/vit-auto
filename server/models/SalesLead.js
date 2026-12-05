@@ -57,10 +57,9 @@ const salesLeadSchema = new mongoose.Schema({
     modele:   { type: String, default: null },
     annee:    { type: Number, default: null },
     // Lot 4b (2026-12-03, « zéro conversion ») : `price` = prix de vente de
-    // l'annonce dans `currency` (devise de l'annonce). `priceUSD` = ancien
-    // format, conservé pour les demandes d'avant la migration.
+    // l'annonce dans `currency` (devise de l'annonce) ; anciennes demandes :
+    // prix USD repris tel quel avec currency « USD » (lot 5b, 3-0).
     price:    { type: Number, default: null },
-    priceUSD: { type: Number, default: null },
     currency: { type: String, default: "USD" },
     ville:    { type: String, default: null },
     country:  { type: String, default: null },
@@ -164,7 +163,6 @@ const salesLeadSchema = new mongoose.Schema({
   sale: {
     finalPrice:    { type: Number, default: null },
     currency:      { type: String, default: null },
-    finalPriceUSD: { type: Number, default: null },
     soldAt:        { type: Date, default: null },
     declaredAt:    { type: Date, default: null },
     declaredBy:    { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
@@ -176,11 +174,9 @@ const salesLeadSchema = new mongoose.Schema({
   // ── Commission VIT AUTO (§13) ────────────────────────────────────────────
   commission: {
     rate:                 { type: Number, default: null },
-    // Lot 4b : montant dans `devise` (celle de la vente déclarée). `amountUSD`
-    // = ancien format, conservé pour l'historique.
+    // Lot 4b : montant dans `devise` (celle de la vente déclarée).
     amount:               { type: Number, default: null },
     devise:               { type: String, default: null },
-    amountUSD:            { type: Number, default: null },
     dueWithinAttribution: { type: Boolean, default: null },
     ledgerId:             { type: mongoose.Schema.Types.ObjectId, ref: "CommissionLedger", default: null },
     computedAt:           { type: Date, default: null },

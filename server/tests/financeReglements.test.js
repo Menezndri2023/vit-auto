@@ -425,9 +425,9 @@ describe("Reprise de l'historique confirmé avant le circuit de règlement", () 
         { planTier: "business", amount: 49, status: "pending" },
       ],
       boosts: [
-        { tier: "7d", priceUSD: 15, paidAt: new Date("2026-09-10"), isActive: false },
-        { tier: "30d", priceUSD: 0, paidAt: new Date(), isActive: true, promoCode: "INCLUS" },
-        { tier: "24h", priceUSD: 5, paidAt: null },
+        { tier: "7d", montant: 15, devise: "USD", paidAt: new Date("2026-09-10"), isActive: false },
+        { tier: "30d", montant: 0, devise: "USD", paidAt: new Date(), isActive: true, promoCode: "INCLUS" },
+        { tier: "24h", montant: 5, devise: "USD", paidAt: null },
       ] });
 
     expect((await reprendreHistorique()).repris).toBe(3);

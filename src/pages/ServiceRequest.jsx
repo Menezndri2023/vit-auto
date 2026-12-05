@@ -94,7 +94,7 @@ export default function ServiceRequest() {
   const { category } = useParams();
   const meta = CATEGORY_META[category];
   const { isAuthenticated, token } = useAuth();
-  const { fmtUSD, formatLiteral, deviseSaisie, symboleDe } = useCurrency();
+  const { formatLiteral, deviseSaisie, symboleDe } = useCurrency();
   const navigate = useNavigate();
 
   const emptyDetails = useMemo(() => Object.fromEntries((meta?.fields || []).map((f) => [f.key, f.type === "select" ? f.options[0][0] : ""])), [meta]);
@@ -235,7 +235,7 @@ export default function ServiceRequest() {
                 // Service exécuté par un prestataire : son devis se règle
                 // directement auprès de lui (référentiel financier v1.0,
                 // circuit C) — VIT AUTO n'encaisse pas ce prix.
-                const aDevis = r.quotedAmount != null || r.quotedAmountUSD != null;
+                const aDevis = r.quotedAmount != null;
                 const aRegler = r.status === "approved" && aDevis && !r.isPaid;
                 return (
                   <div key={r._id} className={styles.item} style={{ flexDirection: "column", alignItems: "stretch" }}>
@@ -244,7 +244,7 @@ export default function ServiceRequest() {
                         <strong>{r.vehicleInfo || meta.title}</strong>
                         {r.status === "approved" && aDevis && (
                           <div className={styles.premium}>
-                            Devis proposé : {r.quotedAmount != null ? formatLiteral(r.quotedAmount, r.quotedCurrency) : fmtUSD(r.quotedAmountUSD)}{r.isPaid ? <> — <Ico e="✅" /> Payé</> : ""}
+                            Devis proposé : {formatLiteral(r.quotedAmount, r.quotedCurrency || "USD")}{r.isPaid ? <> — <Ico e="✅" /> Payé</> : ""}
                             {r.isPaid && (
                               <button
                                 type="button"

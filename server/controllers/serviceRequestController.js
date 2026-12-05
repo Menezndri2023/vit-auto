@@ -154,7 +154,6 @@ export const setDecision = async (req, res) => {
       const amount = Number(quotedAmount) || 0;
       request.quotedAmount = amount;
       request.quotedCurrency = devise;
-      request.quotedAmountUSD = null;
       const svc = await getServiceConfig(request.category);
       // Logistique (transport, transit, douanes) : mise en relation GRATUITE
       // (exploitant, 2026-10-27, modèle FREE_REFERRAL). Aucune commission ni
@@ -173,7 +172,6 @@ export const setDecision = async (req, res) => {
     } else {
       request.quotedAmount = null;
       request.quotedCurrency = null;
-      request.quotedAmountUSD = null;
       request.commission = { rate: null, amount: null, devise: null };
     }
     request.decisionNote = note || null;
@@ -213,8 +211,8 @@ export const getRequestReceipt = async (req, res) => {
       title:       `Service — ${CATEGORY_LABELS[request.category] || request.category}`,
       clientName:  `${request.client.firstName} ${request.client.lastName}`,
       clientEmail: request.client.email,
-      amount:      request.quotedAmount ?? request.quotedAmountUSD,
-      currency:    request.quotedAmount != null ? request.quotedCurrency : "USD",
+      amount:      request.quotedAmount,
+      currency:    request.quotedCurrency || "USD",
       paidAt:      request.paidAt,
       method:      "Paiement en ligne",
     }, res);

@@ -1170,7 +1170,7 @@ export async function calculerIndicateurs({ depuis = null, jusqua = null } = {})
       modeEconomique: cfgLog.modeEconomique || MODELE_ECONOMIQUE,
       commissionActive: cfgLog.commissionActive === true,
       taux: cfgLog.taux ?? null,
-      fraisMiseEnRelationUSD: cfgLog.fraisMiseEnRelationUSD ?? null,
+      fraisMiseEnRelation: cfgLog.fraisMiseEnRelation ?? null,
       source: "PricingConfig.logistique (verrouillée par validateurs)",
     },
     demandes: {

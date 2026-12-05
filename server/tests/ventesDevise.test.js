@@ -44,7 +44,7 @@ describe("demande de vente dans la devise de l'annonce", () => {
   it("prix figé en DH, sans équivalent en dollars", async () => {
     const { lead } = await demande();
     expect(lead.listingSnapshot).toMatchObject({ price: 180000, currency: "MAD" });
-    expect(lead.listingSnapshot.priceUSD).toBeNull();
+    expect(lead.listingSnapshot.priceUSD).toBeUndefined(); // champ retiré (lot 5b)
   });
 
   it("aucun seuil de prix : le prix de l'annonce ne change pas la qualification (exploitant, 04/12)", async () => {
@@ -68,8 +68,10 @@ describe("demande de vente dans la devise de l'annonce", () => {
     await c.partnerDeclareSale(m.req, m.res);
     expect(m.res.statusCode).toBe(200);
     const l = await SalesLead.findById(lead._id).lean();
-    expect(l.sale).toMatchObject({ finalPrice: 172500, currency: "MAD", finalPriceUSD: null });
-    expect(l.commission).toMatchObject({ amount: 3450, devise: "MAD", amountUSD: null });
+    expect(l.sale).toMatchObject({ finalPrice: 172500, currency: "MAD" });
+    expect(l.commission).toMatchObject({ amount: 3450, devise: "MAD" });
+    expect(l.sale.finalPriceUSD).toBeUndefined();
+    expect(l.commission.amountUSD).toBeUndefined();
     const ledger = await CommissionLedger.findOne({ transactionId: String(lead._id) }).lean();
     expect(ledger).toMatchObject({ grossAmount: 172500, commissionAmount: 3450, currency: "MAD" });
   });
@@ -87,10 +89,10 @@ describe("statistiques par devise", () => {
     ]);
   });
 
-  it("ancienne vente : prix final dans sa devise, commission recalculée sans conversion ; sans devise = USD", () => {
+  it("ancienne vente reprise en USD (lot 5b) : comptée dans la colonne USD, jamais mêlée aux DH", () => {
     const r = ventesParDevise([
-      { sale: { finalPrice: 100000, currency: "MAD", finalPriceUSD: 10000 }, commission: { rate: 0.02, amountUSD: 200 } },
-      { sale: { finalPriceUSD: 5000 }, commission: { rate: 0.02, amountUSD: 100 } },
+      { sale: { finalPrice: 100000, currency: "MAD" }, commission: { rate: 0.02, amount: 2000, devise: "MAD" } },
+      { sale: { finalPrice: 5000, currency: "USD" }, commission: { rate: 0.02, amount: 100, devise: "USD" } },
     ]);
     expect(r).toEqual(expect.arrayContaining([
       { devise: "MAD", ventes: 1, revenue: 100000, commission: 2000 },

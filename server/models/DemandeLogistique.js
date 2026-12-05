@@ -216,7 +216,7 @@ const demandeLogistiqueSchema = new mongoose.Schema({
   // de code explicite, pas un réglage.
   remuneration: {
     modele:     { type: String, enum: [MODELE_ECONOMIQUE], default: MODELE_ECONOMIQUE },
-    montantUSD: { type: Number, default: 0, validate: { validator: (v) => v === 0, message: "Aucune rémunération logistique n'est autorisée." } },
+    montant:    { type: Number, default: 0, validate: { validator: (v) => v === 0, message: "Aucune rémunération logistique n'est autorisée." } },
   },
 
   evenements: [evenementSchema],

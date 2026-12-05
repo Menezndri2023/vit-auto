@@ -47,16 +47,14 @@ export const getPublicConfig = async (_req, res) => {
       commissions:     config.commissions,
       foundingPartner: config.foundingPartner,
       serviceFee:      config.serviceFee,
-      boosts:          config.boosts,
       subscriptions:   config.subscriptions,
       // Grilles fixes par pays (abonnements, mises en avant), devise du pays.
       grillesPays:     config.grillesPays || {},
       services:        config.services,
       ads:             config.ads,
-      rentalOptions:   config.rentalOptions,
       // Lecture seule : la logistique est une mise en relation gratuite,
       // verrouillée (models/PricingConfig.js).
-      logistique:      config.logistique || { modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelationUSD: null },
+      logistique:      config.logistique || { modeEconomique: "FREE_REFERRAL", commissionActive: false, taux: null, fraisMiseEnRelation: null },
       // Interrupteur unique des paiements (server/config/featureFlags.js) :
       // l'interface le lit ici plutôt que de le redéclarer, sinon les deux
       // finissent par diverger et un bouton payant redevient cliquable alors

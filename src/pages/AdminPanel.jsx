@@ -3923,7 +3923,6 @@ export default function AdminPanel() {
           essaiResultats={essaiResultats}
           essaiRetour={essaiRetour}
           essaiVendeur={essaiVendeur}
-          fmtUSD={fmtUSD}
           headers={headers}
           loadSubRequests={loadSubRequests}
           setEssaiPalier={setEssaiPalier}
