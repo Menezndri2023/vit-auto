@@ -3716,10 +3716,10 @@ export default function AdminPanel() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               {[
                 ["customsDutyPercent", "Droits de douane (%)"], ["vatPercent", "TVA (%)"],
-                ["transitFixedFeeUSD", "Transit fixe ({devise})"], ["redevancesFixedFeeUSD", "Redevances fixes ({devise})"],
-                ["portFeesFixedUSD", "Frais portuaires ({devise})"], ["deliveryFixedFeeUSD", "Livraison finale ({devise})"],
-                ["insurancePercent", "Assurance (%)"], ["defaultSeaFreightUSD", "Fret maritime défaut ({devise})"],
-                ["defaultInlandTransportUSD", "Transport jusqu'au port de départ, défaut ({devise})"],
+                ["transitFixedFee", "Transit fixe ({devise})"], ["redevancesFixedFee", "Redevances fixes ({devise})"],
+                ["portFeesFixed", "Frais portuaires ({devise})"], ["deliveryFixedFee", "Livraison finale ({devise})"],
+                ["insurancePercent", "Assurance (%)"], ["defaultSeaFreight", "Fret maritime défaut ({devise})"],
+                ["defaultInlandTransport", "Transport jusqu'au port de départ, défaut ({devise})"],
                 ["ageSurchargeThresholdYears", "Seuil d'âge surtaxe (ans)"], ["ageSurchargePercent", "Surtaxe véhicule ancien (%)"],
               ].map(([key, label]) => {
                 // Montants (clé historique en …USD) : saisis et enregistrés
@@ -3772,14 +3772,14 @@ export default function AdminPanel() {
             <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
               <div style={{ flex: 1 }}>
                 <label className={styles.uiLibelle}>Fret maritime ({symboleDe(laneForm.devise || deviseDuPays(laneForm.destCountry))}) *</label>
-                <input type="number" min="0" value={laneForm.seaFreightUSD ?? ""}
-                  onChange={(e) => setLaneForm((p) => ({ ...p, seaFreightUSD: e.target.value }))}
+                <input type="number" min="0" value={laneForm.seaFreight ?? ""}
+                  onChange={(e) => setLaneForm((p) => ({ ...p, seaFreight: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
               </div>
               <div style={{ flex: 1 }}>
                 <label className={styles.uiLibelle}>Transport intérieur ({symboleDe(laneForm.devise || deviseDuPays(laneForm.destCountry))})</label>
-                <input type="number" min="0" value={laneForm.inlandTransportUSD ?? ""}
-                  onChange={(e) => setLaneForm((p) => ({ ...p, inlandTransportUSD: e.target.value }))}
+                <input type="number" min="0" value={laneForm.inlandTransport ?? ""}
+                  onChange={(e) => setLaneForm((p) => ({ ...p, inlandTransport: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem" }} />
               </div>
             </div>

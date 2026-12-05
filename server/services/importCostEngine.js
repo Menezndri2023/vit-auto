@@ -118,15 +118,15 @@ export async function computeImportCost({ vehiclePrice, currency, sourceCountry,
   const aLaChargeDeLAcheteur = (etape) =>
     !regle || regle.responsibilities?.[etape] !== "vendeur";
 
-  // Barème antérieur au champ defaultInlandTransportUSD : valeur générique du
+  // Barème antérieur au champ defaultInlandTransport : valeur générique du
   // modèle (150 $US) convertie dans la devise du client, jamais 150 DH.
   let transportDefaut;
-  if (config.defaultInlandTransportUSD != null) transportDefaut = bareme("defaultInlandTransportUSD");
+  if (config.defaultInlandTransport != null) transportDefaut = bareme("defaultInlandTransport");
   else transportDefaut = 150 * await facteurEntre("USD", deviseClient).catch(() => 0);
-  const inlandTransport = lane?.inlandTransportUSD != null ? lane.inlandTransportUSD * fLiaison : transportDefaut;
-  const seaFreight      = lane?.seaFreightUSD != null ? lane.seaFreightUSD * fLiaison : bareme("defaultSeaFreightUSD");
+  const inlandTransport = lane?.inlandTransport != null ? lane.inlandTransport * fLiaison : transportDefaut;
+  const seaFreight      = lane?.seaFreight != null ? lane.seaFreight * fLiaison : bareme("defaultSeaFreight");
   const insurance       = prixVehicule * (config.insurancePercent / 100);
-  const portFees        = bareme("portFeesFixedUSD");
+  const portFees        = bareme("portFeesFixed");
 
   // ── Droit d'importation : dépend aussi de l'ORIGINE ─────────────────────
   // Un accord commercial entre le pays de destination et le pays d'origine
@@ -163,8 +163,8 @@ export async function computeImportCost({ vehiclePrice, currency, sourceCountry,
   // Droit d'enregistrement — existe au Sénégal, absent au Maroc.
   const registration = cifBase * ((config.registrationPercent || 0) / 100);
 
-  const transit = bareme("transitFixedFeeUSD") + bareme("redevancesFixedFeeUSD");
-  const delivery = bareme("deliveryFixedFeeUSD");
+  const transit = bareme("transitFixedFee") + bareme("redevancesFixedFee");
+  const delivery = bareme("deliveryFixedFee");
 
   // Montants arrondis à l'unité de la devise du client (dirham, franc CFA) ou
   // au centime (euro) : chaque ligne est arrondie UNE fois, et les totaux sont

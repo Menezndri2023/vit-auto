@@ -4,8 +4,8 @@ import mongoose from "mongoose";
 // DESTINATION (nom de pays, même convention que ImportExportListing.sourceCountry/
 // availableIn — chaîne libre suggérée par datalist, pas un enum ISO strict).
 // Montants fixes saisis dans `devise`, celle du pays de destination (DH pour
-// le Maroc — lot 4c, exploitant 2026-12-03 « zéro conversion »). Les noms de
-// champs en …USD sont historiques (renommés au lot 5) : `devise` vide = ancien
+// le Maroc — lot 4c, exploitant 2026-12-03 « zéro conversion »). Noms sans
+// suffixe depuis le lot 5b étape 3d (ex-…USD) ; `devise` vide = ancien
 // format, montants en USD. Voir server/utils/deviseImport.js.
 //
 // Simplification volontaire du barème réel (douane variable selon l'âge du
@@ -75,8 +75,8 @@ const importCostConfigSchema = new mongoose.Schema({
   // sera refusée au port est pire que de n'afficher aucun prix.
   // null = aucune limite déclarée.
   maxVehicleAgeYears: { type: Number, default: null },
-  transitFixedFeeUSD: { type: Number, default: 150 },  // frais de transit/dédouanement fixes
-  redevancesFixedFeeUSD: { type: Number, default: 100 }, // redevances diverses (statistique, informatique...)
+  transitFixedFee: { type: Number, default: 150 },  // frais de transit/dédouanement fixes
+  redevancesFixedFee: { type: Number, default: 100 }, // redevances diverses (statistique, informatique...)
 
   // Surtaxe sur les véhicules d'occasion au-delà d'un certain âge — pratique
   // courante dans plusieurs pays d'Afrique de l'Ouest. 0 = désactivé (comportement
@@ -85,18 +85,18 @@ const importCostConfigSchema = new mongoose.Schema({
   ageSurchargePercent:        { type: Number, default: 0 }, // ajouté à customsDutyPercent si véhicule plus vieux que le seuil
 
   // ── Frais portuaires & livraison (côté destination) ────────────────────
-  portFeesFixedUSD:      { type: Number, default: 300 },
-  deliveryFixedFeeUSD:   { type: Number, default: 200 }, // port → ville principale
+  portFeesFixed:      { type: Number, default: 300 },
+  deliveryFixedFee:   { type: Number, default: 200 }, // port → ville principale
 
   // ── Assurance maritime ──────────────────────────────────────────────────
   insurancePercent: { type: Number, default: 1 }, // % de la valeur du véhicule
 
   // ── Fret maritime par défaut (utilisé si aucune ShippingLaneRate exacte
   // n'est configurée pour la paire origine/destination) ──────────────────
-  defaultSeaFreightUSD: { type: Number, default: 1200 },
+  defaultSeaFreight: { type: Number, default: 1200 },
   // Transport garage → port d'origine quand aucune liaison n'est configurée
   // (le moteur utilisait une constante de 150 $US).
-  defaultInlandTransportUSD: { type: Number, default: 150 },
+  defaultInlandTransport: { type: Number, default: 150 },
 
   // ── Traçabilité et péremption ─────────────────────────────────────────────
   // Un barème douanier n'est pas une constante : un pays peut relever ses

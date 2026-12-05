@@ -29,9 +29,9 @@ beforeEach(async () => {
 const MAROC = {
   country: "Maroc", devise: "MAD",
   customsDutyPercent: 17.5, parafiscalPercent: 0.25, vatPercent: 20,
-  transitFixedFeeUSD: 1500, redevancesFixedFeeUSD: 1000, portFeesFixedUSD: 3000,
-  deliveryFixedFeeUSD: 2000, insurancePercent: 1, defaultSeaFreightUSD: 12000,
-  defaultInlandTransportUSD: 1500,
+  transitFixedFee: 1500, redevancesFixedFee: 1000, portFeesFixed: 3000,
+  deliveryFixedFee: 2000, insurancePercent: 1, defaultSeaFreight: 12000,
+  defaultInlandTransport: 1500,
 };
 
 describe("devis dans la devise du client", () => {
@@ -72,14 +72,14 @@ describe("devis dans la devise du client", () => {
 
   it("liaison de fret cotée dans une autre devise : convertie vers celle du client", async () => {
     await ImportCostConfig.create(MAROC);
-    await ShippingLaneRate.create({ sourceCountry: "Chine", destCountry: "Maroc", devise: "EUR", seaFreightUSD: 900, inlandTransportUSD: 90 });
+    await ShippingLaneRate.create({ sourceCountry: "Chine", destCountry: "Maroc", devise: "EUR", seaFreight: 900, inlandTransport: 90 });
     const r = await computeImportCost({ vehiclePrice: 100000, currency: "MAD", sourceCountry: "Chine", destCountry: "Maroc", vehicleYear: ANNEE });
     expect(r.breakdown.seaFreight).toBe(10000);
     expect(r.breakdown.inlandTransport).toBe(1000);
   });
 
   it("ancien barème en USD : lu en dollars et rendu en DH", async () => {
-    await ImportCostConfig.create({ ...MAROC, devise: null, portFeesFixedUSD: 300, deliveryFixedFeeUSD: 200 });
+    await ImportCostConfig.create({ ...MAROC, devise: null, portFeesFixed: 300, deliveryFixedFee: 200 });
     const r = await computeImportCost({ vehiclePrice: 100000, currency: "MAD", destCountry: "Maroc", vehicleYear: ANNEE });
     expect(r.currency).toBe("MAD");
     expect(r.breakdown.portFees).toBe(3000);
@@ -95,8 +95,8 @@ describe("devis dans la devise du client", () => {
   });
 
   it("barème en DH antérieur au champ du transport par défaut : 150 $US convertis, jamais 150 DH", async () => {
-    await ImportCostConfig.collection.insertOne({ ...MAROC, defaultInlandTransportUSD: undefined, active: true });
-    await ImportCostConfig.collection.updateOne({ country: "Maroc" }, { $unset: { defaultInlandTransportUSD: "" } });
+    await ImportCostConfig.collection.insertOne({ ...MAROC, defaultInlandTransport: undefined, active: true });
+    await ImportCostConfig.collection.updateOne({ country: "Maroc" }, { $unset: { defaultInlandTransport: "" } });
     const r = await computeImportCost({ vehiclePrice: 100000, currency: "MAD", destCountry: "Maroc", vehicleYear: ANNEE });
     expect(r.breakdown.inlandTransport).toBe(1500);
   });
@@ -119,38 +119,38 @@ describe("devise d'une destination", () => {
   });
 
   it("migration : montants USD convertis et arrondis au dirham, devise posée", async () => {
-    const set = await conversionBareme({ transitFixedFeeUSD: 150.4, portFeesFixedUSD: 300, devise: null }, CHAMPS_BAREME, "MAD");
-    expect(set).toMatchObject({ devise: "MAD", transitFixedFeeUSD: 1504, portFeesFixedUSD: 3000 });
-    expect(await conversionBareme({ transitFixedFeeUSD: 1500, devise: "MAD" }, CHAMPS_BAREME, "MAD")).toBeNull();
+    const set = await conversionBareme({ transitFixedFee: 150.4, portFeesFixed: 300, devise: null }, CHAMPS_BAREME, "MAD");
+    expect(set).toMatchObject({ devise: "MAD", transitFixedFee: 1504, portFeesFixed: 3000 });
+    expect(await conversionBareme({ transitFixedFee: 1500, devise: "MAD" }, CHAMPS_BAREME, "MAD")).toBeNull();
   });
 });
 
 describe("administration des barèmes", () => {
   it("nouveau barème : montants saisis en DH ; ceux laissés vides = valeurs génériques converties", async () => {
     const admin = await createUser({ role: "admin", adminScopes: ["super_admin"] });
-    const { req, res } = mockReqRes({ user: admin, body: { country: "Maroc", customsDutyPercent: 17.5, portFeesFixedUSD: 2500 } });
+    const { req, res } = mockReqRes({ user: admin, body: { country: "Maroc", customsDutyPercent: 17.5, portFeesFixed: 2500 } });
     await c.upsertCostConfig(req, res);
     expect(res.statusCode).toBe(200);
     const conf = await ImportCostConfig.findOne({ country: "Maroc" }).lean();
-    expect(conf).toMatchObject({ devise: "MAD", portFeesFixedUSD: 2500, transitFixedFeeUSD: 1500, defaultSeaFreightUSD: 12000 });
+    expect(conf).toMatchObject({ devise: "MAD", portFeesFixed: 2500, transitFixedFee: 1500, defaultSeaFreight: 12000 });
   });
 
   it("ancien barème en USD modifié en partie : les montants non saisis sont convertis, jamais relus comme des DH", async () => {
-    await ImportCostConfig.create({ ...MAROC, devise: null, transitFixedFeeUSD: 150, portFeesFixedUSD: 300 });
+    await ImportCostConfig.create({ ...MAROC, devise: null, transitFixedFee: 150, portFeesFixed: 300 });
     const admin = await createUser({ role: "admin", adminScopes: ["super_admin"] });
-    const { req, res } = mockReqRes({ user: admin, body: { country: "Maroc", vatPercent: 20, portFeesFixedUSD: 2800 } });
+    const { req, res } = mockReqRes({ user: admin, body: { country: "Maroc", vatPercent: 20, portFeesFixed: 2800 } });
     await c.upsertCostConfig(req, res);
     expect(res.statusCode).toBe(200);
     const conf = await ImportCostConfig.findOne({ country: "Maroc" }).lean();
-    expect(conf).toMatchObject({ devise: "MAD", transitFixedFeeUSD: 1500, portFeesFixedUSD: 2800 });
+    expect(conf).toMatchObject({ devise: "MAD", transitFixedFee: 1500, portFeesFixed: 2800 });
   });
 
   it("nouvelle liaison : dans la devise du barème de destination", async () => {
     await ImportCostConfig.create(MAROC);
     const admin = await createUser({ role: "admin", adminScopes: ["super_admin"] });
-    const { req, res } = mockReqRes({ user: admin, body: { sourceCountry: "Chine", destCountry: "Maroc", seaFreightUSD: 11000 } });
+    const { req, res } = mockReqRes({ user: admin, body: { sourceCountry: "Chine", destCountry: "Maroc", seaFreight: 11000 } });
     await c.createLaneRate(req, res);
     expect(res.statusCode).toBe(201);
-    expect(res.body.lane).toMatchObject({ devise: "MAD", seaFreightUSD: 11000 });
+    expect(res.body.lane).toMatchObject({ devise: "MAD", seaFreight: 11000 });
   });
 });

@@ -32,8 +32,8 @@ const MAROC = {
   maxVehicleAgeYears: 5,
   preferentialDuty: [{ label: "Accord d'association UE", origins: EU_ORIGINS, percent: 2.5 }],
   // Neutralisés pour isoler la fiscalité dans ces tests.
-  transitFixedFeeUSD: 0, redevancesFixedFeeUSD: 0, portFeesFixedUSD: 0,
-  deliveryFixedFeeUSD: 0, insurancePercent: 0, defaultSeaFreightUSD: 0,
+  transitFixedFee: 0, redevancesFixedFee: 0, portFeesFixed: 0,
+  deliveryFixedFee: 0, insurancePercent: 0, defaultSeaFreight: 0,
   ageSurchargePercent: 0,
 };
 

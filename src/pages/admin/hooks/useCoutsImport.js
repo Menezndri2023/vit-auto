@@ -60,7 +60,7 @@ export default function useCoutsImport({
   };
 
   const saveLaneRate = async () => {
-    if (!laneForm?.sourceCountry || !laneForm?.destCountry || !laneForm?.seaFreightUSD) {
+    if (!laneForm?.sourceCountry || !laneForm?.destCountry || !laneForm?.seaFreight) {
       showToast("Pays d'origine, destination et tarif de fret requis", "error"); return;
     }
     try {

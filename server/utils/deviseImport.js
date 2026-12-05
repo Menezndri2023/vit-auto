@@ -57,8 +57,24 @@ export async function deviseDuPaysConnu(pays) {
 /** Devise dans laquelle un barème ou une liaison est saisi (vide = ancien USD). */
 export const deviseBareme = (doc) => majuscule(doc?.devise) || "USD";
 
-export const CHAMPS_BAREME = ["transitFixedFeeUSD", "redevancesFixedFeeUSD", "portFeesFixedUSD", "deliveryFixedFeeUSD", "defaultSeaFreightUSD", "defaultInlandTransportUSD"];
-export const CHAMPS_LIAISON = ["seaFreightUSD", "inlandTransportUSD"];
+export const CHAMPS_BAREME = ["transitFixedFee", "redevancesFixedFee", "portFeesFixed", "deliveryFixedFee", "defaultSeaFreight", "defaultInlandTransport"];
+export const CHAMPS_LIAISON = ["seaFreight", "inlandTransport"];
+
+/**
+ * Anciens noms en …USD (renommés au lot 5b, étape 3d) reçus d'une page admin
+ * restée ouverte → noms actuels. Modifie `body` sur place ; un nom actuel déjà
+ * présent prime.
+ */
+export function nomsActuelsBareme(body) {
+  if (!body || typeof body !== "object") return body;
+  for (const c of [...CHAMPS_BAREME, ...CHAMPS_LIAISON]) {
+    const ancien = `${c}USD`;
+    if (!(ancien in body)) continue;
+    if (body[c] === undefined) body[c] = body[ancien];
+    delete body[ancien];
+  }
+  return body;
+}
 
 /**
  * Montants d'un barème ou d'une liaison ramenés dans la devise `cible`

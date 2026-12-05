@@ -930,6 +930,17 @@ async function runStartupMigrations() {
         if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — pièces concernées laissées en USD`);
       });
 
+      // Montants des barèmes d'import renommés (lot 5b, étape 3d) : ils sont
+      // dans `devise` depuis le lot 4c ; seuls les noms en …USD changent.
+      // Placée AVANT les deux migrations des barèmes du 04/12, qui lisent
+      // désormais les nouveaux noms (déjà passées en production).
+      await runOnceMigration("renommage-baremes-2026-12-05", async () => {
+        const { default: ImportCostConfig } = await import("./models/ImportCostConfig.js");
+        const { default: ShippingLaneRate } = await import("./models/ShippingLaneRate.js");
+        const { renommerChampsBaremes } = await import("./utils/renommageBaremes.js");
+        logger.info(`[Migration] barèmes d'import renommés : ${JSON.stringify(await renommerChampsBaremes(ImportCostConfig, ShippingLaneRate))}`);
+      });
+
       // Barèmes d'importation et liaisons de fret dans la devise du pays de
       // destination (exploitant, 2026-12-03 : « zéro conversion » — lot 4c) :
       // le devis est rendu dans la devise du client. Montants fixes saisis en
@@ -968,7 +979,7 @@ async function runStartupMigrations() {
         if (manquants.size) logger.warn(`[Migration] import-export : devise ou taux manquant pour ${[...manquants].join(", ")} — laissés en USD.`);
       });
 
-      // Correctif du lot 4c-1 : le champ defaultInlandTransportUSD, ajouté par
+      // Correctif du lot 4c-1 : le champ defaultInlandTransport, ajouté par
       // ce lot, manquait aux barèmes déjà en base ; la migration précédente ne
       // l'a donc pas converti et le moteur lisait 150 (dollars par défaut du
       // modèle) comme 150 DH. Valeur générique de 150 $US posée dans la devise
@@ -978,11 +989,11 @@ async function runStartupMigrations() {
         const { facteurEntre } = await import("./utils/prixAnnonce.js");
         const { arrondirLocal } = await import("./utils/montantLocal.js");
         let n = 0;
-        for (const c of await ImportCostConfig.find({ defaultInlandTransportUSD: { $exists: false } }).select("devise").lean()) {
+        for (const c of await ImportCostConfig.find({ defaultInlandTransport: { $exists: false } }).select("devise").lean()) {
           const devise = c.devise || "USD";
           const f = await facteurEntre("USD", devise).catch(() => null);
           if (f == null) continue;
-          await ImportCostConfig.updateOne({ _id: c._id, defaultInlandTransportUSD: { $exists: false } }, { $set: { defaultInlandTransportUSD: arrondirLocal(150 * f, devise) } });
+          await ImportCostConfig.updateOne({ _id: c._id, defaultInlandTransport: { $exists: false } }, { $set: { defaultInlandTransport: arrondirLocal(150 * f, devise) } });
           n += 1;
         }
         logger.info(`[Migration] import-export : transport par défaut posé sur ${n} barème(s).`);

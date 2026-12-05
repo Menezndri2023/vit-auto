@@ -3,7 +3,7 @@ import ImportExportListing from "../models/ImportExportListing.js";
 import ImportCostConfig from "../models/ImportCostConfig.js";
 import ShippingLaneRate from "../models/ShippingLaneRate.js";
 import { computeImportCostForListing } from "../services/importCostEngine.js";
-import { deviseDestination, conversionBareme, CHAMPS_BAREME, CHAMPS_LIAISON } from "../utils/deviseImport.js";
+import { deviseDestination, conversionBareme, CHAMPS_BAREME, CHAMPS_LIAISON, nomsActuelsBareme } from "../utils/deviseImport.js";
 import { TauxIndisponible } from "../utils/prixAnnonce.js";
 
 const echapper = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -77,13 +77,14 @@ export const getCostConfigs = async (req, res) => {
 };
 
 const COST_CONFIG_FIELDS = [
-  "country", "customsDutyPercent", "vatPercent", "transitFixedFeeUSD", "redevancesFixedFeeUSD",
-  "portFeesFixedUSD", "deliveryFixedFeeUSD", "insurancePercent", "defaultSeaFreightUSD",
-  "defaultInlandTransportUSD", "ageSurchargeThresholdYears", "ageSurchargePercent", "active",
+  "country", "customsDutyPercent", "vatPercent", "transitFixedFee", "redevancesFixedFee",
+  "portFeesFixed", "deliveryFixedFee", "insurancePercent", "defaultSeaFreight",
+  "defaultInlandTransport", "ageSurchargeThresholdYears", "ageSurchargePercent", "active",
 ];
 
 export const upsertCostConfig = async (req, res) => {
   try {
+    nomsActuelsBareme(req.body);
     const { country } = req.body;
     if (!country) return res.status(400).json({ message: "Pays requis." });
 
@@ -150,16 +151,17 @@ export const getLaneRates = async (req, res) => {
 
 export const createLaneRate = async (req, res) => {
   try {
-    const { sourceCountry, destCountry, seaFreightUSD } = req.body;
-    if (!sourceCountry || !destCountry || !seaFreightUSD) {
+    nomsActuelsBareme(req.body);
+    const { sourceCountry, destCountry, seaFreight } = req.body;
+    if (!sourceCountry || !destCountry || !seaFreight) {
       return res.status(400).json({ message: "Pays d'origine, pays de destination et tarif de fret requis." });
     }
     const devise = deviseSaisie(req.body.devise) || await deviseDeLiaison(destCountry);
     if (!devise) return res.status(400).json({ code: "DEVISE_REQUISE", message: "Devise du pays de destination inconnue : précisez-la (ex. MAD, XOF)." });
     const lane = await ShippingLaneRate.create({
       sourceCountry, destCountry, devise,
-      seaFreightUSD: Number(seaFreightUSD),
-      inlandTransportUSD: req.body.inlandTransportUSD != null ? Number(req.body.inlandTransportUSD) : undefined,
+      seaFreight: Number(seaFreight),
+      inlandTransport: req.body.inlandTransport != null ? Number(req.body.inlandTransport) : undefined,
       carrier: req.body.carrier || null,
       estimatedDelayDays: req.body.estimatedDelayDays ? Number(req.body.estimatedDelayDays) : null,
       updatedBy: req.user._id,
@@ -172,10 +174,11 @@ export const createLaneRate = async (req, res) => {
   }
 };
 
-const LANE_FIELDS = ["seaFreightUSD", "inlandTransportUSD", "carrier", "estimatedDelayDays", "active"];
+const LANE_FIELDS = ["seaFreight", "inlandTransport", "carrier", "estimatedDelayDays", "active"];
 
 export const updateLaneRate = async (req, res) => {
   try {
+    nomsActuelsBareme(req.body);
     const payload = {};
     for (const key of LANE_FIELDS) {
       if (req.body[key] !== undefined) payload[key] = req.body[key];

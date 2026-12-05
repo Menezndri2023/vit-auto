@@ -35,8 +35,8 @@ export default function CoutsImportSection({
     for (const c of champs) { const m = enDevise(doc[c], doc, pays); copie[c] = m ? m.n : ""; }
     return copie;
   };
-  const CHAMPS_BAREME = ["transitFixedFeeUSD", "redevancesFixedFeeUSD", "portFeesFixedUSD", "deliveryFixedFeeUSD", "defaultSeaFreightUSD", "defaultInlandTransportUSD"];
-  const CHAMPS_LIAISON = ["seaFreightUSD", "inlandTransportUSD"];
+  const CHAMPS_BAREME = ["transitFixedFee", "redevancesFixedFee", "portFeesFixed", "deliveryFixedFee", "defaultSeaFreight", "defaultInlandTransport"];
+  const CHAMPS_LIAISON = ["seaFreight", "inlandTransport"];
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -56,9 +56,9 @@ export default function CoutsImportSection({
               // Montants laissés vides : saisis dans la devise du pays ; ceux
               // qui restent vides prennent les valeurs génériques du serveur,
               // converties dans cette devise.
-              country: "", customsDutyPercent: 20, vatPercent: 18, transitFixedFeeUSD: "",
-              redevancesFixedFeeUSD: "", portFeesFixedUSD: "", deliveryFixedFeeUSD: "",
-              insurancePercent: 1, defaultSeaFreightUSD: "", defaultInlandTransportUSD: "",
+              country: "", customsDutyPercent: 20, vatPercent: 18, transitFixedFee: "",
+              redevancesFixedFee: "", portFeesFixed: "", deliveryFixedFee: "",
+              insurancePercent: 1, defaultSeaFreight: "", defaultInlandTransport: "",
               ageSurchargeThresholdYears: 8, ageSurchargePercent: 0, active: true,
             })}>+ Nouveau barème</button>
         </div>
@@ -78,12 +78,12 @@ export default function CoutsImportSection({
                     <td style={{ fontWeight: 700 }}>{c.country}</td>
                     <td>{c.customsDutyPercent}%</td>
                     <td>{c.vatPercent}%</td>
-                    <td>{montant(c.transitFixedFeeUSD, c, c.country)}</td>
-                    <td>{montant(c.redevancesFixedFeeUSD, c, c.country)}</td>
-                    <td>{montant(c.portFeesFixedUSD, c, c.country)}</td>
-                    <td>{montant(c.deliveryFixedFeeUSD, c, c.country)}</td>
+                    <td>{montant(c.transitFixedFee, c, c.country)}</td>
+                    <td>{montant(c.redevancesFixedFee, c, c.country)}</td>
+                    <td>{montant(c.portFeesFixed, c, c.country)}</td>
+                    <td>{montant(c.deliveryFixedFee, c, c.country)}</td>
                     <td>{c.insurancePercent}%</td>
-                    <td>{montant(c.defaultSeaFreightUSD, c, c.country)}</td>
+                    <td>{montant(c.defaultSeaFreight, c, c.country)}</td>
                     <td><Badge label={c.active ? "Actif" : "Inactif"} color={c.active ? "#10b981" : "#94a3b8"} bg={c.active ? "#ecfdf5" : "#f1f5f9"} /></td>
                     <td>
                       <div className={styles.actionBtns}>
@@ -104,7 +104,7 @@ export default function CoutsImportSection({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <h3 className={styles.chartTitle} style={{ margin: 0 }}><Ship size={16} aria-hidden="true" /> Liaisons de fret (origine → destination)</h3>
           <button className={styles.btnApprove} style={{ fontSize: ".8rem" }}
-            onClick={() => setLaneForm({ sourceCountry: "", destCountry: "", seaFreightUSD: "", inlandTransportUSD: "", carrier: "", estimatedDelayDays: "" })}>
+            onClick={() => setLaneForm({ sourceCountry: "", destCountry: "", seaFreight: "", inlandTransport: "", carrier: "", estimatedDelayDays: "" })}>
             + Nouvelle liaison</button>
         </div>
         {laneRates.length === 0 ? (
@@ -120,8 +120,8 @@ export default function CoutsImportSection({
                   <tr key={l._id} className={styles.tr}>
                     <td>{l.sourceCountry}</td>
                     <td>{l.destCountry}</td>
-                    <td>{montant(l.seaFreightUSD, l, l.destCountry)}</td>
-                    <td>{montant(l.inlandTransportUSD, l, l.destCountry)}</td>
+                    <td>{montant(l.seaFreight, l, l.destCountry)}</td>
+                    <td>{montant(l.inlandTransport, l, l.destCountry)}</td>
                     <td>{l.carrier || "—"}</td>
                     <td>{l.estimatedDelayDays ? `${l.estimatedDelayDays} j` : "—"}</td>
                     <td><Badge label={l.active ? "Actif" : "Inactif"} color={l.active ? "#10b981" : "#94a3b8"} bg={l.active ? "#ecfdf5" : "#f1f5f9"} /></td>
