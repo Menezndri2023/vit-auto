@@ -2,8 +2,8 @@
 // 2026-12-03 : « zéro conversion » — lot 4a).
 //
 // - `SparePart.prixDevise` dit dans quelle devise sont enregistrés le prix,
-//   les frais d'importation (`importInfo.feesUSD`) et les conditions de
-//   livraison (`shipping.forfaitUSD`, `shipping.freeAboveUSD` et ceux de
+//   les frais d'importation (`importInfo.fees`) et les conditions de
+//   livraison (`shipping.forfait`, `shipping.freeAbove` et ceux de
 //   chaque zone). Les noms en …USD sont historiques (renommés au lot 5).
 //   Vide = pièce d'avant la conversion : montants en USD.
 // - Saisie : les montants envoyés sont lus dans `body.prixDevise` si la requête
@@ -31,10 +31,10 @@ export function transformerMontantsPiece(o, f) {
   const g = (m) => (vide(m) || !Number.isFinite(Number(m)) ? m : f(Number(m)));
   if ("price" in c) c.price = g(c.price);
   if ("priceEntered" in c) c.priceEntered = g(c.priceEntered);
-  if (c.importInfo && typeof c.importInfo === "object") c.importInfo = { ...c.importInfo, feesUSD: g(c.importInfo.feesUSD) };
+  if (c.importInfo && typeof c.importInfo === "object") c.importInfo = { ...c.importInfo, fees: g(c.importInfo.fees) };
   if (c.shipping && typeof c.shipping === "object") {
-    c.shipping = { ...c.shipping, forfaitUSD: g(c.shipping.forfaitUSD), freeAboveUSD: g(c.shipping.freeAboveUSD) };
-    if (Array.isArray(c.shipping.zones)) c.shipping.zones = c.shipping.zones.map((z) => ({ ...z, forfaitUSD: g(z.forfaitUSD), freeAboveUSD: g(z.freeAboveUSD) }));
+    c.shipping = { ...c.shipping, forfait: g(c.shipping.forfait), freeAbove: g(c.shipping.freeAbove) };
+    if (Array.isArray(c.shipping.zones)) c.shipping.zones = c.shipping.zones.map((z) => ({ ...z, forfait: g(z.forfait), freeAbove: g(z.freeAbove) }));
   }
   return c;
 }
@@ -86,10 +86,10 @@ export async function conversionPiece(p, cible) {
   const conv = await montantsPieceVers(champs, devisePiece(p), d);
   const set = { prixDevise: d, currency: d, priceEntryCurrency: d, price: exact ? arrondirLocal(Number(p.priceEntered), d) : conv.price };
   set.priceEntered = set.price;
-  if (p.importInfo) set["importInfo.feesUSD"] = conv.importInfo.feesUSD;
+  if (p.importInfo) set["importInfo.fees"] = conv.importInfo.fees;
   if (p.shipping) {
-    set["shipping.forfaitUSD"] = conv.shipping.forfaitUSD;
-    set["shipping.freeAboveUSD"] = conv.shipping.freeAboveUSD;
+    set["shipping.forfait"] = conv.shipping.forfait;
+    set["shipping.freeAbove"] = conv.shipping.freeAbove;
     if (Array.isArray(p.shipping.zones)) set["shipping.zones"] = conv.shipping.zones;
   }
   return set;

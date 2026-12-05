@@ -73,9 +73,9 @@ titre("Pièces — alerte de stock bas, frais de port par zone");
       price: 60, priceEntered: 60, priceEntryCurrency: "USD",
       stock: 4, seuilStockBas: 3, minOrderQty: 1,
       shipping: {
-        mode: "forfait", forfaitUSD: 20, deliveryDaysMin: 1, deliveryDaysMax: 5,
+        mode: "forfait", forfait: 20, deliveryDaysMin: 1, deliveryDaysMax: 5,
         countries: ["MA", "CI"],
-        zones: [{ countries: ["CI"], forfaitUSD: 5, freeAboveUSD: 200, deliveryDaysMin: 1, deliveryDaysMax: 2 }],
+        zones: [{ countries: ["CI"], forfait: 5, freeAbove: 200, deliveryDaysMin: 1, deliveryDaysMax: 2 }],
       },
       images: [PNG], thumbnail: PNG, ville: "Casablanca", adresse: "Zone industrielle",
     },

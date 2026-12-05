@@ -19,7 +19,7 @@ const minimalPart = (extra = {}) => ({
   category: "FREINAGE", title: "Plaquettes avant Bosch", brand: "Bosch", reference: "0986424797",
   condition: "neuf", compatibility: [{ marque: "Volkswagen", modele: "Golf", anneeDebut: 2004, anneeFin: 2012 }],
   price: 40, currency: "MAD", priceEntered: 400, priceEntryCurrency: "MAD",
-  stock: 5, shipping: { mode: "forfait", forfaitUSD: 5, freeAboveUSD: 200, deliveryDaysMin: 1, deliveryDaysMax: 3 },
+  stock: 5, shipping: { mode: "forfait", forfait: 5, freeAbove: 200, deliveryDaysMin: 1, deliveryDaysMax: 3 },
   ville: "Casablanca", images: [IMG], ...extra,
 });
 const partenaire = (extra = {}) => createUser({ role: "partenaire", isFounder: true, partnerActivity: "pieces", country: "MA", ...extra });
@@ -54,7 +54,7 @@ describe("Pièces détachées — publication", () => {
     let m = mockReqRes({ user: c, body: minimalPart() }); await createPart(m.req, m.res); expect(m.res.statusCode).toBe(403);
     const owner = await partenaire();
     m = mockReqRes({ user: owner, body: minimalPart({ category: "LICORNE" }) }); await createPart(m.req, m.res); expect(m.res.statusCode).toBe(400);
-    m = mockReqRes({ user: owner, body: minimalPart({ saleMode: "import", importInfo: { leadTimeDays: 21, feesUSD: 30 } }) }); await createPart(m.req, m.res); expect(m.res.statusCode).toBe(400);
+    m = mockReqRes({ user: owner, body: minimalPart({ saleMode: "import", importInfo: { leadTimeDays: 21, fees: 30 } }) }); await createPart(m.req, m.res); expect(m.res.statusCode).toBe(400);
     m = mockReqRes({ user: owner, body: minimalPart({ images: [] }) }); await createPart(m.req, m.res); expect(m.res.statusCode).toBe(400);
   });
 
@@ -103,7 +103,7 @@ describe("Pièces détachées — publication", () => {
 
 describe("Pièces détachées — livraison et devis", () => {
   it("forfait, offerte au-delà d'un montant, gratuite, ou selon la distance (position requise)", async () => {
-    const forfait = { price: 40, shipping: { mode: "forfait", forfaitUSD: 5, freeAboveUSD: 200 } };
+    const forfait = { price: 40, shipping: { mode: "forfait", forfait: 5, freeAbove: 200 } };
     expect((await calculerLivraisonPiece(forfait, { quantity: 1 })).feeUSD).toBe(5);
     expect((await calculerLivraisonPiece(forfait, { quantity: 5 })).feeUSD).toBe(0);
     expect((await calculerLivraisonPiece({ price: 40, shipping: { mode: "gratuit" } })).feeUSD).toBe(0);
@@ -121,7 +121,7 @@ describe("Pièces détachées — livraison et devis", () => {
 
   it("le devis public additionne pièce × quantité, frais d'importation et livraison, et calcule l'acompte", async () => {
     const owner = await partenaire();
-    const part = await publier(owner, { saleMode: "import", importInfo: { originCountry: "DE", leadTimeDays: 21, feesUSD: 30, customsIncluded: true, depositPercent: 50 } });
+    const part = await publier(owner, { saleMode: "import", importInfo: { originCountry: "DE", leadTimeDays: 21, fees: 30, customsIncluded: true, depositPercent: 50 } });
     const { req, res } = mockReqRes({ params: { id: part._id.toString() }, query: { quantity: "2" } });
     await quoteShipping(req, res);
     expect(res.statusCode).toBe(200);
@@ -186,7 +186,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
 
   it("importation : frais d'importation et acompte portés par la commande, taux pièces 5 %, export compris", async () => {
     const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", certificationBadge: "verifie" });
-    const part = await publier(owner, { saleMode: "import", stock: null, importInfo: { originCountry: "DE", leadTimeDays: 21, feesUSD: 30, customsIncluded: true, depositPercent: 50 } });
+    const part = await publier(owner, { saleMode: "import", stock: null, importInfo: { originCountry: "DE", leadTimeDays: 21, fees: 30, customsIncluded: true, depositPercent: 50 } });
     const c = await client();
     const { req, res } = commande(c, part);
     await createBooking(req, res);
@@ -218,7 +218,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
     // Grille officielle du 2026-10-30 : 5 % en local comme à l'export. Une pièce
     // EN STOCK expédiée à l'étranger est une exportation, pas une vente locale.
     const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", certificationBadge: "verifie" });
-    const part = await publier(owner, { shipping: { mode: "forfait", forfaitUSD: 5, freeAboveUSD: 200, deliveryDaysMin: 1, deliveryDaysMax: 3, countries: ["SN"] } });
+    const part = await publier(owner, { shipping: { mode: "forfait", forfait: 5, freeAbove: 200, deliveryDaysMin: 1, deliveryDaysMax: 3, countries: ["SN"] } });
     const c = await client();
     const { req, res } = commande(c, part, { piece: { quantity: 2, delivery: { address: "Rue 10", ville: "Dakar", country: "SN" } } });
     await createBooking(req, res);
@@ -343,14 +343,14 @@ describe("Pièces détachées — import CSV en masse", () => {
     expect(alt.importInfo.originCountry).toBe("FR");
     // Lot 4a : enregistré en DH, tel que saisi (plus de conversion en USD).
     expect(alt).toMatchObject({ price: 1600, prixDevise: "MAD", currency: "MAD" });
-    expect(alt.importInfo.feesUSD).toBe(250);
+    expect(alt.importInfo.fees).toBe(250);
     expect(alt.condition).toBe("reconditionne");
     expect(alt.shipping.mode).toBe("gratuit");
     const plaq = parts.find((p) => p.title === "Plaquettes avant");
     expect(plaq.compatibility).toHaveLength(2);
     expect(plaq.compatibility[0]).toMatchObject({ marque: "Volkswagen", modele: "Golf", anneeDebut: 2004, anneeFin: 2012 });
     expect(plaq.stock).toBe(10);
-    expect(plaq.shipping.forfaitUSD).toBe(40);
+    expect(plaq.shipping.forfait).toBe(40);
   });
 
   it("un partenaire d'un autre secteur est refusé", async () => {
@@ -503,7 +503,7 @@ describe("Pièces détachées — import du catalogue", () => {
 describe("Pièces détachées — frais de port par zone", () => {
   const avecZones = (zones) => ({
     shipping: {
-      mode: "forfait", forfaitUSD: 40, freeAboveUSD: null,
+      mode: "forfait", forfait: 40, freeAbove: null,
       deliveryDaysMin: 1, deliveryDaysMax: 5,
       countries: ["MA", "SN", "CI"], zones,
     },
@@ -513,10 +513,10 @@ describe("Pièces détachées — frais de port par zone", () => {
     const part = {
       price: 100,
       shipping: {
-        mode: "forfait", forfaitUSD: 40,
+        mode: "forfait", forfait: 40,
         zones: [
-          { countries: ["MA"], forfaitUSD: 5,  freeAboveUSD: null },
-          { countries: ["SN", "CI"], forfaitUSD: 60, freeAboveUSD: 500 },
+          { countries: ["MA"], forfait: 5,  freeAbove: null },
+          { countries: ["SN", "CI"], forfait: 60, freeAbove: 500 },
         ],
       },
     };
@@ -531,8 +531,8 @@ describe("Pièces détachées — frais de port par zone", () => {
     const part = {
       price: 100,
       shipping: {
-        mode: "forfait", forfaitUSD: 40, freeAboveUSD: 50,
-        zones: [{ countries: ["CI"], forfaitUSD: 60, freeAboveUSD: 500 }],
+        mode: "forfait", forfait: 40, freeAbove: 50,
+        zones: [{ countries: ["CI"], forfait: 60, freeAbove: 500 }],
       },
     };
     // 3 × 100 = 300 : au-dessus du seuil GÉNÉRAL (50) mais sous celui de la
@@ -548,8 +548,8 @@ describe("Pièces détachées — frais de port par zone", () => {
     const { req, res } = mockReqRes({
       user: owner, params: { id: piece._id.toString() },
       body: { images: [IMG], ...avecZones([
-        { countries: ["MA", "SN"], forfaitUSD: 10 },
-        { countries: ["SN"],       forfaitUSD: 90 },
+        { countries: ["MA", "SN"], forfait: 10 },
+        { countries: ["SN"],       forfait: 90 },
       ]) },
     });
     await updatePart(req, res);
@@ -562,7 +562,7 @@ describe("Pièces détachées — frais de port par zone", () => {
     const piece = await publier(owner);
     const { req, res } = mockReqRes({
       user: owner, params: { id: piece._id.toString() },
-      body: { images: [IMG], ...avecZones([{ countries: [], forfaitUSD: 10 }]) },
+      body: { images: [IMG], ...avecZones([{ countries: [], forfait: 10 }]) },
     });
     await updatePart(req, res);
     expect(res.statusCode).toBe(400);
@@ -576,15 +576,15 @@ describe("Pièces détachées — frais de port par zone", () => {
     const { req, res } = mockReqRes({
       user: owner, params: { id: piece._id.toString() },
       body: { images: [IMG], ...avecZones([
-        { countries: ["MA"], forfaitUSD: 5, deliveryDaysMin: 1, deliveryDaysMax: 2 },
-        { countries: ["SN", "CI"], forfaitUSD: 60, freeAboveUSD: 500 },
+        { countries: ["MA"], forfait: 5, deliveryDaysMin: 1, deliveryDaysMax: 2 },
+        { countries: ["SN", "CI"], forfait: 60, freeAbove: 500 },
       ]) },
     });
     await updatePart(req, res);
     expect(res.statusCode).toBe(200);
     const apres = await SparePart.findById(piece._id).lean();
     expect(apres.shipping.zones).toHaveLength(2);
-    expect(apres.shipping.zones[0].forfaitUSD).toBe(5);
+    expect(apres.shipping.zones[0].forfait).toBe(5);
     expect(apres.shipping.zones[1].countries).toEqual(["SN", "CI"]);
   });
 });

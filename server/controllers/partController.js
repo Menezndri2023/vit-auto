@@ -105,10 +105,11 @@ async function normaliserChamps(body, { partial = false } = {}) {
     const origin = ii.originCountry ? String(ii.originCountry).toUpperCase() : null;
     if (origin && !(await isValidCountryCode(origin))) return { error: "Pays d'origine invalide." };
     const leadTimeDays = num(ii.leadTimeDays, { min: 1, max: 120 });
-    const feesUSD = num(ii.feesUSD, { min: 0, def: 0 });
+    // Anciens noms (…USD) encore acceptés d'une page restée ouverte (lot 5b, 3a).
+    const fees = num(ii.fees ?? ii.feesUSD, { min: 0, def: 0 });
     const depositPercent = num(ii.depositPercent, { min: 0, max: 100, def: 50 });
-    if (leadTimeDays === undefined || feesUSD === undefined || depositPercent === undefined) return { error: "Informations d'importation invalides." };
-    data.importInfo = { originCountry: origin, leadTimeDays, feesUSD, customsIncluded: ii.customsIncluded !== false, depositPercent };
+    if (leadTimeDays === undefined || fees === undefined || depositPercent === undefined) return { error: "Informations d'importation invalides." };
+    data.importInfo = { originCountry: origin, leadTimeDays, fees, customsIncluded: ii.customsIncluded !== false, depositPercent };
   }
 
   if (has("price") || !partial) {
@@ -148,11 +149,11 @@ async function normaliserChamps(body, { partial = false } = {}) {
     const sh = body.shipping || {};
     const mode = sh.mode || "forfait";
     if (!PART_SHIPPING_MODES.includes(mode)) return { error: "Mode de livraison invalide." };
-    const forfaitUSD = num(sh.forfaitUSD, { min: 0, def: 0 });
-    const freeAboveUSD = num(sh.freeAboveUSD, { min: 0, def: null });
+    const forfait = num(sh.forfait ?? sh.forfaitUSD, { min: 0, def: 0 });
+    const freeAbove = num(sh.freeAbove ?? sh.freeAboveUSD, { min: 0, def: null });
     const dMin = num(sh.deliveryDaysMin, { min: 0, max: 120, def: 1 });
     const dMax = num(sh.deliveryDaysMax, { min: 0, max: 120, def: 5 });
-    if ([forfaitUSD, freeAboveUSD, dMin, dMax].includes(undefined)) return { error: "Conditions de livraison invalides." };
+    if ([forfait, freeAbove, dMin, dMax].includes(undefined)) return { error: "Conditions de livraison invalides." };
     const countries = Array.isArray(sh.countries) ? sh.countries.map((c) => String(c).toUpperCase()).filter(Boolean).slice(0, 30) : [];
     for (const c of countries) if (!(await isValidCountryCode(c))) return { error: `Pays de livraison invalide : ${c}.` };
     // ── Zones tarifaires (outil de palier `fraisPortParZone`) ────────────
@@ -171,19 +172,19 @@ async function normaliserChamps(body, { partial = false } = {}) {
           if (vus.has(c)) return { error: `Le pays ${c} figure dans deux zones de livraison — un pays ne peut appartenir qu'à une seule.` };
           vus.add(c);
         }
-        const zf = num(z.forfaitUSD, { min: 0, def: 0 });
-        const za = num(z.freeAboveUSD, { min: 0, def: null });
+        const zf = num(z.forfait ?? z.forfaitUSD, { min: 0, def: 0 });
+        const za = num(z.freeAbove ?? z.freeAboveUSD, { min: 0, def: null });
         const zMin = num(z.deliveryDaysMin, { min: 0, max: 120, def: null });
         const zMax = num(z.deliveryDaysMax, { min: 0, max: 120, def: null });
         if ([zf, za, zMin, zMax].includes(undefined)) return { error: "Conditions d'une zone de livraison invalides." };
         zones.push({
-          countries: pays, forfaitUSD: zf, freeAboveUSD: za,
+          countries: pays, forfait: zf, freeAbove: za,
           deliveryDaysMin: zMin,
           deliveryDaysMax: zMin != null && zMax != null ? Math.max(zMin, zMax) : zMax,
         });
       }
     }
-    data.shipping = { mode, forfaitUSD, freeAboveUSD, deliveryDaysMin: dMin, deliveryDaysMax: Math.max(dMin, dMax), countries, zones };
+    data.shipping = { mode, forfait, freeAbove, deliveryDaysMin: dMin, deliveryDaysMax: Math.max(dMin, dMax), countries, zones };
   }
 
   for (const k of ["ville", "adresse"]) if (has(k)) data[k] = String(body[k] || "").trim().slice(0, 160);
@@ -718,11 +719,11 @@ export const importParts = async (req, res) => {
         category, title: val("title"), description: val("description"), brand: val("brand"), reference: val("reference"), condition,
         compatibility: parseCompatibilite(val("compatibility")), compatibilityText: null,
         saleMode: mode,
-        importInfo: mode === "import" ? { originCountry: val("originCountry"), leadTimeDays: val("leadTimeDays") || 21, feesUSD: val("importFees") || 0, customsIncluded: true, depositPercent: val("depositPercent") ?? 50 } : undefined,
+        importInfo: mode === "import" ? { originCountry: val("originCountry"), leadTimeDays: val("leadTimeDays") || 21, fees: val("importFees") || 0, customsIncluded: true, depositPercent: val("depositPercent") ?? 50 } : undefined,
         price: val("price"),
         stock: val("stock"), minOrderQty: val("minOrderQty") || 1, weightKg: val("weightKg"),
       seuilStockBas: seuilAutorise ? val("seuilStockBas") : undefined,
-        shipping: { mode: shippingMode, forfaitUSD: val("forfait") || 0, freeAboveUSD: val("freeAbove") || null, deliveryDaysMin: val("deliveryDaysMin") || 1, deliveryDaysMax: val("deliveryDaysMax") || 5, countries: [] },
+        shipping: { mode: shippingMode, forfait: val("forfait") || 0, freeAbove: val("freeAbove") || null, deliveryDaysMin: val("deliveryDaysMin") || 1, deliveryDaysMax: val("deliveryDaysMax") || 5, countries: [] },
         ville: val("ville") || business?.ville || "",
       };
       const { error, data: champs } = await normaliserChamps(body);

@@ -173,10 +173,10 @@ async function semer(uri) {
     { category: "FREINAGE", title: "Plaquettes de frein avant Bosch — Golf 5/6", brand: "Bosch", reference: "0986424797", condition: "neuf",
       compatibility: [{ marque: "Volkswagen", modele: "Golf", anneeDebut: 2004, anneeFin: 2012 }], saleMode: "direct",
       price: 38, currency: "MAD", priceEntered: 380, priceEntryCurrency: "MAD", stock: 12,
-      shipping: { mode: "forfait", forfaitUSD: 4, freeAboveUSD: 150, deliveryDaysMin: 1, deliveryDaysMax: 3 } },
+      shipping: { mode: "forfait", forfait: 4, freeAbove: 150, deliveryDaysMin: 1, deliveryDaysMax: 3 } },
     { category: "ELECTRIQUE", title: "Alternateur Valeo 150 A — Dacia Duster", brand: "Valeo", reference: "439731", condition: "reconditionne",
       compatibility: [{ marque: "Dacia", modele: "Duster", anneeDebut: 2010, anneeFin: 2018 }], saleMode: "import",
-      importInfo: { originCountry: "FR", leadTimeDays: 15, feesUSD: 25, customsIncluded: true, depositPercent: 50 },
+      importInfo: { originCountry: "FR", leadTimeDays: 15, fees: 25, customsIncluded: true, depositPercent: 50 },
       price: 160, currency: "MAD", priceEntered: 1600, priceEntryCurrency: "MAD", stock: null,
       shipping: { mode: "gratuit", deliveryDaysMin: 2, deliveryDaysMax: 5 } },
   ].entries()) {

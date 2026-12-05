@@ -45,8 +45,8 @@ async function calculer(part, { quantity = 1, clientLat = null, clientLng = null
     // corresponde, on retombe exactement sur le comportement d'avant : le
     // palier gratuit ne perd rien.
     const zone = zoneDeLivraison(part, destCountry);
-    const forfait = Number(zone ? zone.forfaitUSD : part.shipping?.forfaitUSD) || 0;
-    const seuil = zone ? zone.freeAboveUSD : part.shipping?.freeAboveUSD;
+    const forfait = Number(zone ? zone.forfait : part.shipping?.forfait) || 0;
+    const seuil = zone ? zone.freeAbove : part.shipping?.freeAbove;
     const suffixe = zone ? ` (zone ${(zone.countries || []).join(", ")})` : "";
     if (seuil != null && seuil >= 0 && sousTotal >= seuil) {
       return { feeUSD: 0, mode, zone: zone || null, detail: `Livraison offerte (montant de commande atteint)${suffixe}` };
@@ -80,5 +80,5 @@ async function calculer(part, { quantity = 1, clientLat = null, clientLng = null
 // d'unités — le partenaire les fixe à la publication.
 export function fraisImportationPiece(part) {
   if (part.saleMode !== "import") return 0;
-  return Math.max(0, Number(part.importInfo?.feesUSD) || 0);
+  return Math.max(0, Number(part.importInfo?.fees) || 0);
 }

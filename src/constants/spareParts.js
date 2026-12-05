@@ -46,8 +46,8 @@ export const PART_SALE_MODE_LABELS = { direct: "Vente directe (en stock)", impor
 
 // Frais de livraison fixés par le partenaire sur l'annonce :
 //  - gratuit  : livraison offerte ;
-//  - forfait  : montant fixe (shipping.forfaitUSD), éventuellement offert
-//               au-delà d'un montant de commande (shipping.freeAboveUSD) ;
+//  - forfait  : montant fixe (shipping.forfait), éventuellement offert
+//               au-delà d'un montant de commande (shipping.freeAbove) ;
 //  - distance : barème pays au kilomètre (voir services/deliveryFee.js),
 //               calculé depuis les coordonnées de l'annonce et celles du client.
 export const PART_SHIPPING_MODES = ["gratuit", "forfait", "distance"];

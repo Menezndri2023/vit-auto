@@ -17,7 +17,7 @@ const IMG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCA
 const piece = () => ({
   category: "FREINAGE", title: "Plaquettes avant Bosch", condition: "neuf",
   price: 40, currency: "USD", priceEntered: 40, priceEntryCurrency: "USD", stock: 2,
-  shipping: { mode: "forfait", forfaitUSD: 5, deliveryDaysMin: 1, deliveryDaysMax: 3 },
+  shipping: { mode: "forfait", forfait: 5, deliveryDaysMin: 1, deliveryDaysMax: 3 },
   ville: "Abidjan", images: [IMG],
 });
 const check = (checks, id) => checks.find((c) => c.id === id);

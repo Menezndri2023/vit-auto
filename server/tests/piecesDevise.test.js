@@ -48,18 +48,18 @@ describe("saisie d'une pièce dans la devise de son pays", () => {
   it("formulaire à jour : montants tapés en DH enregistrés tels quels", async () => {
     const p = await publier(await partenaire(), piece({
       prixDevise: "MAD", price: 380,
-      saleMode: "import", importInfo: { originCountry: "FR", leadTimeDays: 15, feesUSD: 250, depositPercent: 50 },
-      shipping: { mode: "forfait", forfaitUSD: 40, freeAboveUSD: 1500, deliveryDaysMin: 1, deliveryDaysMax: 3 },
+      saleMode: "import", importInfo: { originCountry: "FR", leadTimeDays: 15, fees: 250, depositPercent: 50 },
+      shipping: { mode: "forfait", forfait: 40, freeAbove: 1500, deliveryDaysMin: 1, deliveryDaysMax: 3 },
     }));
     expect(p).toMatchObject({ prixDevise: "MAD", currency: "MAD", price: 380, priceEntered: 380, priceEntryCurrency: "MAD" });
-    expect(p.importInfo.feesUSD).toBe(250);
-    expect(p.shipping).toMatchObject({ forfaitUSD: 40, freeAboveUSD: 1500 });
+    expect(p.importInfo.fees).toBe(250);
+    expect(p.shipping).toMatchObject({ forfait: 40, freeAbove: 1500 });
   });
 
   it("ancien format (montants en USD sans devise) : converti une fois en DH, arrondi au dirham", async () => {
-    const p = await publier(await partenaire(), piece({ price: 38.07, shipping: { mode: "forfait", forfaitUSD: 4, freeAboveUSD: null } }));
+    const p = await publier(await partenaire(), piece({ price: 38.07, shipping: { mode: "forfait", forfait: 4, freeAbove: null } }));
     expect(p).toMatchObject({ prixDevise: "MAD", price: 381 });
-    expect(p.shipping.forfaitUSD).toBe(40);
+    expect(p.shipping.forfait).toBe(40);
   });
 
   it("ancien format avec le montant exact tapé en DH : ce montant fait foi", async () => {
@@ -76,15 +76,15 @@ describe("saisie d'une pièce dans la devise de son pays", () => {
     const owner = await partenaire();
     const ancienne = await SparePart.create({
       owner: owner._id, category: "FREINAGE", title: "Disques", price: 60, country: "MA", status: "approved", images: [IMG],
-      shipping: { mode: "forfait", forfaitUSD: 5, freeAboveUSD: 100, zones: [{ countries: ["FR"], forfaitUSD: 20, freeAboveUSD: null }] },
+      shipping: { mode: "forfait", forfait: 5, freeAbove: 100, zones: [{ countries: ["FR"], forfait: 20, freeAbove: null }] },
     });
     const { req, res } = mockReqRes({ user: owner, params: { id: String(ancienne._id) }, body: { prixDevise: "MAD", price: 650 } });
     await updatePart(req, res);
     expect(res.statusCode).toBe(200);
     const p = await SparePart.findById(ancienne._id).lean();
     expect(p).toMatchObject({ prixDevise: "MAD", price: 650 });
-    expect(p.shipping).toMatchObject({ forfaitUSD: 50, freeAboveUSD: 1000 });
-    expect(p.shipping.zones[0].forfaitUSD).toBe(200);
+    expect(p.shipping).toMatchObject({ forfait: 50, freeAbove: 1000 });
+    expect(p.shipping.zones[0].forfait).toBe(200);
   });
 
   it("import de catalogue sans colonne devise : montants lus dans la devise du pays", async () => {
@@ -96,13 +96,13 @@ describe("saisie d'une pièce dans la devise de son pays", () => {
     expect(res.body.crees).toBe(1);
     const p = await SparePart.findOne({ owner: owner._id }).lean();
     expect(p).toMatchObject({ prixDevise: "MAD", price: 400 });
-    expect(p.shipping.forfaitUSD).toBe(40);
+    expect(p.shipping.forfait).toBe(40);
   });
 });
 
 describe("commande d'une pièce dans sa devise", () => {
   const pieceDH = async () => publier(await partenaire(), piece({
-    prixDevise: "MAD", price: 380, shipping: { mode: "forfait", forfaitUSD: 40, freeAboveUSD: 1500, deliveryDaysMin: 1, deliveryDaysMax: 3 },
+    prixDevise: "MAD", price: 380, shipping: { mode: "forfait", forfait: 40, freeAbove: 1500, deliveryDaysMin: 1, deliveryDaysMax: 3 },
   }));
 
   it("livraison : forfait en DH, offerte au-delà du seuil en DH", async () => {
@@ -140,9 +140,9 @@ describe("migration des anciennes pièces", () => {
   it("montant exact saisi repris ; frais et livraison convertis ; déjà à jour = rien", async () => {
     const set = await conversionPiece({
       price: 38.07, priceEntered: 380, priceEntryCurrency: "MAD",
-      importInfo: { feesUSD: 25 }, shipping: { forfaitUSD: 4.5, freeAboveUSD: null, zones: [] },
+      importInfo: { fees: 25 }, shipping: { forfait: 4.5, freeAbove: null, zones: [] },
     }, "MAD");
-    expect(set).toMatchObject({ prixDevise: "MAD", price: 380, priceEntered: 380, "importInfo.feesUSD": 250, "shipping.forfaitUSD": 45, "shipping.freeAboveUSD": null });
+    expect(set).toMatchObject({ prixDevise: "MAD", price: 380, priceEntered: 380, "importInfo.fees": 250, "shipping.forfait": 45, "shipping.freeAbove": null });
     expect(await conversionPiece({ prixDevise: "MAD", price: 380 }, "MAD")).toBeNull();
   });
 });

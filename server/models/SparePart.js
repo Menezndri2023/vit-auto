@@ -48,7 +48,7 @@ const sparePartSchema = new mongoose.Schema({
   importInfo: {
     originCountry:   { type: String, uppercase: true, trim: true, default: null },
     leadTimeDays:    { type: Number, min: 1, max: 120, default: null },
-    feesUSD:         { type: Number, min: 0, default: 0 },
+    fees:         { type: Number, min: 0, default: 0 },
     customsIncluded: { type: Boolean, default: true },
     // Acompte exigé à la confirmation d'une importation (% du prix pièce +
     // frais) — 0 = aucun acompte.
@@ -57,7 +57,7 @@ const sparePartSchema = new mongoose.Schema({
 
   // ── Prix ──
   // Lot 4a (2026-12-03, « zéro conversion ») : `prixDevise` = devise dans
-  // laquelle sont enregistrés le prix, `importInfo.feesUSD` et les montants de
+  // laquelle sont enregistrés le prix, `importInfo.fees` et les montants de
   // `shipping` (noms en …USD historiques) — celle du pays de la pièce. Vide =
   // ancienne pièce, montants en USD (voir utils/prixPiece.js).
   prixDevise:         { type: String, uppercase: true, trim: true, default: null },
@@ -87,8 +87,8 @@ const sparePartSchema = new mongoose.Schema({
   // ── Livraison (toujours livrée — jamais de retrait) ───────
   shipping: {
     mode:            { type: String, enum: PART_SHIPPING_MODES, default: "forfait" },
-    forfaitUSD:      { type: Number, min: 0, default: 0 },
-    freeAboveUSD:    { type: Number, min: 0, default: null },
+    forfait:      { type: Number, min: 0, default: 0 },
+    freeAbove:    { type: Number, min: 0, default: null },
     deliveryDaysMin: { type: Number, min: 0, default: 1 },
     deliveryDaysMax: { type: Number, min: 0, default: 5 },
     // Pays desservis (ISO-2) ; vide = uniquement le pays de l'annonce.
@@ -107,8 +107,8 @@ const sparePartSchema = new mongoose.Schema({
       type: [{
         _id:             false,
         countries:       { type: [String], default: [] },
-        forfaitUSD:      { type: Number, min: 0, default: 0 },
-        freeAboveUSD:    { type: Number, min: 0, default: null },
+        forfait:      { type: Number, min: 0, default: 0 },
+        freeAbove:    { type: Number, min: 0, default: null },
         deliveryDaysMin: { type: Number, min: 0, default: null },
         deliveryDaysMax: { type: Number, min: 0, default: null },
       }],

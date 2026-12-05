@@ -158,7 +158,7 @@ const PartSubmit = () => {
         compatibilityText: compatibilityText.trim(),
         saleMode,
         importInfo: saleMode === "import"
-          ? { originCountry, leadTimeDays: Number(leadTimeDays) || 21, feesUSD: importFeesNum ?? 0, customsIncluded, depositPercent: Number(depositPercent) || 0 }
+          ? { originCountry, leadTimeDays: Number(leadTimeDays) || 21, fees: importFeesNum ?? 0, customsIncluded, depositPercent: Number(depositPercent) || 0 }
           : undefined,
         price: priceNum,
         prixDevise: priceCurrency,
@@ -169,7 +169,7 @@ const PartSubmit = () => {
         minOrderQty: Number(minOrderQty) || 1,
         weightKg: weightKg === "" ? null : Number(weightKg),
         shipping: {
-          mode: shippingMode, forfaitUSD: forfaitNum ?? 0, freeAboveUSD: freeAboveNum,
+          mode: shippingMode, forfait: forfaitNum ?? 0, freeAbove: freeAboveNum,
           deliveryDaysMin: Number(deliveryDaysMin) || 0, deliveryDaysMax: Number(deliveryDaysMax) || 0,
           countries: shipCountries,
           // Une zone sans aucun pays ne désigne rien : elle est écartée
@@ -179,8 +179,8 @@ const PartSubmit = () => {
             .filter((z) => (z.countries || []).length > 0)
             .map((z) => ({
               countries: z.countries,
-              forfaitUSD: montantSaisi(z.forfaitEntry) ?? 0,
-              freeAboveUSD: montantSaisi(z.freeAboveEntry),
+              forfait: montantSaisi(z.forfaitEntry) ?? 0,
+              freeAbove: montantSaisi(z.freeAboveEntry),
               deliveryDaysMin: z.deliveryDaysMin === "" ? null : Number(z.deliveryDaysMin),
               deliveryDaysMax: z.deliveryDaysMax === "" ? null : Number(z.deliveryDaysMax),
             })),

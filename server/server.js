@@ -988,6 +988,14 @@ async function runStartupMigrations() {
         logger.info(`[Migration] import-export : transport par défaut posé sur ${n} barème(s).`);
       });
 
+      // Montants des pièces renommés (lot 5b, étape 3a) : ils sont dans la
+      // devise de la pièce depuis le lot 4a ; seuls les noms en …USD changent.
+      await runOnceMigration("renommage-pieces-2026-12-05", async () => {
+        const { default: SparePart } = await import("./models/SparePart.js");
+        const { renommerChampsPieces } = await import("./utils/renommagePieces.js");
+        logger.info(`[Migration] pièces renommées : ${JSON.stringify(await renommerChampsPieces(SparePart))}`);
+      });
+
       // Anciens champs en dollars retirés (exploitant, 2026-12-04, lot 5b
       // étape 3-0) : historiques USD doublés par un champ natif, et réglages
       // en dollars devenus inutiles. Chaque valeur est sauvegardée dans la

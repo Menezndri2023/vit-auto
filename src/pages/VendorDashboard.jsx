@@ -3157,12 +3157,12 @@ export default function VendorDashboard() {
         return {
           priceCurrency: devise,
           priceEntry: part.prixDevise ? String(part.price ?? "") : montantDeSaisie({ saisi: part.priceEntered, usd: part.price, deviseSaisie: part.priceEntryCurrency, devise, rateFromUSD }),
-          forfait: enSaisie(part.shipping?.forfaitUSD ?? 0), freeAbove: enSaisie(part.shipping?.freeAboveUSD),
-          importFees: enSaisie(part.importInfo?.feesUSD ?? 0),
+          forfait: enSaisie(part.shipping?.forfait ?? 0), freeAbove: enSaisie(part.shipping?.freeAbove),
+          importFees: enSaisie(part.importInfo?.fees ?? 0),
           // Zones tarifaires : saisies en texte (« MA,EH: 5 » une par ligne), la
           // forme la plus rapide à remplir et à relire, dans la même devise.
           zonesTexte: (part.shipping?.zones || [])
-            .map((z) => `${(z.countries || []).join(",")}: ${enSaisie(z.forfaitUSD ?? 0)}${z.freeAboveUSD != null ? ` offerte dès ${enSaisie(z.freeAboveUSD)}` : ""}`)
+            .map((z) => `${(z.countries || []).join(",")}: ${enSaisie(z.forfait ?? 0)}${z.freeAbove != null ? ` offerte dès ${enSaisie(z.freeAbove)}` : ""}`)
             .join("\n"),
         };
       })(),
@@ -3195,8 +3195,8 @@ export default function VendorDashboard() {
           price: priceNum, prixDevise: f.priceCurrency,
           stock: f.stock === "" ? null : Number(f.stock), minOrderQty: Number(f.minOrderQty) || 1,
           seuilStockBas: f.seuilStockBas === "" ? null : Number(f.seuilStockBas),
-          shipping: { mode: f.shippingMode, forfaitUSD: Number(f.forfait) || 0, freeAboveUSD: f.freeAbove === "" || f.freeAbove == null ? null : Number(f.freeAbove), deliveryDaysMin: Number(f.deliveryDaysMin) || 0, deliveryDaysMax: Number(f.deliveryDaysMax) || 0, countries: partEditModal.shipping?.countries || [], zones: lireZones(f.zonesTexte) },
-          importInfo: f.saleMode === "import" ? { originCountry: f.originCountry, leadTimeDays: Number(f.leadTimeDays) || 21, feesUSD: Number(f.importFees) || 0, customsIncluded: !!f.customsIncluded, depositPercent: Number(f.depositPercent) || 0 } : undefined,
+          shipping: { mode: f.shippingMode, forfait: Number(f.forfait) || 0, freeAbove: f.freeAbove === "" || f.freeAbove == null ? null : Number(f.freeAbove), deliveryDaysMin: Number(f.deliveryDaysMin) || 0, deliveryDaysMax: Number(f.deliveryDaysMax) || 0, countries: partEditModal.shipping?.countries || [], zones: lireZones(f.zonesTexte) },
+          importInfo: f.saleMode === "import" ? { originCountry: f.originCountry, leadTimeDays: Number(f.leadTimeDays) || 21, fees: Number(f.importFees) || 0, customsIncluded: !!f.customsIncluded, depositPercent: Number(f.depositPercent) || 0 } : undefined,
           compatibilityText: f.compatibilityText, ville: f.ville, images: f.images, thumbnail: f.images[0] || null,
         }),
       });
@@ -3219,7 +3219,7 @@ export default function VendorDashboard() {
     + "Plaquettes de frein avant;Freinage;Bosch;0986424797;neuf;400;MAD;10;3;1;direct;;;;;forfait;40;1500;1;3;Volkswagen Golf 2004-2012 | Seat Leon 2005-2012;https://exemple.com/photo1.jpg | https://exemple.com/photo2.jpg;Jeu de 4 plaquettes;Casablanca\n"
     + "Alternateur 150 A;Électrique / batterie;Valeo;439731;reconditionné;1600;MAD;;;1;import;FR;15;250;50;gratuit;;;2;5;Dacia Duster 2010-2018;https://exemple.com/alternateur.jpg;Garantie 6 mois;Casablanca\n";
   /**
-   * « MA,EH: 50 offerte dès 3000 » (dans la devise de la pièce) → { countries: ["MA","EH"], forfaitUSD: 50, freeAboveUSD: 3000 }
+   * « MA,EH: 50 offerte dès 3000 » (dans la devise de la pièce) → { countries: ["MA","EH"], forfait: 50, freeAbove: 3000 }
    * (noms …USD historiques : montants dans la devise de la pièce, lot 4a)
    *
    * Le serveur revalide tout (pays réels, chevauchement, bornes) : cette
@@ -3232,8 +3232,8 @@ export default function VendorDashboard() {
     const offerte = droite.match(/(?:offerte|free)[^\d]*(\d+(?:[.,]\d+)?)/i);
     return {
       countries,
-      forfaitUSD: forfait ? Number(String(forfait[0]).replace(",", ".")) || 0 : 0,
-      freeAboveUSD: offerte ? Number(String(offerte[1]).replace(",", ".")) || 0 : null,
+      forfait: forfait ? Number(String(forfait[0]).replace(",", ".")) || 0 : 0,
+      freeAbove: offerte ? Number(String(offerte[1]).replace(",", ".")) || 0 : null,
     };
   }).filter((z) => z.countries.length > 0);
 
