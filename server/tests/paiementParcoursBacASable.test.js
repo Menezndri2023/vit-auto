@@ -37,21 +37,21 @@ async function appeler(fn, { user, params = {}, body = {}, query = {} }) {
 }
 
 describe("Parcours de paiement complet, bac à sable", () => {
-  it("bornes → choix du partenaire → acompte → solde → annulation → proposition → remboursement", async () => {
+  it("acomptes ouverts → choix du partenaire → acompte → solde → annulation → proposition → remboursement", async () => {
     const recus = vi.spyOn(dispatch, "transactionReceiptReady").mockResolvedValue(undefined);
     const admin = await createUser({ role: "admin" });
     const partenaire = await createUser({ role: "partenaire" });
     const client = await createUser({ role: "client" });
 
-    // 1. L'exploitant fixe les bornes et publie une politique.
-    let res = await appeler(updatePricingSection, { user: admin, params: { section: "modalitesPaiement" }, body: { acomptesAutorises: true, parService: { location: { acompteMinPct: 20, acompteMaxPct: 50, echeancesSolde: ["au_debut"] } } } });
+    // 1. L'exploitant ouvre les acomptes (aucune limite, 05/12) et publie une politique.
+    let res = await appeler(updatePricingSection, { user: admin, params: { section: "modalitesPaiement" }, body: { acomptesAutorises: true } });
     expect(res.status).not.toHaveBeenCalledWith(400);
     res = await appeler(updatePricingSection, { user: admin, params: { section: "politiquesAnnulation" }, body: { modeles: [{ code: "souple", libelle: "Souple", client: [{ heuresAvantDebutMin: 48, remboursementPct: 100 }], partenaire: 100, indisponibilite: 100, fraisServiceRemboursables: true }] } });
     expect(res.status).not.toHaveBeenCalledWith(400);
 
-    // 2. Le partenaire choisit ses modalités ; hors bornes, refus.
+    // 2. Le partenaire choisit ses modalités ; un pourcentage incohérent est refusé.
     const entreprise = await PartnerBusiness.create({ owner: partenaire._id, companyName: "Loc Rabat", country: "MA", ville: "Rabat", isDefault: true });
-    res = await appeler(updateModalitesPaiement, { user: partenaire, params: { id: String(entreprise._id) }, body: { service: "location", choix: { mode: "acompte", acomptePct: 70, echeanceSolde: "au_debut" } } });
+    res = await appeler(updateModalitesPaiement, { user: partenaire, params: { id: String(entreprise._id) }, body: { service: "location", choix: { mode: "acompte", acomptePct: 150, echeanceSolde: "au_debut" } } });
     expect(res.status).toHaveBeenCalledWith(400);
     res = await appeler(updateModalitesPaiement, { user: partenaire, params: { id: String(entreprise._id) }, body: { service: "location", choix: { mode: "acompte", acomptePct: 30, echeanceSolde: "au_debut", politiqueAnnulation: "souple" } } });
     expect(res.status).not.toHaveBeenCalledWith(400);

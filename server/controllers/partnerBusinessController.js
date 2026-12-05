@@ -3,7 +3,7 @@ import PartnerBusiness from "../models/PartnerBusiness.js";
 import Vehicle from "../models/Vehicle.js";
 import ImportExportListing from "../models/ImportExportListing.js";
 import { getConfig } from "../services/pricingEngine.js";
-import { validerChoix, SERVICES_MODALITES } from "../services/payment/modalites.js";
+import { validerChoix, SERVICES_MODALITES, ECHEANCES_SOLDE } from "../services/payment/modalites.js";
 import { optionsPartenaireEnDevise } from "../services/rentalOptions.js";
 import { deviseDuPays } from "../utils/montantLocal.js";
 
@@ -122,7 +122,7 @@ export const updateBusiness = async (req, res) => {
 };
 
 // ── Modalités de paiement du partenaire (lot 2, 2026-11-28) ─────────────────
-// GET : bornes fixées par VIT AUTO et modèles de politique d'annulation, pour
+// GET : acomptes ouverts ou non, moments du solde et modèles de politique d'annulation, pour
 // que le partenaire choisisse en connaissance de cause.
 export const getBornesModalites = async (req, res) => {
   try {
@@ -130,7 +130,9 @@ export const getBornesModalites = async (req, res) => {
     const config = await getConfig();
     res.json({
       acomptesAutorises: config?.modalitesPaiement?.acomptesAutorises === true,
-      bornes: config?.modalitesPaiement?.parService || {},
+      // Aucune limite d'acompte fixée par VIT AUTO (exploitant, 2026-12-05) :
+      // seulement les moments possibles pour le solde.
+      echeancesSolde: ECHEANCES_SOLDE,
       politiquesAnnulation: (config?.politiquesAnnulation?.modeles || []).filter((m) => m.actif !== false),
       services: SERVICES_MODALITES,
     });

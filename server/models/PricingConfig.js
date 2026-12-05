@@ -48,19 +48,8 @@ const adEntry = {
   durationDays: { type: Number, default: 7, min: 1 },
 };
 
-// Bornes des modalités de paiement qu'un partenaire peut choisir, par service
-// (décision Q2 du 2026-11-28). null = borne non fixée par l'exploitant.
+// Moments possibles pour le règlement du solde d'un acompte.
 export const ECHEANCES_SOLDE = ["avant_debut", "au_debut", "a_la_fin"];
-const borneModalites = {
-  acompteMinPct:     { type: Number, min: 1, max: 100, default: null },
-  acompteMaxPct:     { type: Number, min: 1, max: 100, default: null },
-  // Montant minimum exigible à la réservation (USD), si un acompte est demandé.
-  acompteMinUSD:     { type: Number, min: 0, default: null },
-  // Moments autorisés pour le règlement du solde.
-  echeancesSolde:    { type: [{ type: String, enum: ECHEANCES_SOLDE }], default: undefined },
-  // « avant_debut » : au plus N jours avant le début.
-  joursAvantDebutMax:{ type: Number, min: 0, default: null },
-};
 
 // Modèle de politique d'annulation (décision Q3 du 2026-11-28). Chaque cas
 // donne le pourcentage du montant RÉGLÉ rendu au client ; null = aucun barème,
@@ -173,18 +162,13 @@ const pricingConfigSchema = new mongoose.Schema({
   },
 
   // ── Paiement (lots 2, 3 et 8 — décisions de l'exploitant du 2026-11-28) ──
-  // Bornes NON FIXÉES par défaut (null) : tant que l'exploitant ne les a pas
-  // saisies, aucun partenaire ne peut proposer d'acompte (paiement intégral),
-  // et aucune politique d'annulation n'est calculée automatiquement
-  // (remboursement « à décider par l'équipe »). Aucune valeur n'est inventée.
+  // Acomptes : VIT AUTO ne fixe AUCUNE limite (exploitant, 2026-12-05 : « pas
+  // de seuil d'acompte pour tous les services, à la décision des
+  // partenaires »). Seul l'interrupteur général reste à l'exploitant ; le
+  // partenaire choisit pourcentage, moment du solde et délai. Aucune
+  // politique d'annulation n'est calculée tant qu'aucun modèle n'existe.
   modalitesPaiement: {
     acomptesAutorises: { type: Boolean, default: false },
-    parService: {
-      location:  borneModalites,
-      chauffeur: borneModalites,
-      activite:  borneModalites,
-      piece:     borneModalites,
-    },
   },
   // Modèles de politique d'annulation définis par VIT AUTO, parmi lesquels le
   // partenaire choisit (services/payment/annulation.js). Vide = aucun calcul.

@@ -39,13 +39,11 @@ const POLITIQUE = {
   code: "souple", libelle: "Souple", client: [{ heuresAvantDebutMin: 48, remboursementPct: 100 }, { heuresAvantDebutMin: 0, remboursementPct: 50 }],
   partenaire: 100, vitauto: 100, indisponibilite: 100, prestationCommencee: 0, soldeImpaye: null, fraisServiceRemboursables: true, actif: true,
 };
-const BORNES_LOCATION = { acompteMinPct: 10, acompteMaxPct: 50, acompteMinUSD: 5, echeancesSolde: ["avant_debut", "au_debut"], joursAvantDebutMax: 7 };
-
 async function configAvecBornes(extra = {}) {
   await PricingConfig.deleteMany({});
   await PricingConfig.create({
     ...DEFAULT_PRICING_CONFIG, key: "global",
-    modalitesPaiement: { acomptesAutorises: true, parService: { location: BORNES_LOCATION } },
+    modalitesPaiement: { acomptesAutorises: true },
     politiquesAnnulation: { modeles: [POLITIQUE] },
     ...extra,
   });
@@ -147,19 +145,25 @@ describe("Lot 1 — reste à payer calculé, acompte puis solde", () => {
   });
 });
 
-describe("Lot 2 — modalités choisies par le partenaire dans les bornes de VIT AUTO", () => {
-  it("sans bornes fixées par l'exploitant, l'acompte est refusé (aucune valeur inventée)", () => {
+describe("Lot 2 — modalités choisies librement par le partenaire (aucune limite VIT AUTO, 05/12)", () => {
+  it("acomptes fermés par l'exploitant : l'acompte est refusé, le paiement intégral reste possible", () => {
     const r = validerChoix("location", { mode: "acompte", acomptePct: 30, echeanceSolde: "au_debut" }, DEFAULT_PRICING_CONFIG);
-    expect(r.erreurs.length).toBeGreaterThan(0);
+    expect(r.erreurs[0]).toMatch(/pas encore ouvert les acomptes/);
     expect(validerChoix("location", { mode: "integral" }, DEFAULT_PRICING_CONFIG).erreurs).toHaveLength(0);
   });
 
-  it("dans les bornes : accepté ; hors bornes : refusé avec la raison", async () => {
+  it("acomptes ouverts : tout pourcentage de 1 à 99 et tout moment du solde, sans limite par service", async () => {
     await configAvecBornes();
     const config = (await PricingConfig.findOne({ key: "global" }).lean());
-    expect(validerChoix("location", { mode: "acompte", acomptePct: 30, echeanceSolde: "au_debut" }, config).erreurs).toHaveLength(0);
-    expect(validerChoix("location", { mode: "acompte", acomptePct: 80, echeanceSolde: "au_debut" }, config).erreurs[0]).toMatch(/entre 10 % et 50 %/);
-    expect(validerChoix("location", { mode: "acompte", acomptePct: 30, echeanceSolde: "a_la_fin" }, config).erreurs[0]).toMatch(/solde non autorisé/);
+    for (const service of ["location", "chauffeur", "activite", "piece"]) {
+      for (const [pct, ech] of [[1, "avant_debut"], [30, "au_debut"], [99, "a_la_fin"]]) {
+        expect(validerChoix(service, { mode: "acompte", acomptePct: pct, echeanceSolde: ech, joursAvantDebut: 45 }, config).erreurs).toEqual([]);
+      }
+    }
+    expect(validerChoix("location", { mode: "acompte", acomptePct: 100, echeanceSolde: "au_debut" }, config).erreurs[0]).toMatch(/entre 1 et 99/);
+    expect(validerChoix("location", { mode: "acompte", acomptePct: 0, echeanceSolde: "au_debut" }, config).erreurs[0]).toMatch(/entre 1 et 99/);
+    expect(validerChoix("location", { mode: "acompte", acomptePct: 30, echeanceSolde: "" }, config).erreurs[0]).toMatch(/moment du solde/);
+    expect(validerChoix("location", { mode: "acompte", acomptePct: 30, echeanceSolde: "avant_debut", joursAvantDebut: -1 }, config).erreurs[0]).toMatch(/jours avant le début/);
     expect(validerChoix("location", { mode: "integral", politiqueAnnulation: "inconnue" }, config).erreurs[0]).toMatch(/Politique/);
   });
 
@@ -172,25 +176,27 @@ describe("Lot 2 — modalités choisies par le partenaire dans les bornes de VIT
     expect(resumeModalites(m)[0]).toMatch(/au plus tard 3 jour/);
   });
 
-  it("l'acompte minimum en montant s'applique ; un choix devenu hors bornes retombe en paiement intégral", async () => {
+  it("aucun plancher en montant ; acomptes refermés depuis le choix → paiement intégral", async () => {
     await configAvecBornes();
     const config = await PricingConfig.findOne({ key: "global" }).lean();
-    expect(figerModalites({ type: "location", business: { modalitesPaiement: { location: { mode: "acompte", acomptePct: 10, echeanceSolde: "au_debut" } } }, montantTotal: 20, config }).acompteMontant).toBe(5);
-    expect(figerModalites({ type: "location", business: { modalitesPaiement: { location: { mode: "acompte", acomptePct: 90, echeanceSolde: "au_debut" } } }, montantTotal: 200, config }).mode).toBe("integral");
+    expect(figerModalites({ type: "location", business: { modalitesPaiement: { location: { mode: "acompte", acomptePct: 10, echeanceSolde: "au_debut" } } }, montantTotal: 20, config }).acompteMontant).toBe(2);
+    expect(figerModalites({ type: "location", business: { modalitesPaiement: { location: { mode: "acompte", acomptePct: 90, echeanceSolde: "au_debut" } } }, montantTotal: 200, config }).acompteMontant).toBe(180);
+    const ferme = { ...config, modalitesPaiement: { acomptesAutorises: false } };
+    expect(figerModalites({ type: "location", business: { modalitesPaiement: { location: { mode: "acompte", acomptePct: 90, echeanceSolde: "au_debut" } } }, montantTotal: 200, config: ferme }).mode).toBe("integral");
   });
 
-  it("modalitesPourReservation lit l'entité par défaut du partenaire ; route partenaire validée contre les bornes", async () => {
+  it("modalitesPourReservation lit l'entité par défaut du partenaire ; la route partenaire revalide le choix", async () => {
     await configAvecBornes();
     const owner = await createUser({ role: "partenaire" });
     const business = await makeTestPartnerBusiness(owner._id, { country: "MA" });
-    const ko = mockReqRes({ user: owner, params: { id: business._id.toString() }, body: { service: "location", choix: { mode: "acompte", acomptePct: 70, echeanceSolde: "au_debut" } } });
+    const ko = mockReqRes({ user: owner, params: { id: business._id.toString() }, body: { service: "location", choix: { mode: "acompte", acomptePct: 120, echeanceSolde: "au_debut" } } });
     await updateModalitesPaiement(ko.req, ko.res);
     expect(ko.res.status).toHaveBeenCalledWith(400);
-    const ok = mockReqRes({ user: owner, params: { id: business._id.toString() }, body: { service: "location", choix: { mode: "acompte", acomptePct: 25, echeanceSolde: "au_debut", politiqueAnnulation: "souple" } } });
+    const ok = mockReqRes({ user: owner, params: { id: business._id.toString() }, body: { service: "location", choix: { mode: "acompte", acomptePct: 70, echeanceSolde: "au_debut", politiqueAnnulation: "souple" } } });
     await updateModalitesPaiement(ok.req, ok.res);
     expect(ok.res.status).not.toHaveBeenCalledWith(400);
     const m = await modalitesPourReservation({ type: "location", annonce: { business: null }, ownerId: owner._id, montantTotal: 100 });
-    expect(m).toMatchObject({ mode: "acompte", acomptePct: 25, acompteMontant: 25 });
+    expect(m).toMatchObject({ mode: "acompte", acomptePct: 70, acompteMontant: 70 });
     expect(m.politiqueAnnulation.code).toBe("souple");
   });
 });

@@ -34,27 +34,13 @@ async function patcher(section, body) {
 const POLITIQUE = { code: "souple", libelle: "Souple", client: [{ heuresAvantDebutMin: 48, remboursementPct: 100 }], partenaire: 100 };
 
 describe("Réglages de paiement saisis par l'exploitant", () => {
-  it("bornes d'acompte : un champ vide reste non fixé, minimum > maximum refusé avec un message lisible", async () => {
-    let res = await patcher("modalitesPaiement", { acomptesAutorises: true, parService: { location: { acompteMinPct: "60", acompteMaxPct: "30", echeancesSolde: ["au_debut"] } } });
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.body.message).toMatch(/Location : l'acompte minimal dépasse/);
-
-    res = await patcher("modalitesPaiement", { acomptesAutorises: true, parService: { location: { acompteMinPct: "20", acompteMaxPct: "" } } });
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.body.message).toMatch(/à la fois/);
-
-    res = await patcher("modalitesPaiement", { acomptesAutorises: true, parService: { location: { acompteMinPct: "20", acompteMaxPct: "40", acompteMinUSD: "", echeancesSolde: ["au_debut", "au_debut"], joursAvantDebutMax: "" } } });
+  it("acomptes : seul l'interrupteur général est enregistré, d'anciennes limites envoyées sont ignorées (05/12)", async () => {
+    const res = await patcher("modalitesPaiement", { acomptesAutorises: true, parService: { location: { acompteMinPct: "60", acompteMaxPct: "30", echeancesSolde: ["au_debut"] } } });
     expect(res.status).not.toHaveBeenCalledWith(400);
     const c = await PricingConfig.findOne({ key: "global" }).lean();
     expect(c.modalitesPaiement.acomptesAutorises).toBe(true);
-    expect(c.modalitesPaiement.parService.location).toMatchObject({ acompteMinPct: 20, acompteMaxPct: 40, acompteMinUSD: null, echeancesSolde: ["au_debut"], joursAvantDebutMax: null });
-    // Services non saisis : rien d'inventé.
-    expect(c.modalitesPaiement.parService.chauffeur.acompteMinPct).toBeNull();
-  });
-
-  it("une borne posée exige au moins un moment pour le solde", async () => {
-    const r = await validerSectionPaiement("modalitesPaiement", { parService: { piece: { acompteMinPct: 10, acompteMaxPct: 30 } } });
-    expect(r.erreurs.join(" ")).toMatch(/Pièces : indiquez au moins un moment/);
+    expect(c.modalitesPaiement.parService).toBeUndefined();
+    expect((await validerSectionPaiement("modalitesPaiement", { acomptesAutorises: "oui" })).valeur).toEqual({ acomptesAutorises: false });
   });
 
   it("politiques : code requis, doublons refusés, paliers triés, cas vide = à décider (null)", async () => {

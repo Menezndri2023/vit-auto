@@ -163,12 +163,12 @@ describe("services en devise locale", () => {
     expect(ech.reduce((s, e) => s + e.montant, 0)).toBe(devis.total + 50);
   });
 
-  it("acompte : pourcentage arrondi au dirham, sans le plancher en dollars", async () => {
-    // Bornes fixées par l'exploitant (sans elles, aucun acompte n'est accepté).
-    const config = { ...(await getConfig()), modalitesPaiement: { acomptesAutorises: true, parService: { location: { acompteMinPct: 10, acompteMaxPct: 50, acompteMinUSD: 5, echeancesSolde: ["au_debut"] } } } };
+  it("acompte : pourcentage arrondi au dirham, sans aucun plancher", async () => {
+    // Acomptes ouverts ; aucune limite fixée par VIT AUTO (exploitant, 05/12).
+    const config = { ...(await getConfig()), modalitesPaiement: { acomptesAutorises: true } };
     const business = { modalitesPaiement: { location: { mode: "acompte", acomptePct: 10, echeanceSolde: "au_debut" } } };
-    // En USD, 10 % de 20 $ = 2 $ relevés au plancher (5 $) ; en DH, 10 % de 1 701 DH = 170 DH.
-    expect(figerModalites({ type: "location", business, montantTotal: 20, config }).acompteMontant).toBe(5);
+    // 10 % de 20 $ = 2 $ ; 10 % de 1 701 DH = 170 DH.
+    expect(figerModalites({ type: "location", business, montantTotal: 20, config }).acompteMontant).toBe(2);
     expect(figerModalites({ type: "location", business, montantTotal: 1701, config, devise: "MAD" }).acompteMontant).toBe(170);
   });
 });

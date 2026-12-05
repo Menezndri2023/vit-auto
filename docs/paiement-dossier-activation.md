@@ -22,9 +22,9 @@ compte de VIT GLOBAL** (`ENCAISSEMENT_TIERS_AUTORISE` reste fermé).
 
 Tous sont vides par défaut ; rien n'est inventé.
 
-1. **Bornes d'acompte**, par service (location, chauffeur, activités, pièces) : acompte minimal et
-   maximal (%), montant minimal (USD), moments autorisés pour le solde, délai maximal avant le
-   début ; puis la case « Autoriser les partenaires à demander un acompte ».
+1. **Acomptes** : la seule case « Autoriser les partenaires à demander un acompte ». Aucune limite
+   n'est fixée par VIT AUTO (décision de l'exploitant, 2026-12-05) : chaque partenaire choisit son
+   pourcentage (1 à 99 %), le moment du solde et le délai.
 2. **Modèles de politique d'annulation** : paliers d'annulation par le client, pourcentage rendu
    pour chaque autre cas, frais de service remboursables ou non. Un cas vide reste « à décider par
    l'équipe ».

@@ -6,11 +6,11 @@ import PaiementConfigSection from "./admin/sections/PaiementConfigSection.jsx";
 import { RemboursementsSection } from "./admin/sections/RemboursementsSection.jsx";
 import ModalitesPaiementPartenaire from "../components/PartnerBusinessManager/ModalitesPaiementPartenaire";
 
-// Paiement, lot 7 (2026-11-28) : écrans de l'exploitant (bornes, politiques,
+// Paiement, lot 7 (2026-11-28) : écrans de l'exploitant (acomptes, politiques,
 // activation par pays ; remboursements à décider) et du partenaire (choix des
 // modalités). Chaque test vérifie l'état AVANT l'action, puis après.
 
-const CONFIG_VIDE = { modalitesPaiement: { acomptesAutorises: false, parService: {} }, politiquesAnnulation: { modeles: [] }, activationPaiement: {} };
+const CONFIG_VIDE = { modalitesPaiement: { acomptesAutorises: false }, politiquesAnnulation: { modeles: [] }, activationPaiement: {} };
 
 describe("Paiement, lot 7 — rendu", () => {
   let erreurs;
@@ -22,20 +22,17 @@ describe("Paiement, lot 7 — rendu", () => {
 
   it("configuration admin : rien de prérempli ; l'envoi transmet les valeurs saisies, vides comprises", () => {
     const save = vi.fn();
-    // Contextes complets : le montant minimal se saisit en dirhams (ChampMontant).
     simulerApi();
     renderPage(<PaiementConfigSection bizConfig={CONFIG_VIDE} bizSaving={null} savePricingSection={save} />);
     expect(screen.getByText(/Aucun modèle : toute annulation/)).toBeTruthy();
     const casesAcompte = screen.getByRole("checkbox", { name: /Autoriser les partenaires à demander un acompte/ });
     expect(casesAcompte.checked).toBe(false);
 
+    // Aucune limite d'acompte à saisir (exploitant, 05/12) : l'interrupteur seul.
+    expect(screen.queryByLabelText(/Acompte min/)).toBeNull();
     fireEvent.click(casesAcompte);
-    fireEvent.change(screen.getAllByLabelText(/Acompte min\. \(%\)/)[0], { target: { value: "20" } });
-    fireEvent.click(screen.getByRole("button", { name: /Enregistrer les bornes d'acompte/ }));
-    expect(save).toHaveBeenCalledWith("modalitesPaiement", expect.objectContaining({
-      acomptesAutorises: true,
-      parService: expect.objectContaining({ location: expect.objectContaining({ acompteMinPct: "20", acompteMaxPct: "" }), chauffeur: expect.objectContaining({ acompteMinPct: "" }) }),
-    }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(save).toHaveBeenCalledWith("modalitesPaiement", { acomptesAutorises: true });
 
     fireEvent.click(screen.getByRole("button", { name: /Nouveau modèle/ }));
     expect(screen.queryByText(/Aucun modèle : toute annulation/)).toBeNull();
@@ -71,14 +68,14 @@ describe("Paiement, lot 7 — rendu", () => {
     verifier("Remboursements à décider");
   });
 
-  it("partenaire : acompte proposé seulement dans les bornes ouvertes par VIT AUTO", async () => {
+  it("partenaire : acompte librement choisi dès que VIT AUTO a ouvert les acomptes (aucune limite)", async () => {
     connecter(utilisateurTest("partenaire"));
     const { fetchSimule } = simulerApi({
       user: utilisateurTest("partenaire"),
       routes: {
         "/api/partner/businesses/modalites-paiement/bornes": {
           acomptesAutorises: true, services: ["location", "chauffeur"],
-          bornes: { location: { acompteMinPct: 10, acompteMaxPct: 50, acompteMinUSD: 5, echeancesSolde: ["au_debut"], joursAvantDebutMax: null } },
+          echeancesSolde: ["avant_debut", "au_debut", "a_la_fin"],
           politiquesAnnulation: [{ code: "souple", libelle: "Souple", client: [{ heuresAvantDebutMin: 48, remboursementPct: 100 }] }],
         },
         "/modalites-paiement": { modalitesPaiement: {} },
@@ -90,12 +87,14 @@ describe("Paiement, lot 7 — rendu", () => {
     const mode = await screen.findByLabelText("Règlement");
     expect(screen.queryByLabelText(/Acompte \(%\)/)).toBeNull();
     fireEvent.change(mode, { target: { value: "acompte" } });
-    expect(screen.getByLabelText(/Acompte \(%\) — entre 10 et 50/)).toBeTruthy();
+    const pct = screen.getByLabelText(/Acompte \(%\) — de 1 à 99/);
+    expect(pct.getAttribute("max")).toBe("99");
+    expect(screen.getAllByRole("option", { name: /Avant le début|Au début|À la fin/ })).toHaveLength(3);
 
-    // Chauffeur : aucune borne → l'acompte n'est pas proposé.
+    // Chauffeur : même liberté, aucun message de limites manquantes.
     fireEvent.change(screen.getByLabelText("Service"), { target: { value: "chauffeur" } });
-    expect(screen.queryByRole("option", { name: "Acompte puis solde" })).toBeNull();
-    expect(screen.getByText(/pas encore fixé les limites d'acompte pour ce service/)).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Acompte puis solde" })).toBeTruthy();
+    expect(screen.queryByText(/limites d'acompte/)).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Politique d'annulation"), { target: { value: "souple" } });
     expect(screen.getByText(/100 % si annulé au moins 48 h avant/)).toBeTruthy();

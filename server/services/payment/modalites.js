@@ -3,9 +3,10 @@
 //
 // Le partenaire choisit, par service : paiement intégral ou acompte (en %),
 // le moment du solde, des conditions particulières et une politique
-// d'annulation parmi les modèles de VIT AUTO. VIT AUTO fixe les bornes
-// (PricingConfig.modalitesPaiement). Tant qu'une borne n'est pas fixée,
-// l'acompte est refusé : on ne devine aucune valeur.
+// d'annulation parmi les modèles de VIT AUTO. Aucune limite d'acompte n'est
+// fixée par VIT AUTO (exploitant, 2026-12-05 : « à la décision des
+// partenaires ») : seul l'interrupteur général `acomptesAutorises` compte, et
+// le choix n'est vérifié que pour sa cohérence (1 à 99 %, moment connu).
 //
 // Le choix est recopié sur la réservation à sa création (figerModalites) :
 // c'est ce que le client voit et accepte, et rien ne le recalcule ensuite.
@@ -16,41 +17,38 @@ import { arrondirLocal } from "../../utils/montantLocal.js";
 
 export const SERVICES_MODALITES = ["location", "chauffeur", "activite", "piece"];
 
-const bornesDe = (config, service) => config?.modalitesPaiement?.parService?.[service] || {};
 const politiqueDe = (config, code) =>
   (config?.politiquesAnnulation?.modeles || []).find((m) => m.code === code && m.actif !== false) || null;
 
 /**
- * Vérifie un choix de partenaire contre les bornes de VIT AUTO.
+ * Vérifie la cohérence d'un choix de partenaire (aucune limite de VIT AUTO).
  * @returns {{ choix?: object, erreurs: string[] }} choix normalisé si aucune erreur
  */
 export function validerChoix(service, brut, config) {
   const erreurs = [];
   if (!SERVICES_MODALITES.includes(service)) return { erreurs: ["Service inconnu."] };
   if (brut == null) return { choix: null, erreurs };
-  const b = bornesDe(config, service);
   const mode = brut.mode === "acompte" ? "acompte" : "integral";
   const choix = { mode, acomptePct: null, echeanceSolde: null, joursAvantDebut: null, conditionsParticulieres: null, politiqueAnnulation: null };
 
   if (mode === "acompte") {
     if (config?.modalitesPaiement?.acomptesAutorises !== true) {
       erreurs.push("VIT AUTO n'a pas encore ouvert les acomptes : seul le paiement intégral est possible.");
-    } else if (b.acompteMinPct == null || b.acompteMaxPct == null || !Array.isArray(b.echeancesSolde) || !b.echeancesSolde.length) {
-      erreurs.push("Les limites d'acompte de ce service ne sont pas encore fixées par VIT AUTO.");
     } else {
+      // 100 % serait un paiement intégral : l'acompte va de 1 à 99 %.
       const pct = Number(brut.acomptePct);
-      if (!Number.isFinite(pct) || pct < b.acompteMinPct || pct > b.acompteMaxPct) {
-        erreurs.push(`L'acompte doit être compris entre ${b.acompteMinPct} % et ${b.acompteMaxPct} %.`);
+      if (!Number.isFinite(pct) || pct < 1 || pct > 99) {
+        erreurs.push("L'acompte doit être un pourcentage entre 1 et 99 (100 % = paiement intégral).");
       }
-      if (!b.echeancesSolde.includes(brut.echeanceSolde)) {
-        erreurs.push(`Moment du solde non autorisé (autorisés : ${b.echeancesSolde.join(", ")}).`);
+      if (!ECHEANCES_SOLDE.includes(brut.echeanceSolde)) {
+        erreurs.push("Indiquez le moment du solde.");
       }
       choix.acomptePct = pct;
       choix.echeanceSolde = brut.echeanceSolde;
       if (brut.echeanceSolde === "avant_debut") {
         const j = Number(brut.joursAvantDebut);
-        if (!Number.isInteger(j) || j < 0 || (b.joursAvantDebutMax != null && j > b.joursAvantDebutMax)) {
-          erreurs.push(`Indiquez le nombre de jours avant le début${b.joursAvantDebutMax != null ? ` (au plus ${b.joursAvantDebutMax})` : ""}.`);
+        if (!Number.isInteger(j) || j < 0) {
+          erreurs.push("Indiquez le nombre de jours avant le début (nombre entier).");
         }
         choix.joursAvantDebut = j;
       }
@@ -70,11 +68,10 @@ export function validerChoix(service, brut, config) {
 
 /**
  * Modalités figées pour une nouvelle réservation.
- * Sources, par ordre : choix du partenaire pour ce service (revalidé contre
- * les bornes du jour — une borne resserrée depuis le choix le rend caduc),
- * puis, pour une pièce importée, l'acompte déjà fixé sur l'annonce
- * (SparePart.importInfo.depositPercent) s'il respecte les bornes. Sinon :
- * paiement intégral.
+ * Sources, par ordre : choix du partenaire pour ce service (revalidé — des
+ * acomptes fermés depuis par VIT AUTO le rendent caduc), puis, pour une pièce
+ * importée, l'acompte déjà fixé sur l'annonce
+ * (SparePart.importInfo.depositPercent). Sinon : paiement intégral.
  */
 export function figerModalites({ type, business, montantTotal, piece, config, devise = "USD" }) {
   if (!SERVICES_MODALITES.includes(type)) return undefined;
@@ -86,27 +83,22 @@ export function figerModalites({ type, business, montantTotal, piece, config, de
   if (choix) {
     resultat = { ...resultat, ...choix, source: "partenaire", politiqueAnnulation: null };
   } else if (brutPartenaire) {
-    // Choix devenu hors bornes : on n'applique que ce qui reste valide.
+    // Acompte devenu impossible (acomptes fermés) : on n'applique que ce qui reste valide.
     const sansAcompte = validerChoix(type, { ...brutPartenaire, mode: "integral" }, config).choix;
     if (sansAcompte) resultat = { ...resultat, ...sansAcompte, source: "partenaire", politiqueAnnulation: null };
   }
 
   if (resultat.mode !== "acompte" && type === "piece" && Number(piece?.depositPercent) > 0) {
-    const b = bornesDe(config, "piece");
-    const echeance = Array.isArray(b.echeancesSolde) && b.echeancesSolde.includes("avant_debut") ? "avant_debut" : b.echeancesSolde?.[0];
-    const ok = validerChoix("piece", { mode: "acompte", acomptePct: Number(piece.depositPercent), echeanceSolde: echeance, joursAvantDebut: 0 }, config).choix;
+    const ok = validerChoix("piece", { mode: "acompte", acomptePct: Number(piece.depositPercent), echeanceSolde: "avant_debut", joursAvantDebut: 0 }, config).choix;
     if (ok) resultat = { ...resultat, ...ok, conditionsParticulieres: resultat.conditionsParticulieres, source: "annonce", politiqueAnnulation: null };
   }
 
   if (resultat.mode === "acompte" && montantTotal != null) {
-    const b = bornesDe(config, type);
-    // Montant dans la devise de la réservation (lot 3b-2) : arrondi à son
-    // unité. Le plancher `acompteMinUSD` est en dollars : il ne s'applique
-    // qu'à une réservation en USD — jamais converti.
+    // Montant dans la devise de la réservation (lot 3b-2), arrondi à son
+    // unité ; aucun plancher (exploitant, 2026-12-05).
     const d = String(devise || "USD").toUpperCase();
     const brut = arrondirLocal(montantTotal * resultat.acomptePct / 100, d);
-    const plancher = d === "USD" ? Number(b.acompteMinUSD || 0) : 0;
-    resultat.acompteMontant = Math.min(Math.max(brut, plancher), arrondirLocal(montantTotal, d));
+    resultat.acompteMontant = Math.min(brut, arrondirLocal(montantTotal, d));
   }
 
   // Politique d'annulation : copiée EN ENTIER (pas une référence).

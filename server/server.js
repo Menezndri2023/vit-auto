@@ -930,6 +930,15 @@ async function runStartupMigrations() {
         if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — pièces concernées laissées en USD`);
       });
 
+      // Acompte à la décision du partenaire (exploitant, 2026-12-05) : plus
+      // aucune limite par service dans la configuration ; les anciennes sont
+      // écrites au journal avant d'être retirées.
+      await runOnceMigration("acompte-libre-2026-12-05", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        const { retirerLimitesAcompte } = await import("./utils/acompteLibre.js");
+        logger.info(`[Migration] limites d'acompte retirées : ${JSON.stringify(await retirerLimitesAcompte(PricingConfig))}`);
+      });
+
       // Montants des barèmes d'import renommés (lot 5b, étape 3d) : ils sont
       // dans `devise` depuis le lot 4c ; seuls les noms en …USD changent.
       // Placée AVANT les deux migrations des barèmes du 04/12, qui lisent

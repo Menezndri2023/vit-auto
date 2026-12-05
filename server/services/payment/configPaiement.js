@@ -1,5 +1,5 @@
 // Contrôle des réglages de paiement saisis par l'exploitant (paiement, lot 7 —
-// 2026-11-28) : bornes d'acompte, modèles de politique d'annulation, table
+// 2026-11-28) : interrupteur des acomptes, modèles de politique d'annulation, table
 // d'activation par pays (sections PricingConfig modalitesPaiement,
 // politiquesAnnulation, activationPaiement).
 //
@@ -7,7 +7,6 @@
 // cohérence de l'ensemble (minimum ≤ maximum, codes uniques, paliers
 // distincts…) et on renvoie des messages lisibles au lieu d'une erreur 500.
 // Rien n'est complété d'office : une valeur vide reste « non fixée » (null).
-import { ECHEANCES_SOLDE } from "../../models/PricingConfig.js";
 import PartnerBusiness from "../../models/PartnerBusiness.js";
 import { SERVICES_MODALITES } from "./modalites.js";
 
@@ -26,33 +25,6 @@ const CAS_POURCENTAGE = [
 
 /** "" / null / undefined → null ; sinon nombre (NaN si illisible). */
 const nombreOuNull = (v) => (v === "" || v == null ? null : Number(v));
-
-function bornesService(nom, brut, erreurs) {
-  const b = brut || {};
-  const out = {
-    acompteMinPct: nombreOuNull(b.acompteMinPct),
-    acompteMaxPct: nombreOuNull(b.acompteMaxPct),
-    acompteMinUSD: nombreOuNull(b.acompteMinUSD),
-    echeancesSolde: Array.isArray(b.echeancesSolde) ? [...new Set(b.echeancesSolde)] : [],
-    joursAvantDebutMax: nombreOuNull(b.joursAvantDebutMax),
-  };
-  const lib = LIBELLES_SERVICES[nom];
-  for (const k of ["acompteMinPct", "acompteMaxPct"]) {
-    if (out[k] != null && (!Number.isFinite(out[k]) || out[k] < 1 || out[k] > 100)) erreurs.push(`${lib} : l'acompte doit être un pourcentage entre 1 et 100.`);
-  }
-  if (out.acompteMinPct != null && out.acompteMaxPct != null && out.acompteMinPct > out.acompteMaxPct) {
-    erreurs.push(`${lib} : l'acompte minimal dépasse l'acompte maximal.`);
-  }
-  if ((out.acompteMinPct == null) !== (out.acompteMaxPct == null)) {
-    erreurs.push(`${lib} : fixez à la fois l'acompte minimal et l'acompte maximal, ou aucun des deux.`);
-  }
-  if (out.acompteMinUSD != null && (!Number.isFinite(out.acompteMinUSD) || out.acompteMinUSD < 0)) erreurs.push(`${lib} : montant minimal invalide.`);
-  if (out.joursAvantDebutMax != null && (!Number.isInteger(out.joursAvantDebutMax) || out.joursAvantDebutMax < 0)) erreurs.push(`${lib} : délai maximal avant le début invalide (nombre entier de jours).`);
-  const inconnues = out.echeancesSolde.filter((e) => !ECHEANCES_SOLDE.includes(e));
-  if (inconnues.length) erreurs.push(`${lib} : moment du solde inconnu (${inconnues.join(", ")}).`);
-  if (out.acompteMinPct != null && !out.echeancesSolde.length) erreurs.push(`${lib} : indiquez au moins un moment autorisé pour le solde.`);
-  return out;
-}
 
 function politique(brut, i, erreurs) {
   const p = brut || {};
@@ -96,9 +68,10 @@ export async function validerSectionPaiement(section, brut, configActuelle) {
   const body = brut && typeof brut === "object" ? brut : {};
 
   if (section === "modalitesPaiement") {
-    const parService = {};
-    for (const s of SERVICES_MODALITES) parService[s] = bornesService(s, body.parService?.[s], erreurs);
-    return erreurs.length ? { erreurs } : { valeur: { acomptesAutorises: body.acomptesAutorises === true, parService }, erreurs };
+    // Aucune limite d'acompte (exploitant, 2026-12-05) : seul l'interrupteur
+    // général reste ; d'éventuelles limites envoyées par une page restée
+    // ouverte sont ignorées.
+    return { valeur: { acomptesAutorises: body.acomptesAutorises === true }, erreurs };
   }
 
   if (section === "politiquesAnnulation") {

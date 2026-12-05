@@ -1,7 +1,7 @@
 // Configuration métier → « Paiement : acomptes et annulations » (paiement,
 // lot 7 — 2026-11-28). Trois réglages que SEUL l'exploitant fixe ; rien n'est
 // prérempli : un champ vide reste « non fixé » et la fonction reste inactive.
-//   1. modalitesPaiement   : ouverture des acomptes et bornes par service ;
+//   1. modalitesPaiement   : ouverture des acomptes (aucune limite, 2026-12-05) ;
 //   2. politiquesAnnulation: modèles parmi lesquels le partenaire choisit ;
 //   3. activationPaiement  : prestataires autorisés par pays.
 // Le serveur revalide l'ensemble (services/payment/configPaiement.js).
@@ -9,10 +9,7 @@ import { useEffect, useState } from "react";
 import { HandCoins, Percent, Globe, Plus, Trash2 } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 import { api } from "../../../utils/apiClient";
-import ChampMontant from "../../../components/ChampMontant/ChampMontant";
 
-const SERVICES = [["location", "Location"], ["chauffeur", "Chauffeur"], ["activite", "Activités"], ["piece", "Pièces"]];
-const ECHEANCES = [["avant_debut", "Avant le début"], ["au_debut", "Au début"], ["a_la_fin", "À la fin"]];
 const CAS = [
   ["partenaire", "Annulation par le partenaire"],
   ["vitauto", "Annulation par VIT AUTO"],
@@ -30,18 +27,13 @@ const politiqueVide = () => ({ code: "", libelle: "", description: "", client: [
 
 function depuisConfig(config) {
   const m = config?.modalitesPaiement || {};
-  const parService = {};
-  for (const [s] of SERVICES) {
-    const b = m.parService?.[s] || {};
-    parService[s] = { acompteMinPct: vide(b.acompteMinPct), acompteMaxPct: vide(b.acompteMaxPct), acompteMinUSD: vide(b.acompteMinUSD), echeancesSolde: b.echeancesSolde || [], joursAvantDebutMax: vide(b.joursAvantDebutMax) };
-  }
   const modeles = (config?.politiquesAnnulation?.modeles || []).map((p) => ({
     ...politiqueVide(), ...p, description: p.description || "",
     client: (p.client || []).map((c) => ({ heuresAvantDebutMin: vide(c.heuresAvantDebutMin), remboursementPct: vide(c.remboursementPct) })),
     ...Object.fromEntries(CAS.map(([k]) => [k, vide(p[k])])),
   }));
   return {
-    modalites: { acomptesAutorises: m.acomptesAutorises === true, parService },
+    modalites: { acomptesAutorises: m.acomptesAutorises === true },
     modeles,
     parPays: { ...(config?.activationPaiement?.parPays || {}) },
   };
@@ -66,11 +58,6 @@ export default function PaiementConfigSection({ bizConfig, bizSaving, savePricin
     return null;
   };
 
-  const setBorne = (s, k, v) => setF((p) => ({ ...p, modalites: { ...p.modalites, parService: { ...p.modalites.parService, [s]: { ...p.modalites.parService[s], [k]: v } } } }));
-  const basculerEcheance = (s, e) => {
-    const liste = f.modalites.parService[s].echeancesSolde;
-    setBorne(s, "echeancesSolde", liste.includes(e) ? liste.filter((x) => x !== e) : [...liste, e]);
-  };
   const setModele = (i, k, v) => setF((p) => ({ ...p, modeles: p.modeles.map((m, j) => (j === i ? { ...m, [k]: v } : m)) }));
   const setPalier = (i, j, k, v) => setModele(i, "client", f.modeles[i].client.map((c, n) => (n === j ? { ...c, [k]: v } : c)));
   const basculerPrestataire = (pays, nom) => setF((p) => {
@@ -88,42 +75,18 @@ export default function PaiementConfigSection({ bizConfig, bizSaving, savePricin
   return (
     <>
       <div className={styles.chartCard}>
-        <h3 className={styles.chartTitle}><HandCoins size={16} aria-hidden="true" /> Acompte et solde — bornes VIT AUTO</h3>
+        <h3 className={styles.chartTitle}><HandCoins size={16} aria-hidden="true" /> Acompte et solde</h3>
         <p style={{ margin: "0 0 12px", fontSize: ".8rem", color: "#64748b" }}>
-          Le partenaire choisit son acompte et le moment du solde <strong>à l'intérieur</strong> de ces bornes ; le choix est figé sur chaque réservation et montré au client avant confirmation.
-          Tant que les acomptes sont fermés, ou qu'un service n'a pas de bornes, ce service se règle intégralement. Les paiements en ligne restent fermés en production quel que soit ce réglage.
+          Aucune limite fixée par VIT AUTO : chaque partenaire choisit librement son pourcentage d'acompte (1 à 99 %), le moment du solde et le délai ; le choix est figé sur chaque réservation et montré au client avant confirmation.
+          Tant que les acomptes sont fermés, tout se règle intégralement. Les paiements en ligne restent fermés en production quel que soit ce réglage.
         </p>
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".85rem", fontWeight: 700, color: "#334155", marginBottom: 12, minHeight: 44 }}>
           <input type="checkbox" checked={f.modalites.acomptesAutorises} onChange={(e) => setF((p) => ({ ...p, modalites: { ...p.modalites, acomptesAutorises: e.target.checked } }))} />
           Autoriser les partenaires à demander un acompte
         </label>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14 }}>
-          {SERVICES.map(([s, nom]) => {
-            const b = f.modalites.parService[s];
-            return (
-              <fieldset key={s} style={{ border: "1.5px solid #e2e8f0", borderRadius: 10, padding: 12, margin: 0, minWidth: 0 }}>
-                <legend style={{ fontWeight: 800, fontSize: ".82rem", color: "#0f1b3f", padding: "0 4px" }}>{nom}</legend>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  <label style={lib}>Acompte min. (%)<input type="number" min="1" max="100" value={b.acompteMinPct} onChange={(e) => setBorne(s, "acompteMinPct", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
-                  <label style={lib}>Acompte max. (%)<input type="number" min="1" max="100" value={b.acompteMaxPct} onChange={(e) => setBorne(s, "acompteMaxPct", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
-                  <label style={lib}>Montant min. (DH)<ChampMontant devise="MAD" valeurUSD={b.acompteMinUSD ?? ""} onChangeUSD={(v) => setBorne(s, "acompteMinUSD", v)} style={{ ...champ, width: "100%" }} /></label>
-                  <label style={lib}>Solde : jours avant début (max.)<input type="number" min="0" step="1" value={b.joursAvantDebutMax} onChange={(e) => setBorne(s, "joursAvantDebutMax", e.target.value)} style={{ ...champ, width: "100%" }} /></label>
-                </div>
-                <div style={{ ...lib, marginTop: 8 }}>Moments autorisés pour le solde</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                  {ECHEANCES.map(([e, l]) => (
-                    <label key={e} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".8rem", color: "#334155", minHeight: 36 }}>
-                      <input type="checkbox" checked={b.echeancesSolde.includes(e)} onChange={() => basculerEcheance(s, e)} /> {l}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            );
-          })}
-        </div>
         <button className={styles.btnApprove} style={{ marginTop: 12 }} disabled={bizSaving === "modalitesPaiement"}
           onClick={() => savePricingSection("modalitesPaiement", f.modalites)}>
-          {bizSaving === "modalitesPaiement" ? "…" : "Enregistrer les bornes d'acompte"}
+          {bizSaving === "modalitesPaiement" ? "…" : "Enregistrer"}
         </button>
       </div>
 

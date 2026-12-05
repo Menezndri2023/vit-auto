@@ -1,12 +1,11 @@
 // Modalités de paiement choisies par le partenaire, par service (paiement,
 // lot 7 — 2026-11-28 ; décision Q2 de l'exploitant). Le partenaire choisit
 // paiement intégral ou acompte, le moment du solde, ses conditions
-// particulières et une politique d'annulation, À L'INTÉRIEUR des bornes fixées
-// par VIT AUTO (GET /api/partner/businesses/modalites-paiement/bornes). Le
-// serveur revalide tout (PATCH /:id/modalites-paiement). Le choix s'applique
+// particulières et une politique d'annulation. VIT AUTO ne fixe aucune limite
+// d'acompte (exploitant, 2026-12-05) : seul l'interrupteur général compte
+// (GET /api/partner/businesses/modalites-paiement/bornes). Le serveur revalide tout (PATCH /:id/modalites-paiement). Le choix s'applique
 // aux réservations FUTURES ; chaque réservation garde ce que son client a
 // accepté.
-import { useCurrency } from "../../context/CurrencyContext";
 import { useEffect, useState } from "react";
 import { api } from "../../utils/apiClient";
 import { useToast } from "../../context/ToastContext";
@@ -33,7 +32,6 @@ function resumePolitique(p) {
 }
 
 export default function ModalitesPaiementPartenaire({ business, onEnregistre }) {
-  const { fmt } = useCurrency();
   const { success, error } = useToast();
   const [bornes, setBornes] = useState(null);
   const [erreurChargement, setErreurChargement] = useState(null);
@@ -51,8 +49,8 @@ export default function ModalitesPaiementPartenaire({ business, onEnregistre }) 
   if (erreurChargement) return <p className={styles.hint}>Modalités de paiement indisponibles : {erreurChargement}</p>;
   if (!bornes) return <p className={styles.hint}>Chargement des modalités…</p>;
 
-  const b = bornes.bornes?.[service] || {};
-  const acompteOuvert = bornes.acomptesAutorises && b.acompteMinPct != null && b.acompteMaxPct != null && (b.echeancesSolde || []).length > 0;
+  const acompteOuvert = bornes.acomptesAutorises === true;
+  const echeances = bornes.echeancesSolde || Object.keys(ECHEANCES);
   const politiques = bornes.politiquesAnnulation || [];
   const politique = politiques.find((p) => p.code === form.politiqueAnnulation) || null;
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
@@ -85,7 +83,7 @@ export default function ModalitesPaiementPartenaire({ business, onEnregistre }) 
       <h3 className={styles.cardTitle}>Modalités de paiement — {business.companyName}</h3>
       <p className={styles.hint}>
         Ce que vous choisissez ici est montré au client avant qu'il confirme, puis figé sur sa réservation.
-        Les limites sont fixées par VIT AUTO.
+        Pourcentage d'acompte, moment du solde et délai : c'est vous qui décidez.
       </p>
       <div className={styles.formGrid}>
         <div className={styles.field}>
@@ -102,7 +100,7 @@ export default function ModalitesPaiementPartenaire({ business, onEnregistre }) 
           </select>
           {!acompteOuvert && (
             <span className={styles.hint} style={{ margin: "4px 0 0" }}>
-              {bornes.acomptesAutorises ? "VIT AUTO n'a pas encore fixé les limites d'acompte pour ce service." : "Les acomptes ne sont pas encore ouverts par VIT AUTO."}
+              Les acomptes ne sont pas encore ouverts par VIT AUTO.
             </span>
           )}
         </div>
@@ -110,21 +108,20 @@ export default function ModalitesPaiementPartenaire({ business, onEnregistre }) 
         {form.mode === "acompte" && acompteOuvert && (
           <>
             <div className={styles.field}>
-              <label htmlFor={`mp-pct-${business._id}`}>Acompte (%) — entre {b.acompteMinPct} et {b.acompteMaxPct}</label>
-              <input id={`mp-pct-${business._id}`} type="number" min={b.acompteMinPct} max={b.acompteMaxPct} value={form.acomptePct} onChange={(e) => set("acomptePct", e.target.value)} />
-              {b.acompteMinUSD != null && <span className={styles.hint} style={{ margin: "4px 0 0" }}>Montant minimal exigé : {fmt(b.acompteMinUSD)}.</span>}
+              <label htmlFor={`mp-pct-${business._id}`}>Acompte (%) — de 1 à 99</label>
+              <input id={`mp-pct-${business._id}`} type="number" min="1" max="99" value={form.acomptePct} onChange={(e) => set("acomptePct", e.target.value)} />
             </div>
             <div className={styles.field}>
               <label htmlFor={`mp-ech-${business._id}`}>Moment du solde</label>
               <select id={`mp-ech-${business._id}`} value={form.echeanceSolde} onChange={(e) => set("echeanceSolde", e.target.value)}>
                 <option value="">Choisir</option>
-                {(b.echeancesSolde || []).map((e) => <option key={e} value={e}>{ECHEANCES[e] || e}</option>)}
+                {echeances.map((e) => <option key={e} value={e}>{ECHEANCES[e] || e}</option>)}
               </select>
             </div>
             {form.echeanceSolde === "avant_debut" && (
               <div className={styles.field}>
-                <label htmlFor={`mp-jours-${business._id}`}>Nombre de jours avant le début{b.joursAvantDebutMax != null ? ` (au plus ${b.joursAvantDebutMax})` : ""}</label>
-                <input id={`mp-jours-${business._id}`} type="number" min="0" max={b.joursAvantDebutMax ?? undefined} step="1" value={form.joursAvantDebut} onChange={(e) => set("joursAvantDebut", e.target.value)} />
+                <label htmlFor={`mp-jours-${business._id}`}>Nombre de jours avant le début</label>
+                <input id={`mp-jours-${business._id}`} type="number" min="0" step="1" value={form.joursAvantDebut} onChange={(e) => set("joursAvantDebut", e.target.value)} />
               </div>
             )}
           </>
