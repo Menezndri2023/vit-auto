@@ -95,7 +95,7 @@ describe("Réglages de paiement saisis par l'exploitant", () => {
   });
 
   it("une valeur refusée par le schéma donne un 400, pas une erreur serveur", async () => {
-    const res = await patcher("boosts", { "24h": -5, "7d": 1, "30d": 1, international: 1 });
+    const res = await patcher("boostsMAD", { "24h": -5, "7d": 1, "30d": 1, international: 1 });
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.body.message).toMatch(/Valeur refusée/);
   });
