@@ -46,8 +46,8 @@ describe("createContract", () => {
     const { req, res } = mockReqRes({ user: owner, body: { bookingId: booking._id.toString() } });
     await createContract(req, res);
     expect(res.statusCode).toBe(201);
-    expect(res.body.contract.terms.totalXOF).toBe(150000);
-    expect(res.body.contract.terms.commissionXOF).toBe(22500);
+    expect(res.body.contract.terms.total).toBe(150000);
+    expect(res.body.contract.terms.commission).toBe(22500);
     expect(res.body.contract.status).toBe("sent");
 
     const reloadedBooking = await Booking.findById(booking._id);

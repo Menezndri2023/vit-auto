@@ -302,10 +302,10 @@ export function generateContractPDF(contract, res) {
     row(doc, "Durée",             contract.terms?.days ? `${contract.terms.days} jour(s)` : "—");
     row(doc, "Lieu de prise",     contract.terms?.pickupLocation || "—");
     row(doc, "Lieu de retour",    contract.terms?.returnLocation || "—");
-    row(doc, "Tarif journalier",  fmtAmount(contract.terms?.dailyRateXOF, contract.currency));
+    row(doc, "Tarif journalier",  fmtAmount(contract.terms?.dailyRate, contract.currency));
     // Rangée dans les conditions, JAMAIS dans le récapitulatif financier :
     // elle se règle au partenaire et n'entre pas dans le total.
-    row(doc, "Caution (au partenaire)", fmtAmount(contract.terms?.cautionXOF, contract.currency));
+    row(doc, "Caution (au partenaire)", fmtAmount(contract.terms?.caution, contract.currency));
   }
   if (contract.type === "leasing") {
     row(doc, "Apport initial",    fmtAmount(contract.terms?.apportInitial, contract.currency));
@@ -317,14 +317,14 @@ export function generateContractPDF(contract, res) {
 
   // ── Récapitulatif financier ───────────────────────────────────────────────
   section(doc, "Récapitulatif financier");
-  row(doc, "Montant de base",    fmtAmount(contract.terms?.baseXOF, contract.currency));
-  row(doc, "Options",            fmtAmount(contract.terms?.optionsXOF, contract.currency));
+  row(doc, "Montant de base",    fmtAmount(contract.terms?.base, contract.currency));
+  row(doc, "Options",            fmtAmount(contract.terms?.options, contract.currency));
   // Frais de service suspendus (2026-10-30) : la ligne n'apparaît que s'il y en a un.
-  if (Number(contract.terms?.serviceFeeXOF) > 0) row(doc, "Frais de service",   fmtAmount(contract.terms?.serviceFeeXOF, contract.currency));
+  if (Number(contract.terms?.fraisService) > 0) row(doc, "Frais de service",   fmtAmount(contract.terms?.fraisService, contract.currency));
   // Plus de ligne « Commission VIT AUTO » (audit 2026-11-30) : ce reçu est
   // remis au client, et la commission ne regarde que VIT AUTO et le partenaire.
   doc.moveDown(0.3);
-  bandeau(doc, { hauteur: 30, taille: 12, gauche: "TOTAL À RÉGLER :", droite: fmtAmount(contract.terms?.totalXOF || contract.terms?.totalLeasing, contract.currency) });
+  bandeau(doc, { hauteur: 30, taille: 12, gauche: "TOTAL À RÉGLER :", droite: fmtAmount(contract.terms?.total || contract.terms?.totalLeasing, contract.currency) });
   doc.moveDown(2);
 
   // ── Mentions légales ─────────────────────────────────────────────────────

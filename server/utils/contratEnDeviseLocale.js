@@ -17,8 +17,8 @@ import CountryConfig from "../models/CountryConfig.js";
 // l'annonce (CountryConfig), sinon dirham (le Maroc d'abord). Sans taux actif
 // pour cette devise, rien n'est converti : le contrat reste en USD et le dit.
 export const MONTANTS_CONTRAT = [
-  "dailyRateXOF", "cautionXOF", "serviceFeeXOF", "optionsXOF", "baseXOF", "totalXOF",
-  "commissionXOF", "partnerPayoutXOF", "apportInitial", "mensualite", "totalLeasing",
+  "dailyRate", "caution", "fraisService", "options", "base", "total",
+  "commission", "partnerPayout", "apportInitial", "mensualite", "totalLeasing",
 ];
 
 export const DEVISE_PAR_DEFAUT = "MAD";

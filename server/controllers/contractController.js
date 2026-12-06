@@ -47,15 +47,15 @@ export const createContract = async (req, res) => {
         pickupLocation: booking.location?.pickupLocation,
         returnLocation: booking.location?.returnLocation,
         // Tarif de l'annonce dans la devise de la réservation (lot 3b-2), USD pour une ancienne.
-        dailyRateXOF:   await tarifJourDansDevise(veh, booking.devise),
-        cautionXOF:     booking.cautionAmount || 0,
-        serviceFeeXOF:  booking.fraisService ?? 0,
-        optionsXOF:     booking.montantOptions ?? 0,
-        baseXOF:        booking.montantBase,
-        totalXOF:       booking.montantTotal,
+        dailyRate:   await tarifJourDansDevise(veh, booking.devise),
+        caution:     booking.cautionAmount || 0,
+        fraisService:  booking.fraisService ?? 0,
+        options:     booking.montantOptions ?? 0,
+        base:        booking.montantBase,
+        total:       booking.montantTotal,
         commissionRate: booking.commissionRate,
-        commissionXOF:  booking.commissionAmount,
-        partnerPayoutXOF: booking.partnerPayout,
+        commission:  booking.commissionAmount,
+        partnerPayout: booking.partnerPayout,
         // Leasing
         apportInitial: booking.leasing?.apportInitial ?? 0,
         mensualite:    booking.leasing?.mensualite ?? 0,
@@ -151,7 +151,7 @@ export const getContract = async (req, res) => {
     const estClientSeul = !agitEnAdmin(req, "bookings") && contract.booking?.client?.toString() === req.user._id.toString();
     if (estClientSeul) {
       const c = contract.toObject();
-      for (const k of ["commissionRate", "commissionXOF", "partnerPayoutXOF"]) if (c.terms) delete c.terms[k];
+      for (const k of ["commissionRate", "commission", "partnerPayout"]) if (c.terms) delete c.terms[k];
       if (c.booking && typeof c.booking === "object") {
         for (const k of ["commissionAmount", "commissionRate", "partnerPayout", "commissionFigee", "controle"]) delete c.booking[k];
       }

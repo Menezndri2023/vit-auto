@@ -49,8 +49,8 @@ export default function ContratsSection({
                       Les convertir ici afficherait un montant qui ne
                       correspond plus à la pièce signée. */}
                   <td style={{ fontSize: ".8rem", whiteSpace: "nowrap" }}>
-                    {ct.terms?.totalXOF != null
-                      ? `${Number(ct.terms.totalXOF).toLocaleString("fr-FR")} ${({ MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" })[ct.currency] || ct.currency || "USD"}`
+                    {ct.terms?.total != null
+                      ? `${Number(ct.terms.total).toLocaleString("fr-FR")} ${({ MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" })[ct.currency] || ct.currency || "USD"}`
                       : "—"}
                   </td>
                   <td style={{ fontSize: ".8rem", whiteSpace: "nowrap" }}>

@@ -13,10 +13,10 @@ const contractSchema = new mongoose.Schema({
     unique: true,
   },
 
-  // Devise des montants ci-dessous (terms.*XOF — noms conservés, voir
-  // server/scripts/migrate-vehicle-booking-to-usd.mjs) : "USD" pour tout
-  // contrat généré après la refonte du modèle économique, "XOF" pour les
-  // contrats historiques migrés (valeurs converties, jamais réinterprétées).
+  // Devise des montants de `terms` (ex-terms.*XOF, renommés le 2026-12-05) :
+  // devise du pays de l'annonce depuis le 2026-12-03, "USD" pour les contrats
+  // de la refonte du modèle économique, "XOF" pour les contrats historiques
+  // migrés (valeurs converties, jamais réinterprétées).
   currency: { type: String, default: "USD" },
   // Taux appliqué quand les montants USD de la réservation ont été figés en
   // devise du pays de l'annonce à la création (utils/contratEnDeviseLocale.js, 2026-12-03).
@@ -69,15 +69,16 @@ const contractSchema = new mongoose.Schema({
     days:             { type: Number },
     pickupLocation:   { type: String },
     returnLocation:   { type: String },
-    dailyRateXOF:     { type: Number },
-    cautionXOF:       { type: Number, default: 0 },  // en USD (voir champ `currency` ci-dessus)
-    serviceFeeXOF:    { type: Number, default: 0 },   // en USD, plancher pricingEngine.computeServiceFee()
-    optionsXOF:       { type: Number, default: 0 },
-    baseXOF:          { type: Number },
-    totalXOF:         { type: Number },
+    // Montants dans `currency` (voir ci-dessus).
+    dailyRate:        { type: Number },
+    caution:          { type: Number, default: 0 },
+    fraisService:     { type: Number, default: 0 },   // pricingEngine.computeServiceFee()
+    options:          { type: Number, default: 0 },
+    base:             { type: Number },
+    total:            { type: Number },
     commissionRate:   { type: Number },   // 0.15 ou 0.03
-    commissionXOF:    { type: Number },
-    partnerPayoutXOF: { type: Number },
+    commission:       { type: Number },
+    partnerPayout:    { type: Number },
     // Leasing
     apportInitial: { type: Number, default: 0 },
     mensualite:    { type: Number, default: 0 },

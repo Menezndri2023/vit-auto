@@ -39,45 +39,45 @@ describe("deviseLocaleAnnonce", () => {
 describe("termesEnDeviseLocale", () => {
   it("dirham : arrondi au dirham, taux gardé", async () => {
     await ExchangeRate.create(MAD);
-    const r = await termesEnDeviseLocale({ dailyRateXOF: 45, totalXOF: 135.5, cautionXOF: 500, startDate: "2026-12-10" }, { deviseCible: "MAD" });
+    const r = await termesEnDeviseLocale({ dailyRate: 45, total: 135.5, caution: 500, startDate: "2026-12-10" }, { deviseCible: "MAD" });
     expect(r.currency).toBe("MAD");
-    expect(r.terms.dailyRateXOF).toBe(446);   // 45 × 9,9174 = 446,28
-    expect(r.terms.totalXOF).toBe(1344);      // 135,5 × 9,9174 = 1343,8
-    expect(r.terms.cautionXOF).toBe(4959);
+    expect(r.terms.dailyRate).toBe(446);   // 45 × 9,9174 = 446,28
+    expect(r.terms.total).toBe(1344);      // 135,5 × 9,9174 = 1343,8
+    expect(r.terms.caution).toBe(4959);
     expect(r.terms.startDate).toBe("2026-12-10");
     expect(r.tauxChange).toMatchObject({ de: "USD", vers: "MAD", taux: 9.9174 });
   });
 
   it("euro : au centime près", async () => {
     await ExchangeRate.create(EUR);
-    const r = await termesEnDeviseLocale({ totalXOF: 135.5 }, { deviseCible: "EUR" });
+    const r = await termesEnDeviseLocale({ total: 135.5 }, { deviseCible: "EUR" });
     expect(r.currency).toBe("EUR");
-    expect(r.terms.totalXOF).toBe(123.94);    // 135,5 × 0,9147 = 123,94
+    expect(r.terms.total).toBe(123.94);    // 135,5 × 0,9147 = 123,94
   });
 
   it("FCFA : sans décimale", async () => {
     await ExchangeRate.create(XOF);
-    const r = await termesEnDeviseLocale({ totalXOF: 135.55 }, { deviseCible: "XOF" });
-    expect(r.terms.totalXOF).toBe(81330);
+    const r = await termesEnDeviseLocale({ total: 135.55 }, { deviseCible: "XOF" });
+    expect(r.terms.total).toBe(81330);
   });
 
   it("montant absent : laissé absent (pas de 0 inventé)", async () => {
     await ExchangeRate.create(MAD);
-    const r = await termesEnDeviseLocale({ totalXOF: 10, optionsXOF: undefined, commissionXOF: null }, { deviseCible: "MAD" });
-    expect(r.terms.optionsXOF).toBeUndefined();
-    expect(r.terms.commissionXOF).toBeNull();
+    const r = await termesEnDeviseLocale({ total: 10, options: undefined, commission: null }, { deviseCible: "MAD" });
+    expect(r.terms.options).toBeUndefined();
+    expect(r.terms.commission).toBeNull();
   });
 
   it("sans taux actif : rien n'est converti, le contrat reste en USD", async () => {
     await ExchangeRate.create({ ...EUR, active: false });
-    const r = await termesEnDeviseLocale({ totalXOF: 135.5 }, { deviseCible: "EUR" });
-    expect(r).toEqual({ terms: { totalXOF: 135.5 }, currency: "USD", tauxChange: null });
+    const r = await termesEnDeviseLocale({ total: 135.5 }, { deviseCible: "EUR" });
+    expect(r).toEqual({ terms: { total: 135.5 }, currency: "USD", tauxChange: null });
   });
 
   it("montants source dans une autre devise que l'USD : aucune conversion", async () => {
     await ExchangeRate.create(MAD);
-    const r = await termesEnDeviseLocale({ totalXOF: 135.5 }, { deviseCible: "MAD", deviseSource: "EUR" });
-    expect(r).toEqual({ terms: { totalXOF: 135.5 }, currency: "EUR", tauxChange: null });
+    const r = await termesEnDeviseLocale({ total: 135.5 }, { deviseCible: "MAD", deviseSource: "EUR" });
+    expect(r).toEqual({ terms: { total: 135.5 }, currency: "EUR", tauxChange: null });
   });
 });
 
@@ -102,8 +102,8 @@ describe("createContract : devise du pays de l'annonce", () => {
     const { res, booking } = await reserver("MA");
     expect(res.statusCode).toBe(201);
     expect(res.body.contract.currency).toBe("MAD");
-    expect(res.body.contract.terms.totalXOF).toBe(1200);
-    expect(res.body.contract.terms.commissionXOF).toBe(24);
+    expect(res.body.contract.terms.total).toBe(1200);
+    expect(res.body.contract.terms.commission).toBe(24);
     expect(res.body.contract.tauxChange.taux).toBe(10);
     expect((await Booking.findById(booking._id).lean()).montantTotal).toBe(120);
   });
@@ -113,6 +113,6 @@ describe("createContract : devise du pays de l'annonce", () => {
     await CountryConfig.insertMany(PAYS);
     const { res } = await reserver("FR");
     expect(res.body.contract.currency).toBe("EUR");
-    expect(res.body.contract.terms.totalXOF).toBe(108);
+    expect(res.body.contract.terms.total).toBe(108);
   });
 });

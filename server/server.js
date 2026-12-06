@@ -930,6 +930,14 @@ async function runStartupMigrations() {
         if (sansTaux.size) throw new Error(`taux manquant pour ${[...sansTaux].join(", ")} — pièces concernées laissées en USD`);
       });
 
+      // Montants des contrats renommés (fin de l'étape 3) : terms.*XOF →
+      // noms sans suffixe ; ils sont dans `currency`, valeurs inchangées.
+      await runOnceMigration("renommage-contrats-2026-12-05", async () => {
+        const { default: Contract } = await import("./models/Contract.js");
+        const { renommerChampsContrats } = await import("./utils/renommageContrats.js");
+        logger.info(`[Migration] contrats renommés : ${JSON.stringify(await renommerChampsContrats(Contract))}`);
+      });
+
       // Acompte à la décision du partenaire (exploitant, 2026-12-05) : plus
       // aucune limite par service dans la configuration ; les anciennes sont
       // écrites au journal avant d'être retirées.
