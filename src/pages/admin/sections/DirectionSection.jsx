@@ -31,8 +31,50 @@ function Tuiles({ titre, items }) {
   );
 }
 
+// Suivi commercial (audit du 2026-12-06) : 8 dernières semaines, ville par
+// ville — offre de location réelle, complétude, loueurs actifs, demandes.
+function SuiviCommercial({ s }) {
+  const a = s.annoncesLocation;
+  return (
+    <>
+      <Tuiles titre="Suivi commercial — location (8 dernières semaines)" items={[
+        ["Loueurs réels", s.partenaires.reels], ["… connectés sous 7 j", s.partenaires.actifs7j], ["… connectés sous 30 j", s.partenaires.actifs30j],
+        ["Annonces de location", a.total], ["… avec caution", `${a.avecCaution} (${indispo(a.partCompletePct, " %")})`], ["… réservation instantanée", a.reservationInstantanee],
+        ["Réservations sous 7 j", s.demandes.reservations7j], ["Réservations sous 30 j", s.demandes.reservations30j], ["Demandes d'essai sous 30 j", s.demandes.demandesEssai30j],
+      ]} />
+      <div className={css.panneau}>
+        <h3>Par ville</h3>
+        <div className={css.tableWrap}>
+          <table className={css.table}>
+            <thead><tr><th>Ville</th><th>Annonces</th><th>Disponibles</th><th>Avec caution</th><th>Résa. instantanée</th><th>Loueurs (actifs 7 j)</th><th>Demandes 7 j / 30 j</th></tr></thead>
+            <tbody>
+              {s.parVille.length === 0 ? <tr><td colSpan={7}>Aucune annonce de location publiée.</td></tr> : s.parVille.map((v) => (
+                <tr key={`${v.ville}-${v.pays}`}>
+                  <td>{v.ville}{v.pays ? ` (${v.pays})` : ""}</td><td>{v.annonces}</td><td>{v.disponibles}</td><td>{v.avecCaution}</td>
+                  <td>{v.reservationInstantanee}</td><td>{v.loueurs} ({v.loueursActifs7j})</td><td>{v.demandes7j} / {v.demandes30j}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className={css.panneau}>
+        <h3>Semaine par semaine</h3>
+        <div className={css.tableWrap}>
+          <table className={css.table}>
+            <thead><tr><th>Semaine du</th><th>Inscriptions clients</th><th>Inscriptions partenaires</th><th>Réservations</th><th>Avis publiés</th></tr></thead>
+            <tbody>{s.semaines.map((w) => <tr key={w.semaine}><td>{fmtDate(w.semaine)}</td><td>{w.inscriptionsClients}</td><td>{w.inscriptionsPartenaires}</td><td>{w.reservations}</td><td>{w.avis}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <p className={css.muted}>Visites et sources : Vercel › Analytics (mesure sans cookie). Comptes de test et annonces de démonstration exclus.</p>
+      </div>
+    </>
+  );
+}
+
 export function DirectionSection({ headers }) {
   const [d, setD] = useState(null);
+  const [suivi, setSuivi] = useState(null);
   const [liste, setListe] = useState([]);
   const [filtre, setFiltre] = useState("");
   const [periode, setPeriode] = useState({ depuis: "", jusqua: "" });
@@ -48,7 +90,7 @@ export function DirectionSection({ headers }) {
   const qs = new URLSearchParams(Object.entries(periode).filter(([, v]) => v)).toString();
   useEffect(() => {
     setErreur("");
-    appel(`/api/analytics/direction${qs ? `?${qs}` : ""}`).then((r) => setD(r.direction)).catch((e) => setErreur(e.message));
+    appel(`/api/analytics/direction${qs ? `?${qs}` : ""}`).then((r) => { setD(r.direction); setSuivi(r.commercial || null); }).catch((e) => setErreur(e.message));
   }, [appel, qs]);
   useEffect(() => {
     appel(`/api/analytics/activation${filtre ? `?statut=${filtre}` : ""}`).then((r) => setListe(r.partenaires || [])).catch(() => setListe([]));
@@ -65,6 +107,7 @@ export function DirectionSection({ headers }) {
       {erreur && <p className={css.erreur}>{erreur}</p>}
       {!d ? <p className={css.muted}>Chargement…</p> : (
         <>
+          {suivi && <SuiviCommercial s={suivi} />}
           <Tuiles titre="Partenaires" items={[
             ["Inscrits", d.partenaires.inscrits], ["Vérifiés (documents)", d.partenaires.verifies], ["Activés", d.partenaires.actives],
             ["Suspendus", d.partenaires.suspendus], ["Délai moyen de réponse", indispo(d.partenaires.delaiMoyenReponseMin, " min")],

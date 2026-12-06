@@ -32,6 +32,21 @@ describe("Direction et activation", () => {
     expect(screen.getAllByText("indisponible").length).toBeGreaterThan(3);
   });
 
+  it("suivi commercial : loueurs actifs, complétude et villes (audit du 2026-12-06)", async () => {
+    const commercial = {
+      partenaires: { reels: 25, actifs7j: 1, actifs30j: 3 },
+      annoncesLocation: { total: 338, avecCaution: 8, sansCaution: 330, reservationInstantanee: 0, partCompletePct: 2.4 },
+      demandes: { reservations7j: 0, reservations30j: 0, demandesEssai30j: 0 },
+      parVille: [{ ville: "Marrakech", pays: "MA", annonces: 106, disponibles: 100, avecCaution: 0, reservationInstantanee: 0, loueurs: 1, loueursActifs7j: 0, demandes7j: 0, demandes30j: 0 }],
+      semaines: [{ semaine: "2026-11-30", inscriptionsClients: 1, inscriptionsPartenaires: 1, reservations: 0, avis: 0 }],
+    };
+    simulerApi({ routes: { "/api/analytics/direction": { direction: DIRECTION, commercial }, "/api/analytics/activation": { partenaires: [] } } });
+    const { container } = renderPage(<DirectionSection headers={{ Authorization: "Bearer x" }} />, { route: "/admin" });
+    expect(await screen.findByText(/Suivi commercial — location/)).toBeTruthy();
+    expect(container.textContent).toMatch(/… avec caution8 \(2\.4 %\)/);
+    expect(container.textContent).toMatch(/Marrakech \(MA\)106100/);
+  });
+
   it("le partenaire vérifié voit ce qui lui manque pour être activé", async () => {
     const p = utilisateurTest("partenaire");
     connecter(p);

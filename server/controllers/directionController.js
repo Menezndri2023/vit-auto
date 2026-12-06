@@ -13,6 +13,7 @@ import ImportExportListing from "../models/ImportExportListing.js";
 import { idsComptesDeTest } from "../utils/comptesDeTest.js";
 import { evaluerActivations, partenairesReels, activationDe } from "../services/activationPartenaire.js";
 import { calculerIndicateurs as indicateursLogistique } from "./logistiqueController.js";
+import { calculerSuiviCommercial } from "../services/suiviCommercial.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TABLEAU DE BORD DE DIRECTION (prompt maître §13, 2026-10-28)
@@ -206,7 +207,10 @@ const lirePeriode = (q) => ({
 
 export const tableauDirection = async (req, res) => {
   try {
-    res.json({ direction: await calculerDirection(lirePeriode(req.query)) });
+    // Suivi commercial (audit du 2026-12-06) : toujours les 8 dernières
+    // semaines, indépendant de la période choisie pour la Direction.
+    const [direction, commercial] = await Promise.all([calculerDirection(lirePeriode(req.query)), calculerSuiviCommercial()]);
+    res.json({ direction, commercial });
   } catch (err) {
     logger.error("tableauDirection:", err);
     res.status(500).json({ message: "Erreur serveur." });
