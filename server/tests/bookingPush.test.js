@@ -14,7 +14,7 @@ vi.mock("../services/communication/CommunicationService.js", () => ({
 }));
 
 const { dispatch } = await import("../queue/index.js");
-const { newBookingClientPush, newBookingPartnerPush, bookingConfirmedClientPush } = await import("../services/communication/templates/push/BookingPush.js");
+const { newBookingClientPush, bookingConfirmedClientPush } = await import("../services/communication/templates/push/BookingPush.js");
 
 function fakeId() { return new mongoose.Types.ObjectId(); }
 
@@ -45,7 +45,11 @@ describe("Modèles de message push — cycle de vie réservation", () => {
     expect(payload.pushBody).toBe(expected.body);
   });
 
-  it("dispatch.bookingCreated transmet un push dédié au partenaire", async () => {
+  // 2026-12-06 : le partenaire n'est plus prévenu ici. Il l'est une seule fois,
+  // à la transmission directe (adminValidateBooking → notify : application,
+  // e-mail, push natif, WhatsApp). Avant, il recevait deux notifications et deux
+  // e-mails par réservation.
+  it("dispatch.bookingCreated ne double plus la notification du partenaire", async () => {
     sendViaInternalMock.mockClear();
     const ownerId  = fakeId();
     const booking  = { _id: fakeId(), reference: "VA-TEST-001b", montantTotal: 100 };
@@ -53,12 +57,7 @@ describe("Modèles de message push — cycle de vie réservation", () => {
 
     await dispatch.bookingCreated(booking, null, vehicle); // pas de client → branche client désactivée
 
-    expect(sendViaInternalMock).toHaveBeenCalledTimes(1);
-    const payload = sendViaInternalMock.mock.calls[0][0];
-    const expected = newBookingPartnerPush({ reference: "VA-TEST-001b", clientName: undefined, vehicleTitle: "Toyota Corolla" });
-    expect(payload.userId).toBe(ownerId.toString());
-    expect(payload.pushTitle).toBe(expected.title);
-    expect(payload.pushBody).toBe(expected.body);
+    expect(sendViaInternalMock).not.toHaveBeenCalled();
   });
 
   it("dispatch.bookingStatusChanged('confirmed') transmet un push dédié au client", async () => {

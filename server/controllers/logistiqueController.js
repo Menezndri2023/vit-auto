@@ -13,6 +13,7 @@ import { getConfig } from "../services/pricingEngine.js";
 import CommissionLedger from "../models/CommissionLedger.js";
 import logger from "../utils/logger.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
+import { dispatch } from "../queue/index.js";
 import { prochainNumero, formatReference } from "../utils/sequence.js";
 import { validateDocumentDataUri } from "../utils/imageValidation.js";
 import { deposerPiece } from "../utils/deposerPiece.js";
@@ -67,9 +68,17 @@ async function envoyerEmailLogistique(userId, titre, message, lien) {
   }
 }
 
-async function notifier(userId, titre, message, lien, { email = true } = {}) {
+// Toute transaction est notifiée au partenaire dans l'application, par e-mail
+// ET sur WhatsApp (exploitant, 2026-12-06). `whatsapp` = { demande, detail } :
+// modèle approuvé nouvelle_demande_partenaire (voir queue/index.js), silencieux
+// sans numéro ou sans identifiants Meta.
+async function notifier(userId, titre, message, lien, { email = true, whatsapp = null, reference = null } = {}) {
   if (!userId) return;
   if (email) envoyerEmailLogistique(userId, titre, message, lien);
+  if (whatsapp) {
+    dispatch.nouvelleDemandePartenaire(userId, { ...whatsapp, reference: reference || whatsapp.reference || "" })
+      .catch((err) => logger.warn("logistique WhatsApp (non bloquant) :", err.message));
+  }
   const notif = await Notification.create({ user: userId, type: "logistique", titre, message, lien }).catch((err) => {
     logger.error("logistique notifier (non bloquant) :", err.message);
     return null;
@@ -424,7 +433,8 @@ export const creerDemande = async (req, res) => {
     const autrePartie = roleDemandeur === "acheteur" ? parties.vendeur : roleDemandeur === "vendeur" ? parties.acheteur : null;
     if (!brouillon && autrePartie) {
       notifier(autrePartie, "Transport organisé pour votre commande", `${demande.reference} — ${demande.depart.ville} → ${demande.arrivee.ville}`,
-        roleDemandeur === "acheteur" ? `/logistique/vendeur/${demande._id}` : `/logistique/demandes/${demande._id}`);
+        roleDemandeur === "acheteur" ? `/logistique/vendeur/${demande._id}` : `/logistique/demandes/${demande._id}`,
+        { whatsapp: { demande: "une demande de transport pour votre commande", detail: `${demande.depart.ville} → ${demande.arrivee.ville}` }, reference: demande.reference });
     }
 
     if (!brouillon) {
@@ -518,7 +528,8 @@ export const accepterDevis = async (req, res) => {
     await demande.save();
 
     const prest = await Prestataire.findById(devis.prestataire).select("user").lean();
-    notifier(prest?.user, "Votre devis a été accepté", `${demande.reference} : confirmez la commande depuis votre espace.`, `/transit/logistique/${demande._id}`);
+    notifier(prest?.user, "Votre devis a été accepté", `${demande.reference} : confirmez la commande depuis votre espace.`, `/transit/logistique/${demande._id}`,
+      { whatsapp: { demande: "l'acceptation de votre devis de transport", detail: `${demande.depart.ville} → ${demande.arrivee.ville} — confirmez la commande depuis votre espace` }, reference: demande.reference });
     notifyAdmins("logistique", "Devis logistique accepté", `${demande.reference}`, "/admin?tab=logistique").catch(() => {});
     res.json({ demande: vueClient(demande, req.user._id) });
   } catch (err) { echec(res, "accepterDevis")(err); }
@@ -1038,7 +1049,8 @@ export const solliciterPrestataires = async (req, res) => {
     await logAction(req, "logistique.solliciter", "DemandeLogistique", demande._id, { prestataires: nouveaux.map((p) => String(p._id)) });
 
     for (const p of nouveaux) {
-      notifier(p.user, "Nouvelle demande logistique", `${demande.reference} — ${demande.depart.ville} (${demande.depart.pays}) → ${demande.arrivee.ville} (${demande.arrivee.pays})`, `/transit/logistique/${demande._id}`);
+      notifier(p.user, "Nouvelle demande logistique", `${demande.reference} — ${demande.depart.ville} (${demande.depart.pays}) → ${demande.arrivee.ville} (${demande.arrivee.pays})`, `/transit/logistique/${demande._id}`,
+        { whatsapp: { demande: "une demande de transport", detail: `${demande.depart.ville} (${demande.depart.pays}) → ${demande.arrivee.ville} (${demande.arrivee.pays}) — devis à proposer` }, reference: demande.reference });
     }
     res.json({ demande, sollicites: nouveaux.length });
   } catch (err) { echec(res, "solliciterPrestataires")(err); }

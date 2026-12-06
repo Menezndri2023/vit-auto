@@ -11,7 +11,7 @@ import { Queue } from "bullmq";
 import logger from "../utils/logger.js";
 import { QUEUE_NAMES, QUEUE_OPTIONS, PRIORITY } from "./definitions.js";
 import { initQueueConnection, isConnectionHardBroken } from "./connection.js";
-import { newBookingPartnerPush, newBookingClientPush, bookingConfirmedClientPush } from "../services/communication/templates/push/BookingPush.js";
+import { newBookingClientPush, bookingConfirmedClientPush } from "../services/communication/templates/push/BookingPush.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
 // ── Registre des queues ───────────────────────────────────────────────────────
@@ -308,16 +308,11 @@ export const dispatch = {
         ...(() => { const p = newBookingClientPush({ reference: ref, vehicleTitle: vehicle?.title }); return { pushTitle: p.title, pushBody: p.body }; })(),
       }),
 
-      // Notification interne partenaire
-      vehicle?.owner?._id && enqueue(QUEUE_NAMES.NOTIFICATION, "booking_partner_notif", {
-        channel: "internal",
-        userId:  vehicle.owner._id?.toString(),
-        type:    "new_booking",
-        titre:   "📋 Nouvelle réservation",
-        message: `Nouvelle réservation ${ref} — ${client?.firstName || "Client"} — À confirmer.`,
-        lien:    `/vendor/dashboard`,
-        ...(() => { const p = newBookingPartnerPush({ reference: ref, clientName: client?.firstName, vehicleTitle: vehicle?.title }); return { pushTitle: p.title, pushBody: p.body }; })(),
-      }),
+      // Notification partenaire : PAS ici. Depuis la transmission directe
+      // (2026-09-14), chaque réservation passe par adminValidateBooking, qui
+      // notifie le partenaire (application + e-mail + push) et lui envoie le
+      // WhatsApp avec boutons. Celle-ci la doublait : 2 notifications et
+      // 2 e-mails par réservation (constaté le 2026-12-06).
 
       // AI : analyse risque — purement INFORMATIVE depuis la transmission
       // directe au partenaire (2026-09-14, voir bookingController) : elle

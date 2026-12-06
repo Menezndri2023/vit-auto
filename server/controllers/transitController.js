@@ -11,6 +11,8 @@ import { deposerPiece } from "../utils/deposerPiece.js";
 import { FOLDERS } from "../config/imagekit.js";
 import { avancerDossier, prevenirClient, bloqueParInspection, MESSAGE_NON_CONFORME } from "../services/dossierImportService.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
+import Notification from "../models/Notification.js";
+import { dispatch } from "../queue/index.js";
 import {
   ETAPES, rangEtape, PORTS, codesOrigines, codesDestinations, RUBRIQUES_INSPECTION, ETATS_RUBRIQUE, VERDICTS_INSPECTION,
 } from "../constants/dossierImport.js";
@@ -142,6 +144,7 @@ export const changerStatutPrestataire = async (req, res) => {
 export const affecterPrestataire = async (req, res) => {
   try {
     const { prestataireUserId, retirer } = req.body || {};
+    let nouveau = null;
     const dossier = await DossierImport.findById(req.params.id);
     if (!dossier) return res.status(404).json({ message: "Dossier introuvable." });
     if (retirer) {
@@ -151,9 +154,24 @@ export const affecterPrestataire = async (req, res) => {
       if (!p) return res.status(400).json({ message: "Prestataire introuvable ou suspendu." });
       if (!dossier.prestataires.some((x) => String(x.user) === String(prestataireUserId))) {
         dossier.prestataires.push({ user: p.user, type: p.types?.[0] || "transitaire" });
+        nouveau = p.user;
       }
     }
     await dossier.save();
+    // Le prestataire n'apprenait son affectation qu'en ouvrant son espace.
+    // Application + e-mail (filet du modèle Notification) + WhatsApp
+    // (exploitant, 2026-12-06 : toute transaction notifiée sur les trois canaux).
+    if (nouveau) {
+      const trajet = [dossier.origine?.pays, dossier.destination?.ville || dossier.destination?.pays].filter(Boolean).join(" → ");
+      const detail = [dossier.vehicule?.titre, trajet].filter(Boolean).join(" — ") || "dossier d'import";
+      const notif = await Notification.create({
+        user: nouveau, type: "ie_transitaire_assigned", titre: "📦 Nouveau dossier d'import confié",
+        message: `${dossier.reference} — ${detail}. Suivez-le depuis votre espace transit.`, lien: `/transit/${dossier._id}`,
+      }).catch((e) => { logger.warn("affecterPrestataire notification (non bloquant) :", e.message); return null; });
+      if (notif && global._io) global._io.to(`user_${nouveau}`).emit("notification_new", { _id: notif._id, type: notif.type, titre: notif.titre, message: notif.message, lien: notif.lien, lu: false, createdAt: notif.createdAt });
+      dispatch.nouvelleDemandePartenaire(nouveau, { demande: "un dossier d'import à suivre", detail, reference: dossier.reference })
+        .catch((e) => logger.warn("affecterPrestataire WhatsApp (non bloquant) :", e.message));
+    }
     res.json({ dossier });
   } catch (err) {
     logger.error("affecterPrestataire:", err);

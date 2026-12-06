@@ -189,6 +189,16 @@ notificationSchema.post("save", function (doc) {
 // jumeau ci-dessus (notifyAdminByEmail) évite déjà ce piège — même principe
 // ici : lancer le travail async SANS le retourner/l'attendre.
 const TYPES_REGROUPES = new Set(["listing_approved", "listing_rejected"]);
+// Transactions (réservation, demande d'essai, import, transport…) : l'e-mail
+// part TOUJOURS, même si le destinataire a coupé « Rappels par e-mail » — une
+// préférence de rappels ne doit pas lui cacher une demande de client
+// (exploitant, 2026-12-06 : toute transaction notifiée dans l'application,
+// sur WhatsApp et par e-mail).
+export const TYPES_TRANSACTION = new Set([
+  "new_booking", "booking_admin_approved", "sales_lead",
+  "ie_reservation", "ie_offer", "ie_direct_purchase_approved", "ie_transitaire_assigned",
+  "logistique",
+]);
 notificationSchema.post("save", function (doc) {
   if (doc.skipEmail) return;
   (async () => {
@@ -211,7 +221,7 @@ notificationSchema.post("save", function (doc) {
     // Respecte la préférence "Rappels par email" (Profile.jsx, déjà branchée
     // en écriture via PATCH /api/users/me mais jusqu'ici jamais consultée
     // avant un envoi réel — bug réel corrigé en même temps que ce filet).
-    if (recipient.notif_emailReminders === false) return;
+    if (recipient.notif_emailReminders === false && !TYPES_TRANSACTION.has(doc.type)) return;
     const { enqueue } = await import("../queue/index.js");
     const { QUEUE_NAMES } = await import("../queue/definitions.js");
     await enqueue(QUEUE_NAMES.EMAIL, "generic_notification_email", {
