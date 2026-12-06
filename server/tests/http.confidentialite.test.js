@@ -56,5 +56,7 @@ describe("Pages publiques : aucune coordonnée de partenaire", () => {
     expect(fuites).toEqual([]);
     // La garde n'a de sens que si les fiches ont bien été servies.
     expect(lus).toBeGreaterThanOrEqual(8);
-  });
+  // ≈ 22 s seul (nombreuses pages publiques) : 30 s ne suffisaient pas sous
+  // la charge du hook de pré-push (échec par délai le 06/12, pas par fuite).
+  }, 90_000);
 });

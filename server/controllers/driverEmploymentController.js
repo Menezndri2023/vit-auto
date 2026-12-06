@@ -79,7 +79,7 @@ export const createEmploymentRequest = async (req, res) => {
 
     await notify(
       driver.owner,
-      "system",
+      "employment_request",
       "💼 Nouvelle proposition d'embauche",
       `${req.user.firstName} ${req.user.lastName} propose un contrat ${contractType.toUpperCase()} à ${driver.firstName} ${driver.lastName}.`,
       "/vendor/dashboard"

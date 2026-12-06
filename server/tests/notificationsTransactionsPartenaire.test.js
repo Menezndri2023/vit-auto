@@ -32,13 +32,13 @@ describe("Notifications des transactions au partenaire", () => {
     } });
     await createBooking(req, res);
     expect(res.statusCode, JSON.stringify(res.body)).toBe(201);
-    await attendre(50);
-
+    // Envois asynchrones (file de tâches) : on attend leur arrivée, jusqu'à
+    // 10 s sous charge, puis on vérifie qu'il n'y en a qu'une.
+    let wa = null;
+    for (let i = 0; i < 200 && !wa; i++) { wa = await CommunicationLog.findOne({ channel: "whatsapp", userId: owner._id }).lean(); if (!wa) await attendre(50); }
+    expect(wa?.template).toBe("new_booking_partner");
     const notifs = await Notification.find({ user: owner._id }).lean();
     expect(notifs.map((x) => x.type)).toEqual(["booking_admin_approved"]);
-    let wa = null;
-    for (let i = 0; i < 40 && !wa; i++) { wa = await CommunicationLog.findOne({ channel: "whatsapp", userId: owner._id }).lean(); if (!wa) await attendre(50); }
-    expect(wa?.template).toBe("new_booking_partner");
   });
 
   it("transit : le prestataire affecté à un dossier d'import est prévenu (application + WhatsApp), une seule fois", async () => {
@@ -61,12 +61,12 @@ describe("Notifications des transactions au partenaire", () => {
     expect(notifs[0].message).toMatch(/Toyota RAV4 — CN → Casablanca/);
     // Envoi WhatsApp lancé sans être attendu (jamais bloquant) : on attend le journal.
     let wa = [];
-    for (let i = 0; i < 40 && !wa.length; i++) { await attendre(50); wa = await CommunicationLog.find({ channel: "whatsapp", userId: user._id }).lean(); }
+    for (let i = 0; i < 200 && !wa.length; i++) { await attendre(50); wa = await CommunicationLog.find({ channel: "whatsapp", userId: user._id }).lean(); }
     expect(wa.map((x) => x.template)).toEqual(["nouvelle_demande_partenaire"]);
   });
 
   it("l'e-mail d'une transaction part même si « Rappels par e-mail » est coupé", () => {
-    for (const t of ["new_booking", "booking_admin_approved", "sales_lead", "ie_reservation", "ie_transitaire_assigned", "logistique"]) {
+    for (const t of ["new_booking", "booking_admin_approved", "sales_lead", "ie_reservation", "ie_transitaire_assigned", "logistique", "employment_request", "pms_devis_accepte"]) {
       expect(TYPES_TRANSACTION.has(t), t).toBe(true);
     }
     // Un rapport ou un rappel reste soumis à la préférence.

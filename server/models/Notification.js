@@ -89,6 +89,10 @@ const notificationSchema = new mongoose.Schema({
       "support_reply",
       // Drivers
       "driver_assigned",
+      // Transactions transmises au partenaire (2026-12-06) : leur e-mail part
+      // même si le partenaire a coupé les rappels (voir TYPES_TRANSACTION).
+      "employment_request",
+      "pms_devis_accepte",
       "driver_completed",
       // Fidélité
       "loyalty_tier_up",
@@ -197,7 +201,7 @@ const TYPES_REGROUPES = new Set(["listing_approved", "listing_rejected"]);
 export const TYPES_TRANSACTION = new Set([
   "new_booking", "booking_admin_approved", "sales_lead",
   "ie_reservation", "ie_offer", "ie_direct_purchase_approved", "ie_transitaire_assigned",
-  "logistique",
+  "logistique", "employment_request", "pms_devis_accepte",
 ]);
 notificationSchema.post("save", function (doc) {
   if (doc.skipEmail) return;

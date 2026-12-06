@@ -606,7 +606,8 @@ export async function respondPublicQuote(req, res) {
     try {
       const Notification = (await import("../models/Notification.js")).default;
       const quoteRespNotif = {
-        type: "system",
+        // Devis accepté = transaction : e-mail toujours envoyé (TYPES_TRANSACTION).
+        type: action === "accept" ? "pms_devis_accepte" : "system",
         titre: action === "accept" ? "✅ Devis accepté" : "❌ Devis refusé",
         message: `${quote.buyer?.name || "L'acheteur"} a ${action === "accept" ? "accepté" : "refusé"} le devis ${quote.quoteNumber}.`,
         lien: "/partner-pms",
