@@ -109,14 +109,35 @@ export const getDeliveryFee = async (req, res) => {
 // directement le premier maillon de X-Forwarded-For — toujours l'IP d'origine
 // réelle, quel que soit le nombre de proxys de confiance entre elle et nous —
 // plutôt que de dépendre d'un réglage "trust proxy" qui doit rester exact.
+//
+// 2026-12-06, mesuré en production : derrière Vercel (vit-auto.com réécrit
+// /api vers Render), le premier maillon de X-Forwarded-For est PARFOIS
+// l'adresse du relais Vercel (Miami, États-Unis) et non celle du visiteur.
+// Un même visiteur marocain était déclaré tour à tour « MA » et « US », et
+// basculait alors sur la sélection internationale (et le dollar). Vercel
+// transmet ses propres en-têtes, calculés sur la vraie connexion du visiteur :
+// on les lit en premier. Pour l'affichage seulement ; jamais pour un contrôle.
+const premier = (v) => (v ? String(v).split(",")[0].trim() : "");
+
 function resolveClientIp(req) {
-  const xff = req.headers["x-forwarded-for"];
-  const first = xff ? xff.split(",")[0].trim() : null;
-  return (first || req.ip || "").replace(/^::ffff:/, "");
+  const vercel = premier(req.headers["x-vercel-forwarded-for"]);
+  if (vercel) return { ip: vercel.replace(/^::ffff:/, ""), source: "x-vercel-forwarded-for" };
+  const xff = premier(req.headers["x-forwarded-for"]);
+  if (xff) return { ip: xff.replace(/^::ffff:/, ""), source: "x-forwarded-for" };
+  return { ip: String(req.ip || "").replace(/^::ffff:/, ""), source: "req.ip" };
 }
 
 export const getMyCountry = (req, res) => {
-  const ip = resolveClientIp(req);
+  // Pays calculé par Vercel lui-même : la source la plus fiable.
+  const paysVercel = String(req.headers["x-vercel-ip-country"] || "").trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(paysVercel)) {
+    let ville = null;
+    try { ville = req.headers["x-vercel-ip-city"] ? decodeURIComponent(String(req.headers["x-vercel-ip-city"])) : null; } catch { ville = null; }
+    const lat = Number(req.headers["x-vercel-ip-latitude"]);
+    const lng = Number(req.headers["x-vercel-ip-longitude"]);
+    return res.json({ country: paysVercel, city: ville, ll: Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null, source: "x-vercel-ip-country" });
+  }
+  const { ip, source } = resolveClientIp(req);
   const info = geoip.lookup(ip);
   if (!info?.country) {
     // API locale de vérification (scripts/apiLocale.mjs) : une IP de boucle
@@ -131,7 +152,7 @@ export const getMyCountry = (req, res) => {
     // juste "on ne sait pas", le frontend garde son repli existant.
     return res.json({ country: null, city: null });
   }
-  res.json({ country: info.country, city: info.city || null, ll: info.ll || null });
+  res.json({ country: info.country, city: info.city || null, ll: info.ll || null, source });
 };
 
 /**

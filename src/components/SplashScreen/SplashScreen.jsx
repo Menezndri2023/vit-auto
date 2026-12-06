@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { LAMBDA, LAMBDA_VIEWBOX, ORANGE, VA_A_BANDE, VA_A_JAMBE, VA_AXE_ROUTE, VA_V, VA_VIEWBOX } from "../Logo/vaGeometrie";
 import styles from "./SplashScreen.module.css";
 
@@ -28,7 +29,13 @@ function SymboleAnime({ largeur }) {
   );
 }
 
-const SplashScreen = ({ onDone, persistent = false, ready = true }) => {
+// `plein` (2026-12-06) : écran d'attente du DÉMARRAGE (rechargement, page
+// pas encore téléchargée) — composition complète, identique à l'écran HTML
+// d'index.html, rendu hors de la mise en page (portail). Avant, la variante
+// compacte s'affichait coincée entre la barre de navigation et le pied de page
+// (la zone principale porte une animation à transform, qui enferme un
+// élément « fixed ») : trois écrans différents en une demi-seconde.
+const SplashScreen = ({ onDone, persistent = false, ready = true, plein = false }) => {
   const [phase, setPhase] = useState("visible");
 
   useEffect(() => {
@@ -51,12 +58,13 @@ const SplashScreen = ({ onDone, persistent = false, ready = true }) => {
 
   if (phase === "done") return null;
 
-  return (
-    <div className={`${styles.splash} ${phase === "exit" ? styles.exit : ""} ${persistent ? styles.compact : ""}`} aria-hidden="true">
+  const compact = persistent && !plein;
+  const ecran = (
+    <div className={`${styles.splash} ${phase === "exit" ? styles.exit : ""} ${compact ? styles.compact : ""}`} aria-hidden="true">
       <div className={styles.halo} />
       <div className={styles.contenu}>
-        <SymboleAnime largeur={persistent ? 132 : 220} />
-        {!persistent && (
+        <SymboleAnime largeur={compact ? 132 : 220} />
+        {!compact && (
           <>
             <div className={styles.nom}>
               <span className={styles.vit}>VIT</span>{" "}
@@ -74,6 +82,7 @@ const SplashScreen = ({ onDone, persistent = false, ready = true }) => {
       </div>
     </div>
   );
+  return plein && typeof document !== "undefined" ? createPortal(ecran, document.body) : ecran;
 };
 
 export default SplashScreen;

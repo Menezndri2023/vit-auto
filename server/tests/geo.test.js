@@ -91,6 +91,35 @@ describe("getMyCountry", () => {
     expect(res.body.country).toBe("US"); // 8.8.8.8 (Google DNS, US) — pas 10.0.0.5
   });
 
+  // 2026-12-06 : derrière Vercel, X-Forwarded-For commence parfois par
+  // l'adresse du relais (US) ; un visiteur marocain basculait en international.
+  it("préfère le pays calculé par Vercel à toute adresse IP", () => {
+    const { req, res } = mockReqRes({});
+    req.headers["x-forwarded-for"] = "8.8.8.8"; // relais Vercel vu comme US
+    req.headers["x-vercel-ip-country"] = "ma";
+    req.headers["x-vercel-ip-city"] = "Casablanca";
+    req.headers["x-vercel-ip-latitude"] = "33.59";
+    req.headers["x-vercel-ip-longitude"] = "-7.61";
+    getMyCountry(req, res);
+    expect(res.body).toEqual({ country: "MA", city: "Casablanca", ll: [33.59, -7.61], source: "x-vercel-ip-country" });
+  });
+
+  it("à défaut, préfère x-vercel-forwarded-for à X-Forwarded-For", () => {
+    const { req, res } = mockReqRes({});
+    req.headers["x-forwarded-for"] = "8.8.8.8";
+    req.headers["x-vercel-forwarded-for"] = "105.66.4.114"; // Maroc Telecom
+    getMyCountry(req, res);
+    expect(res.body).toMatchObject({ country: "MA", source: "x-vercel-forwarded-for" });
+  });
+
+  it("ignore un pays Vercel illisible", () => {
+    const { req, res } = mockReqRes({});
+    req.headers["x-vercel-ip-country"] = "Maroc";
+    req.headers["x-forwarded-for"] = "105.66.4.114";
+    getMyCountry(req, res);
+    expect(res.body).toMatchObject({ country: "MA", source: "x-forwarded-for" });
+  });
+
   it("retombe sur req.ip si X-Forwarded-For est absent", () => {
     const { req, res } = mockReqRes({});
     req.ip = "127.0.0.1";

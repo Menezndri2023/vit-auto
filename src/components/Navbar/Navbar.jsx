@@ -4,7 +4,6 @@ import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import NotificationBell from "../NotificationBell/NotificationBell";
 import LanguageSelector from "../LanguageSelector/LanguageSelector";
-import CurrencySelector from "../CurrencySelector/CurrencySelector";
 import VitAutoLogo from "../Logo/VitAutoLogo";
 import useIsMobile from "../../hooks/useIsMobile";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS } from "../../constants/activityTypes";
@@ -168,7 +167,7 @@ const Navbar = () => {
       {/* ── Côté droit ── */}
       <div className={styles.navRight}>
         <LanguageSelector />
-        <CurrencySelector />
+        {/* Devise : déplacée dans les filtres du catalogue (2026-12-06). */}
 
         {isAuthenticated && isClient && (
           <Link to="/cart" className={styles.iconeBouton} aria-label={`${t("nav.cart")}${cartCount ? ` (${cartCount})` : ""}`} title={t("nav.cart")}>

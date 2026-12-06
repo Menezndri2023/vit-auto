@@ -200,8 +200,15 @@ export function CurrencyProvider({ children }) {
   //   pays détecté (ou profil, ou Maroc si la position reste introuvable) —
   //   remplacé par International, Maroc en tête, quand ce pays n'a encore
   //   aucune offre locale.
+  // Pays PROVISOIRE, le temps de la détection (2026-12-06) : le dernier pays
+  // détecté n'est repris que s'il a des offres. Sinon, le Maroc. Avant, un
+  // « US » mémorisé par erreur (relais Vercel pris pour le visiteur) affichait
+  // l'international à chaque rechargement, puis tout se rechargeait en « MA »
+  // une demi-seconde plus tard : contenus doublés, images en retard.
+  const provisoire = dernierDetecte && Array.isArray(paysCouverts) && paysCouverts.includes(dernierDetecte)
+    ? dernierDetecte : PAYS_NATIONAL;
   const paysVisiteur = (user?.role === "admin" ? null : (detectedCountry
-    || (geoTermine ? (user?.country || PAYS_NATIONAL) : dernierDetecte))) || null;
+    || (geoTermine ? (user?.country || PAYS_NATIONAL) : provisoire))) || null;
   const sansOffreLocale = !paysChoisi && !!paysVisiteur && paysVisiteur !== COUNTRY_INTERNATIONAL
     && Array.isArray(paysCouverts) && !paysCouverts.includes(paysVisiteur);
   const catalogCountry = paysChoisi

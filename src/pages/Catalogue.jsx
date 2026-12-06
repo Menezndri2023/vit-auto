@@ -9,6 +9,7 @@ import { WORLD_COUNTRIES } from "../data/worldCountries";
 import PriceTag from "../components/PriceTag/PriceTag";
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
+import CurrencySelector from "../components/CurrencySelector/CurrencySelector";
 import styles from "./Catalogue.module.css";
 import { useToast } from "../context/ToastContext";
 import { haversineKm, getCurrentPosition } from "../utils/geo";
@@ -911,6 +912,11 @@ const Catalogue = () => {
                   </option>
               )}
             </select>
+
+            {/* Devise d'affichage, avec les filtres (exploitant, 2026-12-06) :
+                elle n'avait pas sa place dans la barre de navigation. Choix
+                volontaire du visiteur ; par défaut, la devise du pays. */}
+            <CurrencySelector clair />
 
             {/* « Détecter » retiré (2026-11-29) : le pays est réglé
                 automatiquement (Maroc d'abord, international sans partenaire

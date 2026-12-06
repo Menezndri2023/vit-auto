@@ -36,7 +36,8 @@ on:
         # elle doit toujours désigner la PROCHAINE version, jamais la dernière.
         description: "Version App Store — STRICTEMENT supérieure à la dernière publiée, et identique à celle créée dans App Store Connect (ex. 1.1)"
         required: true
-        default: "1.1"
+        # 1.1 en vente depuis le 25/09 (vérifié le 2026-12-06) : prochaine = 1.2.
+        default: "1.2"
       machine:
         # 2026-12-02 : deux lancements de suite annulés après 15 min, sans
         # qu'une ligne de code ait tourné — « The job was not acquired by

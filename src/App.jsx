@@ -101,16 +101,33 @@ const FoundingPartnerLegal    = lazy(() => import("./pages/FoundingPartnerLegal"
 const PaymentSimulate         = lazy(() => import("./pages/PaymentSimulate"));
 const PaymentResult           = lazy(() => import("./pages/PaymentResult"));
 
+// ── Écran d'attente d'une page en cours de téléchargement (Suspense) ──────
+// Au DÉMARRAGE (rechargement), il reprend l'écran HTML d'index.html à
+// l'identique, en plein écran : un seul écran puis la page. Pendant la
+// navigation, la variante compacte, dans la page (2026-12-06).
+let demarrageEnCours = true;
+function ChargementPage() {
+  const [plein] = useState(() => demarrageEnCours);
+  return <SplashScreen persistent plein={plein} />;
+}
+
 // ── Routes internes — accès à authReady pour éviter le flash ──────────────
 function AppRoutes({ splashDone, onSplashDone }) {
   const { authReady } = useAuth();
+  // Fin du démarrage : après le premier rendu de la page (et non de l'écran
+  // d'attente), les chargements suivants sont des navigations.
+  useEffect(() => {
+    if (!authReady) return undefined;
+    const t = setTimeout(() => { demarrageEnCours = false; }, 1500);
+    return () => clearTimeout(t);
+  }, [authReady]);
 
   // Premier écran de la session : le splash complet reste affiché tant que la
   // session n'est pas validée (au minimum ~1 s, au plus 4 s), et l'app se
   // rend DESSOUS dès que possible — quand il s'efface, la page est déjà là.
   // Ensuite (navigation, rechargement dans la même session) : simple écran
   // d'attente le temps de la validation.
-  if (!authReady && splashDone) return <SplashScreen persistent />;
+  if (!authReady && splashDone) return <SplashScreen persistent plein />;
 
   return (
     <>
@@ -122,7 +139,7 @@ function AppRoutes({ splashDone, onSplashDone }) {
           page qui n'en a pas explicitement ne doit plus faire planter
           l'application entière (écran blanc) — trouvé en audit. */}
       <ErrorBoundary>
-        <Suspense fallback={<SplashScreen persistent />}>
+        <Suspense fallback={<ChargementPage />}>
         <Routes>
           {/* ── Pages publiques ─────────────────────────────── */}
           <Route path="/"                       element={<Home />} />
