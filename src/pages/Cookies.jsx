@@ -66,9 +66,9 @@ export default function Cookies() {
 
       <Section title="1. Ce que VIT AUTO n'utilise pas">
         <p>
-          À la date de rédaction de cette politique, VIT AUTO <strong>n'installe aucun cookie de mesure d'audience,
-          publicitaire ou de suivi tiers</strong> (pas de Google Analytics, Meta Pixel, TikTok Pixel ou équivalent).
-          Aucun bandeau de consentement cookies n'est donc affiché — il n'y a rien de non essentiel à consentir aujourd'hui.
+          VIT AUTO <strong>n'installe aucun cookie de mesure d'audience, publicitaire ou de suivi tiers</strong> (pas
+          de Google Analytics, Meta Pixel, TikTok Pixel ou équivalent), et <strong>n'enregistre rien sur votre appareil</strong>
+          pour mesurer l'audience. Aucun bandeau de consentement n'est donc affiché : rien de non essentiel n'est déposé.
         </p>
       </Section>
 
@@ -88,7 +88,17 @@ export default function Cookies() {
         </p>
       </Section>
 
-      <Section title="3. Cookies techniques tiers (hébergement)">
+      <Section title="3. Mesure d'audience sans cookie (depuis le 06/12/2026)">
+        <p>
+          Pour savoir quelles pages sont utiles, VIT AUTO compte les visites avec <strong>Vercel Web Analytics</strong>.
+          Cet outil <strong>ne dépose aucun cookie et n'écrit rien sur votre appareil</strong> : il reçoit l'adresse de
+          la page vue, le pays, le type d'appareil et la source de la visite (lien de campagne), sans vous identifier,
+          sans lien avec votre compte et sans suivi d'un site à l'autre. Les adresses des pages privées (réservation,
+          paiement, lien de réinitialisation du mot de passe) ne sont jamais transmises.
+        </p>
+      </Section>
+
+      <Section title="4. Cookies techniques tiers (hébergement)">
         <p>
           Nos prestataires d'hébergement et de paiement peuvent déposer leurs propres cookies techniques nécessaires à leur
           fonctionnement (ex. anti-fraude Stripe lors d'un paiement par carte). Ces cookies sont gérés directement par ces
@@ -96,18 +106,19 @@ export default function Cookies() {
         </p>
       </Section>
 
-      <Section title="4. Vos choix">
+      <Section title="5. Vos choix">
         <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
           <Li>Vous pouvez supprimer le contenu du stockage local à tout moment depuis les réglages de votre navigateur — cela vous déconnectera du site</Li>
           <Li>Bloquer le stockage local peut empêcher certaines fonctionnalités de fonctionner correctement (connexion, préférences de devise)</Li>
         </ul>
       </Section>
 
-      <Section title="5. Évolution de cette politique">
+      <Section title="6. Évolution de cette politique">
         <p>
-          Si VIT AUTO ajoute à l'avenir des outils de mesure d'audience ou des traceurs publicitaires, cette page sera mise à
-          jour et un bandeau de consentement sera ajouté <strong>avant</strong> toute activation, conformément à la réglementation
-          applicable (RGPD / directive ePrivacy pour les utilisateurs européens).
+          Si VIT AUTO ajoute à l'avenir un outil qui dépose un cookie ou écrit sur votre appareil (mesure d'audience, traceur
+          publicitaire), cette page sera mise à jour et un bandeau de consentement sera ajouté <strong>avant</strong> toute
+          activation, conformément à la réglementation applicable (loi 09-08, RGPD / directive ePrivacy pour les
+          utilisateurs européens).
         </p>
       </Section>
 

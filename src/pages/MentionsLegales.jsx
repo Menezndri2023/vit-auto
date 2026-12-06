@@ -123,6 +123,7 @@ export default function MentionsLegales() {
           La plateforme utilise uniquement des cookies <strong>strictement nécessaires</strong> à son fonctionnement
           (gestion de session, préférences de langue et de devise).
           Aucun cookie publicitaire ou de traçage tiers n'est installé sans votre consentement explicite.
+          La mesure d'audience (Vercel Web Analytics) fonctionne sans cookie ni stockage sur votre appareil.
         </p>
       </Section>
 

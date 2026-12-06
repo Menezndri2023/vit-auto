@@ -148,6 +148,7 @@ export default function Privacy() {
           <Li><strong>Hébergeurs</strong> — MongoDB Atlas (base de données, Paris — France), Upstash (cache, Londres — Royaume-Uni), ImageKit (photos et documents, Francfort — Allemagne), Render (serveur, États-Unis), Vercel (site, États-Unis et réseau mondial)</Li>
           <Li><strong>Messages</strong> — Resend (e-mails, États-Unis), Twilio (codes SMS, États-Unis), Meta (WhatsApp, États-Unis / Irlande)</Li>
           <Li><strong>Diagnostic technique</strong> — Sentry (rapports d'erreur et de performance, Allemagne, sans donnée publicitaire)</Li>
+          <Li><strong>Mesure d'audience</strong> — Vercel Web Analytics (États-Unis) : visites comptées par page, pays, type d'appareil et source, sans cookie, sans stockage sur votre appareil et sans lien avec votre compte</Li>
           <Li><strong>Notifications push</strong> — Apple (APNs) et Google (Firebase Cloud Messaging, États-Unis), uniquement pour acheminer les notifications sur votre appareil</Li>
           <Li><strong>Connexion</strong> — Google, si vous choisissez « Continuer avec Google » (États-Unis)</Li>
           <Li><strong>Autorités compétentes</strong> — sur réquisition judiciaire uniquement</Li>
@@ -201,9 +202,12 @@ export default function Privacy() {
       <Section title="11. Cookies et technologies similaires">
         <p>
           VIT AUTO n'utilise <strong>aucun cookie ni traceur publicitaire</strong> (pas de Google Analytics, Meta Pixel
-          ou équivalent). Nous utilisons uniquement <strong>Sentry</strong>, un outil de diagnostic technique qui nous
+          ou équivalent). Nous utilisons <strong>Sentry</strong>, un outil de diagnostic technique qui nous
           signale les erreurs et problèmes de performance de l'application — il ne collecte aucune donnée à des fins
-          publicitaires et ne vous profile pas. Vos préférences (langue, devise) et votre session de connexion sont
+          publicitaires et ne vous profile pas — et <strong>Vercel Web Analytics</strong>, une mesure d'audience qui
+          compte les visites sans cookie ni stockage sur votre appareil, sans vous identifier ni vous suivre d'un site à
+          l'autre. Les adresses des pages privées (réservation, paiement, lien de réinitialisation) ne lui sont jamais
+          transmises. Vos préférences (langue, devise) et votre session de connexion sont
           conservées via le <strong>stockage local de votre navigateur</strong> (localStorage), pas via des cookies au
           sens strict — cette distinction technique n'enlève rien à votre droit de contrôle : voir notre{" "}
           <Link to="/cookies" style={{ color: "#ff4d2d", fontWeight: 700 }}>Politique Cookies</Link> dédiée pour le détail.

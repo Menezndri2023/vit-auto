@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import * as Sentry from '@sentry/react'
+import { demarrerMesureAudience } from './utils/mesureAudience'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import './index.css'
 import App from './App.jsx'
@@ -100,4 +101,8 @@ const langue = langueInitiale()
 chargerDictionnaire(langue)
   .catch(() => chargerDictionnaire(langue))
   .catch(() => {})
-  .finally(rendre)
+  .finally(() => {
+    rendre()
+    // Mesure d'audience sans cookie, production seulement (utils/mesureAudience.js).
+    try { demarrerMesureAudience() } catch { /* jamais bloquant */ }
+  })
