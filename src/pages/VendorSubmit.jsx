@@ -258,6 +258,10 @@ const VendorSubmit = () => {
     const setTarget = DRIVER_ENTRY_FIELDS[field] ? setDrv : setVeh;
     if (raw === "" || isNaN(Number(raw))) { setTarget(field, ""); return; }
     const num = Number(raw);
+    // Chauffeur : le tarif reste dans la devise tapée, envoyée avec
+    // `prixDevise` (zéro conversion, 2026-12-06). Véhicule : encore le pivot
+    // USD (lot à part), le montant tapé faisant foi côté serveur.
+    if (DRIVER_ENTRY_FIELDS[field]) { setTarget(field, num); return; }
     const usd = priceCurrency === "USD" ? num : Math.round((num / rateFromUSD(priceCurrency)) * 100) / 100;
     setTarget(field, usd);
   };
@@ -294,22 +298,7 @@ const VendorSubmit = () => {
       const num = Number(pricePerWeekEntry);
       setVeh("pricePerWeek", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
     }
-    if (tarifMoisEntry !== "" && !isNaN(Number(tarifMoisEntry))) {
-      const num = Number(tarifMoisEntry);
-      setDrv("tarifMois", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
-    if (tarifEntry !== "" && !isNaN(Number(tarifEntry))) {
-      const num = Number(tarifEntry);
-      setDrv("tarif", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
-    if (tarifDemiJourneeEntry !== "" && !isNaN(Number(tarifDemiJourneeEntry))) {
-      const num = Number(tarifDemiJourneeEntry);
-      setDrv("tarifDemiJournee", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
-    if (tarifHeureEntry !== "" && !isNaN(Number(tarifHeureEntry))) {
-      const num = Number(tarifHeureEntry);
-      setDrv("tarifHeure", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
+    // Tarifs chauffeur : déjà dans la devise tapée, rien à recalculer.
   };
 
   // ── Données chauffeur
@@ -406,7 +395,17 @@ const VendorSubmit = () => {
       if (d.pricePerMonthEntry !== undefined) setPricePerMonthEntry(d.pricePerMonthEntry);
       if (d.pricePerWeekEntry !== undefined) setPricePerWeekEntry(d.pricePerWeekEntry);
       if (d.tarifMoisEntry !== undefined) setTarifMoisEntry(d.tarifMoisEntry);
-      if (d.driver) setDriver((p) => ({ ...p, ...d.driver }));
+      if (d.tarifEntry !== undefined) setTarifEntry(d.tarifEntry);
+      if (d.tarifDemiJourneeEntry !== undefined) setTarifDemiJourneeEntry(d.tarifDemiJourneeEntry);
+      if (d.tarifHeureEntry !== undefined) setTarifHeureEntry(d.tarifHeureEntry);
+      if (d.driver) {
+        // Brouillon d'avant le 2026-12-06 : tarifs chauffeur en USD, sans le
+        // montant tapé. Vidés (à ressaisir) plutôt que lus dans la devise.
+        const ancien = d.tarifEntry === undefined;
+        const tarifs = ancien ? { tarif: "", tarifDemiJournee: "", tarifHeure: "", tarifMois: "" } : {};
+        if (ancien) setTarifMoisEntry("");
+        setDriver((p) => ({ ...p, ...d.driver, ...tarifs }));
+      }
       success("Brouillon restauré — pensez à réajouter vos photos.");
     } catch { /* brouillon corrompu — ignoré silencieusement */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -418,12 +417,13 @@ const VendorSubmit = () => {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({
           step, adType, identity, selectedBusinessId, leasing, credit, vehicle,
-          priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry, driver,
+          priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry,
+          tarifEntry, tarifDemiJourneeEntry, tarifHeureEntry, driver,
         }));
       } catch { /* quota plein — tant pis, brouillon simplement pas sauvegardé */ }
     }, 600);
     return () => clearTimeout(t);
-  }, [userId, DRAFT_KEY, step, adType, identity, selectedBusinessId, leasing, credit, vehicle, priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry, driver]);
+  }, [userId, DRAFT_KEY, step, adType, identity, selectedBusinessId, leasing, credit, vehicle, priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry, tarifEntry, tarifDemiJourneeEntry, tarifHeureEntry, driver]);
 
   const clearDraft = () => {
     try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
@@ -781,6 +781,8 @@ const VendorSubmit = () => {
             tarifHeureEntered:       tarifHeureEntry       !== "" && !isNaN(Number(tarifHeureEntry))       ? Number(tarifHeureEntry)       : null,
             tarifMoisEntered:        tarifMoisEntry        !== "" && !isNaN(Number(tarifMoisEntry))        ? Number(tarifMoisEntry)        : null,
             priceEntryCurrency: priceCurrency,
+            // Tarifs, zones et transfert envoyés dans la devise tapée.
+            prixDevise: priceCurrency,
             // Une zone sans nom ou sans supplément ne désigne rien : écartée
             // ici plutôt qu'envoyée, sinon le serveur refuserait la
             // publication entière pour une ligne restée vide.
@@ -1436,9 +1438,6 @@ const VendorSubmit = () => {
                       {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
                     </select>
                   </div>
-                  {priceCurrency !== "USD" && driver.tarif !== "" && (
-                    <span className={styles.hint}>≈ {fmt(driver.tarif)} USD / jour (converti automatiquement)</span>
-                  )}
                 </div>
                 <div className={styles.field}>
                   <label>Tarif à la demi-journée</label>
@@ -1448,9 +1447,6 @@ const VendorSubmit = () => {
                       placeholder="Ex : 28000" min="0" />
                     <span>{priceCurrency}</span>
                   </div>
-                  {priceCurrency !== "USD" && driver.tarifDemiJournee !== "" && (
-                    <span className={styles.hint}>≈ {fmt(driver.tarifDemiJournee)} USD / demi-j. (converti automatiquement)</span>
-                  )}
                 </div>
                 <div className={styles.field}>
                   <label>Tarif au mois</label>
@@ -1461,9 +1457,6 @@ const VendorSubmit = () => {
                     <span>{priceCurrency}</span>
                   </div>
                   <span className={styles.hint}>Chauffeur à disposition 30 jours. Affiché « ou X / mois » sur votre annonce.</span>
-                  {priceCurrency !== "USD" && driver.tarifMois !== "" && driver.tarifMois != null && (
-                    <span className={styles.hint}>≈ {fmt(driver.tarifMois)} USD / mois (converti automatiquement)</span>
-                  )}
                 </div>
                 {driver.vehiculePersonnel && (
                   <div className={styles.field}>
@@ -1474,9 +1467,6 @@ const VendorSubmit = () => {
                         placeholder="Ex : 8000" min="0" />
                       <span>{priceCurrency}</span>
                     </div>
-                    {priceCurrency !== "USD" && driver.tarifHeure !== "" && (
-                      <span className={styles.hint}>≈ {fmt(driver.tarifHeure)} USD / h (converti automatiquement)</span>
-                    )}
                   </div>
                 )}
               </div>
@@ -1563,9 +1553,9 @@ const VendorSubmit = () => {
 
               {(driver.tarif > 0 || driver.tarifDemiJournee > 0 || driver.tarifHeure > 0) && (
                 <div className={styles.pricePreview}>
-                  {driver.tarif > 0 && <div className={styles.priceItem}><span>Tarif journée</span><strong>{fmt(driver.tarif)}</strong></div>}
-                  {driver.tarifDemiJournee > 0 && <div className={styles.priceItem}><span>Tarif demi-journée</span><strong>{fmt(driver.tarifDemiJournee)}</strong></div>}
-                  {driver.vehiculePersonnel && driver.tarifHeure > 0 && <div className={styles.priceItem}><span>Tarif heure</span><strong>{fmt(driver.tarifHeure)}</strong></div>}
+                  {driver.tarif > 0 && <div className={styles.priceItem}><span>Tarif journée</span><strong>{montantSaisi(tarifEntry, driver.tarif)}</strong></div>}
+                  {driver.tarifDemiJournee > 0 && <div className={styles.priceItem}><span>Tarif demi-journée</span><strong>{montantSaisi(tarifDemiJourneeEntry, driver.tarifDemiJournee)}</strong></div>}
+                  {driver.vehiculePersonnel && driver.tarifHeure > 0 && <div className={styles.priceItem}><span>Tarif heure</span><strong>{montantSaisi(tarifHeureEntry, driver.tarifHeure)}</strong></div>}
                 </div>
               )}
             </div>
@@ -2150,9 +2140,9 @@ const VendorSubmit = () => {
                   )}
                   {isC && (driver.tarif > 0 || driver.tarifDemiJournee > 0 || driver.tarifHeure > 0 ? (
                     <>
-                      {driver.tarif > 0 && <p className={styles.bigPrice}>{fmt(driver.tarif)}<small>/jour</small></p>}
-                      {driver.tarifDemiJournee > 0 && <p>{fmt(driver.tarifDemiJournee)}/demi-j.</p>}
-                      {driver.vehiculePersonnel && driver.tarifHeure > 0 && <p>{fmt(driver.tarifHeure)}/h</p>}
+                      {driver.tarif > 0 && <p className={styles.bigPrice}>{montantSaisi(tarifEntry, driver.tarif)}<small>/jour</small></p>}
+                      {driver.tarifDemiJournee > 0 && <p>{montantSaisi(tarifDemiJourneeEntry, driver.tarifDemiJournee)}/demi-j.</p>}
+                      {driver.vehiculePersonnel && driver.tarifHeure > 0 && <p>{montantSaisi(tarifHeureEntry, driver.tarifHeure)}/h</p>}
                     </>
                   ) : <p className={styles.bigPrice} style={{ fontSize: "1rem" }}>Tarif non fixé (à négocier)</p>)}
                 </div>

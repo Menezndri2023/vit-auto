@@ -39,18 +39,16 @@ const compressImage = (dataUrl) =>
     img.src = dataUrl;
   });
 
-// Montant saisi → USD (pivot de stockage). Même helper que PartSubmit.jsx :
-// `null` quand la saisie est vide, pour distinguer « pas de prix » de « zéro ».
-const toUSD = (entry, currency, rateFromUSD) =>
-  entry !== "" && !isNaN(Number(entry))
-    ? (currency === "USD" ? Number(entry) : Math.round((Number(entry) / rateFromUSD(currency)) * 100) / 100)
-    : null;
+// Montant saisi (devise de saisie) : `null` quand la saisie est vide, pour
+// distinguer « pas de prix » de « zéro ». Plus de pivot USD (2026-12-06) :
+// tout part dans la devise tapée, annoncée par `prixDevise`.
+const montantSaisi = (entry) => (entry !== "" && !isNaN(Number(entry)) ? Number(entry) : null);
 
 const ActivitySubmit = () => {
   const { token, user } = useAuth();
   const [refus, setRefus] = useState(null);
   const { addActivity } = useVehicles();
-  const { CURRENCIES, COUNTRIES_CONFIG, rateFromUSD, currencyCode } = useCurrency();
+  const { CURRENCIES, COUNTRIES_CONFIG, currencyCode } = useCurrency();
   const { success, error } = useToast();
   const navigate = useNavigate();
 
@@ -93,8 +91,8 @@ const ActivitySubmit = () => {
   const [submitting,   setSubmitting]   = useState(false);
   const [result,       setResult]       = useState(null);
 
-  const priceUSD      = toUSD(priceEntry, priceCurrency, rateFromUSD) ?? 0;
-  const essaiPriceUSD = toUSD(essaiPriceEntry, priceCurrency, rateFromUSD);
+  const prix      = montantSaisi(priceEntry) ?? 0;
+  const prixEssai = montantSaisi(essaiPriceEntry);
 
   const readFile = (file) =>
     new Promise((resolve) => {
@@ -121,9 +119,9 @@ const ActivitySubmit = () => {
   const validate = () => {
     const e = {};
     if (!title.trim()) e.title = "Titre requis";
-    if (!priceUSD || priceUSD <= 0) e.priceEntry = "Prix requis";
+    if (!prix || prix <= 0) e.priceEntry = "Prix requis";
     if (photos.length === 0) e.photos = "Au moins une photo est requise";
-    if (essaiDisponible && essaiPriceEntry !== "" && essaiPriceUSD <= 0) e.essaiPriceEntry = "Prix d'essai invalide";
+    if (essaiDisponible && essaiPriceEntry !== "" && !(prixEssai > 0)) e.essaiPriceEntry = "Prix d'essai invalide";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -134,7 +132,7 @@ const ActivitySubmit = () => {
     try {
       const saved = await addActivity({
         activityType, title: title.trim(), description: description.trim(),
-        price: priceUSD, priceUnit,
+        price: prix, priceUnit,
         currency: priceCurrency !== "USD" ? priceCurrency : null,
         priceEntered: priceEntry !== "" ? Number(priceEntry) : null,
         priceEntryCurrency: priceCurrency,
@@ -143,10 +141,10 @@ const ActivitySubmit = () => {
         essaiDisponible,
         weatherDependent,
         essaiDurationMinutes: Number(essaiDurationMinutes) || 30,
-        // Prix d'essai et paliers dans la devise de saisie (`prixDevise`) : le
+        // Tous les montants dans la devise de saisie (`prixDevise`) : le
         // serveur les enregistre dans la devise du pays, sans aller-retour USD.
         prixDevise: priceCurrency,
-        essaiPrice: essaiDisponible && essaiPriceUSD != null && essaiPriceEntry !== "" ? Number(essaiPriceEntry) : null,
+        essaiPrice: essaiDisponible && prixEssai != null ? prixEssai : null,
         // Seulement par personne : un forfait par sortie ne se dégresse pas au
         // nombre de participants, et le serveur ignore les paliers dans ce cas.
         tarifsGroupe: priceUnit === "per_person"

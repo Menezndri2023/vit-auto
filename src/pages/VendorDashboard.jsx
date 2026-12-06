@@ -1739,11 +1739,6 @@ export default function VendorDashboard() {
     if (!(usd > 0)) return "";
     return devise === "USD" ? usd : Math.round(usd * rateFromUSD(devise));
   };
-  const versUSD = (saisi, devise) => {
-    const n = Number(saisi);
-    if (!(n > 0)) return null;
-    return devise === "USD" ? n : Math.round((n / rateFromUSD(devise)) * 100) / 100;
-  };
 
   const openDriverEdit = (drv) => {
     setDriverEditModal(drv);
@@ -1851,13 +1846,13 @@ export default function VendorDashboard() {
     }
     setDriverEditSaving(true);
     try {
-      // Chaque tarif part en double : le montant saisi (affiché aux clients)
-      // et son équivalent USD (stockage, conversions). Un champ vidé est
+      // Chaque tarif part tel que tapé, dans la devise de la fiche
+      // (`prixDevise`, zéro conversion — 2026-12-06). Un champ vidé est
       // effacé (null) au lieu d'être ignoré.
       const tarifsPatch = {};
       for (const k of tarifs) {
         const saisi = Number(driverEditForm[k]) > 0 ? Number(driverEditForm[k]) : null;
-        tarifsPatch[k] = versUSD(saisi, devise);
+        tarifsPatch[k] = saisi;
         tarifsPatch[`${k}Entered`] = saisi;
       }
       const patch = {
@@ -1865,6 +1860,7 @@ export default function VendorDashboard() {
         title: driverEditForm.title, description: driverEditForm.description,
         ...tarifsPatch,
         priceEntryCurrency: devise,
+        prixDevise: devise,
         forfaitTransfert: {
           actif: !!(ft.actif && prixTransfert), libelle: String(ft.libelle || "").trim() || null,
           prix: prixTransfert, prixEntered: prixTransfert, dureeHeures: Number(ft.dureeHeures) || 2,
@@ -1975,7 +1971,6 @@ export default function VendorDashboard() {
     if (activityEditForm.images.length === 0) { toastError("Au moins une photo est requise."); return; }
     const priceNum = Number(activityEditPriceEntry);
     if (!(priceNum > 0)) { toastError("Prix invalide."); return; }
-    const priceUSD = activityEditPriceCurrency === "USD" ? priceNum : Math.round((priceNum / rateFromUSD(activityEditPriceCurrency)) * 100) / 100;
     const essaiNum = activityEditEssaiPriceEntry !== "" ? Number(activityEditEssaiPriceEntry) : null;
 
     setActivityEditSaving(true);
@@ -1984,7 +1979,8 @@ export default function VendorDashboard() {
         activityType: activityEditForm.activityType,
         title: activityEditForm.title, description: activityEditForm.description,
         ville: activityEditForm.ville, adresse: activityEditForm.adresse,
-        price: priceUSD, priceUnit: activityEditForm.priceUnit,
+        // Prix tel que tapé, dans la devise de saisie (`prixDevise` plus bas).
+        price: priceNum, priceUnit: activityEditForm.priceUnit,
         currency: activityEditPriceCurrency !== "USD" ? activityEditPriceCurrency : null,
         priceEntered: priceNum, priceEntryCurrency: activityEditPriceCurrency,
         durationMinutes: Number(activityEditForm.durationMinutes) || 60,

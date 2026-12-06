@@ -52,6 +52,27 @@ describe("normaliserSaisieTarifs", () => {
     expect(s).toMatchObject({ price: 40, priceEntered: 40, essaiPrice: 10, prixDevise: "EUR" });
     expect(s.tarifsGroupe).toEqual([{ aPartirDe: 4, prixParPersonne: 35 }]);
   });
+
+  // Formulaires sans pivot USD (2026-12-06) : chaque montant part tel que tapé,
+  // avec `prixDevise` — un champ vidé (null) reste vide, jamais converti.
+  it("formulaire chauffeur : montants tapés en DH + prixDevise, enregistrés tels quels", async () => {
+    const s = await normaliserSaisieTarifs({
+      tarif: 400, tarifEntered: 400, tarifDemiJournee: null, tarifDemiJourneeEntered: null,
+      tarifMois: 8000, tarifMoisEntered: 8000, priceEntryCurrency: "MAD", prixDevise: "MAD",
+      zonesTarifaires: [{ nom: "Aéroport", supplementEntered: 50, supplement: 50 }],
+      forfaitTransfert: { actif: true, libelle: "Aéroport", prix: 300, prixEntered: 300 },
+    }, "chauffeur", "MAD");
+    expect(s).toMatchObject({ tarif: 400, tarifMois: 8000, tarifDemiJournee: null, prixDevise: "MAD" });
+    expect(s.zonesTarifaires).toEqual([{ nom: "Aéroport", supplement: 50 }]);
+    expect(s.forfaitTransfert).toMatchObject({ prix: 300 });
+  });
+
+  it("formulaire activité : prix tapé en euros + prixDevise, sans aucune conversion", async () => {
+    const s = await normaliserSaisieTarifs({
+      price: 40, priceEntered: 40, priceEntryCurrency: "EUR", prixDevise: "EUR", essaiPrice: 15,
+    }, "activite", "EUR");
+    expect(s).toMatchObject({ price: 40, priceEntered: 40, essaiPrice: 15, prixDevise: "EUR" });
+  });
 });
 
 describe("conversionTarifsVersDevise (migration)", () => {
