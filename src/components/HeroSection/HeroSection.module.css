@@ -644,6 +644,22 @@
 }
 .originsScroll::-webkit-scrollbar { display: none; }
 
+/* Villes de location : quatre pastilles, jamais tronquées (pas de défilement).
+   `.originChip.villeChip` : la règle de base `.originChip`, écrite plus bas,
+   l'emporterait sinon. */
+.villesLocation {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  gap: .45rem;
+  padding: 2px 0 4px;
+}
+.originChip.villeChip {
+  background: #fff4ea;
+  border-color: #f5b27a;
+  color: #8a3b00;
+}
+
 .originChip {
   display: inline-flex;
   align-items: center;

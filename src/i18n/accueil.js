@@ -63,11 +63,11 @@ export default {
     zh: "摩洛哥租车、售车与汽车进口",
   },
   "home.metaDesc": {
-    fr: "Louez, achetez ou importez votre véhicule au Maroc : agences et particuliers, chauffeurs privés, et import depuis la Chine, Dubaï ou l'Europe avec des professionnels suivis par VIT AUTO.",
-    en: "Rent, buy or import your vehicle in Morocco: agencies and private sellers, chauffeurs, and imports from China, Dubai or Europe with professionals tracked by VIT AUTO.",
-    ar: "استأجر أو اشترِ أو استورد سيارتك في المغرب: وكالات وأفراد، سائقون خاصون، واستيراد من الصين أو دبي أو أوروبا مع محترفين تتابعهم VIT AUTO.",
-    es: "Alquila, compra o importa tu vehículo en Marruecos: agencias y particulares, chóferes privados e importación desde China, Dubái o Europa con profesionales supervisados por VIT AUTO.",
-    zh: "在摩洛哥租车、买车或进口车辆：车行与个人卖家、私人司机，以及由 VIT AUTO 跟进的中国、迪拜或欧洲进口服务。",
+    fr: "Louez une voiture au Maroc chez des loueurs vérifiés de Marrakech, Tanger, Casablanca et Rabat, au prix fixé par le loueur et en contact direct. Achat, import et chauffeurs privés aussi disponibles.",
+    en: "Rent a car in Morocco from verified rental agencies in Marrakech, Tangier, Casablanca and Rabat, at the agency's own price and in direct contact. Purchase, import and private drivers also available.",
+    ar: "استأجر سيارة في المغرب لدى وكالات كراء موثّقة في مراكش وطنجة والدار البيضاء والرباط، بالسعر الذي تحدده الوكالة وبتواصل مباشر. الشراء والاستيراد والسائقون الخاصون متاحون أيضاً.",
+    es: "Alquila un coche en Marruecos con arrendadores verificados de Marrakech, Tánger, Casablanca y Rabat, al precio fijado por el arrendador y en contacto directo. Compra, importación y chóferes privados también disponibles.",
+    zh: "在摩洛哥向马拉喀什、丹吉尔、卡萨布兰卡和拉巴特的认证租车商租车，价格由租车商自定，直接联系。也提供购车、进口和私人司机服务。",
   },
 
   // ─── Accueil : bandes de mise en avant ────────────────────────────────────

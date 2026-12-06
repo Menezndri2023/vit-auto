@@ -1,7 +1,7 @@
 {
   "name": "VIT AUTO",
   "short_name": "VIT AUTO",
-  "description": "Louez, achetez et vendez des véhicules en Afrique de l'Ouest",
+  "description": "Location de voitures au Maroc chez des loueurs vérifiés",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f1b3f",

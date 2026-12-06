@@ -22,6 +22,16 @@ describe("Écrans publics — rendu", () => {
   };
 
   it("Accueil", () => { renderPage(<Home />, { route: "/" }); verifier("Accueil"); });
+  it("Accueil : location au Maroc d'abord (audit commercial du 2026-12-06)", () => {
+    renderPage(<Home />, { route: "/" });
+    expect(screen.getByRole("link", { name: "Trouver une location" }).getAttribute("href")).toBe("/catalogue?mode=Louer");
+    for (const [ville, slug] of [["Marrakech", "marrakech"], ["Tanger", "tanger"], ["Casablanca", "casablanca"], ["Rabat", "rabat"]]) {
+      expect(screen.getByRole("link", { name: ville }).getAttribute("href")).toBe(`/location-voiture/${slug}`);
+    }
+    // Les autres services restent accessibles.
+    expect(screen.getByRole("link", { name: "Chine" })).toBeTruthy();
+    verifier("Accueil");
+  });
   it("Catalogue", () => { renderPage(<Catalogue />, { route: "/catalogue" }); verifier("Catalogue"); });
   it("Services", () => { renderPage(<Services />, { route: "/services" }); verifier("Services"); });
   it("Tarifs", () => { renderPage(<Plans />, { route: "/plans" }); verifier("Tarifs"); });

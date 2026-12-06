@@ -23,17 +23,20 @@ export default {
   // ─── Héros de la page d'accueil ───────────────────────────────────────────
   "hero.fromAnywhere": { fr: "au Maroc", en: "in Morocco", ar: "في المغرب", es: "en Marruecos", zh: "在摩洛哥" },
   "hero.desc": {
-    fr: "Des loueurs, vendeurs et chauffeurs vérifiés de Casablanca à Tanger, et l'import depuis la Chine, Dubaï ou l'Europe. Vous réglez le partenaire directement.",
-    en: "Verified rental agencies, sellers and drivers from Casablanca to Tangier, plus imports from China, Dubai or Europe. You pay the partner directly.",
-    ar: "مؤجّرون وبائعون وسائقون موثّقون من الدار البيضاء إلى طنجة، والاستيراد من الصين أو دبي أو أوروبا. تدفع للشريك مباشرة.",
-    es: "Arrendadores, vendedores y chóferes verificados de Casablanca a Tánger, e importación desde China, Dubái o Europa. Pagas directamente al socio.",
-    zh: "从卡萨布兰卡到丹吉尔的认证租车商、卖家和司机，以及来自中国、迪拜或欧洲的进口服务。您直接向合作伙伴付款。",
+    fr: "Des loueurs vérifiés à Marrakech, Tanger, Casablanca et Rabat. Le prix est celui du loueur : vous le contactez et le réglez directement. Achat, import et chauffeurs restent disponibles.",
+    en: "Verified rental agencies in Marrakech, Tangier, Casablanca and Rabat. The price is the agency's own: you contact and pay them directly. Purchase, import and drivers remain available.",
+    ar: "وكالات كراء موثّقة في مراكش وطنجة والدار البيضاء والرباط. السعر هو سعر الوكالة: تتواصل معها وتدفع لها مباشرة. الشراء والاستيراد والسائقون متاحون أيضاً.",
+    es: "Arrendadores verificados en Marrakech, Tánger, Casablanca y Rabat. El precio es el del arrendador: lo contactas y le pagas directamente. Compra, importación y chóferes siguen disponibles.",
+    zh: "马拉喀什、丹吉尔、卡萨布兰卡和拉巴特的认证租车商。价格由租车商自定：您直接联系并付款。购车、进口和司机服务同样提供。",
   },
   "hero.slideGenerique": { fr: "Les offres de nos partenaires", en: "Our partners' offers", ar: "عروض شركائنا", es: "Las ofertas de nuestros socios", zh: "合作伙伴的报价" },
   "hero.voirCatalogue": { fr: "Voir le catalogue →", en: "See the catalogue →", ar: "عرض الكتالوج ←", es: "Ver el catálogo →", zh: "查看目录 →" },
   "hero.badgeIdentity": { fr: "Identité vérifiée", en: "Verified identity", ar: "هوية موثّقة", es: "Identidad verificada", zh: "身份已认证" },
   "hero.badgePayment":  { fr: "Paiement direct", en: "Direct payment", ar: "دفع مباشر", es: "Pago directo", zh: "直接付款" },
-  "hero.badgeImport":   { fr: "Import accompagné", en: "Guided import", ar: "استيراد بمرافقة", es: "Importación acompañada", zh: "进口全程协助" },
+  "hero.badgePrice":    { fr: "Prix fixé par le loueur", en: "Price set by the agency", ar: "سعر تحدده الوكالة", es: "Precio fijado por el arrendador", zh: "价格由租车商自定" },
+  "hero.rentIn":        { fr: "Louer à :", en: "Rent in:", ar: "استأجر في:", es: "Alquilar en:", zh: "租车城市：" },
+  "hero.ctaRent":       { fr: "Trouver une location", en: "Find a rental", ar: "ابحث عن سيارة للكراء", es: "Buscar un alquiler", zh: "查找租车" },
+  "hero.ctaPartner":    { fr: "Vous êtes loueur ? →", en: "Rental agency? →", ar: "← هل أنت وكالة كراء؟", es: "¿Eres arrendador? →", zh: "您是租车商？→" },
   "hero.publishedBy":   { fr: "Publié par", en: "Published by", ar: "نشره", es: "Publicado por", zh: "发布者" },
   "hero.importFrom":    { fr: "Import depuis :", en: "Import from:", ar: "استيراد من:", es: "Importación desde:", zh: "进口自：" },
   "hero.previous":      { fr: "Précédent", en: "Previous", ar: "السابق", es: "Anterior", zh: "上一个" },
@@ -43,8 +46,10 @@ export default {
   "hero.intlSelection": { fr: "Sélection internationale", en: "International selection", ar: "اختيارات دولية", es: "Selección internacional", zh: "国际精选" },
   "hero.nowSelection":  { fr: "Sélection du moment", en: "Picked right now", ar: "اختيار اللحظة", es: "Selección del momento", zh: "当下精选" },
 
-  "hero.intlBadge":  { fr: "La plateforme automobile du Maroc", en: "Morocco's automotive platform", ar: "منصة السيارات في المغرب", es: "La plataforma automovilística de Marruecos", zh: "摩洛哥汽车平台" },
-  "hero.h1a":        { fr: "Louez, achetez, importez", en: "Rent, buy, import", ar: "استأجر، اشترِ، استورد", es: "Alquila, compra, importa", zh: "租车、购车、进口" },
+  // Location au Maroc d'abord (audit commercial du 2026-12-06, §5) : les autres
+  // services restent en place, au second plan tant qu'ils n'ont pas d'offre réelle.
+  "hero.intlBadge":  { fr: "Location chez des loueurs vérifiés", en: "Rentals from verified agencies", ar: "كراء لدى وكالات موثّقة", es: "Alquiler con arrendadores verificados", zh: "认证租车商出租" },
+  "hero.h1a":        { fr: "Louez votre voiture", en: "Rent your car", ar: "استأجر سيارتك", es: "Alquila tu coche", zh: "租一辆车" },
   "hero.partnerFallback": { fr: "Partenaire VIT AUTO", en: "VIT AUTO partner", ar: "شريك VIT AUTO", es: "Socio VIT AUTO", zh: "VIT AUTO 合作伙伴" },
   // ─── Pays des contenus (2026-10-09) ────────────────────────────────────────
   "pays.offresPour":       { fr: "Offres affichées pour :", en: "Showing offers for:", ar: "العروض المعروضة لـ:", es: "Ofertas mostradas para:", zh: "显示以下国家的优惠：" },

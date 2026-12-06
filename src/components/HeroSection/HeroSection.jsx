@@ -5,7 +5,7 @@ import { useSpotlight } from "../../hooks/useSpotlight";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useI18n } from "../../context/I18nContext";
 import { ORIGINES_EN_AVANT } from "../../constants/importOrigins";
-import { BadgeCheck, ShieldCheck, Ship, Car, Globe, Star, MapPin } from "lucide-react";
+import { BadgeCheck, ShieldCheck, Ship, Car, Globe, Star, MapPin, Tag, KeyRound } from "lucide-react";
 import Drapeau from "../Drapeau/Drapeau";
 // Les pastilles pointaient vers une vue filtrée du catalogue — une URL que les
 // moteurs ne peuvent pas distinguer de la page principale. Elles mènent
@@ -59,6 +59,11 @@ function buildStats(stats, t) {
 // VIT AUTO Côte d'Ivoire », photos Unsplash, prix inventés) et s'affichaient
 // à tout visiteur dont le pays n'avait pas de sélection. Désormais : une
 // diapositive neutre, sans prix ni partenaire, qui renvoie au catalogue.
+// Villes de la location au Maroc (audit commercial du 2026-12-06) : les quatre
+// villes où l'offre est réelle, dans l'ordre du nombre d'annonces. Chacune
+// mène à sa page locale indexable (/location-voiture/<ville>).
+const VILLES_LOCATION = ["Marrakech", "Tanger", "Casablanca", "Rabat"];
+
 const DEFAULT_SLIDES = [
   { img: "/demo/location.svg", name: "", type: "", city: "", fuel: "", partner: "", priceUSD: null, isSale: false, generique: true },
 ];
@@ -183,11 +188,11 @@ export default function HeroSection() {
         </p>
 
         <div className={styles.ctas}>
-          <Link to="/catalogue" className={styles.ctaPrimary}>
-            {t("routecta.ctaCatalogue")}
+          <Link to="/catalogue?mode=Louer" className={styles.ctaPrimary}>
+            {t("hero.ctaRent")}
           </Link>
-          <Link to="/import-export" className={styles.ctaSecondary}>
-            Import / Export →
+          <Link to="/partenaires" className={styles.ctaSecondary}>
+            {t("hero.ctaPartner")}
           </Link>
         </div>
 
@@ -195,7 +200,7 @@ export default function HeroSection() {
         <div className={styles.trustPills}>
           <span><BadgeCheck size={14} aria-hidden="true" /> {t("hero.badgeIdentity")}</span>
           <span><ShieldCheck size={14} aria-hidden="true" /> {t("hero.badgePayment")}</span>
-          <span><Ship size={14} aria-hidden="true" /> {t("hero.badgeImport")}</span>
+          <span><Tag size={14} aria-hidden="true" /> {t("hero.badgePrice")}</span>
         </div>
       </div>
 
@@ -301,6 +306,15 @@ export default function HeroSection() {
           l'essentiel du catalogue Import/Export. Chaque pays mène au catalogue
           filtré sur cette origine. */}
       <div className={styles.originsRow}>
+        {/* Location d'abord : les villes, puis les pays d'origine à l'import. */}
+        <span className={styles.originsLabel}><KeyRound size={15} aria-hidden="true" /> {t("hero.rentIn")}</span>
+        <div className={styles.villesLocation}>
+          {VILLES_LOCATION.map((v) => (
+            <Link key={v} to={`/location-voiture/${slugifyCity(v)}`} className={`${styles.originChip} ${styles.villeChip}`}>
+              <MapPin size={13} aria-hidden="true" /> <span>{v}</span>
+            </Link>
+          ))}
+        </div>
         <span className={styles.originsLabel}><Ship size={15} aria-hidden="true" /> {t("hero.importFrom")}</span>
         <div className={styles.originsScroll}>
           {ORIGINES_EN_AVANT.map((o) => (
