@@ -1,5 +1,4 @@
 import Ico from "../components/Icone/Ico";
-import ChampMontant, { SymboleDevise } from "../components/ChampMontant/ChampMontant";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -44,7 +43,7 @@ const VendorSubmit = () => {
   const [refus, setRefus] = useState(null);
   const { success, error } = useToast();
   const { addVehicle, drivers } = useVehicles();
-  const { CURRENCIES, rateFromUSD, COUNTRIES_CONFIG, currentCurrency, fmtUSD } = useCurrency();
+  const { CURRENCIES, COUNTRIES_CONFIG, currentCurrency } = useCurrency();
   const navigate = useNavigate();
   // Un partenaire du seul secteur activités & loisirs ne publie ni véhicule
   // ni chauffeur (précision de l'exploitant, 2026-09-14) : l'assistant
@@ -212,12 +211,10 @@ const VendorSubmit = () => {
     currency: "",
   });
 
-  // ── Devise de saisie du prix (affichage uniquement) — le partenaire peut
-  // saisir son prix dans la devise de son choix, convertie en USD à la volée
-  // pour rester compatible avec le moteur de réservation/commission qui
-  // suppose vehicle.pricePerDay/priceForSale toujours en USD. `priceEntry*`
-  // garde le nombre brut tel que tapé (dans priceCurrency) pour l'affichage ;
-  // vehicle.pricePerDay/priceForSale restent la source de vérité en USD.
+  // ── Devise de saisie du prix : tous les montants de l'annonce (prix,
+  // caution, tarifs, leasing, crédit, tarifs chauffeur) restent dans cette
+  // devise et partent avec `prixDevise` — aucun calcul en USD (zéro
+  // conversion, 2026-12-06). `priceEntry*` garde le texte tapé.
   // Devise de saisie par défaut = celle du pays du partenaire (audit
   // 2026-11-30). Elle valait « USD » : un loueur marocain qui tapait 300 sans
   // toucher au menu publiait à 300 $/jour (≈ 2 975 DH). Brouillon restauré :
@@ -232,8 +229,7 @@ const VendorSubmit = () => {
   // 8000 MAD) la voyait stockée telle quelle, traitée ensuite comme 8000 USD
   // partout (affichage ET Booking.cautionAmount, un vrai montant financier).
   // Même mécanique que le prix désormais : `cautionEntry` garde le nombre
-  // brut tapé (dans priceCurrency, partagée avec le prix), vehicle.caution
-  // reste la source de vérité en USD.
+  // brut tapé (dans priceCurrency, partagée avec le prix).
   const [cautionEntry, setCautionEntry] = useState("");
   // Tarifs chauffeur — même mécanique que pricePerDay/priceForSale/caution
   // ci-dessus (aucune n'existait pour le chauffeur avant ce correctif : les
@@ -258,48 +254,23 @@ const VendorSubmit = () => {
     const setTarget = DRIVER_ENTRY_FIELDS[field] ? setDrv : setVeh;
     if (raw === "" || isNaN(Number(raw))) { setTarget(field, ""); return; }
     const num = Number(raw);
-    // Chauffeur : le tarif reste dans la devise tapée, envoyée avec
-    // `prixDevise` (zéro conversion, 2026-12-06). Véhicule : encore le pivot
-    // USD (lot à part), le montant tapé faisant foi côté serveur.
-    if (DRIVER_ENTRY_FIELDS[field]) { setTarget(field, num); return; }
-    const usd = priceCurrency === "USD" ? num : Math.round((num / rateFromUSD(priceCurrency)) * 100) / 100;
-    setTarget(field, usd);
+    // Le montant reste dans la devise tapée, envoyée avec `prixDevise`
+    // (zéro conversion, 2026-12-06) — véhicule comme chauffeur.
+    setTarget(field, num);
   };
 
   // Récapitulatif : le montant TEL QUE SAISI, avec sa devise — jamais l'USD
   // de stockage sans devise (« 30,25 /jour » pour 300 DH saisis).
-  const montantSaisi = (saisi, usd) => {
-    const symbole = CURRENCIES.find((c) => c.code === priceCurrency)?.symbol || priceCurrency;
-    if (saisi !== "" && saisi != null && !isNaN(Number(saisi))) return `${fmt(saisi)} ${symbole}`;
-    return `${fmt(usd)} $`;
+  const symbolePrix = CURRENCIES.find((c) => c.code === priceCurrency)?.symbol || priceCurrency;
+  const montantSaisi = (saisi, valeur) => {
+    const m = saisi !== "" && saisi != null && !isNaN(Number(saisi)) ? saisi : valeur;
+    return `${fmt(m)} ${symbolePrix}`;
   };
 
-  const handlePriceCurrencyChange = (code) => {
-    setPriceCurrency(code);
-    // Le nombre déjà saisi est réinterprété dans la nouvelle devise (comme un
-    // changement de devise avant validation, pas une reconversion du montant).
-    if (priceEntryPerDay !== "" && !isNaN(Number(priceEntryPerDay))) {
-      const num = Number(priceEntryPerDay);
-      setVeh("pricePerDay", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
-    if (priceEntryForSale !== "" && !isNaN(Number(priceEntryForSale))) {
-      const num = Number(priceEntryForSale);
-      setVeh("priceForSale", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
-    if (cautionEntry !== "" && !isNaN(Number(cautionEntry))) {
-      const num = Number(cautionEntry);
-      setVeh("caution", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
-    if (pricePerMonthEntry !== "" && !isNaN(Number(pricePerMonthEntry))) {
-      const num = Number(pricePerMonthEntry);
-      setVeh("pricePerMonth", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
-    if (pricePerWeekEntry !== "" && !isNaN(Number(pricePerWeekEntry))) {
-      const num = Number(pricePerWeekEntry);
-      setVeh("pricePerWeek", code === "USD" ? num : Math.round((num / rateFromUSD(code)) * 100) / 100);
-    }
-    // Tarifs chauffeur : déjà dans la devise tapée, rien à recalculer.
-  };
+  // Changer la devise avant publication réinterprète les nombres tapés (prix,
+  // caution, tarifs, leasing, crédit) dans la nouvelle devise : rien n'est
+  // encore enregistré, et tout part dans la devise tapée (`prixDevise`).
+  const handlePriceCurrencyChange = (code) => setPriceCurrency(code);
 
   // ── Données chauffeur
   // ── Outils de palier du secteur chauffeur ───────────────────────────────
@@ -385,9 +356,21 @@ const VendorSubmit = () => {
       if (d.adType !== undefined) setAdType(d.adType);
       if (d.identity) setIdentity((p) => ({ ...p, ...d.identity }));
       if (d.selectedBusinessId) setSelectedBusinessId(d.selectedBusinessId);
-      if (d.leasing) setLeasing((p) => ({ ...p, ...d.leasing }));
-      if (d.credit) setCredit((p) => ({ ...p, ...d.credit }));
-      if (d.vehicle) setVehicle((p) => ({ ...p, ...d.vehicle }));
+      // Brouillon d'avant le 2026-12-06 (sans `formatSaisie`) : prix du
+      // véhicule en USD → repris des montants tapés ; apport et mensualité en
+      // USD → vidés (à ressaisir) plutôt que lus dans la devise.
+      const ancienVeh = d.formatSaisie !== 2;
+      const sansMontants = (f) => (ancienVeh ? { ...f, apportInitial: "", mensualite: "" } : f);
+      const tapeVeh = (x) => (x !== undefined && x !== "" && !isNaN(Number(x)) ? Number(x) : "");
+      if (d.leasing) setLeasing((p) => ({ ...p, ...sansMontants(d.leasing) }));
+      if (d.credit) setCredit((p) => ({ ...p, ...sansMontants(d.credit) }));
+      if (d.vehicle) setVehicle((p) => ({
+        ...p, ...d.vehicle,
+        ...(ancienVeh ? {
+          pricePerDay: tapeVeh(d.priceEntryPerDay), priceForSale: tapeVeh(d.priceEntryForSale), caution: tapeVeh(d.cautionEntry),
+          pricePerMonth: tapeVeh(d.pricePerMonthEntry), pricePerWeek: tapeVeh(d.pricePerWeekEntry),
+        } : {}),
+      }));
       if (d.priceCurrency) setPriceCurrency(d.priceCurrency);
       if (d.priceEntryPerDay !== undefined) setPriceEntryPerDay(d.priceEntryPerDay);
       if (d.priceEntryForSale !== undefined) setPriceEntryForSale(d.priceEntryForSale);
@@ -416,6 +399,7 @@ const VendorSubmit = () => {
     const t = setTimeout(() => {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          formatSaisie: 2, // montants dans la devise tapée (2026-12-06)
           step, adType, identity, selectedBusinessId, leasing, credit, vehicle,
           priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry,
           tarifEntry, tarifDemiJourneeEntry, tarifHeureEntry, driver,
@@ -686,9 +670,9 @@ const VendorSubmit = () => {
     }
     if (step === 5) {
       if (adType === "location" && (!vehicle.pricePerDay || vehicle.pricePerDay < 1))
-        e.pricePerDay = "Prix/jour requis (min 1 USD)";
+        e.pricePerDay = "Prix/jour requis";
       if (adType === "vente" && (!vehicle.priceForSale || vehicle.priceForSale < 1))
-        e.priceForSale = "Prix de vente requis (min 1 USD)";
+        e.priceForSale = "Prix de vente requis";
       // Chauffeur : prix libres, mais au moins UN (2026-11-30, même règle que
       // le serveur) — sans prix, aucune formule n'était réservable.
       if (adType === "chauffeur") {
@@ -883,6 +867,8 @@ const VendorSubmit = () => {
           pricePerWeek:         adType === "location" && vehicle.pricePerWeek !== "" && vehicle.pricePerWeek != null ? Number(vehicle.pricePerWeek) : null,
           pricePerWeekEntered:  adType === "location" && pricePerWeekEntry !== "" && !isNaN(Number(pricePerWeekEntry)) ? Number(pricePerWeekEntry) : null,
           priceEntryCurrency:  priceCurrency,
+          // Prix, caution, tarifs, leasing et crédit : tous dans la devise tapée.
+          prixDevise:          priceCurrency,
           leasing: adType === "vente" ? {
             disponible:    leasing.disponible,
             apportInitial: Number(leasing.apportInitial) || 0,
@@ -1589,9 +1575,6 @@ const VendorSubmit = () => {
                       {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
                     </select>
                   </div>
-                  {priceCurrency !== "USD" && vehicle.pricePerDay !== "" && (
-                    <span className={styles.hint}>≈ {fmt(vehicle.pricePerDay)} USD / jour (converti automatiquement)</span>
-                  )}
                   {errors.pricePerDay && <span className={styles.err}>{errors.pricePerDay}</span>}
                 </div>
                 <div className={styles.field}>
@@ -1602,9 +1585,6 @@ const VendorSubmit = () => {
                       placeholder="Ex : 100000" min="0" />
                     <span>{priceCurrency}</span>
                   </div>
-                  {priceCurrency !== "USD" && vehicle.caution !== "" && (
-                    <span className={styles.hint}>≈ {fmt(vehicle.caution)} USD (converti automatiquement)</span>
-                  )}
                 </div>
                 <div className={styles.field}>
                   <label>Tarif semaine — optionnel</label>
@@ -1615,9 +1595,6 @@ const VendorSubmit = () => {
                     <span>{priceCurrency}</span>
                   </div>
                   <span className={styles.hint}>Appliqué par tranche de 7 jours dès une semaine de location ; affiché « ou X / semaine » sur l'annonce.</span>
-                  {priceCurrency !== "USD" && vehicle.pricePerWeek !== "" && vehicle.pricePerWeek != null && (
-                    <span className={styles.hint}>≈ {fmt(vehicle.pricePerWeek)} USD / semaine (converti automatiquement)</span>
-                  )}
                 </div>
                 <div className={styles.field}>
                   <label>Tarif mensuel — optionnel</label>
@@ -1628,9 +1605,6 @@ const VendorSubmit = () => {
                     <span>{priceCurrency}</span>
                   </div>
                   <span className={styles.hint}>Appliqué par tranche de 30 jours dès un mois de location ; affiché « ou X / mois » sur l'annonce.</span>
-                  {priceCurrency !== "USD" && vehicle.pricePerMonth !== "" && vehicle.pricePerMonth != null && (
-                    <span className={styles.hint}>≈ {fmt(vehicle.pricePerMonth)} USD / mois (converti automatiquement)</span>
-                  )}
                 </div>
                 <div className={styles.field}>
                   <label>Durée de location proposée</label>
@@ -1705,9 +1679,6 @@ const VendorSubmit = () => {
                         {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
                       </select>
                     </div>
-                    {priceCurrency !== "USD" && vehicle.priceForSale !== "" && (
-                      <span className={styles.hint}>≈ {fmt(vehicle.priceForSale)} USD (converti automatiquement)</span>
-                    )}
                     {errors.priceForSale && <span className={styles.err}>{errors.priceForSale}</span>}
                   </div>
                   <div className={`${styles.field} ${styles.colSpan2}`}>
@@ -1730,21 +1701,21 @@ const VendorSubmit = () => {
                   {leasing.disponible && (
                     <>
                       <div className={styles.field}>
-                        <label>Apport initial (<SymboleDevise />)</label>
+                        <label>Apport initial ({symbolePrix})</label>
                         <div className={styles.inputAffix}>
-                          <ChampMontant valeurUSD={leasing.apportInitial} aria-label="Apport initial ({devise})"
-                            onChangeUSD={(v) => setLeasing(p => ({ ...p, apportInitial: v }))}
+                          <input type="number" min="0" step="any" inputMode="decimal" value={leasing.apportInitial} aria-label={`Apport initial (${symbolePrix})`}
+                            onChange={(e) => setLeasing(p => ({ ...p, apportInitial: e.target.value }))}
                             placeholder="Ex : 20000" />
-                          <span><SymboleDevise /></span>
+                          <span>{symbolePrix}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Mensualité (<SymboleDevise />/mois)</label>
+                        <label>Mensualité ({symbolePrix}/mois)</label>
                         <div className={styles.inputAffix}>
-                          <ChampMontant valeurUSD={leasing.mensualite} aria-label="Mensualité ({devise}/mois)"
-                            onChangeUSD={(v) => setLeasing(p => ({ ...p, mensualite: v }))}
+                          <input type="number" min="0" step="any" inputMode="decimal" value={leasing.mensualite} aria-label={`Mensualité (${symbolePrix}/mois)`}
+                            onChange={(e) => setLeasing(p => ({ ...p, mensualite: e.target.value }))}
                             placeholder="Ex : 3500" />
-                          <span><SymboleDevise />/mois</span>
+                          <span>{symbolePrix}/mois</span>
                         </div>
                       </div>
                       <div className={styles.field}>
@@ -1776,12 +1747,12 @@ const VendorSubmit = () => {
                       </div>
                       {leasing.mensualite > 0 && (
                         <div className={`${styles.pricePreview} ${styles.colSpan2}`} style={{ marginTop: 0 }}>
-                          <div className={styles.priceItem}><span>Apport initial</span><strong>{fmtUSD(leasing.apportInitial || 0)}</strong></div>
-                          <div className={styles.priceItem}><span>Mensualité</span><strong>{fmtUSD(leasing.mensualite)} / mois</strong></div>
+                          <div className={styles.priceItem}><span>Apport initial</span><strong>{montantSaisi("", leasing.apportInitial || 0)}</strong></div>
+                          <div className={styles.priceItem}><span>Mensualité</span><strong>{montantSaisi("", leasing.mensualite)} / mois</strong></div>
                           <div className={styles.priceItem}><span>Durée</span><strong>{leasing.duree} mois</strong></div>
                           <div className={styles.priceItem}><span>Total estimé</span>
                             <strong style={{ color: "#1e3a6e" }}>
-                              {fmtUSD(Number(leasing.apportInitial || 0) + Number(leasing.mensualite) * Number(leasing.duree))}
+                              {montantSaisi("", Number(leasing.apportInitial || 0) + Number(leasing.mensualite) * Number(leasing.duree))}
                             </strong>
                           </div>
                         </div>
@@ -1802,21 +1773,21 @@ const VendorSubmit = () => {
                   {credit.disponible && (
                     <>
                       <div className={styles.field}>
-                        <label>Apport initial (<SymboleDevise />)</label>
+                        <label>Apport initial ({symbolePrix})</label>
                         <div className={styles.inputAffix}>
-                          <ChampMontant valeurUSD={credit.apportInitial} aria-label="Apport initial ({devise})"
-                            onChangeUSD={(v) => setCredit(p => ({ ...p, apportInitial: v }))}
+                          <input type="number" min="0" step="any" inputMode="decimal" value={credit.apportInitial} aria-label={`Apport initial (${symbolePrix})`}
+                            onChange={(e) => setCredit(p => ({ ...p, apportInitial: e.target.value }))}
                             placeholder="Ex : 20000" />
-                          <span><SymboleDevise /></span>
+                          <span>{symbolePrix}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Mensualité (<SymboleDevise />/mois)</label>
+                        <label>Mensualité ({symbolePrix}/mois)</label>
                         <div className={styles.inputAffix}>
-                          <ChampMontant valeurUSD={credit.mensualite} aria-label="Mensualité ({devise}/mois)"
-                            onChangeUSD={(v) => setCredit(p => ({ ...p, mensualite: v }))}
+                          <input type="number" min="0" step="any" inputMode="decimal" value={credit.mensualite} aria-label={`Mensualité (${symbolePrix}/mois)`}
+                            onChange={(e) => setCredit(p => ({ ...p, mensualite: e.target.value }))}
                             placeholder="Ex : 3500" />
-                          <span><SymboleDevise />/mois</span>
+                          <span>{symbolePrix}/mois</span>
                         </div>
                       </div>
                       <div className={styles.field}>
@@ -1848,12 +1819,12 @@ const VendorSubmit = () => {
                       </div>
                       {credit.mensualite > 0 && (
                         <div className={`${styles.pricePreview} ${styles.colSpan2}`} style={{ marginTop: 0 }}>
-                          <div className={styles.priceItem}><span>Apport initial</span><strong>{fmtUSD(credit.apportInitial || 0)}</strong></div>
-                          <div className={styles.priceItem}><span>Mensualité</span><strong>{fmtUSD(credit.mensualite)} / mois</strong></div>
+                          <div className={styles.priceItem}><span>Apport initial</span><strong>{montantSaisi("", credit.apportInitial || 0)}</strong></div>
+                          <div className={styles.priceItem}><span>Mensualité</span><strong>{montantSaisi("", credit.mensualite)} / mois</strong></div>
                           <div className={styles.priceItem}><span>Durée</span><strong>{credit.duree} mois</strong></div>
                           <div className={styles.priceItem}><span>Total estimé</span>
                             <strong style={{ color: "#1e3a6e" }}>
-                              {fmtUSD(Number(credit.apportInitial || 0) + Number(credit.mensualite) * Number(credit.duree))}
+                              {montantSaisi("", Number(credit.apportInitial || 0) + Number(credit.mensualite) * Number(credit.duree))}
                             </strong>
                           </div>
                         </div>

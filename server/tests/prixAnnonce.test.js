@@ -156,6 +156,37 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
     expect(apres.promotions[0].value).toBe(200);
   });
 
+  // Formulaires sans pivot USD (2026-12-06) : tout part tel que tapé, avec
+  // `prixDevise` — leasing et crédit compris, jamais relus en USD.
+  it("formulaire de vente : prix, apport et mensualité tapés en DH enregistrés tels quels", async () => {
+    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const { req, res } = mockReqRes({ user: p, body: annonceMinimale({
+      type: "vente", priceForSale: 150000, priceForSaleEntered: 150000, priceEntryCurrency: "MAD", prixDevise: "MAD",
+      leasing: { disponible: true, apportInitial: 30000, mensualite: 3500, duree: 36, tauxInteret: 8 },
+      credit: { disponible: true, apportInitial: 20000, mensualite: 4200, duree: 48, tauxInteret: 7 },
+    }) });
+    await createVehicle(req, res);
+    const v = await Vehicle.findById(res.body.vehicle._id).lean();
+    expect(v).toMatchObject({ prixDevise: "MAD", priceForSale: 150000 });
+    expect(v.leasing).toMatchObject({ apportInitial: 30000, mensualite: 3500 });
+    expect(v.credit).toMatchObject({ apportInitial: 20000, mensualite: 4200 });
+  });
+
+  it("formulaire de modification et saisons : montants tapés + prixDevise, sans conversion", async () => {
+    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const v = await createVehicleDoc({ owner: p._id, country: "MA", prixDevise: "MAD", currency: "MAD", priceEntryCurrency: "MAD", pricePerDay: 300, caution: 5000 });
+    const m = mockReqRes({ user: p, params: { id: String(v._id) }, body: {
+      pricePerDay: 320, pricePerDayEntered: 320, caution: 4000, cautionEntered: 4000, pricePerWeek: 1900, pricePerWeekEntered: 1900,
+      priceEntryCurrency: "MAD", prixDevise: "MAD",
+    } });
+    await updateVehicle(m.req, m.res);
+    const s = mockReqRes({ user: p, params: { id: String(v._id) }, body: { prixDevise: "MAD", rules: [{ startMonth: 7, startDay: 1, endMonth: 8, endDay: 31, pricePerDay: 450, pricePerDayEntered: 450, priceEntryCurrency: "MAD" }] } });
+    await updateSeasonalRates(s.req, s.res);
+    const apres = await Vehicle.findById(v._id).lean();
+    expect(apres).toMatchObject({ prixDevise: "MAD", pricePerDay: 320, caution: 4000, pricePerWeek: 1900 });
+    expect(apres.seasonalRates[0].pricePerDay).toBe(450);
+  });
+
   it("filtre de prix du catalogue : bornes en USD comparées dans la devise de chaque annonce", async () => {
     const p = await createUser({ role: "partenaire", isFounder: true });
     const base = { owner: p._id, status: "approved", available: true, type: "location" };

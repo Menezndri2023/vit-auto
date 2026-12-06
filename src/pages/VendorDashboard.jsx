@@ -43,7 +43,7 @@ import LitigesTransaction from "../components/LitigesConditions/LitigesTransacti
 import { useOutils } from "../hooks/useOutils";
 import { avecStatutAffiche } from "../utils/contestation";
 import SommesDuesVitAuto from "../components/SommesDuesVitAuto/SommesDuesVitAuto.jsx";
-import { annonceEnUSD, deviseDesPrix } from "../utils/prixAnnonce";
+import { deviseDesPrix, transformerMontants } from "../utils/prixAnnonce";
 
 /* ── Utilitaires ────────────────────────────────────────────────────────── */
 // fmtXOF n'existe plus en tant que constante module — chaque composant qui en
@@ -2084,9 +2084,9 @@ export default function VendorDashboard() {
 
   const [editModal,  setEditModal]  = useState(null); // véhicule en cours d'édition
   const [editForm,   setEditForm]   = useState(null);
-  // Devise de saisie du prix en édition (affichage uniquement, voir même
-  // logique que VendorSubmit.jsx) — editForm.pricePerDay/priceForSale restent
-  // toujours en USD, seule la valeur brute affichée change de devise.
+  // Devise de saisie du prix en édition : tous les montants du formulaire
+  // (prix, caution, leasing, crédit) sont dans cette devise et partent avec
+  // `prixDevise` (zéro conversion, 2026-12-06).
   const [editPriceCurrency, setEditPriceCurrency] = useState("USD");
   const [editPriceEntryPerDay, setEditPriceEntryPerDay] = useState("");
   const [editPriceEntryForSale, setEditPriceEntryForSale] = useState("");
@@ -2379,14 +2379,21 @@ export default function VendorDashboard() {
   const updatePromoRule = (i, patch) => setPromoRules((rules) => rules.map((r, idx) => idx === i ? { ...r, ...patch } : r));
 
   const handleOpenSeasonal = (vehicle) => {
-    const existing = Array.isArray(vehicle.seasonalRates) ? annonceEnUSD(vehicle, rateFromUSD).seasonalRates : [];
-    const devise = deviseDeSaisie({ deviseSaisie: existing[0]?.priceEntryCurrency || vehicle.priceEntryCurrency, deviseAnnonce: vehicle.currency, pays: vehicle.country, COUNTRIES_CONFIG });
+    // Annonce dans sa devise (`prixDevise`) : saisons ouvertes telles quelles.
+    // Annonce d'avant le 2026-12-03 (USD) : ramenées dans la devise de saisie.
+    const native = !!vehicle.prixDevise;
+    const existing = Array.isArray(vehicle.seasonalRates) ? vehicle.seasonalRates : [];
+    const devise = native
+      ? deviseDesPrix(vehicle)
+      : deviseDeSaisie({ deviseSaisie: existing[0]?.priceEntryCurrency || vehicle.priceEntryCurrency, deviseAnnonce: vehicle.currency, pays: vehicle.country, COUNTRIES_CONFIG });
     setSeasonalCurrency(devise);
     setSeasonalRules(existing.map((r) => ({
       label: r.label || "",
       startMonth: r.startMonth || 6, startDay: r.startDay || 15,
       endMonth:   r.endMonth   || 9, endDay:   r.endDay   || 5,
-      price:  montantDeSaisie({ saisi: r.pricePerDayEntered, usd: r.pricePerDay, deviseSaisie: r.priceEntryCurrency, devise, rateFromUSD }),
+      price:  native
+        ? (Number(r.pricePerDay) > 0 ? String(r.pricePerDay) : "")
+        : montantDeSaisie({ saisi: r.pricePerDayEntered, usd: r.pricePerDay, deviseSaisie: r.priceEntryCurrency, devise, rateFromUSD }),
       active: r.active !== false,
     })));
     setSeasonalModal(vehicle);
@@ -2402,13 +2409,13 @@ export default function VendorDashboard() {
     setSeasonalSaving(true);
     try {
       const rules = seasonalRules.map((r) => {
+        // Tel que tapé, dans la devise de saisie (`prixDevise` ci-dessous).
         const entered = Number(r.price) || 0;
-        const usd = seasonalCurrency === "USD" ? entered : Math.round((entered / rateFromUSD(seasonalCurrency)) * 100) / 100;
         return {
           label: r.label,
           startMonth: Number(r.startMonth), startDay: Number(r.startDay),
           endMonth: Number(r.endMonth), endDay: Number(r.endDay),
-          pricePerDay: usd,
+          pricePerDay: entered,
           pricePerDayEntered: entered,
           priceEntryCurrency: seasonalCurrency,
           active: r.active,
@@ -2417,7 +2424,7 @@ export default function VendorDashboard() {
       const r = await fetch(`/api/vehicles/${vid}/seasonal-rates`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ rules }),
+        body: JSON.stringify({ rules, prixDevise: seasonalCurrency }),
       });
       const d = await r.json();
       if (r.ok) {
@@ -2542,16 +2549,24 @@ export default function VendorDashboard() {
       // lève rien. On échoue donc explicitement, comme le fait déjà le
       // formulaire équivalent de l'administration.
       if (!r.ok || !d?.vehicle) throw new Error("Annonce indisponible");
-      // Montants de l'annonce dans sa devise (2026-12-03) → pivot USD : le
-      // formulaire travaille en USD + montant saisi, le serveur ramène tout
-      // dans la devise de l'annonce (le montant saisi fait foi).
-      const v = annonceEnUSD(d.vehicle, rateFromUSD);
-      // Si un montant exact a déjà été saisi (voir Vehicle.js pricePerDayEntered),
-      // le réafficher tel quel avec sa devise d'origine plutôt que de retomber
-      // sur le prix USD stocké (arrondi) affiché comme si c'était de l'USD.
-      // Devise d'ouverture : saisie, annonce, pays, sinon dirham (utils/saisieDevise.js).
-      const devise = deviseDeSaisie({ deviseSaisie: v.priceEntryCurrency, deviseAnnonce: v.currency, pays: v.country, COUNTRIES_CONFIG });
-      const ouvrir = (saisi, usd) => montantDeSaisie({ saisi, usd, deviseSaisie: v.priceEntryCurrency, devise, rateFromUSD });
+      // Zéro conversion (2026-12-06) : le formulaire travaille dans la devise
+      // de l'annonce (`prixDevise`) et renvoie les montants tels quels, avec
+      // `prixDevise`. Seule une annonce d'avant le 2026-12-03 (montants en
+      // USD, sans `prixDevise`) est ramenée une fois dans sa devise de saisie.
+      const brut = d.vehicle;
+      const native = !!brut.prixDevise;
+      const devise = native
+        ? deviseDesPrix(brut)
+        : deviseDeSaisie({ deviseSaisie: brut.priceEntryCurrency, deviseAnnonce: brut.currency, pays: brut.country, COUNTRIES_CONFIG });
+      const v = native ? brut : transformerMontants(brut, (m) => Number(convertirSaisie(String(m), "USD", devise, rateFromUSD)));
+      const enTexte = (m) => (m == null || m === "" || Number(m) === 0 ? "" : String(m));
+      // Ancienne annonce : le montant exact tapé (dans sa devise de saisie)
+      // prime sur le montant converti.
+      const ouvrir = native
+        ? (_saisi, montant) => enTexte(montant)
+        : (saisi, montant) => (saisi != null && saisi !== ""
+          ? convertirSaisie(String(saisi), brut.priceEntryCurrency || "USD", devise, rateFromUSD)
+          : enTexte(montant));
       setEditPriceCurrency(devise);
       setEditPriceEntryPerDay(ouvrir(v.pricePerDayEntered, v.pricePerDay));
       setEditPriceEntryForSale(ouvrir(v.priceForSaleEntered, v.priceForSale));
@@ -2633,14 +2648,13 @@ export default function VendorDashboard() {
     else if (field === "pricePerMonth") setEditMonthEntry(raw);
     else if (field === "pricePerWeek") setEditWeekEntry(raw);
     else setEditCautionEntry(raw);
-    if (raw === "" || isNaN(Number(raw))) { setEditForm((p) => ({ ...p, [field]: "" })); return; }
-    const num = Number(raw);
-    const usd = editPriceCurrency === "USD" ? num : Math.round((num / rateFromUSD(editPriceCurrency)) * 100) / 100;
-    setEditForm((p) => ({ ...p, [field]: usd }));
+    // Montant tel que tapé, dans editPriceCurrency (zéro conversion, 2026-12-06).
+    setEditForm((p) => ({ ...p, [field]: raw === "" || isNaN(Number(raw)) ? "" : Number(raw) }));
   };
 
-  // Changer la devise CONVERTIT les montants affichés, le prix réel (USD)
-  // ne bouge pas — voir utils/saisieDevise.js (bug du 2026-12-02).
+  // Changer la devise CONVERTIT les montants affichés (leasing et crédit
+  // compris) : le prix réel ne bouge pas — voir utils/saisieDevise.js (bug du
+  // 2026-12-02).
   const handleEditPriceCurrencyChange = (code) => {
     const conv = (saisie) => convertirSaisie(saisie, editPriceCurrency, code, rateFromUSD);
     setEditPriceEntryPerDay(conv);
@@ -2648,11 +2662,14 @@ export default function VendorDashboard() {
     setEditCautionEntry(conv);
     setEditMonthEntry(conv);
     setEditWeekEntry(conv);
+    const convFin = (f) => (f ? { ...f, apportInitial: conv(f.apportInitial), mensualite: conv(f.mensualite) } : f);
+    setEditForm((p) => (p ? { ...p, leasing: convFin(p.leasing), credit: convFin(p.credit) } : p));
     setEditPriceCurrency(code);
   };
 
   const handleSaveEdit = async () => {
     if (!editModal || !editForm) return;
+    const tape = (saisie) => (saisie !== "" && saisie != null && !isNaN(Number(saisie)) ? Number(saisie) : null);
     if (editPhotos.length === 0) { toastError("Ajoutez au moins une photo."); return; }
     const vid = editModal.id || editModal._id;
     setEditSaving(true);
@@ -2674,12 +2691,14 @@ export default function VendorDashboard() {
         kilometrage: Number(editForm.kilometrage) || 0,
         climatisation: editForm.climatisation,
         rentalDurationType: editForm.rentalDurationType,
-        caution:     Number(editForm.caution) || 0,
-        cautionEntered: editCautionEntry !== "" && !isNaN(Number(editCautionEntry)) ? Number(editCautionEntry) : null,
-        pricePerMonth: editForm.type !== "vente" && editForm.pricePerMonth !== "" ? Number(editForm.pricePerMonth) || null : null,
-        pricePerMonthEntered: editForm.type !== "vente" && editMonthEntry !== "" && !isNaN(Number(editMonthEntry)) ? Number(editMonthEntry) : null,
-        pricePerWeek: editForm.type !== "vente" && editForm.pricePerWeek !== "" ? Number(editForm.pricePerWeek) || null : null,
-        pricePerWeekEntered: editForm.type !== "vente" && editWeekEntry !== "" && !isNaN(Number(editWeekEntry)) ? Number(editWeekEntry) : null,
+        // Montants tels que tapés, dans editPriceCurrency (`prixDevise` plus
+        // bas) : plus de pivot USD (zéro conversion, 2026-12-06).
+        caution:     tape(editCautionEntry) || 0,
+        cautionEntered: tape(editCautionEntry),
+        pricePerMonth: editForm.type !== "vente" ? tape(editMonthEntry) || null : null,
+        pricePerMonthEntered: editForm.type !== "vente" ? tape(editMonthEntry) : null,
+        pricePerWeek: editForm.type !== "vente" ? tape(editWeekEntry) || null : null,
+        pricePerWeekEntered: editForm.type !== "vente" ? tape(editWeekEntry) : null,
         description: editForm.description,
         country:     editForm.country || null,
         ville:       editForm.ville,
@@ -2701,8 +2720,8 @@ export default function VendorDashboard() {
       // Montant exact tel que tapé (évite la perte de précision de l'aller-
       // retour de conversion via l'USD stocké — voir Vehicle.js pricePerDayEntered).
       if (editForm.type === "vente") {
-        patch.priceForSale = Number(editForm.priceForSale) || 0;
-        patch.priceForSaleEntered = editPriceEntryForSale !== "" && !isNaN(Number(editPriceEntryForSale)) ? Number(editPriceEntryForSale) : null;
+        patch.priceForSale = tape(editPriceEntryForSale) || 0;
+        patch.priceForSaleEntered = tape(editPriceEntryForSale);
         patch.leasing = {
           disponible:    editForm.leasing.disponible,
           apportInitial: Number(editForm.leasing.apportInitial) || 0,
@@ -2720,10 +2739,12 @@ export default function VendorDashboard() {
           description:   editForm.credit.description,
         };
       } else {
-        patch.pricePerDay = Number(editForm.pricePerDay) || 0;
-        patch.pricePerDayEntered = editPriceEntryPerDay !== "" && !isNaN(Number(editPriceEntryPerDay)) ? Number(editPriceEntryPerDay) : null;
+        patch.pricePerDay = tape(editPriceEntryPerDay) || 0;
+        patch.pricePerDayEntered = tape(editPriceEntryPerDay);
       }
       patch.priceEntryCurrency = editPriceCurrency;
+      // Tous les montants (prix, leasing, crédit) sont dans cette devise.
+      patch.prixDevise = editPriceCurrency;
 
       // Régénère la vignette dédiée à partir de la photo de couverture actuelle
       // (vues liste — voir vehicleScoring.limitVehicleImages / VendorSubmit.jsx).
@@ -6149,11 +6170,6 @@ export default function VendorDashboard() {
                         {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
                       </select>
                     </div>
-                    {editPriceCurrency !== "USD" && (
-                      <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-                        ≈ {Number((editForm.type === "vente" ? editForm.priceForSale : editForm.pricePerDay) || 0).toLocaleString("fr-FR")} USD (converti automatiquement)
-                      </span>
-                    )}
                   </div>
                   {editForm.type !== "vente" && (
                     <div style={{ flex: 1 }}>
@@ -6163,9 +6179,6 @@ export default function VendorDashboard() {
                           value={editCautionEntry} onChange={(e) => handleEditPriceEntryChange("caution", e.target.value)} />
                         <span style={{ display: "flex", alignItems: "center", padding: "0 8px", fontSize: "0.82rem", color: "#64748b" }}>{editPriceCurrency}</span>
                       </div>
-                      {editPriceCurrency !== "USD" && (
-                        <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>≈ {Number(editForm.caution || 0).toLocaleString("fr-FR")} USD (converti automatiquement)</span>
-                      )}
                     </div>
                   )}
                   {editForm.type !== "vente" && (
@@ -6186,9 +6199,6 @@ export default function VendorDashboard() {
                           value={editMonthEntry} onChange={(e) => handleEditPriceEntryChange("pricePerMonth", e.target.value)} placeholder="dès 30 jours" />
                         <span style={{ display: "flex", alignItems: "center", padding: "0 8px", fontSize: "0.82rem", color: "#64748b" }}>{editPriceCurrency}</span>
                       </div>
-                      {editPriceCurrency !== "USD" && editForm.pricePerMonth !== "" && (
-                        <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>≈ {Number(editForm.pricePerMonth || 0).toLocaleString("fr-FR")} USD / mois</span>
-                      )}
                     </div>
                   )}
                 </div>
@@ -6288,15 +6298,15 @@ export default function VendorDashboard() {
                     {editForm.leasing.disponible && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial (<SymboleDevise />)</label>
-                          <ChampMontant valeurUSD={editForm.leasing.apportInitial} aria-label="Apport initial ({devise})"
-                            onChangeUSD={(v) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, apportInitial: v } }))}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial ({editPriceCurrency})</label>
+                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.leasing.apportInitial ?? ""} aria-label={`Apport initial (${editPriceCurrency})`}
+                            onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, apportInitial: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité (<SymboleDevise />/mois)</label>
-                          <ChampMontant valeurUSD={editForm.leasing.mensualite} aria-label="Mensualité ({devise}/mois)"
-                            onChangeUSD={(v) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, mensualite: v } }))}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité ({editPriceCurrency}/mois)</label>
+                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.leasing.mensualite ?? ""} aria-label={`Mensualité (${editPriceCurrency}/mois)`}
+                            onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, mensualite: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
@@ -6328,15 +6338,15 @@ export default function VendorDashboard() {
                     {editForm.credit.disponible && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial (<SymboleDevise />)</label>
-                          <ChampMontant valeurUSD={editForm.credit.apportInitial} aria-label="Apport initial ({devise})"
-                            onChangeUSD={(v) => setEditForm((p) => ({ ...p, credit: { ...p.credit, apportInitial: v } }))}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial ({editPriceCurrency})</label>
+                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.credit.apportInitial ?? ""} aria-label={`Apport initial (${editPriceCurrency})`}
+                            onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, apportInitial: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité (<SymboleDevise />/mois)</label>
-                          <ChampMontant valeurUSD={editForm.credit.mensualite} aria-label="Mensualité ({devise}/mois)"
-                            onChangeUSD={(v) => setEditForm((p) => ({ ...p, credit: { ...p.credit, mensualite: v } }))}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité ({editPriceCurrency}/mois)</label>
+                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.credit.mensualite ?? ""} aria-label={`Mensualité (${editPriceCurrency}/mois)`}
+                            onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, mensualite: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
