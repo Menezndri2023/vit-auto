@@ -45,12 +45,19 @@ export function debutDeSemaine(d = new Date()) {
   return x;
 }
 
-/** Dû le lundi à partir de 8 h, ou plus tard dans la semaine si le serveur était arrêté. */
+/**
+ * Dû le lundi à partir de 8 h, ou plus tard dans la semaine si le serveur était
+ * arrêté — mais jamais moins de 6 jours après le précédent. Sans ce délai, un
+ * récapitulatif rattrapé un dimanche (premier déploiement, 06/12) était suivi
+ * d'un second dès le lendemain matin, sur quelques heures de chiffres.
+ */
 export function recapDu(envoyeLe, maintenant = new Date()) {
   const lundi = debutDeSemaine(maintenant);
   const ouverture = new Date(lundi.getTime() + HEURE_ENVOI * 3600e3);
   if (maintenant < ouverture) return false;
-  return !envoyeLe || new Date(envoyeLe) < lundi;
+  if (!envoyeLe) return true;
+  const precedent = new Date(envoyeLe);
+  return precedent < lundi && maintenant - precedent >= 6 * JOUR;
 }
 
 const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;

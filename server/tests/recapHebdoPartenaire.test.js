@@ -20,6 +20,14 @@ describe("récapitulatif hebdomadaire des loueurs", () => {
     expect(recapDu(null, LUNDI_9H)).toBe(true);
     expect(recapDu(LUNDI_9H, MERCREDI)).toBe(false);
     expect(recapDu(new Date(2026, 11, 1), MERCREDI)).toBe(true);
+    // Rattrapé le dimanche 6/12 : pas de second récapitulatif le lundi 7/12,
+    // le suivant part le lundi 14/12.
+    const DIMANCHE = new Date(2026, 11, 6, 16, 36);
+    expect(recapDu(DIMANCHE, LUNDI_9H)).toBe(false);
+    expect(recapDu(DIMANCHE, new Date(2026, 11, 10, 12, 0))).toBe(false);
+    expect(recapDu(DIMANCHE, new Date(2026, 11, 14, 9, 0))).toBe(true);
+    // Envoi normal du lundi 9 h : le lundi suivant 8 h est bien à plus de 6 jours.
+    expect(recapDu(LUNDI_9H, new Date(2026, 11, 14, 8, 0))).toBe(true);
   });
 
   it("vues de la semaine par différence, demandes, demandes en attente et deux conseils au plus", async () => {
