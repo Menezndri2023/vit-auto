@@ -23,6 +23,7 @@ import { startPartnerResponseScheduler } from "./utils/partnerResponseReminders.
 import { startSalesLeadScheduler } from "./utils/salesLeadScheduler.js";
 import { startWeeklyFunnelReportScheduler } from "./utils/weeklyFunnelReport.js";
 import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
+import { startRecapHebdoScheduler } from "./utils/recapHebdoPartenaire.js";
 import { startTauxDeChangeAuto } from "./services/tauxDeChangeAuto.js";
 import { startGouvernanceAdmin } from "./services/gouvernanceAdmin.js";
 import { startCommunicationHealthScheduler } from "./utils/communicationHealthCheck.js";
@@ -1684,6 +1685,8 @@ const startServer = async () => {
     startWeeklyFunnelReportScheduler();
     // Digest quotidien « à traiter aujourd'hui » des admins (suivi sans gate).
     startDailyOpsDigestScheduler();
+    // Récapitulatif hebdomadaire des loueurs, le lundi (audit commercial 06/12).
+    startRecapHebdoScheduler();
     // Taux de change de marché, une fois par jour (services/tauxDeChangeAuto.js).
     startTauxDeChangeAuto();
     startGouvernanceAdmin();

@@ -212,6 +212,14 @@ const userSchema = new mongoose.Schema({
   notif_smsReminders:         { type: Boolean, default: false },
   notif_promotionalEmails:    { type: Boolean, default: true },
   notif_bookingConfirmations: { type: Boolean, default: true },
+  // Récapitulatif hebdomadaire des loueurs (utils/recapHebdoPartenaire.js) :
+  // date du dernier envoi et total des vues relevé ce jour-là, pour mesurer
+  // les vues de la semaine par différence. Déclaré : un champ non déclaré
+  // serait perdu en silence.
+  recapHebdo: {
+    envoyeLe: { type: Date, default: null },
+    vues:     { type: Number, default: null },
+  },
 
   // ── Pièce d'identité ───────────────────────────────────────────
   identity: {
