@@ -79,6 +79,46 @@ describe("origineApi — dans l'APP, les chemins d'API deviennent absolus", () =
   });
 });
 
+// Via Vercel, l'API voit l'adresse du relais (Miami, Lisbonne) au lieu de celle
+// du visiteur marocain : sur le site public et dans l'app, la détection vise
+// l'API en direct, avec le chemin relatif en repli si l'hébergeur change.
+describe("urlsGeo — détection du pays sans passer par le relais Vercel", () => {
+  it("site public (avec ou sans www) : API directe d'abord, chemin relatif ensuite", async () => {
+    const { urlsGeo } = await chargerAvec(false);
+    for (const hote of ["vit-auto.com", "www.vit-auto.com"]) {
+      expect(urlsGeo(hote, false)).toEqual([
+        "https://vit-auto-api.onrender.com/api/geo/my-country",
+        "/api/geo/my-country",
+      ]);
+    }
+  });
+
+  it("app native : API directe aussi", async () => {
+    const { urlsGeo } = await chargerAvec(true);
+    expect(urlsGeo("localhost")[0]).toBe("https://vit-auto-api.onrender.com/api/geo/my-country");
+  });
+
+  it("local, préversion ou domaine voisin : chemin relatif seul", async () => {
+    const { urlsGeo } = await chargerAvec(false);
+    for (const hote of ["localhost", "vit-auto-git-x.vercel.app", "faux-vit-auto.com"]) {
+      expect(urlsGeo(hote, false)).toEqual(["/api/geo/my-country"]);
+    }
+  });
+
+  it("lireGeo retombe sur le chemin relatif si l'API directe échoue", async () => {
+    const { lireGeo } = await chargerAvec(true);
+    const appels = [];
+    vi.stubGlobal("fetch", vi.fn(async (url) => {
+      appels.push(url);
+      if (url.startsWith("https://")) throw new TypeError("Failed to fetch");
+      return { ok: true, json: async () => ({ country: "MA", city: "Rabat" }) };
+    }));
+    expect(await lireGeo()).toEqual({ country: "MA", city: "Rabat" });
+    expect(appels).toEqual(["https://vit-auto-api.onrender.com/api/geo/my-country", "/api/geo/my-country"]);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("Liens partageables — ils doivent SORTIR de l'app", () => {
   it("dans l'app, visent le site public et non le paquet embarqué", async () => {
     const { ORIGINE_SITE, lienPublic, lienPublicCourant } = await chargerAvec(true);

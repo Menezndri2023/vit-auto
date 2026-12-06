@@ -56,6 +56,42 @@ export function absolutiserApi(url) {
   return url;
 }
 
+// ── Géolocalisation : la SEULE exception au « jamais l'hébergeur en dur » ──
+// Relayé par Vercel, /api/geo/my-country ne voit pas l'adresse du visiteur :
+// X-Forwarded-For comme x-vercel-forwarded-for y portent par moments celle du
+// relais Vercel (mesuré le 06/12 : un visiteur marocain vu à Miami, puis à
+// Lisbonne), et x-vercel-ip-country n'est pas transmis aux réécritures
+// externes. En appel direct, l'API voit la vraie adresse (Maroc, Casablanca).
+// Sur le site public, la détection vise donc l'API en direct (autorisée par la
+// CSP et le CORS) ; si l'hébergeur change, cet appel échoue et l'appelant
+// retombe sur le chemin relatif : rien ne casse, la détection redevient
+// seulement approximative.
+const API_DIRECTE = "https://vit-auto-api.onrender.com";
+const SITE_PUBLIC = /^(www\.)?vit-auto\.com$/i;
+const CHEMIN_GEO = "/api/geo/my-country";
+
+/** Adresses à essayer, dans l'ordre, pour connaître le pays du visiteur. */
+export function urlsGeo(
+  hote = typeof window !== "undefined" ? window.location?.hostname || "" : "",
+  natif = Capacitor.isNativePlatform(),
+) {
+  // L'app passe elle aussi par vit-auto.com, donc par le même relais.
+  return natif || SITE_PUBLIC.test(hote) ? [`${API_DIRECTE}${CHEMIN_GEO}`, CHEMIN_GEO] : [CHEMIN_GEO];
+}
+
+/** Pays (et ville) du visiteur : la 1re réponse exploitable, sinon null. */
+export async function lireGeo() {
+  for (const url of urlsGeo()) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d?.country) return d;
+    } catch { /* adresse suivante */ }
+  }
+  return null;
+}
+
 // ── Liens DESTINÉS À SORTIR DE L'APP ───────────────────────────────────────
 // Parrainage, invitation partenaire, partage d'une annonce : ces adresses sont
 // copiées, envoyées par message, ouvertes par quelqu'un d'autre. Construites sur

@@ -15,6 +15,7 @@ import { api } from "../utils/apiClient";
 import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS } from "../constants/licenseCategories";
 import { AlertTriangle, Banknote, Building2, Camera, Car, CheckCircle2, ClipboardList, Clock, CreditCard, DoorOpen, FileText, Footprints, Fuel, Gauge, Globe, Handshake, Hourglass, IdCard, ImagePlus, Landmark, Lightbulb, Lock, Map as IconeCarte, MapPin, MessageCircle, Palette, Paperclip, Phone, Rocket, Sailboat, Settings, Shield, Snowflake, User, UserRound, Users, Wrench, XCircle, Zap } from "lucide-react";
 import styles from "./VendorSubmit.module.css";
+import { lireGeo } from "../utils/origineApi.js";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const STEPS = [
@@ -124,8 +125,7 @@ const VendorSubmit = () => {
   // l'utilisateur (ex: retour en arrière dans le formulaire).
   useEffect(() => {
     if (identity.telephone || identity.ville) return;
-    fetch("/api/geo/my-country")
-      .then((r) => (r.ok ? r.json() : null))
+    lireGeo()
       .then((d) => {
         if (!d?.country) return;
         setIdentity((p) => ({

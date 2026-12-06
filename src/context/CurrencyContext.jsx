@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useCallback, useEffect } from "rea
 import { useAuth } from "./AuthContext";
 import { getCurrentPosition } from "../utils/geo.js";
 import { arrondiConverti } from "../utils/arrondiConverti.js";
+import { lireGeo } from "../utils/origineApi.js";
 
 const CurrencyContext = createContext(null);
 
@@ -258,13 +259,10 @@ export function CurrencyProvider({ children }) {
     };
 
     (async () => {
-      try {
-        const r = await fetch("/api/geo/my-country");
-        if (r.ok) {
-          const d = await r.json();
-          if (applyCountry(d.country)) { setDetecting(false); setGeoTermine(true); return; }
-        }
-      } catch { /* backend indisponible — repli ci-dessous */ }
+      // lireGeo : API en direct sur le site public (le relais Vercel fausse
+      // l'adresse vue par l'API), puis chemin relatif — voir origineApi.js.
+      const geo = await lireGeo();
+      if (geo && applyCountry(geo.country)) { setDetecting(false); setGeoTermine(true); return; }
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 5000);
