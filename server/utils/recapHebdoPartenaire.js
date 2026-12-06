@@ -78,7 +78,7 @@ export async function bilanSemaine(partenaire, maintenant = new Date()) {
   // Conseils : les deux manques les plus fréquents, jamais plus — un message
   // qui liste tout ce qui ne va pas finit par ne plus être ouvert.
   const manques = [
-    [location.filter((a) => !(Number(a.caution) > 0)).length, (n) => `indiquez la caution sur ${pluriel(n, "annonce", "annonces")} de location : c'est la première question des locataires`],
+    [location.filter((a) => !(Number(a.caution) > 0)).length, (n) => `indiquez la caution sur ${pluriel(n, "annonce", "annonces")} de location : c'est la première question des locataires (en une fois : Annonces › sélectionner › Conditions de location)`],
     [location.filter((a) => !a.instantBook).length, (n) => `activez la réservation instantanée sur une partie de votre flotte (${pluriel(n, "annonce", "annonces")} sans) : le client réserve sans attendre votre réponse`],
     [annonces.filter((a) => String(a.description || "").trim().length < 100).length, (n) => `complétez la description de ${pluriel(n, "annonce", "annonces")} (kilométrage, livraison, conditions)`],
     [annonces.filter((a) => !(a.images || []).length).length, (n) => `ajoutez des photos à ${pluriel(n, "annonce", "annonces")}`],

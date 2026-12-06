@@ -1516,15 +1516,35 @@ export const bulkDeleteVehicles = async (req, res) => {
 export const bulkUpdateVehicles = async (req, res) => {
   try {
     const { ids, priceAdjustPercent, manuallyPaused } = req.body;
+    // Conditions de location en lot (audit commercial du 2026-12-06, 1.2) :
+    // un loueur renseigne en une fois la caution, la réservation instantanée
+    // ou la durée minimale de toute sa flotte. Montants libres (décision du
+    // partenaire) ; ne s'appliquent qu'aux annonces de LOCATION.
+    const { caution, cautionDevise, instantBook, dureeMinLocation } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ message: "Liste d'identifiants requise." });
     }
     if (ids.length > MAX_BULK_DELETE) {
       return res.status(400).json({ message: `Maximum ${MAX_BULK_DELETE} annonces à la fois.` });
     }
-    if (priceAdjustPercent === undefined && manuallyPaused === undefined) {
-      return res.status(400).json({ message: "Aucune action fournie (priceAdjustPercent ou manuallyPaused)." });
+    if ([priceAdjustPercent, manuallyPaused, caution, instantBook, dureeMinLocation].every((x) => x === undefined)) {
+      return res.status(400).json({ message: "Aucune action fournie." });
     }
+    const montantCaution = caution !== undefined ? Number(caution) : null;
+    if (montantCaution !== null && (!Number.isFinite(montantCaution) || montantCaution < 0)) {
+      return res.status(400).json({ message: "Montant de caution invalide." });
+    }
+    // La caution est saisie dans une devise : elle ne s'applique qu'aux
+    // annonces tenues dans cette même devise (aucune conversion).
+    const deviseCaution = montantCaution !== null ? String(cautionDevise || "").toUpperCase() : null;
+    if (montantCaution !== null && !/^[A-Z]{3}$/.test(deviseCaution)) {
+      return res.status(400).json({ message: "Devise de la caution requise." });
+    }
+    const dureeMin = dureeMinLocation !== undefined ? Number(dureeMinLocation) : null;
+    if (dureeMin !== null && (!Number.isInteger(dureeMin) || dureeMin < 1 || dureeMin > 365)) {
+      return res.status(400).json({ message: "Durée minimale invalide (1 à 365 jours)." });
+    }
+    const conditionsLocation = montantCaution !== null || instantBook !== undefined || dureeMin !== null;
     const pct = priceAdjustPercent !== undefined ? Number(priceAdjustPercent) : null;
     if (pct !== null && (!Number.isFinite(pct) || pct <= -100 || pct > 500)) {
       return res.status(400).json({ message: "Pourcentage d'ajustement invalide." });
@@ -1534,12 +1554,25 @@ export const bulkUpdateVehicles = async (req, res) => {
     const filter = { _id: { $in: validIds } };
     if (!agitEnAdmin(req, "catalogue")) filter.owner = req.user._id;
 
-    const vehicles = await Vehicle.find(filter).select("_id pricePerDay priceForSale prixDevise");
+    const vehicles = await Vehicle.find(filter).select("_id type pricePerDay priceForSale prixDevise caution instantBook dureeMinLocation");
     if (vehicles.length === 0) {
       return res.status(404).json({ message: "Aucune annonce trouvée ou accès refusé." });
     }
 
+    const ignorees = { vente: 0, autreDevise: 0 };
+    let modifiees = 0;
     for (const vehicle of vehicles) {
+      const location = vehicle.type === "location";
+      if (conditionsLocation && !location) ignorees.vente += 1;
+      if (location) {
+        if (montantCaution !== null) {
+          if (deviseDesPrix(vehicle) === deviseCaution) vehicle.caution = montantCaution;
+          else ignorees.autreDevise += 1;
+        }
+        if (instantBook !== undefined) vehicle.instantBook = !!instantBook;
+        if (dureeMin !== null) vehicle.dureeMinLocation = dureeMin;
+      }
+      if (vehicle.isModified()) modifiees += 1;
       if (pct !== null) {
         const factor = 1 + pct / 100;
         // Le montant exact saisi par le partenaire (pricePerDayEntered, voir
@@ -1559,7 +1592,18 @@ export const bulkUpdateVehicles = async (req, res) => {
       if (manuallyPaused !== undefined) await syncVehicleAvailability(vehicle._id);
     }
 
-    res.json({ message: `${vehicles.length} annonce(s) mise(s) à jour.`, updatedCount: vehicles.length });
+    if (!conditionsLocation) {
+      return res.json({ message: `${vehicles.length} annonce(s) mise(s) à jour.`, updatedCount: vehicles.length });
+    }
+    const details = [
+      ignorees.vente && `${ignorees.vente} annonce(s) de vente non concernée(s)`,
+      ignorees.autreDevise && `caution non appliquée à ${ignorees.autreDevise} annonce(s) tenue(s) dans une autre devise`,
+    ].filter(Boolean);
+    res.json({
+      message: `${modifiees} annonce(s) mise(s) à jour.${details.length ? ` ${details.join(" ; ")}.` : ""}`,
+      updatedCount: modifiees,
+      ignorees,
+    });
   } catch (err) {
     logger.error("bulkUpdateVehicles:", err);
     res.status(500).json({ message: "Erreur mise à jour multiple." });

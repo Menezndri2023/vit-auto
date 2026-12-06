@@ -2882,6 +2882,41 @@ export default function VendorDashboard() {
     setBulkUpdating(false);
   };
 
+  // Conditions de location en lot (audit commercial du 2026-12-06, 1.2) :
+  // caution, réservation instantanée et durée minimale de toute la sélection.
+  // La caution est saisie dans la devise des annonces sélectionnées (celle de
+  // la majorité) ; le serveur ne l'applique qu'aux annonces de cette devise.
+  const [conditionsLot, setConditionsLot] = useState(null); // null = fermé
+  const selectionLocation = useMemo(
+    () => myVehicles.filter((v) => selectedVehicleIds.has(v.id || v._id) && (v.listingType || v.type) === "location"),
+    [myVehicles, selectedVehicleIds]
+  );
+  const deviseConditionsLot = useMemo(() => {
+    const n = new Map();
+    for (const v of selectionLocation) { const d = deviseDesPrix(v); n.set(d, (n.get(d) || 0) + 1); }
+    return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "MAD";
+  }, [selectionLocation]);
+  const handleBulkConditions = async () => {
+    if (!conditionsLot || selectedVehicleIds.size === 0) return;
+    const body = { ids: [...selectedVehicleIds] };
+    if (conditionsLot.caution !== "") { body.caution = Number(conditionsLot.caution); body.cautionDevise = deviseConditionsLot; }
+    if (conditionsLot.instantBook !== "inchange") body.instantBook = conditionsLot.instantBook === "oui";
+    if (conditionsLot.duree !== "") body.dureeMinLocation = Number(conditionsLot.duree);
+    if (Object.keys(body).length === 1) { toastError("Renseignez au moins une condition."); return; }
+    setBulkUpdating(true);
+    try {
+      const r = await fetch("/api/vehicles/bulk-update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { toastSuccess(d.message || "Conditions mises à jour."); setConditionsLot(null); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
+      else toastError(d.message || "Erreur.");
+    } catch { toastError("Erreur réseau."); }
+    setBulkUpdating(false);
+  };
+
   const handleBulkTogglePause = async (paused) => {
     if (selectedVehicleIds.size === 0) return;
     setBulkUpdating(true);
@@ -3939,6 +3974,12 @@ export default function VendorDashboard() {
                   <button className={styles.btnSecondary} disabled={bulkUpdating} onClick={handleBulkAdjustPrice}>
                     <DollarSign size={16} aria-hidden="true" /> Ajuster le prix ({selectedVehicleIds.size})
                   </button>
+                  {selectionLocation.length > 0 && (
+                    <button className={styles.btnSecondary} disabled={bulkUpdating}
+                      onClick={() => setConditionsLot(conditionsLot ? null : { caution: "", instantBook: "inchange", duree: "" })}>
+                      <Shield size={15} aria-hidden="true" /> Conditions de location ({selectionLocation.length})
+                    </button>
+                  )}
                   <button className={styles.btnSecondary} disabled={bulkUpdating} onClick={() => handleBulkTogglePause(true)}>
                     <Pause size={15} aria-hidden="true" /> Mettre en pause
                   </button>
@@ -3959,6 +4000,40 @@ export default function VendorDashboard() {
               <Link to="/vendor" className={styles.btnPrimary}>+ Nouvelle annonce</Link>
             </div>
           </div>
+
+          {conditionsLot && selectionLocation.length > 0 && (
+            <div role="group" aria-label="Conditions de location de la sélection"
+              style={{ border: "1.5px solid #dbe2ef", borderRadius: 12, padding: "14px 16px", marginBottom: 14, background: "#f8fafc" }}>
+              <p style={{ margin: "0 0 10px", fontSize: ".85rem", color: "#334155" }}>
+                Appliquer à {selectionLocation.length} annonce(s) de location sélectionnée(s). Laissez un champ vide pour ne pas le modifier.
+              </p>
+              <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-end" }}>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: ".8rem", fontWeight: 600 }}>
+                  Caution ({deviseConditionsLot})
+                  <input type="number" min="0" inputMode="numeric" value={conditionsLot.caution} placeholder="ex. 5000"
+                    onChange={(e) => setConditionsLot({ ...conditionsLot, caution: e.target.value })}
+                    style={{ minHeight: 40, padding: "0 10px", borderRadius: 8, border: "1px solid #cbd5e1", width: 140 }} />
+                </label>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: ".8rem", fontWeight: 600 }}>
+                  Réservation instantanée
+                  <select value={conditionsLot.instantBook} onChange={(e) => setConditionsLot({ ...conditionsLot, instantBook: e.target.value })}
+                    style={{ minHeight: 40, padding: "0 10px", borderRadius: 8, border: "1px solid #cbd5e1" }}>
+                    <option value="inchange">Ne pas modifier</option>
+                    <option value="oui">Activer</option>
+                    <option value="non">Désactiver</option>
+                  </select>
+                </label>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: ".8rem", fontWeight: 600 }}>
+                  Durée minimale (jours)
+                  <input type="number" min="1" max="365" step="1" inputMode="numeric" value={conditionsLot.duree} placeholder="ex. 2"
+                    onChange={(e) => setConditionsLot({ ...conditionsLot, duree: e.target.value })}
+                    style={{ minHeight: 40, padding: "0 10px", borderRadius: 8, border: "1px solid #cbd5e1", width: 110 }} />
+                </label>
+                <button className={styles.btnPrimary} disabled={bulkUpdating} onClick={handleBulkConditions}>Appliquer</button>
+                <button className={styles.btnSecondary} disabled={bulkUpdating} onClick={() => setConditionsLot(null)}>Annuler</button>
+              </div>
+            </div>
+          )}
 
           {filteredVehicles.length > 0 && (
             <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.82rem", color: "#64748b", marginBottom: 10, cursor: "pointer" }}>

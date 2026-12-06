@@ -85,4 +85,50 @@ describe("vehicleController.bulkUpdateVehicles", () => {
     expect(saved.manuallyPaused).toBe(false);
     expect(saved.available).toBe(true);
   });
+
+  // Conditions de location en lot (audit commercial du 2026-12-06, 1.2).
+  it("renseigne la caution, la réservation instantanée et la durée minimale de toute une flotte", async () => {
+    const owner = await createUser({ role: "partenaire", country: "MA" });
+    const l1 = await createVehicleDoc({ owner: owner._id, type: "location", prixDevise: "MAD", caution: 0, instantBook: false });
+    const l2 = await createVehicleDoc({ owner: owner._id, type: "location", prixDevise: "MAD", caution: 0, instantBook: false });
+    const enEuros = await createVehicleDoc({ owner: owner._id, type: "location", prixDevise: "EUR", caution: 0 });
+    const vente = await createVehicleDoc({ owner: owner._id, type: "vente", prixDevise: "MAD", priceForSale: 90000 });
+    const autre = await createVehicleDoc({ owner: (await createUser({ role: "partenaire" }))._id, type: "location", prixDevise: "MAD", caution: 0 });
+
+    const { req, res } = mockReqRes({ user: owner, body: {
+      ids: [l1, l2, enEuros, vente, autre].map((v) => String(v._id)),
+      caution: 5000, cautionDevise: "mad", instantBook: true, dureeMinLocation: 2,
+    } });
+    await bulkUpdateVehicles(req, res);
+    expect(res.statusCode, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.ignorees).toEqual({ vente: 1, autreDevise: 1 });
+
+    for (const v of [l1, l2]) {
+      expect(await Vehicle.findById(v._id).lean()).toMatchObject({ caution: 5000, instantBook: true, dureeMinLocation: 2 });
+    }
+    // Autre devise : caution inchangée, le reste appliqué.
+    expect(await Vehicle.findById(enEuros._id).lean()).toMatchObject({ caution: 0, instantBook: true, dureeMinLocation: 2 });
+    // Vente et annonce d'un autre partenaire : intactes.
+    expect((await Vehicle.findById(vente._id).lean()).instantBook).not.toBe(true);
+    expect((await Vehicle.findById(autre._id).lean()).caution).toBe(0);
+  });
+
+  it("refuse une caution sans devise, négative, ou une durée minimale invalide", async () => {
+    const owner = await createUser({ role: "partenaire" });
+    const v = await createVehicleDoc({ owner: owner._id, type: "location" });
+    for (const body of [{ caution: 100 }, { caution: -1, cautionDevise: "MAD" }, { dureeMinLocation: 0 }, { dureeMinLocation: 1.5 }]) {
+      const { req, res } = mockReqRes({ user: owner, body: { ids: [String(v._id)], ...body } });
+      await bulkUpdateVehicles(req, res);
+      expect(res.statusCode, JSON.stringify(body)).toBe(400);
+    }
+  });
+
+  it("accepte une caution très élevée : le montant est la décision du partenaire", async () => {
+    const owner = await createUser({ role: "partenaire" });
+    const v = await createVehicleDoc({ owner: owner._id, type: "location", prixDevise: "MAD" });
+    const { req, res } = mockReqRes({ user: owner, body: { ids: [String(v._id)], caution: 900000, cautionDevise: "MAD" } });
+    await bulkUpdateVehicles(req, res);
+    expect(res.statusCode).toBe(200);
+    expect((await Vehicle.findById(v._id).lean()).caution).toBe(900000);
+  });
 });

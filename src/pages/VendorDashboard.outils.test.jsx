@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { screen, waitFor, fireEvent } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest } from "../test/renderPage";
 import { oublierOutils } from "../hooks/useOutils";
 import VendorDashboard from "./VendorDashboard";
@@ -16,7 +16,7 @@ import VendorDashboard from "./VendorDashboard";
 
 const partenaire = utilisateurTest("partenaire", { kycStatus: "VERIFIE", sellerType: "loueur" });
 const LOCATION = { _id: "0000000000000000000000a1", type: "location", vehicleType: "Berline", marque: "Kia", modele: "Sportage",
-  title: "Kia Sportage 2024", status: "approved", pricePerDay: 40, currency: "MAD", images: [] };
+  title: "Kia Sportage 2024", status: "approved", pricePerDay: 40, currency: "MAD", prixDevise: "MAD", images: [] };
 const VENTE = { ...LOCATION, _id: "0000000000000000000000a2", type: "vente", title: "VW Touareg 2021", pricePerDay: undefined, priceForSale: 20000 };
 const FERME = (planRequis) => ({ ouvert: false, raison: "plan_insuffisant", planRequis });
 
@@ -49,5 +49,25 @@ describe("Espace partenaire — outils des cartes véhicule", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /Tarifs saisonniers verrouillé/ })).toBeInTheDocument(), ATTENTE);
     expect(screen.getAllByRole("button", { name: /Promo verrouillé/ })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: /Journal verrouillé/ })).toHaveLength(2);
+  });
+
+  // Conditions de location en lot (audit commercial du 2026-12-06, 1.2).
+  it("conditions de location en lot : caution dans la devise des annonces, seulement pour les locations", async () => {
+    ouvrir({ tarifsSaisonniers: { ouvert: true, raison: "plan" }, promotions: { ouvert: true, raison: "plan" } });
+    await waitFor(() => expect(screen.getByLabelText("Tout sélectionner")).toBeInTheDocument(), ATTENTE);
+    fireEvent.click(screen.getByLabelText("Tout sélectionner"));
+    // Deux annonces sélectionnées, une seule de location.
+    fireEvent.click(screen.getByRole("button", { name: /Conditions de location \(1\)/ }));
+    fireEvent.change(screen.getByLabelText(/Caution \(MAD\)/), { target: { value: "5000" } });
+    fireEvent.change(screen.getByLabelText(/Réservation instantanée/), { target: { value: "oui" } });
+    const espion = vi.spyOn(globalThis, "fetch");
+    fireEvent.click(screen.getByRole("button", { name: "Appliquer" }));
+    await waitFor(() => expect(espion.mock.calls.some(([u]) => String(u).includes("/api/vehicles/bulk-update"))).toBe(true));
+    const [, options] = espion.mock.calls.find(([u]) => String(u).includes("/api/vehicles/bulk-update"));
+    const corps = JSON.parse(options.body);
+    expect(corps).toMatchObject({ caution: 5000, cautionDevise: "MAD", instantBook: true });
+    expect(corps.ids).toHaveLength(2);
+    expect(corps).not.toHaveProperty("dureeMinLocation");
+    espion.mockRestore();
   });
 });
