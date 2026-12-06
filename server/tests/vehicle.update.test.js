@@ -22,7 +22,7 @@ describe("vehicleController.updateVehicle — recalcule toujours les indicateurs
       validationErrors: [
         "Numéro de téléphone manquant ou invalide",
         "Ville de publication manquante",
-        "Prix manquant ou invalide (minimum 1 USD)",
+        "Prix manquant ou invalide",
       ],
     });
 
@@ -39,7 +39,7 @@ describe("vehicleController.updateVehicle — recalcule toujours les indicateurs
     expect(reloaded.pricePerDay).toBe(35.29);
     expect(reloaded.validationErrors).not.toContain("Numéro de téléphone manquant ou invalide");
     expect(reloaded.validationErrors).not.toContain("Ville de publication manquante");
-    expect(reloaded.validationErrors).not.toContain("Prix manquant ou invalide (minimum 1 USD)");
+    expect(reloaded.validationErrors).not.toContain("Prix manquant ou invalide");
   });
 
   it("une édition ADMIN ne change jamais le statut/la disponibilité implicitement", async () => {

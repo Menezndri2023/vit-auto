@@ -227,7 +227,7 @@ export const createVehicle = async (req, res) => {
     }
 
     // ── Validation automatique ──────────────────────────────────────────────
-    // Seuils d'avertissement exprimés en USD : montants ramenés au pivot.
+    // Contrôles de complétude (aucun seuil sur le montant) sur les montants ramenés au pivot.
     const validation = scoreAnnonce(prixNormalises
       ? await annonceEnUSD({ ...req.body, ...prixNormalises, prixDevise: deviseCible }).catch(() => req.body)
       : req.body);
@@ -249,9 +249,9 @@ export const createVehicle = async (req, res) => {
     // abonné doit en bénéficier immédiatement, sans attendre le prochain
     // changement d'abonnement (qui seul propage le rang aux annonces
     // existantes — voir subscriptionController.syncOwnerPlanOnVehicles).
-    // Aucun plafond sur les montants : le partenaire fixe librement tarif et
-    // caution (décision de l'exploitant, 2026-09-17 — voir
-    // constants/plausibilitePrix.js). Un montant inhabituel n'est que signalé.
+    // Aucun plafond ni seuil sur les montants : le partenaire fixe librement
+    // tarif et caution (exploitant, 2026-09-17 et 2026-12-06 — voir
+    // constants/plausibilitePrix.js).
 
     const abonnement = await Subscription.findOne({ vendor: req.user._id }).lean();
     const planActif = abonnement?.planDetails?.isActive
@@ -1038,7 +1038,7 @@ export const updateVehicle = async (req, res) => {
       safeUpdate.priceEntryCurrency = deviseCible;
     }
 
-    // Seuils d'avertissement exprimés en USD : montants ramenés au pivot.
+    // Contrôles de complétude (aucun seuil sur le montant) sur les montants ramenés au pivot.
     const validation = scoreAnnonce(await annonceEnUSD({ ...vehicle.toObject(), ...safeUpdate }).catch(() => ({ ...vehicle.toObject(), ...safeUpdate })));
     safeUpdate.validationScore    = validation.score;
     safeUpdate.validationErrors   = validation.errors;

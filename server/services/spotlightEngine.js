@@ -47,7 +47,6 @@ import { ACTIVITY_TYPE_LABELS } from "../constants/activityTypes.js";
 import { planActifDe } from "./planAccess.js";
 import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
 import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
-import { MARQUEUR_MONTANT_DOUTEUX } from "../constants/plausibilitePrix.js";
 import SiteContent from "../models/SiteContent.js";
 import { regleEffective } from "./spotlightRules.js";
 import { clauseHorsImpayes } from "./controle/controleCommercial.js";
@@ -214,13 +213,8 @@ const ADAPTATEURS = {
     champs: "title type marque modele annee ville country pricePerDay priceForSale currency images vues noteMoyenne nombreAvis description updatedAt owner featured sponsoredUntil boostLevel carburant vehicleType business pricePerDayEntered priceForSaleEntered priceEntryCurrency prixDevise",
     filtreBase: (type) => ({
       status: "approved", available: true, demo: { $ne: true }, // jamais une démonstration en vitrine
-      // Une annonce dont le moteur de validation a signalé un montant douteux
-      // n'entre pas en vitrine, même approuvée. L'avertissement n'est pas
-      // bloquant et a déjà été ignoré à l'approbation : une Changan à 6 110 USD
-      // la journée est restée cinq semaines en première page. Un prix douteux
-      // en vitrine coûte plus qu'il ne rapporte — l'annonce reste au catalogue,
-      // où le visiteur arrive en cherchant, pas en ouvrant la page d'accueil.
-      validationWarnings: { $not: { $elemMatch: { $regex: escapeRegex(MARQUEUR_MONTANT_DOUTEUX) } } },
+      // Aucun filtre sur le montant : le prix est la décision du partenaire
+      // (exploitant, 2026-12-06 — l'exclusion « montant douteux » est retirée).
       ...(type ? { type } : {}),
     }),
     profil: (d, sig) => ({
@@ -441,11 +435,6 @@ async function rangsParProprietaire() {
 // Filtre pays STRICT (2026-09-17) : un visiteur au Maroc ne voit que le
 // contenu marocain. Une annonce sans pays renseigné n'appartient à aucun pays :
 // elle n'apparaît que dans la sélection internationale (pays = null).
-// `[MONTANT]` contient des crochets, qui sont des classes de caractères en
-// expression régulière : sans échappement, le filtre ne correspondrait à rien
-// et la garde serait silencieusement inopérante.
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 const clausePays = (country) =>
   country ? { country: String(country).toUpperCase() } : {};
 

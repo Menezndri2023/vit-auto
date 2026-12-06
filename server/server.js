@@ -747,6 +747,18 @@ async function runStartupMigrations() {
         await CountryConfig.updateOne({ code: "KE" }, { $setOnInsert: { ...ke, active: true } }, { upsert: true });
       });
 
+      // Seuils de prix retirés (exploitant, 2026-12-06) : les annonces gardaient
+      // l'avertissement « [MONTANT] … très élevé », qui n'a plus lieu d'être.
+      await runOnceMigration("retrait-seuils-montant-2026-12-06", async () => {
+        const { default: Vehicle } = await import("./models/Vehicle.js");
+        const { MARQUEUR_MONTANT_DOUTEUX } = await import("./constants/plausibilitePrix.js");
+        const r = await Vehicle.updateMany(
+          { validationWarnings: { $elemMatch: { $regex: "^\\[MONTANT\\]" } } },
+          { $pull: { validationWarnings: { $regex: "^\\[MONTANT\\]" } } },
+        );
+        logger.info(`[Migration] retrait-seuils-montant : avertissement « ${MARQUEUR_MONTANT_DOUTEUX} » retiré de ${r.modifiedCount} annonce(s).`);
+      });
+
       // Mises en avant en dirhams (exploitant, 2026-12-03) : prix officiels en
       // DH, convertis des anciens prix en USD au taux du jour, arrondis au
       // dirham. Ne remplace jamais un prix en DH déjà saisi.

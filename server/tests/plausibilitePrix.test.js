@@ -8,7 +8,7 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 // bornes « d'absurdité » du 2026-09-10 refusaient des publications réelles
 // (« dépasse la limite ») ; elles sont retirées. Ces tests garantissent que
 // la publication et la modification acceptent n'importe quel montant, et
-// qu'un montant inhabituel n'est que signalé par le moteur de validation.
+// qu'aucun seuil ne signale plus un montant inhabituel (exploitant, 2026-12-06).
 
 describe("Montants des annonces — aucun plafond", () => {
   const partenaire = () => createUser({
@@ -30,8 +30,8 @@ describe("Montants des annonces — aucun plafond", () => {
     const v = await Vehicle.findOne({ title: /Chiron/ }).lean();
     expect(v.pricePerDay).toBe(25000);
     expect(v.caution).toBe(500000);
-    // Signalé, jamais refusé.
-    expect((v.validationWarnings || []).some((w) => /\[MONTANT\]/.test(w))).toBe(true);
+    // Ni refusé ni signalé : le prix est la décision du partenaire (2026-12-06).
+    expect((v.validationWarnings || []).some((w) => /\[MONTANT\]|très élevé/.test(w))).toBe(false);
   });
 
   it("publie une vente à un prix hors norme", async () => {
@@ -57,5 +57,18 @@ describe("Montants des annonces — aucun plafond", () => {
     const maj = await Vehicle.findById(v._id).lean();
     expect(maj.pricePerDay).toBe(9000);
     expect(maj.caution).toBe(300000);
+  });
+});
+
+describe("Moteur de validation — aucun seuil de prix (exploitant, 2026-12-06)", () => {
+  it("ne signale aucun montant, si élevé soit-il ; seul un prix absent est relevé", async () => {
+    const { scoreAnnonce } = await import("../services/vehicleScoring.js");
+    const location = scoreAnnonce({ type: "location", pricePerDay: 999999 });
+    const vente = scoreAnnonce({ type: "vente", priceForSale: 99999999 });
+    for (const r of [location, vente]) {
+      expect(r.warnings.some((w) => /\[MONTANT\]|très élevé/.test(w))).toBe(false);
+      expect(r.errors).not.toContain("Prix manquant ou invalide");
+    }
+    expect(scoreAnnonce({ type: "location" }).errors).toContain("Prix manquant ou invalide");
   });
 });

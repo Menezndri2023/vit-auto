@@ -758,7 +758,7 @@ async function processVehicleImportRow(batch, rawRow, rowIndex, budgetDeadline, 
     const prixNormalises = await normaliserSaisiePrix({ ...data, priceEntryCurrency: null, prixDevise: deviseFichier }, deviseCible)
       .catch((err) => { if (err.code === "TAUX_INDISPONIBLE") return null; throw err; });
 
-    // Seuils d'avertissement exprimés en USD : montants ramenés au pivot.
+    // Contrôles de complétude (aucun seuil sur le montant) sur les montants ramenés au pivot.
     const validation = scoreAnnonce(prixNormalises ? await annonceEnUSD({ ...data, ...prixNormalises, prixDevise: deviseCible }).catch(() => data) : data);
     validation.warnings = [...rowWarnings, ...validation.warnings];
     const whitelisted = prixNormalises

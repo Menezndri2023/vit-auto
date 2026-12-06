@@ -1,5 +1,4 @@
 import { estImageEncodee, imageLegereOuRien } from "../utils/imagePayload.js";
-import { MARQUEUR_MONTANT_DOUTEUX } from "../constants/plausibilitePrix.js";
 // ══════════════════════════════════════════════════════════════════════════════
 // MOTEUR DE VALIDATION AUTOMATIQUE DES ANNONCES
 // Score sur 100 — décision : approved / pending / rejected
@@ -81,20 +80,15 @@ export const scoreAnnonce = (data) => {
   if ((data.couleur || "").trim().length >= 2) score += 4;
 
   // ── 4. TARIFICATION (15 pts) ──────────────────────────────────────────────
-  // Montants en USD (voir server/scripts/migrate-vehicle-booking-to-usd.mjs) —
-  // seuil bas pour écarter uniquement les prix nuls/absents, pas de plafond
-  // arbitraire imposé (marché international, écarts de prix légitimes).
+  // Seul un prix nul ou absent est relevé. AUCUN seuil sur le montant :
+  // le prix est la décision du partenaire (exploitant, 2026-12-06 — les
+  // avertissements « montant très élevé » et leur exclusion de la vitrine
+  // sont retirés, voir constants/plausibilitePrix.js).
   const price = Number(data.pricePerDay || data.priceForSale || 0);
-  if (price >= 1) {
+  if (price > 0) {
     score += 12;
-    // Marqueur stable en tête de message : la vitrine d'accueil écarte les
-    // annonces dont un montant est douteux (voir spotlightEngine), et elle ne
-    // peut pas le faire en cherchant une tournure de phrase — la reformuler
-    // suffirait à rouvrir la porte sans que personne s'en aperçoive.
-    if (data.pricePerDay  > 1_000) warnings.push(`${MARQUEUR_MONTANT_DOUTEUX} Tarif journalier très élevé — vérifiez le montant`);
-    if (data.priceForSale > 500_000) warnings.push(`${MARQUEUR_MONTANT_DOUTEUX} Prix de vente très élevé — vérifiez le montant`);
   } else {
-    errors.push("Prix manquant ou invalide (minimum 1 USD)");
+    errors.push("Prix manquant ou invalide");
   }
   if (Number(data.caution) > 0) score += 3;
 
