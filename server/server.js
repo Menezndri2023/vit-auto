@@ -776,6 +776,15 @@ async function runStartupMigrations() {
         }
         await Review.createIndexes();
       });
+      // La migration ci-dessus a laissé en place un index encore plus ancien,
+      // booking_1_reviewer_1, unique et sans filtre (vu en production le
+      // 06/12) : voir utils/indexAvis.js.
+      await runOnceMigration("avis-ancien-index-booking-reviewer-2026-12-06", async () => {
+        const { default: Review } = await import("./models/Review.js");
+        const { retirerAnciensIndexAvis } = await import("./utils/indexAvis.js");
+        const retires = await retirerAnciensIndexAvis(Review);
+        logger.info(`[Migration] index d'avis retirés : ${retires.join(", ") || "aucun"}.`);
+      });
 
       // Mises en avant en dirhams (exploitant, 2026-12-03) : prix officiels en
       // DH, convertis des anciens prix en USD au taux du jour, arrondis au
