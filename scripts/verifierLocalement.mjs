@@ -270,6 +270,23 @@ async function analyserSurPage(page, e) {
   signaler("partage", "/vehicle/:id (robot / humain)", p);
 }
 
+// Pages ville (2026-12-06) : un robot de moteur de réponse (ClaudeBot, GPTBot…)
+// reçoit la page ville rendue par l'API, un navigateur reçoit l'application.
+{
+  const p = [];
+  const liste = (await (await fetch(BASE + "/api/vehicles?limit=50")).json().catch(() => ({}))).vehicles || [];
+  const veh = liste.find((v) => v.ville && (v.type === "location" || v.listingType === "location"));
+  if (!veh) p.push("aucune annonce de location avec ville pour tester la page ville");
+  else {
+    const slug = String(veh.ville).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const robot = await (await fetch(`${BASE}/location-voiture/${slug}`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" } })).text();
+    if (!/<h1>Location de voiture à /.test(robot)) p.push(`robot ClaudeBot : page ville inattendue (« ${robot.slice(0, 80)} »)`);
+    const humain = await (await fetch(`${BASE}/location-voiture/${slug}`, { headers: { "User-Agent": "Mozilla/5.0 (iPhone) Safari" } })).text();
+    if (!/<div id="root">/.test(humain)) p.push("navigateur : l'application n'est pas servie sur /location-voiture/:ville");
+  }
+  signaler("partage", "/location-voiture/:ville (robot / humain)", p);
+}
+
 const nav = await chromium.launch({ executablePath: EXE, headless: true });
 
 for (const ecran of ECRANS) {

@@ -18,8 +18,8 @@ import { deviseDesPrix } from "../utils/prixAnnonce.js";
 const SITE = "https://vit-auto.com";
 const IMAGE_DEFAUT = `${SITE}/og-vit-auto.jpg`;
 const DEFAUT = {
-  titre: "VIT AUTO — Louez, achetez ou importez votre véhicule au Maroc",
-  description: "Location, vente et import de véhicules au Maroc — et import depuis la Chine, Dubaï ou l'Europe.",
+  titre: "VIT AUTO — Location de voitures au Maroc chez des loueurs vérifiés",
+  description: "Louez une voiture à Marrakech, Tanger, Casablanca ou Rabat, au prix fixé par le loueur. Achat, import et chauffeurs aussi disponibles.",
 };
 
 const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

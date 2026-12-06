@@ -95,6 +95,7 @@ import publicApiRoutes from "./routes/publicApi.js";
 import vitrinePartenaireRoutes from "./routes/vitrinePartenaire.js";
 import { servirSitemap } from "./controllers/sitemapController.js";
 import { apercuVehicule, apercuAnnonceIE, apercuVitrine } from "./controllers/partageController.js";
+import { pageVilleLocation } from "./controllers/pageVilleController.js";
 import spotlightRoutes from "./routes/spotlight.js";
 import salesLeadRoutes from "./routes/salesLeads.js";
 import { authenticate, authorizeAdmin } from "./middleware/auth.js";
@@ -476,6 +477,9 @@ app.get(["/sitemap.xml", "/api/sitemap.xml"], servirSitemap);
 app.get("/partage/vehicle/:id",          catalogueLimiter, apercuVehicule);
 app.get("/partage/import-export/:id",    catalogueLimiter, apercuAnnonceIE);
 app.get("/partage/p/:slug",              catalogueLimiter, apercuVitrine);
+// Pages ville lisibles sans JavaScript (robots des moteurs de réponse et des
+// aperçus), voir controllers/pageVilleController.js.
+app.get("/partage/location-voiture/:ville", catalogueLimiter, pageVilleLocation);
 
 app.use("/api/auth",           authLimiter,      authRoutes);
 app.use("/api/vehicles/import", apiLimiter,      vehicleImportRoutes); // AVANT /api/vehicles (routes statiques d'abord)

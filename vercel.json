@@ -49,6 +49,17 @@
       "destination": "https://vit-auto-api.onrender.com/partage/p/:slug"
     },
     {
+      "source": "/location-voiture/:ville",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+        }
+      ],
+      "destination": "https://vit-auto-api.onrender.com/partage/location-voiture/:ville"
+    },
+    {
       "source": "/:lang(en|ar|es|zh)/vehicle/:id",
       "has": [
         {
