@@ -6,11 +6,20 @@ import mongoose from "mongoose";
  */
 const reviewSchema = new mongoose.Schema({
   // ── Commande associée ─────────────────────────────────────
+  // Absente pour un avis « hors site » (voir origine ci-dessous).
   booking: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Booking",
-    required: true,
+    required: function () { return this.origine !== "hors_site"; },
   },
+
+  // ── Origine (exploitant, 2026-12-06) ──────────────────────
+  // site      : avis laissé sur une réservation terminée sur VIT AUTO.
+  // hors_site : client servi par le loueur hors de VIT AUTO, invité par un
+  //   lien personnel à usage unique (voir AvisInvitation). Toujours affiché
+  //   avec la mention « Client du loueur, location hors VIT AUTO ».
+  origine:    { type: String, enum: ["site", "hors_site"], default: "site" },
+  invitation: { type: mongoose.Schema.Types.ObjectId, ref: "AvisInvitation", default: undefined },
 
   // ── Auteur de l'avis ──────────────────────────────────────
   reviewer: {
@@ -55,7 +64,23 @@ const reviewSchema = new mongoose.Schema({
 // Un auteur peut laisser un avis par commande ET par cible (véhicule/chauffeur
 // + agence + plateforme pour le client ; client pour le partenaire) — mais
 // jamais deux fois la même cible sur la même commande.
-reviewSchema.index({ booking: 1, reviewer: 1, targetType: 1 }, { unique: true });
+// Index partiel : un avis hors site n'a pas de réservation. L'ancien index
+// (booking_1_reviewer_1_targetType_1, sans filtre) est remplacé par la
+// migration « avis-hors-site-index-2026-12-06 » (server.js).
+reviewSchema.index(
+  { booking: 1, reviewer: 1, targetType: 1 },
+  { unique: true, name: "un_avis_par_commande_et_cible", partialFilterExpression: { booking: { $type: "objectId" } } },
+);
+// Hors site : un client ne note un loueur qu'une fois, et une invitation ne
+// sert qu'une fois.
+reviewSchema.index(
+  { reviewer: 1, targetId: 1 },
+  { unique: true, name: "un_avis_hors_site_par_loueur", partialFilterExpression: { origine: "hors_site" } },
+);
+reviewSchema.index(
+  { invitation: 1 },
+  { unique: true, name: "une_invitation_un_avis", partialFilterExpression: { invitation: { $type: "objectId" } } },
+);
 reviewSchema.index({ targetType: 1, targetId: 1 });
 
 // Recalcule noteMoyenne/nombreAvis d'un véhicule ou chauffeur à partir des avis

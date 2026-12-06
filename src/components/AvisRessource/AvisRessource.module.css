@@ -10,3 +10,4 @@
 .etoiles { color: #f59e0b; letter-spacing: 1px; }
 .date { color: #94a3b8; }
 .commentaire { margin: 6px 0 0; color: #334155; font-size: .9rem; overflow-wrap: anywhere; }
+.horsSite { margin: 4px 0 0; font-size: .78rem; color: #64748b; font-style: italic; }

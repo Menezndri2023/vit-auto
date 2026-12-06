@@ -116,12 +116,15 @@ export const getPublicProfile = async (req, res) => {
       Vehicle.find({ owner: user._id }).limit(0).select("_id").lean(),
       Driver.find({ owner: user._id }).limit(0).select("_id").lean(),
     ]);
+    // + les avis sur l'agence elle-même (targetType "partner"), y compris ceux
+    // de clients servis hors du site et invités par le loueur (2026-12-06).
     const targets = [
+      { targetType: "partner", targetId: user._id },
       ...vehicleIds.map((v) => ({ targetType: "vehicle", targetId: v._id })),
       ...driverIds.map((d) => ({ targetType: "driver", targetId: d._id })),
     ];
     let rating = { average: 0, count: 0 };
-    if (targets.length) {
+    {
       const agg = await Review.aggregate([
         { $match: { visible: true, $or: targets } },
         { $group: { _id: null, avg: { $avg: "$note" }, count: { $sum: 1 } } },

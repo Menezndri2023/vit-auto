@@ -41,6 +41,10 @@ describe("récapitulatif hebdomadaire des loueurs", () => {
     expect(texte).toMatch(/Cette semaine, vos 2 annonces ont été vues 30 fois\./);
     expect(texte).toMatch(/1 demande reçue sur les 7 derniers jours\./);
     expect(texte).toMatch(/1 demande attend encore votre réponse/);
+    // Aucun avis sur l'agence : le récapitulatif renvoie vers l'outil d'invitation.
+    expect(b.avis).toBe(0);
+    expect(texte).toMatch(/faites noter vos clients récents \(Clients › Faire noter mes clients\)/);
+    expect(composerRecap({ ...b, avis: 3 })).not.toMatch(/faites noter/);
   });
 
   it("envoie une notification (donc l'e-mail) aux seuls loueurs publiés, puis plus avant la semaine suivante", async () => {

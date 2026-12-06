@@ -84,6 +84,7 @@ const Testimonials = () => {
                   <span className={styles.name}>{drapeau(a.pays)} {a.auteur}</span>
                   <span className={styles.role}>
                     {new Date(a.createdAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
+                    {a.horsSite && <> · {t("avis.horsSite")}</>}
                   </span>
                 </div>
               </div>

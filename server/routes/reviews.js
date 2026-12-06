@@ -1,6 +1,7 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import * as r from "../controllers/reviewController.js";
+import * as inv from "../controllers/avisInvitationController.js";
 import { authenticate, optionalAuth, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 import { makeRateLimitStore } from "../utils/rateLimitStore.js";
@@ -23,6 +24,21 @@ const createReviewLimiter = rateLimit({
 // conforme à la convention du projet — statique avant paramétré.
 router.get("/showcase", r.getShowcaseReviews);   // avis réels, page d'accueil
 router.get("/", optionalAuth, r.getReviews);
+
+// ── Invitations à noter un loueur, clients servis hors du site (2026-12-06) ──
+// `/invitations/mine` AVANT `/invitations/:jeton` (statique avant paramétré).
+const invitationLimiter = rateLimit({
+  store: makeRateLimitStore("avis-invitations"),
+  windowMs:        60 * 60 * 1000,
+  max:             60,
+  message:         { message: "Trop d'invitations créées. Réessayez dans une heure." },
+  standardHeaders: true,
+  legacyHeaders:   false,
+});
+router.post("/invitations",         authenticate, invitationLimiter, inv.creerInvitation);
+router.get ("/invitations/mine",    authenticate, inv.mesInvitations);
+router.get ("/invitations/:jeton",  inv.lireInvitation);
+router.post("/invitations/:jeton",  authenticate, createReviewLimiter, inv.deposerAvisInvite);
 
 // ── Client connecté ───────────────────────────────────────
 router.post("/", authenticate, createReviewLimiter, r.createReview);

@@ -6,6 +6,7 @@ import { useVehicles } from "../context/VehicleContext";
 import VehicleCard from "../components/VehicleCard/VehicleCard";
 import { DriverCard, ActivityCard, PartCard } from "./Catalogue";
 import ReportButton from "../components/ReportButton/ReportButton";
+import AvisRessource from "../components/AvisRessource/AvisRessource";
 import { getCustomerServiceContact } from "../utils/customerServiceContact";
 import styles from "./PartnerProfile.module.css";
 
@@ -199,7 +200,7 @@ export default function PartnerProfile() {
           </div>
           <p className={styles.type}>{partnerType}</p>
           {partner?.rating?.count > 0 && (
-            <p className={styles.location} title={`${partner.rating.average}/5 sur ${partner.rating.count} avis (véhicules et chauffeurs confondus)`}>
+            <p className={styles.location} title={`${partner.rating.average}/5 sur ${partner.rating.count} avis (agence, véhicules et chauffeurs confondus)`}>
               <span style={{ color: "#f59e0b", letterSpacing: 1 }}>
                 {"★".repeat(Math.round(partner.rating.average))}{"☆".repeat(5 - Math.round(partner.rating.average))}
               </span>
@@ -267,6 +268,9 @@ export default function PartnerProfile() {
           )}
         </div>
       </div>
+
+      {/* ── Avis sur l'agence (réservations du site et clients invités) ── */}
+      {id && partner && <AvisRessource targetType="partner" targetId={id} />}
 
       {/* ── Catalogue du partenaire ── */}
       <div className={styles.catalogueSection}>

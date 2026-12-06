@@ -205,6 +205,8 @@ export const getShowcaseReviews = async (req, res) => {
         auteur:      [r.reviewer?.firstName, r.reviewer?.lastName?.[0] ? `${r.reviewer.lastName[0]}.` : null]
           .filter(Boolean).join(" ") || "Client vérifié",
         pays:        r.reviewer?.country || null,
+        // Client servi hors du site, invité par le loueur : toujours signalé.
+        horsSite:    r.origine === "hors_site",
       })),
       total: reviews.length,
     });

@@ -29,6 +29,7 @@ import User from "../models/User.js";
 import Vehicle from "../models/Vehicle.js";
 import Booking from "../models/Booking.js";
 import SalesLead from "../models/SalesLead.js";
+import Review from "../models/Review.js";
 import Notification from "../models/Notification.js";
 import { CLAUSE_COMPTE_DE_TEST } from "./comptesDeTest.js";
 import { nonBloquant } from "./nonBloquant.js";
@@ -63,11 +64,13 @@ export async function bilanSemaine(partenaire, maintenant = new Date()) {
   const il7 = new Date(maintenant - 7 * JOUR);
   const location = annonces.filter((a) => a.type === "location");
 
-  const [reservations, essais, enAttente, essaisEnAttente] = await Promise.all([
+  const [reservations, essais, enAttente, essaisEnAttente, avis] = await Promise.all([
     Booking.countDocuments({ vehicle: { $in: ids }, createdAt: { $gte: il7 } }),
     SalesLead.countDocuments({ partner: partenaire._id, createdAt: { $gte: il7 } }),
     Booking.countDocuments({ vehicle: { $in: ids }, status: "pending" }),
     SalesLead.countDocuments({ partner: partenaire._id, status: "NEW" }),
+    // Avis visibles sur l'agence (réservations du site ou clients invités).
+    Review.countDocuments({ targetType: "partner", targetId: partenaire._id, visible: true }),
   ]);
 
   const vuesTotales = annonces.reduce((s, a) => s + (Number(a.vues) || 0), 0);
@@ -85,7 +88,7 @@ export async function bilanSemaine(partenaire, maintenant = new Date()) {
   ];
   const conseils = manques.filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([n, f]) => f(n));
 
-  return { annonces: annonces.length, vues, vuesTotales, premier, demandes: reservations + essais, enAttente: enAttente + essaisEnAttente, conseils };
+  return { annonces: annonces.length, vues, vuesTotales, premier, demandes: reservations + essais, enAttente: enAttente + essaisEnAttente, avis, conseils };
 }
 
 export function composerRecap(b) {
@@ -103,6 +106,10 @@ export function composerRecap(b) {
   }
   if (b.conseils.length) {
     lignes.push(`Pour recevoir plus de demandes : ${b.conseils.join(" ; ")}.`);
+  }
+  // Aucun avis : un loueur sans avis inspire moins confiance (2026-12-06).
+  if (b.avis === 0) {
+    lignes.push("Aucun avis client sur votre page pour l'instant : faites noter vos clients récents (Clients › Faire noter mes clients).");
   }
   return lignes.join(" ");
 }

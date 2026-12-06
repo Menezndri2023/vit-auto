@@ -764,6 +764,19 @@ async function runStartupMigrations() {
         logger.info(`[Migration] retrait-seuils-montant : avertissement « ${MARQUEUR_MONTANT_DOUTEUX} » retiré de ${r.modifiedCount} annonce(s).`);
       });
 
+      // Avis hors site (exploitant, 2026-12-06) : un avis invité par le loueur
+      // n'a pas de réservation. L'ancien index unique {booking, reviewer,
+      // targetType} sans filtre traiterait toutes ces réservations absentes
+      // comme une seule valeur : il est remplacé par un index partiel.
+      await runOnceMigration("avis-hors-site-index-2026-12-06", async () => {
+        const { default: Review } = await import("./models/Review.js");
+        const index = await Review.collection.indexes().catch(() => []);
+        if (index.some((i) => i.name === "booking_1_reviewer_1_targetType_1")) {
+          await Review.collection.dropIndex("booking_1_reviewer_1_targetType_1");
+        }
+        await Review.createIndexes();
+      });
+
       // Mises en avant en dirhams (exploitant, 2026-12-03) : prix officiels en
       // DH, convertis des anciens prix en USD au taux du jour, arrondis au
       // dirham. Ne remplace jamais un prix en DH déjà saisi.

@@ -36,6 +36,7 @@ export default function AvisRessource({ targetType, targetId }) {
                 <span className={styles.etoiles} aria-label={`${rv.note} sur 5`}>{"★".repeat(rv.note)}{"☆".repeat(5 - rv.note)}</span>
                 <span className={styles.date}>{new Date(rv.createdAt).toLocaleDateString("fr-FR")}</span>
               </div>
+              {rv.origine === "hors_site" && <p className={styles.horsSite}>{t("avis.horsSite")}</p>}
               {rv.commentaire && <p className={styles.commentaire}>{rv.commentaire}</p>}
               <ReportButton targetType="review" targetId={rv._id} compact />
             </li>

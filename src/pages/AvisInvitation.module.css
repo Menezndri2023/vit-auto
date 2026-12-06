@@ -1,0 +1,16 @@
+.page { min-height: 70vh; display: flex; justify-content: center; align-items: flex-start; padding: 32px 16px; background: #f8fafc; }
+.carte { width: 100%; max-width: 520px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px; box-sizing: border-box; }
+.logo { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; margin-bottom: 12px; }
+.titre { margin: 0 0 8px; font-size: 1.3rem; color: #0f1b3f; overflow-wrap: anywhere; }
+.texte { margin: 0 0 16px; color: #475569; font-size: .95rem; line-height: 1.5; }
+.actions { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.formulaire { display: flex; flex-direction: column; gap: 10px; }
+.etoiles { border: 0; padding: 0; margin: 0; display: flex; gap: 4px; flex-wrap: wrap; }
+.legende { font-weight: 700; color: #0f172a; font-size: .9rem; padding: 0; margin-bottom: 4px; width: 100%; }
+.etoile, .etoileActive { min-width: 44px; min-height: 44px; font-size: 1.8rem; line-height: 1; background: none; border: 0; cursor: pointer; color: #cbd5e1; padding: 0; touch-action: manipulation; }
+.etoileActive { color: #f59e0b; }
+.zone { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; font: inherit; font-size: 16px; resize: vertical; }
+.erreur { margin: 0; color: #b91c1c; font-size: .9rem; }
+.bouton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #f97316; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; font-size: .95rem; }
+.bouton:disabled { opacity: .6; cursor: default; }
+.lien { color: #1e3a6e; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }

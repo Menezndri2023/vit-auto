@@ -10,6 +10,7 @@ import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 import { SaisieCodeRemise } from "../components/ControleService/ControleService";
 import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
 import EspaceDocuments from "../components/DocumentsPro/EspaceDocuments";
+import InviterAvis from "../components/InviterAvis/InviterAvis";
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
 import ChampMontant, { SymboleDevise } from "../components/ChampMontant/ChampMontant";
@@ -4487,6 +4488,9 @@ export default function VendorDashboard() {
               Vos clients classés par nombre de commandes — repérez vos clients réguliers d'un coup d'œil.
             </p>
           </div>
+
+          {/* ── Faire noter les clients servis hors du site (2026-12-06) ── */}
+          <InviterAvis token={token} />
 
           {/* ── Auto-acceptation des clients fiables ─────────────────────── */}
           <div className={styles.sectionCard} style={{ marginBottom: 16 }}>

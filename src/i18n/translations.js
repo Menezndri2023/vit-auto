@@ -699,6 +699,8 @@ const translations = {
   "vd.caution":          { fr: "Caution :",                           en: "Deposit:",                      ar: "التأمين:",              es: "Depósito:",                zh: "押金："         },
   "vd.reviews":          { fr: "avis",                                en: "reviews",                       ar: "تقييم",                 es: "reseñas",                  zh: "评价"           },
   "vd.noReviews":        { fr: "Aucun avis pour le moment.",          en: "No reviews yet.",               ar: "لا توجد تقييمات بعد.",  es: "Sin reseñas por el momento.", zh: "暂无评价。"   },
+  // Avis d'un client servi hors du site, invité par le loueur (2026-12-06).
+  "avis.horsSite":       { fr: "Client du loueur, location hors VIT AUTO", en: "Renter's own customer, rental outside VIT AUTO", ar: "عميل لدى المؤجر، تأجير خارج VIT AUTO", es: "Cliente del arrendador, alquiler fuera de VIT AUTO", zh: "租车商的客户，非经 VIT AUTO 租赁" },
   "vd.perDay":           { fr: "/ jour",                              en: "/ day",                         ar: "/ يوم",                 es: "/ día",                    zh: "/ 天"           },
   "vd.specs":            { fr: "Caractéristiques",                    en: "Specifications",                ar: "المواصفات",             es: "Características",          zh: "规格"           },
   "vd.description":      { fr: "Description",                         en: "Description",                   ar: "الوصف",                 es: "Descripción",              zh: "描述"           },
