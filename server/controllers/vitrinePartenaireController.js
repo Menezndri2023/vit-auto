@@ -85,7 +85,9 @@ async function composerVitrine(partenaire, demandeur) {
     slug: lienCourt ? slug : null,
     lienCourt,
     // Un QR code n'a d'intérêt qu'imprimé, donc seulement sur l'adresse courte.
-    qr: lienCourt ? await QRCode.toDataURL(lienCourt, { margin: 1, width: 512 }) : null,
+    // Marqué utm_source=qr (2026-12-06) : la mesure d'audience distingue les
+    // visites venues d'une devanture ou d'une carte imprimée.
+    qr: lienCourt ? await QRCode.toDataURL(`${lienCourt}?utm_source=qr&utm_medium=vitrine&utm_campaign=${encodeURIComponent(slug)}`, { margin: 1, width: 512 }) : null,
     lienCourtOuvert: acces.ouvert,
     // Dire CE QUI MANQUE plutôt qu'« indisponible » : sans le palier requis,
     // le partenaire n'a aucune action à entreprendre.

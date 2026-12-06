@@ -16,7 +16,10 @@ export const DOMAINES_MESURES = ["vit-auto.com", "www.vit-auto.com"];
 
 // Pages qui portent un jeton ou une donnée privée dans l'adresse : jamais
 // envoyées, même nettoyées.
-const PAGES_PRIVEES = ["/reset-password", "/verify-email", "/payment/", "/essai/", "/booking/", "/driver-booking/", "/activity-booking/", "/driver-employment/", "/import-export/transaction/", "/mes-importations/", "/logistique/demandes/", "/logistique/vendeur/", "/transit/logistique/"];
+const PAGES_PRIVEES = ["/reset-password", "/verify-email", "/payment/", "/essai/", "/booking/", "/driver-booking/", "/activity-booking/", "/driver-employment/", "/import-export/transaction/", "/mes-importations/", "/logistique/demandes/", "/logistique/vendeur/", "/transit/logistique/",
+  // Adresses porteuses d'un jeton personnel (lien d'avis, signature, devis) :
+  // le jeton ne doit jamais partir dans les statistiques (2026-12-06).
+  "/avis/", "/sign/", "/quote/"];
 
 // Seuls paramètres d'adresse conservés : la source de la visite.
 const PARAMETRES_GARDES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];

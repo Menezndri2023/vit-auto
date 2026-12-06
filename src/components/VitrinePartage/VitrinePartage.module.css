@@ -67,3 +67,14 @@
 @media (prefers-color-scheme: dark) {
   .qr { background: #fff; }
 }
+
+/* Lien marqué par canal (2026-12-06). */
+.canal { margin: 4px 0 12px; }
+.canalLibelle { display: block; font-weight: 600; font-size: .86rem; margin-bottom: 6px; }
+.canalChoix {
+  width: 100%; max-width: 420px; min-height: 44px; box-sizing: border-box;
+  border: 1px solid var(--border, #e5e7eb); border-radius: 9px;
+  padding: 0 10px; font: inherit; font-size: 16px; background: var(--surface, #fff);
+  margin-bottom: 8px;
+}
+.canalAide { margin: 0; font-size: .8rem; color: var(--text-muted, #6b7280); }

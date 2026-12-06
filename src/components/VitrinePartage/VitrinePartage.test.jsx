@@ -1,6 +1,6 @@
 /* global global */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import VitrinePartage from "./VitrinePartage.jsx";
 
 vi.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ token: "jeton-de-test" }) }));
@@ -53,6 +53,13 @@ describe("VitrinePartage", () => {
     expect(screen.getAllByRole("button", { name: /copier/i })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /partager/i })).toHaveLength(1);
     expect(screen.getByRole("img", { name: /QR code/i })).toBeTruthy();
+  });
+
+  it("donne un lien marqué pour le canal choisi (mesure d'audience)", async () => {
+    render(<VitrinePartage />);
+    fireEvent.change(await screen.findByLabelText("Lien pour un canal précis"), { target: { value: "hotel" } });
+    expect(screen.getByLabelText("Adresse de la vitrine pour ce canal").value)
+      .toBe("https://vit-auto.com/p/boyzone-car?utm_source=hotel&utm_medium=vitrine&utm_campaign=boyzone-car");
   });
 
   it("se rabat sur l'adresse complète quand le palier n'ouvre pas la courte", async () => {

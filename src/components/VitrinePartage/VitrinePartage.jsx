@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import styles from "./VitrinePartage.module.css";
+import { CANAUX_VITRINE, lienAvecCanal } from "../../utils/lienCanal";
 
 // ── Le lien que le partenaire donne à ses clients ──────────────────────────
 //
@@ -24,6 +25,7 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
   const [vitrine, setVitrine] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [copie, setCopie] = useState(null);
+  const [canal, setCanal] = useState("");
 
   useEffect(() => {
     if (!token) return undefined;
@@ -107,6 +109,33 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
           Partager
         </button>
       </div>
+
+      {/* Un lien par canal (audit commercial 1.3) : même vitrine, mais la
+          mesure d'audience sait d'où vient chaque visiteur. */}
+      {!compact && (
+        <div className={styles.canal}>
+          <label className={styles.canalLibelle} htmlFor="vitrine-canal">Lien pour un canal précis</label>
+          <select id="vitrine-canal" className={styles.canalChoix} value={canal} onChange={(e) => setCanal(e.target.value)}>
+            <option value="">Choisir où vous le publiez…</option>
+            {CANAUX_VITRINE.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}
+          </select>
+          {canal && (
+            <div className={styles.ligne}>
+              <input
+                className={styles.champ}
+                value={lienAvecCanal(aPartager, canal, vitrine.slug || partenaire?.id)}
+                readOnly
+                aria-label="Adresse de la vitrine pour ce canal"
+                onFocus={(e) => e.target.select()}
+              />
+              <button type="button" className={styles.bouton} onClick={() => copier(lienAvecCanal(aPartager, canal, vitrine.slug || partenaire?.id), "canal")}>
+                {copie === "canal" ? "Copié ✓" : "Copier"}
+              </button>
+            </div>
+          )}
+          <p className={styles.canalAide}>Même page, mais vous saurez quel canal vous amène des clients.</p>
+        </div>
+      )}
 
       {qr && (
         <div className={styles.qrBloc}>
