@@ -70,6 +70,13 @@ for (const [nom, cfg] of Object.entries(APPAREILS).filter(([n]) => n.includes(FI
     }
     await page.goto(SITE + chemin, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(chemin === "/catalogue" ? 8000 : 2500);
+    // Consentement « Vos données » demandé au compte de démonstration après
+    // une mise à jour des conditions : il masquait les écrans connectés.
+    if (await page.getByText("Vos données", { exact: true }).isVisible().catch(() => false)) {
+      for (const c of await page.locator('[role="dialog"] input[type="checkbox"], input[type="checkbox"]').all()) await c.check().catch(() => {});
+      await page.getByRole("button", { name: /J'accepte et je continue/ }).click().catch(() => {});
+      await page.waitForTimeout(2500);
+    }
     // Ferme les bandeaux (cookies, guide) s'ils existent
     for (const t of ["Accepter", "J'ai compris", "Fermer", "Compris"]) {
       const b = page.getByRole("button", { name: t }).first();

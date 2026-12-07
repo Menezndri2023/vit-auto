@@ -1,4 +1,85 @@
-# Fiche App Store — VIT AUTO (version 1.0)
+# Fiche App Store — VIT AUTO
+
+> ⚠️ **Textes à jour : section « Fiche 2026-12-07 » ci-dessous.** Les textes
+> de la version 1.0 plus bas promettent un « paiement sous séquestre », un
+> « paiement sécurisé » (carte, Orange Money, CMI) et « 28 pays ». Ces
+> promesses sont caduques : aucun encaissement pour le compte de tiers, le
+> client paie le loueur directement, et c'est le Maroc d'abord. Ne plus les
+> coller.
+
+## Fiche 2026-12-07 (après la 1.2) — à coller en FRANÇAIS
+
+Constat du 07/12 sur la fiche publique 1.2 :
+- elle n'existe qu'en anglais ;
+- les captures datent de septembre (ancien logo, « 20+ pays », « paiement sécurisé ») ;
+- les notes de version sont celles de la 1.1 ;
+- l'app est absente de TOUS les pays de l'Union européenne (France, Belgique, Allemagne, Espagne, Italie, Pays-Bas), mais présente au Maroc, en Côte d'Ivoire, au Sénégal, en Suisse, au Royaume-Uni, aux États-Unis et au Canada.
+
+**Union européenne.** Il s'agit presque toujours du statut de commerçant au titre du DSA (Digital Services Act), non déclaré. App Store Connect → Business (Accords, taxes et banque) → « Digital Services Act » → déclarer le statut de **commerçant** (activité professionnelle). Il faut une adresse, un téléphone et un e-mail, qu'Apple vérifie et affiche sur la fiche dans l'UE.
+
+Vérifier aussi App Store Connect → Prix et disponibilité : tous les pays doivent être cochés.
+
+**Langue.** App Store Connect → Informations de l'app → langue principale **Français**. Garder l'anglais comme localisation secondaire, avec le texte de `fiche-app-store-en-ar.md` à réaligner.
+
+**Texte promotionnel (170)**, modifiable à tout moment sans review :
+
+> Louez votre voiture au Maroc chez des loueurs vérifiés : Marrakech, Tanger, Casablanca, Rabat. Prix en dirhams fixé par le loueur, réglé directement.
+
+**Sous-titre (30)** : `Location de voiture au Maroc`
+
+**Mots-clés (100)** :
+
+```
+location voiture,Maroc,Marrakech,Casablanca,Tanger,Rabat,louer auto,loueur,chauffeur,import voiture
+```
+
+**Description (4000)**, modifiable avec la prochaine version (1.3) :
+
+```
+VIT AUTO vous met en relation avec des loueurs de voitures vérifiés au Maroc — Marrakech, Tanger, Casablanca, Rabat — et avec des professionnels de l'achat, de l'import et du transport.
+
+LOUER UNE VOITURE
+• Catalogue filtré par ville, type, carburant, transmission et budget
+• Prix affiché en dirhams, fixé par le loueur lui-même
+• Demande de réservation envoyée directement au loueur, réponse suivie dans votre espace
+• Caution et conditions du loueur affichées avant de demander
+• Contrat numérique, prolongation et annulation depuis l'app
+
+PAIEMENT DIRECT AU LOUEUR
+Vous réglez le loueur directement, selon ses modalités. VIT AUTO n'encaisse pas l'argent de votre location : il vérifie les loueurs et vous met en relation.
+
+ACHETER, IMPORTER, SE FAIRE CONDUIRE
+• Véhicules à vendre, avec demande d'essai auprès du vendeur
+• Import au Maroc depuis l'Europe, la Chine ou Dubaï avec des professionnels vérifiés, suivi étape par étape
+• Chauffeurs, activités de loisirs et pièces détachées dans votre pays
+
+CONFIANCE
+• Loueurs et partenaires contrôlés : identité et documents
+• Vérification d'identité par pièce et selfie, depuis l'appareil photo
+• Avis de clients, signalement d'une annonce ou d'un utilisateur
+• Notifications en temps réel sur vos demandes
+
+POUR LES LOUEURS ET PROFESSIONNELS
+Publiez votre flotte, gérez vos demandes, votre calendrier et vos clients, partagez votre vitrine et faites noter vos clients, depuis l'app.
+```
+
+**Notes de version 1.3** (« Nouveautés ») :
+
+```
+• Nouveau logo et nouvelle interface
+• Le Maroc s'affiche d'emblée : annonces, prix en dirhams et villes de votre pays
+• Choix de la devise déplacé dans le catalogue
+• Démarrage plus fluide
+• Avis clients sur les loueurs
+```
+
+**Captures.** Refaites le 07/12 avec `node scripts/capturesAppStore.mjs iphone-6.7` et `ipad-13`, dans `~/Desktop/Captures-App-Store/`. Les anciennes sont sauvegardées dans `Captures-App-Store-ancien-<date>`. On peut remplacer les captures sans nouvelle version uniquement quand la version est en préparation : les déposer avec la 1.3.
+
+**Classification par âge.** La fiche publique affiche **4+**, alors que l'app contient un chat entre utilisateurs (voir plus bas : 12+/13+ attendu). À corriger dans le questionnaire avec la 1.3 : une fausse déclaration est un motif de rejet ou de retrait.
+
+---
+
+# Archive — fiche de la version 1.0
 
 Rédigée le 2026-09-15, après l'envoi du build 5 (v1.0.0) à App Store Connect.
 Textes tirés du site en production (aucun chiffre inventé : « 28 pays » est
