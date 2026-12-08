@@ -5016,7 +5016,7 @@ export const adminValidateBooking = async (req, res) => {
         || null;
       dispatch.partnerBookingApproved(booking, ownerId, serviceTitle)
         .catch((e) => logger.error("dispatch.partnerBookingApproved:", { error: e.message }));
-      // Base du délai de réponse partenaire (15/25/30 min, voir
+      // Base du délai de réponse partenaire (rappels 1 h / 1 h 45, expiration 2 h, voir
       // server/utils/partnerResponseReminders.js) — écrit ici pour couvrir à
       // la fois l'approbation admin manuelle (risque élevé) et automatique.
       await Booking.findByIdAndUpdate(booking._id, { $set: { partnerNotifiedAt: new Date() } }).catch(nonBloquant("bookingController"));

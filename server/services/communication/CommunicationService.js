@@ -167,7 +167,9 @@ export async function sendViaWhatsApp({ to, template, components, text, language
       userId, to, channel: "whatsapp", template,
       provider: result.provider, messageId: result.messageId,
       status: result.sent ? "sent" : "failed",
-      errorMessage: result.error, context,
+      // `reason` couvre un envoi jamais tenté (identifiants absents) : sans
+      // lui, l'échec était journalisé sans aucune cause (constat du 2026-12-08).
+      errorMessage: result.error || result.reason || null, context,
     });
     return result;
   } catch (err) {

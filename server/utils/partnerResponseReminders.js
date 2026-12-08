@@ -7,8 +7,14 @@
  * faisait avancer la réservation en cas de silence. Même pattern que
  * bookingReminders.js/partnerReminders.js : volontairement PAS un job BullMQ
  * (quota Redis Upstash déjà sous tension) — un setInterval en mémoire, scan
- * toutes les 5 min (fenêtre de réponse de 30 min, un scan horaire serait trop
- * grossier).
+ * toutes les 5 min (un scan horaire serait trop grossier).
+ *
+ * Délai de réponse : 2 h, jour et nuit (décision de l'exploitant du
+ * 2026-12-08, programme de consolidation — étape 3). Il était de 30 min :
+ * une demande reçue à 23 h était annulée à 23 h 30, avant que le loueur ait pu
+ * la voir. Rappels à 1 h puis à 1 h 45 (« expire dans 15 minutes »).
+ * Les champs `reminder15SentAt` / `reminder25SentAt` gardent leur nom
+ * historique (aucune migration) : ce sont le 1er et le 2e rappel.
  */
 import logger from "./logger.js";
 import { avecVerrou } from "./schedulerLock.js";
@@ -18,9 +24,11 @@ import { dispatch } from "../queue/index.js";
 import { notify } from "../controllers/bookingController.js";
 import { nonBloquant } from "./nonBloquant.js";
 
-const REMINDER_15_MS = 15 * 60 * 1000;
-const REMINDER_25_MS = 25 * 60 * 1000;
-const EXPIRE_30_MS   = 30 * 60 * 1000;
+const MINUTE = 60 * 1000;
+export const DELAI_REPONSE_MS  = 120 * MINUTE;
+export const PREMIER_RAPPEL_MS = 60 * MINUTE;
+export const DERNIER_RAPPEL_MS = 105 * MINUTE;
+const MINUTES_RESTANTES = Math.round((DELAI_REPONSE_MS - DERNIER_RAPPEL_MS) / MINUTE);
 
 function resolveOwnerId(booking) {
   return booking.vehicle?.owner?._id?.toString()  || booking.vehicle?.owner?.toString()
@@ -56,8 +64,8 @@ async function findAwaitingPartnerAction(olderThanMs, notOlderThanMs) {
 export async function checkPartnerResponseTimeouts() {
   let reminded15 = 0, reminded25 = 0, expired = 0;
   try {
-    // ── Rappel à 15 min ──────────────────────────────────────────────────────
-    const due15 = (await findAwaitingPartnerAction(REMINDER_15_MS)).filter((b) => !b.reminder15SentAt);
+    // ── Premier rappel (1 h) ─────────────────────────────────────────────────
+    const due15 = (await findAwaitingPartnerAction(PREMIER_RAPPEL_MS)).filter((b) => !b.reminder15SentAt);
     for (const booking of due15) {
       const ownerId = resolveOwnerId(booking);
       if (ownerId) {
@@ -69,21 +77,21 @@ export async function checkPartnerResponseTimeouts() {
       reminded15 += 1;
     }
 
-    // ── Deuxième rappel à 25 min ─────────────────────────────────────────────
-    const due25 = (await findAwaitingPartnerAction(REMINDER_25_MS)).filter((b) => !b.reminder25SentAt);
+    // ── Dernier rappel (1 h 45) ──────────────────────────────────────────────
+    const due25 = (await findAwaitingPartnerAction(DERNIER_RAPPEL_MS)).filter((b) => !b.reminder25SentAt);
     for (const booking of due25) {
       const ownerId = resolveOwnerId(booking);
       if (ownerId) {
         await notify(ownerId, "system", "⏰ Dernier rappel — réservation en attente",
-          `Réservation ${booking.reference} expire dans 5 minutes sans réponse de votre part.`, "/vendor/dashboard");
+          `Réservation ${booking.reference} expire dans ${MINUTES_RESTANTES} minutes sans réponse de votre part.`, "/vendor/dashboard");
         dispatch.partnerBookingApproved(booking, ownerId, serviceTitleOf(booking)).catch(nonBloquant("partnerResponseReminders"));
       }
       await Booking.updateOne({ _id: booking._id, reminder25SentAt: null }, { $set: { reminder25SentAt: new Date() } });
       reminded25 += 1;
     }
 
-    // ── Expiration à 30 min ──────────────────────────────────────────────────
-    const dueExpire = await findAwaitingPartnerAction(EXPIRE_30_MS);
+    // ── Expiration (2 h) ─────────────────────────────────────────────────────
+    const dueExpire = await findAwaitingPartnerAction(DELAI_REPONSE_MS);
     for (const booking of dueExpire) {
       const updated = await Booking.findOneAndUpdate(
         { _id: booking._id, status: "pending" },
@@ -93,7 +101,7 @@ export async function checkPartnerResponseTimeouts() {
             cancelledAt: new Date(),
             cancelledBy: "system",
             cancelReasonCode: "partner_no_response",
-            cancelReason: "Le partenaire n'a pas répondu dans le délai imparti (30 minutes).",
+            cancelReason: "Le partenaire n'a pas répondu dans le délai imparti (2 heures).",
           },
           $push: { auditTrail: { action: "partner_response_expired", actorType: "SYSTEM", source: "SYSTEM" } },
         },

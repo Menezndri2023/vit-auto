@@ -101,8 +101,8 @@ const bookingSchema = new mongoose.Schema({
   },
 
   // Horodatage de la notification partenaire (WhatsApp/interne) au moment de
-  // l'approbation — base de calcul du délai de réponse partenaire (15/25/30
-  // min, voir server/utils/partnerResponseReminders.js). `null` tant que la
+  // l'approbation — base de calcul du délai de réponse partenaire (rappels 1 h et 1 h 45, expiration 2 h
+  // — voir server/utils/partnerResponseReminders.js). `null` tant que la
   // réservation n'a jamais été approuvée (risque élevé toujours en attente).
   partnerNotifiedAt: { type: Date, default: null },
   // Première décision du partenaire (acceptée ou refusée) sur une demande en
