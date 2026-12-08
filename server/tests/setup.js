@@ -26,6 +26,10 @@ process.env.IE_ESCROW_ENABLED ||= "true";
 // les tests du parcours de paiement en ligne restent exécutables ; l'état
 // fermé est couvert par tests/encaissementTiers.test.js.
 process.env.ENCAISSEMENT_TIERS_AUTORISE ||= "true";
+// Outils d'abonnement rouverts à tous jusqu'au 31/03/2027 (décision du
+// 2026-12-08) : la suite continue d'exercer l'état VERROUILLÉ qui reprendra
+// ensuite. La date de production est vérifiée par tests/planOutils.test.js.
+process.env.FIN_IMMUNITE_OUTILS ||= "2026-09-27T00:00:00Z";
 
 // Un test qui importe server.js (voir tests/http.*.test.js) déclenche
 // dotenv.config(), qui charge server/.env — dotenv ne réécrit jamais une

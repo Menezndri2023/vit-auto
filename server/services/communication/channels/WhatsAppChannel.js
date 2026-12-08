@@ -16,14 +16,46 @@ const OUTBOUND_TIMEOUT_MS = 15_000;
 // WHATSAPP_GRAPH_VERSION (celle affichée dans le tableau de bord de l'app Meta).
 const graphVersion = () => (process.env.WHATSAPP_GRAPH_VERSION || "v23.0").trim();
 
+// Indicatif de chaque pays, et si le « 0 » initial d'un numéro national est un
+// préfixe à retirer (Maroc 06… → 212 6…) ou une partie du numéro (Côte
+// d'Ivoire depuis 2021 : 07… → 225 07…).
+const INDICATIFS = {
+  MA: ["212", true], FR: ["33", true], BE: ["32", true], CH: ["41", true],
+  GB: ["44", true], DE: ["49", true], NL: ["31", true], DZ: ["213", true],
+  CD: ["243", true], CI: ["225", false], SN: ["221", false], CM: ["237", false],
+  BJ: ["229", false], TG: ["228", false], BF: ["226", false], ML: ["223", false],
+  GN: ["224", false], NE: ["227", false], TN: ["216", false], GA: ["241", false],
+  ES: ["34", false], IT: ["39", false], PT: ["351", false], US: ["1", false], CA: ["1", false],
+};
+
 // Meta attend l'indicatif pays et des chiffres seulement (« 2250701020304 »).
 // On retire espaces, tirets, points, parenthèses, « + » et le préfixe « 00 ».
-export function numeroWhatsApp(brut) {
-  const chiffres = String(brut || "").replace(/\D/g, "");
-  return chiffres.startsWith("00") ? chiffres.slice(2) : chiffres;
+//
+// Un numéro saisi au format NATIONAL (« 0612345678 », sans « + » ni « 00 »)
+// n'atteignait jamais personne : Meta le lisait comme un numéro international
+// commençant par 0. Quand le pays du destinataire est connu, on lui ajoute son
+// indicatif (constat du 2026-12-08 : trois partenaires dans ce cas). Seul un
+// numéro commençant par 0 est complété — un numéro sans 0 initial peut déjà
+// porter un indicatif, on ne devine pas.
+export function numeroWhatsApp(brut, pays) {
+  const texte = String(brut || "").trim();
+  const chiffres = texte.replace(/\D/g, "");
+  if (chiffres.startsWith("00")) return chiffres.slice(2);
+  const indicatif = INDICATIFS[String(pays || "").toUpperCase()];
+  if (indicatif && !texte.startsWith("+") && chiffres.startsWith("0") && chiffres.length >= 8) {
+    const [code, zeroPrefixe] = indicatif;
+    return code + (zeroPrefixe ? chiffres.slice(1) : chiffres);
+  }
+  return chiffres;
 }
 
-export async function sendWhatsApp({ to, template, components = [], language = "fr", text }) {
+// Vrai quand le numéro est national : il faut alors le pays pour l'envoyer.
+export const numeroSansIndicatif = (brut) => {
+  const texte = String(brut || "").trim();
+  return Boolean(texte) && !texte.startsWith("+") && texte.replace(/\D/g, "").startsWith("0") && !texte.replace(/\D/g, "").startsWith("00");
+};
+
+export async function sendWhatsApp({ to, template, components = [], language = "fr", text, pays }) {
   const token   = process.env.WHATSAPP_TOKEN;
   const phoneId = process.env.WHATSAPP_PHONE_ID;
 
@@ -39,7 +71,7 @@ export async function sendWhatsApp({ to, template, components = [], language = "
     if (template) {
       body = {
         messaging_product: "whatsapp",
-        to:   numeroWhatsApp(to),
+        to:   numeroWhatsApp(to, pays),
         type: "template",
         template: {
           name: template,
@@ -50,7 +82,7 @@ export async function sendWhatsApp({ to, template, components = [], language = "
     } else if (text) {
       body = {
         messaging_product: "whatsapp",
-        to:   numeroWhatsApp(to),
+        to:   numeroWhatsApp(to, pays),
         type: "text",
         text: { body: text, preview_url: false },
       };

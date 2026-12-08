@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { exigeOutil, planEffectif, verdictsOutils } from "../services/planAccess.js";
 import { getMesOutils } from "../controllers/subscriptionController.js";
 import { fondateurActif } from "../services/fondateur.js";
@@ -31,6 +31,25 @@ const passer = async (user, feature, maintenant) => {
 };
 
 const OUTILS = ["tarifsSaisonniers", "promotions", "journalVehicule", "showroom", "crmLeadsDevis", "incotermsMultiples"];
+
+describe("Date de fin d'immunité des outils (décision du 2026-12-08)", () => {
+  it("en production, les outils restent ouverts à tous jusqu'au 31/03/2027 inclus", async () => {
+    // Le module est rechargé SANS la variable que tests/setup.js pose pour
+    // exercer l'état verrouillé : c'est la valeur que lit la production.
+    const avant = process.env.FIN_IMMUNITE_OUTILS;
+    delete process.env.FIN_IMMUNITE_OUTILS;
+    try {
+      vi.resetModules();
+      const { FIN_IMMUNITE_OUTILS: prod } = await import("../constants/planFeatures.js");
+      expect(prod.toISOString()).toBe("2027-03-31T23:59:59.000Z");
+      expect(new Date("2027-03-31T12:00:00Z") < prod).toBe(true);
+      expect(new Date("2027-04-01T00:00:00Z") < prod).toBe(false);
+    } finally {
+      process.env.FIN_IMMUNITE_OUTILS = avant;
+      vi.resetModules();
+    }
+  });
+});
 
 describe("Outils par secteur — verrouillage par plan", () => {
   it("chaque outil vendu sur la page Tarifs a une entrée dans la matrice, et un palier supérieur hérite", () => {

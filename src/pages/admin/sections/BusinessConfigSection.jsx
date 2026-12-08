@@ -19,7 +19,7 @@ export default function BusinessConfigSection({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.25rem", flexWrap: "wrap", gap: 12 }}>
         <div>
           <h2 className={styles.uiTitreSection}><Settings size={16} aria-hidden="true" /> Configuration métier</h2>
-          <p className={styles.uiSousTitre}>Commissions, abonnements, mises en avant, devises, pays, services et publicités — modifiables sans redéploiement. Abonnements et mises en avant en DH (convertis pour les autres pays) ; les autres montants sont encore en USD.</p>
+          <p className={styles.uiSousTitre}>Commissions, abonnements, mises en avant, devises, pays, services et publicités — modifiables sans redéploiement. Abonnements et mises en avant : une grille fixe par pays, dans sa devise (un pays sans grille reprend celle d'un pays de même devise, sinon celle du Maroc). Aucun montant n'est converti.</p>
         </div>
         <BoutonActualiser onClick={loadBusinessConfig} />
       </div>

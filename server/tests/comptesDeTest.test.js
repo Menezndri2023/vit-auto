@@ -3,7 +3,9 @@ import { getVehicles, getPublicStats } from "../controllers/vehicleController.js
 import { getPublicShowrooms } from "../controllers/pmsController.js";
 import { composerVitrine } from "../services/spotlightEngine.js";
 import { estEmailDeTest } from "../constants/testAccounts.js";
-import { idsComptesDeTest, clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
+import { idsComptesDeTest, clauseHorsComptesDeTest, idsPartenairesInjoignables } from "../utils/comptesDeTest.js";
+import { cacheClear } from "../utils/catalogCache.js";
+import User from "../models/User.js";
 import PartnerShowroom from "../models/PartnerShowroom.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
@@ -127,5 +129,62 @@ describe("Invisibilité sur les surfaces publiques", () => {
     await getVehicleById(sienne.req, sienne.res);
     expect(sienne.res.statusCode).toBe(200);
     expect(String(sienne.res.body._id ?? sienne.res.body.vehicle?._id)).toBe(String(a._id));
+  });
+});
+
+// ── Loueurs injoignables (décision de l'exploitant du 2026-12-08) ──────────
+// Non vérifié ET (jamais connecté OU sans téléphone) : masqué du public, sans
+// rien supprimer, et de retour dès qu'il se connecte avec un numéro.
+describe("Masquage des loueurs injoignables", () => {
+  const lister = async () => {
+    const { req, res } = mockReqRes({ query: {} });
+    await getVehicles(req, res);
+    return res.body.vehicles.map((v) => String(v.owner?._id || v.owner));
+  };
+
+  it("masque un non vérifié jamais connecté ou sans téléphone, garde les autres", async () => {
+    const jamaisConnecte = await partenaireReel({ lastLogin: null });
+    const sansTel = await partenaireReel({ phone: null });
+    const joignable = await partenaireReel();
+    const verifieSansTel = await partenaireReel({ phone: null, lastLogin: null, kycStatus: "VERIFIE" });
+    for (const p of [jamaisConnecte, sansTel, joignable, verifieSansTel]) await annonce(p._id);
+
+    const ids = (await idsPartenairesInjoignables()).map(String);
+    expect(ids.sort()).toEqual([String(jamaisConnecte._id), String(sansTel._id)].sort());
+
+    const visibles = await lister();
+    expect(visibles).toContain(String(joignable._id));
+    expect(visibles).toContain(String(verifieSansTel._id));
+    expect(visibles).not.toContain(String(jamaisConnecte._id));
+    expect(visibles).not.toContain(String(sansTel._id));
+  });
+
+  it("n'affecte ni le compte de démonstration ni un dossier validé", async () => {
+    const { EMAIL_COMPTE_DEMO } = await import("../services/demo/annoncesDemo.js");
+    const demo = await createUser({ role: "partenaire", email: EMAIL_COMPTE_DEMO, lastLogin: null, phone: null });
+    const valide = await createUser({ role: "partenaire", lastLogin: null, phone: null, validationPartenaire: { statut: "valide" } });
+    const ids = (await idsPartenairesInjoignables()).map(String);
+    expect(ids).not.toContain(String(demo._id));
+    expect(ids).not.toContain(String(valide._id));
+  });
+
+  it("revient dès que le loueur se connecte avec un numéro — rien n'a été supprimé", async () => {
+    const p = await partenaireReel({ lastLogin: null, phone: null });
+    await annonce(p._id);
+    expect(await lister()).not.toContain(String(p._id));
+
+    await User.updateOne({ _id: p._id }, { $set: { lastLogin: new Date(), phone: "+2250700000001" } });
+    cacheClear(); // en production : expiration du cache (5 min)
+    expect(await lister()).toContain(String(p._id));
+  });
+
+  it("l'administrateur voit toujours les annonces masquées", async () => {
+    const admin = await createUser({ role: "admin" });
+    const p = await partenaireReel({ lastLogin: null });
+    await annonce(p._id);
+    const { req, res } = mockReqRes({ user: admin, query: {} });
+    await getVehicles(req, res);
+    const ids = res.body.vehicles.map((v) => String(v.owner?._id || v.owner));
+    expect(ids).toContain(String(p._id));
   });
 });

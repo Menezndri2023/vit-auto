@@ -57,7 +57,7 @@ Tous reliés par **VIT-AUTO Marketplace** (catalogue, compte, recherche communs)
 | Activité | Assiette | Exclu |
 |---|---|---|
 | Pièces | prix des pièces (`montantBase`) | livraison, frais d'importation |
-| Vente (demande d'essai) | prix de vente final déclaré, converti en USD | — |
+| Vente (demande d'essai) | prix de vente final déclaré, dans la devise de la vente (aucune conversion) | — |
 | Export (IE) | part exportateur du paiement (`ventilation.exportateur`) ; en achat direct, le prix du véhicule seul | logistique, droits et taxes, frais VIT AUTO |
 | Location, chauffeur, loisirs | prix de la prestation + options **fournies par VIT AUTO** − remise fidélité | options fournies par le partenaire (son assurance, son GPS…), livraison, caution |
 
@@ -73,8 +73,9 @@ Une réservation créée avant le 2026-10-27 garde sa commission sur le montant 
 Recalcul au règlement ou au changement de dates : `assietteCommission` retire du montant
 final la livraison et la part des options fournie par le partenaire.
 
-Les frais de service client (0,5 %, minimum 1 $US, maximum 25 $US) sont payés par le
-**client** ; ce n'est pas une commission partenaire.
+Les frais de service client (0,5 %, minimum et plafond fixés par pays dans
+`grillesPays.<pays>.fraisService`) seraient payés par le **client** ; ce n'est pas une
+commission partenaire. Ils sont **suspendus** (voir plus bas).
 
 ## Partenaire Fondateur
 
@@ -170,7 +171,7 @@ leurs conditions ne sont pas validés :
 
 | Frais | Barème conservé (inactif) | Ce qui se passait |
 |---|---|---|
-| `serviceFee` (réservations) | 0,5 %, min 1 $US, max 25 $US | retiré du reversement partenaire, affiché au client (1 $US fixe) |
+| `serviceFee` (réservations) | 0,5 %, minimum et plafond par pays (`grillesPays.<pays>.fraisService`, en devise du pays) | avant 2026-10-30 : retiré du reversement partenaire, affiché au client |
 | `importEstimateFee` (achat export) | 3 %, min 333 $US, max 1 666 $US | ajouté au total acheteur, **en plus** des 3 % de commission exportateur |
 
 - Interrupteur `actif` dans chaque section de `PricingConfig` ; **absent = suspendu** (c'est

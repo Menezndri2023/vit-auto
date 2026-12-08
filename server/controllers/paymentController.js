@@ -1046,7 +1046,11 @@ export const adminListPayments = async (req, res) => {
         .limit(parPage)
         .lean(),
       Payment.countDocuments(filtre),
-      Payment.aggregate([{ $group: { _id: { status: "$status", devise: "$devise" }, n: { $sum: 1 }, montant: { $sum: "$amount" } } }]),
+      // `especesPartenaire` : un règlement en espèces est remis AU PARTENAIRE
+      // (recordTransaction) — VIT AUTO n'encaisse rien pour des tiers. Le
+      // compter dans « Encaissé » gonflait un chiffre d'argent jamais reçu
+      // (constat du 2026-12-08) : il est totalisé à part.
+      Payment.aggregate([{ $group: { _id: { status: "$status", devise: "$devise", especesPartenaire: { $eq: ["$method", "cash"] } }, n: { $sum: 1 }, montant: { $sum: "$amount" } } }]),
     ]);
     // Justificatifs de remboursement : dossier privé, lus par URL signée.
     for (const p of payments) {

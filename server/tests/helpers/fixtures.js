@@ -31,6 +31,14 @@ export async function createUser(overrides = {}) {
     email: `${uniq("user")}@vitauto-fixtures.fr`,
     password: "not-hashed-fixture-password",
     role: "client",
+    // Un partenaire de fixture est JOIGNABLE par défaut (connecté, numéro
+    // renseigné) : depuis le 2026-12-08, les annonces d'un partenaire non
+    // vérifié jamais connecté ou sans téléphone sont masquées du public
+    // (utils/comptesDeTest.js). Les tests qui exercent ce masquage passent
+    // `lastLogin: null` ou `phone: null` explicitement.
+    ...(overrides.role === "partenaire"
+      ? { lastLogin: new Date(), phone: `+2126${String(900000 + counter).padStart(8, "0")}` }
+      : {}),
     ...overrides,
   });
 }

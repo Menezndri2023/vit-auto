@@ -204,7 +204,19 @@ export const FIN_IMMUNITE_QUOTAS = new Date("2027-09-10T00:00:00Z");
 // ⚠️ La date reste une CONSTANTE plutôt qu'une suppression du mécanisme :
 // elle documente la décision, et les tests peuvent encore exercer la période
 // d'immunité en injectant une date antérieure (`{ maintenant: () => … }`).
-export const FIN_IMMUNITE_OUTILS = new Date("2026-09-27T00:00:00Z");
+//
+// 2026-12-08 — décision de l'exploitant (programme de consolidation, étape 2) :
+// les outils sont ROUVERTS à tous les partenaires jusqu'au 31/03/2027 inclus,
+// le temps du pilote. Aucun tarif ne change ; au-delà, le verrou reprend seul.
+//
+// `FIN_IMMUNITE_OUTILS` (variable d'environnement, date ISO) ne sert qu'aux
+// tests : tests/setup.js la pose dans le passé pour que la suite continue
+// d'exercer l'état VERROUILLÉ, celui qui s'appliquera après le pilote.
+const DATE_FIN_IMMUNITE_OUTILS = "2027-03-31T23:59:59Z";
+const finImmuniteOutilsEnv = new Date(process.env.FIN_IMMUNITE_OUTILS || "");
+export const FIN_IMMUNITE_OUTILS = Number.isNaN(finImmuniteOutilsEnv.getTime())
+  ? new Date(DATE_FIN_IMMUNITE_OUTILS)
+  : finImmuniteOutilsEnv;
 
 export const secteursDuPlan      = (plan) => (plan in PLAN_SECTEURS ? PLAN_SECTEURS[plan] : PLAN_SECTEURS.free);
 export const quotaAnnoncesDuPlan = (plan) => (plan in PLAN_QUOTA_ANNONCES ? PLAN_QUOTA_ANNONCES[plan] : PLAN_QUOTA_ANNONCES.free);

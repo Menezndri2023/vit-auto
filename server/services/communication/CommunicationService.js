@@ -12,7 +12,7 @@ import User from "../../models/User.js";
 import { logSend } from "./analytics/CommunicationAnalytics.js";
 import { sendEmail, buildTrackingPixel, buildTrackedUrl, getProviderName } from "./channels/EmailChannel.js";
 import { sendSms }      from "./channels/SmsChannel.js";
-import { sendWhatsApp } from "./channels/WhatsAppChannel.js";
+import { sendWhatsApp, numeroSansIndicatif } from "./channels/WhatsAppChannel.js";
 import { sendPush }     from "./channels/PushChannel.js";
 import { sendInternal, sendInternalBroadcast } from "./channels/InternalChannel.js";
 
@@ -152,9 +152,17 @@ export async function sendViaSms({ to, template, data, message, userId, priority
 // ─────────────────────────────────────────────────────────────────────────────
 // sendViaWhatsApp
 // ─────────────────────────────────────────────────────────────────────────────
-export async function sendViaWhatsApp({ to, template, components, text, language, userId, context = {} }) {
+export async function sendViaWhatsApp({ to, template, components, text, language, userId, pays, context = {} }) {
   try {
-    const result = await sendWhatsApp({ to, template, components, text, language });
+    // Numéro national (« 06… ») : le pays du destinataire donne l'indicatif.
+    // Une seule lecture, et seulement dans ce cas — un numéro « +212… » n'en a
+    // pas besoin.
+    let paysDest = pays;
+    if (!paysDest && userId && numeroSansIndicatif(to)) {
+      const { default: User } = await import("../../models/User.js");
+      paysDest = (await User.findById(userId).select("country").lean().catch(() => null))?.country;
+    }
+    const result = await sendWhatsApp({ to, template, components, text, language, pays: paysDest });
     await logSend({
       userId, to, channel: "whatsapp", template,
       provider: result.provider, messageId: result.messageId,

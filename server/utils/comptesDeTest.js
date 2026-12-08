@@ -13,6 +13,7 @@
 import User from "../models/User.js";
 import { REGEX_EMAIL_DE_TEST } from "../constants/testAccounts.js";
 import { cacheGet, cacheSet } from "./catalogCache.js";
+import { EMAIL_COMPTE_DEMO } from "../services/demo/annoncesDemo.js";
 
 const CLE_CACHE = "comptes-de-test";
 const TTL_MS = 5 * 60 * 1000;
@@ -29,10 +30,50 @@ export async function idsComptesDeTest() {
   return ids;
 }
 
-// Clause à ajouter à un filtre public portant sur un champ « propriétaire ».
-// Renvoie `null` quand il n'y a aucun compte de test — l'appelant évite alors
-// d'ajouter une condition inutile à sa requête.
+// ── Loueurs injoignables (décision de l'exploitant du 2026-12-08) ─────────
+//
+// Un partenaire NON vérifié qui ne s'est jamais connecté, ou qui n'a laissé
+// aucun numéro, ne peut pas répondre à une demande : ses annonces publiques
+// promettaient un service que personne n'assurait. On les MASQUE des surfaces
+// publiques — rien n'est supprimé ni modifié en base, l'administrateur les voit
+// toujours, et elles reviennent d'elles-mêmes (au plus tard à l'expiration du
+// cache) dès que le loueur se connecte ET renseigne son téléphone.
+//
+// Un partenaire vérifié (identité ou dossier validé) n'est jamais masqué par
+// cette règle : sa vérification prouve qu'il a déjà été joint.
+//
+// Le compte de démonstration de VIT AUTO est exclu : il ne se connecte jamais
+// et n'a pas de téléphone par construction, et ses annonces (`demo: true`,
+// jamais réservables) ont déjà leur propre règle d'affichage —
+// services/demo/annoncesDemo.js. Sans cette exclusion, 55 des 61 annonces
+// masquées en production étaient ces démonstrations (mesure du 2026-12-08).
+export const CLAUSE_PARTENAIRE_INJOIGNABLE = {
+  role: "partenaire",
+  isTestAccount: { $ne: true },
+  email: { $ne: EMAIL_COMPTE_DEMO },
+  kycStatus: { $ne: "VERIFIE" },
+  "validationPartenaire.statut": { $ne: "valide" },
+  $or: [{ lastLogin: null }, { phone: null }, { phone: "" }],
+};
+
+const CLE_CACHE_INJOIGNABLES = "partenaires-injoignables";
+
+export async function idsPartenairesInjoignables() {
+  const enCache = cacheGet(CLE_CACHE_INJOIGNABLES);
+  if (enCache) return enCache;
+  const ids = (await User.find(CLAUSE_PARTENAIRE_INJOIGNABLE).limit(0).select("_id").lean()).map((u) => u._id);
+  cacheSet(CLE_CACHE_INJOIGNABLES, ids, TTL_MS);
+  return ids;
+}
+
+// Clause à ajouter à un filtre PUBLIC portant sur un champ « propriétaire » :
+// exclut les comptes de test et les loueurs injoignables. Renvoie `null` quand
+// il n'y a personne à exclure — l'appelant évite alors d'ajouter une condition
+// inutile à sa requête. Les statistiques internes (Direction, suivi
+// commercial) utilisent `idsComptesDeTest` seul : un loueur injoignable reste
+// un partenaire à relancer, pas un compte à ignorer.
 export async function clauseHorsComptesDeTest(champ = "owner") {
-  const ids = await idsComptesDeTest();
+  const [test, injoignables] = await Promise.all([idsComptesDeTest(), idsPartenairesInjoignables()]);
+  const ids = [...test, ...injoignables];
   return ids.length ? { [champ]: { $nin: ids } } : null;
 }

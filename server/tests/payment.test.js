@@ -253,6 +253,20 @@ describe("paymentController.adminListPayments", () => {
     expect(m.res.body.payments.length).toBe(1);
     expect(m.res.body.pages).toBe(2);
   });
+
+  it("ne compte pas dans l'encaissé les espèces remises au partenaire (2026-12-08)", async () => {
+    const { adminListPayments } = await import("../controllers/paymentController.js");
+    const b1 = await createBookingDoc({ reference: "LOC-C" });
+    const b2 = await createBookingDoc({ reference: "LOC-D" });
+    await Payment.create({ booking: b1._id, amount: 100, devise: "MAD", method: "card", status: "completed" });
+    await Payment.create({ booking: b2._id, amount: 700, devise: "MAD", method: "cash", status: "completed" });
+
+    const m = mockReqRes({ query: {} });
+    await adminListPayments(m.req, m.res);
+    const termines = m.res.body.parStatut.filter((x) => x._id.status === "completed");
+    expect(termines.find((x) => !x._id.especesPartenaire).montant).toBe(100);
+    expect(termines.find((x) => x._id.especesPartenaire).montant).toBe(700);
+  });
 });
 
 // Audit du 2026-10-09 : en production, sans compte marchand, le mode simulé

@@ -30,6 +30,7 @@ import { startGouvernanceAdmin } from "./services/gouvernanceAdmin.js";
 import { startCommunicationHealthScheduler } from "./utils/communicationHealthCheck.js";
 import { startAccountHealthScheduler } from "./utils/accountHealthCheck.js";
 import { startInvoiceReminderScheduler } from "./services/finance/relancesFactures.js";
+import { startFacturationMensuelleScheduler } from "./services/finance/facturationMensuelle.js";
 import { startAvailabilityScheduler } from "./services/disponibiliteVehicules.js";
 import { startDemoScheduler } from "./services/demo/annoncesDemo.js";
 import { startControleScheduler } from "./services/controle/controleCommercial.js";
@@ -1733,6 +1734,7 @@ const startServer = async () => {
     // ── Relance automatique des profils/comptes incomplets (tous rôles) ──
     startAccountHealthScheduler();
     startInvoiceReminderScheduler();
+    startFacturationMensuelleScheduler();
     startAvailabilityScheduler();
     startDemoScheduler();
     startControleScheduler();

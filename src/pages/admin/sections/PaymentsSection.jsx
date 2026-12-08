@@ -49,7 +49,9 @@ export function PaymentsSection({ headers }) {
   }, [headers, page, statut]);
   useEffect(() => { charger(); }, [charger]);
 
-  const encaisse = parStatut.filter((x) => x._id?.status === "completed");
+  // Espèces remises au partenaire : jamais reçues par VIT AUTO, totalisées à part.
+  const encaisse = parStatut.filter((x) => x._id?.status === "completed" && !x._id?.especesPartenaire);
+  const especesPartenaire = parStatut.filter((x) => x._id?.status === "completed" && x._id?.especesPartenaire);
 
   return (
     <div style={{ marginBottom: "2.5rem" }}>
@@ -59,6 +61,7 @@ export function PaymentsSection({ headers }) {
           <p style={{ margin: 0, fontSize: ".82rem", color: "#64748b" }}>
             Réservations, devis de service et assurances. Import-export : voir l'onglet Transactions import-export.
             {encaisse.length > 0 && <> Encaissé : {encaisse.map((x) => `${Math.round(x.montant).toLocaleString("fr-FR")} ${x._id.devise}`).join(" · ")}.</>}
+            {especesPartenaire.length > 0 && <> Réglé en espèces aux partenaires (non encaissé par VIT AUTO) : {especesPartenaire.map((x) => `${Math.round(x.montant).toLocaleString("fr-FR")} ${x._id.devise}`).join(" · ")}.</>}
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
