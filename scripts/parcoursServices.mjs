@@ -13,6 +13,7 @@ import { chromium } from "playwright-core";
 import { readdirSync, existsSync } from "fs";
 import { join } from "path";
 import { homedir } from "os";
+import { FIN_IMMUNITE_OUTILS } from "../server/constants/planFeatures.js";
 
 const racine = join(homedir(), "Library", "Caches", "ms-playwright");
 const dossier = readdirSync(racine).filter((x) => x.startsWith("chromium-")).sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))[0];
@@ -450,11 +451,18 @@ async function partenaire(browser) {
   ok("secteurs : un second secteur est refusé à un compte RÉELLEMENT gratuit (PLAN_REQUIS)");
 
   // Le verrou des outils, sur ce même compte gratuit : un outil vendu doit être
-  // refusé, et le refus doit nommer le palier. C'est la règle entrée en
-  // vigueur le 2026-09-27, vérifiée ici de bout en bout et non en test unitaire.
+  // refusé, et le refus doit nommer le palier — règle entrée en vigueur le
+  // 2026-09-27, vérifiée ici de bout en bout. Depuis le 2026-12-08 (décision
+  // de l'exploitant), les outils sont ROUVERTS à tous jusqu'au 31/03/2027 :
+  // le résultat attendu dépend donc de la date (FIN_IMMUNITE_OUTILS).
   const outilFerme = await gratuit("/api/pms/leads", { method: "POST", body: { firstName: "Test", lastName: "Verrou", phone: "+2250700000000" } });
-  if (!(outilFerme.status === 403 && outilFerme.data.code === "PLAN_REQUIS")) throw new Error(`outil verrouillé : attendu 403 PLAN_REQUIS, obtenu ${outilFerme.status} ${JSON.stringify(outilFerme.data).slice(0, 120)}`);
-  ok("outils : un outil d'abonnement est refusé à un compte gratuit, avec le palier nommé");
+  if (new Date() < FIN_IMMUNITE_OUTILS) {
+    if (![200, 201].includes(outilFerme.status)) throw new Error(`outils ouverts jusqu'au ${FIN_IMMUNITE_OUTILS.toISOString().slice(0, 10)} : attendu 201, obtenu ${outilFerme.status} ${JSON.stringify(outilFerme.data).slice(0, 120)}`);
+    ok(`outils : ouverts à un compte gratuit jusqu'au ${FIN_IMMUNITE_OUTILS.toISOString().slice(0, 10)} (décision du 2026-12-08)`);
+  } else {
+    if (!(outilFerme.status === 403 && outilFerme.data.code === "PLAN_REQUIS")) throw new Error(`outil verrouillé : attendu 403 PLAN_REQUIS, obtenu ${outilFerme.status} ${JSON.stringify(outilFerme.data).slice(0, 120)}`);
+    ok("outils : un outil d'abonnement est refusé à un compte gratuit, avec le palier nommé");
+  }
   const { ctx, page } = await contexte(browser, "partenaire", journal);
   await connecter(page, PARTNER);
   // 1. Assistant de publication (7 étapes), annonce de location.
