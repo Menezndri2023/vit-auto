@@ -1,5 +1,5 @@
 import express from "express";
-import { rateLimit } from "express-rate-limit";
+import rateLimit from "../utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import * as r from "../controllers/reviewController.js";
 import * as inv from "../controllers/avisInvitationController.js";
 import { authenticate, optionalAuth, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";

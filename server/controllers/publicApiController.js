@@ -83,7 +83,7 @@ export const apiListVehicles = async (req, res) => {
     res.json({ total, limit: limite, offset: saut, data: vehicules.map(vueVehicule) });
   } catch (err) {
     logger.error("apiListVehicles:", err);
-    res.status(500).json({ error: "erreur_interne", message: err.message });
+    res.status(500).json({ error: "erreur_interne", message: "Erreur interne." });
   }
 };
 
@@ -98,7 +98,7 @@ export const apiGetVehicle = async (req, res) => {
     res.json({ data: vueVehicule(v) });
   } catch (err) {
     logger.error("apiGetVehicle:", err);
-    res.status(500).json({ error: "erreur_interne", message: err.message });
+    res.status(500).json({ error: "erreur_interne", message: "Erreur interne." });
   }
 };
 
@@ -122,7 +122,7 @@ export const apiSetAvailability = async (req, res) => {
     res.json({ data: vueVehicule(v) });
   } catch (err) {
     logger.error("apiSetAvailability:", err);
-    res.status(500).json({ error: "erreur_interne", message: err.message });
+    res.status(500).json({ error: "erreur_interne", message: "Erreur interne." });
   }
 };
 
@@ -146,7 +146,7 @@ export const apiListBookings = async (req, res) => {
     res.json({ total, limit: limite, offset: saut, data: reservations.map(vueReservation) });
   } catch (err) {
     logger.error("apiListBookings:", err);
-    res.status(500).json({ error: "erreur_interne", message: err.message });
+    res.status(500).json({ error: "erreur_interne", message: "Erreur interne." });
   }
 };
 

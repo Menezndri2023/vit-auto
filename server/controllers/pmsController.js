@@ -263,7 +263,8 @@ export async function getPMSOverview(req, res) {
       monthlyLeads,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -294,7 +295,8 @@ export async function getLeads(req, res) {
 
     res.json({ leads, total, pages: Math.ceil(total / limit), page: Number(page) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -326,7 +328,8 @@ export async function getLead(req, res) {
     if (!lead) return res.status(404).json({ message: "Lead introuvable" });
     res.json(lead);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -385,7 +388,8 @@ export async function deleteLead(req, res) {
     if (!lead) return res.status(404).json({ message: "Lead introuvable" });
     res.json({ message: "Lead supprimé" });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -410,7 +414,8 @@ export async function getQuotes(req, res) {
 
     res.json({ quotes, total, pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -500,7 +505,8 @@ export async function getQuote(req, res) {
     if (!quote) return res.status(404).json({ message: "Devis introuvable" });
     res.json(quote);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -549,7 +555,8 @@ export async function sendQuote(req, res) {
 
     res.json(quote);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -570,7 +577,8 @@ export async function getPublicQuote(req, res) {
 
     res.json(quote);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -630,7 +638,8 @@ export async function respondPublicQuote(req, res) {
 
     res.json(quote);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -640,7 +649,8 @@ export async function deleteQuote(req, res) {
     if (!quote) return res.status(404).json({ message: "Devis introuvable" });
     res.json({ message: "Devis supprimé" });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -652,7 +662,8 @@ export async function getMyShowroom(req, res) {
     const showroom = await PartnerShowroom.findOne({ partnerId: req.user._id }).lean();
     res.json(showroom || { partnerId: req.user._id, isPublished: false });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -718,7 +729,8 @@ export async function publishShowroom(req, res) {
     );
     res.json(showroom);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -751,7 +763,8 @@ export async function getPublicShowroom(req, res) {
     const { phone, whatsapp, wechat, email, ...safeShowroom } = showroom;
     res.json({ ...safeShowroom, partnerInfo: partner });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -789,7 +802,8 @@ export async function getPublicShowrooms(req, res) {
 
     res.json({ showrooms, total, pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -856,7 +870,8 @@ export async function getPerformanceScore(req, res) {
       quotesAccepted,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -873,7 +888,8 @@ export async function getAdminPMSStats(req, res) {
     ]);
     res.json({ totalShowrooms, publishedShowrooms, totalLeads, wonLeads, totalQuotes, acceptedQuotes });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -897,7 +913,8 @@ export async function getAdminShowrooms(req, res) {
     ]);
     res.json({ showrooms, total });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }
 
@@ -910,6 +927,7 @@ export async function adminToggleShowroom(req, res) {
     await showroom.save();
     res.json({ isPublished: showroom.isPublished });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }

@@ -1,5 +1,5 @@
 import express from "express";
-import { rateLimit } from "express-rate-limit";
+import rateLimit from "../utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import * as c from "../controllers/salesLeadController.js";
 import { authenticate as authOnly, optionalAuth, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 // Délégation d'équipe : un agent rattaché à un partenaire traite les demandes

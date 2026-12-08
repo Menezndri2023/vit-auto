@@ -22,8 +22,11 @@ describe("VIT-AUTO Logistique — langues", () => {
     }] } } });
     const { container } = renderPage(<Logistique />, { route: "/logistique", path: "/logistique" });
     expect(await screen.findByText("Free matchmaking.")).toBeTruthy();
-    expect(screen.getByText("Quotes received")).toBeTruthy();
-    expect(screen.getByText("Vehicle transport")).toBeTruthy();
+    // « Free matchmaking. » est un texte fixe ; la liste dépend de la réponse
+    // (simulée) de l'API. Sous charge (garde avant push), elle arrivait après
+    // un getByText synchrone : échec intermittent (audit B-09). On l'attend.
+    expect(await screen.findByText("Quotes received", {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText("Vehicle transport", {}, { timeout: 5000 })).toBeTruthy();
     expect(container.textContent).toMatch(/Morocco/);
     expect(container.textContent).not.toMatch(/Mise en relation|Devis reçus|Transport de véhicule|Maroc/);
   });

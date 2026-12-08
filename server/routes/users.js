@@ -2,7 +2,7 @@ import express from "express";
 import { avecDoubleValidation } from "../services/doubleValidation.js";
 import User from "../models/User.js";
 import { monActivation } from "../controllers/directionController.js";
-import { rateLimit } from "express-rate-limit";
+import rateLimit from "../utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import * as u from "../controllers/usersController.js";
 import { authenticate, authorizeAdmin, requireAdminScope, requireGeneralAdmin } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";

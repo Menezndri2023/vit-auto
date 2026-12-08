@@ -7,8 +7,9 @@ import compression from "compression";
 import cors from "cors";
 import dotenv from "dotenv";
 import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
+import rateLimit from "./utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import mongoSanitize from "express-mongo-sanitize";
+import masquerErreursInternes from "./middleware/masquerErreursInternes.js";
 import connectDB from "./config/db.js";
 import logger from "./utils/logger.js";
 import { makeRateLimitStore } from "./utils/rateLimitStore.js";
@@ -174,7 +175,17 @@ const app = express();
 // ceci, express-rate-limit ne peut pas identifier les clients de façon fiable
 // et logge une erreur de validation à chaque requête (tous les clients
 // partageant potentiellement le même compteur de rate-limit derrière le proxy).
-app.set("trust proxy", 1);
+//
+// 08/12/2026 : sur Render, la requête traverse DEUX relais, Cloudflare puis le
+// répartiteur de Render. Avec 1, `req.ip` était l'adresse d'un serveur
+// Cloudflare, différente presque à chaque requête : limiteurs inopérants, verrou
+// de compte par adresse contourné, adresses de signature (LOI, accord, contrats)
+// et journal d'audit faux. Avec 2, `req.ip` est l'adresse qui s'est connectée
+// à Cloudflare, ajoutée par Cloudflare lui-même (non falsifiable). Réglable par
+// TRUST_PROXY_HOPS si l'hébergement change. Voir utils/limiteDebit.js pour le
+// trafic relayé par Vercel.
+const sautsProxy = Number(process.env.TRUST_PROXY_HOPS);
+app.set("trust proxy", process.env.TRUST_PROXY_HOPS && Number.isInteger(sautsProxy) && sautsProxy >= 0 ? sautsProxy : 2);
 
 // ── Healthcheck (avant tout middleware) ───────────────────────────────────
 // Doit répondre avant Helmet/CORS : les sondes Railway (et autres load balancers)
@@ -318,6 +329,9 @@ app.post("/api/comm/webhook/resend", webhookLimiter, express.raw({ type: "applic
 // recompressées côté client mais avec marge) en plus des photos base64 KYC ──
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true, limit: "20mb" }));
+
+// ── Réponses 500 : le détail technique reste dans le journal (audit B-12) ──
+app.use(masquerErreursInternes);
 
 // ── Protection injection NoSQL (MongoDB) ──────────────────────────────────
 // Supprime les opérateurs $... des inputs utilisateur (ex: { "$gt": "" })

@@ -27,7 +27,7 @@ describe("Page ville pour les robots", () => {
 
     const res = await appel("marrakech");
     expect(res.statusCode).toBe(200);
-    const html = res.body.replace(/ | /g, " ");
+    const html = res.body.replace(/\u202f|\u00a0/g, " ");
     expect(html).toMatch(/<h1>Location de voiture à Marrakech<\/h1>/);
     expect(html).toMatch(/3 voitures à louer à Marrakech chez 1 loueur vérifié, à partir de 250 MAD par jour/);
     expect(html).toMatch(/2 annonces sur 3 indiquent une caution, de 3 000 MAD à 5 000 MAD/);

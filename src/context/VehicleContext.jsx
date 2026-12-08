@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useMemo, useState, useCallback } 
 import { useAuth } from "./AuthContext";
 import { useCurrency } from "./CurrencyContext";
 import { avecStatutAffiche } from "../utils/contestation";
-import { vehicles as initialVehicles } from "../data/vehicles";
 
 // Convertit une commande MongoDB (backend) en format plat utilisé par les dashboards
 const normalizeBackendBooking = (brut) => {
@@ -193,6 +192,10 @@ export const VehicleProvider = ({ children }) => {
   // centaines de ms à plusieurs secondes selon la connexion Mongo), ce qui
   // ressemblait à un bug plutôt qu'à un chargement. La fixture ne sert plus
   // que de repli si le chargement réel échoue (voir loadVehicles ci-dessous).
+  // 08/12/2026 (audit B-08) : la fixture est SUPPRIMÉE. Ses véhicules inventés
+  // portaient de faux avis (« 4,9 — 124 avis ») et des prix fantaisistes : en
+  // panne d'API sans cache, un visiteur les voyait comme de vraies annonces.
+  // Repli désormais : le cache local de la dernière visite, sinon rien.
   const [vehicles, setVehicles] = useState([]);
   const [partnerVehicles, setPartnerVehicles] = useState([]);
   const [partnerBookings, setPartnerBookings] = useState([]); // Commandes reçues (partenaire) — depuis backend
@@ -243,9 +246,9 @@ export const VehicleProvider = ({ children }) => {
       setVehicles(normalized);
       ecrireCache(normalized);
     } catch {
-      // Repli sur le cache local puis sur la fixture démo, uniquement si rien
+      // Repli sur le cache local (jamais de véhicule fictif), uniquement si rien
       // n'est déjà affiché — jamais écraser un catalogue réel.
-      setVehicles((prev) => (prev.length === 0 ? (lireCache()?.liste || initialVehicles) : prev));
+      setVehicles((prev) => (prev.length === 0 ? (lireCache()?.liste || []) : prev));
     } finally {
       setVehiclesLoading(false);
     }
