@@ -12,11 +12,11 @@ import { noteRedisError } from "../connection.js";
 // Exportée pour être réutilisable en fallback synchrone (queue/index.js) quand
 // Redis/BullMQ est indisponible.
 export async function processWhatsAppJob(job) {
-  const { to, template, components, text, language, userId, data } = job.data;
+  const { to, template, components, text, language, userId, pays, data } = job.data;
   logger.debug("[WAWorker] Traitement", { template, to, jobId: job.id });
 
   const { sendViaWhatsApp } = await import("../../services/communication/CommunicationService.js");
-  return sendViaWhatsApp({ to, template, components, text, language, userId, context: { jobId: job.id, data } });
+  return sendViaWhatsApp({ to, template, components, text, language, userId, pays, context: { jobId: job.id, data } });
 }
 
 export function startWhatsAppWorker(connection) {

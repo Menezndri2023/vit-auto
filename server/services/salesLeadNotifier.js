@@ -54,6 +54,45 @@ export async function notifyPartner(lead, { titre, message, whatsapp = null }) {
   }
 }
 
+// ── WhatsApp client : modèle approuvé « suivi_demande_client » ─────────────
+// Le texte libre était refusé par Meta hors de la fenêtre de 24 h ouverte par
+// le client — c'est-à-dire presque toujours (décision de l'exploitant du
+// 2026-12-08 : passer par un modèle). Modèle à créer dans Meta :
+//   nom : suivi_demande_client — Utilitaire — French — variables numériques
+//   corps : « Bonjour {{1}}, {{2}} Référence : {{3}} … »
+//   bouton URL dynamique « Voir ma demande » : https://vit-auto.com/{{1}}
+// Meta refuse les retours à la ligne et les longues suites d'espaces dans une
+// variable : le texte est remis sur une ligne.
+const enUneLigne = (t, max) => String(t || "")
+  .replace(/^VIT AUTO\s*[—-]\s*/i, "")
+  .replace(/\s*\n+\s*/g, " · ")
+  .replace(/\s{2,}/g, " ")
+  .replace(/[\s:·]+$/, "")
+  .trim()
+  .slice(0, max) || "—";
+
+export function messageSuiviClient(lead, texte, to) {
+  return {
+    to,
+    template: "suivi_demande_client",
+    language: "fr",
+    pays:     lead.client?.country || null,
+    userId:   lead.client?.userId ? String(lead.client.userId) : undefined,
+    components: [
+      {
+        type: "body",
+        parameters: [
+          { type: "text", text: enUneLigne(lead.client?.firstName, 60) },
+          { type: "text", text: enUneLigne(texte, 600) },
+          { type: "text", text: enUneLigne(lead.reference, 60) },
+        ],
+      },
+      // Suffixe du bouton URL : le chemin de suivi, sans la barre initiale.
+      { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: clientLeadPath(lead).replace(/^\//, "") }] },
+    ],
+  };
+}
+
 export async function notifyClient(lead, { titre, message, sms = null, whatsapp = null }) {
   const lien = clientLeadPath(lead);
   const link = `${appUrl()}${lien}`;
@@ -79,7 +118,7 @@ export async function notifyClient(lead, { titre, message, sms = null, whatsapp 
   const wa    = lead.client?.whatsapp || phone;
   try {
     if (whatsapp && wa) {
-      await enqueue(QUEUE_NAMES.WHATSAPP, "sales_lead_client_wa", { to: wa, text: `${whatsapp}\n${link}` });
+      await enqueue(QUEUE_NAMES.WHATSAPP, "sales_lead_client_wa", messageSuiviClient(lead, whatsapp, wa));
     }
     if (sms && phone) {
       await enqueue(QUEUE_NAMES.SMS, "sales_lead_client_sms", { type: "generic", to: phone, data: { message: `${sms} ${link}` } });
