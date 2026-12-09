@@ -816,9 +816,8 @@ bookingSchema.index({ driver: 1, status: 1, "chauffeur.date": 1, "chauffeur.date
 bookingSchema.index({ vehicle: 1, status: 1, "essai.preferredDate": 1, "essai.dateFin": 1 });
 bookingSchema.index({ activity: 1, status: 1, "activite.date": 1, "activite.dateFin": 1 });
 
-bookingSchema.pre("save", function (next) {
+bookingSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 const Booking = mongoose.models.Booking || mongoose.model("Booking", bookingSchema);

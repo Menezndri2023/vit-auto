@@ -383,9 +383,8 @@ ieTransactionSchema.index({ partner: 1, createdAt: -1 });
 ieTransactionSchema.index({ status: 1 });
 ieTransactionSchema.index({ "assignment.assignedTo": 1 });
 
-ieTransactionSchema.pre("save", function (next) {
+ieTransactionSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 // Chaque changement de statut fait avancer le dossier d'import du client

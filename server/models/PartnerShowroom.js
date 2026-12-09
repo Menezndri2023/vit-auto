@@ -126,7 +126,7 @@ const partnerShowroomSchema = new mongoose.Schema({
 partnerShowroomSchema.index({ isPublished: 1 });
 partnerShowroomSchema.index({ "trustScore.overall": -1 });
 
-partnerShowroomSchema.pre("save", function (next) {
+partnerShowroomSchema.pre("save", function () {
   this.updatedAt = new Date();
   // Auto-slug depuis companyName si absent
   if (!this.slug && this.companyName) {
@@ -135,7 +135,6 @@ partnerShowroomSchema.pre("save", function (next) {
       .replace(/[^a-z0-9à-ü]+/gi, "-")
       .replace(/^-|-$/g, "");
   }
-  next();
 });
 
 const PartnerShowroom =

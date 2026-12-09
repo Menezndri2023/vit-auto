@@ -77,15 +77,15 @@ export const hashContenu = (contenu) =>
   crypto.createHash("sha256").update(JSON.stringify(canonique(contenu))).digest("hex");
 
 // Le hash est calculé ici, jamais fourni par l'appelant.
-conditionsSchema.pre("validate", function (next) {
+conditionsSchema.pre("validate", function () {
   if (this.isNew) this.hash = hashContenu(this.contenu);
-  next();
 });
 
-const refuser = (next) => next(new Error("Conditions de libération immuables : créez une nouvelle version."));
-conditionsSchema.pre("save", function (next) { return this.isNew ? next() : refuser(next); });
+// Mongoose 9 : plus de rappel `next` dans les hooks — une erreur levée bloque l'opération.
+const refuser = () => { throw new Error("Conditions de libération immuables : créez une nouvelle version."); };
+conditionsSchema.pre("save", function () { if (!this.isNew) refuser(); });
 for (const op of ["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "findOneAndReplace"]) {
-  conditionsSchema.pre(op, function (next) { refuser(next); });
+  conditionsSchema.pre(op, function () { refuser(); });
 }
 
 // Le contenu stocké correspond-il toujours à son hash ?

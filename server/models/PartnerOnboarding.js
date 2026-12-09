@@ -303,7 +303,7 @@ const partnerOnboardingSchema = new mongoose.Schema({
 // Utilise le dernier numéro existant pour l'année courante (tri lexicographique
 // sur le suffix zéro-padé), plus robuste qu'un countDocuments() non-atomique.
 // L'unicité est de toute façon garantie par l'index unique sur referenceNumber.
-partnerOnboardingSchema.pre("save", async function (next) {
+partnerOnboardingSchema.pre("save", async function () {
   if (!this.referenceNumber) {
     const year = new Date().getFullYear();
     const prefix = `VA-FP-${year}-`;
@@ -320,7 +320,6 @@ partnerOnboardingSchema.pre("save", async function (next) {
     this.referenceNumber = `${prefix}${String(seq).padStart(3, "0")}`;
   }
   this.updatedAt = new Date();
-  next();
 });
 
 // ── Calcul % de complétion (virtual) ─────────────────────────────────────────

@@ -118,9 +118,8 @@ subscriptionSchema.virtual("isPlanActive").get(function () {
 
 subscriptionSchema.set("toJSON", { virtuals: true });
 
-subscriptionSchema.pre("save", function (next) {
+subscriptionSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 const Subscription = mongoose.models.Subscription || mongoose.model("Subscription", subscriptionSchema);

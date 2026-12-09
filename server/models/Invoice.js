@@ -81,9 +81,8 @@ const invoiceSchema = new mongoose.Schema({
 invoiceSchema.index({ partner: 1, businessId: 1, year: 1, month: 1 }, { unique: true });
 invoiceSchema.index({ status: 1 });
 
-invoiceSchema.pre("save", function (next) {
+invoiceSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 const Invoice = mongoose.models.Invoice || mongoose.model("Invoice", invoiceSchema);

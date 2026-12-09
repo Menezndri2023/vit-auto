@@ -70,12 +70,11 @@ const supportTicketSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now },
 });
 
-supportTicketSchema.pre("save", function (next) {
+supportTicketSchema.pre("save", function () {
   this.updatedAt = new Date();
   if (this.messages.length > 0) {
     this.lastReplyAt = this.messages[this.messages.length - 1].createdAt;
   }
-  next();
 });
 
 supportTicketSchema.index({ userId: 1, status: 1 });

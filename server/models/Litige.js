@@ -109,9 +109,8 @@ litigeSchema.index(
   { unique: true, partialFilterExpression: { ouvert: true }, name: "un_litige_ouvert_par_transaction" },
 );
 
-litigeSchema.pre("validate", function (next) {
+litigeSchema.pre("validate", function () {
   this.ouvert = ETATS_LITIGE_OUVERTS.includes(this.etat);
-  next();
 });
 
 const Litige = mongoose.models.Litige || mongoose.model("Litige", litigeSchema);

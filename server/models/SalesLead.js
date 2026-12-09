@@ -217,10 +217,9 @@ salesLeadSchema.index({ status: 1, "appointment.endAt": 1 });
 salesLeadSchema.index({ "client.phone": 1, vehicle: 1 });
 salesLeadSchema.index({ createdAt: -1 });
 
-salesLeadSchema.pre("save", function (next) {
+salesLeadSchema.pre("save", function () {
   this.updatedAt = new Date();
   if (!this.clientAccessToken) this.clientAccessToken = crypto.randomBytes(24).toString("hex");
-  next();
 });
 
 const SalesLead = mongoose.models.SalesLead || mongoose.model("SalesLead", salesLeadSchema);

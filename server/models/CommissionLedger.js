@@ -47,9 +47,8 @@ const commissionLedgerSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now },
 });
 
-commissionLedgerSchema.pre("save", function (next) {
+commissionLedgerSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 commissionLedgerSchema.index({ partnerId: 1, status: 1, createdAt: -1 });

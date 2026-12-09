@@ -69,9 +69,8 @@ const importerPartnerProfileSchema = new mongoose.Schema({
 importerPartnerProfileSchema.index({ status: 1 });
 // userId: unique:true dans le schéma crée déjà l'index — pas de doublon
 
-importerPartnerProfileSchema.pre("save", function (next) {
+importerPartnerProfileSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 const ImporterPartnerProfile =

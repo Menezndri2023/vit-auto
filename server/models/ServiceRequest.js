@@ -58,9 +58,8 @@ const serviceRequestSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now },
 });
 
-serviceRequestSchema.pre("save", function (next) {
+serviceRequestSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 serviceRequestSchema.index({ status: 1 });

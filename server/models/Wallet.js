@@ -24,9 +24,8 @@ const walletSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now },
 });
 
-walletSchema.pre("save", function (next) {
+walletSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 walletSchema.index({ userId: 1 }, { sparse: true });

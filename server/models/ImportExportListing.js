@@ -189,9 +189,8 @@ importExportListingSchema.index({ sourceCountry: 1 });
 // availableIn est un tableau (multikey), indexé séparément pour couvrir ce cas.
 importExportListingSchema.index({ availableIn: 1 });
 
-importExportListingSchema.pre("save", function (next) {
+importExportListingSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 // Le cache catalogue (utils/catalogCache.js, 30 s, par processus) n'était

@@ -44,3 +44,14 @@ export function plafondRequetes(schema) {
 }
 
 mongoose.plugin(plafondRequetes);
+
+// ── Mises à jour « en pipeline » (Mongoose 9, 2026-12-09) ──────────────────
+// Mongoose 9 refuse par défaut un tableau comme mise à jour
+// (`updateOne(filtre, [{ $set: … }])`). Le code en dépend là où le nouveau
+// solde se calcule à partir de l'ancien, en une seule écriture atomique :
+// points de fidélité plafonnés, bonus de parrainage, stock décrémenté sans
+// passer sous zéro, migration des factures. Sans cette option, ces écritures
+// étaient rejetées et, en arrière-plan, l'erreur passait inaperçue (points
+// jamais crédités). Même fichier que le plafond : premier import de server.js
+// et de tests/setup.js.
+mongoose.set("updatePipeline", true);

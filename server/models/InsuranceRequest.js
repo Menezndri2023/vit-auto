@@ -47,9 +47,8 @@ const insuranceRequestSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now },
 });
 
-insuranceRequestSchema.pre("save", function (next) {
+insuranceRequestSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 insuranceRequestSchema.index({ status: 1 });

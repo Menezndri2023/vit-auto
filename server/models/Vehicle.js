@@ -444,7 +444,7 @@ vehicleSchema.index({ location: "2dsphere" });
 // Mettre à jour updatedAt automatiquement + synchroniser le point GeoJSON
 // (coordonnees.lat/lng → location.coordinates) pour permettre les requêtes
 // $geoNear/2dsphere sans dupliquer la saisie côté formulaire annonce.
-vehicleSchema.pre("save", function (next) {
+vehicleSchema.pre("save", function () {
   this.updatedAt = new Date();
   const lat = this.coordonnees?.lat;
   const lng = this.coordonnees?.lng;
@@ -453,7 +453,6 @@ vehicleSchema.pre("save", function (next) {
   } else {
     this.location = undefined;
   }
-  next();
 });
 
 // Le cache catalogue (utils/catalogCache.js, 30 s, par processus) n'était

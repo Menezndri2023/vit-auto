@@ -91,9 +91,8 @@ const driverEmploymentSchema = new mongoose.Schema({
 driverEmploymentSchema.index({ driver: 1, status: 1 });
 driverEmploymentSchema.index({ employer: 1, createdAt: -1 });
 
-driverEmploymentSchema.pre("save", function (next) {
+driverEmploymentSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 const DriverEmployment =

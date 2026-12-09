@@ -151,7 +151,7 @@ sparePartSchema.index({ reference: 1 });
 sparePartSchema.index({ "compatibility.marque": 1, "compatibility.modele": 1 });
 sparePartSchema.index({ location: "2dsphere" });
 
-sparePartSchema.pre("save", function (next) {
+sparePartSchema.pre("save", function () {
   this.updatedAt = new Date();
   const lat = this.coordonnees?.lat;
   const lng = this.coordonnees?.lng;
@@ -162,7 +162,6 @@ sparePartSchema.pre("save", function (next) {
     // sans coordonnées est un GeoJSON invalide pour l'index 2dsphere.
     this.location = undefined;
   }
-  next();
 });
 
 // Même règle que Vehicle/Activity/Driver (2026-09-15) : le cache catalogue

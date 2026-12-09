@@ -191,12 +191,11 @@ paymentSchema.index(
 );
 
 // Exactement une cible (booking XOR serviceRequest XOR insuranceRequest).
-paymentSchema.pre("validate", function (next) {
+paymentSchema.pre("validate", function () {
   const targets = [this.booking, this.serviceRequest, this.insuranceRequest].filter(Boolean);
   if (targets.length !== 1) {
-    return next(new Error("Un paiement doit référencer exactement une cible (booking, serviceRequest ou insuranceRequest)."));
+    throw new Error("Un paiement doit référencer exactement une cible (booking, serviceRequest ou insuranceRequest).");
   }
-  next();
 });
 
 const Payment = mongoose.models.Payment || mongoose.model("Payment", paymentSchema);

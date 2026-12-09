@@ -147,15 +147,13 @@ function computeTrustLevel(score) {
   return "non_verifie";
 }
 
-partnerVerificationSchema.pre("save", function (next) {
+partnerVerificationSchema.pre("save", function () {
   this.updatedAt  = new Date();
   this.trustScore = computeTrustScore(this.criteria);
   this.trustLevel = computeTrustLevel(this.trustScore);
 
   // Statut automatique
   if (this.trustScore === 100 && this.status === "en_cours") this.status = "verifie";
-
-  next();
 });
 
 partnerVerificationSchema.index({ status: 1 });

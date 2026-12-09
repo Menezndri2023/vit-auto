@@ -28,10 +28,11 @@ const acceptationSchema = new mongoose.Schema({
 acceptationSchema.index({ conditions: 1, partie: 1 }, { unique: true });
 acceptationSchema.index({ "transaction.type": 1, "transaction.id": 1, version: 1 });
 
-const refuser = (next) => next(new Error("Acceptation immuable."));
-acceptationSchema.pre("save", function (next) { return this.isNew ? next() : refuser(next); });
+// Mongoose 9 : plus de rappel `next` dans les hooks — une erreur levée bloque l'opération.
+const refuser = () => { throw new Error("Acceptation immuable."); };
+acceptationSchema.pre("save", function () { if (!this.isNew) refuser(); });
 for (const op of ["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "findOneAndReplace"]) {
-  acceptationSchema.pre(op, function (next) { refuser(next); });
+  acceptationSchema.pre(op, function () { refuser(); });
 }
 
 const AcceptationConditions = mongoose.models.AcceptationConditions || mongoose.model("AcceptationConditions", acceptationSchema);

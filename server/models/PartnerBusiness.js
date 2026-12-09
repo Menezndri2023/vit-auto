@@ -142,9 +142,8 @@ const partnerBusinessSchema = new mongoose.Schema({
 
 partnerBusinessSchema.index({ owner: 1, createdAt: 1 });
 
-partnerBusinessSchema.pre("save", function (next) {
+partnerBusinessSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 const PartnerBusiness =

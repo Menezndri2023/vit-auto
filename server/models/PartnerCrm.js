@@ -109,7 +109,7 @@ const partnerCrmSchema = new mongoose.Schema({
 
 // Même pattern que PartnerOnboarding.js : dernier numéro de l'année courante
 // plutôt qu'un countDocuments() non-atomique, unicité garantie par l'index.
-partnerCrmSchema.pre("save", async function (next) {
+partnerCrmSchema.pre("save", async function () {
   if (!this.referenceNumber) {
     const year = new Date().getFullYear();
     const prefix = `VA-CRM-${year}-`;
@@ -126,7 +126,6 @@ partnerCrmSchema.pre("save", async function (next) {
     this.referenceNumber = `${prefix}${String(seq).padStart(3, "0")}`;
   }
   this.updatedAt = new Date();
-  next();
 });
 
 partnerCrmSchema.index({ pays: 1, statut: 1 });

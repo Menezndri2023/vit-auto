@@ -126,13 +126,12 @@ const contractSchema = new mongoose.Schema({
 });
 
 // Génération automatique du numéro de contrat
-contractSchema.pre("save", async function (next) {
+contractSchema.pre("save", async function () {
   if (!this.contractNumber) {
     const count = await mongoose.model("Contract").countDocuments();
     const year = new Date().getFullYear();
     this.contractNumber = `VIT-${year}-${String(count + 1).padStart(5, "0")}`;
   }
-  next();
 });
 
 const Contract = mongoose.models.Contract || mongoose.model("Contract", contractSchema);

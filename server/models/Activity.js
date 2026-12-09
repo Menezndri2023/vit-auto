@@ -177,7 +177,7 @@ activitySchema.index({ country: 1 });
 activitySchema.index({ status: 1, available: 1, country: 1, createdAt: -1 });
 activitySchema.index({ location: "2dsphere" });
 
-activitySchema.pre("save", function (next) {
+activitySchema.pre("save", function () {
   this.updatedAt = new Date();
   const lat = this.coordonnees?.lat;
   const lng = this.coordonnees?.lng;
@@ -189,7 +189,6 @@ activitySchema.pre("save", function (next) {
     // 2dsphere, l'insertion échoue (voir Vehicle.js, même correctif).
     this.location = undefined;
   }
-  next();
 });
 
 // Le cache catalogue (utils/catalogCache.js, 30 s, par processus) n'était

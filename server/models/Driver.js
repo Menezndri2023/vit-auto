@@ -248,9 +248,8 @@ driverSchema.index({ country: 1 });
 // trié par récence) — même logique que Vehicle.
 driverSchema.index({ status: 1, country: 1, createdAt: -1 });
 
-driverSchema.pre("save", function (next) {
+driverSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 // Le cache catalogue (utils/catalogCache.js, 30 s, par processus) n'était

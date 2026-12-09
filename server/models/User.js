@@ -605,13 +605,12 @@ const userSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
-userSchema.pre("save", function (next) {
+userSchema.pre("save", function () {
   if (!this.referralCode) this.referralCode = this._id.toString().slice(-8).toUpperCase();
   // Un compte administrateur est vérifié d'office (décision de l'exploitant,
   // 2026-10-09) : aucun document tiers à fournir, donc aucun message de
   // vérification (identité, e-mail) ne doit lui être montré.
   if (this.role === "admin") this.set(ADMIN_VERIFIE);
-  next();
 });
 
 userSchema.index({ role: 1 });
@@ -669,18 +668,17 @@ export const ADMIN_VERIFIE = { emailVerified: true, kycStatus: "VERIFIE", docume
 // téléphone, voir son identité vérifiée, devenir fondateur ou changer de
 // métier peut rendre le partenaire « validé » (services/validationPartenaire.js).
 const CHAMPS_VALIDATION = ["emailVerified", "phoneVerified", "kycStatus", "identity.status", "isFounder", "entityType", "partnerActivity", "partnerActivities", "driverLicenseOcr.frontImage"];
-userSchema.pre("save", function (next) {
+userSchema.pre("save", function () {
   this.$locals.revaliderPartenaire = this.role === "partenaire" && !this.isNew && CHAMPS_VALIDATION.some((c) => this.isModified(c));
-  next();
 });
 userSchema.post("save", function (doc) {
   if (!doc.$locals?.revaliderPartenaire) return;
   import("../services/validationPartenaire.js").then((m) => m.reevaluerPartenaire(doc._id)).catch(() => {});
 });
 
-userSchema.pre("validate", function (next) {
+userSchema.pre("validate", function () {
   if (!this.email && !this.phone) {
-    return next(new Error("Un compte doit avoir au moins un email ou un numéro de téléphone."));
+    throw new Error("Un compte doit avoir au moins un email ou un numéro de téléphone.");
   }
   // L'ORDRE DE CES DEUX BLOCS COMPTE, et il était inversé.
   //
@@ -705,7 +703,6 @@ userSchema.pre("validate", function (next) {
   if (!this.partnerCategory && this.sellerType) {
     this.partnerCategory = this.sellerType;
   }
-  next();
 });
 
 // ── Filtre de sérialisation ────────────────────────────────────────────────

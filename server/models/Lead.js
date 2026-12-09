@@ -131,9 +131,8 @@ leadSchema.index({ partnerId: 1, createdAt: -1 });
 leadSchema.index({ partnerId: 1, businessId: 1 });
 leadSchema.index({ "buyer.email": 1 });
 
-leadSchema.pre("save", function (next) {
+leadSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 const Lead = mongoose.models.Lead || mongoose.model("Lead", leadSchema);

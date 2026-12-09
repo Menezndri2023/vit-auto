@@ -178,9 +178,8 @@ const partnerCertificationSchema = new mongoose.Schema({
 partnerCertificationSchema.index({ overallStatus: 1 });
 partnerCertificationSchema.index({ certificationBadge: 1 });
 
-partnerCertificationSchema.pre("save", function (next) {
+partnerCertificationSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 

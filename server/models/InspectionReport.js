@@ -83,16 +83,14 @@ inspectionReportSchema.index({ partner: 1 });
 inspectionReportSchema.index({ listing: 1 }, { unique: true, partialFilterExpression: { listing: { $type: "objectId" } } });
 inspectionReportSchema.index({ vehicle: 1 }, { unique: true, partialFilterExpression: { vehicle: { $type: "objectId" } } });
 
-inspectionReportSchema.pre("validate", function (next) {
+inspectionReportSchema.pre("validate", function () {
   if (!this.listing === !this.vehicle) { // les deux vides OU les deux renseignés
-    return next(new Error("Un rapport d'inspection doit porter sur exactement une cible (listing OU vehicle)."));
+    throw new Error("Un rapport d'inspection doit porter sur exactement une cible (listing OU vehicle).");
   }
-  next();
 });
 
-inspectionReportSchema.pre("save", function (next) {
+inspectionReportSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 const InspectionReport =

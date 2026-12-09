@@ -130,7 +130,7 @@ quoteSchema.index({ partnerId: 1, businessId: 1 });
 // quoteNumber explicite (le cas normal — jamais fourni par le client ni le
 // controller, voir pmsController.createQuote) échouait systématiquement
 // avec "quoteNumber: Path `quoteNumber` is required."
-quoteSchema.pre("validate", function (next) {
+quoteSchema.pre("validate", function () {
   this.updatedAt = new Date();
   if (!this.quoteNumber) {
     const y = new Date().getFullYear().toString().slice(-2);
@@ -147,7 +147,6 @@ quoteSchema.pre("validate", function (next) {
     d.setDate(d.getDate() + this.validityDays);
     this.validUntil = d;
   }
-  next();
 });
 
 const Quote = mongoose.models.Quote || mongoose.model("Quote", quoteSchema);
