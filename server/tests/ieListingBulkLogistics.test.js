@@ -86,3 +86,34 @@ describe("Saisie groupée de l'Incoterm des annonces export", () => {
     expect(apres.incotermPricing).toEqual([{ incoterm: "CIF", price: 23000 }]);
   });
 });
+
+// Ports nommés par l'Incoterm (2026-12-09) : « FOB Shanghai », « CIF Casablanca ».
+describe("Ports de départ et d'arrivée des annonces export", () => {
+  it("la saisie groupée enregistre les ports, sans effacer un port déjà saisi quand le champ est vide", async () => {
+    const { user: ex, annonce } = await exportateur();
+    const a = await annonce();
+    const b = await annonce({ portDepart: "Tianjin" });
+    await appliquer(ex, { incoterm: "CIF", portsArrivee: "Casablanca, Abidjan , casablanca,  Dakar" });
+    const apresA = await ImportExportListing.findById(a._id).lean();
+    expect(apresA.portsArrivee).toEqual(["Casablanca", "Abidjan", "Dakar"]);
+    expect(apresA.portDepart).toBeFalsy();
+    expect((await ImportExportListing.findById(b._id).lean()).portDepart).toBe("Tianjin");
+
+    await appliquer(ex, { incoterm: "FOB", portDepart: "  Shanghai ", seulementSansIncoterm: false });
+    expect((await ImportExportListing.findById(b._id).lean())).toMatchObject({ incoterm: "FOB", portDepart: "Shanghai" });
+  });
+
+  it("l'édition d'une annonce enregistre les ports, et un champ absent garde l'existant", async () => {
+    const { updateListing } = await import("../controllers/importExportController.js");
+    const { user: ex, annonce } = await exportateur();
+    const l = await annonce({ portDepart: "Ningbo", portsArrivee: ["Casablanca"] });
+    const maj = async (body) => {
+      const { req, res } = mockReqRes({ user: ex, params: { id: String(l._id) }, body });
+      await updateListing(req, res);
+      expect(res.statusCode).toBe(200);
+      return ImportExportListing.findById(l._id).lean();
+    };
+    expect(await maj({ description: "Très bon état, carnet complet." })).toMatchObject({ portDepart: "Ningbo", portsArrivee: ["Casablanca"] });
+    expect(await maj({ portDepart: "Shanghai", portsArrivee: ["Casablanca", "Tanger Med"] })).toMatchObject({ portDepart: "Shanghai", portsArrivee: ["Casablanca", "Tanger Med"] });
+  });
+});

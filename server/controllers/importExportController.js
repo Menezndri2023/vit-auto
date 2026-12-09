@@ -642,6 +642,16 @@ function sanitizeIncotermPricing(entrees, shippingType, incotermParDefaut) {
   }, []);
 }
 
+// Ports nommés par l'Incoterm (2026-12-09) : texte court, liste dédoublonnée
+// et bornée — `undefined` quand le champ est absent du corps (garder l'existant).
+const nettoyerPort = (v) => (typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, 80) : null);
+function nettoyerPorts(liste) {
+  if (liste === undefined) return undefined;
+  const brut = Array.isArray(liste) ? liste : String(liste || "").split(",");
+  const vus = new Set();
+  return brut.map(nettoyerPort).filter((p) => p && !vus.has(p.toLowerCase()) && vus.add(p.toLowerCase())).slice(0, 10);
+}
+
 export const createListing = async (req, res) => {
   try {
     if (!req.user.isFounder) {
@@ -718,7 +728,7 @@ export const createListing = async (req, res) => {
       photos, mainPhoto,
       vin, vehicleHistory, estimatedShippingCost, shippingCostCurrency,
       estimatedDelay, shippingType, exportDocumentsAvailable, videoUrl,
-      acceptedPaymentMethods, incoterm, incotermPricing,
+      acceptedPaymentMethods, incoterm, incotermPricing, portDepart, portsArrivee,
     } = req.body;
 
     const refusIncoterms = await incotermsRefuses(req.user, incotermPricing);
@@ -797,6 +807,8 @@ export const createListing = async (req, res) => {
       // afficherait « enregistré » et les variantes n'existeraient pas. C'est
       // le motif exact qui avait laissé Vehicle.featured mort pendant des mois.
       incotermPricing: sanitizeIncotermPricing(incotermPricing, shippingType, incoterm),
+      portDepart: nettoyerPort(portDepart),
+      portsArrivee: nettoyerPorts(portsArrivee) || [],
       status: "pending",
     });
 
@@ -853,7 +865,7 @@ export const updateListing = async (req, res) => {
       photos, mainPhoto,
       vin, vehicleHistory, estimatedShippingCost, shippingCostCurrency,
       estimatedDelay, shippingType, exportDocumentsAvailable, videoUrl,
-      acceptedPaymentMethods, incoterm, incotermPricing, businessId,
+      acceptedPaymentMethods, incoterm, incotermPricing, businessId, portDepart, portsArrivee,
     } = req.body;
 
     const refusIncoterms = await incotermsRefuses(req.user, incotermPricing);
@@ -934,6 +946,8 @@ export const updateListing = async (req, res) => {
         ? listing.incotermPricing
         : sanitizeIncotermPricing(incotermPricing, effectiveShippingType, effectiveIncoterm),
       incoterm: effectiveIncoterm || null,
+      portDepart: portDepart !== undefined ? nettoyerPort(portDepart) : listing.portDepart,
+      portsArrivee: nettoyerPorts(portsArrivee) ?? listing.portsArrivee,
       business: business !== undefined ? (business?._id || null) : listing.business,
       // Une édition partenaire repasse l'annonce en modération (pas de
       // scoring automatique côté IE, contrairement aux véhicules) ; une
@@ -965,7 +979,7 @@ export const updateListing = async (req, res) => {
 const TRANSPORTS = ["maritime", "terrestre", "aerien", "multiple"];
 export const updateListingsLogisticsBulk = async (req, res) => {
   try {
-    const { incoterm, shippingType, estimatedShippingCost, shippingCostCurrency, estimatedDelay } = req.body || {};
+    const { incoterm, shippingType, estimatedShippingCost, shippingCostCurrency, estimatedDelay, portDepart, portsArrivee } = req.body || {};
     const seulementSansIncoterm = req.body?.seulementSansIncoterm !== false;
     const code = String(incoterm || "").toUpperCase();
     if (!getIncoterm(code)) return res.status(400).json({ message: "Choisissez un Incoterm valide." });
@@ -997,6 +1011,11 @@ export const updateListingsLogisticsBulk = async (req, res) => {
     if (transport) set.shippingType = transport;
     if (fret !== undefined) { set.estimatedShippingCost = fret; set.shippingCostCurrency = shippingCostCurrency; }
     if (typeof estimatedDelay === "string" && estimatedDelay.trim()) set.estimatedDelay = estimatedDelay.trim().slice(0, 60);
+    // Ports : seulement s'ils sont renseignés — un champ vide ne doit pas
+    // effacer le port déjà saisi annonce par annonce.
+    if (nettoyerPort(portDepart)) set.portDepart = nettoyerPort(portDepart);
+    const ports = nettoyerPorts(portsArrivee);
+    if (ports?.length) set.portsArrivee = ports;
 
     const visees = await ImportExportListing.countDocuments(base);
     // La règle par défaut n'a pas à figurer aussi parmi les variantes de prix.

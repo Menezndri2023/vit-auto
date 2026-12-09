@@ -7,7 +7,16 @@ import { getCountryFlag } from "../data/autocomplete";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import ReportButton from "../components/ReportButton/ReportButton";
 import PriceTag from "../components/PriceTag/PriceTag";
-import { INCOTERM_STAGES, getIncoterm } from "../constants/incoterms";
+import { INCOTERM_STAGES, getIncoterm, lieuNommeIncoterm } from "../constants/incoterms";
+
+// Lieu nommé affiché avec l'Incoterm (2026-12-09) : « FOB Shanghai » (port de
+// départ) ou « CIF Casablanca » (port d'arrivée, s'il n'y en a qu'un).
+const lieuIncoterm = (l) => {
+  const lieu = lieuNommeIncoterm(l?.incoterm);
+  if (lieu === "depart") return l.portDepart || "";
+  if (lieu === "arrivee") return l.portsArrivee?.length === 1 ? l.portsArrivee[0] : "";
+  return "";
+};
 import styles from "./IEListingDetail.module.css";
 
 const fmtDate = (d) =>
@@ -685,7 +694,7 @@ export default function IEListingDetail() {
                 <div className={styles.metaRow}>
                   <span className={styles.badgePill}><Ico e="🌍" /> Import/Export</span>
                   {listing.incoterm && (
-                    <span className={styles.badgePill} title={getIncoterm(listing.incoterm)?.label}><Ico e="📦" /> {listing.incoterm}</span>
+                    <span className={styles.badgePill} title={getIncoterm(listing.incoterm)?.label}><Ico e="📦" /> {listing.incoterm}{lieuIncoterm(listing) ? ` ${lieuIncoterm(listing)}` : ""}</span>
                   )}
                   <span className={styles.origin}>{getCountryFlag(listing.sourceCountry)} {listing.sourceCountry}</span>
                   {listing.sourceCity && <span>· {listing.sourceCity}</span>}
@@ -796,6 +805,12 @@ export default function IEListingDetail() {
                 <div className={styles.incotermBox}>
                   <h4><Ico e="📦" /> Incoterm : {listing.incoterm} — {getIncoterm(listing.incoterm).label.replace(`${listing.incoterm} — `, "")}</h4>
                   <p className={styles.incotermSummary}>{getIncoterm(listing.incoterm).summary}</p>
+                  {(listing.portDepart || listing.portsArrivee?.length > 0) && (
+                    <p className={styles.incotermSummary}>
+                      {listing.portDepart && <>Port de départ : <strong>{listing.portDepart}</strong>. </>}
+                      {listing.portsArrivee?.length > 0 && <>Ports d'arrivée desservis : <strong>{listing.portsArrivee.join(", ")}</strong>.</>}
+                    </p>
+                  )}
                   <div className={styles.incotermStages}>
                     {INCOTERM_STAGES.map(([key, stageLabel]) => {
                       const who = getIncoterm(listing.incoterm).responsibilities[key];

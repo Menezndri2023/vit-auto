@@ -193,3 +193,11 @@ export const isIncotermCompatible = (code, shippingType) => {
   if (inc.group !== "maritime") return true;
   return shippingType === "maritime" || !shippingType;
 };
+
+// Lieu que nomme l'Incoterm (2026-12-09) : les règles E et F s'arrêtent au
+// départ (« FOB Shanghai » : port de chargement), les règles C et D vont
+// jusqu'à destination (« CIF Casablanca » : port d'arrivée, fret payé par le
+// vendeur). Sert à demander le bon port à l'exportateur.
+const INCOTERMS_ARRIVEE = ["CPT", "CIP", "CFR", "CIF", "DAP", "DPU", "DDP"];
+export const lieuNommeIncoterm = (code) =>
+  !code ? null : INCOTERMS_ARRIVEE.includes(String(code).toUpperCase()) ? "arrivee" : "depart";

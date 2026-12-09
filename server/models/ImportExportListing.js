@@ -84,6 +84,12 @@ const importExportListingSchema = new mongoose.Schema({
     default: null,
   },
   exportDocumentsAvailable: { type: [String], default: [] }, // ["facture", "connaissement", "certificat_origine"...]
+  // Lieux nommés par l'Incoterm (2026-12-09) : « FOB Shanghai » nomme le port
+  // de départ ; « CIF Casablanca » nomme le port d'arrivée, jusqu'où le
+  // vendeur paie le fret. Une annonce vise souvent plusieurs pays : les ports
+  // d'arrivée desservis sont une liste, facultative.
+  portDepart:   { type: String, trim: true, maxlength: 80, default: null },
+  portsArrivee: { type: [String], default: [] },
 
   // Incoterm 2020 (règle vendeur/acheteur) épinglé sur l'annonce — voir
   // server/constants/incoterms.js pour la matrice de responsabilités.

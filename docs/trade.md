@@ -41,6 +41,12 @@ Champs propres à l'export :
 
 Le prix reste dans la devise saisie par l'exportateur.
 
+Ports (2026-12-09) : `portDepart` et `portsArrivee` (liste facultative). Ce sont les lieux que
+nomme l'Incoterm. Les règles E et F (EXW, FCA, FAS, FOB) nomment le port de départ, d'où
+« FOB Shanghai ». Les règles C et D (CPT, CIP, CFR, CIF, DAP, DPU, DDP) nomment le lieu
+d'arrivée, jusqu'où le vendeur paie le fret, d'où « CIF Casablanca ». Le formulaire met en avant
+le port correspondant à l'Incoterm choisi (`lieuNommeIncoterm`, `constants/incoterms.js`).
+
 ### Transaction export : `IETransaction`
 Cycle de 14 étapes, dans un seul champ `status` :
 

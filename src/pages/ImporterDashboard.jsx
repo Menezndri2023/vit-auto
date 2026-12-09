@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import styles from "./ImporterDashboard.module.css";
 import { CAR_MAKES, BODY_TYPES, COUNTRIES_ALL, CURRENCIES, getCountryFlag } from "../data/autocomplete";
-import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncotermCompatible } from "../constants/incoterms";
+import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncotermCompatible, lieuNommeIncoterm } from "../constants/incoterms";
 
 const toBase64 = (file) =>
   new Promise((res, rej) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => res(r.result); r.onerror = rej; });
@@ -66,6 +66,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
     exportDocumentsAvailable: listing.exportDocumentsAvailable || [], videoUrl: listing.videoUrl || "",
     acceptedPaymentMethods: listing.acceptedPaymentMethods || [],
     incoterm: listing.incoterm || "", incotermPricing: listing.incotermPricing || [],
+    portDepart: listing.portDepart || "", portsArrivee: (listing.portsArrivee || []).join(", "),
     businessId: listing.business || "",
   } : {
     title: "", make: "", model: "", year: new Date().getFullYear(),
@@ -77,6 +78,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
     estimatedShippingCost: "", shippingCostCurrency: "EUR",
     estimatedDelay: "", shippingType: "", exportDocumentsAvailable: [], videoUrl: "",
     acceptedPaymentMethods: [], incoterm: "", incotermPricing: [], businessId: "",
+    portDepart: "", portsArrivee: "",
   });
   const [photos, setPhotos]         = useState(() => listing?.photos || []);
   const [availText, setAvailText]   = useState("");
@@ -272,6 +274,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
               </optgroup>
             </select>
           </label>
+          <ChampsPorts f={f} set={set} />
           {f.incoterm && getIncoterm(f.incoterm) && (
             <div className={styles.fieldset} style={{ background: "#f8fafc" }}>
               <p style={{ margin: "0 0 8px", fontSize: ".82rem", color: "#475569" }}>{getIncoterm(f.incoterm).summary}</p>
@@ -453,13 +456,31 @@ const TX_STATUS_CFG = {
   cancelled:            { label: "Annulé",              color: "#94a3b8", bg: "#f1f5f9" },
 };
 
+// Ports nommés par l'Incoterm (2026-12-09). FOB, FCA… nomment le port de
+// DÉPART ; CFR, CIF, DAP… le port d'ARRIVÉE, jusqu'où le vendeur paie le fret :
+// celui-ci devient alors la précision la plus utile à l'acheteur. Plusieurs
+// ports d'arrivée possibles, une annonce visant souvent plusieurs pays.
+export function ChampsPorts({ f, set }) {
+  const arrivee = lieuNommeIncoterm(f.incoterm) === "arrivee";
+  return (
+    <div className={styles.fGrid2}>
+      <label><span>Port de départ{arrivee ? " (facultatif)" : ""}</span>
+        <input value={f.portDepart} onChange={(e) => set("portDepart", e.target.value)} placeholder="Shanghai, Tianjin…" maxLength={80} />
+      </label>
+      <label><span>{arrivee ? `Ports d'arrivée desservis (${f.incoterm} : fret payé jusqu'à ce port)` : "Ports d'arrivée desservis (facultatif)"}</span>
+        <input value={f.portsArrivee} onChange={(e) => set("portsArrivee", e.target.value)} placeholder="Casablanca, Abidjan, Dakar" />
+      </label>
+    </div>
+  );
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════ */
 // Saisie groupée de l'Incoterm et des conditions logistiques (2026-12-09).
 // Un exportateur de plusieurs centaines d'annonces ne pouvait les renseigner
 // qu'une par une. Ces champs précisent ce que couvre le prix : leur saisie
 // groupée ne remet pas les annonces en modération (voir le serveur).
 export function SaisieGroupeeLogistique({ headers, sansIncoterm, total, onClose, onDone }) {
-  const [f, setF] = useState({ incoterm: "FOB", shippingType: "maritime", estimatedShippingCost: "", shippingCostCurrency: "USD", estimatedDelay: "", seulementSansIncoterm: true });
+  const [f, setF] = useState({ incoterm: "FOB", shippingType: "maritime", estimatedShippingCost: "", shippingCostCurrency: "USD", estimatedDelay: "", portDepart: "", portsArrivee: "", seulementSansIncoterm: true });
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
@@ -514,6 +535,7 @@ export function SaisieGroupeeLogistique({ headers, sansIncoterm, total, onClose,
         </label>
         <label><span>Délai estimé (facultatif)</span><input value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
       </div>
+      <ChampsPorts f={f} set={set} />
       <div className={styles.fGrid3}>
         <label><span>Fret estimé (facultatif)</span><input type="number" min="0" value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
         <label><span>Devise du fret</span>
