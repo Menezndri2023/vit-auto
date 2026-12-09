@@ -29,7 +29,10 @@ export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 
   // `prix` dans la devise de l'annonce (`devise`, 2026-12-03) → pivot USD pour fmt().
   const prixUSD = (item) => (item.devise && item.devise !== "USD" ? item.prix / (rateFromUSD(item.devise) || 1) : item.prix);
 
-  if (chargement || items.length < minimum) return null;
+  // En chargement, la vitrine mémorisée de la visite précédente (même pays,
+  // voir useSpotlight) s'affiche déjà ; sans elle, rien tant que le moteur
+  // n'a pas répondu.
+  if ((chargement && !items.length) || items.length < minimum) return null;
 
   return (
     <section className={styles.section} aria-labelledby={`spotlight-${emplacement}`}>

@@ -48,6 +48,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://images.unsplash.com" />
+    <!-- Toutes les photos des annonces viennent d'ImageKit : sans cette
+         connexion anticipée, la photo vedette attendait en plus la poignée de
+         main TLS (mesuré le 09/12 : 1re vraie photo à 6,4 s sur mobile). -->
+    <link rel="preconnect" href="https://ik.imagekit.io" />
+    <!-- Détection du pays en appel direct (voir src/utils/origineApi.js) :
+         connexion complète, plus seulement la résolution DNS. `crossorigin`
+         car l'appel est un fetch CORS. -->
+    <link rel="preconnect" href="https://vit-auto-api.onrender.com" crossorigin />
     <link rel="dns-prefetch" href="https://vit-auto-api.onrender.com" />
 
     <!-- Preload image LCP (première slide hero — format WebP) -->

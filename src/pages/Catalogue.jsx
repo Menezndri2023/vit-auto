@@ -129,6 +129,14 @@ function IECard({ l }) {
 }
 
 /* ── Carte Chauffeur ── */
+// L'expérience est saisie en texte libre : « 3 », « 10 ans... », « 5 ans ».
+// Elle s'affichait « 10 ans... ans d'expérience ». Seul le nombre est gardé ;
+// sans nombre lisible, la mention est omise plutôt que « 0 ans ».
+const anneesExperience = (valeur) => {
+  const n = parseInt(String(valeur ?? "").match(/\d+/)?.[0] || "", 10);
+  return Number.isFinite(n) && n > 0 && n < 70 ? n : 0;
+};
+
 export function DriverCard({ d }) {
   const { t } = useI18n();
   // Priorité à l'unité réellement renseignée — afficher un tarif jour avec un
@@ -157,8 +165,17 @@ export function DriverCard({ d }) {
         {d.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
         <strong className={styles.ieCardTitle}>{d.firstName} {d.lastName}</strong>
         <span className={styles.ieCardMeta}>
-          {d.title || t("catalogue.driverDefaultTitle")} · {t("catalogue.driverExperience", { n: d.experience || 0 })}
+          {d.title || t("catalogue.driverDefaultTitle")}
+          {anneesExperience(d.experience) > 0 && <> · {t("catalogue.driverExperience", { n: anneesExperience(d.experience) })}</>}
         </span>
+        {/* Confiance (2026-12-09) : la fiche montrait déjà ces vérifications,
+            la carte du catalogue non — c'est pourtant là que le client choisit. */}
+        {(d.identityVerified || d.licenseVerified) && (
+          <span className={styles.ieCardMeta} style={{ color: "#15803d", fontWeight: 700 }}>
+            ✓ {d.identityVerified && d.licenseVerified ? t("catalogue.driverVerifiedBoth")
+              : d.identityVerified ? t("catalogue.driverVerifiedId") : t("catalogue.driverVerifiedLicense")}
+          </span>
+        )}
         <span className={styles.ieCardMeta}>
           <Ico e="📍" /> {d.zone || d.ville || "—"}
           {d.noteMoyenne > 0 && <> · <Ico e="⭐" /> {d.noteMoyenne.toFixed(1)} ({d.nombreAvis || 0})</>}
@@ -1080,7 +1097,13 @@ const Catalogue = () => {
                       le bon défaut. Mais il faut alors une sortie explicite,
                       sans quoi le visiteur réinitialise les filtres, revoit la
                       même page vide, et s'en va. */}
-                  {catalogCountry && catalogCountry !== COUNTRY_INTERNATIONAL ? (
+                  {/* « Aucune annonce dans votre pays » seulement si le pays
+                      n'en a VRAIMENT aucune (2026-12-09) : un filtre sans
+                      résultat (catégorie, état, recherche) affichait ce
+                      message au Maroc, avec ses 330 annonces, et poussait le
+                      visiteur vers l'international. */}
+                  {catalogCountry && catalogCountry !== COUNTRY_INTERNATIONAL
+                    && !vehicles.some((v) => v.country === catalogCountry) ? (
                     <>
                       <h3>{t("catalogue.emptyCountryTitle")}</h3>
                       <p>{t("catalogue.emptyCountryDesc")}</p>

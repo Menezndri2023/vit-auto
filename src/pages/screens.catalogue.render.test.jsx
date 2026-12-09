@@ -68,6 +68,42 @@ describe("Catalogue — pays du visiteur seulement", () => {
     verifier("Catalogue local");
     expect(container.textContent).not.toMatch(/Aucune annonce dans votre pays/i);
   });
+
+  // Constaté le 2026-12-09 : /catalogue?type=… sans résultat disait « Aucune
+  // annonce dans votre pays » au Maroc (330 annonces) et proposait
+  // l'international. Un FILTRE vide n'est pas un PAYS vide.
+  it("filtre sans résultat dans un pays qui a des annonces : propose de retirer les filtres, pas l'international", async () => {
+    visiteurEn("MA");
+    simulerApi({
+      routes: {
+        "/api/vehicles": { vehicles: [vehicule("a", "MA", "Dacia locale")], total: 1, pages: 1 },
+      },
+    });
+    const { container } = renderPage(<Catalogue />, { route: "/catalogue?type=Cabriolet", path: "/catalogue" });
+    await screen.findAllByText(/Voir tous les véhicules|Aucun véhicule/i);
+    verifier("Catalogue filtre vide");
+    expect(container.textContent).not.toMatch(/Aucune annonce dans votre pays/i);
+  });
+});
+
+describe("Catalogue — carte chauffeur", () => {
+  it("expérience saisie en texte libre et vérifications affichées", async () => {
+    try { sessionStorage.setItem("vit_pays_choisi", "MA"); } catch { /* rien */ }
+    simulerApi({
+      routes: {
+        "/api/vehicles": { vehicles: [], total: 0, pages: 1 },
+        "/api/drivers": [{
+          _id: "d1", firstName: "Karim", lastName: "Test", country: "MA", ville: "Casablanca", status: "approved",
+          title: "Chauffeur", experience: "10 ans...", identityVerified: true, licenseVerified: true, langues: ["Français"],
+        }],
+      },
+    });
+    const { container } = renderPage(<Catalogue />, { route: "/catalogue?mode=Chauffeur", path: "/catalogue" });
+    expect(await screen.findByText(/Karim Test/)).toBeTruthy();
+    expect(container.textContent).toMatch(/10 ans d'expérience/);
+    expect(container.textContent).not.toMatch(/ans\.\.\. ans/);
+    expect(container.textContent).toMatch(/Identité et permis vérifiés/);
+  });
 });
 
 // Entrée « Parts Trade » de la page Import/Export (2026-10-27) :
