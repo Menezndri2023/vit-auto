@@ -66,7 +66,7 @@ function SuiviCommercial({ s }) {
             <tbody>{s.semaines.map((w) => <tr key={w.semaine}><td>{fmtDate(w.semaine)}</td><td>{w.inscriptionsClients}</td><td>{w.inscriptionsPartenaires}</td><td>{w.reservations}</td><td>{w.avis}</td></tr>)}</tbody>
           </table>
         </div>
-        <p className={css.muted}>Visites et sources : Vercel › Analytics (mesure sans cookie, à activer dans le projet Vercel). Comptes de test et annonces de démonstration exclus.</p>
+        <p className={css.muted}>Visites et sources : Vercel › Analytics (mesure sans cookie). Comptes de test et annonces de démonstration exclus.</p>
       </div>
     </>
   );
