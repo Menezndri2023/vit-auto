@@ -454,6 +454,89 @@ const TX_STATUS_CFG = {
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════ */
+// Saisie groupée de l'Incoterm et des conditions logistiques (2026-12-09).
+// Un exportateur de plusieurs centaines d'annonces ne pouvait les renseigner
+// qu'une par une. Ces champs précisent ce que couvre le prix : leur saisie
+// groupée ne remet pas les annonces en modération (voir le serveur).
+export function SaisieGroupeeLogistique({ headers, sansIncoterm, total, onClose, onDone }) {
+  const [f, setF] = useState({ incoterm: "FOB", shippingType: "maritime", estimatedShippingCost: "", shippingCostCurrency: "USD", estimatedDelay: "", seulementSansIncoterm: true });
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
+  const cible = f.seulementSansIncoterm ? sansIncoterm : total;
+
+  const appliquer = async (e) => {
+    e.preventDefault();
+    setErreur("");
+    if (!f.incoterm) { setErreur("Choisissez un Incoterm."); return; }
+    setEnvoi(true);
+    try {
+      const r = await fetch("/api/import-export/listings/bulk-logistics", {
+        method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(f),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || "Enregistrement impossible.");
+      onDone(d);
+    } catch (err) { setErreur(err.message); }
+    setEnvoi(false);
+  };
+
+  return (
+    <form className={styles.alertBox} style={{ display: "block", borderColor: "#1e3a6e" }} onSubmit={appliquer} aria-label="Saisie groupée de l'Incoterm">
+      <h3 style={{ margin: "0 0 6px" }}>Incoterm et transport pour plusieurs annonces</h3>
+      <p style={{ margin: "0 0 10px", fontSize: ".85rem", color: "#475569" }}>
+        L'Incoterm dit à l'acheteur ce que comprend votre prix affiché (FOB : chargé à bord au port de départ ; CIF : fret et assurance payés jusqu'au port d'arrivée).
+        Vos annonces restent publiées : seules ces conditions changent.
+      </p>
+      <div className={styles.fGrid3}>
+        <label><span>Incoterm de vos prix</span>
+          <select value={f.incoterm} onChange={(e) => set("incoterm", e.target.value)}>
+            <optgroup label={INCOTERM_GROUP_LABELS.multimodal}>
+              {INCOTERMS.filter((i) => i.group === "multimodal").map((i) => <option key={i.code} value={i.code}>{i.label}</option>)}
+            </optgroup>
+            <optgroup label={INCOTERM_GROUP_LABELS.maritime}>
+              {INCOTERMS.filter((i) => i.group === "maritime").map((i) => (
+                <option key={i.code} value={i.code} disabled={!isIncotermCompatible(i.code, f.shippingType)}>
+                  {i.label}{!isIncotermCompatible(i.code, f.shippingType) ? " (maritime uniquement)" : ""}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </label>
+        <label><span>Type de transport</span>
+          <select value={f.shippingType} onChange={(e) => set("shippingType", e.target.value)}>
+            <option value="">— Ne pas modifier —</option>
+            <option value="maritime">Maritime</option>
+            <option value="terrestre">Terrestre</option>
+            <option value="aerien">Aérien</option>
+            <option value="multiple">Multiple</option>
+          </select>
+        </label>
+        <label><span>Délai estimé (facultatif)</span><input value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
+      </div>
+      <div className={styles.fGrid3}>
+        <label><span>Fret estimé (facultatif)</span><input type="number" min="0" value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
+        <label><span>Devise du fret</span>
+          <select value={f.shippingCostCurrency} onChange={(e) => set("shippingCostCurrency", e.target.value)}>
+            {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+          </select>
+        </label>
+        <label style={{ alignSelf: "end" }}>
+          <span><input type="checkbox" checked={f.seulementSansIncoterm} onChange={(e) => set("seulementSansIncoterm", e.target.checked)} /> Seulement les annonces sans Incoterm</span>
+        </label>
+      </div>
+      {erreur && <p role="alert" style={{ color: "#dc2626", margin: "8px 0" }}>{erreur}</p>}
+      <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+        <button type="submit" className={styles.btnPrimary} disabled={envoi || cible === 0}>
+          {envoi ? "Enregistrement…" : `Appliquer à ${cible} annonce${cible > 1 ? "s" : ""}`}
+        </button>
+        <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>
+      </div>
+    </form>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════ */
 export default function ImporterDashboard() {
   const { user, isAuthenticated, token } = useAuth();
 
@@ -466,6 +549,7 @@ export default function ImporterDashboard() {
   const [showForm, setShowForm]     = useState(false);
   const [editingListing, setEditingListing] = useState(null); // annonce complète en édition (getMyListings tronque `photos`)
   const [toast, setToast]           = useState(null);
+  const [saisieGroupee, setSaisieGroupee] = useState(false);
 
   const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
@@ -766,10 +850,29 @@ export default function ImporterDashboard() {
               <div className={styles.tabContent}>
                 <div className={styles.tabHeader}>
                   <h2 className={styles.tabTitle}>Mes annonces Import/Export</h2>
-                  {isVerified && (
-                    <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>+ Nouvelle annonce</button>
-                  )}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {listings.some((l) => l.status !== "sold") && (
+                      <button className={styles.btnGhost} onClick={() => setSaisieGroupee((v) => !v)}>Incoterm en lot</button>
+                    )}
+                    {isVerified && (
+                      <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>+ Nouvelle annonce</button>
+                    )}
+                  </div>
                 </div>
+
+                {saisieGroupee && (
+                  <SaisieGroupeeLogistique
+                    headers={headers}
+                    total={listings.filter((l) => l.status !== "sold").length}
+                    sansIncoterm={listings.filter((l) => l.status !== "sold" && !l.incoterm).length}
+                    onClose={() => setSaisieGroupee(false)}
+                    onDone={(d) => {
+                      setSaisieGroupee(false);
+                      showMsg(`Incoterm ${d.incoterm} appliqué à ${d.modifiees} annonce${d.modifiees > 1 ? "s" : ""}${d.ignorees ? ` (${d.ignorees} ignorée${d.ignorees > 1 ? "s" : ""} : transport non maritime)` : ""}.`);
+                      load();
+                    }}
+                  />
+                )}
 
                 {!isVerified && (
                   <div className={styles.alertBox} style={{ borderColor: "#f59e0b" }}>

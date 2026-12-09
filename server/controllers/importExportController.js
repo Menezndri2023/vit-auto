@@ -17,7 +17,7 @@ import { outilOuvert, messageRefus } from "../services/planAccess.js";
 import { COUNTRY_CODE_TO_NAME } from "../utils/countries.js";
 import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
-import { isIncotermCompatible } from "../constants/incoterms.js";
+import { isIncotermCompatible, getIncoterm } from "../constants/incoterms.js";
 import { validateListingForPublication } from "../services/ieListingValidation.js";
 import { resolveDefaultPartnerBusinessId } from "../utils/ensureDefaultPartnerBusiness.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
@@ -945,6 +945,76 @@ export const updateListing = async (req, res) => {
     res.json({ listing });
   } catch (err) {
     logger.error("updateListing:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// POST /api/import-export/listings/bulk-logistics — saisie groupée (2026-12-09)
+//
+// Un exportateur de plusieurs centaines d'annonces devait renseigner
+// l'Incoterm annonce par annonce : aucune ne l'avait jamais été. Cette route
+// applique EN UNE FOIS l'Incoterm par défaut et les conditions logistiques
+// (transport, fret estimé, délai) à ses annonces.
+//
+// Choix délibéré : ces champs ne décrivent pas le véhicule, ils précisent ce
+// que couvre le prix. Contrairement à une édition d'annonce (updateListing),
+// ils ne repassent PAS l'annonce en modération — sinon tout le catalogue de
+// l'exportateur disparaîtrait d'un coup en attente de validation. L'admin est
+// prévenu de chaque saisie groupée. Titre, prix, photos et description restent
+// modifiables uniquement annonce par annonce, avec re-modération.
+const TRANSPORTS = ["maritime", "terrestre", "aerien", "multiple"];
+export const updateListingsLogisticsBulk = async (req, res) => {
+  try {
+    const { incoterm, shippingType, estimatedShippingCost, shippingCostCurrency, estimatedDelay } = req.body || {};
+    const seulementSansIncoterm = req.body?.seulementSansIncoterm !== false;
+    const code = String(incoterm || "").toUpperCase();
+    if (!getIncoterm(code)) return res.status(400).json({ message: "Choisissez un Incoterm valide." });
+    if (shippingType != null && shippingType !== "" && !TRANSPORTS.includes(shippingType)) {
+      return res.status(400).json({ message: "Mode de transport invalide." });
+    }
+    const transport = shippingType || null;
+    if (transport && !isIncotermCompatible(code, transport)) {
+      return res.status(400).json({ message: "Cet Incoterm est réservé au transport maritime — choisissez FAS, FOB, CFR ou CIF uniquement avec un type de transport maritime." });
+    }
+    const fret = estimatedShippingCost === undefined || estimatedShippingCost === null || estimatedShippingCost === ""
+      ? undefined : Number(estimatedShippingCost);
+    if (fret !== undefined && !(Number.isFinite(fret) && fret >= 0)) {
+      return res.status(400).json({ message: "Le fret estimé doit être un montant positif." });
+    }
+    if (fret !== undefined && !/^[A-Z]{3}$/.test(String(shippingCostCurrency || ""))) {
+      return res.status(400).json({ message: "Indiquez la devise du fret estimé." });
+    }
+
+    const base = { partner: req.user._id, status: { $ne: "sold" } };
+    if (seulementSansIncoterm) base.incoterm = { $in: [null, ""] };
+    // Une règle maritime (FOB, CIF…) ne s'applique pas à une annonce déjà
+    // déclarée en transport aérien ou terrestre : on la laisse intacte et on la
+    // compte comme ignorée, plutôt que de promettre une condition inapplicable.
+    const filtre = { ...base };
+    if (!transport && getIncoterm(code).group === "maritime") filtre.shippingType = { $in: [null, "", "maritime"] };
+
+    const set = { incoterm: code, updatedAt: new Date() };
+    if (transport) set.shippingType = transport;
+    if (fret !== undefined) { set.estimatedShippingCost = fret; set.shippingCostCurrency = shippingCostCurrency; }
+    if (typeof estimatedDelay === "string" && estimatedDelay.trim()) set.estimatedDelay = estimatedDelay.trim().slice(0, 60);
+
+    const visees = await ImportExportListing.countDocuments(base);
+    // La règle par défaut n'a pas à figurer aussi parmi les variantes de prix.
+    const r = await ImportExportListing.updateMany(filtre, { $set: set, $pull: { incotermPricing: { incoterm: code } } });
+    const modifiees = r.modifiedCount ?? 0;
+    const ignorees = Math.max(visees - (r.matchedCount ?? 0), 0);
+
+    if (modifiees > 0) {
+      notifyAdmins(
+        "ie_listing",
+        "Saisie groupée d'Incoterm",
+        `${req.user.firstName || ""} ${req.user.lastName || ""} — ${code} appliqué à ${modifiees} annonce(s) export`,
+        "/admin",
+      ).catch((e) => logger.error("notifyAdmins bulk-logistics (non bloquant) :", e.message));
+    }
+    res.json({ modifiees, ignorees, incoterm: code });
+  } catch (err) {
+    logger.error("updateListingsLogisticsBulk:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

@@ -36,6 +36,8 @@ router.get   ("/listings/mine",    authenticate,                                
 router.get   ("/listings",         optionalAuth,                                ie.getListings);
 router.get   ("/listings/:id",     optionalAuth,                       vid,     ie.getListingById);
 router.post  ("/listings",         authenticate,                                ie.createListing);
+// Saisie groupée de l'Incoterm et des conditions logistiques (2026-12-09).
+router.post  ("/listings/bulk-logistics", authenticate,                         ie.updateListingsLogisticsBulk);
 router.put   ("/listings/:id",     authenticate,                       vid,     ie.updateListing);
 router.patch ("/listings/:id/status", authenticate, authorizeAdmin, ieScope,    vid,     ie.updateListingStatus);
 router.delete("/listings/:id",     authenticate,                       vid,     ie.deleteListing);

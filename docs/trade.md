@@ -130,6 +130,11 @@ Le hook `pre-push` et `scripts/verifierLocalement.mjs` rendent en plus les pages
    les codes eux-mêmes demanderait une migration de données : ce n'est pas prévu.
 3. **Incoterm des annonces** : une annonce peut être publiée sans Incoterm ni prix par Incoterm.
    L'acheteur ne sait alors pas ce que couvre le prix (transport, assurance, dédouanement).
+   Depuis le 2026-12-09, l'exportateur peut renseigner en une fois l'Incoterm, le transport, le
+   fret estimé et le délai de toutes ses annonces : bouton « Incoterm en lot » dans
+   `/importer-dashboard`, route `POST /api/import-export/listings/bulk-logistics`. Cette saisie ne
+   remet pas les annonces en modération, puisque seules les conditions changent, et l'admin en est
+   prévenu. Une règle maritime n'est jamais posée sur une annonce en transport aérien ou terrestre.
 4. **Barèmes d'import** : leur fiabilité dépend de la revue périodique. Rien ne bloque un
    barème dont la date de revue est dépassée.
 5. **Devises des annonces** : certaines annonces export sont en dollars ou dans la devise du
