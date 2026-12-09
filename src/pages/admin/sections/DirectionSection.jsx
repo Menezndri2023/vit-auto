@@ -66,9 +66,46 @@ function SuiviCommercial({ s }) {
             <tbody>{s.semaines.map((w) => <tr key={w.semaine}><td>{fmtDate(w.semaine)}</td><td>{w.inscriptionsClients}</td><td>{w.inscriptionsPartenaires}</td><td>{w.reservations}</td><td>{w.avis}</td></tr>)}</tbody>
           </table>
         </div>
-        <p className={css.muted}>Visites et sources : Vercel › Analytics (mesure sans cookie). Comptes de test et annonces de démonstration exclus.</p>
+        <p className={css.muted}>Visites et sources : Vercel › Analytics (mesure sans cookie, à activer dans le projet Vercel). Comptes de test et annonces de démonstration exclus.</p>
       </div>
     </>
+  );
+}
+
+// Usage des espaces partenaire (étape 5, 2026-12-09) : base de décision avant
+// de réunir ou de masquer une rubrique. Une rubrique à 0 n'est masquée
+// qu'après une période de mesure suffisante ET l'accord de l'exploitant.
+const ESPACES = { "mon-espace": "Mon espace", "espace-pro": "Espace Pro", "outils-avances": "Outils avancés" };
+const RUBRIQUES = {
+  dashboard: "Tableau de bord", commandes: "Commandes", opportunites: "Opportunités", annonces: "Annonces", entreprises: "Entreprises",
+  calendrier: "Calendrier", clients: "Clients", documents: "Documents", finances: "Finances", reservations: "Réservations",
+  stats: "Statistiques", equipe: "Équipe", api: "Accès API", support: "Assistance",
+  home: "Accueil", onboarding: "Founding Partner", company: "Mon entreprise", showroom: "Showroom", fleet: "Flotte",
+  leads: "Leads", quotes: "Devis", analytics: "Analytics", performance: "Score & confiance",
+};
+
+function UsageEspaces({ u }) {
+  return (
+    <div className={css.panneau}>
+      <h3>Usage des espaces partenaire ({u.jours} derniers jours)</h3>
+      <p className={css.muted}>
+        Ouvertures de chaque rubrique par les partenaires réels (admins et comptes de test exclus), partenaires distincts entre parenthèses.
+        {u.premiereMesure ? ` Mesure depuis le ${fmtDate(u.premiereMesure)}.` : " Aucune ouverture mesurée pour l'instant."}
+      </p>
+      <div className={css.tableWrap}>
+        <table className={css.table}>
+          <thead><tr><th>Espace</th><th>Rubriques (ouvertures, partenaires)</th></tr></thead>
+          <tbody>
+            {u.espaces.map((e) => (
+              <tr key={e.espace}>
+                <td><strong>{ESPACES[e.espace] || e.espace}</strong><br /><span className={css.muted}>{e.partenaires} partenaire{e.partenaires > 1 ? "s" : ""}</span></td>
+                <td>{e.rubriques.map((r) => `${RUBRIQUES[r.rubrique] || r.rubrique} ${r.ouvertures} (${r.partenaires})`).join(" · ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -79,6 +116,7 @@ export function DirectionSection({ headers }) {
   const [filtre, setFiltre] = useState("");
   const [periode, setPeriode] = useState({ depuis: "", jusqua: "" });
   const [erreur, setErreur] = useState("");
+  const [usage, setUsage] = useState(null);
 
   const appel = useCallback(async (url) => {
     const r = await fetch(url, { headers });
@@ -95,6 +133,9 @@ export function DirectionSection({ headers }) {
   useEffect(() => {
     appel(`/api/analytics/activation${filtre ? `?statut=${filtre}` : ""}`).then((r) => setListe(r.partenaires || [])).catch(() => setListe([]));
   }, [appel, filtre]);
+  useEffect(() => {
+    appel("/api/analytics/espaces-partenaire?jours=90").then(setUsage).catch(() => setUsage(null));
+  }, [appel]);
 
   return (
     <section className={css.section}>
@@ -197,6 +238,7 @@ export function DirectionSection({ headers }) {
           </div>
         )}
       </div>
+      {Array.isArray(usage?.espaces) && <UsageEspaces u={usage} />}
       <SanteCommercialeSection headers={headers} />
     </section>
   );

@@ -104,7 +104,7 @@ export default function Partenaires() {
           }}>
             {t("part.becomeCta")}
           </Link>
-          <Link to="/partner-pms" style={{
+          <Link to="/vendor/dashboard" style={{
             background: "rgba(255,255,255,.15)", color: "#fff", fontWeight: 700, fontSize: "0.92rem",
             padding: "14px 28px", borderRadius: 12, textDecoration: "none",
             border: "1px solid rgba(255,255,255,.3)", display: "inline-block",
@@ -329,7 +329,7 @@ export default function Partenaires() {
             ))}
           </div>
         </div>
-        <Link to="/partner-pms" style={{
+        <Link to="/vendor/dashboard" style={{
           background: "linear-gradient(135deg, #3b82f6, #1d4ed8)", color: "#fff",
           fontWeight: 800, fontSize: "0.90rem", padding: "13px 26px",
           borderRadius: 11, textDecoration: "none", whiteSpace: "nowrap",

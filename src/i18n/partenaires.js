@@ -47,7 +47,7 @@ export default {
     zh: "车行、经销商、个人卖家——在 VIT AUTO 发布车辆，触达摩洛哥各地客户。佣金透明，客户直接向您付款。",
   },
   "part.becomeCta":  { fr: "Devenir partenaire →", en: "Become a partner →", ar: "← كن شريكاً", es: "Hazte socio →", zh: "成为合作伙伴 →" },
-  "part.hubCta":     { fr: "Espace pro", en: "Partner Hub", ar: "فضاء الشريك", es: "Espacio pro", zh: "合作伙伴中心" },
+  "part.hubCta":     { fr: "Mon espace partenaire", en: "My partner space", ar: "فضاء الشريك", es: "Mi espacio de socio", zh: "我的合作伙伴空间" },
   "part.seeFounder": { fr: "Voir l'Offre Fondateur ⭐", en: "See the Founder offer ⭐", ar: "اطّلع على عرض المؤسس", es: "Ver la oferta Fundador ⭐", zh: "查看创始人方案 ⭐" },
 
   "part.mandatory":     { fr: "1ʳᵉ ÉTAPE · OFFERTE 12 MOIS", en: "STEP 1 · FREE FOR 12 MONTHS", ar: "الخطوة الأولى · مجانية 12 شهراً", es: "PASO 1 · GRATIS 12 MESES", zh: "第一步 · 免费 12 个月" },
@@ -150,7 +150,7 @@ export default {
   "part.hubBadge": { fr: "ESPACE PRO", en: "PARTNER HUB", ar: "فضاء الشريك", es: "ESPACIO PRO", zh: "合作伙伴中心" },
   "part.hubTitle": { fr: "Tableau de bord partenaire professionnel", en: "Professional partner dashboard", ar: "لوحة تحكم احترافية للشريك", es: "Panel profesional para socios", zh: "专业合作伙伴管理面板" },
   "part.hubDesc":  { fr: "Gérez vos demandes clients, créez des devis professionnels, construisez votre vitrine en ligne et suivez vos performances depuis l'espace pro VIT AUTO.", en: "Manage your leads, build professional quotes, create your online showroom and track your performance from the VIT AUTO Partner Hub.", ar: "أدِر عملاءك المحتملين وأنشئ عروض أسعار احترافية وابنِ صالة عرضك الإلكترونية وتابع أداءك من فضاء الشريك في VIT AUTO.", es: "Gestiona tus solicitudes de clientes, crea presupuestos profesionales, construye tu escaparate en línea y sigue tu rendimiento desde el espacio pro de VIT AUTO.", zh: "在 VIT AUTO 合作伙伴中心管理线索、制作专业报价、搭建线上展厅并跟踪业绩。" },
-  "part.hubCta2":  { fr: "Accéder à l'espace pro →", en: "Open the Partner Hub →", ar: "← ادخل إلى فضاء الشريك", es: "Acceder al espacio pro →", zh: "进入合作伙伴中心 →" },
+  "part.hubCta2":  { fr: "Accéder à mon espace partenaire →", en: "Open my partner space →", ar: "← ادخل إلى فضاء الشريك", es: "Acceder a mi espacio de socio →", zh: "进入我的合作伙伴空间 →" },
   "part.hubF1": { fr: "Demandes clients", en: "Lead management", ar: "إدارة الطلبات", es: "Solicitudes de clientes", zh: "线索管理" },
   "part.hubF2": { fr: "Devis", en: "Quotes", ar: "عروض الأسعار", es: "Presupuestos", zh: "报价" },
   "part.hubF3": { fr: "Vitrine en ligne", en: "Online showroom", ar: "صالة العرض", es: "Escaparate en línea", zh: "线上展厅" },

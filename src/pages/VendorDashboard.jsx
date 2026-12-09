@@ -30,6 +30,7 @@ import PartnerOpportunities from "../components/PartnerOpportunities/PartnerOppo
 import { libelleDureeChauffeur } from "../constants/chauffeur";
 import { statutEcheance, LIBELLE_ECHEANCE, COULEUR_ECHEANCE } from "../constants/echeancier";
 import { geocodeAddress } from "../utils/geo";
+import { noterOuvertureEspace } from "../utils/mesureEspace";
 import { PARTNER_CANCEL_REASONS } from "../constants/bookingCancelReasons";
 import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS } from "../constants/licenseCategories";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, ACTIVITY_PRICE_UNITS, isWeatherDependent } from "../constants/activityTypes";
@@ -1564,6 +1565,8 @@ export default function VendorDashboard() {
   const [activeTab,      setActiveTab]      = useState(searchParams.get("tab") || "dashboard");
   const barreOnglets = useRef(null);
   useOngletVisible(barreOnglets, activeTab, `.${styles.navTabActive}`);
+  // Mesure d'usage des rubriques (étape 5, 2026-12-09).
+  useEffect(() => { noterOuvertureEspace(token, "mon-espace", activeTab); }, [token, activeTab]);
   const [contactingOrder, setContactingOrder] = useState(null);
   const [invoices,       setInvoices]       = useState([]);
   const [serviceInvoices, setServiceInvoices] = useState([]);
@@ -3555,6 +3558,12 @@ export default function VendorDashboard() {
               reviendrait à ne jamais leur donner de raison de s'abonner. */}
           <Link to="/vendor/pro" className={`${styles.headerLink} ${styles.headerLinkPro}`}>
             <Star size={16} aria-hidden="true" /> Espace Pro
+          </Link>
+          {/* Outils avancés (ex-« Partner Hub », /partner-pms) : vitrine,
+              prospects, devis, certification. Jusqu'au 2026-12-09 aucun lien
+              n'y menait depuis cet espace (étape 5 du programme). */}
+          <Link to="/partner-pms" className={styles.headerLink}>
+            <Building2 size={16} aria-hidden="true" /> Outils avancés
           </Link>
           <Link to="/vendor" className={styles.btnPrimary}>+ Nouvelle annonce</Link>
         </div>

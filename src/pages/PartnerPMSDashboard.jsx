@@ -11,6 +11,7 @@ import { useOutils } from "../hooks/useOutils";
 import useValidationPartenaire, { estValide } from "../hooks/useValidationPartenaire";
 import CompteVerifie from "../components/CompteVerifie/CompteVerifie";
 import ChampListe from "../components/ChampListe/ChampListe";
+import { noterOuvertureEspace } from "../utils/mesureEspace";
 
 const API = (path, token, opts = {}) =>
   fetch(`/api/pms${path}`, {
@@ -1655,6 +1656,9 @@ export default function PartnerPMSDashboard() {
     }
   };
 
+  // Mesure d'usage des rubriques (étape 5, 2026-12-09).
+  useEffect(() => { noterOuvertureEspace(token, "outils-avances", activeSection); }, [token, activeSection]);
+
   const activeLabel = NAV_ITEMS.find((n) => n?.id === activeSection)?.label || "Accueil";
 
   return (
@@ -1664,7 +1668,7 @@ export default function PartnerPMSDashboard() {
         <div className={styles.sidebarHeader}>
           <div className={styles.sidebarLogo}>
             <span className={styles.sidebarLogoIcon}><Handshake size={18} aria-hidden="true" /></span>
-            <span className={styles.sidebarLogoText}>Partner Hub</span>
+            <span className={styles.sidebarLogoText}>Outils avancés</span>
           </div>
           <button className={styles.sidebarClose} onClick={() => setSidebarOpen(false)}>✕</button>
         </div>

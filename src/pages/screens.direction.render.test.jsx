@@ -47,6 +47,18 @@ describe("Direction et activation", () => {
     expect(container.textContent).toMatch(/Marrakech \(MA\)106100/);
   });
 
+  it("usage des espaces partenaire : rubriques ouvertes et rubriques à 0 (étape 5, 2026-12-09)", async () => {
+    const usage = { jours: 90, depuis: "2026-09-11", premiereMesure: "2026-12-09", espaces: [
+      { espace: "mon-espace", partenaires: 2, rubriques: [{ rubrique: "commandes", ouvertures: 5, partenaires: 2 }] },
+      { espace: "outils-avances", partenaires: 0, rubriques: [{ rubrique: "leads", ouvertures: 0, partenaires: 0 }] },
+    ] };
+    simulerApi({ routes: { "/api/analytics/direction": { direction: DIRECTION }, "/api/analytics/activation": { partenaires: [] }, "/api/analytics/espaces-partenaire": usage } });
+    const { container } = renderPage(<DirectionSection headers={{ Authorization: "Bearer x" }} />, { route: "/admin" });
+    expect(await screen.findByText(/Usage des espaces partenaire \(90 derniers jours\)/)).toBeTruthy();
+    expect(container.textContent).toMatch(/Mon espace2 partenairesCommandes 5 \(2\)/);
+    expect(container.textContent).toMatch(/Outils avancés0 partenaireLeads 0 \(0\)/);
+  });
+
   it("le partenaire vérifié voit ce qui lui manque pour être activé", async () => {
     const p = utilisateurTest("partenaire");
     connecter(p);

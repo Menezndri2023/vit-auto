@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, API_RATE_LIMIT_PER_HOUR, LIBELLE_PLAN } from "../constants/planFeatures";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import styles from "./VendorPro.module.css";
+import { noterOuvertureEspace } from "../utils/mesureEspace";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ESPACE PRO — ce que l'abonnement ouvre réellement, en un seul endroit
@@ -44,6 +45,8 @@ export default function VendorPro() {
 
   const { token } = useAuth();
   const [onglet, setOnglet] = useState("stats");
+  // Mesure d'usage des rubriques (étape 5, 2026-12-09).
+  useEffect(() => { noterOuvertureEspace(token, "espace-pro", onglet); }, [token, onglet]);
   const [plan, setPlan] = useState(null);
   const [abonnement, setAbonnement] = useState(null);
 

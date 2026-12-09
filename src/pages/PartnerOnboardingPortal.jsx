@@ -429,7 +429,7 @@ export default function PartnerOnboardingPortal() {
 
   // Écran succès si accord signé
   if (["accord_signe", "actif"].includes(status)) {
-    return <SuccessScreen onboarding={onboarding} onNavigate={() => navigate("/partner-pms")} />;
+    return <SuccessScreen onboarding={onboarding} onNavigate={() => navigate("/vendor/dashboard")} />;
   }
 
   // Écran d'accueil juste après soumission du dossier — rien à faire pour le
