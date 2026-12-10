@@ -250,11 +250,21 @@ async function chauffeur(browser) {
   ok("mission transmise directement au partenaire (sans validation admin)");
   let r = await partner(`/api/bookings/${booking._id}/status`, { method: "PATCH", body: { status: "confirmed" } });
   if (r.status !== 200) throw new Error(`partenaire confirme : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
-  r = await partner(`/api/bookings/${booking._id}/status`, { method: "PATCH", body: { status: "in_progress" } });
-  if (r.status !== 200) throw new Error(`in_progress : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
-  ok("partenaire : mission acceptée puis démarrée");
+  // Parcours unique (constants/parcoursChauffeur.js, 2026-12-10) : la mission
+  // est dans 5 jours — le chauffeur ne peut ni partir ni la démarrer d'avance.
+  r = await partner(`/api/bookings/${booking._id}/status`, { method: "PATCH", body: { status: "preparing" } });
+  if (r.status !== 409 || r.data.code !== "TROP_TOT") throw new Error(`départ 5 jours d'avance accepté : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  ok("partenaire : mission acceptée ; départ anticipé refusé (TROP_TOT)");
+  // Le jour venu (simulé par l'administration, exemptée de la garde horaire) :
+  // le chauffeur part, le client voit « Chauffeur en route » sur la carte.
+  r = await admin(`/api/bookings/${booking._id}/status`, { method: "PATCH", body: { status: "preparing" } });
+  if (r.status !== 200) throw new Error(`preparing (admin) : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  const suivi = (await client(`/api/bookings/${booking._id}/suivi-livraison`)).data;
+  if (suivi.etapes?.find((e) => e.courante)?.cle !== "en_route" || !suivi.enRoute) throw new Error(`suivi client incohérent après le départ : ${JSON.stringify(suivi.etapes?.find((e) => e.courante))}`);
+  ok("chauffeur parti : le client voit « Chauffeur en route » et la carte");
   r = await client(`/api/bookings/${booking._id}/driver-arrived`, { method: "PATCH" });
   if (r.status !== 200) throw new Error(`driver-arrived : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  ok("client : « mon chauffeur est arrivé » → mission en cours");
   r = await client(`/api/bookings/${booking._id}/complete-mission`, { method: "PATCH" });
   if (r.status !== 200) throw new Error(`complete-mission : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
   const fini = (await client(`/api/bookings/${booking._id}/detail`)).data.booking;
