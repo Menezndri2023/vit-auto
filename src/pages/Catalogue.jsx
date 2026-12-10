@@ -537,6 +537,23 @@ const Catalogue = () => {
     return list;
   }, [drivers, isChauffeurMode, searchTerm, sortKey, paysOk, nomDuPays]);
 
+  // Voitures de location proposées AVEC chauffeur (Vehicle.withDriver,
+  // 2026-12-10) : un loueur-chauffeur qui publie sa voiture avec l'option
+  // « avec chauffeur » doit aussi être trouvé par le client qui cherche un
+  // chauffeur — jusqu'ici, ce mode ne montrait que les profils Driver.
+  const voituresAvecChauffeur = useMemo(() => {
+    if (!isChauffeurMode) return [];
+    const q = searchTerm.toLowerCase();
+    return vehicles.filter((v) =>
+      v.withDriver === true
+      && v.listingType === "location"
+      && paysOk(v.country)
+      && (!q
+        || (v.name || "").toLowerCase().includes(q)
+        || (v.ville || v.ownerCity || "").toLowerCase().includes(q)
+        || (v.ownerName || "").toLowerCase().includes(q)));
+  }, [vehicles, isChauffeurMode, searchTerm, paysOk]);
+
   const activitiesFiltered = useMemo(() => {
     if (!isOthersMode) return [];
     const q = searchTerm.toLowerCase();
@@ -877,7 +894,7 @@ const Catalogue = () => {
               {isImportMode
                 ? t("catalogue.resultsCountIe", { n: ieListings.length })
                 : isChauffeurMode
-                ? t("catalogue.resultsCountDrivers", { n: chauffeursFiltered.length })
+                ? t("catalogue.resultsCountDrivers", { n: chauffeursFiltered.length + voituresAvecChauffeur.length })
                 : isOthersMode
                 ? t("catalogue.resultsCountActivities", { n: activitiesFiltered.length })
                 : isPartsMode
@@ -1180,7 +1197,7 @@ const Catalogue = () => {
         {/* ── MODE CHAUFFEUR ── */}
         {isChauffeurMode && (
           <div className={styles.ieSection}>
-            {chauffeursFiltered.length === 0 ? (
+            {chauffeursFiltered.length === 0 && voituresAvecChauffeur.length === 0 ? (
               <div className={styles.ieEmpty}>
                 <span style={{ fontSize: "3rem" }}><Ico e="🧑‍✈️" /></span>
                 <h3>{searchTerm ? t("catalogue.noDriverSearchResults") : t("catalogue.noDriversAvailable")}</h3>
@@ -1190,9 +1207,22 @@ const Catalogue = () => {
                 )}
               </div>
             ) : (
-              <div className={styles.ieGrid}>
-                {chauffeursFiltered.map((d) => <DriverCard key={d._id} d={d} />)}
-              </div>
+              <>
+                {chauffeursFiltered.length > 0 && (
+                  <div className={styles.ieGrid}>
+                    {chauffeursFiltered.map((d) => <DriverCard key={d._id} d={d} />)}
+                  </div>
+                )}
+                {voituresAvecChauffeur.length > 0 && (
+                  <section aria-labelledby="titre-voitures-chauffeur" style={{ marginTop: chauffeursFiltered.length ? "2rem" : 0 }}>
+                    <h2 id="titre-voitures-chauffeur" style={{ fontSize: "1.15rem", margin: "0 0 .25rem" }}>{t("catalogue.carsWithDriverTitle")}</h2>
+                    <p style={{ margin: "0 0 1rem", color: "var(--text-muted, #64748b)" }}>{t("catalogue.carsWithDriverDesc")}</p>
+                    <div className={styles.grid}>
+                      {voituresAvecChauffeur.map((car) => <VehicleCard key={car._id || car.id} car={car} enLigneMobile />)}
+                    </div>
+                  </section>
+                )}
+              </>
             )}
           </div>
         )}

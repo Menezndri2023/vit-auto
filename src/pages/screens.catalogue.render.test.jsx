@@ -104,6 +104,26 @@ describe("Catalogue — carte chauffeur", () => {
     expect(container.textContent).not.toMatch(/ans\.\.\. ans/);
     expect(container.textContent).toMatch(/Identité et permis vérifiés/);
   });
+
+  // 2026-12-10 : un loueur-chauffeur avait publié sa voiture et ne se voyait
+  // pas dans « Chauffeurs » — ce mode ne montrait que les profils Driver.
+  it("montre aussi les voitures de location proposées avec chauffeur (et elles seules)", async () => {
+    try { sessionStorage.setItem("vit_pays_choisi", "MA"); } catch { /* rien */ }
+    simulerApi({
+      routes: {
+        "/api/vehicles": { vehicles: [
+          { ...vehicule("v1", "MA", "Changan avec chauffeur"), withDriver: true },
+          { ...vehicule("v2", "MA", "Dacia sans chauffeur"), withDriver: false },
+        ], total: 2, pages: 1 },
+        "/api/drivers": [],
+      },
+    });
+    const { container } = renderPage(<Catalogue />, { route: "/catalogue?mode=Chauffeur", path: "/catalogue" });
+    expect((await screen.findAllByText(/Changan avec chauffeur/, {}, { timeout: 4000 })).length).toBeGreaterThan(0);
+    expect(container.textContent).toMatch(/Voitures avec chauffeur/);
+    expect(container.textContent).not.toMatch(/Dacia sans chauffeur/);
+    expect(container.textContent).not.toMatch(/Aucun chauffeur disponible/);
+  });
 });
 
 // Entrée « Parts Trade » de la page Import/Export (2026-10-27) :

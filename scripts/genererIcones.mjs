@@ -27,9 +27,18 @@ const carre = (part, rayon = 0) => {
     + `<g transform="translate(${(236 - l) / 2} ${(236 - h) / 2}) scale(${part})">${symbole("#ffffff")}</g></svg>`;
 };
 
-// Favicon vectoriel (coins arrondis : affiché tel quel dans les onglets).
+// Favicon (2026-12-10, choix de l'exploitant) : le symbole du site TEL QUEL —
+// V orange, A marine, SANS fond —, comme dans l'en-tête (VitAutoMark).
+// Symbole centré dans un carré, marge minimale pour qu'il reste lisible à
+// 16 px. En mode sombre, le A marine disparaîtrait sur l'onglet : la version
+// vectorielle le passe en blanc (les PNG ne savent pas le faire).
+const VUE_FAVICON = `viewBox="-4 -72 244 244"`;
+const faviconTransparent = (sombreAdaptatif) => `<svg xmlns="http://www.w3.org/2000/svg" ${VUE_FAVICON}>`
+  + (sombreAdaptatif ? `<style>@media (prefers-color-scheme: dark){.a{fill:#ffffff;stroke:#ffffff}}</style>` : "")
+  + symbole(MARINE).replaceAll(`fill="${MARINE}" stroke="${MARINE}"`, `class="a" fill="${MARINE}" stroke="${MARINE}"`).replace(`<g fill="${MARINE}">`, `<g class="a" fill="${MARINE}">`)
+  + `</svg>`;
 fs.writeFileSync(path.join(racine, "public", "favicon.svg"),
-  `<!-- Généré par scripts/genererIcones.mjs depuis src/components/Logo/vaGeometrie.js — ne pas modifier à la main. -->\n${carre(0.84, 52)}\n`);
+  `<!-- Généré par scripts/genererIcones.mjs depuis src/components/Logo/vaGeometrie.js — ne pas modifier à la main. -->\n${faviconTransparent(true)}\n`);
 
 function trouverChromium() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
@@ -63,10 +72,10 @@ await rendre(512, "icon-maskable-512x512.png", 0.62);
 // Safari, les résultats Google, les favoris et Windows demandent /favicon.ico
 // à la racine, quoi que déclare la page : sans ce fichier, Vercel renvoyait
 // index.html et ces clients gardaient l'ANCIEN logo en mémoire. Même dessin
-// que favicon.svg (coins arrondis), en PNG 16/32/48 réunis dans un .ico.
+// que favicon.svg (symbole sans fond, A marine), en PNG 16/32/48 dans un .ico.
 const rendreFavicon = async (taille) => {
   await page.setViewportSize({ width: taille + 64, height: taille + 64 });
-  await page.setContent(`<html><body style="margin:0;overflow:hidden;background:transparent">${carre(0.84, 52).replace("<svg ", `<svg style="display:block" width="${taille}" height="${taille}" `)}</body></html>`);
+  await page.setContent(`<html><body style="margin:0;overflow:hidden;background:transparent">${faviconTransparent(false).replace("<svg ", `<svg style="display:block" width="${taille}" height="${taille}" `)}</body></html>`);
   return page.screenshot({ clip: { x: 0, y: 0, width: taille, height: taille }, omitBackground: true });
 };
 const pngsIco = [];
