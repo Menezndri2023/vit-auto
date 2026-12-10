@@ -63,6 +63,21 @@ describe("favicons déclarés", () => {
     }
   });
 
+  // 2026-12-10 : la version « sans fond » était illisible dans un onglet (bande
+  // de ~6 px, A marine invisible sur fond sombre). Pastille marine pleine.
+  it("favicon.svg : pastille marine pleine, A blanc lisible sur tout onglet", () => {
+    expect(favicon).toMatch(/viewBox="0 0 236 236"><rect width="236" height="236" rx="\d+" fill="#0f1b3f"\/>/);
+    expect(favicon).toContain(`fill="#ffffff" stroke="#ffffff" d="${VA_A_BANDE}"`);
+  });
+
+  // Bord gauche de la pastille opaque dans le .ico 32 px (et non transparent).
+  it("favicon.ico : le centre de l'image 32 px est opaque (fond plein)", () => {
+    const b = fs.readFileSync(path.join(process.cwd(), "public", "favicon.ico"));
+    const debut = b.readUInt32LE(6 + 16 + 12) + 40;
+    const alpha = b[debut + (16 * 32 + 2) * 4 + 3];
+    expect(alpha).toBe(255);
+  });
+
   it("le .ico n'est déclaré qu'en 32 px, pour que Chrome préfère le SVG", () => {
     expect(html).toMatch(/<link rel="icon" href="\/favicon\.ico\?v=\d+" sizes="32x32" \/>/);
     expect(html).toMatch(/<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg\?v=\d+" \/>/);
