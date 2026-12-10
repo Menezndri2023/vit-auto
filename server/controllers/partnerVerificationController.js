@@ -545,7 +545,7 @@ export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin,
   return { status: 200, body: { success: true, verification: doc.toObject(), champ, url } };
 }
 
-// ── POST /api/partner-verification/me/document — « Mon dossier » ────────────
+// ── POST /api/partner-verif/me/document — « Mon dossier » ────────────
 // Le partenaire dépose lui-même les pièces d'entreprise exigées par
 // services/validationPartenaire.js. Codes de « Mon dossier » → champs du
 // dossier de vérification (que l'admin consulte déjà).

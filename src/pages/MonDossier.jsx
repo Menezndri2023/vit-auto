@@ -35,7 +35,7 @@ export default function MonDossier() {
     setEnvoi({ code, message: "Envoi en cours…", erreur: false });
     try {
       const donnee = await new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = ko; l.readAsDataURL(fichier); });
-      const r = await fetch("/api/partner-verification/me/document", {
+      const r = await fetch("/api/partner-verif/me/document", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ code, fichier: donnee }),

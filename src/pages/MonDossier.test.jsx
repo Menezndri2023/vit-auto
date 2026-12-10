@@ -47,8 +47,8 @@ describe("Mon dossier", () => {
     const champ = await screen.findByLabelText(/Déposer : Registre de commerce/, {}, ATTENTE);
     const espion = vi.spyOn(globalThis, "fetch");
     fireEvent.change(champ, { target: { files: [new File(["%PDF-1.4"], "rc.pdf", { type: "application/pdf" })] } });
-    await waitFor(() => expect(espion.mock.calls.some(([u]) => String(u).includes("/api/partner-verification/me/document"))).toBe(true), ATTENTE);
-    const [, options] = espion.mock.calls.find(([u]) => String(u).includes("/api/partner-verification/me/document"));
+    await waitFor(() => expect(espion.mock.calls.some(([u]) => String(u).includes("/api/partner-verif/me/document"))).toBe(true), ATTENTE);
+    const [, options] = espion.mock.calls.find(([u]) => String(u).includes("/api/partner-verif/me/document"));
     const corps = JSON.parse(options.body);
     expect(corps.code).toBe("registre");
     expect(corps.fichier).toMatch(/^data:application\/pdf;base64,/);
