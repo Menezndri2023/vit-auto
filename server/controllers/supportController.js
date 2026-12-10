@@ -186,7 +186,7 @@ export const replyToTicket = async (req, res) => {
         type: "support_reply",
         titre: "Réponse du support VIT AUTO",
         message: `Votre demande « ${t.subject} » a reçu une réponse.`,
-        lien: `/support/${t._id}`,
+        lien: `/vendor/pro?onglet=support&ticket=${t._id}`,
       }).catch((e) => logger.error("notif réponse support (non bloquant) :", e.message));
     } else {
       await notifyAdmins("support_ticket", `Relance — ${t.subject}`,
@@ -257,7 +257,7 @@ export const adminUpdateTicket = async (req, res) => {
         user: t.userId, type: "support_reply",
         titre: status === "resolved" ? "Demande résolue" : "Demande clôturée",
         message: `« ${t.subject} » — ${status === "resolved" ? "marquée comme résolue" : "clôturée"} par le support.`,
-        lien: `/support/${t._id}`,
+        lien: `/vendor/pro?onglet=support&ticket=${t._id}`,
       }).catch((e) => logger.error("notif clôture support (non bloquant) :", e.message));
     }
 

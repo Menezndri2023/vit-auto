@@ -60,7 +60,7 @@ function depuisDemandeEssai(vue) {
     // porte la commission « vente ».
     commissionVitAuto: true,
     attributionJusquau: vue.attribution?.expiresAt || null,
-    lien: "/vendor/dashboard?tab=leads",
+    lien: "/vendor/dashboard?tab=opportunites",
     partenaire: vue.partner, createdAt: vue.createdAt,
   };
 }

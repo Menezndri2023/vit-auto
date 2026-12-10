@@ -1,6 +1,6 @@
 import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, API_RATE_LIMIT_PER_HOUR, LIBELLE_PLAN } from "../constants/planFeatures";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -44,7 +44,10 @@ export default function VendorPro() {
   });
 
   const { token } = useAuth();
-  const [onglet, setOnglet] = useState("stats");
+  // `?onglet=support&ticket=<id>` : lien des notifications « Réponse du
+  // support » (2026-12-10 — elles pointaient vers /support/<id>, inexistant).
+  const [params] = useSearchParams();
+  const [onglet, setOnglet] = useState(() => (ONGLETS.some((o) => o.id === params.get("onglet")) ? params.get("onglet") : "stats"));
   // Mesure d'usage des rubriques (étape 5, 2026-12-09).
   useEffect(() => { noterOuvertureEspace(token, "espace-pro", onglet); }, [token, onglet]);
   const [plan, setPlan] = useState(null);
@@ -125,7 +128,7 @@ export default function VendorPro() {
         {onglet === "stats"    && <Statistiques appel={appel} token={token} />}
         {onglet === "equipe"  && <Equipe appel={appel} />}
         {onglet === "api"     && <ClesApi appel={appel} />}
-        {onglet === "support" && <Assistance appel={appel} />}
+        {onglet === "support" && <Assistance appel={appel} ticketInitial={params.get("ticket")} />}
       </div>
     </div>
   );
@@ -447,12 +450,12 @@ curl -X PATCH -H "X-API-Key: VOTRE_CLE" -H "Content-Type: application/json" \\
 }
 
 // ── Assistance ─────────────────────────────────────────────────────────────
-function Assistance({ appel }) {
+function Assistance({ appel, ticketInitial = null }) {
   const [etat, setEtat] = useState({ chargement: true });
   const [form, setForm] = useState({ subject: "", category: "other", content: "" });
   const [erreur, setErreur] = useState("");
   const [occupe, setOccupe] = useState(false);
-  const [ouvert, setOuvert] = useState(null);
+  const [ouvert, setOuvert] = useState(ticketInitial);
 
   const charger = useCallback(async () => {
     const { ok, corps } = await appel("/api/support/tickets");

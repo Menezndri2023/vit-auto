@@ -44,10 +44,10 @@ export async function publierAnnoncesDues(maintenant = new Date()) {
 
     Notification.create({
       user: v.owner,
-      type: "vehicle_approved",
+      type: "listing_approved",
       titre: "Annonce publiée ✅",
       message: `"${v.title}" est maintenant visible dans le catalogue.`,
-      lien: "/vendor-dashboard",
+      lien: "/vendor/dashboard?tab=annonces",
     }).catch(nonBloquant("publicationPlanifiee"));
   }
 

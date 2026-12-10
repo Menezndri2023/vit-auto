@@ -775,12 +775,12 @@ export const bloquerPublication = async (req, res) => {
 
     Notification.create({
       user: vehicle.owner,
-      type: bloquer ? "vehicle_pending" : "vehicle_approved",
+      type: bloquer ? "listing_rejected" : "info",
       titre: bloquer ? "Annonce en attente de correction" : "Publication reprogrammée",
       message: bloquer
         ? `"${vehicle.title}" ne sera pas publiée en l'état : ${motif}`
         : `"${vehicle.title}" paraîtra le ${vehicle.publicationPlanifieeA.toLocaleString("fr-FR")}.`,
-      lien: "/vendor-dashboard",
+      lien: "/vendor/dashboard?tab=annonces",
     }).catch(nonBloquant("bloquerPublication"));
 
     res.json({
