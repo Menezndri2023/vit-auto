@@ -85,3 +85,15 @@ export const REDIRECTIONS_ESPACE = {
   "/espace/dossier": "/vendor/dossier",
   "/vendor-dashboard": "/vendor/dashboard",
 };
+
+// Page de publication selon le métier (2026-12-10) : un chauffeur publie son
+// profil, un prestataire de loisirs une activité, un vendeur de pièces une
+// pièce ; les autres (location, vente, plusieurs métiers) l'assistant d'annonce.
+export function lienPublication(user) {
+  const s = [...new Set([user?.partnerActivity || user?.activity, ...(user?.partnerActivities || [])].filter(Boolean))];
+  const seul = (m) => s.length > 0 && s.every((x) => x === m);
+  if (seul("chauffeur")) return "/vendor?type=chauffeur";
+  if (seul("loisirs")) return "/vendor/submit-activity";
+  if (seul("pieces")) return "/vendor/submit-part";
+  return "/vendor";
+}

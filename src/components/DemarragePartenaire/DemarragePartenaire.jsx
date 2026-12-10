@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, FileSignature, IdCard, Upload } from "lucide-react";
 import useValidationPartenaire from "../../hooks/useValidationPartenaire";
+import { secteursDuPartenaire } from "../../constants/partnerTaxonomy";
 import styles from "./DemarragePartenaire.module.css";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15,8 +16,49 @@ import styles from "./DemarragePartenaire.module.css";
 //   2. signer la lettre d'intention et l'accord Partenaire Fondateur ;
 //   3. mettre sa flotte en ligne — import de fichier ou première annonce.
 // Elle disparaît d'elle-même quand tout est fait.
+//
+// 2026-12-10 (exploitant : « les vérifications et l'offre partenaire doivent
+// disparaître après soumission ») :
+//  · une étape est faite dès que le dossier est SOUMIS — la suite (examen par
+//    l'équipe) ne demande plus rien au partenaire ;
+//  · l'offre Partenaire Fondateur est FACULTATIVE : proposée tant qu'aucun
+//    dossier n'est soumis, elle ne compte pas dans la progression et ne
+//    retient jamais la carte (elle reste dans Outils Pro › Outils avancés) ;
+//  · la publication dépend du métier : un chauffeur publie son profil, pas
+//    une flotte ; loisirs → activité ; pièces → pièce.
 // ═══════════════════════════════════════════════════════════════════════════
-const SIGNE = new Set(["accord_signe", "actif"]);
+// Dossier soumis : plus rien à faire tant que l'équipe ne renvoie rien.
+const SOUMIS = new Set(["soumis", "en_review", "loi_signee", "accord_signe", "actif", "rejete"]);
+// L'équipe attend le partenaire : signature ou complément.
+const A_SIGNER = { loi_envoyee: "Votre lettre d'intention vous attend : signez-la en ligne.", accord_envoye: "Votre accord Partenaire Fondateur vous attend : signez-le en ligne.", info_demandee: "L'équipe VIT AUTO vous demande un complément d'information." };
+
+// Étape de publication selon le métier du partenaire.
+function etapePublication(user, nb) {
+  const secteurs = secteursDuPartenaire(user);
+  const seul = (m) => secteurs.length > 0 && secteurs.every((x) => x === m);
+  const fait = nb > 0;
+  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+  if (seul("chauffeur")) return {
+    titre: "Publier votre profil chauffeur",
+    detail: fait ? "Profil envoyé : l'équipe VIT AUTO le vérifie avant sa mise en ligne." : "Permis, CV et tarifs : votre fiche est vérifiée par l'équipe avant d'être visible.",
+    actions: [{ to: "/vendor?type=chauffeur", label: "Publier mon profil", principal: true }],
+  };
+  if (seul("loisirs")) return {
+    titre: "Publier votre première activité",
+    detail: fait ? `${pluriel(nb, "activité")} publiée${nb > 1 ? "s" : ""}.` : "Décrivez votre activité, vos créneaux et vos tarifs.",
+    actions: [{ to: "/vendor/submit-activity", label: "Publier une activité", principal: true }],
+  };
+  if (seul("pieces")) return {
+    titre: "Mettre vos pièces en ligne",
+    detail: fait ? `${pluriel(nb, "pièce")} publiée${nb > 1 ? "s" : ""}.` : "Publiez une première pièce, ou importez votre catalogue.",
+    actions: [{ to: "/vendor/submit-part", label: "Publier une pièce", principal: true }],
+  };
+  return {
+    titre: "Mettre votre flotte en ligne",
+    detail: fait ? `${pluriel(nb, "annonce")} publiée${nb > 1 ? "s" : ""}.` : "Importez toute votre flotte d'un fichier, ou publiez une première annonce.",
+    actions: [{ to: "/partner-fleet-import", label: "Importer ma flotte", principal: true }, { to: "/vendor", label: "Publier une annonce" }],
+  };
+}
 
 export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   const validation = useValidationPartenaire(token);
@@ -38,32 +80,36 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
 
   const manquants = Array.isArray(validation.manquants) ? validation.manquants.filter((m) => m && typeof m === "object") : [];
   const identiteOk = validation.statut === "valide" || manquants.length === 0;
-  const signeOk = !!user?.isFounder || dossiers.some((d) => SIGNE.has(d.status));
-  const flotteOk = nbAnnonces > 0;
+  const attente = dossiers.map((d) => A_SIGNER[d.status]).find(Boolean) || null;
+  const offreSoumise = !!user?.isFounder || (!attente && dossiers.some((d) => SOUMIS.has(d.status)));
+  const brouillon = dossiers.some((d) => d.status === "brouillon");
+  const publication = etapePublication(user, nbAnnonces);
 
   const etapes = [
     {
       ok: identiteOk, Icone: IdCard,
       titre: "Vérifier votre identité et vos documents",
-      detail: identiteOk ? "Vérification terminée." : `Il reste : ${manquants.map((m) => m.libelle).join(", ")}.`,
-      actions: identiteOk ? [] : [{ to: manquants[0]?.lien || "/kyc", label: "Compléter" }],
+      detail: identiteOk ? "Documents transmis." : `Il reste : ${manquants.map((m) => m.libelle).join(", ")}.`,
+      actions: identiteOk ? [] : [{ to: manquants[0]?.lien || "/vendor/dossier", label: "Compléter" }],
     },
-    {
-      ok: signeOk, Icone: FileSignature,
-      titre: "Signer votre lettre d'intention et votre accord",
-      detail: signeOk ? "Documents signés : vous êtes Partenaire Fondateur." : "Programme Partenaire Fondateur : 12 mois offerts, signature en ligne.",
-      actions: signeOk ? [] : [{ to: "/partner-onboarding", label: "Ouvrir mon dossier" }],
-    },
-    {
-      ok: flotteOk, Icone: Upload,
-      titre: "Mettre votre flotte en ligne",
-      detail: flotteOk ? `${nbAnnonces} annonce${nbAnnonces > 1 ? "s" : ""} publiée${nbAnnonces > 1 ? "s" : ""}.` : "Importez toute votre flotte d'un fichier, ou publiez une première annonce.",
-      actions: flotteOk ? [] : [{ to: "/partner-fleet-import", label: "Importer ma flotte", principal: true }, { to: "/vendor", label: "Publier une annonce" }],
-    },
+    { ok: nbAnnonces > 0, Icone: Upload, ...publication, actions: nbAnnonces > 0 ? [] : publication.actions },
   ];
   const faites = etapes.filter((e) => e.ok).length;
-  if (faites === etapes.length) return null;
+  // Étapes obligatoires faites : la carte disparaît, l'offre facultative aussi
+  // — sauf si l'équipe attend une signature ou un complément.
+  if (faites === etapes.length && !attente) return null;
   const courante = etapes.findIndex((e) => !e.ok);
+  // Offre facultative, après les étapes, tant qu'aucun dossier n'est soumis.
+  const offre = offreSoumise ? null : attente ? {
+    ok: false, Icone: FileSignature, titre: "Partenaire Fondateur : action requise", detail: attente,
+    actions: [{ to: "/partner-onboarding", label: "Ouvrir mon dossier" }],
+  } : {
+    ok: false, Icone: FileSignature,
+    titre: "Offre Partenaire Fondateur (facultatif)",
+    detail: brouillon ? "Votre dossier est commencé : reprenez-le quand vous voulez." : "12 mois offerts, signature en ligne. Sans engagement.",
+    actions: [{ to: "/partner-onboarding", label: brouillon ? "Reprendre mon dossier" : "Découvrir l'offre" }],
+  };
+  const affichees = offre ? [...etapes, offre] : etapes;
 
   return (
     <section className={styles.carte} aria-labelledby="demarrage-titre">
@@ -75,7 +121,7 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
         <div className={styles.jauge} aria-hidden="true"><span style={{ width: `${(faites / etapes.length) * 100}%` }} /></div>
       </div>
       <ol className={styles.liste}>
-        {etapes.map((e, i) => {
+        {affichees.map((e, i) => {
           const { Icone } = e;
           return (
             <li key={e.titre} className={`${styles.etape} ${e.ok ? styles.faite : ""} ${i === courante ? styles.courante : ""}`}>

@@ -136,6 +136,8 @@ export default {
   "nav.buyImport":       { fr: "Importer un véhicule", en: "Import a vehicle", ar: "استيراد سيارة", es: "Importar un vehículo", zh: "进口车辆" },
   "nav.buyImportHint":   { fr: "Achat à l'étranger, rendu chez vous", en: "Bought abroad, delivered to you", ar: "شراء من الخارج وتوصيل إليك", es: "Compra en el extranjero, entregada en su país", zh: "海外购买，送到您手中" },
   "nav.account":    { fr: "Mon compte", en: "My account", ar: "حسابي", es: "Mi cuenta", zh: "我的账户" },
+  // Barre du bas d'un partenaire (2026-12-10) : outil métier, pas catalogue.
+  "nav.orders":     { fr: "Commandes", en: "Orders", ar: "الطلبات", es: "Pedidos", zh: "订单" },
   "nav.adminPanel": { fr: "Administration", en: "Administration", ar: "الإدارة", es: "Administración", zh: "管理后台" },
   "nav.signedInAs": { fr: "Connecté en tant que", en: "Signed in as", ar: "متصل باسم", es: "Sesión iniciada como", zh: "当前登录" },
   "cat.rentByCity": { fr: "Location de voiture par ville", en: "Car rental by city", ar: "تأجير السيارات حسب المدينة", es: "Alquiler de coches por ciudad", zh: "按城市租车" },

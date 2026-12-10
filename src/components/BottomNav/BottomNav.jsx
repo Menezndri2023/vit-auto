@@ -1,7 +1,8 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useChat } from "../../context/ChatContext";
-import { Car, House, LogIn, MessageCircle, Sailboat, UserRound } from "lucide-react";
+import { Car, ClipboardList, House, LayoutDashboard, LogIn, MessageCircle, PlusCircle, Sailboat, UserRound } from "lucide-react";
+import { lienPublication } from "../../constants/espacePartenaire";
 import styles from "./BottomNav.module.css";
 import { useI18n } from "../../context/I18nContext";
 
@@ -16,9 +17,46 @@ export default function BottomNav() {
   const isPartner = user?.role === "partenaire" || user?.role === "admin";
   const isAdmin   = user?.role === "admin";
 
+  const { pathname, search } = useLocation();
   const espaceCompte = !isAuthenticated ? "/login" : isAdmin ? "/admin" : isPartner ? "/vendor/dashboard" : user?.role === "prestataire" ? "/transit" : "/dashboard";
 
   const navClass = ({ isActive }) => `${styles.item} ${isActive ? styles.active : ""}`;
+  const classe = (actif) => `${styles.item} ${actif ? styles.active : ""}`;
+
+  // Partenaire (2026-12-10) : barre d'OUTIL MÉTIER — son espace, ses commandes,
+  // publier, discuter, son compte. « Mon compte » mène au profil et aux
+  // réglages, plus au même endroit que « Mon espace » (remarque de l'exploitant).
+  if (isAuthenticated && user?.role === "partenaire") {
+    const surEspace = pathname === "/vendor/dashboard";
+    const surCommandes = surEspace && new URLSearchParams(search).get("tab") === "commandes";
+    return (
+      <nav className={styles.bar} aria-label={t("nav.mainNav")}>
+        <NavLink to="/vendor/dashboard" end className={() => classe(surEspace && !surCommandes)}>
+          <span className={styles.icon}><LayoutDashboard size={18} aria-hidden="true" /></span>
+          <span className={styles.label}>{t("nav.mySpace")}</span>
+        </NavLink>
+        <NavLink to="/vendor/dashboard?tab=commandes" className={() => classe(surCommandes)}>
+          <span className={styles.icon}><ClipboardList size={18} aria-hidden="true" /></span>
+          <span className={styles.label}>{t("nav.orders")}</span>
+        </NavLink>
+        <NavLink to={lienPublication(user)} className={() => classe(pathname.startsWith("/vendor") && pathname !== "/vendor/dashboard" && !pathname.startsWith("/vendor/pro") && !pathname.startsWith("/vendor/dossier"))}>
+          <span className={styles.icon}><PlusCircle size={18} aria-hidden="true" /></span>
+          <span className={styles.label}>{t("nav.publish")}</span>
+        </NavLink>
+        <button className={styles.item} onClick={() => setChatOpen(true)}>
+          <span className={styles.icon}>
+            <MessageCircle size={18} aria-hidden="true" />
+            {unreadTotal > 0 && <span className={styles.badge}>{unreadTotal > 9 ? "9+" : unreadTotal}</span>}
+          </span>
+          <span className={styles.label}>{t("nav.chat")}</span>
+        </button>
+        <NavLink to="/profile" className={navClass}>
+          <span className={styles.icon}><UserRound size={18} aria-hidden="true" /></span>
+          <span className={styles.label}>{t("nav.account")}</span>
+        </NavLink>
+      </nav>
+    );
+  }
 
   return (
     <>

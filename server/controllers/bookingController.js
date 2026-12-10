@@ -1,3 +1,4 @@
+import { tropTot, NOTIFS_CLIENT_CHAUFFEUR } from "../constants/parcoursChauffeur.js";
 import logger from "../utils/logger.js";
 import { especesUniquement, MESSAGE_ESPECES } from "../constants/paiement.js";
 import mongoose from "mongoose";
@@ -2286,6 +2287,18 @@ export const updateBookingStatus = async (req, res) => {
       });
     }
 
+    // Mission chauffeur : ni départ ni démarrage des heures à l'avance
+    // (constants/parcoursChauffeur.js — la mission de test avait « démarré »
+    // la veille). L'administration garde la main.
+    if (booking.type === "chauffeur" && !agitEnAdmin(req, "bookings")) {
+      const attente = tropTot(status, booking.chauffeur?.date);
+      if (attente) {
+        const quand = attente.toLocaleString("fr-FR", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" });
+        return res.status(409).json({ code: "TROP_TOT", disponibleA: attente,
+          message: status === "preparing" ? `Trop tôt pour partir : possible à partir de ${quand} (3 h avant la prise en charge).` : `Trop tôt pour démarrer la mission : possible à partir de ${quand} (1 h avant la prise en charge).` });
+      }
+    }
+
     const statutAvant = booking.status;
 
     // Délai de réponse du partenaire (2026-11-30) : première décision sur une
@@ -2328,7 +2341,9 @@ export const updateBookingStatus = async (req, res) => {
     }
     // Position du livreur : effacée dès que la livraison est terminée ou annulée.
     // Chauffeur : effacée dès qu'il est arrivé au point de prise en charge.
-    if (["client_arrived", "driver_arrived", "waiting_client_validation", "completed", "cancelled", "transaction_concluded"].includes(status) && booking.suiviLivraison?.position?.lat != null) {
+    const finTrajet = ["client_arrived", "driver_arrived", "waiting_client_validation", "completed", "cancelled", "transaction_concluded"].includes(status)
+      || (booking.type === "chauffeur" && status === "in_progress");
+    if (finTrajet && booking.suiviLivraison?.position?.lat != null) {
       booking.suiviLivraison.position = undefined;
       booking.suiviLivraison.partageActif = false;
     }
@@ -2394,6 +2409,10 @@ export const updateBookingStatus = async (req, res) => {
       cancelled:                  { type: "booking_cancelled", titre: `❌ ${MotTransaction(booking)} annulée`, msg: `Votre ${motTransaction(booking)} ${ref} a été annulée. Motif : ${PARTNER_CANCEL_REASONS_MAP[cancelReasonCode] || cancelReasonCode}${cancelReason ? ` — ${cancelReason}` : ""}` },
       disputed:                   { type: "system",            titre: "⚠️ Litige signalé",            msg: `Un litige a été ouvert sur la commande ${ref}.`, lien: "/dashboard" },
     };
+    if (booking.type === "chauffeur" && NOTIFS_CLIENT_CHAUFFEUR[status]) {
+      const c = NOTIFS_CLIENT_CHAUFFEUR[status];
+      notifs[status] = { type: notifs[status]?.type || "system", titre: c.titre, msg: c.msg(ref) };
+    }
     const n = notifs[status];
     if (n && booking.client) {
       await notify(booking.client, n.type, n.titre, n.msg, n.lien || "/dashboard");
@@ -3990,12 +4009,23 @@ export const markDriverArrived = async (req, res) => {
     if (!requireClientOwnership(booking, req)) {
       return res.status(403).json({ message: "Accès refusé à cette réservation." });
     }
-    if (!["confirmed", "preparing", "in_progress"].includes(booking.status)) {
+    // Parcours unique (constants/parcoursChauffeur.js, 2026-12-10) : « mon
+    // chauffeur est là » = le client est pris en charge = mission en cours,
+    // exactement l'étape « Client à bord » du chauffeur. L'ancien statut
+    // driver_arrived n'est plus écrit (il reste lu pour les missions passées).
+    if (booking.status === "in_progress" || booking.status === "driver_arrived") {
+      return res.json({ booking, message: "Mission déjà en cours." });
+    }
+    if (!["confirmed", "preparing"].includes(booking.status)) {
       return res.status(409).json({ message: `Impossible de confirmer l'arrivée du chauffeur depuis le statut "${booking.status}".` });
     }
+    const attente = booking.status === "confirmed" ? tropTot("in_progress", booking.chauffeur?.date) : null;
+    if (attente) {
+      return res.status(409).json({ code: "TROP_TOT", disponibleA: attente, message: `La mission commence plus tard : vous pourrez confirmer l'arrivée du chauffeur à partir de ${attente.toLocaleString("fr-FR", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" })}.` });
+    }
 
-    booking.status = "driver_arrived";
-    // Le trajet est fini : la position du chauffeur n'a plus à être visible.
+    booking.status = "in_progress";
+    // Le trajet vers le client est fini : la position n'a plus à être visible.
     if (booking.suiviLivraison?.position?.lat != null) {
       booking.suiviLivraison.position = undefined;
       booking.suiviLivraison.partageActif = false;
@@ -4005,11 +4035,12 @@ export const markDriverArrived = async (req, res) => {
 
     const driverOwnerId = booking.driver?.owner;
     if (driverOwnerId) {
-      await notify(driverOwnerId, "system", "📍 Arrivée confirmée",
-        `Le client a confirmé votre arrivée pour la mission ${booking.reference || ""}.`, "/vendor/dashboard");
+      await notify(driverOwnerId, "system", "📍 Arrivée confirmée par le client",
+        `Le client a confirmé votre arrivée : la mission ${booking.reference || ""} est en cours.`, "/vendor/dashboard");
     }
+    await Booking.findByIdAndUpdate(booking._id, { $push: { auditTrail: { action: "status_in_progress", actorType: "CLIENT", actorId: req.user._id, source: req.source || "DASHBOARD" } } }).catch(nonBloquant("bookingController"));
 
-    res.json({ booking, message: "Arrivée du chauffeur confirmée." });
+    res.json({ booking, message: "Arrivée du chauffeur confirmée : mission en cours." });
   } catch (err) {
     logger.error("markDriverArrived:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -4032,8 +4063,8 @@ export const completeMission = async (req, res) => {
     if (!requireClientOwnership(booking, req)) {
       return res.status(403).json({ message: "Accès refusé à cette réservation." });
     }
-    if (booking.status !== "driver_arrived") {
-      return res.status(409).json({ message: "Confirmez d'abord l'arrivée du chauffeur avant de terminer la mission." });
+    if (!["in_progress", "driver_arrived"].includes(booking.status)) {
+      return res.status(409).json({ message: "La mission n'a pas encore commencé : confirmez d'abord l'arrivée du chauffeur." });
     }
 
     booking.status = "completed";

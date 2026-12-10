@@ -6,6 +6,7 @@ import BandeauActivation from "../components/BandeauActivation/BandeauActivation
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useOngletVisible } from "../hooks/useOngletVisible";
 import { useAuth } from "../context/AuthContext";
+import { ETAPES_CHAUFFEUR, tropTot } from "../constants/parcoursChauffeur";
 import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 import { SaisieCodeRemise } from "../components/ControleService/ControleService";
 import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
@@ -128,6 +129,13 @@ const getOrderSubType = (order) => {
   return "location_agence";
 };
 
+const libChauffeur = (statut) => ETAPES_CHAUFFEUR.find((e) => e.statut === statut)?.chauffeur || statut;
+// Badge de statut dans le vocabulaire du service (mission chauffeur).
+const badgeStatut = (o) => {
+  const b = BS[o?.status] || BS.pending;
+  return o?.type === "chauffeur" && ETAPES_CHAUFFEUR.some((e) => e.statut === o.status) ? { ...b, label: libChauffeur(o.status) } : b;
+};
+
 const ORDER_WORKFLOWS = {
   // Simplification des parcours partenaire (2026-09) : l'étape "Commencer la
   // préparation" a été retirée des deux parcours location — elle ne faisait
@@ -195,24 +203,27 @@ const ORDER_WORKFLOWS = {
     rdvPresentLabel: "Essai terminé — Passer à la négociation",
     rdvAbsentLabel: "Client ne s'est pas présenté",
   },
+  // Libellés de constants/parcoursChauffeur.js — les mêmes que le suivi du
+  // client et la carte (2026-12-10). « preparing » = parti chercher le client
+  // (position partagée), « in_progress » = client à bord.
   chauffeur: {
     badge: "Service Chauffeur", color: "#1e3a6e",
     steps: [
-      { s:"confirmed",    l:"Mission acceptée",  i:"✓",   c:"#059669", desc:"Mission confirmée" },
-      { s:"preparing",    l:"En route client",   i:<Rocket size={16} aria-hidden="true" />,  c:"#0891b2", desc:"Chauffeur en route vers le client" },
-      { s:"in_progress",  l:"Mission active",    i:<IdCard size={16} aria-hidden="true" />, c:"#2563eb", desc:"Transport en cours" },
-      { s:"client_arrived",l:"Destination",      i:<MapPin size={16} aria-hidden="true" />,  c:"#0284c7", desc:"Destination atteinte" },
-      { s:"waiting_client_validation",l:"Transaction",i:<Banknote size={16} aria-hidden="true" />,c:"#b45309",desc:"Validation de la mission" },
-      { s:"completed",    l:"Mission terminée",  i:<Flag size={16} aria-hidden="true" />,  c:"#475569", desc:"Mission accomplie" },
+      { s:"confirmed",    l:libChauffeur("confirmed"),   i:"✓",   c:"#059669", desc:"Mission acceptée. Au départ, appuyez sur « Je pars chercher le client » (possible 3 h avant la prise en charge)." },
+      { s:"preparing",    l:libChauffeur("preparing"),   i:<Rocket size={16} aria-hidden="true" />,  c:"#0891b2", desc:"Votre position est partagée avec le client jusqu'à sa prise en charge." },
+      { s:"in_progress",  l:libChauffeur("in_progress"), i:<IdCard size={16} aria-hidden="true" />, c:"#2563eb", desc:"Mission en cours." },
+      { s:"client_arrived",l:libChauffeur("client_arrived"), i:<MapPin size={16} aria-hidden="true" />,  c:"#0284c7", desc:"Trajet terminé : enregistrez le montant de la mission." },
+      { s:"waiting_client_validation",l:libChauffeur("waiting_client_validation"),i:<Banknote size={16} aria-hidden="true" />,c:"#b45309",desc:"Le client confirme la fin de mission." },
+      { s:"completed",    l:libChauffeur("completed"),   i:<Flag size={16} aria-hidden="true" />,  c:"#475569", desc:"Mission accomplie" },
     ],
     nextBtn: {
-      confirmed: { fn:"onPrepare",    label:"Chauffeur en route vers le client", icon:<Rocket size={16} aria-hidden="true" /> },
-      preparing: { fn:"onInProgress", label:"Prise en charge du client",         icon:<IdCard size={16} aria-hidden="true" /> },
+      confirmed: { fn:"onPrepare",    label:"Je pars chercher le client",         icon:<Rocket size={16} aria-hidden="true" /> },
+      preparing: { fn:"onInProgress", label:"Client à bord — démarrer la mission", icon:<IdCard size={16} aria-hidden="true" /> },
     },
     rdvAtStatus: "in_progress",
-    rdvLabel: "La destination est-elle atteinte ?",
-    rdvPresentLabel: "Destination atteinte",
-    rdvAbsentLabel: "Mission annulée",
+    rdvLabel: "La mission est-elle terminée ?",
+    rdvPresentLabel: "Mission terminée — client déposé",
+    rdvAbsentLabel: "Mission interrompue",
   },
   leasing: {
     badge: "Leasing", color: "#d97706",
@@ -395,7 +406,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
   const stepStatus = displayStatus(subType, order.status);
 
   // ── Statut ────────────────────────────────────────────────────────────────
-  const bst    = BS[order.status] || BS.pending;
+  const bst    = badgeStatut(order);
   const kycCfg = KYC_CFG[order.clientInfo?.kycStatus] || null;
   const isNew  = !order.status || order.status === "À confirmer" || order.status === "pending";
   const isActive = !isNew && !["cancelled","disputed","completed"].includes(order.status);
@@ -1036,7 +1047,8 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           )}
 
           {(order.pickupMethod === "livraison" || order.type === "piece" || order.type === "chauffeur") && !["cancelled", "completed", "pending"].includes(order.status) && (
-            <SuiviLivraison bookingId={order.id} token={jetonSuivi} />
+            <SuiviLivraison bookingId={order.id} token={jetonSuivi} sansEtapes={order.type === "chauffeur"}
+              autoPartage={order.type === "chauffeur" && order.status === "preparing"} />
           )}
 
           {/* ── Échéancier d'une mise à disposition (outil du palier Business)
@@ -1134,9 +1146,24 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               {wf.steps.find(s=>s.s===stepStatus)?.desc && (
                 <p className={styles.decisionHelp}>{wf.steps.find(s=>s.s===stepStatus)?.desc}</p>
               )}
-              <button className={styles.nextStepBtn} onClick={() => FN_MAP[nextBtnCfg.fn]?.(order.id)}>
-                <Ico e={nextBtnCfg.icon} /> {nextBtnCfg.label} →
-              </button>
+              {(() => {
+                // Mission chauffeur : ni départ ni démarrage des heures à l'avance
+                // (même règle que le serveur, constants/parcoursChauffeur.js).
+                const cible = { onPrepare: "preparing", onInProgress: "in_progress" }[nextBtnCfg.fn];
+                const attente = order.type === "chauffeur" && cible ? tropTot(cible, order.chauffeur?.date) : null;
+                return (
+                  <>
+                    <button className={styles.nextStepBtn} disabled={!!attente} onClick={() => FN_MAP[nextBtnCfg.fn]?.(order.id)}>
+                      <Ico e={nextBtnCfg.icon} /> {nextBtnCfg.label} →
+                    </button>
+                    {attente && (
+                      <p className={styles.decisionHelp} role="note">
+                        Disponible à partir du {attente.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
 
               {/* Fast-mode : UNIQUEMENT si la prochaine étape = remise directe au client */}
               {showFastMode && (
@@ -3650,7 +3677,7 @@ export default function VendorDashboard() {
               avant le 2026-09-25. */}
           {/* Une seule liste « Démarrer comme partenaire » (2026-12-01), en
               tête tant qu'il reste quelque chose à faire ; disparaît ensuite. */}
-          <DemarragePartenaire token={token} user={user} nbAnnonces={(stats.totalVehicles || 0) + (myActivities?.length || 0) + (myParts?.length || 0)} />
+          <DemarragePartenaire token={token} user={user} nbAnnonces={(stats.totalVehicles || 0) + (myActivities?.length || 0) + (myParts?.length || 0) + (myDrivers?.length || 0)} />
           <VitrinePartage />
           {/* KPIs */}
           <div className={styles.kpiGrid}>
@@ -3777,7 +3804,7 @@ export default function VendorDashboard() {
               <button className={styles.viewAllBtn} onClick={() => setActiveTab("commandes")}>Voir toutes →</button>
             </div>
             {allOrders.slice(0, 5).map((order) => {
-              const bst = BS[order.status] || BS.pending;
+              const bst = badgeStatut(order);
               return (
                 <div key={order.id} className={styles.miniOrderRow} onClick={() => { setGererModalId(order.id); }}>
                   <div className={styles.miniOrderDot} style={{ background: bst.dot }} />
@@ -3842,7 +3869,7 @@ export default function VendorDashboard() {
           ) : (
             <div className={styles.orderCards}>
               {filteredOrders.map((order) => {
-                const bst     = BS[order.status] || BS.pending;
+                const bst     = badgeStatut(order);
                 const kyc     = KYC_CFG[order.clientInfo?.kycStatus];
                 const isNew   = ["À confirmer","pending"].includes(order.status);
                 const isAbsent = order.status === "client_absent";

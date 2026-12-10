@@ -6,21 +6,57 @@ import { Geolocation } from "@capacitor/geolocation";
 // que les appelants existants n'aient pas à changer — mais utilise le plugin
 // natif Capacitor.Geolocation sur iOS/Android (permission système native au
 // lieu du prompt WebView, plus fiable en arrière-plan/premier-plan).
-export function getCurrentPosition(onSuccess, onError, options) {
+//
+// Fiabilité (2026-12-10, test réel « le GPS client ne fonctionnait pas ») :
+//  · la haute précision expire souvent en intérieur sur iPhone (code 3) ou
+//    échoue faute de puce GPS (code 2) : un second essai part alors en
+//    précision normale, avec une position récente (≤ 1 min) acceptée ;
+//  · application native : la permission est demandée explicitement avant la
+//    lecture, et un refus remonte en code 1 (message dédié, voir
+//    messageErreurPosition).
+export function getCurrentPosition(onSuccess, onError, options = {}) {
+  const repli = { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 };
   if (Capacitor.isNativePlatform()) {
-    Geolocation.getCurrentPosition(options)
-      .then(onSuccess)
-      .catch((err) => {
+    const lire = (opts) => Geolocation.getCurrentPosition(opts);
+    (async () => {
+      try {
+        const perm = await Geolocation.checkPermissions().catch(() => null);
+        if (perm && perm.location !== "granted") {
+          const r = await Geolocation.requestPermissions().catch(() => null);
+          if (r && r.location === "denied") { onError?.({ code: 1, message: "permission denied" }); return; }
+        }
+        let pos;
+        try { pos = await lire(options); } catch (e) {
+          if (/denied|permission/i.test(e?.message || "")) throw e;
+          pos = await lire(repli);
+        }
+        onSuccess(pos);
+      } catch (err) {
         const denied = /denied|permission/i.test(err?.message || "");
         onError?.({ code: denied ? 1 : 2, message: err?.message });
-      });
+      }
+    })();
     return;
   }
   if (!navigator.geolocation) {
     onError?.({ code: 2, message: "Géolocalisation non supportée par ce navigateur." });
     return;
   }
-  navigator.geolocation.getCurrentPosition(onSuccess, onError, options);
+  navigator.geolocation.getCurrentPosition(onSuccess, (err) => {
+    if (err?.code === 1 || !options.enableHighAccuracy) { onError?.(err); return; }
+    navigator.geolocation.getCurrentPosition(onSuccess, onError, repli);
+  }, options);
+}
+
+// Message clair selon la cause (refus, indisponible, délai dépassé).
+export function messageErreurPosition(err) {
+  if (err?.code === 1) {
+    return Capacitor.isNativePlatform()
+      ? "Localisation refusée : autorisez-la dans Réglages › VIT AUTO › Position, puis réessayez."
+      : "Localisation refusée : autorisez-la pour ce site (icône à gauche de l'adresse, ou Réglages › Safari › Position), puis réessayez.";
+  }
+  if (err?.code === 3) return "La position met trop de temps à arriver : rapprochez-vous d'une fenêtre ou saisissez l'adresse.";
+  return "Position indisponible : activez la localisation de l'appareil ou saisissez l'adresse.";
 }
 
 // Distance en km entre deux points GPS (formule de Haversine) — même formule

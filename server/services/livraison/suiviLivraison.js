@@ -16,6 +16,7 @@
 import mongoose from "mongoose";
 import Booking from "../../models/Booking.js";
 import { haversineKm } from "../deliveryFee.js";
+import { ETAPES_CHAUFFEUR, RANG_STATUT_CHAUFFEUR, STATUT_EN_ROUTE_CHAUFFEUR } from "../../constants/parcoursChauffeur.js";
 
 export class SuiviError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -34,15 +35,9 @@ const ETAPES = {
     { cle: "remise",   libelle: "Véhicule remis" },
     { cle: "terminee", libelle: "Location terminée" },
   ],
-  // Chauffeur (2026-11-30) : le trajet suivi est celui du chauffeur vers le
-  // point de prise en charge ; la position s'efface à son arrivée.
-  chauffeur: [
-    { cle: "demandee", libelle: "Demande envoyée" },
-    { cle: "acceptee", libelle: "Acceptée par le chauffeur" },
-    { cle: "en_route", libelle: "Chauffeur en route vers vous" },
-    { cle: "arrive",   libelle: "Chauffeur arrivé — mission en cours" },
-    { cle: "terminee", libelle: "Mission terminée" },
-  ],
+  // Chauffeur : étapes de constants/parcoursChauffeur.js (source unique, la
+  // même que l'écran du client et celui du chauffeur — 2026-12-10).
+  chauffeur: ETAPES_CHAUFFEUR.map((e) => ({ cle: e.cle, libelle: e.client })),
   piece: [
     { cle: "commandee",   libelle: "Commande envoyée" },
     { cle: "confirmee",   libelle: "Confirmée par le vendeur" },
@@ -60,13 +55,7 @@ const parcoursDe = (b) => (b.type === "piece" ? "piece" : b.type === "chauffeur"
 /** Rang de l'étape atteinte (0 = première). */
 export function rangEtape(b) {
   const s = b.status;
-  if (b.type === "chauffeur") {
-    if (s === "completed") return 4;
-    if (["driver_arrived", "client_arrived", "transaction_concluded", "waiting_client_validation"].includes(s)) return 3;
-    if (s === "in_progress") return 2;
-    if (["confirmed", "preparing", "ready"].includes(s)) return 1;
-    return 0;
-  }
+  if (b.type === "chauffeur") return RANG_STATUT_CHAUFFEUR[s] ?? 0;
   if (b.type === "piece") {
     return { pending: 0, confirmed: 1, preparing: 2, ready: 2, in_progress: 3, waiting_client_validation: 4, completed: 5 }[s] ?? 0;
   }
@@ -77,7 +66,11 @@ export function rangEtape(b) {
   return 0;
 }
 
-export const enRoute = (b) => (b.type === "piece" || b.type === "chauffeur" ? b.status === "in_progress" : b.status === "in_progress" || b.delivery?.status === "on_the_way")
+// Chauffeur : en route = parti chercher le client (« preparing »), jusqu'à la
+// prise en charge. Avant le 2026-12-10, c'était « in_progress » : la carte ne
+// s'ouvrait qu'une fois le client déjà à bord.
+export const enRoute = (b) => (b.type === "chauffeur" ? b.status === STATUT_EN_ROUTE_CHAUFFEUR
+  : b.type === "piece" ? b.status === "in_progress" : b.status === "in_progress" || b.delivery?.status === "on_the_way")
   && !["cancelled", "completed"].includes(b.status);
 
 export function destination(b) {

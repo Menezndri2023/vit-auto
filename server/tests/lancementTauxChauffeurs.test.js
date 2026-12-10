@@ -6,7 +6,8 @@ import Driver from "../models/Driver.js";
 import { synchroniserTauxDeChange } from "../services/tauxDeChangeAuto.js";
 import { getRateDetails } from "../services/currencyEngine.js";
 import { upsertExchangeRate } from "../controllers/businessConfigController.js";
-import { createBooking, updateBookingStatus, markDriverArrived } from "../controllers/bookingController.js";
+import { createBooking, updateBookingStatus, markDriverArrived, completeMission } from "../controllers/bookingController.js";
+import { checkAndSendChauffeurReminders } from "../utils/bookingReminders.js";
 import { updateDriver, getDriverPublic, tarifManquant, normaliserForfaitTransfert } from "../controllers/driverController.js";
 import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.js";
 import { lireSuivi, majPosition } from "../services/livraison/suiviLivraison.js";
@@ -164,33 +165,91 @@ describe("Chauffeur : délai de réponse mesuré", () => {
   });
 });
 
-describe("Chauffeur : suivi GPS du trajet vers le client", () => {
-  it("étapes chauffeur, position partagée pendant le trajet, effacée à l'arrivée", async () => {
+describe("Chauffeur : parcours unique client ↔ chauffeur ↔ carte (2026-12-10)", () => {
+  const missionDans = async (ms, statut = "confirmed") => {
     const owner = await createUser({ role: "partenaire" });
     const d = await createDriverDoc({ owner: owner._id });
     const client = await createUser({ role: "client" });
-    const b = await Booking.create({ type: "chauffeur", driver: d._id, client: client._id, status: "confirmed", montantBase: 10, montantTotal: 10,
+    const b = await Booking.create({ type: "chauffeur", driver: d._id, client: client._id, status: statut, montantBase: 10, montantTotal: 10,
+      adminValidation: { status: "approved" },
       clientInfo: { firstName: "A", lastName: "B", email: "a@example.test" },
-      chauffeur: { date: new Date(Date.now() + 3600e3), heures: 2, lieuDepart: "Riad Dar Anika", lieuDepartPosition: { lat: 31.63, lng: -7.99 } } });
+      chauffeur: { date: new Date(Date.now() + ms), heures: 2, lieuDepart: "Riad Dar Anika", lieuDepartPosition: { lat: 31.63, lng: -7.99 } } });
+    return { owner, client, b, id: String(b._id) };
+  };
 
+  it("départ « je pars » = étape « Chauffeur en route » chez le client, position partagée ; « client à bord » l'efface ; messages au bon vocabulaire", async () => {
+    const { owner, client, b, id } = await missionDans(3600e3);
     let s = await lireSuivi({ id: b._id, user: client });
     expect(s.type).toBe("chauffeur");
+    expect(s.etapes.map((e) => e.libelle)).toEqual(["Demande envoyée", "Mission acceptée", "Chauffeur en route", "Mission en cours", "Destination atteinte", "Validation", "Mission terminée"]);
     expect(s.etapes[1]).toMatchObject({ cle: "acceptee", courante: true });
     await expect(majPosition({ id: b._id, user: owner, lat: 31.6, lng: -8 })).rejects.toThrow(/trajet/);
 
-    await Booking.updateOne({ _id: b._id }, { $set: { status: "in_progress" } });
+    let r = await appel(updateBookingStatus, { user: owner, params: { id }, body: { status: "preparing" } });
+    expect(r.statusCode ?? 200).toBeLessThan(400);
+    const msg = await Notification.findOne({ user: client._id }).sort({ createdAt: -1 }).lean();
+    expect(msg.titre).toBe("🚗 Votre chauffeur est en route");
+    expect(msg.message).not.toMatch(/véhicule|prépare/);
+
+    s = await lireSuivi({ id: b._id, user: owner });
+    expect(s.enRoute).toBe(true);
+    expect(s.peutPartager).toBe(true);
     await expect(majPosition({ id: b._id, user: client, lat: 31.6, lng: -8 })).rejects.toThrow();   // le client ne publie pas de position
     const maj = await majPosition({ id: b._id, user: owner, lat: 31.6, lng: -8.0 });
     expect(maj.ok).toBe(true);
-    expect(maj.distanceKm).toBeGreaterThan(0);
     s = await lireSuivi({ id: b._id, user: client });
+    expect(s.etapes.find((e) => e.courante).cle).toBe("en_route");
     expect(s.position).toMatchObject({ lat: 31.6, lng: -8 });
     expect(s.destination.adresse).toBe("Riad Dar Anika");
 
-    const r = await appel(markDriverArrived, { user: client, params: { id: String(b._id) } });
-    expect(r.statusCode).toBe(200);
+    r = await appel(updateBookingStatus, { user: owner, params: { id }, body: { status: "in_progress" } });
+    expect(r.statusCode ?? 200).toBeLessThan(400);
     const apres = await Booking.findById(b._id).lean();
-    expect(apres.status).toBe("driver_arrived");
     expect(apres.suiviLivraison?.position?.lat ?? null).toBeNull();
+    s = await lireSuivi({ id: b._id, user: client });
+    expect(s.etapes.find((e) => e.courante).cle).toBe("a_bord");
+    expect(s.enRoute).toBe(false);
+    const msg2 = await Notification.findOne({ user: client._id }).sort({ createdAt: -1 }).lean();
+    expect(msg2.titre).toBe("🧑‍✈️ Mission en cours");
+  });
+
+  it("trop tôt : ni départ plus de 3 h avant, ni démarrage plus de 1 h avant (mission de test démarrée la veille)", async () => {
+    const { owner, id } = await missionDans(23 * 3600e3);
+    const r = await appel(updateBookingStatus, { user: owner, params: { id }, body: { status: "preparing" } });
+    expect(r.statusCode).toBe(409);
+    expect(r.body.code).toBe("TROP_TOT");
+    expect((await Booking.findById(id).lean()).status).toBe("confirmed");
+
+    const m2 = await missionDans(2 * 3600e3, "preparing");
+    const r2 = await appel(updateBookingStatus, { user: m2.owner, params: { id: m2.id }, body: { status: "in_progress" } });
+    expect(r2.statusCode).toBe(409);
+    const admin = await createUser({ role: "admin" });
+    const r3 = await appel(updateBookingStatus, { user: admin, params: { id: m2.id }, body: { status: "in_progress" } });
+    expect(r3.statusCode ?? 200).toBeLessThan(400);   // l'administration garde la main
+  });
+
+  it("« mon chauffeur est arrivé » côté client = mission en cours ; le client peut ensuite la clore", async () => {
+    const { client, b, id } = await missionDans(30 * 60e3, "preparing");
+    let r = await appel(markDriverArrived, { user: client, params: { id } });
+    expect(r.statusCode).toBe(200);
+    expect((await Booking.findById(b._id).lean()).status).toBe("in_progress");
+    r = await appel(markDriverArrived, { user: client, params: { id } });   // second appui : sans effet
+    expect(r.statusCode).toBe(200);
+    r = await appel(completeMission, { user: client, params: { id } });
+    expect(r.statusCode).toBe(200);
+    expect((await Booking.findById(b._id).lean()).status).toBe("completed");
+  });
+
+  it("rappel avant mission : client et chauffeur prévenus une seule fois, dans les 3 h", async () => {
+    const { owner, client, b } = await missionDans(2 * 3600e3);
+    await missionDans(10 * 3600e3);   // trop loin : pas de rappel
+    expect(await checkAndSendChauffeurReminders()).toBe(1);
+    expect(await Notification.exists({ user: client._id, titre: "🧑‍✈️ Votre chauffeur arrive bientôt" })).toBeTruthy();
+    const n = await Notification.findOne({ user: owner._id, titre: "⏰ Mission dans moins de 3 h" }).lean();
+    expect(n.message).toContain("Je pars chercher le client");
+    expect(n.lien).toBe("/vendor/dashboard?tab=commandes");
+    expect((await Booking.findById(b._id).lean()).pickupReminderSentAt).toBeTruthy();
+    expect(await checkAndSendChauffeurReminders()).toBe(0);
   });
 });
+

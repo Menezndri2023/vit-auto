@@ -10,7 +10,7 @@ import styles from "./Booking.module.css";
 import dbStyles from "./DriverBooking.module.css";
 import { MESSAGE_ESPECES } from "../constants/paiement";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
-import { getCurrentPosition } from "../utils/geo";
+import { getCurrentPosition, messageErreurPosition } from "../utils/geo";
 
 const DriverBooking = () => {
   const { id } = useParams();
@@ -333,7 +333,7 @@ const DriverBooking = () => {
                 if (!lieuDepart.trim()) setLieuDepart("Ma position au moment de la réservation");
                 setGeoEnCours(false);
               },
-              () => { error("Position introuvable : autorisez la localisation ou saisissez l'adresse."); setGeoEnCours(false); },
+              (err) => { error(messageErreurPosition(err)); setGeoEnCours(false); },
               { enableHighAccuracy: true, timeout: 15000 },
             );
           }}

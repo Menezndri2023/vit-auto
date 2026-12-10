@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Check, Navigation, MapPin, Truck, Radio, Square } from "lucide-react";
-import { getCurrentPosition } from "../../utils/geo";
+import { getCurrentPosition, messageErreurPosition } from "../../utils/geo";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Suivi de livraison — même écran pour le client et le partenaire
@@ -35,10 +35,16 @@ function Cadrer({ points }) {
 
 const heure = (d) => (d ? new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
 
-export default function SuiviLivraison({ bookingId, token }) {
+// `sansEtapes` : l'écran parent affiche déjà les étapes (mission chauffeur).
+// `autoPartage` : le chauffeur qui vient d'appuyer sur « Je pars » partage sa
+// position sans second geste (2026-12-10 — au test réel, le partage n'avait
+// jamais été lancé, le client n'avait rien à suivre). Il peut l'arrêter ;
+// ce choix est retenu pour la commande (sessionStorage).
+export default function SuiviLivraison({ bookingId, token, sansEtapes = false, autoPartage = false }) {
   const [suivi, setSuivi] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [partage, setPartage] = useState(false);
+  const cleArret = `suivi-arrete-${bookingId}`;
   const minuteur = useRef(null);
   const headers = useCallback(() => ({ "Content-Type": "application/json", Authorization: `Bearer ${token}` }), [token]);
 
@@ -66,10 +72,16 @@ export default function SuiviLivraison({ bookingId, token }) {
         if (!r.ok) { const d = await r.json().catch(() => ({})); setErreur(d.message || "Position non transmise."); setPartage(false); }
         else charger();
       },
-      () => { setErreur("Position introuvable : autorisez la localisation pour partager le trajet."); setPartage(false); },
+      (err) => { setErreur(messageErreurPosition(err)); setPartage(false); },
       { enableHighAccuracy: true, timeout: 15000 },
     );
   }, [bookingId, headers, charger]);
+
+  useEffect(() => {
+    let arrete = false;
+    try { arrete = sessionStorage.getItem(cleArret) === "1"; } catch { /* navigation privée */ }
+    if (autoPartage && suivi?.peutPartager && !arrete) setPartage(true);
+  }, [autoPartage, suivi?.peutPartager, cleArret]);
 
   useEffect(() => {
     if (!partage) return undefined;
@@ -80,12 +92,16 @@ export default function SuiviLivraison({ bookingId, token }) {
 
   const arreter = async () => {
     setPartage(false);
+    try { sessionStorage.setItem(cleArret, "1"); } catch { /* navigation privée */ }
     await fetch(`/api/bookings/${bookingId}/suivi-livraison/position`, { method: "POST", headers: headers(), body: JSON.stringify({ arret: true }) }).catch(() => {});
     charger();
   };
 
   if (suivi === false) return null; // commande non livrée
   if (!suivi) return erreur ? <p role="status" style={{ color: "#b91c1c", fontSize: ".85rem" }}>{erreur}</p> : null;
+
+  // Étapes affichées ailleurs et rien à suivre pour l'instant : pas de cadre vide.
+  if (sansEtapes && !suivi.enRoute && !suivi.peutPartager) return null;
 
   const dest = suivi.destination;
   const pos = suivi.position;
@@ -101,7 +117,7 @@ export default function SuiviLivraison({ bookingId, token }) {
         <Truck size={18} aria-hidden="true" /> {chauffeur ? "Suivi du chauffeur" : "Suivi de la livraison"}
       </h4>
 
-      {suivi.annulee ? <p style={{ margin: 0, color: "#b91c1c" }}>Commande annulée.</p> : (
+      {sansEtapes ? null : suivi.annulee ? <p style={{ margin: 0, color: "#b91c1c" }}>Commande annulée.</p> : (
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
           {suivi.etapes.map((e) => (
             <li key={e.cle} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: ".86rem", color: e.faite || e.courante ? "#0f1b3f" : "#94a3b8", fontWeight: e.courante ? 700 : 500 }}>
@@ -147,7 +163,7 @@ export default function SuiviLivraison({ bookingId, token }) {
       {suivi.peutPartager && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {!partage ? (
-            <button type="button" onClick={() => setPartage(true)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "#ff4d2d", color: "#fff", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <button type="button" onClick={() => { try { sessionStorage.removeItem(cleArret); } catch { /* navigation privée */ } setPartage(true); }} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "#ff4d2d", color: "#fff", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
               <Navigation size={16} aria-hidden="true" /> Partager ma position avec le client
             </button>
           ) : (

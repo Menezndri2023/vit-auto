@@ -121,11 +121,52 @@ export async function checkAndSendPickupReminders() {
   }
 }
 
+// ── Missions chauffeur (2026-12-10) ─────────────────────────────────────────
+// Aucun rappel n'existait : ni le client ni le chauffeur n'étaient prévenus
+// avant la mission, et le chauffeur ne savait pas qu'il devait appuyer sur
+// « Je pars » pour que le client le suive (test réel de l'exploitant).
+// Fenêtre : missions qui commencent dans les 3 h (scan horaire ⇒ rappel 2 à
+// 3 h avant), une seule fois (pickupReminderSentAt).
+const FENETRE_CHAUFFEUR_MS = 3 * 60 * 60 * 1000;
+const heureMaroc = (d) => new Date(d).toLocaleString("fr-FR", { timeZone: "Africa/Casablanca", weekday: "long", hour: "2-digit", minute: "2-digit" });
+
+export async function checkAndSendChauffeurReminders(maintenant = new Date()) {
+  try {
+    const due = await Booking.find({
+      type: "chauffeur",
+      status: "confirmed",
+      pickupReminderSentAt: null,
+      "chauffeur.date": { $gte: maintenant, $lte: new Date(maintenant.getTime() + FENETRE_CHAUFFEUR_MS) },
+    }).select("client reference chauffeur driver").populate("driver", "owner firstName").lean();
+    let sent = 0;
+    for (const b of due) {
+      const quand = heureMaroc(b.chauffeur.date);
+      const lieu = b.chauffeur?.lieuDepart ? ` — ${b.chauffeur.lieuDepart}` : "";
+      await notifyClient(b.client, "🧑‍✈️ Votre chauffeur arrive bientôt",
+        `Mission ${b.reference || ""} : prise en charge ${quand}${lieu}. Vous pourrez suivre votre chauffeur sur la carte dès son départ.`, "/dashboard");
+      const owner = b.driver?.owner;
+      if (owner) {
+        await notifyClient(owner, "⏰ Mission dans moins de 3 h",
+          `Mission ${b.reference || ""} ${quand}${lieu}. Au départ, appuyez sur « Je pars chercher le client » : votre position est partagée avec lui jusqu'à la prise en charge.`, "/vendor/dashboard?tab=commandes");
+      }
+      await Booking.updateOne({ _id: b._id, pickupReminderSentAt: null }, { $set: { pickupReminderSentAt: new Date() } });
+      sent += 1;
+    }
+    if (sent > 0) logger.info("[BookingReminders] Rappels de mission chauffeur envoyés", { sent });
+    return sent;
+  } catch (err) {
+    logger.error("checkAndSendChauffeurReminders:", err);
+    return 0;
+  }
+}
+
+const cycleRappels = async () => { await checkAndSendPickupReminders(); await checkAndSendChauffeurReminders(); };
+
 // Chaque cycle passe par le verrou partagé entre instances (voir
 // utils/schedulerLock.js) : jamais deux exécutions simultanées du même cycle.
 let _interval = null;
 export function startBookingReminderScheduler() {
   if (_interval) return;
-  setTimeout(() => avecVerrou("bookingReminders", 10 * 60 * 1000, () => checkAndSendPickupReminders()).catch(nonBloquant("bookingReminders")), 5 * 60 * 1000); // 5 min après le démarrage
-  _interval = setInterval(() => avecVerrou("bookingReminders", 10 * 60 * 1000, () => checkAndSendPickupReminders()).catch(nonBloquant("bookingReminders")), 60 * 60 * 1000); // toutes les heures
+  setTimeout(() => avecVerrou("bookingReminders", 10 * 60 * 1000, cycleRappels).catch(nonBloquant("bookingReminders")), 5 * 60 * 1000); // 5 min après le démarrage
+  _interval = setInterval(() => avecVerrou("bookingReminders", 10 * 60 * 1000, cycleRappels).catch(nonBloquant("bookingReminders")), 60 * 60 * 1000); // toutes les heures
 }

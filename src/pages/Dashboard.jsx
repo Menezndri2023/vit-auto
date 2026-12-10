@@ -23,6 +23,7 @@ import styles from "./Dashboard.module.css";
 import ConditionsIncoterm from "../components/ConditionsIncoterm/ConditionsIncoterm";
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
 import { initierPaiement } from "../utils/initierPaiement.js";
+import { ETAPES_CHAUFFEUR, RANG_STATUT_CHAUFFEUR } from "../constants/parcoursChauffeur";
 import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 import { CodeRemiseClient, QuestionServiceRendu } from "../components/ControleService/ControleService";
 import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
@@ -250,7 +251,24 @@ const TRACKING_STEPS_PIECE = [
   { key: "completed", label: "Terminée", icon: "🏁", desc: "Réception confirmée — merci !" },
 ];
 
+// Mission chauffeur : étapes de constants/parcoursChauffeur.js — les mêmes
+// que la carte de suivi et que l'écran du chauffeur (2026-12-10). Le parcours
+// générique annonçait « Le partenaire prépare votre véhicule » au départ du
+// chauffeur.
+const ICONES_CHAUFFEUR = { demandee: "📋", acceptee: "✅", en_route: "🚗", a_bord: "🧑‍✈️", arrivee: "📍", validation: "✋", terminee: "🏁" };
+const TRACKING_STEPS_CHAUFFEUR = ETAPES_CHAUFFEUR.map((e) => ({ key: e.statut, label: e.client, icon: ICONES_CHAUFFEUR[e.cle], desc: e.descClient }));
+
+// Libellé du statut d'une réservation, dans le vocabulaire de son service.
+function libelleStatut(booking) {
+  if (booking?.type === "chauffeur") {
+    const e = ETAPES_CHAUFFEUR[RANG_STATUT_CHAUFFEUR[booking.status]];
+    if (e && booking.status !== "cancelled") return { ...(STATUS_CONFIG[booking.status] || STATUS_CONFIG.pending), label: e.client };
+  }
+  return STATUS_CONFIG[booking?.status] || STATUS_CONFIG.pending;
+}
+
 function getTrackingSteps(booking) {
+  if (booking.type === "chauffeur") return TRACKING_STEPS_CHAUFFEUR;
   if (booking.type === "piece") return TRACKING_STEPS_PIECE;
   if (booking.type !== "location") return TRACKING_STEPS_GENERIC;
   return booking.pickupMethod === "livraison" ? TRACKING_STEPS_LIVRAISON : TRACKING_STEPS_AGENCE;
@@ -290,7 +308,7 @@ function getStepIndex(status, steps) {
 function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
   const { fmtResa } = useCurrency();
   const steps       = getTrackingSteps(booking);
-  const currentIdx  = getStepIndex(booking.status, steps);
+  const currentIdx  = booking.type === "chauffeur" ? (RANG_STATUT_CHAUFFEUR[booking.status] ?? 0) : getStepIndex(booking.status, steps);
   const isCancelled = booking.status === "cancelled";
 
   if (isCancelled) {
@@ -790,7 +808,7 @@ const Dashboard = () => {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
-        toastSuccess(action === "arrived" ? "Arrivée du chauffeur confirmée." : "Mission terminée. Merci !");
+        toastSuccess(action === "arrived" ? "Arrivée confirmée : votre mission est en cours." : "Mission terminée. Merci !");
         await fetchMyOrders();
       } else {
         toastError(d.message || "Erreur lors de la mise à jour.");
@@ -1320,7 +1338,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
     }
   };
 
-  const status         = STATUS_CONFIG[booking.status] || STATUS_CONFIG.pending;
+  const status         = libelleStatut(booking);
   const canCancel      = ["À confirmer", "pending", "confirmed"].includes(booking.status) || !booking.status;
   // Miroir de EXTENDABLE_STATUSES côté serveur (bookingController.extendBooking) —
   // utilisable même une fois le véhicule pris en charge (contrairement à
@@ -1343,8 +1361,10 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   // Mission chauffeur pilotée par le client : "confirmer l'arrivée" tant que le
   // partenaire n'a pas encore atteint la destination, puis "terminer la mission"
   // une fois l'arrivée confirmée (voir bookingController.markDriverArrived/completeMission).
-  const canMarkDriverArrived = booking.type === "chauffeur" && ["confirmed", "preparing", "in_progress"].includes(booking.status);
-  const canCompleteMission   = booking.type === "chauffeur" && booking.status === "driver_arrived";
+  // « Mon chauffeur est là » = prise en charge = mission en cours (même étape
+  // que « Client à bord » côté chauffeur) ; puis le client peut clore.
+  const canMarkDriverArrived = booking.type === "chauffeur" && ["confirmed", "preparing"].includes(booking.status);
+  const canCompleteMission   = booking.type === "chauffeur" && ["in_progress", "driver_arrived"].includes(booking.status);
   const isTrial        = booking.type === "essai";
   const isChauffeur    = booking.type === "chauffeur";
   const isLeasing      = booking.type === "leasing";
@@ -1442,7 +1462,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       <DocumentsReservation bookingId={booking.id} token={token} role="client" typeReservation={booking.type} statutReservation={booking.status} />
 
       {(isPiece || isLivraison || isChauffeur) && !["cancelled", "completed"].includes(booking.status) && (
-        <SuiviLivraison bookingId={booking.id} token={token} />
+        <SuiviLivraison bookingId={booking.id} token={token} sansEtapes={isChauffeur} />
       )}
 
       {/* ── Bloc livraison GPS ── */}
@@ -1806,7 +1826,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         )}
         {canMarkDriverArrived && (
           <button className={styles.btnContract} onClick={() => onMissionAction("arrived")} disabled={validating}>
-            <Ico e="📍" /> {validating ? "…" : "Confirmer l'arrivée du chauffeur"}
+            <Ico e="📍" /> {validating ? "…" : "Mon chauffeur est arrivé"}
           </button>
         )}
         {canCompleteMission && (
