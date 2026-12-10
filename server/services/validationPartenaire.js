@@ -26,8 +26,6 @@ import PartnerVerification from "../models/PartnerVerification.js";
 import PartnerCertification from "../models/PartnerCertification.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import logger from "../utils/logger.js";
-import { cacheClear } from "../utils/catalogCache.js";
-import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { secteursDuPartenaire } from "../constants/partnerTaxonomy.js";
 
 export const DOCUMENTS_PARTENAIRE = {
@@ -122,33 +120,18 @@ export async function evaluerPartenaire(userOuId) {
     }
     await User.updateOne({ _id: user._id }, { $set: maj });
 
-    if (statut === "valide") {
-      // Chauffeur en règle (permis + CV) : sa fiche n'attend plus la
-      // modération, elle est publiée. Une fiche rejetée par l'admin le reste.
-      const enAttente = chauffeurs.filter((d) => d.status === "pending" && present(d.cv) && present(d.licenseDocument?.frontImage));
-      if (enAttente.length) {
-        await Driver.updateMany({ _id: { $in: enAttente.map((d) => d._id) }, status: "pending" }, { $set: { status: "approved", rejectionReason: null } });
-        cacheClear();
-        // Publication sans modération préalable : l'administration en est
-        // prévenue (10/12 — la fiche de Bassono était en ligne sans qu'aucun
-        // admin le sache). Contrôle a posteriori dans l'onglet Chauffeurs.
-        const noms = enAttente.map((d) => `${d.firstName || ""} ${d.lastName || ""}`.trim()).filter(Boolean).join(", ");
-        await notifyAdmins(
-          "new_driver",
-          "🧑‍✈️ Chauffeur publié automatiquement — à contrôler",
-          `${noms || "Un profil chauffeur"} (dossier complet : permis + CV) est en ligne. Vérifiez les pièces et retirez la fiche si besoin.`,
-          "/admin?tab=chauffeurs",
-        ).catch((e) => logger.warn("[validationPartenaire] notifyAdmins :", e.message));
-      }
-      if (avant !== "valide" && mode === "auto") {
-        await Notification.create({
-          user: user._id, type: "system", titre: "✅ Compte partenaire validé",
-          message: enAttente.length
-            ? "Vos documents sont complets : votre compte est validé et votre profil chauffeur est en ligne."
-            : "Vos documents sont complets : votre compte partenaire est validé. Vous pouvez publier vos offres.",
-          lien: "/vendor/dashboard",
-        }).catch(() => {});
-      }
+    // Fiches chauffeur : PLUS de publication d'office quand le compte est
+    // validé (exploitant, 2026-12-10) — elles attendent la décision d'un
+    // administrateur, préparée par services/verificationChauffeur.js.
+    if (statut === "valide" && avant !== "valide" && mode === "auto") {
+      const enAttente = chauffeurs.filter((d) => d.status === "pending").length;
+      await Notification.create({
+        user: user._id, type: "system", titre: "✅ Compte partenaire validé",
+        message: enAttente
+          ? "Vos documents sont complets : votre compte est validé. Votre profil chauffeur est en cours de vérification par l'équipe VIT AUTO."
+          : "Vos documents sont complets : votre compte partenaire est validé. Vous pouvez publier vos offres.",
+        lien: "/vendor/dashboard",
+      }).catch(() => {});
     }
     return { statut, exiges, manquants: statut === "valide" ? [] : manquants };
   } catch (err) {

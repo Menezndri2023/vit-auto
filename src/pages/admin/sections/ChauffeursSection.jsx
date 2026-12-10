@@ -35,6 +35,33 @@ export function PiecesChauffeur({ d }) {
   );
 }
 
+// Verdict du contrôle automatique (server/services/verificationChauffeur.js) :
+// aide à la décision, jamais une décision.
+const NIVEAUX = {
+  pret:       { l: "Prêt à valider", c: "#15803d", bg: "#dcfce7" },
+  a_verifier: { l: "À vérifier",     c: "#b45309", bg: "#fef3c7" },
+  incomplet:  { l: "Incomplet",      c: "#b91c1c", bg: "#fee2e2" },
+};
+export function VerdictAuto({ v }) {
+  if (!v) return <span style={{ color: "#94a3b8" }}>—</span>;
+  const n = NIVEAUX[v.niveau] || NIVEAUX.a_verifier;
+  return (
+    <details style={{ fontSize: "0.8rem", minWidth: 150 }}>
+      <summary style={{ cursor: "pointer", listStyle: "none" }}>
+        <Badge label={`${n.l} · ${v.score}/100`} color={n.c} bg={n.bg} />
+      </summary>
+      <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 3 }}>
+        {v.controles.map((c) => (
+          <li key={c.code} style={{ color: c.ok === false ? "#b91c1c" : c.ok === null ? "#64748b" : "#15803d" }}>
+            {c.ok === true ? "✓" : c.ok === false ? "✕" : "?"} {c.libelle}
+            {c.detail && <div style={{ color: "#64748b", marginLeft: 14 }}>{c.detail}</div>}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function CelluleChauffeur({ d }) {
   return (
     <div className={styles.vehicleCell}>
@@ -80,7 +107,7 @@ export default function ChauffeursSection({
       <div className={styles.uiEnteteSection}>
         <div>
           <h2 className={styles.uiTitreSection}><IdCard size={16} aria-hidden="true" /> Gestion des chauffeurs</h2>
-          <p className={styles.uiSousTitre}>Validez les dossiers, contrôlez les fiches publiées (pièces, CV) et retirez-les si besoin.</p>
+          <p className={styles.uiSousTitre}>Chaque fiche attend votre validation. Le contrôle automatique vérifie pièces, validité du permis, cohérence du nom et doublons.</p>
         </div>
         <BoutonActualiser onClick={loadAll} />
       </div>
@@ -98,26 +125,28 @@ export default function ChauffeursSection({
       <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
         <h3 className={styles.chartTitle}><Hourglass size={16} aria-hidden="true" /> Dossiers en attente de validation ({enAttente.length})</h3>
         {enAttente.length === 0 ? (
-          <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucun profil chauffeur en attente. Un dossier complet (permis + CV) est publié automatiquement : contrôlez-le ci-dessous, dans « Chauffeurs publiés ».</p>
+          <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucun profil chauffeur en attente. Chaque nouvelle fiche attend votre validation ; le contrôle automatique prépare la décision.</p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
-                <tr><th>Chauffeur</th><th>Partenaire</th><th>Disponibilité</th><th>Tarif</th><th>Zone</th><th>Pièces</th><th>Soumis le</th><th>Actions</th></tr>
+                <tr><th>Chauffeur</th><th>Partenaire</th><th>Contrôle auto</th><th>Tarif</th><th>Zone</th><th>Pièces</th><th>Soumis le</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {enAttente.map((d) => (
                   <tr key={d._id} className={styles.tr}>
                     <td><CelluleChauffeur d={d} /></td>
                     <td><CellulePartenaire owner={d.owner} /></td>
-                    <td><Badge label={d.disponibilite || "—"} color="#33508f" bg="#f4f6fb" /></td>
+                    <td><VerdictAuto v={d.verificationAuto} /></td>
                     <td className={styles.tdPrice}>{d.tarif ? `${prixFiche(d, d.tarif)}/j` : "—"}</td>
                     <td style={{ fontSize: "0.85rem", color: "#64748b" }}>{d.zone || d.ville || "—"}</td>
                     <td><PiecesChauffeur d={d} /></td>
                     <td className={styles.tdDate}>{fmtDate(d.createdAt)}</td>
                     <td>
                       <div className={styles.actionBtns}>
-                        <button className={styles.btnApprove} onClick={() => setConfirm({ message: `Approuver ${d.firstName} ${d.lastName} ?`, action: () => updateDriverStatusInPlace(d._id, "approved") })}><CheckCircle2 size={16} aria-hidden="true" /> Valider</button>
+                        <button className={styles.btnApprove} onClick={() => setConfirm({ message: d.verificationAuto?.niveau === "incomplet"
+                          ? `Le contrôle automatique signale un dossier INCOMPLET (${d.verificationAuto.controles.filter((c) => c.bloquant && c.ok === false).map((c) => c.libelle).join(", ")}). Publier ${d.firstName} ${d.lastName} quand même ?`
+                          : `Valider et publier ${d.firstName} ${d.lastName} ?`, action: () => updateDriverStatusInPlace(d._id, "approved") })}><CheckCircle2 size={16} aria-hidden="true" /> Valider</button>
                         <button className={styles.btnReject} onClick={() => refuser(d)}>✕ Rejeter</button>
                       </div>
                     </td>
@@ -137,12 +166,13 @@ export default function ChauffeursSection({
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
-              <thead><tr><th>Chauffeur</th><th>Partenaire</th><th>Zone</th><th>Tarif</th><th>Pièces</th><th>Créée le</th><th>Note</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Chauffeur</th><th>Partenaire</th><th>Contrôle auto</th><th>Zone</th><th>Tarif</th><th>Pièces</th><th>Créée le</th><th>Note</th><th>Actions</th></tr></thead>
               <tbody>
                 {publies.map((d) => (
                   <tr key={d._id} className={styles.tr}>
                     <td><CelluleChauffeur d={d} /></td>
                     <td><CellulePartenaire owner={d.owner} /></td>
+                    <td>{d.demo ? <span style={{ color: "#94a3b8" }}>—</span> : <VerdictAuto v={d.verificationAuto} />}</td>
                     <td style={{ fontSize: "0.85rem", color: "#64748b" }}>{d.zone || d.ville || "—"}</td>
                     <td className={styles.tdPrice}>{d.tarif ? `${prixFiche(d, d.tarif)}/j` : "—"}</td>
                     <td><PiecesChauffeur d={d} /></td>

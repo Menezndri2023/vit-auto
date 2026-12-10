@@ -1,3 +1,4 @@
+import { verifierDossierChauffeur } from "../services/verificationChauffeur.js";
 import mongoose from "mongoose";
 import logger from "../utils/logger.js";
 import { avecRepliMondial } from "../utils/repliMondial.js";
@@ -8,11 +9,11 @@ import User from "../models/User.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import Notification from "../models/Notification.js";
 import PartnerVerification from "../models/PartnerVerification.js";
-import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
+import { cacheGet, cacheSet, cacheClear, buildCacheKey } from "../utils/catalogCache.js";
 import { validateImageDataUri, validateDocumentDataUri } from "../utils/imageValidation.js";
 import { logAction } from "../middleware/auditLog.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
-import { uploadBase64Images, uploadBase64Document, FOLDERS } from "../config/imagekit.js";
+import { uploadBase64Images, uploadBase64Document, FOLDERS, signedDocumentUrl } from "../config/imagekit.js";
 import { getActiveRates } from "../services/currencyEngine.js";
 import { evaluerPartenaire } from "../services/validationPartenaire.js";
 import { refusDePerimetre } from "../utils/perimetre.js";
@@ -299,17 +300,14 @@ export const createDriver = async (req, res) => {
       missionsTotal: 0,
     });
 
-    // Permis + CV fournis et contact confirmé : le partenaire est validé et la
-    // fiche publiée sur-le-champ (services/validationPartenaire.js).
+    // Pièces réunies : le COMPTE partenaire est validé (services/
+    // validationPartenaire.js), mais la fiche attend la décision d'un
+    // administrateur (exploitant, 2026-12-10) — plus de publication d'office.
     await evaluerPartenaire(req.user._id);
-    const enLigne = (await Driver.findById(driver._id).select("status").lean())?.status === "approved";
-    if (enLigne) driver.status = "approved";
 
-    // Notification non bloquante — le message « compte validé » part déjà de
-    // l'évaluation quand la fiche est publiée.
-    if (!enLigne) try {
+    try {
       const titre   = "Profil chauffeur soumis";
-      const message = "Votre profil chauffeur est en cours de vérification.";
+      const message = "Votre profil chauffeur est en cours de vérification par l'équipe VIT AUTO. Vous serez prévenu dès sa mise en ligne.";
       const notifDoc = await Notification.create({ user: req.user._id, type: "system", titre, message, lien: "/vendor/dashboard" });
       if (global._io) {
         global._io.to(`user_${req.user._id}`).emit("notification_new", {
@@ -320,14 +318,13 @@ export const createDriver = async (req, res) => {
       logger.error("Notification (non bloquant) :", notifErr.message);
     }
 
-    // ── Notifier les admins (non bloquant) ───────────────────────────────
-    // Bug réel corrigé (audit) : createDriver ne notifiait jamais les admins
-    // d'un nouveau profil chauffeur en attente — ils ne le découvraient
-    // qu'en rechargeant manuellement l'onglet Annonces & Validations.
-    if (!enLigne) notifyAdmins(
+    // Admins prévenus avec le verdict du contrôle automatique.
+    const verdict = verifierDossierChauffeur(driver.toObject ? driver.toObject() : driver, req.user);
+    const NIVEAUX = { pret: "prêt à valider", a_verifier: "à vérifier", incomplet: "incomplet" };
+    notifyAdmins(
       "new_driver",
       "🧑‍✈️ Nouveau profil chauffeur à valider",
-      `${driver.firstName} ${driver.lastName} a soumis un profil chauffeur publié par ${req.user.firstName || ""} ${req.user.lastName || ""}.`,
+      `${driver.firstName} ${driver.lastName} (partenaire ${req.user.firstName || ""} ${req.user.lastName || ""}) — contrôle automatique : ${verdict.score}/100, ${NIVEAUX[verdict.niveau]}.`,
       "/admin?tab=chauffeurs",
     ).catch((err) => logger.error("notifyAdmins createDriver (non bloquant) :", err.message));
 
@@ -467,8 +464,27 @@ export const getPendingDrivers = async (req, res) => {
     // en plus récent d'abord, comme vehicleController.getVehicles.
     const drivers = await Driver.find(filter)
       .sort({ createdAt: status === "pending" ? 1 : -1 })
-      .populate("owner", "firstName lastName email");
-    res.json({ drivers });
+      .populate("owner", "firstName lastName email entityType emailVerified phoneVerified kycStatus identity.status driverLicenseOcr.expiryDate driverLicenseOcr.isExpired licenseExpiry");
+    // Contrôle automatique joint à chaque fiche (services/verificationChauffeur.js) :
+    // il prépare la décision de l'admin, il ne publie ni ne refuse rien.
+    const bruts = drivers.map((d) => d.toJSON());
+    res.json({
+      drivers: bruts.map((d) => {
+        const { owner } = d;
+        const verificationAuto = verifierDossierChauffeur(d, owner, bruts);
+        // Le compte n'expose à l'admin que nom + e-mail ; le reste a servi au contrôle.
+        // Pièces déposées en PRIVÉ (FOLDERS.driverDocs) : illisibles sans URL
+        // signée — l'admin voyait des images cassées. Signées à la lecture.
+        const signer = (doc) => (doc ? { ...doc, frontImage: signedDocumentUrl(doc.frontImage), backImage: signedDocumentUrl(doc.backImage) } : doc);
+        return {
+          ...d,
+          identityDocument: signer(d.identityDocument),
+          licenseDocument: signer(d.licenseDocument),
+          owner: owner ? { _id: owner._id, firstName: owner.firstName, lastName: owner.lastName, email: owner.email } : owner,
+          verificationAuto,
+        };
+      }),
+    });
   } catch (err) {
     logger.error("getPendingDrivers:", err);
     res.status(500).json({ message: "Erreur récupération." });
@@ -891,7 +907,26 @@ export const updateDriver = async (req, res) => {
       safeUpdate.licenseDocument = { frontImage: recto, backImage: verso };
     }
 
+    // Fiche validée dont le partenaire change l'identité ou les pièces (nom,
+    // CV, permis) : elle repasse en vérification — l'admin a validé CETTE
+    // personne et CES pièces (exploitant, 2026-12-10). Tarifs, zone,
+    // disponibilités restent libres.
+    const parAdmin = agitEnAdmin(req, "catalogue") && !isOwner;
+    const change = (k) => safeUpdate[k] !== undefined && String(safeUpdate[k] ?? "") !== String(driver[k] ?? "");
+    const aRevoir = !parAdmin && driver.status === "approved"
+      && (change("firstName") || change("lastName") || change("cv") || safeUpdate.licenseDocument !== undefined);
+    if (aRevoir) safeUpdate.status = "pending";
+
     const updated = await Driver.findByIdAndUpdate(req.params.id, safeUpdate, { new: true, runValidators: true });
+    if (aRevoir) {
+      notifyAdmins(
+        "new_driver",
+        "🧑‍✈️ Profil chauffeur modifié — à revalider",
+        `${updated.firstName} ${updated.lastName} : nom, CV ou permis modifié par le partenaire. La fiche est retirée du catalogue jusqu'à votre décision.`,
+        "/admin?tab=chauffeurs",
+      ).catch((e) => logger.error("notifyAdmins updateDriver (non bloquant) :", e.message));
+      cacheClear();
+    }
     // Permis et CV désormais complets : le partenaire peut devenir validé.
     if (isOwner) await evaluerPartenaire(driver.owner);
     res.json({ driver: isOwner ? await Driver.findById(updated._id) : updated });

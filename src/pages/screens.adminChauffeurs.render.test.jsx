@@ -52,6 +52,18 @@ describe("Admin — onglet Chauffeurs", () => {
     expect(p.setDriverRejectModal).toHaveBeenCalledWith({ id: "d1", name: "Isaac Bassono" });
   });
 
+  it("en attente : verdict du contrôle automatique et détail ; un dossier incomplet demande une confirmation explicite", () => {
+    const verificationAuto = { score: 60, niveau: "incomplet", controles: [
+      { code: "cv", libelle: "CV", ok: false, bloquant: true, detail: "Pièce indispensable" },
+      { code: "permis_valide", libelle: "Permis en cours de validité", ok: null, detail: "Date d'expiration non lue — à contrôler sur la photo" },
+    ] };
+    const p = rendre([fiche({ status: "pending", cv: null, verificationAuto })]);
+    expect(screen.getByText("Incomplet · 60/100")).toBeTruthy();
+    expect(screen.getByText("Date d'expiration non lue — à contrôler sur la photo")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Valider/ }));
+    expect(p.setConfirm.mock.calls[0][0].message).toMatch(/INCOMPLET \(CV\)/);
+  });
+
   it("une fiche retirée affiche son motif et peut être republiée ; une pièce manquante est signalée", () => {
     const p = rendre([fiche({ _id: "d2", status: "rejected", rejectionReason: "Permis expiré", cv: null })]);
     expect(screen.getByText("Permis expiré")).toBeTruthy();

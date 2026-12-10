@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import PartnerCertification from "../models/PartnerCertification.js";
@@ -40,10 +40,12 @@ describe("validation automatique", () => {
     const apres = await User.findById(u._id);
     expect(apres.validationPartenaire.mode).toBe("auto");
     expect(refusDePublication(apres)).toBeNull();
-    expect(await Notification.exists({ user: u._id, titre: "✅ Compte partenaire validé" })).toBeTruthy();
+    // Le changement de KYC relance aussi l'évaluation en tâche de fond (hook du
+    // modèle User) : c'est elle qui peut écrire le message — on l'attend.
+    await vi.waitFor(async () => expect(await Notification.exists({ user: u._id, titre: "✅ Compte partenaire validé" })).toBeTruthy(), { timeout: 3000 });
   });
 
-  it("une fiche chauffeur en attente est publiée dès que le partenaire est validé ; une fiche rejetée reste rejetée", async () => {
+  it("compte validé avec permis + CV : la fiche chauffeur ATTEND la validation admin (10/12)", async () => {
     const u = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: false });
     const enAttente = await createDriverDoc({ owner: u._id, status: "pending", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } });
     const rejetee = await createDriverDoc({ owner: u._id, status: "rejected", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } });
@@ -51,22 +53,10 @@ describe("validation automatique", () => {
     await User.updateOne({ _id: u._id }, { $set: { emailVerified: true } });
     expect((await evaluerPartenaire(u._id)).statut).toBe("valide");
     const Driver = (await import("../models/Driver.js")).default;
-    expect((await Driver.findById(enAttente._id).lean()).status).toBe("approved");
+    expect((await Driver.findById(enAttente._id).lean()).status).toBe("pending");
     expect((await Driver.findById(rejetee._id).lean()).status).toBe("rejected");
-  });
-
-  it("la publication automatique d'une fiche chauffeur prévient l'administration (10/12)", async () => {
-    const admin = await createUser({ role: "admin", isActive: true });
-    const u = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: true });
-    await createDriverDoc({ owner: u._id, status: "pending", firstName: "Isaac", lastName: "Test", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } });
-    expect((await evaluerPartenaire(u._id)).statut).toBe("valide");
-    const alerte = await Notification.findOne({ user: admin._id, type: "new_driver" }).lean();
-    expect(alerte?.titre).toBe("🧑‍✈️ Chauffeur publié automatiquement — à contrôler");
-    expect(alerte?.lien).toBe("/admin?tab=chauffeurs");
-    expect(alerte?.message).toContain("Isaac Test");
-    // Réévaluation d'un partenaire déjà validé, sans nouvelle fiche : aucune alerte en double.
-    await evaluerPartenaire(u._id);
-    expect(await Notification.countDocuments({ user: admin._id, type: "new_driver" })).toBe(1);
+    const msg = await Notification.findOne({ user: u._id, titre: "✅ Compte partenaire validé" }).lean();
+    expect(msg?.message).toContain("en cours de vérification");
   });
 });
 

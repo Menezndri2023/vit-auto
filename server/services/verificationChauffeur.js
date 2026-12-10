@@ -1,0 +1,109 @@
+// ══════════════════════════════════════════════════════════════════════════════
+// VÉRIFICATION AUTOMATIQUE D'UN DOSSIER CHAUFFEUR — aide à la décision admin
+//
+// Décision de l'exploitant (2026-12-10) : une fiche chauffeur n'est plus
+// publiée d'elle-même quand le dossier est complet ; elle attend la validation
+// d'un administrateur. Ce contrôle prépare cette décision : il ne publie rien
+// et ne refuse rien. Il dit ce qui est présent, ce qui manque, ce qui est
+// incohérent, avec un score sur 100 et un niveau :
+//   • « pret »       — rien ne s'oppose à la validation ;
+//   • « a_verifier » — dossier recevable, un point mérite un regard ;
+//   • « incomplet »  — une pièce indispensable manque ou le permis est expiré.
+// Calculé à la lecture (liste admin), jamais stocké : toujours à jour, sans
+// migration.
+// ══════════════════════════════════════════════════════════════════════════════
+
+const present = (v) => typeof v === "string" && v.trim().length > 0;
+
+// Comparaison de noms sans accents, casse ni ponctuation.
+export const normaliserNom = (s) => String(s || "")
+  .normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .toLowerCase().replace(/[^a-z]+/g, " ").trim();
+
+const nomComplet = (p) => normaliserNom(`${p?.firstName || ""} ${p?.lastName || ""}`);
+
+// Mêmes mots, dans n'importe quel ordre (« Bassono Isaac » = « Isaac Bassono »).
+const memesNoms = (a, b) => {
+  const x = a.split(" ").filter(Boolean).sort().join(" ");
+  const y = b.split(" ").filter(Boolean).sort().join(" ");
+  return x.length > 0 && x === y;
+};
+
+const telNormalise = (t) => String(t || "").replace(/\D+/g, "").slice(-9);
+
+// Date d'expiration du permis connue (OCR du KYC, ou saisie du compte).
+function expirationPermis(owner) {
+  const ocr = owner?.driverLicenseOcr;
+  if (ocr?.isExpired) return { date: ocr.expiryDate || null, expire: true };
+  const d = ocr?.expiryDate || owner?.licenseExpiry || null;
+  if (!d) return null;
+  const date = new Date(d);
+  if (Number.isNaN(date.getTime())) return null;
+  return { date, expire: date.getTime() < Date.now() };
+}
+
+/**
+ * @param driver  fiche chauffeur (lean, owner peuplé si possible)
+ * @param owner   compte partenaire propriétaire (peut être driver.owner)
+ * @param autres  autres fiches chauffeur (pour repérer les doublons)
+ */
+export function verifierDossierChauffeur(driver, owner = driver?.owner, autres = []) {
+  const controles = [];
+  const ajouter = (code, libelle, poids, ok, detail = null, bloquant = false) =>
+    controles.push({ code, libelle, poids, ok, detail, bloquant });
+
+  // ── Pièces (65 pts) ─────────────────────────────────────────────────────
+  ajouter("permis_recto", "Permis de conduire (recto)", 25, present(driver?.licenseDocument?.frontImage),
+    present(driver?.licenseDocument?.frontImage) ? null : "Pièce indispensable", true);
+  ajouter("permis_verso", "Permis de conduire (verso)", 10, present(driver?.licenseDocument?.backImage),
+    present(driver?.licenseDocument?.backImage) ? null : "Catégories et dates souvent au verso");
+  ajouter("cv", "CV", 15, present(driver?.cv), present(driver?.cv) ? null : "Pièce indispensable", true);
+  ajouter("identite", "Pièce d'identité", 10, present(driver?.identityDocument?.frontImage));
+  ajouter("photo", "Photo de profil", 5, present(driver?.profilePhoto) || present(driver?.images?.[0]));
+
+  // ── Validité du permis (10 pts) ─────────────────────────────────────────
+  const exp = expirationPermis(owner);
+  if (!exp) ajouter("permis_valide", "Permis en cours de validité", 10, null, "Date d'expiration non lue — à contrôler sur la photo");
+  else if (exp.expire) ajouter("permis_valide", "Permis en cours de validité", 10, false, `Expiré${exp.date ? ` le ${new Date(exp.date).toLocaleDateString("fr-FR")}` : ""}`, true);
+  else ajouter("permis_valide", "Permis en cours de validité", 10, true, `Valide jusqu'au ${exp.date.toLocaleDateString("fr-FR")}`);
+
+  // ── Cohérence du compte (15 pts) ────────────────────────────────────────
+  const contact = !!(owner?.emailVerified || owner?.phoneVerified);
+  ajouter("contact", "Contact du partenaire confirmé", 5, owner ? contact : null,
+    owner && !contact ? "Ni e-mail ni téléphone confirmé" : null);
+  const kyc = owner?.kycStatus === "VERIFIE" || owner?.identity?.status === "verified";
+  ajouter("kyc", "Identité du partenaire vérifiée (KYC)", 5, owner ? kyc : null, owner && !kyc ? "KYC non vérifié" : null);
+  const entreprise = ["entreprise", "professionnel"].includes(owner?.entityType);
+  const concordant = owner ? memesNoms(nomComplet(driver), nomComplet(owner)) : null;
+  if (!owner) ajouter("nom", "Nom du chauffeur = titulaire du compte", 5, null);
+  else if (concordant) ajouter("nom", "Nom du chauffeur = titulaire du compte", 5, true);
+  else if (entreprise) ajouter("nom", "Nom du chauffeur = titulaire du compte", 5, true, "Chauffeur salarié d'une entreprise : nom différent normal");
+  else ajouter("nom", "Nom du chauffeur = titulaire du compte", 5, false, "Le nom de la fiche diffère de celui du compte particulier");
+
+  // ── Fiche (10 pts) ──────────────────────────────────────────────────────
+  const manques = [];
+  if (!(Number(driver?.tarif) > 0 || Number(driver?.tarifHeure) > 0 || Number(driver?.tarifDemiJournee) > 0 || Number(driver?.tarifMois) > 0)) manques.push("tarif");
+  if (!present(driver?.zone) && !present(driver?.ville)) manques.push("zone");
+  if (!present(driver?.experience)) manques.push("expérience");
+  if (String(driver?.description || "").trim().length < 30) manques.push("description (30 caractères min.)");
+  ajouter("fiche", "Fiche renseignée (tarif, zone, expérience, description)", 10, manques.length === 0,
+    manques.length ? `Manque : ${manques.join(", ")}` : null);
+
+  // ── Doublons (alerte, sans points) ──────────────────────────────────────
+  const ownerId = String(owner?._id || driver?.owner?._id || driver?.owner || "");
+  const nom = nomComplet(driver);
+  const tel = telNormalise(driver?.phone);
+  const doublons = autres.filter((a) => String(a._id) !== String(driver?._id)
+    && !a.demo
+    && String(a.owner?._id || a.owner || "") !== ownerId
+    && ((nom && memesNoms(nomComplet(a), nom)) || (tel.length >= 8 && telNormalise(a.phone) === tel)));
+  ajouter("doublon", "Aucun autre compte avec ce chauffeur", 0, doublons.length === 0,
+    doublons.length ? `${doublons.length} fiche(s) d'un autre partenaire au même nom ou téléphone` : null);
+
+  const score = controles.reduce((s, c) => s + (c.ok === true ? c.poids : 0), 0);
+  const bloquant = controles.some((c) => c.bloquant && c.ok === false);
+  // KYC et photo : utiles, pas exigés d'un chauffeur (règle du 09/10, permis + CV).
+  const alerte = controles.some((c) => c.ok === false && !["kyc", "photo"].includes(c.code));
+  const niveau = bloquant ? "incomplet" : (!alerte && score >= 85 ? "pret" : "a_verifier");
+  return { score, niveau, controles };
+}

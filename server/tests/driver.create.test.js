@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createDriver } from "../controllers/driverController.js";
 import Driver from "../models/Driver.js";
 import User from "../models/User.js";
+import Notification from "../models/Notification.js";
 import { createUser } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
@@ -35,28 +36,34 @@ describe("driverController.createDriver — contrôle d'accès à la publication
     expect(res.status).toHaveBeenCalledWith(403);
   });
 
-  it("autorise un Founding Partner sans KYC ni certification ; permis + CV joints : profil publié", async () => {
+  it("autorise un Founding Partner sans KYC ni certification ; la fiche attend la validation admin", async () => {
     const founder = await createUser({ role: "partenaire", isFounder: true, sellerType: "particulier" });
     const { req, res } = mockReqRes({ user: founder, body: minimalDriver() });
     await createDriver(req, res);
 
     expect(res.status).not.toHaveBeenCalledWith(403);
-    expect(res.body.driver.status).toBe("approved");
+    expect(res.body.driver.status).toBe("pending");
     const saved = await Driver.findById(res.body.driver._id);
     expect(saved.owner.toString()).toBe(founder._id.toString());
   });
 
   // Règle de l'exploitant (2026-10-09) : un chauffeur fournit son permis et
   // son CV, rien d'autre — ni KYC préalable, ni pièce d'identité, ni
-  // certification d'entreprise. Contact confirmé + permis + CV = compte validé
-  // et fiche en ligne, sans attendre la modération.
-  it("chauffeur au contact confirmé : permis + CV suffisent, le profil est en ligne et le compte validé", async () => {
+  // certification d'entreprise. Contact confirmé + permis + CV = compte validé.
+  // La fiche, elle, attend la validation d'un administrateur (2026-12-10).
+  it("chauffeur au contact confirmé : permis + CV suffisent à valider le compte ; la fiche attend l'admin, prévenu avec le contrôle auto", async () => {
+    const admin = await createUser({ role: "admin", isActive: true });
     const seller = await createUser({ role: "partenaire", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "EN_ATTENTE", emailVerified: true });
     const { req, res } = mockReqRes({ user: seller, body: minimalDriver({ identityDocument: undefined }) });
     await createDriver(req, res);
 
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.body.driver.status).toBe("approved");
+    expect(res.body.driver.status).toBe("pending");
+    await new Promise((r) => setTimeout(r, 50));
+    const alerte = await Notification.findOne({ user: admin._id, type: "new_driver" }).lean();
+    expect(alerte?.titre).toBe("🧑‍✈️ Nouveau profil chauffeur à valider");
+    expect(alerte?.message).toMatch(/contrôle automatique : \d+\/100, (prêt à valider|à vérifier)\./);
+    expect(alerte?.lien).toBe("/admin?tab=chauffeurs");
     const u = await User.findById(seller._id).lean();
     expect(u.validationPartenaire.statut).toBe("valide");
     expect(u.validationPartenaire.exiges).toEqual(["contact", "permis", "cv"]);
@@ -77,7 +84,7 @@ describe("driverController.createDriver — contrôle d'accès à la publication
     await createDriver(req, res);
 
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.body.driver.status).toBe("approved");
+    expect(res.body.driver.status).toBe("pending");
   });
 
   it("refuse de publier sans permis de conduire joint (DRIVER_DOCS_REQUIRED)", async () => {
