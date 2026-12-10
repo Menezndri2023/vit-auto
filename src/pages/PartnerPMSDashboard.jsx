@@ -1618,7 +1618,10 @@ const NAV_ITEMS = [
   { id:"messages",    icon:<MessageCircle size={18} aria-hidden="true" />, label:"Messages",     to:"/dashboard"                },
   { id:"kyc",         icon:<Lock size={18} aria-hidden="true" />, label:"KYC",          to:"/kyc"                      },
   { id:"plans",       icon:<CreditCard size={18} aria-hidden="true" />, label:"Abonnement",   to:"/plans"                    },
-  { id:"support",     icon:<LifeBuoy size={18} aria-hidden="true" />, label:"Support",      to:"/help"                     },
+  // Mêmes adresses que « Outils Pro » (2026-12-10) : les demandes
+  // d'assistance du partenaire vivent dans /vendor/pro, onglet Assistance.
+  { id:"outilsPro",   icon:<Star size={18} aria-hidden="true" />, label:"Outils Pro",   to:"/vendor/pro"               },
+  { id:"support",     icon:<LifeBuoy size={18} aria-hidden="true" />, label:"Assistance",   to:"/vendor/pro?onglet=support" },
 ];
 
 export default function PartnerPMSDashboard() {
