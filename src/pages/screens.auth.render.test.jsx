@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
 import { renderPage, simulerApi, surveillerErreurs, MOTIFS_DE_PLANTAGE } from "../test/renderPage";
 
 import Login from "./Login";
@@ -63,5 +63,17 @@ describe("Connexion, inscription et Import/Export — rendu", () => {
     const boutons = document.querySelectorAll('form input[name="role"][type="radio"]');
     expect(boutons.length, "deux choix de profil affichés").toBe(2);
     expect(screen.getByText(/Partenaire/)).toBeTruthy();
+  });
+
+  // 2026-12-10 : un chauffeur ne fournit que son permis et son CV — le
+  // registre de commerce lui était demandé s'il choisissait « entreprise ».
+  it("registre de commerce : demandé à une entreprise, pas à un chauffeur", () => {
+    renderPage(<Register />, { route: "/register" });
+    fireEvent.click(document.querySelector('form input[name="role"][value="partenaire"]'));
+    fireEvent.change(document.getElementById("register-entityType"), { target: { name: "entityType", value: "entreprise" } });
+    fireEvent.change(document.getElementById("register-activity"), { target: { name: "activity", value: "loueur" } });
+    expect(document.getElementById("register-rccm")).not.toBeNull();
+    fireEvent.change(document.getElementById("register-activity"), { target: { name: "activity", value: "chauffeur" } });
+    expect(document.getElementById("register-rccm")).toBeNull();
   });
 });

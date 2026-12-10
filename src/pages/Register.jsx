@@ -99,6 +99,10 @@ const Register = () => {
   // authController.verifyEmailCode côté serveur). Google OAuth ne passe jamais
   // par cette étape (email déjà vérifié par Google — voir handleGoogleCredential).
   const [step,          setStep]          = useState("form"); // "form" | "code" | "sms"
+  // Registre de commerce : demandé à une société, jamais à un chauffeur (permis
+  // + CV seulement, 2026-12-10 — le formulaire l'exigeait d'un chauffeur
+  // « professionnel », contrairement à la règle des pièces).
+  const demandeRccm = requiresBusinessDocs(form.entityType) && form.activity !== "chauffeur";
   // Inscription par téléphone (sans e-mail) : proposée seulement quand le
   // serveur a les SMS allumés (GET /api/auth/canaux). L'e-mail reste prioritaire.
   const [smsDispo,      setSmsDispo]      = useState(false);
@@ -169,7 +173,7 @@ const Register = () => {
     if (form.password.length < 8) {
       error(t("reg.pwdTooShort")); return;
     }
-    if (form.role === "partenaire" && requiresBusinessDocs(form.entityType) && !form.rccm.trim()) {
+    if (form.role === "partenaire" && demandeRccm && !form.rccm.trim()) {
       error(t("reg.rcRequired")); return;
     }
     const age = (Date.now() - new Date(form.birthDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000);
@@ -193,7 +197,7 @@ const Register = () => {
         birthDate:  form.birthDate,
         activity:   form.role === "partenaire" ? form.activity : undefined,
         entityType: form.role === "partenaire" ? form.entityType : undefined,
-        rccm: form.role === "partenaire" && requiresBusinessDocs(form.entityType) ? form.rccm.trim() : undefined,
+        rccm: form.role === "partenaire" && demandeRccm ? form.rccm.trim() : undefined,
         referralCode: searchParams.get("ref") || undefined,
         consentements: { cgu: consentCgu, transfert: consentTransfert },
       });
@@ -278,7 +282,7 @@ const Register = () => {
         activity:   form.role === "partenaire" ? form.activity : undefined,
         entityType: form.role === "partenaire" ? form.entityType : undefined,
         consentements: { cgu: consentCgu, transfert: consentTransfert },
-        rccm: form.role === "partenaire" && requiresBusinessDocs(form.entityType) ? form.rccm.trim() : undefined,
+        rccm: form.role === "partenaire" && demandeRccm ? form.rccm.trim() : undefined,
       });
       if (result?.requiresTwoFactor) {
         error(t("login.google2fa"));
@@ -483,7 +487,7 @@ const Register = () => {
                     entité qui exerce au nom d'une société. Un particulier n'en a
                     pas : le champ n'apparaît pas pour lui plutôt que d'être
                     affiché puis ignoré. */}
-                {requiresBusinessDocs(form.entityType) && (
+                {demandeRccm && (
                   <div className={styles.field}>
                     <label htmlFor="register-rccm">{t("reg.rcNumber")} <span className={styles.requis}>*</span></label>
                     <input

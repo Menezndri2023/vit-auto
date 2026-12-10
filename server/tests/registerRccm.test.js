@@ -59,6 +59,15 @@ describe("Inscription partenaire — Registre de Commerce", () => {
     expect(m.res.body.user.business).toBeUndefined();
   });
 
+  // 2026-12-10 : un chauffeur ne fournit que son permis et son CV, même s'il
+  // exerce en professionnel ou en société (services/validationPartenaire.js).
+  it("n'exige pas de RC d'un chauffeur, quelle que soit son entité", async () => {
+    for (const entityType of ["professionnel", "entreprise"]) {
+      const res = await inscrire({ activity: "chauffeur", entityType });
+      expect(res.statusCode, `chauffeur ${entityType}`).not.toBe(400);
+    }
+  });
+
   it("n'exige rien d'un particulier — il n'a pas de registre de commerce", async () => {
     // Garde-fou : l'exigence ne doit pas déborder sur les particuliers, qui
     // seraient alors bloqués par un document qui n'existe pas pour eux.
