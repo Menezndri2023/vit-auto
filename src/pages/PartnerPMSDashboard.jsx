@@ -1374,14 +1374,17 @@ function OnboardingSection({ token }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  // Aucun dossier (404 notStarted) : on ne montre pas un faux « Brouillon »
+  // avec six étapes, mais une invitation à candidater (2026-12-10).
+  const [sansDossier, setSansDossier] = useState(false);
 
   useEffect(() => {
     setError(false);
     fetch("/api/partner-onboarding/my", {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then((r) => r.ok ? r.json() : null)
-      .then((d) => { if (d) setData(d.onboarding); })
+      .then((r) => { if (r.status === 404) setSansDossier(true); return r.ok ? r.json() : null; })
+      .then((d) => { if (d?.onboarding) setData(d.onboarding); else if (d) setSansDossier(true); })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, [token]);
@@ -1416,6 +1419,19 @@ function OnboardingSection({ token }) {
 
   if (loading) return <div className={styles.loader}>Chargement…</div>;
   if (error) return <div className={styles.emptyHint}>Impossible de charger votre dossier Founding Partner. Vérifiez votre connexion et réessayez.</div>;
+  if (sansDossier && !data) {
+    return (
+      <div className={styles.section}>
+        <h2 style={{ fontSize:"1.3rem", fontWeight:700, margin:"0 0 .5rem", color:"#1e293b" }}>
+          <Crown size={18} aria-hidden="true" /> Programme partenaire fondateur
+        </h2>
+        <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
+          Vous ne participez pas au programme partenaire fondateur. Votre compte gratuit vous donne déjà accès à la publication et au tableau de bord.
+        </p>
+        <Link to="/partner-onboarding" className={styles.btnPrimary}>Découvrir le programme et candidater →</Link>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.section}>
@@ -1611,6 +1627,18 @@ export default function PartnerPMSDashboard() {
   const [searchParams] = useSearchParams();
   const { addToast } = useToast();
   const [activeSection, setActiveSection] = useState(searchParams.get("section") || "home");
+  // Rubrique « Founding Partner » réservée aux participants (2026-12-10) :
+  // un partenaire gratuit sans dossier voyait un dossier « Brouillon » qui ne
+  // le concernait pas. Toujours joignable par ?section=onboarding.
+  const [aDossierFondateur, setADossierFondateur] = useState(false);
+  useEffect(() => {
+    if (!token) return;
+    fetch("/api/partner-onboarding/my/all", { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setADossierFondateur((d?.onboardings || []).length > 0))
+      .catch(() => {});
+  }, [token]);
+  const navVisible = NAV_ITEMS.filter((n) => !n || n.id !== "onboarding" || user?.isFounder || aDossierFondateur || activeSection === "onboarding");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // ── Entités (PartnerBusiness) — un partenaire opérant plusieurs entreprises
@@ -1684,7 +1712,7 @@ export default function PartnerPMSDashboard() {
 
         {/* Navigation */}
         <nav className={styles.sidebarNav}>
-          {NAV_ITEMS.map((item, i) => {
+          {navVisible.map((item, i) => {
             if (!item) return <div key={i} className={styles.navDivider} />;
             if (item.to) {
               return (
