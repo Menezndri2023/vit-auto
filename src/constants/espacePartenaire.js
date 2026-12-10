@@ -76,3 +76,12 @@ export function outilsAvancesDuPartenaire(user) {
   if (metiers.length === 0) return OUTILS_AVANCES;
   return OUTILS_AVANCES.filter((o) => !o.metiers || o.metiers.some((m) => metiers.includes(m)));
 }
+
+// ── Adresses lisibles et anciens liens (lot E, 2026-12-10) ─────────────────
+// Voir src/components/RedirectionEspace.jsx.
+export const REDIRECTIONS_ESPACE = {
+  "/espace": "/vendor/dashboard",
+  "/espace/outils-pro": "/vendor/pro",
+  "/espace/dossier": "/vendor/dossier",
+  "/vendor-dashboard": "/vendor/dashboard",
+};

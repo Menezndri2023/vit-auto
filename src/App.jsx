@@ -6,6 +6,8 @@ import { Capacitor } from "@capacitor/core";
 import { SplashScreen as NativeSplashScreen } from "@capacitor/splash-screen";
 import ErrorBoundary from "./components/ErrorBoundary";
 import PartnerRoute from "./components/PartnerRoute";
+import { RedirectionEspace, RedirectionTicket } from "./components/RedirectionEspace";
+import { REDIRECTIONS_ESPACE } from "./constants/espacePartenaire";
 import AdminRoute from "./components/AdminRoute";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -258,6 +260,12 @@ function AppRoutes({ splashDone, onSplashDone }) {
           <Route path="/vendor/dossier"   element={<PartnerRoute><ErrorBoundary><MonDossier /></ErrorBoundary></PartnerRoute>} />
           {/* Ancienne candidature « importateur » : les partenaires de la niche sont des exportateurs (2026-10-07). */}
           <Route path="/importer-apply"   element={<Navigate to="/importer-dashboard" replace />} />
+          {/* Adresses lisibles de l'espace partenaire + anciens liens de
+              notifications (lot E, 2026-12-10) — voir RedirectionEspace.jsx. */}
+          {Object.entries(REDIRECTIONS_ESPACE).map(([de, vers]) => (
+            <Route key={de} path={de} element={<RedirectionEspace vers={vers} />} />
+          ))}
+          <Route path="/support/:id"      element={<RedirectionTicket />} />
           <Route path="/importer-dashboard" element={<PartnerRoute><ErrorBoundary><ImporterDashboard /></ErrorBoundary></PartnerRoute>} />
           <Route path="/partner-certification" element={<PartnerRoute><ErrorBoundary><PartnerCertification /></ErrorBoundary></PartnerRoute>} />
           <Route path="/partner-pms"      element={<PartnerRoute><ErrorBoundary><PartnerPMSDashboard /></ErrorBoundary></PartnerRoute>} />
