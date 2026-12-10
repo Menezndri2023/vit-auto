@@ -36,6 +36,9 @@ import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS } from "../constants/licens
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, ACTIVITY_PRICE_UNITS, isWeatherDependent } from "../constants/activityTypes";
 import { PART_CATEGORY_LABELS, PART_CATEGORY_ICONS, PART_CONDITIONS, PART_CONDITION_LABELS, PART_SALE_MODE_LABELS, PART_SHIPPING_MODES, PART_SHIPPING_MODE_LABELS } from "../constants/spareParts";
 import { estUniquementLoisirs, estUniquementPieces, couvreSecteur, ENTITY_TYPE_LABELS } from "../constants/partnerTaxonomy";
+import { ongletsDuPartenaire, TOUS_LES_ONGLETS } from "../constants/espacePartenaire";
+
+const TOUS_ONGLETS_CONNUS = new Set(TOUS_LES_ONGLETS);
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
 import styles from "./VendorDashboard.module.css";
 import VitrinePartage from "../components/VitrinePartage/VitrinePartage.jsx";
@@ -1567,6 +1570,13 @@ export default function VendorDashboard() {
   useOngletVisible(barreOnglets, activeTab, `.${styles.navTabActive}`);
   // Mesure d'usage des rubriques (étape 5, 2026-12-09).
   useEffect(() => { noterOuvertureEspace(token, "mon-espace", activeTab); }, [token, activeTab]);
+  // Onglets selon le métier (lot B, 2026-12-10). Un lien vers un onglet qui
+  // n'existe pas (ancien ?tab=leads…) ouvre le tableau de bord au lieu d'une
+  // page vide ; un onglet hors métier demandé explicitement reste accessible.
+  const ongletsMetier = useMemo(() => ongletsDuPartenaire(user), [user]);
+  useEffect(() => {
+    if (!TOUS_ONGLETS_CONNUS.has(activeTab)) setActiveTab("dashboard");
+  }, [activeTab]);
   const [contactingOrder, setContactingOrder] = useState(null);
   const [invoices,       setInvoices]       = useState([]);
   const [serviceInvoices, setServiceInvoices] = useState([]);
@@ -3606,14 +3616,19 @@ export default function VendorDashboard() {
           { id: "commandes",    Icone: ClipboardList, label: "Commandes",       count: stats.totalOrders,    alert: newOrdersCount },
           // Vente par demande d'essai — leads apportés par VIT AUTO (docs/vente-demande-essai.md §15)
           { id: "opportunites", Icone: Target, label: "Mes opportunités", count: opportunitesEnAttente || null, alert: opportunitesEnAttente || null },
-          { id: "annonces",     Icone: estUniquementLoisirs(user) ? Sailboat : estUniquementPieces(user) ? Wrench : CarFront, label: "Annonces", count: estUniquementLoisirs(user) ? myActivities.length : estUniquementPieces(user) ? myParts.length : stats.totalVehicles },
+          { id: "annonces",     Icone: estUniquementLoisirs(user) ? Sailboat : estUniquementPieces(user) ? Wrench : CarFront, label: "Annonces", count: estUniquementLoisirs(user) ? myActivities.length : estUniquementPieces(user) ? myParts.length : ongletsMetier.chauffeurSeul ? myDrivers.length : stats.totalVehicles },
           !isIndividualSeller && { id: "entreprises",  Icone: Building2, label: "Mes entreprises" },
           { id: "calendrier",   Icone: CalendarDays, label: "Calendrier" },
           { id: "clients",      Icone: Users, label: "Clients",         count: analytics?.topClients?.length || null },
           { id: "documents",    Icone: FileText, label: "Documents" },
           { id: "finances",     Icone: Wallet, label: "Finances",        count: invoices.filter((i) => ["pending", "partially_paid", "overdue"].includes(i.status)).length || null },
           { id: "reservations", Icone: Ticket, label: "Mes réservations", alert: myPersonalBookings.filter((b) => b.status === "waiting_client_validation").length || null },
-        ].filter(Boolean).map((onglet) => { const { id, Icone, label, count, alert } = onglet; return (
+        ].filter(Boolean)
+          // Onglets du métier (src/constants/espacePartenaire.js) ; un onglet
+          // hors métier qui a une demande en attente reste affiché.
+          .filter((o) => ongletsMetier.visibles.has(o.id) || o.alert > 0 || o.id === activeTab)
+          .map((o) => ({ ...o, label: ongletsMetier.libelles[o.id] || o.label }))
+          .map((onglet) => { const { id, Icone, label, count, alert } = onglet; return (
           <button key={id}
             className={[styles.navTab, activeTab === id ? styles.navTabActive : ""].join(" ")}
             onClick={() => setActiveTab(id)}>
