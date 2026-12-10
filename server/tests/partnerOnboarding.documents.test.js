@@ -98,6 +98,42 @@ describe("Admin — ajout d'un document au dossier d'un partenaire", () => {
   });
 });
 
+// « Mon dossier » (2026-12-10) : le partenaire dépose lui-même ses pièces
+// d'entreprise ; elles comptent pour la validation, sans être cochées
+// « vérifiées » à la place de l'admin.
+describe("Partenaire — dépôt de ses pièces depuis Mon dossier", () => {
+  it("dépose son registre : pièce rangée, non cochée par l'équipe, validation mise à jour, admin prévenu", async () => {
+    const { deposerMaPiece } = await import("../controllers/partnerVerificationController.js");
+    const { default: PartnerVerification } = await import("../models/PartnerVerification.js");
+    const { default: Notification } = await import("../models/Notification.js");
+    const { evaluerPartenaire } = await import("../services/validationPartenaire.js");
+    const p = await createUser({ role: "partenaire", entityType: "entreprise", sellerType: "entreprise", partnerActivity: "loueur", country: "MA" });
+    const admin = await createUser({ role: "admin" });
+
+    const { req, res } = mockReqRes({ user: p, body: { code: "registre", fichier: PDF } });
+    await deposerMaPiece(req, res);
+    expect(res.statusCode).toBe(200);
+
+    const pv = await PartnerVerification.findOne({ userId: p._id });
+    expect(pv.documents.rccmDoc).toMatch(/verification_/);
+    expect(pv.criteria.documentsReceived?.verified).not.toBe(true);
+    const ev = await evaluerPartenaire(p._id);
+    expect(ev.manquants).not.toContain("registre");
+    expect(await Notification.exists({ user: admin._id, type: "kyc_submitted", titre: "Pièce déposée par un partenaire" })).toBeTruthy();
+    expect(await Notification.exists({ user: p._id, message: /par l'équipe VIT AUTO/ })).toBeFalsy();
+  });
+
+  it("refuse une pièce qui se dépose ailleurs (identité avec selfie, permis, CV)", async () => {
+    const { deposerMaPiece } = await import("../controllers/partnerVerificationController.js");
+    const p = await createUser({ role: "partenaire" });
+    for (const code of ["identite", "permis", "cv", "contact", "licorne"]) {
+      const { req, res } = mockReqRes({ user: p, body: { code, fichier: PDF } });
+      await deposerMaPiece(req, res);
+      expect(res.statusCode, code).toBe(400);
+    }
+  });
+});
+
 describe("Notifications du dossier regroupées (2026-10-06)", () => {
   it("document + critères + statut en quelques instants = une seule notification, sans e-mail immédiat", async () => {
     const ctrl = await import("../controllers/partnerVerificationController.js");

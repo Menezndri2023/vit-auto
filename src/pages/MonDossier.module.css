@@ -18,3 +18,5 @@
 .fondateur { margin-top: 28px; padding: 18px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; }
 .fondateur h2 { margin: 0 0 6px; font-size: 1.1rem; }
 .fondateur p { margin: 0 0 12px; color: #475569; }
+.action { gap: 6px; cursor: pointer; position: relative; }
+.fichier { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }

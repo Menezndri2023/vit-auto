@@ -480,7 +480,11 @@ const CHAMPS_DOCUMENTS = {
 };
 const TYPE_ENTREPRISE = { loueur: "loueur", vendeur: "concessionnaire", exportateur: "import_export" };
 
-export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin, req = null }) {
+// `parPartenaire` (2026-12-10, « Mon dossier ») : le partenaire dépose lui-même
+// sa pièce. Elle compte pour la validation automatique (même règle qu'un dépôt
+// sur les autres pages), mais n'est PAS marquée « vérifiée » par l'équipe :
+// les critères restent une décision de l'admin, qui est prévenu dans l'admin.
+export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin, req = null, parPartenaire = false }) {
   const def = CHAMPS_DOCUMENTS[champ];
   if (!def) return { status: 400, body: { message: `Type de document invalide. Valeurs : ${Object.keys(CHAMPS_DOCUMENTS).join(", ")}` } };
   const verif = validateDocumentDataUri(fichier, 10 * 1024 * 1024);
@@ -505,16 +509,16 @@ export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin,
       email: user.email || "",
       certificationId: cert?._id || null,
     });
-    await addAudit(doc._id, "DOSSIER_CREE", null, admin?._id, "Dossier ouvert à l'ajout d'un document par l'admin");
+    await addAudit(doc._id, "DOSSIER_CREE", null, admin?._id, parPartenaire ? "Dossier ouvert au dépôt d'une pièce par le partenaire" : "Dossier ouvert à l'ajout d'un document par l'admin");
   }
 
   const url = await deposerPiece(fichier, FOLDERS.docs, `verification_${userId}_${champ}`);
   doc.documents = { ...(doc.documents?.toObject?.() || doc.documents || {}), [champ]: url };
-  doc.criteria.documentsReceived = {
+  if (!parPartenaire) doc.criteria.documentsReceived = {
     verified: true, verifiedAt: new Date(), verifiedBy: admin?._id || null,
     note: doc.criteria.documentsReceived?.note || "", docUrl: url,
   };
-  if (["rccmDoc", "businessLicenseDoc"].includes(champ) && !doc.criteria.businessLicense?.docUrl) {
+  if (!parPartenaire && ["rccmDoc", "businessLicenseDoc"].includes(champ) && !doc.criteria.businessLicense?.docUrl) {
     doc.criteria.businessLicense = { ...(doc.criteria.businessLicense?.toObject?.() || {}), docUrl: url };
   }
   await doc.save(); // recalcul du score (pre-save)
@@ -526,11 +530,38 @@ export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin,
     ).catch(nonBloquant("partnerVerificationController"));
   }
 
-  await addAudit(doc._id, "DOCUMENT_AJOUTE", null, admin?._id, `${def.libelle} ajouté(e) par l'administrateur`);
-  if (req) await logAction(req, "partner.document_added", "PartnerVerification", doc._id, { after: { champ } });
-  await notifierDossier(userId, `Votre ${def.libelle} a été ajouté(e) à votre dossier par l'équipe VIT AUTO.`);
+  await addAudit(doc._id, "DOCUMENT_AJOUTE", null, admin?._id, `${def.libelle} ajouté(e) par ${parPartenaire ? "le partenaire" : "l'administrateur"}`);
+  if (req) await logAction(req, parPartenaire ? "partner.document_deposited" : "partner.document_added", "PartnerVerification", doc._id, { after: { champ } });
+  if (parPartenaire) {
+    // Dans l'admin seulement (kyc_submitted n'est pas une alerte e-mail).
+    const { notifyAdmins } = await import("../utils/notifyAdmins.js");
+    await notifyAdmins("kyc_submitted", "Pièce déposée par un partenaire",
+      `${`${user.firstName || ""} ${user.lastName || ""}`.trim() || "Un partenaire"} a déposé son ${def.libelle}.`, "/admin?tab=partner_verif").catch(nonBloquant("depotPartenaire"));
+    const { reevaluerPartenaire } = await import("../services/validationPartenaire.js");
+    reevaluerPartenaire(userId);
+  } else {
+    await notifierDossier(userId, `Votre ${def.libelle} a été ajouté(e) à votre dossier par l'équipe VIT AUTO.`);
+  }
   return { status: 200, body: { success: true, verification: doc.toObject(), champ, url } };
 }
+
+// ── POST /api/partner-verification/me/document — « Mon dossier » ────────────
+// Le partenaire dépose lui-même les pièces d'entreprise exigées par
+// services/validationPartenaire.js. Codes de « Mon dossier » → champs du
+// dossier de vérification (que l'admin consulte déjà).
+const CHAMP_DU_CODE = { registre: "rccmDoc", identite_representant: "repIdDoc" };
+export const deposerMaPiece = async (req, res) => {
+  try {
+    const champ = CHAMP_DU_CODE[req.body?.code];
+    if (!champ) return res.status(400).json({ message: "Cette pièce se dépose depuis sa page dédiée." });
+    const r = await ajouterDocumentPartenaire({ userId: req.user._id, champ, fichier: req.body.fichier, admin: null, req, parPartenaire: true });
+    if (r.status !== 200) return res.status(r.status).json(r.body);
+    res.json({ success: true, code: req.body.code });
+  } catch (err) {
+    logger.error("partnerVerif deposerMaPiece:", err);
+    res.status(500).json({ message: "Dépôt impossible pour le moment. Réessayez." });
+  }
+};
 
 export const adminAddDocument = async (req, res) => {
   try {

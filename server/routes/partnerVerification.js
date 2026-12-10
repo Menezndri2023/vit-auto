@@ -8,6 +8,8 @@ const vidUser = validateObjectId("userId");
 
 // ── Partenaire connecté ─────────────────────────────────────────────────────────
 router.get("/me", protect, pv.getMine);
+// « Mon dossier » (2026-12-10) : registre de commerce, pièce du représentant.
+router.post("/me/document", protect, pv.deposerMaPiece);
 
 // ── Public ────────────────────────────────────────────────────────────────────
 router.get("/public/:userId", vidUser, pv.publicProfile);

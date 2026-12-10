@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Circle, Ban, ArrowLeft } from "lucide-react";
+import { CheckCircle2, Circle, Ban, ArrowLeft, Upload } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import useValidationPartenaire from "../hooks/useValidationPartenaire";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -16,10 +17,37 @@ import styles from "./MonDossier.module.css";
 // (/kyc, /partner-certification, formulaire chauffeur, programme fondateur).
 // Cette page liste EXACTEMENT ce qui est demandé à SON compte, l'état de
 // chaque pièce, et mène au bon formulaire pour chacune.
+const DEPOT_SUR_PLACE = new Set(["registre", "identite_representant"]);
+
 export default function MonDossier() {
   useDocumentMeta({ title: "Mon dossier partenaire", robots: "noindex, nofollow" });
   const { user, token } = useAuth();
-  const v = useValidationPartenaire(token);
+  const [version, setVersion] = useState(0);
+  const v = useValidationPartenaire(token, version);
+  const [envoi, setEnvoi] = useState({ code: null, message: "", erreur: false });
+
+  // Pièces d'entreprise déposables ici (2026-12-10) : elles rejoignent le
+  // dossier de vérification que l'équipe consulte. Les autres (identité avec
+  // selfie, permis, CV) gardent leur parcours dédié.
+  const deposer = async (code, fichier) => {
+    if (!fichier) return;
+    if (fichier.size > 10 * 1024 * 1024) { setEnvoi({ code, message: "Fichier trop lourd (10 Mo au maximum).", erreur: true }); return; }
+    setEnvoi({ code, message: "Envoi en cours…", erreur: false });
+    try {
+      const donnee = await new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = ko; l.readAsDataURL(fichier); });
+      const r = await fetch("/api/partner-verification/me/document", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ code, fichier: donnee }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setEnvoi({ code, message: d.message || "Dépôt impossible. Réessayez.", erreur: true }); return; }
+      setEnvoi({ code: null, message: "Pièce reçue. Votre dossier est mis à jour.", erreur: false });
+      setTimeout(() => setVersion((x) => x + 1), 600);
+    } catch {
+      setEnvoi({ code, message: "Connexion impossible. Réessayez.", erreur: true });
+    }
+  };
 
   const metiers = secteursDuPartenaire(user).map((m) => SECTEUR_LABELS[m] || m);
   const entite = ENTITY_TYPE_LABELS[user?.entityType || user?.sellerType] || null;
@@ -55,12 +83,22 @@ export default function MonDossier() {
                 {aFournir ? <Circle size={18} aria-hidden="true" /> : <CheckCircle2 size={18} aria-hidden="true" />}
                 <span className={styles.libelle}>{d.libelle}</span>
                 <span className={styles.etat}>{aFournir ? "À fournir" : "Fournie"}</span>
-                {aFournir && d.lien && <Link to={d.lien} className={styles.action}>Déposer →</Link>}
+                {aFournir && DEPOT_SUR_PLACE.has(d.code) && (
+                  <label className={styles.action}>
+                    <Upload size={16} aria-hidden="true" /> Déposer le fichier
+                    <input type="file" accept="image/*,application/pdf" className={styles.fichier}
+                      aria-label={`Déposer : ${d.libelle}`} disabled={envoi.code === d.code && !envoi.erreur}
+                      onChange={(e) => deposer(d.code, e.target.files?.[0])} />
+                  </label>
+                )}
+                {aFournir && !DEPOT_SUR_PLACE.has(d.code) && d.lien && <Link to={d.lien} className={styles.action}>Déposer →</Link>}
               </li>
             );
           })}
         </ul>
       )}
+
+      {envoi.message && <p className={envoi.erreur ? styles.alerte : styles.ok} role="status">{envoi.message}</p>}
 
       {/* Programme fondateur : seulement pour qui y participe. */}
       {user?.isFounder && (

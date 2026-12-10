@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { screen, waitFor, within, fireEvent } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest } from "../test/renderPage";
 import MonDossier from "./MonDossier";
 
@@ -38,5 +38,21 @@ describe("Mon dossier", () => {
     await waitFor(() => expect(screen.getByText(/Votre dossier est complet/)).toBeInTheDocument(), ATTENTE);
     expect(screen.getByText(/Programme partenaire fondateur/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Déposer/ })).toBeNull();
+  });
+
+  it("entreprise : le registre se dépose sur place et part vers le dossier de vérification", async () => {
+    const registre = doc("registre", "Registre de commerce (RCCM, patente ou équivalent)", "/partner-certification");
+    ouvrir({ partnerActivity: "loueur", activity: "loueur", entityType: "entreprise" },
+      { statut: "a_completer", exiges: [registre], manquants: [registre] });
+    const champ = await screen.findByLabelText(/Déposer : Registre de commerce/, {}, ATTENTE);
+    const espion = vi.spyOn(globalThis, "fetch");
+    fireEvent.change(champ, { target: { files: [new File(["%PDF-1.4"], "rc.pdf", { type: "application/pdf" })] } });
+    await waitFor(() => expect(espion.mock.calls.some(([u]) => String(u).includes("/api/partner-verification/me/document"))).toBe(true), ATTENTE);
+    const [, options] = espion.mock.calls.find(([u]) => String(u).includes("/api/partner-verification/me/document"));
+    const corps = JSON.parse(options.body);
+    expect(corps.code).toBe("registre");
+    expect(corps.fichier).toMatch(/^data:application\/pdf;base64,/);
+    await waitFor(() => expect(screen.getByText(/Pièce reçue/)).toBeInTheDocument(), ATTENTE);
+    espion.mockRestore();
   });
 });

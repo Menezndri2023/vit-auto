@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 // en règle y lisait encore des démarches à faire (plainte du 2026-10-10).
 // Ces pages lisent désormais ce hook avant d'afficher quoi que ce soit comme
 // « à compléter ».
-export default function useValidationPartenaire(token) {
+// `version` : à incrémenter pour relire après un dépôt (Mon dossier).
+export default function useValidationPartenaire(token, version = 0) {
   const [validation, setValidation] = useState(null);
   useEffect(() => {
     if (!token) return undefined;
@@ -20,7 +21,7 @@ export default function useValidationPartenaire(token) {
       .then((d) => { if (actif) setValidation(d?.validation || null); })
       .catch(() => {});
     return () => { actif = false; };
-  }, [token]);
+  }, [token, version]);
   return validation;
 }
 
