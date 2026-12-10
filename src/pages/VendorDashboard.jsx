@@ -4589,7 +4589,14 @@ export default function VendorDashboard() {
 
       {/* ══ TAB : FINANCES ════════════════════════════════════════════════ */}
       {/* ══ TAB : DOCUMENTS PRO (contrats et factures du partenaire, 2026-11-30) ══ */}
-      {activeTab === "documents" && <EspaceDocuments token={token} />}
+      {activeTab === "documents" && (<>
+        {/* Pièces du dossier partenaire (lot D) : distinctes des documents
+            commerciaux ci-dessous (contrats, factures). */}
+        <p className={styles.tabContent} style={{ paddingBottom: 0 }}>
+          <Link to="/vendor/dossier" className={styles.btnSecondary}><FileText size={16} aria-hidden="true" /> Mon dossier partenaire (pièces demandées)</Link>
+        </p>
+        <EspaceDocuments token={token} />
+      </>)}
 
       {activeTab === "finances" && (
         <div className={styles.tabContent}>

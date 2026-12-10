@@ -40,7 +40,8 @@ export default function BandeauValidation({ token, styles, publicationOuverte })
           <span key={m.code || `${m.libelle || "document"}-${i}`}>{i ? ", " : ""}<Link to={m.lien || "/vendor/dashboard"}>{m.libelle}</Link></span>
         ))}.
       </span>
-      {premier && premier.lien && <Link to={premier.lien} className={styles.upgradeLink}>Compléter →</Link>}
+      {/* « Mon dossier » (2026-12-10) : la liste complète, au même endroit. */}
+      {premier && <Link to="/vendor/dossier" className={styles.upgradeLink}>Compléter mon dossier →</Link>}
     </div>
   );
 }

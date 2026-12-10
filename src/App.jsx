@@ -48,6 +48,7 @@ const Register              = lazy(() => import("./pages/Register"));
 const VendorSubmit          = lazy(() => import("./pages/VendorSubmit"));
 const VendorDashboard       = lazy(() => import("./pages/VendorDashboard"));
 const VendorPro             = lazy(() => import("./pages/VendorPro"));
+const MonDossier            = lazy(() => import("./pages/MonDossier"));
 const VendorPublish         = lazy(() => import("./pages/VendorPublish"));
 const Plans                 = lazy(() => import("./pages/Plans"));
 const AdminPanel            = lazy(() => import("./pages/AdminPanel"));
@@ -253,6 +254,8 @@ function AppRoutes({ splashDone, onSplashDone }) {
           {/* Espace Pro : statistiques, équipe, clés d'API et assistance — chaque
               onglet vérifie le palier côté serveur et affiche son verrou sinon. */}
           <Route path="/vendor/pro"       element={<PartnerRoute><ErrorBoundary><VendorPro /></ErrorBoundary></PartnerRoute>} />
+          {/* Mon dossier (lot D, 2026-12-10) : les pièces exigées pour SON métier, un seul endroit. */}
+          <Route path="/vendor/dossier"   element={<PartnerRoute><ErrorBoundary><MonDossier /></ErrorBoundary></PartnerRoute>} />
           {/* Ancienne candidature « importateur » : les partenaires de la niche sont des exportateurs (2026-10-07). */}
           <Route path="/importer-apply"   element={<Navigate to="/importer-dashboard" replace />} />
           <Route path="/importer-dashboard" element={<PartnerRoute><ErrorBoundary><ImporterDashboard /></ErrorBoundary></PartnerRoute>} />
