@@ -26,7 +26,8 @@
 //     ImageKit les sert déjà avec `max-age=31536000`, et le cache HTTP du
 //     navigateur fait ce travail mieux que nous, sans consommer le quota du
 //     Cache Storage.
-const CACHE_NAME    = 'vit-auto-v7';
+// v8 (2026-12-10) : le cache v7 gardait le favicon d'avant la refonte du logo.
+const CACHE_NAME    = 'vit-auto-v8';
 // `'/'` (index.html) n'est PLUS précaché. Un index.html mis en cache référence
 // les fichiers JS/CSS à empreinte du déploiement de ce moment-là ; après le
 // déploiement suivant, l'hébergeur ne les sert plus. Servi depuis le cache à

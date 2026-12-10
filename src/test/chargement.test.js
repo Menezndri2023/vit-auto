@@ -30,3 +30,31 @@ describe("écran de chargement immédiat", () => {
     expect(favicon).toContain(VA_A_BANDE);
   });
 });
+
+// 2026-12-10 : l'ancien logo restait affiché après la refonte — /favicon.ico
+// n'existait pas (Vercel renvoyait index.html) et les icônes gardaient la même
+// adresse. Chaque icône déclarée doit exister, être versionnée, et le .ico
+// doit être un vrai fichier ICO (pas du HTML).
+describe("favicons déclarés", () => {
+  const liens = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+
+  it("toutes les icônes déclarées existent et portent une version", () => {
+    expect(liens.length).toBeGreaterThanOrEqual(4);
+    for (const href of liens) {
+      expect(href, `${href} sans ?v=`).toMatch(/\?v=\d+$/);
+      const fichier = path.join(process.cwd(), "public", href.split("?")[0]);
+      expect(fs.existsSync(fichier), `${fichier} absent`).toBe(true);
+    }
+  });
+
+  it("favicon.ico est un vrai ICO à images PNG (16, 32, 48)", () => {
+    const b = fs.readFileSync(path.join(process.cwd(), "public", "favicon.ico"));
+    expect([b.readUInt16LE(0), b.readUInt16LE(2), b.readUInt16LE(4)]).toEqual([0, 1, 3]);
+    const tailles = [0, 1, 2].map((i) => b[6 + 16 * i]);
+    expect(tailles).toEqual([16, 32, 48]);
+    for (let i = 0; i < 3; i++) {
+      const debut = b.readUInt32LE(6 + 16 * i + 12);
+      expect(b.subarray(debut + 1, debut + 4).toString()).toBe("PNG");
+    }
+  });
+});

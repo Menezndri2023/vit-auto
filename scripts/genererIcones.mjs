@@ -59,6 +59,34 @@ for (const t of [72, 96, 128, 144, 152, 192, 384, 512]) await rendre(t, `icon-${
 // Icône « maskable » : le symbole tient dans la zone sûre (80 % central).
 await rendre(512, "icon-maskable-512x512.png", 0.62);
 
+// ── Favicons bitmap (2026-12-10) ───────────────────────────────────────────
+// Safari, les résultats Google, les favoris et Windows demandent /favicon.ico
+// à la racine, quoi que déclare la page : sans ce fichier, Vercel renvoyait
+// index.html et ces clients gardaient l'ANCIEN logo en mémoire. Même dessin
+// que favicon.svg (coins arrondis), en PNG 16/32/48 réunis dans un .ico.
+const rendreFavicon = async (taille) => {
+  await page.setViewportSize({ width: taille + 64, height: taille + 64 });
+  await page.setContent(`<html><body style="margin:0;overflow:hidden;background:transparent">${carre(0.84, 52).replace("<svg ", `<svg style="display:block" width="${taille}" height="${taille}" `)}</body></html>`);
+  return page.screenshot({ clip: { x: 0, y: 0, width: taille, height: taille }, omitBackground: true });
+};
+const pngsIco = [];
+for (const t of [16, 32, 48]) pngsIco.push([t, await rendreFavicon(t)]);
+fs.writeFileSync(path.join(racine, "public", "icons", "favicon-32x32.png"), pngsIco[1][1]);
+// Format ICO à images PNG (accepté partout depuis Windows Vista) : en-tête de
+// 6 octets, une entrée de 16 octets par taille, puis les PNG bout à bout.
+const entete = Buffer.alloc(6); entete.writeUInt16LE(0, 0); entete.writeUInt16LE(1, 2); entete.writeUInt16LE(pngsIco.length, 4);
+let decalage = 6 + 16 * pngsIco.length;
+const entrees = pngsIco.map(([t, png]) => {
+  const e = Buffer.alloc(16);
+  e.writeUInt8(t % 256, 0); e.writeUInt8(t % 256, 1);
+  e.writeUInt16LE(1, 4); e.writeUInt16LE(32, 6); e.writeUInt32LE(png.length, 8); e.writeUInt32LE(decalage, 12);
+  decalage += png.length;
+  return e;
+});
+fs.writeFileSync(path.join(racine, "public", "favicon.ico"), Buffer.concat([entete, ...entrees, ...pngsIco.map(([, png]) => png)]));
+// iOS cherche aussi /apple-touch-icon.png à la racine (180 px, fond plein).
+await rendre(180, "../apple-touch-icon.png", 0.8);
+
 // ── Application mobile (Android / iOS) ─────────────────────────────────────
 // Chaque image native existante est redessinée À SA TAILLE ACTUELLE (lue dans
 // l'en-tête PNG) : aucune liste de tailles à tenir à jour ici.
@@ -89,4 +117,4 @@ for (const f of [...lister(path.join(racine, "android/app/src/main/res")), ...li
   natives++;
 }
 await navigateur.close();
-console.log(`favicon.svg, 9 icônes web et ${natives} images de l'application mobile régénérés.`);
+console.log(`favicon.svg, favicon.ico, apple-touch-icon.png, 10 icônes web et ${natives} images de l'application mobile régénérés.`);
