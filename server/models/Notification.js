@@ -104,6 +104,9 @@ const notificationSchema = new mongoose.Schema({
        // (le rapport hebdomadaire était typé "sales_lead", comme chaque
        // prospect). Voir utils/adminAlertEmail.js.
       "rapport_admin",
+      // Conversation WhatsApp qu'un conseiller doit reprendre (2026-12-10) :
+      // dans l'admin seulement, aucun e-mail (était « system »).
+      "whatsapp_reprise",
       // Relance de dossier adressée au PARTENAIRE. Était typée "system" —
       // sans rapport avec une panne, et il suffisait que le compte admin ait
       // lui aussi un dossier incomplet pour que ces relances lui arrivent par

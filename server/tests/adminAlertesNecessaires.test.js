@@ -29,10 +29,12 @@ afterEach(() => { delete process.env.ADMIN_ALERT_EMAIL; });
 
 describe("E-mails des admins : seulement les alertes nécessaires", () => {
   it("la liste garde l'argent, les litiges, la sécurité, les rapports et les approbations", () => {
-    for (const t of ["system", "rapport_admin", "ie_dispute", "ie_payment", "report", "dossier_admin", "warning"]) {
+    for (const t of ["system", "ie_dispute", "ie_payment", "report", "dossier_admin", "warning"]) {
       expect(TYPES_EMAIL_ADMIN.has(t), t).toBe(true);
     }
-    for (const t of ["new_vehicle", "success", "new_driver", "kyc_submitted", "support_ticket"]) {
+    // 2026-12-10 : récapitulatif quotidien, rapport hebdomadaire et reprises
+    // WhatsApp restent dans l'admin, sans e-mail.
+    for (const t of ["new_vehicle", "success", "new_driver", "kyc_submitted", "support_ticket", "rapport_admin", "whatsapp_reprise"]) {
       expect(TYPES_EMAIL_ADMIN.has(t), t).toBe(false);
     }
   });

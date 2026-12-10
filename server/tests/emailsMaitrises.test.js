@@ -80,8 +80,9 @@ describe("Alertes admin — seul l'urgent part par e-mail", () => {
   // boîte de tout ce qui a de la valeur. Ils ont leur type propre — le rapport
   // hebdomadaire partageait « sales_lead » avec chaque prospect individuel,
   // donc l'autoriser aurait rouvert la porte à tout le reste.
-  it("garde les deux rapports, et EUX SEULS parmi les périodiques", () => {
-    expect(TYPES_ALERTE_IMMEDIATE.has("rapport_admin")).toBe(true);
+  // 2026-12-10 : l'exploitant ne veut plus les rapports par e-mail non plus.
+  it("n'envoie plus les rapports périodiques par e-mail", () => {
+    expect(TYPES_ALERTE_IMMEDIATE.has("rapport_admin")).toBe(false);
     expect(TYPES_ALERTE_IMMEDIATE.has("sales_lead")).toBe(false);
   });
 

@@ -118,8 +118,10 @@ async function notifyAdminsEscalation(conversation, reason) {
     // conseiller ne devrait pas dépendre d'un polling jusqu'à 20s pour que
     // l'admin le voie (même trou déjà comblé pour vehicle/driver/KYC/
     // showroom/Import-Export/signalements).
+    // Type propre (2026-12-10) : visible dans l'admin, sans e-mail — l'exploitant
+    // ne veut plus d'e-mail pour ces reprises (doublons). Était « system ».
     await notifyAdmins(
-      "system",
+      "whatsapp_reprise",
       "🚩 Conversation WhatsApp à reprendre",
       `${conversation.contactName || conversation.phone} (${conversation.phone}) — ${reason || "besoin d'un conseiller"}.`,
       "/admin?tab=whatsapp",
