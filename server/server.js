@@ -59,6 +59,7 @@ import transitRoutes from "./routes/transit.js";
 import logistiqueRoutes from "./routes/logistique.js";
 import litigesRoutes from "./routes/litiges.js";
 import validationsRoutes from "./routes/validations.js";
+import monPosteRoutes from "./routes/monPoste.js";
 import incotermRoutes from "./routes/incoterms.js";
 import prospectsRoutes from "./routes/prospects.js";
 import importCostRoutes    from "./routes/importCost.js";
@@ -544,6 +545,7 @@ app.use("/api/pricing",            catalogueLimiter, pricingRoutes);      // Dev
 app.use("/api/admin/business-config", apiLimiter, businessConfigRoutes);  // Configuration métier (commissions/abonnements/devises...)
 app.use("/api/admin/maintenance",     apiLimiter, maintenanceRoutes);
 app.use("/api/admin/validations",     apiLimiter, validationsRoutes);     // Double validation des actions sensibles (services/doubleValidation.js)     // Veille de maintenance (utils/maintenanceWatchdog.js)
+app.use("/api/admin/mon-poste",       apiLimiter, monPosteRoutes);        // Accueil admin par poste (services/monPoste.js)
 app.use("/api/site-content",          catalogueLimiter, siteContentRoutes); // Contenu éditorial page d'accueil (hero) — GET public, PATCH admin
 app.use("/api/partner/businesses",    apiLimiter, partnerBusinessRoutes);  // Entreprises gérées par un même partenaire (localisations multiples)
 app.use("/api/driver-employment",     apiLimiter, driverEmploymentRoutes); // Embauche chauffeur temps plein (CDD/CDI)

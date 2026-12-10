@@ -25,6 +25,7 @@ import { LogisticsAssignmentSection, TransportSection, EscrowSection } from "./a
 import { FinancingSection } from "./admin/sections/FinancingSection.jsx";
 import { RolesSection } from "./admin/sections/RolesSection.jsx";
 import ValidationsSection from "./admin/sections/ValidationsSection.jsx";
+import MonPosteSection from "./admin/sections/MonPosteSection.jsx";
 import { AdsSection } from "./admin/sections/AdsSection.jsx";
 import { InsuranceSection } from "./admin/sections/InsuranceSection.jsx";
 import { PartsSection } from "./admin/sections/PartsSection.jsx";
@@ -161,7 +162,7 @@ export default function AdminPanel() {
   // l'admin qui cliquait « Voir dans l'admin → » atterrissait toujours sur le
   // tableau de bord. Tout le flux d'escalade reposait sur un lien inerte.
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab]   = useState(() => searchParams.get("tab") || "dashboard");
+  const [activeTab, setActiveTab]   = useState(() => searchParams.get("tab") || "mon_poste");
   // Demandes d'ajout de secteur en attente — compteur remonté par l'onglet lui-même.
   const [secteursPending, setSecteursPending] = useState(0);
 
@@ -178,7 +179,7 @@ export default function AdminPanel() {
   useEffect(() => {
     if (searchParams.get("tab") === activeTab) return;
     const next = new URLSearchParams(searchParams);
-    if (activeTab === "dashboard") next.delete("tab"); else next.set("tab", activeTab);
+    if (activeTab === "mon_poste") next.delete("tab"); else next.set("tab", activeTab);
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
@@ -1715,6 +1716,7 @@ export default function AdminPanel() {
       label: "PILOTAGE",
       description: "Vue d'ensemble, décisions et chiffres",
       items: [
+        { key: "mon_poste",  icon: <Briefcase size={16} aria-hidden="true" />, label: "Mon poste" },
         { key: "dashboard",  icon: <BarChart3 size={16} aria-hidden="true" />, label: "Vue d'ensemble · À traiter" },
         { key: "direction",  icon: <Compass size={16} aria-hidden="true" />, label: "Direction" },
         { key: "validations", icon: <ShieldCheck size={16} aria-hidden="true" />, label: "Validations", badge: validationsEnAttente || undefined },
@@ -2346,6 +2348,10 @@ export default function AdminPanel() {
 
 
           {/* ══════════════════════ TAB DASHBOARD ══════════════════════ */}
+          {activeTab === "mon_poste" && (
+            <MonPosteSection headers={headers} setActiveTab={setActiveTab} user={user} />
+          )}
+
           {activeTab === "dashboard" && (
             <VueEnsembleSection
               canSeeTab={canSeeTab}
