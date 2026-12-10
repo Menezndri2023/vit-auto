@@ -3614,7 +3614,7 @@ export default function VendorDashboard() {
       {/* ══ NAVIGATION ════════════════════════════════════════════════════ */}
       <nav className={styles.nav} ref={barreOnglets}>
         {[
-          { id: "dashboard",    Icone: LayoutDashboard, label: "Dashboard" },
+          { id: "dashboard",    Icone: LayoutDashboard, label: "Tableau de bord" },
           { id: "commandes",    Icone: ClipboardList, label: "Commandes",       count: stats.totalOrders,    alert: newOrdersCount },
           // Vente par demande d'essai — leads apportés par VIT AUTO (docs/vente-demande-essai.md §15)
           { id: "opportunites", Icone: Target, label: "Mes opportunités", count: opportunitesEnAttente || null, alert: opportunitesEnAttente || null },

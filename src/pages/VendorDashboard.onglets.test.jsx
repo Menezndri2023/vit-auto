@@ -87,7 +87,7 @@ describe("tableau de bord rendu selon le métier", () => {
   it("un onglet inconnu (ancien ?tab=leads) ouvre le tableau de bord", async () => {
     ouvrir({ partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel" }, "/vendor/dashboard?tab=leads");
     const n = within(await nav());
-    await waitFor(() => expect(n.getByRole("button", { name: /Dashboard/ }).className).toMatch(/Active/i), ATTENTE);
+    await waitFor(() => expect(n.getByRole("button", { name: /Tableau de bord/ }).className).toMatch(/Active/i), ATTENTE);
   });
 });
 
