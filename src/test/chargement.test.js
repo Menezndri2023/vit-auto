@@ -39,7 +39,7 @@ describe("favicons déclarés", () => {
   const liens = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
 
   it("toutes les icônes déclarées existent et portent une version", () => {
-    expect(liens.length).toBeGreaterThanOrEqual(4);
+    expect(liens.length).toBeGreaterThanOrEqual(3);
     for (const href of liens) {
       expect(href, `${href} sans ?v=`).toMatch(/\?v=\d+$/);
       const fichier = path.join(process.cwd(), "public", href.split("?")[0]);
@@ -47,14 +47,24 @@ describe("favicons déclarés", () => {
     }
   });
 
-  it("favicon.ico est un vrai ICO à images PNG (16, 32, 48)", () => {
+  // Chrome affichait le symbole DÉDOUBLÉ quand le .ico contenait des PNG :
+  // les images doivent être des bitmaps 32 bits (en-tête DIB de 40 octets,
+  // hauteur doublée pour le masque).
+  it("favicon.ico : 3 bitmaps 32 bits (16, 32, 48), aucun PNG", () => {
     const b = fs.readFileSync(path.join(process.cwd(), "public", "favicon.ico"));
     expect([b.readUInt16LE(0), b.readUInt16LE(2), b.readUInt16LE(4)]).toEqual([0, 1, 3]);
     const tailles = [0, 1, 2].map((i) => b[6 + 16 * i]);
     expect(tailles).toEqual([16, 32, 48]);
     for (let i = 0; i < 3; i++) {
       const debut = b.readUInt32LE(6 + 16 * i + 12);
-      expect(b.subarray(debut + 1, debut + 4).toString()).toBe("PNG");
+      expect(b.subarray(debut + 1, debut + 4).toString()).not.toBe("PNG");
+      expect(b.readUInt32LE(debut)).toBe(40);
+      expect([b.readInt32LE(debut + 4), b.readInt32LE(debut + 8), b.readUInt16LE(debut + 14)]).toEqual([tailles[i], tailles[i] * 2, 32]);
     }
+  });
+
+  it("le .ico n'est déclaré qu'en 32 px, pour que Chrome préfère le SVG", () => {
+    expect(html).toMatch(/<link rel="icon" href="\/favicon\.ico\?v=\d+" sizes="32x32" \/>/);
+    expect(html).toMatch(/<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg\?v=\d+" \/>/);
   });
 });

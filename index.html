@@ -40,10 +40,11 @@
     <!-- Icônes -->
     <!-- `?v=N` (2026-12-10) : les navigateurs gardent un favicon dans leur
          propre mémoire tant que son adresse ne change pas — l'ancien logo
-         restait affiché après la refonte. Changer le dessin ⇒ incrémenter v. -->
-    <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png?v=3" />
+         restait affiché après la refonte. Changer le dessin ⇒ incrémenter v.
+         Le .ico déclaré en 32 px SEULEMENT : avec plusieurs tailles, Chrome le
+         préférait au SVG — le seul qui passe le A en blanc sur un onglet sombre. -->
+    <link rel="icon" href="/favicon.ico?v=4" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
 
     <!-- PWA Manifest -->

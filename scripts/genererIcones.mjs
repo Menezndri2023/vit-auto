@@ -72,27 +72,50 @@ await rendre(512, "icon-maskable-512x512.png", 0.62);
 // Safari, les résultats Google, les favoris et Windows demandent /favicon.ico
 // à la racine, quoi que déclare la page : sans ce fichier, Vercel renvoyait
 // index.html et ces clients gardaient l'ANCIEN logo en mémoire. Même dessin
-// que favicon.svg (symbole sans fond, A marine), en PNG 16/32/48 dans un .ico.
+// que favicon.svg (symbole sans fond, A marine), en 16/32/48 px dans un .ico.
 const rendreFavicon = async (taille) => {
   await page.setViewportSize({ width: taille + 64, height: taille + 64 });
   await page.setContent(`<html><body style="margin:0;overflow:hidden;background:transparent">${faviconTransparent(false).replace("<svg ", `<svg style="display:block" width="${taille}" height="${taille}" `)}</body></html>`);
   return page.screenshot({ clip: { x: 0, y: 0, width: taille, height: taille }, omitBackground: true });
 };
-const pngsIco = [];
-for (const t of [16, 32, 48]) pngsIco.push([t, await rendreFavicon(t)]);
-fs.writeFileSync(path.join(racine, "public", "icons", "favicon-32x32.png"), pngsIco[1][1]);
-// Format ICO à images PNG (accepté partout depuis Windows Vista) : en-tête de
-// 6 octets, une entrée de 16 octets par taille, puis les PNG bout à bout.
-const entete = Buffer.alloc(6); entete.writeUInt16LE(0, 0); entete.writeUInt16LE(1, 2); entete.writeUInt16LE(pngsIco.length, 4);
-let decalage = 6 + 16 * pngsIco.length;
-const entrees = pngsIco.map(([t, png]) => {
+fs.writeFileSync(path.join(racine, "public", "icons", "favicon-32x32.png"), await rendreFavicon(32));
+
+// favicon.ico en images BITMAP 32 bits (BMP/DIB), le format historique lu par
+// tous les navigateurs. La première version (2026-12-10) y rangeait des PNG :
+// Chrome affichait alors le symbole DÉDOUBLÉ dans l'onglet (constaté par
+// l'exploitant). Pixels lus sur un canevas : pas de dépendance de décodage.
+const pixels = async (taille) => page.evaluate(async ({ svg, taille }) => {
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await img.decode();
+  const c = document.createElement("canvas"); c.width = taille; c.height = taille;
+  const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, taille, taille);
+  return Array.from(ctx.getImageData(0, 0, taille, taille).data);
+}, { svg: faviconTransparent(false), taille });
+const dib = (t, rgba) => {
+  const ligneMasque = Math.ceil(t / 32) * 4;
+  const h = Buffer.alloc(40);
+  h.writeUInt32LE(40, 0); h.writeInt32LE(t, 4); h.writeInt32LE(t * 2, 8); // hauteur ×2 : couleurs + masque
+  h.writeUInt16LE(1, 12); h.writeUInt16LE(32, 14); h.writeUInt32LE(t * t * 4 + ligneMasque * t, 20);
+  const px = Buffer.alloc(t * t * 4);
+  for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) {
+    const s = ((t - 1 - y) * t + x) * 4, d = (y * t + x) * 4; // lignes de bas en haut, BGRA
+    px[d] = rgba[s + 2]; px[d + 1] = rgba[s + 1]; px[d + 2] = rgba[s]; px[d + 3] = rgba[s + 3];
+  }
+  return Buffer.concat([h, px, Buffer.alloc(ligneMasque * t)]); // masque vide : l'alpha suffit
+};
+const images = [];
+for (const t of [16, 32, 48]) images.push([t, dib(t, await pixels(t))]);
+const entete = Buffer.alloc(6); entete.writeUInt16LE(0, 0); entete.writeUInt16LE(1, 2); entete.writeUInt16LE(images.length, 4);
+let decalage = 6 + 16 * images.length;
+const entrees = images.map(([t, img]) => {
   const e = Buffer.alloc(16);
-  e.writeUInt8(t % 256, 0); e.writeUInt8(t % 256, 1);
-  e.writeUInt16LE(1, 4); e.writeUInt16LE(32, 6); e.writeUInt32LE(png.length, 8); e.writeUInt32LE(decalage, 12);
-  decalage += png.length;
+  e.writeUInt8(t, 0); e.writeUInt8(t, 1);
+  e.writeUInt16LE(1, 4); e.writeUInt16LE(32, 6); e.writeUInt32LE(img.length, 8); e.writeUInt32LE(decalage, 12);
+  decalage += img.length;
   return e;
 });
-fs.writeFileSync(path.join(racine, "public", "favicon.ico"), Buffer.concat([entete, ...entrees, ...pngsIco.map(([, png]) => png)]));
+fs.writeFileSync(path.join(racine, "public", "favicon.ico"), Buffer.concat([entete, ...entrees, ...images.map(([, img]) => img)]));
 // iOS cherche aussi /apple-touch-icon.png à la racine (180 px, fond plein).
 await rendre(180, "../apple-touch-icon.png", 0.8);
 
