@@ -193,14 +193,14 @@ async function onEscrowSecured(tx) {
         "/import-export/assigned");
       await notifyAdmins("ie_transitaire_assigned", "🚚 Transitaire assigné automatiquement",
         `${assignedToName || "Transitaire"} pris en charge pour la transaction ${tx._id} — réassignable si besoin.`,
-        "/admin");
+        "/admin?tab=import_export");
       await notify(tx.client, "info", "Votre dossier est pris en charge",
         `${assignedToName || "Notre équipe"} s'occupe désormais de la logistique de votre import.`,
         `/import-export/transaction/${tx._id}`);
     } else {
       await notifyAdmins("ie_needs_assignment", "📦 Transaction à assigner",
         `Aucun transitaire actif pour ${tx.destCountry || "cette destination"} — assignez un agent ou un transitaire manuellement pour la transaction ${tx._id}.`,
-        "/admin");
+        "/admin?tab=import_export");
     }
   } catch (err) {
     logger.error("onEscrowSecured:", err);

@@ -258,7 +258,7 @@ export const submitLevel = async (req, res) => {
       "system",
       `📋 Certification partenaire — niveau ${lvlNum} soumis`,
       `${req.user.firstName || ""} ${req.user.lastName || ""} a soumis le niveau ${lvlNum} de sa certification partenaire.`,
-      "/admin",
+      "/admin?tab=certification",
     ).catch((e) => logger.error("notifyAdmins submitLevel (non bloquant) :", e.message));
 
     res.json({

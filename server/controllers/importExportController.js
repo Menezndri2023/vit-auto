@@ -132,7 +132,7 @@ export const createRequest = async (req, res) => {
       "ie_request",
       "Nouvelle demande Import/Export",
       `${firstName} ${lastName} — Pack ${pack || "Silver"} — ${sourceCountry || "?"} → ${destCountry || "?"}`,
-      "/admin",
+      "/admin?tab=import_export",
     ).catch((e) => logger.error("notifyAdmins createRequest (non bloquant) :", e.message));
 
     // Le dossier d'import s'ouvre aussitôt : le client suit sa demande depuis
@@ -310,7 +310,7 @@ export const submitImporterProfile = async (req, res) => {
         "ie_profile",
         "Candidature importateur re-soumise",
         `${req.user.firstName} ${req.user.lastName} a re-soumis sa candidature importateur.`,
-        "/admin",
+        "/admin?tab=exportateurs",
       ).catch((e) => logger.error("notifyAdmins submitImporterProfile (non bloquant) :", e.message));
 
       return res.json({ message: "Candidature mise à jour.", profile: existing });
@@ -335,7 +335,7 @@ export const submitImporterProfile = async (req, res) => {
       "ie_profile",
       "Nouvelle candidature importateur",
       `${req.user.firstName} ${req.user.lastName} (${companyName}) a soumis sa candidature.`,
-      "/admin",
+      "/admin?tab=exportateurs",
     ).catch((e) => logger.error("notifyAdmins submitImporterProfile (non bloquant) :", e.message));
 
     res.status(201).json({ message: "Candidature soumise avec succès.", profile });
@@ -817,7 +817,7 @@ export const createListing = async (req, res) => {
       "ie_listing",
       "Nouvelle annonce import/export",
       `${req.user.firstName} ${req.user.lastName} — ${title} (${sourceCountry})`,
-      "/admin",
+      "/admin?tab=import_export",
     ).catch((e) => logger.error("notifyAdmins createListing (non bloquant) :", e.message));
 
     // Les avertissements accompagnent la réussite : l'annonce est bien créée,
@@ -1028,7 +1028,7 @@ export const updateListingsLogisticsBulk = async (req, res) => {
         "ie_listing",
         "Saisie groupée d'Incoterm",
         `${req.user.firstName || ""} ${req.user.lastName || ""} — ${code} appliqué à ${modifiees} annonce(s) export`,
-        "/admin",
+        "/admin?tab=import_export",
       ).catch((e) => logger.error("notifyAdmins bulk-logistics (non bloquant) :", e.message));
     }
     res.json({ modifiees, ignorees, incoterm: code });

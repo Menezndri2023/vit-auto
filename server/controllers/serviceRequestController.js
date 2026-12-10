@@ -67,7 +67,7 @@ export const createRequest = async (req, res) => {
       "system",
       "🛠️ Nouvelle demande de service",
       `${req.user.firstName || ""} ${req.user.lastName || ""} a soumis une demande "${CATEGORY_LABELS[category] || category}".`,
-      "/admin",
+      "/admin?tab=service_requests",
     ).catch((err) => logger.error("notifyAdmins createServiceRequest (non bloquant) :", err.message));
 
     res.status(201).json({ request });

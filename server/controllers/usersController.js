@@ -715,7 +715,7 @@ export const submitIdentity = async (req, res) => {
       "dossier_admin",
       "📋 Nouvelle pièce d'identité soumise",
       `${user.firstName} ${user.lastName} a soumis sa pièce d'identité.`,
-      "/admin",
+      "/admin?tab=kyc",
     ).catch((e) => logger.error("notifyAdmins submitIdentity (non bloquant) :", e.message));
 
     res.json({ message: "Pièce d'identité soumise. En attente de vérification.", status: "pending" });

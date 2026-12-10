@@ -230,7 +230,7 @@ export const createActivity = async (req, res) => {
       "new_activity",
       "🎈 Nouvelle annonce activité à valider",
       `"${activity.title}" publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} attend une validation manuelle.`,
-      "/admin",
+      "/admin?tab=activites",
     ).catch((err) => logger.error("notifyAdmins createActivity (non bloquant) :", err.message));
 
     res.status(201).json({ activity });

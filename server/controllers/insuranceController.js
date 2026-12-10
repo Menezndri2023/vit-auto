@@ -52,7 +52,7 @@ export const createRequest = async (req, res) => {
       "system",
       "🛡️ Nouvelle demande d'assurance",
       `${req.user.firstName || ""} ${req.user.lastName || ""} a soumis une demande d'assurance (${type}).`,
-      "/admin",
+      "/admin?tab=assurance",
     ).catch((err) => logger.error("notifyAdmins createInsuranceRequest (non bloquant) :", err.message));
 
     res.status(201).json({ request });

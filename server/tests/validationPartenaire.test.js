@@ -54,6 +54,20 @@ describe("validation automatique", () => {
     expect((await Driver.findById(enAttente._id).lean()).status).toBe("approved");
     expect((await Driver.findById(rejetee._id).lean()).status).toBe("rejected");
   });
+
+  it("la publication automatique d'une fiche chauffeur prévient l'administration (10/12)", async () => {
+    const admin = await createUser({ role: "admin", isActive: true });
+    const u = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: true });
+    await createDriverDoc({ owner: u._id, status: "pending", firstName: "Isaac", lastName: "Test", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } });
+    expect((await evaluerPartenaire(u._id)).statut).toBe("valide");
+    const alerte = await Notification.findOne({ user: admin._id, type: "new_driver" }).lean();
+    expect(alerte?.titre).toBe("🧑‍✈️ Chauffeur publié automatiquement — à contrôler");
+    expect(alerte?.lien).toBe("/admin?tab=chauffeurs");
+    expect(alerte?.message).toContain("Isaac Test");
+    // Réévaluation d'un partenaire déjà validé, sans nouvelle fiche : aucune alerte en double.
+    await evaluerPartenaire(u._id);
+    expect(await Notification.countDocuments({ user: admin._id, type: "new_driver" })).toBe(1);
+  });
 });
 
 describe("relances de documents", () => {

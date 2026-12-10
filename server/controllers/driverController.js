@@ -328,7 +328,7 @@ export const createDriver = async (req, res) => {
       "new_driver",
       "🧑‍✈️ Nouveau profil chauffeur à valider",
       `${driver.firstName} ${driver.lastName} a soumis un profil chauffeur publié par ${req.user.firstName || ""} ${req.user.lastName || ""}.`,
-      "/admin",
+      "/admin?tab=chauffeurs",
     ).catch((err) => logger.error("notifyAdmins createDriver (non bloquant) :", err.message));
 
     res.status(201).json({ driver });

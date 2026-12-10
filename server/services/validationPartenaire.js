@@ -27,6 +27,7 @@ import PartnerCertification from "../models/PartnerCertification.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import logger from "../utils/logger.js";
 import { cacheClear } from "../utils/catalogCache.js";
+import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { secteursDuPartenaire } from "../constants/partnerTaxonomy.js";
 
 export const DOCUMENTS_PARTENAIRE = {
@@ -65,7 +66,7 @@ const present = (v) => typeof v === "string" ? v.trim().length > 0 : !!v;
 async function piecesFournies(user) {
   const id = user._id;
   const [chauffeurs, verif, certif, onboardings] = await Promise.all([
-    Driver.find({ owner: id, status: { $ne: "archived" } }).select("cv licenseDocument.frontImage status").lean(),
+    Driver.find({ owner: id, status: { $ne: "archived" } }).select("cv licenseDocument.frontImage status firstName lastName").lean(),
     PartnerVerification.findOne({ userId: id }).select("status documents").lean(),
     PartnerCertification.findOne({ userId: id }).select("level1.registrationDoc.data level2.idFrontDoc.data level2.selfieDoc.data").lean(),
     PartnerOnboarding.find({ userId: id }).select("legalDocs individualDoc").lean(),
@@ -128,6 +129,16 @@ export async function evaluerPartenaire(userOuId) {
       if (enAttente.length) {
         await Driver.updateMany({ _id: { $in: enAttente.map((d) => d._id) }, status: "pending" }, { $set: { status: "approved", rejectionReason: null } });
         cacheClear();
+        // Publication sans modération préalable : l'administration en est
+        // prévenue (10/12 — la fiche de Bassono était en ligne sans qu'aucun
+        // admin le sache). Contrôle a posteriori dans l'onglet Chauffeurs.
+        const noms = enAttente.map((d) => `${d.firstName || ""} ${d.lastName || ""}`.trim()).filter(Boolean).join(", ");
+        await notifyAdmins(
+          "new_driver",
+          "🧑‍✈️ Chauffeur publié automatiquement — à contrôler",
+          `${noms || "Un profil chauffeur"} (dossier complet : permis + CV) est en ligne. Vérifiez les pièces et retirez la fiche si besoin.`,
+          "/admin?tab=chauffeurs",
+        ).catch((e) => logger.warn("[validationPartenaire] notifyAdmins :", e.message));
       }
       if (avant !== "valide" && mode === "auto") {
         await Notification.create({

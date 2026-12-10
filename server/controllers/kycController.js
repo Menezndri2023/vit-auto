@@ -286,7 +286,7 @@ export const submitKyc = async (req, res) => {
       "kyc_submitted",
       "🪪 Nouvelle vérification d'identité à examiner",
       `${userForDispatch?.firstName || "Un utilisateur"} a soumis son KYC (statut : ${newKycStatus}, score ${newKycScore}/100).`,
-      "/admin",
+      "/admin?tab=kyc",
     ).catch((e) => logger.error("notifyAdmins submitKyc (non bloquant) :", e.message));
 
     res.json({

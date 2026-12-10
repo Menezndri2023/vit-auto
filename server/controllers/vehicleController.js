@@ -338,7 +338,7 @@ export const createVehicle = async (req, res) => {
         quand
           ? `"${vehicle.title}" (${validation.score}/100) paraîtra le ${quand.toLocaleString("fr-FR")} sauf blocage.`
           : `"${vehicle.title}" publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} attend une validation manuelle. Score : ${validation.score}/100.`,
-        "/admin",
+        "/admin?tab=catalogue",
       ).catch((err) => logger.error("notifyAdmins createVehicle (non bloquant) :", err.message));
     }
 

@@ -118,7 +118,7 @@ export async function checkPartnerResponseTimeouts() {
       if (ownerId) {
         await User.find({ role: "admin", isActive: true }).limit(0).select("_id").lean().then((admins) =>
           Promise.all(admins.map((a) => notify(a._id, "system", "⚠️ Expiration partenaire",
-            `Réservation ${booking.reference} auto-annulée — le partenaire n'a jamais répondu.`, "/admin")))
+            `Réservation ${booking.reference} auto-annulée — le partenaire n'a jamais répondu.`, "/admin?tab=bookings")))
         ).catch(nonBloquant("partnerResponseReminders"));
       }
       expired += 1;

@@ -84,7 +84,7 @@ export const resendWebhook = async (req, res) => {
           "email_bounce",
           "📧 Email critique non livré",
           `"${log.template}" → ${log.to} n'a pas pu être délivré (${status === "bounced" ? "rejeté" : "signalé comme spam"}). ${reason}`.slice(0, 300),
-          "/admin"
+          "/admin?tab=email_delivery"
         ).catch((e) => logger.error("[resendWebhook] notifyAdmins:", e.message));
       }
     } else if (type === "email.delivery_delayed") {

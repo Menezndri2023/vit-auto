@@ -1373,13 +1373,9 @@ export default function AdminPanel() {
     } catch { showToast("Erreur lors de la suppression", "error"); }
   }, [headers, showToast]);
 
-  // Même endpoint que updateDriverStatus ci-dessous, mais met à jour le
-  // statut EN PLACE (map) au lieu de retirer le chauffeur de la liste — pour
-  // CatalogueSection, qui affiche désormais tous les statuts (voir sous-
-  // filtres pending/approved/rejected/all) : filtrer ferait disparaître la
-  // ligne au lieu de simplement changer son badge de statut. `updateDriverStatus`
-  // (filter) reste utilisé tel quel par l'onglet "Chauffeurs" dédié, dont la
-  // liste pending-only doit bien voir la ligne disparaître une fois traitée.
+  // Décision admin sur une fiche chauffeur : met à jour le statut EN PLACE
+  // (map) — CatalogueSection et l'onglet « Chauffeurs » affichent tous les
+  // statuts (en attente, publiés, retirés) à partir de la même liste.
   const updateDriverStatusInPlace = useCallback(async (did, status, reason = "") => {
     try {
       const res = await fetch(`/api/drivers/${did}/status`, {
@@ -1393,42 +1389,11 @@ export default function AdminPanel() {
         showToast(d?.message || "Erreur lors de la mise à jour", "error");
         return;
       }
-      setDrivers((prev) => prev.map((d) => (d._id === did ? { ...d, status, rejectionReason: reason || d.rejectionReason } : d)));
-      showToast(`Chauffeur ${status === "approved" ? "approuvé" : "rejeté"}`);
+      setDrivers((prev) => prev.map((d) => (d._id === did ? { ...d, status, rejectionReason: status === "approved" ? null : (reason || d.rejectionReason) } : d)));
+      // Le catalogue public (activeDrivers, recherche globale) suit la décision.
+      setActiveDrivers((prev) => (status === "approved" ? prev : prev.filter((d) => d._id !== did)));
+      showToast(status === "approved" ? "Chauffeur publié" : status === "pending" ? "Chauffeur remis en attente" : "Chauffeur retiré du catalogue");
     } catch { showToast("Erreur réseau — action non appliquée.", "error"); }
-  }, [headers, showToast]);
-
-  // ── Actions chauffeurs ──────────────────────────────────────────────────────
-  const updateDriverStatus = useCallback(async (did, status, reason = "") => {
-    try {
-      const res = await fetch(`/api/drivers/${did}/status`, {
-        method: "PATCH", headers, body: JSON.stringify({ status, rejectionReason: reason }),
-      });
-      if (!res.ok) {
-        // Le message réel du serveur était jeté : toute erreur (droits
-        // insuffisants, statut refusé…) devenait « Erreur lors de la mise à
-        // jour », sans indication de ce qu'il fallait corriger.
-        const d = await res.json().catch(() => null);
-        showToast(d?.message || "Erreur lors de la mise à jour", "error");
-        return;
-      }
-      setDrivers((prev) => prev.filter((d) => d._id !== did));
-      showToast(`Chauffeur ${status === "approved" ? "approuvé" : "rejeté"}`);
-    } catch { showToast("Erreur réseau — action non appliquée.", "error"); }
-  }, [headers, showToast]);
-
-  // Retire un chauffeur actif du catalogue public (repasse en "rejected" —
-  // Driver.status n'a pas de statut "suspendu" dédié) — action utilisée par la
-  // section "Chauffeurs actifs" (voir tab chauffeurs).
-  const deactivateActiveDriver = useCallback(async (did) => {
-    try {
-      const res = await fetch(`/api/drivers/${did}/status`, {
-        method: "PATCH", headers, body: JSON.stringify({ status: "rejected", rejectionReason: "Désactivé par l'administration" }),
-      });
-      if (!res.ok) throw new Error();
-      setActiveDrivers((prev) => prev.filter((d) => d._id !== did));
-      showToast("Chauffeur retiré du catalogue.");
-    } catch { showToast("Erreur lors de la mise à jour", "error"); }
   }, [headers, showToast]);
 
   // ── Actions activités (section OTHERS) — même principe que chauffeurs ───────
@@ -3337,19 +3302,16 @@ export default function AdminPanel() {
       {/* ══════════════════════ TAB CHAUFFEURS ══════════════════════ */}
       {activeTab === "chauffeurs" && (
         <ChauffeursSection
-          activeDrivers={activeDrivers}
           bookings={bookings}
-          deactivateActiveDriver={deactivateActiveDriver}
           driverRejectModal={driverRejectModal}
           driverRejectReason={driverRejectReason}
+          drivers={drivers}
           fmtUSD={fmtUSD}
-          loadAll={loadAll}
-          pendingDrivers={pendingDrivers}
-          pendingDriversList={pendingDriversList}
+          loadAll={loadDriversList}
           setConfirm={setConfirm}
           setDriverRejectModal={setDriverRejectModal}
           setDriverRejectReason={setDriverRejectReason}
-          updateDriverStatus={updateDriverStatus}
+          updateDriverStatusInPlace={updateDriverStatusInPlace}
         />
       )}
 

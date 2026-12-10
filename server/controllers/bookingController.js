@@ -2639,7 +2639,7 @@ export const validateTransaction = async (req, res) => {
         "system",
         "⚠️ Nouvelle réclamation à traiter",
         `Réservation ${booking.reference} contestée par le client : ${disputeReason || "Aucun détail fourni."}`,
-        "/admin"
+        "/admin?tab=litiges"
       ).catch(nonBloquant("bookingController"));
     }
 
@@ -4551,7 +4551,7 @@ export const respondToDispute = async (req, res) => {
       "system",
       "💬 Réponse du partenaire au litige",
       `Le partenaire a répondu au litige sur la commande ${booking.reference}.`,
-      "/admin"
+      "/admin?tab=litiges"
     ).catch(nonBloquant("bookingController"));
 
     res.json({ booking, message: "Réponse envoyée à l'administration." });

@@ -1026,7 +1026,7 @@ export async function processImportBatch(batchId) {
           "new_vehicle",
           isExport ? "📦 Import export : annonces à valider" : "📦 Import de flotte : annonces à valider",
           `${pendingCount} ${noun} importé(s) par ${ownerUser?.firstName || ""} ${ownerUser?.lastName || ""} attend(ent) une validation manuelle.`,
-          "/admin",
+          "/admin?tab=catalogue",
         ).catch((err) => logger.error("notifyAdmins import batch (non bloquant) :", err.message));
       }
     } catch (notifAdminErr) {

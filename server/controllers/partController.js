@@ -324,7 +324,7 @@ export const createPart = async (req, res) => {
       "system",
       "🔩 Nouvelle annonce pièce détachée à valider",
       `« ${part.title} » publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} attend une validation.`,
-      "/admin?tab=catalogue&sub=parts"
+      "/admin?tab=pieces"
     ).catch((e) => logger.error("notifyAdmins (non bloquant) :", e.message));
 
     res.status(201).json({ part });

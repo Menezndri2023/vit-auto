@@ -33,7 +33,9 @@ const carre = (part, rayon = 0) => {
 // ne restait qu'une bande de ~6 px dans un onglet de 16 px, et son A marine
 // disparaissait sur les onglets sombres. La pastille reste lisible sur tous
 // les fonds, sans dépendre du mode sombre.
-const faviconPastille = () => carre(0.97, 44);
+// width/height explicites (2026-12-10) : sans eux, Safari dimensionnait le
+// SVG d'après son seul viewBox et l'affichait mal dans l'onglet.
+const faviconPastille = () => carre(0.97, 44).replace("<svg ", '<svg width="32" height="32" ');
 fs.writeFileSync(path.join(racine, "public", "favicon.svg"),
   `<!-- Généré par scripts/genererIcones.mjs depuis src/components/Logo/vaGeometrie.js — ne pas modifier à la main. -->\n${faviconPastille()}\n`);
 
@@ -72,7 +74,7 @@ await rendre(512, "icon-maskable-512x512.png", 0.62);
 // que favicon.svg (pastille marine), en 16/32/48 px dans un .ico.
 const rendreFavicon = async (taille) => {
   await page.setViewportSize({ width: taille + 64, height: taille + 64 });
-  await page.setContent(`<html><body style="margin:0;overflow:hidden;background:transparent">${faviconPastille().replace("<svg ", `<svg style="display:block" width="${taille}" height="${taille}" `)}</body></html>`);
+  await page.setContent(`<html><body style="margin:0;overflow:hidden;background:transparent">${faviconPastille().replace('width="32" height="32" ', "").replace("<svg ", `<svg style="display:block" width="${taille}" height="${taille}" `)}</body></html>`);
   return page.screenshot({ clip: { x: 0, y: 0, width: taille, height: taille }, omitBackground: true });
 };
 fs.writeFileSync(path.join(racine, "public", "icons", "favicon-32x32.png"), await rendreFavicon(32));
