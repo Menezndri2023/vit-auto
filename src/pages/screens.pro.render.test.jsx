@@ -25,11 +25,11 @@ describe("Espace Pro — rendu", () => {
   it("s'affiche pour un partenaire sans abonnement", () => {
     connecter(utilisateurTest("partenaire"));
     renderPage(<VendorPro />, { route: "/vendor/pro" });
-    verifier("Espace Pro");
-    expect(screen.getByRole("heading", { name: /Espace Pro/i })).toBeTruthy();
+    verifier("Outils Pro");
+    expect(screen.getByRole("heading", { name: /Outils Pro/i })).toBeTruthy();
     // Les quatre onglets sont présents dès le premier rendu : c'est ce qui
     // donne au non-abonné une raison de s'abonner.
-    for (const libelle of [/Statistiques/, /Équipe/, /Accès API/, /Assistance/]) {
+    for (const libelle of [/Statistiques/, /Équipe/, /Accès API/, /Assistance/, /Outils avancés/]) {
       expect(screen.getByRole("tab", { name: libelle })).toBeTruthy();
     }
   });

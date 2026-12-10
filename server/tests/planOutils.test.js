@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { exigeOutil, planEffectif, verdictsOutils } from "../services/planAccess.js";
 import { getMesOutils } from "../controllers/subscriptionController.js";
-import { fondateurActif } from "../services/fondateur.js";
+import { fondateurActif, finOffreFondateur } from "../services/fondateur.js";
 import { FEATURE_MIN_PLAN, FIN_IMMUNITE_OUTILS, planOuvre } from "../constants/planFeatures.js";
 import Subscription from "../models/Subscription.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
@@ -270,5 +270,21 @@ describe("Verdict des outils lu avant le clic", () => {
     expect(res.body.outils.journalVehicule).toEqual({ ouvert: false, raison: "plan_insuffisant", planRequis: "business" });
     expect(res.body.outils.importFlotte.ouvert).toBe(true);
     expect(JSON.stringify(res.body)).not.toMatch(/proprietaireId/);
+    expect(res.body.statut).toBe("plan");
+    expect(res.body.fondateurJusquau).toBeNull();
+  });
+
+  // Lot C (2026-12-10) : l'espace partenaire affiche « Partenaire fondateur —
+  // outils Pro offerts jusqu'au … ». La date = signature + durée de l'offre.
+  it("un fondateur reçoit son statut et la date de fin de l'offre", async () => {
+    const f = await createUser({ role: "partenaire" });
+    const signe = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    await PartnerOnboarding.create({ userId: f._id, isFoundingPartner: true, legalEntityType: "entreprise", commissions: { lockedAt: signe } });
+    const r = await verdictsOutils(f);
+    expect(r.statut).toBe("fondateur");
+    expect(r.fondateurJusquau).toBeInstanceOf(Date);
+    const mois = (r.fondateurJusquau - signe) / (30.4375 * 24 * 3600 * 1000);
+    expect(Math.round(mois)).toBe(12);
+    expect(await finOffreFondateur((await createUser({ role: "partenaire" }))._id)).toBeNull();
   });
 });

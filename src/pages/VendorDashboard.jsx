@@ -2353,6 +2353,7 @@ export default function VendorDashboard() {
 
   const PLAN_LABELS = { individuel_plus: "Individuel Plus", business: "Business", exportateur: "Exportateur" };
   const isPro   = subscription?.plan && subscription.plan !== "free" && subscription?.planDetails?.isActive;
+  const estFondateur = outils.statut === "fondateur";
   const planName = isPro ? (PLAN_LABELS[subscription.plan] || subscription.plan) : null;
   const proEnd  = subscription?.planDetails?.endDate ? new Date(subscription.planDetails.endDate).toLocaleDateString("fr-FR") : null;
 
@@ -3562,18 +3563,13 @@ export default function VendorDashboard() {
               <FileSpreadsheet size={16} aria-hidden="true" /> Importer ma flotte
             </Link>
           )}
-          {/* Espace Pro — statistiques, équipe, clés d'API et assistance. Visible
-              par TOUS les partenaires, y compris hors abonnement : chaque onglet
-              montre ce qu'il contient et ce qui l'ouvre. Le cacher aux non-abonnés
-              reviendrait à ne jamais leur donner de raison de s'abonner. */}
+          {/* Outils Pro (lot C, 2026-12-10) : UNE entrée au lieu de deux
+              (« Espace Pro » et « Outils avancés »). /vendor/pro réunit
+              statistiques, équipe, API, assistance ET les outils avancés de
+              /partner-pms adaptés au métier. Visible par TOUS les partenaires :
+              chaque outil montre ce qu'il contient et ce qui l'ouvre. */}
           <Link to="/vendor/pro" className={`${styles.headerLink} ${styles.headerLinkPro}`}>
-            <Star size={16} aria-hidden="true" /> Espace Pro
-          </Link>
-          {/* Outils avancés (ex-« Partner Hub », /partner-pms) : vitrine,
-              prospects, devis, certification. Jusqu'au 2026-12-09 aucun lien
-              n'y menait depuis cet espace (étape 5 du programme). */}
-          <Link to="/partner-pms" className={styles.headerLink}>
-            <Building2 size={16} aria-hidden="true" /> Outils avancés
+            <Star size={16} aria-hidden="true" /> Outils Pro
           </Link>
           <Link to="/vendor" className={styles.btnPrimary}>+ Nouvelle annonce</Link>
         </div>
@@ -3590,13 +3586,17 @@ export default function VendorDashboard() {
 
       {/* ── Plan Banner ── */}
       {!subLoading && (
-        <div className={isPro ? styles.proBanner : styles.freeBanner}>
-          <span className={styles.planBadge}>{isPro ? `${planName}` : "Gratuit"}</span>
+        <div className={isPro || estFondateur ? styles.proBanner : styles.freeBanner}>
+          {/* Trois statuts lisibles (lot C, 2026-12-10) : Gratuit,
+              Partenaire fondateur (outils Pro offerts), abonné Pro. */}
+          <span className={styles.planBadge}>{estFondateur ? "Partenaire fondateur" : isPro ? `${planName}` : "Gratuit"}</span>
           {/* Depuis le 2026-09-09 l'abonnement ne réduit plus la commission (voir
               defaultPricingConfig.js, grille premium = standard) : le bandeau
               promettait une réduction qui n'existait pas. Il annonce ce que le
               plan APPORTE (voir src/constants/planFeatures.js). */}
-          <span>{isPro ? `Plan ${planName} actif jusqu'au ${proEnd}` : "Gratuit, sans frais d'inscription ni de publication. Les plans ajoutent des statistiques détaillées, des mises en avant incluses et une avance sur les demandes clients."}</span>
+          <span>{estFondateur
+            ? `Outils Pro offerts${outils.fondateurJusquau ? ` jusqu'au ${outils.fondateurJusquau.toLocaleDateString("fr-FR")}` : ""}, au titre de votre accord de partenaire fondateur.`
+            : isPro ? `Plan ${planName} actif jusqu'au ${proEnd}` : "Gratuit, sans frais d'inscription ni de publication. Les plans ajoutent des statistiques détaillées, des mises en avant incluses et une avance sur les demandes clients."}</span>
           {/* Le quota restant est l'information qui donne sa valeur visible à
               l'abonnement : sans elle, le partenaire ne sait pas qu'il dispose
               de mises en avant déjà payées. */}
@@ -3605,7 +3605,9 @@ export default function VendorDashboard() {
               <Star size={16} aria-hidden="true" /> {includedBoosts.restants}/{includedBoosts.total} mise{includedBoosts.total > 1 ? "s" : ""} en avant incluse{includedBoosts.total > 1 ? "s" : ""} ce mois-ci
             </span>
           )}
-          {!isPro && <Link to="/plans" className={styles.upgradeLink}>Voir les plans →</Link>}
+          {estFondateur
+            ? <Link to="/vendor/pro" className={styles.upgradeLink}>Mes outils Pro →</Link>
+            : !isPro && <Link to="/plans" className={styles.upgradeLink}>Voir les plans →</Link>}
         </div>
       )}
 

@@ -1,10 +1,11 @@
 /* global process */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest } from "../test/renderPage";
 import VendorDashboard from "./VendorDashboard";
+import { oublierOutils } from "../hooks/useOutils";
 import { ongletsDuPartenaire, TOUS_LES_ONGLETS, ONGLETS_PAR_METIER } from "../constants/espacePartenaire";
 import { ACTIVITIES } from "../constants/partnerTaxonomy";
 
@@ -13,6 +14,7 @@ import { ACTIVITIES } from "../constants/partnerTaxonomy";
 // ses missions, ses profils chauffeur et ses disponibilités.
 
 const ATTENTE = { timeout: 5000 };
+beforeEach(() => oublierOutils());
 
 describe("configuration des onglets par métier", () => {
   it("chaque métier de la taxonomie a ses onglets, tous connus du tableau de bord", () => {
@@ -86,5 +88,31 @@ describe("tableau de bord rendu selon le métier", () => {
     ouvrir({ partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel" }, "/vendor/dashboard?tab=leads");
     const n = within(await nav());
     await waitFor(() => expect(n.getByRole("button", { name: /Dashboard/ }).className).toMatch(/Active/i), ATTENTE);
+  });
+});
+
+// Lot C (2026-12-10) : statut lisible et outils avancés selon le métier.
+describe("statut du compte et Outils Pro", () => {
+  it("un fondateur voit « Partenaire fondateur » et la date de fin des outils offerts", async () => {
+    const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel", isFounder: true });
+    connecter(p);
+    simulerApi({ user: p, routes: {
+      "/api/vehicles/mine": { vehicles: [] },
+      "/api/bookings/partner/analytics": { monthlyRevenue: [], occupancy: [], topVehicles: [], topClients: [] },
+      "/api/subscriptions/outils": { plan: null, statut: "fondateur", fondateurJusquau: "2027-06-30T12:00:00.000Z", outils: { promotions: { ouvert: true, raison: "fondateur" } } },
+    } });
+    renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
+    await waitFor(() => expect(screen.getByText(/Outils Pro offerts jusqu'au 30\/06\/2027/)).toBeInTheDocument(), ATTENTE);
+    expect(screen.getAllByText("Partenaire fondateur").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: /Voir les plans/ })).toBeNull();
+  });
+
+  it("outils avancés : un chauffeur n'a ni devis ni prospects ; un loueur a tout", async () => {
+    const { outilsAvancesDuPartenaire } = await import("../constants/espacePartenaire");
+    const chauffeur = outilsAvancesDuPartenaire({ partnerActivity: "chauffeur" }).map((o) => o.section);
+    expect(chauffeur).toEqual(expect.arrayContaining(["showroom", "analytics", "performance"]));
+    expect(chauffeur).not.toContain("quotes");
+    expect(chauffeur).not.toContain("leads");
+    expect(outilsAvancesDuPartenaire({ partnerActivity: "loueur" })).toHaveLength(7);
   });
 });

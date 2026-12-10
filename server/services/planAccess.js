@@ -6,7 +6,7 @@
 // différents finirait par donner deux réponses.
 import Subscription from "../models/Subscription.js";
 import { planOuvre, seatsDuPlan, slaHeuresDuPlan, FEATURE_MIN_PLAN, FIN_IMMUNITE_OUTILS } from "../constants/planFeatures.js";
-import { fondateurActif } from "./fondateur.js";
+import { fondateurActif, finOffreFondateur } from "./fondateur.js";
 
 // Un abonnement compte comme actif seulement s'il est payant, marqué actif ET
 // non échu. Les trois conditions sont nécessaires : un plan « business » resté
@@ -149,7 +149,11 @@ export async function verdictsOutils(user, { maintenant = () => new Date() } = {
     const { ouvert, raison, planRequis } = verdictOutil(ctx, feature);
     outils[feature] = ouvert ? { ouvert, raison } : { ouvert, raison, planRequis };
   }
-  return { plan: ctx.plan ?? null, outils };
+  // Statut affiché en tête de l'espace partenaire (lot C, 2026-12-10) :
+  // « fondateur » (outils Pro offerts jusqu'au …), « plan » (gratuit ou
+  // abonné, selon `plan`), « admin ».
+  const fondateurJusquau = ctx.raison === "fondateur" ? await finOffreFondateur(ctx.proprietaireId) : null;
+  return { plan: ctx.plan ?? null, statut: ctx.raison, fondateurJusquau, outils };
 }
 
 export { seatsDuPlan, slaHeuresDuPlan, planOuvre };

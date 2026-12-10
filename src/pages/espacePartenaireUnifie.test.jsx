@@ -25,14 +25,16 @@ describe("Espace partenaire unifié", () => {
     }
   });
 
-  it("Mon espace donne accès à l'Espace Pro et aux Outils avancés, et mesure la rubrique ouverte", async () => {
+  // Lot C (2026-12-10) : « Espace Pro » et « Outils avancés » réunis en une
+  // seule entrée « Outils Pro » → /vendor/pro (onglet Outils avancés).
+  it("Mon espace donne accès aux Outils Pro par une seule entrée, et mesure la rubrique ouverte", async () => {
     const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", sellerType: "loueur" });
     connecter(p);
     const { fetchSimule } = simulerApi({ user: p });
     renderPage(<VendorDashboard />, { route: "/vendor/dashboard?tab=commandes", path: "/vendor/dashboard" });
-    const outils = await screen.findByRole("link", { name: /Outils avancés/ }, ATTENTE);
-    expect(outils.getAttribute("href")).toBe("/partner-pms");
-    expect(screen.getByRole("link", { name: /Espace Pro/ }).getAttribute("href")).toBe("/vendor/pro");
+    const outils = await screen.findByRole("link", { name: /Outils Pro/ }, ATTENTE);
+    expect(outils.getAttribute("href")).toBe("/vendor/pro");
+    expect(screen.queryByRole("link", { name: /Outils avancés|Espace Pro/ })).toBeNull();
 
     await waitFor(() => {
       const mesure = fetchSimule.mock.calls.find(([url]) => String(url).includes("/api/analytics/espace-partenaire"));

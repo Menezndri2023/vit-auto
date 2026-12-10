@@ -53,3 +53,26 @@ export function ongletsDuPartenaire(user) {
   const seul = metiers.length === 1 ? metiers[0] : null;
   return { visibles, libelles: seul ? LIBELLES_PAR_METIER[seul] : {}, chauffeurSeul: seul === "chauffeur" };
 }
+
+// ── Outils avancés (/partner-pms) réunis dans « Outils Pro » (lot C) ─────────
+// Avant le 2026-12-10, deux entrées distinctes (« Espace Pro » et « Outils
+// avancés ») menaient à deux pages : le partenaire ne savait pas où chercher.
+// /vendor/pro les présente désormais ensemble, selon le métier. `metiers`
+// absent = tous les métiers.
+const METIERS_VEHICULES = ["loueur", "vendeur", "exportateur"];
+const METIERS_COMMERCE = ["loueur", "vendeur", "exportateur", "loisirs", "pieces"];
+export const OUTILS_AVANCES = [
+  { section: "showroom",    libelle: "Ma vitrine",          description: "Votre page publique : présentation, photos, horaires." },
+  { section: "company",     libelle: "Mon entreprise",      description: "Identité, coordonnées et équipe de votre société.", metiers: METIERS_COMMERCE },
+  { section: "fleet",       libelle: "Flotte",              description: "Vue d'ensemble de vos véhicules et de leur état.", metiers: METIERS_VEHICULES },
+  { section: "leads",       libelle: "Prospects",           description: "Suivi des contacts commerciaux, de la demande à la vente.", metiers: METIERS_COMMERCE },
+  { section: "quotes",      libelle: "Devis",               description: "Devis envoyés aux clients et leur réponse.", metiers: METIERS_COMMERCE },
+  { section: "analytics",   libelle: "Analyse d'activité",  description: "Vues, contacts et conversions de vos annonces." },
+  { section: "performance", libelle: "Score & confiance",   description: "Votre score de fiabilité et comment l'améliorer." },
+];
+
+export function outilsAvancesDuPartenaire(user) {
+  const metiers = secteursDuPartenaire(user);
+  if (metiers.length === 0) return OUTILS_AVANCES;
+  return OUTILS_AVANCES.filter((o) => !o.metiers || o.metiers.some((m) => metiers.includes(m)));
+}

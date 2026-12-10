@@ -16,29 +16,35 @@ import { useAuth } from "../context/AuthContext";
 //
 // Un seul appel par compte et par chargement de page : le tableau de bord et
 // les sections du PMS posent la même question plusieurs fois.
-const cache = new Map(); // clé = token → Promise<{ plan, outils }>
+const cache = new Map(); // clé = token → Promise<{ plan, statut, fondateurJusquau, outils }>
 
 export function oublierOutils() { cache.clear(); }
 
 export function useOutils() {
   const { token } = useAuth();
-  const [outils, setOutils] = useState(null);
+  const [reponse, setReponse] = useState(null);
 
   useEffect(() => {
-    if (!token) { setOutils(null); return undefined; }
+    if (!token) { setReponse(null); return undefined; }
     let annule = false;
     if (!cache.has(token)) {
       cache.set(token, fetch("/api/subscriptions/outils", { headers: { Authorization: `Bearer ${token}` } })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d?.outils || null)
+        .then((d) => (d?.outils ? d : null))
         .catch(() => null)
-        .then((o) => { if (!o) cache.delete(token); return o; }));
+        .then((d) => { if (!d) cache.delete(token); return d; }));
     }
-    cache.get(token).then((o) => { if (!annule) setOutils(o); });
+    cache.get(token).then((d) => { if (!annule) setReponse(d); });
     return () => { annule = true; };
   }, [token]);
 
+  const outils = reponse?.outils || null;
   const ferme = (feature) => outils?.[feature]?.ouvert === false;
   const planRequis = (feature) => (ferme(feature) ? outils[feature].planRequis : null);
-  return { ferme, planRequis, charge: outils !== null };
+  // Statut du compte (lot C, 2026-12-10) : « fondateur », « plan », « admin »…
+  return {
+    ferme, planRequis, charge: outils !== null,
+    statut: reponse?.statut || null, plan: reponse?.plan || null,
+    fondateurJusquau: reponse?.fondateurJusquau ? new Date(reponse.fondateurJusquau) : null,
+  };
 }

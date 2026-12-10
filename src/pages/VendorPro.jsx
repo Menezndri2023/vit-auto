@@ -6,6 +6,8 @@ import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, API_RATE_LIMIT_PER_HOUR, LIBELLE_PL
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import styles from "./VendorPro.module.css";
 import { noterOuvertureEspace } from "../utils/mesureEspace";
+import { useOutils } from "../hooks/useOutils";
+import { outilsAvancesDuPartenaire } from "../constants/espacePartenaire";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ESPACE PRO — ce que l'abonnement ouvre réellement, en un seul endroit
@@ -20,6 +22,8 @@ const ONGLETS = [
   { id: "equipe",  libelle: "Équipe",       icone: "👥" },
   { id: "api",     libelle: "Accès API",    icone: "🔌" },
   { id: "support", libelle: "Assistance",   icone: "🎧" },
+  // Outils avancés de /partner-pms, réunis ici (lot C, 2026-12-10).
+  { id: "outils",  libelle: "Outils avancés", icone: "🧰" },
 ];
 
 // Écran affiché quand le palier ne couvre pas la fonctionnalité. Il ne se
@@ -38,12 +42,13 @@ function Verrou({ message, titre }) {
 
 export default function VendorPro() {
   useDocumentMeta({
-    title: "Espace Pro partenaire",
+    title: "Outils Pro partenaire",
     description: "Statistiques, équipe, accès API et assistance prioritaire de votre formule VIT AUTO.",
     robots: "noindex, nofollow",
   });
 
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const { statut, fondateurJusquau } = useOutils();
   // `?onglet=support&ticket=<id>` : lien des notifications « Réponse du
   // support » (2026-12-10 — elles pointaient vers /support/<id>, inexistant).
   const [params] = useSearchParams();
@@ -92,9 +97,11 @@ export default function VendorPro() {
     <div className={styles.page}>
       <header className={styles.entete}>
         <div>
-          <h1>Espace Pro</h1>
+          <h1>Outils Pro</h1>
           <p className={styles.sousTitre}>
-            {plan
+            {statut === "fondateur"
+              ? <>Statut : <strong>Partenaire fondateur</strong> — outils Pro offerts{fondateurJusquau ? <> jusqu'au {fondateurJusquau.toLocaleDateString("fr-FR")}</> : null}</>
+              : plan
               ? <>
                   Formule en cours : <strong>{LIBELLE_PLAN[plan] || plan}</strong>
                   {/* Un essai doit se dire : laisser croire à un abonnement payé
@@ -129,8 +136,26 @@ export default function VendorPro() {
         {onglet === "equipe"  && <Equipe appel={appel} />}
         {onglet === "api"     && <ClesApi appel={appel} />}
         {onglet === "support" && <Assistance appel={appel} ticketInitial={params.get("ticket")} />}
+        {onglet === "outils"  && <OutilsAvances user={user} />}
       </div>
     </div>
+  );
+}
+
+// ── Outils avancés (ex-« /partner-pms » seul) ───────────────────────────────
+// Liens vers chaque rubrique, filtrés selon le métier du partenaire.
+function OutilsAvances({ user }) {
+  return (
+    <ul className={styles.outilsAvances} aria-label="Outils avancés">
+      {outilsAvancesDuPartenaire(user).map((o) => (
+        <li key={o.section}>
+          <Link to={`/partner-pms?section=${o.section}`} className={styles.carteOutil}>
+            <strong>{o.libelle}</strong>
+            <span>{o.description}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

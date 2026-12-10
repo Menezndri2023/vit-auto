@@ -146,3 +146,9 @@
   width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
   font-size: 0.88rem; font-family: inherit; box-sizing: border-box;
 }
+
+/* Outils avancés (lot C, 2026-12-10) : rubriques de /partner-pms selon le métier. */
+.outilsAvances { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.carteOutil { display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; color: #0f1b3f; text-decoration: none; }
+.carteOutil:hover, .carteOutil:focus-visible { border-color: #ff4d2d; }
+.carteOutil span { color: #475569; font-size: .88rem; line-height: 1.5; }
