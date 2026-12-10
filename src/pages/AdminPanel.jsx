@@ -758,7 +758,7 @@ export default function AdminPanel() {
     const perte = compte.poste === "direction" && cle !== "direction";
     setConfirm({
       message: cle === "direction"
-        ? `Nommer ${qui} au poste Direction (accès complet) ? S'il existe un autre compte Direction, il devra valider ce choix.`
+        ? `Nommer ${qui} au poste Direction (accès complet) ? Il agira alors sans validation, comme vous.`
         : `Donner le poste « ${p.label} » à ${qui} ? ${p.desc}${perte ? " Il perdra l'accès complet et la gestion des autres administrateurs." : ""}`,
       danger: perte || cle === "direction",
       action: () => applyAdminScope(compte._id, p.scopes),

@@ -24,6 +24,15 @@
 //     s'exécute directement (sinon la plateforme serait bloquée) et le journal
 //     d'audit le note (« sans second validateur ») ;
 //   - une demande identique déjà en attente n'est pas dupliquée.
+//
+// RÈGLE DE L'EXPLOITANT (2026-12-10) — elle remplace « un autre Direction
+// valide » : l'ADMIN GÉNÉRAL n'attend l'approbation de personne. Ses actions
+// sensibles s'exécutent aussitôt et restent tracées au journal d'audit
+// (« …admin_general »). Ce sont les admins DÉLÉGUÉS (Finance, Opérations,
+// Support…) qui, pour ces seules actions sensibles, soumettent une demande
+// qu'un admin général approuve. Constaté : l'exploitant voulait supprimer un
+// compte et attendait la validation d'un second compte Direction qui ne
+// s'était jamais connecté.
 import DemandeValidation, { ACTIONS_DOUBLE_VALIDATION } from "../models/DemandeValidation.js";
 import User from "../models/User.js";
 import { invokeController } from "../utils/invokeController.js";
@@ -62,7 +71,15 @@ export function avecDoubleValidation(action, handler, opts = {}) {
       if (req.validationAccordee) return handler(req, res, next);
       if (opts.condition && !(await opts.condition(req))) return handler(req, res, next);
 
-      // Personne d'autre pour valider : on ne bloque pas la plateforme.
+      // L'admin général agit directement (règle du 2026-12-10), tracé.
+      if (isGeneralAdmin(req.user)) {
+        await logAction(req, `double_validation.${action}.admin_general`, "DemandeValidation", null, {
+          after: { params: req.params, body: req.body },
+        });
+        return handler(req, res, next);
+      }
+
+      // Personne pour valider : on ne bloque pas la plateforme.
       if ((await autresDirectionActifs(req.user._id)) === 0) {
         await logAction(req, `double_validation.${action}.sans_second_validateur`, "DemandeValidation", null, {
           after: { params: req.params, body: req.body },
@@ -80,7 +97,7 @@ export function avecDoubleValidation(action, handler, opts = {}) {
         return res.status(202).json({
           code: "VALIDATION_REQUISE",
           demandeId: existante._id,
-          message: "Une demande identique attend déjà la validation d'un autre administrateur Direction.",
+          message: "Une demande identique attend déjà la validation d'un administrateur général.",
         });
       }
 
@@ -101,13 +118,13 @@ export function avecDoubleValidation(action, handler, opts = {}) {
       await notifyAdmins(
         "dossier_admin",
         "Action à valider",
-        `${nom} demande : ${resume}. Un autre administrateur Direction doit l'approuver (72 h).`,
+        `${nom} demande : ${resume}. Un administrateur général doit l'approuver (72 h).`,
         "/admin?tab=validations"
       );
       return res.status(202).json({
         code: "VALIDATION_REQUISE",
         demandeId: demande._id,
-        message: "Action enregistrée : elle sera exécutée dès qu'un autre administrateur Direction l'aura validée.",
+        message: "Action enregistrée : elle sera exécutée dès qu'un administrateur général l'aura validée.",
       });
     } catch (err) {
       logger.error("doubleValidation:", err);
@@ -134,7 +151,7 @@ async function chargerEnAttente(id) {
 function verifierValideur(d, valideur) {
   if (!isGeneralAdmin(valideur)) throw new ValidationError(403, "Seul un administrateur Direction peut valider.");
   if (String(d.demandeur) === String(valideur._id)) {
-    throw new ValidationError(403, "Vous ne pouvez pas valider votre propre demande : un autre administrateur Direction doit le faire.");
+    throw new ValidationError(403, "Vous ne pouvez pas valider votre propre demande : un administrateur général doit le faire.");
   }
 }
 

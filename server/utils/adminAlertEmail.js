@@ -50,6 +50,21 @@ export const TYPES_ALERTE_IMMEDIATE = new Set([
   "booking_dispute",
 ]);
 
+// ── Ce qu'un ADMIN reçoit par e-mail pour ses propres notifications ─────────
+// Décision de l'exploitant (2026-12-10) : « je ne veux que les alertes
+// nécessaires ». Relevé sur 30 jours : 141 e-mails admin, chaque évènement en
+// double (e-mail de la notification + copie « [VIT AUTO Admin] »), et des
+// envois sans action à mener (annonce pré-approuvée, e-mail vérifié…).
+// Désormais, une notification adressée à un admin ne part par e-mail que si
+// elle fait partie des alertes immédiates ci-dessus, ou si elle lui demande
+// d'approuver une action sensible (dossier_admin). Tout le reste reste dans
+// l'application et dans le récapitulatif quotidien.
+export const TYPES_EMAIL_ADMIN = new Set([...TYPES_ALERTE_IMMEDIATE, "dossier_admin"]);
+
+// Fenêtre dans laquelle une même alerte envoyée à plusieurs admins (une
+// notification par admin, voir utils/notifyAdmins.js) est un seul évènement.
+const FENETRE_MEME_ALERTE_MS = 10 * 60 * 1000;
+
 // ── Copie email d'une notification admin (voir models/Notification.js) ──────
 // ADMIN_ALERT_EMAIL vide = désactivé (aucune copie envoyée, comportement
 // inchangé). Ne bloque jamais la création de la notification elle-même —
@@ -66,6 +81,17 @@ export async function notifyAdminByEmail(notification) {
     // notification interne (hook post-save de Notification) et cette copie
     // d'alerte. Quand les deux visent la même boîte, la copie n'apporte rien.
     if (recipient.email && recipient.email.toLowerCase() === String(to).toLowerCase()) return;
+    // 2026-12-10 : si un compte admin actif utilise déjà cette adresse, il
+    // reçoit l'alerte en personne — la copie des notifications des AUTRES
+    // admins la doublait (« [VIT AUTO Admin] … » à côté de « VIT AUTO — … »).
+    const echapper = String(to).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (await User.exists({ role: "admin", isActive: { $ne: false }, email: new RegExp(`^${echapper}$`, "i") })) return;
+    // Une alerte adressée à N admins = un seul évènement : une seule copie.
+    const Notification = (await import("../models/Notification.js")).default;
+    if (await Notification.exists({
+      _id: { $lt: notification._id }, type: notification.type, titre: notification.titre,
+      createdAt: { $gte: new Date(Date.now() - FENETRE_MEME_ALERTE_MS) },
+    })) return;
     await sendEmail({
       to,
       subject: `[VIT AUTO Admin] ${notification.titre}`,

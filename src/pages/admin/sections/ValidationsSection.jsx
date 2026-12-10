@@ -4,8 +4,9 @@ import { CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
 import { BoutonActualiser } from "../shared.jsx";
 
 // Double validation des actions sensibles (gouvernance 2026-11-30) — voir
-// server/services/doubleValidation.js. Un administrateur propose, un AUTRE
-// administrateur Direction valide. Un admin délégué ne voit que ses demandes.
+// server/services/doubleValidation.js. Depuis le 2026-12-10 : l'admin général
+// agit directement ; un admin DÉLÉGUÉ propose, un admin général valide. Un
+// admin délégué ne voit que ses demandes.
 
 const STATUTS = {
   en_attente: { label: "En attente", bg: "#fef3c7", fg: "#92400e" },
@@ -102,9 +103,9 @@ export default function ValidationsSection({ headers, showToast, isGeneralAdmin,
         <div>
           <h2 className={styles.uiTitreSection}><ShieldCheck size={16} aria-hidden="true" /> Validations</h2>
           <p className={styles.uiSousTitre}>
-            Quatre actions exigent l'accord d'un second administrateur Direction : modifier la grille de commissions,
-            marquer payé un reversement de plus de 10 000 MAD, supprimer un compte, nommer un administrateur Direction.
-            Personne ne valide sa propre demande ; une demande expire après 72 h.
+            L'administrateur général agit directement. Quand un administrateur délégué fait l'une de ces quatre actions
+            sensibles — modifier la grille de commissions, marquer payé un reversement de plus de 10 000 MAD, supprimer
+            un compte, nommer un administrateur —, un administrateur général doit l'approuver ici. Une demande expire après 72 h.
           </p>
         </div>
         <BoutonActualiser onClick={charger} />

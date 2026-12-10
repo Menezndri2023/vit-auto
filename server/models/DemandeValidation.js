@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Double validation des actions sensibles (gouvernance admin, 2026-11-30)
 // ═══════════════════════════════════════════════════════════════════════════
-// Un administrateur PROPOSE, un autre administrateur Direction VALIDE. La
+// Un administrateur DÉLÉGUÉ PROPOSE, un administrateur général VALIDE (l'admin
+// général, lui, agit directement — règle du 2026-12-10). La
 // demande garde tout ce qu'il faut pour rejouer l'action à l'identique
 // (paramètres, corps, requête) au nom du demandeur, une fois approuvée.
 // Voir services/doubleValidation.js.

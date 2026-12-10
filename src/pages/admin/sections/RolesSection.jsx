@@ -100,10 +100,10 @@ export function RolesSection({ admins, postes, obligation2FA, loading, savingId,
         {" "}un compte par personne, jamais partagé ·
         {" "}double authentification {des ? `obligatoire à partir du ${des}` : "recommandée"} ·
         {" "}un accès délégué inutilisé 90 jours est suspendu (jamais supprimé) ·
-        {" "}4 actions demandent l'accord d'un second Direction (onglet Validations).
+        {" "}les 4 actions sensibles d'un admin délégué attendent l'accord d'un admin général (onglet Validations).
         {directionActifs < 2 && (
           <div style={{ marginTop: 8, color: "#b45309", fontWeight: 700 }}>
-            Un seul compte Direction actif : nommez un second compte de secours. Sans lui, les actions sensibles s'exécutent sans second regard.
+            Un seul compte Direction actif : pensez à un second compte de secours, au cas où le vôtre serait inaccessible.
           </div>
         )}
         {directionActifs > 3 && (

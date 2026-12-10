@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { notifyAdminByEmail, notifyAdminsByEmailBulk } from "../utils/adminAlertEmail.js";
+import { notifyAdminByEmail, notifyAdminsByEmailBulk, TYPES_EMAIL_ADMIN } from "../utils/adminAlertEmail.js";
 import logger from "../utils/logger.js";
 
 const notificationSchema = new mongoose.Schema({
@@ -207,11 +207,14 @@ notificationSchema.post("save", function (doc) {
   if (doc.skipEmail) return;
   (async () => {
     const User = mongoose.model("User");
-    const recipient = await User.findById(doc.user).select("email firstName notif_emailReminders isTestAccount deletedAt isActive").lean();
+    const recipient = await User.findById(doc.user).select("email firstName role notif_emailReminders isTestAccount deletedAt isActive").lean();
     if (!recipient?.email) return;
     // Comptes de test, supprimés ou bloqués : la notification reste dans
     // l'application, aucun e-mail ne part (2026-10-09).
     if (recipient.isTestAccount || recipient.deletedAt || recipient.isActive === false) return;
+    // Admins : seulement les alertes nécessaires (2026-12-10, voir
+    // TYPES_EMAIL_ADMIN dans utils/adminAlertEmail.js).
+    if (recipient.role === "admin" && !TYPES_EMAIL_ADMIN.has(doc.type)) return;
     // Modération d'annonces : même titre déjà notifié à la même personne dans
     // les 6 dernières heures → un seul e-mail. 47 « Annonce approuvée » étaient
     // partis en une semaine vers deux partenaires, un par annonce d'une flotte

@@ -147,24 +147,35 @@ describe("Double authentification obligatoire", () => {
 });
 
 describe("Double validation des actions sensibles", () => {
-  it("supprimer un compte : 202, puis exécuté seulement quand un AUTRE Direction approuve", async () => {
-    const [a, b] = [await direction(), await direction()];
+  // Règle de l'exploitant (2026-12-10) : l'admin général n'attend personne.
+  it("admin général : supprime un compte directement, même avec un autre Direction, et c'est tracé", async () => {
+    const [a] = [await direction(), await direction()];
+    const cible = await createUser({ role: "client" });
+    const r = await send(a, "delete", `/api/users/${cible._id}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(await User.exists({ _id: cible._id })).toBeFalsy();
+    expect(await DemandeValidation.countDocuments({ cible: String(cible._id) })).toBe(0);
+    expect(await AuditLog.exists({ action: "double_validation.compte.suppression.admin_general" })).toBeTruthy();
+  });
+
+  it("admin délégué : supprimer un compte → 202, puis exécuté quand un admin général approuve", async () => {
+    const [b] = [await direction()];
+    const ops = await adminPoste("operations_conformite");
     const cible = await createUser({ role: "client" });
 
-    const r = await send(a, "delete", `/api/users/${cible._id}`);
+    const r = await send(ops, "delete", `/api/users/${cible._id}`);
     expect(r.status).toBe(202);
     expect(r.body.code).toBe("VALIDATION_REQUISE");
     expect(await User.exists({ _id: cible._id })).toBeTruthy();
     expect(await Notification.exists({ titre: "Action à valider" })).toBeTruthy();
 
     // Même demande renvoyée : pas de doublon.
-    const bis = await send(a, "delete", `/api/users/${cible._id}`);
+    const bis = await send(ops, "delete", `/api/users/${cible._id}`);
     expect(bis.status, JSON.stringify(bis.body)).toBe(202);
     expect(String(bis.body.demandeId)).toBe(String(r.body.demandeId));
 
-    // Le demandeur ne valide pas sa propre demande.
-    const soi = await send(a, "post", `/api/admin/validations/${r.body.demandeId}/approuver`);
-    expect(soi.status).toBe(403);
+    // Le demandeur délégué ne valide pas lui-même.
+    expect((await send(ops, "post", `/api/admin/validations/${r.body.demandeId}/approuver`)).status).toBe(403);
 
     const ok = await send(b, "post", `/api/admin/validations/${r.body.demandeId}/approuver`);
     expect(ok.status).toBe(200);
@@ -198,14 +209,18 @@ describe("Double validation des actions sensibles", () => {
     expect(await User.exists({ _id: cible._id })).toBeFalsy();
   });
 
-  it("grille de commissions : validation exigée ; autre section : immédiate", async () => {
+  it("grille de commissions : validation exigée d'un admin Finance ; admin général et autre section : immédiates", async () => {
     const [a] = [await direction(), await direction()];
-    const r = await send(a, "patch", "/api/admin/business-config/pricing/commissions", { location: 2 });
+    const fin = await adminPoste("finance");
+    const r = await send(fin, "patch", "/api/admin/business-config/pricing/commissions", { location: 2 });
     expect(r.status).toBe(202);
     const d = await DemandeValidation.findById(r.body.demandeId).lean();
     expect(d.action).toBe("grille.commissions");
-    const autre = await send(a, "patch", "/api/admin/business-config/pricing/boosts", {});
+    const autre = await send(fin, "patch", "/api/admin/business-config/pricing/boosts", {});
     expect(autre.status).not.toBe(202);
+    const general = await send(a, "patch", "/api/admin/business-config/pricing/commissions", { location: 2 });
+    expect(general.body.code, JSON.stringify(general.body).slice(0, 200)).not.toBe("VALIDATION_REQUISE");
+    expect(await DemandeValidation.countDocuments({ action: "grille.commissions", demandeur: a._id })).toBe(0);
   });
 
   it("reversement : au-delà de 10 000 MAD seulement", async () => {
@@ -224,13 +239,13 @@ describe("Double validation des actions sensibles", () => {
     expect((await CommissionLedger.findById(gros._id).lean()).status).not.toBe("paid");
   });
 
-  it("nommer un administrateur : validation exigée, puis exécutée au nom du demandeur", async () => {
-    const [a, b] = [await direction(), await direction()];
+  // (Un admin délégué ne peut pas nommer d'administrateur : updateUserRole le
+  // refuse, quelle que soit la validation.)
+  it("nommer un administrateur : l'admin général le fait directement", async () => {
+    const [a] = [await direction(), await direction()];
     const futur = await createUser({ role: "client" });
     const r = await send(a, "patch", `/api/users/${futur._id}/role`, { role: "admin" });
-    expect(r.status).toBe(202);
-    expect((await User.findById(futur._id).lean()).role).toBe("client");
-    await send(b, "post", `/api/admin/validations/${r.body.demandeId}/approuver`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect((await User.findById(futur._id).lean()).role).toBe("admin");
   });
 });
