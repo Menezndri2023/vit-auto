@@ -643,7 +643,9 @@ async function visiteur(browser) {
   const api = async (chemin) => (await fetch(`${API}${chemin}`)).json().catch(() => ({}));
   const veh = ((await api("/api/vehicles?limit=1")).vehicles || [])[0];
   const drv = ((await api("/api/drivers")) || [])[0];
-  const act = (((await api("/api/activities?limit=1")).activities) || [])[0];
+  // Tableau (activityController.getActivities) : lu `.activities`, il
+  // valait toujours undefined et /activity-booking n'était jamais visité.
+  const act = ((a) => (Array.isArray(a) ? a : a.activities || []))(await api("/api/activities"))[0];
   const ie = (((await api("/api/import-export/listings")).listings) || [])[0];
   const showroom = (((await api("/api/pms/showrooms")).showrooms) || [])[0];
   const pages = [

@@ -136,6 +136,15 @@ async function semer(uri) {
     }));
   }
 
+  // Financement (2026-12-11) : un véhicule en vente propose leasing (LOA) et
+  // crédit, pour que la garde exerce la demande de financement client →
+  // décision de l'admin (scripts/parcoursMetiers.mjs).
+  {
+    const { default: Vehicle } = await import("../models/Vehicle.js");
+    const conditions = { disponible: true, apportInitial: 3000, mensualite: 450, duree: 36, tauxInteret: 7 };
+    await Vehicle.updateOne({ _id: vehicules[6]._id }, { $set: { leasing: conditions, credit: conditions } });
+  }
+
   // Demandes d'essai (vente par prospect, docs/vente-demande-essai.md) à trois
   // stades, pour que « Mes opportunités » (partenaire) et « Leads vente »
   // (admin) ne soient pas vérifiés à vide. Créées par le service lui-même :

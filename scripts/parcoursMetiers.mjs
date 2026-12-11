@@ -1,0 +1,242 @@
+// ── Parcours par MÉTIER, bout en bout (2026-12-11) ─────────────────────────
+//
+// Complète parcoursCritiques.mjs et parcoursServices.mjs par ce qu'ils ne
+// couvraient pas (audit global du 11/12) :
+//   1. INSCRIPTION partenaire depuis le site pour chacun des six métiers :
+//      page d'arrivée, onglets et libellés de l'espace, lien « Publier » du
+//      métier, et dossier Founding Partner (parcours de TOUS les partenaires) ;
+//   2. FINANCEMENT (crédit, leasing) : page client, demande, décision admin,
+//      refus serveur sur un véhicule qui ne le propose pas ;
+//   3. ASSURANCE : demande client, décision admin avec prime ;
+//   4. PUBLICATION d'une activité de loisirs : en attente → validée par
+//      l'admin → visible au catalogue.
+// Même pile locale que la garde (apiLocale.mjs + servirAvecCsp.mjs).
+//
+//   node scripts/parcoursMetiers.mjs [http://localhost:4180] [--seulement inscriptions,financement,…]
+import { chromium } from "playwright-core";
+import { readdirSync, existsSync } from "fs";
+import { join } from "path";
+import { homedir } from "os";
+
+const racine = join(homedir(), "Library", "Caches", "ms-playwright");
+const dossier = readdirSync(racine).filter((x) => x.startsWith("chromium-")).sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))[0];
+const EXE = process.env.CHROMIUM_PATH || ["chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing", "chrome-mac/Chromium.app/Contents/MacOS/Chromium"].map((r) => join(racine, dossier, r)).find(existsSync);
+const BASE = process.argv.find((a) => a.startsWith("http")) || "http://localhost:4180";
+const API = process.env.API_LOCALE_URL || "http://localhost:5001";
+const idxSeul = process.argv.indexOf("--seulement");
+const SEULEMENT = idxSeul !== -1 ? process.argv[idxSeul + 1].split(",") : null;
+const PWD = process.env.VERIF_SEME_PWD, CLIENT = process.env.VERIF_CLIENT_ID, PARTNER = process.env.VERIF_PARTNER_ID, ADMIN_ID = process.env.VERIF_ADMIN_ID, ADMIN_PWD = process.env.VERIF_ADMIN_PWD;
+if (!PWD || !CLIENT || !PARTNER || !ADMIN_ID || !ADMIN_PWD) { console.error("VERIF_CLIENT_ID / VERIF_PARTNER_ID / VERIF_SEME_PWD / VERIF_ADMIN_ID / VERIF_ADMIN_PWD requis (apiLocale les publie)"); process.exit(2); }
+
+const anomalies = [];
+const ok = (m) => console.log(`✓ ${m}`);
+const ko = (m) => { anomalies.push(m); console.log(`✗ ${m}`); };
+const UNIQUE = `${Date.now()}`.slice(-7);
+const MDP = "Verif-Locale-2026!";
+
+async function session(token) {
+  return async (path, { method = "GET", body } = {}) => {
+    const res = await fetch(`${API}${path}`, { method, headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com", Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+    return { status: res.status, data: await res.json().catch(() => ({})) };
+  };
+}
+async function apiAs(id, pwd = PWD) {
+  const r = await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: JSON.stringify({ identifier: id, password: pwd }) });
+  const d = await r.json().catch(() => ({}));
+  if (!d.token) throw new Error(`connexion ${id} impossible (${r.status})`);
+  return session(d.token);
+}
+const attendu = (r, statut, quoi) => { const bon = Array.isArray(statut) ? statut.includes(r.status) : r.status === statut; if (!bon) throw new Error(`${quoi} : ${r.status} ${JSON.stringify(r.data).slice(0, 160)}`); return r.data; };
+const erreurTierce = (e) => /accounts\.google\.com|gsi\/|apis\.google\.com/.test(String(e?.stack || "")) || /^gis is not defined/.test(String(e?.message || e || ""));
+const texte = (page) => page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
+
+async function contexte(browser, nom, journal) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "fr-FR" });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("vit_splash_shown", "1"); } catch {} });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => { if (!erreurTierce(e)) journal.push(`[${nom}] pageerror: ${e.message.slice(0, 160)}`); });
+  page.on("response", async (r) => {
+    if (r.status() >= 500 && r.url().startsWith(BASE)) journal.push(`[${nom}] HTTP ${r.status()} ${r.request().method()} ${r.url().replace(BASE, "")}`);
+  });
+  return { ctx, page };
+}
+async function pageSaine(page, chemin, nom, journal) {
+  await page.goto(`${BASE}${chemin}`, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  const t = await texte(page);
+  if (/Une erreur s'est produite/.test(t)) { journal.push(`[${nom}] page de secours sur ${chemin}`); return ""; }
+  return t;
+}
+
+// ── 1. Inscription de chaque métier ─────────────────────────────────────────
+const METIERS = [
+  // [activité, entité, page d'arrivée, libellé d'onglet propre au métier, lien « Publier »]
+  ["loueur",      "particulier", "/kyc?next=partner-onboarding", "Ma flotte",        "/vendor"],
+  ["vendeur",     "particulier", "/kyc?next=partner-onboarding", "Demandes d'essai", "/vendor"],
+  ["exportateur", "particulier", "/kyc?next=partner-onboarding", "Annonces export",  "/importer-dashboard"],
+  ["chauffeur",   "particulier", "/vendor?type=chauffeur",       "Missions",         "/vendor?type=chauffeur"],
+  ["loisirs",     "particulier", "/kyc?next=partner-onboarding", "Mes activités",    "/vendor/submit-activity"],
+  ["pieces",      "entreprise",  "/kyc?next=partner-onboarding", "Mon catalogue",    "/vendor/submit-part"],
+];
+
+async function inscriptions(browser) {
+  for (const [i, [activite, entite, arrivee, libelle, publier]] of METIERS.entries()) {
+    const journal = [];
+    const nom = `inscription ${activite}`;
+    const { ctx, page } = await contexte(browser, nom, journal);
+    try {
+      await page.goto(`${BASE}/register?role=partenaire`, { waitUntil: "networkidle", timeout: 60000 });
+      await page.locator("#register-activity").waitFor({ timeout: 20000 });
+      await page.selectOption("#register-activity", activite);
+      await page.selectOption("#register-entityType", entite);
+      if (await page.locator("#register-rccm").isVisible().catch(() => false)) {
+        const exemple = await page.locator("#register-rccm").getAttribute("placeholder");
+        if (!/^RC /.test(exemple || "")) journal.push(`[${nom}] exemple de registre non marocain : « ${exemple} »`);
+        await page.fill("#register-rccm", `RC Casablanca ${UNIQUE}${i}`);
+      }
+      await page.fill("#register-firstName", "Partenaire"); await page.fill("#register-lastName", `Métier ${activite}`);
+      await page.fill("#register-birthDate", "1988-04-12");
+      const pays = page.locator("#register-country"); if (await pays.count()) await pays.selectOption("MA").catch(() => {});
+      await page.fill("#register-email", `metier-${activite}-${UNIQUE}@vitauto-fixtures.fr`);
+      await page.fill("#register-phone", `+2126${UNIQUE.slice(-6)}${i}${i}`.slice(0, 13));
+      await page.fill("#register-password", MDP); await page.fill("#register-confirmPassword", MDP);
+      for (const c of await page.locator("input[type=checkbox]").all()) { if (await c.isVisible() && !(await c.isChecked())) await c.check().catch(() => {}); }
+      await page.locator("button[type=submit]").first().click();
+      await page.waitForURL((u) => !u.pathname.startsWith("/register"), { timeout: 30000 }).catch(async () => {
+        const toast = await page.evaluate(() => [...document.querySelectorAll("[role=alert], [class*=toast], [class*=err]")].map((e) => e.innerText).join(" | ").slice(0, 200));
+        throw new Error(`inscription bloquée — ${toast}`);
+      });
+      const url = new URL(page.url());
+      if (`${url.pathname}${url.search}` !== arrivee) throw new Error(`arrivée sur ${url.pathname}${url.search}, attendu ${arrivee}`);
+      ok(`${activite} (${entite}) : inscrit depuis le site → ${arrivee}`);
+
+      const token = await page.evaluate(() => localStorage.getItem("vit-auto-token"));
+      if (!token) throw new Error("aucune session après inscription");
+      const moi = await session(token);
+      await page.evaluate(() => { try { const u = JSON.parse(localStorage.getItem("vit-auto-user") || "{}"); if (u.id) localStorage.setItem(`vit-welcome-guide-seen-${u.id}`, "1"); } catch {} });
+
+      // Espace partenaire : libellé du métier et lien « Publier » de la barre du bas.
+      const espace = await pageSaine(page, "/vendor/dashboard", nom, journal);
+      if (!espace.includes(libelle)) journal.push(`[${nom}] onglet « ${libelle} » absent de l'espace partenaire`);
+      if (activite === "chauffeur" && espace.includes("Mes opportunités")) journal.push(`[${nom}] onglet vente « Mes opportunités » montré à un chauffeur`);
+      if (!(await page.locator(`a[href="${publier}"]`).count())) journal.push(`[${nom}] lien « Publier » vers ${publier} absent`);
+      if (activite === "exportateur") {
+        await page.getByRole("button", { name: /Annonces export/ }).first().click().catch(() => {});
+        await page.getByText("Gérer mes annonces export").first().waitFor({ timeout: 10000 }).catch(() => journal.push(`[${nom}] onglet Annonces export sans accès à l'espace export`));
+      }
+      ok(`${activite} : espace partenaire « ${libelle} », publier → ${publier}`);
+
+      // Page de publication du métier : elle s'ouvre sans page de secours.
+      const pub = await pageSaine(page, publier, nom, journal);
+      if (activite === "chauffeur" && !/profil chauffeur/i.test(pub)) journal.push(`[${nom}] /vendor?type=chauffeur n'ouvre pas le formulaire chauffeur`);
+
+      // Founding Partner : le dossier s'ouvre pour TOUS les partenaires, avec
+      // le métier et le statut choisis à l'inscription.
+      await pageSaine(page, "/partner-onboarding", nom, journal);
+      const dossier = attendu(await moi("/api/partner-onboarding/apply", { method: "POST" }), [200, 201], "candidature Founding Partner").onboarding;
+      if (dossier?.activity !== activite) journal.push(`[${nom}] dossier Founding avec le métier « ${dossier?.activity} »`);
+      const statutAttendu = entite === "particulier" ? "particulier" : "entreprise";
+      if (dossier?.legalEntityType !== statutAttendu) journal.push(`[${nom}] dossier Founding au statut « ${dossier?.legalEntityType} », attendu ${statutAttendu}`);
+      ok(`${activite} : dossier Founding Partner ouvert (${dossier?.legalEntityType})`);
+    } catch (err) {
+      journal.push(`[${nom}] ${err.message}`);
+    }
+    await ctx.close();
+    for (const j of journal) ko(`métiers — ${j}`);
+  }
+}
+
+// ── 2. Financement (crédit et leasing) ─────────────────────────────────────
+async function financement(browser) {
+  const journal = [];
+  const client = await apiAs(CLIENT), admin = await apiAs(ADMIN_ID, ADMIN_PWD);
+  const cat = attendu(await client("/api/vehicles?limit=50&type=vente"), 200, "catalogue vente");
+  const ventes = cat.vehicles || [];
+  const finance = ventes.find((v) => v.credit?.disponible && v.leasing?.disponible);
+  const sansFinancement = ventes.find((v) => !v.credit?.disponible && !v.leasing?.disponible);
+  if (!finance) throw new Error("aucun véhicule semé ne propose crédit et leasing");
+
+  const { ctx, page } = await contexte(browser, "financement", journal);
+  await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.fill("#login-identifier", CLIENT); await page.fill("#login-password", PWD);
+  await page.click("button[type=submit]");
+  await page.waitForFunction(() => !!localStorage.getItem("vit-auto-token"), null, { timeout: 30000 });
+  const fiche = await pageSaine(page, `/vehicle/${finance._id}`, "financement", journal);
+  if (!/crédit/i.test(fiche)) journal.push("[financement] la fiche du véhicule n'annonce pas le crédit");
+  const demande = await pageSaine(page, `/booking/${finance._id}?type=credit`, "financement", journal);
+  if (!/crédit/i.test(demande)) journal.push("[financement] la page de demande de crédit ne parle pas de crédit");
+  await ctx.close();
+  ok("client : fiche et page de demande de crédit affichées");
+
+  const t = finance.credit;
+  const corps = (financingType) => ({ type: "leasing", vehicleId: finance._id,
+    clientInfo: { firstName: "Client", lastName: "Démo", email: CLIENT, phone: "+212600000200" },
+    leasing: { financingType, apportInitial: t.apportInitial, mensualite: t.mensualite, duree: t.duree, tauxInteret: t.tauxInteret, totalLeasing: t.apportInitial + t.mensualite * t.duree } });
+  const credit = attendu(await client("/api/bookings", { method: "POST", body: corps("credit") }), 201, "demande de crédit").booking;
+  const leasing = attendu(await client("/api/bookings", { method: "POST", body: corps("leasing") }), 201, "demande de leasing").booking;
+  ok("client : demandes de crédit et de leasing envoyées");
+  if (sansFinancement) {
+    const refus = await client("/api/bookings", { method: "POST", body: { ...corps("credit"), vehicleId: sansFinancement._id } });
+    if (refus.status !== 400) journal.push(`[financement] crédit accepté (${refus.status}) sur un véhicule qui ne le propose pas`);
+    else ok("serveur : crédit refusé sur un véhicule qui ne le propose pas");
+  }
+  const liste = attendu(await admin("/api/bookings/admin/financing"), 200, "liste admin financement");
+  const ids = new Set((liste.bookings || liste.requests || liste).map((b) => String(b._id)));
+  if (!ids.has(String(credit._id)) || !ids.has(String(leasing._id))) throw new Error("demandes absentes de l'onglet admin Financement");
+  attendu(await admin(`/api/bookings/${credit._id}/financing-decision`, { method: "PATCH", body: { decision: "accepte", note: "Dossier complet." } }), 200, "accord crédit");
+  attendu(await admin(`/api/bookings/${leasing._id}/financing-decision`, { method: "PATCH", body: { decision: "refuse", note: "Revenus insuffisants." } }), 200, "refus leasing");
+  const lu = attendu(await client(`/api/bookings/${credit._id}/detail`), 200, "détail crédit").booking;
+  if (lu?.leasing?.decision !== "accepte") throw new Error(`décision vue par le client : ${lu?.leasing?.decision}`);
+  ok("admin : crédit accepté, leasing refusé ; le client voit la décision");
+  for (const j of journal) ko(`financement — ${j}`);
+}
+
+// ── 3. Assurance ────────────────────────────────────────────────────────────
+async function assurance() {
+  const client = await apiAs(CLIENT), admin = await apiAs(ADMIN_ID, ADMIN_PWD);
+  const dem = attendu(await client("/api/insurance", { method: "POST", body: { type: "auto", vehicleInfo: "Dacia Duster 2022", coveragePeriodMonths: 12, notes: "Tous risques." } }), 201, "demande d'assurance").request;
+  if (dem.devise !== "MAD") throw new Error(`demande d'un client marocain en ${dem.devise} (attendu MAD)`);
+  const liste = attendu(await admin("/api/insurance/admin/list"), 200, "liste admin assurance");
+  if (!(liste.requests || liste).some((r) => String(r._id) === String(dem._id))) throw new Error("demande absente de l'onglet admin Assurance");
+  attendu(await admin(`/api/insurance/${dem._id}/decision`, { method: "PATCH", body: { status: "approved", premium: 4800, devise: "MAD", note: "Prime annuelle." } }), 200, "proposition de prime");
+  const mine = attendu(await client("/api/insurance/mine"), 200, "mes demandes");
+  const relue = (mine.requests || mine).find((r) => String(r._id) === String(dem._id));
+  if (relue?.status !== "approved" || Number(relue?.premium) !== 4800) throw new Error(`le client voit ${relue?.status} / ${relue?.premium}`);
+  ok("assurance : demande en MAD → prime proposée par l'admin → visible par le client");
+}
+
+// ── 4. Publication d'une activité de loisirs ───────────────────────────────
+async function publicationActivite() {
+  const partner = await apiAs(PARTNER), admin = await apiAs(ADMIN_ID, ADMIN_PWD);
+  // La liste publique est un tableau (activityController.getActivities).
+  const liste = async () => { const d = await (await fetch(`${API}/api/activities`)).json(); return Array.isArray(d) ? d : d.activities || []; };
+  const modele = (await liste())[0];
+  if (!modele) throw new Error("aucune activité semée pour reprendre une photo");
+  const titre = `Balade en jet-ski ${UNIQUE}`;
+  const creee = attendu(await partner("/api/activities", { method: "POST", body: { activityType: modele.activityType, title: titre, description: "Sortie encadrée d'une heure.",
+    price: 600, priceUnit: "per_person", images: modele.images, thumbnail: modele.images?.[0], ville: "Agadir", durationMinutes: 60, capacity: 4 } }), 201, "publication activité");
+  const act = creee.activity || creee;
+  if (act.status !== "pending") throw new Error(`activité publiée au statut ${act.status} (attendu : en attente de validation)`);
+  const avant = await liste();
+  if (avant.some((a) => String(a._id) === String(act._id))) throw new Error("activité visible au catalogue AVANT validation");
+  attendu(await admin(`/api/activities/${act._id}/status`, { method: "PATCH", body: { status: "approved" } }), 200, "validation admin");
+  const apres = await liste();
+  if (!apres.some((a) => String(a._id) === String(act._id))) throw new Error("activité validée absente du catalogue");
+  ok("loisirs : activité publiée → en attente → validée par l'admin → visible au catalogue");
+}
+
+const PARCOURS = [
+  ["Inscription des six métiers — arrivée, espace, publier, Founding Partner", "inscriptions", inscriptions],
+  ["Financement — crédit et leasing, décision admin", "financement", financement],
+  ["Assurance — demande, prime, lecture client", "assurance", assurance],
+  ["Publication d'une activité — validation admin, catalogue", "activite", publicationActivite],
+];
+const browser = await chromium.launch({ executablePath: EXE, headless: true });
+for (const [nom, cle, fn] of PARCOURS) {
+  if (SEULEMENT && !SEULEMENT.includes(cle)) continue;
+  console.log(`── ${nom} ──`);
+  try { await fn(browser); } catch (err) { ko(`${nom} : ${err.message}`); }
+}
+await browser.close();
+console.log(anomalies.length ? `\n✗ ${anomalies.length} anomalie(s).` : "\n✓ Parcours par métier aboutis.");
+process.exit(anomalies.length ? 1 : 0);

@@ -107,6 +107,10 @@ API_LOCALE_URL=http://localhost:5001 node scripts/parcoursCritiques.mjs http://l
 # qui a trouvé un showroom sans adresse publique et un assistant de
 # publication qui laissait choisir un secteur non couvert.
 API_LOCALE_URL=http://localhost:5001 node scripts/parcoursServices.mjs http://localhost:4180
+# Parcours par métier (2026-12-11, audit global) : inscription des six
+# métiers depuis le site (arrivée, espace, « Publier », Founding Partner),
+# financement crédit/leasing, assurance, publication d'une activité.
+API_LOCALE_URL=http://localhost:5001 node scripts/parcoursMetiers.mjs http://localhost:4180
 
 echo "── 6/6  tests serveur ciblés ──"
 # Fichiers serveur dans les commits poussés : on relie chaque nom de fichier
