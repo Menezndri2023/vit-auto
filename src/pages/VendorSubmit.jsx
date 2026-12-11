@@ -27,6 +27,18 @@ const STEPS = [
   { id: 6, label: "Photos & Desc.",   Icone: Camera },
   { id: 7, label: "Vérification",     Icone: CheckCircle2 },
 ];
+// Parcours par métier (2026-12-10) : un chauffeur ne publie pas un véhicule.
+// Mêmes étapes, nommées selon ce qu'il remplit réellement.
+const STEPS_CHAUFFEUR = [
+  { id: 1, label: "Identité",         Icone: UserRound },
+  { id: 2, label: "Type de profil",   Icone: ClipboardList },
+  { id: 3, label: "Le chauffeur",     Icone: IdCard },
+  { id: 4, label: "Disponibilité",    Icone: Clock },
+  { id: 5, label: "Tarifs",           Icone: Banknote },
+  { id: 6, label: "Photo et pièces",  Icone: Camera },
+  { id: 7, label: "Envoi",            Icone: CheckCircle2 },
+];
+const etapesDe = (adType) => (adType === "chauffeur" ? STEPS_CHAUFFEUR : STEPS);
 
 const VEHICLE_TYPES  = ["SUV", "Berline", "Sportif", "Citadine", "Monospace", "Pick-up", "Cabriolet", "Utilitaire"];
 const FUELS          = ["Essence", "Diesel", "Hybride", "Électrique", "GPL"];
@@ -811,6 +823,7 @@ const VendorSubmit = () => {
             score: null, errors: [], warnings: [],
             vehicleName: driver.title || `${driver.firstName} ${driver.lastName}`.trim(),
             id: data.driver?._id,
+            type: "chauffeur",
           });
           return;
         } else {
@@ -1124,7 +1137,7 @@ const VendorSubmit = () => {
                   <li>Votre CV (PDF ou photo)</li>
                 </ul>
                 <p style={{ margin: "8px 0 0", fontSize: ".82rem", color: "#64748b" }}>
-                  Dès qu'ils sont joints et que votre e-mail ou votre téléphone est confirmé, votre compte est validé et votre profil mis en ligne.
+                  Une fois votre profil envoyé, l'équipe VIT AUTO vérifie ces pièces et votre fiche, puis met votre profil en ligne. Vous êtes prévenu dès qu'il est visible des clients.
                 </p>
               </div>
             )}
@@ -2168,6 +2181,15 @@ const VendorSubmit = () => {
         cta:     "Corriger et republier",
       },
     }[result.status] || {};
+    // Profil chauffeur : toujours vérifié par l'équipe avant publication
+    // (décision de l'exploitant, 2026-12-10).
+    if (result.type === "chauffeur" && result.status === "pending") {
+      Object.assign(cfg, {
+        title: "Profil chauffeur envoyé pour vérification",
+        desc:  "L'équipe VIT AUTO contrôle votre permis, votre CV et votre fiche, puis met votre profil en ligne. Vous serez prévenu dès qu'il sera visible des clients. Vos missions apparaîtront ensuite dans votre espace, rubrique « Mes missions ».",
+        cta:   "Aller à mon espace",
+      });
+    }
 
     const scoreColor =
       result.score >= 65 ? "#10b981" :
@@ -2257,12 +2279,13 @@ const VendorSubmit = () => {
   }
 
   // ─── UI principal ────────────────────────────────────────────────────────────
+  const ETAPES = etapesDe(adType);
   return (
     <div className={styles.page}>
       {/* En-tête */}
       <div className={styles.header}>
-        <h1>Publier une annonce</h1>
-        <p>Étape {step} sur {STEPS.length} — {STEPS[step - 1].label}</p>
+        <h1>{adType === "chauffeur" ? "Publier votre profil chauffeur" : "Publier une annonce"}</h1>
+        <p>Étape {step} sur {ETAPES.length} — {ETAPES[step - 1].label}</p>
         <button
           type="button"
           onClick={() => { clearDraft(); window.location.reload(); }}
@@ -2322,13 +2345,13 @@ const VendorSubmit = () => {
 
       {/* Stepper */}
       <div className={styles.stepper}>
-        {STEPS.map((s, i) => (
+        {ETAPES.map((s, i) => (
           <div key={s.id} className={styles.stepWrap}>
             <div className={`${styles.stepDot} ${step > s.id ? styles.done : step === s.id ? styles.active : ""}`}>
               {step > s.id ? "✓" : <s.Icone size={17} aria-hidden="true" />}
             </div>
             <span className={`${styles.stepLbl} ${step === s.id ? styles.stepLblActive : ""}`}>{s.label}</span>
-            {i < STEPS.length - 1 && <div className={`${styles.stepLine} ${step > s.id ? styles.stepLineDone : ""}`} />}
+            {i < ETAPES.length - 1 && <div className={`${styles.stepLine} ${step > s.id ? styles.stepLineDone : ""}`} />}
           </div>
         ))}
       </div>
@@ -2349,13 +2372,15 @@ const VendorSubmit = () => {
           </button>
         )}
         <div style={{ flex: 1 }} />
-        {step < STEPS.length ? (
+        {step < ETAPES.length ? (
           <button type="button" className={styles.nextBtn} onClick={next}>
             Suivant →
           </button>
         ) : (
           <button type="button" className={styles.submitBtn} onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Publication en cours..." : <><Rocket size={17} aria-hidden="true" /> Publier l'annonce</>}
+            {submitting ? "Envoi en cours..." : adType === "chauffeur"
+              ? <><Rocket size={17} aria-hidden="true" /> Envoyer mon profil pour vérification</>
+              : <><Rocket size={17} aria-hidden="true" /> Publier l'annonce</>}
           </button>
         )}
       </div>
