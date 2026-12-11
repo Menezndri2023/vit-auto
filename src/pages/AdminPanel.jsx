@@ -2349,7 +2349,7 @@ export default function AdminPanel() {
 
           {/* ══════════════════════ TAB DASHBOARD ══════════════════════ */}
           {activeTab === "mon_poste" && (
-            <MonPosteSection headers={headers} setActiveTab={setActiveTab} user={user} />
+            <MonPosteSection headers={headers} setActiveTab={setActiveTab} user={user} showToast={showToast} />
           )}
 
           {activeTab === "dashboard" && (
