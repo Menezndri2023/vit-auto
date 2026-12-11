@@ -12,12 +12,12 @@ describe("resolveRequirements", () => {
     }
   });
 
-  it("particulier loueur/vendeur/exportateur : ni documents chauffeur ni documents d'entreprise, redirection /kyc seul", () => {
+  it("particulier loueur/vendeur/exportateur : ni documents chauffeur ni documents d'entreprise, puis le dossier Founding Partner (parcours de tous les partenaires)", () => {
     for (const activity of ["loueur", "vendeur", "exportateur"]) {
       const req = resolveRequirements({ activity, entityType: "particulier" });
       expect(req.driver.required).toBe(false);
       expect(req.business.required).toBe(false);
-      expect(req.postRegistrationRedirect).toBe("/kyc");
+      expect(req.postRegistrationRedirect).toBe("/kyc?next=partner-onboarding");
     }
   });
 

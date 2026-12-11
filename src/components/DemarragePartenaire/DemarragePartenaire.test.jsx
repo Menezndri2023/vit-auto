@@ -45,6 +45,7 @@ describe("Démarrer comme partenaire", () => {
     expect(lienPublication({ partnerActivity: "chauffeur" })).toBe("/vendor?type=chauffeur");
     expect(lienPublication({ partnerActivity: "loisirs" })).toBe("/vendor/submit-activity");
     expect(lienPublication({ partnerActivity: "pieces" })).toBe("/vendor/submit-part");
+    expect(lienPublication({ partnerActivity: "exportateur" })).toBe("/importer-dashboard");
     expect(lienPublication({ partnerActivity: "chauffeur", partnerActivities: ["loueur"] })).toBe("/vendor");
   });
 });

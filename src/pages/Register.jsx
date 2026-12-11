@@ -14,6 +14,15 @@ import { libelleTraduit } from "../i18n/libelles";
 import styles from "./Auth.module.css";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
+// Exemple de numéro de registre de commerce selon le pays (le Maroc d'abord,
+// 2026-12-11) : un exemple ivoirien était montré à tous.
+const EXEMPLE_RC = {
+  MA: "RC Casablanca 123456",
+  CI: "CI-ABJ-2024-B-12345",
+  SN: "SN-DKR-2024-B-12345",
+  FR: "RCS Paris 123 456 789",
+};
+
 const Register = () => {
   // `t` d'abord : useDocumentMeta le lit, et lire une const déclarée plus bas
   // plante toute la page (règle vit/lecture-avant-declaration).
@@ -495,7 +504,7 @@ const Register = () => {
                       name="rccm"
                       value={form.rccm}
                       onChange={handleChange}
-                      placeholder="CI-ABJ-2024-B-12345"
+                      placeholder={EXEMPLE_RC[form.country] || EXEMPLE_RC.MA}
                       autoComplete="off"
                       maxLength={60}
                     />

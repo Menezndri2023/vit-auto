@@ -10,7 +10,6 @@ import { hashDocument } from "../utils/kycEngine.js";
 import { extractDocumentOcr, checkDocumentQuality, languesOcrPour } from "../utils/ocrEngine.js";
 import { checkSelfieQuality } from "../utils/selfie.js";
 import { validateExpiryDate } from "../utils/idValidation.js";
-import { requiresBusinessDocs } from "../constants/partnerTaxonomy";
 import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS, INTERNATIONAL_LICENSE_CODE, INTERNATIONAL_LICENSE_LABEL } from "../constants/licenseCategories";
 import { WORLD_COUNTRIES } from "../data/worldCountries";
 import styles from "./KYC.module.css";
@@ -166,11 +165,11 @@ export default function KYC() {
   // n'en ont qu'un, mais le CTA doit rester correct même sans en avoir aucun.
   const [myOnboardings, setMyOnboardings] = useState(null);
   useEffect(() => {
-    if (!token || !requiresBusinessDocs(user?.entityType)) return;
+    if (!token || user?.role !== "partenaire") return;
     api.get("/api/partner-onboarding/my/all")
       .then((d) => setMyOnboardings(d?.onboardings || []))
       .catch(() => setMyOnboardings([]));
-  }, [token, user?.entityType]);
+  }, [token, user?.role]);
 
   // Modèles OCR chargés à la première analyse, pour la seule langue du pays du
   // compte (voir ocrEngine.languesOcrPour) — plus rien à l'ouverture de la page.
@@ -950,7 +949,9 @@ export default function KYC() {
                     <Ico e="🚗" /> {estPartenaire ? (versPortail ? "Continuer mon intégration" : "Mon espace partenaire") : "Accéder aux réservations"}
                   </button>
                 )}
-                {kycResult?.kycStatus === "VERIFIE" && requiresBusinessDocs(user?.entityType) && myOnboardings !== null && (
+                {/* Founding Partner : parcours de TOUS les partenaires (2026-12-11),
+                    plus seulement des sociétés. */}
+                {kycResult?.kycStatus === "VERIFIE" && estPartenaire && !versPortail && myOnboardings !== null && (
                   <button className={styles.secondaryBtn} onClick={() => navigate("/partner-onboarding")}>
                     <Ico e="🏢" /> {myOnboardings.length > 0
                       ? "Reprendre mon dossier Founding Partner"
@@ -1032,7 +1033,7 @@ export default function KYC() {
                     automatiquement le brouillon chauffeur en attente). Le
                     partenaire atterrissait sur un tableau de bord vide sans
                     que rien ne se publie jamais. */}
-                <button className={styles.primaryBtn} onClick={() => navigate("/vendor")}>
+                <button className={styles.primaryBtn} onClick={() => navigate("/vendor?type=chauffeur")}>
                   <Ico e="🚘" /> Créer mon profil chauffeur →
                 </button>
               </div>

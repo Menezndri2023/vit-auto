@@ -48,6 +48,11 @@ function etapePublication(user, nb) {
     detail: fait ? `${pluriel(nb, "activité")} publiée${nb > 1 ? "s" : ""}.` : "Décrivez votre activité, vos créneaux et vos tarifs.",
     actions: [{ to: "/vendor/submit-activity", label: "Publier une activité", principal: true }],
   };
+  if (seul("exportateur")) return {
+    titre: "Publier votre première annonce export",
+    detail: fait ? `${pluriel(nb, "annonce")} export publiée${nb > 1 ? "s" : ""}.` : "Proposez un véhicule à l'export : pays de départ, pays desservis, Incoterm et prix.",
+    actions: [{ to: "/importer-dashboard", label: "Publier une annonce export", principal: true }],
+  };
   if (seul("pieces")) return {
     titre: "Mettre vos pièces en ligne",
     detail: fait ? `${pluriel(nb, "pièce")} publiée${nb > 1 ? "s" : ""}.` : "Publiez une première pièce, ou importez votre catalogue.",

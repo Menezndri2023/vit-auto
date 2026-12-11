@@ -81,9 +81,9 @@ describe("POST /api/auth/register — activity/entityType", () => {
 });
 
 describe("resolveRequirements — table de redirection post-inscription", () => {
-  it("particulier (loueur/vendeur/exportateur) -> /kyc seul", () => {
+  it("particulier (loueur/vendeur/exportateur) -> /kyc puis Founding Partner", () => {
     for (const activity of ["loueur", "vendeur", "exportateur"]) {
-      expect(resolveRequirements({ activity, entityType: "particulier" }).postRegistrationRedirect).toBe("/kyc");
+      expect(resolveRequirements({ activity, entityType: "particulier" }).postRegistrationRedirect).toBe("/kyc?next=partner-onboarding");
     }
   });
 

@@ -95,5 +95,7 @@ export function lienPublication(user) {
   if (seul("chauffeur")) return "/vendor?type=chauffeur";
   if (seul("loisirs")) return "/vendor/submit-activity";
   if (seul("pieces")) return "/vendor/submit-part";
+  // Exportateur : ses annonces export se publient dans son espace export.
+  if (seul("exportateur")) return "/importer-dashboard";
   return "/vendor";
 }

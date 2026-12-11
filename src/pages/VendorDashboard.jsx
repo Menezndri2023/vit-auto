@@ -38,7 +38,7 @@ import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS } from "../constants/licens
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, ACTIVITY_PRICE_UNITS, isWeatherDependent } from "../constants/activityTypes";
 import { PART_CATEGORY_LABELS, PART_CATEGORY_ICONS, PART_CONDITIONS, PART_CONDITION_LABELS, PART_SALE_MODE_LABELS, PART_SHIPPING_MODES, PART_SHIPPING_MODE_LABELS } from "../constants/spareParts";
 import { estUniquementLoisirs, estUniquementPieces, couvreSecteur, ENTITY_TYPE_LABELS } from "../constants/partnerTaxonomy";
-import { ongletsDuPartenaire, TOUS_LES_ONGLETS } from "../constants/espacePartenaire";
+import { ongletsDuPartenaire, TOUS_LES_ONGLETS, LIBELLES_PAR_METIER } from "../constants/espacePartenaire";
 
 const TOUS_ONGLETS_CONNUS = new Set(TOUS_LES_ONGLETS);
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
@@ -3241,6 +3241,21 @@ export default function VendorDashboard() {
   }, [token]);
   useEffect(() => { loadMyParts(); }, [loadMyParts]);
 
+  // Exportateur (2026-12-11) : ses annonces export vivent dans
+  // /importer-dashboard ; on les compte ici pour son onglet « Annonces » et
+  // l'étape « publier » de la carte de démarrage, qui restait sinon à zéro.
+  const exporte = couvreSecteur(user, "exportateur");
+  const [mesAnnoncesExport, setMesAnnoncesExport] = useState([]);
+  useEffect(() => {
+    if (!token || !exporte) return undefined;
+    let actif = true;
+    fetch("/api/import-export/listings/mine", { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : { listings: [] }))
+      .then((d) => { if (actif) setMesAnnoncesExport(Array.isArray(d?.listings) ? d.listings : []); })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, [token, exporte]);
+
   const openPartEdit = (part) => {
     setPartEditModal(part);
     setPartEditForm({
@@ -3649,7 +3664,7 @@ export default function VendorDashboard() {
           { id: "commandes",    Icone: ClipboardList, label: "Commandes",       count: stats.totalOrders,    alert: newOrdersCount },
           // Vente par demande d'essai — leads apportés par VIT AUTO (docs/vente-demande-essai.md §15)
           { id: "opportunites", Icone: Target, label: "Mes opportunités", count: opportunitesEnAttente || null, alert: opportunitesEnAttente || null },
-          { id: "annonces",     Icone: estUniquementLoisirs(user) ? Sailboat : estUniquementPieces(user) ? Wrench : CarFront, label: "Annonces", count: estUniquementLoisirs(user) ? myActivities.length : estUniquementPieces(user) ? myParts.length : ongletsMetier.chauffeurSeul ? myDrivers.length : stats.totalVehicles },
+          { id: "annonces",     Icone: estUniquementLoisirs(user) ? Sailboat : estUniquementPieces(user) ? Wrench : CarFront, label: "Annonces", count: estUniquementLoisirs(user) ? myActivities.length : estUniquementPieces(user) ? myParts.length : ongletsMetier.chauffeurSeul ? myDrivers.length : ongletsMetier.libelles === LIBELLES_PAR_METIER.exportateur ? mesAnnoncesExport.length : stats.totalVehicles },
           !isIndividualSeller && { id: "entreprises",  Icone: Building2, label: "Mes entreprises" },
           { id: "calendrier",   Icone: CalendarDays, label: "Calendrier" },
           { id: "clients",      Icone: Users, label: "Clients",         count: analytics?.topClients?.length || null },
@@ -3681,7 +3696,7 @@ export default function VendorDashboard() {
               avant le 2026-09-25. */}
           {/* Une seule liste « Démarrer comme partenaire » (2026-12-01), en
               tête tant qu'il reste quelque chose à faire ; disparaît ensuite. */}
-          <DemarragePartenaire token={token} user={user} nbAnnonces={(stats.totalVehicles || 0) + (myActivities?.length || 0) + (myParts?.length || 0) + (myDrivers?.length || 0)} />
+          <DemarragePartenaire token={token} user={user} nbAnnonces={(stats.totalVehicles || 0) + (myActivities?.length || 0) + (myParts?.length || 0) + (myDrivers?.length || 0) + mesAnnoncesExport.length} />
           {/* Chauffeur : ses missions d'abord (2026-12-10). */}
           <MissionsChauffeur orders={allOrders} onAccepter={handleConfirm}
             onStatut={(o, cible) => (cible === "preparing" ? handlePrepare(o.id) : handleInProgress(o.id))}
@@ -4029,6 +4044,20 @@ export default function VendorDashboard() {
           <div style={{ marginBottom: 28 }}>
             <PartnerSectors />
           </div>
+
+          {exporte && (
+            <div style={{ marginBottom: 28 }}>
+              <div className={styles.sectionToolbar}>
+                <h2 className={styles.sectionTitle}><Globe size={16} aria-hidden="true" /> Annonces export ({mesAnnoncesExport.length})</h2>
+                <Link to="/importer-dashboard" className={styles.btnPrimary}>Gérer mes annonces export →</Link>
+              </div>
+              <p className={styles.emptyMsg} style={{ margin: 0, textAlign: "left" }}>
+                {mesAnnoncesExport.length > 0
+                  ? "Vos véhicules proposés à l'export, vos transactions et leur suivi se gèrent dans votre espace export."
+                  : "Aucune annonce export pour l'instant : publiez votre premier véhicule à l'export depuis votre espace export."}
+              </p>
+            </div>
+          )}
 
           {(couvreSecteur(user, "loueur", "vendeur") || filteredVehicles.length > 0) && (<>
           <div className={styles.sectionToolbar}>
