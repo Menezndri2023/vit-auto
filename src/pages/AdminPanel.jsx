@@ -26,6 +26,7 @@ import { FinancingSection } from "./admin/sections/FinancingSection.jsx";
 import { RolesSection } from "./admin/sections/RolesSection.jsx";
 import ValidationsSection from "./admin/sections/ValidationsSection.jsx";
 import MonPosteSection from "./admin/sections/MonPosteSection.jsx";
+import AideOnglet from "./admin/AideOnglet.jsx";
 import { AdsSection } from "./admin/sections/AdsSection.jsx";
 import { InsuranceSection } from "./admin/sections/InsuranceSection.jsx";
 import { PartsSection } from "./admin/sections/PartsSection.jsx";
@@ -2260,6 +2261,7 @@ export default function AdminPanel() {
 
         {/* ── Zone de scroll ── */}
         <div className={styles.scrollZone}>
+          <AideOnglet onglet={activeTab} />
 
       {/* Prévention (audit 2026-11-30) : un compte administrateur ouvre les
           pièces d'identité, la finance et les droits des autres comptes. Sans
