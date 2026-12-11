@@ -300,6 +300,7 @@ async function maFormule(browser) {
     if (!/Location 10\s?%/.test(t)) journal.push(`[ma formule] taux actuel absent : ${t.slice(0, 200)}`);
     if (c.future && !/À partir du 01\/07\/2027/i.test(t)) journal.push(`[ma formule] grille future absente : ${t.slice(0, 200)}`);
     if (/Chauffeur/.test(t)) journal.push("[ma formule] taux d'un métier qui n'est pas celui du partenaire");
+    if (c.future && !/Le Pro \(.+ par mois\) se rembourse dès .+ de locations par mois/.test(t)) journal.push(`[ma formule] phrase de rentabilité absente : ${t.slice(-200)}`);
     if (!(await page.getByRole("link", { name: /Passer à l'Espace Pro/ }).count())) journal.push("[ma formule] aucun lien vers l'Espace Pro");
   }
   await ctx.close();

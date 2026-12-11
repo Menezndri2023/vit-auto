@@ -30,6 +30,27 @@ function metiersAffiches(activites, commissions) {
 
 const pct = (t) => `${(Math.round(t * 1000) / 10).toLocaleString("fr-FR")} %`;
 const dateFr = (d) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "UTC" });
+const SYMBOLE = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" };
+const montant = (n, devise) => `${Math.round(n).toLocaleString("fr-FR")} ${SYMBOLE[devise] || devise}`;
+const NOM_ACTIVITE = {
+  location: "locations", chauffeur: "missions de chauffeur", activite: "réservations de loisirs", essai: "ventes de véhicules",
+  piece: "ventes de pièces", leasing: "financements", import_export: "ventes à l'export",
+};
+
+// « Le Pro se rembourse dès X de <activité> par mois » (exploitant, 2026-12-11) :
+// prix du Pro ÷ écart entre la grille gratuit à venir et la grille actuelle,
+// sur le métier du partenaire où l'écart est le plus fort.
+function seuilRentabilite(prixPro, commissions, metiers) {
+  if (!prixPro?.montant || !commissions?.future) return null;
+  let meilleur = null;
+  for (const m of metiers) {
+    // Arrondi au dix-millième : 0,15 − 0,10 vaut 0,04999… en virgule flottante.
+    const ecart = Math.round(((commissions.future[m] ?? 0) - (commissions.actuelle[m] ?? 0)) * 10000) / 10000;
+    if (ecart > 0.0001 && (!meilleur || ecart > meilleur.ecart)) meilleur = { metier: m, ecart };
+  }
+  if (!meilleur) return null;
+  return { metier: meilleur.metier, seuil: Math.ceil(prixPro.montant / meilleur.ecart / 10) * 10, devise: prixPro.devise };
+}
 
 function Taux({ grille, metiers }) {
   return (
@@ -49,8 +70,9 @@ function Taux({ grille, metiers }) {
  * @param {{total:number,restants:number}} [p.miseEnAvant]
  * @param {{actuelle:object,future?:object,aPartirDu?:string}} [p.commissions]
  * @param {string[]} [p.activites] métiers du partenaire (partnerActivity + partnerActivities)
+ * @param {{montant:number,devise:string}} [p.prixPro] prix mensuel du Pro dans la devise du partenaire
  */
-export default function MaFormule({ statut, plan, finLe, miseEnAvant, commissions, activites }) {
+export default function MaFormule({ statut, plan, finLe, miseEnAvant, commissions, activites, prixPro }) {
   const palier = statut === "abonne" ? plan : statut === "offre" ? "business" : "free";
   const nom = statut === "offre" ? "Offre Partenaire" : statut === "abonne" ? (LIBELLE_PLAN[palier] || palier) : "Gratuit";
   const espace = statut === "gratuit" ? "Espace Gratuit" : "Espace Pro";
@@ -62,6 +84,7 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
     `Support sous ${PLAN_SUPPORT_SLA_HOURS[palier] ?? 72} h`,
   ];
   const metiers = commissions?.actuelle ? metiersAffiches(activites, commissions.actuelle) : [];
+  const rentable = statut === "gratuit" ? seuilRentabilite(prixPro, commissions, metiers) : null;
 
   return (
     <section className={`${styles.carte} ${statut === "gratuit" ? styles.gratuit : styles.pro}`} aria-labelledby="ma-formule-titre" data-ma-formule={statut}>
@@ -93,6 +116,11 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
               <p className={styles.sousTitre}>À partir du {dateFr(commissions.aPartirDu)} (Espace Gratuit)</p>
               <Taux grille={commissions.future} metiers={metiers} />
               <p className={styles.note}>Avec l'Espace Pro, vous gardez les taux d'aujourd'hui. Les réservations déjà conclues gardent leur taux.</p>
+              {rentable && (
+                <p className={styles.rentable} data-rentabilite>
+                  Le Pro ({montant(prixPro.montant, prixPro.devise)} par mois) se rembourse dès {montant(rentable.seuil, rentable.devise)} de {NOM_ACTIVITE[rentable.metier] || "transactions"} par mois.
+                </p>
+              )}
             </>
           )}
         </div>

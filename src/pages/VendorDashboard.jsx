@@ -1632,6 +1632,7 @@ export default function VendorDashboard() {
   const [subscription,   setSubscription]   = useState(null);
   const [includedBoosts, setIncludedBoosts] = useState(null);
   const [commissions,    setCommissions]    = useState(null); // taux de ce partenaire (carte « Ma formule »)
+  const [prixPro,        setPrixPro]        = useState(null); // prix mensuel du Pro, devise du partenaire
   const [subLoading,     setSubLoading]     = useState(true);
   const [commRates,      setCommRates]      = useState(null); // { location, essai, chauffeur, leasing } — depuis /api/pricing/config
   const [partnerStats,   setPartnerStats]   = useState(null); // agrégation serveur — voir loadPartnerStats
@@ -2188,7 +2189,7 @@ export default function VendorDashboard() {
       // Le quota est CALCULÉ par le serveur : l'interface l'affiche, elle ne le
       // recompte jamais — deux calculs finiraient par diverger, et c'est le
       // partenaire qui verrait un chiffre faux avant de cliquer.
-      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); setCommissions(d.commissions || null); })
+      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); setCommissions(d.commissions || null); setPrixPro(d.pricing?.plans?.business || null); })
       .catch(() => {}).finally(() => setSubLoading(false));
   }, [isAuthenticated, token]);
 
@@ -3641,6 +3642,7 @@ export default function VendorDashboard() {
           finLe={isPro ? subscription?.planDetails?.endDate : estFondateur ? outils.fondateurJusquau : null}
           miseEnAvant={includedBoosts}
           commissions={commissions}
+          prixPro={prixPro}
           activites={[user?.partnerActivity || user?.activity, ...(user?.partnerActivities || [])].filter(Boolean)}
         />
       )}

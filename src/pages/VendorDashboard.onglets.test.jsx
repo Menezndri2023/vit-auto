@@ -117,7 +117,7 @@ describe("statut du compte et Outils Pro", () => {
       "/api/vehicles/mine": { vehicles: [] },
       "/api/bookings/partner/analytics": { monthlyRevenue: [], occupancy: [], topVehicles: [], topClients: [] },
       "/api/subscriptions/outils": { plan: null, statut: "gratuit", outils: {} },
-      "/api/subscriptions/me": { subscription: { plan: "free" }, includedBoosts: { total: 0, restants: 0 },
+      "/api/subscriptions/me": { subscription: { plan: "free" }, includedBoosts: { total: 0, restants: 0 }, pricing: { plans: { business: { montant: 199, devise: "MAD" } } },
         commissions: { actuelle: { location: 0.1, chauffeur: 0.1, essai: 0.02 }, future: { location: 0.15, chauffeur: 0.15, essai: 0.03 }, aPartirDu: "2027-07-01T00:00:00.000Z" } },
     } });
     renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
@@ -127,6 +127,8 @@ describe("statut du compte et Outils Pro", () => {
     expect(carte.textContent).toMatch(/Location\s*15 %/);
     expect(carte.textContent).not.toMatch(/Chauffeur/); // métier du partenaire seulement
     expect(carte.textContent).toMatch(/5 annonces/);
+    // 199 DH ÷ 5 points d'écart (location) = 3 980 DH.
+    expect(carte.textContent).toMatch(/Le Pro \(199 DH par mois\) se rembourse dès 3\s980 DH de locations par mois/);
     expect(screen.getByRole("link", { name: /Passer à l'Espace Pro/ })).toBeInTheDocument();
   });
 

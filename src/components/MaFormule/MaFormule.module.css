@@ -20,6 +20,7 @@
 .taux li { font-size: .84rem; }
 .taux strong { color: #fff; }
 .note { margin: 2px 0 0; font-size: .78rem; color: #94a3b8; }
+.rentable { margin: 4px 0 0; font-size: .84rem; font-weight: 700; color: #fdba74; }
 
 .actions:empty { display: none; }
 .lien { display: inline-flex; align-items: center; min-height: 44px; color: #fdba74; font-weight: 700; text-decoration: none; }
