@@ -946,7 +946,7 @@ export default function KYC() {
                 )}
                 {kycResult?.kycStatus === "VERIFIE" && (
                   <button className={(!isDriverFlow || licenseAlreadyVerified) ? styles.primaryBtn : styles.secondaryBtn} onClick={() => navigate(returnTo)}>
-                    <Ico e="🚗" /> {estPartenaire ? (versPortail ? "Continuer mon intégration" : "Mon espace partenaire") : "Accéder aux réservations"}
+                    <Ico e="🚗" /> {estPartenaire ? (versPortail ? "Continuer : choisir ma formule" : "Mon espace partenaire") : "Accéder aux réservations"}
                   </button>
                 )}
                 {/* Founding Partner : parcours de TOUS les partenaires (2026-12-11),
@@ -954,8 +954,8 @@ export default function KYC() {
                 {kycResult?.kycStatus === "VERIFIE" && estPartenaire && !versPortail && myOnboardings !== null && (
                   <button className={styles.secondaryBtn} onClick={() => navigate("/partner-onboarding")}>
                     <Ico e="🏢" /> {myOnboardings.length > 0
-                      ? "Reprendre mon dossier Founding Partner"
-                      : "Démarrer mon dossier Founding Partner"}
+                      ? "Reprendre mon dossier Offre Partenaire"
+                      : "Découvrir l'Offre Partenaire"}
                   </button>
                 )}
                 {kycResult?.kycStatus === "REFUSE" && (

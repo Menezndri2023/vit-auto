@@ -224,20 +224,13 @@ export default function PartnerOnboardingPortal() {
     load();
   }, [load, myOnboardings, needsEntitySelector]);
 
-  // Un utilisateur connecté qui atterrit sur cette page (lien direct, redirection
-  // CERTIFICATION_REQUIRED depuis VendorSubmit.jsx, etc.) veut voir le vrai
-  // programme (types, infos, documents, soumission, LOI, signature) tout de suite —
-  // pas un écran intermédiaire "Commencer ma candidature ?" qui donnait l'impression
-  // de tomber sur un autre programme. Le dossier créé ici reste un simple brouillon
-  // (aucun engagement, aucune donnée publique) ; applyToProgram() gère déjà la
-  // promotion de rôle et la vérification de capacité côté serveur.
-  useEffect(() => {
-    if (token && notStarted && !applying) applyToProgram();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, notStarted]);
+  // Plus de création AUTOMATIQUE du dossier (2026-12-11) : l'Offre Partenaire
+  // est un choix. Un partenaire connecté sans dossier voit les deux voies —
+  // « Rejoindre l'Offre Partenaire » ou « Continuer gratuitement » — et le
+  // dossier n'est créé que s'il choisit l'offre.
 
-  // Crée le dossier (et promeut le rôle si besoin) — déclenché automatiquement
-  // ci-dessus dès qu'un compte connecté n'a pas encore de dossier.
+  // Crée le dossier (et promeut le rôle si besoin) — seulement quand le
+  // partenaire choisit « Rejoindre l'Offre Partenaire ».
   const applyToProgram = async () => {
     setApplying(true);
     try {
@@ -262,8 +255,9 @@ export default function PartnerOnboardingPortal() {
   // Visiteur non connecté : vérifie la disponibilité avant de proposer l'inscription —
   // ne renvoie plus jamais indisponible depuis la suppression du plafond
   // (checkFoundingCapacity), conservé pour compatibilité de l'endpoint /availability.
+  // Offre ouverte ou terminée (date de fin automatique, interrupteur admin) :
+  // lu pour tous, connectés compris, pour ne jamais proposer une offre fermée.
   useEffect(() => {
-    if (token) return;
     const qs = countryCode ? `?country=${encodeURIComponent(countryCode)}` : "";
     fetch(`/api/partner-onboarding/availability${qs}`)
       .then((r) => r.json())
@@ -408,19 +402,20 @@ export default function PartnerOnboardingPortal() {
   // Écran spécial si non connecté — attend d'abord de savoir s'il reste des places
   if (!token) {
     if (availability === null) return <LoadingScreen />;
-    if (!availability.available) return <OnboardingErrorScreen message={availability.message} />;
+    if (!availability.available) return <OnboardingErrorScreen message={availability.message} />; // visiteur
     return <PublicHero />;
   }
 
   // Connecté mais sans dossier existant, et programme déjà complet
-  if (onboardingError) return <OnboardingErrorScreen message={onboardingError} />;
+  if (onboardingError) return <OnboardingErrorScreen message={onboardingError} connecte />;
 
   // Connecté sans dossier existant : le démarrage automatique ci-dessus (useEffect)
   // est déjà en cours — écran de chargement le temps de la création. Le bouton
   // manuel ne réapparaît que si cette tentative automatique a échoué (retry).
   if (notStarted) {
-    if (applying) return <LoadingScreen />;
-    return <StartApplicationScreen onStart={applyToProgram} starting={applying} />;
+    if (applying || availability === null) return <LoadingScreen />;
+    if (!availability.available) return <OnboardingErrorScreen message={availability.message} connecte />;
+    return <StartApplicationScreen onStart={applyToProgram} starting={applying} finInscriptions={availability.finInscriptions} />;
   }
 
   const status = onboarding?.status || "brouillon";
@@ -1783,21 +1778,41 @@ function EntitySelectorScreen({ onboardings, onChoose }) {
   );
 }
 
-function StartApplicationScreen({ onStart, starting }) {
+function StartApplicationScreen({ onStart, starting, finInscriptions }) {
+  const navigate = useNavigate();
+  const fin = finInscriptions ? new Date(finInscriptions).toLocaleDateString("fr-FR") : null;
   return (
     <div className={styles.publicHero}>
-      <div className={styles.publicHeroContent}>
-        <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
-        <h1>Prêt à rejoindre le<br /><span className={styles.heroAccent}>programme Founding Partner ?</span></h1>
-        <p>
-          En continuant, votre compte devient un compte partenaire et un dossier de candidature est créé.
-          Aucune obligation à ce stade — vous pourrez compléter votre dossier à votre rythme.
-        </p>
-        <div className={styles.publicActions}>
-          <button className={styles.btnPrimary} onClick={onStart} disabled={starting}>
-            {starting ? "Démarrage…" : "Commencer ma candidature →"}
-          </button>
+      <div className={styles.publicHeroContent} style={{ maxWidth: 880 }}>
+        <div className={styles.heroLabel}>VIT AUTO · VOTRE ESPACE PARTENAIRE</div>
+        <h1>Comment voulez-vous<br /><span className={styles.heroAccent}>démarrer sur VIT AUTO ?</span></h1>
+        <div className={styles.choixOffre}>
+          <section className={styles.choixCarte} aria-labelledby="choix-offre">
+            <h2 id="choix-offre">Offre Partenaire</h2>
+            <ul>
+              <li><strong>L'Espace Pro offert pendant 12 mois</strong> : tous les outils de votre métier, statistiques, équipe, support prioritaire.</li>
+              <li><strong>Commission réduite</strong> sur vos transactions.</li>
+              <li>Badge « Partenaire Fondateur » et accompagnement au démarrage.</li>
+              <li>Sans frais, sans engagement : signature en ligne.{fin ? ` Inscriptions ouvertes jusqu'au ${fin}.` : ""}</li>
+            </ul>
+            <button className={styles.btnPrimary} onClick={onStart} disabled={starting}>
+              {starting ? "Démarrage…" : "Rejoindre l'Offre Partenaire →"}
+            </button>
+          </section>
+          <section className={styles.choixCarte} aria-labelledby="choix-gratuit">
+            <h2 id="choix-gratuit">Espace Gratuit</h2>
+            <ul>
+              <li>Publiez vos premières annonces (jusqu'à 5) et recevez vos réservations.</li>
+              <li>Messagerie, vitrine publique, contrat standard, suivi de vos revenus.</li>
+              <li>Commission de l'Espace Gratuit ; outils Pro sur abonnement.</li>
+              <li>Vous pourrez rejoindre l'offre plus tard, tant qu'elle est ouverte.</li>
+            </ul>
+            <button className={styles.btnSecondary} onClick={() => navigate("/vendor/dashboard")}>
+              Continuer gratuitement
+            </button>
+          </section>
         </div>
+        <p className={styles.choixNote}><Link to="/plans">Comparer Gratuit, Pro et Premium</Link></p>
       </div>
     </div>
   );
@@ -1812,7 +1827,7 @@ function PublicHero() {
         <div className={styles.publicHeroContent}>
           <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
           <h1>Rejoignez le programme<br /><span className={styles.heroAccent}>Partenaire Fondateur VIT AUTO</span></h1>
-          <p>Accompagnement au lancement, 12 mois d'abonnement offerts, badge « Partenaire Fondateur » exclusif — l'étape d'entrée de tout nouveau partenaire.</p>
+          <p>L'Espace Pro offert pendant 12 mois et une commission réduite, avec le badge « Partenaire Fondateur » et l'accompagnement au démarrage. Facultatif : vous pouvez aussi démarrer gratuitement.</p>
           <div className={styles.heroStats}>
             <div className={styles.heroStat}><span>12 mois</span><small>Offerts</small></div>
             <div className={styles.heroStatDivider} />
@@ -1889,13 +1904,21 @@ function PublicHero() {
 }
 
 // ── Écran affiché quand le programme est complet, ou en cas d'erreur de chargement ──
-function OnboardingErrorScreen({ message }) {
+function OnboardingErrorScreen({ message, connecte = false }) {
+  // Offre terminée (date de fin ou interrupteur) : jamais une impasse — le
+  // partenaire continue gratuitement ou s'abonne à l'Espace Pro.
   return (
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent}>
-        <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
-        <h1>{message ? "Un problème est survenu" : "Programme complet"}</h1>
-        <p>{message || "Le programme Founding Partner est complet."}</p>
+        <div className={styles.heroLabel}>VIT AUTO · OFFRE PARTENAIRE</div>
+        <h1>{message ? "L'Offre Partenaire est terminée" : "Offre terminée"}</h1>
+        <p>{message || "L'Offre Partenaire n'est plus proposée."}</p>
+        <div className={styles.publicActions}>
+          <Link className={styles.btnPrimary} to={connecte ? "/vendor/dashboard" : "/register?role=partenaire"}>
+            {connecte ? "Accéder à mon espace partenaire" : "Devenir partenaire"}
+          </Link>
+          <Link className={styles.btnSecondary} to="/plans">Voir l'Espace Pro</Link>
+        </div>
         <p style={{ marginTop: "1rem", fontSize: ".9rem", opacity: .8 }}>
           Contactez VIT AUTO à <strong>contact@vit-auto.com</strong> si le problème persiste.
         </p>

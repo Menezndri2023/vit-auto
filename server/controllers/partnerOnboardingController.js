@@ -17,6 +17,7 @@ import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { decryptField } from "../utils/fieldEncryption.js";
 import { combinePaginated } from "../utils/paginateWithOrphans.js";
 import { ensureDefaultPartnerBusiness } from "../utils/ensureDefaultPartnerBusiness.js";
+import { etatOffre, MESSAGE_OFFRE_FERMEE } from "../services/offreFondateur.js";
 import { ACTIVITIES, ACTIVITY_TO_PARTNER_TYPE } from "../constants/partnerTaxonomy.js";
 import { autoLinkProspect } from "./partnerCrmController.js";
 import { COMPANY, COMPANY_ADDRESS, COMPANY_ADDRESS_EN } from "../constants/company.js";
@@ -34,8 +35,10 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // (il bloquerait sinon les inscriptions dès le 21e partenaire d'un pays).
 // Conservée en no-op (plutôt que supprimée) pour ne pas devoir retoucher tous
 // ses appelants (applyToProgram/getAvailability) si une limite devait revenir.
+// Offre ouverte ? Date de fin automatique + interrupteur (services/offreFondateur.js).
 async function checkFoundingCapacity() {
-  return { ok: true };
+  const etat = await etatOffre();
+  return etat.ouverte ? { ok: true, finInscriptions: etat.finInscriptions } : { ok: false, message: MESSAGE_OFFRE_FERMEE, finInscriptions: etat.finInscriptions };
 }
 
 // ── Résolution de l'entité (PartnerBusiness) ciblée par la requête ───────────
@@ -353,7 +356,7 @@ export const applyToProgram = async (req, res) => {
     const country = req.user.country || null;
     const check = await checkFoundingCapacity(country);
     if (!check.ok) {
-      return res.status(403).json({ message: check.message, programFull: true });
+      return res.status(403).json({ message: check.message, programFull: true, offreFermee: true });
     }
     if (!["partenaire", "admin"].includes(req.user.role)) {
       await User.findByIdAndUpdate(req.user.id, { role: "partenaire" });
@@ -385,7 +388,7 @@ export const getAvailability = async (req, res) => {
   try {
     const country = req.query.country ? String(req.query.country).toUpperCase().slice(0, 2) : null;
     const check = await checkFoundingCapacity(country);
-    res.json({ available: check.ok, message: check.ok ? null : check.message, country });
+    res.json({ available: check.ok, message: check.ok ? null : check.message, country, finInscriptions: check.finInscriptions || null });
   } catch (err) {
     logger.error("getAvailability:", err);
     res.status(500).json({ message: "Erreur serveur." });

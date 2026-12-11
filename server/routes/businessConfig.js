@@ -1,7 +1,7 @@
 import express from "express";
 import { avecDoubleValidation } from "../services/doubleValidation.js";
 import * as bc from "../controllers/businessConfigController.js";
-import { authenticate, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
+import { authenticate, authorizeAdmin, requireAdminScope, requireGeneralAdmin } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 
 const router = express.Router();
@@ -21,6 +21,10 @@ router.patch ("/pricing/:section",  ...financeOnly, avecDoubleValidation("grille
   cible: (req) => `pricing.${req.params.section}`,
   resume: (req) => `Modifier la grille « ${req.params.section === "commissions" ? "commissions" : "partenaires fondateurs"} »${req.body?.motif ? ` — motif : ${String(req.body.motif).slice(0, 200)}` : ""}`,
 }));
+
+// ── Offre Partenaire : interrupteur et date de fin (admin général seul) ──
+router.get   ("/offre-fondateur", ...financeOnly, bc.getOffreFondateur);
+router.patch ("/offre-fondateur", authenticate, requireGeneralAdmin, bc.updateOffreFondateur);
 
 // ── ExchangeRate ──────────────────────────────────────────────────────────
 router.get   ("/exchange-rates",     ...financeOnly, bc.getExchangeRates);

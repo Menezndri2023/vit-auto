@@ -3,6 +3,7 @@ import { Badge, BoutonActualiser } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import PaiementConfigSection from "./PaiementConfigSection.jsx";
 import VirementConfigSection from "./VirementConfigSection.jsx";
+import OffrePartenaireInterrupteur from "./OffrePartenaireInterrupteur.jsx";
 import { Banknote, Car, Globe, Pencil, Receipt, Rocket, Settings, Star, Ticket, Trash2, Wrench, ArrowLeftRight, Crown, Megaphone } from "lucide-react";
 
 // Onglet « Configuration métier » (Finance) — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
@@ -82,6 +83,8 @@ export default function BusinessConfigSection({
                   Préavis : la nouvelle grille est notifiée aux partenaires et s'applique dans 30 jours, aux transactions créées à partir de cette date. Les transactions existantes gardent leur taux.
                 </p>
               </div>
+
+              <OffrePartenaireInterrupteur />
 
               <div className={styles.chartCard}>
                 <h3 className={styles.chartTitle}><Crown size={16} aria-hidden="true" /> Partenaire Fondateur</h3>

@@ -14,6 +14,7 @@ import { etatPrestataires } from "../services/payment/gateway.js";
 import { PAYMENTS_ENABLED, encaissementPourTiersOuvert } from "../config/featureFlags.js";
 import { SECTIONS_VERSIONNEES, programmerModification, annulerModification, GrilleError, PREAVIS_JOURS } from "../services/grilleTarifaire.js";
 import { validerGrillesPays } from "../services/pricingEngine.js";
+import { etatOffre, modifierOffre, OffreError } from "../services/offreFondateur.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PricingConfig — patch par section (jamais le document entier d'un coup, pour
@@ -327,6 +328,29 @@ export const deleteDiscountCampaign = async (req, res) => {
     res.json({ message: "Campagne supprimée." });
   } catch (err) {
     logger.error("deleteDiscountCampaign:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── Offre Partenaire : ouverte / fermée (2026-12-11) ───────────────────────
+// GET : état (date de fin, fermeture manuelle). PATCH : l'interrupteur de
+// l'admin général — fermer, rouvrir, reconduire avec une nouvelle date.
+export const getOffreFondateur = async (_req, res) => {
+  try { res.json(await etatOffre()); }
+  catch (err) { logger.error("getOffreFondateur:", err); res.status(500).json({ message: "Erreur serveur." }); }
+};
+
+export const updateOffreFondateur = async (req, res) => {
+  try {
+    const avant = await etatOffre();
+    const apres = await modifierOffre({ ouverte: req.body?.ouverte, finInscriptions: req.body?.finInscriptions });
+    await logAction(req, "business_config.offre_fondateur", "PricingConfig", null, { avant, apres });
+    res.json({ ...apres, message: apres.ouverte
+      ? `Offre Partenaire ouverte jusqu'au ${apres.finInscriptions.toLocaleDateString("fr-FR")}.`
+      : "Offre Partenaire fermée : elle n'est plus proposée aux partenaires." });
+  } catch (err) {
+    if (err instanceof OffreError) return res.status(err.status).json({ message: err.message });
+    logger.error("updateOffreFondateur:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

@@ -137,6 +137,14 @@ const pricingConfigSchema = new mongoose.Schema({
     particulier:    foundingRateByType,
   },
 
+  // Offre Partenaire : ouverte jusqu'à `finInscriptions`, ou fermée à la main
+  // par l'admin général (services/offreFondateur.js). Déclarés ici : Mongoose
+  // strict supprimerait en silence une écriture sur un chemin absent.
+  offreFondateur: {
+    ouverte:         { type: Boolean, default: true },
+    finInscriptions: { type: Date, default: () => new Date("2027-06-30T23:59:59Z") },
+  },
+
   // max(minUSD, montant × percent), plafonné à maxUSD.
   // Version de la grille en vigueur (models/GrilleTarifaire.js) — recopiée
   // sur chaque réservation à sa création (Booking.grilleVersion).

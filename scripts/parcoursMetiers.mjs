@@ -130,14 +130,28 @@ async function inscriptions(browser) {
       const pub = await pageSaine(page, publier, nom, journal);
       if (activite === "chauffeur" && !/profil chauffeur/i.test(pub)) journal.push(`[${nom}] /vendor?type=chauffeur n'ouvre pas le formulaire chauffeur`);
 
-      // Founding Partner : le dossier s'ouvre pour TOUS les partenaires, avec
-      // le métier et le statut choisis à l'inscription.
-      await pageSaine(page, "/partner-onboarding", nom, journal);
-      const dossier = attendu(await moi("/api/partner-onboarding/apply", { method: "POST" }), [200, 201], "candidature Founding Partner").onboarding;
+      // Offre Partenaire (2026-12-11) : un CHOIX, jamais un dossier créé
+      // d'office. Le portail montre « Rejoindre » et « Continuer gratuitement ».
+      const portail = await pageSaine(page, "/partner-onboarding", nom, journal);
+      if (!/Rejoindre l'Offre Partenaire/.test(portail) || !/Continuer gratuitement/.test(portail)) journal.push(`[${nom}] le portail ne propose pas le choix Offre / Gratuit`);
+      const avant = (await moi("/api/partner-onboarding/my/all")).data.onboardings || [];
+      if (avant.length) journal.push(`[${nom}] un dossier Offre Partenaire a été créé sans que le partenaire le choisisse`);
+      if (i % 2) {
+        // Un sur deux : « Continuer gratuitement » → son espace, sans dossier.
+        await page.getByRole("button", { name: "Continuer gratuitement" }).click();
+        await page.waitForURL(/\/vendor\/dashboard/, { timeout: 15000 }).catch(() => journal.push(`[${nom}] « Continuer gratuitement » ne mène pas à l'espace partenaire`));
+        if (((await moi("/api/partner-onboarding/my/all")).data.onboardings || []).length) journal.push(`[${nom}] « Continuer gratuitement » a créé un dossier`);
+        ok(`${activite} : « Continuer gratuitement » → espace partenaire, aucun dossier`);
+        await page.goto(`${BASE}/partner-onboarding`, { waitUntil: "networkidle", timeout: 60000 });
+      }
+      await page.getByRole("button", { name: /Rejoindre l'Offre Partenaire/ }).click();
+      await page.waitForTimeout(1500);
+      const dossier = (((await moi("/api/partner-onboarding/my/all")).data.onboardings) || [])[0];
+      if (!dossier) throw new Error("« Rejoindre l'Offre Partenaire » n'a créé aucun dossier");
       if (dossier?.activity !== activite) journal.push(`[${nom}] dossier Founding avec le métier « ${dossier?.activity} »`);
       const statutAttendu = entite === "particulier" ? "particulier" : "entreprise";
       if (dossier?.legalEntityType !== statutAttendu) journal.push(`[${nom}] dossier Founding au statut « ${dossier?.legalEntityType} », attendu ${statutAttendu}`);
-      ok(`${activite} : dossier Founding Partner ouvert (${dossier?.legalEntityType})`);
+      ok(`${activite} : choix proposé, « Rejoindre l'Offre Partenaire » → dossier ouvert (${dossier?.legalEntityType})`);
     } catch (err) {
       journal.push(`[${nom}] ${err.message}`);
     }
@@ -225,11 +239,44 @@ async function publicationActivite() {
   ok("loisirs : activité publiée → en attente → validée par l'admin → visible au catalogue");
 }
 
+// ── 5. Offre Partenaire fermée (interrupteur de l'admin général) ───────────
+async function offreFermee(browser) {
+  const journal = [];
+  const admin = await apiAs(ADMIN_ID, ADMIN_PWD);
+  const etat = attendu(await admin("/api/admin/business-config/offre-fondateur"), 200, "état de l'offre");
+  if (!etat.ouverte) throw new Error("l'offre devrait être ouverte au départ (fin automatique au 30/06/2027)");
+  attendu(await admin("/api/admin/business-config/offre-fondateur", { method: "PATCH", body: { ouverte: false } }), 200, "fermeture de l'offre");
+  try {
+    const dispo = await (await fetch(`${API}/api/partner-onboarding/availability`)).json();
+    if (dispo.available !== false) throw new Error("offre fermée mais annoncée disponible");
+    const email = `offre-fermee-${UNIQUE}@vitauto-fixtures.fr`;
+    const r = await fetch(`${API}/api/auth/register`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: JSON.stringify({ firstName: "Offre", lastName: "Fermée", email, password: MDP, phone: `+2126${UNIQUE.slice(-6)}77`.slice(0, 13), role: "partenaire", activity: "loueur", entityType: "particulier", country: "MA", birthDate: "1990-01-01", consentements: { cgu: true, transfert: true } }) });
+    if (![200, 201].includes(r.status)) throw new Error(`inscription : ${r.status}`);
+    const nouveau = await apiAs(email, MDP);
+    const refus = await nouveau("/api/partner-onboarding/apply", { method: "POST" });
+    if (refus.status !== 403 || !refus.data.offreFermee) throw new Error(`candidature acceptée alors que l'offre est fermée (${refus.status})`);
+    const { ctx, page } = await contexte(browser, "offre fermée", journal);
+    await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.fill("#login-identifier", email); await page.fill("#login-password", MDP);
+    await page.click("button[type=submit]");
+    await page.waitForFunction(() => !!localStorage.getItem("vit-auto-token"), null, { timeout: 30000 });
+    const t = await pageSaine(page, "/partner-onboarding", "offre fermée", journal);
+    if (!/Offre Partenaire est terminée/.test(t)) journal.push("[offre fermée] le portail n'annonce pas la fin de l'offre");
+    if (!(await page.getByRole("link", { name: /Accéder à mon espace partenaire/ }).count())) journal.push("[offre fermée] aucune issue vers l'espace partenaire (impasse)");
+    await ctx.close();
+    ok("offre fermée par l'admin général : plus de candidature, portail sans impasse");
+  } finally {
+    attendu(await admin("/api/admin/business-config/offre-fondateur", { method: "PATCH", body: { ouverte: true } }), 200, "réouverture de l'offre");
+  }
+  for (const j of journal) ko(`offre — ${j}`);
+}
+
 const PARCOURS = [
   ["Inscription des six métiers — arrivée, espace, publier, Founding Partner", "inscriptions", inscriptions],
   ["Financement — crédit et leasing, décision admin", "financement", financement],
   ["Assurance — demande, prime, lecture client", "assurance", assurance],
   ["Publication d'une activité — validation admin, catalogue", "activite", publicationActivite],
+  ["Offre Partenaire fermée — interrupteur, plus de candidature, aucune impasse", "offre", offreFermee],
 ];
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 for (const [nom, cle, fn] of PARCOURS) {

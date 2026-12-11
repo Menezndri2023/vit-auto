@@ -68,6 +68,17 @@ function etapePublication(user, nb) {
 export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   const validation = useValidationPartenaire(token);
   const [dossiers, setDossiers] = useState(null);
+  // Offre Partenaire ouverte ? (date de fin automatique, interrupteur admin).
+  // Fermée, elle n'est plus proposée — sauf un dossier déjà commencé.
+  const [offreOuverte, setOffreOuverte] = useState(true);
+  useEffect(() => {
+    let actif = true;
+    fetch("/api/partner-onboarding/availability")
+      .then((r) => (r.ok ? r.json() : { available: true }))
+      .then((d) => { if (actif) setOffreOuverte(d?.available !== false); })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, []);
 
   useEffect(() => {
     if (!token) return undefined;
@@ -105,13 +116,13 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   if (faites === etapes.length && !attente) return null;
   const courante = etapes.findIndex((e) => !e.ok);
   // Offre facultative, après les étapes, tant qu'aucun dossier n'est soumis.
-  const offre = offreSoumise ? null : attente ? {
-    ok: false, Icone: FileSignature, titre: "Partenaire Fondateur : action requise", detail: attente,
+  const offre = offreSoumise ? null : (!offreOuverte && !attente && !brouillon) ? null : attente ? {
+    ok: false, Icone: FileSignature, titre: "Offre Partenaire : action requise", detail: attente,
     actions: [{ to: "/partner-onboarding", label: "Ouvrir mon dossier" }],
   } : {
     ok: false, Icone: FileSignature,
-    titre: "Offre Partenaire Fondateur (facultatif)",
-    detail: brouillon ? "Votre dossier est commencé : reprenez-le quand vous voulez." : "12 mois offerts, signature en ligne. Sans engagement.",
+    titre: "Offre Partenaire (facultatif)",
+    detail: brouillon ? "Votre dossier est commencé : reprenez-le quand vous voulez." : "L'Espace Pro offert 12 mois et une commission réduite. Signature en ligne, sans engagement.",
     actions: [{ to: "/partner-onboarding", label: brouillon ? "Reprendre mon dossier" : "Découvrir l'offre" }],
   };
   const affichees = offre ? [...etapes, offre] : etapes;
