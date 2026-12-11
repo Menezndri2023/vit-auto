@@ -264,7 +264,7 @@ describe("Abonnement et mise en avant : activés seulement après confirmation d
   it("vue du partenaire et synthèse des revenus propres", async () => {
     const partner = await createUser({ role: "partenaire" });
     await facture(partner, 50);
-    await appeler(activatePlan, { user: partner, body: { planTier: "individuel_plus", paymentMethod: "virement" } });
+    await appeler(activatePlan, { user: partner, body: { planTier: "business", paymentMethod: "virement" } });
     let res = await appeler(rc.mesSommesDues, { user: partner });
     // Coordonnées non publiées : aucune donnée bancaire exposée.
     expect(res.body.coordonnees).toEqual({ renseignees: false, contact: null });

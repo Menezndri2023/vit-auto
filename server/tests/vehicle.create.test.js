@@ -3,7 +3,7 @@ import { createVehicle } from "../controllers/vehicleController.js";
 import Vehicle from "../models/Vehicle.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import ExchangeRate from "../models/ExchangeRate.js";
-import { createUser } from "./helpers/fixtures.js";
+import { createUser, donnerPalier } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
 // Ce controller porte la logique d'accès la plus sensible du catalogue : qui a
@@ -65,17 +65,24 @@ describe("vehicleController.createVehicle — contrôle d'accès à la publicati
     expect(res.body.code).toBe("CERTIFICATION_REQUIRED");
   });
 
-  it("n'impose aucun plafond au nombre d'annonces actives pour un particulier vérifié", async () => {
+  // Formules du 2026-12-11 (exploitant) : immunité de lancement supprimée,
+  // l'Espace Gratuit compte 5 annonces ; l'Espace Pro en ouvre 100. Aucun
+  // plafond PROPRE aux particuliers : seul le quota de la formule compte.
+  it("Espace Gratuit : 5 annonces, la 6e est refusée ; l'Espace Pro la publie", async () => {
     const seller = await createUser({ role: "partenaire", sellerType: "particulier", kycStatus: "VERIFIE" });
     for (let i = 0; i < 5; i++) {
       await Vehicle.create({ ...minimalVehicle({ title: `Véhicule ${i}` }), owner: seller._id, status: "approved" });
     }
+    const a = mockReqRes({ user: seller, body: minimalVehicle({ title: "Véhicule supplémentaire" }) });
+    await createVehicle(a.req, a.res);
+    expect(a.res.status).toHaveBeenCalledWith(403);
+    expect(a.res.body.code).toBe("QUOTA_ANNONCES");
 
-    const { req, res } = mockReqRes({ user: seller, body: minimalVehicle({ title: "Véhicule supplémentaire" }) });
-    await createVehicle(req, res);
-
-    expect(res.status).not.toHaveBeenCalledWith(403);
-    expect(res.body.vehicle).toBeTruthy();
+    await donnerPalier(seller, "business");
+    const b = mockReqRes({ user: seller, body: minimalVehicle({ title: "Véhicule supplémentaire" }) });
+    await createVehicle(b.req, b.res);
+    expect(b.res.status).not.toHaveBeenCalledWith(403);
+    expect(b.res.body.vehicle).toBeTruthy();
   });
 
   it("refuse une annonce en doublon (même marque/modèle/année pour le même propriétaire)", async () => {
