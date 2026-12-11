@@ -1,0 +1,45 @@
+/* « Mes missions » du chauffeur — charte marine (#0f1b3f / #1e3a6e) et orange (#ff4d2d). */
+.bloc { margin: 0 0 1.25rem; }
+.titre { font-size: 1.05rem; font-weight: 800; color: #0f1b3f; margin: 0 0 .6rem; }
+.sousTitre { font-size: .85rem; font-weight: 700; color: #475569; margin: 1rem 0 .5rem; text-transform: uppercase; letter-spacing: .03em; }
+.liste { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+.carte, .principale {
+  background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px;
+  padding: .9rem 1rem; display: flex; flex-direction: column; gap: .45rem; min-width: 0;
+}
+.principale { border-color: #1e3a6e; box-shadow: 0 6px 20px rgba(15, 27, 63, .08); padding: 1.1rem 1.2rem; }
+
+.entete { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.statut {
+  font-size: .75rem; font-weight: 800; padding: .25rem .6rem; border-radius: 999px;
+  background: #eef1f8; color: #1e3a6e; white-space: nowrap;
+}
+.statut[data-statut="pending"] { background: #fff7ed; color: #c2410c; }
+.statut[data-statut="preparing"] { background: #e0f2fe; color: #0369a1; }
+.statut[data-statut="in_progress"] { background: #dbeafe; color: #1d4ed8; }
+.ref { font-size: .72rem; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.quand { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; color: #0f1b3f; font-size: .95rem; }
+.principale .quand { font-size: 1.05rem; }
+.restant { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; font-weight: 700; color: #b45309; }
+.ligne { display: flex; gap: .35rem; flex-wrap: wrap; font-size: .82rem; color: #475569; }
+.trajet { display: flex; align-items: flex-start; gap: .4rem; font-size: .86rem; color: #1e293b; overflow-wrap: anywhere; }
+
+.action {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  width: 100%; min-height: 48px; margin-top: .35rem; padding: .7rem 1rem;
+  border: none; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 800; font-size: .95rem;
+  background: #ff4d2d; color: #fff;
+}
+.action:disabled { background: #cbd5e1; color: #475569; cursor: not-allowed; }
+.action:not(:disabled):active { transform: translateY(1px); }
+
+.secondaires { display: flex; gap: .4rem; flex-wrap: wrap; }
+.secondaire {
+  display: inline-flex; align-items: center; justify-content: center; gap: .3rem;
+  flex: 1 1 0; min-height: 44px; padding: .5rem .7rem; border-radius: 10px;
+  border: 1.5px solid #e2e8f0; background: #f8fafc; color: #1e3a6e;
+  font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.note { margin: 0; font-size: .78rem; color: #64748b; }

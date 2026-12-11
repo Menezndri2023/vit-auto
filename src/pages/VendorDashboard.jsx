@@ -1,5 +1,6 @@
 import Ico from "../components/Icone/Ico";
 import DemarragePartenaire from "../components/DemarragePartenaire/DemarragePartenaire";
+import MissionsChauffeur from "../components/MissionsChauffeur/MissionsChauffeur";
 import BandeauValidation from "../components/BandeauValidation/BandeauValidation";
 import { FileSpreadsheet, Star, RefreshCw, LayoutDashboard, ClipboardList, Target, Sailboat, Wrench, CarFront, Building2, CalendarDays, Users, Wallet, Ticket, Hourglass, Rocket, Flag, Banknote, AlertTriangle, Baby, Ban, BarChart3, Bell, BookOpen, Briefcase, Camera, Car, CheckCircle2, Clock, Compass, CreditCard, DollarSign, FileText, Globe, Hand, HandCoins, Handshake, IdCard, Inbox, Landmark, Mail, MailOpen, MapPin, MessageCircle, MessageSquare, Navigation, OctagonAlert, Package, PenLine, Pencil, Phone, Plane, Plus, Radio, Receipt, Repeat, Route, Save, Search, Settings, Shield, Ship, Snowflake, Sprout, Sun, Tag, Timer, Trash2, TrendingUp, Trophy, Truck, UserRound, Waves, XCircle, Zap, Pause, Play, Lock } from "lucide-react";
 import BandeauActivation from "../components/BandeauActivation/BandeauActivation";
@@ -3011,16 +3012,19 @@ export default function VendorDashboard() {
   }, [doUpdateStatus, toastSuccess, toastError]);
   const handlePrepare = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "preparing");
-    if (r.ok) toastSuccess("En préparation."); else toastError(r.message || "Impossible de passer en préparation.");
-  }, [doUpdateStatus, toastSuccess, toastError]);
+    const chauffeur = allOrders.find((o) => String(o.id) === String(id))?.type === "chauffeur";
+    if (r.ok) toastSuccess(chauffeur ? "Bon trajet : le client voit que vous êtes en route." : "En préparation.");
+    else toastError(r.message || (chauffeur ? "Impossible d'indiquer votre départ." : "Impossible de passer en préparation."));
+  }, [doUpdateStatus, toastSuccess, toastError, allOrders]);
   const handleReady = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "ready");
     if (r.ok) toastSuccess("Véhicule prêt."); else toastError(r.message || "Impossible de marquer le véhicule prêt.");
   }, [doUpdateStatus, toastSuccess, toastError]);
   const handleInProgress = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "in_progress");
-    if (r.ok) toastSuccess("En route !"); else toastError(r.message || "Impossible de démarrer la course.");
-  }, [doUpdateStatus, toastSuccess, toastError]);
+    const chauffeur = allOrders.find((o) => String(o.id) === String(id))?.type === "chauffeur";
+    if (r.ok) toastSuccess(chauffeur ? "Mission démarrée : client à bord." : "En route !"); else toastError(r.message || "Impossible de démarrer la course.");
+  }, [doUpdateStatus, toastSuccess, toastError, allOrders]);
   // Pièce détachée : expédition (suivi) et livraison — l'acompte reçu part
   // avec le changement de statut (voir bookingController.updateBookingStatus).
   const handleShipPart = useCallback(async (id, form = {}) => {
@@ -3678,6 +3682,10 @@ export default function VendorDashboard() {
           {/* Une seule liste « Démarrer comme partenaire » (2026-12-01), en
               tête tant qu'il reste quelque chose à faire ; disparaît ensuite. */}
           <DemarragePartenaire token={token} user={user} nbAnnonces={(stats.totalVehicles || 0) + (myActivities?.length || 0) + (myParts?.length || 0) + (myDrivers?.length || 0)} />
+          {/* Chauffeur : ses missions d'abord (2026-12-10). */}
+          <MissionsChauffeur orders={allOrders} onAccepter={handleConfirm}
+            onStatut={(o, cible) => (cible === "preparing" ? handlePrepare(o.id) : handleInProgress(o.id))}
+            onOuvrir={(id) => handleGerer({ id })} onDiscuter={handleContactClient} />
           <VitrinePartage />
           {/* KPIs */}
           <div className={styles.kpiGrid}>
@@ -3827,6 +3835,9 @@ export default function VendorDashboard() {
       {/* ══ TAB : COMMANDES ═══════════════════════════════════════════════ */}
       {activeTab === "commandes" && (
         <div className={styles.tabContent}>
+          <MissionsChauffeur orders={allOrders} onAccepter={handleConfirm}
+            onStatut={(o, cible) => (cible === "preparing" ? handlePrepare(o.id) : handleInProgress(o.id))}
+            onOuvrir={(id) => handleGerer({ id })} onDiscuter={handleContactClient} />
           {/* Toolbar */}
           <div className={styles.ordersToolbar}>
             <div className={styles.filterTabs}>
