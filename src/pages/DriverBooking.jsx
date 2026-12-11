@@ -44,6 +44,13 @@ const DriverBooking = () => {
   const [missionDate, setMissionDate] = useState("");
   const [missionTime, setMissionTime] = useState("");
   const [lieuDepart,  setLieuDepart]  = useState("");
+  // Destination et consignes (2026-12-10) : le chauffeur les voyait dans sa
+  // mission (« Départ → Destination ») mais le client ne pouvait pas les saisir.
+  const [destination, setDestination] = useState("");
+  const [notes,       setNotes]       = useState("");
+  // Coordonnées : déjà connues pour un client connecté — repliées en une
+  // ligne, modifiables. Dépliées si l'une manque.
+  const [editerCoordonnees, setEditerCoordonnees] = useState(false);
   // Unité de facturation : à l'heure, à la demi-journée ou à la journée —
   // choisie parmi celles que le chauffeur tarife (2026-09-14 : auparavant seul
   // le tarif horaire était réservable en ligne).
@@ -173,6 +180,8 @@ const DriverBooking = () => {
           chauffeur: {
             date: missionStart.toISOString(), unite: uniteActive.key, quantite: qte, heures,
             lieuDepart: lieuDepart.trim() || undefined,
+            destination: destination.trim() || undefined,
+            notes: notes.trim() || undefined,
             lieuDepartPosition: positionDepart || undefined,
             zone: zoneActive ? zoneActive.nom : undefined,
           },
@@ -271,12 +280,7 @@ const DriverBooking = () => {
         <p className={dbStyles.description}>{driver.description}</p>
       )}
 
-      {/* Alternative à la mission ponctuelle ci-dessous : embauche durable CDD/CDI */}
-      <Link to={`/driver-employment/${driver._id || driver.id}`} className={dbStyles.employLink}>
-        <Ico e="💼" /> Employer ce chauffeur à temps plein (CDD / CDI)
-      </Link>
-
-      {/* Photos du véhicule (chauffeur avec véhicule) — distinctes de la photo de profil ci-dessus */}
+      {/* Photos du véhicule (chauffeur avec véhicule) */}
       {driver.vehiculePersonnel && Array.isArray(driver.images) && driver.images.length > 0 && (
         <div className={dbStyles.vehiclePhotos}>
           <h2 className={dbStyles.vehiclePhotosTitle}>Photos du véhicule</h2>
@@ -288,76 +292,11 @@ const DriverBooking = () => {
         </div>
       )}
 
-      {/* Informations client */}
-      <h2 className={dbStyles.sectionTitle}>Vos informations</h2>
-      <div className={dbStyles.formGrid2}>
-        <input className={styles.input} placeholder="Prénom *" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-        <input className={styles.input} placeholder="Nom *" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-        <input className={styles.input} type="email" placeholder="E-mail *" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className={styles.input} type="tel" placeholder="Téléphone *" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      </div>
-
-      {/* Date, heure & durée */}
-      <h2 className={dbStyles.sectionTitle}>Date et durée de la mission</h2>
-      <div className={dbStyles.dateTimeGrid}>
-        <label className={dbStyles.fieldCol}>
-          <span className={dbStyles.fieldColLabel}>Date *</span>
-          <input type="date" value={missionDate} min={new Date().toISOString().split("T")[0]}
-            onChange={(e) => setMissionDate(e.target.value)}
-            className={dbStyles.textInput} />
-        </label>
-        <label className={dbStyles.fieldCol}>
-          <span className={dbStyles.fieldColLabel}>Heure de début *</span>
-          <input type="time" value={missionTime}
-            onChange={(e) => setMissionTime(e.target.value)}
-            className={dbStyles.textInput} />
-        </label>
-      </div>
-      {slotConflict && (
-        <div className={dbStyles.conflictWarning}>
-          <Ico e="⛔" /> Ce chauffeur est déjà réservé sur ce créneau. Choisissez une autre date/heure.
-        </div>
-      )}
-      <div className={dbStyles.fieldBlockTight}>
-        <label className={dbStyles.fieldLabel}>Lieu de départ (optionnel)</label>
-        <input type="text" placeholder="Ex : Aéroport Marrakech-Ménara, terminal 1" value={lieuDepart}
-          onChange={(e) => setLieuDepart(e.target.value)}
-          className={dbStyles.textInput} />
-        <button type="button" disabled={geoEnCours}
-          onClick={() => {
-            setGeoEnCours(true);
-            getCurrentPosition(
-              (pos) => {
-                const { latitude, longitude } = pos.coords || pos;
-                setPositionDepart({ lat: latitude, lng: longitude });
-                if (!lieuDepart.trim()) setLieuDepart("Ma position au moment de la réservation");
-                setGeoEnCours(false);
-              },
-              (err) => { error(messageErreurPosition(err)); setGeoEnCours(false); },
-              { enableHighAccuracy: true, timeout: 15000 },
-            );
-          }}
-          style={{ marginTop: 8, minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0f1b3f", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-          {geoEnCours ? "Localisation…" : positionDepart ? "Position enregistrée — la mettre à jour" : "Utiliser ma position actuelle"}
-        </button>
-        <p className={dbStyles.hoursHint}>Avec votre position, vous suivez le chauffeur sur la carte pendant son trajet vers vous.</p>
-      </div>
-      {zones.length > 0 && (
-        <div className={dbStyles.fieldBlockTight}>
-          <label className={dbStyles.fieldLabel} htmlFor="zone-mission">Zone de la mission</label>
-          <select id="zone-mission" value={zone} onChange={(e) => setZone(e.target.value)} className={dbStyles.textInput}>
-            <option value="">Dans sa zone habituelle ({driver.zone || driver.ville || "sans supplément"})</option>
-            {zones.map((z) => (
-              <option key={z.nom} value={z.nom}>{z.nom}</option>
-            ))}
-          </select>
-          {zoneActive && (
-            <p className={dbStyles.hoursHint}>
-              Supplément de déplacement : <PriceTag amountUSD={supplement} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /> (une fois par mission).
-            </p>
-          )}
-        </div>
-      )}
+      {/* ── 1. La mission ─────────────────────────────────────────────
+          Réorganisée le 2026-12-10 (test réel de l'exploitant) : la mission
+          d'abord, dans l'ordre où on la pense — formule, quand, où —, les
+          coordonnées déjà connues repliées en fin de page. */}
+      <h2 className={dbStyles.sectionTitle}>1. Votre mission</h2>
       <div className={dbStyles.fieldBlock}>
         <label className={dbStyles.fieldLabel}>Formule</label>
         {UNITES.length > 0 ? (
@@ -382,8 +321,8 @@ const DriverBooking = () => {
               </div>
             ) : (
               <>
-                <label className={dbStyles.fieldLabel}>Nombre de {uniteActive.unitLabel}s</label>
-                <input type="number" min="1" max={uniteActive.max} value={quantite}
+                <label className={dbStyles.fieldLabel} htmlFor="quantite-mission">Nombre de {uniteActive.unitLabel}s</label>
+                <input id="quantite-mission" type="number" min="1" max={uniteActive.max} value={quantite}
                   onChange={(e) => setQuantite(e.target.value)}
                   className={dbStyles.textInput} />
               </>
@@ -402,15 +341,128 @@ const DriverBooking = () => {
         )}
       </div>
 
+      <div className={dbStyles.fieldBlockTight}>
+        <span className={dbStyles.fieldLabel}>Quand ?</span>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+          {[[0, "Aujourd'hui"], [1, "Demain"]].map(([j, l]) => {
+            const d = new Date(); d.setDate(d.getDate() + j);
+            const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            return (
+              <button key={j} type="button" aria-pressed={missionDate === iso} onClick={() => setMissionDate(iso)}
+                style={{ minHeight: 44, padding: "8px 14px", borderRadius: 10, border: `1.5px solid ${missionDate === iso ? "#ff4d2d" : "#cbd5e1"}`, background: missionDate === iso ? "#fff5f3" : "#fff", color: "#0f1b3f", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+                {l}
+              </button>
+            );
+          })}
+        </div>
+        <div className={dbStyles.dateTimeGrid}>
+          <label className={dbStyles.fieldCol}>
+            <span className={dbStyles.fieldColLabel}>Date *</span>
+            <input type="date" value={missionDate} min={new Date().toISOString().split("T")[0]}
+              onChange={(e) => setMissionDate(e.target.value)}
+              className={dbStyles.textInput} />
+          </label>
+          <label className={dbStyles.fieldCol}>
+            <span className={dbStyles.fieldColLabel}>Heure de prise en charge *</span>
+            <input type="time" value={missionTime}
+              onChange={(e) => setMissionTime(e.target.value)}
+              className={dbStyles.textInput} />
+          </label>
+        </div>
+      </div>
+      {slotConflict && (
+        <div className={dbStyles.conflictWarning}>
+          <Ico e="⛔" /> Ce chauffeur est déjà réservé sur ce créneau. Choisissez une autre date/heure.
+        </div>
+      )}
+
+      <div className={dbStyles.fieldBlockTight}>
+        <label className={dbStyles.fieldLabel} htmlFor="lieu-depart">Où vous prend-il ?</label>
+        <input id="lieu-depart" type="text" maxLength={200} placeholder="Ex : Aéroport Marrakech-Ménara, terminal 1" value={lieuDepart}
+          onChange={(e) => setLieuDepart(e.target.value)}
+          className={dbStyles.textInput} />
+        <button type="button" disabled={geoEnCours}
+          onClick={() => {
+            setGeoEnCours(true);
+            getCurrentPosition(
+              (pos) => {
+                const { latitude, longitude } = pos.coords || pos;
+                setPositionDepart({ lat: latitude, lng: longitude });
+                if (!lieuDepart.trim()) setLieuDepart("Ma position (point GPS envoyé au chauffeur)");
+                setGeoEnCours(false);
+              },
+              (err) => { error(messageErreurPosition(err)); setGeoEnCours(false); },
+              { enableHighAccuracy: true, timeout: 15000 },
+            );
+          }}
+          style={{ marginTop: 8, minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0f1b3f", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+          {geoEnCours ? "Localisation…" : positionDepart ? "✓ Position enregistrée — la mettre à jour" : "Utiliser ma position actuelle"}
+        </button>
+        <p className={dbStyles.hoursHint}>Avec votre position, le chauffeur vous trouve plus vite et vous le suivez sur la carte pendant son trajet vers vous.</p>
+      </div>
+      <div className={dbStyles.fieldBlockTight}>
+        <label className={dbStyles.fieldLabel} htmlFor="destination">Destination (facultatif)</label>
+        <input id="destination" type="text" maxLength={200} placeholder="Ex : Hôtel Atlas, Guéliz" value={destination}
+          onChange={(e) => setDestination(e.target.value)}
+          className={dbStyles.textInput} />
+      </div>
+      <div className={dbStyles.fieldBlockTight}>
+        <label className={dbStyles.fieldLabel} htmlFor="notes-mission">Précisions pour le chauffeur (facultatif)</label>
+        <textarea id="notes-mission" rows={2} maxLength={500} placeholder="N° de vol, nombre de bagages, siège enfant…" value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          className={dbStyles.textInput} style={{ resize: "vertical", fontFamily: "inherit" }} />
+      </div>
+      {zones.length > 0 && (
+        <div className={dbStyles.fieldBlockTight}>
+          <label className={dbStyles.fieldLabel} htmlFor="zone-mission">Zone de la mission</label>
+          <select id="zone-mission" value={zone} onChange={(e) => setZone(e.target.value)} className={dbStyles.textInput}>
+            <option value="">Dans sa zone habituelle ({driver.zone || driver.ville || "sans supplément"})</option>
+            {zones.map((z) => (
+              <option key={z.nom} value={z.nom}>{z.nom}</option>
+            ))}
+          </select>
+          {zoneActive && (
+            <p className={dbStyles.hoursHint}>
+              Supplément de déplacement : <PriceTag amountUSD={supplement} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /> (une fois par mission).
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* ── 2. Coordonnées ─────────────────────────────────────────── */}
+      <h2 className={dbStyles.sectionTitle}>2. Vos coordonnées</h2>
+      {firstName && lastName && email && phone && !editerCoordonnees ? (
+        <p style={{ margin: "0 0 8px", fontSize: ".9rem", color: "#334155", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <span><strong>{firstName} {lastName}</strong> · {phone} · {email}</span>
+          <button type="button" onClick={() => setEditerCoordonnees(true)}
+            style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1.5px solid #cbd5e1", background: "#fff", color: "#1e3a6e", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+            Modifier
+          </button>
+        </p>
+      ) : (
+        <div className={dbStyles.formGrid2}>
+          <input className={styles.input} aria-label="Prénom" placeholder="Prénom *" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <input className={styles.input} aria-label="Nom" placeholder="Nom *" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <input className={styles.input} aria-label="E-mail" type="email" placeholder="E-mail *" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className={styles.input} aria-label="Téléphone" type="tel" placeholder="Téléphone *" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </div>
+      )}
+
+      {/* ── 3. Récapitulatif ───────────────────────────────────────── */}
+      <h2 className={dbStyles.sectionTitle}>3. Récapitulatif</h2>
+      <ul style={{ margin: "0 0 10px", paddingLeft: 18, fontSize: ".88rem", color: "#334155", lineHeight: 1.6 }} data-recap="chauffeur">
+        <li>{uniteActive ? (uniteActive.key === "transfert" ? `${uniteActive.label} · ${qte === 2 ? "aller-retour" : "aller simple"}` : `${uniteActive.label} · ${qte} ${uniteActive.unitLabel}${qte > 1 ? "s" : ""}`) : "Formule à choisir"}</li>
+        <li>{missionStart ? missionStart.toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Date et heure à choisir"}</li>
+        <li>{lieuDepart.trim() || "Lieu de prise en charge à préciser avec le chauffeur"}{destination.trim() ? ` → ${destination.trim()}` : ""}</li>
+      </ul>
       {/* Paiement : espèces uniquement pour une mission chauffeur (voir
           src/constants/paiement.js) — la demande part directement chez le
           partenaire, qui l'accepte ou la refuse. */}
-      <h2 className={dbStyles.sectionTitle}>Paiement et transmission</h2>
       <p style={{ margin: "0 0 4px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
         {MESSAGE_ESPECES}
       </p>
       <p style={{ margin: "0 0 18px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
-        Votre demande est transmise <strong>directement au partenaire</strong>, sans étape intermédiaire : vous êtes prévenu(e) dès sa réponse.
+        Votre demande est transmise <strong>directement au chauffeur</strong> : vous êtes prévenu(e) dès qu'il accepte, puis quand il part vous chercher — vous le suivez alors sur la carte dans « Mes réservations ».
       </p>
 
       {/* Aucun document demandé au client pour une mission chauffeur (décision
@@ -418,7 +470,6 @@ const DriverBooking = () => {
           fourni identité et permis à la publication de son profil. Le client
           ne conduit pas. Même règle côté serveur (eligibilityEngine). */}
 
-      {/* Total + confirmation */}
       <div className={dbStyles.totalBar}>
         <span className={dbStyles.totalLabel}>Total estimé</span>
         <strong className={dbStyles.totalValue}>
@@ -430,6 +481,14 @@ const DriverBooking = () => {
         className={dbStyles.submitBtn}>
         {submitting ? "Envoi en cours…" : "Réserver ce chauffeur"}
       </button>
+      {!missionStart && uniteActive && (
+        <p className={dbStyles.hoursHint} role="note" style={{ textAlign: "center" }}>Choisissez la date et l'heure de prise en charge pour réserver.</p>
+      )}
+
+      {/* Autre option, après la réservation ponctuelle */}
+      <Link to={`/driver-employment/${driver._id || driver.id}`} className={dbStyles.employLink}>
+        <Ico e="💼" /> Employer ce chauffeur à temps plein (CDD / CDI)
+      </Link>
     </div>
   );
 };

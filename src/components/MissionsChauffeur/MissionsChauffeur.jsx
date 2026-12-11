@@ -51,6 +51,7 @@ function Carte({ o, principale, maintenant, onAccepter, onStatut, onOuvrir, onDi
           <span>{c.lieuDepart || "Départ à préciser"}{c.destination ? ` → ${c.destination}` : ""}</span>
         </div>
       )}
+      {c.notes && <p className={styles.ligne}>Précisions du client : {c.notes}</p>}
 
       {action && action.type !== "info" && (
         <>

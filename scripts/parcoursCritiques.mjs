@@ -218,6 +218,8 @@ async function chauffeur(browser) {
   await pc.fill("input[type=date]", dateISO(5));
   await pc.fill("input[type=time]", "08:00");
   await pc.fill("input[placeholder*='Aéroport']", "Gare de Casa-Voyageurs");
+  await pc.fill("#destination", "Hôtel Hyatt Regency");
+  await pc.fill("#notes-mission", "Deux valises");
   await pc.getByRole("button", { name: /Réserver ce chauffeur/ }).click();
   await pc.waitForURL(/booking\/success/, { timeout: 30000 });
   ok("client : mission chauffeur réservée (journée × 2) depuis le site");
@@ -226,6 +228,7 @@ async function chauffeur(browser) {
   const booking = (mine.bookings || mine).find((b) => b.type === "chauffeur");
   if (!booking) throw new Error("réservation chauffeur absente de « mes réservations »");
   if (booking.chauffeur?.unite !== "journee" || booking.chauffeur?.quantite !== 2 || booking.chauffeur?.heures !== 48) throw new Error(`unité/quantité inattendues : ${JSON.stringify(booking.chauffeur)}`);
+  if (booking.chauffeur?.destination !== "Hôtel Hyatt Regency" || booking.chauffeur?.notes !== "Deux valises") throw new Error(`destination/précisions non transmises : ${JSON.stringify(booking.chauffeur)}`);
   // Tarif dans la devise du pays du chauffeur (lot 3b-1, 2026-12-03) ; la
   // réservation est dans sa propre devise (USD jusqu'au lot 3b-2) → ramenée
   // au taux du jour si les deux diffèrent.

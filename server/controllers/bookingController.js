@@ -60,7 +60,7 @@ import { signedDocumentUrl } from "../config/imagekit.js";
 import { logAction } from "../middleware/auditLog.js";
 import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { ouvrirLitigeCible, litigeOuvertPour, ajouterMessage, cloturerParDecision } from "../services/litigeService.js";
-import { masquerContactsReservation, STATUTS_MASQUES } from "../services/controle/filtreCoordonnees.js";
+import { masquerContactsReservation, masquerCoordonnees, STATUTS_MASQUES } from "../services/controle/filtreCoordonnees.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 // Contestation d'une réservation (2026-11-01) : elle ne change plus le statut.
@@ -936,6 +936,13 @@ export const createBooking = async (req, res) => {
         const la = Number(lp?.lat), lo = Number(lp?.lng);
         chauffeur.lieuDepartPosition = lp && Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180
           ? { lat: la, lng: lo } : undefined;
+        // Textes libres saisis par le client (lieu, destination, précisions) :
+        // chaînes seulement, longueur bornée, coordonnées masquées (contrôle
+        // anti-contournement : le contact s'échange après acceptation).
+        const texte = (v, max) => (typeof v === "string" && v.trim() ? masquerCoordonnees(v.trim().slice(0, max)).texte : undefined);
+        chauffeur.lieuDepart = texte(chauffeur.lieuDepart, 200);
+        chauffeur.destination = texte(chauffeur.destination, 200);
+        chauffeur.notes = texte(chauffeur.notes, 500);
       }
       ownerId = driver.owner;
 

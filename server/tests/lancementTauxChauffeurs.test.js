@@ -125,6 +125,15 @@ describe("Chauffeur : au moins un prix, transfert à prix fixe", () => {
     expect(r.body.booking.chauffeur).toMatchObject({ unite: "transfert", quantite: 2, heures: 3, zone: "Essaouira", supplementZone: 40 });
     expect(r.body.booking.chauffeur.lieuDepartPosition).toMatchObject({ lat: 31.6, lng: -8.03 });
 
+    // Destination et précisions saisies par le client (2026-12-10) : gardées,
+    // bornées, coordonnées masquées avant l'acceptation du chauffeur.
+    r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(avec._id), clientInfo,
+      chauffeur: { date: new Date(Date.now() + 15 * 864e5).toISOString(), unite: "transfert", quantite: 1,
+        lieuDepart: "  Aéroport Ménara  ", destination: "Riad Yasmine, Médina", notes: "Vol AT 205, 2 valises. Appelez-moi au 06 12 34 56 78", } } });
+    expect(r.statusCode).toBe(201);
+    expect(r.body.booking.chauffeur).toMatchObject({ lieuDepart: "Aéroport Ménara", destination: "Riad Yasmine, Médina" });
+    expect(r.body.booking.chauffeur.notes).toBe("Vol AT 205, 2 valises. Appelez-moi au [coordonnées masquées]");
+
     r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(avec._id), clientInfo,
       chauffeur: { date: new Date(Date.now() + 12 * 864e5).toISOString(), unite: "transfert", quantite: 3 } } });
     expect(r.statusCode).toBe(400);
