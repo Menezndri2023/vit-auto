@@ -428,7 +428,7 @@ export async function emettre({ type, bookingId, source, user, corps = {} }) {
     if (manque.length) return erreur(422, `Complétez vos mentions légales avant d'émettre ce document : ${manque.join(", ")}.`, { code: "MENTIONS_MANQUANTES", manque });
   }
   if (!t.financier && corps.envoyer === true && !verdictEnvoi.ouvert) {
-    return erreur(403, "L'envoi au client et la signature en ligne sont inclus à partir du palier Essentiel. Le document reste téléchargeable.", { code: "PLAN_REQUIS", feature: "documentsClient" });
+    return erreur(403, "L'envoi au client et la signature en ligne sont inclus dans l'Espace Pro. Le document reste téléchargeable.", { code: "PLAN_REQUIS", feature: "documentsClient" });
   }
   // Champs obligatoires du type.
   for (const c of t.champs || []) {
@@ -521,7 +521,7 @@ async function emettreAvoir({ user, corps }) {
   if (String(facture.partenaire) !== idProprietaire(user)) return erreur(403, "Accès refusé.");
   if (facture.statut === "annule") return erreur(409, "Cette facture est annulée : aucun avoir n'est nécessaire.");
   const v = await outilOuvert(user, "factureClient");
-  if (!v.ouvert) return erreur(403, "Avoir : inclus à partir du palier Essentiel.", { code: "PLAN_REQUIS", feature: "factureClient" });
+  if (!v.ouvert) return erreur(403, "Avoir : inclus dans l'Espace Pro.", { code: "PLAN_REQUIS", feature: "factureClient" });
   const montant = ARRONDI(nombre(corps.montant));
   const motif = texte(corps.motif, 200);
   if (!(montant > 0)) return erreur(400, "Montant de l'avoir invalide.");
@@ -562,7 +562,7 @@ export async function lireAvecDroits(documentId, user) {
   return { statut: 200, document: doc, role: admin ? "admin" : partenaire ? "partenaire" : "client" };
 }
 
-const NOM_PALIER = { individuel_plus: "Essentiel", business: "Business", exportateur: "Premium" };
+const NOM_PALIER = { individuel_plus: "Pro", business: "Pro", exportateur: "Premium" }; // formules du 2026-12-11
 const FEATURES_DOCUMENTS = ["documentsClient", "factureClient", "clausesContrat", "etatDesLieux", "contratTeleverse", "exportComptable"];
 async function droitsDe(user) {
   const droits = {};
@@ -624,7 +624,7 @@ export async function envoyerBrouillon(documentId, user) {
   if (String(doc.partenaire) !== idProprietaire(user)) return erreur(403, "Accès refusé.");
   if (doc.statut !== "brouillon") return erreur(409, "Ce document est déjà envoyé.");
   if (!doc.client) return erreur(409, "Ce client n'a pas de compte VIT AUTO : téléchargez le document et remettez-le-lui.");
-  if (!(await outilOuvert(user, "documentsClient")).ouvert) return erreur(403, "L'envoi au client est inclus à partir du palier Essentiel.", { code: "PLAN_REQUIS", feature: "documentsClient" });
+  if (!(await outilOuvert(user, "documentsClient")).ouvert) return erreur(403, "L'envoi au client est inclus dans l'Espace Pro.", { code: "PLAN_REQUIS", feature: "documentsClient" });
   doc.statut = "envoye"; doc.envoyeLe = new Date();
   await doc.save();
   await notifierClient(doc, await sourceDuDocument(doc));
@@ -684,12 +684,12 @@ export async function majProfil(user, corps = {}, { televerserLogo, televerserMo
     } else maj[`documentsPro.${k}`] = corps[k] == null ? null : String(corps[k]).trim() || null;
   }
   if (maj["documentsPro.clausesContrat"] && !(await outilOuvert(user, "clausesContrat")).ouvert) {
-    return erreur(403, "Les clauses personnalisées sont incluses à partir du palier Business.", { code: "PLAN_REQUIS", feature: "clausesContrat" });
+    return erreur(403, "Les clauses personnalisées sont incluses dans l'Espace Pro.", { code: "PLAN_REQUIS", feature: "clausesContrat" });
   }
   if (corps.logo !== undefined) {
     if (corps.logo === null || corps.logo === "") maj["documentsPro.logo"] = null;
     else {
-      if (!(await outilOuvert(user, "documentsClient")).ouvert) return erreur(403, "Votre logo sur vos documents est inclus à partir du palier Essentiel.", { code: "PLAN_REQUIS", feature: "documentsClient" });
+      if (!(await outilOuvert(user, "documentsClient")).ouvert) return erreur(403, "Votre logo sur vos documents est inclus dans l'Espace Pro.", { code: "PLAN_REQUIS", feature: "documentsClient" });
       const url = await televerserLogo?.(corps.logo);
       if (!url) return erreur(400, "Logo invalide ou téléversement impossible (PNG ou JPEG, 1 Mo au plus).");
       maj["documentsPro.logo"] = url;
@@ -699,7 +699,7 @@ export async function majProfil(user, corps = {}, { televerserLogo, televerserMo
     if (corps.contratModele === null || corps.contratModele === "") {
       maj["documentsPro.contratModele"] = { url: null, nom: null, pages: null, televerseLe: null };
     } else {
-      if (!(await outilOuvert(user, "contratTeleverse")).ouvert) return erreur(403, "Votre propre contrat est inclus à partir du palier Business.", { code: "PLAN_REQUIS", feature: "contratTeleverse" });
+      if (!(await outilOuvert(user, "contratTeleverse")).ouvert) return erreur(403, "Votre propre contrat est inclus dans l'Espace Pro.", { code: "PLAN_REQUIS", feature: "contratTeleverse" });
       const r = await televerserModele?.(corps.contratModele);
       if (!r?.url) return erreur(400, r?.message || "Contrat invalide : un PDF de 3 Mo au plus, non protégé par mot de passe.");
       maj["documentsPro.contratModele"] = { url: r.url, nom: texte(corps.contratModeleNom, 120) || "contrat.pdf", pages: r.pages, televerseLe: new Date() };
@@ -724,7 +724,7 @@ const csv = (v) => {
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 export async function exportComptable(user, { du, au } = {}) {
-  if (!(await outilOuvert(user, "exportComptable")).ouvert) return erreur(403, "L'export comptable est inclus à partir du palier Business.", { code: "PLAN_REQUIS", feature: "exportComptable" });
+  if (!(await outilOuvert(user, "exportComptable")).ouvert) return erreur(403, "L'export comptable est inclus dans l'Espace Pro.", { code: "PLAN_REQUIS", feature: "exportComptable" });
   const debut = du ? new Date(`${du}T00:00:00Z`) : new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
   const fin = au ? new Date(`${au}T23:59:59.999Z`) : new Date();
   if (Number.isNaN(debut.getTime()) || Number.isNaN(fin.getTime()) || fin < debut) return erreur(400, "Période invalide.");

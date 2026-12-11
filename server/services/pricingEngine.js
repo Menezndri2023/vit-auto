@@ -67,7 +67,7 @@ async function hasPremiumSubscription(userId) {
 // OU directement "location"/"vente"/"import_export" pour les autres appelants
 // (ieTransactionController). `ownerId` : propriétaire du véhicule/de l'annonce
 // (celui dont dépend un éventuel statut Founding Partner), pas le client.
-export async function resolveCommissionRate(type, ownerId) {
+export async function resolveCommissionRate(type, ownerId, now = new Date()) {
   const pricingType = BOOKING_TYPE_TO_PRICING_TYPE[type] || type;
   const config = await getConfig();
 
@@ -103,7 +103,20 @@ export async function resolveCommissionRate(type, ownerId) {
   if (await hasPremiumSubscription(ownerId)) {
     return config.commissions.premium[pricingType] ?? config.commissions.standard[pricingType] ?? 0.05;
   }
+  // Ni fondateur en cours ni abonné : grille GRATUIT à partir de sa date
+  // d'effet (01/07/2027, exploitant 2026-12-11). Un document de configuration
+  // sans cette grille retombe sur les valeurs par défaut.
+  const gratuit = grilleGratuit(config, now);
+  if (gratuit && gratuit[pricingType] != null) return gratuit[pricingType];
   return config.commissions.standard[pricingType] ?? 0.05;
+}
+
+// Grille gratuit en vigueur à `now`, ou null avant sa date d'effet.
+export function grilleGratuit(config, now = new Date()) {
+  const defaut = DEFAULT_PRICING_CONFIG.commissions;
+  const depuis = new Date(config?.commissions?.gratuitDepuis ?? defaut.gratuitDepuis);
+  if (Number.isNaN(depuis.getTime()) || now.getTime() < depuis.getTime()) return null;
+  return { ...defaut.gratuit, ...(config?.commissions?.gratuit || {}) };
 }
 
 // Frais de service : suspendus tant que `serviceFee.actif` n'est pas

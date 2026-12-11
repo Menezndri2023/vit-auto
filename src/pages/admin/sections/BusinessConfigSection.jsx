@@ -54,20 +54,23 @@ export default function BusinessConfigSection({
           {bizSubTab === "commissions" && commissionsForm && foundingForm && serviceFeeForm && (
             <>
               <div className={styles.chartCard}>
-                <h3 className={styles.chartTitle}><Banknote size={16} aria-hidden="true" /> Commissions — Standard vs. Abonné premium</h3>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 10 }}>
-                  {["standard", "premium"].map((tier) => (
+                <h3 className={styles.chartTitle}><Banknote size={16} aria-hidden="true" /> Commissions par statut du partenaire</h3>
+                <p style={{ margin: "0 0 6px", fontSize: ".8rem", color: "#64748b" }}>
+                  Fondateurs (Offre Partenaire en cours) et abonnés paient la grille standard. Les partenaires gratuits paient la grille « Gratuit » à partir du {new Date(commissionsForm.gratuitDepuis || "2027-07-01").toLocaleDateString("fr-FR", { timeZone: "UTC" })} ; avant, la grille standard.
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16, marginTop: 10 }}>
+                  {["standard", "premium", "gratuit"].map((tier) => (
                     <div key={tier}>
-                      <div style={{ fontWeight: 800, fontSize: ".82rem", color: tier === "standard" ? "#64748b" : "#1e3a6e", marginBottom: 8, textTransform: "uppercase" }}>
-                        {tier === "standard" ? "Standard" : "Abonné premium"}
+                      <div style={{ fontWeight: 800, fontSize: ".82rem", color: tier === "gratuit" ? "#b45309" : tier === "standard" ? "#64748b" : "#1e3a6e", marginBottom: 8, textTransform: "uppercase" }}>
+                        {tier === "standard" ? "Standard (fondateurs)" : tier === "premium" ? "Abonnés Pro / Premium" : "Gratuit"}
                       </div>
-                      {[["vente", "Vente"], ["location", "Location"], ["chauffeur", "Chauffeur"], ["import_export", "Import/Export"], ["leasing", "Leasing"]].map(([key, label]) => (
+                      {[["vente", "Vente"], ["location", "Location"], ["chauffeur", "Chauffeur"], ["activite", "Loisirs"], ["piece", "Pièces"], ["import_export", "Import/Export"], ["leasing", "Leasing / crédit"]].map(([key, label]) => (
                         <div key={key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
                           <label style={{ fontSize: ".82rem", color: "#334155" }}>{label}</label>
                           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                             <input type="number" step="0.1" min="0" max="100" style={{ width: 70, padding: "6px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".82rem", textAlign: "right" }}
-                              value={Math.round((commissionsForm[tier][key] ?? 0) * 1000) / 10}
-                              onChange={(e) => setCommissionsForm((p) => ({ ...p, [tier]: { ...p[tier], [key]: Number(e.target.value) / 100 } }))} />
+                              value={Math.round((commissionsForm[tier]?.[key] ?? 0) * 1000) / 10}
+                              onChange={(e) => setCommissionsForm((p) => ({ ...p, [tier]: { ...(p[tier] || {}), [key]: Number(e.target.value) / 100 } }))} />
                             <span style={{ fontSize: ".8rem", color: "#94a3b8" }}>%</span>
                           </div>
                         </div>
@@ -437,7 +440,7 @@ export default function BusinessConfigSection({
 // Chaque pays a ses prix d'abonnement et de mise en avant, dans sa devise :
 // rien n'est converti. Un pays sans grille prend celle d'un pays de même
 // devise, sinon celle du Maroc (obligatoire).
-const PALIERS_ABONNEMENT = [["individuel_plus", "Individuel Plus"], ["business", "Business"], ["exportateur", "Exportateur"]];
+const PALIERS_ABONNEMENT = [["business", "Pro"], ["exportateur", "Premium"], ["individuel_plus", "Essentiel (plus vendu)"]];
 const PALIERS_BOOST = [["24h", "Avant 24 h"], ["7d", "Avant 7 jours"], ["30d", "Avant 30 jours"], ["international", "Internationale"]];
 const champ = { width: "100%", boxSizing: "border-box", padding: "7px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" };
 

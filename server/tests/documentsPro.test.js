@@ -81,8 +81,8 @@ describe("Contrat de location du partenaire", () => {
     expect((await emettre({ type: "contrat_location", bookingId: b._id, user: autre })).statut).toBe(403);
   });
 
-  it("clauses personnalisées : refusées en Essentiel, ajoutées au contrat en Business", async () => {
-    const ess = await location({ plan: "individuel_plus" });
+  it("clauses personnalisées : refusées en Gratuit, ajoutées au contrat en Pro", async () => {
+    const ess = await location({ plan: null });
     expect((await majProfil(ess.partenaire, { clausesContrat: "Pas d'animaux à bord." })).statut).toBe(403);
     const biz = await location({ plan: "business" });
     expect((await majProfil(biz.partenaire, { clausesContrat: "Pas d'animaux à bord.\nLavage offert." })).statut).toBe(200);

@@ -38,12 +38,12 @@ const passer = async (mw, req, res) => {
 };
 
 describe("Comptes d'équipe — le palier qui les ouvre", () => {
-  it("refuse un titulaire sans abonnement Business", async () => {
+  it("refuse un titulaire sans Espace Pro", async () => {
     const u = await createUser({ role: "partenaire" });
     const { req, res } = mockReqRes({ user: u });
     expect(await passer(exigeFonctionnalite("multiUtilisateurs"), req, res)).toBe(false);
     expect(res.statusCode).toBe(403);
-    expect(res.body.message).toMatch(/Business/);
+    expect(res.body.message).toMatch(/Espace Pro/);
   });
 
   it("laisse passer un abonné Business et lui pose son palier effectif", async () => {

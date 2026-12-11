@@ -2,6 +2,7 @@ import logger from "../utils/logger.js";
 import { PAYMENTS_ENABLED, SEQUESTRE_IE_ACTIF, encaissementPourTiersOuvert } from "../config/featureFlags.js";
 import { getActiveRates, getActiveCountries } from "../services/currencyEngine.js";
 import { getConfig } from "../services/pricingEngine.js";
+import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { methodesEnLigneParPays } from "../services/payment/gateway.js";
 
 // ── GET /api/pricing/currencies (public) ────────────────────────────────────
@@ -44,7 +45,12 @@ export const getPublicConfig = async (_req, res) => {
   try {
     const config = await getConfig();
     res.json({
-      commissions:     config.commissions,
+      // Grille gratuit (2026-12-11) : valeurs par défaut si le document n'en a pas.
+      commissions:     {
+        ...config.commissions,
+        gratuit: { ...DEFAULT_PRICING_CONFIG.commissions.gratuit, ...(config.commissions?.gratuit || {}) },
+        gratuitDepuis: config.commissions?.gratuitDepuis ?? DEFAULT_PRICING_CONFIG.commissions.gratuitDepuis,
+      },
       foundingPartner: config.foundingPartner,
       serviceFee:      config.serviceFee,
       subscriptions:   config.subscriptions,

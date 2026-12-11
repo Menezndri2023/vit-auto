@@ -1780,7 +1780,7 @@ function EntitySelectorScreen({ onboardings, onChoose }) {
 
 function StartApplicationScreen({ onStart, starting, finInscriptions }) {
   const navigate = useNavigate();
-  const fin = finInscriptions ? new Date(finInscriptions).toLocaleDateString("fr-FR") : null;
+  const fin = finInscriptions ? new Date(finInscriptions).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : null;
   return (
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent} style={{ maxWidth: 880 }}>

@@ -150,7 +150,7 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
       {!lienCourtOuvert && (
         <p className={styles.verrou}>
           <strong>Adresse courte et QR code</strong> — {message
-            || `Inclus à partir du plan ${planRequis === "individuel_plus" ? "Essentiel" : planRequis}.`}
+            || `Inclus dans l'Espace ${planRequis === "exportateur" ? "Premium" : "Pro"}.`}
           {" "}Votre page reste publique et partageable avec l'adresse ci-dessus.
         </p>
       )}

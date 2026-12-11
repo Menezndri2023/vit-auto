@@ -8,9 +8,9 @@
 // ne recompte jamais un quota, elle affiche celui que le serveur lui donne.
 export const PLAN_INCLUDED_BOOSTS = {
   free:            0,
-  individuel_plus: 2,
-  business:        6,
-  exportateur:     6,
+  individuel_plus: 4,
+  business:        4,
+  exportateur:     10,
 };
 
 export const INCLUDED_BOOST_TIER = "7d";

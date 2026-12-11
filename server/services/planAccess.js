@@ -6,6 +6,7 @@
 // différents finirait par donner deux réponses.
 import Subscription from "../models/Subscription.js";
 import { planOuvre, seatsDuPlan, slaHeuresDuPlan, FEATURE_MIN_PLAN, FIN_IMMUNITE_OUTILS } from "../constants/planFeatures.js";
+import { PLAN_RANK, planRank } from "../constants/subscriptionPlans.js";
 import { fondateurActif, finOffreFondateur } from "./fondateur.js";
 
 // Un abonnement compte comme actif seulement s'il est payant, marqué actif ET
@@ -19,9 +20,17 @@ export function planActifDe(sub) {
 
 // Plan RÉELLEMENT en vigueur pour un compte, "free" si aucun ou expiré.
 // Toujours une chaîne : les appelants n'ont jamais à gérer null.
-export async function planEffectif(vendorId) {
+//
+// Offre Partenaire (2026-12-11, exploitant) : l'offre COMPREND l'Espace Pro.
+// Un Partenaire Fondateur en cours a donc au moins le plan Pro (`business`)
+// partout où le plan compte — statistiques, équipe, support, métiers
+// cumulables, mises en avant incluses — sans abonnement. Un abonné Premium le
+// reste. Les douze mois écoulés, il retombe sur son abonnement réel.
+export async function planEffectif(vendorId, now = new Date()) {
   const sub = await Subscription.findOne({ vendor: vendorId }).lean();
-  return planActifDe(sub) ? sub.plan : "free";
+  const plan = planActifDe(sub) ? sub.plan : "free";
+  if (planRank(plan) >= PLAN_RANK.business) return plan;
+  return (await fondateurActif(vendorId, now)) ? "business" : plan;
 }
 
 // Libellés des paliers, pour composer un refus qui dit ce qui manque plutôt
@@ -30,14 +39,17 @@ export async function planEffectif(vendorId) {
 // identifiants restent figés ; « Exportateur » ne nomme plus un palier, il
 // nommait déjà un secteur d'activité.
 const LIBELLE_PLAN = {
-  individuel_plus: "Essentiel",
-  business:        "Business",
+  individuel_plus: "Pro",   // Essentiel supprimé (2026-12-11) : ses outils sont dans le Pro
+  business:        "Pro",
   exportateur:     "Premium",
 };
 
 export function messageRefus(feature) {
   const min = FEATURE_MIN_PLAN[feature];
-  return `Cette fonctionnalité est incluse à partir du plan ${LIBELLE_PLAN[min] || min}. Demandez son activation au support depuis la page Tarifs.`;
+  // L'Offre Partenaire ouvre l'Espace Pro, pas le Premium : ne pas la citer
+  // pour une fonctionnalité Premium.
+  if (min === "exportateur") return "Cette fonctionnalité est incluse dans la formule Premium. Voir la page Tarifs.";
+  return `Cette fonctionnalité est incluse dans l'Espace ${LIBELLE_PLAN[min] || min} (abonnement ou Offre Partenaire). Voir la page Tarifs.`;
 }
 
 // Middleware : exige un plan actif ouvrant `feature`.

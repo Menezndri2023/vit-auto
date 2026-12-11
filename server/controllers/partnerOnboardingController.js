@@ -18,6 +18,7 @@ import { decryptField } from "../utils/fieldEncryption.js";
 import { combinePaginated } from "../utils/paginateWithOrphans.js";
 import { ensureDefaultPartnerBusiness } from "../utils/ensureDefaultPartnerBusiness.js";
 import { etatOffre, MESSAGE_OFFRE_FERMEE } from "../services/offreFondateur.js";
+import { synchroniserRangAnnonces } from "../services/fondateur.js";
 import { ACTIVITIES, ACTIVITY_TO_PARTNER_TYPE } from "../constants/partnerTaxonomy.js";
 import { autoLinkProspect } from "./partnerCrmController.js";
 import { COMPANY, COMPANY_ADDRESS, COMPANY_ADDRESS_EN } from "../constants/company.js";
@@ -724,6 +725,8 @@ export const signAgreement = async (req, res) => {
     // Certification et Vérification Partenaire (voir cascadeFoundingPartnerApproval).
     await User.findByIdAndUpdate(doc.userId, { $set: { isFounder: true } });
     await cascadeFoundingPartnerApproval(doc);
+    // Espace Pro offert : classement Pro immédiat sur ses annonces.
+    await synchroniserRangAnnonces(doc.userId).catch(nonBloquant("partnerOnboarding.rang"));
 
     await addAudit(doc._id, "ACCORD_SIGNE", req.user.id, `Signé par: ${signerName} — Commissions verrouillées`);
 
@@ -1453,6 +1456,7 @@ export const signByToken = async (req, res) => {
 
       await User.findByIdAndUpdate(doc.userId, { $set: { isFounder: true } });
       await cascadeFoundingPartnerApproval(doc);
+      await synchroniserRangAnnonces(doc.userId).catch(nonBloquant("partnerOnboarding.rang"));
 
       await addAudit(doc._id, "ACCORD_SIGNE_PAR_LIEN", null, `Via lien sécurisé — IP: ${ip}`);
 
@@ -1660,8 +1664,9 @@ export async function generateLOI(doc, user, date, { langue = "en" } = {}) {
   const valeurOfferte = offreBusiness ? formaterMontant(offreBusiness.montant * fpDuration, offreBusiness.devise) : "—";
   const std          = config.commissions.standard;
   const lignesCommission = grilleFondateurIdentique(config, loiTier)
-    ? `  ✓  Commission Grid ................... same grid as every VIT AUTO partner, charged only on completed transactions:
-                                         rental, driver and leisure ${pctTexte(std.location)} · vehicle sales, imported or exported included, ${pctTexte(std.vente)} · spare parts ${pctTexte(std.piece ?? 0.05)} · other eligible import-export transactions ${pctTexte(std.import_export)} (never added) · logistics 0%`
+    ? `  ✓  Commission Grid ................... the Pro space (founders and subscribers) grid, charged only on completed transactions:
+                                         rental, driver and leisure ${pctTexte(std.location)} · vehicle sales, imported or exported included, ${pctTexte(std.vente)} · spare parts ${pctTexte(std.piece ?? 0.05)} · other eligible import-export transactions ${pctTexte(std.import_export)} (never added) · logistics 0%
+                                         (the Free space pays a separate, higher grid from 01/07/2027)`
     : `  ✓  Rental Commission ................. ${pctTexte(fpRate.location)} for ${fpDuration} months, then standard rate (${stdLocation}%)
   ✓  Sales Commission .................. ${pctTexte(fpRate.vente)} for ${fpDuration} months, then standard rate (${stdVente}%)
   ✓  Driver Commission ................. ${doc.commissions?.chauffeur || 10}%`;
@@ -1669,8 +1674,9 @@ export async function generateLOI(doc, user, date, { langue = "en" } = {}) {
   if (langue === "fr") {
     const typeFr = PARTNER_TYPE_LABELS_FR[partnerTypeValue] || typeLabel;
     const lignesFr = grilleFondateurIdentique(config, loiTier)
-      ? `  ✓  Grille de commission ............. la même pour tous les partenaires VIT AUTO, uniquement sur les opérations conclues :
-                                         location, chauffeur et loisirs ${pctTexte(std.location)} · vente de véhicules, importés ou exportés compris, ${pctTexte(std.vente)} · pièces détachées ${pctTexte(std.piece ?? 0.05)} · autres opérations d'import-export éligibles ${pctTexte(std.import_export)} (jamais cumulé) · logistique 0 %`
+      ? `  ✓  Grille de commission ............. celle de l'Espace Pro (fondateurs et abonnés), uniquement sur les opérations conclues :
+                                         location, chauffeur et loisirs ${pctTexte(std.location)} · vente de véhicules, importés ou exportés compris, ${pctTexte(std.vente)} · pièces détachées ${pctTexte(std.piece ?? 0.05)} · autres opérations d'import-export éligibles ${pctTexte(std.import_export)} (jamais cumulé) · logistique 0 %
+                                         (l'Espace Gratuit paie une grille distincte, plus élevée, à partir du 01/07/2027)`
       : `  ✓  Commission location .............. ${pctTexte(fpRate.location)} pendant ${fpDuration} mois, puis taux standard (${stdLocation} %)
   ✓  Commission vente ................. ${pctTexte(fpRate.vente)} pendant ${fpDuration} mois, puis taux standard (${stdVente} %)
   ✓  Commission chauffeur ............. ${doc.commissions?.chauffeur || 10} %`;
@@ -1711,17 +1717,17 @@ La présente lettre d'intention formalise l'intention commune de VIT AUTO
 et de ${company} d'établir une relation de Partenaire Fondateur.
 
 Catégorie de partenaire : ${typeFr}
-Programme               : Programme Partenaire Fondateur (étape d'intégration obligatoire de tout partenaire VIT AUTO)
+Programme               : Programme Partenaire Fondateur (Offre Partenaire, facultative)
 Référence               : ${doc.referenceNumber}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 AVANTAGES DU PARTENAIRE FONDATEUR
 
-  ✓  Abonnement Premium offert ........ ${fpDuration} mois (valeur : ${valeurOfferte} et plus)
+  ✓  Espace Pro offert ................ ${fpDuration} mois (valeur : ${valeurOfferte}) — tous les outils métier, statistiques, 4 mises en avant par mois
 ${lignesFr}
   ✓  Badge exclusif « Partenaire Fondateur » sur toutes les annonces
-  ✓  Placement prioritaire au catalogue  positionnement en tête permanent
+  ✓  Classement prioritaire au catalogue  rang Pro pendant ${fpDuration} mois
   ✓  Accès anticipé aux nouveautés ...... toutes les nouvelles fonctions en premier
   ✓  Accompagnement dédié à l'intégration
   ✓  Visibilité ........................ dans tout le Maroc, en 5 langues
@@ -1790,17 +1796,17 @@ This Letter of Intent formalizes the mutual intention of VIT AUTO
 and ${company} to enter into a Founding Partner relationship.
 
 Partner Category : ${typeLabel}
-Program          : Founding Partner Program (mandatory onboarding step for every VIT AUTO partner)
+Program          : Founding Partner Program (Partner Offer, optional)
 Reference        : ${doc.referenceNumber}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 FOUNDING PARTNER BENEFITS
 
-  ✓  Free Premium Subscription ......... ${fpDuration} months (value: ${valeurOfferte}+)
+  ✓  Free Pro Space .................... ${fpDuration} months (value: ${valeurOfferte}) — every trade tool, statistics, 4 boosts a month
 ${lignesCommission}
   ✓  Exclusive "Founding Partner" Badge  on all listings
-  ✓  Priority Catalog Placement ........ permanent top positioning
+  ✓  Priority Catalog Ranking .......... Pro rank for ${fpDuration} months
   ✓  Early Feature Access .............. all new features first
   ✓  Dedicated Onboarding Support ...... hands-on integration
   ✓  Nationwide Visibility ............. across Morocco, in 5 languages
@@ -1867,8 +1873,8 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
   const std         = config.commissions.standard;
   const unique      = grilleFondateurIdentique(config, agrTier);
   const article3 = unique
-    ? `3.1  Commission rates — the same grid applies to every VIT AUTO partner,
-     Founding Partners included:
+    ? `3.1  Commission rates — the Founding Partner pays the Pro space grid
+     (the one subscribers pay) for the duration of the offer:
 
      Transaction Type       Rate
      ─────────────────────────────────────────────────────────────────
@@ -1879,14 +1885,18 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
      Professional Driver    ${pctTexte(std.chauffeur)}
      Activities & Leisure   ${pctTexte(std.activite ?? 0.10)}
      Logistics              no commission at this stage
-     Premium Subscription   FREE for ${fpDuration} months, then optional
+     Pro Space (Pro plan)   FREE for ${fpDuration} months, then optional
 
 3.2  Each transaction bears a single rate — the one in force when the
      transaction is created. Rates are never cumulated. Rental, driver and
      leisure commissions apply to the service price and to options supplied
      by VIT AUTO only — never to delivery or to options the Partner supplies.
 
-3.3  Agreement signing date: ${date}`
+3.3  Agreement signing date: ${date}
+
+3.4  After the offer, without a subscription, the Free space grid applies
+     (separate and higher, from 01/07/2027). Transactions already created
+     keep their rate.`
     : `3.1  Preferential rate for ${fpDuration} months from the Agreement signing date, then automatic return to the standard rate:
 
      Transaction Type       Standard Rate   Founding Partner Rate (${fpDuration} months)
@@ -1896,14 +1906,18 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
      Export Sales           ${stdExport}%              ${fpExport}%
      Professional Driver    ${stdDrv}%             ${drvRate}%
      Activities & Leisure   ${stdActivite}%             ${fpActivite}%
-     Premium Subscription   Paid            FREE (${fpDuration} months)
+     Pro Space (Pro plan)   Paid            FREE (${fpDuration} months)
 
 3.2  The Founding Partner rate above applies for the first ${fpDuration} months
      from the Agreement signing date (Article 3.3). From month ${fpDuration + 1}
      onward, the Standard Rate applies automatically, without requiring
      a new agreement or admin action.
 
-3.3  Commission rates locked from Agreement signing date: ${date}`;
+3.3  Commission rates locked from Agreement signing date: ${date}
+
+3.4  After the offer, without a subscription, the Free space grid applies
+     (separate and higher, from 01/07/2027). Transactions already created
+     keep their rate.`;
   const tauxVente = unique
     ? `${pctTexte(std.vente)}`
     : `${pctTexte(fpRate.vente)}
@@ -1912,8 +1926,8 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
   if (langue === "fr") {
     const typeFr = PARTNER_TYPE_LABELS_FR[partnerTypeValue] || typeLabel;
     const article3Fr = unique
-      ? `3.1  Taux de commission — la même grille s'applique à tous les partenaires
-     VIT AUTO, Partenaires Fondateurs compris :
+      ? `3.1  Taux de commission — le Partenaire Fondateur paie la grille de l'Espace
+     Pro (celle des abonnés) pendant la durée de l'offre :
 
      Type d'opération         Taux
      ─────────────────────────────────────────────────────────────────
@@ -1924,7 +1938,7 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
      Chauffeur professionnel  ${pctTexte(std.chauffeur)}
      Activités et loisirs     ${pctTexte(std.activite ?? 0.10)}
      Logistique               aucune commission à ce stade
-     Abonnement Premium       OFFERT pendant ${fpDuration} mois, puis facultatif
+     Espace Pro (formule Pro) OFFERT pendant ${fpDuration} mois, puis facultatif
 
 3.2  Chaque opération supporte un seul taux : celui en vigueur à la création de
      l'opération. Les taux ne se cumulent jamais. Les commissions de location,
@@ -1932,7 +1946,11 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
      seules options fournies par VIT AUTO — jamais sur la livraison ni sur les
      options fournies par le Partenaire.
 
-3.3  Date de signature de l'Accord : ${date}`
+3.3  Date de signature de l'Accord : ${date}
+
+3.4  À l'issue de l'offre, sans abonnement, la grille de l'Espace Gratuit
+     s'applique (distincte et plus élevée, à partir du 01/07/2027). Les
+     opérations déjà créées gardent leur taux.`
       : `3.1  Taux préférentiel pendant ${fpDuration} mois à compter de la signature de l'Accord, puis retour automatique au taux standard :
 
      Type d'opération         Taux standard   Taux Partenaire Fondateur (${fpDuration} mois)
@@ -1942,14 +1960,18 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
      Vente à l'export         ${stdExport} %             ${fpExport} %
      Chauffeur professionnel  ${stdDrv} %            ${drvRate} %
      Activités et loisirs     ${stdActivite} %            ${fpActivite} %
-     Abonnement Premium       Payant          OFFERT (${fpDuration} mois)
+     Espace Pro (formule Pro) Payant          OFFERT (${fpDuration} mois)
 
 3.2  Le taux Partenaire Fondateur ci-dessus s'applique pendant les ${fpDuration} premiers
      mois suivant la signature de l'Accord (article 3.3). À partir du mois ${fpDuration + 1},
      le taux standard s'applique automatiquement, sans nouvel accord ni
      intervention de l'administration.
 
-3.3  Taux de commission figés à la date de signature de l'Accord : ${date}`;
+3.3  Taux de commission figés à la date de signature de l'Accord : ${date}
+
+3.4  À l'issue de l'offre, sans abonnement, la grille de l'Espace Gratuit
+     s'applique (distincte et plus élevée, à partir du 01/07/2027). Les
+     opérations déjà créées gardent leur taux.`;
     const tauxVenteFr = unique ? `${pctTexte(std.vente)}` : `${pctTexte(fpRate.vente)} pendant la période Partenaire Fondateur, puis ${stdVente} %`;
     return `ACCORD PARTENAIRE FONDATEUR
 ══════════════════════════════════════════════════════════════
@@ -1989,8 +2011,8 @@ de conditions préférentielles en reconnaissance de son engagement précoce.
 
 ARTICLE 2 — STATUT DE PARTENAIRE FONDATEUR
 
-2.1  Le Partenaire est reconnu Partenaire Fondateur de VIT AUTO, ayant achevé
-     l'intégration Partenaire Fondateur exigée de tout partenaire VIT AUTO.
+2.1  Le Partenaire est reconnu Partenaire Fondateur de VIT AUTO, ayant rejoint
+     l'Offre Partenaire (programme facultatif).
 
 2.2  Ce statut est incessible et enregistré de façon permanente dans le profil
      du Partenaire sous la référence ${doc.referenceNumber}.
@@ -2038,7 +2060,7 @@ ARTICLE 5 — OBLIGATIONS DE LA PLATEFORME
 5.1  VIT AUTO s'engage à :
      a) Fournir et tenir à jour un profil vérifié de Partenaire Fondateur
      b) Appliquer les taux de commission de l'article 3
-     c) Accorder un placement prioritaire permanent au catalogue
+     c) Accorder le classement prioritaire de l'Espace Pro pendant la durée de l'offre
      d) Fournir un accompagnement dédié à l'intégration
      e) Donner un accès anticipé à toutes les nouvelles fonctions
      f) Afficher le badge Partenaire Fondateur sur toutes les annonces
@@ -2147,8 +2169,7 @@ from preferential conditions in recognition of early commitment.
 ARTICLE 2 — FOUNDING PARTNER STATUS
 
 2.1  The Partner is recognized as a Founding Partner of VIT AUTO,
-     having completed the mandatory Founding Partner onboarding
-     required of every VIT AUTO partner.
+     having joined the Partner Offer (optional program).
 
 2.2  This status is non-transferable and permanently recorded
      in the Partner profile under reference ${doc.referenceNumber}.
@@ -2194,7 +2215,7 @@ ARTICLE 5 — PLATFORM OBLIGATIONS
 5.1  VIT AUTO agrees to:
      a) Provide and maintain a verified Founding Partner profile
      b) Apply the commission rates in Article 3
-     c) Grant permanent priority placement in search catalog
+     c) Grant the Pro space priority ranking for the duration of the offer
      d) Provide dedicated onboarding and integration support
      e) Give early access to all new platform features
      f) Display the Founding Partner badge on all listings

@@ -180,7 +180,8 @@ describe("Composition d'une vitrine", () => {
     // Cœur de la promesse commerciale : si l'Exportateur occupait aussi les
     // places du Business, l'avantage vendu au palier inférieur n'existerait pas.
     const parPlan = {};
-    for (const plan of ["exportateur", "business", "individuel_plus"]) {
+    // Formules du 2026-12-11 : Premium (3 places) et Pro (1 place).
+    for (const plan of ["exportateur", "business"]) {
       parPlan[plan] = [];
       // Deux partenaires par palier : le plafond par partenaire est de 2, il ne
       // doit pas être ce qui limite le quota.
@@ -198,7 +199,6 @@ describe("Composition d'une vitrine", () => {
 
     expect(parOrigine.filter((id) => idsDe("exportateur").includes(id))).toHaveLength(PLACES_PAR_PLAN.exportateur);
     expect(parOrigine.filter((id) => idsDe("business").includes(id))).toHaveLength(PLACES_PAR_PLAN.business);
-    expect(parOrigine.filter((id) => idsDe("individuel_plus").includes(id))).toHaveLength(PLACES_PAR_PLAN.individuel_plus);
   });
 
   it("un abonnement expiré ne donne plus aucune place réservée", async () => {

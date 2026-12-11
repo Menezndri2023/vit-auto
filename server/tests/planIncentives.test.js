@@ -238,13 +238,14 @@ describe("Rapport mensuel de performance", () => {
     expect(composerMessage(null, "août")).toMatch(/Publiez une annonce/);
   });
 
-  it("envoie aux abonnés Business et au-delà, une seule fois, et jamais aux autres", async () => {
+  it("envoie aux abonnés Premium, une seule fois, et jamais aux autres (formules du 2026-12-11)", async () => {
+    // Variable gardée sous son ancien nom : c'est l'abonné qui reçoit le rapport.
     const business = await createUser({ role: "partenaire" });
-    await abonner(business, "business");
+    await abonner(business, "exportateur");
     await createVehicleDoc({ owner: business._id, title: "Hilux" });
 
     const petit = await createUser({ role: "partenaire" });
-    await abonner(petit, "individuel_plus"); // sous le seuil du rapport
+    await abonner(petit, "business"); // Pro : sous le seuil du rapport (Premium)
     await createVehicleDoc({ owner: petit._id });
 
     const gratuit = await createUser({ role: "partenaire" });

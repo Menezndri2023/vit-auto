@@ -32,7 +32,7 @@ export default function OffrePartenaireInterrupteur() {
   };
 
   if (!etat) return null;
-  const fin = new Date(etat.finInscriptions).toLocaleDateString("fr-FR");
+  const fin = new Date(etat.finInscriptions).toLocaleDateString("fr-FR", { timeZone: "UTC" });
   return (
     <div className={styles.chartCard}>
       <h3 className={styles.chartTitle}><Crown size={16} aria-hidden="true" /> Offre Partenaire : inscriptions</h3>

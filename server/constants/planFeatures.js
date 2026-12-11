@@ -19,16 +19,24 @@ import { PLAN_RANK, planRank } from "./subscriptionPlans.js";
 //  · `carrouselReserve` — place réservée au carrousel d'accueil. Le moteur de
 //    mise en avant lit le mérite et les boosts achetés, jamais le plan. Tant
 //    que ce n'est pas construit, ne pas le vendre.
+// ── Formules du 2026-12-11 (exploitant) ─────────────────────────────────────
+// Trois choses seulement : Espace GRATUIT (socle), Espace PRO sous abonnement
+// = `business` (TOUS les outils métier, statistiques, équipe de 3) et PREMIUM
+// = `exportateur` (+ API, export des statistiques, rapport mensuel, support
+// prioritaire 4 h, illimité). Essentiel (`individuel_plus`) n'est plus vendu :
+// ses outils sont passés au Pro ; l'identifiant reste en base (aucun abonné).
+// L'Offre Partenaire = l'Espace Pro offert 12 mois (services/planAccess.js
+// planEffectif) + commission réduite (services/pricingEngine.js).
 export const FEATURE_MIN_PLAN = {
   // Tableau d'analyse : vues, taux de conversion, prix face à la médiane de la
   // ville, recommandations. Verrouillé dans getPartnerInsights.
-  statistiques:      "individuel_plus",
-  exportStatistiques:"business",        // téléchargement CSV
-  assistancePremium: "business",        // file prioritaire + délai garanti
+  statistiques:      "business",
+  exportStatistiques:"exportateur",     // téléchargement CSV — Premium
+  assistancePremium: "exportateur",     // file prioritaire 4 h — Premium
   multiUtilisateurs: "business",        // comptes d'équipe rattachés
   accesApi:          "exportateur",     // clés d'API lecture seule
   // Rapport mensuel de performance envoyé par e-mail.
-  rapportMensuel:    "business",
+  rapportMensuel:    "exportateur",
 
   // ── Outils par secteur (2026-09-14) ──────────────────────────────────────
   // Vendus par palier sur la page Tarifs (src/constants/planFeatures.
@@ -36,8 +44,8 @@ export const FEATURE_MIN_PLAN = {
   // même immunité de lancement et la même exemption fondateur que les quotas
   // d'annonces — un outil déjà utilisé par un partenaire gratuit ne lui est
   // pas retiré du jour au lendemain, la règle prend effet à la date prévue.
-  tarifsSaisonniers: "individuel_plus", // loueur
-  promotions:        "individuel_plus", // loueur, vendeur
+  tarifsSaisonniers: "business", // loueur
+  promotions:        "business", // loueur, vendeur
   journalVehicule:   "business",        // gestion de parc : entretien, incidents
   // Ouvert à TOUS les partenaires (décision de l'exploitant, 2026-12-01) :
   // c'est la porte d'entrée de l'intégration d'une flotte ; le réserver au
@@ -48,18 +56,18 @@ export const FEATURE_MIN_PLAN = {
   // Lien court /p/<nom> + QR code de la vitrine partageable. La PAGE
   // /partner/<id> reste publique à tous les paliers (décision de l'exploitant,
   // 2026-09-25) : ce qui s'achète, c'est une adresse imprimable.
-  lienCourtVitrine:  "individuel_plus",
+  lienCourtVitrine:  "business",
   // Plusieurs prix pour un même véhicule d'export, un par Incoterm (FOB, CIF,
   // CFR…). Le partenaire les saisit depuis son tableau de bord importateur ;
   // l'acheteur voit le devis correspondant à l'Incoterm qu'il choisit. Le
   // palier gratuit garde UN prix et UN Incoterm — ce qui suffit pour vendre.
-  incotermsMultiples: "individuel_plus", // exportateur
+  incotermsMultiples: "business", // exportateur
   // Seuil sous lequel le partenaire est prévenu qu'une pièce va manquer.
   // Premier outil du secteur « pièces », ouvert le 2026-09-14 et resté sans
   // rien à vendre jusqu'ici. Une pièce commandée mais indisponible, c'est une
   // commande annulée : sur un catalogue de plusieurs centaines de références,
   // personne ne surveille les compteurs à la main.
-  alerteStockBas:     "individuel_plus", // pièces
+  alerteStockBas:     "business", // pièces
   // Import d'un catalogue de pièces par fichier — jumeau d'`importFlotte`,
   // vendu séparément : un vendeur de pièces n'achète pas l'import de flotte.
   importCatalogue:    "free",            // pièces — ouvert à tous (2026-12-01), jumeau d'importFlotte
@@ -82,8 +90,8 @@ export const FEATURE_MIN_PLAN = {
   // Documents pro (2026-11-30) : contrat standard gratuit ; envoi au client,
   // signature en ligne et logo = Essentiel ; facture client = Essentiel ;
   // clauses personnalisées = Business.
-  documentsClient:    "individuel_plus",
-  factureClient:      "individuel_plus",
+  documentsClient:    "business",
+  factureClient:      "business",
   clausesContrat:     "business",
   // Lots 2-3 (2026-11-30) : le partenaire téléverse SON contrat (VIT AUTO le
   // précède d'une page de conditions particulières remplie automatiquement),
@@ -102,7 +110,7 @@ export const FEATURE_MIN_PLAN = {
   // zone en texte libre : un transfert aéroport était facturé comme une course
   // intra-ville, donc refusé ou perdu. Premier outil du secteur au palier
   // Essentiel, qui n'avait rien.
-  zonesTarifairesChauffeur: "individuel_plus", // chauffeur
+  zonesTarifairesChauffeur: "business", // chauffeur
   // Contrat de mise à disposition : remise par palier d'engagement et
   // découpage du total en échéances mensuelles. Le tarif au mois existait
   // depuis le 2026-09-16, mais douze mois coûtaient douze fois un mois et se
@@ -113,7 +121,7 @@ export const FEATURE_MIN_PLAN = {
   // aujourd'hui parole contre parole, et le partenaire perd des deux côtés :
   // il rembourse une place qu'il a tenue libre, ou il garde un client
   // mécontent. Premier outil du palier Premium hors avantages transversaux.
-  billetQrCode:       "exportateur",     // loisirs
+  billetQrCode:       "business",        // loisirs — tous les outils métier sont dans le Pro (2026-12-11)
 };
 
 // Sièges d'équipe INCLUS, titulaire compris. `business` en ouvre trois : un
@@ -121,7 +129,7 @@ export const FEATURE_MIN_PLAN = {
 // gratuit vaut 1 — c'est-à-dire le titulaire seul, donc aucune équipe.
 export const PLAN_SEATS = {
   free:            1,
-  individuel_plus: 1,
+  individuel_plus: 3,   // ancien Essentiel, traité comme le Pro
   business:        3,
   exportateur:     10,
 };
@@ -131,7 +139,7 @@ export const PLAN_SEATS = {
 // une première réponse ne dépend que de l'organisation du support.
 export const PLAN_SUPPORT_SLA_HOURS = {
   free:            72,
-  individuel_plus: 48,
+  individuel_plus: 24,
   business:        24,
   exportateur:     4,
 };
@@ -157,7 +165,7 @@ export const planOuvre = (plan, feature) => {
 // palier supérieur. `null` = sans limite.
 export const PLAN_SECTEURS = {
   free:            1,
-  individuel_plus: 1,
+  individuel_plus: 2,
   business:        2,
   exportateur:     null,
 };
@@ -168,8 +176,8 @@ export const PLAN_SECTEURS = {
 // bloque uniquement la publication AU-DELÀ, à la création. `null` = illimité.
 export const PLAN_QUOTA_ANNONCES = {
   free:            5,
-  individuel_plus: 15,
-  business:        60,
+  individuel_plus: 100,
+  business:        100,
   exportateur:     null,
 };
 
@@ -179,7 +187,10 @@ export const PLAN_QUOTA_ANNONCES = {
 // (spotlightEngine.FIN_VITRINE_PARTENAIRES_GRATUITE). Comparée à l'instant de
 // la requête : la règle reprend d'elle-même, sans redéploiement. Au-delà, les
 // Partenaires Fondateurs restent exemptés pendant leurs douze mois.
-export const FIN_IMMUNITE_QUOTAS = new Date("2027-09-10T00:00:00Z");
+// 2026-12-11 — SUPPRIMÉE par l'exploitant (« tout de suite ») : le quota du
+// palier s'applique dès la mise en production. Date conservée dans le passé
+// plutôt que le mécanisme supprimé (les tests l'injectent).
+export const FIN_IMMUNITE_QUOTAS = new Date("2026-12-11T00:00:00Z");
 
 // ── Fin de l'immunité sur les OUTILS — décision de l'exploitant, 2026-09-27 ─
 //
@@ -212,7 +223,9 @@ export const FIN_IMMUNITE_QUOTAS = new Date("2027-09-10T00:00:00Z");
 // `FIN_IMMUNITE_OUTILS` (variable d'environnement, date ISO) ne sert qu'aux
 // tests : tests/setup.js la pose dans le passé pour que la suite continue
 // d'exercer l'état VERROUILLÉ, celui qui s'appliquera après le pilote.
-const DATE_FIN_IMMUNITE_OUTILS = "2027-03-31T23:59:59Z";
+// 2026-12-11 — SUPPRIMÉE par l'exploitant (« tout de suite ») : plus d'outils
+// offerts à part ; ils sont dans l'Espace Pro (abonnement ou Offre Partenaire).
+const DATE_FIN_IMMUNITE_OUTILS = "2026-12-11T00:00:00Z";
 const finImmuniteOutilsEnv = new Date(process.env.FIN_IMMUNITE_OUTILS || "");
 export const FIN_IMMUNITE_OUTILS = Number.isNaN(finImmuniteOutilsEnv.getTime())
   ? new Date(DATE_FIN_IMMUNITE_OUTILS)

@@ -4285,19 +4285,21 @@ export default function AdminPanel() {
               // taux après une modification depuis Configuration métier.
               const fpRate      = bizConfig?.foundingPartner?.entreprise;
               const fpDuration  = bizConfig?.foundingPartner?.durationMonths ?? 12;
-              const stdLocation = Math.round((bizConfig?.commissions?.standard?.location ?? 0.15) * 100);
-              const stdVente    = Math.round((bizConfig?.commissions?.standard?.vente ?? 0.03) * 100);
+              // Comparaison avec la grille de l'Espace Gratuit (2026-12-11) : la grille
+              // standard EST celle des fondateurs, la citer à côté ne montrait aucun écart.
+              const stdLocation = Math.round((bizConfig?.commissions?.gratuit?.location ?? 0.15) * 100);
+              const stdVente    = Math.round((bizConfig?.commissions?.gratuit?.vente ?? 0.03) * 100);
               const fpLocation  = Math.round((fpRate?.location ?? 0.10) * 100);
               const fpVente     = Math.round((fpRate?.vente ?? 0.015) * 100);
               // Grille fixe du Maroc (2026-12-03) : prix Business en DH, sans conversion.
               const businessSub = bizConfig?.grillesPays?.MA?.abonnements?.business ?? bizConfig?.subscriptions?.business?.priceMAD ?? 199;
               const subValue    = `${Math.round(businessSub * fpDuration).toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ")} DH et plus`;
               const waMsg = encodeURIComponent(
-                `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Programme Partenaire Fondateur* — l'étape d'intégration de tout nouveau partenaire.\n\n✅ *Vos avantages Founding Partner :*\n• Commission Location : *${fpLocation}%* (standard ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (standard ${stdVente}%)\n• Abonnement Premium *OFFERT ${fpDuration} mois* (valeur ${subValue})\n• Badge *"Founding Partner"* sur toutes vos annonces\n• Placement prioritaire dans le catalogue international\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`
+                `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Offre Partenaire* (Programme Partenaire Fondateur, ouvert jusqu'au 30/06/2027).\n\n✅ *Vos avantages Founding Partner :*\n• Commission Location : *${fpLocation}%* (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro *OFFERT ${fpDuration} mois* (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge *"Founding Partner"* sur toutes vos annonces\n• Classement prioritaire au catalogue\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`
               );
               const mailSubject = encodeURIComponent("Rejoignez le Programme Founding Partner VIT AUTO");
               const mailBody = encodeURIComponent(
-                `Bonjour,\n\nVIT AUTO vous invite à rejoindre son Programme Partenaire Fondateur — l'étape d'intégration de tout nouveau partenaire.\n\nVos avantages Founding Partner :\n• Commission Location : ${fpLocation}% (standard ${stdLocation}%)\n• Commission Vente : ${fpVente}% (standard ${stdVente}%)\n• Abonnement Premium OFFERT ${fpDuration} mois (valeur ${subValue})\n• Badge "Founding Partner" sur toutes vos annonces\n• Placement prioritaire dans le catalogue international\n\nInscrivez-vous et déposez votre dossier directement ici :\n${inviteLink}\n\nCordialement,\nManassé N'DRI N'GUESSAN — Founder & CEO\nVIT AUTO | contact@vit-auto.com`
+                `Bonjour,\n\nVIT AUTO vous invite à rejoindre son Offre Partenaire (Programme Partenaire Fondateur, ouvert jusqu'au 30/06/2027).\n\nVos avantages Founding Partner :\n• Commission Location : ${fpLocation}% (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : ${fpVente}% (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro OFFERT ${fpDuration} mois (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge "Founding Partner" sur toutes vos annonces\n• Classement prioritaire au catalogue\n\nInscrivez-vous et déposez votre dossier directement ici :\n${inviteLink}\n\nCordialement,\nManassé N'DRI N'GUESSAN — Founder & CEO\nVIT AUTO | contact@vit-auto.com`
               );
               return (
                 <div style={{ background:"#fff", border:"2px solid #e2e8f0", borderRadius:14, padding:"18px 20px", marginBottom:"1.5rem" }}>

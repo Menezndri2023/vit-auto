@@ -32,8 +32,8 @@ const passer = async (user, feature, maintenant) => {
 
 const OUTILS = ["tarifsSaisonniers", "promotions", "journalVehicule", "showroom", "crmLeadsDevis", "incotermsMultiples"];
 
-describe("Date de fin d'immunité des outils (décision du 2026-12-08)", () => {
-  it("en production, les outils restent ouverts à tous jusqu'au 31/03/2027 inclus", async () => {
+describe("Date de fin d'immunité des outils (supprimée le 2026-12-11)", () => {
+  it("en production, l'immunité des outils est terminée : verrou actif dès la mise en ligne", async () => {
     // Le module est rechargé SANS la variable que tests/setup.js pose pour
     // exercer l'état verrouillé : c'est la valeur que lit la production.
     const avant = process.env.FIN_IMMUNITE_OUTILS;
@@ -41,9 +41,8 @@ describe("Date de fin d'immunité des outils (décision du 2026-12-08)", () => {
     try {
       vi.resetModules();
       const { FIN_IMMUNITE_OUTILS: prod } = await import("../constants/planFeatures.js");
-      expect(prod.toISOString()).toBe("2027-03-31T23:59:59.000Z");
-      expect(new Date("2027-03-31T12:00:00Z") < prod).toBe(true);
-      expect(new Date("2027-04-01T00:00:00Z") < prod).toBe(false);
+      expect(prod.toISOString()).toBe("2026-12-11T00:00:00.000Z");
+      expect(new Date("2026-12-12T00:00:00Z") < prod).toBe(false);
     } finally {
       process.env.FIN_IMMUNITE_OUTILS = avant;
       vi.resetModules();
@@ -58,9 +57,12 @@ describe("Outils par secteur — verrouillage par plan", () => {
       expect(planOuvre("exportateur", o)).toBe(true);
       expect(planOuvre(null, o)).toBe(false);
     }
-    expect(planOuvre("individuel_plus", "tarifsSaisonniers")).toBe(true);
-    expect(planOuvre("individuel_plus", "journalVehicule")).toBe(false);
+    // Tous les outils métier sont dans le Pro (2026-12-11) ; l'ancien
+    // Essentiel, plus vendu, vaut le Pro.
+    expect(planOuvre("business", "tarifsSaisonniers")).toBe(true);
     expect(planOuvre("business", "journalVehicule")).toBe(true);
+    expect(planOuvre("business", "billetQrCode")).toBe(true);
+    expect(planOuvre("individuel_plus", "journalVehicule")).toBe(true);
     // Import de flotte et de catalogue ouverts à tous, même sans abonnement
     // (décision de l'exploitant, 2026-12-01).
     expect(planOuvre(null, "importFlotte")).toBe(true);
@@ -146,10 +148,9 @@ describe("Outils par secteur — verrouillage par plan", () => {
     expect(res.statusCode).toBe(403);
     expect(res.body.code).toBe("PLAN_REQUIS");
     expect(res.body.feature).toBe("journalVehicule");
-    expect(res.body.message).toMatch(/plan Business/);
     // Les libellés de refus suivent les noms commerciaux, pas les identifiants.
-    const essentiel = await passer(p, "promotions", APRES);
-    expect(essentiel.res.body.message).toMatch(/plan Essentiel/);
+    expect(res.body.message).toMatch(/Espace Pro/);
+    expect(res.body.message).toMatch(/Offre Partenaire/);
   });
 
   it("après l'immunité, le plan effectif ouvre l'outil ; un abonnement expiré ne compte pas", async () => {
@@ -209,10 +210,10 @@ describe("Prix par Incoterm — verrou du secteur Export", () => {
     expect(refus.res.body.code).toBe("PLAN_REQUIS");
     // Le message doit nommer le palier qui débloque, sinon le partenaire
     // ignore quoi faire de l'information.
-    expect(refus.res.body.message).toMatch(/Essentiel/);
+    expect(refus.res.body.message).toMatch(/Espace Pro/);
 
     const abonne = await createUser({ role: "partenaire" });
-    await abonner(abonne, "individuel_plus");
+    await abonner(abonne, "business");
     expect((await passer(abonne, "incotermsMultiples", APRES)).suivant).toBe(true);
   });
 });
@@ -261,13 +262,13 @@ describe("Verdict des outils lu avant le clic", () => {
 
   it("la route renvoie le plan et les verdicts, sans identifiant de propriétaire", async () => {
     const p = await createUser({ role: "partenaire" });
-    await donnerPalier(p, "individuel_plus");
+    await donnerPalier(p, "business");
     const { req, res } = mockReqRes({ user: p });
     await getMesOutils(req, res);
     expect(res.statusCode).toBe(200);
-    expect(res.body.plan).toBe("individuel_plus");
+    expect(res.body.plan).toBe("business");
     expect(res.body.outils.promotions).toEqual({ ouvert: true, raison: "plan" });
-    expect(res.body.outils.journalVehicule).toEqual({ ouvert: false, raison: "plan_insuffisant", planRequis: "business" });
+    expect(res.body.outils.journalVehicule).toEqual({ ouvert: true, raison: "plan" });
     expect(res.body.outils.importFlotte.ouvert).toBe(true);
     expect(JSON.stringify(res.body)).not.toMatch(/proprietaireId/);
     expect(res.body.statut).toBe("plan");

@@ -23,6 +23,8 @@ const FALLBACK_PRICING = {
     // pas. Il doit rester le miroir exact de server/config/defaultPricingConfig.js.
     standard: { vente: 0.02, location: 0.10, chauffeur: 0.10, import_export: 0.03, leasing: 0.05, activite: 0.10, piece: 0.05, piece_import: 0.05 },
     premium:  { vente: 0.02, location: 0.10, chauffeur: 0.10, import_export: 0.03, leasing: 0.05, activite: 0.10, piece: 0.05, piece_import: 0.05 },
+    gratuit:  { vente: 0.03, location: 0.15, chauffeur: 0.15, import_export: 0.03, leasing: 0.07, activite: 0.15, piece: 0.07, piece_import: 0.07 },
+    gratuitDepuis: "2027-07-01T00:00:00Z",
   },
   foundingPartner: {
     durationMonths: 12,
@@ -146,46 +148,29 @@ export default function Plans() {
       ],
       cta: t("plans.currentPlan"), ctaDisabled: true, popular: false,
     },
-    {
-      id: "individuel_plus", planTier: "individuel_plus", name: LIBELLE_PLAN.individuel_plus,
-      price: prixGrille("individuel_plus"), period: t("plans.perMonth"),
-      badge: null, color: "#1e3a6e", icon: "⚡",
-      desc: t("plans.desc.individuel"),
-      features: [
-        { ok: true,  text: t("plans.f.allOf", { plan: LIBELLE_PLAN.free }) },
-        { ok: true,  text: texteSecteurs("individuel_plus") },
-        { ok: true,  text: texteQuota("individuel_plus") },
-        ...outils("individuel_plus"),
-        { ok: true,  text: t("plans.f.boosts", { n: PLAN_INCLUDED_BOOSTS.individuel_plus }) },
-        { ok: true,  text: t("plans.f.topRank") },
-        { ok: true,  text: t("plans.f.perfStats") },
-        { ok: true,  text: t("plans.f.shortLink", { lien: "vit-auto.com/p/<nom>" }) },
-        { ok: true,  text: t("plans.f.support", { n: PLAN_SUPPORT_SLA_HOURS.individuel_plus }) },
-        { ok: true,  text: t(PLACES_VITRINE_PAR_PLAN.individuel_plus > 1 ? "plans.f.seats" : "plans.f.seat", { n: PLACES_VITRINE_PAR_PLAN.individuel_plus }) },
-        { ok: false, text: t("plans.f.noStatsExport") },
-        { ok: false, text: t("plans.f.multiUser") },
-        { ok: false, text: t("plans.f.apiAccess") },
-      ],
-      cta: t("plans.choosePlan", { plan: LIBELLE_PLAN.individuel_plus }), ctaDisabled: false, popular: false,
-    },
+    // Formules du 2026-12-11 : l'Espace Pro (`business`) comprend TOUS les
+    // outils métier ; le Premium (`exportateur`) ajoute API, export des
+    // statistiques, rapport mensuel et support 4 h. L'ancien Essentiel n'est
+    // plus vendu.
     {
       id: "business", planTier: "business", name: LIBELLE_PLAN.business,
       price: prixGrille("business"), period: t("plans.perMonth"),
       badge: t("plans.badge.recommended"), color: "#f59e0b", icon: "🏆",
       desc: t("plans.desc.business"),
       features: [
-        { ok: true,  text: t("plans.f.allOf", { plan: LIBELLE_PLAN.individuel_plus }) },
+        { ok: true,  text: t("plans.f.allOf", { plan: LIBELLE_PLAN.free }) },
         { ok: true,  text: texteSecteurs("business") },
         { ok: true,  text: texteQuota("business") },
         ...outils("business"),
         { ok: true,  text: t("plans.f.boosts", { n: PLAN_INCLUDED_BOOSTS.business }) },
-        { ok: true,  text: t("plans.f.topRankPlus") },
-        { ok: true,  text: t("plans.f.statsExport") },
-        { ok: true,  text: t("plans.f.supportPrio", { n: PLAN_SUPPORT_SLA_HOURS.business }) },
+        { ok: true,  text: t("plans.f.topRank") },
+        { ok: true,  text: t("plans.f.perfStats") },
+        { ok: true,  text: t("plans.f.shortLink", { lien: "vit-auto.com/p/<nom>" }) },
         { ok: true,  text: t("plans.f.userSeats", { n: PLAN_SEATS.business }) },
-        { ok: true,  text: t("plans.f.monthlyReport") },
-        { ok: false, text: t("plans.f.apiAccess") },
+        { ok: true,  text: t("plans.f.support", { n: PLAN_SUPPORT_SLA_HOURS.business }) },
         { ok: true,  text: t(PLACES_VITRINE_PAR_PLAN.business > 1 ? "plans.f.seats" : "plans.f.seat", { n: PLACES_VITRINE_PAR_PLAN.business }) },
+        { ok: false, text: t("plans.f.noStatsExport") },
+        { ok: false, text: t("plans.f.apiAccess") },
       ],
       cta: t("plans.choosePlan", { plan: LIBELLE_PLAN.business }), ctaDisabled: false, popular: true,
     },
@@ -200,6 +185,9 @@ export default function Plans() {
         { ok: true,  text: texteQuota("exportateur") },
         ...outils("exportateur"),
         { ok: true,  text: t("plans.f.boosts", { n: PLAN_INCLUDED_BOOSTS.exportateur }) },
+        { ok: true,  text: t("plans.f.topRankPlus") },
+        { ok: true,  text: t("plans.f.statsExport") },
+        { ok: true,  text: t("plans.f.monthlyReport") },
         { ok: true,  text: t("plans.f.apiSync") },
         { ok: true,  text: t("plans.f.userSeatsPlain", { n: PLAN_SEATS.exportateur }) },
         { ok: true,  text: t(PLACES_VITRINE_PAR_PLAN.exportateur > 1 ? "plans.f.seats" : "plans.f.seat", { n: PLACES_VITRINE_PAR_PLAN.exportateur }) },
@@ -248,18 +236,21 @@ export default function Plans() {
 
   const std  = pricing.commissions?.standard  || FALLBACK_PRICING.commissions.standard;
   const fp   = pricing.foundingPartner        || FALLBACK_PRICING.foundingPartner;
+  // Grille de l'Espace Gratuit (2026-12-11), en vigueur à sa date d'effet.
+  const grat = { ...FALLBACK_PRICING.commissions.gratuit, ...(pricing.commissions?.gratuit || {}) };
+  const gratDepuis = new Date(pricing.commissions?.gratuitDepuis || FALLBACK_PRICING.commissions.gratuitDepuis).toLocaleDateString("fr-FR", { timeZone: "UTC" });
   const sf   = pricing.serviceFee             || FALLBACK_PRICING.serviceFee;
   // Minimum et plafond des frais de service : grille du pays, dans sa devise (lot 5b-1).
   const grilleFrais = grille?.fraisService?.min != null ? grille : grilleDuPays(pricing.grillesPays, "MA");
 
   const COMMISSIONS = [
-    { label: t("plans.comm.rental"),  color: "#1e3a6e", standard: std.location,      founder: fp.entreprise?.location },
-    { label: t("plans.comm.sale"),    color: "#10b981", standard: std.vente,         founder: fp.entreprise?.vente },
-    { label: t("plans.comm.driver"),  color: "#f59e0b", standard: std.chauffeur,     founder: fp.entreprise?.chauffeur },
-    { label: t("plans.comm.ie"),      color: "#0ea5e9", standard: std.import_export, founder: fp.entreprise?.import_export },
-    { label: t("plans.comm.leisure"), color: "#ec4899", standard: std.activite ?? FALLBACK_PRICING.commissions.standard.activite, founder: fp.entreprise?.activite ?? FALLBACK_PRICING.foundingPartner.entreprise.activite },
-    { label: t("plans.comm.parts"),   color: "#64748b", standard: std.piece ?? FALLBACK_PRICING.commissions.standard.piece, founder: fp.entreprise?.piece ?? FALLBACK_PRICING.foundingPartner.entreprise.piece },
-    { label: t("plans.comm.leasing"), color: "#33508f", standard: std.leasing,       founder: null },
+    { label: t("plans.comm.rental"),  color: "#1e3a6e", standard: std.location,      founder: fp.entreprise?.location, gratuit: grat.location },
+    { label: t("plans.comm.sale"),    color: "#10b981", standard: std.vente,         founder: fp.entreprise?.vente, gratuit: grat.vente },
+    { label: t("plans.comm.driver"),  color: "#f59e0b", standard: std.chauffeur,     founder: fp.entreprise?.chauffeur, gratuit: grat.chauffeur },
+    { label: t("plans.comm.ie"),      color: "#0ea5e9", standard: std.import_export, founder: fp.entreprise?.import_export, gratuit: grat.import_export },
+    { label: t("plans.comm.leisure"), color: "#ec4899", standard: std.activite ?? FALLBACK_PRICING.commissions.standard.activite, founder: fp.entreprise?.activite ?? FALLBACK_PRICING.foundingPartner.entreprise.activite, gratuit: grat.activite },
+    { label: t("plans.comm.parts"),   color: "#64748b", standard: std.piece ?? FALLBACK_PRICING.commissions.standard.piece, founder: fp.entreprise?.piece ?? FALLBACK_PRICING.foundingPartner.entreprise.piece, gratuit: grat.piece },
+    { label: t("plans.comm.leasing"), color: "#33508f", standard: std.leasing,       founder: null, gratuit: grat.leasing },
   ];
 
   // Grille unique depuis le 2026-10-27 : la colonne « Fondateur » ne s'affiche
@@ -471,7 +462,7 @@ export default function Plans() {
             <p>{t("plans.comm.sub")}</p>
           </div>
 
-          <div className={styles.commTable} style={{ "--comm-cols": afficherFondateur ? 2 : 1 }}>
+          <div className={styles.commTable} style={{ "--comm-cols": afficherFondateur ? 3 : 2 }}>
             {/* Header */}
             <div className={styles.commRow + " " + styles.commHead}>
               <div className={styles.commCell}>{t("plans.comm.service")}</div>
@@ -482,6 +473,7 @@ export default function Plans() {
                   un avantage inexistant. */}
               {afficherFondateur && <div className={`${styles.commCell} ${styles.commCellActive}`}>{t("plans.comm.founder")}</div>}
               <div className={styles.commCell}>{t(afficherFondateur ? "plans.comm.standard" : "plans.comm.single")}</div>
+              <div className={styles.commCell}>{t("plans.comm.gratuit", { date: gratDepuis })}</div>
             </div>
             {/* Rows */}
             {COMMISSIONS.map((row) => (
@@ -499,6 +491,9 @@ export default function Plans() {
                 <div className={styles.commCell}>
                   <span className={styles.commRate}>{pct(row.standard)}</span>
                 </div>
+                <div className={styles.commCell}>
+                  <span className={styles.commRate} style={{ color: "#b45309" }}>{row.gratuit != null ? pct(row.gratuit) : "—"}</span>
+                </div>
               </div>
             ))}
             {/* Frais de service client : SUSPENDUS depuis le 2026-10-30
@@ -508,7 +503,7 @@ export default function Plans() {
               <div className={styles.commCell}>
                 <span style={{ color: "#1e3a6e", fontWeight: 700 }}>{t("plans.comm.clientFee")}</span>
               </div>
-              <div className={`${styles.commCell} ${styles.commCellActive}`} style={{ gridColumn: `span ${afficherFondateur ? 2 : 1}`, fontSize: "0.82rem", color: "#64748b" }}>
+              <div className={`${styles.commCell} ${styles.commCellActive}`} style={{ gridColumn: `span ${afficherFondateur ? 3 : 2}`, fontSize: "0.82rem", color: "#64748b" }}>
                 {t("plans.comm.feeFormula", { min: formatLiteral(grilleFrais?.fraisService?.min ?? 0, grilleFrais?.devise || "MAD"), pct: sf.percent * 100, max: formatLiteral(grilleFrais?.fraisService?.max ?? 0, grilleFrais?.devise || "MAD") })}
               </div>
             </div>}

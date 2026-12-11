@@ -5,16 +5,19 @@
 // Sert UNIQUEMENT à annoncer et à composer l'interface. Il n'autorise rien :
 // chaque route serveur revérifie le palier de son côté. Une divergence ici ne
 // peut donc produire qu'un affichage inexact, jamais un accès indu.
+// Formules du 2026-12-11 : Gratuit, Pro (`business`), Premium (`exportateur`).
+// `individuel_plus` (ancien Essentiel) n'est plus vendu ; un ancien abonné est
+// traité comme un abonné Pro.
 export const PLAN_SEATS = {
   free:            1,
-  individuel_plus: 1,
+  individuel_plus: 3,
   business:        3,
   exportateur:     10,
 };
 
 export const PLAN_SUPPORT_SLA_HOURS = {
   free:            72,
-  individuel_plus: 48,
+  individuel_plus: 24,
   business:        24,
   exportateur:     4,
 };
@@ -25,22 +28,21 @@ export const API_RATE_LIMIT_PER_HOUR = 300;
 // affiche le message du serveur tel quel, cette table sert à choisir le bon
 // appel à l'action.
 export const FEATURE_MIN_PLAN = {
-  statistiques:         "individuel_plus",
-  exportStatistiques:   "business",
-  assistancePremium:    "business",
+  statistiques:         "business",
+  exportStatistiques:   "exportateur",
+  assistancePremium:    "exportateur",
   multiUtilisateurs:    "business",
   accesApi:             "exportateur",
-  carrouselReserve:     "exportateur",
-  rapportMensuel:       "business",
-  // Outils par secteur — verrouillés côté serveur par `exigeOutil`, avec la
-  // même immunité de lancement et la même exemption fondateur que les quotas.
-  tarifsSaisonniers:    "individuel_plus",
-  promotions:           "individuel_plus",
+  rapportMensuel:       "exportateur",
+  // Outils par secteur — verrouillés côté serveur par `exigeOutil` ; l'Offre
+  // Partenaire en cours les ouvre comme l'Espace Pro.
+  tarifsSaisonniers:    "business",
+  promotions:           "business",
   journalVehicule:      "business",
   importFlotte:         "free",        // ouvert à tous (2026-12-01)
   showroom:             "business",
   crmLeadsDevis:        "business",
-  lienCourtVitrine:     "individuel_plus",
+  lienCourtVitrine:     "business",
 };
 
 // Places de la vitrine d'accueil réservées à chaque palier, en rotation
@@ -50,7 +52,7 @@ export const FEATURE_MIN_PLAN = {
 // vente, essai, leasing. Les annonces Import/Export n'y transitent jamais.
 export const PLACES_VITRINE_PAR_PLAN = {
   individuel_plus: 1,
-  business:        2,
+  business:        1,
   exportateur:     3,
 };
 
@@ -66,8 +68,8 @@ export const DUREE_ESSAI_JOURS = 30;
 // visibilité, pas une identité.
 export const LIBELLE_PLAN = {
   free:            "Gratuit",
-  individuel_plus: "Essentiel",
-  business:        "Business",
+  individuel_plus: "Pro",
+  business:        "Pro",
   exportateur:     "Premium",
   entreprise:      "Entreprise",
 };
@@ -76,21 +78,21 @@ export const LIBELLE_PLAN = {
 // `null` = sans limite.
 export const PLAN_SECTEURS = {
   free:            1,
-  individuel_plus: 1,
+  individuel_plus: 2,
   business:        2,
   exportateur:     null,
 };
 
 export const PLAN_QUOTA_ANNONCES = {
   free:            5,
-  individuel_plus: 15,
-  business:        60,
+  individuel_plus: 100,
+  business:        100,
   exportateur:     null,
 };
 
-// Jusqu'à cette date, aucun quota ne s'applique (immunité de lancement) ; les
-// Partenaires Fondateurs restent exemptés pendant leurs douze mois au-delà.
-export const FIN_IMMUNITE_QUOTAS = new Date("2027-09-10T00:00:00Z");
+// Immunité de lancement SUPPRIMÉE le 2026-12-11 (exploitant) : le quota du
+// palier s'applique ; l'Offre Partenaire en cours en exempte.
+export const FIN_IMMUNITE_QUOTAS = new Date("2026-12-11T00:00:00Z");
 
 // ── Outils par secteur, par palier ─────────────────────────────────────────
 //
@@ -117,14 +119,15 @@ export const FIN_IMMUNITE_QUOTAS = new Date("2027-09-10T00:00:00Z");
 // reçoivent les avantages transversaux (lien court, sièges, export tableur,
 // demandes en avance, API), qui sont réels et verrouillés.
 export const OUTILS_PAR_SECTEUR = {
+  // 2026-12-11 : TOUS les outils métier sont dans l'Espace Pro (`business`) ;
+  // le Premium ajoute l'API et les avantages transversaux (export des
+  // statistiques, rapport mensuel, support 4 h).
   loueur: {
-    individuel_plus: [
+    business: [
       { key: "outil.seasonalRates", feature: "tarifsSaisonniers" },
       { key: "outil.promotions",    feature: "promotions" },
       { key: "outil.rentalContract", feature: "documentsClient" },
       { key: "outil.clientInvoice",  feature: "factureClient" },
-    ],
-    business: [
       { key: "outil.contractClauses", feature: "clausesContrat" },
       { key: "outil.fleetMgmt",       feature: "journalVehicule" },
       { key: "outil.conditionReport", feature: "etatDesLieux" },
@@ -136,27 +139,23 @@ export const OUTILS_PAR_SECTEUR = {
     ],
   },
   vendeur: {
-    individuel_plus: [
+    business: [
       { key: "outil.promotions", feature: "promotions" },
       { key: "outil.salesDocuments", feature: "documentsClient" },
       { key: "outil.clientInvoice",  feature: "factureClient" },
-    ],
-    business: [
       { key: "outil.crmSales",    feature: "crmLeadsDevis" },
       { key: "outil.showroom",    feature: "showroom" },
-      { key: "outil.salesReport", feature: "rapportMensuel" },
       { key: "outil.accountingExport", feature: "exportComptable" },
     ],
     exportateur: [
+      { key: "outil.salesReport", feature: "rapportMensuel" },
       { key: "outil.stockApi", feature: "accesApi" },
     ],
   },
   exportateur: {
-    individuel_plus: [
+    business: [
       { key: "outil.incoterms", feature: "incotermsMultiples" },
       { key: "outil.importDocuments", feature: "documentsClient" },
-    ],
-    business: [
       { key: "outil.crmExport",    feature: "crmLeadsDevis" },
     ],
     exportateur: [
@@ -164,15 +163,11 @@ export const OUTILS_PAR_SECTEUR = {
     ],
   },
   chauffeur: {
-    // Le planning et les indisponibilités restent GRATUITS : ils existaient
-    // déjà pour tous, et les vendre en Essentiel revenait à facturer l'air.
-    // Ce palier n'avait donc RIEN à vendre jusqu'au 2026-09-26.
-    individuel_plus: [
+    // Le planning et les indisponibilités restent GRATUITS.
+    business: [
       { key: "outil.driverZones", feature: "zonesTarifairesChauffeur" },
       { key: "outil.clientInvoice", feature: "factureClient" },
       { key: "outil.missionOrder",  feature: "documentsClient" },
-    ],
-    business: [
       { key: "outil.driverLongTerm", feature: "miseADisposition" },
       { key: "outil.driverCompany",  feature: "multiUtilisateurs" },
       { key: "outil.accountingExport", feature: "exportComptable" },
@@ -180,34 +175,27 @@ export const OUTILS_PAR_SECTEUR = {
     exportateur: [],
   },
   pieces: {
-    individuel_plus: [
+    business: [
       { key: "outil.stockAlert", feature: "alerteStockBas" },
       { key: "outil.partsDocuments", feature: "documentsClient" },
       { key: "outil.clientInvoice",  feature: "factureClient" },
-    ],
-    business: [
       { key: "outil.shippingZones", feature: "fraisPortParZone" },
       { key: "outil.accountingExport", feature: "exportComptable" },
     ],
     exportateur: [],
   },
   loisirs: {
-    // Créneaux, capacité et report météo restent GRATUITS — ils sont dans le
-    // modèle Activity et fonctionnent pour tout le monde.
-    // Facture client (2026-11-30) : premier outil du palier Essentiel.
-    individuel_plus: [
+    // Créneaux, capacité et report météo restent GRATUITS.
+    business: [
       { key: "outil.clientInvoice", feature: "factureClient" },
       { key: "outil.waiver",        feature: "documentsClient" },
-    ],
-    business: [
       { key: "outil.groupRates",        feature: "tarifsGroupe" },
       { key: "outil.sessionReschedule", feature: "reportSeance" },
       { key: "outil.instructorTeam", feature: "multiUtilisateurs" },
       { key: "outil.accountingExport", feature: "exportComptable" },
-    ],
-    exportateur: [
       { key: "outil.qrTicket", feature: "billetQrCode" },
     ],
+    exportateur: [],
   },
 };
 

@@ -2379,7 +2379,7 @@ export default function VendorDashboard() {
   // Trouvé par les tests de rendu (probe/screens.member).
   const isIndividualSeller = user?.sellerType === "particulier" && !user?.isFounder;
 
-  const PLAN_LABELS = { individuel_plus: "Individuel Plus", business: "Business", exportateur: "Exportateur" };
+  const PLAN_LABELS = { individuel_plus: "Pro", business: "Pro", exportateur: "Premium" }; // formules du 2026-12-11
   const isPro   = subscription?.plan && subscription.plan !== "free" && subscription?.planDetails?.isActive;
   const estFondateur = outils.statut === "fondateur";
   const planName = isPro ? (PLAN_LABELS[subscription.plan] || subscription.plan) : null;

@@ -1,3 +1,4 @@
+import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import logger from "../utils/logger.js";
 import PricingConfig from "../models/PricingConfig.js";
 import ExchangeRate from "../models/ExchangeRate.js";
@@ -27,6 +28,14 @@ export const getPricingConfig = async (_req, res) => {
   try {
     const config = await PricingConfig.findOne({ key: "global" }).lean();
     if (!config) return res.status(404).json({ message: "Configuration non initialisée." });
+    // Grille gratuit (2026-12-11) : absente d'un document plus ancien, on
+    // affiche les valeurs par défaut — celles que pricingEngine applique.
+    const d = DEFAULT_PRICING_CONFIG.commissions;
+    config.commissions = {
+      ...config.commissions,
+      gratuit: { ...d.gratuit, ...(config.commissions?.gratuit || {}) },
+      gratuitDepuis: config.commissions?.gratuitDepuis ?? d.gratuitDepuis,
+    };
     res.json({ config });
   } catch (err) {
     logger.error("getPricingConfig:", err);

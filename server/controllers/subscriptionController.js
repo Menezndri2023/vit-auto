@@ -1,6 +1,7 @@
 import logger from "../utils/logger.js";
 import Subscription from "../models/Subscription.js";
-import { planRank, includedBoosts, INCLUDED_BOOST_TIER, INCLUDED_BOOST_MARK } from "../constants/subscriptionPlans.js";
+import { includedBoosts, INCLUDED_BOOST_TIER, INCLUDED_BOOST_MARK } from "../constants/subscriptionPlans.js";
+import { rangDeClassement } from "../services/fondateur.js";
 import { PAYMENTS_ENABLED, PAYMENTS_DISABLED_MESSAGE } from "../config/featureFlags.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import Notification from "../models/Notification.js";
@@ -31,7 +32,10 @@ import { isMalformedObjectId } from "../utils/objectId.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { deviseDesPrix } from "../utils/prixAnnonce.js";
 
-const PLAN_TIERS  = ["individuel_plus", "business", "exportateur"];
+// Formules en vente (2026-12-11) : Pro (`business`) et Premium (`exportateur`).
+// `individuel_plus` (ancien Essentiel) n'est plus vendu ni offert à l'essai ;
+// un abonnement existant reste reconnu (rang du Pro) jusqu'à son terme.
+const PLAN_TIERS  = ["business", "exportateur"];
 
 // Pays du partenaire (exploitant, 2026-12-03) : abonnements et mises en avant
 // y sont commandés au prix FIXE de la grille de ce pays, dans sa devise —
@@ -79,7 +83,7 @@ export const getMySubscription = async (req, res) => {
     // reste avant de cliquer, et l'avantage qu'il paie reste invisible.
     res.json({
       subscription: sub,
-      includedBoosts: { ...quotaBoosts(sub), tier: INCLUDED_BOOST_TIER },
+      includedBoosts: { ...(await quotaBoosts(sub)), tier: INCLUDED_BOOST_TIER },
       pricing: { plans: pricing, boosts: boostPricing },
     });
   } catch (err) {
@@ -184,9 +188,12 @@ export const activatePlan = async (req, res) => {
 // retenant que les boosts marqués comme offerts : un boost acheté à l'unité ne
 // doit jamais entamer le quota, sinon le partenaire paierait deux fois.
 
-function quotaBoosts(sub) {
-  if (!planActif(sub)) return { total: 0, utilises: 0, restants: 0 };
-  const total = includedBoosts(sub.plan);
+// Fondateur en cours = Espace Pro offert : ses mises en avant incluses aussi
+// (planEffectif, Offre Partenaire du 2026-12-11).
+async function quotaBoosts(sub) {
+  const plan = sub?.vendor ? await planEffectif(sub.vendor) : (planActif(sub) ? sub.plan : "free");
+  const total = includedBoosts(plan);
+  if (!total) return { total: 0, utilises: 0, restants: 0 };
   const debutMois = new Date();
   debutMois.setDate(1);
   debutMois.setHours(0, 0, 0, 0);
@@ -235,7 +242,7 @@ export const purchaseBoost = async (req, res) => {
     // elle prend effet immédiatement. C'est tout l'intérêt de l'abonnement pour
     // le partenaire — il voit ses annonces remonter le jour même, sans geste
     // supplémentaire ni démarche auprès du support.
-    const quota = quotaBoosts(sub);
+    const quota = await quotaBoosts(sub);
     const incluse = quota.restants > 0 && tier === INCLUDED_BOOST_TIER;
 
     if (incluse) {
@@ -536,10 +543,9 @@ export const getPendingSubscriptionRequests = async (_req, res) => {
 // payé.
 async function syncOwnerPlanOnVehicles(vendorId, plan, endDate) {
   try {
-    await Vehicle.updateMany(
-      { owner: vendorId },
-      { $set: { ownerPlanRank: planRank(plan), ownerPlanUntil: endDate || null } }
-    );
+    // Un fondateur en cours garde au moins le rang Pro (Offre Partenaire).
+    const rang = await rangDeClassement(vendorId, plan, endDate);
+    await Vehicle.updateMany({ owner: vendorId }, { $set: rang });
   } catch (err) {
     logger.error("syncOwnerPlanOnVehicles:", err.message);
   }

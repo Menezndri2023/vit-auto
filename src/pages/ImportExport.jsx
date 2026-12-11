@@ -407,7 +407,7 @@ const ImportExport = () => {
     return v == null ? t("ie.onQuote") : formatLiteral(v, grilleImport.devise);
   };
   const PALIERS_EXPORT = [
-    { plan: "individuel_plus", nom: LIBELLE_PLAN.individuel_plus, prix: grille?.abonnements?.individuel_plus ?? null, couleur: "#1e3a6e" },
+    // Formules du 2026-12-11 : Pro et Premium (l'ancien Essentiel n'est plus vendu).
     { plan: "business",        nom: LIBELLE_PLAN.business,        prix: grille?.abonnements?.business ?? null,        couleur: "#f59e0b" },
     { plan: "exportateur",     nom: LIBELLE_PLAN.exportateur,     prix: grille?.abonnements?.exportateur ?? null,     couleur: "#0ea5e9" },
     // Entreprise reste à devis manuel (pas de self-service, voir

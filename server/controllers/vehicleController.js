@@ -14,7 +14,7 @@ import Notification from "../models/Notification.js";
 import Booking from "../models/Booking.js";
 import PartnerVerification from "../models/PartnerVerification.js";
 import Subscription from "../models/Subscription.js";
-import { planRank } from "../constants/subscriptionPlans.js";
+import { rangDeClassement } from "../services/fondateur.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import MediaCredit from "../models/MediaCredit.js";
 import { refusDePublication } from "../utils/publishingGate.js";
@@ -258,12 +258,15 @@ export const createVehicle = async (req, res) => {
       && abonnement?.planDetails?.endDate
       && new Date(abonnement.planDetails.endDate) > new Date();
 
+    // Fondateur en cours = au moins le rang Pro (Offre Partenaire, 2026-12-11).
+    const rang = await rangDeClassement(req.user._id, planActif ? abonnement.plan : "free", planActif ? abonnement.planDetails.endDate : null);
+
     const vehicle = await Vehicle.create({
       ...whitelisted,
       // Champs serveur — jamais depuis req.body
       owner:              req.user._id,
-      ownerPlanRank:      planActif ? planRank(abonnement.plan) : 0,
-      ownerPlanUntil:     planActif ? abonnement.planDetails.endDate : null,
+      ownerPlanRank:      rang.ownerPlanRank,
+      ownerPlanUntil:     rang.ownerPlanUntil,
       business:           business?._id || null,
       country:            business?.country || req.user.country || null,
       status:             validation.status,

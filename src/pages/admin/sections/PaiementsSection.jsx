@@ -60,9 +60,8 @@ export default function PaiementsSection({
           </div>
           <select value={essaiPalier} onChange={(e) => setEssaiPalier(e.target.value)}
             style={{ padding: "9px 12px", border: "1px solid #cbd5e1", borderRadius: 8, fontSize: ".88rem" }}>
-            <option value="individuel_plus">Individuel Plus</option>
-            <option value="business">Business</option>
-            <option value="exportateur">Exportateur</option>
+            <option value="business">Pro</option>
+            <option value="exportateur">Premium</option>
           </select>
           <button disabled={!essaiVendeur} onClick={accorderEssai}
             style={{ background: essaiVendeur ? "#16a34a" : "#cbd5e1", color: "#fff", border: "none", borderRadius: 8, padding: "10px 20px", cursor: essaiVendeur ? "pointer" : "not-allowed", fontWeight: 700, fontSize: ".85rem" }}>

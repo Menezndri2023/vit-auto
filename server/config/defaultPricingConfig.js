@@ -37,11 +37,19 @@ export const DEFAULT_PRICING_CONFIG = {
   // pas 2 % + 3 % ni 3 %. `piece_import` est conservé comme clé, au taux des
   // pièces (5 %). Une seule clé par transaction. `leasing` hors grille : 5 %.
   //
-  // `premium` est VOLONTAIREMENT identique à `standard` : l'abonnement ne
-  // change rien aux commissions (voir subscription.test.js).
+  // `premium` (abonnés) est identique à `standard` (grille des fondateurs et
+  // des abonnés, 2026-12-11) ; seule la grille `gratuit` est plus haute.
   commissions: {
     standard: { vente: 0.02, location: 0.10, chauffeur: 0.10, import_export: 0.03, leasing: 0.05, activite: 0.10, piece: 0.05, piece_import: 0.05 },
     premium:  { vente: 0.02, location: 0.10, chauffeur: 0.10, import_export: 0.03, leasing: 0.05, activite: 0.10, piece: 0.05, piece_import: 0.05 },
+    // Grille GRATUIT (exploitant, 2026-12-11) : partenaire sans Offre
+    // Partenaire en cours ni abonnement actif. Plus haute, pour inciter à
+    // l'offre ou à l'Espace Pro. En vigueur le 01/07/2027 (lendemain de la fin
+    // de l'offre) ; avant cette date, tout le monde paie `standard`. Les
+    // transactions conclues gardent leur taux (commissionFigee). Export
+    // (import_export) inchangé à 3 % : aucun taux gratuit décidé.
+    gratuit:  { vente: 0.03, location: 0.15, chauffeur: 0.15, import_export: 0.03, leasing: 0.07, activite: 0.15, piece: 0.07, piece_import: 0.07 },
+    gratuitDepuis: "2027-07-01T00:00:00Z",
   },
   // Grille FONDATEUR — depuis le 2026-10-27, IDENTIQUE au standard : la
   // nouvelle grille est égale ou inférieure à l'ancienne grille fondateur sur

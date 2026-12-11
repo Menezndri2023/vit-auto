@@ -32,9 +32,10 @@ describe("Secteurs d'activité et page Tarifs — rendu", () => {
     verifier("Tarifs");
 
     // Les paliers ne portent plus un nom de métier ni de type d'entité.
-    expect(container.textContent).toMatch(/Essentiel/);
+    // Formules du 2026-12-11 : Gratuit, Pro, Premium — plus d'Essentiel.
+    expect(container.textContent).toMatch(/Pro/);
     expect(container.textContent).toMatch(/Premium/);
-    expect(container.textContent).not.toMatch(/Individuel Plus/);
+    expect(container.textContent).not.toMatch(/Individuel Plus|Essentiel/);
     expect(container.textContent).not.toMatch(/pour les particuliers/i);
     // Depuis la grille du 2026-09-09, aucun ABONNEMENT ne réduit la
     // commission ; depuis le 2026-10-27, l'Offre Partenaire Fondateur non plus.
@@ -48,11 +49,12 @@ describe("Secteurs d'activité et page Tarifs — rendu", () => {
     // anglaise à une adresse déclarée française. La langue vient maintenant
     // de l'URL (i18n/langueUrl.js) : la page se rend en français, et
     // l'assertion doit dire ce qu'elle voulait dire.
-    expect(container.textContent).toMatch(/jamais une remise sur la commission/i);
-    // Grille unique depuis le 2026-10-27 : fondateurs compris, plus de taux
-    // préférentiel — la colonne « Fondateur » ne s'affiche que si un taux
-    // fondateur diffère du standard.
-    expect(container.textContent).toMatch(/identique pour tous les partenaires et tous les plans/i);
+    // 2026-12-11 : grille standard pour fondateurs et abonnés, grille Gratuit
+    // plus élevée à partir du 01/07/2027 — annoncée, avec sa date.
+    expect(container.textContent).toMatch(/Espace Gratuit paie une commission plus élevée/i);
+    expect(container.textContent, "colonne Gratuit du tableau").toMatch(/Espace Gratuit \(dès le 01\/07\/2027\)/);
+    expect(container.textContent).toMatch(/Espace Gratuit a sa propre grille, plus élevée, à partir du 01\/07\/2027/);
+    expect(container.textContent).not.toMatch(/identique pour tous les partenaires et tous les plans|jamais une remise sur la commission/i);
     expect(container.textContent).toMatch(/ne se cumulent jamais/i);
     expect(container.textContent).not.toMatch(/Taux préférentiel/i);
     expect(container.textContent).toMatch(/Pièces détachées/);
@@ -60,7 +62,7 @@ describe("Secteurs d'activité et page Tarifs — rendu", () => {
     // Le report météo (Activity.weatherDependent) existe pour TOUS depuis
     // toujours : il était vendu en Business jusqu'au 2026-09-26. Il doit
     // désormais figurer dans le palier GRATUIT — et nulle part ailleurs.
-    const gratuit = container.textContent.split("Essentiel")[0];
+    const gratuit = container.textContent.split("Tout du plan Gratuit")[0];
     expect(gratuit).toMatch(/Report automatique des sorties dépendant de la météo/);
     expect(container.textContent).not.toMatch(/Fermeture automatique selon la météo/);
     expect(container.textContent).not.toMatch(/Import de flotte/);
@@ -70,7 +72,7 @@ describe("Secteurs d'activité et page Tarifs — rendu", () => {
     expect(container.textContent).not.toMatch(/Badge « Pro »/);
     // Les statistiques d'analyse (vues, conversion, prix face à la médiane)
     // SONT verrouillées par getPartnerInsights : gratuit ne les a pas.
-    const gratuit2 = container.textContent.split("Essentiel")[0];
+    const gratuit2 = container.textContent.split("Tout du plan Gratuit")[0];
     expect(gratuit2).toMatch(/✗Statistiques de performance|Statistiques de performance/);
 
     // Changer d'onglet change les outils du métier, pas les prix ni les paliers.
@@ -100,7 +102,7 @@ describe("Secteurs d'activité et page Tarifs — rendu", () => {
     renderPage(<PartnerSectors />, { route: "/vendor/dashboard" });
     expect(await screen.findByText(/3 annonces actives/)).toBeTruthy();
     verifier("Secteurs partenaire");
-    expect(screen.getByText(/Plan/).textContent).toMatch(/Business/);
+    expect(screen.getByText(/Plan/).textContent).toMatch(/Pro/);
     expect(screen.getByText(/Demande en attente : Vente/)).toBeTruthy();
     // Le secteur déjà demandé n'est pas reproposé ; les autres le sont.
     const options = [...screen.getByRole("combobox").querySelectorAll("option")].map((o) => o.value);

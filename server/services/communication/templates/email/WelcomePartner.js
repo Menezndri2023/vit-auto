@@ -40,10 +40,11 @@ export function welcomePartnerTemplate({ firstName, companyName, partnerType, da
     ${stepTimeline(steps)}
 
     ${infoBox(`
-      <strong>Programme Founding Partner.</strong><br>
-      Inscription et publication gratuites, outils pro offerts pendant 12 mois après signature de votre accord.
-      Commissions (grille unique, uniquement sur une opération conclue) : location, chauffeur et loisirs 10 %,
+      <strong>Offre Partenaire (Programme Founding Partner).</strong><br>
+      Inscription et publication gratuites, Espace Pro offert pendant 12 mois après signature de votre accord.
+      Commissions (grille des fondateurs et des abonnés, uniquement sur une opération conclue) : location, chauffeur et loisirs 10 %,
       vente de véhicules 2 % (importés ou exportés compris), pièces détachées 5 %, logistique 0 %.
+      L'Espace Gratuit paie une grille plus élevée à partir du 01/07/2027.
     `, "info")}
 
     ${btn("Suivre mon dossier", dashboardUrl || BRAND.baseUrl + "/partner-onboarding", "primary")}

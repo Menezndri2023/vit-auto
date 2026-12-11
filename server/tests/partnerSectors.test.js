@@ -119,11 +119,11 @@ describe("Quota d'annonces par secteur et par plan", () => {
     expect(await annoncesActives(p._id, "inconnu")).toBe(0);
   });
 
-  it("n'applique aucun quota avant la fin de l'immunité de lancement", async () => {
+  it("immunité de lancement supprimée le 2026-12-11 : aucun quota avant cette date, quota du plan aujourd'hui", async () => {
     const p = await partenaire({ partnerActivity: "loueur" });
     for (let i = 0; i < PLAN_QUOTA_ANNONCES.free + 2; i++) await createVehicleDoc({ owner: p._id, type: "location", status: "approved" });
-    expect(await refusDeQuota(p, "loueur", new Date())).toBeNull();
     expect(await refusDeQuota(p, "loueur", new Date(FIN_IMMUNITE_QUOTAS.getTime() - 1000))).toBeNull();
+    expect((await refusDeQuota(p, "loueur", new Date()))?.code).toBe("QUOTA_ANNONCES");
   });
 
   it("après l'immunité, bloque un compte gratuit au quota du plan, et seulement dans ce secteur", async () => {
@@ -304,8 +304,8 @@ describe("Demande d'ajout de secteur", () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.plan).toBe("free");
     expect(res.body.maxSecteurs).toBe(PLAN_SECTEURS.free);
-    expect(res.body.immuniteJusquau).toBeTruthy();
-    expect(res.body.secteurs).toEqual([{ secteur: "loueur", label: "Location", actives: 1, quota: null }]);
+    expect(res.body.immuniteJusquau).toBeNull(); // immunité terminée (2026-12-11)
+    expect(res.body.secteurs).toEqual([{ secteur: "loueur", label: "Location", actives: 1, quota: PLAN_QUOTA_ANNONCES.free }]);
     expect(res.body.secteursDisponibles.map((s) => s.id)).not.toContain("loueur");
   });
 });

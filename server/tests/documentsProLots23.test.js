@@ -48,8 +48,8 @@ async function location(plan, extra = {}) {
 const edl = (km, carburant) => ({ photos: [], kilometrage: km, carburant, notes: "Rayure pare-choc arrière", faitLe: new Date(), parQui: null });
 
 describe("État des lieux relié au contrat", () => {
-  it("exige le relevé de départ et le palier Business ; reprend contrat, kilométrage, carburant ; le retour compare", async () => {
-    const ess = await location("individuel_plus", { etatDesLieux: { depart: edl(42000, 100) } });
+  it("exige le relevé de départ et l'Espace Pro ; reprend contrat, kilométrage, carburant ; le retour compare", async () => {
+    const ess = await location(null, { etatDesLieux: { depart: edl(42000, 100) } });
     const refus = await emettre({ type: "etat_des_lieux", source: { kind: "booking", id: ess.b._id }, user: ess.p, corps: { phase: "depart" } });
     expect(refus.statut).toBe(403);
     expect(refus.feature).toBe("etatDesLieux");
@@ -87,7 +87,7 @@ describe("État des lieux relié au contrat", () => {
 });
 
 describe("Contrat téléversé par le partenaire (Business)", () => {
-  it("PDF vérifié ; Essentiel refusé ; en Business, annexé derrière les conditions particulières", async () => {
+  it("PDF vérifié ; Gratuit refusé ; en Pro, annexé derrière les conditions particulières", async () => {
     expect((await verifierModelePDF(Buffer.from("pas un pdf, juste du texte assez long pour passer la taille minimale ............................................................."))).ok).toBe(false);
     const modele = await PdfLib.create();
     modele.addPage(); modele.addPage();
@@ -95,7 +95,7 @@ describe("Contrat téléversé par le partenaire (Business)", () => {
     expect(await verifierModelePDF(modeleBuffer)).toEqual({ ok: true, pages: 2 });
 
     const televerserModele = async () => ({ url: "https://ik.imagekit.io/test/vit-auto/booking-docs/contrats/c.pdf", pages: 2 });
-    const ess = await location("individuel_plus");
+    const ess = await location(null);
     expect((await majProfil(ess.p, { contratModele: "data:application/pdf;base64,JVBERi0=" }, { televerserModele })).statut).toBe(403);
 
     const { p, b } = await location("business");
@@ -282,7 +282,7 @@ describe("Avoirs et export comptable", () => {
     expect(csv.text).toMatch(new RegExp(`${f.numero};`));
     expect(csv.text).toMatch(/Avoir;AV-\d{4}-0001;.*;-300;/);
 
-    const ess = await partenaire("individuel_plus");
+    const ess = await partenaire(null);
     expect((await exportComptable(ess)).statut).toBe(403);
   });
 });
@@ -296,7 +296,9 @@ describe("Ce que l'écran reçoit", () => {
     expect(types).not.toContain("avoir");
     expect(types).not.toContain("devis");
     const edlPossible = r.possibles.find((x) => x.type === "etat_des_lieux");
-    expect(edlPossible.ouvert).toBe(false);
+    // Ancien Essentiel = Pro depuis le 2026-12-11 : l'outil est ouvert, c'est
+    // le relevé de départ manquant qui empêche l'émission.
+    expect(edlPossible.ouvert).toBe(true);
     expect(edlPossible.raison).toMatch(/état des lieux de départ/);
     expect((await documentsDeSource("booking", b._id, client)).possibles).toEqual([]);
 

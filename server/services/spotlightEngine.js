@@ -45,6 +45,7 @@ import PartnerShowroom from "../models/PartnerShowroom.js";
 import { PLAN_RANK } from "../constants/subscriptionPlans.js";
 import { ACTIVITY_TYPE_LABELS } from "../constants/activityTypes.js";
 import { planActifDe } from "./planAccess.js";
+import { idsFondateursActifs } from "./fondateur.js";
 import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
 import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
 import SiteContent from "../models/SiteContent.js";
@@ -56,10 +57,10 @@ import { deviseDesPrix } from "../utils/prixAnnonce.js";
 // Le nombre progresse avec la formule : c'est la contrepartie visible de
 // l'écart de prix, et la première chose qu'un partenaire vérifie après avoir
 // payé.
+// Formules du 2026-12-11 : Premium 3 places, Pro 1 (Offre Partenaire comprise).
 export const PLACES_PAR_PLAN = {
   exportateur:     3,
-  business:        2,
-  individuel_plus: 1,
+  business:        1,
 };
 
 const PALIERS = Object.keys(PLACES_PAR_PLAN).sort((a, b) => PLAN_RANK[b] - PLAN_RANK[a]);
@@ -428,6 +429,11 @@ async function rangsParProprietaire() {
   const rangs = new Map();
   for (const s of abonnements) {
     if (planActifDe(s)) rangs.set(String(s.vendor), PLAN_RANK[s.plan] ?? 0);
+  }
+  // Offre Partenaire (2026-12-11) : un fondateur en cours a l'Espace Pro,
+  // donc le rang Pro, sauf abonnement supérieur.
+  for (const id of await idsFondateursActifs()) {
+    if ((rangs.get(id) ?? 0) < PLAN_RANK.business) rangs.set(id, PLAN_RANK.business);
   }
   return rangs;
 }

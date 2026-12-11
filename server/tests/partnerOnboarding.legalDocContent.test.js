@@ -106,10 +106,13 @@ describe("generateLOI / generateAgreement — grille de commissions", () => {
     expect(agreement).not.toMatch(/\d\.\d{5,}%/); // jamais « 7.000000000000001% »
   });
 
-  it("la LOI annonce la même grille", async () => {
+  it("la LOI annonce la grille de l'Espace Pro et signale la grille gratuit", async () => {
     const user = await createUser({ role: "partenaire" });
     const loi = await generateLOI(docFondateur("VA-FP-2026-GRILLE2"), user, date);
-    expect(loi).toContain("same grid as every VIT AUTO partner");
+    expect(loi).toContain("the Pro space (founders and subscribers) grid");
+    expect(loi).toContain("higher grid from 01/07/2027");
+    expect(loi).toContain("Free Pro Space");
+    expect(loi).not.toMatch(/Premium Subscription|permanent top|mandatory/);
     expect(loi).toMatch(/vehicle sales, imported or exported included, 2%.*spare parts 5%.*import-export transactions 3% \(never added\).*logistics 0%/);
     expect(loi).not.toMatch(/then standard rate/);
   });
@@ -143,6 +146,9 @@ describe("lettre d'intention et accord en français", () => {
     expect(a).toMatch(/Chauffeur professionnel\s+10%/);
     expect(a).toMatch(/Activités et loisirs\s+10%/);
     expect(a).toContain("Les taux ne se cumulent jamais");
+    expect(a).toContain("Espace Pro (formule Pro) OFFERT");
+    expect(a).toContain("la grille de l'Espace Gratuit");
+    expect(a).not.toMatch(/Abonnement Premium|placement prioritaire permanent|exigée de tout partenaire/);
     expect(a).toContain("Type de partenaire : Agence de location"); // l'activité, pas le défaut « concessionnaire »
     expect(a).toContain("régi par le droit du Royaume du Maroc");
     expect(a).not.toMatch(/\b(ARTICLE \d+ — PURPOSE|hereinafter|Partner type)\b/);
@@ -153,7 +159,9 @@ describe("lettre d'intention et accord en français", () => {
     const user = await createUser({ role: "partenaire" });
     const fr = await generateLOI(docMaroc("VA-FP-2026-FR2"), user, date, { langue: "fr" });
     expect(fr).toContain("LETTRE D'INTENTION");
-    expect(fr).toContain("la même pour tous les partenaires VIT AUTO");
+    expect(fr).toContain("celle de l'Espace Pro (fondateurs et abonnés)");
+    expect(fr).toContain("Espace Pro offert");
+    expect(fr).not.toMatch(/Abonnement Premium|en tête permanent|obligatoire/);
     expect(fr).toContain("dans tout le Maroc");
     expect(fr).not.toMatch(/20\+/);
     const en = await generateLOI(docMaroc("VA-FP-2026-EN2"), user, date);

@@ -123,12 +123,25 @@ const grillePaysSchema = new mongoose.Schema({
   fraisEstimationImport: { min: montantGrille, max: montantGrille },
 }, { _id: false });
 
+// Grille GRATUIT (exploitant, 2026-12-11) : partenaires sans Offre Partenaire
+// en cours ni abonnement actif, à partir de `gratuitDepuis` (01/07/2027).
+// Valeurs par défaut (pas de `required`) : un document existant sans cette
+// grille reste valide, et pricingEngine retombe sur DEFAULT_PRICING_CONFIG.
+const tauxGratuit = (v) => ({ type: Number, default: v, min: 0, max: 1 });
+const rateGratuit = {
+  vente: tauxGratuit(0.03), location: tauxGratuit(0.15), chauffeur: tauxGratuit(0.15),
+  import_export: tauxGratuit(0.03), leasing: tauxGratuit(0.07), activite: tauxGratuit(0.15),
+  piece: tauxGratuit(0.07), piece_import: tauxGratuit(0.07),
+};
+
 const pricingConfigSchema = new mongoose.Schema({
   key: { type: String, default: "global", unique: true },
 
   commissions: {
     standard: rateByType,
     premium:  rateByType,
+    gratuit:  rateGratuit,
+    gratuitDepuis: { type: Date, default: () => new Date("2027-07-01T00:00:00Z") },
   },
 
   foundingPartner: {

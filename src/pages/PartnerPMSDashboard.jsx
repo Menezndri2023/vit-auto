@@ -1535,8 +1535,8 @@ function OnboardingSection({ token }) {
           <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:"1rem" }}>
             {[
               { label: "Abonnement", val: "GRATUIT", sub: "12 mois" },
-              { label: "Commission Location", val: `${data?.commissions?.location || 10}%`, sub: "grille unique" },
-              { label: "Commission Vente", val: `${data?.commissions?.vente || 2}%`, sub: "grille unique" },
+              { label: "Commission Location", val: `${data?.commissions?.location || 10}%`, sub: "grille standard" },
+              { label: "Commission Vente", val: `${data?.commissions?.vente || 2}%`, sub: "grille standard" },
               { label: "Badge", val: "Fondateur", sub: "Exclusif" },
             ].map((item, i) => (
               <div key={i} style={{ textAlign:"center" }}>
@@ -1557,8 +1557,8 @@ function OnboardingSection({ token }) {
           <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:"1rem" }}>
             {[
               { label: "Abonnement", val: "12 mois", sub: "GRATUIT" },
-              { label: "Location", val: "10%", sub: "grille unique" },
-              { label: "Vente", val: "2%", sub: "grille unique" },
+              { label: "Location", val: "10%", sub: "grille standard" },
+              { label: "Vente", val: "2%", sub: "grille standard" },
               { label: "Badge", val: <Crown size={26} aria-hidden="true" />, sub: "Founding Partner" },
             ].map((item, i) => (
               <div key={i} style={{ textAlign:"center" }}>

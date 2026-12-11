@@ -55,7 +55,7 @@ const EPS = 0.005;
 const MAX_DECLARATIONS_EN_ATTENTE = 5;
 const MAX_PIECE_OCTETS = 8 * 1024 * 1024;
 const MOIS = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-const LIBELLES_PLAN = { individuel_plus: "Individuel Plus", business: "Business", exportateur: "Exportateur" };
+const LIBELLES_PLAN = { individuel_plus: "Essentiel", business: "Pro", exportateur: "Premium" };
 const LIBELLES_BOOST = { "24h": "24 heures", "7d": "7 jours", "30d": "30 jours", international: "internationale" };
 
 const estId = (v) => v != null && mongoose.Types.ObjectId.isValid(String(v));
