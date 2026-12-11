@@ -45,7 +45,7 @@ describe("Chauffeur — supplément par zone", () => {
   it("ajoute le supplément UNE fois, jamais multiplié par la durée", async () => {
     // C'est le déplacement qui coûte, pas le temps passé sur place.
     const { driver } = await avecZones([{ nom: "Aéroport", supplement: 50 }]);
-    const res = await reserver(driver, { date: "2027-03-01T09:00:00.000Z", heures: 4, zone: "Aéroport" });
+    const res = await reserver(driver, { date: "2027-03-01T09:00:00.000Z", heures: 4, zone: "Aéroport", destination: "Hôtel Atlas" });
     expect(res.statusCode).toBe(201);
     // 100 × 4 heures + 50 de supplément, et non 50 × 4.
     expect(res.body.booking.montantBase).toBe(450);
@@ -73,7 +73,7 @@ describe("Chauffeur — supplément par zone", () => {
 
   it("la casse du nom de zone n'a pas d'importance", async () => {
     const { driver } = await avecZones([{ nom: "Aéroport", supplement: 50 }]);
-    const res = await reserver(driver, { date: "2027-03-04T09:00:00.000Z", heures: 1, zone: "aéroport" });
+    const res = await reserver(driver, { date: "2027-03-04T09:00:00.000Z", heures: 1, zone: "aéroport", destination: "Hôtel Atlas" });
     expect(res.body.booking.chauffeur.supplementZone).toBe(50);
   });
 

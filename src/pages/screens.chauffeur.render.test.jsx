@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest, surveillerErreurs, MOTIFS_DE_PLANTAGE } from "../test/renderPage";
 
 import DriverBooking from "./DriverBooking";
@@ -52,5 +52,30 @@ describe("Pages chauffeur — visiteur et client non vérifié", () => {
     await screen.findByText(/Connexion requise|Isaac/);
     verifier("DriverEmployment visiteur");
     expect(container.textContent).not.toMatch(/Une erreur s'est produite/);
+  });
+
+  // Lot D (test réel du 2026-12-11) : le client avait découvert +2 000 DH de
+  // supplément « Aéroport » au total, sans l'avoir vu en choisissant la zone.
+  it("zones : supplément visible avant le choix, transfert suggéré pour l'aéroport, destination obligatoire, détail du prix", async () => {
+    const client = utilisateurTest("client", { kycStatus: "VERIFIE" });
+    connecter(client);
+    const avecZones = { ...chauffeur, zonesTarifaires: [{ nom: "Aéroport de Casablanca", supplement: 200 }],
+      forfaitTransfert: { actif: true, libelle: "Aéroport ↔ centre", prix: 30, dureeHeures: 2 } };
+    simulerApi({ user: client, routes: { "/api/drivers": [avecZones] } });
+    const { container } = renderPage(<DriverBooking />, { route: `/driver-booking/${chauffeur._id}`, path: "/driver-booking/:id" });
+    await screen.findByText(/Isaac/);
+    // Le transfert est proposé en tête ; on choisit la demi-journée.
+    fireEvent.click(screen.getByRole("button", { name: /^Demi-journée/ }));
+    const zone = screen.getByRole("radio", { name: /Aéroport de Casablanca · \+/ });
+    expect(screen.getByRole("radio", { name: /Zone habituelle.*sans supplément/ })).toBeTruthy();
+    expect(screen.getByLabelText(/Destination \(facultatif\)/)).toBeTruthy();
+    fireEvent.click(zone);
+    expect(screen.getByLabelText(/Destination \(obligatoire\)/)).toBeTruthy();
+    expect(container.textContent).toMatch(/ce chauffeur propose un transfert à prix fixe/);
+    expect(container.querySelector("[data-detail-prix]").textContent).toMatch(/Supplément zone « Aéroport de Casablanca »/);
+    verifier("DriverBooking zones");
+    fireEvent.click(screen.getByRole("button", { name: "Choisir le transfert" }));
+    expect(screen.getByLabelText(/Destination \(obligatoire\)/)).toBeTruthy();   // transfert : toujours obligatoire
+    expect(container.textContent).not.toMatch(/ce chauffeur propose un transfert à prix fixe/);
   });
 });

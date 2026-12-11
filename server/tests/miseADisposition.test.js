@@ -175,7 +175,7 @@ describe("Mise à disposition — à la réservation", () => {
     const { driver } = await chauffeurSousContrat();
     await Driver.updateOne({ _id: driver._id }, { $set: { zonesTarifaires: [{ nom: "Aéroport", supplement: 50 }] } });
     const frais = await Driver.findById(driver._id);
-    const { res } = await reserver(frais, { date: "2027-03-01T09:00:00.000Z", unite: "mois", quantite: 6, zone: "Aéroport" });
+    const { res } = await reserver(frais, { date: "2027-03-01T09:00:00.000Z", unite: "mois", quantite: 6, zone: "Aéroport", destination: "Hôtel Atlas" });
     expect(res.statusCode).toBe(201);
     // 1 000 − 10 % = 900 × 6 = 5 400, + 50 une seule fois.
     expect(res.body.booking.montantBase).toBe(5450);

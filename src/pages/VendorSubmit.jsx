@@ -1,4 +1,6 @@
 import Ico from "../components/Icone/Ico";
+import ChoixDansListe from "../components/ChoixDansListe/ChoixDansListe";
+import { villesDuPays, zonesProposees } from "../constants/villes";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -1268,9 +1270,11 @@ const VendorSubmit = () => {
                 {errors.zone && <span className={styles.err}>{errors.zone}</span>}
               </div>
               <div className={styles.field}>
-                <label>Ville principale</label>
-                <input name="ville" value={driver.ville} onChange={handleDrvChange}
-                  placeholder="Ex : Casablanca" />
+                <label htmlFor="drv-ville">Ville principale</label>
+                {/* Choisie dans une liste (lot D, 2026-12-11) : même orthographe que la recherche du client. */}
+                <ChoixDansListe id="drv-ville" ariaLabel="Ville principale" value={driver.ville}
+                  options={villesDuPays(user?.country)} vide="Choisir la ville" placeholderAutre="Ex : Mirleft"
+                  onChange={(v) => setDriver((p) => ({ ...p, ville: v }))} />
               </div>
 
               <div className={`${styles.field} ${styles.colSpan2}`}>
@@ -1470,7 +1474,7 @@ const VendorSubmit = () => {
                 )}
               </div>
               <h3 className={styles.cardTitle} style={{ fontSize: ".95rem", marginTop: 18 }}>
-                <MapPin size={16} aria-hidden="true" /> Zones tarifaires <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus à partir d'Essentiel)</small>
+                <MapPin size={16} aria-hidden="true" /> Zones tarifaires <small style={{ fontWeight: 400, color: "#6d7a95" }}>(Espace Pro)</small>
               </h3>
               <span className={styles.hint}>
                 Sans zone, un transfert aéroport est facturé comme une course intra-ville.
@@ -1479,8 +1483,10 @@ const VendorSubmit = () => {
               {zonesTarif.map((z, i) => (
                 <div key={i} className={styles.ligneRepetable} style={{ marginTop: 8 }}>
                   <div className={styles.field}>
-                    <label>Nom de la zone</label>
-                    <input value={z.nom} onChange={(e) => setZoneTarifField(i, "nom", e.target.value)} placeholder="Ex : Aéroport" maxLength={60} />
+                    <label htmlFor={`zone-nom-${i}`}>Zone</label>
+                    <ChoixDansListe id={`zone-nom-${i}`} ariaLabel="Zone" value={z.nom}
+                      options={zonesProposees(driver.ville, user?.country)} vide="Choisir la zone" placeholderAutre="Ex : Gare Casa-Voyageurs"
+                      onChange={(v) => setZoneTarifField(i, "nom", v)} />
                   </div>
                   <div className={styles.field}>
                     <label>Supplément ({priceCurrency})</label>

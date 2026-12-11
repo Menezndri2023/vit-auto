@@ -1,4 +1,6 @@
 import Ico from "../components/Icone/Ico";
+import ChoixDansListe from "../components/ChoixDansListe/ChoixDansListe";
+import { villesDuPays, zonesProposees } from "../constants/villes";
 import DemarragePartenaire from "../components/DemarragePartenaire/DemarragePartenaire";
 import MissionsChauffeur from "../components/MissionsChauffeur/MissionsChauffeur";
 import BandeauValidation from "../components/BandeauValidation/BandeauValidation";
@@ -5587,9 +5589,11 @@ export default function VendorDashboard() {
               </p>
               {driverEditForm.zonesTarifaires.map((z, i) => (
                 <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6, alignItems: "center" }}>
-                  <input value={z.nom} placeholder="Aéroport" maxLength={60}
-                    onChange={(e) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, nom: e.target.value } : x) }))}
-                    style={{ ...MI, marginTop: 0, flex: 2 }} />
+                  <div style={{ flex: 2, minWidth: 160 }}>
+                    <ChoixDansListe ariaLabel="Zone" value={z.nom} options={zonesProposees(driverEditForm.ville, user?.country)} vide="Choisir la zone"
+                      onChange={(v) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, nom: v } : x) }))}
+                      style={{ ...MI, marginTop: 0, width: "100%" }} />
+                  </div>
                   <input type="number" inputMode="decimal" min="0" step="any" value={z.supplement ?? ""}
                     placeholder={symboleDe(driverEditForm.deviseSaisie)} aria-label={`Supplément de la zone (${symboleDe(driverEditForm.deviseSaisie)})`}
                     onChange={(e) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, supplement: e.target.value } : x) }))}
@@ -5676,8 +5680,9 @@ export default function VendorDashboard() {
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Ville</label>
-                <input type="text" value={driverEditForm.ville} onChange={(e) => setDriverEditForm((p) => ({ ...p, ville: e.target.value }))}
+                <label style={{ fontSize: ".78rem", color: "#64748b" }} htmlFor="drv-edit-ville">Ville</label>
+                <ChoixDansListe id="drv-edit-ville" ariaLabel="Ville" value={driverEditForm.ville} options={villesDuPays(user?.country)}
+                  vide="Choisir la ville" onChange={(v) => setDriverEditForm((p) => ({ ...p, ville: v }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
             </div>

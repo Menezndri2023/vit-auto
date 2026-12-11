@@ -231,6 +231,24 @@ async function semer(uri) {
   await ExchangeRate.insertMany(CURRENCIES, { ordered: false }).catch(() => {});
   await CountryConfig.insertMany(COUNTRIES, { ordered: false }).catch(() => {});
 
+  // Tarifs des chauffeurs et activités semés déjà dans la devise du pays,
+  // comme en production (migration « tarifs-chauffeurs-activites-devise-pays »
+  // appliquée le 2026-12-03). Sans cela, la migration tourne après l'écoute du
+  // serveur et une garde qui lit l'annonce avant la conversion compare un
+  // tarif USD à une réservation en MAD (course constatée le 2026-12-11).
+  {
+    const { default: Driver } = await import("../models/Driver.js");
+    const { default: Activity } = await import("../models/Activity.js");
+    const { conversionTarifsVersDevise } = await import("../utils/prixTarifs.js");
+    const { deviseDuPays } = await import("../utils/montantLocal.js");
+    for (const [Modele, sorte] of [[Driver, "chauffeur"], [Activity, "activite"]]) {
+      for (const d of await Modele.find({ prixDevise: { $in: [null, ""] } }).lean()) {
+        const set = await conversionTarifsVersDevise(d, sorte, await deviseDuPays(d.country || null));
+        if (set) await Modele.updateOne({ _id: d._id }, { $set: set });
+      }
+    }
+  }
+
   // Comptes semés : consentements déjà donnés (sinon la fenêtre de
   // consentement, dossier CNDP, bloquerait le balayage navigateur).
   {

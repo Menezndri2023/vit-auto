@@ -119,7 +119,7 @@ describe("Chauffeur : au moins un prix, transfert à prix fixe", () => {
     const date = new Date(Date.now() + 9 * 864e5).toISOString();
     const clientInfo = { firstName: "A", lastName: "B", email: "a@example.test", passportNumber: "P1" };
     let r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(avec._id), clientInfo,
-      chauffeur: { date, unite: "transfert", quantite: 2, zone: "Essaouira", lieuDepartPosition: { lat: 31.6, lng: -8.03 } } } });
+      chauffeur: { date, unite: "transfert", quantite: 2, zone: "Essaouira", destination: "Essaouira, port", lieuDepartPosition: { lat: 31.6, lng: -8.03 } } } });
     expect(r.statusCode).toBe(201);
     expect(r.body.booking.montantBase).toBe(25 * 2 + 40);
     expect(r.body.booking.chauffeur).toMatchObject({ unite: "transfert", quantite: 2, heures: 3, zone: "Essaouira", supplementZone: 40 });
@@ -135,9 +135,15 @@ describe("Chauffeur : au moins un prix, transfert à prix fixe", () => {
     expect(r.body.booking.chauffeur.notes).toBe("Vol AT 205, 2 valises. Appelez-moi au [coordonnées masquées]");
 
     r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(avec._id), clientInfo,
-      chauffeur: { date: new Date(Date.now() + 12 * 864e5).toISOString(), unite: "transfert", quantite: 3 } } });
+      chauffeur: { date: new Date(Date.now() + 12 * 864e5).toISOString(), unite: "transfert", quantite: 3, destination: "Médina" } } });
     expect(r.statusCode).toBe(400);
     expect(r.body.code).toBe("TRANSFERT_QUANTITE");
+
+    // Lot D (2026-12-11) : transfert ou zone aéroport sans destination refusés.
+    r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(avec._id), clientInfo,
+      chauffeur: { date: new Date(Date.now() + 20 * 864e5).toISOString(), unite: "transfert", quantite: 1 } } });
+    expect(r.statusCode).toBe(400);
+    expect(r.body.code).toBe("DESTINATION_REQUISE");
 
     const sans = await createDriverDoc();
     r = await appel(createBooking, { user: client, body: { type: "chauffeur", driverId: String(sans._id), clientInfo,
@@ -206,6 +212,11 @@ describe("Chauffeur : parcours unique client ↔ chauffeur ↔ carte (2026-12-10
     await expect(majPosition({ id: b._id, user: client, lat: 31.6, lng: -8 })).rejects.toThrow();   // le client ne publie pas de position
     const maj = await majPosition({ id: b._id, user: owner, lat: 31.6, lng: -8.0 });
     expect(maj.ok).toBe(true);
+    // Lot D : trace du partage (qui, quand), jamais la position.
+    const trace = (await Booking.findById(b._id).lean()).auditTrail.filter((e) => e.action.startsWith("gps_"));
+    expect(trace).toHaveLength(1);
+    expect(trace[0]).toMatchObject({ action: "gps_partage_demarre", actorType: "PARTNER" });
+    expect(JSON.stringify(trace)).not.toMatch(/31\.6|lat/);
     s = await lireSuivi({ id: b._id, user: client });
     expect(s.etapes.find((e) => e.courante).cle).toBe("en_route");
     expect(s.position).toMatchObject({ lat: 31.6, lng: -8 });
@@ -244,9 +255,20 @@ describe("Chauffeur : parcours unique client ↔ chauffeur ↔ carte (2026-12-10
     expect((await Booking.findById(b._id).lean()).status).toBe("in_progress");
     r = await appel(markDriverArrived, { user: client, params: { id } });   // second appui : sans effet
     expect(r.statusCode).toBe(200);
+    // Lot D (test réel du 2026-12-11) : pas de clôture avant l'heure prévue.
+    r = await appel(completeMission, { user: client, params: { id } });
+    expect(r.statusCode).toBe(409);
+    expect(r.body.code).toBe("TROP_TOT");
+    expect((await Booking.findById(b._id).lean()).status).toBe("in_progress");
+
+    await Booking.updateOne({ _id: b._id }, { $set: { "chauffeur.date": new Date(Date.now() - 60e3) } });
     r = await appel(completeMission, { user: client, params: { id } });
     expect(r.statusCode).toBe(200);
-    expect((await Booking.findById(b._id).lean()).status).toBe("completed");
+    const fini = await Booking.findById(b._id).lean();
+    expect(fini.status).toBe("completed");
+    // Arrivée et clôture tracées, au nom du client.
+    const actions = fini.auditTrail.filter((e) => e.actorType === "CLIENT").map((e) => e.action);
+    expect(actions).toEqual(expect.arrayContaining(["status_in_progress", "status_completed"]));
   });
 
   it("rappel avant mission : client et chauffeur prévenus une seule fois, dans les 3 h", async () => {

@@ -70,3 +70,14 @@ export const NOTIFS_CLIENT_CHAUFFEUR = {
   in_progress:    { titre: "🧑‍✈️ Mission en cours",            msg: (ref) => `Votre chauffeur a démarré la mission ${ref}. Bon trajet !` },
   client_arrived: { titre: "📍 Destination atteinte",          msg: (ref) => `Le chauffeur a signalé la fin du trajet (${ref}).` },
 };
+
+// Zone « aéroport » (lot D, 2026-12-11) : la destination devient obligatoire
+// et le transfert à prix fixe est suggéré au client.
+export function estZoneAeroport(nom) {
+  return /a[ée]roport|airport|مطار/i.test(String(nom || ""));
+}
+
+// Destination exigée pour un transfert ou une zone aéroport.
+export function destinationRequise(unite, zone) {
+  return unite === "transfert" || estZoneAeroport(zone);
+}

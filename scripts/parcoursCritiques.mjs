@@ -268,12 +268,18 @@ async function chauffeur(browser) {
   r = await client(`/api/bookings/${booking._id}/driver-arrived`, { method: "PATCH" });
   if (r.status !== 200) throw new Error(`driver-arrived : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
   ok("client : « mon chauffeur est arrivé » → mission en cours");
+  // Lot D (test réel du 2026-12-11) : le client ne peut pas clore une mission
+  // avant son heure prévue (ici dans 5 jours) ; l'administration, exemptée,
+  // clôt « le jour venu ».
   r = await client(`/api/bookings/${booking._id}/complete-mission`, { method: "PATCH" });
-  if (r.status !== 200) throw new Error(`complete-mission : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  if (r.status !== 409 || r.data.code !== "TROP_TOT") throw new Error(`clôture client 5 jours d'avance acceptée : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  ok("client : clôture avant l'heure de la mission refusée (TROP_TOT)");
+  r = await admin(`/api/bookings/${booking._id}/admin-force-complete`, { method: "PATCH", body: { note: "Parcours local : mission terminée (jour simulé)" } });
+  if (r.status !== 200) throw new Error(`admin-force-complete : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
   const fini = (await client(`/api/bookings/${booking._id}/detail`)).data.booking;
   if (fini?.status !== "completed") throw new Error(`statut final ${fini?.status}`);
   if (!(fini.commissionAmount > 0)) throw new Error("commission non calculée");
-  ok(`client : arrivée confirmée, mission clôturée → completed, commission ${fini.commissionAmount} ${fini.devise || "USD"} (${Math.round(fini.commissionRate * 100)} %)`);
+  ok(`arrivée confirmée par le client, mission clôturée → completed, commission ${fini.commissionAmount} ${fini.devise || "USD"} (${Math.round(fini.commissionRate * 100)} %)`);
 
   // 3. Embauche CDD depuis la page employeur.
   await pc.goto(`${BASE}/driver-employment/${chauffeurDoc._id}`, { waitUntil: "domcontentloaded", timeout: 60000 });

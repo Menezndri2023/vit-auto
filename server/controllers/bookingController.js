@@ -1,4 +1,4 @@
-import { tropTot, NOTIFS_CLIENT_CHAUFFEUR } from "../constants/parcoursChauffeur.js";
+import { tropTot, NOTIFS_CLIENT_CHAUFFEUR, destinationRequise } from "../constants/parcoursChauffeur.js";
 import logger from "../utils/logger.js";
 import { especesUniquement, MESSAGE_ESPECES } from "../constants/paiement.js";
 import mongoose from "mongoose";
@@ -943,6 +943,11 @@ export const createBooking = async (req, res) => {
         chauffeur.lieuDepart = texte(chauffeur.lieuDepart, 200);
         chauffeur.destination = texte(chauffeur.destination, 200);
         chauffeur.notes = texte(chauffeur.notes, 500);
+        // Lot D : un transfert ou une course vers l'aéroport sans destination
+        // ne peut pas être chiffré ni préparé par le chauffeur.
+        if (destinationRequise(unite, chauffeur.zone) && !chauffeur.destination) {
+          return res.status(400).json({ code: "DESTINATION_REQUISE", message: "Indiquez la destination : elle est obligatoire pour un transfert ou une course vers l'aéroport." });
+        }
       }
       ownerId = driver.owner;
 
@@ -4073,12 +4078,24 @@ export const completeMission = async (req, res) => {
     if (!["in_progress", "driver_arrived"].includes(booking.status)) {
       return res.status(409).json({ message: "La mission n'a pas encore commencé : confirmez d'abord l'arrivée du chauffeur." });
     }
+    // Lot D (test réel du 2026-12-11) : pas de clôture avant l'heure prévue de
+    // la mission — la mission de test avait été close par le client avant même
+    // l'heure de prise en charge. Ce chemin est réservé au client ;
+    // l'administration clôt par sa propre route.
+    const debutPrevu = booking.chauffeur?.date ? new Date(booking.chauffeur.date) : null;
+    if (debutPrevu && Date.now() < debutPrevu.getTime()) {
+      const quand = debutPrevu.toLocaleString("fr-FR", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" });
+      return res.status(409).json({ code: "TROP_TOT", disponibleA: debutPrevu,
+        message: `La mission est prévue le ${quand} : vous pourrez la clore une fois qu'elle aura eu lieu.` });
+    }
 
     booking.status = "completed";
     booking.isPaid = true;
     booking.paidAt = booking.paidAt || new Date();
     await booking.save();
     emitBookingUpdate(booking);
+    // Trace d'audit : la clôture par le client n'en laissait aucune.
+    await Booking.findByIdAndUpdate(booking._id, { $push: { auditTrail: { action: "status_completed", actorType: "CLIENT", actorId: req.user._id, source: req.source || "DASHBOARD" } } }).catch(nonBloquant("bookingController"));
 
     // Compteur affiché au partenaire (carte "Mes chauffeurs") — resté à 0 en
     // permanence jusqu'ici, jamais incrémenté nulle part (bug réel trouvé en audit).

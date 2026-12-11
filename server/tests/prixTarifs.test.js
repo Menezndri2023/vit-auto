@@ -108,7 +108,7 @@ describe("tarifsEnUSD et réservations dans la devise des tarifs (lot 3b-2)", ()
     const client = await createUser({ role: "client", emailVerified: true });
     const { req, res } = mockReqRes({ user: client, body: {
       type: "chauffeur", clientInfo, documents: { identity: { type: "cni", frontImage: IMG } },
-      driverId: driver._id.toString(), chauffeur: { date: "2027-03-01T09:00:00.000Z", heures: 4, zone: "Aéroport" },
+      driverId: driver._id.toString(), chauffeur: { date: "2027-03-01T09:00:00.000Z", heures: 4, zone: "Aéroport", destination: "Hôtel Atlas" },
     } });
     await createBooking(req, res);
     expect(res.statusCode).toBe(201);

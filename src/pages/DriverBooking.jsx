@@ -11,6 +11,7 @@ import dbStyles from "./DriverBooking.module.css";
 import { MESSAGE_ESPECES } from "../constants/paiement";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 import { adresseDePosition, getCurrentPosition, messageErreurPosition, permissionPosition } from "../utils/geo";
+import { destinationRequise, estZoneAeroport } from "../constants/parcoursChauffeur";
 
 const DriverBooking = () => {
   const { id } = useParams();
@@ -142,7 +143,13 @@ const DriverBooking = () => {
   const zones = Array.isArray(driver?.zonesTarifaires) ? driver.zonesTarifaires : [];
   const zoneActive = zones.find((z) => z.nom === zone) || null;
   const supplement = zoneActive ? Number(zoneActive.supplement) || 0 : 0;
-  const total = uniteActive ? uniteActive.tarif * qte + supplement : 0;
+  const prixFormule = uniteActive ? uniteActive.tarif * qte : 0;
+  const total = uniteActive ? prixFormule + supplement : 0;
+  // Lot D (test réel du 2026-12-11) : destination obligatoire pour un
+  // transfert ou une zone aéroport ; transfert à prix fixe suggéré si le client
+  // choisit une zone aéroport à l'heure.
+  const destinationObligatoire = destinationRequise(uniteActive?.key, zoneActive?.nom);
+  const suggererTransfert = !!forfait && uniteActive?.key !== "transfert" && estZoneAeroport(zoneActive?.nom);
   // Multiplier le montant SAISI (pas l'USD reconverti) préserve l'exactitude —
   // même principe que PriceTag (voir son commentaire) appliqué à un total calculé.
   // Avec un supplément (stocké en USD seulement), on repasse par l'USD.
@@ -192,6 +199,10 @@ const DriverBooking = () => {
     }
     if (missionStart < new Date()) {
       error("La date de la mission ne peut pas être dans le passé.");
+      return;
+    }
+    if (destinationObligatoire && !destination.trim()) {
+      error("Indiquez la destination : elle est obligatoire pour un transfert ou une course vers l'aéroport.");
       return;
     }
     if (!Number.isFinite(Number(quantite)) || Number(quantite) <= 0) {
@@ -432,8 +443,9 @@ const DriverBooking = () => {
         <p className={dbStyles.hoursHint}>Avec votre position, le chauffeur vous trouve plus vite et vous le suivez sur la carte pendant son trajet vers vous.</p>
       </div>
       <div className={dbStyles.fieldBlockTight}>
-        <label className={dbStyles.fieldLabel} htmlFor="destination">Destination (facultatif)</label>
+        <label className={dbStyles.fieldLabel} htmlFor="destination">Destination {destinationObligatoire ? "(obligatoire)" : "(facultatif)"}</label>
         <input id="destination" type="text" maxLength={200} placeholder="Ex : Hôtel Atlas, Guéliz" value={destination}
+          required={destinationObligatoire} aria-required={destinationObligatoire}
           onChange={(e) => setDestination(e.target.value)}
           className={dbStyles.textInput} />
       </div>
@@ -445,16 +457,33 @@ const DriverBooking = () => {
       </div>
       {zones.length > 0 && (
         <div className={dbStyles.fieldBlockTight}>
-          <label className={dbStyles.fieldLabel} htmlFor="zone-mission">Zone de la mission</label>
-          <select id="zone-mission" value={zone} onChange={(e) => setZone(e.target.value)} className={dbStyles.textInput}>
-            <option value="">Dans sa zone habituelle ({driver.zone || driver.ville || "sans supplément"})</option>
-            {zones.map((z) => (
-              <option key={z.nom} value={z.nom}>{z.nom}</option>
-            ))}
-          </select>
+          <span className={dbStyles.fieldLabel} id="zone-mission">Zone de la mission</span>
+          {/* Boutons plutôt qu'une liste : chaque zone montre son supplément
+              AVANT le choix (lot D — le test réel avait découvert +2 000 DH au
+              total sans l'avoir vu). */}
+          <div role="radiogroup" aria-labelledby="zone-mission" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {[{ nom: "", supplement: 0 }, ...zones].map((z) => {
+              const actif = zone === z.nom;
+              return (
+                <button key={z.nom || "habituelle"} type="button" role="radio" aria-checked={actif} onClick={() => setZone(z.nom)}
+                  style={{ minHeight: 44, padding: "8px 14px", borderRadius: 10, border: `1.5px solid ${actif ? "#ff4d2d" : "#cbd5e1"}`, background: actif ? "#fff5f3" : "#fff", color: "#0f1b3f", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                  {z.nom
+                    ? <>{z.nom} · +<PriceTag amountUSD={Number(z.supplement) || 0} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /></>
+                    : <>Zone habituelle ({driver.zone || driver.ville || "—"}) · sans supplément</>}
+                </button>
+              );
+            })}
+          </div>
           {zoneActive && (
-            <p className={dbStyles.hoursHint}>
-              Supplément de déplacement : <PriceTag amountUSD={supplement} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /> (une fois par mission).
+            <p className={dbStyles.hoursHint}>Le supplément s'ajoute une fois par mission, quelle que soit la durée.</p>
+          )}
+          {suggererTransfert && (
+            <p className={dbStyles.hoursHint} role="note" style={{ color: "#0f1b3f" }}>
+              Pour l'aéroport, ce chauffeur propose un <strong>transfert à prix fixe</strong> (<PriceTag amountUSD={Number(forfait.prix)} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={driver.priceEntryCurrency} compact /> le trajet).{" "}
+              <button type="button" onClick={() => { setUnite("transfert"); setQuantite(1); setZone(""); }}
+                style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1.5px solid #ff4d2d", background: "#fff5f3", color: "#c2410c", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+                Choisir le transfert
+              </button>
             </p>
           )}
         </div>
@@ -486,6 +515,17 @@ const DriverBooking = () => {
         <li>{missionStart ? missionStart.toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Date et heure à choisir"}</li>
         <li>{lieuDepart.trim() || "Lieu de prise en charge à préciser avec le chauffeur"}{destination.trim() ? ` → ${destination.trim()}` : ""}</li>
       </ul>
+      {/* Détail du prix (lot D) : formule, puis supplément de zone s'il y en a un. */}
+      {uniteActive && (
+        <dl data-detail-prix="chauffeur" style={{ margin: "0 0 10px", fontSize: ".86rem", color: "#334155", display: "grid", gridTemplateColumns: "1fr auto", gap: "4px 12px" }}>
+          <dt>{uniteActive.key === "transfert" ? `Transfert · ${qte === 2 ? "aller-retour" : "aller simple"}` : `${uniteActive.label} × ${qte}`}</dt>
+          <dd style={{ margin: 0, textAlign: "right" }}><PriceTag amountUSD={prixFormule} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} enteredAmount={uniteActive.entered != null ? uniteActive.entered * qte : null} enteredCurrency={driver.priceEntryCurrency} compact /></dd>
+          {zoneActive && (<>
+            <dt>Supplément zone « {zoneActive.nom} »</dt>
+            <dd style={{ margin: 0, textAlign: "right" }}>+<PriceTag amountUSD={supplement} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /></dd>
+          </>)}
+        </dl>
+      )}
       {/* Paiement : espèces uniquement pour une mission chauffeur (voir
           src/constants/paiement.js) — la demande part directement chez le
           partenaire, qui l'accepte ou la refuse. */}

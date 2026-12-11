@@ -149,7 +149,14 @@ export async function majPosition({ id, user, lat, lng, precision = null, arret 
   const b = await charger(id);
   const qui = role(b, user);
   if (qui !== "partenaire" && qui !== "admin") throw new SuiviError(403, "Seul le partenaire de la commande partage la position du livreur.");
+  // Lot D (2026-12-11) : on garde la TRACE du partage (début, fin, qui), jamais
+  // les positions elles-mêmes — elles restent éphémères.
+  const tracer = (action) => {
+    if (!Array.isArray(b.auditTrail)) return;
+    b.auditTrail.push({ action, actorType: qui === "admin" ? "ADMIN" : "PARTNER", actorId: user?._id || null, source: "DASHBOARD" });
+  };
   if (arret) {
+    if (b.suiviLivraison?.partageActif) tracer("gps_partage_arrete");
     b.suiviLivraison = { partageActif: false, position: undefined };
     await b.save();
     return { arrete: true };
@@ -161,6 +168,7 @@ export async function majPosition({ id, user, lat, lng, precision = null, arret 
   if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) throw new SuiviError(400, "Position invalide.");
   const prev = b.suiviLivraison?.position?.majLe;
   if (prev && Date.now() - new Date(prev).getTime() < INTERVALLE_MIN_MS) return { ignoree: true };
+  if (!b.suiviLivraison?.partageActif) tracer("gps_partage_demarre");
   b.suiviLivraison = {
     partageActif: true,
     position: { lat: la, lng: lo, precision: Number.isFinite(Number(precision)) ? Math.round(Number(precision)) : null, majLe: new Date() },
