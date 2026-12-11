@@ -130,7 +130,7 @@ const grillePaysSchema = new mongoose.Schema({
 const tauxGratuit = (v) => ({ type: Number, default: v, min: 0, max: 1 });
 const rateGratuit = {
   vente: tauxGratuit(0.03), location: tauxGratuit(0.15), chauffeur: tauxGratuit(0.15),
-  import_export: tauxGratuit(0.03), leasing: tauxGratuit(0.07), activite: tauxGratuit(0.15),
+  import_export: tauxGratuit(0.05), leasing: tauxGratuit(0.07), activite: tauxGratuit(0.15),
   piece: tauxGratuit(0.07), piece_import: tauxGratuit(0.07),
 };
 

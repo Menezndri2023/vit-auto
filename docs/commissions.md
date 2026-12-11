@@ -114,7 +114,7 @@ la colonne « Fondateur » et la mention « retour au standard ».
 | 2026-09-14 | + pièces 10 % / 7 %, importation 7 % / 5 % |
 | 2026-10-27 | grille unique 10 / 2 / 3 / 10 / 10, pièces 5 % local / 7 % export |
 | **2026-10-30** | **grille officielle** : location 10, vente de véhicules 2 % (import-export compris), pièces 5 % (export compris), chauffeur 10, loisirs 10, logistique 0 ; 3 % import-export réservé aux transactions générales éligibles (aucune aujourd'hui) |
-| **2026-12-11** | la grille officielle devient celle des **fondateurs et abonnés** (Espace Pro) ; grille **Espace Gratuit** (`commissions.gratuit`) : location, chauffeur, loisirs 15, vente 3, pièces et leasing 7, logistique 0, export inchangé 3 — **en vigueur le 01/07/2027** (`commissions.gratuitDepuis`), préavis de 30 jours, opérations déjà créées à leur taux |
+| **2026-12-11** | la grille officielle devient celle des **fondateurs et abonnés** (Espace Pro) ; grille **Espace Gratuit** (`commissions.gratuit`) : location, chauffeur, loisirs 15, vente 3, pièces et leasing 7, logistique 0, import-export général 5 — **en vigueur le 01/07/2027** (`commissions.gratuitDepuis`), préavis de 30 jours, opérations déjà créées à leur taux |
 
 ## Grille versionnée, taux conservé, préavis (décision de l'exploitant, 2026-10-30)
 

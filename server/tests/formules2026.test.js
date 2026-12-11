@@ -87,7 +87,7 @@ describe("Grille de commission GRATUIT (en vigueur le 01/07/2027)", () => {
 
   it("à partir du 01/07/2027 : gratuit 15/15/15/3/7/7 ; abonné et fondateur gardent la grille standard", async () => {
     const g = await createUser({ role: "partenaire" });
-    const attendu = { location: 0.15, chauffeur: 0.15, activite: 0.15, essai: 0.03, piece: 0.07, leasing: 0.07 };
+    const attendu = { location: 0.15, chauffeur: 0.15, activite: 0.15, essai: 0.03, piece: 0.07, leasing: 0.07, import_export: 0.05 };
     for (const [type, taux] of Object.entries(attendu)) {
       expect(await resolveCommissionRate(type, g._id, APRES_GRILLE), type).toBe(taux);
     }

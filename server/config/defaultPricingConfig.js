@@ -46,9 +46,9 @@ export const DEFAULT_PRICING_CONFIG = {
     // Partenaire en cours ni abonnement actif. Plus haute, pour inciter à
     // l'offre ou à l'Espace Pro. En vigueur le 01/07/2027 (lendemain de la fin
     // de l'offre) ; avant cette date, tout le monde paie `standard`. Les
-    // transactions conclues gardent leur taux (commissionFigee). Export
-    // (import_export) inchangé à 3 % : aucun taux gratuit décidé.
-    gratuit:  { vente: 0.03, location: 0.15, chauffeur: 0.15, import_export: 0.03, leasing: 0.07, activite: 0.15, piece: 0.07, piece_import: 0.07 },
+    // transactions conclues gardent leur taux (commissionFigee). Import-export
+    // général : 5 % (exploitant, 2026-12-11).
+    gratuit:  { vente: 0.03, location: 0.15, chauffeur: 0.15, import_export: 0.05, leasing: 0.07, activite: 0.15, piece: 0.07, piece_import: 0.07 },
     gratuitDepuis: "2027-07-01T00:00:00Z",
   },
   // Grille FONDATEUR — depuis le 2026-10-27, IDENTIQUE au standard : la
