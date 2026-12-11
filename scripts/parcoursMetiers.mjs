@@ -221,11 +221,10 @@ async function assurance() {
 
 // ── 4. Publication d'une activité de loisirs ───────────────────────────────
 async function publicationActivite() {
-  // Partenaire semé n°2 : dans la garde, parcoursServices déclare au n°1 les
-  // secteurs Export et Location (il ne couvre alors plus les loisirs →
-  // SECTEUR_REQUIS, voir utils/perimetre.js). Le n°2 n'est modifié par aucun
-  // script et, sans secteur déclaré, peut publier une activité.
-  const partner = await apiAs(PARTNER.replace("partenaire1@", "partenaire2@")), admin = await apiAs(ADMIN_ID, ADMIN_PWD);
+  // Prestataire de loisirs semé pour ce scénario (apiLocale) : dans la garde,
+  // les partenaires n°1/n°2 se voient déclarer d'autres secteurs par
+  // parcoursServices et ne couvrent plus les loisirs (SECTEUR_REQUIS).
+  const partner = await apiAs("partenaire-loisirs@vitauto-fixtures.fr"), admin = await apiAs(ADMIN_ID, ADMIN_PWD);
   // La liste publique est un tableau (activityController.getActivities).
   const liste = async () => { const d = await (await fetch(`${API}/api/activities`)).json(); return Array.isArray(d) ? d : d.activities || []; };
   const modele = (await liste())[0];

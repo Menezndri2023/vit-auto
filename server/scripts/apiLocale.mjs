@@ -98,6 +98,16 @@ async function semer(uri) {
     try { await makeTestPartnerBusiness(p._id, { companyName: nom }); } catch { /* signature différente : sans entité */ }
     partenaires.push(p);
   }
+  // Prestataire de loisirs dédié (2026-12-11) : la garde publie une activité
+  // avec ce compte, qu'aucun autre script ne modifie — les partenaires n°1/n°2
+  // se voient déclarer des secteurs (Location, Export…) par parcoursServices
+  // et ne couvrent alors plus les loisirs (SECTEUR_REQUIS).
+  {
+    const p = await createUser({ role: "partenaire", email: "partenaire-loisirs@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+      password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000109", partnerActivity: "loisirs",
+      firstName: "Agadir Jet", lastName: "SARL", country: "MA", kycStatus: "VERIFIE", isFounder: true });
+    try { await makeTestPartnerBusiness(p._id, { companyName: "Agadir Jet" }); } catch { /* signature différente : sans entité */ }
+  }
 
   // Scénario de l'incident du 2026-10-05 : partenaire « pièces » particulier,
   // Côte d'Ivoire, identité envoyée et EN EXAMEN — sa publication doit être
