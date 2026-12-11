@@ -1,4 +1,5 @@
 import express from "express";
+import { journaliserModeration } from "../middleware/auditLog.js";
 import * as p from "../controllers/partController.js";
 import { authenticate, optionalAuth, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { exigeOutil } from "../services/planAccess.js";
@@ -24,7 +25,7 @@ router.post("/import", authenticate, exigeOutil("importCatalogue"), p.importPart
 
 // ── Admin ─────────────────────────────────────────────────
 router.get("/pending", authenticate, authorizeAdmin, requireAdminScope("catalogue"), p.getPendingParts);
-router.patch("/:id/status", authenticate, authorizeAdmin, requireAdminScope("catalogue"), validateObjectId(), p.updatePartStatus);
+router.patch("/:id/status", authenticate, authorizeAdmin, requireAdminScope("catalogue"), validateObjectId(), journaliserModeration("SparePart"), p.updatePartStatus);
 
 // ── Détail / devis / édition / suppression ────────────────
 router.get("/:id/shipping-quote", validateObjectId(), p.quoteShipping);

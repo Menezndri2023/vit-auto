@@ -1,4 +1,5 @@
 import express from "express";
+import { journaliserModeration } from "../middleware/auditLog.js";
 import * as a from "../controllers/activityController.js";
 import { authenticate, optionalAuth, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
@@ -17,7 +18,7 @@ router.delete("/:id/blackout/:blackoutId", authenticate, validateObjectId(), val
 
 // ── Admin ─────────────────────────────────────────────────
 router.get("/pending", authenticate, authorizeAdmin, requireAdminScope("catalogue"), a.getPendingActivities);
-router.patch("/:id/status", authenticate, authorizeAdmin, requireAdminScope("catalogue"), validateObjectId(), a.updateActivityStatus);
+router.patch("/:id/status", authenticate, authorizeAdmin, requireAdminScope("catalogue"), validateObjectId(), journaliserModeration("Activity"), a.updateActivityStatus);
 router.patch("/:id/transfer", authenticate, authorizeAdmin, requireAdminScope("catalogue"), validateObjectId(), a.transferActivity);
 
 // ── Détail / édition / suppression (routes à ID générique en dernier) ────

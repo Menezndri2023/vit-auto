@@ -1,4 +1,5 @@
 import SanteCommercialeSection from "./SanteCommercialeSection";
+import StatsAvancees from "./StatsAvancees";
 import { useCallback, useEffect, useState } from "react";
 import { EnTeteSection, fmtDate } from "../shared.jsx";
 import css from "./DossiersImportSection.module.css";
@@ -203,6 +204,7 @@ export function DirectionSection({ headers }) {
               </table>
             </div>
           </div>
+          <StatsAvancees headers={headers} qs={qs} />
         </>
       )}
 

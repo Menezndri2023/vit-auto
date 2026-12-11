@@ -94,3 +94,19 @@ export function auditMiddleware(action, resource) {
     next();
   };
 }
+
+// ── Décisions de modération (statistiques Direction, 2026-12-10) ────────────
+// Les fiches chauffeur, annonces, activités et pièces ne gardaient pas la date
+// de la décision de l'administrateur : impossible de mesurer le délai de
+// validation. Posé sur les routes PATCH /:id/status, ce relais journalise la
+// décision (approuvée / refusée) une fois la réponse envoyée avec succès —
+// sans toucher aux contrôleurs, sans jamais bloquer la requête.
+export const journaliserModeration = (resource) => (req, res, next) => {
+  res.on("finish", () => {
+    const statut = req.body?.status;
+    if (res.statusCode < 300 && ["approved", "rejected"].includes(statut)) {
+      logAction(req, "moderation.decision", resource, req.params.id, { after: { status: statut } });
+    }
+  });
+  next();
+};

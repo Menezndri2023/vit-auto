@@ -1,4 +1,5 @@
 import express from "express";
+import { journaliserModeration } from "../middleware/auditLog.js";
 import * as v from "../controllers/vehicleController.js";
 import { createVehicleInspectionReport, getVehicleInspectionReport } from "../controllers/inspectionController.js";
 import { authorizeAdmin, optionalAuth, requireAdminScope } from "../middleware/auth.js";
@@ -48,7 +49,7 @@ router.get("/:id/rental-conditions", vid, optionalAuth, v.getVehicleRentalCondit
 router.get("/:id/image-credits", vid, v.getVehicleImageCredits);                 // auteur/licence des photos de référence (public)
 router.get("/:id/inspection-report",  vid, optionalAuth,  getVehicleInspectionReport);   // rapport d'inspection (public)
 router.post("/:id/inspection-report", vid, authenticate,  createVehicleInspectionReport); // publié/mis à jour par le propriétaire
-router.patch("/:id/status",   vid, authenticate, authorizeAdmin, requireAdminScope("catalogue"), v.updateVehicleStatus); // approuver/rejeter
+router.patch("/:id/status",   vid, authenticate, authorizeAdmin, requireAdminScope("catalogue"), journaliserModeration("Vehicle"), v.updateVehicleStatus); // approuver/rejeter
 router.patch("/:id/publication", vid, authenticate, authorizeAdmin, requireAdminScope("catalogue"), v.bloquerPublication); // bloquer/reprogrammer une publication pré-approuvée
 router.patch("/:id/transfer", vid, authenticate, authorizeAdmin, requireAdminScope("catalogue"), v.transferVehicle); // réassigner compte/entreprise/pays/ville (admin)
 router.patch("/:id/lifecycle",vid, authenticate, v.updateVehicleLifecycle);               // brouillon/vendu/archivé (partenaire)
