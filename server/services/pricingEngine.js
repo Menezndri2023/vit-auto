@@ -74,7 +74,11 @@ export async function resolveCommissionRate(type, ownerId, now = new Date()) {
   // Founding Partner couvre location, essai/vente, export ET chauffeur — le
   // barème commercial arrêté porte les quatre. Le leasing en reste exclu,
   // faute de taux fondateur défini.
-  if (["location", "vente", "import_export", "chauffeur", "activite", "piece", "piece_import"].includes(pricingType)) {
+  // Fondateur en cours sur un métier hors barème fondateur (leasing) : grille
+  // actuelle (standard), jamais la grille gratuit — « fondateurs et abonnés =
+  // grille actuelle » (exploitant, 2026-12-11).
+  let fondateurEnCours = false;
+  {
     const fp = await isFoundingPartnerActive(ownerId);
     if (fp) {
       const durationMs = config.foundingPartner.durationMonths * 30.4375 * 24 * 60 * 60 * 1000;
@@ -91,8 +95,10 @@ export async function resolveCommissionRate(type, ownerId, now = new Date()) {
       // la signature de l'accord (partnerOnboardingController).
       const stillActive = !!lockedAt && (Date.now() - new Date(lockedAt).getTime()) < durationMs;
       if (stillActive) {
+        fondateurEnCours = true;
         const tier = fp.legalEntityType === "particulier" ? "particulier" : "entreprise";
-        const rate = config.foundingPartner[tier]?.[pricingType];
+        const couvert = ["location", "vente", "import_export", "chauffeur", "activite", "piece", "piece_import"].includes(pricingType);
+        const rate = couvert ? config.foundingPartner[tier]?.[pricingType] : null;
         if (rate != null) return rate;
       }
       // Fenêtre expirée : retombe au tarif standard/premium ci-dessous (pas de
@@ -103,12 +109,34 @@ export async function resolveCommissionRate(type, ownerId, now = new Date()) {
   if (await hasPremiumSubscription(ownerId)) {
     return config.commissions.premium[pricingType] ?? config.commissions.standard[pricingType] ?? 0.05;
   }
+  if (fondateurEnCours) return config.commissions.standard[pricingType] ?? 0.05;
   // Ni fondateur en cours ni abonné : grille GRATUIT à partir de sa date
   // d'effet (01/07/2027, exploitant 2026-12-11). Un document de configuration
   // sans cette grille retombe sur les valeurs par défaut.
   const gratuit = grilleGratuit(config, now);
   if (gratuit && gratuit[pricingType] != null) return gratuit[pricingType];
   return config.commissions.standard[pricingType] ?? 0.05;
+}
+
+// Taux de CE partenaire par métier, pour la carte « Ma formule » (lot C,
+// 2026-12-11) : calculés par resolveCommissionRate, donc identiques à ceux
+// facturés. `future` n'apparaît que si la grille gratuit changera ses taux à
+// sa date d'effet (partenaire ni fondateur en cours ni abonné).
+export const METIERS_COMMISSION = ["location", "chauffeur", "activite", "essai", "piece", "leasing", "import_export"];
+
+export async function commissionsDuPartenaire(ownerId, now = new Date()) {
+  const config = await getConfig();
+  const depuis = new Date(config?.commissions?.gratuitDepuis ?? DEFAULT_PRICING_CONFIG.commissions.gratuitDepuis);
+  const actuelle = {};
+  for (const t of METIERS_COMMISSION) actuelle[t] = await resolveCommissionRate(t, ownerId, now);
+  if (Number.isNaN(depuis.getTime()) || depuis <= now) return { actuelle };
+  const future = {};
+  let change = false;
+  for (const t of METIERS_COMMISSION) {
+    future[t] = await resolveCommissionRate(t, ownerId, depuis);
+    if (future[t] !== actuelle[t]) change = true;
+  }
+  return change ? { actuelle, future, aPartirDu: depuis } : { actuelle };
 }
 
 // Grille gratuit en vigueur à `now`, ou null avant sa date d'effet.

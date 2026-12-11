@@ -278,7 +278,7 @@ const ActivitySubmit = () => {
           <>
             <h3 style={{ fontSize: ".9rem", color: "#0f1b3f", margin: "18px 0 6px" }}>
               Tarifs de groupe{" "}
-              <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus à partir de Business)</small>
+              <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus dans l'Espace Pro)</small>
             </h3>
             <p style={{ fontSize: ".82rem", color: "#6d7a95", margin: "0 0 10px" }}>
               Sans palier, deux plongeurs paient le même prix par personne que quinze.

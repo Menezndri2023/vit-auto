@@ -292,7 +292,7 @@ const PartSubmit = () => {
           <label className={styles.field}>
             <span>
               M'alerter quand le stock descend à{" "}
-              <small style={{ fontWeight: 400, color: "#6d7a95" }}>(vide = pas d'alerte · inclus à partir d'Essentiel)</small>
+              <small style={{ fontWeight: 400, color: "#6d7a95" }}>(vide = pas d'alerte · inclus dans l'Espace Pro)</small>
             </span>
             <input type="number" min="0" value={seuilStockBas}
               onChange={(e) => setSeuilStockBas(e.target.value)} placeholder="Ex : 3" />
@@ -450,7 +450,7 @@ const PartSubmit = () => {
             </label>
             <h3 style={{ fontSize: ".9rem", color: "#0f1b3f", margin: "18px 0 6px" }}>
               Zones tarifaires de livraison{" "}
-              <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus à partir de Business)</small>
+              <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus dans l'Espace Pro)</small>
             </h3>
             <p style={{ fontSize: ".82rem", color: "#6d7a95", margin: "0 0 10px" }}>
               Sans zone, un seul forfait s'applique à tous les pays desservis : livrer

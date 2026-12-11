@@ -303,7 +303,7 @@ function Equipe({ appel }) {
     return (
       <Verrou
         titre="Comptes d'équipe"
-        message={`${etat.message} Chaque accès a son propre identifiant : vous savez qui publie, qui répond, et vous coupez un accès sans changer votre mot de passe. Le plan Business ouvre ${PLAN_SEATS.business} accès, l'Exportateur ${PLAN_SEATS.exportateur}.`}
+        message={`${etat.message} Chaque accès a son propre identifiant : vous savez qui publie, qui répond, et vous coupez un accès sans changer votre mot de passe. L'Espace Pro ouvre ${PLAN_SEATS.business} accès, la formule Premium ${PLAN_SEATS.exportateur}.`}
       />
     );
   }

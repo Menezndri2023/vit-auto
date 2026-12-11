@@ -34,7 +34,9 @@ describe("Espace partenaire unifié", () => {
     renderPage(<VendorDashboard />, { route: "/vendor/dashboard?tab=commandes", path: "/vendor/dashboard" });
     const outils = await screen.findByRole("link", { name: /Outils Pro/ }, ATTENTE);
     expect(outils.getAttribute("href")).toBe("/vendor/pro");
-    expect(screen.queryByRole("link", { name: /Outils avancés|Espace Pro/ })).toBeNull();
+    // Aucune seconde entrée vers les outils (« Passer à l'Espace Pro » de la
+    // carte « Ma formule » mène aux formules, /plans — pas aux outils).
+    expect(screen.queryAllByRole("link", { name: /Outils avancés|Espace Pro/ }).filter((a) => a.getAttribute("href") !== "/plans")).toHaveLength(0);
 
     await waitFor(() => {
       const mesure = fetchSimule.mock.calls.find(([url]) => String(url).includes("/api/analytics/espace-partenaire"));

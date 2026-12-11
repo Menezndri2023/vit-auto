@@ -95,7 +95,7 @@ function Emission({ p, envoiOuvert, envoi, onEmettre }) {
   const emettre = () => onEmettre(p, Object.fromEntries(Object.entries(valeurs).filter(([, v]) => v !== "" && v != null)));
 
   if (!p.ouvert) {
-    return <span style={note}><Lock size={14} aria-hidden="true" /> {p.libelle} : {p.type === "facture" ? "incluse" : "inclus"} à partir du palier {p.palier || "Essentiel"}.</span>;
+    return <span style={note}><Lock size={14} aria-hidden="true" /> {p.libelle} : {p.type === "facture" ? "incluse" : "inclus"} dans {p.palier === "Premium" ? "la formule Premium" : "l'Espace Pro"}.</span>;
   }
   if (champs.length && ouvert) {
     return (
@@ -111,7 +111,7 @@ function Emission({ p, envoiOuvert, envoi, onEmettre }) {
           <button type="button" style={bouton()} disabled={envoi} onClick={emettre}><FileSignature size={16} aria-hidden="true" /> {libelleBouton}</button>
           {!contrat && <button type="button" style={bouton(false)} onClick={() => setOuvert(false)}>Fermer</button>}
         </div>
-        {contrat && !envoiOuvert && <span style={note}><Lock size={14} aria-hidden="true" /> Envoi au client, signature en ligne et votre logo : inclus à partir du palier Essentiel.</span>}
+        {contrat && !envoiOuvert && <span style={note}><Lock size={14} aria-hidden="true" /> Envoi au client, signature en ligne et votre logo : inclus dans l'Espace Pro.</span>}
       </div>
     );
   }
@@ -173,7 +173,7 @@ export default function DocumentsReservation({ source = "booking", sourceId, boo
         <button type="button" style={bouton(false)} onClick={() => telecharger(doc, token)}><Download size={16} aria-hidden="true" /> PDF</button>
         {partenaire && doc.statut === "brouillon" && doc.client && (
           <button type="button" style={bouton()} disabled={envoi || !envoiOuvert}
-            title={envoiOuvert ? "" : "Inclus à partir du palier Essentiel"}
+            title={envoiOuvert ? "" : "Inclus dans l'Espace Pro"}
             onClick={() => agir(`/api/documents-pro/${doc._id}/envoi`, {}, "Envoyé dans l'espace du client.")}><Send size={16} aria-hidden="true" /> Envoyer au client</button>
         )}
         {partenaire && doc.type === "facture" && doc.statut !== "annule" && (

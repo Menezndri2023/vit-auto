@@ -16,16 +16,16 @@ describe("Documents d'un dossier", () => {
   it("partenaire au palier gratuit : contrat générable ; facture et état des lieux annoncés à leur palier", async () => {
     simulerApi({ routes: { "/api/documents-pro/reservation/": { documents: [], droits: DROITS_GRATUIT, possibles: [
       possible(),
-      { type: "etat_des_lieux", libelle: "État des lieux", ouvert: false, palier: "Business", raison: "Enregistrez d'abord l'état des lieux de départ.", champs: [] },
-      { type: "facture", libelle: "Facture", financier: true, ouvert: false, palier: "Essentiel", raison: null, champs: [] },
+      { type: "etat_des_lieux", libelle: "État des lieux", ouvert: false, palier: "Pro", raison: "Enregistrez d'abord l'état des lieux de départ.", champs: [] },
+      { type: "facture", libelle: "Facture", financier: true, ouvert: false, palier: "Pro", raison: null, champs: [] },
     ] } } });
     renderPage(<DocumentsReservation bookingId="b1" token="t" role="partenaire" typeReservation="location" statutReservation="confirmed" />);
     await waitFor(() => expect(screen.getByRole("button", { name: /Générer le contrat/ })).toBeTruthy());
-    expect(screen.getByText(/Facture : incluse à partir du palier Essentiel/)).toBeTruthy();
-    expect(screen.getByText(/État des lieux : inclus à partir du palier Business/)).toBeTruthy();
+    expect(screen.getByText(/Facture : incluse dans l'Espace Pro/)).toBeTruthy();
+    expect(screen.getByText(/État des lieux : inclus dans l'Espace Pro/)).toBeTruthy();
     // Un outil fermé ne renvoie pas vers une étape qu'il ne permet pas.
     expect(screen.queryByText(/Enregistrez d'abord/)).toBeNull();
-    expect(screen.getByText(/Envoi au client, signature en ligne et votre logo : inclus à partir du palier Essentiel/)).toBeTruthy();
+    expect(screen.getByText(/Envoi au client, signature en ligne et votre logo : inclus dans l'Espace Pro/)).toBeTruthy();
   });
 
   it("partenaire, demande en attente : rien à émettre, la raison du serveur est affichée", async () => {
@@ -97,9 +97,9 @@ describe("Onglet Documents du partenaire", () => {
     } });
     renderPage(<EspaceDocuments token="t" />);
     await waitFor(() => expect(screen.getByText(/il manque : ICE, registre du commerce/)).toBeTruthy());
-    expect(screen.getByText(/Vos propres clauses : incluses à partir du palier Business/)).toBeTruthy();
-    expect(screen.getByText(/Votre propre contrat, complété automatiquement : inclus à partir du palier Business/)).toBeTruthy();
-    expect(screen.getByText(/Export comptable \(factures, avoirs, reçus\) : inclus à partir du palier Business/)).toBeTruthy();
+    expect(screen.getByText(/Vos propres clauses : incluses dans l'Espace Pro/)).toBeTruthy();
+    expect(screen.getByText(/Votre propre contrat, complété automatiquement : inclus dans l'Espace Pro/)).toBeTruthy();
+    expect(screen.getByText(/Export comptable \(factures, avoirs, reçus\) : inclus dans l'Espace Pro/)).toBeTruthy();
     expect(screen.getByText("FA-2026-0001")).toBeTruthy();
     expect(screen.getByText("Bon de livraison")).toBeTruthy();
     expect(screen.getByLabelText("Choisir un logo")).toBeTruthy();

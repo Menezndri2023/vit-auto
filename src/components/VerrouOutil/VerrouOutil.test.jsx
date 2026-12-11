@@ -41,7 +41,7 @@ describe("VerrouOutil", () => {
   it("outil fermé : nomme le palier COMMERCIAL, renvoie vers les plans, désactive l'action", async () => {
     render(<Ecran feature="importFlotte" />);
     await waitFor(() => expect(screen.getByRole("note")).toBeInTheDocument());
-    expect(screen.getByRole("note").textContent).toMatch(/inclus à partir du plan Pro/);
+    expect(screen.getByRole("note").textContent).toMatch(/inclus dans l'Espace Pro/);
     expect(screen.getByRole("note").textContent).not.toMatch(/business/); // jamais l'identifiant
     expect(screen.getByRole("link", { name: "Voir les plans" }).getAttribute("href")).toBe("/plans");
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();

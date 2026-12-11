@@ -1,0 +1,30 @@
+/* Carte « Ma formule » (lot C, 2026-12-11) — reprend la bande sombre de
+   l'ancien bandeau de plan, sur toute la largeur, sous l'en-tête. */
+.carte { padding: 14px 28px; color: #c9d3e8; font-size: .88rem; display: grid; gap: 10px; }
+.pro { background: linear-gradient(135deg, #0f1b3f, #0f1b3f); }
+.gratuit { background: #1e293b; color: #b6c2d6; }
+
+.entete { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.titre { margin: 0; font-size: 1rem; font-weight: 800; color: #fff; }
+.badge { background: rgba(255, 255, 255, .15); padding: 2px 12px; border-radius: 99px; font-size: .78rem; font-weight: 700; color: #fff; white-space: nowrap; }
+.espace { font-size: .78rem; color: #9fb0d4; }
+
+.validite { margin: 0; }
+
+.inclus { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.inclus li { display: inline-flex; align-items: center; gap: 4px; background: rgba(255, 255, 255, .08); border-radius: 8px; padding: 3px 10px; font-size: .8rem; color: #e2e8f0; }
+
+.commission { display: grid; gap: 4px; }
+.sousTitre { margin: 4px 0 0; font-size: .78rem; font-weight: 700; color: #9fb0d4; text-transform: uppercase; letter-spacing: .03em; }
+.taux { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.taux li { font-size: .84rem; }
+.taux strong { color: #fff; }
+.note { margin: 2px 0 0; font-size: .78rem; color: #94a3b8; }
+
+.actions:empty { display: none; }
+.lien { display: inline-flex; align-items: center; min-height: 44px; color: #fdba74; font-weight: 700; text-decoration: none; }
+.lien:hover { color: #fff; }
+
+@media (max-width: 640px) {
+  .carte { padding: 12px 16px; }
+}

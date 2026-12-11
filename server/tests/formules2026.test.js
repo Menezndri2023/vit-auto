@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { planEffectif } from "../services/planAccess.js";
 import { rangDeClassement, synchroniserRangAnnonces } from "../services/fondateur.js";
-import { resolveCommissionRate, grilleGratuit } from "../services/pricingEngine.js";
+import { resolveCommissionRate, grilleGratuit, commissionsDuPartenaire } from "../services/pricingEngine.js";
 import { getMySubscription, activatePlan } from "../controllers/subscriptionController.js";
 import { PLAN_RANK } from "../constants/subscriptionPlans.js";
 import Vehicle from "../models/Vehicle.js";
@@ -99,6 +99,36 @@ describe("Grille de commission GRATUIT (en vigueur le 01/07/2027)", () => {
     const f = await createUser({ role: "partenaire" });
     await rendreFondateur(f);
     expect(await resolveCommissionRate("location", f._id, APRES_GRILLE)).toBe(0.10);
+    // Leasing hors barème fondateur : grille actuelle, pas la grille gratuit.
+    expect(await resolveCommissionRate("leasing", f._id, APRES_GRILLE)).toBe(0.05);
+  });
+
+  it("carte « Ma formule » : taux du partenaire, et grille future seulement pour un gratuit", async () => {
+    const g = await createUser({ role: "partenaire" });
+    const cg = await commissionsDuPartenaire(g._id, AVANT_GRILLE);
+    expect(cg.actuelle).toMatchObject({ location: 0.10, essai: 0.02, piece: 0.05, import_export: 0.03 });
+    expect(cg.future).toMatchObject({ location: 0.15, chauffeur: 0.15, activite: 0.15, essai: 0.03, piece: 0.07, leasing: 0.07, import_export: 0.05 });
+    expect(new Date(cg.aPartirDu).toISOString()).toBe("2027-07-01T00:00:00.000Z");
+
+    const abonne = await createUser({ role: "partenaire" });
+    await donnerPalier(abonne, "business");
+    const ca = await commissionsDuPartenaire(abonne._id, AVANT_GRILLE);
+    expect(ca.actuelle.location).toBe(0.10);
+    expect(ca.future).toBeUndefined();
+
+    const f = await createUser({ role: "partenaire" });
+    await rendreFondateur(f);
+    const cf = await commissionsDuPartenaire(f._id, AVANT_GRILLE);
+    expect(cf.actuelle.location).toBe(DEFAULT_PRICING_CONFIG.foundingPartner.entreprise.location);
+    expect(cf.future).toBeUndefined();
+
+    // Après la date d'effet : plus de « future », la grille gratuit est l'actuelle.
+    expect(await commissionsDuPartenaire(g._id, APRES_GRILLE)).toEqual({ actuelle: cg.future });
+
+    // Renvoyée par /api/subscriptions/me.
+    const { req, res } = mockReqRes({ user: g });
+    await getMySubscription(req, res);
+    expect(res.body.commissions.actuelle.location).toBeTypeOf("number");
   });
 
   it("un document de configuration sans grille gratuit retombe sur les valeurs par défaut ; l'admin peut la modifier", async () => {

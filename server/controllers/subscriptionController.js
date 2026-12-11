@@ -26,7 +26,7 @@ const METHODES_ENCAISSANTES = ["card", "stripe", "paypal", "orange_money", "wave
 const encaisse = (methode) => METHODES_ENCAISSANTES.includes(String(methode || "").toLowerCase());
 import User from "../models/User.js";
 import Vehicle from "../models/Vehicle.js";
-import { getSubscriptionOffer, getBoostOffer, applyDiscountCode, redeemDiscountCodeByCode } from "../services/pricingEngine.js";
+import { getSubscriptionOffer, getBoostOffer, applyDiscountCode, redeemDiscountCodeByCode, commissionsDuPartenaire } from "../services/pricingEngine.js";
 import { formaterMontant } from "../utils/montantLocal.js";
 import { isMalformedObjectId } from "../utils/objectId.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
@@ -85,6 +85,12 @@ export const getMySubscription = async (req, res) => {
       subscription: sub,
       includedBoosts: { ...(await quotaBoosts(sub)), tier: INCLUDED_BOOST_TIER },
       pricing: { plans: pricing, boosts: boostPricing },
+      // Carte « Ma formule » : taux réellement appliqués à ce partenaire.
+      // Une erreur ici ne prive pas le partenaire du reste de la réponse.
+      commissions: await commissionsDuPartenaire(req.user.id).catch((err) => {
+        logger.warn(`[subscriptions/me] commissions indisponibles : ${err.message}`);
+        return null;
+      }),
     });
   } catch (err) {
     res.status(500).json({ message: "Erreur récupération abonnement.", error: err.message });

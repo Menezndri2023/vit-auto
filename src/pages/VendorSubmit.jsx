@@ -1504,7 +1504,7 @@ const VendorSubmit = () => {
               {driver.tarifMois > 0 && (
                 <>
                   <h3 className={styles.cardTitle} style={{ fontSize: ".95rem", marginTop: 18 }}>
-                    <FileText size={16} aria-hidden="true" /> Mise à disposition longue durée <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus à partir de Business)</small>
+                    <FileText size={16} aria-hidden="true" /> Mise à disposition longue durée <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus dans l'Espace Pro)</small>
                   </h3>
                   <span className={styles.hint}>
                     Sans contrat, douze mois coûtent douze fois un mois et se paient d'un bloc —

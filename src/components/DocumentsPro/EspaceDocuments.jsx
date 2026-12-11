@@ -107,7 +107,7 @@ export default function EspaceDocuments({ token }) {
           {profil.logo && <img src={profil.logo} alt="Votre logo" style={{ maxHeight: 60, maxWidth: 180, objectFit: "contain" }} />}
           {meta.droits.documentsClient
             ? <input type="file" accept="image/png,image/jpeg" aria-label="Choisir un logo" onChange={(e) => choisirLogo(e.target.files?.[0])} />
-            : <span style={{ color: "#64748b", fontSize: ".82rem", display: "flex", gap: 6, alignItems: "center" }}><Lock size={14} aria-hidden="true" /> Votre logo sur vos documents : inclus à partir du palier Essentiel.</span>}
+            : <span style={{ color: "#64748b", fontSize: ".82rem", display: "flex", gap: 6, alignItems: "center" }}><Lock size={14} aria-hidden="true" /> Votre logo sur vos documents : inclus dans l'Espace Pro.</span>}
         </div>
 
         <div style={{ display: "grid", gap: 6 }}>
@@ -118,7 +118,7 @@ export default function EspaceDocuments({ token }) {
           </details>
           {meta.droits.clausesContrat
             ? <textarea style={{ ...champ, minHeight: 96 }} maxLength={6000} placeholder="Une clause par ligne, ajoutée après les clauses standard." value={profil.clausesContrat || ""} onChange={(e) => maj("clausesContrat", e.target.value)} />
-            : <span style={{ color: "#64748b", fontSize: ".82rem", display: "flex", gap: 6, alignItems: "center" }}><Lock size={14} aria-hidden="true" /> Vos propres clauses : incluses à partir du palier Business.</span>}
+            : <span style={{ color: "#64748b", fontSize: ".82rem", display: "flex", gap: 6, alignItems: "center" }}><Lock size={14} aria-hidden="true" /> Vos propres clauses : incluses dans l'Espace Pro.</span>}
         </div>
 
         <div style={{ display: "grid", gap: 6 }}>
@@ -136,7 +136,7 @@ export default function EspaceDocuments({ token }) {
                 <input type="file" accept="application/pdf" aria-label="Téléverser votre contrat" onChange={(e) => choisirModele(e.target.files?.[0])} />
               </label>
             </>
-          ) : verrou("Votre propre contrat, complété automatiquement : inclus à partir du palier Business.")}
+          ) : verrou("Votre propre contrat, complété automatiquement : inclus dans l'Espace Pro.")}
         </div>
 
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -158,7 +158,7 @@ export default function EspaceDocuments({ token }) {
                 <Sheet size={16} aria-hidden="true" /> Export comptable
               </button>
             </>
-          ) : verrou("Export comptable (factures, avoirs, reçus) : inclus à partir du palier Business.")}
+          ) : verrou("Export comptable (factures, avoirs, reçus) : inclus dans l'Espace Pro.")}
         </div>
         {documents.length === 0 ? <p style={{ margin: 0, color: "#64748b" }}>Aucun document pour l'instant.</p> : (
           <div style={{ overflowX: "auto" }}>

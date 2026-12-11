@@ -93,7 +93,7 @@ describe("tableau de bord rendu selon le métier", () => {
 
 // Lot C (2026-12-10) : statut lisible et outils avancés selon le métier.
 describe("statut du compte et Outils Pro", () => {
-  it("un fondateur voit « Partenaire fondateur » et la date de fin des outils offerts", async () => {
+  it("un fondateur voit « Offre Partenaire » et la date de fin de l'Espace Pro offert", async () => {
     const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel", isFounder: true });
     connecter(p);
     simulerApi({ user: p, routes: {
@@ -102,9 +102,32 @@ describe("statut du compte et Outils Pro", () => {
       "/api/subscriptions/outils": { plan: null, statut: "fondateur", fondateurJusquau: "2027-06-30T12:00:00.000Z", outils: { promotions: { ouvert: true, raison: "fondateur" } } },
     } });
     renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
-    await waitFor(() => expect(screen.getByText(/Outils Pro offerts jusqu'au 30\/06\/2027/)).toBeInTheDocument(), ATTENTE);
-    expect(screen.getAllByText("Partenaire fondateur").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("link", { name: /Voir les plans/ })).toBeNull();
+    await waitFor(() => expect(screen.getByText(/Espace Pro offert jusqu'au 30\/06\/2027/)).toBeInTheDocument(), ATTENTE);
+    expect(screen.getAllByText("Offre Partenaire").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: /Passer à l'Espace Pro/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Mes outils Pro/ })).toBeInTheDocument();
+  });
+
+  // Carte « Ma formule » (lot C, 2026-12-11) : un gratuit voit ses taux
+  // d'aujourd'hui ET ceux du 01/07/2027, seulement pour son métier.
+  it("un loueur gratuit voit sa commission d'aujourd'hui et celle du 01/07/2027", async () => {
+    const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel" });
+    connecter(p);
+    simulerApi({ user: p, routes: {
+      "/api/vehicles/mine": { vehicles: [] },
+      "/api/bookings/partner/analytics": { monthlyRevenue: [], occupancy: [], topVehicles: [], topClients: [] },
+      "/api/subscriptions/outils": { plan: null, statut: "gratuit", outils: {} },
+      "/api/subscriptions/me": { subscription: { plan: "free" }, includedBoosts: { total: 0, restants: 0 },
+        commissions: { actuelle: { location: 0.1, chauffeur: 0.1, essai: 0.02 }, future: { location: 0.15, chauffeur: 0.15, essai: 0.03 }, aPartirDu: "2027-07-01T00:00:00.000Z" } },
+    } });
+    renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
+    const carte = await waitFor(() => { const c = document.querySelector("[data-ma-formule=gratuit]"); expect(c).not.toBeNull(); return c; }, ATTENTE);
+    await waitFor(() => expect(carte.textContent).toMatch(/À partir du 01\/07\/2027/), ATTENTE);
+    expect(carte.textContent).toMatch(/Location\s*10 %/);
+    expect(carte.textContent).toMatch(/Location\s*15 %/);
+    expect(carte.textContent).not.toMatch(/Chauffeur/); // métier du partenaire seulement
+    expect(carte.textContent).toMatch(/5 annonces/);
+    expect(screen.getByRole("link", { name: /Passer à l'Espace Pro/ })).toBeInTheDocument();
   });
 
   it("outils avancés : un chauffeur n'a ni devis ni prospects ; un loueur a tout", async () => {

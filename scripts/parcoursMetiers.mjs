@@ -271,12 +271,49 @@ async function offreFermee(browser) {
   for (const j of journal) ko(`offre — ${j}`);
 }
 
+// ── Carte « Ma formule » (lot C, 2026-12-11) ───────────────────────────────
+// Un loueur gratuit voit ses taux d'aujourd'hui ET ceux de la grille gratuit
+// à sa date d'effet, calculés par le serveur ; le partenaire semé voit sa carte.
+async function maFormule(browser) {
+  const journal = [];
+  const email = `ma-formule-${UNIQUE}@vitauto-fixtures.fr`;
+  const r = await fetch(`${API}/api/auth/register`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: JSON.stringify({ firstName: "Ma", lastName: "Formule", email, password: MDP, phone: `+2126${UNIQUE.slice(-6)}78`.slice(0, 13), role: "partenaire", activity: "loueur", entityType: "particulier", country: "MA", birthDate: "1990-01-01", consentements: { cgu: true, transfert: true } }) });
+  if (![200, 201].includes(r.status)) throw new Error(`inscription : ${r.status}`);
+  const gratuit = await apiAs(email, MDP);
+  const me = attendu(await gratuit("/api/subscriptions/me"), 200, "abonnement du gratuit");
+  const c = me.commissions;
+  if (!c?.actuelle || c.actuelle.location !== 0.10) throw new Error(`taux actuel location attendu 10 % : ${JSON.stringify(c?.actuelle)}`);
+  if (Date.now() < Date.parse("2027-07-01T00:00:00Z")) {
+    if (c.future?.location !== 0.15 || c.future?.import_export !== 0.05) throw new Error(`grille gratuit future inattendue : ${JSON.stringify(c.future)}`);
+  }
+  const { ctx, page } = await contexte(browser, "ma formule", journal);
+  await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.fill("#login-identifier", email); await page.fill("#login-password", MDP);
+  await page.click("button[type=submit]");
+  await page.waitForFunction(() => !!localStorage.getItem("vit-auto-token"), null, { timeout: 30000 });
+  await pageSaine(page, "/vendor/dashboard", "ma formule", journal);
+  const carte = page.locator("[data-ma-formule=gratuit]");
+  await carte.waitFor({ timeout: 30000 }).catch(() => {});
+  const t = (await carte.count()) ? (await carte.innerText()).replace(/\s+/g, " ") : "";
+  if (!t) journal.push("[ma formule] carte absente pour un gratuit");
+  else {
+    if (!/Location 10\s?%/.test(t)) journal.push(`[ma formule] taux actuel absent : ${t.slice(0, 200)}`);
+    if (c.future && !/À partir du 01\/07\/2027/i.test(t)) journal.push(`[ma formule] grille future absente : ${t.slice(0, 200)}`);
+    if (/Chauffeur/.test(t)) journal.push("[ma formule] taux d'un métier qui n'est pas celui du partenaire");
+    if (!(await page.getByRole("link", { name: /Passer à l'Espace Pro/ }).count())) journal.push("[ma formule] aucun lien vers l'Espace Pro");
+  }
+  await ctx.close();
+  ok(`loueur gratuit : carte « Ma formule » — ${t.slice(0, 120)}…`);
+  for (const j of journal) ko(`ma formule — ${j}`);
+}
+
 const PARCOURS = [
   ["Inscription des six métiers — arrivée, espace, publier, Founding Partner", "inscriptions", inscriptions],
   ["Financement — crédit et leasing, décision admin", "financement", financement],
   ["Assurance — demande, prime, lecture client", "assurance", assurance],
   ["Publication d'une activité — validation admin, catalogue", "activite", publicationActivite],
   ["Offre Partenaire fermée — interrupteur, plus de candidature, aucune impasse", "offre", offreFermee],
+  ["Ma formule — formule, inclus, taux du partenaire et grille gratuit future", "formule", maFormule],
 ];
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 for (const [nom, cle, fn] of PARCOURS) {

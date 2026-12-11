@@ -13,7 +13,7 @@ export default function VerrouOutil({ outils, feature, nom, lecture }) {
   if (!requis) return null;
   return (
     <p className={styles.verrou} role="note" data-verrou-outil={feature}>
-      <Ico e="🔒" /> <strong>{nom}</strong> — inclus à partir du plan {LIBELLE_PLAN[requis] || requis}.
+      <Ico e="🔒" /> <strong>{nom}</strong> — inclus dans {requis === "exportateur" ? "la formule Premium" : "l'Espace Pro"}.
       {lecture ? ` ${lecture}` : ""}{" "}
       <Link to="/plans">Voir les plans</Link>
     </p>

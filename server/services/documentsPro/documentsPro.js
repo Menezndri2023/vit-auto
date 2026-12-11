@@ -419,8 +419,8 @@ export async function emettre({ type, bookingId, source, user, corps = {} }) {
   if (t.feature) {
     const v = await outilOuvert(user, t.feature);
     if (!v.ouvert) {
-      const palier = v.planRequis === "business" ? "Business" : v.planRequis === "exportateur" ? "Premium" : "Essentiel";
-      return erreur(403, `${t.libelle} : inclus à partir du palier ${palier}.`, { code: "PLAN_REQUIS", feature: t.feature });
+      const ou = v.planRequis === "exportateur" ? "la formule Premium" : "l'Espace Pro";
+      return erreur(403, `${t.libelle} : inclus dans ${ou}.`, { code: "PLAN_REQUIS", feature: t.feature });
     }
   }
   if (t.financier) {

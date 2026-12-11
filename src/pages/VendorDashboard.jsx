@@ -52,6 +52,7 @@ import LitigesTransaction from "../components/LitigesConditions/LitigesTransacti
 import { useOutils } from "../hooks/useOutils";
 import { avecStatutAffiche } from "../utils/contestation";
 import SommesDuesVitAuto from "../components/SommesDuesVitAuto/SommesDuesVitAuto.jsx";
+import MaFormule from "../components/MaFormule/MaFormule.jsx";
 import { deviseDesPrix, transformerMontants } from "../utils/prixAnnonce";
 
 /* ── Utilitaires ────────────────────────────────────────────────────────── */
@@ -1630,6 +1631,7 @@ export default function VendorDashboard() {
   const [legalDocuments, setLegalDocuments] = useState([]); // LOI/Agreement — voir contractController.getPartnerContracts
   const [subscription,   setSubscription]   = useState(null);
   const [includedBoosts, setIncludedBoosts] = useState(null);
+  const [commissions,    setCommissions]    = useState(null); // taux de ce partenaire (carte « Ma formule »)
   const [subLoading,     setSubLoading]     = useState(true);
   const [commRates,      setCommRates]      = useState(null); // { location, essai, chauffeur, leasing } — depuis /api/pricing/config
   const [partnerStats,   setPartnerStats]   = useState(null); // agrégation serveur — voir loadPartnerStats
@@ -2186,7 +2188,7 @@ export default function VendorDashboard() {
       // Le quota est CALCULÉ par le serveur : l'interface l'affiche, elle ne le
       // recompte jamais — deux calculs finiraient par diverger, et c'est le
       // partenaire qui verrait un chiffre faux avant de cliquer.
-      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); })
+      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); setCommissions(d.commissions || null); })
       .catch(() => {}).finally(() => setSubLoading(false));
   }, [isAuthenticated, token]);
 
@@ -2381,11 +2383,8 @@ export default function VendorDashboard() {
   // Trouvé par les tests de rendu (probe/screens.member).
   const isIndividualSeller = user?.sellerType === "particulier" && !user?.isFounder;
 
-  const PLAN_LABELS = { individuel_plus: "Pro", business: "Pro", exportateur: "Premium" }; // formules du 2026-12-11
   const isPro   = subscription?.plan && subscription.plan !== "free" && subscription?.planDetails?.isActive;
   const estFondateur = outils.statut === "fondateur";
-  const planName = isPro ? (PLAN_LABELS[subscription.plan] || subscription.plan) : null;
-  const proEnd  = subscription?.planDetails?.endDate ? new Date(subscription.planDetails.endDate).toLocaleDateString("fr-FR") : null;
 
   /* ── Actions ─────────────────────────────────────────────────────────────── */
   const handleBoost = async (vehicleId, tier = "30d", promoCode = "") => {
@@ -3632,31 +3631,18 @@ export default function VendorDashboard() {
       {!user.isFounder && <BandeauValidation token={token} styles={styles} publicationOuverte={!!user.publishingGranted} />}
       <BandeauActivation token={token} styles={styles} partenaire={user?.role === "partenaire"} />
 
-      {/* ── Plan Banner ── */}
+      {/* ── Ma formule (lot C, 2026-12-11) ──────────────────────────────────
+          Remplace le bandeau de plan : formule, ce qu'elle inclut, jusqu'à
+          quand, et les taux de commission de CE partenaire (serveur). */}
       {!subLoading && (
-        <div className={isPro || estFondateur ? styles.proBanner : styles.freeBanner}>
-          {/* Trois statuts lisibles (lot C, 2026-12-10) : Gratuit,
-              Partenaire fondateur (outils Pro offerts), abonné Pro. */}
-          <span className={styles.planBadge}>{estFondateur ? "Partenaire fondateur" : isPro ? `${planName}` : "Gratuit"}</span>
-          {/* Depuis le 2026-09-09 l'abonnement ne réduit plus la commission (voir
-              defaultPricingConfig.js, grille premium = standard) : le bandeau
-              promettait une réduction qui n'existait pas. Il annonce ce que le
-              plan APPORTE (voir src/constants/planFeatures.js). */}
-          <span>{estFondateur
-            ? `Outils Pro offerts${outils.fondateurJusquau ? ` jusqu'au ${outils.fondateurJusquau.toLocaleDateString("fr-FR")}` : ""}, au titre de votre accord de partenaire fondateur.`
-            : isPro ? `Plan ${planName} actif jusqu'au ${proEnd}` : "Gratuit, sans frais d'inscription ni de publication. Les plans ajoutent des statistiques détaillées, des mises en avant incluses et une avance sur les demandes clients."}</span>
-          {/* Le quota restant est l'information qui donne sa valeur visible à
-              l'abonnement : sans elle, le partenaire ne sait pas qu'il dispose
-              de mises en avant déjà payées. */}
-          {isPro && includedBoosts?.total > 0 && (
-            <span style={{ fontSize: ".8rem", fontWeight: 700 }}>
-              <Star size={16} aria-hidden="true" /> {includedBoosts.restants}/{includedBoosts.total} mise{includedBoosts.total > 1 ? "s" : ""} en avant incluse{includedBoosts.total > 1 ? "s" : ""} ce mois-ci
-            </span>
-          )}
-          {estFondateur
-            ? <Link to="/vendor/pro" className={styles.upgradeLink}>Mes outils Pro →</Link>
-            : !isPro && <Link to="/plans" className={styles.upgradeLink}>Voir les plans →</Link>}
-        </div>
+        <MaFormule
+          statut={isPro ? "abonne" : estFondateur ? "offre" : "gratuit"}
+          plan={subscription?.plan}
+          finLe={isPro ? subscription?.planDetails?.endDate : estFondateur ? outils.fondateurJusquau : null}
+          miseEnAvant={includedBoosts}
+          commissions={commissions}
+          activites={[user?.partnerActivity || user?.activity, ...(user?.partnerActivities || [])].filter(Boolean)}
+        />
       )}
 
       {/* ══ NAVIGATION ════════════════════════════════════════════════════ */}
@@ -5581,7 +5567,7 @@ export default function VendorDashboard() {
             {/* ── Zones tarifaires (outil du palier Essentiel) ───────────── */}
             <div style={{ marginBottom: 10 }}>
               <label style={{ fontSize: ".78rem", color: "#64748b" }}>
-                <MapPin size={16} aria-hidden="true" /> Zones tarifaires <span style={{ color: "#94a3b8" }}>(inclus à partir d'Essentiel)</span>
+                <MapPin size={16} aria-hidden="true" /> Zones tarifaires <span style={{ color: "#94a3b8" }}>(inclus dans l'Espace Pro)</span>
               </label>
               <p style={{ fontSize: ".75rem", color: "#94a3b8", margin: "2px 0 6px" }}>
                 Un transfert aéroport ne vaut pas une course intra-ville. Le supplément
@@ -5613,7 +5599,7 @@ export default function VendorDashboard() {
             {Number(driverEditForm.tarifMois) > 0 && (
               <div style={{ marginBottom: 10 }}>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>
-                  <FileText size={16} aria-hidden="true" /> Mise à disposition longue durée <span style={{ color: "#94a3b8" }}>(inclus à partir de Business)</span>
+                  <FileText size={16} aria-hidden="true" /> Mise à disposition longue durée <span style={{ color: "#94a3b8" }}>(inclus dans l'Espace Pro)</span>
                 </label>
                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".82rem", margin: "6px 0" }}>
                   <input type="checkbox" checked={driverEditForm.miseADisposition.active}
@@ -5808,7 +5794,7 @@ export default function VendorDashboard() {
               </div>
               {partEditForm.stock !== "" && (
                 <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 10 }}>
-                  M'alerter sous <span style={{ color: "#94a3b8" }}>(vide = pas d'alerte · inclus à partir d'Essentiel)</span>
+                  M'alerter sous <span style={{ color: "#94a3b8" }}>(vide = pas d'alerte · inclus dans l'Espace Pro)</span>
                   <input type="number" min="0" value={partEditForm.seuilStockBas} placeholder="Ex : 3"
                     onChange={(e) => setPartEditForm((p) => ({ ...p, seuilStockBas: e.target.value }))} style={MI} />
                 </label>
@@ -5836,7 +5822,7 @@ export default function VendorDashboard() {
                   l'autre bout du corridor. */}
               {partEditForm.shippingMode === "forfait" && (
                 <label style={{ fontSize: ".78rem", color: "#64748b", display: "block" }}>
-                  Frais de port par zone <span style={{ color: "#94a3b8" }}>— une zone par ligne, « pays : forfait en <SymboleDevise /> » (inclus à partir de Business)</span>
+                  Frais de port par zone <span style={{ color: "#94a3b8" }}>— une zone par ligne, « pays : forfait en <SymboleDevise /> » (inclus dans l'Espace Pro)</span>
                   <textarea
                     rows={3}
                     value={partEditForm.zonesTexte}
@@ -5971,7 +5957,7 @@ export default function VendorDashboard() {
             {activityEditForm.priceUnit === "per_person" && (
               <div style={{ marginBottom: 10 }}>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>
-                  <Users size={16} aria-hidden="true" /> Tarifs de groupe <span style={{ color: "#94a3b8" }}>(inclus à partir de Business)</span>
+                  <Users size={16} aria-hidden="true" /> Tarifs de groupe <span style={{ color: "#94a3b8" }}>(inclus dans l'Espace Pro)</span>
                 </label>
                 <p style={{ fontSize: ".75rem", color: "#94a3b8", margin: "2px 0 6px" }}>
                   Le palier le plus élevé atteint l'emporte. Un prix supérieur au tarif normal
