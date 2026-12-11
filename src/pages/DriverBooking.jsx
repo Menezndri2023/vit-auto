@@ -1,6 +1,6 @@
 import Ico from "../components/Icone/Ico";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useVehicles } from "../context/VehicleContext";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -10,7 +10,7 @@ import styles from "./Booking.module.css";
 import dbStyles from "./DriverBooking.module.css";
 import { MESSAGE_ESPECES } from "../constants/paiement";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
-import { getCurrentPosition, messageErreurPosition } from "../utils/geo";
+import { adresseDePosition, getCurrentPosition, messageErreurPosition, permissionPosition } from "../utils/geo";
 
 const DriverBooking = () => {
   const { id } = useParams();
@@ -61,6 +61,7 @@ const DriverBooking = () => {
   // suivre le chauffeur sur la carte, distance et heure d'arrivée comprises.
   const [positionDepart, setPositionDepart] = useState(null);
   const [geoEnCours, setGeoEnCours] = useState(false);
+  const [geoErreur, setGeoErreur] = useState("");
   const [occupiedSlots, setOccupiedSlots] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -74,6 +75,43 @@ const DriverBooking = () => {
       .then((d) => { if (d?.occupied) setOccupiedSlots(d.occupied); })
       .catch(() => {});
   }, [id]);
+
+  // ── Position du client (2026-12-10, demande de l'exploitant) ─────────────
+  // Lue AUTOMATIQUEMENT à l'ouverture (sauf refus déjà donné), traduite en
+  // adresse lisible pour le lieu de prise en charge, sans jamais écraser ce
+  // que le client a tapé. Le bouton relance la même lecture à la demande.
+  // `auto` : pas de message d'erreur (le client n'a rien demandé).
+  const lieuAutoRef = useRef("");
+  const localiser = useCallback((auto = false) => {
+    setGeoEnCours(true);
+    setGeoErreur("");
+    getCurrentPosition(
+      async (pos) => {
+        const c = pos.coords || pos;
+        const point = { lat: c.latitude, lng: c.longitude };
+        if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) { setGeoEnCours(false); return; }
+        setPositionDepart({ ...point, precision: Number.isFinite(c.accuracy) ? Math.round(c.accuracy) : null });
+        const adresse = await adresseDePosition(point.lat, point.lng).catch(() => null);
+        const libelle = adresse || "Ma position (point GPS envoyé au chauffeur)";
+        // Remplace un libellé posé par une lecture précédente, jamais une saisie.
+        setLieuDepart((avant) => (!avant.trim() || avant === lieuAutoRef.current ? libelle : avant));
+        lieuAutoRef.current = libelle;
+        setGeoEnCours(false);
+      },
+      (err) => {
+        setGeoEnCours(false);
+        if (!auto) { const m = messageErreurPosition(err); setGeoErreur(m); error(m); }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+    );
+  }, [error]);
+  const dejaLocalise = useRef(false);
+  const avecFiche = !!driver && !driver.demo;
+  useEffect(() => {
+    if (!avecFiche || dejaLocalise.current) return;
+    dejaLocalise.current = true;
+    permissionPosition().then((etat) => { if (etat !== "denied") localiser(true); });
+  }, [avecFiche, localiser]);
 
   const missionStart = useMemo(() => {
     if (!missionDate || !missionTime) return null;
@@ -381,23 +419,16 @@ const DriverBooking = () => {
         <input id="lieu-depart" type="text" maxLength={200} placeholder="Ex : Aéroport Marrakech-Ménara, terminal 1" value={lieuDepart}
           onChange={(e) => setLieuDepart(e.target.value)}
           className={dbStyles.textInput} />
-        <button type="button" disabled={geoEnCours}
-          onClick={() => {
-            setGeoEnCours(true);
-            getCurrentPosition(
-              (pos) => {
-                const { latitude, longitude } = pos.coords || pos;
-                setPositionDepart({ lat: latitude, lng: longitude });
-                if (!lieuDepart.trim()) setLieuDepart("Ma position (point GPS envoyé au chauffeur)");
-                setGeoEnCours(false);
-              },
-              (err) => { error(messageErreurPosition(err)); setGeoEnCours(false); },
-              { enableHighAccuracy: true, timeout: 15000 },
-            );
-          }}
+        <button type="button" disabled={geoEnCours} onClick={() => localiser(false)}
           style={{ marginTop: 8, minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0f1b3f", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-          {geoEnCours ? "Localisation…" : positionDepart ? "✓ Position enregistrée — la mettre à jour" : "Utiliser ma position actuelle"}
+          {geoEnCours ? "Localisation…" : positionDepart ? "Mettre à jour ma position" : "Utiliser ma position actuelle"}
         </button>
+        {positionDepart && !geoEnCours && (
+          <p className={dbStyles.hoursHint} role="status" style={{ color: "#15803d", fontWeight: 700 }}>
+            ✓ Position enregistrée{positionDepart.precision ? ` (précision ± ${positionDepart.precision} m)` : ""} : elle sera envoyée au chauffeur.
+          </p>
+        )}
+        {geoErreur && <p className={dbStyles.hoursHint} role="alert" style={{ color: "#b91c1c" }}>{geoErreur}</p>}
         <p className={dbStyles.hoursHint}>Avec votre position, le chauffeur vous trouve plus vite et vous le suivez sur la carte pendant son trajet vers vous.</p>
       </div>
       <div className={dbStyles.fieldBlockTight}>

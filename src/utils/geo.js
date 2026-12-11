@@ -48,6 +48,37 @@ export function getCurrentPosition(onSuccess, onError, options = {}) {
   }, options);
 }
 
+// État de l'autorisation de localisation, SANS rien demander à l'utilisateur :
+// "granted" | "denied" | "prompt" | "unknown". Sert à lire la position
+// automatiquement quand elle est déjà permise, et à ne pas insister quand
+// elle a été refusée (2026-12-10).
+export async function permissionPosition() {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const p = await Geolocation.checkPermissions();
+      return ["granted", "denied", "prompt"].includes(p?.location) ? p.location
+        : p?.location === "prompt-with-rationale" ? "prompt" : "unknown";
+    }
+    if (!navigator.geolocation) return "denied";
+    if (!navigator.permissions?.query) return "unknown"; // Safari ancien : inconnu
+    const r = await navigator.permissions.query({ name: "geolocation" });
+    return r?.state || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+// Position → adresse lisible pour un lieu de prise en charge (« 12 Rue X,
+// Casablanca »), ou null si le service ne répond pas.
+export async function adresseDePosition(lat, lng) {
+  const r = await reverseGeocode(lat, lng);
+  if (!r) return null;
+  const morceaux = [r.address, r.city].filter(Boolean);
+  // Nominatim renvoie parfois l'adresse complète (display_name) : on évite le doublon de ville.
+  if (r.address && r.city && r.address.includes(r.city)) return r.address;
+  return morceaux.join(", ") || null;
+}
+
 // Message clair selon la cause (refus, indisponible, délai dépassé).
 export function messageErreurPosition(err) {
   if (err?.code === 1) {
