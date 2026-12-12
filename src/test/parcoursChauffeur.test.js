@@ -8,7 +8,7 @@ import * as front from "../constants/parcoursChauffeur.js";
 // vocabulaires différents décrivaient la même mission).
 describe("parcours chauffeur — copies serveur et site identiques", () => {
   it("même contenu, au commentaire d'en-tête près", () => {
-    const lire = (p) => readFileSync(join(process.cwd(), p), "utf8").replace(/^\/\/ Copie conforme : .*$/m, "");
+    const lire = (p) => readFileSync(join(globalThis.process.cwd(), p), "utf8").replace(/^\/\/ Copie conforme : .*$/m, "");
     expect(lire("src/constants/parcoursChauffeur.js")).toBe(lire("server/constants/parcoursChauffeur.js"));
   });
 

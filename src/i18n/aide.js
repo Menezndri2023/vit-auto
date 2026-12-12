@@ -77,11 +77,11 @@ export default {
   },
   "aide.q5": { fr: "Comment devenir partenaire (loueur) ?", en: "How do I become a partner (renter)?", ar: "كيف أصبح شريكاً (مؤجّراً)؟", es: "¿Cómo me hago socio (arrendador)?", zh: "如何成为合作伙伴（出租方）？" },
   "aide.a5": {
-    fr: "Inscrivez-vous en choisissant le rôle « Partenaire », puis complétez le programme Founding Partner (lettre d'intention + accord de partenariat) : c'est obligatoire avant toute publication. Une fois votre profil validé, vous publiez vos véhicules et gérez vos demandes depuis votre espace partenaire.",
-    en: "Sign up choosing the “Partner” role, then complete the Founding Partner programme (letter of intent + partnership agreement): it is mandatory before publishing anything. Once your profile is approved, you publish your vehicles and handle requests from your partner space.",
-    ar: "سجّل واختر دور «شريك»، ثم أكمل برنامج الشريك المؤسس (خطاب نوايا + اتفاقية شراكة): وهو إلزامي قبل أي نشر. وبمجرد اعتماد ملفك، تنشر مركباتك وتدير الطلبات من فضاء الشريك.",
-    es: "Regístrate eligiendo el rol «Socio» y completa el programa Founding Partner (carta de intenciones + acuerdo de colaboración): es obligatorio antes de publicar. Una vez validado tu perfil, publicas tus vehículos y gestionas las solicitudes desde tu espacio de socio.",
-    zh: "注册时选择「合作伙伴」角色，并完成 Founding Partner 计划（意向书 + 合作协议）——发布前必须完成。资料审核通过后，即可在合作伙伴空间发布车辆并处理申请。",
+    fr: "Inscrivez-vous en choisissant le rôle « Partenaire », vérifiez votre identité, puis choisissez : rejoindre l'Offre Partenaire (lettre d'intention + accord : Espace Pro offert 12 mois et commission réduite) ou continuer gratuitement. Une fois votre profil validé, vous publiez vos annonces et gérez vos demandes depuis votre espace partenaire.",
+    en: "Sign up choosing the “Partner” role, verify your identity, then choose: join the Partner Offer (letter of intent + agreement: Pro space free for 12 months and reduced commission) or continue for free. Once your profile is approved, you publish your listings and handle requests from your partner space.",
+    ar: "سجّل واختر دور «شريك»، ثم وثّق هويتك، واختر: الانضمام إلى عرض الشريك (خطاب نوايا + اتفاقية: الفضاء الاحترافي مجاناً لمدة 12 شهراً وعمولة مخفّضة) أو المتابعة مجاناً. وبمجرد اعتماد ملفك، تنشر إعلاناتك وتدير الطلبات من فضاء الشريك.",
+    es: "Regístrate eligiendo el rol «Socio», verifica tu identidad y elige: unirte a la Oferta Socio (carta de intenciones + acuerdo: Espacio Pro gratis 12 meses y comisión reducida) o continuar gratis. Una vez validado tu perfil, publicas tus anuncios y gestionas las solicitudes desde tu espacio de socio.",
+    zh: "注册时选择「合作伙伴」角色并完成身份验证，然后选择：加入合作伙伴优惠（意向书 + 协议：专业空间免费 12 个月并享优惠佣金），或继续免费使用。资料审核通过后，即可在合作伙伴空间发布信息并处理申请。",
   },
   "aide.q6": { fr: "Que faire en cas de panne pendant la location ?", en: "What should I do if the vehicle breaks down during the rental?", ar: "ماذا أفعل عند حدوث عطل أثناء الإيجار؟", es: "¿Qué hago si hay una avería durante el alquiler?", zh: "租期内车辆故障怎么办？" },
   "aide.a6": {

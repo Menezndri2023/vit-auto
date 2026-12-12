@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { adminList, adminRelaunchBusiness } from "../controllers/partnerOnboardingController.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
+import PricingConfig from "../models/PricingConfig.js";
 import { createUser, makeTestPartnerBusiness } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
@@ -108,6 +109,21 @@ describe("adminRelaunchBusiness", () => {
     expect(res.body.success).toBe(true);
     const reloaded = await PartnerBusiness.findById(biz._id);
     expect(reloaded.lastReminderSentAt).toBeTruthy();
+  });
+
+  it("400 et aucune relance quand l'Offre Partenaire est fermée (interrupteur)", async () => {
+    const partner = await createUser({ role: "partenaire" });
+    const biz = await makeTestPartnerBusiness(partner._id);
+    await PricingConfig.updateOne({ key: "global" }, { $set: { "offreFondateur.ouverte": false } }, { upsert: true });
+    try {
+      const { req, res } = mockReqRes({ params: { businessId: biz._id.toString() } });
+      await adminRelaunchBusiness(req, res);
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toMatch(/fermée/);
+      expect((await PartnerBusiness.findById(biz._id)).lastReminderSentAt).toBeFalsy();
+    } finally {
+      await PricingConfig.updateOne({ key: "global" }, { $unset: { "offreFondateur.ouverte": "" } });
+    }
   });
 
   // Cas "cheng chen" : adminList envoie l'ID du User lui-même quand il n'a

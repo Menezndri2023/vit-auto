@@ -1132,12 +1132,16 @@ export const adminRelaunchBusiness = async (req, res) => {
     if (!business.owner.email) {
       return res.status(400).json({ message: "Ce partenaire n'a pas d'email valide." });
     }
+    // Offre fermée (date de fin ou interrupteur) : plus proposée, donc plus relancée.
+    if (!(await etatOffre()).ouverte) {
+      return res.status(400).json({ message: "L'Offre Partenaire est fermée : aucune relance à envoyer." });
+    }
 
     const { sendReminder } = await import("../utils/partnerReminders.js");
     await sendReminder({
       userId:      business.owner._id,
       companyName: business.companyName,
-      missingDocs: ["Candidature au Founding Partner Program (obligatoire, jamais démarrée pour cette entité)"],
+      missingDocs: ["Candidature à l'Offre Partenaire (facultative : Espace Pro offert 12 mois et commission réduite), jamais démarrée pour cette entité"],
       portalPath:  "/partner-onboarding",
     });
     await PartnerBusiness.updateOne({ _id: business._id }, { $set: { lastReminderSentAt: new Date() } });

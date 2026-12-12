@@ -55,7 +55,7 @@ export default function ConditionsPartenaires() {
           Conditions Générales Partenaires
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          En vigueur depuis le 1er Janvier 2026 · mise à jour le 29 novembre 2026 · VIT AUTO · vit-auto.com
+          En vigueur depuis le 1er Janvier 2026 · mise à jour le 11 décembre 2026 · VIT AUTO · vit-auto.com
         </p>
       </div>
 
@@ -80,7 +80,8 @@ export default function ConditionsPartenaires() {
           <Li><strong>Annonce :</strong> toute publication de véhicule (location, vente) ou de service (chauffeur) effectuée par un partenaire.</Li>
           <Li><strong>Réservation :</strong> toute demande validée par un client et confirmée par le partenaire via la plateforme.</Li>
           <Li><strong>Commission :</strong> pourcentage de la transaction dû par le partenaire à VIT AUTO et facturé par VIT AUTO.</Li>
-          <Li><strong>Partenaire Fondateur :</strong> tout partenaire ayant complété le programme d'intégration obligatoire (LOI + Accord de Partenariat Fondateur), condition préalable à toute publication.</Li>
+          <Li><strong>Partenaire Fondateur :</strong> tout partenaire ayant rejoint l'Offre Partenaire (LOI + Accord de Partenariat Fondateur). Cette offre est facultative : un partenaire peut publier sans elle.</Li>
+          <Li><strong>Formules :</strong> l'Espace Gratuit (sans abonnement), l'Espace Pro sur abonnement (formules Pro et Premium) et l'Offre Partenaire (Espace Pro offert 12 mois et commission réduite).</Li>
         </ul>
       </Art>
 
@@ -126,7 +127,7 @@ export default function ConditionsPartenaires() {
       </Art>
 
       <Art n="5" title="Commissions et paiements">
-        <p>Les commissions appliquées sont les suivantes :</p>
+        <p>Les commissions ci-dessous sont celles des Partenaires Fondateurs et des abonnés à l'Espace Pro. Elles s'appliquent aussi à l'Espace Gratuit jusqu'au 30 juin 2027 :</p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li><strong>Location :</strong> 10 % du prix de la location et des options fournies par VIT AUTO (hors livraison et options fournies par le partenaire, comme son assurance)</Li>
           <Li><strong>Vente :</strong> 2 % du prix de vente final, dû uniquement lorsqu'une vente issue d'un prospect apporté par VIT AUTO est effectivement conclue (voir ci-dessous « Attribution des prospects »)</Li>
@@ -141,6 +142,13 @@ export default function ConditionsPartenaires() {
           <Li><strong>Frais de service client :</strong> aucun à ce jour (suspendus depuis le 30 octobre 2026)</Li>
           <Li><strong>Livraison GPS :</strong> forfait de base + tarif au kilomètre, fixés par pays dans sa devise, calculée dynamiquement, à la charge du client</Li>
         </ul>
+        <p style={{ marginTop: 12 }}>
+          <strong>Espace Gratuit, à partir du 1er juillet 2027 :</strong> location, chauffeur, activités et loisirs
+          15 % ; vente de véhicules (importés ou exportés compris) 3 % ; pièces détachées 7 % ; leasing / crédit 7 % ;
+          import-export (transactions générales éligibles) 5 % ; logistique 0 %. Les Partenaires Fondateurs, pendant
+          leur offre, et les abonnés à l'Espace Pro gardent les taux ci-dessus. Toute hausse de taux est notifiée au
+          moins 30 jours avant son entrée en vigueur.
+        </p>
         <p style={{ marginTop: 12 }}>
           Une même transaction ne porte qu'un seul taux : les commissions ne se cumulent pas. Le taux applicable
           est celui en vigueur à la création de la réservation ou de la transaction.
@@ -159,7 +167,7 @@ export default function ConditionsPartenaires() {
           parcours jusqu'au résultat. Tout prospect apporté par VIT AUTO reste attribué à VIT AUTO pendant
           <strong> 90 jours</strong> à compter de sa demande : si, durant cette période, ce prospect achète
           auprès du partenaire le véhicule concerné, la vente est réputée provenir de VIT AUTO et la commission
-          « Vente » ci-dessus (2 %) est due sur le prix de vente final. Le partenaire déclare la vente (prix final, date) depuis son
+          « Vente » applicable (2 %, ou 3 % dans l'Espace Gratuit à partir du 1er juillet 2027) est due sur le prix de vente final. Le partenaire déclare la vente (prix final, date) depuis son
           espace ; VIT AUTO la confirme avant facturation. Aucun abonnement, frais d'inscription ni frais de
           publication n'est exigé pour la mise en vente. Le contournement du parcours (coordonnées obtenues via
           VIT AUTO puis vente non déclarée) constitue un manquement au sens de l'article 3.
@@ -181,23 +189,24 @@ export default function ConditionsPartenaires() {
         </ul>
       </Art>
 
-      <Art n="6" title="Programme Partenaire Fondateur">
+      <Art n="6" title="Offre Partenaire (programme Partenaire Fondateur)">
         <p>
-          Le programme <strong>Partenaire Fondateur</strong> (Letter of Intent + Accord de Partenariat) fait partie
-          du parcours d'intégration de <strong>tout</strong> nouveau partenaire, quel que soit son statut
-          (particulier, professionnel, entreprise, exportateur) — sa complétion est une condition préalable
-          à toute publication d'annonce sur la plateforme. Il donne accès aux avantages suivants :
+          L'<strong>Offre Partenaire</strong> (Letter of Intent + Accord de Partenariat Fondateur) est
+          <strong> facultative</strong> et ouverte à tout partenaire, quel que soit son statut (particulier,
+          professionnel, entreprise, exportateur), jusqu'à sa date de fin : le <strong>30 juin 2027</strong>, sauf
+          fermeture anticipée ou reconduction annoncée sur la plateforme. Elle donne accès aux avantages suivants :
         </p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
-          <Li>Inscription et publication gratuites, sans abonnement obligatoire</Li>
-          <Li>Outils avancés de l'espace pro offerts pendant 12 mois à compter de la signature de l'accord (facultatifs et payants ensuite)</Li>
+          <Li>L'Espace Pro offert pendant 12 mois à compter de la signature de l'accord : tous les outils du métier, statistiques, 4 mises en avant par mois</Li>
+          <Li>La commission réduite : la grille de l'article 5, maintenue pendant l'offre même après le changement de grille de l'Espace Gratuit</Li>
           <Li>Accompagnement au lancement : aide à la complétion du dossier, vérification des documents et publication des premières offres</Li>
           <Li>Badge "Partenaire Fondateur" affiché sur toutes les annonces</Li>
-          <Li>Mise en avant prioritaire dans les résultats de recherche et le catalogue</Li>
+          <Li>Classement prioritaire dans les résultats de recherche et le catalogue</Li>
         </ul>
         <p style={{ marginTop: 12 }}>
-          Les Partenaires Fondateurs paient la même grille de commissions que l'ensemble des partenaires (article 5),
-          sans période de majoration. VIT AUTO se réserve le droit d'ajuster cette offre avec un préavis de <strong>30 jours</strong>.
+          À l'issue des 12 mois, le partenaire choisit librement : abonnement à l'Espace Pro (il garde alors la grille
+          de l'article 5) ou Espace Gratuit. VIT AUTO se réserve le droit d'ajuster cette offre avec un préavis de
+          <strong> 30 jours</strong> ; les douze mois des partenaires déjà signataires sont maintenus.
         </p>
       </Art>
 

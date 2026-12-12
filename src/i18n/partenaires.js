@@ -164,7 +164,7 @@ export default {
   "part.ieCta":   { fr: "Découvrir Import/Export →", en: "Discover import/export →", ar: "← اكتشف الاستيراد والتصدير", es: "Descubrir Importación/Exportación →", zh: "了解进出口 →" },
 
   "part.ctaTitle": { fr: "Prêt à rejoindre VIT AUTO ?", en: "Ready to join VIT AUTO?", ar: "هل أنت مستعد للانضمام إلى VIT AUTO؟", es: "¿Listo para unirte a VIT AUTO?", zh: "准备加入 VIT AUTO 了吗？" },
-  "part.ctaDesc":  { fr: "L'inscription est gratuite. Le programme Fondateur (LOI + Accord) fait partie du parcours de tout partenaire.", en: "Signing up is free. The Founder programme (LOI + agreement) is part of every partner's path.", ar: "التسجيل مجاني. وبرنامج المؤسس (خطاب النوايا + الاتفاقية) جزء من مسار كل شريك.", es: "El registro es gratuito. El programa Fundador (LOI + acuerdo) forma parte del recorrido de todo socio.", zh: "注册免费。创始人计划（意向书 + 协议）是每位合作伙伴的必经流程。" },
+  "part.ctaDesc": { fr: "L'inscription est gratuite. L'Offre Partenaire (LOI + Accord) est facultative : vous pouvez la rejoindre ou continuer gratuitement.", en: "Signing up is free. The Partner Offer (LOI + agreement) is optional: join it or continue for free.", ar: "التسجيل مجاني. عرض الشريك (خطاب نوايا + اتفاقية) اختياري: يمكنك الانضمام إليه أو المتابعة مجاناً.", es: "El registro es gratuito. La Oferta Socio (LOI + acuerdo) es opcional: puedes unirte o continuar gratis.", zh: "注册免费。合作伙伴优惠（意向书 + 协议）为自愿参加：您可以加入，也可以继续免费使用。" },
   "part.ctaStart": { fr: "Démarrer gratuitement →", en: "Start for free →", ar: "← ابدأ مجاناً", es: "Empezar gratis →", zh: "免费开始 →" },
   "part.ctaTerms": { fr: "Lire les conditions partenaires", en: "Read the partner terms", ar: "اقرأ شروط الشركاء", es: "Leer las condiciones para socios", zh: "阅读合作伙伴条款" },
 };

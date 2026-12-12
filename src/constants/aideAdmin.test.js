@@ -5,7 +5,7 @@ import { AIDE_ONGLETS } from "./aideAdmin";
 
 // Lot 5 (2026-12-10) : chaque onglet du menu d'administration a son aide.
 // Un onglet ajouté sans aide fait échouer ce test.
-const source = readFileSync(join(process.cwd(), "src/pages/AdminPanel.jsx"), "utf8");
+const source = readFileSync(join(globalThis.process.cwd(), "src/pages/AdminPanel.jsx"), "utf8");
 const menu = source.slice(source.indexOf("const NAV_GROUPS_ALL = ["), source.indexOf("const NAV_GROUPS = NAV_GROUPS_ALL"));
 const cles = [...menu.matchAll(/\{ key: "([a-z_]+)"/g)].map((m) => m[1]);
 
