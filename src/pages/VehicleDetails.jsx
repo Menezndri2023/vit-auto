@@ -278,10 +278,27 @@ export default function VehicleDetails() {
   );
   const [vehicleFromApi, setVehicleFromApi] = useState(null);
   const [apiLoading, setApiLoading]         = useState(false);
+  // Fiche location complète (2026-12-12) : « Bon à savoir » et règle
+  // d'annulation applicable, calculés par le serveur (mêmes libellés partout).
+  const [extrasLocation, setExtrasLocation] = useState(null);
   const [notFound, setNotFound]             = useState(false);
 
   const vehicleInCtx = getFromCtx(id);
   const vehicle = vehicleInCtx || vehicleFromApi;
+
+  // Véhicule déjà dans le catalogue chargé : la fiche détaillée n'a pas été
+  // lue, on va chercher seulement ce que le catalogue ne porte pas.
+  const enCatalogue = !!vehicleInCtx;
+  const typeCatalogue = vehicleInCtx?.type;
+  useEffect(() => {
+    if (!id || !enCatalogue || typeCatalogue === "vente") return;
+    let annule = false;
+    fetch(`/api/vehicles/${id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (!annule && data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null }); })
+      .catch(() => {});
+    return () => { annule = true; };
+  }, [id, enCatalogue, typeCatalogue]);
 
   // Fallback API : si le véhicule n'est pas dans le contexte, on le charge directement
   useEffect(() => {
@@ -291,6 +308,7 @@ export default function VehicleDetails() {
     fetch(`/api/vehicles/${id}`)
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
+        if (data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null });
         if (data?.vehicle) {
           // Normaliser le véhicule reçu (même format que le contexte)
           const v = data.vehicle;
@@ -708,9 +726,21 @@ export default function VehicleDetails() {
             </div>
           )}
 
-          {/* Politiques carburant/annulation/assurance — champs dédiés, distincts
-              du texte libre conditionsLocation ci-dessous. */}
-          {!isSale && (vehicle.fuelPolicy || vehicle.cancellationPolicy || vehicle.insuranceIncluded) && (
+          {/* Bon à savoir (fiche location complète, 2026-12-12) : kilométrage,
+              carburant, assurance, conducteur, livraison, annulation. */}
+          {!isSale && (extrasLocation?.bonASavoir?.length > 0 || extrasLocation?.annulation) && (
+            <div className={styles.card} data-testid="bon-a-savoir-location">
+              <h3 className={styles.cardTitle}>Bon à savoir avant de réserver</h3>
+              <ul className={styles.condList} style={{ display: "grid", gap: 6, paddingLeft: 18, margin: 0 }}>
+                {extrasLocation.bonASavoir.map((l) => <li key={l}>{l}</li>)}
+                {extrasLocation.annulation && <li>Annulation : {extrasLocation.annulation.libelle}.</li>}
+              </ul>
+            </div>
+          )}
+
+          {/* Politiques carburant/annulation/assurance — anciennes annonces
+              (texte libre), distinctes du texte libre conditionsLocation ci-dessous. */}
+          {!isSale && !(extrasLocation?.bonASavoir?.length > 0) && (vehicle.fuelPolicy || vehicle.cancellationPolicy || vehicle.insuranceIncluded) && (
             <div className={styles.card}>
               <h3 className={styles.cardTitle}>{t("vd.rentalPolicies")}</h3>
               <div className={styles.condList}>

@@ -59,6 +59,18 @@ const EXEMPLES_TARIFS_CHAUFFEUR = {
   EUR: { jour: 180, demi: 100, heure: 35, mois: 2800, transfert: 60, zone: 20, sup: 25, attente: 20 },
   XOF: { jour: 30000, demi: 18000, heure: 6000, mois: 450000, transfert: 15000, zone: 5000, sup: 4000, attente: 3000 },
 };
+// Exemples de la fiche location, à l'échelle de la devise du pays (2026-12-12) :
+// « Ex : 50000 » (ordre de grandeur FCFA) n'avait aucun sens pour un loueur marocain.
+const EXEMPLES_TARIFS_LOCATION = {
+  MAD: { jour: 300, caution: 5000, semaine: 1800, mois: 6000, kmSup: 2, franchise: 5000, livraison: 100, livraisonKm: 4 },
+  EUR: { jour: 45, caution: 800, semaine: 280, mois: 900, kmSup: 0.3, franchise: 1000, livraison: 20, livraisonKm: 1 },
+  XOF: { jour: 25000, caution: 200000, semaine: 150000, mois: 500000, kmSup: 150, franchise: 300000, livraison: 5000, livraisonKm: 300 },
+};
+const POLITIQUES_CARBURANT = [
+  ["plein_plein", "Plein au départ, plein au retour"],
+  ["meme_niveau", "Même niveau au retour qu'au départ"],
+  ["prepaye", "Plein prépayé, rendu au niveau souhaité"],
+];
 const LANGUES        = ["Français", "Anglais", "Arabe", "Wolof", "Portugais", "Espagnol"];
 const ANNEES         = Array.from({ length: 30 }, (_, i) => new Date().getFullYear() - i);
 
@@ -227,6 +239,11 @@ const VendorSubmit = () => {
     pricePerDay: "", priceForSale: "", caution: "", pricePerMonth: "", pricePerWeek: "",
     rentalDurationType: "les_deux", // courte | longue | les_deux — location uniquement
     ageMin: 21, permisRequis: true, assuranceOptionnelle: true, dureeMinLocation: 1, instantBook: false,
+    // Fiche location complète (2026-12-12) : obligatoires, affichés au client.
+    // null = pas encore choisi (le formulaire refuse d'avancer).
+    kmIllimite: null, kmParJour: "", prixKmSup: "", fuelPolicy: "", insuranceIncluded: null, franchise: "",
+    permisAnneesMin: "",
+    livraisonActive: null, livraisonForfait: "", livraisonRayonVilleKm: 15, livraisonPrixKm: "", livraisonRayonMaxKm: "",
     conditionsLocation: "", conditionsVente: "",
     description: "", images: [""],
     // "" = automatique (chaque visiteur voit sa propre devise détectée par
@@ -302,9 +319,13 @@ const VendorSubmit = () => {
   // 2026-12-12) — un brouillon resté sur une autre devise y revient.
   const devisePays = COUNTRIES_CONFIG.find((c) => c.code === user?.country)?.currency || null;
   useEffect(() => {
-    if (adType === "chauffeur" && devisePays && priceCurrency !== devisePays) setPriceCurrency(devisePays);
+    if ((adType === "chauffeur" || adType === "location") && devisePays && priceCurrency !== devisePays) setPriceCurrency(devisePays);
   }, [adType, devisePays, priceCurrency]);
-  const exempleTarif = (k) => { const v = EXEMPLES_TARIFS_CHAUFFEUR[priceCurrency]?.[k]; return v ? `Ex : ${v}` : ""; };
+  const exempleTarif = (k) => {
+    const table = adType === "location" ? EXEMPLES_TARIFS_LOCATION : EXEMPLES_TARIFS_CHAUFFEUR;
+    const v = table[priceCurrency]?.[k];
+    return v ? `Ex : ${v}` : "";
+  };
 
   // ── Données chauffeur
   // ── Outils de palier du secteur chauffeur ───────────────────────────────
@@ -727,6 +748,20 @@ const VendorSubmit = () => {
     if (step === 5) {
       if (adType === "location" && (!vehicle.pricePerDay || vehicle.pricePerDay < 1))
         e.pricePerDay = "Prix/jour requis";
+      // Fiche location complète (2026-12-12) : mêmes règles que le serveur (utils/ficheLocation.js).
+      if (adType === "location") {
+        const n = (v) => v !== "" && v != null && Number.isFinite(Number(v));
+        if (vehicle.kmIllimite == null) e.kilometrage = "Précisez le kilométrage : illimité ou limité";
+        else if (vehicle.kmIllimite === false && !(Number(vehicle.kmParJour) >= 1)) e.kilometrage = "Kilométrage limité : indiquez les km inclus par jour";
+        else if (vehicle.kmIllimite === false && !(Number(vehicle.prixKmSup) > 0)) e.kilometrage = "Kilométrage limité : indiquez le prix du kilomètre supplémentaire";
+        if (!POLITIQUES_CARBURANT.some(([c]) => c === vehicle.fuelPolicy)) e.fuelPolicy = "Précisez la règle carburant";
+        if (vehicle.insuranceIncluded == null) e.insuranceIncluded = "Précisez si l'assurance est incluse dans le prix";
+        if (!(Number(vehicle.ageMin) >= 18 && Number(vehicle.ageMin) <= 99)) e.ageMin = "Âge minimum : entre 18 et 99 ans";
+        if (!n(vehicle.permisAnneesMin) || Number(vehicle.permisAnneesMin) < 0 || Number(vehicle.permisAnneesMin) > 50) e.permisAnneesMin = "Indiquez les années de permis exigées (0 si aucune)";
+        if (vehicle.livraisonActive == null) e.livraison = "Précisez si vous livrez le véhicule au client";
+        else if (vehicle.livraisonActive === true && !n(vehicle.livraisonForfait)) e.livraison = "Livraison : indiquez le prix en ville (0 si offerte)";
+        else if (vehicle.livraisonActive === true && n(vehicle.livraisonRayonMaxKm) && Number(vehicle.livraisonRayonMaxKm) < Number(vehicle.livraisonRayonVilleKm || 15)) e.livraison = "Livraison : la distance maximale doit être au moins égale au rayon du forfait";
+      }
       if (adType === "vente" && (!vehicle.priceForSale || vehicle.priceForSale < 1))
         e.priceForSale = "Prix de vente requis";
       // Chauffeur : prix libres, mais au moins UN (2026-11-30, même règle que
@@ -957,6 +992,36 @@ const VendorSubmit = () => {
           priceEntryCurrency:  priceCurrency,
           // Prix, caution, tarifs, leasing et crédit : tous dans la devise tapée.
           prixDevise:          priceCurrency,
+          // Fiche location complète (2026-12-12) : montants dans la devise du
+          // pays, tels que tapés ; plus de devise d'affichage pour la location.
+          ...(adType === "location" ? (() => {
+            const num = (v) => (v !== "" && v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+            const km = vehicle.kmIllimite === false;
+            const liv = vehicle.livraisonActive === true;
+            const assur = vehicle.insuranceIncluded === true;
+            return {
+              ficheLocation: 2,
+              currency: undefined,
+              kmIllimite: vehicle.kmIllimite,
+              kmParJour: km ? num(vehicle.kmParJour) : null,
+              prixKmSup: km ? num(vehicle.prixKmSup) : null, prixKmSupEntered: km ? num(vehicle.prixKmSup) : null,
+              fuelPolicy: vehicle.fuelPolicy,
+              insuranceIncluded: vehicle.insuranceIncluded,
+              franchise: assur ? num(vehicle.franchise) : null, franchiseEntered: assur ? num(vehicle.franchise) : null,
+              ageMin: num(vehicle.ageMin),
+              permisAnneesMin: num(vehicle.permisAnneesMin),
+              livraisonActive: vehicle.livraisonActive,
+              livraisonForfait: liv ? num(vehicle.livraisonForfait) : null, livraisonForfaitEntered: liv ? num(vehicle.livraisonForfait) : null,
+              livraisonRayonVilleKm: liv ? num(vehicle.livraisonRayonVilleKm) : null,
+              livraisonPrixKm: liv ? num(vehicle.livraisonPrixKm) : null, livraisonPrixKmEntered: liv ? num(vehicle.livraisonPrixKm) : null,
+              livraisonRayonMaxKm: liv ? num(vehicle.livraisonRayonMaxKm) : null,
+            };
+          })() : {
+            // Hors location : ces champs n'ont pas de sens, rien n'est envoyé.
+            kmIllimite: undefined, kmParJour: undefined, prixKmSup: undefined, fuelPolicy: undefined, insuranceIncluded: undefined,
+            franchise: undefined, permisAnneesMin: undefined, livraisonActive: undefined, livraisonForfait: undefined,
+            livraisonRayonVilleKm: undefined, livraisonPrixKm: undefined, livraisonRayonMaxKm: undefined,
+          }),
           leasing: adType === "vente" ? {
             disponible:    leasing.disponible,
             apportInitial: Number(leasing.apportInitial) || 0,
@@ -1800,6 +1865,12 @@ const VendorSubmit = () => {
           <div className={styles.card}>
             <h2 className={styles.cardTitle}><Banknote size={16} aria-hidden="true" /> Tarification</h2>
             <div className={styles.grid2}>
+              {/* Location : zéro conversion (2026-12-12) — tout en devise du pays, aucun choix d'affichage. */}
+              {adType === "location" ? (
+                <p className={`${styles.hint} ${styles.colSpan2}`} style={{ margin: 0 }}>
+                  Tous vos prix sont en {priceCurrency}, la devise de votre pays — c'est ce que voit le client.
+                </p>
+              ) : (
               <div className={`${styles.field} ${styles.colSpan2}`}>
                 <label>Devise d'affichage de l'annonce</label>
                 <select name="currency" value={vehicle.currency} onChange={handleVehChange}>
@@ -1812,16 +1883,15 @@ const VendorSubmit = () => {
                     : "Par défaut : chaque visiteur voit le prix converti dans sa propre devise (détectée automatiquement)."}
                 </span>
               </div>
+              )}
               {adType === "location" && <>
                 <div className={styles.field}>
                   <label>Prix par jour *</label>
                   <div className={styles.inputAffix}>
-                    <input type="number" value={priceEntryPerDay}
+                    <input id="loc-prix-jour" type="number" value={priceEntryPerDay}
                       onChange={(e) => handlePriceEntryChange("pricePerDay", e.target.value)}
-                      placeholder="Ex : 50000" min="0" />
-                    <select value={priceCurrency} onChange={(e) => handlePriceCurrencyChange(e.target.value)}>
-                      {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
-                    </select>
+                      placeholder={exempleTarif("jour")} min="0" />
+                    <span>{priceCurrency}</span>
                   </div>
                   {errors.pricePerDay && <span className={styles.err}>{errors.pricePerDay}</span>}
                 </div>
@@ -1830,7 +1900,7 @@ const VendorSubmit = () => {
                   <div className={styles.inputAffix}>
                     <input type="number" value={cautionEntry}
                       onChange={(e) => handlePriceEntryChange("caution", e.target.value)}
-                      placeholder="Ex : 100000" min="0" />
+                      placeholder={exempleTarif("caution")} min="0" />
                     <span>{priceCurrency}</span>
                   </div>
                 </div>
@@ -1839,7 +1909,7 @@ const VendorSubmit = () => {
                   <div className={styles.inputAffix}>
                     <input type="number" value={pricePerWeekEntry}
                       onChange={(e) => handlePriceEntryChange("pricePerWeek", e.target.value)}
-                      placeholder="Ex : 250000" min="0" />
+                      placeholder={exempleTarif("semaine")} min="0" />
                     <span>{priceCurrency}</span>
                   </div>
                   <span className={styles.hint}>Appliqué par tranche de 7 jours dès une semaine de location ; affiché « ou X / semaine » sur l'annonce.</span>
@@ -1849,7 +1919,7 @@ const VendorSubmit = () => {
                   <div className={styles.inputAffix}>
                     <input type="number" value={pricePerMonthEntry}
                       onChange={(e) => handlePriceEntryChange("pricePerMonth", e.target.value)}
-                      placeholder="Ex : 900000" min="0" />
+                      placeholder={exempleTarif("mois")} min="0" />
                     <span>{priceCurrency}</span>
                   </div>
                   <span className={styles.hint}>Appliqué par tranche de 30 jours dès un mois de location ; affiché « ou X / mois » sur l'annonce.</span>
@@ -1863,12 +1933,23 @@ const VendorSubmit = () => {
                   </select>
                 </div>
                 <div className={styles.field}>
-                  <label>Âge minimum du conducteur</label>
+                  <label htmlFor="loc-age">Âge minimum du conducteur *</label>
                   <div className={styles.inputAffix}>
-                    <input type="number" name="ageMin" value={vehicle.ageMin}
+                    <input id="loc-age" type="number" name="ageMin" value={vehicle.ageMin}
                       onChange={handleVehChange} min="18" max="99" />
                     <span>ans</span>
                   </div>
+                  {errors.ageMin && <span className={styles.err}>{errors.ageMin}</span>}
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="loc-permis">Années de permis exigées *</label>
+                  <div className={styles.inputAffix}>
+                    <input id="loc-permis" type="number" name="permisAnneesMin" value={vehicle.permisAnneesMin}
+                      onChange={handleVehChange} min="0" max="50" placeholder="Ex : 2" />
+                    <span>an(s)</span>
+                  </div>
+                  <span className={styles.hint}>0 si aucune ancienneté n'est exigée.</span>
+                  {errors.permisAnneesMin && <span className={styles.err}>{errors.permisAnneesMin}</span>}
                 </div>
                 <div className={styles.field}>
                   <label>Durée minimale de location</label>
@@ -1907,11 +1988,123 @@ const VendorSubmit = () => {
                     )}
                   </div>
                 </div>
+                {/* ── Ce que comprend le prix (obligatoire, 2026-12-12) ── */}
+                <div className={`${styles.field} ${styles.colSpan2}`}>
+                  <label>Kilométrage *</label>
+                  <div role="radiogroup" aria-label="Kilométrage" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name="loc-km" checked={vehicle.kmIllimite === true} onChange={() => setVehicle((p) => ({ ...p, kmIllimite: true }))} />
+                      Illimité
+                    </label>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name="loc-km" checked={vehicle.kmIllimite === false} onChange={() => setVehicle((p) => ({ ...p, kmIllimite: false }))} />
+                      Limité
+                    </label>
+                  </div>
+                  {errors.kilometrage && <span className={styles.err}>{errors.kilometrage}</span>}
+                </div>
+                {vehicle.kmIllimite === false && <>
+                  <div className={styles.field}>
+                    <label htmlFor="loc-km-jour">Km inclus par jour *</label>
+                    <div className={styles.inputAffix}>
+                      <input id="loc-km-jour" type="number" name="kmParJour" value={vehicle.kmParJour} onChange={handleVehChange} min="1" placeholder="Ex : 200" />
+                      <span>km</span>
+                    </div>
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="loc-km-sup">Prix du km supplémentaire *</label>
+                    <div className={styles.inputAffix}>
+                      <input id="loc-km-sup" type="number" name="prixKmSup" value={vehicle.prixKmSup} onChange={handleVehChange} min="0" step="any" placeholder={exempleTarif("kmSup")} />
+                      <span>{priceCurrency}</span>
+                    </div>
+                  </div>
+                </>}
+                <div className={`${styles.field} ${styles.colSpan2}`}>
+                  <label htmlFor="loc-carburant">Carburant *</label>
+                  <select id="loc-carburant" name="fuelPolicy" value={POLITIQUES_CARBURANT.some(([c]) => c === vehicle.fuelPolicy) ? vehicle.fuelPolicy : ""} onChange={handleVehChange}>
+                    <option value="">Choisir la règle carburant</option>
+                    {POLITIQUES_CARBURANT.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+                  </select>
+                  {errors.fuelPolicy && <span className={styles.err}>{errors.fuelPolicy}</span>}
+                </div>
+                <div className={`${styles.field} ${styles.colSpan2}`}>
+                  <label>Assurance *</label>
+                  <div role="radiogroup" aria-label="Assurance" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name="loc-assurance" checked={vehicle.insuranceIncluded === true} onChange={() => setVehicle((p) => ({ ...p, insuranceIncluded: true }))} />
+                      Incluse dans le prix
+                    </label>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name="loc-assurance" checked={vehicle.insuranceIncluded === false} onChange={() => setVehicle((p) => ({ ...p, insuranceIncluded: false }))} />
+                      Non incluse
+                    </label>
+                  </div>
+                  {errors.insuranceIncluded && <span className={styles.err}>{errors.insuranceIncluded}</span>}
+                </div>
+                {vehicle.insuranceIncluded === true && (
+                  <div className={styles.field}>
+                    <label htmlFor="loc-franchise">Franchise — optionnel</label>
+                    <div className={styles.inputAffix}>
+                      <input id="loc-franchise" type="number" name="franchise" value={vehicle.franchise} onChange={handleVehChange} min="0" placeholder={exempleTarif("franchise")} />
+                      <span>{priceCurrency}</span>
+                    </div>
+                    <span className={styles.hint}>Montant restant à la charge du client en cas de sinistre.</span>
+                  </div>
+                )}
+
+                {/* ── Livraison au choix du loueur (2026-12-12) ── */}
+                <div className={`${styles.field} ${styles.colSpan2}`}>
+                  <label>Livraison du véhicule au client *</label>
+                  <div role="radiogroup" aria-label="Livraison" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name="loc-livraison" checked={vehicle.livraisonActive === true} onChange={() => setVehicle((p) => ({ ...p, livraisonActive: true }))} />
+                      Je livre le véhicule
+                    </label>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name="loc-livraison" checked={vehicle.livraisonActive === false} onChange={() => setVehicle((p) => ({ ...p, livraisonActive: false }))} />
+                      Retrait en agence uniquement
+                    </label>
+                  </div>
+                  {errors.livraison && <span className={styles.err}>{errors.livraison}</span>}
+                </div>
+                {vehicle.livraisonActive === true && <>
+                  <div className={styles.field}>
+                    <label htmlFor="loc-liv-forfait">Prix de la livraison en ville *</label>
+                    <div className={styles.inputAffix}>
+                      <input id="loc-liv-forfait" type="number" name="livraisonForfait" value={vehicle.livraisonForfait} onChange={handleVehChange} min="0" placeholder={exempleTarif("livraison")} />
+                      <span>{priceCurrency}</span>
+                    </div>
+                    <span className={styles.hint}>0 si la livraison est offerte.</span>
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="loc-liv-rayon">Rayon couvert par ce prix</label>
+                    <div className={styles.inputAffix}>
+                      <input id="loc-liv-rayon" type="number" name="livraisonRayonVilleKm" value={vehicle.livraisonRayonVilleKm} onChange={handleVehChange} min="1" max="200" />
+                      <span>km</span>
+                    </div>
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="loc-liv-km">Prix par km au-delà — optionnel</label>
+                    <div className={styles.inputAffix}>
+                      <input id="loc-liv-km" type="number" name="livraisonPrixKm" value={vehicle.livraisonPrixKm} onChange={handleVehChange} min="0" step="any" placeholder={exempleTarif("livraisonKm")} />
+                      <span>{priceCurrency}</span>
+                    </div>
+                    <span className={styles.hint}>Sans prix au km, vous ne livrez pas au-delà du rayon.</span>
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="loc-liv-max">Distance maximale — optionnel</label>
+                    <div className={styles.inputAffix}>
+                      <input id="loc-liv-max" type="number" name="livraisonRayonMaxKm" value={vehicle.livraisonRayonMaxKm} onChange={handleVehChange} min="1" placeholder="Ex : 60" />
+                      <span>km</span>
+                    </div>
+                  </div>
+                </>}
+
                 <div className={`${styles.field} ${styles.colSpan2}`}>
                   <label>Conditions de location particulières — optionnel</label>
                   <textarea name="conditionsLocation" value={vehicle.conditionsLocation}
                     onChange={handleVehChange} rows={3}
-                    placeholder="Ex : kilométrage inclus 200km/jour, pénalité de retard à l'heure, plein d'essence requis au retour..." />
+                    placeholder="Ex : pénalité de retard à l'heure, état des lieux, sortie du pays interdite..." />
                 </div>
               </>}
 
@@ -2362,6 +2555,20 @@ const VendorSubmit = () => {
                     <p><Users size={16} aria-hidden="true" /> {vehicle.nombrePlaces} places · <DoorOpen size={16} aria-hidden="true" /> {vehicle.nombrePortes} portes</p>
                     {vehicle.kilometrage && <p><Gauge size={16} aria-hidden="true" /> {fmt(vehicle.kilometrage)} km</p>}
                     {vehicle.couleur && <p><Palette size={16} aria-hidden="true" /> {vehicle.couleur}</p>}
+                  </div>
+                )}
+
+                {adType === "location" && (
+                  <div className={styles.summaryBlock}>
+                    {/* Ce que le client verra dans « Bon à savoir » (2026-12-12). */}
+                    <h4>Conditions</h4>
+                    <p>{vehicle.kmIllimite === true ? "Kilométrage illimité" : `${vehicle.kmParJour || "?"} km inclus par jour, puis ${montantSaisi(vehicle.prixKmSup, vehicle.prixKmSup)} / km`}</p>
+                    <p>Carburant : {(POLITIQUES_CARBURANT.find(([c]) => c === vehicle.fuelPolicy)?.[1] || "?").toLowerCase()}</p>
+                    <p>{vehicle.insuranceIncluded ? `Assurance incluse${Number(vehicle.franchise) > 0 ? ` (franchise ${montantSaisi(vehicle.franchise, vehicle.franchise)})` : ""}` : "Assurance non incluse"}</p>
+                    <p>Conducteur : {vehicle.ageMin} ans minimum{Number(vehicle.permisAnneesMin) > 0 ? `, ${vehicle.permisAnneesMin} an${Number(vehicle.permisAnneesMin) > 1 ? "s" : ""} de permis` : ""}</p>
+                    <p>{vehicle.livraisonActive
+                      ? `Livraison : ${Number(vehicle.livraisonForfait) > 0 ? montantSaisi(vehicle.livraisonForfait, vehicle.livraisonForfait) : "offerte"} jusqu'à ${vehicle.livraisonRayonVilleKm || 15} km${Number(vehicle.livraisonPrixKm) > 0 ? `, puis ${montantSaisi(vehicle.livraisonPrixKm, vehicle.livraisonPrixKm)} / km` : ""}${Number(vehicle.livraisonRayonMaxKm) > 0 ? ` (jusqu'à ${vehicle.livraisonRayonMaxKm} km)` : ""}`
+                      : "Retrait en agence uniquement"}</p>
                   </div>
                 )}
 

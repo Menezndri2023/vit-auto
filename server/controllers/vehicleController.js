@@ -36,12 +36,13 @@ import { COUNTRY_CODE_TO_NAME } from "../utils/countries.js";
 import { isIncotermCompatible } from "../constants/incoterms.js";
 import { getActiveRates, getActiveCountries } from "../services/currencyEngine.js";
 import { annonceEnUSD, deviseDeLAnnonce, deviseDesPrix, normaliserSaisiePrix, conversionVersDevise, facteurEntre } from "../utils/prixAnnonce.js";
-import { arrondirLocal } from "../utils/montantLocal.js";
+import { normaliserFicheLocation, VERSION_FICHE_LOCATION, resumeConditionsLocation, POLITIQUES_CARBURANT } from "../utils/ficheLocation.js";
+import { arrondirLocal, symboleDevise } from "../utils/montantLocal.js";
 import { uploadBase64Images } from "../config/imagekit.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
-import { apercuModalites } from "../services/payment/modalites.js";
+import { apercuModalites, modalitesPourReservation } from "../services/payment/modalites.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -236,6 +237,19 @@ export const createVehicle = async (req, res) => {
     const whitelisted = prixNormalises
       ? { ...buildVehicleWhitelist(req.body), ...prixNormalises, prixDevise: deviseCible, currency: deviseCible, priceEntryCurrency: deviseCible }
       : buildVehicleWhitelist(req.body);
+
+    // ── Fiche location complète (2026-12-12) ────────────────────────────────
+    // Kilométrage, carburant, assurance, âge et permis, livraison : exigés du
+    // formulaire actuel (ficheLocation: 2), seulement contrôlés pour l'ancien
+    // format (application mobile installée). Voir utils/ficheLocation.js.
+    if ((req.body.type || "vente") === "location") {
+      const exiger = Number(req.body.ficheLocation) >= VERSION_FICHE_LOCATION;
+      const { champs, erreurs } = normaliserFicheLocation(req.body, { exiger });
+      if (erreurs.length) {
+        return res.status(400).json({ code: "FICHE_LOCATION_INCOMPLETE", message: erreurs[0], erreurs });
+      }
+      Object.assign(whitelisted, champs);
+    }
 
     // Convertit les photos base64 en URLs ImageKit hébergées avant stockage
     // (voir uploadBase64Images) — jamais bloquant si ImageKit est indisponible.
@@ -676,7 +690,21 @@ export const getVehicleById = async (req, res) => {
         .catch((err) => logger.warn("compteur de vues (non bloquant) :", err.message));
     }
 
-    res.json({ vehicle });
+    // Règle d'annulation applicable, montrée AVANT la réservation (2026-12-12) :
+    // celle choisie par le loueur, sinon la règle commune de la location.
+    // Même source que la réservation (entité de l'annonce, sinon entité par défaut).
+    let annulation = null;
+    let bonASavoir = [];
+    if (vehicle.type === "location") {
+      const m = await modalitesPourReservation({ type: "location", annonce: vehicle, ownerId: vehicle.owner?._id, montantTotal: null }).catch(() => null);
+      const pol = m?.politiqueAnnulation;
+      annulation = pol ? { libelle: pol.libelle, code: pol.code } : null;
+      // Conditions de la fiche, mêmes libellés partout (utils/ficheLocation.js).
+      // Symbole affiché partout ailleurs (DH, €, FCFA), jamais le code ISO.
+      bonASavoir = resumeConditionsLocation(vehicle, vehicle.prixDevise ? symboleDevise(vehicle.prixDevise) : "");
+    }
+
+    res.json({ vehicle, annulation, bonASavoir });
   } catch (err) {
     logger.error("getVehicleById:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -919,6 +947,11 @@ export const updateVehicle = async (req, res) => {
       // la perte de précision de l'aller-retour de conversion via l'USD stocké.
       "pricePerDayEntered", "priceForSaleEntered", "cautionEntered", "priceEntryCurrency",
       "pricePerMonth", "pricePerMonthEntered", "pricePerWeek", "pricePerWeekEntered",
+      // Fiche location complète (2026-12-12) — contrôlée plus bas (ficheLocation.js).
+      "kmIllimite", "kmParJour", "permisAnneesMin",
+      "livraisonActive", "livraisonRayonVilleKm", "livraisonRayonMaxKm",
+      "prixKmSup", "prixKmSupEntered", "franchise", "franchiseEntered",
+      "livraisonForfait", "livraisonForfaitEntered", "livraisonPrixKm", "livraisonPrixKmEntered",
     ];
     // Champs réservés admin
     const ADMIN_ONLY = ["featured", "sponsoredUntil", "boostLevel"];
@@ -982,6 +1015,17 @@ export const updateVehicle = async (req, res) => {
     }
     if (safeUpdate.caution !== undefined && req.body.cautionEntered === undefined) {
       safeUpdate.cautionEntered = null;
+    }
+
+    // Fiche location : mêmes contrôles qu'à la création (exigés seulement du
+    // formulaire actuel). Les valeurs normalisées remplacent celles reçues.
+    if ((req.body.type || vehicle.type) === "location") {
+      const exiger = Number(req.body.ficheLocation) >= VERSION_FICHE_LOCATION;
+      const { champs, erreurs } = normaliserFicheLocation(req.body, { exiger });
+      if (erreurs.length) {
+        return res.status(400).json({ code: "FICHE_LOCATION_INCOMPLETE", message: erreurs[0], erreurs });
+      }
+      Object.assign(safeUpdate, champs);
     }
 
     // Rattacher/détacher l'annonce à une entreprise (voir createVehicle) — juste
@@ -1796,7 +1840,7 @@ export const getVehicleRentalConditions = async (req, res) => {
   try {
     const { id } = req.params;
     const vehicle = await Vehicle.findById(id)
-      .select("business owner country dureeMinLocation permisRequis ageMin fuelPolicy cancellationPolicy")
+      .select("business owner country dureeMinLocation permisRequis ageMin fuelPolicy cancellationPolicy prixDevise kmIllimite kmParJour prixKmSup insuranceIncluded franchise permisAnneesMin livraisonActive livraisonForfait livraisonRayonVilleKm livraisonPrixKm livraisonRayonMaxKm")
       .lean();
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
     // Modalités de paiement et politique d'annulation choisies par le
@@ -1819,7 +1863,7 @@ export const getVehicleRentalConditions = async (req, res) => {
       })),
       conditions: {
         minimumAge:                   policy?.minimumAge ?? vehicle.ageMin ?? null,
-        minimumLicenseYears:          policy?.minimumLicenseYears ?? null,
+        minimumLicenseYears:          policy?.minimumLicenseYears ?? vehicle.permisAnneesMin ?? null,
         identityDocumentRequired:     policy?.identityDocumentRequired ?? null,
         drivingLicenseRequired:       policy?.drivingLicenseRequired ?? null,
         internationalLicenseRequired: policy?.internationalLicenseRequired ?? null,
@@ -1832,8 +1876,12 @@ export const getVehicleRentalConditions = async (req, res) => {
         // (article 6) affirment qu'elles sont « affichées à l'étape de
         // réservation ». Un client arrivant par « Réserver à nouveau » ou par
         // le panier ne les voyait donc jamais, tout en y étant lié.
-        fuelPolicy:                   vehicle.fuelPolicy || null,
+        // Code de la fiche actuelle → libellé lisible ; ancien texte libre tel quel.
+        fuelPolicy:                   POLITIQUES_CARBURANT[vehicle.fuelPolicy] || vehicle.fuelPolicy || null,
         cancellationPolicy:           vehicle.cancellationPolicy || null,
+        // Fiche location complète (2026-12-12) : kilométrage, assurance, livraison…
+        bonASavoir:                   resumeConditionsLocation({ ...vehicle, fuelPolicy: null, ageMin: null }, vehicle.prixDevise ? symboleDevise(vehicle.prixDevise) : ""),
+        livraisonActive:              vehicle.livraisonActive ?? null,
         modalitesPaiement,
       },
     });

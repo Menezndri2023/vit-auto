@@ -188,6 +188,7 @@ export const buildVehicleWhitelist = (data) => {
     contactNom, contactTel, ville, adresse, coordonnees,
     images, thumbnail, description, rentalDurationType,
     currency, pricePerDayEntered, priceForSaleEntered, cautionEntered, pricePerMonthEntered, pricePerWeekEntered, priceEntryCurrency,
+    kmIllimite, kmParJour, permisAnneesMin, livraisonActive, livraisonRayonVilleKm, livraisonRayonMaxKm,
   } = data;
 
   return {
@@ -220,5 +221,14 @@ export const buildVehicleWhitelist = (data) => {
     pricePerWeek:         pricePerWeek         ?? null,
     pricePerWeekEntered:  pricePerWeekEntered  ?? null,
     priceEntryCurrency:  priceEntryCurrency  || null,
+    // Fiche location complète (2026-12-12) : valeurs brutes, normalisées et
+    // contrôlées par createVehicle (utils/ficheLocation.js). Les montants
+    // (prixKmSup, franchise, livraison) passent par normaliserSaisiePrix.
+    ...(kmIllimite !== undefined ? { kmIllimite } : {}),
+    ...(kmParJour !== undefined ? { kmParJour } : {}),
+    ...(permisAnneesMin !== undefined ? { permisAnneesMin } : {}),
+    ...(livraisonActive !== undefined ? { livraisonActive } : {}),
+    ...(livraisonRayonVilleKm !== undefined ? { livraisonRayonVilleKm } : {}),
+    ...(livraisonRayonMaxKm !== undefined ? { livraisonRayonMaxKm } : {}),
   };
 };

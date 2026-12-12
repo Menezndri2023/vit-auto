@@ -120,8 +120,10 @@ describe("Réservation d'un chauffeur — règle commune et précisions", () => 
     const reglee = figerModalites({ type: "chauffeur", business: null, montantTotal: 500, devise: "MAD",
       config: { politiquesAnnulation: { modeles: [{ ...POLITIQUE_COMMUNE_CHAUFFEUR, libelle: "règle de l'admin", client: [{ heuresAvantDebutMin: 48, remboursementPct: 100 }] }] } } });
     expect(reglee.politiqueAnnulation.libelle).toBe("règle de l'admin");
-    // Location : inchangé, aucune politique sans choix du partenaire.
-    expect(figerModalites({ type: "location", business: null, montantTotal: 500, config: {}, devise: "MAD" }).politiqueAnnulation).toBeNull();
+    // Location : règle commune PAR DÉFAUT quand le loueur n'en choisit pas (2026-12-12).
+    expect(figerModalites({ type: "location", business: null, montantTotal: 500, config: {}, devise: "MAD" }).politiqueAnnulation.code).toBe("commune_location");
+    // Activité : toujours aucune politique sans choix du partenaire.
+    expect(figerModalites({ type: "activite", business: null, montantTotal: 500, config: {}, devise: "MAD" }).politiqueAnnulation).toBeNull();
   });
 
   it("passagers, bagages et numéro de vol enregistrés ; trop de passagers pour le véhicule : refus clair", async () => {

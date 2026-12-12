@@ -1198,6 +1198,10 @@ export const createBooking = async (req, res) => {
 
     // ── Frais de livraison — recalculé côté serveur, jamais accepté depuis le client ──
     let deliveryFee = 0;
+    // Livraison au choix du loueur (2026-12-12) : annonce en retrait seul.
+    if (type === "location" && location?.pickupMethod === "livraison" && vehicle?.livraisonActive === false) {
+      return res.status(400).json({ code: "LIVRAISON_NON_PROPOSEE", message: "Ce loueur ne livre pas ce véhicule : choisissez le retrait en agence." });
+    }
     if (type === "location" && location?.pickupMethod === "livraison") {
       const cLat = location?.pickupPosition?.lat;
       const cLng = location?.pickupPosition?.lng;
@@ -1208,8 +1212,11 @@ export const createBooking = async (req, res) => {
         const fee = await resolveDeliveryFee({
           clientLat: cLat, clientLng: cLng,
           vehicleLat: vehicle.coordonnees.lat, vehicleLng: vehicle.coordonnees.lng,
-          countryCode, rentalPolicy: rentalPolicyBusiness?.rentalPolicy,
+          countryCode, rentalPolicy: rentalPolicyBusiness?.rentalPolicy, vehicle,
         });
+        if (fee?.horsZone) {
+          return res.status(403).json({ code: "DELIVERY_OUT_OF_ZONE", message: "Votre adresse est au-delà de la zone de livraison de ce loueur : choisissez le retrait en agence." });
+        }
         // resolveDeliveryFee renvoie un montant dans la devise LOCALE du pays
         // (barème deliveryBaseRate/deliveryRatePerKm de CountryConfig) : celle
         // de la réservation, pris tel quel. Seule une annonce pas encore

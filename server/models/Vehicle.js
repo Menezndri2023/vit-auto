@@ -191,6 +191,28 @@ const vehicleSchema = new mongoose.Schema({
   cancellationPolicy: { type: String, trim: true, default: null },
   insuranceIncluded:  { type: Boolean, default: false },
 
+  // ── Fiche location complète (exploitant, 2026-12-12) ──────
+  // Obligatoires dans le formulaire actuel (voir utils/ficheLocation.js) et
+  // affichés au client. `fuelPolicy` prend alors un code (plein_plein,
+  // meme_niveau, prepaye) ; un ancien texte libre reste lisible tel quel.
+  // Montants dans `prixDevise`, comme le prix (utils/prixAnnonce.js CHAMPS_PRIX).
+  kmIllimite:          { type: Boolean, default: null },
+  kmParJour:           { type: Number, default: null },
+  prixKmSup:           { type: Number, default: null },
+  prixKmSupEntered:    { type: Number, default: null },
+  franchise:           { type: Number, default: null },
+  franchiseEntered:    { type: Number, default: null },
+  permisAnneesMin:     { type: Number, default: null, min: 0, max: 50 },
+  // Livraison au choix du loueur. null = annonce d'avant : livraison au
+  // barème du pays (comportement inchangé) ; false = retrait en agence seul.
+  livraisonActive:       { type: Boolean, default: null },
+  livraisonForfait:      { type: Number, default: null },
+  livraisonForfaitEntered: { type: Number, default: null },
+  livraisonRayonVilleKm: { type: Number, default: null },
+  livraisonPrixKm:       { type: Number, default: null },
+  livraisonPrixKmEntered:{ type: Number, default: null },
+  livraisonRayonMaxKm:   { type: Number, default: null },
+
   // ── Contact de l'annonceur ────────────────────────────────
   contactNom: { type: String, trim: true },
   contactTel: { type: String, trim: true },

@@ -476,7 +476,14 @@ async function partenaire(browser) {
       for (let i = 0; i < Math.min(2, await fichiers.count()); i++) await fichiers.nth(i).setInputFiles([{ name: "photo-1.png", mimeType: "image/png", buffer: PNG }, { name: "photo-2.png", mimeType: "image/png", buffer: PNG }]).catch(() => {});
       await page.waitForTimeout(800);
     }
-    await remplirEtape(page, { "BMW X5": titre, "Toyota": "Peugeot", "Hilux": `3008 V${DECALAGE}`, "45000": "60", "50000": "60", "28000": "60", "Rue 10": "12 rue des Parcs, Casablanca", "Dakar": "Casablanca", "Grand Dakar": "Casablanca", "kilométrage": "Kilométrage 200 km/jour inclus", "Noir": "Gris" });
+    // Fiche location complète (2026-12-12) : kilométrage, assurance et
+    // livraison sont des choix obligatoires (boutons radio, ignorés par remplirEtape).
+    if (etape === 5) {
+      for (const libelle of ["Illimité", "Incluse dans le prix", "Retrait en agence uniquement"]) {
+        await page.locator("label", { hasText: libelle }).first().click().catch(() => {});
+      }
+    }
+    await remplirEtape(page, { "permisAnneesMin": "2", "BMW X5": titre, "Toyota": "Peugeot", "Hilux": `3008 V${DECALAGE}`, "45000": "60", "50000": "60", "28000": "60", "Rue 10": "12 rue des Parcs, Casablanca", "Dakar": "Casablanca", "Grand Dakar": "Casablanca", "kilométrage": "Kilométrage 200 km/jour inclus", "Noir": "Gris" });
     if (etape === 7) {
       for (const c of await page.locator("input[type=checkbox]").all()) { if (await c.isVisible() && !(await c.isChecked())) await c.check().catch(() => {}); }
       await clicStable(page.getByRole("button", { name: /Publier l'annonce/ }));

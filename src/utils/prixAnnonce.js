@@ -12,7 +12,10 @@
 // tenus en USD (estimation d'une réservation, réservations en USD jusqu'au
 // lot 3). Rien n'est renvoyé au serveur en USD sans `prixDevise`.
 
-export const CHAMPS_PRIX = ["pricePerDay", "priceForSale", "caution", "pricePerMonth", "pricePerWeek"];
+// Fiche location complète (2026-12-12) : km supplémentaire, franchise et
+// livraison sont des montants de l'annonce, dans la même devise.
+export const CHAMPS_PRIX = ["pricePerDay", "priceForSale", "caution", "pricePerMonth", "pricePerWeek",
+  "prixKmSup", "franchise", "livraisonForfait", "livraisonPrixKm"];
 const CHAMPS_FINANCEMENT = ["apportInitial", "mensualite"];
 const vide = (m) => m === undefined || m === null || m === "";
 

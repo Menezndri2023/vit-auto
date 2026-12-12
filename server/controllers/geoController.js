@@ -46,9 +46,15 @@ export const getDeliveryFee = async (req, res) => {
     // bookingController.createBooking) — jamais un chiffre affiché puis
     // démenti au paiement.
     let rentalPolicy = null;
+    let annonce = null;
     if (vehicleId) {
       try {
-        const vehicle = await Vehicle.findById(vehicleId).select("coordonnees adresse ville business country");
+        const vehicle = await Vehicle.findById(vehicleId).select("coordonnees adresse ville business country prixDevise livraisonActive livraisonForfait livraisonRayonVilleKm livraisonPrixKm livraisonRayonMaxKm");
+        annonce = vehicle;
+        // Le loueur ne livre pas cette annonce (2026-12-12) : réponse claire, pas un faux montant.
+        if (vehicle?.livraisonActive === false) {
+          return res.status(400).json({ code: "LIVRAISON_NON_PROPOSEE", message: "Ce loueur ne livre pas ce véhicule : retrait en agence uniquement." });
+        }
         if ((isNaN(pLat) || isNaN(pLng)) && vehicle?.coordonnees?.lat != null && vehicle?.coordonnees?.lng != null) {
           pLat = vehicle.coordonnees.lat;
           pLng = vehicle.coordonnees.lng;
@@ -76,7 +82,7 @@ export const getDeliveryFee = async (req, res) => {
     }
 
     const result = await resolveDeliveryFee({
-      clientLat: cLat, clientLng: cLng, vehicleLat: pLat, vehicleLng: pLng, countryCode, rentalPolicy,
+      clientLat: cLat, clientLng: cLng, vehicleLat: pLat, vehicleLng: pLng, countryCode, rentalPolicy, vehicle: annonce,
     });
 
     return res.json({ countryCode, ...result });

@@ -63,7 +63,28 @@ export function detectCountryFromCoords(lat, lng) {
  * — sinon (pas configuré, ou hors rayon) le barème pays existant s'applique
  * tel quel, comportement strictement inchangé.
  */
-export async function resolveDeliveryFee({ clientLat, clientLng, vehicleLat, vehicleLng, countryCode, rentalPolicy = null }) {
+/**
+ * Livraison fixée par le loueur sur l'annonce (exploitant, 2026-12-12) :
+ * forfait jusqu'à `livraisonRayonVilleKm`, puis `livraisonPrixKm` par km
+ * au-delà, refus au-delà de `livraisonRayonMaxKm`. Montants dans la devise de
+ * l'annonce. Sans prix au km, rien n'est livré au-delà du rayon du forfait.
+ * Renvoie null si l'annonce ne fixe rien (livraisonActive !== true).
+ */
+export function fraisLivraisonLoueur(v, distanceKm) {
+  if (!v || v.livraisonActive !== true) return null;
+  const rayon = Number(v.livraisonRayonVilleKm) > 0 ? Number(v.livraisonRayonVilleKm) : 15;
+  const forfait = Number(v.livraisonForfait) || 0;
+  const prixKm = Number(v.livraisonPrixKm) > 0 ? Number(v.livraisonPrixKm) : null;
+  const max = Number(v.livraisonRayonMaxKm) > 0 ? Number(v.livraisonRayonMaxKm) : null;
+  const devise = v.prixDevise ? String(v.prixDevise).toUpperCase() : null;
+  if ((max != null && distanceKm > max) || (distanceKm > rayon && prixKm == null)) {
+    return { horsZone: true, fee: null, currency: devise };
+  }
+  const fee = distanceKm <= rayon ? forfait : Math.round(forfait + prixKm * (distanceKm - rayon));
+  return { horsZone: false, fee, currency: devise, feeDisplay: `${fee.toLocaleString("fr-FR")} ${devise || ""}`.trim() };
+}
+
+export async function resolveDeliveryFee({ clientLat, clientLng, vehicleLat, vehicleLng, countryCode, rentalPolicy = null, vehicle = null }) {
   const cLat = parseFloat(clientLat);
   const cLng = parseFloat(clientLng);
   const vLat = parseFloat(vehicleLat);
@@ -73,6 +94,10 @@ export async function resolveDeliveryFee({ clientLat, clientLng, vehicleLat, veh
 
   const distanceKm = haversineKm(cLat, cLng, vLat, vLng);
   const roundedKm = Math.round(distanceKm * 10) / 10;
+
+  // Prix du loueur fixé sur l'annonce : il prime sur tout le reste.
+  const loueur = fraisLivraisonLoueur(vehicle, distanceKm);
+  if (loueur) return { distanceKm: roundedKm, ...loueur, source: "loueur" };
 
   const sameCityFee    = rentalPolicy?.deliveryFeeSameCity;
   const sameCityRadius = rentalPolicy?.deliverySameCityRadiusKm ?? 15;

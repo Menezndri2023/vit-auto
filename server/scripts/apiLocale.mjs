@@ -116,6 +116,12 @@ async function semer(uri) {
     password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000110", firstName: "Youssef", lastName: "Chauffeur",
     country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "VERIFIE" });
 
+  // Loueur dédié (2026-12-12) : simulation du pôle Location (fiche complète,
+  // livraison au choix du loueur, réservation), compte qu'aucun autre parcours ne modifie.
+  await createUser({ role: "partenaire", email: "partenaire-location@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+    password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000111", firstName: "Karim", lastName: "Loueur",
+    country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "loueur", kycStatus: "VERIFIE", isFounder: true });
+
   // Scénario de l'incident du 2026-10-05 : partenaire « pièces » particulier,
   // Côte d'Ivoire, identité envoyée et EN EXAMEN — sa publication doit être
   // refusée avec un encadré explicatif (pas une redirection muette), et le

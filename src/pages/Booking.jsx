@@ -7,7 +7,7 @@ import { useAuth }     from "../context/AuthContext";
 import { maxRedeemablePoints, pointsToUSD, MAX_LOYALTY_DISCOUNT_RATE } from "../constants/loyalty";
 import { useCurrency } from "../context/CurrencyContext";
 import { useToast }    from "../context/ToastContext";
-import { haversineKm, geocodeAddress, getCurrentPosition, reverseGeocode } from "../utils/geo";
+import { getCurrentPosition, reverseGeocode } from "../utils/geo";
 import { getKycBadge, generateBookingRef } from "../utils/kycEngine.js";
 import { selectBestPromotionRule } from "../utils/promotion";
 import { computeLocationTotal as computeSeasonalLocationTotal, tranchesFacturees } from "../utils/seasonalPricing";
@@ -30,8 +30,10 @@ import { arrondiDevise } from "../utils/arrondiConverti";
 // total du client tant que nature, payeur et montant ne sont pas validés.
 // Le serveur (pricingEngine.computeServiceFee) fait foi ; ici, affichage seul.
 const SERVICE_FEE     = 0;
-const DELIVERY_BASE   = 3;      // repli si /api/geo/delivery-fee échoue
-const DELIVERY_PER_KM = 0.5;    // repli si /api/geo/delivery-fee échoue
+// Plus de barème de repli codé en dur (2026-12-12) : 3 + 0,5/km était un
+// barème en dollars, affiché tel quel en DH ou en FCFA. Sans réponse du
+// serveur, le montant est annoncé « calculé à la confirmation » (le serveur le
+// recalcule toujours à la réservation).
 
 // label = clé de traduction (voir src/i18n/translations.js), résolue via t()
 // au moment du rendu — ces constantes vivent hors du composant donc ne
@@ -91,6 +93,8 @@ function PartnerConditions({ conditions, t }) {
   // véhicule, donc invisibles pour qui réserve depuis le panier ou « Réserver à
   // nouveau ».
   if (conditions.fuelPolicy) lignes.push(t("booking.condFuelPolicy", { v: conditions.fuelPolicy }));
+  // Fiche location complète (2026-12-12) : kilométrage, assurance, livraison.
+  for (const l of conditions.bonASavoir || []) lignes.push(l);
   if (conditions.cancellationPolicy) lignes.push(t("booking.condCancellation", { v: conditions.cancellationPolicy }));
   // Modalités de paiement et politique d'annulation du partenaire (lot 2,
   // 2026-11-28), telles qu'elles seront figées sur la réservation.
@@ -272,6 +276,8 @@ export default function Booking() {
   const [geoDistance,    setGeoDistance]    = useState(null);
   const [geoFee,         setGeoFee]         = useState(null);
   const [geoFeeLoading,  setGeoFeeLoading]  = useState(false);
+  // Livraison refusée par le loueur ou adresse hors de sa zone (2026-12-12).
+  const [geoErreur,      setGeoErreur]      = useState(null);
   const [leasingAccepted, setLeasingAccepted] = useState(false);
 
   /* ── Documents liés à LA RÉSERVATION (restructuration 2026-09) ───────────
@@ -339,6 +345,12 @@ export default function Booking() {
       .catch(() => { /* repli sur le catalogue global ci-dessous */ });
     return () => { annule = true; };
   }, [vehicle?._id, vehicle?.id, isSaleMode]);
+
+  // Livraison au choix du loueur (2026-12-12) : false = retrait en agence seul.
+  const livraisonPossible = rentalConditions?.conditions?.livraisonActive !== false && vehicle?.livraisonActive !== false;
+  useEffect(() => {
+    if (!livraisonPossible && pickupMethod === "livraison") setPickupMethod("retrait");
+  }, [livraisonPossible, pickupMethod]);
 
   // Options réellement proposées. Tant que les conditions ne sont pas chargées
   // — ou si l'appel échoue — on retombe sur le catalogue global : le parcours
@@ -462,7 +474,7 @@ export default function Booking() {
     }) || null;
   }, [essaiStart, essaiEnd, essaiOccupiedSlots]);
 
-  const deliveryFee  = (pickupMethod === "livraison" && !isLeasing) ? (geoFee ?? 3000) : 0;
+  const deliveryFee  = (pickupMethod === "livraison" && !isLeasing) ? (geoFee ?? 0) : 0;
   // Leasing = achat à mensualités : le seul montant exigé à la réservation est
   // l'apport initial fixé par le partenaire (financingTerms), jamais un prix/jour
   // (qui n'existe pas pour un véhicule en mode "Acheter") — voir bookingController.js
@@ -548,26 +560,24 @@ export default function Booking() {
 
   // Calcul frais livraison GPS
   useEffect(() => {
-    if (!pickupPosition || pickupMethod !== "livraison") { setGeoDistance(null); setGeoFee(null); return; }
+    if (!pickupPosition || pickupMethod !== "livraison") { setGeoDistance(null); setGeoFee(null); setGeoErreur(null); return; }
     const compute = async () => {
       setGeoFeeLoading(true);
+      setGeoErreur(null);
       try {
         const res = await fetch(`/api/geo/delivery-fee?clientLat=${pickupPosition.lat}&clientLng=${pickupPosition.lng}&vehicleId=${vehicle?._id || vehicle?.id || ""}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.fee != null) { setGeoDistance(data.distanceKm); setGeoFee(data.fee); setGeoFeeLoading(false); return; }
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.horsZone) {
+          setGeoDistance(data.distanceKm ?? null); setGeoFee(null);
+          setGeoErreur("Votre adresse est au-delà de la zone de livraison de ce loueur : choisissez le retrait en agence.");
+        } else if (res.ok && data?.fee != null) {
+          setGeoDistance(data.distanceKm); setGeoFee(data.fee);
+        } else if (data?.code === "LIVRAISON_NON_PROPOSEE") {
+          setGeoFee(null); setGeoErreur(data.message);
+        } else {
+          setGeoFee(null);
         }
-      } catch { /* ignoré volontairement */ }
-      // Fallback Haversine
-      if (agencyFull) {
-        const pPos = await geocodeAddress(agencyFull);
-        if (pPos) {
-          const km  = haversineKm(pickupPosition.lat, pickupPosition.lng, pPos.lat, pPos.lng);
-          const fee = Math.round(DELIVERY_BASE + DELIVERY_PER_KM * km);
-          setGeoDistance(parseFloat(km.toFixed(1)));
-          setGeoFee(fee);
-        }
-      }
+      } catch { setGeoFee(null); }
       setGeoFeeLoading(false);
     };
     compute();
@@ -1074,10 +1084,12 @@ export default function Booking() {
 
                 {/* Mode prise en charge */}
                 <h3 className={styles.sectionTitle}>{t("booking.pickupModeTitle")}</h3>
-                <div className={styles.pickupCards}>
+                <div className={styles.pickupCards} role="radiogroup" aria-label={t("booking.pickupModeTitle")}>
                   <div
                     className={`${styles.pickupCard} ${pickupMethod === "retrait" ? styles.pickupCardActive : ""}`}
+                    role="radio" aria-checked={pickupMethod === "retrait"} tabIndex={0}
                     onClick={() => setPickupMethod("retrait")}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPickupMethod("retrait"); } }}
                   >
                     <span><Ico e="🏢" /></span>
                     <div>
@@ -1086,9 +1098,13 @@ export default function Booking() {
                     </div>
                     <div className={styles.radioIndicator}>{pickupMethod === "retrait" ? "●" : "○"}</div>
                   </div>
+                  {/* Livraison au choix du loueur (2026-12-12) : absente s'il ne livre pas. */}
+                  {livraisonPossible && (
                   <div
                     className={`${styles.pickupCard} ${pickupMethod === "livraison" ? styles.pickupCardActive : ""}`}
+                    role="radio" aria-checked={pickupMethod === "livraison"} tabIndex={0}
                     onClick={() => setPickupMethod("livraison")}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPickupMethod("livraison"); } }}
                   >
                     <span><Ico e="🚚" /></span>
                     <div>
@@ -1097,7 +1113,9 @@ export default function Booking() {
                     </div>
                     <div className={styles.radioIndicator}>{pickupMethod === "livraison" ? "●" : "○"}</div>
                   </div>
+                  )}
                 </div>
+                {!livraisonPossible && <p className={styles.distanceLabel}>Ce loueur ne livre pas ce véhicule : retrait en agence uniquement.</p>}
 
                 {pickupMethod === "livraison" && (
                   <div className={styles.deliveryBlock}>
@@ -1150,8 +1168,10 @@ export default function Booking() {
                           <span>{t("booking.deliveryFeeLabel")}</span>
                           {geoFeeLoading ? <span>{t("booking.calculating")}</span>
                             : geoFee != null ? <strong className={styles.feeAmount}>{fmt(deliveryFee)}</strong>
+                            : pickupPosition && !geoErreur ? <span className={styles.feePending}>Calculé à la confirmation</span>
                             : <span className={styles.feePending}>{t("booking.enableGpsToCalculate")}</span>}
                         </div>
+                        {geoErreur && <p className={styles.errorMsg} role="alert"><Ico e="⚠" /> {geoErreur}</p>}
                         {geoDistance && <p className={styles.distanceLabel}>{t("booking.estimatedDistance", { km: geoDistance })}</p>}
                       </div>
                     )}

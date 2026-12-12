@@ -18,7 +18,10 @@ import { getRateDetails } from "../services/currencyEngine.js";
 import { deviseDuPays, arrondirLocal } from "./montantLocal.js";
 import Vehicle from "../models/Vehicle.js";
 
-export const CHAMPS_PRIX = ["pricePerDay", "priceForSale", "caution", "pricePerMonth", "pricePerWeek"];
+// Fiche location complète (2026-12-12) : km supplémentaire, franchise et
+// livraison sont des montants de l'annonce, dans la même devise.
+export const CHAMPS_PRIX = ["pricePerDay", "priceForSale", "caution", "pricePerMonth", "pricePerWeek",
+  "prixKmSup", "franchise", "livraisonForfait", "livraisonPrixKm"];
 const CHAMPS_FINANCEMENT = ["apportInitial", "mensualite"];
 
 const majuscule = (d) => (d ? String(d).toUpperCase() : null);

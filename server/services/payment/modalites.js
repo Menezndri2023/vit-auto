@@ -38,6 +38,32 @@ export const POLITIQUE_COMMUNE_CHAUFFEUR = Object.freeze({
 export const politiqueCommuneChauffeur = (config) =>
   politiqueDe(config, CODE_POLITIQUE_COMMUNE_CHAUFFEUR) || POLITIQUE_COMMUNE_CHAUFFEUR;
 
+// ── Règle d'annulation COMMUNE de la location, PAR DÉFAUT (2026-12-12) ────
+// S'applique quand le loueur n'a choisi aucun modèle (ou un modèle retiré) ;
+// il peut toujours en prendre un autre parmi ceux de l'admin. Réglable par
+// l'administrateur général via le modèle de code `commune_location`.
+export const CODE_POLITIQUE_COMMUNE_LOCATION = "commune_location";
+export const POLITIQUE_COMMUNE_LOCATION = Object.freeze({
+  code: CODE_POLITIQUE_COMMUNE_LOCATION,
+  libelle: "gratuite jusqu'à 48 h avant le début de la location, 50 % remboursés entre 48 h et 24 h avant, aucun remboursement à moins de 24 h ou si le véhicule n'est pas retiré",
+  description: "Règle commune VIT AUTO, appliquée quand le loueur n'en a pas choisi d'autre.",
+  client: [{ heuresAvantDebutMin: 48, remboursementPct: 100 }, { heuresAvantDebutMin: 24, remboursementPct: 50 }, { heuresAvantDebutMin: 0, remboursementPct: 0 }],
+  partenaire: 100, vitauto: 100, indisponibilite: 100, prestationCommencee: 0, soldeImpaye: 0,
+  fraisServiceRemboursables: null, actif: true,
+});
+/** Politique commune de la location : celle définie par l'admin, sinon la valeur par défaut. */
+export const politiqueCommuneLocation = (config) =>
+  politiqueDe(config, CODE_POLITIQUE_COMMUNE_LOCATION) || POLITIQUE_COMMUNE_LOCATION;
+
+/** Politique d'annulation qui s'appliquera à une réservation de ce type. */
+export function politiqueApplicable(type, business, config) {
+  if (type === "chauffeur") return politiqueCommuneChauffeur(config);
+  const code = business?.modalitesPaiement?.[type]?.politiqueAnnulation;
+  const choisie = code ? politiqueDe(config, code) : null;
+  if (choisie) return choisie;
+  return type === "location" ? politiqueCommuneLocation(config) : null;
+}
+
 /**
  * Vérifie la cohérence d'un choix de partenaire (aucune limite de VIT AUTO).
  * @returns {{ choix?: object, erreurs: string[] }} choix normalisé si aucune erreur
@@ -121,8 +147,7 @@ export function figerModalites({ type, business, montantTotal, piece, config, de
   }
 
   // Politique d'annulation : copiée EN ENTIER (pas une référence).
-  const code = brutPartenaire?.politiqueAnnulation;
-  const pol = type === "chauffeur" ? politiqueCommuneChauffeur(config) : (code ? politiqueDe(config, code) : null);
+  const pol = politiqueApplicable(type, business, config);
   resultat.politiqueAnnulation = pol ? JSON.parse(JSON.stringify(pol)) : null;
   return resultat;
 }
