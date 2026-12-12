@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
 import { LIBELLE_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS } from "../../constants/planFeatures";
+import { useOffrePartenaire } from "../../hooks/useOffrePartenaire";
 import styles from "./MaFormule.module.css";
 
 // Carte « Ma formule » de l'espace partenaire (lot C, 2026-12-11).
@@ -85,6 +86,10 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
   ];
   const metiers = commissions?.actuelle ? metiersAffiches(activites, commissions.actuelle) : [];
   const rentable = statut === "gratuit" ? seuilRentabilite(prixPro, commissions, metiers) : null;
+  // Un partenaire gratuit déjà vérifié n'a plus d'autre accès à l'offre
+  // (DemarragePartenaire disparaît une fois les étapes faites) : le lien vit ici
+  // tant que l'offre est ouverte.
+  const offre = useOffrePartenaire();
 
   return (
     <section className={`${styles.carte} ${statut === "gratuit" ? styles.gratuit : styles.pro}`} aria-labelledby="ma-formule-titre" data-ma-formule={statut}>
@@ -129,6 +134,7 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
       <div className={styles.actions}>
         {statut === "offre" && <Link to="/vendor/pro" className={styles.lien}>Mes outils Pro →</Link>}
         {statut === "gratuit" && <Link to="/plans" className={styles.lien}>Passer à l'Espace Pro →</Link>}
+        {statut === "gratuit" && offre.ouverte && <Link to="/partner-onboarding" className={styles.lien} data-rejoindre-offre>Rejoindre l'Offre Partenaire →</Link>}
         {statut === "abonne" && palier !== "exportateur" && <Link to="/plans" className={styles.lien}>Voir la formule Premium →</Link>}
       </div>
     </section>

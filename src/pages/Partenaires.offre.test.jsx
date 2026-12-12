@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import { renderPage, simulerApi } from "../test/renderPage";
+import { renderPage, simulerApi, connecter, utilisateurTest } from "../test/renderPage";
 import { _reinitialiserCacheOffre } from "../hooks/useOffrePartenaire";
 import Partenaires from "./Partenaires";
 
@@ -23,6 +23,23 @@ describe("Page Partenaires — Offre Partenaire", () => {
     // Location : 10 % (Offre Partenaire · Espace Pro), 15 % pour l'Espace Gratuit dès le 01/07/2027.
     expect(screen.getAllByText(/Espace Gratuit dès le 01\/07\/2027/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("15 %").length).toBeGreaterThan(0);
+  });
+
+  it("partenaire déjà inscrit : le bouton de l'offre mène à son dossier, pas à l'inscription", async () => {
+    const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE" });
+    connecter(p);
+    simulerApi({ user: p, routes: { "/api/partner-onboarding/availability": { available: true, finInscriptions: "2027-06-30T23:59:59Z" } } });
+    renderPage(<Partenaires />, { route: "/partenaires", path: "/partenaires" });
+    const lien = await screen.findByRole("link", { name: /Rejoindre l'Offre Partenaire/ }, ATTENTE);
+    expect(lien.getAttribute("href")).toBe("/partner-onboarding");
+  });
+
+  it("visiteur : le bouton de l'offre mène à l'inscription", async () => {
+    ouvrir(true);
+    await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU/i, undefined, ATTENTE);
+    const bloc = document.getElementById("offre-fondateur");
+    expect(bloc.querySelector('a[href="/register?role=partenaire"]')).not.toBeNull();
+    expect(bloc.querySelector('a[href="/partner-onboarding"]')).toBeNull();
   });
 
   it("fermée : le bloc et le bouton d'accès à l'offre disparaissent", async () => {

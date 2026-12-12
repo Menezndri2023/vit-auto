@@ -2,6 +2,7 @@ import Ico from "../components/Icone/Ico";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { useI18n } from "../context/I18nContext";
+import { useAuth } from "../context/AuthContext";
 import { useOffrePartenaire, dateFinOffre } from "../hooks/useOffrePartenaire";
 import { GRILLES_COMMISSION_REPLI, pourcent } from "../constants/grillesCommission";
 
@@ -70,6 +71,8 @@ export default function Partenaires() {
   // identiques dans les résultats de recherche (voir hooks/useDocumentMeta.js).
   const { t, lang } = useI18n();
   const offre = useOffrePartenaire();
+  const { user } = useAuth();
+  const estPartenaire = user?.role === "partenaire" || !!user?.isFounder;
   const dateGratuit = new Date(G.gratuitDepuis).toLocaleDateString("fr-FR", { timeZone: "UTC" });
   useDocumentMeta({
     title:       t("part.metaTitle"),
@@ -172,12 +175,13 @@ export default function Partenaires() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-          <Link to="/register?role=partenaire" style={{
+          {/* Un partenaire déjà inscrit rejoint l'offre depuis son dossier, pas par une nouvelle inscription. */}
+          <Link to={estPartenaire ? "/partner-onboarding" : "/register?role=partenaire"} style={{
             background: "#f59e0b", color: "#fff", fontWeight: 900, fontSize: "0.95rem",
             padding: "13px 30px", borderRadius: 11, textDecoration: "none",
             boxShadow: "0 4px 18px rgba(245,158,11,.4)", display: "inline-block",
           }}>
-            {t("part.becomeCta")}
+            {t(!estPartenaire ? "part.becomeCta" : user?.isFounder ? "part.myOfferCta" : "part.joinOfferCta")}
           </Link>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <div style={{

@@ -91,6 +91,26 @@ export default function Plans() {
   // « free » ne sont pas concernés.
   const estDemandeSupport = (plan) => !paymentsOpen && !["entreprise", "free"].includes(plan.id);
 
+  // Formule réelle du partenaire connecté (2026-12-12) : « free », « business »,
+  // « exportateur » ou « offre » (Offre Partenaire en cours). Lue sur
+  // /api/subscriptions/outils, en lecture seule (contrairement à /me, qui crée
+  // un abonnement) ; null pour un visiteur, un client ou un administrateur.
+  const [formuleActuelle, setFormuleActuelle] = useState(null);
+  useEffect(() => {
+    if (!token || user?.role !== "partenaire") { setFormuleActuelle(null); return; }
+    let actif = true;
+    fetch("/api/subscriptions/outils", { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!actif || !d) return;
+        if (d.statut === "fondateur") setFormuleActuelle("offre");
+        // Ancien Essentiel (individuel_plus) : plus vendu, rien à marquer.
+        else if (d.statut === "plan") setFormuleActuelle(["free", "business", "exportateur"].includes(d.plan ?? "free") ? (d.plan ?? "free") : null);
+      })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, [token, user?.role]);
+
   useEffect(() => {
     fetch("/api/pricing/config")
       .then((r) => (r.ok ? r.json() : null))
@@ -202,9 +222,29 @@ export default function Plans() {
       ],
       cta: t("plans.contact"), ctaDisabled: false, popular: false,
     },
-  ];
+  ].map((plan) => {
+    // Bouton selon la personne (2026-12-12) : la carte Gratuit disait « Plan
+    // actuel » à tout le monde, visiteur compris.
+    const RANG = { free: 0, business: 1, exportateur: 2 };
+    if (!(plan.id in RANG)) return plan;
+    if (!formuleActuelle) {
+      if (plan.id !== "free") return plan;
+      // Visiteur → inscription partenaire ; client connecté → page Partenaires ;
+      // partenaire dont la formule se charge encore, ou administrateur → inerte.
+      if (!isAuthenticated) return { ...plan, cta: t("plans.startFree"), ctaDisabled: false, cible: "/register?role=partenaire" };
+      if (!["partenaire", "admin"].includes(user?.role)) return { ...plan, cta: t("plans.startFree"), ctaDisabled: false, cible: "/partenaires" };
+      return { ...plan, cta: t("plans.free"), ctaDisabled: true };
+    }
+    const rangActuel = formuleActuelle === "offre" ? RANG.business : RANG[formuleActuelle];
+    if (RANG[plan.id] > rangActuel) return plan;
+    const cta = RANG[plan.id] < rangActuel ? t("plans.includedInPro")
+      : formuleActuelle === "offre" ? t("plans.offeredByOffer")
+      : t("plans.yourPlan");
+    return { ...plan, cta, ctaDisabled: true };
+  });
 
   const handleActivate = async (plan) => {
+    if (plan.cible) { navigate(plan.cible); return; }
     if (!isAuthenticated) { navigate("/login?returnTo=/plans"); return; }
     if (plan.id === "entreprise" || plan.id === "free") { navigate("/help"); return; }
     setActivating(plan.id);
@@ -421,7 +461,7 @@ export default function Plans() {
                 const demandeSupport = estDemandeSupport(plan);
                 const isDisabled = plan.ctaDisabled;
                 // Application iOS/Android : aucun bouton d'achat d'un plan payant.
-                if (!achatsNumeriquesPermis() && plan.planTier) return null;
+                if (!achatsNumeriquesPermis() && plan.planTier && !isDisabled) return null;
                 return (
                   <button
                     className={`${styles.planCta} ${isDisabled ? styles.planCtaDisabled : ""} ${plan.popular ? styles.planCtaPopular : ""}`}
@@ -432,7 +472,7 @@ export default function Plans() {
                   >
                     {activating === plan.id ? t("plans.activating")
                       : plan.id === "entreprise" ? t("plans.contact")
-                      : demandeSupport ? t("pay.disabledCta")
+                      : demandeSupport && !isDisabled ? t("pay.disabledCta")
                       : plan.cta}
                   </button>
                 );
@@ -440,7 +480,7 @@ export default function Plans() {
               {/* La notice est écrite, pas seulement en info-bulle : sur mobile
                   un `title=` ne s'affiche jamais, et c'est là que le client
                   doit apprendre qu'il peut passer par le support. */}
-              {estDemandeSupport(plan) && (
+              {estDemandeSupport(plan) && !plan.ctaDisabled && (
                 <p style={{ fontSize: ".72rem", color: "#b45309", marginTop: 8, lineHeight: 1.4 }}>
                   {t("pay.disabledNotice")}
                 </p>

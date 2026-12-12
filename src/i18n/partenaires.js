@@ -46,6 +46,8 @@ export default {
     es: "Agencias, concesionarios, particulares — publicad vuestros vehículos en VIT AUTO y llegad a clientes en todo Marruecos. Comisión transparente, los clientes os pagan directamente.",
     zh: "车行、经销商、个人卖家——在 VIT AUTO 发布车辆，触达摩洛哥各地客户。佣金透明，客户直接向您付款。",
   },
+  "part.joinOfferCta": { fr: "Rejoindre l'Offre Partenaire →", en: "Join the Partner Offer →", ar: "← انضم إلى عرض الشريك", es: "Unirme a la Oferta Socio →", zh: "加入合作伙伴优惠 →" },
+  "part.myOfferCta": { fr: "Mon Offre Partenaire →", en: "My Partner Offer →", ar: "← عرض الشريك الخاص بي", es: "Mi Oferta Socio →", zh: "我的合作伙伴优惠 →" },
   "part.becomeCta":  { fr: "Devenir partenaire →", en: "Become a partner →", ar: "← كن شريكاً", es: "Hazte socio →", zh: "成为合作伙伴 →" },
   "part.hubCta":     { fr: "Mon espace partenaire", en: "My partner space", ar: "فضاء الشريك", es: "Mi espacio de socio", zh: "我的合作伙伴空间" },
   "part.seeFounder": { fr: "Voir l'Offre Partenaire ⭐", en: "See the Partner Offer ⭐", ar: "اطّلع على عرض الشريك", es: "Ver la Oferta Socio ⭐", zh: "查看合作伙伴优惠 ⭐" },
