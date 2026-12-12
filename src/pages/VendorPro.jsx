@@ -507,7 +507,7 @@ function Assistance({ appel, ticketInitial = null }) {
       <p className={prioritaire ? styles.infoAccent : styles.info}>
         {prioritaire
           ? `Assistance prioritaire : première réponse sous ${delaiReponseHeures} h.`
-          : `Première réponse sous ${delaiReponseHeures} h. Les formules Business et Exportateur ramènent ce délai à ${PLAN_SUPPORT_SLA_HOURS.business} h et ${PLAN_SUPPORT_SLA_HOURS.exportateur} h, avec passage en tête de file.`}
+          : `Première réponse sous ${delaiReponseHeures} h. Les formules Pro et Premium ramènent ce délai à ${PLAN_SUPPORT_SLA_HOURS.business} h et ${PLAN_SUPPORT_SLA_HOURS.exportateur} h, avec passage en tête de file.`}
       </p>
 
       {tickets.length > 0 && (

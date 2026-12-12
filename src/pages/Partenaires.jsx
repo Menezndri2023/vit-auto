@@ -2,6 +2,8 @@ import Ico from "../components/Icone/Ico";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { useI18n } from "../context/I18nContext";
+import { useOffrePartenaire, dateFinOffre } from "../hooks/useOffrePartenaire";
+import { GRILLES_COMMISSION_REPLI, pourcent } from "../constants/grillesCommission";
 
 const Li = ({ children }) => (
   <li style={{ marginBottom: 8, display: "flex", gap: 10, alignItems: "flex-start" }}>
@@ -36,7 +38,7 @@ const AVANTAGES = [
 
 const FONDATEUR = [
   { icon: "🎁", cle: "f1" }, { icon: "💸", cle: "f2" }, { icon: "🏅", cle: "f3" },
-  { icon: "📢", cle: "f4" }, { icon: "🔓", cle: "f5" },
+  { icon: "📢", cle: "f4" }, { icon: "🤝", cle: "f5" },
 ];
 
 const PROFILS = [
@@ -44,19 +46,20 @@ const PROFILS = [
   { icon: "👤", cle: "w3" }, { icon: "👨‍✈️", cle: "w4" },
 ];
 
-// Grille officielle des commissions (exploitant, 2026-10-30) — une colonne pour
-// tous, fondateurs compris (server/config/defaultPricingConfig.js). Les frais
-// de service, suspendus, n'y figurent plus.
+// Deux taux par métier (2026-12-11) : la grille des fondateurs et des abonnés
+// (`standard`) et celle de l'Espace Gratuit à sa date d'effet (`gratuit`).
+// Source : constants/grillesCommission.js, miroir vérifié du serveur.
+const G = GRILLES_COMMISSION_REPLI;
 const COMMISSIONS = [
-  { cle: "rental",     taux: "10 %", icon: "🚗" },
-  { cle: "sale",       taux: "2 %",  icon: "🏷️" },
-  { cle: "parts",      taux: "5 %",  icon: "🔧" },
-  { cle: "driver",     taux: "10 %", icon: "👨‍✈️" },
-  { cle: "export",     taux: "3 %",  icon: "🌍" },
-  { cle: "leisure",    taux: "10 %", icon: "🎈" },
-  { cle: "logistics",  taux: "0 %",  icon: "🚚" },
-  { cle: "insurance",  tauxCle: "part.negotiated", icon: "🛡️" },
-];
+  { cle: "rental",    icon: "🚗", grille: "location" },
+  { cle: "sale",      icon: "🏷️", grille: "vente" },
+  { cle: "parts",     icon: "🔧", grille: "piece" },
+  { cle: "driver",    icon: "👨‍✈️", grille: "chauffeur" },
+  { cle: "export",    icon: "🌍", grille: "import_export" },
+  { cle: "leisure",   icon: "🎈", grille: "activite" },
+  { cle: "logistics", icon: "🚚", fixe: "0 %" },
+  { cle: "insurance", icon: "🛡️", tauxCle: "part.negotiated" },
+].map((c) => c.grille ? { ...c, taux: pourcent(G.standard[c.grille]), tauxGratuit: pourcent(G.gratuit[c.grille]) } : { ...c, taux: c.fixe });
 
 const FOURNIR = ["p1", "p2", "p3", "p4", "p5", "p6"];
 
@@ -64,7 +67,9 @@ export default function Partenaires() {
   // Métadonnées propres à cette page. Sans cet appel, elle hérite du titre
   // générique d'index.html — les 153 URLs du sitemap apparaissaient toutes
   // identiques dans les résultats de recherche (voir hooks/useDocumentMeta.js).
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const offre = useOffrePartenaire();
+  const dateGratuit = new Date(G.gratuitDepuis).toLocaleDateString("fr-FR", { timeZone: "UTC" });
   useDocumentMeta({
     title:       t("part.metaTitle"),
     description: t("part.metaDesc"),
@@ -111,18 +116,18 @@ export default function Partenaires() {
           }}>
             {t("part.hubCta")}
           </Link>
-          <a href="#offre-fondateur" style={{
+          {offre.ouverte && <a href="#offre-fondateur" style={{
             background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.85)", fontWeight: 700, fontSize: "0.88rem",
             padding: "14px 24px", borderRadius: 12, textDecoration: "none",
             border: "1px solid rgba(255,255,255,.15)", display: "inline-block",
           }}>
             {t("part.seeFounder")}
-          </a>
+          </a>}
         </div>
       </div>
 
-      {/* ── Offre Fondateur ── */}
-      <div id="offre-fondateur" style={{
+      {/* ── Offre Partenaire — masquée quand elle est fermée ── */}
+      {offre.ouverte && <div id="offre-fondateur" style={{
         background: "linear-gradient(135deg, #fffbf0 0%, #fff7ed 100%)",
         border: "2px solid #fbbf24", borderRadius: 22, padding: "36px 34px",
         marginBottom: 48, position: "relative", overflow: "hidden",
@@ -133,7 +138,7 @@ export default function Partenaires() {
           fontSize: "0.72rem", padding: "7px 18px", borderRadius: "0 22px 0 14px",
           letterSpacing: "0.08em", textTransform: "uppercase",
         }}>
-          {t("part.mandatory")}
+          {t("part.mandatory", { date: dateFinOffre(offre.finInscriptions, lang) })}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
@@ -191,7 +196,7 @@ export default function Partenaires() {
             </span>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* ── Avantages ── */}
       <h2 style={{
@@ -274,9 +279,18 @@ export default function Partenaires() {
                 display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "2px 8px",
                 background: "rgba(255,215,0,.15)", borderRadius: 8, padding: "6px 10px",
               }}>
-                <span style={{ color: "#ffd700", fontSize: "0.82rem", fontWeight: 700 }}>{t("part.standard")}</span>
+                <span style={{ color: "#ffd700", fontSize: "0.82rem", fontWeight: 700 }}>{t(c.tauxGratuit ? "part.rateNow" : "part.standard")}</span>
                 <span style={{ color: "#ffd700", fontWeight: 900, fontSize: "0.9rem" }}>{c.taux || t(c.tauxCle)}</span>
               </div>
+              {c.tauxGratuit && c.tauxGratuit !== c.taux && (
+                <div style={{
+                  display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "2px 8px",
+                  borderRadius: 8, padding: "6px 10px", marginTop: 6, background: "rgba(255,255,255,.06)",
+                }}>
+                  <span style={{ color: "rgba(255,255,255,.85)", fontSize: "0.8rem", fontWeight: 700 }}>{t("part.rateFree", { date: dateGratuit })}</span>
+                  <span style={{ color: "#fff", fontWeight: 800, fontSize: "0.88rem" }}>{c.tauxGratuit}</span>
+                </div>
+              )}
               <div style={{ color: "rgba(255,255,255,.70)", fontSize: "0.76rem", marginTop: 8 }}>{t(`part.c.${c.cle}Note`)}</div>
             </div>
           ))}

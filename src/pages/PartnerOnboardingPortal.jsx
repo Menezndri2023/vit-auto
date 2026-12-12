@@ -449,7 +449,7 @@ export default function PartnerOnboardingPortal() {
             <span className={styles.heroAccent}>Fondateur</span>
           </h1>
           <p className={styles.heroSub}>
-            {estValide(validation) ? "Programme facultatif" : "L'étape obligatoire de tout nouveau partenaire"}. Accompagnement au lancement, abonnement offert 12 mois, badge exclusif.
+            Offre facultative : l'Espace Pro offert 12 mois, la commission réduite, le badge Fondateur et un accompagnement au lancement. Vous pouvez aussi continuer gratuitement.
           </p>
           <div className={styles.heroStats}>
             <div className={styles.heroStat}><span>12 mois</span><small>Abonnement offert</small></div>
@@ -1892,7 +1892,7 @@ function PublicHero() {
       {/* ── Apply Now ── */}
       <section className={`${styles.publicSection} ${styles.applySection}`}>
         <h2 className={styles.publicSectionTitle}>Prêt à nous rejoindre ?</h2>
-        <p className={styles.publicSectionSubtitle}>La première étape de tout partenaire VIT AUTO.</p>
+        <p className={styles.publicSectionSubtitle}>L'Espace Pro offert 12 mois et la commission réduite — sans obligation.</p>
         <div className={styles.publicActions}>
           <button className={styles.btnPrimary} onClick={() => navigate("/register?role=partenaire&redirect=/partner-onboarding")}>
             Devenir partenaire →

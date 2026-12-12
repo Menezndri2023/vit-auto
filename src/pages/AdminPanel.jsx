@@ -4013,7 +4013,7 @@ export default function AdminPanel() {
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"1rem", flexWrap:"wrap", gap:12 }}>
               <div>
                 <h2 className={styles.uiTitreSection}><Star size={16} aria-hidden="true" /> Partenaires fondateurs</h2>
-                <p className={styles.uiSousTitre}>Étape obligatoire de tout partenaire — aucune limite de places.</p>
+                <p className={styles.uiSousTitre}>Offre facultative (Espace Pro offert 12 mois + commission réduite), aucune limite de places, fermeture automatique à sa date de fin.</p>
               </div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}>
                 <div style={{ display:"flex", background:"#f1f5f9", borderRadius:10, padding:3, gap:2 }}>

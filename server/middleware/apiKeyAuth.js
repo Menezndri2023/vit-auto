@@ -63,7 +63,7 @@ export const authenticateApiKey = async (req, res, next) => {
     // Exportateur ne doit pas survivre à son échéance.
     const plan = await planEffectif(cle.owner);
     if (!planOuvre(plan, "accesApi")) {
-      return res.status(403).json({ error: "plan_requis", message: "L'accès API nécessite un abonnement Exportateur actif." });
+      return res.status(403).json({ error: "plan_requis", message: "L'accès API est inclus dans la formule Premium : un abonnement Premium actif est nécessaire." });
     }
 
     if (quotaDepasse(String(cle._id))) {

@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource, CameraDirection } from "@capacitor/camera";
 import { useAuth } from "../context/AuthContext";
+import { useOffrePartenaire } from "../hooks/useOffrePartenaire";
 import { api } from "../utils/apiClient";
 import { hashDocument } from "../utils/kycEngine.js";
 import { extractDocumentOcr, checkDocumentQuality, languesOcrPour } from "../utils/ocrEngine.js";
@@ -164,6 +165,7 @@ export default function KYC() {
   // server/models/PartnerOnboarding.js businessId) — la plupart des partenaires
   // n'en ont qu'un, mais le CTA doit rester correct même sans en avoir aucun.
   const [myOnboardings, setMyOnboardings] = useState(null);
+  const offre = useOffrePartenaire();
   useEffect(() => {
     if (!token || user?.role !== "partenaire") return;
     api.get("/api/partner-onboarding/my/all")
@@ -951,7 +953,7 @@ export default function KYC() {
                 )}
                 {/* Founding Partner : parcours de TOUS les partenaires (2026-12-11),
                     plus seulement des sociétés. */}
-                {kycResult?.kycStatus === "VERIFIE" && estPartenaire && !versPortail && myOnboardings !== null && (
+                {kycResult?.kycStatus === "VERIFIE" && estPartenaire && !versPortail && myOnboardings !== null && (offre.ouverte || myOnboardings.length > 0) && (
                   <button className={styles.secondaryBtn} onClick={() => navigate("/partner-onboarding")}>
                     <Ico e="🏢" /> {myOnboardings.length > 0
                       ? "Reprendre mon dossier Offre Partenaire"

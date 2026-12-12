@@ -755,9 +755,9 @@ const translations = {
   "plans.hero.pill1":    { fr: "Sans engagement",                  en: "No commitment",              ar: "بدون التزام",         es: "Sin compromiso",        zh: "无需承诺"    },
   "plans.hero.pill2":    { fr: "Maroc et France", en: "Morocco and France", ar: "المغرب وفرنسا", es: "Marruecos y Francia", zh: "摩洛哥与法国" },
   "plans.hero.pill3":    { fr: "Paiement direct",                 en: "Direct payment",             ar: "دفع مباشر",            es: "Pago seguro",           zh: "安全支付"    },
-  "plans.founder.title": { fr: "Offre Partenaire Fondateur — Gratuit 12 mois", en: "Founding Partner Offer — Free 12 months", ar: "عرض الشريك المؤسس — مجاني 12 شهراً", es: "Oferta Socio Fundador — Gratis 12 meses", zh: "创始合作商优惠 — 免费12个月" },
+  "plans.founder.title": { fr: "Offre Partenaire — l'Espace Pro offert 12 mois", en: "Partner Offer — the Pro space free for 12 months", ar: "عرض الشريك — الفضاء الاحترافي مجاناً لمدة 12 شهراً", es: "Oferta Socio — el Espacio Pro gratis 12 meses", zh: "合作伙伴优惠 — 专业空间免费 12 个月" },
   "plans.founder.sub": { fr: "Espace Pro offert (tous les outils métier, statistiques, 4 mises en avant par mois) · Commission réduite · Badge Fondateur", en: "Pro space included (every trade tool, statistics, 4 boosts a month) · Reduced commission · Founder badge", ar: "الفضاء الاحترافي مجاناً (كل أدوات المهنة، الإحصاءات، 4 تمييزات شهرياً) · عمولة مخفّضة · شارة المؤسس", es: "Espacio Pro incluido (todas las herramientas del oficio, estadísticas, 4 destacados al mes) · Comisión reducida · Insignia Fundador", zh: "免费专业空间（全部业务工具、统计、每月 4 次推广）· 佣金优惠 · 创始人徽章" },
-  "plans.founder.cta":   { fr: "Réclamer l'offre →",                 en: "Claim the offer →",             ar: "احصل على العرض →",      es: "Reclamar la oferta →",     zh: "立即领取 →"    },
+  "plans.founder.cta": { fr: "Découvrir l'offre →", en: "See the offer →", ar: "اكتشف العرض →", es: "Ver la oferta →", zh: "了解优惠 →" },
   "plans.choose.title":  { fr: "Choisissez votre plan",              en: "Choose your plan",              ar: "اختر خطتك",             es: "Elige tu plan",            zh: "选择您的套餐"   },
   "plans.choose.sub":    { fr: "Tous les plans incluent le contrat digital, la gestion des réservations et le paiement direct par vos clients.", en: "All plans include the digital contract, booking management and secure payment.", ar: "تشمل جميع الخطط العقد الرقمي وإدارة الحجوزات والدفع الآمن.", es: "Todos los planes incluyen el contrato digital, gestión de reservas y pago seguro.", zh: "所有套餐均包含数字合同、预订管理和安全支付。" },
   "plans.free":          { fr: "Gratuit",                             en: "Free",                          ar: "مجاني",                 es: "Gratis",                   zh: "免费"           },
@@ -779,7 +779,7 @@ const translations = {
   "plans.cta.publish":   { fr: "Publier une annonce",                 en: "Publish a listing",             ar: "انشر إعلاناً",          es: "Publicar un anuncio",      zh: "发布车辆"       },
   "plans.cta.faq":       { fr: "Lire la FAQ",                         en: "Read the FAQ",                  ar: "اقرأ الأسئلة الشائعة",  es: "Leer la FAQ",              zh: "查看常见问题"   },
   "plans.currency":      { fr: "Devise :",                            en: "Currency:",                     ar: "العملة:",               es: "Divisa:",                  zh: "货币："         },
-  "plans.limited":       { fr: "1ʳᵉ ÉTAPE · OFFERTE", en: "STEP 1 · FREE", ar: "الخطوة الأولى · مجانية", es: "PASO 1 · GRATIS", zh: "第一步 · 免费" },
+  "plans.limited": { fr: "OUVERTE JUSQU'AU {date}", en: "OPEN UNTIL {date}", ar: "مفتوح حتى {date}", es: "ABIERTA HASTA EL {date}", zh: "开放至 {date}" },
   "plans.perMonth":      { fr: "mois",                                en: "month",                         ar: "شهر",                   es: "mes",                      zh: "月"             },
 
   // ─── Dashboard client ─────────────────────────────────────────────────────

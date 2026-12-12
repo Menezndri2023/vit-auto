@@ -13,19 +13,14 @@ import { ACTIVITIES, SECTEUR_LABELS, secteursDuPartenaire } from "../constants/p
 import { libelleTraduit } from "../i18n/libelles";
 import styles from "./Plans.module.css";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import { useOffrePartenaire, dateFinOffre } from "../hooks/useOffrePartenaire";
+import { GRILLES_COMMISSION_REPLI } from "../constants/grillesCommission";
 
 // Repli affiché tant que GET /api/pricing/config n'a pas répondu — mêmes
 // valeurs que server/config/defaultPricingConfig.js (source de vérité réelle).
 const FALLBACK_PRICING = {
-  commissions: {
-    // Ce repli s'affiche une fraction de seconde sur une page de TARIFS : des
-    // valeurs périmées y annoncent brièvement des taux que le client ne paiera
-    // pas. Il doit rester le miroir exact de server/config/defaultPricingConfig.js.
-    standard: { vente: 0.02, location: 0.10, chauffeur: 0.10, import_export: 0.03, leasing: 0.05, activite: 0.10, piece: 0.05, piece_import: 0.05 },
-    premium:  { vente: 0.02, location: 0.10, chauffeur: 0.10, import_export: 0.03, leasing: 0.05, activite: 0.10, piece: 0.05, piece_import: 0.05 },
-    gratuit:  { vente: 0.03, location: 0.15, chauffeur: 0.15, import_export: 0.05, leasing: 0.07, activite: 0.15, piece: 0.07, piece_import: 0.07 },
-    gratuitDepuis: "2027-07-01T00:00:00Z",
-  },
+  // Miroir unique, vérifié contre le serveur (constants/grillesCommission.js).
+  commissions: GRILLES_COMMISSION_REPLI,
   foundingPartner: {
     durationMonths: 12,
     entreprise:  { location: 0.10, vente: 0.02, import_export: 0.03, chauffeur: 0.10, activite: 0.10, piece: 0.05, piece_import: 0.05 },
@@ -256,6 +251,7 @@ export default function Plans() {
   // Grille unique depuis le 2026-10-27 : la colonne « Fondateur » ne s'affiche
   // que si l'admin fixe un jour un taux fondateur DIFFÉRENT du standard — deux
   // colonnes identiques laisseraient croire à une remise inexistante.
+  const offre = useOffrePartenaire();
   const afficherFondateur = COMMISSIONS.some((r) => r.founder != null && r.founder !== r.standard);
 
   return (
@@ -277,8 +273,8 @@ export default function Plans() {
         </div>
       </section>
 
-      {/* ════ OFFRE FONDATEUR BANNER ════ */}
-      <section style={{ padding: "0 24px 24px", maxWidth: 1100, margin: "0 auto" }}>
+      {/* ════ OFFRE PARTENAIRE — masquée quand elle est fermée (date de fin ou interrupteur) ════ */}
+      {offre.ouverte && <section style={{ padding: "0 24px 24px", maxWidth: 1100, margin: "0 auto" }}>
         <div style={{
           background: "linear-gradient(135deg, #fffbf0 0%, #fff7ed 100%)",
           border: "2px solid #fbbf24", borderRadius: 20, padding: "28px 32px",
@@ -292,7 +288,7 @@ export default function Plans() {
                 background: "#fbbf24", color: "#7c2d12", fontWeight: 900,
                 fontSize: "0.7rem", padding: "3px 12px", borderRadius: 99,
                 letterSpacing: "0.08em", textTransform: "uppercase",
-              }}>{t("plans.limited")}</span>
+              }}>{t("plans.limited", { date: dateFinOffre(offre.finInscriptions, lang) })}</span>
             </div>
             <h3 style={{ margin: "0 0 4px", fontWeight: 900, color: "#0f1b3f", fontSize: "1.1rem" }}>
               {t("plans.founder.title")}
@@ -309,7 +305,7 @@ export default function Plans() {
             {t("plans.founder.cta")}
           </Link>
         </div>
-      </section>
+      </section>}
 
       {/* ════ PLANS GRID ════ */}
       <section className={styles.plansSection}>
