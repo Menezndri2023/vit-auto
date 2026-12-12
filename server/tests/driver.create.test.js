@@ -62,8 +62,13 @@ describe("driverController.createDriver — contrôle d'accès à la publication
 
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.body.driver.status).toBe("pending");
-    await new Promise((r) => setTimeout(r, 50));
-    const alerte = await Notification.findOne({ user: admin._id, type: "new_driver" }).lean();
+    // L'alerte part en arrière-plan (sans bloquer la réponse) : on l'attend
+    // jusqu'à 3 s au lieu d'un délai fixe de 50 ms, cause d'échecs intermittents.
+    let alerte = null;
+    for (let i = 0; i < 60 && !alerte; i++) {
+      alerte = await Notification.findOne({ user: admin._id, type: "new_driver" }).lean();
+      if (!alerte) await new Promise((r) => setTimeout(r, 50));
+    }
     expect(alerte?.titre).toBe("🧑‍✈️ Nouveau profil chauffeur à valider");
     expect(alerte?.message).toMatch(/contrôle automatique : \d+\/100, (prêt à valider|à vérifier)\./);
     expect(alerte?.lien).toBe("/admin?tab=chauffeurs");

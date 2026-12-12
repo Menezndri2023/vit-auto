@@ -94,8 +94,13 @@ describe("liste admin et revalidation", () => {
     const nom = mockReqRes({ user: owner, params: { id: String(fiche._id) }, body: { lastName: "Autre" } });
     await updateDriver(nom.req, nom.res);
     expect((await Driver.findById(fiche._id).lean()).status).toBe("pending");
-    await new Promise((r) => setTimeout(r, 50));
-    expect(await Notification.exists({ user: admin._id, titre: "🧑‍✈️ Profil chauffeur modifié — à revalider" })).toBeTruthy();
+    // Alerte envoyée en arrière-plan : attendue jusqu'à 3 s (pas un délai fixe).
+    let alerte = null;
+    for (let i = 0; i < 60 && !alerte; i++) {
+      alerte = await Notification.exists({ user: admin._id, titre: "🧑‍✈️ Profil chauffeur modifié — à revalider" });
+      if (!alerte) await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(alerte).toBeTruthy();
   });
 });
 
