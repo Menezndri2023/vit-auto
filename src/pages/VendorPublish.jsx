@@ -872,19 +872,19 @@ const VendorPublish = () => {
             </div>
           )}
 
-          {/* Statut de vérification — le Founding Partner Program est l'unique
-              vérification requise pour publier en export (plus de candidature
-              "Importateur" séparée : voir ensureImporterProfile côté serveur). */}
+          {/* Statut de vérification — même règle que la location et la vente
+              (2026-12-11) : le profil exportateur est créé automatiquement dès
+              que le partenaire peut publier (voir ensureImporterProfile). */}
           {!user?.isFounder && (!ieProfile || ieProfile.status === "none") ? (
             <div style={{ background: "#fffbeb", border: "1.5px solid #f59e0b", borderRadius: 14, padding: "20px 24px", marginBottom: 24, display: "flex", gap: 16, alignItems: "flex-start" }}>
               <span style={{ color: "#f59e0b", flexShrink: 0 }}><AlertTriangle size={28} aria-hidden="true" /></span>
               <div>
-                <strong style={{ display: "block", marginBottom: 4 }}>Devenez Founding Partner pour publier en export</strong>
+                <strong style={{ display: "block", marginBottom: 4 }}>Terminez votre vérification pour publier en export</strong>
                 <p style={{ margin: "0 0 12px", color: "#92400e", fontSize: ".88rem" }}>
-                  La publication d'annonces Import/Export est réservée aux partenaires ayant signé l'Accord Founding Partner VIT AUTO — la vérification la plus complète du programme.
+                  Comme pour la location et la vente : vérifiez votre identité, puis fournissez les documents demandés pour votre métier et votre entité. L'Offre Partenaire n'est pas nécessaire.
                 </p>
-                <Link to="/partner-onboarding" style={{ display: "inline-block", padding: "9px 20px", background: "#f59e0b", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
-                  Devenir Founding Partner →
+                <Link to="/partner-certification" style={{ display: "inline-block", padding: "9px 20px", background: "#f59e0b", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
+                  Terminer ma vérification →
                 </Link>
               </div>
             </div>
@@ -902,8 +902,8 @@ const VendorPublish = () => {
               <div>
                 <strong>Candidature refusée</strong>
                 {ieProfile.rejectionReason && <p style={{ margin: "4px 0 8px", color: "#7f1d1d", fontSize: ".85rem" }}>Motif : {ieProfile.rejectionReason}</p>}
-                <Link to="/partner-onboarding" style={{ display: "inline-block", padding: "9px 20px", background: "#ef4444", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
-                  Devenir Founding Partner →
+                <Link to="/vendor/pro?onglet=support" style={{ display: "inline-block", padding: "9px 20px", background: "#ef4444", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
+                  Contacter le support →
                 </Link>
               </div>
             </div>
@@ -968,12 +968,12 @@ const VendorPublish = () => {
             <div className={styles.emptyState}>
               <div className={styles.emptyIcon}><Globe size={48} aria-hidden="true" /></div>
               <h3>Aucune annonce import/export</h3>
-              <p>{isVerified ? "Publiez votre première annonce import/export." : "Devenez importateur vérifié pour publier des annonces."}</p>
+              <p>{isVerified ? "Publiez votre première annonce import/export." : "Terminez votre vérification partenaire pour publier des annonces."}</p>
               {isVerified && (
                 <button className={styles.newBtnSm} onClick={() => setShowIeForm(true)}>Créer une annonce IE</button>
               )}
               {!user?.isFounder && (!ieProfile || ieProfile.status === "none") && (
-                <Link to="/partner-onboarding" className={styles.newBtnSm} style={{ textDecoration: "none" }}>Devenir Founding Partner</Link>
+                <Link to="/partner-certification" className={styles.newBtnSm} style={{ textDecoration: "none" }}>Terminer ma vérification</Link>
               )}
             </div>
           ) : (

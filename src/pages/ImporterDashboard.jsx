@@ -677,7 +677,7 @@ export default function ImporterDashboard() {
 
         <div className={styles.sideLinks}>
           <Link to="/import-export" className={styles.sideLink}><Ico e="🌍" /> Page Import/Export</Link>
-          <Link to="/partner-onboarding" className={styles.sideLink}><Ico e="🚀" /> Founding Partner Program</Link>
+          <Link to="/partner-onboarding" className={styles.sideLink}><Ico e="🚀" /> Offre Partenaire</Link>
           <Link to="/vendor/dashboard" className={styles.sideLink}>← Dashboard partenaire</Link>
         </div>
       </aside>
@@ -694,14 +694,14 @@ export default function ImporterDashboard() {
               <div className={styles.tabContent}>
                 <h2 className={styles.tabTitle}>Vue d'ensemble</h2>
 
-                {/* Statut de vérification — Founding Partner Program uniquement */}
+                {/* Statut de vérification — même règle que le reste du site (2026-12-11) */}
                 {!user?.isFounder && (!profile || profile.status === "none") ? (
                   <div className={styles.alertBox} style={{ borderColor: "#f59e0b" }}>
                     <span><Ico e="⚠" /></span>
                     <div>
-                      <strong>Devenez Founding Partner pour publier en export</strong>
-                      <p>La publication d'annonces Import/Export est réservée aux partenaires ayant signé l'Accord Founding Partner VIT AUTO.</p>
-                      <Link to="/partner-onboarding" className={styles.btnPrimary}>Devenir Founding Partner →</Link>
+                      <strong>Terminez votre vérification pour publier en export</strong>
+                      <p>Comme pour la location et la vente : identité vérifiée, puis les documents demandés pour votre métier et votre entité. L'Offre Partenaire n'est pas nécessaire.</p>
+                      <Link to="/partner-certification" className={styles.btnPrimary}>Terminer ma vérification →</Link>
                     </div>
                   </div>
                 ) : !user?.isFounder && profile?.status === "pending" ? (
@@ -718,7 +718,7 @@ export default function ImporterDashboard() {
                     <div>
                       <strong>Candidature refusée</strong>
                       {profile.rejectionReason && <p>Motif : {profile.rejectionReason}</p>}
-                      <Link to="/partner-onboarding" className={styles.btnPrimary}>Devenir Founding Partner →</Link>
+                      <Link to="/vendor/pro?onglet=support" className={styles.btnPrimary}>Contacter le support →</Link>
                     </div>
                   </div>
                 ) : profile ? (
@@ -951,8 +951,8 @@ export default function ImporterDashboard() {
                 {!profile ? (
                   <div className={styles.emptyState}>
                     <span><Ico e="🏢" /></span>
-                    <p>Devenez Founding Partner pour activer votre profil Import/Export.</p>
-                    <Link to="/partner-onboarding" className={styles.btnPrimary}>Devenir Founding Partner</Link>
+                    <p>Votre profil exportateur s'active dès que votre vérification partenaire est terminée.</p>
+                    <Link to="/partner-certification" className={styles.btnPrimary}>Terminer ma vérification</Link>
                   </div>
                 ) : (
                   <div className={styles.profileCard}>
@@ -986,8 +986,8 @@ export default function ImporterDashboard() {
                         <p><strong>Expérience :</strong> {profile.yearsExperience || 0} ans</p>
                       </div>
                     </div>
-                    {!user?.isFounder && ["rejected", "not_submitted"].includes(profile.status) && (
-                      <Link to="/partner-onboarding" className={styles.btnPrimary}>Devenir Founding Partner →</Link>
+                    {!user?.isFounder && profile.status === "not_submitted" && (
+                      <Link to="/partner-certification" className={styles.btnPrimary}>Terminer ma vérification →</Link>
                     )}
                   </div>
                 )}

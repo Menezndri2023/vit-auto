@@ -31,7 +31,7 @@ import { scoreAnnonce, buildVehicleWhitelist, limitVehicleImages , DELAI_PUBLICA
 import { logAction } from "../middleware/auditLog.js";
 import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
-import { ensureImporterProfile } from "../utils/ensureImporterProfile.js";
+import { ensureImporterProfile, PROFIL_EXPORT_BLOQUE } from "../utils/ensureImporterProfile.js";
 import { COUNTRY_CODE_TO_NAME } from "../utils/countries.js";
 import { isIncotermCompatible } from "../constants/incoterms.js";
 import { getActiveRates, getActiveCountries } from "../services/currencyEngine.js";
@@ -1115,12 +1115,10 @@ export const convertVehicleToExport = async (req, res) => {
     // importExportController.createListing) — cette conversion est une autre
     // porte d'entrée vers le même système, elle ne doit pas le contourner.
     const ownerUser = isOwner ? req.user : await User.findById(vehicle.owner);
-    if (!ownerUser?.isFounder) {
-      return res.status(403).json({
-        code: "FOUNDING_PARTNER_REQUIRED",
-        message: "Le propriétaire doit être Founding Partner pour publier une annonce d'export.",
-      });
-    }
+    // Même règle de publication que partout ailleurs (2026-12-11) : l'Offre
+    // Partenaire est facultative, l'export n'en dépend plus.
+    const refusPublication = refusDePublication(ownerUser, "publier une annonce d'export");
+    if (refusPublication) return res.status(403).json(refusPublication);
     // Secteur Import / Export du propriétaire, et son quota — la conversion
     // crée une annonce export comme le ferait createListing.
     const refusSecteur = refusDePerimetre(ownerUser, "exportateur", "publier une annonce d'export");
@@ -1150,6 +1148,7 @@ export const convertVehicleToExport = async (req, res) => {
     }
 
     const importerProfile = await ensureImporterProfile(ownerUser);
+    if (!importerProfile) return res.status(403).json(PROFIL_EXPORT_BLOQUE);
     const listing = await ImportExportListing.create({
       partner: vehicle.owner,
       importerProfile: importerProfile._id,

@@ -12,7 +12,8 @@ import Notification            from "../models/Notification.js";
 import PartnerVerification     from "../models/PartnerVerification.js";
 import PartnerOnboarding       from "../models/PartnerOnboarding.js";
 import PartnerBusiness         from "../models/PartnerBusiness.js";
-import { ensureImporterProfile } from "../utils/ensureImporterProfile.js";
+import { ensureImporterProfile, PROFIL_EXPORT_BLOQUE } from "../utils/ensureImporterProfile.js";
+import { refusDePublication } from "../utils/publishingGate.js";
 import { outilOuvert, messageRefus } from "../services/planAccess.js";
 import { COUNTRY_CODE_TO_NAME } from "../utils/countries.js";
 import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
@@ -654,12 +655,13 @@ function nettoyerPorts(liste) {
 
 export const createListing = async (req, res) => {
   try {
-    if (!req.user.isFounder) {
-      return res.status(403).json({
-        code:    "FOUNDING_PARTNER_REQUIRED",
-        message: "Devenez Founding Partner pour publier des annonces d'export.",
-      });
+    // Même règle que la location et la vente (exploitant, 2026-12-11) :
+    // l'Offre Partenaire est facultative, l'export n'en dépend plus.
+    if (req.user.role !== "partenaire" && !req.user.isFounder) {
+      return res.status(403).json({ code: "PARTENAIRE_REQUIS", message: "La publication d'annonces d'export est réservée aux partenaires." });
     }
+    const refusPublication = refusDePublication(req.user, "publier une annonce d'export");
+    if (refusPublication) return refuserPublication(req, res, "ImportExportListing", refusPublication);
     // Secteur Import / Export, puis quota du plan (voir perimetre.js et
     // quotaAnnonces.js) — le dashboard masque, le serveur refuse.
     const refusSecteur = refusDePerimetre(req.user, "exportateur", "publier une annonce d'export");
@@ -719,6 +721,7 @@ export const createListing = async (req, res) => {
     }
 
     const importerProfile = await ensureImporterProfile(req.user);
+    if (!importerProfile) return res.status(403).json(PROFIL_EXPORT_BLOQUE);
 
     const {
       title, make, model, year, mileage, fuelType, transmission,

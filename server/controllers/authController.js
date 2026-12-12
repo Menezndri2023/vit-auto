@@ -11,7 +11,7 @@ import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import { serverValidateIdentity } from "../utils/idValidation.js";
 import { smsConfigured, twilioVerifyConfigured } from "../utils/smsConfigured.js";
-import { autorisationProvisoireActive } from "../utils/publishingGate.js";
+import { autorisationProvisoireActive, refusDePublication } from "../utils/publishingGate.js";
 import { dispatch } from "../queue/index.js";
 import { sendVerification, checkVerification } from "../services/twilioVerify.js";
 import { isValidCountryCode } from "../utils/countries.js";
@@ -170,6 +170,9 @@ function safeUser(u) {
     // affichait « Certification requise pour publier » à un partenaire dont
     // les annonces sont déjà en ligne. Jamais les détails de l'octroi.
     publishingGranted:  autorisationProvisoireActive(u),
+    // Peut publier aujourd'hui (même règle que le serveur, utils/publishingGate.js) :
+    // fondateur, partenaire validé, particulier vérifié, certifié ou autorisé.
+    peutPublier:        u.role === "partenaire" && !refusDePublication(u),
     loyaltyPoints:      u.loyaltyPoints ?? 0,
     driverLicenseOcr: u.driverLicenseOcr ? {
       expiryDate: u.driverLicenseOcr.expiryDate || null,

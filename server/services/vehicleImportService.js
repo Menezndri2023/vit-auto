@@ -926,10 +926,10 @@ export async function processImportBatch(batchId) {
     }
 
     if (isExport) {
-      if (!ownerUser?.isFounder) {
-        throw new Error("Ce compte n'est plus Founding Partner — import export annulé.");
-      }
       ctx.importerProfile = await ensureImporterProfile(ownerUser);
+      if (!ctx.importerProfile) {
+        throw new Error("Ce compte ne peut plus publier en export (vérification ou profil exportateur) — import annulé.");
+      }
     } else if (batch.business) {
       ctx.business = await PartnerBusiness.findOne({ _id: batch.business, owner: batch.owner }).lean();
     }

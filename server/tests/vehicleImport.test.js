@@ -34,14 +34,16 @@ describe("createImportBatch — portes d'accès", () => {
     expect(res.statusCode).toBe(403);
   });
 
-  it("targetType=export réservé aux Founding Partners", async () => {
+  // 2026-12-11 : l'Offre Partenaire est facultative — l'import export suit la
+  // règle de publication commune, il n'exige plus d'être Founding Partner.
+  it("targetType=export : un partenaire non vérifié est renvoyé à la vérification, pas à l'Offre Partenaire", async () => {
     const partner = await createUser({ role: "partenaire", isFounder: false });
     const { req, res } = mockReqRes({
       user: partner, body: { source: "csv", targetType: "export", fileBase64: csvBase64(["titre", "x"]), fileName: "f.csv" },
     });
     await createImportBatch(req, res);
     expect(res.statusCode).toBe(403);
-    expect(res.body.code).toBe("FOUNDING_PARTNER_REQUIRED");
+    expect(res.body.code).toBe("CERTIFICATION_REQUIRED");
   });
 
   it("rejette une méthode d'import invalide", async () => {

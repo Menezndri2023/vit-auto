@@ -138,7 +138,7 @@ export default function ConditionsPartenaires() {
           <Li><strong>Activités et loisirs :</strong> 10 % du prix de l'activité</Li>
           <Li><strong>Logistique et transport :</strong> 0 % au lancement — mise en relation gratuite, aucune commission ni frais automatique ; le prix du transport est celui du prestataire</Li>
           <Li><strong>Assurance :</strong> commission négociée directement avec le partenaire assureur (généralement 5–15 %)</Li>
-          <Li><strong>Crédit / Leasing :</strong> commission négociée avec la banque ou le courtier (généralement 1–3 % du montant financé)</Li>
+          <Li><strong>Leasing / crédit :</strong> 5 % du montant de l'opération de leasing ou de crédit conclue par le partenaire</Li>
           <Li><strong>Frais de service client :</strong> aucun à ce jour (suspendus depuis le 30 octobre 2026)</Li>
           <Li><strong>Livraison GPS :</strong> forfait de base + tarif au kilomètre, fixés par pays dans sa devise, calculée dynamiquement, à la charge du client</Li>
         </ul>

@@ -57,6 +57,7 @@ const COMMISSIONS = [
   { cle: "driver",    icon: "👨‍✈️", grille: "chauffeur" },
   { cle: "export",    icon: "🌍", grille: "import_export" },
   { cle: "leisure",   icon: "🎈", grille: "activite" },
+  { cle: "leasing",   icon: "📄", grille: "leasing" },
   { cle: "logistics", icon: "🚚", fixe: "0 %" },
   { cle: "insurance", icon: "🛡️", tauxCle: "part.negotiated" },
 ].map((c) => c.grille ? { ...c, taux: pourcent(G.standard[c.grille]), tauxGratuit: pourcent(G.gratuit[c.grille]) } : { ...c, taux: c.fixe });

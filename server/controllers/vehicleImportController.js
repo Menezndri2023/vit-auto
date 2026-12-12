@@ -107,12 +107,6 @@ export const previewImportFile = async (req, res) => {
     if (!requirePartnerRole(req, res)) return;
 
     const isExport = req.body.targetType === "export";
-    if (isExport && !req.user.isFounder) {
-      return res.status(403).json({
-        code:    "FOUNDING_PARTNER_REQUIRED",
-        message: "Devenez Founding Partner pour importer des annonces d'export.",
-      });
-    }
     if (!(await checkImportPublishGate(req, res))) return;
 
     let rawRows;
@@ -137,19 +131,14 @@ export const previewImportFile = async (req, res) => {
 };
 
 // ── Créer un batch d'import (fichier ou Google Sheet) ────────────────────────
-// targetType "export" = annonces Import/Export, réservé aux Founding Partners.
+// targetType "export" = annonces Import/Export : même règle de publication que le
+// reste (checkImportPublishGate) — l'Offre Partenaire est facultative (2026-12-11).
 export const createImportBatch = async (req, res) => {
   try {
     if (!requirePartnerRole(req, res)) return;
 
     const { source, fileName, googleSheetUrl, targetType, columnMapping, defaultType, businessId } = req.body;
     const isExport = targetType === "export";
-    if (isExport && !req.user.isFounder) {
-      return res.status(403).json({
-        code:    "FOUNDING_PARTNER_REQUIRED",
-        message: "Devenez Founding Partner pour importer des annonces d'export.",
-      });
-    }
     if (!(await checkImportPublishGate(req, res))) return;
     if (defaultType !== undefined && defaultType !== null && !["location", "vente"].includes(defaultType)) {
       return res.status(400).json({ message: "Type par défaut invalide." });

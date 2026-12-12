@@ -312,18 +312,18 @@ const PartnerFleetImport = () => {
       }, {})
   ).sort((a, b) => b.count - a.count);
 
-  // L'import en masse d'annonces export est réservé aux Founding Partners
-  // (même vérification que la publication manuelle — voir VendorPublish.jsx).
-  if (isExport && !user?.isFounder) {
+  // Import en masse d'annonces export : même règle que la publication
+  // manuelle (2026-12-11) — fondateur, ou partenaire autorisé à publier.
+  if (isExport && !user?.isFounder && !user?.peutPublier) {
     return (
       <div className={styles.page}>
         <div className={styles.card} style={{ textAlign: "center" }}>
-          <h2 className={styles.cardTitle}><Ico e="🔒" /> Réservé aux Founding Partners</h2>
+          <h2 className={styles.cardTitle}><Ico e="🔒" /> Vérification requise</h2>
           <p className={styles.hint}>
-            La publication d'annonces Import/Export (manuelle ou en masse) est réservée aux partenaires ayant signé l'Accord Founding Partner.
+            Pour publier des annonces Import/Export (manuellement ou en masse), terminez d'abord votre vérification partenaire. L'Offre Partenaire n'est pas nécessaire.
           </p>
-          <Link to="/partner-onboarding" className={styles.primaryBtn} style={{ display: "inline-block", textDecoration: "none", marginTop: 12 }}>
-            Devenir Founding Partner →
+          <Link to="/partner-certification" className={styles.primaryBtn} style={{ display: "inline-block", textDecoration: "none", marginTop: 12 }}>
+            Terminer ma vérification →
           </Link>
         </div>
       </div>
