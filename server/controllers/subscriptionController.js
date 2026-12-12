@@ -125,7 +125,7 @@ export const activatePlan = async (req, res) => {
       return res.status(503).json({ message: PAYMENTS_DISABLED_MESSAGE, code: "PAYMENTS_DISABLED" });
     }
     if (!PLAN_TIERS.includes(planTier)) {
-      return res.status(400).json({ message: `Palier invalide. Attendu : ${PLAN_TIERS.join(", ")}.` });
+      return res.status(400).json({ message: "Formule invalide : choisissez Pro ou Premium." });
     }
     // Prix fixe de la grille du pays du partenaire (2026-12-03), dans sa
     // devise : la commande est passée, virée et rapprochée dans cette devise.
@@ -698,7 +698,7 @@ export const adminGrantTrial = async (req, res) => {
     const { vendorId } = req.params;
     const { planTier } = req.body || {};
     if (!PLAN_TIERS.includes(planTier)) {
-      return res.status(400).json({ message: `Palier invalide. Attendu : ${PLAN_TIERS.join(", ")}.` });
+      return res.status(400).json({ message: "Formule invalide : choisissez Pro ou Premium." });
     }
     const vendeur = await User.findById(vendorId).select("_id role isActive").lean();
     if (!vendeur) return res.status(404).json({ message: "Partenaire introuvable." });
