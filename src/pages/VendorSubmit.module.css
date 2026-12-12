@@ -237,6 +237,31 @@
   font-family: inherit;
 }
 
+/* Cases à cocher et boutons radio natifs (2026-12-12) : « .field input { width: 100% } »
+   les étirait sur toute la ligne et renvoyait leur texte dessous (nuit, longue
+   distance, climatisation, « Inclus / En plus »). :where garde la spécificité
+   basse pour ne pas écraser le masquage des pastilles (.checkItem input). */
+:where(.field) input[type="checkbox"],
+:where(.field) input[type="radio"] {
+  width: auto;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: #ff4d2d;
+}
+:where(.field) label:not(.switchLabel):has(> input[type="checkbox"], > input[type="radio"]) {
+  justify-content: flex-start;
+  gap: 8px;
+}
+label.checkboxRow {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
@@ -427,9 +452,13 @@
   cursor: pointer;
   transition: all 0.2s;
   user-select: none;
+  position: relative;
 }
 
-.checkItem input { display: none; }
+/* Case masquée à l'œil mais atteignable au clavier et par les lecteurs d'écran
+   (2026-12-12 : en display:none, impossible de cocher sans souris). */
+.checkItem input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.checkItem:focus-within { outline: 2px solid #ff4d2d; outline-offset: 2px; }
 
 .checkItem:hover  { border-color: #ff4d2d; background: #fff6f4; color: #ff4d2d; }
 .checkActive      { border-color: #ff4d2d; background: linear-gradient(135deg, #fff6f4, #ffeee9); color: #ff4d2d; font-weight: 700; }
@@ -1046,9 +1075,9 @@
   color: #374151;
 }
 
-.switchInput {
-  display: none;
-}
+.switchLabel { position: relative; }
+.switchInput { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.switchInput:focus-visible + .switchSlider { outline: 2px solid #ff4d2d; outline-offset: 2px; }
 
 .switchSlider {
   width: 44px;

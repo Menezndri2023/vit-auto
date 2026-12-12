@@ -304,7 +304,9 @@
 
 .optionCard:hover { border-color: #ff4d2d; background: #fff5f3; }
 .optionCardActive { border-color: #ff4d2d; background: #fff5f3; }
-.optionCheckbox   { display: none; }
+/* Masquées à l'œil, atteignables au clavier (2026-12-12). */
+.optionCheckbox   { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.optionCard:focus-within { outline: 2px solid #ff4d2d; outline-offset: 2px; }
 .optionIcon { font-size: 1.4rem; }
 .optionInfo { display: flex; flex-direction: column; gap: 2px; }
 .optionInfo strong { font-size: 0.87rem; color: #0f1b3f; }
@@ -343,7 +345,9 @@
   text-align: center;
 }
 
-.payCard input[type="radio"] { display: none; }
+.payCard { position: relative; }
+.payCard input[type="radio"] { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.payCard:focus-within { outline: 2px solid #ff4d2d; outline-offset: 2px; }
 .payCard:hover   { border-color: #ff4d2d; background: #fff5f3; }
 .payCardActive   { border-color: #ff4d2d; background: #fff5f3; box-shadow: 0 0 0 3px rgba(255,77,45,0.12); }
 .payIcon  { font-size: 1.6rem; }

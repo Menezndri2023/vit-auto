@@ -2373,7 +2373,17 @@ const VendorSubmit = () => {
                     <p><Clock size={16} aria-hidden="true" /> {driver.disponibilite} · {JOURS_CHAUFFEUR.filter(([c]) => driver.horaires.jours.includes(c)).map(([, l]) => l).join(" ")} · {driver.horaires.debut}–{driver.horaires.fin}{driver.horaires.nuit ? " · nuit" : ""}</p>
                     <p>Journée = {driver.heuresParJournee} h · {INCLUS_CHAUFFEUR.map(([c, l]) => `${l} ${driver.inclus[c] === true ? "inclus" : driver.inclus[c] === false ? "en plus" : "?"}`).join(" · ")}</p>
                     <p><MessageCircle size={16} aria-hidden="true" /> {driver.langues.join(", ")}</p>
-                    <p>{driver.vehiculePersonnel ? <Car size={14} aria-hidden="true" /> : <Footprints size={14} aria-hidden="true" />} {driver.vehiculePersonnel ? `Avec véhicule (${driver.typeVehicule || "type non précisé"}, ${photos.length} photo${photos.length > 1 ? "s" : ""})` : "Sans véhicule"}</p>
+                    {/* Récap complet du véhicule (2026-12-12) : la simulation ne montrait ni modèle ni places pour une Dacia Lodgy 6 places. */}
+                    <p>{driver.vehiculePersonnel ? <Car size={14} aria-hidden="true" /> : <Footprints size={14} aria-hidden="true" />} {driver.vehiculePersonnel
+                      ? `Avec véhicule : ${[
+                          [driver.vehicule.marque, driver.vehicule.modele, driver.vehicule.annee].filter(Boolean).join(" ") || driver.typeVehicule || "modèle non précisé",
+                          driver.vehicule.places ? `${driver.vehicule.places} places` : null,
+                          driver.vehicule.bagages ? `${driver.vehicule.bagages} valise${Number(driver.vehicule.bagages) > 1 ? "s" : ""}` : null,
+                          driver.vehicule.climatisation ? "climatisé" : null,
+                          `${photos.length} photo${photos.length > 1 ? "s" : ""}`,
+                        ].filter(Boolean).join(" · ")}`
+                      : "Sans véhicule"}</p>
+                    {driver.options.length > 0 && <p>Options : {OPTIONS_CHAUFFEUR.filter(([c]) => driver.options.includes(c)).map(([, l]) => l).join(", ")}</p>}
                   </div>
                 )}
 
@@ -2391,6 +2401,9 @@ const VendorSubmit = () => {
                       {driver.tarif > 0 && <p className={styles.bigPrice}>{montantSaisi(tarifEntry, driver.tarif)}<small>/jour</small></p>}
                       {driver.tarifDemiJournee > 0 && <p>{montantSaisi(tarifDemiJourneeEntry, driver.tarifDemiJournee)}/demi-j.</p>}
                       {driver.vehiculePersonnel && driver.tarifHeure > 0 && <p>{montantSaisi(tarifHeureEntry, driver.tarifHeure)}/h</p>}
+                      {Number(driver.tarifHeureSup) > 0 && <p>Heure supplémentaire : {montantSaisi(driver.tarifHeureSup, driver.tarifHeureSup)}</p>}
+                      <p>Attente : {Number(driver.attente.gratuiteMinutes) || 0} min offertes{Number(driver.attente.prixHeure) > 0 ? `, puis ${montantSaisi(driver.attente.prixHeure, driver.attente.prixHeure)}/h` : ""}</p>
+                      {transfert.actif && prixTransfert > 0 && <p>Transfert : {transfert.libelle || "trajet fixe"} — {montantSaisi(transfert.prixEntry, prixTransfert)}</p>}
                     </>
                   ) : <p className={styles.bigPrice} style={{ fontSize: "1rem" }}>Tarif non fixé (à négocier)</p>)}
                 </div>

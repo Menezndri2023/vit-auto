@@ -58,3 +58,28 @@ describe("Fiche chauffeur — envoi au serveur", () => {
     expect(corpsEnvoiChauffeur).toMatch(/currency: undefined/);
   });
 });
+
+describe("Récapitulatif chauffeur complet (simulation du 2026-12-12)", () => {
+  const recap = source.slice(source.indexOf("<h4>Profil</h4>"), source.indexOf("<h4>Description</h4>"));
+  it("décrit le véhicule saisi (marque, modèle, places, valises) au lieu de « type non précisé »", () => {
+    expect(recap).not.toMatch(/type non précisé/);
+    for (const c of ["driver.vehicule.marque", "driver.vehicule.places", "driver.vehicule.bagages"]) expect(recap).toContain(c);
+  });
+  it("reprend options, heure supplémentaire, attente et transfert", () => {
+    for (const c of ["driver.options", "driver.tarifHeureSup", "driver.attente.gratuiteMinutes", "transfert.actif"]) expect(recap).toContain(c);
+  });
+});
+
+describe("Cases à cocher atteignables au clavier", () => {
+  const css = (f) => fs.readFileSync(path.join(process.cwd(), "src", "pages", f), "utf8");
+  it("aucune case du formulaire de publication ni de la réservation n'est en display:none", () => {
+    expect(css("VendorSubmit.module.css")).not.toMatch(/\.checkItem input\s*\{\s*display:\s*none/);
+    expect(css("VendorSubmit.module.css")).not.toMatch(/\.switchInput\s*\{\s*display:\s*none/);
+    expect(css("Booking.module.css")).not.toMatch(/\.optionCheckbox\s*\{\s*display:\s*none/);
+    expect(css("Booking.module.css")).not.toMatch(/\.payCard input\[type="radio"\]\s*\{\s*display:\s*none/);
+  });
+  it("le focus clavier est visible", () => {
+    expect(css("VendorSubmit.module.css")).toMatch(/\.checkItem:focus-within/);
+    expect(css("VendorSubmit.module.css")).toMatch(/\.switchInput:focus-visible \+ \.switchSlider/);
+  });
+});

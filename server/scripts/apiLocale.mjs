@@ -109,6 +109,13 @@ async function semer(uri) {
     try { await makeTestPartnerBusiness(p._id, { companyName: "Agadir Jet" }); } catch { /* signature différente : sans entité */ }
   }
 
+  // Chauffeur particulier dédié (2026-12-12) : simulation du pôle Chauffeur
+  // (publication de la fiche → validation admin → réservation client), sur un
+  // compte qu'aucun autre parcours de la garde ne modifie.
+  await createUser({ role: "partenaire", email: "partenaire-chauffeur@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+    password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000110", firstName: "Youssef", lastName: "Chauffeur",
+    country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "VERIFIE" });
+
   // Scénario de l'incident du 2026-10-05 : partenaire « pièces » particulier,
   // Côte d'Ivoire, identité envoyée et EN EXAMEN — sa publication doit être
   // refusée avec un encadré explicatif (pas une redirection muette), et le
