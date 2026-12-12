@@ -155,6 +155,25 @@ describe("Livraison au choix du loueur", () => {
   });
 });
 
+describe("Livraison sans distance calculable", () => {
+  it("annonce non géolocalisée : le forfait du loueur s'applique, jamais une livraison offerte par accident", async () => {
+    const client = await createUser({ role: "client", emailVerified: true });
+    const v = await createVehicleDoc({ livraisonActive: true, livraisonForfait: 15000, livraisonRayonVilleKm: 15 });
+    const { req, res } = mockReqRes({
+      user: client,
+      body: {
+        type: "location", vehicleId: String(v._id),
+        clientInfo: { firstName: "Jean", lastName: "Client", email: "jean.client@example.test", passportNumber: "P1234567" },
+        documents: { identity: { type: "cni", frontImage: IMG }, license: { frontImage: IMG } },
+        location: { days: 2, startDate: "2027-03-01", endDate: "2027-03-03", pickupMethod: "livraison", pickupPosition: { lat: 33.58, lng: -7.6 } },
+      },
+    });
+    await createBooking(req, res);
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.body.booking.location.deliveryFee).toBe(15000);
+  });
+});
+
 describe("Annulation d'une location — règle commune par défaut", () => {
   it("sans choix du loueur : règle commune ; un modèle choisi par le loueur prime", () => {
     expect(politiqueApplicable("location", null, {}).code).toBe("commune_location");

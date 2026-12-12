@@ -1237,6 +1237,14 @@ export const createBooking = async (req, res) => {
           const failure = ELIGIBILITY_MESSAGES.DELIVERY_OUT_OF_ZONE;
           return res.status(403).json({ message: failure.message, code: failure.code });
         }
+      } else if (vehicle?.livraisonActive === true && Number(vehicle.livraisonForfait) > 0) {
+        // Distance incalculable (annonce non géolocalisée, ou position du client
+        // absente) : le forfait en ville du loueur s'applique, jamais une
+        // livraison offerte par accident (2026-12-12).
+        const devForfait = String(vehicle.prixDevise || deviseResa).toUpperCase();
+        deliveryFee = devForfait === deviseResa
+          ? Number(vehicle.livraisonForfait)
+          : (await convertAmount(Number(vehicle.livraisonForfait), devForfait, deviseResa)) ?? 0;
       }
     }
 
