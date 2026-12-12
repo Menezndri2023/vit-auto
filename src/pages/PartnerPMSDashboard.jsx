@@ -12,6 +12,7 @@ import useValidationPartenaire, { estValide } from "../hooks/useValidationParten
 import CompteVerifie from "../components/CompteVerifie/CompteVerifie";
 import ChampListe from "../components/ChampListe/ChampListe";
 import { noterOuvertureEspace } from "../utils/mesureEspace";
+import { useOffrePartenaire } from "../hooks/useOffrePartenaire";
 
 const API = (path, token, opts = {}) =>
   fetch(`/api/pms${path}`, {
@@ -1370,6 +1371,7 @@ function AnalyticsSection({ token }) {
 // SECTION: FOUNDING PARTNER ONBOARDING
 // ══════════════════════════════════════════════════════════════════════════════
 function OnboardingSection({ token }) {
+  const offre = useOffrePartenaire();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -1426,9 +1428,11 @@ function OnboardingSection({ token }) {
           <Crown size={18} aria-hidden="true" /> Programme partenaire fondateur
         </h2>
         <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
-          Vous ne participez pas au programme partenaire fondateur. Votre compte gratuit vous donne déjà accès à la publication et au tableau de bord.
+          Vous ne participez pas à l'Offre Partenaire. Votre Espace Gratuit vous donne déjà accès à la publication et au tableau de bord.
         </p>
-        <Link to="/partner-onboarding" className={styles.btnPrimary}>Découvrir le programme et candidater →</Link>
+        {offre.ouverte
+          ? <Link to="/partner-onboarding" className={styles.btnPrimary}>Découvrir l'Offre Partenaire →</Link>
+          : <p style={{ color:"#475569", margin:0 }}>L'Offre Partenaire est terminée. L'Espace Pro reste accessible sur abonnement : <Link to="/plans">voir les formules</Link>.</p>}
       </div>
     );
   }

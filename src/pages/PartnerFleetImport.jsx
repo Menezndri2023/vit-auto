@@ -164,8 +164,10 @@ const PartnerFleetImport = () => {
       error("Vérifiez votre identité (pièce d'identité + selfie) pour importer une flotte. Redirection…");
       setTimeout(() => navigate("/kyc"), 1500);
     } else if (e.code === "CERTIFICATION_REQUIRED") {
+      // Même cible que utils/refusPublication.js : la certification standard,
+      // pas le portail de l'Offre Partenaire (facultative, LOI + Accord).
       error("Terminez votre vérification partenaire pour importer une flotte. Redirection…");
-      setTimeout(() => navigate("/partner-onboarding"), 1500);
+      setTimeout(() => navigate("/partner-certification"), 1500);
     } else {
       error(e.message || fallback);
     }
