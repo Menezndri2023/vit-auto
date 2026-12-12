@@ -22,6 +22,13 @@ export function PiecesChauffeur({ d }) {
     { url: d.identityDocument?.backImage, nom: "Identité (verso)", facultative: true },
     { url: d.licenseDocument?.frontImage, nom: "Permis" },
     { url: d.licenseDocument?.backImage, nom: "Permis (verso)", facultative: true },
+    // Fiche complète (2026-12-12) : papiers du véhicule exigés « avec véhicule ».
+    ...(d.vehiculePersonnel ? [
+      { url: d.vehiculeDocuments?.carteGrise, nom: "Carte grise" },
+      { url: d.vehiculeDocuments?.assurance, nom: "Assurance" },
+      { url: d.vehiculeDocuments?.visiteTechnique, nom: "Visite technique", facultative: true },
+    ] : []),
+    { url: d.autorisationTransport, nom: "Autorisation de transport", facultative: true },
   ];
   return (
     <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
@@ -31,6 +38,12 @@ export function PiecesChauffeur({ d }) {
       {d.cv
         ? <a href={d.cv} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.75rem", fontWeight: 600 }}>CV</a>
         : <span style={{ fontSize: "0.75rem", color: "#dc2626" }}>CV ✕</span>}
+      {/* Incohérences de prix : signalées, jamais bloquantes (prix libres). */}
+      {Array.isArray(d.incoherencesTarifs) && d.incoherencesTarifs.length > 0 && (
+        <ul style={{ margin: "4px 0 0", paddingLeft: 16, fontSize: "0.75rem", color: "#b45309", flexBasis: "100%" }}>
+          {d.incoherencesTarifs.map((a) => <li key={a}>{a}</li>)}
+        </ul>
+      )}
     </div>
   );
 }

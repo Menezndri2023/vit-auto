@@ -15,6 +15,7 @@ const COMPLET = {
   identityDocument: { frontImage: "https://ik.example/id.jpg" },
   licenseDocument: { frontImage: "https://ik.example/pr.jpg", backImage: "https://ik.example/pv.jpg" },
   tarif: 500, zone: "Casablanca", experience: "5 ans", description: "Chauffeur privé, aéroport et longues distances, ponctuel.",
+  inclus: { carburant: true, peage: false, parking: false },
 };
 const TITULAIRE = { _id: "o1", firstName: "Isaac", lastName: "Bassono", entityType: "particulier", emailVerified: true, kycStatus: "VERIFIE",
   driverLicenseOcr: { expiryDate: new Date(Date.now() + 365 * 864e5) } };
@@ -95,5 +96,35 @@ describe("liste admin et revalidation", () => {
     expect((await Driver.findById(fiche._id).lean()).status).toBe("pending");
     await new Promise((r) => setTimeout(r, 50));
     expect(await Notification.exists({ user: admin._id, titre: "🧑‍✈️ Profil chauffeur modifié — à revalider" })).toBeTruthy();
+  });
+});
+
+// Fiche complète (2026-12-12) : ce que comprend le prix, véhicule du chauffeur,
+// date du permis saisie sur la fiche, autorisation de transport d'un professionnel.
+describe("verificationChauffeur — fiche complète du 12/12", () => {
+  it("prix sans « inclus » précisé : à vérifier, avec la raison", () => {
+    const v = verifierDossierChauffeur({ ...COMPLET, inclus: undefined }, TITULAIRE, []);
+    expect(controle(v, "inclus")).toMatchObject({ ok: false });
+    expect(v.niveau).toBe("a_verifier");
+  });
+
+  it("chauffeur avec véhicule sans carte grise ni assurance : signalé ; complet : rien à redire", () => {
+    const sans = verifierDossierChauffeur({ ...COMPLET, vehiculePersonnel: true }, TITULAIRE, []);
+    expect(controle(sans, "vehicule").detail).toMatch(/carte grise.*assurance.*description/);
+    const avec = verifierDossierChauffeur({ ...COMPLET, vehiculePersonnel: true,
+      vehicule: { marque: "Dacia", modele: "Lodgy", places: 6 }, vehiculeDocuments: { carteGrise: "https://ik.example/cg.jpg", assurance: "https://ik.example/as.jpg" } }, TITULAIRE, []);
+    expect(controle(avec, "vehicule").ok).toBe(true);
+    expect(avec.niveau).toBe("pret");
+  });
+
+  it("la date de fin du permis saisie sur la fiche prime sur celle du compte", () => {
+    const v = verifierDossierChauffeur({ ...COMPLET, permisExpiration: new Date("2024-01-31T12:00:00Z") }, TITULAIRE, []);
+    expect(controle(v, "permis_valide")).toMatchObject({ ok: false, bloquant: true });
+  });
+
+  it("professionnel sans autorisation de transport : « à demander », sans bloquer", () => {
+    const v = verifierDossierChauffeur({ ...COMPLET, firstName: "Karim" }, { ...TITULAIRE, entityType: "professionnel" }, []);
+    expect(controle(v, "autorisation")).toMatchObject({ ok: null });
+    expect(v.niveau).toBe("pret");
   });
 });

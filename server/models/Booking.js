@@ -347,6 +347,11 @@ const bookingSchema = new mongoose.Schema({
     },
     destination: { type: String },
     notes:       { type: String },
+    // Précisions structurées (pôle Chauffeur, 2026-12-12) : elles étaient
+    // tapées dans « notes », illisibles pour préparer la mission.
+    passagers:   { type: Number, min: 1, max: 60, default: null },
+    bagages:     { type: Number, min: 0, max: 60, default: null },
+    numeroVol:   { type: String, trim: true, maxlength: 12, default: null },
 
     // ── Contrat de mise à disposition (outil de palier, 2026-09-27) ───────
     //

@@ -196,6 +196,9 @@ titre("Chauffeur — zones tarifaires, mise à disposition longue durée");
       miseADisposition: { active: true, dureeMinMois: 3, dureeMaxMois: 12, paliers: [{ aPartirDeMois: 6, remisePourcent: 10 }] },
       identityDocument: { type: "cni", frontImage: PNG },
       licenseDocument: { frontImage: PNG },
+      // Fiche complète (2026-12-12) : jours de service et contenu du prix obligatoires.
+      horaires: { jours: ["lun", "mar", "mer", "jeu", "ven"], debut: "08:00", fin: "20:00" },
+      inclus: { carburant: false, peage: false, parking: false },
     },
   });
   if (creation.status !== 201) ko(`création de chauffeur refusée (${creation.status} ${creation.data?.message || ""})`);

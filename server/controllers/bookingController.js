@@ -943,6 +943,23 @@ export const createBooking = async (req, res) => {
         chauffeur.lieuDepart = texte(chauffeur.lieuDepart, 200);
         chauffeur.destination = texte(chauffeur.destination, 200);
         chauffeur.notes = texte(chauffeur.notes, 500);
+        // Passagers, bagages, numéro de vol (2026-12-12) : bornés, jamais pris tels quels.
+        const borne = (v, min, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+        chauffeur.passagers = borne(chauffeur.passagers, 1, 60);
+        chauffeur.bagages = borne(chauffeur.bagages, 0, 60);
+        const volSaisi = typeof chauffeur.numeroVol === "string" ? chauffeur.numeroVol.trim() : "";
+        chauffeur.numeroVol = /^[A-Za-z0-9]{2,3}\s?\d{1,5}[A-Za-z]?$/.test(volSaisi)
+          ? volSaisi.toUpperCase().replace(/\s+/g, " ") : null;
+        // Format inattendu : l'information n'est pas perdue, elle passe aux précisions.
+        if (volSaisi && !chauffeur.numeroVol) {
+          const ajout = `Vol indiqué : ${volSaisi.slice(0, 20)}`;
+          chauffeur.notes = texte(chauffeur.notes ? `${chauffeur.notes} · ${ajout}` : ajout, 500);
+        }
+        // Un véhicule du chauffeur trop petit : refus clair plutôt qu'une mission impossible.
+        const places = Number(driver.vehicule?.places) || 0;
+        if (driver.vehiculePersonnel && places > 0 && chauffeur.passagers > places) {
+          return res.status(400).json({ message: `Le véhicule de ce chauffeur accepte ${places} passager${places > 1 ? "s" : ""} au maximum.`, code: "PASSAGERS_TROP_NOMBREUX" });
+        }
         // Lot D : un transfert ou une course vers l'aéroport sans destination
         // ne peut pas être chiffré ni préparé par le chauffeur.
         if (destinationRequise(unite, chauffeur.zone) && !chauffeur.destination) {

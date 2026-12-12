@@ -21,6 +21,9 @@ const FAKE_DOC_IMAGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCA
 const minimalDriver = (overrides = {}) => ({
   firstName: "Chauffeur", lastName: "Test", title: "Chauffeur pro Abidjan",
   tarif: 30000, disponibilite: "Temps plein", zone: "Abidjan", experience: "5 ans",
+  // Fiche complète (2026-12-12) : jours de disponibilité et ce que comprend le prix, obligatoires.
+  horaires: { jours: ["lun", "mar", "mer", "jeu", "ven"], debut: "08:00", fin: "19:00" },
+  inclus: { carburant: false, peage: false, parking: false },
   profilePhoto: "https://cdn.example.test/driver-profile.jpg",
   cv: "https://cdn.example.test/driver-cv.pdf",
   identityDocument: { type: "cni", frontImage: FAKE_DOC_IMAGE },

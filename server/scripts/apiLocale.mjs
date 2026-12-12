@@ -211,7 +211,12 @@ async function semer(uri) {
     await createDriverDoc({ owner: partenaires[i]._id, firstName: prenom, lastName: nom, title: `Chauffeur professionnel — ${prenom}`,
       tarif: 40 + i * 10, tarifDemiJournee: 25 + i * 5, tarifHeure: 6 + i, currency: "MAD", zone: i ? "Casablanca" : "Marrakech", ville: i ? "Casablanca" : "Marrakech", country: "MA",
       experience: `${5 + i * 3} ans`, langues: ["Français", "Arabe", "Anglais"], vehiculePersonnel: !!i, typeVehicule: i ? "Berline" : undefined,
-      profilePhoto: PHOTOS[i % 2], images: [PHOTOS[i % 2]], cv: null, description: "Chauffeur de démonstration pour la vérification locale." });
+      profilePhoto: PHOTOS[i % 2], images: [PHOTOS[i % 2]], cv: null, description: "Chauffeur de démonstration pour la vérification locale.",
+      // Fiche complète (2026-12-12).
+      experienceAnnees: 5 + i * 3, heuresParJournee: 8,
+      horaires: { jours: ["lun", "mar", "mer", "jeu", "ven", "sam"], debut: "08:00", fin: "20:00", nuit: !!i },
+      inclus: { carburant: !!i, peage: false, parking: false }, attente: { gratuiteMinutes: 15, prixHeure: null },
+      ...(i ? { vehicule: { marque: "Dacia", modele: "Lodgy", annee: 2022, places: 6, bagages: 4, climatisation: true } } : {}) });
   }
 
   // Client marocain (numéro +212) : seule la vente NATIONALE est en demande

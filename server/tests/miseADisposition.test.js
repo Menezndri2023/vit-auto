@@ -328,6 +328,7 @@ describe("Outils saisis dès la PUBLICATION", () => {
       profilePhoto: IMG, cv: "https://cdn.example.test/cv.pdf",
       disponibilite: "Temps plein", zone: "Abidjan", experience: "5 ans",
       tarifHeure: 100, tarifMois: 1000,
+      horaires: { jours: ["lun", "sam"] }, inclus: { carburant: false, peage: false, parking: false },
       identityDocument: { type: "cni", frontImage: IMG },
       licenseDocument: { frontImage: IMG },
       ...corps,

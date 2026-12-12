@@ -20,6 +20,24 @@ export const SERVICES_MODALITES = ["location", "chauffeur", "activite", "piece"]
 const politiqueDe = (config, code) =>
   (config?.politiquesAnnulation?.modeles || []).find((m) => m.code === code && m.actif !== false) || null;
 
+// ── Règle d'annulation COMMUNE du chauffeur (exploitant, 2026-12-12) ───────
+// Une seule règle VIT AUTO pour tous les chauffeurs : le partenaire ne choisit
+// pas. L'administrateur général la règle en définissant le modèle de code
+// `commune_chauffeur` (Paiement → politiques d'annulation) ; tant qu'il
+// n'existe pas, cette valeur par défaut s'applique.
+export const CODE_POLITIQUE_COMMUNE_CHAUFFEUR = "commune_chauffeur";
+export const POLITIQUE_COMMUNE_CHAUFFEUR = Object.freeze({
+  code: CODE_POLITIQUE_COMMUNE_CHAUFFEUR,
+  libelle: "gratuite jusqu'à 24 h avant la prise en charge, 50 % remboursés entre 24 h et 2 h avant, aucun remboursement à moins de 2 h ou si le client est absent",
+  description: "Règle commune à tous les chauffeurs VIT AUTO.",
+  client: [{ heuresAvantDebutMin: 24, remboursementPct: 100 }, { heuresAvantDebutMin: 2, remboursementPct: 50 }, { heuresAvantDebutMin: 0, remboursementPct: 0 }],
+  partenaire: 100, vitauto: 100, indisponibilite: 100, prestationCommencee: 0, soldeImpaye: 0,
+  fraisServiceRemboursables: null, actif: true,
+});
+/** Politique commune du chauffeur : celle définie par l'admin, sinon la valeur par défaut. */
+export const politiqueCommuneChauffeur = (config) =>
+  politiqueDe(config, CODE_POLITIQUE_COMMUNE_CHAUFFEUR) || POLITIQUE_COMMUNE_CHAUFFEUR;
+
 /**
  * Vérifie la cohérence d'un choix de partenaire (aucune limite de VIT AUTO).
  * @returns {{ choix?: object, erreurs: string[] }} choix normalisé si aucune erreur
@@ -59,7 +77,8 @@ export function validerChoix(service, brut, config) {
     if (t.length > 500) erreurs.push("Conditions particulières : 500 caractères au plus.");
     choix.conditionsParticulieres = t ? t.slice(0, 500) : null;
   }
-  if (brut.politiqueAnnulation) {
+  // Chauffeur : règle commune, aucun choix du partenaire (2026-12-12).
+  if (brut.politiqueAnnulation && service !== "chauffeur") {
     if (!politiqueDe(config, brut.politiqueAnnulation)) erreurs.push("Politique d'annulation inconnue ou retirée par VIT AUTO.");
     choix.politiqueAnnulation = String(brut.politiqueAnnulation);
   }
@@ -103,7 +122,7 @@ export function figerModalites({ type, business, montantTotal, piece, config, de
 
   // Politique d'annulation : copiée EN ENTIER (pas une référence).
   const code = brutPartenaire?.politiqueAnnulation;
-  const pol = code ? politiqueDe(config, code) : null;
+  const pol = type === "chauffeur" ? politiqueCommuneChauffeur(config) : (code ? politiqueDe(config, code) : null);
   resultat.politiqueAnnulation = pol ? JSON.parse(JSON.stringify(pol)) : null;
   return resultat;
 }

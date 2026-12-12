@@ -24,14 +24,22 @@ const DriverBooking = () => {
   // 2026-10-09, ou lien direct avant chargement) : on la lit directement.
   const depuisCatalogue = getItemById(id);
   const [lue, setLue] = useState(null);
+  // Règle d'annulation commune aux chauffeurs (exploitant, 2026-12-12),
+  // montrée AVANT la réservation — renvoyée par la fiche publique.
+  const [annulation, setAnnulation] = useState(null);
   useEffect(() => {
-    if (depuisCatalogue || !id) return;
+    if (!id) return;
+    // Toujours lue : la fiche publique porte la fiche complète (heures,
+    // ce que comprend le prix…) et la règle d'annulation.
     fetch(`/api/drivers/${id}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.driver) setLue(d.driver); })
+      .then((d) => { if (d?.driver) setLue(d.driver); if (d?.annulation) setAnnulation(d.annulation); })
       .catch(() => {});
-  }, [id, depuisCatalogue]);
-  const driver = depuisCatalogue || lue;
+  }, [id]);
+  const driver = depuisCatalogue ? { ...depuisCatalogue, ...(lue || {}) } : lue;
+  const [passagers, setPassagers] = useState("");
+  const [bagages, setBagages] = useState("");
+  const [numeroVol, setNumeroVol] = useState("");
 
   const [firstName, setFirstName] = useState(user?.firstName || "");
   const [lastName,  setLastName]  = useState(user?.lastName  || "");
@@ -231,6 +239,9 @@ const DriverBooking = () => {
             lieuDepart: lieuDepart.trim() || undefined,
             destination: destination.trim() || undefined,
             notes: notes.trim() || undefined,
+            passagers: passagers !== "" ? Number(passagers) : undefined,
+            bagages: bagages !== "" ? Number(bagages) : undefined,
+            numeroVol: numeroVol.trim() || undefined,
             lieuDepartPosition: positionDepart || undefined,
             zone: zoneActive ? zoneActive.nom : undefined,
           },
@@ -341,6 +352,40 @@ const DriverBooking = () => {
         </div>
       )}
 
+      {/* Ce que le client réserve, dit AVANT (fiche complète, 2026-12-12). */}
+      <div className={dbStyles.fieldBlockTight} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14 }}>
+        <h2 className={dbStyles.fieldLabel} style={{ margin: "0 0 6px" }}>Bon à savoir avant de réserver</h2>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".9rem", color: "#334155", lineHeight: 1.6 }}>
+          {driver.inclus && ["carburant", "peage", "parking"].some((c) => typeof driver.inclus[c] === "boolean") && (
+            <li>
+              {[["carburant", "carburant"], ["peage", "péages"], ["parking", "parking"]]
+                .filter(([c]) => typeof driver.inclus[c] === "boolean")
+                .map(([c, l]) => `${l[0].toUpperCase()}${l.slice(1)} ${driver.inclus[c] ? "inclus" : "en plus, à votre charge"}`)
+                .join(" · ")}
+            </li>
+          )}
+          {driver.attente && driver.attente.gratuiteMinutes != null && (
+            <li>
+              Attente gratuite : {driver.attente.gratuiteMinutes} min
+              {Number(driver.attente.prixHeure) > 0 && <> · au-delà <PriceTag amountUSD={Number(driver.attente.prixHeure)} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /> / heure</>}
+            </li>
+          )}
+          {driver.vehiculePersonnel && driver.vehicule?.marque && (
+            <li>
+              Véhicule : {driver.vehicule.marque} {driver.vehicule.modele}{driver.vehicule.annee ? ` (${driver.vehicule.annee})` : ""}
+              {driver.vehicule.places ? ` · ${driver.vehicule.places} places` : ""}{driver.vehicule.bagages != null ? ` · ${driver.vehicule.bagages} valises` : ""}
+              {driver.vehicule.climatisation ? " · climatisé" : ""}{driver.vehiculeAssure ? " · véhicule assuré" : ""}
+            </li>
+          )}
+          {Array.isArray(driver.options) && driver.options.length > 0 && (
+            <li>
+              En plus : {driver.options.map((o) => ({ siege_enfant: "siège enfant", pancarte_accueil: "accueil avec pancarte", wifi: "Wi-Fi", eau: "eau offerte", accessibilite_pmr: "accessible fauteuil roulant" }[o])).filter(Boolean).join(", ")}
+            </li>
+          )}
+          {annulation?.libelle && <li>Annulation : {annulation.libelle}.</li>}
+        </ul>
+      </div>
+
       {/* ── 1. La mission ─────────────────────────────────────────────
           Réorganisée le 2026-12-10 (test réel de l'exploitant) : la mission
           d'abord, dans l'ordre où on la pense — formule, quand, où —, les
@@ -380,7 +425,7 @@ const DriverBooking = () => {
               {uniteActive.key === "transfert" && "Prix fixe par trajet, connu d'avance : pas de compteur, pas de surprise."}
               {uniteActive.key === "heure" && "Mission facturée à l'heure, à partir de l'heure de départ."}
               {uniteActive.key === "demi_journee" && "Une demi-journée = 4 heures de mise à disposition."}
-              {uniteActive.key === "journee" && "Journée complète : le chauffeur est réservé pour la ou les journées choisies."}
+              {uniteActive.key === "journee" && `Journée = ${Number(driver.heuresParJournee) || 8} h de mise à disposition${Number(driver.tarifHeureSup) > 0 ? ", puis heure supplémentaire au tarif affiché" : ""}.`}
             </p>
           </>
         ) : (
@@ -450,8 +495,31 @@ const DriverBooking = () => {
           className={dbStyles.textInput} />
       </div>
       <div className={dbStyles.fieldBlockTight}>
+        <div className={dbStyles.dateTimeGrid}>
+          <label className={dbStyles.fieldCol}>
+            <span className={dbStyles.fieldColLabel}>Passagers</span>
+            <input type="number" min="1" max={Number(driver.vehicule?.places) || 60} value={passagers} placeholder="Ex : 2"
+              onChange={(e) => setPassagers(e.target.value)} className={dbStyles.textInput} />
+          </label>
+          <label className={dbStyles.fieldCol}>
+            <span className={dbStyles.fieldColLabel}>Valises</span>
+            <input type="number" min="0" max="60" value={bagages} placeholder="Ex : 2"
+              onChange={(e) => setBagages(e.target.value)} className={dbStyles.textInput} />
+          </label>
+        </div>
+        {driver.vehiculePersonnel && Number(driver.vehicule?.places) > 0 && Number(passagers) > Number(driver.vehicule.places) && (
+          <p className={dbStyles.hoursHint} role="alert" style={{ color: "#b91c1c" }}>
+            Ce véhicule compte {driver.vehicule.places} places passagers.
+          </p>
+        )}
+        <label className={dbStyles.fieldLabel} htmlFor="numero-vol" style={{ marginTop: 8 }}>N° de vol (si prise en charge à l'aéroport)</label>
+        <input id="numero-vol" type="text" maxLength={12} placeholder="Ex : AT 205" value={numeroVol}
+          onChange={(e) => setNumeroVol(e.target.value.toUpperCase())} className={dbStyles.textInput} />
+        <p className={dbStyles.hoursHint}>Le chauffeur suit l'heure d'arrivée réelle du vol.</p>
+      </div>
+      <div className={dbStyles.fieldBlockTight}>
         <label className={dbStyles.fieldLabel} htmlFor="notes-mission">Précisions pour le chauffeur (facultatif)</label>
-        <textarea id="notes-mission" rows={2} maxLength={500} placeholder="N° de vol, nombre de bagages, siège enfant…" value={notes}
+        <textarea id="notes-mission" rows={2} maxLength={500} placeholder="Siège enfant, accès, consignes…" value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className={dbStyles.textInput} style={{ resize: "vertical", fontFamily: "inherit" }} />
       </div>

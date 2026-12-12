@@ -25,9 +25,9 @@ const nombre = (v) => !vide(v) && Number.isFinite(Number(v));
 // objets  : [objet, champ du montant, champ du montant tapé | null]
 export const SPEC = {
   chauffeur: {
-    simples: [["tarif", "tarifEntered"], ["tarifDemiJournee", "tarifDemiJourneeEntered"], ["tarifHeure", "tarifHeureEntered"], ["tarifMois", "tarifMoisEntered"]],
+    simples: [["tarif", "tarifEntered"], ["tarifDemiJournee", "tarifDemiJourneeEntered"], ["tarifHeure", "tarifHeureEntered"], ["tarifMois", "tarifMoisEntered"], ["tarifHeureSup", "tarifHeureSupEntered"]],
     listes: [["zonesTarifaires", "supplement", "supplementEntered"]],
-    objets: [["forfaitTransfert", "prix", "prixEntered"]],
+    objets: [["forfaitTransfert", "prix", "prixEntered"], ["attente", "prixHeure", null]],
   },
   activite: {
     simples: [["price", "priceEntered"], ["essaiPrice", null]],
@@ -97,6 +97,12 @@ export async function normaliserSaisieTarifs(body, sorte, devise) {
   const spec = SPEC[sorte];
   const entree = majuscule(body?.priceEntryCurrency);
   const brute = majuscule(body?.prixDevise) || "USD";
+  // Aucun prix envoyé (ex. seule la description change) : rien à convertir,
+  // donc aucun taux de change à exiger (2026-12-12).
+  const aDesPrix = spec.simples.some(([c, ce]) => body?.[c] !== undefined || (ce && body?.[ce] !== undefined))
+    || spec.listes.some(([t]) => Array.isArray(body?.[t]))
+    || spec.objets.some(([ob]) => body?.[ob] && typeof body[ob] === "object");
+  if (!aDesPrix) return {};
   const fEntree = entree ? await facteurEntre(entree, cible) : 1;
   const fBrut = await facteurEntre(brute, cible);
   const conv = (m, f) => arrondirLocal(Number(m) * f, cible);

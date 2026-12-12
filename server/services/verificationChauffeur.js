@@ -32,7 +32,13 @@ const memesNoms = (a, b) => {
 const telNormalise = (t) => String(t || "").replace(/\D+/g, "").slice(-9);
 
 // Date d'expiration du permis connue (OCR du KYC, ou saisie du compte).
-function expirationPermis(owner) {
+function expirationPermis(owner, driver = null) {
+  // Date saisie sur la fiche (2026-12-12) en priorité : c'est celle du permis
+  // joint à CE profil.
+  if (driver?.permisExpiration) {
+    const date = new Date(driver.permisExpiration);
+    if (!Number.isNaN(date.getTime())) return { date, expire: date.getTime() < Date.now() };
+  }
   const ocr = owner?.driverLicenseOcr;
   if (ocr?.isExpired) return { date: ocr.expiryDate || null, expire: true };
   const d = ocr?.expiryDate || owner?.licenseExpiry || null;
@@ -62,7 +68,7 @@ export function verifierDossierChauffeur(driver, owner = driver?.owner, autres =
   ajouter("photo", "Photo de profil", 5, present(driver?.profilePhoto) || present(driver?.images?.[0]));
 
   // ── Validité du permis (10 pts) ─────────────────────────────────────────
-  const exp = expirationPermis(owner);
+  const exp = expirationPermis(owner, driver);
   if (!exp) ajouter("permis_valide", "Permis en cours de validité", 10, null, "Date d'expiration non lue — à contrôler sur la photo");
   else if (exp.expire) ajouter("permis_valide", "Permis en cours de validité", 10, false, `Expiré${exp.date ? ` le ${new Date(exp.date).toLocaleDateString("fr-FR")}` : ""}`, true);
   else ajouter("permis_valide", "Permis en cours de validité", 10, true, `Valide jusqu'au ${exp.date.toLocaleDateString("fr-FR")}`);
@@ -84,10 +90,26 @@ export function verifierDossierChauffeur(driver, owner = driver?.owner, autres =
   const manques = [];
   if (!(Number(driver?.tarif) > 0 || Number(driver?.tarifHeure) > 0 || Number(driver?.tarifDemiJournee) > 0 || Number(driver?.tarifMois) > 0)) manques.push("tarif");
   if (!present(driver?.zone) && !present(driver?.ville)) manques.push("zone");
-  if (!present(driver?.experience)) manques.push("expérience");
+  if (!present(driver?.experience) && !(driver?.experienceAnnees >= 0 && driver?.experienceAnnees !== null)) manques.push("expérience");
   if (String(driver?.description || "").trim().length < 30) manques.push("description (30 caractères min.)");
   ajouter("fiche", "Fiche renseignée (tarif, zone, expérience, description)", 10, manques.length === 0,
     manques.length ? `Manque : ${manques.join(", ")}` : null);
+
+  // ── Fiche complète du 12/12 (alertes, sans points) ─────────────────────
+  // Une fiche d'avant n'a pas ces champs : l'admin voit ce qu'il faut demander.
+  if (driver?.vehiculePersonnel) {
+    const v = driver.vehicule || {}, pieces = driver.vehiculeDocuments || {};
+    const manque = [!present(pieces.carteGrise) && "carte grise", !present(pieces.assurance) && "assurance",
+      !(v.marque && v.modele && v.places) && "description du véhicule (marque, modèle, places)"].filter(Boolean);
+    ajouter("vehicule", "Véhicule du chauffeur : pièces et description", 0, manque.length === 0, manque.length ? `Manque : ${manque.join(", ")}` : null);
+  }
+  const inclus = driver?.inclus || {};
+  const inclusOk = [inclus.carburant, inclus.peage, inclus.parking].every((x) => x === true || x === false);
+  ajouter("inclus", "Ce que comprend le prix (carburant, péage, parking)", 0, inclusOk, inclusOk ? null : "Non précisé : le client ne sait pas ce qu'il paie");
+  if (["entreprise", "professionnel"].includes(owner?.entityType)) {
+    ajouter("autorisation", "Autorisation / agrément de transport", 0, present(driver?.autorisationTransport) ? true : null,
+      present(driver?.autorisationTransport) ? null : "Non fournie — à demander selon le pays");
+  }
 
   // ── Doublons (alerte, sans points) ──────────────────────────────────────
   const ownerId = String(owner?._id || driver?.owner?._id || driver?.owner || "");

@@ -47,6 +47,18 @@ const FUELS          = ["Essence", "Diesel", "Hybride", "Électrique", "GPL"];
 const TRANSMISSIONS  = ["Automatique", "Manuelle"];
 const ETATS          = ["Neuf", "Comme neuf", "Bon état", "À réparer"];
 const DISPOS         = ["Temps plein", "Weekends", "Soirées", "Sur demande", "En semaine"];
+// Fiche chauffeur complète (exploitant, 2026-12-12) — mêmes codes que le
+// serveur (server/utils/ficheChauffeur.js).
+const JOURS_CHAUFFEUR   = [["lun", "Lun"], ["mar", "Mar"], ["mer", "Mer"], ["jeu", "Jeu"], ["ven", "Ven"], ["sam", "Sam"], ["dim", "Dim"]];
+const OPTIONS_CHAUFFEUR = [["siege_enfant", "Siège enfant"], ["pancarte_accueil", "Accueil avec pancarte"], ["wifi", "Wi-Fi à bord"], ["eau", "Eau offerte"], ["accessibilite_pmr", "Accessible fauteuil roulant"]];
+const INCLUS_CHAUFFEUR  = [["carburant", "Carburant"], ["peage", "Péages"], ["parking", "Parking et stationnement"]];
+// Exemples de montants dans la devise du pays — jamais un ordre de grandeur
+// FCFA pour un chauffeur marocain. Sans exemple connu : pas de chiffre.
+const EXEMPLES_TARIFS_CHAUFFEUR = {
+  MAD: { jour: 600, demi: 350, heure: 120, mois: 9000, transfert: 250, zone: 100, sup: 80, attente: 60 },
+  EUR: { jour: 180, demi: 100, heure: 35, mois: 2800, transfert: 60, zone: 20, sup: 25, attente: 20 },
+  XOF: { jour: 30000, demi: 18000, heure: 6000, mois: 450000, transfert: 15000, zone: 5000, sup: 4000, attente: 3000 },
+};
 const LANGUES        = ["Français", "Anglais", "Arabe", "Wolof", "Portugais", "Espagnol"];
 const ANNEES         = Array.from({ length: 30 }, (_, i) => new Date().getFullYear() - i);
 
@@ -286,6 +298,14 @@ const VendorSubmit = () => {
   // encore enregistré, et tout part dans la devise tapée (`prixDevise`).
   const handlePriceCurrencyChange = (code) => setPriceCurrency(code);
 
+  // Chauffeur : prix dans la devise du pays, sans choix (zéro conversion,
+  // 2026-12-12) — un brouillon resté sur une autre devise y revient.
+  const devisePays = COUNTRIES_CONFIG.find((c) => c.code === user?.country)?.currency || null;
+  useEffect(() => {
+    if (adType === "chauffeur" && devisePays && priceCurrency !== devisePays) setPriceCurrency(devisePays);
+  }, [adType, devisePays, priceCurrency]);
+  const exempleTarif = (k) => { const v = EXEMPLES_TARIFS_CHAUFFEUR[priceCurrency]?.[k]; return v ? `Ex : ${v}` : ""; };
+
   // ── Données chauffeur
   // ── Outils de palier du secteur chauffeur ───────────────────────────────
   // Vides = comportement d'avant, à l'identique. Le serveur refuse de les
@@ -310,10 +330,24 @@ const VendorSubmit = () => {
     experience: "", langues: ["Français"],
     permisCategorie: ["B"], vehiculePersonnel: false, typeVehicule: "",
     description: "", images: [""],
-    // "" = automatique (chaque visiteur voit sa propre devise détectée par
-    // IP/GPS) — même principe que vehicle.currency ci-dessus, voir Driver.js.
-    currency: "",
+    // Fiche complète (2026-12-12). Plus de « devise d'affichage » : les prix
+    // sont dans la devise du pays (zéro conversion).
+    experienceAnnees: "", permisExpiration: "",
+    heuresParJournee: 8, tarifHeureSup: "",
+    horaires: { jours: [], debut: "08:00", fin: "20:00", nuit: false },
+    villesCouvertes: [], longueDistance: false,
+    vehicule: { marque: "", modele: "", annee: "", places: "", bagages: "", climatisation: true },
+    // null = pas encore répondu : la question est obligatoire.
+    inclus: { carburant: null, peage: null, parking: null },
+    attente: { gratuiteMinutes: 15, prixHeure: "" },
+    options: [],
   });
+  // Pièces du véhicule (profil « avec véhicule ») et autorisation de transport
+  // (professionnel) : privées, vues par l'administration seulement.
+  const [vehDocs, setVehDocs] = useState({ carteGrise: null, assurance: null, visiteTechnique: null });
+  const [autorisationTransport, setAutorisationTransport] = useState(null);
+  const setDrvObjet = (objet, champ, valeur) => setDriver((p) => ({ ...p, [objet]: { ...p[objet], [champ]: valeur } }));
+  const basculer = (liste, v) => (liste.includes(v) ? liste.filter((x) => x !== v) : [...liste, v]);
 
   // Photo de profil du chauffeur — distincte des photos du véhicule (`photos`
   // plus bas) : toujours exigée, que le chauffeur ait son propre véhicule ou non.
@@ -676,11 +710,19 @@ const VendorSubmit = () => {
         if (!txt(driver.title))     e.title     = "Titre du service requis";
         if (!txt(driver.experience))e.experience= "Expérience requise";
         if (!liste(driver.permisCategorie).length) e.permisCategorie = "Sélectionnez au moins une catégorie de permis";
+        if (txt(driver.permisExpiration) && new Date(driver.permisExpiration) < new Date())
+          e.permisExpiration = "Votre permis est expiré : il ne peut pas servir à publier un profil chauffeur";
       }
     }
     if (step === 4 && adType === "chauffeur") {
-      if (!txt(driver.zone))         e.zone         = "Zone de couverture requise";
+      if (!txt(driver.ville) && !liste(driver.villesCouvertes).length) e.zone = "Indiquez votre ville principale";
       if (!driver.disponibilite)       e.disponibilite= "Disponibilité requise";
+      if (!liste(driver.horaires?.jours).length) e.horaires = "Cochez au moins un jour de disponibilité";
+      if (driver.vehiculePersonnel) {
+        const v = driver.vehicule || {};
+        if (!txt(v.marque) || !txt(v.modele) || !(Number(v.places) > 0))
+          e.vehicule = "Décrivez votre véhicule : marque, modèle et nombre de places passagers";
+      }
     }
     if (step === 5) {
       if (adType === "location" && (!vehicle.pricePerDay || vehicle.pricePerDay < 1))
@@ -694,6 +736,11 @@ const VendorSubmit = () => {
         if (transfert.actif && !(prixTransfert > 0)) e.transfert = "Indiquez le prix du transfert";
         else if (transfert.actif && !txt(transfert.libelle)) e.transfert = "Indiquez le trajet du transfert (ex. « Aéroport ↔ centre-ville »)";
         else if (!unTarif && !(transfert.actif && prixTransfert > 0)) e.tarif = "Indiquez au moins un tarif : sans prix, aucun client ne peut vous réserver";
+        const h = Number(driver.heuresParJournee);
+        if (!(h >= 1 && h <= 24)) e.heuresParJournee = "Heures comprises dans une journée : entre 1 et 24";
+        const i = driver.inclus || {};
+        if ([i.carburant, i.peage, i.parking].some((x) => x !== true && x !== false))
+          e.inclus = "Précisez ce que comprend votre prix : carburant, péages et parking (inclus ou en plus)";
       }
     }
     if (step === 6) {
@@ -706,6 +753,8 @@ const VendorSubmit = () => {
         if (!driverLicenseFront) e.driverLicenseFront = "Permis de conduire (recto) requis";
         if (driver.vehiculePersonnel && photos.length === 0)
           e.photos = "Au moins 1 photo du véhicule est requise (chauffeur avec véhicule)";
+        if (driver.vehiculePersonnel && (!vehDocs.carteGrise || !vehDocs.assurance))
+          e.vehDocs = "Avec votre véhicule : joignez la carte grise et l'attestation d'assurance";
       } else if (photos.length === 0) {
         e.photos = "Au moins 1 photo est requise pour votre annonce véhicule";
       }
@@ -762,6 +811,28 @@ const VendorSubmit = () => {
           headers,
           body: JSON.stringify({
             ...driver,
+            // Ancien brouillon : la « devise d'affichage » n'existe plus.
+            currency: undefined,
+            // Zone lisible par la recherche, composée des villes choisies.
+            zone: [driver.ville, ...liste(driver.villesCouvertes).filter((v) => v !== driver.ville)].filter(Boolean).join(", ")
+              + (driver.longueDistance ? " · longues distances" : "") || driver.zone,
+            heuresParJournee: Number(driver.heuresParJournee) || 8,
+            tarifHeureSupEntered: driver.tarifHeureSup !== "" && !isNaN(Number(driver.tarifHeureSup)) ? Number(driver.tarifHeureSup) : null,
+            tarifHeureSup: driver.tarifHeureSup !== "" && !isNaN(Number(driver.tarifHeureSup)) ? Number(driver.tarifHeureSup) : null,
+            experienceAnnees: driver.experienceAnnees !== "" ? Number(driver.experienceAnnees) : null,
+            permisExpiration: driver.permisExpiration || null,
+            vehicule: driver.vehiculePersonnel ? {
+              ...driver.vehicule,
+              annee: driver.vehicule.annee !== "" ? Number(driver.vehicule.annee) : null,
+              places: driver.vehicule.places !== "" ? Number(driver.vehicule.places) : null,
+              bagages: driver.vehicule.bagages !== "" ? Number(driver.vehicule.bagages) : null,
+            } : undefined,
+            attente: {
+              gratuiteMinutes: driver.attente.gratuiteMinutes !== "" ? Number(driver.attente.gratuiteMinutes) : null,
+              prixHeure: driver.attente.prixHeure !== "" ? Number(driver.attente.prixHeure) : null,
+            },
+            ...(driver.vehiculePersonnel ? { vehiculeDocuments: vehDocs } : {}),
+            ...(autorisationTransport ? { autorisationTransport } : {}),
             typePubliant: identity.typePubliant,
             businessId: selectedBusinessId || undefined,
             ...contactInfo,
@@ -837,6 +908,8 @@ const VendorSubmit = () => {
             try { localStorage.setItem(DRIVER_INTENT_KEY, "1"); } catch { /* ignore */ }
             setRefus({ ...r, lien: "/kyc?next=driver-docs" }); error(r.message);
             window.scrollTo({ top: 0, behavior: "smooth" });
+          } else if (data?.code === "FICHE_CHAUFFEUR_INCOMPLETE") {
+            error(data.message || "Fiche incomplète : vérifiez les étapes précédentes.");
           } else if (data?.code === "DRIVER_DOCS_REQUIRED") {
             // Restructuration réservation 2026-09 : la pièce d'identité et le
             // permis se joignent désormais directement à CE formulaire (voir
@@ -1176,10 +1249,22 @@ const VendorSubmit = () => {
                   placeholder="+212 6 00 00 00 00" type="tel" />
               </div>
               <div className={styles.field}>
-                <label>Années d'expérience *</label>
-                <input name="experience" value={driver.experience} onChange={handleDrvChange}
-                  placeholder="Ex : 5 ans, 10 ans..." />
+                <label htmlFor="drv-exp">Années d'expérience comme chauffeur *</label>
+                <input id="drv-exp" type="number" min="0" max="60" inputMode="numeric" value={driver.experienceAnnees}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    const n = Number(v);
+                    setDriver((p) => ({ ...p, experienceAnnees: v, experience: v === "" || isNaN(n) ? "" : n < 1 ? "Moins d'un an" : `${n} an${n > 1 ? "s" : ""}` }));
+                  }}
+                  placeholder="Ex : 5" />
                 {errors.experience && <span className={styles.err}>{errors.experience}</span>}
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="drv-permis-exp">Fin de validité du permis</label>
+                <input id="drv-permis-exp" type="date" value={driver.permisExpiration}
+                  onChange={(e) => setDrv("permisExpiration", e.target.value)} />
+                <span className={styles.hint}>Vérifiée par l'administration avec la photo du permis.</span>
+                {errors.permisExpiration && <span className={styles.err}>{errors.permisExpiration}</span>}
               </div>
               <div className={`${styles.field} ${styles.colSpan2}`}>
                 <label>Catégorie(s) de permis *</label>
@@ -1264,17 +1349,57 @@ const VendorSubmit = () => {
                 {errors.disponibilite && <span className={styles.err}>{errors.disponibilite}</span>}
               </div>
               <div className={styles.field}>
-                <label>Zone couverte *</label>
-                <input name="zone" value={driver.zone} onChange={handleDrvChange}
-                  placeholder="Ex : Grand Casablanca, Tout le Maroc..." />
-                {errors.zone && <span className={styles.err}>{errors.zone}</span>}
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="drv-ville">Ville principale</label>
+                <label htmlFor="drv-ville">Ville principale *</label>
                 {/* Choisie dans une liste (lot D, 2026-12-11) : même orthographe que la recherche du client. */}
                 <ChoixDansListe id="drv-ville" ariaLabel="Ville principale" value={driver.ville}
                   options={villesDuPays(user?.country)} vide="Choisir la ville" placeholderAutre="Ex : Mirleft"
                   onChange={(v) => setDriver((p) => ({ ...p, ville: v }))} />
+                {errors.zone && <span className={styles.err}>{errors.zone}</span>}
+              </div>
+
+              <div className={`${styles.field} ${styles.colSpan2}`}>
+                <label>Autres villes où vous travaillez</label>
+                <div className={styles.checkboxGrid}>
+                  {villesDuPays(user?.country).filter((v) => v !== driver.ville).map((v) => (
+                    <label key={v} className={`${styles.checkItem} ${driver.villesCouvertes.includes(v) ? styles.checkActive : ""}`}>
+                      <input type="checkbox" checked={driver.villesCouvertes.includes(v)}
+                        onChange={() => setDriver((p) => ({ ...p, villesCouvertes: basculer(p.villesCouvertes, v) }))} />
+                      {v}
+                    </label>
+                  ))}
+                </div>
+                <label className={styles.checkboxRow} style={{ marginTop: 6 }}>
+                  <input type="checkbox" checked={driver.longueDistance} onChange={(e) => setDrv("longueDistance", e.target.checked)} />
+                  J'accepte les trajets longue distance (entre villes)
+                </label>
+              </div>
+
+              <div className={`${styles.field} ${styles.colSpan2}`}>
+                <label>Jours de disponibilité *</label>
+                <div className={styles.checkboxGrid}>
+                  {JOURS_CHAUFFEUR.map(([code, lib]) => (
+                    <label key={code} className={`${styles.checkItem} ${driver.horaires.jours.includes(code) ? styles.checkActive : ""}`}>
+                      <input type="checkbox" checked={driver.horaires.jours.includes(code)}
+                        onChange={() => setDrvObjet("horaires", "jours", basculer(driver.horaires.jours, code))} />
+                      {lib}
+                    </label>
+                  ))}
+                </div>
+                {errors.horaires && <span className={styles.err}>{errors.horaires}</span>}
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="drv-debut">Début de service</label>
+                <input id="drv-debut" type="time" value={driver.horaires.debut} onChange={(e) => setDrvObjet("horaires", "debut", e.target.value)} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="drv-fin">Fin de service</label>
+                <input id="drv-fin" type="time" value={driver.horaires.fin} onChange={(e) => setDrvObjet("horaires", "fin", e.target.value)} />
+              </div>
+              <div className={`${styles.field} ${styles.colSpan2}`}>
+                <label className={styles.checkboxRow}>
+                  <input type="checkbox" checked={driver.horaires.nuit} onChange={(e) => setDrvObjet("horaires", "nuit", e.target.checked)} />
+                  J'accepte aussi des missions de nuit
+                </label>
               </div>
 
               <div className={`${styles.field} ${styles.colSpan2}`}>
@@ -1299,12 +1424,54 @@ const VendorSubmit = () => {
                 </label>
               </div>
               {driver.vehiculePersonnel && (
-                <div className={styles.field}>
-                  <label>Type de véhicule personnel</label>
-                  <input name="typeVehicule" value={driver.typeVehicule} onChange={handleDrvChange}
-                    placeholder="Ex : Berline, SUV, Minibus..." />
-                </div>
+                <>
+                  <div className={styles.field}>
+                    <label>Type de véhicule</label>
+                    <input name="typeVehicule" value={driver.typeVehicule} onChange={handleDrvChange}
+                      placeholder="Ex : Berline, SUV, Minibus..." />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="drv-veh-marque">Marque *</label>
+                    <input id="drv-veh-marque" maxLength={40} value={driver.vehicule.marque} onChange={(e) => setDrvObjet("vehicule", "marque", e.target.value)} placeholder="Ex : Dacia" />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="drv-veh-modele">Modèle *</label>
+                    <input id="drv-veh-modele" maxLength={40} value={driver.vehicule.modele} onChange={(e) => setDrvObjet("vehicule", "modele", e.target.value)} placeholder="Ex : Lodgy" />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="drv-veh-annee">Année</label>
+                    <input id="drv-veh-annee" type="number" min="1980" max={new Date().getFullYear() + 1} value={driver.vehicule.annee} onChange={(e) => setDrvObjet("vehicule", "annee", e.target.value)} placeholder={`Ex : ${new Date().getFullYear() - 3}`} />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="drv-veh-places">Places passagers *</label>
+                    <input id="drv-veh-places" type="number" min="1" max="60" value={driver.vehicule.places} onChange={(e) => setDrvObjet("vehicule", "places", e.target.value)} placeholder="Ex : 4" />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="drv-veh-bagages">Valises (grandes)</label>
+                    <input id="drv-veh-bagages" type="number" min="0" max="60" value={driver.vehicule.bagages} onChange={(e) => setDrvObjet("vehicule", "bagages", e.target.value)} placeholder="Ex : 3" />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.checkboxRow}>
+                      <input type="checkbox" checked={driver.vehicule.climatisation === true} onChange={(e) => setDrvObjet("vehicule", "climatisation", e.target.checked)} />
+                      Climatisation
+                    </label>
+                  </div>
+                  {errors.vehicule && <span className={`${styles.err} ${styles.colSpan2}`}>{errors.vehicule}</span>}
+                </>
               )}
+
+              <div className={`${styles.field} ${styles.colSpan2}`}>
+                <label>Services en plus (facultatif)</label>
+                <div className={styles.checkboxGrid}>
+                  {OPTIONS_CHAUFFEUR.map(([code, lib]) => (
+                    <label key={code} className={`${styles.checkItem} ${driver.options.includes(code) ? styles.checkActive : ""}`}>
+                      <input type="checkbox" checked={driver.options.includes(code)}
+                        onChange={() => setDriver((p) => ({ ...p, options: basculer(p.options, code) }))} />
+                      {lib}
+                    </label>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         );
@@ -1396,7 +1563,7 @@ const VendorSubmit = () => {
                     <div className={styles.field}>
                       <label>Prix du trajet</label>
                       <div className={styles.inputAffix}>
-                        <input type="number" min="0" value={transfert.prixEntry} onChange={(e) => setTransfert((t) => ({ ...t, prixEntry: e.target.value }))} placeholder="Ex : 250" />
+                        <input type="number" min="0" value={transfert.prixEntry} onChange={(e) => setTransfert((t) => ({ ...t, prixEntry: e.target.value }))} placeholder={exempleTarif("transfert")} />
                         <span>{priceCurrency}</span>
                       </div>
                     </div>
@@ -1419,27 +1586,31 @@ const VendorSubmit = () => {
                 </div>
               )}
               <div className={styles.grid2}>
-                <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label>Devise d'affichage de l'annonce</label>
-                  <select name="currency" value={driver.currency} onChange={handleDrvChange}>
-                    <option value="">Automatique (devise du visiteur)</option>
-                    {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
-                  </select>
-                  <span className={styles.hint}>
-                    {driver.currency
-                      ? `Tous les visiteurs verront les tarifs en ${driver.currency}, quel que soit leur pays.`
-                      : "Par défaut : chaque visiteur voit les tarifs convertis dans sa propre devise (détectée automatiquement)."}
-                  </span>
-                </div>
+                <p className={`${styles.hint} ${styles.colSpan2}`}>
+                  Tous vos prix sont en {priceCurrency}, la devise de votre pays — c'est ce que voit le client.
+                </p>
                 <div className={styles.field}>
                   <label>Tarif à la journée</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifEntry}
                       onChange={(e) => handlePriceEntryChange("tarif", e.target.value)}
-                      placeholder="Ex : 50000" min="0" />
-                    <select value={priceCurrency} onChange={(e) => handlePriceCurrencyChange(e.target.value)}>
-                      {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
-                    </select>
+                      placeholder={exempleTarif("jour")} min="0" />
+                    <span>{priceCurrency}</span>
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="drv-heures">Heures comprises dans la journée *</label>
+                  <input id="drv-heures" type="number" min="1" max="24" value={driver.heuresParJournee}
+                    onChange={(e) => setDrv("heuresParJournee", e.target.value)} />
+                  <span className={styles.hint}>8 h par défaut. Au-delà, l'heure supplémentaire s'applique.</span>
+                  {errors.heuresParJournee && <span className={styles.err}>{errors.heuresParJournee}</span>}
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="drv-heure-sup">Prix de l'heure supplémentaire</label>
+                  <div className={styles.inputAffix}>
+                    <input id="drv-heure-sup" type="number" min="0" value={driver.tarifHeureSup}
+                      onChange={(e) => setDrv("tarifHeureSup", e.target.value)} placeholder={exempleTarif("sup")} />
+                    <span>{priceCurrency}</span>
                   </div>
                 </div>
                 <div className={styles.field}>
@@ -1447,7 +1618,7 @@ const VendorSubmit = () => {
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifDemiJourneeEntry}
                       onChange={(e) => handlePriceEntryChange("tarifDemiJournee", e.target.value)}
-                      placeholder="Ex : 28000" min="0" />
+                      placeholder={exempleTarif("demi")} min="0" />
                     <span>{priceCurrency}</span>
                   </div>
                 </div>
@@ -1456,7 +1627,7 @@ const VendorSubmit = () => {
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifMoisEntry}
                       onChange={(e) => handlePriceEntryChange("tarifMois", e.target.value)}
-                      placeholder="Ex : 400000" min="0" />
+                      placeholder={exempleTarif("mois")} min="0" />
                     <span>{priceCurrency}</span>
                   </div>
                   <span className={styles.hint}>Chauffeur à disposition 30 jours. Affiché « ou X / mois » sur votre annonce.</span>
@@ -1467,12 +1638,70 @@ const VendorSubmit = () => {
                     <div className={styles.inputAffix}>
                       <input type="number" value={tarifHeureEntry}
                         onChange={(e) => handlePriceEntryChange("tarifHeure", e.target.value)}
-                        placeholder="Ex : 8000" min="0" />
+                        placeholder={exempleTarif("heure")} min="0" />
                       <span>{priceCurrency}</span>
                     </div>
                   </div>
                 )}
               </div>
+
+              {/* Ce que comprend le prix — obligatoire (exploitant, 2026-12-12) :
+                  le client sait d'avance ce qu'il paiera en plus. */}
+              <fieldset className={styles.field} style={{ border: 0, padding: 0, margin: "18px 0 0" }}>
+                <legend className={styles.cardTitle} style={{ fontSize: ".95rem" }}>Ce que comprend votre prix *</legend>
+                {INCLUS_CHAUFFEUR.map(([code, lib]) => (
+                  <div key={code} role="radiogroup" aria-label={lib} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, minHeight: 44 }}>
+                    <strong style={{ minWidth: 190 }}>{lib}</strong>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name={`inclus-${code}`} checked={driver.inclus[code] === true} onChange={() => setDrvObjet("inclus", code, true)} />
+                      Inclus dans le prix
+                    </label>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name={`inclus-${code}`} checked={driver.inclus[code] === false} onChange={() => setDrvObjet("inclus", code, false)} />
+                      En plus, à la charge du client
+                    </label>
+                  </div>
+                ))}
+                {errors.inclus && <span className={styles.err} role="alert">{errors.inclus}</span>}
+              </fieldset>
+
+              <div className={styles.grid2} style={{ marginTop: 12 }}>
+                <div className={styles.field}>
+                  <label htmlFor="drv-attente-min">Attente gratuite (minutes)</label>
+                  <input id="drv-attente-min" type="number" min="0" max="240" value={driver.attente.gratuiteMinutes}
+                    onChange={(e) => setDrvObjet("attente", "gratuiteMinutes", e.target.value)} />
+                  <span className={styles.hint}>Ex. retard d'un vol ou d'un client à la prise en charge.</span>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="drv-attente-prix">Prix de l'heure d'attente au-delà</label>
+                  <div className={styles.inputAffix}>
+                    <input id="drv-attente-prix" type="number" min="0" value={driver.attente.prixHeure}
+                      onChange={(e) => setDrvObjet("attente", "prixHeure", e.target.value)} placeholder={exempleTarif("attente")} />
+                    <span>{priceCurrency}</span>
+                  </div>
+                </div>
+              </div>
+
+              {(() => {
+                // Incohérences signalées, jamais bloquantes (prix libres, aucun seuil).
+                const jour = Number(driver.tarif) || 0, demi = Number(driver.tarifDemiJournee) || 0, heure = Number(driver.tarifHeure) || 0;
+                const alertes = [];
+                if (jour > 0 && demi > jour) alertes.push("Votre demi-journée coûte plus cher que votre journée.");
+                if (jour > 0 && heure > 0 && heure > jour) alertes.push("Votre heure coûte plus cher que votre journée.");
+                if (prixTransfert > 0 && /a[ée]roport/i.test(transfert.libelle)) {
+                  for (const z of zonesTarif) {
+                    if (/a[ée]roport/i.test(z.nom) && Number(z.supplementEntry) > prixTransfert)
+                      alertes.push(`Le supplément de la zone « ${z.nom} » dépasse le prix de votre transfert aéroport.`);
+                  }
+                }
+                return alertes.length > 0 && (
+                  <div className={styles.pricePreview} role="status" style={{ marginTop: 12 }}>
+                    <strong>À vérifier avant de publier :</strong>
+                    <ul style={{ margin: "6px 0 0 18px" }}>{alertes.map((a) => <li key={a}>{a}</li>)}</ul>
+                  </div>
+                );
+              })()}
+
               <h3 className={styles.cardTitle} style={{ fontSize: ".95rem", marginTop: 18 }}>
                 <MapPin size={16} aria-hidden="true" /> Zones tarifaires <small style={{ fontWeight: 400, color: "#6d7a95" }}>(Espace Pro)</small>
               </h3>
@@ -1490,7 +1719,7 @@ const VendorSubmit = () => {
                   </div>
                   <div className={styles.field}>
                     <label>Supplément ({priceCurrency})</label>
-                    <input type="number" min="0" value={z.supplementEntry} onChange={(e) => setZoneTarifField(i, "supplementEntry", e.target.value)} placeholder="Ex : 15000" />
+                    <input type="number" min="0" value={z.supplementEntry} onChange={(e) => setZoneTarifField(i, "supplementEntry", e.target.value)} placeholder={exempleTarif("zone")} />
                   </div>
                   <button type="button" className={styles.secondaryBtn} onClick={() => setZonesTarif((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Retirer la zone">✕</button>
                 </div>
@@ -1954,6 +2183,34 @@ const VendorSubmit = () => {
               </div>
             )}
 
+            {/* Pièces du véhicule (2026-12-12) : privées, vues par l'administration seulement. */}
+            {isDriverMode && driver.vehiculePersonnel && (
+              <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
+                <label>Papiers du véhicule *</label>
+                <span className={styles.hint}>Jamais montrés au client : il voit seulement « véhicule assuré ».</span>
+                {errors.vehDocs && <span className={styles.err}>{errors.vehDocs}</span>}
+                <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+                  {[["carteGrise", "Carte grise *"], ["assurance", "Attestation d'assurance *"], ["visiteTechnique", "Visite technique (optionnel)"]].map(([cle, lib]) => (
+                    <label key={cle} style={{ flex: "1 1 160px", cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
+                      <input type="file" accept="image/*" style={{ display: "none" }}
+                        onChange={(e) => handleDriverDocFile(e, (v) => setVehDocs((p) => ({ ...p, [cle]: v })))} />
+                      {vehDocs[cle] ? <img src={vehDocs[cle]} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>{lib}</span>}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+            {isDriverMode && identity.typePubliant !== "particulier" && (
+              <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
+                <label>Autorisation de transport de personnes (si vous en avez une)</label>
+                <span className={styles.hint}>Facultative ici ; l'administration la demande aux professionnels quand la loi du pays l'exige.</span>
+                <label style={{ cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem", maxWidth: 260 }}>
+                  <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleDriverDocFile(e, setAutorisationTransport)} />
+                  {autorisationTransport ? <img src={autorisationTransport} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>Ajouter le document</span>}
+                </label>
+              </div>
+            )}
+
             {(!isDriverMode || driver.vehiculePersonnel) && (
               <>
                 {isDriverMode && <p className={styles.hint}><Car size={16} aria-hidden="true" /> Photos du véhicule (chauffeur avec véhicule) *</p>}
@@ -2112,8 +2369,9 @@ const VendorSubmit = () => {
                   <div className={styles.summaryBlock}>
                     <h4>Profil</h4>
                     <p><UserRound size={16} aria-hidden="true" /> {driver.firstName} {driver.lastName}</p>
-                    <p><IconeCarte size={16} aria-hidden="true" /> {driver.zone}</p>
-                    <p><Clock size={16} aria-hidden="true" /> {driver.disponibilite}</p>
+                    <p><IconeCarte size={16} aria-hidden="true" /> {[driver.ville, ...driver.villesCouvertes].filter(Boolean).join(", ") || driver.zone}{driver.longueDistance ? " · longues distances" : ""}</p>
+                    <p><Clock size={16} aria-hidden="true" /> {driver.disponibilite} · {JOURS_CHAUFFEUR.filter(([c]) => driver.horaires.jours.includes(c)).map(([, l]) => l).join(" ")} · {driver.horaires.debut}–{driver.horaires.fin}{driver.horaires.nuit ? " · nuit" : ""}</p>
+                    <p>Journée = {driver.heuresParJournee} h · {INCLUS_CHAUFFEUR.map(([c, l]) => `${l} ${driver.inclus[c] === true ? "inclus" : driver.inclus[c] === false ? "en plus" : "?"}`).join(" · ")}</p>
                     <p><MessageCircle size={16} aria-hidden="true" /> {driver.langues.join(", ")}</p>
                     <p>{driver.vehiculePersonnel ? <Car size={14} aria-hidden="true" /> : <Footprints size={14} aria-hidden="true" />} {driver.vehiculePersonnel ? `Avec véhicule (${driver.typeVehicule || "type non précisé"}, ${photos.length} photo${photos.length > 1 ? "s" : ""})` : "Sans véhicule"}</p>
                   </div>

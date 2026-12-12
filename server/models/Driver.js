@@ -142,6 +142,57 @@ const driverSchema = new mongoose.Schema({
     conditions:   { type: String, trim: true, maxlength: 600, default: null },
   },
 
+  // ── Fiche chauffeur complète (pôle Chauffeur, exploitant 2026-12-12) ─────
+  //
+  // Une « journée » sans nombre d'heures ne dit rien au client : chaque
+  // chauffeur fixe le sien, 8 h par défaut, et le prix de l'heure au-delà.
+  heuresParJournee:     { type: Number, min: 1, max: 24, default: 8 },
+  tarifHeureSup:        { type: Number, min: 0, default: null },       // dans prixDevise
+  tarifHeureSupEntered: { type: Number, min: 0, default: null },
+  experienceAnnees:     { type: Number, min: 0, max: 60, default: null },
+  permisExpiration:     { type: Date, default: null },
+  // Horaires réels (le libellé `disponibilite` reste pour la recherche).
+  horaires: {
+    jours: { type: [{ type: String, enum: ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] }], default: [] },
+    debut: { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/, default: null },
+    fin:   { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/, default: null },
+    nuit:  { type: Boolean, default: false },
+  },
+  // Villes couvertes, choisies dans la liste du pays (même orthographe que la
+  // recherche du client) ; `zone` reste le résumé lisible.
+  villesCouvertes: { type: [{ type: String, trim: true, maxlength: 60 }], default: [] },
+  longueDistance:  { type: Boolean, default: false },
+  // Véhicule du chauffeur (profil « avec véhicule ») — `typeVehicule` reste
+  // la catégorie (Berline, SUV…).
+  vehicule: {
+    marque:       { type: String, trim: true, maxlength: 40, default: null },
+    modele:       { type: String, trim: true, maxlength: 40, default: null },
+    annee:        { type: Number, min: 1980, max: 2100, default: null },
+    places:       { type: Number, min: 1, max: 60, default: null },  // passagers, chauffeur non compris
+    bagages:      { type: Number, min: 0, max: 60, default: null },
+    climatisation:{ type: Boolean, default: null },
+  },
+  // Pièces du véhicule et autorisation de transport : PRIVÉES (dossier
+  // driverDocs, URL signée), visibles de l'administration seulement.
+  vehiculeDocuments: {
+    carteGrise:      { type: String, default: null },
+    assurance:       { type: String, default: null },
+    visiteTechnique: { type: String, default: null },
+  },
+  autorisationTransport: { type: String, default: null }, // agrément / licence de transport (professionnel)
+  // Ce que comprend le prix — OBLIGATOIRE à préciser (exploitant 2026-12-12) :
+  // null = non renseigné (fiches d'avant), true = inclus, false = en plus.
+  inclus: {
+    carburant: { type: Boolean, default: null },
+    peage:     { type: Boolean, default: null },
+    parking:   { type: Boolean, default: null },
+  },
+  attente: {
+    gratuiteMinutes: { type: Number, min: 0, max: 240, default: null },
+    prixHeure:       { type: Number, min: 0, default: null },           // dans prixDevise
+  },
+  options: { type: [{ type: String, enum: ["siege_enfant", "pancarte_accueil", "wifi", "eau", "accessibilite_pmr"] }], default: [] },
+
   ville:       { type: String, trim: true },
   // Hérité du pays du partenaire propriétaire (jamais depuis le body) — même
   // usage que Vehicle.country pour le filtrage international du catalogue.

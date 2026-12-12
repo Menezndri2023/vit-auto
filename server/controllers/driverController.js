@@ -14,7 +14,6 @@ import { validateImageDataUri, validateDocumentDataUri } from "../utils/imageVal
 import { logAction } from "../middleware/auditLog.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { uploadBase64Images, uploadBase64Document, FOLDERS, signedDocumentUrl } from "../config/imagekit.js";
-import { getActiveRates } from "../services/currencyEngine.js";
 import { evaluerPartenaire } from "../services/validationPartenaire.js";
 import { refusDePerimetre } from "../utils/perimetre.js";
 import { refusDeQuota } from "../services/quotaAnnonces.js";
@@ -24,6 +23,9 @@ import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs, nomsActuelsTarifs } from "../utils/prixTarifs.js";
 import { deviseDuPays } from "../utils/montantLocal.js";
+import { normaliserFicheChauffeur, incoherencesTarifs } from "../utils/ficheChauffeur.js";
+import { politiqueCommuneChauffeur } from "../services/payment/modalites.js";
+import { getConfig } from "../services/pricingEngine.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_DRIVER_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -101,6 +103,35 @@ async function processDriverDocuments({ identityDocument, licenseDocument }) {
     identityDocument: { type: identityDocument?.type || null, frontImage: idFront, backImage: idBack },
     licenseDocument:  { frontImage: licFront, backImage: licBack },
   };
+}
+
+// ── Pièces du véhicule + autorisation de transport (2026-12-12) ──────────
+// Profil « avec véhicule » : carte grise et assurance obligatoires à la
+// publication, visite technique facultative. Autorisation / agrément de
+// transport : facultative (dépend du pays), l'administration voit si elle
+// manque. Toutes PRIVÉES (FOLDERS.driverDocs, URL signée). Une valeur déjà
+// enregistrée (URL) est conservée telle quelle à la modification.
+async function traiterPiecesVehicule(body = {}, { exiger = false } = {}) {
+  const src = body.vehiculeDocuments && typeof body.vehiculeDocuments === "object" ? body.vehiculeDocuments : {};
+  const entrees = [["carteGrise", "carte grise", src.carteGrise], ["assurance", "assurance du véhicule", src.assurance],
+    ["visiteTechnique", "visite technique", src.visiteTechnique], ["autorisationTransport", "autorisation de transport", body.autorisationTransport]];
+  for (const [, label, v] of entrees) {
+    if (typeof v === "string" && v.startsWith("data:")) {
+      const check = validateImageDataUri(v, MAX_DRIVER_DOC_BYTES);
+      if (!check.ok) return { error: `Document ${label} : ${check.message}`, champs: {} };
+    }
+  }
+  if (exiger && (!src.carteGrise || !src.assurance)) {
+    return { error: "Avec votre véhicule : joignez la carte grise et l'attestation d'assurance.", champs: {} };
+  }
+  const envoyer = async (v) => (typeof v === "string" && v.startsWith("data:") ? uploadBase64Document(v, FOLDERS.driverDocs) : (typeof v === "string" && v ? v : null));
+  const champs = {};
+  if (body.vehiculeDocuments !== undefined) {
+    const [carteGrise, assurance, visiteTechnique] = await Promise.all([envoyer(src.carteGrise), envoyer(src.assurance), envoyer(src.visiteTechnique)]);
+    champs.vehiculeDocuments = { carteGrise, assurance, visiteTechnique };
+  }
+  if (body.autorisationTransport !== undefined) champs.autorisationTransport = await envoyer(body.autorisationTransport);
+  return { error: null, champs };
 }
 
 // ── Créer un profil chauffeur (partenaire) ────────────────────────────────
@@ -207,16 +238,16 @@ export const createDriver = async (req, res) => {
 
     const phone = telephone || contactTel || phoneRaw;
 
-    // ── Devise d'affichage (facultative) — même validation que
-    // vehicleController.createVehicle : null = pas de préférence, sinon doit
-    // être une devise active réelle (ExchangeRate), jamais acceptée telle
-    // quelle (un code inventé casserait silencieusement l'affichage public).
-    if (req.body.currency) {
-      const activeRates = await getActiveRates();
-      if (!activeRates.some((r) => r.code === req.body.currency)) {
-        return res.status(400).json({ message: "Devise d'affichage invalide." });
-      }
-    }
+    // ── Fiche complète (2026-12-12) : heures par journée, horaires, villes,
+    // véhicule, ce que comprend le prix (obligatoire), attente, options.
+    const fiche = normaliserFicheChauffeur(req.body, { exiger: true, vehiculePersonnel: !!vehiculePersonnel });
+    if (fiche.error) return res.status(400).json({ code: "FICHE_CHAUFFEUR_INCOMPLETE", message: fiche.error });
+    const piecesVehicule = await traiterPiecesVehicule(req.body, { exiger: !!vehiculePersonnel });
+    if (piecesVehicule.error) return res.status(400).json({ code: "DRIVER_DOCS_REQUIRED", message: piecesVehicule.error });
+
+    // Devise : celle du pays de la fiche, sans choix ni conversion
+    // (exploitant, 2026-12-03 « zéro conversion ») — l'ancien champ de
+    // « devise d'affichage » est ignoré.
 
     // ── Photos : profil toujours requis ; véhicule requis seulement "avec véhicule" ──
     if (!profilePhoto) {
@@ -276,8 +307,10 @@ export const createDriver = async (req, res) => {
       tarifHeureEntered: tarifHeureEntered != null && tarifHeureEntered !== "" ? Number(tarifHeureEntered) : null,
       tarifMoisEntered: tarifMoisEntered != null && tarifMoisEntered !== "" ? Number(tarifMoisEntered) : null,
       priceEntryCurrency: priceEntryCurrency || null,
-      currency: req.body.currency || null,
+      currency: null,
       prixDevise: prixDeviseFiche,
+      ...fiche.champs,
+      ...piecesVehicule.champs,
       disponibilite, zone, ville,
       ...(zonesTarif.zones !== undefined ? { zonesTarifaires: zonesTarif.zones } : {}),
       ...(dispo.offre !== undefined ? { miseADisposition: dispo.offre } : {}),
@@ -392,7 +425,9 @@ export const getDriverPublic = async (req, res) => {
       .lean();
     if (!d) return res.status(404).json({ message: "Chauffeur introuvable." });
     const delais = await delaisReponseChauffeurs([d._id]);
-    res.json({ driver: fichePublique(d, delais.get(String(d._id))) });
+    // Règle d'annulation commune (2026-12-12) : montrée AVANT la réservation.
+    const annulation = politiqueCommuneChauffeur(await getConfig().catch(() => null));
+    res.json({ driver: fichePublique(d, delais.get(String(d._id))), annulation: { libelle: annulation.libelle } });
   } catch (err) {
     logger.error("getDriverPublic:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -424,9 +459,13 @@ function fichePublique(d, delai = null) {
   // `phone` renommé `_phone` : il est extrait uniquement pour être EXCLU de
   // la réponse publique (le préfixe `_` marque une variable volontairement
   // inutilisée, convention reconnue par la configuration de lint).
-  const { identityDocument, licenseDocument, phone: _phone, ...publicFields } = d;
+  // Pièces du véhicule et autorisation de transport (2026-12-12) : privées
+  // elles aussi — seule leur PRÉSENCE est publique.
+  const { identityDocument, licenseDocument, phone: _phone, vehiculeDocuments, autorisationTransport, ...publicFields } = d;
   return {
     ...publicFields,
+    vehiculeAssure: !!(vehiculeDocuments?.carteGrise && vehiculeDocuments?.assurance),
+    autorisationTransportFournie: !!autorisationTransport,
     owner: { _id: owner._id, firstName: owner.firstName },
     identityVerified,
     licenseVerified,
@@ -480,6 +519,9 @@ export const getPendingDrivers = async (req, res) => {
           ...d,
           identityDocument: signer(d.identityDocument),
           licenseDocument: signer(d.licenseDocument),
+          vehiculeDocuments: d.vehiculeDocuments ? Object.fromEntries(Object.entries(d.vehiculeDocuments).map(([k, v]) => [k, v ? signedDocumentUrl(v) : v])) : d.vehiculeDocuments,
+          autorisationTransport: d.autorisationTransport ? signedDocumentUrl(d.autorisationTransport) : null,
+          incoherencesTarifs: incoherencesTarifs(d),
           owner: owner ? { _id: owner._id, firstName: owner.firstName, lastName: owner.lastName, email: owner.email } : owner,
           verificationAuto,
         };
@@ -778,21 +820,15 @@ export const updateDriver = async (req, res) => {
     const EDITABLE = [
       "firstName", "lastName", "phone", "profilePhoto", "cv", "title", "description",
       "tarif", "tarifDemiJournee", "tarifHeure", "tarifMois",
-      "tarifEntered", "tarifDemiJourneeEntered", "tarifHeureEntered", "tarifMoisEntered", "priceEntryCurrency", "currency",
+      "tarifEntered", "tarifDemiJourneeEntered", "tarifHeureEntered", "tarifMoisEntered", "priceEntryCurrency",
       "disponibilite", "zone", "ville", "zonesTarifaires", "miseADisposition", "forfaitTransfert",
       "experience", "langues", "permisCategorie", "vehiculePersonnel", "typeVehicule",
       "images",
     ];
 
-    if (req.body.currency) {
-      const activeRates = await getActiveRates();
-      if (!activeRates.some((r) => r.code === req.body.currency)) {
-        return res.status(400).json({ message: "Devise d'affichage invalide." });
-      }
-    }
-
     // ── Tarifs dans la devise du pays de la fiche (2026-12-03, lot 3b-1) ───
-    // Une fiche encore dans une autre devise (USD d'avant la conversion) est
+    // Plus de « devise d'affichage » (zéro conversion) : un ancien choix est
+    // remis à zéro à la première modification. Une fiche encore dans une autre devise (USD d'avant la conversion) est
     // d'abord entièrement convertie, puis les montants reçus s'appliquent —
     // jamais un mélange de devises sur une même fiche.
     let conversionTarifs = null;
@@ -823,6 +859,16 @@ export const updateDriver = async (req, res) => {
       }
     }
     if (req.body.prixDevise) safeUpdate.prixDevise = req.body.prixDevise;
+    if (driver.currency) safeUpdate.currency = null;
+
+    // Fiche complète (2026-12-12) : seuls les champs envoyés sont lus — une
+    // fiche d'avant reste modifiable sans tout ressaisir.
+    const fiche = normaliserFicheChauffeur(req.body, { exiger: false });
+    if (fiche.error) return res.status(400).json({ code: "FICHE_CHAUFFEUR_INCOMPLETE", message: fiche.error });
+    Object.assign(safeUpdate, fiche.champs);
+    const piecesVehicule = await traiterPiecesVehicule(req.body, { exiger: false });
+    if (piecesVehicule.error) return res.status(400).json({ code: "DRIVER_DOCS_REQUIRED", message: piecesVehicule.error });
+    Object.assign(safeUpdate, piecesVehicule.champs);
 
     const zonesTarif = await normaliserZonesTarifaires(req.user, safeUpdate.zonesTarifaires);
     if (zonesTarif.error) return res.status(400).json({ message: zonesTarif.error });
