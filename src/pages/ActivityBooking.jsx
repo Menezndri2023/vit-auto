@@ -14,6 +14,7 @@ import { especesUniquement, MESSAGE_ESPECES } from "../constants/paiement";
 import dbStyles from "./DriverBooking.module.css";
 import { initierPaiement } from "../utils/initierPaiement.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
+import { controleHoraireActivite, libelleHoraires } from "../utils/horairesActivite.js";
 
 // Mêmes moyens de paiement que DriverBooking.jsx/Booking.jsx (voir Checkout.jsx).
 const METHOD_LABELS = {
@@ -35,15 +36,22 @@ const ActivityBooking = () => {
 
   // Fiche absente du catalogue chargé (filtré par pays du visiteur depuis le
   // 2026-10-09, ou lien direct avant chargement) : on la lit directement.
+  // La fiche est TOUJOURS lue (2026-12-12) : elle porte aussi le « Bon à
+  // savoir », les horaires du partenaire et la règle d'annulation applicable.
   const depuisCatalogue = getItemById(id);
   const [lue, setLue] = useState(null);
+  const [extras, setExtras] = useState({ bonASavoir: [], horaires: null, annulation: null });
   useEffect(() => {
-    if (depuisCatalogue || !id) return;
+    if (!id) return;
     fetch(`/api/activities/${id}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.activity) setLue(d.activity); })
+      .then((d) => {
+        if (!d?.activity) return;
+        setLue(d.activity);
+        setExtras({ bonASavoir: d.bonASavoir || [], horaires: d.horaires || null, annulation: d.annulation || null });
+      })
       .catch(() => {});
-  }, [id, depuisCatalogue]);
+  }, [id]);
   const activity = depuisCatalogue || lue;
 
   const [firstName, setFirstName] = useState(user?.firstName || "");
@@ -57,6 +65,8 @@ const ActivityBooking = () => {
   const [wantEssai, setWantEssai] = useState(false);
   // Sortie soumise à la météo (plongée, mer, air) : condition à accepter.
   const [weatherAck, setWeatherAck] = useState(false);
+  // Âge minimum de l'activité : le client confirme pour chaque participant.
+  const [ageConfirme, setAgeConfirme] = useState(false);
   const [notes, setNotes] = useState("");
   const [occupiedSlots, setOccupiedSlots] = useState([]);
   // « cash » et non « orange_money » : le premier moyen affiché doit être celui
@@ -106,6 +116,13 @@ const ActivityBooking = () => {
 
   const remainingCapacity = Math.max(0, (activity?.capacity || 1) - alreadyBookedOnSlot);
   const capacityExceeded = activityStart && Number(participants) > remainingCapacity;
+
+  // Horaires du partenaire, heure locale du pays de l'activité.
+  const horaires = extras.horaires || activity?.horaires || null;
+  const horsHoraires = activityStart
+    ? controleHoraireActivite(horaires, { debut: activityStart, dureeMinutes: durationMinutes, pays: activity?.country })
+    : null;
+  const ageMin = Number(activity?.ageMin) || 0;
 
   if (!activity) {
     return (
@@ -183,6 +200,14 @@ const ActivityBooking = () => {
       error("Capacité insuffisante sur ce créneau pour ce nombre de participants.");
       return;
     }
+    if (horsHoraires) {
+      error(horsHoraires);
+      return;
+    }
+    if (ageMin > 0 && !ageConfirme) {
+      error(`Merci de confirmer que chaque participant a au moins ${ageMin} ans.`);
+      return;
+    }
     if (isMobile && !mobileNumber.trim()) {
       error("Veuillez saisir votre numéro de téléphone mobile.");
       return;
@@ -209,6 +234,7 @@ const ActivityBooking = () => {
             participants: Number(participants),
             essai: wantEssai,
             weatherAcknowledged: isWeatherDependent(activity) ? weatherAck : undefined,
+            ageConfirme: ageMin > 0 ? ageConfirme : undefined,
             notes: notes.trim() || undefined,
           },
           payment: {
@@ -303,6 +329,17 @@ const ActivityBooking = () => {
         <p className={dbStyles.description}>{activity.description}</p>
       )}
 
+      {(extras.bonASavoir.length > 0 || extras.annulation) && (
+        <section data-testid="bon-a-savoir-activite" aria-label="Bon à savoir avant de réserver"
+          style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 16px", margin: "16px 0" }}>
+          <h2 className={dbStyles.sectionTitle} style={{ marginTop: 0 }}>Bon à savoir avant de réserver</h2>
+          <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6, fontSize: ".9rem", color: "#334155" }}>
+            {extras.bonASavoir.map((l) => <li key={l}>{l}</li>)}
+            {extras.annulation && <li>Annulation : {extras.annulation.libelle}.</li>}
+          </ul>
+        </section>
+      )}
+
       <h2 className={dbStyles.sectionTitle}>Vos informations</h2>
       <div className={dbStyles.formGrid2}>
         <input className={styles.input} placeholder="Prénom *" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
@@ -347,6 +384,16 @@ const ActivityBooking = () => {
             className={dbStyles.textInput} />
         </label>
       </div>
+      {horaires && (
+        <p className={dbStyles.hoursHint} data-testid="horaires-partenaire">
+          <Ico e="🕘" /> Départs possibles : {libelleHoraires(horaires)} (heure locale). La sortie dure {durationMinutes} min.
+        </p>
+      )}
+      {horsHoraires && (
+        <div className={dbStyles.conflictWarning} role="alert">
+          <Ico e="⛔" /> {horsHoraires}
+        </div>
+      )}
       {capacityExceeded && (
         <div className={dbStyles.conflictWarning}>
           <Ico e="⛔" /> Capacité insuffisante sur ce créneau ({remainingCapacity} place(s) restante(s)). Choisissez une autre date/heure ou réduisez le nombre de participants.
@@ -369,6 +416,15 @@ const ActivityBooking = () => {
           onChange={(e) => setNotes(e.target.value)}
           className={dbStyles.textInput} />
       </div>
+
+      {ageMin > 0 && (
+        <div className={dbStyles.fieldBlockTight}>
+          <label className={dbStyles.fieldLabel} style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", minHeight: 44 }}>
+            <input type="checkbox" checked={ageConfirme} onChange={(e) => setAgeConfirme(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flex: "0 0 auto" }} />
+            <span>Je confirme que chaque participant a au moins {ageMin} ans. *</span>
+          </label>
+        </div>
+      )}
 
       <h2 className={dbStyles.sectionTitle}>Mode de paiement</h2>
       <div className={dbStyles.paymentGrid}>
@@ -423,7 +479,7 @@ const ActivityBooking = () => {
         </strong>
       </div>
 
-      <button onClick={handleSubmit} disabled={submitting || !activityStart || capacityExceeded || (isWeatherDependent(activity) && !weatherAck)}
+      <button onClick={handleSubmit} disabled={submitting || !activityStart || capacityExceeded || !!horsHoraires || (ageMin > 0 && !ageConfirme) || (isWeatherDependent(activity) && !weatherAck)}
         className={dbStyles.submitBtn}>
         {submitting ? "Envoi en cours…" : wantEssai ? "Réserver l'essai" : "Réserver"}
       </button>

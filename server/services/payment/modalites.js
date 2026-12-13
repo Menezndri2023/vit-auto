@@ -55,13 +55,32 @@ export const POLITIQUE_COMMUNE_LOCATION = Object.freeze({
 export const politiqueCommuneLocation = (config) =>
   politiqueDe(config, CODE_POLITIQUE_COMMUNE_LOCATION) || POLITIQUE_COMMUNE_LOCATION;
 
+// ── Règle d'annulation COMMUNE des loisirs, PAR DÉFAUT (2026-12-12) ───────
+// Même principe que la location : le partenaire peut choisir un autre modèle
+// de l'admin. Sortie annulée par le partenaire (météo comprise) : report ou
+// remboursement intégral (indisponibilite: 100). Modèle `commune_activite`.
+export const CODE_POLITIQUE_COMMUNE_ACTIVITE = "commune_activite";
+export const POLITIQUE_COMMUNE_ACTIVITE = Object.freeze({
+  code: CODE_POLITIQUE_COMMUNE_ACTIVITE,
+  libelle: "gratuite jusqu'à 48 h avant la sortie, 50 % remboursés entre 48 h et 24 h avant, aucun remboursement à moins de 24 h ou en cas d'absence ; sortie annulée par le partenaire (météo comprise) : report ou remboursement intégral",
+  description: "Règle commune VIT AUTO, appliquée quand le partenaire n'en a pas choisi d'autre.",
+  client: [{ heuresAvantDebutMin: 48, remboursementPct: 100 }, { heuresAvantDebutMin: 24, remboursementPct: 50 }, { heuresAvantDebutMin: 0, remboursementPct: 0 }],
+  partenaire: 100, vitauto: 100, indisponibilite: 100, prestationCommencee: 0, soldeImpaye: 0,
+  fraisServiceRemboursables: null, actif: true,
+});
+/** Politique commune des loisirs : celle définie par l'admin, sinon la valeur par défaut. */
+export const politiqueCommuneActivite = (config) =>
+  politiqueDe(config, CODE_POLITIQUE_COMMUNE_ACTIVITE) || POLITIQUE_COMMUNE_ACTIVITE;
+
 /** Politique d'annulation qui s'appliquera à une réservation de ce type. */
 export function politiqueApplicable(type, business, config) {
   if (type === "chauffeur") return politiqueCommuneChauffeur(config);
   const code = business?.modalitesPaiement?.[type]?.politiqueAnnulation;
   const choisie = code ? politiqueDe(config, code) : null;
   if (choisie) return choisie;
-  return type === "location" ? politiqueCommuneLocation(config) : null;
+  if (type === "location") return politiqueCommuneLocation(config);
+  if (type === "activite") return politiqueCommuneActivite(config);
+  return null;
 }
 
 /**

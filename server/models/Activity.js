@@ -107,6 +107,33 @@ const activitySchema = new mongoose.Schema({
   // (voir constants/activityTypes.js WEATHER_DEPENDENT_TYPES).
   weatherDependent: { type: Boolean, default: null },
 
+  // ── Fiche complète (exploitant, 2026-12-12 — voir utils/ficheActivite.js) ──
+  // Obligatoire dans le formulaire actuel (ficheActivite: 2) et affichée au
+  // client. null = annonce d'avant la fiche, rien n'est affiché ni contrôlé.
+  ageMin: { type: Number, min: 0, max: 99, default: null }, // 0 = tout âge
+  inclus: {
+    type: new mongoose.Schema({
+      equipement:  { type: Boolean, default: null },
+      encadrement: { type: Boolean, default: null },
+      assurance:   { type: Boolean, default: null },
+      transport:   { type: Boolean, default: null },
+    }, { _id: false }),
+    default: null,
+  },
+  pointRendezVous: { type: String, trim: true, maxlength: 200, default: null },
+  debutantAccepte: { type: Boolean, default: null },
+  restrictions:    { type: String, trim: true, maxlength: 300, default: null },
+  // Horaires du partenaire (heure locale du pays) : le client ne réserve
+  // qu'un départ dont la sortie tient dans la plage, un jour ouvert.
+  horaires: {
+    type: new mongoose.Schema({
+      jours: { type: [String], enum: ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], default: [] },
+      debut: { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
+      fin:   { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
+    }, { _id: false }),
+    default: null,
+  },
+
   // ── Médias ────────────────────────────────────────────────
   images:    { type: [String], default: [] },
   thumbnail: { type: String, default: null },

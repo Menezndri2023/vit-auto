@@ -22,6 +22,8 @@ import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs } from "../utils/prixTarifs.js";
 import { deviseDuPays } from "../utils/montantLocal.js";
+import { normaliserFicheActivite, VERSION_FICHE_ACTIVITE, resumeFicheActivite } from "../utils/ficheActivite.js";
+import { modalitesPourReservation } from "../services/payment/modalites.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_ACTIVITY_IMAGE_BYTES = 6 * 1024 * 1024; // cohérent avec Vehicle/Driver
@@ -169,6 +171,13 @@ export const createActivity = async (req, res) => {
     const imagesError = validateActivityImages([...images, thumbnail].filter(Boolean));
     if (imagesError) return res.status(400).json({ message: imagesError });
 
+    // Fiche complète (2026-12-12) : exigée du formulaire actuel seulement ;
+    // l'application mobile installée (ancien format) publie toujours.
+    const fiche = normaliserFicheActivite(req.body, { exiger: Number(req.body.ficheActivite) >= VERSION_FICHE_ACTIVITE });
+    if (fiche.erreurs.length) {
+      return res.status(400).json({ code: "FICHE_ACTIVITE_INCOMPLETE", message: fiche.erreurs[0], erreurs: fiche.erreurs });
+    }
+
     let business = null;
     if (req.body.businessId) {
       business = await (mongoose.Types.ObjectId.isValid(req.body.businessId) ? PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).lean() : null);
@@ -206,6 +215,7 @@ export const createActivity = async (req, res) => {
       thumbnail: uploadedThumb,
       ...(groupe.paliers !== undefined ? { tarifsGroupe: groupe.paliers } : {}),
       ville, adresse, coordonnees,
+      ...fiche.champs,
       // Champs serveur — jamais depuis req.body
       owner:    req.user._id,
       business: business?._id || null,
@@ -294,7 +304,16 @@ export const getActivityById = async (req, res) => {
     if (activity.status !== "approved" && !isAdmin && !isOwner) {
       return res.status(404).json({ message: "Activité introuvable." });
     }
-    res.json({ activity });
+    // Fiche (âge, inclus, rendez-vous, niveau, horaires) et règle d'annulation
+    // applicable, montrées AVANT la réservation — même source que la réservation.
+    const m = await modalitesPourReservation({ type: "activite", annonce: activity, ownerId: activity.owner?._id, montantTotal: null }).catch(() => null);
+    const pol = m?.politiqueAnnulation;
+    res.json({
+      activity,
+      annulation: pol ? { libelle: pol.libelle, code: pol.code } : null,
+      bonASavoir: resumeFicheActivite(activity),
+      horaires: activity.horaires?.jours?.length ? activity.horaires : null,
+    });
   } catch (err) {
     logger.error("getActivityById:", err);
     res.status(500).json({ message: "Erreur récupération." });
@@ -406,6 +425,12 @@ export const updateActivity = async (req, res) => {
       }
     }
     if (req.body.prixDevise) safeUpdate.prixDevise = req.body.prixDevise;
+
+    const fiche = normaliserFicheActivite(req.body, { exiger: Number(req.body.ficheActivite) >= VERSION_FICHE_ACTIVITE });
+    if (fiche.erreurs.length) {
+      return res.status(400).json({ code: "FICHE_ACTIVITE_INCOMPLETE", message: fiche.erreurs[0], erreurs: fiche.erreurs });
+    }
+    Object.assign(safeUpdate, fiche.champs);
 
     if (safeUpdate.activityType && !ACTIVITY_TYPES.includes(safeUpdate.activityType)) {
       return res.status(400).json({ message: "Type d'activité invalide." });

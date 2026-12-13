@@ -44,11 +44,24 @@ const compressImage = (dataUrl) =>
 // tout part dans la devise tapée, annoncée par `prixDevise`.
 const montantSaisi = (entry) => (entry !== "" && !isNaN(Number(entry)) ? Number(entry) : null);
 
+// Fiche activité complète (exploitant, 2026-12-12) — mêmes règles que
+// server/utils/ficheActivite.js. Exemples de prix dans la devise du pays
+// seulement (aucun exemple quand la devise n'a pas d'ordre de grandeur connu).
+const EXEMPLES_PRIX_ACTIVITE = { MAD: { prix: 400, groupe: 350 }, EUR: { prix: 40, groupe: 35 }, XOF: { prix: 25000, groupe: 20000 } };
+const INCLUS_ACTIVITE = [
+  ["equipement", "Équipement"],
+  ["encadrement", "Encadrement / moniteur"],
+  ["assurance", "Assurance"],
+  ["transport", "Transport"],
+];
+const JOURS = [["lun", "Lun"], ["mar", "Mar"], ["mer", "Mer"], ["jeu", "Jeu"], ["ven", "Ven"], ["sam", "Sam"], ["dim", "Dim"]];
+const HORAIRES_DEFAUT = { jours: JOURS.map(([j]) => j), debut: "09:00", fin: "18:00" };
+
 const ActivitySubmit = () => {
   const { token, user } = useAuth();
   const [refus, setRefus] = useState(null);
   const { addActivity } = useVehicles();
-  const { CURRENCIES, COUNTRIES_CONFIG, currencyCode } = useCurrency();
+  const { COUNTRIES_CONFIG, currencyCode } = useCurrency();
   const { success, error } = useToast();
   const navigate = useNavigate();
 
@@ -66,10 +79,12 @@ const ActivitySubmit = () => {
   const [title,        setTitle]        = useState("");
   const [description,  setDescription]  = useState("");
   const [priceUnit,    setPriceUnit]    = useState("per_person");
-  // Devise de saisie : celle du pays du partenaire, sinon la devise affichée,
-  // sinon le dirham — plus jamais l'USD par défaut (même règle que VendorSubmit).
-  const [priceCurrency, setPriceCurrency] = useState(() =>
-    COUNTRIES_CONFIG.find((c) => c.code === user?.country)?.currency || currencyCode || "MAD");
+  // Devise du pays IMPOSÉE (2026-12-12) : celle du pays de l'entreprise
+  // choisie, sinon du partenaire — le serveur enregistre dans cette devise.
+  // Repli (pays inconnu de la configuration) : devise affichée, sinon dirham.
+  const paysFiche = businesses.find((b) => b._id === businessId)?.country || user?.country || null;
+  const priceCurrency = COUNTRIES_CONFIG.find((c) => c.code === paysFiche)?.currency || currencyCode || "MAD";
+  const exemple = (k) => (EXEMPLES_PRIX_ACTIVITE[priceCurrency]?.[k] != null ? `Ex : ${EXEMPLES_PRIX_ACTIVITE[priceCurrency][k]}` : "");
   const [priceEntry,   setPriceEntry]   = useState("");
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [capacity,     setCapacity]     = useState(1);
@@ -84,6 +99,17 @@ const ActivitySubmit = () => {
   const [paliers, setPaliers] = useState([]);
   const setPalierField = (i, champ, valeur) =>
     setPaliers((prev) => prev.map((p, idx) => (idx === i ? { ...p, [champ]: valeur } : p)));
+  // ── Fiche complète (obligatoire, affichée au client) ────────────────────
+  const [ageMin,          setAgeMin]          = useState("");
+  const [inclus,          setInclus]          = useState({ equipement: null, encadrement: null, assurance: null, transport: null });
+  const [pointRendezVous, setPointRendezVous] = useState("");
+  const [debutantAccepte, setDebutantAccepte] = useState(null);
+  const [restrictions,    setRestrictions]    = useState("");
+  const [horaires,        setHoraires]        = useState(HORAIRES_DEFAUT);
+  const basculerJour = (j) => setHoraires((h) => ({
+    ...h,
+    jours: h.jours.includes(j) ? h.jours.filter((x) => x !== j) : JOURS.map(([k]) => k).filter((k) => k === j || h.jours.includes(k)),
+  }));
   const [ville,        setVille]        = useState("");
   const [adresse,      setAdresse]      = useState("");
   const [photos,       setPhotos]       = useState([]); // [{ id, preview }]
@@ -122,6 +148,13 @@ const ActivitySubmit = () => {
     if (!prix || prix <= 0) e.priceEntry = "Prix requis";
     if (photos.length === 0) e.photos = "Au moins une photo est requise";
     if (essaiDisponible && essaiPriceEntry !== "" && !(prixEssai > 0)) e.essaiPriceEntry = "Prix d'essai invalide";
+    const age = Number(ageMin);
+    if (ageMin === "" || !Number.isInteger(age) || age < 0 || age > 99) e.ageMin = "Indiquez l'âge minimum (0 si tout âge, 99 au plus).";
+    if (INCLUS_ACTIVITE.some(([k]) => inclus[k] == null)) e.inclus = "Précisez pour chaque élément s'il est inclus ou non.";
+    if (pointRendezVous.trim().length < 3) e.pointRendezVous = "Indiquez le point de rendez-vous (adresse ou repère).";
+    if (debutantAccepte == null) e.debutantAccepte = "Précisez si les débutants sont acceptés.";
+    if (!horaires.jours.length) e.horaires = "Cochez au moins un jour.";
+    else if (!horaires.debut || !horaires.fin || horaires.debut >= horaires.fin) e.horaires = "L'heure de fin doit suivre l'heure de début.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -133,6 +166,13 @@ const ActivitySubmit = () => {
       const saved = await addActivity({
         activityType, title: title.trim(), description: description.trim(),
         price: prix, priceUnit,
+        ficheActivite: 2,
+        ageMin: Number(ageMin),
+        inclus,
+        pointRendezVous: pointRendezVous.trim(),
+        debutantAccepte,
+        restrictions: restrictions.trim(),
+        horaires,
         currency: priceCurrency !== "USD" ? priceCurrency : null,
         priceEntered: priceEntry !== "" ? Number(priceEntry) : null,
         priceEntryCurrency: priceCurrency,
@@ -259,11 +299,10 @@ const ActivitySubmit = () => {
           <label className={styles.field}>
             <span>Prix *</span>
             <div className={styles.inputAffix}>
-              <input type="number" min="0" value={priceEntry} onChange={(e) => setPriceEntry(e.target.value)} />
-              <select value={priceCurrency} onChange={(e) => setPriceCurrency(e.target.value)}>
-                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
-              </select>
+              <input id="act-prix" type="number" min="0" value={priceEntry} onChange={(e) => setPriceEntry(e.target.value)} placeholder={exemple("prix")} />
+              <span>{priceCurrency}</span>
             </div>
+            <small className={styles.hint}>Tous vos prix sont en {priceCurrency}, la devise de votre pays.</small>
           </label>
           <label className={styles.field}>
             <span>Unité de prix</span>
@@ -294,7 +333,7 @@ const ActivitySubmit = () => {
                 </label>
                 <label className={styles.field}>
                   <span>Prix par personne ({priceCurrency})</span>
-                  <input type="number" min="0" value={p.prixEntry} onChange={(e) => setPalierField(i, "prixEntry", e.target.value)} placeholder="Ex : 40" />
+                  <input type="number" min="0" value={p.prixEntry} onChange={(e) => setPalierField(i, "prixEntry", e.target.value)} placeholder={exemple("groupe")} />
                 </label>
                 <button type="button" className={styles.secondaryBtn} onClick={() => setPaliers((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Retirer le palier">✕</button>
               </div>
@@ -316,6 +355,91 @@ const ActivitySubmit = () => {
             <input type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
           </label>
         </div>
+      </div>
+
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>Bon à savoir pour le client *</h2>
+        <p className={styles.hint} style={{ marginTop: 0 }}>Ces informations sont affichées au client avant qu'il réserve.</p>
+
+        <label className={styles.field}>
+          <span>Âge minimum des participants *</span>
+          <div className={styles.inputAffix} style={{ maxWidth: 220 }}>
+            <input id="act-age" type="number" min="0" max="99" value={ageMin} onChange={(e) => setAgeMin(e.target.value)} placeholder="0 si tout âge" />
+            <span>ans</span>
+          </div>
+        </label>
+        {errors.ageMin && <p className={styles.err}>{errors.ageMin}</p>}
+
+        <div className={styles.field}>
+          <span>Ce qui est inclus dans le prix *</span>
+          {INCLUS_ACTIVITE.map(([k, lib]) => (
+            <div key={k} role="radiogroup" aria-label={lib} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, minHeight: 44 }}>
+              <strong style={{ minWidth: 190, fontWeight: 500 }}>{lib}</strong>
+              <label className={styles.checkboxRow}>
+                <input type="radio" name={`act-inclus-${k}`} checked={inclus[k] === true} onChange={() => setInclus((p) => ({ ...p, [k]: true }))} />
+                Inclus
+              </label>
+              <label className={styles.checkboxRow}>
+                <input type="radio" name={`act-inclus-${k}`} checked={inclus[k] === false} onChange={() => setInclus((p) => ({ ...p, [k]: false }))} />
+                Non inclus
+              </label>
+            </div>
+          ))}
+        </div>
+        {errors.inclus && <p className={styles.err}>{errors.inclus}</p>}
+
+        <label className={styles.field}>
+          <span>Point de rendez-vous *</span>
+          <input id="act-rdv" value={pointRendezVous} maxLength={200} onChange={(e) => setPointRendezVous(e.target.value)} placeholder="Adresse ou repère où le client vous retrouve" />
+        </label>
+        {errors.pointRendezVous && <p className={styles.err}>{errors.pointRendezVous}</p>}
+
+        <div className={styles.field}>
+          <span>Niveau requis *</span>
+          <div role="radiogroup" aria-label="Niveau requis" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+            <label className={styles.checkboxRow}>
+              <input type="radio" name="act-debutant" checked={debutantAccepte === true} onChange={() => setDebutantAccepte(true)} />
+              Débutants acceptés
+            </label>
+            <label className={styles.checkboxRow}>
+              <input type="radio" name="act-debutant" checked={debutantAccepte === false} onChange={() => setDebutantAccepte(false)} />
+              Expérience requise
+            </label>
+          </div>
+        </div>
+        {errors.debutantAccepte && <p className={styles.err}>{errors.debutantAccepte}</p>}
+
+        <label className={styles.field}>
+          <span>Restrictions ou conditions — optionnel</span>
+          <input id="act-restrictions" value={restrictions} maxLength={300} onChange={(e) => setRestrictions(e.target.value)} placeholder="Ex : poids maximum, contre-indications médicales, tenue exigée…" />
+        </label>
+      </div>
+
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>Vos horaires *</h2>
+        <div className={styles.checkboxRow} style={{ flexWrap: "wrap" }}>
+          {JOURS.map(([j, l]) => {
+            const on = horaires.jours.includes(j);
+            return (
+              <label key={j} className={`${styles.checkItem} ${on ? styles.checkActive : ""}`}>
+                <input type="checkbox" checked={on} onChange={() => basculerJour(j)} />
+                {l}
+              </label>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
+          <label htmlFor="act-h-debut" className={styles.hint}>De</label>
+          <input id="act-h-debut" type="time" value={horaires.debut} style={{ maxWidth: 140 }}
+            onChange={(e) => setHoraires((h) => ({ ...h, debut: e.target.value }))} />
+          <label htmlFor="act-h-fin" className={styles.hint}>à</label>
+          <input id="act-h-fin" type="time" value={horaires.fin} style={{ maxWidth: 140 }}
+            onChange={(e) => setHoraires((h) => ({ ...h, fin: e.target.value }))} />
+        </div>
+        <p className={styles.hint} style={{ marginTop: 8 }}>
+          Le client ne pourra réserver qu'un départ dont la sortie tient dans ces horaires (heure locale de votre pays).
+        </p>
+        {errors.horaires && <p className={styles.err}>{errors.horaires}</p>}
       </div>
 
       <div className={styles.card}>

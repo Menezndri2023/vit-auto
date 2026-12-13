@@ -38,6 +38,7 @@ import { modalitesPourReservation } from "../services/payment/modalites.js";
 import { proposerRemboursement } from "../services/payment/annulation.js";
 import { priceRentalOptions } from "../services/rentalOptions.js";
 import { isWeatherDependent } from "../constants/activityTypes.js";
+import { controleHoraireActivite } from "../utils/ficheActivite.js";
 import { convertAmount } from "../services/currencyEngine.js";
 import { termesEnDeviseLocale, deviseLocaleAnnonce } from "../utils/contratEnDeviseLocale.js";
 import { issueServiceInvoice } from "./serviceInvoiceController.js";
@@ -1063,6 +1064,18 @@ export const createBooking = async (req, res) => {
       activityDateStart = activityDate;
       activityDateFin   = new Date(activityDate.getTime() + durationMinutes * 60000);
 
+      // Horaires du partenaire (2026-12-12) : la sortie doit tenir dans sa
+      // plage, un jour où il accueille (heure locale du pays de l'activité).
+      const horsHoraires = controleHoraireActivite(activityObj.horaires, { debut: activityDate, dureeMinutes: durationMinutes, pays: activityObj.country });
+      if (horsHoraires) return res.status(400).json({ code: "HORS_HORAIRES", message: horsHoraires });
+      // Âge minimum : le client confirme que chaque participant l'a atteint.
+      if (activityObj.ageMin > 0 && !activite?.ageConfirme) {
+        return res.status(400).json({
+          code: "AGE_MIN_A_CONFIRMER",
+          message: `Cette activité est réservée aux participants de ${activityObj.ageMin} ans et plus : merci de le confirmer.`,
+        });
+      }
+
       // Capacité partagée sur un même créneau (ex: flotte de 5 quads) : la
       // somme des participants déjà réservés + ceux-ci ne doit jamais dépasser
       // Activity.capacity — contrairement au chauffeur/véhicule (exclusivité
@@ -1393,6 +1406,7 @@ export const createBooking = async (req, res) => {
         date: activityDateStart, dateFin: activityDateFin,
         participants: activityParticipants, essai: activityIsEssai,
         weatherAcknowledged: !!activite?.weatherAcknowledged,
+        ageConfirme: !!activite?.ageConfirme,
       } : undefined,
       leasing:  type === "leasing"  ? leasingData : undefined,
       // Modalités de paiement figées (lot 2, 2026-11-28) : présentées au client

@@ -401,6 +401,9 @@ const bookingSchema = new mongoose.Schema({
     // Le client a accepté que la sortie soit soumise à la météo (activités
     // Activity.weatherDependent / WEATHER_DEPENDENT_TYPES) — exigé à la création.
     weatherAcknowledged: { type: Boolean, default: false },
+    // Le client a confirmé que chaque participant a l'âge minimum de
+    // l'activité (Activity.ageMin > 0) — exigé à la création (2026-12-12).
+    ageConfirme: { type: Boolean, default: false },
 
     // ── Report de séance (outil de palier, 2026-09-26) ────────────────────
     //
