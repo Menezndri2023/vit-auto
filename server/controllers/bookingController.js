@@ -2977,9 +2977,14 @@ async function montantSaisiResa(montant, devise, booking) {
 // additionnés entre devises. La devise « principale » est celle du plus grand
 // nombre de commandes (à défaut, celle du pays du partenaire) ; les totaux
 // affichés sont dans cette devise, le détail des autres dans `parDevise`.
+// Égalité : la devise du pays du partenaire l'emporte, puis l'ordre
+// alphabétique — jamais l'ordre de sortie de la base, sans quoi deux écrans
+// (statistiques, analytique) pouvaient retenir deux devises différentes.
 async function devisePrincipale(comptes, user) {
-  const tri = Object.entries(comptes).sort((a, b) => b[1] - a[1]);
-  return tri[0]?.[0] || (await deviseDuPays(user?.country));
+  const duPays = await deviseDuPays(user?.country);
+  const tri = Object.entries(comptes).sort((a, b) =>
+    (b[1] - a[1]) || ((b[0] === duPays) - (a[0] === duPays)) || a[0].localeCompare(b[0]));
+  return tri[0]?.[0] || duPays;
 }
 
 export const getPartnerStats = async (req, res) => {
@@ -3163,18 +3168,23 @@ export const getPartnerAnalytics = async (req, res) => {
     }));
 
     const vehicleById = new Map(myVehicles.map((v) => [v._id.toString(), v]));
+    // Toutes devises, chacune dans la sienne : classement par nombre de
+    // commandes (comparable entre devises), puis devise principale d'abord,
+    // puis revenu au sein d'une même devise — jamais de revenus comparés
+    // d'une devise à l'autre.
     const topVehicles = topVehiclesAgg
-      .filter((g) => g._id.devise === devise)
-      .sort((a, b) => b.revenue - a.revenue)
+      .sort((a, b) => (b.count - a.count)
+        || ((b._id.devise === devise) - (a._id.devise === devise))
+        || (a._id.devise === b._id.devise ? b.revenue - a.revenue : a._id.devise.localeCompare(b._id.devise)))
       .slice(0, 5)
       .map((g) => {
         const veh = vehicleById.get(g._id.vehicle?.toString());
         return {
           vehicleId: g._id.vehicle,
           title:     veh ? [veh.title, veh.marque, veh.modele].filter(Boolean).join(" ") : "Véhicule",
-          revenue:   arrondirLocal(g.revenue, devise),
+          revenue:   arrondirLocal(g.revenue, g._id.devise),
           count:     g.count,
-          devise,
+          devise:    g._id.devise,
         };
       });
 

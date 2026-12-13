@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { createBooking, adminForceComplete, modifyBookingDates, getPartnerStats } from "../controllers/bookingController.js";
+import { createBooking, adminForceComplete, modifyBookingDates, getPartnerStats, getPartnerAnalytics } from "../controllers/bookingController.js";
 import { generatePartnerInvoice } from "../controllers/invoiceController.js";
 import Booking from "../models/Booking.js";
 import User from "../models/User.js";
@@ -128,6 +128,44 @@ describe("après la réservation : tout reste dans sa devise", () => {
     await getPartnerStats(req, res);
     expect(res.body).toMatchObject({ devise: "MAD", totalRevenue: 1800, totalCommission: 180, totalPayout: 1620 });
     expect(res.body.parDevise).toEqual(expect.arrayContaining([expect.objectContaining({ devise: "USD", revenue: 50 })]));
+  });
+
+  // Correctif du 13/12/2026 : à égalité de commandes, la devise retenue
+  // dépendait de l'ordre de la base — les statistiques affichaient des DH et
+  // l'analytique des € pour le même partenaire. Désormais : devise du pays.
+  const deuxDevises = async (country) => {
+    const owner = await createUser({ role: "partenaire", country });
+    const vehicle = await createVehicleDoc({ owner: owner._id });
+    const client = await createUser({ role: "client" });
+    for (const [devise, montantTotal, partnerPayout] of [["EUR", 300, 276], ["MAD", 2400, 2208]]) {
+      await Booking.create({
+        type: "location", status: "completed", client: client._id, clientInfo, vehicle: vehicle._id, devise,
+        adminValidation: { status: "approved" }, montantTotal, commissionAmount: montantTotal - partnerPayout, partnerPayout,
+      });
+    }
+    return owner;
+  };
+
+  it("égalité de commandes entre deux devises : la devise du pays du partenaire l'emporte, partout", async () => {
+    for (const [country, attendue, autre] of [["MA", "MAD", "EUR"], ["FR", "EUR", "MAD"]]) {
+      const owner = await deuxDevises(country);
+      const s = mockReqRes({ user: owner, query: {} });
+      await getPartnerStats(s.req, s.res);
+      const a = mockReqRes({ user: owner, query: {} });
+      await getPartnerAnalytics(a.req, a.res);
+      expect(s.res.body.devise).toBe(attendue);
+      expect(a.res.body.devise).toBe(attendue);
+      expect(s.res.body.parDevise.map((x) => x.devise).sort()).toEqual(["EUR", "MAD"]);
+      expect(a.res.body.monthlyRevenue.map((m) => m.devise)).toEqual([attendue]);
+      expect(a.res.body.monthlyParDevise.map((m) => m.devise)).toEqual([autre]);
+    }
+  });
+
+  it("analytique : les véhicules rentables de chaque devise apparaissent, chacun dans sa devise", async () => {
+    const owner = await deuxDevises("MA");
+    const { req, res } = mockReqRes({ user: owner, query: {} });
+    await getPartnerAnalytics(req, res);
+    expect(res.body.topVehicles.map((v) => [v.devise, v.revenue])).toEqual([["MAD", 2208], ["EUR", 276]]);
   });
 
   // Règle de l'exploitant du 13/12/2026 : plus de refus — une facture PAR

@@ -2394,23 +2394,35 @@ export default function VendorDashboard() {
     // Zéro conversion (lot 3b-2) : revenus dans la devise PRINCIPALE des
     // commandes (celle du serveur, sinon la plus fréquente), jamais un total
     // mélangé ; les autres devises restent dans partnerStats.parDevise.
-    let revenue, netRevenue, devise;
+    // `montants` : une ligne par devise (principale d'abord), affichées côte à
+    // côte — un partenaire payé en DH et en € voit ses deux montants.
+    let revenue, netRevenue, devise, montants;
     if (partnerStats) {
       revenue    = partnerStats.totalRevenue;
       netRevenue = partnerStats.totalPayout;
       devise     = partnerStats.devise || "USD";
+      const autres = (partnerStats.parDevise || []).filter((x) => x.devise !== devise)
+        .map((x) => ({ devise: x.devise, revenue: x.revenue || 0, net: x.payout || 0 }));
+      montants = [{ devise, revenue: revenue || 0, net: netRevenue || 0 }, ...autres];
     } else {
       const comptes = {};
       for (const b of completed) comptes[b.devise || "USD"] = (comptes[b.devise || "USD"] || 0) + 1;
-      devise = Object.entries(comptes).sort((a, b) => b[1] - a[1])[0]?.[0] || "USD";
-      const memes = completed.filter((b) => (b.devise || "USD") === devise);
-      revenue    = memes.reduce((s, b) => s + (b.transaction?.finalAmount || b.montantTotal || 0), 0);
-      const commission = memes.reduce((s, b) => s + (b.commissionAmount || Math.round((b.montantTotal || 0) * 0.15)), 0);
-      netRevenue = Math.max(revenue - commission - memes.length * SERVICE_FEE, 0);
+      const ordre = Object.entries(comptes).sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0])).map(([d]) => d);
+      devise = ordre[0] || "USD";
+      montants = (ordre.length ? ordre : ["USD"]).map((d) => {
+        const memes = completed.filter((b) => (b.devise || "USD") === d);
+        const brut = memes.reduce((s, b) => s + (b.transaction?.finalAmount || b.montantTotal || 0), 0);
+        const commission = memes.reduce((s, b) => s + (b.commissionAmount || Math.round((b.montantTotal || 0) * 0.15)), 0);
+        return { devise: d, revenue: brut, net: Math.max(brut - commission - memes.length * SERVICE_FEE, 0) };
+      });
+      revenue    = montants[0].revenue;
+      netRevenue = montants[0].net;
     }
 
-    return { totalVehicles: myVehicles.length, approved: myVehicles.filter((v) => v.status === "approved").length, totalOrders: allOrders.length, pending: pending.length, active: active.length, waiting: waiting.length, completed: completed.length, revenue, netRevenue, devise };
+    return { totalVehicles: myVehicles.length, approved: myVehicles.filter((v) => v.status === "approved").length, totalOrders: allOrders.length, pending: pending.length, active: active.length, waiting: waiting.length, completed: completed.length, revenue, netRevenue, devise, montants };
   }, [allOrders, myVehicles, partnerStats]);
+  // Un montant par devise, principale en tête, jamais additionnés ni convertis.
+  const fmtMontants = (cle) => stats.montants.map((x) => fmtResa({ devise: x.devise }, cle(x))).join(" · ");
 
   // Un particulier vendant 1-2 véhicules personnels n'a aucun usage des outils
   // multi-entités (Mes entreprises) ni de l'import de flotte en masse — ces
@@ -3777,7 +3789,9 @@ export default function VendorDashboard() {
             <div className={styles.kpiCard} style={{ borderTopColor: "#059669" }}>
               <div className={styles.kpiIcon} style={{ background: "#d1fae5", color: "#059669" }}><Banknote size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
-                <div className={styles.kpiValue} style={{ color: "#059669", fontSize: "1.1rem" }}>{fmtResa(stats, stats.netRevenue)}</div>
+                <div className={styles.kpiValue} style={{ color: "#059669", fontSize: stats.montants.length > 1 ? ".95rem" : "1.1rem" }} data-testid="kpi-revenus-nets">
+                  {stats.montants.map((x) => <div key={x.devise}>{fmtResa({ devise: x.devise }, x.net)}</div>)}
+                </div>
                 <div className={styles.kpiLabel}>Revenus nets</div>
               </div>
             </div>
@@ -3813,7 +3827,7 @@ export default function VendorDashboard() {
           )}
 
           {/* Analytique : tendance mensuelle, occupation, top véhicules */}
-          {analytics && (analytics.monthlyRevenue.length > 0 || analytics.topVehicles.length > 0) && (
+          {analytics && (analytics.monthlyRevenue.length > 0 || (analytics.monthlyParDevise || []).length > 0 || analytics.topVehicles.length > 0) && (
             <div className={styles.dashSection}>
               <div className={styles.dashSectionHeader}>
                 <h3><TrendingUp size={16} aria-hidden="true" /> Analytique</h3>
@@ -3831,17 +3845,28 @@ export default function VendorDashboard() {
                 </div>
               </div>
 
-              {analytics.monthlyRevenue.length > 0 && (
-                <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 110, padding: "8px 4px 0", marginBottom: 8 }}>
+              {(analytics.monthlyRevenue.length > 0 || (analytics.monthlyParDevise || []).length > 0) && (
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 10, minHeight: 110, padding: "8px 4px 0", marginBottom: 8 }} data-testid="analytique-mois">
                   {(() => {
+                    // Barres à l'échelle de la devise principale ; les autres
+                    // devises du mois sont écrites sous le montant principal,
+                    // jamais additionnées ni converties.
+                    const autres = analytics.monthlyParDevise || [];
+                    const moisListe = [...new Set([...analytics.monthlyRevenue, ...autres].map((m) => m.month))].sort();
                     const maxRev = Math.max(...analytics.monthlyRevenue.map((m) => m.revenue), 1);
-                    return analytics.monthlyRevenue.map((m) => (
-                      <div key={m.month} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                        <span style={{ fontSize: ".7rem", color: "#64748b", fontWeight: 700 }}>{fmtResa({ devise: m.devise || analytics.devise }, m.revenue)}</span>
-                        <div style={{ width: "100%", height: Math.max(4, Math.round((m.revenue / maxRev) * 70)), background: "linear-gradient(180deg,#1e3a6e,#0f1b3f)", borderRadius: "6px 6px 0 0" }} />
-                        <span style={{ fontSize: ".68rem", color: "#94a3b8" }}>{m.month.slice(5)}/{m.month.slice(2, 4)}</span>
-                      </div>
-                    ));
+                    return moisListe.map((mois) => {
+                      const p = analytics.monthlyRevenue.find((m) => m.month === mois);
+                      const lignes = [...(p ? [p] : []), ...autres.filter((m) => m.month === mois)];
+                      return (
+                        <div key={mois} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                          {lignes.map((m) => (
+                            <span key={m.devise} style={{ fontSize: ".7rem", color: "#64748b", fontWeight: 700, textAlign: "center", overflowWrap: "anywhere" }}>{fmtResa({ devise: m.devise || analytics.devise }, m.revenue)}</span>
+                          ))}
+                          <div style={{ width: "100%", height: Math.max(4, Math.round(((p?.revenue || 0) / maxRev) * 70)), background: "linear-gradient(180deg,#1e3a6e,#0f1b3f)", borderRadius: "6px 6px 0 0" }} />
+                          <span style={{ fontSize: ".68rem", color: "#94a3b8" }}>{mois.slice(5)}/{mois.slice(2, 4)}</span>
+                        </div>
+                      );
+                    });
                   })()}
                 </div>
               )}
@@ -3851,7 +3876,7 @@ export default function VendorDashboard() {
                   <strong style={{ fontSize: ".8rem", color: "#334155" }}><Trophy size={16} aria-hidden="true" /> Véhicules les plus rentables</strong>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
                     {analytics.topVehicles.map((v, i) => (
-                      <div key={v.vehicleId} style={{ display: "flex", justifyContent: "space-between", fontSize: ".82rem", padding: "5px 0", borderBottom: i < analytics.topVehicles.length - 1 ? "1px solid #f1f5f9" : "none" }}>
+                      <div key={`${v.vehicleId}-${v.devise}`} style={{ display: "flex", justifyContent: "space-between", fontSize: ".82rem", padding: "5px 0", borderBottom: i < analytics.topVehicles.length - 1 ? "1px solid #f1f5f9" : "none" }}>
                         <span>{v.title}</span>
                         <strong>{fmtResa({ devise: v.devise || analytics.devise }, v.revenue)} <span style={{ color: "#94a3b8", fontWeight: 500 }}>({v.count} location{v.count > 1 ? "s" : ""})</span></strong>
                       </div>
@@ -4726,15 +4751,15 @@ export default function VendorDashboard() {
           <div className={styles.finSummary}>
             <div className={styles.finSummaryCard}>
               <span className={styles.finSummaryLabel}>Revenus bruts</span>
-              <span className={styles.finSummaryValue}>{fmtResa(stats, stats.revenue)}</span>
+              <span className={styles.finSummaryValue} data-testid="fin-brut">{fmtMontants((x) => x.revenue)}</span>
             </div>
             <div className={styles.finSummaryCard}>
               <span className={styles.finSummaryLabel}>Commissions VIT AUTO</span>
-              <span className={styles.finSummaryValue} style={{ color: "#dc2626" }}>{fmtResa(stats, stats.revenue - stats.netRevenue)}</span>
+              <span className={styles.finSummaryValue} style={{ color: "#dc2626" }} data-testid="fin-commission">{fmtMontants((x) => x.revenue - x.net)}</span>
             </div>
             <div className={styles.finSummaryCard}>
               <span className={styles.finSummaryLabel}>Vos revenus nets</span>
-              <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{fmtResa(stats, stats.netRevenue)}</span>
+              <span className={styles.finSummaryValue} style={{ color: "#059669" }} data-testid="fin-net">{fmtMontants((x) => x.net)}</span>
             </div>
           </div>
 
