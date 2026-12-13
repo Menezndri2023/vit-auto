@@ -21,7 +21,7 @@ describe("Fiche chauffeur — zéro conversion", () => {
     expect(source).not.toMatch(/value=\{driver\.currency\}/);
   });
   it("la devise de saisie du chauffeur est ramenée à celle du pays", () => {
-    expect(source).toMatch(/\(adType === "chauffeur" \|\| adType === "location"\) && devisePays && priceCurrency !== devisePays/);
+    expect(source).toMatch(/\(adType === "chauffeur" \|\| adType === "location" \|\| adType === "vente"\) && devisePays && priceCurrency !== devisePays/);
   });
   it("aucun exemple de prix codé en dur dans la tarification chauffeur", () => {
     const debut = source.indexOf("Tarification du service");

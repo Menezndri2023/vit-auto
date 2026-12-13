@@ -37,6 +37,7 @@ import { isIncotermCompatible } from "../constants/incoterms.js";
 import { getActiveRates, getActiveCountries } from "../services/currencyEngine.js";
 import { annonceEnUSD, deviseDeLAnnonce, deviseDesPrix, normaliserSaisiePrix, conversionVersDevise, facteurEntre } from "../utils/prixAnnonce.js";
 import { normaliserFicheLocation, VERSION_FICHE_LOCATION, resumeConditionsLocation, POLITIQUES_CARBURANT } from "../utils/ficheLocation.js";
+import { normaliserFicheVente, VERSION_FICHE_VENTE, resumeFicheVente } from "../utils/ficheVente.js";
 import { arrondirLocal, symboleDevise } from "../utils/montantLocal.js";
 import { uploadBase64Images } from "../config/imagekit.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
@@ -247,6 +248,18 @@ export const createVehicle = async (req, res) => {
       const { champs, erreurs } = normaliserFicheLocation(req.body, { exiger });
       if (erreurs.length) {
         return res.status(400).json({ code: "FICHE_LOCATION_INCOMPLETE", message: erreurs[0], erreurs });
+      }
+      Object.assign(whitelisted, champs);
+    }
+
+    // ── Fiche vente complète (2026-12-12) ───────────────────────────────────
+    // Statut administratif, historique, technique, commercial, kilométrage
+    // sauf neuf : exigés du formulaire actuel (ficheVente: 2). Voir utils/ficheVente.js.
+    if ((req.body.type || "vente") === "vente") {
+      const exiger = Number(req.body.ficheVente) >= VERSION_FICHE_VENTE;
+      const { champs, erreurs } = normaliserFicheVente(req.body, { exiger });
+      if (erreurs.length) {
+        return res.status(400).json({ code: "FICHE_VENTE_INCOMPLETE", message: erreurs[0], erreurs });
       }
       Object.assign(whitelisted, champs);
     }
@@ -704,7 +717,15 @@ export const getVehicleById = async (req, res) => {
       bonASavoir = resumeConditionsLocation(vehicle, vehicle.prixDevise ? symboleDevise(vehicle.prixDevise) : "");
     }
 
-    res.json({ vehicle, annulation, bonASavoir });
+    // Fiche vente : ce que l'acheteur doit savoir, et les créneaux d'essai du
+    // vendeur (la demande d'essai ne propose que des moments possibles).
+    let essaiCreneaux = null;
+    if (vehicle.type === "vente") {
+      bonASavoir = resumeFicheVente(vehicle);
+      essaiCreneaux = vehicle.essaiCreneaux?.jours?.length ? vehicle.essaiCreneaux : null;
+    }
+
+    res.json({ vehicle, annulation, bonASavoir, essaiCreneaux });
   } catch (err) {
     logger.error("getVehicleById:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -1024,6 +1045,14 @@ export const updateVehicle = async (req, res) => {
       const { champs, erreurs } = normaliserFicheLocation(req.body, { exiger });
       if (erreurs.length) {
         return res.status(400).json({ code: "FICHE_LOCATION_INCOMPLETE", message: erreurs[0], erreurs });
+      }
+      Object.assign(safeUpdate, champs);
+    }
+    if ((req.body.type || vehicle.type) === "vente") {
+      const exiger = Number(req.body.ficheVente) >= VERSION_FICHE_VENTE;
+      const { champs, erreurs } = normaliserFicheVente(req.body, { exiger, etat: vehicle.etat });
+      if (erreurs.length) {
+        return res.status(400).json({ code: "FICHE_VENTE_INCOMPLETE", message: erreurs[0], erreurs });
       }
       Object.assign(safeUpdate, champs);
     }

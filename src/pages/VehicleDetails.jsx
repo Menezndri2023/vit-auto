@@ -289,16 +289,15 @@ export default function VehicleDetails() {
   // Véhicule déjà dans le catalogue chargé : la fiche détaillée n'a pas été
   // lue, on va chercher seulement ce que le catalogue ne porte pas.
   const enCatalogue = !!vehicleInCtx;
-  const typeCatalogue = vehicleInCtx?.type;
   useEffect(() => {
-    if (!id || !enCatalogue || typeCatalogue === "vente") return;
+    if (!id || !enCatalogue) return;
     let annule = false;
     fetch(`/api/vehicles/${id}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => { if (!annule && data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null }); })
+      .then((data) => { if (!annule && data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null }); })
       .catch(() => {});
     return () => { annule = true; };
-  }, [id, enCatalogue, typeCatalogue]);
+  }, [id, enCatalogue]);
 
   // Fallback API : si le véhicule n'est pas dans le contexte, on le charge directement
   useEffect(() => {
@@ -308,7 +307,7 @@ export default function VehicleDetails() {
     fetch(`/api/vehicles/${id}`)
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
-        if (data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null });
+        if (data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null });
         if (data?.vehicle) {
           // Normaliser le véhicule reçu (même format que le contexte)
           const v = data.vehicle;
@@ -738,6 +737,17 @@ export default function VehicleDetails() {
             </div>
           )}
 
+          {/* Bon à savoir de la fiche vente (2026-12-12) : statut administratif,
+              historique, technique, commercial, créneaux d'essai du vendeur. */}
+          {isSale && extrasLocation?.bonASavoir?.length > 0 && (
+            <div className={styles.card} data-testid="bon-a-savoir-vente">
+              <h3 className={styles.cardTitle}>Bon à savoir avant d'acheter</h3>
+              <ul className={styles.condList} style={{ display: "grid", gap: 6, paddingLeft: 18, margin: 0 }}>
+                {extrasLocation.bonASavoir.map((l) => <li key={l}>{l}</li>)}
+              </ul>
+            </div>
+          )}
+
           {/* Politiques carburant/annulation/assurance — anciennes annonces
               (texte libre), distinctes du texte libre conditionsLocation ci-dessous. */}
           {!isSale && !(extrasLocation?.bonASavoir?.length > 0) && (vehicle.fuelPolicy || vehicle.cancellationPolicy || vehicle.insuranceIncluded) && (
@@ -847,6 +857,7 @@ export default function VehicleDetails() {
         open={!!leadMode}
         mode={leadMode || "test_drive"}
         vehicle={vehicle}
+        essaiCreneaux={extrasLocation?.essaiCreneaux || vehicle.essaiCreneaux || null}
         onClose={() => setLeadMode(null)}
       />
     </div>

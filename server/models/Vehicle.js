@@ -213,6 +213,31 @@ const vehicleSchema = new mongoose.Schema({
   livraisonPrixKmEntered:{ type: Number, default: null },
   livraisonRayonMaxKm:   { type: Number, default: null },
 
+  // ── Fiche vente complète (exploitant, 2026-12-12) ─────────
+  // Obligatoires dans le formulaire actuel (utils/ficheVente.js) et affichés à
+  // l'acheteur. null = annonce d'avant ou application déjà installée.
+  statutAdministratif:   { type: String, enum: ["dedouane", "ww", "a_dedouaner", null], default: null },
+  carteGriseAuNom:       { type: Boolean, default: null },
+  nombreProprietaires:   { type: Number, default: null, min: 0, max: 20 },
+  carnetEntretien:       { type: Boolean, default: null },
+  accidentDeclare:       { type: Boolean, default: null },
+  puissanceFiscale:      { type: Number, default: null, min: 1, max: 100 },
+  visiteTechniqueValide: { type: Boolean, default: null },
+  visiteTechniqueDate:   { type: Date, default: null },
+  prixNegociable:        { type: Boolean, default: null },
+  repriseAcceptee:       { type: Boolean, default: null },
+  garantieMois:          { type: Number, default: null, min: 0, max: 120 },
+  // Créneaux où le vendeur reçoit pour un essai : l'acheteur ne peut proposer
+  // qu'un moment possible (salesLeadService, controleCreneauEssai).
+  essaiCreneaux: {
+    type: new mongoose.Schema({
+      jours: { type: [String], default: undefined },
+      debut: { type: String },
+      fin:   { type: String },
+    }, { _id: false }),
+    default: null,
+  },
+
   // ── Contact de l'annonceur ────────────────────────────────
   contactNom: { type: String, trim: true },
   contactTel: { type: String, trim: true },

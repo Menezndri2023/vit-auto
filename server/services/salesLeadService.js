@@ -22,6 +22,7 @@ import { nonBloquant } from "../utils/nonBloquant.js";
 import { formaterMontant } from "../utils/montantLocal.js";
 import { deviseDesPrix } from "../utils/prixAnnonce.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
+import { controleCreneauEssai } from "../utils/ficheVente.js";
 
 const SLOT_LABELS = { morning: "Matin", afternoon: "Après-midi", evening: "Soir", custom: "Créneau personnalisé" };
 const TEST_DRIVE_DURATION_MS = 60 * 60 * 1000;
@@ -198,6 +199,9 @@ export async function createLead({ vehicleId, user = null, body = {}, source = "
     slot = ["morning", "afternoon", "evening", "custom"].includes(body.slot) ? body.slot : null;
     if (!slot) throw new LeadError(400, "Créneau souhaité requis.");
     if (slot === "custom" && !clean(body.customSlot, 80)) throw new LeadError(400, "Précisez votre créneau.");
+    // Créneaux d'essai du vendeur (2026-12-12) : seul un moment possible est accepté.
+    const horsCreneau = controleCreneauEssai(vehicle.essaiCreneaux, { date: body.date, slot, customSlot: body.customSlot });
+    if (horsCreneau) throw new LeadError(400, horsCreneau, "CRENEAU_VENDEUR");
   }
 
   // Un véhicule à l'étranger s'achète à l'import, il ne se visite pas —
@@ -453,6 +457,11 @@ export async function clientRespondAlternative(lead, { accept, newDate = null, n
   if (d < todayUTC()) throw new LeadError(400, "La date souhaitée ne peut pas être dans le passé.");
   const slot = ["morning", "afternoon", "evening", "custom"].includes(newSlot) ? newSlot : null;
   if (!slot) throw new LeadError(400, "Créneau souhaité requis.");
+  {
+    const annonce = await Vehicle.findById(lead.vehicle).select("essaiCreneaux").lean();
+    const horsCreneau = controleCreneauEssai(annonce?.essaiCreneaux, { date: newDate, slot, customSlot });
+    if (horsCreneau) throw new LeadError(400, horsCreneau, "CRENEAU_VENDEUR");
+  }
   lead.alternative.clientResponse = "declined";
   lead.requested.date = d;
   lead.requested.slot = slot;

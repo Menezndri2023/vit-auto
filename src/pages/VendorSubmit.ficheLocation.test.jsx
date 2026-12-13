@@ -24,7 +24,7 @@ describe("Fiche location — zéro conversion", () => {
     expect(blocLocation).toMatch(/exempleTarif\("jour"\)/);
   });
   it("la devise d'affichage n'est plus proposée pour la location", () => {
-    expect(source).toMatch(/adType === "location" \? \(\s*<p[^>]*>\s*Tous vos prix sont en \{priceCurrency\}/);
+    expect(source).toMatch(/adType === "location" \|\| adType === "vente" \? \(\s*<p[^>]*>\s*Tous vos prix sont en \{priceCurrency\}/);
   });
 });
 

@@ -15,12 +15,23 @@ const SLOTS = [
   { key: "custom",    label: "Autre" },
 ];
 
+// Créneaux d'essai du vendeur (2026-12-12) : mêmes règles que le serveur
+// (server/utils/ficheVente.js, controleCreneauEssai).
+const JOURS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
+const LIBELLES_JOURS = { lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi", sam: "samedi", dim: "dimanche" };
+const PLAGES = { morning: ["08:00", "12:00"], afternoon: ["12:00", "18:00"], evening: ["18:00", "21:00"] };
+const jourDeDate = (iso) => {
+  const [a, m, j] = String(iso).slice(0, 10).split("-").map(Number);
+  return a && m && j ? JOURS[(new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7] : null;
+};
+const creneauPossible = (c, key) => !c || !PLAGES[key] || (PLAGES[key][0] < c.fin && PLAGES[key][1] > c.debut);
+
 function todayISO() {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-export default function TestDriveRequestModal({ open, vehicle, mode = "test_drive", onClose }) {
+export default function TestDriveRequestModal({ open, vehicle, essaiCreneaux = null, mode = "test_drive", onClose }) {
   const { user, isAuthenticated, authFetch } = useAuth();
   const { countryCode } = useCurrency();
   const isCallback = mode === "callback";
@@ -64,11 +75,21 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
     setForm((f) => ({ ...f, [k]: v }));
   };
 
+  const creneaux = essaiCreneaux?.jours?.length ? essaiCreneaux : null;
+  const jourChoisi = form.date ? jourDeDate(form.date) : null;
+  const jourFerme = !!(creneaux && jourChoisi && !creneaux.jours.includes(jourChoisi));
+
+  // Un moment de la journée devenu impossible (créneaux du vendeur) est retiré.
+  useEffect(() => {
+    if (form.slot && !creneauPossible(creneaux, form.slot)) setForm((f) => ({ ...f, slot: "" }));
+  }, [creneaux, form.slot]);
+
   const canSubmit = useMemo(() => {
     if (!form.firstName.trim() || form.phone.trim().length < 6 || !form.consent) return false;
     if (!isCallback && (!form.date || !form.slot || (form.slot === "custom" && !form.customSlot.trim()))) return false;
+    if (!isCallback && jourFerme) return false;
     return true;
-  }, [form, isCallback]);
+  }, [form, isCallback, jourFerme]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -175,14 +196,22 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
 
             {!isCallback && (
               <>
+                {creneaux && (
+                  <p className={styles.hint} data-testid="creneaux-vendeur">
+                    Le vendeur reçoit le {creneaux.jours.map((j) => LIBELLES_JOURS[j]).join(", ")}, de {creneaux.debut} à {creneaux.fin}.
+                  </p>
+                )}
                 <label className={styles.field}>
                   <span>Date souhaitée *</span>
-                  <input type="date" min={todayISO()} value={form.date} onChange={set("date")} required />
+                  <input type="date" min={todayISO()} value={form.date} onChange={set("date")} required aria-invalid={jourFerme || undefined} />
                 </label>
+                {jourFerme && (
+                  <p className={styles.error} role="alert">Le vendeur ne reçoit pas le {LIBELLES_JOURS[jourChoisi]} : choisissez un autre jour.</p>
+                )}
                 <div className={styles.field}>
                   <span>Créneau souhaité *</span>
                   <div className={styles.chips} role="radiogroup" aria-label="Créneau">
-                    {SLOTS.map((s) => (
+                    {SLOTS.filter((s) => creneauPossible(creneaux, s.key)).map((s) => (
                       <button key={s.key} type="button" role="radio" aria-checked={form.slot === s.key}
                         className={[styles.chip, form.slot === s.key ? styles.chipOn : ""].join(" ")}
                         onClick={() => set("slot")(s.key)}>
@@ -191,7 +220,7 @@ export default function TestDriveRequestModal({ open, vehicle, mode = "test_driv
                     ))}
                   </div>
                   {form.slot === "custom" && (
-                    <input className={styles.inline} value={form.customSlot} onChange={set("customSlot")} placeholder="Ex : samedi vers 11 h" />
+                    <input className={styles.inline} value={form.customSlot} onChange={set("customSlot")} placeholder={creneaux ? `Entre ${creneaux.debut} et ${creneaux.fin}` : "Ex : samedi vers 11 h"} />
                   )}
                 </div>
               </>
