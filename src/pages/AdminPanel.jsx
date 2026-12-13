@@ -25,6 +25,7 @@ import { LogisticsAssignmentSection, TransportSection, EscrowSection } from "./a
 import { FinancingSection } from "./admin/sections/FinancingSection.jsx";
 import { RolesSection } from "./admin/sections/RolesSection.jsx";
 import ValidationsSection from "./admin/sections/ValidationsSection.jsx";
+import DossierPartenaire from "./admin/sections/DossierPartenaire.jsx";
 import MonPosteSection from "./admin/sections/MonPosteSection.jsx";
 import AideOnglet from "./admin/AideOnglet.jsx";
 import { AdsSection } from "./admin/sections/AdsSection.jsx";
@@ -2556,100 +2557,17 @@ export default function AdminPanel() {
             </div>
           )}
 
+          {/* Dossier partenaire unique (13/12/2026) — remplace la vue de confiance. */}
           {trustModal && (
-            <div className={styles.overlay} onClick={() => setTrustModal(null)}>
-              <div className={styles.confirmBox} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
-                <h3 style={{ margin: "0 0 4px", color: "#0f1b3f", fontSize: "1rem" }}><Shield size={16} aria-hidden="true" /> Confiance — {trustModal.firstName} {trustModal.lastName}</h3>
-                <p style={{ margin: "0 0 16px", fontSize: ".78rem", color: "#94a3b8" }}>
-                  Vue agrégée en lecture seule des 6 systèmes existants — aucune fusion de données.
-                </p>
-                {trustLoading ? (
-                  <div style={{ textAlign: "center", padding: "2rem 0", color: "#94a3b8" }}>Chargement…</div>
-                ) : trustOverview ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: ".85rem" }}>
-                    <div className={styles.uiLigneInfo}>
-                      <span>Type de vendeur (sellerType)</span><strong>{trustOverview.sellerType || "—"}</strong>
-                    </div>
-                    <div className={styles.uiLigneInfo}>
-                      <span>KYC identité</span><strong>{trustOverview.kyc.status || "—"} {trustOverview.kyc.badge ? `(${trustOverview.kyc.badge})` : ""}</strong>
-                    </div>
-                    <div className={styles.uiLigneInfo}>
-                      <span>Badge de certification (User)</span><strong>{trustOverview.certificationBadge || "—"}</strong>
-                    </div>
-                    <div className={styles.uiLigneInfo}>
-                      <span>Certification partenaire (7 niveaux)</span><strong>{trustOverview.partnerCertification ? `${trustOverview.partnerCertification.status} — ${trustOverview.partnerCertification.badge}` : "aucun dossier"}</strong>
-                    </div>
-                    <div className={styles.uiLigneInfo}>
-                      <span>Vérification Partenaire (trust score)</span><strong>{trustOverview.partnerVerification ? `${trustOverview.partnerVerification.status} — ${trustOverview.partnerVerification.trustScore}/100 (${trustOverview.partnerVerification.trustLevel})` : "aucun dossier"}</strong>
-                    </div>
-                    <div className={styles.uiLigneInfo}>
-                      <span>Founding Partner</span><strong>{trustOverview.foundingPartner ? `${trustOverview.foundingPartner.isFoundingPartner ? "Oui" : "Non"} — ${trustOverview.foundingPartner.legalEntityType || "—"} — ${trustOverview.foundingPartner.status}` : "aucun dossier"}</strong>
-                    </div>
-                    <div className={styles.uiLigneInfo}>
-                      <span>Profil Importateur</span><strong>{trustOverview.importerProfile ? `${trustOverview.importerProfile.status} — ${trustOverview.importerProfile.badgeLevel}` : "aucun dossier"}</strong>
-                    </div>
-                    <div className={styles.uiLigneInfo}>
-                      <span>Showroom PMS (trust score)</span><strong>{trustOverview.showroom ? `${trustOverview.showroom.trustScore ?? "—"}/100 — ${trustOverview.showroom.isPublished ? "publié" : "non publié"}` : "aucun showroom"}</strong>
-                    </div>
-
-                    {/* Détail par entité — le Founding Partner Program est désormais
-                        PAR ENTITÉ (voir PartnerOnboarding.businessId) : un même
-                        partenaire peut avoir plusieurs entités, chacune avec son
-                        propre dossier. */}
-                    {trustOverview.entities?.length > 0 && (
-                      <div style={{ padding: "8px 12px", background: "#f8fafc", borderRadius: 8 }}>
-                        <div style={{ fontWeight: 700, marginBottom: 6 }}><Building2 size={16} aria-hidden="true" /> Entités ({trustOverview.entities.length})</div>
-                        {trustOverview.entities.map((e, i) => (
-                          <div key={e.business?.id || i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 0", fontSize: ".8rem", borderTop: i > 0 ? "1px solid #e2e8f0" : "none" }}>
-                            <span>{e.business?.companyName || "Entité inconnue"}</span>
-                            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <strong>{e.onboarding ? <>{e.onboarding.status}{e.onboarding.isFoundingPartner && <Crown size={13} role="img" aria-label="fondateur" style={{ verticalAlign: "-2px", color: "#d97706", marginLeft: 4 }} />}</> : "aucun dossier"}</strong>
-                              {/* Renvoi du Founding Partner Program dédié à cette entité, sans
-                                  quitter la vue de confiance (accessible depuis Comptes ET
-                                  KYC/Vérification Partenaire) — évite d'aller chercher le
-                                  dossier dans l'onglet Founding Partner pour cette action. */}
-                              {["loi_envoyee", "accord_envoye"].includes(e.onboarding?.status) && (
-                                <button
-                                  onClick={() => foundingResendDocuments(e.onboarding._id)}
-                                  disabled={foundingRowActionId === e.onboarding._id}
-                                  title="Renvoyer le lien de signature en attente"
-                                  style={{ padding: "2px 8px", borderRadius: 6, border: "none", background: "#1e3a6e", color: "#fff", fontWeight: 700, fontSize: ".7rem", cursor: foundingRowActionId === e.onboarding._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === e.onboarding._id ? 0.6 : 1 }}>
-                                  <RefreshCw size={16} aria-hidden="true" /> Renvoyer
-                                </button>
-                              )}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Drill-through documents — booléens de présence uniquement,
-                        jamais les images/fichiers bruts (voir usersController.js) ;
-                        l'ouverture des documents eux-mêmes reste dans les onglets
-                        KYC/Founding Partner existants. */}
-                    {trustOverview.documents && (
-                      <div style={{ padding: "8px 12px", background: "#f8fafc", borderRadius: 8 }}>
-                        <div style={{ fontWeight: 700, marginBottom: 6 }}><FileText size={16} aria-hidden="true" /> Documents</div>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".8rem", padding: "2px 0" }}>
-                          <span>Pièce d'identité (recto)</span><strong>{trustOverview.documents.identityFront ? "fourni" : "—"}</strong>
-                        </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".8rem", padding: "2px 0" }}>
-                          <span>Selfie KYC</span><strong>{trustOverview.documents.kycSelfie ? "fourni" : "—"}</strong>
-                        </div>
-                        {trustOverview.documents.driverProfiles?.map((d) => (
-                          <div key={d.id} style={{ display: "flex", justifyContent: "space-between", fontSize: ".8rem", padding: "2px 0" }}>
-                            <span>Profil chauffeur — {d.name}</span><strong>{d.status} — CV {d.hasCv ? "✓" : "—"}</strong>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : <p style={{ color: "#dc2626" }}>Erreur de chargement.</p>}
-                <div className={styles.confirmActions} style={{ marginTop: 16 }}>
-                  <button className={styles.btnGhost} onClick={() => setTrustModal(null)}>Fermer</button>
-                </div>
-              </div>
-            </div>
+            <DossierPartenaire
+              cible={trustModal}
+              dossier={trustOverview}
+              chargement={trustLoading}
+              onFermer={() => setTrustModal(null)}
+              onAller={(onglet) => setActiveTab(onglet)}
+              onRenvoyerOffre={foundingResendDocuments}
+              renvoiEnCours={foundingRowActionId}
+            />
           )}
 
           {/* ══════════ TAB DEMANDES À VALIDER (gate admin, audit 2026-08) ══════════ */}
@@ -3320,6 +3238,7 @@ export default function AdminPanel() {
           setDriverRejectModal={setDriverRejectModal}
           setDriverRejectReason={setDriverRejectReason}
           updateDriverStatusInPlace={updateDriverStatusInPlace}
+          onOuvrirDossier={openTrustOverview}
         />
       )}
 
@@ -4530,11 +4449,11 @@ export default function AdminPanel() {
                           {["accord_signe","actif"].includes(o.status) && (
                             <span style={{ fontSize:".75rem", color:"#16a34a", fontWeight:700 }}><Star size={16} aria-hidden="true" /> Actif</span>
                           )}
-                          {/* Vue de confiance unifiée — croise ce dossier avec KYC/
+                          {/* Dossier partenaire unique (ex-vue de confiance) — croise ce dossier avec KYC/
                               Certification/PMS sans changer d'onglet. */}
                           {user._id && (
                             <button
-                              title="Vue de confiance unifiée"
+                              title="Dossier partenaire : pièces, étapes, annonces, activité" aria-label="Ouvrir le dossier partenaire"
                               onClick={e => { e.stopPropagation(); openTrustOverview(user); }}
                               style={{ padding:"6px 10px", borderRadius:8, border:"none", background:"#f1f5f9", color:"#0f1b3f", fontWeight:700, fontSize:".8rem", cursor:"pointer" }}>
                               <Shield size={16} aria-hidden="true" />

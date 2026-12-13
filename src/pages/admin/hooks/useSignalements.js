@@ -32,8 +32,11 @@ export default function useSignalements({
     setTrustOverview(null);
     setTrustLoading(true);
     try {
-      const r = await fetch(`/api/users/${u._id}/trust-overview`, { headers });
-      if (r.ok) { const d = await r.json(); setTrustOverview(d.overview); }
+      // Dossier partenaire unique (13/12/2026) : remplace la « vue de
+      // confiance » — mêmes points d'entrée, dossier complet (pièces de
+      // toutes sources, étapes, annonces, activité).
+      const r = await fetch(`/api/users/${u._id}/dossier`, { headers });
+      if (r.ok) { const d = await r.json(); setTrustOverview(d.dossier); }
     } catch { /* ignore */ }
     setTrustLoading(false);
   };

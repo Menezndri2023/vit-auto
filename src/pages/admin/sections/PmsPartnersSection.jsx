@@ -130,11 +130,11 @@ export default function PmsPartnersSection({
                             Voir →
                           </a>
                         )}
-                        {/* Vue de confiance unifiée — croise ce partenaire avec
+                        {/* Dossier partenaire unique (ex-vue de confiance) — croise ce partenaire avec
                             KYC/Founding Partner/Certification sans changer d'onglet. */}
                         {p._id && (
                           <button
-                            title="Vue de confiance unifiée"
+                            title="Dossier partenaire : pièces, étapes, annonces, activité" aria-label="Ouvrir le dossier partenaire"
                             onClick={() => openTrustOverview(p)}
                             style={{ padding:"4px 10px", borderRadius:6, border:"1.5px solid #e2e8f0",
                               background:"#f8fafc", color:"#0f1b3f", fontWeight:700, fontSize:".75rem", cursor:"pointer" }}>

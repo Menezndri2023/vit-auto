@@ -121,7 +121,7 @@ export default function KycSection({
                     KYC/Founding Partner/Certification/PMS sans changer d'onglet) */}
                 <div style={{ display: "flex", gap: 8 }}>
                   <button
-                    title="Vue de confiance unifiée"
+                    title="Dossier partenaire : pièces, étapes, annonces, activité" aria-label="Ouvrir le dossier partenaire"
                     style={{ padding: "8px 12px", borderRadius: 10, background: "#f1f5f9", color: "#0f1b3f", border: "none", fontWeight: 700, fontSize: ".85rem", cursor: "pointer", whiteSpace: "nowrap" }}
                     onClick={() => openTrustOverview(u)}
                   >

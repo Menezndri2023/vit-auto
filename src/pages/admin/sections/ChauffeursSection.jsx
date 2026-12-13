@@ -1,5 +1,5 @@
 import { Badge, StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
-import { Ban, Banknote, Car, CheckCircle2, Hourglass, IdCard, RotateCcw, UserRound, XCircle } from "lucide-react";
+import { Ban, Banknote, Car, CheckCircle2, FolderOpen, Hourglass, IdCard, RotateCcw, UserRound, XCircle } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 import { useCurrency } from "../../../context/CurrencyContext";
 
@@ -92,19 +92,27 @@ function CelluleChauffeur({ d }) {
 
 // Le partenaire qui publie la fiche (compte propriétaire) — nom complet et
 // e-mail : seul le prénom était affiché, lu comme un doublon du chauffeur.
-function CellulePartenaire({ owner }) {
+// Dossier partenaire unique (13/12/2026) : ouvert d'ici, l'admin voit toutes
+// les pièces du partenaire — y compris celles déposées ailleurs que sur la fiche.
+function CellulePartenaire({ owner, onOuvrirDossier }) {
   if (!owner) return <span style={{ color: "#94a3b8" }}>—</span>;
   return (
     <div style={{ fontSize: "0.85rem", lineHeight: 1.3 }}>
       <div>{`${owner.firstName || ""} ${owner.lastName || ""}`.trim() || "—"}</div>
       {owner.email && <div style={{ color: "#64748b", fontSize: "0.78rem" }}>{owner.email}</div>}
+      {onOuvrirDossier && owner._id && (
+        <button type="button" onClick={() => onOuvrirDossier(owner)} aria-label="Ouvrir le dossier partenaire"
+          style={{ marginTop: 4, minHeight: 32, padding: "2px 10px", borderRadius: 6, border: "1.5px solid #cbd5e1", background: "#fff", color: "#1e3a6e", fontWeight: 700, fontSize: ".74rem", cursor: "pointer" }}>
+          <FolderOpen size={14} aria-hidden="true" /> Dossier
+        </button>
+      )}
     </div>
   );
 }
 
 export default function ChauffeursSection({
   bookings, driverRejectModal, driverRejectReason, drivers = [], fmtUSD,
-  loadAll, setConfirm, setDriverRejectModal, setDriverRejectReason, updateDriverStatusInPlace,
+  loadAll, setConfirm, setDriverRejectModal, setDriverRejectReason, updateDriverStatusInPlace, onOuvrirDossier,
 }) {
   // Tarifs dans la devise du pays de la fiche (prixDevise, 2026-12-03) : affichés tels quels.
   const { formatLiteral } = useCurrency();
@@ -149,7 +157,7 @@ export default function ChauffeursSection({
                 {enAttente.map((d) => (
                   <tr key={d._id} className={styles.tr}>
                     <td><CelluleChauffeur d={d} /></td>
-                    <td><CellulePartenaire owner={d.owner} /></td>
+                    <td><CellulePartenaire owner={d.owner} onOuvrirDossier={onOuvrirDossier} /></td>
                     <td><VerdictAuto v={d.verificationAuto} /></td>
                     <td className={styles.tdPrice}>{d.tarif ? `${prixFiche(d, d.tarif)}/j` : "—"}</td>
                     <td style={{ fontSize: "0.85rem", color: "#64748b" }}>{d.zone || d.ville || "—"}</td>
@@ -184,7 +192,7 @@ export default function ChauffeursSection({
                 {publies.map((d) => (
                   <tr key={d._id} className={styles.tr}>
                     <td><CelluleChauffeur d={d} /></td>
-                    <td><CellulePartenaire owner={d.owner} /></td>
+                    <td><CellulePartenaire owner={d.owner} onOuvrirDossier={onOuvrirDossier} /></td>
                     <td>{d.demo ? <span style={{ color: "#94a3b8" }}>—</span> : <VerdictAuto v={d.verificationAuto} />}</td>
                     <td style={{ fontSize: "0.85rem", color: "#64748b" }}>{d.zone || d.ville || "—"}</td>
                     <td className={styles.tdPrice}>{d.tarif ? `${prixFiche(d, d.tarif)}/j` : "—"}</td>
@@ -221,7 +229,7 @@ export default function ChauffeursSection({
                 {retires.map((d) => (
                   <tr key={d._id} className={styles.tr}>
                     <td><CelluleChauffeur d={d} /></td>
-                    <td><CellulePartenaire owner={d.owner} /></td>
+                    <td><CellulePartenaire owner={d.owner} onOuvrirDossier={onOuvrirDossier} /></td>
                     <td style={{ fontSize: "0.85rem", color: "#64748b" }}>{d.rejectionReason || "—"}</td>
                     <td><PiecesChauffeur d={d} /></td>
                     <td>

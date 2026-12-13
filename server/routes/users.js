@@ -4,7 +4,7 @@ import User from "../models/User.js";
 import { monActivation } from "../controllers/directionController.js";
 import rateLimit from "../utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import * as u from "../controllers/usersController.js";
-import { authenticate, authorizeAdmin, requireAdminScope, requireGeneralAdmin } from "../middleware/auth.js";
+import { authenticate, authorizeAdmin, requireAdminScope, requireAnyAdminScope, requireGeneralAdmin } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 import { validate } from "../middleware/validate.js";
 import { requestEmailChangeSchema, deactivateAccountSchema } from "../validators/auth.validators.js";
@@ -69,6 +69,10 @@ router.patch("/admin/:id/scope", auditerRefus("user.scope_change", "User"), auth
 }));
 router.get("/:id",             authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.getUser);
 router.get("/:id/trust-overview", authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.getUserTrustOverview);
+// Dossier partenaire unique : ouvert depuis Comptes, KYC, Vérification,
+// Chauffeurs, Exportateurs… — tout poste qui traite des partenaires. Les
+// pièces sont filtrées selon le poste (services/dossierPartenaire.js).
+router.get("/:id/dossier", authenticate, authorizeAdmin, requireAnyAdminScope("users", "kyc", "partners", "catalogue", "import_export"), validateObjectId(), u.getDossierPartenaire);
 router.patch("/:id/role",      auditerRefus("user.role_change", "User"), authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), avecDoubleValidation("admin.direction", u.updateUserRole, {
   // Promu admin = administrateur Direction par défaut (adminScope vide).
   condition: async (req) => {

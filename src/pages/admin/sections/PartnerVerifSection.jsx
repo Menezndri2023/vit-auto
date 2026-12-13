@@ -304,11 +304,11 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                       <button className={styles.btnSmall} onClick={(e) => { e.stopPropagation(); openDetail(pv.userId?._id || pv.userId); }}>
                         Ouvrir →
                       </button>
-                      {/* Vue de confiance unifiée — croise ce partenaire avec KYC/
+                      {/* Dossier partenaire unique (ex-vue de confiance) — croise ce partenaire avec KYC/
                           Founding Partner/Certification sans changer d'onglet. */}
                       {onOpenTrustOverview && pv.userId && (
                         <button
-                          title="Vue de confiance unifiée"
+                          title="Dossier partenaire : pièces, étapes, annonces, activité" aria-label="Ouvrir le dossier partenaire"
                           onClick={(e) => { e.stopPropagation(); onOpenTrustOverview(typeof pv.userId === "object" ? pv.userId : { _id: pv.userId }); }}
                           style={{ padding: "4px 10px", borderRadius: 6, border: "1.5px solid #e2e8f0", background: "#f8fafc", color: "#0f1b3f", fontWeight: 700, fontSize: ".78rem", cursor: "pointer" }}>
                           <Shield size={16} aria-hidden="true" />

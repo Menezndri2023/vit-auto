@@ -217,6 +217,21 @@ export const getUserTrustOverview = async (req, res) => {
   }
 };
 
+// ── Dossier partenaire unique (admin, lecture seule) — 13/12/2026 ────────
+// Identité, validation, toutes les pièces quelle que soit leur source,
+// annonces et activité : voir services/dossierPartenaire.js.
+export const getDossierPartenaire = async (req, res) => {
+  try {
+    const { construireDossierPartenaire } = await import("../services/dossierPartenaire.js");
+    const dossier = await construireDossierPartenaire(req.params.id, req.user);
+    if (!dossier) return res.status(404).json({ message: "Compte introuvable." });
+    res.json({ dossier });
+  } catch (err) {
+    logger.error("getDossierPartenaire:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
 // ── Mettre à jour le rôle d'un utilisateur (admin) ───────────────────────
 export const updateUserRole = async (req, res) => {
   try {

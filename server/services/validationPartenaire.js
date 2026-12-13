@@ -61,7 +61,8 @@ const present = (v) => typeof v === "string" ? v.trim().length > 0 : !!v;
 
 // Quelles pièces le partenaire a-t-il réellement fournies ? Lit chacun des
 // endroits où un document a pu être déposé au fil des versions du site.
-async function piecesFournies(user) {
+// Exportée pour le dossier partenaire de l'admin (lecture seule, même règle).
+export async function piecesFournies(user) {
   const id = user._id;
   const [chauffeurs, verif, certif, onboardings] = await Promise.all([
     Driver.find({ owner: id, status: { $ne: "archived" } }).select("cv licenseDocument.frontImage status firstName lastName").lean(),

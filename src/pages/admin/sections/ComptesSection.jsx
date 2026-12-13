@@ -120,7 +120,7 @@ export default function ComptesSection({
                       {u.role === "partenaire" && (
                         <button className={styles.btnGhost} style={{ fontSize: ".72rem" }}
                           onClick={() => openTrustOverview(u)}
-                          title="Vue de confiance unifiée"><Shield size={16} aria-hidden="true" /> Confiance</button>
+                          title="Dossier partenaire : pièces, étapes, annonces, activité" aria-label="Ouvrir le dossier partenaire"><Shield size={16} aria-hidden="true" /> Dossier</button>
                       )}
                       {/* L'administrateur partage lui aussi les liens
                           de vitrine des partenaires (consigne du

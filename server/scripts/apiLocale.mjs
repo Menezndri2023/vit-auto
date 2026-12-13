@@ -259,6 +259,25 @@ async function semer(uri) {
     await relancerLitigesEchus();
   }
 
+  // Dossier partenaire unique (2026-12-13) : un chauffeur particulier dont les
+  // pièces sont éparpillées comme dans le cas réel du 12/12 — passeport dans
+  // le dossier de l'Offre, permis (ancienne pièce base64) et CV (PDF base64)
+  // sur sa fiche chauffeur, aucune vérification d'identité.
+  {
+    const { default: PartnerOnboarding } = await import("../models/PartnerOnboarding.js");
+    const { createDriverDoc: fiche } = await import("../tests/helpers/fixtures.js");
+    const pc = await createUser({ role: "partenaire", email: "partenaire-dossier@vitauto-fixtures.fr", emailVerified: true,
+      password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000116", firstName: "Isaac", lastName: "Dossier",
+      country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "EN_ATTENTE" });
+    await PartnerOnboarding.create({ userId: pc._id, status: "soumis", legalEntityType: "particulier", referenceNumber: "VA-FP-LOCAL-001",
+      individualDoc: { type: "passeport", file: PHOTOS[0] } });
+    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    const PDF = "data:application/pdf;base64," + Buffer.from("%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 144]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n").toString("base64");
+    await fiche({ owner: pc._id, status: "pending", firstName: "Isaac", lastName: "Dossier", title: "Chauffeur privé — Casablanca",
+      zone: "Casablanca", ville: "Casablanca", country: "MA", currency: "MAD", cv: PDF,
+      licenseDocument: { frontImage: PNG, backImage: PNG } });
+  }
+
   for (let i = 0; i < 4; i++) {
     await createActivityDoc({ owner: partenaires[i % 2]._id, activityType: i % 2 ? "QUAD" : "PLONGEE",
       title: i % 2 ? `Sortie quad ${i + 1}` : `Baptême de plongée ${i + 1}`, price: 40 + i * 10, priceUnit: "per_person",
