@@ -3959,10 +3959,15 @@ export const cancelBookingByClient = async (req, res) => {
     }
 
     // On ne peut annuler que les réservations non-commencées
-    const cancellableStatuses = ["pending", "confirmed"];
+    // Pièce (2026-12-13) : annulable tant qu'elle n'est pas expédiée, donc
+    // aussi en préparation ; après l'expédition, la politique de retour du
+    // vendeur s'applique (fiche pièce).
+    const cancellableStatuses = booking.type === "piece" ? ["pending", "confirmed", "preparing"] : ["pending", "confirmed"];
     if (!cancellableStatuses.includes(booking.status)) {
       return res.status(409).json({
-        message: `Impossible d'annuler une réservation avec le statut "${booking.status}".`,
+        message: booking.type === "piece" && ["in_progress", "waiting_client_validation", "completed"].includes(booking.status)
+          ? "La pièce est déjà expédiée : l'annulation n'est plus possible, la politique de retour du vendeur s'applique."
+          : `Impossible d'annuler une réservation avec le statut "${booking.status}".`,
       });
     }
 

@@ -1339,7 +1339,9 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   };
 
   const status         = libelleStatut(booking);
-  const canCancel      = ["À confirmer", "pending", "confirmed"].includes(booking.status) || !booking.status;
+  // Pièce : annulable tant qu'elle n'est pas expédiée (miroir de cancelBookingByClient).
+  const canCancel      = ["À confirmer", "pending", "confirmed"].includes(booking.status) || !booking.status
+    || (booking.type === "piece" && booking.status === "preparing");
   // Miroir de EXTENDABLE_STATUSES côté serveur (bookingController.extendBooking) —
   // utilisable même une fois le véhicule pris en charge (contrairement à
   // "Modifier les dates", réservé à avant le début de la location).

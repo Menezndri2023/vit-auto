@@ -1,0 +1,76 @@
+/* global process */
+import { describe, it, expect, vi } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+
+// Pôle Pièces (exploitant, 2026-12-13) : compatibilité, garantie, retour/échange
+// et état détaillé (occasion, reconditionnée) obligatoires ; exemples de prix
+// dans la devise du pays.
+
+// Objets stables, comme les vrais contextes (voir ActivitySubmit.ficheActivite.test.jsx).
+const ctx = vi.hoisted(() => ({
+  auth: { token: "t", user: { country: "MA", firstName: "Casa" } },
+  vehicles: { addPart: () => Promise.resolve({ status: "pending" }) },
+  currency: { COUNTRIES_CONFIG: [{ code: "MA", currency: "MAD" }, { code: "FR", currency: "EUR" }], currencyCode: "EUR" },
+  toast: { success: () => {}, error: () => {} },
+}));
+vi.mock("../context/AuthContext", () => ({ useAuth: () => ctx.auth }));
+vi.mock("../context/VehicleContext", () => ({ useVehicles: () => ctx.vehicles }));
+vi.mock("../context/CurrencyContext", () => ({ useCurrency: () => ctx.currency }));
+vi.mock("../context/ToastContext", () => ({ useToast: () => ctx.toast }));
+vi.mock("../utils/apiClient", () => ({ api: { get: () => Promise.resolve({ businesses: [] }) } }));
+
+const { default: PartSubmit } = await import("./PartSubmit.jsx");
+const source = fs.readFileSync(path.join(process.cwd(), "src", "pages", "PartSubmit.jsx"), "utf8");
+const publier = () => fireEvent.click(screen.getByRole("button", { name: "Publier la pièce" }));
+const selectEtat = () => [...document.querySelectorAll("select")].find((s) => [...s.options].some((o) => o.value === "occasion"));
+
+describe("Formulaire pièce — devise du pays", () => {
+  it("exemple de prix en MAD, plus aucun exemple fixe en devise", () => {
+    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    expect(screen.getByText("Tous vos prix sont en MAD, la devise de votre pays.")).toBeTruthy();
+    expect(screen.getByPlaceholderText("Ex : 380")).toBeTruthy();
+    expect(source).not.toMatch(/placeholder="Ex : 380"/);
+    expect(source).not.toMatch(/placeholder="Ex : 15"/);
+  });
+});
+
+describe("Formulaire pièce — fiche obligatoire", () => {
+  it("publier sans la fiche affiche chaque manque", () => {
+    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    publier();
+    expect(screen.getByText(/la référence \(OEM \/ constructeur\) ou au moins un véhicule compatible/)).toBeTruthy();
+    expect(screen.getByText(/Indiquez la garantie en mois/)).toBeTruthy();
+    expect(screen.getByText(/Précisez si vous acceptez le retour/)).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Pièce testée" })).toBeNull();
+  });
+
+  it("retour accepté : délai demandé ; occasion : état testé demandé", () => {
+    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    fireEvent.click(screen.getByLabelText("Accepté"));
+    expect(document.querySelector("#piece-retour-jours")).toBeTruthy();
+    fireEvent.change(selectEtat(), { target: { value: "occasion" } });
+    expect(screen.getByRole("radiogroup", { name: "Pièce testée" })).toBeTruthy();
+    publier();
+    expect(screen.getByText(/sous combien de jours le retour est accepté/)).toBeTruthy();
+    expect(screen.getByText(/précisez si elle a été testée et fonctionne/)).toBeTruthy();
+  });
+
+  it("l'envoi porte fichePiece: 2 et tous les champs de la fiche", () => {
+    const envoi = source.slice(source.indexOf("await addPart({"), source.indexOf("setResult(saved)"));
+    for (const cle of ["fichePiece: VERSION_FICHE_PIECE", "garantieMois: Number(garantieMois)", "retourAccepte,", "retourJours: retourAccepte ? Number(retourJours) : null", "etatTeste: condition === \"neuf\" ? null : etatTeste", "etatRemarque:"]) {
+      expect(envoi).toContain(cle);
+    }
+    expect(source).toContain("const VERSION_FICHE_PIECE = 2;");
+  });
+});
+
+describe("Commande d'une pièce — source", () => {
+  const cmd = fs.readFileSync(path.join(process.cwd(), "src", "pages", "PartOrder.jsx"), "utf8");
+  it("Bon à savoir et règle d'annulation lus sur la fiche serveur", () => {
+    expect(cmd).toContain('data-testid="bon-a-savoir-piece"');
+    expect(cmd).toContain("Annulation : {extras.annulation.libelle}.");
+  });
+});

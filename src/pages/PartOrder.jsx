@@ -30,15 +30,22 @@ const PartOrder = () => {
 
   const fromContext = getItemById(id);
   const [fetched, setFetched] = useState(null);
+  // « Bon à savoir » (garantie, retour, état) et règle d'annulation : toujours
+  // lus sur la fiche serveur, même quand l'annonce vient du catalogue.
+  const [extras, setExtras] = useState(null);
   useEffect(() => {
-    if (fromContext || !id) return;
+    if (!id) return;
     // Annonce absente du contexte (accès direct avant le chargement du
     // catalogue, ou fiche filtrée par pays) : on la lit directement.
     fetch(`/api/parts/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.part) setFetched(d.part); })
+      .then((d) => {
+        if (!d?.part) return;
+        setFetched(d.part);
+        setExtras({ bonASavoir: d.bonASavoir || [], annulation: d.annulation || null });
+      })
       .catch(() => {});
-  }, [id, fromContext, token]);
+  }, [id, token]);
   const part = fromContext || fetched;
 
   const [firstName, setFirstName] = useState(user?.firstName || "");
@@ -213,6 +220,23 @@ const PartOrder = () => {
         <div className={dbStyles.fieldBlock}>
           <span className={dbStyles.fieldLabel}><Ico e="🚗" /> Véhicules compatibles</span>
           <p className={dbStyles.hoursHint} style={{ margin: 0 }}>{[...compat, part.compatibilityText].filter(Boolean).join(" · ")}</p>
+        </div>
+      )}
+
+      {part.reference && (
+        <div className={dbStyles.fieldBlock}>
+          <span className={dbStyles.fieldLabel}>Référence (OEM / constructeur)</span>
+          <p className={dbStyles.hoursHint} style={{ margin: 0 }}>{part.reference}</p>
+        </div>
+      )}
+
+      {(extras?.bonASavoir?.length > 0 || extras?.annulation) && (
+        <div data-testid="bon-a-savoir-piece" className={dbStyles.fieldBlock} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px" }}>
+          <span className={dbStyles.fieldLabel}>Bon à savoir avant de commander</span>
+          <ul className={dbStyles.hoursHint} style={{ margin: 0, paddingLeft: 18 }}>
+            {extras.bonASavoir.map((l) => <li key={l}>{l}</li>)}
+            {extras.annulation && <li>Annulation : {extras.annulation.libelle}.</li>}
+          </ul>
         </div>
       )}
 

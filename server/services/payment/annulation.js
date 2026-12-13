@@ -49,7 +49,7 @@ const arrondi = (n) => Math.round(Number(n || 0) * 100) / 100;
  * Calcule le remboursement proposé (n'écrit rien).
  * @returns {{ montant: number|null, regle: number, pct: number|null, cas: string, explication: string, aDecider: boolean }}
  */
-export async function calculerRemboursement({ booking, cas, maintenant = new Date() }) {
+export async function calculerRemboursement({ booking, cas, statutAvant = null, maintenant = new Date() }) {
   const etat = await etatReglement(booking);
   const regle = etat.regle;
   const base = { regle, cas, calculeLe: maintenant };
@@ -60,7 +60,22 @@ export async function calculerRemboursement({ booking, cas, maintenant = new Dat
 
   let pct = null;
   let detail = "";
-  if (cas === "client") {
+  let retenue = 0;
+  if (cas === "client" && booking.type === "piece") {
+    // Pièce (2026-12-13) : pas de date de début, la règle suit l'expédition —
+    // une annulation client n'est possible qu'avant (cancelBookingByClient).
+    // Un modèle de l'admin sans ces champs : la règle commune s'en déduit par
+    // son code, tout autre modèle laisse la décision à l'équipe.
+    const commune = pol.code === "commune_piece";
+    pct = pol.avantExpedition ?? (commune ? 100 : null);
+    if (pct != null) detail = " (avant l'expédition)";
+    const conserve = pol.acompteImportConserve ?? commune;
+    const acompte = Number(booking.modalitesPaiement?.acompteMontant) || 0;
+    if (pct != null && conserve && booking.piece?.saleMode === "import" && statutAvant === "preparing" && booking.modalitesPaiement?.mode === "acompte" && acompte > 0) {
+      retenue = Math.min(acompte, regle);
+      detail = " (pièce importée déjà commandée chez le fournisseur : l'acompte reste au vendeur)";
+    }
+  } else if (cas === "client") {
     const debut = debutPrestation(booking);
     const heures = debut ? (new Date(debut) - maintenant) / 3_600_000 : null;
     const paliers = [...(pol.client || [])].sort((a, b) => b.heuresAvantDebutMin - a.heuresAvantDebutMin);
@@ -80,7 +95,7 @@ export async function calculerRemboursement({ booking, cas, maintenant = new Dat
   if (fraisRegles > 0 && pol.fraisServiceRemboursables == null) {
     return { ...base, montant: null, pct, aDecider: true, explication: `La politique « ${pol.libelle} » ne dit pas si les frais de service sont remboursables : à décider par l'équipe.` };
   }
-  const assiette = pol.fraisServiceRemboursables === false ? Math.max(regle - fraisRegles, 0) : regle;
+  const assiette = Math.max((pol.fraisServiceRemboursables === false ? Math.max(regle - fraisRegles, 0) : regle) - retenue, 0);
   const montant = Math.min(arrondi(assiette * pct / 100), regle);
   return { ...base, montant, pct, aDecider: false, explication: `Politique « ${pol.libelle} », ${LIBELLES[cas]}${detail} : ${pct} % de ${formaterMontant(assiette, booking.devise || "USD")} réglés.` };
 }
@@ -93,7 +108,7 @@ export async function calculerRemboursement({ booking, cas, maintenant = new Dat
 export async function proposerRemboursement(booking, { par, motif, statutAvant }) {
   try {
     const cas = casAnnulation({ booking, par, motif, statutAvant });
-    const p = await calculerRemboursement({ booking, cas });
+    const p = await calculerRemboursement({ booking, cas, statutAvant });
     if (!(p.regle > 0)) return p;
     const { default: Booking } = await import("../../models/Booking.js");
     await Booking.updateOne({ _id: booking._id }, { $set: { remboursementPropose: { ...p, executeLe: null } } });

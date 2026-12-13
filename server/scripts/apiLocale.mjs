@@ -128,6 +128,12 @@ async function semer(uri) {
     password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000112", firstName: "Nadia", lastName: "Vendeuse",
     country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "vendeur", kycStatus: "VERIFIE", isFounder: true });
 
+  // Vendeur de pièces dédié (2026-12-13) : simulation du pôle Pièces (fiche
+  // complète, annulation avant expédition), compte qu'aucun autre parcours ne modifie.
+  await createUser({ role: "partenaire", email: "partenaire-pieces-ma@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+    password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000113", firstName: "Hamid", lastName: "Pièces",
+    country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "pieces", kycStatus: "VERIFIE", isFounder: true });
+
   // Scénario de l'incident du 2026-10-05 : partenaire « pièces » particulier,
   // Côte d'Ivoire, identité envoyée et EN EXAMEN — sa publication doit être
   // refusée avec un encadré explicatif (pas une redirection muette), et le

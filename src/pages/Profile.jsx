@@ -37,7 +37,8 @@ const BookingCard = ({ booking, onCancel }) => {
   const date = booking.createdAt
     ? new Date(booking.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
     : "—";
-  const canCancel = ["pending", "À confirmer", "confirmed"].includes(booking.status);
+  // Pièce : annulable tant qu'elle n'est pas expédiée (miroir de cancelBookingByClient).
+  const canCancel = ["pending", "À confirmer", "confirmed"].includes(booking.status) || (booking.type === "piece" && booking.status === "preparing");
   const typeLabel = booking.type === "essai" ? "🔑 Essai" : booking.type === "chauffeur" ? "🧑‍✈️ Chauffeur" : booking.type === "leasing" ? "📊 Leasing" : "🚗 Location";
   return (
     <div className={styles.bookingCard}>

@@ -41,6 +41,15 @@ const sparePartSchema = new mongoose.Schema({
   },
   compatibilityText: { type: String, trim: true, maxlength: 500, default: null },
 
+  // ── Fiche complète (exploitant, 2026-12-13) — utils/fichePiece.js ──
+  // Garantie en mois (0 = sans garantie), retour/échange, état détaillé si
+  // occasion ou reconditionnée. null = non renseigné (anciennes annonces).
+  garantieMois:  { type: Number, min: 0, max: 120, default: null },
+  retourAccepte: { type: Boolean, default: null },
+  retourJours:   { type: Number, min: 1, max: 90, default: null },
+  etatTeste:     { type: Boolean, default: null },
+  etatRemarque:  { type: String, trim: true, maxlength: 200, default: null },
+
   // ── Mode de vente ─────────────────────────────────────────
   saleMode: { type: String, enum: PART_SALE_MODES, default: "direct" },
   // Importation : origine, délai annoncé et frais d'importation (transport

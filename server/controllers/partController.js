@@ -21,6 +21,8 @@ import { refusDeQuota, enregistrerCompteur } from "../services/quotaAnnonces.js"
 import { isValidCountryCode } from "../utils/countries.js";
 import { calculerLivraisonPiece, fraisImportationPiece } from "../services/partShipping.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
+import { normaliserFichePiece, VERSION_FICHE_PIECE, resumeFichePiece } from "../utils/fichePiece.js";
+import { modalitesPourReservation } from "../services/payment/modalites.js";
 import {
   PART_CATEGORIES, PART_CATEGORY_LABELS, PART_CONDITIONS, PART_SALE_MODES, PART_SHIPPING_MODES, MAX_PART_QUANTITY,
 } from "../constants/spareParts.js";
@@ -267,6 +269,12 @@ export const createPart = async (req, res) => {
 
     const { error, data: champs } = await normaliserChamps(req.body);
     if (error) return res.status(400).json({ message: error });
+    // Fiche complète (2026-12-13) : exigée du formulaire actuel (fichePiece: 2),
+    // seulement contrôlée pour l'application installée et l'import CSV.
+    const fiche = normaliserFichePiece(req.body, { exiger: Number(req.body.fichePiece) >= VERSION_FICHE_PIECE });
+    if (fiche.erreurs.length) {
+      return res.status(400).json({ code: "FICHE_PIECE_INCOMPLETE", message: fiche.erreurs[0], erreurs: fiche.erreurs });
+    }
     let business = null;
     if (req.body.businessId) {
       business = await (mongoose.Types.ObjectId.isValid(req.body.businessId) ? PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).lean() : null);
@@ -296,6 +304,7 @@ export const createPart = async (req, res) => {
 
     const part = await SparePart.create({
       ...data,
+      ...fiche.champs,
       images: uploadedImages,
       thumbnail: uploadedThumb || uploadedImages[0] || null,
       // Champs serveur — jamais depuis req.body
@@ -399,7 +408,15 @@ export const getPartById = async (req, res) => {
       return res.status(404).json({ message: "Pièce introuvable." });
     }
     if (!isOwner && !isAdmin) SparePart.updateOne({ _id: part._id }, { $inc: { vues: 1 } }).catch(() => {});
-    res.json({ part });
+    // Fiche (garantie, retour, état) et règle d'annulation applicable, montrées
+    // AVANT la commande — même source que la commande.
+    const m = await modalitesPourReservation({ type: "piece", annonce: part, ownerId: part.owner?._id, montantTotal: null }).catch(() => null);
+    const pol = m?.politiqueAnnulation;
+    res.json({
+      part,
+      annulation: pol ? { libelle: pol.libelle, code: pol.code } : null,
+      bonASavoir: resumeFichePiece(part),
+    });
   } catch (err) {
     logger.error("getPartById:", err);
     res.status(500).json({ message: "Erreur récupération." });
@@ -460,6 +477,10 @@ export const updatePart = async (req, res) => {
 
     const { error, data } = await normaliserChamps(req.body, { partial: true });
     if (error) return res.status(400).json({ message: error });
+    const fiche = normaliserFichePiece(req.body, { exiger: Number(req.body.fichePiece) >= VERSION_FICHE_PIECE, existant: part });
+    if (fiche.erreurs.length) {
+      return res.status(400).json({ code: "FICHE_PIECE_INCOMPLETE", message: fiche.erreurs[0], erreurs: fiche.erreurs });
+    }
 
     const nextImages = req.body.images !== undefined ? req.body.images : part.images;
     if (!Array.isArray(nextImages) || nextImages.length === 0) return res.status(400).json({ message: "Au moins une photo est requise." });
@@ -507,7 +528,7 @@ export const updatePart = async (req, res) => {
       }
       montants = data;
     }
-    Object.assign(part, montants);
+    Object.assign(part, montants, fiche.champs);
     await part.save();
     // Un réassort saisi à la main doit réarmer l'alerte, sinon la rupture
     // suivante passerait sous silence.

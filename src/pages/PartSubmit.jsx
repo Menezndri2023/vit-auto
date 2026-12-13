@@ -44,6 +44,16 @@ const compressImage = (dataUrl) =>
 const montantSaisi = (entry) =>
   entry !== "" && entry != null && !isNaN(Number(entry)) ? Number(entry) : null;
 
+// Exemples de montants dans la devise du pays (lot 4a) — jamais un chiffre
+// fixe qui n'aurait de sens que dans une devise.
+const EXEMPLES_PRIX_PIECE = {
+  MAD: { prix: 380, zone: 150 },
+  EUR: { prix: 40, zone: 15 },
+  XOF: { prix: 25000, zone: 10000 },
+};
+// Fiche complète envoyée par ce formulaire (voir server/utils/fichePiece.js).
+const VERSION_FICHE_PIECE = 2;
+
 const PartSubmit = () => {
   const { token, user } = useAuth();
   const [refus, setRefus] = useState(null);
@@ -67,6 +77,12 @@ const PartSubmit = () => {
   const [condition,   setCondition]   = useState("neuf");
   const [compat,      setCompat]      = useState([{ marque: "", modele: "", anneeDebut: "", anneeFin: "" }]);
   const [compatibilityText, setCompatibilityText] = useState("");
+  // Fiche complète (exploitant, 2026-12-13) : garantie, retour, état détaillé.
+  const [garantieMois,  setGarantieMois]  = useState("");
+  const [retourAccepte, setRetourAccepte] = useState(null);
+  const [retourJours,   setRetourJours]   = useState("");
+  const [etatTeste,     setEtatTeste]     = useState(null);
+  const [etatRemarque,  setEtatRemarque]  = useState("");
 
   const [saleMode,        setSaleMode]        = useState("direct");
   const [originCountry,   setOriginCountry]   = useState("");
@@ -80,6 +96,7 @@ const PartSubmit = () => {
   // tapés et enregistrés tels quels.
   const paysPiece = businesses.find((b) => b._id === businessId)?.country || user?.country;
   const priceCurrency = COUNTRIES_CONFIG.find((c) => c.code === paysPiece)?.currency || currencyCode || "MAD";
+  const exemple = (k) => (EXEMPLES_PRIX_PIECE[priceCurrency]?.[k] != null ? `Ex : ${EXEMPLES_PRIX_PIECE[priceCurrency][k]}` : "");
   const [priceEntry,    setPriceEntry]    = useState("");
   const [stock,         setStock]         = useState("");
   const [seuilStockBas, setSeuilStockBas] = useState("");
@@ -143,6 +160,17 @@ const PartSubmit = () => {
     if (saleMode === "import" && !originCountry) e.originCountry = "Pays d'origine requis pour une importation";
     if (shippingMode === "forfait" && forfaitEntry !== "" && !(forfaitNum >= 0)) e.forfait = "Forfait invalide";
     if (Number(deliveryDaysMax) < Number(deliveryDaysMin)) e.delivery = "Le délai maximum doit être ≥ au minimum";
+    // Fiche complète — mêmes règles que le serveur (utils/fichePiece.js).
+    const vehicule = compat.some((c) => c.marque.trim()) || compatibilityText.trim().length >= 3;
+    if (!reference.trim() && !vehicule) e.compat = "Indiquez la référence (OEM / constructeur) ou au moins un véhicule compatible.";
+    const g = Number(garantieMois);
+    if (garantieMois === "" || !Number.isInteger(g) || g < 0 || g > 120) e.garantie = "Indiquez la garantie en mois (0 si sans garantie, 120 au plus).";
+    if (retourAccepte == null) e.retour = "Précisez si vous acceptez le retour ou l'échange.";
+    else if (retourAccepte) {
+      const j = Number(retourJours);
+      if (retourJours === "" || !Number.isInteger(j) || j < 1 || j > 90) e.retour = "Indiquez sous combien de jours le retour est accepté (1 à 90).";
+    }
+    if (condition !== "neuf" && etatTeste == null) e.etat = "Pièce d'occasion ou reconditionnée : précisez si elle a été testée et fonctionne.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -156,6 +184,12 @@ const PartSubmit = () => {
         brand: brand.trim(), reference: reference.trim(), condition,
         compatibility: compat.filter((c) => c.marque.trim()),
         compatibilityText: compatibilityText.trim(),
+        fichePiece: VERSION_FICHE_PIECE,
+        garantieMois: Number(garantieMois),
+        retourAccepte,
+        retourJours: retourAccepte ? Number(retourJours) : null,
+        etatTeste: condition === "neuf" ? null : etatTeste,
+        etatRemarque: condition === "neuf" ? null : etatRemarque.trim(),
         saleMode,
         importInfo: saleMode === "import"
           ? { originCountry, leadTimeDays: Number(leadTimeDays) || 21, fees: importFeesNum ?? 0, customsIncluded, depositPercent: Number(depositPercent) || 0 }
@@ -225,7 +259,7 @@ const PartSubmit = () => {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1><Ico e="🔩" /> Publier une pièce détachée</h1>
-        <p>Trois choses suffisent : des photos, un titre et un prix. Le reste est facultatif.</p>
+        <p>Des photos, un titre, un prix et le « bon à savoir » de l'acheteur (compatibilité, garantie, retour). Le reste est facultatif.</p>
       </div>
 
       <RefusPublication refus={refus} />
@@ -277,7 +311,7 @@ const PartSubmit = () => {
           <label className={styles.field}>
             <span>Prix unitaire *</span>
             <div className={styles.inputAffix}>
-              <input type="number" min="0" value={priceEntry} onChange={(e) => setPriceEntry(e.target.value)} placeholder="Ex : 380" />
+              <input type="number" min="0" value={priceEntry} onChange={(e) => setPriceEntry(e.target.value)} placeholder={exemple("prix")} />
               <span aria-label="Devise de la pièce" style={{ alignSelf: "center", padding: "0 10px", fontWeight: 600 }}>{priceCurrency}</span>
             </div>
           </label>
@@ -301,14 +335,68 @@ const PartSubmit = () => {
         {errors.priceEntry && <p className={styles.err}>{errors.priceEntry}</p>}
         <div className={styles.grid2}>
           <label className={styles.field}>
-            <span>Référence (OEM / constructeur)</span>
+            <span>Référence (OEM / constructeur) *</span>
             <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Ex : 1K0698151" maxLength={80} />
           </label>
           <label className={styles.field}>
-            <span>Véhicules compatibles</span>
+            <span>Véhicules compatibles *</span>
             <input value={compatibilityText} onChange={(e) => setCompatibilityText(e.target.value)} placeholder="Ex : Golf 5 et 6, toutes motorisations" maxLength={500} />
           </label>
         </div>
+        <p className={styles.hint} style={{ marginTop: 0 }}>* La référence OU au moins un véhicule compatible.</p>
+        {errors.compat && <p className={styles.err}>{errors.compat}</p>}
+      </div>
+
+      {/* Bon à savoir — affiché à l'acheteur avant qu'il commande. */}
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>Bon à savoir pour l'acheteur *</h2>
+        <p className={styles.hint} style={{ marginTop: 0 }}>Ces informations sont affichées à l'acheteur avant qu'il commande.</p>
+        <label className={styles.field}>
+          <span>Garantie (mois) * <small style={{ fontWeight: 400, color: "#6d7a95" }}>(0 = sans garantie)</small></span>
+          <input id="piece-garantie" type="number" min="0" max="120" value={garantieMois} onChange={(e) => setGarantieMois(e.target.value)} placeholder="Ex : 12" />
+        </label>
+        {errors.garantie && <p className={styles.err}>{errors.garantie}</p>}
+
+        <div role="radiogroup" aria-label="Retour ou échange" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, minHeight: 44 }}>
+          <strong style={{ minWidth: 190, fontWeight: 500 }}>Retour ou échange *</strong>
+          <label className={styles.checkboxRow}>
+            <input type="radio" name="piece-retour" checked={retourAccepte === true} onChange={() => setRetourAccepte(true)} />
+            Accepté
+          </label>
+          <label className={styles.checkboxRow}>
+            <input type="radio" name="piece-retour" checked={retourAccepte === false} onChange={() => setRetourAccepte(false)} />
+            Ni retour ni échange
+          </label>
+        </div>
+        {retourAccepte === true && (
+          <label className={styles.field}>
+            <span>Délai de retour (jours après réception) *</span>
+            <input id="piece-retour-jours" type="number" min="1" max="90" value={retourJours} onChange={(e) => setRetourJours(e.target.value)} placeholder="Ex : 14" />
+          </label>
+        )}
+        {errors.retour && <p className={styles.err}>{errors.retour}</p>}
+
+        {condition !== "neuf" && (
+          <>
+            <div role="radiogroup" aria-label="Pièce testée" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, minHeight: 44 }}>
+              <strong style={{ minWidth: 190, fontWeight: 500 }}>Pièce testée et fonctionnelle ? *</strong>
+              <label className={styles.checkboxRow}>
+                <input type="radio" name="piece-etat" checked={etatTeste === true} onChange={() => setEtatTeste(true)} />
+                Oui, testée
+              </label>
+              <label className={styles.checkboxRow}>
+                <input type="radio" name="piece-etat" checked={etatTeste === false} onChange={() => setEtatTeste(false)} />
+                Non testée
+              </label>
+            </div>
+            <label className={styles.field}>
+              <span>Remarque sur l'état <small style={{ fontWeight: 400, color: "#6d7a95" }}>(facultatif)</small></span>
+              <input id="piece-etat-remarque" value={etatRemarque} onChange={(e) => setEtatRemarque(e.target.value)} placeholder="Ex : légères rayures, aucun choc" maxLength={200} />
+            </label>
+            {errors.etat && <p className={styles.err}>{errors.etat}</p>}
+          </>
+        )}
+        <p className={styles.hint}>Tous vos prix sont en {priceCurrency}, la devise de votre pays.</p>
       </div>
 
       {/* 3. Mode de vente */}
@@ -470,7 +558,7 @@ const PartSubmit = () => {
                 </label>
                 <label className={styles.field}>
                   <span>Forfait ({priceCurrency})</span>
-                  <input type="number" min="0" value={z.forfaitEntry} onChange={(e) => setZoneField(i, "forfaitEntry", e.target.value)} placeholder="Ex : 15" />
+                  <input type="number" min="0" value={z.forfaitEntry} onChange={(e) => setZoneField(i, "forfaitEntry", e.target.value)} placeholder={exemple("zone")} />
                 </label>
                 <label className={styles.field}>
                   <span>Offerte dès ({priceCurrency})</span>

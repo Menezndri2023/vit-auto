@@ -72,6 +72,27 @@ export const POLITIQUE_COMMUNE_ACTIVITE = Object.freeze({
 export const politiqueCommuneActivite = (config) =>
   politiqueDe(config, CODE_POLITIQUE_COMMUNE_ACTIVITE) || POLITIQUE_COMMUNE_ACTIVITE;
 
+// ── Règle d'annulation COMMUNE des pièces, PAR DÉFAUT (2026-12-13) ────────
+// Une pièce n'a pas de date de début : la règle dépend de l'expédition.
+// Gratuite tant que la pièce n'est pas expédiée (`avantExpedition`) ; pour une
+// pièce importée déjà commandée chez le fournisseur (statut « preparing »),
+// l'acompte reste au vendeur (`acompteImportConserve`). Après l'expédition,
+// seule la politique de retour du vendeur (fiche pièce) s'applique. Le vendeur
+// peut choisir un autre modèle de l'admin ; réglable via `commune_piece`.
+export const CODE_POLITIQUE_COMMUNE_PIECE = "commune_piece";
+export const POLITIQUE_COMMUNE_PIECE = Object.freeze({
+  code: CODE_POLITIQUE_COMMUNE_PIECE,
+  libelle: "gratuite tant que la pièce n'est pas expédiée ; pièce importée déjà commandée chez le fournisseur : l'acompte reste au vendeur ; après l'expédition, seule la politique de retour du vendeur s'applique",
+  description: "Règle commune VIT AUTO, appliquée quand le vendeur n'en a pas choisi d'autre.",
+  client: [],
+  avantExpedition: 100, acompteImportConserve: true,
+  partenaire: 100, vitauto: 100, indisponibilite: 100, prestationCommencee: 0, soldeImpaye: 0,
+  fraisServiceRemboursables: null, actif: true,
+});
+/** Politique commune des pièces : celle définie par l'admin, sinon la valeur par défaut. */
+export const politiqueCommunePiece = (config) =>
+  politiqueDe(config, CODE_POLITIQUE_COMMUNE_PIECE) || POLITIQUE_COMMUNE_PIECE;
+
 /** Politique d'annulation qui s'appliquera à une réservation de ce type. */
 export function politiqueApplicable(type, business, config) {
   if (type === "chauffeur") return politiqueCommuneChauffeur(config);
@@ -80,6 +101,7 @@ export function politiqueApplicable(type, business, config) {
   if (choisie) return choisie;
   if (type === "location") return politiqueCommuneLocation(config);
   if (type === "activite") return politiqueCommuneActivite(config);
+  if (type === "piece") return politiqueCommunePiece(config);
   return null;
 }
 
