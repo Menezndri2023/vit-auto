@@ -598,6 +598,8 @@ export default function IEListingDetail() {
   const [showReserve, setShowReserve] = useState(false);
   const [showDirectPurchase, setShowDirectPurchase] = useState(false);
   const [activeTab,   setActiveTab]   = useState("details");
+  const [bonASavoir,  setBonASavoir]  = useState([]);
+  const [annulation,  setAnnulation]  = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -605,6 +607,8 @@ export default function IEListingDetail() {
       if (!res.ok) throw new Error("Annonce introuvable.");
       const d = await res.json();
       setListing(d.listing);
+      setBonASavoir(Array.isArray(d.bonASavoir) ? d.bonASavoir : []);
+      setAnnulation(d.annulation || null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -788,6 +792,19 @@ export default function IEListingDetail() {
                 <div className={styles.includes}>
                   <h4><Ico e="✅" /> Prix inclut</h4>
                   <ul>{listing.priceIncludes.map((item, i) => <li key={i}>{item}</li>)}</ul>
+                </div>
+              )}
+
+              {/* Bon à savoir (13/12/2026) : ce que le prix comprend, l'usure, la
+                  livraison, les papiers et la règle d'annulation — avant de
+                  réserver ou d'acheter, pas après. */}
+              {(bonASavoir.length > 0 || annulation) && (
+                <div className={`${styles.includes} ${styles.bonASavoir}`} data-testid="bon-a-savoir-import">
+                  <h4><Ico e="ℹ️" /> Bon à savoir</h4>
+                  <ul>
+                    {bonASavoir.map((ligne, i) => <li key={i}>{ligne}</li>)}
+                    {annulation?.libelle && <li>{annulation.libelle}</li>}
+                  </ul>
                 </div>
               )}
             </div>

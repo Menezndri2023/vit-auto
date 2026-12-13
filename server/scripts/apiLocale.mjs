@@ -134,6 +134,12 @@ async function semer(uri) {
     password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000113", firstName: "Hamid", lastName: "Pièces",
     country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "pieces", kycStatus: "VERIFIE", isFounder: true });
 
+  // Exportateur dédié (2026-12-13) : simulation du pôle Import-export (fiche
+  // complète, publication directe, achat direct transmis sans validation admin).
+  await createUser({ role: "partenaire", email: "partenaire-export@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+    password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+971500000114", firstName: "Karim", lastName: "Export",
+    country: "AE", sellerType: "particulier", entityType: "particulier", partnerActivity: "exportateur", kycStatus: "VERIFIE", isFounder: true });
+
   // Scénario de l'incident du 2026-10-05 : partenaire « pièces » particulier,
   // Côte d'Ivoire, identité envoyée et EN EXAMEN — sa publication doit être
   // refusée avec un encadré explicatif (pas une redirection muette), et le

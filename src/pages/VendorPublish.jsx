@@ -5,11 +5,10 @@ import { useCurrency } from "../context/CurrencyContext";
 import PriceTag from "../components/PriceTag/PriceTag";
 import { useVehicles } from "../context/VehicleContext";
 import { useToast } from "../context/ToastContext";
-import { CAR_MAKES, BODY_TYPES, COUNTRIES_ALL, CURRENCIES, getCountryFlag } from "../data/autocomplete";
 import { PAYMENTS_ENABLED_FALLBACK, PAYMENTS_DISABLED_NOTICE } from "../config/featureFlags";
 import { achatsNumeriquesPermis } from "../utils/achatsNumeriques";
-import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncotermCompatible } from "../constants/incoterms";
 import { Car, Globe, PackageOpen, CheckCircle2, Hourglass, XCircle, Wallet, Search, AlertTriangle, Lightbulb, Megaphone, Eye, Trash2, Zap, FilePen, Tag, Play, Archive, History, Award } from "lucide-react";
+import { ListingForm } from "./ImporterDashboard";
 import styles from "./VendorPublish.module.css";
 
 // Montants véhicule/réservation stockés en USD (server/models/ExchangeRate.js) :
@@ -18,15 +17,6 @@ import styles from "./VendorPublish.module.css";
 // bruts (« 0 USD » de revenus, « 45 USD / jour »).
 const fmtIE = (p, c = "EUR") => p ? `${Number(p).toLocaleString("fr-FR")} ${c}` : "—";
 
-// Cohérent avec IETransaction.escrow.method (server/models/IETransaction.js).
-// Pas d'espèces pour un achat international (véhicule expédié par container/fret).
-const PAYMENT_METHOD_OPTIONS = [
-  { value: "carte",        label: "Carte bancaire" },
-  { value: "virement",     label: "Virement bancaire" },
-  { value: "mobile_money", label: "Mobile Money" },
-  { value: "crypto",       label: "Cryptomonnaie" },
-  { value: "lc",           label: "Lettre de crédit (L/C)" },
-];
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
 // ── Constantes ────────────────────────────────────────────────────────────────
@@ -281,335 +271,10 @@ const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
   );
 };
 
-// ── Formulaire nouvelle annonce Import/Export ─────────────────────────────────
-function IEListingForm({ onClose, onSaved, token }) {
-  const [f, setF] = useState({
-    title: "", make: "", model: "", year: new Date().getFullYear(),
-    mileage: 0, fuelType: "essence", transmission: "automatique",
-    bodyType: "", color: "", condition: "occasion", description: "",
-    sourceCountry: "", sourceCity: "", availableIn: [],
-    price: "", currency: "EUR", negotiable: false, stockQty: 1,
-    vin: "", vehicleHistory: "", priceIncludes: [],
-    estimatedShippingCost: "", shippingCostCurrency: "EUR",
-    estimatedDelay: "", shippingType: "", exportDocumentsAvailable: [], videoUrl: "",
-    acceptedPaymentMethods: [], incoterm: "", businessId: "",
-  });
-  const [photos, setPhotos]       = useState([]);
-  const [availText, setAvailText] = useState("");
-  const [includeText, setIncludeText] = useState("");
-  const [docText, setDocText]         = useState("");
-  const [saving, setSaving]       = useState(false);
-  const [err, setErr]             = useState(null);
+// Formulaire d'annonce Import/Export : celui de l'espace exportateur
+// (ImporterDashboard.ListingForm), fiche complète comprise — un seul
+// formulaire à maintenir au lieu de deux qui divergeaient (13/12/2026).
 
-  // Entreprise du partenaire (facultatif, multi-entité/multi-pays — voir
-  // VendorSubmit.jsx et PartnerFleetImport.jsx pour le même pattern côté
-  // véhicules) : ImportExportListing accepte désormais businessId
-  // (server/controllers/importExportController.js createListing).
-  const [businesses, setBusinesses] = useState([]);
-
-  useEffect(() => {
-    fetch("/api/partner/businesses", { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const list = d?.businesses || [];
-        setBusinesses(list);
-        const def = list.find((b) => b.isDefault);
-        if (def) set("businessId", def._id);
-      })
-      .catch(() => {});
-  }, [token]);
-
-  const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
-
-  const addPhoto = useCallback(async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const r = new FileReader();
-    r.readAsDataURL(file);
-    r.onload = () => setPhotos((p) => [...p, r.result]);
-  }, []);
-
-  const addAvail = () => {
-    const c = availText.trim();
-    if (c && !f.availableIn.includes(c)) set("availableIn", [...f.availableIn, c]);
-    setAvailText("");
-  };
-
-  const addInclude = () => {
-    const c = includeText.trim();
-    if (c && !f.priceIncludes.includes(c)) set("priceIncludes", [...f.priceIncludes, c]);
-    setIncludeText("");
-  };
-
-  const addDoc = () => {
-    const c = docText.trim();
-    if (c && !f.exportDocumentsAvailable.includes(c)) set("exportDocumentsAvailable", [...f.exportDocumentsAvailable, c]);
-    setDocText("");
-  };
-
-  const save = useCallback(async () => {
-    if (!f.title || !f.make || !f.model || !f.sourceCountry || !f.price) {
-      setErr("Complétez : titre, marque, modèle, pays source, prix."); return;
-    }
-    if (f.availableIn.length === 0) {
-      setErr("Indiquez au moins un pays de destination (livraison disponible vers)."); return;
-    }
-    setSaving(true); setErr(null);
-    try {
-      const res = await fetch("/api/import-export/listings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...f, photos, mainPhoto: photos[0] || null }),
-      });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message); }
-      onSaved();
-    } catch (e) { setErr(e.message); }
-    finally { setSaving(false); }
-  }, [f, photos, token, onSaved]);
-
-  return (
-    <div className={styles.modalOverlay} onClick={onClose}>
-      <div className={styles.boostModal} style={{ maxWidth: 760, maxHeight: "90vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-          <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}><Globe size={20} aria-hidden="true" /> Nouvelle annonce Import/Export</h3>
-          <button className={styles.modalClose} style={{ position: "relative", top: "auto", right: "auto" }} onClick={onClose}>✕</button>
-        </div>
-
-        {/* Datalists */}
-        <datalist id="dl-vp-makes">{CAR_MAKES.map((m) => <option key={m} value={m} />)}</datalist>
-        <datalist id="dl-vp-bodies">{BODY_TYPES.map((b) => <option key={b} value={b} />)}</datalist>
-        <datalist id="dl-vp-countries">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
-        <datalist id="dl-vp-avail">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: ".85rem" }}>
-            Titre * <input style={iStyle} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Toyota Land Cruiser V8 Import Dubaï" />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: ".85rem" }}>
-            Pays d'origine * <input list="dl-vp-countries" style={iStyle} value={f.sourceCountry} onChange={(e) => set("sourceCountry", e.target.value)} placeholder="Émirats Arabes Unis" />
-          </label>
-        </div>
-        {businesses.length > 0 && (
-          <div style={{ marginBottom: 12 }}>
-            <label style={lStyle}>Entreprise
-              <select style={iStyle} value={f.businessId} onChange={(e) => set("businessId", e.target.value)}>
-                <option value="">Compte personnel (aucune entreprise)</option>
-                {businesses.map((b) => (
-                  <option key={b._id} value={b._id}>{b.companyName} — {b.ville}, {b.country}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-        )}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 100px", gap: 12, marginBottom: 12 }}>
-          <label style={lStyle}>Marque * <input list="dl-vp-makes" style={iStyle} value={f.make} onChange={(e) => set("make", e.target.value)} placeholder="Toyota" /></label>
-          <label style={lStyle}>Modèle * <input style={iStyle} value={f.model} onChange={(e) => set("model", e.target.value)} placeholder="Land Cruiser" /></label>
-          <label style={lStyle}>Année <input type="number" style={iStyle} min="1990" max={new Date().getFullYear() + 1} value={f.year} onChange={(e) => set("year", e.target.value)} /></label>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 130px 130px", gap: 12, marginBottom: 12 }}>
-          <label style={lStyle}>Prix * <input type="number" style={iStyle} min="0" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="25 000" /></label>
-          <label style={lStyle}>Devise
-            <select style={iStyle} value={f.currency} onChange={(e) => set("currency", e.target.value)}>
-              {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-            </select>
-          </label>
-          <label style={lStyle}>Kilométrage <input type="number" style={iStyle} min="0" value={f.mileage} onChange={(e) => set("mileage", e.target.value)} /></label>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 12 }}>
-          <label style={lStyle}>Carburant
-            <select style={iStyle} value={f.fuelType} onChange={(e) => set("fuelType", e.target.value)}>
-              <option value="essence">Essence</option><option value="diesel">Diesel</option>
-              <option value="hybride">Hybride</option><option value="hybride_rechargeable">Hybride rechargeable</option>
-              <option value="electrique">Électrique</option><option value="gpl">GPL</option>
-            </select>
-          </label>
-          <label style={lStyle}>Transmission
-            <select style={iStyle} value={f.transmission} onChange={(e) => set("transmission", e.target.value)}>
-              <option value="automatique">Automatique</option><option value="manuelle">Manuelle</option><option value="cvt">CVT</option>
-            </select>
-          </label>
-          <label style={lStyle}>État
-            <select style={iStyle} value={f.condition} onChange={(e) => set("condition", e.target.value)}>
-              <option value="neuf">Neuf</option><option value="occasion">Occasion</option><option value="reconditionne">Reconditionné</option>
-            </select>
-          </label>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
-          <label style={lStyle}>Carrosserie <input list="dl-vp-bodies" style={iStyle} value={f.bodyType} onChange={(e) => set("bodyType", e.target.value)} placeholder="SUV, berline…" /></label>
-          <label style={lStyle}>Couleur <input style={iStyle} value={f.color} onChange={(e) => set("color", e.target.value)} placeholder="Blanc perle" /></label>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
-          <label style={lStyle}>VIN (numéro de châssis) <input style={iStyle} value={f.vin} onChange={(e) => set("vin", e.target.value)} placeholder="JT..." /></label>
-          <label style={lStyle}>Lien vidéo <input style={iStyle} value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} placeholder="https://youtube.com/..." /></label>
-        </div>
-        <label style={{ ...lStyle, marginBottom: 12 }}>Historique véhicule
-          <textarea style={{ ...iStyle, minHeight: 60, resize: "vertical" }} rows={2} value={f.vehicleHistory} onChange={(e) => set("vehicleHistory", e.target.value)} placeholder="Accidents, entretien, nombre de propriétaires…" />
-        </label>
-
-        {/* Logistique export */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 12 }}>
-          <label style={lStyle}>Coût livraison estimé <input type="number" min="0" style={iStyle} value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
-          <label style={lStyle}>Devise du coût
-            <select style={iStyle} value={f.shippingCostCurrency} onChange={(e) => set("shippingCostCurrency", e.target.value)}>
-              {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-            </select>
-          </label>
-          <label style={lStyle}>Délai estimé <input style={iStyle} value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
-        </div>
-        <label style={{ ...lStyle, marginBottom: 12 }}>Type de transport
-          <select style={iStyle} value={f.shippingType} onChange={(e) => set("shippingType", e.target.value)}>
-            <option value="">— Non précisé —</option>
-            <option value="maritime">Maritime</option>
-            <option value="terrestre">Terrestre</option>
-            <option value="aerien">Aérien</option>
-            <option value="multiple">Multiple</option>
-          </select>
-        </label>
-
-        {/* Incoterm (règle de vente export) */}
-        <label style={{ ...lStyle, marginBottom: 12 }}>Incoterm (règle de vente export)
-          <select style={iStyle} value={f.incoterm} onChange={(e) => set("incoterm", e.target.value)}>
-            <option value="">— Non précisé —</option>
-            <optgroup label={INCOTERM_GROUP_LABELS.multimodal}>
-              {INCOTERMS.filter((i) => i.group === "multimodal").map((i) => (
-                <option key={i.code} value={i.code}>{i.label}</option>
-              ))}
-            </optgroup>
-            <optgroup label={INCOTERM_GROUP_LABELS.maritime}>
-              {INCOTERMS.filter((i) => i.group === "maritime").map((i) => (
-                <option key={i.code} value={i.code} disabled={!isIncotermCompatible(i.code, f.shippingType)}>
-                  {i.label}{!isIncotermCompatible(i.code, f.shippingType) ? " (maritime uniquement)" : ""}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-        {f.incoterm && getIncoterm(f.incoterm) && (
-          <div style={{ marginBottom: 12, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 9, padding: "10px 12px" }}>
-            <p style={{ margin: "0 0 8px", fontSize: ".82rem", color: "#475569" }}>{getIncoterm(f.incoterm).summary}</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 6 }}>
-              {INCOTERM_STAGES.map(([key, stageLabel]) => (
-                <div key={key} style={{ fontSize: ".78rem", color: "#334155" }}>
-                  <strong>{stageLabel} :</strong> {getIncoterm(f.incoterm).responsibilities[key] === "vendeur" ? "Vendeur" : "Acheteur"}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Moyens de paiement acceptés */}
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: ".82rem", fontWeight: 600, marginBottom: 6 }}>Moyens de paiement acceptés</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {PAYMENT_METHOD_OPTIONS.map((pm) => {
-              const active = f.acceptedPaymentMethods.includes(pm.value);
-              return (
-                <button type="button" key={pm.value}
-                  onClick={() => set("acceptedPaymentMethods", active
-                    ? f.acceptedPaymentMethods.filter((x) => x !== pm.value)
-                    : [...f.acceptedPaymentMethods, pm.value])}
-                  style={{
-                    padding: "6px 12px", borderRadius: 20, border: "1px solid", cursor: "pointer",
-                    fontSize: ".78rem", fontWeight: 600,
-                    borderColor: active ? "#1e3a6e" : "#e2e8f0",
-                    background: active ? "#1e3a6e" : "#f8fafc",
-                    color: active ? "#fff" : "#475569",
-                  }}>
-                  {pm.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Prix inclut */}
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: ".82rem", fontWeight: 600, marginBottom: 6 }}>Le prix inclut</div>
-          <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-            <input style={{ ...iStyle, flex: 1 }} value={includeText} onChange={(e) => setIncludeText(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addInclude())} placeholder="Dédouanement, transport local…" />
-            <button type="button" onClick={addInclude} style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {f.priceIncludes.map((c) => (
-              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(30, 58, 110,.1)", color: "#1e3a6e", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
-                {c}<button onClick={() => set("priceIncludes", f.priceIncludes.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#1e3a6e", padding: 0, lineHeight: 1 }}>×</button>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Documents export disponibles */}
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: ".82rem", fontWeight: 600, marginBottom: 6 }}>Documents d'export disponibles</div>
-          <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-            <input style={{ ...iStyle, flex: 1 }} value={docText} onChange={(e) => setDocText(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDoc())} placeholder="Facture, connaissement, certificat d'origine…" />
-            <button type="button" onClick={addDoc} style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {f.exportDocumentsAvailable.map((c) => (
-              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(30, 58, 110,.1)", color: "#1e3a6e", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
-                {c}<button onClick={() => set("exportDocumentsAvailable", f.exportDocumentsAvailable.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#1e3a6e", padding: 0, lineHeight: 1 }}>×</button>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Disponible dans */}
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: ".82rem", fontWeight: 600, marginBottom: 6 }}>Disponible pour livraison dans *</div>
-          <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-            <input list="dl-vp-avail" style={{ ...iStyle, flex: 1 }} value={availText} onChange={(e) => setAvailText(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Maroc, France…" />
-            <button type="button" onClick={addAvail} style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {f.availableIn.map((c) => (
-              <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "rgba(30, 58, 110,.1)", color: "#1e3a6e", borderRadius: 99, padding: "3px 10px", fontSize: ".78rem", fontWeight: 600 }}>
-                {getCountryFlag(c)} {c}<button onClick={() => set("availableIn", f.availableIn.filter((x) => x !== c))} style={{ background: "none", border: "none", cursor: "pointer", color: "#1e3a6e", padding: 0, lineHeight: 1 }}>×</button>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <label style={lStyle}>Description
-          <textarea style={{ ...iStyle, minHeight: 70, resize: "vertical" }} rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Détails, options, historique…" />
-        </label>
-
-        {/* Photos */}
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: ".82rem", fontWeight: 600, marginBottom: 6 }}>Photos ({photos.length}/20)</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {photos.map((p, i) => <img key={i} src={p} style={{ width: 72, height: 56, objectFit: "cover", borderRadius: 8, border: "1.5px solid #e2e8f0" }} alt={`p-${i}`} />)}
-            {photos.length < 20 && (
-              <label style={{ width: 72, height: 56, display: "flex", alignItems: "center", justifyContent: "center", border: "2px dashed #cbd5e1", borderRadius: 8, cursor: "pointer", color: "#94a3b8", fontSize: ".78rem", textAlign: "center" }}>
-                <input type="file" accept="image/*" onChange={addPhoto} style={{ display: "none" }} />+ Photo
-              </label>
-            )}
-          </div>
-        </div>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, fontSize: ".85rem", cursor: "pointer" }}>
-          <input type="checkbox" checked={f.negotiable} onChange={(e) => set("negotiable", e.target.checked)} />
-          Prix négociable
-        </label>
-
-        {err && <p style={{ color: "#ef4444", fontSize: ".85rem", margin: "0 0 12px" }}>{err}</p>}
-
-        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-          <button onClick={onClose} style={{ padding: "10px 20px", border: "1.5px solid #e2e8f0", borderRadius: 10, background: "#fff", cursor: "pointer", fontWeight: 600 }}>Annuler</button>
-          <button onClick={save} disabled={saving} style={{ padding: "10px 24px", background: "#ff4d2d", color: "#fff", border: "none", borderRadius: 10, fontWeight: 700, cursor: "pointer" }}>
-            {saving ? "Envoi…" : "Soumettre l'annonce →"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const iStyle = { padding: "9px 12px", border: "1.5px solid #e2e8f0", borderRadius: 9, fontSize: ".85rem", width: "100%", boxSizing: "border-box", outline: "none" };
-const lStyle = { display: "flex", flexDirection: "column", gap: 4, fontSize: ".82rem", fontWeight: 600, color: "#374151" };
 
 // ═════════════════════════════════════════════════════════════════════════════
 // PAGE PRINCIPALE
@@ -1061,10 +726,10 @@ const VendorPublish = () => {
 
       {/* ── Modal nouvelle annonce IE ── */}
       {showIeForm && (
-        <IEListingForm
+        <ListingForm
           token={token}
           onClose={() => setShowIeForm(false)}
-          onSaved={() => { setShowIeForm(false); showIeMsg("Annonce soumise pour validation !"); loadIeData(); }}
+          onSaved={() => { setShowIeForm(false); showIeMsg("Annonce publiée !"); loadIeData(); }}
         />
       )}
     </div>

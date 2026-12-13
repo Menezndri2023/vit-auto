@@ -448,10 +448,10 @@ export const createDirectPurchase = async (req, res) => {
       });
     }
 
-    // Gate admin obligatoire (audit 2026-08) : le chat client↔partenaire n'est
-    // plus créé ici — un partenaire ne doit rien savoir d'un achat direct tant
-    // qu'un admin ne l'a pas explicitement approuvé (voir
-    // adminValidateDirectPurchase, qui crée ce chat au moment de l'approbation).
+    // Transmission directe (exploitant, 13/12/2026) : l'achat est approuvé
+    // d'office (validatedBy null = sans décision humaine) et l'exportateur est
+    // prévenu tout de suite. La validation admin préalable (audit 2026-08)
+    // est levée ; l'admin garde l'annulation et le contrôle du paiement.
     const now = new Date();
     const inspectionDocs = await buildInitialInspectionDoc(listingId);
     const tx = await IETransaction.create({
@@ -464,7 +464,7 @@ export const createDirectPurchase = async (req, res) => {
       status:   "payment_pending",
       ventilation: ventilerDevis(est),
       directPurchase: true,
-      adminValidation: { status: "pending" },
+      adminValidation: { status: "approved", validatedBy: null, validatedAt: now },
       ...(inspectionDocs ? { documents: { inspectionDocs } } : {}),
       costEstimate: {
         available: true, breakdown: est.breakdown, totalServices: est.totalServices,
@@ -499,28 +499,15 @@ export const createDirectPurchase = async (req, res) => {
     await ImportExportListing.findByIdAndUpdate(listingId, { $inc: { inquiries: 1 } });
     await creerConditionsInitiales(tx).catch((err) => logger.error("creerConditionsInitiales (achat direct):", err.message));
 
-    // Gate admin obligatoire (audit 2026-08) : le partenaire n'est plus notifié
-    // ici — voir adminValidateDirectPurchase pour la notification envoyée à
-    // l'approbation. Seuls les admins sont alertés pour traiter la file.
-    await notifyAdmins(
-      "ie_direct_purchase_pending_review",
-      "🕐 Achat direct à valider",
-      `${req.user.firstName} ${req.user.lastName} — achat direct "${listing.title}" (${est.grandTotal.toLocaleString("fr-FR")} ${est.currency})`,
-      `/admin`
-    );
-    await notify(
-      req.user._id,
-      "ie_reservation",
-      "Achat direct enregistré",
-      `Votre achat pour "${listing.title}" est en cours de vérification par notre équipe. Vous pourrez procéder au paiement dès sa validation.`,
-      `/import-export/transaction/${tx._id}`
-    );
+    // Transmis directement : chat ouvert, exportateur et client prévenus. Plus
+    // d'alerte « achat à valider » aux admins : il n'y a rien à valider.
+    await ouvrirAchatDirect(tx, listing.title);
 
     // Dossier d'import du client : suivi de bout en bout (« Mes importations »).
     await creerDossierDepuisTransaction(tx, listing).catch(nonBloquant("ieTransactionController"));
 
     res.status(201).json({
-      message: "Achat direct enregistré. En attente de validation par notre équipe.",
+      message: "Achat direct transmis à l'exportateur. Vous pouvez procéder au paiement.",
       transaction: tx,
     });
   } catch (err) {
@@ -549,6 +536,32 @@ export const getPendingDirectPurchases = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
+
+// Ouvre un achat direct approuvé : chat client ↔ exportateur, notification de
+// l'exportateur sur les trois canaux (application, e-mail, WhatsApp) et du
+// client. Depuis le 13/12/2026 (exploitant) l'achat direct est transmis
+// DIRECTEMENT à l'exportateur à sa création ; la route admin ci-dessous ne
+// sert plus qu'aux achats déjà en attente avant ce changement.
+async function ouvrirAchatDirect(tx, titre, { parAdmin = false } = {}) {
+  const chatId = await createTransactionChat(tx.client, tx.partner, tx._id);
+  tx.chat = chatId;
+  await tx.save();
+
+  await notify(tx.partner, "ie_direct_purchase_approved", "🛒 Achat direct !",
+    `Un client a acheté directement votre annonce "${titre || ""}" au prix affiché. En attente de paiement.`,
+    `/importer-dashboard`);
+  dispatch.nouvelleDemandePartenaire(tx.partner, {
+    demande:   "un achat direct",
+    detail:    `« ${titre || "votre annonce"} » au prix affiché — règlement en attente`,
+    reference: tx._id.toString().slice(-8).toUpperCase(),
+  }).catch(nonBloquant("ieTransactionController"));
+  await notify(tx.client, "ie_direct_purchase_approved",
+    parAdmin ? "Achat direct validé !" : "Achat direct transmis",
+    parAdmin
+      ? `Votre achat pour "${titre || ""}" est validé — vous pouvez procéder au paiement.`
+      : `Votre achat pour "${titre || ""}" est transmis à l'exportateur — vous pouvez procéder au paiement.`,
+    `/import-export/transaction/${tx._id}`);
+}
 
 // ── PATCH /api/import-export/transactions/:id/admin-validate-direct (admin) ─
 // Approuve/refuse un achat direct — c'est seulement à cette étape que le chat
@@ -583,24 +596,7 @@ export const adminValidateDirectPurchase = async (req, res) => {
       return res.json({ transaction: tx });
     }
 
-    const chatId = await createTransactionChat(tx.client, tx.partner, tx._id);
-    tx.chat = chatId;
-    await tx.save();
-
-    await notify(tx.partner, "ie_direct_purchase_approved", "🛒 Achat direct !",
-      `Un client a acheté directement votre annonce "${tx.listing?.title || ""}" au prix affiché. En attente de paiement.`,
-      `/importer-dashboard`);
-    // Achat direct : le partenaire est prévenu une fois l'achat validé par
-    // l'admin (contrôle conservé avec le séquestre, décision de l'exploitant).
-    dispatch.nouvelleDemandePartenaire(tx.partner, {
-      demande:   "un achat direct",
-      detail:    `« ${tx.listing?.title || "votre annonce"} » au prix affiché — règlement en attente`,
-      reference: tx._id.toString().slice(-8).toUpperCase(),
-    }).catch(nonBloquant("ieTransactionController"));
-    await notify(tx.client, "ie_direct_purchase_approved", "Achat direct validé !",
-      `Votre achat pour "${tx.listing?.title || ""}" est validé — vous pouvez procéder au paiement.`,
-      `/import-export/transaction/${tx._id}`);
-
+    await ouvrirAchatDirect(tx, tx.listing?.title, { parAdmin: true });
     res.json({ transaction: tx });
   } catch (err) {
     logger.error("adminValidateDirectPurchase:", err);

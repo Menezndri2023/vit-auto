@@ -31,6 +31,27 @@ import { validateDocumentDataUri } from "../utils/imageValidation.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { deviseDestination } from "../utils/deviseImport.js";
+import { controlerFicheIE, bonASavoirIE, nettoyerVin, ANNULATION_IMPORT, VERSION_FICHE_IE } from "../utils/ficheImportExport.js";
+
+// Refus 400 si le formulaire annonce la fiche actuelle et qu'elle est
+// incomplète ; null sinon (ancien formulaire, fiche complète).
+function refusFicheIE(body, existant = null) {
+  if (!(Number(body?.ficheIE) >= VERSION_FICHE_IE)) return null;
+  const erreurs = controlerFicheIE(body, existant);
+  if (!erreurs.length) return null;
+  return { code: "FICHE_IE_INCOMPLETE", message: erreurs[0].message, erreurs };
+}
+
+// Champ vide du formulaire ("") = non renseigné, jamais 0 : un fret à « 0 DH »
+// laissait croire à l'acheteur que le transport était offert.
+const coutOuNull = (v) => {
+  if (v === null || v === undefined || (typeof v === "string" && !v.trim())) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+
+const statutApresEdition = (statut) =>
+  statut === "rejected" ? "pending" : statut === "draft" ? "approved" : statut;
 const MAX_LISTING_IMAGE_BYTES = 6 * 1024 * 1024;
 const MAX_IMAGE_URL_LENGTH    = 2048;
 
@@ -610,7 +631,9 @@ export const getListingById = async (req, res) => {
       await ImportExportListing.updateOne({ _id: listing._id }, { $inc: { views: 1 } });
     }
 
-    res.json({ listing });
+    // « Bon à savoir » de l'acheteur : ce que le prix comprend, l'usure, la
+    // livraison, les papiers, et la règle d'annulation commune.
+    res.json({ listing, bonASavoir: bonASavoirIE(listing), annulation: ANNULATION_IMPORT });
   } catch (err) {
     logger.error("getListingById:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -755,6 +778,11 @@ export const createListing = async (req, res) => {
         warnings: controle.warnings,
       });
     }
+    // Fiche complète (décisions de l'exploitant, 13/12/2026) : exigée seulement
+    // du formulaire actuel (`ficheIE: 2`) — l'application iOS 1.1 et les
+    // anciens appels publient comme avant.
+    const refusFiche = refusFicheIE(req.body);
+    if (refusFiche) return res.status(400).json(refusFiche);
 
     const imagesError = validateListingImages([...(photos || []), mainPhoto].filter(Boolean));
     if (imagesError) return res.status(400).json({ message: imagesError });
@@ -796,9 +824,9 @@ export const createListing = async (req, res) => {
       stockQty: Number(stockQty) || 1,
       photos: photosHebergees,
       mainPhoto: mainPhotoHeberge || (photosHebergees?.[0] || null),
-      vin: vin || null,
+      vin: nettoyerVin(vin),
       vehicleHistory: vehicleHistory || null,
-      estimatedShippingCost: estimatedShippingCost != null ? Number(estimatedShippingCost) : null,
+      estimatedShippingCost: coutOuNull(estimatedShippingCost),
       shippingCostCurrency: shippingCostCurrency || "USD",
       estimatedDelay: estimatedDelay || null,
       shippingType: shippingType || null,
@@ -812,13 +840,18 @@ export const createListing = async (req, res) => {
       incotermPricing: sanitizeIncotermPricing(incotermPricing, shippingType, incoterm),
       portDepart: nettoyerPort(portDepart),
       portsArrivee: nettoyerPorts(portsArrivee) || [],
-      status: "pending",
+      // Publication directe (exploitant, 13/12/2026) : plus de modération
+      // préalable. L'admin peut toujours retirer l'annonce ; approvedBy null =
+      // publiée d'office, sans décision humaine.
+      status: "approved",
+      approvedBy: null,
+      approvedAt: new Date(),
     });
 
     // Notifier admins (temps réel — voir notifyAdmins.js)
     notifyAdmins(
       "ie_listing",
-      "Nouvelle annonce import/export",
+      "Nouvelle annonce import/export publiée",
       `${req.user.firstName} ${req.user.lastName} — ${title} (${sourceCountry})`,
       "/admin?tab=import_export",
     ).catch((e) => logger.error("notifyAdmins createListing (non bloquant) :", e.message));
@@ -829,7 +862,7 @@ export const createListing = async (req, res) => {
     // photos. Le lui dire après coup, c'est le lui laisser découvrir par
     // l'absence d'acheteurs.
     res.status(201).json({
-      message: "Annonce soumise pour validation.",
+      message: "Annonce publiée.",
       listing,
       warnings: controle.warnings,
     });
@@ -889,6 +922,11 @@ export const updateListing = async (req, res) => {
       }
     }
 
+    // Fiche complète jugée sur les valeurs effectives (corps + annonce) —
+    // avant l'hébergement des photos, pour ne rien envoyer à ImageKit en vain.
+    const refusFiche = refusFicheIE(req.body, listing);
+    if (refusFiche) return res.status(400).json(refusFiche);
+
     const photosMaj = photos ? await uploadBase64Images(photos, FOLDERS.vehicles) : undefined;
     const [mainPhotoMaj] = mainPhoto ? await uploadBase64Images([mainPhoto], FOLDERS.vehicles) : [undefined];
 
@@ -933,9 +971,9 @@ export const updateListing = async (req, res) => {
       stockQty: stockQty ? Number(stockQty) : listing.stockQty,
       photos: photosMaj || listing.photos,
       mainPhoto: mainPhotoMaj || listing.mainPhoto,
-      vin: vin !== undefined ? vin : listing.vin,
+      vin: vin !== undefined ? nettoyerVin(vin) : listing.vin,
       vehicleHistory: vehicleHistory !== undefined ? vehicleHistory : listing.vehicleHistory,
-      estimatedShippingCost: estimatedShippingCost != null ? Number(estimatedShippingCost) : listing.estimatedShippingCost,
+      estimatedShippingCost: estimatedShippingCost !== undefined ? coutOuNull(estimatedShippingCost) : listing.estimatedShippingCost,
       shippingCostCurrency: shippingCostCurrency || listing.shippingCostCurrency,
       estimatedDelay: estimatedDelay !== undefined ? estimatedDelay : listing.estimatedDelay,
       shippingType: shippingType !== undefined ? shippingType : listing.shippingType,
@@ -952,10 +990,13 @@ export const updateListing = async (req, res) => {
       portDepart: portDepart !== undefined ? nettoyerPort(portDepart) : listing.portDepart,
       portsArrivee: nettoyerPorts(portsArrivee) ?? listing.portsArrivee,
       business: business !== undefined ? (business?._id || null) : listing.business,
-      // Une édition partenaire repasse l'annonce en modération (pas de
-      // scoring automatique côté IE, contrairement aux véhicules) ; une
-      // édition admin ne touche pas au statut qu'il a lui-même déjà décidé.
-      status: isAdmin ? listing.status : "pending",
+      // Publication directe (exploitant, 13/12/2026) : une annonce publiée le
+      // reste quand son exportateur la modifie. Exceptions voulues : une
+      // annonce REFUSÉE par l'admin repasse en revue (la modifier ne doit pas
+      // suffire à contourner le refus) ; une annonce encore en attente ou
+      // archivée garde son statut (les annonces en attente restent à l'admin).
+      // Une édition admin ne touche jamais au statut.
+      status: isAdmin ? listing.status : statutApresEdition(listing.status),
       updatedAt: new Date(),
     });
     await listing.save();

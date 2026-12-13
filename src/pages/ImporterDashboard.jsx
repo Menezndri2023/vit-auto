@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import styles from "./ImporterDashboard.module.css";
 import { CAR_MAKES, BODY_TYPES, COUNTRIES_ALL, CURRENCIES, getCountryFlag } from "../data/autocomplete";
 import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncotermCompatible, lieuNommeIncoterm } from "../constants/incoterms";
+import { controlerFicheIE, VERSION_FICHE_IE } from "../utils/ficheImportExport";
 
 const toBase64 = (file) =>
   new Promise((res, rej) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => res(r.result); r.onerror = rej; });
@@ -144,6 +145,14 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
       setErr("Indiquez au moins un pays de destination (livraison disponible vers).");
       return;
     }
+    // Un document tapé sans appuyer sur « + » compte quand même : sinon la
+    // fiche le réclamerait alors qu'il est sous les yeux du partenaire.
+    const docEnCours = docText.trim();
+    const documents = docEnCours && !f.exportDocumentsAvailable.includes(docEnCours)
+      ? [...f.exportDocumentsAvailable, docEnCours] : f.exportDocumentsAvailable;
+    // Fiche complète (13/12/2026) : le premier manque, comme le serveur.
+    const manques = controlerFicheIE({ ...f, exportDocumentsAvailable: documents });
+    if (manques.length) { setErr(manques[0].message); return; }
     setSaving(true); setErr(null);
     try {
       const url = isEdit ? `/api/import-export/listings/${listing._id}` : "/api/import-export/listings";
@@ -153,13 +162,13 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
         // businessId="" veut dire "compte personnel" — updateListing distingue
         // null (retirer l'entreprise) de undefined (ne pas toucher au champ),
         // donc "" doit être envoyé comme null explicite, jamais tel quel.
-        body: JSON.stringify({ ...f, businessId: f.businessId || null, photos, mainPhoto: photos[0] || null }),
+        body: JSON.stringify({ ...f, exportDocumentsAvailable: documents, businessId: f.businessId || null, photos, mainPhoto: photos[0] || null, ficheIE: VERSION_FICHE_IE }),
       });
       if (!res.ok) { const d = await res.json(); throw new Error(d.message); }
       onSaved();
     } catch (e) { setErr(e.message); }
     finally { setSaving(false); }
-  }, [f, photos, token, onSaved, isEdit, listing]);
+  }, [f, photos, token, onSaved, isEdit, listing, docText]);
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -203,7 +212,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
                 {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
               </select>
             </label>
-            <label><span>Kilométrage</span><input type="number" min="0" value={f.mileage} onChange={(e) => set("mileage", e.target.value)} /></label>
+            <label><span>Kilométrage{f.condition === "neuf" ? "" : " *"}</span><input id="ie-mileage" type="number" min="0" value={f.mileage} onChange={(e) => set("mileage", e.target.value)} /></label>
           </div>
           <div className={styles.fGrid3}>
             <label><span>Carburant</span>
@@ -231,7 +240,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
             <label><span>Couleur</span><input value={f.color} onChange={(e) => set("color", e.target.value)} placeholder="Blanc perle" /></label>
           </div>
           <div className={styles.fGrid2}>
-            <label><span>VIN (numéro de châssis)</span><input value={f.vin} onChange={(e) => set("vin", e.target.value)} placeholder="JT..." /></label>
+            <label><span>VIN (numéro de châssis) *</span><input id="ie-vin" value={f.vin} onChange={(e) => set("vin", e.target.value)} placeholder="JT..." /></label>
             <label><span>Lien vidéo</span><input value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} placeholder="https://youtube.com/..." /></label>
           </div>
           <label className={styles.formFull}><span>Historique véhicule</span><textarea rows={2} value={f.vehicleHistory} onChange={(e) => set("vehicleHistory", e.target.value)} placeholder="Accidents, entretien, nombre de propriétaires..." /></label>
@@ -244,11 +253,11 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
                 {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
               </select>
             </label>
-            <label><span>Délai estimé</span><input value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
+            <label><span>Délai estimé *</span><input id="ie-delai" value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
           </div>
-          <label><span>Type de transport</span>
-            <select value={f.shippingType} onChange={(e) => set("shippingType", e.target.value)}>
-              <option value="">— Non précisé —</option>
+          <label><span>Type de transport *</span>
+            <select id="ie-transport" value={f.shippingType} onChange={(e) => set("shippingType", e.target.value)}>
+              <option value="">— Choisir —</option>
               <option value="maritime">Maritime</option>
               <option value="terrestre">Terrestre</option>
               <option value="aerien">Aérien</option>
@@ -257,9 +266,9 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           </label>
 
           {/* Incoterm (règle de vente export) */}
-          <label><span>Incoterm (règle de vente export)</span>
-            <select value={f.incoterm} onChange={(e) => set("incoterm", e.target.value)}>
-              <option value="">— Non précisé —</option>
+          <label><span>Incoterm (règle de vente export) *</span>
+            <select id="ie-incoterm" value={f.incoterm} onChange={(e) => set("incoterm", e.target.value)}>
+              <option value="">— Choisir —</option>
               <optgroup label={INCOTERM_GROUP_LABELS.multimodal}>
                 {INCOTERMS.filter((i) => i.group === "multimodal").map((i) => (
                   <option key={i.code} value={i.code}>{i.label}</option>
@@ -274,7 +283,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
               </optgroup>
             </select>
           </label>
-          <ChampsPorts f={f} set={set} />
+          <ChampsPorts f={f} set={set} requis />
           {f.incoterm && getIncoterm(f.incoterm) && (
             <div className={styles.fieldset} style={{ background: "#f8fafc" }}>
               <p style={{ margin: "0 0 8px", fontSize: ".82rem", color: "#475569" }}>{getIncoterm(f.incoterm).summary}</p>
@@ -369,9 +378,9 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
 
           {/* Documents export disponibles */}
           <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Documents d'export disponibles</label>
+            <label className={styles.fsLegend}>Documents d'export disponibles *</label>
             <div className={styles.addRow}>
-              <input value={docText} onChange={(e) => setDocText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDoc())} placeholder="Facture, connaissement, certificat d'origine…" />
+              <input id="ie-documents" value={docText} onChange={(e) => setDocText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDoc())} placeholder="Facture, connaissement, certificat d'origine…" />
               <button type="button" className={styles.btnAdd} onClick={addDoc}>+</button>
             </div>
             <div className={styles.tagList}>
@@ -427,7 +436,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
         <div className={styles.formModalFooter}>
           <button className={styles.btnGhost} onClick={onClose}>Annuler</button>
           <button className={styles.btnPrimary} onClick={save} disabled={saving}>
-            {saving ? "Envoi..." : isEdit ? "Enregistrer les modifications" : "Soumettre l'annonce →"}
+            {saving ? "Envoi..." : isEdit ? "Enregistrer les modifications" : "Publier l'annonce →"}
           </button>
         </div>
       </div>
@@ -460,15 +469,15 @@ const TX_STATUS_CFG = {
 // DÉPART ; CFR, CIF, DAP… le port d'ARRIVÉE, jusqu'où le vendeur paie le fret :
 // celui-ci devient alors la précision la plus utile à l'acheteur. Plusieurs
 // ports d'arrivée possibles, une annonce visant souvent plusieurs pays.
-export function ChampsPorts({ f, set }) {
+export function ChampsPorts({ f, set, requis = false }) {
   const arrivee = lieuNommeIncoterm(f.incoterm) === "arrivee";
   return (
     <div className={styles.fGrid2}>
-      <label><span>Port de départ{arrivee ? " (facultatif)" : ""}</span>
-        <input value={f.portDepart} onChange={(e) => set("portDepart", e.target.value)} placeholder="Shanghai, Tianjin…" maxLength={80} />
+      <label><span>Port de départ{arrivee ? " (facultatif)" : requis && f.incoterm ? " *" : ""}</span>
+        <input id="ie-port-depart" value={f.portDepart} onChange={(e) => set("portDepart", e.target.value)} placeholder="Shanghai, Tianjin…" maxLength={80} />
       </label>
-      <label><span>{arrivee ? `Ports d'arrivée desservis (${f.incoterm} : fret payé jusqu'à ce port)` : "Ports d'arrivée desservis (facultatif)"}</span>
-        <input value={f.portsArrivee} onChange={(e) => set("portsArrivee", e.target.value)} placeholder="Casablanca, Abidjan, Dakar" />
+      <label><span>{arrivee ? `Ports d'arrivée desservis${requis ? " *" : ""} (${f.incoterm} : fret payé jusqu'à ce port)` : "Ports d'arrivée desservis (facultatif)"}</span>
+        <input id="ie-ports-arrivee" value={f.portsArrivee} onChange={(e) => set("portsArrivee", e.target.value)} placeholder="Casablanca, Abidjan, Dakar" />
       </label>
     </div>
   );
@@ -1004,7 +1013,7 @@ export default function ImporterDashboard() {
           onClose={() => { setShowForm(false); setEditingListing(null); }}
           onSaved={() => {
             setShowForm(false);
-            showMsg(editingListing ? "Annonce mise à jour !" : "Annonce soumise pour validation !");
+            showMsg(editingListing ? "Annonce mise à jour !" : "Annonce publiée !");
             setEditingListing(null);
             load();
           }}
