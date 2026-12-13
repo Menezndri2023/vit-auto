@@ -275,6 +275,9 @@ async function semer(uri) {
     const PDF = "data:application/pdf;base64," + Buffer.from("%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 144]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n").toString("base64");
     await fiche({ owner: pc._id, status: "pending", firstName: "Isaac", lastName: "Dossier", title: "Chauffeur privé — Casablanca",
       zone: "Casablanca", ville: "Casablanca", country: "MA", currency: "MAD", cv: PDF,
+      // Photo réelle : celle des fixtures (cdn.example.test) ne se résout pas
+      // et le balayage du hook la signale comme requête en échec.
+      profilePhoto: PHOTOS[1], images: [PHOTOS[1]],
       licenseDocument: { frontImage: PNG, backImage: PNG } });
   }
 
