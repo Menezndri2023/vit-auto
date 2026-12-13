@@ -90,7 +90,8 @@ describe("Annonce import-export — publication", () => {
 
   it("sans drapeau (iOS 1.1, anciens appels) : la fiche n'est pas exigée", async () => {
     const user = await exportateur();
-    const { ficheIE, vin, estimatedDelay, exportDocumentsAvailable, ...ancien } = ficheComplete();
+    const ancien = ficheComplete();
+    for (const k of ["ficheIE", "vin", "estimatedDelay", "exportDocumentsAvailable"]) delete ancien[k];
     const { req, res } = mockReqRes({ user, body: ancien });
     await createListingCtrl(req, res);
     expect(res.statusCode).toBe(201);

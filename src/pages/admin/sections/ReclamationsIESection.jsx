@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fmtDate } from "../shared.jsx";
 import LitigesTransaction from "../../../components/LitigesConditions/LitigesTransaction";
+import { texteEcheance } from "../../../utils/echeanceLitige";
 import { Scale } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -60,7 +61,7 @@ export function ReclamationsIESection({ headers }) {
                     <td style={{ padding: "8px" }}>{MOTIFS[l.motif] || l.motif}</td>
                     <td style={{ padding: "8px" }}>{ETATS[l.etat] || l.etat}</td>
                     <td style={{ padding: "8px" }}>{fmtDate(l.ouvertLe)}</td>
-                    <td style={{ padding: "8px" }}>{l.echeanceReponse ? fmtDate(l.echeanceReponse) : "non définie"}</td>
+                    <td style={{ padding: "8px", color: l.etat !== "closed" && l.echeanceReponse && new Date(l.echeanceReponse) <= new Date() ? "#b91c1c" : undefined }}>{texteEcheance(l).replace(/^avant le /, "")}</td>
                     <td style={{ padding: "8px" }}>
                       {ie
                         ? <Link to={`/import-export/transaction/${l.transaction?.id}`}>Instruire →</Link>

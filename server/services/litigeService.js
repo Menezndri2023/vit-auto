@@ -7,6 +7,8 @@ import { validateDocumentDataUri } from "../utils/imageValidation.js";
 import { uploadDocument, signedDocumentUrl, FOLDERS } from "../config/imagekit.js";
 import { partieDe, etatConditions } from "./conditionsLiberationService.js";
 import { cible, partieSur, adminPeutInstruire } from "./litigeCibles.js";
+import { dispatch } from "../queue/index.js";
+import { nonBloquant } from "../utils/nonBloquant.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // LITIGES (conception validée le 2026-10-31, étendue le 2026-11-01)
@@ -68,6 +70,61 @@ async function notifierParties(type, objet, { sauf = null, titre, message }) {
   }
 }
 
+// ── Délai de réponse et relance (exploitant, 2026-12-13) ────────────────────
+// Réservations et logistique : 72 h pour la partie mise en cause.
+export const DELAI_REPONSE_LITIGE_H = 72;
+// La partie qui doit répondre : l'autre que celle qui a ouvert ; le partenaire
+// quand c'est l'équipe qui ouvre.
+const MISE_EN_CAUSE = { acheteur: "vendeur", vendeur: "acheteur", admin: "vendeur" };
+export const partieMiseEnCause = (litige) => MISE_EN_CAUSE[litige.partieOuvrante] || "vendeur";
+/** La partie a-t-elle écrit ou déposé une pièce depuis l'ouverture ? */
+export const aRepondu = (litige, partie) => {
+  const depuis = new Date(litige.ouvertLe || 0).getTime();
+  const apres = (x) => x.partie === partie && new Date(x.le || 0).getTime() >= depuis;
+  return (litige.messages || []).some(apres) || (litige.pieces || []).some(apres);
+};
+
+// WhatsApp au partenaire (modèle approuvé nouvelle_demande_partenaire),
+// silencieux sans numéro ou sans identifiants Meta ; jamais bloquant.
+function whatsappPartenaire(partnerId, detail, reference) {
+  if (!partnerId) return;
+  dispatch.nouvelleDemandePartenaire(partnerId, { demande: "une réclamation à traiter", detail, reference })
+    .catch(nonBloquant("litigeService"));
+}
+
+/**
+ * Relance UNIQUE d'une réclamation dont l'échéance est passée sans réponse de
+ * la partie mise en cause : application + e-mail (+ WhatsApp si c'est le
+ * partenaire) et alerte à l'équipe. Ne touche ni l'état du litige, ni la
+ * transaction, ni l'argent. Rend true si la relance est partie.
+ */
+export async function relancerLitige(litigeId, maintenant = new Date()) {
+  const l = await Litige.findById(litigeId);
+  if (!l || !l.ouvert || l.relanceEnvoyeeLe || !l.echeanceReponse || l.echeanceReponse > maintenant) return false;
+  const partie = partieMiseEnCause(l);
+  if (aRepondu(l, partie)) return false;
+  const qui = partie === "vendeur" ? "le partenaire" : "le client";
+  // Réservation atomique : une seule relance, même à deux instances.
+  const maj = await Litige.findOneAndUpdate({ _id: l._id, ouvert: true, relanceEnvoyeeLe: null },
+    { $set: { relanceEnvoyeeLe: maintenant }, $push: { actions: { qui: null, quoi: "relance", note: `Délai de réponse dépassé : relance envoyée à ${qui}, équipe alertée.`, le: maintenant } } },
+    { new: true });
+  if (!maj) return false;
+
+  const type = l.transaction.type;
+  const c = cible(type);
+  const objet = await c.charger(l.transaction.id);
+  if (objet) {
+    const parties = await c.parties(objet);
+    const liens = c.lien(objet);
+    await notifier(parties[partie], "Réclamation : votre réponse est attendue",
+      `Le délai de réponse à la réclamation ${l.reference} est dépassé. Répondez dès que possible : l'équipe VIT AUTO instruit le dossier avec les deux parties.`, liens[partie]);
+    if (partie === "vendeur") whatsappPartenaire(parties.vendeur, `Réclamation ${l.reference} : délai de réponse dépassé`, c.reference(objet));
+  }
+  await notifyAdmins("ie_dispute", "⏰ Réclamation sans réponse",
+    `${l.reference} — ${c.libelle} : délai dépassé sans réponse de ${qui}. Relance envoyée ; la décision revient à l'équipe.`, "/admin?tab=litiges").catch(() => {});
+  return true;
+}
+
 async function creer(type, objet, user, partie, { motif, description, ouvertLe, extra = {} }) {
   const maintenant = ouvertLe || new Date();
   const annee = maintenant.getFullYear();
@@ -121,6 +178,9 @@ export async function ouvrirLitige(tx, user, { motif, description } = {}) {
   } else {
     await notifierParties("ie", tx, { sauf: partie, titre: "Réclamation ouverte", message: `Une réclamation (${litige.reference}) a été ouverte sur la transaction. L'équipe VIT AUTO l'instruit avec les deux parties.${mentionFonds}` });
   }
+  // Toute transaction notifiée sur trois canaux (2026-12-06) : WhatsApp à
+  // l'exportateur quand la réclamation ne vient pas de lui.
+  if (partie !== "vendeur") whatsappPartenaire(tx.partner, `Réclamation ${litige.reference} ouverte sur votre transaction`, cible("ie").reference(tx));
   await notifyAdmins("ie_dispute", "⚖️ Réclamation ouverte", `${litige.reference} — transaction ${cible("ie").reference(tx)} (${motif}).`, "/admin?tab=litiges").catch(() => {});
   return litige;
 }
@@ -131,18 +191,34 @@ export async function ouvrirLitige(tx, user, { motif, description } = {}) {
  * a déjà vérifié l'étape. Les notifications restent celles de cet écran. Si une
  * réclamation est déjà ouverte, elle est rendue telle quelle (jamais de doublon).
  */
-export async function ouvrirLitigeCible(type, objet, user, { motif = "autre", description, ouvertLe } = {}) {
+export async function ouvrirLitigeCible(type, objet, user, { motif = "autre", description, ouvertLe, historique = false, prevenirDansApp = true } = {}) {
   if (type === "ie") throw new LitigeError(400, "Utilisez ouvrirLitige pour l'Import/Export.");
   const partie = await partieSur(type, objet, user);
   if (!partie) throw new LitigeError(403, "Accès refusé.");
   const existant = await litigeOuvertPour(objet._id, type);
   if (existant) return existant;
   const desc = String(description || "").trim() || "Problème signalé sans détail.";
+  // 72 h pour répondre (2026-12-13) ; aucune échéance rétroactive pour les
+  // dossiers repris de l'historique.
+  const echeanceReponse = historique ? null : new Date(Date.now() + DELAI_REPONSE_LITIGE_H * 3600 * 1000);
   try {
-    return await creer(type, objet, user, partie, {
+    const litige = await creer(type, objet, user, partie, {
       motif: MOTIFS_LITIGE.includes(motif) ? motif : "autre", description: desc, ouvertLe,
-      extra: { contexte: { statutCommercial: cible(type).statut(objet), reglementDirect: null, fondsLiberes: false } },
+      extra: { echeanceReponse, contexte: { statutCommercial: cible(type).statut(objet), reglementDirect: null, fondsLiberes: false } },
     });
+    if (!historique) {
+      const c = cible(type);
+      const misEnCause = partieMiseEnCause(litige);
+      const parties = await c.parties(objet);
+      // L'écran de la réservation prévient déjà le partenaire dans
+      // l'application et par e-mail (prevenirDansApp: false) ; la logistique non.
+      if (prevenirDansApp) {
+        await notifier(parties[misEnCause], "Réclamation ouverte : répondez sous 72 h",
+          `Une réclamation (${litige.reference}) a été ouverte sur ${c.libelle.toLowerCase()} ${c.reference(objet)}. Répondez sous ${DELAI_REPONSE_LITIGE_H} h ; l'équipe VIT AUTO l'instruit avec les deux parties.`, c.lien(objet)[misEnCause]);
+      }
+      if (misEnCause === "vendeur") whatsappPartenaire(parties.vendeur, `Réclamation ${litige.reference} : réponse attendue sous ${DELAI_REPONSE_LITIGE_H} h`, c.reference(objet));
+    }
+    return litige;
   } catch (err) {
     // Deux ouvertures simultanées : l'index unique a tranché, on rend celle qui existe.
     if (err instanceof LitigeError && err.code === "LITIGE_DEJA_OUVERT") return litigeOuvertPour(objet._id, type);
@@ -281,7 +357,7 @@ export async function reprendreLitigesExistants() {
   for (const b of await Booking.find({ $or: [{ status: "disputed" }, { status: "waiting_client_validation", "clientValidation.disputedAt": { $ne: null } }] }).populate("vehicle", "owner").populate("driver", "owner").populate("activity", "owner").populate("part", "owner")) {
     if (!b.client) continue;
     const l = await ouvrirLitigeCible("reservation", b, { _id: b.client, role: "client" }, {
-      description: b.clientValidation?.disputeReason, ouvertLe: b.clientValidation?.disputedAt || b.updatedAt || new Date(),
+      description: b.clientValidation?.disputeReason, ouvertLe: b.clientValidation?.disputedAt || b.updatedAt || new Date(), historique: true,
     });
     const reponse = b.partnerDisputeResponse?.message;
     const vendeur = (await cible("reservation").parties(b)).vendeur;
@@ -292,7 +368,7 @@ export async function reprendreLitigesExistants() {
   }
   for (const d of await DemandeLogistique.find({ statut: "litige" })) {
     const l = await ouvrirLitigeCible("logistique", d, { _id: d.client, role: "client" }, {
-      description: d.litige?.motif, ouvertLe: d.jalons?.litigeOuvertLe || d.updatedAt || new Date(),
+      description: d.litige?.motif, ouvertLe: d.jalons?.litigeOuvertLe || d.updatedAt || new Date(), historique: true,
     });
     if (l) logistique += 1;
   }

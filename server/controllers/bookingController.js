@@ -2725,9 +2725,9 @@ export const validateTransaction = async (req, res) => {
       // Notifier partenaire et admin
       await notify(
         ownerId,
-        "system",
+        "ie_dispute",
         "⚠️ Réservation contestée",
-        `Le client a signalé un problème sur la commande ${booking.reference} : ${disputeReason || "Aucun détail fourni."}`,
+        `Le client a signalé un problème sur la commande ${booking.reference} : ${disputeReason || "Aucun détail fourni."} Répondez sous 72 h depuis votre espace partenaire.`,
         "/vendor/dashboard"
       );
       await notifyAdmins(
@@ -2744,7 +2744,7 @@ export const validateTransaction = async (req, res) => {
     // l'équipe dans le modèle commun ; l'étape « contestée » reste celle de la
     // réservation. Un échec ici n'annule pas la contestation enregistrée.
     if (action === "dispute") {
-      await ouvrirLitigeCible("reservation", booking, req.user, { description: booking.clientValidation.disputeReason, ouvertLe: booking.clientValidation.disputedAt })
+      await ouvrirLitigeCible("reservation", booking, req.user, { description: booking.clientValidation.disputeReason, ouvertLe: booking.clientValidation.disputedAt, prevenirDansApp: false })
         .catch((e) => logger.error("ouvrirLitigeCible (validateTransaction):", e.message));
     }
 

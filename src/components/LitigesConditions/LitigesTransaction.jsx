@@ -2,6 +2,7 @@ import Ico from "../Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import styles from "./LitigesConditions.module.css";
+import { texteEcheance } from "../../utils/echeanceLitige";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Réclamations (litiges) d'une transaction (2026-10-31, étendu le 2026-11-01)
@@ -59,7 +60,7 @@ function Litige({ litige, role, appeler }) {
         <strong>{litige.reference}</strong> — {LIBELLE_MOTIF[litige.motif] || litige.motif}{" "}
         <span className={`${styles.statut} ${litige.etat === "closed" ? styles.statutClos : ""}`}>{ETATS[litige.etat] || litige.etat}</span>
       </p>
-      <p className={styles.muted}>Ouverte le {fmtDate(litige.ouvertLe)} par : {PARTIE[litige.partieOuvrante]} · Réponse attendue : {litige.echeanceReponse ? `avant le ${fmtDate(litige.echeanceReponse)}` : "échéance non définie"}</p>
+      <p className={styles.muted}>Ouverte le {fmtDate(litige.ouvertLe)} par : {PARTIE[litige.partieOuvrante]} · Réponse attendue : <span data-testid="echeance-litige">{texteEcheance(litige)}</span></p>
       <p>{litige.description}</p>
       {litige.contexte?.fondsLiberes && (
         <p className={styles.note}>Le règlement a déjà été effectué entre les parties : VIT AUTO ne détient pas ces fonds et ne peut pas les récupérer.</p>

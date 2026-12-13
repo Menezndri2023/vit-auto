@@ -77,9 +77,14 @@ const litigeSchema = new mongoose.Schema({
   // d'index partiel portable (un `$in` n'y est pas accepté partout).
   ouvert: { type: Boolean, default: true },
 
-  // Repris des conditions acceptées (delaiReponseLitigeJours) ; sinon null =
-  // « non définie ». Jamais de délai imposé par défaut.
+  // Import/Export : repris des conditions acceptées (delaiReponseLitigeJours),
+  // sinon null = « non définie ». Réservations et logistique : 72 h après
+  // l'ouverture (exploitant, 2026-12-13) ; null pour les dossiers repris de
+  // l'historique.
   echeanceReponse: { type: Date, default: null },
+  // Échéance passée sans réponse de la partie mise en cause : UNE relance
+  // (services/litigeRelances.js), jamais de décision automatique.
+  relanceEnvoyeeLe: { type: Date, default: null },
   conditions:      { id: { type: mongoose.Schema.Types.ObjectId, ref: "ConditionsLiberation", default: null }, version: { type: Number, default: null } },
 
   // Instantané à l'ouverture, pour mémoire : rien de ceci n'est modifié par le litige.

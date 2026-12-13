@@ -396,7 +396,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
           <span>Absence enregistrée. Contactez le partenaire pour reprogrammer.</span>
         </div>
       ) : null}
-      {booking.status === "waiting_client_validation" && onValidate && (
+      {booking.status === "waiting_client_validation" && !booking.clientValidation?.disputedAt && onValidate && (
         <div className={styles.validationAlert}>
           <div className={styles.validationAlertHeader}>
             <span><Ico e="✋" /></span>
@@ -434,7 +434,9 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
           </div>
         </div>
       )}
-      {booking.status === "disputed" && (
+      {/* Contestée : l'étape reste « à valider » côté serveur (2026-11-01) ; le
+          client voit sa réclamation, pas un second bouton de validation. */}
+      {(booking.status === "disputed" || (booking.status === "waiting_client_validation" && booking.clientValidation?.disputedAt)) && (
         <>
           <div className={styles.disputedAlert}>
             <span><Ico e="⚠" /></span>

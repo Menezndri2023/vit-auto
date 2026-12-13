@@ -205,6 +205,8 @@ export const TYPES_TRANSACTION = new Set([
   "new_booking", "booking_admin_approved", "sales_lead",
   "ie_reservation", "ie_offer", "ie_direct_purchase_approved", "ie_transitaire_assigned",
   "logistique", "employment_request", "pms_devis_accepte",
+  // Réclamations (2026-12-13) : ouverture, messages, relance à l'échéance.
+  "ie_dispute",
 ]);
 notificationSchema.post("save", function (doc) {
   if (doc.skipEmail) return;

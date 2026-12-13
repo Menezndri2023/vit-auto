@@ -237,6 +237,26 @@ async function semer(uri) {
       grossAmount: 150000, commissionRate: 2, commissionAmount: 3000, currency: "MAD", type: "platform_fee",
       status: "confirmed", confirmedAt: moisDernier, notes: "Vente simulée (pôle Finance)",
     });
+
+    // Pôle Litiges (2026-12-13) : une location à contester depuis l'écran du
+    // client (échéance de 72 h), et une réclamation ouverte il y a 4 jours,
+    // restée sans réponse — relancée ici par le vrai code de relance.
+    const enAttente = (extra = {}) => Booking.create({
+      type: "location", status: "waiting_client_validation", client: cf._id, clientInfo: infos, vehicle: vf._id, devise: "MAD",
+      montantTotal: 800, commissionAmount: 64, commissionRate: 0.08, partnerPayout: 736, adminValidation: { status: "approved" },
+      location: { startDate: new Date(Date.now() - 5 * 864e5), endDate: new Date(Date.now() - 3 * 864e5), days: 2 }, ...extra,
+    });
+    await enAttente();
+    const { default: Litige } = await import("../models/Litige.js");
+    const { relancerLitigesEchus } = await import("../services/litigeRelances.js");
+    const ilYA4j = new Date(Date.now() - 4 * 864e5);
+    const ancienne = await enAttente({ clientValidation: { validatedAt: null, disputedAt: ilYA4j, disputeReason: "Rétroviseur cassé constaté à la prise du véhicule." } });
+    await Litige.create({
+      reference: "VA-LIT-2026-000901", transaction: { type: "reservation", id: ancienne._id }, ouvertPar: cf._id, partieOuvrante: "acheteur",
+      motif: "endommage", description: "Rétroviseur cassé constaté à la prise du véhicule.", ouvertLe: ilYA4j,
+      echeanceReponse: new Date(ilYA4j.getTime() + 72 * 3600 * 1000),
+    });
+    await relancerLitigesEchus();
   }
 
   for (let i = 0; i < 4; i++) {

@@ -428,6 +428,9 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
     : order.status === "client_absent"                         ? "client_absent"
     : order.status === "client_arrived"                        ? "transaction"
     : order.status === "transaction_not_concluded"              ? "transaction_failed"
+    // Contestée par le client : l'étape reste « à valider » côté serveur
+    // (2026-11-01) mais le partenaire doit voir la réclamation et y répondre.
+    : order.status === "waiting_client_validation" && order.clientValidation?.disputedAt ? "disputed"
     : order.status === "waiting_client_validation"             ? "waiting"
     : subType === "piece" && ["preparing", "in_progress"].includes(order.status) ? "piece_progress"
     : order.status === "completed"                             ? "done"

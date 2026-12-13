@@ -31,6 +31,7 @@ import { startCommunicationHealthScheduler } from "./utils/communicationHealthCh
 import { startAccountHealthScheduler } from "./utils/accountHealthCheck.js";
 import { startInvoiceReminderScheduler } from "./services/finance/relancesFactures.js";
 import { startFacturationMensuelleScheduler } from "./services/finance/facturationMensuelle.js";
+import { startLitigeRelancesScheduler } from "./services/litigeRelances.js";
 import { startAvailabilityScheduler } from "./services/disponibiliteVehicules.js";
 import { startDemoScheduler } from "./services/demo/annoncesDemo.js";
 import { startControleScheduler } from "./services/controle/controleCommercial.js";
@@ -1745,6 +1746,7 @@ const startServer = async () => {
     startAccountHealthScheduler();
     startInvoiceReminderScheduler();
     startFacturationMensuelleScheduler();
+    startLitigeRelancesScheduler();
     startAvailabilityScheduler();
     startDemoScheduler();
     startControleScheduler();
