@@ -122,6 +122,9 @@ router.get("/admin/export",               authenticate, authorizeAdmin, requireA
 router.get("/admin/stats-full",           authenticate, authorizeAdmin, requireAdminScope("bookings"), b.getAdminBookingStats);
 router.get("/admin/financing",            authenticate, authorizeAdmin, requireAdminScope("finance"), b.getFinancingRequests);
 router.patch("/:id/financing-decision",   vid, authenticate, authorizeAdmin, requireAdminScope("finance"), b.setFinancingDecision);
+// Le vendeur statue sur la demande de financement (2026-12-13) — contrôle
+// propriétaire/admin dans le contrôleur.
+router.patch("/:id/financing-response",   vid, authenticate, b.setFinancingDecision);
 router.patch("/:id/admin-status",         vid, authenticate, authorizeAdmin, requireAdminScope("bookings"), b.updateBookingStatus);
 router.patch("/:id/admin-force-complete", vid, authenticate, authorizeAdmin, requireAdminScope("bookings"), b.adminForceComplete);
 router.patch("/:id/resolve-dispute",      vid, authenticate, authorizeAdmin, requireAdminScope("bookings"), b.resolveDispute);

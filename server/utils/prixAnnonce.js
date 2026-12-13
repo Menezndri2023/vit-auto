@@ -22,7 +22,9 @@ import Vehicle from "../models/Vehicle.js";
 // livraison sont des montants de l'annonce, dans la même devise.
 export const CHAMPS_PRIX = ["pricePerDay", "priceForSale", "caution", "pricePerMonth", "pricePerWeek",
   "prixKmSup", "franchise", "livraisonForfait", "livraisonPrixKm"];
-const CHAMPS_FINANCEMENT = ["apportInitial", "mensualite"];
+// Fiche leasing/crédit (2026-12-13) : frais de dossier, option d'achat et km
+// supplémentaire sont des montants de l'offre, dans la devise de l'annonce.
+const CHAMPS_FINANCEMENT = ["apportInitial", "mensualite", "fraisDossier", "optionAchat", "prixKmSup"];
 
 const majuscule = (d) => (d ? String(d).toUpperCase() : null);
 const vide = (v) => v === undefined || v === null || v === "";

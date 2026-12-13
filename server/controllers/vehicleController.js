@@ -38,6 +38,7 @@ import { getActiveRates, getActiveCountries } from "../services/currencyEngine.j
 import { annonceEnUSD, deviseDeLAnnonce, deviseDesPrix, normaliserSaisiePrix, conversionVersDevise, facteurEntre } from "../utils/prixAnnonce.js";
 import { normaliserFicheLocation, VERSION_FICHE_LOCATION, resumeConditionsLocation, POLITIQUES_CARBURANT } from "../utils/ficheLocation.js";
 import { normaliserFicheVente, VERSION_FICHE_VENTE, resumeFicheVente } from "../utils/ficheVente.js";
+import { normaliserOffreFinancement, VERSION_FICHE_LEASING, PRODUITS_FINANCEMENT } from "../utils/ficheLeasing.js";
 import { arrondirLocal, symboleDevise } from "../utils/montantLocal.js";
 import { uploadBase64Images } from "../config/imagekit.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
@@ -94,6 +95,25 @@ function validateVehicleImages(images) {
     }
   }
   return null;
+}
+
+// ── Fiche leasing / crédit complète (2026-12-13) — utils/ficheLeasing.js ────
+// Exigée du formulaire actuel (ficheLeasing: 2) pour chaque offre activée ;
+// seulement contrôlée pour l'ancien format. Les montants (déjà ramenés dans la
+// devise de l'annonce par normaliserSaisie) ne sont pas réécrits ici : seuls
+// l'organisme et le kilométrage, sans devise, sont recopiés nettoyés.
+function controlerOffresFinancement(body, cible) {
+  const exiger = Number(body.ficheLeasing) >= VERSION_FICHE_LEASING;
+  const erreurs = [];
+  for (const produit of PRODUITS_FINANCEMENT) {
+    const r = normaliserOffreFinancement(produit, body[produit], { exiger });
+    erreurs.push(...r.erreurs);
+    if (cible[produit] && typeof cible[produit] === "object") {
+      if ("organisme" in r.champs) cible[produit].organisme = r.champs.organisme;
+      if ("kmAnnuel" in r.champs) cible[produit].kmAnnuel = r.champs.kmAnnuel;
+    }
+  }
+  return erreurs.length ? { code: "FICHE_LEASING_INCOMPLETE", message: erreurs[0], erreurs } : null;
 }
 
 // ── Créer une annonce véhicule (partenaire) ───────────────────────────────────
@@ -262,6 +282,8 @@ export const createVehicle = async (req, res) => {
         return res.status(400).json({ code: "FICHE_VENTE_INCOMPLETE", message: erreurs[0], erreurs });
       }
       Object.assign(whitelisted, champs);
+      const refusFinancement = controlerOffresFinancement(req.body, whitelisted);
+      if (refusFinancement) return res.status(400).json(refusFinancement);
     }
 
     // Convertit les photos base64 en URLs ImageKit hébergées avant stockage
@@ -1055,6 +1077,8 @@ export const updateVehicle = async (req, res) => {
         return res.status(400).json({ code: "FICHE_VENTE_INCOMPLETE", message: erreurs[0], erreurs });
       }
       Object.assign(safeUpdate, champs);
+      const refusFinancement = controlerOffresFinancement(req.body, safeUpdate);
+      if (refusFinancement) return res.status(400).json(refusFinancement);
     }
 
     // Rattacher/détacher l'annonce à une entreprise (voir createVehicle) — juste

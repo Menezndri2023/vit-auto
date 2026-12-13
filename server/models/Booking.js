@@ -666,10 +666,24 @@ const bookingSchema = new mongoose.Schema({
     duree:         { type: Number, default: 36 },
     tauxInteret:   { type: Number, default: 8 },
     totalLeasing:  { type: Number, default: 0 },
+    // Fiche complète (2026-12-13) : conditions de l'offre figées à la demande
+    // (TOUJOURS celles de l'annonce, jamais celles envoyées par le client).
+    organisme:     { type: String, default: null },
+    fraisDossier:  { type: Number, default: null },
+    optionAchat:   { type: Number, default: null },
+    kmAnnuel:      { type: Number, default: null },
+    prixKmSup:     { type: Number, default: null },
+    // Situation DÉCLARÉE par le client — aucun document stocké chez VIT AUTO,
+    // l'organisme financeur demande les pièces.
+    situation: {
+      profession:      { type: String, default: null },
+      revenusMensuels: { type: Number, default: null },   // devise de la demande
+      anciennete:      { type: String, enum: ["moins_1_an", "1_3_ans", "plus_3_ans", null], default: null },
+    },
 
-    // ── Décision admin (revue manuelle — aucune banque partenaire intégrée
-    // pour l'instant, voir server/controllers/bookingController.js
-    // setFinancingDecision) ──────────────────────────────────────────────
+    // ── Décision sur le financement (2026-12-13 : le VENDEUR statue, avec son
+    // organisme ; l'admin garde la vue et peut intervenir — voir
+    // bookingController.setFinancingDecision) ─────────────────────────────
     decision:     { type: String, enum: ["en_etude", "accepte", "refuse"], default: "en_etude" },
     decisionNote: { type: String, default: null },
     decisionAt:   { type: Date,   default: null },

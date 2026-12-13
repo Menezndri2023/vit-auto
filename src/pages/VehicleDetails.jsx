@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { resumeOffreFinancement } from "../utils/ficheLeasing";
 import { CalendarDays, CircleDot, Cog, Fuel, Gauge, Palette, Snowflake, Sparkles, Tag, Users } from "lucide-react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -159,11 +160,23 @@ function LeasingCard({ leasing, fmt, t }) {
       {leasing.description && (
         <p className={styles.leasingDesc}>{leasing.description}</p>
       )}
+      <BonASavoirFinancement lignes={resumeOffreFinancement(leasing, "leasing", fmt)} testId="bon-a-savoir-leasing" />
       <div className={styles.leasingTotal}>
         <span>{t("vd.leasing.total")} {leasing.duree} {t("vd.leasing.months")}</span>
         <strong>{fmt(totalEstime)}</strong>
       </div>
     </div>
+  );
+}
+
+// « Bon à savoir » de l'offre (2026-12-13) : organisme, frais de dossier,
+// option d'achat, kilométrage, et la mention « sous réserve d'acceptation ».
+function BonASavoirFinancement({ lignes, testId }) {
+  if (!lignes.length) return null;
+  return (
+    <ul data-testid={testId} className={styles.leasingDesc} style={{ margin: "8px 0", paddingLeft: 18 }}>
+      {lignes.map((l) => <li key={l}>{l}</li>)}
+    </ul>
   );
 }
 
@@ -243,6 +256,7 @@ function CreditCard({ credit, fmt }) {
       {credit.description && (
         <p className={styles.leasingDesc}>{credit.description}</p>
       )}
+      <BonASavoirFinancement lignes={resumeOffreFinancement(credit, "credit", fmt)} testId="bon-a-savoir-credit" />
       <div className={styles.leasingTotal}>
         <span>Total sur {credit.duree} mois</span>
         <strong>{fmt(totalEstime)}</strong>

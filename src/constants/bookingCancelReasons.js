@@ -18,6 +18,9 @@ export const PARTNER_CANCEL_REASONS = [
   // Défaut de règlement du solde (lot 8, 2026-11-28) : cas distinct pour le
   // calcul du remboursement (services/payment/annulation.js).
   ["solde_non_regle",            "Le client n'a pas réglé le solde"],
+  // Leasing / crédit (2026-12-13) : le vendeur refuse la demande de
+  // financement après étude avec son organisme (setFinancingDecision).
+  ["financement_refuse",         "Financement refusé (leasing / crédit)"],
   ["partner_no_response",        "Le partenaire n'a pas répondu à temps"],
   ["autre",                      "Autre raison"],
 ];

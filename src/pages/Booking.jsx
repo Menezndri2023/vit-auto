@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { resumeOffreFinancement, ANCIENNETES } from "../utils/ficheLeasing";
 import { IdCard, ShieldCheck } from "lucide-react";
 import { useParams, useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
 import { useState, useEffect, useMemo, useCallback } from "react";
@@ -279,6 +280,10 @@ export default function Booking() {
   // Livraison refusée par le loueur ou adresse hors de sa zone (2026-12-12).
   const [geoErreur,      setGeoErreur]      = useState(null);
   const [leasingAccepted, setLeasingAccepted] = useState(false);
+  // Situation DÉCLARÉE du client (2026-12-13) — aucun document : l'organisme
+  // financeur demande les pièces. Revenus dans la devise de l'annonce.
+  const [situation, setSituation] = useState({ profession: "", revenusMensuels: "", anciennete: "" });
+  const situationComplete = situation.profession.trim().length >= 2 && Number(situation.revenusMensuels) > 0 && !!situation.anciennete;
 
   /* ── Documents liés à LA RÉSERVATION (restructuration 2026-09) ───────────
      Demandés en dernière étape, pour conclure la réservation — jamais avant.
@@ -777,6 +782,10 @@ export default function Booking() {
             duree:         financingTerms?.duree         || 36,
             tauxInteret:   financingTerms?.tauxInteret   || 8,
             totalLeasing:  (financingTerms?.apportInitial || 0) + (financingTerms?.mensualite || 0) * (financingTerms?.duree || 36),
+            // Le serveur relit les conditions sur l'annonce (2026-12-13) ;
+            // seule la situation déclarée du client vient d'ici.
+            demandeFinancement: 2,
+            situation: { profession: situation.profession.trim(), revenusMensuels: Number(situation.revenusMensuels), anciennete: situation.anciennete },
           },
           // Aucun moyen de paiement transmis : l'apport et les mensualités se
           // règlent directement auprès du partenaire ou de l'organisme de
@@ -865,7 +874,7 @@ export default function Booking() {
 
     setSubmitting(false);
     navigate("/booking/success", { state: { booking: bookingData, trial: isTrial, payment: { paymentMethod: payMethod, mobileNumber } } });
-  }, [submitting, form, pickupMethod, pickupAddress, pickupPosition, deliveryCity, deliveryPostalCode, deliveryInstructions, selectedOptions, payMethod, mobileNumber, cardNumber, cardHolder, days, deliveryFee, geoDistance, baseTotal, optionsTotal, totalToPay, kycOk, kycScore, kycBadge, bookingRef, isTrial, isLeasing, financingType, financingTerms, vehicle, token, user, addBooking, removeLocalBooking, navigate, location, agencyFull, toastError, showDocumentStep, idType, idFrontImage, idBackImage, licenseFrontImage, licenseBackImage, pointsToApply, kycStatus, deviseAnnonce, t]);
+  }, [submitting, form, pickupMethod, pickupAddress, pickupPosition, deliveryCity, deliveryPostalCode, deliveryInstructions, selectedOptions, payMethod, mobileNumber, cardNumber, cardHolder, days, deliveryFee, geoDistance, baseTotal, optionsTotal, totalToPay, kycOk, kycScore, kycBadge, bookingRef, isTrial, isLeasing, financingType, financingTerms, vehicle, token, user, addBooking, removeLocalBooking, navigate, location, agencyFull, toastError, showDocumentStep, idType, idFrontImage, idBackImage, licenseFrontImage, licenseBackImage, pointsToApply, kycStatus, deviseAnnonce, situation, t]);
 
   /* ════════════════════════════════════════════════════════════════
      RENDU
@@ -1019,6 +1028,34 @@ export default function Booking() {
                     <div className={styles.confirmRow}><span>{t("booking.financingConditionsLabel")}</span><strong>{financingTerms.description}</strong></div>
                   )}
                 </div>
+                {resumeOffreFinancement(financingTerms, financingType, fmt).length > 0 && (
+                  <ul data-testid="bon-a-savoir-financement" className={styles.optionsNote} style={{ margin: "12px 0 0", paddingLeft: 18 }}>
+                    {resumeOffreFinancement(financingTerms, financingType, fmt).map((l) => <li key={l}>{l}</li>)}
+                  </ul>
+                )}
+                <h3 className={styles.sectionTitle} style={{ marginTop: 18 }}>Votre situation</h3>
+                <p className={styles.optionsNote} style={{ marginBottom: 12 }}>
+                  Déclarative, pour que le vendeur étudie votre demande avec son organisme. Aucun document n'est demandé ici : l'organisme vous indiquera les pièces à fournir.
+                </p>
+                <div className={styles.row}>
+                  <label className={styles.label}>
+                    Profession *
+                    <input id="fin-profession" className={styles.input} value={situation.profession} maxLength={80} placeholder="Ex : enseignant, commerçant…"
+                      onChange={(e) => setSituation((p) => ({ ...p, profession: e.target.value }))} />
+                  </label>
+                  <label className={styles.label}>
+                    Revenus mensuels nets ({vehicle?.prixDevise || vehicle?.currency || ""}) *
+                    <input id="fin-revenus" className={styles.input} type="number" min="0" inputMode="decimal" value={situation.revenusMensuels}
+                      onChange={(e) => setSituation((p) => ({ ...p, revenusMensuels: e.target.value }))} />
+                  </label>
+                </div>
+                <label className={styles.label} style={{ marginTop: 10 }}>
+                  Ancienneté dans cet emploi *
+                  <select id="fin-anciennete" className={styles.input} value={situation.anciennete} onChange={(e) => setSituation((p) => ({ ...p, anciennete: e.target.value }))}>
+                    <option value="">— Choisir —</option>
+                    {ANCIENNETES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </label>
                 <label className={styles.optionCard} style={{ marginTop: 16, cursor: "pointer" }}>
                   <input type="checkbox" className={styles.optionCheckbox}
                     checked={leasingAccepted}
@@ -1204,7 +1241,7 @@ export default function Booking() {
                 onClick={() => setStep(sansOptions ? apresOptions : 2)}
                 disabled={
                   !form.firstName || !form.lastName || !form.email || !form.phone ||
-                  (isLeasing && !leasingAccepted) ||
+                  (isLeasing && (!leasingAccepted || !situationComplete)) ||
                   (!isTrial && !isLeasing && (!form.startDate || !form.endDate || days <= 0 || days < (vehicle?.dureeMinLocation || 1))) ||
                   (isTrial && (!form.preferredDate || !form.preferredTime || !!essaiConflict)) ||
                   (!isLeasing && pickupMethod === "livraison" && !pickupAddress.trim())

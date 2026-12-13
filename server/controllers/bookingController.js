@@ -38,6 +38,7 @@ import { modalitesPourReservation } from "../services/payment/modalites.js";
 import { proposerRemboursement } from "../services/payment/annulation.js";
 import { priceRentalOptions } from "../services/rentalOptions.js";
 import { isWeatherDependent } from "../constants/activityTypes.js";
+import { conditionsDeLAnnonce, normaliserSituation, VERSION_DEMANDE_FINANCEMENT } from "../utils/ficheLeasing.js";
 import { controleHoraireActivite } from "../utils/ficheActivite.js";
 import { convertAmount } from "../services/currencyEngine.js";
 import { termesEnDeviseLocale, deviseLocaleAnnonce } from "../utils/contratEnDeviseLocale.js";
@@ -622,6 +623,7 @@ export const createBooking = async (req, res) => {
 
     let montantBase = 0;
     let cautionAmount = 0;
+    let leasingFige = null;
     // Devise de la réservation (2026-12-03, lot 3b-2 — « zéro conversion ») :
     // celle des prix de l'annonce réservée. Tous les montants ci-dessous y
     // sont calculés et enregistrés, sans passer par le dollar. "USD" = annonce
@@ -779,7 +781,17 @@ export const createBooking = async (req, res) => {
         if (!financingTerms?.disponible) {
           return res.status(400).json({ message: financingType === "credit" ? "Le crédit classique n'est pas proposé pour ce véhicule." : "Le leasing (LOA) n'est pas proposé pour ce véhicule." });
         }
-        montantBase = leasingData?.apportInitial || 0;
+        // Conditions TOUJOURS relues sur l'annonce (2026-12-13) : elles étaient
+        // recopiées telles qu'envoyées par le client, qui pouvait donc fixer
+        // lui-même apport, mensualité, durée et taux — et l'assiette de la
+        // commission (montantBase = apport).
+        leasingFige = conditionsDeLAnnonce(vehicle, financingType);
+        const demande = normaliserSituation(leasingData?.situation, { exiger: Number(leasingData?.demandeFinancement) >= VERSION_DEMANDE_FINANCEMENT });
+        if (demande.erreurs.length) {
+          return res.status(400).json({ code: "SITUATION_A_DECLARER", message: demande.erreurs[0], erreurs: demande.erreurs });
+        }
+        leasingFige.situation = demande.situation;
+        montantBase = leasingFige.apportInitial;
       }
       if (type === "essai") {
         // Un véhicule en vente pouvait auparavant recevoir plusieurs demandes
@@ -1408,7 +1420,7 @@ export const createBooking = async (req, res) => {
         weatherAcknowledged: !!activite?.weatherAcknowledged,
         ageConfirme: !!activite?.ageConfirme,
       } : undefined,
-      leasing:  type === "leasing"  ? leasingData : undefined,
+      leasing:  type === "leasing"  ? leasingFige : undefined,
       // Modalités de paiement figées (lot 2, 2026-11-28) : présentées au client
       // avant confirmation, jamais recalculées.
       modalitesPaiement: await modalitesPourReservation({ type, annonce: vehicle || driver || activityObj || partObj, ownerId, montantTotal, piece: pieceData, devise: deviseResa }),
@@ -2341,7 +2353,7 @@ export const updateBookingStatus = async (req, res) => {
       return res.status(409).json({
         message: booking.leasing?.decision === "refuse"
           ? "Ce financement a été refusé — la commande ne peut plus progresser."
-          : "Cette demande de financement est encore en cours d'étude par notre équipe.",
+          : "Acceptez d'abord la demande de financement (bouton « Accepter le financement »), après étude avec votre organisme.",
       });
     }
 
@@ -4968,21 +4980,26 @@ export const getFinancingRequests = async (req, res) => {
 };
 
 // ── PATCH /api/bookings/:id/financing-decision (admin) ──────────────────────
-// Décision manuelle — aucune banque/société de leasing partenaire n'est
-// intégrée pour l'instant (voir Vehicle.leasing/Vehicle.credit pour les
-// conditions publiées) : c'est l'admin qui statue, en attendant une
-// intégration réelle avec un établissement financier.
+// Décision sur une demande de financement (exploitant, 2026-12-13) : c'est le
+// VENDEUR qui statue, après étude avec son organisme financeur ; l'admin
+// (périmètre « finance ») garde la vue et peut intervenir. Accepter confirme
+// la demande ; refuser l'annule (motif « financement_refuse ») — dans les deux
+// cas par updateBookingStatus, pour garder notifications et journal uniques.
 export const setFinancingDecision = async (req, res) => {
   try {
     const { decision, note } = req.body;
     if (!["en_etude", "accepte", "refuse"].includes(decision)) {
       return res.status(400).json({ message: "Décision invalide." });
     }
-    const booking = await Booking.findById(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json({ message: "Demande introuvable." });
+    const booking = await Booking.findById(req.params.id).populate("vehicle", "owner title");
     if (!booking) return res.status(404).json({ message: "Demande introuvable." });
     if (booking.type !== "leasing") {
       return res.status(400).json({ message: "Cette commande n'est pas une demande de financement." });
     }
+    const estVendeur = booking.vehicle?.owner && req.user?._id && booking.vehicle.owner.toString() === req.user._id.toString();
+    const estAdmin = agitEnAdmin(req, "finance");
+    if (!estVendeur && !estAdmin) return res.status(403).json({ message: "Accès refusé à cette demande." });
     // Une fois l'apport initial encaissé, la décision ne doit plus pouvoir être
     // rejouée (ex: "accepté" → "refusé" après paiement, sans aucune procédure
     // de remboursement associée) — même principe que setDecision (service/
@@ -4990,21 +5007,42 @@ export const setFinancingDecision = async (req, res) => {
     if (booking.isPaid) {
       return res.status(409).json({ message: "L'apport initial est déjà réglé — décision de financement non modifiable." });
     }
+    if (["cancelled", "completed"].includes(booking.status)) {
+      return res.status(409).json({ message: "Cette demande est close — décision non modifiable." });
+    }
 
     booking.leasing.decision     = decision;
-    booking.leasing.decisionNote = note || null;
+    booking.leasing.decisionNote = note ? String(note).trim().slice(0, 500) : null;
     booking.leasing.decisionAt   = new Date();
     booking.leasing.decisionBy   = req.user._id;
     await booking.save();
 
-    const labels = { accepte: "✅ Financement accepté", refuse: "❌ Financement refusé", en_etude: "🔍 Financement en étude" };
+    // Suite de la commande, par le chemin normal des statuts. Un admin
+    // « finance » qui intervient agit avec le périmètre déjà vérifié ici.
+    const suiteExtra = !estVendeur && estAdmin ? { adminScopeVerifie: true } : {};
+    let suite = null;
+    if (decision === "accepte" && booking.status === "pending") {
+      suite = await invokeController(updateBookingStatus, { params: { id: booking._id.toString() }, body: { status: "confirmed" }, user: req.user, source: req.source || null, extra: suiteExtra });
+    } else if (decision === "refuse") {
+      suite = await invokeController(updateBookingStatus, {
+        params: { id: booking._id.toString() },
+        body: { status: "cancelled", cancelReasonCode: "financement_refuse", cancelReason: booking.leasing.decisionNote || "Financement refusé par l'organisme." },
+        user: req.user, source: req.source || null, extra: suiteExtra,
+      });
+    }
+    if (suite && suite.statusCode >= 400) {
+      logger.warn("setFinancingDecision : suite de la commande refusée", { bookingId: booking._id.toString(), decision, message: suite.body?.message });
+    }
+
+    const labels = { accepte: "Financement accepté", refuse: "Financement refusé", en_etude: "Financement en étude" };
     if (booking.client) {
       await notify(booking.client, "system", labels[decision],
-        `Votre demande de financement ${booking.reference} : ${labels[decision].replace(/^[^\s]+\s/, "")}.${note ? ` Note : ${note}` : ""}`,
+        `Votre demande de financement ${booking.reference} : ${labels[decision].toLowerCase()}.${booking.leasing.decisionNote ? ` Note : ${booking.leasing.decisionNote}` : ""}`,
         "/dashboard");
     }
 
-    res.json({ success: true, booking });
+    const aJour = await Booking.findById(booking._id);
+    res.json({ success: true, booking: aJour });
   } catch (err) {
     logger.error("setFinancingDecision:", err);
     res.status(500).json({ message: "Erreur serveur." });

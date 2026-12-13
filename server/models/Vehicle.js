@@ -117,22 +117,32 @@ const vehicleSchema = new mongoose.Schema({
   // ── Leasing (LOA — location avec option d'achat, pour type "vente" uniquement) ──
   leasing: {
     disponible:    { type: Boolean, default: false },
-    apportInitial: { type: Number, default: 0 },     // USD
-    mensualite:    { type: Number, default: 0 },     // USD/mois
+    apportInitial: { type: Number, default: 0 },     // devise de l'annonce (prixDevise)
+    mensualite:    { type: Number, default: 0 },     // devise de l'annonce, par mois
     duree:         { type: Number, default: 36 },    // mois
     tauxInteret:   { type: Number, default: 8 },     // % annuel
     description:   { type: String, default: "" },
+    // Fiche complète (2026-12-13, utils/ficheLeasing.js) — montants dans la
+    // devise de l'annonce ; null = non renseigné (anciennes annonces).
+    organisme:     { type: String, trim: true, maxlength: 120, default: null },
+    fraisDossier:  { type: Number, min: 0, default: null },
+    optionAchat:   { type: Number, min: 0, default: null },   // fin de contrat LOA
+    kmAnnuel:      { type: Number, min: 0, default: null },
+    prixKmSup:     { type: Number, min: 0, default: null },
   },
 
   // ── Crédit classique (financement bancaire, propriété transférée dès
   // l'achat contrairement au leasing/LOA — pour type "vente" uniquement) ────
   credit: {
     disponible:    { type: Boolean, default: false },
-    apportInitial: { type: Number, default: 0 },     // USD
-    mensualite:    { type: Number, default: 0 },     // USD/mois
+    apportInitial: { type: Number, default: 0 },     // devise de l'annonce (prixDevise)
+    mensualite:    { type: Number, default: 0 },     // devise de l'annonce, par mois
     duree:         { type: Number, default: 36 },    // mois
     tauxInteret:   { type: Number, default: 8 },     // % annuel
     description:   { type: String, default: "" },
+    // Fiche complète (2026-12-13, utils/ficheLeasing.js).
+    organisme:     { type: String, trim: true, maxlength: 120, default: null },
+    fraisDossier:  { type: Number, min: 0, default: null },
   },
 
   // ── Conditions de location ────────────────────────────────

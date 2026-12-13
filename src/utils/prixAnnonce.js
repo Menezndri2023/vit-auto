@@ -16,7 +16,9 @@
 // livraison sont des montants de l'annonce, dans la même devise.
 export const CHAMPS_PRIX = ["pricePerDay", "priceForSale", "caution", "pricePerMonth", "pricePerWeek",
   "prixKmSup", "franchise", "livraisonForfait", "livraisonPrixKm"];
-const CHAMPS_FINANCEMENT = ["apportInitial", "mensualite"];
+// Fiche leasing/crédit (2026-12-13) : frais de dossier, option d'achat et km
+// supplémentaire sont des montants de l'offre, dans la devise de l'annonce.
+const CHAMPS_FINANCEMENT = ["apportInitial", "mensualite", "fraisDossier", "optionAchat", "prixKmSup"];
 const vide = (m) => m === undefined || m === null || m === "";
 
 /** Devise dans laquelle les montants de l'annonce sont enregistrés. */

@@ -69,6 +69,7 @@ const MONTH_NAMES = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Jui
 // PricingConfig (server/config/defaultPricingConfig.js), remplacées dès que
 // commissionRates est chargé pour ne jamais afficher un taux périmé si
 // l'admin modifie les commissions depuis le panneau Configuration métier.
+const LIBELLE_ANCIENNETE = { moins_1_an: "moins d'un an", "1_3_ans": "de 1 à 3 ans", plus_3_ans: "plus de 3 ans" };
 const DEFAULT_COMM_RATE = { location: 0.10, essai: 0.02, vente: 0.02, chauffeur: 0.10, leasing: 0.05, activite: 0.10, piece: 0.05 };
 // Frais de service suspendus (2026-10-30) : repli d'affichage à zéro — le frais
 // réel, s'il existe un jour, vient de la réservation (fraisService).
@@ -232,15 +233,15 @@ const ORDER_WORKFLOWS = {
   leasing: {
     badge: "Leasing", color: "#d97706",
     steps: [
-      { s:"confirmed",    l:"Dossier accepté",      i:"✓",  c:"#059669", desc:"Dossier de leasing accepté" },
-      { s:"preparing",    l:"Étude financière",     i:<BarChart3 size={16} aria-hidden="true" />, c:"#0891b2", desc:"Analyse du dossier financier" },
+      { s:"confirmed",    l:"Financement accepté",  i:"✓",  c:"#059669", desc:"Financement accepté par vous et votre organisme" },
+      { s:"preparing",    l:"Contrat en préparation", i:<BarChart3 size={16} aria-hidden="true" />, c:"#0891b2", desc:"Contrat de financement en préparation" },
       { s:"ready",        l:"Contrat prêt",         i:<FileText size={16} aria-hidden="true" />, c:"#1e3a6e", desc:"Contrat prêt à signer" },
       { s:"client_arrived",l:"Signature client",    i:<PenLine size={16} aria-hidden="true" />, c:"#0284c7", desc:"Client présent pour signer" },
       { s:"waiting_client_validation",l:"Validation finale",i:<Hand size={16} aria-hidden="true" />,c:"#b45309",desc:"Validation de la transaction de leasing" },
       { s:"completed",    l:"Leasing actif",        i:<CheckCircle2 size={16} aria-hidden="true" />, c:"#059669", desc:"Leasing en cours" },
     ],
     nextBtn: {
-      confirmed: { fn:"onPrepare",       label:"Démarrer l'étude financière", icon:<BarChart3 size={16} aria-hidden="true" /> },
+      confirmed: { fn:"onPrepare",       label:"Préparer le contrat",         icon:<BarChart3 size={16} aria-hidden="true" /> },
       preparing: { fn:"onReady",         label:"Contrat finalisé",           icon:<FileText size={16} aria-hidden="true" /> },
       ready:     { fn:"onClientArrived", label:"Client présent pour signature",icon:<PenLine size={16} aria-hidden="true" /> },
     },
@@ -356,7 +357,7 @@ const readFileEdit = (file) =>
 function GererModal({ order, orderDetail, detailLoading, detailError, onClose, onConfirm, onPrepare, onReady, onInProgress,
   onClientArrived, onClientAbsent, onRecordTransaction, onPartnerConfirm, onReject, onTransactionNotConcluded, onRespondToDispute, onContactClient,
   onClaimCaution, onRateClient, onShipPart, onDeliverPart,
-  onEtatDesLieux, onReportSeance, onReglerEcheance, commRates = DEFAULT_COMM_RATE }) {
+  onEtatDesLieux, onReportSeance, onReglerEcheance, onFinancing, commRates = DEFAULT_COMM_RATE }) {
   const { token: jetonSuivi } = useAuth();
   // Pièce détachée : suivi d'expédition saisi à l'expédition, acompte déclaré reçu.
   const [shipForm, setShipForm] = useState({ carrier: "", trackingNumber: "", depositReceived: false });
@@ -706,6 +707,18 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                     <div className={styles.detailItem}><span className={styles.detailLabel}>Durée</span><span className={styles.detailValue}>{order.leasing?.duree||"—"} mois</span></div>
                     <div className={styles.detailItem}><span className={styles.detailLabel}>Taux d'intérêt</span><span className={styles.detailValue}>{order.leasing?.tauxInteret||"—"}%</span></div>
                     <div className={styles.detailItem}><span className={styles.detailLabel}>Total leasing</span><span className={styles.detailValue}>{fmtXOF(order.leasing?.totalLeasing||0)}</span></div>
+                    {order.leasing?.organisme && <div className={styles.detailItem}><span className={styles.detailLabel}>Organisme</span><span className={styles.detailValue}>{order.leasing.organisme}</span></div>}
+                    {order.leasing?.fraisDossier != null && <div className={styles.detailItem}><span className={styles.detailLabel}>Frais de dossier</span><span className={styles.detailValue}>{fmtXOF(order.leasing.fraisDossier)}</span></div>}
+                    {order.leasing?.optionAchat != null && <div className={styles.detailItem}><span className={styles.detailLabel}>Option d'achat</span><span className={styles.detailValue}>{fmtXOF(order.leasing.optionAchat)}</span></div>}
+                    {order.leasing?.kmAnnuel != null && <div className={styles.detailItem}><span className={styles.detailLabel}>Km inclus / an</span><span className={styles.detailValue}>{order.leasing.kmAnnuel.toLocaleString("fr-FR")} km</span></div>}
+                    {order.leasing?.situation?.profession && (
+                      <div className={styles.detailItem} style={{ gridColumn: "1 / -1" }} data-testid="situation-declaree">
+                        <span className={styles.detailLabel}>Situation déclarée par le client</span>
+                        <span className={styles.detailValue}>
+                          {order.leasing.situation.profession} · {fmtXOF(order.leasing.situation.revenusMensuels || 0)} nets / mois · ancienneté {LIBELLE_ANCIENNETE[order.leasing.situation.anciennete] || "—"}
+                        </span>
+                      </div>
+                    )}
                   </>}
                   {subType==="import_export" && <>
                     <div className={styles.detailItem}><span className={styles.detailLabel}>Date demande</span><span className={styles.detailValue}>{fmtDate(order.preferredDate||order.createdAt)}</span></div>
@@ -846,7 +859,25 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ══ BLOC 4 : ACTION UNIQUE ════════════════════════════════════════ */}
 
           {/* ── Nouvelle commande — Décision ─────────────────────────────── */}
-          {ACTION === "decision" && (
+          {/* Leasing / crédit (2026-12-13) : le vendeur statue sur le financement,
+              après étude avec son organisme — accepter confirme la demande. */}
+          {ACTION === "decision" && subType === "leasing" && (
+            <div data-testid="decision-financement" className={styles.sectionCard} style={{ border:"2px solid #fde68a", background:"#fffbeb" }}>
+              <div className={styles.sectionCardTitle}><Zap size={16} aria-hidden="true" /> Demande de financement à étudier</div>
+              <p className={styles.decisionHelp} style={{ marginBottom:12 }}>
+                Étudiez la demande avec votre organisme financeur{order.leasing?.organisme ? ` (${order.leasing.organisme})` : ""}, puis donnez votre réponse : le client est notifié immédiatement.
+              </p>
+              <div className={styles.decisionBtns}>
+                <button className={styles.btnAccept} onClick={() => onFinancing?.(order.id, "accepte")}>
+                  <span><CheckCircle2 size={16} aria-hidden="true" /></span><div><strong>Accepter le financement</strong><span>Le dossier est accepté par l'organisme</span></div>
+                </button>
+                <button className={styles.btnRefuse} onClick={() => onFinancing?.(order.id, "refuse")}>
+                  <span>✕</span><div><strong>Refuser</strong><span>Financement refusé par l'organisme</span></div>
+                </button>
+              </div>
+            </div>
+          )}
+          {ACTION === "decision" && subType !== "leasing" && (
             <div className={styles.sectionCard} style={{ border:"2px solid #fde68a", background:"#fffbeb" }}>
               <div className={styles.sectionCardTitle}><Zap size={16} aria-hidden="true" /> Décision requise</div>
               <p className={styles.decisionHelp} style={{ marginBottom:12 }}>
@@ -3127,6 +3158,17 @@ export default function VendorDashboard() {
     } catch { toastError("Erreur réseau."); return { ok: false }; }
   }, [token, toastSuccess, toastError, refreshOrders]);
 
+  // Leasing / crédit (2026-12-13) : décision du vendeur sur le financement.
+  const handleFinancing = useCallback(async (id, decision) => {
+    if (!token) return;
+    try {
+      const r = await fetch(`/api/bookings/${id}/financing-response`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ decision }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { toastSuccess(decision === "accepte" ? "Financement accepté : le client est prévenu." : "Financement refusé : le client est prévenu."); setTimeout(() => refreshOrders(), 500); }
+      else toastError(d.message || "Erreur.");
+    } catch { toastError("Erreur réseau."); }
+  }, [token, toastSuccess, toastError, refreshOrders]);
+
   const handleClaimCaution = useCallback(async (id, payload) => {
     if (!token) return;
     try {
@@ -4988,6 +5030,7 @@ export default function VendorDashboard() {
           onContactClient={handleContactClient}
           onRateClient={handleRateClient}
           onClaimCaution={handleClaimCaution}
+          onFinancing={handleFinancing}
           onShipPart={handleShipPart}
           onDeliverPart={handleDeliverPart}
         />

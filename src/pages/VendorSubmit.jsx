@@ -67,7 +67,13 @@ const EXEMPLES_TARIFS_LOCATION = {
   XOF: { jour: 25000, caution: 200000, semaine: 150000, mois: 500000, kmSup: 150, franchise: 300000, livraison: 5000, livraisonKm: 300 },
 };
 // Fiche vente (2026-12-12) : exemples de prix dans la devise du pays.
-const EXEMPLES_TARIFS_VENTE = { MAD: { vente: 120000 }, EUR: { vente: 12000 }, XOF: { vente: 6000000 } };
+// Montant optionnel tapé → nombre, vide → null (le serveur distingue 0 et « non renseigné »).
+const montantOuNull = (v) => (v !== "" && v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+const EXEMPLES_TARIFS_VENTE = {
+  MAD: { vente: 120000, apport: 20000, mensualite: 3500, fraisDossier: 1500, optionAchat: 30000, prixKmSup: 2 },
+  EUR: { vente: 12000, apport: 2000, mensualite: 350, fraisDossier: 150, optionAchat: 3000, prixKmSup: 0.2 },
+  XOF: { vente: 6000000, apport: 1000000, mensualite: 175000, fraisDossier: 75000, optionAchat: 1500000, prixKmSup: 100 },
+};
 const STATUTS_ADMINISTRATIFS = [
   ["dedouane", "Dédouané et immatriculé dans le pays"],
   ["ww", "Immatriculation temporaire ou étrangère (WW)"],
@@ -225,6 +231,13 @@ const VendorSubmit = () => {
     duree:         36,
     tauxInteret:   8,
     description:   "",
+    // Fiche complète (2026-12-13) : organisme, frais de dossier, option
+    // d'achat, kilométrage annuel et km supplémentaire obligatoires.
+    organisme:     "",
+    fraisDossier:  "",
+    optionAchat:   "",
+    kmAnnuel:      "",
+    prixKmSup:     "",
   });
 
   // ── Crédit classique (financement bancaire — pour vente uniquement)
@@ -235,6 +248,8 @@ const VendorSubmit = () => {
     duree:         36,
     tauxInteret:   8,
     description:   "",
+    organisme:     "",
+    fraisDossier:  "",
   });
 
   // ── Données véhicule
@@ -437,7 +452,7 @@ const VendorSubmit = () => {
       // véhicule en USD → repris des montants tapés ; apport et mensualité en
       // USD → vidés (à ressaisir) plutôt que lus dans la devise.
       const ancienVeh = d.formatSaisie !== 2;
-      const sansMontants = (f) => (ancienVeh ? { ...f, apportInitial: "", mensualite: "" } : f);
+      const sansMontants = (f) => (ancienVeh ? { ...f, apportInitial: "", mensualite: "", fraisDossier: "", optionAchat: "", prixKmSup: "" } : f);
       const tapeVeh = (x) => (x !== undefined && x !== "" && !isNaN(Number(x)) ? Number(x) : "");
       if (d.leasing) setLeasing((p) => ({ ...p, ...sansMontants(d.leasing) }));
       if (d.credit) setCredit((p) => ({ ...p, ...sansMontants(d.credit) }));
@@ -791,6 +806,20 @@ const VendorSubmit = () => {
         const c = vehicle.essaiCreneaux || {};
         if (!(c.jours || []).length) e.essaiCreneaux = "Cochez au moins un jour pour les essais";
         else if (!(c.debut < c.fin)) e.essaiCreneaux = "Essais : l'heure de fin doit suivre l'heure de début";
+        // Fiche leasing / crédit (2026-12-13) : mêmes règles que le serveur (utils/ficheLeasing.js).
+        if (leasing.disponible) {
+          if (!(Number(leasing.mensualite) > 0)) e.leasing = "Leasing : indiquez la mensualité";
+          else if (!n(leasing.fraisDossier) || Number(leasing.fraisDossier) < 0) e.leasing = "Leasing : indiquez les frais de dossier (0 s'il n'y en a pas)";
+          else if (String(leasing.organisme || "").trim().length < 2) e.leasing = "Leasing : nommez l'organisme financeur (banque ou société de financement)";
+          else if (!n(leasing.optionAchat) || Number(leasing.optionAchat) < 0) e.leasing = "Leasing : indiquez le montant de l'option d'achat en fin de contrat";
+          else if (!(Number(leasing.kmAnnuel) >= 1000 && Number(leasing.kmAnnuel) <= 200000)) e.leasing = "Leasing : indiquez le kilométrage annuel inclus (1 000 à 200 000 km)";
+          else if (!n(leasing.prixKmSup) || Number(leasing.prixKmSup) < 0) e.leasing = "Leasing : indiquez le prix du kilomètre supplémentaire";
+        }
+        if (credit.disponible) {
+          if (!(Number(credit.mensualite) > 0)) e.credit = "Crédit : indiquez la mensualité";
+          else if (!n(credit.fraisDossier) || Number(credit.fraisDossier) < 0) e.credit = "Crédit : indiquez les frais de dossier (0 s'il n'y en a pas)";
+          else if (String(credit.organisme || "").trim().length < 2) e.credit = "Crédit : nommez l'organisme financeur (banque ou société de financement)";
+        }
       }
       // Chauffeur : prix libres, mais au moins UN (2026-11-30, même règle que
       // le serveur) — sans prix, aucune formule n'était réservable.
@@ -1056,6 +1085,7 @@ const VendorSubmit = () => {
             const vtOk = vehicle.visiteTechniqueValide === true;
             return {
               ficheVente: 2,
+              ficheLeasing: 2,
               currency: undefined,
               kilometrage: num(vehicle.kilometrage),
               statutAdministratif: vehicle.statutAdministratif,
@@ -1083,6 +1113,11 @@ const VendorSubmit = () => {
             duree:         Number(leasing.duree) || 36,
             tauxInteret:   Number(leasing.tauxInteret) || 8,
             description:   leasing.description,
+            organisme:     String(leasing.organisme || "").trim(),
+            fraisDossier:  montantOuNull(leasing.fraisDossier),
+            optionAchat:   montantOuNull(leasing.optionAchat),
+            kmAnnuel:      montantOuNull(leasing.kmAnnuel),
+            prixKmSup:     montantOuNull(leasing.prixKmSup),
           } : undefined,
           credit: adType === "vente" ? {
             disponible:    credit.disponible,
@@ -1091,6 +1126,8 @@ const VendorSubmit = () => {
             duree:         Number(credit.duree) || 36,
             tauxInteret:   Number(credit.tauxInteret) || 8,
             description:   credit.description,
+            organisme:     String(credit.organisme || "").trim(),
+            fraisDossier:  montantOuNull(credit.fraisDossier),
           } : undefined,
         });
 
@@ -2341,7 +2378,7 @@ const VendorSubmit = () => {
                         <div className={styles.inputAffix}>
                           <input type="number" min="0" step="any" inputMode="decimal" value={leasing.apportInitial} aria-label={`Apport initial (${symbolePrix})`}
                             onChange={(e) => setLeasing(p => ({ ...p, apportInitial: e.target.value }))}
-                            placeholder="Ex : 20000" />
+                            placeholder={exempleTarif("apport")} />
                           <span>{symbolePrix}</span>
                         </div>
                       </div>
@@ -2350,7 +2387,7 @@ const VendorSubmit = () => {
                         <div className={styles.inputAffix}>
                           <input type="number" min="0" step="any" inputMode="decimal" value={leasing.mensualite} aria-label={`Mensualité (${symbolePrix}/mois)`}
                             onChange={(e) => setLeasing(p => ({ ...p, mensualite: e.target.value }))}
-                            placeholder="Ex : 3500" />
+                            placeholder={exempleTarif("mensualite")} />
                           <span>{symbolePrix}/mois</span>
                         </div>
                       </div>
@@ -2375,6 +2412,49 @@ const VendorSubmit = () => {
                           <span>%/an</span>
                         </div>
                       </div>
+                      <div className={styles.field}>
+                        <label htmlFor="leasing-organisme">Organisme financeur *</label>
+                        <input id="leasing-organisme" value={leasing.organisme} maxLength={120}
+                          onChange={(e) => setLeasing(p => ({ ...p, organisme: e.target.value }))}
+                          placeholder="Ex : banque ou société de financement" />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor="leasing-fraisDossier">Frais de dossier * (0 si aucun)</label>
+                        <div className={styles.inputAffix}>
+                          <input id="leasing-fraisDossier" type="number" min="0" step="any" inputMode="decimal" value={leasing.fraisDossier}
+                            onChange={(e) => setLeasing(p => ({ ...p, fraisDossier: e.target.value }))}
+                            placeholder={exempleTarif("fraisDossier")} />
+                          <span>{symbolePrix}</span>
+                        </div>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor="leasing-optionAchat">Option d'achat en fin de contrat *</label>
+                        <div className={styles.inputAffix}>
+                          <input id="leasing-optionAchat" type="number" min="0" step="any" inputMode="decimal" value={leasing.optionAchat}
+                            onChange={(e) => setLeasing(p => ({ ...p, optionAchat: e.target.value }))}
+                            placeholder={exempleTarif("optionAchat")} />
+                          <span>{symbolePrix}</span>
+                        </div>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor="leasing-kmAnnuel">Kilométrage annuel inclus *</label>
+                        <div className={styles.inputAffix}>
+                          <input id="leasing-kmAnnuel" type="number" min="0" step="any" inputMode="decimal" value={leasing.kmAnnuel}
+                            onChange={(e) => setLeasing(p => ({ ...p, kmAnnuel: e.target.value }))}
+                            placeholder="Ex : 15000" />
+                          <span>km/an</span>
+                        </div>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor="leasing-prixKmSup">Prix du km supplémentaire *</label>
+                        <div className={styles.inputAffix}>
+                          <input id="leasing-prixKmSup" type="number" min="0" step="any" inputMode="decimal" value={leasing.prixKmSup}
+                            onChange={(e) => setLeasing(p => ({ ...p, prixKmSup: e.target.value }))}
+                            placeholder={exempleTarif("prixKmSup")} />
+                          <span>{symbolePrix}/km</span>
+                        </div>
+                      </div>
+                      {errors.leasing && <span className={`${styles.err} ${styles.colSpan2}`}>{errors.leasing}</span>}
                       <div className={`${styles.field} ${styles.colSpan2}`}>
                         <label>Conditions du leasing (optionnel)</label>
                         <textarea rows={2} value={leasing.description} placeholder="Ex : Apport + 36 mensualités sans intérêts..."
@@ -2413,7 +2493,7 @@ const VendorSubmit = () => {
                         <div className={styles.inputAffix}>
                           <input type="number" min="0" step="any" inputMode="decimal" value={credit.apportInitial} aria-label={`Apport initial (${symbolePrix})`}
                             onChange={(e) => setCredit(p => ({ ...p, apportInitial: e.target.value }))}
-                            placeholder="Ex : 20000" />
+                            placeholder={exempleTarif("apport")} />
                           <span>{symbolePrix}</span>
                         </div>
                       </div>
@@ -2422,7 +2502,7 @@ const VendorSubmit = () => {
                         <div className={styles.inputAffix}>
                           <input type="number" min="0" step="any" inputMode="decimal" value={credit.mensualite} aria-label={`Mensualité (${symbolePrix}/mois)`}
                             onChange={(e) => setCredit(p => ({ ...p, mensualite: e.target.value }))}
-                            placeholder="Ex : 3500" />
+                            placeholder={exempleTarif("mensualite")} />
                           <span>{symbolePrix}/mois</span>
                         </div>
                       </div>
@@ -2447,6 +2527,22 @@ const VendorSubmit = () => {
                           <span>%/an</span>
                         </div>
                       </div>
+                      <div className={styles.field}>
+                        <label htmlFor="credit-organisme">Organisme financeur *</label>
+                        <input id="credit-organisme" value={credit.organisme} maxLength={120}
+                          onChange={(e) => setCredit(p => ({ ...p, organisme: e.target.value }))}
+                          placeholder="Ex : banque ou société de financement" />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor="credit-fraisDossier">Frais de dossier * (0 si aucun)</label>
+                        <div className={styles.inputAffix}>
+                          <input id="credit-fraisDossier" type="number" min="0" step="any" inputMode="decimal" value={credit.fraisDossier}
+                            onChange={(e) => setCredit(p => ({ ...p, fraisDossier: e.target.value }))}
+                            placeholder={exempleTarif("fraisDossier")} />
+                          <span>{symbolePrix}</span>
+                        </div>
+                      </div>
+                      {errors.credit && <span className={`${styles.err} ${styles.colSpan2}`}>{errors.credit}</span>}
                       <div className={`${styles.field} ${styles.colSpan2}`}>
                         <label>Conditions du crédit (optionnel)</label>
                         <textarea rows={2} value={credit.description} placeholder="Ex : Financement via partenaire bancaire agréé..."
