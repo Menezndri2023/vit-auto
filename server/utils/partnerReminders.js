@@ -46,17 +46,34 @@ function isDue(lastReminderSentAt, reminderCount = 0) {
 export async function relancerValidation(userId) {
   const r = await evaluerPartenaire(userId);
   if (!r) return { erreur: "Partenaire introuvable." };
-  if (r.statut !== "a_completer" || !r.manquants.length) return { erreur: r.statut === "valide" ? "Ce partenaire est déjà validé : aucune pièce ne manque." : "Dossier suspendu : aucune relance." };
+  if (r.statut === "suspendu") return { erreur: "Dossier suspendu : aucune relance." };
+  if (!r.manquants.length) return { erreur: "Aucune pièce ne manque à ce partenaire." };
   const missingDocs = r.manquants.map((c) => DOCUMENTS_PARTENAIRE[c]?.libelle || c);
-  const ok = await sendReminder({ userId, companyName: null, missingDocs, portalPath: DOCUMENTS_PARTENAIRE[r.manquants[0]]?.lien || "/vendor/dashboard" });
+  const ok = await sendReminder(demandePieces(userId, r));
   return ok ? { missingDocs } : { erreur: "Utilisateur introuvable." };
 }
 
-export async function sendReminder({ userId, companyName, missingDocs, portalPath }) {
+// Relance des pièces exigées (validation du partenaire). Partenaire déjà
+// validé (exigence ajoutée le 13/12/2026, identité pour tous) : la pièce est
+// DEMANDÉE, son compte reste actif — application, e-mail ET WhatsApp.
+function demandePieces(userId, r) {
+  const missingDocs = r.manquants.map((c) => DOCUMENTS_PARTENAIRE[c]?.libelle || c);
+  const portalPath = DOCUMENTS_PARTENAIRE[r.manquants[0]]?.lien || "/vendor/dashboard";
+  if (r.statut !== "valide") return { userId, companyName: null, missingDocs, portalPath };
+  return {
+    userId, companyName: null, missingDocs, portalPath,
+    compteActif: true,
+    titre: "📋 Pièce demandée — votre compte reste actif",
+    message: `VIT AUTO demande désormais à tous ses partenaires : ${missingDocs.join(", ")}. Votre compte reste actif et vos offres restent en ligne ; merci de compléter votre dossier.`,
+    whatsapp: { demande: "une pièce à compléter dans votre dossier", detail: `${missingDocs.join(", ")} — votre compte reste actif.`, reference: "Mon dossier" },
+  };
+}
+
+export async function sendReminder({ userId, companyName, missingDocs, portalPath, titre: titreDemande, message: messageDemande, whatsapp, compteActif = false }) {
   const user = await User.findById(userId).select("firstName email").lean();
   if (!user) return false;
-  const titre   = "📋 Dossier partenaire incomplet";
-  const message = `Il manque des documents dans votre dossier : ${missingDocs.join(", ")}. Complétez-le pour accélérer sa vérification.`;
+  const titre   = titreDemande || "📋 Dossier partenaire incomplet";
+  const message = messageDemande || `Il manque des documents dans votre dossier : ${missingDocs.join(", ")}. Complétez-le pour accélérer sa vérification.`;
   // skipEmail : l'e-mail dédié part juste en dessous — sans ce drapeau, le
   // filet e-mail des notifications envoyait une SECONDE copie (relevé du
   // 09/10/2026 : chaque relance arrivait en double dans la boîte du partenaire).
@@ -70,9 +87,12 @@ export async function sendReminder({ userId, companyName, missingDocs, portalPat
   }
   if (user.email) {
     await dispatch.partnerDocumentsMissing(user.email, String(userId), {
-      firstName: user.firstName, companyName, missingDocs, portalPath,
+      firstName: user.firstName, companyName, missingDocs, portalPath, compteActif,
     }).catch((e) => logger.error("dispatch.partnerDocumentsMissing:", e.message));
   }
+  // WhatsApp (modèle approuvé nouvelle_demande_partenaire) : silencieux sans
+  // numéro, jamais bloquant.
+  if (whatsapp) dispatch.nouvelleDemandePartenaire(userId, whatsapp).catch(nonBloquant("partnerReminders"));
   return true;
 }
 
@@ -93,7 +113,9 @@ async function checkValidationPartenaires() {
   let sent = 0;
   for (const p of partenaires) {
     const r = await evaluerPartenaire(p._id);
-    if (!r || r.statut !== "a_completer" || !r.manquants.length) continue;
+    // À compléter, ou validé avec une pièce DEMANDÉE (exigence ajoutée) ;
+    // jamais un dossier suspendu.
+    if (!r || r.statut === "suspendu" || !r.manquants.length) continue;
     if (Date.now() - new Date(p.createdAt).getTime() < STALE_MS) continue;
     // Le compteur repart quand la liste des pièces manquantes change : le
     // partenaire a avancé, il redevient joignable.
@@ -101,12 +123,7 @@ async function checkValidationPartenaires() {
     const rel = p.validationPartenaire?.relances || {};
     const nombre = rel.signature === signature ? rel.nombre || 0 : 0;
     if (!isDue(rel.signature === signature ? rel.derniere : null, nombre)) continue;
-    const ok = await sendReminder({
-      userId: p._id,
-      companyName: null,
-      missingDocs: r.manquants.map((c) => DOCUMENTS_PARTENAIRE[c]?.libelle || c),
-      portalPath: DOCUMENTS_PARTENAIRE[r.manquants[0]]?.lien || "/vendor/dashboard",
-    });
+    const ok = await sendReminder(demandePieces(p._id, r));
     if (ok) {
       await User.updateOne({ _id: p._id }, { $set: {
         "validationPartenaire.relances.nombre": nombre + 1,

@@ -275,8 +275,10 @@ export const register = async (req, res) => {
   // lui laisser publier : la réclamer plus tard laissait des sociétés non
   // identifiables entrer dans le catalogue. Un particulier n'en a pas et n'en
   // reçoit donc jamais la demande.
-  // Un chauffeur ne fournit que son permis et son CV, quelle que soit la forme
-  // de son activité (règle de l'exploitant, voir services/validationPartenaire.js).
+  // Chauffeur : le numéro n'est pas réclamé à l'inscription (formulaire allégé) ;
+  // ses pièces, identité comprise et registre selon son entité, lui sont
+  // demandées ensuite dans « Mon dossier » (services/validationPartenaire.js,
+  // identité pour tous depuis le 13/12/2026).
   if (role === "partenaire" && requiresBusinessDocs(entityType) && activity !== "chauffeur" && !rccm) {
     return res.status(400).json({ message: "Le numéro de Registre de Commerce (RC/RCCM) est obligatoire pour un compte professionnel ou entreprise." });
   }

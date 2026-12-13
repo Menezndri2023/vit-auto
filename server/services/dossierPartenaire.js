@@ -167,15 +167,18 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
   const etapes = [];
   const kycLib = { VERIFIE: "Vérifiée", EN_ATTENTE: "En attente", REFUSE: "Refusée", A_REVOIR_MANUELLEMENT: "À revoir par l'équipe" }[user.kycStatus];
   const identiteDeposee = !!texte(user.identity?.frontImage);
-  // Un chauffeur n'a que son permis et son CV à fournir : ne pas lui
-  // présenter une vérification d'identité « manquante » qu'on n'exige pas.
+  // Exigée de tout partenaire depuis le 13/12/2026 (selon l'entité). Un
+  // partenaire déjà validé à qui elle manque reste validé : elle lui est
+  // « demandée » (relancée), il n'est pas bloqué.
   const identiteRequise = exiges.includes("identite") || exiges.includes("identite_representant");
+  const dejaValide = user.validationPartenaire?.statut === "valide";
   etapes.push({
     code: "identite", libelle: "Vérification d'identité", onglet: "kyc",
-    etat: user.kycStatus === "VERIFIE" ? "ok" : identiteDeposee ? "a_traiter" : identiteRequise ? "manquant" : "non_requis",
+    etat: user.kycStatus === "VERIFIE" ? "ok" : identiteDeposee ? "a_traiter" : !identiteRequise ? "non_requis" : dejaValide ? "demande" : "manquant",
     detail: identiteDeposee || user.kycStatus === "VERIFIE"
       ? (kycLib || "Pièce déposée, à examiner")
-      : identiteRequise ? "Aucune pièce déposée" : "Non exigée pour ce profil",
+      : !identiteRequise ? "Non exigée pour ce profil"
+      : dejaValide ? "Demandée au partenaire (compte validé, il reste actif)" : "Aucune pièce déposée",
   });
   if (verif) {
     const lib = { en_cours: "En cours", en_attente: "En attente d'examen", verifie: "Vérifiée", suspendu: "Suspendue", rejete: "Rejetée" }[verif.status] || verif.status;

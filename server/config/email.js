@@ -63,14 +63,19 @@ export function foundingPartnerInfoRequestedTemplate(firstName, companyName, inf
 // Certification (7 niveaux) n'avaient aucun moyen d'alerter un partenaire dont
 // le dossier reste incomplet : voir utils/partnerReminders.js (relance
 // automatique périodique + déclenchement manuel admin).
-export function partnerDocumentsMissingTemplate(firstName, companyName, missingDocs, portalPath) {
+// `compteActif` (13/12/2026) : partenaire déjà validé à qui une pièce est
+// désormais demandée (identité pour tous) — son compte n'est pas en attente.
+export function partnerDocumentsMissingTemplate(firstName, companyName, missingDocs, portalPath, compteActif = false) {
   const portalUrl = `${process.env.APP_URL || "https://vit-auto.com"}${portalPath || "/profile"}`;
   const list = (missingDocs || []).map((d) => `<li>${d}</li>`).join("");
+  const intro = compteActif
+    ? `<p>VIT AUTO demande désormais à tous ses partenaires de vérifier leur identité. <strong>Votre compte reste actif et vos offres restent en ligne</strong> ; merci de compléter votre dossier${companyName ? ` (<strong>${companyName}</strong>)` : ""} avec :</p>`
+    : `<p>Votre dossier partenaire${companyName ? ` (<strong>${companyName}</strong>)` : ""} est toujours en attente de vérification, mais il manque au moins un document pour que notre équipe puisse le traiter :</p>`;
   return `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f8fafc;padding:32px">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
-  <h2 style="color:#0f1b3f">VIT AUTO — Dossier partenaire incomplet</h2>
+  <h2 style="color:#0f1b3f">VIT AUTO — ${compteActif ? "Pièce demandée pour votre dossier" : "Dossier partenaire incomplet"}</h2>
   <p>Bonjour <strong>${firstName || ""}</strong>,</p>
-  <p>Votre dossier partenaire${companyName ? ` (<strong>${companyName}</strong>)` : ""} est toujours en attente de vérification, mais il manque au moins un document pour que notre équipe puisse le traiter :</p>
+  ${intro}
   <ul style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:12px 28px;margin:16px 0;color:#92400e">${list}</ul>
   <p style="text-align:center;margin:24px 0">
     <a href="${portalUrl}" style="background:#0f1b3f;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Compléter mon dossier →</a>

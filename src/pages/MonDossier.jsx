@@ -51,7 +51,6 @@ export default function MonDossier() {
 
   const metiers = secteursDuPartenaire(user).map((m) => SECTEUR_LABELS[m] || m);
   const entite = ENTITY_TYPE_LABELS[user?.entityType || user?.sellerType] || null;
-  const chauffeurSeul = secteursDuPartenaire(user).length > 0 && secteursDuPartenaire(user).every((m) => m === "chauffeur");
   const manquants = new Set((v?.manquants || []).map((m) => m.code));
 
   return (
@@ -60,9 +59,9 @@ export default function MonDossier() {
       <h1>Mon dossier</h1>
       <p className={styles.intro}>
         {metiers.length ? <>Activité : <strong>{metiers.join(", ")}</strong>{entite ? <> · {entite}</> : null}. </> : null}
-        {chauffeurSeul
-          ? "En tant que chauffeur, seuls votre permis de conduire et votre CV sont demandés."
-          : "Voici exactement les pièces demandées pour votre activité. Rien d'autre n'est exigé."}
+        {/* Identité pour tous les partenaires (13/12/2026) : plus de
+            dispense « chauffeur » — la liste vient du serveur. */}
+        Voici exactement les pièces demandées pour votre activité. Rien d'autre n'est exigé.
       </p>
 
       {!v && <p className={styles.chargement}>Chargement de votre dossier…</p>}
@@ -70,14 +69,19 @@ export default function MonDossier() {
       {v?.statut === "suspendu" && (
         <p className={styles.alerte} role="alert"><Ban size={16} aria-hidden="true" /> Votre dossier est suspendu. <Link to="/help">Contactez l'assistance</Link>.</p>
       )}
-      {v?.statut === "valide" && (
+      {v?.statut === "valide" && manquants.size === 0 && (
         <p className={styles.ok} role="status"><CheckCircle2 size={16} aria-hidden="true" /> Votre dossier est complet : votre compte partenaire est validé.</p>
+      )}
+      {v?.statut === "valide" && manquants.size > 0 && (
+        <p className={styles.ok} role="status" data-testid="piece-demandee"><CheckCircle2 size={16} aria-hidden="true" /> Votre compte partenaire est validé et reste actif. VIT AUTO demande désormais à tous ses partenaires la pièce ci-dessous : merci de la fournir.</p>
       )}
 
       {v && (
         <ul className={styles.liste} aria-label="Pièces demandées">
           {(v.exiges || []).filter((d) => d && typeof d === "object").map((d) => {
-            const aFournir = v.statut !== "valide" && manquants.has(d.code);
+            // Validé ou non : une pièce manquante est « à fournir » (pour un
+            // partenaire validé, elle est demandée sans bloquer son compte).
+            const aFournir = manquants.has(d.code);
             return (
               <li key={d.code} className={aFournir ? styles.aFournir : styles.fournie}>
                 {aFournir ? <Circle size={18} aria-hidden="true" /> : <CheckCircle2 size={18} aria-hidden="true" />}

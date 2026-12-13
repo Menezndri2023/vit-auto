@@ -1,19 +1,27 @@
 // ════════════════════════════════════════════════════════════════════════════
 // VALIDATION D'UN PARTENAIRE — source unique (règle de l'exploitant, 2026-10-09)
 // ════════════════════════════════════════════════════════════════════════════
-// Les documents exigés dépendent de ce que le partenaire EST :
-//  • un chauffeur : son permis de conduire et son CV, rien d'autre ;
+// Les documents exigés dépendent de ce que le partenaire EST — TOUT partenaire
+// vérifie son identité, selon son entité (exploitant, 2026-12-13) :
 //  • un particulier : sa pièce d'identité vérifiée (pièce + selfie) ;
 //  • un professionnel : sa pièce d'identité et son registre de commerce ;
 //  • une entreprise ou un concessionnaire : le registre de commerce et la
-//    pièce d'identité de son représentant.
-// Un compte qui exerce plusieurs métiers cumule les exigences.
+//    pièce d'identité de son représentant ;
+//  • un chauffeur, EN PLUS de ce qui précède : son permis et son CV.
+// Un compte qui exerce plusieurs métiers cumule les exigences. (Du 09/10 au
+// 13/12, le chauffeur était dispensé d'identité : la dispense corrigeait des
+// relances de documents d'entreprise envoyées à tort, elle est levée — le
+// chauffeur est seul avec le client, son permis ne prouve pas qui conduit.)
 //
 // Dès que ces pièces sont réunies ET que l'e-mail ou le téléphone est
 // confirmé, le partenaire est validé automatiquement : il publie sans autre
-// vérification, et AUCUNE relance de documents ne lui est plus envoyée.
-// L'admin garde la main : une Vérification Partenaire suspendue ou rejetée
-// suspend la validation.
+// vérification. L'admin garde la main : une Vérification Partenaire suspendue
+// ou rejetée suspend la validation.
+//
+// Un partenaire DÉJÀ validé n'est jamais rétrogradé parce qu'une exigence
+// s'ajoute : il reste validé (il publie), et la pièce nouvelle lui est
+// DEMANDÉE — `manquants` reste rempli, la relance quotidienne la lui rappelle
+// (3 fois au plus) sur l'application, par e-mail et WhatsApp.
 //
 // Avant cette règle, six statuts coexistaient (KYC, badge de certification,
 // Vérification Partenaire, Certification, Founding Partner, fiche chauffeur)
@@ -49,11 +57,8 @@ export function documentsExiges(user) {
   const secteurs = secteursDuPartenaire(user);
   const entite = user?.entityType || user?.sellerType || null;
   const exiges = new Set(["contact"]);
-  const chauffeurSeulement = secteurs.length > 0 && secteurs.every((s) => s === "chauffeur");
+  for (const d of DOCS_ENTITE[entite] || ["identite"]) exiges.add(d);
   if (secteurs.includes("chauffeur")) { exiges.add("permis"); exiges.add("cv"); }
-  // Un chauffeur n'a QUE son permis et son CV à fournir, quelle que soit la
-  // forme de son activité (décision de l'exploitant).
-  if (!chauffeurSeulement) for (const d of DOCS_ENTITE[entite] || ["identite"]) exiges.add(d);
   return [...exiges];
 }
 
@@ -101,18 +106,23 @@ export async function evaluerPartenaire(userOuId) {
     const exiges = documentsExiges(user);
     const { verif, chauffeurs, fournies } = await piecesFournies(user);
     const manquants = exiges.filter((d) => !fournies[d]);
+    const avant = user.validationPartenaire?.statut;
     let statut;
     let mode = null;
     if (["suspendu", "rejete"].includes(verif?.status)) statut = "suspendu";
     else if (user.isFounder) { statut = "valide"; mode = "fondateur"; }
     else if (!manquants.length) { statut = "valide"; mode = "auto"; }
+    // Déjà validé : jamais rétrogradé parce qu'une exigence s'ajoute — la
+    // pièce lui est demandée (manquants), il continue de publier.
+    else if (avant === "valide") statut = "valide";
     else statut = "a_completer";
 
-    const avant = user.validationPartenaire?.statut;
     const maj = {
       "validationPartenaire.statut": statut,
       "validationPartenaire.exiges": exiges,
-      "validationPartenaire.manquants": statut === "valide" ? [] : manquants,
+      // Rempli même pour un partenaire validé : ce sont alors des pièces
+      // DEMANDÉES, affichées et relancées sans bloquer la publication.
+      "validationPartenaire.manquants": manquants,
       "validationPartenaire.evalueLe": new Date(),
     };
     if (statut === "valide" && avant !== "valide") {
@@ -134,7 +144,7 @@ export async function evaluerPartenaire(userOuId) {
         lien: "/vendor/dashboard",
       }).catch(() => {});
     }
-    return { statut, exiges, manquants: statut === "valide" ? [] : manquants };
+    return { statut, exiges, manquants };
   } catch (err) {
     logger.warn("[validationPartenaire] évaluation non aboutie :", err.message);
     return null;

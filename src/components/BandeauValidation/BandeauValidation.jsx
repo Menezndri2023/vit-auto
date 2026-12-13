@@ -10,7 +10,7 @@ import { Ban, Check, Hourglass } from "lucide-react";
 // réclamaient à un chauffeur des documents qu'on ne lui demande pas.
 export default function BandeauValidation({ token, styles, publicationOuverte }) {
   const v = useValidationPartenaire(token);
-  if (!v || v.statut === "valide") return null;
+  if (!v) return null;
 
   if (v.statut === "suspendu") {
     return (
@@ -29,6 +29,21 @@ export default function BandeauValidation({ token, styles, publicationOuverte })
   if (!manquants.length) return null;
 
   const premier = manquants[0];
+  // Partenaire déjà validé à qui une pièce est désormais demandée (identité
+  // pour tous, 13/12/2026) : il reste actif — on le lui dit clairement.
+  if (v.statut === "valide") {
+    return (
+      <div className={styles.freeBanner} style={{ borderColor: "#9fb0d4" }} data-testid="bandeau-piece-demandee">
+        <span className={styles.planBadge} style={{ background: "#dfe5f2", color: "#0f1b3f" }}><Check size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Compte actif</span>
+        <span>
+          VIT AUTO demande désormais à tous ses partenaires : {manquants.map((m, i) => (
+            <span key={m.code || `${m.libelle || "document"}-${i}`}>{i ? ", " : ""}<Link to={m.lien || "/vendor/dossier"}>{m.libelle}</Link></span>
+          ))}. Vos offres restent en ligne.
+        </span>
+        <Link to="/vendor/dossier" className={styles.upgradeLink}>Compléter mon dossier →</Link>
+      </div>
+    );
+  }
   return (
     <div className={styles.freeBanner} style={{ borderColor: publicationOuverte ? "#9fb0d4" : "#fde68a" }}>
       <span className={styles.planBadge} style={publicationOuverte ? { background: "#dfe5f2", color: "#0f1b3f" } : { background: "#fef3c7", color: "#d97706" }}>

@@ -259,6 +259,14 @@ async function semer(uri) {
     await relancerLitigesEchus();
   }
 
+  // Identité exigée de tous (2026-12-13) : le cas réel de la production — un
+  // chauffeur validé avant la règle, sans vérification d'identité. Il reste
+  // validé et actif ; son espace et son dossier affichent la pièce demandée.
+  await createUser({ role: "partenaire", email: "partenaire-demande@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+    password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000117", firstName: "Omar", lastName: "Demande",
+    country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur",
+    validationPartenaire: { statut: "valide", mode: "auto", valideLe: new Date() } });
+
   // Dossier partenaire unique (2026-12-13) : un chauffeur particulier dont les
   // pièces sont éparpillées comme dans le cas réel du 12/12 — passeport dans
   // le dossier de l'Offre, permis (ancienne pièce base64) et CV (PDF base64)

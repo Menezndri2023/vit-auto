@@ -53,17 +53,26 @@ describe("dossier partenaire unique", () => {
     expect(d.pieces.find((x) => x.libelle.startsWith("CV")).format).toBe("pdf");
     expect(d.pieces.find((x) => x.source === "offre")).toMatchObject({ sourceLibelle: "Dossier de l'Offre Partenaire", onglet: "founding_partners" });
 
-    // Règle de validation (chauffeur = permis + CV + contact) lue telle quelle.
-    expect(d.validation.piecesExigees.map((x) => [x.code, x.fournie])).toEqual([["contact", true], ["permis", true], ["cv", true]]);
-    expect(d.validation.manquantes).toEqual([]);
+    // Règle de validation lue telle quelle : identité pour tous (13/12/2026),
+    // + permis + CV pour un chauffeur. Le passeport de l'Offre n'est pas une
+    // vérification d'identité (pièce + selfie examinées).
+    expect(d.validation.piecesExigees.map((x) => [x.code, x.fournie])).toEqual([["contact", true], ["identite", false], ["permis", true], ["cv", true]]);
+    expect(d.validation.manquantes.map((x) => x.code)).toEqual(["identite"]);
     expect(d.profil).toMatchObject({ entiteLibelle: "Particulier", metiers: [{ code: "chauffeur", libelle: "Chauffeur" }], formule: { libelle: "Gratuit" } });
 
     const etats = Object.fromEntries(d.etapes.map((e) => [e.libelle, [e.etat, e.onglet]]));
-    // Chauffeur : l'identité n'est pas exigée — ni « manquante », ni à relancer.
-    expect(etats["Vérification d'identité"]).toEqual(["non_requis", "kyc"]);
-    expect(d.etapes.find((e) => e.code === "identite").detail).toBe("Non exigée pour ce profil");
+    expect(etats["Vérification d'identité"]).toEqual(["manquant", "kyc"]);
+    expect(d.etapes.find((e) => e.code === "identite").detail).toBe("Aucune pièce déposée");
     expect(etats["Profil chauffeur — Isaac Test"]).toEqual(["a_traiter", "chauffeurs"]);
     expect(etats["Offre Partenaire (VA-FP-TEST-001)"]).toEqual(["a_traiter", "founding_partners"]);
+  });
+
+  it("partenaire déjà validé à qui l'identité manque : « Demandée », il reste validé", async () => {
+    const { p } = await chauffeurEparpille();
+    await User.updateOne({ _id: p._id }, { $set: { "validationPartenaire.statut": "valide" } });
+    const d = await construireDossierPartenaire(p._id, await createUser({ role: "admin", adminScope: [] }));
+    expect(d.validation.statutLibelle).toBe("Validé");
+    expect(d.etapes.find((e) => e.code === "identite")).toMatchObject({ etat: "demande", detail: "Demandée au partenaire (compte validé, il reste actif)" });
   });
 
   it("lecture seule : rien n'est écrit sur le compte du partenaire", async () => {

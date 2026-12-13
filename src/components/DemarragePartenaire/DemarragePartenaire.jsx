@@ -95,7 +95,9 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   if (!validation || dossiers === null) return null;
 
   const manquants = Array.isArray(validation.manquants) ? validation.manquants.filter((m) => m && typeof m === "object") : [];
-  const identiteOk = validation.statut === "valide" || manquants.length === 0;
+  // Une pièce demandée à un partenaire déjà validé (identité pour tous,
+  // 13/12/2026) reste une étape à faire, même si son compte est actif.
+  const identiteOk = manquants.length === 0;
   const attente = dossiers.map((d) => A_SIGNER[d.status]).find(Boolean) || null;
   const offreSoumise = !!user?.isFounder || (!attente && dossiers.some((d) => SOUMIS.has(d.status)));
   const brouillon = dossiers.some((d) => d.status === "brouillon");

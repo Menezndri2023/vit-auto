@@ -15,21 +15,37 @@ const ouvrir = (extra, validation) => {
 };
 
 describe("Mon dossier", () => {
-  it("chauffeur : permis et CV seulement, le manquant mène au formulaire chauffeur", async () => {
+  // Identité pour tous (13/12/2026) : le chauffeur fournit son identité, son
+  // permis et son CV — plus de mention « seuls votre permis et votre CV ».
+  it("chauffeur : identité + permis + CV, chaque manquant mène à son formulaire", async () => {
+    const identite = doc("identite", "Pièce d'identité et selfie (vérification d'identité)", "/kyc");
     const permis = doc("permis", "Permis de conduire", "/vendor?type=chauffeur");
     const cv = doc("cv", "CV", "/vendor?type=chauffeur");
     ouvrir({ partnerActivity: "chauffeur", activity: "chauffeur" },
-      { statut: "a_completer", exiges: [doc("contact", "Adresse e-mail ou numéro de téléphone confirmé", "/profile"), permis, cv], manquants: [cv] });
+      { statut: "a_completer", exiges: [doc("contact", "Adresse e-mail ou numéro de téléphone confirmé", "/profile"), identite, permis, cv], manquants: [identite, cv] });
     const liste = await screen.findByRole("list", { name: "Pièces demandées" }, ATTENTE);
-    expect(screen.getByText(/seuls votre permis de conduire et votre CV sont demandés/)).toBeInTheDocument();
+    expect(screen.queryByText(/seuls votre permis de conduire/)).toBeNull();
     const lignes = within(liste).getAllByRole("listitem");
-    expect(lignes).toHaveLength(3);
+    expect(lignes).toHaveLength(4);
     const ligneCv = lignes.find((l) => l.textContent.includes("CV"));
     expect(ligneCv.textContent).toMatch(/À fournir/);
     expect(within(ligneCv).getByRole("link", { name: /Déposer/ }).getAttribute("href")).toBe("/vendor?type=chauffeur");
+    const ligneId = lignes.find((l) => l.textContent.includes("selfie"));
+    expect(within(ligneId).getByRole("link", { name: /Déposer/ }).getAttribute("href")).toBe("/kyc");
     expect(lignes.find((l) => l.textContent.includes("Permis")).textContent).toMatch(/Fournie/);
     expect(screen.queryByText(/Registre de commerce/)).toBeNull();
     expect(screen.queryByText(/Programme partenaire fondateur/)).toBeNull();
+  });
+
+  it("partenaire déjà validé à qui l'identité est demandée : compte actif, la pièce reste à fournir", async () => {
+    const identite = doc("identite", "Pièce d'identité et selfie (vérification d'identité)", "/kyc");
+    ouvrir({ partnerActivity: "chauffeur", activity: "chauffeur" },
+      { statut: "valide", exiges: [identite, doc("cv", "CV", "/vendor?type=chauffeur")], manquants: [identite] });
+    await waitFor(() => expect(screen.getByTestId("piece-demandee").textContent).toMatch(/validé et reste actif/), ATTENTE);
+    expect(screen.queryByText(/Votre dossier est complet/)).toBeNull();
+    const lignes = within(screen.getByRole("list", { name: "Pièces demandées" })).getAllByRole("listitem");
+    expect(lignes.find((l) => l.textContent.includes("selfie")).textContent).toMatch(/À fournir/);
+    expect(lignes.find((l) => l.textContent.includes("CV")).textContent).toMatch(/Fournie/);
   });
 
   it("dossier complet d'un fondateur : validé, programme fondateur visible", async () => {

@@ -23,7 +23,7 @@
 .ligneTexte small { color: #64748b; overflow-wrap: anywhere; }
 .etat { font-size: .72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
 .ok { background: #d1fae5; color: #065f46; }
-.a_traiter { background: #fef3c7; color: #92400e; }
+.a_traiter, .demande { background: #fef3c7; color: #92400e; }
 .manquant, .bloque { background: #fee2e2; color: #991b1b; }
 .en_cours, .non_requis { background: #f1f5f9; color: #475569; }
 .lien { min-height: 36px; padding: 4px 12px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #fff; color: #1e3a6e; font-weight: 700; font-size: .75rem; cursor: pointer; white-space: nowrap; }

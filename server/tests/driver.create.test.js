@@ -50,11 +50,11 @@ describe("driverController.createDriver — contrôle d'accès à la publication
     expect(saved.owner.toString()).toBe(founder._id.toString());
   });
 
-  // Règle de l'exploitant (2026-10-09) : un chauffeur fournit son permis et
-  // son CV, rien d'autre — ni KYC préalable, ni pièce d'identité, ni
-  // certification d'entreprise. Contact confirmé + permis + CV = compte validé.
-  // La fiche, elle, attend la validation d'un administrateur (2026-12-10).
-  it("chauffeur au contact confirmé : permis + CV suffisent à valider le compte ; la fiche attend l'admin, prévenu avec le contrôle auto", async () => {
+  // Règle de l'exploitant : un chauffeur publie sa fiche sans KYC préalable ni
+  // certification d'entreprise ; elle attend la validation d'un
+  // administrateur (2026-12-10). Depuis le 13/12/2026, son COMPTE n'est
+  // validé qu'avec la vérification d'identité en plus du permis et du CV.
+  it("chauffeur au contact confirmé, permis + CV, identité non vérifiée : fiche enregistrée pour l'admin, compte « à compléter » (identité)", async () => {
     const admin = await createUser({ role: "admin", isActive: true });
     const seller = await createUser({ role: "partenaire", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "EN_ATTENTE", emailVerified: true });
     const { req, res } = mockReqRes({ user: seller, body: minimalDriver({ identityDocument: undefined }) });
@@ -73,8 +73,20 @@ describe("driverController.createDriver — contrôle d'accès à la publication
     expect(alerte?.message).toMatch(/contrôle automatique : \d+\/100, (prêt à valider|à vérifier)\./);
     expect(alerte?.lien).toBe("/admin?tab=chauffeurs");
     const u = await User.findById(seller._id).lean();
+    expect(u.validationPartenaire.statut).toBe("a_completer");
+    expect(u.validationPartenaire.exiges).toEqual(["contact", "identite", "permis", "cv"]);
+    expect(u.validationPartenaire.manquants).toEqual(["identite"]);
+  });
+
+  it("chauffeur à l'identité vérifiée, contact confirmé, permis + CV : compte validé, la fiche attend toujours l'admin", async () => {
+    const seller = await createUser({ role: "partenaire", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "VERIFIE", emailVerified: true });
+    const { req, res } = mockReqRes({ user: seller, body: minimalDriver() });
+    await createDriver(req, res);
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.body.driver.status).toBe("pending");
+    const u = await User.findById(seller._id).lean();
     expect(u.validationPartenaire.statut).toBe("valide");
-    expect(u.validationPartenaire.exiges).toEqual(["contact", "permis", "cv"]);
+    expect(u.validationPartenaire.manquants).toEqual([]);
   });
 
   it("contact pas encore confirmé : profil enregistré, en attente (le permis et le CV sont là)", async () => {
@@ -83,7 +95,7 @@ describe("driverController.createDriver — contrôle d'accès à la publication
     await createDriver(req, res);
 
     expect(res.body.driver.status).toBe("pending");
-    expect((await User.findById(seller._id).lean()).validationPartenaire.manquants).toEqual(["contact"]);
+    expect((await User.findById(seller._id).lean()).validationPartenaire.manquants).toEqual(["contact", "identite"]);
   });
 
   it("un chauffeur professionnel ou une entreprise n'a pas à certifier une entreprise pour sa fiche chauffeur", async () => {

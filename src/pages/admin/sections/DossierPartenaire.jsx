@@ -21,7 +21,7 @@ function ouvrirPdfBase64(dataUri) {
   } catch { /* pièce illisible : rien à ouvrir */ }
 }
 
-const LIBELLE_ETAT = { ok: "Fait", a_traiter: "À traiter", manquant: "Manquant", bloque: "Bloqué", en_cours: "En cours", non_requis: "Non exigé" };
+const LIBELLE_ETAT = { ok: "Fait", a_traiter: "À traiter", manquant: "Manquant", demande: "Demandée", bloque: "Bloqué", en_cours: "En cours", non_requis: "Non exigé" };
 const LIBELLE_STATUT_ANNONCE = { approved: "publiée(s)", pending: "en attente", rejected: "refusée(s)", archived: "archivée(s)", draft: "brouillon(s)", sold: "vendue(s)" };
 
 export default function DossierPartenaire({ cible, dossier, chargement, onFermer, onAller, onRenvoyerOffre, renvoiEnCours }) {

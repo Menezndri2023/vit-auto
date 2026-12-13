@@ -10,13 +10,16 @@ import { createUser, createDriverDoc } from "./helpers/fixtures.js";
 // Règle de l'exploitant (2026-10-09) : les pièces exigées dépendent du métier
 // et de l'entité du partenaire ; réunies (et le contact confirmé), le
 // partenaire est validé et ne reçoit plus aucune relance de documents.
+// 13/12/2026 : identité pour TOUS les partenaires, chauffeurs compris (selon
+// l'entité), le chauffeur fournit en plus son permis et son CV.
 const IL_Y_A_10_JOURS = new Date(Date.now() - 10 * 864e5);
 
 describe("documents exigés selon le métier et l'entité", () => {
-  it("chauffeur : permis + CV seulement, quelle que soit son entité", () => {
-    for (const entityType of ["particulier", "professionnel", "entreprise"]) {
-      expect(documentsExiges({ partnerActivity: "chauffeur", entityType })).toEqual(["contact", "permis", "cv"]);
-    }
+  it("chauffeur : les pièces de son entité (identité comprise) + permis + CV", () => {
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "particulier" })).toEqual(["contact", "identite", "permis", "cv"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "professionnel" })).toEqual(["contact", "identite", "registre", "permis", "cv"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "entreprise" })).toEqual(["contact", "registre", "identite_representant", "permis", "cv"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur" })).toEqual(["contact", "identite", "permis", "cv"]);   // entité non précisée
   });
   it("particulier : identité ; professionnel : identité + registre ; entreprise : registre + représentant", () => {
     expect(documentsExiges({ partnerActivity: "loueur", entityType: "particulier" })).toEqual(["contact", "identite"]);
@@ -25,7 +28,7 @@ describe("documents exigés selon le métier et l'entité", () => {
     expect(documentsExiges({ partnerActivity: "exportateur", entityType: "concessionnaire" })).toEqual(["contact", "registre", "identite_representant"]);
   });
   it("plusieurs métiers : les exigences se cumulent", () => {
-    expect(documentsExiges({ partnerActivity: "loueur", partnerActivities: ["chauffeur"], entityType: "particulier" })).toEqual(["contact", "permis", "cv", "identite"]);
+    expect(documentsExiges({ partnerActivity: "loueur", partnerActivities: ["chauffeur"], entityType: "particulier" })).toEqual(["contact", "identite", "permis", "cv"]);
   });
 });
 
@@ -45,8 +48,8 @@ describe("validation automatique", () => {
     await vi.waitFor(async () => expect(await Notification.exists({ user: u._id, titre: "✅ Compte partenaire validé" })).toBeTruthy(), { timeout: 3000 });
   });
 
-  it("compte validé avec permis + CV : la fiche chauffeur ATTEND la validation admin (10/12)", async () => {
-    const u = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: false });
+  it("compte validé avec identité + permis + CV : la fiche chauffeur ATTEND la validation admin (10/12)", async () => {
+    const u = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: false, kycStatus: "VERIFIE" });
     const enAttente = await createDriverDoc({ owner: u._id, status: "pending", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } });
     const rejetee = await createDriverDoc({ owner: u._id, status: "rejected", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } });
     expect((await evaluerPartenaire(u._id)).manquants).toEqual(["contact"]);
@@ -61,9 +64,9 @@ describe("validation automatique", () => {
 });
 
 describe("relances de documents", () => {
-  it("une seule relance, avec les pièces propres au partenaire, sans doublon d'e-mail ; aucune au partenaire validé", async () => {
+  it("une seule relance, avec les pièces propres au partenaire, sans doublon d'e-mail ; aucune au partenaire validé et complet", async () => {
     const chauffeur = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: true, createdAt: IL_Y_A_10_JOURS });
-    const valide = await createUser({ role: "partenaire", isFounder: true, partnerActivity: "loueur", entityType: "entreprise", createdAt: IL_Y_A_10_JOURS });
+    const valide = await createUser({ role: "partenaire", isFounder: true, partnerActivity: "loueur", entityType: "particulier", emailVerified: true, kycStatus: "VERIFIE", createdAt: IL_Y_A_10_JOURS });
     const test = await createUser({ role: "partenaire", isTestAccount: true, partnerActivity: "loueur", entityType: "particulier", createdAt: IL_Y_A_10_JOURS });
     await checkAndSendPartnerReminders();
 
@@ -71,7 +74,8 @@ describe("relances de documents", () => {
     expect(notifs).toHaveLength(1);
     expect(notifs[0].message).toContain("Permis de conduire");
     expect(notifs[0].message).toContain("CV");
-    expect(notifs[0].message).not.toMatch(/registre|RCCM|identité/i);
+    expect(notifs[0].message).toContain("Pièce d'identité et selfie");   // identité pour tous (13/12)
+    expect(notifs[0].message).not.toMatch(/registre|RCCM|représentant/i);
     expect(notifs[0].skipEmail).toBe(true);   // l'e-mail dédié part seul, pas en double
     expect(await Notification.exists({ user: valide._id, type: "dossier_partenaire" })).toBeNull();
     expect(await Notification.exists({ user: test._id, type: "dossier_partenaire" })).toBeNull();
