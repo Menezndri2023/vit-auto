@@ -210,6 +210,35 @@ async function semer(uri) {
   await lead.reportOutcome(l3, { actorId: partenaires[0]._id, testDrive: "completed", commercial: "negotiation" });
   await lead.declareSale(l3, { actorId: partenaires[0]._id, finalPrice: 17500, currency: "USD" });
 
+  // Pôle Finance (2026-12-13) : un partenaire et un client dédiés, avec le mois
+  // dernier deux locations terminées (DH et euros) et une vente confirmée au
+  // registre — de quoi vérifier la facture mensuelle (une par devise, ligne
+  // « vente » comprise) sans toucher aux comptes des autres parcours.
+  {
+    const { default: Booking } = await import("../models/Booking.js");
+    const { default: CommissionLedger } = await import("../models/CommissionLedger.js");
+    const pf = await createUser({ role: "partenaire", email: "partenaire-finance@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+      password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000115", firstName: "Samir", lastName: "Finance",
+      country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "loueur", kycStatus: "VERIFIE", isFounder: true });
+    const cf = await createUser({ role: "client", email: "client-finance@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+      password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000215", firstName: "Leïla", lastName: "Cliente", country: "MA" });
+    const vf = await createVehicleDoc({ owner: pf._id, title: "Dacia Duster 2022", marque: "Dacia", modele: "Duster", annee: 2022, pricePerDay: 400, caution: 5000, currency: "MAD", country: "MA" });
+    const moisDernier = new Date(); moisDernier.setDate(1); moisDernier.setMonth(moisDernier.getMonth() - 1); moisDernier.setDate(12);
+    const infos = { firstName: "Leïla", lastName: "Cliente", email: "client-finance@vitauto-fixtures.fr", passportNumber: "P7654321" };
+    const terminee = (devise, montantTotal, commissionAmount) => Booking.create({
+      type: "location", status: "completed", client: cf._id, clientInfo: infos, vehicle: vf._id, devise, montantTotal,
+      commissionAmount, commissionRate: 0.08, partnerPayout: montantTotal - commissionAmount, invoiced: false, paidAt: moisDernier,
+      adminValidation: { status: "approved" },
+    });
+    await terminee("MAD", 2400, 192);
+    await terminee("EUR", 300, 24);
+    await CommissionLedger.create({
+      transactionId: new mongoose.Types.ObjectId().toString(), transactionType: "sale", partnerId: pf._id,
+      grossAmount: 150000, commissionRate: 2, commissionAmount: 3000, currency: "MAD", type: "platform_fee",
+      status: "confirmed", confirmedAt: moisDernier, notes: "Vente simulée (pôle Finance)",
+    });
+  }
+
   for (let i = 0; i < 4; i++) {
     await createActivityDoc({ owner: partenaires[i % 2]._id, activityType: i % 2 ? "QUAD" : "PLONGEE",
       title: i % 2 ? `Sortie quad ${i + 1}` : `Baptême de plongée ${i + 1}`, price: 40 + i * 10, priceUnit: "per_person",

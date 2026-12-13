@@ -1,5 +1,5 @@
 import logger from "../utils/logger.js";
-import { arrondirLocal, formaterMontant } from "../utils/montantLocal.js";
+import { arrondirLocal } from "../utils/montantLocal.js";
 import mongoose from "mongoose";
 import Invoice from "../models/Invoice.js";
 import Booking from "../models/Booking.js";
@@ -10,16 +10,7 @@ import SparePart from "../models/SparePart.js";
 import User    from "../models/User.js";
 import Notification from "../models/Notification.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
-import { dispatch } from "../queue/index.js";
-import { nonBloquant } from "../utils/nonBloquant.js";
-
-// Clé de regroupement stable pour un couple (partenaire, entité) — "none" sert
-// de bucket pour les véhicules/chauffeurs sans entité assignée (voir
-// Invoice.businessId : null est une valeur d'index à part entière, mais ne
-// peut pas servir de clé de Map JS de façon fiable mêlée à des ObjectId).
-function groupKey(ownerId, businessId) {
-  return `${ownerId}::${businessId || "none"}`;
-}
+import { bornesMois, elementsRegistre, emettreFacturesGroupe, regrouper } from "../services/finance/facturationCommissions.js";
 
 // Une facture existe déjà (index unique {partner, businessId, year, month})
 // pour cette combinaison — même situation que le check applicatif juste avant
@@ -28,19 +19,6 @@ function groupKey(ownerId, businessId) {
 // pas été exécuté). Distingue ce cas d'une vraie panne serveur : 409, pas 500.
 function isDuplicateInvoiceError(err) {
   return err?.code === 11000;
-}
-
-// Envoi de la facture au partenaire : trace dans l'historique des relances
-// (référentiel financier v1.0, §5.2 « notification à l'émission »).
-function marquerEnvoyee(invoiceId) {
-  return Invoice.updateOne({ _id: invoiceId }, { $set: { envoyeeLe: new Date() }, $push: { relances: { type: "emission", numero: 1, envoyeeLe: new Date() } } });
-}
-
-// ── Génération référence facture ───────────────────────────────────────────────
-async function generateInvoiceReference(year) {
-  const pattern = new RegExp(`^FACT-${year}-`);
-  const count   = await Invoice.countDocuments({ reference: { $regex: pattern } });
-  return `FACT-${year}-${String(count + 1).padStart(6, "0")}`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -104,86 +82,38 @@ export const generatePartnerInvoice = async (req, res) => {
     const partIds     = myParts.map((p) => p._id);
 
     // Toutes les commandes terminées du mois, non encore facturées
-    const startOfMonth = new Date(year, month - 1, 1);
-    const endOfMonth   = new Date(year, month, 1);
-
+    const { debut, fin } = bornesMois(month, year);
     const bookings = await Booking.find({
       $or: [{ vehicle: { $in: vehicleIds } }, { driver: { $in: driverIds } }, { activity: { $in: activityIds } }, { part: { $in: partIds } }],
       status:    "completed",
       invoiced:  false,
-      paidAt:    { $gte: startOfMonth, $lt: endOfMonth },
+      paidAt:    { $gte: debut, $lt: fin },
     }).limit(0).select("reference type transaction montantTotal commissionAmount commissionRate devise paidAt"); // facturation : jamais tronquée
 
-    if (bookings.length === 0) {
+    // Commissions de vente et d'import-export du partenaire, de cette entité.
+    const registre = (await elementsRegistre({ debut, fin, partnerId }))
+      .filter((r) => (r.businessId || null) === (businessId ? String(businessId) : null));
+
+    if (bookings.length === 0 && registre.length === 0) {
       return res.status(404).json({ message: "Aucune transaction facturée à générer pour cette période." });
     }
 
-    // Construire les lignes de facture
-    const lines = bookings.map((b) => ({
-      booking:            b._id,
-      bookingRef:         b.reference || b._id.toString(),
-      serviceType:        b.type,
-      montantTransaction: b.transaction?.finalAmount || b.montantTotal || 0,
-      commissionRate:     b.commissionRate || 0,
-      commissionAmount:   b.commissionAmount || 0,
-      devise:             b.devise || "USD",
-      completedAt:        b.paidAt,
-    }));
-
-    // Zéro conversion (lot 3b-2) : une facture est dans UNE devise, celle de
-    // ses commandes. Des commandes en devises différentes (anciennes
-    // commandes en USD, jusqu'à leur reprise au lot 5) ne sont jamais
-    // additionnées : la génération est refusée, rien n'est marqué facturé.
-    const devisesLignes = [...new Set(lines.map((l) => l.devise))];
-    if (devisesLignes.length > 1) {
-      return res.status(409).json({ code: "DEVISES_MULTIPLES", devises: devisesLignes, message: `Commandes en plusieurs devises (${devisesLignes.join(", ")}) sur cette période : facture non générée, aucune conversion n'est faite.` });
+    // Une facture par devise (exploitant, 13/12/2026) — jamais de conversion.
+    const resultats = await emettreFacturesGroupe({ partnerId, businessId: businessId || null, month, year, reservations: bookings, registre });
+    const invoices = resultats.filter((r) => r.status === "created").map((r) => r.invoice);
+    if (!invoices.length) {
+      const erreur = resultats.find((r) => r.status === "error");
+      if (erreur) return res.status(500).json({ message: "Erreur serveur." });
+      return res.status(409).json({ message: "Une facture existe déjà pour ce partenaire (et cette entité) sur cette période." });
     }
-    const totalCommission = arrondirLocal(lines.reduce((s, l) => s + l.commissionAmount, 0), devisesLignes[0]);
-
-    const reference = await generateInvoiceReference(year);
-    const dueDate   = new Date(year, month, 15);  // 15 du mois suivant
-
-    const invoice = await Invoice.create({
-      reference,
-      partner: partnerId,
-      businessId: businessId || null,
-      month,
-      year,
-      lines,
-      totalCommission,
-      devise: devisesLignes[0],
-      status: "pending",
-      dueDate,
+    const nbLignes = invoices.reduce((n, f) => n + f.lines.length, 0);
+    res.status(201).json({
+      invoice: invoices[0],
+      invoices,
+      message: invoices.length > 1
+        ? `${invoices.length} factures générées (une par devise : ${invoices.map((f) => f.devise).join(", ")}), ${nbLignes} transaction(s).`
+        : `Facture ${invoices[0].reference} générée avec ${nbLignes} transaction(s).`,
     });
-
-    // Marquer les commandes comme facturées
-    await Booking.updateMany(
-      { _id: { $in: bookings.map((b) => b._id) } },
-      { invoiced: true, invoice: invoice._id }
-    );
-
-    // Notifier le partenaire
-    const invoiceNotif = {
-      type:    "system",
-      titre:   "📄 Nouvelle facture disponible",
-      message: `Votre facture ${reference} de ${formaterMontant(totalCommission, invoice.devise)} est disponible. Échéance : ${dueDate.toLocaleDateString("fr-FR")}.`,
-      lien:    "/vendor/dashboard",
-    };
-    const invoiceNotifDoc = await Notification.create({ user: partnerId, ...invoiceNotif }).catch(() => null);
-    if (invoiceNotifDoc && global._io) {
-      global._io.to(`user_${partnerId}`).emit("notification_new", {
-        _id: invoiceNotifDoc._id, ...invoiceNotif, lu: false, createdAt: invoiceNotifDoc.createdAt,
-      });
-    }
-
-    // Envoi email de la facture PDF en pièce jointe
-    if (partner.email) {
-      dispatch.partnerInvoiceReady(invoice, partner.email, partnerId, partner.firstName)
-        .then(() => marquerEnvoyee(invoice._id))
-        .catch(nonBloquant("invoiceController"));
-    }
-
-    res.status(201).json({ invoice, message: `Facture ${reference} générée avec ${lines.length} transaction(s).` });
   } catch (err) {
     if (isDuplicateInvoiceError(err)) {
       return res.status(409).json({ message: "Une facture existe déjà pour ce partenaire (et cette entité) sur cette période." });
@@ -212,120 +142,29 @@ export const generateAllMonthlyInvoices = async (req, res) => {
 // 2026-12-08). Idempotent : une facture existante pour (partenaire, entité,
 // mois) n'est jamais refaite, et une réservation facturée n'est plus reprise.
 export async function genererFacturesMensuelles(month, year) {
-  const startOfMonth = new Date(year, month - 1, 1);
-  const endOfMonth   = new Date(year, month, 1);
+  const { debut, fin } = bornesMois(month, year);
 
-  // Trouver tous les partenaires avec des transactions complètes ce mois
+  // Réservations terminées du mois, non encore facturées.
   const bookings = await Booking.find({
     status:   "completed",
     invoiced: false,
-    paidAt:   { $gte: startOfMonth, $lt: endOfMonth },
+    paidAt:   { $gte: debut, $lt: fin },
   }).limit(0) // facturation : jamais tronquée
     .populate("vehicle",  "owner business")
     .populate("driver",   "owner business")
     .populate("activity", "owner business")
     .populate("part",     "owner business");
 
-  // Grouper par (partenaire, entité) — un partenaire multi-entités reçoit
-  // une facture PAR ENTITÉ (voir Invoice.businessId), pas une seule facture
-  // mélangeant toutes ses entités. "none" regroupe les véhicules/chauffeurs
-  // sans entité assignée, exactement comme l'ancien comportement global
-  // pour un partenaire n'utilisant pas le multi-entité.
-  const byGroup = new Map();
-  for (const b of bookings) {
-    const source = b.vehicle || b.driver || b.activity || b.part;
-    const ownerId = source?.owner?.toString();
-    if (!ownerId) continue;
-    const businessId = source?.business?.toString() || null;
-    const key = groupKey(ownerId, businessId);
-    if (!byGroup.has(key)) byGroup.set(key, { partnerId: ownerId, businessId, bookings: [] });
-    byGroup.get(key).bookings.push(b);
-  }
+  // Commissions de vente et d'import-export du registre (13/12/2026).
+  const registre = await elementsRegistre({ debut, fin });
 
+  // Une facture par (partenaire, entité) — un partenaire multi-entités reçoit
+  // une facture PAR ENTITÉ (voir Invoice.businessId) — et par devise.
   const results = [];
-  for (const { partnerId, businessId, bookings: pBookings } of byGroup.values()) {
-    const existing = await Invoice.findOne({ partner: partnerId, businessId, month, year });
-    if (existing) { results.push({ partnerId, businessId, status: "already_exists", reference: existing.reference }); continue; }
-
-    const lines = pBookings.map((b) => ({
-      booking:            b._id,
-      bookingRef:         b.reference || b._id.toString(),
-      serviceType:        b.type,
-      montantTransaction: b.transaction?.finalAmount || b.montantTotal || 0,
-      commissionRate:     b.commissionRate || 0,
-      commissionAmount:   b.commissionAmount || 0,
-      devise:             b.devise || "USD",
-      completedAt:        b.paidAt,
-    }));
-
-    // Une seule devise par facture (voir generatePartnerInvoice).
-    const devisesLignes = [...new Set(lines.map((l) => l.devise))];
-    if (devisesLignes.length > 1) {
-      results.push({ partnerId, businessId, status: "devises_multiples", devises: devisesLignes });
-      continue;
-    }
-    const totalCommission = arrondirLocal(lines.reduce((s, l) => s + l.commissionAmount, 0), devisesLignes[0]);
-    const reference       = await generateInvoiceReference(year);
-    const dueDate         = new Date(year, month, 15);
-
-    // Isolé dans son propre try/catch : une erreur sur UN groupe (partenaire,
-    // entité) — notamment un doublon E11000 en cas de course avec une autre
-    // requête concurrente — ne doit jamais interrompre la génération des
-    // factures des autres groupes déjà en file.
-    let invoice;
-    try {
-      invoice = await Invoice.create({
-        reference,
-        partner: partnerId,
-        businessId,
-        month,
-        year,
-        lines,
-        totalCommission,
-        devise: devisesLignes[0],
-        status: "pending",
-        dueDate,
-      });
-    } catch (err) {
-      if (isDuplicateInvoiceError(err)) {
-        results.push({ partnerId, businessId, status: "already_exists" });
-        continue;
-      }
-      logger.error("generateAllMonthlyInvoices (groupe):", err);
-      results.push({ partnerId, businessId, status: "error", message: err.message });
-      continue;
-    }
-
-    await Booking.updateMany(
-      { _id: { $in: pBookings.map((b) => b._id) } },
-      { invoiced: true, invoice: invoice._id }
-    );
-
-    const batchInvoiceNotif = {
-      type:    "system",
-      titre:   "📄 Nouvelle facture disponible",
-      message: `Votre facture ${reference} de ${formaterMontant(totalCommission, invoice.devise)} est disponible.`,
-      lien:    "/vendor/dashboard",
-    };
-    const batchInvoiceNotifDoc = await Notification.create({ user: partnerId, ...batchInvoiceNotif }).catch(() => null);
-    if (batchInvoiceNotifDoc && global._io) {
-      global._io.to(`user_${partnerId}`).emit("notification_new", {
-        _id: batchInvoiceNotifDoc._id, ...batchInvoiceNotif, lu: false, createdAt: batchInvoiceNotifDoc.createdAt,
-      });
-    }
-
-    // Envoi email de la facture PDF en pièce jointe
-    const partner = await User.findById(partnerId).select("email firstName");
-    if (partner?.email) {
-      dispatch.partnerInvoiceReady(invoice, partner.email, partnerId, partner.firstName)
-        .then(() => marquerEnvoyee(invoice._id))
-        .catch(nonBloquant("invoiceController"));
-    }
-
-    results.push({ partnerId, businessId, status: "created", reference, totalCommission, lines: lines.length });
+  for (const g of regrouper(bookings, registre)) {
+    results.push(...await emettreFacturesGroupe({ ...g, month, year }));
   }
-
-  return { generated: results.filter((r) => r.status === "created").length, results };
+  return { generated: results.filter((r) => r.status === "created").length, results: results.map((r) => { const { invoice: _facture, ...resume } = r; return resume; }) };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

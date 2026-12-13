@@ -1007,6 +1007,14 @@ async function runStartupMigrations() {
       // dans `devise` depuis le lot 4c ; seuls les noms en …USD changent.
       // Placée AVANT les deux migrations des barèmes du 04/12, qui lisent
       // désormais les nouveaux noms (déjà passées en production).
+      // Une facture de commission par devise (exploitant, 13/12/2026) : l'index
+      // unique gagne la devise ; syncIndexes retire l'ancien (sans devise), qui
+      // bloquerait la 2e facture d'un même mois. Aucune donnée modifiée.
+      await runOnceMigration("invoice-index-par-devise-2026-12-13", async () => {
+        const { default: Invoice } = await import("./models/Invoice.js");
+        logger.info(`[Migration] index des factures : ${JSON.stringify(await Invoice.syncIndexes())}`);
+      });
+
       await runOnceMigration("renommage-baremes-2026-12-05", async () => {
         const { default: ImportCostConfig } = await import("./models/ImportCostConfig.js");
         const { default: ShippingLaneRate } = await import("./models/ShippingLaneRate.js");

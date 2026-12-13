@@ -130,7 +130,9 @@ describe("après la réservation : tout reste dans sa devise", () => {
     expect(res.body.parDevise).toEqual(expect.arrayContaining([expect.objectContaining({ devise: "USD", revenue: 50 })]));
   });
 
-  it("facture mensuelle : refusée si les commandes sont en plusieurs devises (aucune conversion)", async () => {
+  // Règle de l'exploitant du 13/12/2026 : plus de refus — une facture PAR
+  // devise, chacune dans sa devise, jamais additionnées ni converties.
+  it("facture mensuelle : une facture par devise quand les commandes sont en plusieurs devises (aucune conversion)", async () => {
     const { owner, vehicle } = await resaDH({ status: "completed", paidAt: new Date(2027, 5, 10), invoiced: false });
     const client = await createUser({ role: "client" });
     await Booking.create({
@@ -140,9 +142,9 @@ describe("après la réservation : tout reste dans sa devise", () => {
     const admin = await createUser({ role: "admin" });
     const { req, res } = mockReqRes({ user: admin, body: { partnerId: String(owner._id), month: 6, year: 2027 } });
     await generatePartnerInvoice(req, res);
-    expect(res.statusCode).toBe(409);
-    expect(res.body.code).toBe("DEVISES_MULTIPLES");
-    expect(await Booking.countDocuments({ invoiced: true })).toBe(0);
+    expect(res.statusCode).toBe(201);
+    expect(res.body.invoices.map((f) => [f.devise, f.totalCommission]).sort()).toEqual([["MAD", 80], ["USD", 5]]);
+    expect(await Booking.countDocuments({ invoiced: false })).toBe(0);
   });
 
   it("facture mensuelle en DH quand toutes les commandes sont en DH", async () => {

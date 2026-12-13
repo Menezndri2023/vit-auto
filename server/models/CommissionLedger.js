@@ -40,6 +40,9 @@ const commissionLedgerSchema = new mongoose.Schema({
   confirmedAt: { type: Date, default: null },
   paidAt:      { type: Date, default: null },
   paidViaTxId: { type: String, default: null },  // ID transaction de virement
+  // Facture de commission qui réclame cette ligne (vente, import-export —
+  // 13/12/2026). null = pas encore facturée.
+  invoice:     { type: mongoose.Schema.Types.ObjectId, ref: "Invoice", default: null },
 
   notes: { type: String, default: null },
 

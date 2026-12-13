@@ -2,8 +2,10 @@ import mongoose from "mongoose";
 
 const invoiceLineSchema = new mongoose.Schema({
   booking:            { type: mongoose.Schema.Types.ObjectId, ref: "Booking" },
+  // Ligne du registre (vente de véhicule, import-export) — 13/12/2026.
+  ledger:             { type: mongoose.Schema.Types.ObjectId, ref: "CommissionLedger" },
   bookingRef:         { type: String },
-  serviceType:        { type: String },  // location | essai | chauffeur | leasing
+  serviceType:        { type: String },  // location | essai | chauffeur | leasing | … | vente | import-export
   montantTransaction: { type: Number, default: 0 },
   commissionRate:     { type: Number, default: 0 },
   commissionAmount:   { type: Number, default: 0 },
@@ -78,7 +80,11 @@ const invoiceSchema = new mongoose.Schema({
 // production après déploiement de ce schéma pour supprimer l'ancien index,
 // qui sinon continuerait à bloquer la création d'une 2e facture pour le même
 // partenaire/mois dès qu'une entité distincte est facturée séparément).
-invoiceSchema.index({ partner: 1, businessId: 1, year: 1, month: 1 }, { unique: true });
+// Une facture par devise (exploitant, 13/12/2026) : un partenaire ayant des
+// transactions en DH et en euros le même mois reçoit deux factures, jamais une
+// conversion. L'ancien index sans devise est retiré au démarrage par la
+// migration « invoice-index-par-devise-2026-12-13 » (syncIndexes).
+invoiceSchema.index({ partner: 1, businessId: 1, year: 1, month: 1, devise: 1 }, { unique: true });
 invoiceSchema.index({ status: 1 });
 
 invoiceSchema.pre("save", function () {

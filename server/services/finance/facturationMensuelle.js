@@ -19,6 +19,7 @@ import logger from "../../utils/logger.js";
 import { avecVerrou } from "../../utils/schedulerLock.js";
 import { nonBloquant } from "../../utils/nonBloquant.js";
 import { genererFacturesMensuelles } from "../../controllers/invoiceController.js";
+import { moisAvecReste } from "./facturationCommissions.js";
 
 export const facturationAutoActive = () =>
   String(process.env.FACTURATION_MENSUELLE_AUTO ?? "true").toLowerCase() !== "false";
@@ -38,7 +39,13 @@ export function moisClos(maintenant = new Date()) {
 export async function genererFacturesEchues(maintenant = new Date()) {
   if (!facturationAutoActive()) return { generated: 0, desactive: true };
   let generated = 0;
-  for (const { month, year } of moisClos(maintenant)) {
+  // Les deux derniers mois clos, plus tout mois plus ancien qui a encore
+  // quelque chose à facturer (13/12/2026) : un oubli n'est plus définitif.
+  const vus = new Set();
+  const aTraiter = [...await moisAvecReste(maintenant), ...moisClos(maintenant)]
+    .filter(({ month, year }) => !vus.has(`${year}-${month}`) && vus.add(`${year}-${month}`))
+    .sort((a, b) => a.year - b.year || a.month - b.month);
+  for (const { month, year } of aTraiter) {
     const r = await genererFacturesMensuelles(month, year);
     generated += r.generated;
     if (r.generated) logger.info(`[facturationMensuelle] ${r.generated} facture(s) émise(s) pour ${String(month).padStart(2, "0")}/${year}`);

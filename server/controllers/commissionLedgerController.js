@@ -31,21 +31,31 @@ export const getMyPayouts = async (req, res) => {
       CommissionLedger.countDocuments(filter),
       CommissionLedger.aggregate([
         { $match: { partnerId: req.user._id } },
-        { $group: { _id: { status: "$status", creance: { $eq: ["$type", "platform_fee"] } }, total: { $sum: "$commissionAmount" } } },
+        { $group: { _id: { status: "$status", creance: { $eq: ["$type", "platform_fee"] }, devise: { $ifNull: ["$currency", "USD"] } }, total: { $sum: "$commissionAmount" } } },
       ]),
     ]);
 
     const vide = () => ({ pending: 0, confirmed: 0, paid: 0, disputed: 0, cancelled: 0 });
     const totals = vide();     // reversements : ce que VIT AUTO doit au partenaire
     const creances = vide();   // commissions dues par le partenaire à VIT AUTO
+    // Totaux PAR DEVISE (13/12/2026) : l'écran affichait la somme toutes devises
+    // étiquetée « USD » puis convertie — 3 000 DH dus se lisaient « 29 752 DH ».
+    // Zéro conversion : chaque devise a son total. `totals`/`creances` restent
+    // (somme brute, compatibilité) ; l'écran lit `parDevise`.
+    const parDevise = { reversement: {}, creance: {} };
     for (const s of sums) {
       const cible = s._id.creance ? creances : totals;
-      if (s._id.status in cible) cible[s._id.status] = s.total;
+      if (s._id.status in cible) cible[s._id.status] += s.total;
+      const sens = s._id.creance ? "creance" : "reversement";
+      const devise = s._id.devise;
+      parDevise[sens][devise] = parDevise[sens][devise] || { devise, ...vide() };
+      if (s._id.status in parDevise[sens][devise]) parDevise[sens][devise][s._id.status] += s.total;
     }
 
     res.json({
       entries: entries.map((e) => ({ ...e, sens: e.type === "platform_fee" ? "creance" : "reversement" })),
       total, page: Number(page), limit: Number(limit), totals, creances,
+      parDevise: { reversement: Object.values(parDevise.reversement), creance: Object.values(parDevise.creance) },
     });
   } catch (err) {
     logger.error("getMyPayouts:", err);

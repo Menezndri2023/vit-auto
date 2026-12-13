@@ -76,6 +76,12 @@ const DEFAULT_COMM_RATE = { location: 0.10, essai: 0.02, vente: 0.02, chauffeur:
 const SERVICE_FEE = 0;
 
 const MOIS = ["Jan","Fév","Mar","Avr","Mai","Jun","Jul","Aoû","Sep","Oct","Nov","Déc"];
+// Libellés des lignes de facture de commission (codes stockés → texte lisible),
+// ventes de véhicules et import-export compris depuis le 13/12/2026.
+const LIBELLE_LIGNE_FACTURE = {
+  location: "Location", chauffeur: "Chauffeur", essai: "Essai", vente: "Vente", leasing: "Leasing",
+  activite: "Loisirs", piece: "Pièce détachée", "import-export": "Import-export",
+};
 
 
 /* ── Config statuts de réservation ────────────────────────────────────────── */
@@ -1651,7 +1657,8 @@ export default function VendorDashboard() {
   // sans distinguer ce qui est dû de ce qui a déjà été versé (voir
   // server/utils/commissionLedger.js).
   const [payoutTotals,   setPayoutTotals]   = useState(null);
-  const [payoutDevise,   setPayoutDevise]   = useState("USD"); // devise des totaux du registre (lot 3)
+  // Totaux du registre PAR DEVISE (13/12/2026) : jamais additionnés ni convertis.
+  const [registreParDevise, setRegistreParDevise] = useState({ reversement: [], creance: [] });
   const [payoutEntries,  setPayoutEntries]  = useState([]);
   // Commissions DUES par le partenaire à VIT AUTO (lignes « platform_fee » du
   // registre) — jamais additionnées aux reversements à recevoir.
@@ -3252,7 +3259,7 @@ export default function VendorDashboard() {
     setPayoutLoading(true);
     try {
       const r = await fetch("/api/commission-ledger/mine", { headers: { Authorization: `Bearer ${token}` } });
-      if (r.ok) { const d = await r.json(); setPayoutTotals(d.totals || null); setPayoutDevise(d.devise || "USD"); setCreanceTotals(d.creances || null); setPayoutEntries(d.entries || []); }
+      if (r.ok) { const d = await r.json(); setPayoutTotals(d.totals || null); setRegistreParDevise(d.parDevise || { reversement: [], creance: [] }); setCreanceTotals(d.creances || null); setPayoutEntries(d.entries || []); }
     } catch { /* ignore */ }
     setPayoutLoading(false);
   }, [token]);
@@ -4742,6 +4749,12 @@ export default function VendorDashboard() {
             const t = bloc.totaux;
             const aRegler = t ? (t.pending || 0) + (t.confirmed || 0) : 0;
             if (!t || (aRegler <= 0 && !(t.paid > 0))) return null;
+            // Une valeur par devise (« 3 000 DH · 24 € »), jamais une somme convertie.
+            const parDevise = registreParDevise[bloc.sens] || [];
+            const montants = (cle) => (parDevise.length
+              ? parDevise.map((x) => fmtResa({ devise: x.devise }, cle(x))).join(" · ")
+              : fmtResa({ devise: "USD" }, cle(t)));
+            const enAttente = (x) => (x.pending || 0) + (x.confirmed || 0);
             const lignes = payoutEntries.filter((p) => (p.sens || (p.type === "platform_fee" ? "creance" : "reversement")) === bloc.sens);
             const { Icone } = bloc;
             return (
@@ -4750,11 +4763,11 @@ export default function VendorDashboard() {
                 <div className={styles.finSummary}>
                   <div className={styles.finSummaryCard}>
                     <span className={styles.finSummaryLabel}>{bloc.attente}</span>
-                    <span className={styles.finSummaryValue} style={{ color: "#d97706" }}>{fmtResa({ devise: payoutDevise }, aRegler)}</span>
+                    <span className={styles.finSummaryValue} style={{ color: "#d97706" }}>{montants(enAttente)}</span>
                   </div>
                   <div className={styles.finSummaryCard}>
                     <span className={styles.finSummaryLabel}>{bloc.fait}</span>
-                    <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{fmtResa({ devise: payoutDevise }, t.paid || 0)}</span>
+                    <span className={styles.finSummaryValue} style={{ color: "#059669" }}>{montants((x) => x.paid || 0)}</span>
                   </div>
                 </div>
                 {!payoutLoading && lignes.length > 0 && (
@@ -4765,7 +4778,7 @@ export default function VendorDashboard() {
                         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <strong>{fmtResa({ devise: p.currency }, p.commissionAmount)}</strong>
                           <span style={{ fontSize: ".72rem", fontWeight: 700, color: p.status === "paid" ? "#059669" : "#d97706" }}>
-                            {p.status === "paid" ? bloc.ligneFaite : bloc.ligneAttente}
+                            {p.status === "paid" ? bloc.ligneFaite : p.invoice ? "Sur facture" : bloc.ligneAttente}
                           </span>
                         </span>
                       </div>
@@ -4879,7 +4892,7 @@ export default function VendorDashboard() {
                       </div>
                       {(inv.lines || []).map((l, i) => (
                         <div key={i} className={styles.invoiceLineRow}>
-                          <span>{l.bookingRef} ({l.serviceType})</span>
+                          <span>{l.bookingRef} ({LIBELLE_LIGNE_FACTURE[l.serviceType] || l.serviceType})</span>
                           <span style={{ color: "#dc2626" }}>{fmtResa({ devise: l.devise || inv.devise }, l.commissionAmount || 0)}</span>
                         </div>
                       ))}

@@ -2379,6 +2379,12 @@ export const updateBookingStatus = async (req, res) => {
     }
 
     booking.status = status;
+    // Date de clôture (13/12/2026) : la facture mensuelle de commission prend
+    // les réservations terminées par `paidAt`. Une clôture par le partenaire
+    // ou l'admin (mission chauffeur que le client n'a pas validée, litige
+    // tranché) n'en posait pas : la commission n'était JAMAIS facturée. Même
+    // règle que completeMission et adminForceComplete.
+    if (status === "completed") booking.paidAt = booking.paidAt || new Date();
     if (status === "cancelled") {
       booking.cancelledAt      = new Date();
       booking.cancelReason     = cancelReason ? String(cancelReason).trim().slice(0, 500) : null;
