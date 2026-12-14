@@ -766,6 +766,16 @@ async function runStartupMigrations() {
         logger.info(`[Migration] Avertissement quota : ${n} notification(s) dans l'application.`);
       });
 
+      // Identité exigée de tous depuis le 13/12/2026 : relance unique des
+      // partenaires non vérifiés dont les 3 relances automatiques étaient déjà
+      // épuisées (exploitant, 2026-12-14 : texte et destinataires validés,
+      // trois canaux).
+      await runOnceMigration("relance-identite-partenaires-2026-12-14", async () => {
+        const { relancerIdentite } = await import("./services/relanceIdentite.js");
+        const n = await relancerIdentite();
+        logger.info(`[Migration] Relance identité : ${n} partenaire(s).`);
+      });
+
       // Kenya (exploitant, 2026-12-03) : « devise du pays, comme tous les pays
       // qui intégreront ». Pays et shilling kényan ajoutés s'ils manquent ;
       // le taux de départ est corrigé par la mise à jour quotidienne.
