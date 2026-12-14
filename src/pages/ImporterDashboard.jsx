@@ -6,6 +6,7 @@ import styles from "./ImporterDashboard.module.css";
 import { CAR_MAKES, BODY_TYPES, COUNTRIES_ALL, CURRENCIES, getCountryFlag } from "../data/autocomplete";
 import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncotermCompatible, lieuNommeIncoterm } from "../constants/incoterms";
 import { controlerFicheIE, VERSION_FICHE_IE } from "../utils/ficheImportExport";
+import AvertissementQuota from "../components/AvertissementQuota/AvertissementQuota";
 
 const toBase64 = (file) =>
   new Promise((res, rej) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => res(r.result); r.onerror = rej; });
@@ -178,6 +179,10 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           <button className={styles.closeBtn} onClick={onClose} aria-label="Fermer">✕</button>
         </div>
         <div className={styles.formScroll}>
+          {/* Quota d'annonces du secteur, dès l'ouverture (création seulement :
+              modifier une annonce n'en ajoute pas). L'encart ne s'affiche que
+              pour le titulaire d'un compte partenaire — jamais côté admin. */}
+          {!isEdit && <AvertissementQuota secteur="exportateur" />}
           {/* Datalists autocomplete */}
           <datalist id="dl-dash-makes">{CAR_MAKES.map((m) => <option key={m} value={m} />)}</datalist>
           <datalist id="dl-dash-bodies">{BODY_TYPES.map((b) => <option key={b} value={b} />)}</datalist>
