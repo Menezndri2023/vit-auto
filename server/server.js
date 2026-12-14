@@ -776,6 +776,15 @@ async function runStartupMigrations() {
         logger.info(`[Migration] Relance identité : ${n} partenaire(s).`);
       });
 
+      // Compte partenaire de revue Apple resté public après la revue, avec le
+      // badge d'identité sans pièce réelle : même effet que
+      // creerCompteReviewApple.mjs --retirer (exploitant, 2026-12-14).
+      await runOnceMigration("retrait-compte-review-apple-2026-12-14", async () => {
+        const { retirerCompteReviewPartenaire } = await import("./services/compteReviewApple.js");
+        const r = await retirerCompteReviewPartenaire();
+        logger.info("[Migration] Compte de revue Apple retiré du public", r);
+      });
+
       // Kenya (exploitant, 2026-12-03) : « devise du pays, comme tous les pays
       // qui intégreront ». Pays et shilling kényan ajoutés s'ils manquent ;
       // le taux de départ est corrigé par la mise à jour quotidienne.
