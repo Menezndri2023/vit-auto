@@ -78,15 +78,16 @@ const DriverBooking = () => {
   // pour l'admin, le chauffeur lui-même ou le client dont la réservation a été
   // acceptée ; les autres voient seulement « CV fourni ».
   const [cvUrl, setCvUrl] = useState(null);
+  const cvFourni = driver?.cvFourni === true;
   useEffect(() => {
-    if (!id || !token) { setCvUrl(null); return undefined; }
+    if (!id || !token || !cvFourni) { setCvUrl(null); return undefined; }
     let actif = true;
     fetch(`/api/drivers/${id}/cv`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (actif) setCvUrl(d?.cv || null); })
       .catch(() => {});
     return () => { actif = false; };
-  }, [id, token]);
+  }, [id, token, cvFourni]);
   const ouvrirCv = (e) => {
     // Ancien CV en base64 : un onglet ne s'ouvre pas sur une adresse data:.
     if (!cvUrl?.startsWith("data:")) return;

@@ -442,14 +442,19 @@ const STATUTS_RESERVATION_ACCEPTEE = ["confirmed", "preparing", "ready", "in_pro
 export const getDriverCv = async (req, res) => {
   try {
     const d = await Driver.findById(req.params.id).select("owner cv").lean();
-    if (!d?.cv) return res.status(404).json({ message: "Aucun CV pour ce chauffeur." });
+    if (!d) return res.status(404).json({ message: "Chauffeur introuvable." });
+    // Réponse 200 avec `acces` plutôt qu'un 403/404 : la page chauffeur la lit
+    // pour tout client connecté, une erreur HTTP polluerait sa console (relevé
+    // par la garde avant push, 14/12/2026). Le CV lui-même ne sort que pour
+    // un ayant droit.
+    if (!d.cv) return res.json({ cv: null, cvFourni: false, acces: false });
     let autorise = agitEnAdmin(req, "catalogue", "kyc", "partners") || String(d.owner) === String(req.user._id);
     if (!autorise) {
       const { default: Booking } = await import("../models/Booking.js");
       autorise = !!(await Booking.exists({ driver: d._id, client: req.user._id, status: { $in: STATUTS_RESERVATION_ACCEPTEE } }));
     }
-    if (!autorise) return res.status(403).json({ message: "Le CV est visible après acceptation de votre réservation." });
-    res.json({ cv: d.cv });
+    if (!autorise) return res.json({ cv: null, cvFourni: true, acces: false, message: "Le CV est visible après acceptation de votre réservation." });
+    res.json({ cv: d.cv, cvFourni: true, acces: true });
   } catch (err) {
     logger.error("getDriverCv:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -475,9 +480,10 @@ function fichePublique(d, delai = null) {
   // exposé : le client passe par le service client centralisé (voir
   // utils/customerServiceContact.js), politique déjà appliquée au
   // propriétaire ci-dessous mais oubliée pour le chauffeur lui-même.
-  // `cv` est volontairement conservé : la fiche publique sert au client à
-  // choisir son chauffeur, et le lien « Voir le CV » existe dans les trois
-  // interfaces. `phone`, lui, n'a aucune raison d'y être.
+  // `cv` est retiré lui aussi (exploitant, 14/12/2026) : la fiche publique
+  // dit seulement « CV fourni » ; le CV se lit via GET /api/drivers/:id/cv,
+  // réservé à l'admin, au chauffeur et au client dont la réservation est
+  // acceptée. `phone` n'a aucune raison d'y être.
   // `phone` renommé `_phone` : il est extrait uniquement pour être EXCLU de
   // la réponse publique (le préfixe `_` marque une variable volontairement
   // inutilisée, convention reconnue par la configuration de lint).

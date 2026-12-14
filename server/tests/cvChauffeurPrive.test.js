@@ -34,16 +34,16 @@ describe("CV chauffeur : accès restreint", () => {
     expect((await lire(chauffeur)).body.cv).toBe(CV);
 
     const curieux = await createUser({ role: "client", emailVerified: true });
-    expect((await lire(curieux)).status).toBe(403);
+    { const r = await lire(curieux); expect(r.status).toBe(200); expect(r.body).toMatchObject({ cv: null, cvFourni: true, acces: false }); }
 
     const client = await createUser({ role: "client", emailVerified: true });
     const resa = await Booking.create({ type: "chauffeur", driver: d._id, client: client._id, status: "pending",
       clientInfo: { firstName: "A", lastName: "B", email: "a@vitauto-fixtures.fr", phone: "+212600000999" },
       montantTotal: 100, devise: "MAD", reference: `R-${Date.now()}` });
-    expect((await lire(client)).status).toBe(403); // en attente : pas encore
+    expect((await lire(client)).body).toMatchObject({ cv: null, acces: false }); // en attente : pas encore
     await Booking.updateOne({ _id: resa._id }, { $set: { status: "confirmed" } });
     expect((await lire(client)).body.cv).toBe(CV);
     await Booking.updateOne({ _id: resa._id }, { $set: { status: "cancelled" } });
-    expect((await lire(client)).status).toBe(403);
+    expect((await lire(client)).body).toMatchObject({ cv: null, acces: false });
   });
 });
