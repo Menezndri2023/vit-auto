@@ -10,7 +10,10 @@ import { useAuth } from "../../context/AuthContext";
 // l'écran affiche — jamais de recomptage ici). Le serveur reste le seul juge
 // au moment de publier ; cet encadré ne bloque rien.
 export default function AvertissementQuota({ secteur }) {
-  const { authFetch } = useAuth();
+  const { authFetch, user } = useAuth();
+  // L'API ne répond qu'au titulaire d'un compte partenaire (403 pour l'admin,
+  // un client ou un membre d'équipe) : ne pas l'appeler pour les autres.
+  const titulaire = user?.role === "partenaire" && !user?.teamOf;
   const [etat, setEtat] = useState(null);
   // authFetch change d'identité à chaque rendu du fournisseur : une référence
   // évite de relire le quota en boucle.
@@ -18,7 +21,7 @@ export default function AvertissementQuota({ secteur }) {
   useEffect(() => { fetchRef.current = authFetch; });
 
   useEffect(() => {
-    if (!secteur) { setEtat(null); return undefined; }
+    if (!secteur || !titulaire) { setEtat(null); return undefined; }
     let actif = true;
     (async () => {
       try {
@@ -30,7 +33,7 @@ export default function AvertissementQuota({ secteur }) {
       } catch { /* indisponible : aucun encadré plutôt qu'un chiffre faux */ }
     })();
     return () => { actif = false; };
-  }, [secteur]);
+  }, [secteur, titulaire]);
 
   if (!etat || etat.quota == null || !(etat.actives >= etat.quota)) return null;
   return (

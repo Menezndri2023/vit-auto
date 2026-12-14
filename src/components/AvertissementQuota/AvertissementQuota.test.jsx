@@ -39,4 +39,14 @@ describe("Encadré de quota d'annonces", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByTestId("avertissement-quota")).toBeNull();
   });
+
+  it("admin (ou non-titulaire) : aucun appel à l'API réservée aux partenaires — 403 relevé par la garde avant push du 14/12", async () => {
+    const a = utilisateurTest("admin");
+    connecter(a);
+    const { appels } = simulerApi({ user: a, routes: secteurs(55, 5) });
+    renderPage(<AvertissementQuota secteur="loueur" />);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(appels.filter((u) => u.includes("/api/partner-sectors/me"))).toEqual([]);
+    expect(screen.queryByTestId("avertissement-quota")).toBeNull();
+  });
 });
