@@ -169,7 +169,7 @@ async function convertisseur(source, cible) {
 async function prochainNumero(partenaireId, type) {
   const annee = new Date().getFullYear();
   const c = await CompteurDocument.findOneAndUpdate(
-    { _id: `${partenaireId}:${type}:${annee}` }, { $inc: { seq: 1 } }, { upsert: true, new: true });
+    { _id: `${partenaireId}:${type}:${annee}` }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" });
   return `${CATALOGUE[type].prefixe}-${annee}-${String(c.seq).padStart(4, "0")}`;
 }
 
@@ -705,7 +705,7 @@ export async function majProfil(user, corps = {}, { televerserLogo, televerserMo
       maj["documentsPro.contratModele"] = { url: r.url, nom: texte(corps.contratModeleNom, 120) || "contrat.pdf", pages: r.pages, televerseLe: new Date() };
     }
   }
-  const u = await User.findByIdAndUpdate(user._id, { $set: maj }, { new: true, runValidators: true }).select("documentsPro country").lean();
+  const u = await User.findByIdAndUpdate(user._id, { $set: maj }, { returnDocument: "after", runValidators: true }).select("documentsPro country").lean();
   return { statut: 200, profil: u.documentsPro, manque: mentionsManquantes(u.documentsPro, u.country) };
 }
 

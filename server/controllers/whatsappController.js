@@ -265,7 +265,7 @@ export const adminUpdateStatus = async (req, res) => {
     const conversation = await WhatsAppConversation.findByIdAndUpdate(
       req.params.id,
       { status, ...(status !== "escalated" ? { escalatedAt: null, escalationReason: null } : {}) },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!conversation) return res.status(404).json({ message: "Conversation introuvable." });
     res.json({ conversation });

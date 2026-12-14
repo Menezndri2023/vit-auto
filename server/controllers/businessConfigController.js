@@ -108,7 +108,7 @@ export const updatePricingSection = async (req, res) => {
     const config = await PricingConfig.findOneAndUpdate(
       { key: "global" },
       { $set: { [section]: valeur, updatedBy: req.user._id } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     await logAction(req, `business_config.pricing.${section}`, "PricingConfig", config._id, {
       before: before?.[section] ?? null, after: config[section],
@@ -190,7 +190,7 @@ export const upsertExchangeRate = async (req, res) => {
     const rate = await ExchangeRate.findOneAndUpdate(
       { code: code.toUpperCase() },
       payload,
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     await logAction(req, before ? "business_config.exchange_rate.update" : "business_config.exchange_rate.create", "ExchangeRate", rate._id, { before, after: rate });
     res.json({ rate });
@@ -269,7 +269,7 @@ export const upsertCountryConfig = async (req, res) => {
     const country = await CountryConfig.findOneAndUpdate(
       { code: code.toUpperCase() },
       payload,
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     await logAction(req, before ? "business_config.country.update" : "business_config.country.create", "CountryConfig", country._id, { before, after: country });
     res.json({ country });
@@ -319,7 +319,7 @@ export const upsertDiscountCampaign = async (req, res) => {
     const campaign = await DiscountCampaign.findOneAndUpdate(
       { code: code.toUpperCase() },
       payload,
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     await logAction(req, before ? "business_config.discount_campaign.update" : "business_config.discount_campaign.create", "DiscountCampaign", campaign._id, { before, after: campaign });
     res.json({ campaign });

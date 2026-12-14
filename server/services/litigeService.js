@@ -107,7 +107,7 @@ export async function relancerLitige(litigeId, maintenant = new Date()) {
   // Réservation atomique : une seule relance, même à deux instances.
   const maj = await Litige.findOneAndUpdate({ _id: l._id, ouvert: true, relanceEnvoyeeLe: null },
     { $set: { relanceEnvoyeeLe: maintenant }, $push: { actions: { qui: null, quoi: "relance", note: `Délai de réponse dépassé : relance envoyée à ${qui}, équipe alertée.`, le: maintenant } } },
-    { new: true });
+    { returnDocument: "after" });
   if (!maj) return false;
 
   const type = l.transaction.type;
@@ -244,7 +244,7 @@ export async function ajouterMessage(litigeId, user, texte, { notifier: prevenir
   const t = String(texte || "").trim();
   if (!t) throw new LitigeError(400, "Message vide.");
   const maj = await Litige.findOneAndUpdate({ _id: litige._id, etat: { $ne: "closed" } },
-    { $push: { messages: { auteur: user._id, partie, texte: t.slice(0, 4000) } } }, { new: true });
+    { $push: { messages: { auteur: user._id, partie, texte: t.slice(0, 4000) } } }, { returnDocument: "after" });
   if (!maj) throw new LitigeError(409, "Réclamation close.");
   if (!prevenir) return maj;
   if (objet) await notifierParties(type, objet, { sauf: partie, titre: "Réclamation : nouveau message", message: `Nouveau message sur la réclamation ${litige.reference}.` });
@@ -262,7 +262,7 @@ export async function ajouterPiece(litigeId, user, { nom, fichier } = {}) {
   const envoi = await uploadDocument(fichier, DOSSIER_PIECES, `${litige.reference}_${Date.now()}`);
   if (!envoi?.url) throw new LitigeError(503, "Dépôt de pièce indisponible pour le moment, réessayez plus tard.", "DEPOT_INDISPONIBLE");
   const maj = await Litige.findOneAndUpdate({ _id: litige._id, etat: { $ne: "closed" } },
-    { $push: { pieces: { nom: String(nom || "Pièce").trim().slice(0, 200), url: envoi.url, type: check.detectedType || null, deposePar: user._id, partie } } }, { new: true });
+    { $push: { pieces: { nom: String(nom || "Pièce").trim().slice(0, 200), url: envoi.url, type: check.detectedType || null, deposePar: user._id, partie } } }, { returnDocument: "after" });
   if (!maj) throw new LitigeError(409, "Réclamation close.");
   return maj;
 }
@@ -287,7 +287,7 @@ export async function changerEtat(litigeId, admin, vers, { note, decision, justi
   if (vers === "closed") $set.clotureLe = new Date();
   // Filtre sur l'état source : deux admins simultanés ne s'écrasent pas.
   const maj = await Litige.findOneAndUpdate({ _id: litige._id, etat: de },
-    { $set, $push: { actions: { qui: admin._id, quoi: "transition", de, vers, note: note ? String(note).slice(0, 2000) : null } } }, { new: true, runValidators: true });
+    { $set, $push: { actions: { qui: admin._id, quoi: "transition", de, vers, note: note ? String(note).slice(0, 2000) : null } } }, { returnDocument: "after", runValidators: true });
   if (!maj) throw new LitigeError(409, "La réclamation vient d'être modifiée : rechargez.");
   if (vers === "closed" && type === "ie") await IETransaction.updateOne({ _id: litige.transaction.id, litigeEnCours: litige._id }, { $set: { litigeEnCours: null } });
   if (vers === "closed" && type === "logistique") {
@@ -320,7 +320,7 @@ export async function cloturerParDecision(type, objetId, admin, { decision, just
   }
   return Litige.findOneAndUpdate({ _id: litige._id, ouvert: true },
     { $set, $push: { actions: { qui: admin?._id || null, quoi: "cloture_par_decision", de: litige.etat, vers: "closed", note: String(justification || "").slice(0, 2000) || null } } },
-    { new: true });
+    { returnDocument: "after" });
 }
 
 const avecPiecesSignees = (l) => ({ ...l, pieces: l.pieces.map((p) => ({ ...p, url: signedDocumentUrl(p.url) })) });

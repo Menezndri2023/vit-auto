@@ -572,7 +572,7 @@ export const login = async (req, res) => {
       const updated = await User.findByIdAndUpdate(
         user._id,
         { $inc: { failedLoginAttempts: 1 } },
-        { new: true }
+        { returnDocument: "after" }
       ).select("failedLoginAttempts");
 
       const attempts = updated.failedLoginAttempts;
@@ -1149,7 +1149,7 @@ export const devVerify = async (req, res) => {
     const user = await User.findOneAndUpdate(
       { email: decodeURIComponent(email).toLowerCase() },
       { emailVerified: true, emailVerificationToken: null, emailVerificationExpires: null },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!user) return res.status(404).json({ message: "Utilisateur introuvable." });
     const token = signJWT(user);
@@ -1420,7 +1420,7 @@ export const refreshToken = async (req, res) => {
     const revendique = await User.findOneAndUpdate(
       { _id: user._id, refreshTokens: tokenHash },
       { $pull: { refreshTokens: tokenHash } },
-      { new: false }
+      { returnDocument: "before" }
     );
     if (!revendique) {
       // DÉTECTION DE RÉUTILISATION (audit sécurité 2026-09). La rotation était

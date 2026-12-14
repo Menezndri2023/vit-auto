@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import RefusPublication from "../components/RefusPublication/RefusPublication";
+import AvertissementQuota from "../components/AvertissementQuota/AvertissementQuota";
 import { refusPublication } from "../utils/refusPublication";
 
 import { estUniquementLoisirs, estUniquementPieces, couvreSecteur, SECTEUR_LABELS } from "../constants/partnerTaxonomy";
@@ -3083,6 +3084,7 @@ const VendorSubmit = () => {
       </div>
 
       <RefusPublication refus={refus} />
+      {!refus && <AvertissementQuota secteur={{ location: "loueur", vente: "vendeur", chauffeur: "chauffeur" }[adType]} />}
 
       {/* Bannière Import/Export — visible uniquement à l'étape 1, et
           seulement pour un compte qui couvre l'exportation : un loueur ou un

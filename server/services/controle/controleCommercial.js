@@ -215,7 +215,7 @@ export async function suspendre({ partenaireId, admin, active, motif }) {
   if (active && m.length < 5) return { statut: 400, message: "Indiquez le motif de la suspension (5 caractères au moins)." };
   const u = await User.findOneAndUpdate({ _id: partenaireId, role: "partenaire" },
     { $set: { suspensionReservations: active ? { active: true, motif: m.slice(0, 300), le: new Date(), par: admin?._id ?? null } : { active: false, motif: null, le: new Date(), par: admin?._id ?? null } } },
-    { new: true }).select("firstName lastName suspensionReservations");
+    { returnDocument: "after" }).select("firstName lastName suspensionReservations");
   if (!u) return { statut: 404, message: "Partenaire introuvable." };
   await notifier(u._id, active ? "Nouvelles réservations suspendues" : "Réservations rétablies",
     active ? `Vos annonces restent visibles, mais les nouvelles réservations sont suspendues : ${m}. Contactez l'équipe VIT AUTO pour régulariser.` : "Vos annonces acceptent de nouveau les réservations.",

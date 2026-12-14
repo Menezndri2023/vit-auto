@@ -169,7 +169,7 @@ export async function refundPayment({ paymentId, amount, reason, actorId = null,
       $set: { status: newStatus, refundedAmount: newRefundedAmount, refundedAt: trace.effectueLe, refundReason: reason || payment.refundReason || null },
       $push: { remboursements: trace },
     },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!updated) {
     return { ok: false, message: "Ce paiement vient d'être modifié par une autre action — réessayez." };
@@ -243,7 +243,7 @@ export async function appliquerStatutRemboursement({ providerRefundId, statut })
   const updated = await Payment.findOneAndUpdate(
     { _id: payment._id, refundedAmount: payment.refundedAmount, remboursements: { $elemMatch: { reference: providerRefundId, statut: { $ne: "echoue" } } } },
     { $set: { "remboursements.$.statut": "echoue", refundedAmount: restant, status: statutApresRemboursement(payment.amount, restant, payment.encaissementTardif?.recuLe ? "expired" : "completed") } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!updated) throw new Error("Paiement modifié pendant la mise à jour du remboursement — renvoi du prestataire attendu.");
 

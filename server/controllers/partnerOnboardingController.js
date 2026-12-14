@@ -130,19 +130,13 @@ async function cascadeFoundingPartnerApproval(doc) {
   const now = new Date();
 
   try {
-    // 1. KYC — mêmes champs qu'une décision admin "VERIFIE" manuelle
-    //    (voir kycController.adminReviewKyc) + score/badge au maximum (cohérent
-    //    avec kycEngine.js : score 100 → badge "CERTIFIÉ").
-    await User.findByIdAndUpdate(userId, {
-      $set: {
-        kycStatus:          "VERIFIE",
-        kycScore:           100,
-        kycBadge:           "CERTIFIÉ",
-        documentsVerified:  true,
-        "identity.status":     "verified",
-        "identity.verifiedAt": now,
-      },
-    });
+    // 1. KYC — PLUS d'identité vérifiée d'office (exploitant, 14/12/2026) :
+    //    « l'Offre Partenaire est temporaire, la vérification obligatoire pour
+    //    tous ». La signature de l'Accord ne vaut plus vérification d'identité ;
+    //    celle-ci passe par le parcours KYC, comme pour tout partenaire. Les
+    //    critères qui en dépendent (certification niveau 2, représentant
+    //    identifié) ne sont validés ici que si l'identité l'est DÉJÀ.
+    const identiteVerifiee = (await User.findById(userId).select("kycStatus").lean())?.kycStatus === "VERIFIE";
 
     // Pièce d'identité KYC — réutilisée pour compléter Certification niveau 2 et
     // Vérification Partenaire ci-dessous (un seul fetch pour les deux).
@@ -162,6 +156,7 @@ async function cascadeFoundingPartnerApproval(doc) {
     let cert = await PartnerCertification.findOne({ userId });
     if (!cert) cert = new PartnerCertification({ userId });
     for (let n = 1; n <= 7; n++) {
+      if (n === 2 && !identiteVerifiee) continue; // niveau 2 = identité
       const lvl = cert[`level${n}`];
       lvl.status     = "approved";
       lvl.reviewedAt = now;
@@ -212,6 +207,7 @@ async function cascadeFoundingPartnerApproval(doc) {
       });
     }
     for (const key of Object.keys(CRITERIA_WEIGHTS)) {
+      if (key === "repIdentified" && !identiteVerifiee) continue; // identité du représentant
       pv.criteria[key] = {
         verified:   true,
         verifiedAt: now,
@@ -220,7 +216,7 @@ async function cascadeFoundingPartnerApproval(doc) {
         docUrl:     pv.criteria[key]?.docUrl || null,
       };
     }
-    pv.status = "verifie";
+    if (identiteVerifiee) pv.status = "verifie";
     // Copier les vraies pièces/infos collectées pendant l'onboarding — avant ceci,
     // la cascade ne validait que les CRITÈRES (booléens) sans jamais recopier les
     // documents ni compléter le profil : l'onglet "Vérification Partenaires" de
@@ -250,7 +246,7 @@ async function cascadeFoundingPartnerApproval(doc) {
       { $set: { status: "verified", badgeLevel: "gold", reviewedAt: now, rejectionReason: null } }
     );
 
-    logger.info("cascadeFoundingPartnerApproval : KYC/Certification/Vérification/Importateur synchronisés", { userId: userId.toString() });
+    logger.info("cascadeFoundingPartnerApproval : Certification/Vérification/Importateur synchronisés (identité : parcours KYC)", { userId: userId.toString() });
   } catch (err) {
     // Non bloquant : l'Accord Founding Partner reste valide même si la
     // synchronisation d'un des systèmes annexes échoue (à examiner via ce log).
@@ -450,7 +446,7 @@ export const updateSection = async (req, res) => {
     const updated = await PartnerOnboarding.findOneAndUpdate(
       { userId: req.user.id, businessId },
       { $set: update },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     res.json({ success: true, onboarding: updated.toObject({ virtuals: true }) });
@@ -1247,7 +1243,7 @@ export const adminUpdateStatus = async (req, res) => {
     const doc = await PartnerOnboarding.findByIdAndUpdate(
       req.params.id,
       { $set: { status, updatedAt: new Date() } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
 
@@ -1291,7 +1287,7 @@ export const adminUpdateCRM = async (req, res) => {
     const doc = await PartnerOnboarding.findByIdAndUpdate(
       req.params.id,
       { $set: update },
-      { new: true, select: "adminCRM companyInfo.legalName" }
+      { returnDocument: "after", select: "adminCRM companyInfo.legalName" }
     );
     if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
 

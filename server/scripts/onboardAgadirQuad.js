@@ -154,7 +154,7 @@ async function main() {
         isDefault:   true,
       },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
   // ── Logo (User.business.logo) ──────────────────────────────────────────

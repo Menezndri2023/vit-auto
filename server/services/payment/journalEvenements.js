@@ -28,7 +28,7 @@ export async function traiterUneFois({ prestataire, evenementId, type = null, pa
       ligne = await EvenementPrestataire.findOneAndUpdate(
         { prestataire, evenementId: String(evenementId).slice(0, 200) },
         { $inc: { tentatives: 1 } },
-        { new: true },
+        { returnDocument: "after" },
       ).catch(() => null);
       if (ligne?.traite) return "doublon";
     } else {

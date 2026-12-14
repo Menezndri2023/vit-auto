@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import RefusPublication from "../components/RefusPublication/RefusPublication";
+import AvertissementQuota from "../components/AvertissementQuota/AvertissementQuota";
 import { refusPublication } from "../utils/refusPublication";
 
 import { useVehicles } from "../context/VehicleContext";
@@ -245,6 +246,7 @@ const ActivitySubmit = () => {
       </div>
 
       <RefusPublication refus={refus} />
+      {!refus && <AvertissementQuota secteur="loisirs" />}
 
       <div className={styles.card}>
         <h2 className={styles.cardTitle}>Type d'activité</h2>

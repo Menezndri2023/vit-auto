@@ -207,7 +207,7 @@ export const updateRequestStatus = async (req, res) => {
     const request = await ImportExportRequest.findByIdAndUpdate(
       req.params.id,
       { status, adminNote: adminNote || null, handledBy: req.user._id, handledAt: new Date() },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!request) return res.status(404).json({ message: "Demande introuvable." });
 
@@ -425,7 +425,7 @@ export const reviewImporterProfile = async (req, res) => {
         reviewedAt: new Date(),
         reviewedBy: req.user._id,
       },
-      { new: true }
+      { returnDocument: "after" }
     ).populate("userId", "firstName lastName email");
 
     if (!profile) return res.status(404).json({ message: "Profil introuvable." });
@@ -1106,7 +1106,7 @@ export const updateListingStatus = async (req, res) => {
             ? { approvedBy: null, approvedAt: null }
             : {}),
       },
-      { new: true }
+      { returnDocument: "after" }
     ).populate("partner", "firstName lastName");
 
     if (!listing) return res.status(404).json({ message: "Annonce introuvable." });

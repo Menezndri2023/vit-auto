@@ -212,7 +212,7 @@ export default {
   "ie.svc.fullLogistics": { fr: "Suivi logistique complet", en: "Full logistics tracking", ar: "متابعة لوجستية كاملة", es: "Seguimiento logístico completo", zh: "全程物流跟踪" },
   "ie.svc.prioritySupport": { fr: "Support prioritaire", en: "Priority support", ar: "دعم ذو أولوية", es: "Soporte prioritario", zh: "优先支持" },
   "ie.svc.deliveryCoord": { fr: "Coordination livraison", en: "Delivery coordination", ar: "تنسيق التسليم", es: "Coordinación de entrega", zh: "交付协调" },
-  "ie.svc.concierge": { fr: "Conciergerie 24h/7j", en: "24/7 concierge", ar: "خدمة كونسيرج ٢٤/٧", es: "Conserjería 24/7", zh: "7×24 礼宾服务" },
+  "ie.svc.concierge": { fr: "Conciergerie 7j/7", en: "Concierge service 7 days a week", ar: "خدمة كونسيرج طوال أيام الأسبوع", es: "Conserjería 7 días a la semana", zh: "每周 7 天礼宾服务" },
   "ie.svc.financeIns": { fr: "Financement & assurance", en: "Financing & insurance", ar: "تمويل وتأمين", es: "Financiación y seguro", zh: "融资与保险" },
   "ie.svc.satisfaction": { fr: "Suivi personnalisé jusqu'à la livraison", en: "Personal follow-up until delivery", ar: "متابعة شخصية حتى التسليم", es: "Seguimiento personalizado hasta la entrega", zh: "专人跟进直至交付" },
 

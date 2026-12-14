@@ -23,7 +23,7 @@ export async function prochainNumero(cle, amorcer = async () => 0) {
       if (err?.code !== 11000) throw err;
     });
   }
-  const doc = await Counter.findOneAndUpdate({ _id: cle }, { $inc: { seq: 1 } }, { new: true, upsert: true });
+  const doc = await Counter.findOneAndUpdate({ _id: cle }, { $inc: { seq: 1 } }, { returnDocument: "after", upsert: true });
   return doc.seq;
 }
 

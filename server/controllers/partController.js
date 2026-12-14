@@ -585,7 +585,7 @@ export const updatePartStatus = async (req, res) => {
       return res.status(400).json({ message: "Statut invalide." });
     }
     const part = await SparePart.findByIdAndUpdate(
-      req.params.id, { status, rejectionReason: rejectionReason || null, updatedAt: new Date() }, { new: true }
+      req.params.id, { status, rejectionReason: rejectionReason || null, updatedAt: new Date() }, { returnDocument: "after" }
     ).populate("owner", "_id firstName");
     if (!part) return res.status(404).json({ message: "Pièce introuvable." });
 

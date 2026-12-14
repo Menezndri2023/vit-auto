@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "../../context/NotificationContext";
-import { BadgeCheck, Ban, Banknote, Bell, BellOff, Car, CheckCircle2, Flag, IdCard, MessageCircle, Package, Star, Volume2, XCircle } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { BadgeCheck, Ban, Banknote, Bell, BellOff, BellRing, Car, CheckCircle2, Flag, IdCard, MessageCircle, Package, Star, Volume2, XCircle } from "lucide-react";
 import styles from "./NotificationBell.module.css";
 import { useFermetureExterieure } from "../../hooks/useFermetureExterieure";
 
@@ -39,9 +40,11 @@ const timeAgo = (dateStr) => {
 export default function NotificationBell() {
   const {
     notifications, unreadCount,
-    soundEnabled, toggleSound, previewSound,
+    soundEnabled, toggleSound, previewSound, previewAlerte,
     markAsRead, markAllAsRead, deleteNotification,
   } = useNotifications();
+  const { user } = useAuth();
+  const estAdmin = user?.role === "admin";
 
   const [open,     setOpen]     = useState(false);
   const [ringing,  setRinging]  = useState(false);
@@ -108,9 +111,20 @@ export default function NotificationBell() {
                 className={styles.soundBtn}
                 onClick={(e) => { e.stopPropagation(); previewSound(); }}
                 title="Écouter la sonorité de notification VIT AUTO"
+                aria-label="Écouter la sonorité de notification"
               >
                 <Volume2 size={16} aria-hidden="true" />
               </button>
+              {estAdmin && previewAlerte && (
+                <button
+                  className={styles.soundBtn}
+                  onClick={(e) => { e.stopPropagation(); previewAlerte(); }}
+                  title="Écouter l'alerte admin (litige, paiement à vérifier, signalement, panne)"
+                  aria-label="Écouter l'alerte admin"
+                >
+                  <BellRing size={16} aria-hidden="true" />
+                </button>
+              )}
               <button
                 className={`${styles.soundBtn} ${soundEnabled ? styles.soundBtnOn : styles.soundBtnOff}`}
                 onClick={(e) => { e.stopPropagation(); toggleSound(); }}

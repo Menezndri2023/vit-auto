@@ -268,7 +268,8 @@ export default function HeroSection() {
                   type="button"
                   className={`${styles.spotDot} ${i === current ? styles.spotDotActive : ""}`}
                   onClick={() => goTo(i)}
-                  aria-label={`Slide ${i + 1}`}
+                  aria-label={`Annonce ${i + 1} sur ${total}`}
+                  aria-current={i === current ? "true" : undefined}
                 />
               ))}
             </div>

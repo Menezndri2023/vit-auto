@@ -639,6 +639,7 @@ export default function Booking() {
       // Le bailleur est le partenaire ; VIT AUTO n'est que la plateforme.
       partnerName:  vehicle?.contactNom || vehicle?.ownerName || "",
       partnerCity:  vehicle?.ville || vehicle?.ownerCity || "",
+      partnerIdentiteVerifiee: vehicle?.identiteVerifiee === true,
       type:        isTrial ? "essai" : isLeasing ? "leasing" : "location",
       status:       "pending",
       createdAt:    new Date().toISOString(),

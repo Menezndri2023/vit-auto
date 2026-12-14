@@ -135,7 +135,7 @@ export const adminMarkPaid = async (req, res) => {
           ...(notes ? { notes } : {}),
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!entry) {

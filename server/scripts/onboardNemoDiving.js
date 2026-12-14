@@ -246,7 +246,7 @@ async function main() {
         isDefault:   true,
       },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
   console.log(`✓ compte ${user.email}${motDePasse ? "" : "  (déjà existant, mot de passe inchangé)"}\n✓ entité ${business.companyName}\n`);
 

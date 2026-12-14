@@ -330,7 +330,7 @@ export async function confirmerDeclaration({ admin, id, saisie = {} }) {
   const reglement = await ReglementVitAuto.findOneAndUpdate(
     { _id: id, statut: "declare" },
     { $set: { ...valeurs, preuve, statut: "confirme", verifiePar: admin?._id ?? null, verifieLe: new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!reglement) refus(409, "Cette déclaration vient d'être traitée par un autre administrateur.", "DEJA_TRAITEE");
   audit(admin?._id ?? null, "reglement.confirme", reglement, { after: valeurs });
@@ -367,7 +367,7 @@ export async function rejeterDeclaration({ admin, id, motif }) {
   const reglement = await ReglementVitAuto.findOneAndUpdate(
     { _id: id, statut: "declare" },
     { $set: { statut: "rejete", motifRejet: m.slice(0, 500), verifiePar: admin?._id ?? null, verifieLe: new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!reglement) {
     const existe = await ReglementVitAuto.exists({ _id: id });
@@ -430,7 +430,7 @@ export async function rembourserReglement({ admin, id, montant, montantDesimpute
   const maj = await ReglementVitAuto.findOneAndUpdate(
     { _id: id, statut: "confirme", montantRembourse: tel(r.montantRembourse), montantDesimpute: tel(r.montantDesimpute) },
     { $push: { remboursements: ligne }, $set: { montantRembourse: arrondi(dejaRembourse + rembourse, dev), montantDesimpute: arrondi(dejaDesimpute + desimpute, r.deviseDu) } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!maj) refus(409, "Ce règlement vient d'être modifié par un autre administrateur : rechargez.", "DEJA_TRAITEE");
   audit(admin?._id ?? null, "reglement.rembourse", maj, { after: ligne });
@@ -560,7 +560,7 @@ export async function appliquerReglements(cible, { actorId = null } = {}) {
     // (statut « réglé », étape « frais réglés »), une seule fois.
     const maj = await DossierImport.findOneAndUpdate(
       { _id: cible.id, "pack.statut": { $nin: ["regle", "offert"] } },
-      { $set: { "pack.statut": "regle", "pack.regleLe": new Date() } }, { new: true });
+      { $set: { "pack.statut": "regle", "pack.regleLe": new Date() } }, { returnDocument: "after" });
     if (maj && maj.etape !== "pack_regle") {
       const { avancerDossier } = await import("../dossierImportService.js");
       await avancerDossier(maj, "pack_regle", { note: "Frais d'accompagnement reçus — votre conseiller lance les recherches.", par: actorId });

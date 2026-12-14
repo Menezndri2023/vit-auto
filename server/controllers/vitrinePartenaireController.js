@@ -55,7 +55,7 @@ async function slugDeLaVitrine(partenaire) {
   const maj = await User.findOneAndUpdate(
     { _id: partenaire._id, $or: [{ vitrineSlug: null }, { vitrineSlug: { $exists: false } }] },
     { $set: { vitrineSlug: slug } },
-    { new: true },
+    { returnDocument: "after" },
   ).select("vitrineSlug").lean();
   return maj?.vitrineSlug || (await User.findById(partenaire._id).select("vitrineSlug").lean())?.vitrineSlug || slug;
 }

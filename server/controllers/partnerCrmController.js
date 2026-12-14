@@ -346,7 +346,7 @@ export const adminUpdate = async (req, res) => {
     }
     update.updatedAt = new Date();
 
-    const doc = await PartnerCrm.findByIdAndUpdate(req.params.id, { $set: update }, { new: true });
+    const doc = await PartnerCrm.findByIdAndUpdate(req.params.id, { $set: update }, { returnDocument: "after" });
     if (!doc) return res.status(404).json({ message: "Prospect introuvable." });
 
     res.json({ success: true, crm: doc });

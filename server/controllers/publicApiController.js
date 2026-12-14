@@ -116,7 +116,7 @@ export const apiSetAvailability = async (req, res) => {
     const v = await Vehicle.findOneAndUpdate(
       { _id: req.params.id, owner: req.apiOwner._id },
       { $set: { available } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
     if (!v) return res.status(404).json({ error: "introuvable", message: "Véhicule introuvable." });
     res.json({ data: vueVehicule(v) });

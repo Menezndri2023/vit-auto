@@ -38,7 +38,7 @@ describe("partnerOnboardingController.signAgreement — cascade Founding Partner
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  it("signer l'accord active isFounder et déclenche la cascade complète KYC/Certification/Vérification/Importateur", async () => {
+  it("signer l'accord active isFounder et la cascade Certification/Vérification/Importateur — SANS vérifier l'identité d'office", async () => {
     const partner = await createUser({ role: "partenaire", kycStatus: "EN_ATTENTE", certificationBadge: "none" });
     await createOnboardingReadyToSign(partner);
     await ImporterPartnerProfile.create({ userId: partner._id, companyName: "Test SARL", status: "pending" });
@@ -59,27 +59,42 @@ describe("partnerOnboardingController.signAgreement — cascade Founding Partner
     const updatedUser = await User.findById(partner._id);
     expect(updatedUser.isFounder).toBe(true);
 
-    // 2. KYC auto-vérifié au maximum
-    expect(updatedUser.kycStatus).toBe("VERIFIE");
-    expect(updatedUser.kycScore).toBe(100);
-    expect(updatedUser.kycBadge).toBe("CERTIFIÉ");
+    // 2. Identité : PAS vérifiée d'office (exploitant, 14/12/2026 — l'Offre
+    //    Partenaire est temporaire, la vérification obligatoire pour tous).
+    expect(updatedUser.kycStatus).toBe("EN_ATTENTE");
 
-    // 3. Certification : les 7 niveaux approuvés, badge "fondateur", propagé sur User
+    // 3. Certification : badge "fondateur" ; niveau 2 (identité) non approuvé
     const cert = await PartnerCertification.findOne({ userId: partner._id });
-    expect(cert.overallStatus).toBe("approved");
     expect(cert.certificationBadge).toBe("fondateur");
-    for (let n = 1; n <= 7; n++) expect(cert[`level${n}`].status).toBe("approved");
+    for (const n of [1, 3, 4, 5, 6, 7]) expect(cert[`level${n}`].status).toBe("approved");
+    expect(cert.level2.status).not.toBe("approved");
     expect(updatedUser.certificationBadge).toBe("fondateur");
 
-    // 4. Vérification Partenaire : tous les critères validés, statut "verifie"
+    // 4. Vérification Partenaire : représentant non identifié tant que le KYC
+    //    ne l'est pas — dossier pas « verifie »
     const pv = await PartnerVerification.findOne({ userId: partner._id });
-    expect(pv.status).toBe("verifie");
-    expect(pv.trustScore).toBe(100);
+    expect(pv.criteria.repIdentified?.verified).not.toBe(true);
+    expect(pv.status).not.toBe("verifie");
+    expect(pv.trustScore).toBe(82);
 
     // 5. Profil Importateur existant basculé "verified"
     const importer = await ImporterPartnerProfile.findOne({ userId: partner._id });
     expect(importer.status).toBe("verified");
     expect(importer.badgeLevel).toBe("gold");
+  });
+
+  it("identité DÉJÀ vérifiée avant la signature : cascade complète (niveau 2, représentant, dossier vérifié)", async () => {
+    const partner = await createUser({ role: "partenaire", kycStatus: "VERIFIE", certificationBadge: "none" });
+    await createOnboardingReadyToSign(partner);
+    const { req, res } = mockReqRes({ user: partner, body: { signerName: "Jean Dupont", signerPosition: "Gérant" } });
+    await signAgreement(req, res);
+    expect(res.body.success).toBe(true);
+    const cert = await PartnerCertification.findOne({ userId: partner._id });
+    for (let n = 1; n <= 7; n++) expect(cert[`level${n}`].status).toBe("approved");
+    const pv = await PartnerVerification.findOne({ userId: partner._id });
+    expect(pv.status).toBe("verifie");
+    expect(pv.trustScore).toBe(100);
+    expect((await User.findById(partner._id).lean()).kycStatus).toBe("VERIFIE");
   });
 
   it("émet la notification d'activation avec celebrate:true (animation de félicitations)", async () => {

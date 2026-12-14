@@ -690,7 +690,7 @@ export async function declareSale(lead, { actorId, source = "DASHBOARD", finalPr
         },
         $setOnInsert: { transactionId: lead._id.toString(), transactionType: "sale" },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     );
     lead.commission.ledgerId = ledger._id;
   } catch (err) {

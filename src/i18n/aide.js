@@ -39,7 +39,7 @@ export default {
   "aide.email":          { fr: "Email — réponse sous 24 h", en: "Email — reply within 24 h", ar: "البريد الإلكتروني — رد خلال ٢٤ ساعة", es: "Correo — respuesta en 24 h", zh: "邮件——24 小时内回复" },
   "aide.emailSub":       { fr: "Pour toute question ou réclamation.", en: "For any question or complaint.", ar: "لأي سؤال أو شكوى.", es: "Para cualquier consulta o reclamación.", zh: "任何咨询或投诉均可。" },
   "aide.phone":          { fr: "Assistance téléphonique", en: "Phone support", ar: "الدعم الهاتفي", es: "Asistencia telefónica", zh: "电话支持" },
-  "aide.phoneSub":       { fr: "Disponible 7 jours sur 7, 24 h/24.", en: "Available 7 days a week, 24 hours a day.", ar: "متاح طوال أيام الأسبوع، على مدار الساعة.", es: "Disponible los 7 días de la semana, las 24 horas.", zh: "每周 7 天，全天 24 小时服务。" },
+  "aide.phoneSub":       { fr: "Disponible 7 jours sur 7.", en: "Available 7 days a week.", ar: "متاح طوال أيام الأسبوع.", es: "Disponible los 7 días de la semana.", zh: "每周 7 天均可联系。" },
   "aide.whatsappSub":    { fr: "Réponse rapide via WhatsApp.", en: "Quick reply on WhatsApp.", ar: "رد سريع عبر واتساب.", es: "Respuesta rápida por WhatsApp.", zh: "通过 WhatsApp 快速回复。" },
   "aide.openWhatsapp":   { fr: "Ouvrir WhatsApp", en: "Open WhatsApp", ar: "افتح واتساب", es: "Abrir WhatsApp", zh: "打开 WhatsApp" },
 

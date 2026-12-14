@@ -116,7 +116,7 @@ export const upsertCostConfig = async (req, res) => {
     const config = await ImportCostConfig.findOneAndUpdate(
       { country: new RegExp(`^${echapper(country)}$`, "i") },
       payload,
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     res.json({ config });
   } catch (err) {
@@ -200,7 +200,7 @@ export const updateLaneRate = async (req, res) => {
         }
       }
     }
-    const lane = await ShippingLaneRate.findByIdAndUpdate(req.params.id, payload, { new: true, runValidators: true });
+    const lane = await ShippingLaneRate.findByIdAndUpdate(req.params.id, payload, { returnDocument: "after", runValidators: true });
     if (!lane) return res.status(404).json({ message: "Liaison introuvable." });
     res.json({ lane });
   } catch (err) {

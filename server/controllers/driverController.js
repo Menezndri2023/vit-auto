@@ -434,6 +434,28 @@ export const getDriverPublic = async (req, res) => {
   }
 };
 
+// ── CV d'un chauffeur — accès restreint (exploitant, 14/12/2026) ────────────
+// Admin (catalogue, kyc, partenaires), le chauffeur lui-même, ou un client
+// dont la réservation avec ce chauffeur a été acceptée par le partenaire.
+const STATUTS_RESERVATION_ACCEPTEE = ["confirmed", "preparing", "ready", "in_progress", "driver_arrived", "client_arrived",
+  "transaction_concluded", "waiting_client_validation", "completed", "disputed"];
+export const getDriverCv = async (req, res) => {
+  try {
+    const d = await Driver.findById(req.params.id).select("owner cv").lean();
+    if (!d?.cv) return res.status(404).json({ message: "Aucun CV pour ce chauffeur." });
+    let autorise = agitEnAdmin(req, "catalogue", "kyc", "partners") || String(d.owner) === String(req.user._id);
+    if (!autorise) {
+      const { default: Booking } = await import("../models/Booking.js");
+      autorise = !!(await Booking.exists({ driver: d._id, client: req.user._id, status: { $in: STATUTS_RESERVATION_ACCEPTEE } }));
+    }
+    if (!autorise) return res.status(403).json({ message: "Le CV est visible après acceptation de votre réservation." });
+    res.json({ cv: d.cv });
+  } catch (err) {
+    logger.error("getDriverCv:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
 function fichePublique(d, delai = null) {
   const owner = d.owner || {};
   // Mêmes 4 types acceptés que ci-dessus — sinon un chauffeur avec un
@@ -461,9 +483,13 @@ function fichePublique(d, delai = null) {
   // inutilisée, convention reconnue par la configuration de lint).
   // Pièces du véhicule et autorisation de transport (2026-12-12) : privées
   // elles aussi — seule leur PRÉSENCE est publique.
-  const { identityDocument, licenseDocument, phone: _phone, vehiculeDocuments, autorisationTransport, ...publicFields } = d;
+  // CV (exploitant, 14/12/2026) : plus public — il peut porter un téléphone ou
+  // une adresse. Seule sa PRÉSENCE l'est ; le document se lit par
+  // GET /api/drivers/:id/cv (admin, chauffeur, client avec réservation).
+  const { identityDocument, licenseDocument, phone: _phone, vehiculeDocuments, autorisationTransport, cv, ...publicFields } = d;
   return {
     ...publicFields,
+    cvFourni: !!cv,
     vehiculeAssure: !!(vehiculeDocuments?.carteGrise && vehiculeDocuments?.assurance),
     autorisationTransportFournie: !!autorisationTransport,
     owner: { _id: owner._id, firstName: owner.firstName },
@@ -545,7 +571,7 @@ export const updateDriverStatus = async (req, res) => {
     const driver = await Driver.findByIdAndUpdate(
       req.params.id,
       { status, rejectionReason: rejectionReason || null },
-      { new: true }
+      { returnDocument: "after" }
     ).populate("owner", "_id firstName");
 
     if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
@@ -963,7 +989,7 @@ export const updateDriver = async (req, res) => {
       && (change("firstName") || change("lastName") || change("cv") || safeUpdate.licenseDocument !== undefined);
     if (aRevoir) safeUpdate.status = "pending";
 
-    const updated = await Driver.findByIdAndUpdate(req.params.id, safeUpdate, { new: true, runValidators: true });
+    const updated = await Driver.findByIdAndUpdate(req.params.id, safeUpdate, { returnDocument: "after", runValidators: true });
     if (aRevoir) {
       notifyAdmins(
         "new_driver",
@@ -1037,7 +1063,7 @@ export const transferDriver = async (req, res) => {
       return res.status(400).json({ message: "Aucun changement fourni (ownerId, businessId, country ou ville)." });
     }
 
-    const updated = await Driver.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    const updated = await Driver.findByIdAndUpdate(req.params.id, update, { returnDocument: "after", runValidators: true });
     await logAction(req, "driver.admin_transfer", "Driver", req.params.id, { before, after: update });
 
     res.json({ driver: updated });

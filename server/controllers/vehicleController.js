@@ -116,6 +116,15 @@ function controlerOffresFinancement(body, cible) {
   return erreurs.length ? { code: "FICHE_LEASING_INCOMPLETE", message: erreurs[0], erreurs } : null;
 }
 
+// Badge « Identité vérifiée » (décision de l'exploitant, 14/12/2026) : affiché
+// sur une annonce SEULEMENT si l'identité du partenaire est réellement
+// vérifiée. Le public reçoit ce booléen, jamais le statut KYC lui-même.
+function proprietairePublic(o) {
+  if (!o || typeof o !== "object") return o;
+  const { kycStatus, ...reste } = o;
+  return { ...reste, identiteVerifiee: kycStatus === "VERIFIE" };
+}
+
 // ── Créer une annonce véhicule (partenaire) ───────────────────────────────────
 export const createVehicle = async (req, res) => {
   try {
@@ -617,10 +626,10 @@ export const getVehicles = async (req, res) => {
       const ownerIds = [...new Set(vehicles.map((v) => v.owner?.toString()).filter(Boolean))];
       const businessIds = [...new Set(vehicles.map((v) => v.business?.toString()).filter(Boolean))];
       const [owners, businesses] = await Promise.all([
-        User.find({ _id: { $in: ownerIds } }).select("firstName ville certificationBadge").lean(),
+        User.find({ _id: { $in: ownerIds } }).select("firstName ville certificationBadge kycStatus").lean(),
         businessIds.length ? PartnerBusinessModel.find({ _id: { $in: businessIds } }).select("companyName isConcessionnaire").lean() : [],
       ]);
-      const ownerMap = Object.fromEntries(owners.map((o) => [o._id.toString(), o]));
+      const ownerMap = Object.fromEntries(owners.map((o) => [o._id.toString(), proprietairePublic(o)]));
       const businessMap = Object.fromEntries(businesses.map((b) => [b._id.toString(), b]));
       vehicles = vehicles.map((v) => hidePartnerDirectContact(limitVehicleImages({
         ...v,
@@ -661,7 +670,9 @@ export const getVehicles = async (req, res) => {
           { $skip: skip },
           { $limit: safeLimit },
           { $lookup: { from: "users", localField: "owner", foreignField: "_id", as: "owner",
-              pipeline: [{ $project: { firstName: 1, ville: 1, certificationBadge: 1 } }] } },
+              // identiteVerifiee : seul état public de la vérification (le
+              // statut KYC lui-même n'est jamais renvoyé) — décision du 14/12.
+              pipeline: [{ $project: { firstName: 1, ville: 1, certificationBadge: 1, identiteVerifiee: { $eq: ["$kycStatus", "VERIFIE"] } } }] } },
           { $lookup: { from: "partnerbusinesses", localField: "business", foreignField: "_id", as: "business",
               pipeline: [{ $project: { companyName: 1, isConcessionnaire: 1 } }] } },
           { $addFields: {
@@ -695,7 +706,7 @@ export const getVehicleById = async (req, res) => {
     }
     const ownerFields = agitEnAdmin(req, "catalogue")
       ? "firstName lastName email phone profilePhoto role isActive kycStatus certificationBadge createdAt ville partnerRating"
-      : "firstName lastName country ville certificationBadge partnerRating";
+      : "firstName lastName country ville certificationBadge partnerRating kycStatus";
     const vehicle = await Vehicle.findById(id)
       .populate("owner", ownerFields)
       .populate("business", "companyName isConcessionnaire")
@@ -707,6 +718,11 @@ export const getVehicleById = async (req, res) => {
     }
     const isOwnerViewing = vehicle.owner?._id?.toString() === req.user?._id?.toString();
     if (!agitEnAdmin(req, "catalogue") && !isOwnerViewing) hidePartnerDirectContact(vehicle);
+    if (vehicle.owner && typeof vehicle.owner === "object") {
+      vehicle.owner = agitEnAdmin(req, "catalogue")
+        ? { ...vehicle.owner, identiteVerifiee: vehicle.owner.kycStatus === "VERIFIE" }
+        : proprietairePublic(vehicle.owner);
+    }
 
     // ── Compteur de vues ────────────────────────────────────────────────────
     // `Vehicle.vues` existait depuis toujours, déclaré au schéma et initialisé
@@ -895,7 +911,7 @@ export const updateVehicleStatus = async (req, res) => {
           publicationPlanifieeA: null,
         },
       }],
-      { new: true }
+      { returnDocument: "after" }
     ).populate("owner", "_id firstName");
 
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
@@ -1178,7 +1194,7 @@ export const updateVehicle = async (req, res) => {
     // mais `available` reste un champ EDITABLE normal, l'admin garde son
     // action existante de mise en pause/réactivation manuelle d'une annonce.
 
-    const updated = await Vehicle.findByIdAndUpdate(req.params.id, safeUpdate, { new: true, runValidators: true });
+    const updated = await Vehicle.findByIdAndUpdate(req.params.id, safeUpdate, { returnDocument: "after", runValidators: true });
     res.json({ vehicle: updated });
   } catch (err) {
     logger.error("updateVehicle:", err);
@@ -1764,7 +1780,7 @@ export const transferVehicle = async (req, res) => {
       return res.status(400).json({ message: "Aucun changement fourni (ownerId, businessId, country, ville ou adresse)." });
     }
 
-    const updated = await Vehicle.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    const updated = await Vehicle.findByIdAndUpdate(req.params.id, update, { returnDocument: "after", runValidators: true });
     await logAction(req, "vehicle.admin_transfer", "Vehicle", req.params.id, { before, after: update });
 
     res.json({ vehicle: updated });

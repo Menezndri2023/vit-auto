@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import RefusPublication from "../components/RefusPublication/RefusPublication";
+import AvertissementQuota from "../components/AvertissementQuota/AvertissementQuota";
 import { refusPublication } from "../utils/refusPublication";
 
 import { useVehicles } from "../context/VehicleContext";
@@ -263,6 +264,7 @@ const PartSubmit = () => {
       </div>
 
       <RefusPublication refus={refus} />
+      {!refus && <AvertissementQuota secteur="pieces" />}
 
       {/* 1. Photos — en premier : c'est ce qui vend, et c'est obligatoire. */}
       <div className={styles.card}>

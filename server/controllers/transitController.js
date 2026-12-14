@@ -98,7 +98,7 @@ export const listerInvitations = async (_req, res) => {
 export const revoquerInvitation = async (req, res) => {
   try {
     const inv = await InvitationPrestataire.findOneAndUpdate(
-      { _id: req.params.id, utiliseeLe: null, revoqueeLe: null }, { $set: { revoqueeLe: new Date() } }, { new: true });
+      { _id: req.params.id, utiliseeLe: null, revoqueeLe: null }, { $set: { revoqueeLe: new Date() } }, { returnDocument: "after" });
     if (!inv) return res.status(404).json({ message: "Invitation introuvable, déjà utilisée ou révoquée." });
     res.json({ ok: true });
   } catch (err) {
@@ -129,7 +129,7 @@ export const changerStatutPrestataire = async (req, res) => {
   try {
     const { statut } = req.body || {};
     if (!["actif", "suspendu"].includes(statut)) return res.status(400).json({ message: "Statut invalide." });
-    const p = await Prestataire.findByIdAndUpdate(req.params.id, { $set: { statut } }, { new: true });
+    const p = await Prestataire.findByIdAndUpdate(req.params.id, { $set: { statut } }, { returnDocument: "after" });
     if (!p) return res.status(404).json({ message: "Prestataire introuvable." });
     // Un compte suspendu ne peut plus se connecter.
     await User.updateOne({ _id: p.user }, { $set: { isActive: statut === "actif" } });
@@ -214,7 +214,7 @@ export const inscrirePrestataire = async (req, res) => {
     // L'invitation est consommée AVANT la création : deux envois simultanés du
     // même lien ne créent jamais deux comptes.
     const prise = await InvitationPrestataire.findOneAndUpdate(
-      { _id: inv._id, utiliseeLe: null }, { $set: { utiliseeLe: new Date() } }, { new: true });
+      { _id: inv._id, utiliseeLe: null }, { $set: { utiliseeLe: new Date() } }, { returnDocument: "after" });
     if (!prise) return res.status(409).json({ message: "Invitation déjà utilisée." });
 
     const tel = String(telephone || "").trim().slice(0, 30) || null;

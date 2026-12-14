@@ -342,7 +342,7 @@ export async function updateLead(req, res) {
     const lead = await Lead.findOneAndUpdate(
       pmsOwnerFilter(req),
       { $set: { ...safe, updatedAt: new Date() } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!lead) return res.status(404).json({ message: "Lead introuvable" });
     res.json(lead);
@@ -527,7 +527,7 @@ export async function updateQuote(req, res) {
     const quote = await Quote.findOneAndUpdate(
       pmsOwnerFilter(req),
       { $set: data },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!quote) return res.status(404).json({ message: "Devis introuvable" });
     res.json(quote);
@@ -547,7 +547,7 @@ export async function sendQuote(req, res) {
     const quote = await Quote.findOneAndUpdate(
       { _id: req.params.id, partnerId: req.user._id, status: { $in: ["brouillon", "envoye"] } },
       { $set: { status: "envoye", sentAt: new Date() } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!quote) return res.status(404).json({ message: "Devis introuvable ou non modifiable" });
 
@@ -696,7 +696,7 @@ export async function upsertShowroom(req, res) {
     const showroom = await PartnerShowroom.findOneAndUpdate(
       { partnerId: req.user._id },
       { $set: { ...safe, updatedAt: new Date() }, $setOnInsert: { partnerId: req.user._id } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     );
     res.json(showroom);
   } catch (err) {
@@ -725,7 +725,7 @@ export async function publishShowroom(req, res) {
     const showroom = await PartnerShowroom.findOneAndUpdate(
       { partnerId: req.user._id },
       { $set: set, $setOnInsert: { partnerId: req.user._id } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     );
     res.json(showroom);
   } catch (err) {

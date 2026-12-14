@@ -145,6 +145,10 @@ const normalizeVehicle = (v) => {
     // absent en liste catalogue (v.business y reste un simple ObjectId ou absent).
     isConcessionnaire:    !!(v.business && typeof v.business === "object" && v.business.isConcessionnaire),
     certificationBadge:  v.owner?.certificationBadge || null,
+    // Badge « Vérifié » : identité du partenaire réellement vérifiée, calculée
+    // par le serveur (décision de l'exploitant, 14/12/2026). Ni la
+    // certification ni l'Offre Partenaire ne le remplacent.
+    identiteVerifiee:    v.owner?.identiteVerifiee === true,
     // Bug réel corrigé (audit) : VehicleCard.jsx lit `car.rating`/`car.reviews`
     // depuis toujours, mais ces champs n'existaient nulle part côté backend
     // (le vrai modèle utilise `noteMoyenne`/`nombreAvis`, voir Vehicle.js) —

@@ -63,7 +63,7 @@ async function findAccessibleChat(id, user) {
     chat = await Chat.findOneAndUpdate(
       { _id: id, type: { $in: SUPPORT_TYPES } },
       { $addToSet: { participants: user._id } },
-      { new: true }
+      { returnDocument: "after" }
     );
   }
   return chat;

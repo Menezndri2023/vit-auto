@@ -177,7 +177,7 @@ export async function approuverDemande(id, valideur, reqValideur) {
   const pris = await DemandeValidation.findOneAndUpdate(
     { _id: d._id, statut: "en_attente" },
     { $set: { statut: "approuvee", valideur: valideur._id, decideLe: new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!pris) throw new ValidationError(409, "Cette demande vient d'être traitée par un autre administrateur.");
 

@@ -223,7 +223,8 @@ const BookingSuccess = () => {
                     de mise en relation (bloc ci-dessous). */}
                 <p><strong>{booking.partnerName || "Le partenaire propriétaire du véhicule"}</strong></p>
                 {booking.partnerCity && <p>{booking.partnerCity}</p>}
-                <p>Partenaire vérifié VIT AUTO</p>
+                {/* Seulement si l'identité du partenaire est vérifiée (14/12/2026). */}
+                {booking.partnerIdentiteVerifiee && <p>Identité du partenaire vérifiée par VIT AUTO</p>}
               </div>
               <div className={styles.party}>
                 <h3>Plateforme de mise en relation</h3>
@@ -370,7 +371,7 @@ const BookingSuccess = () => {
       {/* ── Info support ─────────────────────── */}
       <div className={styles.supportBox}>
         <strong>Besoin d'aide ?</strong>
-        <p>Notre support client est disponible 24h/7j — <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a></p>
+        <p>Notre support client est disponible 7j/7 — <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a></p>
       </div>
     </div>
   );

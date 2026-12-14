@@ -149,7 +149,7 @@ export async function appliquerModificationsEchues({ force = false } = {}) {
 
 export async function annulerModification(id, { par = null, motif = "" } = {}) {
   const doc = await GrilleTarifaire.findOneAndUpdate({ _id: id, statut: "programmee" },
-    { $set: { statut: "annulee", annuleeLe: new Date(), annuleePar: par, motifAnnulation: String(motif || "").slice(0, 500) || null } }, { new: true }).lean();
+    { $set: { statut: "annulee", annuleeLe: new Date(), annuleePar: par, motifAnnulation: String(motif || "").slice(0, 500) || null } }, { returnDocument: "after" }).lean();
   if (!doc) throw new GrilleError(404, "Aucune modification programmée à annuler.");
   return doc;
 }

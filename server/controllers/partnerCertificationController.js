@@ -150,7 +150,7 @@ export const getStatus = async (req, res) => {
     const cert = await PartnerCertification.findOneAndUpdate(
       { userId: req.user.id },
       { $setOnInsert: { userId: req.user.id } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     );
     res.json({ certification: decryptCertFields(cert) });
   } catch (err) {

@@ -36,7 +36,7 @@ export async function avecVerrou(nom, dureeMs, fn) {
     await SchedulerLock.findOneAndUpdate(
       { _id: nom, $or: [{ expiresAt: null }, { expiresAt: { $lte: now } }] },
       { $set: { holder: HOLDER, acquiredAt: now, expiresAt: new Date(now.getTime() + dureeMs) } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
   } catch (err) {
     // E11000 : le document existe avec un verrou encore valide (le filtre ne

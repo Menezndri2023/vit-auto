@@ -105,7 +105,7 @@ export async function checkPartnerResponseTimeouts() {
           },
           $push: { auditTrail: { action: "partner_response_expired", actorType: "SYSTEM", source: "SYSTEM" } },
         },
-        { new: true },
+        { returnDocument: "after" },
       );
       if (!updated) continue; // déjà traité entre-temps (idempotence)
 

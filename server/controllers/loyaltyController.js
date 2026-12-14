@@ -203,7 +203,7 @@ export const adjustUserLoyalty = async (req, res) => {
       const result = await User.findOneAndUpdate(
         { _id: userId, loyaltyPoints: { $gte: points } },
         { $inc: { loyaltyPoints: -points } },
-        { new: true }
+        { returnDocument: "after" }
       ).select("loyaltyPoints loyaltyLifetimePoints loyaltyTier");
       if (!result) {
         return res.status(409).json({
@@ -223,7 +223,7 @@ export const adjustUserLoyalty = async (req, res) => {
       }
       const inc = { loyaltyPoints: points };
       if (countsTowardTier === true) inc.loyaltyLifetimePoints = points;
-      updated = await User.findByIdAndUpdate(userId, { $inc: inc }, { new: true })
+      updated = await User.findByIdAndUpdate(userId, { $inc: inc }, { returnDocument: "after" })
         .select("loyaltyPoints loyaltyLifetimePoints loyaltyTier");
     }
 

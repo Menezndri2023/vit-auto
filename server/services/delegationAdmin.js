@@ -88,7 +88,7 @@ export async function prendre(user, cle, refBrut, now = new Date()) {
     throw new DelegationError(409, `Déjà pris en charge par ${nomDe(existante.admin)}.`, "DEJA_PRIS");
   }
   return PriseEnCharge.findOneAndUpdate({ file: cle, ref }, { $set: { admin: user._id, confiePar: null } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }).lean();
 }
 
 /** « Confier à… » — Direction seulement. */
@@ -103,7 +103,7 @@ export async function confier(user, cle, refBrut, adminId, note = null, now = ne
   if (!(await encoreEnFile(f, ref, now))) throw new DelegationError(409, "Ce dossier a déjà été traité.", "DEJA_TRAITE");
   const prise = await PriseEnCharge.findOneAndUpdate({ file: cle, ref },
     { $set: { admin: cible._id, confiePar: user._id, note: note ? String(note).slice(0, 300) : null } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }).lean();
   // Prévenir l'admin désigné, dans l'application seulement (type « info » :
   // aucun e-mail — règle du 2026-12-10, e-mails admin = alertes nécessaires).
   if (String(cible._id) !== String(user._id)) {

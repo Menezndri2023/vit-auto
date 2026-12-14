@@ -358,7 +358,7 @@ export const updateActivityStatus = async (req, res) => {
     const activity = await Activity.findByIdAndUpdate(
       req.params.id,
       { status, rejectionReason: rejectionReason || null },
-      { new: true }
+      { returnDocument: "after" }
     ).populate("owner", "_id firstName");
 
     if (!activity) return res.status(404).json({ message: "Activité introuvable." });
@@ -467,7 +467,7 @@ export const updateActivity = async (req, res) => {
       }
     }
 
-    const updated = await Activity.findByIdAndUpdate(req.params.id, safeUpdate, { new: true, runValidators: true });
+    const updated = await Activity.findByIdAndUpdate(req.params.id, safeUpdate, { returnDocument: "after", runValidators: true });
     res.json({ activity: updated });
   } catch (err) {
     logger.error("updateActivity:", err);
@@ -592,7 +592,7 @@ export const transferActivity = async (req, res) => {
       return res.status(400).json({ message: "Aucun changement fourni (ownerId, businessId, country ou ville)." });
     }
 
-    const updated = await Activity.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    const updated = await Activity.findByIdAndUpdate(req.params.id, update, { returnDocument: "after", runValidators: true });
     await logAction(req, "activity.admin_transfer", "Activity", req.params.id, { before, after: update });
 
     res.json({ activity: updated });

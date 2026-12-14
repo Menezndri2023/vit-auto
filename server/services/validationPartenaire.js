@@ -110,8 +110,10 @@ export async function evaluerPartenaire(userOuId) {
     let statut;
     let mode = null;
     if (["suspendu", "rejete"].includes(verif?.status)) statut = "suspendu";
-    else if (user.isFounder) { statut = "valide"; mode = "fondateur"; }
-    else if (!manquants.length) { statut = "valide"; mode = "auto"; }
+    // Offre Partenaire ≠ vérification (exploitant, 14/12/2026) : un Fondateur
+    // fournit les mêmes pièces que tout partenaire — l'offre est temporaire,
+    // la vérification obligatoire pour tous. Plus de validation d'office.
+    else if (!manquants.length) { statut = "valide"; mode = user.isFounder ? "fondateur" : "auto"; }
     // Déjà validé : jamais rétrogradé parce qu'une exigence s'ajoute — la
     // pièce lui est demandée (manquants), il continue de publier.
     else if (avant === "valide") statut = "valide";

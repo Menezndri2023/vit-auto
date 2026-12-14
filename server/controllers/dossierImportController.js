@@ -307,7 +307,7 @@ export const ajouterNote = async (req, res) => {
     const t = texte(req.body?.texte, 2000);
     if (!t) return res.status(400).json({ message: "Note vide." });
     const dossier = await DossierImport.findByIdAndUpdate(req.params.id,
-      { $push: { notesInternes: { texte: t, par: req.user._id, date: new Date() } } }, { new: true });
+      { $push: { notesInternes: { texte: t, par: req.user._id, date: new Date() } } }, { returnDocument: "after" });
     if (!dossier) return res.status(404).json({ message: "Dossier introuvable." });
     res.json({ dossier });
   } catch (err) {
@@ -321,7 +321,7 @@ export const annulerDossier = async (req, res) => {
     const motif = texte(req.body?.motif, 500);
     if (!motif) return res.status(400).json({ message: "Indiquez le motif de l'annulation." });
     const dossier = await DossierImport.findOneAndUpdate({ _id: req.params.id, statut: "en_cours" },
-      { $set: { statut: "annule", motifAnnulation: motif } }, { new: true });
+      { $set: { statut: "annule", motifAnnulation: motif } }, { returnDocument: "after" });
     if (!dossier) return res.status(404).json({ message: "Dossier introuvable ou déjà clos." });
     await prevenirClient(dossier, `Import ${dossier.reference} annulé`, motif);
     res.json({ dossier });

@@ -90,7 +90,7 @@ describe("dossiers d'import", () => {
     await tx.save();
     await new Promise((r) => setTimeout(r, 300));
     expect((await DossierImport.findById(dossier._id).lean()).etape).toBe("paiement_sequestre");
-    await IETransaction.findOneAndUpdate({ _id: tx._id }, { $set: { status: "shipped" } }, { new: true });
+    await IETransaction.findOneAndUpdate({ _id: tx._id }, { $set: { status: "shipped" } }, { returnDocument: "after" });
     await new Promise((r) => setTimeout(r, 300));
     expect((await DossierImport.findById(dossier._id).lean()).etape).toBe("embarque");
   });

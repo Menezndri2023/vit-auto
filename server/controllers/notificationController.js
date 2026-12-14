@@ -24,7 +24,7 @@ export const markAsRead = async (req, res) => {
     const notif = await Notification.findOneAndUpdate(
       { _id: req.params.id, user: req.user._id },
       { lu: true, luAt: new Date() },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!notif) return res.status(404).json({ message: "Notification introuvable." });
     res.json({ notification: notif });

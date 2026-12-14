@@ -75,7 +75,7 @@ export const resendWebhook = async (req, res) => {
       const log = await CommunicationLog.findOneAndUpdate(
         { messageId },
         { $set: { status, bouncedAt: new Date(), errorMessage: `Resend ${type} : ${reason}` } },
-        { new: true }
+        { returnDocument: "after" }
       );
       logger.error("[resendWebhook] Email non livré", { messageId, type, to: log?.to, template: log?.template, reason });
 

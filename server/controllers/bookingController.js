@@ -452,7 +452,7 @@ async function creditLoyaltyPoints(userId, points) {
         loyaltyLifetimePoints: { $add: [{ $ifNull: ["$loyaltyLifetimePoints", 0] }, points] },
       },
     }],
-    { new: true }
+    { returnDocument: "after" }
   ).select("loyaltyPoints loyaltyLifetimePoints loyaltyTier");
 }
 
@@ -2439,7 +2439,7 @@ export const updateBookingStatus = async (req, res) => {
       );
       if (claimed) {
         const afterRollback = await User.findByIdAndUpdate(
-          booking.client, { $inc: { loyaltyPoints: booking.loyaltyPointsRedeemed } }, { new: true }
+          booking.client, { $inc: { loyaltyPoints: booking.loyaltyPointsRedeemed } }, { returnDocument: "after" }
         ).catch(() => null);
         await LoyaltyTransaction.create({
           user: booking.client, type: "rollback", points: booking.loyaltyPointsRedeemed,
@@ -4018,7 +4018,7 @@ export const cancelBookingByClient = async (req, res) => {
           cancelledBy: "client",
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!updated) {
       return res.status(409).json({ message: "Cette réservation a déjà changé de statut entre-temps." });
@@ -4515,7 +4515,7 @@ export const claimCaution = async (req, res) => {
           },
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!updated) {
       return res.status(409).json({ message: "La caution a déjà été traitée pour cette réservation." });
@@ -4793,7 +4793,7 @@ export const adminDeleteBooking = async (req, res) => {
     // sinon ils disparaissaient avec elle, sans trace.
     if (booking.loyaltyPointsRedeemed > 0 && booking.client && !booking.loyaltyRolledBack) {
       const afterRollback = await User.findByIdAndUpdate(
-        booking.client, { $inc: { loyaltyPoints: booking.loyaltyPointsRedeemed } }, { new: true }
+        booking.client, { $inc: { loyaltyPoints: booking.loyaltyPointsRedeemed } }, { returnDocument: "after" }
       ).catch(() => null);
       await LoyaltyTransaction.create({
         user: booking.client, type: "rollback", points: booking.loyaltyPointsRedeemed,
@@ -5136,7 +5136,7 @@ export const adminValidateBooking = async (req, res) => {
       if (booking.loyaltyPointsRedeemed > 0 && booking.client && !booking.loyaltyRolledBack) {
         booking.loyaltyRolledBack = true; // jamais deux recrédits (voir updateBookingStatus)
         const afterRollback = await User.findByIdAndUpdate(
-          booking.client, { $inc: { loyaltyPoints: booking.loyaltyPointsRedeemed } }, { new: true }
+          booking.client, { $inc: { loyaltyPoints: booking.loyaltyPointsRedeemed } }, { returnDocument: "after" }
         ).select("loyaltyPoints").catch(() => null);
         await LoyaltyTransaction.create({
           user: booking.client, type: "rollback", points: booking.loyaltyPointsRedeemed,

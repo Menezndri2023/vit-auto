@@ -256,7 +256,7 @@ export const updateUserRole = async (req, res) => {
     if (role === "admin" && previousRole?.role !== "admin") update.adminScope = [];
     if (role !== "admin") update.adminScope = [];
 
-    const user = await User.findByIdAndUpdate(req.params.id, update, { new: true }).select("-password");
+    const user = await User.findByIdAndUpdate(req.params.id, update, { returnDocument: "after" }).select("-password");
     if (!user) return res.status(404).json({ message: "Utilisateur introuvable." });
     // Journal d'audit global (changement de rôle — action sensible)
     await logAction(req, "user.role_change", "User", req.params.id, {
@@ -294,7 +294,7 @@ export const adminUpdatePhone = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { $set: { phone: next || null, ...(changed ? { phoneVerified: false } : {}) } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).select("-password");
 
     await logAction(req, "user.phone_change", "User", req.params.id, {
@@ -918,7 +918,7 @@ export const updateMyProfile = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.user._id,
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).select("-password -emailVerificationToken");
     if (!user) return res.status(404).json({ message: "Utilisateur introuvable." });
     res.json({ user });

@@ -64,7 +64,7 @@ export const updateSpotlightRules = async (req, res) => {
       .filter((p) => /^[A-Za-z]{2}$/.test(String(p?.country || "")))
       .map((p) => ({ country: String(p.country).toUpperCase(), maxParPartenaire: entier(p.maxParPartenaire, 1, 20, defaut.maxParPartenaire), seuilPartenaires: entier(p.seuilPartenaires, 1, 1000, defaut.seuilPartenaires) }))
       .filter((p) => !vus.has(p.country) && vus.add(p.country));
-    await SpotlightRules.findByIdAndUpdate("regles", { defaut, parPays, updatedAt: new Date(), updatedBy: req.user?._id || null }, { upsert: true, new: true });
+    await SpotlightRules.findByIdAndUpdate("regles", { defaut, parPays, updatedAt: new Date(), updatedBy: req.user?._id || null }, { upsert: true, returnDocument: "after" });
     // Les vitrines et la règle sont en cache : une modification doit se voir tout de suite.
     cacheClear();
     res.json({ regles: await chargerRegles() });

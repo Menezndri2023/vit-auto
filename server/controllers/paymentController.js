@@ -238,7 +238,7 @@ async function completePayment(payment, { providerRef, source = payment.method }
     updated = await Payment.findOneAndUpdate(
       { _id: payment._id, status: { $in: ["pending", "failed", "expired"] } },
       { $set: { status: "completed", ...(providerRef ? { transactionId: providerRef } : {}), webhookReceivedAt: new Date() } },
-      { new: true }
+      { returnDocument: "after" }
     );
   } catch (err) {
     // Règlement d'une tentative abandonnée alors qu'une autre est active (index
@@ -363,7 +363,7 @@ async function failPayment(payment, reason) {
     // abandonnée.
     { _id: payment._id, status: "pending" },
     { $set: { status: "failed", webhookReceivedAt: new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) return payment;
   // Même correctif que completePayment ci-dessus — muter le même objet
@@ -452,7 +452,7 @@ export const initiatePayment = async (req, res) => {
       const abandonne = await Payment.findOneAndUpdate(
         { _id: p._id, status: "pending" },
         { $set: { status: "expired", expireLe: new Date() } },
-        { new: true },
+        { returnDocument: "after" },
       );
       if (!abandonne) return res.status(409).json({ message: "Un paiement vient d'être confirmé pour cette commande. Actualisez la page." });
       await abandonnerCheckout(abandonne);
@@ -897,7 +897,7 @@ export const enregistrerFraisPrestataire = async (req, res) => {
     const payment = await Payment.findOneAndUpdate(
       { _id: req.params.id, status: { $in: ["completed", "partially_refunded", "refunded"] } },
       { $set: { fraisPrestataire: { montant: Math.round(montant * 100) / 100, devise, source: "saisie admin", chargeDe: "vit_global" } } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!payment) return res.status(404).json({ message: "Paiement encaissé introuvable." });
     await AuditLog.create({ userId: req.user._id, userRole: "admin", action: "payment.frais_prestataire", resource: "Payment", resourceId: payment._id.toString(), changes: { after: payment.fraisPrestataire }, success: true }).catch(nonBloquant("paymentController"));

@@ -29,7 +29,9 @@ describe("getDrivers — fiche publique chauffeur (identityVerified/licenseVerif
     expect(res.body).toHaveLength(1);
     expect(res.body[0].identityVerified).toBe(true);
     expect(res.body[0].licenseVerified).toBe(true);
-    expect(res.body[0].cv).toBe("https://example.test/cv.pdf");
+    // CV plus public (14/12/2026) : seule sa présence l'est.
+    expect(res.body[0].cv).toBeUndefined();
+    expect(res.body[0].cvFourni).toBe(true);
   });
 
   it("expose identityVerified/licenseVerified=false quand rien n'est vérifié, sans jamais faire planter la requête", async () => {

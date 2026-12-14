@@ -62,7 +62,7 @@ export async function donnerPalier(user, plan = "business", { mois = 12 } = {}) 
   await Subscription.findOneAndUpdate(
     { vendor: id },
     { $set: { vendor: id, plan, planDetails: { isActive: true, startDate: debut, endDate: fin, priceUSD: 0 } } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   return plan;
 }
@@ -78,7 +78,7 @@ export async function rendreFondateur(user, { signeLe = new Date() } = {}) {
   await PartnerOnboarding.findOneAndUpdate(
     { userId: id },
     { $set: { userId: id, isFoundingPartner: true, "commissions.lockedAt": signeLe } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
 }
 

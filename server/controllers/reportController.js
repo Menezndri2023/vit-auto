@@ -83,7 +83,7 @@ export const updateReportStatus = async (req, res) => {
     const report = await Report.findByIdAndUpdate(req.params.id, {
       status, reviewNote: reviewNote || null,
       reviewedBy: req.user._id, reviewedAt: new Date(),
-    }, { new: true });
+    }, { returnDocument: "after" });
     if (!report) return res.status(404).json({ message: "Signalement introuvable." });
     res.json({ report });
   } catch (err) {

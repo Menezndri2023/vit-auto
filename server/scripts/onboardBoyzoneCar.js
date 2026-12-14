@@ -153,7 +153,7 @@ async function main() {
       contactNom: `${AGENCE.gerant.firstName} ${AGENCE.gerant.lastName}`,
       contactTel: AGENCE.phone, isDefault: true,
     } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
   // Champ par champ, jamais par diffusion : `rentalPolicy` est un sous-document

@@ -68,7 +68,7 @@ export const createAd = async (req, res) => {
 
 export const updateAd = async (req, res) => {
   try {
-    const ad = await Ad.findByIdAndUpdate(req.params.id, pickAdFields(req.body), { new: true });
+    const ad = await Ad.findByIdAndUpdate(req.params.id, pickAdFields(req.body), { returnDocument: "after" });
     if (!ad) return res.status(404).json({ message: "Annonce introuvable." });
     res.json(ad);
   } catch (err) {

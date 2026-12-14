@@ -117,7 +117,7 @@ export const deposerAvisInvite = async (req, res) => {
     reservee = await AvisInvitation.findOneAndUpdate(
       { _id: inv._id, utiliseeLe: null },
       { $set: { utiliseeLe: new Date() } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!reservee) return res.status(409).json({ message: "Ce lien a déjà servi : un avis a été déposé." });
 

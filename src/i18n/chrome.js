@@ -103,7 +103,7 @@ export default {
   "card.prevPhoto":     { fr: "Photo précédente", en: "Previous photo", ar: "الصورة السابقة", es: "Foto anterior", zh: "上一张照片" },
   "card.verifiedShort": { fr: "Vérifié", en: "Verified", ar: "موثّق", es: "Verificado", zh: "已认证" },
   "hero.statImportOrigins": { fr: "Chine · Dubaï · Europe", en: "China · Dubai · Europe", ar: "الصين · دبي · أوروبا", es: "China · Dubái · Europa", zh: "中国 · 迪拜 · 欧洲" },
-  "card.certified":     { fr: "Partenaire certifié par VIT AUTO", en: "Partner certified by VIT AUTO", ar: "شريك معتمد من VIT AUTO", es: "Socio certificado por VIT AUTO", zh: "VIT AUTO 认证商家" },
+  "card.identityVerified": { fr: "Identité du partenaire vérifiée par VIT AUTO", en: "Partner identity verified by VIT AUTO", ar: "هوية الشريك موثّقة من VIT AUTO", es: "Identidad del socio verificada por VIT AUTO", zh: "合作伙伴身份已由 VIT AUTO 验证" },
   "card.removeFav":     { fr: "Retirer des favoris", en: "Remove from favourites", ar: "إزالة من المفضلة", es: "Quitar de favoritos", zh: "取消收藏" },
   "card.available":     { fr: "Disponible", en: "Available", ar: "متاحة", es: "Disponible", zh: "可预订" },
   "card.addFav":        { fr: "Ajouter aux favoris", en: "Add to favourites", ar: "إضافة إلى المفضلة", es: "Añadir a favoritos", zh: "加入收藏" },

@@ -20,53 +20,92 @@ export const useNotifications = () => {
 // d'œil "auto"), suivi d'un arpège ascendant à 3 notes puis d'une note finale
 // tenue avec un léger harmonique en couche (effet "shimmer") — signature audio
 // propre à la marque, reconnaissable en quelques centaines de millisecondes.
-function playNotifSound() {
+//
+// Audit du 14/12/2026 :
+//  · UN seul contexte audio pour toute la session. Avant, chaque son créait
+//    un AudioContext jamais refermé : les navigateurs en limitent le nombre,
+//    et au-delà le son devenait muet sans erreur visible.
+//  · Le navigateur bloque le son tant que la page n'a reçu aucun geste : le
+//    contexte est « déverrouillé » au premier toucher/clic/touche.
+//  · Deux sonorités : la notification ordinaire, et l'ALERTE admin (mêmes
+//    types que les alertes immédiates du serveur, utils/adminAlertEmail.js) —
+//    plus insistante, pour qu'un litige ou un paiement à vérifier ne sonne pas
+//    comme une nouvelle annonce.
+let contexteAudio = null;
+function audio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
+    if (!AudioCtx) return null;
+    if (!contexteAudio || contexteAudio.state === "closed") contexteAudio = new AudioCtx();
+    if (contexteAudio.state === "suspended") contexteAudio.resume().catch(() => {});
+    return contexteAudio;
+  } catch { return null; }
+}
 
-    const makeNote = (freq, start, duration, { type = "triangle", peak = 0.24, harmonic = false } = {}) => {
-      const osc  = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now + start);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      gain.gain.setValueAtTime(0, now + start);
-      gain.gain.linearRampToValueAtTime(peak, now + start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
-      osc.start(now + start);
-      osc.stop(now + start + duration);
+if (typeof window !== "undefined") {
+  const deverrouiller = () => {
+    audio();
+    for (const ev of ["pointerdown", "keydown", "touchstart"]) window.removeEventListener(ev, deverrouiller, true);
+  };
+  for (const ev of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(ev, deverrouiller, { capture: true, passive: true });
+}
 
-      // Harmonique discrète (octave supérieure, volume réduit) pour donner du
-      // corps à la note finale — évite le son "plat" d'un simple sinus isolé.
-      if (harmonic) {
-        const osc2  = ctx.createOscillator();
-        const gain2 = ctx.createGain();
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(freq * 2, now + start);
-        osc2.connect(gain2);
-        gain2.connect(ctx.destination);
-        gain2.gain.setValueAtTime(0, now + start);
-        gain2.gain.linearRampToValueAtTime(peak * 0.35, now + start + 0.015);
-        gain2.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
-        osc2.start(now + start);
-        osc2.stop(now + start + duration);
-      }
-    };
+function note(ctx, freq, start, duration, { type = "triangle", peak = 0.24, harmonic = false } = {}) {
+  const now = ctx.currentTime;
+  const couche = (f, p, forme) => {
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = forme;
+    osc.frequency.setValueAtTime(f, now + start);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0, now + start);
+    gain.gain.linearRampToValueAtTime(p, now + start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
+    osc.start(now + start);
+    osc.stop(now + start + duration);
+  };
+  couche(freq, peak, type);
+  // Harmonique discrète (octave supérieure, volume réduit) pour donner du
+  // corps à la note finale — évite le son "plat" d'un simple sinus isolé.
+  if (harmonic) couche(freq * 2, peak * 0.35, "sine");
+}
 
+export function playNotifSound() {
+  const ctx = audio();
+  if (!ctx) return;
+  try {
     // Contact/portière — grave, très bref, quasi subsonique.
-    makeNote(130, 0, 0.09, { type: "sine", peak: 0.16 });
+    note(ctx, 130, 0, 0.09, { type: "sine", peak: 0.16 });
     // Arpège ascendant (ré, fa#, la) — signature mélodique de la marque.
-    makeNote(587.33, 0.09, 0.10, { type: "triangle", peak: 0.20 });
-    makeNote(739.99, 0.17, 0.10, { type: "triangle", peak: 0.22 });
-    makeNote(880.00, 0.25, 0.12, { type: "triangle", peak: 0.24 });
+    note(ctx, 587.33, 0.09, 0.10, { type: "triangle", peak: 0.20 });
+    note(ctx, 739.99, 0.17, 0.10, { type: "triangle", peak: 0.22 });
+    note(ctx, 880.00, 0.25, 0.12, { type: "triangle", peak: 0.24 });
     // Résolution tenue (ré aigu) avec harmonique — la note qu'on reconnaît.
-    makeNote(1174.66, 0.36, 0.32, { type: "sine", peak: 0.26, harmonic: true });
+    note(ctx, 1174.66, 0.36, 0.32, { type: "sine", peak: 0.26, harmonic: true });
   } catch { /* Audio non disponible */ }
 }
+
+// Alerte admin : deux appels « la–mi aigus » répétés, nets et brefs — se
+// distingue de la signature (arpège ascendant) dès la première demi-seconde,
+// sans être criard (pas d'onde carrée).
+export function playAlerteSound() {
+  const ctx = audio();
+  if (!ctx) return;
+  try {
+    for (const t of [0, 0.42]) {
+      note(ctx, 1318.51, t,        0.13, { type: "triangle", peak: 0.30, harmonic: true });
+      note(ctx, 987.77,  t + 0.15, 0.20, { type: "triangle", peak: 0.30, harmonic: true });
+    }
+  } catch { /* Audio non disponible */ }
+}
+
+// Miroir de TYPES_EMAIL_ADMIN (server/utils/adminAlertEmail.js) : les alertes
+// qui justifient d'interrompre l'admin.
+export const TYPES_ALERTE_SONORE = new Set([
+  "system", "email_bounce", "warning", "ie_dispute", "ie_payment", "ie_delivery", "report", "booking_dispute", "dossier_admin",
+]);
+export const estAlerte = (notif) => TYPES_ALERTE_SONORE.has(notif?.type);
 
 export const NotificationProvider = ({ children }) => {
   const { token, isAuthenticated, authReady } = useAuth();
@@ -78,6 +117,12 @@ export const NotificationProvider = ({ children }) => {
     try { return localStorage.getItem("vit-notif-sound") !== "false"; } catch { return true; }
   });
   const prevUnreadRef = useRef(0);
+  // Lu par la vérification périodique, dont l'intervalle garde la fonction du
+  // premier rendu : sans cette référence, couper le son n'avait AUCUN effet
+  // sur les sons déclenchés par le polling (audit du 14/12/2026).
+  const soundEnabledRef = useRef(soundEnabled);
+  useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
+  const vusRef = useRef(new Set());
   const intervalRef   = useRef(null);
   const isFirstFetch  = useRef(true);
 
@@ -113,13 +158,15 @@ export const NotificationProvider = ({ children }) => {
       setNotifications(newList);
       setUnreadCount(newCount);
 
-      if (!isFirstFetch.current && soundEnabled && newCount > prevUnreadRef.current) {
-        playNotifSound();
+      const nouvelles = newList.filter((n) => !n.lu && n._id && !vusRef.current.has(n._id));
+      newList.forEach((n) => n._id && vusRef.current.add(n._id));
+      if (!isFirstFetch.current && soundEnabledRef.current && newCount > prevUnreadRef.current) {
+        if (nouvelles.some(estAlerte)) playAlerteSound(); else playNotifSound();
       }
       prevUnreadRef.current = newCount;
       isFirstFetch.current  = false;
     } catch { /* backend indisponible */ }
-  }, [token, soundEnabled]);
+  }, [token]);
 
   // Polling — filet de secours si la connexion Socket.io tombe (voir écoute
   // temps réel ci-dessous, même principe que ChatContext.jsx).
@@ -129,6 +176,7 @@ export const NotificationProvider = ({ children }) => {
       setUnreadCount(0);
       prevUnreadRef.current = 0;
       isFirstFetch.current  = true;
+      vusRef.current = new Set();
       return;
     }
 
@@ -153,10 +201,11 @@ export const NotificationProvider = ({ children }) => {
       ));
       setUnreadCount((prev) => prev + 1);
       prevUnreadRef.current += 1;
-      if (soundEnabled) playNotifSound();
+      if (payload?._id) vusRef.current.add(payload._id);
+      if (soundEnabledRef.current) { if (estAlerte(payload)) playAlerteSound(); else playNotifSound(); }
       if (payload.celebrate) setCelebration({ title: payload.titre, message: payload.message });
     });
-  }, [authReady, isAuthenticated, token, on, soundEnabled]);
+  }, [authReady, isAuthenticated, token, on]);
 
   // Push natif (iOS/Android) — en plus du polling ci-dessus, jamais à sa place :
   // le polling/Socket.io reste le canal universel (web + natif), le push ne
@@ -257,6 +306,7 @@ export const NotificationProvider = ({ children }) => {
     soundEnabled,
     toggleSound,
     previewSound: playNotifSound, // écouter la signature sonore sans attendre une vraie notification
+    previewAlerte: playAlerteSound, // écouter l'alerte admin
     markAsRead,
     markAllRead,
     markAllAsRead: markAllRead,

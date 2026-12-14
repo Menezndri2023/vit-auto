@@ -233,11 +233,11 @@ export default {
   },
   "faq.security.2.q": { fr: "Que se passe-t-il en cas d'accident ?", en: "What happens in case of an accident?", ar: "ماذا يحدث في حالة وقوع حادث؟", es: "¿Qué ocurre en caso de accidente?", zh: "发生事故怎么办？" },
   "faq.security.2.a": {
-    fr: "Contactez immédiatement notre service client (24 h/24). Selon l'option d'assurance souscrite, la procédure de déclaration est déclenchée.",
-    en: "Contact our customer service immediately (24/7). Depending on the insurance option taken out, the claim procedure is started.",
-    ar: "اتصل بخدمة العملاء فوراً (على مدار الساعة). وبحسب خيار التأمين المشترك فيه، تُباشَر إجراءات التصريح.",
-    es: "Contacta de inmediato con nuestro servicio de atención al cliente (24 h). Según la opción de seguro contratada, se inicia el procedimiento de declaración.",
-    zh: "请立即联系我们的客服（全天候）。将根据您所投保的方案启动理赔申报流程。",
+    fr: "Mettez-vous en sécurité et appelez les secours si nécessaire. Prévenez ensuite le loueur, dont les coordonnées figurent sur votre contrat : la déclaration se fait auprès de l'assurance du véhicule, selon les conditions du loueur indiquées dans l'annonce et le contrat. Le service client VIT AUTO, joignable 7j/7, vous accompagne dans vos échanges avec le loueur.",
+    en: "Get to safety and call the emergency services if needed. Then inform the rental company, whose details are on your contract: the claim is made with the vehicle's insurer, under the rental company's conditions stated in the listing and the contract. VIT AUTO customer service, available 7 days a week, helps you in your exchanges with the rental company.",
+    ar: "احرص على سلامتك واتصل بالإسعاف عند الحاجة. ثم أبلغ شركة التأجير، وتجد بياناتها في عقدك: يتم التصريح لدى تأمين السيارة وفق شروط المؤجر المذكورة في الإعلان والعقد. تساعدك خدمة عملاء VIT AUTO، المتاحة طوال أيام الأسبوع، في تواصلك مع المؤجر.",
+    es: "Ponte a salvo y llama a los servicios de emergencia si es necesario. Después avisa a la empresa de alquiler, cuyos datos figuran en tu contrato: la declaración se hace ante el seguro del vehículo, según las condiciones del arrendador indicadas en el anuncio y el contrato. El servicio de atención al cliente de VIT AUTO, disponible los 7 días de la semana, te acompaña en tus gestiones con el arrendador.",
+    zh: "请先确保安全，必要时拨打急救电话。然后通知租车公司（联系方式见您的合同）：事故申报向车辆的保险公司提出，依照广告和合同中写明的租车方条件办理。VIT AUTO 客服每周 7 天在线，协助您与租车方沟通。",
   },
   "faq.security.3.q": { fr: "Les véhicules sont-ils vérifiés ?", en: "Are the vehicles checked?", ar: "هل يتم التحقق من المركبات؟", es: "¿Se verifican los vehículos?", zh: "车辆经过核验吗？" },
   "faq.security.3.a": {

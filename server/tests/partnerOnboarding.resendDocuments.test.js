@@ -27,6 +27,7 @@ const { adminResendDocuments } = await import("../controllers/partnerOnboardingC
 const { checkAndSendPartnerReminders } = await import("../utils/partnerReminders.js");
 const PartnerOnboarding = (await import("../models/PartnerOnboarding.js")).default;
 const PartnerBusiness = (await import("../models/PartnerBusiness.js")).default;
+const User = (await import("../models/User.js")).default;
 const { createUser, makeTestPartnerBusiness } = await import("./helpers/fixtures.js");
 const { mockReqRes } = await import("./helpers/mockReqRes.js");
 
@@ -111,7 +112,10 @@ describe("checkAndSendPartnerReminders — relance dossier Founding Partner bloq
   it("ne relance jamais la signature d'un partenaire déjà validé (2026-10-10)", async () => {
     // Plainte réelle : un loueur validé, dossier Founding Partner laissé en
     // cours, continuait de recevoir des messages sur son dossier.
+    // Fondateur déjà validé (statut acquis) : depuis le 14/12/2026, être
+    // fondateur ne valide plus d'office, l'identité reste exigée de tous.
     const partner = await createUser({ role: "partenaire", isFounder: true });
+    await User.updateOne({ _id: partner._id }, { $set: { "validationPartenaire.statut": "valide", "validationPartenaire.mode": "fondateur" } });
     const doc = await PartnerOnboarding.create({
       userId: partner._id, status: "loi_envoyee", companyInfo: { legalName: "Epsilon SARL" },
       loi: { content: "Contenu LOI", signingToken: "5".repeat(64), signingTokenExpires: new Date(Date.now() - 1000) },

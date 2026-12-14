@@ -40,7 +40,7 @@ export default {
   "footer.legalCookies":  { fr: "Politique Cookies",    en: "Cookie policy",      ar: "سياسة ملفات الارتباط", es: "Política de cookies",   zh: "Cookie 政策" },
   "footer.legalTrust":    { fr: "Confiance & Conformité", en: "Trust & compliance", ar: "الثقة والامتثال",    es: "Confianza y cumplimiento", zh: "信任与合规" },
   "footer.legalMentions": { fr: "Mentions légales",     en: "Legal notice",       ar: "الإشعار القانوني",     es: "Aviso legal",            zh: "法律声明" },
-  "footer.hours":         { fr: "Ouvert 7j/7 · 24h/24", en: "Open 24/7",          ar: "مفتوح ٢٤/٧",           es: "Abierto 24/7",           zh: "全天候营业" },
+  "footer.hours":         { fr: "Support 7j/7", en: "Support 7 days a week", ar: "الدعم ٧ أيام في الأسبوع", es: "Soporte 7 días a la semana", zh: "每周 7 天客服支持" },
   "footer.rights":        { fr: "Tous droits réservés.", en: "All rights reserved.", ar: "جميع الحقوق محفوظة.", es: "Todos los derechos reservados.", zh: "版权所有。" },
   "footer.worldwide":     { fr: "La plateforme automobile du Maroc", en: "Morocco's automotive platform", ar: "منصة السيارات في المغرب", es: "La plataforma automovilística de Marruecos", zh: "摩洛哥汽车平台" },
   "footer.shortCgu":      { fr: "CGU",                  en: "Terms",              ar: "الشروط",               es: "Términos",               zh: "条款" },

@@ -175,8 +175,10 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
                 <Ico e="⭐" /> {LIBELLE_BADGE_ABONNE}
               </span>
             )}
-            {/* Badge certification VIT AUTO */}
-            {car.certificationBadge && car.certificationBadge !== "none" && (
+            {/* Badge « Vérifié » : SEULEMENT si l'identité du partenaire est
+                vérifiée (décision du 14/12/2026) ; la certification ne fait
+                que changer sa couleur, l'Offre Partenaire ne l'ouvre pas. */}
+            {car.identiteVerifiee && (
               <span
                 className={styles.certBadge}
                 style={{
@@ -185,7 +187,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
                     car.certificationBadge === "fondateur" ? "linear-gradient(135deg,#d97706,#f59e0b)" :
                     "linear-gradient(135deg,#059669,#10b981)",
                 }}
-                title={t("card.certified")}
+                title={t("card.identityVerified")}
               >
                 <BadgeCheck size={12} aria-hidden="true" /> {t("card.verifiedShort")}
               </span>

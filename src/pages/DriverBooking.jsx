@@ -74,6 +74,31 @@ const DriverBooking = () => {
   const [occupiedSlots, setOccupiedSlots] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
+  // CV (exploitant, 14/12/2026) : plus dans la fiche publique. Lu à part,
+  // pour l'admin, le chauffeur lui-même ou le client dont la réservation a été
+  // acceptée ; les autres voient seulement « CV fourni ».
+  const [cvUrl, setCvUrl] = useState(null);
+  useEffect(() => {
+    if (!id || !token) { setCvUrl(null); return undefined; }
+    let actif = true;
+    fetch(`/api/drivers/${id}/cv`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (actif) setCvUrl(d?.cv || null); })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, [id, token]);
+  const ouvrirCv = (e) => {
+    // Ancien CV en base64 : un onglet ne s'ouvre pas sur une adresse data:.
+    if (!cvUrl?.startsWith("data:")) return;
+    e.preventDefault();
+    try {
+      const [entete, donnees] = cvUrl.split(",");
+      const octets = Uint8Array.from(atob(donnees), (c) => c.charCodeAt(0));
+      const type = entete.slice(5).split(";")[0] || "application/pdf";
+      window.open(URL.createObjectURL(new Blob([octets], { type })), "_blank", "noopener");
+    } catch { /* CV illisible */ }
+  };
+
   // Créneaux déjà réservés pour ce chauffeur — permet d'avertir le client
   // avant soumission plutôt que de découvrir le conflit après coup (le
   // serveur reste seul garant : voir bookingController.createBooking).
@@ -316,7 +341,7 @@ const DriverBooking = () => {
       {/* Badges de vérification — booléens calculés côté serveur (getDrivers),
           jamais les documents/images bruts (identité, permis) qui restent
           strictement privés et visibles uniquement par l'admin. */}
-      {(driver.identityVerified || driver.licenseVerified || driver.identityProvided || driver.licenseProvided || driver.cv) && (
+      {(driver.identityVerified || driver.licenseVerified || driver.identityProvided || driver.licenseProvided || driver.cvFourni || cvUrl) && (
         <div className={dbStyles.badges}>
           {driver.identityVerified ? (
             <span className={dbStyles.badgeVerified}>✓ Identité vérifiée</span>
@@ -328,10 +353,14 @@ const DriverBooking = () => {
           ) : driver.licenseProvided && (
             <span className={dbStyles.badgeVerified}><Ico e="📄" /> Permis fourni</span>
           )}
-          {driver.cv && (
-            <a href={driver.cv} target="_blank" rel="noopener noreferrer" className={dbStyles.badgeCv}>
+          {cvUrl ? (
+            <a href={cvUrl} onClick={ouvrirCv} target="_blank" rel="noopener noreferrer" className={dbStyles.badgeCv} data-testid="voir-cv">
               <Ico e="📄" /> Voir le CV
             </a>
+          ) : driver.cvFourni && (
+            <span className={dbStyles.badgeVerified} title="Le CV est visible après acceptation de votre réservation" data-testid="cv-fourni">
+              <Ico e="📄" /> CV fourni
+            </span>
           )}
         </div>
       )}

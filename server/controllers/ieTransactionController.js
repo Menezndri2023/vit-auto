@@ -1098,7 +1098,7 @@ export async function completeIEEscrowPayment(tx, providerRef) {
       },
       $push: { statusHistory: { status: "in_escrow", changedAt: new Date(), changedBy: null, note: "Paiement carte confirmé par Stripe — entiercement sécurisé." } },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) return;
 
@@ -1477,7 +1477,7 @@ export const releaseFunds = async (req, res) => {
         },
         $push: { statusHistory: { status: nouveauStatut, changedAt: new Date(), changedBy: req.user._id, note } },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!tx) return res.status(409).json({ message: "Les fonds ont déjà été libérés entre-temps." });
     await recordIEPartnerPayout(tx);
@@ -1570,7 +1570,7 @@ async function settleListingStock(txId, listingId) {
   const updated = await ImportExportListing.findByIdAndUpdate(
     listingId,
     [{ $set: { stockQty: { $max: [{ $subtract: ["$stockQty", 1] }, 0] } } }],
-    { new: true }
+    { returnDocument: "after" }
   );
   if (updated && (updated.stockQty || 0) <= 0 && updated.status === "approved") {
     await ImportExportListing.findByIdAndUpdate(listingId, { status: "sold" });
@@ -1662,7 +1662,7 @@ export const resolveDispute = async (req, res) => {
       };
     }
 
-    const tx = await IETransaction.findOneAndUpdate({ _id: req.params.id, status: "disputed" }, update, { new: true });
+    const tx = await IETransaction.findOneAndUpdate({ _id: req.params.id, status: "disputed" }, update, { returnDocument: "after" });
     if (!tx) return res.status(409).json({ message: "Ce litige a déjà été résolu entre-temps." });
     if (releaseToPartner) await recordIEPartnerPayout(tx);
     // Annulation avec des fonds DÉJÀ encaissés : ils doivent être rendus au client.

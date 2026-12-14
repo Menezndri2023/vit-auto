@@ -172,7 +172,7 @@ async function main() {
       owner: user._id, companyName: AGENCE.companyName, country: AGENCE.country, ville: AGENCE.ville, adresse: AGENCE.adresse,
       coordonnees: AGENCE.coordonnees, contactNom: `${AGENCE.gerant.firstName} ${AGENCE.gerant.lastName}`, contactTel: AGENCE.phone, isDefault: true,
     } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
   business.rentalPolicy.minimumAge                  = CONDITIONS.ageMinimum;
   business.rentalPolicy.minimumLicenseYears         = CONDITIONS.ancienneteDuPermisAnnees;

@@ -286,7 +286,7 @@ export const adminUpdateInfo = async (req, res) => {
     const doc = await PartnerVerification.findOneAndUpdate(
       { userId: req.params.userId },
       { $set: update },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).lean();
 
     if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
@@ -349,7 +349,7 @@ export const adminUpdateStatus = async (req, res) => {
     const doc = await PartnerVerification.findOneAndUpdate(
       { userId: req.params.userId },
       { $set: { status, ...(adminNote !== undefined ? { adminNote } : {}) } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
 

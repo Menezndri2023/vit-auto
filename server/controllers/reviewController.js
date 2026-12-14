@@ -307,7 +307,7 @@ export const adminListReviews = async (req, res) => {
 // explicitement, sinon un avis masqué continue de fausser la note affichée.
 export const setReviewVisibility = async (req, res, visible) => {
   try {
-    const review = await Review.findByIdAndUpdate(req.params.id, { visible }, { new: true });
+    const review = await Review.findByIdAndUpdate(req.params.id, { visible }, { returnDocument: "after" });
     if (!review) return res.status(404).json({ message: "Avis introuvable." });
     await Review.recalcTargetStats(review.targetType, review.targetId);
     res.json({ review });
