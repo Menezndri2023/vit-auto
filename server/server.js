@@ -785,6 +785,15 @@ async function runStartupMigrations() {
         logger.info("[Migration] Compte de revue Apple retiré du public", r);
       });
 
+      // Partenaires « vérifiés » sans aucune pièce enregistrée : statut et
+      // badge conservés, pièce + selfie demandés une fois, trois canaux
+      // (exploitant, 2026-12-14 : texte et 5 destinataires validés).
+      await runOnceMigration("demande-piece-verifies-2026-12-14", async () => {
+        const { demanderPieceAuxVerifies } = await import("./services/relanceIdentiteVerifies.js");
+        const n = await demanderPieceAuxVerifies();
+        logger.info(`[Migration] Demande de pièce aux vérifiés sans document : ${n} partenaire(s).`);
+      });
+
       // Kenya (exploitant, 2026-12-03) : « devise du pays, comme tous les pays
       // qui intégreront ». Pays et shilling kényan ajoutés s'ils manquent ;
       // le taux de départ est corrigé par la mise à jour quotidienne.
