@@ -1,9 +1,14 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 
 // KYC / identités : état et actions sortis d'AdminPanel.jsx le 2026-11-02, à l'identique.
 export default function useKycAdmin({
-  headers, showToast, token,
+  headers, showToast, token, aDomaine = () => true,
 }) {
+  // Permissions lues via une référence : leur arrivée (profil complet chargé
+  // après le premier rendu) ne doit pas recréer les fonctions de chargement,
+  // ce qui relançait le chargement de l'onglet ouvert.
+  const domaineRef = useRef(aDomaine);
+  useEffect(() => { domaineRef.current = aDomaine; }, [aDomaine]);
   // KYC Admin
   const [kycList,       setKycList]       = useState([]);
   const [kycTotal,      setKycTotal]      = useState(0);
@@ -55,7 +60,9 @@ export default function useKycAdmin({
   // applique alors son défaut EN_ATTENTE + A_REVOIR_MANUELLEMENT, voir
   // kycController.getKycList) donc jamais affecté par le filtre choisi dans l'UI.
   const loadKycPendingTotal = useCallback(async () => {
-    if (!token) return;
+    // Compteur réservé aux postes qui voient les identités (pas la Lecture
+    // seule, pas la Finance) : sinon un 403 à chaque ouverture du panneau.
+    if (!token || !domaineRef.current("kyc")) return;
     try {
       const r = await fetch("/api/kyc/admin/list?limit=1", { headers });
       if (r.ok) { const d = await r.json(); setKycPendingTotal(d.total || 0); }

@@ -1,9 +1,14 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 
 // Demandes à valider : état et actions sortis d'AdminPanel.jsx le 2026-11-02, à l'identique.
 export default function useDemandesAValider({
-  headers, showToast, token,
+  headers, showToast, token, aDomaine = () => true,
 }) {
+  // Permissions lues via une référence : leur arrivée (profil complet chargé
+  // après le premier rendu) ne doit pas recréer les fonctions de chargement,
+  // ce qui relançait le chargement de l'onglet ouvert.
+  const domaineRef = useRef(aDomaine);
+  useEffect(() => { domaineRef.current = aDomaine; }, [aDomaine]);
   // Gate admin obligatoire (audit 2026-08) — file d'attente de validation
   // (réservations + achats directs IE) et inbox de supervision des chats
   // client_partner (lecture seule, voir chatController.getClientPartnerChats).
@@ -19,11 +24,12 @@ export default function useDemandesAValider({
     setPendingValidationLoading(true);
     try {
       const [bRes, tRes] = await Promise.all([
-        fetch("/api/bookings/admin/pending-validation", { headers }),
-        fetch("/api/import-export/transactions/admin/pending-validation", { headers }),
+        domaineRef.current("bookings") ? fetch("/api/bookings/admin/pending-validation", { headers }) : null,
+        // Achats directs import-export : seulement pour un poste qui y a accès.
+        domaineRef.current("import_export") ? fetch("/api/import-export/transactions/admin/pending-validation", { headers }) : null,
       ]);
-      if (bRes.ok) setPendingValidationBookings((await bRes.json()).bookings || []);
-      if (tRes.ok) setPendingValidationDirect((await tRes.json()).transactions || []);
+      if (bRes?.ok) setPendingValidationBookings((await bRes.json()).bookings || []);
+      if (tRes?.ok) setPendingValidationDirect((await tRes.json()).transactions || []);
     } catch { /* ignore */ }
     setPendingValidationLoading(false);
   }, [token, headers]);

@@ -90,6 +90,15 @@ async function semer(uri) {
   const admin = await createUser({ role: "admin", email: ADMIN.email, password: await bcrypt.hash(ADMIN.password, 10),
     emailVerified: true, firstName: "Admin", lastName: "Vérification", adminScope: ["super_admin"], country: "MA" });
 
+  // Un administrateur par poste restreint (gouvernance du 30/11), pour
+  // scripts/parcoursPostes.mjs : poste-<clé>@vitauto-fixtures.fr.
+  const { ADMIN_POSTES } = await import("../constants/adminScopes.js");
+  for (const [cle, poste] of Object.entries(ADMIN_POSTES)) {
+    if (cle === "direction") continue;
+    await createUser({ role: "admin", email: `poste-${cle}@vitauto-fixtures.fr`, password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10),
+      emailVerified: true, firstName: "Poste", lastName: poste.label, adminScope: poste.scopes, country: "MA" });
+  }
+
   const partenaires = [];
   for (const [i, nom] of ["Atlas Location", "Médina Cars"].entries()) {
     const p = await createUser({ role: "partenaire", email: `partenaire${i + 1}@vitauto-fixtures.fr`, emailVerified: true, phoneVerified: true,

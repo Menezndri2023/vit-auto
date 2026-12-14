@@ -1,8 +1,13 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 
 // Configuration métier (PricingConfig, devises, pays, campagnes promo) : état
 // et actions sortis d'AdminPanel.jsx le 2026-11-02, à l'identique.
-export default function useConfigurationMetier({ token, headers, showToast, setConfirm }) {
+export default function useConfigurationMetier({ token, headers, showToast, setConfirm, aDomaine = () => true }) {
+  // Permissions lues via une référence : leur arrivée (profil complet chargé
+  // après le premier rendu) ne doit pas recréer les fonctions de chargement,
+  // ce qui relançait le chargement de l'onglet ouvert.
+  const domaineRef = useRef(aDomaine);
+  useEffect(() => { domaineRef.current = aDomaine; }, [aDomaine]);
   // Configuration métier (PricingConfig + ExchangeRate + CountryConfig)
   const [bizSubTab,        setBizSubTab]        = useState("commissions");
   const [bizConfig,        setBizConfig]        = useState(null); // PricingConfig brut
@@ -26,14 +31,17 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
 
   // ── Configuration métier — PricingConfig + ExchangeRate + CountryConfig ─────
   const loadBusinessConfig = useCallback(async () => {
-    if (!token) return;
+    // Grille : Finance et Partenaires (invitation Offre Partenaire) ; devises,
+    // pays et campagnes : Finance seule. Aucun autre poste ne demande rien.
+    if (!token || !domaineRef.current("finance", "partners")) return;
+    const finance = domaineRef.current("finance");
     setBizConfigLoading(true);
     try {
       const [pRes, rRes, cRes, dRes] = await Promise.all([
         fetch("/api/admin/business-config/pricing", { headers }),
-        fetch("/api/admin/business-config/exchange-rates", { headers }),
-        fetch("/api/admin/business-config/countries", { headers }),
-        fetch("/api/admin/business-config/discount-campaigns", { headers }),
+        finance ? fetch("/api/admin/business-config/exchange-rates", { headers }) : null,
+        finance ? fetch("/api/admin/business-config/countries", { headers }) : null,
+        finance ? fetch("/api/admin/business-config/discount-campaigns", { headers }) : null,
       ]);
       if (pRes.ok) {
         const { config } = await pRes.json();
@@ -47,9 +55,9 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
         setServicesForm(config.services);
         setAdsConfigForm(config.ads);
       }
-      if (rRes.ok) setExchangeRates((await rRes.json()).rates || []);
-      if (cRes.ok) setCountryConfigs((await cRes.json()).countries || []);
-      if (dRes.ok) setDiscountCampaigns((await dRes.json()).campaigns || []);
+      if (rRes?.ok) setExchangeRates((await rRes.json()).rates || []);
+      if (cRes?.ok) setCountryConfigs((await cRes.json()).countries || []);
+      if (dRes?.ok) setDiscountCampaigns((await dRes.json()).campaigns || []);
     } catch { /* ignore */ }
     setBizConfigLoading(false);
   }, [token, headers]);

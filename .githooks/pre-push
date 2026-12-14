@@ -111,6 +111,11 @@ API_LOCALE_URL=http://localhost:5001 node scripts/parcoursServices.mjs http://lo
 # métiers depuis le site (arrivée, espace, « Publier », Founding Partner),
 # financement crédit/leasing, assurance, publication d'une activité.
 API_LOCALE_URL=http://localhost:5001 node scripts/parcoursMetiers.mjs http://localhost:4180
+# Administration poste par poste (2026-12-14) : les cinq postes restreints
+# semés par apiLocale ouvrent chaque écran de leur menu sans refus du serveur,
+# ne voient aucun écran hors de leur poste, et un lien ?tab= interdit est sans
+# effet. Le balayage ci-dessus ne passe qu'en administrateur général.
+node scripts/parcoursPostes.mjs http://localhost:4180
 
 echo "── 6/6  tests serveur ciblés ──"
 # Fichiers serveur dans les commits poussés : on relie chaque nom de fichier

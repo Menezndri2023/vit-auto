@@ -160,6 +160,27 @@ export default function AdminPanel() {
     Authorization: `Bearer ${token}`,
   }), [token]);
 
+  // Domaines du compte admin connecté (miroir de canSeeTab plus bas et de
+  // requireAdminScope côté serveur). Les chargements de fond ne demandent
+  // plus au serveur une liste que le poste n'a pas le droit de lire : un
+  // poste Finance recevait sinon des refus « Comptes », « Réservations »…
+  // affichés en tête du panneau (simulation par poste, 14/12/2026).
+  // Clé = CONTENU des permissions, pas l'identité du tableau : un
+  // rafraîchissement de l'utilisateur (même droits, nouvel objet) relançait
+  // sinon tous les chargements de l'onglet ouvert.
+  const clePermissions = Array.isArray(user?.adminScope) ? user.adminScope.join(",") : "";
+  const aDomaine = useMemo(() => {
+    const s = clePermissions ? clePermissions.split(",") : [];
+    const general = s.length === 0 || s.includes("super_admin");
+    const lecture = s.includes("lecture_seule");
+    return (...domaines) => general || domaines.some((d) => s.includes(d) || (lecture && LECTURE_SEULE_DOMAINES.includes(d)));
+  }, [clePermissions]);
+  // Lu par l'effet de chargement de l'onglet SANS en être une dépendance :
+  // l'arrivée du profil complet (après le premier rendu) relançait sinon le
+  // chargement de l'onglet ouvert, qui repassait en « Chargement… ».
+  const aDomaineRef = useRef(aDomaine);
+  useEffect(() => { aDomaineRef.current = aDomaine; }, [aDomaine]);
+
   // Les notifications et e-mails admin pointent vers /admin?tab=reports,
   // ?tab=whatsapp, ?tab=drivers… mais ce paramètre n'était lu nulle part :
   // l'admin qui cliquait « Voir dans l'admin → » atterrissait toujours sur le
@@ -456,7 +477,7 @@ export default function AdminPanel() {
     saveCountryConfig, saveDiscountCampaign, saveExchangeRate, savePricingSection,
     serviceFeeForm, servicesForm, setAdsConfigForm, setBizSubTab, setCommissionsForm, setCountryForm, setDiscountForm, setFoundingForm, setFournisseurForm,
     setImportFeeForm, setRateForm, setServiceFeeForm, setServicesForm,
-    } = useConfigurationMetier({ token, headers, showToast, setConfirm });
+    } = useConfigurationMetier({ token, headers, showToast, setConfirm, aDomaine });
 
   // ── Recherche globale classée par entité ────────────────────────────────────
   // Bug réel corrigé (audit) : chaque type d'annonce (véhicule, chauffeur,
@@ -601,24 +622,25 @@ export default function AdminPanel() {
     try {
       const [sRes, uRes, vPaged, bPaged, dRes, adRes, paRes, aaRes] = await Promise.all([
         fetch("/api/users/stats",    { headers }),
-        fetch(`/api/users?limit=${usersLimit}`, { headers }),
-        fetchPaged("/api/vehicles?status=all", { limit: vehiclesLimit, pageSize: 500, key: "vehicles" }),
-        fetchPaged("/api/bookings",            { limit: bookingsLimit, pageSize: 200, key: "bookings" }),
-        fetch("/api/drivers/pending?status=all", { headers }),
-        fetch("/api/drivers", { headers }),
-        fetch("/api/activities/pending?status=all", { headers }),
-        fetch("/api/activities", { headers }),
+        // Hors du poste : rien n'est demandé (null), rien n'est signalé.
+        aDomaine("users") ? fetch(`/api/users?limit=${usersLimit}`, { headers }) : null,
+        aDomaine("catalogue") ? fetchPaged("/api/vehicles?status=all", { limit: vehiclesLimit, pageSize: 500, key: "vehicles" }) : null,
+        aDomaine("bookings") ? fetchPaged("/api/bookings", { limit: bookingsLimit, pageSize: 200, key: "bookings" }) : null,
+        aDomaine("catalogue") ? fetch("/api/drivers/pending?status=all", { headers }) : null,
+        aDomaine("catalogue") ? fetch("/api/drivers", { headers }) : null,
+        aDomaine("catalogue") ? fetch("/api/activities/pending?status=all", { headers }) : null,
+        aDomaine("catalogue") ? fetch("/api/activities", { headers }) : null,
       ]);
       await read("Statistiques", sRes, (d) => setStats(d));
-      await read("Comptes", uRes, (d) => { setUsers(d?.users || []); setUsersTotal(d?.total || 0); });
-      if (vPaged.error) failures.push({ label: "Annonces", message: vPaged.error });
-      else { setVehicles(vPaged.items); setVehiclesTotal(vPaged.total); }
-      if (bPaged.error) failures.push({ label: "Réservations", message: bPaged.error });
-      else { setBookings(bPaged.items.map(avecStatutAffiche)); setBookingsTotal(bPaged.total); }
-      await read("Chauffeurs en attente", dRes, (d) => setDrivers(d?.drivers || []));
-      await read("Chauffeurs actifs", adRes, (d) => setActiveDrivers(Array.isArray(d) ? d : d?.drivers || []));
-      await read("Activités en attente", paRes, (d) => setPendingActivitiesList(d?.activities || []));
-      await read("Activités actives", aaRes, (d) => setActiveActivities(Array.isArray(d) ? d : d?.activities || []));
+      if (uRes) await read("Comptes", uRes, (d) => { setUsers(d?.users || []); setUsersTotal(d?.total || 0); });
+      if (vPaged?.error) failures.push({ label: "Annonces", message: vPaged.error });
+      else if (vPaged) { setVehicles(vPaged.items); setVehiclesTotal(vPaged.total); }
+      if (bPaged?.error) failures.push({ label: "Réservations", message: bPaged.error });
+      else if (bPaged) { setBookings(bPaged.items.map(avecStatutAffiche)); setBookingsTotal(bPaged.total); }
+      if (dRes) await read("Chauffeurs en attente", dRes, (d) => setDrivers(d?.drivers || []));
+      if (adRes) await read("Chauffeurs actifs", adRes, (d) => setActiveDrivers(Array.isArray(d) ? d : d?.drivers || []));
+      if (paRes) await read("Activités en attente", paRes, (d) => setPendingActivitiesList(d?.activities || []));
+      if (aaRes) await read("Activités actives", aaRes, (d) => setActiveActivities(Array.isArray(d) ? d : d?.activities || []));
       setLiveNewListings(0);
       setLiveDisputes(0);
     } catch (err) {
@@ -626,7 +648,7 @@ export default function AdminPanel() {
     }
     setLoadErrors(failures);
     setLoading(false);
-  }, [token, headers, usersLimit, bookingsLimit, vehiclesLimit, fetchPaged]);
+  }, [token, headers, usersLimit, bookingsLimit, vehiclesLimit, fetchPaged, aDomaine]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -1023,7 +1045,7 @@ export default function AdminPanel() {
     adminValidateBookingReq, adminValidateDirectReq, confirmValidationReject, loadPendingValidation, pendingValidationBookings,
     pendingValidationDirect, pendingValidationLoading, setValidationRejectModal, setValidationRejectReason, validationRejectModal,
     validationRejectReason,
-  } = useDemandesAValider({ headers, showToast, token });
+  } = useDemandesAValider({ headers, showToast, token, aDomaine });
 
   // Supervision des chats client ↔ partenaire : voir admin/hooks/useSupervisionChats.js.
   const {
@@ -1037,7 +1059,7 @@ export default function AdminPanel() {
     kycLoading, kycPendingTotal, kycReviewForm, kycReviewLoading, kycReviewMsg,
     kycSearch, kycTotal, loadKycList, loadMoreKyc, openKycDetail,
     setKycDetailUser, setKycFilter, setKycReviewForm, setKycSearch,
-  } = useKycAdmin({ headers, showToast, token });
+  } = useKycAdmin({ headers, showToast, token, aDomaine });
 
   // Certifications partenaires : voir admin/hooks/useCertifications.js.
   const {
@@ -1127,7 +1149,7 @@ export default function AdminPanel() {
     if (activeTab === "partner_verif")     loadPartnerVerif();
     if (activeTab === "pms_partners")      loadPMSAdmin();
     if (activeTab === "founding_partners") loadFoundingPartners();
-    if (activeTab === "partner_crm") { loadPartnerCrm(); loadAdminAccounts(); }
+    if (activeTab === "partner_crm") { loadPartnerCrm(); if (aDomaineRef.current("super_admin")) loadAdminAccounts(); }
     if (activeTab === "support")           loadSupportChats();
     if (activeTab === "assistance")        loadTickets();
     if (activeTab === "pending_validation") loadPendingValidation();
@@ -1627,6 +1649,7 @@ export default function AdminPanel() {
     catalogue:        "catalogue",
     chauffeurs:       "catalogue",
     activites:        "catalogue",
+    pieces:           "catalogue",
     ads:              "catalogue",
     marketing:        "catalogue",
     // Réservations
@@ -1827,6 +1850,12 @@ export default function AdminPanel() {
       ],
     },
   ];
+
+  // Lien direct (?tab=…, notification, favori) vers un écran hors du poste :
+  // retour à « Mon poste » au lieu de dessiner un écran que le serveur refuse
+  // (simulation par poste, 14/12/2026). Mise à jour pendant le rendu, permise
+  // par React pour un état dérivé : les chargements ne partent jamais.
+  if (!canSeeTab(activeTab)) setActiveTab("mon_poste");
 
   // Catalogue des 51 onglets (libellé, icône, pastille) ci-dessus ; le MENU
   // affiché en regroupe plusieurs par entrée (29 entrées, exploitant
