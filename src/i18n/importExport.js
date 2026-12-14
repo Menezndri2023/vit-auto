@@ -213,7 +213,9 @@ export default {
   "ie.svc.prioritySupport": { fr: "Support prioritaire", en: "Priority support", ar: "دعم ذو أولوية", es: "Soporte prioritario", zh: "优先支持" },
   "ie.svc.deliveryCoord": { fr: "Coordination livraison", en: "Delivery coordination", ar: "تنسيق التسليم", es: "Coordinación de entrega", zh: "交付协调" },
   "ie.svc.concierge": { fr: "Conciergerie 7j/7", en: "Concierge service 7 days a week", ar: "خدمة كونسيرج طوال أيام الأسبوع", es: "Conserjería 7 días a la semana", zh: "每周 7 天礼宾服务" },
-  "ie.svc.financeIns": { fr: "Financement & assurance", en: "Financing & insurance", ar: "تمويل وتأمين", es: "Financiación y seguro", zh: "融资与保险" },
+  // VIT AUTO ne finance pas et n'assure pas lui-même (14/12/2026) : le
+  // conseiller oriente vers des organismes de financement et d'assurance.
+  "ie.svc.financeIns": { fr: "Orientation financement & assurance", en: "Guidance on financing & insurance", ar: "توجيه نحو التمويل والتأمين", es: "Orientación sobre financiación y seguro", zh: "融资与保险咨询指引" },
   "ie.svc.satisfaction": { fr: "Suivi personnalisé jusqu'à la livraison", en: "Personal follow-up until delivery", ar: "متابعة شخصية حتى التسليم", es: "Seguimiento personalizado hasta la entrega", zh: "专人跟进直至交付" },
 
   // ─── Modèle économique ────────────────────────────────────────────────────

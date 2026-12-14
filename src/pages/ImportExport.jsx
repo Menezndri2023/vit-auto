@@ -75,9 +75,11 @@ const ZONES = [
    Grille proposée le 2026-09-26, à valider par l'exploitant : la progression
    double à chaque palier, et l'inspection à l'unité (90/220/490 $) reste
    cohérente avec ce que les packs incluent. Executive passe SUR DEVIS — une
-   conciergerie 24 h/7 j avec financement, assurance et garantie de
-   satisfaction ne tient pas dans un prix fixe : l'annoncer à un montant
-   unique, c'est soit se tromper, soit refuser le dossier ensuite. ── */
+   conciergerie 7j/7 avec suivi personnalisé ne tient pas dans un prix fixe :
+   l'annoncer à un montant unique, c'est soit se tromper, soit refuser le
+   dossier ensuite. Promesses ramenées au réel le 14/12/2026 : conciergerie
+   7j/7 (pas 24 h/24), ORIENTATION financement & assurance (VIT AUTO ne
+   finance ni n'assure lui-même). ── */
 const PACKS = [
   {
     name: "Silver", color: "#94a3b8",
