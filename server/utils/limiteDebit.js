@@ -39,6 +39,15 @@ export const facteurRelais = () => {
 export const viaVercel = (req) => Boolean(req?.headers?.["x-vercel-forwarded-for"] || req?.headers?.["x-vercel-id"]);
 
 /**
+ * Pour un limiteur de DÉPÔTS (pièces d'identité, documents) : seules les
+ * écritures comptent. Les lectures (statut KYC du client, liste des identités
+ * de l'admin, badge public de certification) passaient sous le même plafond
+ * de 20/heure et recevaient un 429 — constaté le 14/12/2026 ; elles restent
+ * soumises au limiteur général monté avant.
+ */
+export const estLecture = (req) => req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS";
+
+/**
  * Remplace `rateLimit` d'express-rate-limit, avec les mêmes options.
  * Le plafond (`max` ou `limit`, nombre ou fonction) est multiplié pour le
  * trafic relayé par Vercel ; tout le reste est transmis tel quel.

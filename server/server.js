@@ -7,7 +7,7 @@ import compression from "compression";
 import cors from "cors";
 import dotenv from "dotenv";
 import helmet from "helmet";
-import rateLimit from "./utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
+import rateLimit, { estLecture } from "./utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import mongoSanitize from "express-mongo-sanitize";
 import masquerErreursInternes from "./middleware/masquerErreursInternes.js";
 import connectDB from "./config/db.js";
@@ -400,6 +400,9 @@ const uploadLimiter = rateLimit({
   message:         { message: "Trop de soumissions. Réessayez dans 1 heure." },
   standardHeaders: true,
   legacyHeaders:   false,
+  // Seuls les DÉPÔTS comptent : les lectures passent par apiLimiter, monté
+  // juste avant (voir estLecture dans utils/limiteDebit.js).
+  skip:            estLecture,
 });
 
 // ── Request logging middleware ────────────────────────────────────────────
@@ -525,8 +528,8 @@ app.use("/api/prospects",       apiLimiter,       prospectsRoutes);       // Pro
 app.use("/api/invoices",       apiLimiter,       invoiceRoutes);
 app.use("/api/ads",            catalogueLimiter, adsRoutes);
 app.use("/api/geo",            apiLimiter,       geoRoutes);
-app.use("/api/kyc",            uploadLimiter,    kycRoutes);        // KYC = ressource intensive
-app.use("/api/certification",  uploadLimiter,    certificationRoutes); // Certification partenaire
+app.use("/api/kyc",            apiLimiter, uploadLimiter, kycRoutes);        // KYC = ressource intensive
+app.use("/api/certification",  apiLimiter, uploadLimiter, certificationRoutes); // Certification partenaire
 app.use("/api/partner-verif", apiLimiter,       partnerVerifRoutes);  // Dossiers vérification partenaires
 app.use("/api/pms",           apiLimiter,       pmsRoutes);           // Partner Management System
 // apiLimiter ici (pas uploadLimiter) — "/my" et "/availability" sont pollés/rechargés

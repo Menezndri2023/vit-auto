@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import express from "express";
 import request from "supertest";
-import limiteDebit, { facteurRelais, viaVercel } from "../utils/limiteDebit.js";
+import limiteDebit, { facteurRelais, viaVercel, estLecture } from "../utils/limiteDebit.js";
 
 // Constat en production du 08/12/2026 : toutes les clés des limiteurs étaient
 // des adresses Cloudflare à 1 hit — `trust proxy 1` prenait l'adresse du
@@ -101,5 +101,32 @@ describe("limiteDebit — trafic relayé par Vercel (adresse partagée par beauc
     const avec = await request(a).get("/x").set("X-Forwarded-For", `41.9.9.9, ${CLOUDFLARE}`).set("x-vercel-id", "cdg1::x");
     expect(Number(sans.headers["ratelimit-limit"])).toBe(7);
     expect(Number(avec.headers["ratelimit-limit"])).toBe(140);
+  });
+});
+
+// 14/12/2026 : le limiteur des dépôts KYC/certification (20/heure) comptait
+// aussi les LECTURES — statut KYC, liste admin, badge public : 429 au 21e
+// affichage. Seules les écritures comptent désormais.
+describe("Limiteur de dépôts : les lectures ne comptent pas", () => {
+  const appDepots = () => {
+    const a = express();
+    a.set("trust proxy", 2);
+    a.use(limiteDebit({ windowMs: 60_000, max: 2, skip: estLecture }));
+    a.get("/statut", (req, res) => res.json({ ok: true }));
+    a.post("/depot", (req, res) => res.json({ ok: true }));
+    return a;
+  };
+  const xff = `${CLIENT}, ${CLOUDFLARE}`;
+
+  it("vingt lectures de suite passent, puis les dépôts restent plafonnés", async () => {
+    const a = appDepots();
+    for (let i = 0; i < 20; i++) expect((await request(a).get("/statut").set("X-Forwarded-For", xff)).status).toBe(200);
+    const depots = [];
+    for (let i = 0; i < 3; i++) depots.push((await request(a).post("/depot").set("X-Forwarded-For", xff)).status);
+    expect(depots).toEqual([200, 200, 429]);
+  });
+
+  it("estLecture : GET, HEAD et OPTIONS seulement", () => {
+    expect(["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"].map((method) => estLecture({ method }))).toEqual([true, true, true, false, false, false, false]);
   });
 });
