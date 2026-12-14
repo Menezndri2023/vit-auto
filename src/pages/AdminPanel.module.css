@@ -161,6 +161,27 @@
 }
 .sidebarCollapsed .navBadge { opacity: 0; width: 0; overflow: hidden; }
 
+/* ── Sous-onglets d'une entrée du menu (menu à 29 entrées, 14/12/2026) ── */
+.sousOnglets {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 0 0 14px; padding: 0 0 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.sousOnglet {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 8px 14px;
+  border: 1px solid #d1d5db; border-radius: 99px;
+  background: #fff; color: #1e3a6e;
+  font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.sousOnglet:hover { background: #f1f5f9; }
+.sousOnglet:focus-visible { outline: 2px solid #1e3a6e; outline-offset: 2px; }
+.sousOngletActif, .sousOngletActif:hover { background: #1e3a6e; border-color: #1e3a6e; color: #fff; }
+.sousOngletBadge {
+  background: #ef4444; color: #fff; font-size: 0.68rem; font-weight: 800;
+  padding: 1px 6px; border-radius: 99px; min-width: 18px; text-align: center;
+}
+
 /* ── Zone de contenu ──────────────────────────────── */
 .content {
   flex: 1;

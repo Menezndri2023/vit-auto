@@ -11,7 +11,7 @@
 //     du worker) ;
 //   • requêtes en échec et HTTP ≥ 400, pas seulement les erreurs JS ;
 //   • pages CONNECTÉES : KYC (worker OCR sous CSP), espaces client/partenaire,
-//     et les 43 onglets d'administration — la sonde publique ne les voit pas ;
+//     et les 51 écrans d'administration (29 entrées du menu + leurs sous-onglets) — la sonde publique ne les voit pas ;
 //   • contenu coupé mesuré par la position des éléments, pas par scrollWidth,
 //     qu'un overflow:hidden rend aveugle.
 //
@@ -377,15 +377,30 @@ if (ADMIN_ID && ADMIN_PWD) {
     e.vider();
     await page.goto(BASE + "/admin", { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(10000);
-    const nbOnglets = await page.evaluate(() => [...document.querySelectorAll("button")].filter((b) => {
-      const s = b.querySelectorAll(":scope > span"); return s.length >= 2 && (s[1].textContent || "").trim().length > 2; }).length);
-    if (nbOnglets < 40) signaler("admin", "/admin", [`${nbOnglets} onglet(s) trouvé(s), au moins 40 attendus`]);
-    for (let i = 0; i < nbOnglets; i++) {
+    // Menu à 29 entrées (14/12/2026) : une entrée peut regrouper plusieurs
+    // écrans, présentés en sous-onglets ([data-sous-onglet]). Chaque écran
+    // est visité : entrée seule, ou entrée puis chacun de ses sous-onglets.
+    const entrees = await page.evaluate(() => [...document.querySelectorAll("button[data-onglet]")].map((b) => b.dataset.onglet));
+    if (entrees.length < 25) signaler("admin", "/admin", [`${entrees.length} entrée(s) de menu trouvée(s), au moins 25 attendues`]);
+    const ecrans = [];
+    for (const id of entrees) {
+      await page.evaluate((x) => document.querySelector(`button[data-onglet="${x}"]`)?.click(), id);
+      await page.waitForTimeout(1200);
+      const sous = await page.evaluate(() => [...document.querySelectorAll("button[data-sous-onglet]")].map((b) => b.dataset.sousOnglet));
+      if (sous.length) sous.forEach((k) => ecrans.push({ id, sous: k })); else ecrans.push({ id, sous: null });
+    }
+    if (ecrans.length < 45) signaler("admin", "/admin", [`${ecrans.length} écran(s) atteint(s) par le menu, au moins 45 attendus`]);
+    // Deux temps : les sous-onglets n'existent qu'après le rendu de l'entrée.
+    const ouvrir = async ({ id, sous }) => {
+      const entree = await page.evaluate((x) => { const b = document.querySelector(`button[data-onglet="${x}"]`); b?.click(); return (b?.textContent || "").trim().slice(0, 22); }, id);
+      if (!sous) return entree;
+      await page.waitForTimeout(400);
+      const sl = await page.evaluate((k) => { const b = document.querySelector(`button[data-sous-onglet="${k}"]`); b?.click(); return (b?.textContent || "").trim().slice(0, 22); }, sous);
+      return `${entree} › ${sl}`;
+    };
+    for (const cible of ecrans) {
       e.vider();
-      const nom = await page.evaluate((idx) => {
-        const b = [...document.querySelectorAll("button")].filter((x) => { const s = x.querySelectorAll(":scope > span"); return s.length >= 2 && (s[1].textContent || "").trim().length > 2; })[idx];
-        b?.click(); return (b?.textContent || "").trim().slice(0, 28);
-      }, i);
+      const nom = await ouvrir(cible);
       await page.waitForTimeout(3000);
       const m = await mesurer(page);
       signaler("admin", nom, problemesDe({ ...m, coupes: 0 }, e, { exigerSw: false }));
@@ -414,7 +429,7 @@ if (ADMIN_ID && ADMIN_PWD) {
           // La frontière d'erreur a remplacé le panneau : le rouvrir pour la suite.
           await page.goto(BASE + "/admin", { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
           await page.waitForTimeout(6000);
-          await page.evaluate((idx) => { const b = [...document.querySelectorAll("button")].filter((x) => { const s = x.querySelectorAll(":scope > span"); return s.length >= 2 && (s[1].textContent || "").trim().length > 2; })[idx]; b?.click(); }, i);
+          await ouvrir(cible);
           await page.waitForTimeout(3000);
         }
       }

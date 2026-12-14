@@ -49,31 +49,40 @@ describe("Panneau d'administration — tous les onglets", () => {
       expect(container.querySelectorAll("button").length).toBeGreaterThan(10);
     }, { timeout: 5000 });
 
-    // Les boutons du menu latéral sont les seuls à porter à la fois une icône
-    // et un libellé dans deux <span> frères ; on les repère par leur structure
-    // plutôt que par une classe, que CSS Modules réécrit à chaque build.
-    const boutonsMenu = [...container.querySelectorAll("button")].filter((b) => {
-      const spans = b.querySelectorAll(":scope > span");
-      return spans.length >= 2 && (spans[1].textContent || "").trim().length > 2;
-    });
-
-    expect(boutonsMenu.length, "le menu d'administration doit proposer des onglets").toBeGreaterThan(10);
+    // Menu à 29 entrées (14/12/2026) : chaque entrée porte data-onglet ;
+    // une entrée qui regroupe plusieurs écrans affiche des sous-onglets
+    // (data-sous-onglet). Chaque écran est ouvert : entrée, puis chacun de
+    // ses sous-onglets.
+    const entrees = [...container.querySelectorAll("button[data-onglet]")];
+    expect(entrees.length, "entrées du menu").toBeGreaterThanOrEqual(25);
 
     const casses = [];
-    for (const bouton of boutonsMenu) {
-      const nom = (bouton.textContent || "").trim().slice(0, 40);
+    const ecrans = new Set();
+    const essayer = (bouton, nom) => {
       const avant = erreursConsole.length;
       act(() => { bouton.click(); });
       const nouvelles = erreursConsole.slice(avant).filter((e) => PLANTAGE.test(e));
       const repli = /Une erreur s'est produite/i.test(container.textContent || "");
-      if (nouvelles.length || repli) {
-        casses.push(`${nom} → ${repli ? "ErrorBoundary" : nouvelles[0].slice(0, 160)}`);
+      if (nouvelles.length || repli) casses.push(`${nom} → ${repli ? "ErrorBoundary" : nouvelles[0].slice(0, 160)}`);
+    };
+    for (const id of entrees.map((b) => b.dataset.onglet)) {
+      const entree = container.querySelector(`button[data-onglet="${id}"]`);
+      const nom = (entree.textContent || "").trim().slice(0, 40);
+      essayer(entree, nom);
+      const sous = [...container.querySelectorAll("button[data-sous-onglet]")].map((b) => b.dataset.sousOnglet);
+      if (!sous.length) { ecrans.add(id); continue; }
+      for (const k of sous) {
+        const b = container.querySelector(`button[data-sous-onglet="${k}"]`);
+        if (!b) { casses.push(`${nom} › ${k} → sous-onglet introuvable`); continue; }
+        essayer(b, `${nom} › ${(b.textContent || "").trim().slice(0, 30)}`);
+        if (b.getAttribute("aria-current") !== "page" && !container.querySelector(`button[data-sous-onglet="${k}"][aria-current="page"]`)) casses.push(`${nom} › ${k} → pas marqué actif`);
+        ecrans.add(k);
       }
     }
 
     // Le compte est affirmé, pas seulement l'absence d'échec : sans lui, un
     // sélecteur devenu caduc ferait passer le test en ne cliquant sur rien.
-    expect(boutonsMenu.length, "onglets réellement parcourus").toBeGreaterThanOrEqual(40);
-    expect(casses, `onglets en échec (${casses.length}/${boutonsMenu.length}) :\n${casses.join("\n")}`).toEqual([]);
+    expect(ecrans.size, "écrans réellement parcourus").toBeGreaterThanOrEqual(45);
+    expect(casses, `écrans en échec (${casses.length}/${ecrans.size}) :\n${casses.join("\n")}`).toEqual([]);
   });
 });

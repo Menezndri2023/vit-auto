@@ -75,6 +75,7 @@ import KycSection from "./admin/sections/KycSection.jsx";
 import BusinessConfigSection from "./admin/sections/BusinessConfigSection.jsx";
 import useConfigurationMetier from "./admin/hooks/useConfigurationMetier.js";
 import IconeMenu from "./admin/iconesMenu.jsx";
+import { construireMenu } from "./admin/menuAdmin.js";
 import useImportExportAdmin from "./admin/hooks/useImportExportAdmin.js";
 import useAbonnementsAValider from "./admin/hooks/useAbonnementsAValider.js";
 import useCommissionsFactures from "./admin/hooks/useCommissionsFactures.js";
@@ -1827,18 +1828,25 @@ export default function AdminPanel() {
     },
   ];
 
-  const NAV_GROUPS = NAV_GROUPS_ALL
-    .map((group) => ({ ...group, items: group.items.filter((i) => canSeeTab(i.key)) }))
-    .filter((group) => group.items.length > 0);
+  // Catalogue des 51 onglets (libellé, icône, pastille) ci-dessus ; le MENU
+  // affiché en regroupe plusieurs par entrée (29 entrées, exploitant
+  // 14/12/2026 \u2014 voir admin/menuAdmin.js). Mêmes clés, mêmes droits.
+  const ONGLETS_ADMIN = Object.fromEntries(NAV_GROUPS_ALL.flatMap((g) => g.items).map((i) => [i.key, i]));
+  const NAV_GROUPS = construireMenu(ONGLETS_ADMIN, canSeeTab);
 
   const sansAccents = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const filtre = sansAccents(filtreMenu.trim());
+  const correspond = (i) => sansAccents(i.label).includes(filtre) || i.membres.some((m) => sansAccents(m.label).includes(filtre));
   const NAV_GROUPS_AFFICHES = !filtre ? NAV_GROUPS : NAV_GROUPS
-    .map((group) => ({ ...group, items: sansAccents(group.label).includes(filtre) ? group.items : group.items.filter((i) => sansAccents(i.label).includes(filtre)) }))
+    .map((group) => ({ ...group, items: sansAccents(group.label).includes(filtre) ? group.items : group.items.filter(correspond) }))
     .filter((group) => group.items.length > 0);
 
-  // Titre de l'onglet actif
-  const activeLabel = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === activeTab)?.label || "Administration";
+  // Entrée du menu qui contient l'onglet ouvert, et titre de la page.
+  const entreeActive = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.membres.some((m) => m.key === activeTab));
+  const sousActif = entreeActive?.membres.find((m) => m.key === activeTab);
+  const activeLabel = entreeActive
+    ? (entreeActive.membres.length > 1 ? `${entreeActive.label} · ${sousActif.label}` : entreeActive.label)
+    : (ONGLETS_ADMIN[activeTab]?.label || "Administration");
 
   return (
     <div className={styles.erp}>
@@ -2079,7 +2087,7 @@ export default function AdminPanel() {
         {NAV_GROUPS_AFFICHES.length === 0 && <p className={styles.navVide}>Aucune rubrique ne correspond.</p>}
         {NAV_GROUPS_AFFICHES.map((group) => {
           const aTraiter = group.items.reduce((n, i) => n + (Number(i.badge) > 0 ? Number(i.badge) : 0), 0);
-          const contientActif = group.items.some((i) => i.key === activeTab);
+          const contientActif = group.items.some((i) => i.membres.some((m) => m.key === activeTab));
           // Une recherche dans le menu ouvre tout ; sinon le choix de
           // l'administrateur, et à défaut : ouverte si active ou à traiter.
           const ouverte = !!filtre || contientActif || (rubriquesOuvertes[group.label] ?? aTraiter > 0);
@@ -2097,8 +2105,9 @@ export default function AdminPanel() {
             <div hidden={!ouverte && sidebarOpen}>
             {group.items.map((item) => (
               <button
-                key={item.key}
-                className={`${styles.navItem} ${activeTab === item.key ? styles.navActive : ""}`}
+                key={item.id}
+                data-onglet={item.id}
+                className={`${styles.navItem} ${item.membres.some((m) => m.key === activeTab) ? styles.navActive : ""}`}
                 onClick={() => {
                   setActiveTab(item.key);
                   setFiltreMenu("");
@@ -2131,7 +2140,7 @@ export default function AdminPanel() {
             {sidebarOpen && !isMobile.current ? "◀" : <Menu size={16} aria-hidden="true" />}
           </button>
           <span className={styles.topbarTitle}>
-            <IconeMenu cle={activeTab} repli={NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === activeTab)?.icon || <Settings size={16} aria-hidden="true" />} taille={18} />{" "}
+            <IconeMenu cle={entreeActive?.key || activeTab} repli={entreeActive?.icon || ONGLETS_ADMIN[activeTab]?.icon || <Settings size={16} aria-hidden="true" />} taille={18} />{" "}
             {activeLabel}
           </span>
 
@@ -2262,6 +2271,22 @@ export default function AdminPanel() {
 
         {/* ── Zone de scroll ── */}
         <div className={styles.scrollZone}>
+          {/* Sous-onglets de l'entrée ouverte (menu à 29 entrées, 14/12/2026) :
+              seulement ceux que le poste a le droit de voir. Pas de <span>
+              direct : le balayage du hook les distingue des entrées du menu. */}
+          {entreeActive && entreeActive.membres.length > 1 && (
+            <nav className={styles.sousOnglets} aria-label={`Sections : ${entreeActive.label}`}>
+              {entreeActive.membres.map((m) => (
+                <button key={m.key} type="button" data-sous-onglet={m.key}
+                  aria-current={activeTab === m.key ? "page" : undefined}
+                  className={`${styles.sousOnglet} ${activeTab === m.key ? styles.sousOngletActif : ""}`}
+                  onClick={() => setActiveTab(m.key)}>
+                  {m.label}
+                  {m.badge > 0 && <b className={styles.sousOngletBadge} aria-label={`${m.badge} à traiter`}>{m.badge}</b>}
+                </button>
+              ))}
+            </nav>
+          )}
           <AideOnglet onglet={activeTab} />
 
       {/* Prévention (audit 2026-11-30) : un compte administrateur ouvre les
