@@ -178,6 +178,29 @@ describe("Masquage des loueurs injoignables", () => {
     expect(await lister()).toContain(String(p._id));
   });
 
+  // 14/12/2026 : masquée du catalogue, la fiche restait ouverte par lien
+  // direct avec « Réserver », et la réservation répondait « introuvable ».
+  it("la fiche par lien direct est masquée au public, visible du loueur et de l'admin", async () => {
+    const { getVehicleById } = await import("../controllers/vehicleController.js");
+    const p = await partenaireReel({ lastLogin: null });
+    const a = await annonce(p._id);
+    const client = await createUser({ role: "client" });
+    const admin = await createUser({ role: "admin" });
+    const voir = async (user) => {
+      const { req, res } = mockReqRes({ user, params: { id: String(a._id) } });
+      await getVehicleById(req, res);
+      return res.statusCode;
+    };
+    expect(await voir(undefined)).toBe(404);
+    expect(await voir(client)).toBe(404);
+    expect(await voir(p)).toBe(200);
+    expect(await voir(admin)).toBe(200);
+
+    await User.updateOne({ _id: p._id }, { $set: { lastLogin: new Date(), phone: "+212600000099" } });
+    cacheClear();
+    expect(await voir(undefined)).toBe(200);
+  });
+
   it("l'administrateur voit toujours les annonces masquées", async () => {
     const admin = await createUser({ role: "admin" });
     const p = await partenaireReel({ lastLogin: null });

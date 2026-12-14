@@ -2,7 +2,7 @@ import logger from "../utils/logger.js";
 import mongoose from "mongoose";
 import Vehicle from "../models/Vehicle.js";
 import { idsVitrine, jourDeRotation } from "../services/spotlightEngine.js";
-import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
+import { clauseHorsComptesDeTest, idsPartenairesInjoignables } from "../utils/comptesDeTest.js";
 import Driver from "../models/Driver.js";
 import Activity from "../models/Activity.js";
 import SparePart from "../models/SparePart.js";
@@ -717,6 +717,17 @@ export const getVehicleById = async (req, res) => {
       return res.status(404).json({ message: "Véhicule introuvable." });
     }
     const isOwnerViewing = vehicle.owner?._id?.toString() === req.user?._id?.toString();
+    // Loueur injoignable (décision du 2026-12-08) : masqué du catalogue, il
+    // l'est aussi par lien direct. La fiche restait ouverte avec « Réserver »,
+    // et la réservation répondait « Véhicule introuvable » (constaté le
+    // 14/12/2026 sur les captures App Store). Le propriétaire et l'admin la
+    // voient toujours ; elle revient dès que le loueur est joignable.
+    if (!agitEnAdmin(req, "catalogue") && !isOwnerViewing && vehicle.owner?._id) {
+      const injoignables = await idsPartenairesInjoignables();
+      if (injoignables.some((x) => String(x) === String(vehicle.owner._id))) {
+        return res.status(404).json({ message: "Véhicule introuvable." });
+      }
+    }
     if (!agitEnAdmin(req, "catalogue") && !isOwnerViewing) hidePartnerDirectContact(vehicle);
     if (vehicle.owner && typeof vehicle.owner === "object") {
       vehicle.owner = agitEnAdmin(req, "catalogue")
