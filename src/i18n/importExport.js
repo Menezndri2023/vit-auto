@@ -101,7 +101,9 @@ export default {
   "ie.svc.customPricing":{ fr: "Tarification personnalisée", en: "Custom pricing", ar: "تسعير مخصص", es: "Tarificación personalizada", zh: "定制定价" },
   "ie.svc.unlimited":    { fr: "Fonctionnalités illimitées", en: "Unlimited features", ar: "ميزات غير محدودة", es: "Funciones ilimitadas", zh: "功能不限" },
   "ie.svc.fullExpertise":{ fr: "Expertise complète", en: "Full expertise", ar: "خبرة كاملة", es: "Experiencia completa", zh: "全面专业服务" },
-  "ie.svc.autoCredit":   { fr: "Crédit auto", en: "Car credit", ar: "قرض سيارة", es: "Crédito de auto", zh: "汽车信贷" },
+  // 14/12/2026 : VIT AUTO prépare le dossier et oriente ; il n'accorde ni ne
+  // monte le crédit (la décision appartient à l'organisme financeur).
+  "ie.svc.autoCredit":   { fr: "Aide au dossier de crédit auto (pièces et orientation vers un organisme)", en: "Car loan file assistance (documents and referral to a lender)", ar: "مساعدة في ملف قرض السيارة (الوثائق والتوجيه نحو جهة تمويل)", es: "Ayuda con el expediente de crédito (documentos y orientación hacia una entidad)", zh: "汽车贷款材料协助（准备材料并推荐贷款机构）" },
   "ie.svc.electronics":  { fr: "Électronique", en: "Electronics", ar: "الإلكترونيات", es: "Electrónica", zh: "电子系统" },
 
   // ─── /import-export/listings ──────────────────────────────────────────────
@@ -224,9 +226,12 @@ export default {
   "ie.svc.inspStd": { fr: "Inspection standard", en: "Standard inspection", ar: "فحص قياسي", es: "Inspección estándar", zh: "标准检验" },
   "ie.svc.inspPrem": { fr: "Inspection premium", en: "Premium inspection", ar: "فحص متميّز", es: "Inspección premium", zh: "高级检验" },
   "ie.svc.intlTransport": { fr: "Transport international", en: "International shipping", ar: "النقل الدولي", es: "Transporte internacional", zh: "国际运输" },
-  "ie.svc.partnerIns": { fr: "Assurance partenaire", en: "Partner insurance", ar: "تأمين الشركاء", es: "Seguro de socio", zh: "合作方保险" },
+  // 14/12/2026 : mise en relation ; la commission éventuelle de l'assureur
+  // n'est plus affichée au client (il ne la paie pas).
+  "ie.svc.partnerIns": { fr: "Mise en relation avec un assureur", en: "Introduction to an insurer", ar: "ربط الاتصال بشركة تأمين", es: "Contacto con una aseguradora", zh: "对接保险公司" },
   "ie.price.margin": { fr: "5–15 % de marge", en: "5–15 % margin", ar: "هامش ٥–١٥ ٪", es: "5–15 % de margen", zh: "5–15 % 毛利" },
-  "ie.price.comm":  { fr: "10–25 % de commission", en: "10–25 % commission", ar: "عمولة ١٠–٢٥ ٪", es: "10–25 % de comisión", zh: "10–25 % 佣金" },
+  "ie.price.insurerQuote": { fr: "Devis de l'assureur, sans frais VIT AUTO", en: "Insurer's quote, no VIT AUTO fee", ar: "عرض سعر شركة التأمين، دون رسوم VIT AUTO", es: "Presupuesto de la aseguradora, sin cargo de VIT AUTO", zh: "由保险公司报价，VIT AUTO 不收费" },
+  "ie.creditNote": { fr: "La décision de crédit appartient à l'organisme financeur ; VIT AUTO prépare le dossier et vous oriente.", en: "The lending decision rests with the lender; VIT AUTO prepares the file and guides you.", ar: "قرار منح القرض يعود لجهة التمويل؛ تُعدّ VIT AUTO الملف وتوجّهك.", es: "La decisión del crédito corresponde a la entidad financiera; VIT AUTO prepara el expediente y le orienta.", zh: "贷款审批由贷款机构决定；VIT AUTO 负责准备材料并为您指引。" },
   "ie.price.perFile": { fr: "{min} à {max} par dossier", en: "{min} to {max} per file", ar: "من {min} إلى {max} لكل ملف", es: "De {min} a {max} por expediente", zh: "每单 {min} 至 {max}" },
 
   // ─── Tarification transparente ────────────────────────────────────────────

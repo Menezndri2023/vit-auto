@@ -663,7 +663,7 @@ const ImportExport = () => {
                 { key: "ie.svc.inspPrem",       price: prixImport("premium") },
                 { key: "ie.svc.fullExpertise",  price: prixImport("expertise") },
                 { key: "ie.svc.intlTransport",  price: t("ie.price.margin") },
-                { key: "ie.svc.partnerIns",     price: t("ie.price.comm") },
+                { key: "ie.svc.partnerIns",     price: t("ie.price.insurerQuote") },
                 { key: "ie.svc.autoCredit",     price: grilleImport?.importAssist?.creditMin != null && grilleImport?.importAssist?.creditMax != null
                   ? t("ie.price.perFile", { min: formatLiteral(grilleImport.importAssist.creditMin, grilleImport.devise), max: formatLiteral(grilleImport.importAssist.creditMax, grilleImport.devise) })
                   : t("ie.onQuote") },
@@ -675,6 +675,7 @@ const ImportExport = () => {
                 </div>
               ))}
             </div>
+            <p style={{ fontSize: ".8rem", color: "#64748b", margin: "10px 0 0" }} data-testid="note-credit">{t("ie.creditNote")}</p>
           </div>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 24, justifyContent: "center" }}>
