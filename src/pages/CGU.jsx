@@ -56,7 +56,7 @@ export default function CGU() {
           Conditions Générales d'Utilisation
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          En vigueur depuis le 1er Janvier 2026 · VIT AUTO · Casablanca, Maroc
+          En vigueur depuis le 1er Janvier 2026 · mise à jour le 14 décembre 2026 · VIT AUTO · Casablanca, Maroc
         </p>
       </div>
 
@@ -85,6 +85,11 @@ export default function CGU() {
 
       <Art n="3" title="Inscription et compte">
         <p>
+          <strong>La plateforme est réservée aux personnes âgées d'au moins 18 ans</strong> et capables de
+          contracter. En créant un compte, vous déclarez remplir cette condition. VIT AUTO peut suspendre
+          un compte lorsqu'il apparaît que ce n'est pas le cas.
+        </p>
+        <p style={{ marginTop: 10 }}>
           L'accès complet nécessite la création d'un compte avec : nom, email valide, numéro de téléphone vérifié.
           Les partenaires doivent fournir une pièce d'identité et une <strong>adresse exacte</strong> (obligatoire pour le calcul GPS de livraison).
           Vous êtes seul responsable de la confidentialité de votre mot de passe.
