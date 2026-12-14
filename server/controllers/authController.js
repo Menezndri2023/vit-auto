@@ -19,6 +19,7 @@ import { encryptField, decryptField } from "../utils/fieldEncryption.js";
 import { revokeAccessToken } from "../utils/tokenRevocation.js";
 import { ACTIVITIES, ENTITY_TYPES, entityTypeToSellerType, requiresBusinessDocs } from "../constants/partnerTaxonomy.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import { statutIdentite } from "../utils/statutIdentite.js";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_OAUTH_CLIENT_ID);
 
@@ -141,7 +142,7 @@ function safeUser(u) {
     // Faux tant que le compte n'a pas accepté la version EN VIGUEUR des
     // consentements : le site ouvre alors la fenêtre qui les demande.
     consentementAJour: u.consentements?.version === VERSION_CONSENTEMENT,
-    identityStatus:   u.identity?.status || "not_submitted",
+    identityStatus:   statutIdentite(u.identity),
     documentsVerified: u.documentsVerified,
     profilePhoto:     u.profilePhoto,
     kycStatus:        u.kycStatus        || "EN_ATTENTE",

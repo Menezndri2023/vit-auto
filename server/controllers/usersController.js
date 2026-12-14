@@ -9,6 +9,7 @@ import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
 import Notification from "../models/Notification.js";
 import { sendEmail, identityRejectedTemplate } from "../config/email.js";
+import { identiteComplete, FILTRE_IDENTITE_EN_ATTENTE } from "../utils/statutIdentite.js";
 import { logAction } from "../middleware/auditLog.js";
 import { uploadBase64Images, FOLDERS } from "../config/imagekit.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
@@ -710,17 +711,22 @@ export const submitIdentity = async (req, res) => {
       backImage  ? deposerPiece(backImage,  FOLDERS.kyc, `profil_${user._id}_verso`) : null,
       selfie     ? deposerPiece(selfie,     FOLDERS.kyc, `profil_${user._id}_selfie`) : null,
     ]);
-    user.identity = {
+    const identite = {
       type,
       number:      number.trim(),
       expiryDate:  expiryDate ? new Date(expiryDate) : null,
       frontImage:  recto        ? encryptField(recto)        : (prec.frontImage || null),
       backImage:   verso        ? encryptField(verso)        : (prec.backImage  || null),
       selfie:      autoportrait ? encryptField(autoportrait) : (prec.selfie     || null),
-      status:      "pending",
-      submittedAt: new Date(),
     };
+    // 14/12/2026 : sans selfie ni photo de la pièce, rien n'est à vérifier —
+    // le numéro est conservé, le statut reste « non fournie ».
+    const complete = identiteComplete(identite);
+    user.identity = { ...identite, status: complete ? "pending" : "not_submitted", submittedAt: complete ? new Date() : (prec.submittedAt || null) };
     await user.save();
+    if (!complete) {
+      return res.json({ message: "Numéro enregistré. Ajoutez une photo de votre pièce et un selfie pour la faire vérifier.", status: "not_submitted" });
+    }
 
     // Notifier l'admin — bug réel corrigé (audit) : Notification.insertMany
     // ne pousse jamais l'événement socket temps réel (même trou déjà comblé
@@ -823,7 +829,8 @@ export const getPendingIdentities = async (req, res) => {
     // La liste ne porte plus que ce qu'elle affiche ; le panneau charge les
     // images d'un dossier précis via GET /api/kyc/admin/:userId, qui les sert
     // déjà déchiffrées (voir kycController.getKycDetail).
-    const users = await User.find({ "identity.status": "pending" })
+    // Seulement les dossiers où une pièce a réellement été jointe (14/12/2026).
+    const users = await User.find(FILTRE_IDENTITE_EN_ATTENTE)
       .select("firstName lastName email phone role country identity.type identity.number identity.status identity.submittedAt identity.expiryDate")
       .sort({ "identity.submittedAt": 1 })
       .lean();

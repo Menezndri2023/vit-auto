@@ -20,6 +20,7 @@ import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { statutIdentite } from "../utils/statutIdentite.js";
 const MAX_KYC_IMAGE_BYTES = 6 * 1024 * 1024; // 6 Mo — cohérent avec usersController/partnerOnboarding
 
 // ── Ajouter une entrée dans le journal d'audit ────────────────────────────────
@@ -42,7 +43,7 @@ export const getKycStatus = async (req, res) => {
       hasPhone:          !!user.phone,
       emailVerified:     user.emailVerified || false,
       phoneVerified:     user.phoneVerified || false,
-      identityStatus:    user.identity?.status || "not_submitted",
+      identityStatus:    statutIdentite(user.identity),
       kycStatus:         user.kycStatus || "EN_ATTENTE",
       kycScore:          user.kycScore  ?? 0,
       kycBadge:          user.kycBadge  ?? "INSUFFISANT",
