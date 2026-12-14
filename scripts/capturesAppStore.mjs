@@ -43,9 +43,9 @@ if (!session.token && !session.accessToken) throw new Error("login échoué : " 
 const PAGES = [
   ["01-accueil",        "/",                                  false],
   ["02-catalogue",      "/catalogue",                         false],
-  ["03-vehicule",       "/vehicle/6aa3368ab3217dff3efce4f6",  false],
+  ["03-vehicule",       "/vehicle/6aa32ff4ed8dcf57375c543c",  false],
   ["04-import-export",  "/import-export",                     false],
-  ["05-reservation",    "/booking/6aa3368ab3217dff3efce4f6",  true],
+  ["05-reservation",    "/booking/6aa32ff4ed8dcf57375c543c",  true],
   ["06-espace-client",  "/dashboard",                         true],
   ["07-verification",   "/kyc",                               true],
 ];

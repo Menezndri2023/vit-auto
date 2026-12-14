@@ -63,17 +63,32 @@ POUR LES LOUEURS ET PROFESSIONNELS
 Publiez votre flotte, gérez vos demandes, votre calendrier et vos clients, partagez votre vitrine et faites noter vos clients, depuis l'app.
 ```
 
-**Notes de version 1.3** (« Nouveautés ») :
+**Notes de version 1.3** (« Nouveautés », réécrites le 14/12 : la 1.2 a été compilée le 07/12 ; tout ce qui suit est arrivé depuis) :
 
 ```
-• Nouveau logo et nouvelle interface
-• Le Maroc s'affiche d'emblée : annonces, prix en dirhams et villes de votre pays
-• Choix de la devise déplacé dans le catalogue
-• Démarrage plus fluide
-• Avis clients sur les loueurs
+• Espace partenaire organisé selon votre métier : loueur, vendeur, chauffeur, loisirs, pièces, import-export
+• Chauffeurs : écran « Mes missions », trajet suivi en direct, position du client lue automatiquement
+• Annonces plus complètes : kilométrage, conditions d'annulation, horaires, créneaux d'essai
+• Badge « Identité vérifiée » réservé aux partenaires réellement vérifiés
+• Seules les annonces de loueurs joignables sont affichées
+• Nouveau logo, photos plus rapides et nombreuses corrections
 ```
 
-**Captures.** Refaites le 07/12 avec `node scripts/capturesAppStore.mjs iphone-6.7` et `ipad-13`, dans `~/Desktop/Captures-App-Store/`. Les anciennes sont sauvegardées dans `Captures-App-Store-ancien-<date>`. On peut remplacer les captures sans nouvelle version uniquement quand la version est en préparation : les déposer avec la 1.3.
+**Notes pour l'équipe de revue Apple (App Review Information → Notes)**, en anglais, à jour au 14/12. Remplacent le texte de la version 1.0 plus bas, qui promettait « 28 countries » et des paiements :
+
+```
+VIT AUTO is a vehicle marketplace that connects customers with verified professionals, Morocco first: car rental, vehicle sales, import/export, chauffeurs, leisure activities and spare parts. VIT AUTO does not collect any payment: the customer pays the partner directly, under the partner's own terms.
+
+The app relies on native capabilities that the service requires:
+- Native camera for identity verification (ID document + selfie), required before a booking or a listing.
+- Geolocation to find vehicles nearby, compute delivery distance and follow a chauffeur mission.
+- Push notifications for booking and mission updates.
+- Offline detection with a dedicated banner.
+
+Demo account (customer, identity already verified): see the sign-in fields. Suggested path: Catalogue → any car in Casablanca → "Réserver ce véhicule".
+```
+
+**Captures.** Refaites le 14/12 (fiche et réservation sur une annonce visible du catalogue : celle d'avant appartenait à un loueur masqué et affichait « Véhicule introuvable »), après celles du 07/12, avec `node scripts/capturesAppStore.mjs iphone-6.7` et `ipad-13`, dans `~/Desktop/Captures-App-Store/`. Les anciennes sont sauvegardées dans `Captures-App-Store-ancien-<date>`. On peut remplacer les captures sans nouvelle version uniquement quand la version est en préparation : les déposer avec la 1.3.
 
 **Classification par âge.** La fiche publique affiche **4+**, alors que l'app contient un chat entre utilisateurs (voir plus bas : 12+/13+ attendu). À corriger dans le questionnaire avec la 1.3 : une fausse déclaration est un motif de rejet ou de retrait.
 
