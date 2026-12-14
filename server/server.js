@@ -757,6 +757,15 @@ async function runStartupMigrations() {
         }
       });
 
+      // Quotas par palier appliqués depuis le 11/12/2026 : les partenaires déjà
+      // au-delà gardent leurs annonces et en sont prévenus une fois, sur les
+      // trois canaux (exploitant, 2026-12-14 : texte et destinataires validés).
+      await runOnceMigration("avertissement-quota-annonces-2026-12-14", async () => {
+        const { avertirDepassementsQuota } = await import("./services/avertissementQuota.js");
+        const n = await avertirDepassementsQuota();
+        logger.info(`[Migration] Avertissement quota : ${n} notification(s) dans l'application.`);
+      });
+
       // Kenya (exploitant, 2026-12-03) : « devise du pays, comme tous les pays
       // qui intégreront ». Pays et shilling kényan ajoutés s'ils manquent ;
       // le taux de départ est corrigé par la mise à jour quotidienne.
