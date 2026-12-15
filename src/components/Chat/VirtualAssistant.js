@@ -22,7 +22,7 @@ const FAQS = [
   },
   {
     keywords: ["partenaire", "vendeur", "publier", "annonce", "vendre"],
-    answer: "Pour devenir partenaire VIT AUTO et publier vos véhicules, rendez-vous sur la page **Devenir Partenaire** depuis le menu. Votre annonce sera validée par notre équipe sous 24h.",
+    answer: "Pour devenir partenaire VIT AUTO et publier vos véhicules, rendez-vous sur la page **Devenir Partenaire** depuis le menu. Après la vérification de votre identité, une annonce complète est mise en ligne dès l'envoi.",
   },
   {
     keywords: ["location", "louer", "durée"],

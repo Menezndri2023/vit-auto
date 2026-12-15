@@ -14,7 +14,10 @@ import styles from "./MaFormule.module.css";
 
 const LIBELLE_METIER = {
   location: "Location", chauffeur: "Chauffeur", activite: "Loisirs", essai: "Vente de véhicules",
-  piece: "Pièces", leasing: "Leasing / crédit", import_export: "Import-export",
+  piece: "Pièces", leasing: "Leasing / crédit",
+  // 3 % : prestations import-export générales — la vente d'un véhicule
+  // importé ou exporté relève de la vente de véhicules (2 %), jamais 2 % + 3 %.
+  import_export: "Autres prestations import-export",
 };
 
 // Métier du partenaire → lignes de commission qui le concernent.
@@ -35,7 +38,7 @@ const SYMBOLE = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" };
 const montant = (n, devise) => `${Math.round(n).toLocaleString("fr-FR")} ${SYMBOLE[devise] || devise}`;
 const NOM_ACTIVITE = {
   location: "locations", chauffeur: "missions de chauffeur", activite: "réservations de loisirs", essai: "ventes de véhicules",
-  piece: "ventes de pièces", leasing: "financements", import_export: "ventes à l'export",
+  piece: "ventes de pièces", leasing: "financements", import_export: "prestations import-export",
 };
 
 // « Le Pro se rembourse dès X de <activité> par mois » (exploitant, 2026-12-11) :

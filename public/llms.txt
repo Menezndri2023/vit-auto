@@ -5,7 +5,7 @@
 Faits essentiels :
 
 - Pays : le Maroc d'abord, aussi la France ; exportateurs partenaires en Chine, aux Émirats arabes unis et en Europe.
-- Langues : français, anglais, arabe, espagnol, chinois. Prix affichés dans la devise du visiteur.
+- Langues : français, anglais, arabe, espagnol, chinois. Prix affichés dans la devise du pays de l'annonce (dirham au Maroc, franc CFA en Côte d'Ivoire, euro en France), sans conversion.
 - Paiement : direct au partenaire (espèces, carte, virement… selon le partenaire). VIT AUTO ne détient jamais les fonds des clients.
 - Contrat : chaque réservation génère un contrat signé en ligne, horodaté et téléchargeable.
 - Partenaires vérifiés : identité et documents d'entreprise contrôlés par VIT AUTO.

@@ -25,7 +25,7 @@ const SERVICE_CARDS = [
 const STATS_FIXES = [
   { value: "28",  cle: "pourquoi.statCountries",  icon: "🌍" },
   { value: "15",  cle: "pourquoi.statCurrencies", icon: "💱" },
-  { value: "24h", cle: "pourquoi.statSupport",    icon: "💬" },
+  { value: "7/7", cle: "pourquoi.statSupport",    icon: "💬" },
 ];
 
 const WHY_ITEMS = [

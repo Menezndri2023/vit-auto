@@ -762,7 +762,7 @@ export default function KYC() {
 
               {ocrData.ocrConfidence < 55 && !ocrData._lowQuality && (
                 <div className={styles.ocrWarnBox}>
-                  Confiance OCR faible ({ocrData.ocrConfidence}%) — votre dossier sera examiné par notre équipe sous 24h.
+                  Confiance OCR faible ({ocrData.ocrConfidence}%) — votre dossier sera examiné par notre équipe.
                 </div>
               )}
             </div>
@@ -927,7 +927,7 @@ export default function KYC() {
                 <div className={styles.finalDesc}>
                   {kycResult?.kycStatus === "VERIFIE"               && (estPartenaire ? "Votre identité a été vérifiée. Vous pouvez poursuivre votre intégration et publier vos annonces." : "Votre identité a été vérifiée. Vous pouvez accéder à toutes les réservations.")}
                   {kycResult?.kycStatus === "EN_ATTENTE"            && "Votre dossier a bien été reçu. Notre équipe l'examine et vous notifiera sous 24 à 48h."}
-                  {kycResult?.kycStatus === "A_REVOIR_MANUELLEMENT" && "Votre dossier est en cours d'examen approfondi. Résultat attendu sous 24h."}
+                  {kycResult?.kycStatus === "A_REVOIR_MANUELLEMENT" && "Votre dossier est en cours d'examen approfondi par notre équipe. Vous serez prévenu dès la décision."}
                   {kycResult?.kycStatus === "REFUSE"                && (kycResult.kycRejectionReason || "Dossier refusé. Contactez notre support.")}
                 </div>
                 {kycResult?.kycScore > 0 && (

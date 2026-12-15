@@ -2817,7 +2817,7 @@ const VendorSubmit = () => {
         return (
           <div className={styles.card}>
             <h2 className={styles.cardTitle}><CheckCircle2 size={16} aria-hidden="true" /> Vérification de l'annonce</h2>
-            <p className={styles.cardSub}>Vérifiez toutes les informations avant de publier. Votre annonce sera examinée par notre équipe sous 24h.</p>
+            <p className={styles.cardSub}>Vérifiez toutes les informations avant de publier. Une annonce complète est mise en ligne dès l'envoi.</p>
 
             <div className={styles.previewBox}>
               <div className={styles.previewHeader}>
@@ -2928,7 +2928,7 @@ const VendorSubmit = () => {
 
             <div className={styles.submitNotice}>
               <span><Ico e="ℹ️" /></span>
-              <p>En publiant, vous acceptez que votre annonce soit examinée par notre équipe. Elle sera visible après validation (sous 24h).</p>
+              <p>Une annonce complète est publiée tout de suite. Si un élément demande une vérification (prix, photos, informations), notre équipe la contrôle avant sa mise en ligne et vous prévient.</p>
             </div>
           </div>
         );
@@ -2956,7 +2956,7 @@ const VendorSubmit = () => {
         color:   "#f59e0b",
         bg:      "#fffbeb",
         border:  "#fcd34d",
-        desc:    "Notre équipe examine votre annonce. Vous recevrez une notification dès qu'elle sera validée (sous 24h).",
+        desc:    "Un élément de votre annonce demande une vérification : notre équipe la contrôle et vous prévient dès qu'elle est en ligne.",
         cta:     "Suivre mes annonces",
       },
       rejected: {

@@ -35,7 +35,7 @@ export default {
   "pourquoi.statVehicles":   { fr: "véhicules disponibles", en: "vehicles available", ar: "مركبة متاحة",       es: "vehículos disponibles", zh: "辆在售车辆" },
   "pourquoi.statCountries":  { fr: "pays couverts",         en: "countries covered",  ar: "دولة مغطاة",       es: "países cubiertos",      zh: "个覆盖国家" },
   "pourquoi.statCurrencies": { fr: "devises acceptées",     en: "currencies accepted", ar: "عملة مقبولة",     es: "divisas aceptadas",     zh: "种可用货币" },
-  "pourquoi.statSupport":    { fr: "support client",        en: "customer support",   ar: "دعم العملاء",      es: "atención al cliente",   zh: "小时客服" },
+  "pourquoi.statSupport":    { fr: "support client",        en: "customer support",   ar: "دعم العملاء",      es: "atención al cliente",   zh: "客服" },
 
   "pourquoi.servicesTitle": { fr: "Tous vos besoins automobiles, un seul endroit", en: "All your automotive needs in one place", ar: "كل احتياجاتك المتعلقة بالسيارات في مكان واحد", es: "Todas tus necesidades automotrices en un solo lugar", zh: "所有用车需求，一站解决" },
   "pourquoi.servicesSub":   { fr: "Fini les va-et-vient entre plusieurs prestataires. VIT AUTO regroupe tout.", en: "No more shuttling between providers. VIT AUTO brings it all together.", ar: "لا مزيد من التنقّل بين عدة مزوّدين. VIT AUTO تجمع كل شيء.", es: "Se acabó ir de un proveedor a otro. VIT AUTO lo reúne todo.", zh: "不必在多个服务商之间来回奔走，VIT AUTO 全部整合。" },
