@@ -134,14 +134,19 @@ export async function construireSitemap() {
 
   const [vehicules, annoncesIE, showrooms, partenaires, activites, pieces] = await Promise.all([
     Vehicle.find({ status: "approved", available: { $ne: false }, demo: { $ne: true }, ...(horsTestAnnonces || {}) })
-      .select("_id updatedAt ville type").lean(),
+      .select("_id updatedAt ville type owner").lean(),
     ImportExportListing.find({ status: "approved" }).select("_id updatedAt sourceCountry").lean(),
     PartnerShowroom.find({ isPublished: true }).select("slug updatedAt").lean(),
-    // Vitrines partenaires : ajoutées le 2026-09-25 avec le lien partageable.
-    // Seules celles qui ont une adresse lisible — une vitrine atteignable
-    // uniquement par un identifiant Mongo n'a rien à faire dans un sitemap.
-    User.find({ role: "partenaire", isActive: true, vitrineSlug: { $ne: null }, ...(horsTestComptes || {}) })
-      .select("vitrineSlug updatedAt").lean(),
+    // Vitrines partenaires (2026-09-25, revu le 2026-12-14). Jusqu'ici, seules
+    // les vitrines à adresse courte (/p/…) y figuraient : 3 sur l'ensemble des
+    // loueurs, l'adresse courte étant un avantage d'abonnement. La vitrine
+    // /partner/:id est pourtant publique à tous les paliers, et c'est la page
+    // qui répond à une recherche sur le nom d'une agence. Désormais : toute
+    // vitrine qui a au moins une annonce publiée, sous son adresse canonique
+    // (la courte quand elle existe) ; une vitrine vide reste hors du sitemap
+    // (elle est en noindex).
+    User.find({ role: "partenaire", isActive: true, ...(horsTestComptes || {}) })
+      .select("_id vitrineSlug updatedAt").lean(),
     // Pages /activites/:ville et /pieces-detachees/:marque (SectorLanding) :
     // jamais annoncées jusqu'ici.
     Activity.find({ status: "approved", demo: { $ne: true } }).select("ville").lean(),
@@ -157,8 +162,11 @@ export async function construireSitemap() {
   for (const s of showrooms) {
     if (s.slug) urls.push(entree({ loc: `/showroom/${s.slug}`, changefreq: "weekly", priority: "0.6", lastmod: s.updatedAt }));
   }
+  const avecAnnonces = new Set(vehicules.map((v) => String(v.owner || "")));
   for (const p of partenaires) {
-    if (p.vitrineSlug) urls.push(entree({ loc: `/p/${p.vitrineSlug}`, changefreq: "weekly", priority: "0.6", lastmod: p.updatedAt }));
+    if (!avecAnnonces.has(String(p._id))) continue;
+    const loc = p.vitrineSlug ? `/p/${p.vitrineSlug}` : `/partner/${p._id}`;
+    urls.push(entree({ loc, changefreq: "weekly", priority: "0.6", lastmod: p.updatedAt }));
   }
 
   // Pages d'entrée par ville, puis par pays d'origine — seulement là où il y a

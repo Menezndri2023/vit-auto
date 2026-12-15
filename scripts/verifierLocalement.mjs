@@ -287,6 +287,26 @@ async function analyserSurPage(page, e) {
   signaler("partage", "/location-voiture/:ville (robot / humain)", p);
 }
 
+// Annonces et vitrines lues par les moteurs de réponse (2026-12-14) : GPTBot
+// reçoit le contenu (titre h1, données structurées), plus seulement l'aperçu ;
+// la vitrine sans adresse courte (/partner/:id) est servie elle aussi.
+{
+  const p = [];
+  const veh = ((await (await fetch(BASE + "/api/vehicles?limit=1")).json().catch(() => ({}))).vehicles || [])[0];
+  const proprietaire = veh && (veh.owner?._id || veh.owner);
+  if (!veh || !proprietaire) p.push("aucune annonce avec propriétaire pour tester les pages des moteurs de réponse");
+  else {
+    const gpt = { headers: { "User-Agent": "Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)" } };
+    const annonce = await (await fetch(`${BASE}/vehicle/${veh._id}`, gpt)).text();
+    if (!/<h1>/.test(annonce) || !/"@type":"Car"/.test(annonce)) p.push(`GPTBot : annonce sans contenu (« ${annonce.slice(0, 80)} »)`);
+    const vitrine = await (await fetch(`${BASE}/partner/${proprietaire}`, gpt)).text();
+    if (!/<h1>/.test(vitrine) || !/"@type":"Auto(Rental|Dealer)"/.test(vitrine)) p.push(`GPTBot : vitrine /partner/:id sans contenu (« ${vitrine.slice(0, 80)} »)`);
+    const humain = await (await fetch(`${BASE}/partner/${proprietaire}`, { headers: { "User-Agent": "Mozilla/5.0 (iPhone) Safari" } })).text();
+    if (!/<div id="root">/.test(humain)) p.push("navigateur : l'application n'est pas servie sur /partner/:id");
+  }
+  signaler("partage", "/vehicle/:id et /partner/:id (GPTBot / humain)", p);
+}
+
 const nav = await chromium.launch({ executablePath: EXE, headless: true });
 
 for (const ecran of ECRANS) {

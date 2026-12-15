@@ -21,7 +21,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
         }
       ],
       "destination": "https://vit-auto-api.onrender.com/partage/vehicle/:id"
@@ -32,7 +32,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
         }
       ],
       "destination": "https://vit-auto-api.onrender.com/partage/import-export/:id"
@@ -43,10 +43,21 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
         }
       ],
       "destination": "https://vit-auto-api.onrender.com/partage/p/:slug"
+    },
+    {
+      "source": "/partner/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+        }
+      ],
+      "destination": "https://vit-auto-api.onrender.com/partage/partner/:id"
     },
     {
       "source": "/location-voiture/:ville",
@@ -65,7 +76,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
         }
       ],
       "destination": "https://vit-auto-api.onrender.com/partage/vehicle/:id"
@@ -76,7 +87,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
         }
       ],
       "destination": "https://vit-auto-api.onrender.com/partage/import-export/:id"
@@ -87,10 +98,21 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
         }
       ],
       "destination": "https://vit-auto-api.onrender.com/partage/p/:slug"
+    },
+    {
+      "source": "/:lang(en|ar|es|zh)/partner/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|Applebot|DuckAssistBot|cohere-ai|MistralAI-User|WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Pinterest|Snapchat)(.*)"
+        }
+      ],
+      "destination": "https://vit-auto-api.onrender.com/partage/partner/:id"
     },
     {
       "source": "/(.*)",

@@ -108,14 +108,22 @@ describe("Sitemap", () => {
     expect(xml).not.toContain("pieces-detachees/renault");
   });
 
-  it("annonce les vitrines partenaires qui ont une adresse lisible", async () => {
+  it("annonce chaque vitrine qui a une annonce publiée, sous son adresse canonique (2026-12-14)", async () => {
     cacheClear();
-    await createUser({ role: "partenaire", vitrineSlug: "boyzone-car" });
-    await createUser({ role: "partenaire" }); // sans slug : rien à annoncer
+    const courte = await createUser({ role: "partenaire", vitrineSlug: "boyzone-car" });
+    const sansSlug = await createUser({ role: "partenaire" });
+    await createUser({ role: "partenaire", vitrineSlug: "vitrine-vide" }); // aucune annonce : noindex, hors sitemap
+    const injoignable = await createUser({ role: "partenaire", lastLogin: null });
+    await createVehicleDoc({ owner: courte._id });
+    await createVehicleDoc({ owner: sansSlug._id });
+    await createVehicleDoc({ owner: injoignable._id });
 
     const xml = await construireSitemap();
-    expect(xml).toContain("https://vit-auto.com/p/boyzone-car");
-    expect(compter(xml, "<loc>https://vit-auto.com/p/")).toBe(1);
+    expect(xml).toContain("<loc>https://vit-auto.com/p/boyzone-car</loc>");
+    expect(xml).toContain(`<loc>https://vit-auto.com/partner/${sansSlug._id}</loc>`);
+    expect(xml).not.toContain(`/partner/${courte._id}`); // jamais deux adresses pour une vitrine
+    expect(xml).not.toContain("vitrine-vide");
+    expect(xml).not.toContain(`/partner/${injoignable._id}`);
   });
 
 

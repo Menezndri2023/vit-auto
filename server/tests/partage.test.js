@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
-const { apercuVehicule, apercuVitrine } = await import("../controllers/partageController.js");
+const { apercuVehicule, apercuVitrine, apercuPartenaire } = await import("../controllers/partageController.js");
+const { cacheClear } = await import("../utils/catalogCache.js");
 const { default: User } = await import("../models/User.js");
 const { createUser, createVehicleDoc } = await import("./helpers/fixtures.js");
 const { mockReqRes } = await import("./helpers/mockReqRes.js");
@@ -9,6 +10,8 @@ const { mockReqRes } = await import("./helpers/mockReqRes.js");
 // ces pages au lieu de l'application, qu'ils n'exécutent pas.
 const appel = async (fn, params) => { const m = mockReqRes({ params }); await fn(m.req, m.res); return m.res; };
 const balise = (html, prop) => (html.match(new RegExp(`<meta (?:property|name)="${prop}" content="([^"]*)"`)) || [])[1];
+const donnees = (html) => JSON.parse((html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) || [])[1] || "null");
+const texte = (html) => html.replace(/<script[\s\S]*?<\/script>|<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("Aperçu d'une annonce partagée", () => {
   it("titre, prix tel que saisi par le partenaire, ville et photo de l'annonce", async () => {
@@ -52,7 +55,92 @@ describe("Aperçu d'une vitrine partenaire", () => {
     await createVehicleDoc({ owner: p._id });
     const res = await appel(apercuVitrine, { slug: "atlas-location" });
     expect(balise(res.body, "og:title")).toBe("Atlas Location — sur VIT AUTO");
-    expect(balise(res.body, "og:description")).toMatch(/^2 annonces à louer ou à vendre/);
+    expect(balise(res.body, "og:description")).toMatch(/^Atlas Location : 2 véhicules en location sur VIT AUTO/);
     expect(balise(res.body, "og:image")).toMatch(/^https:\/\/ik\.imagekit\.io\/vitauto\/a\.jpg\?tr=/);
+  });
+});
+
+// 2026-12-14 : les moteurs de réponse (ChatGPT, Claude, Perplexity) lisent aussi
+// ces pages. Elles portent désormais le contenu de l'annonce ou de la vitrine,
+// et ses données structurées — plus seulement les balises d'aperçu.
+describe("Pages lisibles sans JavaScript (moteurs de réponse)", () => {
+  it("annonce : prix saisi, caractéristiques, conditions, loueur et données structurées Car + Offer", async () => {
+    const p = await createUser({ role: "partenaire", business: { companyName: "Atlas Location" }, kycStatus: "VERIFIE" });
+    await User.updateOne({ _id: p._id }, { $set: { vitrineSlug: "atlas-location" } });
+    const v = await createVehicleDoc({
+      owner: p._id, title: "Dacia Duster 2021", marque: "Dacia", modele: "Duster", annee: 2021, ville: "Marrakech",
+      carburant: "Diesel", transmission: "Manuelle", nombrePlaces: 5, ageMin: 23, caution: 5000, prixDevise: "MAD",
+      pricePerDay: 30, pricePerDayEntered: 300, priceEntryCurrency: "MAD", description: "Climatisée, idéale pour l'Atlas.",
+    });
+    cacheClear();
+    const res = await appel(apercuVehicule, { id: String(v._id) });
+    const t = texte(res.body);
+    expect(res.body).toMatch(/<h1>Dacia Duster 2021 — à louer à Marrakech<\/h1>/);
+    expect(t).toMatch(/300\sMAD \/ jour/);
+    expect(t).toMatch(/Diesel/); expect(t).toMatch(/boîte manuelle/); expect(t).toMatch(/5 places/);
+    expect(t).toMatch(/Âge minimum du conducteur : 23 ans/);
+    expect(t).toMatch(/Caution : 5\s000\sMAD/);
+    expect(t).toMatch(/Proposé par Atlas Location ?, identité vérifiée par VIT AUTO/);
+    expect(res.body).toContain('href="https://vit-auto.com/p/atlas-location"');
+    const [car, fil] = donnees(res.body);
+    expect(car["@type"]).toBe("Car");
+    expect(car.offers).toMatchObject({ price: 300, priceCurrency: "MAD", seller: { name: "Atlas Location" } });
+    expect(car.offers.priceSpecification.unitCode).toBe("DAY");
+    expect(fil["@type"]).toBe("BreadcrumbList");
+    expect(balise(res.body, "robots")).toBeUndefined();
+  });
+
+  it("annonce d'un loueur non vérifié : pas de mention « identité vérifiée »", async () => {
+    const p = await createUser({ role: "partenaire", business: { companyName: "Rif Cars" } });
+    const v = await createVehicleDoc({ owner: p._id });
+    cacheClear();
+    const res = await appel(apercuVehicule, { id: String(v._id) });
+    expect(texte(res.body)).toMatch(/Proposé par Rif Cars ?\./);
+    expect(res.body).not.toMatch(/identité vérifiée/i);
+  });
+
+  it("annonce d'un loueur injoignable (décision du 08/12) : page générique en noindex, rien de l'annonce", async () => {
+    const p = await createUser({ role: "partenaire", lastLogin: null });
+    const v = await createVehicleDoc({ owner: p._id, title: "Golf masquée" });
+    cacheClear();
+    const res = await appel(apercuVehicule, { id: String(v._id) });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).not.toMatch(/Golf masquée/);
+    expect(balise(res.body, "robots")).toBe("noindex, follow");
+  });
+
+  it("vitrine sans adresse courte (/partner/:id) : liste des annonces, ville, AutoRental", async () => {
+    const p = await createUser({ role: "partenaire", business: { companyName: "Tanger Rent" }, defaultLocation: { city: "Tanger" }, country: "MA" });
+    await createVehicleDoc({ owner: p._id, title: "Clio 5", pricePerDayEntered: 250, priceEntryCurrency: "MAD", pricePerDay: 25 });
+    await createVehicleDoc({ owner: p._id, title: "Annonce en attente", status: "pending" });
+    cacheClear();
+    const res = await appel(apercuPartenaire, { id: String(p._id) });
+    expect(balise(res.body, "og:title")).toBe("Tanger Rent — Tanger — sur VIT AUTO");
+    expect(res.body).toMatch(/<link rel="canonical" href="https:\/\/vit-auto\.com\/partner\//);
+    expect(texte(res.body)).toMatch(/Clio 5 — à louer · 250\sMAD \/ jour/);
+    expect(res.body).not.toMatch(/Annonce en attente/);
+    const ld = donnees(res.body);
+    expect(ld).toMatchObject({ "@type": "AutoRental", name: "Tanger Rent", address: { addressLocality: "Tanger", addressCountry: "MA" } });
+    expect(ld.makesOffer).toHaveLength(1);
+    expect(balise(res.body, "robots")).toBeUndefined();
+  });
+
+  it("vitrine avec adresse courte demandée par /partner/:id : le canonique reste l'adresse courte", async () => {
+    const p = await createUser({ role: "partenaire", business: { companyName: "Atlas Duo" } });
+    await User.updateOne({ _id: p._id }, { $set: { vitrineSlug: "atlas-duo" } });
+    await createVehicleDoc({ owner: p._id });
+    cacheClear();
+    const res = await appel(apercuPartenaire, { id: String(p._id) });
+    expect(res.body).toContain('<link rel="canonical" href="https://vit-auto.com/p/atlas-duo">');
+  });
+
+  it("vitrine sans annonce : partageable mais en noindex ; identifiant invalide : page générique", async () => {
+    const p = await createUser({ role: "partenaire", business: { companyName: "Vide SARL" } });
+    cacheClear();
+    const vide = await appel(apercuPartenaire, { id: String(p._id) });
+    expect(balise(vide.body, "robots")).toBe("noindex, follow");
+    const invalide = await appel(apercuPartenaire, { id: "nimporte-quoi" });
+    expect(invalide.statusCode).toBe(200);
+    expect(balise(invalide.body, "robots")).toBe("noindex, follow");
   });
 });
