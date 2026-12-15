@@ -1,5 +1,9 @@
 # ── Stage 1 : Build ───────────────────────────────────────────────────────────
-FROM node:20-alpine AS builder
+# Node 22 (2026-12-15) : Node 20 n'est plus maintenu et sa base des fuseaux
+# (tzdata 2025c) ignore le passage du Maroc à GMT toute l'année (20/09/2026,
+# tzdata 2026c) — le serveur calculait les horaires marocains avec 1 h d'avance.
+# La CI tourne déjà sous Node 22.
+FROM node:22-alpine AS builder
 WORKDIR /app
 
 # Installer les dépendances (cache si package.json inchangé)
@@ -10,7 +14,7 @@ RUN npm ci --only=production
 COPY . .
 
 # ── Stage 2 : Production ──────────────────────────────────────────────────────
-FROM node:20-alpine AS production
+FROM node:22-alpine AS production
 WORKDIR /app
 
 # Sécurité : utilisateur non-root
