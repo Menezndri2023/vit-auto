@@ -78,6 +78,7 @@ export default {
   "reg.roleClientDesc": { fr: "Louer, acheter, importer", en: "Rent, buy, import", ar: "استئجار، شراء، استيراد", es: "Alquilar, comprar, importar", zh: "租车、购车、进口" },
   "reg.rolePartner":  { fr: "Partenaire", en: "Partner", ar: "شريك", es: "Socio", zh: "合作伙伴" },
   "reg.googleNeeds":  { fr: "Pour continuer avec Google, indiquez :", en: "To continue with Google, please provide:", ar: "للمتابعة عبر Google، يرجى تحديد:", es: "Para continuar con Google, indica:", zh: "若要通过 Google 继续，请提供：" },
+  "reg.majeur":       { fr: "J'ai 18 ans ou plus.", en: "I am 18 or over.", ar: "عمري ١٨ عاماً أو أكثر.", es: "Tengo 18 años o más.", zh: "我已年满 18 周岁。" },
   "reg.min18":        { fr: "Vous devez avoir 18 ans ou plus.", en: "You must be 18 or over.", ar: "يجب أن يكون عمرك ١٨ عاماً أو أكثر.", es: "Debes tener 18 años o más.", zh: "您须年满 18 周岁。" },
   "reg.entityType":   { fr: "Vous exercez en tant que", en: "You operate as", ar: "أنت تعمل بصفة", es: "Ejerces como", zh: "您的经营身份为" },
   "reg.code6Chars":   { fr: "Le code contient 6 chiffres.", en: "The code is six digits long.", ar: "يتكوّن الرمز من ٦ أرقام.", es: "El código tiene 6 dígitos.", zh: "验证码为六位数字。" },

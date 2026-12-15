@@ -47,6 +47,9 @@ const userSchema = new mongoose.Schema({
   // avant cette date n'ont pas ce champ, ne jamais bloquer un compte existant
   // sur son absence.
   birthDate:  { type: Date, default: null },
+  // Déclaration « J'ai 18 ans ou plus » à l'inscription (2026-12-14) : date
+  // à laquelle elle a été faite. L'âge réel vient de la pièce d'identité.
+  majeurDeclareLe: { type: Date, default: null },
   // Email et téléphone sont mutuellement optionnels (l'un ou l'autre suffit à
   // l'inscription — voir authController.js/register), mais l'unicité de chacun
   // reste appliquée dès qu'une valeur réelle est renseignée (index partiels

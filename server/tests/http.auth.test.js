@@ -5,9 +5,10 @@ import request from "supertest";
 // que depuis le refactor "isMainModule" — import dynamique, après que
 // tests/setup.js ait positionné MONGO_URI/JWT_SECRET/etc. dans son propre
 // beforeAll (les hooks de setupFiles s'exécutent avant ceux du fichier de test).
-let app;
+let app, User;
 beforeAll(async () => {
   ({ default: app } = await import("../server.js"));
+  ({ default: User } = await import("../models/User.js"));
 });
 
 const validPayload = (overrides = {}) => ({
@@ -49,13 +50,31 @@ describe("HTTP /api/auth (via supertest, cycle complet middleware+controller)", 
     expect(typeof res.body.refreshToken).toBe("string");
   });
 
-  it("refuse une inscription sans date de naissance", async () => {
+  it("refuse une inscription sans déclaration de majorité ni date de naissance", async () => {
     const payload = validPayload();
     delete payload.birthDate;
     const res = await request(app).post("/api/auth/register").send(payload);
 
     expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/date de naissance/i);
+    expect(res.body.code).toBe("MAJORITE_REQUISE");
+  });
+
+  it("accepte la déclaration « J'ai 18 ans ou plus » sans date de naissance, et l'horodate (2026-12-14)", async () => {
+    const payload = { ...validPayload(), majeur: true };
+    delete payload.birthDate;
+    const res = await request(app).post("/api/auth/register").send(payload);
+
+    expect(res.status).toBe(201);
+    const cree = await User.findOne({ email: payload.email }).lean();
+    expect(cree.majeurDeclareLe).toBeInstanceOf(Date);
+    expect(cree.birthDate).toBeNull();
+  });
+
+  it("refuse majeur: \"true\" (chaîne) : seule la case cochée compte", async () => {
+    const payload = { ...validPayload(), majeur: "true" };
+    delete payload.birthDate;
+    const res = await request(app).post("/api/auth/register").send(payload);
+    expect([400, 422]).toContain(res.status); // refusée dès la validation de route
   });
 
   it("refuse une inscription pour un mineur (< 18 ans)", async () => {

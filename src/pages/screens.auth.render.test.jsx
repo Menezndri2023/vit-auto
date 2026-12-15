@@ -67,13 +67,12 @@ describe("Connexion, inscription et Import/Export — rendu", () => {
 
   // 2026-12-10 : un chauffeur ne fournit que son permis et son CV — le
   // registre de commerce lui était demandé s'il choisissait « entreprise ».
-  it("registre de commerce : demandé à une entreprise, pas à un chauffeur", () => {
+  it("registre de commerce : plus demandé à l'inscription, annoncé pour la publication (2026-12-14)", () => {
     renderPage(<Register />, { route: "/register" });
     fireEvent.click(document.querySelector('form input[name="role"][value="partenaire"]'));
     fireEvent.change(document.getElementById("register-entityType"), { target: { name: "entityType", value: "entreprise" } });
     fireEvent.change(document.getElementById("register-activity"), { target: { name: "activity", value: "loueur" } });
-    expect(document.getElementById("register-rccm")).not.toBeNull();
-    fireEvent.change(document.getElementById("register-activity"), { target: { name: "activity", value: "chauffeur" } });
     expect(document.getElementById("register-rccm")).toBeNull();
+    expect(document.body.textContent).toContain("Une vérification entreprise (documents légaux) sera nécessaire pour publier");
   });
 });

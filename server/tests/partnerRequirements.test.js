@@ -17,7 +17,7 @@ describe("resolveRequirements", () => {
       const req = resolveRequirements({ activity, entityType: "particulier" });
       expect(req.driver.required).toBe(false);
       expect(req.business.required).toBe(false);
-      expect(req.postRegistrationRedirect).toBe("/kyc?next=partner-onboarding");
+      expect(req.postRegistrationRedirect).toBe("/kyc");
     }
   });
 
@@ -31,13 +31,13 @@ describe("resolveRequirements", () => {
     }
   });
 
-  it("professionnel/entreprise/concessionnaire (non-chauffeur) exigent les documents d'entreprise et redirigent vers next=partner-onboarding", () => {
+  it("professionnel/entreprise/concessionnaire (non-chauffeur) exigent les documents d'entreprise et redirigent vers /kyc puis l espace partenaire", () => {
     for (const entityType of ["professionnel", "entreprise", "concessionnaire"]) {
       for (const activity of ["loueur", "vendeur", "exportateur"]) {
         const req = resolveRequirements({ activity, entityType });
         expect(req.business.required).toBe(true);
         expect(req.business.docs).toEqual(["businessRegistration", "businessLicense", "exportLicense", "taxCertificate", "proofOfAddress"]);
-        expect(req.postRegistrationRedirect).toBe("/kyc?next=partner-onboarding");
+        expect(req.postRegistrationRedirect).toBe("/kyc");
       }
     }
   });

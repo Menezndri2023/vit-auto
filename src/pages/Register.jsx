@@ -14,15 +14,6 @@ import { libelleTraduit } from "../i18n/libelles";
 import styles from "./Auth.module.css";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
-// Exemple de numéro de registre de commerce selon le pays (le Maroc d'abord,
-// 2026-12-11) : un exemple ivoirien était montré à tous.
-const EXEMPLE_RC = {
-  MA: "RC Casablanca 123456",
-  CI: "CI-ABJ-2024-B-12345",
-  SN: "SN-DKR-2024-B-12345",
-  FR: "RCS Paris 123 456 789",
-};
-
 const Register = () => {
   // `t` d'abord : useDocumentMeta le lit, et lire une const déclarée plus bas
   // plante toute la page (règle vit/lecture-avant-declaration).
@@ -49,14 +40,11 @@ const Register = () => {
     lastName: "",
     email: "",
     phone: "",
-    birthDate: "",
     password: "",
-    confirmPassword: "",
     country: "",
     role: searchParams.get("role") === "partenaire" ? "partenaire" : "client",
     activity: "loueur",
     entityType: "particulier",
-    rccm:       "",
   });
 
   // Pré-remplit avec le pays détecté par IP (CurrencyContext) dès qu'il est
@@ -65,28 +53,29 @@ const Register = () => {
     if (countryCode) setForm((prev) => (prev.country ? prev : { ...prev, country: countryCode }));
   }, [countryCode]);
 
-  // Le bouton Google exige la date de naissance et le pays. Grisé, il avalait
-  // le clic sans rien dire ; il amène désormais au champ qui manque.
-  const champDateRef = useRef(null);
+  // Le bouton Google exige le pays et les accords. Grisé, il avalait le clic
+  // sans rien dire ; il amène désormais au champ qui manque.
   const champPaysRef = useRef(null);
   // Consentements exprès (dossier CNDP, 2026-10-10) : exigés par le serveur,
   // pour l'inscription classique comme pour Google.
   const [consentCgu, setConsentCgu] = useState(false);
   const [consentTransfert, setConsentTransfert] = useState(false);
-  const consentOk = consentCgu && consentTransfert;
+  // « J'ai 18 ans ou plus » (2026-12-14) : remplace la date de naissance.
+  // L'âge réel est lu sur la pièce d'identité à la vérification. Case à part,
+  // hors des consentements CNDP (dont la version ne change pas).
+  const [majeur, setMajeur] = useState(false);
+  const consentOk = consentCgu && consentTransfert && majeur;
   const consentRef = useRef(null);
-  // Inscription Google : les accords et les deux champs que Google ne
-  // transmet pas s'ouvrent SOUS le bouton au premier clic — plus de date de
-  // naissance affichée deux fois d'emblée, ni d'accords en tête de page loin
-  // du bouton « Créer mon compte » (2026-11-02).
+  // Inscription Google : les accords et le pays, que Google ne transmet pas,
+  // s'ouvrent SOUS le bouton au premier clic (2026-11-02, date de naissance
+  // retirée le 2026-12-14).
   const [googleOuvert, setGoogleOuvert] = useState(false);
-  const googleDateRef = useRef(null);
   const googlePaysRef = useRef(null);
   const allerAuChampManquant = () => {
     if (!googleOuvert) setGoogleOuvert(true);
     // Le panneau Google vient d'être monté : on attend son rendu avant de défiler.
     requestAnimationFrame(() => {
-      const cible = (!consentOk ? consentRef : !form.birthDate ? googleDateRef : googlePaysRef).current;
+      const cible = (!consentOk ? consentRef : googlePaysRef).current;
       if (!cible) return;
       cible.scrollIntoView({ behavior: "smooth", block: "center" });
       cible.focus({ preventScroll: true });
@@ -108,10 +97,6 @@ const Register = () => {
   // authController.verifyEmailCode côté serveur). Google OAuth ne passe jamais
   // par cette étape (email déjà vérifié par Google — voir handleGoogleCredential).
   const [step,          setStep]          = useState("form"); // "form" | "code" | "sms"
-  // Registre de commerce : demandé à une société, jamais à un chauffeur (permis
-  // + CV seulement, 2026-12-10 — le formulaire l'exigeait d'un chauffeur
-  // « professionnel », contrairement à la règle des pièces).
-  const demandeRccm = requiresBusinessDocs(form.entityType) && form.activity !== "chauffeur";
   // Inscription par téléphone (sans e-mail) : proposée seulement quand le
   // serveur a les SMS allumés (GET /api/auth/canaux). L'e-mail reste prioritaire.
   const [smsDispo,      setSmsDispo]      = useState(false);
@@ -170,24 +155,14 @@ const Register = () => {
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    if (!form.password || !form.firstName || !form.lastName || !form.country || !form.birthDate) {
+    if (!form.password || !form.firstName || !form.lastName || !form.country) {
       error(t("reg.fillRequired")); return;
     }
     if (!form.email.trim() && !(smsDispo && form.phone.trim())) {
       error(smsDispo ? t("reg.emailOrPhone") : t("reg.fillRequired")); return;
     }
-    if (form.password !== form.confirmPassword) {
-      error(t("reg.pwdMismatch")); return;
-    }
     if (form.password.length < 8) {
       error(t("reg.pwdTooShort")); return;
-    }
-    if (form.role === "partenaire" && demandeRccm && !form.rccm.trim()) {
-      error(t("reg.rcRequired")); return;
-    }
-    const age = (Date.now() - new Date(form.birthDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000);
-    if (age < 18) {
-      error(t("reg.under18")); return;
     }
     if (!consentOk) {
       error(t("consent.required")); consentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); return;
@@ -203,10 +178,9 @@ const Register = () => {
         email:      form.email.trim() || undefined,
         phone:      form.phone.trim() || undefined,
         country:    form.country,
-        birthDate:  form.birthDate,
+        majeur:     true,
         activity:   form.role === "partenaire" ? form.activity : undefined,
         entityType: form.role === "partenaire" ? form.entityType : undefined,
-        rccm: form.role === "partenaire" && demandeRccm ? form.rccm.trim() : undefined,
         referralCode: searchParams.get("ref") || undefined,
         consentements: { cgu: consentCgu, transfert: consentTransfert },
       });
@@ -273,11 +247,10 @@ const Register = () => {
     }
   };
 
-  // Google ne fournit jamais la date de naissance — on exige birthDate/country
-  // (déjà dans le formulaire, country pré-rempli par géo-IP) avant d'autoriser
-  // ce bouton, pour garder la même vérification 18+ qu'à l'inscription classique
-  // (voir oauthGoogleSchema/oauthGoogle côté serveur).
-  const googleDisabled = !form.birthDate || !form.country || !consentOk;
+  // Google ne fournit ni le pays ni la déclaration de majorité : le bouton
+  // attend le pays (pré-rempli par géo-IP) et les cases cochées, comme
+  // l'inscription classique (voir oauthGoogleSchema/oauthGoogle côté serveur).
+  const googleDisabled = !form.country || !consentOk;
 
   const handleGoogleCredential = async (credential) => {
     if (!credential) { error(t("login.googleCancel")); return; }
@@ -285,13 +258,12 @@ const Register = () => {
     try {
       const result = await oauthGoogle({
         credential,
-        birthDate:  form.birthDate,
+        majeur:     true,
         country:    form.country,
         role:       form.role,
         activity:   form.role === "partenaire" ? form.activity : undefined,
         entityType: form.role === "partenaire" ? form.entityType : undefined,
         consentements: { cgu: consentCgu, transfert: consentTransfert },
-        rccm: form.role === "partenaire" && demandeRccm ? form.rccm.trim() : undefined,
       });
       if (result?.requiresTwoFactor) {
         error(t("login.google2fa"));
@@ -372,6 +344,10 @@ const Register = () => {
         <input id="consent-transfert" name="consent-transfert" type="checkbox" checked={consentTransfert} onChange={(e) => setConsentTransfert(e.target.checked)} />
         <span>{t("consent.transfert")}</span>
       </label>
+      <label className={styles.consentement} htmlFor="consent-majeur">
+        <input id="consent-majeur" name="consent-majeur" type="checkbox" checked={majeur} onChange={(e) => setMajeur(e.target.checked)} />
+        <span><strong>{t("reg.majeur")}</strong></span>
+      </label>
       <Link to="/privacy" target="_blank" rel="noopener" className={styles.consentLien}>{t("consent.links")}</Link>
     </fieldset>
   );
@@ -405,21 +381,6 @@ const Register = () => {
               {blocConsentements}
               <p className={styles.googleNote}>{t("reg.googleNeeds")}</p>
               <div className={styles.row}>
-                {!form.birthDate && (
-                  <div className={styles.field}>
-                    <label htmlFor="google-birthDate">{t("reg.birthDate")}</label>
-                    <input
-                      ref={googleDateRef}
-                      id="google-birthDate"
-                      type="date"
-                      name="birthDate"
-                      autoComplete="bday"
-                      value={form.birthDate}
-                      onChange={handleChange}
-                      max={new Date(Date.now() - 18 * 365.25 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}
-                    />
-                  </div>
-                )}
                 {!form.country && (
                   <div className={styles.field}>
                     <label htmlFor="google-country">{t("auth.country")}</label>
@@ -492,25 +453,6 @@ const Register = () => {
                   </div>
                 </div>
 
-                {/* Registre de Commerce — demandé dès l'inscription pour toute
-                    entité qui exerce au nom d'une société. Un particulier n'en a
-                    pas : le champ n'apparaît pas pour lui plutôt que d'être
-                    affiché puis ignoré. */}
-                {demandeRccm && (
-                  <div className={styles.field}>
-                    <label htmlFor="register-rccm">{t("reg.rcNumber")} <span className={styles.requis}>*</span></label>
-                    <input
-                      id="register-rccm"
-                      name="rccm"
-                      value={form.rccm}
-                      onChange={handleChange}
-                      placeholder={EXEMPLE_RC[form.country] || EXEMPLE_RC.MA}
-                      autoComplete="off"
-                      maxLength={60}
-                    />
-                  </div>
-                )}
-
                 <p className={styles.hint}>
                   {form.activity === "chauffeur"
                     ? t("reg.noteDriver")
@@ -553,21 +495,6 @@ const Register = () => {
             </div>
 
             <div className={styles.row}>
-              <div className={styles.field}>
-                <label htmlFor="register-birthDate">{t("reg.birthDate")} <span className={styles.requis}>*</span></label>
-                <input
-                  id="register-birthDate"
-                  ref={champDateRef}
-                  type="date"
-                  name="birthDate"
-                  autoComplete="bday"
-                  value={form.birthDate}
-                  onChange={handleChange}
-                  max={new Date(Date.now() - 18 * 365.25 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}
-                  required
-                />
-                <p className={styles.hint}>{t("reg.min18")}</p>
-              </div>
               <div className={styles.field}>
                 <label htmlFor="register-country">{t("auth.country")} <span className={styles.requis}>*</span></label>
                 <select
@@ -663,34 +590,6 @@ const Register = () => {
               <p className={styles.hint}>{t("reg.pwdRule")}</p>
             </div>
 
-            <div className={styles.pwField}>
-              <label htmlFor="register-confirmPassword">{t("reg.pwdConfirm")} <span className={styles.requis}>*</span></label>
-              <div className={styles.pwWrap}>
-                <input
-                  id="register-confirmPassword"
-                  type={showPassword ? "text" : "password"}
-                  name="confirmPassword"
-                  autoComplete="new-password"
-                  value={form.confirmPassword}
-                  onChange={handleChange}
-                  placeholder={t("reg.pwdRetype")}
-                  required
-                />
-                <button type="button" onClick={() => setShowPassword((p) => !p)}
-                  className={styles.pwToggle}
-                  aria-label={showPassword ? t("login.hidePwd") : t("login.showPwd")}>
-                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                </button>
-              </div>
-              {/* Feedback instantané : jusqu'ici la seule façon de savoir que
-                  les deux mots de passe différaient était de soumettre le
-                  formulaire et de lire un toast générique. */}
-              {form.confirmPassword && (
-                <p className={`${styles.concordance} ${form.password === form.confirmPassword ? styles.concordanceOk : styles.concordanceNon}`}>
-                  {form.password === form.confirmPassword ? t("reg.pwdMatch") : t("reg.pwdNoMatch")}
-                </p>
-              )}
-            </div>
           </fieldset>
 
           {duplicateAccount && (

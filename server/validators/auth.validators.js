@@ -22,14 +22,17 @@ export const registerSchema = z.object({
   // naissance requise" depuis l'ajout de la vérification d'âge (2026-07-16).
   // Le format/la plage d'âge restent validés dans le controller, pas ici.
   birthDate: z.string().optional(),
+  // Déclaration « J'ai 18 ans ou plus » (2026-12-14) : remplace la date de
+  // naissance dans le formulaire ; vérifiée par verifierMajorite().
+  majeur:    z.boolean().optional(),
   // sellerType : déprécié, toléré pour compat avec un éventuel vieux client —
   // activity/entityType (voir server/constants/partnerTaxonomy.js) sont le
   // nouveau couple canonique, requis côté controller si role==="partenaire".
   sellerType: z.enum(["particulier", "professionnel", "entreprise"]).optional(),
   activity:   z.enum(ACTIVITIES).optional(),
   entityType: z.enum(ENTITY_TYPES).optional(),
-  // Registre de Commerce — obligatoire côté controller pour les entités qui
-  // exercent au nom d'une société (voir requiresBusinessDocs). Déclaré ici
+  // Registre de Commerce — facultatif depuis le 2026-12-14 (le document est
+  // exigé dans « Mon dossier » avant de publier). Déclaré ici
   // parce que ce schéma SUPPRIME toute clé non listée : sans cette ligne, le
   // numéro saisi au formulaire n'atteindrait jamais register(), exactement
   // comme birthDate et sellerType avant lui.
@@ -48,6 +51,7 @@ export const registerSchema = z.object({
 export const oauthGoogleSchema = z.object({
   credential: z.string().min(10, "Jeton Google invalide"),
   birthDate:  z.string().optional(),
+  majeur:     z.boolean().optional(),
   country:    z.string().length(2).optional(),
   role:       z.enum(["client", "partenaire"]).optional(),
   sellerType: z.enum(["particulier", "professionnel", "entreprise"]).optional(),

@@ -71,12 +71,12 @@ async function pageSaine(page, chemin, nom, journal) {
 // ── 1. Inscription de chaque métier ─────────────────────────────────────────
 const METIERS = [
   // [activité, entité, page d'arrivée, libellé d'onglet propre au métier, lien « Publier »]
-  ["loueur",      "particulier", "/kyc?next=partner-onboarding", "Ma flotte",        "/vendor"],
-  ["vendeur",     "particulier", "/kyc?next=partner-onboarding", "Demandes d'essai", "/vendor"],
-  ["exportateur", "particulier", "/kyc?next=partner-onboarding", "Annonces export",  "/importer-dashboard"],
+  ["loueur",      "particulier", "/kyc",                   "Ma flotte",        "/vendor"],
+  ["vendeur",     "particulier", "/kyc",                   "Demandes d'essai", "/vendor"],
+  ["exportateur", "particulier", "/kyc",                   "Annonces export",  "/importer-dashboard"],
   ["chauffeur",   "particulier", "/vendor?type=chauffeur",       "Missions",         "/vendor?type=chauffeur"],
-  ["loisirs",     "particulier", "/kyc?next=partner-onboarding", "Mes activités",    "/vendor/submit-activity"],
-  ["pieces",      "entreprise",  "/kyc?next=partner-onboarding", "Mon catalogue",    "/vendor/submit-part"],
+  ["loisirs",     "particulier", "/kyc",                   "Mes activités",    "/vendor/submit-activity"],
+  ["pieces",      "entreprise",  "/kyc",                   "Mon catalogue",    "/vendor/submit-part"],
 ];
 
 async function inscriptions(browser) {
@@ -89,17 +89,16 @@ async function inscriptions(browser) {
       await page.locator("#register-activity").waitFor({ timeout: 20000 });
       await page.selectOption("#register-activity", activite);
       await page.selectOption("#register-entityType", entite);
-      if (await page.locator("#register-rccm").isVisible().catch(() => false)) {
-        const exemple = await page.locator("#register-rccm").getAttribute("placeholder");
-        if (!/^RC /.test(exemple || "")) journal.push(`[${nom}] exemple de registre non marocain : « ${exemple} »`);
-        await page.fill("#register-rccm", `RC Casablanca ${UNIQUE}${i}`);
+      // Inscription allégée (2026-12-14) : ni registre, ni date de naissance, ni
+      // confirmation du mot de passe ; une case « 18 ans ou plus » à cocher.
+      for (const champ of ["#register-rccm", "#register-birthDate", "#register-confirmPassword"]) {
+        if (await page.locator(champ).count()) journal.push(`[${nom}] champ retiré encore présent : ${champ}`);
       }
       await page.fill("#register-firstName", "Partenaire"); await page.fill("#register-lastName", `Métier ${activite}`);
-      await page.fill("#register-birthDate", "1988-04-12");
       const pays = page.locator("#register-country"); if (await pays.count()) await pays.selectOption("MA").catch(() => {});
       await page.fill("#register-email", `metier-${activite}-${UNIQUE}@vitauto-fixtures.fr`);
       await page.fill("#register-phone", `+2126${UNIQUE.slice(-6)}${i}${i}`.slice(0, 13));
-      await page.fill("#register-password", MDP); await page.fill("#register-confirmPassword", MDP);
+      await page.fill("#register-password", MDP);
       for (const c of await page.locator("input[type=checkbox]").all()) { if (await c.isVisible() && !(await c.isChecked())) await c.check().catch(() => {}); }
       await page.locator("button[type=submit]").first().click();
       await page.waitForURL((u) => !u.pathname.startsWith("/register"), { timeout: 30000 }).catch(async () => {

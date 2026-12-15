@@ -4,9 +4,9 @@ import { register, getMe } from "../controllers/authController.js";
 import User from "../models/User.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
-// Registre de Commerce exigé dès l'inscription des partenaires exerçant au nom
-// d'une société. Sans lui, une entreprise entre au catalogue sans que
-// l'administration puisse vérifier son existence légale.
+// Registre de Commerce : demandé à l'inscription jusqu'au 2026-12-14, il ne
+// l'est plus — le document est exigé dans « Mon dossier » avant toute
+// publication (publishingGate). Un numéro envoyé reste enregistré et validé.
 
 let n = 0;
 const inscrire = async (extra = {}) => {
@@ -26,16 +26,10 @@ const inscrire = async (extra = {}) => {
 };
 
 describe("Inscription partenaire — Registre de Commerce", () => {
-  it("refuse une entreprise sans numéro de RC", async () => {
-    const res = await inscrire({ entityType: "entreprise" });
-    expect(res.statusCode).toBe(400);
-    expect(res.body.message).toMatch(/Registre de Commerce/i);
-  });
-
-  it("refuse aussi un professionnel et un concessionnaire sans RC", async () => {
-    for (const entityType of ["professionnel", "concessionnaire"]) {
+  it("n'exige plus le numéro de RC à l'inscription (2026-12-14), quelle que soit l'entité", async () => {
+    for (const entityType of ["entreprise", "professionnel", "concessionnaire"]) {
       const res = await inscrire({ entityType });
-      expect(res.statusCode, `${entityType} doit être refusé`).toBe(400);
+      expect(res.statusCode, `${entityType} doit être accepté`).toBe(201);
     }
   });
 
@@ -110,10 +104,10 @@ describe("Registre de Commerce — bout en bout via la route HTTP", () => {
     expect(cree.business?.rccm).toBe("CI-ABJ-2021-B-04242");
   });
 
-  it("une entreprise sans RC est refusée par la route", async () => {
+  it("une entreprise sans RC est acceptée par la route (document demandé dans « Mon dossier »)", async () => {
     const res = await request(app).post("/api/auth/register")
       .send(charge({ entityType: "entreprise" }));
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(201);
   });
 });

@@ -232,6 +232,25 @@ export const canauxAuth = (_req, res) => {
 // Règle de l'exploitant (2026-10-07) : l'e-mail en priorité ; sans e-mail, le
 // téléphone, vérifié par un code SMS (Twilio Verify) — seulement quand les SMS
 // sont allumés (SMS_ENABLED=true + identifiants Twilio, voir smsConfigured.js).
+// Majorité à l'inscription : déclaration « J'ai 18 ans ou plus » (majeur: true)
+// ou, pour les anciennes versions de l'application, date de naissance.
+// Renvoie { birthDate } (null si seule la déclaration est fournie) ou { erreur }.
+export function verifierMajorite(corps = {}) {
+  const brut = corps.birthDate;
+  if (brut) {
+    const birthDate = new Date(brut);
+    if (isNaN(birthDate.getTime())) return { erreur: { status: 400, corps: { message: "Date de naissance invalide." } } };
+    const age = (Date.now() - birthDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+    if (age < 18) {
+      return { erreur: { status: 403, corps: { message: "Vous devez avoir au moins 18 ans pour créer un compte VIT AUTO.", code: "MINOR_NOT_ALLOWED" } } };
+    }
+    if (age > 120) return { erreur: { status: 400, corps: { message: "Date de naissance invalide." } } };
+    return { birthDate };
+  }
+  if (corps.majeur === true) return { birthDate: null };
+  return { erreur: { status: 400, corps: { message: "Confirmez que vous avez 18 ans ou plus pour créer votre compte.", code: "MAJORITE_REQUISE" } } };
+}
+
 export const register = async (req, res) => {
   const firstName = sanitize(req.body.firstName);
   const lastName  = sanitize(req.body.lastName);
@@ -270,19 +289,10 @@ export const register = async (req, res) => {
   if (role === "partenaire" && (!activity || !entityType)) {
     return res.status(400).json({ message: "Activité et type de compte requis pour un partenaire." });
   }
-  // Registre de Commerce — exigé dès l'inscription pour toute entité qui exerce
-  // au nom d'une société (voir requiresBusinessDocs). C'est la pièce qui permet
-  // à l'administration de vérifier l'existence légale du partenaire AVANT de
-  // lui laisser publier : la réclamer plus tard laissait des sociétés non
-  // identifiables entrer dans le catalogue. Un particulier n'en a pas et n'en
-  // reçoit donc jamais la demande.
-  // Chauffeur : le numéro n'est pas réclamé à l'inscription (formulaire allégé) ;
-  // ses pièces, identité comprise et registre selon son entité, lui sont
-  // demandées ensuite dans « Mon dossier » (services/validationPartenaire.js,
-  // identité pour tous depuis le 13/12/2026).
-  if (role === "partenaire" && requiresBusinessDocs(entityType) && activity !== "chauffeur" && !rccm) {
-    return res.status(400).json({ message: "Le numéro de Registre de Commerce (RC/RCCM) est obligatoire pour un compte professionnel ou entreprise." });
-  }
+  // Registre de Commerce : plus demandé à l'inscription (2026-12-14). Le
+  // document est exigé dans « Mon dossier » avant toute publication
+  // (services/validationPartenaire.js, utils/publishingGate.js) : le numéro
+  // saisi à l'inscription faisait doublon. Un numéro envoyé reste enregistré.
   if (rccm && (rccm.length < 3 || rccm.length > 60)) {
     return res.status(400).json({ message: "Numéro de Registre de Commerce invalide (3 à 60 caractères)." });
   }
@@ -316,30 +326,16 @@ export const register = async (req, res) => {
     return res.status(400).json({ message: "Format de téléphone invalide." });
   }
 
-  // ── Vérification d'âge (ajoutée 2026-07-16) ───────────────────────────────
-  // Aucune date de naissance n'était demandée à l'inscription avant cette date —
-  // la Politique de protection des mineurs ne pouvait affirmer aucune vérification
-  // réelle. Obligatoire pour toute NOUVELLE inscription, sans effet rétroactif
-  // sur les comptes déjà créés (User.birthDate reste optionnel dans le schéma).
-  const birthDateRaw = req.body.birthDate;
-  if (!birthDateRaw) {
-    return res.status(400).json({ message: "Date de naissance requise." });
-  }
-  const birthDate = new Date(birthDateRaw);
-  if (isNaN(birthDate.getTime())) {
-    return res.status(400).json({ message: "Date de naissance invalide." });
-  }
-  const ageMs = Date.now() - birthDate.getTime();
-  const age = ageMs / (365.25 * 24 * 60 * 60 * 1000);
-  if (age < 18) {
-    return res.status(403).json({
-      message: "Vous devez avoir au moins 18 ans pour créer un compte VIT AUTO.",
-      code: "MINOR_NOT_ALLOWED",
-    });
-  }
-  if (age > 120) {
-    return res.status(400).json({ message: "Date de naissance invalide." });
-  }
+  // ── Majorité (2026-07-16, revu le 2026-12-14) ─────────────────────────────
+  // Le formulaire demandait la date de naissance. Elle était superflue : l'âge
+  // réel est lu sur la pièce d'identité à la vérification (kycOcrData.birthDate,
+  // que le moteur d'éligibilité utilise en priorité). Il demande désormais une
+  // déclaration « J'ai 18 ans ou plus » (CGU, article 3). Une date de naissance
+  // reste acceptée — les applications iOS 1.2 et 1.3 l'envoient encore — et
+  // refuse toujours un mineur.
+  const majorite = verifierMajorite(req.body);
+  if (majorite.erreur) return res.status(majorite.erreur.status).json(majorite.erreur.corps);
+  const { birthDate } = majorite;
 
   try {
     const existing = email ? await User.findOne({ email }) : null;
@@ -419,6 +415,7 @@ export const register = async (req, res) => {
       phone,
       country,
       birthDate,
+      majeurDeclareLe: req.body.majeur === true ? new Date() : null,
       consentements: enregistrementConsentement(req),
       password: hash,
       role: userRole,
@@ -712,7 +709,9 @@ export const oauthGoogle = async (req, res) => {
     let user = await User.findOne({ $or: [{ googleId }, { email }] });
 
     if (!user) {
-      if (!birthDateRaw) {
+      // Inscription seulement depuis le formulaire d'inscription, qui envoie la
+      // déclaration de majorité (ou, ancienne version, la date de naissance).
+      if (!birthDateRaw && req.body.majeur !== true) {
         return res.status(404).json({
           message: "Aucun compte associé à cette adresse Google. Merci de vous inscrire d'abord.",
           code: "OAUTH_NO_ACCOUNT",
@@ -724,20 +723,9 @@ export const oauthGoogle = async (req, res) => {
         return res.status(400).json({ message: "Pays invalide." });
       }
 
-      const birthDate = new Date(birthDateRaw);
-      if (isNaN(birthDate.getTime())) {
-        return res.status(400).json({ message: "Date de naissance invalide." });
-      }
-      const age = (Date.now() - birthDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
-      if (age < 18) {
-        return res.status(403).json({
-          message: "Vous devez avoir au moins 18 ans pour créer un compte VIT AUTO.",
-          code: "MINOR_NOT_ALLOWED",
-        });
-      }
-      if (age > 120) {
-        return res.status(400).json({ message: "Date de naissance invalide." });
-      }
+      const majorite = verifierMajorite(req.body);
+      if (majorite.erreur) return res.status(majorite.erreur.status).json(majorite.erreur.corps);
+      const { birthDate } = majorite;
 
       const allowedRoles = ["client", "partenaire"];
       const role = allowedRoles.includes(sanitize(roleRaw)) ? sanitize(roleRaw) : "client";
@@ -755,13 +743,6 @@ export const oauthGoogle = async (req, res) => {
       if (isPartner && (!activity || !entityType)) {
         return res.status(400).json({ message: "Activité et type de compte requis pour un partenaire." });
       }
-      // Même exigence que l'inscription classique : sans cela, l'inscription
-      // par Google serait un contournement pur et simple du Registre de
-      // Commerce, et une société pourrait entrer au catalogue sans jamais être
-      // identifiable.
-      if (isPartner && requiresBusinessDocs(entityType) && !rccmIn) {
-        return res.status(400).json({ message: "Le numéro de Registre de Commerce (RC/RCCM) est obligatoire pour un compte professionnel ou entreprise." });
-      }
       const sellerType = isPartner && entityType ? entityTypeToSellerType(entityType) : null;
       const randomPassword = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), PASSWORD_ROUNDS);
 
@@ -772,6 +753,7 @@ export const oauthGoogle = async (req, res) => {
         googleId,
         authProvider: "google",
         birthDate,
+        majeurDeclareLe: req.body.majeur === true ? new Date() : null,
         country,
         role,
         sellerType,

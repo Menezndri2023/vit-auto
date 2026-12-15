@@ -198,12 +198,13 @@ export default function Policies() {
 
       <Section id="mineurs" title="🔞 Protection des mineurs">
         <p>
-          L'utilisation de VIT AUTO est réservée aux personnes majeures selon la loi de leur pays de
-          résidence. <Ico e="⚠" /> <strong>Aucune vérification d'âge n'est actuellement demandée à l'inscription</strong>{" "}
-          (pas de date de naissance collectée) — la restriction repose aujourd'hui uniquement sur la
-          déclaration implicite de l'utilisateur en acceptant les CGU. Une vérification d'âge réelle à
-          l'inscription est un chantier à prévoir avant toute communication affirmant une protection
-          effective des mineurs.
+          L'utilisation de VIT AUTO est réservée aux personnes âgées d'au moins 18 ans (
+          <Link to="/cgu" style={{ color: "#ff4d2d", fontWeight: 700 }}>CGU</Link> article 3). À
+          l'inscription, chacun déclare avoir 18 ans ou plus en cochant une case obligatoire.{" "}
+          <Ico e="⚠" /> <strong>Il s'agit d'une déclaration, pas d'une vérification</strong> : l'âge réel
+          n'est connu qu'au moment de la vérification d'identité (date lue sur la pièce), qui sert
+          notamment à contrôler l'âge minimum demandé par un loueur. Un compte ouvert par une personne
+          mineure peut être suspendu dès qu'il nous est signalé.
         </p>
       </Section>
 

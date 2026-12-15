@@ -554,10 +554,9 @@ async function compteClient(browser) {
   const email = `verif-${DECALAGE}-${Date.now()}@vitauto-fixtures.fr`;
   await page.goto(`${BASE}/register`, { waitUntil: "networkidle", timeout: 60000 });
   await page.fill("#register-firstName", "Awa"); await page.fill("#register-lastName", "Koné");
-  await page.fill("#register-birthDate", "1992-05-14");
   const pays = page.locator("#register-country"); if (await pays.count()) await pays.selectOption("CI").catch(() => {});
   await page.fill("#register-email", email); await page.fill("#register-phone", `+2250700${String(100000 + (DECALAGE * 37) % 900000)}`);
-  await page.fill("#register-password", "Verif-Locale-2026!"); await page.fill("#register-confirmPassword", "Verif-Locale-2026!");
+  await page.fill("#register-password", "Verif-Locale-2026!");
   for (const c of await page.locator("input[type=checkbox]").all()) { if (await c.isVisible() && !(await c.isChecked())) await c.check().catch(() => {}); }
   await page.locator("button[type=submit]").first().click();
   // En production le code e-mail est exigé ; sur la pile locale (dev sans

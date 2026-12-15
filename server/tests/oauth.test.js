@@ -78,6 +78,12 @@ describe("POST /api/auth/oauth/google", () => {
     expect(res.status).toBe(400);
   });
 
+  it("crée un compte avec la seule déclaration de majorité (2026-12-14, plus de date de naissance)", async () => {
+    mockGoogleSuccess(googlePayload());
+    const res = await call({ majeur: true, country: "MA", consentements: { cgu: true, transfert: true } });
+    expect([200, 201]).toContain(res.statusCode);
+  });
+
   it("renvoie 404 OAUTH_NO_ACCOUNT si aucun compte et pas de birthDate (bouton sur /login)", async () => {
     mockGoogleSuccess(googlePayload());
     const res = await call({});

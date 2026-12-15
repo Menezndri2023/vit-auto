@@ -83,7 +83,7 @@ describe("POST /api/auth/register — activity/entityType", () => {
 describe("resolveRequirements — table de redirection post-inscription", () => {
   it("particulier (loueur/vendeur/exportateur) -> /kyc puis Founding Partner", () => {
     for (const activity of ["loueur", "vendeur", "exportateur"]) {
-      expect(resolveRequirements({ activity, entityType: "particulier" }).postRegistrationRedirect).toBe("/kyc?next=partner-onboarding");
+      expect(resolveRequirements({ activity, entityType: "particulier" }).postRegistrationRedirect).toBe("/kyc");
     }
   });
 
@@ -93,10 +93,10 @@ describe("resolveRequirements — table de redirection post-inscription", () => 
     }
   });
 
-  it("professionnel/entreprise/concessionnaire (non-chauffeur) -> /kyc?next=partner-onboarding", () => {
+  it("professionnel/entreprise/concessionnaire (non-chauffeur) -> /kyc puis espace partenaire", () => {
     for (const entityType of ["professionnel", "entreprise", "concessionnaire"]) {
       for (const activity of ["loueur", "vendeur", "exportateur"]) {
-        expect(resolveRequirements({ activity, entityType }).postRegistrationRedirect).toBe("/kyc?next=partner-onboarding");
+        expect(resolveRequirements({ activity, entityType }).postRegistrationRedirect).toBe("/kyc");
       }
     }
   });
