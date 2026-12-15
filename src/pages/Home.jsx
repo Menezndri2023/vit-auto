@@ -1,34 +1,31 @@
-import PaysContenus from "../components/PaysContenus/PaysContenus";
+import PaysContenus   from "../components/PaysContenus/PaysContenus";
 import HeroSection    from "../components/HeroSection/HeroSection";
 import VehicleList    from "../components/VehicleList/VehicleList";
 import SpotlightRow   from "../components/SpotlightRow/SpotlightRow";
 import WhySection     from "../components/WhySection/WhySection";
-import TrustSection   from "../components/TrustSection/TrustSection";
 import VendorCallout  from "../components/VendorCallout/VendorCallout";
 import Testimonials   from "../components/Testimonials/Testimonials";
-import RouteCTA       from "../components/RouteCTA/RouteCTA";
 import AdBanner       from "../components/AdBanner/AdBanner";
 import { useI18n }     from "../context/I18nContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 /**
- * Ordre :
- * 1. Hero + barre de recherche
+ * Ordre (refonte 2026-12-15, ≈ 5 écrans mobiles au lieu de 9,6) :
+ * 1. Hero : recherche, univers (onglets) et villes où l'offre est réelle,
+ *    puis le bandeau du pays affiché
  * 2. Véhicules en vedette
- * 2 bis. Activités et loisirs mis en avant, puis partenaires — composés par le
- *    moteur de mise en avant (server/services/spotlightEngine.js) : épinglage
- *    admin facultatif, boosts achetés, places d'abonnement, puis mérite. Ces
- *    deux bandes RESTENT INVISIBLES tant qu'il n'y a pas assez de contenu — à
- *    ce jour aucune activité n'est publiée, la section n'apparaîtra donc que
- *    lorsqu'il y en aura.
- * 3. Pourquoi VIT AUTO (avantages)
- * 4. Bannière publicitaire admin (invisible si aucune campagne active)
- * 5. Sécurité & Confiance
- * 6. Bannière partenaire (visible pour tous sauf partenaires déjà inscrits)
- * 7. Avis clients — RÉELS et modérés ; la section ne s'affiche pas tant qu'il
- *    n'y en a pas assez (voir Testimonials.jsx, qui remplaçait quatre
- *    témoignages fabriqués)
- * 8. CTA final
+ * 3. Activités et loisirs, puis partenaires — moteur de mise en avant
+ *    (server/services/spotlightEngine.js), invisibles tant que le contenu
+ *    manque
+ * 4. Garanties + « Comment ça marche » (un seul bloc, WhySection)
+ * 5. Bannière publicitaire admin (invisible si aucune campagne active)
+ * 6. Bannière loueurs / partenaires (VendorCallout)
+ * 7. Avis clients réels et modérés (invisibles tant qu'il n'y en a pas assez)
+ *
+ * Gardé : le bandeau de pays (PaysContenus), seul sélecteur de pays de
+ * l'accueil et garde-fou « jamais une page muette » pour un pays sans offre.
+ * Retirés : « Sécurité & confiance » fusionné dans les garanties, et le bloc
+ * final « marché mondial » (RouteCTA) qui répétait le hero.
  *
  * Les données structurées schema.org de cette page vivent dans index.html, en
  * statique : c'est la seule version que les robots lisent sans exécuter le
@@ -68,10 +65,8 @@ const Home = () => {
     />
     <WhySection />
     <AdBanner position="featured_section" />
-    <TrustSection />
     <VendorCallout />
     <Testimonials />
-    <RouteCTA />
   </>
   );
 };

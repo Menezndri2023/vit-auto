@@ -129,9 +129,7 @@ const CHROME = [
   "src/components/SearchBar/SearchBar.jsx",
   "src/components/VehicleCard/VehicleCard.jsx",
   "src/components/WhySection/WhySection.jsx",
-  "src/components/TrustSection/TrustSection.jsx",
   "src/components/VendorCallout/VendorCallout.jsx",
-  "src/components/RouteCTA/RouteCTA.jsx",
 ];
 
 describe("pages déclarées traduites", () => {

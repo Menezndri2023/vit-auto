@@ -130,6 +130,7 @@
 }
 
 .statVal {
+  white-space: nowrap;
   font-size: 1.8rem;
   font-weight: 900;
   color: #ff7a5c;

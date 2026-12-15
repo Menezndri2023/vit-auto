@@ -10,10 +10,14 @@ import styles from "./VendorCallout.module.css";
 // elle-même est gratuite, quel que soit le statut du partenaire.
 // Les chiffres restent en dur (ils ne se traduisent pas) ; leurs légendes
 // passent par t().
+// 2026-12-15 : « 20+ pays » et « validation 24h » n'étaient pas vérifiables ;
+// la bannière s'adresse d'abord aux loueurs (campagne de recrutement) avec
+// trois faits : aucun frais d'inscription, paiement direct, accompagnement.
+// Les clés i18n gardent leurs anciens noms (Countries/Fees/Validation).
 const STATS = [
-  { value: "20+", cle: "Countries" },
-  { value: "0 %", cle: "Fees" },
-  { value: "24h", cle: "Validation" },
+  { value: "0",    cle: "Countries" },
+  { value: "100 %", cle: "Fees" },
+  { value: "7/7",  cle: "Validation" },
 ];
 
 const VendorCallout = () => {
@@ -43,7 +47,7 @@ const VendorCallout = () => {
             </p>
 
             <Link
-              to={isPartner ? "/vendor" : "/register"}
+              to={isPartner ? "/vendor" : "/register?role=partenaire"}
               className={styles.cta}
             >
               {t(isPartner ? "vendor.ctaPartner" : "vendor.ctaVisitor")}
