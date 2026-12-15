@@ -473,3 +473,30 @@
 
 /* Icônes vectorielles (2026-11-06) : alignement sur le texte, sans toucher à display. */
 .blockedRow svg, .bubbleSender svg, .emptyMsg svg, .headerMenuItem svg { vertical-align: -3px; flex-shrink: 0; }
+
+/* ── Assistant contextuel (2026-12-15) : liens, passage à un humain, suggestions ── */
+.botLiens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.botLien {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 4px 10px;
+  border-radius: 999px; background: #fff; border: 1px solid #d1d5db;
+  color: #1e3a6e; font-size: 0.78rem; font-weight: 700; text-decoration: none;
+}
+.botHumain {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px;
+  border-radius: 999px; background: #1e3a6e; border: 0; color: #fff;
+  font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+.suggestions {
+  display: flex; gap: 6px; padding: 8px 12px 0; overflow-x: auto;
+  scrollbar-width: none; flex-shrink: 0;
+}
+.suggestions::-webkit-scrollbar { display: none; }
+.suggestion {
+  flex-shrink: 0; min-height: 34px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid #ffb4a3; background: #fff5f2; color: #c2410c;
+  font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+@media (hover: hover) {
+  .botLien:hover { border-color: #1e3a6e; }
+  .suggestion:hover { background: #ffe8e1; }
+}

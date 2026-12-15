@@ -1,10 +1,13 @@
 import Ico from "../Icone/Ico";
 import { useState, useRef, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useChat } from "../../context/ChatContext";
 import { useToast } from "../../context/ToastContext";
-import { getAssistantResponse } from "./VirtualAssistant";
+import { repondre, repondreIntention, accueil } from "./assistant/assistant";
+import { LIBELLES, suggestionsPour } from "./assistant/connaissances";
+import { texte } from "./assistant/moteur";
+import useContexteAssistant from "./assistant/useContexteAssistant";
 import ReportButton from "../ReportButton/ReportButton";
 import { Ban, Bot, Handshake, Headphones, MessageCircle, SendHorizontal, X } from "lucide-react";
 import styles from "./Chat.module.css";
@@ -35,8 +38,15 @@ const CHAT_META = {
   partner_support: { icon: <Headphones size={16} aria-hidden="true" />, label: "Support Partenaires",  color: "#fff7ed" },
 };
 
+// « **gras** » des réponses de l'assistant : affiché en gras, plus avec les
+// astérisques (2026-12-15). Aucun HTML n'est interprété.
+function avecGras(contenu) {
+  return String(contenu || "").split(/(\*\*[^*]+\*\*)/g).map((m, i) =>
+    m.startsWith("**") && m.endsWith("**") ? <strong key={i}>{m.slice(2, -2)}</strong> : m);
+}
+
 // ── Composant message individuel ──────────────────────────────────────────
-function Bubble({ msg, isMe, isBot }) {
+function Bubble({ msg, isMe, isBot, lang, onLien, onHumain }) {
   const cls = isMe ? styles.bubbleMine : isBot ? styles.bubbleBot : styles.bubbleOther;
   return (
     <div className={`${styles.bubble} ${cls}`}>
@@ -47,8 +57,20 @@ function Bubble({ msg, isMe, isBot }) {
             : `${msg.sender.firstName} ${msg.sender.lastName}`}
         </div>
       )}
-      {isBot && <div className={styles.bubbleSender}><Bot size={16} aria-hidden="true" /> Assistant VIT AUTO</div>}
-      <span style={{ whiteSpace: "pre-wrap" }}>{msg.content}</span>
+      {isBot && <div className={styles.bubbleSender}><Bot size={16} aria-hidden="true" /> {texte(LIBELLES.titre, lang)}</div>}
+      <span style={{ whiteSpace: "pre-wrap" }}>{isBot ? avecGras(msg.content) : msg.content}</span>
+      {isBot && (msg.liens?.length > 0 || msg.proposerHumain) && (
+        <div className={styles.botLiens}>
+          {(msg.liens || []).map((l) => (
+            <Link key={l.to} to={l.to} className={styles.botLien} onClick={onLien}>{texte(l.libelle, lang)}</Link>
+          ))}
+          {msg.proposerHumain && (
+            <button type="button" className={styles.botHumain} onClick={() => onHumain?.(msg.question)}>
+              <Headphones size={14} aria-hidden="true" /> {texte(LIBELLES.humain, lang)}
+            </button>
+          )}
+        </div>
+      )}
       {isMe
         ? <div className={styles.bubbleTime}>{timeAgo(msg.createdAt)}</div>
         : <div className={styles.bubbleTimeOther}>{timeAgo(msg.createdAt)}</div>
@@ -68,8 +90,11 @@ function ChannelList({ onSelect, onOpenChannel, user }) {
     c.type === "partner_support"
   );
 
-  // Canaux "Assistance" à afficher selon le rôle
-  const visibleChannels = user?.role === "partenaire"
+  // Canaux "Assistance" à afficher selon le rôle — un visiteur n'a que
+  // l'assistant (2026-12-15) : écrire à l'équipe demande un compte.
+  const visibleChannels = !user
+    ? [CHANNELS[0]]
+    : user?.role === "partenaire"
     ? [
         CHANNELS[0], // assistant
         { id: "partner_support", icon: <Headphones size={16} aria-hidden="true" />, name: "Support Partenaires", desc: "Aide pour votre espace partenaire", color: "#fff7ed", type: "partner_support" },
@@ -128,17 +153,33 @@ function ChannelList({ onSelect, onOpenChannel, user }) {
 }
 
 // ── Vue : conversation ────────────────────────────────────────────────────
-function ConversationView({ channel }) {
+function ConversationView({ channel, onHumain, onLien }) {
   const { user }   = useAuth();
   const { messages, sendMessage, activeChat, setBlocked } = useChat();
   const { error }  = useToast();
-  const [text, setText]  = useState("");
+  // Vers un humain : la question posée à l'assistant est déjà recopiée.
+  const [text, setText]  = useState(channel?.prefill || "");
+  // Le canal peut recevoir la question APRÈS le montage (ouverture du support
+  // par openOrCreateChat, puis recopie) : on la place alors dans la saisie.
+  useEffect(() => { if (channel?.prefill) setText(channel.prefill); }, [channel?.prefill]);
   const [sending, setSending] = useState(false);
-  const [botMsgs, setBotMsgs] = useState([
-    { _id: "bot-0", content: "Bonjour ! 👋 Je suis l'assistant virtuel VIT AUTO. Comment puis-je vous aider aujourd'hui ?", isBot: true, createdAt: new Date().toISOString() },
-  ]);
-  const bottomRef = useRef(null);
   const isBot     = channel?.bot;
+  // Assistant contextuel (2026-12-15) : rôle, page, langue et état réel du
+  // compte (identité, dossier, demandes, réservations) — voir assistant/.
+  const ctx = useContexteAssistant(!!isBot);
+  const lang = ctx.lang;
+  const [botMsgs, setBotMsgs] = useState([]);
+  const bottomRef = useRef(null);
+
+  // Message d'ouverture recalculé quand le contexte arrive (réservations,
+  // demandes, dossier), tant que la conversation n'a pas commencé.
+  const ouverture = accueil(ctx);
+  const cleOuverture = `${ouverture.texte}|${ouverture.liens.map((l) => l.to).join(",")}`;
+  useEffect(() => {
+    if (!isBot) return;
+    setBotMsgs((prev) => (prev.length > 1 ? prev : [{ _id: "bot-0", content: ouverture.texte, liens: ouverture.liens, isBot: true, createdAt: new Date().toISOString() }]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBot, cleOuverture]);
 
   const displayedMsgs = isBot ? botMsgs : messages;
 
@@ -146,18 +187,32 @@ function ConversationView({ channel }) {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [displayedMsgs]);
 
+  const ajouterReponse = (question, r) => {
+    if (r.action === "humain") {
+      const ok = onHumain?.(question);
+      if (ok === false) {
+        setBotMsgs((prev) => [...prev, { _id: `b-${Date.now()}`, content: texte(LIBELLES.connexionHumain, lang), isBot: true, createdAt: new Date().toISOString(),
+          liens: [{ libelle: LIBELLES.seConnecter, to: "/login" }, { libelle: LIBELLES.creerCompte, to: "/register" }, { libelle: LIBELLES.centreAide, to: "/help" }] }]);
+      }
+      return;
+    }
+    setBotMsgs((prev) => [...prev, { _id: `b-${Date.now()}`, content: r.texte, liens: r.liens, proposerHumain: r.proposerHumain, question, isBot: true, createdAt: new Date().toISOString() }]);
+  };
+
+  const demander = (question, intentionId) => {
+    const userBubble = { _id: `u-${Date.now()}`, content: question, isMe: true, createdAt: new Date().toISOString() };
+    setBotMsgs((prev) => [...prev, userBubble]);
+    const r = intentionId ? repondreIntention(intentionId, ctx) : repondre(question, ctx);
+    setTimeout(() => ajouterReponse(question, r), 350);
+  };
+
   const handleSend = async () => {
     if (!text.trim() || sending) return;
     const userMsg = text.trim();
 
     if (isBot) {
       setText("");
-      const userBubble = { _id: `u-${Date.now()}`, content: userMsg, isMe: true, createdAt: new Date().toISOString() };
-      setBotMsgs((prev) => [...prev, userBubble]);
-      setTimeout(() => {
-        const reply = getAssistantResponse(userMsg);
-        setBotMsgs((prev) => [...prev, { _id: `b-${Date.now()}`, content: reply, isBot: true, createdAt: new Date().toISOString() }]);
-      }, 600);
+      demander(userMsg);
       return;
     }
 
@@ -175,6 +230,7 @@ function ConversationView({ channel }) {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
+  const suggestions = isBot ? suggestionsPour(ctx) : [];
 
   return (
     <>
@@ -182,7 +238,7 @@ function ConversationView({ channel }) {
         {displayedMsgs.map((msg) => {
           const isMe  = msg.isMe || (msg.sender && (msg.sender._id === user?._id || msg.sender === user?._id));
           const bot   = msg.isBot;
-          return <Bubble key={msg._id || msg.createdAt} msg={msg} isMe={isMe} isBot={bot} />;
+          return <Bubble key={msg._id || msg.createdAt} msg={msg} isMe={isMe} isBot={bot} lang={lang} onLien={onLien} onHumain={(q) => ajouterReponse(q, { action: "humain" })} />;
         })}
         {!isBot && displayedMsgs.length === 0 && (
           <div className={styles.emptyMsg}>
@@ -192,7 +248,16 @@ function ConversationView({ channel }) {
         )}
         <div ref={bottomRef} />
       </div>
-      {activeChat?.blockedByMe ? (
+      {isBot && suggestions.length > 0 && (
+        <div className={styles.suggestions} aria-label={texte(LIBELLES.suggestions, lang)}>
+          {suggestions.map((it) => (
+            <button key={it.id} type="button" className={styles.suggestion} onClick={() => demander(texte(it.question, lang), it.id)}>
+              {texte(it.question, lang)}
+            </button>
+          ))}
+        </div>
+      )}
+      {activeChat?.blockedByMe && !isBot ? (
         <div className={styles.blockedRow}>
           <span><Ban size={16} aria-hidden="true" /> Vous avez bloqué cet utilisateur : plus aucun message n'est échangé.</span>
           <button
@@ -207,7 +272,8 @@ function ConversationView({ channel }) {
       <div className={styles.inputRow}>
         <textarea
           className={styles.input}
-          placeholder="Votre message..."
+          placeholder={isBot ? texte(LIBELLES.placeholder, lang) : "Votre message..."}
+          aria-label={isBot ? texte(LIBELLES.placeholder, lang) : "Votre message"}
           value={text}
           rows={1}
           onChange={(e) => setText(e.target.value)}
@@ -267,7 +333,11 @@ export default function Chat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, activeChat]);
 
-  if (!isAuthenticated) return null;
+  // Visiteur (2026-12-15) : ouverture depuis la barre du bas → directement
+  // l'assistant, seul canal disponible sans compte.
+  useEffect(() => {
+    if (open && !isAuthenticated && view === "list") { setActiveChannel(CHANNELS[0]); setView("convo"); }
+  }, [open, isAuthenticated, view]);
 
   // Masquer le chat sur les pages ERP / admin
   const isHidden = HIDE_CHAT_ROUTES.some(
@@ -277,8 +347,31 @@ export default function Chat() {
 
   const handleFab = () => {
     if (open) { closeChat(); setView("list"); }
-    else setOpen(true);
+    else {
+      // Visiteur : seul l'assistant existe, on l'ouvre directement.
+      if (!isAuthenticated) { setActiveChannel(CHANNELS[0]); setView("convo"); }
+      setOpen(true);
+    }
   };
+
+  // « Parler à un humain » depuis l'assistant : ouvre le canal du rôle
+  // (Service Client ou Support Partenaires) avec la question recopiée.
+  // Renvoie false pour un visiteur, qui reçoit alors les liens de connexion.
+  const versHumain = (question) => {
+    if (!isAuthenticated) return false;
+    const canal = user?.role === "partenaire"
+      ? { id: "partner_support", icon: <Headphones size={16} aria-hidden="true" />, name: "Support Partenaires", color: "#fff7ed", type: "partner_support" }
+      : CHANNELS[1];
+    openOrCreateChat(canal.type).then((r) => {
+      if (r.ok) { setActiveChannel({ ...canal, prefill: question || "", _chatId: r.chat?._id }); setView("convo"); }
+      else error(r.message || "Impossible d'ouvrir cette conversation. Réessayez.");
+    });
+    return true;
+  };
+
+  // Un lien suivi depuis l'assistant ferme la fenêtre sur mobile, où elle
+  // couvre toute la page ; sur ordinateur elle reste ouverte à côté.
+  const surLien = () => { if (window.matchMedia?.("(max-width: 900px)").matches) { closeChat(); setView("list"); } };
 
   const handleOpenChannel = async (ch) => {
     if (ch.bot) {
@@ -391,7 +484,7 @@ export default function Chat() {
               user={user}
             />
           ) : (
-            <ConversationView channel={activeChannel} />
+            <ConversationView key={activeChannel?._chatId || activeChannel?.id || "convo"} channel={activeChannel} onHumain={versHumain} onLien={surLien} />
           )}
         </div>
       )}

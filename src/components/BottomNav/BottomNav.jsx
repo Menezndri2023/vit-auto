@@ -85,7 +85,9 @@ export default function BottomNav() {
 
         <button
           className={styles.item}
-          onClick={() => (isAuthenticated ? setChatOpen(true) : navigate("/login"))}
+          // Visiteur (2026-12-15) : l'assistant lui répond sans compte ; écrire
+          // à l'équipe, lui, demande toujours de se connecter.
+          onClick={() => setChatOpen(true)}
         >
           <span className={styles.icon}>
             <MessageCircle size={18} aria-hidden="true" />
