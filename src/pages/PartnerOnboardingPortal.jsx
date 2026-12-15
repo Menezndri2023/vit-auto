@@ -10,7 +10,6 @@ import { useCurrency } from "../context/CurrencyContext";
 import { ACTIVITIES, ACTIVITY_LABELS } from "../constants/partnerTaxonomy";
 import { valeursEntreprise } from "../utils/valeursEntreprise";
 import styles from "./PartnerOnboardingPortal.module.css";
-import { lireDocument } from "../utils/compresserDocument";
 
 const API_BASE = "/api/partner-onboarding";
 
@@ -54,7 +53,7 @@ const STATUS_CONFIG = {
   brouillon:     { label: "Brouillon",              color: "#64748b", bg: "#f8fafc", step: 0 },
   soumis:        { label: "Envoyé",          color: "#3b82f6", bg: "#eff6ff", step: 1 },
   en_review:     { label: "En examen",       color: "#f59e0b", bg: "#fffbeb", step: 1 },
-  info_demandee: { label: "Informations demandées",      color: "#f97316", bg: "#fff7ed", step: 1 },
+  info_demandee: { label: "Informations demandées",      color: "#f97316", bg: "#fff7ed", step: 0 },
   loi_envoyee:   { label: "Lettre d'intention à signer",  color: "#33508f", bg: "#f4f6fb", step: 4 },
   loi_signee:    { label: "Lettre d'intention signée",         color: "#0891b2", bg: "#ecfeff", step: 4 },
   accord_envoye: { label: "Accord à signer",    color: "#33508f", bg: "#f4f6fb", step: 4 },
@@ -63,12 +62,14 @@ const STATUS_CONFIG = {
   rejete:        { label: "Refusé",           color: "#dc2626", bg: "#fef2f2", step: -1 },
 };
 
+// Plus d'étape « Documents » (2026-12-15) : l'offre Fondateur est commerciale
+// et temporaire, la vérification (identité, pièces de l'entité) se fait à part
+// dans « Mon dossier ». Les id restent ceux de STATUS_CONFIG.step.
 const STEPS = [
-  { id: 0, label: "Profil",  icon: "1" },
-  { id: 1, label: "Documents",    icon: "2" },
-  { id: 2, label: "Activité",     icon: "3" },
-  { id: 3, label: "Envoi",       icon: "4" },
-  { id: 4, label: "Signature",   icon: "5" },
+  { id: 0, label: "Profil",    icon: "1" },
+  { id: 2, label: "Activité",  icon: "2" },
+  { id: 3, label: "Envoi",     icon: "3" },
+  { id: 4, label: "Signature", icon: "4" },
 ];
 
 // ── Constantes StepBusiness (module-level pour éviter les réallocations) ─────
@@ -556,16 +557,7 @@ export default function PartnerOnboardingPortal() {
               onSetType={setPartnerType}
               onSetLegalEntityType={setLegalEntityType}
               onSetActivity={setActivity}
-              onNext={() => setActiveStep(1)}
-            />
-          )}
-          {activeStep === 1 && (
-            <StepDocuments
-              onboarding={onboarding}
-              saving={saving}
-              onSaveSection={saveSection}
               onNext={() => setActiveStep(2)}
-              onBack={() => setActiveStep(0)}
             />
           )}
           {activeStep === 2 && (
@@ -574,7 +566,7 @@ export default function PartnerOnboardingPortal() {
               saving={saving}
               onSaveSection={saveSection}
               onNext={() => setActiveStep(3)}
-              onBack={() => setActiveStep(1)}
+              onBack={() => setActiveStep(0)}
             />
           )}
           {activeStep === 3 && (
@@ -618,9 +610,9 @@ export default function PartnerOnboardingPortal() {
 // ÉTAPE 0 : Type de partenaire + Informations entreprise
 // ════════════════════════════════════════════════════════════════════════════════
 const LEGAL_ENTITY_TYPES = [
-  { value: "particulier",   label: "Particulier",   icon: "🧑", desc: "Une seule pièce d'identité suffit (CNI, passeport, autre)" },
-  { value: "professionnel", label: "Professionnel",  icon: "💼", desc: "Documents professionnels (licence, attestation fiscale…)" },
-  { value: "entreprise",    label: "Entreprise",     icon: "🏢", desc: "Documents légaux d'entreprise (RCCM, immatriculation…)" },
+  { value: "particulier",   label: "Particulier",   icon: "🧑", desc: "Vous agissez en votre nom" },
+  { value: "professionnel", label: "Professionnel",  icon: "💼", desc: "Activité professionnelle déclarée" },
+  { value: "entreprise",    label: "Entreprise",     icon: "🏢", desc: "Société immatriculée" },
 ];
 
 function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegalEntityType, onSetActivity, onNext }) {
@@ -651,7 +643,7 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
         </div>
       </div>
 
-      {/* Statut du partenaire — détermine les documents exigés à l'étape suivante */}
+      {/* Statut du partenaire (les pièces exigées se gèrent dans « Mon dossier ») */}
       <div className={styles.sectionBlock}>
         <h3 className={styles.sectionTitle}>Statut du partenaire *</h3>
         <p className={styles.noteReprise}>Statut et activité sont repris de votre inscription : modifiez-les seulement s'ils ont changé.</p>
@@ -671,9 +663,8 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
         </div>
       </div>
 
-      {/* Activité — voir server/constants/partnerTaxonomy.js, détermine avec le
-          statut ci-dessus les documents exigés (StepDocuments) et le parcours
-          post-inscription (Register.jsx). */}
+      {/* Activité — voir server/constants/partnerTaxonomy.js. Les pièces exigées
+          par métier × entité relèvent de la vérification (« Mon dossier »). */}
       <div className={styles.sectionBlock}>
         <h3 className={styles.sectionTitle}>Activité *</h3>
         <div className={styles.typeGrid}>
@@ -751,205 +742,6 @@ function StepTypeInfo({ onboarding, saving, onSaveSection, onSetType, onSetLegal
 
       <div className={styles.stepActions}>
         <button className={styles.btnPrimary} onClick={handleSave} disabled={saving || !form.legalName}>
-          {saving ? "Enregistrement…" : "Enregistrer & Continuer →"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ════════════════════════════════════════════════════════════════════════════════
-// ÉTAPE 1 : Documents légaux
-// ════════════════════════════════════════════════════════════════════════════════
-const INDIVIDUAL_DOC_TYPES = [
-  { value: "cni",       label: "Carte Nationale d'Identité" },
-  { value: "passeport", label: "Passeport" },
-  { value: "autre",     label: "Autre document justificatif" },
-];
-
-function StepDocuments({ onboarding, saving, onSaveSection, onNext, onBack }) {
-  const isIndividual = (onboarding?.legalEntityType || "entreprise") === "particulier";
-  const docs = onboarding?.legalDocs || {};
-  const [files, setFiles] = useState({
-    businessRegistration: docs.businessRegistration || null,
-    businessLicense: docs.businessLicense || null,
-    exportLicense: docs.exportLicense || null,
-    taxCertificate: docs.taxCertificate || null,
-    proofOfAddress: docs.proofOfAddress || null,
-  });
-  const [individualDoc, setIndividualDoc] = useState({
-    type: onboarding?.individualDoc?.type || "cni",
-    file: onboarding?.individualDoc?.file || null,
-  });
-  const [fileError, setFileError] = useState("");
-
-  // Resynchronise l'état local quand `onboarding` change (ex. après
-  // sauvegarde amont, le parent repasse un objet à jour) — état ajusté
-  // pendant le rendu plutôt que dans un useEffect (pattern recommandé React,
-  // évite un rendu supplémentaire et l'appel de setState synchrone en effet).
-  const [prevOnboarding, setPrevOnboarding] = useState(onboarding);
-  if (onboarding !== prevOnboarding) {
-    setPrevOnboarding(onboarding);
-    const d = onboarding?.legalDocs || {};
-    setFiles({
-      businessRegistration: d.businessRegistration || null,
-      businessLicense: d.businessLicense || null,
-      exportLicense: d.exportLicense || null,
-      taxCertificate: d.taxCertificate || null,
-      proofOfAddress: d.proofOfAddress || null,
-    });
-    setIndividualDoc({
-      type: onboarding?.individualDoc?.type || "cni",
-      file: onboarding?.individualDoc?.file || null,
-    });
-  }
-
-  const MAX_SIZE = 5 * 1024 * 1024; // 5 Mo
-  const handleFile = (key) => (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    setFileError("");
-    // Photos compressées, PDF contrôlés (utils/compresserDocument.js) : avant
-    // le 2026-10-05, tout fichier de plus de 5 Mo était refusé avec « compressez
-    // le fichier » — impossible pour un partenaire qui photographie son
-    // registre de commerce avec son téléphone.
-    lireDocument(file, { maxOctets: MAX_SIZE })
-      .then(({ data }) => setFiles((f) => ({ ...f, [key]: data })))
-      .catch((err) => setFileError(`"${file.name}" : ${err.message}`));
-  };
-
-  const handleIndividualFile = (e) => {
-    const file = e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    setFileError("");
-    // Photos compressées, PDF contrôlés (utils/compresserDocument.js) : avant
-    // le 2026-10-05, tout fichier de plus de 5 Mo était refusé avec « compressez
-    // le fichier » — impossible pour un partenaire qui photographie son
-    // registre de commerce avec son téléphone.
-    lireDocument(file, { maxOctets: MAX_SIZE })
-      .then(({ data }) => setIndividualDoc((d) => ({ ...d, file: data })))
-      .catch((err) => setFileError(`"${file.name}" : ${err.message}`));
-  };
-
-  const handleSave = async () => {
-    if (isIndividual) {
-      // Un particulier n'a ni RCCM ni licence commerciale — une seule pièce
-      // justificative au choix (CNI, passeport, autre) suffit. Vérifié aussi
-      // côté serveur (submitApplication) : ce contrôle client n'est qu'un confort.
-      if (!individualDoc.file) {
-        setFileError("Importez au moins une pièce justificative pour continuer.");
-        return;
-      }
-      const ok = await onSaveSection("individual-doc", individualDoc);
-      if (ok) onNext();
-      return;
-    }
-    // Au moins un document légal (au choix ou combinés) est requis — vérifié
-    // aussi côté serveur (submitApplication).
-    const hasAny = Object.values(files).some(Boolean);
-    if (!hasAny) {
-      setFileError("Fournissez au moins un document légal (au choix ou combinés).");
-      return;
-    }
-    const ok = await onSaveSection("legal-docs", files);
-    if (ok) onNext();
-  };
-
-  // La licence d'export n'a de sens que pour l'activité exportateur — inutile
-  // à afficher à un loueur/vendeur/chauffeur (voir "chaque étape propre à son
-  // entité").
-  const DOC_FIELDS = [
-    { key: "businessRegistration", label: "Certificat d'immatriculation",             hint: "RCCM, Kbis, Business Registration…" },
-    { key: "businessLicense",      label: "Licence commerciale",                      hint: "Business License, Trade License…" },
-    ...(onboarding?.activity === "exportateur"
-      ? [{ key: "exportLicense", label: "Licence d'export (si applicable)", hint: "Export License" }]
-      : []),
-    { key: "taxCertificate",       label: "Attestation fiscale (si applicable)",      hint: "Tax Registration Certificate" },
-    { key: "proofOfAddress",       label: "Justificatif d'adresse",                   hint: "Facture, relevé bancaire avec adresse…" },
-  ];
-
-  return (
-    <div className={styles.stepCard}>
-      <div className={styles.stepHeader}>
-        <div className={styles.stepIcon}><Ico e="📁" /></div>
-        <div>
-          <h2>{isIndividual ? "Pièce justificative" : "Documents légaux"}</h2>
-          <p>
-            {isIndividual
-              ? "Une seule pièce d'identité suffit — CNI, passeport ou tout autre document justificatif."
-              : "Fournissez vos documents officiels pour la vérification (VA-FP-001 — Section 2)"}
-          </p>
-        </div>
-      </div>
-
-      {fileError && (
-        <div className={styles.alertError} style={{ margin: "0 0 1rem" }}>
-          <Ico e="⚠" /> {fileError}
-        </div>
-      )}
-
-      {isIndividual ? (
-        <div className={styles.sectionBlock}>
-          <div className={styles.formGrid}>
-            <div className={styles.field}>
-              <label>Type de document</label>
-              <select
-                value={individualDoc.type}
-                onChange={(e) => setIndividualDoc((d) => ({ ...d, type: e.target.value }))}
-              >
-                {INDIVIDUAL_DOC_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className={styles.docGrid}>
-            <div className={styles.docUpload}>
-              <div className={styles.docLabel}>Pièce justificative *</div>
-              <div className={styles.docHint}>Une seule suffit — au choix</div>
-              {individualDoc.file ? (
-                <div className={styles.docUploaded}>
-                  <span><Ico e="✅" /> Document chargé</span>
-                  <button className={styles.docRemove} onClick={() => setIndividualDoc((d) => ({ ...d, file: null }))}>×</button>
-                </div>
-              ) : (
-                <label className={styles.docDropzone}>
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleIndividualFile} />
-                  <span><Ico e="📎" /> Cliquez pour choisir un fichier</span>
-                  <small>PDF, JPG ou PNG — max 5 Mo</small>
-                </label>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className={styles.sectionBlock}>
-          <div className={styles.docGrid}>
-            {DOC_FIELDS.map(({ key, label, hint }) => (
-              <div key={key} className={styles.docUpload}>
-                <div className={styles.docLabel}>{label}</div>
-                <div className={styles.docHint}>{hint}</div>
-                {files[key] ? (
-                  <div className={styles.docUploaded}>
-                    <span><Ico e="✅" /> Document chargé</span>
-                    <button className={styles.docRemove} onClick={() => setFiles((f) => ({ ...f, [key]: null }))}>×</button>
-                  </div>
-                ) : (
-                  <label className={styles.docDropzone}>
-                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile(key)} />
-                    <span><Ico e="📎" /> Cliquez pour choisir un fichier</span>
-                    <small>PDF, JPG ou PNG — max 5 Mo</small>
-                  </label>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className={styles.stepActions}>
-        <button className={styles.btnSecondary} onClick={onBack}>← Retour</button>
-        <button className={styles.btnPrimary} onClick={handleSave} disabled={saving}>
           {saving ? "Enregistrement…" : "Enregistrer & Continuer →"}
         </button>
       </div>
@@ -1335,6 +1127,11 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
   const canSubmit = ["brouillon", "info_demandee"].includes(status);
   const isSubmitted = !canSubmit && status !== "rejete";
   const [legalChecked, setLegalChecked] = useState(!!onboarding?.legalAcceptance?.accepted);
+  // L'offre est réservée aux partenaires dont l'identité est vérifiée
+  // (submitApplication, IDENTITE_REQUISE) — vérification faite hors du portail.
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const identiteVerifiee = user?.kycStatus === "VERIFIE";
 
   const handleLegalCheck = (e) => {
     const checked = e.target.checked;
@@ -1362,7 +1159,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
         <CheckRow label="Métier" value={METIERS_SPECIALISES.includes(onboarding?.partnerType)
           ? PARTNER_TYPES.find((p) => p.value === onboarding.partnerType)?.label
           : ACTIVITY_LABELS[onboarding?.activity]} onEdit={() => onEditStep(0)} />
-        <CheckRow label="Documents légaux" value={onboarding?.legalDocs?.businessRegistration || onboarding?.legalDocs?.businessLicense} onEdit={() => onEditStep(1)} okText="Chargés" />
+        <CheckRow label="Identité vérifiée" value={identiteVerifiee ? "Vérifiée" : null} onEdit={() => navigate("/kyc")} okText="Vérifiée" />
         <CheckRow label="Marques représentées" value={bv.brands?.length > 0 ? bv.brands.join(", ") : null} onEdit={() => onEditStep(2)} />
         <CheckRow label="Marchés d'export" value={bv.exportMarkets?.length > 0 ? bv.exportMarkets.join(", ") : null} onEdit={() => onEditStep(2)} />
       </div>
@@ -1400,6 +1197,15 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
         </div>
       )}
 
+      {canSubmit && !identiteVerifiee && (
+        <div className={styles.alertWarn}>
+          <strong>Identité à vérifier.</strong>{" "}
+          L'offre Fondateur est réservée aux partenaires vérifiés.{" "}
+          <Link to="/kyc">Vérifier mon identité</Link>
+          {" "}· pièces de votre activité : <Link to="/vendor/dossier">Mon dossier</Link>
+        </div>
+      )}
+
       {canSubmit && (
         <label style={{
           display: "flex", alignItems: "flex-start", gap: 10, margin: "18px 0",
@@ -1409,11 +1215,9 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
           <input type="checkbox" checked={legalChecked} onChange={handleLegalCheck} style={{ marginTop: 3 }} />
           <span>
             J'ai lu et j'accepte la{" "}
-            <Link to="/founding-partner-legal?tab=loi" target="_blank" rel="noopener noreferrer" style={{ color: "#ff4d2d", fontWeight: 700 }}>Lettre d'Intention (LOI)</Link>,{" "}
-            l'{" "}
+            <Link to="/founding-partner-legal?tab=loi" target="_blank" rel="noopener noreferrer" style={{ color: "#ff4d2d", fontWeight: 700 }}>Lettre d'Intention (LOI)</Link>{" "}
+            et l'{" "}
             <Link to="/founding-partner-legal?tab=agreement" target="_blank" rel="noopener noreferrer" style={{ color: "#ff4d2d", fontWeight: 700 }}>Accord de Partenariat Fondateur</Link>{" "}
-            et la{" "}
-            <Link to="/founding-partner-legal?tab=policy" target="_blank" rel="noopener noreferrer" style={{ color: "#ff4d2d", fontWeight: 700 }}>Politique de Vérification Partenaire</Link>{" "}
             de VIT AUTO.
           </span>
         </label>
@@ -1425,7 +1229,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
           <button
             className={styles.btnSuccess}
             onClick={onSubmit}
-            disabled={saving || !ci.legalName || !legalChecked}
+            disabled={saving || !ci.legalName || !legalChecked || !identiteVerifiee}
           >
             {saving ? "Soumission…" : "Soumettre ma candidature"}
           </button>
@@ -1740,7 +1544,7 @@ const WHY_JOIN = [
 
 const HOW_IT_WORKS = [
   { n: "1", title: "Inscription",           text: "Créez votre compte partenaire en quelques minutes." },
-  { n: "2", title: "Vérification",          text: "Envoyez vos documents ; notre équipe les examine." },
+  { n: "2", title: "Identité vérifiée",     text: "Votre vérification partenaire, obligatoire pour tous, se fait à part dans « Mon dossier »." },
   { n: "3", title: "Votre flotte en ligne", text: "Importez votre catalogue (CSV) ou publiez vos annonces une par une." },
   { n: "4", title: "Signature",             text: "Signez en ligne la lettre d'intention et l'accord : vous êtes en ligne." },
 ];
@@ -1885,7 +1689,6 @@ function PublicHero() {
         <div className={styles.legalLinks}>
           <Link to="/founding-partner-legal?tab=loi" className={styles.legalLinkCard}><Ico e="📄" /> Lettre d'intention</Link>
           <Link to="/founding-partner-legal?tab=agreement" className={styles.legalLinkCard}><Ico e="🤝" /> Accord Partenaire Fondateur</Link>
-          <Link to="/founding-partner-legal?tab=policy" className={styles.legalLinkCard}><Ico e="🛡" /> Politique de vérification des partenaires</Link>
         </div>
       </section>
 

@@ -7,42 +7,47 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 const legalAcceptance = { accepted: true, acceptedAt: new Date(), ip: "127.0.0.1" };
 
 describe("partnerOnboardingController.submitApplication", () => {
-  it("refuse un particulier sans pièce justificative", async () => {
-    const partner = await createUser({ role: "partenaire" });
+  // Offre Fondateur ≠ vérification (2026-12-15) : plus aucune pièce exigée à
+  // la candidature, mais une identité vérifiée (KYC) — les documents relèvent
+  // de « Mon dossier ».
+  it("refuse un partenaire dont l'identité n'est pas vérifiée (IDENTITE_REQUISE)", async () => {
+    const partner = await createUser({ role: "partenaire", kycStatus: "EN_ATTENTE" });
     const business = await makeTestPartnerBusiness(partner._id);
     await PartnerOnboarding.create({ userId: partner._id, businessId: business._id, status: "brouillon", legalEntityType: "particulier", legalAcceptance });
     const { req, res } = mockReqRes({ user: partner });
     await submitApplication(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.body.code).toBe("IDENTITE_REQUISE");
+    expect((await PartnerOnboarding.findOne({ userId: partner._id })).status).toBe("brouillon");
   });
 
-  it("refuse une entreprise sans nom légal ni aucun document légal", async () => {
-    const partner = await createUser({ role: "partenaire" });
+  it("refuse une entreprise sans nom légal", async () => {
+    const partner = await createUser({ role: "partenaire", kycStatus: "VERIFIE" });
     const business = await makeTestPartnerBusiness(partner._id);
     await PartnerOnboarding.create({ userId: partner._id, businessId: business._id, status: "brouillon", legalEntityType: "entreprise", legalAcceptance });
     const { req, res } = mockReqRes({ user: partner });
     await submitApplication(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.body.message).toMatch(/nom légal/);
   });
 
-  it("refuse tant que la LOI/l'Accord/la Politique de vérification n'ont pas été acceptés", async () => {
-    const partner = await createUser({ role: "partenaire" });
+  it("refuse tant que la LOI et l'Accord n'ont pas été acceptés", async () => {
+    const partner = await createUser({ role: "partenaire", kycStatus: "VERIFIE" });
     const business = await makeTestPartnerBusiness(partner._id);
     await PartnerOnboarding.create({
       userId: partner._id, businessId: business._id, status: "brouillon", legalEntityType: "particulier",
-      individualDoc: { type: "cni", file: "data:..." },
     });
     const { req, res } = mockReqRes({ user: partner });
     await submitApplication(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  it("accepte un particulier avec pièce justificative et acceptation légale", async () => {
-    const partner = await createUser({ role: "partenaire" });
+  it("accepte un particulier à l'identité vérifiée, sans aucune pièce, avec acceptation légale", async () => {
+    const partner = await createUser({ role: "partenaire", kycStatus: "VERIFIE" });
     const business = await makeTestPartnerBusiness(partner._id);
     await PartnerOnboarding.create({
       userId: partner._id, businessId: business._id, status: "brouillon", legalEntityType: "particulier",
-      individualDoc: { type: "cni", file: "data:..." }, legalAcceptance,
+      legalAcceptance,
     });
     const { req, res } = mockReqRes({ user: partner });
     await submitApplication(req, res);
@@ -72,7 +77,7 @@ describe("partnerOnboardingController.submitApplication", () => {
       await PartnerOnboarding.create({ userId: u._id, businessId: b._id, status: "soumis", country: "CI", legalEntityType: "particulier" });
     }
 
-    const partner = await createUser({ role: "partenaire", country: "CI" });
+    const partner = await createUser({ role: "partenaire", country: "CI", kycStatus: "VERIFIE" });
     const business = await makeTestPartnerBusiness(partner._id);
     await PartnerOnboarding.create({
       userId: partner._id, businessId: business._id, status: "brouillon", country: "CI", legalEntityType: "particulier",

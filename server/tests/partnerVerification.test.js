@@ -61,7 +61,7 @@ describe("partnerVerificationController.adminToggleCriterion", () => {
 
 describe("partnerVerificationController.adminUpdateStatus — boucle jusqu'au blocage réel de publication", () => {
   it("suspendre un partenaire via ce endpoint bloque ensuite vehicleController.createVehicle (PARTNER_SUSPENDED)", async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true }); // isFounder pour isoler du gate KYC/CERTIFICATION
+    const partner = await createUser({ role: "partenaire", sellerType: "particulier", kycStatus: "VERIFIE" }); // identité vérifiée pour isoler du gate KYC/CERTIFICATION
     await PartnerVerification.create({ userId: partner._id, companyName: "Test SARL", status: "en_cours" });
     const admin = await createUser({ role: "admin" });
 
@@ -71,7 +71,7 @@ describe("partnerVerificationController.adminUpdateStatus — boucle jusqu'au bl
     expect(res.body.verification.status).toBe("suspendu");
 
     // Le partenaire suspendu tente de publier un véhicule — doit être bloqué,
-    // alors même qu'il est Founding Partner (donc exempté du gate KYC/certification).
+    // alors même que son identité est vérifiée (gate KYC franchi).
     const { req: vReq, res: vRes } = mockReqRes({ user: partner, body: { title: "Toyota Corolla 2020", type: "vente" } });
     await createVehicle(vReq, vRes);
     expect(vRes.status).toHaveBeenCalledWith(403);

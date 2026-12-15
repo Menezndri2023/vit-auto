@@ -35,7 +35,7 @@ const ficheComplete = (over = {}) => ({
 });
 
 async function exportateur() {
-  const user = await createUser({ role: "partenaire", isFounder: true });
+  const user = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
   await createImporterProfile(user._id, { status: "verified" });
   return user;
 }

@@ -75,7 +75,7 @@ describe("Leasing — publication de l'offre", () => {
     await CountryConfig.insertMany(PAYS);
   });
   const publier = async (body) => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const { req, res } = mockReqRes({ user: p, body });
     await createVehicle(req, res);
     return res;

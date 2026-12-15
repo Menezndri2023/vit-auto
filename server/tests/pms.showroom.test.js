@@ -32,7 +32,7 @@ describe("pmsController — showroom", () => {
   it("publishShowroom fonctionne même si le showroom n'existe pas encore (upsert)", async () => {
     // isFounder:true contourne la garde de vérification (voir tests dédiés
     // ci-dessous) — ce test isole le comportement d'upsert, pas la garde.
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: partner, body: {} });
     await publishShowroom(req, res);
 
@@ -95,8 +95,8 @@ describe("pmsController — showroom", () => {
   // jamais : un showroom créé puis publié par les deux routes n'avait pas
   // d'adresse publique (audit des parcours, 2026-09-15).
   it("donne un slug public au showroom dès l'upsert, unique entre partenaires, stable une fois publié", async () => {
-    const a = await createUser({ role: "partenaire", isFounder: true });
-    const b = await createUser({ role: "partenaire", isFounder: true });
+    const a = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
+    const b = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
 
     const ca = mockReqRes({ user: a, body: { companyName: "Médina Cars", city: "Casablanca" } });
     await upsertShowroom(ca.req, ca.res);
@@ -128,7 +128,7 @@ describe("pmsController — showroom", () => {
   });
 
   it("publishShowroom sans upsert préalable crée le showroom avec un slug de repli", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const r = mockReqRes({ user: p });
     await publishShowroom(r.req, r.res);
     expect(r.res.body.isPublished).toBe(true);

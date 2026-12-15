@@ -151,6 +151,9 @@ async function inscriptions(browser) {
       const statutAttendu = entite === "particulier" ? "particulier" : "entreprise";
       if (dossier?.legalEntityType !== statutAttendu) journal.push(`[${nom}] dossier Founding au statut « ${dossier?.legalEntityType} », attendu ${statutAttendu}`);
       ok(`${activite} : choix proposé, « Rejoindre l'Offre Partenaire » → dossier ouvert (${dossier?.legalEntityType})`);
+      // Offre ≠ vérification (2026-12-15) : le portail ne réclame plus de pièces.
+      await page.goto(`${BASE}/partner-onboarding`, { waitUntil: "networkidle", timeout: 60000 });
+      if (await page.locator("nav button", { hasText: "Documents" }).count()) journal.push(`[${nom}] le portail Offre Partenaire réclame encore une étape « Documents »`);
     } catch (err) {
       journal.push(`[${nom}] ${err.message}`);
     }

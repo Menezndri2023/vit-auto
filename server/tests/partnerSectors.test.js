@@ -22,7 +22,7 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 const APRES_IMMUNITE = new Date(FIN_IMMUNITE_QUOTAS.getTime() + 24 * 3600 * 1000);
 
 const partenaire = (overrides = {}) =>
-  createUser({ role: "partenaire", isFounder: true, sellerType: "particulier", ...overrides });
+  createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, sellerType: "particulier", ...overrides });
 
 const abonner = (user, plan) => Subscription.create({
   vendor: user._id, plan,

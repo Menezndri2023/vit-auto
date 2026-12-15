@@ -35,7 +35,7 @@ async function exportateur() {
   // `isFounder: true` n'ouvre rien, `fondateurActif` lisant un dossier
   // PartnerOnboarding. Le palier gratuit garde UN prix et UN Incoterm, ce qui
   // suffit pour vendre.
-  const user = await createUser({ role: "partenaire", isFounder: true });
+  const user = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
   await createImporterProfile(user._id, { status: "verified" });
   await donnerPalier(user, "individuel_plus");
   return user;

@@ -28,7 +28,7 @@ beforeEach(async () => {
   ]);
 });
 
-const partenaire = (country = "MA") => createUser({ role: "partenaire", isFounder: true, partnerActivity: "pieces", country });
+const partenaire = (country = "MA") => createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, partnerActivity: "pieces", country });
 const piece = (extra = {}) => ({
   category: "FREINAGE", title: "Plaquettes avant", condition: "neuf", compatibility: [{ marque: "Dacia" }],
   stock: 5, ville: "Casablanca", images: [IMG], ...extra,

@@ -39,8 +39,12 @@ describe("Droit de publier — règles historiques", () => {
     expect(refusDePublication(null)).toBeNull();
   });
 
-  it("dispense le Founding Partner, vérifié à la signature", () => {
-    expect(refusDePublication(partenaire({ isFounder: true }))).toBeNull();
+  // 2026-12-15 : l'offre Fondateur (commerciale, temporaire) ne dispense plus
+  // de la vérification, obligatoire pour tous les partenaires.
+  it("ne dispense plus le Founding Partner : la vérification reste exigée", () => {
+    expect(refusDePublication(partenaire({ isFounder: true, sellerType: "particulier" })).code).toBe("KYC_REQUIRED");
+    expect(refusDePublication(partenaire({ isFounder: true, sellerType: "entreprise" })).code).toBe("CERTIFICATION_REQUIRED");
+    expect(refusDePublication(partenaire({ isFounder: true, sellerType: "particulier", kycStatus: "VERIFIE" }))).toBeNull();
   });
 
   it("exige le KYC d'un particulier, et rien de plus", () => {

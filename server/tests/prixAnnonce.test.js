@@ -104,7 +104,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
   });
 
   it("publication au Maroc : 300 DH tapés = 300 DH enregistrés, aucun USD", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const { req, res } = mockReqRes({ user: p, body: annonceMinimale({ pricePerDay: 30.25, pricePerDayEntered: 300, cautionEntered: 5000, caution: 504.2, priceEntryCurrency: "MAD" }) });
     await createVehicle(req, res);
     const v = await Vehicle.findById(res.body.vehicle._id).lean();
@@ -112,7 +112,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
   });
 
   it("publication en France : montants en euros", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "FR" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "FR" });
     const { req, res } = mockReqRes({ user: p, body: annonceMinimale({ ville: "Nice", pricePerDayEntered: 45, pricePerDay: 50, priceEntryCurrency: "EUR" }) });
     await createVehicle(req, res);
     const v = await Vehicle.findById(res.body.vehicle._id).lean();
@@ -121,7 +121,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
 
   it("sans taux pour la devise du pays, la publication passe quand même (ancien format USD)", async () => {
     await ExchangeRate.deleteMany({ code: "XOF" });
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "CI" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "CI" });
     const { req, res } = mockReqRes({ user: p, body: annonceMinimale({ ville: "Abidjan", pricePerDay: 40 }) });
     await createVehicle(req, res);
     expect(res.status).not.toHaveBeenCalledWith(503);
@@ -131,7 +131,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
   });
 
   it("modifier une ancienne annonce en USD la convertit entièrement dans la devise du pays", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", pricePerDay: 30, caution: 500, pricePerDayEntered: 300, priceEntryCurrency: "MAD" });
     const { req, res } = mockReqRes({ user: p, params: { id: String(v._id) }, body: { title: "Dacia Logan diesel" } });
     await updateVehicle(req, res);
@@ -145,7 +145,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
   });
 
   it("tarifs saisonniers et remise fixe dans la devise de l'annonce", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", prixDevise: "MAD", currency: "MAD", priceEntryCurrency: "MAD", pricePerDay: 300 });
     const s = mockReqRes({ user: p, params: { id: String(v._id) }, body: { rules: [{ startMonth: 7, startDay: 1, endMonth: 8, endDay: 31, pricePerDay: 45.5, pricePerDayEntered: 450, priceEntryCurrency: "MAD" }] } });
     await updateSeasonalRates(s.req, s.res);
@@ -159,7 +159,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
   // Formulaires sans pivot USD (2026-12-06) : tout part tel que tapé, avec
   // `prixDevise` — leasing et crédit compris, jamais relus en USD.
   it("formulaire de vente : prix, apport et mensualité tapés en DH enregistrés tels quels", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const { req, res } = mockReqRes({ user: p, body: annonceMinimale({
       type: "vente", priceForSale: 150000, priceForSaleEntered: 150000, priceEntryCurrency: "MAD", prixDevise: "MAD",
       leasing: { disponible: true, apportInitial: 30000, mensualite: 3500, duree: 36, tauxInteret: 8 },
@@ -173,7 +173,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
   });
 
   it("formulaire de modification et saisons : montants tapés + prixDevise, sans conversion", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", prixDevise: "MAD", currency: "MAD", priceEntryCurrency: "MAD", pricePerDay: 300, caution: 5000 });
     const m = mockReqRes({ user: p, params: { id: String(v._id) }, body: {
       pricePerDay: 320, pricePerDayEntered: 320, caution: 4000, cautionEntered: 4000, pricePerWeek: 1900, pricePerWeekEntered: 1900,
@@ -188,7 +188,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
   });
 
   it("filtre de prix du catalogue : bornes en USD comparées dans la devise de chaque annonce", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const base = { owner: p._id, status: "approved", available: true, type: "location" };
     await createVehicleDoc({ ...base, title: "DH 300", country: "MA", prixDevise: "MAD", pricePerDay: 300 }); // 30 USD
     await createVehicleDoc({ ...base, title: "EUR 90", country: "FR", prixDevise: "EUR", pricePerDay: 90 }); // 100 USD
@@ -200,7 +200,7 @@ describe("Annonces dans la devise de leur pays — parcours", () => {
   });
 
   it("réservation : montant et caution en DH, sans conversion (lot 3b-2)", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const client = await createUser({ role: "client", emailVerified: true });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", prixDevise: "MAD", currency: "MAD", pricePerDay: 300, caution: 5000 });
     const { req, res } = mockReqRes({

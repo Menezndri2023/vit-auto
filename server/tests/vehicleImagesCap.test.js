@@ -17,7 +17,7 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 
 const URLS = (n) => Array.from({ length: n }, (_, i) => `https://images.test/photo-${i + 1}.jpg`);
 
-const partenaire = () => createUser({ role: "partenaire", isFounder: true, sellerType: "particulier" });
+const partenaire = () => createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, sellerType: "particulier" });
 
 describe("Photos d'une annonce — plafond explicite", () => {
   it("conserve les 20 photos à la création — aucune n'est perdue", async () => {

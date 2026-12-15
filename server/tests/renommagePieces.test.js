@@ -34,7 +34,7 @@ describe("renommage des montants des pièces", () => {
   });
 
   it("une page restée ouverte qui envoie encore les anciens noms est comprise", async () => {
-    const owner = await createUser({ role: "partenaire", isFounder: true, partnerActivity: "pieces", country: "MA" });
+    const owner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, partnerActivity: "pieces", country: "MA" });
     const { req, res } = mockReqRes({ user: owner, body: {
       category: "FREINAGE", title: "Plaquettes", condition: "neuf", compatibility: [{ marque: "Dacia" }], stock: 5, ville: "Casablanca", images: [IMG],
       prixDevise: "MAD", price: 380, saleMode: "import",

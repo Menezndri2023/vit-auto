@@ -25,7 +25,7 @@ describe("activityController.createActivity — contrôle d'accès à la publica
   });
 
   it("autorise un Founding Partner sans KYC ni certification", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: minimalActivity() });
     await createActivity(req, res);
 
@@ -54,21 +54,21 @@ describe("activityController.createActivity — contrôle d'accès à la publica
   });
 
   it("rejette un type d'activité hors énumération", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: minimalActivity({ activityType: "LICORNE" }) });
     await createActivity(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
   it("rejette une annonce sans photo", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: minimalActivity({ images: [] }) });
     await createActivity(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
   it("les champs serveur (owner, status) ne sont jamais pris depuis req.body", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true, country: "CI" });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "CI" });
     const intruderId = (await createUser())._id.toString();
     const { req, res } = mockReqRes({
       user: founder,
@@ -82,7 +82,7 @@ describe("activityController.createActivity — contrôle d'accès à la publica
   });
 
   it("essaiDisponible désactivé par défaut si non fourni", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: minimalActivity() });
     await createActivity(req, res);
     expect(res.body.activity.essaiDisponible).toBe(false);

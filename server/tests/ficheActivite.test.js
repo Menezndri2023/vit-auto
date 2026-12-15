@@ -111,7 +111,7 @@ describe("utils/ficheActivite", () => {
 
 describe("Publication et fiche publique d'une activité", () => {
   it("formulaire actuel : la fiche complète est enregistrée", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: ficheComplete() });
     await createActivity(req, res);
     expect(res.status).toHaveBeenCalledWith(201);
@@ -124,7 +124,7 @@ describe("Publication et fiche publique d'une activité", () => {
   });
 
   it("formulaire actuel incomplet : refus 400 FICHE_ACTIVITE_INCOMPLETE avec la liste", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: ficheComplete({ pointRendezVous: "", inclus: undefined }) });
     await createActivity(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
@@ -133,7 +133,7 @@ describe("Publication et fiche publique d'une activité", () => {
   });
 
   it("ancien format (application installée) : publie toujours", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const body = { activityType: "QUAD", title: "Quad", price: 50, images: ["https://cdn.example.test/q.jpg"] };
     const { req, res } = mockReqRes({ user: founder, body });
     await createActivity(req, res);
@@ -142,7 +142,7 @@ describe("Publication et fiche publique d'une activité", () => {
   });
 
   it("modification d'une ancienne annonce sans la fiche : acceptée ; horaires invalides : refusés", async () => {
-    const owner = await createUser({ role: "partenaire", isFounder: true });
+    const owner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const activity = await createActivityDoc({ owner: owner._id });
     let { req, res } = mockReqRes({ user: owner, params: { id: activity._id.toString() }, body: { description: "Nouvelle description" } });
     await updateActivity(req, res);

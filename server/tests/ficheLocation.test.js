@@ -74,7 +74,7 @@ describe("Fiche location — publication et modification", () => {
   });
 
   it("fiche complète : tout est enregistré, montants en DH tels que tapés", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const res = await publier(p, ficheComplete());
     expect(res.status).not.toHaveBeenCalledWith(400);
     const v = await Vehicle.findById(res.body.vehicle._id).lean();
@@ -86,7 +86,7 @@ describe("Fiche location — publication et modification", () => {
   });
 
   it("formulaire actuel incomplet : 400 FICHE_LOCATION_INCOMPLETE, rien d'enregistré", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const res = await publier(p, ficheComplete({ fuelPolicy: undefined }));
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.body.code).toBe("FICHE_LOCATION_INCOMPLETE");
@@ -94,7 +94,7 @@ describe("Fiche location — publication et modification", () => {
   });
 
   it("ancien format sans ces champs : publication toujours possible (application installée)", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const { ficheLocation, kmIllimite, kmParJour, fuelPolicy, insuranceIncluded, permisAnneesMin, livraisonActive, ...ancien } = ficheComplete();
     void ficheLocation; void kmIllimite; void kmParJour; void fuelPolicy; void insuranceIncluded; void permisAnneesMin; void livraisonActive;
     const res = await publier(p, ancien);
@@ -104,7 +104,7 @@ describe("Fiche location — publication et modification", () => {
   });
 
   it("modifier seulement la description d'une ancienne annonce : jamais refusé", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", prixDevise: "MAD", priceEntryCurrency: "MAD", pricePerDay: 300 });
     const { req, res } = mockReqRes({ user: p, params: { id: String(v._id) }, body: { description: "Nouvelle description, véhicule révisé." } });
     await updateVehicle(req, res);
@@ -112,7 +112,7 @@ describe("Fiche location — publication et modification", () => {
   });
 
   it("fiche publique : la règle d'annulation applicable est donnée avant la réservation", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", status: "approved" });
     const { req, res } = mockReqRes({ params: { id: String(v._id) } });
     await getVehicleById(req, res);

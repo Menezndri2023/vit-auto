@@ -10,7 +10,8 @@
 // La règle :
 //  • un particulier publie dès que son identité est vérifiée (KYC) ;
 //  • un professionnel/une entreprise doit être certifié ;
-//  • un Founding Partner est dispensé (vérifié à la signature) ;
+//  • l'offre Founding Partner ne dispense de rien (2026-12-15) : elle est
+//    commerciale et temporaire, la vérification reste obligatoire pour tous ;
 //  • une autorisation provisoire, à durée limitée, peut ouvrir la publication
 //    à un professionnel non encore certifié — sans lui donner de badge.
 
@@ -39,7 +40,7 @@ const avantDe = (action) => (/^[aeiouyâàéèêëîïôöûü]/i.test(action) ?
 // « … avant de <action>. » — c'est la seule chose qui variait entre les cinq
 // copies.
 export function refusDePublication(user, action = "publier une annonce", now = new Date()) {
-  if (!user || user.role !== "partenaire" || user.isFounder) return null;
+  if (!user || user.role !== "partenaire") return null;
   // Partenaire validé : les pièces exigées pour SON métier et SON entité sont
   // réunies (services/validationPartenaire.js) — rien d'autre à demander.
   if (user.validationPartenaire?.statut === "valide") return null;

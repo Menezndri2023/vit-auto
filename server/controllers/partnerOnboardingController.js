@@ -542,7 +542,7 @@ export const acceptLegalDocuments = async (req, res) => {
       ip: req.ip || null,
     };
     await doc.save();
-    await addAudit(doc._id, "DOCUMENTS_LEGAUX_ACCEPTES", req.user.id, "LOI + Founding Partner Agreement + Verification Policy acceptés électroniquement");
+    await addAudit(doc._id, "DOCUMENTS_LEGAUX_ACCEPTES", req.user.id, "LOI + Founding Partner Agreement acceptés électroniquement");
 
     res.json({ success: true, onboarding: doc.toObject({ virtuals: true }) });
   } catch (err) {
@@ -561,31 +561,22 @@ export const submitApplication = async (req, res) => {
     if (!["brouillon", "info_demandee"].includes(doc.status)) {
       return res.status(400).json({ message: "Ce dossier a déjà été soumis." });
     }
-    // Exigence documentaire différente selon le statut légal (voir
-    // updateLegalEntityType) : un particulier n'a ni raison sociale, ni RCCM —
-    // on ne doit jamais lui demander l'un ou l'autre. Une seule pièce
-    // justificative au choix (CNI, passeport, autre) suffit à rendre son
-    // dossier soumissible ; pour un professionnel/une entreprise, les
-    // documents légaux classiques restent exigés (au moins un des cinq
-    // possibles, au choix ou combinés — jusqu'ici seuls deux des cinq
-    // comptaient, ce qui pénalisait un partenaire n'ayant fourni que sa
-    // licence d'export ou son attestation fiscale par exemple).
-    if (doc.legalEntityType === "particulier") {
-      if (!doc.individualDoc?.file) {
-        return res.status(400).json({ message: "Fournissez au moins une pièce justificative (pièce d'identité, passeport ou autre document) avant de soumettre." });
-      }
-    } else {
-      if (!doc.companyInfo?.legalName) {
-        return res.status(400).json({ message: "Le nom légal de l'entreprise est requis avant de soumettre." });
-      }
-      const hasAnyLegalDoc = ["businessRegistration", "businessLicense", "exportLicense", "taxCertificate", "proofOfAddress"]
-        .some((k) => !!doc.legalDocs?.[k]);
-      if (!hasAnyLegalDoc) {
-        return res.status(400).json({ message: "Fournissez au moins un document légal (certificat d'immatriculation, licence commerciale, licence d'export, attestation fiscale ou justificatif d'adresse) avant de soumettre." });
-      }
+    // Offre Fondateur ≠ vérification (2026-12-15) : la candidature ne réclame
+    // plus aucune pièce. Les documents relèvent de la vérification partenaire
+    // (« Mon dossier », obligatoire pour tous) ; l'offre, commerciale et
+    // temporaire, est réservée à un partenaire dont l'identité est vérifiée.
+    const candidat = await User.findById(req.user.id).select("kycStatus").lean();
+    if (candidat?.kycStatus !== "VERIFIE") {
+      return res.status(400).json({
+        code: "IDENTITE_REQUISE",
+        message: "Faites vérifier votre identité (pièce d'identité + selfie) avant d'envoyer votre candidature : l'offre Fondateur est réservée aux partenaires vérifiés.",
+      });
+    }
+    if (doc.legalEntityType !== "particulier" && !doc.companyInfo?.legalName) {
+      return res.status(400).json({ message: "Le nom légal de l'entreprise est requis avant de soumettre." });
     }
     if (!doc.legalAcceptance?.accepted) {
-      return res.status(400).json({ message: "Vous devez accepter la Letter of Intent, le Founding Partner Agreement et la Verification Policy avant de soumettre." });
+      return res.status(400).json({ message: "Vous devez accepter la lettre d'intention et l'accord Partenaire Fondateur avant de soumettre." });
     }
 
     // Dossier créé avant l'ajout du champ `country` (ou via un auto-create de

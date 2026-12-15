@@ -107,7 +107,7 @@ describe("Fiche vente — publication, modification, fiche publique, demande d'e
   });
 
   it("fiche complète : tout est enregistré", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const res = await publier(p, ficheComplete());
     expect(res.status).not.toHaveBeenCalledWith(400);
     const v = await Vehicle.findById(res.body.vehicle._id).lean();
@@ -121,7 +121,7 @@ describe("Fiche vente — publication, modification, fiche publique, demande d'e
   });
 
   it("formulaire actuel incomplet : 400 FICHE_VENTE_INCOMPLETE, rien d'enregistré", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const res = await publier(p, ficheComplete({ statutAdministratif: undefined }));
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.body.code).toBe("FICHE_VENTE_INCOMPLETE");
@@ -129,13 +129,13 @@ describe("Fiche vente — publication, modification, fiche publique, demande d'e
   });
 
   it("ancien format sans ces champs : publication toujours possible", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const res = await publier(p, { ...ficheComplete({ ficheVente: undefined, statutAdministratif: undefined, essaiCreneaux: undefined, kilometrage: undefined }) });
     expect(res.status).not.toHaveBeenCalledWith(400);
   });
 
   it("modifier seulement la description d'une ancienne annonce : jamais refusé", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", type: "vente", priceForSale: 90000, pricePerDay: undefined });
     const { req, res } = mockReqRes({ user: p, params: { id: String(v._id) }, body: { description: "Nouvelle description, véhicule révisé." } });
     await updateVehicle(req, res);
@@ -143,7 +143,7 @@ describe("Fiche vente — publication, modification, fiche publique, demande d'e
   });
 
   it("fiche publique : « Bon à savoir » et créneaux d'essai donnés à l'acheteur", async () => {
-    const p = await createUser({ role: "partenaire", isFounder: true, country: "MA" });
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
     const v = await createVehicleDoc({ owner: p._id, country: "MA", type: "vente", status: "approved", priceForSale: 90000, pricePerDay: undefined, ...ficheComplete({ visiteTechniqueDate: null }) });
     const { req, res } = mockReqRes({ params: { id: String(v._id) } });
     await getVehicleById(req, res);

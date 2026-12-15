@@ -47,28 +47,28 @@ describe("createImportBatch — portes d'accès", () => {
   });
 
   it("rejette une méthode d'import invalide", async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: partner, body: { source: "ftp" } });
     await createImportBatch(req, res);
     expect(res.statusCode).toBe(400);
   });
 
   it("rejette l'absence de fichier pour source csv/excel", async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: partner, body: { source: "csv" } });
     await createImportBatch(req, res);
     expect(res.statusCode).toBe(400);
   });
 
   it("rejette l'absence de lien pour source google_sheet", async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: partner, body: { source: "google_sheet" } });
     await createImportBatch(req, res);
     expect(res.statusCode).toBe(400);
   });
 
   it("rejette un fichier vide (aucune ligne)", async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({
       user: partner, body: { source: "csv", fileBase64: csvBase64(["titre"]), fileName: "f.csv" },
     });
@@ -77,7 +77,7 @@ describe("createImportBatch — portes d'accès", () => {
   });
 
   it(`rejette un fichier dépassant MAX_IMPORT_ROWS (${MAX_IMPORT_ROWS})`, async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const rows = ["titre", ...Array.from({ length: MAX_IMPORT_ROWS + 1 }, (_, i) => `Ligne ${i}`)];
     const { req, res } = mockReqRes({
       user: partner, body: { source: "csv", fileBase64: csvBase64(rows), fileName: "f.csv" },
@@ -88,7 +88,7 @@ describe("createImportBatch — portes d'accès", () => {
   });
 
   it("crée un batch pour un fichier valide sous la limite", async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     // La colonne "type" (TypeAnnonce) doit être présente et reconnue, sinon le
     // batch est désormais rejeté à l'upload (voir isTypeColumnRecognized) plutôt
     // que créé pour échouer ligne par ligne au traitement.
@@ -131,7 +131,7 @@ describe("createImportBatch — portes d'accès", () => {
   });
 
   it("bloque un partenaire suspendu (PARTNER_SUSPENDED), même Founding Partner", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     await PartnerVerification.create({ userId: founder._id, companyName: "Alpha Motors", status: "suspendu" });
     const { req, res } = mockReqRes({
       user: founder, body: { source: "csv", fileBase64: csvBase64(validFleetRows()), fileName: "f.csv" },
@@ -142,7 +142,7 @@ describe("createImportBatch — portes d'accès", () => {
   });
 
   it("résout le pays depuis l'entreprise choisie (businessId) et l'enregistre sur le batch", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true, country: "CI" });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "CI" });
     const business = await PartnerBusiness.create({
       owner: founder._id, companyName: "Alpha Motors", country: "SN", ville: "Dakar",
     });
@@ -158,8 +158,8 @@ describe("createImportBatch — portes d'accès", () => {
   }, 20000);
 
   it("refuse un businessId qui n'appartient pas au partenaire", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
-    const stranger = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
+    const stranger = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const business = await PartnerBusiness.create({
       owner: stranger._id, companyName: "Alpha Motors", country: "SN", ville: "Dakar",
     });
@@ -211,7 +211,7 @@ describe("getImportBatch", () => {
 // voir findMissingKeyFields dans vehicleImportService.js). ──────────────────
 describe("createImportBatch — résumé des champs essentiels manquants", () => {
   it("signale les véhicules créés mais incomplets (prix/carburant/transmission/ville/adresse absents du fichier)", async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     // Fichier réaliste : aucune colonne Carburant/Transmission/PrixParJour/
     // Ville/Adresse/PhotosURLs — reproduit exactement le scénario production
     // (colonnes absentes du fichier soumis par le partenaire, pas juste vides).
@@ -248,7 +248,7 @@ describe("createImportBatch — résumé des champs essentiels manquants", () =>
   }, 20000);
 
   it("ne signale rien quand le véhicule créé a bien tous les champs essentiels", async () => {
-    const partner = await createUser({ role: "partenaire", isFounder: true });
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const rows = [
       "Titre,Marque,Modele,Annee,TypeAnnonce,Carburant,Transmission,PrixParJour,Ville,Adresse,NomContact,TelephoneContact",
       "Toyota Corolla 2020,Toyota,Corolla,2020,location,Essence,Automatique,25000,Abidjan,Cocody,Jean Kouassi,0700000000",

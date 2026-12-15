@@ -61,7 +61,10 @@ export default function MonDossier() {
         {metiers.length ? <>Activité : <strong>{metiers.join(", ")}</strong>{entite ? <> · {entite}</> : null}. </> : null}
         {/* Identité pour tous les partenaires (13/12/2026) : plus de
             dispense « chauffeur » — la liste vient du serveur. */}
-        Voici exactement les pièces demandées pour votre activité. Rien d'autre n'est exigé.
+        Voici exactement les pièces demandées pour votre activité. Rien d'autre n'est exigé.{" "}
+        {/* Politique de vérification : rattachée à la vérification (2026-12-15),
+            plus à l'offre Fondateur qui est facultative et temporaire. */}
+        <Link to="/founding-partner-legal?tab=policy" target="_blank" rel="noopener noreferrer">Politique de vérification des partenaires</Link>
       </p>
 
       {!v && <p className={styles.chargement}>Chargement de votre dossier…</p>}

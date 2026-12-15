@@ -24,7 +24,7 @@ describe("vehicleController.createVehicle — contrôle d'accès à la publicati
   });
 
   it("autorise un Founding Partner à publier sans KYC ni certification", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true, sellerType: "particulier" });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, sellerType: "particulier" });
     const { req, res } = mockReqRes({ user: founder, body: minimalVehicle() });
 
     await createVehicle(req, res);
@@ -86,7 +86,7 @@ describe("vehicleController.createVehicle — contrôle d'accès à la publicati
   });
 
   it("refuse une annonce en doublon (même marque/modèle/année pour le même propriétaire)", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     await Vehicle.create({
       title: "Toyota Corolla 2020", type: "vente", owner: founder._id,
       marque: "Toyota", modele: "Corolla", annee: 2020, status: "approved",
@@ -102,7 +102,7 @@ describe("vehicleController.createVehicle — contrôle d'accès à la publicati
   });
 
   it("hérite du pays de l'entreprise choisie (businessId) plutôt que du compte", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true, country: "CI" });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "CI" });
     const business = await PartnerBusiness.create({
       owner: founder._id, companyName: "Alpha Motors", country: "SN", ville: "Dakar",
     });
@@ -117,8 +117,8 @@ describe("vehicleController.createVehicle — contrôle d'accès à la publicati
   });
 
   it("refuse un businessId qui n'appartient pas au partenaire", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
-    const stranger = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
+    const stranger = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const business = await PartnerBusiness.create({
       owner: stranger._id, companyName: "Alpha Motors", country: "SN", ville: "Dakar",
     });
@@ -136,7 +136,7 @@ describe("vehicleController.createVehicle — contrôle d'accès à la publicati
 // PriceTag pinnedCurrency, CurrencyContext.jsx fmtPinned).
 describe("vehicleController.createVehicle — devise d'affichage (Vehicle.currency)", () => {
   it("par défaut, aucune devise d'affichage n'est fixée (null = automatique)", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: minimalVehicle() });
     await createVehicle(req, res);
 
@@ -147,7 +147,7 @@ describe("vehicleController.createVehicle — devise d'affichage (Vehicle.curren
 
   it("accepte une devise active réelle et la persiste", async () => {
     await ExchangeRate.create({ code: "XOF", name: "Franc CFA", symbol: "FCFA", rateFromUSD: 600, active: true });
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: minimalVehicle({ currency: "XOF" }) });
     await createVehicle(req, res);
 
@@ -157,7 +157,7 @@ describe("vehicleController.createVehicle — devise d'affichage (Vehicle.curren
   });
 
   it("refuse une devise inconnue/inactive (400)", async () => {
-    const founder = await createUser({ role: "partenaire", isFounder: true });
+    const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
     const { req, res } = mockReqRes({ user: founder, body: minimalVehicle({ currency: "ZZZ" }) });
     await createVehicle(req, res);
 

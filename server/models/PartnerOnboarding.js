@@ -326,7 +326,8 @@ partnerOnboardingSchema.pre("save", async function () {
 partnerOnboardingSchema.virtual("completionPercent").get(function () {
   const checks = [
     !!(this.companyInfo?.legalName && this.companyInfo?.registrationNumber),
-    !!(this.legalDocs?.businessRegistration || this.legalDocs?.businessLicense),
+    // Documents légaux retirés (2026-12-15) : ils relèvent de la vérification
+    // partenaire (« Mon dossier »), plus de la candidature Fondateur.
     !!(this.businessVerification?.brands?.length > 0),
     !!(this.platformMedia?.logo),
     !!(Object.values(this.vehicleInventory?.toObject?.() || {}).some(Boolean)),

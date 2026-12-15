@@ -22,7 +22,7 @@ const minimalPart = (extra = {}) => ({
   stock: 5, shipping: { mode: "forfait", forfait: 5, freeAbove: 200, deliveryDaysMin: 1, deliveryDaysMax: 3 },
   ville: "Casablanca", images: [IMG], ...extra,
 });
-const partenaire = (extra = {}) => createUser({ role: "partenaire", isFounder: true, partnerActivity: "pieces", country: "MA", ...extra });
+const partenaire = (extra = {}) => createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, partnerActivity: "pieces", country: "MA", ...extra });
 const client = () => createUser({ role: "client", emailVerified: true, country: "MA" });
 
 async function publier(owner, extra = {}) {
@@ -59,7 +59,7 @@ describe("Pièces détachées — publication", () => {
   });
 
   it("un partenaire d'un autre secteur est refusé (SECTEUR_REQUIS)", async () => {
-    const loueur = await createUser({ role: "partenaire", isFounder: true, partnerActivity: "loueur" });
+    const loueur = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, partnerActivity: "loueur" });
     const { req, res } = mockReqRes({ user: loueur, body: minimalPart() });
     await createPart(req, res);
     expect(res.statusCode).toBe(403);
@@ -355,7 +355,7 @@ describe("Pièces détachées — import CSV en masse", () => {
 
   it("un partenaire d'un autre secteur est refusé", async () => {
     const { importParts } = await import("../controllers/partController.js");
-    const loueur = await createUser({ role: "partenaire", isFounder: true, partnerActivity: "loueur" });
+    const loueur = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, partnerActivity: "loueur" });
     const { req, res } = mockReqRes({ user: loueur, body: { fileBase64: b64, fileName: "pieces.csv" } });
     await importParts(req, res);
     expect(res.statusCode).toBe(403);
@@ -487,7 +487,7 @@ describe("Pièces détachées — import du catalogue", () => {
   });
 
   it("refuse un partenaire dont le compte ne couvre pas le secteur pièces", async () => {
-    const loueur = await createUser({ role: "partenaire", isFounder: true, partnerActivity: "loueur", country: "MA" });
+    const loueur = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, partnerActivity: "loueur", country: "MA" });
     const { req, res } = mockReqRes({ user: loueur, body: { fileBase64: base64, fileName: "catalogue.csv" } });
     await importParts(req, res);
     expect(res.statusCode).toBe(403);
