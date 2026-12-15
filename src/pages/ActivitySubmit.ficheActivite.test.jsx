@@ -69,7 +69,11 @@ describe("Formulaire activité — fiche obligatoire", () => {
 describe("Horaires du partenaire — contrôle côté client (miroir du serveur)", () => {
   const h = { jours: ["lun", "mar"], debut: "09:00", fin: "18:00" };
   it("heure locale du pays, pas du navigateur", () => {
-    expect(heureLocale("2027-01-12T09:30:00.000Z", "MA")).toEqual({ jour: "mar", hhmm: "10:30" });
+    // Maroc : UTC+1 jusqu'à tzdata 2026a, UTC+0 depuis — on vérifie que le
+    // fuseau Africa/Casablanca est lu, sans figer le décalage.
+    const casablanca = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Casablanca", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date("2027-01-12T09:30:00.000Z"));
+    expect(heureLocale("2027-01-12T09:30:00.000Z", "MA")).toEqual({ jour: "mar", hhmm: casablanca });
+    expect(heureLocale("2027-01-12T09:30:00.000Z", "FR")).toEqual({ jour: "mar", hhmm: "10:30" });
     expect(heureLocale("2027-01-12T09:30:00.000Z", "CI")).toEqual({ jour: "mar", hhmm: "09:30" });
   });
   it("jour fermé, avant l'ouverture, fin après la fermeture ; fin pile à la fermeture acceptée", () => {

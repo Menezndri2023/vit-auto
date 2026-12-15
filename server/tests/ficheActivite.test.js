@@ -69,9 +69,13 @@ describe("utils/ficheActivite", () => {
     expect(normaliserFicheActivite({ title: "x" }, { exiger: false })).toEqual({ champs: {}, erreurs: [] });
   });
 
-  it("heure locale selon le pays : Maroc et France à UTC+1 en hiver, Côte d'Ivoire à UTC+0", () => {
+  it("heure locale selon le pays : fuseau du pays (France UTC+1 en hiver, Côte d'Ivoire UTC+0), pas celui du serveur", () => {
     const instant = "2027-01-12T09:30:00.000Z"; // un mardi
-    expect(heureLocale(instant, "MA")).toEqual({ jour: "mar", hhmm: "10:30" });
+    // Maroc : le décalage dépend de la version de la base des fuseaux
+    // (UTC+1 jusqu'à tzdata 2026a, UTC+0 toute l'année depuis). On vérifie
+    // donc que c'est bien Africa/Casablanca qui est lu, sans figer l'heure.
+    const casablanca = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Casablanca", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(instant));
+    expect(heureLocale(instant, "MA")).toEqual({ jour: "mar", hhmm: casablanca });
     expect(heureLocale(instant, "FR")).toEqual({ jour: "mar", hhmm: "10:30" });
     expect(heureLocale(instant, "CI")).toEqual({ jour: "mar", hhmm: "09:30" });
   });
