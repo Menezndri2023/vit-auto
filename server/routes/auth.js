@@ -8,6 +8,7 @@ import {
   registerSchema,
   loginSchema,
   oauthGoogleSchema,
+  oauthAppleSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
   changePasswordSchema,
@@ -37,6 +38,7 @@ const identityLimiter = rateLimit({
 router.post("/register",             validate(registerSchema), auth.register);
 router.post("/login",                validate(loginSchema), auth.login);
 router.post("/oauth/google",         validate(oauthGoogleSchema), auth.oauthGoogle);
+router.post("/oauth/apple",          validate(oauthAppleSchema), auth.oauthApple);
 router.get("/verify-email/:token",   auth.verifyEmail);
 router.post("/verify-email-code",    strictLimiter, authenticate, auth.verifyEmailCode);
 router.post("/resend-email-code",    strictLimiter, authenticate, auth.resendEmailCode);

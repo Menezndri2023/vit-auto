@@ -66,7 +66,10 @@ const userSchema = new mongoose.Schema({
   // partial index (voir pourquoi à côté de celui d'email/phone) — `sparse`
   // seul indexerait quand même les `null` explicites du `default: null` ici.
   googleId:     { type: String, default: null },
-  authProvider: { type: String, enum: ["local", "google"], default: "local" },
+  // « Se connecter avec Apple » (app iOS, 2026-12-15) — identifiant stable
+  // (`sub`) du jeton Apple ; même principe et même index que googleId.
+  appleId:      { type: String, default: null },
+  authProvider: { type: String, enum: ["local", "google", "apple"], default: "local" },
 
   role: {
     type: String,
@@ -661,6 +664,10 @@ userSchema.index(
 userSchema.index(
   { googleId: 1 },
   { unique: true, partialFilterExpression: { googleId: { $type: "string" } } }
+);
+userSchema.index(
+  { appleId: 1 },
+  { unique: true, partialFilterExpression: { appleId: { $type: "string" } } }
 );
 
 // Garde-fou modèle (en plus de la validation dans authController.js) : un compte

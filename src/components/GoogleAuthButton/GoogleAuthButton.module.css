@@ -25,3 +25,35 @@
   color: #8493b0;
   text-align: center;
 }
+
+/* App iOS : boutons natifs (2026-12-15). Apple en premier, noir — exigence de
+   présentation d'Apple (au moins aussi visible que les autres connexions). */
+.natifs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.natifsInactifs { opacity: 0.5; filter: grayscale(0.4); }
+
+.boutonApple, .boutonGoogle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.boutonApple { background: #000; color: #fff; border: 1px solid #000; }
+.boutonGoogle { background: #fff; color: #1f1f1f; border: 1px solid #dadce0; }
+.boutonApple:disabled, .boutonGoogle:disabled { cursor: progress; opacity: 0.7; }

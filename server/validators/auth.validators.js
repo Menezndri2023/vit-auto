@@ -61,6 +61,15 @@ export const oauthGoogleSchema = z.object({
   consentements: z.object({ cgu: z.boolean(), transfert: z.boolean() }).optional(),
 });
 
+// « Se connecter avec Apple » (app iOS) : mêmes champs d'inscription que Google,
+// le jeton d'Apple à la place du jeton Google, et le nom — qu'Apple ne transmet
+// qu'à la première autorisation.
+export const oauthAppleSchema = oauthGoogleSchema.omit({ credential: true }).extend({
+  identityToken: z.string().min(10, "Jeton Apple invalide"),
+  firstName:     z.string().max(60).trim().optional(),
+  lastName:      z.string().max(60).trim().optional(),
+});
+
 // identifier : email OU téléphone, saisi dans un champ unique (Login.jsx) — le
 // controller détecte le type (présence d'un "@").
 export const loginSchema = z.object({

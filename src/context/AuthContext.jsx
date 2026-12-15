@@ -304,17 +304,24 @@ export const AuthProvider = ({ children }) => {
   // oauthGoogle : sans birthDate ni majeur:true (case « 18 ans ou plus »,
   // 2026-12-14), un compte inexistant renvoie OAUTH_NO_ACCOUNT
   // au lieu d'être créé).
-  const oauthGoogle = async ({ credential, birthDate, majeur, country, role, activity, entityType, rccm, consentements }) => {
-    const res  = await fetch("/api/auth/oauth/google", {
+  // « Se connecter avec Apple » (app iOS, 2026-12-15) : même parcours, jeton
+  // Apple et nom (transmis par Apple à la première autorisation seulement).
+  const oauthGoogle = ({ credential, ...inscription }) =>
+    oauthFournisseur("google", { credential }, inscription);
+  const oauthApple = ({ identityToken, firstName, lastName, ...inscription }) =>
+    oauthFournisseur("apple", { identityToken, firstName, lastName }, inscription);
+
+  const oauthFournisseur = async (fournisseur, jeton, { birthDate, majeur, country, role, activity, entityType, rccm, consentements }) => {
+    const res  = await fetch(`/api/auth/oauth/${fournisseur}`, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       // Liste blanche, comme register() ci-dessus : un champ oublié ici est
       // perdu en silence.
-      body:    JSON.stringify({ credential, birthDate, majeur, country, role, activity, entityType, rccm, consentements }),
+      body:    JSON.stringify({ ...jeton, birthDate, majeur, country, role, activity, entityType, rccm, consentements }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const err = new Error(data.message || "Erreur d'authentification Google.");
+      const err = new Error(data.message || `Erreur d'authentification ${fournisseur === "apple" ? "Apple" : "Google"}.`);
       if (data.code) err.code = data.code;
       throw err;
     }
@@ -368,7 +375,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const value = useMemo(
-    () => ({ user, token, isAuthenticated: !!user && !!token, authReady, authFetch, register, login, oauthGoogle, verifyTwoFactor, verifyEmailCode, resendEmailCode, verifyPhoneCode, resendPhoneCode, logout, updateUser, setSession }),
+    () => ({ user, token, isAuthenticated: !!user && !!token, authReady, authFetch, register, login, oauthGoogle, oauthApple, verifyTwoFactor, verifyEmailCode, resendEmailCode, verifyPhoneCode, resendPhoneCode, logout, updateUser, setSession }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [user, token, authReady]
   );

@@ -7,6 +7,7 @@ import { useToast } from "../context/ToastContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useI18n } from "../context/I18nContext";
 import GoogleAuthButton from "../components/GoogleAuthButton/GoogleAuthButton";
+import { connexionNativeIos } from "../utils/connexionNative";
 import { WORLD_COUNTRIES } from "../data/worldCountries";
 import { ACTIVITIES, ACTIVITY_LABELS, ENTITY_TYPES, ENTITY_TYPE_LABELS, requiresBusinessDocs } from "../constants/partnerTaxonomy";
 import { resolveRequirements } from "../utils/partnerRequirements";
@@ -28,7 +29,7 @@ const Register = () => {
     traduite: true,
   });
 
-  const { register, oauthGoogle, verifyEmailCode, resendEmailCode, verifyPhoneCode, resendPhoneCode, user, isAuthenticated } = useAuth();
+  const { register, oauthGoogle, oauthApple, verifyEmailCode, resendEmailCode, verifyPhoneCode, resendPhoneCode, user, isAuthenticated } = useAuth();
   const { success, error } = useToast();
   const { countryCode } = useCurrency();
   const navigate = useNavigate();
@@ -252,12 +253,22 @@ const Register = () => {
   // l'inscription classique (voir oauthGoogleSchema/oauthGoogle côté serveur).
   const googleDisabled = !form.country || !consentOk;
 
-  const handleGoogleCredential = async (credential) => {
+  const handleGoogleCredential = (credential) => {
     if (!credential) { error(t("login.googleCancel")); return; }
+    return inscriptionFournisseur((inscription) => oauthGoogle({ credential, ...inscription }));
+  };
+
+  // « Se connecter avec Apple » (app iOS) — mêmes exigences que Google : pays,
+  // majorité déclarée, cases cochées.
+  const handleApple = (jeton) => {
+    if (!jeton) { error(t("login.appleCancel")); return; }
+    return inscriptionFournisseur((inscription) => oauthApple({ ...jeton, ...inscription }));
+  };
+
+  const inscriptionFournisseur = async (appel) => {
     setSubmitting(true);
     try {
-      const result = await oauthGoogle({
-        credential,
+      const result = await appel({
         majeur:     true,
         country:    form.country,
         role:       form.role,
@@ -373,13 +384,14 @@ const Register = () => {
         <div className={styles.googleBloc}>
           <GoogleAuthButton
             onCredential={handleGoogleCredential}
+            onApple={handleApple}
             disabled={googleDisabled}
             onDisabledClick={allerAuChampManquant}
           />
           {googleOuvert && googleDisabled && (
             <div className={styles.googleChamps}>
               {blocConsentements}
-              <p className={styles.googleNote}>{t("reg.googleNeeds")}</p>
+              <p className={styles.googleNote}>{t(connexionNativeIos() ? "reg.socialNeeds" : "reg.googleNeeds")}</p>
               <div className={styles.row}>
                 {!form.country && (
                   <div className={styles.field}>
@@ -393,7 +405,7 @@ const Register = () => {
                   </div>
                 )}
               </div>
-              <p className={styles.hint}>{t("reg.googleProfile")}.</p>
+              <p className={styles.hint}>{t(connexionNativeIos() ? "reg.socialProfile" : "reg.googleProfile")}</p>
             </div>
           )}
         </div>

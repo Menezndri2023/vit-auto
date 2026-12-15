@@ -24,7 +24,7 @@ const Login = () => {
     traduite: true,
   });
 
-  const { login, oauthGoogle, verifyTwoFactor } = useAuth();
+  const { login, oauthGoogle, oauthApple, verifyTwoFactor } = useAuth();
   const { success, error } = useToast();
   const navigate  = useNavigate();
   const location  = useLocation();
@@ -102,11 +102,21 @@ const Login = () => {
     setTimeout(() => navigate(dest + fromSearch, { replace: true }), 900);
   };
 
-  const handleGoogleCredential = async (credential) => {
+  const handleGoogleCredential = (credential) => {
     if (!credential) { error(t("login.googleCancel")); return; }
+    return connexionFournisseur(() => oauthGoogle({ credential }), "login.googleNoAcct");
+  };
+
+  // « Se connecter avec Apple » (app iOS) — même suite que Google.
+  const handleApple = (jeton) => {
+    if (!jeton) { error(t("login.appleCancel")); return; }
+    return connexionFournisseur(() => oauthApple(jeton), "login.appleNoAcct");
+  };
+
+  const connexionFournisseur = async (appel, cleSansCompte) => {
     setLoading(true);
     try {
-      const result = await oauthGoogle({ credential });
+      const result = await appel();
       if (result?.requiresTwoFactor) {
         error(t("login.google2fa"));
         return;
@@ -115,7 +125,7 @@ const Login = () => {
       redirectAfterAuth(result?.role);
     } catch (err) {
       if (err.code === "OAUTH_NO_ACCOUNT") {
-        error(t("login.googleNoAcct"));
+        error(t(cleSansCompte));
         setTimeout(() => navigate("/register"), 1200);
       } else {
         error(err.message || t("login.googleError"));
@@ -217,7 +227,7 @@ const Login = () => {
                 chemin le plus court, et elle n'a besoin d'aucune saisie
                 préalable. Elle était jusqu'ici reléguée sous le bouton
                 d'envoi, après le formulaire qu'elle sert justement à éviter. */}
-            <GoogleAuthButton onCredential={handleGoogleCredential} />
+            <GoogleAuthButton onCredential={handleGoogleCredential} onApple={handleApple} />
             <div className={styles.divider}>{t("login.orCreds")}</div>
 
             <div className={styles.field}>

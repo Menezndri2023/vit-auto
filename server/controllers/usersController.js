@@ -958,9 +958,9 @@ export const requestEmailChange = async (req, res) => {
     if (!isValid) {
       // Même correctif que changePassword (authController.js) : un compte
       // Google a un mot de passe aléatoire jamais connu de l'utilisateur.
-      if (user.authProvider === "google") {
+      if (["google", "apple"].includes(user.authProvider)) {
         return res.status(401).json({
-          message: "Ce compte a été créé via Google et n'a pas de mot de passe classique. Utilisez « Mot de passe oublié » sur la page de connexion pour en définir un, puis réessayez.",
+          message: `Ce compte a été créé via ${user.authProvider === "apple" ? "Apple" : "Google"} et n'a pas de mot de passe classique. Utilisez « Mot de passe oublié » sur la page de connexion pour en définir un, puis réessayez.`,
           code: "GOOGLE_ACCOUNT_NO_PASSWORD",
         });
       }
@@ -1049,9 +1049,9 @@ export const deactivateMyAccount = async (req, res) => {
     if (!isValid) {
       // Même correctif que changePassword (authController.js) : un compte
       // Google a un mot de passe aléatoire jamais connu de l'utilisateur.
-      if (user.authProvider === "google") {
+      if (["google", "apple"].includes(user.authProvider)) {
         return res.status(401).json({
-          message: "Ce compte a été créé via Google et n'a pas de mot de passe classique. Utilisez « Mot de passe oublié » sur la page de connexion pour en définir un, puis réessayez.",
+          message: `Ce compte a été créé via ${user.authProvider === "apple" ? "Apple" : "Google"} et n'a pas de mot de passe classique. Utilisez « Mot de passe oublié » sur la page de connexion pour en définir un, puis réessayez.`,
           code: "GOOGLE_ACCOUNT_NO_PASSWORD",
         });
       }
@@ -1106,7 +1106,7 @@ export const deactivateMyAccount = async (req, res) => {
     } else {
       Object.assign(user, {
         firstName: "Compte", lastName: "supprimé",
-        email: `supprime-${user._id}@anonyme.vit-auto.com`, phone: null, googleId: null,
+        email: `supprime-${user._id}@anonyme.vit-auto.com`, phone: null, googleId: null, appleId: null,
         profilePhoto: null, address: null, birthDate: null,
         identity: { type: null, number: null, frontImage: null, backImage: null, selfie: null, status: "not_submitted" },
         kycStatus: "EN_ATTENTE", kycOcrData: null, kycFaceMatchScore: null, kycScore: 0, kycDocumentHash: null,

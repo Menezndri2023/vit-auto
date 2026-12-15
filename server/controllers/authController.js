@@ -20,8 +20,18 @@ import { revokeAccessToken } from "../utils/tokenRevocation.js";
 import { ACTIVITIES, ENTITY_TYPES, entityTypeToSellerType, requiresBusinessDocs } from "../constants/partnerTaxonomy.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { statutIdentite } from "../utils/statutIdentite.js";
+import { verifierJetonApple } from "../utils/verifierJetonApple.js";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_OAUTH_CLIENT_ID);
+
+// Identifiant OAuth « iOS » de l'app (public, comme celui du web) — la connexion
+// Google native de l'app iOS (2026-12-15) émet des jetons destinés à ce client.
+// Surchargé par GOOGLE_OAUTH_IOS_CLIENT_ID si le projet Google change.
+const GOOGLE_IOS_CLIENT_ID_DEFAUT = "31768918035-hjssj587ktm8b09ou9ksvjofeae6mpmp.apps.googleusercontent.com";
+const audiencesGoogle = () => [
+  process.env.GOOGLE_OAUTH_CLIENT_ID,
+  process.env.GOOGLE_OAUTH_IOS_CLIENT_ID || GOOGLE_IOS_CLIENT_ID_DEFAUT,
+].filter(Boolean);
 
 const JWT_SECRET         = () => process.env.JWT_SECRET;
 // REFRESH_TOKEN_SECRET est obligatoire et vérifié au démarrage (server.js) — jamais
@@ -668,54 +678,50 @@ export const login = async (req, res) => {
   }
 };
 
-// ── Connexion / inscription via Google ────────────────────────────────────
-// Le jeton (`credential`, un ID token JWT) est vérifié côté serveur via
-// google-auth-library — seul un Client ID (public) est nécessaire, jamais de
-// secret. `birthDate`/`country` ne sont envoyés que depuis Register.jsx (voir
-// SocialAuthButtons côté frontend) : Google ne fournit jamais la date de
-// naissance, indispensable à la vérification 18+ ci-dessous pour toute
-// création de compte. Si le bouton est utilisé sur /login (pas de birthDate)
-// et qu'aucun compte n'existe, on renvoie OAUTH_NO_ACCOUNT plutôt que de
-// créer un compte sans cette vérification.
-export const oauthGoogle = async (req, res) => {
-  if (!process.env.GOOGLE_OAUTH_CLIENT_ID) {
-    return res.status(503).json({ message: "La connexion Google n'est pas encore configurée." });
-  }
-
+// ── Connexion / inscription via un fournisseur (Google, Apple) ────────────
+// Le jeton du fournisseur est vérifié côté serveur (Google : google-auth-library ;
+// Apple : clés publiques d'Apple, utils/verifierJetonApple.js) — seuls des
+// identifiants publics sont nécessaires, jamais de secret. `majeur`/`country`
+// ne sont envoyés que depuis Register.jsx : aucun fournisseur ne donne la date
+// de naissance, indispensable à la vérification 18+ ci-dessous pour toute
+// création de compte. Si le bouton est utilisé sur /login (pas de déclaration)
+// et qu'aucun compte n'existe, on renvoie OAUTH_NO_ACCOUNT plutôt que de créer
+// un compte sans cette vérification.
+//
+// `identite` = ce que le fournisseur a prouvé :
+//   { fournisseur: "google"|"apple", libelle, champId: "googleId"|"appleId",
+//     idExterne, email, emailVerifie, prenom, nom, photo }
+async function connexionSociale(req, res, identite) {
+  const { fournisseur, libelle, champId, idExterne, emailVerifie, prenom, nom, photo } = identite;
+  const email = identite.email ? String(identite.email).toLowerCase() : null;
   const {
-    credential, birthDate: birthDateRaw, country: countryRaw, role: roleRaw,
+    birthDate: birthDateRaw, country: countryRaw, role: roleRaw,
     sellerType: sellerTypeRaw, activity: activityRaw, entityType: entityTypeRaw, rccm: rccmRaw,
   } = req.body;
-  if (!credential) return res.status(400).json({ message: "Jeton Google manquant." });
-
-  let payload;
-  try {
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_OAUTH_CLIENT_ID,
-    });
-    payload = ticket.getPayload();
-  } catch {
-    return res.status(401).json({ message: "Authentification Google invalide ou expirée." });
-  }
-
-  if (!payload?.email) {
-    return res.status(400).json({ message: "Impossible de récupérer votre adresse e-mail depuis Google." });
-  }
-  const email    = payload.email.toLowerCase();
-  const googleId = payload.sub;
 
   try {
-    let user = await User.findOne({ $or: [{ googleId }, { email }] });
+    // Rattachement par e-mail seulement si le fournisseur l'a vérifié : sinon un
+    // tiers pourrait déclarer l'adresse d'autrui et prendre son compte.
+    const criteres = [{ [champId]: idExterne }];
+    if (email && emailVerifie) criteres.push({ email });
+    let user = await User.findOne({ $or: criteres });
 
     if (!user) {
+      if (!email) {
+        return res.status(400).json({ message: `Impossible de récupérer votre adresse e-mail depuis ${libelle}.` });
+      }
       // Inscription seulement depuis le formulaire d'inscription, qui envoie la
       // déclaration de majorité (ou, ancienne version, la date de naissance).
       if (!birthDateRaw && req.body.majeur !== true) {
         return res.status(404).json({
-          message: "Aucun compte associé à cette adresse Google. Merci de vous inscrire d'abord.",
+          message: `Aucun compte associé à cette adresse ${libelle}. Merci de vous inscrire d'abord.`,
           code: "OAUTH_NO_ACCOUNT",
         });
+      }
+      // Une adresse déjà prise par un autre compte, non prouvée par le
+      // fournisseur : on ne crée pas de doublon (index unique) ni ne rattache.
+      if (await User.exists({ email })) {
+        return res.status(409).json({ message: "Un compte existe déjà avec cette adresse. Connectez-vous avec votre mot de passe." });
       }
 
       const country = sanitize(countryRaw)?.toUpperCase() || null;
@@ -747,11 +753,11 @@ export const oauthGoogle = async (req, res) => {
       const randomPassword = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), PASSWORD_ROUNDS);
 
       user = await User.create({
-        firstName: sanitize(payload.given_name) || "Utilisateur",
-        lastName:  sanitize(payload.family_name) || "",
+        firstName: sanitize(prenom) || "Utilisateur",
+        lastName:  sanitize(nom) || "",
         email,
-        googleId,
-        authProvider: "google",
+        [champId]: idExterne,
+        authProvider: fournisseur,
         birthDate,
         majeurDeclareLe: req.body.majeur === true ? new Date() : null,
         country,
@@ -761,18 +767,18 @@ export const oauthGoogle = async (req, res) => {
         entityType: isPartner ? entityType : null,
         ...(isPartner && rccmIn ? { business: { rccm: rccmIn } } : {}),
         password:      randomPassword,
-        emailVerified: true, // Google a déjà vérifié cette adresse
-        profilePhoto:  payload.picture || null,
-        // Inscription Google depuis la page d'inscription : cases cochées et
+        emailVerified: !!emailVerifie, // le fournisseur a déjà vérifié cette adresse
+        profilePhoto:  photo || null,
+        // Inscription depuis la page d'inscription : cases cochées et
         // transmises. Depuis la page de connexion : pas encore — la fenêtre
         // de consentement les demandera (Layout, consentementAJour).
         ...(consentementComplet(req.body.consentements) ? { consentements: enregistrementConsentement(req) } : {}),
       });
-    } else if (!user.googleId) {
-      // Compte existant (mot de passe classique) avec le même e-mail — Google
-      // vient de prouver cryptographiquement qu'il en est le propriétaire :
-      // liaison sûre plutôt que de créer un doublon.
-      user.googleId = googleId;
+    } else if (!user[champId]) {
+      // Compte existant (mot de passe classique) avec le même e-mail — le
+      // fournisseur vient de prouver cryptographiquement qu'il en est le
+      // propriétaire : liaison sûre plutôt que de créer un doublon.
+      user[champId] = idExterne;
       if (!user.emailVerified) user.emailVerified = true;
       await user.save();
     }
@@ -810,9 +816,62 @@ export const oauthGoogle = async (req, res) => {
       refreshToken,
     });
   } catch (err) {
-    logger.error("oauthGoogle:", err);
-    res.status(500).json({ message: "Erreur serveur lors de l'authentification Google." });
+    logger.error(`oauth ${fournisseur}:`, err);
+    res.status(500).json({ message: `Erreur serveur lors de l'authentification ${libelle}.` });
   }
+}
+
+// Google : site web (bouton Google) et app iOS (connexion native, 2026-12-15)
+// — le jeton est accepté pour le client web comme pour le client iOS.
+export const oauthGoogle = async (req, res) => {
+  if (!process.env.GOOGLE_OAUTH_CLIENT_ID) {
+    return res.status(503).json({ message: "La connexion Google n'est pas encore configurée." });
+  }
+  const { credential } = req.body;
+  if (!credential) return res.status(400).json({ message: "Jeton Google manquant." });
+
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: audiencesGoogle() });
+    payload = ticket.getPayload();
+  } catch {
+    return res.status(401).json({ message: "Authentification Google invalide ou expirée." });
+  }
+  if (!payload?.email) {
+    return res.status(400).json({ message: "Impossible de récupérer votre adresse e-mail depuis Google." });
+  }
+
+  return connexionSociale(req, res, {
+    fournisseur: "google", libelle: "Google", champId: "googleId",
+    idExterne: payload.sub, email: payload.email,
+    // Comportement historique conservé : Google ne délivre un jeton que pour
+    // une adresse qu'il gère ou a vérifiée.
+    emailVerifie: true,
+    prenom: payload.given_name, nom: payload.family_name, photo: payload.picture,
+  });
+};
+
+// Apple (« Se connecter avec Apple », app iOS, 2026-12-15 — exigé par Apple
+// dès qu'une connexion Google est proposée dans l'app). Apple ne transmet le
+// nom qu'à la toute première autorisation : l'app le renvoie alors ici
+// (firstName/lastName). L'adresse peut être un relais privé
+// (…@privaterelay.appleid.com) — elle reçoit nos e-mails normalement.
+export const oauthApple = async (req, res) => {
+  const { identityToken, firstName, lastName } = req.body;
+  if (!identityToken) return res.status(400).json({ message: "Jeton Apple manquant." });
+
+  let identite;
+  try {
+    identite = await verifierJetonApple(identityToken);
+  } catch {
+    return res.status(401).json({ message: "Authentification Apple invalide ou expirée." });
+  }
+
+  return connexionSociale(req, res, {
+    fournisseur: "apple", libelle: "Apple", champId: "appleId",
+    idExterne: identite.sub, email: identite.email, emailVerifie: identite.emailVerifie,
+    prenom: firstName, nom: lastName, photo: null,
+  });
 };
 
 // ── Vérifier l'e-mail via token ───────────────────────────────────────────
@@ -1072,9 +1131,9 @@ export const changePassword = async (req, res) => {
       // pourquoi (message générique identique à un vrai mauvais mot de passe).
       // Le chemin de contournement existe déjà (mot de passe oublié, voir
       // User.js) mais n'était pas mentionné ici.
-      if (user.authProvider === "google") {
+      if (["google", "apple"].includes(user.authProvider)) {
         return res.status(401).json({
-          message: "Ce compte a été créé via Google et n'a pas de mot de passe classique. Utilisez « Mot de passe oublié » sur la page de connexion pour en définir un, puis réessayez.",
+          message: `Ce compte a été créé via ${user.authProvider === "apple" ? "Apple" : "Google"} et n'a pas de mot de passe classique. Utilisez « Mot de passe oublié » sur la page de connexion pour en définir un, puis réessayez.`,
           code: "GOOGLE_ACCOUNT_NO_PASSWORD",
         });
       }
@@ -1700,9 +1759,9 @@ export const disable2FA = async (req, res) => {
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
       // Même correctif que changePassword — voir le commentaire là-bas.
-      if (user.authProvider === "google") {
+      if (["google", "apple"].includes(user.authProvider)) {
         return res.status(401).json({
-          message: "Ce compte a été créé via Google et n'a pas de mot de passe classique. Utilisez « Mot de passe oublié » sur la page de connexion pour en définir un, puis réessayez.",
+          message: `Ce compte a été créé via ${user.authProvider === "apple" ? "Apple" : "Google"} et n'a pas de mot de passe classique. Utilisez « Mot de passe oublié » sur la page de connexion pour en définir un, puis réessayez.`,
           code: "GOOGLE_ACCOUNT_NO_PASSWORD",
         });
       }
