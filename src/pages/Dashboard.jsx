@@ -1,3 +1,4 @@
+import { libelleTotal, joursEntre } from "../utils/libelleTotal";
 import Ico from "../components/Icone/Ico";
 import { grilleDuPays } from "../utils/grillePays";
 import { useMemo, useState, useEffect, useCallback } from "react";
@@ -78,7 +79,9 @@ const normalizeBooking = (b) => {
     // Dates location
     startDate:     b.location?.startDate,
     endDate:       b.location?.endDate,
-    days:          b.location?.days,
+    // Repli sur les dates (audit 2026-12-16) : une réservation sans `days`
+    // enregistré affichait « 01/12 → 04/12 (0 jour) » et « 0j × prix ».
+    days:          b.location?.days || joursEntre(b.location?.startDate, b.location?.endDate),
     pickupMethod:  b.location?.pickupMethod || "retrait",
     deliveryStatus: b.delivery?.status || "none",
     // Horodatages réels (restructuration suivi livraison, 2026-09) — jusqu'ici
@@ -1630,7 +1633,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         </div>
         ) : null}
         <div className={`${styles.finRow} ${styles.finTotal}`}>
-          <span>{isPiece ? (booking.status === "completed" ? "Total réglé au livreur" : "Total à régler au livreur") : "Total réglé"}</span>
+          <span>{libelleTotal(booking, isPiece)}</span>
           <strong>{fmtResa(booking, booking.total || 0)}</strong>
         </div>
         {booking.type === "location" && booking.cautionAmount > 0 && !booking.cautionClaim?.claimedAt && (

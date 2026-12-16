@@ -1,6 +1,12 @@
 import { describe, it, expect, afterEach } from "vitest";
 import express from "express";
 import request from "supertest";
+
+// Fenêtre d'une heure (audit 2026-12-16) : à 60 s, le compteur en mémoire se
+// remettait à zéro en plein test quand la machine était chargée (suite
+// complète) — [200, 200, 200, 200, 429] au lieu de [200, 200, 200, 429, 429].
+// La durée de la fenêtre n'est pas ce qu'on teste ici.
+const FENETRE = 60 * 60 * 1000;
 import limiteDebit, { facteurRelais, viaVercel, estLecture } from "../utils/limiteDebit.js";
 
 // Constat en production du 08/12/2026 : toutes les clés des limiteurs étaient
@@ -16,7 +22,7 @@ const CLOUDFLARE = "172.71.147.10";
 function app({ limite = 3, sauts = 2 } = {}) {
   const a = express();
   a.set("trust proxy", sauts);
-  a.use(limiteDebit({ windowMs: 60_000, max: limite, standardHeaders: true, legacyHeaders: false }));
+  a.use(limiteDebit({ windowMs: FENETRE, max: limite, standardHeaders: true, legacyHeaders: false }));
   a.get("/x", (req, res) => res.json({ ip: req.ip }));
   return a;
 }
@@ -95,7 +101,7 @@ describe("limiteDebit — trafic relayé par Vercel (adresse partagée par beauc
   it("un plafond fourni sous forme de fonction est respecté puis multiplié", async () => {
     const a = express();
     a.set("trust proxy", 2);
-    a.use(limiteDebit({ windowMs: 60_000, limit: () => 7, standardHeaders: true, legacyHeaders: false }));
+    a.use(limiteDebit({ windowMs: FENETRE, limit: () => 7, standardHeaders: true, legacyHeaders: false }));
     a.get("/x", (_req, res) => res.json({}));
     const sans = await request(a).get("/x").set("X-Forwarded-For", `${CLIENT}, ${CLOUDFLARE}`);
     const avec = await request(a).get("/x").set("X-Forwarded-For", `41.9.9.9, ${CLOUDFLARE}`).set("x-vercel-id", "cdg1::x");
@@ -111,7 +117,7 @@ describe("Limiteur de dépôts : les lectures ne comptent pas", () => {
   const appDepots = () => {
     const a = express();
     a.set("trust proxy", 2);
-    a.use(limiteDebit({ windowMs: 60_000, max: 2, skip: estLecture }));
+    a.use(limiteDebit({ windowMs: FENETRE, max: 2, skip: estLecture }));
     a.get("/statut", (req, res) => res.json({ ok: true }));
     a.post("/depot", (req, res) => res.json({ ok: true }));
     return a;

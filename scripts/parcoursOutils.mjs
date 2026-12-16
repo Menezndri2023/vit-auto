@@ -1,4 +1,4 @@
-// ── Les neuf outils de palier fonctionnent-ils vraiment ? ───────────────────
+// ── Les outils métier de l'Espace Pro fonctionnent-ils vraiment ? ──────────
 //
 // Les tests serveur vérifient chaque outil isolément, avec des documents
 // fabriqués. Ce script fait autre chose : il passe par l'API, en se
@@ -42,7 +42,7 @@ async function connexion(id, pwd = PWD) {
   });
   const d = await r.json().catch(() => ({}));
   if (!d.token) throw new Error(`connexion ${id} impossible (${r.status})`);
-  return async (path, { method = "GET", body } = {}) => {
+  const appel = async (path, { method = "GET", body } = {}) => {
     const res = await fetch(`${API}${path}`, {
       method,
       headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com", Authorization: `Bearer ${d.token}` },
@@ -50,6 +50,8 @@ async function connexion(id, pwd = PWD) {
     });
     return { status: res.status, data: await res.json().catch(() => ({})) };
   };
+  appel.id = d.user?._id || d.user?.id;
+  return appel;
 }
 
 /** Approuve une annonce et la réservation qui suit — sinon rien n'est visible. */
@@ -58,24 +60,47 @@ async function approuver(admin, chemin) {
   return r.status < 400;
 }
 
-const partenaire = await connexion(PARTNER);
 const client = await connexion(CLIENT);
 const admin = await connexion(ADMIN_ID, ADMIN_PWD);
+
+// Mise à jour du 2026-12-16 (audit global) : chaque métier est vérifié avec le
+// partenaire semé de CE métier (un compte n'ouvre qu'un secteur en Gratuit),
+// passé en Espace Pro par le chemin réel du produit — l'essai Pro de 30 jours
+// accordé par l'administrateur. Montants en dirhams, devise du pays (zéro
+// conversion) : plus aucun prix saisi en dollars.
+const domaine = PARTNER.split("@")[1];
+async function enPro(id) {
+  const p = await connexion(id);
+  const r = await admin(`/api/subscriptions/admin/${p.id}/trial`, { method: "POST", body: { planTier: "business" } });
+  if (r.status !== 200 && r.status !== 409) ko(`essai Pro non accordé à ${id} (${r.status} ${r.data?.message || ""})`);
+  return p;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+titre("Espace Gratuit — un outil Pro est refusé, avec un message qui dit quoi faire");
+// ════════════════════════════════════════════════════════════════════════════
+{
+  const gratuit = await connexion(`partenaire-vente@${domaine}`);
+  const r = await gratuit("/api/subscriptions/insights");
+  if (r.status === 403 && r.data?.code === "PLAN_REQUIS" && /Espace Pro/.test(r.data?.message || "")) ok("statistiques refusées en Gratuit, le message nomme l'Espace Pro");
+  else ko(`refus Gratuit inattendu (${r.status} ${r.data?.code || ""} ${r.data?.message || ""})`);
+}
 
 // ════════════════════════════════════════════════════════════════════════════
 titre("Pièces — alerte de stock bas, frais de port par zone");
 // ════════════════════════════════════════════════════════════════════════════
 {
+  const partenaire = await enPro(`partenaire-pieces-ma@${domaine}`);
   const creation = await partenaire("/api/parts", {
     method: "POST",
     body: {
       category: "FREINAGE", title: "Plaquettes de frein — vérification outils",
-      price: 60, priceEntered: 60, priceEntryCurrency: "USD",
+      price: 600, prixDevise: "MAD",
       stock: 4, seuilStockBas: 3, minOrderQty: 1,
       shipping: {
-        mode: "forfait", forfait: 20, deliveryDaysMin: 1, deliveryDaysMax: 5,
+        mode: "forfait", forfait: 200, deliveryDaysMin: 1, deliveryDaysMax: 5,
         countries: ["MA", "CI"],
-        zones: [{ countries: ["CI"], forfait: 5, freeAbove: 200, deliveryDaysMin: 1, deliveryDaysMax: 2 }],
+        zones: [{ countries: ["CI"], forfait: 50, freeAbove: 2000, deliveryDaysMin: 1, deliveryDaysMax: 2 }],
       },
       images: [PNG], thumbnail: PNG, ville: "Casablanca", adresse: "Zone industrielle",
     },
@@ -102,10 +127,10 @@ titre("Pièces — alerte de stock bas, frais de port par zone");
     const devisHors = await client(`/api/parts/${piece._id}/shipping-quote?country=MA&quantity=1`);
     const fZone = devisZone.data?.shipping?.fee;
     const fHors = devisHors.data?.shipping?.fee;
-    if (fZone === 5) ok("frais de port par zone appliqués (5 $ en CI au lieu de 20 $)");
-    else ko(`zone ignorée : CI facturé ${JSON.stringify(fZone)} au lieu de 5`);
-    if (fHors === 20) ok("un pays hors zone garde le forfait unique — comportement d'avant préservé");
-    else ko(`pays hors zone : ${JSON.stringify(fHors)} au lieu de 20`);
+    if (fZone === 50) ok("frais de port par zone appliqués (50 DH en CI au lieu de 200 DH)");
+    else ko(`zone ignorée : CI facturé ${JSON.stringify(fZone)} au lieu de 50`);
+    if (fHors === 200) ok("un pays hors zone garde le forfait unique — comportement d'avant préservé");
+    else ko(`pays hors zone : ${JSON.stringify(fHors)} au lieu de 200`);
   }
 }
 
@@ -113,13 +138,14 @@ titre("Pièces — alerte de stock bas, frais de port par zone");
 titre("Loisirs — tarifs de groupe, report de séance, billet à QR code");
 // ════════════════════════════════════════════════════════════════════════════
 {
+  const partenaire = await enPro(`partenaire-loisirs@${domaine}`);
   const creation = await partenaire("/api/activities", {
     method: "POST",
     body: {
       activityType: "QUAD", title: "Sortie quad — vérification outils",
-      price: 50, priceUnit: "per_person", priceEntered: 50, priceEntryCurrency: "USD",
+      price: 500, priceUnit: "per_person", prixDevise: "MAD",
       durationMinutes: 120, capacity: 20,
-      tarifsGroupe: [{ aPartirDe: 6, prixParPersonne: 40 }, { aPartirDe: 12, prixParPersonne: 30 }],
+      tarifsGroupe: [{ aPartirDe: 6, prixParPersonne: 400 }, { aPartirDe: 12, prixParPersonne: 300 }],
       images: [PNG], thumbnail: PNG, ville: "Agadir", adresse: "Plage",
     },
   });
@@ -131,7 +157,7 @@ titre("Loisirs — tarifs de groupe, report de séance, billet à QR code");
     else ko(`paliers de groupe perdus à la création : ${JSON.stringify(act.tarifsGroupe)}`);
     await approuver(admin, `/api/activities/${act._id}/status`);
 
-    // 8 participants → palier « à partir de 6 » = 40 $/personne = 320 $.
+    // 8 participants → palier « à partir de 6 » = 400 DH/personne = 3 200 DH.
     const resa = await client("/api/bookings", {
       method: "POST",
       body: {
@@ -143,8 +169,8 @@ titre("Loisirs — tarifs de groupe, report de séance, billet à QR code");
     if (resa.status !== 201) ko(`réservation d'activité refusée (${resa.status} ${resa.data?.message || ""})`);
     else {
       const b = resa.data.booking;
-      if (b.montantBase === 320) ok("tarif de groupe appliqué : 8 × 40 $ = 320 $ (et non 8 × 50)");
-      else ko(`tarif de groupe non appliqué : montantBase = ${b.montantBase} au lieu de 320`);
+      if (b.montantBase === 3200) ok("tarif de groupe appliqué : 8 × 400 DH = 3 200 DH (et non 8 × 500)");
+      else ko(`tarif de groupe non appliqué : montantBase = ${b.montantBase} au lieu de 3200`);
 
       await admin(`/api/bookings/${b._id}/admin-validate`, { method: "PATCH", body: { decision: "approve" } });
       await partenaire(`/api/bookings/${b._id}/status`, { method: "PATCH", body: { status: "confirmed" } });
@@ -185,14 +211,15 @@ titre("Loisirs — tarifs de groupe, report de séance, billet à QR code");
 titre("Chauffeur — zones tarifaires, mise à disposition longue durée");
 // ════════════════════════════════════════════════════════════════════════════
 {
+  const partenaire = await enPro(`partenaire-chauffeur@${domaine}`);
   const creation = await partenaire("/api/drivers", {
     method: "POST",
     body: {
       firstName: "Koffi", lastName: "Yao", title: "Chauffeur — vérification outils",
       profilePhoto: PNG, cv: "https://cdn.example.test/cv.pdf",
-      disponibilite: "Temps plein", zone: "Abidjan", ville: "Abidjan", experience: "8 ans",
-      tarifHeure: 20, tarifMois: 1000,
-      zonesTarifaires: [{ nom: "Aéroport", supplement: 50 }],
+      disponibilite: "Temps plein", zone: "Casablanca", ville: "Casablanca", experience: "8 ans",
+      tarifHeure: 200, tarifMois: 10000, prixDevise: "MAD",
+      zonesTarifaires: [{ nom: "Aéroport", supplement: 500 }],
       miseADisposition: { active: true, dureeMinMois: 3, dureeMaxMois: 12, paliers: [{ aPartirDeMois: 6, remisePourcent: 10 }] },
       identityDocument: { type: "cni", frontImage: PNG },
       licenseDocument: { frontImage: PNG },
@@ -211,21 +238,22 @@ titre("Chauffeur — zones tarifaires, mise à disposition longue durée");
     else ko(`offre longue durée perdue à la création : ${JSON.stringify(drv.miseADisposition)}`);
     await approuver(admin, `/api/drivers/${drv._id}/status`);
 
-    // 6 mois + zone aéroport : 1 000 − 10 % = 900 × 6 = 5 400, + 50 une fois.
+    // 6 mois + zone aéroport : 10 000 − 10 % = 9 000 × 6 = 54 000, + 500 une fois.
     const resa = await client("/api/bookings", {
       method: "POST",
       body: {
         type: "chauffeur", driverId: drv._id,
         clientInfo: { firstName: "Ama", lastName: "Koné", email: "ama.kone@example.test", passportNumber: "P7654321" },
         documents: { identity: { type: "cni", frontImage: PNG } },
-        chauffeur: { date: jours(20), unite: "mois", quantite: 6, zone: "Aéroport" },
+        // Destination obligatoire pour une zone aéroport (décision du 2026-12-11).
+        chauffeur: { date: jours(20), unite: "mois", quantite: 6, zone: "Aéroport", destination: "Aéroport Mohammed V" },
       },
     });
     if (resa.status !== 201) ko(`réservation chauffeur refusée (${resa.status} ${resa.data?.message || ""})`);
     else {
       const b = resa.data.booking;
-      if (b.montantBase === 5450) ok("contrat 6 mois : remise d'engagement + supplément de zone une seule fois (5 450 $)");
-      else ko(`montant du contrat faux : ${b.montantBase} au lieu de 5 450`);
+      if (b.montantBase === 54500) ok("contrat 6 mois : remise d'engagement + supplément de zone une seule fois (54 500 DH)");
+      else ko(`montant du contrat faux : ${b.montantBase} au lieu de 54 500`);
       const ech = b.chauffeur?.contrat?.echeances || [];
       const somme = Math.round(ech.reduce((s, e) => s + e.montant, 0) * 100) / 100;
       if (ech.length === 6) ok("échéancier de 6 mensualités construit");
@@ -248,9 +276,11 @@ titre("Chauffeur — zones tarifaires, mise à disposition longue durée");
 titre("Location — état des lieux photo");
 // ════════════════════════════════════════════════════════════════════════════
 {
+  // Le loueur semé qui possède des annonces de location approuvées.
+  const partenaire = await enPro(PARTNER);
   const mesAnnonces = await partenaire("/api/vehicles/mine?limit=50");
   const vehicule = (mesAnnonces.data?.vehicles || []).find((v) => v.type === "location" && v.status === "approved");
-  if (!vehicule) console.log("· aucune annonce de location approuvée dans la base semée — état des lieux non vérifié ici");
+  if (!vehicule) ko("aucune annonce de location approuvée pour le loueur semé — état des lieux non vérifié");
   else {
     const resa = await client("/api/bookings", {
       method: "POST",
@@ -261,7 +291,7 @@ titre("Location — état des lieux photo");
         location: { startDate: jours(60), endDate: jours(63), pickupMethod: "retrait" },
       },
     });
-    if (resa.status !== 201) console.log(`· réservation de location non aboutie (${resa.status} ${resa.data?.message || ""}) — état des lieux non vérifié`);
+    if (resa.status !== 201) ko(`réservation de location non aboutie (${resa.status} ${resa.data?.message || ""}) — état des lieux non vérifié`);
     else {
       const b = resa.data.booking;
       await admin(`/api/bookings/${b._id}/admin-validate`, { method: "PATCH", body: { decision: "approve" } });
@@ -283,14 +313,14 @@ titre("Location — état des lieux photo");
 titre("Import de catalogue de pièces");
 // ════════════════════════════════════════════════════════════════════════════
 {
+  const partenaire = await enPro(`partenaire-pieces-ma@${domaine}`);
   const csv = "titre;categorie;prix;devise;stock;seuil_alerte;qte_min;mode;livraison;forfait_livraison;delai_min;delai_max;ville\n"
-    + "Filtre à huile — vérification;FILTRES_ENTRETIEN;18;USD;12;4;1;direct;forfait;10;1;3;Casablanca\n";
+    + "Filtre à huile — vérification;FILTRES_ENTRETIEN;180;MAD;12;4;1;direct;forfait;100;1;3;Casablanca\n";
   const r = await partenaire("/api/parts/import", {
     method: "POST",
     body: { fileName: "verif.csv", fileBase64: Buffer.from(csv, "utf8").toString("base64"), dryRun: false },
   });
   if (r.status < 400) ok(`import de catalogue accepté (${r.status})`);
-  else if (r.status === 403 && r.data?.code === "PLAN_REQUIS") ok("import de catalogue verrouillé par le palier — verrou actif");
   else ko(`import de catalogue en échec (${r.status} ${r.data?.message || ""})`);
 }
 

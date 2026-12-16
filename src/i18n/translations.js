@@ -536,7 +536,6 @@ const translations = {
   "admin.commissions":    { fr: "Commissions",        en: "Commissions",      ar: "العمولات",         es: "Comisiones",        zh: "佣金"     },
   "admin.factures":       { fr: "Factures",           en: "Invoices",         ar: "الفواتير",         es: "Facturas",          zh: "发票"     },
   "admin.paiements":      { fr: "Paiements",          en: "Payments",         ar: "المدفوعات",        es: "Pagos",             zh: "支付"     },
-  "admin.escrow":         { fr: "Escrow / Séquestre", en: "Escrow",           ar: "الضمان",           es: "Garantía",          zh: "托管资金" },
   "admin.partenaires":    { fr: "Partenariats",       en: "Partnerships",     ar: "الشراكات",         es: "Alianzas",          zh: "合作管理" },
   "admin.ads":            { fr: "Publicités",         en: "Advertisements",   ar: "الإعلانات",        es: "Publicidad",        zh: "广告管理" },
   "admin.notifications":  { fr: "Notifications",      en: "Notifications",    ar: "الإشعارات",        es: "Notificaciones",    zh: "通知"     },

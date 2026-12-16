@@ -427,7 +427,7 @@ async function pieceDetachee(browser) {
   if (cmd.adminValidation?.status !== "approved") throw new Error("commande non transmise directement au vendeur");
   const apres = (await partner("/api/parts/mine")).data.parts.find((p) => p._id === piece._id);
   if (apres.stock !== stockAvant - 2) throw new Error(`stock non réservé : ${stockAvant} → ${apres.stock}`);
-  ok(`montant = prix × 2 + livraison = ${cmd.montantTotal} USD, stock ${stockAvant} → ${apres.stock}, transmise au vendeur`);
+  ok(`montant = prix × 2 + livraison = ${cmd.montantTotal} ${cmd.devise || piece.prixDevise}, stock ${stockAvant} → ${apres.stock}, transmise au vendeur`);
 
   let r;
   for (const [status, extra] of [["confirmed", {}], ["preparing", {}], ["in_progress", { tracking: { carrier: "Amana", trackingNumber: "AM-VERIF-1" } }], ["waiting_client_validation", {}]]) {

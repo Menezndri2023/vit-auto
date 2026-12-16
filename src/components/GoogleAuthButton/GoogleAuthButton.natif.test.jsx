@@ -53,8 +53,8 @@ describe("Connexion native dans l'app iOS", () => {
   it("sur la page de connexion, Apple envoie le jeton à /api/auth/oauth/apple", async () => {
     natif.apple.mockResolvedValueOnce({ identityToken: "jeton-apple-0123456789" });
     const appels = [];
-    const fetchOrigine = global.fetch;
-    global.fetch = vi.fn(async (url, opts) => {
+    const fetchOrigine = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (url, opts) => {
       if (String(url).includes("/api/auth/oauth/apple")) {
         appels.push(JSON.parse(opts.body));
         return new Response(JSON.stringify({ message: "x", code: "OAUTH_NO_ACCOUNT" }), { status: 404 });
@@ -68,7 +68,7 @@ describe("Connexion native dans l'app iOS", () => {
       expect(appels[0].identityToken).toBe("jeton-apple-0123456789");
       expect(appels[0].majeur).toBeUndefined(); // connexion : jamais de création de compte
     } finally {
-      global.fetch = fetchOrigine;
+      globalThis.fetch = fetchOrigine;
     }
   });
 

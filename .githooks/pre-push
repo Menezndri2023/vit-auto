@@ -116,6 +116,12 @@ API_LOCALE_URL=http://localhost:5001 node scripts/parcoursMetiers.mjs http://loc
 # ne voient aucun écran hors de leur poste, et un lien ?tab= interdit est sans
 # effet. Le balayage ci-dessus ne passe qu'en administrateur général.
 node scripts/parcoursPostes.mjs http://localhost:4180
+# Outils métier de l'Espace Pro (2026-12-16, audit global) : un partenaire
+# semé par métier, passé en Pro par l'essai administrateur, publie avec ses
+# outils (stock bas, port par zone, groupe, billet QR, report, zones et mise à
+# disposition chauffeur, état des lieux, import de catalogue) ; en Gratuit, un
+# outil Pro est refusé avec un message qui nomme l'Espace Pro.
+API_LOCALE_URL=http://localhost:5001 node scripts/parcoursOutils.mjs
 
 echo "── 6/6  tests serveur ciblés ──"
 # Fichiers serveur dans les commits poussés : on relie chaque nom de fichier

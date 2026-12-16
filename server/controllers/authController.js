@@ -17,7 +17,7 @@ import { sendVerification, checkVerification } from "../services/twilioVerify.js
 import { isValidCountryCode } from "../utils/countries.js";
 import { encryptField, decryptField } from "../utils/fieldEncryption.js";
 import { revokeAccessToken } from "../utils/tokenRevocation.js";
-import { ACTIVITIES, ENTITY_TYPES, entityTypeToSellerType, requiresBusinessDocs } from "../constants/partnerTaxonomy.js";
+import { ACTIVITIES, ENTITY_TYPES, entityTypeToSellerType } from "../constants/partnerTaxonomy.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { statutIdentite } from "../utils/statutIdentite.js";
 import { verifierJetonApple } from "../utils/verifierJetonApple.js";

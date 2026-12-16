@@ -348,16 +348,15 @@ const TAUX_FAVORIS_FORT = 5;
 // le premier mois passé, là où les mises en avant le font souscrire.
 export const getPartnerInsights = async (req, res) => {
   try {
-    const sub = await Subscription.findOne({ vendor: req.user._id }).lean();
-    // La matrice constants/planFeatures.js fait autorité, ici comme ailleurs :
-    // un simple « le plan est payant » aurait donné la même réponse aujourd'hui,
-    // mais aurait cessé de suivre si les statistiques passaient un jour à un
-    // palier supérieur.
-    if (!planOuvre(planActif(sub) ? sub.plan : "free", "statistiques")) {
+    // La matrice constants/planFeatures.js fait autorité, ici comme ailleurs.
+    // Plan EFFECTIF (2026-12-16) : l'abonnement payé seul refusait les
+    // statistiques à un Partenaire Fondateur en cours, alors que l'Espace Pro
+    // (statistiques comprises) fait partie de son offre.
+    if (!planOuvre(await planEffectif(req.user._id), "statistiques")) {
       // 403 explicite plutôt qu'une réponse vide : le partenaire doit
       // comprendre que la donnée existe et ce qui l'en sépare.
       return res.status(403).json({
-        message: "Les statistiques de performance sont réservées aux abonnés. Activez un plan pour savoir quelles annonces sont vues et lesquelles convertissent.",
+        message: `${messageRefus("statistiques")} Elles montrent quelles annonces sont vues et lesquelles convertissent.`,
         code: "PLAN_REQUIS",
       });
     }

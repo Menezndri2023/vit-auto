@@ -114,7 +114,11 @@ async function semer(uri) {
   {
     const p = await createUser({ role: "partenaire", email: "partenaire-loisirs@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
       password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000109", partnerActivity: "loisirs",
-      firstName: "Agadir Jet", lastName: "SARL", country: "MA", kycStatus: "VERIFIE", isFounder: true });
+      firstName: "Agadir Jet", lastName: "SARL", country: "MA", kycStatus: "VERIFIE", isFounder: true,
+      // SARL dont les pièces sont réunies (registre + représentant) : validée,
+      // elle publie — sans quoi scripts/parcoursOutils.mjs ne peut vérifier
+      // les outils Loisirs (refus « vérification partenaire », 2026-12-16).
+      validationPartenaire: { statut: "valide" } });
     try { await makeTestPartnerBusiness(p._id, { companyName: "Agadir Jet" }); } catch { /* signature différente : sans entité */ }
   }
 

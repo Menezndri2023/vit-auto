@@ -558,8 +558,14 @@
   .hero { padding: 52px 20px 44px; }
   .plansSection, .commSection, .howSection { padding: 48px 20px; }
   .plansGrid { grid-template-columns: 1fr; max-width: 440px; margin: 0 auto; }
-  .commTable { overflow-x: auto; }
-  .commRow { min-width: calc(160px + var(--comm-cols, 2) * 150px); }
+  /* Le tableau défilait horizontalement sans que rien ne l'indique : la
+     colonne « Espace Gratuit » paraissait coupée (audit 2026-12-16). Il tient
+     désormais dans la largeur : cellules resserrées, en-têtes qui passent à
+     la ligne. */
+  .commRow { grid-template-columns: 1.15fr repeat(var(--comm-cols, 2), 1fr); }
+  .commCell { padding: 11px 8px; font-size: .8rem; min-width: 0; overflow-wrap: anywhere; }
+  .commHead .commCell { font-size: .64rem; letter-spacing: .02em; line-height: 1.3; }
+  .commRate { font-size: .86rem; }
   .howGrid { grid-template-columns: 1fr 1fr; gap: 14px; }
   .finalInner { padding: 40px 24px; border-radius: 18px; }
   .finalBtns { flex-direction: column; width: 100%; }

@@ -3,6 +3,7 @@ import { getPartnerInsights } from "../controllers/subscriptionController.js";
 import Subscription from "../models/Subscription.js";
 import Booking from "../models/Booking.js";
 import Favorite from "../models/Favorite.js";
+import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
@@ -34,6 +35,24 @@ const insights = async (user) => {
 };
 
 describe("Statistiques de performance partenaire", () => {
+  // Défaut trouvé à l'audit du 2026-12-16 : l'Espace Pro offert au Partenaire
+  // Fondateur comprend les statistiques, mais le contrôle lisait l'abonnement
+  // payé seul — un Fondateur en cours recevait « réservées aux abonnés ».
+  it("ouvre les statistiques à un Partenaire Fondateur en cours (Espace Pro offert), sans abonnement", async () => {
+    const p = await createUser({ role: "partenaire" });
+    await PartnerOnboarding.create({ userId: p._id, isFoundingPartner: true, legalEntityType: "entreprise", commissions: { lockedAt: new Date() } });
+    await createVehicleDoc({ owner: p._id, status: "approved" });
+    const res = await insights(p);
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("refuse un Fondateur dont les douze mois sont écoulés", async () => {
+    const p = await createUser({ role: "partenaire" });
+    await PartnerOnboarding.create({ userId: p._id, isFoundingPartner: true, legalEntityType: "entreprise", commissions: { lockedAt: new Date(Date.now() - 400 * 86400000) } });
+    const res = await insights(p);
+    expect(res.statusCode).toBe(403);
+  });
+
   it("refuse un compte sans abonnement, en disant ce qui l'en sépare", async () => {
     // Une réponse vide laisserait croire à une absence de données. Le partenaire
     // doit comprendre que la donnée existe et ce qui la débloque.

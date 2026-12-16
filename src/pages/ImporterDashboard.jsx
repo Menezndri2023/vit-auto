@@ -791,7 +791,7 @@ export default function ImporterDashboard() {
                         <div key={c.currency} style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, padding: "8px 0", borderBottom: "1px solid #f1f5f9", fontSize: ".85rem" }}>
                           <strong>{c.currency} ({c.count} transaction{c.count > 1 ? "s" : ""})</strong>
                           <span>Total : <strong>{c.totalAmount.toLocaleString("fr-FR")} {c.currency}</strong></span>
-                          {c.inEscrow > 0 && <span style={{ color: "#d97706" }}>Ancien séquestre (à régulariser) : {c.inEscrow.toLocaleString("fr-FR")} {c.currency}</span>}
+                          {c.inEscrow > 0 && <span style={{ color: "#d97706" }}>Montant de l'ancien circuit à régulariser : {c.inEscrow.toLocaleString("fr-FR")} {c.currency}</span>}
                           {c.totalPayout > 0 && <span style={{ color: "#059669" }}>Versé net : {c.totalPayout.toLocaleString("fr-FR")} {c.currency}</span>}
                           {c.disputed > 0 && <span style={{ color: "#dc2626" }}>En litige : {c.disputed.toLocaleString("fr-FR")} {c.currency}</span>}
                         </div>

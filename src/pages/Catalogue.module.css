@@ -1054,3 +1054,11 @@
    au-delà de 768 px : sur ordinateur la recherche par proximité n'existait
    pas (constaté au balayage navigateur, 2026-12-16). Visible partout. */
 .filterToggleBtn.nearMeBtn { display: inline-flex; }
+/* État actif visible (audit 2026-12-16) : activé, le bouton gardait l'aspect
+   neutre — seule la bande « Triés par distance » le trahissait. */
+.filterToggleBtn.nearMeBtn[aria-pressed="true"] {
+  background: #ff4d2d;
+  border-color: #ff4d2d;
+  color: #fff;
+}
+.filterToggleBtn.nearMeBtn[aria-pressed="true"]:hover { color: #fff; background: #e8431f; }
