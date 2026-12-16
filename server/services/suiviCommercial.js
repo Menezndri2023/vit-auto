@@ -17,6 +17,7 @@ import Review from "../models/Review.js";
 import User from "../models/User.js";
 import { idsComptesDeTest } from "../utils/comptesDeTest.js";
 import { partenairesReels } from "./activationPartenaire.js";
+import { libelleOrigine } from "../utils/origineInscription.js";
 
 const JOUR = 864e5;
 export const SEMAINES = 8;
@@ -46,7 +47,7 @@ export async function calculerSuiviCommercial({ maintenant = new Date() } = {}) 
     SalesLead.countDocuments({ ...sansTest("client"), createdAt: { $gte: il30 } }),
     Review.find({ visible: true, createdAt: { $gte: premiereSemaine } }).select("createdAt").lean(),
     User.find({ ...(test.length ? { _id: { $nin: test } } : {}), role: { $in: ["client", "partenaire"] }, createdAt: { $gte: premiereSemaine } })
-      .select("role createdAt").lean(),
+      .select("role createdAt origineInscription").lean(),
   ]);
 
   // Connexions : lues à part (CHAMPS_PARTENAIRE ne contient pas lastLogin).
@@ -92,6 +93,18 @@ export async function calculerSuiviCommercial({ maintenant = new Date() } = {}) 
     if (l) l[u.role === "partenaire" ? "inscriptionsPartenaires" : "inscriptionsClients"] += 1;
   }
   for (const b of reservations) { const l = ligne(b.createdAt); if (l) l.reservations += 1; }
+
+  // ── Nouveaux partenaires par origine (2026-12-16) ───────────────────────
+  // Sur les 8 semaines : « partenaires » = venus de la page Devenir
+  // partenaire, suivi de la source utm le cas échéant ; « direct » = sans origine.
+  const parOrigine = new Map();
+  for (const u of inscrits) {
+    if (u.role !== "partenaire") continue;
+    const cle = libelleOrigine(u.origineInscription);
+    parOrigine.set(cle, (parOrigine.get(cle) || 0) + 1);
+  }
+  const partenairesParOrigine = [...parOrigine].map(([origine, inscriptions]) => ({ origine, inscriptions }))
+    .sort((a, b) => b.inscriptions - a.inscriptions || a.origine.localeCompare(b.origine));
   for (const r of avis) { const l = ligne(r.createdAt); if (l) l.avis += 1; }
 
   // ── Loueurs et complétude ────────────────────────────────────────────────
@@ -115,5 +128,6 @@ export async function calculerSuiviCommercial({ maintenant = new Date() } = {}) 
     },
     parVille,
     semaines,
+    partenairesParOrigine,
   };
 }

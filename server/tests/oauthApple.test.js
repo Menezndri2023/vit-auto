@@ -47,6 +47,16 @@ describe("POST /api/auth/oauth/apple", () => {
     expect(u.googleId).toBeNull();
   });
 
+  it("crée le compte même quand Apple ne transmet aucun nom (était une erreur 500)", async () => {
+    const id = identiteApple();
+    mockVerifierApple.mockResolvedValueOnce(id);
+    const res = await appeler(inscription);
+    expect(res.status).toBe(200);
+    const u = await User.findOne({ email: id.email });
+    expect(u.firstName).toBe("Utilisateur");
+    expect(u.lastName).toBe("-");
+  });
+
   it("sans compte ni déclaration de majorité (page de connexion) : OAUTH_NO_ACCOUNT", async () => {
     mockVerifierApple.mockResolvedValueOnce(identiteApple());
     const res = await appeler({});

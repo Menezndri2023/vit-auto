@@ -197,7 +197,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // ── Méthodes publiques ─────────────────────────────────────────────────────
-  const register = async ({ firstName, lastName, email, password, phone, role, country, birthDate, majeur, activity, entityType, rccm, referralCode, consentements }) => {
+  const register = async ({ firstName, lastName, email, password, phone, role, country, birthDate, majeur, activity, entityType, rccm, referralCode, consentements, origine }) => {
     // sellerType était silencieusement absent de ce payload depuis toujours : le
     // choix particulier/professionnel/entreprise fait à l'inscription (Register.jsx)
     // n'atteignait jamais le backend — createVehicle s'en sortait via un fallback
@@ -212,7 +212,7 @@ export const AuthProvider = ({ children }) => {
       // formulaire. C'est exactement ce qui était arrivé à sellerType — un
       // champ obligatoire qui n'atteignait jamais le serveur. `rccm` ajouté le
       // 2026-09-09 (Registre de Commerce exigé des entités professionnelles).
-      body:    JSON.stringify({ firstName, lastName, email, password, phone, role, country, birthDate, majeur, activity, entityType, rccm, referralCode, consentements }),
+      body:    JSON.stringify({ firstName, lastName, email, password, phone, role, country, birthDate, majeur, activity, entityType, rccm, referralCode, consentements, origine }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -311,13 +311,13 @@ export const AuthProvider = ({ children }) => {
   const oauthApple = ({ identityToken, firstName, lastName, ...inscription }) =>
     oauthFournisseur("apple", { identityToken, firstName, lastName }, inscription);
 
-  const oauthFournisseur = async (fournisseur, jeton, { birthDate, majeur, country, role, activity, entityType, rccm, consentements }) => {
+  const oauthFournisseur = async (fournisseur, jeton, { birthDate, majeur, country, role, activity, entityType, rccm, consentements, origine }) => {
     const res  = await fetch(`/api/auth/oauth/${fournisseur}`, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       // Liste blanche, comme register() ci-dessus : un champ oublié ici est
       // perdu en silence.
-      body:    JSON.stringify({ ...jeton, birthDate, majeur, country, role, activity, entityType, rccm, consentements }),
+      body:    JSON.stringify({ ...jeton, birthDate, majeur, country, role, activity, entityType, rccm, consentements, origine }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

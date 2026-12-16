@@ -8,6 +8,7 @@ import { useCurrency } from "../context/CurrencyContext";
 import { useI18n } from "../context/I18nContext";
 import GoogleAuthButton from "../components/GoogleAuthButton/GoogleAuthButton";
 import { connexionNativeIos } from "../utils/connexionNative";
+import { lireOrigine } from "../utils/origineInscription";
 import { WORLD_COUNTRIES } from "../data/worldCountries";
 import { ACTIVITIES, ACTIVITY_LABELS, ENTITY_TYPES, ENTITY_TYPE_LABELS, requiresBusinessDocs } from "../constants/partnerTaxonomy";
 import { resolveRequirements } from "../utils/partnerRequirements";
@@ -184,6 +185,8 @@ const Register = () => {
         entityType: form.role === "partenaire" ? form.entityType : undefined,
         referralCode: searchParams.get("ref") || undefined,
         consentements: { cgu: consentCgu, transfert: consentTransfert },
+        // D’où vient l’inscription (from=partenaires, utm_*) — lu dans l’adresse, jamais stocké ici.
+        origine:    lireOrigine(searchParams),
       });
 
       // Le compte existe déjà (session active) mais l'inscription n'est pas
@@ -275,6 +278,7 @@ const Register = () => {
         activity:   form.role === "partenaire" ? form.activity : undefined,
         entityType: form.role === "partenaire" ? form.entityType : undefined,
         consentements: { cgu: consentCgu, transfert: consentTransfert },
+        origine:    lireOrigine(searchParams),
       });
       if (result?.requiresTwoFactor) {
         error(t("login.google2fa"));

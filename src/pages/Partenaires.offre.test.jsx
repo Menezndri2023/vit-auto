@@ -38,7 +38,7 @@ describe("Page Partenaires — Offre Partenaire", () => {
     ouvrir(true);
     await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU/i, undefined, ATTENTE);
     const bloc = document.getElementById("offre-fondateur");
-    expect(bloc.querySelector('a[href="/register?role=partenaire"]')).not.toBeNull();
+    expect(bloc.querySelector('a[href="/register?role=partenaire&from=partenaires"]')).not.toBeNull();
     expect(bloc.querySelector('a[href="/partner-onboarding"]')).toBeNull();
   });
 

@@ -69,6 +69,22 @@ function SuiviCommercial({ s }) {
         </div>
         <p className={css.muted}>Visites et sources : Vercel › Analytics (mesure sans cookie). Comptes de test et annonces de démonstration exclus.</p>
       </div>
+      {/* Origine des nouveaux partenaires (2026-12-16) : posée à l'inscription
+          depuis l'adresse (from=partenaires, utm_*), sans cookie. */}
+      <div className={css.panneau}>
+        <h3>Nouveaux partenaires par origine (8 dernières semaines)</h3>
+        <div className={css.tableWrap}>
+          <table className={css.table}>
+            <thead><tr><th>Origine</th><th>Inscriptions</th></tr></thead>
+            <tbody>
+              {(s.partenairesParOrigine || []).length === 0
+                ? <tr><td colSpan={2}>Aucune inscription de partenaire sur la période.</td></tr>
+                : s.partenairesParOrigine.map((o) => <tr key={o.origine}><td>{o.origine}</td><td>{o.inscriptions}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+        <p className={css.muted}>« partenaires » = venu de la page Devenir partenaire, suivi de la source de campagne (utm_source) s'il y en a une ; « direct » = sans origine connue. Comptée depuis le 16/12/2026 : les inscriptions plus anciennes apparaissent en « direct ».</p>
+      </div>
     </>
   );
 }

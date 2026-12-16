@@ -21,6 +21,7 @@ import { ACTIVITIES, ENTITY_TYPES, entityTypeToSellerType, requiresBusinessDocs 
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { statutIdentite } from "../utils/statutIdentite.js";
 import { verifierJetonApple } from "../utils/verifierJetonApple.js";
+import { origineDepuisRequete } from "../utils/origineInscription.js";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_OAUTH_CLIENT_ID);
 
@@ -437,7 +438,8 @@ export const register = async (req, res) => {
       // dont la liste de champs est stricte).
       ...(isPartner && rccm ? { business: { rccm } } : {}),
       referredBy,
-      emailVerificationToken:        autoVerify || parTelephone ? null : token,
+      origineInscription: origineDepuisRequete(req.body.origine),
+      emailVerificationToken:       autoVerify || parTelephone ? null : token,
       emailVerificationExpires:      autoVerify || parTelephone ? null : new Date(Date.now() + VERIFY_TTL),
       emailVerificationCode:         codeHash,
       emailVerificationCodeExpires:  code ? new Date(Date.now() + CODE_TTL) : null,
@@ -754,7 +756,11 @@ async function connexionSociale(req, res, identite) {
 
       user = await User.create({
         firstName: sanitize(prenom) || "Utilisateur",
-        lastName:  sanitize(nom) || "",
+        // Nom absent (Apple ne le transmet qu'à la toute première autorisation ;
+        // certains comptes Google n'en ont pas) : « - » plutôt qu'une chaîne vide,
+        // que le modèle refuse (lastName requis) — c'était une erreur 500. Le
+        // nom se corrige ensuite dans le profil.
+        lastName:  sanitize(nom) || "-",
         email,
         [champId]: idExterne,
         authProvider: fournisseur,
@@ -769,6 +775,7 @@ async function connexionSociale(req, res, identite) {
         password:      randomPassword,
         emailVerified: !!emailVerifie, // le fournisseur a déjà vérifié cette adresse
         profilePhoto:  photo || null,
+        origineInscription: origineDepuisRequete(req.body.origine),
         // Inscription depuis la page d'inscription : cases cochées et
         // transmises. Depuis la page de connexion : pas encore — la fenêtre
         // de consentement les demandera (Layout, consentementAJour).

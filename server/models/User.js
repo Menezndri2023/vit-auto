@@ -608,6 +608,21 @@ const userSchema = new mongoose.Schema({
   referralCode: { type: String, default: null, unique: true, sparse: true },
   referredBy:   { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
 
+  // ── Origine de l'inscription (2026-12-16) ───────────────────────
+  // Posée UNE SEULE FOIS à la création du compte (register, Google, Apple),
+  // depuis les paramètres de l'adresse : from=partenaires, utm_*. Sert au
+  // tableau de Direction (inscriptions de partenaires par origine). Voir
+  // utils/origineInscription.js. null = inscription sans origine (« direct »).
+  origineInscription: {
+    type: new mongoose.Schema({
+      from:        { type: String, default: null },
+      utmSource:   { type: String, default: null },
+      utmMedium:   { type: String, default: null },
+      utmCampaign: { type: String, default: null },
+    }, { _id: false }),
+    default: null,
+  },
+
   createdAt: { type: Date, default: Date.now },
 });
 

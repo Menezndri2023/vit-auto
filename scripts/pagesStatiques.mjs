@@ -69,13 +69,13 @@ export const PAGES = [
   {
     route: "/partenaires", titre: "part.metaTitle", desc: "part.metaDesc", h1: ["part.h1a", "part.h1b"],
     blocs: [
+      // Même ordre que la page (version courte du 2026-12-16).
       p("part.heroDesc"),
-      h("part.founderTitle"), p("part.founderSub", "part.founderDesc"),
-      liste(...serie("part.f", 5, "label", "desc")), p("part.founderWindow"),
-      h("part.whyTitle"), liste(...serie("part.b", 6)),
-      h("part.whoTitle"), liste(...serie("part.w", 4)),
+      h("part.whyTitle"), liste(...["b1", "b4", "b2"].map((c) => [`part.${c}.title`, `part.${c}.desc`])),
       h("part.howTitle"), liste(...serie("part.s", 4)),
-      h("part.commTitle"), p("part.commDesc", "faq.partners.2.a"),
+      h("part.commTitle"), p("part.commSub", "part.commDesc", "faq.partners.2.a"),
+      h("part.founderTitle"), p("part.founderDesc"),
+      liste(...[1, 2, 3, 4, 5].map((n) => [null, `part.f${n}.label`])), p("part.founderWindow"),
     ],
   },
   {

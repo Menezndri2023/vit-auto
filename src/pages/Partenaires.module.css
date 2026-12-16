@@ -1,0 +1,123 @@
+/* Page « Devenir partenaire » — version courte (2026-12-16) : héros, 3 arguments,
+   4 étapes, commissions, Offre Partenaire (si ouverte), appel final. */
+.page { max-width: 1000px; margin: 0 auto; padding: 40px 20px 80px; color: #0f1b3f; }
+
+/* ── Héros ── */
+.hero {
+  background: linear-gradient(135deg, #0f1b3f 0%, #1e3a6e 70%, #2b3f78 100%);
+  border-radius: 22px; padding: 40px 36px; margin-bottom: 40px; color: #fff;
+}
+.badge {
+  display: inline-block; background: rgba(255, 77, 45, .22); color: #ff8060;
+  font-size: .72rem; font-weight: 800; padding: 4px 14px; border-radius: 999px;
+  letter-spacing: .12em; text-transform: uppercase; margin-bottom: 14px;
+}
+.hero h1 { margin: 0 0 12px; font-size: clamp(1.55rem, 3vw, 2.3rem); font-weight: 900; line-height: 1.2; }
+.hero h1 span { color: #ff6b4a; }
+.hero p { margin: 0 0 24px; color: rgba(255, 255, 255, .92); font-size: .97rem; max-width: 560px; line-height: 1.6; }
+
+.cta {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+  background: #ff4d2d; color: #fff; font-weight: 800; font-size: .95rem;
+  padding: 0 28px; border-radius: 12px; text-decoration: none;
+  box-shadow: 0 4px 18px rgba(255, 77, 45, .4);
+}
+.cta:hover { background: #e8401f; }
+
+/* ── Titres de section ── */
+.titre { margin: 0 0 18px; font-size: clamp(1.2rem, 2.4vw, 1.55rem); font-weight: 900; text-align: center; }
+.section { margin-bottom: 44px; }
+
+/* ── 3 arguments ── */
+.arguments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.argument {
+  background: #fff; border: 1px solid #e8edf5; border-radius: 14px; padding: 20px 18px;
+  display: flex; gap: 14px; align-items: flex-start; box-shadow: 0 2px 10px rgba(15, 27, 63, .05);
+}
+.argumentIco { color: #ff4d2d; font-size: 1.4rem; flex-shrink: 0; line-height: 1; margin-top: 2px; }
+.argument h3 { margin: 0 0 6px; font-size: .97rem; font-weight: 800; }
+.argument p { margin: 0; color: #4a5876; font-size: .87rem; line-height: 1.55; }
+
+/* ── 4 étapes ── */
+.etapes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; counter-reset: etape; }
+.etape { display: flex; gap: 12px; align-items: flex-start; }
+.etape::before {
+  counter-increment: etape; content: counter(etape);
+  flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: #0f1b3f; color: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .95rem;
+}
+.etape strong { display: block; font-size: .93rem; margin: 6px 0 4px; }
+.etape span { color: #4a5876; font-size: .85rem; line-height: 1.5; }
+
+.repli { margin-top: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+.repli summary {
+  cursor: pointer; min-height: 48px; display: flex; align-items: center; padding: 0 18px;
+  font-weight: 800; font-size: .92rem; list-style-position: inside;
+}
+.repli ul { margin: 0; padding: 0 18px 16px 38px; color: #4a5876; font-size: .88rem; line-height: 1.6; }
+.repli li { margin-bottom: 4px; }
+.repli p { margin: 0 18px 10px; color: #4a5876; font-size: .86rem; line-height: 1.55; }
+
+/* ── Commissions ── */
+.commissions { background: linear-gradient(135deg, #0f1b3f 0%, #1e3a6e 100%); border-radius: 20px; padding: 32px 30px; color: #fff; }
+.commissions .titre { color: #fff; text-align: left; margin-bottom: 6px; }
+.sousTitre { margin: 0 0 18px; color: rgba(255, 255, 255, .9); font-size: .9rem; line-height: 1.55; }
+.tableau { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tableau th { text-align: left; font-size: .76rem; font-weight: 800; color: rgba(255, 255, 255, .8); padding: 0 8px 8px; vertical-align: bottom; }
+.tableau tbody th { font-size: inherit; font-weight: 700; color: #fff; padding: 10px 8px 10px 0; border-top: 1px solid rgba(255, 255, 255, .12); vertical-align: top; }
+.tableau td { padding: 10px 8px; border-top: 1px solid rgba(255, 255, 255, .12); vertical-align: top; }
+.tableau th:not(:first-child), .tableau td:not(:first-child) { text-align: right; }
+.tableau td { white-space: nowrap; }
+.tableau thead th:not(:first-child) { width: 30%; }
+.tauxActuel { color: #ffd700; font-weight: 900; }
+.tauxGratuit { color: #fff; font-weight: 700; }
+.commissions .repli { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .15); color: #fff; }
+.commissions .repli p, .commissions .repli li { color: rgba(255, 255, 255, .85); }
+
+/* ── Offre Partenaire ── */
+.offre {
+  background: linear-gradient(135deg, #fffbf0 0%, #fff7ed 100%); border: 2px solid #fbbf24;
+  border-radius: 20px; padding: 28px 28px 26px;
+}
+.offreBandeau {
+  display: inline-block; background: #fbbf24; color: #7c2d12; font-weight: 900; font-size: .72rem;
+  padding: 5px 12px; border-radius: 8px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 12px;
+}
+.offre h2 { margin: 0 0 8px; font-size: clamp(1.15rem, 2.2vw, 1.5rem); font-weight: 900; display: flex; align-items: center; gap: 10px; }
+.offre > p { margin: 0 0 14px; color: #78350f; font-size: .9rem; line-height: 1.6; max-width: 640px; }
+.offreListe { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 20px; }
+.offreListe li { display: flex; gap: 8px; color: #0f1b3f; font-weight: 700; font-size: .9rem; }
+.offreListe li::before { content: "✓"; color: #d97706; font-weight: 900; }
+.offreBas { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.offreBas .cta { background: #f59e0b; box-shadow: 0 4px 16px rgba(245, 158, 11, .35); }
+.offreBas .cta:hover { background: #d97706; }
+.offreBas span { color: #92400e; font-size: .85rem; font-weight: 700; }
+
+/* ── Appel final ── */
+.final { text-align: center; background: linear-gradient(135deg, #ff4d2d, #ff6b4a); border-radius: 20px; padding: 40px 26px; color: #fff; }
+.final h2 { margin: 0 0 10px; font-weight: 900; font-size: clamp(1.25rem, 2.4vw, 1.7rem); }
+.final p { margin: 0 auto 22px; color: rgba(255, 255, 255, .92); font-size: .93rem; max-width: 560px; line-height: 1.55; }
+.final .cta { background: #fff; color: #e03519; box-shadow: 0 4px 16px rgba(0, 0, 0, .18); }
+.final .cta:hover { background: #fff3ef; }
+.liens { margin-top: 18px; display: flex; gap: 6px 22px; justify-content: center; flex-wrap: wrap; }
+.liens a {
+  color: #fff; font-weight: 700; font-size: .88rem; text-decoration: underline; text-underline-offset: 3px;
+  min-height: 44px; display: inline-flex; align-items: center;
+}
+
+@media (max-width: 760px) {
+  .page { padding: 20px 14px 64px; }
+  .hero { padding: 28px 22px; margin-bottom: 30px; }
+  .cta { width: 100%; }
+  .section { margin-bottom: 32px; }
+  .arguments { grid-template-columns: 1fr; gap: 10px; }
+  .argument { padding: 14px 14px; }
+  .etapes { grid-template-columns: 1fr; gap: 10px; }
+  .etape strong { margin-top: 2px; }
+  .commissions { padding: 24px 16px; }
+  .tableau { font-size: .84rem; }
+  .tableau th, .tableau td { padding-left: 4px; padding-right: 4px; }
+  .offre { padding: 22px 18px; }
+  .offreListe { grid-template-columns: 1fr; }
+  .final { padding: 30px 18px; }
+}

@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { ACTIVITIES, ENTITY_TYPES } from "../constants/partnerTaxonomy.js";
 
+// Origine d’une inscription : acceptée telle quelle — une étiquette de campagne
+// mal formée ne doit jamais bloquer une inscription ; origineDepuisRequete()
+// (utils/origineInscription.js) la nettoie ou l’ignore.
+const origineSchema = z.any().optional();
+
 const password = z.string()
   .min(8, "Mot de passe : 8 caractères minimum")
   .max(128, "Mot de passe trop long");
@@ -39,6 +44,9 @@ export const registerSchema = z.object({
   rccm:       z.string().min(3).max(60).trim().optional(),
   // Consentements (dossier CNDP) — exigés par register(), voir constants/consentement.js.
   consentements: z.object({ cgu: z.boolean(), transfert: z.boolean() }).optional(),
+  // Origine de l’inscription (2026-12-16) : from=partenaires, utm_* — voir
+  // utils/origineInscription.js. Déclarée ici, sinon le schéma la supprime.
+  origine:    origineSchema,
 }).refine((data) => !!data.email || !!data.phone, {
   message: "Un email ou un numéro de téléphone est requis.",
   path:    ["email"],
@@ -59,6 +67,7 @@ export const oauthGoogleSchema = z.object({
   entityType: z.enum(ENTITY_TYPES).optional(),
   rccm:       z.string().min(3).max(60).trim().optional(),
   consentements: z.object({ cgu: z.boolean(), transfert: z.boolean() }).optional(),
+  origine:    origineSchema,
 });
 
 // « Se connecter avec Apple » (app iOS) : mêmes champs d'inscription que Google,
