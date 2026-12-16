@@ -1049,3 +1049,8 @@
 @media (max-width: 640px) {
   .grid:has([class*="enLigneMobile"]) { grid-template-columns: 1fr; }
 }
+
+/* « Près de moi » partageait le style du bouton « Filtres » mobile, masqué
+   au-delà de 768 px : sur ordinateur la recherche par proximité n'existait
+   pas (constaté au balayage navigateur, 2026-12-16). Visible partout. */
+.filterToggleBtn.nearMeBtn { display: inline-flex; }

@@ -703,7 +703,7 @@ export const createBooking = async (req, res) => {
       }
 
       rentalPolicyBusiness = vehicle.business
-        ? await PartnerBusiness.findById(vehicle.business).select("rentalPolicy").lean()
+        ? await PartnerBusiness.findById(vehicle.business).select("rentalPolicy coordonnees").lean()
         : null;
       const eligibility = evaluateEligibility({
         user: req.user, vehicle, rentalPolicy: rentalPolicyBusiness?.rentalPolicy,
@@ -1230,13 +1230,19 @@ export const createBooking = async (req, res) => {
     if (type === "location" && location?.pickupMethod === "livraison") {
       const cLat = location?.pickupPosition?.lat;
       const cLng = location?.pickupPosition?.lng;
-      if (cLat != null && cLng != null && vehicle?.coordonnees?.lat != null && vehicle?.coordonnees?.lng != null) {
+      // Point de départ : l'annonce, sinon l'agence du loueur (2026-12-16) —
+      // même règle que l'aperçu GET /api/geo/delivery-fee.
+      const depart = vehicle?.coordonnees?.lat != null && vehicle?.coordonnees?.lng != null
+        ? vehicle.coordonnees
+        : rentalPolicyBusiness?.coordonnees?.lat != null && rentalPolicyBusiness?.coordonnees?.lng != null
+          ? rentalPolicyBusiness.coordonnees : null;
+      if (cLat != null && cLng != null && depart) {
         // Barème du pays de l'ANNONCE (lot 3b-2) : frais dans sa devise, celle
         // de la réservation. Position du client en repli si le pays manque.
         const countryCode = vehicle.country || detectCountryFromCoords(cLat, cLng);
         const fee = await resolveDeliveryFee({
           clientLat: cLat, clientLng: cLng,
-          vehicleLat: vehicle.coordonnees.lat, vehicleLng: vehicle.coordonnees.lng,
+          vehicleLat: depart.lat, vehicleLng: depart.lng,
           countryCode, rentalPolicy: rentalPolicyBusiness?.rentalPolicy, vehicle,
         });
         if (fee?.horsZone) {

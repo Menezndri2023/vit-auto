@@ -63,8 +63,14 @@ export const getDeliveryFee = async (req, res) => {
         // frais dans la devise de la réservation.
         if (vehicle?.country) countryCode = vehicle.country;
         if (vehicle?.business) {
-          const business = await PartnerBusiness.findById(vehicle.business).select("rentalPolicy").lean();
+          const business = await PartnerBusiness.findById(vehicle.business).select("rentalPolicy coordonnees").lean();
           rentalPolicy = business?.rentalPolicy || null;
+          // Annonce sans coordonnées (2026-12-16 : 349 sur 458) : l'adresse de
+          // l'agence du loueur sert de point de départ, comme à la réservation.
+          if ((isNaN(pLat) || isNaN(pLng)) && business?.coordonnees?.lat != null && business?.coordonnees?.lng != null) {
+            pLat = business.coordonnees.lat;
+            pLng = business.coordonnees.lng;
+          }
         }
       } catch { /* coords/politique non disponibles */ }
     }
@@ -76,7 +82,10 @@ export const getDeliveryFee = async (req, res) => {
 
     // Sans coords partenaire → on ne peut pas calculer la distance
     if (isNaN(pLat) || isNaN(pLng)) {
+      // code : l'écran de réservation affiche « frais à convenir avec le
+      // loueur » au lieu de rester sur « activez le GPS » (2026-12-16).
       return res.status(400).json({
+        code: "ADRESSE_DEPART_INCONNUE",
         message: "Coordonnées partenaire manquantes. Fournissez partnerLat/partnerLng ou un vehicleId avec adresse géocodée.",
       });
     }

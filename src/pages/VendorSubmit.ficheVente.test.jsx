@@ -12,7 +12,7 @@ const blocVente = (() => {
   return source.slice(debut, source.indexOf("LEASING OPTION", debut));
 })();
 const corpsValidate = (() => {
-  const debut = source.indexOf("const validate = () => {");
+  const debut = source.indexOf("const validate = (s = step) => {");
   return source.slice(debut, source.indexOf("return Object.keys(e).length === 0;", debut));
 })();
 
@@ -32,7 +32,7 @@ describe("Fiche vente — champs obligatoires", () => {
     }
   });
   it("kilométrage exigé à l'étape 4 sauf pour un véhicule neuf", () => {
-    expect(corpsValidate).toMatch(/step === 4 && adType === "vente" && vehicle\.etat !== "Neuf"/);
+    expect(corpsValidate).toMatch(/s === 4 && adType === "vente" && vehicle\.etat !== "Neuf"/);
   });
   it("l'envoi déclare la fiche actuelle et tous ses champs", () => {
     for (const cle of ["ficheVente: 2", "statutAdministratif:", "carteGriseAuNom:", "nombreProprietaires:", "carnetEntretien:", "accidentDeclare:", "puissanceFiscale:", "visiteTechniqueValide:", "prixNegociable:", "repriseAcceptee:", "garantieMois:", "essaiCreneaux:"]) {

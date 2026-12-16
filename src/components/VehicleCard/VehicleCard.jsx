@@ -142,6 +142,9 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
           )}
         </div>
         <p className={styles.type}>{car.vehicleType || car.type}</p>
+        {car.villeSeule && (
+          <p className={styles.type}>{car.ville} · {t("catalogue.addressNotGiven")}</p>
+        )}
 
         {/* Annonceur — badge cliquable premium */}
         {(car.ownerName || car.contactNom || car.partnerName) && (

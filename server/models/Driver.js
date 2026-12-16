@@ -151,6 +151,9 @@ const driverSchema = new mongoose.Schema({
   tarifHeureSupEntered: { type: Number, min: 0, default: null },
   experienceAnnees:     { type: Number, min: 0, max: 60, default: null },
   permisExpiration:     { type: Date, default: null },
+  // Fiche publiée depuis l'ancienne application (2026-12-16) : informations
+  // à demander au partenaire avant validation — voir utils/ficheChauffeur.js.
+  ficheACompleter: { type: [{ type: String, enum: ["horaires", "inclus"] }], default: [] },
   // Horaires réels (le libellé `disponibilite` reste pour la recherche).
   horaires: {
     jours: { type: [{ type: String, enum: ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] }], default: [] },

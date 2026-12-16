@@ -12,7 +12,7 @@ import { useCurrency } from "../context/CurrencyContext";
 import CurrencySelector from "../components/CurrencySelector/CurrencySelector";
 import styles from "./Catalogue.module.css";
 import { useToast } from "../context/ToastContext";
-import { haversineKm, getCurrentPosition } from "../utils/geo";
+import { haversineKm, getCurrentPosition, reverseGeocode } from "../utils/geo";
 import { getCountryFlag } from "../data/autocomplete";
 import { slugifyCity } from "../constants/citySlug";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, isWeatherDependent } from "../constants/activityTypes";
@@ -316,6 +316,12 @@ const SORT_OPTIONS  = [
   { key: "newest",     label: "catalogue.sortNewest" },
 ];
 
+// Comparaison de villes insensible aux accents, à la casse et aux tirets
+// (« Salé » = « sale », « Ben-Guerir » = « ben guerir »).
+function normaliserVille(v) {
+  return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
 const Catalogue = () => {
   const { t } = useI18n();
   // Métadonnées propres à cette page. Sans cet appel, elle hérite du titre
@@ -387,12 +393,18 @@ const Catalogue = () => {
     setGeoError(null);
     getCurrentPosition(
       (pos) => {
-        setUserPos({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        setUserPos({ lat, lng });
         setNearMeActive(true);
         setGeoLoading(false);
+        // Ville du visiteur (en arrière-plan) : les annonces sans point GPS de
+        // cette ville suivent les annonces localisées au lieu de disparaître.
+        reverseGeocode(lat, lng).then((r) => {
+          if (r?.city) setUserPos((p) => (p && p.lat === lat && p.lng === lng ? { ...p, city: r.city } : p));
+        }).catch(() => {});
       },
-      () => {
-        setGeoError(t("catalogue.geoPermissionError"));
+      (err) => {
+        setGeoError(t(err?.code === 1 ? "catalogue.geoPermissionError" : err?.code === 3 ? "catalogue.geoTimeoutError" : "catalogue.geoUnavailableError"));
         setGeoLoading(false);
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
@@ -683,11 +695,19 @@ const Catalogue = () => {
     // "Près de moi" : ne garder que les véhicules avec des coordonnées connues,
     // calculer la distance et trier par proximité — prioritaire sur le tri choisi.
     if (nearMeActive && userPos) {
-      list = list
-        .filter((v) => v.coordonnees?.lat != null && v.coordonnees?.lng != null)
+      const localisee = (v) => v.coordonnees?.lat != null && v.coordonnees?.lng != null;
+      const proches = list
+        .filter(localisee)
         .map((v) => ({ ...v, distance: haversineKm(userPos.lat, userPos.lng, v.coordonnees.lat, v.coordonnees.lng) }))
         .sort((a, b) => a.distance - b.distance);
-      return list;
+      // 402 annonces sur 458 n'ont pas de point GPS en production (2026-12-16),
+      // mais toutes ont une ville : celles de la ville du visiteur suivent, avec
+      // la mention « adresse exacte non indiquée ». Aucun point n'est inventé.
+      const villeVisiteur = normaliserVille(userPos.city);
+      const memeVille = villeVisiteur
+        ? list.filter((v) => !localisee(v) && normaliserVille(v.ville) === villeVisiteur).map((v) => ({ ...v, villeSeule: true }))
+        : [];
+      return [...proches, ...memeVille];
     }
 
     // Prix dans la devise de chaque annonce (2026-12-03) : comparés au pivot USD.
@@ -906,7 +926,15 @@ const Catalogue = () => {
             </span>
 
             {geoError && isStandardMode && (
-              <span className={styles.activeChip} title={geoError}><Ico e="⚠" /> {geoError}</span>
+              <span className={styles.activeChip} role="alert" title={geoError}><Ico e="⚠" /> {geoError}</span>
+            )}
+            {/* « Près de moi » ne garde que les annonces géolocalisées : le dire,
+                sinon la liste raccourcie se lit comme un bogue (2026-12-16). */}
+            {nearMeActive && isStandardMode && (
+              <span className={styles.activeChip} role="status">
+                {t("catalogue.nearMeHint", { n: filtered.filter((v) => !v.villeSeule).length })}
+                {filtered.some((v) => v.villeSeule) && ` · ${t("catalogue.nearMeCityHint", { n: filtered.filter((v) => v.villeSeule).length, ville: userPos?.city || "" })}`}
+              </span>
             )}
 
             {isStandardMode && activeChips.map((chip, i) => (
@@ -958,9 +986,10 @@ const Catalogue = () => {
             {isStandardMode && (
               <button
                 type="button"
-                className={styles.filterToggleBtn}
+                className={`${styles.filterToggleBtn} ${styles.nearMeBtn}`}
                 onClick={handleToggleNearMe}
                 disabled={geoLoading}
+                aria-pressed={nearMeActive}
                 title={t(nearMeActive ? "catalogue.disableNearMeTooltip" : "catalogue.enableNearMeTooltip")}
               >
                 {geoLoading ? t("catalogue.locating") : nearMeActive ? t("catalogue.nearMeActive") : t("catalogue.nearMeInactive")}

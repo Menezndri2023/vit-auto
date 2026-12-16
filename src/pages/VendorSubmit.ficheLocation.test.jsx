@@ -13,7 +13,7 @@ const blocLocation = (() => {
   return source.slice(debut, source.indexOf('{adType === "vente" && (', debut));
 })();
 const corpsValidate = (() => {
-  const debut = source.indexOf("const validate = () => {");
+  const debut = source.indexOf("const validate = (s = step) => {");
   return source.slice(debut, source.indexOf("return Object.keys(e).length === 0;", debut));
 })();
 

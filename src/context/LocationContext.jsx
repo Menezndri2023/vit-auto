@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { getCurrentPosition } from '../utils/geo.js';
+import { getCurrentPosition, reverseGeocode, messageErreurPosition } from '../utils/geo.js';
 
 const LocationContext = createContext();
 
@@ -9,64 +9,54 @@ export const useLocation = () => {
   return context;
 };
 
+// Position du visiteur, lue seulement sur un geste (« Utiliser ma position »).
+//
+// 2026-12-16 : refreshLocation() renvoie désormais { lat, lng, city, address }
+// ou { erreur } — la barre de recherche lisait jusqu'ici l'adresse dans un état
+// pas encore mis à jour et inscrivait « Localisé » (ou « Casablanca, Maroc »,
+// que le catalogue ne trouvait dans aucune ville) dans le champ de recherche.
 export const LocationProvider = ({ children }) => {
   const [position, setPosition] = useState(null);
-  const [address,  setAddress]  = useState(null);   // null = pas encore détecté
+  const [address,  setAddress]  = useState(null);   // « Ville, Pays » — null = pas encore détecté
+  const [city,     setCity]     = useState(null);   // ville seule : ce que cherche le catalogue
   const [loading,  setLoading]  = useState(false);  // ne pas bloquer le rendu initial
   const [error,    setError]    = useState(null);
 
-  const reverseGeocode = useCallback(async (lat, lng) => {
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=fr`,
-        { headers: { 'Accept-Language': 'fr' } }
-      );
-      const data = await res.json();
-      // Format court : "Ville, Pays"
-      const city    = data.address?.city || data.address?.town || data.address?.village || data.address?.county || "";
-      const country = data.address?.country || "";
-      return city && country ? `${city}, ${country}` : (data.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-    } catch {
-      return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-    }
-  }, []);
-
-  const getCurrentLocation = useCallback(async () => {
+  const getCurrentLocation = useCallback(() => {
     setLoading(true);
     setError(null);
 
     return new Promise((resolve) => {
       getCurrentPosition(
         async (pos) => {
-          const lat  = pos.coords.latitude;
-          const lng  = pos.coords.longitude;
-          const addr = await reverseGeocode(lat, lng);
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const r = await reverseGeocode(lat, lng);
+          const ville = r?.city || null;
+          const addr = ville ? `${ville}${r?.country ? `, ${r.country}` : ""}` : `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
           setPosition({ lat, lng });
+          setCity(ville);
           setAddress(addr);
           setLoading(false);
-          resolve({ lat, lng, address: addr });
+          resolve({ lat, lng, city: ville, address: addr });
         },
         (err) => {
-          const msgs = {
-            1: 'Permission de géolocalisation refusée',
-            2: 'Position non disponible',
-            3: 'Délai d\'attente GPS dépassé',
-          };
-          setError(msgs[err.code] || 'Géolocalisation indisponible');
+          const message = messageErreurPosition(err);
+          setError(message);
           setLoading(false);
-          resolve(null);
+          resolve({ erreur: message });
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
       );
     });
-  }, [reverseGeocode]);
+  }, []);
 
   const refreshLocation = useCallback(() => getCurrentLocation(), [getCurrentLocation]);
 
   // Ne pas déclencher automatiquement : l'utilisateur choisit quand utiliser sa position
 
   return (
-    <LocationContext.Provider value={{ position, address, loading, error, refreshLocation }}>
+    <LocationContext.Provider value={{ position, address, city, loading, error, refreshLocation }}>
       {children}
     </LocationContext.Provider>
   );

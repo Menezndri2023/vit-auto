@@ -24,9 +24,10 @@ const SearchBar = memo(() => {
   const [modele, setModele]     = useState(TOUS_MODELES);
   const [loading, setLoading]   = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
+  const [geoErreur, setGeoErreur]   = useState(null);
   const navigate = useNavigate();
 
-  const { position, address: detectedAddress, refreshLocation } = useLocation();
+  const { position, city: villeDetectee, refreshLocation } = useLocation();
 
   const goToCatalogue = useCallback((selectedMode) => {
     const params = new URLSearchParams();
@@ -47,19 +48,18 @@ const SearchBar = memo(() => {
     if (e.key === "Enter") handleSearch();
   }, [handleSearch]);
 
+  // 2026-12-16 : la VILLE seule va dans le champ (c'est ce que cherche le
+  // catalogue — « Casablanca, Maroc » ne correspondait à aucune annonce), lue
+  // dans le résultat de la lecture et non dans un état pas encore à jour ; un
+  // échec s'affiche au lieu d'inscrire « Localisé ».
   const handleUseGPS = useCallback(async () => {
     setGeoLoading(true);
-    if (position) {
-      setLocation(detectedAddress || `${position.lat.toFixed(4)}, ${position.lng.toFixed(4)}`);
-      setGeoLoading(false);
-    } else {
-      await refreshLocation();
-      setTimeout(() => {
-        setLocation(detectedAddress || t("search.located"));
-        setGeoLoading(false);
-      }, 1200);
-    }
-  }, [position, detectedAddress, refreshLocation, t]);
+    setGeoErreur(null);
+    const r = position && villeDetectee ? { city: villeDetectee } : await refreshLocation();
+    if (r?.city) setLocation(r.city);
+    else setGeoErreur(r?.erreur || t("search.gpsNoCity"));
+    setGeoLoading(false);
+  }, [position, villeDetectee, refreshLocation, t]);
 
   const resetFilters = useCallback(() => {
     setMode("Louer");
@@ -92,6 +92,7 @@ const SearchBar = memo(() => {
               onClick={handleUseGPS}
               disabled={geoLoading}
               title={t("search.useGps")}
+              aria-label={t("search.useGps")}
             >
               {geoLoading ? <Loader2 size={16} className={styles.tourne} aria-hidden="true" /> : <LocateFixed size={16} aria-hidden="true" />}
             </button>
@@ -99,6 +100,7 @@ const SearchBar = memo(() => {
               <button type="button" className={styles.clearBtn} onClick={() => setLocation("")} aria-label="Effacer">✕</button>
             )}
           </div>
+          {geoErreur && <p role="alert" className={styles.geoErreur}>{geoErreur}</p>}
         </div>
 
         {/* ÉTAT : Neuf / Occasion */}
@@ -143,10 +145,10 @@ const SearchBar = memo(() => {
         <button className={styles.resetBtn} onClick={resetFilters} type="button" title={t("search.reset")}>↻</button>
       </div>
 
-      {position && (
+      {position && villeDetectee && (
         <p className={styles.geoHint}>
-          {t("search.locatedLabel")} <strong>{detectedAddress?.split(",")[0]}</strong>
-          <button type="button" className={styles.geoUseBtn} onClick={() => setLocation(detectedAddress)}>
+          {t("search.locatedLabel")} <strong>{villeDetectee}</strong>
+          <button type="button" className={styles.geoUseBtn} onClick={() => setLocation(villeDetectee)}>
             {t("search.use")}
           </button>
         </p>

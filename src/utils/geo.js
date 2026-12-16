@@ -134,7 +134,7 @@ export async function reverseGeocode(lat, lng) {
     // postalCode ajouté (Booking Engine — livraison, 2026-09) pour
     // DeliveryMapPicker — champ additionnel, ne change rien pour les appelants
     // existants qui ne déstructurent que {address, city}.
-    return { address: road || data.display_name || null, city, postalCode: a.postcode || null };
+    return { address: road || data.display_name || null, city, postalCode: a.postcode || null, country: a.country || null };
   } catch { /* réseau indisponible */ }
   return null;
 }

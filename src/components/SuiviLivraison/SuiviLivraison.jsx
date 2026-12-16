@@ -68,9 +68,14 @@ export default function SuiviLivraison({ bookingId, token, sansEtapes = false, a
     getCurrentPosition(
       async (pos) => {
         const { latitude: lat, longitude: lng, accuracy } = pos.coords || pos;
-        const r = await fetch(`/api/bookings/${bookingId}/suivi-livraison/position`, { method: "POST", headers: headers(), body: JSON.stringify({ lat, lng, precision: accuracy }) });
+        // Réseau coupé en route (2026-12-16) : l'échec n'était pas rattrapé ;
+        // le partage continue, le prochain envoi (20 s) reprendra.
+        let r;
+        try {
+          r = await fetch(`/api/bookings/${bookingId}/suivi-livraison/position`, { method: "POST", headers: headers(), body: JSON.stringify({ lat, lng, precision: accuracy }) });
+        } catch { setErreur("Réseau indisponible : la position sera renvoyée dès le retour de la connexion."); return; }
         if (!r.ok) { const d = await r.json().catch(() => ({})); setErreur(d.message || "Position non transmise."); setPartage(false); }
-        else charger();
+        else { setErreur(null); charger(); }
       },
       (err) => { setErreur(messageErreurPosition(err)); setPartage(false); },
       { enableHighAccuracy: true, timeout: 15000 },

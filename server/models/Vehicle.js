@@ -512,6 +512,29 @@ vehicleSchema.pre("save", function () {
   }
 });
 
+// Même synchronisation pour les modifications par requête (2026-12-16) :
+// updateVehicle et la modification depuis le tableau de bord passent par
+// findByIdAndUpdate, qui ne déclenche pas pre("save") — une adresse corrigée
+// gardait l'ancien point GPS (ou aucun) pour la recherche par proximité.
+vehicleSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
+  const maj = this.getUpdate();
+  if (!maj || Array.isArray(maj)) return;
+  const cible = maj.$set && "coordonnees" in maj.$set ? maj.$set : "coordonnees" in maj ? maj : null;
+  if (!cible) return;
+  // Number(null) et Number("") valent 0 : sans ce tri, des coordonnées effacées
+  // donnaient un faux point (0, 0) dans le golfe de Guinée.
+  const nombre = (x) => (typeof x === "number" || (typeof x === "string" && x.trim() !== "") ? Number(x) : NaN);
+  const lat = nombre(cible.coordonnees?.lat);
+  const lng = nombre(cible.coordonnees?.lng);
+  if (cible.coordonnees && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+    cible.location = { type: "Point", coordinates: [lng, lat] };
+  } else {
+    delete cible.location;
+    maj.$unset = { ...(maj.$unset || {}), location: "" };
+  }
+  this.setUpdate(maj);
+});
+
 // Le cache catalogue (utils/catalogCache.js, 30 s, par processus) n'était
 // jamais invalidé : une annonce vendue ou archivée restait listée jusqu'à
 // trente secondes, et son ouverture répondait « introuvable » (constaté par

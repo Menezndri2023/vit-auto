@@ -42,6 +42,14 @@ const texte = (v, max) => (typeof v === "string" && v.trim() ? v.trim().slice(0,
 export function normaliserFicheChauffeur(body = {}, { exiger = false, vehiculePersonnel = false } = {}) {
   const champs = {};
   const err = (m) => ({ error: m, champs: {} });
+  // Application mobile d'avant le 12/12 (exploitant, 2026-12-16) : elle
+  // embarque l'ancien formulaire, qui n'envoie ni les jours ni ce que comprend
+  // le prix — toute publication chauffeur y était refusée. Ces deux champs
+  // ABSENTS (et non vides) désignent cet ancien formulaire : la fiche est
+  // acceptée, marquée « à compléter », et l'administration, qui valide chaque
+  // chauffeur avant publication, les demande au partenaire.
+  const ancienFormulaire = exiger && !present(body.horaires) && !present(body.inclus);
+  if (ancienFormulaire) champs.ficheACompleter = ["horaires", "inclus"];
 
   if (present(body.heuresParJournee) || exiger) {
     const h = vide(body.heuresParJournee) ? HEURES_PAR_JOURNEE_DEFAUT : entier(body.heuresParJournee, 1, 24);
@@ -77,7 +85,7 @@ export function normaliserFicheChauffeur(body = {}, { exiger = false, vehiculePe
     if ((debut && !HEURE.test(debut)) || (fin && !HEURE.test(fin))) return err("Horaires : format HH:MM attendu.");
     champs.horaires = { jours: JOURS.filter((j) => jours.includes(j)), debut, fin, nuit: booleen(h.nuit) === true };
   }
-  if (exiger && !(champs.horaires?.jours?.length)) return err("Indiquez au moins un jour de disponibilité.");
+  if (exiger && !ancienFormulaire && !(champs.horaires?.jours?.length)) return err("Indiquez au moins un jour de disponibilité.");
 
   if (present(body.villesCouvertes)) {
     const v = Array.isArray(body.villesCouvertes) ? body.villesCouvertes.map((x) => texte(x, 60)).filter(Boolean) : [];
@@ -100,7 +108,7 @@ export function normaliserFicheChauffeur(body = {}, { exiger = false, vehiculePe
     const i = body.inclus && typeof body.inclus === "object" ? body.inclus : {};
     champs.inclus = { carburant: booleen(i.carburant), peage: booleen(i.peage), parking: booleen(i.parking) };
   }
-  if (exiger) {
+  if (exiger && !ancienFormulaire) {
     const i = champs.inclus || {};
     if ([i.carburant, i.peage, i.parking].some((x) => x === null || x === undefined)) {
       return err("Précisez ce que comprend votre prix : carburant, péage et parking (inclus ou en plus).");

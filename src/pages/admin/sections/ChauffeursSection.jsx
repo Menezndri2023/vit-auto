@@ -85,6 +85,12 @@ function CelluleChauffeur({ d }) {
         <strong>{d.firstName} {d.lastName}</strong>
         {d.demo && <> <Badge label="Démo" color="#64748b" bg="#f1f5f9" /></>}
         <span className={styles.vehMeta}>{d.title}</span>
+        {/* Publiée depuis l'ancienne application (2026-12-16) : à demander au partenaire avant de valider. */}
+        {d.ficheACompleter?.length > 0 && (
+          <span className={styles.vehMeta} style={{ color: "#b45309", fontWeight: 700 }}>
+            À compléter (ancienne application) : {d.ficheACompleter.map((c) => ({ horaires: "jours de disponibilité", inclus: "ce que comprend le prix" }[c] || c)).join(", ")}
+          </span>
+        )}
       </div>
     </div>
   );

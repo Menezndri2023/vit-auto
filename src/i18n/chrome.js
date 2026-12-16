@@ -69,7 +69,8 @@ export default {
   "search.model":       { fr: "Modèle", en: "Model", ar: "الطراز", es: "Modelo", zh: "车型" },
   "search.allModels":   { fr: "Tous modèles", en: "All models", ar: "كل الطرازات", es: "Todos los modelos", zh: "全部车型" },
   "search.reset":       { fr: "Réinitialiser", en: "Reset", ar: "إعادة الضبط", es: "Restablecer", zh: "重置" },
-  "search.located":     { fr: "Position détectée", en: "Location detected", ar: "تم تحديد الموقع", es: "Ubicación detectada", zh: "已定位" },
+  // Remplace « search.located » (2026-12-16), qui s'inscrivait dans le champ de recherche.
+  "search.gpsNoCity":   { fr: "Position trouvée, mais la ville n'a pas pu être déterminée : saisissez-la.", en: "Location found, but the city could not be determined: please type it.", ar: "تم تحديد الموقع، لكن تعذّر تحديد المدينة: يرجى كتابتها.", es: "Ubicación encontrada, pero no se pudo determinar la ciudad: escríbela.", zh: "已获取位置，但无法确定城市：请手动输入。" },
   "search.locatedLabel":{ fr: "Position détectée —", en: "Location detected —", ar: "تم تحديد الموقع —", es: "Ubicación detectada —", zh: "已定位 —" },
 
   "search.all":       { fr: "Tous", en: "All", ar: "الكل", es: "Todos", zh: "全部" },

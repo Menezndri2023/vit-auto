@@ -8,7 +8,7 @@ import path from "node:path";
 // VendorSubmit.validate.test.jsx (monter l'assistant entier testerait autre chose).
 const source = fs.readFileSync(path.join(process.cwd(), "src", "pages", "VendorSubmit.jsx"), "utf8");
 const corpsValidate = (() => {
-  const debut = source.indexOf("const validate = () => {");
+  const debut = source.indexOf("const validate = (s = step) => {");
   return source.slice(debut, source.indexOf("return Object.keys(e).length === 0;", debut));
 })();
 const corpsEnvoiChauffeur = (() => {
@@ -81,5 +81,27 @@ describe("Cases à cocher atteignables au clavier", () => {
   it("le focus clavier est visible", () => {
     expect(css("VendorSubmit.module.css")).toMatch(/\.checkItem:focus-within/);
     expect(css("VendorSubmit.module.css")).toMatch(/\.switchInput:focus-visible \+ \.switchSlider/);
+  });
+});
+
+// 2026-12-16 (capture de l'exploitant) : un brouillon restauré ouvre l'étape où
+// il s'était arrêté ; un ancien brouillon chauffeur sans jours de disponibilité
+// passait jusqu'au serveur, qui refusait « Indiquez au moins un jour de
+// disponibilité » sur l'écran de publication. La publication contrôle
+// désormais toutes les étapes et ramène à la première incomplète.
+describe("Publication — toutes les étapes contrôlées", () => {
+  const corpsPublier = (() => {
+    const debut = source.indexOf("const handleSubmit = async () => {");
+    return source.slice(debut, source.indexOf("setSubmitting(true);", debut));
+  })();
+  it("contrôle les étapes 1 à 6 et ramène à la première incomplète", () => {
+    expect(corpsPublier).toMatch(/for \(let etape = 1; etape <= 6; etape\+\+\)/);
+    expect(corpsPublier).toMatch(/if \(!validate\(etape\)\)/);
+    expect(corpsPublier).toMatch(/setStep\(etape\)/);
+  });
+  it("la validation reçoit l'étape à contrôler (plus aucune lecture de l'étape affichée)", () => {
+    expect(corpsValidate.startsWith("const validate = (s = step) => {")).toBe(true);
+    expect(corpsValidate).not.toMatch(/\bstep === /);
+    expect(corpsValidate).toMatch(/s === 4 && adType === "chauffeur"/);
   });
 });

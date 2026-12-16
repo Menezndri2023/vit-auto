@@ -12,7 +12,7 @@ import { estUniquementLoisirs, estUniquementPieces, couvreSecteur, SECTEUR_LABEL
 import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useToast } from "../context/ToastContext";
-import { geocodeAddress, reverseGeocode, getCurrentPosition } from "../utils/geo";
+import { geocodeAddress, reverseGeocode, getCurrentPosition, messageErreurPosition } from "../utils/geo";
 import { CALLING_CODES } from "../data/autocomplete";
 import { api } from "../utils/apiClient";
 import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS } from "../constants/licenseCategories";
@@ -132,6 +132,11 @@ const VendorSubmit = () => {
     adresse:      "",
   }));
   const [geoLocating, setGeoLocating] = useState(false);
+  // Point GPS lu par « Utiliser ma position » (2026-12-16) : il était jeté —
+  // seule l'adresse texte restait, regéocodée à la publication (souvent en
+  // vain au Maroc) : 349 annonces publiées sur 458 n'avaient aucune
+  // coordonnée, donc ni frais de livraison calculés ni « Près de moi ».
+  const [pointGps, setPointGps] = useState(null); // { lat, lng, ville, adresse }
 
   // ── Entreprises du partenaire (facultatif) ─────────────────────────────────
   // Un partenaire multi-entités choisit ici quelle entreprise publie l'annonce —
@@ -197,17 +202,24 @@ const VendorSubmit = () => {
     setGeoLocating(true);
     getCurrentPosition(
       async (pos) => {
-        const r = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        const r = await reverseGeocode(lat, lng);
         if (r?.address || r?.city) {
           setIdentity((p) => ({ ...p, ville: r.city || p.ville, adresse: r.address || p.adresse }));
+          setPointGps({ lat, lng, ville: r.city || identity.ville, adresse: r.address || identity.adresse });
           success("Position détectée — vérifiez les champs pré-remplis.");
         } else {
-          error("Impossible de déterminer votre adresse depuis votre position.");
+          // Adresse introuvable : le point reste utile (frais de livraison,
+          // proximité) — l'adresse que le partenaire va saisir désigne ce lieu.
+          setPointGps({ lat, lng, libre: true });
+          error("Position enregistrée, mais l'adresse n'a pas pu être retrouvée : saisissez-la.");
         }
         setGeoLocating(false);
       },
-      () => { error("Accès à la position refusé."); setGeoLocating(false); },
-      { enableHighAccuracy: false, timeout: 10000 }
+      (err) => { error(messageErreurPosition(err)); setGeoLocating(false); },
+      // Haute précision : c'est l'adresse du véhicule (repli automatique en
+      // précision normale si elle échoue, voir utils/geo.js).
+      { enableHighAccuracy: true, timeout: 15000 }
     );
   };
 
@@ -728,9 +740,14 @@ const VendorSubmit = () => {
   const txt = (v) => String(v ?? "").trim();
   const liste = (v) => (Array.isArray(v) ? v : []);
 
-  const validate = () => {
+  // `s` : étape à contrôler (l'étape affichée par défaut). La publication
+  // contrôle TOUTES les étapes (2026-12-16) : un brouillon restauré ouvre
+  // directement l'étape où il s'était arrêté, sans repasser par les
+  // précédentes — un ancien brouillon chauffeur sans jours de disponibilité
+  // allait ainsi jusqu'au serveur, qui refusait la publication.
+  const validate = (s = step) => {
     const e = {};
-    if (step === 1) {
+    if (s === 1) {
       if (identity.typePubliant !== "particulier" && !txt(identity.nomEntreprise))
         e.nomEntreprise = "Nom de structure requis";
       if (identity.typePubliant === "particulier" && !txt(identity.prenom))
@@ -740,13 +757,13 @@ const VendorSubmit = () => {
       if (!txt(identity.ville))     e.ville     = "Ville requise";
       if (!txt(identity.adresse))   e.adresse   = "Adresse requise (utilisée pour le calcul de livraison)";
     }
-    if (step === 2) {
+    if (s === 2) {
       if (!adType) e.adType = "Choisissez un type d'annonce";
       // Un brouillon peut porter un type choisi avant un changement de secteur.
       const secteurDuType = { location: "loueur", vente: "vendeur", chauffeur: "chauffeur" }[adType];
       if (secteurDuType && !couvreSecteur(user, secteurDuType)) e.adType = `Votre compte ne couvre pas le secteur ${SECTEUR_LABELS[secteurDuType]} — demandez son ajout depuis « Mes secteurs ».`;
     }
-    if (step === 3) {
+    if (s === 3) {
       if (adType !== "chauffeur") {
         if (!txt(vehicle.title))  e.title  = "Titre requis";
         if (!txt(vehicle.marque)) e.marque = "Marque requise";
@@ -762,11 +779,11 @@ const VendorSubmit = () => {
       }
     }
     // Fiche vente : kilométrage obligatoire sauf véhicule neuf (2026-12-12).
-    if (step === 4 && adType === "vente" && vehicle.etat !== "Neuf") {
+    if (s === 4 && adType === "vente" && vehicle.etat !== "Neuf") {
       const km = vehicle.kilometrage;
       if (km === "" || km == null || !(Number(km) >= 0)) e.kilometrage = "Indiquez le kilométrage (obligatoire pour un véhicule d'occasion)";
     }
-    if (step === 4 && adType === "chauffeur") {
+    if (s === 4 && adType === "chauffeur") {
       if (!txt(driver.ville) && !liste(driver.villesCouvertes).length) e.zone = "Indiquez votre ville principale";
       if (!driver.disponibilite)       e.disponibilite= "Disponibilité requise";
       if (!liste(driver.horaires?.jours).length) e.horaires = "Cochez au moins un jour de disponibilité";
@@ -776,7 +793,7 @@ const VendorSubmit = () => {
           e.vehicule = "Décrivez votre véhicule : marque, modèle et nombre de places passagers";
       }
     }
-    if (step === 5) {
+    if (s === 5) {
       if (adType === "location" && (!vehicle.pricePerDay || vehicle.pricePerDay < 1))
         e.pricePerDay = "Prix/jour requis";
       // Fiche location complète (2026-12-12) : mêmes règles que le serveur (utils/ficheLocation.js).
@@ -836,9 +853,9 @@ const VendorSubmit = () => {
           e.inclus = "Précisez ce que comprend votre prix : carburant, péages et parking (inclus ou en plus)";
       }
     }
-    if (step === 6) {
+    if (s === 6) {
       const desc = adType === "chauffeur" ? driver.description : vehicle.description;
-      if (desc.trim().length > 0 && desc.trim().length < 10)
+      if (txt(desc).length > 0 && txt(desc).length < 10)
         e.description = "Description trop courte (min 10 caractères si renseignée)";
       if (adType === "chauffeur") {
         if (!driverProfilePhoto) e.driverProfilePhoto = "Photo de profil du chauffeur requise";
@@ -872,7 +889,15 @@ const VendorSubmit = () => {
       navigate("/login", { replace: true });
       return;
     }
-    if (!validate()) return;
+    for (let etape = 1; etape <= 6; etape++) {
+      if (!validate(etape)) {
+        setStep(etape);
+        error(etape === step
+          ? "Complétez les champs signalés avant de publier."
+          : `Une information manque à l'étape ${etape} : complétez le champ signalé, puis revenez publier.`);
+        return;
+      }
+    }
     setSubmitting(true);
 
     // Géocodage de l'adresse à la publication — sans coordonnées GPS enregistrées
@@ -880,7 +905,12 @@ const VendorSubmit = () => {
     // peut jamais s'exécuter côté serveur pour ce véhicule et retombe toujours
     // sur une estimation côté client (voir Booking.jsx). Non bloquant : une
     // adresse introuvable ne doit jamais empêcher la publication de l'annonce.
-    const coordonnees = await geocodeAddress(`${identity.adresse}, ${identity.ville}`);
+    // Le point GPS lu sur place prime, tant que l'adresse n'a pas été changée
+    // depuis (sinon il désignerait un autre lieu).
+    const gpsValable = pointGps && (pointGps.libre || (pointGps.adresse === identity.adresse && pointGps.ville === identity.ville));
+    const coordonnees = gpsValable
+      ? { lat: pointGps.lat, lng: pointGps.lng }
+      : await geocodeAddress(`${identity.adresse}, ${identity.ville}`);
 
     const contactInfo = {
       ville: identity.ville,

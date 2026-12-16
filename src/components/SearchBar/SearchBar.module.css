@@ -603,3 +603,6 @@
 /* Icône de chargement de la géolocalisation (2026-11-02). */
 .tourne { animation: tourneIcone .9s linear infinite; }
 @keyframes tourneIcone { to { transform: rotate(360deg); } }
+
+/* Échec de « Utiliser ma position GPS » (2026-12-16) : message visible sous le champ. */
+.geoErreur { margin: 6px 0 0; color: #b91c1c; font-size: .8rem; line-height: 1.4; }

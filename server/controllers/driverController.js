@@ -898,6 +898,16 @@ export const updateDriver = async (req, res) => {
     const fiche = normaliserFicheChauffeur(req.body, { exiger: false });
     if (fiche.error) return res.status(400).json({ code: "FICHE_CHAUFFEUR_INCOMPLETE", message: fiche.error });
     Object.assign(safeUpdate, fiche.champs);
+    // Fiche venue de l'ancienne application : chaque information complétée
+    // sort de la liste « à compléter » (2026-12-16).
+    if (driver.ficheACompleter?.length) {
+      const i = fiche.champs.inclus;
+      const reste = driver.ficheACompleter.filter((c) =>
+        c === "horaires" ? !(fiche.champs.horaires?.jours?.length)
+          : c === "inclus" ? !(i && [i.carburant, i.peage, i.parking].every((x) => x === true || x === false))
+            : true);
+      if (reste.length !== driver.ficheACompleter.length) safeUpdate.ficheACompleter = reste;
+    }
     const piecesVehicule = await traiterPiecesVehicule(req.body, { exiger: false });
     if (piecesVehicule.error) return res.status(400).json({ code: "DRIVER_DOCS_REQUIRED", message: piecesVehicule.error });
     Object.assign(safeUpdate, piecesVehicule.champs);

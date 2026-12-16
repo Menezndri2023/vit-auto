@@ -279,6 +279,7 @@ export default function Booking() {
   const [geoFeeLoading,  setGeoFeeLoading]  = useState(false);
   // Livraison refusée par le loueur ou adresse hors de sa zone (2026-12-12).
   const [geoErreur,      setGeoErreur]      = useState(null);
+  const [fraisAConvenir, setFraisAConvenir] = useState(false);
   const [leasingAccepted, setLeasingAccepted] = useState(false);
   // Situation DÉCLARÉE du client (2026-12-13) — aucun document : l'organisme
   // financeur demande les pièces. Revenus dans la devise de l'annonce.
@@ -569,6 +570,7 @@ export default function Booking() {
     const compute = async () => {
       setGeoFeeLoading(true);
       setGeoErreur(null);
+      setFraisAConvenir(false);
       try {
         const res = await fetch(`/api/geo/delivery-fee?clientLat=${pickupPosition.lat}&clientLng=${pickupPosition.lng}&vehicleId=${vehicle?._id || vehicle?.id || ""}`);
         const data = await res.json().catch(() => null);
@@ -579,6 +581,10 @@ export default function Booking() {
           setGeoDistance(data.distanceKm); setGeoFee(data.fee);
         } else if (data?.code === "LIVRAISON_NON_PROPOSEE") {
           setGeoFee(null); setGeoErreur(data.message);
+        } else if (data?.code === "ADRESSE_DEPART_INCONNUE") {
+          // Ni l'annonce ni l'agence n'ont d'adresse localisée : aucun montant
+          // ne peut être calculé — le dire, plutôt que « Calculé à la confirmation ».
+          setGeoFee(null); setFraisAConvenir(true);
         } else {
           setGeoFee(null);
         }
@@ -1206,6 +1212,7 @@ export default function Booking() {
                           <span>{t("booking.deliveryFeeLabel")}</span>
                           {geoFeeLoading ? <span>{t("booking.calculating")}</span>
                             : geoFee != null ? <strong className={styles.feeAmount}>{fmt(deliveryFee)}</strong>
+                            : fraisAConvenir ? <span className={styles.feePending}>{t("booking.deliveryFeeToAgree")}</span>
                             : pickupPosition && !geoErreur ? <span className={styles.feePending}>Calculé à la confirmation</span>
                             : <span className={styles.feePending}>{t("booking.enableGpsToCalculate")}</span>}
                         </div>
