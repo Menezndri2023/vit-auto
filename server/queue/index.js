@@ -574,7 +574,7 @@ export const dispatch = {
     }, { priority: PRIORITY.HIGH });
   },
 
-  // Relance — dossier Founding Partner resté incomplet (voir adminRequestInfo).
+  // Relance — dossier de l'Offre Partenaire Fondateur resté incomplet (voir adminRequestInfo).
   async foundingPartnerInfoRequested(to, userId, data) {
     await enqueue(QUEUE_NAMES.EMAIL, "founding_partner_info_requested", {
       type: "founding_partner_info_requested",

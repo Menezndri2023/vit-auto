@@ -7,7 +7,7 @@ import styles from "./MaFormule.module.css";
 // Carte « Ma formule » de l'espace partenaire (lot C, 2026-12-11).
 //
 // Trois choses seulement (exploitant) : Espace Gratuit, Espace Pro (Pro ou
-// Premium, sous abonnement), Offre Partenaire (Espace Pro offert 12 mois +
+// Premium, sous abonnement), Offre Partenaire Fondateur (Espace Pro offert 12 mois +
 // commission réduite). La carte dit au partenaire ce qu'il a, jusqu'à quand,
 // ce qu'il paie en commission — taux calculés par le serveur, ceux qui seront
 // facturés — et, pour un gratuit, la grille qui s'appliquera à sa date d'effet.
@@ -70,7 +70,7 @@ function Taux({ grille, metiers }) {
  * @param {object} p
  * @param {"gratuit"|"abonne"|"offre"} p.statut
  * @param {string} [p.plan]        identifiant du palier (business, exportateur…) — abonné
- * @param {Date|string} [p.finLe]  fin de l'abonnement ou de l'Offre Partenaire
+ * @param {Date|string} [p.finLe]  fin de l'abonnement ou de l'Offre Partenaire Fondateur
  * @param {{total:number,restants:number}} [p.miseEnAvant]
  * @param {{actuelle:object,future?:object,aPartirDu?:string}} [p.commissions]
  * @param {string[]} [p.activites] métiers du partenaire (partnerActivity + partnerActivities)
@@ -78,7 +78,7 @@ function Taux({ grille, metiers }) {
  */
 export default function MaFormule({ statut, plan, finLe, miseEnAvant, commissions, activites, prixPro }) {
   const palier = statut === "abonne" ? plan : statut === "offre" ? "business" : "free";
-  const nom = statut === "offre" ? "Offre Partenaire" : statut === "abonne" ? (LIBELLE_PLAN[palier] || palier) : "Gratuit";
+  const nom = statut === "offre" ? "Offre Partenaire Fondateur" : statut === "abonne" ? (LIBELLE_PLAN[palier] || palier) : "Gratuit";
   const espace = statut === "gratuit" ? "Espace Gratuit" : "Espace Pro";
   const secteurs = PLAN_SECTEURS[palier], annonces = PLAN_QUOTA_ANNONCES[palier];
   const inclus = [
@@ -103,7 +103,7 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
       </div>
 
       <p className={styles.validite}>
-        {statut === "offre" && <>Espace Pro offert{finLe ? ` jusqu'au ${dateFr(finLe)}` : ""}, avec commission réduite, au titre de votre Offre Partenaire.</>}
+        {statut === "offre" && <>Espace Pro offert{finLe ? ` jusqu'au ${dateFr(finLe)}` : ""}, avec commission réduite, au titre de votre Offre Partenaire Fondateur.</>}
         {statut === "abonne" && <>Abonnement {nom} actif{finLe ? ` jusqu'au ${dateFr(finLe)}` : ""}.</>}
         {statut === "gratuit" && <>Sans frais d'inscription ni de publication.</>}
       </p>
@@ -137,7 +137,7 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
       <div className={styles.actions}>
         {statut === "offre" && <Link to="/vendor/pro" className={styles.lien}>Mes outils Pro →</Link>}
         {statut === "gratuit" && <Link to="/plans" className={styles.lien}>Passer à l'Espace Pro →</Link>}
-        {statut === "gratuit" && offre.ouverte && <Link to="/partner-onboarding" className={styles.lien} data-rejoindre-offre>Rejoindre l'Offre Partenaire →</Link>}
+        {statut === "gratuit" && offre.ouverte && <Link to="/partner-onboarding" className={styles.lien} data-rejoindre-offre>Rejoindre l'Offre Partenaire Fondateur →</Link>}
         {statut === "abonne" && palier !== "exportateur" && <Link to="/plans" className={styles.lien}>Voir la formule Premium →</Link>}
       </div>
     </section>

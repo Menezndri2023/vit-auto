@@ -62,7 +62,7 @@ export default {
   "ie.stepsTitle":  { fr: "De la recherche à la livraison", en: "From sourcing to delivery", ar: "من البحث إلى التسليم", es: "De la búsqueda a la entrega", zh: "从寻源到交付" },
   "ie.stepsSub":    { fr: "Un accompagnement en 7 étapes, suivi par VIT AUTO, pour votre importation ou exportation.", en: "A 7-step process, tracked by VIT AUTO, for your import or export.", ar: "مرافقة من 7 مراحل تتابعها VIT AUTO لاستيرادك أو تصديرك.", es: "Un acompañamiento en 7 etapas, supervisado por VIT AUTO, para tu importación o exportación.", zh: "进出口 7 步流程，VIT AUTO 全程跟进。" },
   "ie.packsTitle":  { fr: "Choisissez votre niveau d'accompagnement", en: "Choose your level of support", ar: "اختر مستوى المرافقة الذي يناسبك", es: "Elige tu nivel de acompañamiento", zh: "选择您需要的服务级别" },
-  "ie.packsSub":    { fr: "Des packs conciergerie automobile adaptés à chaque besoin, du simple achat à la gestion complète.", en: "Automotive concierge packages for every need, from a simple purchase to full handling.", ar: "باقات خدمة سيارات متكاملة تناسب كل حاجة، من الشراء البسيط إلى الإدارة الكاملة.", es: "Paquetes de conserjería automotriz adaptados a cada necesidad, de la compra simple a la gestión completa.", zh: "汽车管家套餐，覆盖从单纯购车到全程代办的各种需求。" },
+  "ie.packsSub":    { fr: "Trois niveaux, de la vérification du vendeur à la livraison clé en main. Prix indicatifs : le devis final, gratuit, dépend du véhicule, de l'origine et de la destination.", en: "Three levels, from seller verification to turnkey delivery. Indicative prices: the free final quote depends on the vehicle, origin and destination.", ar: "ثلاثة مستويات، من التحقق من البائع إلى التسليم المتكامل. الأسعار استرشادية: عرض السعر النهائي المجاني يتوقف على السيارة والمنشأ والوجهة.", es: "Tres niveles, de la verificación del vendedor a la entrega llave en mano. Precios orientativos: el presupuesto final, gratuito, depende del vehículo, el origen y el destino.", zh: "三个级别，从卖方核验到全包交付。价格仅供参考：免费的最终报价取决于车辆、产地和目的地。" },
   "ie.mostPopular": { fr: "Plus populaire", en: "Most popular", ar: "الأكثر اختياراً", es: "Más popular", zh: "最受欢迎" },
   "ie.feesSub":     { fr: "Des frais clairs sur chaque transaction internationale.", en: "Clear fees on every international transaction.", ar: "رسوم واضحة على كل معاملة دولية.", es: "Tarifas claras en cada transacción internacional.", zh: "每笔跨境交易费用清晰。" },
   "ie.onQuote":     { fr: "Sur devis", en: "On quotation", ar: "حسب عرض السعر", es: "Bajo presupuesto", zh: "按需报价" },
@@ -97,9 +97,6 @@ export default {
   "ie.svc.customs":      { fr: "Assistance dédouanement", en: "Customs clearance assistance", ar: "مساعدة في التخليص الجمركي", es: "Asistencia en el despacho aduanero", zh: "清关协助" },
   "ie.svc.advisor":      { fr: "Conseiller dédié", en: "Dedicated adviser", ar: "مستشار مخصص", es: "Asesor dedicado", zh: "专属顾问" },
   "ie.svc.doorToDoor":   { fr: "Livraison porte-à-porte", en: "Door-to-door delivery", ar: "تسليم من الباب إلى الباب", es: "Entrega puerta a puerta", zh: "门到门交付" },
-  "ie.svc.allSectors":   { fr: "Tous les secteurs", en: "All sectors", ar: "كل القطاعات", es: "Todos los sectores", zh: "全部业务板块" },
-  "ie.svc.customPricing":{ fr: "Tarification personnalisée", en: "Custom pricing", ar: "تسعير مخصص", es: "Tarificación personalizada", zh: "定制定价" },
-  "ie.svc.unlimited":    { fr: "Fonctionnalités illimitées", en: "Unlimited features", ar: "ميزات غير محدودة", es: "Funciones ilimitadas", zh: "功能不限" },
   "ie.svc.fullExpertise":{ fr: "Expertise complète", en: "Full expertise", ar: "خبرة كاملة", es: "Experiencia completa", zh: "全面专业服务" },
   // 14/12/2026 : VIT AUTO prépare le dossier et oriente ; il n'accorde ni ne
   // monte le crédit (la décision appartient à l'organisme financeur).
@@ -195,7 +192,7 @@ export default {
   "ie.step3":       { fr: "Inspection", en: "Inspection", ar: "الفحص", es: "Inspección", zh: "检验" },
   "ie.step3d":      { fr: "Vérification technique par un expert partenaire sur place.", en: "Technical check by a partner expert on site.", ar: "فحص فني على يد خبير شريك في الموقع.", es: "Verificación técnica por un experto asociado in situ.", zh: "由当地合作专家进行技术检查。" },
   "ie.step4":       { fr: "Règlement direct au vendeur", en: "Direct payment to the seller", ar: "الدفع مباشرة للبائع", es: "Pago directo al vendedor", zh: "直接付款给卖家" },
-  "ie.step4d":      { fr: "Transaction protégée sur la plateforme VIT AUTO.", en: "Transaction protected on the VIT AUTO platform.", ar: "معاملة محمية على منصة VIT AUTO.", es: "Transacción protegida en la plataforma VIT AUTO.", zh: "交易在 VIT AUTO 平台受保护。" },
+  "ie.step4d":      { fr: "Règlement direct au vendeur ; VIT AUTO suit chaque étape.", en: "Payment goes directly to the seller; VIT AUTO follows every step.", ar: "الدفع مباشرة للبائع؛ وتتابع VIT AUTO كل مرحلة.", es: "Pago directo al vendedor; VIT AUTO sigue cada etapa.", zh: "直接向卖方付款；VIT AUTO 跟进每一步。" },
   "ie.step5":       { fr: "Transport international", en: "International shipping", ar: "النقل الدولي", es: "Transporte internacional", zh: "国际运输" },
   "ie.step5d":      { fr: "Coordination avec nos transitaires partenaires.", en: "Coordinated with our partner freight forwarders.", ar: "بالتنسيق مع وكلاء الشحن الشركاء.", es: "Coordinación con nuestros transitarios asociados.", zh: "与合作货运代理协调。" },
   "ie.step6":       { fr: "Dédouanement", en: "Customs clearance", ar: "التخليص الجمركي", es: "Despacho de aduana", zh: "清关" },
@@ -205,8 +202,12 @@ export default {
 
   // ─── Packs Import Assist ──────────────────────────────────────────────────
   "ie.packsTag":    { fr: "IMPORT ASSIST", en: "IMPORT ASSIST", ar: "IMPORT ASSIST", es: "IMPORT ASSIST", zh: "IMPORT ASSIST" },
-  "ie.onePack":     { fr: "pack unique", en: "one-off package", ar: "باقة لمرة واحدة", es: "paquete único", zh: "一次性套餐" },
-  "ie.choose":      { fr: "Choisir {pack} →", en: "Choose {pack} →", ar: "اختر {pack} →", es: "Elegir {pack} →", zh: "选择 {pack} →" },
+  "ie.pack.Silver":   { fr: "Essentiel", en: "Essential", ar: "الأساسية", es: "Esencial", zh: "基础" },
+  "ie.pack.Gold":     { fr: "Accompagné", en: "Assisted", ar: "المرافَقة", es: "Acompañado", zh: "陪同" },
+  "ie.pack.Platinum": { fr: "Clé en main", en: "Turnkey", ar: "متكاملة", es: "Llave en mano", zh: "全包" },
+  "ie.fromPrice":     { fr: "à partir de", en: "from", ar: "ابتداءً من", es: "desde", zh: "起价" },
+  "ie.finalQuote":    { fr: "devis final selon votre véhicule", en: "final quote based on your vehicle", ar: "عرض السعر النهائي حسب سيارتك", es: "presupuesto final según tu vehículo", zh: "最终报价视车辆而定" },
+  "ie.packQuote":     { fr: "Demander un devis →", en: "Request a quote →", ar: "اطلب عرض سعر →", es: "Pedir un presupuesto →", zh: "申请报价 →" },
   "ie.allIncluded": { fr: "Tout {pack} inclus", en: "Everything in {pack}", ar: "كل ما في {pack}", es: "Todo {pack} incluido", zh: "包含 {pack} 全部内容" },
   "ie.svc.fileTracking": { fr: "Suivi de dossier", en: "File tracking", ar: "متابعة الملف", es: "Seguimiento del expediente", zh: "案件跟踪" },
   "ie.svc.emailSupport": { fr: "Support par email", en: "Email support", ar: "دعم عبر البريد الإلكتروني", es: "Soporte por correo", zh: "邮件支持" },
@@ -218,9 +219,6 @@ export default {
   // VIT AUTO ne finance pas et n'assure pas lui-même (14/12/2026) : le
   // conseiller oriente vers des organismes de financement et d'assurance.
   "ie.svc.financeIns": { fr: "Orientation financement & assurance", en: "Guidance on financing & insurance", ar: "توجيه نحو التمويل والتأمين", es: "Orientación sobre financiación y seguro", zh: "融资与保险咨询指引" },
-  "ie.svc.satisfaction": { fr: "Suivi personnalisé jusqu'à la livraison", en: "Personal follow-up until delivery", ar: "متابعة شخصية حتى التسليم", es: "Seguimiento personalizado hasta la entrega", zh: "专人跟进直至交付" },
-
-  // ─── Modèle économique ────────────────────────────────────────────────────
   "ie.feesTag":     { fr: "TARIFICATION", en: "PRICING", ar: "التسعير", es: "TARIFAS", zh: "收费" },
   "ie.addlServices": { fr: "Services additionnels", en: "Additional services", ar: "خدمات إضافية", es: "Servicios adicionales", zh: "附加服务" },
   "ie.svc.inspStd": { fr: "Inspection standard", en: "Standard inspection", ar: "فحص قياسي", es: "Inspección estándar", zh: "标准检验" },
@@ -303,7 +301,7 @@ export default {
   "ie.expCommTitle": { fr: "Ce que vous payez à la vente", en: "What you pay on a sale", ar: "ما تدفعه عند البيع", es: "Lo que pagas al vender", zh: "成交时您支付的费用" },
   "ie.expCommStd":   { fr: "Commission standard, tous plans confondus", en: "Standard commission, on every plan", ar: "العمولة القياسية، في كل الخطط", es: "Comisión estándar, en todos los planes", zh: "标准佣金，适用于所有套餐" },
   "ie.expCommFounder": { fr: "Partenaire Fondateur, pendant {n} mois", en: "Founding Partner, for {n} months", ar: "شريك مؤسس، لمدة {n} شهراً", es: "Socio Fundador, durante {n} meses", zh: "创始合作伙伴，为期 {n} 个月" },
-  "ie.expCommNote": { fr: "Fondateurs (Offre Partenaire) et abonnés paient la même grille standard ; seul l'Espace Gratuit paie plus, à partir du 01/07/2027.", en: "Founders (Partner Offer) and subscribers pay the same standard grid; only the Free space pays more, from 01/07/2027.", ar: "يدفع المؤسسون (عرض الشريك) والمشتركون الجدول العادي نفسه؛ والفضاء المجاني وحده يدفع أكثر ابتداءً من 01/07/2027.", es: "Fundadores (Oferta Socio) y suscriptores pagan la misma tabla estándar; solo el Espacio Gratuito paga más, desde el 01/07/2027.", zh: "创始伙伴（合作伙伴优惠）与订阅用户适用同一标准费率表；仅免费空间自 2027 年 7 月 1 日起费率更高。" },
+  "ie.expCommNote": { fr: "Fondateurs (Offre Partenaire Fondateur) et abonnés paient la même grille standard ; seul l'Espace Gratuit paie plus, à partir du 01/07/2027.", en: "Founders (Founding Partner Offer) and subscribers pay the same standard grid; only the Free space pays more, from 01/07/2027.", ar: "يدفع المؤسسون (عرض الشريك) والمشتركون الجدول العادي نفسه؛ والفضاء المجاني وحده يدفع أكثر ابتداءً من 01/07/2027.", es: "Fundadores (Oferta Socio Fundador) y suscriptores pagan la misma tabla estándar; solo el Espacio Gratuito paga más, desde el 01/07/2027.", zh: "创始伙伴（合作伙伴优惠）与订阅用户适用同一标准费率表；仅免费空间自 2027 年 7 月 1 日起费率更高。" },
   "ie.expCtaApply":  { fr: "Déposer mon profil exportateur →", en: "Submit my exporter profile →", ar: "إيداع ملف المصدّر →", es: "Enviar mi perfil de exportador →", zh: "提交我的出口方资料 →" },
   "ie.expCtaRegister": { fr: "Créer un compte partenaire →", en: "Create a partner account →", ar: "إنشاء حساب شريك →", es: "Crear una cuenta de socio →", zh: "创建合作伙伴账户 →" },
   "ie.expCtaPlans":  { fr: "Comparer les abonnements", en: "Compare the subscriptions", ar: "قارن الاشتراكات", es: "Comparar las suscripciones", zh: "比较订阅套餐" },

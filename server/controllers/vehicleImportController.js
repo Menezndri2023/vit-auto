@@ -132,7 +132,7 @@ export const previewImportFile = async (req, res) => {
 
 // ── Créer un batch d'import (fichier ou Google Sheet) ────────────────────────
 // targetType "export" = annonces Import/Export : même règle de publication que le
-// reste (checkImportPublishGate) — l'Offre Partenaire est facultative (2026-12-11).
+// reste (checkImportPublishGate) — l'Offre Partenaire Fondateur est facultative (2026-12-11).
 export const createImportBatch = async (req, res) => {
   try {
     if (!requirePartnerRole(req, res)) return;

@@ -195,7 +195,7 @@ export const activatePlan = async (req, res) => {
 // doit jamais entamer le quota, sinon le partenaire paierait deux fois.
 
 // Fondateur en cours = Espace Pro offert : ses mises en avant incluses aussi
-// (planEffectif, Offre Partenaire du 2026-12-11).
+// (planEffectif, Offre Partenaire Fondateur du 2026-12-11).
 async function quotaBoosts(sub) {
   const plan = sub?.vendor ? await planEffectif(sub.vendor) : (planActif(sub) ? sub.plan : "free");
   const total = includedBoosts(plan);
@@ -548,7 +548,7 @@ export const getPendingSubscriptionRequests = async (_req, res) => {
 // payé.
 async function syncOwnerPlanOnVehicles(vendorId, plan, endDate) {
   try {
-    // Un fondateur en cours garde au moins le rang Pro (Offre Partenaire).
+    // Un fondateur en cours garde au moins le rang Pro (Offre Partenaire Fondateur).
     const rang = await rangDeClassement(vendorId, plan, endDate);
     await Vehicle.updateMany({ owner: vendorId }, { $set: rang });
   } catch (err) {
@@ -598,7 +598,7 @@ export async function activerPlanPaye(subDoc, entryDoc) {
     type: "system",
     titre: "✅ Votre plan est actif",
     // Ne promet plus de « commission réduite » : la faveur commerciale vient
-    // de l'offre Partenaire Fondateur, pas de l'abonnement (décision du
+    // de l'Offre Partenaire Fondateur, pas de l'abonnement (décision du
     // 2026-09-09). Annoncer une réduction que le moteur de commission
     // n'applique pas produirait une réclamation à la première facture.
     message: `Le plan « ${sub.plan} » est actif jusqu'au ${sub.planDetails.endDate.toLocaleDateString("fr-FR")}${moisOfferts ? ` (dont ${moisOfferts} mois offert${moisOfferts > 1 ? "s" : ""} par parrainage)` : ""} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.`,

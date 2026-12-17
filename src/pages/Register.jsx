@@ -136,7 +136,7 @@ const Register = () => {
   // src/utils/partnerRequirements.js) : un particulier loueur/vendeur/exportateur
   // n'a besoin que du KYC identité, un chauffeur passe par ses documents propres
   // (CV/permis), un professionnel/entreprise/concessionnaire est ensuite dirigé
-  // vers son dossier Founding Partner — plus de wizard imposé à tout le monde.
+  // vers son dossier de l'Offre Partenaire Fondateur — plus de wizard imposé à tout le monde.
   const redirectParam = searchParams.get("redirect");
   const stateFrom = location.state?.from;
   const fromPage  = typeof stateFrom === "string" ? stateFrom : stateFrom?.pathname;

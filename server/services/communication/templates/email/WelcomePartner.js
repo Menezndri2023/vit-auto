@@ -23,7 +23,7 @@ export function welcomePartnerTemplate({ firstName, companyName, partnerType, da
   ];
 
   const body = `
-    ${heroSection("Bienvenue dans le programme Founding Partner", "Votre candidature a bien été reçue — nous vous recontacterons sous 48h", "🎉")}
+    ${heroSection("Bienvenue dans l'Offre Partenaire Fondateur", "Votre candidature a bien été reçue — nous vous recontacterons sous 48h", "🎉")}
     ${greeting(firstName)}
     <p style="font-size:14px;color:${BRAND.muted};line-height:1.7;margin:0 0 20px">
       Votre dossier partenaire pour <strong>${escapeHtml(companyName)}</strong> a été reçu avec succès.
@@ -33,14 +33,14 @@ export function welcomePartnerTemplate({ firstName, companyName, partnerType, da
     ${dataTable([
       ["Référence dossier", `<strong>${refNumber || "—"}</strong>`, true],
       ["Type de partenaire", typeLabel[partnerType] || partnerType],
-      ["Programme", "Founding Partner 🏆"],
+      ["Programme", "Offre Partenaire Fondateur 🏆"],
     ])}
 
     <h3 style="font-size:16px;font-weight:700;color:${BRAND.primary};margin:24px 0 16px">Prochaines étapes</h3>
     ${stepTimeline(steps)}
 
     ${infoBox(`
-      <strong>Offre Partenaire (Programme Founding Partner).</strong><br>
+      <strong>Offre Partenaire Fondateur.</strong><br>
       Inscription et publication gratuites, Espace Pro offert pendant 12 mois après signature de votre accord.
       Commissions (grille des fondateurs et des abonnés, uniquement sur une opération conclue) : location, chauffeur et loisirs 10 %,
       vente de véhicules 2 % (importés ou exportés compris), pièces détachées 5 %, logistique 0 %.
@@ -76,7 +76,7 @@ export function loiReadyTemplate({ firstName, companyName, loiUrl, expiresAt, co
     ${btn("Signer la LOI maintenant", loiUrl, "primary")}
 
     <p style="font-size:13px;color:${BRAND.muted};margin:16px 0 0">
-      En signant cette LOI, vous confirmez votre intention de rejoindre le programme Founding Partner VIT AUTO
+      En signant cette LOI, vous confirmez votre intention de rejoindre l'Offre Partenaire Fondateur VIT AUTO
       et acceptez les termes commerciaux préliminaires.
     </p>
     <p style="font-size:13px;color:${BRAND.muted};margin:8px 0 0">
@@ -133,7 +133,7 @@ export function documentsReadyTemplate({ firstName, companyName, loiUrl, agreeme
   ].filter(Boolean);
 
   const body = `
-    ${heroSection("Votre dossier Founding Partner vous attend", "Un ou plusieurs documents restent à signer pour continuer", "✍️")}
+    ${heroSection("Votre dossier de l'Offre Partenaire Fondateur vous attend", "Un ou plusieurs documents restent à signer pour continuer", "✍️")}
     ${greeting(firstName)}
     <p style="font-size:14px;color:${BRAND.muted};line-height:1.7;margin:0 0 20px">
       Votre dossier partenaire pour <strong>${escapeHtml(companyName)}</strong> ne peut pas avancer tant que le document ci-dessous
@@ -154,7 +154,7 @@ export function documentsReadyTemplate({ firstName, companyName, loiUrl, agreeme
     ${trackingPixel}
   `;
   return baseEmail({
-    title: "Documents à signer — Founding Partner",
+    title: "Documents à signer — Offre Partenaire Fondateur",
     preheader: `Votre dossier ${escapeHtml(companyName)} attend votre signature`,
     body,
     country,

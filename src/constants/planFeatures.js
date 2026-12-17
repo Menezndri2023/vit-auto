@@ -91,7 +91,7 @@ export const PLAN_QUOTA_ANNONCES = {
 };
 
 // Immunité de lancement SUPPRIMÉE le 2026-12-11 (exploitant) : le quota du
-// palier s'applique ; l'Offre Partenaire en cours en exempte.
+// palier s'applique ; l'Offre Partenaire Fondateur en cours en exempte.
 export const FIN_IMMUNITE_QUOTAS = new Date("2026-12-11T00:00:00Z");
 
 // ── Outils par secteur, par palier ─────────────────────────────────────────

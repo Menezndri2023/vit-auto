@@ -1788,7 +1788,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                           <input type="checkbox" checked={editForm.withDriver} onChange={(e) => setEditForm((p) => ({ ...p, withDriver: e.target.checked }))} />
                           Disponible avec chauffeur
                         </label>
-                        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: ".85rem" }} title="Re-vérifié côté serveur : sans effet si le partenaire propriétaire n'est pas certifié/Founding Partner">
+                        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: ".85rem" }} title="Re-vérifié côté serveur : sans effet si le partenaire propriétaire n'est pas certifié/Partenaire Fondateur">
                           <input type="checkbox" checked={editForm.instantBook} onChange={(e) => setEditForm((p) => ({ ...p, instantBook: e.target.checked }))} />
                           <Zap size={16} aria-hidden="true" /> Réservation instantanée
                         </label>

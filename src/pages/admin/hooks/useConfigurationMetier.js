@@ -31,7 +31,7 @@ export default function useConfigurationMetier({ token, headers, showToast, setC
 
   // ── Configuration métier — PricingConfig + ExchangeRate + CountryConfig ─────
   const loadBusinessConfig = useCallback(async () => {
-    // Grille : Finance et Partenaires (invitation Offre Partenaire) ; devises,
+    // Grille : Finance et Partenaires (invitation Offre Partenaire Fondateur) ; devises,
     // pays et campagnes : Finance seule. Aucun autre poste ne demande rien.
     if (!token || !domaineRef.current("finance", "partners")) return;
     const finance = domaineRef.current("finance");

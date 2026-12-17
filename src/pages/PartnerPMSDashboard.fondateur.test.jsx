@@ -30,12 +30,12 @@ describe("Outils avancés — rubrique partenaire fondateur", () => {
     ouvrir({ dossiers: [] });
     await waitFor(() => expect(screen.getAllByText("Mon Showroom").length).toBeGreaterThan(0), ATTENTE);
     await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByText("Founding Partner")).toBeNull();
+    expect(screen.queryByText("Partenaire Fondateur")).toBeNull();
   });
 
   it("présente pour un partenaire qui a un dossier", async () => {
     ouvrir({ dossiers: [{ _id: "d1", status: "soumis" }] });
-    await waitFor(() => expect(screen.getAllByText("Founding Partner").length).toBeGreaterThan(0), ATTENTE);
+    await waitFor(() => expect(screen.getAllByText("Partenaire Fondateur").length).toBeGreaterThan(0), ATTENTE);
   });
 
   it("par lien direct sans dossier : invitation à découvrir l'offre, pas de faux brouillon", async () => {
@@ -47,7 +47,7 @@ describe("Outils avancés — rubrique partenaire fondateur", () => {
 
   it("offre fermée : plus d'invitation, renvoi vers les formules", async () => {
     ouvrir({ dossiers: [], route: "/partner-pms?section=onboarding", offreOuverte: false });
-    await screen.findByText(/L'Offre Partenaire est terminée/, undefined, ATTENTE);
+    await screen.findByText(/L'Offre Partenaire Fondateur est terminée/, undefined, ATTENTE);
     expect(screen.queryByRole("link", { name: /Découvrir l'Offre Partenaire/ })).toBeNull();
     expect(screen.getByRole("link", { name: /voir les formules/ }).getAttribute("href")).toBe("/plans");
   });

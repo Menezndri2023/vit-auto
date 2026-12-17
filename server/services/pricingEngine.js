@@ -66,7 +66,7 @@ async function hasPremiumSubscription(userId) {
 // `type` : "location" | "essai" | "chauffeur" | "leasing" (types de Booking)
 // OU directement "location"/"vente"/"import_export" pour les autres appelants
 // (ieTransactionController). `ownerId` : propriétaire du véhicule/de l'annonce
-// (celui dont dépend un éventuel statut Founding Partner), pas le client.
+// (celui dont dépend un éventuel statut Partenaire Fondateur), pas le client.
 export async function resolveCommissionRate(type, ownerId, now = new Date()) {
   const pricingType = BOOKING_TYPE_TO_PRICING_TYPE[type] || type;
   const config = await getConfig();

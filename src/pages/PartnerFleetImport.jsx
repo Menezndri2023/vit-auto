@@ -165,7 +165,7 @@ const PartnerFleetImport = () => {
       setTimeout(() => navigate("/kyc"), 1500);
     } else if (e.code === "CERTIFICATION_REQUIRED") {
       // Même cible que utils/refusPublication.js : la certification standard,
-      // pas le portail de l'Offre Partenaire (facultative, LOI + Accord).
+      // pas le portail de l'Offre Partenaire Fondateur (facultative, LOI + Accord).
       error("Terminez votre vérification partenaire pour importer une flotte. Redirection…");
       setTimeout(() => navigate("/partner-certification"), 1500);
     } else {
@@ -320,7 +320,7 @@ const PartnerFleetImport = () => {
         <div className={styles.card} style={{ textAlign: "center" }}>
           <h2 className={styles.cardTitle}><Ico e="🔒" /> Vérification requise</h2>
           <p className={styles.hint}>
-            Pour publier des annonces Import/Export (manuellement ou en masse), terminez d'abord votre vérification partenaire. L'Offre Partenaire n'est pas nécessaire.
+            Pour publier des annonces Import/Export (manuellement ou en masse), terminez d'abord votre vérification partenaire. L'Offre Partenaire Fondateur n'est pas nécessaire.
           </p>
           <Link to="/partner-certification" className={styles.primaryBtn} style={{ display: "inline-block", textDecoration: "none", marginTop: 12 }}>
             Terminer ma vérification →

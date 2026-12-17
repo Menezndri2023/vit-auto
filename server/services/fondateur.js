@@ -17,7 +17,7 @@ export async function fondateurActif(userId, now = new Date()) {
   return !!fin && now.getTime() < fin.getTime();
 }
 
-// Date de fin de l'offre fondateur (signature + durée configurée), ou null
+// Date de fin de l'Offre Partenaire Fondateur (signature + durée configurée), ou null
 // sans dossier fondateur signé. Affichée dans l'espace partenaire (« outils
 // Pro offerts jusqu'au … », lot C du 2026-12-10) — même calcul que
 // fondateurActif, qui s'appuie dessus.
@@ -32,7 +32,7 @@ export async function finOffreFondateur(userId) {
   return new Date(new Date(lockedAt).getTime() + dureeMs);
 }
 
-// Comptes dont l'offre fondateur est EN COURS (signée, douze mois non écoulés).
+// Comptes dont l'Offre Partenaire Fondateur est EN COURS (signée, douze mois non écoulés).
 // Pour les classements calculés en lot (vitrine, catalogue), qui ne peuvent
 // pas appeler fondateurActif compte par compte.
 export async function idsFondateursActifs(now = new Date()) {
@@ -44,7 +44,7 @@ export async function idsFondateursActifs(now = new Date()) {
 }
 
 // Rang de classement recopié sur les annonces (Vehicle.ownerPlanRank /
-// ownerPlanUntil). L'Offre Partenaire comprend l'Espace Pro (exploitant,
+// ownerPlanUntil). L'Offre Partenaire Fondateur comprend l'Espace Pro (exploitant,
 // 2026-12-11) : un fondateur en cours est classé au moins comme un abonné Pro
 // jusqu'à la fin de ses douze mois. `plan`/`endDate` = l'abonnement ACTIF
 // (ou "free"/null). Le rang le plus haut l'emporte, avec sa propre échéance.

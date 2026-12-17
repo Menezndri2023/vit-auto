@@ -87,12 +87,11 @@ export default function Plans() {
   const paymentsOpen = pricing?.paymentsEnabled ?? PAYMENTS_ENABLED_FALLBACK;
 
   // Un plan payant demandé alors que le paiement en ligne n'est pas ouvert :
-  // la demande part au support, qui l'active. « entreprise » (devis manuel) et
-  // « free » ne sont pas concernés.
-  const estDemandeSupport = (plan) => !paymentsOpen && !["entreprise", "free"].includes(plan.id);
+  // la demande part au support, qui l'active. « free » n'est pas concerné.
+  const estDemandeSupport = (plan) => !paymentsOpen && plan.id !== "free";
 
   // Formule réelle du partenaire connecté (2026-12-12) : « free », « business »,
-  // « exportateur » ou « offre » (Offre Partenaire en cours). Lue sur
+  // « exportateur » ou « offre » (Offre Partenaire Fondateur en cours). Lue sur
   // /api/subscriptions/outils, en lecture seule (contrairement à /me, qui crée
   // un abonnement) ; null pour un visiteur, un client ou un administrateur.
   const [formuleActuelle, setFormuleActuelle] = useState(null);
@@ -210,18 +209,7 @@ export default function Plans() {
       ],
       cta: t("plans.choosePlan", { plan: LIBELLE_PLAN.exportateur }), ctaDisabled: false, popular: false,
     },
-    {
-      id: "entreprise", planTier: null, name: LIBELLE_PLAN.entreprise, price: null, period: null,
-      badge: t("plans.badge.quote"), color: "#0f1b3f", icon: "🏛️",
-      desc: t("plans.desc.entreprise"),
-      features: [
-        { ok: true,  text: t("plans.f.unlimited") },
-        { ok: true,  text: t("plans.f.multiDash") },
-        { ok: true,  text: t("plans.f.accountMgr") },
-        { ok: true,  text: t("plans.f.customQuote") },
-      ],
-      cta: t("plans.contact"), ctaDisabled: false, popular: false,
-    },
+    // Carte « Entreprise — sur devis » retirée (exploitant, 2026-12-16).
   ].map((plan) => {
     // Bouton selon la personne (2026-12-12) : la carte Gratuit disait « Plan
     // actuel » à tout le monde, visiteur compris.
@@ -246,7 +234,7 @@ export default function Plans() {
   const handleActivate = async (plan) => {
     if (plan.cible) { navigate(plan.cible); return; }
     if (!isAuthenticated) { navigate("/login?returnTo=/plans"); return; }
-    if (plan.id === "entreprise" || plan.id === "free") { navigate("/help"); return; }
+    if (plan.id === "free") { navigate("/help"); return; }
     setActivating(plan.id);
     try {
       const res = await fetch("/api/subscriptions/activate-plan", {
@@ -471,7 +459,6 @@ export default function Plans() {
                     title={demandeSupport ? t("pay.disabledNotice") : undefined}
                   >
                     {activating === plan.id ? t("plans.activating")
-                      : plan.id === "entreprise" ? t("plans.contact")
                       : demandeSupport && !isDisabled ? t("pay.disabledCta")
                       : plan.cta}
                   </button>

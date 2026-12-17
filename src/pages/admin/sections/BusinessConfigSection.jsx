@@ -56,7 +56,7 @@ export default function BusinessConfigSection({
               <div className={styles.chartCard}>
                 <h3 className={styles.chartTitle}><Banknote size={16} aria-hidden="true" /> Commissions par statut du partenaire</h3>
                 <p style={{ margin: "0 0 6px", fontSize: ".8rem", color: "#64748b" }}>
-                  Fondateurs (Offre Partenaire en cours) et abonnés paient la grille standard. Les partenaires gratuits paient la grille « Gratuit » à partir du {new Date(commissionsForm.gratuitDepuis || "2027-07-01").toLocaleDateString("fr-FR", { timeZone: "UTC" })} ; avant, la grille standard.
+                  Fondateurs (Offre Partenaire Fondateur en cours) et abonnés paient la grille standard. Les partenaires gratuits paient la grille « Gratuit » à partir du {new Date(commissionsForm.gratuitDepuis || "2027-07-01").toLocaleDateString("fr-FR", { timeZone: "UTC" })} ; avant, la grille standard.
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16, marginTop: 10 }}>
                   {["standard", "premium", "gratuit"].map((tier) => (

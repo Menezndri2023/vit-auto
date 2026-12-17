@@ -4268,11 +4268,11 @@ export default function AdminPanel() {
               const businessSub = bizConfig?.grillesPays?.MA?.abonnements?.business ?? bizConfig?.subscriptions?.business?.priceMAD ?? 199;
               const subValue    = `${Math.round(businessSub * fpDuration).toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ")} DH et plus`;
               const waMsg = encodeURIComponent(
-                `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Offre Partenaire* (Programme Partenaire Fondateur, ouvert jusqu'au 30/06/2027).\n\n✅ *Vos avantages Founding Partner :*\n• Commission Location : *${fpLocation}%* (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro *OFFERT ${fpDuration} mois* (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge *"Founding Partner"* sur toutes vos annonces\n• Classement prioritaire au catalogue\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`
+                `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Offre Partenaire Fondateur* (ouverte jusqu'au 30/06/2027).\n\n✅ *Vos avantages Partenaire Fondateur :*\n• Commission Location : *${fpLocation}%* (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro *OFFERT ${fpDuration} mois* (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge *"Partenaire Fondateur"* sur toutes vos annonces\n• Classement prioritaire au catalogue\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`
               );
-              const mailSubject = encodeURIComponent("Rejoignez le Programme Founding Partner VIT AUTO");
+              const mailSubject = encodeURIComponent("Rejoignez l'Offre Partenaire Fondateur VIT AUTO");
               const mailBody = encodeURIComponent(
-                `Bonjour,\n\nVIT AUTO vous invite à rejoindre son Offre Partenaire (Programme Partenaire Fondateur, ouvert jusqu'au 30/06/2027).\n\nVos avantages Founding Partner :\n• Commission Location : ${fpLocation}% (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : ${fpVente}% (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro OFFERT ${fpDuration} mois (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge "Founding Partner" sur toutes vos annonces\n• Classement prioritaire au catalogue\n\nInscrivez-vous et déposez votre dossier directement ici :\n${inviteLink}\n\nCordialement,\nManassé N'DRI N'GUESSAN — Founder & CEO\nVIT AUTO | contact@vit-auto.com`
+                `Bonjour,\n\nVIT AUTO vous invite à rejoindre son Offre Partenaire Fondateur (ouverte jusqu'au 30/06/2027).\n\nVos avantages Partenaire Fondateur :\n• Commission Location : ${fpLocation}% (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : ${fpVente}% (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro OFFERT ${fpDuration} mois (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge "Partenaire Fondateur" sur toutes vos annonces\n• Classement prioritaire au catalogue\n\nInscrivez-vous et déposez votre dossier directement ici :\n${inviteLink}\n\nCordialement,\nManassé N'DRI N'GUESSAN — Founder & CEO\nVIT AUTO | contact@vit-auto.com`
               );
               return (
                 <div style={{ background:"#fff", border:"2px solid #e2e8f0", borderRadius:14, padding:"18px 20px", marginBottom:"1.5rem" }}>
@@ -4348,7 +4348,7 @@ export default function AdminPanel() {
                     href={`https://wa.me/?text=${encodeURIComponent(
                       foundingSignLink.type === "loi"
                         ? `Bonjour ! Votre Lettre d'Intention VIT AUTO (${foundingSignLink.companyName}) est prête pour signature. Cliquez ici pour lire et signer votre LOI : ${foundingSignLink.link}\n\nCe lien est sécurisé, valable 7 jours et à usage unique.\n\nVIT AUTO — contact@vit-auto.com`
-                        : `Bonjour ! Votre Accord de Partenariat Fondateur VIT AUTO (${foundingSignLink.companyName}) est prêt. Cliquez ici pour signer et activer votre statut Founding Partner : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nVIT AUTO — contact@vit-auto.com`
+                        : `Bonjour ! Votre Accord de Partenariat Fondateur VIT AUTO (${foundingSignLink.companyName}) est prêt. Cliquez ici pour signer et activer votre statut Partenaire Fondateur : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nVIT AUTO — contact@vit-auto.com`
                     )}`}
                     target="_blank" rel="noopener noreferrer"
                     style={{ display:"inline-flex", alignItems:"center", gap:8, background:"#25D366", color:"#fff", textDecoration:"none", padding:"10px 18px", borderRadius:10, fontWeight:800, fontSize:".88rem" }}>
@@ -4392,7 +4392,7 @@ export default function AdminPanel() {
                     value={foundingNote}
                     onChange={e => setFoundingNote(e.target.value)}
                     placeholder={foundingAction.type === "approve" ? "Note interne (optionnelle)…"
-                      : foundingAction.type === "request-info" ? "Ex : Merci de compléter les informations entreprise et vos documents légaux pour poursuivre votre candidature Founding Partner."
+                      : foundingAction.type === "request-info" ? "Ex : Merci de compléter les informations entreprise et vos documents légaux pour poursuivre votre candidature à l'Offre Partenaire Fondateur."
                       : "Motif du rejet (obligatoire)…"}
                     style={{ width:"100%", minHeight:90, padding:12, border:"1.5px solid #e2e8f0", borderRadius:10, fontSize:".85rem", resize:"vertical", boxSizing:"border-box", fontFamily:"inherit" }}
                   />
@@ -4424,7 +4424,7 @@ export default function AdminPanel() {
             {foundingView === "onboarding" && !foundingLoading && foundingList.length === 0 && (
               <div className={styles.uiVide}>
                 <div className={styles.uiVideIcone}><Star size={16} aria-hidden="true" /></div>
-                <p style={{ fontWeight:600 }}>Aucune candidature Founding Partner pour le moment.</p>
+                <p style={{ fontWeight:600 }}>Aucune candidature à l'Offre Partenaire Fondateur pour le moment.</p>
               </div>
             )}
             {foundingView === "onboarding" && !foundingLoading && foundingList.length !== 0 && (

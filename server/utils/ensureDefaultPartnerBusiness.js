@@ -36,7 +36,7 @@ export async function ensureDefaultPartnerBusiness(user, seed = {}) {
 }
 
 // Variante lecture seule (ne crée rien) — utilisée quand un appelant a besoin
-// de retrouver le dossier Founding Partner "par défaut" d'un utilisateur sans
+// de retrouver le dossier de l'Offre Partenaire Fondateur "par défaut" d'un utilisateur sans
 // businessId explicite dans la requête (ex: importExportController.createListing,
 // où le choix d'une entité reste optionnel côté formulaire).
 export async function resolveDefaultPartnerBusinessId(userId) {

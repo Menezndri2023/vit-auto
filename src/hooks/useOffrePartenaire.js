@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// État public de l'Offre Partenaire (2026-12-11) : ouverte jusqu'à sa date de
+// État public de l'Offre Partenaire Fondateur (2026-12-11) : ouverte jusqu'à sa date de
 // fin automatique (30/06/2027 par défaut), ou fermée par l'interrupteur de
 // l'admin général. Fermée, elle n'est plus proposée nulle part
 // (server/services/offreFondateur.js, GET /api/partner-onboarding/availability).

@@ -34,6 +34,9 @@ import PartnerVerification from "../models/PartnerVerification.js";
 import PartnerCertification from "../models/PartnerCertification.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import logger from "../utils/logger.js";
+import { notifyAdmins } from "../utils/notifyAdmins.js";
+import { verifierDossierChauffeur } from "./verificationChauffeur.js";
+import { cacheClear } from "../utils/catalogCache.js";
 import { secteursDuPartenaire } from "../constants/partnerTaxonomy.js";
 
 export const DOCUMENTS_PARTENAIRE = {
@@ -94,8 +97,7 @@ export async function piecesFournies(user) {
 }
 
 // Évalue un partenaire, enregistre le résultat sur son compte et en tire les
-// conséquences au moment où il devient validé (fiches chauffeur publiées,
-// message de bienvenue). Ne lève jamais : renvoie null en cas d'échec.
+// conséquences (fiches chauffeur publiées, message de bienvenue). Ne lève jamais : renvoie null en cas d'échec.
 export async function evaluerPartenaire(userOuId) {
   try {
     const user = userOuId?._id && userOuId.role
@@ -104,13 +106,13 @@ export async function evaluerPartenaire(userOuId) {
     if (!user || user.role !== "partenaire") return null;
 
     const exiges = documentsExiges(user);
-    const { verif, chauffeurs, fournies } = await piecesFournies(user);
+    const { verif, fournies } = await piecesFournies(user);
     const manquants = exiges.filter((d) => !fournies[d]);
     const avant = user.validationPartenaire?.statut;
     let statut;
     let mode = null;
     if (["suspendu", "rejete"].includes(verif?.status)) statut = "suspendu";
-    // Offre Partenaire ≠ vérification (exploitant, 14/12/2026) : un Fondateur
+    // Offre Partenaire Fondateur ≠ vérification (exploitant, 14/12/2026) : un Fondateur
     // fournit les mêmes pièces que tout partenaire — l'offre est temporaire,
     // la vérification obligatoire pour tous. Plus de validation d'office.
     else if (!manquants.length) { statut = "valide"; mode = user.isFounder ? "fondateur" : "auto"; }
@@ -133,15 +135,14 @@ export async function evaluerPartenaire(userOuId) {
     }
     await User.updateOne({ _id: user._id }, { $set: maj });
 
-    // Fiches chauffeur : PLUS de publication d'office quand le compte est
-    // validé (exploitant, 2026-12-10) — elles attendent la décision d'un
-    // administrateur, préparée par services/verificationChauffeur.js.
+    // Fiches chauffeur : publication DIRECTE dès que le compte est validé
+    // (exploitant, 2026-12-16, remplace la validation admin du 10/12).
+    const publiees = statut === "valide" ? await publierFichesChauffeur(user) : [];
     if (statut === "valide" && avant !== "valide" && mode === "auto") {
-      const enAttente = chauffeurs.filter((d) => d.status === "pending").length;
       await Notification.create({
         user: user._id, type: "system", titre: "✅ Compte partenaire validé",
-        message: enAttente
-          ? "Vos documents sont complets : votre compte est validé. Votre profil chauffeur est en cours de vérification par l'équipe VIT AUTO."
+        message: publiees.length
+          ? "Vos documents sont complets : votre compte est validé et votre profil chauffeur est en ligne."
           : "Vos documents sont complets : votre compte partenaire est validé. Vous pouvez publier vos offres.",
         lien: "/vendor/dashboard",
       }).catch(() => {});
@@ -150,6 +151,49 @@ export async function evaluerPartenaire(userOuId) {
   } catch (err) {
     logger.warn("[validationPartenaire] évaluation non aboutie :", err.message);
     return null;
+  }
+}
+
+// Publie les fiches chauffeur en attente d'un partenaire VALIDÉ (exploitant,
+// 2026-12-16) : plus de validation admin avant publication. Ne publie pas :
+//  • une fiche retenue par un administrateur (remise en attente ou retirée) ;
+//  • une fiche dont le contrôle automatique relève un manque BLOQUANT
+//    (permis, CV, permis expiré) — elle reste en attente et l'admin la voit.
+// Les administrateurs sont prévenus de chaque publication, avec le verdict du
+// contrôle automatique, pour suspendre après coup si besoin.
+// Renvoie les fiches publiées ; ne lève jamais.
+export async function publierFichesChauffeur(userOuId) {
+  try {
+    const ownerId = userOuId?._id || userOuId;
+    const [owner, fiches] = await Promise.all([
+      User.findById(ownerId).select("firstName lastName entityType emailVerified phoneVerified kycStatus identity.status driverLicenseOcr licenseExpiry").lean(),
+      Driver.find({ owner: ownerId, status: "pending", retenuParAdmin: { $ne: true } }).lean(),
+    ]);
+    if (!owner || !fiches.length) return [];
+    const publiees = [];
+    for (const d of fiches) {
+      const verdict = verifierDossierChauffeur(d, owner);
+      if (verdict.niveau === "incomplet") continue;
+      const maj = await Driver.updateOne(
+        { _id: d._id, status: "pending", retenuParAdmin: { $ne: true } },
+        { $set: { status: "approved", publieAutoLe: new Date(), rejectionReason: null } },
+      );
+      if (!maj.modifiedCount) continue;
+      publiees.push(d);
+      const NIVEAUX = { pret: "prêt", a_verifier: "à vérifier" };
+      notifyAdmins(
+        "new_driver",
+        "🧑‍✈️ Nouveau profil chauffeur publié",
+        `${d.firstName || ""} ${d.lastName || ""} (partenaire ${owner.firstName || ""} ${owner.lastName || ""}) est en ligne — contrôle automatique : ${verdict.score}/100, ${NIVEAUX[verdict.niveau]}. Vous pouvez le remettre en attente ou le retirer.`,
+        "/admin?tab=chauffeurs",
+      ).catch((err) => logger.error("notifyAdmins publierFichesChauffeur (non bloquant) :", err.message));
+    }
+    // Le catalogue public est mis en cache : la fiche doit y paraître tout de suite.
+    if (publiees.length) cacheClear();
+    return publiees;
+  } catch (err) {
+    logger.warn("[validationPartenaire] publication des fiches chauffeur non aboutie :", err.message);
+    return [];
   }
 }
 

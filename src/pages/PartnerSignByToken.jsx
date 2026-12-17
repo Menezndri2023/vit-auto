@@ -237,12 +237,12 @@ export default function PartnerSignByToken() {
 
               {result?.type === "agreement" && result.commissions && (
                 <div style={styles.commBox}>
-                  <div style={styles.commTitle}>Vos conditions Founding Partner activées</div>
+                  <div style={styles.commTitle}>Vos conditions Partenaire Fondateur activées</div>
                   <div style={styles.commGrid}>
                     <CommItem label="Location" value={`${result.commissions.location}%`} />
                     <CommItem label="Vente" value={`${result.commissions.vente}%`} />
                     <CommItem label="Abonnement" value="12 mois offerts" />
-                    <CommItem label="Badge" value="👑 Founding Partner" />
+                    <CommItem label="Badge" value="👑 Partenaire Fondateur" />
                   </div>
                 </div>
               )}

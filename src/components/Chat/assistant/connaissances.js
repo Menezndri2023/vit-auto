@@ -9,7 +9,7 @@
 //    les conditions affichées à la réservation (CGV art. 7) ;
 //  • publication : identité vérifiée pour tous, une annonce complète est en
 //    ligne dès l'envoi ;
-//  • l'Offre Partenaire est facultative et temporaire, elle ne remplace pas la
+//  • l'Offre Partenaire Fondateur est facultative et temporaire, elle ne remplace pas la
 //    vérification ;
 //  • les prix sont dans la devise du pays de l'annonce, sans conversion.
 //
@@ -84,7 +84,7 @@ const LIENS = {
   documents:   lien(L("Mes documents et factures", "My documents and invoices", "وثائقي وفواتيري", "Mis documentos y facturas", "我的文件和发票"), "/vendor/dashboard?tab=documents"),
   tarifs:      lien(L("Tarifs", "Pricing", "الأسعار", "Precios", "价格"), "/plans"),
   conditionsP: lien(L("Conditions partenaires", "Partner terms", "شروط الشركاء", "Condiciones de socios", "合作伙伴条款"), "/conditions-partenaires"),
-  offre:       lien(L("L'Offre Partenaire", "The Partner Offer", "عرض الشريك", "La Oferta de Socio", "合作伙伴优惠"), "/partner-onboarding"),
+  offre:       lien(L("L'Offre Partenaire Fondateur", "The Founding Partner Offer", "عرض الشريك", "La Oferta Socio Fundador", "合作伙伴优惠"), "/partner-onboarding"),
   pro:         lien(L("Outils Pro", "Pro tools", "أدوات Pro", "Herramientas Pro", "专业工具"), "/vendor/pro"),
   importExport:lien(L("Import-export", "Import-export", "الاستيراد والتصدير", "Importación-exportación", "进出口"), "/import-export"),
   confidentialite: lien(L("Confidentialité", "Privacy", "الخصوصية", "Privacidad", "隐私"), "/privacy"),
@@ -283,19 +283,19 @@ export const INTENTIONS = [
   {
     id: "offre",
     roles: ["partenaire", "visiteur"],
-    question: L("C'est quoi l'Offre Partenaire ?", "What is the Partner Offer?", "ما هو عرض الشريك؟", "¿Qué es la Oferta de Socio?", "什么是合作伙伴优惠？"),
+    question: L("C'est quoi l'Offre Partenaire Fondateur ?", "What is the Founding Partner Offer?", "ما هو عرض الشريك؟", "¿Qué es la Oferta Socio Fundador?", "什么是合作伙伴优惠？"),
     mots: {
-      fr: ["offre partenaire", "fondateur", "founding", "12 mois", "offert"],
+      fr: ["Offre Partenaire Fondateur", "fondateur", "founding", "12 mois", "offert"],
       en: ["partner offer", "founder", "founding"],
       ar: ["عرض الشريك", "مؤسس"],
       es: ["oferta de socio", "fundador"],
       zh: ["合作伙伴优惠", "创始"],
     },
     reponse: L(
-      "L'Offre Partenaire est facultative et temporaire : l'Espace Pro offert 12 mois et une commission réduite, pour les candidatures acceptées. Elle ne remplace pas la vérification, obligatoire pour tous ; votre identité doit être vérifiée pour candidater. Vous pouvez aussi continuer gratuitement.",
-      "The Partner Offer is optional and temporary: the Pro space free for 12 months and a reduced commission, for accepted applications. It does not replace verification, which is mandatory for everyone; your identity must be verified to apply. You can also continue for free.",
+      "L'Offre Partenaire Fondateur est facultative et temporaire : l'Espace Pro offert 12 mois et une commission réduite, pour les candidatures acceptées. Elle ne remplace pas la vérification, obligatoire pour tous ; votre identité doit être vérifiée pour candidater. Vous pouvez aussi continuer gratuitement.",
+      "The Founding Partner Offer is optional and temporary: the Pro space free for 12 months and a reduced commission, for accepted applications. It does not replace verification, which is mandatory for everyone; your identity must be verified to apply. You can also continue for free.",
       "عرض الشريك اختياري ومؤقت: فضاء Pro مجاناً لمدة 12 شهراً وعمولة مخفّضة للطلبات المقبولة. لا يحل محل التحقق الإلزامي للجميع؛ يجب التحقق من هويتك للتقديم. يمكنك أيضاً المتابعة مجاناً.",
-      "La Oferta de Socio es opcional y temporal: el Espacio Pro gratis 12 meses y una comisión reducida, para las candidaturas aceptadas. No sustituye la verificación, obligatoria para todos; tu identidad debe estar verificada para postular. También puedes seguir gratis.",
+      "La Oferta Socio Fundador es opcional y temporal: el Espacio Pro gratis 12 meses y una comisión reducida, para las candidaturas aceptadas. No sustituye la verificación, obligatoria para todos; tu identidad debe estar verificada para postular. También puedes seguir gratis.",
       "合作伙伴优惠为可选且限时：通过申请者可免费使用专业空间 12 个月并享受较低佣金。它不能替代所有人都必须完成的验证；申请前需验证身份。您也可以继续免费使用。"),
     liens: [LIENS.offre],
   },

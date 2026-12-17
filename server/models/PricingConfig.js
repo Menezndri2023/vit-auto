@@ -123,7 +123,7 @@ const grillePaysSchema = new mongoose.Schema({
   fraisEstimationImport: { min: montantGrille, max: montantGrille },
 }, { _id: false });
 
-// Grille GRATUIT (exploitant, 2026-12-11) : partenaires sans Offre Partenaire
+// Grille GRATUIT (exploitant, 2026-12-11) : partenaires sans Offre Partenaire Fondateur
 // en cours ni abonnement actif, à partir de `gratuitDepuis` (01/07/2027).
 // Valeurs par défaut (pas de `required`) : un document existant sans cette
 // grille reste valide, et pricingEngine retombe sur DEFAULT_PRICING_CONFIG.
@@ -150,7 +150,7 @@ const pricingConfigSchema = new mongoose.Schema({
     particulier:    foundingRateByType,
   },
 
-  // Offre Partenaire : ouverte jusqu'à `finInscriptions`, ou fermée à la main
+  // Offre Partenaire Fondateur : ouverte jusqu'à `finInscriptions`, ou fermée à la main
   // par l'admin général (services/offreFondateur.js). Déclarés ici : Mongoose
   // strict supprimerait en silence une écriture sur un chemin absent.
   offreFondateur: {

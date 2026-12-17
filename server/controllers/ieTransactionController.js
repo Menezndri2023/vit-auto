@@ -247,7 +247,7 @@ const getPartnerPaymentProfile = async (partnerId) => {
   const RECOMMENDATIONS = {
     nouveau:      { label: "Nouveau partenaire",  recommended: ["lc", "virement"] },
     verifie:      { label: "Partenaire vérifié",  recommended: ["virement", "carte"] },
-    grand_compte: { label: "Grand compte / Founding Partner", recommended: ["virement", "carte", "lc"] },
+    grand_compte: { label: "Grand compte / Partenaire Fondateur", recommended: ["virement", "carte", "lc"] },
   };
 
   return { level, completedCount, ...RECOMMENDATIONS[level] };

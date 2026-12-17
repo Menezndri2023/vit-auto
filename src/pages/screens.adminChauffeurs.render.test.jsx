@@ -38,7 +38,7 @@ describe("Admin — onglet Chauffeurs", () => {
     expect(within(section).getByAltText("Permis (verso)").getAttribute("src")).toBe("https://ik.example/permis-verso.jpg");
     expect(within(section).getByText("CV").getAttribute("href")).toBe("https://ik.example/cv.pdf");
     expect(within(section).getByText("partenaire@example.test")).toBeTruthy();
-    expect(screen.getByText(/Dossiers en attente de validation \(0\)/)).toBeTruthy();
+    expect(screen.getByText(/^En attente \(0\)/)).toBeTruthy();
     expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
   });
 
@@ -60,8 +60,26 @@ describe("Admin — onglet Chauffeurs", () => {
     const p = rendre([fiche({ status: "pending", cv: null, verificationAuto })]);
     expect(screen.getByText("Incomplet · 60/100")).toBeTruthy();
     expect(screen.getByText("Date d'expiration non lue — à contrôler sur la photo")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Valider/ }));
+    expect(screen.getByText("Manque bloquant relevé par le contrôle automatique")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
     expect(p.setConfirm.mock.calls[0][0].message).toMatch(/INCOMPLET \(CV\)/);
+  });
+
+  it("publication directe : une fiche publiée automatiquement depuis moins de 7 jours vient en tête, marquée « Nouveau »", () => {
+    const hier = new Date(Date.now() - 86400000).toISOString();
+    rendre([
+      fiche({ _id: "ancienne", status: "approved", firstName: "Ancien", lastName: "Chauffeur" }),
+      fiche({ _id: "nouvelle", status: "approved", firstName: "Nouveau", lastName: "Chauffeur", publieAutoLe: hier }),
+    ]);
+    expect(screen.getByText(/Chauffeurs publiés \(2 dont 1 nouvelle\)/)).toBeTruthy();
+    const lignes = screen.getAllByText(/^(Ancien|Nouveau) Chauffeur$/).map((n) => n.textContent);
+    expect(lignes).toEqual(["Nouveau Chauffeur", "Ancien Chauffeur"]);
+    expect(screen.getByText("Nouveau")).toBeTruthy();
+  });
+
+  it("une fiche remise en attente par l'admin le dit", () => {
+    rendre([fiche({ status: "pending", retenuParAdmin: true })]);
+    expect(screen.getByText("Remise en attente par un administrateur")).toBeTruthy();
   });
 
   it("une fiche retirée affiche son motif et peut être republiée ; une pièce manquante est signalée", () => {

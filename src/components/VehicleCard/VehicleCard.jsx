@@ -180,7 +180,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
             )}
             {/* Badge « Vérifié » : SEULEMENT si l'identité du partenaire est
                 vérifiée (décision du 14/12/2026) ; la certification ne fait
-                que changer sa couleur, l'Offre Partenaire ne l'ouvre pas. */}
+                que changer sa couleur, l'Offre Partenaire Fondateur ne l'ouvre pas. */}
             {car.identiteVerifiee && (
               <span
                 className={styles.certBadge}

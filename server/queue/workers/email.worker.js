@@ -96,11 +96,11 @@ async function resolveEmailTemplate(type, data) {
     case "agreement_ready":
       return { subject: "VIT AUTO — Votre Accord de Partenariat est prêt", template: "agreement_ready", data };
     case "documents_ready_reminder":
-      return { subject: "VIT AUTO — Votre dossier Founding Partner attend votre signature", template: "documents_ready_reminder", data };
+      return { subject: "VIT AUTO — Votre dossier de l'Offre Partenaire Fondateur attend votre signature", template: "documents_ready_reminder", data };
     case "loi_signed":
       return { subject: "VIT AUTO — LOI signée ✅", template: "loi_signed", data };
     case "agreement_signed":
-      return { subject: "VIT AUTO — Accord signé — Activation Founding Partner 🎉", template: "agreement_signed", data };
+      return { subject: "VIT AUTO — Accord signé — Activation Partenaire Fondateur 🎉", template: "agreement_signed", data };
 
     // ── Factures ──────────────────────────────────────────────────────────
     case "invoice_ready":
@@ -125,7 +125,7 @@ async function resolveEmailTemplate(type, data) {
     case "founding_partner_info_requested": {
       const { foundingPartnerInfoRequestedTemplate } = await import("../../config/email.js");
       return {
-        subject: "VIT AUTO — Complétez votre dossier Founding Partner",
+        subject: "VIT AUTO — Complétez votre dossier de l'Offre Partenaire Fondateur",
         html:    foundingPartnerInfoRequestedTemplate(data.firstName, data.companyName, data.infoRequested, data.referenceNumber),
       };
     }

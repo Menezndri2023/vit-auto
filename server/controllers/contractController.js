@@ -292,7 +292,7 @@ export const getPartnerContracts = async (req, res) => {
     if (onboarding?.agreement?.sentAt) {
       legalDocuments.push({
         key: "agreement",
-        label: "Accord Founding Partner",
+        label: "Accord de Partenariat Fondateur",
         sentAt: onboarding.agreement.sentAt,
         signedAt: onboarding.agreement.signedAt,
         isSigned: !!onboarding.agreement.signedAt,

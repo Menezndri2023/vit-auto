@@ -752,7 +752,7 @@ export const createBooking = async (req, res) => {
 
         // Réservation instantanée : le partenaire a activé Vehicle.instantBook,
         // mais ça ne suffit jamais seul — re-vérifié à chaque réservation que le
-        // partenaire est toujours certifié/Founding Partner (pas figé à l'activation
+        // partenaire est toujours certifié/Partenaire Fondateur (pas figé à l'activation
         // du booléen, un partenaire déclassé/suspendu depuis ne doit plus en
         // bénéficier même si le champ est resté à true sur l'annonce).
         if (vehicle.instantBook) {

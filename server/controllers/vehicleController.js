@@ -316,7 +316,7 @@ export const createVehicle = async (req, res) => {
       && abonnement?.planDetails?.endDate
       && new Date(abonnement.planDetails.endDate) > new Date();
 
-    // Fondateur en cours = au moins le rang Pro (Offre Partenaire, 2026-12-11).
+    // Fondateur en cours = au moins le rang Pro (Offre Partenaire Fondateur, 2026-12-11).
     const rang = await rangDeClassement(req.user._id, planActif ? abonnement.plan : "free", planActif ? abonnement.planDetails.endDate : null);
 
     const vehicle = await Vehicle.create({

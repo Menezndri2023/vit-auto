@@ -52,13 +52,13 @@ export default {
     es: "Agencias, concesionarios, particulares — publicad vuestros vehículos en VIT AUTO y llegad a clientes en todo Marruecos. Comisión transparente, los clientes os pagan directamente.",
     zh: "车行、经销商、个人卖家——在 VIT AUTO 发布车辆，触达摩洛哥各地客户。佣金透明，客户直接向您付款。",
   },
-  "part.joinOfferCta": { fr: "Rejoindre l'Offre Partenaire →", en: "Join the Partner Offer →", ar: "← انضم إلى عرض الشريك", es: "Unirme a la Oferta Socio →", zh: "加入合作伙伴优惠 →" },
-  "part.myOfferCta": { fr: "Mon Offre Partenaire →", en: "My Partner Offer →", ar: "← عرض الشريك الخاص بي", es: "Mi Oferta Socio →", zh: "我的合作伙伴优惠 →" },
+  "part.joinOfferCta": { fr: "Rejoindre l'Offre Partenaire Fondateur →", en: "Join the Founding Partner Offer →", ar: "← انضم إلى عرض الشريك", es: "Unirme a la Oferta Socio Fundador →", zh: "加入合作伙伴优惠 →" },
+  "part.myOfferCta": { fr: "Mon Offre Partenaire Fondateur →", en: "My Founding Partner Offer →", ar: "← عرض الشريك الخاص بي", es: "Mi Oferta Socio Fundador →", zh: "我的合作伙伴优惠 →" },
   "part.becomeCta":  { fr: "Devenir partenaire →", en: "Become a partner →", ar: "← كن شريكاً", es: "Hazte socio →", zh: "成为合作伙伴 →" },
   "part.hubCta":     { fr: "Mon espace partenaire", en: "My partner space", ar: "فضاء الشريك", es: "Mi espacio de socio", zh: "我的合作伙伴空间" },
 
   "part.mandatory": { fr: "AU CHOIX · OUVERTE JUSQU'AU {date}", en: "OPTIONAL · OPEN UNTIL {date}", ar: "اختياري · مفتوح حتى {date}", es: "OPCIONAL · ABIERTA HASTA EL {date}", zh: "自愿参加 · 开放至 {date}" },
-  "part.founderTitle": { fr: "Offre Partenaire", en: "Partner Offer", ar: "عرض الشريك", es: "Oferta Socio", zh: "合作伙伴优惠" },
+  "part.founderTitle": { fr: "Offre Partenaire Fondateur", en: "Founding Partner Offer", ar: "عرض الشريك", es: "Oferta Socio Fundador", zh: "合作伙伴优惠" },
   "part.founderDesc": {
     fr: "Vous pouvez aussi vous inscrire gratuitement, sans l'offre. En la rejoignant, vous recevez l'Espace Pro pendant 12 mois et vous gardez la commission réduite, avec le badge « Partenaire Fondateur ».",
     en: "You can also sign up for free, without the offer. By joining it, you get the Pro space for 12 months and keep the reduced commission, with the “Founding Partner” badge.",
@@ -107,7 +107,7 @@ export default {
   "part.commCol":    { fr: "Métier", en: "Activity", ar: "النشاط", es: "Actividad", zh: "业务" },
   "part.commDetail": { fr: "Détail et exemples de calcul", en: "Details and worked examples", ar: "التفاصيل وأمثلة الحساب", es: "Detalle y ejemplos de cálculo", zh: "详情与计算示例" },
   "part.moreLinks":  { fr: "Liens utiles", en: "Useful links", ar: "روابط مفيدة", es: "Enlaces útiles", zh: "实用链接" },
-  "part.rateNow":  { fr: "Offre Partenaire · Espace Pro", en: "Partner Offer · Pro space", ar: "عرض الشريك · الفضاء الاحترافي", es: "Oferta Socio · Espacio Pro", zh: "合作伙伴优惠 · 专业空间" },
+  "part.rateNow":  { fr: "Offre Partenaire Fondateur · Espace Pro", en: "Founding Partner Offer · Pro space", ar: "عرض الشريك · الفضاء الاحترافي", es: "Oferta Socio Fundador · Espacio Pro", zh: "合作伙伴优惠 · 专业空间" },
   "part.rateFree": { fr: "Espace Gratuit dès le {date}", en: "Free space from {date}", ar: "الفضاء المجاني ابتداءً من {date}", es: "Espacio Gratuito desde el {date}", zh: "免费空间自 {date} 起" },
   "part.negotiated": { fr: "Négociée", en: "Negotiated", ar: "تفاوضية", es: "Negociada", zh: "面议" },
   "part.c.rental":    { fr: "Location", en: "Rental", ar: "التأجير", es: "Alquiler", zh: "租赁" },
@@ -143,7 +143,7 @@ export default {
   "part.ieCta":   { fr: "Découvrir Import/Export →", en: "Discover import/export →", ar: "← اكتشف الاستيراد والتصدير", es: "Descubrir Importación/Exportación →", zh: "了解进出口 →" },
 
   "part.ctaTitle": { fr: "Prêt à rejoindre VIT AUTO ?", en: "Ready to join VIT AUTO?", ar: "هل أنت مستعد للانضمام إلى VIT AUTO؟", es: "¿Listo para unirte a VIT AUTO?", zh: "准备加入 VIT AUTO 了吗？" },
-  "part.ctaDesc": { fr: "L'inscription est gratuite. L'Offre Partenaire (LOI + Accord) est facultative : vous pouvez la rejoindre ou continuer gratuitement.", en: "Signing up is free. The Partner Offer (LOI + agreement) is optional: join it or continue for free.", ar: "التسجيل مجاني. عرض الشريك (خطاب نوايا + اتفاقية) اختياري: يمكنك الانضمام إليه أو المتابعة مجاناً.", es: "El registro es gratuito. La Oferta Socio (LOI + acuerdo) es opcional: puedes unirte o continuar gratis.", zh: "注册免费。合作伙伴优惠（意向书 + 协议）为自愿参加：您可以加入，也可以继续免费使用。" },
+  "part.ctaDesc": { fr: "L'inscription est gratuite. L'Offre Partenaire Fondateur (LOI + Accord) est facultative : vous pouvez la rejoindre ou continuer gratuitement.", en: "Signing up is free. The Founding Partner Offer (LOI + agreement) is optional: join it or continue for free.", ar: "التسجيل مجاني. عرض الشريك (خطاب نوايا + اتفاقية) اختياري: يمكنك الانضمام إليه أو المتابعة مجاناً.", es: "El registro es gratuito. La Oferta Socio Fundador (LOI + acuerdo) es opcional: puedes unirte o continuar gratis.", zh: "注册免费。合作伙伴优惠（意向书 + 协议）为自愿参加：您可以加入，也可以继续免费使用。" },
   "part.ctaStart": { fr: "Démarrer gratuitement →", en: "Start for free →", ar: "← ابدأ مجاناً", es: "Empezar gratis →", zh: "免费开始 →" },
   "part.ctaTerms": { fr: "Lire les conditions partenaires", en: "Read the partner terms", ar: "اقرأ شروط الشركاء", es: "Leer las condiciones para socios", zh: "阅读合作伙伴条款" },
 };

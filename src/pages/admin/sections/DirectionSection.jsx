@@ -97,7 +97,7 @@ const RUBRIQUES = {
   dashboard: "Tableau de bord", commandes: "Commandes", opportunites: "Opportunités", annonces: "Annonces", entreprises: "Entreprises",
   calendrier: "Calendrier", clients: "Clients", documents: "Documents", finances: "Finances", reservations: "Réservations",
   stats: "Statistiques", equipe: "Équipe", api: "Accès API", support: "Assistance",
-  home: "Accueil", onboarding: "Founding Partner", company: "Mon entreprise", showroom: "Showroom", fleet: "Flotte",
+  home: "Accueil", onboarding: "Partenaire Fondateur", company: "Mon entreprise", showroom: "Showroom", fleet: "Flotte",
   leads: "Leads", quotes: "Devis", analytics: "Analytics", performance: "Score & confiance",
 };
 

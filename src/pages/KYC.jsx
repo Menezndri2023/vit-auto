@@ -956,8 +956,8 @@ export default function KYC() {
                 {kycResult?.kycStatus === "VERIFIE" && estPartenaire && !versPortail && myOnboardings !== null && (offre.ouverte || myOnboardings.length > 0) && (
                   <button className={styles.secondaryBtn} onClick={() => navigate("/partner-onboarding")}>
                     <Ico e="🏢" /> {myOnboardings.length > 0
-                      ? "Reprendre mon dossier Offre Partenaire"
-                      : "Découvrir l'Offre Partenaire"}
+                      ? "Reprendre mon dossier de l'Offre Partenaire Fondateur"
+                      : "Découvrir l'Offre Partenaire Fondateur"}
                   </button>
                 )}
                 {kycResult?.kycStatus === "REFUSE" && (

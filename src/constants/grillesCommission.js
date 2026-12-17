@@ -3,7 +3,7 @@
 // server/config/defaultPricingConfig.js → commissions — vérifié par
 // server/tests/grillesCommissionMiroir.test.js.
 //
-// `standard` : fondateurs (Offre Partenaire) et abonnés à l'Espace Pro.
+// `standard` : fondateurs (Offre Partenaire Fondateur) et abonnés à l'Espace Pro.
 // `gratuit`  : Espace Gratuit, à partir de `gratuitDepuis` (2026-12-11).
 export const GRILLES_COMMISSION_REPLI = {
   standard: { vente: 0.02, location: 0.10, chauffeur: 0.10, import_export: 0.03, leasing: 0.05, activite: 0.10, piece: 0.05, piece_import: 0.05 },

@@ -128,7 +128,7 @@ const partnerBusinessSchema = new mongoose.Schema({
     },
   },
 
-  // Dernière relance envoyée pour "aucune candidature Founding Partner Program
+  // Dernière relance envoyée pour "aucune candidature à l'Offre Partenaire Fondateur Program
   // démarrée pour cette entité" — voir utils/partnerReminders.js
   // checkPartnerBusinessesWithoutOnboarding. Le programme étant devenu
   // obligatoire pour tout partenaire, une entité sans dossier du tout (jamais

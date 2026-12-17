@@ -51,7 +51,7 @@ describe("dossier partenaire unique", () => {
       ["chauffeur", "CV — Isaac Test", true, "https://cdn.example.test/cv.pdf"],
     ]));
     expect(d.pieces.find((x) => x.libelle.startsWith("CV")).format).toBe("pdf");
-    expect(d.pieces.find((x) => x.source === "offre")).toMatchObject({ sourceLibelle: "Dossier de l'Offre Partenaire", onglet: "founding_partners" });
+    expect(d.pieces.find((x) => x.source === "offre")).toMatchObject({ sourceLibelle: "Dossier de l'Offre Partenaire Fondateur", onglet: "founding_partners" });
 
     // Règle de validation lue telle quelle : identité pour tous (13/12/2026),
     // + permis + CV pour un chauffeur. Le passeport de l'Offre n'est pas une
@@ -64,7 +64,7 @@ describe("dossier partenaire unique", () => {
     expect(etats["Vérification d'identité"]).toEqual(["manquant", "kyc"]);
     expect(d.etapes.find((e) => e.code === "identite").detail).toBe("Aucune pièce déposée");
     expect(etats["Profil chauffeur — Isaac Test"]).toEqual(["a_traiter", "chauffeurs"]);
-    expect(etats["Offre Partenaire (VA-FP-TEST-001)"]).toEqual(["a_traiter", "founding_partners"]);
+    expect(etats["Offre Partenaire Fondateur (VA-FP-TEST-001)"]).toEqual(["a_traiter", "founding_partners"]);
   });
 
   it("partenaire déjà validé à qui l'identité manque : « Demandée », il reste validé", async () => {

@@ -17,11 +17,11 @@ import styles from "./DemarragePartenaire.module.css";
 //   3. mettre sa flotte en ligne — import de fichier ou première annonce.
 // Elle disparaît d'elle-même quand tout est fait.
 //
-// 2026-12-10 (exploitant : « les vérifications et l'offre partenaire doivent
+// 2026-12-10 (exploitant : « les vérifications et l'Offre Partenaire Fondateur doivent
 // disparaître après soumission ») :
 //  · une étape est faite dès que le dossier est SOUMIS — la suite (examen par
 //    l'équipe) ne demande plus rien au partenaire ;
-//  · l'offre Partenaire Fondateur est FACULTATIVE : proposée tant qu'aucun
+//  · l'Offre Partenaire Fondateur est FACULTATIVE : proposée tant qu'aucun
 //    dossier n'est soumis, elle ne compte pas dans la progression et ne
 //    retient jamais la carte (elle reste dans Outils Pro › Outils avancés) ;
 //  · la publication dépend du métier : un chauffeur publie son profil, pas
@@ -40,7 +40,8 @@ function etapePublication(user, nb) {
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
   if (seul("chauffeur")) return {
     titre: "Publier votre profil chauffeur",
-    detail: fait ? "Profil envoyé : l'équipe VIT AUTO le vérifie avant sa mise en ligne." : "Permis, CV et tarifs : votre fiche est vérifiée par l'équipe avant d'être visible.",
+    // Publication directe dès le dossier complet (exploitant, 2026-12-16).
+    detail: fait ? "Profil enregistré : il est en ligne dès que votre dossier est complet." : "Permis, CV et tarifs : votre profil est publié dès que votre dossier est complet.",
     actions: [{ to: "/vendor?type=chauffeur", label: "Publier mon profil", principal: true }],
   };
   if (seul("loisirs")) return {
@@ -68,7 +69,7 @@ function etapePublication(user, nb) {
 export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   const validation = useValidationPartenaire(token);
   const [dossiers, setDossiers] = useState(null);
-  // Offre Partenaire ouverte ? (date de fin automatique, interrupteur admin).
+  // Offre Partenaire Fondateur ouverte ? (date de fin automatique, interrupteur admin).
   // Fermée, elle n'est plus proposée — sauf un dossier déjà commencé.
   const [offreOuverte, setOffreOuverte] = useState(true);
   useEffect(() => {
@@ -119,11 +120,11 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   const courante = etapes.findIndex((e) => !e.ok);
   // Offre facultative, après les étapes, tant qu'aucun dossier n'est soumis.
   const offre = offreSoumise ? null : (!offreOuverte && !attente && !brouillon) ? null : attente ? {
-    ok: false, Icone: FileSignature, titre: "Offre Partenaire : action requise", detail: attente,
+    ok: false, Icone: FileSignature, titre: "Offre Partenaire Fondateur : action requise", detail: attente,
     actions: [{ to: "/partner-onboarding", label: "Ouvrir mon dossier" }],
   } : {
     ok: false, Icone: FileSignature,
-    titre: "Offre Partenaire (facultatif)",
+    titre: "Offre Partenaire Fondateur (facultatif)",
     detail: brouillon ? "Votre dossier est commencé : reprenez-le quand vous voulez." : "L'Espace Pro offert 12 mois et une commission réduite. Signature en ligne, sans engagement.",
     actions: [{ to: "/partner-onboarding", label: brouillon ? "Reprendre mon dossier" : "Découvrir l'offre" }],
   };

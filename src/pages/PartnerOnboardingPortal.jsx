@@ -62,7 +62,7 @@ const STATUS_CONFIG = {
   rejete:        { label: "Refusé",           color: "#dc2626", bg: "#fef2f2", step: -1 },
 };
 
-// Plus d'étape « Documents » (2026-12-15) : l'offre Fondateur est commerciale
+// Plus d'étape « Documents » (2026-12-15) : l'Offre Partenaire Fondateur est commerciale
 // et temporaire, la vérification (identité, pièces de l'entité) se fait à part
 // dans « Mon dossier ». Les id restent ceux de STATUS_CONFIG.step.
 const STEPS = [
@@ -225,13 +225,13 @@ export default function PartnerOnboardingPortal() {
     load();
   }, [load, myOnboardings, needsEntitySelector]);
 
-  // Plus de création AUTOMATIQUE du dossier (2026-12-11) : l'Offre Partenaire
+  // Plus de création AUTOMATIQUE du dossier (2026-12-11) : l'Offre Partenaire Fondateur
   // est un choix. Un partenaire connecté sans dossier voit les deux voies —
-  // « Rejoindre l'Offre Partenaire » ou « Continuer gratuitement » — et le
+  // « Rejoindre l'Offre Partenaire Fondateur » ou « Continuer gratuitement » — et le
   // dossier n'est créé que s'il choisit l'offre.
 
   // Crée le dossier (et promeut le rôle si besoin) — seulement quand le
-  // partenaire choisit « Rejoindre l'Offre Partenaire ».
+  // partenaire choisit « Rejoindre l'Offre Partenaire Fondateur ».
   const applyToProgram = async () => {
     setApplying(true);
     try {
@@ -374,7 +374,7 @@ export default function PartnerOnboardingPortal() {
       });
       const json = await r.json();
       if (r.ok) {
-        addToast(type === "loi" ? "LOI signée avec succès !" : "🎉 Accord signé — Vous êtes Founding Partner !", "success");
+        addToast(type === "loi" ? "LOI signée avec succès !" : "🎉 Accord signé — Vous êtes Partenaire Fondateur !", "success");
         setSignModal(null);
         await load();
       } else {
@@ -388,7 +388,7 @@ export default function PartnerOnboardingPortal() {
   if (loading) return <LoadingScreen />;
 
   // Plusieurs entités (PartnerBusiness) et aucune choisie pour l'instant — un
-  // dossier Founding Partner distinct existe par entité (voir businessId sur
+  // dossier de l'Offre Partenaire Fondateur distinct existe par entité (voir businessId sur
   // PartnerOnboarding), on ne charge/crée rien tant que le partenaire n'a pas
   // précisé laquelle il souhaite continuer ou compléter.
   if (needsEntitySelector) {
@@ -439,7 +439,7 @@ export default function PartnerOnboardingPortal() {
   return (
     <div className={styles.portal}>
       {estValide(validation) && (
-        <CompteVerifie suite="Le programme Founding Partner ci-dessous est facultatif : il donne droit à des avantages commerciaux, pas à la vérification." />
+        <CompteVerifie suite="L'Offre Partenaire Fondateur ci-dessous est facultatif : il donne droit à des avantages commerciaux, pas à la vérification." />
       )}
       {/* ── Hero ── */}
       <div className={styles.hero}>
@@ -1166,7 +1166,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
 
       {/* Commission box */}
       <div className={styles.commissionBox}>
-        <h4>Vos conditions Founding Partner</h4>
+        <h4>Vos conditions Partenaire Fondateur</h4>
         <div className={styles.commissionGrid}>
           <div className={styles.commissionItem}>
             <span>Abonnement Premium</span>
@@ -1182,7 +1182,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
           </div>
           <div className={styles.commissionItem}>
             <span>Badge</span>
-            <strong className={styles.commBadge}><Ico e="👑" /> Founding Partner</strong>
+            <strong className={styles.commBadge}><Ico e="👑" /> Partenaire Fondateur</strong>
           </div>
         </div>
         <p className={styles.commNote}>
@@ -1200,7 +1200,7 @@ function StepReview({ onboarding, saving, status, onSubmit, onBack, onEditStep, 
       {canSubmit && !identiteVerifiee && (
         <div className={styles.alertWarn}>
           <strong>Identité à vérifier.</strong>{" "}
-          L'offre Fondateur est réservée aux partenaires vérifiés.{" "}
+          L'Offre Partenaire Fondateur est réservée aux partenaires vérifiés.{" "}
           <Link to="/kyc">Vérifier mon identité</Link>
           {" "}· pièces de votre activité : <Link to="/vendor/dossier">Mon dossier</Link>
         </div>
@@ -1279,7 +1279,7 @@ function StepDocumentSigning({ onboarding, status, token, businessId, onSign }) 
           <div className={styles.docSignIcon}><Ico e="📄" /></div>
           <div className={styles.docSignInfo}>
             <h3>Lettre d'Intention (LOI)</h3>
-            <p>Formalise votre intention de rejoindre le programme Founding Partner</p>
+            <p>Formalise votre intention de rejoindre l'Offre Partenaire Fondateur</p>
             {onboarding?.loi?.sentAt && <small>Envoyée le {new Date(onboarding.loi.sentAt).toLocaleDateString("fr-FR")}</small>}
             {onboarding?.loi?.signedAt && (
               <div className={styles.signedBadge}>
@@ -1483,7 +1483,7 @@ function SuccessScreen({ onboarding, onNavigate }) {
         <div className={styles.successBadge}><Ico e="👑" /></div>
         <h1>Félicitations !</h1>
         <h2>Vous êtes maintenant un Partenaire Fondateur VIT AUTO</h2>
-        <p>Votre accord a été signé et votre profil est maintenant activé avec les avantages exclusifs Founding Partner.</p>
+        <p>Votre accord a été signé et votre profil est maintenant activé avec les avantages Partenaire Fondateur.</p>
 
         <div className={styles.successStats}>
           <div className={styles.successStat}><strong>12 mois</strong><span>Abonnement offert</span></div>
@@ -1512,7 +1512,7 @@ function SubmittedScreen({ onboarding, onNavigate }) {
       <div className={styles.successCard}>
         <div className={styles.successBadge}><Ico e="✅" /></div>
         <h1>Candidature soumise !</h1>
-        <h2>Votre dossier Founding Partner est en cours d'examen</h2>
+        <h2>Votre dossier de l'Offre Partenaire Fondateur est en cours d'examen</h2>
         <p>
           Notre équipe examine votre candidature et vous notifiera dès qu'une décision sera prise
           (par email et notification). Aucune action supplémentaire n'est requise de votre part pour l'instant.
@@ -1552,7 +1552,7 @@ const HOW_IT_WORKS = [
 // ── Écran affiché à un compte connecté qui n'a pas encore de dossier — la création
 // exige ce clic explicite (jamais un simple chargement de page, voir applyToProgram).
 // Affiché uniquement quand le partenaire possède ≥2 entités (PartnerBusiness)
-// avec chacune son propre dossier Founding Partner — le cas courant (0 ou 1
+// avec chacune son propre dossier de l'Offre Partenaire Fondateur — le cas courant (0 ou 1
 // entité) ne passe jamais par cet écran (voir needsEntitySelector).
 function EntitySelectorScreen({ onboardings, onChoose }) {
   return (
@@ -1560,7 +1560,7 @@ function EntitySelectorScreen({ onboardings, onChoose }) {
       <div className={styles.publicHeroContent}>
         <div className={styles.heroLabel}>VIT AUTO · PROGRAMME PARTENAIRE FONDATEUR</div>
         <h1>Quelle entité souhaitez-vous<br /><span className={styles.heroAccent}>gérer ici ?</span></h1>
-        <p>Vous possédez plusieurs entités — chacune a son propre dossier Founding Partner (documents, LOI, Accord).</p>
+        <p>Vous possédez plusieurs entités — chacune a son propre dossier de l'Offre Partenaire Fondateur (documents, LOI, Accord).</p>
         <div className={styles.publicActions} style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}>
           {onboardings.map((o) => {
             const cfg = STATUS_CONFIG[o.status] || STATUS_CONFIG.brouillon;
@@ -1592,7 +1592,7 @@ function StartApplicationScreen({ onStart, starting, finInscriptions }) {
         <h1>Comment voulez-vous<br /><span className={styles.heroAccent}>démarrer sur VIT AUTO ?</span></h1>
         <div className={styles.choixOffre}>
           <section className={styles.choixCarte} aria-labelledby="choix-offre">
-            <h2 id="choix-offre">Offre Partenaire</h2>
+            <h2 id="choix-offre">Offre Partenaire Fondateur</h2>
             <ul>
               <li><strong>L'Espace Pro offert pendant 12 mois</strong> : tous les outils de votre métier, statistiques, équipe, support prioritaire.</li>
               <li><strong>Commission réduite</strong> sur vos transactions.</li>
@@ -1600,7 +1600,7 @@ function StartApplicationScreen({ onStart, starting, finInscriptions }) {
               <li>Sans frais, sans engagement : signature en ligne.{fin ? ` Inscriptions ouvertes jusqu'au ${fin}.` : ""}</li>
             </ul>
             <button className={styles.btnPrimary} onClick={onStart} disabled={starting}>
-              {starting ? "Démarrage…" : "Rejoindre l'Offre Partenaire →"}
+              {starting ? "Démarrage…" : "Rejoindre l'Offre Partenaire Fondateur →"}
             </button>
           </section>
           <section className={styles.choixCarte} aria-labelledby="choix-gratuit">
@@ -1714,8 +1714,8 @@ function OnboardingErrorScreen({ message, connecte = false }) {
     <div className={styles.publicHero}>
       <div className={styles.publicHeroContent}>
         <div className={styles.heroLabel}>VIT AUTO · OFFRE PARTENAIRE</div>
-        <h1>{message ? "L'Offre Partenaire est terminée" : "Offre terminée"}</h1>
-        <p>{message || "L'Offre Partenaire n'est plus proposée."}</p>
+        <h1>{message ? "L'Offre Partenaire Fondateur est terminée" : "Offre terminée"}</h1>
+        <p>{message || "L'Offre Partenaire Fondateur n'est plus proposée."}</p>
         <div className={styles.publicActions}>
           <Link className={styles.btnPrimary} to={connecte ? "/vendor/dashboard" : "/register?role=partenaire"}>
             {connecte ? "Accéder à mon espace partenaire" : "Devenir partenaire"}

@@ -30,7 +30,7 @@ export const MENU_ADMIN = [
         id: "partenaires", label: "Dossiers partenaires",
         membres: [
           ["kyc", "Identités"], ["partner_verif", "Vérification"], ["certification", "Certifications"],
-          ["secteurs", "Secteurs"], ["founding_partners", "Offre Partenaire"], ["pms_partners", "Vitrines"],
+          ["secteurs", "Secteurs"], ["founding_partners", "Offre Partenaire Fondateur"], ["pms_partners", "Vitrines"],
           ["rental_policies", "Politiques de location"], ["exportateurs", "Exportateurs"],
         ],
       },

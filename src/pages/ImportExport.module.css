@@ -316,7 +316,10 @@
 
 .packsGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Trois niveaux d'accompagnement depuis le 2026-12-16. */
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 980px;
+  margin-inline: auto;
   gap: 18px;
   align-items: start;
 }
@@ -636,7 +639,10 @@
 
 .subsGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Deux formules (Pro, Premium) depuis le retrait de « Entreprise » (2026-12-16). */
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 720px;
+  margin-inline: auto;
   gap: 16px;
 }
 
@@ -940,8 +946,7 @@
 }
 
 @media (max-width: 1000px) {
-  .packsGrid   { grid-template-columns: repeat(2, 1fr); }
-  .subsGrid    { grid-template-columns: repeat(2, 1fr); }
+  .packsGrid   { grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .econGrid    { grid-template-columns: 1fr; }
   .pricingGrid { grid-template-columns: 1fr; }
 }

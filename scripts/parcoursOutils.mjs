@@ -231,12 +231,16 @@ titre("Chauffeur — zones tarifaires, mise à disposition longue durée");
   if (creation.status !== 201) ko(`création de chauffeur refusée (${creation.status} ${creation.data?.message || ""})`);
   else {
     const drv = creation.data.driver || creation.data;
-    ok("chauffeur publié");
+    // Publication directe (2026-12-16) : en ligne dès l'envoi si le dossier du
+    // partenaire est complet ; sinon la réponse dit ce qui manque.
+    if (drv.status === "approved" && creation.data.publie === true) ok("chauffeur publié DIRECTEMENT (dossier complet, sans validation admin)");
+    else if (drv.status === "pending" && creation.data.publie === false) ok(`chauffeur enregistré, en attente du dossier (manque : ${(creation.data.manquants || []).join(", ") || "manque bloquant"})`);
+    else ko(`statut de publication incohérent : ${drv.status}, publie=${creation.data.publie}`);
     if (drv.zonesTarifaires?.length === 1) ok("zones tarifaires ENREGISTRÉES dès la publication");
     else ko(`zones chauffeur perdues à la création : ${JSON.stringify(drv.zonesTarifaires)}`);
     if (drv.miseADisposition?.active) ok("offre de mise à disposition ENREGISTRÉE dès la publication");
     else ko(`offre longue durée perdue à la création : ${JSON.stringify(drv.miseADisposition)}`);
-    await approuver(admin, `/api/drivers/${drv._id}/status`);
+    if (drv.status !== "approved") await approuver(admin, `/api/drivers/${drv._id}/status`);
 
     // 6 mois + zone aéroport : 10 000 − 10 % = 9 000 × 6 = 54 000, + 500 une fois.
     const resa = await client("/api/bookings", {

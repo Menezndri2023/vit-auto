@@ -147,7 +147,7 @@ const normalizeVehicle = (v) => {
     certificationBadge:  v.owner?.certificationBadge || null,
     // Badge « Vérifié » : identité du partenaire réellement vérifiée, calculée
     // par le serveur (décision de l'exploitant, 14/12/2026). Ni la
-    // certification ni l'Offre Partenaire ne le remplacent.
+    // certification ni l'Offre Partenaire Fondateur ne le remplacent.
     identiteVerifiee:    v.owner?.identiteVerifiee === true,
     // Bug réel corrigé (audit) : VehicleCard.jsx lit `car.rating`/`car.reviews`
     // depuis toujours, mais ces champs n'existaient nulle part côté backend

@@ -546,7 +546,7 @@ const VendorPublish = () => {
               <div>
                 <strong style={{ display: "block", marginBottom: 4 }}>Terminez votre vérification pour publier en export</strong>
                 <p style={{ margin: "0 0 12px", color: "#92400e", fontSize: ".88rem" }}>
-                  Comme pour la location et la vente : vérifiez votre identité, puis fournissez les documents demandés pour votre métier et votre entité. L'Offre Partenaire n'est pas nécessaire.
+                  Comme pour la location et la vente : vérifiez votre identité, puis fournissez les documents demandés pour votre métier et votre entité. L'Offre Partenaire Fondateur n'est pas nécessaire.
                 </p>
                 <Link to="/partner-certification" style={{ display: "inline-block", padding: "9px 20px", background: "#f59e0b", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
                   Terminer ma vérification →
@@ -577,7 +577,7 @@ const VendorPublish = () => {
               <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
                 <span style={{ color: "#10b981", flexShrink: 0 }}><CheckCircle2 size={28} aria-hidden="true" /></span>
                 <div>
-                  <strong style={{ display: "flex", alignItems: "center", gap: 6 }}>Founding Partner {hasBadge && <Award size={16} aria-hidden="true" style={{ color: "#d97706" }} />} {hasBadge ? ieProfile.badgeLevel.toUpperCase() : ""}</strong>
+                  <strong style={{ display: "flex", alignItems: "center", gap: 6 }}>Partenaire Fondateur {hasBadge && <Award size={16} aria-hidden="true" style={{ color: "#d97706" }} />} {hasBadge ? ieProfile.badgeLevel.toUpperCase() : ""}</strong>
                   <p style={{ margin: "2px 0 0", color: "#065f46", fontSize: ".85rem" }}>
                     Publiez vos véhicules à exporter — manuellement ou en masse (fichier/Google Sheet).
                   </p>

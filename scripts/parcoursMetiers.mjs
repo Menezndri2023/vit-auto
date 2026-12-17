@@ -266,7 +266,7 @@ async function offreFermee(browser) {
     await page.click("button[type=submit]");
     await page.waitForFunction(() => !!localStorage.getItem("vit-auto-token"), null, { timeout: 30000 });
     const t = await pageSaine(page, "/partner-onboarding", "offre fermée", journal);
-    if (!/Offre Partenaire est terminée/.test(t)) journal.push("[offre fermée] le portail n'annonce pas la fin de l'offre");
+    if (!/Offre Partenaire Fondateur est terminée/.test(t)) journal.push("[offre fermée] le portail n'annonce pas la fin de l'offre");
     if (!(await page.getByRole("link", { name: /Accéder à mon espace partenaire/ }).count())) journal.push("[offre fermée] aucune issue vers l'espace partenaire (impasse)");
     await ctx.close();
     ok("offre fermée par l'admin général : plus de candidature, portail sans impasse");

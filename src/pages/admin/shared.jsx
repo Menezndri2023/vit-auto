@@ -190,7 +190,7 @@ export const fmtCertField = (f, v) => {
   return String(v);
 };
 
-// Sections du dossier Founding Partner remplies par le partenaire mais jusqu'ici
+// Sections du dossier de l'Offre Partenaire Fondateur remplies par le partenaire mais jusqu'ici
 // jamais rendues dans le détail admin (voir server/models/PartnerOnboarding.js —
 // businessVerification/vehicleInventory/exportCapabilities/paymentInfo/
 // commercialTerms) : seuls companyInfo, legalDocs et platformMedia l'étaient.

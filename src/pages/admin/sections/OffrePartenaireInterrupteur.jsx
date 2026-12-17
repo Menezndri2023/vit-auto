@@ -3,7 +3,7 @@ import { Crown } from "lucide-react";
 import { api } from "../../../utils/apiClient";
 import styles from "../../AdminPanel.module.css";
 
-// ── Offre Partenaire : ouverte ou fermée (2026-12-11) ──────────────────────
+// ── Offre Partenaire Fondateur : ouverte ou fermée (2026-12-11) ──────────────────────
 // Fermeture AUTOMATIQUE à la date de fin ; l'admin général peut la fermer plus
 // tôt, la rouvrir ou la reconduire avec une nouvelle date. Le serveur refuse
 // tout autre poste (requireGeneralAdmin) : le message s'affiche ici.
@@ -35,7 +35,7 @@ export default function OffrePartenaireInterrupteur() {
   const fin = new Date(etat.finInscriptions).toLocaleDateString("fr-FR", { timeZone: "UTC" });
   return (
     <div className={styles.chartCard}>
-      <h3 className={styles.chartTitle}><Crown size={16} aria-hidden="true" /> Offre Partenaire : inscriptions</h3>
+      <h3 className={styles.chartTitle}><Crown size={16} aria-hidden="true" /> Offre Partenaire Fondateur : inscriptions</h3>
       <p style={{ margin: "0 0 10px", fontSize: ".85rem", color: "#334155" }}>
         {etat.ouverte
           ? <>Ouverte. Elle se fermera automatiquement le <strong>{fin}</strong>.</>

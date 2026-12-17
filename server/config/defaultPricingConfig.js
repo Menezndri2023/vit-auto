@@ -65,7 +65,7 @@ export const DEFAULT_PRICING_CONFIG = {
     entreprise:  { location: 0.10, vente: 0.02, import_export: 0.03, chauffeur: 0.10, activite: 0.10, piece: 0.05, piece_import: 0.05 },
     particulier: { location: 0.10, vente: 0.02, import_export: 0.03, chauffeur: 0.10, activite: 0.10, piece: 0.05, piece_import: 0.05 },
   },
-  // Offre Partenaire (2026-12-11) : fermeture automatique à cette date ;
+  // Offre Partenaire Fondateur (2026-12-11) : fermeture automatique à cette date ;
   // l'admin général la ferme plus tôt ou la reconduit (services/offreFondateur.js).
   offreFondateur: { ouverte: true, finInscriptions: "2027-06-30T23:59:59Z" },
   // Frais de service SUSPENDUS (2026-10-30) — barèmes conservés, inactifs.

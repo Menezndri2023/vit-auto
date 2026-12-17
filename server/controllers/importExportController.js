@@ -252,7 +252,7 @@ export const deleteRequest = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // GET /api/import-export/importer-profile  — partenaire connecté (son propre profil)
-// Auto-provisionne un profil "vérifié" à partir du dossier Founding Partner signé
+// Auto-provisionne un profil "vérifié" à partir du dossier de l'Offre Partenaire Fondateur signé
 // (voir ensureImporterProfile) — un Founding Partner n'a plus besoin de soumettre
 // une candidature "Importateur" séparée.
 export const getMyImporterProfile = async (req, res) => {
@@ -679,7 +679,7 @@ function nettoyerPorts(liste) {
 export const createListing = async (req, res) => {
   try {
     // Même règle que la location et la vente (exploitant, 2026-12-11) :
-    // l'Offre Partenaire est facultative, l'export n'en dépend plus.
+    // l'Offre Partenaire Fondateur est facultative, l'export n'en dépend plus.
     if (req.user.role !== "partenaire" && !req.user.isFounder) {
       return res.status(403).json({ code: "PARTENAIRE_REQUIS", message: "La publication d'annonces d'export est réservée aux partenaires." });
     }
@@ -709,7 +709,7 @@ export const createListing = async (req, res) => {
       });
     }
     // ── Entreprise du partenaire (facultatif, comme Vehicle.business) ──────
-    // Résolue AVANT la vérification du dossier Founding Partner ci-dessous : le
+    // Résolue AVANT la vérification du dossier de l'Offre Partenaire Fondateur ci-dessous : le
     // Programme est désormais PAR ENTITÉ (voir PartnerOnboarding.businessId), le
     // dossier à vérifier est donc celui de l'entité utilisée pour CETTE annonce,
     // pas un dossier arbitraire parmi ceux du partenaire.

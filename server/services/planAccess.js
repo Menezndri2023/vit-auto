@@ -21,7 +21,7 @@ export function planActifDe(sub) {
 // Plan RÉELLEMENT en vigueur pour un compte, "free" si aucun ou expiré.
 // Toujours une chaîne : les appelants n'ont jamais à gérer null.
 //
-// Offre Partenaire (2026-12-11, exploitant) : l'offre COMPREND l'Espace Pro.
+// Offre Partenaire Fondateur (2026-12-11, exploitant) : l'offre COMPREND l'Espace Pro.
 // Un Partenaire Fondateur en cours a donc au moins le plan Pro (`business`)
 // partout où le plan compte — statistiques, équipe, support, métiers
 // cumulables, mises en avant incluses — sans abonnement. Un abonné Premium le
@@ -46,10 +46,10 @@ const LIBELLE_PLAN = {
 
 export function messageRefus(feature) {
   const min = FEATURE_MIN_PLAN[feature];
-  // L'Offre Partenaire ouvre l'Espace Pro, pas le Premium : ne pas la citer
+  // L'Offre Partenaire Fondateur ouvre l'Espace Pro, pas le Premium : ne pas la citer
   // pour une fonctionnalité Premium.
   if (min === "exportateur") return "Cette fonctionnalité est incluse dans la formule Premium. Voir la page Tarifs.";
-  return `Cette fonctionnalité est incluse dans l'Espace ${LIBELLE_PLAN[min] || min} (abonnement ou Offre Partenaire). Voir la page Tarifs.`;
+  return `Cette fonctionnalité est incluse dans l'Espace ${LIBELLE_PLAN[min] || min} (abonnement ou Offre Partenaire Fondateur). Voir la page Tarifs.`;
 }
 
 // Middleware : exige un plan actif ouvrant `feature`.

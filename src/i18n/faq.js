@@ -146,10 +146,10 @@ export default {
   "faq.cat.partners": { fr: "Partenaires", en: "Partners", ar: "الشركاء", es: "Socios", zh: "合作伙伴" },
   "faq.partners.1.q": { fr: "Comment devenir partenaire ?", en: "How do I become a partner?", ar: "كيف أصبح شريكاً؟", es: "¿Cómo me hago socio?", zh: "如何成为合作伙伴？" },
   "faq.partners.1.a": {
-    fr: "Créez un compte avec le rôle « Partenaire », puis choisissez : rejoindre l'Offre Partenaire (lettre d'intention + accord, Espace Pro offert 12 mois) ou continuer gratuitement. Renseignez ensuite votre identité et publiez votre première annonce ; l'adresse exacte est obligatoire pour le calcul de livraison.",
-    en: "Create an account with the “Partner” role, then choose: join the Partner Offer (letter of intent + agreement, Pro space free for 12 months) or continue for free. Then fill in your identity and publish your first listing; the exact address is required for the delivery calculation.",
+    fr: "Créez un compte avec le rôle « Partenaire », puis choisissez : rejoindre l'Offre Partenaire Fondateur (lettre d'intention + accord, Espace Pro offert 12 mois) ou continuer gratuitement. Renseignez ensuite votre identité et publiez votre première annonce ; l'adresse exacte est obligatoire pour le calcul de livraison.",
+    en: "Create an account with the “Partner” role, then choose: join the Founding Partner Offer (letter of intent + agreement, Pro space free for 12 months) or continue for free. Then fill in your identity and publish your first listing; the exact address is required for the delivery calculation.",
     ar: "أنشئ حساباً بدور «شريك»، ثم اختر: الانضمام إلى عرض الشريك (خطاب نوايا + اتفاقية، الفضاء الاحترافي مجاناً لمدة 12 شهراً) أو المتابعة مجاناً. بعدها أدخل بيانات هويتك وانشر إعلانك الأول؛ العنوان الدقيق إلزامي لاحتساب التوصيل.",
-    es: "Crea una cuenta con el rol «Socio» y elige: unirte a la Oferta Socio (carta de intenciones + acuerdo, Espacio Pro gratis 12 meses) o continuar gratis. Después indica tu identidad y publica tu primer anuncio; la dirección exacta es obligatoria para el cálculo de entrega.",
+    es: "Crea una cuenta con el rol «Socio» y elige: unirte a la Oferta Socio Fundador (carta de intenciones + acuerdo, Espacio Pro gratis 12 meses) o continuar gratis. Después indica tu identidad y publica tu primer anuncio; la dirección exacta es obligatoria para el cálculo de entrega.",
     zh: "以「合作伙伴」角色注册账户，然后选择：加入合作伙伴优惠（意向书 + 协议，免费享用专业空间 12 个月），或继续免费使用。随后填写身份信息并发布首条车源；配送费用计算需要准确地址。",
   },
   "faq.partners.2.q": { fr: "Quelles sont les commissions ?", en: "What are the commission rates?", ar: "ما هي نسب العمولة؟", es: "¿Cuáles son las comisiones?", zh: "佣金是多少？" },

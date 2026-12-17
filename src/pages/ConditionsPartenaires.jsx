@@ -80,8 +80,8 @@ export default function ConditionsPartenaires() {
           <Li><strong>Annonce :</strong> toute publication de véhicule (location, vente) ou de service (chauffeur) effectuée par un partenaire.</Li>
           <Li><strong>Réservation :</strong> toute demande validée par un client et confirmée par le partenaire via la plateforme.</Li>
           <Li><strong>Commission :</strong> pourcentage de la transaction dû par le partenaire à VIT AUTO et facturé par VIT AUTO.</Li>
-          <Li><strong>Partenaire Fondateur :</strong> tout partenaire ayant rejoint l'Offre Partenaire (LOI + Accord de Partenariat Fondateur). Cette offre est facultative : un partenaire peut publier sans elle.</Li>
-          <Li><strong>Formules :</strong> l'Espace Gratuit (sans abonnement), l'Espace Pro sur abonnement (formules Pro et Premium) et l'Offre Partenaire (Espace Pro offert 12 mois et commission réduite).</Li>
+          <Li><strong>Partenaire Fondateur :</strong> tout partenaire ayant rejoint l'Offre Partenaire Fondateur (LOI + Accord de Partenariat Fondateur). Cette offre est facultative : un partenaire peut publier sans elle.</Li>
+          <Li><strong>Formules :</strong> l'Espace Gratuit (sans abonnement), l'Espace Pro sur abonnement (formules Pro et Premium) et l'Offre Partenaire Fondateur (Espace Pro offert 12 mois et commission réduite).</Li>
         </ul>
       </Art>
 
@@ -189,9 +189,9 @@ export default function ConditionsPartenaires() {
         </ul>
       </Art>
 
-      <Art n="6" title="Offre Partenaire (programme Partenaire Fondateur)">
+      <Art n="6" title="Offre Partenaire Fondateur">
         <p>
-          L'<strong>Offre Partenaire</strong> (Letter of Intent + Accord de Partenariat Fondateur) est
+          L'<strong>Offre Partenaire Fondateur</strong> (Letter of Intent + Accord de Partenariat Fondateur) est
           <strong> facultative</strong> et ouverte à tout partenaire, quel que soit son statut (particulier,
           professionnel, entreprise, exportateur), jusqu'à sa date de fin : le <strong>30 juin 2027</strong>, sauf
           fermeture anticipée ou reconduction annoncée sur la plateforme. Elle donne accès aux avantages suivants :

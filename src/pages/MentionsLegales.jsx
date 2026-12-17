@@ -74,7 +74,7 @@ export default function MentionsLegales() {
         <Row label="Marque exploitée" value={COMPANY.name} />
         {/* La loi attend une PERSONNE PHYSIQUE nommée comme directeur de
             publication ; cette ligne indiquait « VIT AUTO ». Le nom du gérant
-            figurait pourtant déjà dans la LOI et l'Accord Founding Partner —
+            figurait pourtant déjà dans la LOI et l'Accord de Partenariat Fondateur —
             il vient maintenant de la même source (constants/company.js). */}
         <Row label="Gérant" value={COMPANY.manager} />
         <Row label="Directeur de publication" value={COMPANY.manager} />

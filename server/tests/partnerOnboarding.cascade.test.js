@@ -109,7 +109,7 @@ describe("partnerOnboardingController.signAgreement — cascade Founding Partner
       expect(emitted).toHaveLength(1);
       expect(emitted[0].room).toBe(`user_${partner._id}`);
       expect(emitted[0].payload.celebrate).toBe(true);
-      expect(emitted[0].payload.titre).toMatch(/Founding Partner/i);
+      expect(emitted[0].payload.titre).toMatch(/Offre Partenaire Fondateur/);
     } finally {
       delete global._io;
     }

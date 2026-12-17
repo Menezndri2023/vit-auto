@@ -48,9 +48,9 @@ export function foundingPartnerInfoRequestedTemplate(firstName, companyName, inf
   const portalUrl = `${process.env.APP_URL || "https://vit-auto.com"}/partner-onboarding`;
   return `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f8fafc;padding:32px">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
-  <h2 style="color:#0f1b3f">VIT AUTO — Programme Founding Partner</h2>
+  <h2 style="color:#0f1b3f">VIT AUTO — Offre Partenaire Fondateur</h2>
   <p>Bonjour <strong>${firstName || ""}</strong>,</p>
-  <p>Votre candidature Founding Partner${companyName ? ` (<strong>${companyName}</strong>)` : ""}${referenceNumber ? ` — réf. ${referenceNumber}` : ""} n'est pas encore complète. Notre équipe a besoin des informations suivantes pour poursuivre l'examen de votre dossier :</p>
+  <p>Votre candidature à l'Offre Partenaire Fondateur${companyName ? ` (<strong>${companyName}</strong>)` : ""}${referenceNumber ? ` — réf. ${referenceNumber}` : ""} n'est pas encore complète. Notre équipe a besoin des informations suivantes pour poursuivre l'examen de votre dossier :</p>
   <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:12px 16px;margin:16px 0;color:#92400e">${infoRequested}</div>
   <p style="text-align:center;margin:24px 0">
     <a href="${portalUrl}" style="background:#0f1b3f;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Compléter mon dossier →</a>

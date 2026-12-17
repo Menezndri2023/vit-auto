@@ -417,8 +417,8 @@ const VendorSubmit = () => {
   // Pièce d'identité + permis du chauffeur (restructuration 2026-09, même
   // principe que la réservation client) : joints directement à la création du
   // profil — remplace l'ancien aller-retour bloquant par /kyc (voir
-  // driverController.processDriverDocuments). Le profil part quand même en
-  // modération standard (Driver.status "pending") avant d'être public.
+  // driverController.processDriverDocuments). Le profil est publié dès que le
+  // dossier du partenaire est complet (2026-12-16), sinon il attend la pièce.
   const [driverIdType, setDriverIdType] = useState("cni");
   const [driverIdFront, setDriverIdFront] = useState(null);
   const [driverIdBack, setDriverIdBack] = useState(null);
@@ -1020,6 +1020,7 @@ const VendorSubmit = () => {
             vehicleName: driver.title || `${driver.firstName} ${driver.lastName}`.trim(),
             id: data.driver?._id,
             type: "chauffeur",
+            manquants: Array.isArray(data.manquants) ? data.manquants : [],
           });
           return;
         } else {
@@ -2095,7 +2096,7 @@ const VendorSubmit = () => {
                     {/* Réservation instantanée — n'existait pas du tout jusqu'ici
                         (toute demande de location attendait une confirmation
                         manuelle du partenaire, quel que soit son délai de
-                        réponse). Réservé aux comptes certifiés/Founding Partner
+                        réponse). Réservé aux comptes certifiés/Partenaire Fondateur
                         pour limiter le risque de no-show — re-vérifié côté
                         serveur à chaque réservation, ce n'est jamais qu'une
                         indication ici. */}
@@ -2657,8 +2658,8 @@ const VendorSubmit = () => {
                 joints directement ici, à la publication du profil — remplace
                 l'ancien aller-retour bloquant par /kyc (voir
                 driverController.processDriverDocuments). Aucun OCR, aucune
-                revue manuelle bloquante : le profil part en modération
-                standard (admin le vérifie avant de le rendre public). */}
+                revue manuelle bloquante : le profil est publié dès que le
+                dossier est complet (2026-12-16), l'admin contrôle après coup. */}
             {isDriverMode && (
               <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
                 <label>Pièce d'identité (facultatif)</label>
@@ -2958,7 +2959,9 @@ const VendorSubmit = () => {
 
             <div className={styles.submitNotice}>
               <span><Ico e="ℹ️" /></span>
-              <p>Une annonce complète est publiée tout de suite. Si un élément demande une vérification (prix, photos, informations), notre équipe la contrôle avant sa mise en ligne et vous prévient.</p>
+              <p>{isC
+                ? "Votre profil est publié dès l'envoi si votre dossier est complet (identité, permis, CV). Sinon, il paraît automatiquement dès que la pièce manquante est fournie."
+                : "Une annonce complète est publiée tout de suite. Si un élément demande une vérification (prix, photos, informations), notre équipe la contrôle avant sa mise en ligne et vous prévient."}</p>
             </div>
           </div>
         );
@@ -2999,12 +3002,27 @@ const VendorSubmit = () => {
         cta:     "Corriger et republier",
       },
     }[result.status] || {};
-    // Profil chauffeur : toujours vérifié par l'équipe avant publication
-    // (décision de l'exploitant, 2026-12-10).
-    if (result.type === "chauffeur" && result.status === "pending") {
+    // Profil chauffeur : publication directe dès que le dossier du partenaire
+    // est complet (exploitant, 2026-12-16) ; sinon il paraît dès que la pièce
+    // manquante est fournie.
+    if (result.type === "chauffeur" && result.status === "approved") {
       Object.assign(cfg, {
-        title: "Profil chauffeur envoyé pour vérification",
-        desc:  "L'équipe VIT AUTO contrôle votre permis, votre CV et votre fiche, puis met votre profil en ligne. Vous serez prévenu dès qu'il sera visible des clients. Vos missions apparaîtront ensuite dans votre espace, rubrique « Mes missions ».",
+        title: "Profil chauffeur en ligne !",
+        desc:  "Votre profil est visible des clients, qui peuvent vous réserver dès maintenant. Vos missions apparaîtront dans votre espace, rubrique « Mes missions ».",
+        cta:   "Aller à mon espace",
+      });
+    }
+    if (result.type === "chauffeur" && result.status === "pending") {
+      const PIECES = { contact: "adresse e-mail ou téléphone confirmé", identite: "vérification d'identité (pièce + selfie)", permis: "permis de conduire", cv: "CV", registre: "registre de commerce", identite_representant: "pièce d'identité du représentant légal" };
+      const manque = (result.manquants || []).map((c) => PIECES[c] || c);
+      Object.assign(cfg, manque.length ? {
+        title: "Profil enregistré : il manque une pièce",
+        desc:  `Votre profil sera publié automatiquement dès que votre dossier sera complet. À fournir : ${manque.join(", ")}.`,
+        cta:   "Compléter mon dossier",
+        lien:  "/vendor/dossier",
+      } : {
+        title: "Profil enregistré, en attente",
+        desc:  "Le contrôle automatique a relevé un point à vérifier sur votre permis ou votre CV. L'équipe VIT AUTO vous prévient dès que votre profil est en ligne.",
         cta:   "Aller à mon espace",
       });
     }
@@ -3078,7 +3096,7 @@ const VendorSubmit = () => {
           <div className={styles.resultActions}>
             <button
               className={styles.primaryBtn}
-              onClick={() => navigate("/vendor/dashboard")}
+              onClick={() => navigate(cfg.lien || "/vendor/dashboard")}
             >
               {cfg.cta} →
             </button>
@@ -3198,7 +3216,7 @@ const VendorSubmit = () => {
         ) : (
           <button type="button" className={styles.submitBtn} onClick={handleSubmit} disabled={submitting}>
             {submitting ? "Envoi en cours..." : adType === "chauffeur"
-              ? <><Rocket size={17} aria-hidden="true" /> Envoyer mon profil pour vérification</>
+              ? <><Rocket size={17} aria-hidden="true" /> Publier mon profil</>
               : <><Rocket size={17} aria-hidden="true" /> Publier l'annonce</>}
           </button>
         )}

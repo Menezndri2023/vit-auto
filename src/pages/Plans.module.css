@@ -135,15 +135,14 @@
 /* ── Plans grid ── */
 .plansGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Trois formules (Gratuit, Pro, Premium) depuis le retrait de la carte
+     « Entreprise » (2026-12-16). */
+  grid-template-columns: repeat(3, 1fr);
   gap: 20px;
   align-items: stretch;
 }
-/* Un plan seul sur la dernière ligne (5 plans sur 4 colonnes : « Entreprise »)
-   est centré, à la largeur d'une colonne, au lieu de rester collé à gauche. */
-@media (min-width: 1101px) {
-  .plansGrid > :last-child:nth-child(4n + 1) { grid-column: 2 / span 2; justify-self: center; width: calc((100% - 20px) / 2); }
-}
+/* Un plan seul sur la dernière ligne (2 colonnes) est centré, à la largeur
+   d'une colonne, au lieu de rester collé à gauche. */
 @media (min-width: 769px) and (max-width: 1100px) {
   .plansGrid > :last-child:nth-child(2n + 1) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 20px) / 2); }
 }

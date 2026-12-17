@@ -341,7 +341,7 @@ export const deleteDiscountCampaign = async (req, res) => {
   }
 };
 
-// ── Offre Partenaire : ouverte / fermée (2026-12-11) ───────────────────────
+// ── Offre Partenaire Fondateur : ouverte / fermée (2026-12-11) ───────────────────────
 // GET : état (date de fin, fermeture manuelle). PATCH : l'interrupteur de
 // l'admin général — fermer, rouvrir, reconduire avec une nouvelle date.
 export const getOffreFondateur = async (_req, res) => {
@@ -355,8 +355,8 @@ export const updateOffreFondateur = async (req, res) => {
     const apres = await modifierOffre({ ouverte: req.body?.ouverte, finInscriptions: req.body?.finInscriptions });
     await logAction(req, "business_config.offre_fondateur", "PricingConfig", null, { avant, apres });
     res.json({ ...apres, message: apres.ouverte
-      ? `Offre Partenaire ouverte jusqu'au ${apres.finInscriptions.toLocaleDateString("fr-FR")}.`
-      : "Offre Partenaire fermée : elle n'est plus proposée aux partenaires." });
+      ? `Offre Partenaire Fondateur ouverte jusqu'au ${apres.finInscriptions.toLocaleDateString("fr-FR")}.`
+      : "Offre Partenaire Fondateur fermée : elle n'est plus proposée aux partenaires." });
   } catch (err) {
     if (err instanceof OffreError) return res.status(err.status).json({ message: err.message });
     logger.error("updateOffreFondateur:", err);

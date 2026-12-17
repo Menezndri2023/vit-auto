@@ -5010,12 +5010,12 @@ export default function VendorDashboard() {
             )}
           </div>
 
-          {/* LOI / Accord Founding Partner — jusqu'ici absents de ce répertoire,
+          {/* LOI / Accord de Partenariat Fondateur — jusqu'ici absents de ce répertoire,
               le partenaire devait savoir naviguer vers l'onboarding pour les
               retrouver. Manque réel trouvé en audit. */}
           {legalDocuments.length > 0 && (
             <div className={styles.dashSection} style={{ marginTop: 24 }}>
-              <div className={styles.dashSectionHeader}><h3>Documents légaux Founding Partner</h3></div>
+              <div className={styles.dashSectionHeader}><h3>Documents légaux — Offre Partenaire Fondateur</h3></div>
               <div className={styles.invoiceList}>
                 {legalDocuments.map((doc) => {
                   const cs = doc.isSigned

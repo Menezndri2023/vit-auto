@@ -63,7 +63,7 @@ export default function MonDossier() {
             dispense « chauffeur » — la liste vient du serveur. */}
         Voici exactement les pièces demandées pour votre activité. Rien d'autre n'est exigé.{" "}
         {/* Politique de vérification : rattachée à la vérification (2026-12-15),
-            plus à l'offre Fondateur qui est facultative et temporaire. */}
+            plus à l'Offre Partenaire Fondateur qui est facultative et temporaire. */}
         <Link to="/founding-partner-legal?tab=policy" target="_blank" rel="noopener noreferrer">Politique de vérification des partenaires</Link>
       </p>
 

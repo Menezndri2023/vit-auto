@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // (/api/users/me/validation → services/validationPartenaire.js) : la SEULE
 // source qui dit si un partenaire a encore quelque chose à fournir.
 //
-// Les anciennes pages (certification 8 niveaux, dossier Founding Partner,
+// Les anciennes pages (certification 8 niveaux, dossier de l'Offre Partenaire Fondateur,
 // critères de Vérification Partenaire) ont chacune leur propre statut, resté
 // « non commencé » ou « en attente » chez des partenaires validés : un loueur
 // en règle y lisait encore des démarches à faire (plainte du 2026-10-10).

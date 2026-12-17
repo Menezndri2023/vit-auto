@@ -152,7 +152,7 @@ async function checkFoundingPartnerPendingSignature() {
   for (const doc of docs) {
     if (!doc.userId?.email || !joignable(doc.userId)) continue;
     // Un partenaire validé ne reçoit plus aucune relance liée à son dossier
-    // (règle de l'exploitant, 2026-10-10) : le programme Founding Partner
+    // (règle de l'exploitant, 2026-10-10) : l'Offre Partenaire Fondateur
     // n'est pas une pièce de validation, sa signature reste à son initiative.
     if (doc.userId.validationPartenaire?.statut === "valide") continue;
     if (Date.now() - new Date(doc.updatedAt).getTime() < STALE_MS) continue;
@@ -175,7 +175,7 @@ async function checkFoundingPartnerPendingSignature() {
     });
 
     const titre = "✍️ Signature en attente";
-    const message = `Votre ${isLoiStep ? "Lettre d'Intention" : "Accord de Partenariat Fondateur"} attend toujours votre signature — votre dossier Founding Partner ne peut pas avancer sans elle.`;
+    const message = `Votre ${isLoiStep ? "Lettre d'Intention" : "Accord de Partenariat Fondateur"} attend toujours votre signature — votre dossier de l'Offre Partenaire Fondateur ne peut pas avancer sans elle.`;
     const notif = await Notification.create({ user: doc.userId._id, titre, message, type: "system", lien: "/partner-onboarding", skipEmail: true }).catch(() => null);
     if (notif && global._io) {
       global._io.to(`user_${doc.userId._id}`).emit("notification_new", {

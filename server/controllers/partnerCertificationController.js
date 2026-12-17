@@ -389,7 +389,7 @@ export const adminDetail = async (req, res) => {
         PartnerOnboarding.findOne({ userId: req.params.userId }).select("legalDocs").lean(),
         User.findById(req.params.userId).select("identity.frontImage identity.backImage identity.selfie").lean(),
       ]);
-      const fillDoc = (docObj, url) => (docObj?.data ? docObj : (url ? { name: "Fourni via Founding Partner / KYC", data: url, uploadedAt: null } : docObj));
+      const fillDoc = (docObj, url) => (docObj?.data ? docObj : (url ? { name: "Fourni via l'Offre Partenaire Fondateur / KYC", data: url, uploadedAt: null } : docObj));
       if (onboarding || identityUser) {
         cert.level1 = cert.level1 || {};
         cert.level1.registrationDoc = fillDoc(cert.level1.registrationDoc, onboarding?.legalDocs?.businessRegistration || onboarding?.legalDocs?.businessLicense);

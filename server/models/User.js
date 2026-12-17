@@ -561,7 +561,7 @@ const userSchema = new mongoose.Schema({
   },
 
   // ── Abonnement ────────────────────────────────────────────────
-  // (le statut Founding Partner vit dans le champ `isFounder` racine ci-dessus —
+  // (le statut Partenaire Fondateur vit dans le champ `isFounder` racine ci-dessus —
   // seul celui-ci est jamais écrit par partnerOnboardingController.js)
   subscription: {
     planId:    { type: String, default: null },

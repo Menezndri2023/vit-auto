@@ -124,8 +124,17 @@ export default function ChauffeursSection({
   const { formatLiteral } = useCurrency();
   const prixFiche = (fiche, montant) => (fiche?.prixDevise ? formatLiteral(montant, fiche.prixDevise) : fmtUSD(montant));
   const enAttente = drivers.filter((d) => d.status === "pending");
-  // Fiches réelles d'abord : les fiches de démonstration ne demandent aucun contrôle.
-  const publies = drivers.filter((d) => d.status === "approved").sort((a, b) => Number(!!a.demo) - Number(!!b.demo));
+  // Publication directe (2026-12-16) : les fiches publiées automatiquement
+  // depuis moins de 7 jours viennent en tête, marquées « Nouveau » — c'est là
+  // que l'administrateur contrôle après coup. Puis les fiches réelles, puis
+  // les fiches de démonstration (aucun contrôle à faire).
+  const SEPT_JOURS = 7 * 86400000;
+  const estNouvelle = (d) => !!d.publieAutoLe && Date.now() - new Date(d.publieAutoLe).getTime() < SEPT_JOURS;
+  const publies = drivers.filter((d) => d.status === "approved").sort((a, b) =>
+    Number(estNouvelle(b)) - Number(estNouvelle(a))
+    || (estNouvelle(a) && estNouvelle(b) ? new Date(b.publieAutoLe) - new Date(a.publieAutoLe) : 0)
+    || Number(!!a.demo) - Number(!!b.demo));
+  const nouvelles = publies.filter(estNouvelle).length;
   const retires = drivers.filter((d) => d.status === "rejected");
   const refuser = (d) => { setDriverRejectModal({ id: d._id, name: `${d.firstName} ${d.lastName}` }); setDriverRejectReason(""); };
 
@@ -134,15 +143,16 @@ export default function ChauffeursSection({
       <div className={styles.uiEnteteSection}>
         <div>
           <h2 className={styles.uiTitreSection}><IdCard size={16} aria-hidden="true" /> Gestion des chauffeurs</h2>
-          <p className={styles.uiSousTitre}>Chaque fiche attend votre validation. Le contrôle automatique vérifie pièces, validité du permis, cohérence du nom et doublons.</p>
+          <p className={styles.uiSousTitre}>Une fiche est publiée dès que le dossier du partenaire est complet et que le contrôle automatique (pièces, validité du permis, cohérence du nom, doublons) ne relève aucun manque bloquant. Vous contrôlez après coup : remettre en attente ou retirer.</p>
         </div>
         <BoutonActualiser onClick={loadAll} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
         {[
-          { icon: <IdCard size={16} aria-hidden="true" />, label: "En attente validation", value: enAttente.length, color: "#f59e0b" },
+          { icon: <CheckCircle2 size={16} aria-hidden="true" />, label: "Nouvelles publications (7 j)", value: nouvelles, color: "#ff4d2d" },
           { icon: <CheckCircle2 size={16} aria-hidden="true" />, label: "Chauffeurs publiés", value: publies.length, color: "#10b981" },
+          { icon: <IdCard size={16} aria-hidden="true" />, label: "En attente", value: enAttente.length, color: "#f59e0b" },
           { icon: <Car size={16} aria-hidden="true" />, label: "Missions terminées", value: bookings.filter((b) => b.type === "chauffeur" && b.status === "completed").length, color: "#3b82f6" },
           { icon: <Banknote size={16} aria-hidden="true" />, label: "Revenue chauffeurs", value: fmtUSD(bookings.filter((b) => b.type === "chauffeur" && b.status === "completed").reduce((s, b) => s + (b.montantTotal || 0), 0)), color: "#1e3a6e" },
         ].map((k) => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
@@ -150,9 +160,9 @@ export default function ChauffeursSection({
 
       {/* Dossiers en attente */}
       <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
-        <h3 className={styles.chartTitle}><Hourglass size={16} aria-hidden="true" /> Dossiers en attente de validation ({enAttente.length})</h3>
+        <h3 className={styles.chartTitle}><Hourglass size={16} aria-hidden="true" /> En attente ({enAttente.length})</h3>
         {enAttente.length === 0 ? (
-          <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucun profil chauffeur en attente. Chaque nouvelle fiche attend votre validation ; le contrôle automatique prépare la décision.</p>
+          <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucun profil chauffeur en attente. Une fiche n'attend que si le dossier du partenaire est incomplet, si le contrôle automatique relève un manque bloquant, ou si vous l'avez remise en attente.</p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -162,7 +172,14 @@ export default function ChauffeursSection({
               <tbody>
                 {enAttente.map((d) => (
                   <tr key={d._id} className={styles.tr}>
-                    <td><CelluleChauffeur d={d} /></td>
+                    <td>
+                      <CelluleChauffeur d={d} />
+                      <span className={styles.vehMeta} style={{ color: "#64748b" }}>
+                        {d.retenuParAdmin ? "Remise en attente par un administrateur"
+                          : d.verificationAuto?.niveau === "incomplet" ? "Manque bloquant relevé par le contrôle automatique"
+                          : "Dossier du partenaire incomplet : publiée dès qu'il le sera"}
+                      </span>
+                    </td>
                     <td><CellulePartenaire owner={d.owner} onOuvrirDossier={onOuvrirDossier} /></td>
                     <td><VerdictAuto v={d.verificationAuto} /></td>
                     <td className={styles.tdPrice}>{d.tarif ? `${prixFiche(d, d.tarif)}/j` : "—"}</td>
@@ -173,7 +190,7 @@ export default function ChauffeursSection({
                       <div className={styles.actionBtns}>
                         <button className={styles.btnApprove} onClick={() => setConfirm({ message: d.verificationAuto?.niveau === "incomplet"
                           ? `Le contrôle automatique signale un dossier INCOMPLET (${d.verificationAuto.controles.filter((c) => c.bloquant && c.ok === false).map((c) => c.libelle).join(", ")}). Publier ${d.firstName} ${d.lastName} quand même ?`
-                          : `Valider et publier ${d.firstName} ${d.lastName} ?`, action: () => updateDriverStatusInPlace(d._id, "approved") })}><CheckCircle2 size={16} aria-hidden="true" /> Valider</button>
+                          : `Publier ${d.firstName} ${d.lastName} maintenant ?`, action: () => updateDriverStatusInPlace(d._id, "approved") })}><CheckCircle2 size={16} aria-hidden="true" /> Publier</button>
                         <button className={styles.btnReject} onClick={() => refuser(d)}>✕ Rejeter</button>
                       </div>
                     </td>
@@ -187,28 +204,31 @@ export default function ChauffeursSection({
 
       {/* Fiches publiées — y compris celles publiées automatiquement */}
       <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
-        <h3 className={styles.chartTitle}><CheckCircle2 size={16} aria-hidden="true" /> Chauffeurs publiés ({publies.length})</h3>
+        <h3 className={styles.chartTitle}><CheckCircle2 size={16} aria-hidden="true" /> Chauffeurs publiés ({publies.length}{nouvelles ? ` dont ${nouvelles} nouvelle${nouvelles > 1 ? "s" : ""}` : ""})</h3>
         {publies.length === 0 ? (
           <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucun chauffeur publié dans le catalogue.</p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
-              <thead><tr><th>Chauffeur</th><th>Partenaire</th><th>Contrôle auto</th><th>Zone</th><th>Tarif</th><th>Pièces</th><th>Créée le</th><th>Note</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Chauffeur</th><th>Partenaire</th><th>Contrôle auto</th><th>Zone</th><th>Tarif</th><th>Pièces</th><th>Publiée le</th><th>Note</th><th>Actions</th></tr></thead>
               <tbody>
                 {publies.map((d) => (
                   <tr key={d._id} className={styles.tr}>
-                    <td><CelluleChauffeur d={d} /></td>
+                    <td>
+                      <CelluleChauffeur d={d} />
+                      {estNouvelle(d) && <Badge label="Nouveau" color="#c2410c" bg="#ffedd5" />}
+                    </td>
                     <td><CellulePartenaire owner={d.owner} onOuvrirDossier={onOuvrirDossier} /></td>
                     <td>{d.demo ? <span style={{ color: "#94a3b8" }}>—</span> : <VerdictAuto v={d.verificationAuto} />}</td>
                     <td style={{ fontSize: "0.85rem", color: "#64748b" }}>{d.zone || d.ville || "—"}</td>
                     <td className={styles.tdPrice}>{d.tarif ? `${prixFiche(d, d.tarif)}/j` : "—"}</td>
                     <td><PiecesChauffeur d={d} /></td>
-                    <td className={styles.tdDate}>{fmtDate(d.createdAt)}</td>
+                    <td className={styles.tdDate}>{fmtDate(d.publieAutoLe || d.createdAt)}</td>
                     <td>{d.noteMoyenne > 0 ? d.noteMoyenne.toFixed(1) : "—"}</td>
                     <td>
                       <div className={styles.actionBtns}>
                         <button className={styles.btnGhost} title="Retire la fiche du catalogue le temps d'un nouvel examen"
-                          onClick={() => setConfirm({ message: `Remettre ${d.firstName} ${d.lastName} en attente de validation ? La fiche quitte le catalogue jusqu'à votre décision.`, action: () => updateDriverStatusInPlace(d._id, "pending") })}>
+                          onClick={() => setConfirm({ message: `Remettre ${d.firstName} ${d.lastName} en attente ? La fiche quitte le catalogue et ne sera plus republiée automatiquement : elle attend votre décision.`, action: () => updateDriverStatusInPlace(d._id, "pending") })}>
                           <Hourglass size={16} aria-hidden="true" /> À revoir
                         </button>
                         <button className={styles.btnReject} onClick={() => refuser(d)}>

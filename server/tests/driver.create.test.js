@@ -50,11 +50,12 @@ describe("driverController.createDriver — contrôle d'accès à la publication
     expect(saved.owner.toString()).toBe(founder._id.toString());
   });
 
-  // Règle de l'exploitant : un chauffeur publie sa fiche sans KYC préalable ni
-  // certification d'entreprise ; elle attend la validation d'un
-  // administrateur (2026-12-10). Depuis le 13/12/2026, son COMPTE n'est
-  // validé qu'avec la vérification d'identité en plus du permis et du CV.
-  it("chauffeur au contact confirmé, permis + CV, identité non vérifiée : fiche enregistrée pour l'admin, compte « à compléter » (identité)", async () => {
+  // Publication directe (exploitant, 2026-12-16) : la fiche paraît dès que le
+  // dossier du partenaire est complet — identité vérifiée (13/12/2026), permis
+  // et CV — sans validation admin préalable ; l'admin est prévenu et contrôle
+  // après coup. Dossier incomplet : la fiche attend, le partenaire sait quoi
+  // fournir, l'admin n'a rien à faire.
+  it("chauffeur au contact confirmé, permis + CV, identité non vérifiée : fiche en attente, compte « à compléter » (identité), aucune alerte admin", async () => {
     const admin = await createUser({ role: "admin", isActive: true });
     const seller = await createUser({ role: "partenaire", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "EN_ATTENTE", emailVerified: true });
     const { req, res } = mockReqRes({ user: seller, body: minimalDriver({ identityDocument: undefined }) });
@@ -62,31 +63,57 @@ describe("driverController.createDriver — contrôle d'accès à la publication
 
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.body.driver.status).toBe("pending");
-    // L'alerte part en arrière-plan (sans bloquer la réponse) : on l'attend
-    // jusqu'à 3 s au lieu d'un délai fixe de 50 ms, cause d'échecs intermittents.
-    let alerte = null;
-    for (let i = 0; i < 60 && !alerte; i++) {
-      alerte = await Notification.findOne({ user: admin._id, type: "new_driver" }).lean();
-      if (!alerte) await new Promise((r) => setTimeout(r, 50));
-    }
-    expect(alerte?.titre).toBe("🧑‍✈️ Nouveau profil chauffeur à valider");
-    expect(alerte?.message).toMatch(/contrôle automatique : \d+\/100, (prêt à valider|à vérifier)\./);
-    expect(alerte?.lien).toBe("/admin?tab=chauffeurs");
+    expect(res.body.publie).toBe(false);
+    expect(res.body.manquants).toEqual(["identite"]);
+    const notif = await Notification.findOne({ user: seller._id, titre: "Profil chauffeur enregistré" }).lean();
+    expect(notif?.message).toMatch(/publié dès que votre dossier sera complet/);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(await Notification.countDocuments({ user: admin._id, type: "new_driver" })).toBe(0);
     const u = await User.findById(seller._id).lean();
     expect(u.validationPartenaire.statut).toBe("a_completer");
     expect(u.validationPartenaire.exiges).toEqual(["contact", "identite", "permis", "cv"]);
     expect(u.validationPartenaire.manquants).toEqual(["identite"]);
   });
 
-  it("chauffeur à l'identité vérifiée, contact confirmé, permis + CV : compte validé, la fiche attend toujours l'admin", async () => {
+  it("chauffeur à l'identité vérifiée, contact confirmé, permis + CV : compte validé, fiche PUBLIÉE directement, admin prévenu", async () => {
+    const admin = await createUser({ role: "admin", isActive: true });
     const seller = await createUser({ role: "partenaire", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "VERIFIE", emailVerified: true });
     const { req, res } = mockReqRes({ user: seller, body: minimalDriver() });
     await createDriver(req, res);
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.body.driver.status).toBe("pending");
+    expect(res.body.driver.status).toBe("approved");
+    expect(res.body.publie).toBe(true);
+    expect(res.body.driver.publieAutoLe).toBeTruthy();
+    expect(await Notification.exists({ user: seller._id, titre: "Profil chauffeur en ligne" })).toBeTruthy();
+    // L'alerte part en arrière-plan : on l'attend jusqu'à 3 s.
+    let alerte = null;
+    for (let i = 0; i < 60 && !alerte; i++) {
+      alerte = await Notification.findOne({ user: admin._id, type: "new_driver" }).lean();
+      if (!alerte) await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(alerte?.titre).toBe("🧑‍✈️ Nouveau profil chauffeur publié");
+    expect(alerte?.message).toMatch(/est en ligne — contrôle automatique : \d+\/100, (prêt|à vérifier)\./);
+    expect(alerte?.lien).toBe("/admin?tab=chauffeurs");
     const u = await User.findById(seller._id).lean();
     expect(u.validationPartenaire.statut).toBe("valide");
     expect(u.validationPartenaire.manquants).toEqual([]);
+  });
+
+  it("dossier complet mais permis expiré (manque bloquant) : fiche NON publiée, admin prévenu", async () => {
+    const admin = await createUser({ role: "admin", isActive: true });
+    const seller = await createUser({ role: "partenaire", sellerType: "particulier", entityType: "particulier", partnerActivity: "chauffeur", kycStatus: "VERIFIE", emailVerified: true, driverLicenseOcr: { isExpired: true, expiryDate: new Date("2020-01-01") } });
+    const { req, res } = mockReqRes({ user: seller, body: minimalDriver() });
+    await createDriver(req, res);
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.body.driver.status).toBe("pending");
+    expect(res.body.publie).toBe(false);
+    let alerte = null;
+    for (let i = 0; i < 60 && !alerte; i++) {
+      alerte = await Notification.findOne({ user: admin._id, type: "new_driver" }).lean();
+      if (!alerte) await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(alerte?.titre).toBe("🧑‍✈️ Profil chauffeur non publié — manque bloquant");
+    expect(alerte?.message).toMatch(/Permis en cours de validité/);
   });
 
   it("contact pas encore confirmé : profil enregistré, en attente (le permis et le CV sont là)", async () => {

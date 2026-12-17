@@ -10,7 +10,7 @@ import css from "./Partenaires.module.css";
 
 // Page « Devenir partenaire », version courte (2026-12-16) : de 14 écrans de
 // téléphone à environ 6. Héros à un seul bouton, 3 arguments, 4 étapes avec la
-// liste des pièces à fournir, la grille des commissions, l'Offre Partenaire
+// liste des pièces à fournir, la grille des commissions, l'Offre Partenaire Fondateur
 // (seulement si elle est ouverte), puis l'appel final. L'espace pro et
 // l'import-export restent accessibles par deux liens simples en bas de page.
 //
@@ -143,7 +143,7 @@ export default function Partenaires() {
         </details>
       </section>
 
-      {/* ── Offre Partenaire — masquée quand elle est fermée ── */}
+      {/* ── Offre Partenaire Fondateur — masquée quand elle est fermée ── */}
       {offre.ouverte && (
         <section id="offre-fondateur" className={`${css.section} ${css.offre}`}>
           <span className={css.offreBandeau}>{t("part.mandatory", { date: dateFinOffre(offre.finInscriptions, lang) })}</span>

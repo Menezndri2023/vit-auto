@@ -30,7 +30,7 @@ describe("Publication d'un brouillon chauffeur incomplet", () => {
     });
     try {
       renderPage(<VendorSubmit />, { route: "/vendor/submit", path: "/vendor/submit" });
-      const publier = await screen.findByRole("button", { name: /Envoyer mon profil pour vérification/ }, { timeout: 5000 });
+      const publier = await screen.findByRole("button", { name: /Publier mon profil/ }, { timeout: 5000 });
       fireEvent.click(publier);
       expect(await screen.findByText("Cochez au moins un jour de disponibilité")).toBeTruthy();
       await waitFor(() => expect(screen.queryByRole("button", { name: /Envoyer mon profil/ })).toBeNull());

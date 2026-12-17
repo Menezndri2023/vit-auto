@@ -57,7 +57,7 @@ export default function DossierPartenaire({ cible, dossier, chargement, onFermer
                 <h4><UserRound size={16} aria-hidden="true" /> Le partenaire</h4>
                 <div className={styles.grille}>
                   <div><span>Statut / entité</span><strong>{p.entiteLibelle || "Non précisée"}</strong></div>
-                  <div><span>Formule</span><strong>{p.formule.libelle}{p.offrePartenaire ? " — Offre Partenaire" : ""}</strong></div>
+                  <div><span>Formule</span><strong>{p.formule.libelle}{p.offrePartenaire ? " — Offre Partenaire Fondateur" : ""}</strong></div>
                   <div><span>Pays{p.ville ? " / ville" : ""}</span><strong>{[p.pays, p.ville].filter(Boolean).join(" — ") || "—"}</strong></div>
                   <div><span>Inscrit le</span><strong>{p.inscritLe ? fmtDate(p.inscritLe) : "—"}</strong></div>
                   <div><span>E-mail</span><strong>{p.email || "—"}</strong></div>

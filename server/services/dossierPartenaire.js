@@ -55,7 +55,7 @@ const LIBELLE_ENTITE = { particulier: "Particulier", professionnel: "Professionn
 const SOURCES = {
   kyc:          { libelle: "Vérification d'identité",       onglet: "kyc",               postes: ["kyc", "users", "partners"] },
   chauffeur:    { libelle: "Fiche chauffeur",               onglet: "chauffeurs",        postes: ["catalogue", "partners", "kyc"] },
-  offre:        { libelle: "Dossier de l'Offre Partenaire", onglet: "founding_partners", postes: ["partners", "kyc"] },
+  offre:        { libelle: "Dossier de l'Offre Partenaire Fondateur", onglet: "founding_partners", postes: ["partners", "kyc"] },
   verification: { libelle: "Vérification partenaire",       onglet: "partner_verif",     postes: ["partners", "kyc"] },
   certification:{ libelle: "Certification",                 onglet: "certification",     postes: ["partners", "kyc"] },
   importateur:  { libelle: "Profil exportateur",            onglet: "exportateurs",      postes: ["import_export", "partners"] },
@@ -146,7 +146,7 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
   if (!user) return null;
 
   const [chauffeurs, verif, certif, onboardings, importateur, entreprises, vehicules, activites, pieces, annoncesIE, plan] = await Promise.all([
-    Driver.find({ owner: user._id }).select("firstName lastName status cv identityDocument licenseDocument vehiculeDocuments autorisationTransport createdAt").lean(),
+    Driver.find({ owner: user._id }).select("firstName lastName status retenuParAdmin publieAutoLe cv identityDocument licenseDocument vehiculeDocuments autorisationTransport createdAt").lean(),
     PartnerVerification.findOne({ userId: user._id }).select("status trustScore trustLevel documents").lean(),
     PartnerCertification.findOne({ userId: user._id }).lean(),
     PartnerOnboarding.find({ userId: user._id }).select("status referenceNumber isFoundingPartner legalEntityType individualDoc legalDocs").lean(),
@@ -193,13 +193,19 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
     etapes.push({
       code: `chauffeur_${d._id}`, libelle: `Profil chauffeur — ${qui}`, onglet: "chauffeurs",
       etat: d.status === "approved" ? "ok" : d.status === "rejected" ? "bloque" : "a_traiter",
-      detail: { pending: "En attente de la décision d'un administrateur", approved: "Publié", rejected: "Refusé" }[d.status] || d.status,
+      // Publication directe (2026-12-16) : une fiche en attente l'est parce que
+      // le dossier est incomplet, qu'un manque bloquant a été relevé, ou qu'un
+      // administrateur l'a retenue.
+      detail: d.status === "pending"
+        ? (d.retenuParAdmin ? "Remis en attente par un administrateur" : "En attente : publié dès que le dossier est complet (ou manque bloquant à lever)")
+        : d.status === "approved" ? (d.publieAutoLe ? "Publié automatiquement" : "Publié")
+        : d.status === "rejected" ? "Retiré ou refusé" : d.status,
     });
   }
   for (const o of onboardings) {
     const lib = { brouillon: "Brouillon (pas encore soumis)", soumis: "Soumis, à examiner", en_review: "En cours d'examen", loi_envoyee: "Lettre d'intention envoyée", loi_signee: "Lettre d'intention signée", accord_envoye: "Accord envoyé", accord_signe: "Accord signé", actif: "Actif", rejete: "Rejeté", info_demandee: "Informations demandées au partenaire" }[o.status] || o.status;
     etapes.push({
-      code: `offre_${o._id}`, libelle: `Offre Partenaire${o.referenceNumber ? ` (${o.referenceNumber})` : ""}`, onglet: "founding_partners",
+      code: `offre_${o._id}`, libelle: `Offre Partenaire Fondateur${o.referenceNumber ? ` (${o.referenceNumber})` : ""}`, onglet: "founding_partners",
       etat: ["actif", "accord_signe"].includes(o.status) ? "ok" : o.status === "rejete" ? "bloque" : ["soumis", "en_review", "loi_signee"].includes(o.status) ? "a_traiter" : "en_cours",
       detail: lib,
       // Lien de signature en attente : l'admin peut le renvoyer depuis le dossier.

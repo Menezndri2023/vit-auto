@@ -93,7 +93,7 @@ describe("tableau de bord rendu selon le métier", () => {
 
 // Lot C (2026-12-10) : statut lisible et outils avancés selon le métier.
 describe("statut du compte et Outils Pro", () => {
-  it("un fondateur voit « Offre Partenaire » et la date de fin de l'Espace Pro offert", async () => {
+  it("un fondateur voit « Offre Partenaire Fondateur » et la date de fin de l'Espace Pro offert", async () => {
     const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel", isFounder: true });
     connecter(p);
     simulerApi({ user: p, routes: {
@@ -103,7 +103,7 @@ describe("statut du compte et Outils Pro", () => {
     } });
     renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
     await waitFor(() => expect(screen.getByText(/Espace Pro offert jusqu'au 30\/06\/2027/)).toBeInTheDocument(), ATTENTE);
-    expect(screen.getAllByText("Offre Partenaire").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Offre Partenaire Fondateur").length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: /Passer à l'Espace Pro/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Mes outils Pro/ })).toBeInTheDocument();
   });

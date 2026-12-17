@@ -12,7 +12,7 @@ import { refusDePublication } from "./publishingGate.js";
 //   · tout autre partenaire qui remplit la règle de publication commune
 //     (utils/publishingGate.js : validé pour son métier et son entité,
 //     particulier vérifié, certifié ou autorisé par l'exploitant) — badge
-//     argent. Décision de l'exploitant (2026-12-11) : l'Offre Partenaire est
+//     argent. Décision de l'exploitant (2026-12-11) : l'Offre Partenaire Fondateur est
 //     facultative, l'export suit la même règle que la location et la vente.
 //
 // Un profil refusé ou suspendu par un administrateur le reste : aucune

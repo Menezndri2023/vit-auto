@@ -691,7 +691,7 @@ export default function ImporterDashboard() {
 
         <div className={styles.sideLinks}>
           <Link to="/import-export" className={styles.sideLink}><Ico e="🌍" /> Page Import/Export</Link>
-          <Link to="/partner-onboarding" className={styles.sideLink}><Ico e="🚀" /> Offre Partenaire</Link>
+          <Link to="/partner-onboarding" className={styles.sideLink}><Ico e="🚀" /> Offre Partenaire Fondateur</Link>
           <Link to="/vendor/dashboard" className={styles.sideLink}>← Dashboard partenaire</Link>
         </div>
       </aside>
@@ -714,7 +714,7 @@ export default function ImporterDashboard() {
                     <span><Ico e="⚠" /></span>
                     <div>
                       <strong>Terminez votre vérification pour publier en export</strong>
-                      <p>Comme pour la location et la vente : identité vérifiée, puis les documents demandés pour votre métier et votre entité. L'Offre Partenaire n'est pas nécessaire.</p>
+                      <p>Comme pour la location et la vente : identité vérifiée, puis les documents demandés pour votre métier et votre entité. L'Offre Partenaire Fondateur n'est pas nécessaire.</p>
                       <Link to="/partner-certification" className={styles.btnPrimary}>Terminer ma vérification →</Link>
                     </div>
                   </div>
@@ -739,7 +739,7 @@ export default function ImporterDashboard() {
                   <div className={styles.verifiedBanner}>
                     <span className={styles.verifiedIcon}><Ico e="✅" /></span>
                     <div>
-                      <strong>Founding Partner {badgeIcon} {profile.badgeLevel?.toUpperCase()}</strong>
+                      <strong>Partenaire Fondateur {badgeIcon} {profile.badgeLevel?.toUpperCase()}</strong>
                       <p>Publiez vos annonces import/export — manuellement ou en masse.</p>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>

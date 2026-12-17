@@ -48,18 +48,25 @@ describe("validation automatique", () => {
     await vi.waitFor(async () => expect(await Notification.exists({ user: u._id, titre: "✅ Compte partenaire validé" })).toBeTruthy(), { timeout: 3000 });
   });
 
-  it("compte validé avec identité + permis + CV : la fiche chauffeur ATTEND la validation admin (10/12)", async () => {
+  it("compte validé avec identité + permis + CV : la fiche chauffeur est PUBLIÉE directement (16/12), sauf celles retenues ou retirées par l'admin", async () => {
     const u = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: false, kycStatus: "VERIFIE" });
-    const enAttente = await createDriverDoc({ owner: u._id, status: "pending", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } });
-    const rejetee = await createDriverDoc({ owner: u._id, status: "rejected", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } });
+    const pieces = { cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/permis.jpg" } };
+    const enAttente = await createDriverDoc({ owner: u._id, status: "pending", ...pieces });
+    const retenue = await createDriverDoc({ owner: u._id, status: "pending", retenuParAdmin: true, ...pieces });
+    const rejetee = await createDriverDoc({ owner: u._id, status: "rejected", ...pieces });
     expect((await evaluerPartenaire(u._id)).manquants).toEqual(["contact"]);
+    const Driver = (await import("../models/Driver.js")).default;
+    // Dossier incomplet (contact non confirmé) : rien n'est publié.
+    expect((await Driver.findById(enAttente._id).lean()).status).toBe("pending");
     await User.updateOne({ _id: u._id }, { $set: { emailVerified: true } });
     expect((await evaluerPartenaire(u._id)).statut).toBe("valide");
-    const Driver = (await import("../models/Driver.js")).default;
-    expect((await Driver.findById(enAttente._id).lean()).status).toBe("pending");
+    const publiee = await Driver.findById(enAttente._id).lean();
+    expect(publiee.status).toBe("approved");
+    expect(publiee.publieAutoLe).toBeInstanceOf(Date);
+    expect((await Driver.findById(retenue._id).lean()).status).toBe("pending");
     expect((await Driver.findById(rejetee._id).lean()).status).toBe("rejected");
     const msg = await Notification.findOne({ user: u._id, titre: "✅ Compte partenaire validé" }).lean();
-    expect(msg?.message).toContain("en cours de vérification");
+    expect(msg?.message).toContain("votre profil chauffeur est en ligne");
   });
 });
 

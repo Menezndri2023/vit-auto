@@ -101,7 +101,7 @@ export default function useFoundingPartners({
     finally { setFoundingRowActionId(null); }
   };
 
-  // Relance une entité SANS AUCUN dossier Founding Partner (voir adminList,
+  // Relance une entité SANS AUCUN dossier de l'Offre Partenaire Fondateur (voir adminList,
   // lignes "orphanRows" — un partenaire ayant une entité PartnerBusiness mais
   // n'ayant jamais cliqué "Commencer ma candidature"). `id` est ici l'ID de
   // l'entité (PartnerBusiness), pas d'un PartnerOnboarding — il n'en existe pas.

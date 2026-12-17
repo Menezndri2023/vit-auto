@@ -32,7 +32,7 @@ export async function etatOffre(now = new Date()) {
 }
 
 export const MESSAGE_OFFRE_FERMEE =
-  "L'Offre Partenaire est terminée. Vous pouvez continuer gratuitement ou vous abonner à l'Espace Pro.";
+  "L'Offre Partenaire Fondateur est terminée. Vous pouvez continuer gratuitement ou vous abonner à l'Espace Pro.";
 
 /**
  * Interrupteur de l'admin général : fermer (`ouverte: false`), rouvrir ou

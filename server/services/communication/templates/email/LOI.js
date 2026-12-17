@@ -43,18 +43,18 @@ export function agreementSignedTemplate({ firstName, companyName, commissionRate
     ${greeting(firstName)}
     <p style="font-size:14px;color:${BRAND.muted};line-height:1.7;margin:0 0 20px">
       Félicitations ! L'accord partenaire pour <strong>${escapeHtml(companyName)}</strong> a été signé et votre compte
-      est maintenant <strong>actif</strong>. Vous faites partie des Founding Partners VIT AUTO !
+      est maintenant <strong>actif</strong>. Vous faites partie des Partenaires Fondateurs VIT AUTO !
     </p>
 
     ${dataTable([
       ["Statut du compte",      "🟢 Actif", true],
       ["Commission directe",   `${commissionRate || 10}% sur vos transactions`],
       ["Commission réseau",    `${networkRate || 2}% sur votre réseau de partenaires`],
-      ["Programme",            "🏆 Founding Partner"],
+      ["Programme",            "🏆 Offre Partenaire Fondateur"],
     ])}
 
     ${infoBox(`
-      <strong>Avantages Founding Partner :</strong><br>
+      <strong>Avantages Partenaire Fondateur :</strong><br>
       ✓ Accès prioritaire aux nouvelles fonctionnalités<br>
       ✓ Support dédié VIT AUTO<br>
       ✓ Commissions préférentielles à vie<br>

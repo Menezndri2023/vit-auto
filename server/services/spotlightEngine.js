@@ -57,7 +57,7 @@ import { deviseDesPrix } from "../utils/prixAnnonce.js";
 // Le nombre progresse avec la formule : c'est la contrepartie visible de
 // l'écart de prix, et la première chose qu'un partenaire vérifie après avoir
 // payé.
-// Formules du 2026-12-11 : Premium 3 places, Pro 1 (Offre Partenaire comprise).
+// Formules du 2026-12-11 : Premium 3 places, Pro 1 (Offre Partenaire Fondateur comprise).
 export const PLACES_PAR_PLAN = {
   exportateur:     3,
   business:        1,
@@ -91,7 +91,7 @@ export const PART_MAX_EPINGLES = 0.5;
 // Pendant douze mois, TOUS les partenaires y figurent, sans condition
 // commerciale : la plateforme est jeune, et réserver sa page d'accueil aux
 // abonnés d'une offre que personne n'a encore souscrite la laisserait vide.
-// C'est le même geste que l'offre Partenaire Fondateur, et la même durée.
+// C'est le même geste que l'Offre Partenaire Fondateur, et la même durée.
 //
 // À l'échéance, la règle commerciale s'applique D'ELLE-MÊME — showroom publié,
 // boost en cours ou abonnement actif — sans redéploiement ni intervention :
@@ -430,7 +430,7 @@ async function rangsParProprietaire() {
   for (const s of abonnements) {
     if (planActifDe(s)) rangs.set(String(s.vendor), PLAN_RANK[s.plan] ?? 0);
   }
-  // Offre Partenaire (2026-12-11) : un fondateur en cours a l'Espace Pro,
+  // Offre Partenaire Fondateur (2026-12-11) : un fondateur en cours a l'Espace Pro,
   // donc le rang Pro, sauf abonnement supérieur.
   for (const id of await idsFondateursActifs()) {
     if ((rangs.get(id) ?? 0) < PLAN_RANK.business) rangs.set(id, PLAN_RANK.business);

@@ -12,6 +12,7 @@ import { ORIGINES, DESTINATIONS } from "../constants/dossierImport";
 import { useI18n } from "../context/I18nContext";
 import { LIBELLE_PLAN, OUTILS_PAR_SECTEUR } from "../constants/planFeatures";
 import { useAuth as useAuthSession } from "../context/AuthContext";
+import { nomPack } from "../utils/packsImport";
 
 // Repli tant que GET /api/pricing/config n'a pas répondu — mêmes valeurs que
 // server/config/defaultPricingConfig.js (source de vérité réelle).
@@ -20,7 +21,7 @@ const FALLBACK_PRICING = {
   // TAUX. Il annonçait 3 % en standard et 2 % pour un abonné premium : les
   // deux étaient faux (5 % et 5 %), et le second inventait une remise liée à
   // l'abonnement — ce que la règle du 2026-09-09 interdit explicitement. Le
-  // taux réduit vient de l'Offre Fondateur, pas d'un palier payant.
+  // taux réduit vient de l'Offre Partenaire Fondateur, pas d'un palier payant.
   // Miroir exact de server/config/defaultPricingConfig.js.
   commissions:  { standard: { import_export: 0.05 }, premium: { import_export: 0.05 } },
   foundingPartner: { durationMonths: 12, entreprise: { import_export: 0.03 } },
@@ -62,47 +63,32 @@ const ZONES = [
   },
 ];
 
-/* ── Packs Import Assist ──
-   Silver/Gold/Platinum/Executive sont des noms commerciaux : ils ne se
-   traduisent pas, leur contenu si.
-
-   ⚠ Ces montants étaient les SEULS du site libellés en euros, figés et non
-   convertis — un client ivoirien voyait des FCFA partout et « 399 € » ici.
-   Depuis le 2026-12-04 (lot 4c-2, exploitant) : prix FIXES par pays, dans la
-   devise du pays (grillesPays.X.importAssist : Maroc 3 900 / 8 900 / 17 900 DH,
-   Côte d'Ivoire et voisins 230 000 / 530 000 / 1 070 000 FCFA).
-
-   Grille proposée le 2026-09-26, à valider par l'exploitant : la progression
-   double à chaque palier, et l'inspection à l'unité (90/220/490 $) reste
-   cohérente avec ce que les packs incluent. Executive passe SUR DEVIS — une
-   conciergerie 7j/7 avec suivi personnalisé ne tient pas dans un prix fixe :
-   l'annoncer à un montant unique, c'est soit se tromper, soit refuser le
-   dossier ensuite. Promesses ramenées au réel le 14/12/2026 : conciergerie
-   7j/7 (pas 24 h/24), ORIENTATION financement & assurance (VIT AUTO ne
-   finance ni n'assure lui-même). ── */
+/* ── Packs d'accompagnement import ──
+   Exploitant, 2026-12-16 : TROIS niveaux, Essentiel / Accompagné / Clé en main
+   (l'ancien Executive, sur devis, est fondu dans Clé en main). Les codes
+   internes Silver / Gold / Platinum restent ceux des dossiers et de la grille
+   (grillesPays.X.importAssist) : seul le nom affiché change (nomPack).
+   Les prix de la grille du pays sont des prix « à partir de » : le devis final
+   dépend du véhicule, de l'origine et de la destination. Promesses ramenées au
+   réel le 14/12/2026 : conciergerie 7j/7 (pas 24 h/24), ORIENTATION
+   financement & assurance (VIT AUTO ne finance ni n'assure lui-même). ── */
 const PACKS = [
   {
-    name: "Silver", color: "#94a3b8",
+    code: "Silver", color: "#64748b",
     accent: "rgba(148,163,184,.12)", border: "rgba(148,163,184,.3)",
     items: ["ie.svc.sellerCheck", "ie.svc.buyAssist", "ie.svc.fileTracking", "ie.svc.emailSupport"],
   },
   {
-    name: "Gold", color: "#f59e0b",
+    code: "Gold", color: "#d97706",
     accent: "rgba(245,158,11,.10)", border: "rgba(245,158,11,.35)", popular: true,
     inherits: "Silver",
-    items: ["ie.svc.proInspection", "ie.svc.fullLogistics", "ie.svc.prioritySupport", "ie.svc.negotiation"],
+    items: ["ie.svc.proInspection", "ie.svc.negotiation", "ie.svc.fullLogistics", "ie.svc.prioritySupport"],
   },
   {
-    name: "Platinum", color: "#1e3a6e",
-    accent: "rgba(30, 58, 110,.10)", border: "rgba(30, 58, 110,.35)",
-    inherits: "Gold",
-    items: ["ie.svc.fullFile", "ie.svc.customs", "ie.svc.deliveryCoord", "ie.svc.advisor"],
-  },
-  {
-    name: "Executive", color: "#ff4d2d",
+    code: "Platinum", color: "#ff4d2d",
     accent: "rgba(255,77,45,.10)", border: "rgba(255,77,45,.35)",
-    inherits: "Platinum",
-    items: ["ie.svc.concierge", "ie.svc.financeIns", "ie.svc.doorToDoor", "ie.svc.satisfaction"],
+    inherits: "Gold",
+    items: ["ie.svc.fullFile", "ie.svc.customs", "ie.svc.doorToDoor", "ie.svc.advisor", "ie.svc.concierge", "ie.svc.financeIns"],
   },
 ];
 
@@ -412,11 +398,7 @@ const ImportExport = () => {
     // Formules du 2026-12-11 : Pro et Premium (l'ancien Essentiel n'est plus vendu).
     { plan: "business",        nom: LIBELLE_PLAN.business,        prix: grille?.abonnements?.business ?? null,        couleur: "#f59e0b" },
     { plan: "exportateur",     nom: LIBELLE_PLAN.exportateur,     prix: grille?.abonnements?.exportateur ?? null,     couleur: "#0ea5e9" },
-    // Entreprise reste à devis manuel (pas de self-service, voir
-    // PricingConfig.subscriptions) : aucun prix, et des avantages propres
-    // plutôt que la table des outils, qui n'en déclare pas pour ce palier.
-    { plan: "entreprise",      nom: LIBELLE_PLAN.entreprise,      prix: null, couleur: "#0f1b3f",
-      avantages: ["ie.svc.customPricing", "ie.svc.unlimited", "ie.svc.allSectors"] },
+    // Carte « Entreprise — sur devis » retirée (exploitant, 2026-12-16).
   ];
 
   return (
@@ -585,21 +567,23 @@ const ImportExport = () => {
         <div className={styles.packsGrid}>
           {PACKS.map((p) => (
             <div
-              key={p.name}
+              key={p.code}
               className={`${styles.packCard} ${p.popular ? styles.packPopular : ""}`}
               style={{ borderColor: p.border }}
+              data-pack={p.code}
             >
               {p.popular && <div className={styles.popularBadge}>{t("ie.mostPopular")}</div>}
               <div className={styles.packTop} style={{ background: p.accent }}>
-                <span className={styles.packName} style={{ color: p.color }}>{p.name}</span>
-                <span className={styles.packPrice}>{prixImport(p.name)}</span>
-                <span className={styles.packPriceSub}>{t("ie.onePack")}</span>
+                <span className={styles.packName} style={{ color: p.color }}>{nomPack(p.code, t)}</span>
+                <span className={styles.packPriceSub}>{t("ie.fromPrice")}</span>
+                <span className={styles.packPrice}>{prixImport(p.code)}</span>
+                <span className={styles.packPriceSub}>{t("ie.finalQuote")}</span>
               </div>
               <ul className={styles.packFeatures}>
                 {p.inherits && (
                   <li key="inherits">
                     <span className={styles.packCheck} style={{ color: p.color }}>✓</span>
-                    {t("ie.allIncluded", { pack: p.inherits })}
+                    {t("ie.allIncluded", { pack: nomPack(p.inherits, t) })}
                   </li>
                 )}
                 {p.items.map((item) => (
@@ -612,9 +596,9 @@ const ImportExport = () => {
               <button
                 className={styles.packBtn}
                 style={{ background: p.color, boxShadow: `0 4px 16px ${p.color}33` }}
-                onClick={() => openModal(p.name)}
+                onClick={() => openModal(p.code)}
               >
-                {t("ie.choose", { pack: p.name })}
+                {t("ie.packQuote")}
               </button>
             </div>
           ))}
@@ -688,7 +672,7 @@ const ImportExport = () => {
     {/* ══════════ PARCOURS EXPORTATEUR (partenaire) ══════════
         Aucun pack de ce côté : le partenaire demande le secteur, fait vérifier
         son entreprise, publie — et ses OUTILS dépendent de son abonnement. Le
-        taux réduit vient de l'Offre Fondateur, jamais d'un palier payant. ── */}
+        taux réduit vient de l'Offre Partenaire Fondateur, jamais d'un palier payant. ── */}
     <section id="exportateur" className={styles.subsSection} style={{ scrollMarginTop: 80 }}>
       <div className={styles.inner}>
         <div className={styles.sectionHeader}>
@@ -728,11 +712,9 @@ const ImportExport = () => {
                   {typeof palier.prix === "number" && palier.prix > 0 ? `${formatLiteral(palier.prix, grille?.devise || "MAD")}${t("ie.perMonth")}` : t("ie.onQuote")}
                 </div>
                 <ul className={styles.subFeatures}>
-                  {palier.avantages
-                    ? palier.avantages.map((a) => <li key={a}><span>✓</span>{t(a)}</li>)
-                    : outils.length === 0
-                      ? <li><span>·</span>{t("ie.expNoTools")}</li>
-                      : outils.map((o) => <li key={o.key}><span>✓</span>{t(o.key)}</li>)}
+                  {outils.length === 0
+                    ? <li><span>·</span>{t("ie.expNoTools")}</li>
+                    : outils.map((o) => <li key={o.key}><span>✓</span>{t(o.key)}</li>)}
                 </ul>
                 <Link to="/plans" className={`${styles.subBtn} ${palier.plan === "exportateur" ? styles.subBtnPrimary : ""}`}>
                   {t("ie.expCtaPlans")}

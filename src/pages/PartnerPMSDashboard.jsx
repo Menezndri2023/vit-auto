@@ -1118,7 +1118,7 @@ function PerformanceSection({ token, user }) {
         <div className={styles.badgesGrid}>
           {[
             { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:"VERIFIED",         desc:"Entreprise & documents vérifiés",      earned:valide, gradient:"linear-gradient(135deg,#059669,#10b981)" },
-            { icon:<Star size={18} aria-hidden="true" />, label:"FOUNDING PARTNER",  desc:"Programme Founding Partner (LOI + Accord)",  earned: !!user?.isFounder, gradient:"linear-gradient(135deg,#d97706,#f59e0b)" },
+            { icon:<Star size={18} aria-hidden="true" />, label:"PARTENAIRE FONDATEUR",  desc:"Offre Partenaire Fondateur (LOI + Accord)",  earned: !!user?.isFounder, gradient:"linear-gradient(135deg,#d97706,#f59e0b)" },
             { icon:<Trophy size={18} aria-hidden="true" />, label:"PREMIUM EXPORTER",  desc:"Score ≥ 85 + 50 commandes finalisées", earned:data.score >= 85, gradient:"linear-gradient(135deg,#1e3a6e,#33508f)" },
           ].map((b) => (
             <div key={b.label} className={`${styles.badgeCard} ${!b.earned ? styles.badgeLocked : ""}`}>
@@ -1150,7 +1150,7 @@ function PerformanceSection({ token, user }) {
           {!verif.verification ? (
             <p className={styles.sectionSub}>
               Aucun dossier de vérification n'a encore été ouvert par notre équipe. Il s'ouvre automatiquement
-              lors de l'examen de votre profil, ou dès la signature de votre Accord Founding Partner.
+              lors de l'examen de votre profil, ou dès la signature de votre Accord de Partenariat Fondateur.
             </p>
           ) : (
             <>
@@ -1420,7 +1420,7 @@ function OnboardingSection({ token }) {
   const needsAction = ["loi_envoyee", "accord_envoye", "info_demandee"].includes(status);
 
   if (loading) return <div className={styles.loader}>Chargement…</div>;
-  if (error) return <div className={styles.emptyHint}>Impossible de charger votre dossier Founding Partner. Vérifiez votre connexion et réessayez.</div>;
+  if (error) return <div className={styles.emptyHint}>Impossible de charger votre dossier de l'Offre Partenaire Fondateur. Vérifiez votre connexion et réessayez.</div>;
   if (sansDossier && !data) {
     return (
       <div className={styles.section}>
@@ -1428,11 +1428,11 @@ function OnboardingSection({ token }) {
           <Crown size={18} aria-hidden="true" /> Programme partenaire fondateur
         </h2>
         <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
-          Vous ne participez pas à l'Offre Partenaire. Votre Espace Gratuit vous donne déjà accès à la publication et au tableau de bord.
+          Vous ne participez pas à l'Offre Partenaire Fondateur. Votre Espace Gratuit vous donne déjà accès à la publication et au tableau de bord.
         </p>
         {offre.ouverte
-          ? <Link to="/partner-onboarding" className={styles.btnPrimary}>Découvrir l'Offre Partenaire →</Link>
-          : <p style={{ color:"#475569", margin:0 }}>L'Offre Partenaire est terminée. L'Espace Pro reste accessible sur abonnement : <Link to="/plans">voir les formules</Link>.</p>}
+          ? <Link to="/partner-onboarding" className={styles.btnPrimary}>Découvrir l'Offre Partenaire Fondateur →</Link>
+          : <p style={{ color:"#475569", margin:0 }}>L'Offre Partenaire Fondateur est terminée. L'Espace Pro reste accessible sur abonnement : <Link to="/plans">voir les formules</Link>.</p>}
       </div>
     );
   }
@@ -1443,7 +1443,7 @@ function OnboardingSection({ token }) {
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"1.5rem", flexWrap:"wrap", gap:"1rem" }}>
         <div>
           <h2 style={{ fontSize:"1.3rem", fontWeight:700, margin:"0 0 .25rem", color:"#1e293b" }}>
-            <Crown size={18} aria-hidden="true" /> Programme Founding Partner
+            <Crown size={18} aria-hidden="true" /> Offre Partenaire Fondateur
           </h2>
           <p style={{ color:"#64748b", fontSize:".88rem", margin:0 }}>
             Gérez votre candidature et suivez l'avancement de votre onboarding fondateur.
@@ -1563,7 +1563,7 @@ function OnboardingSection({ token }) {
               { label: "Abonnement", val: "12 mois", sub: "GRATUIT" },
               { label: "Location", val: "10%", sub: "grille standard" },
               { label: "Vente", val: "2%", sub: "grille standard" },
-              { label: "Badge", val: <Crown size={26} aria-hidden="true" />, sub: "Founding Partner" },
+              { label: "Badge", val: <Crown size={26} aria-hidden="true" />, sub: "Partenaire Fondateur" },
             ].map((item, i) => (
               <div key={i} style={{ textAlign:"center" }}>
                 <div style={{ fontSize:"1.4rem", fontWeight:800, color:"#0369a1" }}>{item.val}</div>
@@ -1589,7 +1589,7 @@ function OnboardingSection({ token }) {
             <p style={{ fontSize:".85rem", opacity:.85, margin:".25rem 0 0" }}>
               {status === "loi_envoyee"
                 ? "Signez votre Lettre d'Intention pour avancer vers l'accord de partenariat fondateur."
-                : "Signez votre Accord de Partenariat pour activer votre statut Founding Partner et vos avantages."}
+                : "Signez votre Accord de Partenariat pour activer votre statut Partenaire Fondateur et vos avantages."}
             </p>
           </div>
           <button
@@ -1609,7 +1609,7 @@ function OnboardingSection({ token }) {
 // ══════════════════════════════════════════════════════════════════════════════
 const NAV_ITEMS = [
   { id:"home",        icon:<House size={18} aria-hidden="true" />, label:"Accueil"           },
-  { id:"onboarding",  icon:<Crown size={18} aria-hidden="true" />, label:"Founding Partner"  },
+  { id:"onboarding",  icon:<Crown size={18} aria-hidden="true" />, label:"Partenaire Fondateur"  },
   { id:"company",     icon:<Building2 size={18} aria-hidden="true" />, label:"Mon Entreprise"    },
   { id:"showroom",    icon:<Store size={18} aria-hidden="true" />, label:"Mon Showroom"      },
   { id:"fleet",       icon:<Car size={18} aria-hidden="true" />, label:"Flotte"            },

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { verifierDossierChauffeur, normaliserNom } from "../services/verificationChauffeur.js";
-import { getPendingDrivers, updateDriver } from "../controllers/driverController.js";
+import { getPendingDrivers, updateDriver, updateDriverStatus } from "../controllers/driverController.js";
+import { evaluerPartenaire } from "../services/validationPartenaire.js";
 import Driver from "../models/Driver.js";
 import Notification from "../models/Notification.js";
 import { createUser, createDriverDoc } from "./helpers/fixtures.js";
@@ -82,7 +83,7 @@ describe("liste admin et revalidation", () => {
     expect(Object.keys(d.owner).sort()).toEqual(["_id", "email", "firstName", "lastName"]);
   });
 
-  it("fiche validée dont le partenaire change le nom : retour en vérification, admin prévenu ; un changement de tarif ne la retire pas", async () => {
+  it("fiche publiée dont le partenaire change le nom : elle reste en ligne (16/12), admin prévenu ; un changement de tarif ne l'alerte pas", async () => {
     const admin = await createUser({ role: "admin", isActive: true });
     const owner = await createUser({ role: "partenaire", partnerActivity: "chauffeur", emailVerified: true });
     const fiche = await createDriverDoc({ owner: owner._id, status: "approved", licenseDocument: { frontImage: "https://ik.example/pr.jpg" } });
@@ -90,17 +91,35 @@ describe("liste admin et revalidation", () => {
     const tarif = mockReqRes({ user: owner, params: { id: String(fiche._id) }, body: { tarifHeure: 3500 } });
     await updateDriver(tarif.req, tarif.res);
     expect((await Driver.findById(fiche._id).lean()).status).toBe("approved");
+    await new Promise((r) => setTimeout(r, 150));
+    expect(await Notification.exists({ user: admin._id, titre: "🧑‍✈️ Profil chauffeur modifié — à contrôler" })).toBeFalsy();
 
     const nom = mockReqRes({ user: owner, params: { id: String(fiche._id) }, body: { lastName: "Autre" } });
     await updateDriver(nom.req, nom.res);
-    expect((await Driver.findById(fiche._id).lean()).status).toBe("pending");
+    expect((await Driver.findById(fiche._id).lean()).status).toBe("approved");
     // Alerte envoyée en arrière-plan : attendue jusqu'à 3 s (pas un délai fixe).
     let alerte = null;
     for (let i = 0; i < 60 && !alerte; i++) {
-      alerte = await Notification.exists({ user: admin._id, titre: "🧑‍✈️ Profil chauffeur modifié — à revalider" });
+      alerte = await Notification.exists({ user: admin._id, titre: "🧑‍✈️ Profil chauffeur modifié — à contrôler" });
       if (!alerte) await new Promise((r) => setTimeout(r, 50));
     }
     expect(alerte).toBeTruthy();
+  });
+
+  it("fiche remise en attente par l'admin : marquée retenue, jamais republiée automatiquement ; une approbation lève la marque", async () => {
+    const admin = await createUser({ role: "admin", isActive: true });
+    const owner = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: true, kycStatus: "VERIFIE" });
+    const fiche = await createDriverDoc({ owner: owner._id, status: "approved", cv: "https://ik.example/cv.pdf", licenseDocument: { frontImage: "https://ik.example/pr.jpg" } });
+
+    const enAttente = mockReqRes({ user: admin, params: { id: String(fiche._id) }, body: { status: "pending" } });
+    await updateDriverStatus(enAttente.req, enAttente.res);
+    expect((await Driver.findById(fiche._id).lean())).toMatchObject({ status: "pending", retenuParAdmin: true });
+    await evaluerPartenaire(owner._id);
+    expect((await Driver.findById(fiche._id).lean()).status).toBe("pending");
+
+    const ok = mockReqRes({ user: admin, params: { id: String(fiche._id) }, body: { status: "approved" } });
+    await updateDriverStatus(ok.req, ok.res);
+    expect((await Driver.findById(fiche._id).lean())).toMatchObject({ status: "approved", retenuParAdmin: false });
   });
 });
 

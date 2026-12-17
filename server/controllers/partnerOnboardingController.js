@@ -30,7 +30,7 @@ const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// ── Demande explicite : le programme Founding Partner devient le parcours
+// ── Demande explicite : l'Offre Partenaire Fondateur devient le parcours
 // obligatoire de TOUT partenaire à l'inscription (voir Register.jsx) — le
 // plafond de 20/pays, pensé pour une offre de lancement rare, est donc retiré
 // (il bloquerait sinon les inscriptions dès le 21e partenaire d'un pays).
@@ -119,7 +119,7 @@ async function addAudit(docId, action, performedBy, note = "") {
 // (PartnerVerification) restaient chacun dans leur état antérieur, inchangé —
 // trois écrans admin séparés donnant une image incohérente du même partenaire
 // (ex: "EN_ATTENTE" en KYC alors qu'il est déjà partenaire fondateur signé).
-// L'Accord Founding Partner est le niveau de vérification le plus exigeant du
+// L'Accord de Partenariat Fondateur est le niveau de vérification le plus exigeant du
 // site (identité + entreprise + représentant + banque + véhicules + export déjà
 // collectés pendant l'onboarding) : sa signature vaut donc validation complète
 // des 3 autres systèmes, pas seulement l'attribution d'un badge isolé.
@@ -131,7 +131,7 @@ async function cascadeFoundingPartnerApproval(doc) {
 
   try {
     // 1. KYC — PLUS d'identité vérifiée d'office (exploitant, 14/12/2026) :
-    //    « l'Offre Partenaire est temporaire, la vérification obligatoire pour
+    //    « l'Offre Partenaire Fondateur est temporaire, la vérification obligatoire pour
     //    tous ». La signature de l'Accord ne vaut plus vérification d'identité ;
     //    celle-ci passe par le parcours KYC, comme pour tout partenaire. Les
     //    critères qui en dépendent (certification niveau 2, représentant
@@ -200,7 +200,7 @@ async function cascadeFoundingPartnerApproval(doc) {
     if (!pv) {
       pv = new PartnerVerification({
         userId,
-        companyName: doc.companyInfo?.legalName || `${doc.companyInfo?.mainContact || "Founding Partner"}`,
+        companyName: doc.companyInfo?.legalName || `${doc.companyInfo?.mainContact || "Partenaire Fondateur"}`,
         companyType: "autre",
         country:     doc.companyInfo?.registrationCountry || "",
         city:        "",
@@ -248,7 +248,7 @@ async function cascadeFoundingPartnerApproval(doc) {
 
     logger.info("cascadeFoundingPartnerApproval : Certification/Vérification/Importateur synchronisés (identité : parcours KYC)", { userId: userId.toString() });
   } catch (err) {
-    // Non bloquant : l'Accord Founding Partner reste valide même si la
+    // Non bloquant : l'Accord de Partenariat Fondateur reste valide même si la
     // synchronisation d'un des systèmes annexes échoue (à examiner via ce log).
     logger.error("cascadeFoundingPartnerApproval:", err);
   }
@@ -357,7 +357,7 @@ export const applyToProgram = async (req, res) => {
     }
     if (!["partenaire", "admin"].includes(req.user.role)) {
       await User.findByIdAndUpdate(req.user.id, { role: "partenaire" });
-      await notify(req.user.id, "🤝 Compte partenaire activé", "Votre compte est maintenant un compte partenaire suite à votre candidature au programme Founding Partner.");
+      await notify(req.user.id, "🤝 Compte partenaire activé", "Votre compte est maintenant un compte partenaire suite à votre candidature à l'Offre Partenaire Fondateur.");
     }
     // Reprend le statut choisi à l'inscription (Register.jsx — particulier/
     // professionnel/entreprise) : sans ça, le dossier démarrait toujours sur
@@ -561,7 +561,7 @@ export const submitApplication = async (req, res) => {
     if (!["brouillon", "info_demandee"].includes(doc.status)) {
       return res.status(400).json({ message: "Ce dossier a déjà été soumis." });
     }
-    // Offre Fondateur ≠ vérification (2026-12-15) : la candidature ne réclame
+    // Offre Partenaire Fondateur ≠ vérification (2026-12-15) : la candidature ne réclame
     // plus aucune pièce. Les documents relèvent de la vérification partenaire
     // (« Mon dossier », obligatoire pour tous) ; l'offre, commerciale et
     // temporaire, est réservée à un partenaire dont l'identité est vérifiée.
@@ -569,7 +569,7 @@ export const submitApplication = async (req, res) => {
     if (candidat?.kycStatus !== "VERIFIE") {
       return res.status(400).json({
         code: "IDENTITE_REQUISE",
-        message: "Faites vérifier votre identité (pièce d'identité + selfie) avant d'envoyer votre candidature : l'offre Fondateur est réservée aux partenaires vérifiés.",
+        message: "Faites vérifier votre identité (pièce d'identité + selfie) avant d'envoyer votre candidature : l'Offre Partenaire Fondateur est réservée aux partenaires vérifiés.",
       });
     }
     if (doc.legalEntityType !== "particulier" && !doc.companyInfo?.legalName) {
@@ -602,8 +602,8 @@ export const submitApplication = async (req, res) => {
     const admins = await User.find({ role: "admin", isActive: true }).limit(0).select("_id").lean();
     for (const admin of admins) {
       await notify(admin._id,
-        "📋 Nouvelle candidature Founding Partner",
-        `${applicantDisplayName(doc, req.user)} (réf. ${doc.referenceNumber}) a soumis sa candidature au programme Founding Partner.`
+        "📋 Nouvelle candidature à l'Offre Partenaire Fondateur",
+        `${applicantDisplayName(doc, req.user)} (réf. ${doc.referenceNumber}) a soumis sa candidature à l'Offre Partenaire Fondateur.`
       );
     }
 
@@ -718,8 +718,8 @@ export const signAgreement = async (req, res) => {
     await addAudit(doc._id, "ACCORD_SIGNE", req.user.id, `Signé par: ${signerName} — Commissions verrouillées`);
 
     await notify(doc.userId,
-      "🎉 Bienvenue dans le programme Founding Partner VIT AUTO !",
-      `Félicitations ! Votre accord de partenariat fondateur a été signé. Votre badge exclusif "Founding Partner" est maintenant actif. Commissions : Location ${doc.commissions.location}% / Vente ${doc.commissions.vente}%.`,
+      "🎉 Bienvenue dans l'Offre Partenaire Fondateur VIT AUTO !",
+      `Félicitations ! Votre accord de partenariat fondateur a été signé. Votre badge « Partenaire Fondateur » est maintenant actif. Commissions : Location ${doc.commissions.location}% / Vente ${doc.commissions.vente}%.`,
       "/partner-pms", true, true, // skipEmail : dispatch.agreementSigned envoie déjà un email dédié juste en dessous
     );
 
@@ -769,7 +769,7 @@ export const adminList = async (req, res) => {
       filter["companyInfo.legalName"] = { $regex: safe, $options: "i" };
     }
 
-    // Comptes partenaire SANS AUCUN dossier Founding Partner — invisibles
+    // Comptes partenaire SANS AUCUN dossier de l'Offre Partenaire Fondateur — invisibles
     // autrement dans cette liste (aucun PartnerOnboarding n'existe pour eux,
     // applyToProgram étant un clic explicite jamais automatique). Bug réel
     // corrigé (audit) : la version précédente ne partait que des entités
@@ -993,7 +993,7 @@ export const adminSendAgreement = async (req, res) => {
     const partnerId = doc.userId._id || doc.userId;
     await notify(partnerId,
       "📄 Accord de Partenariat Fondateur disponible",
-      "Votre Accord est prêt. Vous avez reçu un email avec le document PDF et un lien sécurisé pour signer et activer votre statut Founding Partner.",
+      "Votre Accord est prêt. Vous avez reçu un email avec le document PDF et un lien sécurisé pour signer et activer votre statut Partenaire Fondateur.",
       null, false, true, // skipEmail : dispatch.agreementReady envoie déjà un email dédié juste en dessous
     );
 
@@ -1114,21 +1114,21 @@ export const adminRelaunchBusiness = async (req, res) => {
     }
     const alreadyStarted = await PartnerOnboarding.exists({ businessId: business._id });
     if (alreadyStarted) {
-      return res.status(400).json({ message: "Cette entité a déjà un dossier Founding Partner — utilisez le renvoi de documents." });
+      return res.status(400).json({ message: "Cette entité a déjà un dossier de l'Offre Partenaire Fondateur — utilisez le renvoi de documents." });
     }
     if (!business.owner.email) {
       return res.status(400).json({ message: "Ce partenaire n'a pas d'email valide." });
     }
     // Offre fermée (date de fin ou interrupteur) : plus proposée, donc plus relancée.
     if (!(await etatOffre()).ouverte) {
-      return res.status(400).json({ message: "L'Offre Partenaire est fermée : aucune relance à envoyer." });
+      return res.status(400).json({ message: "L'Offre Partenaire Fondateur est fermée : aucune relance à envoyer." });
     }
 
     const { sendReminder } = await import("../utils/partnerReminders.js");
     await sendReminder({
       userId:      business.owner._id,
       companyName: business.companyName,
-      missingDocs: ["Candidature à l'Offre Partenaire (facultative : Espace Pro offert 12 mois et commission réduite), jamais démarrée pour cette entité"],
+      missingDocs: ["Candidature à l'Offre Partenaire Fondateur (facultative : Espace Pro offert 12 mois et commission réduite), jamais démarrée pour cette entité"],
       portalPath:  "/partner-onboarding",
     });
     await PartnerBusiness.updateOne({ _id: business._id }, { $set: { lastReminderSentAt: new Date() } });
@@ -1451,8 +1451,8 @@ export const signByToken = async (req, res) => {
 
       await addAudit(doc._id, "ACCORD_SIGNE_PAR_LIEN", null, `Via lien sécurisé — IP: ${ip}`);
 
-      await notify(doc.userId, "🎉 Bienvenue dans le programme Founding Partner VIT AUTO !",
-        `Votre accord a été signé. Badge "Founding Partner" activé ! Commissions : Location ${doc.commissions.location}% / Vente ${doc.commissions.vente}%.`,
+      await notify(doc.userId, "🎉 Bienvenue dans l'Offre Partenaire Fondateur VIT AUTO !",
+        `Votre accord a été signé. Badge « Partenaire Fondateur » activé ! Commissions : Location ${doc.commissions.location}% / Vente ${doc.commissions.vente}%.`,
         "/partner-pms", true, true); // skipEmail : dispatch.agreementSigned envoie déjà un email dédié juste en dessous
 
       const agreementSigner = await User.findById(doc.userId).select("email firstName").lean();
@@ -1708,7 +1708,7 @@ La présente lettre d'intention formalise l'intention commune de VIT AUTO
 et de ${company} d'établir une relation de Partenaire Fondateur.
 
 Catégorie de partenaire : ${typeFr}
-Programme               : Programme Partenaire Fondateur (Offre Partenaire, facultative)
+Programme               : Offre Partenaire Fondateur (facultative)
 Référence               : ${doc.referenceNumber}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -2003,7 +2003,7 @@ de conditions préférentielles en reconnaissance de son engagement précoce.
 ARTICLE 2 — STATUT DE PARTENAIRE FONDATEUR
 
 2.1  Le Partenaire est reconnu Partenaire Fondateur de VIT AUTO, ayant rejoint
-     l'Offre Partenaire (programme facultatif).
+     l'Offre Partenaire Fondateur (programme facultatif).
 
 2.2  Ce statut est incessible et enregistré de façon permanente dans le profil
      du Partenaire sous la référence ${doc.referenceNumber}.

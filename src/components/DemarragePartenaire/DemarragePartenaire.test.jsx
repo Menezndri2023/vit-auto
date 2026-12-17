@@ -20,7 +20,7 @@ describe("Démarrer comme partenaire", () => {
     expect(await screen.findByText("Publier votre profil chauffeur")).toBeTruthy();
     expect(screen.queryByText("Importer ma flotte")).toBeNull();
     expect(screen.getByText("Publier mon profil").getAttribute("href")).toBe("/vendor?type=chauffeur");
-    expect(screen.getByText("Offre Partenaire (facultatif)")).toBeTruthy();
+    expect(screen.getByText("Offre Partenaire Fondateur (facultatif)")).toBeTruthy();
     expect(screen.getByText(/1 étape sur 2/)).toBeTruthy();
   });
 
@@ -38,7 +38,7 @@ describe("Démarrer comme partenaire", () => {
 
   it("signature attendue alors que tout le reste est fait : la carte reste, avec l'action à faire", async () => {
     rendre({ validation: { statut: "valide", manquants: [] }, user: { role: "partenaire", partnerActivity: "loueur" }, onboardings: [{ status: "loi_envoyee" }], nb: 3 });
-    expect(await screen.findByText("Offre Partenaire : action requise")).toBeTruthy();
+    expect(await screen.findByText("Offre Partenaire Fondateur : action requise")).toBeTruthy();
     expect(screen.getByText(/lettre d'intention vous attend/)).toBeTruthy();
   });
 

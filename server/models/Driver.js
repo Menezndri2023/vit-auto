@@ -289,6 +289,16 @@ const driverSchema = new mongoose.Schema({
     default: "pending",
   },
   rejectionReason: { type: String, default: null },
+  // Publication directe (exploitant, 2026-12-16) : une fiche paraît dès que le
+  // dossier du partenaire est complet et que le contrôle automatique ne relève
+  // aucun manque bloquant (services/validationPartenaire.js
+  // publierFichesChauffeur). L'administrateur contrôle APRÈS coup :
+  //  • publieAutoLe : date de la publication automatique (les nouvelles
+  //    publications sont montrées en tête de l'onglet Chauffeurs) ;
+  //  • retenuParAdmin : fiche remise en attente ou retirée par un
+  //    administrateur — jamais republiée automatiquement.
+  publieAutoLe:   { type: Date, default: null },
+  retenuParAdmin: { type: Boolean, default: false },
 
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

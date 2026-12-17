@@ -24,7 +24,7 @@ const partnerOnboardingSchema = new mongoose.Schema({
     required: true,
   },
 
-  // Entité (PartnerBusiness) à laquelle ce dossier Founding Partner est
+  // Entité (PartnerBusiness) à laquelle ce dossier de l'Offre Partenaire Fondateur est
   // rattaché — jamais null en pratique après création (voir applyToProgram/
   // ensureDefaultPartnerBusiness.js, qui crée une entité minimale même pour un
   // partenaire "particulier" n'en ayant jamais explicitement créé une).
@@ -369,7 +369,7 @@ partnerOnboardingSchema.set("toObject", {
   },
 });
 
-// Un utilisateur ne peut avoir qu'un seul dossier Founding Partner par entité
+// Un utilisateur ne peut avoir qu'un seul dossier de l'Offre Partenaire Fondateur par entité
 // (remplace l'ancien `unique: true` sur userId seul, voir commentaire businessId
 // plus haut). Le script de migration (server/scripts/migratePartnerOnboardingToBusinessId.js)
 // doit avoir rattaché tous les dossiers existants à une entité AVANT que cet

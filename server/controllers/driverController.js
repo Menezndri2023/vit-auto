@@ -333,14 +333,20 @@ export const createDriver = async (req, res) => {
       missionsTotal: 0,
     });
 
-    // Pièces réunies : le COMPTE partenaire est validé (services/
-    // validationPartenaire.js), mais la fiche attend la décision d'un
-    // administrateur (exploitant, 2026-12-10) — plus de publication d'office.
-    await evaluerPartenaire(req.user._id);
+    // Publication directe (exploitant, 2026-12-16) : si le dossier du
+    // partenaire est complet, evaluerPartenaire publie la fiche (sauf manque
+    // bloquant relevé par le contrôle automatique) et prévient les admins.
+    const evaluation = await evaluerPartenaire(req.user._id);
+    const ficheEnBase = await Driver.findById(driver._id);
+    const publie = ficheEnBase?.status === "approved";
 
     try {
-      const titre   = "Profil chauffeur soumis";
-      const message = "Votre profil chauffeur est en cours de vérification par l'équipe VIT AUTO. Vous serez prévenu dès sa mise en ligne.";
+      const titre   = publie ? "Profil chauffeur en ligne" : "Profil chauffeur enregistré";
+      const message = publie
+        ? "Votre profil chauffeur est publié : les clients peuvent vous réserver dès maintenant."
+        : evaluation?.manquants?.length
+          ? "Votre profil sera publié dès que votre dossier sera complet. Il manque encore des pièces : voir votre tableau de bord."
+          : "Votre profil est en attente : l'équipe VIT AUTO vérifie un point de votre dossier (permis ou CV).";
       const notifDoc = await Notification.create({ user: req.user._id, type: "system", titre, message, lien: "/vendor/dashboard" });
       if (global._io) {
         global._io.to(`user_${req.user._id}`).emit("notification_new", {
@@ -351,17 +357,19 @@ export const createDriver = async (req, res) => {
       logger.error("Notification (non bloquant) :", notifErr.message);
     }
 
-    // Admins prévenus avec le verdict du contrôle automatique.
-    const verdict = verifierDossierChauffeur(driver.toObject ? driver.toObject() : driver, req.user);
-    const NIVEAUX = { pret: "prêt à valider", a_verifier: "à vérifier", incomplet: "incomplet" };
-    notifyAdmins(
-      "new_driver",
-      "🧑‍✈️ Nouveau profil chauffeur à valider",
-      `${driver.firstName} ${driver.lastName} (partenaire ${req.user.firstName || ""} ${req.user.lastName || ""}) — contrôle automatique : ${verdict.score}/100, ${NIVEAUX[verdict.niveau]}.`,
-      "/admin?tab=chauffeurs",
-    ).catch((err) => logger.error("notifyAdmins createDriver (non bloquant) :", err.message));
+    // Fiche non publiée malgré un dossier complet : manque bloquant relevé
+    // par le contrôle automatique — seul cas où l'admin doit agir.
+    if (!publie && evaluation?.statut === "valide") {
+      const verdict = verifierDossierChauffeur(driver.toObject ? driver.toObject() : driver, req.user);
+      notifyAdmins(
+        "new_driver",
+        "🧑‍✈️ Profil chauffeur non publié — manque bloquant",
+        `${driver.firstName} ${driver.lastName} (partenaire ${req.user.firstName || ""} ${req.user.lastName || ""}) — contrôle automatique : ${verdict.score}/100, ${verdict.controles.filter((c) => c.bloquant && c.ok === false).map((c) => c.libelle).join(", ") || "incomplet"}.`,
+        "/admin?tab=chauffeurs",
+      ).catch((err) => logger.error("notifyAdmins createDriver (non bloquant) :", err.message));
+    }
 
-    res.status(201).json({ driver });
+    res.status(201).json({ driver: ficheEnBase || driver, publie, manquants: evaluation?.manquants || [] });
   } catch (err) {
     logger.error("createDriver:", err);
     res.status(400).json({ message: err.message || "Erreur création chauffeur." });
@@ -576,11 +584,15 @@ export const updateDriverStatus = async (req, res) => {
 
     const driver = await Driver.findByIdAndUpdate(
       req.params.id,
-      { status, rejectionReason: rejectionReason || null },
+      // Remise en attente ou retrait par l'admin : jamais republiée
+      // automatiquement (publierFichesChauffeur) ; une approbation lève la marque.
+      { status, rejectionReason: rejectionReason || null, retenuParAdmin: status !== "approved" },
       { returnDocument: "after" }
     ).populate("owner", "_id firstName");
 
     if (!driver) return res.status(404).json({ message: "Chauffeur introuvable." });
+    // Le catalogue public est mis en cache : publication ou retrait immédiats.
+    cacheClear();
 
     const driverStatusNotif = {
       type: status === "approved" ? "listing_approved" : "listing_rejected",
@@ -995,25 +1007,22 @@ export const updateDriver = async (req, res) => {
       safeUpdate.licenseDocument = { frontImage: recto, backImage: verso };
     }
 
-    // Fiche validée dont le partenaire change l'identité ou les pièces (nom,
-    // CV, permis) : elle repasse en vérification — l'admin a validé CETTE
-    // personne et CES pièces (exploitant, 2026-12-10). Tarifs, zone,
-    // disponibilités restent libres.
+    // Fiche publiée dont le partenaire change l'identité ou les pièces (nom,
+    // CV, permis) : elle RESTE en ligne (publication directe, exploitant
+    // 2026-12-16) et l'admin est prévenu pour contrôler après coup.
     const parAdmin = agitEnAdmin(req, "catalogue") && !isOwner;
     const change = (k) => safeUpdate[k] !== undefined && String(safeUpdate[k] ?? "") !== String(driver[k] ?? "");
-    const aRevoir = !parAdmin && driver.status === "approved"
+    const aControler = !parAdmin && driver.status === "approved"
       && (change("firstName") || change("lastName") || change("cv") || safeUpdate.licenseDocument !== undefined);
-    if (aRevoir) safeUpdate.status = "pending";
 
     const updated = await Driver.findByIdAndUpdate(req.params.id, safeUpdate, { returnDocument: "after", runValidators: true });
-    if (aRevoir) {
+    if (aControler) {
       notifyAdmins(
         "new_driver",
-        "🧑‍✈️ Profil chauffeur modifié — à revalider",
-        `${updated.firstName} ${updated.lastName} : nom, CV ou permis modifié par le partenaire. La fiche est retirée du catalogue jusqu'à votre décision.`,
+        "🧑‍✈️ Profil chauffeur modifié — à contrôler",
+        `${updated.firstName} ${updated.lastName} : nom, CV ou permis modifié par le partenaire. La fiche reste en ligne ; vous pouvez la remettre en attente ou la retirer.`,
         "/admin?tab=chauffeurs",
       ).catch((e) => logger.error("notifyAdmins updateDriver (non bloquant) :", e.message));
-      cacheClear();
     }
     // Permis et CV désormais complets : le partenaire peut devenir validé.
     if (isOwner) await evaluerPartenaire(driver.owner);
