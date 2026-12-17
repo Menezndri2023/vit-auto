@@ -2,7 +2,7 @@ import { libelleTotal, joursEntre } from "../utils/libelleTotal";
 import Ico from "../components/Icone/Ico";
 import { grilleDuPays } from "../utils/grillePays";
 import { useMemo, useState, useEffect, useCallback } from "react";
-import { CarFront, CircleCheck, ClipboardList, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useVehicles } from "../context/VehicleContext";
@@ -29,8 +29,11 @@ import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
 import { CodeRemiseClient, QuestionServiceRendu } from "../components/ControleService/ControleService";
 import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
 import { montantEnUSD } from "../utils/prixAnnonce";
+import { titreVehicule } from "../utils/titreVehicule";
 
 const TIER_LABEL = { bronze: "Bronze", argent: "Argent", or: "Or" };
+// Réservations sorties du circuit : annulées (client ou partenaire) ou refusées.
+const ANNULEE = new Set(["cancelled", "rejected"]);
 
 // Cohérent avec FINANCING_DECISION_CFG (AdminPanel.jsx) — la décision admin sur
 // une demande leasing/crédit n'était jusqu'ici visible que via une notification
@@ -58,7 +61,7 @@ const normalizeBooking = (b) => {
     type:          b.type,
     reference:     b.reference,
     vehicleName:   veh
-      ? [veh.title, veh.marque, veh.modele].filter(Boolean).join(" ")
+      ? titreVehicule(veh)
       : (drv ? `${drv.firstName || ""} ${drv.lastName || ""}`.trim() : (act?.title || prt?.title || "Véhicule")),
     vehicleId:     veh?._id?.toString() || (typeof veh === "string" ? veh : null),
     // Réservation chauffeur — cible d'avis distincte du véhicule (voir Review.targetType).
@@ -349,6 +352,11 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
           );
         })}
       </div>
+      {steps[currentIdx] && (
+        <p className={styles.timelineCourante}>
+          Étape {currentIdx + 1} sur {steps.length} — <strong>{steps[currentIdx].label}</strong>
+        </p>
+      )}
       {/* Description étape courante — une seule alerte contextuelle selon le statut */}
       {booking.status === "pending" || booking.status === "À confirmer" ? (
         <div className={styles.timelineStatusMsg}>
@@ -663,7 +671,7 @@ const Dashboard = () => {
   // ── État local — Dashboard est autonome, ne dépend pas de VehicleContext.bookings ──
   const [myOrders,    setMyOrders]    = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
-  const [activeTab,   setActiveTab]   = useState("all");
+  const [activeTab,   setActiveTab]   = useState("active");
   const [reviewTarget,  setReviewTarget]  = useState(null);
   const [refreshing,    setRefreshing]    = useState(false);
   const [disputeTarget, setDisputeTarget] = useState(null);
@@ -872,7 +880,7 @@ const Dashboard = () => {
 
   const activeBookings = useMemo(
     () => myOrders.filter((b) => {
-      if (b.status === "cancelled" || b.status === "completed") return false;
+      if (ANNULEE.has(b.status) || b.status === "completed") return false;
       // Statuts nécessitant une action client → TOUJOURS dans l'onglet actif
       if (ACTION_REQUIRED.has(b.status)) return true;
       if (b.type === "essai") return true;
@@ -883,13 +891,20 @@ const Dashboard = () => {
     [myOrders]
   );
 
+  // Refonte 17/12 : « Annulées » séparées de « Terminées » (une annulation
+  // n'est pas un service rendu).
   const doneBookings = useMemo(
     () => myOrders.filter((b) => {
-      if (ACTION_REQUIRED.has(b.status)) return false;
-      return b.status === "completed" || b.status === "cancelled" ||
+      if (ACTION_REQUIRED.has(b.status) || ANNULEE.has(b.status)) return false;
+      return b.status === "completed" ||
         (b.type !== "essai" && !isNaN(new Date(b.endDate || b.location?.endDate).getTime()) && new Date(b.endDate || b.location?.endDate) < now);
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
+    [myOrders]
+  );
+
+  const cancelledBookings = useMemo(
+    () => myOrders.filter((b) => ANNULEE.has(b.status)),
     [myOrders]
   );
 
@@ -904,7 +919,8 @@ const Dashboard = () => {
   const totalSpent = useMemo(
     // Réservations dans leur devise (lot 3b-2) : total DEVISE PAR DEVISE,
     // jamais additionné entre devises (« 1 200 DH · 50 € »).
-    () => fmtParDevise(myOrders, (b) => b.total || b.montantTotal || 0),
+    // Les réservations annulées n'entrent pas dans le montant.
+    () => fmtParDevise(myOrders.filter((b) => !ANNULEE.has(b.status)), (b) => b.total || b.montantTotal || 0),
     [myOrders, fmtParDevise]
   );
 
@@ -931,9 +947,9 @@ const Dashboard = () => {
     );
   }
 
-  const displayed = activeTab === "active" ? activeBookings
-    : activeTab === "done"   ? doneBookings
-    : myOrders;
+  const displayed = activeTab === "done" ? doneBookings
+    : activeTab === "cancelled" ? cancelledBookings
+    : activeBookings;
 
   // Bookings nécessitant une validation client urgente
   const pendingValidation = myOrders.filter((b) => b.status === "waiting_client_validation");
@@ -975,6 +991,13 @@ const Dashboard = () => {
           <p className={styles.welcome}>
             {t("dash.welcome")} <strong>{user?.firstName || user?.name || user?.email}</strong>
           </p>
+          {/* Refonte 17/12 : les quatre cartes de chiffres répétaient les
+              compteurs des onglets ; seul le montant reste, sur une ligne. */}
+          {myOrders.length > 0 && (
+            <p className={styles.montantLigne}>
+              <Wallet size={15} aria-hidden="true" /> {t("dash.spend")} : <strong>{totalSpent}</strong>
+            </p>
+          )}
           {/* Fidélité à paliers (Bronze/Argent/Or) — voir /loyalty pour le détail
               (historique, progression, avantages par palier). */}
           {user?.loyaltyPoints > 0 && (
@@ -1015,34 +1038,12 @@ const Dashboard = () => {
         </div>
       </header>
 
-      {/* ── Statistiques ── */}
-      <div className={styles.statsGrid}>
-        {/* Refonte 2026-12-01 : icônes vectorielles et cartes neutres (les
-            émojis et les quatre bordures de couleurs différentes faisaient
-            amateur). La couleur ne vit plus que dans la pastille de l'icône. */}
-        {[
-          { Icone: ClipboardList, valeur: myOrders.length, label: `${t("dash.total")} ${t("dash.myBookings")}`, teinte: "marine" },
-          { Icone: CarFront, valeur: activeBookings.length, label: t("dash.status.active"), teinte: "orange" },
-          { Icone: CircleCheck, valeur: doneBookings.length, label: t("dash.status.completed"), teinte: "vert" },
-          { Icone: Wallet, valeur: totalSpent, label: t("dash.spend"), teinte: "marine", petit: true },
-        ].map((c) => {
-          const { Icone } = c;
-          return (
-            <div key={c.label} className={styles.statCard}>
-              <span className={`${styles.statIcon} ${styles["teinte_" + c.teinte]}`}><Icone size={20} aria-hidden="true" /></span>
-              <span className={`${styles.statNumber} ${c.petit ? styles.statNumberSm : ""}`}>{c.valeur}</span>
-              <span className={styles.statLabel}>{c.label}</span>
-            </div>
-          );
-        })}
-      </div>
-
       {/* ── Onglets ── */}
       <div className={styles.tabs}>
         {[
-          { key: "all",    label: t("dash.myBookings"),                        count: myOrders.length     },
-          { key: "active", label: t("dash.status.active"),                     count: activeBookings.length },
-          { key: "done",   label: `${t("dash.status.completed")} / ${t("dash.status.cancelled")}`, count: doneBookings.length },
+          { key: "active",    label: t("dash.tab.active"),    count: activeBookings.length },
+          { key: "done",      label: t("dash.tab.done"),      count: doneBookings.length },
+          { key: "cancelled", label: t("dash.tab.cancelled"), count: cancelledBookings.length },
         ].map(({ key, label, count }) => (
           <button
             key={key}
@@ -1232,6 +1233,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   const { token } = useAuth();
   const [contacting, setContacting] = useState(false);
   const [payingNow, setPayingNow] = useState(false);
+  const [ouvert, setOuvert] = useState(false);
   // ── Outils de palier côté client (2026-09-27) ──────────────────────────
   // Le billet n'est PAS chargé d'office : le générer demande au serveur une
   // image PNG par réservation, et la plupart des cartes ne seront jamais
@@ -1380,6 +1382,18 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   const needsValidation = booking.status === "waiting_client_validation" || booking.status === "transaction_concluded";
   const isEnRoute      = booking.status === "in_progress";
 
+  // Refonte 17/12 : carte repliée par défaut — une seule action principale,
+  // le reste (détails, documents, actions secondaires) dans « Détails ».
+  const peutPayer = !booking.isPaid && booking.status !== "cancelled" && ONLINE_PAY_METHODS.includes(booking.paidWith);
+  const peutRereserver = (isCompleted || booking.status === "cancelled") && booking.type === "location" && !!booking.vehicleId;
+  const actionPrincipale = peutPayer ? "payer"
+    : canMarkDriverArrived ? "arrivee"
+    : canCompleteMission ? "terminer"
+    : isCompleted && cibleAvis(booking) && !booking.hasReview ? "avis"
+    : canMessagePartner && !isCompleted ? "message"
+    : peutRereserver ? "rereserver"
+    : null;
+
   const startDate = booking.startDate ? new Date(booking.startDate).toLocaleDateString("fr-FR") : null;
   const endDate   = booking.endDate   ? new Date(booking.endDate).toLocaleDateString("fr-FR")   : null;
 
@@ -1415,6 +1429,11 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           </div>
           <h3 className={styles.vehicleName}>{booking.vehicleName || "Véhicule"}</h3>
           {booking.vehicleType && <p className={styles.vehicleMeta}>{booking.vehicleType}</p>}
+          {!ouvert && (startDate || booking.preferredDate) && (
+            <p className={styles.vehicleMeta}>
+              {isTrial ? `${booking.preferredDate}${booking.preferredTime ? ` à ${booking.preferredTime}` : ""}` : endDate && endDate !== startDate ? `${startDate} → ${endDate}` : startDate}
+            </p>
+          )}
         </div>
         <span className={styles.statusBadge} style={{ color: status.color, background: status.bg }}>
           {status.label}
@@ -1422,7 +1441,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       </div>
 
       {/* ── Pièce détachée : quantité, livraison, suivi d'expédition ── */}
-      {isPiece && booking.piece && (
+      {ouvert && isPiece && booking.piece && (
         <div className={styles.deliveryBlock}>
           <div className={styles.deliveryHeader}>
             <strong><Ico e="🚚" /> Livraison de la pièce</strong>
@@ -1515,7 +1534,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       )}
 
       {/* ── Détails ── */}
-      <div className={styles.cardBody}>
+      {ouvert && <div className={styles.cardBody}>
         {isTrial ? (
           <>
             <DetailRow icon="📅" label="Date du RDV" value={`${booking.preferredDate} à ${booking.preferredTime}`} />
@@ -1589,10 +1608,10 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             )}
           </>
         )}
-      </div>
+      </div>}
 
-      {/* ── Récapitulatif financier ── */}
-      <div className={styles.cardFinance}>
+      {/* ── Récapitulatif financier ── (replié : le total seul) */}
+      <div className={`${styles.cardFinance}${ouvert ? "" : ` ${styles.financeRepliee}`}`}>
         {booking.type === "location" && booking.baseTotal > 0 && (
           <div className={styles.finRow}>
             <span>Location ({booking.days}j × {booking.devise && booking.devise !== "USD" && booking.pricePerDayDevise === booking.devise ? fmtResa(booking, booking.pricePerDay) : fmt(montantEnUSD({ prixDevise: booking.pricePerDayDevise }, booking.pricePerDay, rateFromUSD))})</span>
@@ -1656,7 +1675,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
 
       {/* ── Actions ── */}
       <div className={styles.cardActions}>
-        {!booking.isPaid && booking.status !== "cancelled" && ONLINE_PAY_METHODS.includes(booking.paidWith) && (
+        {peutPayer && (
           <button className={styles.btnContract} onClick={handlePayNow} disabled={payingNow}>
             <Ico e="💳" /> {payingNow ? "Redirection…" : booking.acompteRegleLe ? "Régler le solde" : booking.modeReglement === "acompte" ? "Payer l'acompte" : "Payer maintenant"}
           </button>
@@ -1675,7 +1694,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
                 : "Remboursement en cours d'examen par l'équipe VIT AUTO, d'après les conditions d'annulation acceptées à la réservation."}
           </p>
         )}
-        {booking.vehicleId && (
+        {ouvert && booking.vehicleId && (
           <Link to={`/vehicle/${booking.vehicleId}`} className={styles.btnSecondary}>
             Voir le véhicule
           </Link>
@@ -1752,7 +1771,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
 
         {/* ── Échéancier d'une mise à disposition longue durée ───────────
             En lecture seule : c'est le partenaire qui encaisse et constate. */}
-        {booking.chauffeurContrat && (
+        {ouvert && booking.chauffeurContrat && (
           <div style={{ margin: "10px 0", padding: 12, borderRadius: 10, background: "#fafafa", border: "1.5px solid #e2e8f0" }}>
             <strong style={{ display: "block", fontSize: ".9rem", color: "#0f1b3f" }}>
               <Ico e="🧾" /> Contrat de {booking.chauffeurContrat.dureeMois} mois
@@ -1784,7 +1803,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
 
         {/* Pièce détachée : pas de contrat de location — seul le reçu (après
             réception) a un sens. */}
-        {!isPiece && ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "client_absent",
+        {ouvert && !isPiece && ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "client_absent",
           "transaction_concluded", "transaction_not_concluded", "waiting_client_validation",
           "driver_arrived", "disputed", "completed"].includes(booking.status) && booking.id && (
           <>
@@ -1804,7 +1823,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             </button>
           </>
         )}
-        {["client_arrived", "transaction_concluded", "waiting_client_validation", "completed"].includes(booking.status) && booking.id && (
+        {ouvert && ["client_arrived", "transaction_concluded", "waiting_client_validation", "completed"].includes(booking.status) && booking.id && (
           <button
             type="button"
             className={styles.btnContact}
@@ -1821,61 +1840,69 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             directement chez le partenaire — uniquement sur le service client
             VIT AUTO dédié au pays de l'annonce/du chauffeur, pour que l'admin
             puisse gérer la demande à la place du partenaire si besoin. */}
-        {isActive && booking.partnerPhone && (
+        {ouvert && isActive && booking.partnerPhone && (
           <a href={`tel:${booking.country === "CI" ? "+2250748124635" : "+212607742672"}`} className={styles.btnContact}>
             <Ico e="📞" /> Appeler le service client
           </a>
         )}
-        {canMessagePartner && (
+        {canMessagePartner && (ouvert || actionPrincipale === "message") && (
           <button className={styles.btnContact} onClick={handleContactPartner} disabled={contacting}>
             <Ico e="💬" /> {contacting ? "Ouverture…" : "Message au partenaire"}
           </button>
         )}
-        {canMarkDriverArrived && (
+        {canMarkDriverArrived && (ouvert || actionPrincipale === "arrivee") && (
           <button className={styles.btnContract} onClick={() => onMissionAction("arrived")} disabled={validating}>
             <Ico e="📍" /> {validating ? "…" : "Mon chauffeur est arrivé"}
           </button>
         )}
-        {canCompleteMission && (
+        {canCompleteMission && (ouvert || actionPrincipale === "terminer") && (
           <button className={styles.btnSubmitReview} onClick={() => onMissionAction("complete")} disabled={validating}>
             <Ico e="🏁" /> {validating ? "…" : "Terminer la mission"}
           </button>
         )}
-        {isCompleted && cibleAvis(booking) && !booking.hasReview && (
+        {isCompleted && cibleAvis(booking) && !booking.hasReview && (ouvert || actionPrincipale === "avis") && (
           <button className={styles.btnReview} onClick={() => onReview(booking)}>
             <Ico e="⭐" /> Laisser un avis
           </button>
         )}
-        {isCompleted && cibleAvis(booking) && booking.hasReview && (
+        {ouvert && isCompleted && cibleAvis(booking) && booking.hasReview && (
           <span className={styles.btnReview} style={{ opacity: 0.6, cursor: "default" }}>
             <Ico e="✅" /> Avis publié
           </span>
         )}
         {/* VIT AUTO Logistique : demande de transport rattachée à la commande,
             mise en relation gratuite (aucun paiement ni frais déclenché). */}
-        {booking.type === "piece" && !["cancelled", "rejected"].includes(booking.status) && (
+        {ouvert && booking.type === "piece" && !["cancelled", "rejected"].includes(booking.status) && (
           <Link to={`/logistique?commande=booking:${booking.id}`} className={styles.btnContract}><Ico e="📦" /> Organiser le transport</Link>
         )}
-        {(isCompleted || booking.status === "cancelled") && booking.type === "location" && booking.vehicleId && (
+        {peutRereserver && (ouvert || actionPrincipale === "rereserver") && (
           <Link to={`/booking/${booking.vehicleId}`} className={styles.btnContract}>
             <Ico e="🔁" /> Réserver à nouveau
           </Link>
         )}
-        {canCancel && booking.type === "location" && !showModify && (
+        {ouvert && canCancel && booking.type === "location" && !showModify && (
           <button className={styles.btnContract} onClick={() => { setShowModify(true); setModifyForm({ startDate: "", endDate: "" }); setModifyError(null); }}>
             <Ico e="📅" /> Modifier les dates
           </button>
         )}
-        {canExtend && !showExtend && (
+        {ouvert && canExtend && !showExtend && (
           <button className={styles.btnContract} onClick={() => { setShowExtend(true); setExtendDate(""); setExtendError(null); }}>
             <Ico e="➕" /> Prolonger
           </button>
         )}
-        {canCancel && !confirmCancel && (
+        {ouvert && canCancel && !confirmCancel && (
           <button className={styles.btnDanger} onClick={() => { setConfirmCancel(true); setCancelReasonCode(""); setCancelReasonText(""); }}>
             Annuler
           </button>
         )}
+        <button
+          type="button"
+          className={styles.btnDetails}
+          aria-expanded={ouvert}
+          onClick={() => setOuvert((v) => !v)}
+        >
+          {ouvert ? "Masquer les détails ▴" : "Détails ▾"}
+        </button>
         {showModify && (
           <div className={styles.confirmBar} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
             <div style={{ display: "flex", gap: 8 }}>
