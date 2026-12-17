@@ -241,11 +241,11 @@ export default {
   },
   "faq.security.3.q": { fr: "Les véhicules sont-ils vérifiés ?", en: "Are the vehicles checked?", ar: "هل يتم التحقق من المركبات؟", es: "¿Se verifican los vehículos?", zh: "车辆经过核验吗？" },
   "faq.security.3.a": {
-    fr: "Chaque annonce est modérée par notre équipe avant publication. Les partenaires doivent fournir des documents d'identité et de propriété vérifiés.",
-    en: "Every listing is reviewed by our team before publication. Partners must provide verified identity and ownership documents.",
-    ar: "تخضع كل إعلان لمراجعة فريقنا قبل النشر. وعلى الشركاء تقديم وثائق هوية وملكية موثّقة.",
-    es: "Cada anuncio es moderado por nuestro equipo antes de publicarse. Los socios deben aportar documentos de identidad y propiedad verificados.",
-    zh: "每条车源在发布前均由我们的团队审核。商家须提供经核验的身份与所有权证件。",
+    fr: "Seuls les partenaires vérifiés publient : identité contrôlée et documents exigés pour leur entité (registre de commerce, permis pour les chauffeurs). Une annonce complète est publiée tout de suite ; un contrôle automatique signale les annonces à revoir, et notre équipe suspend celles qui ne respectent pas les règles.",
+    en: "Only verified partners can publish: their identity is checked along with the documents required for their type of business (trade register, driving licence for chauffeurs). A complete listing goes live right away; an automatic check flags listings to review, and our team suspends any that break the rules.",
+    ar: "لا ينشر إلا الشركاء الموثَّقون: يتم التحقق من الهوية ومن الوثائق المطلوبة لكيانهم (السجل التجاري، رخصة السياقة للسائقين). يُنشر الإعلان المكتمل فوراً؛ ويرصد فحص تلقائي الإعلانات التي تحتاج إلى مراجعة، ويعلّق فريقنا ما يخالف القواعد.",
+    es: "Solo publican los socios verificados: se comprueba su identidad y los documentos exigidos para su entidad (registro mercantil, permiso de conducir para los chóferes). Un anuncio completo se publica de inmediato; un control automático señala los anuncios que revisar y nuestro equipo suspende los que incumplen las reglas.",
+    zh: "只有经过认证的合作伙伴才能发布：须核验身份及其主体所需文件（工商注册、司机须驾照）。资料完整的车源立即上线；自动检查会标记需复核的内容，我们的团队会暂停违规发布。",
   },
   "faq.security.4.q": { fr: "Ma position GPS est-elle stockée ?", en: "Is my GPS position stored?", ar: "هل يُخزَّن موقعي عبر GPS؟", es: "¿Se almacena mi posición GPS?", zh: "我的 GPS 位置会被保存吗？" },
   "faq.security.4.a": {

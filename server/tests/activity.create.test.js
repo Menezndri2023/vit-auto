@@ -30,7 +30,9 @@ describe("activityController.createActivity — contrôle d'accès à la publica
     await createActivity(req, res);
 
     expect(res.status).not.toHaveBeenCalledWith(403);
-    expect(res.body.activity.status).toBe("pending");
+    // Publication directe (exploitant, 2026-12-16) : partenaire vérifié → en ligne.
+    expect(res.body.activity.status).toBe("approved");
+    expect(res.body.activity.publieAutoLe).toBeTruthy();
     const saved = await Activity.findById(res.body.activity._id);
     expect(saved.owner.toString()).toBe(founder._id.toString());
   });
@@ -77,7 +79,8 @@ describe("activityController.createActivity — contrôle d'accès à la publica
     await createActivity(req, res);
 
     expect(res.body.activity.owner.toString()).toBe(founder._id.toString());
-    expect(res.body.activity.status).toBe("pending");
+    // Le statut vient du serveur (publication directe), jamais du corps.
+    expect(res.body.activity.status).toBe("approved");
     expect(res.body.activity.country).toBe("CI");
   });
 

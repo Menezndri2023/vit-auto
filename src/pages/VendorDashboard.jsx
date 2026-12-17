@@ -3434,7 +3434,7 @@ export default function VendorDashboard() {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.message || "Import impossible.");
       setPartImportResult(d);
-      if (d.crees > 0) { toastSuccess(`${d.crees} pièce(s) importée(s), en attente de validation.`); loadMyParts(); }
+      if (d.crees > 0) { toastSuccess(`${d.crees} pièce(s) importée(s) et publiée(s).`); loadMyParts(); }
       else toastError("Aucune ligne valide dans le fichier.");
     } catch (e) {
       toastError(e.message || "Import impossible.");

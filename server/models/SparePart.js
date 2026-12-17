@@ -148,6 +148,9 @@ const sparePartSchema = new mongoose.Schema({
 
   status: { type: String, enum: ["pending", "approved", "rejected", "archived"], default: "pending" },
   rejectionReason: { type: String, default: null },
+  // Publication directe (exploitant, 2026-12-16) : date de mise en ligne
+  // automatique — les nouvelles publications viennent en tête chez l'admin.
+  publieAutoLe:    { type: Date, default: null },
 
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

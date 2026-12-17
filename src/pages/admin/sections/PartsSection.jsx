@@ -20,7 +20,9 @@ export function PartsSection({ headers, bookings = [], onToast }) {
   const [parts, setParts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [filter, setFilter] = useState("pending");
+  // Publication directe (2026-12-16) : on ouvre sur les pièces publiées,
+  // les nouvelles en tête — l'admin contrôle après coup.
+  const [filter, setFilter] = useState("approved");
   const [busy, setBusy] = useState(null);
   const [rejectModal, setRejectModal] = useState(null); // { id, title }
   const [rejectReason, setRejectReason] = useState("");
@@ -55,7 +57,12 @@ export function PartsSection({ headers, bookings = [], onToast }) {
   };
 
   const counts = Object.fromEntries(Object.keys(STATUS_CFG).map((k) => [k, parts.filter((p) => p.status === k).length]));
-  const visible = parts.filter((p) => filter === "all" || p.status === filter);
+  const SEPT_JOURS = 7 * 86400000;
+  const estNouvelle = (p) => !!p.publieAutoLe && Date.now() - new Date(p.publieAutoLe).getTime() < SEPT_JOURS;
+  const nouvelles = parts.filter((p) => p.status === "approved" && estNouvelle(p)).length;
+  const visible = parts.filter((p) => filter === "all" || p.status === filter)
+    .sort((a, b) => Number(estNouvelle(b)) - Number(estNouvelle(a))
+      || (estNouvelle(a) && estNouvelle(b) ? new Date(b.publieAutoLe) - new Date(a.publieAutoLe) : 0));
   const commandes = bookings.filter((b) => b.type === "piece");
   const ca = commandes.filter((b) => b.status === "completed").reduce((s, b) => s + (b.montantTotal || 0), 0);
   const commission = commandes.filter((b) => b.status === "completed").reduce((s, b) => s + (b.commissionAmount || 0), 0);
@@ -65,12 +72,13 @@ export function PartsSection({ headers, bookings = [], onToast }) {
       <div className={styles.sectionHeaderRow} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: "1rem" }}>
         <div>
           <h2 className={styles.uiTitreSection}><Wrench size={17} aria-hidden="true" /> Pièces détachées</h2>
-          <p className={styles.uiSousTitre}>Validez les annonces (vente directe ou importation, toujours livrées) ; les commandes sont transmises directement au vendeur et suivies dans Réservations.</p>
+          <p className={styles.uiSousTitre}>Une pièce d'un partenaire vérifié est publiée dès l'envoi (vente directe ou importation, toujours livrée) ; vous retirez après coup celles qui ne respectent pas les règles. Les commandes sont transmises directement au vendeur et suivies dans Réservations.</p>
         </div>
         <BoutonActualiser onClick={load} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
+        <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Nouvelles publications (7 j)" value={nouvelles} color="#ff4d2d" />
         <StatCard icon={<Hourglass size={20} aria-hidden="true" />} label="En attente"          value={counts.pending}  color="#f59e0b" />
         <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Publiées"            value={counts.approved} color="#10b981" />
         <StatCard icon={<Package size={20} aria-hidden="true" />} label="Commandes"           value={commandes.length} color="#3b82f6" />
@@ -105,7 +113,7 @@ export function PartsSection({ headers, bookings = [], onToast }) {
                       <div className={styles.vehicleCell}>
                         {p.thumbnail || p.images?.[0] ? <img src={p.thumbnail || p.images[0]} alt="" className={styles.vehThumb} loading="lazy" decoding="async" /> : <div className={styles.vehThumbPlaceholder}><Wrench size={16} aria-hidden="true" /></div>}
                         <div>
-                          <strong>{p.title}</strong>
+                          <strong>{p.title}</strong>{estNouvelle(p) && <> <Badge label="Nouveau" color="#c2410c" bg="#ffedd5" /></>}
                           <span className={styles.vehMeta}>{[p.brand, p.reference && `réf. ${p.reference}`, PART_CONDITION_LABELS[p.condition]].filter(Boolean).join(" · ")}</span>
                           <span className={styles.vehMeta}>{p.owner?.firstName || ""} {p.owner?.lastName || ""} {p.owner?.email ? `· ${p.owner.email}` : ""}</span>
                         </div>

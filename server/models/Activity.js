@@ -181,14 +181,18 @@ const activitySchema = new mongoose.Schema({
     default: [],
   },
 
-  // ── Modération (même cycle que Driver — pas de score d'auto-validation
-  // pour une première version, toujours revue manuelle admin) ──────────────
+  // ── Modération — publication directe (exploitant, 2026-12-16) : une
+  // activité d'un partenaire vérifié (refusDePublication) paraît dès l'envoi ;
+  // l'administrateur est prévenu et la retire après coup si besoin. ─────────
   status: {
     type: String,
     enum: ["pending", "approved", "rejected", "archived"],
     default: "pending",
   },
   rejectionReason: { type: String, default: null },
+  // Date de la publication directe : les nouvelles publications sont montrées
+  // en tête de l'onglet Activités de l'admin.
+  publieAutoLe:    { type: Date, default: null },
 
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

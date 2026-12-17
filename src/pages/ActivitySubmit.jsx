@@ -202,7 +202,7 @@ const ActivitySubmit = () => {
         businessId: businessId || undefined,
       });
       setResult(saved);
-      success("Annonce activité soumise !");
+      success(saved?.status === "approved" ? "Activité publiée !" : "Annonce activité enregistrée");
     } catch (err) {
       const r = refusPublication(err, user);
       if (r) { setRefus(r); error(r.message); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -223,7 +223,7 @@ const ActivitySubmit = () => {
           <p className={styles.resultDesc}>
             {result.status === "approved"
               ? "Votre activité est maintenant visible dans la section Activités et Loisirs du catalogue."
-              : "Un admin va valider votre annonce avant publication — vous serez notifié(e)."}
+              : "Votre annonce est enregistrée ; vous serez notifié(e) dès sa mise en ligne."}
           </p>
           <div className={styles.resultActions}>
             <button type="button" className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>

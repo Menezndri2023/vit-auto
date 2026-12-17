@@ -16,19 +16,28 @@ export default function ActivitesSection({
   // Tarifs dans la devise du pays de la fiche (prixDevise, 2026-12-03) : affichés tels quels.
   const { formatLiteral } = useCurrency();
   const prixFiche = (fiche, montant) => (fiche?.prixDevise ? formatLiteral(montant, fiche.prixDevise) : fmtUSD(montant));
+  // Publication directe (2026-12-16) : les activités publiées depuis moins de
+  // 7 jours viennent en tête, marquées « Nouveau » — l'admin contrôle après coup.
+  const SEPT_JOURS = 7 * 86400000;
+  const estNouvelle = (a) => !!a.publieAutoLe && Date.now() - new Date(a.publieAutoLe).getTime() < SEPT_JOURS;
+  const actives = [...activeActivities].sort((a, b) =>
+    Number(estNouvelle(b)) - Number(estNouvelle(a))
+    || (estNouvelle(a) && estNouvelle(b) ? new Date(b.publieAutoLe) - new Date(a.publieAutoLe) : 0));
+  const nouvelles = actives.filter(estNouvelle).length;
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
         <div>
           <h2 className={styles.uiTitreSection}><Sailboat size={16} aria-hidden="true" /> Activités et Loisirs</h2>
-          <p className={styles.uiSousTitre}>Validez les annonces (Quad, Surf, Montgolfière, Jetski, Jet privé, Bateau...) et gérez les activités actives.</p>
+          <p className={styles.uiSousTitre}>Une activité d'un partenaire vérifié est publiée dès l'envoi (Quad, Surf, Montgolfière, Jetski, Jet privé, Bateau…). Vous contrôlez après coup et retirez celles qui ne respectent pas les règles.</p>
         </div>
         <BoutonActualiser onClick={loadAll} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
         {[
-          { icon:<Sailboat size={16} aria-hidden="true" />, label:"En attente validation", value: pendingActivities,                                                        color:"#f59e0b" },
+          { icon:<CheckCircle2 size={16} aria-hidden="true" />, label:"Nouvelles publications (7 j)", value: nouvelles, color:"#ff4d2d" },
+          { icon:<Sailboat size={16} aria-hidden="true" />, label:"En attente", value: pendingActivities, color:"#f59e0b" },
           { icon:<CheckCircle2 size={16} aria-hidden="true" />, label:"Activités actives",      value: activeActivities.length,     color:"#10b981" },
           { icon:<CalendarDays size={16} aria-hidden="true" />, label:"Réservations terminées", value: bookings.filter(b=>b.type==="activite"&&b.status==="completed").length, color:"#3b82f6" },
           { icon:<Banknote size={16} aria-hidden="true" />, label:"Revenue activités",      value: fmtUSD(bookings.filter(b=>b.type==="activite"&&b.status==="completed").reduce((s,b)=>s+(b.montantTotal||0),0)), color:"#1e3a6e" },
@@ -36,7 +45,7 @@ export default function ActivitesSection({
       </div>
 
       <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
-        <h3 className={styles.chartTitle}><Hourglass size={16} aria-hidden="true" /> Annonces en attente de validation ({pendingActivities})</h3>
+        <h3 className={styles.chartTitle}><Hourglass size={16} aria-hidden="true" /> En attente ({pendingActivities})</h3>
         {pendingActivities === 0 ? (
           <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucune activité en attente.</p>
         ) : (
@@ -76,20 +85,21 @@ export default function ActivitesSection({
       </div>
 
       <div className={styles.chartCard}>
-        <h3 className={styles.chartTitle}><CheckCircle2 size={16} aria-hidden="true" /> Activités actives ({activeActivities.length})</h3>
-        {activeActivities.length === 0 ? (
+        <h3 className={styles.chartTitle}><CheckCircle2 size={16} aria-hidden="true" /> Activités actives ({actives.length}{nouvelles ? ` dont ${nouvelles} nouvelle${nouvelles > 1 ? "s" : ""}` : ""})</h3>
+        {actives.length === 0 ? (
           <p style={{ color:"#64748b", fontSize:"0.9rem" }}>Aucune activité active dans le catalogue.</p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead><tr><th>Activité</th><th>Partenaire</th><th>Type</th><th>Prix</th><th>Note</th><th>Actions</th></tr></thead>
               <tbody>
-                {activeActivities.map(a => (
+                {actives.map(a => (
                   <tr key={a._id} className={styles.tr}>
                     <td>
                       <div className={styles.userCell}>
                         <div className={styles.avatar}>{a.title?.[0]?.toUpperCase()||"?"}</div>
                         <strong>{a.title}</strong>
+                        {estNouvelle(a) && <Badge label="Nouveau" color="#c2410c" bg="#ffedd5" />}
                       </div>
                     </td>
                     <td style={{ fontSize:"0.85rem", color:"#64748b" }}>{a.owner?.firstName||"—"} {a.owner?.phone ? `· ${a.owner.phone}` : ""}</td>

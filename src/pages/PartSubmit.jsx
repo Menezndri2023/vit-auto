@@ -245,7 +245,7 @@ const PartSubmit = () => {
           <p className={styles.resultDesc}>
             {result.status === "approved"
               ? "Votre pièce est visible dans la rubrique Pièces détachées du catalogue."
-              : "Un admin va valider votre annonce avant publication — vous serez notifié(e)."}
+              : "Votre annonce est enregistrée ; vous serez notifié(e) dès sa mise en ligne."}
           </p>
           <div className={styles.resultActions}>
             <button type="button" className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>Aller à mon tableau de bord</button>

@@ -36,14 +36,16 @@ async function publier(owner, extra = {}) {
 }
 
 describe("Pièces détachées — publication", () => {
-  it("un partenaire du secteur publie une pièce en attente de modération, champs serveur imposés", async () => {
+  it("un partenaire vérifié du secteur publie une pièce directement (16/12), champs serveur imposés", async () => {
     const owner = await partenaire();
     const { req, res } = mockReqRes({ user: owner, body: minimalPart({ owner: "000000000000000000000000", status: "approved" }) });
     await createPart(req, res);
     expect(res.statusCode).toBe(201);
     const saved = await SparePart.findById(res.body.part._id);
     expect(saved.owner.toString()).toBe(owner._id.toString());
-    expect(saved.status).toBe("pending");
+    // Publication directe : statut et date fixés par le serveur.
+    expect(saved.status).toBe("approved");
+    expect(saved.publieAutoLe).toBeInstanceOf(Date);
     expect(saved.country).toBe("MA");
     expect(saved.compatibility[0].marque).toBe("Volkswagen");
     expect(saved.thumbnail).toBeTruthy();
@@ -70,7 +72,9 @@ describe("Pièces détachées — publication", () => {
     const owner = await partenaire();
     await publier(owner);
     await publier(owner, { title: "Filtre à huile Mann", category: "FILTRES_ENTRETIEN", reference: "W712", compatibility: [{ marque: "Peugeot", modele: "208" }] });
-    const m0 = mockReqRes({ user: owner, body: minimalPart({ title: "Pas encore modérée" }) }); await createPart(m0.req, m0.res);
+    // Publication directe (16/12) : une pièce retirée par l'admin n'est plus listée.
+    const m0 = mockReqRes({ user: owner, body: minimalPart({ title: "Retirée par l'admin" }) }); await createPart(m0.req, m0.res);
+    await SparePart.updateOne({ _id: m0.res.body.part._id }, { $set: { status: "rejected" } });
 
     let m = mockReqRes({ query: {} }); await getParts(m.req, m.res);
     expect(m.res.body).toHaveLength(2);
@@ -320,7 +324,7 @@ describe("Pièces détachées — import CSV en masse", () => {
   ].join("\n");
   const b64 = "data:text/csv;base64," + Buffer.from(csv, "utf8").toString("base64");
 
-  it("crée les lignes valides en attente de validation, rapporte les autres ligne par ligne", async () => {
+  it("crée et publie directement les lignes valides (16/12), rapporte les autres ligne par ligne", async () => {
     const { importParts } = await import("../controllers/partController.js");
     const ExchangeRate = (await import("../models/ExchangeRate.js")).default;
     await ExchangeRate.create({ code: "MAD", symbol: "DH", name: "Dirham", rateFromUSD: 10 });
@@ -338,7 +342,8 @@ describe("Pièces détachées — import CSV en masse", () => {
     expect(res.body.crees).toBe(2);
     const parts = await SparePart.find({ owner: owner._id }).sort({ title: 1 }).lean();
     const alt = parts.find((p) => p.title === "Alternateur");
-    expect(alt.status).toBe("pending");
+    expect(alt.status).toBe("approved");
+    expect(alt.publieAutoLe).toBeInstanceOf(Date);
     expect(alt.saleMode).toBe("import");
     expect(alt.importInfo.originCountry).toBe("FR");
     // Lot 4a : enregistré en DH, tel que saisi (plus de conversion en USD).

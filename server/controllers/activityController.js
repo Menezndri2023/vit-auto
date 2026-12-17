@@ -8,7 +8,7 @@ import PartnerBusiness from "../models/PartnerBusiness.js";
 import Notification from "../models/Notification.js";
 import PartnerVerification from "../models/PartnerVerification.js";
 import { outilOuvert, messageRefus } from "../services/planAccess.js";
-import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
+import { cacheGet, cacheSet, cacheClear, buildCacheKey } from "../utils/catalogCache.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
 import { logAction } from "../middleware/auditLog.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
@@ -220,12 +220,17 @@ export const createActivity = async (req, res) => {
       owner:    req.user._id,
       business: business?._id || null,
       country:  business?.country || req.user.country || null,
-      status:   "pending",
+      // Publication directe (exploitant, 2026-12-16) : le partenaire a passé
+      // refusDePublication (dossier vérifié selon son entité) — plus de
+      // validation admin avant la mise en ligne.
+      status:       "approved",
+      publieAutoLe: new Date(),
     });
+    cacheClear();
 
     try {
-      const titre   = "Annonce activité soumise";
-      const message = `Votre annonce "${activity.title}" est en cours de vérification.`;
+      const titre   = "Annonce activité en ligne";
+      const message = `Votre annonce "${activity.title}" est publiée : les clients peuvent la réserver dès maintenant.`;
       const notifDoc = await Notification.create({ user: req.user._id, type: "system", titre, message, lien: "/vendor/dashboard" });
       if (global._io) {
         global._io.to(`user_${req.user._id}`).emit("notification_new", {
@@ -238,8 +243,8 @@ export const createActivity = async (req, res) => {
 
     notifyAdmins(
       "new_activity",
-      "🎈 Nouvelle annonce activité à valider",
-      `"${activity.title}" publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} attend une validation manuelle.`,
+      "🎈 Nouvelle activité publiée",
+      `"${activity.title}" publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} est en ligne. Vous pouvez la retirer si elle ne respecte pas les règles.`,
       "/admin?tab=activites",
     ).catch((err) => logger.error("notifyAdmins createActivity (non bloquant) :", err.message));
 
@@ -362,6 +367,8 @@ export const updateActivityStatus = async (req, res) => {
     ).populate("owner", "_id firstName");
 
     if (!activity) return res.status(404).json({ message: "Activité introuvable." });
+    // Le catalogue public est mis en cache : publication ou retrait immédiats.
+    cacheClear();
 
     const notifData = {
       type: status === "approved" ? "listing_approved" : "listing_rejected",

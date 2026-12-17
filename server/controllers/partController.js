@@ -8,7 +8,7 @@ import { appliquerRegleDemo } from "../services/demo/regleDemo.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import Notification from "../models/Notification.js";
 import PartnerVerification from "../models/PartnerVerification.js";
-import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
+import { cacheGet, cacheSet, cacheClear, buildCacheKey } from "../utils/catalogCache.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
 import { logAction } from "../middleware/auditLog.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
@@ -314,12 +314,16 @@ export const createPart = async (req, res) => {
       // Localisation héritée de l'entité si l'annonce n'en donne pas.
       ville:    data.ville || business?.ville || null,
       coordonnees: data.coordonnees?.lat != null ? data.coordonnees : (business?.coordonnees?.lat != null ? business.coordonnees : undefined),
-      status:   "pending",
+      // Publication directe (exploitant, 2026-12-16) : le partenaire a passé
+      // refusDePublication — plus de validation admin avant la mise en ligne.
+      status:       "approved",
+      publieAutoLe: new Date(),
     });
+    cacheClear();
 
     try {
-      const titre = "Annonce pièce soumise";
-      const message = `Votre pièce « ${part.title} » est en cours de vérification.`;
+      const titre = "Annonce pièce en ligne";
+      const message = `Votre pièce « ${part.title} » est publiée : les clients peuvent la commander dès maintenant.`;
       const notifDoc = await Notification.create({ user: req.user._id, type: "system", titre, message, lien: "/vendor/dashboard" });
       if (global._io) {
         global._io.to(`user_${req.user._id}`).emit("notification_new", {
@@ -331,8 +335,8 @@ export const createPart = async (req, res) => {
     }
     notifyAdmins(
       "system",
-      "🔩 Nouvelle annonce pièce détachée à valider",
-      `« ${part.title} » publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} attend une validation.`,
+      "🔩 Nouvelle pièce détachée publiée",
+      `« ${part.title} » publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} est en ligne. Vous pouvez la retirer si elle ne respecte pas les règles.`,
       "/admin?tab=pieces"
     ).catch((e) => logger.error("notifyAdmins (non bloquant) :", e.message));
 
@@ -588,6 +592,8 @@ export const updatePartStatus = async (req, res) => {
       req.params.id, { status, rejectionReason: rejectionReason || null, updatedAt: new Date() }, { returnDocument: "after" }
     ).populate("owner", "_id firstName");
     if (!part) return res.status(404).json({ message: "Pièce introuvable." });
+    // Le catalogue public est mis en cache : publication ou retrait immédiats.
+    cacheClear();
 
     const notifData = status === "approved"
       ? { type: "listing_approved", titre: "✅ Pièce approuvée", message: `Votre annonce « ${part.title} » est en ligne dans la rubrique Pièces détachées.`, lien: "/vendor/dashboard" }
@@ -763,7 +769,7 @@ export const importParts = async (req, res) => {
         data = champs;
       }
       if (data.saleMode === "import" && !data.importInfo?.originCountry) { erreurs.push({ ligne, message: "Pays d'origine requis pour une importation" }); continue; }
-      prets.push({ ...data, images, thumbnail: images[0], owner: req.user._id, business: business?._id || null, country: paysImport, status: "pending" });
+      prets.push({ ...data, images, thumbnail: images[0], owner: req.user._id, business: business?._id || null, country: paysImport, status: "approved", publieAutoLe: new Date() });
     }
 
     // Quota du plan : le lot entier doit tenir (voir services/quotaAnnonces.js).
@@ -775,8 +781,9 @@ export const importParts = async (req, res) => {
 
     const created = prets.length ? await SparePart.insertMany(prets, { ordered: false }) : [];
     if (created.length) {
-      notifyAdmins("system", "🔩 Import de pièces détachées à valider",
-        `${req.user.firstName || ""} ${req.user.lastName || ""} a importé ${created.length} pièce(s) — en attente de validation.`,
+      cacheClear();
+      notifyAdmins("system", "🔩 Import de pièces détachées publié",
+        `${req.user.firstName || ""} ${req.user.lastName || ""} a importé ${created.length} pièce(s), publiées directement. Vous pouvez retirer celles qui ne respectent pas les règles.`,
         "/admin?tab=pieces").catch((e) => logger.error("notifyAdmins (non bloquant) :", e.message));
     }
     res.status(201).json({ lignes: rows.length, crees: created.length, erreurs });

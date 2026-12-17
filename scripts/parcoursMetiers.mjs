@@ -235,13 +235,13 @@ async function publicationActivite() {
   const creee = attendu(await partner("/api/activities", { method: "POST", body: { activityType: modele.activityType, title: titre, description: "Sortie encadrée d'une heure.",
     price: 600, priceUnit: "per_person", images: modele.images, thumbnail: modele.images?.[0], ville: "Agadir", durationMinutes: 60, capacity: 4 } }), 201, "publication activité");
   const act = creee.activity || creee;
-  if (act.status !== "pending") throw new Error(`activité publiée au statut ${act.status} (attendu : en attente de validation)`);
-  const avant = await liste();
-  if (avant.some((a) => String(a._id) === String(act._id))) throw new Error("activité visible au catalogue AVANT validation");
-  attendu(await admin(`/api/activities/${act._id}/status`, { method: "PATCH", body: { status: "approved" } }), 200, "validation admin");
-  const apres = await liste();
-  if (!apres.some((a) => String(a._id) === String(act._id))) throw new Error("activité validée absente du catalogue");
-  ok("loisirs : activité publiée → en attente → validée par l'admin → visible au catalogue");
+  // Publication directe (exploitant, 2026-12-16) : partenaire vérifié → en ligne
+  // dès l'envoi ; l'admin peut la retirer après coup.
+  if (act.status !== "approved") throw new Error(`activité publiée au statut ${act.status} (attendu : publiée directement)`);
+  if (!(await liste()).some((a) => String(a._id) === String(act._id))) throw new Error("activité publiée absente du catalogue");
+  attendu(await admin(`/api/activities/${act._id}/status`, { method: "PATCH", body: { status: "rejected", rejectionReason: "Contrôle" } }), 200, "retrait admin");
+  if ((await liste()).some((a) => String(a._id) === String(act._id))) throw new Error("activité retirée encore visible au catalogue");
+  ok("loisirs : activité publiée directement → visible au catalogue → retirée par l'admin → disparue");
 }
 
 // ── 5. Offre Partenaire fermée (interrupteur de l'admin général) ───────────
@@ -317,7 +317,7 @@ const PARCOURS = [
   ["Inscription des six métiers — arrivée, espace, publier, Founding Partner", "inscriptions", inscriptions],
   ["Financement — crédit et leasing, décision admin", "financement", financement],
   ["Assurance — demande, prime, lecture client", "assurance", assurance],
-  ["Publication d'une activité — validation admin, catalogue", "activite", publicationActivite],
+  ["Publication d'une activité — directe, retrait admin", "activite", publicationActivite],
   ["Offre Partenaire fermée — interrupteur, plus de candidature, aucune impasse", "offre", offreFermee],
   ["Ma formule — formule, inclus, taux du partenaire et grille gratuit future", "formule", maFormule],
 ];
