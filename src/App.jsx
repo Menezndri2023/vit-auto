@@ -59,6 +59,8 @@ const Services              = lazy(() => import("./pages/Services"));
 const InsuranceRequest      = lazy(() => import("./pages/InsuranceRequest"));
 const ServiceRequest        = lazy(() => import("./pages/ServiceRequest"));
 const Favorites             = lazy(() => import("./pages/Favorites"));
+const MesAlertes            = lazy(() => import("./pages/MesAlertes"));
+const DesabonnementAlerte   = lazy(() => import("./pages/DesabonnementAlerte"));
 const Help                  = lazy(() => import("./pages/Help"));
 const ContractPage          = lazy(() => import("./pages/ContractPage"));
 const BilletScan   = lazy(() => import("./pages/BilletScan"));
@@ -239,6 +241,8 @@ function AppRoutes({ splashDone, onSplashDone }) {
           {/* ── Espace client connecté ─────────────────────── */}
           <Route path="/dashboard"              element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
           <Route path="/favorites"              element={<ErrorBoundary><Favorites /></ErrorBoundary>} />
+          <Route path="/alertes"                element={<ErrorBoundary><MesAlertes /></ErrorBoundary>} />
+          <Route path="/alertes/desabonner/:jeton" element={<ErrorBoundary><DesabonnementAlerte /></ErrorBoundary>} />
           <Route path="/profile"                element={<ErrorBoundary><Profile /></ErrorBoundary>} />
           <Route path="/loyalty"                element={<ErrorBoundary><Loyalty /></ErrorBoundary>} />
           <Route path="/kyc"                    element={<ErrorBoundary><KYC /></ErrorBoundary>} />

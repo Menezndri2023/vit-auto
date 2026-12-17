@@ -25,6 +25,7 @@ import { startSalesLeadScheduler } from "./utils/salesLeadScheduler.js";
 import { startWeeklyFunnelReportScheduler } from "./utils/weeklyFunnelReport.js";
 import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
 import { startRecapHebdoScheduler } from "./utils/recapHebdoPartenaire.js";
+import { startAlertesRechercheScheduler } from "./services/alertesRecherche.js";
 import { startTauxDeChangeAuto } from "./services/tauxDeChangeAuto.js";
 import { startGouvernanceAdmin } from "./services/gouvernanceAdmin.js";
 import { startCommunicationHealthScheduler } from "./utils/communicationHealthCheck.js";
@@ -79,6 +80,7 @@ import analyticsRoutes        from "./routes/analytics.js";
 import insuranceRoutes        from "./routes/insurance.js";
 import serviceRequestRoutes   from "./routes/serviceRequests.js";
 import favoritesRoutes        from "./routes/favorites.js";
+import alertesRoutes          from "./routes/alertes.js";
 import whatsappRoutes         from "./routes/whatsapp.js";
 import * as whatsappController from "./controllers/whatsappController.js";
 import * as commWebhookController from "./controllers/commWebhookController.js";
@@ -544,6 +546,7 @@ app.use("/api/analytics",          apiLimiter, analyticsRoutes);         // Anal
 app.use("/api/insurance",          apiLimiter, insuranceRoutes);         // Demandes d'assurance
 app.use("/api/service-requests",   apiLimiter, serviceRequestRoutes);    // Transport/Transit/Douanes/Immatriculation/Garantie/Financement/Change
 app.use("/api/favorites",          apiLimiter, favoritesRoutes);         // Favoris véhicules / annonces IE
+app.use("/api/alertes",            apiLimiter, alertesRoutes);           // Alertes de recherche des acheteurs (2026-12-17)
 app.use("/api/import-cost",        apiLimiter, importCostRoutes);        // Moteur de calcul coût d'importation
 app.use("/api/reports",            apiLimiter, reportRoutes);            // Signalement de contenu
 app.use("/api/whatsapp",           apiLimiter, whatsappRoutes);           // Bot WhatsApp partenaires (admin)
@@ -1777,6 +1780,8 @@ const startServer = async () => {
     startDailyOpsDigestScheduler();
     // Récapitulatif hebdomadaire des loueurs, le lundi (audit commercial 06/12).
     startRecapHebdoScheduler();
+    // Alertes de recherche des acheteurs, au plus une fois par jour (2026-12-17).
+    startAlertesRechercheScheduler();
     // Taux de change de marché, une fois par jour (services/tauxDeChangeAuto.js).
     startTauxDeChangeAuto();
     startGouvernanceAdmin();

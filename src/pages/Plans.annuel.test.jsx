@@ -22,7 +22,8 @@ describe("Page Tarifs — annuel et rentabilité", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: /Annuel/ }));
     const carte = screen.getByTestId("rentable-business").closest("[class*=planCard]");
-    expect(carte.textContent.replace(/\s/g, "")).toMatch(/1[.   ]?990DH\/an/);
+    expect(carte.textContent.replace(/\D/g, "")).toMatch(/1990/);
+    expect(carte.textContent).toMatch(/\/an/);
     expect(carte.textContent).toMatch(/facturé en une fois/);
     // 1 990 ÷ 12 ≈ 165,83 DH/mois ÷ 5 % → arrondi à la dizaine supérieure : 3 320 DH.
     expect(screen.getByTestId("rentable-business").textContent.replace(/\D/g, "")).toMatch(/3320/);

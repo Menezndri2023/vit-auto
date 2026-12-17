@@ -98,6 +98,8 @@ const notificationSchema = new mongoose.Schema({
       "loyalty_tier_up",
       // Prospects vente (demande d'essai) — voir services/salesLeadService.js
       "sales_lead",
+      // Alerte de recherche d'un acheteur (2026-12-17) — services/alertesRecherche.js
+      "alerte_recherche",
       // Rapports périodiques destinés aux administrateurs — type PROPRE, pour
        // qu'ils puissent partir par e-mail sans rouvrir la porte aux
        // notifications individuelles qui partagaient leur ancien type

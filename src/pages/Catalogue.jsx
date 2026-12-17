@@ -22,6 +22,7 @@ import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { optimizedImageUrl } from "../utils/imageOptim";
 import { repliInternational, annonceVisible } from "../utils/repliInternational";
 import { montantEnUSD } from "../utils/prixAnnonce";
+import BoutonAlerte from "../components/BoutonAlerte/BoutonAlerte";
 
 // Icônes du jeu commun du site (lucide-react), plus d'émojis : leur rendu
 // changeait d'un téléphone à l'autre (revue des écrans, 2026-11-29).
@@ -945,6 +946,17 @@ const Catalogue = () => {
 
             {activeChips.length > 1 && (
               <button type="button" className={styles.clearAllBtn} onClick={resetFilters}>{t("catalogue.clearAll")}</button>
+            )}
+
+            {/* Alerte de recherche (lot 4, 2026-12-17) : véhicules à louer ou à acheter. */}
+            {(activeMode === "Louer" || activeMode === "Acheter") && (
+              <BoutonAlerte criteres={{
+                mode: activeMode,
+                country: catalogCountry && catalogCountry !== COUNTRY_INTERNATIONAL ? catalogCountry : undefined,
+                lieu: searchTerm.trim() || undefined,
+                vehicleType: activeType !== "Tous" ? activeType : undefined,
+                etat: activeMode === "Acheter" && activeEtat !== "Tous" ? activeEtat : undefined,
+              }} />
             )}
           </div>
 

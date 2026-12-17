@@ -26,6 +26,7 @@ import PartnerShowroom from "../models/PartnerShowroom.js";
 import Review from "../models/Review.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import AlerteRecherche from "../models/AlerteRecherche.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -1099,6 +1100,10 @@ export const deactivateMyAccount = async (req, res) => {
       SparePart.updateMany({ owner: user._id, status: { $ne: "archived" } }, { $set: { status: "archived" } }),
       ImportExportListing.updateMany({ partner: user._id, status: { $nin: ["archived", "sold"] } }, { $set: { status: "archived" } }),
     ]);
+
+    // Alertes de recherche : supprimées avec le compte (aucun e-mail ne doit
+    // plus partir vers une adresse effacée).
+    await AlerteRecherche.deleteMany({ user: user._id });
 
     const mode = aDesReservations || vReserves.length || dReserves.length ? "anonymise" : "supprime";
     if (mode === "supprime") {

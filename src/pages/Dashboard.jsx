@@ -998,6 +998,10 @@ const Dashboard = () => {
               <Wallet size={15} aria-hidden="true" /> {t("dash.spend")} : <strong>{totalSpent}</strong>
             </p>
           )}
+          {/* Alertes de recherche (lot 4, 2026-12-17). */}
+          <p className={styles.montantLigne}>
+            <Link to="/alertes" style={{ color: "#1d4ed8", fontWeight: 700 }}>Mes alertes de recherche →</Link>
+          </p>
           {/* Fidélité à paliers (Bronze/Argent/Or) — voir /loyalty pour le détail
               (historique, progression, avantages par palier). */}
           {user?.loyaltyPoints > 0 && (
