@@ -969,8 +969,22 @@
 
 @media (max-width: 480px) {
   .zonesGrid { grid-template-columns: 1fr; }
-  .stepsGrid { grid-template-columns: 1fr; }
+  .stepsGrid { grid-template-columns: 1fr; gap: 10px; }
   .heroGlobe { display: none; }
+  /* Refonte 17/12 : étapes en liste compacte (pastille à gauche, texte à
+     droite) — empilées et centrées, 7 étapes occupaient deux écrans. */
+  .stepCard {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: start;
+    text-align: left;
+    padding: 0;
+  }
+  .stepNumBadge { grid-row: span 2; }
+  .stepIcon { display: none; }
+  .stepArrow { display: none; }
 }
 
 /* ─── Modal de demande ──────────────────────────────────────────────────── */

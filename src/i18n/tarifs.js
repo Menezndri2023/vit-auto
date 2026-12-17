@@ -101,6 +101,8 @@ export default {
   "plans.f.viewsPerAd":   { fr: "Vues de chaque annonce", en: "Views on each listing", ar: "مشاهدات كل إعلان", es: "Vistas de cada anuncio", zh: "每条房源的浏览量" },
   "plans.freeReally":     { fr: "Ce que le palier gratuit donne déjà", en: "What the free tier already gives you", ar: "ما تمنحه الباقة المجانية أصلاً", es: "Lo que el plan gratuito ya te da", zh: "免费套餐已经提供的内容" },
   "plans.metaDesc":       { fr: "Commissions transparentes et abonnements partenaires VIT AUTO. Publier une annonce est gratuit ; vous ne payez qu'à la transaction.", en: "Transparent commissions and VIT AUTO partner subscriptions. Listing is free; you only pay on a transaction.", ar: "عمولات شفافة واشتراكات شركاء VIT AUTO. النشر مجاني؛ لا تدفع إلا عند إتمام معاملة.", es: "Comisiones transparentes y suscripciones de socios VIT AUTO. Publicar un anuncio es gratis; solo pagas al cerrar una transacción.", zh: "透明佣金与 VIT AUTO 合作伙伴订阅。发布房源免费；仅在成交时付费。" },
+  "plans.moreFeatures":  { fr: "Voir les {n} autres avantages", en: "See {n} more benefits", ar: "عرض {n} مزايا أخرى", es: "Ver {n} ventajas más", zh: "查看另外 {n} 项权益" },
+  "plans.fewerFeatures": { fr: "Réduire la liste", en: "Show less", ar: "عرض أقل", es: "Ver menos", zh: "收起" },
   "plans.currentPlan":    { fr: "Plan actuel", en: "Current plan", ar: "الخطة الحالية", es: "Plan actual", zh: "当前套餐" },
   "plans.yourPlan":       { fr: "Votre formule", en: "Your plan", ar: "باقتك", es: "Tu plan", zh: "您的套餐" },
   "plans.startFree":      { fr: "Commencer gratuitement", en: "Start for free", ar: "ابدأ مجاناً", es: "Empezar gratis", zh: "免费开始" },

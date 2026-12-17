@@ -34,35 +34,6 @@ const FALLBACK_PRICING = {
 // page est déclarée `traduite`, donc tout ce qui s'affiche doit exister dans
 // les cinq langues (i18n.pagesTraduites.test.js échoue sinon).
 
-/* ── Zones géographiques ── */
-const ZONES = [
-  {
-    flag: "🇨🇳", nameKey: "country.cn", descKey: "ie.zone.cn.desc",
-    color: "#ef4444", bg: "rgba(239,68,68,.09)",
-    tags: ["ie.tag.newCars", "ie.tag.electric", "ie.tag.spares", "ie.tag.lightTruck"],
-  },
-  {
-    flag: "🇦🇪", nameKey: "ie.zone.ae.name", descKey: "ie.zone.ae.desc",
-    color: "#f59e0b", bg: "rgba(245,158,11,.09)",
-    tags: ["ie.tag.suvPremium", "ie.tag.pickup", "ie.tag.luxury", "ie.tag.auctions"],
-  },
-  {
-    flag: "🇪🇺", nameKey: "ie.zone.eu.name", descKey: "ie.zone.eu.desc",
-    color: "#3b82f6", bg: "rgba(59,130,246,.09)",
-    tags: ["ie.tag.recentUsed", "ie.tag.pro", "ie.tag.vans", "ie.tag.parts"],
-  },
-  {
-    flag: "🌍", nameKey: "ie.zone.wa.name", descKey: "ie.zone.wa.desc",
-    color: "#10b981", bg: "rgba(16,185,129,.09)",
-    tags: ["country.ci", "country.sn", "country.gh", "country.ng", "ie.tag.morePays"],
-  },
-  {
-    flag: "🌐", nameKey: "ie.zone.mg.name", descKey: "ie.zone.mg.desc",
-    color: "#33508f", bg: "rgba(51, 80, 143,.09)",
-    tags: ["country.ma", "country.dz", "country.tn", "country.mr"],
-  },
-];
-
 /* ── Packs d'accompagnement import ──
    Exploitant, 2026-12-16 : TROIS niveaux, Essentiel / Accompagné / Clé en main
    (l'ancien Executive, sur devis, est fondu dans Clé en main). Les codes
@@ -113,20 +84,6 @@ const STEPS = [
 // liste de 20 pays « couverture mondiale » ne reflétait aucune annonce.
 const COUNTRIES = [
   { flag: "🇨🇳", key: "country.cn" }, { flag: "🇦🇪", key: "country.ae" },
-];
-
-/* ── Partenaires stratégiques ── */
-const PARTNERS = [
-  { icon: "🚢", key: "ie.eco.forwarders" }, { icon: "🛡️", key: "ie.eco.insurers" },
-  { icon: "🏦", key: "ie.eco.banks" },      { icon: "🏢", key: "ie.eco.dealers" },
-  { icon: "🅿️", key: "ie.eco.fleets" },    { icon: "🔧", key: "ie.eco.experts" },
-  { icon: "📜", key: "ie.eco.brokers" },    { icon: "🚗", key: "ie.eco.makers" },
-];
-
-/* ── Catégories de pièces détachées ── */
-const PART_CATEGORIES = [
-  "ie.part.engines", "ie.part.body", "ie.part.batteries",
-  "ie.part.tyres", "ie.part.access", "ie.svc.electronics",
 ];
 
 /* ── Formulaire de demande ── */
@@ -472,63 +429,6 @@ const ImportExport = () => {
       </div>
     </section>
 
-    {/* ── LES DEUX PUBLICS ──
-        La page servait un seul discours à deux métiers opposés : celui qui
-        fait VENIR un véhicule (client, packs) et celui qui EXPÉDIE depuis son
-        pays (partenaire, secteur + profil vérifié + abonnement). Ils ne
-        partagent ni les démarches, ni ce qu'ils paient. ── */}
-    <section className={styles.zonesSection}>
-      <div className={styles.inner}>
-        <div className={styles.sectionHeader}>
-          <h2>{t("ie.chooseTitle")}</h2>
-          <p>{t("ie.chooseSub")}</p>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 18 }}>
-          {[
-            { ancre: "#importateur", icone: "📥", titre: t("ie.doorImport"), desc: t("ie.doorImportDesc"), qui: t("ie.doorImportWho"), couleur: "#1e3a6e", fond: "rgba(30, 58, 110,.06)" },
-            { ancre: "#exportateur", icone: "📤", titre: t("ie.doorExport"), desc: t("ie.doorExportDesc"), qui: t("ie.doorExportWho"), couleur: "#0ea5e9", fond: "rgba(14,165,233,.06)" },
-          ].map((porte) => (
-            <a key={porte.ancre} href={porte.ancre}
-              style={{ display: "block", background: porte.fond, border: `1.5px solid ${porte.couleur}33`, borderRadius: 16, padding: "22px 24px", textDecoration: "none", color: "inherit" }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: 8 }}><Ico e={porte.icone} /></div>
-              <h3 style={{ margin: "0 0 8px", color: porte.couleur, fontSize: "1.05rem", fontWeight: 800 }}>{porte.titre}</h3>
-              <p style={{ margin: "0 0 12px", color: "#475569", fontSize: ".9rem", lineHeight: 1.55 }}>{porte.desc}</p>
-              <span style={{ fontSize: ".76rem", color: "#64748b", fontWeight: 700, letterSpacing: ".02em" }}>{porte.qui}</span>
-            </a>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    {/* ── ZONES GÉOGRAPHIQUES ── */}
-    <section className={styles.zonesSection}>
-      <div className={styles.inner}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionTag}>{t("ie.zonesTag")}</span>
-          <h2>{t("ie.zonesTitle")}</h2>
-          <p>{t("ie.zonesSub")}</p>
-        </div>
-        <div className={styles.zonesGrid}>
-          {ZONES.map((z) => (
-            <div key={z.nameKey} className={styles.zoneCard} style={{ borderColor: z.border || z.color + "33" }}>
-              <div className={styles.zoneHeader} style={{ background: z.bg }}>
-                <span className={styles.zoneFlag}>{z.flag}</span>
-                <span className={styles.zoneName} style={{ color: z.color }}>{t(z.nameKey)}</span>
-              </div>
-              <p className={styles.zoneDesc}>{t(z.descKey)}</p>
-              <div className={styles.zoneTags}>
-                {z.tags.map((tag) => (
-                  <span key={tag} className={styles.zoneTag} style={{ color: z.color, background: z.bg }}>
-                    {t(tag)}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-
     {/* ══════════ PARCOURS IMPORTATEUR (client) ══════════ */}
     <section id="importateur" className={styles.processSection} style={{ scrollMarginTop: 80 }}>
       <div className={styles.inner}>
@@ -536,11 +436,6 @@ const ImportExport = () => {
           <span className={styles.sectionTag}>{t("ie.impTag")}</span>
           <h2>{t("ie.impTitle")}</h2>
           <p>{t("ie.impSub")}</p>
-        </div>
-        <div className={styles.sectionHeader} style={{ marginTop: 28 }}>
-          <span className={styles.sectionTag}>{t("ie.stepsTag")}</span>
-          <h2>{t("ie.stepsTitle")}</h2>
-          <p>{t("ie.stepsSub")}</p>
         </div>
         <div className={styles.stepsGrid}>
           {STEPS.map((s, i) => (
@@ -618,10 +513,6 @@ const ImportExport = () => {
         </div>
         <div className={styles.econGrid}>
           <div className={styles.econCard}>
-            <div className={styles.econCardHeader}>
-              <span className={styles.econIcon}><Ico e="🧾" /></span>
-              <h3>{t("ie.impWhatYouPay")}</h3>
-            </div>
             <ul style={{ margin: 0, padding: "0 0 0 18px", color: "#475569", fontSize: ".9rem", lineHeight: 1.7 }}>
               <li>{t("ie.impPay1")}</li>
               {/* Frais de service suspendus (2026-10-30) : annoncés seulement si le serveur les dit actifs. */}
@@ -756,44 +647,10 @@ const ImportExport = () => {
       </div>
     </section>
 
-    {/* ── PIÈCES DÉTACHÉES ── */}
-    <section className={styles.partsSection}>
-      <div className={styles.inner}>
-        <div className={styles.partsBanner}>
-          <div className={styles.partsBannerLeft}>
-            <span className={styles.sectionTag}>{t("ie.partsTag")}</span>
-            <h2>{t("ie.partsTitle")}</h2>
-            <p>{t("ie.partsDesc")}</p>
-            <button className={styles.primaryBtn} onClick={() => openModal("Silver")}>{t("ie.askCatalog")}</button>
-          </div>
-          <div className={styles.partsCategories}>
-            {PART_CATEGORIES.map((c) => (
-              <div key={c} className={styles.partChip}>{t(c)}</div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-
-    {/* ── PARTENAIRES STRATÉGIQUES ── */}
-    <section className={styles.partnersSection}>
-      <div className={styles.inner}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionTag}>{t("ie.ecoTag")}</span>
-          <h2>{t("ie.ecoTitle")}</h2>
-          <p>{t("ie.ecoSub")}</p>
-        </div>
-        <div className={styles.partnersGrid}>
-          {PARTNERS.map((p) => (
-            <div key={p.key} className={styles.partnerChip}>
-              <span className={styles.partnerIcon}><Ico e={p.icon} /></span>
-              <span>{t(p.key)}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-
+    {/* Refonte 17/12 (allègement) : retirés car redondants — « Les deux
+        publics » (= boutons de l'en-tête), « Zones géographiques » (= barre
+        des pays couverts), bandeau « Pièces détachées » (= carte Parts des
+        trois services), « Partenaires stratégiques » (pastilles sans lien). */}
     {/* ── CTA FINAL ── */}
     <section className={styles.ctaSection}>
       <div className={styles.ctaInner}>

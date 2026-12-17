@@ -31,6 +31,8 @@ export default {
   // ─── Grille de services ───────────────────────────────────────────────────
   "svc.sectionTag":   { fr: "NOS OFFRES", en: "OUR OFFERS", ar: "عروضنا", es: "NUESTRAS OFERTAS", zh: "我们的服务" },
   "svc.sectionTitle": { fr: "Tous vos services automobiles, une seule plateforme", en: "All your automotive services, one platform", ar: "كل خدماتك للسيارات على منصة واحدة", es: "Todos tus servicios automovilísticos, una sola plataforma", zh: "所有汽车服务，一个平台" },
+  "svc.groupDirect":  { fr: "Réserver et acheter en ligne", en: "Book and buy online", ar: "احجز واشترِ عبر الإنترنت", es: "Reservar y comprar en línea", zh: "在线预订与购买" },
+  "svc.groupRequest": { fr: "Sur demande", en: "On request", ar: "عند الطلب", es: "Bajo solicitud", zh: "按需申请" },
   "svc.sectionDesc": {
     fr: "Location, vente, chauffeur privé et import depuis l'Asie ou le Moyen-Orient — tout en un, au Maroc.",
     en: "Rental, sales, private chauffeurs and imports from Asia or the Middle East — all in one, in Morocco.",

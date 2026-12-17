@@ -403,6 +403,15 @@
 
 .ghostBtn:hover { background: rgba(255,255,255,.18); }
 
+/* Deux groupes de services (refonte 17/12) */
+.groupe + .groupe { margin-top: 40px; }
+.groupeTitre {
+  margin: 0 0 16px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f1b3f;
+}
+
 /* ════ RESPONSIVE ════ */
 @media (max-width: 1100px) {
   .grid { grid-template-columns: repeat(3, 1fr); }
@@ -424,8 +433,28 @@
 }
 
 @media (max-width: 480px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: 1fr; gap: 10px; }
   .steps { grid-template-columns: 1fr; }
+  /* Carte en ligne : icône à gauche, texte à droite, description sur trois
+     lignes au plus — 17 grandes cartes empilées faisaient 6 écrans. */
+  .card {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 14px 14px;
+    border-radius: 14px;
+  }
+  .cardIconWrap { width: 40px; height: 40px; font-size: 1.2rem; grid-row: span 3; }
+  .cardDesc {
+    font-size: .82rem;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .groupe + .groupe { margin-top: 28px; }
 }
 
 /* ── Cibles tactiles — audit d'affichage 2026-09-15 ─────────────────────

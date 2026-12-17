@@ -263,6 +263,25 @@
   color: #94a3b8;
 }
 
+/* Au-delà des premiers avantages : replié jusqu'au clic (texte gardé dans
+   la page). */
+.featureRepliee { display: none; }
+
+.featuresToggle {
+  min-height: 44px;
+  margin: -8px 24px 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.featuresToggle:hover { text-decoration: underline; }
+
 .featureIcon {
   font-size: .8rem;
   font-weight: 900;
@@ -573,5 +592,19 @@
 
 @media (max-width: 480px) {
   .plansGrid { max-width: 100%; }
-  .howGrid { grid-template-columns: 1fr; }
+  .howGrid { grid-template-columns: 1fr; gap: 10px; }
+  /* Refonte 17/12 : étape en ligne (numéro + icône à gauche, texte à
+     droite) — quatre grandes cartes faisaient un écran et demi. */
+  .howCard {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    column-gap: 12px;
+    row-gap: 2px;
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .howNum { grid-column: 1; grid-row: 1; }
+  .howIcon { grid-column: 1; grid-row: 2 / span 2; font-size: 1.3rem; }
+  .howCard h3 { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .howCard p { grid-column: 2; grid-row: 3; }
 }

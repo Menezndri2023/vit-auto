@@ -42,6 +42,9 @@ const HOW_IT_WORKS = [
   { icon: "💰", key: "plans.how4" },
 ];
 
+// Avantages affichés avant « Voir les N autres avantages ».
+const AVANTAGES_VISIBLES = 8;
+
 const pct = (rate) => rate == null ? "—" : `${Math.round(rate * 1000) / 10} %`;
 
 export default function Plans() {
@@ -64,6 +67,10 @@ export default function Plans() {
   // tous les métiers ; seul le contenu affiché varie.
   const [secteur, setSecteur] = useState(() => secteursDuPartenaire(user)[0] || "loueur");
   const [secteurChoisi, setSecteurChoisi] = useState(false);
+  // Refonte 17/12 : chaque carte montre ses premiers avantages, le reste se
+  // déplie (la carte Pro alignait ~25 lignes sur mobile). Le surplus reste
+  // dans la page, masqué en CSS : lu par les robots et les lecteurs d'écran.
+  const [listesOuvertes, setListesOuvertes] = useState({});
   // La session se résout après le premier rendu : on suit le secteur du
   // compte dès qu'il arrive, sauf si le visiteur a déjà cliqué un onglet.
   const secteurDuCompte = secteursDuPartenaire(user)[0] || null;
@@ -426,7 +433,7 @@ export default function Plans() {
                     avantage réel — c'est le client qui paierait la différence.
                     `soon` le distingue explicitement. */}
                 {plan.features.map((f, i) => (
-                  <li key={i} className={f.ok ? styles.featureOk : styles.featureNo}>
+                  <li key={i} className={`${f.ok ? styles.featureOk : styles.featureNo}${i >= AVANTAGES_VISIBLES && !listesOuvertes[plan.id] ? ` ${styles.featureRepliee}` : ""}`}>
                     <span className={styles.featureIcon} style={{ color: f.ok ? plan.color : f.soon ? "#f59e0b" : "#cbd5e1" }}>
                       {f.ok ? "✓" : f.soon ? "🔜" : "✗"}
                     </span>
@@ -434,6 +441,18 @@ export default function Plans() {
                   </li>
                 ))}
               </ul>
+              {plan.features.length > AVANTAGES_VISIBLES && (
+                <button
+                  type="button"
+                  className={styles.featuresToggle}
+                  aria-expanded={!!listesOuvertes[plan.id]}
+                  onClick={() => setListesOuvertes((o) => ({ ...o, [plan.id]: !o[plan.id] }))}
+                >
+                  {listesOuvertes[plan.id]
+                    ? t("plans.fewerFeatures")
+                    : t("plans.moreFeatures", { n: plan.features.length - AVANTAGES_VISIBLES })}
+                </button>
+              )}
               {plan.features.some((f) => f.soon) && (
                 <p style={{ fontSize: ".7rem", color: "#94a3b8", marginTop: -4, marginBottom: 10, lineHeight: 1.4 }}>
                   {t("plans.soonNote")}

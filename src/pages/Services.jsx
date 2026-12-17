@@ -106,23 +106,34 @@ const Services = () => {
         <h2>{t("svc.sectionTitle")}</h2>
         <p>{t("svc.sectionDesc")}</p>
       </div>
-      <div className={styles.grid}>
-        {SERVICES.map((s) => (
-          <div
-            key={s.cle}
-            className={`${styles.card} ${s.highlight ? styles.cardHighlight : ""}`}
-          >
-            <div className={styles.cardIconWrap} style={{ background: s.bg }}>
-              <span style={{ color: s.color }}><Ico e={s.icon} /></span>
-            </div>
-            <h3 className={styles.cardTitle}>{t(`svc.${s.cle}.title`)}</h3>
-            <p className={styles.cardDesc}>{t(`svc.${s.cle}.desc`)}</p>
-            <Link to={s.link} className={styles.cardBtn} style={{ color: s.color, borderColor: s.color + "33" }}>
-              {t(s.cta || `svc.${s.cle}.cta`)} →
-            </Link>
+      {/* Refonte 17/12 : deux groupes — ce qui se réserve ou s'achète en
+          ligne, puis ce qui se traite sur demande — au lieu de 17 cartes
+          d'un seul tenant. */}
+      {[
+        { titre: "svc.groupDirect",  liste: SERVICES.filter((s) => !s.cta) },
+        { titre: "svc.groupRequest", liste: SERVICES.filter((s) => s.cta) },
+      ].map((groupe) => (
+        <div key={groupe.titre} className={styles.groupe}>
+          <h3 className={styles.groupeTitre}>{t(groupe.titre)}</h3>
+          <div className={styles.grid}>
+            {groupe.liste.map((s) => (
+              <div
+                key={s.cle}
+                className={`${styles.card} ${s.highlight ? styles.cardHighlight : ""}`}
+              >
+                <div className={styles.cardIconWrap} style={{ background: s.bg }}>
+                  <span style={{ color: s.color }}><Ico e={s.icon} /></span>
+                </div>
+                <h3 className={styles.cardTitle}>{t(`svc.${s.cle}.title`)}</h3>
+                <p className={styles.cardDesc}>{t(`svc.${s.cle}.desc`)}</p>
+                <Link to={s.link} className={styles.cardBtn} style={{ color: s.color, borderColor: s.color + "33" }}>
+                  {t(s.cta || `svc.${s.cle}.cta`)} →
+                </Link>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </section>
 
     {/* ── COMMENT ÇA MARCHE ── */}
