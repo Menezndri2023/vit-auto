@@ -47,6 +47,7 @@ import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { apercuModalites, modalitesPourReservation } from "../services/payment/modalites.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { delaiReponsePartenaire } from "../services/delaiReponse.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Retire le contact direct de l'annonceur (Vehicle.contactTel, saisi par le
@@ -774,7 +775,10 @@ export const getVehicleById = async (req, res) => {
       essaiCreneaux = vehicle.essaiCreneaux?.jours?.length ? vehicle.essaiCreneaux : null;
     }
 
-    res.json({ vehicle, annulation, bonASavoir, essaiCreneaux });
+    // Délai de réponse médian du partenaire (tous métiers) — null tant qu'il
+    // n'a pas assez de réponses mesurées (services/delaiReponse.js).
+    const delaiReponse = vehicle.owner?._id ? await delaiReponsePartenaire(vehicle.owner._id).catch(() => null) : null;
+    res.json({ vehicle, annulation, bonASavoir, essaiCreneaux, delaiReponse });
   } catch (err) {
     logger.error("getVehicleById:", err);
     res.status(500).json({ message: "Erreur serveur." });

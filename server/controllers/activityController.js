@@ -24,6 +24,7 @@ import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs } f
 import { deviseDuPays } from "../utils/montantLocal.js";
 import { normaliserFicheActivite, VERSION_FICHE_ACTIVITE, resumeFicheActivite } from "../utils/ficheActivite.js";
 import { modalitesPourReservation } from "../services/payment/modalites.js";
+import { delaiReponsePartenaire } from "../services/delaiReponse.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_ACTIVITY_IMAGE_BYTES = 6 * 1024 * 1024; // cohérent avec Vehicle/Driver
@@ -318,6 +319,7 @@ export const getActivityById = async (req, res) => {
       annulation: pol ? { libelle: pol.libelle, code: pol.code } : null,
       bonASavoir: resumeFicheActivite(activity),
       horaires: activity.horaires?.jours?.length ? activity.horaires : null,
+      delaiReponse: activity.owner?._id ? await delaiReponsePartenaire(activity.owner._id).catch(() => null) : null,
     });
   } catch (err) {
     logger.error("getActivityById:", err);

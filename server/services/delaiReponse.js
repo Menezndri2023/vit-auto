@@ -10,6 +10,10 @@
 // Rien n'est affiché sous MIN_REPONSES : trois réponses ne disent pas grand-
 // chose, une seule rien du tout, et un badge faux ruine la confiance.
 import Booking from "../models/Booking.js";
+import Vehicle from "../models/Vehicle.js";
+import Driver from "../models/Driver.js";
+import Activity from "../models/Activity.js";
+import SparePart from "../models/SparePart.js";
 
 export const MIN_REPONSES = 3;
 export const SEUIL_REPOND_VITE_MIN = 60;
@@ -44,6 +48,40 @@ export async function delaisReponseChauffeurs(ids, maintenant = new Date()) {
     res.set(cle, { medianeMinutes: med, reponses: xs.length, repondVite: med <= SEUIL_REPOND_VITE_MIN });
   }
   return res;
+}
+
+// ── Délai de réponse d'un PARTENAIRE, tous métiers (2026-12-17) ──────────
+// Même mesure, mêmes garde-fous, sur toutes ses réservations : véhicules
+// (location), fiches chauffeur, activités et pièces. Le partenaire n'est pas
+// porté par la réservation — c'est le propriétaire de l'annonce réservée.
+const depuisDemande = (b) => {
+  const depart = new Date(b.partnerNotifiedAt && b.partnerNotifiedAt > b.createdAt ? b.partnerNotifiedAt : b.createdAt).getTime();
+  return Math.max(0, (new Date(b.partnerRespondedAt).getTime() - depart) / 60000);
+};
+
+/** { medianeMinutes, reponses, repondVite, libelle } ou null (pas assez de réponses). */
+export async function delaiReponsePartenaire(ownerId, maintenant = new Date()) {
+  if (!ownerId) return null;
+  const [vehicules, chauffeurs, activites, pieces] = await Promise.all([
+    Vehicle.find({ owner: ownerId }).distinct("_id"),
+    Driver.find({ owner: ownerId }).distinct("_id"),
+    Activity.find({ owner: ownerId }).distinct("_id"),
+    SparePart.find({ owner: ownerId }).distinct("_id"),
+  ]);
+  const ou = [
+    vehicules.length && { vehicle: { $in: vehicules } },
+    chauffeurs.length && { driver: { $in: chauffeurs } },
+    activites.length && { activity: { $in: activites } },
+    pieces.length && { part: { $in: pieces } },
+  ].filter(Boolean);
+  if (!ou.length) return null;
+  const lignes = await Booking.find({
+    $or: ou, partnerRespondedAt: { $ne: null },
+    createdAt: { $gte: new Date(maintenant.getTime() - FENETRE_MS) },
+  }).select("createdAt partnerNotifiedAt partnerRespondedAt").lean();
+  if (lignes.length < MIN_REPONSES) return null;
+  const med = Math.round(mediane(lignes.map(depuisDemande)));
+  return { medianeMinutes: med, reponses: lignes.length, repondVite: med <= SEUIL_REPOND_VITE_MIN, libelle: libelleDelai(med) };
 }
 
 /** « en moins d'une heure », « en 3 h environ », « sous 24 h »… */

@@ -15,6 +15,7 @@ import dbStyles from "./DriverBooking.module.css";
 import { initierPaiement } from "../utils/initierPaiement.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 import { controleHoraireActivite, libelleHoraires } from "../utils/horairesActivite.js";
+import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse";
 
 // Mêmes moyens de paiement que DriverBooking.jsx/Booking.jsx (voir Checkout.jsx).
 const METHOD_LABELS = {
@@ -48,7 +49,7 @@ const ActivityBooking = () => {
       .then((d) => {
         if (!d?.activity) return;
         setLue(d.activity);
-        setExtras({ bonASavoir: d.bonASavoir || [], horaires: d.horaires || null, annulation: d.annulation || null });
+        setExtras({ bonASavoir: d.bonASavoir || [], horaires: d.horaires || null, annulation: d.annulation || null, delaiReponse: d.delaiReponse || null });
       })
       .catch(() => {});
   }, [id]);
@@ -328,6 +329,8 @@ const ActivityBooking = () => {
       {activity.description && (
         <p className={dbStyles.description}>{activity.description}</p>
       )}
+
+      <BadgeDelaiReponse delai={extras.delaiReponse} />
 
       {(extras.bonASavoir.length > 0 || extras.annulation) && (
         <section data-testid="bon-a-savoir-activite" aria-label="Bon à savoir avant de réserver"

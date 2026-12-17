@@ -15,6 +15,7 @@ import {
 import styles from "./Booking.module.css";
 import dbStyles from "./DriverBooking.module.css";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
+import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse";
 
 // Fiche d'une pièce détachée + commande (secteur « pièces », 2026-09-14).
 // Une pièce est TOUJOURS livrée : le client renseigne son adresse, le devis de
@@ -42,7 +43,7 @@ const PartOrder = () => {
       .then((d) => {
         if (!d?.part) return;
         setFetched(d.part);
-        setExtras({ bonASavoir: d.bonASavoir || [], annulation: d.annulation || null });
+        setExtras({ bonASavoir: d.bonASavoir || [], annulation: d.annulation || null, delaiReponse: d.delaiReponse || null });
       })
       .catch(() => {});
   }, [id, token]);
@@ -229,6 +230,8 @@ const PartOrder = () => {
           <p className={dbStyles.hoursHint} style={{ margin: 0 }}>{part.reference}</p>
         </div>
       )}
+
+      <BadgeDelaiReponse delai={extras?.delaiReponse} />
 
       {(extras?.bonASavoir?.length > 0 || extras?.annulation) && (
         <div data-testid="bon-a-savoir-piece" className={dbStyles.fieldBlock} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px" }}>

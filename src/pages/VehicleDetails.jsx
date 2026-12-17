@@ -21,6 +21,7 @@ import { getDisplayRule } from "../utils/promotion";
 import { annonceEnUSD, deviseDesPrix, montantEnUSD } from "../utils/prixAnnonce";
 import { lienPublicCourant } from "../utils/origineApi.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
+import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse";
 
 const fmtInspDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null;
 // Les notes d'inspection passent par t() : clé insp.<note> (excellent, bon,
@@ -308,7 +309,7 @@ export default function VehicleDetails() {
     let annule = false;
     fetch(`/api/vehicles/${id}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => { if (!annule && data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null }); })
+      .then((data) => { if (!annule && data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null, delaiReponse: data.delaiReponse || null }); })
       .catch(() => {});
     return () => { annule = true; };
   }, [id, enCatalogue]);
@@ -321,7 +322,7 @@ export default function VehicleDetails() {
     fetch(`/api/vehicles/${id}`)
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
-        if (data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null });
+        if (data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null, delaiReponse: data.delaiReponse || null });
         if (data?.vehicle) {
           // Normaliser le véhicule reçu (même format que le contexte)
           const v = data.vehicle;
@@ -738,6 +739,8 @@ export default function VehicleDetails() {
               </div>
             </div>
           )}
+
+          <BadgeDelaiReponse delai={extrasLocation?.delaiReponse} />
 
           {/* Bon à savoir (fiche location complète, 2026-12-12) : kilométrage,
               carburant, assurance, conducteur, livraison, annulation. */}

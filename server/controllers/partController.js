@@ -28,6 +28,7 @@ import {
 } from "../constants/spareParts.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { delaiReponsePartenaire } from "../services/delaiReponse.js";
 // Quota d'annonces du secteur « pièces » (voir services/quotaAnnonces.js) :
 // le compteur vit ici, avec le modèle.
 enregistrerCompteur("pieces", (ownerId, statutsActifs) =>
@@ -420,6 +421,7 @@ export const getPartById = async (req, res) => {
       part,
       annulation: pol ? { libelle: pol.libelle, code: pol.code } : null,
       bonASavoir: resumeFichePiece(part),
+      delaiReponse: part.owner?._id ? await delaiReponsePartenaire(part.owner._id).catch(() => null) : null,
     });
   } catch (err) {
     logger.error("getPartById:", err);
