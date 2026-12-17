@@ -221,3 +221,8 @@ export const GRATUIT_PAR_SECTEUR = {
   pieces:      [{ key: "socle.stock" }, { key: "outil.partsImport" }],
 };
 
+
+// Tarif annuel (exploitant, 2026-12-17) : 12 mois pour le prix de 10
+// (« 2 mois offerts »). Même valeur côté serveur :
+// server/controllers/subscriptionController.js (MOIS_FACTURES_PAR_AN).
+export const MOIS_FACTURES_PAR_AN = 10;

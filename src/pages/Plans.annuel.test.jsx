@@ -1,0 +1,30 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderPage, simulerApi } from "../test/renderPage";
+import { _reinitialiserCacheOffre } from "../hooks/useOffrePartenaire";
+import Plans from "./Plans";
+
+// Lot 4 (exploitant, 2026-12-17) : tarif annuel « 2 mois offerts » et ligne
+// de rentabilité datée, calculée sans hypothèse (prix ÷ écart de commission).
+
+describe("Page Tarifs — annuel et rentabilité", () => {
+  beforeEach(() => _reinitialiserCacheOffre());
+
+  it("Annuel : 10 mois facturés pour 12, et seuil de rentabilité du métier affiché", async () => {
+    simulerApi();
+    renderPage(<Plans />, { route: "/plans", path: "/plans" });
+
+    // Mensuel par défaut : 199 DH/mois pour le Pro, rentable dès 199 ÷ 5 % = 3 980 DH (location).
+    const ligne = await screen.findByTestId("rentable-business", {}, { timeout: 5000 });
+    expect(ligne.textContent).toMatch(/01\/07\/2027/);
+    expect(ligne.textContent.replace(/\D/g, "")).toMatch(/3980/);
+    expect(screen.queryByText(/facturé en une fois/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: /Annuel/ }));
+    const carte = screen.getByTestId("rentable-business").closest("[class*=planCard]");
+    expect(carte.textContent.replace(/\s/g, "")).toMatch(/1[.   ]?990DH\/an/);
+    expect(carte.textContent).toMatch(/facturé en une fois/);
+    // 1 990 ÷ 12 ≈ 165,83 DH/mois ÷ 5 % → arrondi à la dizaine supérieure : 3 320 DH.
+    expect(screen.getByTestId("rentable-business").textContent.replace(/\D/g, "")).toMatch(/3320/);
+  });
+});

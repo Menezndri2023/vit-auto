@@ -32,6 +32,10 @@ import { isMalformedObjectId } from "../utils/objectId.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { deviseDesPrix } from "../utils/prixAnnonce.js";
 
+// Tarif annuel : mois facturés pour 12 mois d'abonnement (« 2 mois offerts »,
+// exploitant 2026-12-17). Même valeur côté site : src/constants/planFeatures.js.
+export const MOIS_FACTURES_PAR_AN = 10;
+
 // Formules en vente (2026-12-11) : Pro (`business`) et Premium (`exportateur`).
 // `individuel_plus` (ancien Essentiel) n'est plus vendu ni offert à l'essai ;
 // un abonnement existant reste reconnu (rang du Pro) jusqu'à son terme.
@@ -117,6 +121,9 @@ export const getMesOutils = async (req, res) => {
 export const activatePlan = async (req, res) => {
   try {
     const { planTier, paymentMethod, promoCode } = req.body;
+    // Tarif annuel (2026-12-17) : 12 mois pour le prix de MOIS_FACTURES_PAR_AN,
+    // toujours dans la devise et la grille du pays (aucune conversion).
+    const annuel = req.body?.periodicite === "annuel";
 
     // Seul un moyen qui PRÉLÈVE de l'argent dépend d'une passerelle branchée.
     // Une demande au support n'en prélève aucun : elle doit rester possible,
@@ -136,7 +143,8 @@ export const activatePlan = async (req, res) => {
     let montant, campaign;
     try {
       // La remise est un pourcentage : elle s'applique à l'identique dans la devise de la commande.
-      ({ montant, campaign } = await applyDiscountCode(promoCode, "subscriptions", offre.montant, devise));
+      const base = annuel ? offre.montant * MOIS_FACTURES_PAR_AN : offre.montant;
+      ({ montant, campaign } = await applyDiscountCode(promoCode, "subscriptions", base, devise));
     } catch (err) {
       return res.status(400).json({ message: err.message });
     }
@@ -154,6 +162,7 @@ export const activatePlan = async (req, res) => {
       status: "pending",
       period,
       promoCode: campaign?.code || null,
+      dureeMois: annuel ? 12 : 1,
     });
     // Référence de paiement de la commande, à porter dans le libellé du
     // virement (référentiel financier v1.0, §4.3).
@@ -172,7 +181,7 @@ export const activatePlan = async (req, res) => {
     await notifyAdmins(
       "dossier_admin",
       "💳 Demande d'abonnement partenaire",
-      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${planTier} » (${formaterMontant(montant, devise)}). À confirmer dans Finance › Paiements.`.trim(),
+      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${planTier} »${annuel ? " à l'année (12 mois)" : ""} (${formaterMontant(montant, devise)}). À confirmer dans Finance › Paiements.`.trim(),
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
@@ -574,7 +583,7 @@ export async function activerPlanPaye(subDoc, entryDoc) {
 
   const startDate = new Date();
   const endDate   = new Date();
-  endDate.setMonth(endDate.getMonth() + 1);
+  endDate.setMonth(endDate.getMonth() + (entry.dureeMois === 12 ? 12 : 1));
   sub.plan = entry.planTier;
   const devise = entry.devise || "USD";
   sub.planDetails = { startDate, endDate, isActive: true, montant: entry.amount, devise, isTrial: false };

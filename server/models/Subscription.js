@@ -92,6 +92,9 @@ const subscriptionSchema = new mongoose.Schema({
       period:  { type: String }, // ex: "2026-04"
       promoCode: { type: String, default: null }, // code DiscountCampaign appliqué, le cas échéant
       reference: { type: String, default: null }, // référence de paiement de la commande
+      // Durée achetée (2026-12-17) : 1 mois, ou 12 mois au tarif annuel
+      // (10 mois facturés — décision de l'exploitant, « 2 mois offerts »).
+      dureeMois: { type: Number, enum: [1, 12], default: 1 },
     },
   ],
 

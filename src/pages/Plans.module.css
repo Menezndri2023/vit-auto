@@ -238,6 +238,53 @@
   white-space: nowrap;
 }
 
+/* Tarif annuel et ligne de rentabilité (2026-12-17) */
+.planEquiv { margin: 4px 0 0; font-size: .78rem; color: #15803d; font-weight: 600; }
+.planRentable {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(16,185,129,.08);
+  color: #047857;
+  font-size: .78rem;
+  line-height: 1.4;
+}
+.periodicite {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 auto 1rem;
+  padding: 4px;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+.periodiciteBtn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.periodiciteActif { background: #0f1b3f; color: #fff; }
+.periodiciteBadge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #10b981;
+  color: #fff;
+  font-size: .7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 /* Features */
 .features {
   flex: 1;

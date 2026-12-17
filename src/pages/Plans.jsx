@@ -8,7 +8,7 @@ import { useI18n } from "../context/I18nContext";
 import { PAYMENTS_ENABLED_FALLBACK } from "../config/featureFlags";
 import { achatsNumeriquesPermis, MESSAGE_ACHAT_HORS_APP } from "../utils/achatsNumeriques";
 import { PLAN_INCLUDED_BOOSTS } from "../constants/subscriptionPlans";
-import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, PLACES_VITRINE_PAR_PLAN, LIBELLE_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, FIN_IMMUNITE_QUOTAS, OUTILS_PAR_SECTEUR, SOCLE_GRATUIT, GRATUIT_PAR_SECTEUR } from "../constants/planFeatures";
+import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, PLACES_VITRINE_PAR_PLAN, LIBELLE_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, FIN_IMMUNITE_QUOTAS, OUTILS_PAR_SECTEUR, SOCLE_GRATUIT, GRATUIT_PAR_SECTEUR, MOIS_FACTURES_PAR_AN } from "../constants/planFeatures";
 import { ACTIVITIES, SECTEUR_LABELS, secteursDuPartenaire } from "../constants/partnerTaxonomy";
 import { libelleTraduit } from "../i18n/libelles";
 import styles from "./Plans.module.css";
@@ -42,6 +42,9 @@ const HOW_IT_WORKS = [
   { icon: "💰", key: "plans.how4" },
 ];
 
+// Métier (onglet) → clé de la grille des commissions.
+const CLE_COMMISSION = { loueur: "location", vendeur: "vente", exportateur: "import_export", chauffeur: "chauffeur", loisirs: "activite", pieces: "piece" };
+
 // Avantages affichés avant « Voir les N autres avantages ».
 const AVANTAGES_VISIBLES = 8;
 
@@ -71,6 +74,8 @@ export default function Plans() {
   // déplie (la carte Pro alignait ~25 lignes sur mobile). Le surplus reste
   // dans la page, masqué en CSS : lu par les robots et les lecteurs d'écran.
   const [listesOuvertes, setListesOuvertes] = useState({});
+  // Tarif annuel (exploitant, 2026-12-17) : 12 mois pour le prix de 10.
+  const [annuel, setAnnuel] = useState(false);
   // La session se résout après le premier rendu : on suit le secteur du
   // compte dès qu'il arrive, sauf si le visiteur a déjà cliqué un onglet.
   const secteurDuCompte = secteursDuPartenaire(user)[0] || null;
@@ -250,7 +255,7 @@ export default function Plans() {
         // Virement : règlement direct à VIT GLOBAL (référentiel financier
         // v1.0) — le serveur renvoie la référence de la commande, à porter au
         // libellé ; le plan s'active à la réception constatée, jamais avant.
-        body: JSON.stringify({ planTier: plan.planTier, promoCode: promoCode.trim() || undefined, paymentMethod: "virement" }),
+        body: JSON.stringify({ planTier: plan.planTier, promoCode: promoCode.trim() || undefined, paymentMethod: "virement", periodicite: annuel ? "annuel" : "mensuel" }),
       });
       const data = await res.json().catch(() => null);
       // Le serveur distingue « demande enregistrée, paiement à confirmer » de
@@ -375,6 +380,16 @@ export default function Plans() {
         {!achatsNumeriquesPermis() && (
           <p role="note" style={{ textAlign: "center", color: "#475569", fontSize: ".85rem", margin: "0 0 1.25rem" }}>{MESSAGE_ACHAT_HORS_APP}</p>
         )}
+        <div role="radiogroup" aria-label={t("plans.billing")} className={styles.periodicite}>
+          {[[false, t("plans.monthly")], [true, t("plans.yearly")]].map(([val, lib]) => (
+            <button key={lib} type="button" role="radio" aria-checked={annuel === val}
+              className={`${styles.periodiciteBtn} ${annuel === val ? styles.periodiciteActif : ""}`}
+              onClick={() => setAnnuel(val)}>
+              {lib}{val && <span className={styles.periodiciteBadge}>{t("plans.yearlyBadge")}</span>}
+            </button>
+          ))}
+        </div>
+
         <div style={{ display: achatsNumeriquesPermis() ? "flex" : "none", justifyContent: "center", marginBottom: "1.25rem" }}>
           <input
             value={promoCode}
@@ -414,11 +429,34 @@ export default function Plans() {
                     <div className={styles.planPrice}>
                       {/* Prix fixe de la grille du pays (99 DH, 19 €, 12 000 FCFA) :
                           affiché tel quel, jamais converti. */}
-                      <span className={styles.planAmount}>{formatLiteral(plan.price, grille?.devise || "MAD")}</span>
-                      <span className={styles.planPeriod}>/{t("plans.perMonth")}</span>
+                      <span className={styles.planAmount}>{formatLiteral(annuel ? plan.price * MOIS_FACTURES_PAR_AN : plan.price, grille?.devise || "MAD")}</span>
+                      <span className={styles.planPeriod}>/{t(annuel ? "plans.perYear" : "plans.perMonth")}</span>
                     </div>
                   )}
                 </div>
+                {plan.price > 0 && annuel && (
+                  <p className={styles.planEquiv}>
+                    {t("plans.yearlyEquiv", { montant: formatLiteral(Math.round(plan.price * MOIS_FACTURES_PAR_AN / 12), grille?.devise || "MAD") })}
+                  </p>
+                )}
+                {plan.price > 0 && (() => {
+                  // Ligne de rentabilité (exploitant, 2026-12-17) : calcul
+                  // exact, sans hypothèse de panier — prix mensuel ÷ écart
+                  // entre la commission de l'Espace Gratuit (dès sa date
+                  // d'effet) et celle des abonnés, pour le métier affiché.
+                  const cle = CLE_COMMISSION[secteur];
+                  const ecart = cle ? (grat[cle] ?? 0) - (std[cle] ?? 0) : 0;
+                  if (!(ecart > 0)) return null;
+                  const mensuel = annuel ? plan.price * MOIS_FACTURES_PAR_AN / 12 : plan.price;
+                  // Arrondi au centime AVANT la dizaine supérieure : 0,15 − 0,10
+                  // vaut 0,0499999… en flottant, et 3 980 devenait 3 990.
+                  const seuil = Math.ceil(Math.round((mensuel / ecart) * 100) / 100 / 10) * 10;
+                  return (
+                    <p className={styles.planRentable} data-testid={`rentable-${plan.id}`}>
+                      {t("plans.breakEven", { date: gratDepuis, montant: formatLiteral(seuil, grille?.devise || "MAD") })}
+                    </p>
+                  );
+                })()}
                 {plan.price > 0 && (
                   <p style={{ margin: "4px 0 0", fontSize: ".72rem", color: "#94a3b8" }}>
                     {t("plans.currency")} {symboleDe ? symboleDe(grille?.devise || "MAD") : (grille?.devise || "MAD")}
