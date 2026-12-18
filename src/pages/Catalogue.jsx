@@ -1,5 +1,5 @@
 import Ico from "../components/Icone/Ico";
-import { useState, useMemo, useEffect, useCallback, Fragment } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef, Fragment } from "react";
 import { LayoutGrid, KeyRound, Tag, UserRound, Globe, Sailboat, Wrench } from "lucide-react";
 import { BadgeDemo } from "../components/BadgeDemo/BadgeDemo";
 import { useSearchParams, Link } from "react-router-dom";
@@ -22,6 +22,7 @@ import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { optimizedImageUrl } from "../utils/imageOptim";
 import { repliInternational, annonceVisible } from "../utils/repliInternational";
 import { montantEnUSD } from "../utils/prixAnnonce";
+import { bornesPrix, passeFiltrePrix } from "../utils/filtrePrix";
 import BoutonAlerte from "../components/BoutonAlerte/BoutonAlerte";
 
 // Icônes du jeu commun du site (lucide-react), plus d'émojis : leur rendu
@@ -339,7 +340,7 @@ const Catalogue = () => {
   });
 
   const { vehicles, drivers, activities, parts, refreshVehicles, vehiclesLoading } = useVehicles();
-  const { fmt, catalogCountry, setCatalogCountry, COUNTRIES_CONFIG, COUNTRY_INTERNATIONAL, rateFromUSD, repliInternationalDe } = useCurrency();
+  const { fmt, formatLiteral, catalogCountry, setCatalogCountry, COUNTRIES_CONFIG, COUNTRY_INTERNATIONAL, rateFromUSD, repliInternationalDe } = useCurrency();
   const { success: toastSuccess } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [refreshing,  setRefreshing]  = useState(false);
@@ -372,14 +373,14 @@ const Catalogue = () => {
     const v = searchParams.get("vente");
     return v === "direct" || v === "import" ? v : "Tous";
   });
-  const [maxPrice,     setMaxPrice]     = useState(300);
-  // Prix max vente/import — échelle totalement différente de la location
-  // journalière (10-300 USD/j) : un véhicule à vendre ou une annonce
-  // Import/Export peut valoir des dizaines de milliers de dollars. Défaut
-  // volontairement haut (aucune annonce cachée tant que l'utilisateur n'a pas
-  // lui-même resserré le curseur), contrairement à maxPrice (location) dont
-  // le défaut filtre déjà activement.
-  const [maxSalePrice, setMaxSalePrice] = useState(200000);
+  // Prix max dans la DEVISE DU PAYS affiché (2026-12-17, zéro conversion) :
+  // null = aucun filtre. L'ancien curseur était en USD converti, et son
+  // défaut (300 USD/jour) masquait déjà des annonces sans que le visiteur
+  // n'ait rien touché. Voir utils/filtrePrix.js.
+  const prixMaxUrl = (() => { const n = Number(searchParams.get("prixMax")); return Number.isFinite(n) && n > 0 ? n : null; })();
+  const [maxPrice,     setMaxPrice]     = useState(() => (searchParams.get("mode") !== "Acheter" ? prixMaxUrl : null));
+  // Prix max vente : échelle distincte du prix par jour, même règle (null = aucun filtre).
+  const [maxSalePrice, setMaxSalePrice] = useState(() => (searchParams.get("mode") === "Acheter" ? prixMaxUrl : null));
   const [ieMaxPrice,   setIeMaxPrice]   = useState(200000);
 
   // ── "Près de moi" (recherche géolocalisée) ────────────────────────────────
@@ -478,7 +479,7 @@ const Catalogue = () => {
 
   const resetFilters = () => {
     setActiveType("Tous"); setActiveEtat("Tous"); setFuelType("Tous");
-    setTransmission("Tous"); setMaxPrice(300); setMaxSalePrice(200000); setIeMaxPrice(200000);
+    setTransmission("Tous"); setMaxPrice(null); setMaxSalePrice(null); setIeMaxPrice(200000);
     setSearchTerm(""); setActiveDuree("Tous"); setActivityTypeFilter("Tous");
     setActiveMode("Tout"); setSearchParams(new URLSearchParams()); setPage(1);
     setIeSearch(""); setIeSource(""); setIeSortKey("newest");
@@ -656,6 +657,46 @@ const Catalogue = () => {
     return o && /^[0-9a-f]{24}$/i.test(o) ? o : null;
   }, [searchParams]);
 
+  // Devise du pays affiché ; aucune en « International » (devises mêlées :
+  // pas de curseur de prix plutôt qu'une conversion).
+  const devisePays = catalogCountry && catalogCountry !== COUNTRY_INTERNATIONAL
+    ? COUNTRIES_CONFIG.find((c) => c.code === catalogCountry)?.currency || null : null;
+  const annoncesDuPays = useMemo(() => vehicles.filter((v) => paysOk(v.country)), [vehicles, paysOk]);
+  const bornesLoc   = useMemo(() => bornesPrix(annoncesDuPays.filter((v) => v.mode === "Louer"), "Louer", devisePays), [annoncesDuPays, devisePays]);
+  const bornesVente = useMemo(() => bornesPrix(annoncesDuPays.filter((v) => v.mode === "Acheter"), "Acheter", devisePays), [annoncesDuPays, devisePays]);
+  // Changement de pays (autre devise) ou de mode (prix/jour ≠ prix de vente) :
+  // le prix saisi n'a plus de sens, on le retire (état et URL).
+  const contextePrix = useRef(`${catalogCountry}|${activeMode}`);
+  useEffect(() => {
+    const cle = `${catalogCountry}|${activeMode}`;
+    if (contextePrix.current === cle) return;
+    contextePrix.current = cle;
+    setMaxPrice(null); setMaxSalePrice(null);
+    setSearchParams((prev) => {
+      if (!prev.has("prixMax")) return prev;
+      const next = new URLSearchParams(prev); next.delete("prixMax"); return next;
+    }, { replace: true });
+  }, [catalogCountry, activeMode, setSearchParams]);
+  const changerPrixMax = (mode, valeur, bornes) => {
+    const v = bornes && valeur >= bornes.max ? null : valeur;
+    if (mode === "Acheter") setMaxSalePrice(v); else setMaxPrice(v);
+    setParam("prixMax", v == null ? "" : String(v));
+  };
+  const curseurPrix = (() => {
+    const achat = activeMode === "Acheter";
+    if (!achat && activeMode !== "Louer") return null;
+    const bornes = achat ? bornesVente : bornesLoc;
+    if (!bornes || !devisePays) return null;
+    const choisi = achat ? maxSalePrice : maxPrice;
+    const valeur = choisi == null ? bornes.max : Math.min(choisi, bornes.max);
+    return {
+      titre: achat ? "catalogue.maxSalePriceTitle" : "catalogue.maxPricePerDayTitle",
+      max: bornes.max, pas: bornes.pas, valeur,
+      libelle: formatLiteral(valeur, devisePays),
+      changer: (n) => changerPrixMax(achat ? "Acheter" : "Louer", n, bornes),
+    };
+  })();
+
   const filtered = useMemo(() => {
     if (isImportMode || isChauffeurMode || isOthersMode) return [];
     let list = vehicles.filter((v) => {
@@ -667,13 +708,10 @@ const Catalogue = () => {
         || (activeEtat === "Occasion" && v.etat && v.etat !== "Neuf");
       const fuelOk = fuelType === "Tous" || (v.fuel || v.carburant) === fuelType;
       const transOk = transmission === "Tous" || v.transmission === transmission;
-      // Bug réel corrigé (audit) : aucun filtre prix n'était appliqué en mode
-      // Achat (vente) — le curseur "Prix max / jour" (échelle location, 10-300
-      // USD) n'a de toute façon pas de sens pour un prix de vente. Échelle
-      // dédiée maxSalePrice (défaut haut, rien de caché par défaut).
+      // Prix dans la devise du pays, sans conversion (utils/filtrePrix.js).
       const priceOk = activeMode === "Acheter"
-        ? (montantEnUSD(v, v.priceForSale || 0, rateFromUSD) || 0) <= maxSalePrice
-        : (montantEnUSD(v, v.pricePerDay || 0, rateFromUSD) || 0) <= maxPrice;
+        ? passeFiltrePrix(v, "Acheter", devisePays, maxSalePrice)
+        : activeMode === "Louer" ? passeFiltrePrix(v, "Louer", devisePays, maxPrice) : true;
       // Un véhicule sans durée renseignée (créé avant cette fonctionnalité) ou
       // marqué "les_deux" reste visible sous les deux filtres.
       const dureeOk = activeMode !== "Louer" || activeDuree === "Tous"
@@ -717,7 +755,7 @@ const Catalogue = () => {
     if (sortKey === "price_desc") list = [...list].sort((a,b) => prixTri(b) - prixTri(a));
     if (sortKey === "newest")     list = [...list].sort((a,b) => new Date(b.createdAt||0) - new Date(a.createdAt||0));
     return list;
-  }, [vehicles, ownerFilter, activeMode, activeType, activeEtat, activeDuree, fuelType, transmission, maxPrice, maxSalePrice, searchTerm, sortKey, isImportMode, isChauffeurMode, isOthersMode, paysOk, nomDuPays, nearMeActive, userPos, rateFromUSD]);
+  }, [vehicles, ownerFilter, activeMode, activeType, activeEtat, activeDuree, fuelType, transmission, maxPrice, maxSalePrice, searchTerm, sortKey, isImportMode, isChauffeurMode, isOthersMode, paysOk, nomDuPays, nearMeActive, userPos, rateFromUSD, devisePays]);
 
   const isStandardMode = !isImportMode && !isChauffeurMode && !isOthersMode && !isPartsMode;
 
@@ -728,11 +766,8 @@ const Catalogue = () => {
     activeMode === "Louer" && activeDuree !== "Tous" && { label: t(DUREE_LABEL_KEYS[activeDuree] || "catalogue.filterAllShort"), clear: () => { setActiveDuree("Tous"); setParam("duree",""); } },
     fuelType   !== "Tous"   && { label: t(FUEL_FILTER_LABEL_KEYS[fuelType] || "catalogue.filterAllShort"), clear: () => setFuelType("Tous") },
     transmission !== "Tous" && { label: t(TRANSMISSION_LABEL_KEYS[transmission] || "catalogue.filterAllShort"), clear: () => setTransmission("Tous") },
-    // Comparé à la valeur PAR DÉFAUT (300/200000), pas au plafond technique du
-    // curseur (2000/200000) — sinon la puce s'afficherait dès le chargement
-    // (300 < 2000) sans que l'utilisateur n'ait rien changé.
-    activeMode !== "Acheter" && maxPrice !== 300 && { label: `≤ ${fmt(maxPrice)}`, clear: () => setMaxPrice(300) },
-    activeMode === "Acheter" && maxSalePrice !== 200000 && { label: `≤ ${fmt(maxSalePrice)}`, clear: () => setMaxSalePrice(200000) },
+    activeMode === "Louer" && maxPrice != null && devisePays && { label: `≤ ${formatLiteral(maxPrice, devisePays)}`, clear: () => { setMaxPrice(null); setParam("prixMax", ""); } },
+    activeMode === "Acheter" && maxSalePrice != null && devisePays && { label: `≤ ${formatLiteral(maxSalePrice, devisePays)}`, clear: () => { setMaxSalePrice(null); setParam("prixMax", ""); } },
     searchTerm              && { label: `"${searchTerm}"`,  clear: () => setSearchTerm("") },
   ].filter(Boolean) : [];
 
@@ -948,14 +983,18 @@ const Catalogue = () => {
               <button type="button" className={styles.clearAllBtn} onClick={resetFilters}>{t("catalogue.clearAll")}</button>
             )}
 
-            {/* Alerte de recherche (lot 4, 2026-12-17) : véhicules à louer ou à acheter. */}
-            {(activeMode === "Louer" || activeMode === "Acheter") && (
+            {/* Alerte de recherche (lot 4, 2026-12-17 ; étape 2 : prix max dans
+                la devise du pays, pièces, loisirs, chauffeurs). */}
+            {["Louer", "Acheter", "Pieces", "Autres", "Chauffeur"].includes(activeMode) && (
               <BoutonAlerte criteres={{
                 mode: activeMode,
                 country: catalogCountry && catalogCountry !== COUNTRY_INTERNATIONAL ? catalogCountry : undefined,
                 lieu: searchTerm.trim() || undefined,
-                vehicleType: activeType !== "Tous" ? activeType : undefined,
+                vehicleType: isStandardMode && activeType !== "Tous" ? activeType : undefined,
                 etat: activeMode === "Acheter" && activeEtat !== "Tous" ? activeEtat : undefined,
+                categorie: isPartsMode && partCategoryFilter !== "Tous" ? partCategoryFilter
+                  : isOthersMode && activityTypeFilter !== "Tous" ? activityTypeFilter : undefined,
+                prixMax: (activeMode === "Acheter" ? maxSalePrice : activeMode === "Louer" ? maxPrice : null) ?? undefined,
               }} />
             )}
           </div>
@@ -1040,13 +1079,11 @@ const Catalogue = () => {
                 <button className={styles.drawerClose} onClick={() => setFilterOpen(false)}>✕</button>
               </div>
               <DrawerFilters
-                maxPrice={maxPrice} setMaxPrice={setMaxPrice}
-                maxSalePrice={maxSalePrice} setMaxSalePrice={setMaxSalePrice}
+                curseurPrix={curseurPrix}
                 activeEtat={activeEtat} setActiveEtat={(v) => { setActiveEtat(v); setParam("etat", v); }}
                 fuelType={fuelType} setFuelType={setFuelType}
                 transmission={transmission} setTransmission={setTransmission}
                 fuels={fuels} etats={etats} transmissions={transmissions}
-                fmt={fmt} activeMode={activeMode}
               />
               <button className={styles.resetBtn} onClick={() => { resetFilters(); setFilterOpen(false); }}>
                 {t("catalogue.resetButton")}
@@ -1060,34 +1097,23 @@ const Catalogue = () => {
           <div className={styles.layout}>
             <aside className={styles.sidebar}>
               <div className={styles.sidebarInner}>
-                {activeMode !== "Acheter" ? (
+                {/* Prix max dans la devise du pays (2026-12-17) : seulement en
+                    Louer / Acheter (comparer un prix/jour à un prix de vente
+                    n'a pas de sens), et seulement s'il existe des annonces
+                    comparables. Bornes tirées des annonces : le défaut (tout à
+                    droite) ne masque rien. */}
+                {curseurPrix && (
                   <div className={styles.sidebarSection}>
-                    <h4 className={styles.sidebarTitle}>{t("catalogue.maxPricePerDayTitle")}</h4>
+                    <h4 className={styles.sidebarTitle}>{t(curseurPrix.titre)}</h4>
                     <div className={styles.priceRange}>
-                      <span className={styles.priceLabel}>{fmt(maxPrice)}</span>
-                      <input type="range" min="10" max="2000" step="10"
-                        value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))}
+                      <span className={styles.priceLabel}>{curseurPrix.libelle}</span>
+                      <input type="range" min={curseurPrix.pas} max={curseurPrix.max} step={curseurPrix.pas}
+                        value={curseurPrix.valeur} onChange={(e) => curseurPrix.changer(Number(e.target.value))}
+                        aria-label={t(curseurPrix.titre)}
                         className={styles.rangeInput} />
                       <div className={styles.rangeLimits}>
-                        <span>{fmt(10)}</span>
-                        <span>{fmt(2000)}</span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  // Bug réel corrigé (audit) : le mode Achat n'avait jusqu'ici
-                  // aucun filtre prix — échelle dédiée (vente = milliers/
-                  // dizaines de milliers de USD, pas des USD/jour).
-                  <div className={styles.sidebarSection}>
-                    <h4 className={styles.sidebarTitle}>{t("catalogue.maxSalePriceTitle")}</h4>
-                    <div className={styles.priceRange}>
-                      <span className={styles.priceLabel}>{fmt(maxSalePrice)}</span>
-                      <input type="range" min="1000" max="200000" step="1000"
-                        value={maxSalePrice} onChange={(e) => setMaxSalePrice(Number(e.target.value))}
-                        className={styles.rangeInput} />
-                      <div className={styles.rangeLimits}>
-                        <span>{fmt(1000)}</span>
-                        <span>{fmt(200000)}</span>
+                        <span>{formatLiteral(curseurPrix.pas, devisePays)}</span>
+                        <span>{formatLiteral(curseurPrix.max, devisePays)}</span>
                       </div>
                     </div>
                   </div>
@@ -1386,23 +1412,17 @@ const Catalogue = () => {
 };
 
 /* ── Composant filtres drawer mobile ── */
-function DrawerFilters({ maxPrice, setMaxPrice, maxSalePrice, setMaxSalePrice, activeEtat, setActiveEtat, fuelType, setFuelType,
-  transmission, setTransmission, fuels, etats, transmissions, fmt, activeMode }) {
+function DrawerFilters({ curseurPrix, activeEtat, setActiveEtat, fuelType, setFuelType,
+  transmission, setTransmission, fuels, etats, transmissions }) {
   const { t } = useI18n();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, marginBottom: 16 }}>
-      {activeMode !== "Acheter" ? (
+      {curseurPrix && (
         <div>
-          <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: "0.82rem", color: "#0f1b3f" }}>{t("catalogue.drawerMaxPricePerDay", { price: fmt(maxPrice) })}</p>
-          <input type="range" min="10" max="2000" step="10" value={maxPrice}
-            onChange={(e) => setMaxPrice(Number(e.target.value))}
-            style={{ width: "100%", accentColor: "#ff4d2d" }} />
-        </div>
-      ) : (
-        <div>
-          <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: "0.82rem", color: "#0f1b3f" }}>{t("catalogue.drawerMaxSalePrice", { price: fmt(maxSalePrice) })}</p>
-          <input type="range" min="1000" max="200000" step="1000" value={maxSalePrice}
-            onChange={(e) => setMaxSalePrice(Number(e.target.value))}
+          <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: "0.82rem", color: "#0f1b3f" }}>{t(curseurPrix.titre === "catalogue.maxSalePriceTitle" ? "catalogue.drawerMaxSalePrice" : "catalogue.drawerMaxPricePerDay", { price: curseurPrix.libelle })}</p>
+          <input type="range" min={curseurPrix.pas} max={curseurPrix.max} step={curseurPrix.pas} value={curseurPrix.valeur}
+            onChange={(e) => curseurPrix.changer(Number(e.target.value))}
+            aria-label={t(curseurPrix.titre)}
             style={{ width: "100%", accentColor: "#ff4d2d" }} />
         </div>
       )}

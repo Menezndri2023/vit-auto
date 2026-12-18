@@ -33,14 +33,6 @@ export default function MesAlertes() {
     else error("Suppression impossible, réessayez.");
   };
 
-  const lien = (c) => {
-    const p = new URLSearchParams({ mode: c.mode });
-    if (c.lieu) p.set("location", c.lieu);
-    if (c.vehicleType) p.set("type", c.vehicleType);
-    if (c.etat) p.set("etat", c.etat);
-    return `/catalogue?${p.toString()}`;
-  };
-
   return (
     <div className={styles.page}>
       <h1 className={styles.titre}><BellRing size={24} aria-hidden="true" /> Mes alertes</h1>
@@ -65,7 +57,7 @@ export default function MesAlertes() {
                   {a.dernierEnvoi && ` · dernier envoi le ${new Date(a.dernierEnvoi).toLocaleDateString("fr-FR")}`}
                 </span>
               </div>
-              <Link to={lien(a.criteres)} className={styles.voir}>Voir les annonces</Link>
+              <Link to={a.lien || `/catalogue?mode=${encodeURIComponent(a.criteres?.mode || "Louer")}`} className={styles.voir}>Voir les annonces</Link>
               <button type="button" className={styles.supprimer} onClick={() => supprimer(a.id)} aria-label={`Supprimer l'alerte ${a.libelle}`}>
                 <Trash2 size={18} aria-hidden="true" />
               </button>

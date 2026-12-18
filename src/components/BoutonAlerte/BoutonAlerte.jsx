@@ -5,7 +5,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
 // « Créer une alerte » (lot 4, 2026-12-17) : enregistre la recherche affichée
-// (louer / acheter, pays, lieu, catégorie, état). Un visiteur passe d'abord
+// (louer / acheter / pièces / loisirs / chauffeurs, pays, lieu, catégorie,
+// état, prix max dans la devise du pays). Un visiteur passe d'abord
 // par la connexion — tout service exige un compte.
 export default function BoutonAlerte({ criteres }) {
   const { isAuthenticated, authFetch } = useAuth();

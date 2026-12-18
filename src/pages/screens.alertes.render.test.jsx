@@ -6,7 +6,9 @@ import DesabonnementAlerte from "./DesabonnementAlerte";
 
 // Alertes de recherche (lot 4, 2026-12-17).
 const ALERTE = { id: "6ad000000000000000000001", libelle: "Location · SUV · Marrakech", actif: true, dernierEnvoi: null,
-  criteres: { mode: "Louer", lieu: "Marrakech", vehicleType: "SUV" } };
+  criteres: { mode: "Louer", lieu: "Marrakech", vehicleType: "SUV" },
+  // Lien fourni par le serveur (lienCatalogue), seule source de vérité.
+  lien: "/catalogue?mode=Louer&location=Marrakech&type=SUV&prixMax=500" };
 
 describe("Alertes de recherche — écrans", () => {
   let erreurs;
@@ -21,7 +23,7 @@ describe("Alertes de recherche — écrans", () => {
     const { appels } = simulerApi({ user: utilisateurTest("client"), routes: { "/api/alertes": { alertes: [ALERTE] } } });
     renderPage(<MesAlertes />, { route: "/alertes" });
     expect(await screen.findByText("Location · SUV · Marrakech")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Voir les annonces" }).getAttribute("href")).toBe("/catalogue?mode=Louer&location=Marrakech&type=SUV");
+    expect(screen.getByRole("link", { name: "Voir les annonces" }).getAttribute("href")).toBe("/catalogue?mode=Louer&location=Marrakech&type=SUV&prixMax=500");
     fireEvent.click(screen.getByRole("button", { name: /Supprimer l'alerte/ }));
     await screen.findByText(/Aucune alerte/);
     expect(appels.some((u) => u === `/api/alertes/${ALERTE.id}`)).toBe(true);
