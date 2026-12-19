@@ -64,7 +64,7 @@ export function LogisticsAssignmentSection({ ieTransactions, loading, token, onR
                   <td><strong style={{ fontSize: ".85rem" }}>{t.client?.firstName} {t.client?.lastName}</strong></td>
                   <td style={{ fontSize: ".82rem" }}>{t.partner?.firstName} {t.partner?.lastName}</td>
                   <td style={{ fontSize: ".82rem" }}>{t.destCountry || "—"}</td>
-                  <td><Badge label={t.status === "in_escrow" ? "Fonds sécurisés" : "Préparation"} color={t.status === "in_escrow" ? "#0891b2" : "#f59e0b"} bg={t.status === "in_escrow" ? "#ecfeff" : "#fef3c7"} /></td>
+                  <td><Badge label={t.status === "in_escrow" ? "Paiement confirmé" : "Préparation"} color={t.status === "in_escrow" ? "#0891b2" : "#f59e0b"} bg={t.status === "in_escrow" ? "#ecfeff" : "#fef3c7"} /></td>
                   <td style={{ fontSize: ".82rem" }}>
                     {t.assignment?.assignedTo
                       ? <>{t.assignment.mode === "transitaire" ? <Truck size={16} aria-hidden="true" /> : <Briefcase size={16} aria-hidden="true" />} {t.assignment.assignedTo.firstName} {t.assignment.assignedTo.lastName}{t.assignment.autoAssigned ? " (auto)" : ""}</>

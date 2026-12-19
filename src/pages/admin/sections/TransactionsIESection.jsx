@@ -99,7 +99,7 @@ export default function TransactionsIESection({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "2rem 0 1rem", flexWrap: "wrap", gap: 12 }}>
         <div>
           <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 3px" }}>Transactions Import/Export en cours</h3>
-          <p className={styles.uiSousTitre}>Pipeline réel étapes 4-14 — argent bloqué en entiercement, litiges et inspections à traiter ici.</p>
+          <p className={styles.uiSousTitre}>Transactions ouvertes, étapes 4 à 14 : réclamations, inspections et règlements à suivre ici. VIT AUTO ne détient aucun fonds.</p>
         </div>
         <BoutonActualiser onClick={loadIeTransactions} />
       </div>

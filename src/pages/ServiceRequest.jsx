@@ -75,13 +75,6 @@ const CATEGORY_META = {
       { key: "toCurrency",   label: "Devise cible",  type: "text",   placeholder: "XOF" },
     ],
   },
-  sequestre: {
-    icon: "🔒", title: "Séquestre / Escrow",
-    desc: "Sécurisez le paiement d'une transaction entre particuliers via un compte séquestre VIT AUTO.",
-    fields: [
-      { key: "amount", label: "Montant à sécuriser ({devise})", type: "number", placeholder: "5000", montant: true },
-    ],
-  },
 };
 
 const STATUS_LABELS = {

@@ -391,7 +391,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
   // webhook — jamais déclaré). Les autres méthodes ne peuvent pas être
   // vérifiées automatiquement (pas d'intégration bancaire réelle) : le client
   // déclare son paiement, un admin VIT AUTO doit ensuite confirmer la
-  // réception réelle des fonds avant que l'entiercement ne soit sécurisé.
+  // réception réelle avant de valider le paiement.
   if (tx.status === "payment_pending" && role === "client") {
     const isManual = form.method && form.method !== "carte";
     const isLc = form.method === "lc";
@@ -422,8 +422,8 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     };
     return (
       <div className={styles.actionCard}>
-        <h4>Procédez au paiement sécurisé</h4>
-        <p>Votre paiement sera placé sur un compte d'entiercement (Escrow). Les fonds ne seront versés au fournisseur qu'après confirmation de livraison.</p>
+        <h4>Déclarer votre paiement</h4>
+        <p>Ancien circuit de paiement, réservé aux transactions ouvertes avant sa suspension. VIT AUTO confirme la réception déclarée ; les nouvelles transactions se règlent directement avec l'exportateur.</p>
         {paymentProfile && (
           <p className={styles.actionNote}>
             <Ico e="ℹ️" /> Profil fournisseur : <strong>{paymentProfile.label}</strong> — méthodes recommandées : {paymentProfile.recommended?.map((m) => ({ carte: "Carte", virement: "Virement SWIFT", lc: "Lettre de Crédit" }[m] || m)).join(", ")}.
@@ -480,7 +480,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         )}
         {isManual && (
           <p className={styles.actionNote}>
-            <Ico e="⏳" /> Cette méthode ne peut pas être vérifiée automatiquement — VIT AUTO confirmera manuellement la réception des fonds avant de sécuriser l'entiercement.
+            <Ico e="⏳" /> Cette méthode ne peut pas être vérifiée automatiquement — VIT AUTO confirmera manuellement la réception avant de valider le paiement.
           </p>
         )}
         <button className={styles.btnPrimary} disabled={loading || !form.method || (isLc && !form.lcReference)} onClick={payAction}>
@@ -521,8 +521,8 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         <h4><Ico e="⏳" /> Paiement en cours de vérification</h4>
         <p>
           {role === "client"
-            ? "Vous avez déclaré votre paiement. VIT AUTO vérifie la réception réelle des fonds avant de sécuriser l'entiercement — vous serez notifié dès confirmation."
-            : "Le client a déclaré son paiement. VIT AUTO vérifie la réception des fonds avant de sécuriser l'entiercement — vous serez notifié dès confirmation."}
+            ? "Vous avez déclaré votre paiement. VIT AUTO vérifie la réception avant de valider le paiement — vous serez notifié dès confirmation."
+            : "Le client a déclaré son paiement. VIT AUTO vérifie la réception avant de valider le paiement — vous serez notifié dès confirmation."}
         </p>
         <div className={styles.escrowInfo}>
           <div><Ico e="💰" /> <strong>{fmtPrice(tx.payment?.amount, tx.payment?.currency)}</strong></div>
@@ -629,8 +629,8 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
   if (tx.status === "delivered" && !sequestreActif && role === "admin") {
     return (
       <div className={styles.actionCard}>
-        <h4>Transaction livrée — séquestre suspendu</h4>
-        <p>VIT AUTO ne verse aucun fonds tant que le séquestre est suspendu. Régularisez cette transaction ouverte avant la suspension directement avec les parties.</p>
+        <h4>Transaction livrée — ancien circuit de paiement suspendu</h4>
+        <p>VIT AUTO ne verse aucun fonds tant que l'ancien circuit est suspendu. Régularisez cette transaction ouverte avant la suspension directement avec les parties.</p>
       </div>
     );
   }
@@ -643,7 +643,7 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
           : "VIT AUTO verse la part du fournisseur. Un problème avec le véhicule ? Ouvrez une réclamation ci-dessous."}</p>
         <div className={styles.escrowInfo}>
           <div><Ico e="💰" /> <strong>{fmtPrice(partExportateur, tx.payment?.currency)}</strong> → Fournisseur</div>
-          <p>Réf. entiercement : <code>{tx.payment?.escrowRef}</code></p>
+          <p>Réf. paiement (ancien flux) : <code>{tx.payment?.escrowRef}</code></p>
         </div>
         {role === "admin" && (
           <div className={styles.actionBtns}>
