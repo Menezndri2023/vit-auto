@@ -5,6 +5,8 @@ import logger from "../utils/logger.js";
 import { dispatch } from "../queue/index.js";
 import User from "../models/User.js";
 import Booking from "../models/Booking.js";
+import SalesLead from "../models/SalesLead.js";
+import IETransaction from "../models/IETransaction.js";
 import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
 import Notification from "../models/Notification.js";
@@ -30,6 +32,23 @@ import AlerteRecherche from "../models/AlerteRecherche.js";
 import { reevaluerPartenaire } from "../services/validationPartenaire.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Commandes TERMINÉES de tous les services, chacune dans sa devise :
+// réservations (location, chauffeur, loisirs, pièces, leasing…) terminées,
+// ventes conclues par demande d'essai, transactions import-export complètes.
+// Date = fin de la commande (vente : soldAt ; sinon dernière mise à jour).
+export async function volumesTermines() {
+  const sources = [
+    [Booking, { status: "completed" }, { $ifNull: ["$transaction.finalAmount", "$montantTotal"] }, "$devise", "$updatedAt"],
+    [SalesLead, { status: "SOLD", "sale.finalPrice": { $gt: 0 } }, "$sale.finalPrice", "$sale.currency", { $ifNull: ["$sale.soldAt", "$updatedAt"] }],
+    [IETransaction, { status: "completed" }, "$finalOffer.totalAmount", "$finalOffer.currency", "$updatedAt"],
+  ];
+  const lots = await Promise.all(sources.map(([Modele, filtre, montant, devise, date]) => Modele.aggregate([
+    { $match: filtre },
+    { $project: { _id: 0, montant: { $ifNull: [montant, 0] }, devise: { $toUpper: { $ifNull: [devise, "USD"] } }, date } },
+  ])));
+  return lots.flat().filter((t) => t.montant > 0).map((t) => ({ ...t, date: new Date(t.date) }));
+}
 
 // ── Liste de tous les utilisateurs (admin) ────────────────────────────────
 export const getUsers = async (req, res) => {
@@ -601,39 +620,36 @@ export const getAdminStats = async (req, res) => {
       Booking.countDocuments({ createdAt: { $gte: start } }),
     ]);
 
-    // Revenus totaux + ce mois
-    const [revenueAgg, revenueMonthAgg] = await Promise.all([
-      Booking.aggregate([
-        { $match: { isPaid: true } },
-        // Lot 3b-2 (zéro conversion) : par devise, jamais additionnées.
-        { $group: { _id: { $ifNull: ["$devise", "USD"] }, total: { $sum: "$montantTotal" }, count: { $sum: 1 } } },
-        { $sort: { count: -1, total: -1 } },
-      ]),
-      Booking.aggregate([
-        { $match: { isPaid: true, createdAt: { $gte: start } } },
-        { $group: { _id: { $ifNull: ["$devise", "USD"] }, total: { $sum: "$montantTotal" } } },
-      ]),
-    ]);
+    // Revenus = volume des commandes TERMINÉES, tous services (décision de
+    // l'exploitant, 19/12/2026) : les clients règlent le partenaire en direct,
+    // le filtre « payé sur la plateforme » laissait ce chiffre à 0. Par devise,
+    // jamais additionnées (zéro conversion).
+    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+    const termines = await volumesTermines();
+    const parDeviseRev = new Map();
+    const parMoisRev = new Map();
+    for (const t of termines) {
+      const e = parDeviseRev.get(t.devise) || { devise: t.devise, total: 0, thisMonth: 0, count: 0 };
+      e.total += t.montant; e.count += 1;
+      if (t.date >= start) e.thisMonth += t.montant;
+      parDeviseRev.set(t.devise, e);
+      if (t.date >= sixMonthsAgo) {
+        const cle = `${t.date.getFullYear()}-${t.date.getMonth() + 1}-${t.devise}`;
+        const m = parMoisRev.get(cle) || { _id: { year: t.date.getFullYear(), month: t.date.getMonth() + 1, devise: t.devise }, total: 0, count: 0 };
+        m.total += t.montant; m.count += 1;
+        parMoisRev.set(cle, m);
+      }
+    }
+    const revenueAgg = [...parDeviseRev.values()].sort((x, y) => y.count - x.count || y.total - x.total);
 
     // Répartition par type de booking
     const bookingsByType = await Booking.aggregate([
       { $group: { _id: "$type", count: { $sum: 1 } } },
     ]);
 
-    // 6 derniers mois de revenus
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
-    const revenueByMonth = await Booking.aggregate([
-      { $match: { isPaid: true, createdAt: { $gte: sixMonthsAgo } } },
-      { $group: {
-        _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" }, devise: { $ifNull: ["$devise", "USD"] } },
-        total: { $sum: "$montantTotal" },
-        count: { $sum: 1 },
-      }},
-      { $sort: { "_id.year": 1, "_id.month": 1 } },
-    ]);
-    // Devise principale : celle du plus grand nombre de réservations payées.
-    const deviseRev = revenueAgg[0]?._id || DEVISE_PAR_DEFAUT;
-    const duMois = Object.fromEntries(revenueMonthAgg.map((r) => [r._id, r.total]));
+    const revenueByMonth = [...parMoisRev.values()].sort((x, y) => x._id.year - y._id.year || x._id.month - y._id.month);
+    // Devise principale : celle du plus grand nombre de commandes terminées.
+    const deviseRev = revenueAgg[0]?.devise || DEVISE_PAR_DEFAUT;
 
     res.json({
       users: {
@@ -662,12 +678,12 @@ export const getAdminStats = async (req, res) => {
       },
       revenue: {
         total: arrondirLocal(revenueAgg[0]?.total || 0, deviseRev),
-        thisMonth: arrondirLocal(duMois[deviseRev] || 0, deviseRev),
+        thisMonth: arrondirLocal(revenueAgg[0]?.thisMonth || 0, deviseRev),
         byMonth: revenueByMonth
           .filter((r) => r._id.devise === deviseRev)
           .map((r) => ({ ...r, _id: { year: r._id.year, month: r._id.month }, total: arrondirLocal(r.total, deviseRev) })),
         devise: deviseRev,
-        parDevise: revenueAgg.map((r) => ({ devise: r._id, total: arrondirLocal(r.total, r._id), thisMonth: arrondirLocal(duMois[r._id] || 0, r._id), count: r.count })),
+        parDevise: revenueAgg.map((r) => ({ devise: r.devise, total: arrondirLocal(r.total, r.devise), thisMonth: arrondirLocal(r.thisMonth, r.devise), count: r.count })),
       },
     });
   } catch (err) {
