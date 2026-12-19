@@ -46,7 +46,9 @@ const PAGES = [
   ["03-vehicule",       "/vehicle/6aa32ff4ed8dcf57375c543c",  false],
   ["04-import-export",  "/import-export",                     false],
   ["05-reservation",    "/booking/6aa32ff4ed8dcf57375c543c",  true],
-  ["06-espace-client",  "/dashboard",                         true],
+  // Loisirs plutôt que l'espace client : le compte de démonstration n'a
+  // aucune réservation, la capture montrait « Aucune réservation ».
+  ["06-loisirs",        "/catalogue?mode=Autres",             false],
   ["07-verification",   "/kyc",                               true],
 ];
 
@@ -81,6 +83,15 @@ for (const [nom, cfg] of Object.entries(APPAREILS).filter(([n]) => n.includes(FI
     for (const t of ["Accepter", "J'ai compris", "Fermer", "Compris"]) {
       const b = page.getByRole("button", { name: t }).first();
       if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(400); }
+    }
+    // Catalogue sur téléphone : l'en-tête (modes, recherche, filtres) occupe
+    // tout l'écran ; on fait défiler jusqu'aux premières annonces.
+    if (chemin.startsWith("/catalogue") && cfg.viewport.width < 600) {
+      const tri = page.locator('select:has(option:text-is("Par défaut"))').first();
+      const b = await tri.boundingBox().catch(() => null);
+      if (b) { await page.evaluate((y) => window.scrollBy(0, y), b.y + b.height - 44); await page.waitForTimeout(1500); }
+      // Le bouton « Retour en haut » apparaît après défilement : hors capture.
+      await page.addStyleTag({ content: '[aria-label="Retour en haut"]{display:none!important}' }).catch(() => {});
     }
     const out = join(OUT, nom, `${fichier}.png`);
     await page.screenshot({ path: out, fullPage: false });
