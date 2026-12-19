@@ -1,0 +1,68 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { renderPage, simulerApi, surveillerErreurs } from "../test/renderPage";
+import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
+import Desinscription from "./Desinscription.jsx";
+import { ContactsProspect } from "./admin/sections/CrmSuivi.jsx";
+
+// Campagne e-mail de recrutement (19/12/2026) : aperçu obligatoire, puis
+// confirmation, avant tout envoi ; désinscription confirmée par un bouton.
+
+const ETAT = { secteur: "Location de voitures", pretsEnvoi1: 114, relancesDues: 0, envoyes1: 0, envoyes2: 0, desinscrits: 0, prochaineRelance: null, lotMax: 50 };
+const APERCU = { destinataire: "contact@atlas.ma", entreprise: "Atlas Cars", sujet: "Atlas Cars : vos voitures visibles par les clients de Marrakech sur VIT AUTO", texte: "Bonjour,\n\nOffre Partenaire Fondateur, valable jusqu'au 30 juin 2027" };
+
+describe("CRM — campagne e-mail", () => {
+  beforeEach(() => { surveillerErreurs(); });
+
+  it("aperçu, puis confirmation : seul le second clic envoie le lot", async () => {
+    const { fetchSimule } = simulerApi({ routes: {
+      "/campagne/apercu": APERCU,
+      "/campagne/envoyer": { etape: 1, demandes: 20, envoyes: 19, ecartes: 0, echecs: [{ entreprise: "Rif Cars", raison: "envoi refusé" }] },
+      "/api/partner-crm/admin/campagne": ETAT,
+    } });
+    const onEnvoye = vi.fn();
+    renderPage(<CampagneEmail headers={{}} showToast={vi.fn()} onEnvoye={onEnvoye} />);
+    await screen.findByText(/prêt\(s\) pour la présentation/);
+    expect(screen.queryByRole("button", { name: /Envoyer/ })).toBeNull(); // pas d'envoi sans aperçu
+
+    fireEvent.click(screen.getByRole("button", { name: "Voir l'aperçu" }));
+    await screen.findByText(`Objet : ${APERCU.sujet}`);
+    expect(screen.getByText(/30 juin 2027/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer 20 e-mail(s)" }));
+    expect(fetchSimule.mock.calls.some(([u]) => String(u).includes("/envoyer"))).toBe(false);
+    screen.getByText("Confirmer l'envoi à 20 agence(s) ?");
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmer l'envoi" }));
+    await waitFor(() => expect(onEnvoye).toHaveBeenCalled());
+    const envoi = fetchSimule.mock.calls.find(([u]) => String(u).includes("/envoyer"));
+    expect(JSON.parse(envoi[1].body)).toEqual({ etape: 1, taille: 20 });
+    expect(screen.getByText("19 e-mail(s) envoyé(s).")).toBeTruthy();
+    expect(screen.getByText("Rif Cars : envoi refusé")).toBeTruthy();
+  });
+
+  it("relance : rien à envoyer tant qu'aucune n'est due", async () => {
+    simulerApi({ routes: { "/api/partner-crm/admin/campagne": { ...ETAT, envoyes1: 40, prochaineRelance: "2026-12-24T10:00:00.000Z" } } });
+    renderPage(<CampagneEmail headers={{}} />);
+    await screen.findByText(/prochaine le 24 décembre/);
+    fireEvent.change(screen.getByLabelText("Message à envoyer"), { target: { value: "2" } });
+    expect(screen.getByText("Aucune relance due pour l'instant.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Voir l'aperçu" }).disabled).toBe(true);
+  });
+
+  it("page de désinscription : envoie l'identifiant et le jeton du lien après confirmation", async () => {
+    const { fetchSimule } = simulerApi({ routes: { "/api/partner-crm/desinscription": { ok: true, deja: false } } });
+    renderPage(<Desinscription />, { route: `/desinscription?id=${"a".repeat(24)}&t=${"b".repeat(32)}`, path: "/desinscription" });
+    expect(fetchSimule.mock.calls.some(([u]) => String(u).includes("desinscription"))).toBe(false); // rien à l'ouverture
+    fireEvent.click(screen.getByRole("button", { name: "Confirmer ma désinscription" }));
+    await screen.findByText("Vous êtes désinscrit");
+    const appel = fetchSimule.mock.calls.find(([u]) => String(u).includes("desinscription"));
+    expect(JSON.parse(appel[1].body)).toEqual({ id: "a".repeat(24), t: "b".repeat(32) });
+  });
+
+  it("fiche d'un prospect désinscrit : plus aucun raccourci de contact", () => {
+    renderPage(<ContactsProspect crm={{ canalConseille: "email", contactEmail: "x@y.ma", contactTel: "+212661000002", campagne: { desinscritAt: "2026-12-20T09:00:00.000Z" } }} />);
+    expect(screen.getByRole("note").textContent).toMatch(/ne plus être contacté.*20\/12\/2026/);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});

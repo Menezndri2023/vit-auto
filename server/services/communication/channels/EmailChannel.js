@@ -16,12 +16,16 @@ function buildProvider() {
     logger.info("[EmailChannel] Resend activé");
     _provider = {
       name: "resend",
-      send: async ({ to, subject, html, text, attachments }) => {
+      send: async ({ to, subject, html, text, attachments, replyTo, headers }) => {
         const payload = {
           from: FROM(),
           to: Array.isArray(to) ? to : [to],
           subject, html,
           ...(text ? { text } : {}),
+          // Prospection (19/12/2026) : réponses vers une vraie boîte, et
+          // désinscription en un clic (List-Unsubscribe, exigé par Gmail/Yahoo).
+          ...(replyTo ? { replyTo } : {}),
+          ...(headers ? { headers } : {}),
         };
         if (attachments?.length) {
           payload.attachments = attachments.map((a) => ({
@@ -71,7 +75,7 @@ function buildProvider() {
   return _provider;
 }
 
-export async function sendEmail({ to, subject, html, text, attachments, trackingId } = {}) {
+export async function sendEmail({ to, subject, html, text, attachments, trackingId, replyTo, headers } = {}) {
   const provider = buildProvider();
 
   // Injecter pixel de tracking si trackingId présent
@@ -81,7 +85,7 @@ export async function sendEmail({ to, subject, html, text, attachments, tracking
     finalHtml += `<img src="${pixelUrl}" width="1" height="1" alt="" style="display:none"/>`;
   }
 
-  const result = await provider.send({ to, subject, html: finalHtml, text, attachments });
+  const result = await provider.send({ to, subject, html: finalHtml, text, attachments, replyTo, headers });
   return { ...result, trackingId };
 }
 

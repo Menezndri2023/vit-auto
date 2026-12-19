@@ -101,6 +101,7 @@ const PartnerShowroomPublic   = lazy(() => import("./pages/PartnerShowroomPublic
 const PartnerOnboardingPortal = lazy(() => import("./pages/PartnerOnboardingPortal"));
 const PartnerSignByToken      = lazy(() => import("./pages/PartnerSignByToken"));
 const AvisInvitation          = lazy(() => import("./pages/AvisInvitation"));
+const Desinscription          = lazy(() => import("./pages/Desinscription"));
 const QuotePublicView         = lazy(() => import("./pages/QuotePublicView"));
 const FoundingPartnerLegal    = lazy(() => import("./pages/FoundingPartnerLegal"));
 const PaymentSimulate         = lazy(() => import("./pages/PaymentSimulate"));
@@ -287,6 +288,7 @@ function AppRoutes({ splashDone, onSplashDone }) {
           <Route path="/quote/:token" element={<QuotePublicView />} />
           {/* ── Avis d'un client invité par son loueur (2026-12-06) ── */}
           <Route path="/avis/:jeton" element={<AvisInvitation />} />
+          <Route path="/desinscription" element={<Desinscription />} />
 
           {/* ── Espace admin ────────────────────────────────── */}
           <Route path="/admin"  element={<AdminRoute><ErrorBoundary><AdminPanel /></ErrorBoundary></AdminRoute>} />

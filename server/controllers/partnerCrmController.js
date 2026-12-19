@@ -10,6 +10,7 @@ import Booking from "../models/Booking.js";
 import IETransaction from "../models/IETransaction.js";
 import logger from "../utils/logger.js";
 import { importerProspects } from "../services/importProspectsCrm.js";
+import { etatCampagne, apercu, envoyerLot, desinscrire } from "../services/campagneRecrutement.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isValidId = (v) => typeof v === "string" && mongoose.Types.ObjectId.isValid(v);
@@ -487,6 +488,59 @@ export const adminImport = async (req, res) => {
   } catch (err) {
     if (err.status) return res.status(err.status).json({ message: err.message });
     logger.error("partnerCrm adminImport:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── Campagne e-mail de recrutement (19/12/2026) ─────────────────────────────
+// Aucun envoi automatique : chaque lot est déclenché ici, depuis l'admin.
+const etapeValide = (v) => (Number(v) === 2 ? 2 : 1);
+
+export const adminCampagneEtat = async (_req, res) => {
+  try {
+    res.json(await etatCampagne());
+  } catch (err) {
+    logger.error("partnerCrm adminCampagneEtat:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+export const adminCampagneApercu = async (req, res) => {
+  try {
+    const a = await apercu(etapeValide(req.query.etape));
+    if (!a) return res.status(404).json({ message: "Aucun destinataire pour ce message." });
+    res.json(a);
+  } catch (err) {
+    logger.error("partnerCrm adminCampagneApercu:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+export const adminCampagneEnvoyer = async (req, res) => {
+  try {
+    const { etape, taille } = req.body || {};
+    const rapport = await envoyerLot({ etape: etapeValide(etape), taille, adminId: req.user.id });
+    logger.info("partnerCrm campagne", { admin: String(req.user.id), etape: rapport.etape, envoyes: rapport.envoyes, echecs: rapport.echecs.length });
+    res.json(rapport);
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ message: err.message });
+    logger.error("partnerCrm adminCampagneEnvoyer:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// Public : lien de désinscription (page /desinscription du site) et
+// désinscription en un clic de la messagerie (POST List-Unsubscribe=One-Click,
+// identifiants dans l'adresse).
+export const desinscriptionPublique = async (req, res) => {
+  try {
+    const id = req.query.id || req.body?.id;
+    const t = req.query.t || req.body?.t;
+    const r = await desinscrire(typeof id === "string" ? id : "", typeof t === "string" ? t : "");
+    res.json({ ok: true, deja: r.deja });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ message: err.message });
+    logger.error("partnerCrm desinscription:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

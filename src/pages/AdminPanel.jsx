@@ -44,6 +44,7 @@ import { CatalogueSection } from "./admin/sections/CatalogueSection.jsx";
 import { MarketingSection } from "./admin/sections/MarketingSection.jsx";
 import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, JournalEchanges, Abandon, ContactsProspect } from "./admin/sections/CrmSuivi.jsx";
 import ImportProspects from "./admin/sections/ImportProspects.jsx";
+import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
 import NotificationsSection from "./admin/sections/NotificationsSection.jsx";
 import SanteSystemeSection from "./admin/sections/SanteSystemeSection.jsx";
 import AuditLogsSection from "./admin/sections/AuditLogsSection.jsx";
@@ -363,6 +364,7 @@ export default function AdminPanel() {
   const [validationsEnAttente, setValidationsEnAttente] = useState(0);
   // CRM partenaires : panneau d'import de fichier (campagne de recrutement, 19/12/2026).
   const [crmImport, setCrmImport] = useState(false);
+  const [crmCampagne, setCrmCampagne] = useState(false);
   useEffect(() => {
     if (!token) return;
     fetch("/api/admin/validations?statut=en_attente", { headers })
@@ -4679,6 +4681,10 @@ export default function AdminPanel() {
                   style={{ padding:"8px 16px", border:"1.5px solid #0f1b3f", borderRadius:8, background:"#fff", color:"#0f1b3f", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}>
                   {crmImport ? "Fermer l'import" : "Importer un fichier"}
                 </button>
+                <button onClick={() => setCrmCampagne((v) => !v)}
+                  style={{ padding:"8px 16px", border:"1.5px solid #0f1b3f", borderRadius:8, background:"#fff", color:"#0f1b3f", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}>
+                  {crmCampagne ? "Fermer la campagne" : "Campagne e-mail"}
+                </button>
                 <button onClick={() => setCrmCreating((v) => !v)}
                   style={{ padding:"8px 16px", border:"none", borderRadius:8, background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}>
                   {crmCreating ? "Annuler" : "+ Nouveau prospect"}
@@ -4686,6 +4692,9 @@ export default function AdminPanel() {
               </div>
             </div>
 
+            {crmCampagne && (
+              <CampagneEmail headers={headers} showToast={showToast} onEnvoye={loadPartnerCrm} />
+            )}
             {crmImport && (
               <ImportProspects headers={headers} showToast={showToast} pays={COUNTRIES_CONFIG}
                 onImporte={loadPartnerCrm} onFermer={() => setCrmImport(false)} />

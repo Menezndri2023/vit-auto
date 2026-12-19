@@ -12,6 +12,10 @@ import {
   adminDelete,
   adminAddEchange,
   adminImport,
+  adminCampagneEtat,
+  adminCampagneApercu,
+  adminCampagneEnvoyer,
+  desinscriptionPublique,
 } from "../controllers/partnerCrmController.js";
 
 const router = Router();
@@ -21,7 +25,14 @@ const router = Router();
 // pipeline commercial. L'admin général passe toujours.
 const isAdmin = [protect, authorizeAdmin, requireAnyAdminScope("partners")];
 
+// Public, sans compte : le lien porte un jeton signé propre à la fiche.
+router.post  ("/desinscription",      desinscriptionPublique);
+
 router.get   ("/admin/list",          isAdmin, adminList);
+// Avant « /admin/:id », qui sinon prendrait « campagne » pour un identifiant.
+router.get   ("/admin/campagne",          isAdmin, adminCampagneEtat);
+router.get   ("/admin/campagne/apercu",   isAdmin, adminCampagneApercu);
+router.post  ("/admin/campagne/envoyer",  isAdmin, adminCampagneEnvoyer);
 router.get   ("/admin/stats",         isAdmin, adminStats);
 router.get   ("/admin/:id",           isAdmin, validateObjectId(), adminGetOne);
 router.post  ("/admin",               isAdmin, adminCreate);

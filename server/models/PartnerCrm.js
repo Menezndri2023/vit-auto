@@ -63,6 +63,15 @@ const partnerCrmSchema = new mongoose.Schema({
   // mobile (WhatsApp probable), sinon le téléphone.
   canalConseille: { type: String, enum: ["email", "whatsapp", "phone", ""], default: "" },
 
+  // Campagne e-mail de recrutement (19/12/2026, services/campagneRecrutement.js) :
+  // présentation, puis relance unique. `desinscritAt` : le prospect a demandé à
+  // ne plus recevoir nos messages — plus aucun envoi, quel que soit le statut.
+  campagne: {
+    envoi1At:     { type: Date, default: null },
+    envoi2At:     { type: Date, default: null },
+    desinscritAt: { type: Date, default: null },
+  },
+
   // ── Pipeline ───────────────────────────────────────────────────────────────
   statut:        { type: String, enum: STATUTS_CRM, default: "LEAD", index: true },
   motifAbandon:  { type: String, trim: true, default: null },

@@ -181,6 +181,16 @@ const CANAL_CONSEILLE = { email: "E-mail", whatsapp: "WhatsApp", phone: "Télép
 const lien = { display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px", borderRadius: 8, background: "#f1f5f9", color: "#0f1b3f", fontWeight: 700, fontSize: ".78rem", textDecoration: "none" };
 export function ContactsProspect({ crm }) {
   const tel = String(crm?.contactTel || "").replace(/[^\d+]/g, "");
+  // Désinscrit (campagne e-mail) : opposition à la prospection — on retire les
+  // raccourcis de contact pour ne pas le relancer par un autre canal.
+  const desinscrit = crm?.campagne?.desinscritAt;
+  if (desinscrit) {
+    return (
+      <div role="note" style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: 10, marginBottom: 12, fontSize: ".8rem", color: "#991b1b" }}>
+        A demandé à ne plus être contacté (désinscription le {new Date(desinscrit).toLocaleDateString("fr-FR")}). Ne pas relancer.
+      </div>
+    );
+  }
   const liens = [
     crm?.contactEmail && ["E-mail", `mailto:${crm.contactEmail}`],
     tel && /^\+212[67]/.test(tel) && ["WhatsApp", `https://wa.me/${tel.replace("+", "")}`],

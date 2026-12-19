@@ -14,7 +14,12 @@ const appel = async (fn, opts) => { const m = mockReqRes(opts); await fn(m.req, 
 
 describe("CRM partenaires — permissions", () => {
   it("chaque route exige la portée « partners » : un admin KYC est refusé, un admin partenaires passe", () => {
-    const routes = router.stack.filter((l) => l.route);
+    // Seule exception, voulue : la désinscription des e-mails de prospection
+    // (lien signé ouvert par le prospect, sans compte — 19/12/2026).
+    const PUBLIQUES = ["/desinscription"];
+    const toutes = router.stack.filter((l) => l.route);
+    expect(toutes.filter((l) => PUBLIQUES.includes(l.route.path)).map((l) => Object.keys(l.route.methods))).toEqual([["post"]]);
+    const routes = toutes.filter((l) => !PUBLIQUES.includes(l.route.path));
     expect(routes.length).toBeGreaterThan(5);
     for (const l of routes) {
       const chaine = l.route.stack.map((s) => s.handle);

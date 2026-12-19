@@ -59,6 +59,7 @@ const EMAIL_TEMPLATES = {
 export async function sendViaEmail({
   to, subject, html, template, data = {}, userId,
   priority = "normal", tags = [], context = {}, attachments = [],
+  text, replyTo, headers,
 }) {
   const trackingId = randomUUID();
 
@@ -108,7 +109,7 @@ export async function sendViaEmail({
     }
 
     const { messageId, provider } = await sendEmail({
-      to, subject, html: finalHtml, trackingId, userId, attachments,
+      to, subject, html: finalHtml, text, trackingId, userId, attachments, replyTo, headers,
     });
 
     await logSend({

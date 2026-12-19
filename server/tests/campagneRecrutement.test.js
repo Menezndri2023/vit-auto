@@ -1,0 +1,132 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// Campagne e-mail de recrutement (19/12/2026) : présentation, relance unique à
+// J+5, jamais deux fois à la même agence, désinscription définitive.
+const envois = vi.hoisted(() => ({ appels: [], echecPour: new Set() }));
+vi.mock("../services/communication/CommunicationService.js", () => ({
+  sendViaEmail: vi.fn(async (args) => {
+    envois.appels.push(args);
+    return envois.echecPour.has(args.to) ? { sent: false, error: "refusé" } : { sent: true, messageId: "m" };
+  }),
+}));
+
+const { envoyerLot, etatCampagne, desinscrire, jetonDesinscription, composerMessage, apercu } = await import("../services/campagneRecrutement.js");
+const { adminCampagneEnvoyer, desinscriptionPublique } = await import("../controllers/partnerCrmController.js");
+const { default: PartnerCrm } = await import("../models/PartnerCrm.js");
+const { default: EmailOptOut } = await import("../models/EmailOptOut.js");
+const { createUser } = await import("./helpers/fixtures.js");
+const { mockReqRes } = await import("./helpers/mockReqRes.js");
+
+const LOUEUR = "Location de voitures";
+const fiche = (n, extra = {}) => PartnerCrm.create({
+  entreprise: `Agence ${n}`, ville: "Marrakech", secteur: LOUEUR, pays: "MA",
+  contactEmail: `agence${n}@exemple.ma`, statut: "LEAD", ...extra,
+});
+
+beforeEach(() => { envois.appels.length = 0; envois.echecPour.clear(); });
+
+describe("Campagne e-mail de recrutement", () => {
+  it("e-mail 1 : seuls les loueurs au statut Lead avec e-mail, priorité haute d'abord ; fiche passée « Contacté »", async () => {
+    const admin = await createUser({ role: "admin" });
+    await fiche(1, { priority: "low" });
+    await fiche(2, { priority: "high" });
+    await fiche(3, { contactEmail: null });                       // pas d'e-mail
+    await fiche(4, { secteur: "Pièces détachées" });               // autre métier : textes non validés
+    await fiche(5, { statut: "INTERESSE" });                      // déjà en discussion
+
+    expect((await etatCampagne()).pretsEnvoi1).toBe(2);
+    const r = await envoyerLot({ etape: 1, taille: 10, adminId: admin._id, pauseMs: 0 });
+    expect(r).toMatchObject({ envoyes: 2, echecs: [] });
+    expect(envois.appels.map((a) => a.to)).toEqual(["agence2@exemple.ma", "agence1@exemple.ma"]);
+
+    const a = envois.appels[0];
+    expect(a.subject).toBe("Agence 2 : vos voitures visibles par les clients de Marrakech sur VIT AUTO");
+    expect(a.replyTo).toBe("VIT AUTO <contact@vit-auto.com>");
+    expect(a.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    expect(a.headers["List-Unsubscribe"]).toMatch(/\/api\/partner-crm\/desinscription\?id=[a-f0-9]{24}&t=[a-f0-9]{32}>/);
+    expect(a.html).toMatch(/\/desinscription\?id=/);
+    expect(a.text).toMatch(/30 juin 2027/);
+
+    const f2 = await PartnerCrm.findOne({ entreprise: "Agence 2" }).lean();
+    expect(f2.statut).toBe("CONTACTE");
+    expect(f2.campagne.envoi1At).toBeInstanceOf(Date);
+    expect(f2.lastContactChannel).toBe("email");
+    expect(f2.echanges.at(-1).resume).toMatch(/présentation/);
+    expect(f2.statusHistory.at(-1)).toMatchObject({ statut: "CONTACTE" });
+
+    // Un second lot ne réécrit à personne.
+    const encore = await envoyerLot({ etape: 1, taille: 10, pauseMs: 0 });
+    expect(encore.envoyes).toBe(0);
+    expect(envois.appels).toHaveLength(2);
+  });
+
+  it("taille du lot bornée à 50, et un envoi refusé rend la fiche à l'étape précédente", async () => {
+    await fiche(1);
+    await fiche(2);
+    envois.echecPour.add("agence1@exemple.ma");
+    const r = await envoyerLot({ etape: 1, taille: 500, pauseMs: 0 });
+    expect(r.demandes).toBe(50);
+    expect(r.envoyes).toBe(1);
+    expect(r.echecs).toEqual([{ entreprise: "Agence 1", raison: "refusé" }]);
+    const f1 = await PartnerCrm.findOne({ entreprise: "Agence 1" }).lean();
+    expect(f1).toMatchObject({ statut: "LEAD", campagne: { envoi1At: null } });
+  });
+
+  it("relance : seulement après 5 jours, si la fiche est restée « Contacté », une seule fois", async () => {
+    await fiche(1);
+    await fiche(2);
+    await envoyerLot({ etape: 1, taille: 10, pauseMs: 0 });
+    await PartnerCrm.updateOne({ entreprise: "Agence 2" }, { statut: "INTERESSE" }); // a répondu
+
+    expect((await envoyerLot({ etape: 2, pauseMs: 0 })).envoyes).toBe(0); // trop tôt
+    const dans6j = new Date(Date.now() + 6 * 86400000);
+    const etat = await etatCampagne({ maintenant: dans6j });
+    expect(etat.relancesDues).toBe(1);
+
+    envois.appels.length = 0;
+    const r = await envoyerLot({ etape: 2, pauseMs: 0, maintenant: dans6j });
+    expect(r.envoyes).toBe(1);
+    expect(envois.appels[0]).toMatchObject({ to: "agence1@exemple.ma", subject: "Re : Agence 1 sur VIT AUTO" });
+    expect((await envoyerLot({ etape: 2, pauseMs: 0, maintenant: dans6j })).envoyes).toBe(0);
+    const f1 = await PartnerCrm.findOne({ entreprise: "Agence 1" }).lean();
+    expect(f1.prochaineAction).toMatch(/Appeler/);
+  });
+
+  it("désinscription : jeton exigé, fiche abandonnée avec motif, adresse exclue même après réimport", async () => {
+    const f = await fiche(1);
+    const id = String(f._id);
+
+    const faux = mockReqRes({ query: { id, t: "0".repeat(32) } });
+    await desinscriptionPublique(faux.req, faux.res);
+    expect(faux.res.statusCode).toBe(400);
+
+    const bon = mockReqRes({ query: { id, t: jetonDesinscription(id) } });
+    await desinscriptionPublique(bon.req, bon.res);
+    expect(bon.res.body).toEqual({ ok: true, deja: false });
+    expect(await desinscrire(id, jetonDesinscription(id))).toEqual({ deja: true });
+
+    const apres = await PartnerCrm.findById(id).lean();
+    expect(apres.statut).toBe("ABANDONNE");
+    expect(apres.motifAbandon).toMatch(/ne plus être contacté/);
+    expect(await EmailOptOut.countDocuments({ email: "agence1@exemple.ma" })).toBe(1);
+
+    // Fiche supprimée puis réimportée : l'adresse reste exclue.
+    await PartnerCrm.deleteMany({});
+    await fiche(1);
+    expect((await envoyerLot({ etape: 1, pauseMs: 0 })).envoyes).toBe(0);
+    expect(await apercu(1)).toBeNull();
+  });
+
+  it("noms échappés dans le HTML, contrôleur : étape inconnue ramenée à 1", async () => {
+    const m = composerMessage({ _id: "a".repeat(24), entreprise: "<b>Pirate</b>", ville: null }, 1);
+    expect(m.html).not.toMatch(/<b>Pirate<\/b>/);
+    expect(m.html).toMatch(/&lt;b&gt;Pirate/);
+    expect(m.sujet).toMatch(/votre ville/);
+
+    const admin = await createUser({ role: "admin" });
+    await fiche(1);
+    const { req, res } = mockReqRes({ user: admin, body: { etape: 7, taille: 1 } });
+    await adminCampagneEnvoyer(req, res);
+    expect(res.body).toMatchObject({ etape: 1, envoyes: 1 });
+  });
+});
