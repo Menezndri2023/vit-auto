@@ -135,7 +135,7 @@ const passeFiltres = (d, { recherche, pays, ville }) => {
 export default function ChauffeursSection({
   bookings, driverRejectModal, driverRejectReason, drivers = [], fmtUSD,
   loadAll, setConfirm, setDriverRejectModal, setDriverRejectReason, updateDriverStatusInPlace, onOuvrirDossier,
-  headers, token, showToast,
+  headers, token, showToast, voitEmbauches = true,
 }) {
   // Tarifs dans la devise du pays de la fiche (prixDevise, 2026-12-03) : affichés tels quels.
   const { formatLiteral, COUNTRIES_CONFIG = [] } = useCurrency();
@@ -407,7 +407,9 @@ export default function ChauffeursSection({
         </div>
       )}
 
-      <PropositionsEmbauche headers={headers} token={token} showToast={showToast} />
+      {/* Route réservée au domaine « partners » (requireAdminScope) : un poste
+          qui ne l'a pas (Lecture seule…) recevait un 403 à l'ouverture. */}
+      {voitEmbauches && <PropositionsEmbauche headers={headers} token={token} showToast={showToast} />}
 
       <ModaleTransfert key={transfert?.id || "aucun"} cible={transfert} onClose={() => setTransfert(null)} onDone={loadAll} headers={headers} showToast={showToast} />
 

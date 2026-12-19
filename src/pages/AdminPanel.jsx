@@ -3301,6 +3301,7 @@ export default function AdminPanel() {
           headers={headers}
           token={token}
           showToast={showToast}
+          voitEmbauches={aDomaine("partners")}
         />
       )}
 

@@ -126,6 +126,14 @@ describe("Admin — onglet Chauffeurs", () => {
     expect(p.loadAll).toHaveBeenCalled();
   });
 
+  it("un poste sans le domaine Partenaires ne charge pas les propositions d'embauche (403 évité)", () => {
+    const appels = [];
+    rendre([fiche({ _id: "p1", status: "approved" })], { voitEmbauches: false });
+    globalThis.fetch = vi.fn(async (url) => { appels.push(url); return { ok: true, json: async () => ({}) }; });
+    expect(screen.queryByText(/Propositions d'embauche/)).toBeNull();
+    expect(appels.filter((u) => String(u).includes("driver-employment"))).toEqual([]);
+  });
+
   it("propose le transfert d'une fiche vers un autre compte", () => {
     rendre([fiche({ _id: "p1", status: "approved" })]);
     fireEvent.click(screen.getByLabelText("Transférer Isaac Bassono"));
