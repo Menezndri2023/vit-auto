@@ -6,11 +6,11 @@ import { useCurrency } from "../../../context/CurrencyContext";
 // Onglet « Commissions » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function CommissionsSection({
-  commissions, commissionsStats, fmtUSD, invoiceMonth, invoiceYear, loadCommissions,
+  commissions, commissionsStats, invoiceMonth, invoiceYear, loadCommissions,
   setInvoiceMonth, setInvoiceYear,
 }) {
   // Montants de réservation dans leur devise (lot 3, 2026-12-03).
-  const { fmtResa } = useCurrency();
+  const { fmtResa, fmtParDevise } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -41,8 +41,8 @@ export default function CommissionsSection({
       {commissionsStats && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px,1fr))", gap: 14, marginBottom: "1.5rem" }}>
           <StatCard icon={<BarChart3 size={20} aria-hidden="true" />} label="Transactions terminées" value={commissionsStats.count} color="#1e3a6e" />
-          <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Montant total transactions" value={fmtUSD(commissionsStats.transactions || 0)} color="#0ea5e9" />
-          <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Commissions générées" value={fmtUSD(commissionsStats.total || 0)} color="#10b981" />
+          <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Montant total transactions" value={fmtParDevise(commissionsStats.parDevise, (e) => e.totalTransactions)} color="#0ea5e9" />
+          <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Commissions générées" value={fmtParDevise(commissionsStats.parDevise, (e) => e.totalCommissions)} color="#10b981" />
         </div>
       )}
 

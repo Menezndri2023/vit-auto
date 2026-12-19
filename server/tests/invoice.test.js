@@ -127,6 +127,23 @@ describe("getMyInvoices / getAllInvoices", () => {
     expect(res.body.totalPaid).toBe(1000);
     expect(res.body.totalPending).toBe(2000);
   });
+
+  it("getAllInvoices totalise devise par devise, sans additionner DH et € (2026-12-19)", async () => {
+    const p1 = await createUser({ role: "partenaire" });
+    const p2 = await createUser({ role: "partenaire" });
+    const p3 = await createUser({ role: "partenaire" });
+    await Invoice.create({ reference: "FACT-2026-000020", partner: p1._id, month: 6, year: 2026, lines: [], totalCommission: 500, devise: "MAD", status: "paid", dueDate: new Date() });
+    await Invoice.create({ reference: "FACT-2026-000021", partner: p2._id, month: 6, year: 2026, lines: [], totalCommission: 300, devise: "MAD", status: "pending", dueDate: new Date() });
+    await Invoice.create({ reference: "FACT-2026-000022", partner: p3._id, month: 6, year: 2026, lines: [], totalCommission: 40, devise: "EUR", status: "pending", dueDate: new Date() });
+
+    const { req, res } = mockReqRes({ query: {} });
+    await getAllInvoices(req, res);
+    expect(res.body.parDevise).toEqual([
+      { devise: "MAD", paye: 500, reste: 300 },
+      { devise: "EUR", paye: 0, reste: 40 },
+    ]);
+    expect(res.body.totalPending).toBe(300); // devise principale seule, jamais 340
+  });
 });
 
 describe("markInvoicePaid", () => {

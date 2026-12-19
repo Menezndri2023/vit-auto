@@ -25,7 +25,7 @@ export default function useCommissionsFactures({
       if (r.ok) {
         const d = await r.json();
         setCommissions(d.bookings || []);
-        setCommissionsStats({ total: d.totalCommissions, transactions: d.totalTransactions, count: d.count });
+        setCommissionsStats({ parDevise: d.parDevise || [], count: d.count });
       }
     } catch { /* ignore */ }
   }, [token, headers, invoiceYear, invoiceMonth]);
@@ -41,7 +41,7 @@ export default function useCommissionsFactures({
       const r = await fetch("/api/invoices?limit=1", { headers });
       if (r.ok) {
         const d = await r.json();
-        setInvoicesStats({ totalPaid: d.totalPaid, totalPending: d.totalPending });
+        setInvoicesStats({ parDevise: d.parDevise || [] });
       }
     } catch { /* ignore */ }
     setInvoiceLoading(false);

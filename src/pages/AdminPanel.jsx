@@ -2418,7 +2418,6 @@ export default function AdminPanel() {
             <VueEnsembleSection
               canSeeTab={canSeeTab}
               disputedBk={disputedBk}
-              fmtUSD={fmtUSD}
               ieRequests={ieRequests}
               ieRequestsTotal={ieRequestsTotal}
               maxRev={maxRev}
@@ -3109,7 +3108,6 @@ export default function AdminPanel() {
         <CommissionsSection
           commissions={commissions}
           commissionsStats={commissionsStats}
-          fmtUSD={fmtUSD}
           invoiceMonth={invoiceMonth}
           invoiceYear={invoiceYear}
           loadCommissions={loadCommissions}
@@ -3123,7 +3121,6 @@ export default function AdminPanel() {
       ══════════════════════════════════════════════════ */}
       {activeTab === "factures" && (
         <FacturesSection
-          fmtUSD={fmtUSD}
           generateForm={generateForm}
           generating={generating}
           headers={headers}

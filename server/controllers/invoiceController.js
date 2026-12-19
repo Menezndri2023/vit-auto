@@ -214,19 +214,26 @@ export const getAllInvoices = async (req, res) => {
     // encaisser exclut les factures annulées et contestées. Avant le
     // 2026-11-28, une facture « paid » comptait pour son total et une facture
     // « overdue » n'entrait nulle part.
+    // Une ligne par devise (zéro conversion, 2026-12-19) : additionner des DH
+    // et des € donnait un total faux, que l'écran convertissait encore.
     const totaux = await Invoice.aggregate([
       { $match: { status: { $ne: "cancelled" } } },
       { $group: {
-        _id: null,
+        _id: { $ifNull: ["$devise", "USD"] },
+        n: { $sum: 1 },
         // Réglée = son total ; sinon la part confirmée (règlements partiels).
         paye: { $sum: { $cond: [{ $eq: ["$status", "paid"] }, "$totalCommission", { $ifNull: ["$montantRegle", 0] }] } },
         reste: { $sum: { $cond: [{ $in: ["$status", ["pending", "partially_paid", "overdue"]] }, { $subtract: ["$totalCommission", { $ifNull: ["$montantRegle", 0] }] }, 0] } },
       } },
     ]);
-    const totalPaid    = totaux[0]?.paye || 0;
-    const totalPending = totaux[0]?.reste || 0;
+    const parDevise = totaux
+      .sort((x, y) => y.n - x.n)
+      .map((t) => ({ devise: t._id, paye: arrondirLocal(t.paye, t._id), reste: arrondirLocal(t.reste, t._id) }));
+    // totalPaid / totalPending : devise principale seule (compatibilité).
+    const totalPaid    = parDevise[0]?.paye || 0;
+    const totalPending = parDevise[0]?.reste || 0;
 
-    res.json({ invoices, total, pages: Math.ceil(total / limit), totalPaid, totalPending });
+    res.json({ invoices, total, pages: Math.ceil(total / limit), totalPaid, totalPending, devise: parDevise[0]?.devise || null, parDevise });
   } catch (err) {
     logger.error("getAllInvoices:", err);
     res.status(500).json({ message: "Erreur serveur." });

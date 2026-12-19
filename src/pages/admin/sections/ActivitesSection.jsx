@@ -14,7 +14,7 @@ export default function ActivitesSection({
   setActivityTransferForm, setActivityTransferModal, setConfirm, submitActivityTransfer, updateActivityStatus,
 }) {
   // Tarifs dans la devise du pays de la fiche (prixDevise, 2026-12-03) : affichés tels quels.
-  const { formatLiteral } = useCurrency();
+  const { formatLiteral, fmtParDevise } = useCurrency();
   const prixFiche = (fiche, montant) => (fiche?.prixDevise ? formatLiteral(montant, fiche.prixDevise) : fmtUSD(montant));
   // Publication directe (2026-12-16) : les activités publiées depuis moins de
   // 7 jours viennent en tête, marquées « Nouveau » — l'admin contrôle après coup.
@@ -40,7 +40,7 @@ export default function ActivitesSection({
           { icon:<Sailboat size={16} aria-hidden="true" />, label:"En attente", value: pendingActivities, color:"#f59e0b" },
           { icon:<CheckCircle2 size={16} aria-hidden="true" />, label:"Activités actives",      value: activeActivities.length,     color:"#10b981" },
           { icon:<CalendarDays size={16} aria-hidden="true" />, label:"Réservations terminées", value: bookings.filter(b=>b.type==="activite"&&b.status==="completed").length, color:"#3b82f6" },
-          { icon:<Banknote size={16} aria-hidden="true" />, label:"Revenue activités",      value: fmtUSD(bookings.filter(b=>b.type==="activite"&&b.status==="completed").reduce((s,b)=>s+(b.montantTotal||0),0)), color:"#1e3a6e" },
+          { icon:<Banknote size={16} aria-hidden="true" />, label:"Revenue activités",      value: fmtParDevise(bookings.filter(b=>b.type==="activite"&&b.status==="completed"), (b)=>b.montantTotal||0), color:"#1e3a6e" },
         ].map(k => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
 

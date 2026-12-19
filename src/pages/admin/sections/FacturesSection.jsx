@@ -71,11 +71,11 @@ function ActionsFacture({ inv, headers, showToast, onFait }) {
 // Onglet « Factures » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function FacturesSection({
-  fmtUSD, generateForm, generating, headers, invoiceLoading, invoices,
+  generateForm, generating, headers, invoiceLoading, invoices,
   invoicesStats, loadInvoices, loadServiceInvoicesAdmin, serviceInvoicesAdmin, serviceInvoicesAdminLoading, setGenerateForm,
   setGenerating, showToast, token,
 }) {
-  const { fmtResa } = useCurrency();
+  const { fmtResa, fmtParDevise } = useCurrency();
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
@@ -140,8 +140,8 @@ export default function FacturesSection({
           <StatCard icon={<FileText size={20} aria-hidden="true" />} label="Total factures" value={invoices.length} color="#1e3a6e" />
           <StatCard icon={<Clock size={20} aria-hidden="true" />} label="Non soldées" value={invoices.filter(i => ["pending", "partially_paid", "overdue"].includes(i.status)).length} color="#f59e0b" />
           <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Payées" value={invoices.filter(i => i.status === "paid").length} color="#10b981" />
-          <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Encaissé (confirmé)" value={fmtUSD(invoicesStats.totalPaid || 0)} color="#10b981" />
-          <StatCard icon={<Hourglass size={20} aria-hidden="true" />} label="Reste à encaisser" value={fmtUSD(invoicesStats.totalPending || 0)} color="#f59e0b" />
+          <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Encaissé (confirmé)" value={fmtParDevise(invoicesStats.parDevise, (e) => e.paye)} color="#10b981" />
+          <StatCard icon={<Hourglass size={20} aria-hidden="true" />} label="Reste à encaisser" value={fmtParDevise(invoicesStats.parDevise, (e) => e.reste)} color="#f59e0b" />
         </div>
       )}
 

@@ -138,7 +138,7 @@ export default function ChauffeursSection({
   headers, token, showToast, voitEmbauches = true,
 }) {
   // Tarifs dans la devise du pays de la fiche (prixDevise, 2026-12-03) : affichés tels quels.
-  const { formatLiteral, COUNTRIES_CONFIG = [] } = useCurrency();
+  const { formatLiteral, fmtParDevise, COUNTRIES_CONFIG = [] } = useCurrency();
   const prixFiche = (fiche, montant) => (fiche?.prixDevise ? formatLiteral(montant, fiche.prixDevise) : fmtUSD(montant));
   const [statut, setStatut] = useState("tous");
   const [recherche, setRecherche] = useState("");
@@ -215,7 +215,7 @@ export default function ChauffeursSection({
           { icon: <CheckCircle2 size={16} aria-hidden="true" />, label: "Chauffeurs publiés", value: compte("approved"), color: "#10b981" },
           { icon: <IdCard size={16} aria-hidden="true" />, label: "En attente", value: compte("pending"), color: "#f59e0b" },
           { icon: <Car size={16} aria-hidden="true" />, label: "Missions terminées", value: bookings.filter((b) => b.type === "chauffeur" && b.status === "completed").length, color: "#3b82f6" },
-          { icon: <Banknote size={16} aria-hidden="true" />, label: "Revenue chauffeurs", value: fmtUSD(bookings.filter((b) => b.type === "chauffeur" && b.status === "completed").reduce((s, b) => s + (b.montantTotal || 0), 0)), color: "#1e3a6e" },
+          { icon: <Banknote size={16} aria-hidden="true" />, label: "Revenue chauffeurs", value: fmtParDevise(bookings.filter((b) => b.type === "chauffeur" && b.status === "completed"), (b) => b.montantTotal || 0), color: "#1e3a6e" },
         ].map((k) => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
 

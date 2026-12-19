@@ -1,4 +1,5 @@
 import Ico from "../../../components/Icone/Ico";
+import { useCurrency } from "../../../context/CurrencyContext";
 import { MOIS, MiniBar, StatCard } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { BarChart3, Car, CheckCircle2, CreditCard, FileText, Globe, Handshake, Hourglass, IdCard, Sailboat, Shield, TrendingUp, Users, Flag, Scale, Target, Wrench, Banknote, ClipboardList } from "lucide-react";
@@ -6,11 +7,12 @@ import { BarChart3, Car, CheckCircle2, CreditCard, FileText, Globe, Handshake, H
 // Onglet « Vue d'ensemble » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function VueEnsembleSection({
-  canSeeTab, disputedBk, fmtUSD, ieRequests, ieRequestsTotal, maxRev,
+  canSeeTab, disputedBk, ieRequests, ieRequestsTotal, maxRev,
   pendingActivities, pendingCert, pendingDrivers, pendingIe, pendingImp, pendingInv,
   pendingKyc, pendingReports, pendingSub, pendingSvcReq, pendingValidationTotal, revByMonth,
   setActiveTab, stats,
 }) {
+  const { fmtParDevise } = useCurrency();
   return (
     <div className={styles.tabContent}>
 
@@ -27,8 +29,8 @@ export default function VueEnsembleSection({
         <StatCard icon={<CheckCircle2 size={20} aria-hidden="true" />} label="Commandes terminées" value={stats?.bookings?.completed || 0}
           sub={`${stats?.bookings?.cancelled || 0} annulées`} color="#64748b" />
         <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Revenus totaux"
-          value={fmtUSD(stats?.revenue?.total || 0)}
-          sub={`Ce mois : ${fmtUSD(stats?.revenue?.thisMonth || 0)}`}
+          value={fmtParDevise(stats?.revenue?.parDevise, (e) => e.total)}
+          sub={`Ce mois : ${fmtParDevise(stats?.revenue?.parDevise, (e) => e.thisMonth)}`}
           color="#ef4444" />
         <StatCard icon={<Globe size={20} aria-hidden="true" />} label="Import/Export"
           value={ieRequestsTotal || ieRequests.length || "—"}
