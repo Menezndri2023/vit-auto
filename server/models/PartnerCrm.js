@@ -46,6 +46,22 @@ const partnerCrmSchema = new mongoose.Schema({
   contactTel:   { type: String, trim: true, default: null },
   contactEmail: { type: String, trim: true, lowercase: true, default: null },
   website:      { type: String, trim: true, default: null },
+  adresse:      { type: String, trim: true, default: null },
+
+  // Prospection importée (19/12/2026) : fiche publique d'origine (Google Maps)
+  // et canaux trouvés. `refExterne` (« google:<place_id> ») évite de réimporter
+  // deux fois la même agence.
+  refExterne: { type: String, trim: true, default: null },
+  liens: {
+    facebook:    { type: String, trim: true, default: null },
+    instagram:   { type: String, trim: true, default: null },
+    ficheGoogle: { type: String, trim: true, default: null },
+  },
+  noteGoogle:  { type: Number, default: null },
+  avisGoogle:  { type: Number, default: null },
+  // Canal à privilégier pour le premier contact : un e-mail trouvé, sinon un
+  // mobile (WhatsApp probable), sinon le téléphone.
+  canalConseille: { type: String, enum: ["email", "whatsapp", "phone", ""], default: "" },
 
   // ── Pipeline ───────────────────────────────────────────────────────────────
   statut:        { type: String, enum: STATUTS_CRM, default: "LEAD", index: true },
@@ -109,20 +125,21 @@ const partnerCrmSchema = new mongoose.Schema({
 
 // Même pattern que PartnerOnboarding.js : dernier numéro de l'année courante
 // plutôt qu'un countDocuments() non-atomique, unicité garantie par l'index.
+// Plus grand numéro de l'année, lu NUMÉRIQUEMENT (19/12/2026) : le tri sur la
+// chaîne plaçait « …-999 » après « …-1000 », d'où une référence en double dès
+// la millième fiche (atteinte par un import de prospection).
+export async function dernierNumeroCrm(prefix) {
+  const [r] = await mongoose.model("PartnerCrm").aggregate([
+    { $match: { referenceNumber: { $regex: `^${prefix}\\d+$` } } },
+    { $group: { _id: null, max: { $max: { $toInt: { $substrCP: ["$referenceNumber", prefix.length, 12] } } } } },
+  ]);
+  return r?.max || 0;
+}
+
 partnerCrmSchema.pre("save", async function () {
   if (!this.referenceNumber) {
-    const year = new Date().getFullYear();
-    const prefix = `VA-CRM-${year}-`;
-    const last = await mongoose.model("PartnerCrm")
-      .findOne({ referenceNumber: { $regex: `^${prefix}` } })
-      .sort({ referenceNumber: -1 })
-      .select("referenceNumber")
-      .lean();
-    let seq = 1;
-    if (last?.referenceNumber) {
-      const n = parseInt(last.referenceNumber.slice(prefix.length), 10);
-      if (!isNaN(n)) seq = n + 1;
-    }
+    const prefix = `VA-CRM-${new Date().getFullYear()}-`;
+    const seq = (await dernierNumeroCrm(prefix)) + 1;
     this.referenceNumber = `${prefix}${String(seq).padStart(3, "0")}`;
   }
   this.updatedAt = new Date();
@@ -131,6 +148,7 @@ partnerCrmSchema.pre("save", async function () {
 partnerCrmSchema.index({ pays: 1, statut: 1 });
 partnerCrmSchema.index({ assignedTo: 1 });
 partnerCrmSchema.index({ contactEmail: 1 });
+partnerCrmSchema.index({ refExterne: 1 }, { unique: true, partialFilterExpression: { refExterne: { $type: "string" } } });
 partnerCrmSchema.index({ createdAt: -1 });
 partnerCrmSchema.index({ nextFollowUpDate: 1 });
 

@@ -173,3 +173,35 @@ export function Abandon({ crm, headers, onFait, notifier }) {
     </button>
   );
 }
+
+// Prospect importé (campagne de recrutement, 19/12/2026) : canal conseillé et
+// liens directs pour le premier contact. Le contact lui-même se trace ensuite
+// dans le journal des échanges.
+const CANAL_CONSEILLE = { email: "E-mail", whatsapp: "WhatsApp", phone: "Téléphone" };
+const lien = { display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px", borderRadius: 8, background: "#f1f5f9", color: "#0f1b3f", fontWeight: 700, fontSize: ".78rem", textDecoration: "none" };
+export function ContactsProspect({ crm }) {
+  const tel = String(crm?.contactTel || "").replace(/[^\d+]/g, "");
+  const liens = [
+    crm?.contactEmail && ["E-mail", `mailto:${crm.contactEmail}`],
+    tel && /^\+212[67]/.test(tel) && ["WhatsApp", `https://wa.me/${tel.replace("+", "")}`],
+    tel && ["Appeler", `tel:${tel}`],
+    crm?.liens?.ficheGoogle && ["Fiche Google", crm.liens.ficheGoogle],
+    crm?.liens?.facebook && ["Facebook", crm.liens.facebook],
+    crm?.liens?.instagram && ["Instagram", crm.liens.instagram],
+  ].filter(Boolean);
+  if (!crm?.canalConseille && !liens.length && !crm?.adresse) return null;
+  return (
+    <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 10, marginBottom: 12, fontSize: ".8rem", color: "#0f1b3f" }}>
+      {crm.canalConseille && <div style={{ marginBottom: 6 }}>Premier contact conseillé : <strong>{CANAL_CONSEILLE[crm.canalConseille]}</strong>
+        {crm.noteGoogle != null && <span style={{ color: "#64748b" }}> · note Google {String(crm.noteGoogle).replace(".", ",")} ({crm.avisGoogle || 0} avis)</span>}</div>}
+      {crm.adresse && <div style={{ marginBottom: 6, color: "#475569" }}>{crm.adresse}</div>}
+      {liens.length > 0 && (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {liens.map(([l, href]) => (
+            <a key={l} href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" style={lien}>{l}</a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

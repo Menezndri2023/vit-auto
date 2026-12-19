@@ -42,7 +42,8 @@ import { ReclamationsIESection } from "./admin/sections/ReclamationsIESection.js
 import { DirectionSection } from "./admin/sections/DirectionSection.jsx";
 import { CatalogueSection } from "./admin/sections/CatalogueSection.jsx";
 import { MarketingSection } from "./admin/sections/MarketingSection.jsx";
-import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, JournalEchanges, Abandon } from "./admin/sections/CrmSuivi.jsx";
+import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, JournalEchanges, Abandon, ContactsProspect } from "./admin/sections/CrmSuivi.jsx";
+import ImportProspects from "./admin/sections/ImportProspects.jsx";
 import NotificationsSection from "./admin/sections/NotificationsSection.jsx";
 import SanteSystemeSection from "./admin/sections/SanteSystemeSection.jsx";
 import AuditLogsSection from "./admin/sections/AuditLogsSection.jsx";
@@ -360,6 +361,8 @@ export default function AdminPanel() {
   const [confirm, setConfirm] = useState(null);
   // Double validation : nombre de demandes à décider (badge du menu).
   const [validationsEnAttente, setValidationsEnAttente] = useState(0);
+  // CRM partenaires : panneau d'import de fichier (campagne de recrutement, 19/12/2026).
+  const [crmImport, setCrmImport] = useState(false);
   useEffect(() => {
     if (!token) return;
     fetch("/api/admin/validations?statut=en_attente", { headers })
@@ -4672,12 +4675,21 @@ export default function AdminPanel() {
                   ))}
                 </div>
                 <button className={styles.btnRefresh} onClick={loadPartnerCrm}>↻</button>
+                <button onClick={() => setCrmImport((v) => !v)}
+                  style={{ padding:"8px 16px", border:"1.5px solid #0f1b3f", borderRadius:8, background:"#fff", color:"#0f1b3f", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}>
+                  {crmImport ? "Fermer l'import" : "Importer un fichier"}
+                </button>
                 <button onClick={() => setCrmCreating((v) => !v)}
                   style={{ padding:"8px 16px", border:"none", borderRadius:8, background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}>
                   {crmCreating ? "Annuler" : "+ Nouveau prospect"}
                 </button>
               </div>
             </div>
+
+            {crmImport && (
+              <ImportProspects headers={headers} showToast={showToast} pays={COUNTRIES_CONFIG}
+                onImporte={loadPartnerCrm} onFermer={() => setCrmImport(false)} />
+            )}
 
             {/* Formulaire de création */}
             {crmCreating && (
@@ -4880,6 +4892,7 @@ export default function AdminPanel() {
                         <Abandon crm={crm} headers={headers} notifier={showToast} onFait={() => { loadPartnerCrm(); crmOpenDetail(crm._id); }} />
                         <BlocActivation activation={activation} />
                         <BlocDoublons doublons={doublons} />
+                        <ContactsProspect crm={crm} />
                         {crm.linkedUserId ? (
                           <div style={{ background:"#f0fdf4", border:"1px solid #dcfce7", borderRadius:8, padding:10, marginBottom:12, fontSize:".8rem" }}>
                             <Link2 size={16} aria-hidden="true" /> Lié au compte <strong>{crm.linkedUserId.firstName} {crm.linkedUserId.lastName}</strong> ({crm.linkedUserId.email})

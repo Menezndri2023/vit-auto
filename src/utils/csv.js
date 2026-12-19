@@ -26,3 +26,35 @@ export function telechargerCsv(nomFichier, contenu) {
   a.href = url; a.download = nomFichier; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// Lecture d'un fichier CSV (19/12/2026, import de prospects du CRM) :
+// séparateur « ; » (Excel français) ou « , » détecté sur l'en-tête, guillemets
+// et retours à la ligne entre guillemets, marque BOM retirée. Rend une liste
+// d'objets indexés par les noms de colonnes (en minuscules, espaces → « _ »).
+export function lireCsv(texte) {
+  const brut = String(texte || "").replace(/^\uFEFF/, "");
+  const premiere = brut.split(/\r?\n/, 1)[0] || "";
+  const sep = (premiere.match(/;/g) || []).length >= (premiere.match(/,/g) || []).length ? ";" : ",";
+  const lignes = [];
+  let champ = "", ligne = [], guillemets = false;
+  for (let i = 0; i < brut.length; i++) {
+    const c = brut[i];
+    if (guillemets) {
+      if (c === '"' && brut[i + 1] === '"') { champ += '"'; i++; }
+      else if (c === '"') guillemets = false;
+      else champ += c;
+    } else if (c === '"') guillemets = true;
+    else if (c === sep) { ligne.push(champ); champ = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && brut[i + 1] === "\n") i++;
+      ligne.push(champ); lignes.push(ligne); ligne = []; champ = "";
+    } else champ += c;
+  }
+  if (champ !== "" || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  const nonVides = lignes.filter((l) => l.some((v) => v.trim() !== ""));
+  if (!nonVides.length) return [];
+  const entetes = nonVides[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
+  // Une cellule exportée par versCsv « '=… » (garde anti-formule) retrouve sa valeur.
+  const valeur = (v) => { const s = (v ?? "").trim(); return /^'[=+\-@]/.test(s) ? s.slice(1) : s; };
+  return nonVides.slice(1).map((l) => Object.fromEntries(entetes.map((h, i) => [h, valeur(l[i])])));
+}

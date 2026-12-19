@@ -11,6 +11,7 @@ import {
   adminLink,
   adminDelete,
   adminAddEchange,
+  adminImport,
 } from "../controllers/partnerCrmController.js";
 
 const router = Router();
@@ -24,6 +25,7 @@ router.get   ("/admin/list",          isAdmin, adminList);
 router.get   ("/admin/stats",         isAdmin, adminStats);
 router.get   ("/admin/:id",           isAdmin, validateObjectId(), adminGetOne);
 router.post  ("/admin",               isAdmin, adminCreate);
+router.post  ("/admin/import",        isAdmin, adminImport);
 router.patch ("/admin/:id",           isAdmin, validateObjectId(), adminUpdate);
 router.patch ("/admin/:id/statut",    isAdmin, validateObjectId(), adminUpdateStatut);
 router.patch ("/admin/:id/link",      isAdmin, validateObjectId(), adminLink);

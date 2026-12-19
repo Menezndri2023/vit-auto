@@ -9,6 +9,7 @@ import Vehicle from "../models/Vehicle.js";
 import Booking from "../models/Booking.js";
 import IETransaction from "../models/IETransaction.js";
 import logger from "../utils/logger.js";
+import { importerProspects } from "../services/importProspectsCrm.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isValidId = (v) => typeof v === "string" && mongoose.Types.ObjectId.isValid(v);
@@ -463,6 +464,29 @@ export const adminDelete = async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     logger.error("partnerCrm.adminDelete:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// POST /api/partner-crm/admin/import  { lignes: [...], pays?, source?, simulation? }
+// Import d'un fichier de prospection (19/12/2026). `simulation` (par défaut)
+// rend le rapport sans rien écrire ; l'import réel (simulation: false) est
+// ouvert aux mêmes postes que le CRM (portée « partners ») et journalisé.
+export const adminImport = async (req, res) => {
+  try {
+    const { lignes, pays, source, simulation = true } = req.body || {};
+    const reel = simulation === false;
+    const rapport = await importerProspects(lignes, {
+      pays: typeof pays === "string" && /^[A-Za-z]{2}$/.test(pays) ? pays.toUpperCase() : "MA",
+      source: typeof source === "string" ? source.trim().slice(0, 120) || null : null,
+      simulation: !reel,
+      adminId: req.user.id,
+    });
+    if (reel) logger.info("partnerCrm import", { admin: String(req.user.id), crees: rapport.crees, doublons: rapport.doublons.length });
+    res.status(reel ? 201 : 200).json(rapport);
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ message: err.message });
+    logger.error("partnerCrm adminImport:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
