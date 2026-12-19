@@ -757,8 +757,17 @@ export const adminVerifyIdentity = async (req, res) => {
 
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "Utilisateur introuvable." });
-    if (!user.identity?.number) {
+    // 19/12/2026 : la file « Pièces d'identité » liste les dossiers qui ont des
+    // PHOTOS (FILTRE_IDENTITE_EN_ATTENTE) ; la décision exigeait un NUMÉRO.
+    // Un dossier photos + selfie sans numéro saisi s'affichait donc avec ses
+    // pièces mais « Valider » répondait « Aucune pièce soumise ». Même règle
+    // des deux côtés : on décide dès qu'il y a des photos (ou un numéro, pour
+    // pouvoir refuser un ancien dossier numéro seul).
+    if (!identiteComplete(user.identity) && !user.identity?.number) {
       return res.status(400).json({ message: "Aucune pièce soumise pour cet utilisateur." });
+    }
+    if (status === "verified" && !identiteComplete(user.identity)) {
+      return res.status(400).json({ message: "Impossible de valider : la photo de la pièce et le selfie sont nécessaires." });
     }
 
     const previousStatus = user.identity.status;

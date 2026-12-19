@@ -409,13 +409,37 @@ describe("adminVerifyIdentity", () => {
   });
 
   it("vérifie une identité soumise et synchronise documentsVerified", async () => {
-    const user = await createUser({ identity: { number: "CI1234567", status: "pending" } });
+    const user = await createUser({ identity: { number: "CI1234567", status: "pending", frontImage: "enc:recto", selfie: "enc:selfie" } });
     const { req, res } = mockReqRes({ params: { id: user._id.toString() }, body: { status: "verified" } });
     await adminVerifyIdentity(req, res);
     expect(res.statusCode).toBe(200);
     const reloaded = await User.findById(user._id);
     expect(reloaded.documentsVerified).toBe(true);
     expect(reloaded.identity.status).toBe("verified");
+  });
+
+  // Bug réel (19/12/2026) : un dossier photos + selfie SANS numéro apparaissait
+  // dans la file « Pièces d'identité » (filtre sur les photos), mais « Valider »
+  // répondait « Aucune pièce soumise » (contrôle sur le numéro).
+  it("valide un dossier photos + selfie sans numéro saisi", async () => {
+    const user = await createUser({ identity: { type: "cni", status: "pending", frontImage: "enc:recto", backImage: "enc:verso", selfie: "enc:selfie" } });
+    const { req, res } = mockReqRes({ params: { id: user._id.toString() }, body: { status: "verified" } });
+    await adminVerifyIdentity(req, res);
+    expect(res.statusCode).toBe(200);
+    expect((await User.findById(user._id)).identity.status).toBe("verified");
+  });
+
+  // « Identité vérifiée » seulement sur pièces : un numéro seul se refuse,
+  // il ne se valide pas.
+  it("refuse de VALIDER un numéro seul, sans photo ni selfie, mais permet de le refuser", async () => {
+    const user = await createUser({ identity: { number: "CI1234567", status: "pending" } });
+    const ok = mockReqRes({ params: { id: user._id.toString() }, body: { status: "verified" } });
+    await adminVerifyIdentity(ok.req, ok.res);
+    expect(ok.res.statusCode).toBe(400);
+    expect((await User.findById(user._id)).identity.status).toBe("pending");
+    const non = mockReqRes({ params: { id: user._id.toString() }, body: { status: "rejected", rejectionReason: "Photos manquantes" } });
+    await adminVerifyIdentity(non.req, non.res);
+    expect(non.res.statusCode).toBe(200);
   });
 
   it("rejette une identité avec motif et documentsVerified=false", async () => {

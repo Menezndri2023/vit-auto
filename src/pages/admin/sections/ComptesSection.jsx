@@ -2,6 +2,8 @@ import { Badge, CERTIF_CFG, CountryFlag, KYC_CFG, Pagination, ROLE_CONFIG, fmtDa
 import styles from "../../AdminPanel.module.css";
 import { Pencil, Shield, Trash2, Gift, Link2 } from "lucide-react";
 
+import { METIERS } from "./filtreComptes.js";
+
 // Onglet « Comptes » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function ComptesSection({
@@ -22,7 +24,14 @@ export default function ComptesSection({
           <option value="client">Clients</option>
           <option value="partenaire">Partenaires</option>
           <option value="admin">Admins</option>
-          <option value="chauffeur">Chauffeurs</option>
+          {/* Un métier n'est pas un rôle de compte : un chauffeur, un loueur…
+              sont des comptes « partenaire » dont l'activité est déclarée
+              (partnerActivity / partnerActivities). L'ancien choix
+              « Chauffeurs » filtrait role === "chauffeur", qui n'existe pas :
+              toujours 0 résultat (19/12/2026). */}
+          <optgroup label="Partenaires par métier">
+            {METIERS.map(([k, l]) => <option key={k} value={`metier:${k}`}>{l}</option>)}
+          </optgroup>
         </select>
         <select className={styles.filterSelect} value={userCountry}
           onChange={(e) => { setUserCountry(e.target.value); setUserPage(1); }}>

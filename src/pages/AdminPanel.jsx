@@ -63,6 +63,7 @@ import PaiementsSection from "./admin/sections/PaiementsSection.jsx";
 import SupportSection from "./admin/sections/SupportSection.jsx";
 import ChauffeursSection from "./admin/sections/ChauffeursSection.jsx";
 import ComptesSection from "./admin/sections/ComptesSection.jsx";
+import { compteCorrespondAuFiltre } from "./admin/sections/filtreComptes.js";
 import VueEnsembleSection from "./admin/sections/VueEnsembleSection.jsx";
 import PmsPartnersSection from "./admin/sections/PmsPartnersSection.jsx";
 import TransactionsIESection from "./admin/sections/TransactionsIESection.jsx";
@@ -1541,7 +1542,12 @@ export default function AdminPanel() {
 
   const filteredUsers = useMemo(() => {
     let r = users;
-    if (userRole !== "all") r = r.filter((u) => u.role === userRole);
+    if (userRole !== "all") {
+      // Comptes qui publient au moins une fiche chauffeur : en production, la
+      // plupart n'ont pas déclaré le métier « chauffeur » (loueur, sans métier).
+      const proprietairesChauffeurs = new Set(drivers.map((d) => String(d.owner?._id || d.owner || "")).filter(Boolean));
+      r = r.filter((u) => compteCorrespondAuFiltre(u, userRole, proprietairesChauffeurs));
+    }
     if (userCountry !== "all") r = r.filter((u) => u.country === userCountry);
     if (userSearch.trim()) {
       const q = userSearch.toLowerCase();
@@ -1553,7 +1559,7 @@ export default function AdminPanel() {
       );
     }
     return r;
-  }, [users, userRole, userCountry, userSearch]);
+  }, [users, drivers, userRole, userCountry, userSearch]);
 
   const filteredBookings = useMemo(() => {
     let list = bookings;

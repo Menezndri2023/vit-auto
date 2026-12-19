@@ -898,6 +898,9 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
               { k: "pending",  l: "En attente", color: "#f59e0b" },
               { k: "approved", l: "Publiés",    color: "#16a34a" },
               { k: "rejected", l: "Rejetés",    color: "#ef4444" },
+              // Archivées : compte propriétaire supprimé (Driver.status). Sans ce
+              // filtre, « Tous » comptait des fiches introuvables ailleurs.
+              { k: "archived", l: "Archivés",   color: "#475569" },
               { k: "all",      l: "Tous",       color: "#64748b" },
             ].map((t) => (
               <button key={t.k} onClick={() => setDriverStatusFilter(t.k)}
@@ -983,7 +986,7 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
                         <td style={{ fontSize: ".8rem" }}>{d.ville || "—"}{d.country ? ` · ${d.country}` : ""}</td>
                         <td>
                           {(() => {
-                            const sc = { pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, approved: { l: "Publié", c: "#16a34a", bg: "#d1fae5" }, rejected: { l: "Rejeté", c: "#dc2626", bg: "#fee2e2" } }[d.status] || { l: d.status, c: "#64748b", bg: "#f1f5f9" };
+                            const sc = { pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, approved: { l: "Publié", c: "#16a34a", bg: "#d1fae5" }, rejected: { l: "Rejeté", c: "#dc2626", bg: "#fee2e2" }, archived: { l: "Archivé (compte supprimé)", c: "#475569", bg: "#f1f5f9" } }[d.status] || { l: d.status, c: "#64748b", bg: "#f1f5f9" };
                             return <span className={styles.badge} style={{ color: sc.c, background: sc.bg }}>{sc.l}</span>;
                           })()}
                         </td>
