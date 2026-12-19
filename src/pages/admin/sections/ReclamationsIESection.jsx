@@ -1,45 +1,35 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { fmtDate } from "../shared.jsx";
 import LitigesTransaction from "../../../components/LitigesConditions/LitigesTransaction";
 import { texteEcheance } from "../../../utils/echeanceLitige";
-import { Scale } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Réclamations en cours (2026-10-31 ; réservations et logistique le 2026-11-01)
+// Liste unique des litiges (2026-10-31 ; réservations et logistique le
+// 2026-11-01 ; liste unique le 2026-12-19)
 // ═══════════════════════════════════════════════════════════════════════════
-// Elles ne modifient pas le statut des transactions. Import/Export : on les
-// instruit depuis la page de la transaction. Réservation et logistique : le
-// dossier (pièces, échanges, transitions) s'ouvre ici même.
+// Une réclamation ne modifie pas le statut de la transaction. Import/Export :
+// on l'instruit depuis la page de la transaction. Réservation et logistique :
+// le dossier (pièces, échanges, transitions) s'ouvre ici même ; une
+// réservation se tranche avec « Trancher » (fenêtre de décision du panneau).
+// Avant le 19/12, l'ancien tableau des réservations « disputed » montrait le
+// même litige une seconde fois, et ses compteurs ignoraient l'import-export.
 
-const MOTIFS = {
+const MOTIFS_LITIGE = {
   non_recu: "Non reçue", endommage: "Endommagée", non_conforme: "Non conforme", quantite_incorrecte: "Quantité incorrecte",
   documents_manquants: "Documents manquants", retard_important: "Retard important", paiement_conteste: "Paiement contesté", autre: "Autre",
 };
-const ETATS = { opened: "Ouverte", evidence_requested: "Pièces demandées", under_review: "En examen", resolved: "Décision rendue", rejected: "Rejetée", closed: "Close" };
+const ETATS_LITIGE = { opened: "Ouverte", evidence_requested: "Pièces demandées", under_review: "En examen", resolved: "Décision rendue", rejected: "Rejetée", closed: "Close" };
+const ETATS_OUVERTS = ["opened", "evidence_requested", "under_review"];
 
-export function ReclamationsIESection({ headers }) {
-  const [litiges, setLitiges] = useState(null);
+const bouton = { minHeight: 44, background: "none", border: "none", color: "#2563eb", cursor: "pointer", fontWeight: 600 };
+
+export function ReclamationsIESection({ litiges, erreur, bookingsParId = new Map(), onTrancher }) {
   const [ouvert, setOuvert] = useState(null);
-  const [erreur, setErreur] = useState("");
-  const charger = useCallback(async () => {
-    try {
-      const r = await fetch("/api/litiges", { headers });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.message || "Chargement impossible.");
-      setLitiges(d.litiges || []);
-    } catch (e) { setErreur(e.message); }
-  }, [headers]);
-  useEffect(() => { charger(); }, [charger]);
-
   return (
     <div style={{ marginBottom: "1.5rem" }}>
-      <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 4px" }}><Scale size={16} aria-hidden="true" /> Réclamations en cours</h3>
-      <p style={{ margin: "0 0 10px", fontSize: ".83rem", color: "#64748b" }}>
-        Import/Export, réservations et logistique. Une réclamation ne change pas le statut de la transaction et ne bloque aucun fonds.
-      </p>
       {erreur && <p style={{ color: "#b91c1c", fontSize: ".85rem" }}>{erreur}</p>}
-      {litiges && !litiges.length && <p style={{ fontSize: ".85rem", color: "#64748b" }}>Aucune réclamation en cours.</p>}
+      {litiges && !litiges.length && <p style={{ fontSize: ".85rem", color: "#64748b" }}>Aucun litige pour ce filtre.</p>}
       {litiges?.length > 0 && (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".85rem" }}>
@@ -54,18 +44,23 @@ export function ReclamationsIESection({ headers }) {
               {litiges.map((l) => {
                 const ie = l.transaction?.type === "ie";
                 const deplie = ouvert === l._id;
+                const reservation = l.transaction?.type === "reservation" ? bookingsParId.get(String(l.transaction.id)) : null;
+                const aTrancher = reservation && onTrancher && ETATS_OUVERTS.includes(l.etat);
                 return [
                   <tr key={l._id} style={{ borderTop: "1px solid #f1f5f9" }}>
                     <td style={{ padding: "8px" }}>{l.reference}</td>
                     <td style={{ padding: "8px" }}>{l.cible?.libelle || l.transaction?.type}{l.cible?.reference ? ` · ${l.cible.reference}` : ""}</td>
-                    <td style={{ padding: "8px" }}>{MOTIFS[l.motif] || l.motif}</td>
-                    <td style={{ padding: "8px" }}>{ETATS[l.etat] || l.etat}</td>
+                    <td style={{ padding: "8px" }}>{MOTIFS_LITIGE[l.motif] || l.motif}</td>
+                    <td style={{ padding: "8px" }}>{ETATS_LITIGE[l.etat] || l.etat}</td>
                     <td style={{ padding: "8px" }}>{fmtDate(l.ouvertLe)}</td>
                     <td style={{ padding: "8px", color: l.etat !== "closed" && l.echeanceReponse && new Date(l.echeanceReponse) <= new Date() ? "#b91c1c" : undefined }}>{texteEcheance(l).replace(/^avant le /, "")}</td>
-                    <td style={{ padding: "8px" }}>
+                    <td style={{ padding: "8px", whiteSpace: "nowrap" }}>
                       {ie
                         ? <Link to={`/import-export/transaction/${l.transaction?.id}`}>Instruire →</Link>
-                        : <button type="button" onClick={() => setOuvert(deplie ? null : l._id)} style={{ minHeight: 44, background: "none", border: "none", color: "#2563eb", cursor: "pointer", fontWeight: 600 }}>{deplie ? "Fermer" : "Instruire"}</button>}
+                        : <button type="button" onClick={() => setOuvert(deplie ? null : l._id)} style={bouton}>{deplie ? "Fermer" : "Instruire"}</button>}
+                      {aTrancher && (
+                        <button type="button" onClick={() => onTrancher(reservation)} style={{ ...bouton, color: "#dc2626", marginLeft: 8 }}>Trancher</button>
+                      )}
                     </td>
                   </tr>,
                   deplie && (

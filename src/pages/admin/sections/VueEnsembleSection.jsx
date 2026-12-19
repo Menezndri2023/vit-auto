@@ -30,7 +30,7 @@ export default function VueEnsembleSection({
           sub={`${stats?.bookings?.cancelled || 0} annulées`} color="#64748b" />
         <StatCard icon={<Banknote size={20} aria-hidden="true" />} label="Revenus totaux"
           value={fmtParDevise(stats?.revenue?.parDevise, (e) => e.total)}
-          sub={`Ce mois : ${fmtParDevise(stats?.revenue?.parDevise, (e) => e.thisMonth)}`}
+          sub={`Commandes terminées, tous services · ce mois : ${fmtParDevise(stats?.revenue?.parDevise, (e) => e.thisMonth)}`}
           color="#ef4444" />
         <StatCard icon={<Globe size={20} aria-hidden="true" />} label="Import/Export"
           value={ieRequestsTotal || ieRequests.length || "—"}

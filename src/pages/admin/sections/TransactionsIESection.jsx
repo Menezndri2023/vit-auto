@@ -14,12 +14,12 @@ export default function TransactionsIESection({
       <div className={styles.uiEnteteSection}>
         <div>
           <h2 className={styles.uiTitreSection}><Globe size={16} aria-hidden="true" /> Transactions Import / Export</h2>
-          <p className={styles.uiSousTitre}>Suivi de toutes les demandes et transactions internationales.</p>
+          <p className={styles.uiSousTitre}>Deux temps : les demandes reçues (étapes 1 à 3), puis les transactions ouvertes (étapes 4 à 14), plus bas.</p>
         </div>
         <BoutonActualiser onClick={loadImportExport} />
       </div>
 
-      {/* KPIs */}
+      <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 8px" }}>1. Demandes reçues</h3>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
         {[
           { icon: <Globe size={16} aria-hidden="true" />, label: "Total demandes",       value: ieRequests.length,                                             color: "#1e3a6e" },
@@ -34,7 +34,7 @@ export default function TransactionsIESection({
       ) : ieRequests.length === 0 ? (
         <div className={styles.uiVide}>
           <div className={styles.uiVideIcone}><Globe size={16} aria-hidden="true" /></div>
-          <p style={{ fontWeight: 600 }}>Aucune transaction import/export pour le moment.</p>
+          <p style={{ fontWeight: 600 }}>Aucune demande import-export pour le moment.</p>
         </div>
       ) : (
         <div className={styles.tableWrap}>
@@ -98,7 +98,7 @@ export default function TransactionsIESection({
       {/* ── Transactions IE réelles (pipeline escrow) — litiges & inspections ── */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "2rem 0 1rem", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 3px" }}>Transactions Import/Export en cours</h3>
+          <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 3px" }}>2. Transactions en cours</h3>
           <p className={styles.uiSousTitre}>Transactions ouvertes, étapes 4 à 14 : réclamations, inspections et règlements à suivre ici. VIT AUTO ne détient aucun fonds.</p>
         </div>
         <BoutonActualiser onClick={loadIeTransactions} />

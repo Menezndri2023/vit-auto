@@ -17,7 +17,7 @@ export default function DemandesAValiderSection({
         <div>
           <h2 className={styles.uiTitreSection}><Clock size={16} aria-hidden="true" /> Demandes à valider</h2>
           <p className={styles.uiSousTitre}>
-            Aucune réservation, demande d'essai ou achat direct n'atteint le partenaire tant qu'elle n'est pas approuvée ici.
+            Les demandes partent directement au partenaire. Cette file ne recueille que les cas que le serveur n'a pas pu transmettre seul : elle est normalement vide.
           </p>
         </div>
         <BoutonActualiser onClick={loadPendingValidation} />
