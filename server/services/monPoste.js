@@ -16,6 +16,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import Booking from "../models/Booking.js";
+import { FILTRE_IDENTITES_A_EXAMINER } from "../utils/statutIdentite.js";
 import IETransaction from "../models/IETransaction.js";
 import Litige from "../models/Litige.js";
 import User from "../models/User.js";
@@ -65,7 +66,7 @@ export const FILES_ADMIN = [
     modele: SparePart, filtre: () => ({ status: "pending" }), date: "createdAt", delaiH: 24 },
 
   { cle: "kyc", libelle: "Identités (KYC) à examiner", domaine: "kyc", tab: "kyc",
-    modele: User, filtre: () => ({ kycStatus: { $in: ["EN_ATTENTE", "A_REVOIR_MANUELLEMENT"] }, kycSubmittedAt: { $ne: null } }), date: "kycSubmittedAt", delaiH: 24 },
+    modele: User, filtre: () => FILTRE_IDENTITES_A_EXAMINER, date: "updatedAt", delaiH: 24 },
   { cle: "verif_partenaires", libelle: "Vérifications de partenaires en cours", domaine: "partners", tab: "partner_verif",
     modele: PartnerVerification, filtre: () => ({ status: { $in: ["en_attente", "en_cours"] } }), date: "createdAt", delaiH: 72 },
   { cle: "certifications", libelle: "Certifications partenaire à examiner", domaine: "partners", tab: "certification",

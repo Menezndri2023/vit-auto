@@ -19,6 +19,15 @@ export const FILTRE_IDENTITE_EN_ATTENTE = {
   $or: [{ "identity.frontImage": { $nin: [null, ""] } }, { "identity.backImage": { $nin: [null, ""] } }],
 };
 
+// File unique « identités à examiner » (19/12/2026) : parcours KYC réellement
+// soumis et pas encore tranché, OU pièce + selfie déposés depuis le profil.
+// Partagée par la liste admin (getKycList) et le compteur de Mon poste / du menu,
+// pour que la pastille et l'écran annoncent toujours le même nombre.
+export const FILTRE_IDENTITES_A_EXAMINER = { $or: [
+  { kycStatus: { $in: ["EN_ATTENTE", "A_REVOIR_MANUELLEMENT", null] }, kycSubmittedAt: { $ne: null } },
+  FILTRE_IDENTITE_EN_ATTENTE,
+] };
+
 // `undefined` = champ non chargé (projection) : on ne rétrograde jamais sur
 // une information absente, seulement sur des photos réellement vides.
 export function statutIdentite(identity) {

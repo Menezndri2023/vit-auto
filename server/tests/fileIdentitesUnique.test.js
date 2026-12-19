@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { getKycList } from "../controllers/kycController.js";
+import { monPoste } from "../services/monPoste.js";
 import { createUser } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
@@ -26,5 +27,16 @@ describe("File unique des identités", () => {
     expect(await lister(admin)).toEqual(["kyc@vitauto-fixtures.fr", "profil@vitauto-fixtures.fr"]);
     expect(await lister(admin, { status: "EN_ATTENTE" })).toEqual(["profil@vitauto-fixtures.fr"]);
     expect((await lister(admin, { status: "ALL" })).length).toBe(6);
+  });
+
+  it("Mon poste et la pastille du menu comptent la même file que l'écran (2, pas 1)", async () => {
+    const admin = await createUser({ role: "admin" });
+    await createUser({ email: "vide2@vitauto-fixtures.fr" });
+    await createUser({ email: "kyc2@vitauto-fixtures.fr", kycStatus: "EN_ATTENTE", kycSubmittedAt: new Date() });
+    await createUser({ email: "profil2@vitauto-fixtures.fr", identity: { type: "cni", status: "pending", frontImage: "enc:r", selfie: "enc:s", submittedAt: new Date() } });
+    const ecran = await lister(admin);
+    const { files } = await monPoste(admin);
+    expect(files.find((f) => f.cle === "kyc")).toMatchObject({ tab: "kyc", n: ecran.length });
+    expect(ecran.length).toBe(2);
   });
 });

@@ -368,6 +368,31 @@ export default function AdminPanel() {
       .catch(() => {});
   }, [token, headers]);
 
+  // Pastilles du menu = comptes du SERVEUR (19/12/2026). La plupart des listes
+  // ne se chargent qu'à l'ouverture de leur onglet : en arrivant, le menu
+  // n'annonçait presque rien alors que « Mon poste » comptait des dossiers.
+  // /api/admin/mon-poste compte chaque file (countDocuments, filtres identiques
+  // aux écrans) pour les seuls domaines du poste : relu à l'arrivée, à chaque
+  // changement d'onglet (après une action, on change d'écran), et toutes les
+  // 2 minutes. Un onglet sans file serveur garde sa pastille calculée ici.
+  const [filesServeur, setFilesServeur] = useState(null);
+  useEffect(() => {
+    if (!token) return undefined;
+    let actif = true;
+    const lire = () => fetch("/api/admin/mon-poste", { headers })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!actif || !Array.isArray(d?.files)) return;
+        const parOnglet = {};
+        for (const f of d.files) parOnglet[f.tab] = (parOnglet[f.tab] || 0) + (Number(f.n) || 0);
+        setFilesServeur(parOnglet);
+      })
+      .catch(() => {});
+    lire();
+    const minuterie = setInterval(lire, 120000);
+    return () => { actif = false; clearInterval(minuterie); };
+  }, [token, headers, activeTab]);
+
   // Rejection reason (vehicles)
   const [rejectModal, setRejectModal] = useState(null); // { vid, name }
   const [rejectReason, setRejectReason] = useState("");
@@ -1868,7 +1893,8 @@ export default function AdminPanel() {
   // Catalogue des 51 onglets (libellé, icône, pastille) ci-dessus ; le MENU
   // affiché en regroupe plusieurs par entrée (29 entrées, exploitant
   // 14/12/2026 \u2014 voir admin/menuAdmin.js). Mêmes clés, mêmes droits.
-  const ONGLETS_ADMIN = Object.fromEntries(NAV_GROUPS_ALL.flatMap((g) => g.items).map((i) => [i.key, i]));
+  const pastilleServeur = (i) => (filesServeur && filesServeur[i.key] != null ? { ...i, badge: filesServeur[i.key] || undefined } : i);
+  const ONGLETS_ADMIN = Object.fromEntries(NAV_GROUPS_ALL.flatMap((g) => g.items).map((i) => [i.key, pastilleServeur(i)]));
   const NAV_GROUPS = construireMenu(ONGLETS_ADMIN, canSeeTab);
 
   const sansAccents = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -3272,7 +3298,6 @@ export default function AdminPanel() {
       {activeTab === "litiges" && (
         <LitigesSection
           bookings={bookings}
-          fmtUSD={fmtUSD}
           headers={headers}
           loadAll={loadAll}
           setDisputeModal={setDisputeModal}
@@ -3342,6 +3367,7 @@ export default function AdminPanel() {
           broadcastSending={broadcastSending}
           sendBroadcast={sendBroadcast}
           setBroadcastForm={setBroadcastForm}
+          headers={headers}
         />
       )}
 

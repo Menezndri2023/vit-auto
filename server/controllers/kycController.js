@@ -20,7 +20,7 @@ import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
-import { statutIdentite, FILTRE_IDENTITE_EN_ATTENTE } from "../utils/statutIdentite.js";
+import { statutIdentite, FILTRE_IDENTITE_EN_ATTENTE, FILTRE_IDENTITES_A_EXAMINER } from "../utils/statutIdentite.js";
 const MAX_KYC_IMAGE_BYTES = 6 * 1024 * 1024; // 6 Mo — cohérent avec usersController/partnerOnboarding
 
 // ── Ajouter une entrée dans le journal d'audit ────────────────────────────────
@@ -420,12 +420,9 @@ export const getKycList = async (req, res) => {
     else if (status === "EN_ATTENTE") filter = { $and: [{ kycStatus: { $in: ["EN_ATTENTE", null] } }, soumis] };
     else if (status) filter.kycStatus = status;
     else {
-      filter = { $or: [
-        { kycStatus: { $in: ["EN_ATTENTE", "A_REVOIR_MANUELLEMENT", null] }, kycSubmittedAt: { $ne: null } },
-        // Pièce + selfie déposés depuis le profil, quel que soit le statut KYC
-        // (y compris renvoyés après une décision).
-        FILTRE_IDENTITE_EN_ATTENTE,
-      ] };
+      // Pièce + selfie déposés depuis le profil comptent quel que soit le
+      // statut KYC (y compris renvoyés après une décision).
+      filter = FILTRE_IDENTITES_A_EXAMINER;
     }
 
     const skip  = (Math.max(Number(page), 1) - 1) * safeLimit;
