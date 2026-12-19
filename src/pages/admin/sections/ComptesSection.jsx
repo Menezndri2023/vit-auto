@@ -2,7 +2,7 @@ import { Badge, CERTIF_CFG, CountryFlag, KYC_CFG, Pagination, ROLE_CONFIG, fmtDa
 import styles from "../../AdminPanel.module.css";
 import { Pencil, Shield, Trash2, Gift, Link2 } from "lucide-react";
 
-import { METIERS } from "./filtreComptes.js";
+import { METIERS, metiersDuCompte } from "./filtreComptes.js";
 
 // Onglet « Comptes » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -46,7 +46,7 @@ export default function ComptesSection({
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
-            <tr><th>Utilisateur</th><th>Email</th><th>Rôle</th><th>Compte</th><th>KYC</th><th>Certif.</th><th>Inscrit le</th><th>Actions</th></tr>
+            <tr><th>Utilisateur</th><th>Email</th><th>Rôle · métier</th><th>Compte</th><th>KYC</th><th>Certif.</th><th>Inscrit le</th><th>Actions</th></tr>
           </thead>
           <tbody>
             {paginate(filteredUsers, userPage).map((u) => {
@@ -107,6 +107,11 @@ export default function ComptesSection({
                           par un partenaire — le choisir ici renvoyait toujours
                           400, sans message exploitable. */}
                     </select>
+                    {u.role === "partenaire" && (
+                      <div style={{ fontSize: ".72rem", color: "#475569", marginTop: 4 }}>
+                        {metiersDuCompte(u).join(" · ") || <span style={{ color: "#b45309" }}>Métier non déclaré</span>}
+                      </div>
+                    )}
                   </td>
                   <td>{u.isActive ? <Badge label="Actif" color="#10b981" bg="#ecfdf5" /> : <Badge label="Bloqué" color="#ef4444" bg="#fef2f2" />}</td>
                   <td><Badge label={kyc.label} color={kyc.color} bg={kyc.bg} /></td>

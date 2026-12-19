@@ -20,7 +20,7 @@ import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
-import { statutIdentite } from "../utils/statutIdentite.js";
+import { statutIdentite, FILTRE_IDENTITE_EN_ATTENTE } from "../utils/statutIdentite.js";
 const MAX_KYC_IMAGE_BYTES = 6 * 1024 * 1024; // 6 Mo — cohérent avec usersController/partnerOnboarding
 
 // ── Ajouter une entrée dans le journal d'audit ────────────────────────────────
@@ -405,21 +405,36 @@ export const getKycList = async (req, res) => {
     // les dossiers au-delà, sans que rien côté front n'indique la troncature
     // ni ne permette de voir la suite — voir loadMoreKyc (AdminPanel.jsx).
     const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 500);
-    const filter = {};
+    // File unique des identités (19/12/2026). kycStatus vaut « EN_ATTENTE »
+    // par DÉFAUT sur tout compte : la file « à traiter » listait 27 comptes qui
+    // n'avaient jamais rien envoyé, et ignorait les pièces déposées depuis le
+    // Profil (identity.*, file à part avec sa propre décision). Un dossier est
+    // désormais « à examiner » seulement s'il a été réellement soumis : parcours
+    // KYC (kycSubmittedAt) ou pièce + selfie depuis le profil.
+    const soumis = { $or: [{ kycSubmittedAt: { $ne: null } }, FILTRE_IDENTITE_EN_ATTENTE] };
+    let filter = {};
     // "ALL" : aucun filtre de statut — sinon un compte déjà vérifié/refusé (donc
     // absent des deux statuts par défaut ci-dessous) devient introuvable pour
     // l'admin s'il ne pense pas à cliquer sur le filtre correspondant.
     if (status === "ALL") { /* pas de filtre kycStatus */ }
+    else if (status === "EN_ATTENTE") filter = { $and: [{ kycStatus: { $in: ["EN_ATTENTE", null] } }, soumis] };
     else if (status) filter.kycStatus = status;
-    else filter.kycStatus = { $in: ["EN_ATTENTE", "A_REVOIR_MANUELLEMENT"] };
+    else {
+      filter = { $or: [
+        { kycStatus: { $in: ["EN_ATTENTE", "A_REVOIR_MANUELLEMENT", null] }, kycSubmittedAt: { $ne: null } },
+        // Pièce + selfie déposés depuis le profil, quel que soit le statut KYC
+        // (y compris renvoyés après une décision).
+        FILTRE_IDENTITE_EN_ATTENTE,
+      ] };
+    }
 
     const skip  = (Math.max(Number(page), 1) - 1) * safeLimit;
     const total = await User.countDocuments(filter);
     // Exclut les photos base64 (identity.frontImage/backImage/selfie, plusieurs Mo chacune)
     // de la LISTE — l'admin les consulte via getKycDetail en cliquant sur un dossier précis.
     const users = await User.find(filter)
-      .select("firstName lastName email phone role country kycStatus kycScore kycBadge kycSubmittedAt kycOcrData kycFaceMatchScore kycAuditLog identity.type identity.number identity.expiryDate identity.status")
-      .sort({ kycSubmittedAt: -1 })
+      .select("firstName lastName email phone role country kycStatus kycScore kycBadge kycSubmittedAt kycOcrData kycFaceMatchScore kycAuditLog identity.type identity.number identity.expiryDate identity.status identity.submittedAt")
+      .sort({ kycSubmittedAt: -1, "identity.submittedAt": -1 })
       .skip(skip)
       .limit(safeLimit)
       .lean();

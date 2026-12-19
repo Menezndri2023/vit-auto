@@ -18,3 +18,10 @@ export function compteCorrespondAuFiltre(u, filtre, proprietairesChauffeurs = ne
   }
   return u.role === filtre;
 }
+
+// Métiers déclarés d'un partenaire, en clair (« Loueurs » → « Loueur »).
+const SINGULIER = { loueur: "Loueur", vendeur: "Vendeur", exportateur: "Exportateur", chauffeur: "Chauffeur", loisirs: "Loisirs", pieces: "Pièces détachées" };
+export function metiersDuCompte(u) {
+  if (u?.role !== "partenaire") return [];
+  return [...new Set([u.partnerActivity, ...(u.partnerActivities || [])].filter(Boolean))].map((m) => SINGULIER[m] || m);
+}

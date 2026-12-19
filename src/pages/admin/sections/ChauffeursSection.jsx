@@ -1,5 +1,8 @@
-import { Badge, StatCard, fmtDate, BoutonActualiser } from "../shared.jsx";
-import { Ban, Banknote, Car, CheckCircle2, FolderOpen, Hourglass, IdCard, RotateCcw, UserRound, XCircle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Badge, StatCard, fmtDate, BoutonActualiser, Pastilles } from "../shared.jsx";
+import { Archive, Ban, Banknote, Car, CheckCircle2, FolderOpen, Hourglass, IdCard, RotateCcw, Shuffle, Trash2, UserRound, XCircle } from "lucide-react";
+import ModaleTransfert from "./ModaleTransfert.jsx";
+import PropositionsEmbauche from "./PropositionsEmbauche.jsx";
 import styles from "../../AdminPanel.module.css";
 import { useCurrency } from "../../../context/CurrencyContext";
 
@@ -116,26 +119,84 @@ function CellulePartenaire({ owner, onOuvrirDossier }) {
   );
 }
 
+// 19/12/2026 : écran UNIQUE des chauffeurs. La sous-rubrique « Chauffeurs »
+// de Véhicules (même liste, autres boutons, autres compteurs) y est fusionnée :
+// filtres statut/recherche/pays/ville, fiches archivées (compte propriétaire
+// supprimé), transfert, suppression groupée, propositions d'embauche.
+const passeFiltres = (d, { recherche, pays, ville }) => {
+  if (pays && d.country !== pays) return false;
+  if (ville && d.ville !== ville) return false;
+  if (!recherche) return true;
+  const q = recherche.toLowerCase();
+  return [d.firstName, d.lastName, d.title, d.zone, d.ville, d.owner?.firstName, d.owner?.lastName, d.owner?.email]
+    .some((f) => f && String(f).toLowerCase().includes(q));
+};
+
 export default function ChauffeursSection({
   bookings, driverRejectModal, driverRejectReason, drivers = [], fmtUSD,
   loadAll, setConfirm, setDriverRejectModal, setDriverRejectReason, updateDriverStatusInPlace, onOuvrirDossier,
+  headers, token, showToast,
 }) {
   // Tarifs dans la devise du pays de la fiche (prixDevise, 2026-12-03) : affichés tels quels.
-  const { formatLiteral } = useCurrency();
+  const { formatLiteral, COUNTRIES_CONFIG = [] } = useCurrency();
   const prixFiche = (fiche, montant) => (fiche?.prixDevise ? formatLiteral(montant, fiche.prixDevise) : fmtUSD(montant));
-  const enAttente = drivers.filter((d) => d.status === "pending");
+  const [statut, setStatut] = useState("tous");
+  const [recherche, setRecherche] = useState("");
+  const [pays, setPays] = useState("");
+  const [ville, setVille] = useState("");
+  const [selection, setSelection] = useState(() => new Set());
+  const [suppression, setSuppression] = useState(false);
+  const [transfert, setTransfert] = useState(null);
+  const villes = useMemo(() => [...new Set(drivers.filter((d) => !pays || d.country === pays).map((d) => d.ville).filter(Boolean))].sort(), [drivers, pays]);
+  const paysPresents = useMemo(() => new Set(drivers.map((d) => d.country).filter(Boolean)), [drivers]);
+  const filtres = { recherche: recherche.trim(), pays, ville };
+  const visibles = drivers.filter((d) => passeFiltres(d, filtres));
+  const filtreActif = !!(filtres.recherche || pays || ville);
+  const montrer = (k) => statut === "tous" || statut === k;
+  const compte = (k) => drivers.filter((d) => d.status === k).length;
+
+  const basculer = (id) => setSelection((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const caseSelection = (d) => (
+    <input type="checkbox" aria-label={`Sélectionner ${d.firstName} ${d.lastName}`} checked={selection.has(d._id)} onChange={() => basculer(d._id)} />
+  );
+  // Ne supprime que des fiches VISIBLES : une sélection masquée par un filtre
+  // ne part jamais (même garde que la suppression groupée des véhicules).
+  const idsVisibles = new Set(visibles.map((d) => d._id));
+  const selectionVisible = [...selection].filter((id) => idsVisibles.has(id));
+  const supprimerSelection = () => setConfirm({
+    message: `Supprimer définitivement ${selectionVisible.length} fiche(s) chauffeur ? Cette action est irréversible.`,
+    action: async () => {
+      setSuppression(true);
+      try {
+        const r = await fetch("/api/drivers/bulk-delete", { method: "POST", headers, body: JSON.stringify({ ids: selectionVisible }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) { showToast(d.message || "Fiches supprimées."); setSelection(new Set()); loadAll(); }
+        else showToast(d.message || "Erreur lors de la suppression.", "error");
+      } catch { showToast("Erreur réseau.", "error"); }
+      setSuppression(false);
+    },
+  });
+  const boutonTransfert = (d) => (
+    <button className={styles.btnGhost} title="Transférer vers un autre compte, pays ou ville" aria-label={`Transférer ${d.firstName} ${d.lastName}`}
+      onClick={() => setTransfert({ type: "driver", id: d._id, label: `${d.firstName} ${d.lastName}`, country: d.country, ville: d.ville })}>
+      <Shuffle size={16} aria-hidden="true" />
+    </button>
+  );
+
+  const enAttente = visibles.filter((d) => d.status === "pending");
   // Publication directe (2026-12-16) : les fiches publiées automatiquement
   // depuis moins de 7 jours viennent en tête, marquées « Nouveau » — c'est là
   // que l'administrateur contrôle après coup. Puis les fiches réelles, puis
   // les fiches de démonstration (aucun contrôle à faire).
   const SEPT_JOURS = 7 * 86400000;
   const estNouvelle = (d) => !!d.publieAutoLe && Date.now() - new Date(d.publieAutoLe).getTime() < SEPT_JOURS;
-  const publies = drivers.filter((d) => d.status === "approved").sort((a, b) =>
+  const publies = visibles.filter((d) => d.status === "approved").sort((a, b) =>
     Number(estNouvelle(b)) - Number(estNouvelle(a))
     || (estNouvelle(a) && estNouvelle(b) ? new Date(b.publieAutoLe) - new Date(a.publieAutoLe) : 0)
     || Number(!!a.demo) - Number(!!b.demo));
   const nouvelles = publies.filter(estNouvelle).length;
-  const retires = drivers.filter((d) => d.status === "rejected");
+  const retires = visibles.filter((d) => d.status === "rejected");
+  const archives = visibles.filter((d) => d.status === "archived");
   const refuser = (d) => { setDriverRejectModal({ id: d._id, name: `${d.firstName} ${d.lastName}` }); setDriverRejectReason(""); };
 
   return (
@@ -151,14 +212,45 @@ export default function ChauffeursSection({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, marginBottom: "1.5rem" }}>
         {[
           { icon: <CheckCircle2 size={16} aria-hidden="true" />, label: "Nouvelles publications (7 j)", value: nouvelles, color: "#ff4d2d" },
-          { icon: <CheckCircle2 size={16} aria-hidden="true" />, label: "Chauffeurs publiés", value: publies.length, color: "#10b981" },
-          { icon: <IdCard size={16} aria-hidden="true" />, label: "En attente", value: enAttente.length, color: "#f59e0b" },
+          { icon: <CheckCircle2 size={16} aria-hidden="true" />, label: "Chauffeurs publiés", value: compte("approved"), color: "#10b981" },
+          { icon: <IdCard size={16} aria-hidden="true" />, label: "En attente", value: compte("pending"), color: "#f59e0b" },
           { icon: <Car size={16} aria-hidden="true" />, label: "Missions terminées", value: bookings.filter((b) => b.type === "chauffeur" && b.status === "completed").length, color: "#3b82f6" },
           { icon: <Banknote size={16} aria-hidden="true" />, label: "Revenue chauffeurs", value: fmtUSD(bookings.filter((b) => b.type === "chauffeur" && b.status === "completed").reduce((s, b) => s + (b.montantTotal || 0), 0)), color: "#1e3a6e" },
         ].map((k) => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
 
+      {/* Filtres — appliqués à toutes les listes ci-dessous */}
+      <Pastilles valeur={statut} onChange={setStatut} label="Filtrer les fiches chauffeur" options={[
+        { valeur: "tous", libelle: `Toutes (${drivers.length})` },
+        { valeur: "pending", libelle: `En attente (${compte("pending")})` },
+        { valeur: "approved", libelle: `Publiées (${compte("approved")})` },
+        { valeur: "rejected", libelle: `Retirées ou refusées (${compte("rejected")})` },
+        { valeur: "archived", libelle: `Archivées (${compte("archived")})` },
+      ]} />
+      <div style={{ display: "flex", gap: 10, margin: "12px 0 16px", flexWrap: "wrap", alignItems: "center" }}>
+        <input className={styles.searchInput} placeholder="Rechercher un chauffeur, une zone, un partenaire…" aria-label="Rechercher un chauffeur"
+          value={recherche} onChange={(e) => setRecherche(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
+        <select className={styles.filterSelect} aria-label="Pays" value={pays} onChange={(e) => { setPays(e.target.value); setVille(""); }}>
+          <option value="">Tous les pays</option>
+          {COUNTRIES_CONFIG.filter((c) => paysPresents.has(c.code)).map((c) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+        </select>
+        <select className={styles.filterSelect} aria-label="Ville" value={ville} onChange={(e) => setVille(e.target.value)}>
+          <option value="">Toutes les villes</option>
+          {villes.map((v) => <option key={v} value={v}>{v}</option>)}
+        </select>
+        {filtreActif && (
+          <button className={styles.btnSmall} onClick={() => { setRecherche(""); setPays(""); setVille(""); }}>✕ Réinitialiser</button>
+        )}
+        {selectionVisible.length > 0 && (
+          <button className={styles.btnDanger} disabled={suppression} onClick={supprimerSelection}>
+            <Trash2 size={16} aria-hidden="true" /> Supprimer la sélection ({selectionVisible.length})
+          </button>
+        )}
+      </div>
+      {filtreActif && <p style={{ margin: "-6px 0 14px", fontSize: ".8rem", color: "#64748b" }}>{visibles.length} fiche(s) correspondent aux filtres.</p>}
+
       {/* Dossiers en attente */}
+      {montrer("pending") && (
       <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
         <h3 className={styles.chartTitle}><Hourglass size={16} aria-hidden="true" /> En attente ({enAttente.length})</h3>
         {enAttente.length === 0 ? (
@@ -167,11 +259,12 @@ export default function ChauffeursSection({
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
-                <tr><th>Chauffeur</th><th>Partenaire</th><th>Contrôle auto</th><th>Tarif</th><th>Zone</th><th>Pièces</th><th>Soumis le</th><th>Actions</th></tr>
+                <tr><th style={{ width: 32 }} aria-label="Sélection" /><th>Chauffeur</th><th>Partenaire</th><th>Contrôle auto</th><th>Tarif</th><th>Zone</th><th>Pièces</th><th>Soumis le</th><th>Actions</th></tr>
               </thead>
               <tbody>
                 {enAttente.map((d) => (
                   <tr key={d._id} className={styles.tr}>
+                    <td>{caseSelection(d)}</td>
                     <td>
                       <CelluleChauffeur d={d} />
                       <span className={styles.vehMeta} style={{ color: "#64748b" }}>
@@ -192,6 +285,7 @@ export default function ChauffeursSection({
                           ? `Le contrôle automatique signale un dossier INCOMPLET (${d.verificationAuto.controles.filter((c) => c.bloquant && c.ok === false).map((c) => c.libelle).join(", ")}). Publier ${d.firstName} ${d.lastName} quand même ?`
                           : `Publier ${d.firstName} ${d.lastName} maintenant ?`, action: () => updateDriverStatusInPlace(d._id, "approved") })}><CheckCircle2 size={16} aria-hidden="true" /> Publier</button>
                         <button className={styles.btnReject} onClick={() => refuser(d)}>✕ Rejeter</button>
+                        {boutonTransfert(d)}
                       </div>
                     </td>
                   </tr>
@@ -202,7 +296,10 @@ export default function ChauffeursSection({
         )}
       </div>
 
+      )}
+
       {/* Fiches publiées — y compris celles publiées automatiquement */}
+      {montrer("approved") && (
       <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
         <h3 className={styles.chartTitle}><CheckCircle2 size={16} aria-hidden="true" /> Chauffeurs publiés ({publies.length}{nouvelles ? ` dont ${nouvelles} nouvelle${nouvelles > 1 ? "s" : ""}` : ""})</h3>
         {publies.length === 0 ? (
@@ -210,10 +307,11 @@ export default function ChauffeursSection({
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
-              <thead><tr><th>Chauffeur</th><th>Partenaire</th><th>Contrôle auto</th><th>Zone</th><th>Tarif</th><th>Pièces</th><th>Publiée le</th><th>Note</th><th>Actions</th></tr></thead>
+              <thead><tr><th style={{ width: 32 }} aria-label="Sélection" /><th>Chauffeur</th><th>Partenaire</th><th>Contrôle auto</th><th>Zone</th><th>Tarif</th><th>Pièces</th><th>Publiée le</th><th>Note</th><th>Actions</th></tr></thead>
               <tbody>
                 {publies.map((d) => (
                   <tr key={d._id} className={styles.tr}>
+                    <td>{caseSelection(d)}</td>
                     <td>
                       <CelluleChauffeur d={d} />
                       {estNouvelle(d) && <Badge label="Nouveau" color="#c2410c" bg="#ffedd5" />}
@@ -234,6 +332,7 @@ export default function ChauffeursSection({
                         <button className={styles.btnReject} onClick={() => refuser(d)}>
                           <Ban size={16} aria-hidden="true" /> Retirer
                         </button>
+                        {boutonTransfert(d)}
                       </div>
                     </td>
                   </tr>
@@ -244,33 +343,73 @@ export default function ChauffeursSection({
         )}
       </div>
 
+      )}
+
       {/* Fiches retirées ou refusées — avec leur motif, republiables */}
-      {retires.length > 0 && (
-        <div className={styles.chartCard}>
+      {montrer("rejected") && (retires.length > 0 || statut === "rejected") && (
+        <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
           <h3 className={styles.chartTitle}><XCircle size={16} aria-hidden="true" /> Retirés ou refusés ({retires.length})</h3>
+          {retires.length === 0 ? <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucune fiche retirée ou refusée.</p> : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
-              <thead><tr><th>Chauffeur</th><th>Partenaire</th><th>Motif</th><th>Pièces</th><th>Actions</th></tr></thead>
+              <thead><tr><th style={{ width: 32 }} aria-label="Sélection" /><th>Chauffeur</th><th>Partenaire</th><th>Motif</th><th>Pièces</th><th>Actions</th></tr></thead>
               <tbody>
                 {retires.map((d) => (
                   <tr key={d._id} className={styles.tr}>
+                    <td>{caseSelection(d)}</td>
                     <td><CelluleChauffeur d={d} /></td>
                     <td><CellulePartenaire owner={d.owner} onOuvrirDossier={onOuvrirDossier} /></td>
                     <td style={{ fontSize: "0.85rem", color: "#64748b" }}>{d.rejectionReason || "—"}</td>
                     <td><PiecesChauffeur d={d} /></td>
                     <td>
-                      <button className={styles.btnApprove}
-                        onClick={() => setConfirm({ message: `Republier ${d.firstName} ${d.lastName} dans le catalogue ?`, action: () => updateDriverStatusInPlace(d._id, "approved") })}>
-                        <RotateCcw size={16} aria-hidden="true" /> Republier
-                      </button>
+                      <div className={styles.actionBtns}>
+                        <button className={styles.btnApprove}
+                          onClick={() => setConfirm({ message: `Republier ${d.firstName} ${d.lastName} dans le catalogue ?`, action: () => updateDriverStatusInPlace(d._id, "approved") })}>
+                          <RotateCcw size={16} aria-hidden="true" /> Republier
+                        </button>
+                        {boutonTransfert(d)}
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
+
+      {/* Fiches archivées : compte propriétaire supprimé (usersController.
+          deleteUser). Retirées du catalogue, à transférer à un autre compte
+          ou à supprimer — jamais republiées telles quelles. */}
+      {montrer("archived") && (archives.length > 0 || statut === "archived") && (
+        <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
+          <h3 className={styles.chartTitle}><Archive size={16} aria-hidden="true" /> Archivées — compte propriétaire supprimé ({archives.length})</h3>
+          {archives.length === 0 ? <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucune fiche archivée.</p> : (
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead><tr><th style={{ width: 32 }} aria-label="Sélection" /><th>Chauffeur</th><th>Zone</th><th>Pièces</th><th>Créée le</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {archives.map((d) => (
+                    <tr key={d._id} className={styles.tr}>
+                      <td>{caseSelection(d)}</td>
+                      <td><CelluleChauffeur d={d} /></td>
+                      <td style={{ fontSize: "0.85rem", color: "#64748b" }}>{d.zone || d.ville || "—"}</td>
+                      <td><PiecesChauffeur d={d} /></td>
+                      <td className={styles.tdDate}>{fmtDate(d.createdAt)}</td>
+                      <td>{boutonTransfert(d)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      <PropositionsEmbauche headers={headers} token={token} showToast={showToast} />
+
+      <ModaleTransfert key={transfert?.id || "aucun"} cible={transfert} onClose={() => setTransfert(null)} onDone={loadAll} headers={headers} showToast={showToast} />
 
       {/* La modale de refus vit dans cet onglet (le bouton « Rejeter » aussi). */}
       {driverRejectModal && (

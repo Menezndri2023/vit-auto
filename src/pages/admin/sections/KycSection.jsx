@@ -1,6 +1,5 @@
 import Ico from "../../../components/Icone/Ico";
 import { Badge, BoutonActualiser, CountryFlag, safeImgHref, Pastilles } from "../shared.jsx";
-import { PendingIdentitiesSection } from "./PendingIdentitiesSection.jsx";
 import styles from "../../AdminPanel.module.css";
 import { AlertTriangle, Building2, Car, CheckCircle2, ClipboardList, FileText, Hourglass, IdCard, RefreshCw, Search, Shield, UserRound, XCircle, FilePen } from "lucide-react";
 
@@ -10,37 +9,31 @@ export default function KycSection({
   COUNTRIES_CONFIG, handleKycReview, kycDetailLoading, kycDetailUser, kycFilter, kycList,
   kycLoading, kycReviewForm, kycReviewLoading, kycReviewMsg, kycSearch, kycTotal,
   loadKycList, loadMoreKyc, openKycDetail, openTrustOverview, setKycDetailUser, setKycFilter,
-  setKycReviewForm, setKycSearch, showToast, token,
+  setKycReviewForm, setKycSearch,
 }) {
   return (
     <div className={styles.tabContent}>
       {/* En-tête KYC */}
       <div className={styles.uiEnteteSection}>
         <div>
-          <h2 className={styles.uiTitreSection}><Shield size={16} aria-hidden="true" /> Gestion des dossiers KYC</h2>
-          <p className={styles.uiSousTitre}>Examinez et validez les dossiers d'identité soumis par les utilisateurs.</p>
+          <h2 className={styles.uiTitreSection}><Shield size={16} aria-hidden="true" /> Identités à vérifier</h2>
+          <p className={styles.uiSousTitre}>Une file par personne : pièce d'identité, selfie et contrôle automatique, une seule décision. Valider relance aussi le contrôle du dossier partenaire (publication des fiches).</p>
         </div>
         <BoutonActualiser onClick={() => loadKycList(kycFilter)} />
       </div>
 
-      {/* Pièces d'identité soumises depuis le profil client — file distincte
-          du parcours KYC complet, et jusqu'ici sans aucun écran (voir
-          PendingIdentitiesSection). */}
-      <div className={styles.chartCard} style={{ marginBottom: "1.5rem" }}>
-        <h3 className={styles.chartTitle}><IdCard size={16} aria-hidden="true" /> Pièces d'identité soumises depuis le profil</h3>
-        <p style={{ margin: "0 0 12px", fontSize: ".8rem", color: "#64748b" }}>
-          Envoyées par un client depuis sa page Profil, hors parcours KYC complet.
-        </p>
-        <PendingIdentitiesSection token={token} showToast={showToast} />
-      </div>
-
       {/* Filtres par statut */}
       <Pastilles valeur={kycFilter} onChange={setKycFilter} label="Filtrer les dossiers KYC" options={[
-        { valeur: "ALL", libelle: "Tous" },
+        // File unique (19/12/2026) : « À examiner » = tout dossier réellement
+        // soumis et non tranché — parcours KYC ou pièce + selfie depuis le
+        // profil (l'ancienne carte « Pièces soumises depuis le profil », avec
+        // sa propre décision, est fusionnée ici). Filtre par défaut du serveur.
+        { valeur: "", libelle: "À examiner" },
         { valeur: "EN_ATTENTE", libelle: "En attente" },
         { valeur: "A_REVOIR_MANUELLEMENT", libelle: "En révision" },
         { valeur: "VERIFIE", libelle: "Vérifiés" },
         { valeur: "REFUSE", libelle: "Refusés" },
+        { valeur: "ALL", libelle: "Tous les comptes" },
       ]} />
 
       {/* Recherche — pratique pour retrouver un compte précis (ex: déjà
@@ -69,7 +62,7 @@ export default function KycSection({
             <p style={{ margin: 0, fontWeight: 600, color: "#475569" }}>
               {q
                 ? "Aucun résultat pour cette recherche."
-                : kycFilter === "ALL"     ? "Aucun dossier KYC."
+                : kycFilter === "ALL"     ? "Aucun compte."
                 : kycFilter === "VERIFIE" ? "Aucun dossier vérifié."
                 : kycFilter === "REFUSE"  ? "Aucun dossier refusé."
                 : "Aucun dossier en attente de traitement."}
@@ -85,7 +78,10 @@ export default function KycSection({
               A_REVOIR_MANUELLEMENT: { c: "#2563eb", bg: "#dbeafe", border: "#93c5fd", emoji: <Search size={16} aria-hidden="true" /> },
               REFUSE:                { c: "#dc2626", bg: "#fee2e2", border: "#fca5a5", emoji: <XCircle size={16} aria-hidden="true" /> },
             };
-            const kc = KC[u.kycStatus] || KC["EN_ATTENTE"];
+            // Nouvelle pièce déposée depuis le profil après une décision : le
+            // dossier est à examiner, le badge ne doit pas dire « vérifié ».
+            const nouvellePiece = u.identity?.status === "pending" && ["VERIFIE", "REFUSE"].includes(u.kycStatus);
+            const kc = nouvellePiece ? KC.EN_ATTENTE : (KC[u.kycStatus] || KC["EN_ATTENTE"]);
             return (
               <div key={u._id} style={{
                 background: "#fff", borderRadius: 14,
@@ -102,7 +98,8 @@ export default function KycSection({
                   </div>
                   <div style={{ fontSize: ".81rem", color: "#64748b" }}>{u.email}</div>
                   <div style={{ fontSize: ".76rem", color: "#94a3b8", marginTop: 3 }}>
-                    Soumis {u.kycSubmittedAt ? new Date(u.kycSubmittedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+                    Soumis {(u.kycSubmittedAt || u.identity?.submittedAt) ? new Date(u.kycSubmittedAt || u.identity.submittedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+                    {!u.kycSubmittedAt && u.identity?.submittedAt && " · pièce déposée depuis le profil"}
                   </div>
                 </div>
                 {/* OCR mini */}
@@ -115,7 +112,7 @@ export default function KycSection({
                 ) : <div />}
                 {/* Badge statut */}
                 <span style={{ padding: "4px 14px", borderRadius: 20, background: kc.bg, color: kc.c, fontSize: ".8rem", fontWeight: 800, whiteSpace: "nowrap" }}>
-                  <Ico e={kc.emoji} /> {(u.kycStatus || "EN_ATTENTE").replace(/_/g, " ")}
+                  <Ico e={kc.emoji} /> {nouvellePiece ? "NOUVELLE PIÈCE" : (u.kycStatus || "EN_ATTENTE").replace(/_/g, " ")}
                 </span>
                 {/* Boutons — examen KYC + vue de confiance unifiée (croise
                     KYC/Founding Partner/Certification/PMS sans changer d'onglet) */}

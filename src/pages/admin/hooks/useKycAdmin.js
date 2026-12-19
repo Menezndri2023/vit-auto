@@ -18,7 +18,10 @@ export default function useKycAdmin({
   // vérifié/refusé introuvable dans cet onglet tant que l'admin ne pensait pas
   // à cliquer sur le filtre correspondant (le backend gérait déjà ce cas, voir
   // getKycList, mais le défaut front ne l'exploitait pas).
-  const [kycFilter,     setKycFilter]     = useState("ALL");
+  // 19/12/2026 : défaut « À examiner » ("" = filtre par défaut du serveur,
+  // dossiers réellement soumis et non tranchés). « Tous les comptes » reste un
+  // clic plus loin pour retrouver un compte déjà vérifié.
+  const [kycFilter,     setKycFilter]     = useState("");
   const [kycSearch,     setKycSearch]     = useState("");
   const [kycDetailUser, setKycDetailUser] = useState(null);
   const [kycDetailLoading, setKycDetailLoading] = useState(false);
@@ -76,7 +79,9 @@ export default function useKycAdmin({
   // volontairement ces images base64 (trop lourdes pour un listing de 50 dossiers).
   const openKycDetail = useCallback(async (u) => {
     setKycDetailUser(u);
-    setKycReviewForm({ decision: u.kycStatus === "VERIFIE" ? "EN_ATTENTE" : "VERIFIE", note: "" });
+    // Une nouvelle pièce (identité « pending ») se juge : « Valider » par défaut,
+    // même sur un compte déjà vérifié.
+    setKycReviewForm({ decision: u.kycStatus === "VERIFIE" && u.identity?.status !== "pending" ? "EN_ATTENTE" : "VERIFIE", note: "" });
     setKycReviewMsg("");
     setKycDetailLoading(true);
     try {

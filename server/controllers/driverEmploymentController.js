@@ -93,7 +93,7 @@ export const createEmploymentRequest = async (req, res) => {
       "system",
       "💼 Nouvelle demande d'embauche (transmise au partenaire)",
       `${req.user.firstName} ${req.user.lastName} propose un contrat ${contractType.toUpperCase()} à ${driver.firstName} ${driver.lastName}.`,
-      "/admin?tab=catalogue&sub=drivers"
+      "/admin?tab=chauffeurs"
     ).catch(nonBloquant("driverEmploymentController"));
 
     res.status(201).json({ request });

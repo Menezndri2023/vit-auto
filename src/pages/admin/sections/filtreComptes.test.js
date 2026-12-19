@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { compteCorrespondAuFiltre } from "./filtreComptes.js";
+import { compteCorrespondAuFiltre, metiersDuCompte } from "./filtreComptes.js";
 
 // Bug réel (19/12/2026) : le filtre « Chauffeurs » de l'onglet Comptes testait
 // role === "chauffeur", rôle qui n'existe pas → toujours 0 résultat, alors que
@@ -23,5 +23,10 @@ describe("Comptes : filtre par rôle ou par métier", () => {
     expect(compteCorrespondAuFiltre(sansMetier, "metier:chauffeur")).toBe(false);
     expect(compteCorrespondAuFiltre(sansMetier, "metier:chauffeur", new Set(["b"]))).toBe(true);
     expect(compteCorrespondAuFiltre(client, "metier:loueur", new Set(["c"]))).toBe(false);
+  });
+  it("affiche les métiers déclarés d'un partenaire, sans doublon", () => {
+    expect(metiersDuCompte(loueurChauffeur)).toEqual(["Loueur", "Chauffeur"]);
+    expect(metiersDuCompte({ role: "partenaire", partnerActivity: "loueur", partnerActivities: ["loueur"] })).toEqual(["Loueur"]);
+    expect(metiersDuCompte(client)).toEqual([]);
   });
 });

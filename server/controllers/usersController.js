@@ -27,6 +27,7 @@ import Review from "../models/Review.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import AlerteRecherche from "../models/AlerteRecherche.js";
+import { reevaluerPartenaire } from "../services/validationPartenaire.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -772,14 +773,22 @@ export const adminVerifyIdentity = async (req, res) => {
 
     const previousStatus = user.identity.status;
     user.identity.status = status;
+    // Une seule identité, un seul verdict (19/12/2026) : cette décision
+    // laissait le dossier KYC « à revoir » et ne relançait pas le contrôle du
+    // dossier partenaire (publication automatique des fiches chauffeur…).
     if (status === "verified") {
       user.identity.verifiedAt  = new Date();
       user.documentsVerified    = true;
+      user.kycStatus            = "VERIFIE";
+      user.kycRejectionReason   = null;
     } else {
       user.identity.rejectionReason = rejectionReason || null;
       user.documentsVerified        = false;
+      user.kycStatus                = "REFUSE";
+      user.kycRejectionReason       = rejectionReason || "Pièce d'identité refusée par l'administrateur.";
     }
     await user.save();
+    reevaluerPartenaire(user._id);
 
     // Journal d'audit global (décision de vérification d'identité — action sensible)
     await logAction(req, `identity.${status}`, "User", req.params.id, {

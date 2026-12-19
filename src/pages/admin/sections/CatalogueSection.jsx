@@ -1,25 +1,25 @@
 // Extrait d'AdminPanel.jsx (découpe par onglet, 2026-09-12) — logique inchangée.
 import Ico from "../../../components/Icone/Ico";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useCurrency } from "../../../context/CurrencyContext";
 import { convertirSaisie, deviseDeSaisie, montantDeSaisie } from "../../../utils/saisieDevise";
 import styles from "../../AdminPanel.module.css";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../../../data/autocomplete";
-import { downloadAuthFile } from "../../../utils/downloadAuthFile";
 import { MOIS_LONGS, BoutonActualiser } from "../shared.jsx";
-import { AlertTriangle, Briefcase, CalendarDays, Car, CheckCircle2, ClipboardList, FileText, Globe, Hourglass, IdCard, Landmark, MapPin, MessageCircle, Pencil, Plus, Snowflake, Sparkles, Tag, Trash2, Trophy, UserRound, XCircle, Zap, Clock, Eye, FilePen, Shuffle } from "lucide-react";
+import { AlertTriangle, CalendarDays, Car, CheckCircle2, ClipboardList, Globe, Hourglass, Landmark, MessageCircle, Pencil, Plus, Snowflake, Sparkles, Trash2, Trophy, UserRound, XCircle, Zap, Clock, Eye, FilePen, Shuffle } from "lucide-react";
 import { annonceEnUSD, deviseDesPrix, montantEnUSD } from "../../../utils/prixAnnonce";
+import ModaleTransfert from "./ModaleTransfert.jsx";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CATALOGUE SECTION — Annonces & Validations (combiné)
 // ═══════════════════════════════════════════════════════════════════════════════
-export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVehicles, headers, token, onRefresh, showToast, setConfirm, rejectModal, setRejectModal, rejectReason, setRejectReason, driverRejectModal, setDriverRejectModal, driverRejectReason, setDriverRejectReason, updateVehicleStatus, deleteVehicle, updateDriverStatusInPlace }) {
+export function CatalogueSection({ vehicles, vehiclesTotal, loadMoreVehicles, headers, onRefresh, showToast, setConfirm, rejectModal, setRejectModal, rejectReason, setRejectReason, updateVehicleStatus, deleteVehicle }) {
   const { COUNTRIES_CONFIG, fmtUSD, fmtPinned, CURRENCIES, rateFromUSD } = useCurrency();
   // Montant d'une annonce (dans sa devise depuis le 2026-12-03) → pivot USD.
   const enUSD = (v, m) => montantEnUSD(v, m, rateFromUSD);
-  // `?sub=drivers` : les notifications d'embauche pointent directement sur la
-  // liste des propositions (voir driverEmploymentController).
-  const [subTab,         setSubTab]         = useState(() => new URLSearchParams(window.location.search).get("sub") || "pending");
+  // 19/12/2026 : la sous-rubrique « Chauffeurs » a quitté Véhicules (écran
+  // Chauffeurs unique). Un ancien lien `?sub=drivers` retombe sur « En attente ».
+  const [subTab,         setSubTab]         = useState(() => { const sub = new URLSearchParams(window.location.search).get("sub"); return sub && sub !== "drivers" ? sub : "pending"; });
   const [vehSearch,      setVehSearch]      = useState("");
   const [vehPage,        setVehPage]        = useState(1);
   // Filtres pays/ville/type — purement côté client (comme vehSearch), le
@@ -29,14 +29,6 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
   const [vehCountryFilter, setVehCountryFilter] = useState("");
   const [vehVilleFilter,   setVehVilleFilter]   = useState("");
   const [vehTypeFilter,    setVehTypeFilter]    = useState("");
-  // Filtres onglet Chauffeurs — `drivers` contient désormais tous les statuts
-  // (voir loadAll, /api/drivers/pending?status=all) et non plus seulement
-  // "pending" comme avant ; ce sous-filtre de statut remplace la restriction
-  // qui était jusqu'ici imposée côté serveur.
-  const [driverStatusFilter,  setDriverStatusFilter]  = useState("pending");
-  const [driverSearch,        setDriverSearch]        = useState("");
-  const [driverCountryFilter, setDriverCountryFilter] = useState("");
-  const [driverVilleFilter,   setDriverVilleFilter]   = useState("");
   const [previewVehicle, setPreviewVehicle] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewImgIdx,  setPreviewImgIdx]  = useState(0);
@@ -122,11 +114,10 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
   const [descBackfilling, setDescBackfilling] = useState(false);
   const PAGE = 12;
 
-  // Suppression par sélection (annonces véhicules ET profils chauffeur) —
+  // Suppression par sélection des annonces véhicules —
   // vidé au changement de sous-onglet/page pour ne jamais supprimer une
   // annonce hors du filtre actuellement affiché à l'écran.
   const [selectedVehicleIds, setSelectedVehicleIds] = useState(new Set());
-  const [selectedDriverIds,  setSelectedDriverIds]  = useState(new Set());
 
   // La sélection multiple n'était vidée qu'après une suppression réussie. Un
   // admin qui cochait « tout sélectionner » sur les annonces en attente puis
@@ -136,25 +127,12 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
   // qu'il ne voyait plus à l'écran. On repart d'une sélection vide dès que la
   // liste affichée change.
   useEffect(() => { setSelectedVehicleIds(new Set()); }, [subTab, vehSearch, vehPage, vehCountryFilter, vehVilleFilter, vehTypeFilter]);
-  useEffect(() => { setSelectedDriverIds(new Set()); }, [driverStatusFilter, driverSearch, driverCountryFilter, driverVilleFilter]);
   const [bulkDeleting,       setBulkDeleting]        = useState(false);
-  // Garde anti-double-clic sur Valider/Refuser chauffeur — ce bouton n'a pas de
-  // modale de confirmation intermédiaire (contrairement à l'approbation véhicule,
-  // gated par setConfirm) donc rien n'empêchait un double clic pendant le fetch
-  // (~0,3-0,9s) avant ce correctif (constat d'audit fluidité).
-  const [busyDriverIds, setBusyDriverIds] = useState(new Set());
-
   const toggleVehicleSelect = (id) => setSelectedVehicleIds((prev) => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id); else next.add(id);
     return next;
   });
-  const toggleDriverSelect = (id) => setSelectedDriverIds((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
-
   const handleBulkDeleteVehicles = async () => {
     if (selectedVehicleIds.size === 0) return;
     if (!confirm(`Supprimer définitivement ${selectedVehicleIds.size} annonce(s) sélectionnée(s) ?`)) return;
@@ -170,157 +148,10 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
     setBulkDeleting(false);
   };
 
-  const handleBulkDeleteDrivers = async () => {
-    if (selectedDriverIds.size === 0) return;
-    if (!confirm(`Supprimer définitivement ${selectedDriverIds.size} profil(s) sélectionné(s) ?`)) return;
-    setBulkDeleting(true);
-    try {
-      const r = await fetch("/api/drivers/bulk-delete", {
-        method: "POST", headers, body: JSON.stringify({ ids: [...selectedDriverIds] }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok) { showToast(d.message || "Profils supprimés."); setSelectedDriverIds(new Set()); onRefresh(); }
-      else showToast(d.message || "Erreur lors de la suppression.", "error");
-    } catch { showToast("Erreur réseau.", "error"); }
-    setBulkDeleting(false);
-  };
-
-  // ── Transfert d'annonce (véhicule ou chauffeur) vers un autre compte/
-  // entreprise/ville/pays — outil de support admin (owner immuable jusqu'ici
-  // via l'édition normale, voir vehicleController.transferVehicle/driverController
-  // .transferDriver). Un seul modal partagé, discriminé par transferModal.type.
-  const [transferModal,  setTransferModal]  = useState(null); // { type: "vehicle"|"driver", id, label }
-  const [transferForm,   setTransferForm]   = useState({ ownerQuery: "", ownerResults: [], selectedOwner: null, country: "", ville: "", businessId: "" });
-  const [transferSaving, setTransferSaving] = useState(false);
-
-  // Supervision des propositions d'embauche CDD/CDI — toute demande passe
-  // d'abord par une validation admin (le partenaire ne la voit jamais avant,
-  // voir driverEmploymentController.adminReviewEmploymentRequest) ; une fois
-  // transmise, la décision accepter/refuser reste au partenaire propriétaire
-  // du chauffeur (respondToEmploymentRequest), puis l'admin peut "traiter"
-  // une demande acceptée : personnaliser les clauses du contrat généré puis
-  // le transmettre automatiquement au partenaire.
-  const [employmentAdminList, setEmploymentAdminList] = useState([]);
-  const [employmentAdminLoading, setEmploymentAdminLoading] = useState(false);
-  const [processModal, setProcessModal] = useState(null); // { id, driverName }
-  const [processConditions, setProcessConditions] = useState("");
-  const [processSaving, setProcessSaving] = useState(false);
-
-  const loadEmploymentAdminList = useCallback(() => {
-    if (!token) return;
-    setEmploymentAdminLoading(true);
-    fetch("/api/driver-employment/admin/list?limit=50", { headers })
-      .then((r) => r.ok ? r.json() : null)
-      .then((d) => { if (d) setEmploymentAdminList(d.requests || []); })
-      .catch(() => {})
-      .finally(() => setEmploymentAdminLoading(false));
-  }, [token, headers]);
-
-  useEffect(() => {
-    if (subTab !== "drivers" || !token) return;
-    loadEmploymentAdminList();
-  }, [subTab, token, headers, loadEmploymentAdminList]);
-
-  const openTransfer = (type, id, label, currentCountry, currentVille) => {
-    setTransferModal({ type, id, label });
-    setTransferForm({ ownerQuery: "", ownerResults: [], selectedOwner: null, country: currentCountry || "", ville: currentVille || "", businessId: "" });
-  };
-
-  const searchTransferOwners = async (query) => {
-    setTransferForm((p) => ({ ...p, ownerQuery: query }));
-    if (query.trim().length < 2) { setTransferForm((p) => ({ ...p, ownerResults: [] })); return; }
-    try {
-      const r = await fetch(`/api/users?search=${encodeURIComponent(query.trim())}&role=partenaire&limit=6`, { headers });
-      if (r.ok) { const d = await r.json(); setTransferForm((p) => ({ ...p, ownerResults: d.users || [] })); }
-    } catch { /* ignore — recherche non bloquante */ }
-  };
-
-  const submitTransfer = async () => {
-    if (!transferModal) return;
-    const { selectedOwner, country, ville, businessId } = transferForm;
-    const body = {};
-    if (selectedOwner) body.ownerId = selectedOwner._id;
-    if (country) body.country = country;
-    if (ville.trim()) body.ville = ville.trim();
-    if (businessId.trim()) body.businessId = businessId.trim();
-    if (Object.keys(body).length === 0) { showToast("Choisissez au moins un changement à appliquer.", "error"); return; }
-
-    setTransferSaving(true);
-    try {
-      const url = transferModal.type === "vehicle" ? `/api/vehicles/${transferModal.id}/transfer` : `/api/drivers/${transferModal.id}/transfer`;
-      const r = await fetch(url, { method: "PATCH", headers, body: JSON.stringify(body) });
-      const d = await r.json().catch(() => null);
-      if (r.ok) {
-        showToast("Annonce transférée.");
-        setTransferModal(null);
-        onRefresh();
-      } else showToast(d?.message || "Erreur lors du transfert.", "error");
-    } catch { showToast("Erreur réseau.", "error"); }
-    setTransferSaving(false);
-  };
-
-  const openProcessModal = (reqm) => {
-    setProcessModal({ id: reqm._id, driverName: `${reqm.driver?.firstName || ""} ${reqm.driver?.lastName || ""}`.trim() });
-    setProcessConditions(reqm.contractConditions || "");
-  };
-
-  const submitProcessRequest = async () => {
-    if (!processModal) return;
-    setProcessSaving(true);
-    try {
-      const r = await fetch(`/api/driver-employment/${processModal.id}/process`, {
-        method: "PATCH", headers,
-        body: JSON.stringify({ contractConditions: processConditions }),
-      });
-      const d = await r.json().catch(() => null);
-      if (r.ok) {
-        showToast("Contrat généré et envoyé au partenaire.");
-        setProcessModal(null);
-        loadEmploymentAdminList();
-      } else showToast(d?.message || "Erreur lors du traitement.", "error");
-    } catch { showToast("Erreur réseau.", "error"); }
-    setProcessSaving(false);
-  };
-
-  // ── Validation admin obligatoire avant transmission au partenaire (voir
-  // driverEmploymentController.adminReviewEmploymentRequest) — le partenaire
-  // ne reçoit jamais une demande d'embauche directement du client.
-  const [employmentRejectModal, setEmploymentRejectModal] = useState(null); // { id, driverName }
-  const [employmentRejectReason, setEmploymentRejectReason] = useState("");
-  const [employmentReviewSaving, setEmploymentReviewSaving] = useState(null); // id en cours
-
-  const forwardEmploymentRequest = async (reqm) => {
-    setEmploymentReviewSaving(reqm._id);
-    try {
-      const r = await fetch(`/api/driver-employment/${reqm._id}/admin-review`, {
-        method: "PATCH", headers,
-        body: JSON.stringify({ action: "forward" }),
-      });
-      const d = await r.json().catch(() => null);
-      if (r.ok) { showToast("Demande transmise au partenaire."); loadEmploymentAdminList(); }
-      else showToast(d?.message || "Erreur lors de la transmission.", "error");
-    } catch { showToast("Erreur réseau.", "error"); }
-    setEmploymentReviewSaving(null);
-  };
-
-  const submitRejectEmploymentRequest = async () => {
-    if (!employmentRejectModal) return;
-    setEmploymentReviewSaving(employmentRejectModal.id);
-    try {
-      const r = await fetch(`/api/driver-employment/${employmentRejectModal.id}/admin-review`, {
-        method: "PATCH", headers,
-        body: JSON.stringify({ action: "reject", reason: employmentRejectReason }),
-      });
-      const d = await r.json().catch(() => null);
-      if (r.ok) {
-        showToast("Demande rejetée.");
-        setEmploymentRejectModal(null);
-        setEmploymentRejectReason("");
-        loadEmploymentAdminList();
-      } else showToast(d?.message || "Erreur lors du rejet.", "error");
-    } catch { showToast("Erreur réseau.", "error"); }
-    setEmploymentReviewSaving(null);
-  };
+  // Transfert d'annonce vers un autre compte / ville / pays : ModaleTransfert.jsx
+  // (partagée avec l'écran Chauffeurs).
+  const [transfert, setTransfert] = useState(null);
+  const openTransfer = (type, id, label, country, ville) => setTransfert({ type, id, label, country, ville });
 
   // ── Édition complète d'une annonce véhicule (admin) — même principe que
   // VendorDashboard.handleOpenEdit côté partenaire : getMyVehicles/getVehicles
@@ -583,16 +414,6 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
     .filter((v) => !vehVilleFilter || v.ville === vehVilleFilter)
     .filter((v) => !vehTypeFilter || v.type === vehTypeFilter);
 
-  const filteredDrivers = drivers.filter((d) => driverStatusFilter === "all" || d.status === driverStatusFilter)
-    .filter((d) => {
-      if (!driverSearch) return true;
-      const q = driverSearch.toLowerCase();
-      return [d.firstName, d.lastName, d.title, d.zone].some((f) => f?.toLowerCase().includes(q));
-    })
-    .filter((d) => !driverCountryFilter || d.country === driverCountryFilter)
-    .filter((d) => !driverVilleFilter || d.ville === driverVilleFilter);
-  const driverVilleOptions = [...new Set(drivers.map((d) => d.ville).filter(Boolean))].sort();
-
   // Villes distinctes présentes dans le lot actuellement chargé — `ville` est
   // du texte libre côté modèle (pas d'enum), donc pas de liste fixe possible.
   const vehVilleOptions = [...new Set(vehicles.map((v) => v.ville).filter(Boolean))].sort();
@@ -605,27 +426,9 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
     { k: "scheduled", l: "Programmées", icon: <Clock size={16} aria-hidden="true" />, count: vehicles.filter(estProgrammee).length, color: "#1e3a6e" },
     { k: "approved", l: "Publiées",    icon: <CheckCircle2 size={16} aria-hidden="true" />, count: vehicles.filter(v => v.status === "approved").length, color: "#16a34a" },
     { k: "rejected", l: "Rejetées",    icon: <XCircle size={16} aria-hidden="true" />, count: vehicles.filter(v => v.status === "rejected").length, color: "#ef4444" },
-    { k: "drivers",  l: "Chauffeurs",  icon: <IdCard size={16} aria-hidden="true" />, count: drivers.filter(d => d.status === "pending").length, color: "#33508f" },
     { k: "all",      l: "Toutes",      icon: <ClipboardList size={16} aria-hidden="true" />, count: vehicles.length, color: "#64748b" },
   ];
 
-  // Mise à jour optimiste en place (updateDriverStatusInPlace/updateVehicleStatus,
-  // voir leur définition au niveau du composant parent) au lieu d'un rechargement
-  // complet (onRefresh=loadAll) — celui-ci remplaçait tout l'écran par un spinner
-  // plein écran et réinitialisait les filtres/sélection le temps de refetch 6
-  // endpoints, alors qu'approuver un véhicule était déjà instantané (incohérence
-  // d'UX constatée en audit).
-  const handleApproveDriver = async (id) => {
-    setBusyDriverIds((prev) => new Set(prev).add(id));
-    await updateDriverStatusInPlace(id, "approved");
-    setBusyDriverIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
-  };
-  const handleRejectDriver = async (id, reason) => {
-    setBusyDriverIds((prev) => new Set(prev).add(id));
-    await updateDriverStatusInPlace(id, "rejected", reason);
-    setBusyDriverIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
-    setDriverRejectModal(null); setDriverRejectReason("");
-  };
   const handleRejectVehicle = async () => {
     await updateVehicleStatus(rejectModal.vid, "rejected", rejectReason);
     setRejectModal(null); setRejectReason("");
@@ -655,7 +458,6 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
       </div>
 
       {/* Contenu Annonces */}
-      {subTab !== "drivers" && (
         <>
           <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
             <input className={styles.searchInput} placeholder="Rechercher une annonce…" value={vehSearch}
@@ -885,235 +687,6 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
             </div>
           )}
         </>
-      )}
-
-      {/* Contenu Chauffeurs */}
-      {subTab === "drivers" && (
-        <div>
-          {/* Sous-filtres statut — `drivers` couvre désormais tous les statuts
-              (voir loadAll), ce sous-filtre remplace la restriction "pending
-              uniquement" qui était jusqu'ici imposée côté serveur. */}
-          <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-            {[
-              { k: "pending",  l: "En attente", color: "#f59e0b" },
-              { k: "approved", l: "Publiés",    color: "#16a34a" },
-              { k: "rejected", l: "Rejetés",    color: "#ef4444" },
-              // Archivées : compte propriétaire supprimé (Driver.status). Sans ce
-              // filtre, « Tous » comptait des fiches introuvables ailleurs.
-              { k: "archived", l: "Archivés",   color: "#475569" },
-              { k: "all",      l: "Tous",       color: "#64748b" },
-            ].map((t) => (
-              <button key={t.k} onClick={() => setDriverStatusFilter(t.k)}
-                style={{ padding: "5px 12px", borderRadius: 14, border: `1.5px solid ${driverStatusFilter === t.k ? t.color : "#e2e8f0"}`, background: driverStatusFilter === t.k ? t.color : "#fff", color: driverStatusFilter === t.k ? "#fff" : "#64748b", fontWeight: 700, fontSize: ".76rem", cursor: "pointer" }}>
-                {t.l} ({drivers.filter((d) => t.k === "all" || d.status === t.k).length})
-              </button>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
-            <input className={styles.searchInput} placeholder="Rechercher un chauffeur…" value={driverSearch}
-              onChange={(e) => setDriverSearch(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
-            <select className={styles.searchInput} value={driverCountryFilter}
-              onChange={(e) => setDriverCountryFilter(e.target.value)} style={{ minWidth: 150 }}>
-              <option value="">Tous les pays</option>
-              {COUNTRIES_CONFIG.map((c) => (
-                <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
-              ))}
-            </select>
-            <select className={styles.searchInput} value={driverVilleFilter}
-              onChange={(e) => setDriverVilleFilter(e.target.value)} style={{ minWidth: 150 }}>
-              <option value="">Toutes les villes</option>
-              {driverVilleOptions.map((ville) => (
-                <option key={ville} value={ville}>{ville}</option>
-              ))}
-            </select>
-            {(driverCountryFilter || driverVilleFilter || driverSearch) && (
-              <button className={styles.btnSmall}
-                onClick={() => { setDriverSearch(""); setDriverCountryFilter(""); setDriverVilleFilter(""); }}>
-                ✕ Réinitialiser les filtres
-              </button>
-            )}
-          </div>
-
-          {filteredDrivers.length === 0 ? (
-            <div className={styles.uiVide}>
-              <div className={styles.uiVideIcone}><IdCard size={16} aria-hidden="true" /></div>
-              <p style={{ fontWeight: 600 }}>Aucun profil chauffeur dans cette catégorie</p>
-            </div>
-          ) : (
-            <>
-              {selectedDriverIds.size > 0 && (
-                <div style={{ marginBottom: 12 }}>
-                  <button className={styles.btnDanger} disabled={bulkDeleting} onClick={handleBulkDeleteDrivers}>
-                    <Trash2 size={16} aria-hidden="true" /> Supprimer la sélection ({selectedDriverIds.size})
-                  </button>
-                </div>
-              )}
-              <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th style={{ width: 32 }}>
-                      <input type="checkbox"
-                        checked={filteredDrivers.length > 0 && filteredDrivers.every((d) => selectedDriverIds.has(d._id))}
-                        onChange={(e) => setSelectedDriverIds(e.target.checked ? new Set(filteredDrivers.map((d) => d._id)) : new Set())} />
-                    </th>
-                    <th>Chauffeur</th><th>Ville / Pays</th><th>Statut</th><th>Permis</th><th>Expérience</th><th>Langues</th><th>CV</th><th>Soumis le</th><th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredDrivers.map((d) => {
-                    // Le profil chauffeur (Driver) porte sa propre identité/photo — distincte
-                    // du compte partenaire qui publie (d.owner, peuplé par getPendingDrivers).
-                    // Correction : ce tableau lisait jusqu'ici des champs d'un ancien modèle
-                    // (userId/licenseNumber/yearsExperience/languages) qui n'existent plus sur
-                    // Driver — toujours vides/undefined en pratique, bug réel constaté en lisant
-                    // la réponse effective de /api/drivers/pending.
-                    const owner = d.owner || {};
-                    return (
-                      <tr key={d._id} className={styles.tr}>
-                        <td>
-                          <input type="checkbox" checked={selectedDriverIds.has(d._id)} onChange={() => toggleDriverSelect(d._id)} />
-                        </td>
-                        <td>
-                          <div style={{ display: "flex", gap: 9, alignItems: "center" }}>
-                            {d.profilePhoto ? <img src={d.profilePhoto} alt="" loading="lazy" decoding="async" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover" }} /> : <div style={{ width: 34, height: 34, borderRadius: "50%", background: "#e2e8f0", display: "flex", alignItems: "center", justifyContent: "center" }}><UserRound size={16} aria-hidden="true" /></div>}
-                            <div>
-                              <strong style={{ fontSize: ".87rem" }}>{d.firstName} {d.lastName}</strong>
-                              <div style={{ fontSize: ".74rem", color: "#94a3b8" }}>Publié par {owner.firstName} {owner.lastName} · {owner.email}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td style={{ fontSize: ".8rem" }}>{d.ville || "—"}{d.country ? ` · ${d.country}` : ""}</td>
-                        <td>
-                          {(() => {
-                            const sc = { pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, approved: { l: "Publié", c: "#16a34a", bg: "#d1fae5" }, rejected: { l: "Rejeté", c: "#dc2626", bg: "#fee2e2" }, archived: { l: "Archivé (compte supprimé)", c: "#475569", bg: "#f1f5f9" } }[d.status] || { l: d.status, c: "#64748b", bg: "#f1f5f9" };
-                            return <span className={styles.badge} style={{ color: sc.c, background: sc.bg }}>{sc.l}</span>;
-                          })()}
-                        </td>
-                        <td style={{ fontSize: ".82rem" }}>{(Array.isArray(d.permisCategorie) ? d.permisCategorie.join(", ") : d.permisCategorie) || "—"} {d.vehiculePersonnel && <span style={{ color: "#94a3b8" }}>· <Car size={16} aria-hidden="true" /> avec véhicule</span>}</td>
-                        <td style={{ fontSize: ".82rem" }}>{d.experience || "—"}</td>
-                        <td style={{ fontSize: ".78rem" }}>{d.langues?.join(", ") || "—"}</td>
-                        <td style={{ fontSize: ".78rem" }}>
-                          {d.cv ? <a href={d.cv} target="_blank" rel="noopener noreferrer" style={{ color: "#2563eb" }}><FileText size={16} aria-hidden="true" /> Voir</a> : <span style={{ color: "#dc2626" }}>Manquant</span>}
-                        </td>
-                        <td style={{ fontSize: ".78rem", color: "#94a3b8" }}>{d.createdAt ? new Date(d.createdAt).toLocaleDateString("fr-FR") : "—"}</td>
-                        <td>
-                          <div style={{ display: "flex", gap: 5 }}>
-                            {d.status === "pending" ? (
-                              <>
-                                <button className={styles.btnApprove} disabled={busyDriverIds.has(d._id)} style={{ fontSize: ".75rem", padding: "4px 10px" }} onClick={() => handleApproveDriver(d._id)}><CheckCircle2 size={16} aria-hidden="true" /> Valider</button>
-                                <button className={styles.btnReject} disabled={busyDriverIds.has(d._id)} style={{ fontSize: ".75rem", padding: "4px 10px" }} onClick={() => { setDriverRejectModal({ id: d._id, name: `${d.firstName} ${d.lastName}` }); setDriverRejectReason(""); }}>✕ Refuser</button>
-                              </>
-                            ) : d.status === "rejected" ? (
-                              <button className={styles.btnApprove} disabled={busyDriverIds.has(d._id)} style={{ fontSize: ".75rem", padding: "4px 10px" }} onClick={() => handleApproveDriver(d._id)}><CheckCircle2 size={16} aria-hidden="true" /> Republier</button>
-                            ) : (
-                              <button className={styles.btnReject} disabled={busyDriverIds.has(d._id)} style={{ fontSize: ".75rem", padding: "4px 10px" }} onClick={() => { setDriverRejectModal({ id: d._id, name: `${d.firstName} ${d.lastName}` }); setDriverRejectReason(""); }}>✕ Dépublier</button>
-                            )}
-                            <button title="Transférer vers un autre compte/entreprise/pays/ville"
-                              onClick={() => openTransfer("driver", d._id, `${d.firstName} ${d.lastName}`, d.country, d.ville)}
-                              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "4px 10px", fontSize: ".75rem", fontWeight: 700, background: "#fff7ed", color: "#c2410c", border: "1.5px solid #fed7aa", borderRadius: 6, cursor: "pointer" }}>
-                              <Shuffle size={16} aria-hidden="true" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              </div>
-            </>
-          )}
-
-          {/* Propositions d'embauche CDD/CDI — l'admin valide (ou rejette) chaque
-              demande avant qu'elle n'atteigne le partenaire (colonne "Validation
-              admin"), la décision accepter/refuser reste ensuite au partenaire,
-              puis traitement (contrat modifiable + envoi) à l'admin une fois acceptée */}
-          <div className={styles.sectionToolbar} style={{ marginTop: 32 }}>
-            <h2 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f" }}>
-              <Briefcase size={16} aria-hidden="true" /> Propositions d'embauche CDD/CDI ({employmentAdminList.length})
-              {employmentAdminList.some((r) => (r.adminReview?.status || "pending") === "pending") && (
-                <span style={{ marginLeft: 8, fontSize: ".75rem", fontWeight: 700, color: "#d97706", background: "#fef3c7", padding: "2px 8px", borderRadius: 999 }}>
-                  {employmentAdminList.filter((r) => (r.adminReview?.status || "pending") === "pending").length} à valider
-                </span>
-              )}
-            </h2>
-          </div>
-          {employmentAdminLoading ? <p style={{ color: "#94a3b8" }}>Chargement…</p> : employmentAdminList.length === 0 ? (
-            <p style={{ color: "#64748b", fontSize: "0.9rem" }}>Aucune proposition d'embauche.</p>
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr><th>Chauffeur</th><th>Employeur</th><th>Contrat</th><th>Salaire</th><th>Validation admin</th><th>Statut</th><th>Soumise le</th><th>Traitement</th></tr>
-                </thead>
-                <tbody>
-                  {employmentAdminList.map((reqm) => {
-                    const sc = { pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, accepted: { l: "Acceptée", c: "#059669", bg: "#d1fae5" }, declined: { l: "Refusée", c: "#dc2626", bg: "#fee2e2" }, cancelled: { l: "Annulée", c: "#64748b", bg: "#f1f5f9" } }[reqm.status];
-                    const arc = { pending: { l: "À valider", c: "#d97706", bg: "#fef3c7" }, forwarded: { l: "Transmise", c: "#059669", bg: "#d1fae5" }, rejected: { l: "Rejetée (admin)", c: "#dc2626", bg: "#fee2e2" } }[reqm.adminReview?.status || "pending"];
-                    const reviewing = employmentReviewSaving === reqm._id;
-                    return (
-                      <tr key={reqm._id} className={styles.tr}>
-                        <td style={{ fontSize: ".82rem" }}>{reqm.driver?.firstName} {reqm.driver?.lastName}</td>
-                        <td style={{ fontSize: ".82rem" }}>{reqm.employer?.firstName} {reqm.employer?.lastName}<div style={{ fontSize: ".73rem", color: "#94a3b8" }}>{reqm.employer?.email}</div></td>
-                        <td><span className={styles.badge} style={{ color: "#64748b", background: "#f1f5f9" }}>{reqm.contractType?.toUpperCase()}</span></td>
-                        <td style={{ fontSize: ".85rem", fontWeight: 700 }}>{Number(reqm.proposedSalary).toLocaleString()} {reqm.currency}</td>
-                        <td>
-                          <span className={styles.badge} style={{ color: arc.c, background: arc.bg }}>{arc.l}</span>
-                          {reqm.adminReview?.status === "pending" && (
-                            <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                              <button className={styles.btnApprove} style={{ fontSize: ".72rem", padding: "3px 8px" }} disabled={reviewing}
-                                onClick={() => forwardEmploymentRequest(reqm)}>
-                                {reviewing ? "…" : "Transmettre"}
-                              </button>
-                              <button className={styles.btnDanger} style={{ fontSize: ".72rem", padding: "3px 8px" }} disabled={reviewing}
-                                onClick={() => { setEmploymentRejectModal({ id: reqm._id, driverName: `${reqm.driver?.firstName || ""} ${reqm.driver?.lastName || ""}`.trim() }); setEmploymentRejectReason(""); }}>
-                                ✕ Rejeter
-                              </button>
-                            </div>
-                          )}
-                        </td>
-                        <td><span className={styles.badge} style={{ color: sc.c, background: sc.bg }}>{sc.l}</span></td>
-                        <td style={{ fontSize: ".78rem", color: "#94a3b8" }}>{reqm.createdAt ? new Date(reqm.createdAt).toLocaleDateString("fr-FR") : "—"}</td>
-                        <td>
-                          {reqm.status === "accepted" && !reqm.contractSentAt && (
-                            <button className={styles.btnApprove} style={{ fontSize: ".75rem", padding: "4px 10px" }} onClick={() => openProcessModal(reqm)}><FileText size={16} aria-hidden="true" /> Traiter</button>
-                          )}
-                          {reqm.contractSentAt && (
-                            <button type="button" onClick={async () => {
-                                const r = await downloadAuthFile(`/api/driver-employment/${reqm._id}/contract-pdf`, `contrat-emploi-${reqm._id}.pdf`, token);
-                                if (!r.ok) showToast(r.message, "error");
-                              }} style={{ color: "#2563eb", fontSize: ".78rem", background: "none", border: "none", cursor: "pointer", padding: 0 }}>✓ Envoyé — voir PDF</button>
-                          )}
-                          {reqm.status !== "accepted" && !reqm.contractSentAt && <span style={{ color: "#94a3b8", fontSize: ".78rem" }}>—</span>}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Modal rejet demande d'embauche (admin, avant transmission au partenaire) */}
-      {employmentRejectModal && (
-        <div className={styles.overlay} onClick={() => setEmploymentRejectModal(null)}>
-          <div className={styles.confirmBox} onClick={(e) => e.stopPropagation()}>
-            <p className={styles.confirmMsg}>Motif du rejet — proposition pour « {employmentRejectModal.driverName} »</p>
-            <textarea style={{ width: "100%", borderRadius: 8, border: "1px solid #e2e8f0", padding: ".6rem", fontSize: ".9rem", marginBottom: ".75rem", resize: "vertical" }}
-              rows={3} placeholder="Ex: Salaire proposé trop bas, conditions non conformes…"
-              value={employmentRejectReason} onChange={(e) => setEmploymentRejectReason(e.target.value)} />
-            <div className={styles.confirmActions}>
-              <button className={styles.btnDanger} disabled={employmentReviewSaving === employmentRejectModal.id} onClick={submitRejectEmploymentRequest}>
-                {employmentReviewSaving === employmentRejectModal.id ? "…" : "Rejeter"}
-              </button>
-              <button className={styles.btnGhost} onClick={() => setEmploymentRejectModal(null)}>Annuler</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal rejet annonce */}
       {rejectModal && (
@@ -1131,106 +704,8 @@ export function CatalogueSection({ vehicles, drivers, vehiclesTotal, loadMoreVeh
         </div>
       )}
 
-      {/* Modal rejet chauffeur */}
-      {driverRejectModal && (
-        <div className={styles.overlay} onClick={() => setDriverRejectModal(null)}>
-          <div className={styles.confirmBox} onClick={e => e.stopPropagation()}>
-            <p className={styles.confirmMsg}>Raison du refus pour « {driverRejectModal.name} »</p>
-            <textarea style={{ width: "100%", borderRadius: 8, border: "1px solid #e2e8f0", padding: ".6rem", fontSize: ".9rem", marginBottom: ".75rem", resize: "vertical" }}
-              rows={3} placeholder="Ex: Documents insuffisants…"
-              value={driverRejectReason} onChange={e => setDriverRejectReason(e.target.value)} />
-            <div className={styles.confirmActions}>
-              <button className={styles.btnDanger} onClick={() => handleRejectDriver(driverRejectModal.id, driverRejectReason)}>Refuser</button>
-              <button className={styles.btnGhost} onClick={() => setDriverRejectModal(null)}>Annuler</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ══ MODAL TRANSFERT (véhicule ou chauffeur) ══ */}
-      {transferModal && (
-        <div className={styles.overlay} onClick={() => setTransferModal(null)}>
-          <div className={styles.confirmBox} onClick={e => e.stopPropagation()} style={{ width: "min(480px, 92vw)" }}>
-            <p className={styles.confirmMsg}>
-              <Shuffle size={16} aria-hidden="true" /> Transférer « {transferModal.label} » ({transferModal.type === "vehicle" ? "véhicule" : "chauffeur"})
-            </p>
-
-            <div style={{ marginBottom: 12, position: "relative" }}>
-              <label style={{ fontSize: ".8rem", fontWeight: 700, color: "#374151", display: "block", marginBottom: 4 }}>
-                Nouveau propriétaire (nom ou email) — laisser vide pour ne pas changer
-              </label>
-              <input type="text" value={transferForm.selectedOwner ? `${transferForm.selectedOwner.firstName} ${transferForm.selectedOwner.lastName} (${transferForm.selectedOwner.email})` : transferForm.ownerQuery}
-                onChange={(e) => { setTransferForm((p) => ({ ...p, selectedOwner: null })); searchTransferOwners(e.target.value); }}
-                placeholder="Ex : Yassine Bennani ou yassine@exemple.com"
-                style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".88rem", boxSizing: "border-box" }} />
-              {transferForm.ownerResults.length > 0 && !transferForm.selectedOwner && (
-                <div style={{ border: "1.5px solid #e2e8f0", borderRadius: 8, marginTop: 4, maxHeight: 160, overflowY: "auto", background: "#fff" }}>
-                  {transferForm.ownerResults.map((o) => (
-                    <div key={o._id} onClick={() => setTransferForm((p) => ({ ...p, selectedOwner: o, ownerResults: [] }))}
-                      style={{ padding: "6px 10px", fontSize: ".82rem", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                      {o.firstName} {o.lastName} — {o.email}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-              <div>
-                <label style={{ fontSize: ".8rem", fontWeight: 700, color: "#374151", display: "block", marginBottom: 4 }}>Pays</label>
-                <select value={transferForm.country} onChange={(e) => setTransferForm((p) => ({ ...p, country: e.target.value }))}
-                  style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".88rem" }}>
-                  <option value="">— Ne pas changer —</option>
-                  {COUNTRIES_CONFIG.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={{ fontSize: ".8rem", fontWeight: 700, color: "#374151", display: "block", marginBottom: 4 }}>Ville</label>
-                <input type="text" value={transferForm.ville} onChange={(e) => setTransferForm((p) => ({ ...p, ville: e.target.value }))}
-                  placeholder="Ne pas changer"
-                  style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".88rem", boxSizing: "border-box" }} />
-              </div>
-            </div>
-
-            <div style={{ marginBottom: 14 }}>
-              <label style={{ fontSize: ".8rem", fontWeight: 700, color: "#374151", display: "block", marginBottom: 4 }}>
-                ID entreprise (PartnerBusiness) — optionnel, avancé
-              </label>
-              <input type="text" value={transferForm.businessId} onChange={(e) => setTransferForm((p) => ({ ...p, businessId: e.target.value }))}
-                placeholder="Laisser vide pour ne pas rattacher"
-                style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".88rem", boxSizing: "border-box" }} />
-              <p style={{ margin: "4px 0 0", fontSize: ".74rem", color: "#94a3b8" }}>
-                Doit appartenir au propriétaire final (nouveau ou actuel) — sinon rejeté par le serveur. Sinon, le nouveau propriétaire peut rattacher lui-même depuis son tableau de bord (Mes entreprises).
-              </p>
-            </div>
-
-            <div className={styles.confirmActions}>
-              <button className={styles.btnPrimary} onClick={submitTransfer} disabled={transferSaving}>{transferSaving ? "…" : "Transférer"}</button>
-              <button className={styles.btnGhost} onClick={() => setTransferModal(null)}>Annuler</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ══ MODAL TRAITEMENT EMBAUCHE CDD/CDI (contrat modifiable) ══ */}
-      {processModal && (
-        <div className={styles.overlay} onClick={() => setProcessModal(null)}>
-          <div className={styles.confirmBox} onClick={e => e.stopPropagation()} style={{ width: "min(560px, 92vw)" }}>
-            <p className={styles.confirmMsg}><FileText size={16} aria-hidden="true" /> Traiter le contrat de {processModal.driverName}</p>
-            <p style={{ fontSize: ".82rem", color: "#64748b", marginBottom: 10 }}>
-              Personnalisez les clauses du contrat si besoin — le texte par défaut s'applique si laissé vide. Le PDF sera
-              généré et le partenaire propriétaire du chauffeur sera notifié automatiquement.
-            </p>
-            <textarea style={{ width: "100%", minHeight: 180, borderRadius: 8, border: "1px solid #e2e8f0", padding: ".7rem", fontSize: ".85rem", marginBottom: ".75rem", resize: "vertical", fontFamily: "inherit" }}
-              placeholder="Laisser vide pour utiliser les clauses standard…"
-              value={processConditions} onChange={(e) => setProcessConditions(e.target.value)} />
-            <div className={styles.confirmActions}>
-              <button className={styles.btnPrimary} onClick={submitProcessRequest} disabled={processSaving}>{processSaving ? "…" : "Générer et envoyer"}</button>
-              <button className={styles.btnGhost} onClick={() => setProcessModal(null)}>Annuler</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ══ MODAL TRANSFERT ══ */}
+      <ModaleTransfert key={transfert?.id || "aucun"} cible={transfert} onClose={() => setTransfert(null)} onDone={onRefresh} headers={headers} showToast={showToast} />
 
       {/* ══ MODAL PRÉVISUALISATION ANNONCE ══ */}
       {(previewLoading || previewVehicle) && (

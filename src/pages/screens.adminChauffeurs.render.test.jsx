@@ -20,7 +20,7 @@ function rendre(drivers, actions = {}) {
   const props = {
     bookings: [], drivers, driverRejectModal: null, driverRejectReason: "", fmtUSD: (n) => `${n} $`,
     loadAll: vi.fn(), setConfirm: vi.fn(), setDriverRejectModal: vi.fn(), setDriverRejectReason: vi.fn(),
-    updateDriverStatusInPlace: vi.fn(), ...actions,
+    updateDriverStatusInPlace: vi.fn(), headers: {}, token: "t", showToast: vi.fn(), ...actions,
   };
   simulerApi();
   renderPage(<ChauffeursSection {...props} />);
@@ -38,7 +38,7 @@ describe("Admin — onglet Chauffeurs", () => {
     expect(within(section).getByAltText("Permis (verso)").getAttribute("src")).toBe("https://ik.example/permis-verso.jpg");
     expect(within(section).getByText("CV").getAttribute("href")).toBe("https://ik.example/cv.pdf");
     expect(within(section).getByText("partenaire@example.test")).toBeTruthy();
-    expect(screen.getByText(/^En attente \(0\)/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^En attente \(0\)/ })).toBeTruthy();
     expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
   });
 
@@ -89,5 +89,46 @@ describe("Admin — onglet Chauffeurs", () => {
     fireEvent.click(screen.getByRole("button", { name: /Republier/ }));
     p.setConfirm.mock.calls[0][0].action();
     expect(p.updateDriverStatusInPlace).toHaveBeenCalledWith("d2", "approved");
+  });
+
+  // 19/12/2026 : écran UNIQUE des chauffeurs (la sous-rubrique « Chauffeurs »
+  // de Véhicules y est fusionnée). Les 2 fiches archivées de la production
+  // étaient comptées dans « Tous » sans pouvoir être affichées.
+  it("montre les fiches archivées, filtre par statut et par recherche", () => {
+    rendre([
+      fiche({ _id: "a1", firstName: "Karim", lastName: "Fantôme", status: "archived", owner: null }),
+      fiche({ _id: "p1", status: "approved" }),
+      fiche({ _id: "p2", firstName: "Sara", lastName: "Alaoui", status: "approved", zone: "Rabat" }),
+    ]);
+    expect(screen.getByRole("heading", { name: /Archivées — compte propriétaire supprimé \(1\)/ })).toBeTruthy();
+    expect(screen.getByText("Toutes (3)")).toBeTruthy();
+    fireEvent.click(screen.getByText("Archivées (1)"));
+    expect(screen.queryByRole("heading", { name: /Chauffeurs publiés/ })).toBeNull();
+    expect(screen.getByText("Karim Fantôme")).toBeTruthy();
+    fireEvent.click(screen.getByText("Toutes (3)"));
+    fireEvent.change(screen.getByLabelText("Rechercher un chauffeur"), { target: { value: "rabat" } });
+    expect(screen.getByRole("heading", { name: /Chauffeurs publiés \(1\)/ })).toBeTruthy();
+    expect(screen.getByText("Sara Alaoui")).toBeTruthy();
+    expect(screen.queryByText("Karim Fantôme")).toBeNull();
+  });
+
+  it("supprime seulement les fiches sélectionnées ET visibles, après confirmation", async () => {
+    const p = rendre([fiche({ _id: "p1", status: "approved" }), fiche({ _id: "p2", firstName: "Sara", lastName: "Alaoui", status: "approved", zone: "Rabat" })]);
+    fireEvent.click(screen.getByLabelText("Sélectionner Isaac Bassono"));
+    fireEvent.click(screen.getByLabelText("Sélectionner Sara Alaoui"));
+    // Sara masquée par la recherche : elle ne doit pas partir.
+    fireEvent.change(screen.getByLabelText("Rechercher un chauffeur"), { target: { value: "casablanca" } });
+    fireEvent.click(screen.getByRole("button", { name: /Supprimer la sélection \(1\)/ }));
+    const appels = [];
+    globalThis.fetch = vi.fn(async (url, opts) => { appels.push([url, JSON.parse(opts.body)]); return { ok: true, json: async () => ({ message: "ok" }) }; });
+    await p.setConfirm.mock.calls[0][0].action();
+    expect(appels).toEqual([["/api/drivers/bulk-delete", { ids: ["p1"] }]]);
+    expect(p.loadAll).toHaveBeenCalled();
+  });
+
+  it("propose le transfert d'une fiche vers un autre compte", () => {
+    rendre([fiche({ _id: "p1", status: "approved" })]);
+    fireEvent.click(screen.getByLabelText("Transférer Isaac Bassono"));
+    expect(screen.getByText(/Transférer « Isaac Bassono » \(chauffeur\)/)).toBeTruthy();
   });
 });

@@ -19,7 +19,6 @@ import { ADMIN_SCOPE_CFG, LECTURE_SEULE_DOMAINES, Badge, CERTIF_CFG, ConfirmModa
 import { CertLevelDocs, FoundingDocs, FoundingBusinessInfo } from "./admin/sections/FoundingDocs.jsx";
 import { AnalyticsSection } from "./admin/sections/AnalyticsSection.jsx";
 import { ClientDocuments, ClientDocumentsModal } from "./admin/sections/ClientDocuments.jsx";
-import { PendingIdentitiesSection } from "./admin/sections/PendingIdentitiesSection.jsx";
 import { RentalPolicySection } from "./admin/sections/RentalPolicySection.jsx";
 import { LogisticsAssignmentSection, TransportSection, EscrowSection } from "./admin/sections/ImportExportSections.jsx";
 import { FinancingSection } from "./admin/sections/FinancingSection.jsx";
@@ -640,7 +639,10 @@ export default function AdminPanel() {
       else if (bPaged) { setBookings(bPaged.items.map(avecStatutAffiche)); setBookingsTotal(bPaged.total); }
       if (dRes) await read("Chauffeurs en attente", dRes, (d) => setDrivers(d?.drivers || []));
       if (adRes) await read("Chauffeurs actifs", adRes, (d) => setActiveDrivers(Array.isArray(d) ? d : d?.drivers || []));
-      if (paRes) await read("Activités en attente", paRes, (d) => setPendingActivitiesList(d?.activities || []));
+      // `?status=all` renvoie TOUS les statuts : la liste « en attente » et la
+      // pastille du menu comptaient les 40 activités publiées comme « à
+      // valider » (19/12/2026). On ne garde que les vraies attentes.
+      if (paRes) await read("Activités en attente", paRes, (d) => setPendingActivitiesList((d?.activities || []).filter((a) => a.status === "pending")));
       if (aaRes) await read("Activités actives", aaRes, (d) => setActiveActivities(Array.isArray(d) ? d : d?.activities || []));
       setLiveNewListings(0);
       setLiveDisputes(0);
@@ -1751,7 +1753,7 @@ export default function AdminPanel() {
         { key: "mon_poste",  icon: <Briefcase size={16} aria-hidden="true" />, label: "Mon poste" },
         { key: "dashboard",  icon: <BarChart3 size={16} aria-hidden="true" />, label: "Vue d'ensemble · À traiter" },
         { key: "direction",  icon: <Compass size={16} aria-hidden="true" />, label: "Direction" },
-        { key: "validations", icon: <ShieldCheck size={16} aria-hidden="true" />, label: "Validations", badge: validationsEnAttente || undefined },
+        { key: "validations", icon: <ShieldCheck size={16} aria-hidden="true" />, label: "Double validation", badge: validationsEnAttente || undefined },
         { key: "analytics",  icon: <TrendingUp size={16} aria-hidden="true" />, label: "Statistiques" },
       ],
     },
@@ -1779,7 +1781,7 @@ export default function AdminPanel() {
       label: "ANNONCES",
       description: "Tout ce qui est publié, par type",
       items: [
-        { key: "catalogue", icon: <Car size={16} aria-hidden="true" />, label: "Véhicules · validations", badge: pendingVeh + pendingDrivers + liveNewListings },
+        { key: "catalogue", icon: <Car size={16} aria-hidden="true" />, label: "Véhicules · validations", badge: pendingVeh + liveNewListings },  // chauffeurs : leur propre écran (19/12/2026), plus comptés deux fois
         { key: "chauffeurs",    icon: <IdCard size={16} aria-hidden="true" />, label: "Chauffeurs",           badge: pendingDrivers },
         { key: "activites",     icon: <Sailboat size={16} aria-hidden="true" />, label: "Activités et loisirs",     badge: pendingActivities },
         { key: "pieces",        icon: <Wrench size={16} aria-hidden="true" />, label: "Pièces détachées" },
@@ -2393,19 +2395,16 @@ export default function AdminPanel() {
           {/* ══════════════════════ TAB CATALOGUE ════════════════════ */}
           {activeTab === "catalogue" && (
             <CatalogueSection
-              vehicles={vehicles} drivers={drivers} bookings={bookings}
+              vehicles={vehicles}
               vehiclesTotal={vehiclesTotal} loadMoreVehicles={loadMoreVehicles}
-              headers={headers} token={token}
+              headers={headers}
               onRefresh={loadAll}
               showToast={showToast}
               setConfirm={setConfirm}
               rejectModal={rejectModal} setRejectModal={setRejectModal}
               rejectReason={rejectReason} setRejectReason={setRejectReason}
-              driverRejectModal={driverRejectModal} setDriverRejectModal={setDriverRejectModal}
-              driverRejectReason={driverRejectReason} setDriverRejectReason={setDriverRejectReason}
               updateVehicleStatus={updateVehicleStatus}
               deleteVehicle={deleteVehicle}
-              updateDriverStatusInPlace={updateDriverStatusInPlace}
             />
           )}
 
@@ -3299,6 +3298,9 @@ export default function AdminPanel() {
           setDriverRejectReason={setDriverRejectReason}
           updateDriverStatusInPlace={updateDriverStatusInPlace}
           onOuvrirDossier={openTrustOverview}
+          headers={headers}
+          token={token}
+          showToast={showToast}
         />
       )}
 
