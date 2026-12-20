@@ -628,6 +628,17 @@ app.get("/api/comm/failures", apiLimiter, authenticate, authorizeAdmin, async (r
   }
 });
 
+app.get("/api/comm/recent", apiLimiter, authenticate, authorizeAdmin, async (req, res) => {
+  try {
+    const { getRecentSends } = await import("./services/communication/analytics/CommunicationAnalytics.js");
+    const type = ["campagne", "echecs"].includes(req.query.type) ? req.query.type : "";
+    res.json({ envois: await getRecentSends({ limit: req.query.limit, type }) });
+  } catch (err) {
+    logger.error("comm/recent error:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+});
+
 // ── Queue stats (admin) ────────────────────────────────────────────────────────
 app.get("/api/queue/stats", apiLimiter, authenticate, authorizeAdmin, async (req, res) => {
   try {

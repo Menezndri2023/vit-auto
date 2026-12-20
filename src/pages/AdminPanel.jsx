@@ -992,7 +992,7 @@ export default function AdminPanel() {
 
   // Emails & livraison : voir admin/hooks/useEmailsLivraison.js.
   const {
-    emailDeliveryLoading, emailFailures, emailStats, loadEmailDelivery,
+    emailDeliveryLoading, echecsEmailRecents, emailStats, loadEmailDelivery,
   } = useEmailsLivraison({ headers, token });
 
   // Financement (leasing/crédit) : voir admin/hooks/useFinancement.js.
@@ -1875,7 +1875,7 @@ export default function AdminPanel() {
       items: [
         { key: "notifications", icon: <Bell size={16} aria-hidden="true" />, label: "Notifications et annonces" },
         { key: "whatsapp",      icon: <MessageCircle size={16} aria-hidden="true" />, label: "Bot WhatsApp partenaires", badge: pendingWa || undefined },
-        { key: "email_delivery",icon: <Mail size={16} aria-hidden="true" />, label: "E-mails et délivrabilité",       badge: emailFailures.length || undefined },
+        { key: "email_delivery",icon: <Mail size={16} aria-hidden="true" />, label: "E-mails et délivrabilité",       badge: echecsEmailRecents || undefined },
       ],
     },
     {
@@ -4041,7 +4041,7 @@ export default function AdminPanel() {
             </div>
 
             {/* KPIs */}
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))", gap:12, marginBottom:"1.2rem" }}>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))", gap:12, marginBottom:"1.2rem" }}>
               {[
                 { icon:<ClipboardList size={16} aria-hidden="true" />, label:"Total dossiers",    value: foundingStats?.total        || 0, color:"#0f1b3f" },
                 { icon:<Hourglass size={16} aria-hidden="true" />, label:"En attente",         value: foundingPending              || 0, color:"#d97706" },
@@ -4750,7 +4750,7 @@ export default function AdminPanel() {
             )}
 
             {/* KPIs */}
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))", gap:12, marginBottom:"1.2rem" }}>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))", gap:12, marginBottom:"1.2rem" }}>
               {[
                 { icon:<ClipboardList size={16} aria-hidden="true" />, label:"Total pipeline",   value: crmStats?.total || 0, color:"#0f1b3f" },
                 { icon:<Target size={16} aria-hidden="true" />, label:"Leads",             value: crmStats?.byStatut?.LEAD || 0, color:"#64748b" },
@@ -5121,8 +5121,8 @@ export default function AdminPanel() {
       )}
       {activeTab === "email_delivery" && (
         <EmailsSection
+          headers={headers}
           emailDeliveryLoading={emailDeliveryLoading}
-          emailFailures={emailFailures}
           emailStats={emailStats}
           loadEmailDelivery={loadEmailDelivery}
         />

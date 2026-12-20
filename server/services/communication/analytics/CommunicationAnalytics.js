@@ -131,6 +131,27 @@ export async function getRecentFailures(limit = 50) {
   }
 }
 
+// Tous les envois e-mail récents, quel que soit leur statut (20/12/2026) : la
+// liste des échecs seule ne permettait pas de voir qu'une campagne était bien
+// arrivée. `type=campagne` restreint aux e-mails de la campagne de recrutement.
+export async function getRecentSends({ limit = 100, type = "" } = {}) {
+  try {
+    const Log = await getLog();
+    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
+    const filtre = { channel: "email" };
+    if (type === "campagne") filtre.template = /^crm_recrutement_/;
+    else if (type === "echecs") filtre.status = { $in: ["failed", "bounced", "complained"] };
+    return Log.find(filtre)
+      .sort({ createdAt: -1 })
+      .limit(safeLimit)
+      .select("to template subject status errorMessage createdAt deliveredAt openedAt clickedAt")
+      .lean();
+  } catch (err) {
+    logger.error("[Analytics] getRecentSends error", { error: err.message });
+    return [];
+  }
+}
+
 // ── Top templates les plus utilisés ──────────────────────────────────────────
 export async function getTopTemplates(limit = 10) {
   try {

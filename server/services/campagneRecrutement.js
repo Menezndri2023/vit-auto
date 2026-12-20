@@ -16,6 +16,7 @@ import { sendViaEmail } from "./communication/CommunicationService.js";
 import { escapeHtml } from "./communication/templates/shared/components.js";
 import logger from "../utils/logger.js";
 import { adressesSupprimees } from "../utils/suppressionEmail.js";
+import CommunicationLog from "../models/CommunicationLog.js";
 
 // Les textes validés parlent aux loueurs : la campagne ne vise qu'eux tant que
 // les messages des autres métiers n'ont pas été rédigés et validés.
@@ -166,14 +167,17 @@ function filtreEtape(etape, maintenant = new Date()) {
   };
 }
 
-// Désinscrits, et adresses qui ont déjà rebondi (elles occuperaient sinon une
-// place dans chaque lot sans jamais rien recevoir).
+// Désinscrits, adresses en rebond répété (liste générale), et toute adresse
+// qu'un e-mail de CETTE campagne a vu rebondir une seule fois (20/12/2026 : 1
+// rebond définitif sur le premier lot de 20 — la liste générale attend deux
+// rebonds, la relance serait donc partie vers une boîte inexistante).
 async function adressesExclues() {
-  const [lignes, rebonds] = await Promise.all([
+  const [lignes, rebonds, rebondsCampagne] = await Promise.all([
     EmailOptOut.find({}).select("email").lean(),
     adressesSupprimees(),
+    CommunicationLog.distinct("to", { channel: "email", status: "bounced", template: /^crm_recrutement_/ }),
   ]);
-  return new Set([...lignes.map((l) => l.email), ...rebonds]);
+  return new Set([...lignes.map((l) => l.email), ...rebonds, ...rebondsCampagne.map((a) => String(a).toLowerCase())]);
 }
 
 /** Fiches à qui envoyer le message `etape`, les plus prometteuses d'abord. */

@@ -333,9 +333,13 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 1.25rem; flex-shrink: 0;
 }
-.statBody { flex: 1; min-width: 0; }
+/* Carte étroite (20/12/2026) : le libellé passe SOUS l'icône plutôt que de
+   sortir de la carte (« CONVERTIS (DÉCLARÉS) », « À RELANCER » débordaient
+   dans une colonne de 140 px). Base de 6rem : en dessous, retour à la ligne. */
+.statCard { flex-wrap: wrap; }
+.statBody { flex: 1 1 6rem; min-width: 0; }
 .statValue { display: block; font-size: 1.4rem; font-weight: 900; color: #0f172a; line-height: 1.2; }
-.statLabel { display: block; font-size: 0.72rem; color: #64748b; margin-top: 0.2rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.statLabel { display: block; font-size: 0.72rem; color: #64748b; margin-top: 0.2rem; text-transform: uppercase; letter-spacing: 0.04em; overflow-wrap: break-word; }
 .statSub   { display: block; font-size: 0.7rem; color: #94a3b8; margin-top: 0.2rem; }
 
 .alertBanner {

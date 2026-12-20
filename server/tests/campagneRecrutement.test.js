@@ -14,6 +14,7 @@ const { envoyerLot, etatCampagne, desinscrire, jetonDesinscription, composerMess
 const { adminCampagneEnvoyer, desinscriptionPublique } = await import("../controllers/partnerCrmController.js");
 const { default: PartnerCrm } = await import("../models/PartnerCrm.js");
 const { default: EmailOptOut } = await import("../models/EmailOptOut.js");
+const { default: CommunicationLog } = await import("../models/CommunicationLog.js");
 const { createUser } = await import("./helpers/fixtures.js");
 const { mockReqRes } = await import("./helpers/mockReqRes.js");
 
@@ -90,6 +91,17 @@ describe("Campagne e-mail de recrutement", () => {
     expect((await envoyerLot({ etape: 2, pauseMs: 0, maintenant: dans6j })).envoyes).toBe(0);
     const f1 = await PartnerCrm.findOne({ entreprise: "Agence 1" }).lean();
     expect(f1.prochaineAction).toMatch(/Appeler/);
+  });
+
+  it("relance : une adresse refusée une seule fois par la campagne n'est pas relancée", async () => {
+    await fiche(1);
+    await fiche(2);
+    await envoyerLot({ etape: 1, taille: 10, pauseMs: 0 });
+    await CommunicationLog.create({ to: "agence2@exemple.ma", channel: "email", template: "crm_recrutement_1", status: "bounced" });
+    const dans6j = new Date(Date.now() + 6 * 86400000);
+    envois.appels.length = 0;
+    expect((await envoyerLot({ etape: 2, pauseMs: 0, maintenant: dans6j })).envoyes).toBe(1);
+    expect(envois.appels.map((a) => a.to)).toEqual(["agence1@exemple.ma"]);
   });
 
   it("désinscription : jeton exigé, fiche abandonnée avec motif, adresse exclue même après réimport", async () => {

@@ -11,6 +11,9 @@ export default function useEmailsLivraison({
   const [emailStats,           setEmailStats]           = useState(null);
   const [emailFailures,        setEmailFailures]        = useState([]);
   const [emailDeliveryLoading, setEmailDeliveryLoading] = useState(false);
+  // Pastille du menu (20/12/2026) : échecs des 7 derniers jours seulement — la
+  // longueur de la liste (100 derniers échecs, toutes dates) ne redescendait jamais.
+  const [echecsEmailRecents,   setEchecsEmailRecents]   = useState(0);
 
   // ── Emails & livraison (bounces/échecs Resend) ───────────────────────────────
   const loadEmailDelivery = useCallback(async () => {
@@ -22,12 +25,17 @@ export default function useEmailsLivraison({
         fetch("/api/comm/failures?limit=100", { headers }),
       ]);
       if (sRes.ok) setEmailStats((await sRes.json()).stats);
-      if (fRes.ok) setEmailFailures((await fRes.json()).failures || []);
+      if (fRes.ok) {
+        const liste = (await fRes.json()).failures || [];
+        setEmailFailures(liste);
+        const depuis = Date.now() - 7 * 86400000;
+        setEchecsEmailRecents(liste.filter((f) => new Date(f.createdAt).getTime() >= depuis).length);
+      }
     } catch { /* ignore */ }
     setEmailDeliveryLoading(false);
   }, [token, headers]);
 
   return {
-    emailDeliveryLoading, emailFailures, emailStats, loadEmailDelivery,
+    emailDeliveryLoading, emailFailures, echecsEmailRecents, emailStats, loadEmailDelivery,
   };
 }

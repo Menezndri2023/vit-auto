@@ -13,7 +13,8 @@
 //   • pages CONNECTÉES : KYC (worker OCR sous CSP), espaces client/partenaire,
 //     et les 51 écrans d'administration (29 entrées du menu + leurs sous-onglets) — la sonde publique ne les voit pas ;
 //   • contenu coupé mesuré par la position des éléments, pas par scrollWidth,
-//     qu'un overflow:hidden rend aveugle.
+//     qu'un overflow:hidden rend aveugle ; texte sorti de sa carte ou de son
+//     cadre, admin compris (20/12/2026).
 //
 //   npm run build && npm run preview:csp      (dans un terminal)
 //   npm run verify:local                      (dans un autre)
@@ -155,7 +156,52 @@ async function mesurer(page) {
       for (let p = e.parentElement; p; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowX)) return false;
       return true;
     }).length;
+    // Texte sorti de son CADRE (20/12/2026) — et pas seulement de l'écran : les
+    // libellés « CONVERTIS (DÉCLARÉS) », « À RELANCER » dépassaient de leurs
+    // cartes de statistiques dans l'admin sans qu'aucun contrôle ne le voie.
+    // Cadre = ancêtre le plus proche avec bordure, fond ou rognage. Ignorés :
+    // contenu replié (<details> fermé), coupe voulue (ellipse, line-clamp),
+    // élément placé exprès (absolute/fixed), zone défilante, écart de police ≤ 3 px.
+    const horsCadre = [];
+    const transparent = (c) => c === "transparent" || /rgba\(\d+, \d+, \d+, 0\)/.test(c);
+    const estCadre = (el) => {
+      if (/^(TR|TBODY|THEAD|TFOOT|TABLE)$/.test(el.tagName)) return false;
+      const s = getComputedStyle(el);
+      const bord = ["Top", "Right", "Bottom", "Left"].some((c) => parseFloat(s[`border${c}Width`]) > 0 && s[`border${c}Style`] !== "none");
+      return bord || !transparent(s.backgroundColor) || s.overflowX !== "visible" || s.overflowY !== "visible";
+    };
+    const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = marcheur.nextNode(); n && horsCadre.length < 5; n = marcheur.nextNode()) {
+      const texte = n.textContent.trim();
+      const parent = n.parentElement;
+      if (!texte || !parent || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(parent.tagName)) continue;
+      const r = document.createRange(); r.selectNodeContents(n);
+      const rects = [...r.getClientRects()].filter((x) => x.width > 0 && x.height > 0);
+      if (!rects.length) continue;
+      const t = { l: Math.min(...rects.map((x) => x.left)), r: Math.max(...rects.map((x) => x.right)), h: Math.min(...rects.map((x) => x.top)), b: Math.max(...rects.map((x) => x.bottom)) };
+      let cadre = null, ignorer = false;
+      for (let el = parent; el && el !== document.body; el = el.parentElement) {
+        const s = getComputedStyle(el);
+        if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) === 0
+          || s.textOverflow === "ellipsis" || (s.webkitLineClamp && s.webkitLineClamp !== "none")
+          || (el.tagName === "DETAILS" && !el.open && !parent.closest("summary"))) { ignorer = true; break; }
+        if (estCadre(el)) { cadre = el; break; }
+        if (["absolute", "fixed"].includes(s.position)) { ignorer = true; break; }
+      }
+      if (ignorer || !cadre) continue;
+      const sc = getComputedStyle(cadre);
+      if (/(auto|scroll)/.test(sc.overflowX + sc.overflowY)) continue;
+      const b = cadre.getBoundingClientRect();
+      if (b.width < 8 || b.height < 8 || t.r < 0 || t.l > innerWidth) continue;
+      const z = { l: b.left + parseFloat(sc.borderLeftWidth), r: b.right - parseFloat(sc.borderRightWidth), h: b.top + parseFloat(sc.borderTopWidth), b: b.bottom - parseFloat(sc.borderBottomWidth) };
+      const dx = Math.max(t.r - z.r, z.l - t.l), dy = Math.max(t.b - z.b, z.h - t.h);
+      if (dx <= 1.5 && dy <= 3) continue;
+      const rogne = sc.overflowX === "hidden" || sc.overflowY === "hidden" || sc.overflow === "clip";
+      if (rogne && (t.l >= z.r || t.r <= z.l || t.h >= z.b || t.b <= z.h)) continue; // diapositive masquée
+      horsCadre.push(texte.slice(0, 40));
+    }
     return {
+      horsCadre,
       sw: !!navigator.serviceWorker?.controller,
       poppins: [...document.fonts].filter((f) => f.family === "Poppins" && f.status === "loaded").length,
       imgKo: [...document.images].filter((i) => i.currentSrc && i.complete && i.naturalWidth === 0 && !/^data:/.test(i.currentSrc)).length,
@@ -176,6 +222,7 @@ function problemesDe(m, e, { exigerSw = true } = {}) {
   if (m.poppins === 0) p.push("police Poppins NON chargée");
   if (m.imgKo) p.push(`${m.imgKo} image(s) cassée(s)`);
   if (m.coupes) p.push(`${m.coupes} élément(s) avec texte coupé(s) à droite`);
+  if (m.horsCadre?.length) p.push(`texte sorti de son cadre : « ${m.horsCadre.slice(0, 3).join(" », « ")} »`);
   if (e.js.length) p.push("JS : " + [...new Set(e.js)].slice(0, 2).join(" ; "));
   if (e.echecs.length) p.push("requêtes en échec : " + [...new Set(e.echecs)].slice(0, 2).join(" ; "));
   if (e.http.length) p.push("HTTP ≥ 400 : " + [...new Set(e.http)].slice(0, 3).join(" ; "));
