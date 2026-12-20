@@ -10,6 +10,7 @@ import Booking from "../models/Booking.js";
 import IETransaction from "../models/IETransaction.js";
 import logger from "../utils/logger.js";
 import { importerProspects } from "../services/importProspectsCrm.js";
+import { tableauBord } from "../services/crmTableauBord.js";
 import { etatCampagne, apercu, envoyerLot, desinscrire, changerEnvoiAuto, PAR_JOUR_CHOIX } from "../services/campagneRecrutement.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -488,6 +489,18 @@ export const adminImport = async (req, res) => {
   } catch (err) {
     if (err.status) return res.status(err.status).json({ message: err.message });
     logger.error("partnerCrm adminImport:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── GET /api/partner-crm/admin/tableau-bord?metier=&ville= ───────────────────
+// Tableau de bord commercial (lot 1 du CRM, 20/12/2026).
+export const adminTableauBord = async (req, res) => {
+  try {
+    const texte = (v) => (typeof v === "string" ? v.trim().slice(0, 80) : "");
+    res.json(await tableauBord({ metier: texte(req.query.metier), ville: texte(req.query.ville) }));
+  } catch (err) {
+    logger.error("partnerCrm adminTableauBord:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

@@ -45,6 +45,7 @@ import { MarketingSection } from "./admin/sections/MarketingSection.jsx";
 import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, JournalEchanges, Abandon, ContactsProspect } from "./admin/sections/CrmSuivi.jsx";
 import ImportProspects from "./admin/sections/ImportProspects.jsx";
 import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
+import CrmTableauBord from "./admin/sections/CrmTableauBord.jsx";
 import NotificationsSection from "./admin/sections/NotificationsSection.jsx";
 import SanteSystemeSection from "./admin/sections/SanteSystemeSection.jsx";
 import AuditLogsSection from "./admin/sections/AuditLogsSection.jsx";
@@ -4667,8 +4668,8 @@ export default function AdminPanel() {
               </div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}>
                 <div style={{ display:"flex", background:"#f1f5f9", borderRadius:10, padding:3, gap:2 }}>
-                  {[{v:"liste",l:"Liste"},{v:"pipeline",l:"Pipeline"}].map(({v,l})=>(
-                    <button key={v} onClick={()=>setCrmView(v)}
+                  {[{v:"tableau",l:"Tableau de bord"},{v:"liste",l:"Liste"},{v:"pipeline",l:"Pipeline"}].map(({v,l})=>(
+                    <button key={v} type="button" aria-pressed={crmView===v} onClick={()=>setCrmView(v)}
                       style={{ padding:"6px 14px", borderRadius:8, border:"none", fontWeight:700, fontSize:".8rem", cursor:"pointer",
                         background: crmView===v ? "#0f1b3f" : "transparent",
                         color: crmView===v ? "#fff" : "#64748b" }}>
@@ -4749,6 +4750,7 @@ export default function AdminPanel() {
               </div>
             )}
 
+            {crmView === "tableau" ? <CrmTableauBord headers={headers} /> : (<>
             {/* KPIs */}
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))", gap:12, marginBottom:"1.2rem" }}>
               {[
@@ -4877,6 +4879,7 @@ export default function AdminPanel() {
                 <button disabled={crmPage >= pages} onClick={() => setCrmPage((n) => n + 1)} className={styles.btnGhost}>Suivante →</button>
               </div>
             )}
+            </>)}
 
             {/* Modal détail / édition */}
             {crmDetail && (

@@ -16,6 +16,7 @@ import {
   adminCampagneApercu,
   adminCampagneEnvoyer,
   adminCampagneAuto,
+  adminTableauBord,
   desinscriptionPublique,
 } from "../controllers/partnerCrmController.js";
 
@@ -35,6 +36,7 @@ router.get   ("/admin/campagne",          isAdmin, adminCampagneEtat);
 router.get   ("/admin/campagne/apercu",   isAdmin, adminCampagneApercu);
 router.post  ("/admin/campagne/envoyer",  isAdmin, adminCampagneEnvoyer);
 router.patch ("/admin/campagne/auto",     isAdmin, adminCampagneAuto);
+router.get   ("/admin/tableau-bord",      isAdmin, adminTableauBord);
 router.get   ("/admin/stats",         isAdmin, adminStats);
 router.get   ("/admin/:id",           isAdmin, validateObjectId(), adminGetOne);
 router.post  ("/admin",               isAdmin, adminCreate);
