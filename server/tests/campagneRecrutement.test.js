@@ -11,7 +11,7 @@ vi.mock("../services/communication/CommunicationService.js", () => ({
 }));
 
 const { envoyerLot, etatCampagne, desinscrire, jetonDesinscription, composerMessage, apercu, envoiQuotidien, changerEnvoiAuto, lireReglage } = await import("../services/campagneRecrutement.js");
-const { adminCampagneEnvoyer, desinscriptionPublique } = await import("../controllers/partnerCrmController.js");
+const { adminCampagneEnvoyer, adminCampagneAuto, desinscriptionPublique } = await import("../controllers/partnerCrmController.js");
 const { default: PartnerCrm } = await import("../models/PartnerCrm.js");
 const { default: EmailOptOut } = await import("../models/EmailOptOut.js");
 const { default: CommunicationLog } = await import("../models/CommunicationLog.js");
@@ -162,28 +162,28 @@ describe("Campagne e-mail de recrutement", () => {
     expect(res.body).toMatchObject({ etape: 1, envoyes: 1 });
   });
 
-  it("envoi automatique : 20 par jour max, une seule fois, jamais le dimanche ni avant 10 h", async () => {
-    for (let i = 1; i <= 25; i += 1) await fiche(i);
+  it("envoi automatique : 40 par jour max, une seule fois, jamais le dimanche ni avant 10 h", async () => {
+    for (let i = 1; i <= 45; i += 1) await fiche(i);
     const lundi9h = new Date("2026-12-21T09:00:00Z");
     const lundi10h = new Date("2026-12-21T10:05:00Z");
     const dimanche = new Date("2026-12-20T11:00:00Z");
     expect(await envoiQuotidien(dimanche, { pauseMs: 0 })).toMatchObject({ fait: false, raison: "dimanche" });
     expect(await envoiQuotidien(lundi9h, { pauseMs: 0 })).toMatchObject({ fait: false, raison: "trop tôt" });
-    expect(await envoiQuotidien(lundi10h, { pauseMs: 0 })).toMatchObject({ fait: true, presentations: 20, relances: 0 });
-    expect(envois.appels).toHaveLength(20);
+    expect(await envoiQuotidien(lundi10h, { pauseMs: 0 })).toMatchObject({ fait: true, presentations: 40, relances: 0 });
+    expect(envois.appels).toHaveLength(40);
     expect(await envoiQuotidien(new Date("2026-12-21T15:00:00Z"), { pauseMs: 0 })).toMatchObject({ fait: false });
-    expect(envois.appels).toHaveLength(20);
-    expect((await lireReglage()).dernierPassage).toMatchObject({ presentations: 20 });
+    expect(envois.appels).toHaveLength(40);
+    expect((await lireReglage()).dernierPassage).toMatchObject({ presentations: 40 });
   });
 
   it("envoi automatique : relances dues d'abord, puis présentations jusqu'au quota", async () => {
     for (let i = 1; i <= 3; i += 1) await fiche(i);
     await envoyerLot({ etape: 1, taille: 3, pauseMs: 0, maintenant: new Date("2026-12-14T10:00:00Z") });
     await PartnerCrm.updateMany({}, { "campagne.envoi1At": new Date("2026-12-14T10:00:00Z") });
-    for (let i = 4; i <= 30; i += 1) await fiche(i);
+    for (let i = 4; i <= 50; i += 1) await fiche(i);
     envois.appels.length = 0;
     const r = await envoiQuotidien(new Date("2026-12-21T10:30:00Z"), { pauseMs: 0 });
-    expect(r).toMatchObject({ fait: true, relances: 3, presentations: 17 });
+    expect(r).toMatchObject({ fait: true, relances: 3, presentations: 37 });
     expect(envois.appels.slice(0, 3).every((a) => a.subject.startsWith("Re :"))).toBe(true);
   });
 
@@ -201,5 +201,27 @@ describe("Campagne e-mail de recrutement", () => {
     expect(reglage.actif).toBe(false);
     expect(reglage.motifPause).toMatch(/indésirables/);
     expect(envois.appels).toHaveLength(0);
+  });
+
+  it("volume par jour réglable depuis l'admin (10 à 50), valeur hors liste refusée", async () => {
+    const admin = await createUser({ role: "admin" });
+    expect((await lireReglage()).parJour).toBe(40);
+    let { req, res } = mockReqRes({ user: admin, body: { parJour: 20 } });
+    await adminCampagneAuto(req, res);
+    expect(res.body).toMatchObject({ parJour: 20, actif: true });
+    ({ req, res } = mockReqRes({ user: admin, body: { parJour: 500 } }));
+    await adminCampagneAuto(req, res);
+    expect(res.statusCode).toBe(400);
+    ({ req, res } = mockReqRes({ user: admin, body: {} }));
+    await adminCampagneAuto(req, res);
+    expect(res.statusCode).toBe(400);
+    // Pause seule : le volume choisi est conservé.
+    ({ req, res } = mockReqRes({ user: admin, body: { actif: false } }));
+    await adminCampagneAuto(req, res);
+    expect(res.body).toMatchObject({ parJour: 20, actif: false });
+
+    for (let i = 1; i <= 25; i += 1) await fiche(i);
+    await changerEnvoiAuto({ actif: true });
+    expect(await envoiQuotidien(new Date("2026-12-21T10:30:00Z"), { pauseMs: 0 })).toMatchObject({ fait: true, presentations: 20 });
   });
 });

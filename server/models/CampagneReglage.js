@@ -6,7 +6,7 @@ import mongoose from "mongoose";
 const campagneReglageSchema = new mongoose.Schema({
   _id:        { type: String },
   actif:      { type: Boolean, default: true },
-  parJour:    { type: Number, default: 20, min: 1, max: 50 },
+  parJour:    { type: Number, default: 40, min: 1, max: 50 },
   // Heure du Maroc (GMT toute l'année depuis tzdata 2026c = heure UTC du serveur).
   heure:      { type: Number, default: 10, min: 0, max: 23 },
   // Pause posée par le système (plaintes « indésirable »), avec son motif.

@@ -20,6 +20,7 @@ import CommunicationLog from "../models/CommunicationLog.js";
 import CampagneReglage from "../models/CampagneReglage.js";
 import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import { runOnceMigration } from "../utils/runOnceMigration.js";
 
 export const DELAI_RELANCE_JOURS = 5;
 export const LOT_MAX = 50;
@@ -439,24 +440,27 @@ export async function desinscrire(id, jeton) {
 // 7 jours : continuer abîmerait la réputation d'envoi de tout le site.
 const ID_REGLAGE = "recrutement";
 const SEUIL_PLAINTES = 2;
+// Volume quotidien : 40 depuis le 20/12/2026 (décision de l'exploitant),
+// réglable de 10 à 50 dans le panneau Campagne.
+export const PAR_JOUR_DEFAUT = 40;
+export const PAR_JOUR_CHOIX = [10, 20, 30, 40, 50];
 
 export async function lireReglage() {
   const r = await CampagneReglage.findById(ID_REGLAGE).lean();
   return {
     actif: r?.actif ?? true,
-    parJour: r?.parJour ?? 20,
+    parJour: r?.parJour ?? PAR_JOUR_DEFAUT,
     heure: r?.heure ?? 10,
     motifPause: r?.motifPause || "",
     dernierPassage: r?.dernierPassage?.date ? r.dernierPassage : null,
   };
 }
 
-export async function changerEnvoiAuto({ actif, adminId = null }) {
-  await CampagneReglage.updateOne(
-    { _id: ID_REGLAGE },
-    { $set: { actif: !!actif, motifPause: "", updatedBy: adminId, updatedAt: new Date() } },
-    { upsert: true },
-  );
+export async function changerEnvoiAuto({ actif, parJour, adminId = null }) {
+  const $set = { updatedBy: adminId, updatedAt: new Date() };
+  if (typeof actif === "boolean") Object.assign($set, { actif, motifPause: "" });
+  if (PAR_JOUR_CHOIX.includes(parJour)) $set.parJour = parJour;
+  await CampagneReglage.updateOne({ _id: ID_REGLAGE }, { $set }, { upsert: true });
   return lireReglage();
 }
 
@@ -506,6 +510,11 @@ export async function envoiQuotidien(maintenant = new Date(), { pauseMs } = {}) 
 let _intervalle = null;
 export function startCampagneAutoScheduler() {
   if (_intervalle) return;
+  // Passage de 20 à 40 envois par jour (20/12/2026) : un réglage déjà
+  // enregistré à 20 suit la décision ; un autre choix fait depuis l'admin est gardé.
+  runOnceMigration("campagne-recrutement-40-par-jour-2026-12-20", () =>
+    CampagneReglage.updateOne({ _id: ID_REGLAGE, parJour: 20 }, { $set: { parJour: PAR_JOUR_DEFAUT } }),
+  ).catch(nonBloquant("campagneRecrutement40"));
   const cycle = () => avecVerrou("campagneRecrutementAuto", 30 * 60 * 1000, () => envoiQuotidien()).catch(nonBloquant("campagneRecrutementAuto"));
   setTimeout(cycle, 6 * 60 * 1000);
   _intervalle = setInterval(cycle, 30 * 60 * 1000);

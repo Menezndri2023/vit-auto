@@ -10,7 +10,7 @@ import Booking from "../models/Booking.js";
 import IETransaction from "../models/IETransaction.js";
 import logger from "../utils/logger.js";
 import { importerProspects } from "../services/importProspectsCrm.js";
-import { etatCampagne, apercu, envoyerLot, desinscrire, changerEnvoiAuto } from "../services/campagneRecrutement.js";
+import { etatCampagne, apercu, envoyerLot, desinscrire, changerEnvoiAuto, PAR_JOUR_CHOIX } from "../services/campagneRecrutement.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isValidId = (v) => typeof v === "string" && mongoose.Types.ObjectId.isValid(v);
@@ -529,12 +529,17 @@ export const adminCampagneEnvoyer = async (req, res) => {
   }
 };
 
-// Envoi automatique quotidien : pause / reprise depuis le panneau Campagne.
+// Envoi automatique quotidien : pause / reprise et volume par jour, depuis le panneau Campagne.
 export const adminCampagneAuto = async (req, res) => {
   try {
-    if (typeof req.body?.actif !== "boolean") return res.status(400).json({ message: "Champ « actif » (oui/non) attendu." });
-    const reglage = await changerEnvoiAuto({ actif: req.body.actif, adminId: req.user.id });
-    logger.info("partnerCrm campagne auto", { admin: String(req.user.id), actif: reglage.actif });
+    const { actif, parJour } = req.body || {};
+    const actifOk = typeof actif === "boolean";
+    const parJourOk = PAR_JOUR_CHOIX.includes(parJour);
+    if ((actif !== undefined && !actifOk) || (parJour !== undefined && !parJourOk) || (!actifOk && !parJourOk)) {
+      return res.status(400).json({ message: `Attendu : « actif » (oui/non) et/ou « parJour » parmi ${PAR_JOUR_CHOIX.join(", ")}.` });
+    }
+    const reglage = await changerEnvoiAuto({ actif, parJour, adminId: req.user.id });
+    logger.info("partnerCrm campagne auto", { admin: String(req.user.id), actif: reglage.actif, parJour: reglage.parJour });
     res.json(reglage);
   } catch (err) {
     logger.error("partnerCrm adminCampagneAuto:", err);

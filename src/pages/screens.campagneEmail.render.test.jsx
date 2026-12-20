@@ -58,6 +58,12 @@ describe("CRM — campagne e-mail", () => {
     const appel = fetchSimule.mock.calls.find(([u]) => String(u).includes("/campagne/auto"));
     expect(appel[1].method).toBe("PATCH");
     expect(JSON.parse(appel[1].body)).toEqual({ actif: false });
+    // Volume par jour réglable.
+    expect(screen.getByLabelText("E-mails par jour").value).toBe("20");
+    fireEvent.change(screen.getByLabelText("E-mails par jour"), { target: { value: "40" } });
+    await waitFor(() => expect(fetchSimule.mock.calls.filter(([u]) => String(u).includes("/campagne/auto"))).toHaveLength(2));
+    const reglage = fetchSimule.mock.calls.filter(([u]) => String(u).includes("/campagne/auto"))[1];
+    expect(JSON.parse(reglage[1].body)).toEqual({ parJour: 40 });
     fireEvent.change(screen.getByLabelText("Message à envoyer"), { target: { value: "2" } });
     expect(screen.getByText("Aucune relance due pour l'instant.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Voir l'aperçu" }).disabled).toBe(true);

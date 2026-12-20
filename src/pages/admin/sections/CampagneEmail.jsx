@@ -52,22 +52,25 @@ export default function CampagneEmail({ headers, showToast, onEnvoye }) {
     } catch (e) { setErreur(e.message); }
   };
 
-  // Envoi automatique quotidien (20/12/2026) : pause / reprise.
+  // Envoi automatique quotidien (20/12/2026) : pause / reprise, volume par jour.
   const [bascule, setBascule] = useState(false);
-  const basculerAuto = async () => {
+  // Pause / reprise, ou volume par jour : même route, un seul champ à la fois.
+  const reglerAuto = async (corps, message) => {
     setBascule(true); setErreur("");
     try {
       const r = await fetch("/api/partner-crm/admin/campagne/auto", {
         method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ actif: !etat?.auto?.actif }),
+        body: JSON.stringify(corps),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.message || "Changement impossible.");
       setEtat((e) => ({ ...e, auto: d }));
-      showToast?.(d.actif ? "Envoi automatique repris." : "Envoi automatique en pause.");
+      showToast?.(message(d));
     } catch (e) { setErreur(e.message); }
     finally { setBascule(false); }
   };
+  const basculerAuto = () => reglerAuto({ actif: !etat?.auto?.actif }, (d) => (d.actif ? "Envoi automatique repris." : "Envoi automatique en pause."));
+  const changerParJour = (n) => reglerAuto({ parJour: n }, (d) => `Envoi automatique : ${d.parJour} e-mails par jour.`);
 
   const envoyer = async () => {
     setEnvoi(true); setErreur("");
@@ -116,9 +119,19 @@ export default function CampagneEmail({ headers, showToast, onEnvoye }) {
               </div>
             )}
           </div>
-          <button type="button" onClick={basculerAuto} disabled={bascule} style={bouton("#fff", "#0f1b3f")}>
-            {etat.auto.actif ? "Mettre en pause" : "Reprendre"}
-          </button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: ".82rem" }}>
+              Par jour
+              <select aria-label="E-mails par jour" value={etat.auto.parJour} disabled={bascule}
+                onChange={(e) => changerParJour(Number(e.target.value))}
+                style={{ padding: "7px 9px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".82rem", minHeight: 44 }}>
+                {[10, 20, 30, 40, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={basculerAuto} disabled={bascule} style={bouton("#fff", "#0f1b3f")}>
+              {etat.auto.actif ? "Mettre en pause" : "Reprendre"}
+            </button>
+          </div>
         </div>
       )}
 
