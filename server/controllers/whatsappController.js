@@ -5,6 +5,7 @@ import WhatsAppConversation from "../models/WhatsAppConversation.js";
 import { generateBotReply } from "../services/whatsappBotService.js";
 import { sendViaWhatsApp } from "../services/communication/CommunicationService.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
+import { majStatutsWhatsApp, reponseProspect, numeroDedie } from "../services/campagneWhatsApp.js";
 
 // ── GET /api/whatsapp/webhook — challenge de vérification Meta ───────────────
 // Meta appelle cet endpoint une seule fois, à la configuration du webhook
@@ -148,8 +149,21 @@ export const receiveWebhook = async (req, res) => {
 
     const payload = JSON.parse(req.body.toString("utf-8"));
     const value = payload?.entry?.[0]?.changes?.[0]?.value;
+    // Statuts de livraison (remis, lu, échec) : journal d'envoi à jour (20/12/2026).
+    if (value?.statuses?.length) await majStatutsWhatsApp(value.statuses);
     const message = value?.messages?.[0];
-    if (!message) return; // statuts de livraison, etc.
+    if (!message) return;
+
+    // Numéro réservé à la prospection (20/12/2026) : jamais de réponse du
+    // robot ni du numéro principal ; la réponse va au CRM (ou désinscrit sur « STOP »).
+    if (numeroDedie() && value?.metadata?.phone_number_id === numeroDedie()) {
+      await reponseProspect({
+        de: message.from,
+        texte: message.text?.body,
+        bouton: message.button?.text || message.interactive?.button_reply?.title,
+      });
+      return;
+    }
 
     if (message.type === "interactive") {
       await handleInteractiveButton(message, message.from);

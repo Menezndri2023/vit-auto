@@ -55,9 +55,12 @@ export const numeroSansIndicatif = (brut) => {
   return Boolean(texte) && !texte.startsWith("+") && texte.replace(/\D/g, "").startsWith("0") && !texte.replace(/\D/g, "").startsWith("00");
 };
 
-export async function sendWhatsApp({ to, template, components = [], language = "fr", text, pays }) {
+// `phoneId` : numéro expéditeur. Par défaut le numéro principal (notifications
+// de transactions) ; la prospection passe le numéro qui lui est réservé
+// (WHATSAPP_PROSPECTION_PHONE_ID, 20/12/2026) pour ne jamais exposer le principal.
+export async function sendWhatsApp({ to, template, components = [], language = "fr", text, pays, phoneId: expediteur }) {
   const token   = process.env.WHATSAPP_TOKEN;
-  const phoneId = process.env.WHATSAPP_PHONE_ID;
+  const phoneId = expediteur || process.env.WHATSAPP_PHONE_ID;
 
   if (!token || !phoneId) {
     logger.warn("[WhatsAppChannel] Credentials absents — message ignoré", { to });
@@ -99,13 +102,13 @@ export async function sendWhatsApp({ to, template, components = [], language = "
   });
 
     const json = await res.json();
-    if (!res.ok) throw new Error(json.error?.message || "WhatsApp API error");
+    if (!res.ok) throw Object.assign(new Error(json.error?.message || "WhatsApp API error"), { code: json.error?.code ?? null });
 
     logger.info("[WhatsAppChannel] Envoyé", { to, template: template || "text" });
     return { sent: true, provider: "whatsapp_api", messageId: json.messages?.[0]?.id };
   } catch (err) {
     logger.error("[WhatsAppChannel] Erreur", { error: err.message, to });
-    return { sent: false, provider: "whatsapp_api", error: err.message };
+    return { sent: false, provider: "whatsapp_api", error: err.message, code: err.code ?? null };
   }
 }
 

@@ -73,6 +73,10 @@ const partnerCrmSchema = new mongoose.Schema({
     // Campagne qui a écrit la présentation (CRM lot 4, 20/12/2026) : « recrutement »
     // ou l'identifiant d'une campagne créée dans l'admin. Absent = recrutement.
     code:         { type: String, default: null },
+    // Prospection WhatsApp (20/12/2026, numéro dédié) : message envoyé, ou
+    // motif d'échec définitif (numéro absent de WhatsApp) pour ne pas réessayer.
+    whatsappAt:    { type: Date, default: null },
+    whatsappEchec: { type: String, default: null },
   },
 
   // ── Pipeline ───────────────────────────────────────────────────────────────

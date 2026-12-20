@@ -18,6 +18,7 @@ import {
   listerCampagnes, optionsCible, modele, creerCampagne, modifierCampagne, changerStatut,
   apercuBrouillon, envoyerTest, envoyerLotCampagne,
 } from "../services/campagnesProspection.js";
+import { etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp } from "../services/campagneWhatsApp.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isValidId = (v) => typeof v === "string" && mongoose.Types.ObjectId.isValid(v);
@@ -683,6 +684,19 @@ const routeCampagne = (nom, action) => async (req, res) => {
 };
 const brouillon = (b = {}) => ({ cible: b.cible, textes: b.textes, etape: etapeValide(b.etape) });
 
+// Campagne WhatsApp (numéro dédié à la prospection, 20/12/2026).
+export const adminWhatsAppEtat = routeCampagne("adminWhatsAppEtat", () => etatWhatsApp());
+export const adminWhatsAppRegler = routeCampagne("adminWhatsAppRegler", async (req) => {
+  const { actif, parJour, modele } = req.body || {};
+  const r = await reglerWhatsApp({ actif, parJour, modele }, req.user.id);
+  logger.info("partnerCrm whatsapp réglage", { admin: String(req.user.id), actif: r.actif, parJour: r.parJour, modele: r.modele.nom });
+  return r;
+});
+export const adminWhatsAppEnvoyer = routeCampagne("adminWhatsAppEnvoyer", async (req) => {
+  const rapport = await envoyerLotWhatsApp({ taille: req.body?.taille, adminId: req.user.id });
+  logger.info("partnerCrm whatsapp lot", { admin: String(req.user.id), envoyes: rapport.envoyes });
+  return rapport;
+});
 export const adminCampagnesListe = routeCampagne("adminCampagnesListe", () => listerCampagnes());
 export const adminCampagnesOptions = routeCampagne("adminCampagnesOptions", () => optionsCible());
 export const adminCampagnesModele = routeCampagne("adminCampagnesModele", (req) => modele(String(req.query.secteur || "")));

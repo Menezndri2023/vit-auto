@@ -27,6 +27,7 @@ import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
 import { startCampagneAutoScheduler } from "./services/campagneRecrutement.js";
 import { startCampagnesProspectionScheduler } from "./services/campagnesProspection.js";
 import { startContactsClientsScheduler } from "./services/contactsClients.js";
+import { startCampagneWhatsAppScheduler } from "./services/campagneWhatsApp.js";
 import { startRecapHebdoScheduler } from "./utils/recapHebdoPartenaire.js";
 import { startAlertesRechercheScheduler } from "./services/alertesRecherche.js";
 import { startTauxDeChangeAuto } from "./services/tauxDeChangeAuto.js";
@@ -1817,6 +1818,7 @@ const startServer = async () => {
     startCampagneAutoScheduler();
     startCampagnesProspectionScheduler();
     startContactsClientsScheduler();
+    startCampagneWhatsAppScheduler();
     // Récapitulatif hebdomadaire des loueurs, le lundi (audit commercial 06/12).
     startRecapHebdoScheduler();
     // Alertes de recherche des acheteurs, au plus une fois par jour (2026-12-17).

@@ -1,0 +1,322 @@
+// ── Campagne WhatsApp de recrutement (20/12/2026) ───────────────────────────
+//
+// Décision de l'exploitant : envoi AUTOMATIQUE, depuis un SECOND numéro
+// WhatsApp réservé à la prospection (WHATSAPP_PROSPECTION_PHONE_ID). Le numéro
+// principal, qui porte les notifications de transactions des partenaires,
+// n'est jamais utilisé ici : les prospects n'ont pas accepté nos messages, et
+// Meta suspend un numéro trop bloqué ou signalé.
+//
+// Cible : prospects des métiers de la campagne, jamais contactés, SANS e-mail
+// (ceux qui en ont reçoivent la campagne e-mail) et avec un mobile. Un seul
+// message par prospect (modèle « marketing » approuvé par Meta, {{1}} =
+// entreprise, {{2}} = ville) ; pas de relance WhatsApp automatique — la suite
+// est un appel de l'équipe. « STOP » ou le bouton d'arrêt désinscrit la fiche.
+// Pause automatique sur les erreurs de qualité de Meta ou à 5 « STOP » en 7 jours.
+import PartnerCrm from "../models/PartnerCrm.js";
+import CampagneReglage from "../models/CampagneReglage.js";
+import CommunicationLog from "../models/CommunicationLog.js";
+import { sendViaWhatsApp } from "./communication/CommunicationService.js";
+import { SECTEURS_CAMPAGNE, debutJour } from "./campagneRecrutement.js";
+import { avecVerrou } from "../utils/schedulerLock.js";
+import { nonBloquant } from "../utils/nonBloquant.js";
+import logger from "../utils/logger.js";
+
+const ID = "whatsapp";
+const JOUR = 86400000;
+const PAUSE_MS = 1500;
+const HEURE_ENVOI = 11; // heure du Maroc = UTC ; après les e-mails de 10 h
+export const PAR_JOUR_WHATSAPP = [10, 20, 30];
+export const SEUIL_STOP = 5;
+export const TEMPLATE_LOG = "crm_whatsapp_1";
+const RANG_PRIORITE = { high: 0, medium: 1, low: 2 };
+// Erreurs Meta qui signalent un numéro en danger : on s'arrête tout de suite.
+// 131048 limite anti-spam, 131049 message non remis pour préserver
+// l'écosystème, 368 / 131031 compte bloqué ou restreint, 130472 test marketing.
+const CODES_QUALITE = new Set([131048, 131049, 368, 131031]);
+// Numéro absent de WhatsApp ou non joignable : on n'y revient pas.
+const CODES_INJOIGNABLE = new Set([131026, 1013]);
+const MOTS_STOP = /^\s*(stop|arr[eê]t(er)?|arr[eê]ter les messages|d[ée]sinscri(re|ption)|unsubscribe|ne plus recevoir)\b/i;
+
+const erreur = (message, status = 400) => Object.assign(new Error(message), { status });
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+export const numeroDedie = () => (process.env.WHATSAPP_PROSPECTION_PHONE_ID || "").trim();
+const configure = () => Boolean(numeroDedie() && process.env.WHATSAPP_TOKEN);
+
+// Mobile marocain (06/07, +212 6/7) : seul un mobile a WhatsApp.
+const chiffres = (t) => String(t || "").replace(/\D/g, "");
+export function estMobile(tel, pays = "MA") {
+  const c = chiffres(tel);
+  if (String(pays || "MA").toUpperCase() !== "MA") return false;
+  return /^0[67]\d{8}$/.test(c) || /^(00)?212[67]\d{8}$/.test(c);
+}
+
+// ── Réglage ─────────────────────────────────────────────────────────────────
+export async function lireReglageWhatsApp() {
+  const r = await CampagneReglage.findById(ID).lean();
+  return {
+    configure: configure(),
+    actif: r?.actif ?? false, // désactivée tant que l'exploitant ne l'a pas activée
+    parJour: PAR_JOUR_WHATSAPP.includes(r?.parJour) ? r.parJour : 20,
+    heure: HEURE_ENVOI,
+    modele: { nom: r?.modele?.nom || "", langue: r?.modele?.langue || "fr", texte: r?.modele?.texte || "" },
+    motifPause: r?.motifPause || "",
+    dernierPassage: r?.dernierPassage?.date ? r.dernierPassage : null,
+  };
+}
+
+export async function reglerWhatsApp({ actif, parJour, modele }, adminId = null) {
+  const $set = { updatedBy: adminId, updatedAt: new Date() };
+  if (modele !== undefined) {
+    const nom = String(modele?.nom || "").trim();
+    const texte = String(modele?.texte || "").trim();
+    if (!/^[a-z0-9_]{1,512}$/.test(nom)) throw erreur("Nom du modèle Meta : lettres minuscules, chiffres et « _ » seulement (tel qu'il apparaît dans Meta).");
+    if (!texte || texte.length > 1024) throw erreur("Copiez le texte du modèle approuvé (1024 caractères au plus) : il sert à l'aperçu.");
+    if (!/\{\{1\}\}/.test(texte)) throw erreur("Le texte du modèle doit contenir {{1}} (nom de l'entreprise).");
+    $set.modele = { nom, langue: modele?.langue === "en" ? "en" : "fr", texte };
+  }
+  if (parJour !== undefined) {
+    if (!PAR_JOUR_WHATSAPP.includes(parJour)) throw erreur(`Messages par jour : ${PAR_JOUR_WHATSAPP.join(", ")}.`);
+    $set.parJour = parJour;
+  }
+  if (actif !== undefined) {
+    if (typeof actif !== "boolean") throw erreur("« actif » : oui ou non.");
+    if (actif) {
+      const r = await lireReglageWhatsApp();
+      if (!configure()) throw erreur("Numéro WhatsApp de prospection non configuré (WHATSAPP_PROSPECTION_PHONE_ID).", 409);
+      if (!(modele?.nom || r.modele.nom)) throw erreur("Renseignez d'abord le modèle approuvé par Meta.", 409);
+    }
+    Object.assign($set, { actif, motifPause: "" });
+  }
+  await CampagneReglage.updateOne({ _id: ID }, { $set, $setOnInsert: actif === undefined ? { actif: false } : {} }, { upsert: true });
+  return lireReglageWhatsApp();
+}
+
+// ── Destinataires ───────────────────────────────────────────────────────────
+const FILTRE = () => ({
+  secteur: { $in: SECTEURS_CAMPAGNE },
+  statut: "LEAD",
+  contactEmail: { $in: [null, ""] },
+  contactTel: { $nin: [null, ""] },
+  "campagne.envoi1At": null,
+  "campagne.whatsappAt": null,
+  "campagne.whatsappEchec": null,
+  "campagne.desinscritAt": null,
+});
+
+export async function destinatairesWhatsApp({ limite = Infinity } = {}) {
+  const fiches = await PartnerCrm.find(FILTRE())
+    .select("entreprise ville pays secteur contactTel priority avisGoogle")
+    .sort({ avisGoogle: -1, createdAt: 1 }).limit(5000).lean();
+  return fiches
+    .filter((f) => estMobile(f.contactTel, f.pays || "MA"))
+    .sort((a, b) => (RANG_PRIORITE[a.priority] ?? 1) - (RANG_PRIORITE[b.priority] ?? 1))
+    .slice(0, limite);
+}
+
+/** Texte du message tel que le prospect le lira (copie du modèle approuvé). */
+export function texteWhatsApp(modele, fiche) {
+  return String(modele?.texte || "")
+    .replace(/\{\{1\}\}/g, fiche.entreprise)
+    .replace(/\{\{2\}\}/g, fiche.ville || "votre ville");
+}
+
+async function suspendre(motif) {
+  await CampagneReglage.updateOne({ _id: ID }, { $set: { actif: false, motifPause: motif, updatedAt: new Date() } }, { upsert: true });
+  logger.warn("[campagneWhatsApp] suspendue", { motif });
+}
+
+// ── Envoi ───────────────────────────────────────────────────────────────────
+/**
+ * Envoie le message à un lot de prospects. Chaque fiche est RÉSERVÉE avant
+ * l'envoi (date posée de façon atomique). Erreur de qualité Meta : arrêt
+ * immédiat et campagne suspendue ; numéro absent de WhatsApp : fiche notée
+ * pour ne pas réessayer et canal conseillé passé à l'appel.
+ */
+export async function envoyerLotWhatsApp({ taille = 20, adminId = null, pauseMs = PAUSE_MS } = {}) {
+  const r = await lireReglageWhatsApp();
+  if (!r.configure) throw erreur("Numéro WhatsApp de prospection non configuré (WHATSAPP_PROSPECTION_PHONE_ID).", 409);
+  if (!r.modele.nom) throw erreur("Renseignez d'abord le modèle approuvé par Meta.", 409);
+  const n = Math.min(Math.max(parseInt(taille, 10) || 20, 1), 30);
+  const candidats = await destinatairesWhatsApp({ limite: n });
+  const rapport = { demandes: n, envoyes: 0, ecartes: 0, echecs: [], suspendue: false };
+
+  for (const [i, c] of candidats.entries()) {
+    const date = new Date();
+    const fiche = await PartnerCrm.findOneAndUpdate({ _id: c._id, ...FILTRE() }, { $set: { "campagne.whatsappAt": date } }, { new: true }).lean();
+    if (!fiche) { rapport.ecartes += 1; continue; }
+
+    const res = await sendViaWhatsApp({
+      to: fiche.contactTel, pays: fiche.pays || "MA", phoneId: numeroDedie(),
+      template: r.modele.nom, language: r.modele.langue,
+      components: [{ type: "body", parameters: [
+        { type: "text", text: fiche.entreprise.slice(0, 60) },
+        ...(/\{\{2\}\}/.test(r.modele.texte) ? [{ type: "text", text: (fiche.ville || "votre ville").slice(0, 60) }] : []),
+      ] }],
+      context: { crmId: String(fiche._id), campagne: "whatsapp", metier: fiche.secteur, etape: 1, modele: TEMPLATE_LOG },
+    });
+
+    if (res?.sent) {
+      await PartnerCrm.updateOne({ _id: fiche._id }, {
+        $set: {
+          statut: "CONTACTE", lastContactDate: date, lastContactChannel: "whatsapp",
+          nextFollowUpDate: new Date(date.getTime() + 5 * JOUR),
+          prochaineAction: "Appeler (pas de réponse au WhatsApp)", updatedAt: date,
+        },
+        $push: {
+          statusHistory: { statut: "CONTACTE", changedAt: date, changedBy: adminId },
+          echanges: { date, canal: "whatsapp", resume: "Message WhatsApp de présentation envoyé (campagne de recrutement).", par: adminId },
+        },
+      });
+      rapport.envoyes += 1;
+    } else if (CODES_INJOIGNABLE.has(Number(res?.code))) {
+      await PartnerCrm.updateOne({ _id: fiche._id }, { $set: { "campagne.whatsappAt": null, "campagne.whatsappEchec": "numéro absent de WhatsApp", canalConseille: "phone" } });
+      rapport.echecs.push({ entreprise: fiche.entreprise, raison: "numéro absent de WhatsApp" });
+    } else {
+      await PartnerCrm.updateOne({ _id: fiche._id }, { $set: { "campagne.whatsappAt": null } });
+      rapport.echecs.push({ entreprise: fiche.entreprise, raison: res?.error || "envoi refusé" });
+      if (CODES_QUALITE.has(Number(res?.code))) {
+        await suspendre(`Meta a limité le numéro de prospection (erreur ${res.code}) : campagne WhatsApp suspendue. Attendez quelques jours avant de reprendre.`);
+        rapport.suspendue = true;
+        break;
+      }
+    }
+    if (pauseMs && i < candidats.length - 1) await pause(pauseMs);
+  }
+  logger.info("[campagneWhatsApp] lot envoyé", { envoyes: rapport.envoyes, echecs: rapport.echecs.length });
+  return rapport;
+}
+
+// ── Réponses des prospects (webhook du numéro dédié) ────────────────────────
+const variantes = (tel) => {
+  const c = chiffres(tel);
+  const fin = c.slice(-9); // 6XXXXXXXX
+  return fin.length === 9 ? new RegExp(`${fin.split("").join("\\D*")}$`) : null;
+};
+
+/**
+ * Message reçu sur le numéro de prospection : jamais de réponse du robot.
+ * « STOP » (ou le bouton d'arrêt) désinscrit la fiche ; toute autre réponse
+ * devient un échange du CRM et une tâche du jour pour l'équipe.
+ */
+export async function reponseProspect({ de, texte, bouton }) {
+  const motif = variantes(de);
+  if (!motif) return { traite: false };
+  const fiche = await PartnerCrm.findOne({ contactTel: motif, "campagne.whatsappAt": { $ne: null } }).sort({ "campagne.whatsappAt": -1 });
+  if (!fiche) return { traite: false };
+  const contenu = String(bouton || texte || "").trim().slice(0, 500);
+  const date = new Date();
+
+  if (MOTS_STOP.test(contenu)) {
+    if (fiche.campagne?.desinscritAt) return { traite: true, stop: true, deja: true };
+    const abandon = fiche.statut !== "ABANDONNE";
+    await PartnerCrm.updateOne({ _id: fiche._id }, {
+      $set: {
+        "campagne.desinscritAt": date,
+        ...(abandon ? { statut: "ABANDONNE", motifAbandon: "A demandé à ne plus être contacté (STOP sur WhatsApp)." } : {}),
+        nextFollowUpDate: null, prochaineAction: "", updatedAt: date,
+      },
+      $push: {
+        ...(abandon ? { statusHistory: { statut: "ABANDONNE", changedAt: date, changedBy: null } } : {}),
+        echanges: { date, canal: "whatsapp", resume: "Le prospect a répondu STOP sur WhatsApp : plus aucun message.", par: null },
+      },
+    });
+    await CommunicationLog.create({ to: chiffres(de), channel: "whatsapp", template: "crm_whatsapp_stop", status: "delivered", context: { crmId: String(fiche._id), campagne: "whatsapp" } }).catch(() => {});
+    return { traite: true, stop: true };
+  }
+
+  const interesse = /int[ée]ress/i.test(contenu);
+  await PartnerCrm.updateOne({ _id: fiche._id }, {
+    $set: {
+      ...(interesse && ["LEAD", "CONTACTE"].includes(fiche.statut) ? { statut: "INTERESSE" } : {}),
+      nextFollowUpDate: date, prochaineAction: "Répondre au message WhatsApp", priority: "high", updatedAt: date,
+    },
+    $push: {
+      ...(interesse && ["LEAD", "CONTACTE"].includes(fiche.statut) ? { statusHistory: { statut: "INTERESSE", changedAt: date, changedBy: null } } : {}),
+      echanges: { date, canal: "whatsapp", resume: `Réponse WhatsApp du prospect : « ${contenu} »`, par: null },
+    },
+  });
+  await CommunicationLog.create({ to: chiffres(de), channel: "whatsapp", template: "crm_whatsapp_reponse", status: "delivered", context: { crmId: String(fiche._id), campagne: "whatsapp" } }).catch(() => {});
+  return { traite: true, stop: false, interesse };
+}
+
+/**
+ * Statuts renvoyés par Meta (webhook) : remis, lu, échec. Met à jour le
+ * journal d'envoi par l'identifiant du message — vaut pour tout message
+ * WhatsApp, campagne ou notification.
+ */
+export async function majStatutsWhatsApp(statuts = []) {
+  for (const st of statuts) {
+    if (!st?.id) continue;
+    const quand = st.timestamp ? new Date(Number(st.timestamp) * 1000) : new Date();
+    const $set = st.status === "delivered" ? { status: "delivered", deliveredAt: quand }
+      : st.status === "read" ? { status: "delivered", openedAt: quand }
+      : st.status === "failed" ? { status: "failed", errorMessage: String(st.errors?.[0]?.title || st.errors?.[0]?.message || "échec signalé par Meta").slice(0, 300) }
+      : null;
+    if ($set) await CommunicationLog.updateOne({ messageId: st.id, channel: "whatsapp" }, { $set }).catch(() => {});
+  }
+}
+
+// ── Envoi automatique quotidien ─────────────────────────────────────────────
+export async function stopsRecents(maintenant = new Date()) {
+  return CommunicationLog.countDocuments({ template: "crm_whatsapp_stop", createdAt: { $gte: new Date(maintenant.getTime() - 7 * JOUR) } });
+}
+
+export async function envoiQuotidienWhatsApp(maintenant = new Date(), { pauseMs } = {}) {
+  const r = await lireReglageWhatsApp();
+  if (!r.actif || !r.configure || !r.modele.nom) return { fait: false, raison: "inactive" };
+  if (maintenant.getUTCDay() === 0) return { fait: false, raison: "dimanche" };
+  if (maintenant.getUTCHours() < HEURE_ENVOI) return { fait: false, raison: "trop tôt" };
+  const stops = await stopsRecents(maintenant);
+  if (stops >= SEUIL_STOP) {
+    await suspendre(`${stops} prospects ont répondu STOP en 7 jours : campagne WhatsApp suspendue pour protéger le numéro.`);
+    return { fait: false, raison: "stops" };
+  }
+  const pris = await CampagneReglage.findOneAndUpdate(
+    { _id: ID, actif: true, $or: [{ "dernierPassage.date": null }, { "dernierPassage.date": { $lt: debutJour(maintenant) } }] },
+    { $set: { "dernierPassage.date": maintenant, "dernierPassage.presentations": 0, "dernierPassage.relances": 0, "dernierPassage.echecs": 0 } },
+    { new: true },
+  );
+  if (!pris) return { fait: false, raison: "déjà fait aujourd'hui" };
+  const rapport = await envoyerLotWhatsApp({ taille: r.parJour, ...(pauseMs !== undefined ? { pauseMs } : {}) });
+  await CampagneReglage.updateOne({ _id: ID }, { $set: { "dernierPassage.presentations": rapport.envoyes, "dernierPassage.echecs": rapport.echecs.length } });
+  return { fait: true, envoyes: rapport.envoyes, echecs: rapport.echecs.length, suspendue: rapport.suspendue };
+}
+
+let _intervalle = null;
+export function startCampagneWhatsAppScheduler() {
+  if (_intervalle) return;
+  const cycle = () => avecVerrou("campagneWhatsAppAuto", 30 * 60 * 1000, () => envoiQuotidienWhatsApp()).catch(nonBloquant("campagneWhatsAppAuto"));
+  setTimeout(cycle, 12 * 60 * 1000);
+  _intervalle = setInterval(cycle, 30 * 60 * 1000);
+}
+
+// ── État pour l'admin ───────────────────────────────────────────────────────
+export async function etatWhatsApp() {
+  const [reglage, prets, envoyes, stats] = await Promise.all([
+    lireReglageWhatsApp(),
+    destinatairesWhatsApp(),
+    // Source sûre : la date d'envoi posée sur la fiche (le journal peut manquer un envoi).
+    PartnerCrm.countDocuments({ "campagne.whatsappAt": { $ne: null } }),
+    CommunicationLog.aggregate([
+      { $match: { channel: "whatsapp", "context.campagne": "whatsapp" } },
+      { $group: {
+        _id: null,
+        echecs: { $sum: { $cond: [{ $and: [{ $eq: ["$context.modele", TEMPLATE_LOG] }, { $eq: ["$status", "failed"] }] }, 1, 0] } },
+        remis: { $sum: { $cond: [{ $and: [{ $eq: ["$context.modele", TEMPLATE_LOG] }, { $in: ["$status", ["delivered"]] }] }, 1, 0] } },
+        lus: { $sum: { $cond: [{ $and: [{ $eq: ["$context.modele", TEMPLATE_LOG] }, { $ne: [{ $ifNull: ["$openedAt", null] }, null] }] }, 1, 0] } },
+        reponses: { $sum: { $cond: [{ $eq: ["$template", "crm_whatsapp_reponse"] }, 1, 0] } },
+        stops: { $sum: { $cond: [{ $eq: ["$template", "crm_whatsapp_stop"] }, 1, 0] } },
+      } },
+    ]),
+  ]);
+  const { _id, ...compte } = stats[0] || { _id: null, echecs: 0, remis: 0, lus: 0, reponses: 0, stops: 0 };
+  const s = { envoyes, ...compte };
+  return {
+    ...reglage,
+    parJourChoix: PAR_JOUR_WHATSAPP,
+    prets: prets.length,
+    pretsParMetier: Object.fromEntries(SECTEURS_CAMPAGNE.map((m) => [m, prets.filter((f) => f.secteur === m).length])),
+    exemple: prets[0] ? { entreprise: prets[0].entreprise, ville: prets[0].ville || "" } : null,
+    stats: s,
+  };
+}

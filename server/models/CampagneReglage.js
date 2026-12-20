@@ -17,6 +17,14 @@ const campagneReglageSchema = new mongoose.Schema({
     presentations: { type: Number, default: 0 },
     echecs:      { type: Number, default: 0 },
   },
+  // Campagne WhatsApp (`_id: "whatsapp"`, 20/12/2026) : modèle approuvé par
+  // Meta (nom, langue) et copie de son texte pour l'aperçu ({{1}} = entreprise,
+  // {{2}} = ville). Inutilisés par la campagne e-mail.
+  modele: {
+    nom:    { type: String, default: "" },
+    langue: { type: String, default: "fr" },
+    texte:  { type: String, default: "" },
+  },
   updatedBy:  { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   updatedAt:  { type: Date, default: Date.now },
 });

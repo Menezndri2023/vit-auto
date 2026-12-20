@@ -153,7 +153,7 @@ export async function sendViaSms({ to, template, data, message, userId, priority
 // ─────────────────────────────────────────────────────────────────────────────
 // sendViaWhatsApp
 // ─────────────────────────────────────────────────────────────────────────────
-export async function sendViaWhatsApp({ to, template, components, text, language, userId, pays, context = {} }) {
+export async function sendViaWhatsApp({ to, template, components, text, language, userId, pays, phoneId, context = {} }) {
   try {
     // Numéro national (« 06… ») : le pays du destinataire donne l'indicatif.
     // Une seule lecture, et seulement dans ce cas — un numéro « +212… » n'en a
@@ -163,7 +163,7 @@ export async function sendViaWhatsApp({ to, template, components, text, language
       const { default: User } = await import("../../models/User.js");
       paysDest = (await User.findById(userId).select("country").lean().catch(() => null))?.country;
     }
-    const result = await sendWhatsApp({ to, template, components, text, language, pays: paysDest });
+    const result = await sendWhatsApp({ to, template, components, text, language, pays: paysDest, phoneId });
     await logSend({
       userId, to, channel: "whatsapp", template,
       provider: result.provider, messageId: result.messageId,
