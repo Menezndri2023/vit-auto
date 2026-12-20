@@ -16,11 +16,14 @@ const champ = { padding: "7px 9px", border: "1.5px solid #e2e8f0", borderRadius:
 const petitBouton = (fond, texte, bord = fond) => ({ padding: "6px 12px", minHeight: 44, border: `1.5px solid ${bord}`, borderRadius: 8, background: fond, color: texte, fontWeight: 700, fontSize: ".78rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" });
 const CANAUX = [["phone", "Téléphone"], ["whatsapp", "WhatsApp"], ["email", "E-mail"], ["meeting", "Rendez-vous"], ["other", "Autre"]];
 const STATUTS = [["", "Inchangé"], ["CONTACTE", "Contacté"], ["INTERESSE", "Intéressé"], ["QUALIFIE", "Qualifié"], ["NEGOCIATION", "Négociation"], ["INSCRIT", "Inscrit"], ["ABANDONNE", "Abandonné"]];
-const fmtJour = (d) => new Date(d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+// Échéances = jours calendaires (enregistrés à minuit UTC, classés en UTC côté serveur).
+const fmtJour = (d) => new Date(d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const isoDans = (jours) => { const d = new Date(); d.setDate(d.getDate() + jours); return d.toISOString().slice(0, 10); };
 const chiffres = (t) => String(t || "").replace(/\D/g, "");
 
-function Contacts({ f }) {
+export function Contacts({ f }) {
+  // Désinscrit : opposition à la prospection, aucun raccourci pour le relancer.
+  if (f.campagne?.desinscritAt) return null;
   const tel = chiffres(f.contactTel);
   return (
     <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
@@ -34,7 +37,7 @@ function Contacts({ f }) {
 }
 
 // Clôture d'une tâche : ce qui s'est passé, nouveau statut, et la suite.
-function FormulaireSuivi({ f, headers, onFait, onAnnuler }) {
+export function FormulaireSuivi({ f, headers, onFait, onAnnuler }) {
   const [canal, setCanal] = useState(f.canalConseille === "whatsapp" ? "whatsapp" : "phone");
   const [resume, setResume] = useState("");
   const [statut, setStatut] = useState("");

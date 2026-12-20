@@ -12,6 +12,7 @@ import logger from "../utils/logger.js";
 import { importerProspects } from "../services/importProspectsCrm.js";
 import { tableauBord } from "../services/crmTableauBord.js";
 import { journee, compteurTaches, aContacter } from "../services/crmTaches.js";
+import { historiqueFiche, chercherComptes } from "../services/crmHistorique.js";
 import { etatCampagne, apercu, envoyerLot, desinscrire, changerEnvoiAuto, PAR_JOUR_CHOIX } from "../services/campagneRecrutement.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -583,6 +584,29 @@ export const adminSuivi = async (req, res) => {
     res.json({ success: true, statut: doc.statut, prochaineAction: doc.prochaineAction, nextFollowUpDate: doc.nextFollowUpDate });
   } catch (err) {
     logger.error("partnerCrm adminSuivi:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── Fiche contact à 360° (lot 3 du CRM, 20/12/2026) ─────────────────────────
+// GET /admin/:id/historique — tous les événements de la fiche, du plus récent au plus ancien.
+export const adminHistorique = async (req, res) => {
+  try {
+    const h = await historiqueFiche(req.params.id);
+    if (!h) return res.status(404).json({ message: "Prospect introuvable." });
+    res.json(h);
+  } catch (err) {
+    logger.error("partnerCrm adminHistorique:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// GET /admin/comptes?q= — comptes partenaires à lier (nom, e-mail, téléphone).
+export const adminChercherComptes = async (req, res) => {
+  try {
+    res.json({ comptes: await chercherComptes(req.query.q) });
+  } catch (err) {
+    logger.error("partnerCrm adminChercherComptes:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

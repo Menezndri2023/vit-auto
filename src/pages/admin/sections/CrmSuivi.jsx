@@ -179,7 +179,8 @@ export function Abandon({ crm, headers, onFait, notifier }) {
 // dans le journal des échanges.
 const CANAL_CONSEILLE = { email: "E-mail", whatsapp: "WhatsApp", phone: "Téléphone" };
 const lien = { display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px", borderRadius: 8, background: "#f1f5f9", color: "#0f1b3f", fontWeight: 700, fontSize: ".78rem", textDecoration: "none" };
-export function ContactsProspect({ crm }) {
+// `sansRaccourcis` : la fiche 360° affiche déjà Appeler / WhatsApp / E-mail dans son bandeau.
+export function ContactsProspect({ crm, sansRaccourcis = false }) {
   const tel = String(crm?.contactTel || "").replace(/[^\d+]/g, "");
   // Désinscrit (campagne e-mail) : opposition à la prospection — on retire les
   // raccourcis de contact pour ne pas le relancer par un autre canal.
@@ -192,9 +193,9 @@ export function ContactsProspect({ crm }) {
     );
   }
   const liens = [
-    crm?.contactEmail && ["E-mail", `mailto:${crm.contactEmail}`],
-    tel && /^\+212[67]/.test(tel) && ["WhatsApp", `https://wa.me/${tel.replace("+", "")}`],
-    tel && ["Appeler", `tel:${tel}`],
+    !sansRaccourcis && crm?.contactEmail && ["E-mail", `mailto:${crm.contactEmail}`],
+    !sansRaccourcis && tel && /^\+212[67]/.test(tel) && ["WhatsApp", `https://wa.me/${tel.replace("+", "")}`],
+    !sansRaccourcis && tel && ["Appeler", `tel:${tel}`],
     crm?.liens?.ficheGoogle && ["Fiche Google", crm.liens.ficheGoogle],
     crm?.liens?.facebook && ["Facebook", crm.liens.facebook],
     crm?.liens?.instagram && ["Instagram", crm.liens.instagram],

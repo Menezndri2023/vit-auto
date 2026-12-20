@@ -47,6 +47,7 @@ import ImportProspects from "./admin/sections/ImportProspects.jsx";
 import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
 import CrmTableauBord from "./admin/sections/CrmTableauBord.jsx";
 import CrmTaches from "./admin/sections/CrmTaches.jsx";
+import { BandeauAction, HistoriqueFiche, LierCompte } from "./admin/sections/CrmFiche360.jsx";
 import NotificationsSection from "./admin/sections/NotificationsSection.jsx";
 import SanteSystemeSection from "./admin/sections/SanteSystemeSection.jsx";
 import AuditLogsSection from "./admin/sections/AuditLogsSection.jsx";
@@ -1138,10 +1139,10 @@ export default function AdminPanel() {
   const {
     crmAdvanceStatut, crmCreateProspect, crmCreating, crmDetail, crmDetailData,
     crmDoublons, crmEditData, crmErreur, crmFilter, crmLinkAccount,
-    crmLinkUserId, crmList, crmLoading, crmNewForm, crmOpenDetail,
+    crmList, crmLoading, crmNewForm, crmOpenDetail,
     crmPage, crmSaveDetail, crmSearch, crmStats, crmSubmitting,
     crmTotal, crmView, loadPartnerCrm, setCrmCreating, setCrmDetail,
-    setCrmDoublons, setCrmEditData, setCrmFilter, setCrmLinkUserId, setCrmNewForm,
+    setCrmDoublons, setCrmEditData, setCrmFilter, setCrmNewForm,
     setCrmPage, setCrmSearch, setCrmView,
   } = useCrmPartenaires({ CRM_PAR_PAGE, headers, showToast, token });
 
@@ -4901,7 +4902,7 @@ export default function AdminPanel() {
             {/* Modal détail / édition */}
             {crmDetail && (
               <div className={styles.overlay} onClick={() => setCrmDetail(null)}>
-                <div className={styles.confirmBox} style={{ maxWidth:680, width:"95%", maxHeight:"85vh", overflowY:"auto", textAlign:"left" }} onClick={e=>e.stopPropagation()}>
+                <div className={styles.confirmBox} role="dialog" aria-label="Fiche prospect" style={{ maxWidth:820, width:"95%", maxHeight:"88vh", overflowY:"auto", textAlign:"left" }} onClick={e=>e.stopPropagation()}>
                   {!crmDetailData || !crmEditData ? (
                     <div style={{ textAlign:"center", padding:"2rem", color:"#94a3b8" }}>Chargement…</div>
                   ) : (() => {
@@ -4918,10 +4919,11 @@ export default function AdminPanel() {
                           <button onClick={()=>setCrmDetail(null)} style={{ border:"none", background:"transparent", fontSize:"1.1rem", cursor:"pointer", color:"#94a3b8" }}>✕</button>
                         </div>
 
+                        <BandeauAction crm={crm} headers={headers} onFait={() => { showToast("Compte rendu enregistré.", "success"); loadPartnerCrm(); crmOpenDetail(crm._id); }} />
                         <Abandon crm={crm} headers={headers} notifier={showToast} onFait={() => { loadPartnerCrm(); crmOpenDetail(crm._id); }} />
                         <BlocActivation activation={activation} />
                         <BlocDoublons doublons={doublons} />
-                        <ContactsProspect crm={crm} />
+                        <ContactsProspect crm={crm} sansRaccourcis />
                         {crm.linkedUserId ? (
                           <div style={{ background:"#f0fdf4", border:"1px solid #dcfce7", borderRadius:8, padding:10, marginBottom:12, fontSize:".8rem" }}>
                             <Link2 size={16} aria-hidden="true" /> Lié au compte <strong>{crm.linkedUserId.firstName} {crm.linkedUserId.lastName}</strong> ({crm.linkedUserId.email})
@@ -4932,14 +4934,8 @@ export default function AdminPanel() {
                             </div>
                           </div>
                         ) : (
-                          <div style={{ background:"#fef3c7", border:"1px solid #fde68a", borderRadius:8, padding:10, marginBottom:12, display:"flex", gap:8, alignItems:"center" }}>
-                            <input placeholder="ID du compte utilisateur à lier" value={crmLinkUserId} onChange={e=>setCrmLinkUserId(e.target.value)}
-                              style={{ flex:1, padding:"6px 8px", border:"1.5px solid #e2e8f0", borderRadius:8, fontSize:".78rem" }} />
-                            <button disabled={crmSubmitting} onClick={crmLinkAccount}
-                              style={{ padding:"6px 12px", border:"none", borderRadius:8, background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".76rem", cursor:"pointer" }}>
-                              <Link2 size={16} aria-hidden="true" /> Lier
-                            </button>
-                          </div>
+                          <LierCompte headers={headers} enCours={crmSubmitting} onLier={crmLinkAccount}
+                            suggestions={(doublons || []).filter((x) => x.type === "compte")} />
                         )}
 
                         <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))", gap:10, marginBottom:12 }}>
@@ -5016,6 +5012,8 @@ export default function AdminPanel() {
                         </div>
 
                         <JournalEchanges key={`${crm._id}-${crm.echanges?.length || 0}`} crm={crm} headers={headers} notifier={showToast} onEnregistre={() => { loadPartnerCrm(); crmOpenDetail(crm._id); }} />
+
+                        <HistoriqueFiche crmId={crm._id} headers={headers} version={`${crm.echanges?.length || 0}-${crm.statut}-${crm.linkedUserId?._id || ""}`} />
 
                         {crm.statusHistory?.length > 0 && (
                           <div style={{ marginBottom:12, fontSize:".74rem", color:"#94a3b8" }}>

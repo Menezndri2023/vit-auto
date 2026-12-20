@@ -144,13 +144,15 @@ export default function useCrmPartenaires({
     finally { setCrmSubmitting(false); }
   };
 
-  const crmLinkAccount = async () => {
-    if (!crmDetail || !crmLinkUserId.trim()) return;
+  // Compte choisi dans la recherche (fiche 360°, 20/12/2026) ou identifiant saisi.
+  const crmLinkAccount = async (idChoisi) => {
+    const userId = typeof idChoisi === "string" ? idChoisi : crmLinkUserId.trim();
+    if (!crmDetail || !userId) return;
     setCrmSubmitting(true);
     try {
       const r = await fetch(`/api/partner-crm/admin/${crmDetail}/link`, {
         method: "PATCH", headers,
-        body: JSON.stringify({ userId: crmLinkUserId.trim() }),
+        body: JSON.stringify({ userId }),
       });
       const data = await r.json();
       if (!r.ok) { showToast(data.message || "Erreur", "error"); return; }
