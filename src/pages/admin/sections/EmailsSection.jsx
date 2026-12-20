@@ -28,15 +28,28 @@ const etat = (e) => (e.openedAt && !["bounced", "complained", "failed"].includes
   : STATUTS[e.status] || { label: e.status, color: "#94a3b8", bg: "#f8fafc" });
 
 export default function EmailsSection({ headers, emailDeliveryLoading, emailStats, loadEmailDelivery }) {
-  const [filtre, setFiltre] = useState("");
+  // Filtres combinables (20/12/2026) : campagne (recrutement aujourd'hui,
+  // clients plus tard), métier du prospect, échecs seulement.
+  const [campagne, setCampagne] = useState("");
+  const [metier, setMetier] = useState("");
+  const [statut, setStatut] = useState("");
   const [envois, setEnvois] = useState(null);
+  const [resume, setResume] = useState(null);
+  const [options, setOptions] = useState({ campagnes: {}, metiers: [] });
 
   const chargerEnvois = useCallback(async () => {
+    const q = new URLSearchParams({ limit: "150" });
+    if (campagne) q.set("campagne", campagne);
+    if (metier) q.set("metier", metier);
+    if (statut) q.set("statut", statut);
     try {
-      const r = await fetch(`/api/comm/recent?limit=150${filtre ? `&type=${filtre}` : ""}`, { headers });
-      setEnvois(r.ok ? (await r.json()).envois || [] : []);
-    } catch { setEnvois([]); }
-  }, [headers, filtre]);
+      const r = await fetch(`/api/comm/recent?${q}`, { headers });
+      const d = r.ok ? await r.json() : {};
+      setEnvois(d.envois || []);
+      setResume(d.resume || null);
+      if (d.campagnes || d.metiers) setOptions({ campagnes: d.campagnes || {}, metiers: d.metiers || [] });
+    } catch { setEnvois([]); setResume(null); }
+  }, [headers, campagne, metier, statut]);
   useEffect(() => { chargerEnvois(); }, [chargerEnvois]);
 
   const actualiser = () => { loadEmailDelivery?.(); chargerEnvois(); };
@@ -74,13 +87,27 @@ export default function EmailsSection({ headers, emailDeliveryLoading, emailStat
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", margin: "0 0 10px" }}>
             <h3 style={{ fontSize: ".95rem", fontWeight: 800, color: "#0f1b3f", margin: 0 }}>Envois récents</h3>
-            <select aria-label="Filtrer les envois" value={filtre} onChange={(e) => setFiltre(e.target.value)}
-              style={{ padding: "7px 9px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".82rem", minHeight: 44 }}>
-              <option value="">Tous les e-mails</option>
-              <option value="campagne">Campagne de recrutement</option>
-              <option value="echecs">Échecs seulement</option>
-            </select>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <select aria-label="Campagne" value={campagne} onChange={(e) => setCampagne(e.target.value)} style={{ padding: "7px 9px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".82rem", minHeight: 44 }}>
+                <option value="">Toutes les campagnes</option>
+                {Object.entries(options.campagnes).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+              <select aria-label="Métier" value={metier} onChange={(e) => setMetier(e.target.value)} style={{ padding: "7px 9px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".82rem", minHeight: 44 }}>
+                <option value="">Tous les métiers</option>
+                {options.metiers.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <select aria-label="Statut" value={statut} onChange={(e) => setStatut(e.target.value)} style={{ padding: "7px 9px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".82rem", minHeight: 44 }}>
+                <option value="">Tous les statuts</option>
+                <option value="echecs">Échecs seulement</option>
+              </select>
+            </div>
           </div>
+
+          {resume && envois?.length > 0 && (
+            <p role="note" style={{ fontSize: ".82rem", color: "#475569", margin: "0 0 10px" }}>
+              Pour ce filtre : <strong>{resume.total}</strong> envoyé{resume.total > 1 ? "s" : ""} · <strong>{resume.remis}</strong> remis · <strong>{resume.ouverts}</strong> ouvert{resume.ouverts > 1 ? "s" : ""} · <strong>{resume.rejetes}</strong> rejeté{resume.rejetes > 1 ? "s" : ""}
+            </p>
+          )}
 
           {envois === null ? (
             <div className={styles.loadingBox}><div className={styles.spinner} /></div>
@@ -95,6 +122,7 @@ export default function EmailsSection({ headers, emailDeliveryLoading, emailStat
                   <tr>
                     <th>Destinataire</th>
                     <th>Message</th>
+                    <th>Métier</th>
                     <th>Statut</th>
                     <th>Détail</th>
                     <th>Date</th>
@@ -112,6 +140,7 @@ export default function EmailsSection({ headers, emailDeliveryLoading, emailStat
                           {MODELES[e.template] || e.template || "—"}
                           {e.subject && <span className={styles.vehMeta}>{e.subject}</span>}
                         </td>
+                        <td style={{ fontSize: ".8rem" }}>{e.context?.metier || "—"}</td>
                         <td><Badge label={st.label} color={st.color} bg={st.bg} /></td>
                         <td style={{ fontSize: ".78rem", color: "#64748b", maxWidth: 320 }}>
                           {echec ? (

@@ -21,9 +21,6 @@ import CampagneReglage from "../models/CampagneReglage.js";
 import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
-// Les textes validés parlent aux loueurs : la campagne ne vise qu'eux tant que
-// les messages des autres métiers n'ont pas été rédigés et validés.
-export const SECTEUR_CAMPAGNE = "Location de voitures";
 export const DELAI_RELANCE_JOURS = 5;
 export const LOT_MAX = 50;
 export const LOT_DEFAUT = 20;
@@ -83,79 +80,160 @@ Conformément à la loi 09-08, vous disposez d'un droit d'accès, de rectificati
 
 const OFFRE = "inscription gratuite, Espace Pro offert pendant 12 mois, commission réduite, badge Fondateur et classement prioritaire dans votre ville";
 
-/** Sujet, HTML et texte du message `etape` (1 = présentation, 2 = relance) pour une fiche. */
+// Textes validés par l'exploitant, par métier (secteur de la fiche CRM) :
+// loueurs le 19/12/2026, pièces, chauffeurs, loisirs et vendeurs le 20/12/2026
+// (Desktop/Prospection-VIT-AUTO/messages-recrutement-*.md). Un métier absent
+// d'ici ne reçoit RIEN : un nouveau métier exige un texte validé.
+// `n` = nom de l'entreprise, `v` = ville (déjà échappés pour le HTML).
+export const MESSAGES_METIERS = {
+  "Location de voitures": {
+    sujet: (n, v) => `${n} : vos voitures visibles par les clients de ${v} sur VIT AUTO`,
+    qui: (n, v) => `${n} fait partie des agences de location les mieux notées de ${v}`,
+    plateforme: "VIT AUTO est une plateforme marocaine de mise en relation automobile : location, vente, pièces, chauffeurs et loisirs. Les clients y trouvent une agence près de chez eux et vous envoient leur demande directement.",
+    avantages: [
+      ["Une vitrine à votre nom", " (lien à partager sur WhatsApp et Instagram) avec vos véhicules, vos tarifs et vos conditions."],
+      ["Des demandes de réservation reçues directement", ", avec une notification dans l'application, par e-mail et sur WhatsApp. Vous acceptez ou refusez."],
+      ["Vos prix, votre caution, vos conditions", " : c'est vous qui décidez, sans plafond imposé."],
+      ["Le badge « Identité vérifiée »", " une fois vos pièces contrôlées, pour rassurer les clients."],
+    ],
+    aide: "Si vous préférez, je peux vous appeler ou vous aider sur WhatsApp à mettre vos premiers véhicules en ligne.",
+    ouvertureRelance: "Je reviens vers vous au sujet de VIT AUTO, au cas où mon premier message serait passé inaperçu.",
+    bref: (n) => `En bref : une vitrine gratuite pour ${n}, des demandes de location reçues directement, et l'offre Partenaire Fondateur (commission réduite et Espace Pro offert 12 mois) jusqu'au 30 juin 2027.`,
+    appui: (n, v) => `Les agences de ${v} qui s'inscrivent maintenant seront les premières visibles dans leur ville.`,
+  },
+  "Pièces détachées": {
+    sujet: (n, v) => `${n} : vendez vos pièces aux automobilistes de ${v} sur VIT AUTO`,
+    qui: (n, v) => `${n} fait partie des vendeurs de pièces auto les mieux notés de ${v}`,
+    plateforme: "VIT AUTO est une plateforme marocaine qui réunit tout l'automobile : location, vente, chauffeurs, loisirs et pièces détachées. Les particuliers et les garages y cherchent une pièce précise et contactent directement le vendeur.",
+    avantages: [
+      ["Votre catalogue en ligne", ", pièce par pièce : référence, véhicules compatibles, état (neuf ou occasion), garantie et conditions de retour."],
+      ["Des commandes et des demandes reçues directement", ", avec une notification dans l'application, par e-mail et sur WhatsApp."],
+      ["Vos prix et vos conditions", " : c'est vous qui décidez."],
+      ["Une commission uniquement sur les ventes conclues", ", calculée sur le prix des pièces seul, jamais sur la livraison."],
+    ],
+    aide: "Si vous préférez, je peux vous appeler ou vous aider sur WhatsApp à mettre vos premières pièces en ligne.",
+    ouvertureRelance: "Je reviens vers vous au sujet de VIT AUTO, au cas où mon premier message serait passé inaperçu.",
+    bref: (n, v) => `En bref : votre catalogue de pièces visible par les automobilistes et les garages de ${v}, des demandes reçues directement, et l'offre Partenaire Fondateur (commission réduite et Espace Pro offert 12 mois) jusqu'au 30 juin 2027.`,
+    appui: null,
+  },
+  "Chauffeur privé": {
+    sujet: (n, v) => `${n} : recevez des réservations de chauffeur à ${v} avec VIT AUTO`,
+    qui: (n, v) => `${n} fait partie des services de chauffeur les mieux notés de ${v}`,
+    plateforme: "VIT AUTO est une plateforme marocaine de mise en relation automobile. Les voyageurs et les particuliers y réservent un chauffeur pour un transfert, une journée ou un circuit.",
+    avantages: [
+      ["Un profil à votre nom", " avec vos véhicules, vos zones, vos tarifs et vos disponibilités."],
+      ["Des demandes de réservation reçues directement", ", avec une notification dans l'application, par e-mail et sur WhatsApp. Vous acceptez ou refusez."],
+      ["Le suivi du trajet", " pour rassurer le client, et le badge « Identité vérifiée » une fois votre dossier contrôlé (pièce d'identité, permis, CV)."],
+      ["Une commission uniquement sur les courses réservées par la plateforme", "."],
+    ],
+    aide: "Si vous préférez, je peux vous appeler ou vous aider sur WhatsApp à compléter votre profil.",
+    ouvertureRelance: "Je reviens vers vous au sujet de VIT AUTO.",
+    bref: (n, v) => `En bref : un profil de chauffeur à votre nom à ${v}, des réservations reçues directement, et l'offre Partenaire Fondateur (commission réduite et Espace Pro offert 12 mois) jusqu'au 30 juin 2027.`,
+    appui: null,
+  },
+  "Loisirs": {
+    sujet: (n, v) => `${n} : faites réserver vos activités à ${v} sur VIT AUTO`,
+    qui: (n, v) => `${n} fait partie des activités les mieux notées de ${v}`,
+    plateforme: "VIT AUTO est une plateforme marocaine qui réunit location, vente, chauffeurs et loisirs motorisés. Les visiteurs y choisissent une activité et réservent un créneau directement auprès du prestataire.",
+    avantages: [
+      ["Une page à votre nom", " avec vos activités, vos photos, vos tarifs, ce qui est inclus et le niveau requis."],
+      ["Vos horaires et vos créneaux", " : les clients réservent dans vos disponibilités, vous acceptez ou refusez."],
+      ["Des réservations reçues directement", ", avec une notification dans l'application, par e-mail et sur WhatsApp."],
+      ["Une commission uniquement sur les réservations conclues", " par la plateforme."],
+    ],
+    aide: "Si vous préférez, je peux vous appeler ou vous aider sur WhatsApp à mettre vos premières activités en ligne.",
+    ouvertureRelance: "Je reviens vers vous au sujet de VIT AUTO.",
+    bref: (n, v) => `En bref : vos activités réservables en ligne par les visiteurs de ${v}, dans vos horaires, et l'offre Partenaire Fondateur (commission réduite et Espace Pro offert 12 mois) jusqu'au 30 juin 2027.`,
+    appui: null,
+  },
+  "Vente de véhicules": {
+    sujet: (n, v) => `${n} : des acheteurs qualifiés pour vos véhicules à ${v}`,
+    qui: (n, v) => `${n} fait partie des vendeurs automobiles les mieux notés de ${v}`,
+    plateforme: "VIT AUTO est une plateforme marocaine de mise en relation automobile. Les acheteurs y comparent les véhicules et demandent un essai directement au vendeur.",
+    avantages: [
+      ["Vos véhicules en vitrine", " avec photos, historique, état technique et kilométrage, sur une page à votre nom."],
+      ["Des demandes d'essai qualifiées", ", sur les créneaux que vous proposez, avec une notification dans l'application, par e-mail et sur WhatsApp."],
+      ["Vous restez maître", " du véhicule, du prix et de la négociation : VIT AUTO n'encaisse rien à votre place."],
+      ["Une commission uniquement si la vente est conclue", " avec un acheteur apporté par la plateforme."],
+    ],
+    aide: "Si vous préférez, je peux vous appeler ou vous aider sur WhatsApp à mettre vos premiers véhicules en ligne.",
+    ouvertureRelance: "Je reviens vers vous au sujet de VIT AUTO.",
+    bref: (n, v) => `En bref : vos véhicules vus par les acheteurs de ${v}, des demandes d'essai sur vos créneaux, une commission seulement si la vente est conclue, et l'offre Partenaire Fondateur jusqu'au 30 juin 2027.`,
+    appui: null,
+  },
+};
+export const SECTEURS_CAMPAGNE = Object.keys(MESSAGES_METIERS);
+
+/** Sujet, HTML et texte du message `etape` (1 = présentation, 2 = relance) pour une fiche, selon son métier. */
 export function composerMessage(fiche, etape) {
-  const agence = fiche.entreprise;
+  const m = MESSAGES_METIERS[fiche.secteur] || MESSAGES_METIERS["Location de voitures"];
+  const nom = fiche.entreprise;
   const ville = fiche.ville || "votre ville";
-  const A = escapeHtml(agence);
+  const N = escapeHtml(nom);
   const V = escapeHtml(ville);
   const inscription = `${siteUrl()}/partenaires`;
+  const lien = `<a href="${inscription}" style="color:#d97706">${inscription.replace(/^https?:\/\//, "")}</a>`;
   const { page } = liensDesinscription(String(fiche._id));
-  const signature = ["Bien cordialement,<br/>L'équipe VIT AUTO<br/>contact@vit-auto.com · vit-auto.com"];
+  const signatureHtml = "Bien cordialement,<br/>L'équipe VIT AUTO<br/>contact@vit-auto.com · vit-auto.com";
+  const signatureTexte = ["Bien cordialement,", "L'équipe VIT AUTO", "contact@vit-auto.com · vit-auto.com", ""];
+  const pied = `Pour ne plus recevoir nos messages, répondez « STOP » ou rendez-vous sur : ${page}`;
 
   if (etape === 1) {
-    const sujet = `${agence} : vos voitures visibles par les clients de ${ville} sur VIT AUTO`;
     const html = enveloppe(paragraphes([
       "Bonjour,",
-      `Je me permets de vous écrire car ${A} fait partie des agences de location les mieux notées de ${V}.`,
-      "VIT AUTO est une plateforme marocaine de mise en relation automobile : location, vente, pièces, chauffeurs et loisirs. Les clients y trouvent une agence près de chez eux et vous envoient leur demande directement.",
+      `Je me permets de vous écrire car ${m.qui(N, V)}.`,
+      m.plateforme,
       "Ce que vous y gagnez :",
     ]) + `<ul style="margin:0 0 14px;padding-left:20px;line-height:1.55">
-<li><strong>Une vitrine à votre nom</strong> (lien à partager sur WhatsApp et Instagram) avec vos véhicules, vos tarifs et vos conditions.</li>
-<li><strong>Des demandes de réservation reçues directement</strong>, avec une notification dans l'application, par e-mail et sur WhatsApp. Vous acceptez ou refusez.</li>
-<li><strong>Vos prix, votre caution, vos conditions</strong> : c'est vous qui décidez, sans plafond imposé.</li>
-<li><strong>Le badge « Identité vérifiée »</strong> une fois vos pièces contrôlées, pour rassurer les clients.</li>
+${m.avantages.map(([g, suite]) => `<li><strong>${g}</strong>${suite}</li>`).join("\n")}
 </ul>` + paragraphes([
       `<strong>Offre Partenaire Fondateur, valable jusqu'au 30 juin 2027 :</strong> ${OFFRE}.`,
-      `L'inscription prend environ 10 minutes : <a href="${inscription}" style="color:#d97706">${inscription.replace(/^https?:\/\//, "")}</a>`,
-      "Si vous préférez, je peux vous appeler ou vous aider sur WhatsApp à mettre vos premiers véhicules en ligne.",
-      ...signature,
+      `L'inscription prend environ 10 minutes : ${lien}`,
+      m.aide,
+      signatureHtml,
     ]), page);
     const texte = [
       "Bonjour,", "",
-      `Je me permets de vous écrire car ${agence} fait partie des agences de location les mieux notées de ${ville}.`, "",
-      "VIT AUTO est une plateforme marocaine de mise en relation automobile : location, vente, pièces, chauffeurs et loisirs. Les clients y trouvent une agence près de chez eux et vous envoient leur demande directement.", "",
+      `Je me permets de vous écrire car ${m.qui(nom, ville)}.`, "",
+      m.plateforme, "",
       "Ce que vous y gagnez :",
-      "- Une vitrine à votre nom (lien à partager sur WhatsApp et Instagram) avec vos véhicules, vos tarifs et vos conditions.",
-      "- Des demandes de réservation reçues directement, avec une notification dans l'application, par e-mail et sur WhatsApp. Vous acceptez ou refusez.",
-      "- Vos prix, votre caution, vos conditions : c'est vous qui décidez, sans plafond imposé.",
-      "- Le badge « Identité vérifiée » une fois vos pièces contrôlées, pour rassurer les clients.", "",
+      ...m.avantages.map(([g, suite]) => `- ${g}${suite}`), "",
       `Offre Partenaire Fondateur, valable jusqu'au 30 juin 2027 : ${OFFRE}.`, "",
       `L'inscription prend environ 10 minutes : ${inscription}`, "",
-      "Si vous préférez, je peux vous appeler ou vous aider sur WhatsApp à mettre vos premiers véhicules en ligne.", "",
-      "Bien cordialement,", "L'équipe VIT AUTO", "contact@vit-auto.com · vit-auto.com", "",
-      `Pour ne plus recevoir nos messages, répondez « STOP » ou rendez-vous sur : ${page}`,
+      m.aide, "",
+      ...signatureTexte,
+      pied,
     ].join("\n");
-    return { sujet, html, texte };
+    return { sujet: m.sujet(nom, ville), html, texte };
   }
 
-  const sujet = `Re : ${agence} sur VIT AUTO`;
+  const fermeture = "Vous pouvez aussi simplement me répondre avec le meilleur moment pour un appel de 5 minutes.";
   const html = enveloppe(paragraphes([
     "Bonjour,",
-    "Je reviens vers vous au sujet de VIT AUTO, au cas où mon premier message serait passé inaperçu.",
-    `En bref : une vitrine gratuite pour ${A}, des demandes de location reçues directement, et l'offre Partenaire Fondateur (commission réduite et Espace Pro offert 12 mois) jusqu'au 30 juin 2027.`,
-    `Les agences de ${V} qui s'inscrivent maintenant seront les premières visibles dans leur ville.`,
-    `👉 <a href="${inscription}" style="color:#d97706">${inscription.replace(/^https?:\/\//, "")}</a>`,
-    "Vous pouvez aussi simplement me répondre avec le meilleur moment pour un appel de 5 minutes.",
-    ...signature,
+    m.ouvertureRelance,
+    m.bref(N, V),
+    ...(m.appui ? [m.appui(N, V)] : []),
+    `👉 ${lien}`,
+    fermeture,
+    signatureHtml,
   ]), page);
   const texte = [
     "Bonjour,", "",
-    "Je reviens vers vous au sujet de VIT AUTO, au cas où mon premier message serait passé inaperçu.", "",
-    `En bref : une vitrine gratuite pour ${agence}, des demandes de location reçues directement, et l'offre Partenaire Fondateur (commission réduite et Espace Pro offert 12 mois) jusqu'au 30 juin 2027.`, "",
-    `Les agences de ${ville} qui s'inscrivent maintenant seront les premières visibles dans leur ville.`, "",
+    m.ouvertureRelance, "",
+    m.bref(nom, ville), "",
+    ...(m.appui ? [m.appui(nom, ville), ""] : []),
     `👉 ${inscription}`, "",
-    "Vous pouvez aussi simplement me répondre avec le meilleur moment pour un appel de 5 minutes.", "",
-    "Bien cordialement,", "L'équipe VIT AUTO", "contact@vit-auto.com · vit-auto.com", "",
-    `Pour ne plus recevoir nos messages, répondez « STOP » ou rendez-vous sur : ${page}`,
+    fermeture, "",
+    ...signatureTexte,
+    pied,
   ].join("\n");
-  return { sujet, html, texte };
+  return { sujet: `Re : ${nom} sur VIT AUTO`, html, texte };
 }
 
 // ── Sélection des destinataires ─────────────────────────────────────────────
 function filtreEtape(etape, maintenant = new Date()) {
   const base = {
-    secteur: SECTEUR_CAMPAGNE,
+    secteur: { $in: SECTEURS_CAMPAGNE },
     contactEmail: { $nin: [null, ""] },
     "campagne.desinscritAt": null,
   };
@@ -187,7 +265,7 @@ async function adressesExclues() {
 export async function destinataires(etape, { limite = Infinity, maintenant } = {}) {
   const [fiches, opposes] = await Promise.all([
     PartnerCrm.find(filtreEtape(etape, maintenant))
-      .select("entreprise ville contactEmail priority avisGoogle statut campagne")
+      .select("entreprise ville secteur contactEmail priority avisGoogle statut campagne")
       .sort({ avisGoogle: -1, createdAt: 1 })
       .limit(5000)
       .lean(),
@@ -210,12 +288,14 @@ export async function etatCampagne({ maintenant } = {}) {
   ]);
   // Prochaine relance attendue : utile quand aucune n'est encore due.
   const enAttente = await PartnerCrm.findOne({
-    secteur: SECTEUR_CAMPAGNE, statut: "CONTACTE", "campagne.envoi2At": null,
+    secteur: { $in: SECTEURS_CAMPAGNE }, statut: "CONTACTE", "campagne.envoi2At": null,
     "campagne.desinscritAt": null, "campagne.envoi1At": { $ne: null },
   }).sort({ "campagne.envoi1At": 1 }).select("campagne.envoi1At").lean();
   const base = enAttente?.campagne?.envoi1At;
+  const parMetier = Object.fromEntries(SECTEURS_CAMPAGNE.map((m) => [m, prets.filter((f) => f.secteur === m).length]));
   return {
-    secteur: SECTEUR_CAMPAGNE,
+    secteurs: SECTEURS_CAMPAGNE,
+    pretsParMetier: parMetier,
     pretsEnvoi1: prets.length,
     relancesDues: relances.length,
     envoyes1, envoyes2, desinscrits,
@@ -272,7 +352,7 @@ export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, p
         "List-Unsubscribe": `<${unClic}>, <mailto:contact@vit-auto.com?subject=STOP>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
-      context: { crmId: String(fiche._id), campagne: "recrutement", etape },
+      context: { crmId: String(fiche._id), campagne: "recrutement", metier: fiche.secteur, etape },
       tags: ["prospection"],
       priority: "low",
     });

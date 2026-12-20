@@ -32,7 +32,7 @@ describe("Campagne e-mail de recrutement", () => {
     await fiche(1, { priority: "low" });
     await fiche(2, { priority: "high" });
     await fiche(3, { contactEmail: null });                       // pas d'e-mail
-    await fiche(4, { secteur: "Pièces détachées" });               // autre métier : textes non validés
+    await fiche(4, { secteur: "Assurance" });                      // métier hors campagne
     await fiche(5, { statut: "INTERESSE" });                      // déjà en discussion
 
     expect((await etatCampagne()).pretsEnvoi1).toBe(2);
@@ -59,6 +59,26 @@ describe("Campagne e-mail de recrutement", () => {
     const encore = await envoyerLot({ etape: 1, taille: 10, pauseMs: 0 });
     expect(encore.envoyes).toBe(0);
     expect(envois.appels).toHaveLength(2);
+  });
+
+  it("autres métiers : texte propre à chaque métier, métier tracé dans le journal d'envoi", async () => {
+    await fiche(1, { secteur: "Pièces détachées", ville: "Casablanca" });
+    await fiche(2, { secteur: "Chauffeur privé", ville: "Rabat" });
+    await fiche(3, { secteur: "Loisirs", ville: "Agadir" });
+    await fiche(4, { secteur: "Vente de véhicules", ville: "Tanger" });
+    const etat = await etatCampagne();
+    expect(etat.pretsEnvoi1).toBe(4);
+    expect(etat.pretsParMetier).toMatchObject({ "Pièces détachées": 1, "Chauffeur privé": 1, Loisirs: 1, "Vente de véhicules": 1, "Location de voitures": 0 });
+
+    await envoyerLot({ etape: 1, taille: 10, pauseMs: 0 });
+    const parA = Object.fromEntries(envois.appels.map((a) => [a.to, a]));
+    expect(parA["agence1@exemple.ma"].subject).toBe("Agence 1 : vendez vos pièces aux automobilistes de Casablanca sur VIT AUTO");
+    expect(parA["agence2@exemple.ma"].subject).toBe("Agence 2 : recevez des réservations de chauffeur à Rabat avec VIT AUTO");
+    expect(parA["agence3@exemple.ma"].subject).toBe("Agence 3 : faites réserver vos activités à Agadir sur VIT AUTO");
+    expect(parA["agence4@exemple.ma"].subject).toBe("Agence 4 : des acheteurs qualifiés pour vos véhicules à Tanger");
+    // Aucun texte de loueur ne fuit dans un autre métier.
+    for (const a of envois.appels) expect(a.text).not.toMatch(/agences de location les mieux notées/);
+    expect(parA["agence2@exemple.ma"].context).toMatchObject({ campagne: "recrutement", metier: "Chauffeur privé", etape: 1 });
   });
 
   it("taille du lot bornée à 50, et un envoi refusé rend la fiche à l'étape précédente", async () => {

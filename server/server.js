@@ -631,9 +631,15 @@ app.get("/api/comm/failures", apiLimiter, authenticate, authorizeAdmin, async (r
 
 app.get("/api/comm/recent", apiLimiter, authenticate, authorizeAdmin, async (req, res) => {
   try {
-    const { getRecentSends } = await import("./services/communication/analytics/CommunicationAnalytics.js");
-    const type = ["campagne", "echecs"].includes(req.query.type) ? req.query.type : "";
-    res.json({ envois: await getRecentSends({ limit: req.query.limit, type }) });
+    const { getRecentSends, CAMPAGNES } = await import("./services/communication/analytics/CommunicationAnalytics.js");
+    const { SECTEURS_CAMPAGNE } = await import("./services/campagneRecrutement.js");
+    const q = req.query;
+    const type = ["campagne", "echecs"].includes(q.type) ? q.type : "";
+    const campagne = typeof q.campagne === "string" && CAMPAGNES[q.campagne] ? q.campagne : "";
+    const metier = typeof q.metier === "string" && SECTEURS_CAMPAGNE.includes(q.metier) ? q.metier : "";
+    const statut = q.statut === "echecs" ? "echecs" : "";
+    const { envois, resume } = await getRecentSends({ limit: q.limit, type, campagne, metier, statut });
+    res.json({ envois, resume, campagnes: CAMPAGNES, metiers: SECTEURS_CAMPAGNE });
   } catch (err) {
     logger.error("comm/recent error:", err);
     res.status(500).json({ message: "Erreur serveur." });

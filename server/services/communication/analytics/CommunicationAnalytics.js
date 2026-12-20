@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import logger from "../../../utils/logger.js";
 
 async function getLog() {
@@ -133,22 +134,61 @@ export async function getRecentFailures(limit = 50) {
 
 // Tous les envois e-mail récents, quel que soit leur statut (20/12/2026) : la
 // liste des échecs seule ne permettait pas de voir qu'une campagne était bien
-// arrivée. `type=campagne` restreint aux e-mails de la campagne de recrutement.
-export async function getRecentSends({ limit = 100, type = "" } = {}) {
+// arrivée. Filtres : campagne (« recrutement » aujourd'hui, « clients » plus
+// tard), métier du prospect, échecs seulement. Renvoie aussi un résumé chiffré
+// du filtre (envoyés, remis, ouverts, rejetés).
+export const CAMPAGNES = { recrutement: "Recrutement partenaires" };
+
+export async function getRecentSends({ limit = 100, type = "", campagne = "", metier = "", statut = "" } = {}) {
   try {
     const Log = await getLog();
     const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
     const filtre = { channel: "email" };
-    if (type === "campagne") filtre.template = /^crm_recrutement_/;
-    else if (type === "echecs") filtre.status = { $in: ["failed", "bounced", "complained"] };
-    return Log.find(filtre)
-      .sort({ createdAt: -1 })
-      .limit(safeLimit)
-      .select("to template subject status errorMessage createdAt deliveredAt openedAt clickedAt")
-      .lean();
+    const camp = campagne || (type === "campagne" ? "recrutement" : "");
+    if (camp === "recrutement") filtre.template = /^crm_recrutement_/;
+    else if (camp && CAMPAGNES[camp]) filtre["context.campagne"] = camp;
+    if (statut === "echecs" || type === "echecs") filtre.status = { $in: ["failed", "bounced", "complained"] };
+    if (metier) {
+      // Les premiers envois (19-20/12) ne portaient pas le métier : retrouvé
+      // par la fiche CRM du destinataire.
+      const PartnerCrm = (await import("../../../models/PartnerCrm.js")).default;
+      const fiches = await PartnerCrm.find({ secteur: metier }).select("_id").lean().catch(() => []);
+      filtre.$or = [{ "context.metier": metier }, { "context.crmId": { $in: fiches.map((f) => String(f._id)) } }];
+    }
+    const [envois, compte] = await Promise.all([
+      Log.find(filtre)
+        .sort({ createdAt: -1 })
+        .limit(safeLimit)
+        .select("to template subject status errorMessage createdAt deliveredAt openedAt clickedAt context.metier context.campagne context.crmId")
+        .lean(),
+      Log.aggregate([
+        { $match: filtre },
+        { $group: {
+          _id: null,
+          total: { $sum: 1 },
+          remis: { $sum: { $cond: [{ $in: ["$status", ["delivered"]] }, 1, 0] } },
+          ouverts: { $sum: { $cond: [{ $ne: ["$openedAt", null] }, 1, 0] } },
+          rejetes: { $sum: { $cond: [{ $in: ["$status", ["bounced", "complained", "failed"]] }, 1, 0] } },
+        } },
+      ]),
+    ]);
+    // Complète le métier des anciens envois à partir de la fiche CRM.
+    const sansMetier = [...new Set(envois.filter((e) => e.context?.crmId && !e.context?.metier).map((e) => e.context.crmId))]
+      .filter((id) => mongoose.isValidObjectId(id));
+    if (sansMetier.length) {
+      const PartnerCrm = (await import("../../../models/PartnerCrm.js")).default;
+      const fiches = await PartnerCrm.find({ _id: { $in: sansMetier } }).select("secteur").lean();
+      const parId = new Map(fiches.map((f) => [String(f._id), f.secteur]));
+      for (const e of envois) {
+        if (e.context?.crmId && !e.context.metier && parId.has(e.context.crmId)) e.context.metier = parId.get(e.context.crmId);
+      }
+    }
+    for (const e of envois) if (e.context) delete e.context.crmId;
+    const { _id, ...resume } = compte[0] || { _id: null, total: 0, remis: 0, ouverts: 0, rejetes: 0 };
+    return { envois, resume };
   } catch (err) {
     logger.error("[Analytics] getRecentSends error", { error: err.message });
-    return [];
+    return { envois: [], resume: { total: 0, remis: 0, ouverts: 0, rejetes: 0 } };
   }
 }
 

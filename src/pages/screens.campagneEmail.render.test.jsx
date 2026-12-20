@@ -8,7 +8,7 @@ import { ContactsProspect } from "./admin/sections/CrmSuivi.jsx";
 // Campagne e-mail de recrutement (19/12/2026) : aperçu obligatoire, puis
 // confirmation, avant tout envoi ; désinscription confirmée par un bouton.
 
-const ETAT = { secteur: "Location de voitures", pretsEnvoi1: 114, relancesDues: 0, envoyes1: 0, envoyes2: 0, desinscrits: 0, prochaineRelance: null, lotMax: 50 };
+const ETAT = { secteurs: ["Location de voitures", "Pièces détachées"], pretsParMetier: { "Location de voitures": 110, "Pièces détachées": 4 }, pretsEnvoi1: 114, relancesDues: 0, envoyes1: 0, envoyes2: 0, desinscrits: 0, prochaineRelance: null, lotMax: 50 };
 const APERCU = { destinataire: "contact@atlas.ma", entreprise: "Atlas Cars", sujet: "Atlas Cars : vos voitures visibles par les clients de Marrakech sur VIT AUTO", texte: "Bonjour,\n\nOffre Partenaire Fondateur, valable jusqu'au 30 juin 2027" };
 
 describe("CRM — campagne e-mail", () => {
@@ -23,6 +23,7 @@ describe("CRM — campagne e-mail", () => {
     const onEnvoye = vi.fn();
     renderPage(<CampagneEmail headers={{}} showToast={vi.fn()} onEnvoye={onEnvoye} />);
     await screen.findByText(/prêt\(s\) pour la présentation/);
+    expect(screen.getByRole("list", { name: /par métier/ }).textContent).toBe("Location de voitures : 110Pièces détachées : 4");
     expect(screen.queryByRole("button", { name: /Envoyer/ })).toBeNull(); // pas d'envoi sans aperçu
 
     fireEvent.click(screen.getByRole("button", { name: "Voir l'aperçu" }));

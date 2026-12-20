@@ -90,9 +90,18 @@ export default function CampagneEmail({ headers, showToast, onEnvoye }) {
     <section aria-label="Campagne e-mail" style={{ background: "#fff", border: "1.5px solid #e2e8f0", borderRadius: 12, padding: 16, marginBottom: 16 }}>
       <h3 style={{ margin: "0 0 6px", fontSize: "1rem", color: "#0f1b3f" }}>Campagne e-mail de recrutement</h3>
       <p style={{ margin: "0 0 12px", fontSize: ".8rem", color: "#64748b" }}>
-        Prospects « {etat?.secteur || "Location de voitures"} » avec une adresse e-mail. Envoi automatique chaque jour, et lots
-        supplémentaires à la main après aperçu et confirmation ; les réponses arrivent sur contact@vit-auto.com.
+        Prospects avec une adresse e-mail, chaque métier reçoit son propre texte ({(etat?.secteurs || ["Location de voitures"]).join(", ")}).
+        Envoi automatique chaque jour, et lots supplémentaires à la main après aperçu et confirmation ; les réponses arrivent sur contact@vit-auto.com.
       </p>
+      {etat?.pretsParMetier && (
+        <ul aria-label="Prêts à recevoir la présentation, par métier" style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", padding: 0, margin: "0 0 12px" }}>
+          {Object.entries(etat.pretsParMetier).map(([m, n]) => (
+            <li key={m} style={{ background: n ? "#eff6ff" : "#f8fafc", color: n ? "#1e3a8a" : "#94a3b8", border: "1px solid #e2e8f0", borderRadius: 999, padding: "4px 10px", fontSize: ".78rem" }}>
+              {m} : <strong>{n}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {etat?.auto && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: etat.auto.actif ? "#ecfdf5" : "#fff7ed", border: `1px solid ${etat.auto.actif ? "#a7f3d0" : "#fed7aa"}`, borderRadius: 8, padding: "10px 12px", marginBottom: 12, fontSize: ".85rem" }}>
