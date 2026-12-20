@@ -46,6 +46,7 @@ import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, Journal
 import ImportProspects from "./admin/sections/ImportProspects.jsx";
 import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
 import CrmTableauBord from "./admin/sections/CrmTableauBord.jsx";
+import CrmTaches from "./admin/sections/CrmTaches.jsx";
 import NotificationsSection from "./admin/sections/NotificationsSection.jsx";
 import SanteSystemeSection from "./admin/sections/SanteSystemeSection.jsx";
 import AuditLogsSection from "./admin/sections/AuditLogsSection.jsx";
@@ -183,6 +184,20 @@ export default function AdminPanel() {
   // chargement de l'onglet ouvert, qui repassait en « Chargement… ».
   const aDomaineRef = useRef(aDomaine);
   useEffect(() => { aDomaineRef.current = aDomaine; }, [aDomaine]);
+
+  // Pastille « Suivi commercial » (CRM lot 2, 20/12/2026) : tâches en retard et
+  // du jour. Lue au chargement du panneau, remise à jour par la vue Tâches.
+  const [crmTachesAFaire, setCrmTachesAFaire] = useState(0);
+  const peutCrm = aDomaine("partners");
+  useEffect(() => {
+    if (!peutCrm || !token) return;
+    let actif = true;
+    fetch("/api/partner-crm/admin/taches/compteur", { headers })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (actif && d) setCrmTachesAFaire(d.aFaire || 0); })
+      .catch(() => {});
+    return () => { actif = false; };
+  }, [peutCrm, token, headers]);
 
   // Les notifications et e-mails admin pointent vers /admin?tab=reports,
   // ?tab=whatsapp, ?tab=drivers… mais ce paramètre n'était lu nulle part :
@@ -1804,7 +1819,7 @@ export default function AdminPanel() {
       items: [
         { key: "secteurs",         icon: <Compass size={16} aria-hidden="true" />, label: "Secteurs d'activité",     badge: secteursPending || undefined },
         { key: "founding_partners",icon: <Star size={16} aria-hidden="true" />, label: "Partenaires fondateurs",        badge: foundingPending || undefined },
-        { key: "partner_crm",      icon: <Target size={16} aria-hidden="true" />, label: "Suivi commercial (CRM)" },
+        { key: "partner_crm",      icon: <Target size={16} aria-hidden="true" />, label: "Suivi commercial (CRM)", badge: crmTachesAFaire || undefined },
         { key: "pms_partners",     icon: <Store size={16} aria-hidden="true" />, label: "Vitrines partenaires",          badge: pmsShowrooms.filter(s => !s.isPublished).length || undefined },
       ],
     },
@@ -4668,7 +4683,7 @@ export default function AdminPanel() {
               </div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}>
                 <div style={{ display:"flex", background:"#f1f5f9", borderRadius:10, padding:3, gap:2 }}>
-                  {[{v:"tableau",l:"Tableau de bord"},{v:"liste",l:"Liste"},{v:"pipeline",l:"Pipeline"}].map(({v,l})=>(
+                  {[{v:"tableau",l:"Tableau de bord"},{v:"taches",l:crmTachesAFaire ? `Tâches (${crmTachesAFaire})` : "Tâches"},{v:"liste",l:"Liste"},{v:"pipeline",l:"Pipeline"}].map(({v,l})=>(
                     <button key={v} type="button" aria-pressed={crmView===v} onClick={()=>setCrmView(v)}
                       style={{ padding:"6px 14px", borderRadius:8, border:"none", fontWeight:700, fontSize:".8rem", cursor:"pointer",
                         background: crmView===v ? "#0f1b3f" : "transparent",
@@ -4750,7 +4765,9 @@ export default function AdminPanel() {
               </div>
             )}
 
-            {crmView === "tableau" ? <CrmTableauBord headers={headers} /> : (<>
+            {crmView === "tableau" ? <CrmTableauBord headers={headers} />
+              : crmView === "taches" ? <CrmTaches headers={headers} showToast={showToast} onCompteur={setCrmTachesAFaire} />
+              : (<>
             {/* KPIs */}
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))", gap:12, marginBottom:"1.2rem" }}>
               {[

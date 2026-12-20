@@ -17,6 +17,10 @@ import {
   adminCampagneEnvoyer,
   adminCampagneAuto,
   adminTableauBord,
+  adminTaches,
+  adminTachesCompteur,
+  adminAContacter,
+  adminSuivi,
   desinscriptionPublique,
 } from "../controllers/partnerCrmController.js";
 
@@ -37,6 +41,9 @@ router.get   ("/admin/campagne/apercu",   isAdmin, adminCampagneApercu);
 router.post  ("/admin/campagne/envoyer",  isAdmin, adminCampagneEnvoyer);
 router.patch ("/admin/campagne/auto",     isAdmin, adminCampagneAuto);
 router.get   ("/admin/tableau-bord",      isAdmin, adminTableauBord);
+router.get   ("/admin/taches",            isAdmin, adminTaches);
+router.get   ("/admin/taches/compteur",   isAdmin, adminTachesCompteur);
+router.get   ("/admin/a-contacter",       isAdmin, adminAContacter);
 router.get   ("/admin/stats",         isAdmin, adminStats);
 router.get   ("/admin/:id",           isAdmin, validateObjectId(), adminGetOne);
 router.post  ("/admin",               isAdmin, adminCreate);
@@ -44,6 +51,7 @@ router.post  ("/admin/import",        isAdmin, adminImport);
 router.patch ("/admin/:id",           isAdmin, validateObjectId(), adminUpdate);
 router.patch ("/admin/:id/statut",    isAdmin, validateObjectId(), adminUpdateStatut);
 router.patch ("/admin/:id/link",      isAdmin, validateObjectId(), adminLink);
+router.post  ("/admin/:id/suivi",     isAdmin, validateObjectId(), adminSuivi);
 router.post  ("/admin/:id/echanges",  isAdmin, validateObjectId(), adminAddEchange);
 // Suppression réservée au super admin — nettoyage de doublons, pas un usage courant.
 // Suppression d'un prospect : action irréversible réservée à

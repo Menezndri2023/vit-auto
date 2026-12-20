@@ -11,6 +11,7 @@ import IETransaction from "../models/IETransaction.js";
 import logger from "../utils/logger.js";
 import { importerProspects } from "../services/importProspectsCrm.js";
 import { tableauBord } from "../services/crmTableauBord.js";
+import { journee, compteurTaches, aContacter } from "../services/crmTaches.js";
 import { etatCampagne, apercu, envoyerLot, desinscrire, changerEnvoiAuto, PAR_JOUR_CHOIX } from "../services/campagneRecrutement.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -501,6 +502,87 @@ export const adminTableauBord = async (req, res) => {
     res.json(await tableauBord({ metier: texte(req.query.metier), ville: texte(req.query.ville) }));
   } catch (err) {
     logger.error("partnerCrm adminTableauBord:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── Tâches et relances (lot 2 du CRM, 20/12/2026) ───────────────────────────
+// GET /admin/taches?responsable=moi|tous — journée : en retard, aujourd'hui, 7 jours.
+export const adminTaches = async (req, res) => {
+  try {
+    const responsable = req.query.responsable === "moi" ? "moi" : "tous";
+    res.json(await journee({ adminId: req.user._id || req.user.id, responsable }));
+  } catch (err) {
+    logger.error("partnerCrm adminTaches:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// GET /admin/taches/compteur — pastille du menu.
+export const adminTachesCompteur = async (_req, res) => {
+  try {
+    res.json({ aFaire: await compteurTaches() });
+  } catch (err) {
+    logger.error("partnerCrm adminTachesCompteur:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// GET /admin/a-contacter?metier=&ville=&page= — file d'appels / WhatsApp.
+export const adminAContacter = async (req, res) => {
+  try {
+    const texte = (v) => (typeof v === "string" ? v.trim().slice(0, 80) : "");
+    res.json(await aContacter({ metier: texte(req.query.metier), ville: texte(req.query.ville), page: req.query.page }));
+  } catch (err) {
+    logger.error("partnerCrm adminAContacter:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// POST /admin/:id/suivi — clôture de la tâche en une fois : l'échange réellement
+// eu lieu entre au journal, le statut avance si besoin, et la prochaine action
+// est remplacée (ou effacée s'il n'y a plus rien à faire).
+export const adminSuivi = async (req, res) => {
+  try {
+    const { canal = "phone", resume, statut, motif, prochaineAction, nextFollowUpDate } = req.body || {};
+    const texte = String(resume || "").trim().slice(0, 2000);
+    if (!texte) return res.status(400).json({ message: "Résumez l'échange." });
+    if (!CONTACT_CHANNELS.includes(canal) || canal === "") return res.status(400).json({ message: "Canal invalide." });
+    if (statut !== undefined && statut !== "" && !STATUTS_CRM.includes(statut)) return res.status(400).json({ message: "Statut invalide." });
+    const motifPropre = String(motif || "").trim().slice(0, 500);
+    if (statut === STATUT_ABANDON && !motifPropre) return res.status(400).json({ message: "Indiquez le motif de l'abandon." });
+    const action = String(prochaineAction || "").trim().slice(0, 300);
+    let echeance = null;
+    if (nextFollowUpDate) {
+      echeance = new Date(nextFollowUpDate);
+      if (Number.isNaN(echeance.getTime())) return res.status(400).json({ message: "Échéance invalide." });
+    }
+    if (action && !echeance) return res.status(400).json({ message: "Donnez une échéance à la prochaine action." });
+
+    const doc = await PartnerCrm.findById(req.params.id);
+    if (!doc) return res.status(404).json({ message: "Prospect introuvable." });
+    const maintenant = new Date();
+    const par = req.user._id || req.user.id;
+    doc.echanges.push({ date: maintenant, canal, resume: texte, par });
+    doc.lastContactDate = maintenant;
+    doc.lastContactChannel = canal;
+    if (statut && statut !== doc.statut) {
+      doc.statut = statut;
+      doc.motifAbandon = statut === STATUT_ABANDON ? motifPropre : null;
+      if (statut === "INSCRIT" && !doc.dateInscription) doc.dateInscription = maintenant;
+      pushStatusHistory(doc, statut, par);
+    } else if (doc.statut === "LEAD") {
+      // Un premier échange réel fait passer le prospect à « Contacté ».
+      doc.statut = "CONTACTE";
+      pushStatusHistory(doc, "CONTACTE", par);
+    }
+    const abandon = doc.statut === STATUT_ABANDON;
+    doc.prochaineAction = abandon ? "" : action;
+    doc.nextFollowUpDate = abandon ? null : echeance;
+    await doc.save();
+    res.json({ success: true, statut: doc.statut, prochaineAction: doc.prochaineAction, nextFollowUpDate: doc.nextFollowUpDate });
+  } catch (err) {
+    logger.error("partnerCrm adminSuivi:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

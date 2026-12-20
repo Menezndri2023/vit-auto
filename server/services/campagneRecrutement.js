@@ -22,6 +22,10 @@ import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { runOnceMigration } from "../utils/runOnceMigration.js";
 
+// Prochaine action posée après la présentation : la relance part seule à J+5,
+// ce n'est pas une tâche pour l'équipe (voir services/crmTaches.js).
+export const ACTION_RELANCE_AUTO = "Relance e-mail si pas de réponse";
+
 export const DELAI_RELANCE_JOURS = 5;
 export const LOT_MAX = 50;
 export const LOT_DEFAUT = 20;
@@ -370,7 +374,7 @@ export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, p
             statut: "CONTACTE",
             lastContactDate: date, lastContactChannel: "email",
             nextFollowUpDate: new Date(date.getTime() + DELAI_RELANCE_JOURS * JOUR),
-            prochaineAction: "Relance e-mail si pas de réponse",
+            prochaineAction: ACTION_RELANCE_AUTO,
             updatedAt: date,
           },
           $push: {
