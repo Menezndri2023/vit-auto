@@ -10,7 +10,7 @@ vi.mock("../services/communication/CommunicationService.js", () => ({
 
 const {
   vueClients, creerCampagneClient, statutCampagneClient, envoyerLotClient, apercuClient, testClient,
-  reglerAutomatisation, passageClients, desinscrireClient, jetonClient, composerClient, segmentsClients,
+  reglerAutomatisation, passageClients, activationInitiale, desinscrireClient, jetonClient, composerClient, segmentsClients,
 } = await import("../services/contactsClients.js");
 const { default: User } = await import("../models/User.js");
 const { default: Booking } = await import("../models/Booking.js");
@@ -145,5 +145,19 @@ describe("Contacts clients — messages automatiques", () => {
     expect((await CampagneClient.findById(c._id).lean()).statut).toBe("pause");
     expect((await vueClients()).automatiques.find((x) => x.cle === "inactif").actif).toBe(false);
     expect(await ContactClientEnvoi.countDocuments({})).toBe(1);
+  });
+
+  it("activation initiale (20/12) : les trois messages actifs, date posée ; un message déjà actif garde sa date", async () => {
+    const avant = new Date("2026-12-18T10:00:00Z");
+    await reglerAutomatisation("inactif", { actif: true });
+    const { AutomatisationClient } = await import("../models/ContactClient.js");
+    await AutomatisationClient.updateOne({ _id: "inactif" }, { activeDepuis: avant });
+    const maintenant = new Date("2026-12-20T20:00:00Z");
+    await activationInitiale(maintenant);
+    const autos = (await vueClients()).automatiques;
+    expect(autos.map((a) => [a.cle, a.actif])).toEqual([["bienvenue", true], ["sans_reservation", true], ["inactif", true]]);
+    expect(autos.find((a) => a.cle === "bienvenue").activeDepuis).toEqual(maintenant);
+    expect(autos.find((a) => a.cle === "inactif").activeDepuis).toEqual(avant);
+    expect(autos.every((a) => !a.textesModifies)).toBe(true); // textes proposés, validés par l'exploitant
   });
 });

@@ -22,6 +22,7 @@ import { rendreTexteLibre, variablesInconnues, siteUrl, apiUrl, verifierUrlsPubl
 import { adressesSupprimees } from "../utils/suppressionEmail.js";
 import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
+import { runOnceMigration } from "../utils/runOnceMigration.js";
 import logger from "../utils/logger.js";
 
 const JOUR = 86400000;
@@ -411,9 +412,27 @@ export async function passageClients(maintenant = new Date(), { pauseMs } = {}) 
   return { fait: true, ...bilan };
 }
 
+/**
+ * Activation des trois messages automatiques demandée par l'exploitant le
+ * 20/12/2026 (« active les trois messages automatiques une fois en prod »),
+ * textes proposés validés. Passe une seule fois (runOnceMigration) : un
+ * message désactivé ensuite depuis l'admin le reste.
+ */
+export async function activationInitiale(maintenant = new Date()) {
+  for (const cle of CLES_AUTO) {
+    await AutomatisationClient.updateOne(
+      { _id: cle, actif: { $ne: true } },
+      { $set: { actif: true, activeDepuis: maintenant, updatedAt: maintenant } },
+      { upsert: true },
+    ).catch((err) => { if (err?.code !== 11000) throw err; }); // déjà actif : rien à faire
+  }
+}
+
 let _intervalle = null;
 export function startContactsClientsScheduler() {
   if (_intervalle) return;
+  runOnceMigration("contacts-clients-activation-auto-2026-12-20", () => activationInitiale())
+    .catch(nonBloquant("contactsClientsActivation"));
   const cycle = () => avecVerrou("contactsClientsAuto", 30 * 60 * 1000, () => passageClients()).catch(nonBloquant("contactsClientsAuto"));
   setTimeout(cycle, 10 * 60 * 1000);
   _intervalle = setInterval(cycle, 30 * 60 * 1000);
