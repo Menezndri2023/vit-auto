@@ -21,11 +21,19 @@ export default function CampagneEmail({ headers, showToast, onEnvoye }) {
   const [rapport, setRapport] = useState(null);
   const [erreur, setErreur] = useState("");
 
+  // Échec de lecture affiché (20/12/2026) : un panneau resté muet, boutons
+  // grisés, laissait croire que rien n'était sélectionnable.
+  const [erreurEtat, setErreurEtat] = useState("");
   const charger = useCallback(async () => {
+    setErreurEtat("");
     try {
       const r = await fetch("/api/partner-crm/admin/campagne", { headers });
-      if (r.ok) setEtat(await r.json());
-    } catch { /* le panneau reste sur ses derniers chiffres */ }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || `Erreur ${r.status}`);
+      setEtat(d);
+    } catch (e) {
+      setErreurEtat(`Impossible de lire l'état de la campagne (${e.message}).`);
+    }
   }, [headers]);
   useEffect(() => { charger(); }, [charger]);
 
@@ -69,6 +77,13 @@ export default function CampagneEmail({ headers, showToast, onEnvoye }) {
         les réponses arrivent sur contact@vit-auto.com.
       </p>
 
+      {erreurEtat && (
+        <p role="alert" style={{ margin: "0 0 12px", color: "#dc2626", fontSize: ".85rem" }}>
+          {erreurEtat}{" "}
+          <button type="button" onClick={charger} style={{ ...bouton("#fff", "#0f1b3f"), minHeight: 36, padding: "4px 12px" }}>Réessayer</button>
+        </p>
+      )}
+      {!etat && !erreurEtat && <p style={{ margin: "0 0 12px", fontSize: ".85rem", color: "#64748b" }}>Chargement…</p>}
       {etat && (
         <p role="status" style={{ margin: "0 0 12px", fontSize: ".85rem" }}>
           <strong>{etat.pretsEnvoi1}</strong> prêt(s) pour la présentation · <strong>{etat.relancesDues}</strong> relance(s) due(s)

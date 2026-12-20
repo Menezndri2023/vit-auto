@@ -50,6 +50,14 @@ describe("CRM — campagne e-mail", () => {
     expect(screen.getByRole("button", { name: "Voir l'aperçu" }).disabled).toBe(true);
   });
 
+  it("état illisible (API pas encore à jour) : l'erreur est affichée avec « Réessayer », pas un panneau muet", async () => {
+    simulerApi();
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ message: "Identifiant invalide." }) }));
+    renderPage(<CampagneEmail headers={{}} />);
+    await screen.findByText(/Impossible de lire l'état de la campagne \(Identifiant invalide\.\)/);
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
+  });
+
   it("page de désinscription : envoie l'identifiant et le jeton du lien après confirmation", async () => {
     const { fetchSimule } = simulerApi({ routes: { "/api/partner-crm/desinscription": { ok: true, deja: false } } });
     renderPage(<Desinscription />, { route: `/desinscription?id=${"a".repeat(24)}&t=${"b".repeat(32)}`, path: "/desinscription" });
