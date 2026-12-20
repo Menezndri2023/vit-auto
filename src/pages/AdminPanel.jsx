@@ -46,6 +46,7 @@ import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, Journal
 import ImportProspects from "./admin/sections/ImportProspects.jsx";
 import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
 import CampagnesProspection from "./admin/sections/CampagnesProspection.jsx";
+import CrmClients from "./admin/sections/CrmClients.jsx";
 import CrmTableauBord from "./admin/sections/CrmTableauBord.jsx";
 import CrmTaches from "./admin/sections/CrmTaches.jsx";
 import { BandeauAction, HistoriqueFiche, LierCompte } from "./admin/sections/CrmFiche360.jsx";
@@ -4685,7 +4686,7 @@ export default function AdminPanel() {
               </div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}>
                 <div style={{ display:"flex", background:"#f1f5f9", borderRadius:10, padding:3, gap:2 }}>
-                  {[{v:"tableau",l:"Tableau de bord"},{v:"taches",l:crmTachesAFaire ? `Tâches (${crmTachesAFaire})` : "Tâches"},{v:"liste",l:"Liste"},{v:"pipeline",l:"Pipeline"}].map(({v,l})=>(
+                  {[{v:"tableau",l:"Tableau de bord"},{v:"taches",l:crmTachesAFaire ? `Tâches (${crmTachesAFaire})` : "Tâches"},{v:"liste",l:"Liste"},{v:"pipeline",l:"Pipeline"},{v:"clients",l:"Clients"}].map(({v,l})=>(
                     <button key={v} type="button" aria-pressed={crmView===v} onClick={()=>setCrmView(v)}
                       style={{ padding:"6px 14px", borderRadius:8, border:"none", fontWeight:700, fontSize:".8rem", cursor:"pointer",
                         background: crmView===v ? "#0f1b3f" : "transparent",
@@ -4772,6 +4773,7 @@ export default function AdminPanel() {
 
             {crmView === "tableau" ? <CrmTableauBord headers={headers} />
               : crmView === "taches" ? <CrmTaches headers={headers} showToast={showToast} onCompteur={setCrmTachesAFaire} />
+              : crmView === "clients" ? <CrmClients headers={headers} showToast={showToast} />
               : (<>
             {/* KPIs */}
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))", gap:12, marginBottom:"1.2rem" }}>

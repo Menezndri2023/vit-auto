@@ -34,12 +34,12 @@ const REPONDRE_A = "VIT AUTO <contact@vit-auto.com>";
 const JOUR = 86400000;
 const RANG_PRIORITE = { high: 0, medium: 1, low: 2 };
 
-const siteUrl = () => (process.env.APP_URL || "https://vit-auto.com").replace(/\/$/, "");
-const apiUrl = () => (process.env.API_URL || process.env.APP_URL || "https://vit-auto.com").replace(/\/$/, "");
+export const siteUrl = () => (process.env.APP_URL || "https://vit-auto.com").replace(/\/$/, "");
+export const apiUrl = () => (process.env.API_URL || process.env.APP_URL || "https://vit-auto.com").replace(/\/$/, "");
 
 // Un lien de désinscription pointant vers localhost dans un vrai e-mail serait
 // inutilisable par le destinataire : on refuse d'envoyer plutôt que de le diffuser.
-function verifierUrlsPubliques() {
+export function verifierUrlsPubliques() {
   if (process.env.NODE_ENV !== "production") return;
   if ([siteUrl(), apiUrl()].some((u) => /localhost|127\.0\.0\.1/.test(u))) {
     throw Object.assign(new Error("APP_URL / API_URL pointent vers une adresse locale : envoi refusé."), { status: 500 });
@@ -71,13 +71,14 @@ function paragraphes(lignes) {
   return lignes.map((l) => `<p style="margin:0 0 14px;line-height:1.55">${l}</p>`).join("");
 }
 
-function enveloppe(corps, lienDesinscription) {
+const MENTION_PROSPECT = "Vous recevez ce message à votre adresse professionnelle publique.";
+export function enveloppe(corps, lienDesinscription, mention = MENTION_PROSPECT) {
   // Mise en page volontairement sobre : un message de prospection lisible comme
   // un e-mail personnel passe mieux les filtres qu'une lettre d'information.
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
 <body style="margin:0;padding:24px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#1e293b">
 <div style="max-width:580px;margin:0 auto">${corps}
-<p style="margin:28px 0 0;font-size:12px;color:#64748b;line-height:1.5">Vous recevez ce message à votre adresse professionnelle publique.
+<p style="margin:28px 0 0;font-size:12px;color:#64748b;line-height:1.5">${mention}
 Pour ne plus recevoir nos messages, répondez « STOP » ou <a href="${lienDesinscription}" style="color:#64748b">cliquez ici pour vous désinscrire</a>.
 Conformément à la loi 09-08, vous disposez d'un droit d'accès, de rectification et d'opposition.</p>
 </div></body></html>`;
@@ -297,9 +298,9 @@ ${m.avantages.map(([g, suite]) => `<li><strong>${g}</strong>${suite}</li>`).join
 export const VARIABLES_TEXTE = ["entreprise", "ville", "lien"];
 
 /** Variables entre accolades que le moteur ne connaît pas (faute de frappe : {nom}, {Ville}…). */
-export function variablesInconnues(texte) {
+export function variablesInconnues(texte, permises = VARIABLES_TEXTE) {
   const trouvees = [...String(texte || "").matchAll(/\{([^{}\n]{1,40})\}/g)].map((m) => m[1]);
-  return [...new Set(trouvees.filter((v) => !VARIABLES_TEXTE.includes(v)))];
+  return [...new Set(trouvees.filter((v) => !permises.includes(v)))];
 }
 
 const STYLE_P = "margin:0 0 14px;line-height:1.55";
@@ -319,22 +320,32 @@ function blocsVersHtml(corps, enLigne) {
   }).join("");
 }
 
+/**
+ * Rend un texte écrit dans l'admin : `valeurs` remplace les variables
+ * ({lien} devient un lien cliquable vers `lien`), le pied de désinscription
+ * est ajouté. Sert aux campagnes partenaires et clients.
+ */
+export function rendreTexteLibre({ sujet, corps, valeurs, lien, pageDesinscription, mention }) {
+  const lienHtml = `<a href="${lien}" style="color:#d97706">${lien.replace(/^https?:\/\//, "")}</a>`;
+  const motif = new RegExp(`\\{(${[...Object.keys(valeurs), "lien"].join("|")})\\}`, "g");
+  const remplir = (t, vals) => t.replace(motif, (_, v) => vals[v]);
+  const html = enveloppe(blocsVersHtml(corps, (l) =>
+    remplir(escapeHtml(l), { ...Object.fromEntries(Object.entries(valeurs).map(([k, v]) => [k, escapeHtml(v)])), lien: lienHtml })
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")), pageDesinscription, mention);
+  const brut = (t) => remplir(String(t || ""), { ...valeurs, lien }).replace(/\*\*(.+?)\*\*/g, "$1");
+  const texte = `${brut(corps).replace(/\r\n?/g, "\n").trim()}\n\nPour ne plus recevoir nos messages, répondez « STOP » ou rendez-vous sur : ${pageDesinscription}`;
+  return { sujet: brut(sujet).replace(/\s+/g, " ").trim().slice(0, 200), html, texte };
+}
+
 /** Sujet, HTML et texte d'un message écrit dans l'admin, pour une fiche. */
 export function composerPersonnalise(textes, fiche, etape) {
-  const sujet = etape === 1 ? textes.sujet1 : textes.sujet2;
-  const corps = etape === 1 ? textes.corps1 : textes.corps2;
-  const nom = fiche.entreprise;
-  const ville = fiche.ville || "votre ville";
-  const inscription = `${siteUrl()}/partenaires`;
-  const lienHtml = `<a href="${inscription}" style="color:#d97706">${inscription.replace(/^https?:\/\//, "")}</a>`;
-  const { page } = liensDesinscription(String(fiche._id));
-  const remplir = (t, valeurs) => t.replace(/\{(entreprise|ville|lien)\}/g, (_, v) => valeurs[v]);
-  const html = enveloppe(blocsVersHtml(corps, (l) =>
-    remplir(escapeHtml(l), { entreprise: escapeHtml(nom), ville: escapeHtml(ville), lien: lienHtml })
-      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")), page);
-  const brut = (t) => remplir(String(t || ""), { entreprise: nom, ville, lien: inscription }).replace(/\*\*(.+?)\*\*/g, "$1");
-  const texte = `${brut(corps).replace(/\r\n?/g, "\n").trim()}\n\nPour ne plus recevoir nos messages, répondez « STOP » ou rendez-vous sur : ${page}`;
-  return { sujet: brut(sujet).replace(/\s+/g, " ").trim().slice(0, 200), html, texte };
+  return rendreTexteLibre({
+    sujet: etape === 1 ? textes.sujet1 : textes.sujet2,
+    corps: etape === 1 ? textes.corps1 : textes.corps2,
+    valeurs: { entreprise: fiche.entreprise, ville: fiche.ville || "votre ville" },
+    lien: `${siteUrl()}/partenaires`,
+    pageDesinscription: liensDesinscription(String(fiche._id)).page,
+  });
 }
 
 // ── Sélection des destinataires ─────────────────────────────────────────────

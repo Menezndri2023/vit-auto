@@ -24,6 +24,11 @@ const MODELES = {
   crm_prospection_1: "Campagne — présentation",
   crm_prospection_2: "Campagne — relance",
   crm_prospection_test: "Campagne — e-mail de test",
+  client_campagne: "Campagne clients",
+  client_auto_bienvenue: "Clients — bienvenue",
+  client_auto_sans_reservation: "Clients — pas encore de réservation",
+  client_auto_inactif: "Clients — client inactif",
+  client_test: "Campagne clients — e-mail de test",
 };
 
 const etat = (e) => (e.openedAt && !["bounced", "complained", "failed"].includes(e.status)

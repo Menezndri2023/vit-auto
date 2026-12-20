@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { appeler, bouton, champ } from "./campagnesOutils.js";
 
 // Campagnes e-mail créées dans l'admin (CRM lot 4, 20/12/2026) : une cible
 // (métiers, pays, villes du CRM), des textes modifiables, un volume par jour,
@@ -7,24 +8,12 @@ import { useCallback, useEffect, useState } from "react";
 // désinscription est ajouté par le serveur à chaque e-mail.
 
 const API = "/api/partner-crm/admin/campagnes";
-const champ = { padding: "7px 9px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem", minHeight: 44, boxSizing: "border-box", width: "100%" };
-const bouton = (fond, texte = "#fff") => ({ padding: "8px 14px", border: fond === "#fff" ? "1.5px solid #0f1b3f" : "none", borderRadius: 8, background: fond, color: texte, fontWeight: 700, fontSize: ".82rem", cursor: "pointer", minHeight: 44 });
 const STATUTS = { brouillon: ["Brouillon", "#f1f5f9", "#475569"], active: ["Active", "#ecfdf5", "#047857"], pause: ["En pause", "#fff7ed", "#b45309"], terminee: ["Terminée", "#f8fafc", "#94a3b8"] };
 const DELAIS = [3, 5, 7, 10];
 const TAILLES = [5, 10, 20, 30, 50];
 const VIDE = { nom: "", cible: { secteurs: [], pays: [], villes: [] }, textes: { sujet1: "", corps1: "", sujet2: "", corps2: "" }, delaiRelanceJours: 5, parJour: 20 };
 const dateCourte = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
 
-async function appeler(url, headers, { method = "GET", corps } = {}) {
-  const r = await fetch(url, {
-    method,
-    headers: corps ? { ...headers, "Content-Type": "application/json" } : headers,
-    ...(corps ? { body: JSON.stringify(corps) } : {}),
-  });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.message || `Erreur ${r.status}`);
-  return d;
-}
 
 const resumeCible = (c = {}) => [
   c.secteurs?.length ? c.secteurs.join(", ") : null,

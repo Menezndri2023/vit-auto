@@ -26,6 +26,7 @@ import { startWeeklyFunnelReportScheduler } from "./utils/weeklyFunnelReport.js"
 import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
 import { startCampagneAutoScheduler } from "./services/campagneRecrutement.js";
 import { startCampagnesProspectionScheduler } from "./services/campagnesProspection.js";
+import { startContactsClientsScheduler } from "./services/contactsClients.js";
 import { startRecapHebdoScheduler } from "./utils/recapHebdoPartenaire.js";
 import { startAlertesRechercheScheduler } from "./services/alertesRecherche.js";
 import { startTauxDeChangeAuto } from "./services/tauxDeChangeAuto.js";
@@ -77,6 +78,7 @@ import partnerVerifRoutes     from "./routes/partnerVerification.js";
 import pmsRoutes              from "./routes/pms.js";
 import partnerOnboardingRoutes from "./routes/partnerOnboarding.js";
 import partnerCrmRoutes       from "./routes/partnerCrm.js";
+import contactsClientsRoutes   from "./routes/contactsClients.js";
 import auditLogRoutes         from "./routes/auditLog.js";
 import analyticsRoutes        from "./routes/analytics.js";
 import insuranceRoutes        from "./routes/insurance.js";
@@ -543,6 +545,7 @@ app.use("/api/pms",           apiLimiter,       pmsRoutes);           // Partner
 // appliqué directement dans routes/partnerOnboarding.js.
 app.use("/api/partner-onboarding", apiLimiter, partnerOnboardingRoutes); // Founding Partner Onboarding
 app.use("/api/partner-crm",        apiLimiter, partnerCrmRoutes);        // Pipeline de prospection partenaires
+app.use("/api/contacts-clients",   apiLimiter, contactsClientsRoutes);   // Campagnes et messages automatiques clients (CRM lot 5)
 app.use("/api/audit-log",          apiLimiter, auditLogRoutes);          // Journal d'audit (consultation admin)
 app.use("/api/analytics",          apiLimiter, analyticsRoutes);         // Analytics avancé (consultation admin)
 app.use("/api/insurance",          apiLimiter, insuranceRoutes);         // Demandes d'assurance
@@ -637,7 +640,16 @@ app.get("/api/comm/recent", apiLimiter, authenticate, authorizeAdmin, async (req
     // Campagnes créées dans l'admin (CRM lot 4) : ajoutées au filtre par leur nom.
     const { default: CampagneProspection } = await import("./models/CampagneProspection.js");
     const creees = await CampagneProspection.find({}).sort({ createdAt: -1 }).limit(100).select("nom").lean();
-    const toutes = { ...CAMPAGNES, ...Object.fromEntries(creees.map((c) => [String(c._id), c.nom])) };
+    // Contacts clients (CRM lot 5) : campagnes clients et messages automatiques.
+    const { CampagneClient } = await import("./models/ContactClient.js");
+    const { AUTOMATISATIONS } = await import("./services/contactsClients.js");
+    const clients = await CampagneClient.find({}).sort({ createdAt: -1 }).limit(100).select("nom").lean();
+    const toutes = {
+      ...CAMPAGNES,
+      ...Object.fromEntries(creees.map((c) => [String(c._id), c.nom])),
+      ...Object.fromEntries(clients.map((c) => [String(c._id), `Clients : ${c.nom}`])),
+      ...Object.fromEntries(Object.entries(AUTOMATISATIONS).map(([cle, a]) => [`auto:${cle}`, `Clients auto : ${a.titre}`])),
+    };
     const q = req.query;
     const type = ["campagne", "echecs"].includes(q.type) ? q.type : "";
     const campagne = typeof q.campagne === "string" && Object.hasOwn(toutes, q.campagne) ? q.campagne : "";
@@ -1804,6 +1816,7 @@ const startServer = async () => {
     // Campagne de recrutement : 20 e-mails par jour, lundi-samedi dès 10 h (20/12/2026).
     startCampagneAutoScheduler();
     startCampagnesProspectionScheduler();
+    startContactsClientsScheduler();
     // Récapitulatif hebdomadaire des loueurs, le lundi (audit commercial 06/12).
     startRecapHebdoScheduler();
     // Alertes de recherche des acheteurs, au plus une fois par jour (2026-12-17).
