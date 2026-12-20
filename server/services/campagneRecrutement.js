@@ -17,6 +17,9 @@ import { escapeHtml } from "./communication/templates/shared/components.js";
 import logger from "../utils/logger.js";
 import { adressesSupprimees } from "../utils/suppressionEmail.js";
 import CommunicationLog from "../models/CommunicationLog.js";
+import CampagneReglage from "../models/CampagneReglage.js";
+import { avecVerrou } from "../utils/schedulerLock.js";
+import { nonBloquant } from "../utils/nonBloquant.js";
 
 // Les textes validés parlent aux loueurs : la campagne ne vise qu'eux tant que
 // les messages des autres métiers n'ont pas été rédigés et validés.
@@ -218,6 +221,7 @@ export async function etatCampagne({ maintenant } = {}) {
     envoyes1, envoyes2, desinscrits,
     prochaineRelance: !relances.length && base ? new Date(new Date(base).getTime() + DELAI_RELANCE_JOURS * JOUR) : null,
     lotMax: LOT_MAX,
+    auto: await lireReglage(),
   };
 }
 
@@ -344,4 +348,85 @@ export async function desinscrire(id, jeton) {
     },
   });
   return { deja: false };
+}
+
+// ── Envoi automatique quotidien (20/12/2026) ────────────────────────────────
+// Demande de l'exploitant : « automatise 20 envois par jour ». Chaque jour du
+// lundi au samedi, à partir de 10 h (heure du Maroc = UTC), une seule fois :
+// d'abord les relances dues, puis des présentations jusqu'au quota. Mêmes
+// garde-fous que l'envoi manuel (réservation par fiche, désinscrits et
+// rebonds écartés). Pause automatique au 2e signalement « indésirable » sur
+// 7 jours : continuer abîmerait la réputation d'envoi de tout le site.
+const ID_REGLAGE = "recrutement";
+const SEUIL_PLAINTES = 2;
+
+export async function lireReglage() {
+  const r = await CampagneReglage.findById(ID_REGLAGE).lean();
+  return {
+    actif: r?.actif ?? true,
+    parJour: r?.parJour ?? 20,
+    heure: r?.heure ?? 10,
+    motifPause: r?.motifPause || "",
+    dernierPassage: r?.dernierPassage?.date ? r.dernierPassage : null,
+  };
+}
+
+export async function changerEnvoiAuto({ actif, adminId = null }) {
+  await CampagneReglage.updateOne(
+    { _id: ID_REGLAGE },
+    { $set: { actif: !!actif, motifPause: "", updatedBy: adminId, updatedAt: new Date() } },
+    { upsert: true },
+  );
+  return lireReglage();
+}
+
+const debutJour = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+
+export async function envoiQuotidien(maintenant = new Date(), { pauseMs } = {}) {
+  const reglage = await lireReglage();
+  if (!reglage.actif) return { fait: false, raison: "en pause" };
+  if (maintenant.getUTCDay() === 0) return { fait: false, raison: "dimanche" };
+  if (maintenant.getUTCHours() < reglage.heure) return { fait: false, raison: "trop tôt" };
+
+  const plaintes = await CommunicationLog.countDocuments({
+    template: /^crm_recrutement_/, status: "complained",
+    createdAt: { $gte: new Date(maintenant.getTime() - 7 * JOUR) },
+  });
+  if (plaintes >= SEUIL_PLAINTES) {
+    const motif = `${plaintes} destinataires ont signalé nos e-mails comme indésirables en 7 jours : envoi automatique suspendu.`;
+    await CampagneReglage.updateOne({ _id: ID_REGLAGE }, { $set: { actif: false, motifPause: motif, updatedAt: maintenant } }, { upsert: true });
+    logger.warn("[campagneRecrutement] envoi automatique suspendu", { plaintes });
+    return { fait: false, raison: "plaintes", plaintes };
+  }
+
+  // Une seule fois par jour : la date du passage est posée AVANT l'envoi, de
+  // façon atomique. Un redémarrage ou une 2e instance ne renverra rien.
+  try {
+    const pris = await CampagneReglage.findOneAndUpdate(
+      { _id: ID_REGLAGE, $or: [{ "dernierPassage.date": null }, { "dernierPassage.date": { $lt: debutJour(maintenant) } }] },
+      { $set: { "dernierPassage.date": maintenant, "dernierPassage.relances": 0, "dernierPassage.presentations": 0, "dernierPassage.echecs": 0 } },
+      { upsert: true, new: true },
+    );
+    if (!pris) return { fait: false, raison: "déjà fait aujourd'hui" };
+  } catch (err) {
+    if (err?.code === 11000) return { fait: false, raison: "déjà fait aujourd'hui" };
+    throw err;
+  }
+
+  const options = { maintenant, ...(pauseMs !== undefined ? { pauseMs } : {}) };
+  const relance = await envoyerLot({ etape: 2, taille: reglage.parJour, ...options });
+  const reste = reglage.parJour - relance.envoyes;
+  const presentation = reste > 0 ? await envoyerLot({ etape: 1, taille: reste, ...options }) : { envoyes: 0, echecs: [] };
+  const bilan = { relances: relance.envoyes, presentations: presentation.envoyes, echecs: relance.echecs.length + presentation.echecs.length };
+  await CampagneReglage.updateOne({ _id: ID_REGLAGE }, { $set: { "dernierPassage.relances": bilan.relances, "dernierPassage.presentations": bilan.presentations, "dernierPassage.echecs": bilan.echecs } });
+  logger.info("[campagneRecrutement] envoi automatique du jour", bilan);
+  return { fait: true, ...bilan };
+}
+
+let _intervalle = null;
+export function startCampagneAutoScheduler() {
+  if (_intervalle) return;
+  const cycle = () => avecVerrou("campagneRecrutementAuto", 30 * 60 * 1000, () => envoiQuotidien()).catch(nonBloquant("campagneRecrutementAuto"));
+  setTimeout(cycle, 6 * 60 * 1000);
+  _intervalle = setInterval(cycle, 30 * 60 * 1000);
 }

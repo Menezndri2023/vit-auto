@@ -52,6 +52,23 @@ export default function CampagneEmail({ headers, showToast, onEnvoye }) {
     } catch (e) { setErreur(e.message); }
   };
 
+  // Envoi automatique quotidien (20/12/2026) : pause / reprise.
+  const [bascule, setBascule] = useState(false);
+  const basculerAuto = async () => {
+    setBascule(true); setErreur("");
+    try {
+      const r = await fetch("/api/partner-crm/admin/campagne/auto", {
+        method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ actif: !etat?.auto?.actif }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || "Changement impossible.");
+      setEtat((e) => ({ ...e, auto: d }));
+      showToast?.(d.actif ? "Envoi automatique repris." : "Envoi automatique en pause.");
+    } catch (e) { setErreur(e.message); }
+    finally { setBascule(false); }
+  };
+
   const envoyer = async () => {
     setEnvoi(true); setErreur("");
     try {
@@ -73,9 +90,28 @@ export default function CampagneEmail({ headers, showToast, onEnvoye }) {
     <section aria-label="Campagne e-mail" style={{ background: "#fff", border: "1.5px solid #e2e8f0", borderRadius: 12, padding: 16, marginBottom: 16 }}>
       <h3 style={{ margin: "0 0 6px", fontSize: "1rem", color: "#0f1b3f" }}>Campagne e-mail de recrutement</h3>
       <p style={{ margin: "0 0 12px", fontSize: ".8rem", color: "#64748b" }}>
-        Prospects « {etat?.secteur || "Location de voitures"} » avec une adresse e-mail. Chaque lot part après aperçu et confirmation ;
-        les réponses arrivent sur contact@vit-auto.com.
+        Prospects « {etat?.secteur || "Location de voitures"} » avec une adresse e-mail. Envoi automatique chaque jour, et lots
+        supplémentaires à la main après aperçu et confirmation ; les réponses arrivent sur contact@vit-auto.com.
       </p>
+
+      {etat?.auto && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: etat.auto.actif ? "#ecfdf5" : "#fff7ed", border: `1px solid ${etat.auto.actif ? "#a7f3d0" : "#fed7aa"}`, borderRadius: 8, padding: "10px 12px", marginBottom: 12, fontSize: ".85rem" }}>
+          <div>
+            <strong>Envoi automatique : {etat.auto.actif ? "actif" : "en pause"}</strong>
+            {" — "}{etat.auto.parJour} e-mails par jour, du lundi au samedi à partir de {etat.auto.heure} h (heure du Maroc), relances dues en premier.
+            {etat.auto.motifPause && <div style={{ color: "#b45309", marginTop: 4 }}>{etat.auto.motifPause}</div>}
+            {etat.auto.dernierPassage && (
+              <div style={{ color: "#64748b", marginTop: 4 }}>
+                Dernier passage le {dateCourte(etat.auto.dernierPassage.date)} : {etat.auto.dernierPassage.presentations} présentation(s), {etat.auto.dernierPassage.relances} relance(s)
+                {etat.auto.dernierPassage.echecs ? `, ${etat.auto.dernierPassage.echecs} non envoyé(s)` : ""}.
+              </div>
+            )}
+          </div>
+          <button type="button" onClick={basculerAuto} disabled={bascule} style={bouton("#fff", "#0f1b3f")}>
+            {etat.auto.actif ? "Mettre en pause" : "Reprendre"}
+          </button>
+        </div>
+      )}
 
       {erreurEtat && (
         <p role="alert" style={{ margin: "0 0 12px", color: "#dc2626", fontSize: ".85rem" }}>

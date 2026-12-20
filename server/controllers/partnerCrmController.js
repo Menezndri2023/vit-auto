@@ -10,7 +10,7 @@ import Booking from "../models/Booking.js";
 import IETransaction from "../models/IETransaction.js";
 import logger from "../utils/logger.js";
 import { importerProspects } from "../services/importProspectsCrm.js";
-import { etatCampagne, apercu, envoyerLot, desinscrire } from "../services/campagneRecrutement.js";
+import { etatCampagne, apercu, envoyerLot, desinscrire, changerEnvoiAuto } from "../services/campagneRecrutement.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isValidId = (v) => typeof v === "string" && mongoose.Types.ObjectId.isValid(v);
@@ -525,6 +525,19 @@ export const adminCampagneEnvoyer = async (req, res) => {
   } catch (err) {
     if (err.status) return res.status(err.status).json({ message: err.message });
     logger.error("partnerCrm adminCampagneEnvoyer:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// Envoi automatique quotidien : pause / reprise depuis le panneau Campagne.
+export const adminCampagneAuto = async (req, res) => {
+  try {
+    if (typeof req.body?.actif !== "boolean") return res.status(400).json({ message: "Champ « actif » (oui/non) attendu." });
+    const reglage = await changerEnvoiAuto({ actif: req.body.actif, adminId: req.user.id });
+    logger.info("partnerCrm campagne auto", { admin: String(req.user.id), actif: reglage.actif });
+    res.json(reglage);
+  } catch (err) {
+    logger.error("partnerCrm adminCampagneAuto:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

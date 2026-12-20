@@ -41,10 +41,22 @@ describe("CRM — campagne e-mail", () => {
     expect(screen.getByText("Rif Cars : envoi refusé")).toBeTruthy();
   });
 
-  it("relance : rien à envoyer tant qu'aucune n'est due", async () => {
-    simulerApi({ routes: { "/api/partner-crm/admin/campagne": { ...ETAT, envoyes1: 40, prochaineRelance: "2026-12-24T10:00:00.000Z" } } });
+  it("envoi automatique (état, pause) ; relance : rien à envoyer tant qu'aucune n'est due", async () => {
+    const AUTO = { actif: true, parJour: 20, heure: 10, motifPause: "", dernierPassage: { date: "2026-12-21T10:05:00.000Z", presentations: 20, relances: 0, echecs: 0 } };
+    const { fetchSimule } = simulerApi({ routes: {
+      "/campagne/auto": { ...AUTO, actif: false },
+      "/api/partner-crm/admin/campagne": { ...ETAT, envoyes1: 40, prochaineRelance: "2026-12-24T10:00:00.000Z", auto: AUTO },
+    } });
     renderPage(<CampagneEmail headers={{}} />);
     await screen.findByText(/prochaine le 24 décembre/);
+    // Envoi automatique : état, dernier passage, pause.
+    expect(screen.getByText("Envoi automatique : actif")).toBeTruthy();
+    expect(screen.getByText(/Dernier passage le 21 décembre : 20 présentation\(s\), 0 relance\(s\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mettre en pause" }));
+    await screen.findByText("Envoi automatique : en pause");
+    const appel = fetchSimule.mock.calls.find(([u]) => String(u).includes("/campagne/auto"));
+    expect(appel[1].method).toBe("PATCH");
+    expect(JSON.parse(appel[1].body)).toEqual({ actif: false });
     fireEvent.change(screen.getByLabelText("Message à envoyer"), { target: { value: "2" } });
     expect(screen.getByText("Aucune relance due pour l'instant.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Voir l'aperçu" }).disabled).toBe(true);

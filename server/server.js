@@ -24,6 +24,7 @@ import { startPartnerResponseScheduler } from "./utils/partnerResponseReminders.
 import { startSalesLeadScheduler } from "./utils/salesLeadScheduler.js";
 import { startWeeklyFunnelReportScheduler } from "./utils/weeklyFunnelReport.js";
 import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
+import { startCampagneAutoScheduler } from "./services/campagneRecrutement.js";
 import { startRecapHebdoScheduler } from "./utils/recapHebdoPartenaire.js";
 import { startAlertesRechercheScheduler } from "./services/alertesRecherche.js";
 import { startTauxDeChangeAuto } from "./services/tauxDeChangeAuto.js";
@@ -1789,6 +1790,8 @@ const startServer = async () => {
     startWeeklyFunnelReportScheduler();
     // Digest quotidien « à traiter aujourd'hui » des admins (suivi sans gate).
     startDailyOpsDigestScheduler();
+    // Campagne de recrutement : 20 e-mails par jour, lundi-samedi dès 10 h (20/12/2026).
+    startCampagneAutoScheduler();
     // Récapitulatif hebdomadaire des loueurs, le lundi (audit commercial 06/12).
     startRecapHebdoScheduler();
     // Alertes de recherche des acheteurs, au plus une fois par jour (2026-12-17).
