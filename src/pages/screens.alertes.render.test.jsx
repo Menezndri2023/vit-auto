@@ -23,7 +23,8 @@ describe("Alertes de recherche — écrans", () => {
     const { appels } = simulerApi({ user: utilisateurTest("client"), routes: { "/api/alertes": { alertes: [ALERTE] } } });
     renderPage(<MesAlertes />, { route: "/alertes" });
     expect(await screen.findByText("Location · SUV · Marrakech")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Voir les annonces" }).getAttribute("href")).toBe("/catalogue?mode=Louer&location=Marrakech&type=SUV&prixMax=500");
+    // Le lien arrive au rendu suivant la carte : l'attendre (instable sous charge sinon).
+    expect((await screen.findByRole("link", { name: "Voir les annonces" }, { timeout: 5000 })).getAttribute("href")).toBe("/catalogue?mode=Louer&location=Marrakech&type=SUV&prixMax=500");
     fireEvent.click(screen.getByRole("button", { name: /Supprimer l'alerte/ }));
     await screen.findByText(/Aucune alerte/);
     expect(appels.some((u) => u === `/api/alertes/${ALERTE.id}`)).toBe(true);
