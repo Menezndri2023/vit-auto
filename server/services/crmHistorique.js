@@ -16,6 +16,8 @@ const escapeRegex = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const MODELES = {
   crm_recrutement_1: "Campagne — présentation",
   crm_recrutement_2: "Campagne — relance",
+  crm_prospection_1: "Campagne — présentation",
+  crm_prospection_2: "Campagne — relance",
 };
 const STATUTS = {
   LEAD: "Lead", CONTACTE: "Contacté", INTERESSE: "Intéressé", QUALIFIE: "Qualifié", NEGOCIATION: "Négociation",

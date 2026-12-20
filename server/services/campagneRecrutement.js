@@ -169,6 +169,60 @@ export const MESSAGES_METIERS = {
 };
 export const SECTEURS_CAMPAGNE = Object.keys(MESSAGES_METIERS);
 
+// ── Plusieurs campagnes (CRM lot 4, 20/12/2026) ─────────────────────────────
+// La campagne « recrutement » garde ses textes validés ci-dessus, à l'octet
+// près. Les campagnes créées dans l'admin (services/campagnesProspection.js)
+// passent par le même moteur avec leur propre cible et leurs propres textes.
+// Une fiche n'appartient qu'à UNE campagne : celle qui lui a écrit en premier
+// (`campagne.code`) ; la relance ne part que de cette campagne-là.
+export const ID_RECRUTEMENT = "recrutement";
+export const RECRUTEMENT = {
+  id: ID_RECRUTEMENT,
+  nom: "campagne de recrutement",
+  cible: () => ({ secteur: { $in: SECTEURS_CAMPAGNE } }),
+  composer: (fiche, etape) => composerMessage(fiche, etape),
+  delaiJours: DELAI_RELANCE_JOURS,
+  avecRelance: true,
+  template: (etape) => `crm_recrutement_${etape}`,
+};
+// Tous les e-mails de prospection, quelle que soit la campagne : rebonds et
+// signalements « indésirable » valent pour toutes.
+export const TEMPLATES_PROSPECTION = /^crm_(recrutement|prospection)_[12]$/; // pas les e-mails de test envoyés à l'admin
+// Fiches de la campagne historique : posée avant le lot 4, `campagne.code` est absent.
+export const DE_LA_CAMPAGNE = (id) => (id === ID_RECRUTEMENT ? { $in: [null, ID_RECRUTEMENT] } : id);
+
+/**
+ * Textes d'un métier au format modifiable de l'admin ({entreprise}, {ville},
+ * {lien} ; **gras** ; lignes « - » en liste) : point de départ d'une nouvelle
+ * campagne, sans retaper un texte déjà validé.
+ */
+export function modeleTextes(secteur) {
+  const m = MESSAGES_METIERS[secteur];
+  if (!m) return null;
+  const E = "{entreprise}", V = "{ville}";
+  const signature = "Bien cordialement,\nL'équipe VIT AUTO\ncontact@vit-auto.com · vit-auto.com";
+  const corps1 = [
+    "Bonjour,",
+    `Je me permets de vous écrire car ${m.qui(E, V)}.`,
+    m.plateforme,
+    ["Ce que vous y gagnez :", ...m.avantages.map(([g, suite]) => `- **${g}**${suite}`)].join("\n"),
+    `**Offre Partenaire Fondateur, valable jusqu'au 30 juin 2027 :** ${OFFRE}.`,
+    "L'inscription prend environ 10 minutes : {lien}",
+    m.aide,
+    signature,
+  ].join("\n\n");
+  const corps2 = [
+    "Bonjour,",
+    m.ouvertureRelance,
+    m.bref(E, V),
+    ...(m.appui ? [m.appui(E, V)] : []),
+    "👉 {lien}",
+    "Vous pouvez aussi simplement me répondre avec le meilleur moment pour un appel de 5 minutes.",
+    signature,
+  ].join("\n\n");
+  return { sujet1: m.sujet(E, V), corps1, sujet2: "Re : {entreprise} sur VIT AUTO", corps2 };
+}
+
 /** Sujet, HTML et texte du message `etape` (1 = présentation, 2 = relance) pour une fiche, selon son métier. */
 export function composerMessage(fiche, etape) {
   const m = MESSAGES_METIERS[fiche.secteur] || MESSAGES_METIERS["Location de voitures"];
@@ -235,20 +289,71 @@ ${m.avantages.map(([g, suite]) => `<li><strong>${g}</strong>${suite}</li>`).join
   return { sujet: `Re : ${nom} sur VIT AUTO`, html, texte };
 }
 
+// ── Textes modifiables dans l'admin (campagnes du lot 4) ────────────────────
+// Format volontairement simple pour un non-technicien : paragraphes séparés
+// par une ligne vide, lignes commençant par « - » en liste, **gras**, et trois
+// variables. Le pied de désinscription (loi 09-08) est toujours ajouté : il
+// ne fait pas partie du texte modifiable.
+export const VARIABLES_TEXTE = ["entreprise", "ville", "lien"];
+
+/** Variables entre accolades que le moteur ne connaît pas (faute de frappe : {nom}, {Ville}…). */
+export function variablesInconnues(texte) {
+  const trouvees = [...String(texte || "").matchAll(/\{([^{}\n]{1,40})\}/g)].map((m) => m[1]);
+  return [...new Set(trouvees.filter((v) => !VARIABLES_TEXTE.includes(v)))];
+}
+
+const STYLE_P = "margin:0 0 14px;line-height:1.55";
+function blocsVersHtml(corps, enLigne) {
+  return String(corps || "").replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n/).map((bloc) => {
+    const groupes = [];
+    for (const ligne of bloc.split("\n")) {
+      const puce = /^\s*-\s+/.test(ligne);
+      const contenu = enLigne(puce ? ligne.replace(/^\s*-\s+/, "") : ligne.trim());
+      const dernier = groupes.at(-1);
+      if (dernier && dernier.puce === puce) dernier.lignes.push(contenu);
+      else groupes.push({ puce, lignes: [contenu] });
+    }
+    return groupes.map((g) => (g.puce
+      ? `<ul style="margin:0 0 14px;padding-left:20px;line-height:1.55">\n${g.lignes.map((l) => `<li>${l}</li>`).join("\n")}\n</ul>`
+      : `<p style="${STYLE_P}">${g.lignes.join("<br/>")}</p>`)).join("");
+  }).join("");
+}
+
+/** Sujet, HTML et texte d'un message écrit dans l'admin, pour une fiche. */
+export function composerPersonnalise(textes, fiche, etape) {
+  const sujet = etape === 1 ? textes.sujet1 : textes.sujet2;
+  const corps = etape === 1 ? textes.corps1 : textes.corps2;
+  const nom = fiche.entreprise;
+  const ville = fiche.ville || "votre ville";
+  const inscription = `${siteUrl()}/partenaires`;
+  const lienHtml = `<a href="${inscription}" style="color:#d97706">${inscription.replace(/^https?:\/\//, "")}</a>`;
+  const { page } = liensDesinscription(String(fiche._id));
+  const remplir = (t, valeurs) => t.replace(/\{(entreprise|ville|lien)\}/g, (_, v) => valeurs[v]);
+  const html = enveloppe(blocsVersHtml(corps, (l) =>
+    remplir(escapeHtml(l), { entreprise: escapeHtml(nom), ville: escapeHtml(ville), lien: lienHtml })
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")), page);
+  const brut = (t) => remplir(String(t || ""), { entreprise: nom, ville, lien: inscription }).replace(/\*\*(.+?)\*\*/g, "$1");
+  const texte = `${brut(corps).replace(/\r\n?/g, "\n").trim()}\n\nPour ne plus recevoir nos messages, répondez « STOP » ou rendez-vous sur : ${page}`;
+  return { sujet: brut(sujet).replace(/\s+/g, " ").trim().slice(0, 200), html, texte };
+}
+
 // ── Sélection des destinataires ─────────────────────────────────────────────
-function filtreEtape(etape, maintenant = new Date()) {
+function filtreEtape(etape, maintenant = new Date(), camp = RECRUTEMENT) {
   const base = {
-    secteur: { $in: SECTEURS_CAMPAGNE },
     contactEmail: { $nin: [null, ""] },
     "campagne.desinscritAt": null,
   };
-  if (etape === 1) return { ...base, statut: "LEAD", "campagne.envoi1At": null };
+  if (etape === 1) return { ...camp.cible(), ...base, statut: "LEAD", "campagne.envoi1At": null };
   // Relance : seulement si la fiche n'a pas bougé depuis l'e-mail (une réponse
-  // ou un appel l'a fait passer « Intéressé », « Abandonné »…).
+  // ou un appel l'a fait passer « Intéressé », « Abandonné »…), et seulement
+  // par la campagne qui a écrit la présentation. Une campagne créée dans
+  // l'admin relance ses fiches même si sa cible a changé depuis.
   return {
+    ...(camp.id === ID_RECRUTEMENT ? camp.cible() : {}),
     ...base,
+    "campagne.code": DE_LA_CAMPAGNE(camp.id),
     statut: "CONTACTE",
-    "campagne.envoi1At": { $ne: null, $lte: new Date(maintenant.getTime() - DELAI_RELANCE_JOURS * JOUR) },
+    "campagne.envoi1At": { $ne: null, $lte: new Date(maintenant.getTime() - camp.delaiJours * JOUR) },
     "campagne.envoi2At": null,
   };
 }
@@ -261,15 +366,15 @@ async function adressesExclues() {
   const [lignes, rebonds, rebondsCampagne] = await Promise.all([
     EmailOptOut.find({}).select("email").lean(),
     adressesSupprimees(),
-    CommunicationLog.distinct("to", { channel: "email", status: "bounced", template: /^crm_recrutement_/ }),
+    CommunicationLog.distinct("to", { channel: "email", status: "bounced", template: TEMPLATES_PROSPECTION }),
   ]);
   return new Set([...lignes.map((l) => l.email), ...rebonds, ...rebondsCampagne.map((a) => String(a).toLowerCase())]);
 }
 
 /** Fiches à qui envoyer le message `etape`, les plus prometteuses d'abord. */
-export async function destinataires(etape, { limite = Infinity, maintenant } = {}) {
+export async function destinataires(etape, { limite = Infinity, maintenant, campagne = RECRUTEMENT } = {}) {
   const [fiches, opposes] = await Promise.all([
-    PartnerCrm.find(filtreEtape(etape, maintenant))
+    PartnerCrm.find(filtreEtape(etape, maintenant, campagne))
       .select("entreprise ville secteur contactEmail priority avisGoogle statut campagne")
       .sort({ avisGoogle: -1, createdAt: 1 })
       .limit(5000)
@@ -287,14 +392,14 @@ export async function etatCampagne({ maintenant } = {}) {
   const [prets, relances, envoyes1, envoyes2, desinscrits] = await Promise.all([
     destinataires(1, { maintenant }),
     destinataires(2, { maintenant }),
-    PartnerCrm.countDocuments({ "campagne.envoi1At": { $ne: null } }),
-    PartnerCrm.countDocuments({ "campagne.envoi2At": { $ne: null } }),
+    PartnerCrm.countDocuments({ "campagne.envoi1At": { $ne: null }, "campagne.code": DE_LA_CAMPAGNE(ID_RECRUTEMENT) }),
+    PartnerCrm.countDocuments({ "campagne.envoi2At": { $ne: null }, "campagne.code": DE_LA_CAMPAGNE(ID_RECRUTEMENT) }),
     EmailOptOut.countDocuments({}),
   ]);
   // Prochaine relance attendue : utile quand aucune n'est encore due.
   const enAttente = await PartnerCrm.findOne({
     secteur: { $in: SECTEURS_CAMPAGNE }, statut: "CONTACTE", "campagne.envoi2At": null,
-    "campagne.desinscritAt": null, "campagne.envoi1At": { $ne: null },
+    "campagne.desinscritAt": null, "campagne.envoi1At": { $ne: null }, "campagne.code": DE_LA_CAMPAGNE(ID_RECRUTEMENT),
   }).sort({ "campagne.envoi1At": 1 }).select("campagne.envoi1At").lean();
   const base = enAttente?.campagne?.envoi1At;
   const parMetier = Object.fromEntries(SECTEURS_CAMPAGNE.map((m) => [m, prets.filter((f) => f.secteur === m).length]));
@@ -326,38 +431,43 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
  * temps ne peuvent pas écrire deux fois à la même agence. Un envoi refusé par
  * le fournisseur libère la réservation pour un prochain lot.
  */
-export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, pauseMs = PAUSE_MS, maintenant } = {}) {
+export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, pauseMs = PAUSE_MS, maintenant, campagne = RECRUTEMENT } = {}) {
   if (![1, 2].includes(etape)) throw Object.assign(new Error("Étape inconnue (1 ou 2)."), { status: 400 });
+  if (etape === 2 && !campagne.avecRelance) throw Object.assign(new Error("Cette campagne n'a pas de relance."), { status: 400 });
   const n = Math.min(Math.max(parseInt(taille, 10) || LOT_DEFAUT, 1), LOT_MAX);
   verifierUrlsPubliques();
 
   const champ = etape === 1 ? "campagne.envoi1At" : "campagne.envoi2At";
-  const candidats = await destinataires(etape, { limite: n, maintenant });
+  const candidats = await destinataires(etape, { limite: n, maintenant, campagne });
+  const recrutement = campagne.id === ID_RECRUTEMENT;
+  // La présentation marque la fiche du code de sa campagne (les fiches
+  // contactées avant le lot 4 n'en ont pas : elles restent au recrutement).
+  const marque = etape === 1 ? { "campagne.code": campagne.id } : {};
   const rapport = { etape, demandes: n, envoyes: 0, ecartes: 0, echecs: [] };
 
   for (const [i, c] of candidats.entries()) {
     const date = new Date();
     const fiche = await PartnerCrm.findOneAndUpdate(
-      { _id: c._id, ...filtreEtape(etape, maintenant) },
-      { $set: { [champ]: date } },
+      { _id: c._id, ...filtreEtape(etape, maintenant, campagne) },
+      { $set: { [champ]: date, ...marque } },
       { new: true },
     ).lean();
     if (!fiche) { rapport.ecartes += 1; continue; } // déjà prise ou modifiée entre-temps
 
-    const { sujet, html, texte } = composerMessage(fiche, etape);
+    const { sujet, html, texte } = campagne.composer(fiche, etape);
     const { unClic } = liensDesinscription(String(fiche._id));
     const res = await sendViaEmail({
       to: fiche.contactEmail,
       subject: sujet,
       html,
       text: texte,
-      template: `crm_recrutement_${etape}`,
+      template: campagne.template(etape),
       replyTo: REPONDRE_A,
       headers: {
         "List-Unsubscribe": `<${unClic}>, <mailto:contact@vit-auto.com?subject=STOP>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
-      context: { crmId: String(fiche._id), campagne: "recrutement", metier: fiche.secteur, etape },
+      context: { crmId: String(fiche._id), campagne: campagne.id, metier: fiche.secteur, etape },
       tags: ["prospection"],
       priority: "low",
     });
@@ -365,21 +475,23 @@ export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, p
     if (!res?.sent || res.supprime) {
       // Refus du fournisseur ou adresse en rebond : on rend la fiche à l'étape
       // précédente pour ne pas la croire contactée.
-      await PartnerCrm.updateOne({ _id: fiche._id }, { $set: { [champ]: null } });
+      await PartnerCrm.updateOne({ _id: fiche._id }, { $set: { [champ]: null, ...(marque["campagne.code"] ? { "campagne.code": null } : {}) } });
       rapport.echecs.push({ entreprise: fiche.entreprise, raison: res?.supprime ? "adresse en rebond" : (res?.error || "envoi refusé") });
     } else {
+      const nom = recrutement ? campagne.nom : `campagne « ${campagne.nom} »`;
       const suivi = etape === 1
         ? {
           $set: {
             statut: "CONTACTE",
             lastContactDate: date, lastContactChannel: "email",
-            nextFollowUpDate: new Date(date.getTime() + DELAI_RELANCE_JOURS * JOUR),
-            prochaineAction: ACTION_RELANCE_AUTO,
+            nextFollowUpDate: new Date(date.getTime() + campagne.delaiJours * JOUR),
+            // Sans relance prévue, la suite revient à l'équipe : un appel.
+            prochaineAction: campagne.avecRelance ? ACTION_RELANCE_AUTO : "Appeler (pas de réponse à l'e-mail)",
             updatedAt: date,
           },
           $push: {
             statusHistory: { statut: "CONTACTE", changedAt: date, changedBy: adminId },
-            echanges: { date, canal: "email", resume: "E-mail de présentation envoyé (campagne de recrutement).", par: adminId },
+            echanges: { date, canal: "email", resume: `E-mail de présentation envoyé (${nom}).`, par: adminId },
           },
         }
         : {
@@ -389,7 +501,7 @@ export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, p
             prochaineAction: "Appeler (pas de réponse aux e-mails)",
             updatedAt: date,
           },
-          $push: { echanges: { date, canal: "email", resume: "E-mail de relance envoyé (campagne de recrutement).", par: adminId } },
+          $push: { echanges: { date, canal: "email", resume: `E-mail de relance envoyé (${nom}).`, par: adminId } },
         };
       await PartnerCrm.updateOne({ _id: fiche._id }, suivi);
       rapport.envoyes += 1;
@@ -397,7 +509,7 @@ export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, p
     if (pauseMs && i < candidats.length - 1) await pause(pauseMs);
   }
 
-  logger.info("[campagneRecrutement] lot envoyé", { etape, envoyes: rapport.envoyes, echecs: rapport.echecs.length });
+  logger.info("[campagneRecrutement] lot envoyé", { campagne: campagne.id, etape, envoyes: rapport.envoyes, echecs: rapport.echecs.length });
   return rapport;
 }
 
@@ -442,8 +554,8 @@ export async function desinscrire(id, jeton) {
 // garde-fous que l'envoi manuel (réservation par fiche, désinscrits et
 // rebonds écartés). Pause automatique au 2e signalement « indésirable » sur
 // 7 jours : continuer abîmerait la réputation d'envoi de tout le site.
-const ID_REGLAGE = "recrutement";
-const SEUIL_PLAINTES = 2;
+const ID_REGLAGE = ID_RECRUTEMENT;
+export const SEUIL_PLAINTES = 2;
 // Volume quotidien : 40 depuis le 20/12/2026 (décision de l'exploitant),
 // réglable de 10 à 50 dans le panneau Campagne.
 export const PAR_JOUR_DEFAUT = 40;
@@ -468,7 +580,15 @@ export async function changerEnvoiAuto({ actif, parJour, adminId = null }) {
   return lireReglage();
 }
 
-const debutJour = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+/** Signalements « indésirable » sur 7 jours, toutes campagnes de prospection confondues. */
+export function plaintesRecentes(maintenant = new Date()) {
+  return CommunicationLog.countDocuments({
+    template: TEMPLATES_PROSPECTION, status: "complained",
+    createdAt: { $gte: new Date(maintenant.getTime() - 7 * JOUR) },
+  });
+}
+
+export const debutJour = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
 export async function envoiQuotidien(maintenant = new Date(), { pauseMs } = {}) {
   const reglage = await lireReglage();
@@ -476,10 +596,7 @@ export async function envoiQuotidien(maintenant = new Date(), { pauseMs } = {}) 
   if (maintenant.getUTCDay() === 0) return { fait: false, raison: "dimanche" };
   if (maintenant.getUTCHours() < reglage.heure) return { fait: false, raison: "trop tôt" };
 
-  const plaintes = await CommunicationLog.countDocuments({
-    template: /^crm_recrutement_/, status: "complained",
-    createdAt: { $gte: new Date(maintenant.getTime() - 7 * JOUR) },
-  });
+  const plaintes = await plaintesRecentes(maintenant);
   if (plaintes >= SEUIL_PLAINTES) {
     const motif = `${plaintes} destinataires ont signalé nos e-mails comme indésirables en 7 jours : envoi automatique suspendu.`;
     await CampagneReglage.updateOne({ _id: ID_REGLAGE }, { $set: { actif: false, motifPause: motif, updatedAt: maintenant } }, { upsert: true });

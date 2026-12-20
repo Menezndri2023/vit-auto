@@ -70,6 +70,9 @@ const partnerCrmSchema = new mongoose.Schema({
     envoi1At:     { type: Date, default: null },
     envoi2At:     { type: Date, default: null },
     desinscritAt: { type: Date, default: null },
+    // Campagne qui a écrit la présentation (CRM lot 4, 20/12/2026) : « recrutement »
+    // ou l'identifiant d'une campagne créée dans l'admin. Absent = recrutement.
+    code:         { type: String, default: null },
   },
 
   // ── Pipeline ───────────────────────────────────────────────────────────────

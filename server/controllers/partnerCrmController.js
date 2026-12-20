@@ -14,6 +14,10 @@ import { tableauBord } from "../services/crmTableauBord.js";
 import { journee, compteurTaches, aContacter } from "../services/crmTaches.js";
 import { historiqueFiche, chercherComptes } from "../services/crmHistorique.js";
 import { etatCampagne, apercu, envoyerLot, desinscrire, changerEnvoiAuto, PAR_JOUR_CHOIX } from "../services/campagneRecrutement.js";
+import {
+  listerCampagnes, optionsCible, modele, creerCampagne, modifierCampagne, changerStatut,
+  apercuBrouillon, envoyerTest, envoyerLotCampagne,
+} from "../services/campagnesProspection.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isValidId = (v) => typeof v === "string" && mongoose.Types.ObjectId.isValid(v);
@@ -665,6 +669,38 @@ export const adminCampagneAuto = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
+
+// ── Campagnes créées dans l'admin (CRM lot 4, 20/12/2026) ───────────────────
+// Erreurs métier (400/404/409/502) renvoyées telles quelles, le reste en 500.
+const routeCampagne = (nom, action) => async (req, res) => {
+  try {
+    res.json(await action(req));
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ message: err.message });
+    logger.error(`partnerCrm ${nom}:`, err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+const brouillon = (b = {}) => ({ cible: b.cible, textes: b.textes, etape: etapeValide(b.etape) });
+
+export const adminCampagnesListe = routeCampagne("adminCampagnesListe", () => listerCampagnes());
+export const adminCampagnesOptions = routeCampagne("adminCampagnesOptions", () => optionsCible());
+export const adminCampagnesModele = routeCampagne("adminCampagnesModele", (req) => modele(String(req.query.secteur || "")));
+export const adminCampagnesApercu = routeCampagne("adminCampagnesApercu", (req) => apercuBrouillon(brouillon(req.body)));
+export const adminCampagnesTest = routeCampagne("adminCampagnesTest", (req) => envoyerTest(brouillon(req.body), req.user.id));
+export const adminCampagnesCreer = routeCampagne("adminCampagnesCreer", (req) => creerCampagne(req.body || {}, req.user.id));
+export const adminCampagnesModifier = routeCampagne("adminCampagnesModifier", (req) => modifierCampagne(req.params.id, req.body || {}, req.user.id));
+export const adminCampagnesStatut = routeCampagne("adminCampagnesStatut", async (req) => {
+  const doc = await changerStatut(req.params.id, req.body?.statut, req.user.id);
+  logger.info("partnerCrm campagne statut", { admin: String(req.user.id), campagne: req.params.id, statut: doc.statut });
+  return doc;
+});
+export const adminCampagnesEnvoyer = routeCampagne("adminCampagnesEnvoyer", async (req) => {
+  const { etape, taille } = req.body || {};
+  const rapport = await envoyerLotCampagne(req.params.id, { etape: etapeValide(etape), taille, adminId: req.user.id });
+  logger.info("partnerCrm campagne lot", { admin: String(req.user.id), campagne: req.params.id, etape: rapport.etape, envoyes: rapport.envoyes });
+  return rapport;
+});
 
 // Public : lien de désinscription (page /desinscription du site) et
 // désinscription en un clic de la messagerie (POST List-Unsubscribe=One-Click,

@@ -25,6 +25,7 @@ import { startSalesLeadScheduler } from "./utils/salesLeadScheduler.js";
 import { startWeeklyFunnelReportScheduler } from "./utils/weeklyFunnelReport.js";
 import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
 import { startCampagneAutoScheduler } from "./services/campagneRecrutement.js";
+import { startCampagnesProspectionScheduler } from "./services/campagnesProspection.js";
 import { startRecapHebdoScheduler } from "./utils/recapHebdoPartenaire.js";
 import { startAlertesRechercheScheduler } from "./services/alertesRecherche.js";
 import { startTauxDeChangeAuto } from "./services/tauxDeChangeAuto.js";
@@ -633,13 +634,17 @@ app.get("/api/comm/recent", apiLimiter, authenticate, authorizeAdmin, async (req
   try {
     const { getRecentSends, CAMPAGNES } = await import("./services/communication/analytics/CommunicationAnalytics.js");
     const { SECTEURS_CAMPAGNE } = await import("./services/campagneRecrutement.js");
+    // Campagnes créées dans l'admin (CRM lot 4) : ajoutées au filtre par leur nom.
+    const { default: CampagneProspection } = await import("./models/CampagneProspection.js");
+    const creees = await CampagneProspection.find({}).sort({ createdAt: -1 }).limit(100).select("nom").lean();
+    const toutes = { ...CAMPAGNES, ...Object.fromEntries(creees.map((c) => [String(c._id), c.nom])) };
     const q = req.query;
     const type = ["campagne", "echecs"].includes(q.type) ? q.type : "";
-    const campagne = typeof q.campagne === "string" && CAMPAGNES[q.campagne] ? q.campagne : "";
+    const campagne = typeof q.campagne === "string" && Object.hasOwn(toutes, q.campagne) ? q.campagne : "";
     const metier = typeof q.metier === "string" && SECTEURS_CAMPAGNE.includes(q.metier) ? q.metier : "";
     const statut = q.statut === "echecs" ? "echecs" : "";
     const { envois, resume } = await getRecentSends({ limit: q.limit, type, campagne, metier, statut });
-    res.json({ envois, resume, campagnes: CAMPAGNES, metiers: SECTEURS_CAMPAGNE });
+    res.json({ envois, resume, campagnes: toutes, metiers: SECTEURS_CAMPAGNE });
   } catch (err) {
     logger.error("comm/recent error:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -1798,6 +1803,7 @@ const startServer = async () => {
     startDailyOpsDigestScheduler();
     // Campagne de recrutement : 20 e-mails par jour, lundi-samedi dès 10 h (20/12/2026).
     startCampagneAutoScheduler();
+    startCampagnesProspectionScheduler();
     // Récapitulatif hebdomadaire des loueurs, le lundi (audit commercial 06/12).
     startRecapHebdoScheduler();
     // Alertes de recherche des acheteurs, au plus une fois par jour (2026-12-17).

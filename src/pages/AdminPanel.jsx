@@ -45,6 +45,7 @@ import { MarketingSection } from "./admin/sections/MarketingSection.jsx";
 import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, JournalEchanges, Abandon, ContactsProspect } from "./admin/sections/CrmSuivi.jsx";
 import ImportProspects from "./admin/sections/ImportProspects.jsx";
 import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
+import CampagnesProspection from "./admin/sections/CampagnesProspection.jsx";
 import CrmTableauBord from "./admin/sections/CrmTableauBord.jsx";
 import CrmTaches from "./admin/sections/CrmTaches.jsx";
 import { BandeauAction, HistoriqueFiche, LierCompte } from "./admin/sections/CrmFiche360.jsx";
@@ -4710,7 +4711,10 @@ export default function AdminPanel() {
             </div>
 
             {crmCampagne && (
-              <CampagneEmail headers={headers} showToast={showToast} onEnvoye={loadPartnerCrm} />
+              <>
+                <CampagneEmail headers={headers} showToast={showToast} onEnvoye={loadPartnerCrm} />
+                <CampagnesProspection headers={headers} showToast={showToast} onEnvoye={loadPartnerCrm} />
+              </>
             )}
             {crmImport && (
               <ImportProspects headers={headers} showToast={showToast} pays={COUNTRIES_CONFIG}

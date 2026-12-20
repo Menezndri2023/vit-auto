@@ -21,6 +21,9 @@ const STATUTS = {
 const MODELES = {
   crm_recrutement_1: "Campagne recrutement — présentation",
   crm_recrutement_2: "Campagne recrutement — relance",
+  crm_prospection_1: "Campagne — présentation",
+  crm_prospection_2: "Campagne — relance",
+  crm_prospection_test: "Campagne — e-mail de test",
 };
 
 const etat = (e) => (e.openedAt && !["bounced", "complained", "failed"].includes(e.status)

@@ -16,6 +16,8 @@ import {
   adminCampagneApercu,
   adminCampagneEnvoyer,
   adminCampagneAuto,
+  adminCampagnesListe, adminCampagnesOptions, adminCampagnesModele, adminCampagnesApercu, adminCampagnesTest,
+  adminCampagnesCreer, adminCampagnesModifier, adminCampagnesStatut, adminCampagnesEnvoyer,
   adminTableauBord,
   adminTaches,
   adminTachesCompteur,
@@ -42,6 +44,16 @@ router.get   ("/admin/campagne",          isAdmin, adminCampagneEtat);
 router.get   ("/admin/campagne/apercu",   isAdmin, adminCampagneApercu);
 router.post  ("/admin/campagne/envoyer",  isAdmin, adminCampagneEnvoyer);
 router.patch ("/admin/campagne/auto",     isAdmin, adminCampagneAuto);
+// Campagnes créées dans l'admin (CRM lot 4).
+router.get   ("/admin/campagnes",             isAdmin, adminCampagnesListe);
+router.get   ("/admin/campagnes/options",     isAdmin, adminCampagnesOptions);
+router.get   ("/admin/campagnes/modele",      isAdmin, adminCampagnesModele);
+router.post  ("/admin/campagnes/apercu",      isAdmin, adminCampagnesApercu);
+router.post  ("/admin/campagnes/test",        isAdmin, adminCampagnesTest);
+router.post  ("/admin/campagnes",             isAdmin, adminCampagnesCreer);
+router.patch ("/admin/campagnes/:id",         isAdmin, validateObjectId(), adminCampagnesModifier);
+router.patch ("/admin/campagnes/:id/statut",  isAdmin, validateObjectId(), adminCampagnesStatut);
+router.post  ("/admin/campagnes/:id/envoyer", isAdmin, validateObjectId(), adminCampagnesEnvoyer);
 router.get   ("/admin/tableau-bord",      isAdmin, adminTableauBord);
 router.get   ("/admin/taches",            isAdmin, adminTaches);
 router.get   ("/admin/taches/compteur",   isAdmin, adminTachesCompteur);

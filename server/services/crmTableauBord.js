@@ -114,15 +114,15 @@ export async function tableauBord({ metier = "", ville = "", maintenant = new Da
 // Bilan de la campagne e-mail de recrutement : envois rattachés aux fiches du
 // filtre (par l'identifiant CRM porté par chaque envoi).
 async function bilanCampagne({ fiches, metier, ville }) {
-  const match = { channel: "email", template: /^crm_recrutement_/ };
+  const match = { channel: "email", template: /^crm_(recrutement|prospection)_[12]$/ };
   if (metier || ville) match["context.crmId"] = { $in: fiches.map((f) => String(f._id)) };
   const [g] = await CommunicationLog.aggregate([
     { $match: match },
     { $group: {
       _id: null,
       envoyes: { $sum: 1 },
-      presentations: { $sum: { $cond: [{ $eq: ["$template", "crm_recrutement_1"] }, 1, 0] } },
-      relances: { $sum: { $cond: [{ $eq: ["$template", "crm_recrutement_2"] }, 1, 0] } },
+      presentations: { $sum: { $cond: [{ $in: ["$template", ["crm_recrutement_1", "crm_prospection_1"]] }, 1, 0] } },
+      relances: { $sum: { $cond: [{ $in: ["$template", ["crm_recrutement_2", "crm_prospection_2"]] }, 1, 0] } },
       remis: { $sum: { $cond: [{ $or: [{ $eq: ["$status", "delivered"] }, { $ne: [{ $ifNull: ["$openedAt", null] }, null] }] }, 1, 0] } },
       ouverts: { $sum: { $cond: [{ $ne: [{ $ifNull: ["$openedAt", null] }, null] }, 1, 0] } },
       rejetes: { $sum: { $cond: [{ $in: ["$status", ["bounced", "complained", "failed"]] }, 1, 0] } },

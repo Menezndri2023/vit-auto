@@ -146,7 +146,8 @@ export async function getRecentSends({ limit = 100, type = "", campagne = "", me
     const filtre = { channel: "email" };
     const camp = campagne || (type === "campagne" ? "recrutement" : "");
     if (camp === "recrutement") filtre.template = /^crm_recrutement_/;
-    else if (camp && CAMPAGNES[camp]) filtre["context.campagne"] = camp;
+    // Campagne créée dans l'admin (CRM lot 4) : identifiant contrôlé par la route.
+    else if (camp) filtre["context.campagne"] = camp;
     if (statut === "echecs" || type === "echecs") filtre.status = { $in: ["failed", "bounced", "complained"] };
     if (metier) {
       // Les premiers envois (19-20/12) ne portaient pas le métier : retrouvé
