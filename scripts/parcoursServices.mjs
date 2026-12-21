@@ -550,33 +550,28 @@ async function compteClient(browser) {
   const journal = [];
   const client = await apiAs(CLIENT), partner = await apiAs(PARTNER);
   const { ctx, page } = await contexte(browser, "client", journal);
-  // 1. Inscription depuis le site : jusqu'à l'écran du code e-mail (le code part par e-mail, simulé en local).
+  // 1. Inscription depuis le site. Lot B (21/12/2026) : le client n'attend
+  // plus sur l'écran du code — il arrive dans son espace et saisit le code à
+  // sa première transaction (fenêtre ConfirmerContact).
   const email = `verif-${DECALAGE}-${Date.now()}@vitauto-fixtures.fr`;
   await page.goto(`${BASE}/register`, { waitUntil: "networkidle", timeout: 60000 });
   await page.fill("#register-firstName", "Awa"); await page.fill("#register-lastName", "Koné");
   const pays = page.locator("#register-country"); if (await pays.count()) await pays.selectOption("CI").catch(() => {});
-  await page.fill("#register-email", email); await page.fill("#register-phone", `+2250700${String(100000 + (DECALAGE * 37) % 900000)}`);
+  await page.fill("#register-email", email);
+  // Téléphone facultatif replié derrière un lien (lot B).
+  if (!(await page.locator("#register-phone").isVisible().catch(() => false))) await page.getByRole("button", { name: /Ajouter mon téléphone/ }).click();
+  await page.fill("#register-phone", `+2250700${String(100000 + (DECALAGE * 37) % 900000)}`);
   await page.fill("#register-password", "Verif-Locale-2026!");
   for (const c of await page.locator("input[type=checkbox]").all()) { if (await c.isVisible() && !(await c.isChecked())) await c.check().catch(() => {}); }
   await page.locator("button[type=submit]").first().click();
-  // En production le code e-mail est exigé ; sur la pile locale (dev sans
-  // SMTP, voir authController.isDevNoSmtp) le compte est vérifié d'office et
-  // arrive directement au tableau de bord. Les deux issues sont valides.
-  await Promise.race([
-    page.locator("#register-code").waitFor({ timeout: 30000 }),
-    page.waitForURL(/dashboard/, { timeout: 30000 }),
-  ]).catch(async () => {
+  // Production comme pile locale : le client arrive sur son tableau de bord,
+  // jamais sur l'écran du code (réservé aux partenaires).
+  await page.waitForURL(/dashboard/, { timeout: 30000 }).catch(async () => {
     const toast = await page.evaluate(() => [...document.querySelectorAll("[role=alert], [class*=toast], [class*=err]")].map((e) => e.innerText).join(" | ").slice(0, 200));
-    throw new Error("inscription : ni code e-mail ni tableau de bord — " + toast + " — réponses : " + journal.join(" ; ").slice(0, 200));
+    throw new Error("inscription client : tableau de bord non atteint — " + toast + " — réponses : " + journal.join(" ; ").slice(0, 200));
   });
-  if (await page.locator("#register-code").isVisible().catch(() => false)) {
-    await page.locator("#register-code").fill("000000");
-    await page.locator("button[type=submit]").first().click(); await page.waitForTimeout(1200);
-    if (await page.evaluate(() => !!localStorage.getItem("vit-auto-token"))) throw new Error("un code e-mail faux a ouvert une session");
-    ok("client : inscription depuis le site → écran du code e-mail ; un code faux est refusé");
-  } else {
-    ok("client : inscription depuis le site → compte créé, tableau de bord ouvert (vérification e-mail automatique hors production)");
-  }
+  if (await page.locator("#register-code").isVisible().catch(() => false)) throw new Error("inscription client : l'écran du code bloque encore le client");
+  ok("client : inscription depuis le site → tableau de bord ouvert sans attendre le code (demandé à la 1re transaction)");
   // 2. Compte client semé : favoris, panier, profil, notifications, chat, fidélité.
   await connecter(page, CLIENT);
   const cat = (await client("/api/vehicles?limit=5&type=location")).data;

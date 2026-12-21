@@ -97,6 +97,8 @@ async function inscriptions(browser) {
       await page.fill("#register-firstName", "Partenaire"); await page.fill("#register-lastName", `Métier ${activite}`);
       const pays = page.locator("#register-country"); if (await pays.count()) await pays.selectOption("MA").catch(() => {});
       await page.fill("#register-email", `metier-${activite}-${UNIQUE}@vitauto-fixtures.fr`);
+      // Téléphone facultatif replié derrière un lien (lot B, 21/12/2026).
+      if (!(await page.locator("#register-phone").isVisible().catch(() => false))) await page.getByRole("button", { name: /Ajouter mon téléphone/ }).click();
       await page.fill("#register-phone", `+2126${UNIQUE.slice(-6)}${i}${i}`.slice(0, 13));
       await page.fill("#register-password", MDP);
       for (const c of await page.locator("input[type=checkbox]").all()) { if (await c.isVisible() && !(await c.isChecked())) await c.check().catch(() => {}); }
