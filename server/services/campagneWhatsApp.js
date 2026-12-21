@@ -35,6 +35,9 @@ const RANG_PRIORITE = { high: 0, medium: 1, low: 2 };
 const CODES_QUALITE = new Set([131048, 131049, 368, 131031]);
 // Numéro absent de WhatsApp ou non joignable : on n'y revient pas.
 const CODES_INJOIGNABLE = new Set([131026, 1013]);
+const ACTION_REPONDRE = "Répondre au message WhatsApp";
+export const FENETRE_MS = 24 * 3600 * 1000; // réponse libre permise par Meta après un message du prospect
+export const LONGUEUR_REPONSE = 1000;
 const MOTS_STOP = /^\s*(stop|arr[eê]t(er)?|arr[eê]ter les messages|d[ée]sinscri(re|ption)|unsubscribe|ne plus recevoir)\b/i;
 
 const erreur = (message, status = 400) => Object.assign(new Error(message), { status });
@@ -164,7 +167,7 @@ export async function envoyerLotWhatsApp({ taille = 20, adminId = null, pauseMs 
         },
         $push: {
           statusHistory: { statut: "CONTACTE", changedAt: date, changedBy: adminId },
-          echanges: { date, canal: "whatsapp", resume: "Message WhatsApp de présentation envoyé (campagne de recrutement).", par: adminId },
+          echanges: { date, canal: "whatsapp", resume: "Message WhatsApp de présentation envoyé (campagne de recrutement).", par: adminId, sens: "sortant" },
         },
       });
       rapport.envoyes += 1;
@@ -198,15 +201,19 @@ const variantes = (tel) => {
  * « STOP » (ou le bouton d'arrêt) désinscrit la fiche ; toute autre réponse
  * devient un échange du CRM et une tâche du jour pour l'équipe.
  */
-export async function reponseProspect({ de, texte, bouton }) {
+// Message sans texte (vocal, photo…) : le CRM ne l'affiche pas, on le signale.
+const MEDIAS = { audio: "un message vocal", image: "une photo", video: "une vidéo", document: "un document", sticker: "un autocollant", location: "une position", contacts: "un contact" };
+
+export async function reponseProspect({ de, texte, bouton, type }) {
   const motif = variantes(de);
   if (!motif) return { traite: false };
   const fiche = await PartnerCrm.findOne({ contactTel: motif, "campagne.whatsappAt": { $ne: null } }).sort({ "campagne.whatsappAt": -1 });
   if (!fiche) return { traite: false };
-  const contenu = String(bouton || texte || "").trim().slice(0, 500);
+  const ecrit = String(bouton || texte || "").trim().slice(0, 500);
+  const contenu = ecrit || `(${MEDIAS[type] || "un message"}, à écouter ou voir dans WhatsApp : rappelez le prospect)`;
   const date = new Date();
 
-  if (MOTS_STOP.test(contenu)) {
+  if (ecrit && MOTS_STOP.test(ecrit)) {
     if (fiche.campagne?.desinscritAt) return { traite: true, stop: true, deja: true };
     const abandon = fiche.statut !== "ABANDONNE";
     await PartnerCrm.updateOne({ _id: fiche._id }, {
@@ -217,26 +224,66 @@ export async function reponseProspect({ de, texte, bouton }) {
       },
       $push: {
         ...(abandon ? { statusHistory: { statut: "ABANDONNE", changedAt: date, changedBy: null } } : {}),
-        echanges: { date, canal: "whatsapp", resume: "Le prospect a répondu STOP sur WhatsApp : plus aucun message.", par: null },
+        echanges: { date, canal: "whatsapp", resume: "Le prospect a répondu STOP sur WhatsApp : plus aucun message.", par: null, sens: "entrant" },
       },
     });
     await CommunicationLog.create({ to: chiffres(de), channel: "whatsapp", template: "crm_whatsapp_stop", status: "delivered", context: { crmId: String(fiche._id), campagne: "whatsapp" } }).catch(() => {});
     return { traite: true, stop: true };
   }
 
-  const interesse = /int[ée]ress/i.test(contenu);
+  const interesse = /int[ée]ress/i.test(ecrit);
   await PartnerCrm.updateOne({ _id: fiche._id }, {
     $set: {
       ...(interesse && ["LEAD", "CONTACTE"].includes(fiche.statut) ? { statut: "INTERESSE" } : {}),
-      nextFollowUpDate: date, prochaineAction: "Répondre au message WhatsApp", priority: "high", updatedAt: date,
+      "campagne.whatsappReponseAt": date,
+      nextFollowUpDate: date, prochaineAction: ACTION_REPONDRE, priority: "high", updatedAt: date,
     },
     $push: {
       ...(interesse && ["LEAD", "CONTACTE"].includes(fiche.statut) ? { statusHistory: { statut: "INTERESSE", changedAt: date, changedBy: null } } : {}),
-      echanges: { date, canal: "whatsapp", resume: `Réponse WhatsApp du prospect : « ${contenu} »`, par: null },
+      echanges: { date, canal: "whatsapp", resume: `Réponse WhatsApp du prospect : « ${contenu} »`, par: null, sens: "entrant" },
     },
   });
   await CommunicationLog.create({ to: chiffres(de), channel: "whatsapp", template: "crm_whatsapp_reponse", status: "delivered", context: { crmId: String(fiche._id), campagne: "whatsapp" } }).catch(() => {});
   return { traite: true, stop: false, interesse };
+}
+
+/**
+ * Réponse de l'équipe, depuis la fiche, par le numéro dédié (21/12/2026).
+ * Meta n'autorise un message libre que dans les 24 h qui suivent le dernier
+ * message du prospect ; au-delà, seul un modèle approuvé passe — la fiche
+ * propose alors l'appel. Jamais vers un prospect désinscrit.
+ */
+export async function repondreWhatsApp(id, texte, adminId = null, maintenant = new Date()) {
+  if (!configure()) throw erreur("Numéro WhatsApp de prospection non configuré (WHATSAPP_PROSPECTION_PHONE_ID).", 409);
+  const message = String(texte || "").trim();
+  if (!message) throw erreur("Écrivez votre réponse.");
+  if (message.length > LONGUEUR_REPONSE) throw erreur(`Réponse trop longue (${LONGUEUR_REPONSE} caractères au plus).`);
+  const fiche = await PartnerCrm.findById(id).select("contactTel pays campagne prochaineAction").lean();
+  if (!fiche) throw erreur("Prospect introuvable.", 404);
+  if (fiche.campagne?.desinscritAt) throw erreur("Ce prospect a demandé à ne plus être contacté : aucun message.", 409);
+  const recu = fiche.campagne?.whatsappReponseAt;
+  if (!recu) throw erreur("Le prospect n'a pas encore écrit sur WhatsApp : WhatsApp n'autorise pas de message libre. Appelez-le.", 409);
+  if (maintenant - new Date(recu) > FENETRE_MS) throw erreur("Plus de 24 h depuis le dernier message du prospect : WhatsApp n'autorise plus de message libre. Appelez-le.", 409);
+
+  const res = await sendViaWhatsApp({
+    to: fiche.contactTel, pays: fiche.pays || "MA", phoneId: numeroDedie(), text: message,
+    context: { crmId: String(fiche._id), campagne: "whatsapp", modele: "crm_whatsapp_message" },
+  });
+  if (!res?.sent) {
+    // 131047 : fenêtre de 24 h fermée côté Meta (horloges décalées).
+    if (Number(res?.code) === 131047) throw erreur("WhatsApp refuse : plus de 24 h depuis le dernier message du prospect. Appelez-le.", 409);
+    throw erreur(`WhatsApp a refusé l'envoi : ${res?.error || res?.reason || "erreur inconnue"}.`, 502);
+  }
+  const date = new Date();
+  await PartnerCrm.updateOne({ _id: fiche._id }, {
+    $set: {
+      lastContactDate: date, lastContactChannel: "whatsapp", updatedAt: date,
+      // La tâche « Répondre » est faite : on attend la suite deux jours.
+      ...(fiche.prochaineAction === ACTION_REPONDRE ? { prochaineAction: "Relancer si pas de réponse (appel)", nextFollowUpDate: new Date(date.getTime() + 2 * JOUR) } : {}),
+    },
+    $push: { echanges: { date, canal: "whatsapp", resume: `Réponse envoyée sur WhatsApp : « ${message} »`, par: adminId, sens: "sortant" } },
+  });
+  return { envoye: true, fenetreJusqua: new Date(new Date(recu).getTime() + FENETRE_MS) };
 }
 
 /**

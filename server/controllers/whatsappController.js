@@ -161,6 +161,7 @@ export const receiveWebhook = async (req, res) => {
         de: message.from,
         texte: message.text?.body,
         bouton: message.button?.text || message.interactive?.button_reply?.title,
+        type: message.type,
       });
       return;
     }

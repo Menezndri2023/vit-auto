@@ -77,6 +77,9 @@ const partnerCrmSchema = new mongoose.Schema({
     // motif d'échec définitif (numéro absent de WhatsApp) pour ne pas réessayer.
     whatsappAt:    { type: Date, default: null },
     whatsappEchec: { type: String, default: null },
+    // Dernier message reçu du prospect sur le numéro dédié (21/12/2026) : ouvre
+    // la fenêtre de 24 h pendant laquelle Meta autorise une réponse libre.
+    whatsappReponseAt: { type: Date, default: null },
   },
 
   // ── Pipeline ───────────────────────────────────────────────────────────────
@@ -126,6 +129,9 @@ const partnerCrmSchema = new mongoose.Schema({
     canal:  { type: String, enum: CONTACT_CHANNELS, default: "other" },
     resume: { type: String, trim: true, required: true },
     par:    { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    // Conversation WhatsApp du numéro dédié (21/12/2026) : « entrant » = écrit
+    // par le prospect, « sortant » = envoyé par VIT AUTO. Absent ailleurs.
+    sens:   { type: String, enum: ["entrant", "sortant", null], default: null },
   }],
 
   // ── Liaison vers le vrai compte une fois le prospect inscrit ─────────────────

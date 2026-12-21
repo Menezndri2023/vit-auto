@@ -42,7 +42,7 @@ import { ReclamationsIESection } from "./admin/sections/ReclamationsIESection.js
 import { DirectionSection } from "./admin/sections/DirectionSection.jsx";
 import { CatalogueSection } from "./admin/sections/CatalogueSection.jsx";
 import { MarketingSection } from "./admin/sections/MarketingSection.jsx";
-import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, JournalEchanges, Abandon, ContactsProspect } from "./admin/sections/CrmSuivi.jsx";
+import { BadgeActivation, ProchaineAction, BlocActivation, BlocDoublons, JournalEchanges, Abandon, ContactsProspect, ConversationWhatsApp } from "./admin/sections/CrmSuivi.jsx";
 import ImportProspects from "./admin/sections/ImportProspects.jsx";
 import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
 import CampagnesProspection from "./admin/sections/CampagnesProspection.jsx";
@@ -5018,6 +5018,8 @@ export default function AdminPanel() {
                           <textarea value={crmEditData.internalNotes} onChange={e=>setCrmEditData(d=>({...d,internalNotes:e.target.value}))} rows={2}
                             style={{ width:"100%", padding:"8px 10px", border:"1.5px solid #e2e8f0", borderRadius:8, fontSize:".8rem", resize:"vertical", fontFamily:"inherit", boxSizing:"border-box" }} />
                         </div>
+
+                        <ConversationWhatsApp key={`wa-${crm._id}-${crm.echanges?.length || 0}`} crm={crm} headers={headers} notifier={showToast} onEnvoye={() => { loadPartnerCrm(); crmOpenDetail(crm._id); }} />
 
                         <JournalEchanges key={`${crm._id}-${crm.echanges?.length || 0}`} crm={crm} headers={headers} notifier={showToast} onEnregistre={() => { loadPartnerCrm(); crmOpenDetail(crm._id); }} />
 

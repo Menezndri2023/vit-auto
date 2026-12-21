@@ -18,7 +18,7 @@ import {
   adminCampagneAuto,
   adminCampagnesListe, adminCampagnesOptions, adminCampagnesModele, adminCampagnesApercu, adminCampagnesTest,
   adminCampagnesCreer, adminCampagnesModifier, adminCampagnesStatut, adminCampagnesEnvoyer,
-  adminWhatsAppEtat, adminWhatsAppRegler, adminWhatsAppEnvoyer,
+  adminWhatsAppEtat, adminWhatsAppRegler, adminWhatsAppEnvoyer, adminWhatsAppRepondre,
   adminTableauBord,
   adminTaches,
   adminTachesCompteur,
@@ -73,6 +73,7 @@ router.patch ("/admin/:id/link",      isAdmin, validateObjectId(), adminLink);
 router.get   ("/admin/:id/historique", isAdmin, validateObjectId(), adminHistorique);
 router.post  ("/admin/:id/suivi",     isAdmin, validateObjectId(), adminSuivi);
 router.post  ("/admin/:id/echanges",  isAdmin, validateObjectId(), adminAddEchange);
+router.post  ("/admin/:id/whatsapp/repondre", isAdmin, validateObjectId(), adminWhatsAppRepondre);
 // Suppression réservée au super admin — nettoyage de doublons, pas un usage courant.
 // Suppression d'un prospect : action irréversible réservée à
 // l'administrateur général (requireGeneralAdmin exprime cette intention

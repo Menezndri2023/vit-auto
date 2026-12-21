@@ -18,7 +18,7 @@ import {
   listerCampagnes, optionsCible, modele, creerCampagne, modifierCampagne, changerStatut,
   apercuBrouillon, envoyerTest, envoyerLotCampagne,
 } from "../services/campagnesProspection.js";
-import { etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp } from "../services/campagneWhatsApp.js";
+import { etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp, repondreWhatsApp } from "../services/campagneWhatsApp.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isValidId = (v) => typeof v === "string" && mongoose.Types.ObjectId.isValid(v);
@@ -696,6 +696,12 @@ export const adminWhatsAppEnvoyer = routeCampagne("adminWhatsAppEnvoyer", async 
   const rapport = await envoyerLotWhatsApp({ taille: req.body?.taille, adminId: req.user.id });
   logger.info("partnerCrm whatsapp lot", { admin: String(req.user.id), envoyes: rapport.envoyes });
   return rapport;
+});
+// Réponse de l'équipe au prospect, depuis la fiche (fenêtre de 24 h de Meta, 21/12/2026).
+export const adminWhatsAppRepondre = routeCampagne("adminWhatsAppRepondre", async (req) => {
+  const r = await repondreWhatsApp(req.params.id, req.body?.texte, req.user.id);
+  logger.info("partnerCrm whatsapp réponse", { admin: String(req.user.id), crm: String(req.params.id) });
+  return r;
 });
 export const adminCampagnesListe = routeCampagne("adminCampagnesListe", () => listerCampagnes());
 export const adminCampagnesOptions = routeCampagne("adminCampagnesOptions", () => optionsCible());

@@ -147,6 +147,77 @@ export function JournalEchanges({ crm, headers, onEnregistre, notifier }) {
   );
 }
 
+// Conversation WhatsApp du numéro de prospection (21/12/2026). Meta n'autorise
+// un message libre que dans les 24 h qui suivent le dernier message du
+// prospect : hors de cette fenêtre, le champ laisse place à l'appel.
+const FENETRE_MS = 24 * 3600 * 1000;
+const LONGUEUR_REPONSE = 1000;
+const fmtHeure = (d) => new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const estEntrant = (e) => e.sens ? e.sens === "entrant" : /^(Réponse WhatsApp du prospect|Le prospect a répondu STOP)/.test(e.resume || "");
+const texteBulle = (e) => {
+  const cite = /« ([\s\S]*) »$/.exec(e.resume || "");
+  return cite && /^(Réponse WhatsApp du prospect|Réponse envoyée sur WhatsApp)/.test(e.resume) ? cite[1] : e.resume;
+};
+
+export function ConversationWhatsApp({ crm, headers, onEnvoye, notifier, maintenant = Date.now() }) {
+  const [texte, setTexte] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  if (!crm?.campagne?.whatsappAt) return null;
+  const messages = (crm.echanges || []).filter((e) => e.canal === "whatsapp").sort((a, b) => new Date(a.date) - new Date(b.date));
+  const recu = crm.campagne.whatsappReponseAt;
+  const finFenetre = recu ? new Date(recu).getTime() + FENETRE_MS : 0;
+  const ouverte = finFenetre > maintenant;
+  const desinscrit = Boolean(crm.campagne.desinscritAt);
+  const envoyerReponse = async () => {
+    if (!texte.trim()) { notifier("Écrivez votre réponse.", "error"); return; }
+    setEnvoi(true);
+    try {
+      await envoyer(`/api/partner-crm/admin/${crm._id}/whatsapp/repondre`, headers, "POST", { texte });
+      notifier("Réponse envoyée sur WhatsApp", "success");
+      setTexte("");
+      onEnvoye();
+    } catch (e) { notifier(e.message, "error"); }
+    setEnvoi(false);
+  };
+  return (
+    <div style={boite} aria-label="Conversation WhatsApp">
+      <p style={titre}>Conversation WhatsApp (numéro de prospection)</p>
+      <ul style={{ listStyle: "none", margin: "0 0 10px", padding: 0, maxHeight: 260, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+        {messages.map((e, i) => {
+          const entrant = estEntrant(e);
+          return (
+            <li key={e._id || i} style={{ alignSelf: entrant ? "flex-start" : "flex-end", maxWidth: "85%", background: entrant ? "#f1f5f9" : "#dcfce7", borderRadius: 10, padding: "6px 10px", fontSize: ".78rem", color: "#0f1b3f" }}>
+              <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{texteBulle(e)}</div>
+              <div style={{ fontSize: ".66rem", color: "#64748b", marginTop: 2, textAlign: entrant ? "left" : "right" }}>
+                {entrant ? "Prospect" : (e.par ? `${e.par.firstName || ""} ${e.par.lastName || ""}`.trim() || "VIT AUTO" : "VIT AUTO")} · {fmtHeure(e.date)}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {desinscrit ? (
+        <p style={{ margin: 0, fontSize: ".76rem", color: "#991b1b" }}>Le prospect a demandé l'arrêt des messages : aucune réponse possible.</p>
+      ) : ouverte ? (
+        <>
+          <textarea aria-label="Réponse WhatsApp" rows={3} maxLength={LONGUEUR_REPONSE} value={texte} onChange={(e) => setTexte(e.target.value)}
+            placeholder="Votre réponse au prospect" style={{ ...champ, resize: "vertical" }} />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+            <span style={{ fontSize: ".7rem", color: "#64748b" }}>Réponse possible jusqu'au {fmtHeure(finFenetre)} · {texte.length}/{LONGUEUR_REPONSE}</span>
+            <button disabled={envoi || !texte.trim()} onClick={envoyerReponse} style={{ minHeight: 44, padding: "0 16px", border: "none", borderRadius: 8, background: "#15803d", color: "#fff", fontWeight: 700, fontSize: ".78rem", cursor: envoi || !texte.trim() ? "not-allowed" : "pointer", opacity: envoi || !texte.trim() ? 0.6 : 1 }}>
+              {envoi ? "Envoi…" : "Envoyer sur WhatsApp"}
+            </button>
+          </div>
+        </>
+      ) : (
+        <p style={{ margin: 0, fontSize: ".76rem", color: "#475569" }}>
+          {recu ? "Plus de 24 h depuis le dernier message du prospect : WhatsApp n'autorise plus de message libre. Appelez-le."
+            : "Le prospect n'a pas encore répondu. Dès qu'il écrit, vous pourrez lui répondre ici pendant 24 h."}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function Abandon({ crm, headers, onFait, notifier }) {
   const [ouvert, setOuvert] = useState(false);
   const [motif, setMotif] = useState("");

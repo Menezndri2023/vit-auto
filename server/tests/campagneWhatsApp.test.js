@@ -12,7 +12,7 @@ vi.mock("../services/communication/CommunicationService.js", () => ({
 }));
 
 const {
-  etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp, envoiQuotidienWhatsApp, reponseProspect, majStatutsWhatsApp, estMobile,
+  etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp, envoiQuotidienWhatsApp, reponseProspect, majStatutsWhatsApp, estMobile, repondreWhatsApp,
 } = await import("../services/campagneWhatsApp.js");
 const { receiveWebhook } = await import("../controllers/whatsappController.js");
 const { default: PartnerCrm } = await import("../models/PartnerCrm.js");
@@ -152,5 +152,67 @@ describe("Campagne WhatsApp — réponses et statuts", () => {
     const log = await CommunicationLog.findOne({ messageId: "wamid.X" }).lean();
     expect(log.status).toBe("delivered");
     expect(log.openedAt).toBeInstanceOf(Date);
+  });
+
+  it("message vocal : signalé sans texte, n'est pas pris pour un STOP", async () => {
+    await fiche(1);
+    await reglerWhatsApp({ modele: MODELE });
+    await envoyerLotWhatsApp({ pauseMs: 0 });
+    expect(await reponseProspect({ de: "212612345601", type: "audio" })).toMatchObject({ traite: true, stop: false });
+    const f = await PartnerCrm.findOne({}).lean();
+    expect(f.echanges.at(-1)).toMatchObject({ sens: "entrant", resume: expect.stringContaining("un message vocal") });
+    expect(f.campagne.desinscritAt).toBeNull();
+    expect(f.campagne.whatsappReponseAt).toBeInstanceOf(Date);
+  });
+});
+
+describe("Campagne WhatsApp — réponse de l'équipe depuis la fiche", () => {
+  it("dans les 24 h : texte libre par le numéro DÉDIÉ, tracé dans la conversation, tâche « Répondre » faite", async () => {
+    await fiche(1);
+    await reglerWhatsApp({ modele: MODELE });
+    await envoyerLotWhatsApp({ pauseMs: 0 });
+    const f0 = await PartnerCrm.findOne({}).lean();
+    await expect(repondreWhatsApp(f0._id, "Bonjour")).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/pas encore écrit/) });
+
+    await reponseProspect({ de: "212612345601", texte: "Comment ça marche ?" });
+    envois.appels.length = 0;
+    await expect(repondreWhatsApp(f0._id, "   ")).rejects.toMatchObject({ status: 400 });
+    await expect(repondreWhatsApp(f0._id, "x".repeat(1001))).rejects.toMatchObject({ status: 400 });
+
+    const r = await repondreWhatsApp(f0._id, "Inscrivez-vous sur vit-auto.com/partenaires, je vous accompagne.");
+    expect(r.envoye).toBe(true);
+    expect(envois.appels).toHaveLength(1);
+    expect(envois.appels[0]).toMatchObject({ to: "06 12 34 56 01", phoneId: "PHONE_PROSPECTION", text: "Inscrivez-vous sur vit-auto.com/partenaires, je vous accompagne.", pays: "MA" });
+    expect(envois.appels[0].template).toBeUndefined();
+
+    const f = await PartnerCrm.findOne({}).lean();
+    expect(f.echanges.map((e) => e.sens)).toEqual(["sortant", "entrant", "sortant"]);
+    expect(f.echanges.at(-1).resume).toBe("Réponse envoyée sur WhatsApp : « Inscrivez-vous sur vit-auto.com/partenaires, je vous accompagne. »");
+    expect(f.prochaineAction).toBe("Relancer si pas de réponse (appel)");
+    // La réponse de l'équipe ne compte ni comme réponse du prospect ni comme présentation.
+    expect((await etatWhatsApp()).stats).toMatchObject({ envoyes: 1, reponses: 1 });
+  });
+
+  it("refusée après 24 h, pour un désinscrit, sans numéro dédié ; refus de Meta remonté", async () => {
+    await fiche(1); await fiche(2);
+    await reglerWhatsApp({ modele: MODELE });
+    await envoyerLotWhatsApp({ pauseMs: 0 });
+    await reponseProspect({ de: "212612345601", texte: "Bonjour" });
+    await reponseProspect({ de: "212612345602", texte: "STOP" });
+    const f1 = await PartnerCrm.findOne({ entreprise: "Agence 1" }).lean();
+    const f2 = await PartnerCrm.findOne({ entreprise: "Agence 2" }).lean();
+    envois.appels.length = 0;
+
+    const demain = new Date(Date.now() + 25 * 3600 * 1000);
+    await expect(repondreWhatsApp(f1._id, "Bonjour", null, demain)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/24 h/) });
+    await expect(repondreWhatsApp(f2._id, "Bonjour")).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/ne plus être contacté/) });
+    envois.reponse = () => ({ sent: false, error: "Re-engagement message", code: 131047 });
+    await expect(repondreWhatsApp(f1._id, "Bonjour")).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/Appelez-le/) });
+    envois.reponse = () => ({ sent: false, error: "Invalid parameter", code: 100 });
+    await expect(repondreWhatsApp(f1._id, "Bonjour")).rejects.toMatchObject({ status: 502 });
+    expect((await PartnerCrm.findById(f1._id).lean()).echanges.filter((e) => e.sens === "sortant")).toHaveLength(1); // rien tracé sur échec
+    delete process.env.WHATSAPP_PROSPECTION_PHONE_ID;
+    await expect(repondreWhatsApp(f1._id, "Bonjour")).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/non configuré/) });
+    expect(envois.appels.every((a) => a.phoneId === "PHONE_PROSPECTION")).toBe(true);
   });
 });
