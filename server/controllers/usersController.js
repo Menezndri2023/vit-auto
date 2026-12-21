@@ -124,7 +124,7 @@ export const getPublicProfile = async (req, res) => {
       // Le site web du partenaire n'est JAMAIS public (décision de
       // l'exploitant, 2026-09-14) : il servirait de contact direct hors
       // plateforme. Il reste visible de l'admin.
-      .select("firstName lastName country profilePhoto business.companyName business.logo business.description partnerType partnerActivity defaultLocation.city isFounder certificationBadge role isActive")
+      .select("firstName lastName country profilePhoto business.companyName business.logo business.description partnerType partnerActivity defaultLocation.city isFounder certificationBadge role isActive validationPartenaire.entrepriseVerifiee")
       .lean();
     if (!user || !user.isActive || !["partenaire", "admin"].includes(user.role)) {
       return res.status(404).json({ message: "Partenaire introuvable." });
@@ -154,8 +154,9 @@ export const getPublicProfile = async (req, res) => {
       if (agg.length) rating = { average: Math.round(agg[0].avg * 10) / 10, count: agg[0].count };
     }
 
-    const { isActive: _isActive, role: _role, ...publicFields } = user;
-    res.json({ ...publicFields, rating });
+    // Badge « Entreprise vérifiée » (21/12/2026) : le booléen seul.
+    const { isActive: _isActive, role: _role, validationPartenaire, ...publicFields } = user;
+    res.json({ ...publicFields, entrepriseVerifiee: validationPartenaire?.entrepriseVerifiee === true, rating });
   } catch (err) {
     logger.error("getPublicProfile:", err);
     res.status(500).json({ message: "Erreur serveur." });

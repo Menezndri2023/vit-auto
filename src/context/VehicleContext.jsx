@@ -149,6 +149,9 @@ const normalizeVehicle = (v) => {
     // par le serveur (décision de l'exploitant, 14/12/2026). Ni la
     // certification ni l'Offre Partenaire Fondateur ne le remplacent.
     identiteVerifiee:    v.owner?.identiteVerifiee === true,
+    // Badge « Entreprise vérifiée » (21/12/2026) : registre de commerce
+    // contrôlé par l'équipe, calculé par le serveur.
+    entrepriseVerifiee:  v.owner?.entrepriseVerifiee === true,
     // Bug réel corrigé (audit) : VehicleCard.jsx lit `car.rating`/`car.reviews`
     // depuis toujours, mais ces champs n'existaient nulle part côté backend
     // (le vrai modèle utilise `noteMoyenne`/`nombreAvis`, voir Vehicle.js) —

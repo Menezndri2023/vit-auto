@@ -156,6 +156,14 @@ partnerVerificationSchema.pre("save", function () {
   if (this.trustScore === 100 && this.status === "en_cours") this.status = "verifie";
 });
 
+// Registre contrôlé (critère « licence commerciale ») ou statut changé par
+// l'admin : réévaluation immédiate du partenaire — badge « Entreprise
+// vérifiée », suspension (21/12/2026). Import dynamique : le service importe ce modèle.
+partnerVerificationSchema.post("save", (doc) => {
+  if (!doc?.userId) return;
+  import("../services/validationPartenaire.js").then((m) => m.reevaluerPartenaire(doc.userId)).catch(() => {});
+});
+
 partnerVerificationSchema.index({ status: 1 });
 partnerVerificationSchema.index({ trustScore: -1 });
 partnerVerificationSchema.index({ companyType: 1 });

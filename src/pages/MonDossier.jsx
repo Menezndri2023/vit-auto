@@ -12,7 +12,8 @@ import styles from "./MonDossier.module.css";
 // ═══════════════════════════════════════════════════════════════════════════
 // Le serveur exigeait déjà les bonnes pièces selon le métier et l'entité
 // (services/validationPartenaire.js : permis + CV pour un chauffeur, pièce
-// d'identité pour un particulier, registre de commerce pour une entreprise),
+// d'identité pour un particulier, pièce du représentant pour une entreprise ;
+// registre de commerce FACULTATIF depuis le 21/12/2026 → badge),
 // mais le partenaire devait deviner où les déposer parmi quatre pages
 // (/kyc, /partner-certification, formulaire chauffeur, programme fondateur).
 // Cette page liste EXACTEMENT ce qui est demandé à SON compte, l'état de
@@ -103,6 +104,36 @@ export default function MonDossier() {
             );
           })}
         </ul>
+      )}
+
+      {/* Pièce FACULTATIVE (21/12/2026) : le registre de commerce ne bloque
+          plus la publication ; contrôlé par l'équipe, il ouvre le badge
+          « Entreprise vérifiée » sur les annonces et la page publique. */}
+      {(v?.facultatifs || []).filter((f) => f && typeof f === "object").length > 0 && (
+        <section className={styles.fondateur} aria-label="Pièces facultatives" data-testid="pieces-facultatives">
+          <h2>Facultatif : badge « Entreprise vérifiée »</h2>
+          <p>Ces pièces ne sont pas obligatoires pour publier. Une fois contrôlées par notre équipe, elles affichent le badge « Entreprise vérifiée » sur vos annonces : un vrai plus pour rassurer vos clients.</p>
+          <ul className={styles.liste}>
+            {v.facultatifs.filter((f) => f && typeof f === "object").map((f) => {
+              const etat = v.entrepriseVerifiee ? "Badge obtenu" : f.fournie ? "Reçue, en cours de contrôle" : "Facultatif";
+              return (
+                <li key={f.code} className={f.fournie ? styles.fournie : styles.aFournir}>
+                  {f.fournie ? <CheckCircle2 size={18} aria-hidden="true" /> : <Circle size={18} aria-hidden="true" />}
+                  <span className={styles.libelle}>{f.libelle}</span>
+                  <span className={styles.etat}>{etat}</span>
+                  {!f.fournie && DEPOT_SUR_PLACE.has(f.code) && (
+                    <label className={styles.action}>
+                      <Upload size={16} aria-hidden="true" /> Déposer le fichier
+                      <input type="file" accept="image/*,application/pdf" className={styles.fichier}
+                        aria-label={`Déposer : ${f.libelle}`} disabled={envoi.code === f.code && !envoi.erreur}
+                        onChange={(e) => deposer(f.code, e.target.files?.[0])} />
+                    </label>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {envoi.message && <p className={envoi.erreur ? styles.alerte : styles.ok} role="status">{envoi.message}</p>}

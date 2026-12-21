@@ -67,12 +67,15 @@ describe("Connexion, inscription et Import/Export — rendu", () => {
 
   // 2026-12-10 : un chauffeur ne fournit que son permis et son CV — le
   // registre de commerce lui était demandé s'il choisissait « entreprise ».
-  it("registre de commerce : plus demandé à l'inscription, annoncé pour la publication (2026-12-14)", () => {
+  // 2026-12-21 : le registre devient FACULTATIF (badge « Entreprise vérifiée »).
+  it("registre de commerce : plus demandé à l'inscription, annoncé comme facultatif (2026-12-21)", () => {
     renderPage(<Register />, { route: "/register" });
     fireEvent.click(document.querySelector('form input[name="role"][value="partenaire"]'));
     fireEvent.change(document.getElementById("register-entityType"), { target: { name: "entityType", value: "entreprise" } });
     fireEvent.change(document.getElementById("register-activity"), { target: { name: "activity", value: "loueur" } });
     expect(document.getElementById("register-rccm")).toBeNull();
-    expect(document.body.textContent).toContain("Une vérification entreprise (documents légaux) sera nécessaire pour publier");
+    expect(document.body.textContent).toContain("Le registre de commerce est facultatif");
+    expect(document.body.textContent).toContain("Entreprise vérifiée");
+    expect(document.body.textContent).not.toContain("sera nécessaire pour publier, en plus");
   });
 });

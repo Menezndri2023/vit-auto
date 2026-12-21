@@ -39,7 +39,7 @@ import PartnerBusiness from "../models/PartnerBusiness.js";
 import ImporterPartnerProfile from "../models/ImporterPartnerProfile.js";
 import { isGeneralAdmin } from "../constants/adminScopes.js";
 import { secteursDuPartenaire, SECTEUR_LABELS } from "../constants/partnerTaxonomy.js";
-import { documentsExiges, piecesFournies, DOCUMENTS_PARTENAIRE } from "./validationPartenaire.js";
+import { documentsExiges, documentsFacultatifs, piecesFournies, DOCUMENTS_PARTENAIRE } from "./validationPartenaire.js";
 import { planEffectif } from "./planAccess.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
 
@@ -163,6 +163,10 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
   const exiges = user.role === "partenaire" ? documentsExiges(user) : [];
   const { fournies } = user.role === "partenaire" ? await piecesFournies(user) : { fournies: {} };
   const pieceExigee = exiges.map((code) => ({ code, libelle: DOCUMENTS_PARTENAIRE[code]?.libelle || code, fournie: !!fournies[code] }));
+  // Registre FACULTATIF (21/12/2026) : à contrôler par l'équipe pour ouvrir le
+  // badge « Entreprise vérifiée » (critère « licence commerciale » du dossier).
+  const pieceFacultative = (user.role === "partenaire" ? documentsFacultatifs(user) : [])
+    .map((code) => ({ code, libelle: DOCUMENTS_PARTENAIRE[code]?.libelle || code, fournie: !!fournies[code] }));
 
   const etapes = [];
   const kycLib = { VERIFIE: "Vérifiée", EN_ATTENTE: "En attente", REFUSE: "Refusée", A_REVOIR_MANUELLEMENT: "À revoir par l'équipe" }[user.kycStatus];
@@ -279,6 +283,8 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
       mode: vp.mode || null,
       valideLe: vp.valideLe || null,
       piecesExigees: pieceExigee,
+      piecesFacultatives: pieceFacultative,
+      entrepriseVerifiee: vp.entrepriseVerifiee === true,
       manquantes,
     },
     etapes,

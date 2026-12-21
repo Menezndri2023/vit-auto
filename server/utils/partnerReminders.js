@@ -69,7 +69,7 @@ function demandePieces(userId, r) {
   };
 }
 
-export async function sendReminder({ userId, companyName, missingDocs, portalPath, titre: titreDemande, message: messageDemande, whatsapp, compteActif = false }) {
+export async function sendReminder({ userId, companyName, missingDocs, portalPath, titre: titreDemande, message: messageDemande, whatsapp, compteActif = false, badgeEntreprise = false }) {
   const user = await User.findById(userId).select("firstName email").lean();
   if (!user) return false;
   const titre   = titreDemande || "📋 Dossier partenaire incomplet";
@@ -87,7 +87,7 @@ export async function sendReminder({ userId, companyName, missingDocs, portalPat
   }
   if (user.email) {
     await dispatch.partnerDocumentsMissing(user.email, String(userId), {
-      firstName: user.firstName, companyName, missingDocs, portalPath, compteActif,
+      firstName: user.firstName, companyName, missingDocs, portalPath, compteActif, badgeEntreprise,
     }).catch((e) => logger.error("dispatch.partnerDocumentsMissing:", e.message));
   }
   // WhatsApp (modèle approuvé nouvelle_demande_partenaire) : silencieux sans
@@ -108,11 +108,12 @@ const joignable = (u) => !u?.isTestAccount && !u?.deletedAt && u?.isActive !== f
 
 async function checkValidationPartenaires() {
   const partenaires = await User.find({ role: "partenaire", deletedAt: null, isActive: { $ne: false }, isTestAccount: { $ne: true } })
-    .select("_id createdAt validationPartenaire.relances")
+    .select("_id createdAt validationPartenaire.relances validationPartenaire.relanceBadge validationPartenaire.valideLe")
     .lean();
   let sent = 0;
   for (const p of partenaires) {
     const r = await evaluerPartenaire(p._id);
+    if (await relancerBadgeEntreprise(p, r)) { sent++; continue; }
     // À compléter, ou validé avec une pièce DEMANDÉE (exigence ajoutée) ;
     // jamais un dossier suspendu.
     if (!r || r.statut === "suspendu" || !r.manquants.length) continue;
@@ -134,6 +135,31 @@ async function checkValidationPartenaires() {
     }
   }
   return sent;
+}
+
+// ── Badge « Entreprise vérifiée » : UNE relance (exploitant, 21/12/2026) ────
+// Le registre de commerce est facultatif ; le partenaire validé qui ne l'a pas
+// déposé est invité une seule fois, 3 jours après sa validation, à le fournir
+// pour obtenir le badge. Application + e-mail ; pas de WhatsApp (le seul
+// modèle approuvé parle d'une demande client à traiter).
+async function relancerBadgeEntreprise(p, r) {
+  if (!r || r.statut !== "valide" || r.manquants.length) return false;
+  if (!(r.facultatifs || []).some((f) => f.code === "registre" && !f.fournie)) return false;
+  if (p.validationPartenaire?.relanceBadge) return false;
+  // Point de départ : la validation, et jamais avant la mise en service de
+  // cette relance (21/12/2026) — aucun envoi avant le 24/12, le temps que
+  // l'exploitant relise le message (RELANCE_BADGE_DEBUT : surcharge de test).
+  const debut = new Date(process.env.RELANCE_BADGE_DEBUT || "2026-12-21T00:00:00Z").getTime();
+  const depuis = Math.max(new Date(p.validationPartenaire?.valideLe || p.createdAt).getTime(), debut);
+  if (Date.now() - depuis < STALE_MS) return false;
+  const ok = await sendReminder({
+    userId: p._id, companyName: null, portalPath: "/vendor/dossier", badgeEntreprise: true,
+    missingDocs: [DOCUMENTS_PARTENAIRE.registre.libelle],
+    titre: "🏢 Obtenez le badge « Entreprise vérifiée »",
+    message: "Votre compte est validé. Déposez votre registre de commerce dans Mon dossier : une fois contrôlé par notre équipe, le badge « Entreprise vérifiée » s'affiche sur vos annonces. Facultatif, sans effet sur votre compte.",
+  });
+  if (ok) await User.updateOne({ _id: p._id }, { $set: { "validationPartenaire.relanceBadge": new Date() } });
+  return ok;
 }
 
 // ── Founding Partner — LOI/Accord envoyés mais jamais signés ───────────────

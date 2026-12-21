@@ -65,9 +65,26 @@ export function foundingPartnerInfoRequestedTemplate(firstName, companyName, inf
 // automatique périodique + déclenchement manuel admin).
 // `compteActif` (13/12/2026) : partenaire déjà validé à qui une pièce est
 // désormais demandée (identité pour tous) — son compte n'est pas en attente.
-export function partnerDocumentsMissingTemplate(firstName, companyName, missingDocs, portalPath, compteActif = false) {
+export function partnerDocumentsMissingTemplate(firstName, companyName, missingDocs, portalPath, compteActif = false, badgeEntreprise = false) {
   const portalUrl = `${process.env.APP_URL || "https://vit-auto.com"}${portalPath || "/profile"}`;
   const list = (missingDocs || []).map((d) => `<li>${d}</li>`).join("");
+  // Relance unique du badge « Entreprise vérifiée » (21/12/2026) : pièce
+  // FACULTATIVE, le compte est validé — ton d'invitation, pas de demande.
+  if (badgeEntreprise) {
+    return `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f8fafc;padding:32px">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
+  <h2 style="color:#0f1b3f">VIT AUTO — Obtenez le badge « Entreprise vérifiée »</h2>
+  <p>Bonjour <strong>${firstName || ""}</strong>,</p>
+  <p>Votre compte partenaire est validé et vos offres sont en ligne. Pour rassurer davantage vos clients, vous pouvez afficher le badge <strong>« Entreprise vérifiée »</strong> sur vos annonces et votre page partenaire.</p>
+  <p>Il suffit de déposer dans votre dossier :</p>
+  <ul style="background:#eef1f8;border:1px solid #c7d2e8;border-radius:8px;padding:12px 28px;margin:16px 0;color:#1e3a6e">${list}</ul>
+  <p>Notre équipe le contrôle, puis le badge s'affiche automatiquement. Cette pièce est facultative : sans elle, votre compte reste actif.</p>
+  <p style="text-align:center;margin:24px 0">
+    <a href="${portalUrl}" style="background:#0f1b3f;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Déposer mon registre →</a>
+  </p>
+  <p style="color:#64748b;font-size:.85rem">Vous ne recevrez pas d'autre rappel à ce sujet.</p>
+</div></body></html>`;
+  }
   const intro = compteActif
     ? `<p>VIT AUTO demande désormais à tous ses partenaires de vérifier leur identité. <strong>Votre compte reste actif et vos offres restent en ligne</strong> ; merci de compléter votre dossier${companyName ? ` (<strong>${companyName}</strong>)` : ""} avec :</p>`
     : `<p>Votre dossier partenaire${companyName ? ` (<strong>${companyName}</strong>)` : ""} est toujours en attente de vérification, mais il manque au moins un document pour que notre équipe puisse le traiter :</p>`;

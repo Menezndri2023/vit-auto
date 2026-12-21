@@ -525,6 +525,12 @@ const userSchema = new mongoose.Schema({
     manquants: { type: [String], default: undefined },
     valideLe:  { type: Date, default: null },
     evalueLe:  { type: Date, default: null },
+    // Badge public « Entreprise vérifiée » (21/12/2026) : registre de commerce
+    // fourni ET contrôlé par l'équipe. Calculé par validationPartenaire.js.
+    entrepriseVerifiee: { type: Boolean, default: false },
+    // Relance UNIQUE « badge Entreprise vérifiée » (exploitant, 21/12/2026) :
+    // date de l'envoi ; jamais renvoyée ensuite.
+    relanceBadge: { type: Date, default: null },
     // Relances : 3 au plus pour une même liste de pièces manquantes ; le
     // compteur repart si la liste change (le partenaire a avancé).
     relances: {

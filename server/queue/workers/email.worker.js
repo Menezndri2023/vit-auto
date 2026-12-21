@@ -132,8 +132,9 @@ async function resolveEmailTemplate(type, data) {
     case "partner_documents_missing": {
       const { partnerDocumentsMissingTemplate } = await import("../../config/email.js");
       return {
-        subject: data.compteActif ? "VIT AUTO — Une pièce est demandée pour votre dossier (compte actif)" : "VIT AUTO — Documents manquants dans votre dossier partenaire",
-        html:    partnerDocumentsMissingTemplate(data.firstName, data.companyName, data.missingDocs, data.portalPath, !!data.compteActif),
+        subject: data.badgeEntreprise ? "VIT AUTO — Obtenez le badge « Entreprise vérifiée »"
+          : data.compteActif ? "VIT AUTO — Une pièce est demandée pour votre dossier (compte actif)" : "VIT AUTO — Documents manquants dans votre dossier partenaire",
+        html:    partnerDocumentsMissingTemplate(data.firstName, data.companyName, data.missingDocs, data.portalPath, !!data.compteActif, !!data.badgeEntreprise),
       };
     }
     case "account_incomplete": {

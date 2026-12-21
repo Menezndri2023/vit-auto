@@ -48,6 +48,37 @@ describe("Mon dossier", () => {
     expect(lignes.find((l) => l.textContent.includes("CV")).textContent).toMatch(/Fournie/);
   });
 
+  // 21/12/2026 : registre FACULTATIF — hors des pièces demandées, proposé à
+  // part pour le badge « Entreprise vérifiée », déposable sur place.
+  it("entreprise validée sans registre : registre proposé en facultatif, puis « en cours de contrôle », puis « badge obtenu »", async () => {
+    const rep = doc("identite_representant", "Pièce d'identité du représentant légal", "/partner-certification");
+    const fac = (fournie) => [{ ...doc("registre", "Registre de commerce (RCCM, patente ou équivalent)", "/partner-certification"), fournie }];
+    ouvrir({ partnerActivity: "loueur", activity: "loueur", entityType: "entreprise" },
+      { statut: "valide", exiges: [rep], manquants: [], facultatifs: fac(false), entrepriseVerifiee: false });
+    const section = await screen.findByTestId("pieces-facultatives", {}, ATTENTE);
+    expect(screen.getByText(/Votre dossier est complet/)).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Pièces demandées" })).queryByText(/Registre/)).toBeNull();
+    expect(section.textContent).toMatch(/pas obligatoires pour publier/);
+    expect(section.textContent).toMatch(/Facultatif/);
+    expect(within(section).getByLabelText(/Déposer : Registre de commerce/)).toBeInTheDocument();
+  });
+
+  it("registre reçu mais pas encore contrôlé : aucun badge annoncé", async () => {
+    ouvrir({ partnerActivity: "vendeur", activity: "vendeur", entityType: "professionnel" },
+      { statut: "valide", exiges: [], manquants: [], facultatifs: [{ ...doc("registre", "Registre de commerce (RCCM, patente ou équivalent)", "/partner-certification"), fournie: true }], entrepriseVerifiee: false });
+    const section = await screen.findByTestId("pieces-facultatives", {}, ATTENTE);
+    expect(section.textContent).toMatch(/Reçue, en cours de contrôle/);
+    expect(section.textContent).not.toMatch(/Badge obtenu/);
+    expect(within(section).queryByLabelText(/Déposer/)).toBeNull();
+  });
+
+  it("registre contrôlé : « Badge obtenu »", async () => {
+    ouvrir({ partnerActivity: "vendeur", activity: "vendeur", entityType: "professionnel" },
+      { statut: "valide", exiges: [], manquants: [], facultatifs: [{ ...doc("registre", "Registre de commerce (RCCM, patente ou équivalent)", "/partner-certification"), fournie: true }], entrepriseVerifiee: true });
+    const section = await screen.findByTestId("pieces-facultatives", {}, ATTENTE);
+    expect(section.textContent).toMatch(/Badge obtenu/);
+  });
+
   it("dossier complet d'un fondateur : validé, programme fondateur visible", async () => {
     ouvrir({ partnerActivity: "loueur", activity: "loueur", entityType: "entreprise", isFounder: true },
       { statut: "valide", exiges: [doc("registre", "Registre de commerce (RCCM, patente ou équivalent)", "/partner-certification")], manquants: [] });

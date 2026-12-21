@@ -86,6 +86,13 @@ export default function DossierPartenaire({ cible, dossier, chargement, onFermer
                     ))}
                   </div>
                 )}
+                {(dossier.validation.piecesFacultatives || []).length > 0 && (
+                  <p className={styles.ligneTexte} data-testid="dossier-facultatives" style={{ marginBottom: ".4rem" }}>
+                    <small>
+                      Facultatif — {dossier.validation.piecesFacultatives.map((x) => `${x.libelle} : ${dossier.validation.entrepriseVerifiee ? "contrôlé, badge « Entreprise vérifiée » affiché" : x.fournie ? "reçu, à contrôler (cocher « licence commerciale » dans Vérification partenaire pour ouvrir le badge)" : "non fourni"}`).join(" ; ")}.
+                    </small>
+                  </p>
+                )}
                 {dossier.etapes.map((e) => (
                   <div key={e.code} className={styles.ligne} data-testid={`etape-${e.code}`}>
                     <div className={styles.ligneTexte}><strong>{e.libelle}</strong><small>{e.detail}</small></div>

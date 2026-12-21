@@ -197,6 +197,14 @@ export default function PartnerProfile() {
                 <Ico e={certBadge.icon} /> {certBadge.label}
               </span>
             )}
+            {/* Badge « Entreprise vérifiée » (21/12/2026) : registre de
+                commerce contrôlé par l'équipe VIT AUTO. */}
+            {partner?.entrepriseVerifiee && (
+              <span className={styles.certificationBadge} style={{ background: "#eef1f8", color: "#1e3a6e" }}
+                title="Registre de commerce contrôlé par VIT AUTO">
+                <Ico e="🏢" /> Entreprise vérifiée
+              </span>
+            )}
           </div>
           <p className={styles.type}>{partnerType}</p>
           {partner?.rating?.count > 0 && (

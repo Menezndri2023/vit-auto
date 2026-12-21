@@ -120,10 +120,12 @@ function controlerOffresFinancement(body, cible) {
 // Badge « Identité vérifiée » (décision de l'exploitant, 14/12/2026) : affiché
 // sur une annonce SEULEMENT si l'identité du partenaire est réellement
 // vérifiée. Le public reçoit ce booléen, jamais le statut KYC lui-même.
+// Badge « Entreprise vérifiée » (21/12/2026) : registre de commerce contrôlé
+// par l'équipe — booléen seul, jamais le reste de la validation partenaire.
 function proprietairePublic(o) {
   if (!o || typeof o !== "object") return o;
-  const { kycStatus, ...reste } = o;
-  return { ...reste, identiteVerifiee: kycStatus === "VERIFIE" };
+  const { kycStatus, validationPartenaire, ...reste } = o;
+  return { ...reste, identiteVerifiee: kycStatus === "VERIFIE", entrepriseVerifiee: validationPartenaire?.entrepriseVerifiee === true };
 }
 
 // ── Créer une annonce véhicule (partenaire) ───────────────────────────────────
@@ -627,7 +629,7 @@ export const getVehicles = async (req, res) => {
       const ownerIds = [...new Set(vehicles.map((v) => v.owner?.toString()).filter(Boolean))];
       const businessIds = [...new Set(vehicles.map((v) => v.business?.toString()).filter(Boolean))];
       const [owners, businesses] = await Promise.all([
-        User.find({ _id: { $in: ownerIds } }).select("firstName ville certificationBadge kycStatus").lean(),
+        User.find({ _id: { $in: ownerIds } }).select("firstName ville certificationBadge kycStatus validationPartenaire.entrepriseVerifiee").lean(),
         businessIds.length ? PartnerBusinessModel.find({ _id: { $in: businessIds } }).select("companyName isConcessionnaire").lean() : [],
       ]);
       const ownerMap = Object.fromEntries(owners.map((o) => [o._id.toString(), proprietairePublic(o)]));
@@ -673,7 +675,7 @@ export const getVehicles = async (req, res) => {
           { $lookup: { from: "users", localField: "owner", foreignField: "_id", as: "owner",
               // identiteVerifiee : seul état public de la vérification (le
               // statut KYC lui-même n'est jamais renvoyé) — décision du 14/12.
-              pipeline: [{ $project: { firstName: 1, ville: 1, certificationBadge: 1, identiteVerifiee: { $eq: ["$kycStatus", "VERIFIE"] } } }] } },
+              pipeline: [{ $project: { firstName: 1, ville: 1, certificationBadge: 1, identiteVerifiee: { $eq: ["$kycStatus", "VERIFIE"] }, entrepriseVerifiee: { $eq: ["$validationPartenaire.entrepriseVerifiee", true] } } }] } },
           { $lookup: { from: "partnerbusinesses", localField: "business", foreignField: "_id", as: "business",
               pipeline: [{ $project: { companyName: 1, isConcessionnaire: 1 } }] } },
           { $addFields: {
@@ -706,8 +708,8 @@ export const getVehicleById = async (req, res) => {
       return res.status(404).json({ message: "Véhicule introuvable." });
     }
     const ownerFields = agitEnAdmin(req, "catalogue")
-      ? "firstName lastName email phone profilePhoto role isActive kycStatus certificationBadge createdAt ville partnerRating"
-      : "firstName lastName country ville certificationBadge partnerRating kycStatus";
+      ? "firstName lastName email phone profilePhoto role isActive kycStatus certificationBadge createdAt ville partnerRating validationPartenaire.entrepriseVerifiee"
+      : "firstName lastName country ville certificationBadge partnerRating kycStatus validationPartenaire.entrepriseVerifiee";
     const vehicle = await Vehicle.findById(id)
       .populate("owner", ownerFields)
       .populate("business", "companyName isConcessionnaire")
@@ -732,7 +734,7 @@ export const getVehicleById = async (req, res) => {
     if (!agitEnAdmin(req, "catalogue") && !isOwnerViewing) hidePartnerDirectContact(vehicle);
     if (vehicle.owner && typeof vehicle.owner === "object") {
       vehicle.owner = agitEnAdmin(req, "catalogue")
-        ? { ...vehicle.owner, identiteVerifiee: vehicle.owner.kycStatus === "VERIFIE" }
+        ? { ...vehicle.owner, identiteVerifiee: vehicle.owner.kycStatus === "VERIFIE", entrepriseVerifiee: vehicle.owner.validationPartenaire?.entrepriseVerifiee === true }
         : proprietairePublic(vehicle.owner);
     }
 

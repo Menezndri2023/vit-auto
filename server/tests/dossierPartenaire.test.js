@@ -124,7 +124,10 @@ describe("dossier partenaire unique", () => {
 
     const d = await construireDossierPartenaire(p._id, await createUser({ role: "admin", adminScope: [] }));
     expect(d.pieces.map((x) => [x.source, x.libelle])).toEqual([["verification", "Registre de commerce"]]);
-    expect(d.validation.piecesExigees.map((x) => [x.code, x.fournie])).toEqual([["contact", true], ["registre", true], ["identite_representant", false]]);
+    expect(d.validation.piecesExigees.map((x) => [x.code, x.fournie])).toEqual([["contact", true], ["identite_representant", false]]);
+    // Registre facultatif (21/12/2026) : reçu, pas encore contrôlé → pas de badge.
+    expect(d.validation.piecesFacultatives.map((x) => [x.code, x.fournie])).toEqual([["registre", true]]);
+    expect(d.validation.entrepriseVerifiee).toBe(false);
     expect(d.validation.manquantes.map((x) => x.code)).toEqual(["identite_representant"]);
     // Le score est recalculé par le modèle à l'enregistrement : on affiche celui en base.
     const score = (await PartnerVerification.findOne({ userId: p._id }).lean()).trustScore;

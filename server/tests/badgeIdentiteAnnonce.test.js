@@ -52,3 +52,34 @@ describe("Badge « identité vérifiée » sur les annonces", () => {
     }
   });
 });
+
+// Badge « Entreprise vérifiée » (21/12/2026) : registre de commerce contrôlé
+// par l'équipe. Même principe : un booléen, jamais le reste de la validation
+// partenaire (pièces manquantes, relances, dates).
+describe("Badge « entreprise vérifiée » sur les annonces et la page publique", () => {
+  it("catalogue, proximité, fiche et page partenaire : booléen seul, validationPartenaire jamais livré", async () => {
+    const { a, b } = await deuxAnnonces();
+    const User = (await import("../models/User.js")).default;
+    const proA = (await Vehicle.findById(a._id).lean()).owner;
+    await User.updateOne({ _id: proA }, { $set: { "validationPartenaire.entrepriseVerifiee": true, "validationPartenaire.manquants": ["contact"], "validationPartenaire.statut": "valide" } });
+
+    const liste = await request(app).get("/api/vehicles?country=MA").set("x-country", "MA");
+    expect(parId(liste.body.vehicles, a._id).owner.entrepriseVerifiee).toBe(true);
+    expect(parId(liste.body.vehicles, b._id).owner.entrepriseVerifiee).toBe(false);
+
+    const proches = await request(app).get("/api/vehicles?country=MA&lat=33.5731&lng=-7.5898&radiusKm=20").set("x-country", "MA");
+    expect(parId(proches.body.vehicles, a._id).owner.entrepriseVerifiee).toBe(true);
+    expect(parId(proches.body.vehicles, b._id).owner.entrepriseVerifiee).toBe(false);
+
+    const ficheA = await request(app).get(`/api/vehicles/${a._id}`);
+    expect((ficheA.body.vehicle || ficheA.body).owner.entrepriseVerifiee).toBe(true);
+
+    const profil = await request(app).get(`/api/users/${proA}/public`);
+    expect(profil.status).toBe(200);
+    expect(profil.body.entrepriseVerifiee).toBe(true);
+
+    for (const corps of [liste.body, proches.body, ficheA.body, profil.body]) {
+      expect(JSON.stringify(corps)).not.toMatch(/validationPartenaire|"manquants"|"relances"/);
+    }
+  });
+});

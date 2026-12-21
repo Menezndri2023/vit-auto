@@ -1774,6 +1774,21 @@ const startServer = async () => {
       logger.info(`[Migration] admin-scope-explicit-super-admin : ${result.modifiedCount} admin(s) passé(s) en administrateur général explicite.`);
     });
 
+    // Registre de commerce FACULTATIF (exploitant, 21/12/2026) : réévalue tout
+    // de suite chaque partenaire — ceux à qui ne manquait que le registre
+    // passent « validé » et publient, sans attendre le passage quotidien.
+    await runOnceMigration("registre-facultatif-reevaluation-2026-12-21", async () => {
+      const { default: User } = await import("./models/User.js");
+      const { evaluerPartenaire } = await import("./services/validationPartenaire.js");
+      const partenaires = await User.find({ role: "partenaire" }).select("_id").lean();
+      let valides = 0;
+      for (const p of partenaires) {
+        const r = await evaluerPartenaire(p._id);
+        if (r?.statut === "valide") valides += 1;
+      }
+      logger.info(`[Migration] registre-facultatif : ${partenaires.length} partenaire(s) réévalué(s), ${valides} validé(s).`);
+    });
+
 
     // ── BullMQ : queues + workers (si Redis configuré) ───────────────────
     await initQueues();

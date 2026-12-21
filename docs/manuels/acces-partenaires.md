@@ -209,7 +209,7 @@ seuls types `location` et `essai`) ; formulaires `Booking.jsx`,
 |---|---|
 | Particulier — chauffeur | pièce d'identité + permis **joints au profil**, obligatoires (`DRIVER_DOCS_REQUIRED`) ; aucun KYC préalable — l'admin les examine à la modération |
 | Particulier — loueur, vendeur, loisirs, pièces | vérification d'identité du compte (KYC) |
-| Professionnel, entreprise, concessionnaire | certification de l'entité (RCCM, IBAN, documents export), ou autorisation provisoire accordée par l'admin ; un chauffeur salarié fournit en plus identité + permis sur son profil |
+| Professionnel, entreprise, concessionnaire | pièce d'identité du responsable / du représentant (le registre de commerce est facultatif depuis le 21/12/2026 → badge « Entreprise vérifiée » une fois contrôlé), ou autorisation provisoire accordée par l'admin ; un chauffeur salarié fournit en plus identité + permis sur son profil |
 | Partenaire Fondateur | exempté des deux (accord signé) |
 
 Source : `server/utils/publishingGate.js` (`refusDePublication`), `driverController.createDriver`.

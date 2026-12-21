@@ -4,11 +4,17 @@
 // Les documents exigés dépendent de ce que le partenaire EST — TOUT partenaire
 // vérifie son identité, selon son entité (exploitant, 2026-12-13) :
 //  • un particulier : sa pièce d'identité vérifiée (pièce + selfie) ;
-//  • un professionnel : sa pièce d'identité et son registre de commerce ;
-//  • une entreprise ou un concessionnaire : le registre de commerce et la
-//    pièce d'identité de son représentant ;
+//  • un professionnel : sa pièce d'identité ;
+//  • une entreprise ou un concessionnaire : la pièce d'identité de son
+//    représentant ;
 //  • un chauffeur, EN PLUS de ce qui précède : son permis et son CV.
-// Un compte qui exerce plusieurs métiers cumule les exigences. (Du 09/10 au
+// Un compte qui exerce plusieurs métiers cumule les exigences.
+//
+// Registre de commerce FACULTATIF (exploitant, 21/12/2026) : il bloquait 9
+// partenaires sur 13 « à compléter ». Il n'empêche plus de publier ; fourni
+// ET contrôlé par l'équipe (critère « licence commerciale » du dossier de
+// vérification), il ouvre le badge public « Entreprise vérifiée » — jamais au
+// simple dépôt, comme « Identité vérifiée » (décision du 14/12). (Du 09/10 au
 // 13/12, le chauffeur était dispensé d'identité : la dispense corrigeait des
 // relances de documents d'entreprise envoyées à tort, elle est levée — le
 // chauffeur est seul avec le client, son permis ne prouve pas qui conduit.)
@@ -50,10 +56,17 @@ export const DOCUMENTS_PARTENAIRE = {
 
 const DOCS_ENTITE = {
   particulier:     ["identite"],
-  professionnel:   ["identite", "registre"],
-  entreprise:      ["registre", "identite_representant"],
-  concessionnaire: ["registre", "identite_representant"],
+  professionnel:   ["identite"],
+  entreprise:      ["identite_representant"],
+  concessionnaire: ["identite_representant"],
 };
+
+// Pièces facultatives, proposées sans jamais bloquer (21/12/2026).
+const ENTITES_A_REGISTRE = new Set(["professionnel", "entreprise", "concessionnaire"]);
+export function documentsFacultatifs(user) {
+  const entite = user?.entityType || user?.sellerType || null;
+  return ENTITES_A_REGISTRE.has(entite) ? ["registre"] : [];
+}
 
 // Documents exigés d'un partenaire, selon ses métiers et son entité.
 export function documentsExiges(user) {
@@ -74,7 +87,7 @@ export async function piecesFournies(user) {
   const id = user._id;
   const [chauffeurs, verif, certif, onboardings] = await Promise.all([
     Driver.find({ owner: id, status: { $ne: "archived" } }).select("cv licenseDocument.frontImage status firstName lastName").lean(),
-    PartnerVerification.findOne({ userId: id }).select("status documents").lean(),
+    PartnerVerification.findOne({ userId: id }).select("status documents criteria.businessLicense.verified").lean(),
     PartnerCertification.findOne({ userId: id }).select("level1.registrationDoc.data level2.idFrontDoc.data level2.selfieDoc.data").lean(),
     PartnerOnboarding.find({ userId: id }).select("legalDocs individualDoc").lean(),
   ]);
@@ -106,8 +119,12 @@ export async function evaluerPartenaire(userOuId) {
     if (!user || user.role !== "partenaire") return null;
 
     const exiges = documentsExiges(user);
+    const facultatifs = documentsFacultatifs(user);
     const { verif, fournies } = await piecesFournies(user);
     const manquants = exiges.filter((d) => !fournies[d]);
+    // Badge « Entreprise vérifiée » : registre fourni ET contrôlé par l'équipe.
+    const entrepriseVerifiee = facultatifs.includes("registre") && fournies.registre
+      && verif?.criteria?.businessLicense?.verified === true && verif?.status !== "suspendu" && verif?.status !== "rejete";
     const avant = user.validationPartenaire?.statut;
     let statut;
     let mode = null;
@@ -128,6 +145,7 @@ export async function evaluerPartenaire(userOuId) {
       // DEMANDÉES, affichées et relancées sans bloquer la publication.
       "validationPartenaire.manquants": manquants,
       "validationPartenaire.evalueLe": new Date(),
+      "validationPartenaire.entrepriseVerifiee": !!entrepriseVerifiee,
     };
     if (statut === "valide" && avant !== "valide") {
       maj["validationPartenaire.valideLe"] = new Date();
@@ -147,7 +165,11 @@ export async function evaluerPartenaire(userOuId) {
         lien: "/vendor/dashboard",
       }).catch(() => {});
     }
-    return { statut, exiges, manquants };
+    return {
+      statut, exiges, manquants,
+      facultatifs: facultatifs.map((code) => ({ code, fournie: !!fournies[code] })),
+      entrepriseVerifiee: !!entrepriseVerifiee,
+    };
   } catch (err) {
     logger.warn("[validationPartenaire] évaluation non aboutie :", err.message);
     return null;
@@ -206,4 +228,6 @@ export const vueValidation = (resultat) => resultat && ({
   statut: resultat.statut,
   exiges: resultat.exiges.map((code) => ({ code, ...DOCUMENTS_PARTENAIRE[code] })),
   manquants: resultat.manquants.map((code) => ({ code, ...DOCUMENTS_PARTENAIRE[code] })),
+  facultatifs: (resultat.facultatifs || []).map((f) => ({ ...f, ...DOCUMENTS_PARTENAIRE[f.code] })),
+  entrepriseVerifiee: !!resultat.entrepriseVerifiee,
 });

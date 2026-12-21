@@ -8,7 +8,7 @@ import PriceTag from "../PriceTag/PriceTag";
 import { getDisplayRule } from "../../utils/promotion";
 import { montantEnUSD } from "../../utils/prixAnnonce";
 import { optimizedImageUrl } from "../../utils/imageOptim";
-import { Users, Cog, Fuel, Star, MapPin, Tag, Car, BadgeCheck, Heart } from "lucide-react";
+import { Users, Cog, Fuel, Star, MapPin, Tag, Car, BadgeCheck, Building2, Heart } from "lucide-react";
 import styles from "./VehicleCard.module.css";
 import { useI18n } from "../../context/I18nContext";
 import { BadgeDemo } from "../BadgeDemo/BadgeDemo";
@@ -193,6 +193,13 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
                 title={t("card.identityVerified")}
               >
                 <BadgeCheck size={12} aria-hidden="true" /> {t("card.verifiedShort")}
+              </span>
+            )}
+            {/* Badge « Entreprise vérifiée » (21/12/2026) : registre de
+                commerce contrôlé par l'équipe — jamais au simple dépôt. */}
+            {car.entrepriseVerifiee && (
+              <span className={styles.certBadge} style={{ background: "linear-gradient(135deg,#1e3a6e,#33508f)" }} title={t("card.companyVerified")}>
+                <Building2 size={12} aria-hidden="true" /> {t("card.companyVerifiedShort")}
               </span>
             )}
           </div>

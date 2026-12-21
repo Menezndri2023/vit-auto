@@ -7,7 +7,7 @@
 À l'inscription, un compte partenaire choisit un statut : **particulier**, **professionnel** ou **entreprise**. Ce choix détermine le parcours de vérification :
 
 - **Particulier** : vérification d'identité (KYC — pièce d'identité + selfie) suffit pour publier. Limité à **3 annonces actives** simultanées (10 pour un Founding Partner particulier).
-- **Professionnel / Entreprise** : certification partenaire complète requise (documents entreprise, RCCM, IBAN...) avant de pouvoir publier — sauf Founding Partner déjà vérifié.
+- **Professionnel / Entreprise** : pièce d'identité (du responsable ou du représentant légal) avant de publier. Le registre de commerce est **facultatif** depuis le 21/12/2026 : contrôlé par l'équipe (critère « licence commerciale » de Vérification partenaire), il ouvre le badge « Entreprise vérifiée ».
 
 ## 2. Publier une annonce
 
