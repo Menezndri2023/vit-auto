@@ -857,11 +857,14 @@ export default function Booking() {
         // KYC insuffisant, créneau déjà pris, etc.) — ne jamais afficher l'écran
         // "Réservation confirmée" tant qu'aucune réservation n'existe en base.
         removeLocalBooking(bookingRef);
+        // Adresse pas encore confirmée (code à la 1re réservation, lot B) : la
+        // fenêtre de confirmation s'ouvre sur place (utils/fetchSession.js) et
+        // le formulaire reste rempli — pas de message d'erreur ni de changement de page.
+        if (apiData.code === "VERIFICATION_LEVEL_1_REQUIRED") { setSubmitting(false); return; }
         toastError(apiData.message || t("booking.submitFailedGenericError"));
         // Booking Engine (2026-09) — dirige directement vers l'écran de
         // vérification concerné plutôt que de laisser le client deviner quoi
         // faire à partir du seul message d'erreur.
-        if (apiData.code === "VERIFICATION_LEVEL_1_REQUIRED") navigate("/profile");
         if (apiData.code === "VERIFICATION_LEVEL_2_REQUIRED") navigate("/kyc");
         setSubmitting(false);
         return;

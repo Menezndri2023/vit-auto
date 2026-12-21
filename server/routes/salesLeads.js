@@ -1,7 +1,7 @@
 import express from "express";
 import rateLimit from "../utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import * as c from "../controllers/salesLeadController.js";
-import { authenticate as authOnly, optionalAuth, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
+import { authenticate as authOnly, optionalAuth, authorizeAdmin, requireAdminScope, exigerContactVerifie } from "../middleware/auth.js";
 // Délégation d'équipe : un agent rattaché à un partenaire traite les demandes
 // d'essai de son employeur (même principe que routes/bookings.js).
 import { authenticateEtDeleguer as authenticate } from "../middleware/team.js";
@@ -28,7 +28,7 @@ const createLeadLimiter = rateLimit({
 // Tout service exige un compte (règle de l'exploitant, 2026-09-14) : plus de
 // demande d'essai invitée — le front renvoie le visiteur vers la connexion.
 // Les routes /public/:reference restent pour les dossiers invités antérieurs.
-router.post("/",                                   createLeadLimiter, authOnly, c.createLead);
+router.post("/",                                   createLeadLimiter, authOnly, exigerContactVerifie, c.createLead);
 router.get ("/mine",                               authOnly, c.getMyLeads);
 router.get ("/public/:reference",                  optionalAuth, c.getPublicLead);
 router.post("/public/:reference/alternative",      optionalAuth, c.clientRespondAlternative);

@@ -1,6 +1,6 @@
 import express from "express";
 import * as l from "../controllers/logistiqueController.js";
-import { authenticate, authorizeAdmin, requireRole, requireAnyAdminScope } from "../middleware/auth.js";
+import { authenticate, authorizeAdmin, requireRole, requireAnyAdminScope, exigerContactVerifie } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 
 // VIT AUTO Logistique (2026-10-27) — mise en relation gratuite. Aucune route
@@ -40,7 +40,7 @@ router.post ("/vendeur/demandes/:id/documents",     authenticate, vid, l.deposer
 
 // Client (connexion obligatoire, comme pour tout service)
 router.get  ("/commandes-rattachables",             authenticate,      l.commandesRattachables);
-router.post ("/demandes",                           authenticate,      l.creerDemande);
+router.post ("/demandes",                           authenticate, exigerContactVerifie, l.creerDemande);
 router.get  ("/demandes",                           authenticate,      l.mesDemandes);
 router.get  ("/demandes/:id",                       authenticate, vid, l.lireDemandeClient);
 router.patch("/demandes/:id",                       authenticate, vid, l.completerDemande);

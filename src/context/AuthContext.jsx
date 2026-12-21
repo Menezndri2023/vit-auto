@@ -232,6 +232,8 @@ export const AuthProvider = ({ children }) => {
       ...backendUser,
       emailVerificationSent: data.emailVerificationSent,
       emailVerificationCodeRequired: data.emailVerificationCodeRequired,
+      // Inscription par téléphone : le serveur le signale ; il n'était pas relayé.
+      phoneVerificationCodeRequired: data.phoneVerificationCodeRequired,
     };
   };
 

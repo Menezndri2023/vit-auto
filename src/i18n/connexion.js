@@ -8,6 +8,22 @@
  */
 export default {
 
+  // ─── Confirmation de l'adresse à la 1re transaction (lot B, 21/12/2026) ───
+  "confirm.bannerTitle":  { fr: "Confirmez votre adresse", en: "Confirm your address", ar: "أكّد عنوانك", es: "Confirma tu dirección", zh: "确认您的地址" },
+  "confirm.bannerText":   { fr: "Un code vous a été envoyé à {dest}. Il vous sera demandé à votre première réservation.", en: "A code was sent to {dest}. You will be asked for it at your first booking.", ar: "أُرسل رمز إلى {dest}. سيُطلب منك عند أول حجز.", es: "Te enviamos un código a {dest}. Se te pedirá en tu primera reserva.", zh: "验证码已发送至 {dest}，首次预订时需要输入。" },
+  "confirm.bannerBtn":    { fr: "Confirmer maintenant", en: "Confirm now", ar: "التأكيد الآن", es: "Confirmar ahora", zh: "立即确认" },
+  "confirm.close":        { fr: "Fermer", en: "Close", ar: "إغلاق", es: "Cerrar", zh: "关闭" },
+  "confirm.modalTitle":   { fr: "Confirmez votre adresse pour envoyer votre demande", en: "Confirm your address to send your request", ar: "أكّد عنوانك لإرسال طلبك", es: "Confirma tu dirección para enviar tu solicitud", zh: "确认您的地址以发送请求" },
+  "confirm.modalTitleBanner": { fr: "Confirmez votre adresse", en: "Confirm your address", ar: "أكّد عنوانك", es: "Confirma tu dirección", zh: "确认您的地址" },
+  "confirm.modalText":    { fr: "Saisissez le code à 6 chiffres envoyé à {dest}. Votre saisie est conservée : vous pourrez envoyer votre demande juste après.", en: "Enter the six-digit code sent to {dest}. Your details are kept: you can send your request right after.", ar: "أدخل الرمز المكوّن من ٦ أرقام المرسل إلى {dest}. تبقى بياناتك محفوظة ويمكنك إرسال طلبك مباشرة بعد ذلك.", es: "Introduce el código de 6 dígitos enviado a {dest}. Tus datos se conservan: podrás enviar tu solicitud justo después.", zh: "请输入发送至 {dest} 的六位验证码。您填写的内容会保留，确认后即可发送请求。" },
+  "confirm.noCode":       { fr: "Pas reçu ? Vérifiez vos courriers indésirables ou demandez un nouveau code.", en: "Nothing received? Check your spam folder or ask for a new code.", ar: "لم يصلك؟ تحقق من البريد غير المرغوب فيه أو اطلب رمزاً جديداً.", es: "¿No lo recibiste? Revisa el correo no deseado o pide un código nuevo.", zh: "没收到？请检查垃圾邮件或重新获取验证码。" },
+  "confirm.submit":       { fr: "Confirmer", en: "Confirm", ar: "تأكيد", es: "Confirmar", zh: "确认" },
+  "confirm.checking":     { fr: "Vérification…", en: "Checking…", ar: "جارٍ التحقق…", es: "Verificando…", zh: "正在验证…" },
+  "confirm.resend":       { fr: "Renvoyer un code", en: "Send a new code", ar: "إعادة إرسال الرمز", es: "Reenviar un código", zh: "重新发送验证码" },
+  "confirm.resent":       { fr: "Nouveau code envoyé à {dest}.", en: "New code sent to {dest}.", ar: "أُرسل رمز جديد إلى {dest}.", es: "Nuevo código enviado a {dest}.", zh: "新验证码已发送至 {dest}。" },
+  "confirm.done":         { fr: "Adresse confirmée. Vous pouvez envoyer votre demande.", en: "Address confirmed. You can now send your request.", ar: "تم تأكيد العنوان. يمكنك الآن إرسال طلبك.", es: "Dirección confirmada. Ya puedes enviar tu solicitud.", zh: "地址已确认，现在可以发送请求。" },
+  "confirm.doneBanner":   { fr: "Adresse confirmée, merci !", en: "Address confirmed, thank you!", ar: "تم تأكيد العنوان، شكراً!", es: "Dirección confirmada, ¡gracias!", zh: "地址已确认，谢谢！" },
+
   // ─── Connexion ────────────────────────────────────────────────────────────
   "login.title":        { fr: "Connexion", en: "Sign in", ar: "تسجيل الدخول", es: "Iniciar sesión", zh: "登录" },
   "login.metaDesc":     { fr: "Accédez à votre espace VIT AUTO : réservations, documents, annonces et suivi de vos transactions.", en: "Access your VIT AUTO space: bookings, documents, listings and transaction tracking.", ar: "ادخل إلى فضائك في VIT AUTO: الحجوزات والمستندات والإعلانات ومتابعة معاملاتك.", es: "Accede a tu espacio VIT AUTO: reservas, documentos, anuncios y seguimiento de tus transacciones.", zh: "进入您的 VIT AUTO 空间：预订、文件、房源与交易跟踪。" },
@@ -77,6 +93,8 @@ export default {
   "reg.creating":     { fr: "Création…", en: "Creating…", ar: "جارٍ الإنشاء…", es: "Creando…", zh: "创建中…" },
   "reg.createBtn":    { fr: "Créer mon compte", en: "Create my account", ar: "إنشاء حسابي", es: "Crear mi cuenta", zh: "创建我的账户" },
   "reg.birthDate":    { fr: "Date de naissance", en: "Date of birth", ar: "تاريخ الميلاد", es: "Fecha de nacimiento", zh: "出生日期" },
+  "reg.clientCreated":  { fr: "Compte créé ! Un code de confirmation a été envoyé à {dest} : il vous sera demandé à votre première réservation.", en: "Account created! A confirmation code was sent to {dest}: you will be asked for it at your first booking.", ar: "تم إنشاء الحساب! أُرسل رمز تأكيد إلى {dest}، وسيُطلب منك عند أول حجز.", es: "¡Cuenta creada! Enviamos un código de confirmación a {dest}: se te pedirá en tu primera reserva.", zh: "账户已创建！确认码已发送至 {dest}，首次预订时需要输入。" },
+  "reg.addPhone":       { fr: "+ Ajouter mon téléphone (facultatif)", en: "+ Add my phone (optional)", ar: "+ إضافة رقم هاتفي (اختياري)", es: "+ Añadir mi teléfono (opcional)", zh: "+ 添加我的电话（可选）" },
   "reg.codeSentToast":{ fr: "Compte créé ! Un code de confirmation a été envoyé à {email}.", en: "Account created! A confirmation code has been sent to {email}.", ar: "تم إنشاء الحساب! أُرسل رمز تأكيد إلى {email}.", es: "¡Cuenta creada! Se ha enviado un código de confirmación a {email}.", zh: "账户已创建！确认码已发送至 {email}。" },
   "reg.codeValid":    { fr: "— valable 10 minutes", en: "— valid for 10 minutes", ar: "— صالح لمدة ١٠ دقائق", es: "— válido 10 minutos", zh: "— 10 分钟内有效" },
   "reg.optional":     { fr: "(facultatif)", en: "(optional)", ar: "(اختياري)", es: "(opcional)", zh: "（可选）" },

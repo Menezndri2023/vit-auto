@@ -109,6 +109,7 @@ const Register = () => {
       .catch(() => {});
     return () => { actif = false; };
   }, []);
+  const [telOuvert,     setTelOuvert]     = useState(false);
   const [emailCode,     setEmailCode]     = useState("");
   const [codeSubmitting, setCodeSubmitting] = useState(false);
   const [resending,     setResending]     = useState(false);
@@ -118,8 +119,10 @@ const Register = () => {
   // active — voir register() dans AuthContext, le JWT est délivré tout de
   // suite) réinitialisait ce composant sur l'étape "form" et laissait
   // l'utilisateur reprendre sa navigation ailleurs sans jamais confirmer.
+  // Lot B (21/12/2026) : seuls les PARTENAIRES confirment à l'inscription ; le
+  // client saisit son code à sa première transaction (ConfirmerContact).
   useEffect(() => {
-    if (!isAuthenticated || !user) return;
+    if (!isAuthenticated || !user || user.role !== "partenaire") return;
     if (user.email && user.emailVerified === false) setStep("code");
     else if (!user.email && user.phone && user.phoneVerified === false) setStep("sms");
   }, [isAuthenticated, user]);
@@ -192,7 +195,14 @@ const Register = () => {
       // Le compte existe déjà (session active) mais l'inscription n'est pas
       // terminée tant que le code reçu par email n'est pas confirmé — on ne
       // redirige jamais directement vers l'app depuis ce formulaire.
-      if (result?.phoneVerificationCodeRequired) {
+      // Client (lot B, 21/12/2026) : pas d'attente sur l'écran du code. Le
+      // code est parti quand même ; il lui sera demandé à sa première
+      // réservation, sur place (components/ConfirmerContact).
+      const codeEnAttente = result?.phoneVerificationCodeRequired || result?.emailVerificationCodeRequired;
+      if (codeEnAttente && form.role !== "partenaire") {
+        success(t("reg.clientCreated", { dest: form.email.trim() || form.phone.trim() }), 6000);
+        setTimeout(() => navigate(getDest()), 1000);
+      } else if (result?.phoneVerificationCodeRequired) {
         success(t("reg.smsSentToast", { phone: form.phone.trim() }));
         setStep("sms");
       } else if (result?.emailVerificationCodeRequired) {
@@ -552,6 +562,13 @@ const Register = () => {
               <p className={styles.hint}>{smsDispo ? t("reg.smsHint") : t("reg.codeHint")}</p>
             </div>
 
+            {/* Téléphone facultatif replié (lot B) : un champ de moins à l'écran.
+                Toujours visible quand il peut remplacer l'e-mail (SMS). */}
+            {!(telOuvert || smsDispo || form.phone) ? (
+              <button type="button" className={styles.lienAjout} onClick={() => setTelOuvert(true)}>
+                {t("reg.addPhone")}
+              </button>
+            ) : (
             <div className={styles.field}>
               <label htmlFor="register-phone">{t("auth.phone")} <span style={{ color: "#94a3b8", fontWeight: 600 }}>{smsDispo && !form.email.trim() ? t("reg.phoneRequiredNoEmail") : t("reg.optional")}</span></label>
               <input
@@ -562,8 +579,10 @@ const Register = () => {
                 value={form.phone}
                 onChange={handleChange}
                 placeholder={t("reg.phonePlaceholder")}
+                autoFocus={telOuvert && !form.phone}
               />
             </div>
+            )}
           </fieldset>
 
           <fieldset className={styles.groupe}>

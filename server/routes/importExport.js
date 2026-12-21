@@ -2,7 +2,7 @@ import express from "express";
 import * as ie from "../controllers/importExportController.js";
 import * as tx from "../controllers/ieTransactionController.js";
 import * as litiges from "../controllers/litigeController.js";
-import { authenticate, authorizeAdmin, optionalAuth, requireAdminScope, requireAnyAdminScope } from "../middleware/auth.js";
+import { authenticate, authorizeAdmin, optionalAuth, requireAdminScope, requireAnyAdminScope, exigerContactVerifie } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 
 const router = express.Router();
@@ -63,8 +63,8 @@ router.patch ("/transactions/:id/admin-validate-direct", authenticate, authorize
 router.get   ("/transactions/:id",      authenticate,                   vid,     tx.getTransactionById);
 router.get   ("/transactions/:id/receipt", authenticate,                vid,     tx.getTransactionReceipt);
 
-router.post  ("/transactions",          authenticate,                            tx.createReservation);
-router.post  ("/transactions/direct-purchase", authenticate,                     tx.createDirectPurchase);
+router.post  ("/transactions",          authenticate, exigerContactVerifie,      tx.createReservation);
+router.post  ("/transactions/direct-purchase", authenticate, exigerContactVerifie, tx.createDirectPurchase);
 router.patch ("/transactions/:id/confirm",          authenticate,       vid,     tx.confirmReservation);
 router.patch ("/transactions/:id/request-inspection", authenticate,     vid,     tx.requestIndependentInspection);
 router.patch ("/transactions/:id/complete-inspection", authenticate, authorizeAdmin, ieScope, vid, tx.completeIndependentInspection);

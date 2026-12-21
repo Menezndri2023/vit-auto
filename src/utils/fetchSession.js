@@ -55,11 +55,31 @@ export function installerRafraichissementSession(fetchOriginal = window.fetch) {
     const courant = jetonCourant();
     if (courant && headers.get("Authorization") !== `Bearer ${courant}`) headers.set("Authorization", `Bearer ${courant}`);
     let res = await original(input, { ...init, headers });
-    if (res.status !== 401) return res;
+    if (res.status !== 401) return signalerContactNonVerifie(res);
 
     const nouveau = await refreshAccessTokenOnce();
     if (!nouveau) return res;
     headers.set("Authorization", `Bearer ${nouveau}`);
-    return original(input, { ...init, headers });
+    return signalerContactNonVerifie(await original(input, { ...init, headers }));
   };
+}
+
+// ── Code demandé à la première transaction (lot B, 21/12/2026) ──────────────
+// Le serveur refuse toute transaction d'un compte dont l'adresse (ou le
+// numéro) n'est pas confirmée, avec un code commun. Plutôt que de traiter ce
+// refus dans chaque page, on prévient l'application : la fenêtre de
+// confirmation (components/ConfirmerContact) s'ouvre sur place, la page reste
+// telle quelle avec la saisie du client. La réponse est rendue intacte.
+export const EVENEMENT_CONTACT_A_CONFIRMER = "vit:contact-a-confirmer";
+export const CODE_CONTACT_NON_VERIFIE = "VERIFICATION_LEVEL_1_REQUIRED";
+
+export async function signalerContactNonVerifie(res) {
+  if (res?.status !== 403 || typeof window === "undefined") return res;
+  try {
+    const corps = await res.clone().json();
+    if (corps?.code === CODE_CONTACT_NON_VERIFIE) {
+      window.dispatchEvent(new CustomEvent(EVENEMENT_CONTACT_A_CONFIRMER));
+    }
+  } catch { /* corps non JSON : rien à signaler */ }
+  return res;
 }

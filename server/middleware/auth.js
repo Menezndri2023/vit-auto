@@ -101,6 +101,20 @@ export const optionalAuth = async (req, res, next) => {
   next();
 };
 
+// ── Coordonnée confirmée avant toute transaction (lot B, 21/12/2026) ─────────
+// Le client s'inscrit sans attendre son code : il le saisit à sa PREMIÈRE
+// transaction (décision de l'exploitant). Une seule règle pour toutes les
+// demandes qui engagent un partenaire — réservation, demande d'essai/achat,
+// achat import-export, demande de transport. Code d'erreur commun : le front
+// ouvre la fenêtre de confirmation sur place, sans perdre la saisie.
+export const CODE_CONTACT_NON_VERIFIE = "VERIFICATION_LEVEL_1_REQUIRED";
+export const contactVerifie = (user) => !!user && (user.emailVerified === true || user.phoneVerified === true);
+export const refusContactNonVerifie = (res) => res.status(403).json({
+  message: "Confirmez votre adresse e-mail (ou votre numéro) avec le code reçu pour envoyer votre demande.",
+  code: CODE_CONTACT_NON_VERIFIE,
+});
+export const exigerContactVerifie = (req, res, next) => (contactVerifie(req.user) ? next() : refusContactNonVerifie(res));
+
 // ── RBAC — requireRole(roles) ───────────────────────────────────────────────
 // Usage : requireRole("admin")  ou  requireRole(["admin", "partenaire"])
 // Doit être appelé APRÈS authenticate.

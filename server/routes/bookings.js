@@ -1,7 +1,7 @@
 import express from "express";
 import rateLimit from "../utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import * as b from "../controllers/bookingController.js";
-import { authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
+import { authorizeAdmin, requireAdminScope, exigerContactVerifie } from "../middleware/auth.js";
 import { exigeOutil } from "../services/planAccess.js";
 // `authenticate` provient de middleware/team.js et non de middleware/auth.js :
 // il enchaîne l'authentification habituelle avec la délégation d'accès des
@@ -45,10 +45,10 @@ router.get("/vehicle/:vehicleId/essai-slots",    b.getEssaiOccupiedSlots);
 // vérifié, voir createBooking) est désormais obligatoire pour réserver, donc
 // un compte l'est nécessairement aussi. L'inscription reste rapide (OTP déjà
 // existant, authController.js) — pas de nouveau parcours d'inscription requis.
-router.post("/", createBookingLimiter, authenticate, b.createBooking);
+router.post("/", createBookingLimiter, authenticate, exigerContactVerifie, b.createBooking);
 // ── Panier : plusieurs véhicules réservés en une fois (auth requise, pas de
 // panier invité) ──────────────────────────────────────────
-router.post("/batch", createBookingLimiter, authenticate, b.createBookingsBatch);
+router.post("/batch", createBookingLimiter, authenticate, exigerContactVerifie, b.createBookingsBatch);
 
 // ── Client connecté ───────────────────────────────────────
 router.get("/mine",                    authenticate, b.getMyBookings);

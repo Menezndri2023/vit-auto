@@ -65,6 +65,7 @@ import { ouvrirLitigeCible, litigeOuvertPour, ajouterMessage, cloturerParDecisio
 import { masquerContactsReservation, masquerCoordonnees, STATUTS_MASQUES } from "../services/controle/filtreCoordonnees.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { contactVerifie, refusContactNonVerifie } from "../middleware/auth.js";
 // Contestation d'une réservation (2026-11-01) : elle ne change plus le statut.
 // La réservation reste « en attente de validation », contestée par le client
 // (clientValidation.disputedAt), jusqu'à la décision de l'équipe. Le statut
@@ -554,12 +555,8 @@ export const createBooking = async (req, res) => {
     // appel direct du contrôleur en test). Réutilise les champs déjà fiables et
     // déjà alimentés par l'inscription/OTP existante (authController.js) —
     // aucune nouvelle vérification construite.
-    if (!req.user || (!req.user.phoneVerified && !req.user.emailVerified)) {
-      return res.status(403).json({
-        message: "Vérifiez votre numéro de téléphone ou votre email avant de réserver.",
-        code: "VERIFICATION_LEVEL_1_REQUIRED",
-      });
-    }
+    // Règle commune à toutes les transactions (middleware/auth.js, lot B).
+    if (!contactVerifie(req.user)) return refusContactNonVerifie(res);
 
     // ── Validation des quantités (évite montants négatifs/NaN en aval) ─────────
     if (type === "location" && location?.days !== undefined) {
@@ -1754,12 +1751,8 @@ export const createBookingsBatch = async (req, res) => {
 
     // ── Vérification client — Niveau 1 (Booking Engine, 2026-09) ────────────────
     // Voir createBooking pour le même correctif et la même justification.
-    if (!req.user || (!req.user.phoneVerified && !req.user.emailVerified)) {
-      return res.status(403).json({
-        message: "Vérifiez votre numéro de téléphone ou votre email avant de réserver.",
-        code: "VERIFICATION_LEVEL_1_REQUIRED",
-      });
-    }
+    // Règle commune à toutes les transactions (middleware/auth.js, lot B).
+    if (!contactVerifie(req.user)) return refusContactNonVerifie(res);
 
     // ── Documents liés à la réservation (restructuration 2026-09) ────────────
     // Un seul document pour tout le panier (même client, plusieurs véhicules)
