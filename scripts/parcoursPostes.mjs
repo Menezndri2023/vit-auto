@@ -39,7 +39,7 @@ const POSTES = {
 const anomalies = [];
 const ok = (m) => console.log(`✓ ${m}`);
 const ko = (m) => { anomalies.push(m); console.log(`✗ ${m}`); };
-const BRUIT = /ipapi\.co|sentry|favicon|accounts\.google\.com\/gsi|GSI_LOGGER|AudioContext/;
+const BRUIT = /sentry|favicon|accounts\.google\.com\/gsi|GSI_LOGGER|AudioContext/;
 
 function ecouter(page) {
   const js = [], http = [];

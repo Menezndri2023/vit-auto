@@ -108,8 +108,8 @@ export const getDeliveryFee = async (req, res) => {
  * l'ancienne détection 100% côté client (fetch direct vers ipapi.co) qui
  * échouait silencieusement (bloqueur de pub, CORS, quota du service tiers) et
  * retombait alors systématiquement sur le Maroc par défaut pour n'importe
- * quel visiteur, y compris ceux d'Afrique de l'Ouest (marché principal). Le
- * frontend garde ipapi.co comme repli si jamais cet endpoint échoue aussi.
+ * quel visiteur, y compris ceux d'Afrique de l'Ouest (marché principal).
+ * Seule source du front depuis le 21/12/2026 (repli ipapi.co retiré).
  */
 // Bug réel corrigé (audit) : `req.ip` dépend du nombre exact de sauts
 // configuré via `trust proxy` (voir server.js, "trust proxy" à 1) — correct
@@ -135,8 +135,6 @@ export const getDeliveryFee = async (req, res) => {
 const premier = (v) => (v ? String(v).split(",")[0].trim() : "");
 
 function resolveClientIp(req) {
-  const vercel = premier(req.headers["x-vercel-forwarded-for"]);
-  if (vercel) return { ip: vercel.replace(/^::ffff:/, ""), source: "x-vercel-forwarded-for" };
   const xff = premier(req.headers["x-forwarded-for"]);
   if (xff) return { ip: xff.replace(/^::ffff:/, ""), source: "x-forwarded-for" };
   return { ip: String(req.ip || "").replace(/^::ffff:/, ""), source: "req.ip" };
@@ -151,6 +149,16 @@ export const getMyCountry = (req, res) => {
     const lat = Number(req.headers["x-vercel-ip-latitude"]);
     const lng = Number(req.headers["x-vercel-ip-longitude"]);
     return res.json({ country: paysVercel, city: ville, ll: Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null, source: "x-vercel-ip-country" });
+  }
+  // 2026-12-21, mesuré en production : relayée par vit-auto.com, la requête
+  // ne porte que l'adresse du relais Vercel (Miami ce jour-là, Lisbonne le
+  // 06/12), en x-vercel-forwarded-for comme en X-Forwarded-For, et jamais
+  // x-vercel-ip-country. En déduire un pays déclarait un visiteur marocain
+  // américain — ou français si le relais passait par Paris, avec les contenus
+  // de France à la clé. « Inconnu » vaut mieux qu'un pays faux : le front
+  // interroge l'API en direct (origineApi.js), qui voit la vraie adresse.
+  if (premier(req.headers["x-vercel-forwarded-for"])) {
+    return res.json({ country: null, city: null, source: "relais-vercel" });
   }
   const { ip, source } = resolveClientIp(req);
   const info = geoip.lookup(ip);

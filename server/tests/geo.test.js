@@ -104,12 +104,14 @@ describe("getMyCountry", () => {
     expect(res.body).toEqual({ country: "MA", city: "Casablanca", ll: [33.59, -7.61], source: "x-vercel-ip-country" });
   });
 
-  it("à défaut, préfère x-vercel-forwarded-for à X-Forwarded-For", () => {
+  // 2026-12-21 : par le relais Vercel, seule l'adresse du relais arrive
+  // (mesuré : Miami pour un visiteur de Casablanca) — jamais un pays déduit.
+  it("relayée par Vercel sans pays Vercel : pays inconnu plutôt que celui du relais", () => {
     const { req, res } = mockReqRes({});
     req.headers["x-forwarded-for"] = "8.8.8.8";
-    req.headers["x-vercel-forwarded-for"] = "105.66.4.114"; // Maroc Telecom
+    req.headers["x-vercel-forwarded-for"] = "8.8.8.8"; // relais, vu comme US
     getMyCountry(req, res);
-    expect(res.body).toMatchObject({ country: "MA", source: "x-vercel-forwarded-for" });
+    expect(res.body).toEqual({ country: null, city: null, source: "relais-vercel" });
   });
 
   it("ignore un pays Vercel illisible", () => {

@@ -17,7 +17,7 @@ function geoEnAttente() {
   const base = fetchSimule.getMockImplementation();
   fetchSimule.mockImplementation((input, ...rest) => {
     const url = typeof input === "string" ? input : input?.url || "";
-    if (url.includes("/api/geo/my-country") || url.includes("ipapi.co")) return new Promise(() => {});
+    if (url.includes("/api/geo/my-country")) return new Promise(() => {});
     return base(input, ...rest);
   });
 }

@@ -48,12 +48,14 @@ describe("Content-Security-Policy", () => {
   });
 
   it("autorise les services dont dépend le catalogue", async () => {
-    // Géolocalisation par IP (pays du visiteur, devise), géocodage inverse et
-    // tuiles de carte : bloqués, le catalogue se dégrade sans message d'erreur.
+    // Géolocalisation par IP (API directe : pays du visiteur), géocodage
+    // inverse et tuiles de carte : bloqués, le catalogue se dégrade sans message.
     const connect = directive("connect-src");
-    for (const h of ["https://ipapi.co", "https://nominatim.openstreetmap.org"]) {
+    for (const h of ["https://vit-auto-api.onrender.com", "https://nominatim.openstreetmap.org"]) {
       expect(connect, `connect-src doit autoriser ${h}`).toContain(h);
     }
+    // ipapi.co retiré le 21/12/2026 (403 permanent, adresse du visiteur envoyée à un tiers).
+    expect(connect).not.toContain("ipapi.co");
   });
 
   it("garde les restrictions qui protègent réellement", async () => {

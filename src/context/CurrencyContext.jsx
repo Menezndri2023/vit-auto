@@ -240,9 +240,7 @@ export function CurrencyProvider({ children }) {
   // serveur (geoip-lite, base locale hors ligne, fiable et sans dépendance
   // réseau tierce) — l'ancienne approche 100% côté client (fetch direct vers
   // ipapi.co) échouait silencieusement dès qu'un bloqueur de pub, une politique
-  // CORS ou le quota gratuit du service tiers intervenait, et retombait alors
-  // TOUJOURS sur le Maroc par défaut, y compris pour des visiteurs d'Afrique
-  // de l'Ouest (marché principal). Gardé uniquement en second repli.
+  // CORS ou le quota gratuit du service tiers intervenait. Retirée le 21/12/2026.
   useEffect(() => {
     // Le pays est détecté à CHAQUE chargement (il décide des contenus
     // montrés et la devise) ; seul un choix de devise explicite (deviseChoisie) est
@@ -262,24 +260,13 @@ export function CurrencyProvider({ children }) {
       // lireGeo : API en direct sur le site public (le relais Vercel fausse
       // l'adresse vue par l'API), puis chemin relatif — voir origineApi.js.
       const geo = await lireGeo();
-      if (geo && applyCountry(geo.country)) { setDetecting(false); setGeoTermine(true); return; }
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      try {
-        const r = await fetch("https://ipapi.co/json/", { signal: controller.signal });
-        if (r.ok) {
-          const d = await r.json();
-          // Si même ce repli ne renvoie rien d'exploitable, la devise reste
-          // le dirham (défaut de VIT AUTO depuis le 2026-11-29) et le
-          // catalogue passe en sélection internationale.
-          if (d.country_code) applyCountry(d.country_code);
-        }
-      } catch {
-        // Géolocalisation totalement indisponible — on reste sur le dirham.
-      } finally {
-        clearTimeout(timer);
-        if (!cancelled) { setDetecting(false); setGeoTermine(true); }
+      // Plus de repli ipapi.co (21/12/2026) : bloqué par Cloudflare (403) pour
+      // tout le monde, il n'aboutissait jamais et transmettait l'adresse du
+      // visiteur à un tiers. Pays inconnu → sélection internationale (plus bas).
+      if (!cancelled) {
+        applyCountry(geo?.country);
+        setDetecting(false);
+        setGeoTermine(true);
       }
     })();
 
@@ -560,8 +547,8 @@ export function CurrencyProvider({ children }) {
           const cur = COUNTRY_TO_CURRENCY[cc];
           if (cur) setCurrency(cur);
         },
-        // Visiteur non localisable (VPN, opérateur absent de geoip, ipapi
-        // bloqué) : sélection INTERNATIONALE, jamais le Maroc. Ce repli était le
+        // Visiteur non localisable (VPN, opérateur absent de geoip, API
+        // injoignable) : sélection INTERNATIONALE, jamais le Maroc. Ce repli était le
         // dernier reste du biais que geoController décrit comme corrigé côté
         // serveur — il déclarait marocain un visiteur d'Afrique de l'Ouest dont
         // l'IP ne se résolvait pas. « INTL » est déjà compris comme « aucune

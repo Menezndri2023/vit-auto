@@ -82,7 +82,7 @@ const ECRANS = [
 // « AudioContext … audio device » : le son de notification (NotificationContext)
 // sur un Chromium sans périphérique audio — artefact du harnais, jamais un
 // défaut du site.
-const BRUIT_COMMUN = /ipapi\.co|sentry|favicon|subscriptions\/insights|Parameter not found:|Error opening data file \.\/.{0,2}\.traineddata|TESSDATA_PREFIX|Failed loading language '.{0,2}'|AudioContext encountered an error from the audio device/;
+const BRUIT_COMMUN = /sentry|favicon|subscriptions\/insights|Parameter not found:|Error opening data file \.\/.{0,2}\.traineddata|TESSDATA_PREFIX|Failed loading language '.{0,2}'|AudioContext encountered an error from the audio device/;
 // En local, Google Sign-In refuse l'origine localhost, non enregistrée chez
 // Google (« The given origin is not allowed for the given client ID ») —
 // artefact du harnais, pas un défaut du site. Jamais ignoré en production.

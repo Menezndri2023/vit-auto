@@ -79,15 +79,36 @@ export function urlsGeo(
   return natif || SITE_PUBLIC.test(hote) ? [`${API_DIRECTE}${CHEMIN_GEO}`, CHEMIN_GEO] : [CHEMIN_GEO];
 }
 
-/** Pays (et ville) du visiteur : la 1re réponse exploitable, sinon null. */
+// Délai par tentative : une API qui ne répond pas (réveil, réseau mobile
+// faible) ne doit pas retenir l'affichage du catalogue indéfiniment.
+const DELAI_GEO_MS = 6000;
+
+async function essayerGeo(url) {
+  const controle = new AbortController();
+  const minuteur = setTimeout(() => controle.abort(), DELAI_GEO_MS);
+  try {
+    const r = await fetch(url, { signal: controle.signal });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return d?.country ? d : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+
+/**
+ * Pays (et ville) du visiteur : la 1re réponse exploitable, sinon null.
+ * L'API directe est la seule fiable (le relais ne connaît que sa propre
+ * adresse, et l'API répond alors « inconnu ») : elle a droit à une seconde
+ * tentative avant le repli (21/12/2026).
+ */
 export async function lireGeo() {
-  for (const url of urlsGeo()) {
-    try {
-      const r = await fetch(url);
-      if (!r.ok) continue;
-      const d = await r.json();
-      if (d?.country) return d;
-    } catch { /* adresse suivante */ }
+  const urls = urlsGeo();
+  for (const [i, url] of urls.entries()) {
+    const d = (await essayerGeo(url)) || (i === 0 && urls.length > 1 ? await essayerGeo(url) : null);
+    if (d) return d;
   }
   return null;
 }

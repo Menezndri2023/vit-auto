@@ -114,8 +114,45 @@ describe("urlsGeo — détection du pays sans passer par le relais Vercel", () =
       return { ok: true, json: async () => ({ country: "MA", city: "Rabat" }) };
     }));
     expect(await lireGeo()).toEqual({ country: "MA", city: "Rabat" });
-    expect(appels).toEqual(["https://vit-auto-api.onrender.com/api/geo/my-country", "/api/geo/my-country"]);
+    // L'API directe a droit à une seconde tentative avant le repli.
+    expect(appels).toEqual([
+      "https://vit-auto-api.onrender.com/api/geo/my-country",
+      "https://vit-auto-api.onrender.com/api/geo/my-country",
+      "/api/geo/my-country",
+    ]);
     vi.unstubAllGlobals();
+  });
+
+  it("lireGeo : une seconde tentative directe réussie évite le repli", async () => {
+    const { lireGeo } = await chargerAvec(true);
+    let n = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url) => {
+      n += 1;
+      if (n === 1) throw new TypeError("Failed to fetch");
+      if (!url.startsWith("https://")) throw new Error("repli appelé à tort");
+      return { ok: true, json: async () => ({ country: "MA", city: "Casablanca" }) };
+    }));
+    expect(await lireGeo()).toEqual({ country: "MA", city: "Casablanca" });
+    expect(n).toBe(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("lireGeo : pays inconnu partout (relais) → null, jamais un pays inventé", async () => {
+    const { lireGeo } = await chargerAvec(false);
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ country: null, city: null, source: "relais-vercel" }) })));
+    expect(await lireGeo()).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("lireGeo abandonne une tentative qui ne répond pas", async () => {
+    vi.useFakeTimers();
+    const { lireGeo } = await chargerAvec(false);
+    vi.stubGlobal("fetch", vi.fn((url, { signal }) => new Promise((_, rejeter) => signal.addEventListener("abort", () => rejeter(new DOMException("abort", "AbortError"))))));
+    const resultat = lireGeo();
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(await resultat).toBeNull();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 });
 
