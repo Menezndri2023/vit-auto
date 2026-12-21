@@ -78,7 +78,7 @@ export function partnerDocumentsMissingTemplate(firstName, companyName, missingD
   <p>Votre compte partenaire est validé et vos offres sont en ligne. Pour rassurer davantage vos clients, vous pouvez afficher le badge <strong>« Entreprise vérifiée »</strong> sur vos annonces et votre page partenaire.</p>
   <p>Il suffit de déposer dans votre dossier :</p>
   <ul style="background:#eef1f8;border:1px solid #c7d2e8;border-radius:8px;padding:12px 28px;margin:16px 0;color:#1e3a6e">${list}</ul>
-  <p>Notre équipe le contrôle, puis le badge s'affiche automatiquement. Cette pièce est facultative : sans elle, votre compte reste actif.</p>
+  <p>Notre équipe le contrôle, puis le badge s'affiche automatiquement. Le registre de commerce est indispensable pour obtenir ce badge.</p>
   <p style="text-align:center;margin:24px 0">
     <a href="${portalUrl}" style="background:#0f1b3f;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Déposer mon registre →</a>
   </p>

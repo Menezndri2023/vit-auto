@@ -18,7 +18,8 @@ import { captureException } from "../config/sentry.js";
 // À activer : créer un endpoint webhook dans le dashboard Resend
 // (https://resend.com/webhooks) pointant vers
 // {APP_URL}/api/comm/webhook/resend, cocher au minimum email.delivered,
-// email.bounced, email.complained, email.delivery_delayed — puis copier le
+// email.bounced, email.complained, email.delivery_delayed (et email.clicked si
+// le suivi des clics Resend est activé) — puis copier le
 // "Signing Secret" fourni dans RESEND_WEBHOOK_SECRET (.env). Sans cette
 // variable, le webhook refuse toute requête (503) plutôt que d'accepter des
 // données non authentifiées.
@@ -87,6 +88,15 @@ export const resendWebhook = async (req, res) => {
           "/admin?tab=email_delivery"
         ).catch((e) => logger.error("[resendWebhook] notifyAdmins:", e.message));
       }
+    } else if (type === "email.clicked") {
+      // Suivi des clics côté Resend (s'il est activé sur le domaine). Le clic
+      // est d'abord compté par notre redirection /api/comm/track/click : ici on
+      // ne pose la date que si elle manque, sans incrémenter, pour ne jamais
+      // compter deux fois le même clic.
+      await CommunicationLog.updateOne(
+        { messageId, clickedAt: null },
+        { $set: { clickedAt: new Date(), clickedUrl: String(data?.click?.link || "").slice(0, 500) || null } }
+      );
     } else if (type === "email.delivery_delayed") {
       await CommunicationLog.updateOne({ messageId, status: { $ne: "delivered" } }, { $set: { status: "sent" } });
     }

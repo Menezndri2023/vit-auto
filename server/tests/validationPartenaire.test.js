@@ -137,7 +137,8 @@ describe("relances de documents", () => {
     const notifs = await Notification.find({ user: pro._id }).lean();
     const badge = notifs.filter((n) => /Entreprise vérifiée/.test(n.titre));
     expect(badge).toHaveLength(1);
-    expect(badge[0].message).toMatch(/Facultatif/);
+    expect(badge[0].message).toMatch(/registre de commerce/);
+    expect(badge[0].message).not.toMatch(/facultati/i);
     expect(badge[0].lien).toBe("/vendor/dossier");
     expect((await User.findById(pro._id).lean()).validationPartenaire.relanceBadge).toBeInstanceOf(Date);
     for (const u of [recent, avecRegistre, particulier]) {

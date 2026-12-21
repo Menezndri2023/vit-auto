@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import PartnerCrm from "../models/PartnerCrm.js";
 import EmailOptOut from "../models/EmailOptOut.js";
 import { sendViaEmail } from "./communication/CommunicationService.js";
+import { buildTrackedUrl } from "./communication/channels/EmailChannel.js";
 import { escapeHtml } from "./communication/templates/shared/components.js";
 import logger from "../utils/logger.js";
 import { adressesSupprimees } from "../utils/suppressionEmail.js";
@@ -181,7 +182,7 @@ export const RECRUTEMENT = {
   id: ID_RECRUTEMENT,
   nom: "campagne de recrutement",
   cible: () => ({ secteur: { $in: SECTEURS_CAMPAGNE } }),
-  composer: (fiche, etape) => composerMessage(fiche, etape),
+  composer: (fiche, etape, options) => composerMessage(fiche, etape, options),
   delaiJours: DELAI_RELANCE_JOURS,
   avecRelance: true,
   template: (etape) => `crm_recrutement_${etape}`,
@@ -224,15 +225,41 @@ export function modeleTextes(secteur) {
   return { sujet1: m.sujet(E, V), corps1, sujet2: "Re : {entreprise} sur VIT AUTO", corps2 };
 }
 
-/** Sujet, HTML et texte du message `etape` (1 = présentation, 2 = relance) pour une fiche, selon son métier. */
-export function composerMessage(fiche, etape) {
+// Mesure des clics (21/12/2026) : aucun clic n'avait jamais été enregistré —
+// le lien n'était ni balisé (UTM) ni redirigé. Le lien d'inscription porte
+// désormais la campagne, le métier et l'étape ; dans le HTML il passe par la
+// redirection de suivi (/api/comm/track/click, domaines VIT AUTO seulement),
+// qui note le clic sur la ligne du journal d'envoi. Le texte affiché et la
+// version texte ne changent pas.
+const slug = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export function lienInscription(fiche, etape) {
+  const q = new URLSearchParams({
+    utm_source: "email",
+    utm_medium: "prospection",
+    utm_campaign: `recrutement-${slug(fiche.secteur) || "partenaires"}`,
+    utm_content: `etape${etape}`,
+  });
+  return `${siteUrl()}/partenaires?${q}`;
+}
+
+/**
+ * Sujet, HTML et texte du message `etape` (1 = présentation, 2 = relance) pour
+ * une fiche, selon son métier. `trackingId` (celui du journal d'envoi) fait
+ * passer le lien du HTML par la redirection de suivi des clics.
+ */
+export function composerMessage(fiche, etape, { trackingId } = {}) {
   const m = MESSAGES_METIERS[fiche.secteur] || MESSAGES_METIERS["Location de voitures"];
   const nom = fiche.entreprise;
   const ville = fiche.ville || "votre ville";
   const N = escapeHtml(nom);
   const V = escapeHtml(ville);
+  // Version texte : lien simple (identique au modèle modifiable de l'admin) ;
+  // le suivi (UTM + redirection) ne porte que sur le lien cliquable du HTML.
   const inscription = `${siteUrl()}/partenaires`;
-  const lien = `<a href="${inscription}" style="color:#d97706">${inscription.replace(/^https?:\/\//, "")}</a>`;
+  const balise = lienInscription(fiche, etape);
+  const href = escapeHtml(trackingId ? buildTrackedUrl(balise, trackingId) : balise);
+  const lien = `<a href="${href}" style="color:#d97706">${inscription.replace(/^https?:\/\//, "")}</a>`;
   const { page } = liensDesinscription(String(fiche._id));
   const signatureHtml = "Bien cordialement,<br/>L'équipe VIT AUTO<br/>contact@vit-auto.com · vit-auto.com";
   const signatureTexte = ["Bien cordialement,", "L'équipe VIT AUTO", "contact@vit-auto.com · vit-auto.com", ""];
@@ -465,7 +492,9 @@ export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, p
     ).lean();
     if (!fiche) { rapport.ecartes += 1; continue; } // déjà prise ou modifiée entre-temps
 
-    const { sujet, html, texte } = campagne.composer(fiche, etape);
+    // Identifiant du journal d'envoi fixé AVANT de composer : le lien suivi le porte.
+    const trackingId = crypto.randomUUID();
+    const { sujet, html, texte } = campagne.composer(fiche, etape, { trackingId });
     const { unClic } = liensDesinscription(String(fiche._id));
     const res = await sendViaEmail({
       to: fiche.contactEmail,
@@ -473,6 +502,7 @@ export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, p
       html,
       text: texte,
       template: campagne.template(etape),
+      trackingId,
       replyTo: REPONDRE_A,
       headers: {
         "List-Unsubscribe": `<${unClic}>, <mailto:contact@vit-auto.com?subject=STOP>`,

@@ -59,9 +59,11 @@ const EMAIL_TEMPLATES = {
 export async function sendViaEmail({
   to, subject, html, template, data = {}, userId,
   priority = "normal", tags = [], context = {}, attachments = [],
-  text, replyTo, headers,
+  text, replyTo, headers, trackingId: idFourni,
 }) {
-  const trackingId = randomUUID();
+  // L'appelant peut fixer l'identifiant (campagnes : le lien de suivi des clics
+  // le porte déjà dans le HTML composé avant l'envoi).
+  const trackingId = idFourni || randomUUID();
 
   // Adresse de compte de test (domaine réservé RFC 2606/6761 — example.com,
   // *.test, *.local…) : jamais transmise au fournisseur. Vu en production :

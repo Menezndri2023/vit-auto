@@ -156,7 +156,7 @@ async function relancerBadgeEntreprise(p, r) {
     userId: p._id, companyName: null, portalPath: "/vendor/dossier", badgeEntreprise: true,
     missingDocs: [DOCUMENTS_PARTENAIRE.registre.libelle],
     titre: "🏢 Obtenez le badge « Entreprise vérifiée »",
-    message: "Votre compte est validé. Déposez votre registre de commerce dans Mon dossier : une fois contrôlé par notre équipe, le badge « Entreprise vérifiée » s'affiche sur vos annonces. Facultatif, sans effet sur votre compte.",
+    message: "Votre compte est validé. Pour obtenir le badge « Entreprise vérifiée » sur vos annonces, déposez votre registre de commerce dans Mon dossier : notre équipe le contrôle, puis le badge s'affiche.",
   });
   if (ok) await User.updateOne({ _id: p._id }, { $set: { "validationPartenaire.relanceBadge": new Date() } });
   return ok;

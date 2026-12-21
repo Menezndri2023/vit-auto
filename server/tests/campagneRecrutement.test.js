@@ -162,6 +162,27 @@ describe("Campagne e-mail de recrutement", () => {
     expect(res.body).toMatchObject({ etape: 1, envoyes: 1 });
   });
 
+  it("mesure des clics : lien UTM par métier et étape, redirigé par le suivi avec l'identifiant du journal", async () => {
+    await fiche(1, { secteur: "Pièces détachées" });
+    expect((await envoyerLot({ etape: 1, pauseMs: 0 })).envoyes).toBe(1);
+    const [envoi] = envois.appels;
+    expect(envoi.trackingId).toMatch(/^[0-9a-f-]{36}$/);
+    const utm = "utm_source=email&utm_medium=prospection&utm_campaign=recrutement-pieces-detachees&utm_content=etape1";
+    // HTML : le lien passe par la redirection de suivi, avec la bonne cible.
+    const href = envoi.html.match(/href="([^"]*track\/click[^"]*)"/)?.[1]?.replace(/&amp;/g, "&");
+    expect(href).toContain(`/api/comm/track/click/${envoi.trackingId}?url=`);
+    expect(decodeURIComponent(href.split("?url=")[1])).toBe(`https://vit-auto.com/partenaires?${utm}`);
+    // Texte affiché et version texte inchangés (lien simple, sans suivi).
+    expect(envoi.html).toMatch(/>vit-auto\.com\/partenaires<\/a>/);
+    expect(envoi.text).toContain("https://vit-auto.com/partenaires\n");
+    expect(envoi.text).not.toMatch(/track\/click|utm_/);
+
+    // Sans identifiant (aperçu, admin) : lien UTM direct, jamais de redirection.
+    const m = composerMessage({ _id: "a".repeat(24), entreprise: "X", secteur: "Location de voitures" }, 2);
+    expect(m.html).not.toContain("track/click");
+    expect(m.html.replace(/&amp;/g, "&")).toContain("utm_campaign=recrutement-location-de-voitures&utm_content=etape2");
+  });
+
   it("envoi automatique : 40 par jour max, une seule fois, jamais le dimanche ni avant 10 h", async () => {
     for (let i = 1; i <= 45; i += 1) await fiche(i);
     const lundi9h = new Date("2026-12-21T09:00:00Z");
