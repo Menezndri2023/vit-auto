@@ -6,10 +6,57 @@
 // les envoie une seule fois avec la création du compte ; le serveur les range
 // sur le compte, et le tableau de Direction compte les inscriptions par origine.
 //
-// Rien n'est conservé dans le navigateur : ni cookie, ni stockage local. Un
-// visiteur qui quitte le parcours d'inscription perd simplement l'origine.
+// Mémoire de SESSION (22/12/2026, accord de l'exploitant) : les `utm_*` de
+// l'adresse d'arrivée sont gardés le temps de l'onglet (sessionStorage, effacé
+// à sa fermeture ; ni cookie, ni stockage durable). Un visiteur venu d'une
+// publicité qui consulte d'autres pages avant de s'inscrire garde ainsi son
+// origine — sans cela, 208 visites Meta du 21-22/12 restaient invisibles.
+// Premier contact de la session seulement : une navigation interne ne
+// remplace jamais la source d'arrivée.
 
 export const PARAMS_ORIGINE = ["from", "utm_source", "utm_medium", "utm_campaign"];
+const CLE_SESSION = "vitauto_origine";
+const UTM = PARAMS_ORIGINE.slice(1);
+
+const stockage = () => { try { return typeof window !== "undefined" ? window.sessionStorage : null; } catch { return null; } };
+
+/** Retient les utm de l'adresse d'arrivée pour la session (premier contact). */
+export function retenirOrigineSession(search = "", store = stockage()) {
+  if (!store) return;
+  try {
+    if (store.getItem(CLE_SESSION)) return;
+    const entrants = new URLSearchParams(search);
+    const utm = {};
+    for (const cle of UTM) {
+      const v = nettoyerValeurOrigine(entrants.get(cle));
+      if (v) utm[cle] = v;
+    }
+    if (Object.keys(utm).length) store.setItem(CLE_SESSION, JSON.stringify(utm));
+  } catch { /* stockage refusé (navigation privée) : on s'en passe */ }
+}
+
+/** utm retenus pour la session, ou {}. */
+export function origineSession(store = stockage()) {
+  try {
+    const brut = JSON.parse(store?.getItem(CLE_SESSION) || "{}");
+    const utm = {};
+    for (const cle of UTM) {
+      const v = nettoyerValeurOrigine(brut?.[cle]);
+      if (v) utm[cle] = v;
+    }
+    return utm;
+  } catch { return {}; }
+}
+
+// utm de l'adresse s'il y en a, sinon ceux de la session.
+function utmEffectifs(lire, store) {
+  const presents = {};
+  for (const cle of UTM) {
+    const v = nettoyerValeurOrigine(lire(cle));
+    if (v) presents[cle] = v;
+  }
+  return Object.keys(presents).length ? presents : origineSession(store);
+}
 
 /** Valeur courte, en minuscules, limitée à [a-z0-9._-] ; vide → null. */
 export function nettoyerValeurOrigine(v) {
@@ -21,26 +68,22 @@ export function nettoyerValeurOrigine(v) {
  * Lien d'inscription qui porte l'origine : `base` (ex. « /register?role=partenaire »),
  * `from` (la page qui envoie), et les `utm_*` présents dans `search`.
  */
-export function lienAvecOrigine(base, from, search = "") {
+export function lienAvecOrigine(base, from, search = "", store = stockage()) {
   const [chemin, requete = ""] = base.split("?");
   const params = new URLSearchParams(requete);
   const f = nettoyerValeurOrigine(from);
   if (f) params.set("from", f);
   const entrants = new URLSearchParams(search);
-  for (const cle of PARAMS_ORIGINE.slice(1)) {
-    const v = nettoyerValeurOrigine(entrants.get(cle));
-    if (v) params.set(cle, v);
-  }
+  for (const [cle, v] of Object.entries(utmEffectifs((c) => entrants.get(c), store))) params.set(cle, v);
   const qs = params.toString();
   return qs ? `${chemin}?${qs}` : chemin;
 }
 
-/** Origine lue dans l'adresse de la page d'inscription, ou undefined si aucune. */
-export function lireOrigine(searchParams) {
+/** Origine lue dans l'adresse de la page d'inscription (utm de la session à défaut), ou undefined. */
+export function lireOrigine(searchParams, store = stockage()) {
   const origine = {};
-  for (const cle of PARAMS_ORIGINE) {
-    const v = nettoyerValeurOrigine(searchParams.get(cle));
-    if (v) origine[cle] = v;
-  }
+  const from = nettoyerValeurOrigine(searchParams.get("from"));
+  if (from) origine.from = from;
+  Object.assign(origine, utmEffectifs((c) => searchParams.get(c), store));
   return Object.keys(origine).length ? origine : undefined;
 }

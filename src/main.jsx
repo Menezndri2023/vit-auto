@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import * as Sentry from '@sentry/react'
 import { demarrerMesureAudience } from './utils/mesureAudience'
+import { retenirOrigineSession } from './utils/origineInscription'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import './index.css'
 import App from './App.jsx'
@@ -92,6 +93,8 @@ if ("serviceWorker" in navigator && !Capacitor.isNativePlatform()) {
 // traductions, voir vite.i18n.js), avant le premier rendu : t() le lit de façon
 // synchrone. Un échec réseau n'empêche jamais l'affichage (une seconde
 // tentative, puis rendu quand même).
+// Origine d'arrivée (utm) gardée pour la session — voir utils/origineInscription.js.
+try { retenirOrigineSession(window.location.search) } catch { /* jamais bloquant */ }
 const rendre = () => createRoot(document.getElementById('root')).render(
   <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ""}>
     <App />
