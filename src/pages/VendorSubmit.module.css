@@ -1219,3 +1219,9 @@ label.checkboxRow {
 .stepWrap { min-width: 92px; }
 .stepLbl { max-width: 92px; }
 @media (max-width: 768px) { .stepWrap { min-width: 0; } }
+
+/* Parcours véhicule en 4 étapes (2026-12-22) : identité et type repliés. */
+.resumeCarte { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
+.resumeTexte { display: flex; align-items: center; gap: 8px; margin: 0; color: #334155; font-size: .9rem; min-width: 0; overflow-wrap: anywhere; }
+.resumeBouton { min-height: 44px; padding: 0 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; color: #1e3a6e; font-weight: 700; font-size: .88rem; cursor: pointer; touch-action: manipulation; }
+.resumeBouton:hover { border-color: #1e3a6e; }

@@ -8,8 +8,8 @@ import path from "node:path";
 // VendorSubmit.validate.test.jsx (monter l'assistant entier testerait autre chose).
 const source = fs.readFileSync(path.join(process.cwd(), "src", "pages", "VendorSubmit.jsx"), "utf8");
 const corpsValidate = (() => {
-  const debut = source.indexOf("const validate = (s = step) => {");
-  return source.slice(debut, source.indexOf("return Object.keys(e).length === 0;", debut));
+  const debut = source.indexOf("const erreursEtape = (s) => {");
+  return source.slice(debut, source.indexOf("return e;\n  };", debut));
 })();
 const corpsEnvoiChauffeur = (() => {
   const debut = source.indexOf('fetch("/api/drivers"');
@@ -95,12 +95,14 @@ describe("Publication — toutes les étapes contrôlées", () => {
     return source.slice(debut, source.indexOf("setSubmitting(true);", debut));
   })();
   it("contrôle les étapes 1 à 6 et ramène à la première incomplète", () => {
-    expect(corpsPublier).toMatch(/for \(let etape = 1; etape <= 6; etape\+\+\)/);
+    // Chauffeur : 6 étapes contrôlées ; véhicule : les 4 étapes du parcours (2026-12-22).
+    expect(corpsPublier).toMatch(/const nbEtapesControlees = adType === "chauffeur" \? 6 : ETAPES_VEHICULE\.length;/);
+    expect(corpsPublier).toMatch(/for \(let etape = 1; etape <= nbEtapesControlees; etape\+\+\)/);
     expect(corpsPublier).toMatch(/if \(!validate\(etape\)\)/);
     expect(corpsPublier).toMatch(/setStep\(etape\)/);
   });
   it("la validation reçoit l'étape à contrôler (plus aucune lecture de l'étape affichée)", () => {
-    expect(corpsValidate.startsWith("const validate = (s = step) => {")).toBe(true);
+    expect(corpsValidate.startsWith("const erreursEtape = (s) => {")).toBe(true);
     expect(corpsValidate).not.toMatch(/\bstep === /);
     expect(corpsValidate).toMatch(/s === 4 && adType === "chauffeur"/);
   });

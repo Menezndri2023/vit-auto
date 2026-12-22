@@ -21,15 +21,34 @@ import styles from "./VendorSubmit.module.css";
 import { lireGeo } from "../utils/origineApi.js";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
-const STEPS = [
-  { id: 1, label: "Identité",         Icone: UserRound },
-  { id: 2, label: "Type d'annonce",   Icone: ClipboardList },
-  { id: 3, label: "Informations",     Icone: Car },
-  { id: 4, label: "Caractéristiques", Icone: Settings },
-  { id: 5, label: "Tarification",     Icone: Banknote },
-  { id: 6, label: "Photos & Desc.",   Icone: Camera },
-  { id: 7, label: "Vérification",     Icone: CheckCircle2 },
+// Parcours véhicule en 4 étapes (exploitant, 2026-12-22) — même schéma pour
+// tous les métiers : quoi → bon à savoir → prix et disponibilité → photos et
+// aperçu. L'identité et le type ne sont plus des étapes : un résumé « Publié
+// par … · Modifier » et un choix de type replié en tête de la 1re étape.
+// Les anciennes étapes (1 identité … 7 vérification) restent les briques de
+// rendu et de contrôle (renderAncien / erreursEtape) ; l'étape 5 est répartie
+// entre « Bon à savoir » et « Prix et disponibilité ».
+const ETAPES_VEHICULE = [
+  { id: 1, label: "Le véhicule",           Icone: Car },
+  { id: 2, label: "Bon à savoir",          Icone: ClipboardList },
+  { id: 3, label: "Prix et disponibilité", Icone: Banknote },
+  { id: 4, label: "Photos et aperçu",      Icone: Camera },
 ];
+// Erreurs de l'ancienne étape 5 qui relèvent du « Bon à savoir ».
+const CLES_BON_A_SAVOIR = new Set(["kilometrage", "fuelPolicy", "insuranceIncluded", "ageMin", "permisAnneesMin", "statutAdministratif", "historique", "puissanceFiscale", "visiteTechnique"]);
+const CLES_IDENTITE = ["nomEntreprise", "prenom", "nom", "telephone", "ville", "adresse"];
+// Page du parcours véhicule qui affiche une erreur de l'ancienne étape `s`.
+const pageVehicule = (s, cle) => (s <= 4 ? 1 : s === 5 ? (CLES_BON_A_SAVOIR.has(cle) ? 2 : 3) : 4);
+// Brouillon véhicule enregistré avant le parcours en 4 étapes : ancienne étape → page.
+// Équipements proposés à la vente (mêmes clés que server/utils/ficheVente.js).
+const EQUIPEMENTS_VENTE = [
+  ["gps", "GPS / navigation"], ["camera_recul", "Caméra de recul"], ["radar_recul", "Radar de recul"],
+  ["bluetooth", "Bluetooth / CarPlay"], ["regulateur", "Régulateur de vitesse"], ["toit_ouvrant", "Toit ouvrant"],
+  ["sieges_cuir", "Sièges en cuir"], ["jantes_alliage", "Jantes en alliage"], ["demarrage_sans_cle", "Démarrage sans clé"],
+  ["ecran_tactile", "Écran tactile"],
+];
+const RE_VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
+const PAGE_ANCIENNE_ETAPE = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 4, 7: 4 };
 // Parcours par métier (2026-12-10) : un chauffeur ne publie pas un véhicule.
 // Mêmes étapes, nommées selon ce qu'il remplit réellement.
 const STEPS_CHAUFFEUR = [
@@ -41,7 +60,7 @@ const STEPS_CHAUFFEUR = [
   { id: 6, label: "Photo et pièces",  Icone: Camera },
   { id: 7, label: "Envoi",            Icone: CheckCircle2 },
 ];
-const etapesDe = (adType) => (adType === "chauffeur" ? STEPS_CHAUFFEUR : STEPS);
+const etapesDe = (adType) => (adType === "chauffeur" ? STEPS_CHAUFFEUR : ETAPES_VEHICULE);
 
 const VEHICLE_TYPES  = ["SUV", "Berline", "Sportif", "Citadine", "Monospace", "Pick-up", "Cabriolet", "Utilitaire"];
 const FUELS          = ["Essence", "Diesel", "Hybride", "Électrique", "GPL"];
@@ -283,6 +302,7 @@ const VendorSubmit = () => {
     // Fiche vente complète (2026-12-12) : obligatoires, affichées à l'acheteur.
     statutAdministratif: "", carteGriseAuNom: null, nombreProprietaires: "", carnetEntretien: null, accidentDeclare: null,
     puissanceFiscale: "", visiteTechniqueValide: null, visiteTechniqueDate: "",
+    vin: "", miseEnCirculation: "", equipements: [],
     prixNegociable: null, repriseAcceptee: null, garantieMois: "",
     essaiCreneaux: { jours: ["lun", "mar", "mer", "jeu", "ven", "sam"], debut: "09:00", fin: "18:00" },
     conditionsLocation: "", conditionsVente: "",
@@ -426,6 +446,9 @@ const VendorSubmit = () => {
   const [driverLicenseBack, setDriverLicenseBack] = useState(null);
 
   const [errors, setErrors] = useState({});
+  // Parcours véhicule : identité et type repliés en tête de la 1re étape.
+  const [identiteOuverte, setIdentiteOuverte] = useState(false);
+  const [typeOuvert, setTypeOuvert] = useState(false);
 
   // ── Brouillon (sauvegarde automatique) ──────────────────────────────────
   // Bug réel corrigé (audit) : aucune persistance en cours de saisie — une
@@ -457,7 +480,7 @@ const VendorSubmit = () => {
       if (!raw) return;
       const d = JSON.parse(raw);
       if (!d || typeof d !== "object") return;
-      if (d.step) setStep(d.step);
+      if (d.step) setStep(d.adType === "chauffeur" || d.formatEtapes === 2 ? d.step : (PAGE_ANCIENNE_ETAPE[d.step] || 1));
       if (d.adType !== undefined) setAdType(d.adType);
       if (d.identity) setIdentity((p) => ({ ...p, ...d.identity }));
       if (d.selectedBusinessId) setSelectedBusinessId(d.selectedBusinessId);
@@ -507,6 +530,7 @@ const VendorSubmit = () => {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({
           formatSaisie: 2, // montants dans la devise tapée (2026-12-06)
+          formatEtapes: 2, // parcours véhicule en 4 étapes (2026-12-22)
           step, adType, identity, selectedBusinessId, leasing, credit, vehicle,
           priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry,
           tarifEntry, tarifDemiJourneeEntry, tarifHeureEntry, driver,
@@ -515,6 +539,16 @@ const VendorSubmit = () => {
     }, 600);
     return () => clearTimeout(t);
   }, [userId, DRAFT_KEY, step, adType, identity, selectedBusinessId, leasing, credit, vehicle, priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry, tarifEntry, tarifDemiJourneeEntry, tarifHeureEntry, driver]);
+
+  // Un compte qui ne couvre qu'UN métier véhicule (loueur seul ou vendeur
+  // seul) n'a pas de type à choisir : la 1re étape s'ouvre sur son véhicule.
+  // Après la restauration du brouillon (même passage d'effets, déclaré après).
+  useEffect(() => {
+    if (adType || !user) return;
+    const couverts = [["location", "loueur"], ["vente", "vendeur"], ["chauffeur", "chauffeur"]].filter(([, sec]) => couvreSecteur(user, sec));
+    if (couverts.length === 1 && couverts[0][0] !== "chauffeur") setAdType(couverts[0][0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const clearDraft = () => {
     try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
@@ -745,7 +779,7 @@ const VendorSubmit = () => {
   // directement l'étape où il s'était arrêté, sans repasser par les
   // précédentes — un ancien brouillon chauffeur sans jours de disponibilité
   // allait ainsi jusqu'au serveur, qui refusait la publication.
-  const validate = (s = step) => {
+  const erreursEtape = (s) => {
     const e = {};
     if (s === 1) {
       if (identity.typePubliant !== "particulier" && !txt(identity.nomEntreprise))
@@ -783,6 +817,9 @@ const VendorSubmit = () => {
       const km = vehicle.kilometrage;
       if (km === "" || km == null || !(Number(km) >= 0)) e.kilometrage = "Indiquez le kilométrage (obligatoire pour un véhicule d'occasion)";
     }
+    // Numéro de châssis facultatif : contrôlé seulement s'il est saisi (2026-12-22).
+    if (s === 4 && adType === "vente" && txt(vehicle.vin) && !RE_VIN.test(txt(vehicle.vin).toUpperCase().replace(/[\s-]/g, "")))
+      e.vin = "Numéro de châssis : 17 lettres et chiffres, sans I, O ni Q";
     if (s === 4 && adType === "chauffeur") {
       if (!txt(driver.ville) && !liste(driver.villesCouvertes).length) e.zone = "Indiquez votre ville principale";
       if (!driver.disponibilite)       e.disponibilite= "Disponibilité requise";
@@ -869,7 +906,28 @@ const VendorSubmit = () => {
         e.photos = "Au moins 1 photo est requise pour votre annonce véhicule";
       }
     }
+    return e;
+  };
+
+  // Contrôle d'une étape AFFICHÉE : chauffeur = ancienne étape ; véhicule =
+  // anciennes étapes regroupées sur la page (voir pageVehicule).
+  const erreursPage = (page) => {
+    if (adType === "chauffeur") return erreursEtape(page);
+    const e = {};
+    for (let s = 1; s <= 6; s++) {
+      for (const [cle, msg] of Object.entries(erreursEtape(s))) {
+        if (pageVehicule(s, cle) === page && !(cle in e)) e[cle] = msg;
+      }
+    }
+    return e;
+  };
+  const validate = (page = step) => {
+    const e = erreursPage(page);
     setErrors(e);
+    if (adType !== "chauffeur" && page === 1) {
+      if (CLES_IDENTITE.some((k) => k in e)) setIdentiteOuverte(true);
+      if ("adType" in e) setTypeOuvert(true);
+    }
     return Object.keys(e).length === 0;
   };
 
@@ -889,7 +947,8 @@ const VendorSubmit = () => {
       navigate("/login", { replace: true });
       return;
     }
-    for (let etape = 1; etape <= 6; etape++) {
+    const nbEtapesControlees = adType === "chauffeur" ? 6 : ETAPES_VEHICULE.length;
+    for (let etape = 1; etape <= nbEtapesControlees; etape++) {
       if (!validate(etape)) {
         setStep(etape);
         error(etape === step
@@ -1132,11 +1191,15 @@ const VendorSubmit = () => {
               repriseAcceptee: vehicle.repriseAcceptee,
               garantieMois: num(vehicle.garantieMois),
               essaiCreneaux: vehicle.essaiCreneaux,
+              vin: txt(vehicle.vin).toUpperCase().replace(/[\s-]/g, "") || null,
+              miseEnCirculation: vehicle.miseEnCirculation || null,
+              equipements: liste(vehicle.equipements),
             };
           })() : {
             statutAdministratif: undefined, carteGriseAuNom: undefined, nombreProprietaires: undefined, carnetEntretien: undefined,
             accidentDeclare: undefined, puissanceFiscale: undefined, visiteTechniqueValide: undefined, visiteTechniqueDate: undefined,
             prixNegociable: undefined, repriseAcceptee: undefined, garantieMois: undefined, essaiCreneaux: undefined,
+            vin: undefined, miseEnCirculation: undefined, equipements: undefined,
           }),
           leasing: adType === "vente" ? {
             disponible:    leasing.disponible,
@@ -1191,8 +1254,64 @@ const VendorSubmit = () => {
   };
 
   // ─── Rendu des étapes ────────────────────────────────────────────────────────
+  // Changer de type : passer du parcours chauffeur (7 étapes) au parcours
+  // véhicule (4 étapes) ou l'inverse ramène au début du nouveau parcours.
+  const choisirType = (t) => {
+    const changeDeParcours = (t === "chauffeur") !== (adType === "chauffeur");
+    setAdType(t);
+    setTypeOuvert(false);
+    setErrors({});
+    if (changeDeParcours) setStep(t === "chauffeur" ? 2 : 1);
+  };
+
+  const nomPubliant = identity.typePubliant === "particulier"
+    ? [identity.prenom, identity.nom].map(txt).filter(Boolean).join(" ")
+    : txt(identity.nomEntreprise);
+  const blocIdentite = () => {
+    if (identiteOuverte) return renderAncien(1);
+    const manque = Object.keys(erreursEtape(1)).length > 0;
+    return (
+      <div className={`${styles.card} ${styles.resumeCarte}`}>
+        <p className={styles.resumeTexte}>
+          <UserRound size={16} aria-hidden="true" />
+          {manque
+            ? <span>Vos coordonnées de contact sont à compléter.</span>
+            : <span>Publié par <strong>{nomPubliant}</strong> · {txt(identity.telephone)} · {txt(identity.ville)}</span>}
+        </p>
+        <button type="button" className={styles.resumeBouton} onClick={() => setIdentiteOuverte(true)}>
+          {manque ? "Compléter" : "Modifier"}
+        </button>
+      </div>
+    );
+  };
+  const LIBELLE_TYPE = { location: "Location de véhicule", vente: "Vente de véhicule" };
+  const blocType = () => {
+    if (!adType || typeOuvert) return renderAncien(2);
+    return (
+      <div className={`${styles.card} ${styles.resumeCarte}`}>
+        <p className={styles.resumeTexte}>
+          <ClipboardList size={16} aria-hidden="true" />
+          <span>Annonce : <strong>{LIBELLE_TYPE[adType] || adType}</strong></span>
+        </p>
+        <button type="button" className={styles.resumeBouton} onClick={() => setTypeOuvert(true)}>Changer</button>
+      </div>
+    );
+  };
+
   const renderStep = () => {
+    if (adType === "chauffeur") return renderAncien(step);
     switch (step) {
+      case 1: return <>{blocIdentite()}{blocType()}{adType && <>{renderAncien(3)}{renderAncien(4)}</>}</>;
+      case 2: return renderAncien(5, "regles");
+      case 3: return renderAncien(5, "prix");
+      default: return <>{renderAncien(6)}{renderAncien(7)}</>;
+    }
+  };
+
+  const renderAncien = (n, partie = "tout") => {
+    // « regles » = Bon à savoir, « prix » = Prix et disponibilité (étape 5 véhicule).
+    const voir = (g) => partie === "tout" || partie === g;
+    switch (n) {
 
       // ── ÉTAPE 1 : Identité ────────────────────────────────────────────────
       case 1:
@@ -1316,7 +1435,7 @@ const VendorSubmit = () => {
               <button type="button" className={`${styles.adTypeCard} ${adType === "location" ? styles.adTypeActive : ""}`}
                 disabled={!couvreSecteur(user, "loueur")} aria-disabled={!couvreSecteur(user, "loueur")}
                 title={couvreSecteur(user, "loueur") ? undefined : `Secteur ${SECTEUR_LABELS.loueur} non couvert par votre compte`}
-                onClick={() => setAdType("location")}>
+                onClick={() => choisirType("location")}>
                 <div className={styles.adTypeIcon}><Car size={26} aria-hidden="true" /></div>
                 <h3>Location de véhicule</h3>
                 <p>Mettez votre véhicule en location à la journée. Définissez vos tarifs et conditions.</p>
@@ -1330,7 +1449,7 @@ const VendorSubmit = () => {
               <button type="button" className={`${styles.adTypeCard} ${adType === "vente" ? styles.adTypeActive : ""}`}
                 disabled={!couvreSecteur(user, "vendeur")} aria-disabled={!couvreSecteur(user, "vendeur")}
                 title={couvreSecteur(user, "vendeur") ? undefined : `Secteur ${SECTEUR_LABELS.vendeur} non couvert par votre compte`}
-                onClick={() => setAdType("vente")}>
+                onClick={() => choisirType("vente")}>
                 <div className={styles.adTypeIcon}><Banknote size={26} aria-hidden="true" /></div>
                 <h3>Vente de véhicule</h3>
                 <p>Publiez votre véhicule à la vente. Les acheteurs peuvent demander un essai.</p>
@@ -1344,7 +1463,7 @@ const VendorSubmit = () => {
               <button type="button" className={`${styles.adTypeCard} ${adType === "chauffeur" ? styles.adTypeActive : ""}`}
                 disabled={!couvreSecteur(user, "chauffeur")} aria-disabled={!couvreSecteur(user, "chauffeur")}
                 title={couvreSecteur(user, "chauffeur") ? undefined : `Secteur ${SECTEUR_LABELS.chauffeur} non couvert par votre compte`}
-                onClick={() => setAdType("chauffeur")}>
+                onClick={() => choisirType("chauffeur")}>
                 <div className={styles.adTypeIcon}><IdCard size={26} aria-hidden="true" /></div>
                 <h3>Service chauffeur</h3>
                 <p>Proposez vos services de transport avec chauffeur privé ou professionnel.</p>
@@ -1710,6 +1829,40 @@ const VendorSubmit = () => {
                 </label>
               )}
             </div>
+
+            {/* Vente : facultatifs affichés à l'acheteur (2026-12-22). */}
+            {adType === "vente" && (
+              <div className={styles.grid2} style={{ marginTop: 16 }}>
+                <div className={styles.field}>
+                  <label htmlFor="vte-mec">1re mise en circulation — optionnel</label>
+                  <input id="vte-mec" type="month" value={vehicle.miseEnCirculation} max={new Date().toISOString().slice(0, 7)}
+                    onChange={(e) => setVehicle((p) => ({ ...p, miseEnCirculation: e.target.value }))} />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="vte-vin">Numéro de châssis (VIN) — optionnel</label>
+                  <input id="vte-vin" value={vehicle.vin} maxLength={20} autoCapitalize="characters" spellCheck={false}
+                    onChange={(e) => setVehicle((p) => ({ ...p, vin: e.target.value.toUpperCase() }))} placeholder="17 caractères, sur la carte grise" />
+                  <span className={styles.hint}>Il rassure l'acheteur : il peut vérifier l'historique du véhicule.</span>
+                  {errors.vin && <span className={styles.err}>{errors.vin}</span>}
+                </div>
+                <div className={`${styles.field} ${styles.colSpan2}`}>
+                  <label>Équipements — optionnel</label>
+                  <div className={styles.checkboxRow}>
+                    {EQUIPEMENTS_VENTE.map(([c, l]) => {
+                      const on = liste(vehicle.equipements).includes(c);
+                      return (
+                        <label key={c} className={`${styles.checkItem} ${on ? styles.checkActive : ""}`}>
+                          <input type="checkbox" checked={on} onChange={() => setVehicle((p) => ({
+                            ...p, equipements: on ? liste(p.equipements).filter((x) => x !== c) : [...liste(p.equipements), c],
+                          }))} />
+                          {l}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         );
 
@@ -1987,10 +2140,17 @@ const VendorSubmit = () => {
 
         return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><Banknote size={16} aria-hidden="true" /> Tarification</h2>
+            <h2 className={styles.cardTitle}>
+              {partie === "regles"
+                ? <><ClipboardList size={16} aria-hidden="true" /> Bon à savoir pour le client</>
+                : <><Banknote size={16} aria-hidden="true" /> {partie === "prix" ? "Prix et disponibilité" : "Tarification"}</>}
+            </h2>
+            {partie === "regles" && (
+              <p className={styles.cardSub}>Ces règles sont affichées sur votre annonce : le client sait exactement à quoi s'attendre avant de réserver.</p>
+            )}
             <div className={styles.grid2}>
               {/* Location et vente : zéro conversion (2026-12-12) — tout en devise du pays, aucun choix d'affichage. */}
-              {adType === "location" || adType === "vente" ? (
+              {!voir("prix") ? null : adType === "location" || adType === "vente" ? (
                 <p className={`${styles.hint} ${styles.colSpan2}`} style={{ margin: 0 }}>
                   Tous vos prix sont en {priceCurrency}, la devise de votre pays — c'est ce que voit le client.
                 </p>
@@ -2009,6 +2169,7 @@ const VendorSubmit = () => {
               </div>
               )}
               {adType === "location" && <>
+                {voir("prix") && <>
                 <div className={styles.field}>
                   <label>Prix par jour *</label>
                   <div className={styles.inputAffix}>
@@ -2056,6 +2217,8 @@ const VendorSubmit = () => {
                     <option value="longue">Longue durée uniquement</option>
                   </select>
                 </div>
+                </>}
+                {voir("regles") && <>
                 <div className={styles.field}>
                   <label htmlFor="loc-age">Âge minimum du conducteur *</label>
                   <div className={styles.inputAffix}>
@@ -2075,6 +2238,8 @@ const VendorSubmit = () => {
                   <span className={styles.hint}>0 si aucune ancienneté n'est exigée.</span>
                   {errors.permisAnneesMin && <span className={styles.err}>{errors.permisAnneesMin}</span>}
                 </div>
+                </>}
+                {voir("prix") && (
                 <div className={styles.field}>
                   <label>Durée minimale de location</label>
                   <div className={styles.inputAffix}>
@@ -2083,8 +2248,10 @@ const VendorSubmit = () => {
                     <span>jour{Number(vehicle.dureeMinLocation) > 1 ? "s" : ""}</span>
                   </div>
                 </div>
+                )}
                 <div className={styles.field}>
                   <div className={styles.checkboxCol}>
+                    {voir("regles") && <>
                     <label className={`${styles.checkItem} ${vehicle.permisRequis ? styles.checkActive : ""}`}>
                       <input type="checkbox" name="permisRequis" checked={vehicle.permisRequis} onChange={handleVehChange} />
                       <FileText size={16} aria-hidden="true" /> Permis de conduire requis
@@ -2093,6 +2260,7 @@ const VendorSubmit = () => {
                       <input type="checkbox" name="assuranceOptionnelle" checked={vehicle.assuranceOptionnelle} onChange={handleVehChange} />
                       <Shield size={16} aria-hidden="true" /> Assurance optionnelle proposée
                     </label>
+                    </>}
                     {/* Réservation instantanée — n'existait pas du tout jusqu'ici
                         (toute demande de location attendait une confirmation
                         manuelle du partenaire, quel que soit son délai de
@@ -2100,7 +2268,7 @@ const VendorSubmit = () => {
                         pour limiter le risque de no-show — re-vérifié côté
                         serveur à chaque réservation, ce n'est jamais qu'une
                         indication ici. */}
-                    {(user?.isFounder || (user?.certificationBadge && user.certificationBadge !== "none")) ? (
+                    {!voir("prix") ? null : (user?.isFounder || (user?.certificationBadge && user.certificationBadge !== "none")) ? (
                       <label className={`${styles.checkItem} ${vehicle.instantBook ? styles.checkActive : ""}`}>
                         <input type="checkbox" name="instantBook" checked={vehicle.instantBook} onChange={handleVehChange} />
                         <Zap size={16} aria-hidden="true" /> Réservation instantanée (confirmée automatiquement, sans attendre votre validation)
@@ -2113,6 +2281,7 @@ const VendorSubmit = () => {
                   </div>
                 </div>
                 {/* ── Ce que comprend le prix (obligatoire, 2026-12-12) ── */}
+                {voir("regles") && <>
                 <div className={`${styles.field} ${styles.colSpan2}`}>
                   <label>Kilométrage *</label>
                   <div role="radiogroup" aria-label="Kilométrage" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
@@ -2175,8 +2344,16 @@ const VendorSubmit = () => {
                     <span className={styles.hint}>Montant restant à la charge du client en cas de sinistre.</span>
                   </div>
                 )}
+                <div className={`${styles.field} ${styles.colSpan2}`}>
+                  <label>Conditions de location particulières — optionnel</label>
+                  <textarea name="conditionsLocation" value={vehicle.conditionsLocation}
+                    onChange={handleVehChange} rows={3}
+                    placeholder="Ex : pénalité de retard à l'heure, état des lieux, sortie du pays interdite..." />
+                </div>
+                </>}
 
                 {/* ── Livraison au choix du loueur (2026-12-12) ── */}
+                {voir("prix") && <>
                 <div className={`${styles.field} ${styles.colSpan2}`}>
                   <label>Livraison du véhicule au client *</label>
                   <div role="radiogroup" aria-label="Livraison" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
@@ -2223,17 +2400,12 @@ const VendorSubmit = () => {
                     </div>
                   </div>
                 </>}
-
-                <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label>Conditions de location particulières — optionnel</label>
-                  <textarea name="conditionsLocation" value={vehicle.conditionsLocation}
-                    onChange={handleVehChange} rows={3}
-                    placeholder="Ex : pénalité de retard à l'heure, état des lieux, sortie du pays interdite..." />
-                </div>
+                </>}
               </>}
 
               {adType === "vente" && (
                 <>
+                  {voir("prix") && (
                   <div className={`${styles.field} ${styles.colSpan2}`}>
                     <label htmlFor="vte-prix">Prix de vente *</label>
                     <div className={styles.inputAffix}>
@@ -2244,8 +2416,10 @@ const VendorSubmit = () => {
                     </div>
                     {errors.priceForSale && <span className={styles.err}>{errors.priceForSale}</span>}
                   </div>
+                  )}
 
                   {/* ── Fiche vente complète (2026-12-12) : affichée à l'acheteur ── */}
+                  {voir("regles") && <>
                   <div className={`${styles.field} ${styles.colSpan2}`}>
                     <label htmlFor="vte-statut">Statut administratif *</label>
                     <select id="vte-statut" value={vehicle.statutAdministratif} onChange={(e) => setVehicle((p) => ({ ...p, statutAdministratif: e.target.value }))}>
@@ -2327,7 +2501,15 @@ const VendorSubmit = () => {
                       {errors.visiteTechnique && <span className={styles.err}>{errors.visiteTechnique}</span>}
                     </div>
                   )}
+                  <div className={`${styles.field} ${styles.colSpan2}`}>
+                    <label>Conditions de vente particulières — optionnel</label>
+                    <textarea name="conditionsVente" value={vehicle.conditionsVente}
+                      onChange={handleVehChange} rows={3}
+                      placeholder="Ex : pièces d'usure changées récemment, deux clés, factures disponibles..." />
+                  </div>
+                  </>}
 
+                  {voir("prix") && <>
                   <div className={`${styles.field} ${styles.colSpan2}`}>
                     <label>Conditions commerciales *</label>
                     <span className={styles.hint}>Prix</span>
@@ -2385,12 +2567,6 @@ const VendorSubmit = () => {
                     </div>
                     <span className={styles.hint}>L'acheteur ne pourra demander un essai que sur ces jours et ces heures.</span>
                     {errors.essaiCreneaux && <span className={styles.err}>{errors.essaiCreneaux}</span>}
-                  </div>
-                  <div className={`${styles.field} ${styles.colSpan2}`}>
-                    <label>Conditions de vente particulières — optionnel</label>
-                    <textarea name="conditionsVente" value={vehicle.conditionsVente}
-                      onChange={handleVehChange} rows={3}
-                      placeholder="Ex : pièces d'usure changées récemment, deux clés, factures disponibles..." />
                   </div>
 
                   {/* ── LEASING OPTION ── */}
@@ -2595,11 +2771,12 @@ const VendorSubmit = () => {
                       )}
                     </>
                   )}
+                  </>}
                 </>
               )}
             </div>
 
-            {(vehicle.pricePerDay > 0 || vehicle.priceForSale > 0) && (
+            {voir("prix") && (vehicle.pricePerDay > 0 || vehicle.priceForSale > 0) && (
               <div className={styles.pricePreview}>
                 {adType === "location" && <>
                   <div className={styles.priceItem}><span>Prix / jour</span><strong>{montantSaisi(priceEntryPerDay, vehicle.pricePerDay)}</strong></div>
@@ -2902,6 +3079,13 @@ const VendorSubmit = () => {
                     <p>{STATUTS_ADMINISTRATIFS.find(([c]) => c === vehicle.statutAdministratif)?.[1] || "Statut ?"} · carte grise {vehicle.carteGriseAuNom ? "à mon nom" : "pas à mon nom"}</p>
                     <p>{vehicle.etat === "Neuf" ? "Véhicule neuf" : Number(vehicle.nombreProprietaires) === 1 ? "Première main" : `${vehicle.nombreProprietaires || "?"} propriétaires`} · {vehicle.carnetEntretien ? "carnet d'entretien" : "sans carnet"} · {vehicle.accidentDeclare ? "accident déclaré" : "aucun accident déclaré"}</p>
                     <p>{vehicle.puissanceFiscale || "?"} CV{vehicle.etat !== "Neuf" ? ` · visite technique ${vehicle.visiteTechniqueValide ? `valide${vehicle.visiteTechniqueDate ? ` jusqu'au ${new Date(vehicle.visiteTechniqueDate).toLocaleDateString("fr-FR", { timeZone: "UTC" })}` : ""}` : "à refaire"}` : ""}</p>
+                    {(vehicle.miseEnCirculation || txt(vehicle.vin) || liste(vehicle.equipements).length > 0) && (
+                      <p>{[
+                        vehicle.miseEnCirculation && `1re mise en circulation : ${vehicle.miseEnCirculation.split("-").reverse().join("/")}`,
+                        txt(vehicle.vin) && `VIN ${txt(vehicle.vin)}`,
+                        liste(vehicle.equipements).length > 0 && EQUIPEMENTS_VENTE.filter(([c]) => liste(vehicle.equipements).includes(c)).map(([, l]) => l).join(", "),
+                      ].filter(Boolean).join(" · ")}</p>
+                    )}
                     <p>{vehicle.prixNegociable ? "Prix négociable" : "Prix ferme"} · {vehicle.repriseAcceptee ? "reprise acceptée" : "pas de reprise"} · {Number(vehicle.garantieMois) > 0 ? `garantie ${vehicle.garantieMois} mois` : "sans garantie"}</p>
                     <p><Clock size={16} aria-hidden="true" /> Essais : {JOURS_ESSAI.filter(([c]) => vehicle.essaiCreneaux.jours.includes(c)).map(([, l]) => l).join(" ")} · {vehicle.essaiCreneaux.debut}–{vehicle.essaiCreneaux.fin}</p>
                   </div>

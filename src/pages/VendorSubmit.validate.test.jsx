@@ -27,8 +27,8 @@ const source = fs.readFileSync(path.join(process.cwd(), "src", "pages", "VendorS
 
 // Corps de validate(), du début jusqu'à son `return`.
 const corpsValidate = (() => {
-  const debut = source.indexOf("const validate = (s = step) => {");
-  const fin = source.indexOf("return Object.keys(e).length === 0;", debut);
+  const debut = source.indexOf("const erreursEtape = (s) => {");
+  const fin = source.indexOf("return e;\n  };", debut);
   return source.slice(debut, fin);
 })();
 

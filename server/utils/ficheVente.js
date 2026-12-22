@@ -16,6 +16,16 @@ export const JOURS_ESSAI = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
 export const LIBELLES_JOURS = { lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi", sam: "samedi", dim: "dimanche" };
 export const CRENEAUX_ESSAI_DEFAUT = Object.freeze({ jours: ["lun", "mar", "mer", "jeu", "ven", "sam"], debut: "09:00", fin: "18:00" });
 export const VERSION_FICHE_VENTE = 2;
+// Champs FACULTATIFS ajoutés le 22/12/2026 (exploitant) : numéro de châssis,
+// 1re mise en circulation, équipements — affichés à l'acheteur s'ils sont donnés.
+export const EQUIPEMENTS_VENTE = Object.freeze({
+  gps: "GPS / navigation", camera_recul: "Caméra de recul", radar_recul: "Radar de recul",
+  bluetooth: "Bluetooth / CarPlay", regulateur: "Régulateur de vitesse", toit_ouvrant: "Toit ouvrant",
+  sieges_cuir: "Sièges en cuir", jantes_alliage: "Jantes en alliage", demarrage_sans_cle: "Démarrage sans clé",
+  ecran_tactile: "Écran tactile",
+});
+// VIN : 17 caractères, lettres et chiffres sans I, O ni Q (ISO 3779).
+const RE_VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
 
 const vide = (v) => v === undefined || v === null || v === "";
 const booleen = (v) => (v === true || v === "true" ? true : v === false || v === "false" ? false : null);
@@ -84,6 +94,27 @@ export function normaliserFicheVente(body = {}, { exiger = false, etat } = {}) {
     if (champs.puissanceFiscale == null) erreurs.push("Indiquez la puissance fiscale (CV).");
     if (champs.visiteTechniqueValide == null && !neuf) erreurs.push("Précisez si la visite technique est valide.");
     if (!neuf && vide(body.kilometrage)) erreurs.push("Indiquez le kilométrage (obligatoire pour un véhicule d'occasion).");
+  }
+
+  // ── Facultatifs : châssis, mise en circulation, équipements ──
+  if (present("vin")) {
+    const vin = String(body.vin ?? "").toUpperCase().replace(/[\s-]/g, "");
+    if (!vin) champs.vin = null;
+    else if (!RE_VIN.test(vin)) erreurs.push("Numéro de châssis (VIN) : 17 lettres et chiffres, sans I, O ni Q.");
+    else champs.vin = vin;
+  }
+  if (present("miseEnCirculation")) {
+    const m = String(body.miseEnCirculation ?? "").match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+    const maintenant = new Date();
+    const moisCourant = `${maintenant.getUTCFullYear()}-${String(maintenant.getUTCMonth() + 1).padStart(2, "0")}`;
+    if (vide(body.miseEnCirculation)) champs.miseEnCirculation = null;
+    else if (!m || Number(m[1]) < 1950 || m[0] > moisCourant) erreurs.push("1re mise en circulation : un mois passé (AAAA-MM).");
+    else champs.miseEnCirculation = m[0];
+  }
+  if (present("equipements")) {
+    champs.equipements = Array.isArray(body.equipements)
+      ? [...new Set(body.equipements.filter((e) => Object.hasOwn(EQUIPEMENTS_VENTE, e)))]
+      : [];
   }
 
   // ── Commercial ──
@@ -161,6 +192,13 @@ export function resumeFicheVente(v) {
   if (v.accidentDeclare === true) l.push("Accident déclaré");
   else if (v.accidentDeclare === false) l.push("Aucun accident déclaré");
   if (v.puissanceFiscale) l.push(`Puissance fiscale : ${v.puissanceFiscale} CV`);
+  if (/^\d{4}-\d{2}$/.test(v.miseEnCirculation || "")) {
+    const [a, m] = v.miseEnCirculation.split("-");
+    l.push(`1re mise en circulation : ${m}/${a}`);
+  }
+  if (v.vin) l.push(`Numéro de châssis (VIN) : ${v.vin}`);
+  const equip = (v.equipements || []).map((e) => EQUIPEMENTS_VENTE[e]).filter(Boolean);
+  if (equip.length) l.push(`Équipements : ${equip.join(", ")}`);
   if (v.visiteTechniqueValide === true) {
     // Date du jour seule, enregistrée à minuit UTC : affichée en UTC, sinon
     // un fuseau en retard sur UTC montre la veille (simulation du 2026-12-12).

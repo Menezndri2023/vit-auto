@@ -9,12 +9,12 @@ import path from "node:path";
 const lire = (f) => fs.readFileSync(path.join(process.cwd(), "src", "pages", f), "utf8");
 const source = lire("VendorSubmit.jsx");
 const blocLocation = (() => {
-  const debut = source.indexOf('{adType === "location" && <>', source.indexOf("Tarification</h2>"));
+  const debut = source.indexOf('{adType === "location" && <>', source.indexOf("Bon à savoir pour le client"));
   return source.slice(debut, source.indexOf('{adType === "vente" && (', debut));
 })();
 const corpsValidate = (() => {
-  const debut = source.indexOf("const validate = (s = step) => {");
-  return source.slice(debut, source.indexOf("return Object.keys(e).length === 0;", debut));
+  const debut = source.indexOf("const erreursEtape = (s) => {");
+  return source.slice(debut, source.indexOf("return e;\n  };", debut));
 })();
 
 describe("Fiche location — zéro conversion", () => {

@@ -8,12 +8,12 @@ import path from "node:path";
 // d'essai du vendeur ; devise du pays imposée. Vérifié sur la SOURCE.
 const source = fs.readFileSync(path.join(process.cwd(), "src", "pages", "VendorSubmit.jsx"), "utf8");
 const blocVente = (() => {
-  const debut = source.indexOf('{adType === "vente" && (', source.indexOf("Tarification</h2>"));
+  const debut = source.indexOf('{adType === "vente" && (', source.indexOf("Bon à savoir pour le client"));
   return source.slice(debut, source.indexOf("LEASING OPTION", debut));
 })();
 const corpsValidate = (() => {
-  const debut = source.indexOf("const validate = (s = step) => {");
-  return source.slice(debut, source.indexOf("return Object.keys(e).length === 0;", debut));
+  const debut = source.indexOf("const erreursEtape = (s) => {");
+  return source.slice(debut, source.indexOf("return e;\n  };", debut));
 })();
 
 describe("Fiche vente — zéro conversion", () => {

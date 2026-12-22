@@ -86,6 +86,26 @@ describe("Fiche vente — normalisation", () => {
   });
 });
 
+describe("Fiche vente — champs facultatifs (22/12/2026)", () => {
+  it("VIN, 1re mise en circulation et équipements : contrôlés, nettoyés, résumés", async () => {
+    const { normaliserFicheVente, resumeFicheVente } = await import("../utils/ficheVente.js");
+    const ok = normaliserFicheVente({ vin: "vf1 rfb-00x12345678", miseEnCirculation: "2019-03", equipements: ["gps", "gps", "piege", "camera_recul"] });
+    expect(ok.erreurs).toEqual([]);
+    expect(ok.champs).toMatchObject({ vin: "VF1RFB00X12345678", miseEnCirculation: "2019-03", equipements: ["gps", "camera_recul"] });
+    expect(resumeFicheVente(ok.champs)).toEqual(expect.arrayContaining([
+      "1re mise en circulation : 03/2019", "Numéro de châssis (VIN) : VF1RFB00X12345678", "Équipements : GPS / navigation, Caméra de recul",
+    ]));
+    // Facultatifs : jamais exigés, même dans le formulaire actuel.
+    expect(normaliserFicheVente({}, { exiger: true }).erreurs.join(" ")).not.toMatch(/VIN|circulation|Équipement/);
+    // Valeurs fausses refusées ; vide = effacé.
+    expect(normaliserFicheVente({ vin: "VF1RFB00O12345678" }).erreurs[0]).toMatch(/VIN/); // lettre O interdite
+    expect(normaliserFicheVente({ vin: "ABC" }).erreurs[0]).toMatch(/VIN/);
+    expect(normaliserFicheVente({ miseEnCirculation: "2999-01" }).erreurs[0]).toMatch(/circulation/);
+    expect(normaliserFicheVente({ miseEnCirculation: "1930-01" }).erreurs[0]).toMatch(/circulation/);
+    expect(normaliserFicheVente({ vin: "", miseEnCirculation: "" }).champs).toEqual({ vin: null, miseEnCirculation: null });
+  });
+});
+
 describe("Créneaux d'essai du vendeur", () => {
   const c = { jours: ["lun", "mar", "mer", "jeu", "ven"], debut: "09:00", fin: "17:00" };
   it("jour fermé, moment de la journée hors plage, heure libre hors plage : refusés", () => {
@@ -150,6 +170,23 @@ describe("Fiche vente — publication, modification, fiche publique, demande d'e
     expect(res.body.bonASavoir).toContain("Première main");
     expect(res.body.essaiCreneaux).toMatchObject({ debut: "09:00", fin: "17:00" });
     expect(res.body.annulation).toBeNull();
+  });
+
+  it("VIN, mise en circulation, équipements : enregistrés à la publication et montrés à l'acheteur", async () => {
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
+    const res = await publier(p, ficheComplete({ vin: "VF3 CCHMZ6KT123456", miseEnCirculation: "2020-05", equipements: ["bluetooth", "regulateur"] }));
+    expect(res.status).not.toHaveBeenCalledWith(400);
+    const id = String(res.body?.vehicle?._id || res.body?._id);
+    const enBase = await Vehicle.findById(id).lean();
+    expect(enBase).toMatchObject({ vin: "VF3CCHMZ6KT123456", miseEnCirculation: "2020-05", equipements: ["bluetooth", "regulateur"] });
+    await Vehicle.updateOne({ _id: id }, { $set: { status: "approved" } });
+    const { req, res: lu } = mockReqRes({ params: { id } });
+    await getVehicleById(req, lu);
+    expect(lu.body.bonASavoir).toEqual(expect.arrayContaining(["1re mise en circulation : 05/2020", "Équipements : Bluetooth / CarPlay, Régulateur de vitesse"]));
+    // VIN faux : refus clair, rien d'enregistré.
+    const faux = await publier(p, ficheComplete({ vin: "1234", title: "Renault Clio", marque: "Renault", modele: "Clio" }));
+    expect(faux.status).toHaveBeenCalledWith(400);
+    expect(faux.body.message).toMatch(/VIN/);
   });
 
   it("demande d'essai hors des créneaux du vendeur : refus clair ; dans les créneaux : acceptée", async () => {

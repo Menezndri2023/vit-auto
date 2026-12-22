@@ -237,6 +237,10 @@ const vehicleSchema = new mongoose.Schema({
   prixNegociable:        { type: Boolean, default: null },
   repriseAcceptee:       { type: Boolean, default: null },
   garantieMois:          { type: Number, default: null, min: 0, max: 120 },
+  // Facultatifs (22/12/2026) : contrôlés par utils/ficheVente.js.
+  vin:                   { type: String, trim: true, uppercase: true, default: null },
+  miseEnCirculation:     { type: String, default: null }, // « AAAA-MM »
+  equipements:           { type: [String], default: undefined },
   // Créneaux où le vendeur reçoit pour un essai : l'acheteur ne peut proposer
   // qu'un moment possible (salesLeadService, controleCreneauEssai).
   essaiCreneaux: {
