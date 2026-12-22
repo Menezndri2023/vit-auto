@@ -316,6 +316,17 @@ export async function envoyerLotCampagne(id, { etape, taille = LOT_DEFAUT, admin
 // ── Envoi automatique quotidien ─────────────────────────────────────────────
 // Même rythme que le recrutement : du lundi au samedi, à partir de 10 h, une
 // seule fois par jour et par campagne, relances dues d'abord.
+// E-mails de la campagne `id` partis depuis minuit (UTC = Maroc).
+async function envoisDuJourCampagne(id, maintenant) {
+  const depuis = debutJour(maintenant);
+  const code = { "campagne.code": String(id) };
+  const [presentations, relances] = await Promise.all([
+    PartnerCrm.countDocuments({ ...code, "campagne.envoi1At": { $gte: depuis } }),
+    PartnerCrm.countDocuments({ ...code, "campagne.envoi2At": { $gte: depuis } }),
+  ]);
+  return { presentations, relances };
+}
+
 export async function passageQuotidien(maintenant = new Date(), { pauseMs } = {}) {
   if (maintenant.getUTCDay() === 0 || maintenant.getUTCHours() < HEURE_ENVOI) return [];
   const actives = await CampagneProspection.find({ statut: "active" }).lean();
@@ -331,23 +342,25 @@ export async function passageQuotidien(maintenant = new Date(), { pauseMs } = {}
 
   const bilans = [];
   for (const c of actives) {
-    // Passage du jour posé AVANT l'envoi, de façon atomique : un redémarrage
-    // ou une 2e instance ne renverra rien.
-    const pris = await CampagneProspection.findOneAndUpdate(
-      { _id: c._id, statut: "active", $or: [{ "dernierPassage.date": null }, { "dernierPassage.date": { $lt: debutJour(maintenant) } }] },
-      { $set: { "dernierPassage.date": maintenant, "dernierPassage.relances": 0, "dernierPassage.presentations": 0, "dernierPassage.echecs": 0 } },
-      { new: true },
-    ).lean();
-    if (!pris) { bilans.push({ id: String(c._id), fait: false, raison: "déjà fait aujourd'hui" }); continue; }
+    // Quota du jour = e-mails RÉELLEMENT partis aujourd'hui pour cette campagne
+    // (22/12/2026) : un redémarrage en plein lot ne perd plus le reste de la
+    // journée, le passage suivant (30 min, sous verrou) complète. Une fiche
+    // reste réservée avant son envoi : jamais deux fois la même étape.
+    const pris = c;
+    const deja = await envoisDuJourCampagne(pris._id, maintenant);
+    const quota = pris.parJour - deja.relances - deja.presentations;
+    if (quota <= 0) { bilans.push({ id: String(c._id), fait: false, raison: "déjà fait aujourd'hui" }); continue; }
+    await CampagneProspection.updateOne({ _id: c._id }, { $set: { "dernierPassage.date": maintenant } });
 
     const desc = descripteur(pris);
     const options = { maintenant, campagne: desc, ...(pauseMs !== undefined ? { pauseMs } : {}) };
-    const relance = desc.avecRelance ? await envoyerLot({ etape: 2, taille: pris.parJour, ...options }) : { envoyes: 0, echecs: [] };
-    const reste = pris.parJour - relance.envoyes;
+    const relance = desc.avecRelance ? await envoyerLot({ etape: 2, taille: quota, ...options }) : { envoyes: 0, echecs: [] };
+    const reste = quota - relance.envoyes;
     const presentation = reste > 0 ? await envoyerLot({ etape: 1, taille: reste, ...options }) : { envoyes: 0, echecs: [] };
     const bilan = { relances: relance.envoyes, presentations: presentation.envoyes, echecs: relance.echecs.length + presentation.echecs.length };
+    const total = await envoisDuJourCampagne(pris._id, maintenant);
     await CampagneProspection.updateOne({ _id: c._id }, { $set: {
-      "dernierPassage.relances": bilan.relances, "dernierPassage.presentations": bilan.presentations, "dernierPassage.echecs": bilan.echecs,
+      "dernierPassage.relances": total.relances, "dernierPassage.presentations": total.presentations, "dernierPassage.echecs": bilan.echecs,
     } });
     bilans.push({ id: String(c._id), fait: true, ...bilan });
   }

@@ -396,16 +396,20 @@ export async function passageClients(maintenant = new Date(), { pauseMs } = {}) 
   }
 
   for (const c of await CampagneClient.find({ statut: "active" }).lean()) {
-    const pris = await CampagneClient.findOneAndUpdate(
-      { _id: c._id, statut: "active", $or: [{ "dernierPassage.date": null }, { "dernierPassage.date": { $lt: debutJour(maintenant) } }] },
-      { $set: { "dernierPassage.date": maintenant, "dernierPassage.envoyes": 0, "dernierPassage.echecs": 0 } },
-      { new: true },
-    ).lean();
-    if (!pris) continue;
+    // Quota du jour = e-mails RÉELLEMENT partis aujourd'hui (22/12/2026) : un
+    // redémarrage en plein lot ne perd plus le reste, le passage suivant
+    // complète. Un client déjà servi pour cette campagne est exclu d'office.
+    const pris = c;
     const cle = String(pris._id);
-    const users = await destinatairesCampagne(pris.cible, { cle, limite: pris.parJour, maintenant });
+    const depuis = debutJour(maintenant);
+    const deja = await ContactClientEnvoi.countDocuments({ cle, at: { $gte: depuis } });
+    const quota = pris.parJour - deja;
+    if (quota <= 0) continue;
+    await CampagneClient.updateOne({ _id: pris._id }, { $set: { "dernierPassage.date": maintenant } });
+    const users = await destinatairesCampagne(pris.cible, { cle, limite: quota, maintenant });
     const r = await envoyerA(users, { textes: pris.textes, cle, template: TEMPLATE_CAMPAGNE, context: { campagne: cle }, ...options });
-    await CampagneClient.updateOne({ _id: pris._id }, { $set: { "dernierPassage.envoyes": r.envoyes, "dernierPassage.echecs": r.echecs.length } });
+    const total = await ContactClientEnvoi.countDocuments({ cle, at: { $gte: depuis } });
+    await CampagneClient.updateOne({ _id: pris._id }, { $set: { "dernierPassage.envoyes": total, "dernierPassage.echecs": r.echecs.length } });
     bilan.campagnes[cle] = r.envoyes;
   }
   logger.info("[contactsClients] passage du jour", bilan);

@@ -147,6 +147,21 @@ describe("Contacts clients — messages automatiques", () => {
     expect(await ContactClientEnvoi.countDocuments({})).toBe(1);
   });
 
+  it("campagne : passage interrompu en plein lot, le suivant complète jusqu'au quota sans doublon", async () => {
+    for (let i = 1; i <= 25; i += 1) await client(`Client${i}`);
+    const c = await creerCampagneClient({ nom: "Hiver", cible: { segment: "tous" }, textes: TEXTES });
+    await CampagneClient.updateOne({ _id: c._id }, { parJour: 20 });
+    await statutCampagneClient(c._id, "active");
+    await envoyerLotClient(c._id, { taille: 7, pauseMs: 0 }); // 7 partis, puis arrêt
+    envois.appels.length = 0;
+    const lundi = new Date("2026-12-21T10:30:00Z");
+    expect((await passageClients(lundi, { pauseMs: 0 })).campagnes).toEqual({ [String(c._id)]: 13 });
+    expect((await passageClients(new Date("2026-12-21T11:00:00Z"), { pauseMs: 0 })).campagnes).toEqual({});
+    expect(envois.appels).toHaveLength(13);
+    expect(await ContactClientEnvoi.countDocuments({ cle: String(c._id) })).toBe(20);
+    expect((await CampagneClient.findById(c._id).lean()).dernierPassage).toMatchObject({ envoyes: 20 });
+  });
+
   it("activation initiale (20/12) : les trois messages actifs, date posée ; un message déjà actif garde sa date", async () => {
     const avant = new Date("2026-12-18T10:00:00Z");
     await reglerAutomatisation("inactif", { actif: true });

@@ -176,6 +176,20 @@ describe("Cycle d'une campagne", () => {
     expect(envois.appels).toHaveLength(20);
   });
 
+  it("passage interrompu en plein lot (redémarrage) : le suivant complète jusqu'au quota, sans doublon", async () => {
+    for (let i = 1; i <= 25; i += 1) await fiche(i);
+    const c = await nouvelle({ parJour: 20 });
+    await changerStatut(c._id, "active");
+    await envoyerLotCampagne(c._id, { etape: 1, taille: 7, pauseMs: 0 }); // 7 partis, puis arrêt
+    envois.appels.length = 0;
+    const [b] = await passageQuotidien(new Date("2026-12-21T10:35:00Z"), { pauseMs: 0 });
+    expect(b).toMatchObject({ fait: true, presentations: 13 });
+    const [encore] = await passageQuotidien(new Date("2026-12-21T11:05:00Z"), { pauseMs: 0 });
+    expect(encore).toMatchObject({ fait: false, raison: "déjà fait aujourd'hui" });
+    expect(envois.appels).toHaveLength(13);
+    expect(await PartnerCrm.countDocuments({ "campagne.code": String(c._id), "campagne.envoi1At": { $ne: null } })).toBe(20);
+  });
+
   it("e-mail de test : à l'administrateur seul, sans toucher aux fiches ; options de cible", async () => {
     const admin = await createUser({ role: "admin", email: "admin-test@vit-auto.com" });
     await fiche(1);
