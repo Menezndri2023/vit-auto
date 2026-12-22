@@ -33,6 +33,17 @@ const createBookingLimiter = rateLimit({
   legacyHeaders:   false,
 });
 
+// ── Public : réponse du partenaire depuis l'e-mail (lot D3, 22/12/2026) ──
+// Le jeton signé fait foi ; plafond serré contre l'essai de jetons.
+const reponseEmailLimiter = rateLimit({
+  store: makeRateLimitStore("reponse-email"),
+  windowMs: 10 * 60 * 1000, max: 30,
+  message: { message: "Trop de tentatives. Réessayez plus tard." },
+  standardHeaders: true, legacyHeaders: false,
+});
+router.get("/reponse-email",  reponseEmailLimiter, b.getReponseEmail);
+router.post("/reponse-email", reponseEmailLimiter, b.postReponseEmail);
+
 // ── Public : dates/créneaux déjà occupés ──────────────────
 router.get("/vehicle/:vehicleId/occupied-dates", b.getVehicleOccupiedDates);
 router.get("/driver/:driverId/occupied-slots",   b.getDriverOccupiedSlots);

@@ -1,0 +1,13 @@
+.resume { display: flex; flex-direction: column; gap: 2px; padding: 12px; margin: 0 0 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; overflow-wrap: anywhere; }
+.resume strong { color: #0f1b3f; }
+.resume small { color: #475569; }
+.reference { font-size: .8rem; color: #64748b; }
+.delai, .urgent { margin: 0 0 12px; font-weight: 600; font-size: .9rem; color: #475569; }
+.urgent { color: #b91c1c; }
+.choix { display: flex; gap: 8px; margin: 0 0 12px; }
+.choixBouton, .choixActif { flex: 1; min-height: 44px; border-radius: 10px; border: 2px solid #cbd5e1; background: #fff; color: #0f1b3f; font-weight: 700; font-size: .95rem; cursor: pointer; touch-action: manipulation; }
+.choixActif { border-color: #0f1b3f; background: #0f1b3f; color: #fff; }
+.champ { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-weight: 600; font-size: .9rem; color: #0f172a; }
+.select { min-height: 44px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 10px; font: inherit; font-size: 16px; background: #fff; max-width: 100%; }
+.refuser { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #b91c1c; color: #fff; font-weight: 700; cursor: pointer; font-size: .95rem; }
+.refuser:disabled { opacity: .5; cursor: not-allowed; }

@@ -300,9 +300,9 @@ export function assietteCommission(booking, montantFinal) {
   return Math.max((Number(montantFinal) || 0) - exclusions, 0);
 }
 
-export async function notify(userId, type, titre, message, lien = "/dashboard") {
+export async function notify(userId, type, titre, message, lien = "/dashboard", { boutonsEmail } = {}) {
   if (!userId) return;
-  const notif = await Notification.create({ user: userId, type, titre, message, lien }).catch(() => null);
+  const notif = await Notification.create({ user: userId, type, titre, message, lien, ...(boutonsEmail?.length ? { boutonsEmail } : {}) }).catch(() => null);
   // ── Émettre en temps réel via Socket.io ─────────────────────────────────
   if (notif && global._io) {
     global._io.to(`user_${userId}`).emit("notification_new", {
@@ -5164,9 +5164,12 @@ export const adminValidateBooking = async (req, res) => {
     emitBookingUpdate(booking);
 
     if (decision === "approved" && ownerId) {
+      // Lot D3 (22/12/2026) : Accepter / Refuser directement depuis l'e-mail
+      // (lien signé → page de confirmation, voir services/reponseParEmail.js).
+      const { boutonsReponseEmail } = await import("../services/reponseParEmail.js");
       await notify(ownerId, "booking_admin_approved", "📋 Nouvelle commande transmise",
         `${booking.clientInfo?.firstName || ""} ${booking.clientInfo?.lastName || ""} — Réservation ${booking.reference} validée, à traiter.`.trim(),
-        "/vendor/dashboard");
+        "/vendor/dashboard", { boutonsEmail: boutonsReponseEmail(booking, ownerId) });
       // WhatsApp — voir queue/index.js dispatch.partnerBookingApproved (inerte
       // tant que WHATSAPP_TOKEN/WHATSAPP_PHONE_ID ne sont pas configurés).
       const serviceTitle = booking.vehicle?.title
@@ -5534,4 +5537,30 @@ export const saisirCodeRemise = async (req, res) => {
   const { confirmerRemise } = await import("../services/controle/controleCommercial.js");
   try { const r = await confirmerRemise({ bookingId: req.params.id, user: req.user, code: req.body?.code }); res.status(r.statut).json({ message: r.message, confirmeLe: r.confirmeLe || null }); }
   catch (err) { logger.error("saisirCodeRemise:", err); res.status(500).json({ message: "Erreur serveur." }); }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RÉPONSE DEPUIS L'E-MAIL (lot D3, 22/12/2026) — publique, le jeton signé fait
+// foi (services/reponseParEmail.js). GET : état seul, aucune écriture.
+// ═══════════════════════════════════════════════════════════════════════════════
+export const getReponseEmail = async (req, res) => {
+  try {
+    const { etatReponse } = await import("../services/reponseParEmail.js");
+    const etat = await etatReponse(req.query.j);
+    res.status(etat.etat === "invalide" ? 400 : 200).json(etat);
+  } catch (err) {
+    logger.error("getReponseEmail:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+export const postReponseEmail = async (req, res) => {
+  try {
+    const { repondreParEmail } = await import("../services/reponseParEmail.js");
+    const { statusCode, body } = await repondreParEmail({ jeton: req.body?.j, choix: req.body?.choix, motif: req.body?.motif });
+    res.status(statusCode).json(body);
+  } catch (err) {
+    logger.error("postReponseEmail:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
 };

@@ -162,6 +162,14 @@ const notificationSchema = new mongoose.Schema({
   // doublon) — voir queue/index.js (bookingCreated, bookingStatusChanged).
   skipEmail: { type: Boolean, default: false },
 
+  // Boutons d'action de l'e-mail (lot D3, 22/12/2026) — ex. Accepter / Refuser
+  // une réservation via un lien signé (services/reponseParEmail.js). Jamais
+  // affichés dans l'application : ils n'existent que dans l'e-mail.
+  boutonsEmail: {
+    type: [{ _id: false, libelle: String, url: String, style: { type: String, enum: ["principal", "secondaire"] } }],
+    default: undefined,
+  },
+
   createdAt: { type: Date, default: Date.now },
 });
 
@@ -242,7 +250,8 @@ notificationSchema.post("save", function (doc) {
       type:   "generic_notification",
       to:     recipient.email,
       userId: doc.user.toString(),
-      data:   { firstName: recipient.firstName, titre: doc.titre, message: doc.message, lien: doc.lien },
+      data:   { firstName: recipient.firstName, titre: doc.titre, message: doc.message, lien: doc.lien,
+        ...(doc.boutonsEmail?.length ? { boutons: doc.boutonsEmail.map(({ libelle, url, style }) => ({ libelle, url, style })) } : {}) },
     });
   })().catch((err) => {
     // Non-bloquant : ne doit jamais faire échouer la création de la
