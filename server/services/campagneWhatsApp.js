@@ -318,14 +318,17 @@ export async function envoiQuotidienWhatsApp(maintenant = new Date(), { pauseMs 
     await suspendre(`${stops} prospects ont répondu STOP en 7 jours : campagne WhatsApp suspendue pour protéger le numéro.`);
     return { fait: false, raison: "stops" };
   }
-  const pris = await CampagneReglage.findOneAndUpdate(
-    { _id: ID, actif: true, $or: [{ "dernierPassage.date": null }, { "dernierPassage.date": { $lt: debutJour(maintenant) } }] },
-    { $set: { "dernierPassage.date": maintenant, "dernierPassage.presentations": 0, "dernierPassage.relances": 0, "dernierPassage.echecs": 0 } },
-    { new: true },
-  );
-  if (!pris) return { fait: false, raison: "déjà fait aujourd'hui" };
-  const rapport = await envoyerLotWhatsApp({ taille: r.parJour, ...(pauseMs !== undefined ? { pauseMs } : {}) });
-  await CampagneReglage.updateOne({ _id: ID }, { $set: { "dernierPassage.presentations": rapport.envoyes, "dernierPassage.echecs": rapport.echecs.length } });
+  // Quota du jour = messages RÉELLEMENT partis aujourd'hui (22/12/2026) : un
+  // redémarrage en plein lot ne perd plus le reste de la journée — le passage
+  // suivant (30 min, sous verrou) complète. Chaque fiche reste réservée avant
+  // son envoi : jamais deux messages au même prospect.
+  const deja = await PartnerCrm.countDocuments({ "campagne.whatsappAt": { $gte: debutJour(maintenant) } });
+  const reste = r.parJour - deja;
+  if (reste <= 0) return { fait: false, raison: "déjà fait aujourd'hui" };
+  await CampagneReglage.updateOne({ _id: ID }, { $set: { "dernierPassage.date": maintenant } });
+  const rapport = await envoyerLotWhatsApp({ taille: reste, ...(pauseMs !== undefined ? { pauseMs } : {}) });
+  const total = await PartnerCrm.countDocuments({ "campagne.whatsappAt": { $gte: debutJour(maintenant) } });
+  await CampagneReglage.updateOne({ _id: ID }, { $set: { "dernierPassage.presentations": total, "dernierPassage.echecs": rapport.echecs.length } });
   return { fait: true, envoyes: rapport.envoyes, echecs: rapport.echecs.length, suspendue: rapport.suspendue };
 }
 

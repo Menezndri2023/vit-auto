@@ -112,6 +112,19 @@ describe("Campagne WhatsApp — envoi", () => {
     expect((await etatWhatsApp()).actif).toBe(false);
     expect(envois.appels).toHaveLength(10);
   });
+
+  it("envoi automatique interrompu en plein lot : le passage suivant complète jusqu'au quota, sans doublon", async () => {
+    for (let i = 1; i <= 15; i += 1) await fiche(i);
+    await reglerWhatsApp({ modele: MODELE });
+    await reglerWhatsApp({ actif: true, parJour: 10 });
+    await envoyerLotWhatsApp({ taille: 4, pauseMs: 0 }); // 4 partis, puis redémarrage
+    const { default: CampagneReglage } = await import("../models/CampagneReglage.js");
+    await CampagneReglage.updateMany({ "dernierPassage.date": { $exists: true } }, { $set: { "dernierPassage.date": new Date("2026-12-21T11:05:00Z") } });
+    expect(await envoiQuotidienWhatsApp(new Date("2026-12-21T11:35:00Z"), { pauseMs: 0 })).toMatchObject({ fait: true, envoyes: 6 });
+    expect(await envoiQuotidienWhatsApp(new Date("2026-12-21T12:05:00Z"), { pauseMs: 0 })).toMatchObject({ fait: false, raison: "déjà fait aujourd'hui" });
+    expect(envois.appels).toHaveLength(10);
+    expect(new Set(envois.appels.map((a) => JSON.stringify(a.to ?? a))).size).toBe(10);
+  });
 });
 
 describe("Campagne WhatsApp — réponses et statuts", () => {

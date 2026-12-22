@@ -197,6 +197,33 @@ describe("Campagne e-mail de recrutement", () => {
     expect((await lireReglage()).dernierPassage).toMatchObject({ presentations: 40 });
   });
 
+  it("envoi automatique interrompu (redémarrage du serveur en plein lot) : le passage suivant complète jusqu'au quota", async () => {
+    for (let i = 1; i <= 50; i += 1) await fiche(i);
+    // Le 22/12 : 14 e-mails partis, puis le serveur s'arrête — passage marqué, bilan jamais écrit.
+    await envoyerLot({ etape: 1, taille: 14, pauseMs: 0 });
+    const { default: CampagneReglage } = await import("../models/CampagneReglage.js");
+    await CampagneReglage.updateOne({ _id: "recrutement" }, { $set: { "dernierPassage.date": new Date("2026-12-21T10:13:00Z"), "dernierPassage.presentations": 0 } }, { upsert: true });
+    envois.appels.length = 0;
+
+    expect(await envoiQuotidien(new Date("2026-12-21T10:43:00Z"), { pauseMs: 0 })).toMatchObject({ fait: true, presentations: 26 });
+    expect(envois.appels).toHaveLength(26);
+    expect(new Set(envois.appels.map((a) => a.to)).size).toBe(26);
+    expect((await lireReglage()).dernierPassage).toMatchObject({ presentations: 40 });
+    // Quota atteint : plus rien jusqu'au lendemain.
+    expect(await envoiQuotidien(new Date("2026-12-21T11:13:00Z"), { pauseMs: 0 })).toMatchObject({ fait: false, raison: "déjà fait aujourd'hui" });
+    expect(envois.appels).toHaveLength(26);
+  });
+
+  it("envoi automatique : un envoi refusé par le fournisseur est retenté au passage suivant", async () => {
+    for (let i = 1; i <= 3; i += 1) await fiche(i);
+    await changerEnvoiAuto({ parJour: 10 });
+    envois.echecPour.add("agence2@exemple.ma");
+    expect(await envoiQuotidien(new Date("2026-12-21T10:30:00Z"), { pauseMs: 0 })).toMatchObject({ fait: true, presentations: 2, echecs: 1 });
+    envois.echecPour.clear();
+    expect(await envoiQuotidien(new Date("2026-12-21T11:00:00Z"), { pauseMs: 0 })).toMatchObject({ fait: true, presentations: 1 });
+    expect(envois.appels.filter((a) => a.to === "agence2@exemple.ma")).toHaveLength(2);
+  });
+
   it("envoi automatique : relances dues d'abord, puis présentations jusqu'au quota", async () => {
     for (let i = 1; i <= 3; i += 1) await fiche(i);
     await envoyerLot({ etape: 1, taille: 3, pauseMs: 0, maintenant: new Date("2026-12-14T10:00:00Z") });

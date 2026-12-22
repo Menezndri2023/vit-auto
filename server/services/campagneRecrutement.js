@@ -631,6 +631,18 @@ export function plaintesRecentes(maintenant = new Date()) {
 
 export const debutJour = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
+// E-mails de la campagne de recrutement partis depuis minuit (UTC = Maroc).
+// Les fiches contactées avant le lot 4 n'ont pas de code : recrutement.
+async function envoisDuJour(maintenant) {
+  const depuis = debutJour(maintenant);
+  const code = { $or: [{ "campagne.code": ID_RECRUTEMENT }, { "campagne.code": null }] };
+  const [presentations, relances] = await Promise.all([
+    PartnerCrm.countDocuments({ ...code, "campagne.envoi1At": { $gte: depuis } }),
+    PartnerCrm.countDocuments({ ...code, "campagne.envoi2At": { $gte: depuis } }),
+  ]);
+  return { presentations, relances };
+}
+
 export async function envoiQuotidien(maintenant = new Date(), { pauseMs } = {}) {
   const reglage = await lireReglage();
   if (!reglage.actif) return { fait: false, raison: "en pause" };
@@ -645,26 +657,24 @@ export async function envoiQuotidien(maintenant = new Date(), { pauseMs } = {}) 
     return { fait: false, raison: "plaintes", plaintes };
   }
 
-  // Une seule fois par jour : la date du passage est posée AVANT l'envoi, de
-  // façon atomique. Un redémarrage ou une 2e instance ne renverra rien.
-  try {
-    const pris = await CampagneReglage.findOneAndUpdate(
-      { _id: ID_REGLAGE, $or: [{ "dernierPassage.date": null }, { "dernierPassage.date": { $lt: debutJour(maintenant) } }] },
-      { $set: { "dernierPassage.date": maintenant, "dernierPassage.relances": 0, "dernierPassage.presentations": 0, "dernierPassage.echecs": 0 } },
-      { upsert: true, new: true },
-    );
-    if (!pris) return { fait: false, raison: "déjà fait aujourd'hui" };
-  } catch (err) {
-    if (err?.code === 11000) return { fait: false, raison: "déjà fait aujourd'hui" };
-    throw err;
-  }
+  // Quota du jour = e-mails RÉELLEMENT partis aujourd'hui (22/12/2026). Avant,
+  // le passage était marqué « fait » avant d'envoyer : un redémarrage du
+  // serveur en plein lot (14 envois sur 40 le 22/12) perdait le reste de la
+  // journée. Désormais chaque passage (toutes les 30 min, sous verrou)
+  // complète jusqu'au quota ; une fiche reste réservée avant son envoi, donc
+  // jamais contactée deux fois pour la même étape.
+  const deja = await envoisDuJour(maintenant);
+  const reste = reglage.parJour - deja.relances - deja.presentations;
+  if (reste <= 0) return { fait: false, raison: "déjà fait aujourd'hui" };
+  await CampagneReglage.updateOne({ _id: ID_REGLAGE }, { $set: { "dernierPassage.date": maintenant } }, { upsert: true });
 
   const options = { maintenant, ...(pauseMs !== undefined ? { pauseMs } : {}) };
-  const relance = await envoyerLot({ etape: 2, taille: reglage.parJour, ...options });
-  const reste = reglage.parJour - relance.envoyes;
-  const presentation = reste > 0 ? await envoyerLot({ etape: 1, taille: reste, ...options }) : { envoyes: 0, echecs: [] };
+  const relance = await envoyerLot({ etape: 2, taille: reste, ...options });
+  const resteP = reste - relance.envoyes;
+  const presentation = resteP > 0 ? await envoyerLot({ etape: 1, taille: resteP, ...options }) : { envoyes: 0, echecs: [] };
+  const total = await envoisDuJour(maintenant);
   const bilan = { relances: relance.envoyes, presentations: presentation.envoyes, echecs: relance.echecs.length + presentation.echecs.length };
-  await CampagneReglage.updateOne({ _id: ID_REGLAGE }, { $set: { "dernierPassage.relances": bilan.relances, "dernierPassage.presentations": bilan.presentations, "dernierPassage.echecs": bilan.echecs } });
+  await CampagneReglage.updateOne({ _id: ID_REGLAGE }, { $set: { "dernierPassage.relances": total.relances, "dernierPassage.presentations": total.presentations, "dernierPassage.echecs": bilan.echecs } });
   logger.info("[campagneRecrutement] envoi automatique du jour", bilan);
   return { fait: true, ...bilan };
 }
