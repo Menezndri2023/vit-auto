@@ -54,13 +54,30 @@ export function isValidSignature(rawBody, signatureHeader) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-// ── Boutons interactifs (ACCEPTER/REFUSER/ALTERNATIVE) — Booking Engine, 2026-09 ──
-// Chemin entièrement séparé du bot IA prospect ci-dessus (payload "interactive"
-// vs "text") : jamais de logique de statut dupliquée ici, cette fonction ne
-// fait qu'appeler bookingActionService.js — exactement le même code que le
-// dashboard (voir server/services/bookingActionService.js).
+// ── Boutons de réponse (ACCEPTER/REFUSER/ALTERNATIVE) — Booking Engine, 2026-09 ──
+// Chemin entièrement séparé du bot IA prospect ci-dessus : jamais de logique
+// de statut dupliquée ici, cette fonction ne fait qu'appeler
+// bookingActionService.js — exactement le même code que le dashboard.
+//
+// Deux formes de clic (lot D1, 22/12/2026) : les boutons des MODÈLES Meta
+// (new_booking_partner, delivery_reminder_partner — le cas réel, hors de la
+// fenêtre de 24 h) arrivent en `type: "button"` avec `button.payload` ; seuls
+// les messages interactifs de session arrivent en `interactive.button_reply`.
+// Seule la seconde forme était lue : un partenaire qui appuyait sur
+// « Accepter » dans le message de nouvelle réservation n'obtenait rien.
+export const idBouton = (message) => message?.button?.payload || message?.interactive?.button_reply?.id || null;
+
+// Même numéro, quelle que soit l'écriture : « +212 6 12-34-56-78 »,
+// « 0612345678 » (sans indicatif) et « 212612345678 » (forme de Meta) — on
+// compare les 9 derniers chiffres. Sûr ici : le numéro n'est comparé qu'à
+// celui du propriétaire de LA réservation visée, jamais cherché dans la base.
+export const memeNumero = (a, b) => {
+  const fin = (v) => String(v || "").replace(/\D/g, "").slice(-9);
+  return fin(a).length === 9 && fin(a) === fin(b);
+};
+
 async function handleInteractiveButton(message, phone) {
-  const buttonId = message.interactive?.button_reply?.id;
+  const buttonId = idBouton(message);
   if (!buttonId) return;
   // ON_THE_WAY/DELIVERED — Booking Engine, livraison (2026-09), voir
   // server/utils/bookingReminders.js pour l'envoi de ces boutons.
@@ -71,40 +88,46 @@ async function handleInteractiveButton(message, phone) {
   const [{ default: User }, { default: Booking }] = await Promise.all([
     import("../models/User.js"), import("../models/Booking.js"),
   ]);
-  // Jamais confiance dans l'ID de réservation seul — le numéro expéditeur doit
-  // correspondre au propriétaire réel du véhicule/chauffeur/activité concerné.
-  const owner = await User.findOne({ phone: { $in: [phone, `+${phone}`] } }).select("_id").lean();
-  if (!owner) return;
-
   const booking = await Booking.findById(bookingId)
     .populate("vehicle", "owner").populate("driver", "owner").populate("activity", "owner").populate("part", "owner").lean();
   if (!booking) return;
+  // Jamais confiance dans l'ID de réservation seul — le numéro expéditeur doit
+  // être celui du propriétaire réel du véhicule/chauffeur/activité/pièce.
   const ownerId = booking.vehicle?.owner?.toString() || booking.driver?.owner?.toString() || booking.activity?.owner?.toString() || booking.part?.owner?.toString();
-  if (!ownerId || ownerId !== owner._id.toString()) {
-    logger.warn("[WhatsApp] Bouton reçu d'un numéro non associé à cette réservation", { phone, bookingId });
+  const owner = ownerId ? await User.findById(ownerId).select("_id phone").lean() : null;
+  if (!owner || !memeNumero(owner.phone, phone)) {
+    logger.warn("[WhatsApp] Bouton reçu d'un numéro non associé à cette réservation", { bookingId });
+    await sendViaWhatsApp({
+      to: phone,
+      text: "Nous n'avons pas pu associer ce numéro à la réservation. Répondez depuis votre espace partenaire sur vit-auto.com (Tableau de bord, Commandes).",
+    }).catch(() => {});
     return;
   }
 
   if (action === "ALT") {
     await sendViaWhatsApp({
       to: phone,
-      text: "Pour proposer une alternative (autre véhicule, horaire ou tarif), rendez-vous sur votre tableau de bord VIT AUTO, section Réservations.",
+      text: "Pour proposer une alternative (autre véhicule, horaire ou tarif), rendez-vous sur votre tableau de bord VIT AUTO, section Commandes.",
     });
     return;
   }
 
   const service = await import("../services/bookingActionService.js");
+  // Refus depuis WhatsApp : pas de formulaire de motif — « véhicule
+  // indisponible » pour un véhicule, « autre raison » pour le reste.
+  const motifRefus = booking.vehicle ? "vehicule_indisponible" : "autre";
   const ACTIONS = {
     ACCEPT:      () => service.acceptBooking({ bookingId, actorId: owner._id, source: "WHATSAPP" }),
-    REJECT:      () => service.rejectBooking({ bookingId, actorId: owner._id, source: "WHATSAPP" }),
+    REJECT:      () => service.rejectBooking({ bookingId, actorId: owner._id, reasonCode: motifRefus, source: "WHATSAPP" }),
     ON_THE_WAY:  () => service.markVehicleOnTheWay({ bookingId, actorId: owner._id, source: "WHATSAPP" }),
     DELIVERED:   () => service.markVehicleDelivered({ bookingId, actorId: owner._id, source: "WHATSAPP" }),
   };
   const result = await ACTIONS[action]();
 
+  const ref = booking.reference ? ` ${booking.reference}` : "";
   const SUCCESS_TEXT = {
-    ACCEPT:     "✅ Réservation confirmée. Le client a été notifié.",
-    REJECT:     "❌ Réservation refusée. Le client a été notifié.",
+    ACCEPT:     `✅ Réservation${ref} confirmée. Le client a été notifié.`,
+    REJECT:     `❌ Réservation${ref} refusée. Le client a été notifié.`,
     ON_THE_WAY: "🚗 Client informé que le véhicule est en route.",
     DELIVERED:  "📦 Client informé de la livraison.",
   };
@@ -166,7 +189,9 @@ export const receiveWebhook = async (req, res) => {
       return;
     }
 
-    if (message.type === "interactive") {
+    // Clic sur un bouton : message de session (« interactive ») OU bouton
+    // d'un modèle Meta (« button ») — lot D1, 22/12/2026.
+    if (message.type === "interactive" || message.type === "button") {
       await handleInteractiveButton(message, message.from);
       return;
     }
