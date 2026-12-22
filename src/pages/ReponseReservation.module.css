@@ -11,3 +11,4 @@
 .select { min-height: 44px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 10px; font: inherit; font-size: 16px; background: #fff; max-width: 100%; }
 .refuser { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #b91c1c; color: #fff; font-weight: 700; cursor: pointer; font-size: .95rem; }
 .refuser:disabled { opacity: .5; cursor: not-allowed; }
+.lienInline { color: #1e3a6e; font-weight: 700; }

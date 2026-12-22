@@ -340,6 +340,8 @@ export async function sendToPartner(lead, { actorType = "SYSTEM", actorId = null
   await notifyPartner(lead, {
     titre:   "🚗 Nouvelle demande d'essai VIT AUTO",
     message: `${lead.reference} — ${lead.listingSnapshot.title} : ${lead.client.firstName} (${lead.client.city || "ville non précisée"}) ${when}. Répondez sous 2 h : Accepter, proposer un autre créneau ou refuser.`,
+    // Accepter / Refuser depuis l'e-mail (22/12/2026, services/reponseParEmail.js).
+    boutonsEmail: (await import("./reponseParEmail.js")).boutonsDemandeEmail("essai", lead._id, lead.partner?._id || lead.partner),
     whatsapp: {
       demande:   lead.requestType === "callback" ? "une demande de rappel" : "une demande d'essai",
       detail:    `${lead.listingSnapshot.title} — ${lead.client.firstName} (${lead.client.city || "ville non précisée"}) ${when}`,

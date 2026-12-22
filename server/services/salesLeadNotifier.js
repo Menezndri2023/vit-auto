@@ -33,12 +33,12 @@ export function clientLeadPath(lead) {
   return lead.client?.userId ? base : `${base}?t=${lead.clientAccessToken}`;
 }
 
-export async function notifyPartner(lead, { titre, message, whatsapp = null }) {
+export async function notifyPartner(lead, { titre, message, whatsapp = null, boutonsEmail = null }) {
   const partnerId = lead.partner?._id || lead.partner;
   if (!partnerId) return;
   try {
     const notify = await getNotify();
-    await notify(partnerId, "sales_lead", titre, message, "/vendor/dashboard?tab=opportunites");
+    await notify(partnerId, "sales_lead", titre, message, "/vendor/dashboard?tab=opportunites", { boutonsEmail });
   } catch (err) {
     logger.warn("[SalesLeadNotifier] partenaire (non bloquant) :", err?.message);
   }

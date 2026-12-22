@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { boutonsDemandeEmail } from "../services/reponseParEmail.js";
 import DemandeLogistique from "../models/DemandeLogistique.js";
 import Prestataire from "../models/Prestataire.js";
 import Notification from "../models/Notification.js";
@@ -52,14 +53,14 @@ const idEgal = (a, b) => a && b && String(a._id || a) === String(b._id || b);
 // préférence « confirmations » du profil (notif_bookingConfirmations), ignore
 // les comptes inactifs et passe par le service central, qui écarte les
 // adresses ayant rebondi et n'envoie rien sans fournisseur configuré (tests).
-async function envoyerEmailLogistique(userId, titre, message, lien) {
+async function envoyerEmailLogistique(userId, titre, message, lien, boutons = null) {
   try {
     const u = await User.findById(userId).select("email firstName country isActive notif_bookingConfirmations").lean();
     if (!u?.email || u.isActive === false || u.notif_bookingConfirmations === false) return;
     await sendEmail({
       to: u.email,
       subject: `VIT AUTO Logistique — ${titre}`,
-      html: logistiqueNotificationTemplate({ firstName: u.firstName, titre, message, lien, country: u.country }),
+      html: logistiqueNotificationTemplate({ firstName: u.firstName, titre, message, lien, country: u.country, boutons }),
       template: "logistique_notification",
       userId: u._id,
     });
@@ -72,14 +73,16 @@ async function envoyerEmailLogistique(userId, titre, message, lien) {
 // ET sur WhatsApp (exploitant, 2026-12-06). `whatsapp` = { demande, detail } :
 // modèle approuvé nouvelle_demande_partenaire (voir queue/index.js), silencieux
 // sans numéro ou sans identifiants Meta.
-async function notifier(userId, titre, message, lien, { email = true, whatsapp = null, reference = null } = {}) {
+async function notifier(userId, titre, message, lien, { email = true, whatsapp = null, reference = null, boutons = null } = {}) {
   if (!userId) return;
-  if (email) envoyerEmailLogistique(userId, titre, message, lien);
+  if (email) envoyerEmailLogistique(userId, titre, message, lien, boutons);
   if (whatsapp) {
     dispatch.nouvelleDemandePartenaire(userId, { ...whatsapp, reference: reference || whatsapp.reference || "" })
       .catch((err) => logger.warn("logistique WhatsApp (non bloquant) :", err.message));
   }
-  const notif = await Notification.create({ user: userId, type: "logistique", titre, message, lien }).catch((err) => {
+  // skipEmail quand l'e-mail logistique dédié part déjà : sans cela le filet
+  // e-mail des notifications en envoyait un second, identique (22/12/2026).
+  const notif = await Notification.create({ user: userId, type: "logistique", titre, message, lien, skipEmail: Boolean(email) }).catch((err) => {
     logger.error("logistique notifier (non bloquant) :", err.message);
     return null;
   });
@@ -1050,7 +1053,8 @@ export const solliciterPrestataires = async (req, res) => {
 
     for (const p of nouveaux) {
       notifier(p.user, "Nouvelle demande logistique", `${demande.reference} — ${demande.depart.ville} (${demande.depart.pays}) → ${demande.arrivee.ville} (${demande.arrivee.pays})`, `/transit/logistique/${demande._id}`,
-        { whatsapp: { demande: "une demande de transport", detail: `${demande.depart.ville} (${demande.depart.pays}) → ${demande.arrivee.ville} (${demande.arrivee.pays}) — devis à proposer` }, reference: demande.reference });
+        { whatsapp: { demande: "une demande de transport", detail: `${demande.depart.ville} (${demande.depart.pays}) → ${demande.arrivee.ville} (${demande.arrivee.pays}) — devis à proposer` }, reference: demande.reference,
+          boutons: boutonsDemandeEmail("logistique", demande._id, p.user, now) });
     }
     res.json({ demande, sollicites: nouveaux.length });
   } catch (err) { echec(res, "solliciterPrestataires")(err); }

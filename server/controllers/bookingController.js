@@ -5557,7 +5557,8 @@ export const getReponseEmail = async (req, res) => {
 export const postReponseEmail = async (req, res) => {
   try {
     const { repondreParEmail } = await import("../services/reponseParEmail.js");
-    const { statusCode, body } = await repondreParEmail({ jeton: req.body?.j, choix: req.body?.choix, motif: req.body?.motif });
+    const { j, choix, motif, note, heure, adresse } = req.body || {};
+    const { statusCode, body } = await repondreParEmail({ jeton: j, choix, motif, note, heure, adresse });
     res.status(statusCode).json(body);
   } catch (err) {
     logger.error("postReponseEmail:", err);

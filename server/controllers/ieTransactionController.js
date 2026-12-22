@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { boutonsDemandeEmail } from "../services/reponseParEmail.js";
 import logger from "../utils/logger.js";
 import { codeDePays } from "../utils/countries.js";
 import IETransaction       from "../models/IETransaction.js";
@@ -78,9 +79,9 @@ const refuserSiSequestreSuspendu = (res) => {
 // vérification de paiement, résolution de litige ou étape franchie sur une
 // transaction Import/Export restait invisible jusqu'à 20s de polling côté
 // client/partenaire/admin (voir NotificationContext.jsx).
-const notify = async (userId, type, titre, message, lien) => {
+const notify = async (userId, type, titre, message, lien, { boutonsEmail } = {}) => {
   if (!userId) return;
-  const notif = await Notification.create({ user: userId, type, titre, message, lien }).catch(() => null);
+  const notif = await Notification.create({ user: userId, type, titre, message, lien, ...(boutonsEmail?.length ? { boutonsEmail } : {}) }).catch(() => null);
   if (notif && global._io) {
     global._io.to(`user_${userId}`).emit("notification_new", {
       _id: notif._id, type, titre, message, lien, lu: false, createdAt: notif.createdAt,
@@ -341,7 +342,9 @@ export const createReservation = async (req, res) => {
       "ie_reservation",
       "Nouvelle réservation !",
       `${client.firstName} ${client.lastName} a réservé votre annonce "${listing.title}".`,
-      `/importer-dashboard`
+      `/importer-dashboard`,
+      // Accepter / Refuser depuis l'e-mail (22/12/2026, services/reponseParEmail.js).
+      { boutonsEmail: tx.directPurchase ? [] : boutonsDemandeEmail("import_export", tx._id, listing.partner) },
     );
     dispatch.nouvelleDemandePartenaire(listing.partner, {
       demande:   "une réservation import/export",

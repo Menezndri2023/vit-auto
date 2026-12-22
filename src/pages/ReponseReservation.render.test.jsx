@@ -60,4 +60,29 @@ describe("<ReponseReservation>", () => {
     expect(await screen.findByRole("heading", { name: "Lien invalide" })).toBeInTheDocument();
     expect(f).not.toHaveBeenCalled();
   });
+
+  it("essai : l'heure proposée est envoyée avec l'acceptation", async () => {
+    const f = monter("/reponse-reservation?j=JETON&choix=accepter", { ...A_TRAITER, type: "essai", libelle: "Demande d'essai", champs: { heure: "15:00", adresse: true },
+      motifs: [{ code: "vehicle_unavailable", libelle: "Véhicule indisponible / déjà vendu" }, { code: "other", libelle: "Autre motif" }] });
+    const heure = await screen.findByLabelText("Heure du rendez-vous");
+    expect(heure).toHaveValue("15:00");
+    fireEvent.change(heure, { target: { value: "16:30" } });
+    fireEvent.change(screen.getByLabelText("Adresse du rendez-vous (facultatif)"), { target: { value: "Agence Maarif" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmer l'acceptation" }));
+    await screen.findByRole("heading", { name: "Demande acceptée" });
+    expect(JSON.parse(posts(f)[0][1].body)).toEqual({ j: "JETON", choix: "accepter", heure: "16:30", adresse: "Agence Maarif" });
+  });
+
+  it("logistique : décliner seulement, le devis se fait dans l'espace", async () => {
+    const f = monter("/reponse-reservation?j=JETON&choix=refuser", { ...A_TRAITER, type: "logistique", accepterParEmail: false, lienAccepter: "/transit/logistique/abc",
+      motifs: [{ code: "Trajet non desservi", libelle: "Trajet non desservi" }] });
+    const bouton = await screen.findByRole("button", { name: "Confirmer : décliner" });
+    expect(screen.queryByRole("radio", { name: "Accepter" })).toBeNull();
+    expect(screen.getByRole("link", { name: /envoyez votre devis/ })).toHaveAttribute("href", "/transit/logistique/abc");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Trajet non desservi" } });
+    fireEvent.change(screen.getByLabelText("Précision (facultatif)"), { target: { value: "Pas ce mois-ci" } });
+    fireEvent.click(bouton);
+    await screen.findByRole("heading", { name: "Demande déclinée" });
+    expect(JSON.parse(posts(f)[0][1].body)).toEqual({ j: "JETON", choix: "refuser", motif: "Trajet non desservi", note: "Pas ce mois-ci" });
+  });
 });
