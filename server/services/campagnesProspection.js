@@ -21,6 +21,7 @@ import {
 import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import logger from "../utils/logger.js";
+import { horsPlageEnvoi } from "../utils/plageEnvoi.js";
 
 // Plafond de tous les envois automatiques de prospection, recrutement compris :
 // au-delà, la réputation d'envoi du domaine (et donc les e-mails des clients et
@@ -328,7 +329,7 @@ async function envoisDuJourCampagne(id, maintenant) {
 }
 
 export async function passageQuotidien(maintenant = new Date(), { pauseMs } = {}) {
-  if (maintenant.getUTCDay() === 0 || maintenant.getUTCHours() < HEURE_ENVOI) return [];
+  if (horsPlageEnvoi(maintenant, HEURE_ENVOI)) return [];
   const actives = await CampagneProspection.find({ statut: "active" }).lean();
   if (!actives.length) return [];
 

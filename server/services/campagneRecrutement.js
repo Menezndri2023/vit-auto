@@ -22,6 +22,7 @@ import CampagneReglage from "../models/CampagneReglage.js";
 import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { runOnceMigration } from "../utils/runOnceMigration.js";
+import { horsPlageEnvoi, HEURE_FIN_ENVOI } from "../utils/plageEnvoi.js";
 
 // Prochaine action posée après la présentation : la relance part seule à J+5,
 // ce n'est pas une tâche pour l'équipe (voir services/crmTaches.js).
@@ -608,6 +609,7 @@ export async function lireReglage() {
     actif: r?.actif ?? true,
     parJour: r?.parJour ?? PAR_JOUR_DEFAUT,
     heure: r?.heure ?? 10,
+    heureFin: HEURE_FIN_ENVOI,
     motifPause: r?.motifPause || "",
     dernierPassage: r?.dernierPassage?.date ? r.dernierPassage : null,
   };
@@ -646,8 +648,8 @@ async function envoisDuJour(maintenant) {
 export async function envoiQuotidien(maintenant = new Date(), { pauseMs } = {}) {
   const reglage = await lireReglage();
   if (!reglage.actif) return { fait: false, raison: "en pause" };
-  if (maintenant.getUTCDay() === 0) return { fait: false, raison: "dimanche" };
-  if (maintenant.getUTCHours() < reglage.heure) return { fait: false, raison: "trop tôt" };
+  const hors = horsPlageEnvoi(maintenant, reglage.heure);
+  if (hors) return { fait: false, raison: hors };
 
   const plaintes = await plaintesRecentes(maintenant);
   if (plaintes >= SEUIL_PLAINTES) {

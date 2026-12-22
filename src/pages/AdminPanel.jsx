@@ -4703,7 +4703,7 @@ export default function AdminPanel() {
                 </button>
                 <button onClick={() => setCrmCampagne((v) => !v)}
                   style={{ padding:"8px 16px", border:"1.5px solid #0f1b3f", borderRadius:8, background:"#fff", color:"#0f1b3f", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}>
-                  {crmCampagne ? "Fermer la campagne" : "Campagne e-mail"}
+                  {crmCampagne ? "Fermer les campagnes" : "Campagnes"}
                 </button>
                 <button onClick={() => setCrmCreating((v) => !v)}
                   style={{ padding:"8px 16px", border:"none", borderRadius:8, background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}>

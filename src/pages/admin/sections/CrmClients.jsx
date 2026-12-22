@@ -245,7 +245,7 @@ export default function CrmClients({ headers, showToast }) {
         <div style={{ background: "#fff", border: "1.5px solid #e2e8f0", borderRadius: 12, padding: 16 }}>
           <h3 style={{ margin: "0 0 4px", fontSize: "1rem", color: "#0f1b3f" }}>Messages automatiques</h3>
           <p style={{ margin: "0 0 10px", fontSize: ".8rem", color: "#64748b" }}>
-            Partent seuls chaque jour (du lundi au samedi, à partir de 10 h) une fois activés, une seule fois par client. La demande d'avis après une réservation est déjà incluse dans l'e-mail de fin de réservation.
+            Partent seuls chaque jour (du lundi au samedi, de 10 h à 18 h) une fois activés, une seule fois par client. La demande d'avis après une réservation est déjà incluse dans l'e-mail de fin de réservation.
           </p>
           <ul aria-label="Messages automatiques" style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
             {vue.automatiques.map((a) => (
@@ -291,7 +291,7 @@ export default function CrmClients({ headers, showToast }) {
                     <div role="group" aria-label="Confirmation" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
                       <span style={{ fontSize: ".85rem", fontWeight: 600 }}>
                         {aConfirmer.statut === "active"
-                          ? `Activer « ${c.nom} » : jusqu'à ${c.parJour} e-mails par jour, du lundi au samedi à partir de 10 h ?`
+                          ? `Activer « ${c.nom} » : jusqu'à ${c.parJour} e-mails par jour, du lundi au samedi de 10 h à 18 h ?`
                           : `Terminer « ${c.nom} » ? Plus aucun e-mail ne partira. C'est définitif.`}
                       </span>
                       <button type="button" onClick={() => statut(c, aConfirmer.statut)} style={bouton("#d97706")}>Confirmer</button>

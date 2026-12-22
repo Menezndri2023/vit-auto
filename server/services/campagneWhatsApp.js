@@ -20,6 +20,7 @@ import { SECTEURS_CAMPAGNE, debutJour } from "./campagneRecrutement.js";
 import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import logger from "../utils/logger.js";
+import { horsPlageEnvoi, HEURE_FIN_ENVOI } from "../utils/plageEnvoi.js";
 
 const ID = "whatsapp";
 const JOUR = 86400000;
@@ -61,6 +62,7 @@ export async function lireReglageWhatsApp() {
     actif: r?.actif ?? false, // désactivée tant que l'exploitant ne l'a pas activée
     parJour: PAR_JOUR_WHATSAPP.includes(r?.parJour) ? r.parJour : 20,
     heure: HEURE_ENVOI,
+    heureFin: HEURE_FIN_ENVOI,
     modele: { nom: r?.modele?.nom || "", langue: r?.modele?.langue || "fr", texte: r?.modele?.texte || "" },
     motifPause: r?.motifPause || "",
     dernierPassage: r?.dernierPassage?.date ? r.dernierPassage : null,
@@ -311,8 +313,8 @@ export async function stopsRecents(maintenant = new Date()) {
 export async function envoiQuotidienWhatsApp(maintenant = new Date(), { pauseMs } = {}) {
   const r = await lireReglageWhatsApp();
   if (!r.actif || !r.configure || !r.modele.nom) return { fait: false, raison: "inactive" };
-  if (maintenant.getUTCDay() === 0) return { fait: false, raison: "dimanche" };
-  if (maintenant.getUTCHours() < HEURE_ENVOI) return { fait: false, raison: "trop tôt" };
+  const hors = horsPlageEnvoi(maintenant, HEURE_ENVOI);
+  if (hors) return { fait: false, raison: hors };
   const stops = await stopsRecents(maintenant);
   if (stops >= SEUIL_STOP) {
     await suspendre(`${stops} prospects ont répondu STOP en 7 jours : campagne WhatsApp suspendue pour protéger le numéro.`);

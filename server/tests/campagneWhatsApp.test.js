@@ -98,12 +98,15 @@ describe("Campagne WhatsApp — envoi", () => {
     expect(etat.prets).toBe(2); // la fiche 2 est rendue, la fiche 1 écartée
   });
 
-  it("envoi automatique : une fois par jour, pas le dimanche, pas avant 11 h ; pause à 5 STOP en 7 jours", async () => {
+  it("envoi automatique : une fois par jour, pas le dimanche, entre 11 h et 18 h ; pause à 5 STOP en 7 jours", async () => {
     for (let i = 1; i <= 15; i += 1) await fiche(i);
     await reglerWhatsApp({ modele: MODELE });
     await reglerWhatsApp({ actif: true, parJour: 10 });
     expect(await envoiQuotidienWhatsApp(new Date("2026-12-20T12:00:00Z"), { pauseMs: 0 })).toMatchObject({ raison: "dimanche" });
     expect(await envoiQuotidienWhatsApp(new Date("2026-12-21T10:30:00Z"), { pauseMs: 0 })).toMatchObject({ raison: "trop tôt" });
+    // Plage 11 h – 18 h (22/12/2026) : activée le soir, la campagne attend le lendemain.
+    expect(await envoiQuotidienWhatsApp(new Date("2026-12-21T18:05:00Z"), { pauseMs: 0 })).toMatchObject({ raison: "trop tard" });
+    expect(await envoiQuotidienWhatsApp(new Date("2026-12-21T21:00:00Z"), { pauseMs: 0 })).toMatchObject({ raison: "trop tard" });
     expect(await envoiQuotidienWhatsApp(new Date("2026-12-21T11:05:00Z"), { pauseMs: 0 })).toMatchObject({ fait: true, envoyes: 10 });
     expect(await envoiQuotidienWhatsApp(new Date("2026-12-21T15:00:00Z"), { pauseMs: 0 })).toMatchObject({ fait: false });
 

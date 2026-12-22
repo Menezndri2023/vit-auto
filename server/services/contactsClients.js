@@ -24,6 +24,7 @@ import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { runOnceMigration } from "../utils/runOnceMigration.js";
 import logger from "../utils/logger.js";
+import { horsPlageEnvoi } from "../utils/plageEnvoi.js";
 
 const JOUR = 86400000;
 const PAUSE_MS = 700;
@@ -369,11 +370,11 @@ async function plaintesClients(maintenant) {
 }
 
 /**
- * Passage quotidien (du lundi au samedi, à partir de 10 h) : messages
+ * Passage quotidien (du lundi au samedi, de 10 h à 18 h) : messages
  * automatiques d'abord, puis les campagnes actives, chacune une fois par jour.
  */
 export async function passageClients(maintenant = new Date(), { pauseMs } = {}) {
-  if (maintenant.getUTCDay() === 0 || maintenant.getUTCHours() < HEURE_ENVOI) return { fait: false };
+  if (horsPlageEnvoi(maintenant, HEURE_ENVOI)) return { fait: false };
   const options = pauseMs !== undefined ? { pauseMs } : {};
   const plaintes = await plaintesClients(maintenant);
   if (plaintes >= SEUIL_PLAINTES) {

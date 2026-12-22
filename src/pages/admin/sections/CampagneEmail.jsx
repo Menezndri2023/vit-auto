@@ -110,7 +110,7 @@ export default function CampagneEmail({ headers, showToast, onEnvoye }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: etat.auto.actif ? "#ecfdf5" : "#fff7ed", border: `1px solid ${etat.auto.actif ? "#a7f3d0" : "#fed7aa"}`, borderRadius: 8, padding: "10px 12px", marginBottom: 12, fontSize: ".85rem" }}>
           <div>
             <strong>Envoi automatique : {etat.auto.actif ? "actif" : "en pause"}</strong>
-            {" — "}{etat.auto.parJour} e-mails par jour, du lundi au samedi à partir de {etat.auto.heure} h (heure du Maroc), relances dues en premier.
+            {" — "}{etat.auto.parJour} e-mails par jour, du lundi au samedi de {etat.auto.heure} h à {etat.auto.heureFin ?? 18} h (heure du Maroc), relances dues en premier.
             {etat.auto.motifPause && <div style={{ color: "#b45309", marginTop: 4 }}>{etat.auto.motifPause}</div>}
             {etat.auto.dernierPassage && (
               <div style={{ color: "#64748b", marginTop: 4 }}>

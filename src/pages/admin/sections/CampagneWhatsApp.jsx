@@ -78,7 +78,7 @@ export default function CampagneWhatsApp({ headers, showToast, onEnvoye }) {
 
       <div style={{ background: etat.actif ? "#ecfdf5" : "#f8fafc", border: `1px solid ${etat.actif ? "#a7f3d0" : "#e2e8f0"}`, borderRadius: 8, padding: "10px 12px", marginBottom: 10, fontSize: ".85rem" }}>
         <strong>Envoi automatique : {etat.actif ? "actif" : "désactivé"}</strong>
-        {" — "}{etat.parJour} messages par jour, du lundi au samedi à partir de {etat.heure} h (heure du Maroc).
+        {" — "}{etat.parJour} messages par jour, du lundi au samedi de {etat.heure} h à {etat.heureFin ?? 18} h (heure du Maroc).
         {etat.motifPause && <div style={{ color: "#b45309", marginTop: 4 }}>{etat.motifPause}</div>}
         {etat.dernierPassage && (
           <div style={{ color: "#64748b", marginTop: 4 }}>Dernier passage le {dateCourte(etat.dernierPassage.date)} : {etat.dernierPassage.presentations} message(s){etat.dernierPassage.echecs ? `, ${etat.dernierPassage.echecs} non envoyé(s)` : ""}.</div>

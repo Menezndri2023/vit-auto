@@ -265,7 +265,7 @@ export default function CampagnesProspection({ headers, showToast, onEnvoye }) {
   };
 
   const MESSAGES_CONFIRMATION = {
-    active: (c) => `Activer « ${c.nom} » : jusqu'à ${c.parJour} e-mails par jour, du lundi au samedi à partir de 10 h ?`,
+    active: (c) => `Activer « ${c.nom} » : jusqu'à ${c.parJour} e-mails par jour, du lundi au samedi de 10 h à 18 h ?`,
     terminee: (c) => `Terminer « ${c.nom} » ? Plus aucun e-mail ne partira, relances comprises. C'est définitif.`,
   };
 
