@@ -15,6 +15,8 @@ export const INCLUS_ACTIVITE = Object.freeze({
   transport:   "transport",
 });
 export const JOURS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
+// Langues parlées pendant l'activité (optionnel, 22/12/2026), dans cet ordre.
+export const LANGUES_ACTIVITE = Object.freeze({ fr: "français", ar: "arabe", zgh: "amazigh", en: "anglais", es: "espagnol", de: "allemand", it: "italien" });
 export const LIBELLES_JOURS = { lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi", sam: "samedi", dim: "dimanche" };
 export const HORAIRES_DEFAUT = Object.freeze({ jours: [...JOURS], debut: "09:00", fin: "18:00" });
 
@@ -74,6 +76,12 @@ export function normaliserFicheActivite(body = {}, { exiger = false } = {}) {
   if (present("debutantAccepte")) champs.debutantAccepte = booleen(body.debutantAccepte);
   if (present("restrictions")) champs.restrictions = texte(body.restrictions, 300) || null;
   if (exiger && champs.debutantAccepte == null) erreurs.push("Précisez si les débutants sont acceptés.");
+
+  // ── Langues parlées (optionnel) : codes connus seulement, sans doublon ──
+  if (present("langues")) {
+    const l = Array.isArray(body.langues) ? body.langues.map((x) => String(x).trim().toLowerCase()) : [];
+    champs.langues = Object.keys(LANGUES_ACTIVITE).filter((c) => l.includes(c));
+  }
 
   // ── Horaires du partenaire ──
   if (present("horaires") && body.horaires && typeof body.horaires === "object") {
@@ -136,6 +144,8 @@ export function resumeFicheActivite(a) {
   else if (a.debutantAccepte === false) l.push("Expérience requise, débutants non acceptés");
   if (a.restrictions) l.push(`Conditions : ${a.restrictions}`);
   if (a.pointRendezVous) l.push(`Rendez-vous : ${a.pointRendezVous}`);
+  const langues = (a.langues || []).map((c) => LANGUES_ACTIVITE[c]).filter(Boolean);
+  if (langues.length) l.push(`Langues parlées : ${langues.join(", ")}`);
   if (a.horaires?.jours?.length) {
     const tous = a.horaires.jours.length === 7;
     l.push(`Horaires : ${tous ? "tous les jours" : a.horaires.jours.map((j) => LIBELLES_JOURS[j]).join(", ")}, de ${a.horaires.debut} à ${a.horaires.fin}`);

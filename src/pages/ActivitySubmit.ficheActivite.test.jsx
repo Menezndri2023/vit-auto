@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { controleHoraireActivite, heureLocale, libelleHoraires } from "../utils/horairesActivite.js";
 
@@ -25,42 +25,81 @@ vi.mock("../utils/apiClient", () => ({ api: { get: () => Promise.resolve({ busin
 const { default: ActivitySubmit } = await import("./ActivitySubmit.jsx");
 const source = fs.readFileSync(path.join(process.cwd(), "src", "pages", "ActivitySubmit.jsx"), "utf8");
 
-describe("Formulaire activité — devise du pays imposée", () => {
-  it("la devise est celle du pays du partenaire (MAD), sans sélecteur ni exemple fixe", () => {
-    render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
-    expect(screen.getByText("Tous vos prix sont en MAD, la devise de votre pays.")).toBeTruthy();
-    expect(document.querySelector("#act-prix").getAttribute("placeholder")).toBe("Ex : 400");
-    expect(source).not.toMatch(/CURRENCIES\.map/);
-    expect(source).not.toMatch(/placeholder="Ex : 40"/);
-  });
-});
+// Parcours en 4 étapes (22/12/2026) : l'activité → bon à savoir → prix et
+// disponibilité → photos et aperçu. Remplit les étapes jusqu'à `cible`.
+const suivant = () => fireEvent.click(screen.getByRole("button", { name: "Suivant →" }));
+const allerA = (cible, { prix = "400" } = {}) => {
+  if (cible <= 1) return;
+  fireEvent.change(screen.getByPlaceholderText("Ex : Sortie Quad 2h dans les dunes"), { target: { value: "Sortie quad" } });
+  suivant();
+  if (cible <= 2) return;
+  fireEvent.change(document.querySelector("#act-age"), { target: { value: "12" } });
+  for (const nom of ["Équipement", "Encadrement / moniteur", "Assurance", "Transport"]) {
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: nom })).getByLabelText("Inclus"));
+  }
+  fireEvent.change(document.querySelector("#act-rdv"), { target: { value: "Parking de la plage" } });
+  fireEvent.click(screen.getByLabelText("Débutants acceptés"));
+  suivant();
+  if (cible <= 3) return;
+  fireEvent.change(document.querySelector("#act-prix"), { target: { value: prix } });
+  suivant();
+};
 
-describe("Formulaire activité — fiche obligatoire", () => {
-  it("publier sans la fiche affiche chaque manque ; horaires par défaut tous les jours 09:00–18:00", () => {
+describe("Formulaire activité — parcours en 4 étapes", () => {
+  it("étape 1 : type, titre, durée, capacité et langues ; le titre bloque « Suivant »", () => {
     render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
-    expect(document.querySelector("#act-h-debut").value).toBe("09:00");
-    expect(document.querySelector("#act-h-fin").value).toBe("18:00");
-    expect(screen.getAllByRole("checkbox", { checked: true }).length).toBeGreaterThanOrEqual(7);
-    fireEvent.click(screen.getByRole("button", { name: "Publier l'activité" }));
+    expect(screen.getByText("Étape 1 sur 4 — L'activité")).toBeTruthy();
+    expect(screen.getByText("Capacité (participants max. par créneau)")).toBeTruthy();
+    expect(screen.getByLabelText("Amazigh")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Publier l'activité" })).toBeNull();
+    suivant();
+    expect(screen.getByText("Titre requis")).toBeTruthy();
+    expect(screen.getByText("Étape 1 sur 4 — L'activité")).toBeTruthy();
+  });
+
+  it("étape 2 : chaque manque de la fiche est signalé avant de passer aux prix", () => {
+    render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
+    allerA(2);
+    expect(screen.getByText("Étape 2 sur 4 — Bon à savoir")).toBeTruthy();
+    for (const nom of ["Équipement", "Encadrement / moniteur", "Assurance", "Transport"]) {
+      expect(screen.getByRole("radiogroup", { name: nom })).toBeTruthy();
+    }
+    suivant();
     expect(screen.getByText(/Indiquez l'âge minimum/)).toBeTruthy();
     expect(screen.getByText(/Précisez pour chaque élément s'il est inclus ou non/)).toBeTruthy();
     expect(screen.getByText(/Indiquez le point de rendez-vous/)).toBeTruthy();
     expect(screen.getByText(/Précisez si les débutants sont acceptés/)).toBeTruthy();
   });
 
-  it("chaque élément inclus se choisit Inclus / Non inclus ; une plage inversée est refusée", () => {
+  it("étape 3 : devise du pays (MAD) imposée, horaires par défaut ; plage inversée refusée", () => {
     render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
-    for (const nom of ["Équipement", "Encadrement / moniteur", "Assurance", "Transport"]) {
-      expect(screen.getByRole("radiogroup", { name: nom })).toBeTruthy();
-    }
+    allerA(3);
+    expect(screen.getByText("Tous vos prix sont en MAD, la devise de votre pays.")).toBeTruthy();
+    expect(document.querySelector("#act-prix").getAttribute("placeholder")).toBe("Ex : 400");
+    expect(source).not.toMatch(/CURRENCIES\.map/);
+    expect(source).not.toMatch(/placeholder="Ex : 40"/);
+    expect(document.querySelector("#act-h-debut").value).toBe("09:00");
+    expect(document.querySelector("#act-h-fin").value).toBe("18:00");
+    expect(screen.getAllByRole("checkbox", { checked: true }).length).toBeGreaterThanOrEqual(7);
+    fireEvent.change(document.querySelector("#act-prix"), { target: { value: "400" } });
     fireEvent.change(document.querySelector("#act-h-debut"), { target: { value: "19:00" } });
-    fireEvent.click(screen.getByRole("button", { name: "Publier l'activité" }));
+    suivant();
     expect(screen.getByText("L'heure de fin doit suivre l'heure de début.")).toBeTruthy();
   });
 
-  it("l'envoi porte ficheActivite: 2 et tous les champs de la fiche", () => {
+  it("étape 4 : aperçu de la fiche ; publier sans photo reste sur l'étape 4", () => {
+    render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
+    allerA(4);
+    expect(screen.getByText("Étape 4 sur 4 — Photos et aperçu")).toBeTruthy();
+    expect(screen.getByText("Aperçu de votre annonce")).toBeTruthy();
+    expect(screen.getByText(/400 MAD par personne/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Publier l'activité" }));
+    expect(screen.getByText("Au moins une photo est requise")).toBeTruthy();
+  });
+
+  it("l'envoi porte ficheActivite: 2, tous les champs de la fiche et les langues", () => {
     const envoi = source.slice(source.indexOf("await addActivity({"), source.indexOf("setResult(saved)"));
-    for (const cle of ["ficheActivite: 2", "ageMin: Number(ageMin)", "inclus,", "pointRendezVous: pointRendezVous.trim()", "debutantAccepte,", "restrictions: restrictions.trim()", "horaires,"]) {
+    for (const cle of ["ficheActivite: 2", "ageMin: Number(ageMin)", "inclus,", "pointRendezVous: pointRendezVous.trim()", "debutantAccepte,", "restrictions: restrictions.trim()", "horaires,", "langues,"]) {
       expect(envoi).toContain(cle);
     }
   });

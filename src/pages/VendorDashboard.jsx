@@ -55,6 +55,7 @@ import { avecStatutAffiche } from "../utils/contestation";
 import SommesDuesVitAuto from "../components/SommesDuesVitAuto/SommesDuesVitAuto.jsx";
 import MaFormule from "../components/MaFormule/MaFormule.jsx";
 import { deviseDesPrix, transformerMontants } from "../utils/prixAnnonce";
+import { EQUIPEMENTS_VENTE, RE_VIN, normaliserVin } from "../constants/ficheVente";
 
 /* ── Utilitaires ────────────────────────────────────────────────────────── */
 // fmtXOF n'existe plus en tant que constante module — chaque composant qui en
@@ -2710,6 +2711,10 @@ export default function VendorDashboard() {
         assuranceOptionnelle: !!v.assuranceOptionnelle,
         conditionsLocation: v.conditionsLocation || "",
         conditionsVente:    v.conditionsVente || "",
+        // Fiche vente, champs facultatifs (22/12/2026).
+        vin:                v.vin || "",
+        miseEnCirculation:  v.miseEnCirculation || "",
+        equipements:        Array.isArray(v.equipements) ? v.equipements : [],
         withDriver:  !!v.withDriver,
         available:   v.available !== false,
         // Bug réel corrigé (audit) : le backend acceptait déjà leasing/credit
@@ -2772,6 +2777,9 @@ export default function VendorDashboard() {
     if (!editModal || !editForm) return;
     const tape = (saisie) => (saisie !== "" && saisie != null && !isNaN(Number(saisie)) ? Number(saisie) : null);
     if (editPhotos.length === 0) { toastError("Ajoutez au moins une photo."); return; }
+    if (editForm.type === "vente" && editForm.vin && !RE_VIN.test(normaliserVin(editForm.vin))) {
+      toastError("Numéro de châssis (VIN) : 17 lettres et chiffres, sans I, O ni Q."); return;
+    }
     const vid = editModal.id || editModal._id;
     setEditSaving(true);
     try {
@@ -2823,6 +2831,9 @@ export default function VendorDashboard() {
       if (editForm.type === "vente") {
         patch.priceForSale = tape(editPriceEntryForSale) || 0;
         patch.priceForSaleEntered = tape(editPriceEntryForSale);
+        patch.vin = normaliserVin(editForm.vin);
+        patch.miseEnCirculation = editForm.miseEnCirculation || "";
+        patch.equipements = editForm.equipements;
         patch.leasing = {
           disponible:    editForm.leasing.disponible,
           apportInitial: Number(editForm.leasing.apportInitial) || 0,
@@ -6555,6 +6566,32 @@ export default function VendorDashboard() {
                       value={editForm.conditionsLocation} onChange={(e) => setEditForm((p) => ({ ...p, conditionsLocation: e.target.value }))} />
                   )}
                 </div>
+                {editForm.type === "vente" && (
+                  <div style={{ marginBottom: 14 }}>
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+                      <div style={{ flex: "1 1 160px" }}>
+                        <label htmlFor="edit-mec" style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>1re mise en circulation — optionnel</label>
+                        <input id="edit-mec" type="month" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
+                          value={editForm.miseEnCirculation} onChange={(e) => setEditForm((p) => ({ ...p, miseEnCirculation: e.target.value }))} />
+                      </div>
+                      <div style={{ flex: "2 1 220px" }}>
+                        <label htmlFor="edit-vin" style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Numéro de châssis (VIN) — optionnel</label>
+                        <input id="edit-vin" type="text" maxLength={20} className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", textTransform: "uppercase" }}
+                          placeholder="17 caractères" value={editForm.vin} onChange={(e) => setEditForm((p) => ({ ...p, vin: e.target.value }))} />
+                      </div>
+                    </div>
+                    <span style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Équipements — optionnel</span>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
+                      {EQUIPEMENTS_VENTE.map(([cle, lib]) => (
+                        <label key={cle} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.82rem", minHeight: 44, cursor: "pointer" }}>
+                          <input type="checkbox" checked={editForm.equipements.includes(cle)}
+                            onChange={() => setEditForm((p) => ({ ...p, equipements: p.equipements.includes(cle) ? p.equipements.filter((x) => x !== cle) : [...p.equipements, cle] }))} />
+                          {lib}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {editForm.type === "vente" && (
                   <div style={{ marginBottom: 14, padding: 12, background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: 10 }}>
                     <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem", fontWeight: 700, marginBottom: editForm.leasing.disponible ? 10 : 0 }}>

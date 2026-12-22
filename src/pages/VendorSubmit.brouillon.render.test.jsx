@@ -34,7 +34,7 @@ describe("Publication d'un brouillon chauffeur incomplet", () => {
       fireEvent.click(publier);
       expect(await screen.findByText("Cochez au moins un jour de disponibilité")).toBeTruthy();
       await waitFor(() => expect(screen.queryByRole("button", { name: /Envoyer mon profil/ })).toBeNull());
-      expect(screen.getByText(/Étape 4 sur 7/)).toBeTruthy();
+      expect(screen.getByText(/Étape 2 sur 4 — Zone et disponibilité/)).toBeTruthy(); // ancienne étape 4 → page 2 (22/12/2026)
       expect(envois).toHaveLength(0);
       expect(appels.length).toBeGreaterThan(0);
     } finally {

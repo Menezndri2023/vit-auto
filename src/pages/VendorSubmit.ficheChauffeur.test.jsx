@@ -96,7 +96,7 @@ describe("Publication — toutes les étapes contrôlées", () => {
   })();
   it("contrôle les étapes 1 à 6 et ramène à la première incomplète", () => {
     // Chauffeur : 6 étapes contrôlées ; véhicule : les 4 étapes du parcours (2026-12-22).
-    expect(corpsPublier).toMatch(/const nbEtapesControlees = adType === "chauffeur" \? 6 : ETAPES_VEHICULE\.length;/);
+    expect(corpsPublier).toMatch(/const nbEtapesControlees = etapesDe\(adType\)\.length;/);
     expect(corpsPublier).toMatch(/for \(let etape = 1; etape <= nbEtapesControlees; etape\+\+\)/);
     expect(corpsPublier).toMatch(/if \(!validate\(etape\)\)/);
     expect(corpsPublier).toMatch(/setStep\(etape\)/);

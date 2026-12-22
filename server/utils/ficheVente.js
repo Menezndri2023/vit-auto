@@ -25,7 +25,7 @@ export const EQUIPEMENTS_VENTE = Object.freeze({
   ecran_tactile: "Écran tactile",
 });
 // VIN : 17 caractères, lettres et chiffres sans I, O ni Q (ISO 3779).
-const RE_VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
+export const RE_VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
 
 const vide = (v) => v === undefined || v === null || v === "";
 const booleen = (v) => (v === true || v === "true" ? true : v === false || v === "false" ? false : null);

@@ -12,6 +12,9 @@ import { useToast } from "../context/ToastContext";
 import { api } from "../utils/apiClient";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, WEATHER_DEPENDENT_TYPES, WEATHER_CONDITION_TEXT } from "../constants/activityTypes";
 import styles from "./VendorSubmit.module.css";
+import { Banknote, Camera, ClipboardList, Compass } from "lucide-react";
+import { FriseEtapes, NavEtapes } from "../components/EtapesPublication/EtapesPublication";
+import { premiereEtapeEnErreur } from "../utils/etapesPublication";
 
 const MAX_PHOTOS = 8;
 
@@ -57,6 +60,19 @@ const INCLUS_ACTIVITE = [
 ];
 const JOURS = [["lun", "Lun"], ["mar", "Mar"], ["mer", "Mer"], ["jeu", "Jeu"], ["ven", "Ven"], ["sam", "Sam"], ["dim", "Dim"]];
 const HORAIRES_DEFAUT = { jours: JOURS.map(([j]) => j), debut: "09:00", fin: "18:00" };
+// Langues parlées pendant l'activité (optionnel, 22/12/2026) — mêmes codes que
+// server/utils/ficheActivite.js (LANGUES_ACTIVITE).
+const LANGUES_ACTIVITE = [["fr", "Français"], ["ar", "Arabe"], ["zgh", "Amazigh"], ["en", "Anglais"], ["es", "Espagnol"], ["de", "Allemand"], ["it", "Italien"]];
+
+// Parcours en 4 étapes (exploitant, 22/12/2026) : l'activité → bon à savoir →
+// prix et disponibilité → photos et aperçu. Chaque erreur appartient à une étape.
+const ETAPES_ACTIVITE = [
+  { id: 1, label: "L'activité", Icone: Compass },
+  { id: 2, label: "Bon à savoir", Icone: ClipboardList },
+  { id: 3, label: "Prix et disponibilité", Icone: Banknote },
+  { id: 4, label: "Photos et aperçu", Icone: Camera },
+];
+const ETAPE_ERREUR = { title: 1, ageMin: 2, inclus: 2, pointRendezVous: 2, debutantAccepte: 2, priceEntry: 3, essaiPriceEntry: 3, horaires: 3, photos: 4 };
 
 const ActivitySubmit = () => {
   const { token, user } = useAuth();
@@ -111,6 +127,9 @@ const ActivitySubmit = () => {
     ...h,
     jours: h.jours.includes(j) ? h.jours.filter((x) => x !== j) : JOURS.map(([k]) => k).filter((k) => k === j || h.jours.includes(k)),
   }));
+  const [langues,      setLangues]      = useState([]);
+  const basculerLangue = (code) => setLangues((l) => (l.includes(code) ? l.filter((x) => x !== code) : LANGUES_ACTIVITE.map(([c]) => c).filter((c) => c === code || l.includes(c))));
+  const [etape,        setEtape]        = useState(1);
   const [ville,        setVille]        = useState("");
   const [adresse,      setAdresse]      = useState("");
   const [photos,       setPhotos]       = useState([]); // [{ id, preview }]
@@ -143,7 +162,7 @@ const ActivitySubmit = () => {
 
   const removePhoto = (id) => setPhotos((prev) => prev.filter((p) => p.id !== id));
 
-  const validate = () => {
+  const erreursActivite = () => {
     const e = {};
     if (!title.trim()) e.title = "Titre requis";
     if (!prix || prix <= 0) e.priceEntry = "Prix requis";
@@ -156,12 +175,27 @@ const ActivitySubmit = () => {
     if (debutantAccepte == null) e.debutantAccepte = "Précisez si les débutants sont acceptés.";
     if (!horaires.jours.length) e.horaires = "Cochez au moins un jour.";
     else if (!horaires.debut || !horaires.fin || horaires.debut >= horaires.fin) e.horaires = "L'heure de fin doit suivre l'heure de début.";
-    setErrors(e);
-    return Object.keys(e).length === 0;
+    return e;
   };
 
+  const haut = () => window.scrollTo?.({ top: 0, behavior: "smooth" });
+  // Suivant : seules les erreurs de l'étape en cours bloquent.
+  const suivant = () => {
+    const e = Object.fromEntries(Object.entries(erreursActivite()).filter(([k]) => (ETAPE_ERREUR[k] || 1) === etape));
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setEtape((n) => Math.min(n + 1, ETAPES_ACTIVITE.length));
+    haut();
+  };
+  const precedent = () => { setErrors({}); setEtape((n) => Math.max(n - 1, 1)); haut(); };
+
   const handleSubmit = async () => {
-    if (!validate() || submitting) return;
+    if (submitting) return;
+    // Publier contrôle toute la fiche et ramène à la première étape incomplète.
+    const e = erreursActivite();
+    setErrors(e);
+    const premiere = premiereEtapeEnErreur(e, ETAPE_ERREUR);
+    if (premiere) { setEtape(premiere); haut(); return; }
     setSubmitting(true);
     try {
       const saved = await addActivity({
@@ -174,6 +208,7 @@ const ActivitySubmit = () => {
         debutantAccepte,
         restrictions: restrictions.trim(),
         horaires,
+        langues,
         currency: priceCurrency !== "USD" ? priceCurrency : null,
         priceEntered: priceEntry !== "" ? Number(priceEntry) : null,
         priceEntryCurrency: priceCurrency,
@@ -229,7 +264,7 @@ const ActivitySubmit = () => {
             <button type="button" className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>
               Aller à mon tableau de bord
             </button>
-            <button type="button" className={styles.secondaryBtn} onClick={() => { setResult(null); setTitle(""); setPhotos([]); }}>
+            <button type="button" className={styles.secondaryBtn} onClick={() => { setResult(null); setTitle(""); setPhotos([]); setEtape(1); }}>
               Publier une autre activité
             </button>
           </div>
@@ -242,269 +277,304 @@ const ActivitySubmit = () => {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1><Ico e="🎈" /> Publier une activité — Activités et Loisirs</h1>
-        <p>Quad, Surf, Montgolfière, Jetski, Jet privé, Bateau... proposez une sortie réservable par les clients.</p>
+        <p>Étape {etape} sur {ETAPES_ACTIVITE.length} — {ETAPES_ACTIVITE[etape - 1].label}</p>
       </div>
 
       <RefusPublication refus={refus} />
       {!refus && <AvertissementQuota secteur="loisirs" />}
 
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>Type d'activité</h2>
-        <div className={styles.grid3}>
-          {ACTIVITY_TYPES.map((t) => (
-            <button key={t} type="button"
-              className={`${styles.adTypeCard} ${activityType === t ? styles.adTypeActive : ""}`}
-              onClick={() => setActivityType(t)}>
-              <div className={styles.adTypeIcon}>{ACTIVITY_TYPE_ICONS[t] || "🎟️"}</div>
-              <h3>{ACTIVITY_TYPE_LABELS[t] || t}</h3>
-            </button>
-          ))}
-        </div>
-      </div>
+      <FriseEtapes etapes={ETAPES_ACTIVITE} etape={etape} />
 
-      {businesses.length > 0 && (
-        <div className={styles.card}>
-          <h2 className={styles.cardTitle}>Entreprise</h2>
-          <select className={styles.field} value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
-            <option value="">— Compte personnel —</option>
-            {businesses.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
-          </select>
-        </div>
-      )}
-
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>Informations</h2>
-        <label className={styles.field}>
-          <span>Titre de l'annonce *</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex : Sortie Quad 2h dans les dunes" />
-        </label>
-        {errors.title && <p className={styles.err}>{errors.title}</p>}
-        <label className={styles.field}>
-          <span>Description</span>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
-        </label>
-        <div className={styles.grid2}>
-          <label className={styles.field}>
-            <span>Ville</span>
-            <input value={ville} onChange={(e) => setVille(e.target.value)} />
-          </label>
-          <label className={styles.field}>
-            <span>Adresse</span>
-            <input value={adresse} onChange={(e) => setAdresse(e.target.value)} />
-          </label>
-        </div>
-      </div>
-
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>Tarification</h2>
-        <div className={styles.grid2}>
-          <label className={styles.field}>
-            <span>Prix *</span>
-            <div className={styles.inputAffix}>
-              <input id="act-prix" type="number" min="0" value={priceEntry} onChange={(e) => setPriceEntry(e.target.value)} placeholder={exemple("prix")} />
-              <span>{priceCurrency}</span>
-            </div>
-            <small className={styles.hint}>Tous vos prix sont en {priceCurrency}, la devise de votre pays.</small>
-          </label>
-          <label className={styles.field}>
-            <span>Unité de prix</span>
-            <select value={priceUnit} onChange={(e) => setPriceUnit(e.target.value)}>
-              <option value="per_person">Par personne</option>
-              <option value="per_session">Forfait par sortie</option>
-            </select>
-          </label>
-        </div>
-        {errors.priceEntry && <p className={styles.err}>{errors.priceEntry}</p>}
-        {priceUnit === "per_person" && (
+      <div key={etape}>
+        {etape === 1 && (
           <>
-            <h3 style={{ fontSize: ".9rem", color: "#0f1b3f", margin: "18px 0 6px" }}>
-              Tarifs de groupe{" "}
-              <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus dans l'Espace Pro)</small>
-            </h3>
-            <p style={{ fontSize: ".82rem", color: "#6d7a95", margin: "0 0 10px" }}>
-              Sans palier, deux plongeurs paient le même prix par personne que quinze.
-              Le palier le plus élevé atteint l'emporte ; un prix supérieur au tarif
-              normal est ignoré — un groupe ne doit jamais coûter plus qu'une somme
-              d'individus.
-            </p>
-            {paliers.map((p, i) => (
-              <div key={i} className={styles.ligneRepetable}>
-                <label className={styles.field}>
-                  <span>À partir de (participants)</span>
-                  <input type="number" min="2" value={p.aPartirDe} onChange={(e) => setPalierField(i, "aPartirDe", e.target.value)} placeholder="Ex : 6" />
-                </label>
-                <label className={styles.field}>
-                  <span>Prix par personne ({priceCurrency})</span>
-                  <input type="number" min="0" value={p.prixEntry} onChange={(e) => setPalierField(i, "prixEntry", e.target.value)} placeholder={exemple("groupe")} />
-                </label>
-                <button type="button" className={styles.secondaryBtn} onClick={() => setPaliers((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Retirer le palier">✕</button>
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Type d'activité</h2>
+              <div className={styles.grid3}>
+                {ACTIVITY_TYPES.map((t) => (
+                  <button key={t} type="button"
+                    className={`${styles.adTypeCard} ${activityType === t ? styles.adTypeActive : ""}`}
+                    onClick={() => setActivityType(t)}>
+                    <div className={styles.adTypeIcon}>{ACTIVITY_TYPE_ICONS[t] || "🎟️"}</div>
+                    <h3>{ACTIVITY_TYPE_LABELS[t] || t}</h3>
+                  </button>
+                ))}
               </div>
-            ))}
-            <button type="button" className={styles.secondaryBtn}
-              onClick={() => setPaliers((prev) => [...prev, { aPartirDe: "", prixEntry: "" }])}
-              disabled={paliers.length >= 6}>
-              + Ajouter un palier de groupe
-            </button>
+            </div>
+            {businesses.length > 0 && (
+              <div className={styles.card}>
+                <h2 className={styles.cardTitle}>Entreprise</h2>
+                <select className={styles.field} value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
+                  <option value="">— Compte personnel —</option>
+                  {businesses.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
+                </select>
+              </div>
+            )}
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Informations</h2>
+              <label className={styles.field}>
+                <span>Titre de l'annonce *</span>
+                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex : Sortie Quad 2h dans les dunes" />
+              </label>
+              {errors.title && <p className={styles.err}>{errors.title}</p>}
+              <label className={styles.field}>
+                <span>Description</span>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
+              </label>
+              <div className={styles.grid2}>
+                <label className={styles.field}>
+                  <span>Ville</span>
+                  <input value={ville} onChange={(e) => setVille(e.target.value)} />
+                </label>
+                <label className={styles.field}>
+                  <span>Adresse</span>
+                  <input value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+                </label>
+              </div>
+              <div className={styles.grid2}>
+                <label className={styles.field}>
+                  <span>Durée de la session (minutes)</span>
+                  <input type="number" min="1" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} />
+                </label>
+                <label className={styles.field}>
+                  <span>Capacité (participants max. par créneau)</span>
+                  <input type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
+                </label>
+              </div>
+              <div className={styles.field}>
+                <span>Langues parlées pendant l'activité — optionnel</span>
+                <div className={styles.checkboxRow} style={{ flexWrap: "wrap" }}>
+                  {LANGUES_ACTIVITE.map(([code, lib]) => {
+                    const on = langues.includes(code);
+                    return (
+                      <label key={code} className={`${styles.checkItem} ${on ? styles.checkActive : ""}`}>
+                        <input type="checkbox" checked={on} onChange={() => basculerLangue(code)} />
+                        {lib}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </>
         )}
-        <div className={styles.grid2} style={{ marginTop: 14 }}>
-          <label className={styles.field}>
-            <span>Durée de la session (minutes)</span>
-            <input type="number" min="1" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} />
-          </label>
-          <label className={styles.field}>
-            <span>Capacité (participants max. par créneau)</span>
-            <input type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-          </label>
-        </div>
-      </div>
+        {etape === 2 && (
+          <>
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Bon à savoir pour le client *</h2>
+              <p className={styles.hint} style={{ marginTop: 0 }}>Ces informations sont affichées au client avant qu'il réserve.</p>
 
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>Bon à savoir pour le client *</h2>
-        <p className={styles.hint} style={{ marginTop: 0 }}>Ces informations sont affichées au client avant qu'il réserve.</p>
-
-        <label className={styles.field}>
-          <span>Âge minimum des participants *</span>
-          <div className={styles.inputAffix} style={{ maxWidth: 220 }}>
-            <input id="act-age" type="number" min="0" max="99" value={ageMin} onChange={(e) => setAgeMin(e.target.value)} placeholder="0 si tout âge" />
-            <span>ans</span>
-          </div>
-        </label>
-        {errors.ageMin && <p className={styles.err}>{errors.ageMin}</p>}
-
-        <div className={styles.field}>
-          <span>Ce qui est inclus dans le prix *</span>
-          {INCLUS_ACTIVITE.map(([k, lib]) => (
-            <div key={k} role="radiogroup" aria-label={lib} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, minHeight: 44 }}>
-              <strong style={{ minWidth: 190, fontWeight: 500 }}>{lib}</strong>
-              <label className={styles.checkboxRow}>
-                <input type="radio" name={`act-inclus-${k}`} checked={inclus[k] === true} onChange={() => setInclus((p) => ({ ...p, [k]: true }))} />
-                Inclus
+              <label className={styles.field}>
+                <span>Âge minimum des participants *</span>
+                <div className={styles.inputAffix} style={{ maxWidth: 220 }}>
+                  <input id="act-age" type="number" min="0" max="99" value={ageMin} onChange={(e) => setAgeMin(e.target.value)} placeholder="0 si tout âge" />
+                  <span>ans</span>
+                </div>
               </label>
-              <label className={styles.checkboxRow}>
-                <input type="radio" name={`act-inclus-${k}`} checked={inclus[k] === false} onChange={() => setInclus((p) => ({ ...p, [k]: false }))} />
-                Non inclus
+              {errors.ageMin && <p className={styles.err}>{errors.ageMin}</p>}
+
+              <div className={styles.field}>
+                <span>Ce qui est inclus dans le prix *</span>
+                {INCLUS_ACTIVITE.map(([k, lib]) => (
+                  <div key={k} role="radiogroup" aria-label={lib} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, minHeight: 44 }}>
+                    <strong style={{ minWidth: 190, fontWeight: 500 }}>{lib}</strong>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name={`act-inclus-${k}`} checked={inclus[k] === true} onChange={() => setInclus((p) => ({ ...p, [k]: true }))} />
+                      Inclus
+                    </label>
+                    <label className={styles.checkboxRow}>
+                      <input type="radio" name={`act-inclus-${k}`} checked={inclus[k] === false} onChange={() => setInclus((p) => ({ ...p, [k]: false }))} />
+                      Non inclus
+                    </label>
+                  </div>
+                ))}
+              </div>
+              {errors.inclus && <p className={styles.err}>{errors.inclus}</p>}
+
+              <label className={styles.field}>
+                <span>Point de rendez-vous *</span>
+                <input id="act-rdv" value={pointRendezVous} maxLength={200} onChange={(e) => setPointRendezVous(e.target.value)} placeholder="Adresse ou repère où le client vous retrouve" />
+              </label>
+              {errors.pointRendezVous && <p className={styles.err}>{errors.pointRendezVous}</p>}
+
+              <div className={styles.field}>
+                <span>Niveau requis *</span>
+                <div role="radiogroup" aria-label="Niveau requis" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                  <label className={styles.checkboxRow}>
+                    <input type="radio" name="act-debutant" checked={debutantAccepte === true} onChange={() => setDebutantAccepte(true)} />
+                    Débutants acceptés
+                  </label>
+                  <label className={styles.checkboxRow}>
+                    <input type="radio" name="act-debutant" checked={debutantAccepte === false} onChange={() => setDebutantAccepte(false)} />
+                    Expérience requise
+                  </label>
+                </div>
+              </div>
+              {errors.debutantAccepte && <p className={styles.err}>{errors.debutantAccepte}</p>}
+
+              <label className={styles.field}>
+                <span>Restrictions ou conditions — optionnel</span>
+                <input id="act-restrictions" value={restrictions} maxLength={300} onChange={(e) => setRestrictions(e.target.value)} placeholder="Ex : poids maximum, contre-indications médicales, tenue exigée…" />
               </label>
             </div>
-          ))}
-        </div>
-        {errors.inclus && <p className={styles.err}>{errors.inclus}</p>}
-
-        <label className={styles.field}>
-          <span>Point de rendez-vous *</span>
-          <input id="act-rdv" value={pointRendezVous} maxLength={200} onChange={(e) => setPointRendezVous(e.target.value)} placeholder="Adresse ou repère où le client vous retrouve" />
-        </label>
-        {errors.pointRendezVous && <p className={styles.err}>{errors.pointRendezVous}</p>}
-
-        <div className={styles.field}>
-          <span>Niveau requis *</span>
-          <div role="radiogroup" aria-label="Niveau requis" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-            <label className={styles.checkboxRow}>
-              <input type="radio" name="act-debutant" checked={debutantAccepte === true} onChange={() => setDebutantAccepte(true)} />
-              Débutants acceptés
-            </label>
-            <label className={styles.checkboxRow}>
-              <input type="radio" name="act-debutant" checked={debutantAccepte === false} onChange={() => setDebutantAccepte(false)} />
-              Expérience requise
-            </label>
-          </div>
-        </div>
-        {errors.debutantAccepte && <p className={styles.err}>{errors.debutantAccepte}</p>}
-
-        <label className={styles.field}>
-          <span>Restrictions ou conditions — optionnel</span>
-          <input id="act-restrictions" value={restrictions} maxLength={300} onChange={(e) => setRestrictions(e.target.value)} placeholder="Ex : poids maximum, contre-indications médicales, tenue exigée…" />
-        </label>
-      </div>
-
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>Vos horaires *</h2>
-        <div className={styles.checkboxRow} style={{ flexWrap: "wrap" }}>
-          {JOURS.map(([j, l]) => {
-            const on = horaires.jours.includes(j);
-            return (
-              <label key={j} className={`${styles.checkItem} ${on ? styles.checkActive : ""}`}>
-                <input type="checkbox" checked={on} onChange={() => basculerJour(j)} />
-                {l}
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Conditions météo</h2>
+              <label className={styles.switchLabel}>
+                <input type="checkbox" className={styles.switchInput}
+                  checked={weatherDependent ?? WEATHER_DEPENDENT_TYPES.includes(activityType)}
+                  onChange={(e) => setWeatherDependent(e.target.checked)} />
+                <span className={styles.switchSlider} />
+                Sortie soumise aux conditions météo (affichée et acceptée par le client à la réservation)
               </label>
-            );
-          })}
-        </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
-          <label htmlFor="act-h-debut" className={styles.hint}>De</label>
-          <input id="act-h-debut" type="time" value={horaires.debut} style={{ maxWidth: 140 }}
-            onChange={(e) => setHoraires((h) => ({ ...h, debut: e.target.value }))} />
-          <label htmlFor="act-h-fin" className={styles.hint}>à</label>
-          <input id="act-h-fin" type="time" value={horaires.fin} style={{ maxWidth: 140 }}
-            onChange={(e) => setHoraires((h) => ({ ...h, fin: e.target.value }))} />
-        </div>
-        <p className={styles.hint} style={{ marginTop: 8 }}>
-          Le client ne pourra réserver qu'un départ dont la sortie tient dans ces horaires (heure locale de votre pays).
-        </p>
-        {errors.horaires && <p className={styles.err}>{errors.horaires}</p>}
-      </div>
-
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>Conditions météo</h2>
-        <label className={styles.switchLabel}>
-          <input type="checkbox" className={styles.switchInput}
-            checked={weatherDependent ?? WEATHER_DEPENDENT_TYPES.includes(activityType)}
-            onChange={(e) => setWeatherDependent(e.target.checked)} />
-          <span className={styles.switchSlider} />
-          Sortie soumise aux conditions météo (affichée et acceptée par le client à la réservation)
-        </label>
-        <p className={styles.hint} style={{ marginTop: 8 }}>{WEATHER_CONDITION_TEXT}</p>
-      </div>
-
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>Essai / découverte</h2>
-        <label className={styles.switchLabel}>
-          <input type="checkbox" className={styles.switchInput} checked={essaiDisponible}
-            onChange={(e) => setEssaiDisponible(e.target.checked)} />
-          <span className={styles.switchSlider} />
-          Proposer un essai/découverte (session courte avant réservation complète)
-        </label>
-        {essaiDisponible && (
-          <div className={styles.grid2} style={{ marginTop: 12 }}>
-            <label className={styles.field}>
-              <span>Durée de l'essai (minutes)</span>
-              <input type="number" min="1" value={essaiDurationMinutes} onChange={(e) => setEssaiDurationMinutes(e.target.value)} />
-            </label>
-            <label className={styles.field}>
-              <span>Prix de l'essai ({priceCurrency}, vide = même prix)</span>
-              <input type="number" min="0" value={essaiPriceEntry} onChange={(e) => setEssaiPriceEntry(e.target.value)} />
-            </label>
-          </div>
+              <p className={styles.hint} style={{ marginTop: 8 }}>{WEATHER_CONDITION_TEXT}</p>
+            </div>
+          </>
         )}
-        {errors.essaiPriceEntry && <p className={styles.err}>{errors.essaiPriceEntry}</p>}
-      </div>
-
-      <div className={styles.card}>
-        <h2 className={styles.cardTitle}>Photos *</h2>
-        <div className={styles.photoGrid}>
-          {photos.map((p) => (
-            <div key={p.id} className={styles.previewBox}>
-              <img src={p.preview} alt="" className={styles.previewImg} />
-              <button type="button" className={styles.photoRemove} onClick={() => removePhoto(p.id)}>✕</button>
+        {etape === 3 && (
+          <>
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Tarification</h2>
+              <div className={styles.grid2}>
+                <label className={styles.field}>
+                  <span>Prix *</span>
+                  <div className={styles.inputAffix}>
+                    <input id="act-prix" type="number" min="0" value={priceEntry} onChange={(e) => setPriceEntry(e.target.value)} placeholder={exemple("prix")} />
+                    <span>{priceCurrency}</span>
+                  </div>
+                  <small className={styles.hint}>Tous vos prix sont en {priceCurrency}, la devise de votre pays.</small>
+                </label>
+                <label className={styles.field}>
+                  <span>Unité de prix</span>
+                  <select value={priceUnit} onChange={(e) => setPriceUnit(e.target.value)}>
+                    <option value="per_person">Par personne</option>
+                    <option value="per_session">Forfait par sortie</option>
+                  </select>
+                </label>
+              </div>
+              {errors.priceEntry && <p className={styles.err}>{errors.priceEntry}</p>}
+              {priceUnit === "per_person" && (
+                <>
+                  <h3 style={{ fontSize: ".9rem", color: "#0f1b3f", margin: "18px 0 6px" }}>
+                    Tarifs de groupe{" "}
+                    <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus dans l'Espace Pro)</small>
+                  </h3>
+                  <p style={{ fontSize: ".82rem", color: "#6d7a95", margin: "0 0 10px" }}>
+                    Sans palier, deux plongeurs paient le même prix par personne que quinze.
+                    Le palier le plus élevé atteint l'emporte ; un prix supérieur au tarif
+                    normal est ignoré — un groupe ne doit jamais coûter plus qu'une somme
+                    d'individus.
+                  </p>
+                  {paliers.map((p, i) => (
+                    <div key={i} className={styles.ligneRepetable}>
+                      <label className={styles.field}>
+                        <span>À partir de (participants)</span>
+                        <input type="number" min="2" value={p.aPartirDe} onChange={(e) => setPalierField(i, "aPartirDe", e.target.value)} placeholder="Ex : 6" />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Prix par personne ({priceCurrency})</span>
+                        <input type="number" min="0" value={p.prixEntry} onChange={(e) => setPalierField(i, "prixEntry", e.target.value)} placeholder={exemple("groupe")} />
+                      </label>
+                      <button type="button" className={styles.secondaryBtn} onClick={() => setPaliers((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Retirer le palier">✕</button>
+                    </div>
+                  ))}
+                  <button type="button" className={styles.secondaryBtn}
+                    onClick={() => setPaliers((prev) => [...prev, { aPartirDe: "", prixEntry: "" }])}
+                    disabled={paliers.length >= 6}>
+                    + Ajouter un palier de groupe
+                  </button>
+                </>
+              )}
             </div>
-          ))}
-          {photos.length < MAX_PHOTOS && (
-            <label className={styles.photoAdd}>
-              <input type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />
-              <span className={styles.dropIcon}><Ico e="📷" /></span>
-              <span className={styles.dropTitle}>Ajouter</span>
-            </label>
-          )}
-        </div>
-        {errors.photos && <p className={styles.err}>{errors.photos}</p>}
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Vos horaires *</h2>
+              <div className={styles.checkboxRow} style={{ flexWrap: "wrap" }}>
+                {JOURS.map(([j, l]) => {
+                  const on = horaires.jours.includes(j);
+                  return (
+                    <label key={j} className={`${styles.checkItem} ${on ? styles.checkActive : ""}`}>
+                      <input type="checkbox" checked={on} onChange={() => basculerJour(j)} />
+                      {l}
+                    </label>
+                  );
+                })}
+              </div>
+              <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
+                <label htmlFor="act-h-debut" className={styles.hint}>De</label>
+                <input id="act-h-debut" type="time" value={horaires.debut} style={{ maxWidth: 140 }}
+                  onChange={(e) => setHoraires((h) => ({ ...h, debut: e.target.value }))} />
+                <label htmlFor="act-h-fin" className={styles.hint}>à</label>
+                <input id="act-h-fin" type="time" value={horaires.fin} style={{ maxWidth: 140 }}
+                  onChange={(e) => setHoraires((h) => ({ ...h, fin: e.target.value }))} />
+              </div>
+              <p className={styles.hint} style={{ marginTop: 8 }}>
+                Le client ne pourra réserver qu'un départ dont la sortie tient dans ces horaires (heure locale de votre pays).
+              </p>
+              {errors.horaires && <p className={styles.err}>{errors.horaires}</p>}
+            </div>
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Essai / découverte</h2>
+              <label className={styles.switchLabel}>
+                <input type="checkbox" className={styles.switchInput} checked={essaiDisponible}
+                  onChange={(e) => setEssaiDisponible(e.target.checked)} />
+                <span className={styles.switchSlider} />
+                Proposer un essai/découverte (session courte avant réservation complète)
+              </label>
+              {essaiDisponible && (
+                <div className={styles.grid2} style={{ marginTop: 12 }}>
+                  <label className={styles.field}>
+                    <span>Durée de l'essai (minutes)</span>
+                    <input type="number" min="1" value={essaiDurationMinutes} onChange={(e) => setEssaiDurationMinutes(e.target.value)} />
+                  </label>
+                  <label className={styles.field}>
+                    <span>Prix de l'essai ({priceCurrency}, vide = même prix)</span>
+                    <input type="number" min="0" value={essaiPriceEntry} onChange={(e) => setEssaiPriceEntry(e.target.value)} />
+                  </label>
+                </div>
+              )}
+              {errors.essaiPriceEntry && <p className={styles.err}>{errors.essaiPriceEntry}</p>}
+            </div>
+          </>
+        )}
+        {etape === 4 && (
+          <>
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Photos *</h2>
+              <div className={styles.photoGrid}>
+                {photos.map((p) => (
+                  <div key={p.id} className={styles.previewBox}>
+                    <img src={p.preview} alt="" className={styles.previewImg} />
+                    <button type="button" className={styles.photoRemove} onClick={() => removePhoto(p.id)}>✕</button>
+                  </div>
+                ))}
+                {photos.length < MAX_PHOTOS && (
+                  <label className={styles.photoAdd}>
+                    <input type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />
+                    <span className={styles.dropIcon}><Ico e="📷" /></span>
+                    <span className={styles.dropTitle}>Ajouter</span>
+                  </label>
+                )}
+              </div>
+              {errors.photos && <p className={styles.err}>{errors.photos}</p>}
+            </div>
+            <div className={styles.card}>
+              <h2 className={styles.cardTitle}>Aperçu de votre annonce</h2>
+              <ul className={styles.hint} style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+                <li><strong>{title.trim() || "Sans titre"}</strong> — {ACTIVITY_TYPE_LABELS[activityType] || activityType}{ville.trim() ? ` · ${ville.trim()}` : ""}</li>
+                <li>{prix > 0 ? `${prix} ${priceCurrency} ${priceUnit === "per_person" ? "par personne" : "par sortie"}` : "Prix à renseigner"} · {Number(durationMinutes) || 60} min · {Number(capacity) || 1} participant(s) max.</li>
+                <li>Âge minimum : {ageMin === "" ? "—" : `${ageMin} ans`} · {debutantAccepte == null ? "niveau à préciser" : debutantAccepte ? "débutants acceptés" : "expérience requise"}</li>
+                <li>Inclus : {INCLUS_ACTIVITE.filter(([k]) => inclus[k]).map(([, l]) => l).join(", ") || "rien de coché"}</li>
+                <li>Rendez-vous : {pointRendezVous.trim() || "—"}</li>
+                <li>Horaires : {horaires.jours.map((j) => JOURS.find(([k]) => k === j)?.[1]).join(", ")} · {horaires.debut}–{horaires.fin}</li>
+                {langues.length > 0 && <li>Langues : {langues.map((c) => LANGUES_ACTIVITE.find(([k]) => k === c)?.[1]).join(", ")}</li>}
+              </ul>
+            </div>
+          </>
+        )}
       </div>
 
-      <div className={styles.nav}>
-        <Link to="/vendor" className={styles.prevBtn}>← Retour</Link>
-        <button type="button" className={styles.submitBtn} onClick={handleSubmit} disabled={submitting}>
-          {submitting ? "Envoi…" : "Publier l'activité"}
-        </button>
-      </div>
+      <NavEtapes etape={etape} total={ETAPES_ACTIVITE.length} onPrecedent={precedent} onSuivant={suivant}
+        onPublier={handleSubmit} envoi={submitting} libellePublier="Publier l'activité"
+        retour={<Link to="/vendor" className={styles.prevBtn}>← Retour</Link>} />
     </div>
   );
 };

@@ -104,6 +104,14 @@ describe("utils/ficheActivite", () => {
     expect(resumeFicheActivite({ ageMin: 0 })).toEqual(["Tout âge"]);
   });
 
+  it("langues parlées (optionnel, 22/12/2026) : codes connus, ordre fixe, sans doublon ; ligne du résumé", () => {
+    expect(normaliserFicheActivite({ langues: ["EN", "fr", "xx", "fr", " ar "] }).champs.langues).toEqual(["fr", "ar", "en"]);
+    expect(normaliserFicheActivite({ langues: "fr" }).champs.langues).toEqual([]);
+    expect(normaliserFicheActivite({}, { exiger: true }).champs.langues).toBeUndefined();
+    expect(resumeFicheActivite({ langues: ["fr", "zgh", "en"] })).toEqual(["Langues parlées : français, amazigh, anglais"]);
+    expect(resumeFicheActivite({ langues: [] })).toEqual([]);
+  });
+
   it("règle d'annulation commune des loisirs par défaut, météo comprise", () => {
     const pol = politiqueApplicable("activite", null, {});
     expect(pol.code).toBe("commune_activite");
@@ -116,10 +124,14 @@ describe("utils/ficheActivite", () => {
 describe("Publication et fiche publique d'une activité", () => {
   it("formulaire actuel : la fiche complète est enregistrée", async () => {
     const founder = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
-    const { req, res } = mockReqRes({ user: founder, body: ficheComplete() });
+    const { req, res } = mockReqRes({ user: founder, body: ficheComplete({ langues: ["en", "fr", "xx"] }) });
     await createActivity(req, res);
     expect(res.status).toHaveBeenCalledWith(201);
     const saved = await Activity.findById(res.body.activity._id).lean();
+    expect(saved.langues).toEqual(["fr", "en"]);
+    const lecture = mockReqRes({ params: { id: saved._id.toString() } });
+    await getActivityById(lecture.req, lecture.res);
+    expect(lecture.res.body.bonASavoir).toContain("Langues parlées : français, anglais");
     expect(saved.ageMin).toBe(16);
     expect(saved.inclus).toEqual({ equipement: true, encadrement: true, assurance: true, transport: false });
     expect(saved.pointRendezVous).toBe("Parking de la plage, Agadir");

@@ -27,35 +27,78 @@ const source = fs.readFileSync(path.join(process.cwd(), "src", "pages", "PartSub
 const publier = () => fireEvent.click(screen.getByRole("button", { name: "Publier la pièce" }));
 const selectEtat = () => [...document.querySelectorAll("select")].find((s) => [...s.options].some((o) => o.value === "occasion"));
 
-describe("Formulaire pièce — devise du pays", () => {
-  it("exemple de prix en MAD, plus aucun exemple fixe en devise", () => {
-    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
-    expect(screen.getByText("Tous vos prix sont en MAD, la devise de votre pays.")).toBeTruthy();
-    expect(screen.getByPlaceholderText("Ex : 380")).toBeTruthy();
-    expect(source).not.toMatch(/placeholder="Ex : 380"/);
-    expect(source).not.toMatch(/placeholder="Ex : 15"/);
-  });
-});
+// Parcours en 4 étapes (22/12/2026) : la pièce → bon à savoir → prix et
+// disponibilité → photos et aperçu.
+const suivant = () => fireEvent.click(screen.getByRole("button", { name: "Suivant →" }));
+const etapePiece = () => {
+  fireEvent.change(screen.getByPlaceholderText("Ex : Plaquettes de frein avant Bosch — Golf 5/6"), { target: { value: "Plaquettes avant" } });
+  fireEvent.change(screen.getByPlaceholderText("Ex : 1K0698151"), { target: { value: "1K0698151" } });
+  suivant();
+};
+const etapeBonASavoir = () => {
+  fireEvent.change(document.querySelector("#piece-garantie"), { target: { value: "12" } });
+  fireEvent.click(screen.getByLabelText("Ni retour ni échange"));
+  suivant();
+};
 
-describe("Formulaire pièce — fiche obligatoire", () => {
-  it("publier sans la fiche affiche chaque manque", () => {
+describe("Formulaire pièce — parcours en 4 étapes", () => {
+  it("étape 1 : la pièce ; référence ou véhicule compatible exigé avant « Suivant »", () => {
     render(<MemoryRouter><PartSubmit /></MemoryRouter>);
-    publier();
+    expect(screen.getByText("Étape 1 sur 4 — La pièce")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Publier la pièce" })).toBeNull();
+    suivant();
+    expect(screen.getByText("Titre requis")).toBeTruthy();
     expect(screen.getByText(/la référence \(OEM \/ constructeur\) ou au moins un véhicule compatible/)).toBeTruthy();
+    expect(screen.getByText("Étape 1 sur 4 — La pièce")).toBeTruthy();
+  });
+
+  it("étape 2 : garantie et retour exigés ; pas d'état testé pour une pièce neuve", () => {
+    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    etapePiece();
+    expect(screen.getByText("Étape 2 sur 4 — Bon à savoir")).toBeTruthy();
+    suivant();
     expect(screen.getByText(/Indiquez la garantie en mois/)).toBeTruthy();
     expect(screen.getByText(/Précisez si vous acceptez le retour/)).toBeTruthy();
     expect(screen.queryByRole("radiogroup", { name: "Pièce testée" })).toBeNull();
   });
 
-  it("retour accepté : délai demandé ; occasion : état testé demandé", () => {
+  it("occasion : état testé demandé ; retour accepté : délai demandé", () => {
     render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    fireEvent.change(selectEtat(), { target: { value: "occasion" } });
+    etapePiece();
+    expect(screen.getByRole("radiogroup", { name: "Pièce testée" })).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Accepté"));
     expect(document.querySelector("#piece-retour-jours")).toBeTruthy();
-    fireEvent.change(selectEtat(), { target: { value: "occasion" } });
-    expect(screen.getByRole("radiogroup", { name: "Pièce testée" })).toBeTruthy();
-    publier();
+    fireEvent.change(document.querySelector("#piece-garantie"), { target: { value: "0" } });
+    suivant();
     expect(screen.getByText(/sous combien de jours le retour est accepté/)).toBeTruthy();
     expect(screen.getByText(/précisez si elle a été testée et fonctionne/)).toBeTruthy();
+  });
+
+  it("étape 3 : prix en MAD (exemple du pays), prix exigé", () => {
+    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    etapePiece();
+    etapeBonASavoir();
+    expect(screen.getByText("Étape 3 sur 4 — Prix et disponibilité")).toBeTruthy();
+    expect(screen.getByText("Tous vos prix sont en MAD, la devise de votre pays.")).toBeTruthy();
+    expect(screen.getByPlaceholderText("Ex : 380")).toBeTruthy();
+    expect(source).not.toMatch(/placeholder="Ex : 380"/);
+    expect(source).not.toMatch(/placeholder="Ex : 15"/);
+    suivant();
+    expect(screen.getByText("Prix requis")).toBeTruthy();
+  });
+
+  it("étape 4 : aperçu ; publier sans photo reste sur l'étape 4", () => {
+    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    etapePiece();
+    etapeBonASavoir();
+    fireEvent.change(document.querySelector("#piece-prix"), { target: { value: "380" } });
+    suivant();
+    expect(screen.getByText("Étape 4 sur 4 — Photos et aperçu")).toBeTruthy();
+    expect(screen.getByText(/380 MAD · sur commande/)).toBeTruthy();
+    expect(screen.getByText(/Garantie : 12 mois · ni retour ni échange/)).toBeTruthy();
+    publier();
+    expect(screen.getByText("Au moins une photo est requise")).toBeTruthy();
   });
 
   it("l'envoi porte fichePiece: 2 et tous les champs de la fiche", () => {

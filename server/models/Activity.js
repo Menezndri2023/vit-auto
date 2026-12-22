@@ -123,6 +123,9 @@ const activitySchema = new mongoose.Schema({
   pointRendezVous: { type: String, trim: true, maxlength: 200, default: null },
   debutantAccepte: { type: Boolean, default: null },
   restrictions:    { type: String, trim: true, maxlength: 300, default: null },
+  // Langues parlées pendant l'activité (optionnel, 22/12/2026) — codes de
+  // LANGUES_ACTIVITE (utils/ficheActivite.js).
+  langues:         { type: [String], enum: ["fr", "ar", "zgh", "en", "es", "de", "it"], default: undefined },
   // Horaires du partenaire (heure locale du pays) : le client ne réserve
   // qu'un départ dont la sortie tient dans la plage, un jour ouvert.
   horaires: {

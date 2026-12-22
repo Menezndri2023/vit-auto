@@ -49,10 +49,31 @@ describe("Publication véhicule — parcours en 4 étapes", () => {
     expect(await screen.findByText(/Étape 2 sur 4 — Bon à savoir/)).toBeTruthy();
   });
 
-  it("compte multi-métiers sans type : le choix s'affiche, et le chauffeur garde son parcours", async () => {
+  it("compte multi-métiers sans type : le choix s'affiche ; le chauffeur a aussi 4 étapes", async () => {
     monter({}, {});
     expect(await screen.findByText("Quel service souhaitez-vous proposer ?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Service chauffeur/ }));
-    expect(await screen.findByText(/Étape 2 sur 7/)).toBeTruthy();
+    expect(await screen.findByText(/Étape 1 sur 4 — Le chauffeur/)).toBeTruthy();
+    expect(screen.getByText("Profil chauffeur")).toBeTruthy();
+  });
+});
+
+describe("Publication chauffeur — parcours en 4 étapes (22/12/2026)", () => {
+  it("chauffeur seul : type choisi d'office, identité résumée, étapes du métier", async () => {
+    monter({}, { partnerActivity: "chauffeur" });
+    expect(await screen.findByText(/Étape 1 sur 4 — Le chauffeur/)).toBeTruthy();
+    expect(screen.getByText("Profil chauffeur")).toBeTruthy();
+    for (const l of ["Zone et disponibilité", "Tarifs", "Photo, pièces et aperçu"]) expect(screen.getAllByText(l).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Votre identité")).toBeNull();
+  });
+
+  it("ancien brouillon chauffeur en 7 étapes : l'étape 5 (tarifs) rouvre la page 3", async () => {
+    monter({ adType: "chauffeur", step: 5 }, { partnerActivity: "chauffeur" });
+    expect(await screen.findByText(/Étape 3 sur 4 — Tarifs/)).toBeTruthy();
+  });
+
+  it("brouillon du 22/12 (formatEtapes 2, chauffeur encore en 7) : l'étape 6 rouvre la page 4", async () => {
+    monter({ adType: "chauffeur", formatEtapes: 2, step: 6 }, { partnerActivity: "chauffeur" });
+    expect(await screen.findByText(/Étape 4 sur 4 — Photo, pièces et aperçu/)).toBeTruthy();
   });
 });

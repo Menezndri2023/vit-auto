@@ -17,6 +17,7 @@ import { CALLING_CODES } from "../data/autocomplete";
 import { api } from "../utils/apiClient";
 import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS } from "../constants/licenseCategories";
 import { AlertTriangle, Banknote, Building2, Camera, Car, CheckCircle2, ClipboardList, Clock, CreditCard, DoorOpen, FileText, Footprints, Fuel, Gauge, Globe, Handshake, Hourglass, IdCard, ImagePlus, Landmark, Lightbulb, Lock, Map as IconeCarte, MapPin, MessageCircle, Palette, Paperclip, Phone, Rocket, Sailboat, Settings, Shield, Snowflake, User, UserRound, Users, Wrench, XCircle, Zap } from "lucide-react";
+import { EQUIPEMENTS_VENTE, RE_VIN } from "../constants/ficheVente";
 import styles from "./VendorSubmit.module.css";
 import { lireGeo } from "../utils/origineApi.js";
 
@@ -40,26 +41,21 @@ const CLES_IDENTITE = ["nomEntreprise", "prenom", "nom", "telephone", "ville", "
 // Page du parcours véhicule qui affiche une erreur de l'ancienne étape `s`.
 const pageVehicule = (s, cle) => (s <= 4 ? 1 : s === 5 ? (CLES_BON_A_SAVOIR.has(cle) ? 2 : 3) : 4);
 // Brouillon véhicule enregistré avant le parcours en 4 étapes : ancienne étape → page.
-// Équipements proposés à la vente (mêmes clés que server/utils/ficheVente.js).
-const EQUIPEMENTS_VENTE = [
-  ["gps", "GPS / navigation"], ["camera_recul", "Caméra de recul"], ["radar_recul", "Radar de recul"],
-  ["bluetooth", "Bluetooth / CarPlay"], ["regulateur", "Régulateur de vitesse"], ["toit_ouvrant", "Toit ouvrant"],
-  ["sieges_cuir", "Sièges en cuir"], ["jantes_alliage", "Jantes en alliage"], ["demarrage_sans_cle", "Démarrage sans clé"],
-  ["ecran_tactile", "Écran tactile"],
-];
-const RE_VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
 const PAGE_ANCIENNE_ETAPE = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 4, 7: 4 };
 // Parcours par métier (2026-12-10) : un chauffeur ne publie pas un véhicule.
-// Mêmes étapes, nommées selon ce qu'il remplit réellement.
+// 4 étapes depuis le 22/12/2026, nommées selon ce qu'il remplit réellement :
+// identité et type résumés + profil → zone et disponibilité → tarifs →
+// photo, pièces et aperçu (anciennes étapes 3, 4, 5, 6 + 7).
 const STEPS_CHAUFFEUR = [
-  { id: 1, label: "Identité",         Icone: UserRound },
-  { id: 2, label: "Type de profil",   Icone: ClipboardList },
-  { id: 3, label: "Le chauffeur",     Icone: IdCard },
-  { id: 4, label: "Disponibilité",    Icone: Clock },
-  { id: 5, label: "Tarifs",           Icone: Banknote },
-  { id: 6, label: "Photo et pièces",  Icone: Camera },
-  { id: 7, label: "Envoi",            Icone: CheckCircle2 },
+  { id: 1, label: "Le chauffeur",              Icone: IdCard },
+  { id: 2, label: "Zone et disponibilité",     Icone: Clock },
+  { id: 3, label: "Tarifs",                    Icone: Banknote },
+  { id: 4, label: "Photo, pièces et aperçu",   Icone: Camera },
 ];
+// Page du parcours chauffeur qui affiche une erreur de l'ancienne étape `s`.
+const pageChauffeur = (s) => (s <= 3 ? 1 : s === 4 ? 2 : s === 5 ? 3 : 4);
+// Brouillon chauffeur enregistré avant le parcours en 4 étapes (7 étapes).
+const PAGE_ANCIENNE_ETAPE_CHAUFFEUR = { 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 4, 7: 4 };
 const etapesDe = (adType) => (adType === "chauffeur" ? STEPS_CHAUFFEUR : ETAPES_VEHICULE);
 
 const VEHICLE_TYPES  = ["SUV", "Berline", "Sportif", "Citadine", "Monospace", "Pick-up", "Cabriolet", "Utilitaire"];
@@ -480,7 +476,14 @@ const VendorSubmit = () => {
       if (!raw) return;
       const d = JSON.parse(raw);
       if (!d || typeof d !== "object") return;
-      if (d.step) setStep(d.adType === "chauffeur" || d.formatEtapes === 2 ? d.step : (PAGE_ANCIENNE_ETAPE[d.step] || 1));
+      // formatEtapes 3 = véhicule et chauffeur en 4 étapes ; 2 = véhicule en 4
+      // étapes, chauffeur encore en 7 ; absent = véhicule en 7 étapes.
+      if (d.step) {
+        const page = d.formatEtapes === 3 ? d.step
+          : d.adType === "chauffeur" ? PAGE_ANCIENNE_ETAPE_CHAUFFEUR[d.step]
+          : d.formatEtapes === 2 ? d.step : PAGE_ANCIENNE_ETAPE[d.step];
+        setStep(Math.min(Math.max(page || 1, 1), 4));
+      }
       if (d.adType !== undefined) setAdType(d.adType);
       if (d.identity) setIdentity((p) => ({ ...p, ...d.identity }));
       if (d.selectedBusinessId) setSelectedBusinessId(d.selectedBusinessId);
@@ -530,7 +533,7 @@ const VendorSubmit = () => {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({
           formatSaisie: 2, // montants dans la devise tapée (2026-12-06)
-          formatEtapes: 2, // parcours véhicule en 4 étapes (2026-12-22)
+          formatEtapes: 3, // véhicule et chauffeur en 4 étapes (2026-12-22)
           step, adType, identity, selectedBusinessId, leasing, credit, vehicle,
           priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry,
           tarifEntry, tarifDemiJourneeEntry, tarifHeureEntry, driver,
@@ -540,13 +543,13 @@ const VendorSubmit = () => {
     return () => clearTimeout(t);
   }, [userId, DRAFT_KEY, step, adType, identity, selectedBusinessId, leasing, credit, vehicle, priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry, tarifEntry, tarifDemiJourneeEntry, tarifHeureEntry, driver]);
 
-  // Un compte qui ne couvre qu'UN métier véhicule (loueur seul ou vendeur
-  // seul) n'a pas de type à choisir : la 1re étape s'ouvre sur son véhicule.
+  // Un compte qui ne couvre qu'UN de ces métiers (loueur, vendeur ou
+  // chauffeur seul) n'a pas de type à choisir : la 1re étape s'ouvre dessus.
   // Après la restauration du brouillon (même passage d'effets, déclaré après).
   useEffect(() => {
     if (adType || !user) return;
     const couverts = [["location", "loueur"], ["vente", "vendeur"], ["chauffeur", "chauffeur"]].filter(([, sec]) => couvreSecteur(user, sec));
-    if (couverts.length === 1 && couverts[0][0] !== "chauffeur") setAdType(couverts[0][0]);
+    if (couverts.length === 1) setAdType(couverts[0][0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
@@ -909,14 +912,14 @@ const VendorSubmit = () => {
     return e;
   };
 
-  // Contrôle d'une étape AFFICHÉE : chauffeur = ancienne étape ; véhicule =
-  // anciennes étapes regroupées sur la page (voir pageVehicule).
+  // Contrôle d'une étape AFFICHÉE : anciennes étapes regroupées sur la page
+  // (voir pageVehicule et pageChauffeur).
   const erreursPage = (page) => {
-    if (adType === "chauffeur") return erreursEtape(page);
+    const pageDe = adType === "chauffeur" ? pageChauffeur : pageVehicule;
     const e = {};
     for (let s = 1; s <= 6; s++) {
       for (const [cle, msg] of Object.entries(erreursEtape(s))) {
-        if (pageVehicule(s, cle) === page && !(cle in e)) e[cle] = msg;
+        if (pageDe(s, cle) === page && !(cle in e)) e[cle] = msg;
       }
     }
     return e;
@@ -924,7 +927,7 @@ const VendorSubmit = () => {
   const validate = (page = step) => {
     const e = erreursPage(page);
     setErrors(e);
-    if (adType !== "chauffeur" && page === 1) {
+    if (page === 1) {
       if (CLES_IDENTITE.some((k) => k in e)) setIdentiteOuverte(true);
       if ("adType" in e) setTypeOuvert(true);
     }
@@ -947,7 +950,7 @@ const VendorSubmit = () => {
       navigate("/login", { replace: true });
       return;
     }
-    const nbEtapesControlees = adType === "chauffeur" ? 6 : ETAPES_VEHICULE.length;
+    const nbEtapesControlees = etapesDe(adType).length;
     for (let etape = 1; etape <= nbEtapesControlees; etape++) {
       if (!validate(etape)) {
         setStep(etape);
@@ -1254,14 +1257,12 @@ const VendorSubmit = () => {
   };
 
   // ─── Rendu des étapes ────────────────────────────────────────────────────────
-  // Changer de type : passer du parcours chauffeur (7 étapes) au parcours
-  // véhicule (4 étapes) ou l'inverse ramène au début du nouveau parcours.
+  // Changer de type (page 1, véhicule comme chauffeur : 4 étapes chacun).
   const choisirType = (t) => {
-    const changeDeParcours = (t === "chauffeur") !== (adType === "chauffeur");
     setAdType(t);
     setTypeOuvert(false);
     setErrors({});
-    if (changeDeParcours) setStep(t === "chauffeur" ? 2 : 1);
+    setStep(1);
   };
 
   const nomPubliant = identity.typePubliant === "particulier"
@@ -1284,7 +1285,7 @@ const VendorSubmit = () => {
       </div>
     );
   };
-  const LIBELLE_TYPE = { location: "Location de véhicule", vente: "Vente de véhicule" };
+  const LIBELLE_TYPE = { location: "Location de véhicule", vente: "Vente de véhicule", chauffeur: "Profil chauffeur" };
   const blocType = () => {
     if (!adType || typeOuvert) return renderAncien(2);
     return (
@@ -1299,7 +1300,14 @@ const VendorSubmit = () => {
   };
 
   const renderStep = () => {
-    if (adType === "chauffeur") return renderAncien(step);
+    if (adType === "chauffeur") {
+      switch (step) {
+        case 1: return <>{blocIdentite()}{blocType()}{renderAncien(3)}</>;
+        case 2: return renderAncien(4);
+        case 3: return renderAncien(5);
+        default: return <>{renderAncien(6)}{renderAncien(7)}</>;
+      }
+    }
     switch (step) {
       case 1: return <>{blocIdentite()}{blocType()}{adType && <>{renderAncien(3)}{renderAncien(4)}</>}</>;
       case 2: return renderAncien(5, "regles");
@@ -1512,7 +1520,7 @@ const VendorSubmit = () => {
             {adType === "chauffeur" && (
               <div className={styles.infoBanner} style={{ marginTop: 16 }}>
                 <p style={{ margin: "0 0 6px", fontWeight: 700, color: "#0f1b3f" }}>
-                  <FileText size={16} aria-hidden="true" /> Deux documents seulement, à joindre à l'étape 6 de ce formulaire
+                  <FileText size={16} aria-hidden="true" /> Deux documents seulement, à joindre à la dernière étape de ce formulaire
                 </p>
                 <ul style={{ margin: 0, paddingLeft: 20, fontSize: ".88rem", color: "#334155" }}>
                   <li>Votre permis de conduire — recto, verso si présent</li>
