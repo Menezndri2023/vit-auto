@@ -1197,6 +1197,21 @@ export const getMaValidation = async (req, res) => {
   }
 };
 
+// ── GET /api/users/me/a-traiter ─────────────────────────────────────────────
+// Lot D2 (22/12/2026) : toutes les demandes qui attendent la réponse du
+// partenaire (réservations, essais, import-export, embauches, logistique),
+// les plus pressées d'abord. Lecture seule — services/demandesATraiter.js.
+export const getMesDemandesATraiter = async (req, res) => {
+  try {
+    if (req.user.role !== "partenaire") return res.json({ demandes: [] });
+    const { demandesATraiter } = await import("../services/demandesATraiter.js");
+    res.json({ demandes: await demandesATraiter(req.user._id) });
+  } catch (err) {
+    logger.error("getMesDemandesATraiter:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
 // ── POST /api/users/me/consentements ───────────────────────────────────────
 // Compte créé avant le 2026-10-10 (ou par Google depuis la connexion) : la
 // fenêtre de consentement du site enregistre ici les deux accords exprès.

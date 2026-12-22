@@ -41,6 +41,7 @@ import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, ACTIVITY_PRI
 import { PART_CATEGORY_LABELS, PART_CATEGORY_ICONS, PART_CONDITIONS, PART_CONDITION_LABELS, PART_SALE_MODE_LABELS, PART_SHIPPING_MODES, PART_SHIPPING_MODE_LABELS } from "../constants/spareParts";
 import { estUniquementLoisirs, estUniquementPieces, couvreSecteur, ENTITY_TYPE_LABELS } from "../constants/partnerTaxonomy";
 import { ongletsDuPartenaire, TOUS_LES_ONGLETS, LIBELLES_PAR_METIER } from "../constants/espacePartenaire";
+import ATraiter from "../components/ATraiter/ATraiter";
 
 const TOUS_ONGLETS_CONNUS = new Set(TOUS_LES_ONGLETS);
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
@@ -1686,6 +1687,8 @@ export default function VendorDashboard() {
   const [filterBusinessId, setFilterBusinessId] = useState("");
   // Pastille « Mes opportunités » : demandes d'essai en attente de réponse.
   const [opportunitesEnAttente, setOpportunitesEnAttente] = useState(0);
+  // « À traiter » (lot D2) : total des demandes en attente de réponse, tous types.
+  const [aTraiterCount, setATraiterCount] = useState(0);
   useEffect(() => {
     if (!token) return;
     fetch("/api/sales-leads/partner?status=SENT_TO_PARTNER", { headers: { Authorization: `Bearer ${token}` } })
@@ -3714,7 +3717,7 @@ export default function VendorDashboard() {
       {/* ══ NAVIGATION ════════════════════════════════════════════════════ */}
       <nav className={styles.nav} ref={barreOnglets}>
         {[
-          { id: "dashboard",    Icone: LayoutDashboard, label: "Tableau de bord" },
+          { id: "dashboard",    Icone: LayoutDashboard, label: "Tableau de bord", count: aTraiterCount || null, alert: aTraiterCount || null },
           { id: "commandes",    Icone: ClipboardList, label: "Commandes",       count: stats.totalOrders,    alert: newOrdersCount },
           // Vente par demande d'essai — leads apportés par VIT AUTO (docs/vente-demande-essai.md §15)
           { id: "opportunites", Icone: Target, label: "Mes opportunités", count: opportunitesEnAttente || null, alert: opportunitesEnAttente || null },
@@ -3745,6 +3748,14 @@ export default function VendorDashboard() {
       {/* ══ TAB : DASHBOARD ═══════════════════════════════════════════════ */}
       {activeTab === "dashboard" && (
         <div className={styles.tabContent}>
+          {/* Lot D2 (22/12/2026) : tout ce qui attend une réponse, en tête. */}
+          <ATraiter token={token}
+            cleRafraichir={allOrders.map((o) => `${o.id}:${o.status}`).join(",")}
+            onAccepterReservation={handleConfirm}
+            onRefuserReservation={(id) => setRejectModal(id)}
+            onOuvrirOnglet={setActiveTab}
+            onCompte={setATraiterCount}
+            toastSuccess={toastSuccess} toastError={toastError} />
           {/* Le lien de vitrine, en tête : c'est ce qu'un partenaire vient
               chercher pour l'envoyer à un client, et il n'existait nulle part
               avant le 2026-09-25. */}

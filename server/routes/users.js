@@ -24,6 +24,7 @@ const strictLimiter = rateLimit({
 // ── Utilisateur connecté ───────────────────────────────────────────────────
 router.get("/me",              authenticate, u.getMyProfile);
 router.get("/me/validation",   authenticate, u.getMaValidation);
+router.get("/me/a-traiter",    authenticate, u.getMesDemandesATraiter); // lot D2 : demandes en attente de réponse
 router.get("/me/activation",   authenticate, monActivation);   // inscrit → vérifié → activé (services/activationPartenaire.js)
 router.post("/me/consentements", authenticate, u.accepterConsentements);
 router.patch("/me",            authenticate, u.updateMyProfile);

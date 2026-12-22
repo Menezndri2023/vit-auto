@@ -1713,12 +1713,34 @@ export const cancelTransaction = async (req, res) => {
     if (!isParticipant && !isAdmin) return res.status(403).json({ message: "Accès refusé." });
 
     const { reason } = req.body;
+    const etaitReservee = tx.status === "reserved";
     tx.status = "cancelled";
     pushHistory(tx, "cancelled", req.user._id, reason || "Annulation sans motif.");
     await tx.save();
 
     const otherParty = tx.client.toString() === req.user._id.toString() ? tx.partner : tx.client;
-    await notify(otherParty, "error", "Transaction annulée", `La transaction a été annulée.${reason ? " Motif : " + reason : ""}`, `/import-export/transaction/${tx._id}`);
+    const lien = `/import-export/transaction/${tx._id}`;
+    // Le fournisseur REFUSE une réservation (lot D4, 22/12/2026) : le client
+    // le sait par les trois canaux — application, e-mail garanti (type
+    // transaction, même rappels coupés) et WhatsApp (modèle approuvé
+    // suivi_demande_client, le texte libre est refusé hors fenêtre de 24 h).
+    if (etaitReservee && String(tx.partner) === String(req.user._id)) {
+      const message = `Le fournisseur ne peut pas donner suite à votre réservation.${reason ? ` Motif : ${reason}` : ""} Vous pouvez réserver un autre véhicule sur VIT AUTO.`;
+      await notify(tx.client, "ie_reservation", "Réservation refusée par le fournisseur", message, lien);
+      const client = await User.findById(tx.client).select("firstName phone country").lean().catch(() => null);
+      if (client?.phone) {
+        const { messageSuiviClient } = await import("../services/salesLeadNotifier.js");
+        const m = messageSuiviClient(
+          { client: { firstName: client.firstName, country: client.country, userId: tx.client }, reference: String(tx._id).slice(-8).toUpperCase() },
+          message, client.phone,
+        );
+        // Bouton « Voir ma demande » : vers la transaction, pas vers un essai.
+        m.components[1].parameters[0].text = lien.replace(/^\//, "");
+        enqueue(QUEUE_NAMES.WHATSAPP, "ie_reservation_refusee_wa", m).catch(nonBloquant("cancelTransaction"));
+      }
+    } else {
+      await notify(otherParty, "error", "Transaction annulée", `La transaction a été annulée.${reason ? " Motif : " + reason : ""}`, lien);
+    }
 
     res.json({ message: "Transaction annulée.", transaction: tx });
   } catch (err) {
