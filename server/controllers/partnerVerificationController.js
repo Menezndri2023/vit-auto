@@ -12,6 +12,7 @@ import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { validateDocumentDataUri } from "../utils/imageValidation.js";
 import { deposerPiece } from "../utils/deposerPiece.js";
 import { FOLDERS } from "../config/imagekit.js";
+import { normaliserNumeros, numerosManquants, analyserPdf, lancerVerificationRegistre } from "../services/verificationRegistre.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -84,9 +85,11 @@ export async function notifierDossier(userId, ligne, lien = "/vendor/dashboard")
 // ── GET /api/partner-verification/admin/list ──────────────────────────────────
 export const adminList = async (req, res) => {
   try {
-    const { status, trustLevel, companyType, search, page = 1, limit = 30 } = req.query;
+    const { status, trustLevel, companyType, search, registre, page = 1, limit = 30 } = req.query;
     const filter = {};
     if (status)      filter.status = status;
+    // File « registre à contrôler » (lot C2, 22/12/2026).
+    if (registre === "a_controler") filter["registre.verification.statut"] = "a_controler";
     if (trustLevel)  filter.trustLevel = trustLevel;
     if (companyType) filter.companyType = companyType;
     if (search) {
@@ -107,7 +110,7 @@ export const adminList = async (req, res) => {
     // combinePaginated pour la pagination correcte à travers les deux sources
     // (bug réel trouvé en audit : les orphelins n'étaient jamais paginés et se
     // répétaient identiques sur chaque page).
-    const includeOrphans = !status && !trustLevel && !companyType && !search;
+    const includeOrphans = !status && !trustLevel && !companyType && !search && !registre;
     let existingUserIds = null;
 
     const primaryTotal = await PartnerVerification.countDocuments(filter);
@@ -157,11 +160,12 @@ export const adminList = async (req, res) => {
 // ── GET /api/partner-verification/admin/stats ─────────────────────────────────
 export const adminStats = async (req, res) => {
   try {
-    const [total, byStatus, byLevel, byType] = await Promise.all([
+    const [total, byStatus, byLevel, byType, registresAControler] = await Promise.all([
       PartnerVerification.countDocuments(),
       PartnerVerification.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       PartnerVerification.aggregate([{ $group: { _id: "$trustLevel", count: { $sum: 1 } } }]),
       PartnerVerification.aggregate([{ $group: { _id: "$companyType", count: { $sum: 1 } } }]),
+      PartnerVerification.countDocuments({ "registre.verification.statut": "a_controler" }),
     ]);
 
     const avgScore = await PartnerVerification.aggregate([
@@ -174,6 +178,7 @@ export const adminStats = async (req, res) => {
       byLevel:    Object.fromEntries(byLevel.map((x)  => [x._id, x.count])),
       byType:     Object.fromEntries(byType.map((x)   => [x._id, x.count])),
       avgScore:   Math.round(avgScore[0]?.avg || 0),
+      registresAControler, // lot C2 : file « registre à contrôler »
     });
   } catch (err) {
     logger.error("partnerVerif adminStats:", err);
@@ -318,6 +323,14 @@ export const adminToggleCriterion = async (req, res) => {
       note:       note    ?? doc.criteria[criterion]?.note ?? "",
       docUrl:     docUrl  ?? doc.criteria[criterion]?.docUrl ?? null,
     };
+    // Registre vérifié automatiquement (lot C2) : la décision de l'équipe
+    // prime. Retirer le badge le retire pour de bon — la machine ne le
+    // réattribuera plus à ce compte.
+    if (criterion === "businessLicense" && doc.registre?.verification?.statut) {
+      doc.registre.verification.statut = verified ? "valide_admin" : "refuse";
+      doc.registre.verification.motif = verified ? null : (note || "Badge retiré par l'équipe VIT AUTO.");
+      if (!verified) doc.registre.verification.revoqueParAdmin = true;
+    }
 
     await doc.save(); // déclenche le recalcul pre-save
 
@@ -484,7 +497,7 @@ const TYPE_ENTREPRISE = { loueur: "loueur", vendeur: "concessionnaire", exportat
 // sa pièce. Elle compte pour la validation automatique (même règle qu'un dépôt
 // sur les autres pages), mais n'est PAS marquée « vérifiée » par l'équipe :
 // les critères restent une décision de l'admin, qui est prévenu dans l'admin.
-export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin, req = null, parPartenaire = false }) {
+export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin, req = null, parPartenaire = false, prevenirAdmin = true }) {
   const def = CHAMPS_DOCUMENTS[champ];
   if (!def) return { status: 400, body: { message: `Type de document invalide. Valeurs : ${Object.keys(CHAMPS_DOCUMENTS).join(", ")}` } };
   const verif = validateDocumentDataUri(fichier, 10 * 1024 * 1024);
@@ -534,8 +547,9 @@ export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin,
   if (req) await logAction(req, parPartenaire ? "partner.document_deposited" : "partner.document_added", "PartnerVerification", doc._id, { after: { champ } });
   if (parPartenaire) {
     // Dans l'admin seulement (kyc_submitted n'est pas une alerte e-mail).
+    // Registre : la vérification automatique prévient elle-même (résultat).
     const { notifyAdmins } = await import("../utils/notifyAdmins.js");
-    await notifyAdmins("kyc_submitted", "Pièce déposée par un partenaire",
+    if (prevenirAdmin) await notifyAdmins("kyc_submitted", "Pièce déposée par un partenaire",
       `${`${user.firstName || ""} ${user.lastName || ""}`.trim() || "Un partenaire"} a déposé son ${def.libelle}.`, "/admin?tab=partner_verif").catch(nonBloquant("depotPartenaire"));
     const { reevaluerPartenaire } = await import("../services/validationPartenaire.js");
     reevaluerPartenaire(userId);
@@ -554,12 +568,102 @@ export const deposerMaPiece = async (req, res) => {
   try {
     const champ = CHAMP_DU_CODE[req.body?.code];
     if (!champ) return res.status(400).json({ message: "Cette pièce se dépose depuis sa page dédiée." });
-    const r = await ajouterDocumentPartenaire({ userId: req.user._id, champ, fichier: req.body.fichier, admin: null, req, parPartenaire: true });
+    // Registre (lot C2, 22/12/2026) : le numéro est saisi au dépôt — c'est lui
+    // que la vérification automatique confronte au registre officiel.
+    const estRegistre = req.body.code === "registre";
+    let numeros = null;
+    if (estRegistre) {
+      const u = await User.findById(req.user._id).select("country").lean();
+      const pays = String(u?.country || "").toUpperCase();
+      numeros = normaliserNumeros(req.body.numeros || {});
+      const manque = numerosManquants(pays, numeros);
+      if (manque) return res.status(400).json({ message: manque, code: "REGISTRE_NUMERO_REQUIS" });
+    }
+    const r = await ajouterDocumentPartenaire({ userId: req.user._id, champ, fichier: req.body.fichier, admin: null, req, parPartenaire: true, prevenirAdmin: !estRegistre });
     if (r.status !== 200) return res.status(r.status).json(r.body);
+    if (estRegistre) {
+      const pdf = await analyserPdf(req.body.fichier);
+      const texteLu = typeof req.body.texteLu === "string" ? req.body.texteLu.slice(0, 5000) : null;
+      await PartnerVerification.updateOne({ userId: req.user._id }, { $set: {
+        "registre.siren": numeros.siren, "registre.rc": numeros.rc, "registre.ice": numeros.ice,
+        "registre.tribunal": numeros.tribunal, "registre.denomination": numeros.denomination,
+        "registre.texteLu": texteLu, "registre.pdf": pdf, "registre.deposeLe": new Date(),
+        "registre.verification.statut": "en_cours", "registre.verification.motif": null,
+      } });
+      lancerVerificationRegistre(req.user._id);
+    }
     res.json({ success: true, code: req.body.code });
   } catch (err) {
     logger.error("partnerVerif deposerMaPiece:", err);
     res.status(500).json({ message: "Dépôt impossible pour le moment. Réessayez." });
+  }
+};
+
+// ── POST /api/partner-verif/admin/:userId/registre ─────────────────────────
+// Décision de l'équipe sur le registre (lot C2, 22/12/2026) : valider,
+// refuser (motif), demander un nouveau document (motif), ou relancer la
+// vérification automatique (registre officiel injoignable, par exemple).
+// Toute décision négative est définitive pour l'automate (revoqueParAdmin).
+export const adminDecisionRegistre = async (req, res) => {
+  try {
+    const { decision } = req.body || {};
+    const motif = String(req.body?.motif || "").trim().slice(0, 500);
+    if (!["valider", "refuser", "nouveau_document", "relancer"].includes(decision)) {
+      return res.status(400).json({ message: "Décision invalide (valider, refuser, nouveau_document, relancer)." });
+    }
+    if (["refuser", "nouveau_document"].includes(decision) && !motif) {
+      return res.status(400).json({ message: "Indiquez le motif : il est envoyé au partenaire." });
+    }
+    const doc = await PartnerVerification.findOne({ userId: req.params.userId });
+    if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
+
+    if (decision === "relancer") {
+      if (!doc.registre?.siren && !doc.registre?.rc && !doc.registre?.ice) {
+        return res.status(400).json({ message: "Aucun numéro de registre saisi : rien à vérifier automatiquement." });
+      }
+      const { verifierRegistre } = await import("../services/verificationRegistre.js");
+      const verification = await verifierRegistre(doc.userId);
+      await logAction(req, "partner.registre_reverifie", "PartnerVerification", doc._id, { after: { statut: verification?.statut || null } });
+      const frais = await PartnerVerification.findById(doc._id).lean();
+      return res.json({ success: true, verification: frais });
+    }
+
+    const avant = doc.registre?.verification?.statut || null;
+    const v = doc.registre?.verification?.toObject?.() || doc.registre?.verification || {};
+    doc.registre = doc.registre || {};
+    doc.registre.verification = {
+      ...v,
+      statut: decision === "valider" ? "valide_admin" : decision === "refuser" ? "refuse" : "nouveau_document",
+      motif: decision === "valider" ? null : motif,
+      le: new Date(),
+      revoqueParAdmin: decision === "valider" ? !!v.revoqueParAdmin : true,
+    };
+    doc.criteria.businessLicense = {
+      verified: decision === "valider",
+      verifiedAt: decision === "valider" ? new Date() : null,
+      verifiedBy: decision === "valider" ? req.user._id || req.user.id : null,
+      note: decision === "valider" ? "Registre contrôlé par l'équipe." : motif,
+      docUrl: doc.documents?.rccmDoc || doc.criteria.businessLicense?.docUrl || null,
+    };
+    // Nouveau document demandé : l'ancien sort du dossier, le partenaire en
+    // redépose un depuis « Mon dossier ».
+    if (decision === "nouveau_document") doc.documents = { ...(doc.documents?.toObject?.() || doc.documents || {}), rccmDoc: null };
+    await doc.save(); // le hook post-save réévalue le partenaire (badge)
+
+    const ACTIONS = { valider: "REGISTRE_VALIDE_ADMIN", refuser: "REGISTRE_REFUSE", nouveau_document: "REGISTRE_NOUVEAU_DOCUMENT" };
+    await addAudit(doc._id, ACTIONS[decision], "businessLicense", req.user._id || req.user.id, motif);
+    await logAction(req, "partner.registre_decision", "PartnerVerification", doc._id, { before: { statut: avant }, after: { statut: doc.registre.verification.statut } });
+
+    const messages = {
+      valider: "Votre registre de commerce est vérifié : le badge « Entreprise vérifiée » s'affiche sur vos annonces.",
+      refuser: `Votre registre de commerce n'a pas pu être validé : ${motif}`,
+      nouveau_document: `Merci de déposer un nouveau registre de commerce dans Mon dossier : ${motif}`,
+    };
+    await notifierDossier(doc.userId, messages[decision], "/vendor/dossier");
+    res.json({ success: true, verification: doc.toObject() });
+  } catch (err) {
+    logger.error("partnerVerif adminDecisionRegistre:", err);
+    res.status(500).json({ message: "Erreur serveur." });
   }
 };
 

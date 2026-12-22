@@ -88,6 +88,33 @@ const partnerVerificationSchema = new mongoose.Schema({
     otherDoc:           { type: String, default: null },
   },
 
+  // ── Registre de commerce : vérification automatique (lot C2, 22/12/2026) ──
+  // Le partenaire saisit son numéro au dépôt ; services/verificationRegistre.js
+  // contrôle (format, doublon, lecture du document, traces de retouche, et en
+  // France le registre officiel : existence, activité, dénomination, dirigeant
+  // = identité vérifiée). Tout vert ET registre officiel → critère « licence
+  // commerciale » coché automatiquement (badge) ; sinon file de l'admin.
+  registre: {
+    siren:        { type: String, default: null },   // France (9 chiffres)
+    rc:           { type: String, default: null },   // Maroc et autres pays
+    ice:          { type: String, default: null },   // Maroc (15 chiffres)
+    tribunal:     { type: String, default: null },
+    denomination: { type: String, default: null },   // déclarée par le partenaire
+    texteLu:      { type: String, default: null },   // lecture du document (navigateur), 5 000 caractères max
+    pdf:          { type: mongoose.Schema.Types.Mixed, default: null }, // métadonnées du PDF (logiciel, dates)
+    deposeLe:     { type: Date, default: null },
+    verification: {
+      statut:   { type: String, enum: ["en_cours", "auto_valide", "a_controler", "valide_admin", "refuse", "nouveau_document", null], default: null },
+      controles: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+      officiel:  { type: mongoose.Schema.Types.Mixed, default: null }, // ce que dit le registre officiel
+      le:        { type: Date, default: null },
+      motif:     { type: String, default: null },     // refus / nouveau document demandé
+      // Badge automatique retiré par l'équipe : plus jamais réattribué
+      // automatiquement pour ce compte (décision humaine prioritaire).
+      revoqueParAdmin: { type: Boolean, default: false },
+    },
+  },
+
   // ── Notes admin / dossier ────────────────────────────────────────────────
   adminNote:      { type: String, default: "" },
   internalRating: { type: Number, default: 0, min: 0, max: 5 },
@@ -167,6 +194,10 @@ partnerVerificationSchema.post("save", (doc) => {
 partnerVerificationSchema.index({ status: 1 });
 partnerVerificationSchema.index({ trustScore: -1 });
 partnerVerificationSchema.index({ companyType: 1 });
+// Doublons de numéro de registre entre comptes, file « à contrôler ».
+partnerVerificationSchema.index({ "registre.siren": 1 }, { sparse: true });
+partnerVerificationSchema.index({ "registre.ice": 1 }, { sparse: true });
+partnerVerificationSchema.index({ "registre.verification.statut": 1 });
 
 
 // Validation du partenaire (2026-10-09) : une pièce déposée ou un statut

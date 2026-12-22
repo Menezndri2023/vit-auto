@@ -20,3 +20,13 @@
 .fondateur p { margin: 0 0 12px; color: #475569; }
 .action { gap: 6px; cursor: pointer; position: relative; }
 .fichier { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+/* Registre de commerce (lot C2, 22/12/2026) */
+.formRegistre { flex: 1 1 100%; display: grid; gap: 10px; margin-top: 6px; }
+.formRegistre label:not(.action) { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; color: #334155; }
+.formRegistre input:not([type="file"]) { min-height: 44px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 1rem; }
+.formRegistre .action { justify-self: start; }
+.aide { margin: 0; font-size: .88rem; color: #475569; }
+.motif { flex: 1 1 100%; margin: 0; font-size: .88rem; color: #991b1b; }
+.envoyer { justify-self: start; min-height: 44px; padding: 0 18px; border: none; border-radius: 10px; background: #f97316; color: #fff; font-weight: 700; cursor: pointer; }
+.envoyer:disabled { opacity: .55; cursor: not-allowed; }
+

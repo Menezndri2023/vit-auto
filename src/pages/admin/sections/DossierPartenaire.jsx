@@ -3,6 +3,7 @@ import { X, UserRound, ListChecks, FileText, Car, Activity, Lock, ExternalLink, 
 import { safeHref, safeImgHref, fmtDate } from "../shared.jsx";
 import { useCurrency } from "../../../context/CurrencyContext";
 import styles from "./DossierPartenaire.module.css";
+import { LIBELLE_STATUT_REGISTRE } from "../../../constants/registre";
 
 // Dossier partenaire unique (programme « système complet », 13/12/2026) :
 // tout ce que l'admin doit savoir d'un partenaire, en une fenêtre — qui il est,
@@ -89,7 +90,10 @@ export default function DossierPartenaire({ cible, dossier, chargement, onFermer
                 {(dossier.validation.piecesFacultatives || []).length > 0 && (
                   <p className={styles.ligneTexte} data-testid="dossier-facultatives" style={{ marginBottom: ".4rem" }}>
                     <small>
-                      Facultatif — {dossier.validation.piecesFacultatives.map((x) => `${x.libelle} : ${dossier.validation.entrepriseVerifiee ? "contrôlé, badge « Entreprise vérifiée » affiché" : x.fournie ? "reçu, à contrôler (cocher « licence commerciale » dans Vérification partenaire pour ouvrir le badge)" : "non fourni"}`).join(" ; ")}.
+                      Badge « Entreprise vérifiée » — {dossier.validation.piecesFacultatives.map((x) => `${x.libelle} : ${dossier.validation.entrepriseVerifiee
+                        ? (dossier.validation.registre?.statut === "auto_valide" ? "vérifié automatiquement (registre officiel), badge affiché" : "contrôlé, badge affiché")
+                        : dossier.validation.registre?.statut ? `${LIBELLE_STATUT_REGISTRE[dossier.validation.registre.statut] || dossier.validation.registre.statut}${dossier.validation.registre.motif ? ` (${dossier.validation.registre.motif})` : ""} — détail dans Vérification partenaire, onglet Registre`
+                          : x.fournie ? "reçu, à contrôler (Vérification partenaire, onglet Registre)" : "non fourni"}`).join(" ; ")}.
                     </small>
                   </p>
                 )}

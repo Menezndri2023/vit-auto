@@ -110,7 +110,11 @@ describe("Partenaire — dépôt de ses pièces depuis Mon dossier", () => {
     const p = await createUser({ role: "partenaire", entityType: "entreprise", sellerType: "entreprise", partnerActivity: "loueur", country: "MA" });
     const admin = await createUser({ role: "admin" });
 
-    const { req, res } = mockReqRes({ user: p, body: { code: "registre", fichier: PDF } });
+    // Lot C2 (22/12/2026) : le numéro est saisi au dépôt (Maroc : RC + ICE).
+    const sans = mockReqRes({ user: p, body: { code: "registre", fichier: PDF } });
+    await deposerMaPiece(sans.req, sans.res);
+    expect(sans.res.statusCode).toBe(400);
+    const { req, res } = mockReqRes({ user: p, body: { code: "registre", fichier: PDF, numeros: { rc: "98765", ice: "001234567000089", denomination: "Loueur Test" } } });
     await deposerMaPiece(req, res);
     expect(res.statusCode).toBe(200);
 
@@ -119,7 +123,10 @@ describe("Partenaire — dépôt de ses pièces depuis Mon dossier", () => {
     expect(pv.criteria.documentsReceived?.verified).not.toBe(true);
     const ev = await evaluerPartenaire(p._id);
     expect(ev.manquants).not.toContain("registre");
-    expect(await Notification.exists({ user: admin._id, type: "kyc_submitted", titre: "Pièce déposée par un partenaire" })).toBeTruthy();
+    // Le résultat de la vérification automatique prévient l'admin (Maroc : à contrôler).
+    await vi.waitFor(async () => {
+      expect(await Notification.exists({ user: admin._id, type: "kyc_submitted", titre: "Registre de commerce à contrôler" })).toBeTruthy();
+    }, { timeout: 3000 });
     expect(await Notification.exists({ user: p._id, message: /par l'équipe VIT AUTO/ })).toBeFalsy();
   });
 

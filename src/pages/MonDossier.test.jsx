@@ -58,8 +58,10 @@ describe("Mon dossier", () => {
     const section = await screen.findByTestId("pieces-facultatives", {}, ATTENTE);
     expect(screen.getByText(/Votre dossier est complet/)).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Pièces demandées" })).queryByText(/Registre/)).toBeNull();
-    expect(section.textContent).toMatch(/pas obligatoires pour publier/);
-    expect(section.textContent).toMatch(/Facultatif/);
+    // 21/12/2026 : pas exigé pour publier, OBLIGATOIRE pour le badge — jamais « facultatif ».
+    expect(section.textContent).toMatch(/n'est pas exigé pour publier/);
+    expect(section.textContent).toMatch(/obligatoire pour obtenir le badge/);
+    expect(section.textContent).not.toMatch(/facultati/i);
     expect(within(section).getByLabelText(/Déposer : Registre de commerce/)).toBeInTheDocument();
   });
 
@@ -67,7 +69,7 @@ describe("Mon dossier", () => {
     ouvrir({ partnerActivity: "vendeur", activity: "vendeur", entityType: "professionnel" },
       { statut: "valide", exiges: [], manquants: [], facultatifs: [{ ...doc("registre", "Registre de commerce (RCCM, patente ou équivalent)", "/partner-certification"), fournie: true }], entrepriseVerifiee: false });
     const section = await screen.findByTestId("pieces-facultatives", {}, ATTENTE);
-    expect(section.textContent).toMatch(/Reçue, en cours de contrôle/);
+    expect(section.textContent).toMatch(/Reçu, en cours de contrôle/);
     expect(section.textContent).not.toMatch(/Badge obtenu/);
     expect(within(section).queryByLabelText(/Déposer/)).toBeNull();
   });
@@ -87,19 +89,57 @@ describe("Mon dossier", () => {
     expect(screen.queryByRole("link", { name: /Déposer/ })).toBeNull();
   });
 
-  it("entreprise : le registre se dépose sur place et part vers le dossier de vérification", async () => {
-    const registre = doc("registre", "Registre de commerce (RCCM, patente ou équivalent)", "/partner-certification");
-    ouvrir({ partnerActivity: "loueur", activity: "loueur", entityType: "entreprise" },
-      { statut: "a_completer", exiges: [registre], manquants: [registre] });
-    const champ = await screen.findByLabelText(/Déposer : Registre de commerce/, {}, ATTENTE);
+  // Lot C2 (22/12/2026) : le numéro est saisi avec le document, selon le pays.
+  const facRegistre = (fournie = false) => [{ ...doc("registre", "Registre de commerce (RCCM, patente ou équivalent)", "/vendor/dossier"), fournie }];
+
+  it("France : SIREN + dénomination + fichier, envoyés pour vérification automatique", async () => {
+    ouvrir({ partnerActivity: "loueur", activity: "loueur", entityType: "entreprise", country: "FR", business: { companyName: "Vit Location" } },
+      { statut: "valide", exiges: [], manquants: [], facultatifs: facRegistre(), entrepriseVerifiee: false });
+    const form = await screen.findByTestId("formulaire-registre", {}, ATTENTE);
+    expect(form.textContent).toMatch(/registre officiel \(INSEE\)/);
+    expect(within(form).queryByLabelText(/ICE/)).toBeNull();
+    const bouton = within(form).getByRole("button", { name: "Envoyer pour vérification" });
+    expect(bouton).toBeDisabled();
+    expect(within(form).getByLabelText(/Dénomination/).value).toBe("Vit Location");
+    fireEvent.change(within(form).getByLabelText(/SIREN/), { target: { value: "552 081 317" } });
+    fireEvent.change(within(form).getByLabelText(/Déposer : Registre de commerce/), { target: { files: [new File(["%PDF-1.4"], "kbis.pdf", { type: "application/pdf" })] } });
+    expect(bouton).not.toBeDisabled();
     const espion = vi.spyOn(globalThis, "fetch");
-    fireEvent.change(champ, { target: { files: [new File(["%PDF-1.4"], "rc.pdf", { type: "application/pdf" })] } });
+    fireEvent.click(bouton);
     await waitFor(() => expect(espion.mock.calls.some(([u]) => String(u).includes("/api/partner-verif/me/document"))).toBe(true), ATTENTE);
     const [, options] = espion.mock.calls.find(([u]) => String(u).includes("/api/partner-verif/me/document"));
     const corps = JSON.parse(options.body);
     expect(corps.code).toBe("registre");
     expect(corps.fichier).toMatch(/^data:application\/pdf;base64,/);
-    await waitFor(() => expect(screen.getByText(/Pièce reçue/)).toBeInTheDocument(), ATTENTE);
+    expect(corps.numeros).toEqual({ siren: "552 081 317", denomination: "Vit Location" });
+    await waitFor(() => expect(screen.getByText(/Registre reçu : vérification en cours/)).toBeInTheDocument(), ATTENTE);
     espion.mockRestore();
+  });
+
+  it("Maroc : RC, tribunal et ICE demandés ; contrôle par l'équipe annoncé", async () => {
+    ouvrir({ partnerActivity: "loueur", activity: "loueur", entityType: "entreprise", country: "MA" },
+      { statut: "valide", exiges: [], manquants: [], facultatifs: facRegistre(), entrepriseVerifiee: false });
+    const form = await screen.findByTestId("formulaire-registre", {}, ATTENTE);
+    expect(within(form).getByLabelText(/registre de commerce \(RC\)/)).toBeInTheDocument();
+    expect(within(form).getByLabelText(/ICE/)).toBeInTheDocument();
+    expect(within(form).queryByLabelText(/SIREN/)).toBeNull();
+    expect(form.textContent).toMatch(/Notre équipe contrôle/);
+  });
+
+  it("registre refusé : motif affiché, nouveau dépôt proposé ; vérification en cours : pas de formulaire", async () => {
+    ouvrir({ partnerActivity: "loueur", activity: "loueur", entityType: "entreprise", country: "MA" },
+      { statut: "valide", exiges: [], manquants: [], facultatifs: facRegistre(true), entrepriseVerifiee: false, registre: { statut: "refuse", motif: "Document expiré" } });
+    const section = await screen.findByTestId("pieces-facultatives", {}, ATTENTE);
+    expect(section.textContent).toMatch(/Refusé/);
+    expect(screen.getByTestId("motif-registre").textContent).toMatch(/Document expiré/);
+    expect(screen.getByTestId("formulaire-registre")).toBeInTheDocument();
+  });
+
+  it("vérification en cours : état affiché, pas de formulaire", async () => {
+    ouvrir({ partnerActivity: "loueur", activity: "loueur", entityType: "entreprise", country: "FR" },
+      { statut: "valide", exiges: [], manquants: [], facultatifs: facRegistre(true), entrepriseVerifiee: false, registre: { statut: "en_cours", motif: null } });
+    const section = await screen.findByTestId("pieces-facultatives", {}, ATTENTE);
+    expect(section.textContent).toMatch(/Vérification en cours/);
+    expect(screen.queryByTestId("formulaire-registre")).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { AlertTriangle, FileText, Shield, Star } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 import { lireDocument } from "../../../utils/compresserDocument";
 import { COMPANY_TYPES, CRITERIA_CONFIG, STATUS_PV_CONFIG, TRUST_LEVEL_CONFIG, safeHref, safeImgHref } from "../shared.jsx";
+import RegistreVerification from "./RegistreVerification.jsx";
 
 function TrustScoreRing({ score }) {
   const r = 28; const circ = 2 * Math.PI * r;
@@ -194,6 +195,13 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
           <div className={styles.pvStatVal}>{avgScore}</div>
           <div className={styles.pvStatLbl}>Score moyen / 100</div>
         </div>
+        {/* Registres à contrôler (lot C2) : un clic filtre la liste. */}
+        <button type="button" className={styles.pvStatCard} data-testid="stat-registres-a-controler"
+          style={{ borderLeftColor: "#d97706", cursor: "pointer", textAlign: "left", font: "inherit" }}
+          onClick={() => setPvFilter((f) => ({ ...f, registre: f.registre === "a_controler" ? "" : "a_controler" }))}>
+          <div className={styles.pvStatVal}>{pvStats?.registresAControler || 0}</div>
+          <div className={styles.pvStatLbl}>Registres à contrôler{pvFilter.registre === "a_controler" ? " (filtre actif)" : ""}</div>
+        </button>
         {Object.entries(pvStats?.byLevel || {}).map(([lv, cnt]) => (
           <div key={lv} className={styles.pvStatCard} style={{ borderLeftColor: TRUST_LEVEL_CONFIG[lv]?.color || "#94a3b8" }}>
             <div className={styles.pvStatVal}>{cnt}</div>
@@ -219,6 +227,10 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
         <select className={styles.filterSelect} value={pvFilter.companyType} onChange={(e) => setPvFilter((f) => ({ ...f, companyType: e.target.value }))}>
           <option value="">Tous types</option>
           {COMPANY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+        </select>
+        <select className={styles.filterSelect} aria-label="Registre de commerce" value={pvFilter.registre || ""} onChange={(e) => setPvFilter((f) => ({ ...f, registre: e.target.value }))}>
+          <option value="">Tous registres</option>
+          <option value="a_controler">Registre à contrôler</option>
         </select>
         <button className={styles.btnPrimary} onClick={onRefresh} disabled={pvLoading}>
           {pvLoading ? "…" : "Filtrer"}
@@ -264,7 +276,12 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                         : <div style={{ width: 30, height: 30, borderRadius: "50%", background: "#e2e8f0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.75rem", fontWeight: 800, color: "#64748b" }}>{pv.companyName?.[0]?.toUpperCase()}</div>
                       }
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#0f1b3f" }}>{pv.companyName}</div>
+                        <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#0f1b3f" }}>
+                          {pv.companyName}
+                          {pv.registre?.verification?.statut === "a_controler" && (
+                            <span className={styles.badge} style={{ marginLeft: 6, color: "#92400e", background: "#fef3c7" }}>Registre à contrôler</span>
+                          )}
+                        </div>
                         <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>{pv.email || pv.userId?.email || "—"}</div>
                       </div>
                     </div>
@@ -425,7 +442,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
 
             {/* Onglets internes */}
             <div style={{ display: "flex", gap: 0, borderBottom: "1px solid #e2e8f0", padding: "0 20px" }}>
-              {[["dossier","Dossier"],["criteres","Critères"],["docs","Documents"],["audit","Audit"]].map(([k, lbl]) => (
+              {[["dossier","Dossier"],["registre","Registre"],["criteres","Critères"],["docs","Documents"],["audit","Audit"]].map(([k, lbl]) => (
                 <button key={k} onClick={() => setDetailTab(k)}
                   style={{ padding: "10px 16px", fontSize: "0.82rem", fontWeight: 700, border: "none", cursor: "pointer", background: "none", borderBottom: detailTab === k ? "3px solid #0f1b3f" : "3px solid transparent", color: detailTab === k ? "#0f1b3f" : "#64748b" }}>
                   {lbl}
@@ -504,6 +521,12 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* ── Onglet Registre (lot C2, 22/12/2026) ── */}
+              {detailTab === "registre" && (
+                <RegistreVerification pvDetail={pvDetail} headers={headers} showToast={showToast}
+                  onMaj={(verification) => { setPvDetail((prev) => ({ ...prev, ...verification, userId: prev.userId })); onRefresh?.(); }} />
               )}
 
               {/* ── Onglet Critères ── */}

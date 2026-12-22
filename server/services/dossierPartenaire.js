@@ -161,7 +161,7 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
 
   // ── Validation : la règle de validationPartenaire.js, lue sans l'appliquer ─
   const exiges = user.role === "partenaire" ? documentsExiges(user) : [];
-  const { fournies } = user.role === "partenaire" ? await piecesFournies(user) : { fournies: {} };
+  const { fournies, verif: verifRegistre } = user.role === "partenaire" ? await piecesFournies(user) : { fournies: {} };
   const pieceExigee = exiges.map((code) => ({ code, libelle: DOCUMENTS_PARTENAIRE[code]?.libelle || code, fournie: !!fournies[code] }));
   // Registre FACULTATIF (21/12/2026) : à contrôler par l'équipe pour ouvrir le
   // badge « Entreprise vérifiée » (critère « licence commerciale » du dossier).
@@ -285,6 +285,10 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
       piecesExigees: pieceExigee,
       piecesFacultatives: pieceFacultative,
       entrepriseVerifiee: vp.entrepriseVerifiee === true,
+      // Vérification du registre (lot C2) : statut et motif, détail dans « Vérification partenaire ».
+      registre: verifRegistre?.registre?.verification?.statut
+        ? { statut: verifRegistre.registre.verification.statut, motif: verifRegistre.registre.verification.motif || null }
+        : null,
       manquantes,
     },
     etapes,

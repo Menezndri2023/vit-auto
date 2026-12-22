@@ -22,6 +22,8 @@ router.post("/admin",                            protect, authorizeAdmin, requir
 router.patch("/admin/:userId/info",              protect, authorizeAdmin, requireAdminScope("partners"), vidUser, pv.adminUpdateInfo);
 router.patch("/admin/:userId/criterion",         protect, authorizeAdmin, requireAdminScope("partners"), vidUser, pv.adminToggleCriterion);
 router.post("/admin/:userId/document",          protect, authorizeAdmin, requireAdminScope("partners"), vidUser, pv.adminAddDocument);
+// Registre : décision de l'équipe ou nouvelle vérification automatique (lot C2).
+router.post("/admin/:userId/registre",           protect, authorizeAdmin, requireAdminScope("partners"), vidUser, pv.adminDecisionRegistre);
 router.patch("/admin/:userId/status",            protect, authorizeAdmin, requireAdminScope("partners"), vidUser, pv.adminUpdateStatus);
 router.post("/admin/:userId/relance",            protect, authorizeAdmin, requireAdminScope("partners"), vidUser, pv.adminRelance);
 router.delete("/admin/:userId",                  protect, authorizeAdmin, requireAdminScope("partners"), vidUser, pv.adminDelete);

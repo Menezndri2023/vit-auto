@@ -8,7 +8,7 @@ export default function useVerificationPartenaires({
   const [pvList,            setPvList]            = useState([]);
   const [pvStats,           setPvStats]           = useState(null);
   const [pvLoading,         setPvLoading]         = useState(false);
-  const [pvFilter,          setPvFilter]          = useState({ status: "", trustLevel: "", companyType: "", search: "" });
+  const [pvFilter,          setPvFilter]          = useState({ status: "", trustLevel: "", companyType: "", search: "", registre: "" });
   const [pvDetail,          setPvDetail]          = useState(null);
   const [pvCreateModal,     setPvCreateModal]     = useState(false);
   const [pvCreateForm,      setPvCreateForm]      = useState({ userId: "", companyName: "", companyType: "importateur", country: "", city: "", website: "", phone: "", email: "", description: "", exportCountries: [], importCountries: [], vehicleCategories: [], yearsExperience: 0, annualVolume: "", adminNote: "" });
@@ -25,6 +25,7 @@ export default function useVerificationPartenaires({
       if (pvFilter.trustLevel)  params.set("trustLevel",  pvFilter.trustLevel);
       if (pvFilter.companyType) params.set("companyType", pvFilter.companyType);
       if (pvFilter.search)      params.set("search",      pvFilter.search);
+      if (pvFilter.registre)    params.set("registre",    pvFilter.registre); // lot C2
       params.set("limit", "100");
       const [listRes, statsRes] = await Promise.all([
         fetch(`/api/partner-verif/admin/list?${params}`, { headers }),

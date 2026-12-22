@@ -10,11 +10,13 @@
 //  • un chauffeur, EN PLUS de ce qui précède : son permis et son CV.
 // Un compte qui exerce plusieurs métiers cumule les exigences.
 //
-// Registre de commerce FACULTATIF (exploitant, 21/12/2026) : il bloquait 9
-// partenaires sur 13 « à compléter ». Il n'empêche plus de publier ; fourni
-// ET contrôlé par l'équipe (critère « licence commerciale » du dossier de
-// vérification), il ouvre le badge public « Entreprise vérifiée » — jamais au
-// simple dépôt, comme « Identité vérifiée » (décision du 14/12). (Du 09/10 au
+// Registre de commerce (exploitant, 21/12/2026) : il bloquait 9 partenaires
+// sur 13 « à compléter ». Il n'empêche plus de publier, mais il est
+// OBLIGATOIRE pour le badge public « Entreprise vérifiée » : fourni ET
+// contrôlé (critère « licence commerciale » du dossier de vérification —
+// coché automatiquement par services/verificationRegistre.js quand le
+// registre officiel confirme, sinon par l'équipe), jamais au simple dépôt,
+// comme « Identité vérifiée » (décision du 14/12). (Du 09/10 au
 // 13/12, le chauffeur était dispensé d'identité : la dispense corrigeait des
 // relances de documents d'entreprise envoyées à tort, elle est levée — le
 // chauffeur est seul avec le client, son permis ne prouve pas qui conduit.)
@@ -82,12 +84,15 @@ export async function piecesFournies(user) {
   const id = user._id;
   const [chauffeurs, verif, certif, onboardings] = await Promise.all([
     Driver.find({ owner: id, status: { $ne: "archived" } }).select("cv licenseDocument.frontImage status firstName lastName").lean(),
-    PartnerVerification.findOne({ userId: id }).select("status documents criteria.businessLicense.verified").lean(),
+    PartnerVerification.findOne({ userId: id }).select("status documents criteria.businessLicense.verified registre.verification.statut registre.verification.motif").lean(),
     PartnerCertification.findOne({ userId: id }).select("level1.registrationDoc.data level2.idFrontDoc.data level2.selfieDoc.data").lean(),
     PartnerOnboarding.find({ userId: id }).select("legalDocs individualDoc").lean(),
   ]);
   const identiteVerifiee = user.kycStatus === "VERIFIE" || user.identity?.status === "verified";
   const legal = (cle) => onboardings.some((o) => present(o.legalDocs?.[cle]));
+  // Nouveau registre demandé par l'équipe (lot C2) : l'ancien ne compte plus,
+  // où qu'il ait été déposé.
+  const registreRedemande = verif?.registre?.verification?.statut === "nouveau_document";
   return {
     verif,
     chauffeurs,
@@ -96,8 +101,8 @@ export async function piecesFournies(user) {
       permis: chauffeurs.some((d) => present(d.licenseDocument?.frontImage)) || present(user.driverLicenseOcr?.frontImage),
       cv: chauffeurs.some((d) => present(d.cv)),
       identite: identiteVerifiee,
-      registre: present(certif?.level1?.registrationDoc?.data) || present(verif?.documents?.rccmDoc)
-        || legal("businessRegistration") || legal("businessLicense"),
+      registre: !registreRedemande && (present(certif?.level1?.registrationDoc?.data) || present(verif?.documents?.rccmDoc)
+        || legal("businessRegistration") || legal("businessLicense")),
       identite_representant: identiteVerifiee || present(verif?.documents?.repIdDoc)
         || (present(certif?.level2?.idFrontDoc?.data) && present(certif?.level2?.selfieDoc?.data)),
     },
@@ -164,6 +169,10 @@ export async function evaluerPartenaire(userOuId) {
       statut, exiges, manquants,
       facultatifs: facultatifs.map((code) => ({ code, fournie: !!fournies[code] })),
       entrepriseVerifiee: !!entrepriseVerifiee,
+      // Où en est la vérification du registre (lot C2) : affiché au partenaire.
+      registre: verif?.registre?.verification?.statut
+        ? { statut: verif.registre.verification.statut, motif: verif.registre.verification.motif || null }
+        : null,
     };
   } catch (err) {
     logger.warn("[validationPartenaire] évaluation non aboutie :", err.message);
@@ -225,4 +234,5 @@ export const vueValidation = (resultat) => resultat && ({
   manquants: resultat.manquants.map((code) => ({ code, ...DOCUMENTS_PARTENAIRE[code] })),
   facultatifs: (resultat.facultatifs || []).map((f) => ({ ...f, ...DOCUMENTS_PARTENAIRE[f.code] })),
   entrepriseVerifiee: !!resultat.entrepriseVerifiee,
+  registre: resultat.registre || null,
 });
