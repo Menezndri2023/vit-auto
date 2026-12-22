@@ -48,6 +48,14 @@ export function sirenValide(siren) {
   return somme % 10 === 0;
 }
 
+// ICE marocain : 15 chiffres dont 2 de contrôle — le nombre entier est
+// divisible par 97 (règle de la bibliothèque de référence python-stdnum,
+// vérifiée sur son exemple officiel 001561191000066). Prouve un numéro bien
+// formé, pas l'existence de l'entreprise (décision de l'équipe au Maroc).
+export function iceValide(ice) {
+  return /^\d{15}$/.test(ice || "") && BigInt(ice) % 97n === 0n;
+}
+
 // Ce que le partenaire a saisi, nettoyé. Un SIRET (14 chiffres) donne son SIREN.
 export function normaliserNumeros({ siren, rc, ice, tribunal, denomination } = {}) {
   let s = chiffres(siren);
@@ -201,11 +209,11 @@ export async function verifierRegistre(userId, { fetchImpl } = {}) {
       const ok = sirenValide(reg.siren);
       controles.push(controle("format", "Numéro SIREN valide", ok, ok ? `SIREN ${reg.siren}` : `« ${reg.siren} » n'est pas un SIREN valide (clé de contrôle).`));
     } else {
-      const iceOk = reg.ice ? /^\d{15}$/.test(reg.ice) : (pays === "MA" ? false : null);
+      const iceOk = reg.ice ? iceValide(reg.ice) : (pays === "MA" ? false : null);
       const rcOk = !!reg.rc && /\d/.test(reg.rc);
       const ok = rcOk && iceOk !== false;
       controles.push(controle("format", pays === "MA" ? "RC et ICE au bon format" : "Numéro d'immatriculation au bon format", ok,
-        [reg.rc ? `RC ${reg.rc}${reg.tribunal ? ` (${reg.tribunal})` : ""}` : "RC absent", reg.ice ? `ICE ${reg.ice}${iceOk ? "" : " — l'ICE compte 15 chiffres"}` : null].filter(Boolean).join(" · ")));
+        [reg.rc ? `RC ${reg.rc}${reg.tribunal ? ` (${reg.tribunal})` : ""}` : "RC absent", reg.ice ? `ICE ${reg.ice}${iceOk ? "" : /^\d{15}$/.test(reg.ice) ? " — clé de contrôle incorrecte (numéro mal recopié ou inventé)" : " — l'ICE compte 15 chiffres"}` : null].filter(Boolean).join(" · ")));
     }
 
     // 3. Doublon : le même numéro sur un autre compte.

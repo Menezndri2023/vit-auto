@@ -70,10 +70,16 @@ describe("Vérification du registre — briques", () => {
     expect(reg.normaliserNumeros({ siren: "552 081 317 00011" }).siren).toBe(SIREN);
   });
 
+  it("ICE : 15 chiffres et clé de contrôle (divisible par 97)", () => {
+    expect(reg.iceValide("001561191000066")).toBe(true);   // exemple officiel python-stdnum
+    expect(reg.iceValide("001561191000067")).toBe(false);
+    expect(reg.iceValide("00156119100006")).toBe(false);
+  });
+
   it("numéros exigés selon le pays", () => {
     expect(reg.numerosManquants("FR", reg.normaliserNumeros({ denomination: "X" }))).toMatch(/SIREN/);
     expect(reg.numerosManquants("MA", reg.normaliserNumeros({ denomination: "X", rc: "12345" }))).toMatch(/ICE/);
-    expect(reg.numerosManquants("MA", reg.normaliserNumeros({ denomination: "X", rc: "12345", ice: "001234567000089" }))).toBeNull();
+    expect(reg.numerosManquants("MA", reg.normaliserNumeros({ denomination: "X", rc: "12345", ice: "001561191000066" }))).toBeNull();
     expect(reg.numerosManquants("FR", reg.normaliserNumeros({ siren: SIREN }))).toMatch(/dénomination/);
   });
 
@@ -203,8 +209,27 @@ describe("Vérification du registre — dépôt et décision automatique", () =>
     expect(fetchSimule).not.toHaveBeenCalled();
     expect(pv.registre.verification.statut).toBe("a_controler");
     expect(ctrl(pv, "format").ok).toBe(false); // ICE à 14 chiffres
+    expect(ctrl(pv, "format").detail).toMatch(/15 chiffres/);
     expect(ctrl(pv, "officiel")).toBeUndefined();
     expect(pv.criteria.businessLicense.verified).not.toBe(true);
+  });
+});
+
+describe("Vérification du registre — ICE mal recopié", () => {
+  it("Maroc : ICE à 15 chiffres mais clé fausse → format en rouge, motif clair", async () => {
+    const p = await createUser({ role: "partenaire", entityType: "entreprise", partnerActivity: "loueur", country: "MA", kycStatus: "VERIFIE" });
+    await deposer(p, { rc: "123456", ice: "001561191000067", denomination: "ATLAS CARS" });
+    const pv = await verdict(p._id);
+    expect(ctrl(pv, "format").ok).toBe(false);
+    expect(ctrl(pv, "format").detail).toMatch(/clé de contrôle incorrecte/);
+  });
+
+  it("Maroc : RC et ICE valides → format au vert, décision de l'admin", async () => {
+    const p = await createUser({ role: "partenaire", entityType: "entreprise", partnerActivity: "loueur", country: "MA", kycStatus: "VERIFIE" });
+    await deposer(p, { rc: "123456", ice: "001561191000066", denomination: "ATLAS CARS" });
+    const pv = await verdict(p._id);
+    expect(ctrl(pv, "format").ok).toBe(true);
+    expect(pv.registre.verification.statut).toBe("a_controler");
   });
 });
 
@@ -233,7 +258,7 @@ describe("Vérification du registre — l'admin garde la main", () => {
   it("nouveau document demandé : motif obligatoire, ancien retiré, partenaire prévenu, redépôt possible", async () => {
     const p = await createUser({ role: "partenaire", entityType: "entreprise", partnerActivity: "loueur", country: "MA", kycStatus: "VERIFIE" });
     const admin = await createUser({ role: "admin" });
-    await deposer(p, { rc: "123456", ice: "001234567000089", denomination: "ATLAS CARS" });
+    await deposer(p, { rc: "123456", ice: "001561191000066", denomination: "ATLAS CARS" });
     await verdict(p._id);
 
     let m = mockReqRes({ user: admin, params: { userId: String(p._id) }, body: { decision: "nouveau_document" } });
@@ -250,14 +275,14 @@ describe("Vérification du registre — l'admin garde la main", () => {
     expect(ev.registre).toEqual({ statut: "nouveau_document", motif: "Document illisible" });
     expect(await Notification.exists({ user: p._id, message: /Document illisible/ })).toBeTruthy();
 
-    expect((await deposer(p, { rc: "123456", ice: "001234567000089", denomination: "ATLAS CARS" })).statusCode).toBe(200);
+    expect((await deposer(p, { rc: "123456", ice: "001561191000066", denomination: "ATLAS CARS" })).statusCode).toBe(200);
     expect((await verdict(p._id)).registre.verification.statut).toBe("a_controler");
   });
 
   it("validation par l'équipe : badge affiché", async () => {
     const p = await createUser({ role: "partenaire", entityType: "entreprise", partnerActivity: "loueur", country: "MA", kycStatus: "VERIFIE" });
     const admin = await createUser({ role: "admin" });
-    await deposer(p, { rc: "123456", ice: "001234567000089", denomination: "ATLAS CARS" });
+    await deposer(p, { rc: "123456", ice: "001561191000066", denomination: "ATLAS CARS" });
     await verdict(p._id);
     const m = mockReqRes({ user: admin, params: { userId: String(p._id) }, body: { decision: "valider" } });
     await adminDecisionRegistre(m.req, m.res);

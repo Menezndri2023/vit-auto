@@ -114,7 +114,7 @@ describe("Partenaire — dépôt de ses pièces depuis Mon dossier", () => {
     const sans = mockReqRes({ user: p, body: { code: "registre", fichier: PDF } });
     await deposerMaPiece(sans.req, sans.res);
     expect(sans.res.statusCode).toBe(400);
-    const { req, res } = mockReqRes({ user: p, body: { code: "registre", fichier: PDF, numeros: { rc: "98765", ice: "001234567000089", denomination: "Loueur Test" } } });
+    const { req, res } = mockReqRes({ user: p, body: { code: "registre", fichier: PDF, numeros: { rc: "98765", ice: "001561191000066", denomination: "Loueur Test" } } });
     await deposerMaPiece(req, res);
     expect(res.statusCode).toBe(200);
 
