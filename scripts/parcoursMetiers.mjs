@@ -71,12 +71,13 @@ async function pageSaine(page, chemin, nom, journal) {
 // ── 1. Inscription de chaque métier ─────────────────────────────────────────
 const METIERS = [
   // [activité, entité, page d'arrivée, libellé d'onglet propre au métier, lien « Publier »]
-  ["loueur",      "particulier", "/kyc",                   "Ma flotte",        "/vendor"],
-  ["vendeur",     "particulier", "/kyc",                   "Demandes d'essai", "/vendor"],
-  ["exportateur", "particulier", "/kyc",                   "Annonces export",  "/importer-dashboard"],
-  ["chauffeur",   "particulier", "/vendor?type=chauffeur",       "Missions",         "/vendor?type=chauffeur"],
-  ["loisirs",     "particulier", "/kyc",                   "Mes activités",    "/vendor/submit-activity"],
-  ["pieces",      "entreprise",  "/kyc",                   "Mon catalogue",    "/vendor/submit-part"],
+  // Lot C (21/12/2026) : tous arrivent sur leur espace (carte « Démarrer »).
+  ["loueur",      "particulier", "/vendor/dashboard", "Ma flotte",        "/vendor"],
+  ["vendeur",     "particulier", "/vendor/dashboard", "Demandes d'essai", "/vendor"],
+  ["exportateur", "particulier", "/vendor/dashboard", "Annonces export",  "/importer-dashboard"],
+  ["chauffeur",   "particulier", "/vendor/dashboard", "Missions",         "/vendor?type=chauffeur"],
+  ["loisirs",     "particulier", "/vendor/dashboard", "Mes activités",    "/vendor/submit-activity"],
+  ["pieces",      "entreprise",  "/vendor/dashboard", "Mon catalogue",    "/vendor/submit-part"],
 ];
 
 async function inscriptions(browser) {

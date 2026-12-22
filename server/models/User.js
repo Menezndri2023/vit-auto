@@ -531,6 +531,8 @@ const userSchema = new mongoose.Schema({
     // Relance UNIQUE « badge Entreprise vérifiée » (exploitant, 21/12/2026) :
     // date de l'envoi ; jamais renvoyée ensuite.
     relanceBadge: { type: Date, default: null },
+    // Relance unique « première annonce » (lot C, 21/12/2026).
+    relancePremiereAnnonce: { type: Date, default: null },
     // Relances : 3 au plus pour une même liste de pièces manquantes ; le
     // compteur repart si la liste change (le partenaire a avancé).
     relances: {

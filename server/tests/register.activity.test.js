@@ -81,22 +81,22 @@ describe("POST /api/auth/register — activity/entityType", () => {
 });
 
 describe("resolveRequirements — table de redirection post-inscription", () => {
-  it("particulier (loueur/vendeur/exportateur) -> /kyc puis Founding Partner", () => {
+  it("particulier (loueur/vendeur/exportateur) -> espace partenaire (carte Démarrer, lot C)", () => {
     for (const activity of ["loueur", "vendeur", "exportateur"]) {
-      expect(resolveRequirements({ activity, entityType: "particulier" }).postRegistrationRedirect).toBe("/kyc");
+      expect(resolveRequirements({ activity, entityType: "particulier" }).postRegistrationRedirect).toBe("/vendor/dashboard");
     }
   });
 
-  it("chauffeur -> /kyc?next=driver-docs quel que soit entityType", () => {
+  it("chauffeur -> espace partenaire quel que soit entityType (lot C)", () => {
     for (const entityType of ["particulier", "professionnel", "entreprise", "concessionnaire"]) {
-      expect(resolveRequirements({ activity: "chauffeur", entityType }).postRegistrationRedirect).toBe("/vendor?type=chauffeur");
+      expect(resolveRequirements({ activity: "chauffeur", entityType }).postRegistrationRedirect).toBe("/vendor/dashboard");
     }
   });
 
-  it("professionnel/entreprise/concessionnaire (non-chauffeur) -> /kyc puis espace partenaire", () => {
+  it("professionnel/entreprise/concessionnaire (non-chauffeur) -> espace partenaire (lot C)", () => {
     for (const entityType of ["professionnel", "entreprise", "concessionnaire"]) {
       for (const activity of ["loueur", "vendeur", "exportateur"]) {
-        expect(resolveRequirements({ activity, entityType }).postRegistrationRedirect).toBe("/kyc");
+        expect(resolveRequirements({ activity, entityType }).postRegistrationRedirect).toBe("/vendor/dashboard");
       }
     }
   });

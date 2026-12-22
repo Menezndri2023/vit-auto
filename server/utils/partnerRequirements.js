@@ -22,7 +22,12 @@ export function resolveRequirements({ activity, entityType }) {
   // Partenaire (Founding) y est proposée à part, facultative et temporaire :
   // elle n'est plus un passage obligé ni un canal de vérification. Le
   // chauffeur dépose identité, permis et CV dans le formulaire de sa fiche.
-  const postRegistrationRedirect = driverRequired ? "/vendor?type=chauffeur" : "/kyc";
+  // Lot C (21/12/2026) : tous les partenaires, chauffeurs compris, arrivent
+  // sur leur espace : la carte « Démarrer comme partenaire » montre tout le
+  // chemin (identité, coordonnées, première annonce) avec un bouton par étape.
+  // Arriver directement sur /kyc cachait la suite — ceux qui s'arrêtaient là
+  // ne voyaient jamais leur espace.
+  const postRegistrationRedirect = "/vendor/dashboard";
 
   return {
     kyc: { required: !driverRequired, docs: driverRequired ? [] : ["identity"] },

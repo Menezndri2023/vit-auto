@@ -43,3 +43,12 @@
 @media (hover: none) and (pointer: coarse) {
   .btnPrincipal, .btnSecondaire { min-height: 44px; }
 }
+
+/* Première annonce en ligne (lot C, 21/12/2026) */
+.bravo { position: relative; border-color: #a7f3d0; background: #f0fdf4; }
+.bravoTete { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; padding-right: 40px; }
+.bravoIcone { display: inline-grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: #d1fae5; color: #047857; }
+.fermer {
+  position: absolute; top: 6px; right: 6px; display: inline-grid; place-items: center;
+  min-width: 44px; min-height: 44px; border: none; background: none; color: #475569; cursor: pointer;
+}

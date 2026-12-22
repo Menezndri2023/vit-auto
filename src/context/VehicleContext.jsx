@@ -496,6 +496,7 @@ export const VehicleProvider = ({ children }) => {
       const data = await response.json().catch(() => null);
       const err = new Error(data?.message || `Erreur serveur (${response.status}).`);
       if (data?.code) err.code = data.code;
+      if (Array.isArray(data?.manquants)) err.manquants = data.manquants; // pièces à fournir (lot C)
       throw err;
     }
     const data = await response.json();
@@ -561,6 +562,7 @@ export const VehicleProvider = ({ children }) => {
       const data = await response.json().catch(() => null);
       const err = new Error(data?.message || `Erreur serveur (${response.status}).`);
       if (data?.code) err.code = data.code;
+      if (Array.isArray(data?.manquants)) err.manquants = data.manquants; // pièces à fournir (lot C)
       throw err;
     }
     const data = await response.json();
@@ -604,6 +606,7 @@ export const VehicleProvider = ({ children }) => {
       const data = await response.json().catch(() => null);
       const err = new Error(data?.message || `Erreur serveur (${response.status}).`);
       if (data?.code) err.code = data.code;
+      if (Array.isArray(data?.manquants)) err.manquants = data.manquants; // pièces à fournir (lot C)
       throw err;
     }
     const data = await response.json();

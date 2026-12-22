@@ -111,4 +111,11 @@ describe("Droit de publier — autorisation provisoire", () => {
     expect(refusDePublication(u, "publier une annonce", dans(20)).code).toBe("CERTIFICATION_REQUIRED");
     expect(refusDePublication(u, "publier une annonce", dans(5))).toBeNull();
   });
+
+  it("refus : la pièce qui manque est nommée, avec la page où la déposer (lot C, 21/12)", () => {
+    const r = refusDePublication(partenaire({ sellerType: "entreprise", validationPartenaire: { statut: "a_completer", manquants: ["identite_representant", "inconnu"] } }), "importer une flotte");
+    expect(r.code).toBe("CERTIFICATION_REQUIRED");
+    expect(r.message).toBe("Pour importer une flotte, il vous reste à fournir : Pièce d'identité du représentant légal.");
+    expect(r.manquants).toEqual([{ code: "identite_representant", libelle: "Pièce d'identité du représentant légal", lien: "/vendor/dossier" }]);
+  });
 });

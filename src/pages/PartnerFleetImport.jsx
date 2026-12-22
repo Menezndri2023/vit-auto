@@ -1,3 +1,4 @@
+import { refusPublication } from "../utils/refusPublication";
 import Ico from "../components/Icone/Ico";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
@@ -164,10 +165,14 @@ const PartnerFleetImport = () => {
       error("Vérifiez votre identité (pièce d'identité + selfie) pour importer une flotte. Redirection…");
       setTimeout(() => navigate("/kyc"), 1500);
     } else if (e.code === "CERTIFICATION_REQUIRED") {
-      // Même cible que utils/refusPublication.js : la certification standard,
-      // pas le portail de l'Offre Partenaire Fondateur (facultative, LOI + Accord).
-      error("Terminez votre vérification partenaire pour importer une flotte. Redirection…");
-      setTimeout(() => navigate("/partner-certification"), 1500);
+      // Même cible que utils/refusPublication.js (lot C) : la page où déposer
+      // la pièce qui manque, nommée dans le message.
+      const { lien } = refusPublication(e, user);
+      const pieces = (e.manquants || []).map((m) => m.libelle).filter(Boolean);
+      error(pieces.length
+        ? `Pour importer votre flotte, il vous reste à fournir : ${pieces.join(", ")}. Redirection…`
+        : "Complétez votre dossier partenaire pour importer votre flotte. Redirection…");
+      setTimeout(() => navigate(lien), 2500);
     } else {
       error(e.message || fallback);
     }

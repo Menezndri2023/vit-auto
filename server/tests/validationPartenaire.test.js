@@ -6,15 +6,16 @@ import PartnerVerification from "../models/PartnerVerification.js";
 import { documentsExiges, documentsFacultatifs, evaluerPartenaire } from "../services/validationPartenaire.js";
 import { checkAndSendPartnerReminders } from "../utils/partnerReminders.js";
 import { refusDePublication } from "../utils/publishingGate.js";
-import { createUser, createDriverDoc } from "./helpers/fixtures.js";
+import { createUser, createDriverDoc, createVehicleDoc } from "./helpers/fixtures.js";
+import { partnerDocumentsMissingTemplate } from "../config/email.js";
 
 // Règle de l'exploitant (2026-10-09) : les pièces exigées dépendent du métier
 // et de l'entité du partenaire ; réunies (et le contact confirmé), le
 // partenaire est validé et ne reçoit plus aucune relance de documents.
 // 13/12/2026 : identité pour TOUS les partenaires, chauffeurs compris (selon
 // l'entité), le chauffeur fournit en plus son permis et son CV.
-// 21/12/2026 : registre de commerce FACULTATIF — contrôlé par l'équipe, il
-// ouvre le badge « Entreprise vérifiée », il ne bloque plus la publication.
+// 21/12/2026 : registre de commerce facultatif pour PUBLIER, obligatoire pour
+// le badge « Entreprise vérifiée » (contrôlé par l'équipe).
 const IL_Y_A_10_JOURS = new Date(Date.now() - 10 * 864e5);
 
 describe("documents exigés selon le métier et l'entité", () => {
@@ -144,6 +145,43 @@ describe("relances de documents", () => {
     for (const u of [recent, avecRegistre, particulier]) {
       expect(await Notification.exists({ user: u._id, titre: /Entreprise vérifiée/ })).toBeNull();
     }
+  });
+
+  it("première annonce : UNE relance au partenaire validé qui n'a rien publié, 3 jours après sa validation, bouton de son métier (lot C, 21/12)", async () => {
+    const opts = { role: "partenaire", entityType: "particulier", sellerType: "particulier", emailVerified: true, kycStatus: "VERIFIE", createdAt: IL_Y_A_10_JOURS };
+    const loisirs = await createUser({ ...opts, partnerActivity: "loisirs" });
+    const avecAnnonce = await createUser({ ...opts, partnerActivity: "loueur" });
+    await createVehicleDoc({ owner: avecAnnonce._id });
+    const recent = await createUser({ ...opts, partnerActivity: "loueur", createdAt: new Date() });
+    const incomplet = await createUser({ ...opts, partnerActivity: "chauffeur", kycStatus: "EN_ATTENTE" });
+    for (const u of [loisirs, avecAnnonce, recent, incomplet]) await evaluerPartenaire(u._id);
+    await User.updateMany({ _id: { $in: [loisirs._id, avecAnnonce._id] } }, { $set: { "validationPartenaire.valideLe": IL_Y_A_10_JOURS } });
+
+    // Jamais avant 3 jours après la mise en service.
+    process.env.RELANCE_PREMIERE_ANNONCE_DEBUT = new Date().toISOString();
+    await checkAndSendPartnerReminders();
+    expect(await Notification.exists({ user: loisirs._id, titre: /première annonce/ })).toBeNull();
+    process.env.RELANCE_PREMIERE_ANNONCE_DEBUT = IL_Y_A_10_JOURS.toISOString();
+    for (let i = 0; i < 3; i++) await checkAndSendPartnerReminders();
+    delete process.env.RELANCE_PREMIERE_ANNONCE_DEBUT;
+
+    const relances = await Notification.find({ user: loisirs._id, titre: /première annonce/ }).lean();
+    expect(relances).toHaveLength(1);
+    expect(relances[0].type).toBe("system");
+    expect(relances[0].lien).toBe("/vendor/submit-activity");
+    expect(relances[0].message).toMatch(/votre première activité/);
+    expect(relances[0].skipEmail).toBe(true);
+    expect((await User.findById(loisirs._id).lean()).validationPartenaire.relancePremiereAnnonce).toBeInstanceOf(Date);
+    for (const u of [avecAnnonce, recent, incomplet]) {
+      expect(await Notification.exists({ user: u._id, titre: /première annonce/ })).toBeNull();
+    }
+
+    // E-mail : invitation avec le bouton du métier, nom échappé.
+    const html = partnerDocumentsMissingTemplate("<b>Awa</b>", null, [], "/vendor/submit-activity", false, false, { libelle: "votre première activité", bouton: "Publier une activité" });
+    expect(html).toMatch(/Votre compte est prêt/);
+    expect(html).toMatch(/Publier une activité →/);
+    expect(html).toContain("/vendor/submit-activity");
+    expect(html).not.toContain("<b>Awa</b>");
   });
 
   it("trois relances au plus pour la même liste de pièces ; le compteur repart quand la liste change", async () => {

@@ -209,6 +209,9 @@ function safeUser(u) {
       companyName: u.business?.companyName || null,
       rccm:        u.business?.rccm        || null,
       address:     u.business?.address     || null,
+      // Ville de la page publique (Profil › Mon entreprise) : étape
+      // « Coordonnées » de la carte Démarrer (lot C, 21/12/2026).
+      city:        u.defaultLocation?.city || null,
     } : undefined,
   };
 }

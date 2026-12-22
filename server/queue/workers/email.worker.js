@@ -132,9 +132,10 @@ async function resolveEmailTemplate(type, data) {
     case "partner_documents_missing": {
       const { partnerDocumentsMissingTemplate } = await import("../../config/email.js");
       return {
-        subject: data.badgeEntreprise ? "VIT AUTO — Obtenez le badge « Entreprise vérifiée »"
+        subject: data.premiereAnnonce ? "VIT AUTO — Votre compte est prêt : publiez votre première annonce"
+          : data.badgeEntreprise ? "VIT AUTO — Obtenez le badge « Entreprise vérifiée »"
           : data.compteActif ? "VIT AUTO — Une pièce est demandée pour votre dossier (compte actif)" : "VIT AUTO — Documents manquants dans votre dossier partenaire",
-        html:    partnerDocumentsMissingTemplate(data.firstName, data.companyName, data.missingDocs, data.portalPath, !!data.compteActif, !!data.badgeEntreprise),
+        html:    partnerDocumentsMissingTemplate(data.firstName, data.companyName, data.missingDocs, data.portalPath, !!data.compteActif, !!data.badgeEntreprise, data.premiereAnnonce || null),
       };
     }
     case "account_incomplete": {

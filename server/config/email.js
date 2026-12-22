@@ -6,6 +6,7 @@
  * Les controllers existants n'ont pas besoin d'être modifiés.
  */
 import { sendViaEmail } from "../services/communication/CommunicationService.js";
+import { escapeHtml } from "../services/communication/templates/shared/components.js";
 
 export const FROM_ADDRESS = () => process.env.EMAIL_FROM || "VIT AUTO <noreply@vit-auto.com>";
 
@@ -65,11 +66,30 @@ export function foundingPartnerInfoRequestedTemplate(firstName, companyName, inf
 // automatique périodique + déclenchement manuel admin).
 // `compteActif` (13/12/2026) : partenaire déjà validé à qui une pièce est
 // désormais demandée (identité pour tous) — son compte n'est pas en attente.
-export function partnerDocumentsMissingTemplate(firstName, companyName, missingDocs, portalPath, compteActif = false, badgeEntreprise = false) {
+export function partnerDocumentsMissingTemplate(firstName, companyName, missingDocs, portalPath, compteActif = false, badgeEntreprise = false, premiereAnnonce = null) {
   const portalUrl = `${process.env.APP_URL || "https://vit-auto.com"}${portalPath || "/profile"}`;
+  // Relance unique « première annonce » (lot C, 21/12/2026) : compte validé,
+  // rien encore publié — invitation, avec le bouton du métier.
+  if (premiereAnnonce) {
+    return `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f8fafc;padding:32px">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
+  <h2 style="color:#0f1b3f">VIT AUTO — Votre compte est prêt</h2>
+  <p>Bonjour <strong>${escapeHtml(firstName || "")}</strong>,</p>
+  <p>Votre compte partenaire est <strong>validé</strong>. Il ne vous reste plus qu'à publier ${escapeHtml(premiereAnnonce.libelle || "votre première annonce")} pour être visible des clients de votre ville.</p>
+  <ul style="background:#eef1f8;border:1px solid #c7d2e8;border-radius:8px;padding:12px 28px;margin:16px 0;color:#1e3a6e">
+    <li>La publication est gratuite et prend quelques minutes.</li>
+    <li>Vous fixez vos prix et vos conditions.</li>
+    <li>Les demandes des clients arrivent dans votre espace, par notification et par e-mail.</li>
+  </ul>
+  <p style="text-align:center;margin:24px 0">
+    <a href="${portalUrl}" style="background:#0f1b3f;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">${escapeHtml(premiereAnnonce.bouton || "Publier ma première annonce")} →</a>
+  </p>
+  <p style="color:#64748b;font-size:.85rem">Besoin d'aide pour mettre vos offres en ligne ? Répondez simplement à cet e-mail ou écrivez à contact@vit-auto.com. Vous ne recevrez pas d'autre rappel à ce sujet.</p>
+</div></body></html>`;
+  }
   const list = (missingDocs || []).map((d) => `<li>${d}</li>`).join("");
   // Relance unique du badge « Entreprise vérifiée » (21/12/2026) : pièce
-  // FACULTATIVE, le compte est validé — ton d'invitation, pas de demande.
+  // obligatoire pour le badge, le compte est validé — ton d'invitation.
   if (badgeEntreprise) {
     return `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f8fafc;padding:32px">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 2px 12px rgba(0,0,0,.08)">

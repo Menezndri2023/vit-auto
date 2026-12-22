@@ -1,3 +1,5 @@
+import { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
+
 // ══════════════════════════════════════════════════════════════════════════════
 // DROIT DE PUBLIER — garde unique
 // ══════════════════════════════════════════════════════════════════════════════
@@ -58,8 +60,17 @@ export function refusDePublication(user, action = "publier une annonce", now = n
   if (user.certificationBadge !== "none") return null;
   if (autorisationProvisoireActive(user, now)) return null;
 
+  // Lot C (21/12/2026) : le refus dit exactement ce qui manque et où le
+  // déposer (pièces calculées par services/validationPartenaire.js), au lieu
+  // d'un renvoi générique vers une « vérification partenaire ».
+  const manquants = (user.validationPartenaire?.manquants || [])
+    .filter((c) => DOCUMENTS_PARTENAIRE[c])
+    .map((c) => ({ code: c, ...DOCUMENTS_PARTENAIRE[c] }));
   return {
     code: "CERTIFICATION_REQUIRED",
-    message: `Complétez votre vérification partenaire ${avantDe(action)}.`,
+    message: manquants.length
+      ? `Pour ${action}, il vous reste à fournir : ${manquants.map((m) => m.libelle).join(", ")}.`
+      : `Complétez votre vérification partenaire ${avantDe(action)}.`,
+    manquants,
   };
 }

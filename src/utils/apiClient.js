@@ -64,16 +64,20 @@ async function parseResponse(res) {
   if (!res.ok) {
     let msg = `Erreur ${res.status}`;
     let code;
+    let manquants;
     try {
       if (ct.includes("application/json")) {
         const err = await res.json();
         msg  = err.message || msg;
         code = err.code;
+        // Refus de publication : pièces à fournir et leur page (lot C).
+        if (Array.isArray(err.manquants)) manquants = err.manquants;
       }
     } catch { /* ignore */ }
     const error  = new Error(msg);
     error.status = res.status;
     error.code   = code;
+    if (manquants) error.manquants = manquants;
     throw error;
   }
   if (ct.includes("application/json")) return res.json();

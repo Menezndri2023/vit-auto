@@ -23,7 +23,11 @@ describe("refusPublication", () => {
   });
 
   it("certification : mène au parcours léger, pas au portail Fondateur", () => {
-    expect(refusPublication({ code: "CERTIFICATION_REQUIRED" }, {}).lien).toBe("/partner-certification");
+    expect(refusPublication({ code: "CERTIFICATION_REQUIRED" }, {}).lien).toBe("/vendor/dossier");
+    // Lot C : la pièce manquante est nommée, le lien mène à sa page de dépôt.
+    const r = refusPublication({ code: "CERTIFICATION_REQUIRED", manquants: [{ code: "identite", libelle: "Pièce d'identité et selfie", lien: "/kyc" }] }, {});
+    expect(r.message).toMatch(/il vous reste à fournir Pièce d'identité et selfie/);
+    expect(r.lien).toBe("/kyc");
   });
 
   it("erreur sans code de refus : rien (le message d'erreur habituel s'applique)", () => {

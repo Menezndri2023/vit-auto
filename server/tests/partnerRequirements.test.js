@@ -17,35 +17,35 @@ describe("resolveRequirements", () => {
       const req = resolveRequirements({ activity, entityType: "particulier" });
       expect(req.driver.required).toBe(false);
       expect(req.business.required).toBe(false);
-      expect(req.postRegistrationRedirect).toBe("/kyc");
+      expect(req.postRegistrationRedirect).toBe("/vendor/dashboard");
     }
   });
 
-  it("chauffeur (quel que soit entityType) exige les documents chauffeur et redirige vers next=driver-docs", () => {
+  it("chauffeur (quel que soit entityType) exige les documents chauffeur et arrive sur son espace partenaire (lot C)", () => {
     for (const entityType of ENTITY_TYPES) {
       const req = resolveRequirements({ activity: "chauffeur", entityType });
       expect(req.driver.required).toBe(true);
       expect(req.driver.docs).toEqual(["cv", "driverLicense"]);
       expect(req.kyc.required).toBe(false);
-      expect(req.postRegistrationRedirect).toBe("/vendor?type=chauffeur");
+      expect(req.postRegistrationRedirect).toBe("/vendor/dashboard");
     }
   });
 
-  it("professionnel/entreprise/concessionnaire (non-chauffeur) exigent les documents d'entreprise et redirigent vers /kyc puis l espace partenaire", () => {
+  it("professionnel/entreprise/concessionnaire (non-chauffeur) exigent les documents d'entreprise et arrivent sur leur espace partenaire (lot C)", () => {
     for (const entityType of ["professionnel", "entreprise", "concessionnaire"]) {
       for (const activity of ["loueur", "vendeur", "exportateur"]) {
         const req = resolveRequirements({ activity, entityType });
         expect(req.business.required).toBe(true);
         expect(req.business.docs).toEqual(["businessRegistration", "businessLicense", "exportLicense", "taxCertificate", "proofOfAddress"]);
-        expect(req.postRegistrationRedirect).toBe("/kyc");
+        expect(req.postRegistrationRedirect).toBe("/vendor/dashboard");
       }
     }
   });
 
-  it("un chauffeur professionnel/entreprise priorise la redirection driver-docs (le chauffeur passe d'abord par ses docs propres)", () => {
+  it("un chauffeur professionnel/entreprise arrive aussi sur son espace partenaire (lot C)", () => {
     const req = resolveRequirements({ activity: "chauffeur", entityType: "entreprise" });
     expect(req.driver.required).toBe(true);
     expect(req.business.required).toBe(true);
-    expect(req.postRegistrationRedirect).toBe("/vendor?type=chauffeur");
+    expect(req.postRegistrationRedirect).toBe("/vendor/dashboard");
   });
 });

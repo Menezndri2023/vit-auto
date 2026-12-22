@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { simulerApi } from "../../test/renderPage";
 import DemarragePartenaire from "./DemarragePartenaire";
@@ -21,11 +21,11 @@ describe("Démarrer comme partenaire", () => {
     expect(screen.queryByText("Importer ma flotte")).toBeNull();
     expect(screen.getByText("Publier mon profil").getAttribute("href")).toBe("/vendor?type=chauffeur");
     expect(screen.getByText("Offre Partenaire Fondateur (facultatif)")).toBeTruthy();
-    expect(screen.getByText(/1 étape sur 2/)).toBeTruthy();
+    expect(screen.getByText(/1 étape sur 3/)).toBeTruthy();   // identité ✓, coordonnées, profil
   });
 
   it("pièces transmises et profil envoyé : la carte disparaît, même sans dossier Fondateur", async () => {
-    const { container } = rendre({ validation: { statut: "valide", manquants: [] }, user: { role: "partenaire", partnerActivity: "chauffeur" }, nb: 1 });
+    const { container } = rendre({ validation: { statut: "valide", manquants: [] }, user: { role: "partenaire", partnerActivity: "chauffeur", phone: "+212600000001", business: { city: "Rabat" } }, nb: 2 });
     await new Promise((r) => setTimeout(r, 30));
     expect(container.textContent).toBe("");
   });
@@ -55,5 +55,32 @@ describe("Démarrer comme partenaire", () => {
     expect(lienPublication({ partnerActivity: "pieces" })).toBe("/vendor/submit-part");
     expect(lienPublication({ partnerActivity: "exportateur" })).toBe("/importer-dashboard");
     expect(lienPublication({ partnerActivity: "chauffeur", partnerActivities: ["loueur"] })).toBe("/vendor");
+  });
+
+  // ── Lot C (21/12/2026) ────────────────────────────────────────────────────
+  it("coordonnées : téléphone et ville demandés, lien vers le profil", async () => {
+    rendre({ validation: { statut: "valide", manquants: [] }, user: { role: "partenaire", partnerActivity: "loueur", phone: "+212600000001" }, nb: 3 });
+    expect(await screen.findByText("Renseigner vos coordonnées")).toBeTruthy();
+    expect(screen.getByText(/Ajoutez votre ville/)).toBeTruthy();
+    expect(screen.getByText("Compléter mon profil").getAttribute("href")).toBe("/profile");
+    expect(screen.getByText(/Vous pouvez déjà publier/)).toBeTruthy();   // identité reçue, compte validé
+  });
+
+  it("identité refusée : le partenaire le lit et peut redéposer", async () => {
+    rendre({ validation: { statut: "a_completer", manquants: [{ code: "identite", libelle: "Pièce d'identité et selfie", lien: "/kyc" }] },
+      user: { role: "partenaire", partnerActivity: "loueur", kycStatus: "REFUSE" } });
+    expect(await screen.findByText(/Votre pièce a été refusée/)).toBeTruthy();
+    expect(screen.getByText("Déposer une nouvelle pièce").getAttribute("href")).toBe("/kyc");
+  });
+
+  it("première annonce en ligne : félicitations une seule fois, avec la suite selon le métier", async () => {
+    localStorage.removeItem("vit-premiere-annonce-vue-p1");
+    const user = { _id: "p1", role: "partenaire", partnerActivity: "loisirs", phone: "+212600000001", business: { city: "Agadir" } };
+    rendre({ validation: { statut: "valide", manquants: [] }, user, nb: 1 });
+    expect(await screen.findByText("Votre première annonce est en ligne")).toBeTruthy();
+    expect(screen.getByText("Ajouter une autre offre").getAttribute("href")).toBe("/vendor/submit-activity");
+    fireEvent.click(screen.getByLabelText("Fermer"));
+    expect(screen.queryByTestId("premiere-annonce")).toBeNull();
+    expect(localStorage.getItem("vit-premiere-annonce-vue-p1")).toBe("1");
   });
 });

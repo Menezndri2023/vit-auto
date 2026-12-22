@@ -45,14 +45,9 @@ import { verifierDossierChauffeur } from "./verificationChauffeur.js";
 import { cacheClear } from "../utils/catalogCache.js";
 import { secteursDuPartenaire } from "../constants/partnerTaxonomy.js";
 
-export const DOCUMENTS_PARTENAIRE = {
-  contact:               { libelle: "Adresse e-mail ou numéro de téléphone confirmé", lien: "/profile" },
-  permis:                { libelle: "Permis de conduire", lien: "/vendor?type=chauffeur" },
-  cv:                    { libelle: "CV", lien: "/vendor?type=chauffeur" },
-  identite:              { libelle: "Pièce d'identité et selfie (vérification d'identité)", lien: "/kyc" },
-  registre:              { libelle: "Registre de commerce (RCCM, patente ou équivalent)", lien: "/partner-certification" },
-  identite_representant: { libelle: "Pièce d'identité du représentant légal", lien: "/partner-certification" },
-};
+// Libellés et pages de dépôt : constants/documentsPartenaire.js (source unique).
+export { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
+import { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
 
 const DOCS_ENTITE = {
   particulier:     ["identite"],

@@ -21,6 +21,10 @@ import Notification from "../models/Notification.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import { evaluerPartenaire, DOCUMENTS_PARTENAIRE } from "../services/validationPartenaire.js";
 import Vehicle from "../models/Vehicle.js";
+import Activity from "../models/Activity.js";
+import SparePart from "../models/SparePart.js";
+import Driver from "../models/Driver.js";
+import ImportExportListing from "../models/ImportExportListing.js";
 import { dispatch } from "../queue/index.js";
 import { nonBloquant } from "./nonBloquant.js";
 
@@ -69,7 +73,7 @@ function demandePieces(userId, r) {
   };
 }
 
-export async function sendReminder({ userId, companyName, missingDocs, portalPath, titre: titreDemande, message: messageDemande, whatsapp, compteActif = false, badgeEntreprise = false }) {
+export async function sendReminder({ userId, companyName, missingDocs, portalPath, titre: titreDemande, message: messageDemande, whatsapp, compteActif = false, badgeEntreprise = false, premiereAnnonce = null, typeNotif = "dossier_partenaire" }) {
   const user = await User.findById(userId).select("firstName email").lean();
   if (!user) return false;
   const titre   = titreDemande || "📋 Dossier partenaire incomplet";
@@ -77,17 +81,17 @@ export async function sendReminder({ userId, companyName, missingDocs, portalPat
   // skipEmail : l'e-mail dédié part juste en dessous — sans ce drapeau, le
   // filet e-mail des notifications envoyait une SECONDE copie (relevé du
   // 09/10/2026 : chaque relance arrivait en double dans la boîte du partenaire).
-  const notif = await Notification.create({ user: userId, titre, message, type: "dossier_partenaire", lien: portalPath || null, skipEmail: true }).catch(() => null);
+  const notif = await Notification.create({ user: userId, titre, message, type: typeNotif, lien: portalPath || null, skipEmail: true }).catch(() => null);
   // "notification_new" (pas "notification") + payload complet — voir
   // insuranceController.notify, même correctif (bug réel trouvé en audit).
   if (notif && global._io) {
     global._io.to(`user_${userId}`).emit("notification_new", {
-      _id: notif._id, type: "dossier_partenaire", titre, message, lien: portalPath || null, lu: false, createdAt: notif.createdAt,
+      _id: notif._id, type: typeNotif, titre, message, lien: portalPath || null, lu: false, createdAt: notif.createdAt,
     });
   }
   if (user.email) {
     await dispatch.partnerDocumentsMissing(user.email, String(userId), {
-      firstName: user.firstName, companyName, missingDocs, portalPath, compteActif, badgeEntreprise,
+      firstName: user.firstName, companyName, missingDocs, portalPath, compteActif, badgeEntreprise, premiereAnnonce,
     }).catch((e) => logger.error("dispatch.partnerDocumentsMissing:", e.message));
   }
   // WhatsApp (modèle approuvé nouvelle_demande_partenaire) : silencieux sans
@@ -108,11 +112,12 @@ const joignable = (u) => !u?.isTestAccount && !u?.deletedAt && u?.isActive !== f
 
 async function checkValidationPartenaires() {
   const partenaires = await User.find({ role: "partenaire", deletedAt: null, isActive: { $ne: false }, isTestAccount: { $ne: true } })
-    .select("_id createdAt validationPartenaire.relances validationPartenaire.relanceBadge validationPartenaire.valideLe")
+    .select("_id createdAt partnerActivity partnerActivities validationPartenaire.relances validationPartenaire.relanceBadge validationPartenaire.relancePremiereAnnonce validationPartenaire.valideLe")
     .lean();
   let sent = 0;
   for (const p of partenaires) {
     const r = await evaluerPartenaire(p._id);
+    if (await relancerPremiereAnnonce(p, r)) { sent++; continue; }
     if (await relancerBadgeEntreprise(p, r)) { sent++; continue; }
     // À compléter, ou validé avec une pièce DEMANDÉE (exigence ajoutée) ;
     // jamais un dossier suspendu.
@@ -137,8 +142,57 @@ async function checkValidationPartenaires() {
   return sent;
 }
 
+// ── Première annonce : UNE relance (exploitant, lot C, 21/12/2026) ──────────
+// Un partenaire validé qui n'a encore rien publié (relevé du 21/12 : 4 sur 9)
+// n'était relancé par personne. Une seule invitation, 3 jours après sa
+// validation, application + e-mail (pas de WhatsApp, décision de l'exploitant).
+// Jamais avant le 25/12 (texte relu par l'exploitant ; surcharge de test :
+// RELANCE_PREMIERE_ANNONCE_DEBUT). Passe AVANT le badge : publier d'abord.
+const ACTION_PUBLICATION = {
+  chauffeur:   { libelle: "votre profil chauffeur", bouton: "Publier mon profil", lien: "/vendor?type=chauffeur" },
+  loisirs:     { libelle: "votre première activité", bouton: "Publier une activité", lien: "/vendor/submit-activity" },
+  pieces:      { libelle: "votre première pièce", bouton: "Publier une pièce", lien: "/vendor/submit-part" },
+  exportateur: { libelle: "votre première annonce export", bouton: "Publier une annonce export", lien: "/importer-dashboard" },
+};
+const ACTION_PAR_DEFAUT = { libelle: "votre première annonce", bouton: "Publier ma première annonce", lien: "/vendor/dashboard" };
+
+export async function nombreAnnonces(userId) {
+  const n = await Promise.all([
+    Vehicle.countDocuments({ owner: userId }),
+    Activity.countDocuments({ owner: userId }),
+    SparePart.countDocuments({ owner: userId }),
+    Driver.countDocuments({ owner: userId }),
+    ImportExportListing.countDocuments({ partner: userId }),
+  ]);
+  return n.reduce((a, b) => a + b, 0);
+}
+
+async function relancerPremiereAnnonce(p, r) {
+  if (!r || r.statut !== "valide" || r.manquants.length) return false;
+  if (p.validationPartenaire?.relancePremiereAnnonce) return false;
+  const debut = new Date(process.env.RELANCE_PREMIERE_ANNONCE_DEBUT || "2026-12-22T00:00:00Z").getTime();
+  const depuis = Math.max(new Date(p.validationPartenaire?.valideLe || p.createdAt).getTime(), debut);
+  if (Date.now() - depuis < STALE_MS) return false;
+  if (await nombreAnnonces(p._id) > 0) return false;
+  // Un seul métier connu : bouton direct vers SON formulaire ; sinon l'espace
+  // partenaire, dont la carte « Démarrer » propose le bon bouton.
+  const metiers = [...new Set([p.partnerActivity, ...(p.partnerActivities || [])].filter(Boolean))];
+  const action = (metiers.length === 1 && ACTION_PUBLICATION[metiers[0]]) || ACTION_PAR_DEFAUT;
+  const ok = await sendReminder({
+    userId: p._id, companyName: null, portalPath: action.lien, missingDocs: [],
+    premiereAnnonce: action,
+    // Pas une pièce à fournir : type « system », comme les annonces incomplètes.
+    typeNotif: "system",
+    titre: "🚀 Votre compte est prêt : publiez votre première annonce",
+    message: `Votre compte partenaire est validé. Publiez ${action.libelle} pour être visible des clients de votre ville : c'est gratuit et cela prend quelques minutes.`,
+  });
+  if (ok) await User.updateOne({ _id: p._id }, { $set: { "validationPartenaire.relancePremiereAnnonce": new Date() } });
+  return ok;
+}
+
 // ── Badge « Entreprise vérifiée » : UNE relance (exploitant, 21/12/2026) ────
-// Le registre de commerce est facultatif ; le partenaire validé qui ne l'a pas
+// Le registre de commerce, facultatif pour publier, est OBLIGATOIRE pour le
+// badge (exploitant, 21/12/2026) ; le partenaire validé qui ne l'a pas
 // déposé est invité une seule fois, 3 jours après sa validation, à le fournir
 // pour obtenir le badge. Application + e-mail ; pas de WhatsApp (le seul
 // modèle approuvé parle d'une demande client à traiter).

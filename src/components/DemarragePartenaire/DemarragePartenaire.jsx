@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, FileSignature, IdCard, Upload } from "lucide-react";
+import { Check, FileSignature, IdCard, MapPin, PartyPopper, Upload, X } from "lucide-react";
 import useValidationPartenaire from "../../hooks/useValidationPartenaire";
 import { secteursDuPartenaire } from "../../constants/partnerTaxonomy";
 import styles from "./DemarragePartenaire.module.css";
@@ -27,6 +27,48 @@ import styles from "./DemarragePartenaire.module.css";
 //  · la publication dépend du métier : un chauffeur publie son profil, pas
 //    une flotte ; loisirs → activité ; pièces → pièce.
 // ═══════════════════════════════════════════════════════════════════════════
+// Lot C (21/12/2026) : trois étapes — identité (avec son état exact),
+// coordonnées (téléphone + ville : le téléphone n'est plus demandé à
+// l'inscription, or un client doit pouvoir joindre le partenaire), première
+// annonce. Le partenaire arrive ici dès son inscription (partnerRequirements).
+
+// État de l'identité, dit au partenaire tel qu'il est.
+function etapeIdentite(user, validation, manquants) {
+  const aFournir = manquants.length > 0;
+  const refusee = user?.kycStatus === "REFUSE" || user?.identityStatus === "rejected";
+  if (aFournir) {
+    const identiteManque = manquants.some((m) => m.code === "identite" || m.code === "identite_representant");
+    return {
+      ok: false,
+      detail: refusee && identiteManque
+        ? "Votre pièce a été refusée : déposez-en une nouvelle, nette et en cours de validité."
+        : `Il reste : ${manquants.map((m) => m.libelle).join(", ")}.`,
+      actions: [{ to: manquants[0]?.lien || "/vendor/dossier", label: refusee && identiteManque ? "Déposer une nouvelle pièce" : "Compléter" }],
+    };
+  }
+  const verifiee = user?.kycStatus === "VERIFIE" || user?.identityStatus === "verified";
+  return {
+    ok: true,
+    detail: verifiee ? "Identité vérifiée."
+      : validation?.statut === "valide" ? "Documents reçus, contrôlés par notre équipe. Vous pouvez déjà publier."
+        : "Documents reçus, en cours de contrôle.",
+    actions: [],
+  };
+}
+
+// Coordonnées visibles des clients : téléphone et ville.
+function etapeCoordonnees(user) {
+  // Ville : `business.city` (session, /api/auth/me) ou `defaultLocation.city`
+  // (réponse de l'enregistrement du profil, PATCH /api/users/me).
+  const ville = user?.business?.city || user?.defaultLocation?.city;
+  const manque = [!user?.phone && "votre téléphone (ou WhatsApp)", !ville && "votre ville"].filter(Boolean);
+  return {
+    ok: manque.length === 0,
+    detail: manque.length ? `Ajoutez ${manque.join(" et ")} : les clients doivent pouvoir vous joindre et vous trouver.` : "Téléphone et ville renseignés.",
+    actions: manque.length ? [{ to: "/profile", label: "Compléter mon profil" }] : [],
+  };
+}
+
 // Dossier soumis : plus rien à faire tant que l'équipe ne renvoie rien.
 const SOUMIS = new Set(["soumis", "en_review", "loi_signee", "accord_signe", "actif", "rejete"]);
 // L'équipe attend le partenaire : signature ou complément.
@@ -68,6 +110,10 @@ function etapePublication(user, nb) {
 
 export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   const validation = useValidationPartenaire(token);
+  // Première annonce en ligne : félicitations UNE fois par compte (lot C).
+  const cleBravo = `vit-premiere-annonce-vue-${user?._id || user?.id || ""}`;
+  const [bravoVu, setBravoVu] = useState(() => { try { return !!localStorage.getItem(cleBravo); } catch { return true; } });
+  const fermerBravo = () => { try { localStorage.setItem(cleBravo, "1"); } catch { /* stockage indisponible */ } setBravoVu(true); };
   const [dossiers, setDossiers] = useState(null);
   // Offre Partenaire Fondateur ouverte ? (date de fin automatique, interrupteur admin).
   // Fermée, elle n'est plus proposée — sauf un dossier déjà commencé.
@@ -98,25 +144,43 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   const manquants = Array.isArray(validation.manquants) ? validation.manquants.filter((m) => m && typeof m === "object") : [];
   // Une pièce demandée à un partenaire déjà validé (identité pour tous,
   // 13/12/2026) reste une étape à faire, même si son compte est actif.
-  const identiteOk = manquants.length === 0;
   const attente = dossiers.map((d) => A_SIGNER[d.status]).find(Boolean) || null;
   const offreSoumise = !!user?.isFounder || (!attente && dossiers.some((d) => SOUMIS.has(d.status)));
   const brouillon = dossiers.some((d) => d.status === "brouillon");
   const publication = etapePublication(user, nbAnnonces);
 
   const etapes = [
-    {
-      ok: identiteOk, Icone: IdCard,
-      titre: "Vérifier votre identité et vos documents",
-      detail: identiteOk ? "Documents transmis." : `Il reste : ${manquants.map((m) => m.libelle).join(", ")}.`,
-      actions: identiteOk ? [] : [{ to: manquants[0]?.lien || "/vendor/dossier", label: "Compléter" }],
-    },
+    { Icone: IdCard, titre: "Vérifier votre identité et vos documents", ...etapeIdentite(user, validation, manquants) },
+    { Icone: MapPin, titre: "Renseigner vos coordonnées", ...etapeCoordonnees(user) },
     { ok: nbAnnonces > 0, Icone: Upload, ...publication, actions: nbAnnonces > 0 ? [] : publication.actions },
   ];
   const faites = etapes.filter((e) => e.ok).length;
   // Étapes obligatoires faites : la carte disparaît, l'offre facultative aussi
   // — sauf si l'équipe attend une signature ou un complément.
-  if (faites === etapes.length && !attente) return null;
+  if (faites === etapes.length && !attente) {
+    // Tout est fait et c'est la toute première annonce : on le dit, avec la
+    // suite (deuxième annonce, vitrine à partager juste en dessous).
+    if (nbAnnonces !== 1 || bravoVu) return null;
+    return (
+      <section className={`${styles.carte} ${styles.bravo}`} aria-labelledby="bravo-titre" data-testid="premiere-annonce">
+        <button type="button" className={styles.fermer} aria-label="Fermer" onClick={fermerBravo}><X size={18} aria-hidden="true" /></button>
+        <div className={styles.bravoTete}>
+          <span className={styles.bravoIcone}><PartyPopper size={22} aria-hidden="true" /></span>
+          <div>
+            <h2 id="bravo-titre" className={styles.titre}>Votre première annonce est en ligne</h2>
+            <p className={styles.sous}>Les clients de votre ville peuvent la voir et vous envoyer leurs demandes : vous serez prévenu par notification et par e-mail. Partagez le lien de votre vitrine, juste en dessous, sur WhatsApp et vos réseaux.</p>
+          </div>
+        </div>
+        <div className={styles.actions}>
+          {publication.actions.map((a, i) => (
+            <Link key={a.to} to={a.to} className={i === 0 ? styles.btnPrincipal : styles.btnSecondaire} onClick={fermerBravo}>
+              {i === 0 && publication.actions.length === 1 ? "Ajouter une autre offre" : a.label}
+            </Link>
+          ))}
+        </div>
+      </section>
+    );
+  }
   const courante = etapes.findIndex((e) => !e.ok);
   // Offre facultative, après les étapes, tant qu'aucun dossier n'est soumis.
   const offre = offreSoumise ? null : (!offreOuverte && !attente && !brouillon) ? null : attente ? {

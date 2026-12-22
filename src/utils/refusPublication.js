@@ -24,9 +24,16 @@ export function refusPublication(err, user) {
     };
   }
   if (code === "CERTIFICATION_REQUIRED") {
+    // Lot C (21/12/2026) : le serveur dit ce qui manque et où le déposer
+    // (utils/publishingGate.js). Repli sur « Mon dossier », qui liste les
+    // pièces exigées — jamais plus l'ancienne certification en 8 niveaux.
+    const manquants = Array.isArray(err?.manquants) ? err.manquants.filter((m) => m?.libelle) : [];
     return {
-      message: "Votre annonce n'a pas été publiée : terminez d'abord votre vérification partenaire.",
-      lien: "/partner-certification", libelle: "Terminer ma vérification",
+      message: manquants.length
+        ? `Votre annonce n'a pas encore été publiée : il vous reste à fournir ${manquants.map((m) => m.libelle).join(", ")}. Votre saisie est conservée sur cette page.`
+        : "Votre annonce n'a pas encore été publiée : complétez d'abord votre dossier partenaire. Votre saisie est conservée sur cette page.",
+      lien: manquants[0]?.lien || "/vendor/dossier",
+      libelle: "Compléter mon dossier",
     };
   }
   if (code === "SECTEUR_REQUIS") {
