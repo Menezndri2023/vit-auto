@@ -465,26 +465,36 @@ async function partenaire(browser) {
   }
   const { ctx, page } = await contexte(browser, "partenaire", journal);
   await connecter(page, PARTNER);
-  // 1. Assistant de publication (7 étapes), annonce de location.
+  // 1. Assistant de publication (4 étapes depuis le 2026-12-22), annonce de
+  // location : le véhicule (identité résumée, type replié ou à choisir) →
+  // bon à savoir → prix et disponibilité → photos et aperçu.
   const titre = `Peugeot 3008 vérif ${DECALAGE}`;
   await page.goto(`${BASE}/vendor`, { waitUntil: "networkidle", timeout: 60000 });
   await page.getByRole("heading", { name: /Publier une annonce/ }).waitFor({ timeout: 30000 });
-  for (let etape = 1; etape <= 7; etape++) {
-    if (etape === 2) { await page.getByRole("button", { name: /Location/ }).first().click(); await page.waitForTimeout(300); }
-    if (etape === 6) {
+  for (let etape = 1; etape <= 4; etape++) {
+    if (etape === 1) {
+      // Compte multi-secteurs : le choix du type s'affiche ; loueur seul : déjà choisi.
+      const choixLocation = page.getByRole("button", { name: /Location de véhicule/ }).first();
+      if (await choixLocation.isVisible().catch(() => false)) { await choixLocation.click(); await page.waitForTimeout(300); }
+      // Coordonnées incomplètes : le résumé propose « Compléter », qui ouvre les champs.
+      const completer = page.getByRole("button", { name: "Compléter" }).first();
+      if (await completer.isVisible().catch(() => false)) { await completer.click(); await page.waitForTimeout(300); }
+    }
+    if (etape === 4) {
       const fichiers = page.locator("input[type=file]");
       for (let i = 0; i < Math.min(2, await fichiers.count()); i++) await fichiers.nth(i).setInputFiles([{ name: "photo-1.png", mimeType: "image/png", buffer: PNG }, { name: "photo-2.png", mimeType: "image/png", buffer: PNG }]).catch(() => {});
       await page.waitForTimeout(800);
     }
     // Fiche location complète (2026-12-12) : kilométrage, assurance et
     // livraison sont des choix obligatoires (boutons radio, ignorés par remplirEtape).
-    if (etape === 5) {
-      for (const libelle of ["Illimité", "Incluse dans le prix", "Retrait en agence uniquement"]) {
+    const choixObligatoires = { 2: ["Illimité", "Incluse dans le prix"], 3: ["Retrait en agence uniquement"] }[etape];
+    if (choixObligatoires) {
+      for (const libelle of choixObligatoires) {
         await page.locator("label", { hasText: libelle }).first().click().catch(() => {});
       }
     }
     await remplirEtape(page, { "permisAnneesMin": "2", "BMW X5": titre, "Toyota": "Peugeot", "Hilux": `3008 V${DECALAGE}`, "45000": "60", "50000": "60", "28000": "60", "Rue 10": "12 rue des Parcs, Casablanca", "Dakar": "Casablanca", "Grand Dakar": "Casablanca", "kilométrage": "Kilométrage 200 km/jour inclus", "Noir": "Gris" });
-    if (etape === 7) {
+    if (etape === 4) {
       for (const c of await page.locator("input[type=checkbox]").all()) { if (await c.isVisible() && !(await c.isChecked())) await c.check().catch(() => {}); }
       await clicStable(page.getByRole("button", { name: /Publier l'annonce/ }));
       break;
@@ -504,7 +514,7 @@ async function partenaire(browser) {
   const veh = (miens.vehicles || miens).find((v) => v.title === titre);
   if (!veh) throw new Error("annonce publiée absente de « mes annonces »");
   if (veh.status !== "pending") throw new Error(`statut après publication ${veh.status}, attendu pending (modération)`);
-  ok(`partenaire : annonce « ${titre} » publiée depuis l'assistant (7 étapes) → en attente de modération`);
+  ok(`partenaire : annonce « ${titre} » publiée depuis l'assistant (4 étapes) → en attente de modération`);
   // 2. Admin approuve → visible au catalogue et sur sa fiche.
   attendu(await admin(`/api/vehicles/${veh._id}/status`, { method: "PATCH", body: { status: "approved" } }), 200, "approbation admin");
   const fiche = attendu(await client(`/api/vehicles/${veh._id}`), 200, "fiche publique");
