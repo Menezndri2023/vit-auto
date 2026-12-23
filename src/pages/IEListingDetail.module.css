@@ -214,3 +214,14 @@
 .defects { margin: 20px 0; }
 /* Colonne de contenu principale à l'intérieur de « .page ». */
 .main { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+
+/* Achat import-export en 3 étapes (lot 4b, 23/12/2026) */
+.modalSteps { margin: 4px 0 12px; }
+.modalStepLabel { margin: 0 0 6px; font-size: .82rem; font-weight: 700; color: #64748b; }
+.modalStepBar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.modalStepBar span { height: 5px; border-radius: 999px; background: #e2e8f0; }
+.modalStepBar .modalStepOn { background: #ff4d2d; }
+.recapBox { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; font-size: .88rem; color: #1e293b; }
+.recapBox p { margin: 0; }
+.recapNote { margin: 6px 0 0; font-size: .82rem; color: #475569; line-height: 1.5; }
+.recapNote a { color: #ff4d2d; font-weight: 700; }

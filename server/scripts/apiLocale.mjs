@@ -386,6 +386,19 @@ async function semer(uri) {
       }
     }
   }
+  // Annonces de véhicule aussi (migration « prix-annonces-devise-annonce »,
+  // 2026-12-03) : semées en USD, elles étaient converties en MAD après
+  // l'écoute du serveur, et une réservation créée avant puis prolongée après
+  // la conversion changeait de chiffre (faux échec intermittent du
+  // 2026-12-22/23 : « après prolongation, montant 2230 ≠ 45 × 5 »).
+  {
+    const { default: Vehicle } = await import("../models/Vehicle.js");
+    const { conversionVersDevise, deviseDeLAnnonce } = await import("../utils/prixAnnonce.js");
+    for (const v of await Vehicle.find({ prixDevise: { $in: [null, ""] } }).lean()) {
+      const set = await conversionVersDevise(v, await deviseDeLAnnonce(v));
+      if (set) await Vehicle.updateOne({ _id: v._id }, { $set: set });
+    }
+  }
 
   // Comptes semés : consentements déjà donnés (sinon la fenêtre de
   // consentement, dossier CNDP, bloquerait le balayage navigateur).

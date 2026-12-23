@@ -339,23 +339,64 @@ function ImportCostCalculator({ listingId, availableIn }) {
 }
 
 // ── Formulaire de réservation ──────────────────────────────────────────────
-function ReservationModal({ listing, onClose, onSuccess }) {
-  const { token } = useAuth();
-  const [form, setForm] = useState({ destCountry: "", destCity: "", notes: "" });
-  const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState(null);
+// ── Achat import-export en 3 étapes (lot 4b, 23/12/2026) ───────────────────
+// Destination (et prix total pour l'achat direct) → vos informations (celles
+// du compte, plus un message) → récapitulatif → confirmer. Même schéma que
+// les autres services.
+const ETAPES_ACHAT_IE = ["Destination", "Vos informations", "Récapitulatif"];
 
-  // Un utilisateur clavier doit pouvoir fermer la modale sans souris.
+function FriseAchatIE({ etape }) {
+  return (
+    <div className={styles.modalSteps}>
+      <p className={styles.modalStepLabel}>Étape {etape} sur 3 — {ETAPES_ACHAT_IE[etape - 1]}</p>
+      <div className={styles.modalStepBar} aria-hidden="true">
+        {ETAPES_ACHAT_IE.map((l, i) => <span key={l} className={i < etape ? styles.modalStepOn : ""} />)}
+      </div>
+    </div>
+  );
+}
+
+// Coordonnées transmises au fournisseur : celles du compte (modifiables
+// depuis « Mon compte »), pour ne pas les ressaisir à chaque demande.
+function VosInformationsIE({ notes, setNotes, placeholder }) {
+  const { user } = useAuth();
+  const nom = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  return (
+    <>
+      <div className={styles.recapBox} data-testid="vos-informations-ie">
+        <p><strong>{nom || "Votre compte"}</strong></p>
+        {user?.email && <p>{user.email}</p>}
+        {user?.phone && <p>{user.phone}</p>}
+        <p className={styles.recapNote}>Ces coordonnées sont celles de votre compte. <Link to="/profile">Les modifier</Link></p>
+      </div>
+      <label className={styles.formFull}>
+        <span>Message au fournisseur (optionnel)</span>
+        <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={placeholder} />
+      </label>
+    </>
+  );
+}
+
+function useFermerAvecEchap(onClose) {
   useEffect(() => {
     const onKeyDown = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
+}
+
+function ReservationModal({ listing, onClose, onSuccess }) {
+  const { token } = useAuth();
+  const [etape, setEtape] = useState(1);
+  const [form, setForm] = useState({ destCountry: "", destCity: "", notes: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError]     = useState(null);
+  useFermerAvecEchap(onClose);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const submit = async () => {
+    if (loading) return;
     setLoading(true); setError(null);
     try {
       const res = await fetch("/api/import-export/transactions", {
@@ -383,61 +424,51 @@ function ReservationModal({ listing, onClose, onSuccess }) {
           <h2>Réserver ce véhicule</h2>
           <p className={styles.modalSub}>{listing.title}</p>
         </div>
+        <FriseAchatIE etape={etape} />
 
-        <div className={styles.modalInfo}>
-          <div className={styles.infoBox}>
-            <span><Ico e="✅" /></span>
-            <div>
-              <strong>Réservation sans frais</strong>
-              <p>Le véhicule sera marqué comme réservé pendant 72h. Aucun paiement n'est requis à cette étape.</p>
+        <div className={styles.reserveForm}>
+          {etape === 1 && (
+            <div className={styles.formRow}>
+              <label>
+                <span>Pays de destination *</span>
+                <input value={form.destCountry} onChange={(e) => set("destCountry", e.target.value)} placeholder="Ex : Maroc, France…" />
+              </label>
+              <label>
+                <span>Ville</span>
+                <input value={form.destCity} onChange={(e) => set("destCity", e.target.value)} placeholder="Ex : Casablanca, Marrakech…" />
+              </label>
             </div>
-          </div>
-          <div className={styles.infoBox}>
-            <span><Ico e="🔒" /></span>
-            <div>
-              <strong>Processus sécurisé</strong>
-              <p>Votre paiement sera effectué uniquement après confirmation du fournisseur et validation de l'offre finale.</p>
+          )}
+          {etape === 2 && (
+            <VosInformationsIE notes={form.notes} setNotes={(v) => set("notes", v)} placeholder="Précisez vos attentes, questions sur le véhicule…" />
+          )}
+          {etape === 3 && (
+            <div className={styles.recapBox} data-testid="recapitulatif-ie">
+              <p><strong>{listing.title}</strong></p>
+              <p>Destination : {[form.destCity, form.destCountry].filter(Boolean).join(", ")}</p>
+              {form.notes && <p>Message : {form.notes}</p>}
+              <p className={styles.recapNote} data-testid="delai-reponse">
+                Le fournisseur a 72 heures pour confirmer. Sans confirmation dans ce délai, la réservation expire et vous êtes prévenu. Aucun paiement n'est demandé à cette étape : vous ne payez qu'après avoir accepté l'offre finale.
+              </p>
             </div>
-          </div>
-        </div>
-
-        <form onSubmit={submit} className={styles.reserveForm}>
-          <div className={styles.formRow}>
-            <label>
-              <span>Pays de destination *</span>
-              <input
-                value={form.destCountry}
-                onChange={(e) => set("destCountry", e.target.value)}
-                placeholder="Ex : Maroc, France…"
-                required
-              />
-            </label>
-            <label>
-              <span>Ville</span>
-              <input
-                value={form.destCity}
-                onChange={(e) => set("destCity", e.target.value)}
-                placeholder="Ex : Casablanca, Marrakech…"
-              />
-            </label>
-          </div>
-          <label className={styles.formFull}>
-            <span>Message au fournisseur (optionnel)</span>
-            <textarea
-              rows={3}
-              value={form.notes}
-              onChange={(e) => set("notes", e.target.value)}
-              placeholder="Précisez vos attentes, questions sur le véhicule…"
-            />
-          </label>
+          )}
           {error && <p className={styles.formError}><Ico e="❌" /> {error}</p>}
           <div className={styles.modalActions}>
-            <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>
-            <button type="submit" className={styles.btnPrimary} disabled={loading}>
-              {loading ? "Réservation en cours…" : "Confirmer la réservation gratuite →"}
-            </button>
+            {etape > 1
+              ? <button type="button" className={styles.btnGhost} onClick={() => { setError(null); setEtape(etape - 1); }}>← Précédent</button>
+              : <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>}
+            {etape < 3 && (
+              <button type="button" className={styles.btnPrimary} disabled={etape === 1 && !form.destCountry.trim()} onClick={() => setEtape(etape + 1)}>
+                {etape === 2 ? "Voir le récapitulatif →" : "Suivant →"}
+              </button>
+            )}
+            {etape === 3 && (
+              <button type="button" className={styles.btnPrimary} disabled={loading} onClick={submit}>
+                {loading ? "Réservation en cours…" : "Confirmer la réservation gratuite →"}
+              </button>
+            )}
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );
@@ -453,6 +484,7 @@ function ReservationModal({ listing, onClose, onSuccess }) {
 // ═══════════════════════════════════════════════════════════════════════════
 function DirectPurchaseModal({ listing, onClose, onSuccess }) {
   const { token } = useAuth();
+  const [etape, setEtape]             = useState(1);
   const [destCountry, setDestCountry] = useState(listing.availableIn?.[0] || "");
   const [destCity, setDestCity]       = useState("");
   const [notes, setNotes]             = useState("");
@@ -460,13 +492,7 @@ function DirectPurchaseModal({ listing, onClose, onSuccess }) {
   const [estimating, setEstimating]   = useState(false);
   const [purchasing, setPurchasing]   = useState(false);
   const [error, setError]             = useState(null);
-
-  // Un utilisateur clavier doit pouvoir fermer la modale sans souris.
-  useEffect(() => {
-    const onKeyDown = (e) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  useFermerAvecEchap(onClose);
 
   const fetchEstimate = async () => {
     if (!destCountry) return;
@@ -504,6 +530,21 @@ function DirectPurchaseModal({ listing, onClose, onSuccess }) {
     }
   };
 
+  const detailTotal = estimate && (
+    <div className={styles.recapBox} data-testid="total-achat-ie">
+      {Object.entries(estimate.breakdown).filter(([key, value]) => key !== "commission" || Number(value) > 0).map(([key, value]) => (
+        <div key={key} style={{ display: "flex", justifyContent: "space-between", fontSize: ".82rem", padding: "4px 0", color: "#475569" }}>
+          <span>{COST_LINE_LABELS[key] || key}</span>
+          <span>{Number(value).toLocaleString("fr-FR")} {estimate.currency}</span>
+        </div>
+      ))}
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1rem", fontWeight: 900, paddingTop: 10, marginTop: 4, borderTop: "1px solid #e2e8f0", color: "#0f1b3f" }}>
+        <span>Total à payer</span>
+        <strong>{estimate.grandTotal.toLocaleString("fr-FR")} {estimate.currency}</strong>
+      </div>
+    </div>
+  );
+
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
@@ -515,63 +556,59 @@ function DirectPurchaseModal({ listing, onClose, onSuccess }) {
           <p className={styles.modalSub}>{listing.title}</p>
         </div>
 
-        <div className={styles.modalInfo}>
-          <div className={styles.infoBox}>
-            <span><Ico e="⚡" /></span>
-            <div>
-              <strong>Prix affiché, sans négociation</strong>
-              <p>Vous achetez immédiatement au prix de l'annonce + frais d'export réels (transport, douane, assurance) — pas d'étape de discussion ni d'attente d'offre.</p>
-            </div>
-          </div>
-        </div>
-
         {!listing.availableIn?.length ? (
           <p className={styles.formError}>Aucune destination de livraison configurée pour cette annonce — utilisez "Réserver" pour négocier avec le fournisseur.</p>
         ) : (
           <>
-            <div className={styles.formRow}>
-              <label>
-                <span>Pays de destination *</span>
-                <select value={destCountry} onChange={(e) => { setDestCountry(e.target.value); setEstimate(null); }}>
-                  {listing.availableIn.map((c) => <option key={c} value={c}>{getCountryFlag(c)} {c}</option>)}
-                </select>
-              </label>
-              <label>
-                <span>Ville</span>
-                <input value={destCity} onChange={(e) => { setDestCity(e.target.value); setEstimate(null); }} placeholder="Ex : Casablanca, Marrakech…" />
-              </label>
-            </div>
-
-            {!estimate ? (
-              <button type="button" className={styles.btnPrimary} onClick={fetchEstimate} disabled={estimating || !destCountry}>
-                {estimating ? "Calcul…" : "Calculer le prix total →"}
-              </button>
-            ) : (
+            <FriseAchatIE etape={etape} />
+            {etape === 1 && (
               <>
-                <div style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 16px", border: "1.5px solid #e2e8f0", margin: "10px 0" }}>
-                  {Object.entries(estimate.breakdown).filter(([key, value]) => key !== "commission" || Number(value) > 0).map(([key, value]) => (
-                    <div key={key} style={{ display: "flex", justifyContent: "space-between", fontSize: ".82rem", padding: "4px 0", color: "#475569" }}>
-                      <span>{COST_LINE_LABELS[key] || key}</span>
-                      <span>{Number(value).toLocaleString("fr-FR")} {estimate.currency}</span>
-                    </div>
-                  ))}
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1rem", fontWeight: 900, paddingTop: 10, marginTop: 4, borderTop: "1px solid #e2e8f0", color: "#0f1b3f" }}>
-                    <span>Total à payer</span>
-                    <strong>{estimate.grandTotal.toLocaleString("fr-FR")} {estimate.currency}</strong>
-                  </div>
+                <p className={styles.modalSub}>Prix de l'annonce + frais d'export réels (transport, douane, assurance), sans négociation.</p>
+                <div className={styles.formRow}>
+                  <label>
+                    <span>Pays de destination *</span>
+                    <select value={destCountry} onChange={(e) => { setDestCountry(e.target.value); setEstimate(null); }}>
+                      {listing.availableIn.map((c) => <option key={c} value={c}>{getCountryFlag(c)} {c}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    <span>Ville</span>
+                    <input value={destCity} onChange={(e) => { setDestCity(e.target.value); setEstimate(null); }} placeholder="Ex : Casablanca, Marrakech…" />
+                  </label>
                 </div>
-                <label className={styles.formFull}>
-                  <span>Message au fournisseur (optionnel)</span>
-                  <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Précisions éventuelles…" />
-                </label>
+                {!estimate && (
+                  <button type="button" className={styles.btnPrimary} onClick={fetchEstimate} disabled={estimating || !destCountry}>
+                    {estimating ? "Calcul…" : "Calculer le prix total →"}
+                  </button>
+                )}
+                {detailTotal}
+              </>
+            )}
+            {etape === 2 && <VosInformationsIE notes={notes} setNotes={setNotes} placeholder="Précisions éventuelles…" />}
+            {etape === 3 && (
+              <>
+                <div className={styles.recapBox} data-testid="recapitulatif-ie">
+                  <p><strong>{listing.title}</strong></p>
+                  <p>Destination : {[destCity, destCountry].filter(Boolean).join(", ")}</p>
+                  {notes && <p>Message : {notes}</p>}
+                </div>
+                {detailTotal}
+                <p className={styles.recapNote}>L'exportateur est prévenu dès la confirmation. Vous réglez ensuite selon les moyens de paiement indiqués sur l'annonce, en suivant votre transaction.</p>
               </>
             )}
 
             {error && <p className={styles.formError}><Ico e="❌" /> {error}</p>}
 
             <div className={styles.modalActions}>
-              <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>
-              {estimate && (
+              {etape > 1
+                ? <button type="button" className={styles.btnGhost} onClick={() => { setError(null); setEtape(etape - 1); }}>← Précédent</button>
+                : <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>}
+              {etape < 3 && (
+                <button type="button" className={styles.btnPrimary} disabled={etape === 1 && !estimate} onClick={() => setEtape(etape + 1)}>
+                  {etape === 2 ? "Voir le récapitulatif →" : "Suivant →"}
+                </button>
+              )}
+              {etape === 3 && estimate && (
                 <button type="button" className={styles.btnPrimary} onClick={confirmPurchase} disabled={purchasing}>
                   {purchasing ? "Achat en cours…" : `Confirmer l'achat — ${estimate.grandTotal.toLocaleString("fr-FR")} ${estimate.currency}`}
                 </button>

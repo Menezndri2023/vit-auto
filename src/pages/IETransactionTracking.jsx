@@ -79,6 +79,9 @@ const DOC_STATUS_CFG = {
 // server/services/litigeService.js (le serveur fait foi).
 const STATUTS_RECLAMATION = ["offer_accepted", "payment_pending", "payment_submitted", "in_escrow", "preparing", "shipped", "in_transit", "delivered", "funds_released", "completed"];
 
+// Échéance de la réservation (72 h), date et heure locales.
+const fmtEcheance = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
 function ProgressBar({ status }) {
   const currentIdx = STATUS_ORDER.indexOf(status);
   const terminalStatuses = ["cancelled", "disputed"];
@@ -164,12 +167,25 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
 
   const base = `/api/import-export/transactions/${tx._id}`;
 
+  // ── Réservation en attente côté acheteur : échéance des 72 h (lot 4b) ──
+  if (tx.status === "reserved" && role === "client" && tx.reservationExpires) {
+    return (
+      <div className={styles.actionCard} data-testid="echeance-reservation">
+        <h4>En attente de confirmation du fournisseur</h4>
+        <p>Le fournisseur a jusqu'au <strong>{fmtEcheance(tx.reservationExpires)}</strong> pour confirmer. Sans confirmation, la réservation expire et vous êtes prévenu. Aucun paiement n'est demandé à ce stade.</p>
+      </div>
+    );
+  }
+
   // ── Étape 5 : confirmation partenaire ─────────────────────────────────
   if (tx.status === "reserved" && role === "partner") {
     return (
       <div className={styles.actionCard}>
         <h4>Action requise — Confirmez la disponibilité</h4>
         <p>Le client a réservé ce véhicule. Confirmez que le véhicule est disponible, que le prix est valable et que les informations sont exactes.</p>
+        {tx.reservationExpires && (
+          <p data-testid="echeance-reservation"><strong>À confirmer avant le {fmtEcheance(tx.reservationExpires)}</strong> : sans confirmation, la réservation expire et l'acheteur est prévenu.</p>
+        )}
         {cancelReason !== null ? (
           <div className={styles.inlineForm}>
             <input

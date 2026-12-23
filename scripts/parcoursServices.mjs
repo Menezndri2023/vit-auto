@@ -307,6 +307,7 @@ async function importExport(browser) {
   if (!(publiques.listings || publiques).some((l) => l._id === listing._id)) throw new Error("annonce approuvée absente de la liste publique");
   ok("annonce d'export créée, approuvée, visible au public");
   // 2 bis. Publication depuis l'espace exportateur, en 4 étapes (lot 4a).
+  let annonceEcran = null;
   {
     const { ctx: ctxP, page: pageP } = await contexte(browser, "exportateur", journal);
     await connecter(pageP, PARTNER2);
@@ -340,6 +341,7 @@ async function importExport(browser) {
     const publiee = (miennes.listings || miennes).find((l) => l.title === titreIE);
     if (!publiee) throw new Error("export 4a : annonce publiée depuis l'écran introuvable");
     if (publiee.incoterm !== "FOB" || publiee.portDepart !== "Jebel Ali") throw new Error(`export 4a : Incoterm/port enregistrés ${publiee.incoterm}/${publiee.portDepart}`);
+    annonceEcran = publiee;
     ok("exportateur : annonce publiée depuis l'écran en 4 étapes (FOB Jebel Ali, aperçu)");
     await ctxP.close();
   }
@@ -350,6 +352,24 @@ async function importExport(browser) {
   const t = await texte(page);
   if (!/Land Cruiser/.test(t)) throw new Error("fiche annonce export sans le titre — écran : " + t.slice(0, 200));
   ok("client : fiche publique de l'annonce export rendue");
+  // 3 bis. Réservation en 3 étapes depuis l'écran (lot 4b), sur l'annonce
+  // publiée à l'écran : destination → vos informations → récapitulatif (72 h).
+  if (annonceEcran) {
+    if (annonceEcran.status !== "approved") attendu(await admin(`/api/import-export/listings/${annonceEcran._id}/status`, { method: "PATCH", body: { status: "approved" } }), 200, "approbation annonce écran");
+    await page.goto(`${BASE}/import-export/listings/${annonceEcran._id}`, { waitUntil: "networkidle", timeout: 60000 });
+    await clicStable(page.getByRole("button", { name: /Réserver gratuitement/ }));
+    await page.getByText("Étape 1 sur 3 — Destination").waitFor({ timeout: 10000 });
+    await page.getByPlaceholder("Ex : Maroc, France…").fill("Côte d'Ivoire");
+    await page.getByPlaceholder("Ex : Casablanca, Marrakech…").first().fill("Abidjan");
+    await clicStable(page.getByRole("button", { name: "Suivant →" }));
+    await page.getByTestId("vos-informations-ie").waitFor({ timeout: 10000 });
+    await clicStable(page.getByRole("button", { name: "Voir le récapitulatif →" }));
+    if (!/72 heures pour confirmer/.test(await page.getByTestId("delai-reponse").innerText())) throw new Error("réservation IE : délai de 72 h absent du récapitulatif");
+    await clicStable(page.getByRole("button", { name: /Confirmer la réservation gratuite/ }));
+    await page.waitForURL(/\/import-export\/transaction\//, { timeout: 20000 }).catch(async () => { throw new Error("réservation IE : pas de page de suivi — " + (await texte(page)).slice(0, 300)); });
+    await page.getByTestId("echeance-reservation").waitFor({ timeout: 15000 }).catch(async () => { throw new Error("suivi IE : échéance des 72 h absente — " + (await texte(page)).slice(0, 300)); });
+    ok("client : réservation import-export en 3 étapes, suivi avec l'échéance des 72 h");
+  }
   attendu(await client("/api/import-export/requests", { method: "POST", body: { firstName: "Client", lastName: "Démo", email: CLIENT, phone: "+2250700000000", serviceType: "import", sourceCountry: "AE", destCountry: "CI", vehicleType: "SUV", vehicleMake: "Toyota", vehicleModel: "Land Cruiser", vehicleYear: 2021, budget: 30000, currency: "USD", message: "Je souhaite importer ce véhicule à Abidjan." } }), 201, "demande import/export");
   ok("client : demande d'accompagnement import déposée");
   // Dossier d'import ouvert aussitôt, visible du client (2026-10-07).

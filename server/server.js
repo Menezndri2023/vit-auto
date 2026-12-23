@@ -21,6 +21,7 @@ import { startPublicationScheduler } from "./utils/publicationPlanifiee.js";
 import { startMonthlyReportScheduler } from "./utils/monthlyPartnerReport.js";
 import { startBookingReminderScheduler } from "./utils/bookingReminders.js";
 import { startPartnerResponseScheduler } from "./utils/partnerResponseReminders.js";
+import { startExpirationReservationsIE } from "./services/expirationReservationsIE.js";
 import { startSalesLeadScheduler } from "./utils/salesLeadScheduler.js";
 import { startWeeklyFunnelReportScheduler } from "./utils/weeklyFunnelReport.js";
 import { startDailyOpsDigestScheduler } from "./utils/dailyOpsDigest.js";
@@ -1816,6 +1817,9 @@ const startServer = async () => {
     // ── Délai de réponse partenaire — Booking Engine (2026-09) ───────────
     // En mémoire (pas de job Redis) — voir utils/partnerResponseReminders.js.
     startPartnerResponseScheduler();
+
+    // ── Import-export : réservation non confirmée sous 72 h → expirée (23/12/2026) ──
+    startExpirationReservationsIE();
 
     // ── Demandes d'essai : SLA partenaire, résultat, suivi client ─────────
     // En mémoire (pas de job Redis) — voir utils/salesLeadScheduler.js.
