@@ -105,3 +105,27 @@ export function metierDeCampagne(search = "", store = stockage()) {
   const campagne = utmEffectifs((c) => entrants.get(c), store).utm_campaign;
   return METIER_DE_CAMPAGNE[campagne] || null;
 }
+
+// Entonnoir des campagnes (23/12/2026) : visite de /partenaires, appui sur
+// « S'inscrire », ouverture du formulaire. Un compteur anonyme côté serveur
+// (aucun cookie, aucun identifiant), une seule fois par étape et par onglet.
+// Sans campagne dans l'adresse ou la session, rien n'est envoyé.
+const CLE_ETAPES = "vitauto_etapes_campagne";
+export function signalerEtapeCampagne(etape, search = "", store = stockage()) {
+  try {
+    const entrants = new URLSearchParams(search);
+    const utm = utmEffectifs((c) => entrants.get(c), store);
+    if (!utm.utm_campaign) return false;
+    const deja = JSON.parse(store?.getItem(CLE_ETAPES) || "[]");
+    const cle = `${utm.utm_campaign}:${etape}`;
+    if (deja.includes(cle)) return false;
+    store?.setItem(CLE_ETAPES, JSON.stringify([...deja, cle].slice(-30)));
+    const corps = JSON.stringify({ etape, utm_campaign: utm.utm_campaign, utm_source: utm.utm_source || "" });
+    const envoye = typeof navigator !== "undefined" && navigator.sendBeacon
+      && navigator.sendBeacon("/api/analytics/campagne", new Blob([corps], { type: "application/json" }));
+    if (!envoye && typeof fetch === "function") {
+      fetch("/api/analytics/campagne", { method: "POST", headers: { "Content-Type": "application/json" }, body: corps, keepalive: true }).catch(() => {});
+    }
+    return true;
+  } catch { return false; }
+}

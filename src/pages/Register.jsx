@@ -8,7 +8,7 @@ import { useCurrency } from "../context/CurrencyContext";
 import { useI18n } from "../context/I18nContext";
 import GoogleAuthButton from "../components/GoogleAuthButton/GoogleAuthButton";
 import { connexionNativeIos } from "../utils/connexionNative";
-import { lireOrigine } from "../utils/origineInscription";
+import { lireOrigine, signalerEtapeCampagne } from "../utils/origineInscription";
 import { WORLD_COUNTRIES } from "../data/worldCountries";
 import { ACTIVITIES, ACTIVITY_LABELS, ENTITY_TYPES, ENTITY_TYPE_LABELS, requiresBusinessDocs } from "../constants/partnerTaxonomy";
 import { resolveRequirements } from "../utils/partnerRequirements";
@@ -57,6 +57,9 @@ const Register = () => {
   useEffect(() => {
     if (countryCode) setForm((prev) => (prev.country ? prev : { ...prev, country: countryCode }));
   }, [countryCode]);
+
+  // Entonnoir des campagnes (23/12/2026) : formulaire ouvert, une fois par onglet.
+  useEffect(() => { signalerEtapeCampagne("formulaire", window.location.search); }, []);
 
   // Le bouton Google exige le pays et les accords. Grisé, il avalait le clic
   // sans rien dire ; il amène désormais au champ qui manque.

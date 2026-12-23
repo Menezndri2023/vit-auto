@@ -67,7 +67,7 @@ function SuiviCommercial({ s }) {
             <tbody>{s.semaines.map((w) => <tr key={w.semaine}><td>{fmtDate(w.semaine)}</td><td>{w.inscriptionsClients}</td><td>{w.inscriptionsPartenaires}</td><td>{w.reservations}</td><td>{w.avis}</td></tr>)}</tbody>
           </table>
         </div>
-        <p className={css.muted}>Visites et sources : Vercel › Analytics (mesure sans cookie). Comptes de test et annonces de démonstration exclus.</p>
+        <p className={css.muted}>Comptes de test et annonces de démonstration exclus. Visites des campagnes : voir l'entonnoir plus bas.</p>
       </div>
       {/* Origine des nouveaux partenaires (2026-12-16) : posée à l'inscription
           depuis l'adresse (from=partenaires, utm_*), sans cookie. */}
@@ -84,6 +84,25 @@ function SuiviCommercial({ s }) {
           </table>
         </div>
         <p className={css.muted}>« partenaires » = venu de la page Devenir partenaire, suivi de la source de campagne (utm_source) s'il y en a une ; « direct » = sans origine connue. Comptée depuis le 16/12/2026 : les inscriptions plus anciennes apparaissent en « direct ».</p>
+      </div>
+      {/* Entonnoir des campagnes (23/12/2026) : compteurs anonymes, sans cookie. */}
+      <div className={css.panneau}>
+        <h3>Entonnoir des campagnes (8 dernières semaines)</h3>
+        <div className={css.tableWrap}>
+          <table className={css.table} data-testid="entonnoir-campagnes">
+            <thead><tr><th>Campagne</th><th>Source</th><th>Visites</th><th>« S'inscrire »</th><th>Formulaire ouvert</th><th>Partenaires inscrits</th><th>Clients inscrits</th></tr></thead>
+            <tbody>
+              {(s.campagnes || []).length === 0
+                ? <tr><td colSpan={7}>Aucune visite de campagne enregistrée sur la période.</td></tr>
+                : s.campagnes.map((c) => (
+                  <tr key={`${c.campagne}|${c.source}`}>
+                    <td>{c.campagne}</td><td>{c.source || "—"}</td><td>{c.visite}</td><td>{c.clic_inscription}</td><td>{c.formulaire}</td><td>{c.partenaires}</td><td>{c.clients}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+        <p className={css.muted}>Une visite, un appui ou un formulaire est compté une fois par onglet, pour les adresses portant une campagne (utm_campaign). Aucun cookie ni identifiant de visiteur. Mesure en place depuis le 23/12/2026.</p>
       </div>
     </>
   );

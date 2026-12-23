@@ -1,11 +1,12 @@
 import Ico from "../components/Icone/Ico";
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
 import { useOffrePartenaire, dateFinOffre } from "../hooks/useOffrePartenaire";
 import { GRILLES_COMMISSION_REPLI, pourcent } from "../constants/grillesCommission";
-import { lienAvecOrigine, metierDeCampagne } from "../utils/origineInscription";
+import { lienAvecOrigine, metierDeCampagne, signalerEtapeCampagne } from "../utils/origineInscription";
 import css from "./Partenaires.module.css";
 
 // Page « Devenir partenaire », version courte (2026-12-16) : de 14 écrans de
@@ -62,6 +63,9 @@ export default function Partenaires() {
   const hero = metier
     ? { h1a: t(`part.m.${metier}.h1a`), h1b: t(`part.m.${metier}.h1b`), desc: t(`part.m.${metier}.desc`) }
     : { h1a: t("part.h1a"), h1b: t("part.h1b"), desc: t("part.heroDesc") };
+  // Entonnoir des campagnes (23/12/2026) : visite comptée une fois par onglet.
+  useEffect(() => { signalerEtapeCampagne("visite", search); }, [search]);
+  const clicInscription = estPartenaire ? undefined : () => signalerEtapeCampagne("clic_inscription", search);
   useDocumentMeta({
     title:       t("part.metaTitle"),
     description: t("part.metaDesc"),
@@ -78,7 +82,7 @@ export default function Partenaires() {
         <p>{hero.desc}</p>
         {estPartenaire
           ? <Link to="/vendor/dashboard" className={css.cta}>{t("part.hubCta")}</Link>
-          : <Link to={inscription} className={css.cta}>{t("part.becomeCta")}</Link>}
+          : <Link to={inscription} className={css.cta} onClick={clicInscription}>{t("part.becomeCta")}</Link>}
       </header>
 
       {/* ── 3 arguments ── */}
@@ -159,7 +163,7 @@ export default function Partenaires() {
           </ul>
           <div className={css.offreBas}>
             {/* Un partenaire déjà inscrit rejoint l'offre depuis son dossier, pas par une nouvelle inscription. */}
-            <Link to={estPartenaire ? "/partner-onboarding" : inscription} className={css.cta}>
+            <Link to={estPartenaire ? "/partner-onboarding" : inscription} className={css.cta} onClick={clicInscription}>
               {t(!estPartenaire ? "part.becomeCta" : user?.isFounder ? "part.myOfferCta" : "part.joinOfferCta")}
             </Link>
             <span>{t("part.founderWindow")}</span>
@@ -171,7 +175,7 @@ export default function Partenaires() {
       <section className={css.final}>
         <h2>{t("part.ctaTitle")}</h2>
         <p>{t("part.ctaDesc")}</p>
-        <Link to={estPartenaire ? "/vendor/dashboard" : inscription} className={css.cta}>
+        <Link to={estPartenaire ? "/vendor/dashboard" : inscription} className={css.cta} onClick={clicInscription}>
           {t(estPartenaire ? "part.hubCta" : "part.ctaStart")}
         </Link>
         <nav className={css.liens} aria-label={t("part.moreLinks")}>

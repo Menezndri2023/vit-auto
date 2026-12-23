@@ -18,6 +18,7 @@ import User from "../models/User.js";
 import { idsComptesDeTest } from "../utils/comptesDeTest.js";
 import { partenairesReels } from "./activationPartenaire.js";
 import { libelleOrigine } from "../utils/origineInscription.js";
+import { entonnoirCampagnes } from "./mesureCampagne.js";
 
 const JOUR = 864e5;
 export const SEMAINES = 8;
@@ -106,6 +107,8 @@ export async function calculerSuiviCommercial({ maintenant = new Date() } = {}) 
   const partenairesParOrigine = [...parOrigine].map(([origine, inscriptions]) => ({ origine, inscriptions }))
     .sort((a, b) => b.inscriptions - a.inscriptions || a.origine.localeCompare(b.origine));
   for (const r of avis) { const l = ligne(r.createdAt); if (l) l.avis += 1; }
+  // Entonnoir des campagnes (23/12/2026) : visites → « S'inscrire » → formulaire → comptes.
+  const campagnes = await entonnoirCampagnes({ depuis: premiereSemaine });
 
   // ── Loueurs et complétude ────────────────────────────────────────────────
   const actifsDepuis = (date) => partenaires.filter((p) => { const d = derniere.get(String(p._id)); return d && d >= date; }).length;
@@ -129,5 +132,6 @@ export async function calculerSuiviCommercial({ maintenant = new Date() } = {}) 
     parVille,
     semaines,
     partenairesParOrigine,
+    campagnes,
   };
 }

@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { screen, fireEvent } from "@testing-library/react";
 import { renderPage, simulerApi, connecter, utilisateurTest } from "../test/renderPage";
 import { _reinitialiserCacheOffre } from "../hooks/useOffrePartenaire";
-import { lienAvecOrigine, lireOrigine, nettoyerValeurOrigine } from "../utils/origineInscription";
+import { lienAvecOrigine, lireOrigine, nettoyerValeurOrigine, signalerEtapeCampagne } from "../utils/origineInscription";
 import Partenaires from "./Partenaires";
 
 // Version courte de la page (2026-12-16) et suivi de l'origine des inscriptions.
@@ -102,5 +102,38 @@ describe("utils/origineInscription", () => {
     expect(lireOrigine(new URLSearchParams("role=partenaire"))).toBeUndefined();
     expect(lireOrigine(new URLSearchParams("role=partenaire&from=partenaires&utm_source=fb")))
       .toEqual({ from: "partenaires", utm_source: "fb" });
+  });
+});
+
+describe("Entonnoir des campagnes (23/12)", () => {
+  beforeEach(() => { _reinitialiserCacheOffre(); window.sessionStorage.clear(); });
+
+  it("visite comptée une seule fois par onglet, appui sur « S'inscrire » compté", async () => {
+    const envois = [];
+    const beacon = vi.fn((url, blob) => { envois.push(url); blob.text().then((t) => envois.push(JSON.parse(t))); return true; });
+    vi.stubGlobal("navigator", { ...navigator, sendBeacon: beacon });
+    try {
+      afficher("/partenaires?utm_source=meta&utm_campaign=recrutement-location");
+      await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU/i, undefined, ATTENTE);
+      expect(signalerEtapeCampagne("visite", "?utm_campaign=recrutement-location")).toBe(false); // déjà comptée
+      fireEvent.click(document.querySelector("header a"));
+      await vi.waitFor(() => expect(envois.filter((e) => typeof e === "object").map((e) => e.etape)).toEqual(["visite", "clic_inscription"]));
+      expect(envois[0]).toBe("/api/analytics/campagne");
+      expect(envois.find((e) => typeof e === "object")).toEqual({ etape: "visite", utm_campaign: "recrutement-location", utm_source: "meta" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("sans campagne : rien n'est envoyé", async () => {
+    const beacon = vi.fn(() => true);
+    vi.stubGlobal("navigator", { ...navigator, sendBeacon: beacon });
+    try {
+      afficher("/partenaires");
+      await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU/i, undefined, ATTENTE);
+      expect(beacon).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
