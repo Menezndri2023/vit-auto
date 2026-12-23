@@ -19,6 +19,7 @@ import {
   adminCampagnesListe, adminCampagnesOptions, adminCampagnesModele, adminCampagnesApercu, adminCampagnesTest,
   adminCampagnesCreer, adminCampagnesModifier, adminCampagnesStatut, adminCampagnesEnvoyer,
   adminWhatsAppEtat, adminWhatsAppRegler, adminWhatsAppEnvoyer, adminWhatsAppRepondre,
+  adminReponsesListe, adminReponsesMode, adminReponsesEnvoyer, adminReponsesIgnorer,
   adminTableauBord,
   adminTaches,
   adminTachesCompteur,
@@ -48,6 +49,11 @@ router.patch ("/admin/campagne/auto",     isAdmin, adminCampagneAuto);
 router.get   ("/admin/campagne/whatsapp",         isAdmin, adminWhatsAppEtat);
 router.patch ("/admin/campagne/whatsapp",         isAdmin, adminWhatsAppRegler);
 router.post  ("/admin/campagne/whatsapp/envoyer", isAdmin, adminWhatsAppEnvoyer);
+// Réponses des prospects aux campagnes (23/12/2026) : file, mode, envoi en un clic.
+router.get   ("/admin/reponses",              isAdmin, adminReponsesListe);
+router.patch ("/admin/reponses/mode",         isAdmin, adminReponsesMode);
+router.post  ("/admin/reponses/:id/envoyer",  isAdmin, validateObjectId(), adminReponsesEnvoyer);
+router.patch ("/admin/reponses/:id/ignorer",  isAdmin, validateObjectId(), adminReponsesIgnorer);
 // Campagnes créées dans l'admin (CRM lot 4).
 router.get   ("/admin/campagnes",             isAdmin, adminCampagnesListe);
 router.get   ("/admin/campagnes/options",     isAdmin, adminCampagnesOptions);

@@ -48,6 +48,7 @@ import CampagneEmail from "./admin/sections/CampagneEmail.jsx";
 import CampagnesProspection from "./admin/sections/CampagnesProspection.jsx";
 import CrmClients from "./admin/sections/CrmClients.jsx";
 import CampagneWhatsApp from "./admin/sections/CampagneWhatsApp.jsx";
+import ReponsesProspects from "./admin/sections/ReponsesProspects.jsx";
 import CrmTableauBord from "./admin/sections/CrmTableauBord.jsx";
 import CrmTaches from "./admin/sections/CrmTaches.jsx";
 import { BandeauAction, HistoriqueFiche, LierCompte } from "./admin/sections/CrmFiche360.jsx";
@@ -4714,6 +4715,7 @@ export default function AdminPanel() {
 
             {crmCampagne && (
               <>
+                <ReponsesProspects headers={headers} showToast={showToast} onEnvoye={loadPartnerCrm} />
                 <CampagneEmail headers={headers} showToast={showToast} onEnvoye={loadPartnerCrm} />
                 <CampagneWhatsApp headers={headers} showToast={showToast} onEnvoye={loadPartnerCrm} />
                 <CampagnesProspection headers={headers} showToast={showToast} onEnvoye={loadPartnerCrm} />

@@ -394,6 +394,8 @@ function filtreEtape(etape, maintenant = new Date(), camp = RECRUTEMENT) {
     statut: "CONTACTE",
     "campagne.envoi1At": { $ne: null, $lte: new Date(maintenant.getTime() - camp.delaiJours * JOUR) },
     "campagne.envoi2At": null,
+    // A répondu par e-mail (23/12/2026), même par un refus : pas de relance.
+    "campagne.emailReponseAt": null,
   };
 }
 
@@ -438,7 +440,7 @@ export async function etatCampagne({ maintenant } = {}) {
   // Prochaine relance attendue : utile quand aucune n'est encore due.
   const enAttente = await PartnerCrm.findOne({
     secteur: { $in: SECTEURS_CAMPAGNE }, statut: "CONTACTE", "campagne.envoi2At": null,
-    "campagne.desinscritAt": null, "campagne.envoi1At": { $ne: null }, "campagne.code": DE_LA_CAMPAGNE(ID_RECRUTEMENT),
+    "campagne.desinscritAt": null, "campagne.emailReponseAt": null, "campagne.envoi1At": { $ne: null }, "campagne.code": DE_LA_CAMPAGNE(ID_RECRUTEMENT),
   }).sort({ "campagne.envoi1At": 1 }).select("campagne.envoi1At").lean();
   const base = enAttente?.campagne?.envoi1At;
   const parMetier = Object.fromEntries(SECTEURS_CAMPAGNE.map((m) => [m, prets.filter((f) => f.secteur === m).length]));
@@ -564,6 +566,20 @@ export async function desinscrire(id, jeton) {
   if (!fiche) throw Object.assign(new Error("Lien de désinscription invalide."), { status: 400 });
   if (fiche.campagne?.desinscritAt) return { deja: true };
 
+  await appliquerDesinscription(fiche, {
+    motif: "A demandé à ne plus être contacté (désinscription e-mail).",
+    resume: "Le prospect s'est désinscrit des e-mails de prospection.",
+  });
+  return { deja: false };
+}
+
+/**
+ * Désinscription d'une fiche : adresse ajoutée à la liste d'opposition, fiche
+ * sortie du pipeline (plus d'appel ni de message), motif clair pour l'équipe.
+ * Partagée par le lien de désinscription et le « STOP » écrit en réponse
+ * (services/reponsesProspects.js, 23/12/2026).
+ */
+export async function appliquerDesinscription(fiche, { motif, resume }) {
   const date = new Date();
   if (fiche.contactEmail) {
     await EmailOptOut.updateOne(
@@ -572,21 +588,18 @@ export async function desinscrire(id, jeton) {
       { upsert: true },
     );
   }
-  // Opposition à la prospection : la fiche sort du pipeline (plus d'appel ni de
-  // message), avec un motif clair pour l'équipe.
   const abandon = fiche.statut !== "ABANDONNE";
-  await PartnerCrm.updateOne({ _id: id }, {
+  await PartnerCrm.updateOne({ _id: fiche._id }, {
     $set: {
       "campagne.desinscritAt": date,
-      ...(abandon ? { statut: "ABANDONNE", motifAbandon: "A demandé à ne plus être contacté (désinscription e-mail)." } : {}),
+      ...(abandon ? { statut: "ABANDONNE", motifAbandon: motif } : {}),
       nextFollowUpDate: null, prochaineAction: "", updatedAt: date,
     },
     $push: {
       ...(abandon ? { statusHistory: { statut: "ABANDONNE", changedAt: date, changedBy: null } } : {}),
-      echanges: { date, canal: "email", resume: "Le prospect s'est désinscrit des e-mails de prospection.", par: null },
+      echanges: { date, canal: "email", resume, par: null },
     },
   });
-  return { deja: false };
 }
 
 // ── Envoi automatique quotidien (20/12/2026) ────────────────────────────────

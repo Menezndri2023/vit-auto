@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import logger from "../utils/logger.js";
 import { captureException } from "../config/sentry.js";
+import { recevoirEmail } from "../services/reponsesProspects.js";
 
 // ── Webhook Resend (bounce/complaint/delivered) ───────────────────────────────
 // Bug/manque réel corrigé (audit) : aucun webhook n'existait jusqu'ici — un
@@ -64,6 +65,18 @@ export const resendWebhook = async (req, res) => {
     const { type, data } = event;
     const messageId = data?.email_id;
     if (!messageId) return res.json({ received: true });
+
+    // E-mail REÇU (23/12/2026) : réponse d'un prospect aux campagnes de
+    // recrutement. Traité après l'accusé de réception (Resend attend une
+    // réponse rapide) ; idempotent si l'événement est rejoué.
+    if (type === "email.received") {
+      res.json({ received: true });
+      recevoirEmail(messageId).catch((e) => {
+        logger.error("[resendWebhook] e-mail reçu non traité :", e.message);
+        captureException(e, { controller: "commWebhookController.resendWebhook.received" });
+      });
+      return;
+    }
 
     if (type === "email.delivered") {
       await CommunicationLog.updateOne(

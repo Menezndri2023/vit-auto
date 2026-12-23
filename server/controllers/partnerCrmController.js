@@ -1,3 +1,4 @@
+import { listeReponses, changerModeReponses, envoyerReponse, ignorerReponse } from "../services/reponsesProspects.js";
 import { evaluerActivations, CHAMPS_PARTENAIRE } from "../services/activationPartenaire.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
 import mongoose from "mongoose";
@@ -737,3 +738,17 @@ export const desinscriptionPublique = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
+
+// ── Réponses des prospects (23/12/2026) : file de validation et mode ─────────
+export const adminReponsesListe = routeCampagne("adminReponsesListe", (req) => listeReponses(String(req.query.filtre || "a_faire")));
+export const adminReponsesMode = routeCampagne("adminReponsesMode", async (req) => {
+  const mode = await changerModeReponses(req.body?.mode, req.user.id);
+  logger.info("partnerCrm réponses : mode", { admin: String(req.user.id), mode });
+  return { mode };
+});
+export const adminReponsesEnvoyer = routeCampagne("adminReponsesEnvoyer", (req) =>
+  envoyerReponse(req.params.id, { sujet: req.body?.sujet, corps: req.body?.corps }, req.user.id));
+export const adminReponsesIgnorer = routeCampagne("adminReponsesIgnorer", async (req) => {
+  await ignorerReponse(req.params.id, req.user.id);
+  return { ignoree: true };
+});

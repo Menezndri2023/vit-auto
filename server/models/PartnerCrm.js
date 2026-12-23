@@ -80,6 +80,8 @@ const partnerCrmSchema = new mongoose.Schema({
     // Dernier message reçu du prospect sur le numéro dédié (21/12/2026) : ouvre
     // la fenêtre de 24 h pendant laquelle Meta autorise une réponse libre.
     whatsappReponseAt: { type: Date, default: null },
+    // Dernière réponse du prospect par e-mail (23/12/2026) : bloque la relance.
+    emailReponseAt: { type: Date, default: null },
   },
 
   // ── Pipeline ───────────────────────────────────────────────────────────────

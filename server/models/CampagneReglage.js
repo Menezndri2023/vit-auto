@@ -25,6 +25,9 @@ const campagneReglageSchema = new mongoose.Schema({
     langue: { type: String, default: "fr" },
     texte:  { type: String, default: "" },
   },
+  // Réponses aux prospects (`_id: "reponses_prospects"`, 23/12/2026) :
+  // « validation » (un clic dans l'admin) ou « automatique » (questions courantes).
+  modeReponses: { type: String, enum: ["validation", "automatique"], default: "validation" },
   updatedBy:  { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   updatedAt:  { type: Date, default: Date.now },
 });
