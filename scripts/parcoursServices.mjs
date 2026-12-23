@@ -370,6 +370,26 @@ async function importExport(browser) {
     await page.getByTestId("echeance-reservation").waitFor({ timeout: 15000 }).catch(async () => { throw new Error("suivi IE : échéance des 72 h absente — " + (await texte(page)).slice(0, 300)); });
     ok("client : réservation import-export en 3 étapes, suivi avec l'échéance des 72 h");
   }
+  // 3 ter. Demande logistique en 3 étapes depuis l'écran (lot 4c) : quoi et
+  // trajet → détails et contact (repris du compte) → récapitulatif → envoi.
+  await page.goto(`${BASE}/logistique`, { waitUntil: "networkidle", timeout: 60000 });
+  if (!(await page.getByTestId("log-etape").count())) await clicStable(page.getByRole("button", { name: "Nouvelle demande" }));
+  await page.getByText("Étape 1 sur 3 — Quoi et trajet").waitFor({ timeout: 10000 });
+  await page.locator("#log-dep-pays").selectOption("FR");
+  await page.locator("#log-dep-ville").fill("Marseille");
+  await page.locator("#log-arr-pays").selectOption("MA");
+  await page.locator("#log-arr-ville").fill("Casablanca");
+  await page.locator("#log-marque").fill("Peugeot");
+  await page.locator("#log-modele").fill("3008");
+  await clicStable(page.getByRole("button", { name: "Suivant →" }));
+  await page.getByText("Étape 2 sur 3 — Détails et contact").waitFor({ timeout: 10000 });
+  if (!(await page.locator("#log-mail").inputValue())) throw new Error("logistique : e-mail du compte non repris à l'étape 2");
+  await clicStable(page.getByRole("button", { name: "Voir le récapitulatif →" }));
+  const recapLog = await page.getByTestId("recap-logistique").innerText();
+  if (!/Marseille[\s\S]*Casablanca/.test(recapLog) || !recapLog.includes("Peugeot 3008")) throw new Error("logistique : récapitulatif incomplet — " + recapLog.slice(0, 300));
+  await clicStable(page.getByRole("button", { name: "Envoyer la demande" }));
+  await page.waitForURL(/\/logistique\/demandes\/[a-f0-9]{24}/, { timeout: 20000 }).catch(async () => { throw new Error("logistique : pas de page de suivi après envoi — " + (await texte(page)).slice(0, 300)); });
+  ok("client : demande logistique en 3 étapes (contact repris du compte), récapitulatif puis suivi");
   attendu(await client("/api/import-export/requests", { method: "POST", body: { firstName: "Client", lastName: "Démo", email: CLIENT, phone: "+2250700000000", serviceType: "import", sourceCountry: "AE", destCountry: "CI", vehicleType: "SUV", vehicleMake: "Toyota", vehicleModel: "Land Cruiser", vehicleYear: 2021, budget: 30000, currency: "USD", message: "Je souhaite importer ce véhicule à Abidjan." } }), 201, "demande import/export");
   ok("client : demande d'accompagnement import déposée");
   // Dossier d'import ouvert aussitôt, visible du client (2026-10-07).

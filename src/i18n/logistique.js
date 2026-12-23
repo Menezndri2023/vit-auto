@@ -165,6 +165,19 @@ export default {
   "log.envoi":        T("Envoi…", "Sending…", "جارٍ الإرسال…", "Enviando…", "发送中…"),
   "log.envoyerDemande": T("Envoyer la demande", "Send request", "إرسال الطلب", "Enviar la solicitud", "提交需求"),
   "log.brouillon":    T("Enregistrer un brouillon", "Save as draft", "حفظ كمسودة", "Guardar borrador", "保存草稿"),
+  // Demande en 3 étapes (lot 4c, 23/12/2026).
+  "log.etape1":       T("Quoi et trajet", "What and route", "ماذا ومسار النقل", "Qué y trayecto", "货物与路线"),
+  "log.etape2":       T("Détails et contact", "Details and contact", "التفاصيل والتواصل", "Detalles y contacto", "详情与联系方式"),
+  "log.etape3":       T("Récapitulatif", "Summary", "الملخص", "Resumen", "汇总"),
+  "log.etapeSur":     T("Étape {n} sur 3 — {libelle}", "Step {n} of 3 — {libelle}", "الخطوة {n} من 3 — {libelle}", "Paso {n} de 3 — {libelle}", "第 {n} 步，共 3 步 — {libelle}"),
+  "log.suivant":      T("Suivant →", "Next →", "التالي ←", "Siguiente →", "下一步 →"),
+  "log.precedent":    T("← Précédent", "← Back", "→ السابق", "← Anterior", "← 上一步"),
+  "log.voirRecap":    T("Voir le récapitulatif →", "See summary →", "عرض الملخص ←", "Ver el resumen →", "查看汇总 →"),
+  "log.recapTrajet":  T("Trajet", "Route", "المسار", "Trayecto", "路线"),
+  "log.recapQuoi":    T("À transporter", "To transport", "المطلوب نقله", "A transportar", "运输物品"),
+  "log.recapContact": T("Contact", "Contact", "التواصل", "Contacto", "联系方式"),
+  "log.ensuiteTitre": T("Ce qui se passe ensuite", "What happens next", "ما يحدث بعد ذلك", "Qué pasa después", "接下来"),
+  "log.ensuiteTexte": T("Votre demande est transmise à des transporteurs et transitaires partenaires. Vous comparez leurs devis dans votre espace au fur et à mesure qu'ils arrivent, et vous choisissez librement. Le prix du transport se règle directement avec le prestataire retenu.", "Your request is passed on to partner carriers and forwarders. You compare their quotes in your space as they arrive, and choose freely. The transport price is paid directly to the chosen provider.", "يُرسل طلبك إلى ناقلين ووكلاء عبور شركاء. تقارن عروضهم في فضائك فور وصولها وتختار بحرية. يُدفع ثمن النقل مباشرة لمقدم الخدمة المختار.", "Tu solicitud se transmite a transportistas y transitarios asociados. Comparas sus presupuestos en tu espacio a medida que llegan y eliges libremente. El precio del transporte se paga directamente al proveedor elegido.", "您的需求将转交给合作承运商和货代。报价到达后，您可在个人空间中比较并自由选择。运费直接支付给选定的服务商。"),
 
   // ── Espace client : suivi ────────────────────────────────────────────────
   "log.retourDemandes": T("← Mes demandes", "← My requests", "← طلباتي", "← Mis solicitudes", "← 我的需求"),

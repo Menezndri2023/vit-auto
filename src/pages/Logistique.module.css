@@ -90,3 +90,9 @@
   .infos { grid-template-columns: 1fr; }
   .infos dt { margin-top: 6px; }
 }
+
+/* Demande en 3 étapes — récapitulatif (lot 4c, 23/12/2026) */
+.recap { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 6px 14px; margin: 0 0 14px; font-size: .9rem; }
+.recap dt { font-weight: 700; color: #475569; }
+.recap dd { margin: 0; color: #0f1b3f; }
+@media (max-width: 480px) { .recap { grid-template-columns: 1fr; } .recap dd { margin-bottom: 6px; } }

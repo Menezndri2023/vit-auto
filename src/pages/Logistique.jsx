@@ -70,11 +70,38 @@ function appliquerPrefill(base, prefill = {}) {
   return f;
 }
 
+// Champs de chaque étape (lot 4c, 23/12/2026) : quoi et trajet / détails et
+// contact / récapitulatif. Mêmes clés que le serveur (champsManquants).
+const ETAPE_CHAMP = { contact: 2 };
+const etapeDuChamp = (c) => ETAPE_CHAMP[c] || 1;
+function manquantsEtape(f, etape) {
+  const m = [];
+  if (etape === 1) {
+    if (!f.depart.pays) m.push("depart.pays");
+    if (!f.depart.ville.trim()) m.push("depart.ville");
+    if (!f.arrivee.pays) m.push("arrivee.pays");
+    if (!f.arrivee.ville.trim()) m.push("arrivee.ville");
+    if (f.typeBesoin === "vehicule") {
+      if (!f.marchandise.vehicule.marque.trim()) m.push("marchandise.vehicule.marque");
+      if (!f.marchandise.vehicule.modele.trim()) m.push("marchandise.vehicule.modele");
+    } else if (!f.marchandise.description.trim()) m.push("marchandise.description");
+  }
+  if (etape === 2 && !f.contact.telephone.trim() && !f.contact.email.trim()) m.push("contact");
+  return m;
+}
+
 function Formulaire({ onCree, lienInitial }) {
   const api = useApi();
   const L = useLog();
   const { t } = L;
+  const { user } = useAuth();
   const [f, setF] = useState(VIDE);
+  const [etape, setEtape] = useState(1);
+  // Coordonnées du compte reprises d'office (modifiables), dès qu'il est chargé.
+  useEffect(() => {
+    if (!user) return;
+    setF((p) => ({ ...p, contact: { telephone: p.contact.telephone || user.phone || "", email: p.contact.email || user.email || "" } }));
+  }, [user]);
   const [commandes, setCommandes] = useState([]);
   const [lien, setLien] = useState("");
   // Une clé par formulaire : un double clic ou un envoi rejoué ne crée pas un
@@ -126,8 +153,19 @@ function Formulaire({ onCree, lienInitial }) {
     } catch (e) {
       setErreur(e.champs?.length ? t("log.aCompleter", { champs: e.champs.map((c) => t(`log.champ.${c}`)).join(", ") }) : e.message);
       setManquants(e.champs || []);
+      if (e.champs?.length) setEtape(Math.min(...e.champs.map(etapeDuChamp)));
     } finally { setEnvoi(false); }
   };
+
+  // « Suivant » ne contrôle que l'étape affichée.
+  const suivant = () => {
+    const m = manquantsEtape(f, etape);
+    setManquants(m);
+    if (m.length) { setErreur(t("log.aCompleter", { champs: m.map((c) => t(`log.champ.${c}`)).join(", ") })); return; }
+    setErreur("");
+    setEtape((n) => Math.min(n + 1, 3));
+  };
+  const precedent = () => { setErreur(""); setManquants([]); setEtape((n) => Math.max(n - 1, 1)); };
 
   const pays = (id, valeur, chemin, label) => (
     <Champ id={id} label={label} erreur={msg(chemin)}>
@@ -139,117 +177,155 @@ function Formulaire({ onCree, lienInitial }) {
   );
 
   return (
-    <form className={styles.bloc} onSubmit={(e) => { e.preventDefault(); envoyer(false); }} noValidate>
+    <form className={styles.bloc} onSubmit={(e) => { e.preventDefault(); if (etape < 3) suivant(); else envoyer(false); }} noValidate>
       <h2>{t("log.nouvelleDemande")}</h2>
-      {commandes.length > 0 && (
-        <div className={styles.champ} style={{ marginBottom: 14 }}>
-          <label htmlFor="log-commande">{t("log.rattacher")}</label>
-          <select id="log-commande" value={lien} onChange={(e) => choisirCommande(e.target.value, commandes)}>
-            <option value="">{t("log.aucuneCommande")}</option>
-            {commandes.map((c) => (
-              <option key={`${c.type}:${c.id}`} value={`${c.type}:${c.id}`}>
-                {t(c.role === "vendeur" ? "log.vente" : "log.achat")}{c.libelle}{c.reference ? ` (${c.reference})` : ""}{c.dossiersLogistiques?.length ? t("log.dossiersOuverts", { n: c.dossiersLogistiques.length }) : ""}
-              </option>
-            ))}
-          </select>
-          <span className={styles.aideChamp}>{t(commandeChoisie ? "log.aidePrerempli" : "log.aideCommande")}</span>
-          {commandeChoisie?.incoterm?.libelle && (
-            <span className={styles.aideChamp}>{t("log.incotermCommandeAide", { libelle: commandeChoisie.incoterm.libelle, etat: commandeChoisie.incoterm.statut === "accepte" ? "" : t("log.proposeNonAccepte") })}</span>
+      <p className={styles.aideChamp} data-testid="log-etape">{t("log.etapeSur", { n: etape, libelle: t(`log.etape${etape}`) })}</p>
+      {etape === 1 && (
+        <>
+        {commandes.length > 0 && (
+          <div className={styles.champ} style={{ marginBottom: 14 }}>
+            <label htmlFor="log-commande">{t("log.rattacher")}</label>
+            <select id="log-commande" value={lien} onChange={(e) => choisirCommande(e.target.value, commandes)}>
+              <option value="">{t("log.aucuneCommande")}</option>
+              {commandes.map((c) => (
+                <option key={`${c.type}:${c.id}`} value={`${c.type}:${c.id}`}>
+                  {t(c.role === "vendeur" ? "log.vente" : "log.achat")}{c.libelle}{c.reference ? ` (${c.reference})` : ""}{c.dossiersLogistiques?.length ? t("log.dossiersOuverts", { n: c.dossiersLogistiques.length }) : ""}
+                </option>
+              ))}
+            </select>
+            <span className={styles.aideChamp}>{t(commandeChoisie ? "log.aidePrerempli" : "log.aideCommande")}</span>
+            {commandeChoisie?.incoterm?.libelle && (
+              <span className={styles.aideChamp}>{t("log.incotermCommandeAide", { libelle: commandeChoisie.incoterm.libelle, etat: commandeChoisie.incoterm.statut === "accepte" ? "" : t("log.proposeNonAccepte") })}</span>
+            )}
+          </div>
+        )}
+        <div className={styles.choixType} role="group" aria-label={t("log.typeBesoin")}>
+          {TYPES_BESOIN.map((x) => (
+            <button key={x.code} type="button" className={styles.choix} aria-pressed={f.typeBesoin === x.code} onClick={() => maj("typeBesoin", x.code)}>
+              <span aria-hidden="true"><Ico e={x.icone} /></span>{L.type(x.code)}
+            </button>
+          ))}
+        </div>
+
+        <div className={styles.formGrille}>
+          {pays("log-dep-pays", f.depart.pays, "depart.pays", t("log.paysDepart"))}
+          <Champ id="log-dep-ville" label={t("log.villeDepart")} erreur={msg("depart.ville")}>
+            <input id="log-dep-ville" value={f.depart.ville} aria-invalid={invalide("depart.ville")} onChange={(e) => maj("depart.ville", e.target.value)} autoComplete="address-level2" />
+          </Champ>
+          {pays("log-arr-pays", f.arrivee.pays, "arrivee.pays", t("log.paysArrivee"))}
+          <Champ id="log-arr-ville" label={t("log.villeArrivee")} erreur={msg("arrivee.ville")}>
+            <input id="log-arr-ville" value={f.arrivee.ville} aria-invalid={invalide("arrivee.ville")} onChange={(e) => maj("arrivee.ville", e.target.value)} />
+          </Champ>
+
+          {f.typeBesoin === "vehicule" ? (
+            <>
+              <Champ id="log-marque" label={t("log.marque")} erreur={msg("marchandise.vehicule.marque")}>
+                <input id="log-marque" value={f.marchandise.vehicule.marque} aria-invalid={invalide("marchandise.vehicule.marque")} onChange={(e) => maj("marchandise.vehicule.marque", e.target.value)} />
+              </Champ>
+              <Champ id="log-modele" label={t("log.modele")} erreur={msg("marchandise.vehicule.modele")}>
+                <input id="log-modele" value={f.marchandise.vehicule.modele} aria-invalid={invalide("marchandise.vehicule.modele")} onChange={(e) => maj("marchandise.vehicule.modele", e.target.value)} />
+              </Champ>
+              <Champ id="log-annee" label={t("log.anneeFac")}>
+                <input id="log-annee" type="number" inputMode="numeric" min="1900" max="2100" value={f.marchandise.vehicule.annee} onChange={(e) => maj("marchandise.vehicule.annee", e.target.value)} />
+              </Champ>
+              <div className={styles.champ}>
+                <span className={styles.legende}>{t("log.etat")}</span>
+                <label className={styles.caseLigne}>
+                  <input type="checkbox" checked={f.marchandise.vehicule.roulant === true} onChange={(e) => maj("marchandise.vehicule.roulant", e.target.checked)} />
+                  {t("log.vehiculeRoule")}
+                </label>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={styles.pleine}>
+                <Champ id="log-desc" label={t("log.natureMarchandise")} erreur={msg("marchandise.description")} aide={t("log.natureAide")}>
+                  <textarea id="log-desc" value={f.marchandise.description} aria-invalid={invalide("marchandise.description")} onChange={(e) => maj("marchandise.description", e.target.value)} />
+                </Champ>
+              </div>
+              <Champ id="log-qte" label={t("log.quantiteColis")}>
+                <input id="log-qte" type="number" inputMode="numeric" min="1" value={f.marchandise.quantite} onChange={(e) => maj("marchandise.quantite", e.target.value)} />
+              </Champ>
+              <Champ id="log-poids" label={t("log.poidsFac")}>
+                <input id="log-poids" type="number" inputMode="decimal" min="0" value={f.marchandise.poidsKg} onChange={(e) => maj("marchandise.poidsKg", e.target.value)} />
+              </Champ>
+              <Champ id="log-dim" label={t("log.dimFac")}>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {["longueurCm", "largeurCm", "hauteurCm"].map((k, i) => (
+                    <input key={k} aria-label={t(["log.longueur", "log.largeur", "log.hauteur"][i])} type="number" inputMode="decimal" min="0" value={f.marchandise[k]} onChange={(e) => maj(`marchandise.${k}`, e.target.value)} />
+                  ))}
+                </div>
+              </Champ>
+            </>
           )}
+
+        </div>
+        </>
+      )}
+      {etape === 2 && (
+        <div className={styles.formGrille}>
+          <Champ id="log-mode" label={t("log.modeTransportSouhaite")}>
+            <select id="log-mode" value={f.modeSouhaite} onChange={(e) => maj("modeSouhaite", e.target.value)}>
+              {MODES_TRANSPORT.map((m) => <option key={m.code} value={m.code}>{L.mode(m.code)}</option>)}
+            </select>
+          </Champ>
+          <Champ id="log-date" label={t("log.dateFac")}>
+            <input id="log-date" type="date" value={f.dateSouhaitee} onChange={(e) => maj("dateSouhaitee", e.target.value)} />
+          </Champ>
+          <div className={styles.pleine}>
+            <Champ id="log-contraintes" label={t("log.contraintesFac")} aide={t("log.contraintesAide")}>
+              <textarea id="log-contraintes" value={f.marchandise.contraintes} onChange={(e) => maj("marchandise.contraintes", e.target.value)} />
+            </Champ>
+          </div>
+          <div className={styles.pleine}>
+            <Champ id="log-docs" label={t("log.docsFac")} aide={t("log.docsAide")}>
+              <input id="log-docs" value={f.documentsDisponibles} onChange={(e) => maj("documentsDisponibles", e.target.value)} />
+            </Champ>
+          </div>
+          <Champ id="log-tel" label={t("log.telContact")} erreur={msg("contact")} aide={t("log.telAide")}>
+            <input id="log-tel" type="tel" autoComplete="tel" value={f.contact.telephone} aria-invalid={invalide("contact")} onChange={(e) => maj("contact.telephone", e.target.value)} />
+          </Champ>
+          <Champ id="log-mail" label={t("log.mailContact")} aide={t("log.mailAide")}>
+            <input id="log-mail" type="email" autoComplete="email" value={f.contact.email} onChange={(e) => maj("contact.email", e.target.value)} />
+          </Champ>
         </div>
       )}
-      <div className={styles.choixType} role="group" aria-label={t("log.typeBesoin")}>
-        {TYPES_BESOIN.map((x) => (
-          <button key={x.code} type="button" className={styles.choix} aria-pressed={f.typeBesoin === x.code} onClick={() => maj("typeBesoin", x.code)}>
-            <span aria-hidden="true"><Ico e={x.icone} /></span>{L.type(x.code)}
-          </button>
-        ))}
-      </div>
-
-      <div className={styles.formGrille}>
-        {pays("log-dep-pays", f.depart.pays, "depart.pays", t("log.paysDepart"))}
-        <Champ id="log-dep-ville" label={t("log.villeDepart")} erreur={msg("depart.ville")}>
-          <input id="log-dep-ville" value={f.depart.ville} aria-invalid={invalide("depart.ville")} onChange={(e) => maj("depart.ville", e.target.value)} autoComplete="address-level2" />
-        </Champ>
-        {pays("log-arr-pays", f.arrivee.pays, "arrivee.pays", t("log.paysArrivee"))}
-        <Champ id="log-arr-ville" label={t("log.villeArrivee")} erreur={msg("arrivee.ville")}>
-          <input id="log-arr-ville" value={f.arrivee.ville} aria-invalid={invalide("arrivee.ville")} onChange={(e) => maj("arrivee.ville", e.target.value)} />
-        </Champ>
-
-        {f.typeBesoin === "vehicule" ? (
-          <>
-            <Champ id="log-marque" label={t("log.marque")} erreur={msg("marchandise.vehicule.marque")}>
-              <input id="log-marque" value={f.marchandise.vehicule.marque} aria-invalid={invalide("marchandise.vehicule.marque")} onChange={(e) => maj("marchandise.vehicule.marque", e.target.value)} />
-            </Champ>
-            <Champ id="log-modele" label={t("log.modele")} erreur={msg("marchandise.vehicule.modele")}>
-              <input id="log-modele" value={f.marchandise.vehicule.modele} aria-invalid={invalide("marchandise.vehicule.modele")} onChange={(e) => maj("marchandise.vehicule.modele", e.target.value)} />
-            </Champ>
-            <Champ id="log-annee" label={t("log.anneeFac")}>
-              <input id="log-annee" type="number" inputMode="numeric" min="1900" max="2100" value={f.marchandise.vehicule.annee} onChange={(e) => maj("marchandise.vehicule.annee", e.target.value)} />
-            </Champ>
-            <div className={styles.champ}>
-              <span className={styles.legende}>{t("log.etat")}</span>
-              <label className={styles.caseLigne}>
-                <input type="checkbox" checked={f.marchandise.vehicule.roulant === true} onChange={(e) => maj("marchandise.vehicule.roulant", e.target.checked)} />
-                {t("log.vehiculeRoule")}
-              </label>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className={styles.pleine}>
-              <Champ id="log-desc" label={t("log.natureMarchandise")} erreur={msg("marchandise.description")} aide={t("log.natureAide")}>
-                <textarea id="log-desc" value={f.marchandise.description} aria-invalid={invalide("marchandise.description")} onChange={(e) => maj("marchandise.description", e.target.value)} />
-              </Champ>
-            </div>
-            <Champ id="log-qte" label={t("log.quantiteColis")}>
-              <input id="log-qte" type="number" inputMode="numeric" min="1" value={f.marchandise.quantite} onChange={(e) => maj("marchandise.quantite", e.target.value)} />
-            </Champ>
-            <Champ id="log-poids" label={t("log.poidsFac")}>
-              <input id="log-poids" type="number" inputMode="decimal" min="0" value={f.marchandise.poidsKg} onChange={(e) => maj("marchandise.poidsKg", e.target.value)} />
-            </Champ>
-            <Champ id="log-dim" label={t("log.dimFac")}>
-              <div style={{ display: "flex", gap: 6 }}>
-                {["longueurCm", "largeurCm", "hauteurCm"].map((k, i) => (
-                  <input key={k} aria-label={t(["log.longueur", "log.largeur", "log.hauteur"][i])} type="number" inputMode="decimal" min="0" value={f.marchandise[k]} onChange={(e) => maj(`marchandise.${k}`, e.target.value)} />
-                ))}
-              </div>
-            </Champ>
-          </>
-        )}
-
-        <Champ id="log-mode" label={t("log.modeTransportSouhaite")}>
-          <select id="log-mode" value={f.modeSouhaite} onChange={(e) => maj("modeSouhaite", e.target.value)}>
-            {MODES_TRANSPORT.map((m) => <option key={m.code} value={m.code}>{L.mode(m.code)}</option>)}
-          </select>
-        </Champ>
-        <Champ id="log-date" label={t("log.dateFac")}>
-          <input id="log-date" type="date" value={f.dateSouhaitee} onChange={(e) => maj("dateSouhaitee", e.target.value)} />
-        </Champ>
-        <div className={styles.pleine}>
-          <Champ id="log-contraintes" label={t("log.contraintesFac")} aide={t("log.contraintesAide")}>
-            <textarea id="log-contraintes" value={f.marchandise.contraintes} onChange={(e) => maj("marchandise.contraintes", e.target.value)} />
-          </Champ>
-        </div>
-        <div className={styles.pleine}>
-          <Champ id="log-docs" label={t("log.docsFac")} aide={t("log.docsAide")}>
-            <input id="log-docs" value={f.documentsDisponibles} onChange={(e) => maj("documentsDisponibles", e.target.value)} />
-          </Champ>
-        </div>
-        <Champ id="log-tel" label={t("log.telContact")} erreur={msg("contact")} aide={t("log.telAide")}>
-          <input id="log-tel" type="tel" autoComplete="tel" value={f.contact.telephone} aria-invalid={invalide("contact")} onChange={(e) => maj("contact.telephone", e.target.value)} />
-        </Champ>
-        <Champ id="log-mail" label={t("log.mailContact")} aide={t("log.mailAide")}>
-          <input id="log-mail" type="email" autoComplete="email" value={f.contact.email} onChange={(e) => maj("contact.email", e.target.value)} />
-        </Champ>
-      </div>
+      {etape === 3 && <RecapDemande f={f} commande={commandeChoisie} />}
 
       {erreur && <p className={styles.erreur} role="alert" style={{ marginTop: 14 }}>{erreur}</p>}
       <div className={styles.actions}>
-        <button type="submit" className={styles.bouton} disabled={envoi}>{t(envoi ? "log.envoi" : "log.envoyerDemande")}</button>
+        {etape > 1 && <button type="button" className={styles.boutonSec} onClick={precedent}>{t("log.precedent")}</button>}
+        {etape < 3
+          ? <button type="submit" className={styles.bouton}>{t(etape === 2 ? "log.voirRecap" : "log.suivant")}</button>
+          : <button type="submit" className={styles.bouton} disabled={envoi}>{t(envoi ? "log.envoi" : "log.envoyerDemande")}</button>}
         <button type="button" className={styles.boutonSec} disabled={envoi} onClick={() => envoyer(true)}>{t("log.brouillon")}</button>
       </div>
     </form>
+  );
+}
+
+// Récapitulatif avant envoi (étape 3).
+function RecapDemande({ f, commande }) {
+  const L = useLog();
+  const { t } = L;
+  const v = f.marchandise.vehicule;
+  const quoi = f.typeBesoin === "vehicule"
+    ? [v.marque, v.modele, v.annee].filter(Boolean).join(" ")
+    : f.marchandise.description;
+  return (
+    <div data-testid="recap-logistique">
+      <dl className={styles.recap}>
+        <dt>{t("log.recapTrajet")}</dt>
+        <dd>{f.depart.ville} ({L.nomPays(f.depart.pays)}) → {f.arrivee.ville} ({L.nomPays(f.arrivee.pays)})</dd>
+        <dt>{t("log.recapQuoi")}</dt>
+        <dd>{L.type(f.typeBesoin)} — {quoi}{commande?.reference ? ` (${commande.reference})` : ""}</dd>
+        <dt>{t("log.modeTransportSouhaite")}</dt>
+        <dd>{L.mode(f.modeSouhaite)}{f.dateSouhaitee ? ` · ${L.fmtDate(f.dateSouhaitee)}` : ""}</dd>
+        <dt>{t("log.recapContact")}</dt>
+        <dd>{[f.contact.telephone, f.contact.email].filter(Boolean).join(" · ")}</dd>
+      </dl>
+      <p className={styles.encart}><strong>{t("log.ensuiteTitre")}.</strong> {t("log.ensuiteTexte")}</p>
+    </div>
   );
 }
 
