@@ -605,17 +605,20 @@ async function partenaire(browser) {
     const toast = await page.evaluate(() => [...document.querySelectorAll("[role=alert], [class*=toast]")].map((e) => e.innerText).join(" | ").slice(0, 200));
     if (/obligatoire|requis|invalide|veuillez|manquant/i.test(toast)) throw new Error(`étape ${etape} refusée : ${toast} — écran : ${avantClic}`);
   }
-  // La publication confirme SUR PLACE (« Annonce en cours d'examen »), sans redirection.
-  await page.getByText(/en cours d'examen|Annonce publiée|soumise/i).first().waitFor({ timeout: 45000 }).catch(async () => {
+  // La publication confirme SUR PLACE, sans redirection : « approuvée et
+  // publiée » (annonce complète, publication directe depuis le 23/12/2026) ou
+  // « en cours d'examen » (incomplète, en attente d'un administrateur).
+  await page.getByText(/en cours d'examen|approuvée et publiée|Annonce publiée|soumise/i).first().waitFor({ timeout: 45000 }).catch(async () => {
     const toast = await page.evaluate(() => [...document.querySelectorAll("[role=alert], [class*=toast]")].map((e) => e.innerText).join(" | ").slice(0, 200));
     throw new Error("pas de confirmation de publication — toast : " + toast + " — réponses : " + journal.join(" ; ").slice(0, 300) + " — écran : " + (await texte(page)).slice(0, 200));
   });
   const miens = (await partner("/api/vehicles/mine")).data;
   const veh = (miens.vehicles || miens).find((v) => v.title === titre);
   if (!veh) throw new Error("annonce publiée absente de « mes annonces »");
-  if (veh.status !== "pending") throw new Error(`statut après publication ${veh.status}, attendu pending (modération)`);
-  ok(`partenaire : annonce « ${titre} » publiée depuis l'assistant (4 étapes) → en attente de modération`);
-  // 2. Admin approuve → visible au catalogue et sur sa fiche.
+  // Partenaire vérifié + annonce complète : en ligne tout de suite (23/12/2026).
+  if (veh.status !== "approved") throw new Error(`statut après publication ${veh.status}, attendu approved (publication directe d'une annonce complète)`);
+  ok(`partenaire : annonce « ${titre} » publiée depuis l'assistant (4 étapes) → en ligne directement`);
+  // 2. L'admin garde la main : l'approbation reste possible et sans effet de bord.
   attendu(await admin(`/api/vehicles/${veh._id}/status`, { method: "PATCH", body: { status: "approved" } }), 200, "approbation admin");
   const fiche = attendu(await client(`/api/vehicles/${veh._id}`), 200, "fiche publique");
   if ((fiche.vehicle || fiche).status !== "approved") throw new Error("fiche non approuvée");
