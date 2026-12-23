@@ -231,11 +231,13 @@ const translations = {
   "booking.optionGps":        { fr: "GPS intégré",       en: "Built-in GPS",        ar: "نظام تحديد المواقع", es: "GPS integrado",       zh: "内置GPS"      },
   "booking.paymentCard":      { fr: "Carte bancaire",    en: "Credit card",         ar: "بطاقة مصرفية",       es: "Tarjeta bancaria",    zh: "银行卡"       },
   "booking.paymentCash":      { fr: "Espèces sur place", en: "Cash on site",        ar: "نقداً في الموقع",    es: "Efectivo en el lugar",zh: "现场现金支付"  },
-  "booking.step1Label":       { fr: "Dates & Prise en charge", en: "Dates & Pickup", ar: "التواريخ والاستلام", es: "Fechas y recogida",   zh: "日期与提车"   },
-  "booking.step1LabelTrial":  { fr: "Date & coordonnées", en: "Date & details", ar: "الموعد والبيانات", es: "Fecha y datos", zh: "日期与联系方式" },
-  "booking.step2Label":       { fr: "Options",           en: "Options",             ar: "الخيارات",           es: "Opciones",            zh: "选项"         },
-  "booking.step3Label":       { fr: "Paiement",          en: "Payment",             ar: "الدفع",              es: "Pago",                zh: "支付"         },
-  "booking.step4Label":       { fr: "Confirmation",      en: "Confirmation",        ar: "التأكيد",            es: "Confirmación",        zh: "确认"         },
+  // Parcours client en 3 étapes (22/12/2026).
+  "booking.etape1":            { fr: "Dates et options", en: "Dates & options", ar: "التواريخ والخيارات", es: "Fechas y opciones", zh: "日期与选项" },
+  "booking.etape1Essai":       { fr: "Date de l'essai", en: "Test drive date", ar: "موعد التجربة", es: "Fecha de la prueba", zh: "试驾日期" },
+  "booking.etape1Financement": { fr: "L'offre", en: "The offer", ar: "العرض", es: "La oferta", zh: "方案" },
+  "booking.etape2":            { fr: "Vos informations", en: "Your details", ar: "معلوماتك", es: "Sus datos", zh: "您的信息" },
+  "booking.etape3":            { fr: "Récapitulatif", en: "Summary", ar: "الملخص", es: "Resumen", zh: "摘要" },
+  "booking.delaiReponse":      { fr: "Le partenaire répond sous 2 heures. Sans réponse dans ce délai, la demande est annulée automatiquement et vous êtes prévenu(e).", en: "The partner replies within 2 hours. Without a reply in that time, the request is cancelled automatically and you are notified.", ar: "يرد الشريك خلال ساعتين. إذا لم يرد خلال هذه المدة، تُلغى الطلب تلقائيًا ويتم إبلاغك.", es: "El socio responde en 2 horas. Sin respuesta en ese plazo, la solicitud se cancela automáticamente y se le avisa.", zh: "合作方将在 2 小时内回复。若期间未回复，请求将自动取消并通知您。" },
   "booking.gpsDeniedError":       { fr: "Accès GPS refusé.",       en: "GPS access denied.",       ar: "تم رفض الوصول لتحديد الموقع.", es: "Acceso GPS denegado.",     zh: "GPS访问被拒绝。" },
   "booking.gpsUnavailableError":  { fr: "Position indisponible.",  en: "Position unavailable.",    ar: "الموقع غير متاح.",             es: "Posición no disponible.",  zh: "位置不可用。"   },
   "booking.paymentGatewayDownError": { fr: "La passerelle de paiement est momentanément indisponible. Votre réservation est enregistrée, complétez le paiement depuis votre tableau de bord.", en: "The payment gateway is temporarily unavailable. Your booking is saved — complete payment from your dashboard.", ar: "بوابة الدفع غير متاحة مؤقتاً. تم حفظ حجزك، أكمل الدفع من لوحة التحكم الخاصة بك.", es: "La pasarela de pago no está disponible temporalmente. Su reserva está guardada, complete el pago desde su panel.", zh: "支付网关暂时不可用。您的预订已保存，请从仪表盘完成付款。" },
@@ -254,7 +256,7 @@ const translations = {
   // Affichage client de l'identité (refonte 2026-12-01) : plus de score /100 ni
   // de « INSUFFISANT » — un état clair, et ce qui sera demandé.
   "booking.idOk":      { fr: "Identité vérifiée", en: "Identity verified", ar: "تم التحقق من الهوية", es: "Identidad verificada", zh: "身份已验证" },
-  "booking.idPending": { fr: "Pièce d'identité demandée à la dernière étape", en: "ID requested at the last step", ar: "تُطلب وثيقة الهوية في الخطوة الأخيرة", es: "Documento de identidad solicitado en el último paso", zh: "最后一步将要求提供身份证件" },
+  "booking.idPending": { fr: "Pièce d'identité demandée à l'étape « Vos informations »", en: "ID requested at the “Your details” step", ar: "تُطلب وثيقة الهوية في خطوة «معلوماتك»", es: "Documento de identidad solicitado en el paso «Sus datos»", zh: "将在“您的信息”步骤要求提供身份证件" },
   "booking.kycVerifiedScoreBar": { fr: "— Identité vérifiée • {score}/100", en: "— Identity verified • {score}/100", ar: "— تم التحقق من الهوية • {score}/100", es: "— Identidad verificada • {score}/100", zh: "— 身份已验证 • {score}/100" },
   "booking.futureRefLabel": { fr: "Réf. future : ", en: "Future ref.: ", ar: "الرقم المرجعي المستقبلي: ", es: "Ref. futura: ", zh: "预留编号：" },
 
@@ -264,7 +266,7 @@ const translations = {
   "booking.lastNamePlaceholder": { fr: "Nom *", en: "Last name *", ar: "اسم العائلة *", es: "Apellido *", zh: "姓氏 *" },
   "booking.emailPlaceholder":    { fr: "E-mail *", en: "Email *", ar: "البريد الإلكتروني *", es: "Correo electrónico *", zh: "电子邮箱 *" },
   "booking.phonePlaceholder":    { fr: "Téléphone *", en: "Phone *", ar: "الهاتف *", es: "Teléfono *", zh: "电话 *" },
-  "booking.documentsLaterNote":  { fr: "Votre pièce d'identité (et votre permis si nécessaire) vous seront demandés à la dernière étape, pour conclure la réservation.", en: "Your ID (and driving license if required) will be requested at the last step, to finalize the booking.", ar: "سيُطلب منك مستند الهوية (ورخصة القيادة إذا لزم الأمر) في الخطوة الأخيرة لإتمام الحجز.", es: "Se le pedirá su documento de identidad (y su permiso si es necesario) en el último paso, para concluir la reserva.", zh: "您的身份证件（如需要还包括驾照）将在最后一步用于完成预订。" },
+  "booking.documentsLaterNote":  { fr: "Votre pièce d'identité (et votre permis si nécessaire) vous seront demandés à l'étape « Vos informations », pour conclure la réservation.", en: "Your ID (and driving license if required) will be requested at the “Your details” step, to finalize the booking.", ar: "سيُطلب منك مستند الهوية (ورخصة القيادة إذا لزم الأمر) في خطوة «معلوماتك» لإتمام الحجز.", es: "Se le pedirá su documento de identidad (y su permiso si es necesario) en el paso «Sus datos», para concluir la reserva.", zh: "您的身份证件（如需要还包括驾照）将在“您的信息”步骤用于完成预订。" },
   "booking.documentsTitle":      { fr: "Documents pour conclure la réservation", en: "Documents to finalize the booking", ar: "المستندات لإتمام الحجز", es: "Documentos para concluir la reserva", zh: "完成预订所需文件" },
   "booking.documentsIntro":      { fr: "Ce document est lié à cette réservation : transmis directement au partenaire (il ne vous le redemandera pas) et conservé par VIT AUTO uniquement en cas de litige.", en: "This document is tied to this booking: shared directly with the partner (they won't ask for it again) and kept by VIT AUTO only in case of a dispute.", ar: "هذا المستند مرتبط بهذا الحجز: يُرسل مباشرة إلى الشريك (لن يطلبه مرة أخرى) وتحتفظ به VIT AUTO فقط في حال وجود نزاع.", es: "Este documento está vinculado a esta reserva: se comparte directamente con el socio (no volverá a pedirlo) y VIT AUTO lo conserva solo en caso de litigio.", zh: "此证件与本次预订绑定：直接提供给合作伙伴（他们不会再次索要），VIT AUTO仅在发生纠纷时保留。" },
   "booking.idTypeLabel":         { fr: "Type de pièce", en: "ID type", ar: "نوع المستند", es: "Tipo de documento", zh: "证件类型" },

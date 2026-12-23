@@ -30,7 +30,10 @@ describe("Demande du client et décision du vendeur", () => {
   const resa = lire("Booking.jsx");
   const tableau = lire("VendorDashboard.jsx");
   it("situation déclarée exigée et envoyée, sans document", () => {
-    expect(resa).toContain("(isLeasing && (!leasingAccepted || !situationComplete))");
+    // Parcours en 3 étapes (22/12/2026) : l'offre acceptée à l'étape 1, la
+    // situation déclarée à l'étape 2 (« Vos informations »).
+    expect(resa).toContain("(isLeasing && !leasingAccepted)");
+    expect(resa).toContain("(isLeasing && !situationComplete)");
     expect(resa).toContain("demandeFinancement: 2");
     expect(resa).toContain('id="fin-revenus"');
   });

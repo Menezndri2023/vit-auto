@@ -105,24 +105,26 @@ async function location(browser) {
   await page.locator("input[type=date]").first().waitFor({ timeout: 30000 });
   const dates = page.locator("input[type=date]");
   await dates.nth(0).fill(dateISO(DECALAGE)); await dates.nth(1).fill(dateISO(DECALAGE + 3));
+  // Parcours en 3 étapes (22/12/2026) : dates et options → vos informations
+  // (coordonnées pré-remplies, pièces, paiement) → récapitulatif.
   await page.getByRole("button", { name: /Suivant/ }).first().click();
   await page.waitForTimeout(800);
-  // Étape options : rien de coché, on passe.
-  const suivant2 = page.getByRole("button", { name: /Suivant/ }).first();
-  if (await suivant2.isVisible().catch(() => false)) { await suivant2.click(); await page.waitForTimeout(800); }
-  // Paiement : espèces à la prise en charge.
-  const cash = page.locator("input[type=radio][value=cash]");
-  if (await cash.count()) await cash.check().catch(() => {});
-  const recap = page.getByRole("button", { name: /récapitulatif|Suivant/i }).first();
-  if (await recap.isVisible().catch(() => false)) { await recap.click(); await page.waitForTimeout(800); }
-  const confirmer = page.getByRole("button", { name: /Confirmer/ }).first();
-  await confirmer.waitFor({ timeout: 15000 }).catch(async () => { throw new Error("bouton Confirmer absent — écran : " + (await texte(page)).slice(0, 300)); });
-  // Dernière étape : le permis (et l'identité si non vérifiée) sont joints à
-  // la réservation elle-même. Une image PNG minimale suffit au formulaire.
+  // Étape 2 : le permis (et l'identité si non vérifiée) sont joints à la
+  // réservation elle-même. Une image PNG minimale suffit au formulaire.
   const fichiers = page.locator("input[type=file]");
   for (let i = 0; i < await fichiers.count(); i++) await fichiers.nth(i).setInputFiles({ name: `doc-${i}.png`, mimeType: "image/png", buffer: PNG });
   await page.waitForTimeout(600);
-  if (!(await confirmer.isEnabled())) throw new Error("Confirmer reste désactivé après l'ajout des documents — écran : " + (await texte(page)).slice(0, 300));
+  // Paiement : espèces à la prise en charge (seulement s'il y a un choix).
+  const cash = page.locator("input[type=radio][value=cash]");
+  if (await cash.count()) await cash.check().catch(() => {});
+  const recap = page.getByRole("button", { name: /récapitulatif/i }).first();
+  await recap.waitFor({ timeout: 15000 }).catch(async () => { throw new Error("bouton du récapitulatif absent — écran : " + (await texte(page)).slice(0, 300)); });
+  if (!(await recap.isEnabled())) throw new Error("récapitulatif inaccessible après les coordonnées et les documents — écran : " + (await texte(page)).slice(0, 300));
+  await recap.click(); await page.waitForTimeout(800);
+  const confirmer = page.getByRole("button", { name: /Confirmer/ }).first();
+  await confirmer.waitFor({ timeout: 15000 }).catch(async () => { throw new Error("bouton Confirmer absent — écran : " + (await texte(page)).slice(0, 300)); });
+  if (!(await page.getByText(/répond sous 2 heures/).count())) throw new Error("délai de réponse absent du récapitulatif");
+  if (!(await confirmer.isEnabled())) throw new Error("Confirmer désactivé au récapitulatif — écran : " + (await texte(page)).slice(0, 300));
   await confirmer.click();
   await page.waitForURL(/booking\/success|dashboard/, { timeout: 30000 }).catch(async () => {
     const toast = await page.evaluate(() => [...document.querySelectorAll("[role=alert], [class*=toast]")].map((e) => e.innerText).join(" | ").slice(0, 200));
@@ -145,7 +147,7 @@ async function location(browser) {
   const ext = await client(`/api/bookings/${b._id}/extend`, { method: "PATCH", body: { newEndDate: dateISO(DECALAGE + 5) } });
   attendu(ext, 200, "prolongation");
   const prolongee = (await client(`/api/bookings/${b._id}/detail`)).data.booking;
-  if (Math.abs(prolongee.montantBase - veh.pricePerDay * 5) > 0.01) throw new Error(`après prolongation, montant ${prolongee.montantBase} ≠ ${veh.pricePerDay} ${devise} × 5`);
+  if (Math.abs(prolongee.montantBase - veh.pricePerDay * 5) > 0.01) throw new Error(`après prolongation, montant ${prolongee.montantBase} ≠ ${veh.pricePerDay} ${devise} × 5 (devise de la réservation ${prolongee.devise}, de l'annonce ${veh.prixDevise || "?"})`);
   ok(`client : prolongée de 2 jours → ${prolongee.montantBase} ${prolongee.devise || devise}`);
   // Remise du véhicule : le client se présente, la transaction est conclue,
   // puis le client valide — la machine à états des rendez-vous.
@@ -177,16 +179,23 @@ async function loisirs(browser) {
   await connecter(page, CLIENT);
   await page.goto(`${BASE}/activity-booking/${act._id}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.locator("input[type=date]").first().waitFor({ timeout: 30000 });
-  const passeport = page.locator("input[placeholder*='passeport']");
-  if (await passeport.count()) await passeport.fill("CI-PASS-2026");
+  // Parcours en 3 étapes (22/12/2026) : date et participants → vos
+  // informations → récapitulatif (météo, âge) → réserver.
   await page.locator("input[type=date]").first().fill(dateISO(DECALAGE + 1));
   await page.locator("input[type=time]").first().fill("10:00");
   const participants = page.locator("input[type=number]").first();
   if (await participants.count()) await participants.fill("2");
-  const meteo = page.locator("input[type=checkbox]").first();
-  if (await meteo.count()) await meteo.check().catch(() => {});
+  await clicStable(page.getByRole("button", { name: /Suivant/ }).first());
+  const passeport = page.locator("input[placeholder*='passeport']");
+  await passeport.waitFor({ timeout: 15000 }).catch(async () => { throw new Error("étape « Vos informations » absente — écran : " + (await texte(page)).slice(0, 300)); });
+  await passeport.fill("CI-PASS-2026");
   const cash = page.locator("input[type=radio][value=cash]");
   if (await cash.count()) await cash.check().catch(() => {});
+  await clicStable(page.getByRole("button", { name: /récapitulatif/i }).first());
+  await page.getByTestId("recapitulatif-activite").waitFor({ timeout: 15000 });
+  // Récapitulatif : condition météo et âge minimum à confirmer, s'ils existent.
+  const cases = page.locator("input[type=checkbox]");
+  for (let i = 0; i < await cases.count(); i++) await cases.nth(i).check().catch(() => {});
   const bouton = page.getByRole("button", { name: /^Réserver/ }).first();
   if (!(await bouton.isEnabled())) throw new Error("Réserver désactivé — écran : " + (await texte(page)).slice(0, 300));
   await bouton.click();

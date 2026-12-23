@@ -45,6 +45,15 @@ const DriverBooking = () => {
   const [lastName,  setLastName]  = useState(user?.lastName  || "");
   const [email,     setEmail]     = useState(user?.email     || "");
   const [phone,     setPhone]     = useState(user?.phone     || "");
+  // Coordonnées pré-remplies (22/12/2026) : le compte arrive souvent après
+  // l'ouverture de la page — on complète les champs encore vides seulement.
+  useEffect(() => {
+    if (!user) return;
+    setFirstName((v) => v || user.firstName || "");
+    setLastName((v) => v || user.lastName || "");
+    setEmail((v) => v || user.email || "");
+    setPhone((v) => v || user.phone || "");
+  }, [user]);
   // Documents liés à LA RÉSERVATION (restructuration 2026-09, même principe
   // que Booking.jsx) : un chauffeur professionnel conduit à la place du
   // client — seule la pièce d'identité est demandée, jamais de permis
@@ -632,6 +641,9 @@ const DriverBooking = () => {
       </p>
       <p style={{ margin: "0 0 18px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
         Votre demande est transmise <strong>directement au chauffeur</strong> : vous êtes prévenu(e) dès qu'il accepte, puis quand il part vous chercher — vous le suivez alors sur la carte dans « Mes réservations ».
+      </p>
+      <p data-testid="delai-reponse" style={{ margin: "-10px 0 18px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
+        Le chauffeur répond sous 2 heures. Sans réponse dans ce délai, la demande est annulée automatiquement et vous êtes prévenu(e).
       </p>
 
       {/* Aucun document demandé au client pour une mission chauffeur (décision

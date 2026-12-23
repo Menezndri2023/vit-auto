@@ -57,6 +57,18 @@ const PartOrder = () => {
   const [address,   setAddress]   = useState(user?.address || "");
   const [ville,     setVille]     = useState(user?.defaultLocation?.city || "");
   const [country,   setCountry]   = useState(user?.country || "");
+  // Coordonnées pré-remplies (22/12/2026) : le compte arrive souvent après
+  // l'ouverture de la page — on complète les champs encore vides seulement.
+  useEffect(() => {
+    if (!user) return;
+    setFirstName((v) => v || user.firstName || "");
+    setLastName((v) => v || user.lastName || "");
+    setEmail((v) => v || user.email || "");
+    setPhone((v) => v || user.phone || "");
+    setAddress((v) => v || user.address || "");
+    setVille((v) => v || user.defaultLocation?.city || "");
+    setCountry((v) => v || user.country || "");
+  }, [user]);
   const [editInfos, setEditInfos] = useState(!(user?.firstName && user?.phone));
   const [position,  setPosition]  = useState(null);
   const [showMap,   setShowMap]   = useState(false);
@@ -261,7 +273,19 @@ const PartOrder = () => {
         )}
       </div>
 
-      <h2 className={dbStyles.sectionTitle}>Vos coordonnées</h2>
+      <h2 className={dbStyles.sectionTitle}>1. Quantité</h2>
+      <div className={dbStyles.fieldBlock}>
+        <input type="number" min={part.minOrderQty || 1} max={part.stock != null ? Math.min(part.stock, MAX_PART_QUANTITY) : MAX_PART_QUANTITY}
+          value={quantity} onChange={(e) => setQuantity(e.target.value)} className={dbStyles.textInput} style={{ maxWidth: 140 }} />
+        <p className={dbStyles.hoursHint}>
+          <PriceTag devisePrix={part.prixDevise} amountUSD={part.price} pinnedCurrency={part.currency} enteredAmount={part.priceEntered} enteredCurrency={part.priceEntryCurrency} compact /> l'unité
+          {part.stock != null && <> · {part.stock} en stock</>}
+          {part.minOrderQty > 1 && <> · minimum {part.minOrderQty}</>}
+        </p>
+        {stockInsuffisant && <div className={dbStyles.conflictWarning}><Ico e="⛔" /> Stock insuffisant pour cette quantité.</div>}
+      </div>
+
+      <h2 className={dbStyles.sectionTitle}>2. Vos coordonnées</h2>
       {editInfos ? (
         <div className={dbStyles.formGrid2}>
           <input className={styles.input} placeholder="Prénom *" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
@@ -276,18 +300,6 @@ const PartOrder = () => {
           <button type="button" onClick={() => setEditInfos(true)} style={{ background: "none", border: "none", color: "#2563eb", fontWeight: 700, cursor: "pointer", fontSize: ".85rem" }}>Modifier</button>
         </div>
       )}
-
-      <h2 className={dbStyles.sectionTitle}>Quantité</h2>
-      <div className={dbStyles.fieldBlock}>
-        <input type="number" min={part.minOrderQty || 1} max={part.stock != null ? Math.min(part.stock, MAX_PART_QUANTITY) : MAX_PART_QUANTITY}
-          value={quantity} onChange={(e) => setQuantity(e.target.value)} className={dbStyles.textInput} style={{ maxWidth: 140 }} />
-        <p className={dbStyles.hoursHint}>
-          <PriceTag devisePrix={part.prixDevise} amountUSD={part.price} pinnedCurrency={part.currency} enteredAmount={part.priceEntered} enteredCurrency={part.priceEntryCurrency} compact /> l'unité
-          {part.stock != null && <> · {part.stock} en stock</>}
-          {part.minOrderQty > 1 && <> · minimum {part.minOrderQty}</>}
-        </p>
-        {stockInsuffisant && <div className={dbStyles.conflictWarning}><Ico e="⛔" /> Stock insuffisant pour cette quantité.</div>}
-      </div>
 
       <h2 className={dbStyles.sectionTitle}>Adresse de livraison</h2>
       <div className={dbStyles.formGrid2}>
@@ -316,7 +328,7 @@ const PartOrder = () => {
       </div>
       )}
 
-      <h2 className={dbStyles.sectionTitle}>Paiement</h2>
+      <h2 className={dbStyles.sectionTitle}>3. Paiement et récapitulatif</h2>
       <p style={{ margin: "0 0 18px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
         <Ico e="💵" /> <strong>Espèces au livreur, à la réception.</strong>{isImport && part.importInfo?.depositPercent > 0 && <> Acompte de {part.importInfo.depositPercent} % réglé au vendeur à la confirmation.</>} Le vendeur reçoit votre commande immédiatement et vous tient informé(e) de l'expédition.
       </p>
@@ -339,6 +351,9 @@ const PartOrder = () => {
         )}
       </div>
 
+      <p data-testid="delai-reponse" style={{ margin: "10px 0", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
+        Le vendeur répond sous 2 heures. Sans réponse dans ce délai, la commande est annulée automatiquement et vous êtes prévenu(e).
+      </p>
       <button onClick={handleSubmit} disabled={submitting || stockInsuffisant || needsPosition} className={dbStyles.submitBtn}>
         {submitting ? "Envoi en cours…" : "Commander cette pièce"}
       </button>

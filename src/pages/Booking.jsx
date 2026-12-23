@@ -126,11 +126,14 @@ function PartnerConditions({ conditions, t }) {
   );
 }
 
+// Parcours client en 3 étapes (exploitant, 22/12/2026) : quand et quoi (prix
+// total en direct dans le récapitulatif latéral) → vos informations (pièces et
+// paiement compris) → récapitulatif (bon à savoir, annulation, délai de
+// réponse) → envoyer.
 const STEPS = [
-  { id: 1, label: "booking.step1Label" },
-  { id: 2, label: "booking.step2Label" },
-  { id: 3, label: "booking.step3Label" },
-  { id: 4, label: "booking.step4Label" },
+  { id: 1, label: "booking.etape1" },
+  { id: 2, label: "booking.etape2" },
+  { id: 3, label: "booking.etape3" },
 ];
 
 /* ════════════════════════════════════════════════════════════════
@@ -261,6 +264,18 @@ export default function Booking() {
     preferredTime: "",
     notes:         "",
   });
+  // Coordonnées pré-remplies (22/12/2026) : le compte arrive souvent après
+  // l'ouverture de la page — on complète les champs encore vides seulement.
+  useEffect(() => {
+    if (!user) return;
+    setForm((f) => ({
+      ...f,
+      firstName: f.firstName || user.firstName || "",
+      lastName: f.lastName || user.lastName || "",
+      email: f.email || user.email || "",
+      phone: f.phone || user.phone || "",
+    }));
+  }, [user]);
 
   const [pickupMethod,   setPickupMethod]   = useState("retrait");
   const [pickupAddress,  setPickupAddress]  = useState("");
@@ -931,8 +946,6 @@ export default function Booking() {
   // et le serveur ne les compte que pour `type === "location"` — elles
   // s'affichaient puis disparaissaient sans prévenir.
   const sansOptions = isLeasing || isTrial;
-  const etapesVisibles = STEPS.filter((s) => (s.id !== 3 || etapePaiementUtile) && (s.id !== 2 || !sansOptions));
-  const apresOptions = etapePaiementUtile ? 3 : 4;
 
   // Annonce de démonstration : jamais réservable (refus serveur ANNONCE_DEMONSTRATION).
   if (vehicle?.demo) {
@@ -959,12 +972,12 @@ export default function Booking() {
 
         {/* ── Progress steps ──────────────────────────── */}
         <div className={styles.stepIndicator}>
-          {etapesVisibles.map((s) => (
+          {STEPS.map((s) => (
             <div
               key={s.id}
               className={`${styles.stepBtn} ${step === s.id ? styles.stepActive : ""} ${step > s.id ? styles.stepDone : ""}`}
             >
-              {step > s.id ? "✓ " : ""}{t(isTrial && s.id === 1 ? "booking.step1LabelTrial" : s.label)}
+              {step > s.id ? "✓ " : ""}{t(s.id === 1 ? (isTrial ? "booking.etape1Essai" : isLeasing ? "booking.etape1Financement" : "booking.etape1") : s.label)}
             </div>
           ))}
         </div>
@@ -999,12 +1012,265 @@ export default function Booking() {
                   )}
                 </ul>
                 <div style={{ fontSize: ".78rem", color: "#94a3b8", marginTop: 8 }}>
-                  Ils vous seront demandés à la dernière étape, pour conclure {isTrial ? "la demande" : "la réservation"}. Le partenaire les recevra avec votre {isTrial ? "demande" : "réservation"} et n'aura jamais à vous les redemander.
+                  Ils vous seront demandés à l'étape « Vos informations », pour conclure {isTrial ? "la demande" : "la réservation"}. Le partenaire les recevra avec votre {isTrial ? "demande" : "réservation"} et n'aura jamais à vous les redemander.
                 </div>
               </div>
             )}
 
-            {/* Infos client */}
+            {isLeasing ? (
+              <>
+              <h3 className={styles.sectionTitle}>{t("booking.leasingConditionsTitle")}</h3>
+              <p className={styles.optionsNote} style={{ marginBottom: 12 }}>
+                {t("booking.leasingConditionsNote")}
+              </p>
+              <div className={styles.confirmRows}>
+                <div className={styles.confirmRow}><span>{t("booking.downPaymentLabel")}</span><strong>{fmt(financingTerms?.apportInitial || 0)}</strong></div>
+                <div className={styles.confirmRow}><span>{t("booking.monthlyPaymentLabel")}</span><strong>{fmt(financingTerms?.mensualite || 0)} / {t("booking.monthLabel")}</strong></div>
+                <div className={styles.confirmRow}><span>{t("booking.durationLabel")}</span><strong>{financingTerms?.duree || 36} {t("booking.durationMonthsSuffix")}</strong></div>
+                <div className={styles.confirmRow}><span>{t("booking.interestRateLabel")}</span><strong>{financingTerms?.tauxInteret || 8}% / {t("booking.yearLabel")}</strong></div>
+                {financingTerms?.description && (
+                  <div className={styles.confirmRow}><span>{t("booking.financingConditionsLabel")}</span><strong>{financingTerms.description}</strong></div>
+                )}
+              </div>
+              {resumeOffreFinancement(financingTerms, financingType, fmt).length > 0 && (
+                <ul data-testid="bon-a-savoir-financement" className={styles.optionsNote} style={{ margin: "12px 0 0", paddingLeft: 18 }}>
+                  {resumeOffreFinancement(financingTerms, financingType, fmt).map((l) => <li key={l}>{l}</li>)}
+                </ul>
+              )}
+              <label className={styles.optionCard} style={{ marginTop: 16, cursor: "pointer" }}>
+                <input type="checkbox" className={styles.optionCheckbox}
+                  checked={leasingAccepted}
+                  onChange={(e) => setLeasingAccepted(e.target.checked)} />
+                <span>{t("booking.leasingAcceptCheckboxLabel")}</span>
+              </label>
+              </>
+            ) : isTrial ? (
+              <>
+              <h3 className={styles.sectionTitle}>{t("booking.trialDateTitle")}</h3>
+              <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>
+                {t("booking.trialDateNote")}
+              </p>
+              <div className={styles.row}>
+                <label className={styles.label}>
+                  {t("booking.preferredDateLabel")}
+                  <input className={styles.input} type="date" value={form.preferredDate}
+                    min={new Date().toISOString().split("T")[0]}
+                    onChange={(e) => setForm({ ...form, preferredDate: e.target.value })} required />
+                </label>
+                <label className={styles.label}>
+                  {t("booking.preferredTimeLabel")}
+                  <input className={styles.input} type="time" value={form.preferredTime}
+                    onChange={(e) => setForm({ ...form, preferredTime: e.target.value })} required />
+                </label>
+              </div>
+              {essaiConflict && (
+                <div className={styles.blockedNotice}>
+                  {t("booking.trialSlotConflict", { date: new Date(essaiConflict.date).toLocaleString("fr-FR") })}
+                </div>
+              )}
+              <textarea className={styles.textarea} placeholder={t("booking.notesPlaceholder")}
+                value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+              </>
+            ) : (
+              <>
+              <h3 className={styles.sectionTitle}>{t("booking.rentalDatesTitle")}</h3>
+              {blockedDays.length > 0 && (
+                <div className={styles.blockedNotice}>
+                  {t("booking.blockedDaysNotice", { n: blockedDays.length })}
+                </div>
+              )}
+              <div className={styles.row}>
+                <label className={styles.label}>
+                  {t("booking.startDateLabel")}
+                  <input className={`${styles.input} ${form.startDate && blockedSet.has(form.startDate) ? styles.inputBlocked : ""}`}
+                    type="date" value={form.startDate} min={new Date().toISOString().split("T")[0]}
+                    onChange={(e) => setForm({ ...form, startDate: e.target.value })} required />
+                  {form.startDate && blockedSet.has(form.startDate) && <span className={styles.blockedMsg}>{t("booking.dateBlockedMsg")}</span>}
+                </label>
+                <label className={styles.label}>
+                  {t("booking.endDateLabel")}
+                  <input className={`${styles.input} ${form.endDate && blockedSet.has(form.endDate) ? styles.inputBlocked : ""}`}
+                    type="date" value={form.endDate} min={form.startDate || new Date().toISOString().split("T")[0]}
+                    onChange={(e) => setForm({ ...form, endDate: e.target.value })} required />
+                  {form.endDate && blockedSet.has(form.endDate) && <span className={styles.blockedMsg}>{t("booking.dateBlockedMsg")}</span>}
+                </label>
+              </div>
+              {days > 0 && <p className={styles.daysLabel}>{t("booking.daysCountLabel", { n: days })}</p>}
+              {days > 0 && days < (vehicle?.dureeMinLocation || 1) && (
+                <p className={styles.errorMsg}>{t("booking.minDurationError", { n: vehicle.dureeMinLocation })}</p>
+              )}
+
+              {/* Mode prise en charge */}
+              <h3 className={styles.sectionTitle}>{t("booking.pickupModeTitle")}</h3>
+              <div className={styles.pickupCards} role="radiogroup" aria-label={t("booking.pickupModeTitle")}>
+                <div
+                  className={`${styles.pickupCard} ${pickupMethod === "retrait" ? styles.pickupCardActive : ""}`}
+                  role="radio" aria-checked={pickupMethod === "retrait"} tabIndex={0}
+                  onClick={() => setPickupMethod("retrait")}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPickupMethod("retrait"); } }}
+                >
+                  <span><Ico e="🏢" /></span>
+                  <div>
+                    <strong>{t("booking.pickupAgencyLabel")}</strong>
+                    <span>{t("booking.pickupAgencyFreeDesc", { address: agencyFull || t("booking.addressAfterConfirmation") })}</span>
+                  </div>
+                  <div className={styles.radioIndicator}>{pickupMethod === "retrait" ? "●" : "○"}</div>
+                </div>
+                {/* Livraison au choix du loueur (2026-12-12) : absente s'il ne livre pas. */}
+                {livraisonPossible && (
+                <div
+                  className={`${styles.pickupCard} ${pickupMethod === "livraison" ? styles.pickupCardActive : ""}`}
+                  role="radio" aria-checked={pickupMethod === "livraison"} tabIndex={0}
+                  onClick={() => setPickupMethod("livraison")}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPickupMethod("livraison"); } }}
+                >
+                  <span><Ico e="🚚" /></span>
+                  <div>
+                    <strong>{t("booking.pickupDeliveryLabel")}</strong>
+                    <span>{t("booking.pickupDeliveryDesc")}</span>
+                  </div>
+                  <div className={styles.radioIndicator}>{pickupMethod === "livraison" ? "●" : "○"}</div>
+                </div>
+                )}
+              </div>
+              {!livraisonPossible && <p className={styles.distanceLabel}>Ce loueur ne livre pas ce véhicule : retrait en agence uniquement.</p>}
+
+              {pickupMethod === "livraison" && (
+                <div className={styles.deliveryBlock}>
+                  <div className={styles.deliveryModeRow}>
+                    <button
+                      type="button"
+                      className={`${styles.gpsBtn} ${gpsState === "ok" ? styles.gpsBtnOk : ""}`}
+                      onClick={handleDetectGPS}
+                      disabled={gpsState === "loading"}
+                    >
+                      {gpsState === "loading" ? t("booking.gpsDetecting") : gpsState === "ok" ? t("booking.gpsDetected") : t("booking.gpsUseMyPosition")}
+                    </button>
+                    <button type="button" className={styles.gpsBtn} onClick={() => setShowMapPicker(true)}>
+                      {t("booking.chooseOnMap")}
+                    </button>
+                  </div>
+                  {gpsError && <p className={styles.errorMsg}><Ico e="⚠" /> {gpsError}</p>}
+                  <input
+                    type="text"
+                    className={styles.input}
+                    placeholder={t("booking.deliveryAddressPlaceholder")}
+                    value={pickupAddress}
+                    onChange={(e) => { setPickupAddress(e.target.value); if (!e.target.value) { setPickupPosition(null); setGeoDistance(null); setGeoFee(null); } }}
+                  />
+                  <div className={styles.deliveryFieldsRow}>
+                    <input
+                      type="text" className={styles.input} placeholder={t("booking.cityPlaceholder")}
+                      value={deliveryCity} onChange={(e) => setDeliveryCity(e.target.value)}
+                    />
+                    <input
+                      type="text" className={styles.input} placeholder={t("booking.postalCodePlaceholder")}
+                      value={deliveryPostalCode} onChange={(e) => setDeliveryPostalCode(e.target.value)}
+                    />
+                  </div>
+                  <input
+                    type="text" className={styles.input} placeholder={t("booking.deliveryInstructionsPlaceholder")}
+                    value={deliveryInstructions} onChange={(e) => setDeliveryInstructions(e.target.value)}
+                  />
+                  {showMapPicker && (
+                    <DeliveryMapPicker
+                      initialPosition={pickupPosition}
+                      fallbackCenter={vehicle?.coordonnees}
+                      onConfirm={handleMapConfirm}
+                      onClose={() => setShowMapPicker(false)}
+                    />
+                  )}
+                  {pickupMethod === "livraison" && (
+                    <div className={styles.deliveryFeeBox}>
+                      <div className={styles.deliveryFeeRow}>
+                        <span>{t("booking.deliveryFeeLabel")}</span>
+                        {geoFeeLoading ? <span>{t("booking.calculating")}</span>
+                          : geoFee != null ? <strong className={styles.feeAmount}>{fmt(deliveryFee)}</strong>
+                          : fraisAConvenir ? <span className={styles.feePending}>{t("booking.deliveryFeeToAgree")}</span>
+                          : pickupPosition && !geoErreur ? <span className={styles.feePending}>Calculé à la confirmation</span>
+                          : <span className={styles.feePending}>{t("booking.enableGpsToCalculate")}</span>}
+                      </div>
+                      {geoErreur && <p className={styles.errorMsg} role="alert"><Ico e="⚠" /> {geoErreur}</p>}
+                      {geoDistance && <p className={styles.distanceLabel}>{t("booking.estimatedDistance", { km: geoDistance })}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {pickupMethod === "retrait" && agencyFull && (
+                <div className={styles.agencyCard}>
+                  <span><Ico e="📍" /></span>
+                  <div>
+                    <strong>{agencyName}</strong>
+                    <span>{agencyFull}</span>
+                    {/* Règle appliquée site large : l'appel ne pointe jamais vers le
+                        partenaire ni n'affiche son numéro, uniquement le service
+                        client VIT AUTO dédié au pays de l'annonce. */}
+                    <a href={`tel:${getCustomerServiceContact(vehicle?.country).tel}`} className={styles.agencyPhone}>
+                      {t("booking.callCustomerService")}
+                    </a>
+                  </div>
+                  <div className={styles.freeBadge}>{t("booking.freeLabel")}</div>
+                </div>
+              )}
+              </>
+            )}
+
+            {/* Options de location : choisies avec les dates (parcours en 3
+                étapes, 22/12/2026). Ni essai ni financement. */}
+            {!sansOptions && availableOptions.length > 0 && (
+              <>
+              <h3 className={styles.sectionTitle}>{t("booking.optionsTitle")}</h3>
+              <p className={styles.optionsNote}>
+                {t("booking.optionsRateNote", { n: Math.max(days, 1) })}
+                {availableOptions.some((o) => o.unit === "rental") && ` · ${t("booking.optionsFlatNote")}`}
+              </p>
+
+              <div className={styles.optionsGrid}>
+                {availableOptions.map((opt) => (
+                  <label key={opt.id} className={`${styles.optionCard} ${selectedOptions[opt.id] ? styles.optionCardActive : ""}`}>
+                    <input type="checkbox" className={styles.optionCheckbox}
+                      checked={selectedOptions[opt.id]}
+                      onChange={(e) => setSelectedOptions({ ...selectedOptions, [opt.id]: e.target.checked })} />
+                    <span className={styles.optionIcon}><Ico e={opt.icon} /></span>
+                    <div className={styles.optionInfo}>
+                      <strong>{t(opt.label)}</strong>
+                      <span>{t(opt.unit === "rental" ? "booking.optionPricePerRental" : "booking.optionPricePerDay", { price: fmt(opt.price) })}</span>
+                    </div>
+                    {selectedOptions[opt.id] && <span className={styles.optionCheck}>✓</span>}
+                  </label>
+                ))}
+              </div>
+
+              {optionsTotal > 0 && (
+                <div className={styles.optionsTotalBar}>
+                  {t("booking.optionsSelectedTotal")}<strong>{fmt(optionsTotal)}</strong>
+                </div>
+              )}
+              </>
+            )}
+
+            <div className={styles.actionRow}>
+              <div />
+              <button
+                className={styles.primaryBtn}
+                onClick={() => setStep(2)}
+                disabled={
+                  (isLeasing && !leasingAccepted) ||
+                  (!isTrial && !isLeasing && (!form.startDate || !form.endDate || days <= 0 || days < (vehicle?.dureeMinLocation || 1))) ||
+                  (isTrial && (!form.preferredDate || !form.preferredTime || !!essaiConflict)) ||
+                  (!isLeasing && pickupMethod === "livraison" && !pickupAddress.trim())
+                }
+              >
+                {t("booking.next")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ════ ÉTAPE 2 — VOS INFORMATIONS ═══════════════ */}
+        {step === 2 && (
+          <div className={styles.section}>
             <h3 className={styles.sectionTitle}>{t("booking.step1ContactTitle")}</h3>
             <div className={styles.row}>
               <input className={styles.input} type="text"  placeholder={t("booking.firstNamePlaceholder")} value={form.firstName}
@@ -1018,472 +1284,121 @@ export default function Booking() {
               <input className={styles.input} type="tel"   placeholder={t("booking.phonePlaceholder")} value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
             </div>
-            {/* Note « pièces demandées à la dernière étape » retirée ici
-                (2026-12-02) : l'encadré « Documents à préparer », en tête de
-                cette étape, le dit déjà. */}
 
-            {/* Essai / Leasing / Location */}
-            {isLeasing ? (
+            {isLeasing && (
               <>
-                <h3 className={styles.sectionTitle}>{t("booking.leasingConditionsTitle")}</h3>
-                <p className={styles.optionsNote} style={{ marginBottom: 12 }}>
-                  {t("booking.leasingConditionsNote")}
-                </p>
-                <div className={styles.confirmRows}>
-                  <div className={styles.confirmRow}><span>{t("booking.downPaymentLabel")}</span><strong>{fmt(financingTerms?.apportInitial || 0)}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.monthlyPaymentLabel")}</span><strong>{fmt(financingTerms?.mensualite || 0)} / {t("booking.monthLabel")}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.durationLabel")}</span><strong>{financingTerms?.duree || 36} {t("booking.durationMonthsSuffix")}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.interestRateLabel")}</span><strong>{financingTerms?.tauxInteret || 8}% / {t("booking.yearLabel")}</strong></div>
-                  {financingTerms?.description && (
-                    <div className={styles.confirmRow}><span>{t("booking.financingConditionsLabel")}</span><strong>{financingTerms.description}</strong></div>
-                  )}
-                </div>
-                {resumeOffreFinancement(financingTerms, financingType, fmt).length > 0 && (
-                  <ul data-testid="bon-a-savoir-financement" className={styles.optionsNote} style={{ margin: "12px 0 0", paddingLeft: 18 }}>
-                    {resumeOffreFinancement(financingTerms, financingType, fmt).map((l) => <li key={l}>{l}</li>)}
-                  </ul>
-                )}
-                <h3 className={styles.sectionTitle} style={{ marginTop: 18 }}>Votre situation</h3>
-                <p className={styles.optionsNote} style={{ marginBottom: 12 }}>
-                  Déclarative, pour que le vendeur étudie votre demande avec son organisme. Aucun document n'est demandé ici : l'organisme vous indiquera les pièces à fournir.
-                </p>
-                <div className={styles.row}>
-                  <label className={styles.label}>
-                    Profession *
-                    <input id="fin-profession" className={styles.input} value={situation.profession} maxLength={80} placeholder="Ex : enseignant, commerçant…"
-                      onChange={(e) => setSituation((p) => ({ ...p, profession: e.target.value }))} />
-                  </label>
-                  <label className={styles.label}>
-                    Revenus mensuels nets ({vehicle?.prixDevise || vehicle?.currency || ""}) *
-                    <input id="fin-revenus" className={styles.input} type="number" min="0" inputMode="decimal" value={situation.revenusMensuels}
-                      onChange={(e) => setSituation((p) => ({ ...p, revenusMensuels: e.target.value }))} />
-                  </label>
-                </div>
-                <label className={styles.label} style={{ marginTop: 10 }}>
-                  Ancienneté dans cet emploi *
-                  <select id="fin-anciennete" className={styles.input} value={situation.anciennete} onChange={(e) => setSituation((p) => ({ ...p, anciennete: e.target.value }))}>
-                    <option value="">— Choisir —</option>
-                    {ANCIENNETES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                  </select>
-                </label>
-                <label className={styles.optionCard} style={{ marginTop: 16, cursor: "pointer" }}>
-                  <input type="checkbox" className={styles.optionCheckbox}
-                    checked={leasingAccepted}
-                    onChange={(e) => setLeasingAccepted(e.target.checked)} />
-                  <span>{t("booking.leasingAcceptCheckboxLabel")}</span>
-                </label>
-              </>
-            ) : isTrial ? (
-              <>
-                <h3 className={styles.sectionTitle}>{t("booking.trialDateTitle")}</h3>
-                <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>
-                  {t("booking.trialDateNote")}
-                </p>
-                <div className={styles.row}>
-                  <label className={styles.label}>
-                    {t("booking.preferredDateLabel")}
-                    <input className={styles.input} type="date" value={form.preferredDate}
-                      min={new Date().toISOString().split("T")[0]}
-                      onChange={(e) => setForm({ ...form, preferredDate: e.target.value })} required />
-                  </label>
-                  <label className={styles.label}>
-                    {t("booking.preferredTimeLabel")}
-                    <input className={styles.input} type="time" value={form.preferredTime}
-                      onChange={(e) => setForm({ ...form, preferredTime: e.target.value })} required />
-                  </label>
-                </div>
-                {essaiConflict && (
-                  <div className={styles.blockedNotice}>
-                    {t("booking.trialSlotConflict", { date: new Date(essaiConflict.date).toLocaleString("fr-FR") })}
-                  </div>
-                )}
-                <textarea className={styles.textarea} placeholder={t("booking.notesPlaceholder")}
-                  value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-              </>
-            ) : (
-              <>
-                <h3 className={styles.sectionTitle}>{t("booking.rentalDatesTitle")}</h3>
-                {blockedDays.length > 0 && (
-                  <div className={styles.blockedNotice}>
-                    {t("booking.blockedDaysNotice", { n: blockedDays.length })}
-                  </div>
-                )}
-                <div className={styles.row}>
-                  <label className={styles.label}>
-                    {t("booking.startDateLabel")}
-                    <input className={`${styles.input} ${form.startDate && blockedSet.has(form.startDate) ? styles.inputBlocked : ""}`}
-                      type="date" value={form.startDate} min={new Date().toISOString().split("T")[0]}
-                      onChange={(e) => setForm({ ...form, startDate: e.target.value })} required />
-                    {form.startDate && blockedSet.has(form.startDate) && <span className={styles.blockedMsg}>{t("booking.dateBlockedMsg")}</span>}
-                  </label>
-                  <label className={styles.label}>
-                    {t("booking.endDateLabel")}
-                    <input className={`${styles.input} ${form.endDate && blockedSet.has(form.endDate) ? styles.inputBlocked : ""}`}
-                      type="date" value={form.endDate} min={form.startDate || new Date().toISOString().split("T")[0]}
-                      onChange={(e) => setForm({ ...form, endDate: e.target.value })} required />
-                    {form.endDate && blockedSet.has(form.endDate) && <span className={styles.blockedMsg}>{t("booking.dateBlockedMsg")}</span>}
-                  </label>
-                </div>
-                {days > 0 && <p className={styles.daysLabel}>{t("booking.daysCountLabel", { n: days })}</p>}
-                {days > 0 && days < (vehicle?.dureeMinLocation || 1) && (
-                  <p className={styles.errorMsg}>{t("booking.minDurationError", { n: vehicle.dureeMinLocation })}</p>
-                )}
-
-                {/* Mode prise en charge */}
-                <h3 className={styles.sectionTitle}>{t("booking.pickupModeTitle")}</h3>
-                <div className={styles.pickupCards} role="radiogroup" aria-label={t("booking.pickupModeTitle")}>
-                  <div
-                    className={`${styles.pickupCard} ${pickupMethod === "retrait" ? styles.pickupCardActive : ""}`}
-                    role="radio" aria-checked={pickupMethod === "retrait"} tabIndex={0}
-                    onClick={() => setPickupMethod("retrait")}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPickupMethod("retrait"); } }}
-                  >
-                    <span><Ico e="🏢" /></span>
-                    <div>
-                      <strong>{t("booking.pickupAgencyLabel")}</strong>
-                      <span>{t("booking.pickupAgencyFreeDesc", { address: agencyFull || t("booking.addressAfterConfirmation") })}</span>
-                    </div>
-                    <div className={styles.radioIndicator}>{pickupMethod === "retrait" ? "●" : "○"}</div>
-                  </div>
-                  {/* Livraison au choix du loueur (2026-12-12) : absente s'il ne livre pas. */}
-                  {livraisonPossible && (
-                  <div
-                    className={`${styles.pickupCard} ${pickupMethod === "livraison" ? styles.pickupCardActive : ""}`}
-                    role="radio" aria-checked={pickupMethod === "livraison"} tabIndex={0}
-                    onClick={() => setPickupMethod("livraison")}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPickupMethod("livraison"); } }}
-                  >
-                    <span><Ico e="🚚" /></span>
-                    <div>
-                      <strong>{t("booking.pickupDeliveryLabel")}</strong>
-                      <span>{t("booking.pickupDeliveryDesc")}</span>
-                    </div>
-                    <div className={styles.radioIndicator}>{pickupMethod === "livraison" ? "●" : "○"}</div>
-                  </div>
-                  )}
-                </div>
-                {!livraisonPossible && <p className={styles.distanceLabel}>Ce loueur ne livre pas ce véhicule : retrait en agence uniquement.</p>}
-
-                {pickupMethod === "livraison" && (
-                  <div className={styles.deliveryBlock}>
-                    <div className={styles.deliveryModeRow}>
-                      <button
-                        type="button"
-                        className={`${styles.gpsBtn} ${gpsState === "ok" ? styles.gpsBtnOk : ""}`}
-                        onClick={handleDetectGPS}
-                        disabled={gpsState === "loading"}
-                      >
-                        {gpsState === "loading" ? t("booking.gpsDetecting") : gpsState === "ok" ? t("booking.gpsDetected") : t("booking.gpsUseMyPosition")}
-                      </button>
-                      <button type="button" className={styles.gpsBtn} onClick={() => setShowMapPicker(true)}>
-                        {t("booking.chooseOnMap")}
-                      </button>
-                    </div>
-                    {gpsError && <p className={styles.errorMsg}><Ico e="⚠" /> {gpsError}</p>}
-                    <input
-                      type="text"
-                      className={styles.input}
-                      placeholder={t("booking.deliveryAddressPlaceholder")}
-                      value={pickupAddress}
-                      onChange={(e) => { setPickupAddress(e.target.value); if (!e.target.value) { setPickupPosition(null); setGeoDistance(null); setGeoFee(null); } }}
-                    />
-                    <div className={styles.deliveryFieldsRow}>
-                      <input
-                        type="text" className={styles.input} placeholder={t("booking.cityPlaceholder")}
-                        value={deliveryCity} onChange={(e) => setDeliveryCity(e.target.value)}
-                      />
-                      <input
-                        type="text" className={styles.input} placeholder={t("booking.postalCodePlaceholder")}
-                        value={deliveryPostalCode} onChange={(e) => setDeliveryPostalCode(e.target.value)}
-                      />
-                    </div>
-                    <input
-                      type="text" className={styles.input} placeholder={t("booking.deliveryInstructionsPlaceholder")}
-                      value={deliveryInstructions} onChange={(e) => setDeliveryInstructions(e.target.value)}
-                    />
-                    {showMapPicker && (
-                      <DeliveryMapPicker
-                        initialPosition={pickupPosition}
-                        fallbackCenter={vehicle?.coordonnees}
-                        onConfirm={handleMapConfirm}
-                        onClose={() => setShowMapPicker(false)}
-                      />
-                    )}
-                    {pickupMethod === "livraison" && (
-                      <div className={styles.deliveryFeeBox}>
-                        <div className={styles.deliveryFeeRow}>
-                          <span>{t("booking.deliveryFeeLabel")}</span>
-                          {geoFeeLoading ? <span>{t("booking.calculating")}</span>
-                            : geoFee != null ? <strong className={styles.feeAmount}>{fmt(deliveryFee)}</strong>
-                            : fraisAConvenir ? <span className={styles.feePending}>{t("booking.deliveryFeeToAgree")}</span>
-                            : pickupPosition && !geoErreur ? <span className={styles.feePending}>Calculé à la confirmation</span>
-                            : <span className={styles.feePending}>{t("booking.enableGpsToCalculate")}</span>}
-                        </div>
-                        {geoErreur && <p className={styles.errorMsg} role="alert"><Ico e="⚠" /> {geoErreur}</p>}
-                        {geoDistance && <p className={styles.distanceLabel}>{t("booking.estimatedDistance", { km: geoDistance })}</p>}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {pickupMethod === "retrait" && agencyFull && (
-                  <div className={styles.agencyCard}>
-                    <span><Ico e="📍" /></span>
-                    <div>
-                      <strong>{agencyName}</strong>
-                      <span>{agencyFull}</span>
-                      {/* Règle appliquée site large : l'appel ne pointe jamais vers le
-                          partenaire ni n'affiche son numéro, uniquement le service
-                          client VIT AUTO dédié au pays de l'annonce. */}
-                      <a href={`tel:${getCustomerServiceContact(vehicle?.country).tel}`} className={styles.agencyPhone}>
-                        {t("booking.callCustomerService")}
-                      </a>
-                    </div>
-                    <div className={styles.freeBadge}>{t("booking.freeLabel")}</div>
-                  </div>
-                )}
-              </>
-            )}
-
-            <div className={styles.actionRow}>
-              <div />
-              <button
-                className={styles.primaryBtn}
-                onClick={() => setStep(sansOptions ? apresOptions : 2)}
-                disabled={
-                  !form.firstName || !form.lastName || !form.email || !form.phone ||
-                  (isLeasing && (!leasingAccepted || !situationComplete)) ||
-                  (!isTrial && !isLeasing && (!form.startDate || !form.endDate || days <= 0 || days < (vehicle?.dureeMinLocation || 1))) ||
-                  (isTrial && (!form.preferredDate || !form.preferredTime || !!essaiConflict)) ||
-                  (!isLeasing && pickupMethod === "livraison" && !pickupAddress.trim())
-                }
-              >
-                {t("booking.next")}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ════ ÉTAPE 2 — OPTIONS ════════════════════════ */}
-        {step === 2 && (
-          <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>{t("booking.optionsTitle")}</h3>
-            <p className={styles.optionsNote}>
-              {t("booking.optionsRateNote", { n: Math.max(days, 1) })}
-              {availableOptions.some((o) => o.unit === "rental") && ` · ${t("booking.optionsFlatNote")}`}
-            </p>
-
-            <div className={styles.optionsGrid}>
-              {availableOptions.map((opt) => (
-                <label key={opt.id} className={`${styles.optionCard} ${selectedOptions[opt.id] ? styles.optionCardActive : ""}`}>
-                  <input type="checkbox" className={styles.optionCheckbox}
-                    checked={selectedOptions[opt.id]}
-                    onChange={(e) => setSelectedOptions({ ...selectedOptions, [opt.id]: e.target.checked })} />
-                  <span className={styles.optionIcon}><Ico e={opt.icon} /></span>
-                  <div className={styles.optionInfo}>
-                    <strong>{t(opt.label)}</strong>
-                    <span>{t(opt.unit === "rental" ? "booking.optionPricePerRental" : "booking.optionPricePerDay", { price: fmt(opt.price) })}</span>
-                  </div>
-                  {selectedOptions[opt.id] && <span className={styles.optionCheck}>✓</span>}
-                </label>
-              ))}
-            </div>
-
-            {optionsTotal > 0 && (
-              <div className={styles.optionsTotalBar}>
-                {t("booking.optionsSelectedTotal")}<strong>{fmt(optionsTotal)}</strong>
-              </div>
-            )}
-
-            {/* Conditions particulières du partenaire — jusqu'ici invisibles
-                pour le client : elles n'alimentaient que le contrôle
-                d'éligibilité côté serveur, qui pouvait refuser la réservation à
-                la toute dernière étape sans que rien ne l'ait annoncé. */}
-            <PartnerConditions conditions={rentalConditions?.conditions} t={t} />
-
-            <div className={styles.actionRow}>
-              <button className={styles.secondaryBtn} onClick={() => setStep(1)}>{t("booking.back")}</button>
-              <button className={styles.primaryBtn} onClick={() => setStep(apresOptions)}>{t("booking.next")}</button>
-            </div>
-          </div>
-        )}
-
-        {/* ════ ÉTAPE 3 — PAIEMENT ═══════════════════════ */}
-        {step === 3 && (
-          <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>{t("booking.paymentMethodTitle")}</h3>
-
-            {/* Location (hors essai/leasing) : un seul moyen possible (espèces)
-                — pas de grille de sélection pour un choix unique, on va droit
-                au bloc d'information. */}
-            {sansPaiement && (
-              <div className={styles.payDetails}>
-                <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", fontSize: "0.85rem", color: "#1e3a8a" }}>
-                  {t(isTrial ? "booking.noPaymentTrialNote" : "booking.noPaymentLeasingNote")}
-                </div>
-              </div>
-            )}
-
-            {!isRentalOnly && !sansPaiement && (
-              <div className={styles.payMethodGrid}>
-                {visiblePaymentMethods.map((pm) => (
-                  <label key={pm.value} className={`${styles.payCard} ${payMethod === pm.value ? styles.payCardActive : ""}`}>
-                    <input type="radio" name="payMethod" value={pm.value}
-                      checked={payMethod === pm.value} onChange={() => setPayMethod(pm.value)} />
-                    <span className={styles.payIcon}><Ico e={pm.icon} /></span>
-                    <span className={styles.payLabel}>{pm.translate ? t(pm.label) : pm.label}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-
-            {!isRentalOnly && !sansPaiement && ["orange_money", "wave", "mtn", "moov"].includes(payMethod) && (
-              <div className={styles.payDetails}>
+              <h3 className={styles.sectionTitle} style={{ marginTop: 18 }}>Votre situation</h3>
+              <p className={styles.optionsNote} style={{ marginBottom: 12 }}>
+                Déclarative, pour que le vendeur étudie votre demande avec son organisme. Aucun document n'est demandé ici : l'organisme vous indiquera les pièces à fournir.
+              </p>
+              <div className={styles.row}>
                 <label className={styles.label}>
-                  {t("booking.mobileNumberLabel")}
-                  <input className={styles.input} type="tel" placeholder="+212 6 00 00 00 00"
-                    value={mobileNumber} onChange={(e) => setMobileNumber(e.target.value)} required />
+                  Profession *
+                  <input id="fin-profession" className={styles.input} value={situation.profession} maxLength={80} placeholder="Ex : enseignant, commerçant…"
+                    onChange={(e) => setSituation((p) => ({ ...p, profession: e.target.value }))} />
+                </label>
+                <label className={styles.label}>
+                  Revenus mensuels nets ({vehicle?.prixDevise || vehicle?.currency || ""}) *
+                  <input id="fin-revenus" className={styles.input} type="number" min="0" inputMode="decimal" value={situation.revenusMensuels}
+                    onChange={(e) => setSituation((p) => ({ ...p, revenusMensuels: e.target.value }))} />
                 </label>
               </div>
+              <label className={styles.label} style={{ marginTop: 10 }}>
+                Ancienneté dans cet emploi *
+                <select id="fin-anciennete" className={styles.input} value={situation.anciennete} onChange={(e) => setSituation((p) => ({ ...p, anciennete: e.target.value }))}>
+                  <option value="">— Choisir —</option>
+                  {ANCIENNETES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </label>
+              </>
             )}
 
-            {!sansPaiement && payMethod === "cash" && (
-              <div className={styles.payDetails}>
-                <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", fontSize: "0.85rem", color: "#1e3a8a" }}>
-                  {t("booking.cashPaymentNote")}
+            {/* Moyen de paiement : seulement quand il y a un vrai choix. */}
+            {etapePaiementUtile && (
+              <>
+              <h3 className={styles.sectionTitle}>{t("booking.paymentMethodTitle")}</h3>
+
+              {/* Location (hors essai/leasing) : un seul moyen possible (espèces)
+                  — pas de grille de sélection pour un choix unique, on va droit
+                  au bloc d'information. */}
+              {sansPaiement && (
+                <div className={styles.payDetails}>
+                  <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", fontSize: "0.85rem", color: "#1e3a8a" }}>
+                    {t(isTrial ? "booking.noPaymentTrialNote" : "booking.noPaymentLeasingNote")}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {!isRentalOnly && !sansPaiement && (
+                <div className={styles.payMethodGrid}>
+                  {visiblePaymentMethods.map((pm) => (
+                    <label key={pm.value} className={`${styles.payCard} ${payMethod === pm.value ? styles.payCardActive : ""}`}>
+                      <input type="radio" name="payMethod" value={pm.value}
+                        checked={payMethod === pm.value} onChange={() => setPayMethod(pm.value)} />
+                      <span className={styles.payIcon}><Ico e={pm.icon} /></span>
+                      <span className={styles.payLabel}>{pm.translate ? t(pm.label) : pm.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+
+              {!isRentalOnly && !sansPaiement && ["orange_money", "wave", "mtn", "moov"].includes(payMethod) && (
+                <div className={styles.payDetails}>
+                  <label className={styles.label}>
+                    {t("booking.mobileNumberLabel")}
+                    <input className={styles.input} type="tel" placeholder="+212 6 00 00 00 00"
+                      value={mobileNumber} onChange={(e) => setMobileNumber(e.target.value)} required />
+                  </label>
+                </div>
+              )}
+
+              {!sansPaiement && payMethod === "cash" && (
+                <div className={styles.payDetails}>
+                  <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", fontSize: "0.85rem", color: "#1e3a8a" }}>
+                    {t("booking.cashPaymentNote")}
+                  </div>
+                </div>
+              )}
+
+              {!sansPaiement && payMethod === "card" && (
+                <div className={styles.payDetails}>
+                  <div className={styles.row}>
+                    <label className={styles.label}>
+                      {t("booking.cardNumberLabel")}
+                      <input className={styles.input} type="text" placeholder={t("booking.cardNumberPlaceholder")}
+                        value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} maxLength={19} />
+                    </label>
+                    <label className={styles.label}>
+                      {t("booking.cardHolderLabel")}
+                      <input className={styles.input} type="text" placeholder={t("booking.cardHolderPlaceholder")}
+                        value={cardHolder} onChange={(e) => setCardHolder(e.target.value.toUpperCase())} />
+                    </label>
+                  </div>
+                  <div className={styles.row}>
+                    <label className={styles.label}>
+                      {t("booking.cardExpiryLabel")}
+                      <input className={styles.input} type="text" placeholder={t("booking.cardExpiryPlaceholder")}
+                        value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)} maxLength={5} />
+                    </label>
+                    <label className={styles.label}>
+                      {t("booking.cardCvvLabel")}
+                      <input className={styles.input} type="text" placeholder="123"
+                        value={cardCvv} onChange={(e) => setCardCvv(e.target.value)} maxLength={4} />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {/* Paiement en ligne : affiché seulement s'il est réellement ouvert
+                  (paiementEnLigne vient du serveur) — plus jamais de « mode
+                  simulation » montré à un client réel. */}
+              {!isRentalOnly && !sansPaiement && paiementEnLigne && ["card", "orange_money", "wave"].includes(payMethod) && (
+                <div className={styles.securityNote}>
+                  {t("booking.securePaymentNote")}
+                </div>
+              )}
+              </>
             )}
-
-            {!sansPaiement && payMethod === "card" && (
-              <div className={styles.payDetails}>
-                <div className={styles.row}>
-                  <label className={styles.label}>
-                    {t("booking.cardNumberLabel")}
-                    <input className={styles.input} type="text" placeholder={t("booking.cardNumberPlaceholder")}
-                      value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} maxLength={19} />
-                  </label>
-                  <label className={styles.label}>
-                    {t("booking.cardHolderLabel")}
-                    <input className={styles.input} type="text" placeholder={t("booking.cardHolderPlaceholder")}
-                      value={cardHolder} onChange={(e) => setCardHolder(e.target.value.toUpperCase())} />
-                  </label>
-                </div>
-                <div className={styles.row}>
-                  <label className={styles.label}>
-                    {t("booking.cardExpiryLabel")}
-                    <input className={styles.input} type="text" placeholder={t("booking.cardExpiryPlaceholder")}
-                      value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)} maxLength={5} />
-                  </label>
-                  <label className={styles.label}>
-                    {t("booking.cardCvvLabel")}
-                    <input className={styles.input} type="text" placeholder="123"
-                      value={cardCvv} onChange={(e) => setCardCvv(e.target.value)} maxLength={4} />
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {/* Paiement en ligne : affiché seulement s'il est réellement ouvert
-                (paiementEnLigne vient du serveur) — plus jamais de « mode
-                simulation » montré à un client réel. */}
-            {!isRentalOnly && !sansPaiement && paiementEnLigne && ["card", "orange_money", "wave"].includes(payMethod) && (
-              <div className={styles.securityNote}>
-                {t("booking.securePaymentNote")}
-              </div>
-            )}
-
-            <div className={styles.actionRow}>
-              <button className={styles.secondaryBtn} onClick={() => setStep(sansOptions ? 1 : 2)}>{t("booking.back")}</button>
-              <button
-                className={styles.primaryBtn}
-                onClick={() => setStep(4)}
-                disabled={!sansPaiement && (
-                  (["orange_money","wave","mtn","moov"].includes(payMethod) && !mobileNumber) ||
-                  (payMethod === "card" && (!cardNumber || !cardHolder || !cardExpiry || !cardCvv))
-                )}
-              >
-                {t("booking.viewSummary")}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ════ ÉTAPE 4 — CONFIRMATION ═══════════════════ */}
-        {step === 4 && (
-          <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>{t("booking.summaryTitle")}</h3>
-
-            <div className={styles.refBox}>
-              <span>{t("booking.referenceLabel")}</span>
-              <strong className={styles.refCode}>{bookingRef}</strong>
-            </div>
-
-            <div className={styles.confirmRows}>
-              <div className={styles.confirmRow}><span>{t("booking.clientLabel")}</span><strong>{form.firstName} {form.lastName}</strong></div>
-              <div className={styles.confirmRow}><span>{t("booking.emailLabel")}</span><strong>{form.email}</strong></div>
-              <div className={styles.confirmRow}><span>{t("booking.phoneLabel")}</span><strong>{form.phone}</strong></div>
-              <div className={styles.confirmRow}><span>{t("booking.vehicleLabel")}</span><strong>{vehicle.title || vehicle.name}</strong></div>
-              {!isTrial && !isLeasing && (
-                <>
-                  <div className={styles.confirmRow}><span>{t("booking.fromLabel")}</span><strong>{new Date(form.startDate).toLocaleDateString("fr-FR")}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.toLabel")}</span><strong>{new Date(form.endDate).toLocaleDateString("fr-FR")}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.durationLabel")}</span><strong>{t("booking.daysCountLabel", { n: days })}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.pickupLabel")}</span><strong>{pickupMethod === "retrait" ? t("booking.pickupSummaryAgency", { agency: agencyFull || t("booking.agencyFallback") }) : t("booking.pickupSummaryDelivery", { address: pickupAddress.slice(0, 50) })}</strong></div>
-                  {baseTotal > 0 && <div className={styles.confirmRow}><span>{t("booking.baseAmountLabel")}</span><strong>{fmt(baseTotal)}</strong></div>}
-                  {promoActive && (
-                    <div className={styles.confirmRow} style={{ color: "#dc2626" }}>
-                      <span>{t("booking.promotionLabel", { label: activePromo.label ? ` (${activePromo.label})` : "" })}</span>
-                      <strong>{activePromo.type === "percent" ? `-${activePromo.value}%` : `-${fmt(activePromo.value)}`}</strong>
-                    </div>
-                  )}
-                  {optionsTotal > 0 && <div className={styles.confirmRow}><span>{t("booking.optionsLabel")}</span><strong>{fmt(optionsTotal)}</strong></div>}
-                  {pickupMethod === "livraison" && <div className={styles.confirmRow}><span>{t("booking.deliveryLabel")}</span><strong>{fmt(deliveryFee)}</strong></div>}
-                </>
-              )}
-              {isTrial && (
-                <>
-                  <div className={styles.confirmRow}><span>{t("booking.trialDateSummaryLabel")}</span><strong>{new Date(form.preferredDate).toLocaleDateString("fr-FR")}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.timeLabel")}</span><strong>{form.preferredTime}</strong></div>
-                </>
-              )}
-              {isLeasing && (
-                <>
-                  <div className={styles.confirmRow}><span>{t("booking.downPaymentLabel")}</span><strong>{fmt(baseTotal)}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.monthlyPaymentLabel")}</span><strong>{fmt(financingTerms?.mensualite || 0)} / {t("booking.durationMonthsSuffix")}</strong></div>
-                  <div className={styles.confirmRow}><span>{t("booking.durationLabel")}</span><strong>{financingTerms?.duree || 36} {t("booking.durationMonthsSuffix")}</strong></div>
-                </>
-              )}
-              {!isTrial && !isLeasing && maxPointsUsable > 0 && (
-                <div className={styles.confirmRow}>
-                  <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-                    <input type="checkbox" checked={applyPoints} onChange={(e) => setApplyPoints(e.target.checked)} />
-                    {t("booking.useLoyaltyPoints", { n: user.loyaltyPoints })}
-                    {/* Ce que les points valent RÉELLEMENT ici : la remise est
-                        plafonnée, et le solde entier part quoi qu'il arrive. */}
-                    <span style={{ color: "#64748b", fontSize: ".8rem" }}>
-                      (≈ {fmt(valeurPoints(maxPointsUsable))})
-                    </span>
-                  </label>
-                  {applyPoints && <strong style={{ color: "#059669" }}>-{fmt(loyaltyDiscountPreview)}</strong>}
-                  {applyPoints && pointsRestants > 0 && (
-                    <div style={{ flexBasis: "100%", fontSize: ".76rem", color: "#64748b", marginTop: 4 }}>
-                      {pointsRestants} point{pointsRestants > 1 ? "s" : ""} restent sur votre compte pour vos
-                      prochaines réservations — une réservation ne peut être réglée en points qu'à hauteur de
-                      {" "}{Math.round(MAX_LOYALTY_DISCOUNT_RATE * 100)}%.
-                    </div>
-                  )}
-                </div>
-              )}
-              {SERVICE_FEE > 0 && <div className={styles.confirmRow}><span>{t("booking.serviceFeeLabel")}</span><strong>{fmt(SERVICE_FEE)}</strong></div>}
-              <div className={styles.confirmRow}><span>{t("booking.paymentLabel")}</span><strong>{sansPaiement ? t("booking.noPaymentShort") : (() => { const pm = PAYMENT_METHODS.find((p) => p.value === payMethod); return pm ? (pm.translate ? t(pm.label) : pm.label) : payMethod; })()}</strong></div>
-              {!sansPaiement && (
-                <div className={`${styles.confirmRow} ${styles.confirmTotal}`}>
-                  <span>{t("booking.totalToPayLabel")}</span>
-                  <strong><PriceTag amountUSD={totalToPay} devisePrix={deviseNative} pinnedCurrency={deviseAnnonce} /></strong>
-                </div>
-              )}
-            </div>
 
             {/* ── Documents liés à LA RÉSERVATION (restructuration 2026-09) ──
                 Demandés ici, en dernière étape, pour conclure la réservation —
@@ -1560,6 +1475,119 @@ export default function Booking() {
               </div>
             )}
 
+            {!documentsReady && (
+              <p className={styles.errorMsg}>{t("booking.documentsMissingNote")}</p>
+            )}
+
+            <div className={styles.actionRow}>
+              <button className={styles.secondaryBtn} onClick={() => setStep(1)}>{t("booking.back")}</button>
+              <button
+                className={styles.primaryBtn}
+                onClick={() => setStep(3)}
+                disabled={
+                  !form.firstName || !form.lastName || !form.email || !form.phone ||
+                  (isLeasing && !situationComplete) ||
+                  !documentsReady ||
+                  (etapePaiementUtile && (
+                    (["orange_money","wave","mtn","moov"].includes(payMethod) && !mobileNumber) ||
+                    (payMethod === "card" && (!cardNumber || !cardHolder || !cardExpiry || !cardCvv))
+                  ))
+                }
+              >
+                {t("booking.viewSummary")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ════ ÉTAPE 3 — RÉCAPITULATIF ══════════════════ */}
+        {step === 3 && (
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>{t("booking.summaryTitle")}</h3>
+
+            <div className={styles.refBox}>
+              <span>{t("booking.referenceLabel")}</span>
+              <strong className={styles.refCode}>{bookingRef}</strong>
+            </div>
+
+            <div className={styles.confirmRows}>
+              <div className={styles.confirmRow}><span>{t("booking.clientLabel")}</span><strong>{form.firstName} {form.lastName}</strong></div>
+              <div className={styles.confirmRow}><span>{t("booking.emailLabel")}</span><strong>{form.email}</strong></div>
+              <div className={styles.confirmRow}><span>{t("booking.phoneLabel")}</span><strong>{form.phone}</strong></div>
+              <div className={styles.confirmRow}><span>{t("booking.vehicleLabel")}</span><strong>{vehicle.title || vehicle.name}</strong></div>
+              {!isTrial && !isLeasing && (
+                <>
+                  <div className={styles.confirmRow}><span>{t("booking.fromLabel")}</span><strong>{new Date(form.startDate).toLocaleDateString("fr-FR")}</strong></div>
+                  <div className={styles.confirmRow}><span>{t("booking.toLabel")}</span><strong>{new Date(form.endDate).toLocaleDateString("fr-FR")}</strong></div>
+                  <div className={styles.confirmRow}><span>{t("booking.durationLabel")}</span><strong>{t("booking.daysCountLabel", { n: days })}</strong></div>
+                  <div className={styles.confirmRow}><span>{t("booking.pickupLabel")}</span><strong>{pickupMethod === "retrait" ? t("booking.pickupSummaryAgency", { agency: agencyFull || t("booking.agencyFallback") }) : t("booking.pickupSummaryDelivery", { address: pickupAddress.slice(0, 50) })}</strong></div>
+                  {baseTotal > 0 && <div className={styles.confirmRow}><span>{t("booking.baseAmountLabel")}</span><strong>{fmt(baseTotal)}</strong></div>}
+                  {promoActive && (
+                    <div className={styles.confirmRow} style={{ color: "#dc2626" }}>
+                      <span>{t("booking.promotionLabel", { label: activePromo.label ? ` (${activePromo.label})` : "" })}</span>
+                      <strong>{activePromo.type === "percent" ? `-${activePromo.value}%` : `-${fmt(activePromo.value)}`}</strong>
+                    </div>
+                  )}
+                  {optionsTotal > 0 && <div className={styles.confirmRow}><span>{t("booking.optionsLabel")}</span><strong>{fmt(optionsTotal)}</strong></div>}
+                  {pickupMethod === "livraison" && <div className={styles.confirmRow}><span>{t("booking.deliveryLabel")}</span><strong>{fmt(deliveryFee)}</strong></div>}
+                </>
+              )}
+              {isTrial && (
+                <>
+                  <div className={styles.confirmRow}><span>{t("booking.trialDateSummaryLabel")}</span><strong>{new Date(form.preferredDate).toLocaleDateString("fr-FR")}</strong></div>
+                  <div className={styles.confirmRow}><span>{t("booking.timeLabel")}</span><strong>{form.preferredTime}</strong></div>
+                </>
+              )}
+              {isLeasing && (
+                <>
+                  <div className={styles.confirmRow}><span>{t("booking.downPaymentLabel")}</span><strong>{fmt(baseTotal)}</strong></div>
+                  <div className={styles.confirmRow}><span>{t("booking.monthlyPaymentLabel")}</span><strong>{fmt(financingTerms?.mensualite || 0)} / {t("booking.durationMonthsSuffix")}</strong></div>
+                  <div className={styles.confirmRow}><span>{t("booking.durationLabel")}</span><strong>{financingTerms?.duree || 36} {t("booking.durationMonthsSuffix")}</strong></div>
+                </>
+              )}
+              {!isTrial && !isLeasing && maxPointsUsable > 0 && (
+                <div className={styles.confirmRow}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                    <input type="checkbox" checked={applyPoints} onChange={(e) => setApplyPoints(e.target.checked)} />
+                    {t("booking.useLoyaltyPoints", { n: user.loyaltyPoints })}
+                    {/* Ce que les points valent RÉELLEMENT ici : la remise est
+                        plafonnée, et le solde entier part quoi qu'il arrive. */}
+                    <span style={{ color: "#64748b", fontSize: ".8rem" }}>
+                      (≈ {fmt(valeurPoints(maxPointsUsable))})
+                    </span>
+                  </label>
+                  {applyPoints && <strong style={{ color: "#059669" }}>-{fmt(loyaltyDiscountPreview)}</strong>}
+                  {applyPoints && pointsRestants > 0 && (
+                    <div style={{ flexBasis: "100%", fontSize: ".76rem", color: "#64748b", marginTop: 4 }}>
+                      {pointsRestants} point{pointsRestants > 1 ? "s" : ""} restent sur votre compte pour vos
+                      prochaines réservations — une réservation ne peut être réglée en points qu'à hauteur de
+                      {" "}{Math.round(MAX_LOYALTY_DISCOUNT_RATE * 100)}%.
+                    </div>
+                  )}
+                </div>
+              )}
+              {SERVICE_FEE > 0 && <div className={styles.confirmRow}><span>{t("booking.serviceFeeLabel")}</span><strong>{fmt(SERVICE_FEE)}</strong></div>}
+              <div className={styles.confirmRow}><span>{t("booking.paymentLabel")}</span><strong>{sansPaiement ? t("booking.noPaymentShort") : (() => { const pm = PAYMENT_METHODS.find((p) => p.value === payMethod); return pm ? (pm.translate ? t(pm.label) : pm.label) : payMethod; })()}</strong></div>
+              {!sansPaiement && (
+                <div className={`${styles.confirmRow} ${styles.confirmTotal}`}>
+                  <span>{t("booking.totalToPayLabel")}</span>
+                  <strong><PriceTag amountUSD={totalToPay} devisePrix={deviseNative} pinnedCurrency={deviseAnnonce} /></strong>
+                </div>
+              )}
+            </div>
+
+            {/* Bon à savoir, modalités et annulation du partenaire, tels
+                qu'ils seront figés sur la réservation. */}
+            {/* Conditions particulières du partenaire — jusqu'ici invisibles
+                pour le client : elles n'alimentaient que le contrôle
+                d'éligibilité côté serveur, qui pouvait refuser la réservation à
+                la toute dernière étape sans que rien ne l'ait annoncé. */}
+            <PartnerConditions conditions={rentalConditions?.conditions} t={t} />
+
+            <p className={styles.notePaiement} data-testid="delai-reponse">
+              {t("booking.delaiReponse")}
+            </p>
+
             {!etapePaiementUtile && (
               <div className={styles.notePaiement}>
                 {t(isTrial ? "booking.noPaymentTrialNote" : isLeasing ? "booking.noPaymentLeasingNote" : "booking.cashPaymentNote")}
@@ -1578,7 +1606,7 @@ export default function Booking() {
             )}
 
             <div className={styles.actionRow}>
-              <button className={styles.secondaryBtn} onClick={() => setStep(etapePaiementUtile ? 3 : (sansOptions ? 1 : 2))}>{t("booking.editButton")}</button>
+              <button className={styles.secondaryBtn} onClick={() => setStep(2)}>{t("booking.editButton")}</button>
               <button className={styles.confirmBtn} onClick={handleSubmit} disabled={submitting || !documentsReady}>
                 {submitting ? t("booking.sending") : sansPaiement ? t("booking.sendRequestButton") : t("booking.confirmButton", { total: fmt(totalToPay) })}
               </button>
