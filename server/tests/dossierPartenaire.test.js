@@ -67,6 +67,24 @@ describe("dossier partenaire unique", () => {
     expect(etats["Offre Partenaire Fondateur (VA-FP-TEST-001)"]).toEqual(["a_traiter", "founding_partners"]);
   });
 
+  // 23/12/2026 : les pièces d'identité sont chiffrées en base ; le dossier les
+  // renvoyait chiffrées et l'admin voyait des vignettes « ? ».
+  it("pièces d'identité chiffrées : déchiffrées pour l'affichage, jamais la valeur chiffrée", async () => {
+    const { encryptField } = await import("../utils/fieldEncryption.js");
+    const p = await createUser({
+      role: "partenaire", country: "MA", entityType: "particulier", partnerActivity: "loueur", emailVerified: true, kycStatus: "VERIFIE",
+      identity: { type: "passport", status: "verified", frontImage: encryptField("https://cdn.example.test/passeport.jpg"), selfie: encryptField("https://cdn.example.test/selfie.jpg") },
+    });
+    const admin = await createUser({ role: "admin", adminScope: [] });
+    const d = await construireDossierPartenaire(p._id, admin);
+    const kyc = d.pieces.filter((x) => x.source === "kyc").map((x) => [x.libelle, x.url, x.format]);
+    expect(kyc).toEqual([
+      ["Pièce d'identité — recto (passeport)", "https://cdn.example.test/passeport.jpg", "image"],
+      ["Selfie de vérification", "https://cdn.example.test/selfie.jpg", "image"],
+    ]);
+    expect(JSON.stringify(d.pieces)).not.toContain("enc:v1:");
+  });
+
   it("partenaire déjà validé à qui l'identité manque : « Demandée », il reste validé", async () => {
     const { p } = await chauffeurEparpille();
     await User.updateOne({ _id: p._id }, { $set: { "validationPartenaire.statut": "valide" } });

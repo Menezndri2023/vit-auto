@@ -137,7 +137,7 @@ function destinataireDe(src) {
     nom: `${ci.firstName || ""} ${ci.lastName || ""}`.trim(),
     telephone: ci.phone || null, email: ci.email || null,
     pieceType: b.clientVerification?.idType || (passeport ? "passport" : null),
-    pieceNumero: b.clientVerification?.idNumber || b.clientKycSnapshot?.idNumber || passeport || null,
+    pieceNumero: decryptField(b.clientVerification?.idNumber) || decryptField(b.clientKycSnapshot?.idNumber) || passeport || null,
     permisNumero: b.clientKycSnapshot?.licenseNumber || null,
     adresse: b.piece?.delivery?.address || null, ville: b.piece?.delivery?.ville || null,
   };

@@ -42,6 +42,7 @@ import { secteursDuPartenaire, SECTEUR_LABELS } from "../constants/partnerTaxono
 import { documentsExiges, documentsFacultatifs, piecesFournies, DOCUMENTS_PARTENAIRE } from "./validationPartenaire.js";
 import { planEffectif } from "./planAccess.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
+import { decryptField } from "../utils/fieldEncryption.js";
 
 // Au-delà, une ancienne pièce encore en base64 n'est pas renvoyée (réponse
 // trop lourde) : l'admin l'ouvre depuis l'onglet de sa source.
@@ -66,8 +67,13 @@ export const peutVoirSource = (admin, source) =>
 
 const texte = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
+// Les pièces d'identité sont CHIFFRÉES en base (« enc:v1:… »). L'onglet KYC les
+// déchiffrait, le dossier partenaire non : il renvoyait la valeur chiffrée,
+// que le navigateur ne pouvait afficher (vignettes « ? », 23/12/2026).
+// decryptField laisse une valeur en clair intacte ; illisible → pièce omise
+// plutôt qu'une vignette cassée.
 function piece(source, libelle, valeur, extra = {}) {
-  const v = texte(valeur);
+  const v = texte(decryptField(texte(valeur)));
   if (!v) return null;
   return { source, libelle, valeur: v, ...extra };
 }

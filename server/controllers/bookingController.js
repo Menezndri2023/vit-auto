@@ -141,7 +141,21 @@ export function decryptClientInfo(booking) {
   if (doc.clientInfo?.passportNumber) {
     doc.clientInfo = { ...doc.clientInfo, passportNumber: decryptField(doc.clientInfo.passportNumber) };
   }
+  if (doc.clientKycSnapshot) doc.clientKycSnapshot = dechiffrerInstantaneKyc(doc.clientKycSnapshot);
+  if (doc.clientVerification?.idNumber) doc.clientVerification = { ...doc.clientVerification, idNumber: decryptField(doc.clientVerification.idNumber) };
   return doc;
+}
+
+// L'instantané KYC recopie la pièce d'identité du client telle qu'elle est
+// stockée sur son compte : CHIFFRÉE (« enc:v1:… »). Lu sans déchiffrement, le
+// loueur voyait des images cassées et le contrat imprimait « enc:v1:… » comme
+// numéro de pièce (23/12/2026). Déchiffré à la lecture, jamais en base.
+const CHAMPS_INSTANTANE_CHIFFRES = ["idNumber", "frontImage", "backImage", "selfie", "licenseFrontImage", "licenseBackImage"];
+export function dechiffrerInstantaneKyc(snap) {
+  if (!snap || typeof snap !== "object") return snap;
+  const out = { ...snap };
+  for (const f of CHAMPS_INSTANTANE_CHIFFRES) if (out[f]) out[f] = decryptField(out[f]);
+  return out;
 }
 
 // ── Émettre un événement Socket.io sur tous les participants d'une commande ──
