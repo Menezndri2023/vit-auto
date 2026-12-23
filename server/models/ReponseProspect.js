@@ -42,6 +42,8 @@ const reponseProspectSchema = new mongoose.Schema({
     corps: { type: String, default: "" },
   },
 
+  // Contenu illisible à la réception (clé Resend) : relu si l'événement revient.
+  contenuManquant: { type: Boolean, default: false },
   statut: { type: String, enum: STATUTS_REPONSE, required: true, index: true },
   envoi: {
     at:    { type: Date, default: null },

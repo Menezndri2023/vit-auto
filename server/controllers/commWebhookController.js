@@ -71,7 +71,7 @@ export const resendWebhook = async (req, res) => {
     // réponse rapide) ; idempotent si l'événement est rejoué.
     if (type === "email.received") {
       res.json({ received: true });
-      recevoirEmail(messageId).catch((e) => {
+      recevoirEmail(messageId, new Date(), { from: data?.from, subject: data?.subject, created_at: data?.created_at }).catch((e) => {
         logger.error("[resendWebhook] e-mail reçu non traité :", e.message);
         captureException(e, { controller: "commWebhookController.resendWebhook.received" });
       });

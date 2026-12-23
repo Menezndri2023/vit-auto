@@ -212,7 +212,10 @@ export async function changerModeReponses(mode, adminId = null) {
 
 // ── Réception d'un e-mail ───────────────────────────────────────────────────
 let clientResend = null;
-const resend = () => (clientResend ||= new Resend(process.env.RESEND_API_KEY));
+// Lire un e-mail reçu exige une clé « Full access » : la clé d'envoi du site
+// (« Sending access ») est refusée par Resend. Clé dédiée, à part (23/12/2026).
+const resend = () => (clientResend ||= new Resend(process.env.RESEND_RECEIVING_API_KEY || process.env.RESEND_API_KEY));
+export const MOTIF_CONTENU_MANQUANT = "Contenu illisible : la clé de lecture Resend (RESEND_RECEIVING_API_KEY) manque ou est refusée. Lisez le message dans la boîte contact@ ; il sera relu automatiquement si Resend le renvoie (bouton Replay).";
 /** Pour les tests : remplace la lecture des e-mails reçus. */
 export function _definirLecteur(fn) { lecteur = fn; }
 let lecteur = async (emailId) => {
@@ -232,10 +235,20 @@ const nom = (from) => String(from || "").replace(/<[^>]+>/, "").replace(/"/g, ""
  * automatique, pour une question courante d'un prospect connu — répondu.
  * Idempotent : Resend peut rejouer le même événement.
  */
-export async function recevoirEmail(emailId, maintenant = new Date()) {
+export async function recevoirEmail(emailId, maintenant = new Date(), secours = {}) {
   if (!emailId) return { traite: false };
-  if (await ReponseProspect.exists({ emailId })) return { traite: false, deja: true };
-  const e = await lecteur(emailId);
+  const existant = await ReponseProspect.findOne({ emailId }).select("contenuManquant").lean();
+  if (existant && !existant.contenuManquant) return { traite: false, deja: true };
+  let e;
+  try {
+    e = await lecteur(emailId);
+  } catch (err) {
+    logger.error("[reponsesProspects] lecture de l'e-mail reçu impossible :", err.message);
+    if (existant) return { traite: false, deja: true };
+    return rangerSansContenu(emailId, secours, maintenant);
+  }
+  // Relu après un échec (Replay) : la fiche incomplète est remplacée.
+  if (existant) await ReponseProspect.deleteOne({ _id: existant._id });
   const de = adresse(e.from);
   if (!de) return { traite: false };
   // Nos propres envois (copie, boucle) ne sont jamais traités.
@@ -281,6 +294,24 @@ export async function recevoirEmail(emailId, maintenant = new Date()) {
     }
   }
   return { traite: true, statut, id: doc._id };
+}
+
+// Contenu illisible : le message est tout de même rangé (expéditeur et objet
+// du webhook) pour qu'aucune réponse de prospect ne se perde sans bruit, et
+// la relance de la campagne est bloquée. Jamais de réponse automatique.
+async function rangerSansContenu(emailId, secours, maintenant) {
+  const de = adresse(secours.from);
+  if (!de || /@vit-auto\.com$/.test(de)) return { traite: false };
+  const fiche = await PartnerCrm.findOne({ contactEmail: de }).sort({ "campagne.envoi1At": -1 }).select("secteur").lean();
+  const doc = await ReponseProspect.create({
+    emailId, de, deNom: nom(secours.from), sujet: String(secours.subject || "").slice(0, 300), texte: "",
+    recuAt: secours.created_at ? new Date(secours.created_at) : maintenant,
+    prospect: fiche?._id || null, secteur: fiche?.secteur || null,
+    analyse: { motif: MOTIF_CONTENU_MANQUANT }, contenuManquant: true,
+    statut: fiche ? "a_traiter" : "hors_prospect",
+  });
+  if (fiche) await PartnerCrm.updateOne({ _id: fiche._id }, { $set: { "campagne.emailReponseAt": maintenant } });
+  return { traite: true, statut: doc.statut, id: doc._id, contenuManquant: true };
 }
 
 // Une réponse automatique par adresse et par 24 h, et au plus AUTO_PAR_JOUR par jour.

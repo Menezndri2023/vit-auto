@@ -211,3 +211,25 @@ describe("Réponses prospects — webhook Resend", () => {
     await vi.waitFor(async () => expect(await ReponseProspect.findOne({ emailId }).lean()).toMatchObject({ statut: "a_valider", de: "webhook@exemple.ma" }));
   });
 });
+
+describe("Réponses prospects — contenu illisible (clé Resend d'envoi seulement)", () => {
+  it("rangé avec l'expéditeur et l'objet du webhook, relance bloquée ; relu et complété au Replay", async () => {
+    const f = await fiche("illisible@exemple.ma");
+    const emailId = recu("illisible@exemple.ma", "Quelle est votre commission ?");
+    const contenu = recus.get(emailId);
+    recus.delete(emailId); // la lecture échoue, comme avec une clé « Sending access »
+    const r = await S.recevoirEmail(emailId, new Date(), { from: "Atlas <illisible@exemple.ma>", subject: "Re: Vos clients" });
+    expect(r).toMatchObject({ statut: "a_traiter", contenuManquant: true });
+    const doc = await ReponseProspect.findOne({ emailId }).lean();
+    expect(doc).toMatchObject({ de: "illisible@exemple.ma", sujet: "Re: Vos clients", contenuManquant: true, analyse: { motif: S.MOTIF_CONTENU_MANQUANT } });
+    expect((await PartnerCrm.findById(f._id).lean()).campagne.emailReponseAt).toBeTruthy();
+    expect(envois.appels).toHaveLength(0);
+    // Clé corrigée puis Replay : la fiche est relue et remplacée par la vraie.
+    recus.set(emailId, contenu);
+    expect(await S.recevoirEmail(emailId)).toMatchObject({ statut: "a_valider" });
+    const docs = await ReponseProspect.find({ emailId }).lean();
+    expect(docs).toHaveLength(1);
+    expect(docs[0]).toMatchObject({ contenuManquant: false, texte: "Quelle est votre commission ?" });
+    expect(docs[0].brouillon.corps).toContain("10 %");
+  });
+});
