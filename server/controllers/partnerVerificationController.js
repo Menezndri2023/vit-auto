@@ -563,7 +563,9 @@ export async function ajouterDocumentPartenaire({ userId, champ, fichier, admin,
 // Le partenaire dépose lui-même les pièces d'entreprise exigées par
 // services/validationPartenaire.js. Codes de « Mon dossier » → champs du
 // dossier de vérification (que l'admin consulte déjà).
-const CHAMP_DU_CODE = { registre: "rccmDoc", identite_representant: "repIdDoc" };
+// La pièce du représentant ne se dépose plus ici (23/12/2026) : elle passe par
+// la vérification d'identité (/kyc, pièce + selfie), seule à valoir.
+const CHAMP_DU_CODE = { registre: "rccmDoc" };
 export const deposerMaPiece = async (req, res) => {
   try {
     const champ = CHAMP_DU_CODE[req.body?.code];

@@ -1,4 +1,4 @@
-import { Badge, CERTIF_CFG, CountryFlag, KYC_CFG, Pagination, ROLE_CONFIG, fmtDate } from "../shared.jsx";
+import { Badge, CERTIF_CFG, CountryFlag, Pagination, ROLE_CONFIG, fmtDate, kycAffiche } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Pencil, Shield, Trash2, Gift, Link2 } from "lucide-react";
 
@@ -52,7 +52,7 @@ export default function ComptesSection({
             {paginate(filteredUsers, userPage).map((u) => {
               const rc = ROLE_CONFIG[u.role] || ROLE_CONFIG.client;
               const isSelf = String(u._id) === String(user?.id ?? user?._id);
-              const kyc    = KYC_CFG[u.kycStatus] || { label: "—", color: "#94a3b8", bg: "#f8fafc" };
+              const kyc    = kycAffiche(u);
               const certif = CERTIF_CFG[u.certificationBadge];
               return (
                 <tr key={u._id} className={`${styles.tr} ${!u.isActive ? styles.trBlocked : ""}`}>

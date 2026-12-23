@@ -29,7 +29,7 @@ import { syncVehicleAvailability } from "./bookingController.js";
 import { dispatch } from "../queue/index.js";
 import { scoreAnnonce, buildVehicleWhitelist, limitVehicleImages , DELAI_PUBLICATION_MS } from "../services/vehicleScoring.js";
 import { logAction } from "../middleware/auditLog.js";
-import { cacheGet, cacheSet, buildCacheKey } from "../utils/catalogCache.js";
+import { cacheGet, cacheSet, buildCacheKey, cacheClear } from "../utils/catalogCache.js";
 import { validateImageDataUri } from "../utils/imageValidation.js";
 import { ensureImporterProfile, PROFIL_EXPORT_BLOQUE } from "../utils/ensureImporterProfile.js";
 import { COUNTRY_CODE_TO_NAME } from "../utils/countries.js";
@@ -322,6 +322,16 @@ export const createVehicle = async (req, res) => {
     // Fondateur en cours = au moins le rang Pro (Offre Partenaire Fondateur, 2026-12-11).
     const rang = await rangDeClassement(req.user._id, planActif ? abonnement.plan : "free", planActif ? abonnement.planDetails.endDate : null);
 
+    // ── Publication directe (exploitant, 16/12 puis 23/12/2026) ─────────────
+    // Le partenaire a passé refusDePublication (dossier vérifié selon son
+    // entité) : une annonce complète, sans erreur critique, est en ligne tout
+    // de suite, comme les activités et les pièces. Elle attendait jusqu'ici
+    // 72 h (pré-approbation du 24/09) — un loueur vérifié voyait ses annonces
+    // « en cours d'examen » et l'administrateur les validait à la main.
+    // L'administrateur est prévenu et peut la retirer après coup. Une annonce
+    // incomplète reste en attente d'un administrateur, comme avant.
+    if (validation.preApprouvee) validation.status = "approved";
+
     const vehicle = await Vehicle.create({
       ...whitelisted,
       // Champs serveur — jamais depuis req.body
@@ -332,11 +342,9 @@ export const createVehicle = async (req, res) => {
       country:            business?.country || req.user.country || null,
       status:             validation.status,
       available:          validation.status === "approved",
-      // Annonce complète : sa publication est datée plutôt que suspendue à ce
-      // qu'un administrateur la remarque. Voir utils/publicationPlanifiee.js.
-      publicationPlanifieeA: validation.preApprouvee
-        ? new Date(Date.now() + DELAI_PUBLICATION_MS)
-        : null,
+      // Plus de publication datée à la création (voir ci-dessus) ;
+      // utils/publicationPlanifiee.js publie encore celles déjà programmées.
+      publicationPlanifieeA: null,
       validationScore:    validation.score,
       validationErrors:   validation.errors,
       validationWarnings: validation.warnings,
@@ -389,19 +397,21 @@ export const createVehicle = async (req, res) => {
     // Bug réel corrigé (audit) : createVehicle ne notifiait jamais les admins
     // d'une nouvelle annonce en attente — ils ne la découvraient qu'en
     // rechargeant manuellement l'onglet Annonces & Validations.
-    if (validation.status === "pending") {
-      // Pré-approuvée : la publication est planifiée et l'administrateur est
-      // informé de ce qui va PARAÎTRE, avec le délai dont il dispose pour s'y
-      // opposer — et non plus d'une tâche de validation à faire. Ce message ne
-      // part plus par e-mail (voir utils/adminAlertEmail.js) : il rejoint le
-      // récapitulatif quotidien, sauf blocage explicite.
-      const quand = vehicle.publicationPlanifieeA;
+    // Publiée : l'administrateur est informé (il peut la retirer), sans tâche
+    // à faire. Incomplète : elle attend une validation manuelle.
+    if (validation.status === "approved") {
+      cacheClear();
       notifyAdmins(
         "new_vehicle",
-        quand ? "🚗 Annonce pré-approuvée — publication programmée" : "🚗 Nouvelle annonce à valider",
-        quand
-          ? `"${vehicle.title}" (${validation.score}/100) paraîtra le ${quand.toLocaleString("fr-FR")} sauf blocage.`
-          : `"${vehicle.title}" publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} attend une validation manuelle. Score : ${validation.score}/100.`,
+        "🚗 Nouvelle annonce publiée",
+        `"${vehicle.title}" publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} est en ligne (${validation.score}/100). Vous pouvez la retirer si elle ne respecte pas les règles.`,
+        "/admin?tab=catalogue",
+      ).catch((err) => logger.error("notifyAdmins createVehicle (non bloquant) :", err.message));
+    } else if (validation.status === "pending") {
+      notifyAdmins(
+        "new_vehicle",
+        "🚗 Nouvelle annonce à valider",
+        `"${vehicle.title}" publiée par ${req.user.firstName || ""} ${req.user.lastName || ""} est incomplète et attend une validation manuelle. Score : ${validation.score}/100.`,
         "/admin?tab=catalogue",
       ).catch((err) => logger.error("notifyAdmins createVehicle (non bloquant) :", err.message));
     }
@@ -1192,6 +1202,14 @@ export const updateVehicle = async (req, res) => {
     const MODERATION_CYCLE = ["pending", "approved", "rejected"];
     if (isOwner && !agitEnAdmin(req, "catalogue")) {
       if (MODERATION_CYCLE.includes(vehicle.status)) {
+        // Même règle qu'à la création (23/12/2026) : complète → en ligne. Sans
+        // cela, corriger une annonce PUBLIÉE la renvoyait « en attente », sans
+        // date, hors du catalogue jusqu'à une validation manuelle. Une annonce
+        // rejetée ou bloquée par un administrateur repasse, elle, par lui.
+        if (validation.preApprouvee && vehicle.status !== "rejected" && !vehicle.publicationBloqueeA) {
+          validation.status = "approved";
+          cacheClear();
+        }
         safeUpdate.status    = validation.status;
         // Un partenaire peut mettre en pause (available:false) une annonce déjà
         // approuvée sans repasser par le cycle de modération — mais ne peut

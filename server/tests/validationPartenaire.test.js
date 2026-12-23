@@ -60,6 +60,25 @@ describe("validation automatique", () => {
     await vi.waitFor(async () => expect(await Notification.exists({ user: u._id, titre: "✅ Compte partenaire validé" })).toBeTruthy(), { timeout: 3000 });
   });
 
+  it("entreprise : une photo de pièce déposée au dossier ne valide plus le représentant (23/12)", async () => {
+    const u = await createUser({ role: "partenaire", partnerActivity: "loueur", entityType: "entreprise", sellerType: "entreprise", emailVerified: true, certificationBadge: "none" });
+    await PartnerVerification.create({ userId: u._id, companyName: "Loc Test", companyType: "loueur", country: "MA", documents: { repIdDoc: "https://ik.example/piece.jpg" } });
+    await PartnerCertification.create({ userId: u._id, level2: { idFrontDoc: { data: "https://ik.example/recto.jpg" }, selfieDoc: { data: "https://ik.example/selfie.jpg" } } });
+    const r = await evaluerPartenaire(u._id);
+    expect(r.statut).toBe("a_completer");
+    expect(r.manquants).toEqual(["identite_representant"]);
+    expect(refusDePublication(await User.findById(u._id))?.code).toBe("CERTIFICATION_REQUIRED");
+  });
+
+  it("entreprise déjà validée sans identité vérifiée : reste validée (elle publie) et la vérification lui est demandée", async () => {
+    const u = await createUser({ role: "partenaire", partnerActivity: "loueur", entityType: "entreprise", sellerType: "entreprise", emailVerified: true, certificationBadge: "none",
+      validationPartenaire: { statut: "valide", mode: "auto", valideLe: new Date() } });
+    const r = await evaluerPartenaire(u._id);
+    expect(r.statut).toBe("valide");
+    expect(r.manquants).toEqual(["identite_representant"]);
+    expect(refusDePublication(await User.findById(u._id))).toBeNull();
+  });
+
   it("badge « Entreprise vérifiée » : jamais au simple dépôt du registre, seulement une fois contrôlé par l'équipe", async () => {
     const u = await createUser({ role: "partenaire", partnerActivity: "vendeur", entityType: "professionnel", sellerType: "professionnel", emailVerified: true, kycStatus: "VERIFIE" });
     await PartnerCertification.create({ userId: u._id, level1: { registrationDoc: { data: "https://ik.example/rccm.pdf" } } });

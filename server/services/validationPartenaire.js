@@ -4,9 +4,10 @@
 // Les documents exigés dépendent de ce que le partenaire EST — TOUT partenaire
 // vérifie son identité, selon son entité (exploitant, 2026-12-13) :
 //  • un particulier : sa pièce d'identité vérifiée (pièce + selfie) ;
-//  • un professionnel : sa pièce d'identité ;
-//  • une entreprise ou un concessionnaire : la pièce d'identité de son
-//    représentant ;
+//  • un professionnel : sa pièce d'identité vérifiée (pièce + selfie) ;
+//  • une entreprise ou un concessionnaire : l'identité VÉRIFIÉE (pièce +
+//    selfie) de son représentant, titulaire du compte (23/12/2026 — une
+//    simple photo de pièce déposée au dossier ne suffit plus) ;
 //  • un chauffeur, EN PLUS de ce qui précède : son permis et son CV.
 // Un compte qui exerce plusieurs métiers cumule les exigences.
 //
@@ -103,8 +104,11 @@ export async function piecesFournies(user) {
       identite: identiteVerifiee,
       registre: !registreRedemande && (present(certif?.level1?.registrationDoc?.data) || present(verif?.documents?.rccmDoc)
         || legal("businessRegistration") || legal("businessLicense")),
-      identite_representant: identiteVerifiee || present(verif?.documents?.repIdDoc)
-        || (present(certif?.level2?.idFrontDoc?.data) && present(certif?.level2?.selfieDoc?.data)),
+      // Représentant d'une entreprise (exploitant, 23/12/2026) : identité
+      // VÉRIFIÉE (pièce + selfie), comme tout partenaire. Une photo de pièce
+      // déposée au dossier (repIdDoc, ancienne certification) ne suffit plus :
+      // un loueur entreprise publiait le 23/12 avec un KYC jamais commencé.
+      identite_representant: identiteVerifiee,
     },
   };
 }

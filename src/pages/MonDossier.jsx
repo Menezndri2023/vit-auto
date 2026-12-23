@@ -18,7 +18,9 @@ import styles from "./MonDossier.module.css";
 // (/kyc, /partner-certification, formulaire chauffeur, programme fondateur).
 // Cette page liste EXACTEMENT ce qui est demandé à SON compte, l'état de
 // chaque pièce, et mène au bon formulaire pour chacune.
-const DEPOT_SUR_PLACE = new Set(["registre", "identite_representant"]);
+// Représentant d'une entreprise : vérification d'identité (/kyc) depuis le
+// 23/12/2026, plus de dépôt de photo ici.
+const DEPOT_SUR_PLACE = new Set(["registre"]);
 
 export default function MonDossier() {
   useDocumentMeta({ title: "Mon dossier partenaire", robots: "noindex, nofollow" });

@@ -67,6 +67,15 @@ export const KYC_CFG = {
   A_REVOIR_MANUELLEMENT: { label: "À revoir",  color: "#1e3a6e", bg: "#eef1f8" },
 };
 
+// Statut KYC affiché (23/12/2026) : « EN_ATTENTE » est la valeur par défaut de
+// TOUT compte, si bien qu'un compte qui n'a jamais envoyé sa pièce s'affichait
+// « Attente », comme s'il attendait un contrôle. On distingue désormais les deux.
+export function kycAffiche(u) {
+  const jamaisEnvoye = u?.kycStatus === "EN_ATTENTE" && (!u?.identity?.status || u.identity.status === "not_submitted");
+  if (jamaisEnvoye) return { label: "Non commencée", color: "#64748b", bg: "#f1f5f9" };
+  return KYC_CFG[u?.kycStatus] || { label: "—", color: "#94a3b8", bg: "#f8fafc" };
+}
+
 export const CERTIF_CFG = {
   premium:   { label: "Premium",   color: "#1e3a6e", bg: "#eef1f8" },
   fondateur: { label: "Fondateur", color: "#d97706", bg: "#fef3c7" },
