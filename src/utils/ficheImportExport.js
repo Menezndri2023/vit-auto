@@ -50,3 +50,24 @@ export function controlerFicheIE(f = {}) {
   }
   return erreurs;
 }
+
+// Publication en 4 étapes (23/12/2026) : étape qui porte chaque champ.
+export const ETAPE_ERREUR_IE = {
+  title: 1, make: 1, model: 1, sourceCountry: 1, mileage: 1, vin: 1,
+  incoterm: 2, portDepart: 2, portsArrivee: 2, estimatedDelay: 2, shippingType: 2, exportDocumentsAvailable: 2, availableIn: 2,
+  price: 3,
+};
+
+/** Tous les manques de l'annonce, clé → message (ordre : étape 1 d'abord). */
+export function erreursAnnonceIE(f, documents) {
+  const e = {};
+  if (!String(f.title || "").trim()) e.title = "Indiquez le titre de l'annonce.";
+  if (!String(f.sourceCountry || "").trim()) e.sourceCountry = "Indiquez le pays d'origine du véhicule.";
+  if (!String(f.make || "").trim()) e.make = "Indiquez la marque.";
+  if (!String(f.model || "").trim()) e.model = "Indiquez le modèle.";
+  if (!(Number(f.price) > 0)) e.price = "Indiquez le prix.";
+  for (const m of controlerFicheIE({ ...f, exportDocumentsAvailable: documents })) if (!e[m.field]) e[m.field] = m.message;
+  // Après les champs d'export : même ordre que l'écran de l'étape 2.
+  if (!(f.availableIn || []).length) e.availableIn = "Indiquez au moins un pays de destination (livraison disponible vers).";
+  return e;
+}

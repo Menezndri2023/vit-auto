@@ -306,6 +306,43 @@ async function importExport(browser) {
   const publiques = attendu(await client("/api/import-export/listings"), 200, "annonces publiques");
   if (!(publiques.listings || publiques).some((l) => l._id === listing._id)) throw new Error("annonce approuvée absente de la liste publique");
   ok("annonce d'export créée, approuvée, visible au public");
+  // 2 bis. Publication depuis l'espace exportateur, en 4 étapes (lot 4a).
+  {
+    const { ctx: ctxP, page: pageP } = await contexte(browser, "exportateur", journal);
+    await connecter(pageP, PARTNER2);
+    await pageP.goto(`${BASE}/importer-dashboard`, { waitUntil: "networkidle", timeout: 60000 });
+    await clicStable(pageP.getByRole("button", { name: /Nouvelle annonce|Créer ma première annonce/ }).first());
+    await pageP.getByText("Étape 1 sur 4 — Le véhicule").waitFor({ timeout: 15000 });
+    const titreIE = `Hilux export ${DECALAGE}`;
+    await pageP.getByPlaceholder("Toyota Land Cruiser V8 Import Dubaï").fill(titreIE);
+    await pageP.getByPlaceholder("Émirats Arabes Unis").fill("Émirats Arabes Unis");
+    await pageP.getByPlaceholder("Toyota", { exact: true }).fill("Toyota");
+    await pageP.getByPlaceholder("Land Cruiser", { exact: true }).fill("Hilux");
+    await pageP.locator("#ie-mileage").fill("61000");
+    await pageP.locator("#ie-vin").fill(`MR0HA3CD${String(100000000 + DECALAGE)}`);
+    await clicStable(pageP.getByRole("button", { name: "Suivant →" }));
+    await pageP.getByText("Étape 2 sur 4 — Export").waitFor({ timeout: 10000 }).catch(async () => { throw new Error("export 4a : étape 2 non atteinte — " + (await texte(pageP)).slice(0, 200)); });
+    await pageP.locator("#ie-transport").selectOption("maritime");
+    await pageP.locator("#ie-incoterm").selectOption("FOB");
+    await pageP.locator("#ie-port-depart").fill("Jebel Ali");
+    await pageP.locator("#ie-delai").fill("30-45 jours");
+    await pageP.locator("#ie-documents").fill("Facture commerciale");
+    await pageP.getByPlaceholder("Maroc, France…").fill("Côte d'Ivoire");
+    await pageP.getByPlaceholder("Maroc, France…").press("Enter");
+    await clicStable(pageP.getByRole("button", { name: "Suivant →" }));
+    await pageP.getByText("Étape 3 sur 4 — Prix et paiement").waitFor({ timeout: 10000 }).catch(async () => { throw new Error("export 4a : étape 3 non atteinte — " + (await texte(pageP)).slice(0, 200)); });
+    await pageP.getByPlaceholder("25000").fill("21500");
+    await clicStable(pageP.getByRole("button", { name: "Suivant →" }));
+    await pageP.getByTestId("apercu-annonce-ie").waitFor({ timeout: 10000 });
+    await clicStable(pageP.getByRole("button", { name: /Publier l'annonce/ }));
+    await pageP.getByText("Étape 4 sur 4").waitFor({ state: "detached", timeout: 20000 }).catch(async () => { throw new Error("export 4a : la fenêtre reste ouverte après Publier — " + (await texte(pageP)).slice(0, 300)); });
+    const miennes = attendu(await partner("/api/import-export/listings/mine"), 200, "mes annonces export");
+    const publiee = (miennes.listings || miennes).find((l) => l.title === titreIE);
+    if (!publiee) throw new Error("export 4a : annonce publiée depuis l'écran introuvable");
+    if (publiee.incoterm !== "FOB" || publiee.portDepart !== "Jebel Ali") throw new Error(`export 4a : Incoterm/port enregistrés ${publiee.incoterm}/${publiee.portDepart}`);
+    ok("exportateur : annonce publiée depuis l'écran en 4 étapes (FOB Jebel Ali, aperçu)");
+    await ctxP.close();
+  }
   // 3. Client : la page publique de l'annonce se rend, puis demande d'accompagnement (connectée).
   const { ctx, page } = await contexte(browser, "client", journal);
   await connecter(page, CLIENT);

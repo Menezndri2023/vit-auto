@@ -5,8 +5,11 @@ import { useAuth } from "../context/AuthContext";
 import styles from "./ImporterDashboard.module.css";
 import { CAR_MAKES, BODY_TYPES, COUNTRIES_ALL, CURRENCIES, getCountryFlag } from "../data/autocomplete";
 import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncotermCompatible, lieuNommeIncoterm } from "../constants/incoterms";
-import { controlerFicheIE, VERSION_FICHE_IE } from "../utils/ficheImportExport";
+import { VERSION_FICHE_IE, ETAPE_ERREUR_IE, erreursAnnonceIE } from "../utils/ficheImportExport";
 import AvertissementQuota from "../components/AvertissementQuota/AvertissementQuota";
+import { Car, Ship, BadgeDollarSign, Images } from "lucide-react";
+import { FriseEtapes } from "../components/EtapesPublication/EtapesPublication";
+import { premiereEtapeEnErreur } from "../utils/etapesPublication";
 
 const toBase64 = (file) =>
   new Promise((res, rej) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => res(r.result); r.onerror = rej; });
@@ -44,6 +47,39 @@ const PROFILE_STATUS = {
 const BADGE_ICONS = { silver: "🥈", gold: "🥇", platinum: "💎", none: "" };
 
 /* ─── Formulaire nouvelle annonce ─────────────────────────────────────────── */
+// Publication en 4 étapes (exploitant, 22-23/12/2026), comme les autres
+// métiers : le véhicule / l'export (bon à savoir) / prix et paiement /
+// photos et aperçu. Les contrôles restent ceux du serveur (controlerFicheIE).
+const ETAPES_IE = [
+  { id: 1, label: "Le véhicule", Icone: Car },
+  { id: 2, label: "Export", Icone: Ship },
+  { id: 3, label: "Prix et paiement", Icone: BadgeDollarSign },
+  { id: 4, label: "Photos et aperçu", Icone: Images },
+];
+// Aperçu de ce que verra l'acheteur (étape 4).
+function ApercuAnnonceIE({ f, photos }) {
+  const lignes = [
+    [f.make && f.model ? `${f.make} ${f.model}${f.year ? ` (${f.year})` : ""}` : null],
+    [f.condition === "neuf" ? "Neuf" : f.mileage ? `${Number(f.mileage).toLocaleString("fr-FR")} km` : null],
+    [f.incoterm ? `${f.incoterm}${f.portDepart ? ` ${f.portDepart}` : ""}${f.portsArrivee ? ` → ${f.portsArrivee}` : ""}` : null],
+    [f.estimatedDelay ? `Délai : ${f.estimatedDelay}` : null],
+    [(f.availableIn || []).length ? `Livraison vers : ${f.availableIn.join(", ")}` : null],
+  ].map(([x]) => x).filter(Boolean);
+  return (
+    <div className={styles.fieldset} data-testid="apercu-annonce-ie">
+      <label className={styles.fsLegend}>Aperçu de votre annonce</label>
+      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+        {photos[0] ? <img src={photos[0]} alt="" className={styles.photoThumb} /> : null}
+        <div>
+          <strong>{f.title || "Titre de l'annonce"}</strong>
+          <p style={{ margin: "4px 0", fontWeight: 800 }}>{f.price ? fmtPrice(f.price, f.currency) : "Prix à indiquer"}{f.negotiable ? " · négociable" : ""}</p>
+          {lignes.map((l) => <p key={l} style={{ margin: 0, fontSize: ".82rem", color: "#475569" }}>{l}</p>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Exporté pour réutilisation côté admin (AdminPanel.jsx) — même formulaire
 // complet, l'édition admin passe aussi par PUT /listings/:id (voir
 // importExportController.updateListing, désormais compatible admin).
@@ -88,6 +124,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
   const [docText, setDocText]         = useState("");
   const [saving, setSaving]         = useState(false);
   const [err, setErr]               = useState(null);
+  const [etape, setEtape]           = useState(1);
 
   // Entreprise du partenaire (facultatif, multi-entité/multi-pays) —
   // ImportExportListing accepte businessId depuis createListing/updateListing.
@@ -138,22 +175,20 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
   };
 
   const save = useCallback(async () => {
-    if (!f.title || !f.make || !f.model || !f.sourceCountry || !f.price) {
-      setErr("Complétez au minimum : titre, marque, modèle, pays source, prix.");
-      return;
-    }
-    if (f.availableIn.length === 0) {
-      setErr("Indiquez au moins un pays de destination (livraison disponible vers).");
-      return;
-    }
     // Un document tapé sans appuyer sur « + » compte quand même : sinon la
     // fiche le réclamerait alors qu'il est sous les yeux du partenaire.
     const docEnCours = docText.trim();
     const documents = docEnCours && !f.exportDocumentsAvailable.includes(docEnCours)
       ? [...f.exportDocumentsAvailable, docEnCours] : f.exportDocumentsAvailable;
-    // Fiche complète (13/12/2026) : le premier manque, comme le serveur.
-    const manques = controlerFicheIE({ ...f, exportDocumentsAvailable: documents });
-    if (manques.length) { setErr(manques[0].message); return; }
+    // Fiche complète (13/12/2026) : le premier manque, comme le serveur, à
+    // l'étape qui le porte.
+    const manques = erreursAnnonceIE(f, documents);
+    const premiere = premiereEtapeEnErreur(manques, ETAPE_ERREUR_IE);
+    if (premiere) {
+      setEtape(premiere);
+      setErr(Object.entries(manques).find(([k]) => (ETAPE_ERREUR_IE[k] || 1) === premiere)[1]);
+      return;
+    }
     setSaving(true); setErr(null);
     try {
       const url = isEdit ? `/api/import-export/listings/${listing._id}` : "/api/import-export/listings";
@@ -170,6 +205,18 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
     } catch (e) { setErr(e.message); }
     finally { setSaving(false); }
   }, [f, photos, token, onSaved, isEdit, listing, docText]);
+
+  // « Suivant » ne contrôle que l'étape affichée.
+  const suivant = () => {
+    const docEnCours = docText.trim();
+    const documents = docEnCours && !f.exportDocumentsAvailable.includes(docEnCours)
+      ? [...f.exportDocumentsAvailable, docEnCours] : f.exportDocumentsAvailable;
+    const ici = Object.entries(erreursAnnonceIE(f, documents)).filter(([k]) => (ETAPE_ERREUR_IE[k] || 1) === etape);
+    if (ici.length) { setErr(ici[0][1]); return; }
+    setErr(null);
+    setEtape((n) => Math.min(n + 1, ETAPES_IE.length));
+  };
+  const precedent = () => { setErr(null); setEtape((n) => Math.max(n - 1, 1)); };
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -189,6 +236,10 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           <datalist id="dl-dash-countries">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
           <datalist id="dl-dash-avail">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
 
+          <FriseEtapes etapes={ETAPES_IE} etape={etape} />
+          <p className={styles.etapeTitre}>Étape {etape} sur {ETAPES_IE.length} — {ETAPES_IE[etape - 1].label}</p>
+          {etape === 1 && (
+            <>
           <div className={styles.fGrid2}>
             <label><span>Titre de l'annonce *</span><input value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Toyota Land Cruiser V8 Import Dubaï" /></label>
             <label><span>Pays d'origine *</span><input list="dl-dash-countries" value={f.sourceCountry} onChange={(e) => set("sourceCountry", e.target.value)} placeholder="Émirats Arabes Unis" /></label>
@@ -210,13 +261,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
             <label><span>Modèle *</span><input value={f.model} onChange={(e) => set("model", e.target.value)} placeholder="Land Cruiser" /></label>
             <label><span>Année *</span><input type="number" min="1990" max={new Date().getFullYear() + 1} value={f.year} onChange={(e) => set("year", e.target.value)} /></label>
           </div>
-          <div className={styles.fGrid3}>
-            <label><span>Prix *</span><input type="number" min="0" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="25000" /></label>
-            <label><span>Devise</span>
-              <select value={f.currency} onChange={(e) => set("currency", e.target.value)}>
-                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-              </select>
-            </label>
+          <div className={styles.fGrid2}>
             <label><span>Kilométrage{f.condition === "neuf" ? "" : " *"}</span><input id="ie-mileage" type="number" min="0" value={f.mileage} onChange={(e) => set("mileage", e.target.value)} /></label>
           </div>
           <div className={styles.fGrid3}>
@@ -246,30 +291,15 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           </div>
           <div className={styles.fGrid2}>
             <label><span>VIN (numéro de châssis) *</span><input id="ie-vin" value={f.vin} onChange={(e) => set("vin", e.target.value)} placeholder="JT..." /></label>
-            <label><span>Lien vidéo</span><input value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} placeholder="https://youtube.com/..." /></label>
           </div>
           <label className={styles.formFull}><span>Historique véhicule</span><textarea rows={2} value={f.vehicleHistory} onChange={(e) => set("vehicleHistory", e.target.value)} placeholder="Accidents, entretien, nombre de propriétaires..." /></label>
 
-          {/* Logistique export */}
-          <div className={styles.fGrid3}>
-            <label><span>Coût livraison estimé</span><input type="number" min="0" value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
-            <label><span>Devise du coût</span>
-              <select value={f.shippingCostCurrency} onChange={(e) => set("shippingCostCurrency", e.target.value)}>
-                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-              </select>
-            </label>
-            <label><span>Délai estimé *</span><input id="ie-delai" value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
-          </div>
-          <label><span>Type de transport *</span>
-            <select id="ie-transport" value={f.shippingType} onChange={(e) => set("shippingType", e.target.value)}>
-              <option value="">— Choisir —</option>
-              <option value="maritime">Maritime</option>
-              <option value="terrestre">Terrestre</option>
-              <option value="aerien">Aérien</option>
-              <option value="multiple">Multiple</option>
-            </select>
-          </label>
+          <label className={styles.formFull}><span>Description</span><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Détails, options, historique..." /></label>
 
+            </>
+          )}
+          {etape === 2 && (
+            <>
           {/* Incoterm (règle de vente export) */}
           <label><span>Incoterm (règle de vente export) *</span>
             <select id="ie-incoterm" value={f.incoterm} onChange={(e) => set("incoterm", e.target.value)}>
@@ -301,6 +331,77 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
               </div>
             </div>
           )}
+
+          <div className={styles.fGrid2}>
+            <label><span>Délai estimé *</span><input id="ie-delai" value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
+            <label><span>Type de transport *</span>
+            <select id="ie-transport" value={f.shippingType} onChange={(e) => set("shippingType", e.target.value)}>
+              <option value="">— Choisir —</option>
+              <option value="maritime">Maritime</option>
+              <option value="terrestre">Terrestre</option>
+              <option value="aerien">Aérien</option>
+              <option value="multiple">Multiple</option>
+            </select>
+          </label>
+          </div>
+          {/* Documents export disponibles */}
+          <div className={styles.fieldset}>
+            <label className={styles.fsLegend}>Documents d'export disponibles *</label>
+            <div className={styles.addRow}>
+              <input id="ie-documents" value={docText} onChange={(e) => setDocText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDoc())} placeholder="Facture, connaissement, certificat d'origine…" />
+              <button type="button" className={styles.btnAdd} onClick={addDoc}>+</button>
+            </div>
+            <div className={styles.tagList}>
+              {f.exportDocumentsAvailable.map((c) => (
+                <span key={c} className={styles.tag}>{c}<button onClick={() => set("exportDocumentsAvailable", f.exportDocumentsAvailable.filter((x) => x !== c))}>×</button></span>
+              ))}
+            </div>
+          </div>
+
+          {/* Disponibilité dans */}
+          <div className={styles.fieldset}>
+            <label className={styles.fsLegend}>Disponible pour livraison dans *</label>
+            <div className={styles.addRow}>
+              <input list="dl-dash-avail" value={availText} onChange={(e) => setAvailText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Maroc, France…" />
+              <button type="button" className={styles.btnAdd} onClick={addAvail}>+</button>
+            </div>
+            <div className={styles.tagList}>
+              {f.availableIn.map((c) => (
+                <span key={c} className={styles.tag}>{getCountryFlag(c)} {c}<button onClick={() => set("availableIn", f.availableIn.filter((x) => x !== c))}>×</button></span>
+              ))}
+            </div>
+          </div>
+
+          {/* Prix inclut */}
+          <div className={styles.fieldset}>
+            <label className={styles.fsLegend}>Le prix inclut</label>
+            <div className={styles.addRow}>
+              <input value={includeText} onChange={(e) => setIncludeText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addInclude())} placeholder="Dédouanement, transport local…" />
+              <button type="button" className={styles.btnAdd} onClick={addInclude}>+</button>
+            </div>
+            <div className={styles.tagList}>
+              {f.priceIncludes.map((c) => (
+                <span key={c} className={styles.tag}>{c}<button onClick={() => set("priceIncludes", f.priceIncludes.filter((x) => x !== c))}>×</button></span>
+              ))}
+            </div>
+          </div>
+
+            </>
+          )}
+          {etape === 3 && (
+            <>
+          <div className={styles.fGrid2}>
+            <label><span>Prix *</span><input type="number" min="0" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="25000" /></label>
+            <label><span>Devise</span>
+              <select value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className={styles.checkRow}>
+            <input type="checkbox" checked={f.negotiable} onChange={(e) => set("negotiable", e.target.checked)} />
+            <span>Prix négociable</span>
+          </label>
 
           {/* Prix par Incoterm ────────────────────────────────────────────
               Un prix seul ne veut rien dire : « 25 000 $ » signifie chargé à
@@ -347,6 +448,15 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
               })}
           </div>
 
+          {/* Logistique export */}
+          <div className={styles.fGrid2}>
+            <label><span>Coût livraison estimé</span><input type="number" min="0" value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
+            <label><span>Devise du coût</span>
+              <select value={f.shippingCostCurrency} onChange={(e) => set("shippingCostCurrency", e.target.value)}>
+                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+              </select>
+            </label>
+          </div>
           {/* Moyens de paiement acceptés */}
           <div className={styles.fieldset}>
             <label className={styles.fsLegend}>Moyens de paiement acceptés</label>
@@ -367,50 +477,10 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
             </div>
           </div>
 
-          {/* Prix inclut */}
-          <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Le prix inclut</label>
-            <div className={styles.addRow}>
-              <input value={includeText} onChange={(e) => setIncludeText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addInclude())} placeholder="Dédouanement, transport local…" />
-              <button type="button" className={styles.btnAdd} onClick={addInclude}>+</button>
-            </div>
-            <div className={styles.tagList}>
-              {f.priceIncludes.map((c) => (
-                <span key={c} className={styles.tag}>{c}<button onClick={() => set("priceIncludes", f.priceIncludes.filter((x) => x !== c))}>×</button></span>
-              ))}
-            </div>
-          </div>
-
-          {/* Documents export disponibles */}
-          <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Documents d'export disponibles *</label>
-            <div className={styles.addRow}>
-              <input id="ie-documents" value={docText} onChange={(e) => setDocText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDoc())} placeholder="Facture, connaissement, certificat d'origine…" />
-              <button type="button" className={styles.btnAdd} onClick={addDoc}>+</button>
-            </div>
-            <div className={styles.tagList}>
-              {f.exportDocumentsAvailable.map((c) => (
-                <span key={c} className={styles.tag}>{c}<button onClick={() => set("exportDocumentsAvailable", f.exportDocumentsAvailable.filter((x) => x !== c))}>×</button></span>
-              ))}
-            </div>
-          </div>
-
-          {/* Disponibilité dans */}
-          <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Disponible pour livraison dans *</label>
-            <div className={styles.addRow}>
-              <input list="dl-dash-avail" value={availText} onChange={(e) => setAvailText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Maroc, France…" />
-              <button type="button" className={styles.btnAdd} onClick={addAvail}>+</button>
-            </div>
-            <div className={styles.tagList}>
-              {f.availableIn.map((c) => (
-                <span key={c} className={styles.tag}>{getCountryFlag(c)} {c}<button onClick={() => set("availableIn", f.availableIn.filter((x) => x !== c))}>×</button></span>
-              ))}
-            </div>
-          </div>
-
-          <label className={styles.formFull}><span>Description</span><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Détails, options, historique..." /></label>
-
+            </>
+          )}
+          {etape === 4 && (
+            <>
           {/* Photos */}
           <div className={styles.fieldset}>
             <label className={styles.fsLegend}>Photos ({photos.length}/8)</label>
@@ -431,18 +501,25 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
             </div>
           </div>
 
-          <label className={styles.checkRow}>
-            <input type="checkbox" checked={f.negotiable} onChange={(e) => set("negotiable", e.target.checked)} />
-            <span>Prix négociable</span>
-          </label>
-
+          <label className={styles.formFull}><span>Lien vidéo</span><input value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} placeholder="https://youtube.com/..." /></label>
+              <ApercuAnnonceIE f={f} photos={photos} />
+            </>
+          )}
           {err && <p className={styles.formErr}><Ico e="❌" /> {err}</p>}
         </div>
         <div className={styles.formModalFooter}>
-          <button className={styles.btnGhost} onClick={onClose}>Annuler</button>
-          <button className={styles.btnPrimary} onClick={save} disabled={saving}>
-            {saving ? "Envoi..." : isEdit ? "Enregistrer les modifications" : "Publier l'annonce →"}
-          </button>
+          {etape > 1
+            ? <button type="button" className={styles.btnGhost} onClick={precedent}>← Précédent</button>
+            : <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>}
+          {etape < ETAPES_IE.length && (
+            <button type="button" className={isEdit ? styles.btnGhost : styles.btnPrimary} onClick={suivant}>Suivant →</button>
+          )}
+          {/* En modification, on enregistre depuis n'importe quelle étape. */}
+          {(isEdit || etape === ETAPES_IE.length) && (
+            <button type="button" className={styles.btnPrimary} onClick={save} disabled={saving}>
+              {saving ? "Envoi..." : isEdit ? "Enregistrer les modifications" : "Publier l'annonce →"}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -36,7 +36,7 @@ describe("Formulaire d'annonce import-export", () => {
       expect(tableau, id).toContain(`id="${id}"`);
     }
     expect(tableau).toContain("ficheIE: VERSION_FICHE_IE");
-    expect(tableau).toContain("controlerFicheIE({ ...f, exportDocumentsAvailable: documents })");
+    expect(tableau).toContain("erreursAnnonceIE(f, documents)");
   });
   it("VendorPublish réutilise le formulaire complet au lieu d'un double", () => {
     expect(publier).toContain('import { ListingForm } from "./ImporterDashboard"');
