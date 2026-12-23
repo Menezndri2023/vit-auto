@@ -45,7 +45,10 @@ const Register = () => {
     password: "",
     country: "",
     role: searchParams.get("role") === "partenaire" ? "partenaire" : "client",
-    activity: "loueur",
+    // Métier présélectionné depuis le lien (23/12/2026) : la page Partenaires
+    // ouverte depuis la publicité « loisirs » envoie activite=loisirs. Le
+    // visiteur peut toujours le changer.
+    activity: ACTIVITIES.includes(searchParams.get("activite")) ? searchParams.get("activite") : "loueur",
     entityType: "particulier",
   });
 

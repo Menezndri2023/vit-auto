@@ -57,6 +57,23 @@ describe("Page Partenaires — version courte", () => {
     for (const l of liens) expect(l).toBe("/register?role=partenaire&from=partenaires&utm_source=facebook&utm_campaign=lancement-maroc");
   });
 
+  it("venu de la publicité « loisirs » : accroche loisirs et métier présélectionné dans le lien (23/12)", async () => {
+    afficher("/partenaires?utm_source=meta&utm_medium=paid&utm_campaign=recrutement-loisirs");
+    await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU/i, undefined, ATTENTE);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Quad, jet-ski, excursions/);
+    expect(screen.getByText(/Touristes et locaux découvrent vos activités/)).toBeTruthy();
+    const liens = [...document.querySelectorAll('a[href^="/register"]')].map((a) => a.getAttribute("href"));
+    expect(liens).toHaveLength(3);
+    for (const l of liens) expect(l).toBe("/register?role=partenaire&activite=loisirs&from=partenaires&utm_source=meta&utm_medium=paid&utm_campaign=recrutement-loisirs");
+  });
+
+  it("campagne inconnue : accroche générale, aucun métier imposé", async () => {
+    afficher("/partenaires?utm_campaign=autre-chose");
+    await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU/i, undefined, ATTENTE);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Rejoignez la plateforme automobile/);
+    expect(document.querySelector('a[href*="activite="]')).toBeNull();
+  });
+
   it("partenaire connecté : aucun lien d'inscription, le héros mène à son espace", async () => {
     const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE" });
     connecter(p);

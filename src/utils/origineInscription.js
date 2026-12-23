@@ -87,3 +87,21 @@ export function lireOrigine(searchParams, store = stockage()) {
   Object.assign(origine, utmEffectifs((c) => searchParams.get(c), store));
   return Object.keys(origine).length ? origine : undefined;
 }
+
+// Publicité de recrutement → métier (23/12/2026). Les quatre publicités Meta
+// menaient toutes à la même page générale : celui qui cliquait sur « Quad,
+// jet-ski » arrivait sur un titre général. Le métier adapte l'accroche de la
+// page Partenaires et présélectionne le métier dans le formulaire.
+const METIER_DE_CAMPAGNE = {
+  "recrutement-location": "loueur",
+  "recrutement-vente": "vendeur",
+  "recrutement-pieces": "pieces",
+  "recrutement-loisirs": "loisirs",
+};
+
+/** Métier visé par la campagne d'arrivée (adresse, sinon session), ou null. */
+export function metierDeCampagne(search = "", store = stockage()) {
+  const entrants = new URLSearchParams(search);
+  const campagne = utmEffectifs((c) => entrants.get(c), store).utm_campaign;
+  return METIER_DE_CAMPAGNE[campagne] || null;
+}

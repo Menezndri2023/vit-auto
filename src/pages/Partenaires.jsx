@@ -5,7 +5,7 @@ import { useI18n } from "../context/I18nContext";
 import { useAuth } from "../context/AuthContext";
 import { useOffrePartenaire, dateFinOffre } from "../hooks/useOffrePartenaire";
 import { GRILLES_COMMISSION_REPLI, pourcent } from "../constants/grillesCommission";
-import { lienAvecOrigine } from "../utils/origineInscription";
+import { lienAvecOrigine, metierDeCampagne } from "../utils/origineInscription";
 import css from "./Partenaires.module.css";
 
 // Page « Devenir partenaire », version courte (2026-12-16) : de 14 écrans de
@@ -56,7 +56,12 @@ export default function Partenaires() {
   const { search } = useLocation();
   const estPartenaire = user?.role === "partenaire" || !!user?.isFounder;
   const dateGratuit = new Date(G.gratuitDepuis).toLocaleDateString("fr-FR", { timeZone: "UTC" });
-  const inscription = lienAvecOrigine("/register?role=partenaire", "partenaires", search);
+  // Publicité d'arrivée → accroche du métier et métier présélectionné (23/12/2026).
+  const metier = metierDeCampagne(search);
+  const inscription = lienAvecOrigine(metier ? `/register?role=partenaire&activite=${metier}` : "/register?role=partenaire", "partenaires", search);
+  const hero = metier
+    ? { h1a: t(`part.m.${metier}.h1a`), h1b: t(`part.m.${metier}.h1b`), desc: t(`part.m.${metier}.desc`) }
+    : { h1a: t("part.h1a"), h1b: t("part.h1b"), desc: t("part.heroDesc") };
   useDocumentMeta({
     title:       t("part.metaTitle"),
     description: t("part.metaDesc"),
@@ -69,8 +74,8 @@ export default function Partenaires() {
       {/* ── Héros : un seul bouton ── */}
       <header className={css.hero}>
         <span className={css.badge}>{t("part.badge")}</span>
-        <h1>{t("part.h1a")}<br /><span>{t("part.h1b")}</span></h1>
-        <p>{t("part.heroDesc")}</p>
+        <h1 data-metier={metier || undefined}>{hero.h1a}<br /><span>{hero.h1b}</span></h1>
+        <p>{hero.desc}</p>
         {estPartenaire
           ? <Link to="/vendor/dashboard" className={css.cta}>{t("part.hubCta")}</Link>
           : <Link to={inscription} className={css.cta}>{t("part.becomeCta")}</Link>}

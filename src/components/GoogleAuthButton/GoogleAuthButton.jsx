@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useI18n } from "../../context/I18nContext";
 import { connexionNativeIos, connexionGoogleNative, connexionAppleNative } from "../../utils/connexionNative";
+import { navigateurIntegre, lienOuvrirChrome } from "../../utils/navigateurIntegre";
 import styles from "./GoogleAuthButton.module.css";
 
 // Se masque tant que VITE_GOOGLE_CLIENT_ID n'est pas configuré — évite un
@@ -65,8 +66,36 @@ const BoutonsNatifs = ({ onCredential, onApple, disabled, disabledHint, onDisabl
   );
 };
 
+// Navigateur de Facebook / Instagram (23/12/2026) : Google y refuse la
+// connexion — on explique et on propose d'ouvrir la page ailleurs, au lieu
+// d'un bouton qui mène à une erreur (voir utils/navigateurIntegre.js).
+const AvisNavigateurIntegre = () => {
+  const { t } = useI18n();
+  const [copie, setCopie] = useState(false);
+  const chrome = lienOuvrirChrome();
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopie(true);
+    } catch { /* presse-papiers refusé : le menu ⋯ reste possible */ }
+  };
+  return (
+    <div className={styles.integre} role="note" data-testid="avis-navigateur-integre">
+      <strong>{t("auth.integreTitre")}</strong>
+      <p>{t("auth.integreTexte")}</p>
+      <div className={styles.integreActions}>
+        {chrome && <a href={chrome} className={styles.integreBouton}>{t("auth.integreChrome")}</a>}
+        <button type="button" className={styles.integreBouton} onClick={copier}>
+          {copie ? t("auth.integreCopie") : t("auth.integreCopier")}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const GoogleAuthButton = (props) => {
   if (connexionNativeIos()) return <BoutonsNatifs {...props} />;
+  if (navigateurIntegre()) return <AvisNavigateurIntegre />;
   return <BoutonGoogleWeb {...props} />;
 };
 
