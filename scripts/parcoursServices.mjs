@@ -132,6 +132,20 @@ async function location(browser) {
   });
   ok("client : location réservée depuis le site (3 jours, espèces)");
 
+  // Page de suivi unique (lot 3b) : depuis la confirmation, puis après
+  // actualisation — elle relit la réservation sur le serveur.
+  if (/booking\/success/.test(page.url())) {
+    const lienSuivi = page.getByTestId("lien-suivi");
+    await lienSuivi.waitFor({ timeout: 10000 }).catch(() => { throw new Error("bouton « Suivre ma demande » absent de la confirmation"); });
+    await lienSuivi.click();
+    await page.waitForURL(/\/suivi\//, { timeout: 15000 });
+    await page.reload();
+    const etat = page.getByTestId("suivi-etat");
+    await etat.waitFor({ timeout: 15000 }).catch(async () => { throw new Error("page de suivi vide — écran : " + (await texte(page)).slice(0, 300)); });
+    if (!/répond sous 2 heures/.test(await etat.innerText())) throw new Error("suivi : délai de réponse absent — " + (await etat.innerText()));
+    ok("client : page de suivi ouverte depuis la confirmation, à jour après actualisation");
+  }
+
   const mine = (await client("/api/bookings/mine")).data;
   const b = (mine.bookings || mine).find((x) => x.type === "location" && String(x.vehicle?._id || x.vehicle) === String(veh._id));
   if (!b) throw new Error("réservation absente de « mes réservations »");

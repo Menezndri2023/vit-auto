@@ -42,6 +42,7 @@ const ActivitySubmit        = lazy(() => import("./pages/ActivitySubmit"));
 const PartOrder             = lazy(() => import("./pages/PartOrder"));
 const PartSubmit            = lazy(() => import("./pages/PartSubmit"));
 const BookingSuccess        = lazy(() => import("./pages/BookingSuccess"));
+const SuiviReservation      = lazy(() => import("./pages/SuiviReservation"));
 const TestDriveLead         = lazy(() => import("./pages/TestDriveLead"));
 const Dashboard             = lazy(() => import("./pages/Dashboard"));
 const Profile               = lazy(() => import("./pages/Profile"));
@@ -217,6 +218,8 @@ function AppRoutes({ splashDone, onSplashDone }) {
 
           {/* ── Réservation (auth optionnelle, KYC gate interne) ── */}
           <Route path="/booking/success"        element={<BookingSuccess />} />
+          {/* Suivi unique d'une réservation, tous services (lot 3b, 22/12/2026) */}
+          <Route path="/suivi/:id"              element={<ErrorBoundary><SuiviReservation /></ErrorBoundary>} />
           {/* Suivi d'une demande d'essai (vente) — connecté ou par lien signé ?t= */}
           <Route path="/essai/:reference"       element={<ErrorBoundary><TestDriveLead /></ErrorBoundary>} />
           <Route path="/booking/:id"            element={

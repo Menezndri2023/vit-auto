@@ -112,7 +112,7 @@ export async function checkPartnerResponseTimeouts() {
       if (booking.client) {
         await notify(booking.client, "booking_cancelled", "❌ Réservation expirée",
           `Votre réservation ${booking.reference} a expiré faute de réponse du partenaire. Nous vous invitons à réserver un autre véhicule.`,
-          "/dashboard").catch(nonBloquant("partnerResponseReminders"));
+          `/suivi/${booking._id}`).catch(nonBloquant("partnerResponseReminders"));
       }
       const ownerId = resolveOwnerId(booking);
       if (ownerId) {

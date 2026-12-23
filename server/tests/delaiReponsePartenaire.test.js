@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { checkPartnerResponseTimeouts, DELAI_REPONSE_MS, PREMIER_RAPPEL_MS, DERNIER_RAPPEL_MS } from "../utils/partnerResponseReminders.js";
 import Booking from "../models/Booking.js";
+import Notification from "../models/Notification.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 
 // Délai de réponse du loueur : 2 h, jour et nuit (décision du 2026-12-08).
@@ -61,5 +62,12 @@ describe("Délai de réponse du loueur", () => {
     expect(apres.status).toBe("cancelled");
     expect(apres.cancelReasonCode).toBe("partner_no_response");
     expect(apres.cancelReason).toContain("2 heures");
+  });
+
+  it("prévient le client avec un lien vers la page de suivi de la réservation", async () => {
+    const b = await demandeTransmiseIlYA(121 * MIN);
+    await checkPartnerResponseTimeouts();
+    const n = await Notification.findOne({ user: b.client, type: "booking_cancelled" }).lean();
+    expect(n?.lien).toBe(`/suivi/${b._id}`);
   });
 });

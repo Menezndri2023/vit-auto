@@ -1849,6 +1849,12 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             <Ico e="📞" /> Appeler le service client
           </a>
         )}
+        {/* Page de suivi unique (lot 3b, 22/12/2026) — seulement carte dépliée, pour ne pas surcharger la liste. */}
+        {ouvert && booking.id && (
+          <Link to={`/suivi/${booking.id}`} className={styles.btnContact} data-testid="lien-suivi-carte">
+            Voir le suivi
+          </Link>
+        )}
         {canMessagePartner && (ouvert || actionPrincipale === "message") && (
           <button className={styles.btnContact} onClick={handleContactPartner} disabled={contacting}>
             <Ico e="💬" /> {contacting ? "Ouverture…" : "Message au partenaire"}

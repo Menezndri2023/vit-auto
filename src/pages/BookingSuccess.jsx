@@ -61,7 +61,10 @@ const BookingSuccess = () => {
     }
   }, [booking, triggerCelebration]);
 
-  const contractNumber = `VIT-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 99999) + 1).padStart(5, "0")}`;
+  // N° du contrat = référence de la réservation (le tirage au hasard changeait
+  // à chaque affichage et ne correspondait à rien en base).
+  const contractNumber = booking?.reference || "—";
+  const idSuivi = booking?.serverBookingId || booking?._id || null;
   const today = new Date().toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" });
 
   if (!booking) {
@@ -137,9 +140,10 @@ const BookingSuccess = () => {
           <strong style={{ color: "#1e3a8a", display: "block", marginBottom: 8 }}><Ico e="📋" /> Ce qui se passe maintenant</strong>
           <ol style={{ margin: 0, paddingLeft: 20, color: "#1e3a8a", fontSize: ".88rem", lineHeight: 1.7 }}>
             <li>Votre demande a été <strong>transmise directement au partenaire</strong> — aucune étape intermédiaire.</li>
-            <li>Le {isPiece ? "vendeur" : "partenaire"} dispose de <strong>24 heures</strong> pour confirmer votre {booking.type === "chauffeur" ? "mission" : isPiece ? "commande" : "réservation"}.</li>
+            <li>Le {isPiece ? "vendeur" : "partenaire"} dispose de <strong>2 heures</strong> pour confirmer votre {booking.type === "chauffeur" ? "mission" : isPiece ? "commande" : "réservation"}.</li>
+            <li>Sans réponse dans ce délai, la demande est annulée automatiquement et vous êtes prévenu.</li>
             <li>Vous recevrez un e-mail et une notification dès qu'il aura répondu.</li>
-            <li>Une fois confirmée, retrouvez tous les détails depuis votre <Link to="/dashboard" style={{ color: "#1d4ed8", fontWeight: 700 }}>tableau de bord</Link>.</li>
+            <li>Suivez où en est votre demande sur {idSuivi ? <Link to={`/suivi/${idSuivi}`} style={{ color: "#1d4ed8", fontWeight: 700 }}>sa page de suivi</Link> : <Link to="/dashboard" style={{ color: "#1d4ed8", fontWeight: 700 }}>votre tableau de bord</Link>}.</li>
           </ol>
         </div>
       )}
@@ -357,6 +361,11 @@ const BookingSuccess = () => {
 
       {/* ── Actions ──────────────────────────── */}
       <div className={styles.actions}>
+        {idSuivi && (
+          <Link to={`/suivi/${idSuivi}`} className={styles.btnPrimary} data-testid="lien-suivi">
+            Suivre ma demande
+          </Link>
+        )}
         <button className={styles.btnPrint} onClick={handlePrint}>
           Imprimer / Télécharger PDF
         </button>

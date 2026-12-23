@@ -52,7 +52,7 @@ export async function acceptBooking({ bookingId, actorId, source = "API" }) {
         await notifyClient(
           booking.client, "system", "📍 Livraison confirmée",
           `Votre véhicule (réservation ${booking.reference}) sera livré à ${addr}${when ? ` le ${when}` : ""}. Vous serez informé lorsqu'il sera en route.`,
-          "/dashboard",
+          `/suivi/${booking._id}`,
         ).catch(nonBloquant("bookingActionService"));
       }
     }
@@ -349,7 +349,7 @@ export async function markVehicleDelivered({ bookingId, actorId, source = "API" 
   if (result.statusCode < 400 && booking.client) {
     const { notify: notifyClient } = await getBookingController();
     await notifyClient(booking.client, "system", "📦 Véhicule livré",
-      `Votre véhicule (réservation ${booking.reference}) a été livré.`, "/dashboard").catch(nonBloquant("bookingActionService"));
+      `Votre véhicule (réservation ${booking.reference}) a été livré.`, `/suivi/${booking._id}`).catch(nonBloquant("bookingActionService"));
   }
   return result;
 }

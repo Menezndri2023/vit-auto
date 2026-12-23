@@ -357,7 +357,8 @@ export const dispatch = {
         type:    notif.type,
         titre:   notif.titre,
         message: notif.message,
-        lien:    `/dashboard`,
+        // Page de suivi unique de la réservation (lot 3b, 22/12/2026).
+        lien:    booking._id ? `/suivi/${booking._id}` : `/dashboard`,
         // "confirmed" a déjà un email dédié (booking_accepted_email, juste en
         // dessous) — skipEmail évite le doublon avec le filet générique. Les
         // autres statuts (in_progress/completed/cancelled) n'ont aujourd'hui
