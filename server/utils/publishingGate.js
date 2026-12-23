@@ -15,7 +15,8 @@ import { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
 //  • l'offre Founding Partner ne dispense de rien (2026-12-15) : elle est
 //    commerciale et temporaire, la vérification reste obligatoire pour tous ;
 //  • une autorisation provisoire, à durée limitée, peut ouvrir la publication
-//    à un professionnel non encore certifié — sans lui donner de badge.
+//    à un professionnel non encore certifié — sans lui donner de badge, et
+//    jamais sans l'identité vérifiée de la personne responsable (23/12/2026).
 
 // L'autorisation provisoire ne couvre QUE la certification d'entité, jamais le
 // KYC d'identité d'un particulier. Les deux ne pèsent pas le même risque :
@@ -35,6 +36,12 @@ export function autorisationProvisoireActive(user, now = new Date()) {
 // Les cinq messages d'origine étaient écrits à la main et l'avaient chacun ;
 // une phrase composée mécaniquement la perd, et « avant de importer » se
 // remarque immédiatement dans un message d'erreur montré à un partenaire.
+// Identité vérifiée — UNE règle pour tout le site (exploitant, 23/12/2026) :
+// le KYC validé (kycStatus) OU la pièce d'identité validée (identity.status).
+// Deux comptes avaient l'un sans l'autre, et la fiche chauffeur ne lisait que
+// le second quand les annonces lisaient le premier.
+export const identiteVerifieeDe = (user) => user?.kycStatus === "VERIFIE" || user?.identity?.status === "verified";
+
 const avantDe = (action) => (/^[aeiouyâàéèêëîïôöûü]/i.test(action) ? `avant d'${action}` : `avant de ${action}`);
 
 // Renvoie `null` quand la publication est permise, sinon le refus prêt à être
@@ -47,8 +54,9 @@ export function refusDePublication(user, action = "publier une annonce", now = n
   // réunies (services/validationPartenaire.js) — rien d'autre à demander.
   if (user.validationPartenaire?.statut === "valide") return null;
 
+  const identiteVerifiee = identiteVerifieeDe(user);
   if (user.sellerType === "particulier") {
-    if (user.kycStatus !== "VERIFIE") {
+    if (!identiteVerifiee) {
       return {
         code: "KYC_REQUIRED",
         message: `Complétez votre vérification d'identité (pièce d'identité + selfie) ${avantDe(action)}.`,
@@ -57,15 +65,27 @@ export function refusDePublication(user, action = "publier une annonce", now = n
     return null;
   }
 
-  if (user.certificationBadge !== "none") return null;
-  if (autorisationProvisoireActive(user, now)) return null;
-
   // Lot C (21/12/2026) : le refus dit exactement ce qui manque et où le
   // déposer (pièces calculées par services/validationPartenaire.js), au lieu
   // d'un renvoi générique vers une « vérification partenaire ».
   const manquants = (user.validationPartenaire?.manquants || [])
     .filter((c) => DOCUMENTS_PARTENAIRE[c])
     .map((c) => ({ code: c, ...DOCUMENTS_PARTENAIRE[c] }));
+
+  // Badge et autorisation provisoire ne couvrent QUE l'entité, jamais
+  // l'identité de la personne responsable (exploitant, 23/12/2026) : trois
+  // entreprises publiaient de nouvelles annonces grâce à une autorisation
+  // « sans fin » sans que l'identité de leur représentant ait jamais été
+  // vérifiée. Leurs annonces déjà en ligne restent publiées (aucun retrait
+  // automatique) ; seule la publication d'une NOUVELLE offre attend.
+  if (identiteVerifiee) {
+    if (user.certificationBadge && user.certificationBadge !== "none") return null;
+    if (autorisationProvisoireActive(user, now)) return null;
+  } else if (!manquants.some((m) => m.code === "identite" || m.code === "identite_representant")) {
+    const entite = user.entityType || user.sellerType;
+    const code = ["entreprise", "concessionnaire"].includes(entite) ? "identite_representant" : "identite";
+    manquants.unshift({ code, ...DOCUMENTS_PARTENAIRE[code] });
+  }
   return {
     code: "CERTIFICATION_REQUIRED",
     message: manquants.length

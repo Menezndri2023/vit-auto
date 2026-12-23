@@ -26,6 +26,7 @@ import { deviseDuPays } from "../utils/montantLocal.js";
 import { normaliserFicheChauffeur, incoherencesTarifs } from "../utils/ficheChauffeur.js";
 import { politiqueCommuneChauffeur } from "../services/payment/modalites.js";
 import { getConfig } from "../services/pricingEngine.js";
+import { identiteVerifieeDe } from "../utils/publishingGate.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_DRIVER_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -407,7 +408,7 @@ export const getDrivers = async (req, res) => {
     const { resultat: drivers } = await avecRepliMondial(filter, clePays, (f) =>
       Driver.find(f)
         .sort({ noteMoyenne: -1, createdAt: -1 })
-        .populate("owner", "firstName phone identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired")
+        .populate("owner", "firstName phone kycStatus identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired")
         .lean(),
       (d) => d.country === String(country).toUpperCase());
 
@@ -429,7 +430,7 @@ export const getDrivers = async (req, res) => {
 export const getDriverPublic = async (req, res) => {
   try {
     const d = await Driver.findOne({ _id: req.params.id, status: "approved" })
-      .populate("owner", "firstName phone identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired")
+      .populate("owner", "firstName phone kycStatus identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired")
       .lean();
     if (!d) return res.status(404).json({ message: "Chauffeur introuvable." });
     const delais = await delaisReponseChauffeurs([d._id]);
@@ -471,10 +472,10 @@ export const getDriverCv = async (req, res) => {
 
 function fichePublique(d, delai = null) {
   const owner = d.owner || {};
-  // Mêmes 4 types acceptés que ci-dessus — sinon un chauffeur avec un
-  // titre de séjour/permis vérifié affichait publiquement un badge
-  // "identité non vérifiée" malgré une vérification admin réelle.
-  const identityVerified = ["cni", "passport", "permis", "carte_sejour"].includes(owner.identity?.type) && owner.identity?.status === "verified";
+  // Identité vérifiée : même règle que partout ailleurs (23/12/2026) — KYC
+  // validé OU pièce d'identité validée. Ne lire que la pièce masquait le
+  // badge d'un partenaire dont le KYC avait été validé.
+  const identityVerified = identiteVerifieeDe(owner);
   const license = owner.driverLicenseOcr;
   const licenseVerified = !!(license?.licenseNumber && !license?.isExpired);
   // Restructuration 2026-09 : document joint au profil mais pas encore

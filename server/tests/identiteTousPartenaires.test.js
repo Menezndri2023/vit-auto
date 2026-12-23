@@ -105,6 +105,14 @@ describe("identité pour tous — nouveau partenaire", () => {
     expect((await evaluerPartenaire(u._id)).statut).toBe("valide");
   });
 
+  // 23/12/2026 : trois relances partaient vers notre propre adresse de démonstration.
+  it("le compte de démonstration n'est jamais relancé", async () => {
+    const u = await createUser({ role: "partenaire", email: "demonstration@vit-auto.com", emailVerified: true, createdAt: IL_Y_A_10_JOURS });
+    await checkAndSendPartnerReminders();
+    expect(await Notification.exists({ user: u._id, type: "dossier_partenaire" })).toBeNull();
+    expect(envois.emails.filter((e) => e.userId === String(u._id))).toHaveLength(0);
+  });
+
   it("e-mail : la variante « compte actif » ne parle pas de dossier en attente", () => {
     const actif = partnerDocumentsMissingTemplate("Isaac", null, ["Pièce d'identité et selfie"], "/kyc", true);
     expect(actif).toContain("Votre compte reste actif et vos offres restent en ligne");

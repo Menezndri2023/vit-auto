@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { refusDePublication, autorisationProvisoireActive } from "../utils/publishingGate.js";
+import { refusDePublication, autorisationProvisoireActive, identiteVerifieeDe } from "../utils/publishingGate.js";
 
 // Droit de publier — la règle qui existait en CINQ exemplaires (véhicule,
 // chauffeur, activité de loisir, import de flotte, showroom) et n'était testée
@@ -56,23 +56,56 @@ describe("Droit de publier — règles historiques", () => {
     for (const t of ["entreprise", "professionnel", null]) {
       expect(refusDePublication(partenaire({ sellerType: t })).code, `sellerType=${t}`).toBe("CERTIFICATION_REQUIRED");
     }
-    expect(refusDePublication(partenaire({ certificationBadge: "verifie" }))).toBeNull();
+    expect(refusDePublication(partenaire({ certificationBadge: "verifie", kycStatus: "VERIFIE" }))).toBeNull();
+  });
+
+  // 23/12/2026 : un badge ne couvre que l'entité, jamais l'identité de la
+  // personne responsable.
+  it("un badge sans identité vérifiée ne suffit plus", () => {
+    const r = refusDePublication(partenaire({ certificationBadge: "verifie" }));
+    expect(r.code).toBe("CERTIFICATION_REQUIRED");
+    expect(r.manquants.map((m) => m.code)).toEqual(["identite_representant"]);
+  });
+
+  it("identité vérifiée = KYC validé OU pièce d'identité validée, partout la même règle", () => {
+    expect(identiteVerifieeDe({ kycStatus: "VERIFIE" })).toBe(true);
+    expect(identiteVerifieeDe({ identity: { status: "verified" } })).toBe(true);
+    expect(identiteVerifieeDe({ kycStatus: "EN_ATTENTE", identity: { status: "not_submitted" } })).toBe(false);
+    expect(identiteVerifieeDe(null)).toBe(false);
+    expect(refusDePublication(partenaire({ sellerType: "particulier", identity: { status: "verified" } }))).toBeNull();
   });
 
   it("compose le message avec l'action demandée — c'est tout ce qui variait entre les cinq copies", () => {
-    expect(refusDePublication(partenaire(), "importer une flotte").message).toMatch(/avant d'importer une flotte\.$/);
-    expect(refusDePublication(partenaire(), "publier votre showroom").message).toMatch(/avant de publier votre showroom\.$/);
+    // Identité vérifiée, rien de nommé à fournir : la phrase générique.
+    const verifie = partenaire({ kycStatus: "VERIFIE" });
+    expect(refusDePublication(verifie, "importer une flotte").message).toMatch(/avant d'importer une flotte\.$/);
+    expect(refusDePublication(verifie, "publier votre showroom").message).toMatch(/avant de publier votre showroom\.$/);
   });
 });
 
 describe("Droit de publier — autorisation provisoire", () => {
   it("ouvre la publication à une entreprise non certifiée, tant qu'elle court", () => {
-    const u = partenaire({ provisionalPublishing: { granted: true, until: dans(30) } });
+    const u = partenaire({ kycStatus: "VERIFIE", provisionalPublishing: { granted: true, until: dans(30) } });
     expect(refusDePublication(u)).toBeNull();
   });
 
+  // Exploitant, 23/12/2026 : trois entreprises publiaient de nouvelles annonces
+  // grâce à une autorisation « sans fin » sans identité vérifiée du représentant.
+  it("ne dispense JAMAIS une entreprise de l'identité vérifiée de son représentant", () => {
+    const u = partenaire({ provisionalPublishing: { granted: true, until: null }, validationPartenaire: { statut: "a_completer", manquants: [] } });
+    const r = refusDePublication(u);
+    expect(r.code).toBe("CERTIFICATION_REQUIRED");
+    expect(r.manquants).toEqual([{ code: "identite_representant", libelle: "Pièce d'identité et selfie du représentant légal (vérification d'identité)", lien: "/kyc" }]);
+    // Un professionnel : sa propre pièce, pas celle d'un représentant.
+    const pro = refusDePublication(partenaire({ sellerType: "professionnel", entityType: "professionnel", provisionalPublishing: { granted: true, until: null } }));
+    expect(pro.manquants.map((m) => m.code)).toEqual(["identite"]);
+    // Pas de doublon quand la pièce figure déjà parmi les manquants.
+    const deja = refusDePublication(partenaire({ validationPartenaire: { statut: "a_completer", manquants: ["identite_representant"] } }));
+    expect(deja.manquants.map((m) => m.code)).toEqual(["identite_representant"]);
+  });
+
   it("se referme d'elle-même à l'échéance", () => {
-    const u = partenaire({ provisionalPublishing: { granted: true, until: dans(-1) } });
+    const u = partenaire({ kycStatus: "VERIFIE", provisionalPublishing: { granted: true, until: dans(-1) } });
     // Un oubli administratif doit refermer la porte, jamais la laisser ouverte.
     expect(refusDePublication(u).code).toBe("CERTIFICATION_REQUIRED");
   });
@@ -90,7 +123,7 @@ describe("Droit de publier — autorisation provisoire", () => {
     // tracée, pas l'effet d'un calendrier. Une date absente ne referme donc
     // rien — à la différence de la première version, où « pas de date »
     // valait « pas d'autorisation ».
-    const u = partenaire({ provisionalPublishing: { granted: true, until: null } });
+    const u = partenaire({ kycStatus: "VERIFIE", provisionalPublishing: { granted: true, until: null } });
     expect(autorisationProvisoireActive(u)).toBe(true);
     expect(refusDePublication(u)).toBeNull();
     // Et elle tient encore dans dix ans.
@@ -107,7 +140,7 @@ describe("Droit de publier — autorisation provisoire", () => {
   });
 
   it("est évaluée à l'instant donné, pas à l'import du module", () => {
-    const u = partenaire({ provisionalPublishing: { granted: true, until: dans(10) } });
+    const u = partenaire({ kycStatus: "VERIFIE", provisionalPublishing: { granted: true, until: dans(10) } });
     expect(refusDePublication(u, "publier une annonce", dans(20)).code).toBe("CERTIFICATION_REQUIRED");
     expect(refusDePublication(u, "publier une annonce", dans(5))).toBeNull();
   });

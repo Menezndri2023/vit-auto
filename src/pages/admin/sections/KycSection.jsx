@@ -1,5 +1,5 @@
 import Ico from "../../../components/Icone/Ico";
-import { Badge, BoutonActualiser, CountryFlag, safeImgHref, Pastilles } from "../shared.jsx";
+import { ApercuPiece, Badge, BoutonActualiser, CountryFlag, Pastilles } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { AlertTriangle, Building2, Car, CheckCircle2, ClipboardList, FileText, Hourglass, IdCard, RefreshCw, Search, Shield, UserRound, XCircle, FilePen } from "lucide-react";
 
@@ -246,10 +246,9 @@ export default function KycSection({
                       <div key={label} style={{ border: "1.5px solid #e2e8f0", borderRadius: 10, overflow: "hidden", background: "#f8fafc" }}>
                         <div style={{ fontSize: ".72rem", fontWeight: 700, color: "#64748b", padding: "6px 10px", background: "#f1f5f9", textTransform: "uppercase", letterSpacing: ".04em" }}>{label}</div>
                         {img ? (
-                          <a href={safeImgHref(img)} target="_blank" rel="noreferrer noopener">
-                            <img src={img} alt={label} loading="lazy" decoding="async" style={{ width: "100%", maxHeight: 120, objectFit: "cover", display: "block" }}
-                              onError={(e) => { e.target.style.display = "none"; }} />
-                          </a>
+                          <ApercuPiece key={img} url={img} libelle={label} lienImage
+                            imgStyle={{ width: "100%", maxHeight: 120, objectFit: "cover", display: "block" }}
+                            styleTuile={{ height: 80, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, color: "#475569", fontWeight: 700, fontSize: ".8rem" }} />
                         ) : (
                           <div style={{ height: 80, display: "flex", alignItems: "center", justifyContent: "center", color: "#cbd5e1", fontSize: ".8rem" }}>Non fourni</div>
                         )}

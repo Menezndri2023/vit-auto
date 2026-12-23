@@ -144,13 +144,25 @@ export function signedDocumentUrl(url, { largeur } = {}) {
   }
 }
 
+// Extension tirée du type du fichier envoyé (data URI). Sans elle, un PDF
+// était stocké sous un nom nu (« …_rccmDoc_uTeuR10lY ») : l'admin, qui
+// reconnaît un PDF à son extension, l'affichait comme une image — vide
+// (23/12/2026). Un nom qui a déjà une extension est gardé tel quel.
+const EXTENSIONS = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/gif": "gif" };
+export function nomAvecExtension(nom, source) {
+  if (/\.[a-z0-9]{2,5}$/i.test(nom)) return nom;
+  const type = typeof source === "string" ? source.match(/^data:([^;,]+)[;,]/)?.[1]?.toLowerCase() : null;
+  const ext = type && EXTENSIONS[type];
+  return ext ? `${nom}.${ext}` : nom;
+}
+
 export async function uploadDocument(source, folder = FOLDERS.kyc, fileName = null) {
   const ik = getIK();
   if (!ik) return null;
   try {
     const result = await ik.upload({
       file: source,
-      fileName: fileName || `doc_${Date.now()}`,
+      fileName: nomAvecExtension(fileName || `doc_${Date.now()}`, source),
       folder,
       useUniqueFileName: true,
       // Pièces d'identité : jamais accessibles sans URL signée.

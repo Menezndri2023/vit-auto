@@ -17,7 +17,7 @@ import Subscription from "../models/Subscription.js";
 import { rangDeClassement } from "../services/fondateur.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import MediaCredit from "../models/MediaCredit.js";
-import { refusDePublication } from "../utils/publishingGate.js";
+import { refusDePublication, identiteVerifieeDe } from "../utils/publishingGate.js";
 import { refusDePerimetre } from "../utils/perimetre.js";
 import { refusDeQuota } from "../services/quotaAnnonces.js";
 import { secteurPourTypeVehicule } from "../constants/partnerTaxonomy.js";
@@ -124,8 +124,8 @@ function controlerOffresFinancement(body, cible) {
 // par l'équipe — booléen seul, jamais le reste de la validation partenaire.
 function proprietairePublic(o) {
   if (!o || typeof o !== "object") return o;
-  const { kycStatus, validationPartenaire, ...reste } = o;
-  return { ...reste, identiteVerifiee: kycStatus === "VERIFIE", entrepriseVerifiee: validationPartenaire?.entrepriseVerifiee === true };
+  const { kycStatus, identity, validationPartenaire, ...reste } = o;
+  return { ...reste, identiteVerifiee: identiteVerifieeDe({ kycStatus, identity }), entrepriseVerifiee: validationPartenaire?.entrepriseVerifiee === true };
 }
 
 // ── Créer une annonce véhicule (partenaire) ───────────────────────────────────
@@ -639,7 +639,7 @@ export const getVehicles = async (req, res) => {
       const ownerIds = [...new Set(vehicles.map((v) => v.owner?.toString()).filter(Boolean))];
       const businessIds = [...new Set(vehicles.map((v) => v.business?.toString()).filter(Boolean))];
       const [owners, businesses] = await Promise.all([
-        User.find({ _id: { $in: ownerIds } }).select("firstName ville certificationBadge kycStatus validationPartenaire.entrepriseVerifiee").lean(),
+        User.find({ _id: { $in: ownerIds } }).select("firstName ville certificationBadge kycStatus identity.status validationPartenaire.entrepriseVerifiee").lean(),
         businessIds.length ? PartnerBusinessModel.find({ _id: { $in: businessIds } }).select("companyName isConcessionnaire").lean() : [],
       ]);
       const ownerMap = Object.fromEntries(owners.map((o) => [o._id.toString(), proprietairePublic(o)]));
@@ -685,7 +685,7 @@ export const getVehicles = async (req, res) => {
           { $lookup: { from: "users", localField: "owner", foreignField: "_id", as: "owner",
               // identiteVerifiee : seul état public de la vérification (le
               // statut KYC lui-même n'est jamais renvoyé) — décision du 14/12.
-              pipeline: [{ $project: { firstName: 1, ville: 1, certificationBadge: 1, identiteVerifiee: { $eq: ["$kycStatus", "VERIFIE"] }, entrepriseVerifiee: { $eq: ["$validationPartenaire.entrepriseVerifiee", true] } } }] } },
+              pipeline: [{ $project: { firstName: 1, ville: 1, certificationBadge: 1, identiteVerifiee: { $or: [{ $eq: ["$kycStatus", "VERIFIE"] }, { $eq: ["$identity.status", "verified"] }] }, entrepriseVerifiee: { $eq: ["$validationPartenaire.entrepriseVerifiee", true] } } }] } },
           { $lookup: { from: "partnerbusinesses", localField: "business", foreignField: "_id", as: "business",
               pipeline: [{ $project: { companyName: 1, isConcessionnaire: 1 } }] } },
           { $addFields: {
@@ -718,8 +718,8 @@ export const getVehicleById = async (req, res) => {
       return res.status(404).json({ message: "Véhicule introuvable." });
     }
     const ownerFields = agitEnAdmin(req, "catalogue")
-      ? "firstName lastName email phone profilePhoto role isActive kycStatus certificationBadge createdAt ville partnerRating validationPartenaire.entrepriseVerifiee"
-      : "firstName lastName country ville certificationBadge partnerRating kycStatus validationPartenaire.entrepriseVerifiee";
+      ? "firstName lastName email phone profilePhoto role isActive kycStatus identity.status certificationBadge createdAt ville partnerRating validationPartenaire.entrepriseVerifiee"
+      : "firstName lastName country ville certificationBadge partnerRating kycStatus identity.status validationPartenaire.entrepriseVerifiee";
     const vehicle = await Vehicle.findById(id)
       .populate("owner", ownerFields)
       .populate("business", "companyName isConcessionnaire")
@@ -744,7 +744,7 @@ export const getVehicleById = async (req, res) => {
     if (!agitEnAdmin(req, "catalogue") && !isOwnerViewing) hidePartnerDirectContact(vehicle);
     if (vehicle.owner && typeof vehicle.owner === "object") {
       vehicle.owner = agitEnAdmin(req, "catalogue")
-        ? { ...vehicle.owner, identiteVerifiee: vehicle.owner.kycStatus === "VERIFIE", entrepriseVerifiee: vehicle.owner.validationPartenaire?.entrepriseVerifiee === true }
+        ? { ...vehicle.owner, identiteVerifiee: identiteVerifieeDe(vehicle.owner), entrepriseVerifiee: vehicle.owner.validationPartenaire?.entrepriseVerifiee === true }
         : proprietairePublic(vehicle.owner);
     }
 

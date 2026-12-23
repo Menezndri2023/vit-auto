@@ -47,6 +47,7 @@ import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { verifierDossierChauffeur } from "./verificationChauffeur.js";
 import { cacheClear } from "../utils/catalogCache.js";
 import { secteursDuPartenaire } from "../constants/partnerTaxonomy.js";
+import { identiteVerifieeDe } from "../utils/publishingGate.js";
 
 // Libellés et pages de dépôt : constants/documentsPartenaire.js (source unique).
 export { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
@@ -89,7 +90,7 @@ export async function piecesFournies(user) {
     PartnerCertification.findOne({ userId: id }).select("level1.registrationDoc.data level2.idFrontDoc.data level2.selfieDoc.data").lean(),
     PartnerOnboarding.find({ userId: id }).select("legalDocs individualDoc").lean(),
   ]);
-  const identiteVerifiee = user.kycStatus === "VERIFIE" || user.identity?.status === "verified";
+  const identiteVerifiee = identiteVerifieeDe(user);
   const legal = (cle) => onboardings.some((o) => present(o.legalDocs?.[cle]));
   // Nouveau registre demandé par l'équipe (lot C2) : l'ancien ne compte plus,
   // où qu'il ait été déposé.

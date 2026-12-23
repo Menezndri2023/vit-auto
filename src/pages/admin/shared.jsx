@@ -4,7 +4,8 @@
 import Ico from "../../components/Icone/Ico";
 import styles from "../AdminPanel.module.css";
 import { INCOTERMS as IE_LISTING_INCOTERMS } from "../../constants/incoterms";
-import { Banknote, Car, CheckCircle2, ClipboardList, Globe, Handshake, MapPin, MessageCircle, Rocket, Shield, Ship, UserRound, Users, Zap, Flag, Folder, Eye, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Banknote, Car, CheckCircle2, ClipboardList, Globe, Handshake, MapPin, MessageCircle, Rocket, Shield, Ship, UserRound, Users, Zap, Flag, Folder, Eye, RefreshCw, FileText } from "lucide-react";
 
 // Drapeau pays — reconnaissance rapide du pays d'un partenaire/client par
 // l'admin, à partir du code ISO stocké sur User/Vehicle/Driver (voir
@@ -52,6 +53,26 @@ export const safeImgHref = (url) => {
   if (/^(https?|data:image\/)/.test(s)) return s;
   return "#";
 };
+
+// Aperçu d'une pièce justificative (23/12/2026). Une pièce qui n'est pas une
+// image — un PDF enregistré sans extension « .pdf », par exemple — ne
+// s'affichait pas : l'image cassée était masquée (ou laissée cassée) et
+// l'admin croyait la pièce absente. Si l'aperçu échoue, une case « Ouvrir le
+// document » la remplace. Passer `key={url}` pour réinitialiser au changement.
+export function ApercuPiece({ url, libelle, imgStyle, lienImage = false, classeLienImage, classeTuile, styleTuile }) {
+  const [echec, setEchec] = useState(false);
+  if (echec) {
+    return (
+      <a className={classeTuile} style={styleTuile} href={safeHref(url)} target="_blank" rel="noopener noreferrer" data-testid="apercu-piece-document">
+        <FileText size={18} aria-hidden="true" /> Ouvrir le document
+      </a>
+    );
+  }
+  const image = <img src={safeImgHref(url)} alt={libelle} loading="lazy" decoding="async" style={imgStyle} onError={() => setEchec(true)} />;
+  return lienImage
+    ? <a className={classeLienImage} href={safeImgHref(url)} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir : ${libelle}`}>{image}</a>
+    : image;
+}
 
 export const ROLE_CONFIG = {
   client:     { label: "Client",     color: "#3b82f6", bg: "#eff6ff" },

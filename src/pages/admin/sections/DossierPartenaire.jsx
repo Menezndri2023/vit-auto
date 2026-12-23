@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { X, UserRound, ListChecks, FileText, Car, Activity, Lock, ExternalLink, RefreshCw } from "lucide-react";
-import { safeHref, safeImgHref, fmtDate } from "../shared.jsx";
+import { ApercuPiece, safeHref, fmtDate } from "../shared.jsx";
 import { useCurrency } from "../../../context/CurrencyContext";
 import styles from "./DossierPartenaire.module.css";
 import { LIBELLE_STATUT_REGISTRE } from "../../../constants/registre";
@@ -129,9 +129,7 @@ export default function DossierPartenaire({ cible, dossier, chargement, onFermer
                         ) : x.format === "pdf" ? (
                           <a className={styles.apercuPdf} href={safeHref(x.url)} target="_blank" rel="noopener noreferrer"><FileText size={22} aria-hidden="true" />Ouvrir le PDF</a>
                         ) : (
-                          <a className={styles.apercu} href={safeImgHref(x.url)} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir : ${x.libelle}`}>
-                            <img src={safeImgHref(x.url)} alt={x.libelle} loading="lazy" />
-                          </a>
+                          <ApercuPiece key={x.url} url={x.url} libelle={x.libelle} lienImage classeLienImage={styles.apercu} classeTuile={styles.apercuPdf} />
                         )}
                         <div className={styles.pieceTexte}><strong>{x.libelle}</strong><small>{x.sourceLibelle}</small></div>
                       </div>

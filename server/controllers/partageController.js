@@ -5,6 +5,7 @@ import User from "../models/User.js";
 import logger from "../utils/logger.js";
 import { deviseDesPrix } from "../utils/prixAnnonce.js";
 import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
+import { identiteVerifieeDe } from "../utils/publishingGate.js";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // PAGES LISIBLES SANS JAVASCRIPT : annonces et vitrines (2026-11-02, 2026-12-14)
@@ -105,7 +106,7 @@ export const apercuVehicule = async (req, res) => {
     const horsTest = await clauseHorsComptesDeTest("owner");
     const v = await Vehicle.findOne({ _id: req.params.id, status: "approved", demo: { $ne: true }, ...(horsTest || {}) })
       .select(CHAMPS_ANNONCE)
-      .populate("owner", "firstName lastName business.companyName vitrineSlug kycStatus")
+      .populate("owner", "firstName lastName business.companyName vitrineSlug kycStatus identity.status")
       .lean();
     if (!v) return pageDefaut(res, chemin);
 
@@ -165,7 +166,7 @@ ${accroche ? `<p><strong>${echapper(accroche)}</strong>${vente ? "" : " — prix
 ${caracteristiques.length ? `<h2>Caractéristiques</h2><ul>${caracteristiques.map((c) => `<li>${echapper(c)}</li>`).join("")}</ul>` : ""}
 ${conditions.length ? `<h2>Conditions</h2><ul>${conditions.map((c) => `<li>${echapper(c)}</li>`).join("")}</ul>` : ""}
 ${v.description ? `<h2>Description</h2><p>${echapper(resumer(v.description, 1500))}</p>` : ""}
-${partenaire ? `<p>Proposé par <a href="${SITE}${echapper(cheminVitrine(partenaire))}">${echapper(nomDe(partenaire))}</a>${partenaire.kycStatus === "VERIFIE" ? ", identité vérifiée par VIT AUTO" : ""}.</p>` : ""}
+${partenaire ? `<p>Proposé par <a href="${SITE}${echapper(cheminVitrine(partenaire))}">${echapper(nomDe(partenaire))}</a>${identiteVerifieeDe(partenaire) ? ", identité vérifiée par VIT AUTO" : ""}.</p>` : ""}
 ${photos.map((src) => `<img src="${echapper(src)}" alt="${echapper(titre)}" loading="lazy">`).join("\n")}
 <p>${vente ? "Demandez un essai ou contactez le vendeur" : "Réservez en ligne"} sur <a href="${echapper(url)}">VIT AUTO</a> : le client règle directement le partenaire, VIT AUTO n'encaisse pas le prix.</p>`;
 
@@ -206,7 +207,7 @@ ${l.description ? `<p>${echapper(resumer(l.description, 1500))}</p>` : ""}
 };
 
 // ── Vitrine partenaire ───────────────────────────────────────────────────────
-const CHAMPS_PARTENAIRE = "firstName lastName vitrineSlug kycStatus country defaultLocation.city business.companyName business.logo business.description rating";
+const CHAMPS_PARTENAIRE = "firstName lastName vitrineSlug kycStatus identity.status country defaultLocation.city business.companyName business.logo business.description rating";
 
 async function pageVitrine(res, filtre, cheminDemande) {
   const horsTest = await clauseHorsComptesDeTest("_id");
@@ -270,7 +271,7 @@ async function pageVitrine(res, filtre, cheminDemande) {
 <p>${echapper(description)}</p>
 ${nombre > 0 ? `<h2>${nombre} véhicule${nombre > 1 ? "s" : ""} proposé${nombre > 1 ? "s" : ""}</h2><ul>${lignes}</ul>` : ""}
 ${nombre > annonces.length ? `<p><a href="${echapper(url)}">Voir les ${nombre} annonces de ${echapper(nom)}</a></p>` : ""}
-<p>${partenaire.kycStatus === "VERIFIE" ? "Identité vérifiée par VIT AUTO. " : ""}Le client règle directement le partenaire : VIT AUTO n'encaisse pas le prix.</p>`,
+<p>${identiteVerifieeDe(partenaire) ? "Identité vérifiée par VIT AUTO. " : ""}Le client règle directement le partenaire : VIT AUTO n'encaisse pas le prix.</p>`,
   });
 }
 

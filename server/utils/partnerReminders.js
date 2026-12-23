@@ -27,6 +27,7 @@ import Driver from "../models/Driver.js";
 import ImportExportListing from "../models/ImportExportListing.js";
 import { dispatch } from "../queue/index.js";
 import { nonBloquant } from "./nonBloquant.js";
+import { EMAIL_COMPTE_DEMO } from "../services/demo/annoncesDemo.js";
 
 const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
@@ -108,10 +109,12 @@ export async function sendReminder({ userId, companyName, missingDocs, portalPat
 // Un partenaire validé, fondateur, suspendu, de test ou supprimé n'en reçoit
 // aucune. Elle remplace quatre relances qui demandaient toutes des documents
 // d'entreprise, à tous, y compris à des chauffeurs déjà en règle.
-const joignable = (u) => !u?.isTestAccount && !u?.deletedAt && u?.isActive !== false;
+// Le compte de démonstration (annonces d'illustration) n'est jamais relancé :
+// trois relances partaient vers notre propre adresse, sur le quota d'e-mails.
+const joignable = (u) => !u?.isTestAccount && !u?.deletedAt && u?.isActive !== false && u?.email !== EMAIL_COMPTE_DEMO;
 
 async function checkValidationPartenaires() {
-  const partenaires = await User.find({ role: "partenaire", deletedAt: null, isActive: { $ne: false }, isTestAccount: { $ne: true } })
+  const partenaires = await User.find({ role: "partenaire", deletedAt: null, isActive: { $ne: false }, isTestAccount: { $ne: true }, email: { $ne: EMAIL_COMPTE_DEMO } })
     .select("_id createdAt partnerActivity partnerActivities validationPartenaire.relances validationPartenaire.relanceBadge validationPartenaire.relancePremiereAnnonce validationPartenaire.valideLe")
     .lean();
   let sent = 0;

@@ -5,7 +5,7 @@ import { useCurrency } from "../../../context/CurrencyContext";
 import { AlertTriangle, FileText, Shield, Star } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 import { lireDocument } from "../../../utils/compresserDocument";
-import { COMPANY_TYPES, CRITERIA_CONFIG, STATUS_PV_CONFIG, TRUST_LEVEL_CONFIG, safeHref, safeImgHref } from "../shared.jsx";
+import { ApercuPiece, COMPANY_TYPES, CRITERIA_CONFIG, STATUS_PV_CONFIG, TRUST_LEVEL_CONFIG, safeHref, safeImgHref } from "../shared.jsx";
 import RegistreVerification from "./RegistreVerification.jsx";
 
 function TrustScoreRing({ score }) {
@@ -635,7 +635,9 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                             {/\.pdf(\?|$)|^data:application\/pdf/i.test(pvDetail.documents[key]) ? (
                               <div style={{ height: 64, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 6, border: "1px solid #e2e8f0", background: "#fff", color: "#475569", fontWeight: 700, fontSize: "0.82rem" }}><FileText size={16} aria-hidden="true" /> Document PDF</div>
                             ) : (
-                              <img src={pvDetail.documents[key]} alt={label} loading="lazy" decoding="async" style={{ width: "100%", maxHeight: 100, objectFit: "cover", borderRadius: 6, border: "1px solid #e2e8f0" }} onError={(e) => { e.target.style.display = "none"; }} />
+                              <ApercuPiece key={pvDetail.documents[key]} url={pvDetail.documents[key]} libelle={label}
+                                imgStyle={{ width: "100%", maxHeight: 100, objectFit: "cover", borderRadius: 6, border: "1px solid #e2e8f0" }}
+                                styleTuile={{ height: 64, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 6, border: "1px solid #e2e8f0", background: "#fff", color: "#475569", fontWeight: 700, fontSize: "0.82rem" }} />
                             )}
                             {/* safeHref (pas safeImgHref) laissait ce lien toujours pointer vers "#" pour un
                                 document stocké en base64 (data:image/...) — l'aperçu s'affichait mais le

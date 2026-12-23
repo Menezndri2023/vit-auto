@@ -21,7 +21,7 @@ const ancienFormat = (extra = {}) => ({
   ville: "Casablanca", images: [IMG], ...extra,
 });
 const ficheComplete = (extra = {}) => ancienFormat({ fichePiece: 2, garantieMois: 12, retourAccepte: true, retourJours: 14, ...extra });
-const partenaire = () => createUser({ role: "partenaire", isFounder: true, partnerActivity: "pieces", country: "MA", certificationBadge: "verifie" });
+const partenaire = () => createUser({ role: "partenaire", isFounder: true, partnerActivity: "pieces", country: "MA", certificationBadge: "verifie", kycStatus: "VERIFIE" });
 const clientInfo = { firstName: "Awa", lastName: "Koné", email: "awa@example.test", phone: "+212600000010" };
 
 async function publier(owner, body) {

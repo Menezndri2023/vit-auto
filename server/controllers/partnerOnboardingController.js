@@ -25,6 +25,7 @@ import { COMPANY, COMPANY_ADDRESS, COMPANY_ADDRESS_EN } from "../constants/compa
 import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { deposerPiece } from "../utils/deposerPiece.js";
 import { FOLDERS } from "../config/imagekit.js";
+import { identiteVerifieeDe } from "../utils/publishingGate.js";
 
 const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
@@ -136,7 +137,7 @@ async function cascadeFoundingPartnerApproval(doc) {
     //    celle-ci passe par le parcours KYC, comme pour tout partenaire. Les
     //    critères qui en dépendent (certification niveau 2, représentant
     //    identifié) ne sont validés ici que si l'identité l'est DÉJÀ.
-    const identiteVerifiee = (await User.findById(userId).select("kycStatus").lean())?.kycStatus === "VERIFIE";
+    const identiteVerifiee = identiteVerifieeDe(await User.findById(userId).select("kycStatus identity.status").lean());
 
     // Pièce d'identité KYC — réutilisée pour compléter Certification niveau 2 et
     // Vérification Partenaire ci-dessous (un seul fetch pour les deux).
