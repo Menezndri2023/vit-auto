@@ -19,11 +19,16 @@ import { partnerDocumentsMissingTemplate } from "../config/email.js";
 const IL_Y_A_10_JOURS = new Date(Date.now() - 10 * 864e5);
 
 describe("documents exigés selon le métier et l'entité", () => {
-  it("chauffeur : les pièces de son entité (identité comprise) + permis + CV", () => {
-    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "particulier" })).toEqual(["contact", "identite", "permis", "cv"]);
-    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "professionnel" })).toEqual(["contact", "identite", "permis", "cv"]);
-    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "entreprise" })).toEqual(["contact", "identite_representant", "permis", "cv"]);
-    expect(documentsExiges({ partnerActivity: "chauffeur" })).toEqual(["contact", "identite", "permis", "cv"]);   // entité non précisée
+  it("chauffeur : les pièces de son entité (identité comprise) + permis ; pas de CV sans fiche proposée au mois ou à l'embauche (24/12)", () => {
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "particulier" })).toEqual(["contact", "identite", "permis"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "professionnel" })).toEqual(["contact", "identite", "permis"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "entreprise" })).toEqual(["contact", "identite_representant", "permis"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur" })).toEqual(["contact", "identite", "permis"]);   // entité non précisée
+    // Une course ou une journée : pas de CV ; au mois ou à l'embauche : CV.
+    expect(documentsExiges({ partnerActivity: "chauffeur" }, [{ tarif: 300 }])).toEqual(["contact", "identite", "permis"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur" }, [{ tarif: 300 }, { tarifMois: 6000 }])).toEqual(["contact", "identite", "permis", "cv"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "entreprise" }, [{ proposeEmploi: true }])).toEqual(["contact", "identite_representant", "permis", "cv"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur" }, [{ miseADisposition: { active: true } }])).toContain("cv");
   });
   it("particulier et professionnel : identité ; entreprise : représentant ; le registre n'est JAMAIS exigé (21/12)", () => {
     expect(documentsExiges({ partnerActivity: "loueur", entityType: "particulier" })).toEqual(["contact", "identite"]);
@@ -39,7 +44,7 @@ describe("documents exigés selon le métier et l'entité", () => {
     }
   });
   it("plusieurs métiers : les exigences se cumulent", () => {
-    expect(documentsExiges({ partnerActivity: "loueur", partnerActivities: ["chauffeur"], entityType: "particulier" })).toEqual(["contact", "identite", "permis", "cv"]);
+    expect(documentsExiges({ partnerActivity: "loueur", partnerActivities: ["chauffeur"], entityType: "particulier" })).toEqual(["contact", "identite", "permis"]);
   });
 });
 
@@ -128,7 +133,8 @@ describe("relances de documents", () => {
     const notifs = await Notification.find({ user: chauffeur._id, type: "dossier_partenaire" }).lean();
     expect(notifs).toHaveLength(1);
     expect(notifs[0].message).toContain("Permis de conduire");
-    expect(notifs[0].message).toContain("CV");
+    // Sans fiche proposée au mois ou à l'embauche, le CV n'est pas réclamé (24/12/2026).
+    expect(notifs[0].message).not.toContain("CV");
     expect(notifs[0].message).toContain("Pièce d'identité et selfie");   // identité pour tous (13/12)
     expect(notifs[0].message).not.toMatch(/registre|RCCM|représentant/i);
     expect(notifs[0].skipEmail).toBe(true);   // l'e-mail dédié part seul, pas en double

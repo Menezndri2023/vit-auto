@@ -1140,7 +1140,7 @@ export const getMaValidation = async (req, res) => {
   try {
     if (req.user.role !== "partenaire") return res.json({ validation: null });
     const { evaluerPartenaire, vueValidation } = await import("../services/validationPartenaire.js");
-    res.json({ validation: vueValidation(await evaluerPartenaire(req.user._id)) });
+    res.json({ validation: vueValidation(await evaluerPartenaire(req.user._id), req.user) });
   } catch (err) {
     logger.error("getMaValidation:", err);
     res.status(500).json({ message: "Erreur serveur." });

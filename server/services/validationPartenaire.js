@@ -51,7 +51,7 @@ import { identiteVerifieeDe } from "../utils/publishingGate.js";
 
 // Libellés et pages de dépôt : constants/documentsPartenaire.js (source unique).
 export { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
-import { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
+import { DOCUMENTS_PARTENAIRE, cvRequis, pieceDocument } from "../constants/documentsPartenaire.js";
 
 const DOCS_ENTITE = {
   particulier:     ["identite"],
@@ -68,12 +68,18 @@ export function documentsFacultatifs(user) {
 }
 
 // Documents exigés d'un partenaire, selon ses métiers et son entité.
-export function documentsExiges(user) {
+// Chauffeur : le permis, toujours ; le CV seulement si l'une de ses fiches est
+// proposée au mois ou à l'embauche (24/12/2026, cvRequis) — `chauffeurs` =
+// ses fiches (piecesFournies), sans elles le CV n'est pas exigé.
+export function documentsExiges(user, chauffeurs = []) {
   const secteurs = secteursDuPartenaire(user);
   const entite = user?.entityType || user?.sellerType || null;
   const exiges = new Set(["contact"]);
   for (const d of DOCS_ENTITE[entite] || ["identite"]) exiges.add(d);
-  if (secteurs.includes("chauffeur")) { exiges.add("permis"); exiges.add("cv"); }
+  if (secteurs.includes("chauffeur")) {
+    exiges.add("permis");
+    if (chauffeurs.some(cvRequis)) exiges.add("cv");
+  }
   return [...exiges];
 }
 
@@ -85,7 +91,7 @@ const present = (v) => typeof v === "string" ? v.trim().length > 0 : !!v;
 export async function piecesFournies(user) {
   const id = user._id;
   const [chauffeurs, verif, certif, onboardings] = await Promise.all([
-    Driver.find({ owner: id, status: { $ne: "archived" } }).select("cv licenseDocument.frontImage status firstName lastName").lean(),
+    Driver.find({ owner: id, status: { $ne: "archived" } }).select("cv proposeEmploi tarifMois miseADisposition.active licenseDocument.frontImage status firstName lastName").lean(),
     PartnerVerification.findOne({ userId: id }).select("status documents criteria.businessLicense.verified registre.verification.statut registre.verification.motif").lean(),
     PartnerCertification.findOne({ userId: id }).select("level1.registrationDoc.data level2.idFrontDoc.data level2.selfieDoc.data").lean(),
     PartnerOnboarding.find({ userId: id }).select("legalDocs individualDoc").lean(),
@@ -101,7 +107,8 @@ export async function piecesFournies(user) {
     fournies: {
       contact: !!(user.emailVerified || user.phoneVerified),
       permis: chauffeurs.some((d) => present(d.licenseDocument?.frontImage)) || present(user.driverLicenseOcr?.frontImage),
-      cv: chauffeurs.some((d) => present(d.cv)),
+      // Chaque fiche proposée au mois ou à l'embauche a son CV.
+      cv: chauffeurs.filter(cvRequis).every((d) => present(d.cv)),
       identite: identiteVerifiee,
       registre: !registreRedemande && (present(certif?.level1?.registrationDoc?.data) || present(verif?.documents?.rccmDoc)
         || legal("businessRegistration") || legal("businessLicense")),
@@ -123,9 +130,9 @@ export async function evaluerPartenaire(userOuId) {
       : await User.findById(userOuId?._id || userOuId).select("role isFounder entityType sellerType partnerActivity partnerActivities kycStatus identity.status emailVerified phoneVerified driverLicenseOcr.frontImage validationPartenaire firstName").lean();
     if (!user || user.role !== "partenaire") return null;
 
-    const exiges = documentsExiges(user);
     const facultatifs = documentsFacultatifs(user);
-    const { verif, fournies } = await piecesFournies(user);
+    const { verif, fournies, chauffeurs } = await piecesFournies(user);
+    const exiges = documentsExiges(user, chauffeurs);
     const manquants = exiges.filter((d) => !fournies[d]);
     // Badge « Entreprise vérifiée » : registre fourni ET contrôlé par l'équipe.
     const entrepriseVerifiee = facultatifs.includes("registre") && fournies.registre
@@ -172,6 +179,9 @@ export async function evaluerPartenaire(userOuId) {
     }
     return {
       statut, exiges, manquants,
+      // Entité : les relances et la vue disent « permis de vos chauffeurs »
+      // à une société (pieceDocument).
+      entite: user.entityType || user.sellerType || null,
       facultatifs: facultatifs.map((code) => ({ code, fournie: !!fournies[code] })),
       entrepriseVerifiee: !!entrepriseVerifiee,
       // Où en est la vérification du registre (lot C2) : affiché au partenaire.
@@ -233,10 +243,12 @@ export async function publierFichesChauffeur(userOuId) {
 export const reevaluerPartenaire = (userOuId) => { evaluerPartenaire(userOuId).catch(() => {}); };
 
 // Ce que le tableau de bord du partenaire affiche.
-export const vueValidation = (resultat) => resultat && ({
+// `user` (entité) : libellés adaptés — une société lit « permis de vos
+// chauffeurs », pas « permis de conduire » (24/12/2026, pieceDocument).
+export const vueValidation = (resultat, user = null) => resultat && ({
   statut: resultat.statut,
-  exiges: resultat.exiges.map((code) => ({ code, ...DOCUMENTS_PARTENAIRE[code] })),
-  manquants: resultat.manquants.map((code) => ({ code, ...DOCUMENTS_PARTENAIRE[code] })),
+  exiges: resultat.exiges.map((code) => pieceDocument(code, user) || { code }),
+  manquants: resultat.manquants.map((code) => pieceDocument(code, user) || { code }),
   facultatifs: (resultat.facultatifs || []).map((f) => ({ ...f, ...DOCUMENTS_PARTENAIRE[f.code] })),
   entrepriseVerifiee: !!resultat.entrepriseVerifiee,
   registre: resultat.registre || null,

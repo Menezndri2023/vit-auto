@@ -54,9 +54,10 @@ describe("dossier partenaire unique", () => {
     expect(d.pieces.find((x) => x.source === "offre")).toMatchObject({ sourceLibelle: "Dossier de l'Offre Partenaire Fondateur", onglet: "founding_partners" });
 
     // Règle de validation lue telle quelle : identité pour tous (13/12/2026),
-    // + permis + CV pour un chauffeur. Le passeport de l'Offre n'est pas une
-    // vérification d'identité (pièce + selfie examinées).
-    expect(d.validation.piecesExigees.map((x) => [x.code, x.fournie])).toEqual([["contact", true], ["identite", false], ["permis", true], ["cv", true]]);
+    // + permis pour un chauffeur ; le CV n'est exigé que d'une fiche proposée au
+    // mois ou à l'embauche (24/12/2026) — déposé ici, il reste visible ci-dessus.
+    // Le passeport de l'Offre n'est pas une vérification d'identité.
+    expect(d.validation.piecesExigees.map((x) => [x.code, x.fournie])).toEqual([["contact", true], ["identite", false], ["permis", true]]);
     expect(d.validation.manquantes.map((x) => x.code)).toEqual(["identite"]);
     expect(d.profil).toMatchObject({ entiteLibelle: "Particulier", metiers: [{ code: "chauffeur", libelle: "Chauffeur" }], formule: { libelle: "Gratuit" } });
 

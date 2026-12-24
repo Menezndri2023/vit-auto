@@ -36,9 +36,13 @@ describe("verificationChauffeur — contrôle automatique du dossier", () => {
     expect(controle(v, "permis_valide").detail).toContain("31/01/2024");
   });
 
-  it("CV ou permis absent : incomplet ; date d'expiration inconnue : « à contrôler », sans points", () => {
-    const sansCv = verifierDossierChauffeur({ ...COMPLET, cv: null }, TITULAIRE, []);
+  it("CV absent : incomplet seulement si proposé au mois ou à l'embauche (24/12) ; date d'expiration inconnue : « à contrôler », sans points", () => {
+    const sansCv = verifierDossierChauffeur({ ...COMPLET, cv: null, proposeEmploi: true }, TITULAIRE, []);
     expect(sansCv.niveau).toBe("incomplet");
+    expect(verifierDossierChauffeur({ ...COMPLET, cv: null, tarifMois: 6000 }, TITULAIRE, []).niveau).toBe("incomplet");
+    const courseSeule = verifierDossierChauffeur({ ...COMPLET, cv: null }, TITULAIRE, []);
+    expect(courseSeule.niveau).not.toBe("incomplet");
+    expect(controle(courseSeule, "cv")).toMatchObject({ ok: true, bloquant: false });
     const sansDate = verifierDossierChauffeur(COMPLET, { ...TITULAIRE, driverLicenseOcr: {} }, []);
     expect(controle(sansDate, "permis_valide").ok).toBeNull();
     expect(sansDate.score).toBe(90);

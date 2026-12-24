@@ -24,14 +24,16 @@ const DriverEmployment = () => {
   // 2026-10-09, ou lien direct avant chargement) : on la lit directement.
   const depuisCatalogue = getItemById(id);
   const [lue, setLue] = useState(null);
+  // Toujours relue (24/12/2026) : la case « embauche » peut avoir changé
+  // depuis le chargement du catalogue ; la fiche fraîche fait foi.
   useEffect(() => {
-    if (depuisCatalogue || !id) return;
+    if (!id) return;
     fetch(`/api/drivers/${id}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d?.driver) setLue(d.driver); })
       .catch(() => {});
-  }, [id, depuisCatalogue]);
-  const driver = depuisCatalogue || lue;
+  }, [id]);
+  const driver = lue || depuisCatalogue;
 
   const [contractType, setContractType] = useState("cdi");
   const [startDate, setStartDate] = useState("");
@@ -52,6 +54,18 @@ const DriverEmployment = () => {
         <h1 style={{ color: "#0f1b3f" }}>Chauffeur introuvable</h1>
         <p style={{ color: "#64748b" }}>Ce chauffeur n'est plus disponible ou n'existe pas.</p>
         <Link to="/catalogue?mode=Chauffeur" style={{ color: "#ff4d2d", fontWeight: 700 }}>← Retour aux chauffeurs</Link>
+      </div>
+    );
+  }
+
+  // Embauche proposée par le partenaire seulement (24/12/2026) : sans elle, le
+  // serveur refuse la demande (EMBAUCHE_NON_PROPOSEE) — on le dit d'emblée.
+  if (lue && lue.proposeEmploi === false) {
+    return (
+      <div className={styles.content} style={{ maxWidth: 560, margin: "40px auto" }}>
+        <h1 style={{ color: "#0f1b3f" }}>Embauche non proposée</h1>
+        <p style={{ color: "#64748b" }}>Ce chauffeur se réserve à la course, à l'heure ou à la journée, mais ne se propose pas à l'embauche (CDD ou CDI).</p>
+        <Link to={`/driver-booking/${id}`} style={{ color: "#ff4d2d", fontWeight: 700 }}>Réserver ce chauffeur →</Link>
       </div>
     );
   }

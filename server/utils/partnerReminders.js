@@ -16,6 +16,7 @@ import { avecVerrou } from "./schedulerLock.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import { evaluerPartenaire, DOCUMENTS_PARTENAIRE } from "../services/validationPartenaire.js";
+import { pieceDocument } from "../constants/documentsPartenaire.js";
 import Vehicle from "../models/Vehicle.js";
 import Activity from "../models/Activity.js";
 import SparePart from "../models/SparePart.js";
@@ -48,7 +49,7 @@ export async function relancerValidation(userId) {
   if (!r) return { erreur: "Partenaire introuvable." };
   if (r.statut === "suspendu") return { erreur: "Dossier suspendu : aucune relance." };
   if (!r.manquants.length) return { erreur: "Aucune pièce ne manque à ce partenaire." };
-  const missingDocs = r.manquants.map((c) => DOCUMENTS_PARTENAIRE[c]?.libelle || c);
+  const missingDocs = r.manquants.map((c) => pieceDocument(c, { entityType: r.entite })?.libelle || c);
   const ok = await sendReminder(demandePieces(userId, r));
   return ok ? { missingDocs } : { erreur: "Utilisateur introuvable." };
 }
@@ -57,7 +58,7 @@ export async function relancerValidation(userId) {
 // validé (exigence ajoutée le 13/12/2026, identité pour tous) : la pièce est
 // DEMANDÉE, son compte reste actif — application, e-mail ET WhatsApp.
 function demandePieces(userId, r) {
-  const missingDocs = r.manquants.map((c) => DOCUMENTS_PARTENAIRE[c]?.libelle || c);
+  const missingDocs = r.manquants.map((c) => pieceDocument(c, { entityType: r.entite })?.libelle || c);
   const portalPath = DOCUMENTS_PARTENAIRE[r.manquants[0]]?.lien || "/vendor/dashboard";
   if (r.statut !== "valide") return { userId, companyName: null, missingDocs, portalPath };
   return {

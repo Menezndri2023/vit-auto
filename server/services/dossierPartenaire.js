@@ -40,6 +40,7 @@ import ImporterPartnerProfile from "../models/ImporterPartnerProfile.js";
 import { isGeneralAdmin } from "../constants/adminScopes.js";
 import { secteursDuPartenaire, SECTEUR_LABELS } from "../constants/partnerTaxonomy.js";
 import { documentsExiges, documentsFacultatifs, piecesFournies, DOCUMENTS_PARTENAIRE } from "./validationPartenaire.js";
+import { pieceDocument } from "../constants/documentsPartenaire.js";
 import { planEffectif } from "./planAccess.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
 import { decryptField } from "../utils/fieldEncryption.js";
@@ -166,9 +167,9 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
   ]);
 
   // ── Validation : la règle de validationPartenaire.js, lue sans l'appliquer ─
-  const exiges = user.role === "partenaire" ? documentsExiges(user) : [];
-  const { fournies, verif: verifRegistre } = user.role === "partenaire" ? await piecesFournies(user) : { fournies: {} };
-  const pieceExigee = exiges.map((code) => ({ code, libelle: DOCUMENTS_PARTENAIRE[code]?.libelle || code, fournie: !!fournies[code] }));
+  const { fournies, verif: verifRegistre, chauffeurs: fichesChauffeur = [] } = user.role === "partenaire" ? await piecesFournies(user) : { fournies: {} };
+  const exiges = user.role === "partenaire" ? documentsExiges(user, fichesChauffeur) : [];
+  const pieceExigee = exiges.map((code) => ({ code, libelle: pieceDocument(code, user)?.libelle || code, fournie: !!fournies[code] }));
   // Registre FACULTATIF (21/12/2026) : à contrôler par l'équipe pour ouvrir le
   // badge « Entreprise vérifiée » (critère « licence commerciale » du dossier).
   const pieceFacultative = (user.role === "partenaire" ? documentsFacultatifs(user) : [])

@@ -5,8 +5,8 @@
 import { requiresDriverDocs, requiresBusinessDocs } from "../constants/partnerTaxonomy.js";
 
 const BUSINESS_DOCS = ["businessRegistration", "businessLicense", "exportLicense", "taxCertificate", "proofOfAddress"];
-// Chauffeur : permis + CV, rien d'autre (règle de l'exploitant, 2026-10-09 —
-// voir server/services/validationPartenaire.js, qui décide de la validation).
+// Chauffeur : permis, et CV seulement s'il est proposé au mois ou à l'embauche
+// (exploitant, 24/12/2026 — server/services/validationPartenaire.js décide).
 const DRIVER_DOCS = ["cv", "driverLicense"];
 
 export function resolveRequirements({ activity, entityType }) {

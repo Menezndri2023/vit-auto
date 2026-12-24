@@ -325,6 +325,13 @@ const DriverBooking = () => {
         <div>
           <strong className={dbStyles.driverName}>{driver.firstName} {driver.lastName}</strong>
           <p className={dbStyles.driverSubtitle}>{driver.title || "Chauffeur professionnel"}</p>
+          {/* Chauffeur d'une société (24/12/2026) : le client sait avec qui il
+              traite — la société confirme la course et en répond. */}
+          {driver.societe?.nom && (
+            <p className={dbStyles.driverSubtitle}>
+              Chauffeur de <strong>{driver.societe.nom}</strong>{driver.societe.entrepriseVerifiee ? " · Entreprise vérifiée" : ""} — la société confirme votre course.
+            </p>
+          )}
           <p className={dbStyles.driverMeta}>
             <Ico e="📍" /> {driver.zone || driver.ville || "—"} · {driver.experience || 0} ans d'expérience
             {driver.noteMoyenne > 0 && <> · <Ico e="⭐" /> {driver.noteMoyenne.toFixed(1)} ({driver.nombreAvis || 0})</>}
@@ -666,10 +673,13 @@ const DriverBooking = () => {
         <p className={dbStyles.hoursHint} role="note" style={{ textAlign: "center" }}>Choisissez la date et l'heure de prise en charge pour réserver.</p>
       )}
 
-      {/* Autre option, après la réservation ponctuelle */}
-      <Link to={`/driver-employment/${driver._id || driver.id}`} className={dbStyles.employLink}>
-        <Ico e="💼" /> Employer ce chauffeur à temps plein (CDD / CDI)
-      </Link>
+      {/* Autre option, après la réservation ponctuelle — seulement si le
+          partenaire propose ce chauffeur à l'embauche (24/12/2026). */}
+      {driver.proposeEmploi && (
+        <Link to={`/driver-employment/${driver._id || driver.id}`} className={dbStyles.employLink}>
+          <Ico e="💼" /> Employer ce chauffeur à temps plein (CDD / CDI)
+        </Link>
+      )}
     </div>
   );
 };

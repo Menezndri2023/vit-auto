@@ -1,4 +1,4 @@
-import { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
+import { DOCUMENTS_PARTENAIRE, pieceDocument } from "../constants/documentsPartenaire.js";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // DROIT DE PUBLIER — garde unique
@@ -59,14 +59,14 @@ export function refusDePublication(user, action = "publier une annonce") {
   // d'un renvoi générique vers une « vérification partenaire ».
   const manquants = (user.validationPartenaire?.manquants || [])
     .filter((c) => DOCUMENTS_PARTENAIRE[c])
-    .map((c) => ({ code: c, ...DOCUMENTS_PARTENAIRE[c] }));
+    .map((c) => pieceDocument(c, user));
 
   // L'identité de la personne responsable figure toujours dans la liste
   // quand elle n'est pas vérifiée, même si le calcul des pièces date d'avant.
   if (!identiteVerifiee && !manquants.some((m) => m.code === "identite" || m.code === "identite_representant")) {
     const entite = user.entityType || user.sellerType;
     const code = ["entreprise", "concessionnaire"].includes(entite) ? "identite_representant" : "identite";
-    manquants.unshift({ code, ...DOCUMENTS_PARTENAIRE[code] });
+    manquants.unshift(pieceDocument(code, user));
   }
   return {
     code: "CERTIFICATION_REQUIRED",

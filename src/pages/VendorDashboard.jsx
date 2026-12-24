@@ -1880,6 +1880,7 @@ export default function VendorDashboard() {
           : ["B"]),
       vehiculePersonnel: !!drv.vehiculePersonnel, typeVehicule: drv.typeVehicule || "",
       profilePhoto: drv.profilePhoto || null, cv: drv.cv || null,
+      proposeEmploi: !!drv.proposeEmploi,
       images: Array.isArray(drv.images) ? drv.images : [],
     });
     setDriverEditCvName("");
@@ -1979,6 +1980,7 @@ export default function VendorDashboard() {
         typeVehicule: driverEditForm.typeVehicule,
         profilePhoto: driverEditForm.profilePhoto,
         cv: driverEditForm.cv,
+        proposeEmploi: !!driverEditForm.proposeEmploi,
         images: driverEditForm.vehiculePersonnel ? driverEditForm.images : [],
       };
       const r = await fetch(`/api/drivers/${driverEditModal._id}`, {
@@ -5807,8 +5809,15 @@ export default function VendorDashboard() {
               </div>
             </div>
 
+            <label style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, minHeight: 44, fontSize: ".85rem", cursor: "pointer" }}>
+              <input type="checkbox" checked={!!driverEditForm.proposeEmploi}
+                onChange={(e) => setDriverEditForm((p) => ({ ...p, proposeEmploi: e.target.checked }))} />
+              Proposé aussi à l'embauche (CDD ou CDI)
+            </label>
             <div style={{ marginBottom: 14 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 4 }}>CV</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 4 }}>
+                CV {driverEditForm.proposeEmploi || Number(driverEditForm.tarifMois) > 0 ? "(obligatoire : proposé au mois ou à l'embauche)" : "(facultatif)"}
+              </label>
               <label className={styles.btnSecondary} style={{ cursor: "pointer", display: "inline-block" }}>
                 {driverEditCvName || (driverEditForm.cv ? "Changer le CV" : "Ajouter un CV")}
                 <input type="file" accept="application/pdf,image/*" hidden onChange={handleDriverEditCvFile} />

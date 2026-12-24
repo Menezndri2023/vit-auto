@@ -1801,6 +1801,22 @@ const startServer = async () => {
       const r = await fermerDossiersOrphelins();
       logger.info(`[Migration] dossiers orphelins fermés : ${r.verifications} vérification(s), ${r.fondateurs} dossier(s) Fondateur, ${r.exportateurs} profil(s) exportateur.`);
     });
+    // CV des chauffeurs (exploitant, 24/12/2026) : exigé seulement pour un
+    // chauffeur proposé au mois ou à l'embauche. Les fiches existantes avaient
+    // toutes un CV (il était obligatoire) et pouvaient recevoir une demande
+    // d'embauche : elles restent proposées à l'embauche. Puis les partenaires
+    // chauffeurs sont réévalués — le CV ne bloque plus ceux qui n'en ont pas
+    // besoin.
+    await runOnceMigration("chauffeurs-cv-selon-embauche-2026-12-24", async () => {
+      const { default: Driver } = await import("./models/Driver.js");
+      const { default: User } = await import("./models/User.js");
+      const { evaluerPartenaire } = await import("./services/validationPartenaire.js");
+      const r = await Driver.updateMany({ cv: { $nin: [null, ""] }, proposeEmploi: { $ne: true } }, { $set: { proposeEmploi: true } });
+      const proprietaires = await Driver.distinct("owner");
+      const partenaires = await User.find({ _id: { $in: proprietaires }, role: "partenaire" }).select("_id").lean();
+      for (const p of partenaires) await evaluerPartenaire(p._id);
+      logger.info(`[Migration] chauffeurs-cv : ${r.modifiedCount} fiche(s) avec CV proposée(s) à l'embauche, ${partenaires.length} partenaire(s) réévalué(s).`);
+    });
     await runOnceMigration("invitation-adhesion-fondateur-2026-12-24", async () => {
       const { inviterAncienCircuit } = await import("./services/invitationAdhesionFondateur.js");
       const r = await inviterAncienCircuit();

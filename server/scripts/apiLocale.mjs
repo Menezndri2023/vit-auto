@@ -330,11 +330,14 @@ async function semer(uri) {
   // Chauffeurs professionnels (module chauffeur : mission à la journée,
   // embauche CDD/CDI) — un par partenaire.
   const { createDriverDoc } = await import("../tests/helpers/fixtures.js");
+  // CV joint mais embauche NON proposée (24/12/2026) : le parcours critique
+  // vérifie le refus, puis coche la case comme le ferait le partenaire.
+  const CV_DEMO = "data:application/pdf;base64," + Buffer.from("%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 144]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n").toString("base64");
   for (const [i, [prenom, nom]] of [["Youssef", "Benali"], ["Karim", "El Amrani"]].entries()) {
     await createDriverDoc({ owner: partenaires[i]._id, firstName: prenom, lastName: nom, title: `Chauffeur professionnel — ${prenom}`,
       tarif: 40 + i * 10, tarifDemiJournee: 25 + i * 5, tarifHeure: 6 + i, currency: "MAD", zone: i ? "Casablanca" : "Marrakech", ville: i ? "Casablanca" : "Marrakech", country: "MA",
       experience: `${5 + i * 3} ans`, langues: ["Français", "Arabe", "Anglais"], vehiculePersonnel: !!i, typeVehicule: i ? "Berline" : undefined,
-      profilePhoto: PHOTOS[i % 2], images: [PHOTOS[i % 2]], cv: null, description: "Chauffeur de démonstration pour la vérification locale.",
+      profilePhoto: PHOTOS[i % 2], images: [PHOTOS[i % 2]], cv: CV_DEMO, proposeEmploi: false, description: "Chauffeur de démonstration pour la vérification locale.",
       // Fiche complète (2026-12-12).
       experienceAnnees: 5 + i * 3, heuresParJournee: 8,
       horaires: { jours: ["lun", "mar", "mer", "jeu", "ven", "sam"], debut: "08:00", fin: "20:00", nuit: !!i },

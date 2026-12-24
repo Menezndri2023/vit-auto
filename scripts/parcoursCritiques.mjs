@@ -281,7 +281,14 @@ async function chauffeur(browser) {
   if (!(fini.commissionAmount > 0)) throw new Error("commission non calculée");
   ok(`arrivée confirmée par le client, mission clôturée → completed, commission ${fini.commissionAmount} ${fini.devise || "USD"} (${Math.round(fini.commissionRate * 100)} %)`);
 
-  // 3. Embauche CDD depuis la page employeur.
+  // 3. Embauche CDD depuis la page employeur. Depuis le 24/12/2026, l'embauche
+  // n'est possible que si le partenaire la propose sur la fiche : refusée
+  // avant, acceptée une fois la case cochée.
+  r = await client("/api/driver-employment", { method: "POST", body: { driverId: chauffeurDoc._id, contractType: "cdi", startDate: dateISO(10), proposedSalary: 4000, currency: "MAD", ville: "Casablanca" } });
+  if (!chauffeurDoc.proposeEmploi && r.data?.code !== "EMBAUCHE_NON_PROPOSEE") throw new Error(`embauche acceptée sans être proposée (${r.status} ${JSON.stringify(r.data).slice(0, 120)})`);
+  r = await partner(`/api/drivers/${chauffeurDoc._id}`, { method: "PATCH", body: { proposeEmploi: true } });
+  if (r.status !== 200) throw new Error(`le partenaire ne peut pas proposer l'embauche (${r.status} ${JSON.stringify(r.data).slice(0, 120)})`);
+  ok("embauche refusée tant que le partenaire ne la propose pas, puis ouverte par la case de la fiche");
   await pc.goto(`${BASE}/driver-employment/${chauffeurDoc._id}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await pc.locator("input[type=radio][value=cdd]").check();
   const dates = pc.locator("input[type=date]");

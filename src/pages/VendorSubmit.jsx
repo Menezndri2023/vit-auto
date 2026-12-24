@@ -398,6 +398,8 @@ const VendorSubmit = () => {
 
   const [driver, setDriver] = useState({
     firstName: "", lastName: "", title: "", telephone: "",
+    // Proposé aussi à l'embauche (CDD/CDI) : rend le CV obligatoire (24/12/2026).
+    proposeEmploi: false,
     tarif: "", tarifDemiJournee: "", tarifHeure: "", tarifMois: "",
     disponibilite: "Temps plein", zone: "", ville: "",
     experience: "", langues: ["Français"],
@@ -415,6 +417,11 @@ const VendorSubmit = () => {
     attente: { gratuiteMinutes: 15, prixHeure: "" },
     options: [],
   });
+  // CV exigé seulement si le chauffeur est proposé au mois ou à l'embauche
+  // (même règle que le serveur, constants/documentsPartenaire.js cvRequis).
+  const cvExige = !!driver.proposeEmploi || Number(driver.tarifMois) > 0;
+  // Société (gérant + chauffeurs) : textes adressés au gérant, pièces du chauffeur.
+  const estSociete = ["entreprise", "concessionnaire"].includes(user?.entityType || user?.sellerType) || identity.typePubliant === "entreprise";
   // Pièces du véhicule (profil « avec véhicule ») et autorisation de transport
   // (professionnel) : privées, vues par l'administration seulement.
   const [vehDocs, setVehDocs] = useState({ carteGrise: null, assurance: null, visiteTechnique: null });
@@ -425,8 +432,8 @@ const VendorSubmit = () => {
   // Photo de profil du chauffeur — distincte des photos du véhicule (`photos`
   // plus bas) : toujours exigée, que le chauffeur ait son propre véhicule ou non.
   const [driverProfilePhoto, setDriverProfilePhoto] = useState(null);
-  // CV du chauffeur (PDF ou image scannée) — obligatoire, consultable par un
-  // employeur potentiel avant une proposition d'embauche CDD/CDI.
+  // CV du chauffeur (PDF ou image scannée) — obligatoire seulement s'il est
+  // proposé au mois ou à l'embauche (24/12/2026), consultable par un employeur.
   const [driverCv, setDriverCv] = useState(null);
   const [driverCvName, setDriverCvName] = useState("");
 
@@ -899,7 +906,7 @@ const VendorSubmit = () => {
         e.description = "Description trop courte (min 10 caractères si renseignée)";
       if (adType === "chauffeur") {
         if (!driverProfilePhoto) e.driverProfilePhoto = "Photo de profil du chauffeur requise";
-        if (!driverCv) e.driverCv = "CV requis (PDF ou image)";
+        if (cvExige && !driverCv) e.driverCv = "CV requis : ce chauffeur est proposé au mois ou à l'embauche";
         if (!driverLicenseFront) e.driverLicenseFront = "Permis de conduire (recto) requis";
         if (driver.vehiculePersonnel && photos.length === 0)
           e.photos = "Au moins 1 photo du véhicule est requise (chauffeur avec véhicule)";
@@ -1022,7 +1029,8 @@ const VendorSubmit = () => {
             businessId: selectedBusinessId || undefined,
             ...contactInfo,
             profilePhoto: driverProfilePhoto,
-            cv: driverCv,
+            cv: driverCv || undefined,
+            proposeEmploi: !!driver.proposeEmploi,
             ...(driverIdFront ? { identityDocument: { type: driverIdType, frontImage: driverIdFront, backImage: driverIdBack || undefined } } : {}),
             licenseDocument: { frontImage: driverLicenseFront, backImage: driverLicenseBack || undefined },
             // Photos véhicule uniquement si "avec véhicule" — sinon rien à photographier.
@@ -1519,14 +1527,19 @@ const VendorSubmit = () => {
             {adType === "chauffeur" && (
               <div className={styles.infoBanner} style={{ marginTop: 16 }}>
                 <p style={{ margin: "0 0 6px", fontWeight: 700, color: "#0f1b3f" }}>
-                  <FileText size={16} aria-hidden="true" /> Deux documents seulement, à joindre à la dernière étape de ce formulaire
+                  <FileText size={16} aria-hidden="true" /> {estSociete ? "Une fiche par chauffeur de votre société" : "Les documents, à joindre à la dernière étape de ce formulaire"}
                 </p>
+                {estSociete && (
+                  <p style={{ margin: "0 0 6px", fontSize: ".85rem", color: "#334155" }}>
+                    Vous gérez le compte de la société ; chaque chauffeur a sa fiche, avec son véhicule. Les pièces ci-dessous sont celles du <strong>chauffeur</strong>, pas les vôtres. Les demandes des clients arrivent sur le compte de la société : c'est vous qui confirmez.
+                  </p>
+                )}
                 <ul style={{ margin: 0, paddingLeft: 20, fontSize: ".88rem", color: "#334155" }}>
-                  <li>Votre permis de conduire — recto, verso si présent</li>
-                  <li>Votre CV (PDF ou photo)</li>
+                  <li>{estSociete ? "Le permis de conduire du chauffeur" : "Votre permis de conduire"} — recto, verso si présent</li>
+                  <li>{estSociete ? "Son CV" : "Votre CV"}, seulement s'il est proposé au mois ou à l'embauche (PDF ou photo)</li>
                 </ul>
                 <p style={{ margin: "8px 0 0", fontSize: ".82rem", color: "#64748b" }}>
-                  Une fois votre profil envoyé, l'équipe VIT AUTO vérifie ces pièces et votre fiche, puis met votre profil en ligne. Vous êtes prévenu dès qu'il est visible des clients.
+                  Le profil est publié dès l'envoi si le dossier est complet ; l'équipe VIT AUTO le contrôle ensuite.
                 </p>
               </div>
             )}
@@ -2825,7 +2838,17 @@ const VendorSubmit = () => {
 
             {isDriverMode && (
               <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
-                <label>CV du chauffeur *</label>
+                <label className={styles.checkboxRow} style={{ display: "flex", alignItems: "flex-start", gap: 8, minHeight: 44, marginBottom: 8 }}>
+                  <input type="checkbox" checked={!!driver.proposeEmploi} style={{ marginTop: 3 }}
+                    onChange={(ev) => setDriver((d) => ({ ...d, proposeEmploi: ev.target.checked }))} />
+                  <span>Je propose aussi ce chauffeur à l'embauche (CDD ou CDI)</span>
+                </label>
+                <label>CV du chauffeur {cvExige ? "*" : "(facultatif)"}</label>
+                <span className={styles.hint} style={{ display: "block" }}>
+                  {cvExige
+                    ? "Obligatoire : ce chauffeur est proposé au mois ou à l'embauche, l'employeur consulte son CV."
+                    : "Demandé seulement si le chauffeur est proposé au mois (tarif au mois) ou à l'embauche."}
+                </span>
                 {errors.driverCv && <span className={styles.err}>{errors.driverCv}</span>}
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "0.5rem" }}>
                   <div style={{ width: 40, height: 40, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", flexShrink: 0 }}><FileText size={20} aria-hidden="true" /></div>
@@ -3151,7 +3174,7 @@ const VendorSubmit = () => {
             <div className={styles.submitNotice}>
               <span><Ico e="ℹ️" /></span>
               <p>{isC
-                ? "Votre profil est publié dès l'envoi si votre dossier est complet (identité, permis, CV). Sinon, il paraît automatiquement dès que la pièce manquante est fournie."
+                ? `Le profil est publié dès l'envoi si le dossier est complet (${estSociete ? "identité du gérant, permis du chauffeur" : "identité, permis"}${cvExige ? ", CV" : ""}). Sinon, il paraît automatiquement dès que la pièce manquante est fournie.`
                 : "Une annonce complète est publiée tout de suite. Si un élément demande une vérification (prix, photos, informations), notre équipe la contrôle avant sa mise en ligne et vous prévient."}</p>
             </div>
           </div>
@@ -3204,7 +3227,7 @@ const VendorSubmit = () => {
       });
     }
     if (result.type === "chauffeur" && result.status === "pending") {
-      const PIECES = { contact: "adresse e-mail ou téléphone confirmé", identite: "vérification d'identité (pièce + selfie)", permis: "permis de conduire", cv: "CV", registre: "registre de commerce", identite_representant: "pièce d'identité du représentant légal" };
+      const PIECES = { contact: "adresse e-mail ou téléphone confirmé", identite: "vérification d'identité (pièce + selfie)", permis: estSociete ? "permis de conduire du chauffeur" : "permis de conduire", cv: "CV du chauffeur (proposé au mois ou à l'embauche)", registre: "registre de commerce", identite_representant: "identité du gérant ou représentant légal (pièce + selfie)" };
       const manque = (result.manquants || []).map((c) => PIECES[c] || c);
       Object.assign(cfg, manque.length ? {
         title: "Profil enregistré : il manque une pièce",

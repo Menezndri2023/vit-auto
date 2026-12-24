@@ -21,6 +21,7 @@ import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
+import { cvRequis, estSociete } from "../constants/documentsPartenaire.js";
 import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs, nomsActuelsTarifs } from "../utils/prixTarifs.js";
 import { deviseDuPays } from "../utils/montantLocal.js";
 import { normaliserFicheChauffeur, incoherencesTarifs } from "../utils/ficheChauffeur.js";
@@ -36,8 +37,10 @@ const MAX_CV_BYTES           = 8 * 1024 * 1024;
 // CV obligatoire à la publication — consultable par un employeur potentiel
 // avant une proposition d'embauche CDD/CDI (DriverEmployment). Accepte PDF ou
 // image scannée (validateDocumentDataUri), ou une URL http(s) déjà hébergée.
-function validateCv(cv) {
-  if (!cv) return "CV requis pour publier un profil chauffeur.";
+// CV exigé seulement si la fiche est proposée au mois ou à l'embauche
+// (exploitant, 24/12/2026, voir cvRequis) ; un CV joint est toujours contrôlé.
+function validateCv(cv, requis = true) {
+  if (!cv) return requis ? "CV requis pour un chauffeur proposé au mois ou à l'embauche." : null;
   if (typeof cv === "string" && cv.startsWith("data:")) {
     const check = validateDocumentDataUri(cv, MAX_CV_BYTES);
     if (!check.ok) return check.message;
@@ -228,7 +231,7 @@ export const createDriver = async (req, res) => {
       tarifEntered, tarifDemiJourneeEntered, tarifHeureEntered, tarifMoisEntered, priceEntryCurrency,
       disponibilite, zone, ville,
       experience, langues, permisCategorie, vehiculePersonnel, typeVehicule,
-      images, zonesTarifaires, miseADisposition, forfaitTransfert,
+      images, zonesTarifaires, miseADisposition, forfaitTransfert, proposeEmploi,
     } = req.body;
 
     const transfert = normaliserForfaitTransfert(forfaitTransfert);
@@ -261,9 +264,6 @@ export const createDriver = async (req, res) => {
     const imagesError = validateDriverImages([profilePhoto, ...vehicleImages]);
     if (imagesError) return res.status(400).json({ message: imagesError });
 
-    // ── CV obligatoire ──────────────────────────────────────────────────────
-    const cvError = validateCv(cv);
-    if (cvError) return res.status(400).json({ message: cvError });
 
     // ── Outils de palier saisis dès la publication (2026-09-27) ────────────
     // Ils passent par les MÊMES normaliseurs qu'à l'édition. Ils étaient
@@ -278,6 +278,10 @@ export const createDriver = async (req, res) => {
     const dispo = await normaliserMiseADisposition(req.user, miseADisposition, { tarifMois });
     if (dispo.error) return res.status(400).json({ message: dispo.error });
     if (dispo.refus) return res.status(403).json(dispo.refus);
+
+    // ── CV : seulement pour un chauffeur proposé au mois ou à l'embauche ────
+    const cvError = validateCv(cv, cvRequis({ proposeEmploi: proposeEmploi === true, tarifMois, miseADisposition: dispo.offre }));
+    if (cvError) return res.status(400).json({ code: "CV_REQUIS", message: cvError });
 
     // ── Entreprise du partenaire (facultatif) — même principe que Vehicle ───
     let business = null;
@@ -296,12 +300,12 @@ export const createDriver = async (req, res) => {
     const [uploadedProfilePhoto] = await uploadBase64Images([profilePhoto], FOLDERS.drivers);
     const uploadedVehicleImages = vehicleImages.length ? await uploadBase64Images(vehicleImages, FOLDERS.drivers) : [];
     // Même correctif que profilePhoto/images ci-dessus — voir uploadBase64Document.
-    const uploadedCv = await uploadBase64Document(cv, FOLDERS.drivers);
+    const uploadedCv = cv ? await uploadBase64Document(cv, FOLDERS.drivers) : null;
 
     const driver = await Driver.create({
       firstName, lastName, title, description,
       ...(phone ? { phone } : {}),
-      profilePhoto: uploadedProfilePhoto, cv: uploadedCv,
+      profilePhoto: uploadedProfilePhoto, cv: uploadedCv, proposeEmploi: proposeEmploi === true,
       tarif: tarif || undefined, tarifDemiJournee: tarifDemiJournee || undefined, tarifHeure: tarifHeure || undefined, tarifMois: tarifMois || undefined,
       tarifEntered: tarifEntered != null && tarifEntered !== "" ? Number(tarifEntered) : null,
       tarifDemiJourneeEntered: tarifDemiJourneeEntered != null && tarifDemiJourneeEntered !== "" ? Number(tarifDemiJourneeEntered) : null,
@@ -338,6 +342,7 @@ export const createDriver = async (req, res) => {
     // partenaire est complet, evaluerPartenaire publie la fiche (sauf manque
     // bloquant relevé par le contrôle automatique) et prévient les admins.
     const evaluation = await evaluerPartenaire(req.user._id);
+    cacheClear(); // fiche publiée directement : visible tout de suite au catalogue
     const ficheEnBase = await Driver.findById(driver._id);
     const publie = ficheEnBase?.status === "approved";
 
@@ -408,7 +413,8 @@ export const getDrivers = async (req, res) => {
     const { resultat: drivers } = await avecRepliMondial(filter, clePays, (f) =>
       Driver.find(f)
         .sort({ noteMoyenne: -1, createdAt: -1 })
-        .populate("owner", "firstName phone kycStatus identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired")
+        .populate("owner", "firstName phone kycStatus identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired entityType sellerType validationPartenaire.entrepriseVerifiee")
+        .populate("business", "companyName")
         .lean(),
       (d) => d.country === String(country).toUpperCase());
 
@@ -430,7 +436,8 @@ export const getDrivers = async (req, res) => {
 export const getDriverPublic = async (req, res) => {
   try {
     const d = await Driver.findOne({ _id: req.params.id, status: "approved" })
-      .populate("owner", "firstName phone kycStatus identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired")
+      .populate("owner", "firstName phone kycStatus identity.type identity.status driverLicenseOcr.licenseNumber driverLicenseOcr.isExpired entityType sellerType validationPartenaire.entrepriseVerifiee")
+        .populate("business", "companyName")
       .lean();
     if (!d) return res.status(404).json({ message: "Chauffeur introuvable." });
     const delais = await delaisReponseChauffeurs([d._id]);
@@ -508,6 +515,12 @@ function fichePublique(d, delai = null) {
     vehiculeAssure: !!(vehiculeDocuments?.carteGrise && vehiculeDocuments?.assurance),
     autorisationTransportFournie: !!autorisationTransport,
     owner: { _id: owner._id, firstName: owner.firstName },
+    business: d.business?._id || d.business || null,
+    // Chauffeur d'une société (exploitant, 24/12/2026) : le client voit avec
+    // qui il traite — la société confirme la course et en répond.
+    societe: estSociete(owner)
+      ? { nom: d.business?.companyName || owner.firstName || null, entrepriseVerifiee: owner.validationPartenaire?.entrepriseVerifiee === true }
+      : null,
     identityVerified,
     licenseVerified,
     identityProvided: !!identityDocument?.frontImage,
@@ -868,7 +881,7 @@ export const updateDriver = async (req, res) => {
       "tarifEntered", "tarifDemiJourneeEntered", "tarifHeureEntered", "tarifMoisEntered", "priceEntryCurrency",
       "disponibilite", "zone", "ville", "zonesTarifaires", "miseADisposition", "forfaitTransfert",
       "experience", "langues", "permisCategorie", "vehiculePersonnel", "typeVehicule",
-      "images",
+      "images", "proposeEmploi",
     ];
 
     // ── Tarifs dans la devise du pays de la fiche (2026-12-03, lot 3b-1) ───
@@ -971,12 +984,13 @@ export const updateDriver = async (req, res) => {
       safeUpdate.images = await uploadBase64Images(safeUpdate.images, FOLDERS.drivers);
     }
 
-    // ── CV : requis en permanence (déjà exigé à la création) ────────────────
+    // ── CV : requis seulement si la fiche est proposée au mois ou à l'embauche ──
+    if (safeUpdate.proposeEmploi !== undefined) safeUpdate.proposeEmploi = safeUpdate.proposeEmploi === true;
     const nextCv = safeUpdate.cv !== undefined ? safeUpdate.cv : driver.cv;
-    const cvError = validateCv(nextCv);
-    if (cvError) return res.status(400).json({ message: cvError });
+    const cvError = validateCv(nextCv, cvRequis({ ...driver.toObject(), ...safeUpdate }));
+    if (cvError) return res.status(400).json({ code: "CV_REQUIS", message: cvError });
     // Même correctif que profilePhoto/images ci-dessus — voir uploadBase64Document.
-    if (safeUpdate.cv !== undefined) {
+    if (safeUpdate.cv) {
       safeUpdate.cv = await uploadBase64Document(safeUpdate.cv, FOLDERS.drivers);
     }
 
@@ -1017,6 +1031,9 @@ export const updateDriver = async (req, res) => {
       && (change("firstName") || change("lastName") || change("cv") || safeUpdate.licenseDocument !== undefined);
 
     const updated = await Driver.findByIdAndUpdate(req.params.id, safeUpdate, { returnDocument: "after", runValidators: true });
+    // Le catalogue public est mis en cache 10 min : sans ceci, un tarif ou la
+    // case « embauche » modifiés restaient invisibles au public (24/12/2026).
+    cacheClear();
     if (aControler) {
       notifyAdmins(
         "new_driver",

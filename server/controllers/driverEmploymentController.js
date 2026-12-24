@@ -46,9 +46,14 @@ export const createEmploymentRequest = async (req, res) => {
       return res.status(400).json({ message: "Salaire proposé requis (> 0)." });
     }
 
-    const driver = await Driver.findById(driverId).select("owner firstName lastName status");
+    const driver = await Driver.findById(driverId).select("owner firstName lastName status proposeEmploi");
     if (!driver || driver.status !== "approved") {
       return res.status(404).json({ message: "Profil chauffeur introuvable ou non disponible." });
+    }
+    // Embauche : seulement un chauffeur que son partenaire propose à l'embauche
+    // (exploitant, 24/12/2026) — c'est ce choix qui rend son CV obligatoire.
+    if (!driver.proposeEmploi) {
+      return res.status(400).json({ code: "EMBAUCHE_NON_PROPOSEE", message: "Ce chauffeur n'est pas proposé à l'embauche. Vous pouvez le réserver pour une course, une journée ou au mois." });
     }
 
     const request = await DriverEmployment.create({

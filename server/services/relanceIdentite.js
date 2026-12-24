@@ -10,6 +10,7 @@
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import { evaluerPartenaire, DOCUMENTS_PARTENAIRE } from "./validationPartenaire.js";
+import { pieceDocument } from "../constants/documentsPartenaire.js";
 import { EMAIL_COMPTE_DEMO } from "./demo/annoncesDemo.js";
 import { dispatch } from "../queue/index.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
@@ -40,7 +41,7 @@ export async function destinatairesRelanceIdentite() {
   for (const p of partenaires) {
     const r = await evaluerPartenaire(p._id);
     if (!r || r.statut === "suspendu" || !r.manquants.length) continue;
-    liste.push({ user: p._id, prenom: p.firstName, pieces: r.manquants.map((c) => DOCUMENTS_PARTENAIRE[c]?.libelle || c) });
+    liste.push({ user: p._id, prenom: p.firstName, pieces: r.manquants.map((c) => pieceDocument(c, { entityType: r.entite })?.libelle || c) });
   }
   return liste;
 }

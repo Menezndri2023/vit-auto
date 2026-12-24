@@ -15,11 +15,17 @@ const driverSchema = new mongoose.Schema({
   lastName:    { type: String, required: true, trim: true },
   phone:       { type: String, trim: true },
   profilePhoto:{ type: String, default: null },
-  // CV obligatoire à la publication (PDF ou image, voir driverController.js) —
+  // CV (PDF ou image, voir driverController.js) — obligatoire seulement pour un
+  // chauffeur proposé au mois ou à l'embauche (24/12/2026, voir cvRequis) —
   // consultable par l'employeur potentiel avant une proposition d'embauche
   // CDD/CDI (voir DriverEmployment.js), distinct des documents KYC (identité/
   // permis) qui restent, eux, privés côté User.
   cv:          { type: String, default: null },
+  // Chauffeur proposé aussi à l'embauche (CDD/CDI) — exploitant, 24/12/2026.
+  // Avec un tarif au mois ou une mise à disposition, c'est ce qui rend le CV
+  // obligatoire (constants/documentsPartenaire.js cvRequis) et ce qui ouvre
+  // la demande d'embauche sur la fiche publique.
+  proposeEmploi: { type: Boolean, default: false },
 
   // ── Titre de l'annonce ────────────────────────────────────
   title:       { type: String, required: true, trim: true },

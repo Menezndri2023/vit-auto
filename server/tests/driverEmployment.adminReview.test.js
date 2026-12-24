@@ -16,7 +16,7 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 // droit de retrait a posteriori tant que le partenaire n'a pas répondu.
 const makeRequest = async () => {
   const partner  = await createUser({ role: "partenaire" });
-  const driver   = await createDriverDoc({ owner: partner._id });
+  const driver   = await createDriverDoc({ owner: partner._id, proposeEmploi: true }); // proposé à l'embauche (24/12/2026)
   const employer = await createUser({ role: "client" });
 
   const { req, res } = mockReqRes({

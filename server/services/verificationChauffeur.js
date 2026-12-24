@@ -13,6 +13,8 @@
 // migration.
 // ══════════════════════════════════════════════════════════════════════════════
 
+import { cvRequis } from "../constants/documentsPartenaire.js";
+
 const present = (v) => typeof v === "string" && v.trim().length > 0;
 
 // Comparaison de noms sans accents, casse ni ponctuation.
@@ -63,7 +65,14 @@ export function verifierDossierChauffeur(driver, owner = driver?.owner, autres =
     present(driver?.licenseDocument?.frontImage) ? null : "Pièce indispensable", true);
   ajouter("permis_verso", "Permis de conduire (verso)", 10, present(driver?.licenseDocument?.backImage),
     present(driver?.licenseDocument?.backImage) ? null : "Catégories et dates souvent au verso");
-  ajouter("cv", "CV", 15, present(driver?.cv), present(driver?.cv) ? null : "Pièce indispensable", true);
+  // CV : indispensable seulement pour un chauffeur proposé au mois ou à
+  // l'embauche (24/12/2026, cvRequis) ; sinon il compte, sans bloquer.
+  const cvExige = cvRequis(driver);
+  if (present(driver?.cv) || cvExige) {
+    ajouter("cv", "CV", 15, present(driver?.cv), present(driver?.cv) ? null : "Pièce indispensable (chauffeur proposé au mois ou à l'embauche)", cvExige);
+  } else {
+    ajouter("cv", "CV (facultatif : ni tarif au mois, ni embauche proposés)", 15, true, "Non exigé pour ce profil");
+  }
   ajouter("identite", "Pièce d'identité", 10, present(driver?.identityDocument?.frontImage));
   ajouter("photo", "Photo de profil", 5, present(driver?.profilePhoto) || present(driver?.images?.[0]));
 

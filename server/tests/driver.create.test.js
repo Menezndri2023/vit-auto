@@ -71,7 +71,7 @@ describe("driverController.createDriver — contrôle d'accès à la publication
     expect(await Notification.countDocuments({ user: admin._id, type: "new_driver" })).toBe(0);
     const u = await User.findById(seller._id).lean();
     expect(u.validationPartenaire.statut).toBe("a_completer");
-    expect(u.validationPartenaire.exiges).toEqual(["contact", "identite", "permis", "cv"]);
+    expect(u.validationPartenaire.exiges).toEqual(["contact", "identite", "permis"]); // CV : seulement au mois ou à l'embauche (24/12)
     expect(u.validationPartenaire.manquants).toEqual(["identite"]);
   });
 
