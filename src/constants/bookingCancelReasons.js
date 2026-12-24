@@ -7,6 +7,9 @@ export const CLIENT_CANCEL_REASONS = [
   ["erreur_de_reservation",      "Erreur lors de la réservation (dates, véhicule...)"],
   ["offre_trouvee_ailleurs",     "J'ai trouvé une meilleure offre ailleurs"],
   ["probleme_avec_partenaire",   "Problème de communication avec le partenaire"],
+  // Le gérant a confié la mission à un autre chauffeur (lot « Intervenants »,
+  // 24/12/2026) : annulation sans frais (services/payment/annulation.js).
+  ["chauffeur_remplace",         "Le chauffeur a été changé et ne me convient pas"],
   ["autre",                      "Autre raison"],
 ];
 

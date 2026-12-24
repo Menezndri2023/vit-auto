@@ -4006,7 +4006,10 @@ export const cancelBookingByClient = async (req, res) => {
     // Pièce (2026-12-13) : annulable tant qu'elle n'est pas expédiée, donc
     // aussi en préparation ; après l'expédition, la politique de retour du
     // vendeur s'applique (fiche pièce).
-    const cancellableStatuses = booking.type === "piece" ? ["pending", "confirmed", "preparing"] : ["pending", "confirmed"];
+    // Chauffeur changé par la société (24/12/2026) : le client qui découvre le
+    // changement tard peut encore annuler pendant que le chauffeur est en route.
+    const chauffeurRemplace = booking.type === "chauffeur" && booking.chauffeur?.intervenant?.annulationGratuite === true;
+    const cancellableStatuses = booking.type === "piece" || chauffeurRemplace ? ["pending", "confirmed", "preparing"] : ["pending", "confirmed"];
     if (!cancellableStatuses.includes(booking.status)) {
       return res.status(409).json({
         message: booking.type === "piece" && ["in_progress", "waiting_client_validation", "completed"].includes(booking.status)
@@ -5582,3 +5585,34 @@ export const postReponseEmail = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// INTERVENANTS D'UNE SOCIÉTÉ (lot « Intervenants », 24/12/2026) — voir
+// services/chauffeur/intervenants.js. Le lien de mission est public : le jeton
+// aléatoire fait foi, il n'ouvre que la mission.
+// ═══════════════════════════════════════════════════════════════════════════════
+const repondreIntervenant = (nom, fn) => async (req, res) => {
+  try { res.json(await fn(req)); }
+  catch (err) {
+    if (err?.status) return res.status(err.status).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
+    logger.error(`${nom}:`, err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+const intervenants = () => import("../services/chauffeur/intervenants.js");
+export const listerIntervenants = repondreIntervenant("listerIntervenants", async (req) =>
+  (await intervenants()).intervenantsPossibles({ bookingId: req.params.id, user: req.user }));
+export const remplacerIntervenant = repondreIntervenant("remplacerIntervenant", async (req) => {
+  const r = await (await intervenants()).remplacerChauffeur({ bookingId: req.params.id, user: req.user, driverId: req.body?.driverId, notifier: notify });
+  const maj = await Booking.findById(req.params.id).catch(() => null);
+  if (maj) emitBookingUpdate(maj); // client et partenaire voient le nouveau chauffeur sans recharger
+  return r;
+});
+export const emettreLienMission = repondreIntervenant("emettreLienMission", async (req) =>
+  (await intervenants()).emettreLienMission({ bookingId: req.params.id, user: req.user }));
+export const lireMissionParLien = repondreIntervenant("lireMissionParLien", async (req) =>
+  (await intervenants()).lireMission(req.params.jeton));
+export const avancerMissionParLien = repondreIntervenant("avancerMissionParLien", async (req) =>
+  (await intervenants()).avancerMission(req.params.jeton, String(req.body?.statut || ""), updateBookingStatus));
+export const positionMissionParLien = repondreIntervenant("positionMissionParLien", async (req) =>
+  (await intervenants()).positionMission(req.params.jeton, { lat: req.body?.lat, lng: req.body?.lng, precision: req.body?.precision, arret: req.body?.arret === true }));

@@ -121,7 +121,7 @@ const bookingSchema = new mongoose.Schema({
     action:    { type: String, required: true },
     actorType: { type: String, enum: ["CLIENT", "PARTNER", "ADMIN", "SYSTEM"], required: true },
     actorId:   { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
-    source:    { type: String, enum: ["DASHBOARD", "WHATSAPP", "EMAIL", "PUSH", "API", "SYSTEM"], default: "API" },
+    source:    { type: String, enum: ["DASHBOARD", "WHATSAPP", "EMAIL", "PUSH", "API", "SYSTEM", "MISSION"], default: "API" },
     timestamp: { type: Date, default: Date.now },
     metadata:  { type: mongoose.Schema.Types.Mixed, default: null },
   }],
@@ -352,6 +352,26 @@ const bookingSchema = new mongoose.Schema({
     passagers:   { type: Number, min: 1, max: 60, default: null },
     bagages:     { type: Number, min: 0, max: 60, default: null },
     numeroVol:   { type: String, trim: true, maxlength: 12, default: null },
+
+    // ── Intervenant d'une société (lot « Intervenants », 2026-12-24) ──────
+    // Le gérant d'une société peut confier la mission à un autre de ses
+    // chauffeurs (fiche publiée, permis déposé) avant le départ. `driver`
+    // pointe alors sur le chauffeur qui fait réellement la mission (avis,
+    // planning) ; `initial` garde celui que le client avait choisi. Le client
+    // est prévenu et peut annuler sans frais (services/payment/annulation.js).
+    intervenant: {
+      initial:            { type: mongoose.Schema.Types.ObjectId, ref: "Driver", default: null },
+      remplaceLe:         { type: Date, default: null },
+      remplacePar:        { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+      annulationGratuite: { type: Boolean, default: false },
+    },
+    // Lien de mission sans compte : le chauffeur salarié suit les étapes et
+    // partage sa position par ce lien. Jeton ALÉATOIRE stocké (comme le billet
+    // d'activité), jamais renvoyé au client ; réémettre révoque le précédent.
+    mission: {
+      jeton:  { type: String, default: null, select: false },
+      emisLe: { type: Date, default: null },
+    },
 
     // ── Contrat de mise à disposition (outil de palier, 2026-09-27) ───────
     //
@@ -833,6 +853,7 @@ bookingSchema.index({ createdAt: -1 });
 // Le scan d'un billet cherche par jeton et rien d'autre : sans index, chaque
 // entrée de groupe balaierait la collection entière.
 bookingSchema.index({ "activite.billet.jeton": 1 }, { sparse: true });
+bookingSchema.index({ "chauffeur.mission.jeton": 1 }, { sparse: true });
 bookingSchema.index({ vehicle: 1, status: 1, "location.startDate": 1, "location.endDate": 1 });
 bookingSchema.index({ driver: 1, status: 1, "chauffeur.date": 1, "chauffeur.dateFin": 1 });
 bookingSchema.index({ vehicle: 1, status: 1, "essai.preferredDate": 1, "essai.dateFin": 1 });

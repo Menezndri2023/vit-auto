@@ -320,6 +320,92 @@ async function chauffeur(browser) {
   for (const j of journal) ko(`chauffeur — ${j}`);
 }
 
+// ── Parcours : intervenants d'une société (lot du 24/12/2026) ─────────────
+// La société confie une course réservée sur Youssef à Hamza (second chauffeur
+// semé) → client prévenu, annulation gratuite → l'ancien lien de mission est
+// coupé → le nouveau lien s'ouvre SANS compte, sans téléphone ni e-mail du
+// client → étapes gardées par l'horaire → position GPS acceptée.
+async function intervenants(browser) {
+  const journal = [];
+  const admin = await apiAdmin();
+  const PWD = process.env.VERIF_SEME_PWD, CLIENT = process.env.VERIF_CLIENT_ID, PARTNER = process.env.VERIF_PARTNER_ID;
+  if (!PWD || !CLIENT || !PARTNER) throw new Error("VERIF_CLIENT_ID / VERIF_PARTNER_ID / VERIF_SEME_PWD requis (apiLocale les publie)");
+  const apiAs = async (id) => {
+    const r = await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: JSON.stringify({ identifier: id, password: PWD }) });
+    const d = await r.json().catch(() => ({}));
+    if (!d.token) throw new Error(`connexion ${id} impossible (${r.status})`);
+    return async (path, { method = "GET", body } = {}) => {
+      const res = await fetch(`${API}${path}`, { method, headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com", ...(d.token ? { Authorization: `Bearer ${d.token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, data: await res.json().catch(() => ({})) };
+    };
+  };
+  const publique = async (path, { method = "GET", body } = {}) => {
+    const res = await fetch(`${API}${path}`, { method, headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: body ? JSON.stringify(body) : undefined });
+    return { status: res.status, data: await res.json().catch(() => ({})) };
+  };
+  const partner = await apiAs(PARTNER), client = await apiAs(CLIENT);
+  const miens = (await partner("/api/drivers/mine")).data;
+  const liste = miens.drivers || miens;
+  const youssef = liste.find((d) => d.firstName === "Youssef"), hamza = liste.find((d) => d.firstName === "Hamza");
+  if (!youssef || !hamza) throw new Error("chauffeurs semés Youssef / Hamza absents du partenaire n°1");
+
+  // Course de 3 h dans 8 jours au moins, hors dimanche (horaires de Youssef).
+  let j = 8; while (new Date(`${dateISO(j)}T10:00:00`).getDay() === 0) j++;
+  let r = await client("/api/bookings", { method: "POST", body: {
+    type: "chauffeur", driverId: youssef._id, clientInfo: { firstName: "Parcours", lastName: "Intervenant", email: CLIENT, phone: "+212600000999" },
+    chauffeur: { date: new Date(`${dateISO(j)}T10:00:00`).toISOString(), unite: "heure", quantite: 3, heures: 3, lieuDepart: "Gare Marrakech", destination: "Aéroport Marrakech-Ménara" },
+    payment: { method: "cash" } } });
+  const booking = r.data.booking || r.data;
+  if (r.status !== 201 && r.status !== 200 || !booking?._id) throw new Error(`réservation de Youssef : ${r.status} ${JSON.stringify(r.data).slice(0, 160)}`);
+
+  r = await partner(`/api/bookings/${booking._id}/intervenants`);
+  const propHamza = (r.data.intervenants || []).find((x) => String(x.id) === String(hamza._id));
+  if (r.status !== 200 || !r.data.remplacable || !propHamza?.disponible) throw new Error(`liste des intervenants : ${r.status} ${JSON.stringify(r.data).slice(0, 200)}`);
+  r = await partner(`/api/bookings/${booking._id}/lien-mission`, { method: "POST" });
+  if (r.data.code !== "STATUT_LIEN") throw new Error(`lien de mission émis avant acceptation : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  ok("société : Hamza proposé comme intervenant ; pas de lien de mission avant acceptation");
+
+  r = await partner(`/api/bookings/${booking._id}/status`, { method: "PATCH", body: { status: "confirmed" } });
+  if (r.status !== 200) throw new Error(`acceptation : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  r = await partner(`/api/bookings/${booking._id}/lien-mission`, { method: "POST" });
+  const ancien = (r.data.lien || "").split("/mission/")[1];
+  if (r.status !== 200 || !ancien) throw new Error(`lien de mission : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  r = await partner(`/api/bookings/${booking._id}/intervenant`, { method: "PATCH", body: { driverId: hamza._id } });
+  if (r.status !== 200) throw new Error(`remplacement : ${r.status} ${JSON.stringify(r.data).slice(0, 160)}`);
+  const notifs = (await client("/api/notifications")).data;
+  const notif = (notifs.notifications || notifs || []).find((n) => /Changement de chauffeur/.test(n.titre || n.title || ""));
+  if (!notif || !/Hamza/.test(notif.message || "") || !/sans frais/.test(notif.message || "")) throw new Error(`client non prévenu du changement : ${JSON.stringify(notif).slice(0, 200)}`);
+  if ((await publique(`/api/bookings/mission/${ancien}`)).status !== 404) throw new Error("l'ancien lien de mission répond encore après le changement de chauffeur");
+  ok("course confiée à Hamza → client prévenu (annulation sans frais), ancien lien coupé");
+
+  r = await partner(`/api/bookings/${booking._id}/lien-mission`, { method: "POST" });
+  const jeton = (r.data.lien || "").split("/mission/")[1];
+  if (r.status !== 200 || !jeton) throw new Error(`nouveau lien : ${r.status}`);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const pm = await ctx.newPage(); surveiller(pm, "intervenant", journal);
+  await pm.goto(`${BASE}/mission/${jeton}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await pm.getByRole("heading", { name: /Bonjour Hamza/ }).waitFor({ timeout: 30000 });
+  await pm.getByText("Gare Marrakech").first().waitFor({ timeout: 10000 });
+  const texte = await pm.locator("body").innerText();
+  if (/\+212600000999|@vitauto-fixtures/.test(texte)) throw new Error("la page de mission expose le téléphone ou l'e-mail du client");
+  ok("lien de mission ouvert sans compte : itinéraire affiché, ni téléphone ni e-mail du client");
+
+  r = await publique(`/api/bookings/mission/${jeton}/etape`, { method: "POST", body: { statut: "preparing" } });
+  if (r.data.code !== "TROP_TOT") throw new Error(`départ 8 jours d'avance accepté par le lien : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  r = await admin(`/api/bookings/${booking._id}/status`, { method: "PATCH", body: { status: "preparing" } });
+  if (r.status !== 200) throw new Error(`preparing (admin) : ${r.status}`);
+  r = await publique(`/api/bookings/mission/${jeton}/position`, { method: "POST", body: { lat: 31.6295, lng: -7.9811, precision: 20 } });
+  if (r.status !== 200) throw new Error(`position par le lien : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  ok("étape anticipée refusée (TROP_TOT) ; en route, la position GPS du lien est acceptée");
+
+  r = await client(`/api/bookings/${booking._id}/cancel`, { method: "PATCH", body: { reasonCode: "chauffeur_remplace" } });
+  if (r.status !== 200) throw new Error(`annulation gratuite après changement : ${r.status} ${JSON.stringify(r.data).slice(0, 160)}`);
+  if ((await publique(`/api/bookings/mission/${jeton}`)).data?.annulee !== true) throw new Error("le lien de mission ne signale pas la course annulée");
+  ok("client : annulation sans frais même chauffeur en route ; le lien affiche la course annulée");
+  await ctx.close();
+  for (const l of journal) ko(`intervenants — ${l}`);
+}
+
 // ── Profil partenaire : présentation publique rédigée depuis /profile,
 //    visible par un visiteur sur /partner/:id avec les annonces (2026-09-14).
 async function profilPartenaire(browser) {
@@ -452,7 +538,7 @@ async function pieceDetachee(browser) {
   for (const j of journal) ko(`pièce détachée — ${j}`);
 }
 
-const PARCOURS = [["Vente par demande d'essai", demandeEssai], ["Chauffeur — mission et embauche", chauffeur], ["Profil partenaire — présentation publique", profilPartenaire], ["Pièce détachée — commande livrée", pieceDetachee]];
+const PARCOURS = [["Vente par demande d'essai", demandeEssai], ["Chauffeur — mission et embauche", chauffeur], ["Chauffeur — intervenants d'une société", intervenants], ["Profil partenaire — présentation publique", profilPartenaire], ["Pièce détachée — commande livrée", pieceDetachee]];
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 for (const [nom, fn] of PARCOURS) {

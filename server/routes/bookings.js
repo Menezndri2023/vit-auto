@@ -44,6 +44,19 @@ const reponseEmailLimiter = rateLimit({
 router.get("/reponse-email",  reponseEmailLimiter, b.getReponseEmail);
 router.post("/reponse-email", reponseEmailLimiter, b.postReponseEmail);
 
+// ── Public : lien de mission du chauffeur salarié (lot « Intervenants », 24/12/2026) ──
+// Jeton aléatoire de 256 bits ; plafond assez large pour une position toutes
+// les 10 s pendant le trajet, assez serré contre l'essai de jetons.
+const missionLimiter = rateLimit({
+  store: makeRateLimitStore("lien-mission"),
+  windowMs: 10 * 60 * 1000, max: 150,
+  message: { message: "Trop de requêtes. Réessayez dans quelques minutes." },
+  standardHeaders: true, legacyHeaders: false,
+});
+router.get("/mission/:jeton",           missionLimiter, b.lireMissionParLien);
+router.post("/mission/:jeton/etape",    missionLimiter, b.avancerMissionParLien);
+router.post("/mission/:jeton/position", missionLimiter, b.positionMissionParLien);
+
 // ── Public : dates/créneaux déjà occupés ──────────────────
 router.get("/vehicle/:vehicleId/occupied-dates", b.getVehicleOccupiedDates);
 router.get("/driver/:driverId/occupied-slots",   b.getDriverOccupiedSlots);
@@ -111,6 +124,10 @@ router.patch("/:id/alternative-response", vid, authenticate, b.respondBookingAlt
 router.patch("/:id/delivery/on-the-way", vid, authenticate, b.markBookingVehicleOnTheWay);
 router.patch("/:id/delivery/delivered",  vid, authenticate, b.markBookingVehicleDelivered);
 // Suivi de livraison en direct : étapes, carte, distance, arrivée estimée.
+// Intervenants d'une société : confier la mission à un autre chauffeur, lien de mission.
+router.get("/:id/intervenants",                vid, authenticate, b.listerIntervenants);
+router.patch("/:id/intervenant",               vid, authenticate, b.remplacerIntervenant);
+router.post("/:id/lien-mission",               vid, authenticate, b.emettreLienMission);
 router.get("/:id/suivi-livraison",            vid, authenticate, b.lireSuiviLivraison);
 router.post("/:id/suivi-livraison/position",  vid, authenticate, b.partagerPositionLivraison);
 // Contrôle VIT AUTO : réponse du client, code de remise (client), saisie (partenaire).

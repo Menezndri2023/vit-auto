@@ -338,12 +338,21 @@ async function semer(uri) {
       tarif: 40 + i * 10, tarifDemiJournee: 25 + i * 5, tarifHeure: 6 + i, currency: "MAD", zone: i ? "Casablanca" : "Marrakech", ville: i ? "Casablanca" : "Marrakech", country: "MA",
       experience: `${5 + i * 3} ans`, langues: ["Français", "Arabe", "Anglais"], vehiculePersonnel: !!i, typeVehicule: i ? "Berline" : undefined,
       profilePhoto: PHOTOS[i % 2], images: [PHOTOS[i % 2]], cv: CV_DEMO, proposeEmploi: false, description: "Chauffeur de démonstration pour la vérification locale.",
+      licenseDocument: { frontImage: PHOTOS[i % 2] },
       // Fiche complète (2026-12-12).
       experienceAnnees: 5 + i * 3, heuresParJournee: 8,
       horaires: { jours: ["lun", "mar", "mer", "jeu", "ven", "sam"], debut: "08:00", fin: "20:00", nuit: !!i },
       inclus: { carburant: !!i, peage: false, parking: false }, attente: { gratuiteMinutes: 15, prixHeure: null },
       ...(i ? { vehicule: { marque: "Dacia", modele: "Lodgy", annee: 2022, places: 6, bagages: 4, climatisation: true } } : {}) });
   }
+  // Second chauffeur de la société n°1 (24/12/2026) : le parcours « intervenant »
+  // lui confie une course réservée sur Youssef. Sans tarif journée, pour que le
+  // parcours chauffeur continue de réserver Youssef.
+  await createDriverDoc({ owner: partenaires[0]._id, firstName: "Hamza", lastName: "Idrissi", title: "Chauffeur — Hamza",
+    tarifHeure: 6, currency: "MAD", zone: "Marrakech", ville: "Marrakech", country: "MA", experience: "4 ans", langues: ["Français", "Arabe"],
+    profilePhoto: PHOTOS[0], images: [PHOTOS[0]], cv: CV_DEMO, proposeEmploi: false, description: "Second chauffeur de démonstration (intervenant).",
+    licenseDocument: { frontImage: PHOTOS[0] }, experienceAnnees: 4, heuresParJournee: 8,
+    horaires: { jours: ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], debut: "00:00", fin: "23:59", nuit: true } });
 
   // Client marocain (numéro +212) : seule la vente NATIONALE est en demande
   // d'essai (2026-12-03) — la garde demande l'essai d'une vente au Maroc.

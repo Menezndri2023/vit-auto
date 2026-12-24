@@ -1350,9 +1350,13 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   };
 
   const status         = libelleStatut(booking);
+  // Chauffeur changé par la société (24/12/2026) : annulable sans frais, même
+  // chauffeur en route (miroir de cancelBookingByClient).
+  const chauffeurRemplace = booking.type === "chauffeur" && booking.chauffeur?.intervenant?.annulationGratuite === true;
   // Pièce : annulable tant qu'elle n'est pas expédiée (miroir de cancelBookingByClient).
   const canCancel      = ["À confirmer", "pending", "confirmed"].includes(booking.status) || !booking.status
-    || (booking.type === "piece" && booking.status === "preparing");
+    || (booking.type === "piece" && booking.status === "preparing")
+    || (chauffeurRemplace && booking.status === "preparing");
   // Miroir de EXTENDABLE_STATUSES côté serveur (bookingController.extendBooking) —
   // utilisable même une fois le véhicule pris en charge (contrairement à
   // "Modifier les dates", réservé à avant le début de la location).
@@ -1900,8 +1904,13 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             <Ico e="➕" /> Prolonger
           </button>
         )}
+        {chauffeurRemplace && !["cancelled", "completed"].includes(booking.status) && (
+          <p role="note" style={{ flexBasis: "100%", margin: 0, background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "8px 12px", fontSize: ".84rem", color: "#1e3a8a" }}>
+            La société a confié votre course à un autre de ses chauffeurs{booking.vehicleName ? ` : ` : ""}. Si ce changement ne vous convient pas, vous pouvez annuler sans frais{canCancel ? "" : " en contactant le support"}.
+          </p>
+        )}
         {ouvert && canCancel && !confirmCancel && (
-          <button className={styles.btnDanger} onClick={() => { setConfirmCancel(true); setCancelReasonCode(""); setCancelReasonText(""); }}>
+          <button className={styles.btnDanger} onClick={() => { setConfirmCancel(true); setCancelReasonCode(chauffeurRemplace ? "chauffeur_remplace" : ""); setCancelReasonText(""); }}>
             Annuler
           </button>
         )}
@@ -1956,7 +1965,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             </label>
             <select value={cancelReasonCode} onChange={(e) => setCancelReasonCode(e.target.value)}>
               <option value="">— Sélectionnez un motif —</option>
-              {CLIENT_CANCEL_REASONS.map(([code, label]) => (
+              {CLIENT_CANCEL_REASONS.filter(([code]) => code !== "chauffeur_remplace" || chauffeurRemplace).map(([code, label]) => (
                 <option key={code} value={code}>{label}</option>
               ))}
             </select>

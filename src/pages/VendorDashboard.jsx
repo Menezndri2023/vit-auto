@@ -11,6 +11,7 @@ import { useOngletVisible } from "../hooks/useOngletVisible";
 import { useAuth } from "../context/AuthContext";
 import { ETAPES_CHAUFFEUR, tropTot } from "../constants/parcoursChauffeur";
 import SuiviLivraison from "../components/SuiviLivraison/SuiviLivraison";
+import IntervenantMission from "../components/IntervenantMission/IntervenantMission";
 import { SaisieCodeRemise } from "../components/ControleService/ControleService";
 import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
 import EspaceDocuments from "../components/DocumentsPro/EspaceDocuments";
@@ -1090,6 +1091,11 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
             <p role="note" style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, padding: "10px 12px", fontSize: ".84rem", color: "#78350f", margin: "10px 0 0" }}>
               La date de fin est passée : enregistrez la transaction (montant réel), ou indiquez que le service n'a pas eu lieu. Si le client confirme le service et que rien n'est enregistré sous 72 h, la commission est calculée sur le montant réservé.
             </p>
+          )}
+
+          {/* Société : confier la mission à un autre chauffeur, lien de mission sans compte (24/12/2026). */}
+          {order.type === "chauffeur" && !["cancelled", "completed"].includes(order.status) && (
+            <IntervenantMission bookingId={order.id} statut={order.status} />
           )}
 
           {(order.pickupMethod === "livraison" || order.type === "piece" || order.type === "chauffeur") && !["cancelled", "completed", "pending"].includes(order.status) && (

@@ -40,6 +40,9 @@ export function casAnnulation({ booking, par, motif, statutAvant, maintenant = n
   if (motif === "solde_non_regle") return "solde_impaye";
   if (par === "admin") return "vitauto";
   if (par === "partenaire" || par === "system") return motif === "vehicule_indisponible" ? "indisponibilite" : "partenaire";
+  // Chauffeur changé par la société (24/12/2026) : le client annule sans frais,
+  // comme si le partenaire avait annulé — la politique « partenaire » s'applique.
+  if (par === "client" && booking?.chauffeur?.intervenant?.annulationGratuite && !STATUTS_COMMENCES.includes(statutAvant)) return "partenaire";
   return commencee ? "prestation_commencee" : "client";
 }
 
