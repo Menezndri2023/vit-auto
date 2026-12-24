@@ -5,7 +5,7 @@ import { useCurrency } from "../../../context/CurrencyContext";
 import { convertirSaisie, deviseDeSaisie, montantDeSaisie } from "../../../utils/saisieDevise";
 import styles from "../../AdminPanel.module.css";
 import { COUNTRIES_ALL, CURRENCIES as IE_CURRENCIES, getCountryFlag } from "../../../data/autocomplete";
-import { MOIS_LONGS, BoutonActualiser } from "../shared.jsx";
+import { MOIS_LONGS, BoutonActualiser, statutReferentielCfg } from "../shared.jsx";
 import { AlertTriangle, CalendarDays, Car, CheckCircle2, ClipboardList, Globe, Hourglass, Landmark, MessageCircle, Pencil, Plus, Snowflake, Sparkles, Trash2, Trophy, UserRound, XCircle, Zap, Clock, Eye, FilePen, Shuffle } from "lucide-react";
 import { annonceEnUSD, deviseDesPrix, montantEnUSD } from "../../../utils/prixAnnonce";
 import ModaleTransfert from "./ModaleTransfert.jsx";
@@ -853,7 +853,7 @@ export function CatalogueSection({ vehicles, vehiclesTotal, loadMoreVehicles, he
                           <div>
                             <div style={{ fontWeight: 800, fontSize: ".95rem", color: "#0f1b3f" }}>{o.firstName} {o.lastName}</div>
                             <div style={{ fontSize: ".78rem", color: "#64748b" }}>{o.role || "partenaire"}</div>
-                            {o.certificationBadge && <span style={{ fontSize: ".72rem", background: "#fef3c7", color: "#d97706", padding: "1px 8px", borderRadius: 99, fontWeight: 700 }}><Trophy size={16} aria-hidden="true" /> {o.certificationBadge}</span>}
+                            {statutReferentielCfg(o) && <span style={{ fontSize: ".72rem", background: statutReferentielCfg(o).bg, color: statutReferentielCfg(o).color, padding: "1px 8px", borderRadius: 99, fontWeight: 700 }}><Trophy size={16} aria-hidden="true" /> {statutReferentielCfg(o).label}</span>}
                           </div>
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>

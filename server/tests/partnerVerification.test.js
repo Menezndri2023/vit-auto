@@ -52,10 +52,11 @@ describe("partnerVerificationController.adminToggleCriterion", () => {
       lastRes = res;
     }
 
-    expect(lastRes.body.trustScore).toBe(100);
+    // Référentiel unique (23/12/2026) : ni score ni niveau dans la réponse.
+    expect(lastRes.body.trustScore).toBeUndefined();
+    expect(lastRes.body.verification.trustLevel).toBeUndefined();
     const updated = await PartnerVerification.findOne({ userId: partner._id });
     expect(updated.status).toBe("verifie");
-    expect(updated.trustLevel).toBe("platine");
   });
 });
 
@@ -119,10 +120,9 @@ describe("getMine — vue de confiance personnelle du partenaire", () => {
     await getMine(req, res);
     expect(res.statusCode).toBe(200);
     expect(res.body.verification.companyName).toBe("Test SARL");
-    // trustScore recalculé automatiquement par le hook pre("save") du modèle à
-    // partir des poids des critères vérifiés (businessLicense=20), jamais lu
-    // tel quel depuis l'input — comportement du modèle, pas de ce controller.
-    expect(res.body.verification.trustScore).toBe(20);
+    // Référentiel unique (23/12/2026) : le score n'est plus montré au partenaire.
+    expect(res.body.verification.trustScore).toBeUndefined();
+    expect(res.body.verification.trustLevel).toBeUndefined();
     expect(res.body.verification.criteria.businessLicense.verified).toBe(true);
     expect(res.body.verification.criteria.addressVerified.note).toBe("Adresse introuvable sur la facture fournie");
     // Champs internes admin non exposés au partenaire.

@@ -9,28 +9,17 @@ import { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
 // et une qui ne la suit pas — et la cinquième est un trou qu'aucun test
 // existant ne montre, puisque chaque contrôleur teste le sien.
 //
-// La règle :
+// La règle (référentiel unique, utils/referentielStatuts.js — 23/12/2026) :
 //  • un particulier publie dès que son identité est vérifiée (KYC) ;
-//  • un professionnel/une entreprise doit être certifié ;
-//  • l'offre Founding Partner ne dispense de rien (2026-12-15) : elle est
-//    commerciale et temporaire, la vérification reste obligatoire pour tous ;
-//  • une autorisation provisoire, à durée limitée, peut ouvrir la publication
-//    à un professionnel non encore certifié — sans lui donner de badge, et
-//    jamais sans l'identité vérifiée de la personne responsable (23/12/2026).
-
-// L'autorisation provisoire ne couvre QUE la certification d'entité, jamais le
-// KYC d'identité d'un particulier. Les deux ne pèsent pas le même risque :
-// l'un atteste d'une entreprise, l'autre de la personne physique responsable.
-//
-// `until: null` = aucune échéance : l'autorisation court jusqu'à ce qu'on la
-// retire explicitement. C'est une décision de l'exploitant, pas un oubli — le
-// champ `granted` porte l'octroi, `until` seulement sa fin éventuelle.
-export function autorisationProvisoireActive(user, now = new Date()) {
-  const a = user?.provisionalPublishing;
-  if (!a?.granted) return false;
-  if (!a.until) return true;
-  return new Date(a.until).getTime() > now.getTime();
-}
+//  • un professionnel/une entreprise publie quand il est PARTENAIRE VÉRIFIÉ :
+//    les pièces de son métier et de son entité sont réunies, identité de la
+//    personne responsable comprise ;
+//  • l'offre Founding Partner ne dispense de rien (2026-12-15) ;
+//  • l'ancien badge bronze/argent/or/vérifié et l'autorisation provisoire ne
+//    dispensent plus de rien non plus : un badge « or » sans identité, une
+//    autorisation « sans fin » sans aucune pièce, c'est ce que l'exploitant a
+//    demandé de retirer. Les annonces déjà en ligne restent publiées (aucun
+//    retrait automatique) ; seule une NOUVELLE offre attend.
 
 // « avant de publier » mais « avant d'importer » : l'élision devant voyelle.
 // Les cinq messages d'origine étaient écrits à la main et l'avaient chacun ;
@@ -48,7 +37,7 @@ const avantDe = (action) => (/^[aeiouyâàéèêëîïôöûü]/i.test(action) ?
 // renvoyé tel quel : `{ code, message }`. `action` complète la phrase
 // « … avant de <action>. » — c'est la seule chose qui variait entre les cinq
 // copies.
-export function refusDePublication(user, action = "publier une annonce", now = new Date()) {
+export function refusDePublication(user, action = "publier une annonce") {
   if (!user || user.role !== "partenaire") return null;
   // Partenaire validé : les pièces exigées pour SON métier et SON entité sont
   // réunies (services/validationPartenaire.js) — rien d'autre à demander.
@@ -72,16 +61,9 @@ export function refusDePublication(user, action = "publier une annonce", now = n
     .filter((c) => DOCUMENTS_PARTENAIRE[c])
     .map((c) => ({ code: c, ...DOCUMENTS_PARTENAIRE[c] }));
 
-  // Badge et autorisation provisoire ne couvrent QUE l'entité, jamais
-  // l'identité de la personne responsable (exploitant, 23/12/2026) : trois
-  // entreprises publiaient de nouvelles annonces grâce à une autorisation
-  // « sans fin » sans que l'identité de leur représentant ait jamais été
-  // vérifiée. Leurs annonces déjà en ligne restent publiées (aucun retrait
-  // automatique) ; seule la publication d'une NOUVELLE offre attend.
-  if (identiteVerifiee) {
-    if (user.certificationBadge && user.certificationBadge !== "none") return null;
-    if (autorisationProvisoireActive(user, now)) return null;
-  } else if (!manquants.some((m) => m.code === "identite" || m.code === "identite_representant")) {
+  // L'identité de la personne responsable figure toujours dans la liste
+  // quand elle n'est pas vérifiée, même si le calcul des pièces date d'avant.
+  if (!identiteVerifiee && !manquants.some((m) => m.code === "identite" || m.code === "identite_representant")) {
     const entite = user.entityType || user.sellerType;
     const code = ["entreprise", "concessionnaire"].includes(entite) ? "identite_representant" : "identite";
     manquants.unshift({ code, ...DOCUMENTS_PARTENAIRE[code] });

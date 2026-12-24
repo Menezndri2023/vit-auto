@@ -149,7 +149,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
   });
 
   it("crée la commande, réserve le stock, transmet directement au vendeur, commission sur la pièce seule (5 %)", async () => {
-    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", certificationBadge: "verifie", kycStatus: "VERIFIE" });
+    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", validationPartenaire: { statut: "valide" }, kycStatus: "VERIFIE" });
     const part = await publier(owner);
     const c = await client();
     const { req, res } = commande(c, part);
@@ -189,7 +189,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
   });
 
   it("importation : frais d'importation et acompte portés par la commande, taux pièces 5 %, export compris", async () => {
-    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", certificationBadge: "verifie", kycStatus: "VERIFIE" });
+    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", validationPartenaire: { statut: "valide" }, kycStatus: "VERIFIE" });
     const part = await publier(owner, { saleMode: "import", stock: null, importInfo: { originCountry: "DE", leadTimeDays: 21, fees: 30, customsIncluded: true, depositPercent: 50 } });
     const c = await client();
     const { req, res } = commande(c, part);
@@ -221,7 +221,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
   it("pièce en stock livrée hors du pays du vendeur = vente à l'export (5 %, comme en local), figée sur la commande", async () => {
     // Grille officielle du 2026-10-30 : 5 % en local comme à l'export. Une pièce
     // EN STOCK expédiée à l'étranger est une exportation, pas une vente locale.
-    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", certificationBadge: "verifie", kycStatus: "VERIFIE" });
+    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", validationPartenaire: { statut: "valide" }, kycStatus: "VERIFIE" });
     const part = await publier(owner, { shipping: { mode: "forfait", forfait: 5, freeAbove: 200, deliveryDaysMin: 1, deliveryDaysMax: 3, countries: ["SN"] } });
     const c = await client();
     const { req, res } = commande(c, part, { piece: { quantity: 2, delivery: { address: "Rue 10", ville: "Dakar", country: "SN" } } });
@@ -242,7 +242,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
   });
 
   it("vendeur : confirme (acompte reçu), prépare, expédie avec suivi, livre → client confirme la réception → completed, vente comptée", async () => {
-    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", certificationBadge: "verifie", kycStatus: "VERIFIE" });
+    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", validationPartenaire: { statut: "valide" }, kycStatus: "VERIFIE" });
     const part = await publier(owner);
     const c = await client();
     const cr = commande(c, part);
@@ -285,7 +285,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
   });
 
   it("annulation par le client : le stock est restitué une seule fois", async () => {
-    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", certificationBadge: "verifie", kycStatus: "VERIFIE" });
+    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", validationPartenaire: { statut: "valide" }, kycStatus: "VERIFIE" });
     const part = await publier(owner, { stock: 5 });
     const c = await client();
     const cr = commande(c, part);
@@ -304,7 +304,7 @@ describe("Pièces détachées — commande, de la transmission à la réception"
   });
 
   it("une pièce déjà vendue est archivée à la suppression, jamais effacée", async () => {
-    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", certificationBadge: "verifie", kycStatus: "VERIFIE" });
+    const owner = await createUser({ role: "partenaire", partnerActivity: "pieces", country: "MA", validationPartenaire: { statut: "valide" }, kycStatus: "VERIFIE" });
     const part = await publier(owner);
     await SparePart.updateOne({ _id: part._id }, { $set: { ventes: 1 } });
     const m = mockReqRes({ user: owner, params: { id: part._id.toString() } });

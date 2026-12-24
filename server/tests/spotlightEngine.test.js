@@ -17,6 +17,7 @@ import Booking from "../models/Booking.js";
 import { cacheClear } from "../utils/catalogCache.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
+import { CHAMPS_REFERENTIEL } from "../utils/referentielStatuts.js";
 
 const JOUR = 24 * 60 * 60 * 1000;
 
@@ -52,7 +53,7 @@ const annonce = async (extra = {}) => {
 describe("Score de mérite", () => {
   it("est borné entre 0 et 100 et récompense chaque famille de signaux", async () => {
     expect(scoreDeMerite({})).toBe(0);
-    expect(scoreDeMerite({ qualite: 1, vues: 1e6, favoris: 1e6, reservations: 1e6, note: 5, avis: 1e6, badge: "premium", majLe: new Date() })).toBe(100);
+    expect(scoreDeMerite({ qualite: 1, vues: 1e6, favoris: 1e6, reservations: 1e6, note: 5, avis: 1e6, badge: "fondateur", majLe: new Date() })).toBe(100);
     // Chaque famille pèse ce qu'elle annonce.
     expect(scoreDeMerite({ qualite: 1 })).toBe(POIDS.qualite);
     expect(scoreDeMerite({ majLe: new Date() })).toBe(POIDS.fraicheur);
@@ -549,7 +550,7 @@ describe("Vitrine des partenaires", () => {
   it("classe sur l'activité RÉELLE du partenaire, pas sur son compte seul", async () => {
     // `User` ne porte ni photos ni vues : sans signaux tirés de ses annonces, la
     // section serait figée sur l'ordre de création.
-    const actif = await partenaireReel({ certificationBadge: "verifie" });
+    const actif = await partenaireReel({ validationPartenaire: { statut: "valide" } });
     await PartnerShowroom.create({ partnerId: actif._id, companyName: "Actif", isPublished: true });
     for (let i = 0; i < 5; i++) await annonce({ owner: actif._id, vues: 200, noteMoyenne: 5, nombreAvis: 10 });
     // Publie une annonce, mais une seule et sans engagement : éligible, donc
@@ -723,9 +724,10 @@ describe("Coût de composition", () => {
     // test : c'est la seule façon d'empêcher qu'on la remette dans la liste des
     // champs par simple commodité.
     const src = fs.readFileSync(path.join(process.cwd(), "services", "spotlightEngine.js"), "utf8");
-    const ligneChamps = src.split("\n").find((l) => l.includes("champs:") && l.includes("certificationBadge"));
+    const ligneChamps = src.split("\n").find((l) => l.includes("champs:") && l.includes("CHAMPS_REFERENTIEL"));
     expect(ligneChamps).toBeTruthy();
     expect(ligneChamps).not.toMatch(/profilePhoto/);
+    expect(CHAMPS_REFERENTIEL).not.toMatch(/profilePhoto/);
     expect(src).toMatch(/enrichir:/); // la récupération tardive existe bien
   });
 

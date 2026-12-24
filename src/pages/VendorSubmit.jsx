@@ -1106,9 +1106,8 @@ const VendorSubmit = () => {
             // Bug réel corrigé (audit) : redirigeait vers /partner-onboarding,
             // le portail Founding Partner (5 étapes lourdes dont signature LOI
             // + Accord) — alors que la condition réellement vérifiée côté
-            // serveur (certificationBadge !== "none") s'obtient via le parcours
-            // de certification standard, bien plus léger (niveaux 1-3, voir
-            // partnerCertificationController.computeBadge). Un partenaire
+            // serveur s'obtient en complétant son dossier (pièces du métier,
+            // utils/publishingGate.js). Un partenaire
             // professionnel/entreprise qui veut juste publier une annonce
             // chauffeur se retrouvait engagé, sans le comprendre, dans le
             // processus le plus lourd du site — abandon quasi certain.
@@ -2272,18 +2271,18 @@ const VendorSubmit = () => {
                     {/* Réservation instantanée — n'existait pas du tout jusqu'ici
                         (toute demande de location attendait une confirmation
                         manuelle du partenaire, quel que soit son délai de
-                        réponse). Réservé aux comptes certifiés/Partenaire Fondateur
-                        pour limiter le risque de no-show — re-vérifié côté
+                        réponse). Réservé aux partenaires vérifiés (référentiel
+                        unique, 23/12/2026) pour limiter le risque de no-show — re-vérifié côté
                         serveur à chaque réservation, ce n'est jamais qu'une
                         indication ici. */}
-                    {!voir("prix") ? null : (user?.isFounder || (user?.certificationBadge && user.certificationBadge !== "none")) ? (
+                    {!voir("prix") ? null : user?.partenaireVerifie ? (
                       <label className={`${styles.checkItem} ${vehicle.instantBook ? styles.checkActive : ""}`}>
                         <input type="checkbox" name="instantBook" checked={vehicle.instantBook} onChange={handleVehChange} />
                         <Zap size={16} aria-hidden="true" /> Réservation instantanée (confirmée automatiquement, sans attendre votre validation)
                       </label>
                     ) : (
                       <p className={styles.hint} style={{ margin: 0 }}>
-                        <Zap size={16} aria-hidden="true" /> Réservation instantanée réservée aux comptes certifiés — complétez votre <a href="/partner-certification">certification partenaire</a> pour l'activer.
+                        <Zap size={16} aria-hidden="true" /> Réservation instantanée ouverte dès que votre compte partenaire est vérifié — complétez <a href="/vendor/dossier">votre dossier</a> pour l'activer.
                       </p>
                     )}
                   </div>

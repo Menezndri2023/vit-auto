@@ -15,7 +15,7 @@ import { PARTNER_CANCEL_REASONS } from "../constants/bookingCancelReasons";
 import { ACTIVITY_TYPE_LABELS } from "../constants/activityTypes";
 import { downloadAuthFile } from "../utils/downloadAuthFile";
 import AdminSalesLeads from "../components/AdminSalesLeads/AdminSalesLeads";
-import { ADMIN_SCOPE_CFG, LECTURE_SEULE_DOMAINES, Badge, CERTIF_CFG, ConfirmModal, CountryFlag, KYC_CFG, MOIS, MiniBar, PLAN_TIER_LABELS, Pagination, ROLE_CONFIG, STATUS_BK, StatCard, WipSection, fmtDate, safeHref, safeImgHref, BoutonActualiser, EnTeteSection } from "./admin/shared.jsx";
+import { ADMIN_SCOPE_CFG, LECTURE_SEULE_DOMAINES, Badge, ConfirmModal, CountryFlag, KYC_CFG, MOIS, MiniBar, PLAN_TIER_LABELS, Pagination, ROLE_CONFIG, STATUS_BK, StatCard, WipSection, fmtDate, safeHref, safeImgHref, BoutonActualiser, EnTeteSection } from "./admin/shared.jsx";
 import { CertLevelDocs, FoundingDocs, FoundingBusinessInfo } from "./admin/sections/FoundingDocs.jsx";
 import { AnalyticsSection } from "./admin/sections/AnalyticsSection.jsx";
 import { ClientDocuments, ClientDocumentsModal } from "./admin/sections/ClientDocuments.jsx";
@@ -79,7 +79,6 @@ import ActivitesSection from "./admin/sections/ActivitesSection.jsx";
 import ReservationsSection from "./admin/sections/ReservationsSection.jsx";
 import ExportateursSection from "./admin/sections/ExportateursSection.jsx";
 import FacturesSection from "./admin/sections/FacturesSection.jsx";
-import CertificationSection from "./admin/sections/CertificationSection.jsx";
 import KycSection from "./admin/sections/KycSection.jsx";
 import BusinessConfigSection from "./admin/sections/BusinessConfigSection.jsx";
 import useConfigurationMetier from "./admin/hooks/useConfigurationMetier.js";
@@ -93,7 +92,6 @@ import useVerificationPartenaires from "./admin/hooks/useVerificationPartenaires
 import useCrmPartenaires from "./admin/hooks/useCrmPartenaires.js";
 import useFoundingPartners from "./admin/hooks/useFoundingPartners.js";
 import usePartnerHub from "./admin/hooks/usePartnerHub.js";
-import useCertifications from "./admin/hooks/useCertifications.js";
 import useKycAdmin from "./admin/hooks/useKycAdmin.js";
 import useSupervisionChats from "./admin/hooks/useSupervisionChats.js";
 import useDemandesAValider from "./admin/hooks/useDemandesAValider.js";
@@ -1115,13 +1113,8 @@ export default function AdminPanel() {
     setKycDetailUser, setKycFilter, setKycReviewForm, setKycSearch,
   } = useKycAdmin({ headers, showToast, token, aDomaine });
 
-  // Certifications partenaires : voir admin/hooks/useCertifications.js.
-  const {
-    certBadgeForm, certDetail, certFilter, certList, certLoading,
-    certReviewForm, certReviewLevel, certReviewLoading, certReviewMsg, handleCertBadge,
-    handleCertLevelReview, handleCertRelance, loadCertList, setCertBadgeForm, setCertDetail,
-    setCertFilter, setCertReviewForm, setCertReviewLevel, setCertReviewMsg,
-  } = useCertifications({ fetchPaged, headers, showToast, token });
+  // L'onglet « Certifications » (huit niveaux) est retiré : référentiel unique
+  // des statuts (23/12/2026). Le dossier partenaire dit ce qui manque.
 
   // Partner Hub PMS : voir admin/hooks/usePartnerHub.js.
   const {
@@ -1199,7 +1192,6 @@ export default function AdminPanel() {
     // panneau, elles étaient périmées (403, image cassée) quand l'admin
     // ouvrait l'onglet plus tard. Rechargé à chaque ouverture de l'onglet.
     if (activeTab === "chauffeurs")     loadDriversList();
-    if (activeTab === "certification")  loadCertList();
     if (activeTab === "partner_verif")     loadPartnerVerif();
     if (activeTab === "pms_partners")      loadPMSAdmin();
     if (activeTab === "founding_partners") loadFoundingPartners();
@@ -1225,7 +1217,7 @@ export default function AdminPanel() {
     if (activeTab === "whatsapp")          loadWaConversations();
     if (activeTab === "business_config")   loadBusinessConfig();
     if (activeTab === "reversements")      loadPayouts();
-  }, [activeTab, loadDriversList, loadImportExport, loadIeTransactions, loadImporters, loadCommissions, loadInvoices, loadKycList, kycFilter, loadCertList, loadPartnerVerif, loadPMSAdmin, loadFoundingPartners, loadPartnerCrm, loadSupportChats, loadTickets, loadServiceInvoicesAdmin, loadEmailDelivery, loadSubRequests, loadReviews, loadAuditLog, loadAnalytics, loadFinancing, loadAdminAccounts, loadAds, loadInsurance, loadServiceRequests, loadImportCostData, loadReports, loadWaConversations, loadBusinessConfig, loadPayouts, loadPendingValidation, loadClientPartnerChats, loadSystemHealth, loadContracts]);
+  }, [activeTab, loadDriversList, loadImportExport, loadIeTransactions, loadImporters, loadCommissions, loadInvoices, loadKycList, kycFilter, loadPartnerVerif, loadPMSAdmin, loadFoundingPartners, loadPartnerCrm, loadSupportChats, loadTickets, loadServiceInvoicesAdmin, loadEmailDelivery, loadSubRequests, loadReviews, loadAuditLog, loadAnalytics, loadFinancing, loadAdminAccounts, loadAds, loadInsurance, loadServiceRequests, loadImportCostData, loadReports, loadWaConversations, loadBusinessConfig, loadPayouts, loadPendingValidation, loadClientPartnerChats, loadSystemHealth, loadContracts]);
 
 
 
@@ -1664,7 +1656,6 @@ export default function AdminPanel() {
   // sélectionné. kycPendingTotal est interrogé indépendamment (voir plus haut).
   const pendingKyc  = kycPendingTotal;
   const pendingValidationTotal = pendingValidationBookings.length + pendingValidationDirect.length;
-  const pendingCert = certList.filter((c) => ["level1","level2","level3","level4","level5","level6","level7"].some((l) => c[l]?.status === "submitted")).length;
   const pendingImp = importerProfiles.filter((p) => p.status === "pending").length;
   const pendingInv = invoices.filter((i) => i.status === "pending").length;
   const pendingSub = subRequests.reduce((sum, s) =>
@@ -1697,7 +1688,6 @@ export default function AdminPanel() {
     // Comptes & conformité
     users:            "users",
     kyc:              "kyc",
-    certification:    "partners",
     partner_verif:    "partners",
     secteurs:         "partners",
     pms_partners:     "partners",
@@ -1815,7 +1805,6 @@ export default function AdminPanel() {
         { key: "users",         icon: <Users size={16} aria-hidden="true" />, label: `Comptes (${users.length})` },
         { key: "kyc",           icon: <Shield size={16} aria-hidden="true" />, label: "Identités (KYC)",         badge: pendingKyc },
         { key: "partner_verif",    icon: <Search size={16} aria-hidden="true" />, label: "Vérification des partenaires", badge: pendingPv },
-        { key: "certification", icon: <Trophy size={16} aria-hidden="true" />, label: "Certifications",           badge: pendingCert },
       ],
     },
     {
@@ -2474,7 +2463,6 @@ export default function AdminPanel() {
               ieRequestsTotal={ieRequestsTotal}
               maxRev={maxRev}
               pendingActivities={pendingActivities}
-              pendingCert={pendingCert}
               pendingDrivers={pendingDrivers}
               pendingIe={pendingIe}
               pendingImp={pendingImp}
@@ -3217,35 +3205,6 @@ export default function AdminPanel() {
           setKycSearch={setKycSearch}
           showToast={showToast}
           token={token}
-        />
-      )}
-
-      {/* ══════════════════════════════════════════════════════════
-          TAB CERTIFICATION — Gestion des certifications partenaires
-      ══════════════════════════════════════════════════════════ */}
-      {activeTab === "certification" && (
-        <CertificationSection
-          certBadgeForm={certBadgeForm}
-          certDetail={certDetail}
-          certFilter={certFilter}
-          certList={certList}
-          certLoading={certLoading}
-          certReviewForm={certReviewForm}
-          certReviewLevel={certReviewLevel}
-          certReviewLoading={certReviewLoading}
-          certReviewMsg={certReviewMsg}
-          handleCertBadge={handleCertBadge}
-          handleCertLevelReview={handleCertLevelReview}
-          handleCertRelance={handleCertRelance}
-          headers={headers}
-          loadCertList={loadCertList}
-          pendingCert={pendingCert}
-          setCertBadgeForm={setCertBadgeForm}
-          setCertDetail={setCertDetail}
-          setCertFilter={setCertFilter}
-          setCertReviewForm={setCertReviewForm}
-          setCertReviewLevel={setCertReviewLevel}
-          setCertReviewMsg={setCertReviewMsg}
         />
       )}
 

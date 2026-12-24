@@ -121,7 +121,7 @@ export const adminListerDemandes = async (req, res) => {
     const { status } = req.query;
     const filtre = ["pending", "approved", "rejected"].includes(status) ? { status } : { status: "pending" };
     const demandes = await PartnerSectorRequest.find(filtre)
-      .populate("user", "firstName lastName email business.companyName partnerActivity partnerActivities entityType country certificationBadge kycStatus")
+      .populate("user", "firstName lastName email business.companyName partnerActivity partnerActivities entityType country role isFounder validationPartenaire.statut validationPartenaire.entrepriseVerifiee kycStatus")
       .populate("reviewedBy", "firstName lastName")
       .sort({ createdAt: 1 })
       .limit(300)

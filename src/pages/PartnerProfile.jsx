@@ -10,12 +10,6 @@ import AvisRessource from "../components/AvisRessource/AvisRessource";
 import { getCustomerServiceContact } from "../utils/customerServiceContact";
 import styles from "./PartnerProfile.module.css";
 
-const CERT_BADGE = {
-  premium:   { icon: "⭐", label: "Partenaire Premium",   bg: "linear-gradient(135deg,#1e3a6e,#33508f)", color: "#fff" },
-  fondateur: { icon: "🏆", label: "Partenaire Fondateur", bg: "linear-gradient(135deg,#d97706,#f59e0b)", color: "#fff" },
-  verifie:   { icon: "🟢", label: "Partenaire Vérifié",   bg: "linear-gradient(135deg,#059669,#10b981)", color: "#fff" },
-};
-
 export default function PartnerProfile() {
   // Deux adresses mènent ici : /partner/<id>, qui a toujours existé, et
   // /p/<nom>, l'adresse courte qu'un partenaire imprime sur sa carte de visite
@@ -26,7 +20,6 @@ export default function PartnerProfile() {
   const { vehicles, drivers, activities, parts } = useVehicles();
   const [partner, setPartner] = useState(null);
   const [profilCharge, setProfilCharge] = useState(false);
-  const [certBadge, setCertBadge] = useState(null);
 
   const [idDuSlug, setIdDuSlug] = useState(null);
   const [slugIntrouvable, setSlugIntrouvable] = useState(false);
@@ -47,16 +40,11 @@ export default function PartnerProfile() {
 
   useEffect(() => {
     if (!id) return;
-    // Profil partenaire + certification en parallèle
-    Promise.all([
-      fetch(`/api/users/${id}/public`).then((r) => r.ok ? r.json() : null).catch(() => null),
-      fetch(`/api/certification/public/${id}`).then((r) => r.ok ? r.json() : null).catch(() => null),
-    ]).then(([partnerData, certData]) => {
-      setPartner(partnerData);
-      if (certData?.certificationBadge && certData.certificationBadge !== "none") {
-        setCertBadge({ ...CERT_BADGE[certData.certificationBadge], score: certData.certificationScore, statement: certData.publicStatement });
-      }
-    }).finally(() => setProfilCharge(true));
+    // Le statut public vient du référentiel unique (23/12/2026), renvoyé
+    // avec le profil : l'ancienne certification en huit niveaux n'est plus lue.
+    fetch(`/api/users/${id}/public`).then((r) => r.ok ? r.json() : null).catch(() => null)
+      .then((partnerData) => setPartner(partnerData))
+      .finally(() => setProfilCharge(true));
   }, [id]);
 
   // « Chargement » se DÉDUIT, il ne se pose pas : tant que le slug n'est pas
@@ -187,14 +175,14 @@ export default function PartnerProfile() {
         <div className={styles.info}>
           <div className={styles.nameRow}>
             <h1>{displayName}</h1>
-            {/* ── Badge de certification VIT AUTO ── */}
-            {certBadge && (
+            {/* ── Partenaire vérifié (référentiel unique, 23/12/2026) ── */}
+            {partner?.partenaireVerifie && (
               <span
                 className={styles.certificationBadge}
-                style={{ background: certBadge.bg, color: certBadge.color }}
-                title={`Certifié par VIT AUTO — Score ${certBadge.score}/100`}
+                style={{ background: "linear-gradient(135deg,#059669,#10b981)", color: "#fff" }}
+                title="Identité du responsable et pièces de l'activité vérifiées par VIT AUTO"
               >
-                <Ico e={certBadge.icon} /> {certBadge.label}
+                <Ico e="🟢" /> Partenaire vérifié
               </span>
             )}
             {/* Badge « Entreprise vérifiée » (21/12/2026) : registre de
@@ -237,40 +225,19 @@ export default function PartnerProfile() {
             <ReportButton targetType="user" targetId={id} compact />
           </div>
 
-          {/* ── Explication badge VIT AUTO ── */}
-          {certBadge && (
+          {/* ── Ce que veut dire « vérifié » ── */}
+          {partner?.partenaireVerifie && (
             <div className={styles.certExplainer}>
               <div className={styles.certExplainerInner}>
                 <span className={styles.certExplainerIcon}><Ico e="🛡" /></span>
                 <div>
                   <p className={styles.certExplainerTitle}>Vérifié par VIT AUTO</p>
                   <p className={styles.certExplainerSub}>
-                    Ce partenaire a été soumis à un processus de certification rigoureux :
-                    vérification de l'entreprise, identité du représentant, activité commerciale,
-                    compte bancaire professionnel et documents d'export.
+                    L'identité du responsable (pièce d'identité et selfie) et les pièces exigées
+                    pour son activité ont été contrôlées par VIT AUTO.
+                    {partner?.entrepriseVerifiee ? " Son registre de commerce aussi." : ""}
                   </p>
-                  {certBadge.statement && (
-                    <p className={styles.certStatement}>"{certBadge.statement}"</p>
-                  )}
                 </div>
-              </div>
-              <div className={styles.certScore}>
-                <svg width="48" height="48" viewBox="0 0 48 48">
-                  <circle cx="24" cy="24" r="19" fill="none" stroke="#e2e8f0" strokeWidth="4" />
-                  <circle
-                    cx="24" cy="24" r="19"
-                    fill="none"
-                    stroke="#f59e0b"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    strokeDasharray={`${2 * Math.PI * 19}`}
-                    strokeDashoffset={`${2 * Math.PI * 19 * (1 - (certBadge.score || 0) / 100)}`}
-                    transform="rotate(-90 24 24)"
-                  />
-                  <text x="24" y="28" textAnchor="middle" fontSize="10" fontWeight="800" fill="#0f172a">
-                    {certBadge.score}%
-                  </text>
-                </svg>
               </div>
             </div>
           )}

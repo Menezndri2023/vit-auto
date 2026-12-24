@@ -14,7 +14,7 @@ const corps = (o = {}) => ({
   sourceCountry: "Émirats Arabes Unis", price: 25000, availableIn: ["Côte d'Ivoire"], ...o,
 });
 const exportateurGratuit = (o = {}) => createUser({
-  role: "partenaire", isFounder: false, certificationBadge: "verifie", kycStatus: "VERIFIE",
+  role: "partenaire", isFounder: false, validationPartenaire: { statut: "valide" }, kycStatus: "VERIFIE",
   partnerActivity: "exportateur", ...o,
 });
 

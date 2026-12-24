@@ -548,7 +548,7 @@ const VendorPublish = () => {
                 <p style={{ margin: "0 0 12px", color: "#92400e", fontSize: ".88rem" }}>
                   Comme pour la location et la vente : vérifiez votre identité, puis fournissez les documents demandés pour votre métier et votre entité. L'Offre Partenaire Fondateur n'est pas nécessaire.
                 </p>
-                <Link to="/partner-certification" style={{ display: "inline-block", padding: "9px 20px", background: "#f59e0b", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
+                <Link to="/vendor/dossier" style={{ display: "inline-block", padding: "9px 20px", background: "#f59e0b", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
                   Terminer ma vérification →
                 </Link>
               </div>
@@ -638,7 +638,7 @@ const VendorPublish = () => {
                 <button className={styles.newBtnSm} onClick={() => setShowIeForm(true)}>Créer une annonce IE</button>
               )}
               {!user?.isFounder && (!ieProfile || ieProfile.status === "none") && (
-                <Link to="/partner-certification" className={styles.newBtnSm} style={{ textDecoration: "none" }}>Terminer ma vérification</Link>
+                <Link to="/vendor/dossier" className={styles.newBtnSm} style={{ textDecoration: "none" }}>Terminer ma vérification</Link>
               )}
             </div>
           ) : (

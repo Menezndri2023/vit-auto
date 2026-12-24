@@ -95,7 +95,6 @@ const LogistiqueVendeur     = lazy(() => import("./pages/LogistiqueVendeur"));
 const IEAssignedTransactions = lazy(() => import("./pages/IEAssignedTransactions"));
 const ImporterDashboard     = lazy(() => import("./pages/ImporterDashboard"));
 const KYC                   = lazy(() => import("./pages/KYC"));
-const PartnerCertification    = lazy(() => import("./pages/PartnerCertification"));
 const PartnerPMSDashboard     = lazy(() => import("./pages/PartnerPMSDashboard"));
 const PartnerFleetImport      = lazy(() => import("./pages/PartnerFleetImport"));
 const PartnerShowroomPublic   = lazy(() => import("./pages/PartnerShowroomPublic"));
@@ -276,7 +275,9 @@ function AppRoutes({ splashDone, onSplashDone }) {
           ))}
           <Route path="/support/:id"      element={<RedirectionTicket />} />
           <Route path="/importer-dashboard" element={<PartnerRoute><ErrorBoundary><ImporterDashboard /></ErrorBoundary></PartnerRoute>} />
-          <Route path="/partner-certification" element={<PartnerRoute><ErrorBoundary><PartnerCertification /></ErrorBoundary></PartnerRoute>} />
+          {/* Certification en huit niveaux retirée (référentiel unique, 23/12/2026) :
+              les anciens liens mènent au dossier, qui dit ce qui manque. */}
+          <Route path="/partner-certification" element={<Navigate to="/vendor/dossier" replace />} />
           <Route path="/partner-pms"      element={<PartnerRoute><ErrorBoundary><PartnerPMSDashboard /></ErrorBoundary></PartnerRoute>} />
           <Route path="/partner-fleet-import" element={<PartnerRoute><ErrorBoundary><PartnerFleetImport /></ErrorBoundary></PartnerRoute>} />
 

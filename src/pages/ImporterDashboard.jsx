@@ -792,7 +792,7 @@ export default function ImporterDashboard() {
                     <div>
                       <strong>Terminez votre vérification pour publier en export</strong>
                       <p>Comme pour la location et la vente : identité vérifiée, puis les documents demandés pour votre métier et votre entité. L'Offre Partenaire Fondateur n'est pas nécessaire.</p>
-                      <Link to="/partner-certification" className={styles.btnPrimary}>Terminer ma vérification →</Link>
+                      <Link to="/vendor/dossier" className={styles.btnPrimary}>Terminer ma vérification →</Link>
                     </div>
                   </div>
                 ) : !user?.isFounder && profile?.status === "pending" ? (
@@ -1043,7 +1043,7 @@ export default function ImporterDashboard() {
                   <div className={styles.emptyState}>
                     <span><Ico e="🏢" /></span>
                     <p>Votre profil exportateur s'active dès que votre vérification partenaire est terminée.</p>
-                    <Link to="/partner-certification" className={styles.btnPrimary}>Terminer ma vérification</Link>
+                    <Link to="/vendor/dossier" className={styles.btnPrimary}>Terminer ma vérification</Link>
                   </div>
                 ) : (
                   <div className={styles.profileCard}>
@@ -1078,7 +1078,7 @@ export default function ImporterDashboard() {
                       </div>
                     </div>
                     {!user?.isFounder && profile.status === "not_submitted" && (
-                      <Link to="/partner-certification" className={styles.btnPrimary}>Terminer ma vérification →</Link>
+                      <Link to="/vendor/dossier" className={styles.btnPrimary}>Terminer ma vérification →</Link>
                     )}
                   </div>
                 )}

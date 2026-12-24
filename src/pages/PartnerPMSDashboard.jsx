@@ -1007,31 +1007,17 @@ function ShowroomSection({ token, showToast }) {
 // ══════════════════════════════════════════════════════════════════════════════
 // SECTION: PERFORMANCE / TRUST CENTER
 // ══════════════════════════════════════════════════════════════════════════════
-const VERIF_CRITERIA_LABELS = {
-  businessLicense:   { icon:<Building2 size={18} aria-hidden="true" />, label: "Licence commerciale" },
-  repIdentified:     { icon:<UserRound size={18} aria-hidden="true" />, label: "Représentant identifié" },
-  exportCapacity:    { icon:<Globe size={18} aria-hidden="true" />, label: "Capacité d'export" },
-  documentsReceived: { icon:<FileText size={18} aria-hidden="true" />, label: "Documents reçus" },
-  addressVerified:   { icon:<MapPin size={18} aria-hidden="true" />, label: "Adresse vérifiée" },
-  websiteVerified:   { icon:<Globe size={18} aria-hidden="true" />, label: "Site web vérifié" },
-  verificationDone:  { icon:<CheckCircle2 size={18} aria-hidden="true" />, label: "Vérification finale" },
-};
 
 function PerformanceSection({ token, user }) {
   const valide = estValide(useValidationPartenaire(token));
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
-  const [verif, setVerif]     = useState(null);
 
   useEffect(() => {
     API("/performance", token)
       .then((r) => r.ok ? r.json() : null)
       .then(setData)
       .finally(() => setLoading(false));
-    fetch("/api/partner-verif/me", { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.ok ? r.json() : null)
-      .then(setVerif)
-      .catch(() => setVerif(null));
   }, [token]);
 
   if (loading) return <div className={styles.loader}>Calcul du score…</div>;
@@ -1142,41 +1128,16 @@ function PerformanceSection({ token, user }) {
           <p className={styles.sectionSub}><CheckCircle2 size={18} aria-hidden="true" /> Compte vérifié : vos documents sont complets, aucune démarche n'est requise.</p>
         </div>
       )}
-      {verif && !valide && (
+      {/* Référentiel unique (23/12/2026) : plus de score sur 100 ni de niveau
+          de confiance — le dossier dit exactement ce qui manque. */}
+      {!valide && (
         <div className={styles.badgesSection}>
-          <h3 className={styles.badgesSectionTitle}>
-            <ShieldCheck size={18} aria-hidden="true" /> Vérification partenaire {verif.verification && `— ${verif.verification.trustScore}/100`}
-          </h3>
-          {!verif.verification ? (
-            <p className={styles.sectionSub}>
-              Aucun dossier de vérification n'a encore été ouvert par notre équipe. Il s'ouvre automatiquement
-              lors de l'examen de votre profil, ou dès la signature de votre Accord de Partenariat Fondateur.
-            </p>
-          ) : (
-            <>
-              <p className={styles.sectionSub}>
-                Statut : <strong>{verif.verification.status}</strong> — niveau {verif.verification.trustLevel}
-              </p>
-              <div className={styles.metricsGrid}>
-                {Object.entries(VERIF_CRITERIA_LABELS).map(([key, meta]) => {
-                  const c = verif.verification.criteria?.[key];
-                  const ok = !!c?.verified;
-                  return (
-                    <div key={key} className={styles.metricCard} style={{ opacity: ok ? 1 : .7 }}>
-                      <div className={styles.metricIcon}>{ok ? <CheckCircle2 size={18} aria-hidden="true" /> : <Ico e={meta.icon} />}</div>
-                      <div className={styles.metricValue} style={{ color: ok ? "#059669" : "#94a3b8", fontSize: ".95rem" }}>
-                        {ok ? "Validé" : "En attente"}
-                      </div>
-                      <div className={styles.metricLabel}>{meta.label} · {verif.criteriaWeights?.[key]} pts</div>
-                      {!ok && c?.note && (
-                        <p style={{ margin: "6px 0 0", fontSize: ".75rem", color: "#dc2626" }}><AlertTriangle size={18} aria-hidden="true" /> {c.note}</p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
+          <h3 className={styles.badgesSectionTitle}><ShieldCheck size={18} aria-hidden="true" /> Vérification partenaire</h3>
+          <p className={styles.sectionSub}>
+            Votre compte partenaire n'est pas encore vérifié. La liste des pièces exigées pour votre activité
+            est dans votre dossier.
+          </p>
+          <Link to="/vendor/dossier" className={styles.btnPrimary}>Compléter mon dossier</Link>
         </div>
       )}
     </div>
@@ -1188,37 +1149,17 @@ function PerformanceSection({ token, user }) {
 // ══════════════════════════════════════════════════════════════════════════════
 function CompanySection({ token }) {
   const valide = estValide(useValidationPartenaire(token));
-  const levels = [
-    { n:1, icon:<Building2 size={18} aria-hidden="true" />, label:"Entreprise",          route:"/partner-certification?level=1" },
-    { n:2, icon:<UserRound size={18} aria-hidden="true" />, label:"Représentant",         route:"/partner-certification?level=2" },
-    { n:3, icon:<BarChart3 size={18} aria-hidden="true" />, label:"Activité commerciale", route:"/partner-certification?level=3" },
-    { n:4, icon:<Landmark size={18} aria-hidden="true" />, label:"Compte bancaire",      route:"/partner-certification?level=4" },
-    { n:5, icon:<Car size={18} aria-hidden="true" />, label:"Véhicules",            route:"/partner-certification?level=5" },
-    { n:6, icon:<Package size={18} aria-hidden="true" />, label:"Documents export",     route:"/partner-certification?level=6" },
-    { n:7, icon:<FilePen size={18} aria-hidden="true" />, label:"Contrat & Charte",     route:"/partner-certification?level=7" },
-    { n:8, icon:<Medal size={18} aria-hidden="true" />, label:"Badge final",          route:"/partner-certification?level=8" },
-  ];
-
   return (
     <div className={styles.section}>
-      {valide && <CompteVerifie suite="La certification en 8 étapes est facultative : elle ajoute des badges de confiance à votre profil public." />}
+      {valide && <CompteVerifie />}
       <div className={styles.sectionHeader}>
         <div>
           <h2 className={styles.sectionTitle}><Building2 size={18} aria-hidden="true" /> Mon Entreprise</h2>
-          <p className={styles.sectionSub}>Certification VIT AUTO en 8 étapes{valide ? " — facultative" : ""}</p>
+          {/* Référentiel unique (23/12/2026) : la certification en huit étapes
+              est retirée, un seul dossier par partenaire. */}
+          <p className={styles.sectionSub}>Les pièces de votre entreprise et de son représentant se déposent dans votre dossier.</p>
         </div>
-        <Link to="/partner-certification" className={styles.btnPrimary}>Ouvrir la certification</Link>
-      </div>
-
-      <div className={styles.certLevels}>
-        {levels.map((l) => (
-          <Link to={l.route} key={l.n} className={styles.certLevel}>
-            <div className={styles.certLevelNum}>{l.n}</div>
-            <span className={styles.certLevelIcon}><Ico e={l.icon} /></span>
-            <span className={styles.certLevelLabel}>{l.label}</span>
-            <span className={styles.certLevelArrow}>→</span>
-          </Link>
-        ))}
+        <Link to="/vendor/dossier" className={styles.btnPrimary}>Ouvrir mon dossier</Link>
       </div>
 
       <div className={styles.companyLinks}>

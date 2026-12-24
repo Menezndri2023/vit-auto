@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Compass } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
-import { fmtDate, Pastilles } from "../shared.jsx";
+import { fmtDate, Pastilles, statutReferentielCfg } from "../shared.jsx";
 import { SECTEUR_LABELS, ACTIVITY_LABELS } from "../../../constants/partnerTaxonomy";
 
 // ── Demandes d'ajout de secteur d'activité ─────────────────────────────────
@@ -93,7 +93,7 @@ export function SectorRequestsSection({ headers, onCountChange }) {
                   </div>
                   <div style={{ fontSize: ".76rem", color: "#64748b", marginTop: 4 }}>
                     Secteurs actuels : {secteursActuels(d.user).map((s) => SECTEUR_LABELS[s] || s).join(", ") || "aucun"} ·
-                    Entité : {d.user?.entityType || "—"} · KYC : {d.user?.kycStatus || "—"} · Certification : {d.user?.certificationBadge || "—"} · {d.user?.country || "—"}
+                    Entité : {d.user?.entityType || "—"} · KYC : {d.user?.kycStatus || "—"} · Partenaire : {statutReferentielCfg(d.user)?.label || "à vérifier"} · {d.user?.country || "—"}
                   </div>
                   {d.motif && <div style={{ fontSize: ".82rem", color: "#334155", marginTop: 6, fontStyle: "italic" }}>« {d.motif} »</div>}
                   <div style={{ fontSize: ".74rem", color: "#94a3b8", marginTop: 4 }}>

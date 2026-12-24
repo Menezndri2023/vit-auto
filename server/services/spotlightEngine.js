@@ -52,6 +52,7 @@ import SiteContent from "../models/SiteContent.js";
 import { regleEffective } from "./spotlightRules.js";
 import { clauseHorsImpayes } from "./controle/controleCommercial.js";
 import { deviseDesPrix } from "../utils/prixAnnonce.js";
+import { CHAMPS_REFERENTIEL, badgeReferentiel, LIBELLE_BADGE } from "../utils/referentielStatuts.js";
 
 // ── Places réservées par palier d'abonnement ───────────────────────────────
 // Le nombre progresse avec la formule : c'est la contrepartie visible de
@@ -152,7 +153,8 @@ const SATURATION = { vues: 200, favoris: 20, reservations: 10, avis: 10 };
 
 const borne = (v, max) => Math.max(0, Math.min(1, (v || 0) / max));
 
-const POIDS_BADGE = { premium: 0.4, fondateur: 0.35, verifie: 0.3, none: 0 };
+// Distinction du référentiel unique (utils/referentielStatuts.js, 23/12/2026).
+const POIDS_BADGE = { fondateur: 0.4, entreprise_verifiee: 0.35, verifie: 0.3, none: 0 };
 
 /**
  * @param {object} profil
@@ -162,7 +164,7 @@ const POIDS_BADGE = { premium: 0.4, fondateur: 0.35, verifie: 0.3, none: 0 };
  * @param {number} profil.reservations
  * @param {number} profil.note          0→5
  * @param {number} profil.avis          nombre d'avis
- * @param {string} profil.badge         certificationBadge du propriétaire
+ * @param {string} profil.badge         badgeReferentiel du propriétaire
  * @param {Date}   profil.majLe         dernière activité utile
  */
 export function scoreDeMerite(profil = {}) {
@@ -308,7 +310,7 @@ const ADAPTATEURS = {
     // ~108 candidats afin d'en afficher six coûtait 20 s mesurées, et 23 s sur
     // l'endpoint public. Les photos des seuls partenaires RETENUS sont
     // récupérées après la sélection (voir `enrichir`).
-    champs: "firstName lastName country certificationBadge isFounder createdAt role isActive",
+    champs: `firstName lastName country createdAt isActive ${CHAMPS_REFERENTIEL}`,
     // `teamOf: null` exclut les comptes d'équipe : ils ne sont pas des
     // partenaires distincts, et les afficher montrerait deux fois la même
     // entreprise. Le filtre couvre aussi les comptes créés avant ce champ, où
@@ -373,7 +375,7 @@ const ADAPTATEURS = {
       // rien de la qualité.
       qualite: borne(sig.annonces, 5) * 0.7 + (d.profilePhoto ? 0.3 : 0),
       vues: sig.vues, favoris: 0, reservations: sig.reservations,
-      note: sig.note, avis: sig.avis, badge: d.certificationBadge || "none",
+      note: sig.note, avis: sig.avis, badge: badgeReferentiel(d),
       majLe: sig.derniereActivite,
     }),
     // Appelé sur les SEULS éléments retenus — une poignée — juste avant
@@ -389,7 +391,7 @@ const ADAPTATEURS = {
     presenter: (d) => ({
       id: String(d._id), source: "partenaire",
       titre: [d.firstName, d.lastName].filter(Boolean).join(" ") || "Partenaire VIT AUTO",
-      sousTitre: d.certificationBadge && d.certificationBadge !== "none" ? d.certificationBadge : null,
+      sousTitre: LIBELLE_BADGE[badgeReferentiel(d)] || null,
       ville: null, pays: d.country || null,
       image: d.profilePhoto || null,
       // Un partenaire sans showroom publié n'a pas de page showroom : y
@@ -501,14 +503,14 @@ async function signaux(source, docs, adaptateur) {
       const e = par.get(String(r._id));
       if (e) Object.assign(e, { annonces: r.annonces, vues: r.vues, note: r.note || 0, avis: r.avis, derniereActivite: r.derniereActivite });
     }
-    for (const d of docs) par.get(String(d._id)).badge = d.certificationBadge || "none";
+    for (const d of docs) par.get(String(d._id)).badge = badgeReferentiel(d);
     return par;
   }
 
   // Badge du propriétaire, en une requête pour tout le vivier.
   const proprios = [...new Set(docs.map((d) => d[adaptateur.champProprietaire]).filter(Boolean).map(String))];
   const [users, fav, resa] = await Promise.all([
-    proprios.length ? User.find({ _id: { $in: proprios } }).select("certificationBadge").lean() : [],
+    proprios.length ? User.find({ _id: { $in: proprios } }).select(CHAMPS_REFERENTIEL).lean() : [],
     source === "vehicules"
       ? Favorite.aggregate([
           { $match: { itemType: "vehicle", itemId: { $in: docs.map((d) => d._id) } } },
@@ -523,7 +525,7 @@ async function signaux(source, docs, adaptateur) {
     ]),
   ]);
 
-  const badges = new Map(users.map((u) => [String(u._id), u.certificationBadge || "none"]));
+  const badges = new Map(users.map((u) => [String(u._id), badgeReferentiel(u)]));
   const favParId = new Map(fav.map((r) => [String(r._id), r.n]));
   const resaParId = new Map(resa.map((r) => [String(r._id), r.n]));
 

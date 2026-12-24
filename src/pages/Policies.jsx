@@ -114,9 +114,10 @@ export default function Policies() {
           <Li>Un selfie, comparé automatiquement au visage de la pièce d'identité (score de correspondance)</Li>
         </ul>
         <p style={{ marginTop: 10 }}>
-          Les comptes professionnels/entreprise passent par une certification partenaire plus complète
-          (documents d'enregistrement, justificatifs fiscaux). Un dossier est examiné par un administrateur
-          avant validation définitive — aucune décision n'est jamais entièrement automatique.
+          Chaque partenaire fournit en plus les pièces exigées pour son activité (par exemple le permis et
+          le CV d'un chauffeur, la pièce d'identité du représentant légal d'une entreprise). Le registre de
+          commerce est facultatif : une fois contrôlé, il donne le badge « Entreprise vérifiée ». L'équipe
+          VIT AUTO peut suspendre un compte à tout moment après examen.
         </p>
         <p style={{ marginTop: 10 }}>
           <Ico e="🔒" /> Les documents d'identité (photos et numéro) sont chiffrés au repos depuis le 2026-07-16.

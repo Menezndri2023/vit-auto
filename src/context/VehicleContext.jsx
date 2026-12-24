@@ -144,7 +144,9 @@ const normalizeVehicle = (v) => {
     // pas du compte partenaire — seule getVehicleById peuple `business` (populate),
     // absent en liste catalogue (v.business y reste un simple ObjectId ou absent).
     isConcessionnaire:    !!(v.business && typeof v.business === "object" && v.business.isConcessionnaire),
-    certificationBadge:  v.owner?.certificationBadge || null,
+    // Badge commercial Fondateur (référentiel unique, 23/12/2026) : il ne
+    // fait que changer la couleur du badge « Vérifié », jamais l'ouvrir.
+    fondateur:           v.owner?.fondateur === true,
     // Badge « Vérifié » : identité du partenaire réellement vérifiée, calculée
     // par le serveur (décision de l'exploitant, 14/12/2026). Ni la
     // certification ni l'Offre Partenaire Fondateur ne le remplacent.

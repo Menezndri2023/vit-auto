@@ -3707,7 +3707,9 @@ export default function VendorDashboard() {
           erreur 403 au moment de publier. Manque réel trouvé en audit. */}
       {/* Validation du partenaire (2026-10-09) : pièces exigées selon son
           métier et son entité, calculées par le serveur. */}
-      {!user.isFounder && <BandeauValidation token={token} styles={styles} publicationOuverte={!!user.publishingGranted} />}
+      {/* L'offre Fondateur ne dispense d'aucune pièce (15/12/2026) : le bandeau
+          vaut pour tous les partenaires. */}
+      <BandeauValidation token={token} styles={styles} publicationOuverte={!!user.peutPublier} />
       <BandeauActivation token={token} styles={styles} partenaire={user?.role === "partenaire"} />
 
       {/* ── Ma formule (lot C, 2026-12-11) ──────────────────────────────────
@@ -6697,14 +6699,14 @@ export default function VendorDashboard() {
                         <input type="checkbox" checked={editForm.assuranceOptionnelle} onChange={(e) => setEditForm((p) => ({ ...p, assuranceOptionnelle: e.target.checked }))} />
                         Assurance optionnelle proposée
                       </label>
-                      {(user?.isFounder || (user?.certificationBadge && user.certificationBadge !== "none")) ? (
+                      {user?.partenaireVerifie ? (
                         <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem" }}>
                           <input type="checkbox" checked={editForm.instantBook} onChange={(e) => setEditForm((p) => ({ ...p, instantBook: e.target.checked }))} />
                           <Zap size={16} aria-hidden="true" /> Réservation instantanée (confirmée automatiquement)
                         </label>
                       ) : (
                         <p style={{ margin: 0, fontSize: ".78rem", color: "#94a3b8" }}>
-                          <Zap size={16} aria-hidden="true" /> Réservation instantanée réservée aux comptes certifiés.
+                          <Zap size={16} aria-hidden="true" /> Réservation instantanée ouverte dès que votre compte partenaire est vérifié.
                         </p>
                       )}
                       <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem" }}>

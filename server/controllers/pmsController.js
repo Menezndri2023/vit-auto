@@ -904,7 +904,7 @@ export async function getAdminShowrooms(req, res) {
 
     const [showrooms, total] = await Promise.all([
       PartnerShowroom.find(filter)
-        .populate("partnerId", "firstName lastName email phone kycStatus certificationBadge isActive role")
+        .populate("partnerId", "firstName lastName email phone kycStatus isFounder validationPartenaire.statut validationPartenaire.entrepriseVerifiee isActive role")
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)

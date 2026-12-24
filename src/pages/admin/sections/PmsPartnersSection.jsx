@@ -1,4 +1,4 @@
-import { Badge, StatCard, BoutonActualiser } from "../shared.jsx";
+import { Badge, StatCard, BoutonActualiser, statutReferentielCfg } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, FileText, Shield, Trophy, Globe, Store, Target } from "lucide-react";
 
@@ -101,10 +101,11 @@ export default function PmsPartnersSection({
                     </td>
                     <td style={{ fontSize:".82rem", color:"#64748b" }}>{s.viewCount || 0}</td>
                     <td>
-                      {p.certificationBadge === "premium"   && <Badge label="Premium"   color="#1e3a6e" bg="#eef1f8" />}
-                      {p.certificationBadge === "fondateur" && <Badge label="Fondateur" color="#d97706" bg="#fef3c7" />}
-                      {p.certificationBadge === "verifie"   && <Badge label="🟢 Vérifié"  color="#16a34a" bg="#dcfce7" />}
-                      {!p.certificationBadge && <span style={{ color:"#cbd5e1", fontSize:".75rem" }}>—</span>}
+                      {(() => {
+                        // Référentiel unique (23/12/2026).
+                        const st = statutReferentielCfg(p);
+                        return st ? <Badge label={st.label} color={st.color} bg={st.bg} /> : <span style={{ color:"#cbd5e1", fontSize:".75rem" }}>—</span>;
+                      })()}
                     </td>
                     <td>
                       {s.isPublished

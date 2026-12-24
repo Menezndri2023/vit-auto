@@ -20,7 +20,6 @@ import { encryptField } from "../utils/fieldEncryption.js";
 import { isValidCountryCode } from "../utils/countries.js";
 import { ADMIN_SCOPES, ADMIN_POSTES, posteDe, isGeneralAdmin, dateObligation2FA, obligation2FAActive } from "../constants/adminScopes.js";
 import PartnerVerification from "../models/PartnerVerification.js";
-import PartnerCertification from "../models/PartnerCertification.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import ImporterPartnerProfile from "../models/ImporterPartnerProfile.js";
@@ -30,6 +29,7 @@ import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import AlerteRecherche from "../models/AlerteRecherche.js";
 import { reevaluerPartenaire } from "../services/validationPartenaire.js";
+import { statutPartenaire, CHAMPS_REFERENTIEL } from "../utils/referentielStatuts.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -124,7 +124,7 @@ export const getPublicProfile = async (req, res) => {
       // Le site web du partenaire n'est JAMAIS public (décision de
       // l'exploitant, 2026-09-14) : il servirait de contact direct hors
       // plateforme. Il reste visible de l'admin.
-      .select("firstName lastName country profilePhoto business.companyName business.logo business.description partnerType partnerActivity defaultLocation.city isFounder certificationBadge role isActive validationPartenaire.entrepriseVerifiee")
+      .select("firstName lastName country profilePhoto business.companyName business.logo business.description partnerType partnerActivity defaultLocation.city isFounder role isActive kycStatus identity.status validationPartenaire.statut validationPartenaire.entrepriseVerifiee")
       .lean();
     if (!user || !user.isActive || !["partenaire", "admin"].includes(user.role)) {
       return res.status(404).json({ message: "Partenaire introuvable." });
@@ -154,9 +154,11 @@ export const getPublicProfile = async (req, res) => {
       if (agg.length) rating = { average: Math.round(agg[0].avg * 10) / 10, count: agg[0].count };
     }
 
-    // Badge « Entreprise vérifiée » (21/12/2026) : le booléen seul.
-    const { isActive: _isActive, role: _role, validationPartenaire, ...publicFields } = user;
-    res.json({ ...publicFields, entrepriseVerifiee: validationPartenaire?.entrepriseVerifiee === true, rating });
+    // Référentiel unique (utils/referentielStatuts.js, 23/12/2026) : les
+    // booléens seuls — jamais le statut KYC ni les pièces.
+    const statut = statutPartenaire(user);
+    const { isActive: _isActive, role: _role, validationPartenaire: _v, kycStatus: _k, identity: _i, ...publicFields } = user;
+    res.json({ ...publicFields, partenaireVerifie: statut.partenaireVerifie, entrepriseVerifiee: statut.entrepriseVerifiee, rating });
   } catch (err) {
     logger.error("getPublicProfile:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -177,7 +179,7 @@ export const getUser = async (req, res) => {
 
 // ── Vue de confiance unifiée (admin) — ajoutée 2026-07-16 ─────────────────
 // VIT AUTO a accumulé 6 systèmes de confiance/vérification distincts au fil
-// des sessions (sellerType, certificationBadge/PartnerCertification,
+// des sessions (sellerType, ancien badge/PartnerCertification — retirés le 23/12/2026,
 // PartnerVerification, Founding Partner/PartnerOnboarding, ImporterPartnerProfile,
 // PartnerShowroom.trustScore), sans jamais les fusionner ni les relier
 // clairement — un admin devait ouvrir 5 onglets différents pour comprendre le
@@ -187,10 +189,9 @@ export const getUser = async (req, res) => {
 export const getUserTrustOverview = async (req, res) => {
   try {
     const userId = req.params.id;
-    const [user, verification, certification, onboarding, importerProfile, showroom, businesses, onboardings, drivers] = await Promise.all([
-      User.findById(userId).select("sellerType certificationBadge kycStatus kycBadge isFounder role identity.frontImage identity.selfie").lean(),
-      PartnerVerification.findOne({ userId }).select("status trustScore trustLevel").lean(),
-      PartnerCertification.findOne({ userId }).select("overallStatus certificationBadge").lean(),
+    const [user, verification, onboarding, importerProfile, showroom, businesses, onboardings, drivers] = await Promise.all([
+      User.findById(userId).select(`sellerType kycBadge identity.frontImage identity.selfie ${CHAMPS_REFERENTIEL}`).lean(),
+      PartnerVerification.findOne({ userId }).select("status").lean(),
       PartnerOnboarding.findOne({ userId }).select("isFoundingPartner legalEntityType status commissions.lockedAt").lean(),
       ImporterPartnerProfile.findOne({ userId }).select("status badgeLevel").lean(),
       PartnerShowroom.findOne({ partnerId: userId }).select("trustScore.overall isPublished").lean(),
@@ -220,9 +221,13 @@ export const getUserTrustOverview = async (req, res) => {
       overview: {
         sellerType:          user.sellerType || null,
         kyc:                 { status: user.kycStatus || null, badge: user.kycBadge || null },
-        certificationBadge:  user.certificationBadge || null, // badge synchronisé sur User (source: PartnerCertification)
-        partnerVerification: verification ? { status: verification.status, trustScore: verification.trustScore, trustLevel: verification.trustLevel } : null,
-        partnerCertification: certification ? { status: certification.overallStatus, badge: certification.certificationBadge } : null,
+        // Référentiel unique (23/12/2026) : compte vérifié, partenaire vérifié,
+        // entreprise vérifiée, fondateur. Ni badge bronze/argent/or, ni
+        // certification en huit niveaux, ni niveau de confiance.
+        referentiel:         statutPartenaire(user),
+        // Le statut du dossier reste lu : c'est par lui qu'un administrateur
+        // suspend un partenaire après coup.
+        partnerVerification: verification ? { status: verification.status } : null,
         foundingPartner:     onboarding ? { isFoundingPartner: onboarding.isFoundingPartner, legalEntityType: onboarding.legalEntityType, status: onboarding.status, lockedAt: onboarding.commissions?.lockedAt } : null,
         importerProfile:     importerProfile ? { status: importerProfile.status, badgeLevel: importerProfile.badgeLevel } : null,
         showroom:            showroom ? { trustScore: showroom.trustScore?.overall ?? null, isPublished: showroom.isPublished } : null,
@@ -454,67 +459,6 @@ export const toggleUserActive = async (req, res) => {
     res.json({ user: { id: user._id, isActive: user.isActive } });
   } catch (err) {
     logger.error("toggleUserActive:", err);
-    res.status(500).json({ message: "Erreur serveur." });
-  }
-};
-
-// ── Autorisation provisoire de publier (admin) ────────────────────────────
-// Ouvre la publication à un partenaire professionnel pas encore certifié, pour
-// une durée limitée. Sans cette route, la seule façon de débloquer un tel
-// partenaire était de lui poser `certificationBadge: "verifie"` — c'est-à-dire
-// d'AFFICHER un badge « Partenaire Vérifié » que rien ne fonde, sur toutes ses
-// annonces et devant tous les clients.
-//
-// Ici, aucun badge : seulement le droit de publier.
-//
-// Trois formes, et l'absence d'échéance en est une à part entière :
-//   { days: 90 }      → autorisé, fermeture automatique dans 90 jours
-//   { indefinite: true } → autorisé jusqu'à retrait explicite
-//   { days: 0 }       → révoqué immédiatement
-//
-// « Jusqu'à retrait explicite » n'est pas un oubli déguisé : le retrait devient
-// une décision tracée, au lieu d'arriver un matin par expiration silencieuse.
-const MAX_JOURS_PROVISOIRE = 365;
-
-export const setProvisionalPublishing = async (req, res) => {
-  try {
-    const { days, indefinite, reason } = req.body;
-    const sansEcheance = indefinite === true;
-    const jours = Number(days);
-
-    if (!sansEcheance && (!Number.isFinite(jours) || jours < 0 || jours > MAX_JOURS_PROVISOIRE)) {
-      return res.status(400).json({
-        message: `Indiquez « days » entre 0 (révoquer) et ${MAX_JOURS_PROVISOIRE}, ou « indefinite: true » pour une autorisation sans échéance.`,
-      });
-    }
-
-    const user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ message: "Utilisateur introuvable." });
-    if (user.role !== "partenaire") {
-      return res.status(400).json({ message: "Cette autorisation ne concerne que les partenaires." });
-    }
-
-    const avant = user.provisionalPublishing?.toObject?.() || null;
-    const accorde = sansEcheance || jours > 0;
-
-    user.provisionalPublishing.granted   = accorde;
-    user.provisionalPublishing.until     = accorde && !sansEcheance ? new Date(Date.now() + jours * 86400000) : null;
-    user.provisionalPublishing.grantedAt = accorde ? new Date() : null;
-    user.provisionalPublishing.grantedBy = accorde ? req.user._id : null;
-    user.provisionalPublishing.reason    = accorde ? (String(reason || "").trim() || null) : null;
-    await user.save();
-
-    // Action sensible : elle contourne une vérification. Elle doit laisser une
-    // trace nominative, au même titre qu'une activation de compte — et d'autant
-    // plus lorsqu'elle est accordée sans échéance.
-    await logAction(req, accorde ? "user.provisional_publishing.grant" : "user.provisional_publishing.revoke", "User", req.params.id, {
-      before: avant,
-      after:  user.provisionalPublishing.toObject(),
-    });
-
-    res.json({ user: { id: user._id, provisionalPublishing: user.provisionalPublishing } });
-  } catch (err) {
-    logger.error("setProvisionalPublishing:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

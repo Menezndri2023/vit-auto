@@ -15,7 +15,7 @@ describe("Carte d'annonce — badge « Vérifié »", () => {
   it("présent pour une identité vérifiée, absent pour un Fondateur non vérifié", () => {
     renderPage(<>
       <VehicleCard car={{ ...base, _id: "6aa0000000000000000000b1", title: "Dacia Logan", ownerName: "Agence Verifiee", identiteVerifiee: true }} />
-      <VehicleCard car={{ ...base, _id: "6aa0000000000000000000b2", title: "Renault Clio", ownerName: "Agence Fondatrice", certificationBadge: "fondateur", identiteVerifiee: false }} />
+      <VehicleCard car={{ ...base, _id: "6aa0000000000000000000b2", title: "Renault Clio", ownerName: "Agence Fondatrice", fondateur: true, identiteVerifiee: false }} />
     </>);
     const badges = screen.getAllByTitle("Identité du partenaire vérifiée par VIT AUTO");
     expect(badges.length).toBe(1);

@@ -5,29 +5,9 @@ import { useCurrency } from "../../../context/CurrencyContext";
 import { AlertTriangle, FileText, Shield, Star } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 import { lireDocument } from "../../../utils/compresserDocument";
-import { ApercuPiece, COMPANY_TYPES, CRITERIA_CONFIG, STATUS_PV_CONFIG, TRUST_LEVEL_CONFIG, safeHref, safeImgHref } from "../shared.jsx";
+import { ApercuPiece, COMPANY_TYPES, CRITERIA_CONFIG, STATUS_PV_CONFIG, safeHref, safeImgHref, statutReferentielCfg } from "../shared.jsx";
 import RegistreVerification from "./RegistreVerification.jsx";
 
-function TrustScoreRing({ score }) {
-  const r = 28; const circ = 2 * Math.PI * r;
-  const offset = circ - (score / 100) * circ;
-  const level = score >= 95 ? "platine" : score >= 75 ? "or" : score >= 50 ? "argent" : score >= 25 ? "bronze" : "non_verifie";
-  const colors = { non_verifie: "#cbd5e1", bronze: "#d97706", argent: "#64748b", or: "#f59e0b", platine: "#33508f" };
-  return (
-    <div style={{ position: "relative", width: 72, height: 72, flexShrink: 0 }}>
-      <svg width={72} height={72} style={{ transform: "rotate(-90deg)" }}>
-        <circle cx={36} cy={36} r={r} fill="none" stroke="#e2e8f0" strokeWidth={6} />
-        <circle cx={36} cy={36} r={r} fill="none" stroke={colors[level]} strokeWidth={6}
-          strokeDasharray={circ} strokeDashoffset={offset}
-          style={{ transition: "stroke-dashoffset 0.6s ease" }} />
-      </svg>
-      <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-        <span style={{ fontSize: "0.95rem", fontWeight: 900, color: colors[level], lineHeight: 1 }}>{score}</span>
-        <span style={{ fontSize: "0.55rem", color: "#94a3b8", fontWeight: 700 }}>/ 100</span>
-      </div>
-    </div>
-  );
-}
 
 export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFilter, setPvFilter, pvDetail, setPvDetail, pvCreateModal, setPvCreateModal, pvCreateForm, setPvCreateForm, pvSaving, setPvSaving, pvCriterionLoading, setPvCriterionLoading, users, onOpenTrustOverview, onRefresh, showToast }) {
   const { COUNTRIES_CONFIG } = useCurrency();
@@ -114,7 +94,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
       });
       const d = await res.json();
       if (res.ok) {
-        setPvDetail((prev) => ({ ...prev, criteria: d.verification.criteria, trustScore: d.trustScore, trustLevel: d.trustLevel, status: d.verification.status }));
+        setPvDetail((prev) => ({ ...prev, criteria: d.verification.criteria, status: d.verification.status }));
         onRefresh();
         showToast(!currentVal ? "Critère validé" : "Critère retiré");
       } else showToast(d.message || "Erreur", "error");
@@ -177,7 +157,6 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
 
   const totalPv = pvStats?.total || 0;
   const verifPv = pvStats?.byStatus?.verifie || 0;
-  const avgScore = pvStats?.avgScore || 0;
 
   return (
     <div className={styles.scrollZone}>
@@ -191,10 +170,6 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
           <div className={styles.pvStatVal}>{verifPv}</div>
           <div className={styles.pvStatLbl}>Partenaires vérifiés</div>
         </div>
-        <div className={styles.pvStatCard} style={{ borderLeftColor: "#f59e0b" }}>
-          <div className={styles.pvStatVal}>{avgScore}</div>
-          <div className={styles.pvStatLbl}>Score moyen / 100</div>
-        </div>
         {/* Registres à contrôler (lot C2) : un clic filtre la liste. */}
         <button type="button" className={styles.pvStatCard} data-testid="stat-registres-a-controler"
           style={{ borderLeftColor: "#d97706", cursor: "pointer", textAlign: "left", font: "inherit" }}
@@ -202,12 +177,6 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
           <div className={styles.pvStatVal}>{pvStats?.registresAControler || 0}</div>
           <div className={styles.pvStatLbl}>Registres à contrôler{pvFilter.registre === "a_controler" ? " (filtre actif)" : ""}</div>
         </button>
-        {Object.entries(pvStats?.byLevel || {}).map(([lv, cnt]) => (
-          <div key={lv} className={styles.pvStatCard} style={{ borderLeftColor: TRUST_LEVEL_CONFIG[lv]?.color || "#94a3b8" }}>
-            <div className={styles.pvStatVal}>{cnt}</div>
-            <div className={styles.pvStatLbl}>{TRUST_LEVEL_CONFIG[lv]?.label || lv}</div>
-          </div>
-        ))}
       </div>
 
       {/* ── Filtres + bouton créer ── */}
@@ -219,10 +188,6 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
         <select className={styles.filterSelect} value={pvFilter.status} onChange={(e) => setPvFilter((f) => ({ ...f, status: e.target.value }))}>
           <option value="">Tous statuts</option>
           {Object.entries(STATUS_PV_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-        </select>
-        <select className={styles.filterSelect} value={pvFilter.trustLevel} onChange={(e) => setPvFilter((f) => ({ ...f, trustLevel: e.target.value }))}>
-          <option value="">Tous niveaux</option>
-          {Object.entries(TRUST_LEVEL_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
         <select className={styles.filterSelect} value={pvFilter.companyType} onChange={(e) => setPvFilter((f) => ({ ...f, companyType: e.target.value }))}>
           <option value="">Tous types</option>
@@ -248,8 +213,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
               <th>Entreprise</th>
               <th>Type</th>
               <th>Pays</th>
-              <th>Trust Score</th>
-              <th>Niveau</th>
+              <th>Partenaire</th>
               <th>Critères</th>
               <th>Statut</th>
               <th></th>
@@ -257,16 +221,17 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
           </thead>
           <tbody>
             {pvLoading && (
-              <tr><td colSpan={8} style={{ textAlign: "center", padding: "2rem", color: "#94a3b8" }}>Chargement…</td></tr>
+              <tr><td colSpan={7} style={{ textAlign: "center", padding: "2rem", color: "#94a3b8" }}>Chargement…</td></tr>
             )}
             {!pvLoading && pvList.length === 0 && (
-              <tr><td colSpan={8} style={{ textAlign: "center", padding: "2.5rem", color: "#94a3b8" }}>
+              <tr><td colSpan={7} style={{ textAlign: "center", padding: "2.5rem", color: "#94a3b8" }}>
                 Aucun dossier. Cliquez sur « + Nouveau dossier » pour commencer.
               </td></tr>
             )}
             {pvList.map((pv) => {
                         const sl = STATUS_PV_CONFIG[pv.status] || STATUS_PV_CONFIG.en_cours;
-              const tl = TRUST_LEVEL_CONFIG[pv.trustLevel] || TRUST_LEVEL_CONFIG.non_verifie;
+              // Référentiel unique (23/12/2026) : le statut du compte, plus de score.
+              const st = statutReferentielCfg(pv.userId);
               return (
                 <tr key={pv._id} style={{ cursor: "pointer" }} onClick={() => openDetail(pv.userId?._id || pv.userId)}>
                   <td>
@@ -296,15 +261,7 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                       })()}
                     </span>
                   </td>
-                  <td>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <div style={{ flex: 1, height: 6, background: "#e2e8f0", borderRadius: 4, overflow: "hidden", minWidth: 60 }}>
-                        <div style={{ height: "100%", width: `${pv.trustScore}%`, background: pv.trustScore >= 75 ? "#16a34a" : pv.trustScore >= 50 ? "#f59e0b" : "#ef4444", borderRadius: 4, transition: "width 0.4s" }} />
-                      </div>
-                      <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#0f1b3f", minWidth: 28 }}>{pv.trustScore}</span>
-                    </div>
-                  </td>
-                  <td><span className={styles.badge} style={{ color: tl.color, background: tl.bg }}>{tl.label}</span></td>
+                  <td>{st ? <span className={styles.badge} style={{ color: st.color, background: st.bg }}>{st.label}</span> : <span className={styles.badge} style={{ color: "#92400e", background: "#fef3c7" }}>À vérifier</span>}</td>
                   <td>
                     <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
                       {CRITERIA_CONFIG.map((c) => (
@@ -425,12 +382,11 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
             {/* Header */}
             <div className={styles.pvDrawerHeader}>
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <TrustScoreRing score={pvDetail.trustScore || 0} />
                 <div>
                   <div style={{ fontWeight: 900, fontSize: "1.05rem", color: "#0f1b3f" }}>{pvDetail.companyName}</div>
                   <div style={{ fontSize: "0.78rem", color: "#64748b" }}>{COMPANY_TYPES.find((t) => t.value === pvDetail.companyType)?.label} · {pvDetail.country || "—"}</div>
                   <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
-                    {(() => { const sl = STATUS_PV_CONFIG[pvDetail.status] || STATUS_PV_CONFIG.en_cours; const tl = TRUST_LEVEL_CONFIG[pvDetail.trustLevel] || TRUST_LEVEL_CONFIG.non_verifie; return (<><span className={styles.badge} style={{ color: sl.color, background: sl.bg }}>{sl.label}</span><span className={styles.badge} style={{ color: tl.color, background: tl.bg }}><Star size={16} aria-hidden="true" /> {tl.label}</span></>); })()}
+                    {(() => { const sl = STATUS_PV_CONFIG[pvDetail.status] || STATUS_PV_CONFIG.en_cours; const st = statutReferentielCfg(pvDetail.userId); return (<><span className={styles.badge} style={{ color: sl.color, background: sl.bg }}>{sl.label}</span>{st && <span className={styles.badge} style={{ color: st.color, background: st.bg }}><Star size={16} aria-hidden="true" /> {st.label}</span>}</>); })()}
                   </div>
                 </div>
               </div>
@@ -534,14 +490,10 @@ export function PartnerVerifSection({ headers, pvList, pvStats, pvLoading, pvFil
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {/* Jauge globale */}
                   <div style={{ background: "linear-gradient(135deg, #0f1b3f, #1e3a8a)", borderRadius: 14, padding: "18px 20px", display: "flex", alignItems: "center", gap: 20, marginBottom: 8 }}>
-                    <TrustScoreRing score={pvDetail.trustScore || 0} />
                     <div>
-                      <div style={{ color: "#fff", fontWeight: 900, fontSize: "1rem" }}>Trust Score Global</div>
+                      <div style={{ color: "#fff", fontWeight: 900, fontSize: "1rem" }}>Critères du dossier</div>
                       <div style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.8rem" }}>
                         {CRITERIA_CONFIG.filter((c) => pvDetail.criteria?.[c.key]?.verified).length} / {CRITERIA_CONFIG.length} critères validés
-                      </div>
-                      <div style={{ color: "rgba(255,255,255,0.9)", fontSize: "0.82rem", marginTop: 4 }}>
-                        Niveau : <strong>{TRUST_LEVEL_CONFIG[pvDetail.trustLevel]?.label || "Non vérifié"}</strong>
                       </div>
                     </div>
                   </div>

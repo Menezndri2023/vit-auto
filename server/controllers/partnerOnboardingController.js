@@ -805,7 +805,7 @@ export const adminList = async (req, res) => {
       // plafond à 50 le coupait silencieusement en deux, cachant la moitié des
       // dossiers à l'admin dès que leur nombre dépassait 50 (bug réel).
       fetchPrimaryPage: (skip, lim) => PartnerOnboarding.find(filter)
-        .populate("userId", "firstName lastName email phone profilePhoto certificationBadge country")
+        .populate("userId", "firstName lastName email phone profilePhoto country")
         .populate("businessId", "companyName country ville")
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -813,7 +813,7 @@ export const adminList = async (req, res) => {
         .lean({ virtuals: true }),
       fetchOrphanPage: includeOrphans ? async (skip, lim) => {
         const orphanUsers = await User.find({ role: "partenaire", _id: { $nin: existingUserIds } })
-          .select("firstName lastName email phone profilePhoto certificationBadge country createdAt")
+          .select("firstName lastName email phone profilePhoto country createdAt")
           .sort({ createdAt: -1 })
           .skip(skip)
           .limit(lim)
@@ -843,7 +843,7 @@ export const adminList = async (req, res) => {
             hasBusiness:      !!biz,
             status:           "aucun_dossier",
             referenceNumber:  null,
-            userId:           { _id: u._id, firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.phone, profilePhoto: u.profilePhoto, certificationBadge: u.certificationBadge, country: u.country },
+            userId:           { _id: u._id, firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.phone, profilePhoto: u.profilePhoto, country: u.country },
             businessId:       biz ? { _id: biz._id, companyName: biz.companyName, country: biz.country, ville: biz.ville } : null,
             companyInfo:      { legalName: companyName, registrationCountry: biz?.country || u.country || null },
             partnerType:      null,
@@ -890,7 +890,7 @@ export const adminStats = async (req, res) => {
 export const adminGetOne = async (req, res) => {
   try {
     const doc = await PartnerOnboarding.findById(req.params.id)
-      .populate("userId", "firstName lastName email phone profilePhoto certificationBadge kycStatus createdAt")
+      .populate("userId", "firstName lastName email phone profilePhoto kycStatus createdAt")
       .populate("businessId", "companyName country ville isConcessionnaire")
       .populate("adminReview.reviewedBy", "firstName lastName email")
       .populate("auditLog.performedBy", "firstName lastName")

@@ -66,6 +66,7 @@ import { masquerContactsReservation, masquerCoordonnees, STATUTS_MASQUES } from 
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { contactVerifie, refusContactNonVerifie } from "../middleware/auth.js";
+import { CHAMPS_REFERENTIEL, statutPartenaire } from "../utils/referentielStatuts.js";
 // Contestation d'une réservation (2026-11-01) : elle ne change plus le statut.
 // La réservation reste « en attente de validation », contestée par le client
 // (clientValidation.disputedAt), jusqu'à la décision de l'équipe. Le statut
@@ -763,12 +764,14 @@ export const createBooking = async (req, res) => {
 
         // Réservation instantanée : le partenaire a activé Vehicle.instantBook,
         // mais ça ne suffit jamais seul — re-vérifié à chaque réservation que le
-        // partenaire est toujours certifié/Partenaire Fondateur (pas figé à l'activation
-        // du booléen, un partenaire déclassé/suspendu depuis ne doit plus en
-        // bénéficier même si le champ est resté à true sur l'annonce).
+        // partenaire est toujours VÉRIFIÉ au sens du référentiel unique
+        // (utils/referentielStatuts.js, 23/12/2026) — pas figé à l'activation
+        // du booléen : un partenaire suspendu depuis n'en bénéficie plus, même
+        // si le champ est resté à true sur l'annonce. L'offre Fondateur ne
+        // dispense de rien.
         if (vehicle.instantBook) {
-          const ownerUser = await User.findById(vehicle.owner).select("certificationBadge isFounder").lean();
-          if (ownerUser?.isFounder || (ownerUser?.certificationBadge && ownerUser.certificationBadge !== "none")) {
+          const ownerUser = await User.findById(vehicle.owner).select(CHAMPS_REFERENTIEL).lean();
+          if (statutPartenaire(ownerUser).partenaireVerifie) {
             instantConfirm = true;
           }
         }

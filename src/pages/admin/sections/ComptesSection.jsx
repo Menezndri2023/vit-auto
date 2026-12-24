@@ -1,4 +1,4 @@
-import { Badge, CERTIF_CFG, CountryFlag, Pagination, ROLE_CONFIG, fmtDate, kycAffiche } from "../shared.jsx";
+import { Badge, statutReferentielCfg, CountryFlag, Pagination, ROLE_CONFIG, fmtDate, kycAffiche } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Pencil, Shield, Trash2, Gift, Link2 } from "lucide-react";
 
@@ -53,7 +53,7 @@ export default function ComptesSection({
               const rc = ROLE_CONFIG[u.role] || ROLE_CONFIG.client;
               const isSelf = String(u._id) === String(user?.id ?? user?._id);
               const kyc    = kycAffiche(u);
-              const certif = CERTIF_CFG[u.certificationBadge];
+              const certif = statutReferentielCfg(u);
               return (
                 <tr key={u._id} className={`${styles.tr} ${!u.isActive ? styles.trBlocked : ""}`}>
                   <td>

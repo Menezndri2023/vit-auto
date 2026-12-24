@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest } from "../test/renderPage";
-import PartnerCertification from "./PartnerCertification";
 import PartnerPMSDashboard from "./PartnerPMSDashboard";
 import BandeauValidation from "../components/BandeauValidation/BandeauValidation";
 
@@ -26,13 +25,6 @@ const ouvrir = (element, route, path, validation, routes = {}) => {
 };
 
 describe("Partenaire validé : plus aucune démarche affichée comme due", () => {
-  it("page Certification : bandeau « compte vérifié », certification présentée comme facultative", async () => {
-    ouvrir(<PartnerCertification />, "/partner-certification", "/partner-certification", VALIDE,
-      { "/api/certification/status": { certification: null } });
-    await waitFor(() => expect(screen.getByText(/Votre compte partenaire est vérifié/)).toBeInTheDocument(), ATTENTE);
-    expect(screen.getByText(/facultative/)).toBeInTheDocument();
-  });
-
   it("PMS, Mon Entreprise : bandeau « compte vérifié » pour un partenaire validé", async () => {
     ouvrir(<PartnerPMSDashboard />, "/partner-pms?section=company", "/partner-pms", VALIDE);
     await waitFor(() => expect(screen.getByText(/Votre compte partenaire est vérifié/)).toBeInTheDocument(), ATTENTE);
@@ -40,7 +32,7 @@ describe("Partenaire validé : plus aucune démarche affichée comme due", () =>
 
   it("PMS, Mon Entreprise : pas de bandeau tant que des pièces manquent", async () => {
     ouvrir(<PartnerPMSDashboard />, "/partner-pms?section=company", "/partner-pms", A_COMPLETER);
-    await waitFor(() => expect(screen.getByText(/Certification VIT AUTO en 8 étapes/)).toBeInTheDocument(), ATTENTE);
+    await waitFor(() => expect(screen.getByText(/se déposent dans votre dossier/)).toBeInTheDocument(), ATTENTE);
     expect(screen.queryByText(/Votre compte partenaire est vérifié/)).toBeNull();
   });
 

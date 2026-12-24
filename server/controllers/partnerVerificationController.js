@@ -85,12 +85,11 @@ export async function notifierDossier(userId, ligne, lien = "/vendor/dashboard")
 // ── GET /api/partner-verification/admin/list ──────────────────────────────────
 export const adminList = async (req, res) => {
   try {
-    const { status, trustLevel, companyType, search, registre, page = 1, limit = 30 } = req.query;
+    const { status, companyType, search, registre, page = 1, limit = 30 } = req.query;
     const filter = {};
     if (status)      filter.status = status;
     // File « registre à contrôler » (lot C2, 22/12/2026).
     if (registre === "a_controler") filter["registre.verification.statut"] = "a_controler";
-    if (trustLevel)  filter.trustLevel = trustLevel;
     if (companyType) filter.companyType = companyType;
     if (search) {
       const safe = escapeRegex(String(search).slice(0, 100));
@@ -110,7 +109,7 @@ export const adminList = async (req, res) => {
     // combinePaginated pour la pagination correcte à travers les deux sources
     // (bug réel trouvé en audit : les orphelins n'étaient jamais paginés et se
     // répétaient identiques sur chaque page).
-    const includeOrphans = !status && !trustLevel && !companyType && !search && !registre;
+    const includeOrphans = !status && !companyType && !search && !registre;
     let existingUserIds = null;
 
     const primaryTotal = await PartnerVerification.countDocuments(filter);
@@ -123,15 +122,17 @@ export const adminList = async (req, res) => {
     const { items: allDocs, total: allTotal } = await combinePaginated({
       page, limit, primaryTotal, orphanTotal,
       fetchPrimaryPage: (skip, lim) => PartnerVerification.find(filter)
-        .populate("userId", "firstName lastName email phone profilePhoto role")
+        // Référentiel unique (23/12/2026) : le statut du partenaire se lit sur
+        // le compte ; plus de tri ni de filtre par score ou niveau de confiance.
+        .populate("userId", "firstName lastName email phone profilePhoto role isFounder validationPartenaire.statut validationPartenaire.entrepriseVerifiee")
         .populate("assignedTo", "firstName lastName")
-        .sort({ trustScore: -1, updatedAt: -1 })
+        .sort({ updatedAt: -1 })
         .skip(skip)
         .limit(lim)
         .lean(),
       fetchOrphanPage: includeOrphans ? async (skip, lim) => {
         const orphanUsers = await User.find({ role: "partenaire", _id: { $nin: existingUserIds } })
-          .select("firstName lastName email phone profilePhoto role createdAt")
+          .select("firstName lastName email phone profilePhoto role createdAt isFounder validationPartenaire.statut validationPartenaire.entrepriseVerifiee")
           .sort({ createdAt: -1 })
           .skip(skip)
           .limit(lim)
@@ -141,8 +142,6 @@ export const adminList = async (req, res) => {
           noDossier:  true,
           userId:     u,
           status:     "not_started",
-          trustScore: 0,
-          trustLevel: null,
           companyName: `${u.firstName || ""} ${u.lastName || ""}`.trim() || "Partenaire VIT AUTO",
           createdAt:  u.createdAt,
           updatedAt:  u.createdAt,
@@ -160,24 +159,17 @@ export const adminList = async (req, res) => {
 // ── GET /api/partner-verification/admin/stats ─────────────────────────────────
 export const adminStats = async (req, res) => {
   try {
-    const [total, byStatus, byLevel, byType, registresAControler] = await Promise.all([
+    const [total, byStatus, byType, registresAControler] = await Promise.all([
       PartnerVerification.countDocuments(),
       PartnerVerification.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-      PartnerVerification.aggregate([{ $group: { _id: "$trustLevel", count: { $sum: 1 } } }]),
       PartnerVerification.aggregate([{ $group: { _id: "$companyType", count: { $sum: 1 } } }]),
       PartnerVerification.countDocuments({ "registre.verification.statut": "a_controler" }),
-    ]);
-
-    const avgScore = await PartnerVerification.aggregate([
-      { $group: { _id: null, avg: { $avg: "$trustScore" } } },
     ]);
 
     res.json({
       total,
       byStatus:   Object.fromEntries(byStatus.map((x) => [x._id, x.count])),
-      byLevel:    Object.fromEntries(byLevel.map((x)  => [x._id, x.count])),
       byType:     Object.fromEntries(byType.map((x)   => [x._id, x.count])),
-      avgScore:   Math.round(avgScore[0]?.avg || 0),
       registresAControler, // lot C2 : file « registre à contrôler »
     });
   } catch (err) {
@@ -190,7 +182,7 @@ export const adminStats = async (req, res) => {
 export const adminDetail = async (req, res) => {
   try {
     let doc = await PartnerVerification.findOne({ userId: req.params.userId })
-      .populate("userId", "firstName lastName email phone profilePhoto role certificationBadge createdAt")
+      .populate("userId", "firstName lastName email phone profilePhoto role isFounder validationPartenaire.statut validationPartenaire.entrepriseVerifiee createdAt")
       .populate("certificationId")
       .populate("assignedTo", "firstName lastName email")
       .populate("auditLog.performedBy", "firstName lastName")
@@ -344,7 +336,9 @@ export const adminToggleCriterion = async (req, res) => {
       await notifierDossier(doc.userId, `Critère validé : ${LIBELLES_CRITERES[criterion] || criterion}.`);
     }
 
-    res.json({ success: true, verification: doc.toObject(), trustScore: doc.trustScore, trustLevel: doc.trustLevel });
+    // Référentiel unique (23/12/2026) : ni score ni niveau de confiance renvoyés.
+    const { trustScore: _s, trustLevel: _l, ...verification } = doc.toObject();
+    res.json({ success: true, verification });
   } catch (err) {
     logger.error("partnerVerif adminToggleCriterion:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -446,7 +440,7 @@ export const adminDelete = async (req, res) => {
 export const getMine = async (req, res) => {
   try {
     const doc = await PartnerVerification.findOne({ userId: req.user.id })
-      .select("companyName companyType status trustScore trustLevel criteria exportCountries importCountries vehicleCategories yearsExperience updatedAt")
+      .select("companyName companyType status criteria exportCountries importCountries vehicleCategories yearsExperience updatedAt")
       .lean();
 
     if (!doc) {
@@ -464,7 +458,7 @@ export const getMine = async (req, res) => {
 export const publicProfile = async (req, res) => {
   try {
     const doc = await PartnerVerification.findOne({ userId: req.params.userId, status: "verifie" })
-      .select("companyName companyType country city website trustScore trustLevel criteria exportCountries importCountries vehicleCategories yearsExperience logoUrl")
+      .select("companyName companyType country city website criteria exportCountries importCountries vehicleCategories yearsExperience logoUrl")
       .lean();
     if (!doc) return res.status(404).json({ message: "Profil non trouvé ou non vérifié." });
     res.json({ verification: doc });

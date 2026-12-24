@@ -3,8 +3,9 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { MENU_ADMIN, ENTREE_DE_ONGLET, construireMenu } from "./menuAdmin";
 
-// Menu à 29 entrées (exploitant, 14/12/2026) : aucun des 51 onglets ne doit
-// disparaître ni apparaître deux fois.
+// Menu à 29 entrées (exploitant, 14/12/2026) : aucun des 50 onglets ne doit
+// disparaître ni apparaître deux fois. « Certifications » (huit niveaux) est
+// retiré le 23/12/2026 — référentiel unique des statuts.
 const source = readFileSync(join(globalThis.process.cwd(), "src/pages/AdminPanel.jsx"), "utf8");
 const catalogue = source.slice(source.indexOf("const NAV_GROUPS_ALL = ["), source.indexOf("const ONGLETS_ADMIN ="));
 const cles = [...catalogue.matchAll(/\{ key: "([a-z_]+)"/g)].map((m) => m[1]);
@@ -16,8 +17,9 @@ describe("Menu d'administration à 29 entrées", () => {
     expect(entrees).toHaveLength(29);
     expect(MENU_ADMIN).toHaveLength(9);
   });
-  it("chacun des 51 onglets est dans exactement une entrée", () => {
-    expect(cles.length).toBe(51);
+  it("chacun des 50 onglets est dans exactement une entrée", () => {
+    expect(cles.length).toBe(50);
+    expect(cles).not.toContain("certification");
     expect([...membres].sort()).toEqual([...cles].sort());
     expect(new Set(membres).size).toBe(membres.length);
     for (const k of cles) expect(ENTREE_DE_ONGLET[k], k).toBeTruthy();

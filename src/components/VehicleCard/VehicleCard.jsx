@@ -179,16 +179,15 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
               </span>
             )}
             {/* Badge « Vérifié » : SEULEMENT si l'identité du partenaire est
-                vérifiée (décision du 14/12/2026) ; la certification ne fait
-                que changer sa couleur, l'Offre Partenaire Fondateur ne l'ouvre pas. */}
+                vérifiée (décision du 14/12/2026) ; l'Offre Partenaire Fondateur
+                ne fait que changer sa couleur, elle ne l'ouvre pas. */}
             {car.identiteVerifiee && (
               <span
                 className={styles.certBadge}
                 style={{
-                  background:
-                    car.certificationBadge === "premium"   ? "linear-gradient(135deg,#1e3a6e,#33508f)" :
-                    car.certificationBadge === "fondateur" ? "linear-gradient(135deg,#d97706,#f59e0b)" :
-                    "linear-gradient(135deg,#059669,#10b981)",
+                  background: car.fondateur
+                    ? "linear-gradient(135deg,#d97706,#f59e0b)"
+                    : "linear-gradient(135deg,#059669,#10b981)",
                 }}
                 title={t("card.identityVerified")}
               >

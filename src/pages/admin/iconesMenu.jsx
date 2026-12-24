@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ChartLine, Compass, Users, ShieldCheck, Award, SearchCheck, Layers, Crown, Target,
+  LayoutDashboard, ChartLine, Compass, Users, ShieldCheck, SearchCheck, Layers, Crown, Target,
   Store, CarFront, Palette, Megaphone, ClipboardList, Clock, FileSignature, UserRound, Sailboat, ScrollText,
   Landmark, Umbrella, Wrench, Handshake, Cog, Globe, PackageOpen, Ship, Anchor, Truck, Container, Calculator,
   Scale, Headphones, LifeBuoy, Eye, Flag, Star, Percent, HandCoins, FileText, CreditCard, Settings, Lock,
@@ -10,7 +10,7 @@ import {
 // des émojis. Un onglet ajouté sans icône retombe sur son émoji.
 const ICONES = {
   dashboard: LayoutDashboard, analytics: ChartLine, direction: Compass,
-  users: Users, kyc: ShieldCheck, certification: Award,
+  users: Users, kyc: ShieldCheck,
   partner_verif: SearchCheck, secteurs: Layers, founding_partners: Crown, partner_crm: Target, pms_partners: Store,
   catalogue: CarFront, marketing: Palette, ads: Megaphone,
   bookings: ClipboardList, pending_validation: Clock, contrats: FileSignature, chauffeurs: UserRound,

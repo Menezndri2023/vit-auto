@@ -147,9 +147,8 @@ describe("dossier partenaire unique", () => {
     expect(d.validation.piecesFacultatives.map((x) => [x.code, x.fournie])).toEqual([["registre", true]]);
     expect(d.validation.entrepriseVerifiee).toBe(false);
     expect(d.validation.manquantes.map((x) => x.code)).toEqual(["identite_representant"]);
-    // Le score est recalculé par le modèle à l'enregistrement : on affiche celui en base.
-    const score = (await PartnerVerification.findOne({ userId: p._id }).lean()).trustScore;
-    expect(d.etapes.find((e) => e.code === "verification")).toMatchObject({ etat: "a_traiter", detail: `En attente d'examen — score de confiance ${score}/100` });
+    // Référentiel unique (23/12/2026) : plus de score de confiance affiché.
+    expect(d.etapes.find((e) => e.code === "verification")).toMatchObject({ etat: "a_traiter", detail: "En attente d'examen" });
     expect(d.annonces).toEqual([expect.objectContaining({ type: "vehicules", total: 2, parStatut: { approved: 1, pending: 1 } })]);
     expect(d.activite).toMatchObject({ litigesOuverts: 1, reservations: { total: 1, contestees: 1 } });
     expect(d.activite.facturesImpayees.map((f) => [f.devise, f.nombre, f.reste]).sort()).toEqual([["EUR", 1, 20], ["MAD", 1, 200]]);

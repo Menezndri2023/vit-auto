@@ -18,7 +18,6 @@ export const AIDE_ONGLETS = {
   users:              { role: "Tous les comptes : clients, partenaires, administrateurs.", action: "Recherchez un compte, changez son rôle, activez-le, bloquez-le ou supprimez-le." },
   kyc:                { role: "Les pièces d'identité envoyées pour vérification.", action: "Comparez la pièce et le selfie, puis validez, refusez ou demandez une nouvelle pièce." },
   partner_verif:      { role: "La vérification complète des partenaires (registre, représentant, documents).", action: "Cochez les points contrôlés ; le score de confiance se calcule tout seul." },
-  certification:      { role: "Les niveaux de certification demandés par les partenaires.", action: "Examinez les justificatifs de chaque niveau soumis et décidez." },
   // ── Partenaires ──
   secteurs:           { role: "Les demandes d'un partenaire pour exercer un métier supplémentaire.", action: "Acceptez ou refusez l'ouverture du secteur demandé." },
   founding_partners:  { role: "Le programme Partenaire Fondateur : lettres d'intention et accords.", action: "Suivez chaque dossier, envoyez ou relancez la signature." },

@@ -22,7 +22,10 @@ describe("getUserTrustOverview — clés existantes (non-régression)", () => {
     expect(overview.sellerType).toBe("particulier");
     expect(overview.foundingPartner).toBe(null);
     expect(overview.partnerVerification).toBe(null);
-    expect(overview.partnerCertification).toBe(null);
+    // Référentiel unique (23/12/2026) : plus de certification en huit niveaux.
+    expect(overview.partnerCertification).toBeUndefined();
+    expect(overview.certificationBadge).toBeUndefined();
+    expect(overview.referentiel).toEqual({ compteVerifie: false, partenaireVerifie: false, entrepriseVerifiee: false, fondateur: false });
     expect(overview.importerProfile).toBe(null);
     expect(overview.showroom).toBe(null);
   });

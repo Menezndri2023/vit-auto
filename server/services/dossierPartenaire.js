@@ -153,7 +153,7 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
 
   const [chauffeurs, verif, certif, onboardings, importateur, entreprises, vehicules, activites, pieces, annoncesIE, plan] = await Promise.all([
     Driver.find({ owner: user._id }).select("firstName lastName status retenuParAdmin publieAutoLe cv identityDocument licenseDocument vehiculeDocuments autorisationTransport createdAt").lean(),
-    PartnerVerification.findOne({ userId: user._id }).select("status trustScore trustLevel documents").lean(),
+    PartnerVerification.findOne({ userId: user._id }).select("status documents").lean(),
     PartnerCertification.findOne({ userId: user._id }).lean(),
     PartnerOnboarding.find({ userId: user._id }).select("status referenceNumber isFoundingPartner legalEntityType individualDoc legalDocs").lean(),
     ImporterPartnerProfile.findOne({ userId: user._id }).select("status badgeLevel documents").lean(),
@@ -195,7 +195,8 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
     etapes.push({
       code: "verification", libelle: "Vérification partenaire", onglet: "partner_verif",
       etat: verif.status === "verifie" ? "ok" : ["suspendu", "rejete"].includes(verif.status) ? "bloque" : "a_traiter",
-      detail: `${lib}${typeof verif.trustScore === "number" ? ` — score de confiance ${verif.trustScore}/100` : ""}`,
+      // Référentiel unique (23/12/2026) : plus de score de confiance affiché.
+      detail: lib,
     });
   }
   for (const d of chauffeurs.filter((x) => x.status !== "archived")) {

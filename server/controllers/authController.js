@@ -11,7 +11,8 @@ import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import { serverValidateIdentity } from "../utils/idValidation.js";
 import { smsConfigured, twilioVerifyConfigured } from "../utils/smsConfigured.js";
-import { autorisationProvisoireActive, refusDePublication } from "../utils/publishingGate.js";
+import { refusDePublication } from "../utils/publishingGate.js";
+import { statutPartenaire } from "../utils/referentielStatuts.js";
 import { dispatch } from "../queue/index.js";
 import { sendVerification, checkVerification } from "../services/twilioVerify.js";
 import { isValidCountryCode } from "../utils/countries.js";
@@ -167,8 +168,7 @@ function safeUser(u) {
     importerProfile:  u.importerProfile  || null,
     // Bug réel corrigé (audit) : ces 3 champs sont lus directement sur l'objet
     // `user` d'AuthContext par VendorDashboard.jsx (isFounder pour les portes
-    // KYC/certification, certificationBadge pour la bannière "Certification
-    // requise", driverLicenseOcr.expiryDate pour l'alerte de péremption du
+    // KYC/certification, driverLicenseOcr.expiryDate pour l'alerte de péremption du
     // permis) mais n'étaient jamais renvoyés par safeUser() — toujours
     // `undefined` côté client, rendant ces fonctionnalités silencieusement
     // invisibles/mortes pour TOUS les partenaires, pas seulement les
@@ -176,21 +176,20 @@ function safeUser(u) {
     // les images recto/verso ni le texte OCR brut, comme `identity` déjà
     // limité à `.status` ci-dessus).
     isFounder:          !!u.isFounder,
-    certificationBadge: u.certificationBadge || "none",
-    // Publication ouverte par l'exploitant avant les pièces (voir
-    // utils/publishingGate.js) : sans ce booléen, l'espace partenaire
-    // affichait « Certification requise pour publier » à un partenaire dont
-    // les annonces sont déjà en ligne. Jamais les détails de l'octroi.
-    publishingGranted:  autorisationProvisoireActive(u),
+    // Référentiel unique des statuts (utils/referentielStatuts.js, 23/12/2026) :
+    // l'ancien badge bronze/argent/or/vérifié et l'autorisation provisoire ne
+    // sont plus renvoyés — l'espace partenaire lit ces deux booléens.
+    partenaireVerifie:  statutPartenaire(u).partenaireVerifie,
+    entrepriseVerifiee: statutPartenaire(u).entrepriseVerifiee,
     // Peut publier aujourd'hui (même règle que le serveur, utils/publishingGate.js) :
-    // fondateur, partenaire validé, particulier vérifié, certifié ou autorisé.
+    // partenaire validé, ou particulier à l'identité vérifiée.
     peutPublier:        u.role === "partenaire" && !refusDePublication(u),
     loyaltyPoints:      u.loyaltyPoints ?? 0,
     driverLicenseOcr: u.driverLicenseOcr ? {
       expiryDate: u.driverLicenseOcr.expiryDate || null,
       isExpired:  !!u.driverLicenseOcr.isExpired,
     } : null,
-    // Même piège que ci-dessus (isFounder/certificationBadge), à nouveau
+    // Même piège que ci-dessus (isFounder), à nouveau
     // constaté : ces champs, ajoutés par des chantiers plus récents (avis
     // bidirectionnels, auto-acceptation, parrainage), n'étaient lus par le
     // frontend (AuthContext.user) qu'après une réponse PATCH /api/users/me

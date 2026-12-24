@@ -124,8 +124,10 @@ function controlerOffresFinancement(body, cible) {
 // par l'équipe — booléen seul, jamais le reste de la validation partenaire.
 function proprietairePublic(o) {
   if (!o || typeof o !== "object") return o;
-  const { kycStatus, identity, validationPartenaire, ...reste } = o;
-  return { ...reste, identiteVerifiee: identiteVerifieeDe({ kycStatus, identity }), entrepriseVerifiee: validationPartenaire?.entrepriseVerifiee === true };
+  // Référentiel unique (utils/referentielStatuts.js) : l'ancien badge
+  // bronze/argent/or/vérifié n'est plus jamais renvoyé ni lu.
+  const { kycStatus, identity, validationPartenaire, isFounder, certificationBadge: _ancien, ...reste } = o;
+  return { ...reste, identiteVerifiee: identiteVerifieeDe({ kycStatus, identity }), entrepriseVerifiee: validationPartenaire?.entrepriseVerifiee === true, fondateur: isFounder === true };
 }
 
 // ── Créer une annonce véhicule (partenaire) ───────────────────────────────────
@@ -174,8 +176,8 @@ export const createVehicle = async (req, res) => {
     }
 
     // ── Suspension/rejet Vérification Partenaire ────────────────────────────
-    // certificationBadge (ci-dessus) et PartnerVerification sont deux systèmes
-    // de vérification distincts qui ne communiquaient jamais entre eux : un
+    // La garde de publication (ci-dessus) et PartnerVerification étaient deux
+    // systèmes distincts qui ne communiquaient jamais entre eux : un
     // admin suspendant/rejetant un dossier via l'onglet "Vérification
     // Partenaires" (adminUpdateStatus) ne faisait qu'envoyer une notification —
     // rien n'empêchait réellement le partenaire de continuer à publier.
@@ -639,7 +641,7 @@ export const getVehicles = async (req, res) => {
       const ownerIds = [...new Set(vehicles.map((v) => v.owner?.toString()).filter(Boolean))];
       const businessIds = [...new Set(vehicles.map((v) => v.business?.toString()).filter(Boolean))];
       const [owners, businesses] = await Promise.all([
-        User.find({ _id: { $in: ownerIds } }).select("firstName ville certificationBadge kycStatus identity.status validationPartenaire.entrepriseVerifiee").lean(),
+        User.find({ _id: { $in: ownerIds } }).select("firstName ville isFounder kycStatus identity.status validationPartenaire.entrepriseVerifiee").lean(),
         businessIds.length ? PartnerBusinessModel.find({ _id: { $in: businessIds } }).select("companyName isConcessionnaire").lean() : [],
       ]);
       const ownerMap = Object.fromEntries(owners.map((o) => [o._id.toString(), proprietairePublic(o)]));
@@ -685,7 +687,7 @@ export const getVehicles = async (req, res) => {
           { $lookup: { from: "users", localField: "owner", foreignField: "_id", as: "owner",
               // identiteVerifiee : seul état public de la vérification (le
               // statut KYC lui-même n'est jamais renvoyé) — décision du 14/12.
-              pipeline: [{ $project: { firstName: 1, ville: 1, certificationBadge: 1, identiteVerifiee: { $or: [{ $eq: ["$kycStatus", "VERIFIE"] }, { $eq: ["$identity.status", "verified"] }] }, entrepriseVerifiee: { $eq: ["$validationPartenaire.entrepriseVerifiee", true] } } }] } },
+              pipeline: [{ $project: { firstName: 1, ville: 1, fondateur: { $eq: ["$isFounder", true] }, identiteVerifiee: { $or: [{ $eq: ["$kycStatus", "VERIFIE"] }, { $eq: ["$identity.status", "verified"] }] }, entrepriseVerifiee: { $eq: ["$validationPartenaire.entrepriseVerifiee", true] } } }] } },
           { $lookup: { from: "partnerbusinesses", localField: "business", foreignField: "_id", as: "business",
               pipeline: [{ $project: { companyName: 1, isConcessionnaire: 1 } }] } },
           { $addFields: {
@@ -718,8 +720,8 @@ export const getVehicleById = async (req, res) => {
       return res.status(404).json({ message: "Véhicule introuvable." });
     }
     const ownerFields = agitEnAdmin(req, "catalogue")
-      ? "firstName lastName email phone profilePhoto role isActive kycStatus identity.status certificationBadge createdAt ville partnerRating validationPartenaire.entrepriseVerifiee"
-      : "firstName lastName country ville certificationBadge partnerRating kycStatus identity.status validationPartenaire.entrepriseVerifiee";
+      ? "firstName lastName email phone profilePhoto role isActive kycStatus identity.status isFounder createdAt ville partnerRating validationPartenaire.statut validationPartenaire.entrepriseVerifiee"
+      : "firstName lastName country ville isFounder partnerRating kycStatus identity.status validationPartenaire.entrepriseVerifiee";
     const vehicle = await Vehicle.findById(id)
       .populate("owner", ownerFields)
       .populate("business", "companyName isConcessionnaire")

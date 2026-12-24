@@ -86,9 +86,8 @@ router.patch("/:id/role",      auditerRefus("user.role_change", "User"), authent
 }));
 router.patch("/:id/phone",     authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.adminUpdatePhone);
 router.patch("/:id/toggle",    authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.toggleUserActive);
-// Autorise un partenaire à publier avant sa certification, pour une durée
-// limitée (days: 0 pour révoquer). N'accorde aucun badge public.
-router.patch("/:id/provisional-publishing", authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), u.setProvisionalPublishing);
+// L'autorisation provisoire de publier est retirée (référentiel unique,
+// 23/12/2026) : publier exige un partenaire vérifié, sans exception.
 router.patch("/:id/verify-identity", authenticate, authorizeAdmin, requireAdminScope("kyc"), validateObjectId(), u.adminVerifyIdentity);
 // Double validation (gouvernance 2026-11-30) : supprimer un compte, ou faire
 // d'un compte un administrateur Direction (accès complet), exige l'accord d'un

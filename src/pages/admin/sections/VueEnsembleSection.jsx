@@ -8,7 +8,7 @@ import { BarChart3, Car, CheckCircle2, CreditCard, FileText, Globe, Handshake, H
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
 export default function VueEnsembleSection({
   canSeeTab, disputedBk, ieRequests, ieRequestsTotal, maxRev,
-  pendingActivities, pendingCert, pendingDrivers, pendingIe, pendingImp, pendingInv,
+  pendingActivities, pendingDrivers, pendingIe, pendingImp, pendingInv,
   pendingKyc, pendingReports, pendingSub, pendingSvcReq, pendingValidationTotal, revByMonth,
   setActiveTab, stats,
 }) {
@@ -54,7 +54,6 @@ export default function VueEnsembleSection({
           { tab: "catalogue",          icon: <Car size={16} aria-hidden="true" />, n: stats?.vehicles?.pending || 0, label: "annonce(s) en attente de validation" },
           { tab: "chauffeurs",         icon: <IdCard size={16} aria-hidden="true" />, n: pendingDrivers,        label: "profil(s) chauffeur à valider" },
           { tab: "activites",          icon: <Sailboat size={16} aria-hidden="true" />, n: pendingActivities,      label: "activité(s) à valider" },
-          { tab: "certification",      icon: "🏅", n: pendingCert,            label: "certification(s) partenaire à examiner" },
           { tab: "paiements",          icon: <CreditCard size={16} aria-hidden="true" />, n: pendingSub,             label: "paiement(s) d'abonnement à confirmer" },
           { tab: "factures",           icon: <FileText size={16} aria-hidden="true" />, n: pendingInv,             label: "facture(s) en attente" },
           { tab: "reports",            icon: <Flag size={16} aria-hidden="true" />, n: pendingReports,         label: "signalement(s) à traiter" },

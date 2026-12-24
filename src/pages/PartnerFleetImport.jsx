@@ -327,7 +327,7 @@ const PartnerFleetImport = () => {
           <p className={styles.hint}>
             Pour publier des annonces Import/Export (manuellement ou en masse), terminez d'abord votre vérification partenaire. L'Offre Partenaire Fondateur n'est pas nécessaire.
           </p>
-          <Link to="/partner-certification" className={styles.primaryBtn} style={{ display: "inline-block", textDecoration: "none", marginTop: 12 }}>
+          <Link to="/vendor/dossier" className={styles.primaryBtn} style={{ display: "inline-block", textDecoration: "none", marginTop: 12 }}>
             Terminer ma vérification →
           </Link>
         </div>

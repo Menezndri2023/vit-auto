@@ -97,11 +97,9 @@ export function kycAffiche(u) {
   return KYC_CFG[u?.kycStatus] || { label: "—", color: "#94a3b8", bg: "#f8fafc" };
 }
 
-export const CERTIF_CFG = {
-  premium:   { label: "Premium",   color: "#1e3a6e", bg: "#eef1f8" },
-  fondateur: { label: "Fondateur", color: "#d97706", bg: "#fef3c7" },
-  verifie:   { label: "Vérifié",  color: "#16a34a", bg: "#dcfce7" },
-};
+// Statut d'un partenaire : référentiel unique (src/utils/referentielStatuts.js,
+// 23/12/2026) — l'ancien badge bronze/argent/or/vérifié n'est plus lu.
+export { statutReferentielCfg } from "../../utils/referentielStatuts.js";
 
 // Champs texte + documents soumis par niveau de certification partenaire (voir
 // server/models/PartnerCertification.js) — utilisé pour afficher à l'admin ce que
@@ -352,14 +350,6 @@ export const CRITERIA_CONFIG = [
   { key: "websiteVerified",   label: "Site web vérifié",              icon: <Globe size={16} aria-hidden="true" />, weight: 10, desc: "Site web actif et cohérent avec le profil" },
   { key: "verificationDone",  label: "Vérification terminée",         icon: <CheckCircle2 size={16} aria-hidden="true" />, weight:  7, desc: "Dossier complet, revue finale effectuée" },
 ];
-
-export const TRUST_LEVEL_CONFIG = {
-  non_verifie: { label: "Non vérifié", color: "#94a3b8", bg: "#f8fafc" },
-  bronze:      { label: "Bronze",      color: "#92400e", bg: "#fef3c7" },
-  argent:      { label: "Argent",      color: "#475569", bg: "#f1f5f9" },
-  or:          { label: "Or",          color: "#b45309", bg: "#fffbeb" },
-  platine:     { label: "Platine",     color: "#0f1b3f", bg: "#f4f6fb" },
-};
 
 export const STATUS_PV_CONFIG = {
   en_cours:    { label: "En cours",       color: "#0284c7", bg: "#e0f2fe" },

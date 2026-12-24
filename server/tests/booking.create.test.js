@@ -165,7 +165,7 @@ describe("bookingController.createBooking", () => {
 
   it("réservation instantanée (partenaire certifié) : transmise directement et confirmée d'emblée (fastTrack, 2026-09-14)", async () => {
     const client = await verifiedClient();
-    const certifiedOwner = await createUser({ role: "partenaire", certificationBadge: "verifie" });
+    const certifiedOwner = await createUser({ role: "partenaire", validationPartenaire: { statut: "valide" } });
     const vehicle = await createVehicleDoc({ owner: certifiedOwner._id, instantBook: true, pricePerDay: 1000 });
     const { req, res } = mockReqRes({
       user: client,
@@ -187,7 +187,7 @@ describe("bookingController.createBooking", () => {
 
   it("ignore instantBook si le propriétaire n'est plus certifié (jamais confiance dans le seul booléen)", async () => {
     const client = await verifiedClient();
-    const uncertifiedOwner = await createUser({ role: "partenaire", certificationBadge: "none" });
+    const uncertifiedOwner = await createUser({ role: "partenaire", validationPartenaire: { statut: "a_completer" } });
     const vehicle = await createVehicleDoc({ owner: uncertifiedOwner._id, instantBook: true, pricePerDay: 1000 });
     const { req, res } = mockReqRes({
       user: client,

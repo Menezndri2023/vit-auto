@@ -7,7 +7,6 @@ import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
 import { sendEmail } from "../services/communication/channels/EmailChannel.js";
 import { partnerDocumentsRequestTemplate } from "../services/communication/templates/email/PartnerDocumentsRequest.js";
-import { autorisationProvisoireActive } from "../utils/publishingGate.js";
 
 dotenv.config();
 
@@ -70,16 +69,15 @@ async function main() {
   ]);
   const enLigne = activites + vehicules + chauffeurs;
 
-  const provisoire = autorisationProvisoireActive(user);
+  // Référentiel unique (23/12/2026) : seul « partenaire vérifié » compte.
+  const statut = user.validationPartenaire?.statut || "—";
   console.log(`\n── ${user.firstName} ${user.lastName} <${user.email}>`);
   console.log(`   entité .................. ${business?.companyName || "—"}`);
   console.log(`   annonces en ligne ....... ${enLigne} (${activites} activités, ${vehicules} véhicules, ${chauffeurs} chauffeurs)`);
-  console.log(`   certification ........... ${user.certificationBadge}`);
-  const echeance = user.provisionalPublishing?.until || null;
-  console.log(`   autorisation provisoire   ${provisoire ? (echeance ? `active jusqu'au ${new Date(echeance).toISOString().slice(0, 10)}` : "active, sans échéance") : "aucune"}`);
+  console.log(`   validation partenaire ... ${statut}`);
 
-  if (user.certificationBadge !== "none") {
-    console.log("\n   ⚠️  Ce partenaire est DÉJÀ certifié — il n'a aucune pièce à fournir. Rien à envoyer.");
+  if (statut === "valide") {
+    console.log("\n   ⚠️  Ce partenaire est DÉJÀ vérifié — il n'a aucune pièce à fournir. Rien à envoyer.");
     await mongoose.disconnect();
     return;
   }
