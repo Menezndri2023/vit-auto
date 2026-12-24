@@ -4,9 +4,11 @@ import Notification from "../models/Notification.js";
 import {
   listerIntervenants, remplacerIntervenant, emettreLienMission,
   lireMissionParLien, avancerMissionParLien, positionMissionParLien, cancelBookingByClient,
+  remiseMissionParLien, retourMissionParLien, lireCodeRemise,
 } from "../controllers/bookingController.js";
 import { casAnnulation } from "../services/payment/annulation.js";
-import { createUser, createDriverDoc } from "./helpers/fixtures.js";
+import { migrerLienMissionCommun } from "../services/chauffeur/intervenants.js";
+import { createUser, createDriverDoc, createVehicleDoc, donnerPalier } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
 // ── Intervenants d'une société (lot « Intervenants », 24/12/2026) ───────────
@@ -160,7 +162,98 @@ describe("Intervenants — lien de mission sans compte", () => {
     const { gerant, b } = await societe();
     await appel(emettreLienMission, { user: gerant, params: { id: String(b._id) } });
     const lu = await Booking.findById(b._id).lean();
-    expect(lu.chauffeur.mission?.jeton).toBeUndefined();
-    expect(lu.chauffeur.mission.emisLe).toBeInstanceOf(Date);
+    expect(lu.mission?.jeton).toBeUndefined();
+    expect(lu.mission.emisLe).toBeInstanceOf(Date);
+  });
+});
+
+// ── Lot Loueur (24/12/2026) : l'agent qui remet le véhicule ─────────────────
+const PHOTO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+async function location({ livraison = false, palier = null, status = "confirmed" } = {}) {
+  const loueur = await createUser({ role: "partenaire", entityType: "entreprise", partnerActivity: "loueur" });
+  if (palier) await donnerPalier(loueur, palier);
+  const client = await createUser({ role: "client", emailVerified: true });
+  const v = await createVehicleDoc({ owner: loueur._id, title: "Dacia Duster 2022", pricePerDay: 400, currency: "MAD", country: "MA" });
+  const debut = new Date(Date.now() + 26 * H);
+  const b = await Booking.create({
+    type: "location", vehicle: v._id, client: client._id, status, adminValidation: { status: "approved" },
+    clientInfo, montantTotal: 1200, devise: "MAD", reference: `L-${Math.random().toString(36).slice(2, 8)}`,
+    location: { startDate: debut, endDate: new Date(debut.getTime() + 72 * H), days: 3, pickupMethod: livraison ? "livraison" : "retrait",
+      pickupLocation: "Agence Guéliz, Marrakech", ...(livraison ? { pickupPosition: { lat: 31.63, lng: -8.01, address: "Hôtel Atlas, Marrakech" } } : {}) },
+    ...(livraison ? { delivery: { status: "confirmed" } } : {}),
+  });
+  return { loueur, client, v, b };
+}
+const jetonDe = async (user, b, body = {}) => (await appel(emettreLienMission, { user, params: { id: String(b._id) }, body })).body.lien.split("/mission/")[1];
+const codeDe = async (client, b) => (await appel(lireCodeRemise, { user: client, params: { id: String(b._id) } })).body.code;
+
+describe("Intervenants — l'agent du loueur remet le véhicule par le lien", () => {
+  it("à l'agence : prêt → remise contre le code du client → véhicule remis, sans coordonnées du client", async () => {
+    const { loueur, client, b } = await location();
+    const jeton = await jetonDe(loueur, b, { intervenant: "  Mehdi  " });
+    let vue = (await appel(lireMissionParLien, { params: { jeton } })).body;
+    expect(vue).toMatchObject({ type: "location", mode: "agence", intervenant: "Mehdi", vehicule: "Dacia Duster 2022", client: "Salma I.", lieu: "Agence Guéliz, Marrakech", action: { statut: "ready" }, remise: null });
+    expect(JSON.stringify(vue)).not.toContain("+212600000001");
+    expect(JSON.stringify(vue)).not.toContain("1200");
+    expect((await appel(remiseMissionParLien, { params: { jeton }, body: { code: "000000" } })).body.code).toBe("ETAPE_INVALIDE");
+    expect((await appel(avancerMissionParLien, { params: { jeton }, body: { statut: "ready" } })).statusCode).toBe(200);
+    vue = (await appel(lireMissionParLien, { params: { jeton } })).body;
+    expect(vue.remise).toEqual({ codeExige: true, etatDesLieux: false });
+    const code = await codeDe(client, b);
+    const faux = code === "123456" ? "654321" : "123456";
+    expect((await appel(remiseMissionParLien, { params: { jeton }, body: { code: faux } })).body.code).toBe("CODE_REMISE");
+    const r = await appel(remiseMissionParLien, { params: { jeton }, body: { code } });
+    expect(r.statusCode).toBe(200);
+    const apres = await Booking.findById(b._id).lean();
+    expect(apres.status).toBe("client_arrived");
+    expect(apres.controle.remiseConfirmeeLe).toBeTruthy();
+    expect(apres.auditTrail.some((a) => a.action === "remise_code_confirme" && a.source === "MISSION")).toBe(true);
+    expect((await appel(lireMissionParLien, { params: { jeton } })).body.etapes.find((e) => e.courante)?.cle).toBe("client_arrived");
+  });
+
+  it("en livraison : je pars → GPS accepté → remise ; état des lieux exigé quand la formule l'inclut, puis retour", async () => {
+    const { loueur, client, b } = await location({ livraison: true, palier: "business" });
+    const jeton = await jetonDe(loueur, b);
+    expect((await appel(lireMissionParLien, { params: { jeton } })).body).toMatchObject({ mode: "livraison", lieu: "Hôtel Atlas, Marrakech", action: { statut: "in_progress" } });
+    expect((await appel(avancerMissionParLien, { params: { jeton }, body: { statut: "in_progress" } })).statusCode).toBe(200);
+    expect((await appel(positionMissionParLien, { params: { jeton }, body: { lat: 31.62, lng: -8.0 } })).statusCode).toBe(200);
+    const vue = (await appel(lireMissionParLien, { params: { jeton } })).body;
+    expect(vue).toMatchObject({ enRoute: true, remise: { codeExige: true, etatDesLieux: true } });
+    const code = await codeDe(client, b);
+    expect((await appel(remiseMissionParLien, { params: { jeton }, body: { code } })).body.code).toBe("ETAT_DES_LIEUX");
+    const r = await appel(remiseMissionParLien, { params: { jeton }, body: { code, etatDesLieux: { photos: [PHOTO], kilometrage: 45000, carburant: 80 } } });
+    expect(r.statusCode).toBe(200);
+    let apres = await Booking.findById(b._id).lean();
+    expect(apres.status).toBe("client_arrived");
+    expect(apres.etatDesLieux.depart.kilometrage).toBe(45000);
+    expect((await appel(lireMissionParLien, { params: { jeton } })).body.retour).toEqual({ etatDesLieux: true });
+    expect((await appel(retourMissionParLien, { params: { jeton }, body: { etatDesLieux: { photos: [PHOTO], kilometrage: 45600, carburant: 50 } } })).statusCode).toBe(200);
+    apres = await Booking.findById(b._id).lean();
+    expect(apres.etatDesLieux.retour.kilometrage).toBe(45600);
+  });
+
+  it("sans l'outil dans la formule : pas d'état des lieux par le lien ; pas de lien avant acceptation ; jeton d'un autre service refusé", async () => {
+    const { loueur, b } = await location({ status: "pending" });
+    expect((await appel(emettreLienMission, { user: loueur, params: { id: String(b._id) } })).body.code).toBe("STATUT_LIEN");
+    await Booking.updateOne({ _id: b._id }, { $set: { status: "client_arrived" } });
+    const jeton = await jetonDe(loueur, b);
+    expect((await appel(lireMissionParLien, { params: { jeton } })).body.retour).toBeNull();
+    expect((await appel(retourMissionParLien, { params: { jeton }, body: { etatDesLieux: { photos: [PHOTO] } } })).body.code).toBe("PLAN_REQUIS");
+    const intrus = await createUser({ role: "partenaire" });
+    expect((await appel(emettreLienMission, { user: intrus, params: { id: String(b._id) } })).statusCode).toBe(403);
+  });
+});
+
+describe("Intervenants — reprise des liens chauffeur émis avant le lot Loueur", () => {
+  it("chauffeur.mission → mission, le lien continue de marcher", async () => {
+    const { b } = await societe();
+    const jeton = "B".repeat(43);
+    await Booking.collection.updateOne({ _id: b._id }, { $set: { "chauffeur.mission": { jeton, emisLe: new Date() } } });
+    expect(await migrerLienMissionCommun()).toBe(1);
+    const brut = await Booking.collection.findOne({ _id: b._id });
+    expect(brut.chauffeur.mission).toBeUndefined();
+    expect(brut.mission.jeton).toBe(jeton);
+    expect((await appel(lireMissionParLien, { params: { jeton } })).body.reference).toBe(b.reference);
+    expect(await migrerLienMissionCommun()).toBe(0);
   });
 });

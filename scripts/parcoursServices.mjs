@@ -163,9 +163,35 @@ async function location(browser) {
   const prolongee = (await client(`/api/bookings/${b._id}/detail`)).data.booking;
   if (Math.abs(prolongee.montantBase - veh.pricePerDay * 5) > 0.01) throw new Error(`après prolongation, montant ${prolongee.montantBase} ≠ ${veh.pricePerDay} ${devise} × 5 (devise de la réservation ${prolongee.devise}, de l'annonce ${veh.prixDevise || "?"})`);
   ok(`client : prolongée de 2 jours → ${prolongee.montantBase} ${prolongee.devise || devise}`);
-  // Remise du véhicule : le client se présente, la transaction est conclue,
-  // puis le client valide — la machine à états des rendez-vous.
-  for (const status of ["in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"]) {
+  // Remise du véhicule par l'AGENT du loueur, sans compte (lot Loueur,
+  // 24/12/2026) : lien de mission → étape préalable → code de remise du
+  // client (+ état des lieux photo si la formule l'inclut) → véhicule remis.
+  const lien = await partner(`/api/bookings/${b._id}/lien-mission`, { method: "POST", body: { intervenant: "Mehdi" } });
+  attendu(lien, 200, "lien de mission de l'agent");
+  const agent = await contexte(browser, "agent", journal);
+  await agent.page.goto(lien.data.lien.replace(/^https?:\/\/[^/]+/, BASE), { waitUntil: "domcontentloaded", timeout: 60000 });
+  await agent.page.getByRole("heading", { name: "Bonjour Mehdi" }).waitFor({ timeout: 30000 });
+  if (/@vitauto-fixtures|\+2126000/.test(await texte(agent.page))) throw new Error("la page de l'agent expose l'e-mail ou le téléphone du client");
+  await clicStable(agent.page.getByRole("button", { name: /Le véhicule est prêt à l'agence|Je pars livrer le véhicule/ }));
+  const champCode = agent.page.getByLabel("Code de remise du client");
+  await champCode.waitFor({ timeout: 15000 });
+  const code = (await client(`/api/bookings/${b._id}/code-remise`)).data.code;
+  if (!/^\d{6}$/.test(code || "")) throw new Error(`code de remise du client indisponible : ${code}`);
+  await champCode.fill(code);
+  const photos = agent.page.locator("#edl-depart-photos");
+  const avecEdl = (await photos.count()) > 0;
+  if (avecEdl) {
+    await photos.setInputFiles({ name: "vehicule.png", mimeType: "image/png", buffer: PNG });
+    await agent.page.locator("img[src^='data:image']").first().waitFor({ timeout: 15000 });
+  }
+  await clicStable(agent.page.getByRole("button", { name: /Remettre le véhicule/ }));
+  await agent.page.getByText(/Véhicule remis : c'est enregistré/).waitFor({ timeout: 30000 });
+  const remis = (await client(`/api/bookings/${b._id}/detail`)).data.booking;
+  if (remis?.status !== "client_arrived") throw new Error(`après la remise par l'agent : statut ${remis?.status}`);
+  ok(`agent du loueur (lien sans compte) : véhicule remis contre le code du client${avecEdl ? ", état des lieux photo compris" : ""}`);
+  await agent.ctx.close();
+  // Puis la transaction est conclue et le client valide — la machine à états des rendez-vous.
+  for (const status of ["transaction_concluded", "waiting_client_validation"]) {
     attendu(await partner(`/api/bookings/${b._id}/status`, { method: "PATCH", body: { status } }), 200, `partenaire → ${status}`);
   }
   attendu(await client(`/api/bookings/${b._id}/validate`, { method: "PATCH", body: { action: "validate" } }), 200, "validation client");

@@ -5609,10 +5609,15 @@ export const remplacerIntervenant = repondreIntervenant("remplacerIntervenant", 
   return r;
 });
 export const emettreLienMission = repondreIntervenant("emettreLienMission", async (req) =>
-  (await intervenants()).emettreLienMission({ bookingId: req.params.id, user: req.user }));
+  (await intervenants()).emettreLienMission({ bookingId: req.params.id, user: req.user, intervenant: req.body?.intervenant }));
 export const lireMissionParLien = repondreIntervenant("lireMissionParLien", async (req) =>
   (await intervenants()).lireMission(req.params.jeton));
 export const avancerMissionParLien = repondreIntervenant("avancerMissionParLien", async (req) =>
   (await intervenants()).avancerMission(req.params.jeton, String(req.body?.statut || ""), updateBookingStatus));
 export const positionMissionParLien = repondreIntervenant("positionMissionParLien", async (req) =>
   (await intervenants()).positionMission(req.params.jeton, { lat: req.body?.lat, lng: req.body?.lng, precision: req.body?.precision, arret: req.body?.arret === true }));
+// Location (lot Loueur, 24/12/2026) : remise contre le code du client, état des lieux de retour.
+export const remiseMissionParLien = repondreIntervenant("remiseMissionParLien", async (req) =>
+  (await intervenants()).remettreVehicule(req.params.jeton, { code: req.body?.code, etatDesLieux: req.body?.etatDesLieux }, { updateBookingStatus, enregistrerEtatDesLieux }));
+export const retourMissionParLien = repondreIntervenant("retourMissionParLien", async (req) =>
+  (await intervenants()).retourVehicule(req.params.jeton, { etatDesLieux: req.body?.etatDesLieux }, { enregistrerEtatDesLieux }));

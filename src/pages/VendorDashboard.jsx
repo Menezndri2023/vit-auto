@@ -1093,9 +1093,10 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
             </p>
           )}
 
-          {/* Société : confier la mission à un autre chauffeur, lien de mission sans compte (24/12/2026). */}
-          {order.type === "chauffeur" && !["cancelled", "completed"].includes(order.status) && (
-            <IntervenantMission bookingId={order.id} statut={order.status} />
+          {/* Société : confier la mission à un autre chauffeur, lien de mission sans compte ;
+              location : lien pour l'agent qui remet le véhicule (24/12/2026). */}
+          {["chauffeur", "location"].includes(order.type) && !["cancelled", "completed"].includes(order.status) && (
+            <IntervenantMission bookingId={order.id} statut={order.status} type={order.type} />
           )}
 
           {(order.pickupMethod === "livraison" || order.type === "piece" || order.type === "chauffeur") && !["cancelled", "completed", "pending"].includes(order.status) && (

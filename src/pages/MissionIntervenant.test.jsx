@@ -49,4 +49,33 @@ describe("Lien de mission — chauffeur sans compte", () => {
     expect(screen.getByText(/Demandez un nouveau lien/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("location à l'agence : remise contre le code du client, bouton bloqué tant que le code est incomplet", async () => {
+    const erreurs = surveillerErreurs();
+    const vue = {
+      type: "location", mode: "agence", reference: "VIT-LOC-2026-000007", statut: "ready", annulee: false, terminee: false, intervenant: "Mehdi",
+      etapes: [{ cle: "confirmed", libelle: "Réservation acceptée", faite: true, courante: false }, { cle: "ready", libelle: "Véhicule prêt à l'agence", faite: false, courante: true }],
+      vehicule: "Dacia Duster 2022", client: "Salma I.", date: "2027-01-10T09:00:00.000Z", dateFin: "2027-01-13T09:00:00.000Z",
+      lieu: "Agence Guéliz, Marrakech", lieuPosition: null, lieuRetour: null, action: null,
+      remise: { codeExige: true, etatDesLieux: false }, retour: null, remiseConfirmee: false,
+      etatDesLieux: { depart: false, retour: false, outil: false }, enRoute: false, partageActif: false,
+    };
+    const { fetchSimule } = simulerApi({ routes: { [`/api/bookings/mission/${JETON}`]: vue } });
+    renderPage(<MissionIntervenant />, { route: `/mission/${JETON}`, path: "/mission/:jeton" });
+    expect(await screen.findByText("Bonjour Mehdi", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText("Dacia Duster 2022")).toBeTruthy();
+    expect(screen.getByText("Agence Guéliz, Marrakech")).toBeTruthy();
+    const bouton = screen.getByRole("button", { name: /Remettre le véhicule/ });
+    fireEvent.change(screen.getByLabelText("Code de remise du client"), { target: { value: "12a3" } });
+    expect(bouton.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Code de remise du client"), { target: { value: "123456" } });
+    expect(bouton.disabled).toBe(false);
+    fireEvent.click(bouton);
+    await waitFor(() => {
+      const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/mission/${JETON}/remise`) && o?.method === "POST");
+      expect(envoi).toBeTruthy();
+      expect(JSON.parse(envoi[1].body)).toEqual({ code: "123456" });
+    });
+    expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
+  });
 });

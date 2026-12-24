@@ -117,6 +117,17 @@ const bookingSchema = new mongoose.Schema({
   // type cancelledBy/disputeResolution.resolvedBy capturaient un acteur unique
   // pour une action terminale précise). Alimenté par bookingActionService.js à
   // chaque action, quel que soit le canal d'origine (dashboard, WhatsApp...).
+  // Lien de mission sans compte (lots « Intervenants », 24/12/2026) : le
+  // chauffeur salarié, l'agent du loueur… suit les étapes de CETTE commande
+  // par ce lien. Jeton ALÉATOIRE stocké (comme le billet d'activité), jamais
+  // renvoyé au client ; réémettre révoque le précédent. Un seul emplacement
+  // pour tous les métiers (avant le 24/12 au soir : chauffeur.mission).
+  mission: {
+    jeton:       { type: String, default: null, select: false },
+    emisLe:      { type: Date, default: null },
+    intervenant: { type: String, default: null, trim: true, maxlength: 60 }, // prénom de l'agent (location…)
+  },
+
   auditTrail: [{
     action:    { type: String, required: true },
     actorType: { type: String, enum: ["CLIENT", "PARTNER", "ADMIN", "SYSTEM"], required: true },
@@ -364,13 +375,6 @@ const bookingSchema = new mongoose.Schema({
       remplaceLe:         { type: Date, default: null },
       remplacePar:        { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
       annulationGratuite: { type: Boolean, default: false },
-    },
-    // Lien de mission sans compte : le chauffeur salarié suit les étapes et
-    // partage sa position par ce lien. Jeton ALÉATOIRE stocké (comme le billet
-    // d'activité), jamais renvoyé au client ; réémettre révoque le précédent.
-    mission: {
-      jeton:  { type: String, default: null, select: false },
-      emisLe: { type: Date, default: null },
     },
 
     // ── Contrat de mise à disposition (outil de palier, 2026-09-27) ───────
@@ -853,7 +857,7 @@ bookingSchema.index({ createdAt: -1 });
 // Le scan d'un billet cherche par jeton et rien d'autre : sans index, chaque
 // entrée de groupe balaierait la collection entière.
 bookingSchema.index({ "activite.billet.jeton": 1 }, { sparse: true });
-bookingSchema.index({ "chauffeur.mission.jeton": 1 }, { sparse: true });
+bookingSchema.index({ "mission.jeton": 1 }, { sparse: true });
 bookingSchema.index({ vehicle: 1, status: 1, "location.startDate": 1, "location.endDate": 1 });
 bookingSchema.index({ driver: 1, status: 1, "chauffeur.date": 1, "chauffeur.dateFin": 1 });
 bookingSchema.index({ vehicle: 1, status: 1, "essai.preferredDate": 1, "essai.dateFin": 1 });

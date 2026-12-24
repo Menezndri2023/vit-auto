@@ -52,7 +52,7 @@ export function CodeRemiseClient({ booking, token }) {
   return (
     <div style={boite}>
       <strong style={{ display: "flex", alignItems: "center", gap: 6 }}><KeyRound size={16} aria-hidden="true" /> Code de remise</strong>
-      <span style={{ color: "#475569" }}>À donner au partenaire au moment de la prise en charge : il confirme ainsi que votre réservation VIT AUTO a bien commencé.</span>
+      <span style={{ color: "#475569" }}>À donner au partenaire, ou à son agent, au moment de la prise en charge : il confirme ainsi que votre réservation VIT AUTO a bien commencé.</span>
       {code
         ? <span aria-label="Votre code de remise" style={{ fontSize: "1.6rem", fontWeight: 800, letterSpacing: ".3em", color: "#0f1b3f" }}>{code}</span>
         : <button type="button" onClick={afficher} style={{ ...bouton("#fff", "#0f1b3f"), justifySelf: "start" }}>Afficher mon code</button>}

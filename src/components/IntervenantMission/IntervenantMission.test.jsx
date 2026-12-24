@@ -49,4 +49,27 @@ describe("Intervenant de la mission — gérant", () => {
     await waitFor(() => expect(fetchSimule.mock.calls.some(([u]) => String(u).includes("/intervenants"))).toBe(true));
     expect(container.querySelector("section[aria-labelledby^='intervenant-']")).toBeNull();
   });
+
+  it("location d'une société : prénom de l'agent envoyé avec le lien, partage WhatsApp sans numéro", async () => {
+    const gerant = { ...utilisateurTest("partenaire"), entityType: "entreprise" };
+    connecter(gerant);
+    const lienLoc = { lien: "https://vit-auto.com/mission/xyz", message: "Bonjour Mehdi, voici la remise https://vit-auto.com/mission/xyz", telephone: null };
+    const { fetchSimule } = simulerApi({ user: gerant, routes: { [`/api/bookings/${ID}/lien-mission`]: lienLoc } });
+    renderPage(<IntervenantMission bookingId={ID} statut="confirmed" type="location" />);
+    fireEvent.change(await screen.findByLabelText(/Prénom de l'agent/, {}, { timeout: 4000 }), { target: { value: "Mehdi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le lien de mission" }));
+    const wa = await screen.findByRole("link", { name: /WhatsApp/ });
+    expect(wa.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/api/bookings/${ID}/lien-mission`) && o?.method === "POST");
+    expect(JSON.parse(envoi[1].body)).toEqual({ intervenant: "Mehdi" });
+    expect(fetchSimule.mock.calls.some(([u]) => String(u).endsWith("/intervenants"))).toBe(false);
+  });
+
+  it("location d'un particulier : rien ne s'affiche", async () => {
+    connecter(utilisateurTest("partenaire"));
+    simulerApi({ routes: {} });
+    const { container } = renderPage(<IntervenantMission bookingId={ID} statut="confirmed" type="location" />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.textContent).not.toMatch(/agent de remise/);
+  });
 });

@@ -56,6 +56,8 @@ const missionLimiter = rateLimit({
 router.get("/mission/:jeton",           missionLimiter, b.lireMissionParLien);
 router.post("/mission/:jeton/etape",    missionLimiter, b.avancerMissionParLien);
 router.post("/mission/:jeton/position", missionLimiter, b.positionMissionParLien);
+router.post("/mission/:jeton/remise",   missionLimiter, b.remiseMissionParLien);
+router.post("/mission/:jeton/retour",   missionLimiter, b.retourMissionParLien);
 
 // ── Public : dates/créneaux déjà occupés ──────────────────
 router.get("/vehicle/:vehicleId/occupied-dates", b.getVehicleOccupiedDates);

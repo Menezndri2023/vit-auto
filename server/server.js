@@ -1817,6 +1817,15 @@ const startServer = async () => {
       for (const p of partenaires) await evaluerPartenaire(p._id);
       logger.info(`[Migration] chauffeurs-cv : ${r.modifiedCount} fiche(s) avec CV proposée(s) à l'embauche, ${partenaires.length} partenaire(s) réévalué(s).`);
     });
+    // Lien de mission commun à tous les métiers (lot Loueur, 24/12/2026) : les
+    // liens émis pour des chauffeurs (chauffeur.mission) passent à `mission`,
+    // sans être révoqués ; l'ancien index est retiré (le nouveau est créé par
+    // le schéma).
+    await runOnceMigration("lien-mission-commun-2026-12-24", async () => {
+      const { migrerLienMissionCommun } = await import("./services/chauffeur/intervenants.js");
+      const n = await migrerLienMissionCommun();
+      logger.info(`[Migration] lien-mission-commun : ${n} réservation(s) reprise(s).`);
+    });
     await runOnceMigration("invitation-adhesion-fondateur-2026-12-24", async () => {
       const { inviterAncienCircuit } = await import("./services/invitationAdhesionFondateur.js");
       const r = await inviterAncienCircuit();

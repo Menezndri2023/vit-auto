@@ -16,14 +16,26 @@
 // Le lien n'ouvre QUE la mission : ni téléphone du client, ni montant, ni
 // autre commande. Il cesse de marcher quand la mission est terminée ou
 // annulée, quand le chauffeur est remplacé, ou quand le gérant le réémet.
+//
+// Lot Loueur (24/12/2026) : le MÊME lien sert à l'agent qui remet un véhicule
+// de location (à l'agence ou livré). Il voit le véhicule, le lieu et l'heure ;
+// il indique « véhicule prêt » / « je pars livrer » (GPS pendant le trajet),
+// puis remet le véhicule contre le CODE DE REMISE du client (preuve), avec
+// l'état des lieux photo si l'outil est inclus dans la formule du loueur ; au
+// retour, il fait l'état des lieux de retour. Chaque action passe par les
+// fonctions du tableau de bord (updateBookingStatus, confirmerRemise,
+// enregistrerEtatDesLieux) : mêmes règles, mêmes notifications.
 // ═══════════════════════════════════════════════════════════════════════════
 import crypto from "crypto";
 import mongoose from "mongoose";
 import Booking from "../../models/Booking.js";
 import Driver from "../../models/Driver.js";
+import User from "../../models/User.js";
 import { invokeController } from "../../utils/invokeController.js";
 import { ETAPES_CHAUFFEUR, RANG_STATUT_CHAUFFEUR, tropTot } from "../../constants/parcoursChauffeur.js";
 import { majPosition, lireSuivi } from "../livraison/suiviLivraison.js";
+import { confirmerRemise } from "../controle/controleCommercial.js";
+import { outilOuvert } from "../planAccess.js";
 
 export class IntervenantError extends Error {
   constructor(status, message, code = null) { super(message); this.status = status; this.code = code; }
@@ -50,12 +62,33 @@ const vehiculeDe = (d) => {
 };
 const permisDepose = (d) => Boolean(d?.licenseDocument?.frontImage);
 
-async function chargerPourGerant(bookingId, user) {
+// ── Location : statuts et étapes de l'agent ─────────────────────────────────
+const STATUTS_LIEN_LOCATION = ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"];
+const STATUTS_APRES_REMISE = ["client_arrived", "transaction_concluded", "waiting_client_validation"];
+const estLivree = (b) => b.location?.pickupMethod === "livraison";
+// Étape préalable à la remise, la même que le bouton du tableau de bord.
+const SUIVANT_LOCATION = {
+  livraison: { confirmed: "in_progress", preparing: "in_progress" },
+  agence:    { confirmed: "ready", preparing: "ready" },
+};
+const LIBELLE_LOCATION = { in_progress: "Je pars livrer le véhicule", ready: "Le véhicule est prêt à l'agence" };
+const ETAPES_LOCATION = {
+  livraison: [["confirmed", "Réservation acceptée"], ["in_progress", "En route vers le client"], ["client_arrived", "Véhicule remis"], ["retour", "Véhicule rendu"]],
+  agence:    [["confirmed", "Réservation acceptée"], ["ready", "Véhicule prêt à l'agence"], ["client_arrived", "Véhicule remis"], ["retour", "Véhicule rendu"]],
+};
+const statutRemise = (b) => (estLivree(b) ? "in_progress" : "ready");
+
+const proprietaireDe = (b) => String(b.driver?.owner || b.vehicle?.owner || "");
+const TYPES_LIEN = ["chauffeur", "location"];
+
+async function chargerPourGerant(bookingId, user, { types = ["chauffeur"] } = {}) {
   if (!mongoose.Types.ObjectId.isValid(String(bookingId))) throw new IntervenantError(404, "Commande introuvable.");
-  const b = await Booking.findById(bookingId).populate("driver", "owner firstName lastName vehicule typeVehicule");
+  const b = await Booking.findById(bookingId).populate("driver", "owner firstName lastName vehicule typeVehicule").populate("vehicle", "owner title");
   if (!b) throw new IntervenantError(404, "Commande introuvable.");
-  if (b.type !== "chauffeur") throw new IntervenantError(409, "Seule une mission chauffeur se confie à un intervenant.");
-  const owner = String(b.driver?.owner || "");
+  if (!types.includes(b.type)) {
+    throw new IntervenantError(409, types.length === 1 ? "Seule une mission chauffeur se confie à un autre chauffeur." : "Pas de lien de mission pour ce service.");
+  }
+  const owner = proprietaireDe(b);
   const estAdmin = user?.role === "admin";
   if (!estAdmin && owner !== String(user?._id || "")) throw new IntervenantError(403, "Accès refusé.");
   if (!estAdmin && b.adminValidation?.status && b.adminValidation.status !== "approved") {
@@ -124,8 +157,8 @@ export async function remplacerChauffeur({ bookingId, user, driverId, notifier }
       "chauffeur.intervenant.remplacePar": user?._id || null,
       "chauffeur.intervenant.annulationGratuite": true,
       // L'ancien lien ne doit plus rien ouvrir : un nouveau sera émis pour le nouveau chauffeur.
-      "chauffeur.mission.jeton": null,
-      "chauffeur.mission.emisLe": null,
+      "mission.jeton": null,
+      "mission.emisLe": null,
     },
     $push: { auditTrail: { action: "chauffeur_remplace", actorType: user?.role === "admin" ? "ADMIN" : "PARTNER", actorId: user?._id || null, source: "DASHBOARD", metadata: { de: String(b.driver?._id || ""), vers: String(d._id) } } },
   };
@@ -143,20 +176,32 @@ export async function remplacerChauffeur({ bookingId, user, driverId, notifier }
   return { ok: true, chauffeur: { id: String(d._id), nom: nouveau, vehicule } };
 }
 
-/** Émet (ou réémet) le lien de mission du chauffeur qui fait la course. */
-export async function emettreLienMission({ bookingId, user }) {
-  const { b } = await chargerPourGerant(bookingId, user);
-  if (!STATUTS_LIEN.includes(b.status)) {
-    throw new IntervenantError(409, b.status === "pending" ? "Acceptez d'abord la mission : le lien sert au chauffeur une fois la course acceptée." : "Cette mission est terminée ou annulée : plus de lien de mission.", "STATUT_LIEN");
+/** Émet (ou réémet) le lien de mission de l'intervenant (chauffeur, agent du loueur). */
+export async function emettreLienMission({ bookingId, user, intervenant }) {
+  const { b } = await chargerPourGerant(bookingId, user, { types: TYPES_LIEN });
+  const location = b.type === "location";
+  const statuts = location ? STATUTS_LIEN_LOCATION : STATUTS_LIEN;
+  if (!statuts.includes(b.status)) {
+    throw new IntervenantError(409, b.status === "pending"
+      ? (location ? "Acceptez d'abord la réservation : le lien sert à l'agent une fois la location acceptée." : "Acceptez d'abord la mission : le lien sert au chauffeur une fois la course acceptée.")
+      : (location ? "Cette location est terminée ou annulée : plus de lien de mission." : "Cette mission est terminée ou annulée : plus de lien de mission."), "STATUT_LIEN");
   }
   const jeton = nouveauJeton();
+  const prenomAgent = location ? String(intervenant || "").replace(/\s+/g, " ").trim().slice(0, 60) || null : null;
   await Booking.updateOne({ _id: b._id }, {
-    $set: { "chauffeur.mission.jeton": jeton, "chauffeur.mission.emisLe": new Date() },
-    $push: { auditTrail: { action: "lien_mission_emis", actorType: user?.role === "admin" ? "ADMIN" : "PARTNER", actorId: user?._id || null, source: "DASHBOARD" } },
+    $set: { "mission.jeton": jeton, "mission.emisLe": new Date(), ...(location ? { "mission.intervenant": prenomAgent } : {}) },
+    $push: { auditTrail: { action: "lien_mission_emis", actorType: user?.role === "admin" ? "ADMIN" : "PARTNER", actorId: user?._id || null, source: "DASHBOARD", ...(prenomAgent ? { metadata: { intervenant: prenomAgent } } : {}) } },
   });
-  const d = await Driver.findById(b.driver?._id).select("firstName phone").lean();
   const lien = `${origine()}/mission/${jeton}`;
-  const quand = b.chauffeur?.date ? new Date(b.chauffeur.date).toLocaleString("fr-FR", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" }) : "";
+  const fmt = (d) => (d ? new Date(d).toLocaleString("fr-FR", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" }) : "");
+  if (location) {
+    const quand = fmt(b.location?.startDate);
+    const message = `Bonjour${prenomAgent ? ` ${prenomAgent}` : ""}, voici la remise du véhicule ${b.vehicle?.title || ""} (réservation VIT AUTO ${b.reference || ""}${quand ? `, le ${quand}` : ""}). `
+      + `Ouvrez ce lien pour voir le lieu, indiquer chaque étape${estLivree(b) ? ", partager votre position pendant la livraison" : ""} et saisir le code de remise que le client vous donnera : ${lien}`;
+    return { lien, message: message.replace(/\s+/g, " ").trim(), telephone: null };
+  }
+  const d = await Driver.findById(b.driver?._id).select("firstName phone").lean();
+  const quand = fmt(b.chauffeur?.date);
   const message = `Bonjour ${d?.firstName || ""}, voici votre mission VIT AUTO ${b.reference || ""}${quand ? ` du ${quand}` : ""}. `
     + `Ouvrez ce lien pour voir le lieu de prise en charge, indiquer chaque étape et partager votre position pendant le trajet : ${lien}`;
   return { lien, message: message.replace(/\s+/g, " ").trim(), telephone: d?.phone || null };
@@ -164,8 +209,9 @@ export async function emettreLienMission({ bookingId, user }) {
 
 async function chargerParJeton(jeton) {
   if (!JETON_RE.test(String(jeton || ""))) throw new IntervenantError(404, "Lien de mission invalide ou expiré.");
-  const b = await Booking.findOne({ "chauffeur.mission.jeton": jeton, type: "chauffeur" })
-    .populate("driver", "owner firstName lastName vehicule typeVehicule business");
+  const b = await Booking.findOne({ "mission.jeton": jeton, type: { $in: TYPES_LIEN } })
+    .populate("driver", "owner firstName lastName vehicule typeVehicule business")
+    .populate("vehicle", "owner title marque modele annee immatriculation");
   if (!b) throw new IntervenantError(404, "Lien de mission invalide ou expiré.");
   return b;
 }
@@ -173,6 +219,7 @@ async function chargerParJeton(jeton) {
 /** Vue de la mission pour le chauffeur, sans compte. Rien de plus que la course. */
 export async function lireMission(jeton, maintenant = Date.now()) {
   const b = await chargerParJeton(jeton);
+  if (b.type === "location") return lireMissionLocation(b);
   const termine = ["completed", "cancelled"].includes(b.status);
   const rang = b.status === "cancelled" ? -1 : (RANG_STATUT_CHAUFFEUR[b.status] ?? 0);
   const c = b.chauffeur || {};
@@ -188,6 +235,7 @@ export async function lireMission(jeton, maintenant = Date.now()) {
     annulee: b.status === "cancelled",
     terminee: b.status === "completed",
     etapes: ETAPES_CHAUFFEUR.map((e, i) => ({ cle: e.cle, libelle: e.chauffeur, faite: i < rang, courante: i === rang })),
+    type: "chauffeur",
     chauffeur: nomDe(b.driver),
     vehicule: vehiculeDe(b.driver),
     client: [prenom, initiale ? `${initiale}.` : ""].filter(Boolean).join(" ") || null,
@@ -209,14 +257,14 @@ export async function lireMission(jeton, maintenant = Date.now()) {
 /** Le chauffeur passe à l'étape suivante : même machine à états que le tableau de bord. */
 export async function avancerMission(jeton, statut, updateBookingStatus) {
   const b = await chargerParJeton(jeton);
-  const attendu = SUIVANT[b.status];
+  const attendu = b.type === "location" ? SUIVANT_LOCATION[estLivree(b) ? "livraison" : "agence"][b.status] : SUIVANT[b.status];
   if (!attendu || statut !== attendu) {
     throw new IntervenantError(409, "Cette étape n'est plus possible : rechargez la page.", "ETAPE_INVALIDE");
   }
   const r = await invokeController(updateBookingStatus, {
     params: { id: String(b._id) },
     body: { status: statut },
-    user: { _id: b.driver?.owner, role: "partenaire" },
+    user: { _id: proprietaireDe(b), role: "partenaire" },
     source: "MISSION",
   });
   if (r.statusCode >= 400) throw new IntervenantError(r.statusCode, r.body?.message || "Étape refusée.", r.body?.code || null);
@@ -226,5 +274,113 @@ export async function avancerMission(jeton, statut, updateBookingStatus) {
 /** Position du chauffeur pendant le trajet vers le client. */
 export async function positionMission(jeton, { lat, lng, precision, arret }) {
   const b = await chargerParJeton(jeton);
-  return majPosition({ id: b._id, user: { _id: b.driver?.owner, role: "partenaire" }, lat, lng, precision, arret });
+  return majPosition({ id: b._id, user: { _id: proprietaireDe(b), role: "partenaire" }, lat, lng, precision, arret });
+}
+
+// ── Location : vue, remise et retour par l'agent ────────────────────────────
+async function edlOuvert(b) {
+  const owner = await User.findById(proprietaireDe(b)).select("_id role teamOf").lean();
+  if (!owner) return false;
+  return Boolean((await outilOuvert(owner, "etatDesLieux").catch(() => ({ ouvert: false }))).ouvert);
+}
+
+async function lireMissionLocation(b) {
+  const mode = estLivree(b) ? "livraison" : "agence";
+  const termine = ["completed", "cancelled"].includes(b.status);
+  const l = b.location || {};
+  const departFait = Boolean(b.etatDesLieux?.depart?.faitLe);
+  const retourFait = Boolean(b.etatDesLieux?.retour?.faitLe);
+  const remis = STATUTS_APRES_REMISE.includes(b.status) || b.status === "completed";
+  const rang = b.status === "cancelled" ? -1 : retourFait || b.status === "completed" ? 3 : remis ? 2 : b.status === statutRemise(b) ? 1 : 0;
+  const cible = termine ? null : SUIVANT_LOCATION[mode][b.status] || null;
+  const outil = termine ? false : await edlOuvert(b);
+  const prenom = b.clientInfo?.firstName || "";
+  const initiale = (b.clientInfo?.lastName || "").slice(0, 1);
+  let suivi = null;
+  if (!termine && mode === "livraison") suivi = await lireSuivi({ id: b._id, user: { _id: proprietaireDe(b), role: "partenaire" } }).catch(() => null);
+  const v = b.vehicle || {};
+  const pos = mode === "livraison" ? l.pickupPosition : null;
+  return {
+    type: "location",
+    mode,
+    reference: b.reference || null,
+    statut: b.status,
+    annulee: b.status === "cancelled",
+    terminee: b.status === "completed",
+    intervenant: b.mission?.intervenant || null,
+    etapes: ETAPES_LOCATION[mode].map(([cle, libelle], i) => ({ cle, libelle, faite: i < rang || (i === 3 && rang === 3), courante: i === rang && i !== 3 })),
+    vehicule: v.title || [v.marque, v.modele].filter(Boolean).join(" ") || null,
+    client: [prenom, initiale ? `${initiale}.` : ""].filter(Boolean).join(" ") || null,
+    date: l.startDate || null,
+    dateFin: l.endDate || null,
+    lieu: (mode === "livraison" ? pos?.address : null) || l.pickupLocation || null,
+    lieuPosition: pos?.lat != null ? { lat: pos.lat, lng: pos.lng } : null,
+    lieuRetour: l.returnLocation || null,
+    action: cible ? { statut: cible, libelle: LIBELLE_LOCATION[cible], disponibleA: null } : null,
+    remise: !termine && b.status === statutRemise(b) ? { codeExige: true, etatDesLieux: outil && !departFait } : null,
+    retour: !termine && remis && outil && departFait && !retourFait ? { etatDesLieux: true } : null,
+    remiseConfirmee: Boolean(b.controle?.remiseConfirmeeLe),
+    etatDesLieux: { depart: departFait, retour: retourFait, outil },
+    enRoute: Boolean(suivi?.enRoute),
+    partageActif: Boolean(suivi?.partageActif),
+  };
+}
+
+const edlDepuis = (moment, e = {}) => ({ moment, photos: Array.isArray(e.photos) ? e.photos.filter((x) => typeof x === "string").slice(0, 12) : [], kilometrage: e.kilometrage, carburant: e.carburant, notes: e.notes });
+
+async function enregistrerEdl(b, moment, e, enregistrerEtatDesLieux) {
+  const r = await invokeController(enregistrerEtatDesLieux, {
+    params: { id: String(b._id) }, body: edlDepuis(moment, e), user: { _id: proprietaireDe(b), role: "partenaire" }, source: "MISSION",
+  });
+  if (r.statusCode >= 400) throw new IntervenantError(r.statusCode, r.body?.message || "État des lieux refusé.", "ETAT_DES_LIEUX");
+}
+
+/**
+ * L'agent remet le véhicule : code de remise du client (obligatoire), état
+ * des lieux de départ si l'outil est inclus, puis « véhicule remis ».
+ */
+export async function remettreVehicule(jeton, { code, etatDesLieux } = {}, { updateBookingStatus, enregistrerEtatDesLieux }) {
+  const b = await chargerParJeton(jeton);
+  if (b.type !== "location") throw new IntervenantError(409, "Cette action concerne une location.", "ETAPE_INVALIDE");
+  if (b.status !== statutRemise(b)) {
+    throw new IntervenantError(409, estLivree(b) ? "Indiquez d'abord que vous partez livrer le véhicule." : "Indiquez d'abord que le véhicule est prêt à l'agence.", "ETAPE_INVALIDE");
+  }
+  const owner = proprietaireDe(b);
+  const outil = await edlOuvert(b);
+  const departFait = Boolean(b.etatDesLieux?.depart?.faitLe);
+  if (outil && !departFait && !(Array.isArray(etatDesLieux?.photos) && etatDesLieux.photos.length)) {
+    throw new IntervenantError(400, "Prenez au moins une photo du véhicule : l'état des lieux de départ protège le loueur et le client.", "ETAT_DES_LIEUX");
+  }
+  const rc = await confirmerRemise({ bookingId: b._id, user: { _id: owner, role: "partenaire" }, code });
+  if (rc.statut !== 200) throw new IntervenantError(rc.statut, rc.message, rc.statut === 429 ? "TROP_ESSAIS" : "CODE_REMISE");
+  await Booking.updateOne({ _id: b._id }, { $push: { auditTrail: { action: "remise_code_confirme", actorType: "PARTNER", actorId: owner || null, source: "MISSION" } } });
+  if (outil && !departFait) await enregistrerEdl(b, "depart", etatDesLieux, enregistrerEtatDesLieux);
+  const r = await invokeController(updateBookingStatus, {
+    params: { id: String(b._id) }, body: { status: "client_arrived" }, user: { _id: owner, role: "partenaire" }, source: "MISSION",
+  });
+  if (r.statusCode >= 400) throw new IntervenantError(r.statusCode, r.body?.message || "Remise refusée.", r.body?.code || null);
+  return { ok: true, statut: "client_arrived" };
+}
+
+/** Au retour du véhicule : état des lieux de retour (outil inclus, départ fait). */
+export async function retourVehicule(jeton, { etatDesLieux } = {}, { enregistrerEtatDesLieux }) {
+  const b = await chargerParJeton(jeton);
+  if (b.type !== "location" || !STATUTS_APRES_REMISE.includes(b.status)) throw new IntervenantError(409, "Le véhicule n'a pas encore été remis au client.", "ETAPE_INVALIDE");
+  if (!(await edlOuvert(b))) throw new IntervenantError(403, "L'état des lieux photo n'est pas inclus dans la formule du loueur.", "PLAN_REQUIS");
+  await enregistrerEdl(b, "retour", etatDesLieux, enregistrerEtatDesLieux);
+  return { ok: true };
+}
+
+/**
+ * Migration (24/12/2026) : les liens émis pour des chauffeurs avant le lot
+ * Loueur (chauffeur.mission) passent à l'emplacement commun `mission`, sans
+ * être révoqués ; l'ancien index est retiré. Renvoie le nombre repris.
+ */
+export async function migrerLienMissionCommun() {
+  const r = await Booking.collection.updateMany(
+    { "chauffeur.mission": { $exists: true } },
+    [{ $set: { "mission.jeton": { $ifNull: ["$chauffeur.mission.jeton", null] }, "mission.emisLe": { $ifNull: ["$chauffeur.mission.emisLe", null] } } }, { $unset: "chauffeur.mission" }],
+  );
+  await Booking.collection.dropIndex("chauffeur.mission.jeton_1").catch(() => {});
+  return r.modifiedCount;
 }
