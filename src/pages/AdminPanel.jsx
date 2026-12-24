@@ -1124,12 +1124,11 @@ export default function AdminPanel() {
 
   // Founding Partners : voir admin/hooks/useFoundingPartners.js.
   const {
-    foundingAction, foundingApprove, foundingCRMEdit, foundingCRMFilter, foundingDetail,
-    foundingList, foundingLoading, foundingNote, foundingReject, foundingRelaunchBusiness,
-    foundingRequestInfo, foundingResendDocuments, foundingRowActionId, foundingSendAgreement, foundingSignLink,
-    foundingStats, foundingSubmitting, foundingUpdateCRM, foundingView, loadFoundingPartners,
+    foundingAction, foundingCRMEdit, foundingCRMFilter, foundingDetail,
+    foundingList, foundingLoading, foundingNote, foundingRelaunchBusiness, foundingRetirer,
+    foundingRowActionId, foundingStats, foundingSubmitting, foundingUpdateCRM, foundingView, loadFoundingPartners,
     setFoundingAction, setFoundingCRMEdit, setFoundingCRMFilter, setFoundingDetail, setFoundingNote,
-    setFoundingSignLink, setFoundingView,
+    setFoundingView,
   } = useFoundingPartners({ fetchPaged, headers, showToast, token });
 
   // CRM partenaires : voir admin/hooks/useCrmPartenaires.js.
@@ -1671,7 +1670,6 @@ export default function AdminPanel() {
   // s'effondrait faussement dès qu'un admin appliquait un filtre (même bug que
   // l'ancien badge KYC, corrigé séparément).
   const pendingPv       = (pvStats?.byStatus?.en_attente || 0) + (pvStats?.byStatus?.en_cours || 0);
-  const foundingPending = foundingList.filter((o) => ["soumis", "en_review"].includes(o.status)).length;
 
   // Onglets restreints par scope admin — miroir exact des routes réellement
   // gardées par requireAdminScope() côté serveur (server/routes/*.js). Un
@@ -1812,7 +1810,7 @@ export default function AdminPanel() {
       description: "Recrutement et suivi des partenaires",
       items: [
         { key: "secteurs",         icon: <Compass size={16} aria-hidden="true" />, label: "Secteurs d'activité",     badge: secteursPending || undefined },
-        { key: "founding_partners",icon: <Star size={16} aria-hidden="true" />, label: "Partenaires fondateurs",        badge: foundingPending || undefined },
+        { key: "founding_partners",icon: <Star size={16} aria-hidden="true" />, label: "Partenaires fondateurs" },
         { key: "partner_crm",      icon: <Target size={16} aria-hidden="true" />, label: "Suivi commercial (CRM)", badge: crmTachesAFaire || undefined },
         { key: "pms_partners",     icon: <Store size={16} aria-hidden="true" />, label: "Vitrines partenaires",          badge: pmsShowrooms.filter(s => !s.isPublished).length || undefined },
       ],
@@ -2663,8 +2661,6 @@ export default function AdminPanel() {
               chargement={trustLoading}
               onFermer={() => setTrustModal(null)}
               onAller={(onglet) => setActiveTab(onglet)}
-              onRenvoyerOffre={foundingResendDocuments}
-              renvoiEnCours={foundingRowActionId}
             />
           )}
 
@@ -3995,6 +3991,7 @@ export default function AdminPanel() {
           actif:        { l: "Actif",       c: "#16a34a", bg: "#dcfce7" },
           rejete:       { l: "Rejeté",         c: "#dc2626", bg: "#fee2e2" },
           info_demandee:{ l: "Info Requise",   c: "#d97706", bg: "#fef3c7" },
+          retire:       { l: "Offre retirée",  c: "#dc2626", bg: "#fee2e2" },
           aucun_dossier:{ l: "Sans dossier", c: "#dc2626", bg: "#fee2e2" },
         };
         return (
@@ -4003,7 +4000,7 @@ export default function AdminPanel() {
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"1rem", flexWrap:"wrap", gap:12 }}>
               <div>
                 <h2 className={styles.uiTitreSection}><Star size={16} aria-hidden="true" /> Partenaires fondateurs</h2>
-                <p className={styles.uiSousTitre}>Offre facultative (Espace Pro offert 12 mois + commission réduite), aucune limite de places, fermeture automatique à sa date de fin.</p>
+                <p className={styles.uiSousTitre}>Offre facultative (Espace Pro offert 12 mois + commission réduite). Le partenaire vérifié adhère en ligne et l'offre est active dès sa signature ; vous pouvez la retirer après coup.</p>
               </div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}>
                 <div style={{ display:"flex", background:"#f1f5f9", borderRadius:10, padding:3, gap:2 }}>
@@ -4024,11 +4021,8 @@ export default function AdminPanel() {
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))", gap:12, marginBottom:"1.2rem" }}>
               {[
                 { icon:<ClipboardList size={16} aria-hidden="true" />, label:"Total dossiers",    value: foundingStats?.total        || 0, color:"#0f1b3f" },
-                { icon:<Hourglass size={16} aria-hidden="true" />, label:"En attente",         value: foundingPending              || 0, color:"#d97706" },
-                { icon:<PenLine size={16} aria-hidden="true" />, label:"LOI envoyées",       value: foundingStats?.byStatus?.loi_envoyee || 0, color:"#1e3a6e" },
-                { icon:<ScrollText size={16} aria-hidden="true" />, label:"Accords envoyés",    value: foundingStats?.byStatus?.accord_envoye || 0, color:"#f59e0b" },
                 { icon:<Star size={16} aria-hidden="true" />, label:"Fondateurs actifs",  value: foundingStats?.activeFounders || 0, color:"#16a34a" },
-                { icon:<XCircle size={16} aria-hidden="true" />, label:"Rejetés",             value: foundingStats?.byStatus?.rejete || 0, color:"#dc2626" },
+                { icon:<XCircle size={16} aria-hidden="true" />, label:"Offres retirées",    value: foundingStats?.byStatus?.retire || 0, color:"#dc2626" },
                 { icon:<AlertTriangle size={16} aria-hidden="true" />, label:"Sans dossier",        value: foundingList.filter(o => o.noDossier).length, color:"#dc2626" },
               ].map(k => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
             </div>
@@ -4285,11 +4279,11 @@ export default function AdminPanel() {
               const businessSub = bizConfig?.grillesPays?.MA?.abonnements?.business ?? bizConfig?.subscriptions?.business?.priceMAD ?? 199;
               const subValue    = `${Math.round(businessSub * fpDuration).toLocaleString("fr-FR").replace(/[\u202F\u00A0]/g, " ")} DH et plus`;
               const waMsg = encodeURIComponent(
-                `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Offre Partenaire Fondateur* (ouverte jusqu'au 30/06/2027).\n\n✅ *Vos avantages Partenaire Fondateur :*\n• Commission Location : *${fpLocation}%* (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro *OFFERT ${fpDuration} mois* (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge *"Partenaire Fondateur"* sur toutes vos annonces\n• Classement prioritaire au catalogue\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous et déposez votre dossier directement ici :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`
+                `Bonjour ! 👋\n\nVIT AUTO vous invite à rejoindre notre *Offre Partenaire Fondateur* (ouverte jusqu'au 30/06/2027).\n\n✅ *Vos avantages Partenaire Fondateur :*\n• Commission Location : *${fpLocation}%* (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : *${fpVente}%* (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro *OFFERT ${fpDuration} mois* (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge *"Partenaire Fondateur"* sur toutes vos annonces\n• Classement prioritaire au catalogue\n• Accès anticipé à toutes les nouvelles fonctionnalités\n\n🔗 *Inscrivez-vous, faites vérifier votre identité puis adhérez en ligne en 3 étapes :*\n${inviteLink}\n\nDes questions ? Contactez-nous : contact@vit-auto.com\n\n_VIT AUTO — Plateforme Automobile Internationale_`
               );
               const mailSubject = encodeURIComponent("Rejoignez l'Offre Partenaire Fondateur VIT AUTO");
               const mailBody = encodeURIComponent(
-                `Bonjour,\n\nVIT AUTO vous invite à rejoindre son Offre Partenaire Fondateur (ouverte jusqu'au 30/06/2027).\n\nVos avantages Partenaire Fondateur :\n• Commission Location : ${fpLocation}% (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : ${fpVente}% (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro OFFERT ${fpDuration} mois (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge "Partenaire Fondateur" sur toutes vos annonces\n• Classement prioritaire au catalogue\n\nInscrivez-vous et déposez votre dossier directement ici :\n${inviteLink}\n\nCordialement,\nManassé N'DRI N'GUESSAN — Founder & CEO\nVIT AUTO | contact@vit-auto.com`
+                `Bonjour,\n\nVIT AUTO vous invite à rejoindre son Offre Partenaire Fondateur (ouverte jusqu'au 30/06/2027).\n\nVos avantages Partenaire Fondateur :\n• Commission Location : ${fpLocation}% (Espace Gratuit dès le 01/07/2027 : ${stdLocation}%)\n• Commission Vente : ${fpVente}% (Espace Gratuit dès le 01/07/2027 : ${stdVente}%)\n• Espace Pro OFFERT ${fpDuration} mois (valeur ${subValue}) : tous les outils métier, statistiques, 4 mises en avant par mois\n• Badge "Partenaire Fondateur" sur toutes vos annonces\n• Classement prioritaire au catalogue\n\nInscrivez-vous, faites vérifier votre identité puis adhérez en ligne en 3 étapes :\n${inviteLink}\n\nCordialement,\nManassé N'DRI N'GUESSAN — Founder & CEO\nVIT AUTO | contact@vit-auto.com`
               );
               return (
                 <div style={{ background:"#fff", border:"2px solid #e2e8f0", borderRadius:14, padding:"18px 20px", marginBottom:"1.5rem" }}>
@@ -4326,91 +4320,25 @@ export default function AdminPanel() {
                     </a>
                   </div>
                   <p style={{ margin:"10px 0 0", fontSize:".73rem", color:"#94a3b8" }}>
-                    Ce lien fonctionne pour tout partenaire : s'il n'a pas de compte → il s'inscrit puis accède au portail. S'il a déjà un compte partenaire → il arrive directement sur son dossier. Le programme n'a plus de plafond de places.
+                    Ce lien fonctionne pour tout partenaire : sans compte, il s'inscrit ; une fois vérifié, il lit l'accord et le signe en ligne, et l'offre est active aussitôt. Aucune limite de places.
                   </p>
                 </div>
               );
             })()}
 
-            {/* Lien sécurisé généré (à envoyer par WhatsApp) */}
-            {foundingView === "onboarding" && foundingSignLink && (
-              <div style={{ background:"linear-gradient(135deg,#0f1b3f,#1a3a6e)", borderRadius:14, padding:"20px 24px", marginBottom:"1.5rem", color:"#fff" }}>
-                <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:12 }}>
-                  <span style={{ fontSize:"1.5rem" }}><Lock size={16} aria-hidden="true" /></span>
-                  <div>
-                    <div style={{ fontWeight:800, fontSize:"1rem" }}>
-                      Lien sécurisé généré — {foundingSignLink.type === "loi" ? "LOI" : "Accord de Partenariat"}
-                    </div>
-                    <div style={{ fontSize:".8rem", opacity:.75 }}>{foundingSignLink.companyName} · Valable 7 jours · Usage unique</div>
-                  </div>
-                  <button onClick={() => setFoundingSignLink(null)}
-                    style={{ marginLeft:"auto", background:"rgba(255,255,255,.15)", border:"none", color:"#fff", borderRadius:8, padding:"4px 10px", cursor:"pointer", fontSize:".8rem" }}>
-                    ✕ Fermer
-                  </button>
-                </div>
-                {/* Lien affiché */}
-                <div style={{ background:"rgba(0,0,0,.3)", borderRadius:10, padding:"12px 16px", marginBottom:14, display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
-                  <code style={{ flex:1, fontSize:".78rem", color:"#93c5fd", wordBreak:"break-all", fontFamily:"monospace" }}>
-                    {foundingSignLink.link}
-                  </code>
-                  <button
-                    onClick={() => { navigator.clipboard.writeText(foundingSignLink.link); showToast("Lien copié !", "success"); }}
-                    style={{ background:"#ff4d2d", border:"none", color:"#fff", borderRadius:8, padding:"8px 16px", fontWeight:700, cursor:"pointer", fontSize:".82rem", whiteSpace:"nowrap" }}>
-                    <ClipboardList size={16} aria-hidden="true" /> Copier
-                  </button>
-                </div>
-                {/* Boutons de partage */}
-                <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(
-                      foundingSignLink.type === "loi"
-                        ? `Bonjour ! Votre Lettre d'Intention VIT AUTO (${foundingSignLink.companyName}) est prête pour signature. Cliquez ici pour lire et signer votre LOI : ${foundingSignLink.link}\n\nCe lien est sécurisé, valable 7 jours et à usage unique.\n\nVIT AUTO — contact@vit-auto.com`
-                        : `Bonjour ! Votre Accord de Partenariat Fondateur VIT AUTO (${foundingSignLink.companyName}) est prêt. Cliquez ici pour signer et activer votre statut Partenaire Fondateur : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nVIT AUTO — contact@vit-auto.com`
-                    )}`}
-                    target="_blank" rel="noopener noreferrer"
-                    style={{ display:"inline-flex", alignItems:"center", gap:8, background:"#25D366", color:"#fff", textDecoration:"none", padding:"10px 18px", borderRadius:10, fontWeight:800, fontSize:".88rem" }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                    Envoyer via WhatsApp
-                  </a>
-                  <a
-                    href={`mailto:?subject=VIT AUTO%20—%20${encodeURIComponent(foundingSignLink.type === "loi" ? "Votre LOI est prête" : "Votre Accord est prêt")}&body=${encodeURIComponent(
-                      foundingSignLink.type === "loi"
-                        ? `Bonjour,\n\nVotre Lettre d'Intention VIT AUTO est prête pour signature.\n\nCliquez ici pour signer : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nCordialement,\nVIT AUTO — contact@vit-auto.com`
-                        : `Bonjour,\n\nVotre Accord de Partenariat Fondateur VIT AUTO est prêt.\n\nCliquez ici pour signer et activer votre statut : ${foundingSignLink.link}\n\nCe lien expire dans 7 jours.\n\nCordialement,\nVIT AUTO — contact@vit-auto.com`
-                    )}`}
-                    style={{ display:"inline-flex", alignItems:"center", gap:8, background:"#0f1b3f", color:"#fff", textDecoration:"none", padding:"10px 18px", borderRadius:10, fontWeight:800, fontSize:".88rem" }}>
-                    <Mail size={16} aria-hidden="true" /> Email manuel
-                  </a>
-                  <a href={foundingSignLink.link} target="_blank" rel="noopener noreferrer"
-                    style={{ display:"inline-flex", alignItems:"center", gap:8, background:"rgba(255,255,255,.15)", color:"#fff", textDecoration:"none", padding:"10px 18px", borderRadius:10, fontWeight:700, fontSize:".88rem", border:"1.5px solid rgba(255,255,255,.25)" }}>
-                    <Link2 size={16} aria-hidden="true" /> Ouvrir le lien
-                  </a>
-                </div>
-              </div>
-            )}
-
-            {/* Modal Approbation / Rejet */}
-            {foundingView === "onboarding" && foundingAction && (
-              <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.5)", zIndex:9999, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }}>
+            {/* Retrait de l'offre (motif obligatoire, partenaire prévenu) */}
+            {foundingView === "onboarding" && foundingAction?.type === "retirer" && (
+              <div role="dialog" aria-modal="true" aria-labelledby="titre-retrait" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.5)", zIndex:9999, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }}>
                 <div style={{ background:"#fff", borderRadius:16, padding:24, maxWidth:440, width:"100%", boxShadow:"0 20px 60px rgba(0,0,0,.25)" }}>
-                  <h3 style={{ margin:"0 0 12px", color:"#0f1b3f", fontSize:"1rem", fontWeight:800 }}>
-                    {foundingAction.type === "approve" ? "Approuver la candidature"
-                      : foundingAction.type === "request-info" ? "Relancer le partenaire"
-                      : "Rejeter le dossier"}
-                  </h3>
+                  <h3 id="titre-retrait" style={{ margin:"0 0 12px", color:"#0f1b3f", fontSize:"1rem", fontWeight:800 }}>Retirer l'Offre Partenaire Fondateur</h3>
                   <p style={{ fontSize:".85rem", color:"#64748b", marginBottom:16 }}>
-                    {foundingAction.type === "approve"
-                      ? "La LOI sera générée et envoyée par email. Un lien sécurisé sera affiché ici pour partage WhatsApp."
-                      : foundingAction.type === "request-info"
-                      ? "Le partenaire reçoit une notification et un email l'invitant à compléter son dossier (le message ci-dessous lui sera affiché tel quel)."
-                      : "Cette action est définitive. Le partenaire recevra une notification."}
+                    Le badge, l'Espace Pro offert et la commission Fondateur cessent aussitôt ; les opérations déjà conclues gardent leur commission. Le partenaire reçoit le motif ci-dessous.
                   </p>
                   <textarea
                     value={foundingNote}
                     onChange={e => setFoundingNote(e.target.value)}
-                    placeholder={foundingAction.type === "approve" ? "Note interne (optionnelle)…"
-                      : foundingAction.type === "request-info" ? "Ex : Merci de compléter les informations entreprise et vos documents légaux pour poursuivre votre candidature à l'Offre Partenaire Fondateur."
-                      : "Motif du rejet (obligatoire)…"}
+                    placeholder="Motif du retrait (obligatoire)…"
+                    aria-label="Motif du retrait"
                     style={{ width:"100%", minHeight:90, padding:12, border:"1.5px solid #e2e8f0", borderRadius:10, fontSize:".85rem", resize:"vertical", boxSizing:"border-box", fontFamily:"inherit" }}
                   />
                   <div style={{ display:"flex", gap:10, marginTop:14 }}>
@@ -4419,15 +4347,10 @@ export default function AdminPanel() {
                       Annuler
                     </button>
                     <button
-                      onClick={() => foundingAction.type === "approve"
-                        ? foundingApprove(foundingAction.id, foundingNote)
-                        : foundingAction.type === "request-info"
-                        ? foundingRequestInfo(foundingAction.id, foundingNote)
-                        : foundingReject(foundingAction.id, foundingNote)}
-                      disabled={foundingSubmitting || (foundingAction.type !== "approve" && !foundingNote.trim())}
-                      style={{ flex:2, padding:"10px", border:"none", borderRadius:10, cursor: foundingSubmitting ? "not-allowed" : "pointer", fontWeight:800, fontSize:".85rem", opacity: (foundingSubmitting || (foundingAction.type !== "approve" && !foundingNote.trim())) ? 0.6 : 1,
-                        background: foundingAction.type === "approve" ? "#16a34a" : foundingAction.type === "request-info" ? "#f59e0b" : "#dc2626", color:"#fff" }}>
-                      {foundingSubmitting ? "Envoi…" : foundingAction.type === "approve" ? "Approuver & Envoyer LOI" : foundingAction.type === "request-info" ? "Envoyer la relance" : "Confirmer le rejet"}
+                      onClick={() => foundingRetirer(foundingAction.id, foundingNote)}
+                      disabled={foundingSubmitting || !foundingNote.trim()}
+                      style={{ flex:2, padding:"10px", border:"none", borderRadius:10, cursor: foundingSubmitting ? "not-allowed" : "pointer", fontWeight:800, fontSize:".85rem", opacity: (foundingSubmitting || !foundingNote.trim()) ? 0.6 : 1, background:"#dc2626", color:"#fff" }}>
+                      {foundingSubmitting ? "Envoi…" : "Confirmer le retrait"}
                     </button>
                   </div>
                 </div>
@@ -4441,7 +4364,7 @@ export default function AdminPanel() {
             {foundingView === "onboarding" && !foundingLoading && foundingList.length === 0 && (
               <div className={styles.uiVide}>
                 <div className={styles.uiVideIcone}><Star size={16} aria-hidden="true" /></div>
-                <p style={{ fontWeight:600 }}>Aucune candidature à l'Offre Partenaire Fondateur pour le moment.</p>
+                <p style={{ fontWeight:600 }}>Aucun dossier de l'Offre Partenaire Fondateur pour le moment.</p>
               </div>
             )}
             {foundingView === "onboarding" && !foundingLoading && foundingList.length !== 0 && (
@@ -4477,25 +4400,6 @@ export default function AdminPanel() {
                         </div>
                         <div style={{ display:"flex", alignItems:"center", gap:8, flexShrink:0 }}>
                           {/* Actions rapides selon le statut */}
-                          {["soumis","en_review"].includes(o.status) && (
-                            <>
-                              <button onClick={e => { e.stopPropagation(); setFoundingAction({ id: o._id, type:"approve" }); setFoundingNote(""); }}
-                                style={{ padding:"6px 12px", borderRadius:8, border:"none", background:"#16a34a", color:"#fff", fontWeight:700, fontSize:".76rem", cursor:"pointer" }}>
-                                <CheckCircle2 size={16} aria-hidden="true" /> Approuver
-                              </button>
-                              <button onClick={e => { e.stopPropagation(); setFoundingAction({ id: o._id, type:"reject" }); setFoundingNote(""); }}
-                                style={{ padding:"6px 12px", borderRadius:8, border:"none", background:"#dc2626", color:"#fff", fontWeight:700, fontSize:".76rem", cursor:"pointer" }}>
-                                <XCircle size={16} aria-hidden="true" /> Rejeter
-                              </button>
-                            </>
-                          )}
-                          {["brouillon","info_demandee"].includes(o.status) && (
-                            <button onClick={e => { e.stopPropagation(); setFoundingAction({ id: o._id, type:"request-info" }); setFoundingNote(""); }}
-                              style={{ padding:"6px 12px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".76rem", cursor:"pointer" }}
-                              title="Dossier incomplet — notifier le partenaire pour qu'il le complète">
-                              <Bell size={16} aria-hidden="true" /> Relancer
-                            </button>
-                          )}
                           {/* Entité SANS AUCUN dossier — le partenaire n'a jamais cliqué
                               "Commencer ma candidature" (voir adminList, orphanRows) : rien à
                               approuver/renvoyer, seulement à inviter à démarrer. */}
@@ -4507,18 +4411,14 @@ export default function AdminPanel() {
                               <Bell size={16} aria-hidden="true" /> Relancer
                             </button>
                           )}
-                          {o.status === "loi_signee" && (
-                            <button onClick={e => { e.stopPropagation(); foundingSendAgreement(o._id); }}
-                              disabled={foundingRowActionId === o._id}
-                              style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#1e3a6e", color:"#fff", fontWeight:700, fontSize:".76rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
-                              <ScrollText size={16} aria-hidden="true" /> Envoyer Accord
-                            </button>
-                          )}
-                          {["loi_envoyee","accord_envoye"].includes(o.status) && (
-                            <span style={{ fontSize:".75rem", color:"#1e3a6e", fontWeight:600 }}><Hourglass size={16} aria-hidden="true" /> En attente signature</span>
-                          )}
-                          {["accord_signe","actif"].includes(o.status) && (
-                            <span style={{ fontSize:".75rem", color:"#16a34a", fontWeight:700 }}><Star size={16} aria-hidden="true" /> Actif</span>
+                          {o.isFoundingPartner && o.commissions?.lockedAt && (
+                            <>
+                              <span style={{ fontSize:".75rem", color:"#16a34a", fontWeight:700 }}><Star size={16} aria-hidden="true" /> Actif</span>
+                              <button onClick={e => { e.stopPropagation(); setFoundingAction({ id: o._id, type:"retirer" }); setFoundingNote(""); }}
+                                style={{ padding:"6px 12px", borderRadius:8, border:"1.5px solid #fecaca", background:"#fff", color:"#dc2626", fontWeight:700, fontSize:".76rem", cursor:"pointer" }}>
+                                <XCircle size={16} aria-hidden="true" /> Retirer l'offre
+                              </button>
+                            </>
                           )}
                           {/* Dossier partenaire unique (ex-vue de confiance) — croise ce dossier avec KYC/
                               Certification/PMS sans changer d'onglet. */}
@@ -4556,42 +4456,16 @@ export default function AdminPanel() {
                               <div style={{ fontSize:".82rem", color:"#0f1b3f" }}>Chauffeur: <strong>{o.commissions?.chauffeur || 10}%</strong></div>
                             </div>
                             <div>
-                              <div style={{ fontSize:".72rem", color:"#94a3b8", fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Documents LOI/Accord</div>
+                              <div style={{ fontSize:".72rem", color:"#94a3b8", fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Adhésion</div>
                               <div style={{ fontSize:".8rem" }}>
-                                LOI: {o.loi?.signedAt ? <span style={{ color:"#16a34a", fontWeight:700 }}>✓ Signée {new Date(o.loi.signedAt).toLocaleDateString("fr-FR")}</span> : o.loi?.sentAt ? <span style={{ color:"#1e3a6e" }}>Envoyée</span> : <span style={{ color:"#94a3b8" }}>—</span>}
+                                Accord : {o.agreement?.signedAt ? <span style={{ color:"#16a34a", fontWeight:700 }}>✓ Signé le {new Date(o.agreement.signedAt).toLocaleDateString("fr-FR")}</span> : <span style={{ color:"#94a3b8" }}>non signé</span>}
                               </div>
-                              <div style={{ fontSize:".8rem" }}>
-                                Accord: {o.agreement?.signedAt ? <span style={{ color:"#16a34a", fontWeight:700 }}>✓ Signé {new Date(o.agreement.signedAt).toLocaleDateString("fr-FR")}</span> : o.agreement?.sentAt ? <span style={{ color:"#f59e0b" }}>Envoyé</span> : <span style={{ color:"#94a3b8" }}>—</span>}
-                              </div>
-                              {o.loi?.signerName && <div style={{ fontSize:".76rem", color:"#64748b", marginTop:4 }}>Signataire: {o.loi.signerName}</div>}
+                              {o.agreement?.signerName && <div style={{ fontSize:".76rem", color:"#64748b", marginTop:4 }}>Signataire : {o.agreement.signerName}{o.agreement.signerPosition ? ` (${o.agreement.signerPosition})` : ""}</div>}
+                              {o.status === "retire" && o.retrait?.motif && <div style={{ fontSize:".76rem", color:"#dc2626", marginTop:4 }}>Retirée : {o.retrait.motif}</div>}
                             </div>
                           </div>
                           <FoundingDocs o={o} />
                           <FoundingBusinessInfo o={o} />
-                          {/* Regénérer le lien sécurisé */}
-                          {o.status === "loi_envoyee" && (
-                            <div style={{ background:"#f4f6fb", border:"1px solid #d3dbec", borderRadius:10, padding:"10px 14px", marginTop:8 }}>
-                              <p style={{ margin:"0 0 8px", fontSize:".8rem", color:"#0f1b3f", fontWeight:700 }}><Lock size={16} aria-hidden="true" /> Partenaire n'a pas encore signé la LOI</p>
-                              <p style={{ margin:"0 0 10px", fontSize:".77rem", color:"#0f1b3f" }}>Le lien envoyé peut avoir expiré ou ne pas s'être ouvert correctement.</p>
-                              <button
-                                onClick={() => { foundingResendDocuments(o._id); }}
-                                disabled={foundingRowActionId === o._id}
-                                style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#1e3a6e", color:"#fff", fontWeight:700, fontSize:".78rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
-                                <RefreshCw size={16} aria-hidden="true" /> Renvoyer la LOI
-                              </button>
-                            </div>
-                          )}
-                          {o.status === "accord_envoye" && (
-                            <div style={{ background:"#fff7ed", border:"1px solid #fed7aa", borderRadius:10, padding:"10px 14px", marginTop:8 }}>
-                              <p style={{ margin:"0 0 8px", fontSize:".8rem", color:"#92400e", fontWeight:700 }}><Hourglass size={16} aria-hidden="true" /> En attente de signature de l'accord</p>
-                              <button
-                                onClick={() => { foundingResendDocuments(o._id); }}
-                                disabled={foundingRowActionId === o._id}
-                                style={{ padding:"6px 14px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", fontWeight:700, fontSize:".78rem", cursor: foundingRowActionId === o._id ? "not-allowed" : "pointer", opacity: foundingRowActionId === o._id ? 0.6 : 1 }}>
-                                <RefreshCw size={16} aria-hidden="true" /> Renvoyer l'accord
-                              </button>
-                            </div>
-                          )}
                           {o.auditLog?.length > 0 && (
                             <div style={{ marginTop:12 }}>
                               <div style={{ fontSize:".72rem", color:"#94a3b8", fontWeight:700, textTransform:"uppercase", marginBottom:6 }}>Historique</div>

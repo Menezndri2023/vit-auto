@@ -1,0 +1,14 @@
+.etapes { margin: 0 0 1rem; }
+.compteur { margin: 0 0 .4rem; font-size: .78rem; font-weight: 700; color: #64748b; text-align: center; }
+.liste { display: flex; justify-content: center; gap: .5rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+.item { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; font-weight: 600; color: #94a3b8; }
+.item + .item::before { content: ""; width: 18px; height: 2px; background: #e2e8f0; margin-right: .25rem; }
+.pastille {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #f1f5f9; color: #64748b; font-size: .75rem; font-weight: 800;
+}
+.fait { color: #059669; }
+.fait .pastille { background: #059669; color: #fff; }
+.courant { color: #0f1b3f; }
+.courant .pastille { background: #0f1b3f; color: #fff; }

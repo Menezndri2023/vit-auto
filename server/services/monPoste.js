@@ -25,8 +25,6 @@ import Driver from "../models/Driver.js";
 import Activity from "../models/Activity.js";
 import SparePart from "../models/SparePart.js";
 import PartnerVerification from "../models/PartnerVerification.js";
-import PartnerCertification from "../models/PartnerCertification.js";
-import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import PartnerSectorRequest from "../models/PartnerSectorRequest.js";
 import Report from "../models/Report.js";
 import SupportTicket from "../models/SupportTicket.js";
@@ -40,7 +38,6 @@ import SalesLead from "../models/SalesLead.js";
 import { ADMIN_POSTES, isGeneralAdmin, posteDe } from "../constants/adminScopes.js";
 
 const H = 60 * 60 * 1000;
-const NIVEAUX_CERTIF = [1, 2, 3, 4, 5, 6, 7];
 
 // Une file = une décision qui attend un administrateur.
 //   domaine : domaine d'administration qui en a la charge (requireAdminScope)
@@ -69,10 +66,8 @@ export const FILES_ADMIN = [
     modele: User, filtre: () => FILTRE_IDENTITES_A_EXAMINER, date: "updatedAt", delaiH: 24 },
   { cle: "verif_partenaires", libelle: "Vérifications de partenaires en cours", domaine: "partners", tab: "partner_verif",
     modele: PartnerVerification, filtre: () => ({ status: { $in: ["en_attente", "en_cours"] } }), date: "createdAt", delaiH: 72 },
-  { cle: "certifications", libelle: "Certifications partenaire à examiner", domaine: "partners", tab: "certification",
-    modele: PartnerCertification, filtre: () => ({ $or: NIVEAUX_CERTIF.map((n) => ({ [`level${n}.status`]: "submitted" })) }), date: "updatedAt", delaiH: 72 },
-  { cle: "fondateurs", libelle: "Dossiers Partenaire Fondateur soumis", domaine: "partners", tab: "founding_partners",
-    modele: PartnerOnboarding, filtre: () => ({ status: { $in: ["soumis", "en_review"] } }), date: "updatedAt", delaiH: 72 },
+  // Plus de « Certifications » (référentiel unique, 24/12/2026) ni de « Dossiers
+  // Fondateur soumis » (adhésion en ligne, active dès la signature) : rien à examiner.
   { cle: "secteurs", libelle: "Demandes d'ouverture de secteur", domaine: "partners", tab: "secteurs",
     modele: PartnerSectorRequest, filtre: () => ({ status: "pending" }), date: "createdAt", delaiH: 48 },
 

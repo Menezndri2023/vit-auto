@@ -1,10 +1,12 @@
 import Ico from "../components/Icone/Ico";
 import { Check } from "lucide-react";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useNavigate, useSearchParams, Navigate } from "react-router-dom";
+import { useNavigate, useSearchParams, Navigate, Link } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource, CameraDirection } from "@capacitor/camera";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
+import EtapesInscription from "../components/EtapesInscription/EtapesInscription";
 import { useOffrePartenaire } from "../hooks/useOffrePartenaire";
 import { api } from "../utils/apiClient";
 import { hashDocument } from "../utils/kycEngine.js";
@@ -41,6 +43,7 @@ const KYC_STATUS = {
 
 export default function KYC() {
   const { user, token, updateUser } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Partenaire (2026-12-01) : sans returnTo, il était renvoyé vers /dashboard —
@@ -49,7 +52,12 @@ export default function KYC() {
   // l'inscription), sinon son espace partenaire.
   const estPartenaire = user?.role === "partenaire";
   const versPortail = estPartenaire && searchParams.get("next") === "partner-onboarding";
-  const returnTo = searchParams.get("returnTo") || (estPartenaire ? (versPortail ? "/partner-onboarding" : "/vendor/dashboard") : "/dashboard");
+  // Adresse interne seulement (jamais « //site » ni « https:// ») : returnTo vient de l'URL.
+  const returnParam = searchParams.get("returnTo");
+  const returnSur = returnParam && returnParam.startsWith("/") && !returnParam.startsWith("//") ? returnParam : null;
+  const returnTo = returnSur || (estPartenaire ? (versPortail ? "/partner-onboarding" : "/vendor/dashboard") : "/dashboard");
+  // Étape 3 de l'inscription partenaire (23/12/2026) : compte → contact → identité.
+  const parcoursInscription = estPartenaire && searchParams.get("parcours") === "inscription";
   // Activité chauffeur (choisie à l'inscription — voir Register.jsx/authController.js)
   // OU redirection explicite ?next=driver-docs (voir src/utils/partnerRequirements.js) :
   // dans les deux cas, une 5e étape "Permis de conduire" s'ajoute, obligatoire
@@ -160,18 +168,9 @@ export default function KYC() {
   const licenseBackRef  = useRef(null);
   const licenseAlreadyVerified = !!(existingLicense?.licenseNumber && !existingLicense?.isExpired);
 
-  // ── Relance du programme Founding Partner depuis le KYC ──────────────────
-  // null = pas encore chargé, [] = aucun dossier. Un dossier par entité (voir
-  // server/models/PartnerOnboarding.js businessId) — la plupart des partenaires
-  // n'en ont qu'un, mais le CTA doit rester correct même sans en avoir aucun.
-  const [myOnboardings, setMyOnboardings] = useState(null);
+  // Adhésion en ligne (23/12/2026) : l'offre est proposée à un partenaire
+  // vérifié qui n'est pas déjà fondateur, tant qu'elle est ouverte.
   const offre = useOffrePartenaire();
-  useEffect(() => {
-    if (!token || user?.role !== "partenaire") return;
-    api.get("/api/partner-onboarding/my/all")
-      .then((d) => setMyOnboardings(d?.onboardings || []))
-      .catch(() => setMyOnboardings([]));
-  }, [token, user?.role]);
 
   // Modèles OCR chargés à la première analyse, pour la seule langue du pays du
   // compte (voir ocrEngine.languesOcrPour) — plus rien à l'ouverture de la page.
@@ -498,6 +497,13 @@ export default function KYC() {
 
   return (
     <div className={styles.page}>
+
+      {parcoursInscription && (
+        <div className={styles.parcoursInscription}>
+          <EtapesInscription etape={3} />
+          <p>{t("reg.identiteAvantPublier")} <Link to={returnTo}>{t("reg.plusTard")}</Link></p>
+        </div>
+      )}
 
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <div className={styles.hero}>
@@ -953,11 +959,9 @@ export default function KYC() {
                 )}
                 {/* Founding Partner : parcours de TOUS les partenaires (2026-12-11),
                     plus seulement des sociétés. */}
-                {kycResult?.kycStatus === "VERIFIE" && estPartenaire && !versPortail && myOnboardings !== null && (offre.ouverte || myOnboardings.length > 0) && (
+                {kycResult?.kycStatus === "VERIFIE" && estPartenaire && !versPortail && offre.ouverte && !user?.isFounder && (
                   <button className={styles.secondaryBtn} onClick={() => navigate("/partner-onboarding")}>
-                    <Ico e="🏢" /> {myOnboardings.length > 0
-                      ? "Reprendre mon dossier de l'Offre Partenaire Fondateur"
-                      : "Découvrir l'Offre Partenaire Fondateur"}
+                    <Ico e="🏢" /> Découvrir l'Offre Partenaire Fondateur
                   </button>
                 )}
                 {kycResult?.kycStatus === "REFUSE" && (
@@ -978,21 +982,6 @@ export default function KYC() {
                 <div className={styles.pendingInfo}>
                   <p><Ico e="📨" /> Notification par email à <strong>{user.email}</strong> dès que votre dossier sera traité.</p>
                   <p><Ico e="⏱" /> Délai habituel : <strong>24 à 48 heures</strong> ouvrables.</p>
-                </div>
-              )}
-              {/* Dossier(s) Founding Partner nécessitant une action — le wizard
-                  (PartnerOnboardingPortal.jsx) positionne déjà l'étape correcte
-                  selon le statut (STATUS_CONFIG), aucune logique de reprise à
-                  dupliquer ici : le lien "Reprendre" ci-dessus suffit. */}
-              {myOnboardings?.some((o) => ["rejete", "info_demandee"].includes(o.status)) && (
-                <div className={styles.pendingInfo}>
-                  {myOnboardings.filter((o) => ["rejete", "info_demandee"].includes(o.status)).map((o) => (
-                    <p key={o._id}>
-                      {o.status === "rejete" ? "Dossier rejeté" : "Informations complémentaires requises"}
-                      {o.businessId?.companyName ? ` (${o.businessId.companyName})` : ""} :{" "}
-                      {o.adminReview?.note || o.adminReview?.infoRequested || "Voir votre dossier pour le détail."}
-                    </p>
-                  ))}
                 </div>
               )}
             </div>

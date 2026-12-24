@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { X, UserRound, ListChecks, FileText, Car, Activity, Lock, ExternalLink, RefreshCw } from "lucide-react";
+import { X, UserRound, ListChecks, FileText, Car, Activity, Lock, ExternalLink } from "lucide-react";
 import { ApercuPiece, safeHref, fmtDate } from "../shared.jsx";
 import { useCurrency } from "../../../context/CurrencyContext";
 import styles from "./DossierPartenaire.module.css";
@@ -25,7 +25,7 @@ function ouvrirPdfBase64(dataUri) {
 const LIBELLE_ETAT = { ok: "Fait", a_traiter: "À traiter", manquant: "Manquant", demande: "Demandée", bloque: "Bloqué", en_cours: "En cours", non_requis: "Non exigé" };
 const LIBELLE_STATUT_ANNONCE = { approved: "publiée(s)", pending: "en attente", rejected: "refusée(s)", archived: "archivée(s)", draft: "brouillon(s)", sold: "vendue(s)" };
 
-export default function DossierPartenaire({ cible, dossier, chargement, onFermer, onAller, onRenvoyerOffre, renvoiEnCours }) {
+export default function DossierPartenaire({ cible, dossier, chargement, onFermer, onAller }) {
   const { formatLiteral } = useCurrency();
   useEffect(() => {
     const echap = (e) => { if (e.key === "Escape") onFermer(); };
@@ -101,11 +101,6 @@ export default function DossierPartenaire({ cible, dossier, chargement, onFermer
                   <div key={e.code} className={styles.ligne} data-testid={`etape-${e.code}`}>
                     <div className={styles.ligneTexte}><strong>{e.libelle}</strong><small>{e.detail}</small></div>
                     <span className={`${styles.etat} ${styles[e.etat] || ""}`}>{LIBELLE_ETAT[e.etat] || e.etat}</span>
-                    {e.renvoyable && onRenvoyerOffre && (
-                      <button type="button" className={styles.lien} disabled={renvoiEnCours === e.onboardingId} onClick={() => onRenvoyerOffre(e.onboardingId)}>
-                        <RefreshCw size={14} aria-hidden="true" /> Renvoyer le lien de signature
-                      </button>
-                    )}
                     {e.etat !== "non_requis" && (
                       <button type="button" className={e.etat === "a_traiter" ? styles.lienPrincipal : styles.lien} onClick={() => aller(e.onglet)}>
                         {e.etat === "a_traiter" ? "Traiter" : "Ouvrir"} <ExternalLink size={13} aria-hidden="true" />

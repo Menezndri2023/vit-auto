@@ -292,11 +292,11 @@ export const INTENTIONS = [
       zh: ["合作伙伴优惠", "创始"],
     },
     reponse: L(
-      "L'Offre Partenaire Fondateur est facultative et temporaire : l'Espace Pro offert 12 mois et une commission réduite, pour les candidatures acceptées. Elle ne remplace pas la vérification, obligatoire pour tous ; votre identité doit être vérifiée pour candidater. Vous pouvez aussi continuer gratuitement.",
-      "The Founding Partner Offer is optional and temporary: the Pro space free for 12 months and a reduced commission, for accepted applications. It does not replace verification, which is mandatory for everyone; your identity must be verified to apply. You can also continue for free.",
-      "عرض الشريك اختياري ومؤقت: فضاء Pro مجاناً لمدة 12 شهراً وعمولة مخفّضة للطلبات المقبولة. لا يحل محل التحقق الإلزامي للجميع؛ يجب التحقق من هويتك للتقديم. يمكنك أيضاً المتابعة مجاناً.",
-      "La Oferta Socio Fundador es opcional y temporal: el Espacio Pro gratis 12 meses y una comisión reducida, para las candidaturas aceptadas. No sustituye la verificación, obligatoria para todos; tu identidad debe estar verificada para postular. También puedes seguir gratis.",
-      "合作伙伴优惠为可选且限时：通过申请者可免费使用专业空间 12 个月并享受较低佣金。它不能替代所有人都必须完成的验证；申请前需验证身份。您也可以继续免费使用。"),
+      "L'Offre Partenaire Fondateur est facultative et temporaire : l'Espace Pro offert 12 mois et une commission réduite. Une fois votre vérification terminée, vous adhérez en ligne en 3 étapes et l'offre est active dès votre signature. Elle ne remplace pas la vérification, obligatoire pour tous. Vous pouvez aussi continuer gratuitement.",
+      "The Founding Partner Offer is optional and temporary: the Pro space free for 12 months and a reduced commission. Once your verification is complete, you join online in 3 steps and the offer is active as soon as you sign. It does not replace verification, which is mandatory for everyone. You can also continue for free.",
+      "عرض الشريك اختياري ومؤقت: فضاء Pro مجاناً لمدة 12 شهراً وعمولة مخفّضة. بعد اكتمال التحقق، تنضم عبر الإنترنت في 3 خطوات ويصبح العرض فعّالاً فور توقيعك. لا يحل محل التحقق الإلزامي للجميع. يمكنك أيضاً المتابعة مجاناً.",
+      "La Oferta Socio Fundador es opcional y temporal: el Espacio Pro gratis 12 meses y una comisión reducida. Una vez completada tu verificación, te adhieres en línea en 3 pasos y la oferta se activa en cuanto firmas. No sustituye la verificación, obligatoria para todos. También puedes seguir gratis.",
+      "合作伙伴优惠为可选且限时：免费使用专业空间 12 个月并享受较低佣金。完成验证后，您可在线分 3 步加入，签署后立即生效。它不能替代所有人都必须完成的验证。您也可以继续免费使用。"),
     liens: [LIENS.offre],
   },
   {

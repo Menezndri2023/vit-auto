@@ -13,6 +13,7 @@ import { WORLD_COUNTRIES } from "../data/worldCountries";
 import { ACTIVITIES, ACTIVITY_LABELS, ENTITY_TYPES, ENTITY_TYPE_LABELS, requiresBusinessDocs } from "../constants/partnerTaxonomy";
 import { resolveRequirements } from "../utils/partnerRequirements";
 import { libelleTraduit } from "../i18n/libelles";
+import EtapesInscription from "../components/EtapesInscription/EtapesInscription";
 import styles from "./Auth.module.css";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
@@ -149,11 +150,22 @@ const Register = () => {
   const redirectParam = searchParams.get("redirect");
   const stateFrom = location.state?.from;
   const fromPage  = typeof stateFrom === "string" ? stateFrom : stateFrom?.pathname;
+  // Partenaire : choisi dans le formulaire, ou session déjà ouverte (rechargement
+  // pendant l'étape du code — le formulaire est alors revenu à ses valeurs par défaut).
+  const estPartenaire = form.role === "partenaire" || user?.role === "partenaire";
   const getDest = () => {
     if (redirectParam) return decodeURIComponent(redirectParam);
     if (fromPage) return fromPage;
-    if (form.role !== "partenaire") return "/dashboard";
+    if (!estPartenaire) return "/dashboard";
     return resolveRequirements({ activity: form.activity, entityType: form.entityType }).postRegistrationRedirect;
+  };
+  // Inscription partenaire en 3 étapes (23/12/2026) : compte → contact →
+  // IDENTITÉ. Après le code, le partenaire passe à la vérification d'identité,
+  // puis reprend sa destination (son espace, ou la page qui l'a amené).
+  const destApresContact = () => {
+    const dest = getDest();
+    if (!estPartenaire || dest.startsWith("/kyc")) return dest;
+    return `/kyc?parcours=inscription&returnTo=${encodeURIComponent(dest)}`;
   };
 
   useEffect(() => {
@@ -217,7 +229,7 @@ const Register = () => {
       } else {
         // Compte auto-vérifié (mode développement sans SMTP configuré).
         success(t("reg.success"));
-        setTimeout(() => navigate(getDest()), 1000);
+        setTimeout(() => navigate(destApresContact()), 1000);
       }
     } catch (err) {
       error(err.message || t("reg.cannotCreate"));
@@ -237,12 +249,12 @@ const Register = () => {
       if (step === "sms") {
         await verifyPhoneCode(emailCode.trim());
         success(t("reg.phoneOk"));
-        setTimeout(() => navigate(getDest()), 1000);
+        setTimeout(() => navigate(destApresContact()), 1000);
         return;
       }
       await verifyEmailCode(emailCode.trim());
       success(t("reg.emailOk"));
-      setTimeout(() => navigate(getDest()), 1000);
+      setTimeout(() => navigate(destApresContact()), 1000);
     } catch (err) {
       error(err.message || "Code incorrect.");
     } finally {
@@ -301,7 +313,8 @@ const Register = () => {
         return;
       }
       success(t("reg.success"));
-      setTimeout(() => navigate(getDest()), 1000);
+      // Google / Apple : l'adresse est déjà confirmée, on passe à l'identité.
+      setTimeout(() => navigate(destApresContact()), 1000);
     } catch (err) {
       error(err.message || t("reg.googleFail"));
     } finally {
@@ -314,6 +327,7 @@ const Register = () => {
     return (
       <div className={styles.page}>
         <div className={styles.card}>
+          {estPartenaire && <EtapesInscription etape={2} />}
           <div className={styles.logo}>
             <div className={styles.logoIcon}>{parSms ? <Smartphone size={26} aria-hidden="true" /> : <Mail size={26} aria-hidden="true" />}</div>
             <h1>{parSms ? t("reg.confirmPhone") : t("reg.confirmEmail")}</h1>
@@ -391,6 +405,7 @@ const Register = () => {
           <h1>VIT AUTO</h1>
           <p>{t("reg.subtitle")}</p>
         </div>
+        {form.role === "partenaire" && <EtapesInscription etape={1} />}
 
         {/* Raccourci Google en tête : c'est le chemin le plus court vers un
             compte. Il était jusqu'ici coincé au MILIEU du formulaire, entre

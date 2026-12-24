@@ -70,6 +70,14 @@ export default {
   // ─── Inscription ──────────────────────────────────────────────────────────
   "reg.title":        { fr: "Créer un compte", en: "Create an account", ar: "إنشاء حساب", es: "Crear una cuenta", zh: "创建账户" },
   "reg.metaDesc":     { fr: "Créez votre compte VIT AUTO en quelques minutes, où que vous soyez : location, achat, import ou publication d'annonces.", en: "Create your VIT AUTO account in minutes, wherever you are: rent, buy, import or publish listings.", ar: "أنشئ حسابك في VIT AUTO خلال دقائق أينما كنت: التأجير أو الشراء أو الاستيراد أو نشر الإعلانات.", es: "Crea tu cuenta VIT AUTO en unos minutos, estés donde estés: alquilar, comprar, importar o publicar anuncios.", zh: "几分钟内创建您的 VIT AUTO 账户，无论身在何处：租车、购车、进口或发布房源。" },
+  // Inscription partenaire en 3 étapes (23/12/2026) : compte, contact, identité.
+  "reg.etapes":       { fr: "Inscription partenaire", en: "Partner sign-up", ar: "تسجيل الشريك", es: "Registro de socio", zh: "合作伙伴注册" },
+  "reg.etapeSur":     { fr: "Étape {n} sur 3", en: "Step {n} of 3", ar: "الخطوة {n} من 3", es: "Paso {n} de 3", zh: "第 {n} 步，共 3 步" },
+  "reg.etape1":       { fr: "Compte", en: "Account", ar: "الحساب", es: "Cuenta", zh: "账户" },
+  "reg.etape2":       { fr: "Contact", en: "Contact", ar: "التواصل", es: "Contacto", zh: "联系方式" },
+  "reg.etape3":       { fr: "Identité", en: "Identity", ar: "الهوية", es: "Identidad", zh: "身份" },
+  "reg.plusTard":     { fr: "Plus tard : aller à mon espace", en: "Later: go to my space", ar: "لاحقاً: الذهاب إلى فضائي", es: "Más tarde: ir a mi espacio", zh: "稍后：前往我的空间" },
+  "reg.identiteAvantPublier": { fr: "Votre identité doit être vérifiée avant votre première publication.", en: "Your identity must be verified before your first listing.", ar: "يجب التحقق من هويتك قبل أول إعلان لك.", es: "Tu identidad debe verificarse antes de tu primera publicación.", zh: "首次发布前需验证您的身份。" },
   "reg.subtitle":     { fr: "Créez votre compte gratuitement", en: "Create your account for free", ar: "أنشئ حسابك مجاناً", es: "Crea tu cuenta gratis", zh: "免费创建账户" },
   "reg.fillRequired": { fr: "Veuillez remplir tous les champs obligatoires.", en: "Please fill in every required field.", ar: "يرجى ملء جميع الحقول الإلزامية.", es: "Rellena todos los campos obligatorios.", zh: "请填写所有必填字段。" },
   "reg.pwdMismatch":  { fr: "Les mots de passe ne correspondent pas.", en: "The passwords do not match.", ar: "كلمتا المرور غير متطابقتين.", es: "Las contraseñas no coinciden.", zh: "两次输入的密码不一致。" },

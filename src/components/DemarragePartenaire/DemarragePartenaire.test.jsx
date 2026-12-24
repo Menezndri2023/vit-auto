@@ -30,16 +30,22 @@ describe("Démarrer comme partenaire", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("dossier Fondateur soumis : l'offre n'est plus proposée ; signature attendue : seule l'action demandée reste", async () => {
-    rendre({ user: { role: "partenaire", partnerActivity: "loueur" }, onboardings: [{ status: "soumis" }] });
+  it("déjà fondateur ou offre retirée : l'offre n'est plus proposée", async () => {
+    rendre({ user: { role: "partenaire", partnerActivity: "loueur" }, onboardings: [{ status: "actif", isFoundingPartner: true }] });
     expect(await screen.findByText("Mettre votre flotte en ligne")).toBeTruthy();
     expect(screen.queryByText(/Offre Partenaire/)).toBeNull();
   });
 
-  it("signature attendue alors que tout le reste est fait : la carte reste, avec l'action à faire", async () => {
-    rendre({ validation: { statut: "valide", manquants: [] }, user: { role: "partenaire", partnerActivity: "loueur" }, onboardings: [{ status: "loi_envoyee" }], nb: 3 });
-    expect(await screen.findByText("Offre Partenaire Fondateur : action requise")).toBeTruthy();
-    expect(screen.getByText(/lettre d'intention vous attend/)).toBeTruthy();
+  it("offre retirée par l'équipe : plus proposée", async () => {
+    rendre({ user: { role: "partenaire", partnerActivity: "loueur" }, onboardings: [{ status: "retire" }] });
+    expect(await screen.findByText("Mettre votre flotte en ligne")).toBeTruthy();
+    expect(screen.queryByText(/Offre Partenaire/)).toBeNull();
+  });
+
+  it("tout le reste fait : la carte disparaît, l'offre facultative ne la retient pas", async () => {
+    const { container } = rendre({ validation: { statut: "valide", manquants: [] }, user: { role: "partenaire", partnerActivity: "loueur", phone: "+212600000001", business: { city: "Rabat" } }, nb: 3 });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(container.textContent).toBe("");
   });
 
   it("offre terminée (date de fin ou interrupteur) : elle n'est plus proposée", async () => {

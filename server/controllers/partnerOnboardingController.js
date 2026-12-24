@@ -4,28 +4,23 @@ import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
-import PartnerCertification from "../models/PartnerCertification.js";
-import PartnerVerification, { CRITERIA_WEIGHTS } from "../models/PartnerVerification.js";
-import ImporterPartnerProfile from "../models/ImporterPartnerProfile.js";
 import { buildOnboardingPDFBuffer } from "../utils/pdfGenerator.js";
 import { dispatch } from "../queue/index.js";
 import { validateDocumentDataUri } from "../utils/imageValidation.js";
-import { computeScore, computeBadge, syncUserBadge } from "./partnerCertificationController.js";
 import { getConfig, getSubscriptionOffer } from "../services/pricingEngine.js";
 import { formaterMontant } from "../utils/montantLocal.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
-import { decryptField } from "../utils/fieldEncryption.js";
 import { combinePaginated } from "../utils/paginateWithOrphans.js";
 import { ensureDefaultPartnerBusiness } from "../utils/ensureDefaultPartnerBusiness.js";
 import { etatOffre, MESSAGE_OFFRE_FERMEE } from "../services/offreFondateur.js";
-import { synchroniserRangAnnonces } from "../services/fondateur.js";
+import { synchroniserRangAnnonces, finOffreFondateur } from "../services/fondateur.js";
 import { ACTIVITIES, ACTIVITY_TO_PARTNER_TYPE } from "../constants/partnerTaxonomy.js";
 import { autoLinkProspect } from "./partnerCrmController.js";
 import { COMPANY, COMPANY_ADDRESS, COMPANY_ADDRESS_EN } from "../constants/company.js";
 import { nonBloquant, signalerNonBloquant } from "../utils/nonBloquant.js";
 import { deposerPiece } from "../utils/deposerPiece.js";
 import { FOLDERS } from "../config/imagekit.js";
-import { identiteVerifieeDe } from "../utils/publishingGate.js";
+import { statutPartenaire, CHAMPS_REFERENTIEL } from "../utils/referentielStatuts.js";
 
 const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
@@ -111,170 +106,6 @@ async function addAudit(docId, action, performedBy, note = "") {
   await PartnerOnboarding.findByIdAndUpdate(docId, {
     $push: { auditLog: { action, performedBy: performedBy || null, note, timestamp: new Date() } },
   }).catch(nonBloquant("partnerOnboardingController"));
-}
-
-// ── Cascade Founding Partner ──────────────────────────────────────────────────
-// Avant ceci, signer l'Accord de Partenariat Fondateur ne posait le badge
-// "fondateur" QUE sur User.certificationBadge : le KYC (User.kycStatus), la
-// Certification 7 niveaux (PartnerCertification) et la Vérification Partenaire
-// (PartnerVerification) restaient chacun dans leur état antérieur, inchangé —
-// trois écrans admin séparés donnant une image incohérente du même partenaire
-// (ex: "EN_ATTENTE" en KYC alors qu'il est déjà partenaire fondateur signé).
-// L'Accord de Partenariat Fondateur est le niveau de vérification le plus exigeant du
-// site (identité + entreprise + représentant + banque + véhicules + export déjà
-// collectés pendant l'onboarding) : sa signature vaut donc validation complète
-// des 3 autres systèmes, pas seulement l'attribution d'un badge isolé.
-const NOTE_AUTO = "Vérifié automatiquement — Accord de Partenariat Fondateur signé.";
-
-async function cascadeFoundingPartnerApproval(doc) {
-  const userId = doc.userId;
-  const now = new Date();
-
-  try {
-    // 1. KYC — PLUS d'identité vérifiée d'office (exploitant, 14/12/2026) :
-    //    « l'Offre Partenaire Fondateur est temporaire, la vérification obligatoire pour
-    //    tous ». La signature de l'Accord ne vaut plus vérification d'identité ;
-    //    celle-ci passe par le parcours KYC, comme pour tout partenaire. Les
-    //    critères qui en dépendent (certification niveau 2, représentant
-    //    identifié) ne sont validés ici que si l'identité l'est DÉJÀ.
-    const identiteVerifiee = identiteVerifieeDe(await User.findById(userId).select("kycStatus identity.status").lean());
-
-    // Pièce d'identité KYC — réutilisée pour compléter Certification niveau 2 et
-    // Vérification Partenaire ci-dessous (un seul fetch pour les deux).
-    const identityUser = await User.findById(userId).select("identity.frontImage identity.backImage identity.selfie").lean();
-    // Déchiffrement avant réutilisation dans d'autres collections (Certification/
-    // Vérification Partenaire) — voir fieldEncryption.js. Sans ceci, le blob chiffré
-    // serait copié tel quel et deviendrait indéchiffrable dans ces autres documents.
-    if (identityUser?.identity) {
-      identityUser.identity.frontImage = decryptField(identityUser.identity.frontImage);
-      identityUser.identity.backImage  = decryptField(identityUser.identity.backImage);
-      identityUser.identity.selfie     = decryptField(identityUser.identity.selfie);
-    }
-
-    // 2. Certification (7 niveaux) — même résultat qu'un admin approuvant
-    //    manuellement chaque niveau (computeScore/computeBadge réutilisés tels
-    //    quels, jamais recalculés séparément ici).
-    let cert = await PartnerCertification.findOne({ userId });
-    if (!cert) cert = new PartnerCertification({ userId });
-    for (let n = 1; n <= 7; n++) {
-      if (n === 2 && !identiteVerifiee) continue; // niveau 2 = identité
-      const lvl = cert[`level${n}`];
-      lvl.status     = "approved";
-      lvl.reviewedAt = now;
-      lvl.adminNote  = lvl.adminNote || NOTE_AUTO;
-    }
-    // Copier les vraies pièces collectées pendant l'onboarding — avant ceci, un
-    // Founding Partner qui n'était jamais passé par le formulaire de certification
-    // séparé (submitLevel) voyait ses 7 niveaux marqués "approved" sans aucun
-    // document réel, alors que ces mêmes pièces existaient déjà dans son dossier
-    // d'onboarding et son KYC.
-    const fillCertDoc = (docObj, url) => (docObj?.data ? docObj : (url ? { name: NOTE_AUTO, data: url, uploadedAt: now } : docObj));
-    // Un partenaire "particulier" n'a ni RCCM ni licence commerciale — sa seule
-    // pièce (individualDoc) tient lieu de justificatif d'immatriculation/adresse.
-    cert.level1.registrationDoc = fillCertDoc(cert.level1.registrationDoc, doc.legalDocs?.businessRegistration || doc.legalDocs?.businessLicense || doc.individualDoc?.file);
-    cert.level1.taxDoc          = fillCertDoc(cert.level1.taxDoc, doc.legalDocs?.taxCertificate);
-    cert.level1.addressProofDoc = fillCertDoc(cert.level1.addressProofDoc, doc.legalDocs?.proofOfAddress || doc.individualDoc?.file);
-    cert.level2.idFrontDoc      = fillCertDoc(cert.level2.idFrontDoc, identityUser?.identity?.frontImage || doc.individualDoc?.file);
-    cert.level2.idBackDoc       = fillCertDoc(cert.level2.idBackDoc, identityUser?.identity?.backImage);
-    cert.level2.selfieDoc       = fillCertDoc(cert.level2.selfieDoc, identityUser?.identity?.selfie);
-    // Un badge de niveau 8 attribué manuellement AVANT que ce partenaire ne
-    // devienne Founding Partner (ex: "verifie" via adminAssignBadge) court-
-    // circuite computeBadge() — qui teste level8.badgeAwarded en premier — et
-    // masquait silencieusement le badge "fondateur" pourtant gagné par les 7
-    // niveaux approuvés ci-dessus (constaté sur un partenaire réel en
-    // production : score 96/100, 7 niveaux approuvés, badge resté "verifie").
-    // Founding Partner est le niveau de vérification le plus exigeant du site,
-    // il doit donc toujours l'emporter sur un badge de niveau 8 antérieur.
-    cert.level8.badgeAwarded = "fondateur";
-    cert.level8.status       = "approved";
-    cert.level8.reviewedAt   = now;
-    cert.level8.awardedAt    = cert.level8.awardedAt || now;
-    cert.certificationScore = computeScore(cert);
-    cert.certificationBadge = computeBadge(cert);
-    cert.overallStatus      = "approved";
-    await cert.save();
-    await syncUserBadge(userId, cert.certificationBadge);
-
-    // 3. Vérification Partenaire — tous les critères validés (recalcul
-    //    trustScore/trustLevel automatique via le pre("save") du modèle).
-    let pv = await PartnerVerification.findOne({ userId });
-    if (!pv) {
-      pv = new PartnerVerification({
-        userId,
-        companyName: doc.companyInfo?.legalName || `${doc.companyInfo?.mainContact || "Partenaire Fondateur"}`,
-        companyType: "autre",
-        country:     doc.companyInfo?.registrationCountry || "",
-        city:        "",
-      });
-    }
-    for (const key of Object.keys(CRITERIA_WEIGHTS)) {
-      if (key === "repIdentified" && !identiteVerifiee) continue; // identité du représentant
-      pv.criteria[key] = {
-        verified:   true,
-        verifiedAt: now,
-        verifiedBy: null,
-        note:       pv.criteria[key]?.note || NOTE_AUTO,
-        docUrl:     pv.criteria[key]?.docUrl || null,
-      };
-    }
-    if (identiteVerifiee) pv.status = "verifie";
-    // Copier les vraies pièces/infos collectées pendant l'onboarding — avant ceci,
-    // la cascade ne validait que les CRITÈRES (booléens) sans jamais recopier les
-    // documents ni compléter le profil : l'onglet "Vérification Partenaires" de
-    // l'admin affichait donc un dossier "vérifié" mais entièrement vide.
-    pv.documents = pv.documents || {};
-    pv.documents.businessLicenseDoc = pv.documents.businessLicenseDoc || doc.legalDocs?.businessLicense || doc.legalDocs?.businessRegistration || null;
-    pv.documents.rccmDoc            = pv.documents.rccmDoc            || doc.legalDocs?.businessRegistration || null;
-    pv.documents.taxIdDoc           = pv.documents.taxIdDoc           || doc.legalDocs?.taxCertificate || null;
-    pv.documents.otherDoc           = pv.documents.otherDoc           || doc.legalDocs?.exportLicense || doc.legalDocs?.proofOfAddress || null;
-    pv.logoUrl          = pv.logoUrl          || doc.platformMedia?.logo || null;
-    pv.website           = pv.website           || doc.companyInfo?.website || "";
-    pv.email              = pv.email              || doc.companyInfo?.email || "";
-    pv.phone               = pv.phone               || doc.companyInfo?.phone || "";
-    pv.description           = pv.description           || doc.businessVerification?.companyPresentation || "";
-    pv.yearsExperience        = pv.yearsExperience        || doc.businessVerification?.yearsExperience || 0;
-    if (!pv.exportCountries?.length) pv.exportCountries = doc.businessVerification?.exportMarkets || [];
-    pv.documents.repIdDoc = pv.documents.repIdDoc || identityUser?.identity?.frontImage || doc.individualDoc?.file || null;
-    await pv.save();
-
-    // 4. Profil Importateur (Import/Export) — si un dossier existe déjà (ancien
-    //    parcours /importer-apply, en attente ou refusé), le faire basculer
-    //    "vérifié" lui aussi : le Founding Partner Program prime désormais sur
-    //    cette candidature séparée pour l'accès à la publication export (voir
-    //    ensureImporterProfile.js, appelé par importExportController).
-    await ImporterPartnerProfile.findOneAndUpdate(
-      { userId },
-      { $set: { status: "verified", badgeLevel: "gold", reviewedAt: now, rejectionReason: null } }
-    );
-
-    logger.info("cascadeFoundingPartnerApproval : Certification/Vérification/Importateur synchronisés (identité : parcours KYC)", { userId: userId.toString() });
-  } catch (err) {
-    // Non bloquant : l'Accord de Partenariat Fondateur reste valide même si la
-    // synchronisation d'un des systèmes annexes échoue (à examiner via ce log).
-    logger.error("cascadeFoundingPartnerApproval:", err);
-  }
-}
-
-// ── Auto-génération de l'Accord juste après signature de la LOI ──────────────
-// Avant ceci, l'Accord de Partenariat n'était généré qu'après une action admin
-// manuelle séparée (adminSendAgreement), obligeant à envoyer un second lien/email
-// au partenaire après la signature de la LOI — deux liens pour un seul parcours.
-// Désormais un seul lien (ou une seule visite du tableau de bord partenaire)
-// suffit pour signer les deux documents à la suite : voir signLOI et la branche
-// LOI de signByToken. Non bloquant : si la génération échoue, le dossier reste
-// en "loi_signee" et l'admin peut toujours déclencher l'envoi manuel via
-// adminSendAgreement (filet de sécurité conservé).
-async function autoGenerateAgreement(doc, reuseToken = null) {
-  const user = await User.findById(doc.userId).lean();
-  const refDate = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
-  doc.agreement.content = await generateAgreement(doc, user, refDate, { langue: langueDocuments(doc, user) });
-  doc.agreement.sentAt  = new Date();
-  if (reuseToken) {
-    doc.agreement.signingToken        = reuseToken;
-    doc.agreement.signingTokenExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  }
-  doc.status = "accord_envoye";
-  await doc.save();
 }
 
 // ── Section update factory ────────────────────────────────────────────────────
@@ -525,224 +356,197 @@ export const updateActivity = async (req, res) => {
   }
 };
 
-// ── PATCH /api/partner-onboarding/accept-legal ───────────────────────────────
-// Enregistre l'acceptation électronique de la LOI, du Founding Partner Agreement et
-// de la Partner Verification Policy — requis avant de pouvoir soumettre le dossier.
-export const acceptLegalDocuments = async (req, res) => {
-  try {
-    if (!req.body.accepted) {
-      return res.status(400).json({ message: "L'acceptation des documents légaux est requise." });
-    }
-    const businessId = await resolveOrCreateBusinessId(req);
-    let doc = await PartnerOnboarding.findOne({ userId: req.user.id, businessId });
-    if (!doc) doc = await PartnerOnboarding.create({ userId: req.user.id, businessId, country: req.user.country || null });
+// ════════════════════════════════════════════════════════════════════════════════
+// ADHÉSION EN LIGNE À L'OFFRE PARTENAIRE FONDATEUR (exploitant, 23/12/2026)
+// ════════════════════════════════════════════════════════════════════════════════
+// Remplace le circuit manuel (soumission → examen admin → lettre d'intention →
+// accord → signature par lien) : un partenaire VÉRIFIÉ lit l'accord, le signe
+// électroniquement (nom, horodatage, adresse IP, empreinte SHA-256 du texte) et
+// l'offre est active immédiatement. L'équipe est prévenue et peut retirer
+// l'offre après coup (adminRetirerOffre), comme pour toute suspension.
 
-    doc.legalAcceptance = {
-      accepted: true,
-      acceptedAt: new Date(),
-      ip: req.ip || null,
-    };
-    await doc.save();
-    await addAudit(doc._id, "DOCUMENTS_LEGAUX_ACCEPTES", req.user.id, "LOI + Founding Partner Agreement acceptés électroniquement");
+// Statut « Partenaire Fondateur en cours » d'un dossier : signé ET marqué.
+const estFondateurActif = (doc) => !!(doc?.isFoundingPartner && doc?.commissions?.lockedAt);
 
-    res.json({ success: true, onboarding: doc.toObject({ virtuals: true }) });
-  } catch (err) {
-    logger.error("acceptLegalDocuments:", err);
-    res.status(500).json({ message: "Erreur serveur." });
+// Prérequis communs à l'aperçu et à la signature. Renvoie { refus } ou { user }.
+async function prerequisAdhesion(req) {
+  const etat = await etatOffre();
+  if (!etat.ouverte) return { refus: { status: 403, body: { code: "OFFRE_FERMEE", offreFermee: true, message: MESSAGE_OFFRE_FERMEE } } };
+  const user = await User.findById(req.user.id).select(`firstName lastName email country sellerType partnerActivity ${CHAMPS_REFERENTIEL}`).lean();
+  if (!user || user.role !== "partenaire") {
+    return { refus: { status: 403, body: { code: "COMPTE_PARTENAIRE_REQUIS", message: "L'Offre Partenaire Fondateur est réservée aux comptes partenaires." } } };
   }
-};
-
-// ── POST /api/partner-onboarding/submit ─────────────────────────────────────
-export const submitApplication = async (req, res) => {
-  try {
-    const businessId = await resolveBusinessIdForRead(req);
-    const doc = businessId ? await PartnerOnboarding.findOne({ userId: req.user.id, businessId }) : null;
-    if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
-
-    if (!["brouillon", "info_demandee"].includes(doc.status)) {
-      return res.status(400).json({ message: "Ce dossier a déjà été soumis." });
-    }
-    // Offre Partenaire Fondateur ≠ vérification (2026-12-15) : la candidature ne réclame
-    // plus aucune pièce. Les documents relèvent de la vérification partenaire
-    // (« Mon dossier », obligatoire pour tous) ; l'offre, commerciale et
-    // temporaire, est réservée à un partenaire dont l'identité est vérifiée.
-    const candidat = await User.findById(req.user.id).select("kycStatus").lean();
-    if (candidat?.kycStatus !== "VERIFIE") {
-      return res.status(400).json({
-        code: "IDENTITE_REQUISE",
-        message: "Faites vérifier votre identité (pièce d'identité + selfie) avant d'envoyer votre candidature : l'Offre Partenaire Fondateur est réservée aux partenaires vérifiés.",
-      });
-    }
-    if (doc.legalEntityType !== "particulier" && !doc.companyInfo?.legalName) {
-      return res.status(400).json({ message: "Le nom légal de l'entreprise est requis avant de soumettre." });
-    }
-    if (!doc.legalAcceptance?.accepted) {
-      return res.status(400).json({ message: "Vous devez accepter la lettre d'intention et l'accord Partenaire Fondateur avant de soumettre." });
-    }
-
-    // Dossier créé avant l'ajout du champ `country` (ou via un auto-create de
-    // section qui ne le renseignait pas) — on le complète ici par cohérence
-    // (utilisé ailleurs pour le filtrage CRM par pays), sans incidence sur la
-    // soumission elle-même : le programme n'a plus de plafond par pays (voir
-    // checkFoundingCapacity — devenu obligatoire pour tout partenaire).
-    if (!doc.country && req.user.country) doc.country = req.user.country;
-
-    doc.status = "soumis";
-    await doc.save();
-    await addAudit(doc._id, "DOSSIER_SOUMIS", req.user.id, "Candidature soumise par le partenaire");
-
-    // Best-effort : si un prospect CRM existait déjà pour cet email (démarché
-    // avant son inscription), on le rattache automatiquement au vrai dossier.
-    autoLinkProspect({
-      email: req.user.email,
-      userId: req.user.id,
-      businessId: doc.businessId,
-      onboardingId: doc._id,
-    }).catch(nonBloquant("partnerOnboardingController"));
-
-    const admins = await User.find({ role: "admin", isActive: true }).limit(0).select("_id").lean();
-    for (const admin of admins) {
-      await notify(admin._id,
-        "📋 Nouvelle candidature à l'Offre Partenaire Fondateur",
-        `${applicantDisplayName(doc, req.user)} (réf. ${doc.referenceNumber}) a soumis sa candidature à l'Offre Partenaire Fondateur.`
-      );
-    }
-
-    res.json({ success: true, status: "soumis", referenceNumber: doc.referenceNumber });
-  } catch (err) {
-    logger.error("submitApplication:", err);
-    res.status(500).json({ message: "Erreur serveur." });
+  if (!statutPartenaire(user).partenaireVerifie) {
+    return { refus: { status: 403, body: {
+      code: "PARTENAIRE_NON_VERIFIE",
+      message: "Terminez d'abord votre vérification (« Mon dossier ») : l'Offre Partenaire Fondateur est réservée aux partenaires vérifiés.",
+    } } };
   }
-};
+  return { user, finInscriptions: etat.finInscriptions };
+}
 
-// ── POST /api/partner-onboarding/sign-loi ────────────────────────────────────
-export const signLOI = async (req, res) => {
+// Dossier de l'entité ciblée, créé au besoin (jamais par un GET : voir apercuAdhesion).
+function nouveauDossier(req, user, businessId) {
+  return {
+    userId: req.user.id,
+    businessId,
+    country: user.country || null,
+    legalEntityType: ["particulier", "professionnel", "entreprise"].includes(user.sellerType) ? user.sellerType : "entreprise",
+    activity: ACTIVITIES.includes(user.partnerActivity) ? user.partnerActivity : null,
+  };
+}
+
+// ── GET /api/partner-onboarding/adhesion ─────────────────────────────────────
+// État de l'adhésion pour l'écran en 3 étapes : offre ouverte ? partenaire
+// vérifié ? déjà fondateur (jusqu'à quand) ? Lecture seule.
+export const etatAdhesion = async (req, res) => {
   try {
-    const { signerName, signerPosition } = req.body;
-    if (!signerName?.trim()) return res.status(400).json({ message: "Le nom du signataire est requis." });
-
+    const etat = await etatOffre();
+    const user = await User.findById(req.user.id).select(`sellerType partnerActivity ${CHAMPS_REFERENTIEL}`).lean();
     const businessId = await resolveBusinessIdForRead(req);
-    const doc = businessId ? await PartnerOnboarding.findOne({ userId: req.user.id, businessId }) : null;
-    if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
-    if (doc.status !== "loi_envoyee") {
-      return res.status(400).json({ message: "La LOI n'est pas disponible pour signature." });
-    }
-
-    doc.loi.signedAt = new Date();
-    doc.loi.signerName = signerName.trim();
-    doc.loi.signerPosition = signerPosition?.trim() || "";
-    doc.loi.signatureIp = req.ip || "unknown";
-    doc.loi.signatureUserAgent = req.headers["user-agent"] || "";
-    doc.loi.documentHash = crypto.createHash("sha256").update(doc.loi.content || "").digest("hex");
-    doc.loi.signingToken = null;
-    doc.loi.signingTokenExpires = null;
-    doc.status = "loi_signee";
-    await doc.save();
-
-    await addAudit(doc._id, "LOI_SIGNEE", req.user.id, `Signé par: ${signerName}`);
-
-    // Enchaîne immédiatement sur l'Accord — un seul lien/une seule visite du
-    // tableau de bord suffit pour signer les deux documents à la suite.
-    let chained = false;
-    try {
-      await autoGenerateAgreement(doc);
-      chained = true;
-      await addAudit(doc._id, "ACCORD_ENVOYE", null, "Généré automatiquement après signature de la LOI");
-    } catch (agrErr) {
-      logger.error("autoGenerateAgreement (signLOI):", agrErr.message);
-    }
-
-    await notify(doc.userId,
-      chained ? "✅ LOI signée — Signez maintenant l'Accord" : "✅ LOI signée — Accord de partenariat en cours",
-      chained
-        ? "Votre Lettre d'Intention a été signée avec succès. Votre Accord de Partenariat Fondateur est prêt : signez-le dès maintenant depuis votre tableau de bord."
-        : "Votre Lettre d'Intention a été signée avec succès. Notre équipe prépare votre Accord de Partenariat Fondateur.",
-      null, false, true, // skipEmail : dispatch.loiSigned envoie déjà un email dédié juste en dessous
-    );
-
-    dispatch.loiSigned(req.user.email, req.user.id, {
-      firstName:   req.user.firstName,
-      companyName: doc.companyInfo?.legalName,
-      loiRef:      doc.referenceNumber,
-    }).catch((e) => logger.error("dispatch.loiSigned:", e.message));
-
-    const admins = await User.find({ role: "admin", isActive: true }).limit(0).select("_id").lean();
-    for (const admin of admins) {
-      await notify(admin._id, "LOI signée",
-        chained
-          ? `${applicantDisplayName(doc, req.user)} (${doc.referenceNumber}) a signé la LOI. Accord généré automatiquement et en attente de signature.`
-          : `${applicantDisplayName(doc, req.user)} (${doc.referenceNumber}) a signé la LOI. Veuillez envoyer l'Accord de Partenariat.`
-      );
-    }
-
-    res.json({ success: true, status: doc.status });
-  } catch (err) {
-    logger.error("signLOI:", err);
-    res.status(500).json({ message: "Erreur serveur." });
-  }
-};
-
-// ── POST /api/partner-onboarding/sign-agreement ──────────────────────────────
-export const signAgreement = async (req, res) => {
-  try {
-    const { signerName, signerPosition } = req.body;
-    if (!signerName?.trim()) return res.status(400).json({ message: "Le nom du signataire est requis." });
-
-    const businessId = await resolveBusinessIdForRead(req);
-    const doc = businessId ? await PartnerOnboarding.findOne({ userId: req.user.id, businessId }) : null;
-    if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
-    if (doc.status !== "accord_envoye") {
-      return res.status(400).json({ message: "L'accord n'est pas disponible pour signature." });
-    }
-
-    const now = new Date();
-    doc.agreement.signedAt = now;
-    doc.agreement.signerName = signerName.trim();
-    doc.agreement.signerPosition = signerPosition?.trim() || "";
-    doc.agreement.signatureIp = req.ip || "unknown";
-    doc.agreement.signatureUserAgent = req.headers["user-agent"] || "";
-    doc.agreement.documentHash = crypto.createHash("sha256").update(doc.agreement.content || "").digest("hex");
-    doc.agreement.signingToken = null;
-    doc.agreement.signingTokenExpires = null;
-    doc.commissions.lockedAt = now;
-    doc.status = "accord_signe";
-    doc.isFoundingPartner = true;
-    await doc.save();
-
-    // Activer le partenaire comme Founding Partner + synchroniser KYC,
-    // Certification et Vérification Partenaire (voir cascadeFoundingPartnerApproval).
-    await User.findByIdAndUpdate(doc.userId, { $set: { isFounder: true } });
-    await cascadeFoundingPartnerApproval(doc);
-    // Espace Pro offert : classement Pro immédiat sur ses annonces.
-    await synchroniserRangAnnonces(doc.userId).catch(nonBloquant("partnerOnboarding.rang"));
-
-    await addAudit(doc._id, "ACCORD_SIGNE", req.user.id, `Signé par: ${signerName} — Commissions verrouillées`);
-
-    await notify(doc.userId,
-      "🎉 Bienvenue dans l'Offre Partenaire Fondateur VIT AUTO !",
-      `Félicitations ! Votre accord de partenariat fondateur a été signé. Votre badge « Partenaire Fondateur » est maintenant actif. Commissions : Location ${doc.commissions.location}% / Vente ${doc.commissions.vente}%.`,
-      "/partner-pms", true, true, // skipEmail : dispatch.agreementSigned envoie déjà un email dédié juste en dessous
-    );
-
-    dispatch.agreementSigned(req.user.email, req.user.id, {
-      firstName:      req.user.firstName,
-      companyName:    doc.companyInfo?.legalName,
-      commissionRate: doc.commissions.location,
-      networkRate:    doc.commissions.vente,
-      dashboardUrl:   `${APP_URL}/partner-pms`,
-    }).catch((e) => logger.error("dispatch.agreementSigned:", e.message));
-
+    const doc = businessId ? await PartnerOnboarding.findOne({ userId: req.user.id, businessId }).lean() : null;
+    const actif = estFondateurActif(doc);
     res.json({
-      success: true,
-      status: "accord_signe",
-      commissions: {
-        location: doc.commissions.location,
-        vente: doc.commissions.vente,
-        chauffeur: doc.commissions.chauffeur,
+      offreOuverte: etat.ouverte,
+      finInscriptions: etat.finInscriptions || null,
+      partenaireVerifie: statutPartenaire(user).partenaireVerifie,
+      fondateur: actif,
+      retire: doc?.status === "retire",
+      finOffre: actif ? await finOffreFondateur(req.user.id) : null,
+      dossier: doc ? {
+        referenceNumber: doc.referenceNumber || null,
+        legalEntityType: doc.legalEntityType,
+        activity: doc.activity,
+        raisonSociale: doc.companyInfo?.legalName || "",
+        signeLe: doc.agreement?.signedAt || null,
+        signataire: doc.agreement?.signerName || "",
+        motifRetrait: doc.status === "retire" ? doc.retrait?.motif || "" : "",
+      } : {
+        referenceNumber: null,
+        legalEntityType: ["particulier", "professionnel", "entreprise"].includes(user?.sellerType) ? user.sellerType : "entreprise",
+        activity: ACTIVITIES.includes(user?.partnerActivity) ? user.partnerActivity : null,
+        raisonSociale: "", signeLe: null, signataire: "", motifRetrait: "",
       },
     });
   } catch (err) {
-    logger.error("signAgreement:", err);
+    logger.error("etatAdhesion:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// Applique au dossier (enregistré ou non) les choix de l'étape 2.
+function appliquerChoix(doc, body) {
+  if (ACTIVITIES.includes(body.activity)) doc.activity = body.activity;
+  if (["particulier", "professionnel", "entreprise"].includes(body.legalEntityType)) doc.legalEntityType = body.legalEntityType;
+  if (typeof body.raisonSociale === "string") doc.companyInfo.legalName = body.raisonSociale.trim().slice(0, 160);
+}
+
+// ── POST /api/partner-onboarding/adhesion/apercu ─────────────────────────────
+// Texte exact de l'accord pour les choix de l'étape 2, SANS rien enregistrer :
+// le partenaire lit ce qu'il va signer avant de signer.
+export const apercuAdhesion = async (req, res) => {
+  try {
+    const pre = await prerequisAdhesion(req);
+    if (pre.refus) return res.status(pre.refus.status).json(pre.refus.body);
+    const businessId = await resolveBusinessIdForRead(req);
+    const existant = businessId ? await PartnerOnboarding.findOne({ userId: req.user.id, businessId }) : null;
+    const doc = existant || new PartnerOnboarding(nouveauDossier(req, pre.user, businessId));
+    appliquerChoix(doc, req.body || {});
+    const date = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+    const texte = await generateAgreement(doc, pre.user, date, { langue: langueDocuments(doc, pre.user) });
+    res.json({ texte });
+  } catch (err) {
+    logger.error("apercuAdhesion:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── POST /api/partner-onboarding/adhesion ────────────────────────────────────
+// Signature électronique de l'accord : active l'offre immédiatement.
+// Idempotent : un second envoi (double appui, retour arrière) ne re-signe pas.
+export const adhererOffre = async (req, res) => {
+  try {
+    const { accepte, signataire, fonction } = req.body || {};
+    const nom = typeof signataire === "string" ? signataire.trim() : "";
+    if (accepte !== true) return res.status(400).json({ code: "ACCEPTATION_REQUISE", message: "Cochez la case pour accepter l'accord." });
+    if (nom.length < 3) return res.status(400).json({ code: "SIGNATAIRE_REQUIS", message: "Écrivez votre nom complet pour signer." });
+
+    const pre = await prerequisAdhesion(req);
+    if (pre.refus) return res.status(pre.refus.status).json(pre.refus.body);
+    const { user } = pre;
+
+    const businessId = await resolveOrCreateBusinessId(req);
+    let doc = await PartnerOnboarding.findOne({ userId: req.user.id, businessId });
+    if (estFondateurActif(doc)) {
+      return res.json({ success: true, deja: true, finOffre: await finOffreFondateur(req.user.id), referenceNumber: doc.referenceNumber });
+    }
+    if (doc?.status === "retire") {
+      return res.status(403).json({ code: "OFFRE_RETIREE", message: "L'Offre Partenaire Fondateur vous a été retirée. Écrivez à contact@vit-auto.com pour en parler." });
+    }
+    if (!doc) doc = new PartnerOnboarding(nouveauDossier(req, user, businessId));
+    appliquerChoix(doc, req.body);
+    if (doc.legalEntityType !== "particulier" && !doc.companyInfo?.legalName) {
+      return res.status(400).json({ code: "RAISON_SOCIALE_REQUISE", message: "Indiquez le nom de votre entreprise." });
+    }
+    if (!doc.country && user.country) doc.country = user.country;
+    if (!doc.referenceNumber) await doc.save(); // la référence figure dans l'accord
+
+    const now = new Date();
+    const date = now.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+    const texte = await generateAgreement(doc, user, date, { langue: langueDocuments(doc, user) });
+    doc.agreement.content            = texte;
+    doc.agreement.sentAt             = now;
+    doc.agreement.signedAt           = now;
+    doc.agreement.signerName         = nom.slice(0, 120);
+    doc.agreement.signerPosition     = typeof fonction === "string" ? fonction.trim().slice(0, 120) : "";
+    doc.agreement.signatureIp        = req.ip || "unknown";
+    doc.agreement.signatureUserAgent = String(req.headers["user-agent"] || "").slice(0, 300);
+    doc.agreement.documentHash       = crypto.createHash("sha256").update(texte).digest("hex");
+    doc.agreement.signingToken        = null;
+    doc.agreement.signingTokenExpires = null;
+    doc.legalAcceptance = { accepted: true, acceptedAt: now, ip: req.ip || null };
+    doc.commissions.lockedAt = now;
+    doc.isFoundingPartner = true;
+    doc.status = "actif";
+    await doc.save();
+
+    await User.findByIdAndUpdate(req.user.id, { $set: { isFounder: true } });
+    // Espace Pro offert : classement Pro immédiat sur ses annonces.
+    await synchroniserRangAnnonces(req.user.id).catch(nonBloquant("partnerOnboarding.rang"));
+    // Prospect CRM démarché avant son inscription : rattaché au vrai dossier.
+    autoLinkProspect({ email: user.email, userId: req.user.id, businessId: doc.businessId, onboardingId: doc._id })
+      .catch(nonBloquant("partnerOnboardingController"));
+    await addAudit(doc._id, "ADHESION_SIGNEE", req.user.id, `Accord signé en ligne par ${doc.agreement.signerName} — offre active`);
+
+    const finOffre = await finOffreFondateur(req.user.id);
+    const finTexte = finOffre ? new Date(finOffre).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null;
+    await notify(req.user.id,
+      "Bienvenue parmi les Partenaires Fondateurs",
+      `Votre adhésion est signée et active${finTexte ? ` jusqu'au ${finTexte}` : ""} : badge Partenaire Fondateur, Espace Pro offert et commission réduite. Votre accord signé se télécharge depuis la page de l'offre.`,
+      "/partner-onboarding", true, true, // skipEmail : dispatch.agreementSigned envoie l'e-mail dédié
+    );
+    if (user.email) {
+      dispatch.agreementSigned(user.email, req.user.id, {
+        firstName:      user.firstName,
+        companyName:    doc.companyInfo?.legalName,
+        commissionRate: doc.commissions.location,
+        networkRate:    doc.commissions.vente,
+        dashboardUrl:   `${APP_URL}/vendor/dashboard`,
+      }).catch((e) => logger.error("dispatch.agreementSigned:", e.message));
+    }
+
+    // Alerte nécessaire : l'équipe peut retirer l'offre après coup.
+    const admins = await User.find({ role: "admin", isActive: true }).select("_id").lean();
+    for (const admin of admins) {
+      await notify(admin._id,
+        "Nouveau Partenaire Fondateur",
+        `${applicantDisplayName(doc, user)} (réf. ${doc.referenceNumber}) a signé l'accord en ligne : offre active. Vous pouvez la retirer depuis « Offre Partenaire Fondateur ».`,
+      );
+    }
+
+    res.status(201).json({ success: true, finOffre, referenceNumber: doc.referenceNumber });
+  } catch (err) {
+    logger.error("adhererOffre:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
@@ -755,7 +559,7 @@ export const signAgreement = async (req, res) => {
 export const adminList = async (req, res) => {
   try {
     const { status, partnerType, crmStatus, search, page = 1, limit = 20 } = req.query;
-    const VALID_STATUS      = ["brouillon","soumis","en_review","loi_envoyee","loi_signee","accord_envoye","accord_signe","actif","rejete","info_demandee"];
+    const VALID_STATUS      = ["brouillon","soumis","en_review","loi_envoyee","loi_signee","accord_envoye","accord_signe","actif","rejete","info_demandee","retire"];
     // Doit correspondre exactement à l'enum PartnerOnboarding.partnerType —
     // "founding"/"standard" ne matchaient aucune valeur réelle, rendant ce
     // filtre inopérant en silence (bug réel trouvé en audit).
@@ -872,7 +676,7 @@ export const adminStats = async (req, res) => {
       PartnerOnboarding.countDocuments(),
       PartnerOnboarding.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       PartnerOnboarding.aggregate([{ $group: { _id: "$partnerType", count: { $sum: 1 } } }]),
-      PartnerOnboarding.countDocuments({ status: { $in: ["accord_signe", "actif"] } }),
+      PartnerOnboarding.countDocuments({ isFoundingPartner: true, "commissions.lockedAt": { $ne: null } }),
     ]);
 
     res.json({
@@ -902,182 +706,39 @@ export const adminGetOne = async (req, res) => {
   }
 };
 
-// ── POST /api/partner-onboarding/admin/:id/approve ───────────────────────────
-export const adminApprove = async (req, res) => {
+// ── POST /api/partner-onboarding/admin/:id/retirer ───────────────────────────
+// Retrait de l'Offre Partenaire Fondateur après coup (adhésion en ligne du
+// 23/12/2026) : motif obligatoire, partenaire prévenu. Les avantages cessent
+// aussitôt (fondateurActif lit isFoundingPartner) ; les transactions déjà
+// conclues gardent leur commission figée.
+export const adminRetirerOffre = async (req, res) => {
   try {
-    const { note } = req.body;
-    const doc = await PartnerOnboarding.findById(req.params.id)
-      .populate("userId", "firstName lastName email");
+    const motif = typeof req.body?.motif === "string" ? req.body.motif.trim() : "";
+    if (!motif) return res.status(400).json({ message: "Indiquez le motif du retrait." });
+    const doc = await PartnerOnboarding.findById(req.params.id);
     if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
-    // "rejete" accepté : un rejet par erreur (mauvaise ligne cliquée) était
-    // définitif — le partenaire ne pouvait plus resoumettre (« déjà soumis ») et
-    // l'admin n'avait plus aucun bouton. Le dossier n'était réparable qu'en
-    // base. Approuver depuis "rejete" est la correction naturelle.
-    if (!["soumis", "en_review", "rejete"].includes(doc.status)) {
-      return res.status(400).json({ message: "Ce dossier n'est pas en attente de validation." });
-    }
+    if (!doc.isFoundingPartner) return res.status(409).json({ message: "Ce dossier n'a pas d'offre active à retirer." });
 
-    const user = doc.userId;
-    const refDate = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
-
-    const loiContent = await generateLOI(doc, user, refDate, { langue: langueDocuments(doc, user) });
-    const loiToken = crypto.randomBytes(32).toString("hex");
-
-    doc.loi.content             = loiContent;
-    doc.loi.sentAt              = new Date();
-    doc.loi.signingToken        = loiToken;
-    doc.loi.signingTokenExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 jours
-    doc.status    = "loi_envoyee";
-    doc.adminReview = {
-      reviewedBy: req.user.id,
-      reviewedAt: new Date(),
-      decision:   "approved",
-      note:       note || "",
-    };
+    doc.isFoundingPartner = false;
+    doc.status = "retire";
+    doc.retrait = { le: new Date(), par: req.user.id, motif: motif.slice(0, 1000) };
     await doc.save();
 
-    await addAudit(doc._id, "CANDIDATURE_APPROUVEE", req.user.id, note || "Candidature approuvée — LOI générée et envoyée");
+    // Badge : retiré seulement s'il ne reste aucun autre dossier fondateur (autre entité).
+    const autre = await PartnerOnboarding.exists({ userId: doc.userId, isFoundingPartner: true, "commissions.lockedAt": { $ne: null } });
+    if (!autre) await User.findByIdAndUpdate(doc.userId, { $set: { isFounder: false } });
+    await synchroniserRangAnnonces(doc.userId).catch(nonBloquant("partnerOnboarding.rang"));
+    await addAudit(doc._id, "OFFRE_RETIREE", req.user.id, motif);
 
-    // Notification in-app
-    const partnerId = doc.userId._id || doc.userId;
-    await notify(partnerId,
-      "✅ Candidature approuvée — Signez votre LOI",
-      `Félicitations ${user.firstName} ! Votre candidature a été approuvée. Vous avez reçu un email avec votre LOI et un lien sécurisé pour la signer.`,
-      null, false, true, // skipEmail : dispatch.loiReady envoie déjà un email dédié juste en dessous
+    await notify(doc.userId,
+      "Offre Partenaire Fondateur retirée",
+      `L'équipe VIT AUTO a retiré votre Offre Partenaire Fondateur. Motif : ${motif}. Vos annonces restent en ligne ; écrivez à contact@vit-auto.com pour en parler.`,
+      "/partner-onboarding",
     );
 
-    // Email avec PDF via queue (non-bloquant)
-    const signLink = `${APP_URL}/sign/${loiToken}`;
-    dispatch.loiReady(
-      String(user._id || doc.userId),
-      user.email,
-      user.firstName,
-      applicantDisplayName(doc, user),
-      loiContent,
-      doc.referenceNumber,
-      signLink,
-      doc.loi.signingTokenExpires,
-    ).catch((e) => logger.error("dispatch.loiReady:", e.message));
-
-    res.json({ success: true, status: "loi_envoyee", referenceNumber: doc.referenceNumber, signLink });
+    res.json({ success: true, status: "retire" });
   } catch (err) {
-    logger.error("adminApprove:", err);
-    res.status(500).json({ message: "Erreur serveur." });
-  }
-};
-
-// ── POST /api/partner-onboarding/admin/:id/send-agreement ────────────────────
-export const adminSendAgreement = async (req, res) => {
-  try {
-    const doc = await PartnerOnboarding.findById(req.params.id)
-      .populate("userId", "firstName lastName email");
-    if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
-    if (doc.status !== "loi_signee") {
-      return res.status(400).json({ message: "La LOI doit être signée avant d'envoyer l'accord." });
-    }
-
-    const user = doc.userId;
-    const refDate = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
-    const agreementContent = await generateAgreement(doc, user, refDate, { langue: langueDocuments(doc, user) });
-    const agrToken = crypto.randomBytes(32).toString("hex");
-
-    doc.agreement.content             = agreementContent;
-    doc.agreement.sentAt              = new Date();
-    doc.agreement.signingToken        = agrToken;
-    doc.agreement.signingTokenExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    doc.status = "accord_envoye";
-    await doc.save();
-
-    await addAudit(doc._id, "ACCORD_ENVOYE", req.user.id, "Founding Partner Agreement généré et envoyé");
-
-    // Notification in-app
-    const partnerId = doc.userId._id || doc.userId;
-    await notify(partnerId,
-      "📄 Accord de Partenariat Fondateur disponible",
-      "Votre Accord est prêt. Vous avez reçu un email avec le document PDF et un lien sécurisé pour signer et activer votre statut Partenaire Fondateur.",
-      null, false, true, // skipEmail : dispatch.agreementReady envoie déjà un email dédié juste en dessous
-    );
-
-    // Email avec PDF via queue (non-bloquant)
-    const signLink = `${APP_URL}/sign/${agrToken}`;
-    dispatch.agreementReady(
-      String(user._id || doc.userId),
-      user.email,
-      user.firstName,
-      applicantDisplayName(doc, user),
-      agreementContent,
-      doc.referenceNumber,
-      signLink,
-      doc.agreement.signingTokenExpires,
-    ).catch((e) => logger.error("dispatch.agreementReady:", e.message));
-
-    res.json({ success: true, status: "accord_envoye", signLink });
-  } catch (err) {
-    logger.error("adminSendAgreement:", err);
-    res.status(500).json({ message: "Erreur serveur." });
-  }
-};
-
-// ── POST /api/partner-onboarding/admin/:id/resend-documents ──────────────────
-// Renvoie un lien de signature FRAIS pour le document actuellement en attente
-// (LOI si loi_envoyee, Accord si accord_envoye) dans UN seul email — corrige
-// deux angles morts réels : (1) aucune action n'existait pour renvoyer une LOI
-// dont le lien a expiré/cassé une fois l'email initial envoyé (adminApprove ne
-// peut pas être rejoué : il exige status "soumis"/"en_review") ; (2) le bouton
-// "Renvoyer l'accord" affiché à l'état accord_envoye appelait adminSendAgreement,
-// qui exige status "loi_signee" — donc échouait TOUJOURS une fois l'accord déjà
-// envoyé une première fois. Ne régénère pas le contenu du document (déjà stocké
-// en base), seulement le token/l'expiration — donc pas de PDF à reconstruire.
-export const adminResendDocuments = async (req, res) => {
-  try {
-    const doc = await PartnerOnboarding.findById(req.params.id)
-      .populate("userId", "firstName lastName email");
-    if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
-    if (!["loi_envoyee", "accord_envoye"].includes(doc.status)) {
-      return res.status(400).json({ message: "Aucune signature en attente pour ce dossier." });
-    }
-
-    const user = doc.userId;
-    if (!user?.email) return res.status(400).json({ message: "Ce partenaire n'a pas d'email valide." });
-
-    const isLoiStep = doc.status === "loi_envoyee";
-    const token = crypto.randomBytes(32).toString("hex");
-    const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const signLink = `${APP_URL}/sign/${token}`;
-
-    if (isLoiStep) {
-      doc.loi.signingToken = token;
-      doc.loi.signingTokenExpires = expires;
-      doc.loi.sentAt = new Date();
-    } else {
-      doc.agreement.signingToken = token;
-      doc.agreement.signingTokenExpires = expires;
-      doc.agreement.sentAt = new Date();
-    }
-    await doc.save();
-
-    await addAudit(doc._id, "DOCUMENTS_RENVOYES", req.user.id,
-      `Lien de signature (${isLoiStep ? "LOI" : "Accord"}) régénéré et renvoyé par email`);
-
-    const partnerId = user._id || doc.userId;
-    await notify(partnerId,
-      "✍️ Signature en attente",
-      `Un nouveau lien sécurisé pour signer votre ${isLoiStep ? "Lettre d'Intention" : "Accord de Partenariat Fondateur"} vous a été envoyé par email.`,
-      "/partner-onboarding", false, true, // skipEmail : dispatch.documentsReadyReminder envoie déjà un email dédié juste en dessous
-    );
-
-    dispatch.documentsReadyReminder(String(partnerId), user.email, {
-      firstName:       user.firstName,
-      companyName:     applicantDisplayName(doc, user),
-      referenceNumber: doc.referenceNumber,
-      loiUrl:          isLoiStep ? signLink : null,
-      agreementUrl:    isLoiStep ? null : signLink,
-      expiresAt:       expires,
-    }).catch((e) => logger.error("dispatch.documentsReadyReminder:", e.message));
-
-    res.json({ success: true, status: doc.status, signLink });
-  } catch (err) {
-    logger.error("adminResendDocuments:", err);
+    logger.error("adminRetirerOffre:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
@@ -1141,94 +802,10 @@ export const adminRelaunchBusiness = async (req, res) => {
   }
 };
 
-// ── POST /api/partner-onboarding/admin/:id/reject ────────────────────────────
-export const adminReject = async (req, res) => {
-  try {
-    const { note } = req.body;
-    if (!note?.trim()) return res.status(400).json({ message: "Une note de rejet est requise." });
-
-    const doc = await PartnerOnboarding.findById(req.params.id);
-    if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
-
-    doc.status = "rejete";
-    doc.adminReview = {
-      reviewedBy: req.user.id,
-      reviewedAt: new Date(),
-      decision:   "rejected",
-      note:       note.trim(),
-    };
-    await doc.save();
-
-    await addAudit(doc._id, "CANDIDATURE_REJETEE", req.user.id, note);
-    await notify(doc.userId,
-      "Candidature non retenue",
-      `Après examen de votre dossier, votre candidature n'a pas été retenue. Motif : ${note}. N'hésitez pas à nous contacter pour plus d'informations.`
-    );
-
-    res.json({ success: true, status: "rejete" });
-  } catch {
-    res.status(500).json({ message: "Erreur serveur." });
-  }
-};
-
-// ── POST /api/partner-onboarding/admin/:id/request-info ──────────────────────
-export const adminRequestInfo = async (req, res) => {
-  try {
-    const { infoRequested } = req.body;
-    if (!infoRequested?.trim()) return res.status(400).json({ message: "Précisez les informations demandées." });
-
-    const doc = await PartnerOnboarding.findById(req.params.id)
-      .populate("userId", "firstName lastName email");
-    if (!doc) return res.status(404).json({ message: "Dossier introuvable." });
-
-    // Garde de statut absente : appelée sur un dossier "actif" ou déjà signé,
-    // cette action rembobinait un Founding Partner en "info_demandee".
-    // "rejete" est volontairement accepté : c'est la seconde voie de sortie
-    // d'un rejet (le partenaire peut alors resoumettre, submitApplication
-    // acceptant "info_demandee").
-    if (!["soumis", "en_review", "info_demandee", "rejete"].includes(doc.status)) {
-      return res.status(409).json({ message: `Action impossible sur un dossier au statut « ${doc.status} ».` });
-    }
-
-    const partner = doc.userId;
-    doc.status = "info_demandee";
-    doc.adminReview.infoRequested = infoRequested.trim();
-    doc.adminReview.reviewedBy    = req.user.id;
-    doc.adminReview.reviewedAt    = new Date();
-    await doc.save();
-
-    await addAudit(doc._id, "INFO_DEMANDEE", req.user.id, infoRequested);
-
-    const partnerId = partner._id || partner;
-    await notify(partnerId,
-      "📝 Informations complémentaires requises",
-      `Notre équipe a besoin d'informations supplémentaires pour traiter votre candidature : ${infoRequested}. Mettez à jour votre dossier et resoumettez.`,
-      null, false, true, // skipEmail : dispatch.foundingPartnerInfoRequested envoie déjà un email dédié juste en dessous (si partner.email)
-    );
-
-    // Email — un partenaire resté en "brouillon" ne consulte pas forcément le
-    // site : une notification in-app seule (comportement précédent) ne le
-    // touche jamais s'il n'est pas déjà connecté.
-    if (partner?.email) {
-      dispatch.foundingPartnerInfoRequested(partner.email, String(partnerId), {
-        firstName:       partner.firstName,
-        companyName:     doc.companyInfo?.legalName,
-        infoRequested:   infoRequested.trim(),
-        referenceNumber: doc.referenceNumber,
-      }).catch((e) => logger.error("dispatch.foundingPartnerInfoRequested:", e.message));
-    }
-
-    res.json({ success: true, status: "info_demandee" });
-  } catch (err) {
-    logger.error("adminRequestInfo:", err);
-    res.status(500).json({ message: "Erreur serveur." });
-  }
-};
-
 // ── PATCH /api/partner-onboarding/admin/:id/status ───────────────────────────
 export const adminUpdateStatus = async (req, res) => {
   try {
-    const VALID = ["brouillon", "soumis", "en_review", "loi_envoyee", "loi_signee", "accord_envoye", "accord_signe", "actif", "rejete", "info_demandee"];
+    const VALID = ["brouillon", "soumis", "en_review", "loi_envoyee", "loi_signee", "accord_envoye", "accord_signe", "actif", "rejete", "info_demandee", "retire"];
     const { status, note } = req.body;
     if (!VALID.includes(status)) return res.status(400).json({ message: "Statut invalide." });
 
@@ -1287,203 +864,6 @@ export const adminUpdateCRM = async (req, res) => {
     res.json({ success: true, adminCRM: doc.adminCRM });
   } catch (err) {
     logger.error("adminUpdateCRM:", err);
-    res.status(500).json({ message: "Erreur serveur." });
-  }
-};
-
-// ════════════════════════════════════════════════════════════════════════════════
-// SIGNATURE PAR LIEN SÉCURISÉ (public — sans authentification)
-// ════════════════════════════════════════════════════════════════════════════════
-
-// ── GET /api/partner-onboarding/sign-token/:token ─────────────────────────────
-export const verifySigningToken = async (req, res) => {
-  try {
-    const { token } = req.params;
-    if (!token || token.length < 32) return res.status(400).json({ valid: false, message: "Token invalide." });
-    const now = new Date();
-
-    // Chercher LOI
-    let doc = await PartnerOnboarding.findOne({
-      "loi.signingToken": token,
-      "loi.signingTokenExpires": { $gt: now },
-    }).populate("userId", "firstName lastName email").lean();
-
-    if (doc) {
-      return res.json({
-        valid:           true,
-        type:            "loi",
-        referenceNumber: doc.referenceNumber,
-        content:         doc.loi.content,
-        companyName:     doc.companyInfo?.legalName || "—",
-        partnerName:     `${doc.userId?.firstName || ""} ${doc.userId?.lastName || ""}`.trim(),
-        alreadySigned:   !!doc.loi.signedAt,
-      });
-    }
-
-    // Chercher Accord
-    doc = await PartnerOnboarding.findOne({
-      "agreement.signingToken": token,
-      "agreement.signingTokenExpires": { $gt: now },
-    }).populate("userId", "firstName lastName email").lean();
-
-    if (doc) {
-      return res.json({
-        valid:           true,
-        type:            "agreement",
-        referenceNumber: doc.referenceNumber,
-        content:         doc.agreement.content,
-        companyName:     doc.companyInfo?.legalName || "—",
-        partnerName:     `${doc.userId?.firstName || ""} ${doc.userId?.lastName || ""}`.trim(),
-        alreadySigned:   !!doc.agreement.signedAt,
-        commissions:     doc.commissions,
-      });
-    }
-
-    res.status(404).json({ valid: false, message: "Lien invalide ou expiré. Contactez votre responsable VIT AUTO." });
-  } catch (err) {
-    logger.error("verifySigningToken:", err);
-    res.status(500).json({ valid: false, message: "Erreur serveur." });
-  }
-};
-
-// ── POST /api/partner-onboarding/sign-by-token/:token ─────────────────────────
-export const signByToken = async (req, res) => {
-  try {
-    const { token } = req.params;
-    const { signerName, signerPosition } = req.body;
-    if (!signerName?.trim()) return res.status(400).json({ message: "Le nom du signataire est requis." });
-
-    const now = new Date();
-    const ip  = req.ip || "unknown";
-    const ua  = req.headers["user-agent"] || "";
-
-    // ── Essayer LOI ──────────────────────────────────────────────────────────
-    let doc = await PartnerOnboarding.findOne({
-      "loi.signingToken": token,
-      "loi.signingTokenExpires": { $gt: now },
-      "loi.signedAt": null,
-    });
-
-    if (doc) {
-      if (doc.status !== "loi_envoyee") {
-        return res.status(400).json({ message: "Ce document ne peut plus être signé." });
-      }
-      const hash = crypto.createHash("sha256").update(doc.loi.content || "").digest("hex");
-      doc.loi.signedAt             = now;
-      doc.loi.signerName           = signerName.trim();
-      doc.loi.signerPosition       = signerPosition?.trim() || "";
-      doc.loi.signatureIp          = ip;
-      doc.loi.signatureUserAgent   = ua;
-      doc.loi.documentHash         = hash;
-      doc.loi.signingToken         = null;
-      doc.loi.signingTokenExpires  = null;
-      doc.status = "loi_signee";
-      await doc.save();
-
-      await addAudit(doc._id, "LOI_SIGNEE_PAR_LIEN", null, `Via lien sécurisé — IP: ${ip}`);
-
-      // Enchaîne immédiatement sur l'Accord en réutilisant EXACTEMENT le même
-      // token/lien — le partenaire n'a besoin que d'un seul lien envoyé par email
-      // pour signer la LOI puis, dans la foulée, l'Accord de Partenariat.
-      let chained = false;
-      try {
-        await autoGenerateAgreement(doc, token);
-        chained = true;
-        await addAudit(doc._id, "ACCORD_ENVOYE", null, "Généré automatiquement après signature de la LOI (lien combiné)");
-      } catch (agrErr) {
-        logger.error("autoGenerateAgreement (signByToken):", agrErr.message);
-      }
-
-      await notify(doc.userId,
-        chained ? "✅ LOI signée — Signez maintenant l'Accord" : "✅ LOI signée — Accord en préparation",
-        chained
-          ? "Votre Lettre d'Intention a été signée via le lien sécurisé. Le même lien vous permet maintenant de signer votre Accord de Partenariat Fondateur."
-          : "Votre Lettre d'Intention a été signée via le lien sécurisé. Notre équipe prépare votre Accord de Partenariat Fondateur.",
-        null, false, true, // skipEmail : dispatch.loiSigned envoie déjà un email dédié juste en dessous
-      );
-
-      const loiSigner = await User.findById(doc.userId).select("email firstName").lean();
-      if (loiSigner) {
-        dispatch.loiSigned(loiSigner.email, doc.userId, {
-          firstName:   loiSigner.firstName,
-          companyName: doc.companyInfo?.legalName,
-          loiRef:      doc.referenceNumber,
-        }).catch((e) => logger.error("dispatch.loiSigned:", e.message));
-      }
-
-      const admins = await User.find({ role: "admin", isActive: true }).limit(0).select("_id").lean();
-      for (const admin of admins) {
-        await notify(admin._id, "LOI signée (lien sécurisé)",
-          chained
-            ? `${doc.companyInfo?.legalName} (${doc.referenceNumber}) a signé la LOI via le lien email. Accord généré automatiquement sur le même lien.`
-            : `${doc.companyInfo?.legalName} (${doc.referenceNumber}) a signé la LOI via le lien email.`);
-      }
-      return res.json({ success: true, type: "loi", status: doc.status, chained, documentHash: hash });
-    }
-
-    // ── Essayer Accord ───────────────────────────────────────────────────────
-    doc = await PartnerOnboarding.findOne({
-      "agreement.signingToken": token,
-      "agreement.signingTokenExpires": { $gt: now },
-      "agreement.signedAt": null,
-    });
-
-    if (doc) {
-      if (doc.status !== "accord_envoye") {
-        return res.status(400).json({ message: "Ce document ne peut plus être signé." });
-      }
-      const hash = crypto.createHash("sha256").update(doc.agreement.content || "").digest("hex");
-      doc.agreement.signedAt            = now;
-      doc.agreement.signerName          = signerName.trim();
-      doc.agreement.signerPosition      = signerPosition?.trim() || "";
-      doc.agreement.signatureIp         = ip;
-      doc.agreement.signatureUserAgent  = ua;
-      doc.agreement.documentHash        = hash;
-      doc.agreement.signingToken        = null;
-      doc.agreement.signingTokenExpires = null;
-      doc.commissions.lockedAt          = now;
-      doc.status = "accord_signe";
-      doc.isFoundingPartner = true;
-      await doc.save();
-
-      await User.findByIdAndUpdate(doc.userId, { $set: { isFounder: true } });
-      await cascadeFoundingPartnerApproval(doc);
-      await synchroniserRangAnnonces(doc.userId).catch(nonBloquant("partnerOnboarding.rang"));
-
-      await addAudit(doc._id, "ACCORD_SIGNE_PAR_LIEN", null, `Via lien sécurisé — IP: ${ip}`);
-
-      await notify(doc.userId, "🎉 Bienvenue dans l'Offre Partenaire Fondateur VIT AUTO !",
-        `Votre accord a été signé. Badge « Partenaire Fondateur » activé ! Commissions : Location ${doc.commissions.location}% / Vente ${doc.commissions.vente}%.`,
-        "/partner-pms", true, true); // skipEmail : dispatch.agreementSigned envoie déjà un email dédié juste en dessous
-
-      const agreementSigner = await User.findById(doc.userId).select("email firstName").lean();
-      if (agreementSigner) {
-        dispatch.agreementSigned(agreementSigner.email, doc.userId, {
-          firstName:      agreementSigner.firstName,
-          companyName:    doc.companyInfo?.legalName,
-          commissionRate: doc.commissions.location,
-          networkRate:    doc.commissions.vente,
-          dashboardUrl:   `${APP_URL}/partner-pms`,
-        }).catch((e) => logger.error("dispatch.agreementSigned:", e.message));
-      }
-
-      const admins = await User.find({ role: "admin", isActive: true }).limit(0).select("_id").lean();
-      for (const admin of admins) {
-        await notify(admin._id, "Accord signé (lien sécurisé)",
-          `${doc.companyInfo?.legalName} (${doc.referenceNumber}) a signé l'accord. Partenaire Fondateur activé.`);
-      }
-      return res.json({
-        success: true,
-        type:    "agreement",
-        status:  "accord_signe",
-        documentHash: hash,
-        commissions:  { location: doc.commissions.location, vente: doc.commissions.vente },
-      });
-    }
-
-    res.status(404).json({ message: "Lien invalide, expiré ou document déjà signé." });
-  } catch (err) {
-    logger.error("signByToken:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

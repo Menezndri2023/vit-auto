@@ -108,9 +108,16 @@ async function inscriptions(browser) {
         const toast = await page.evaluate(() => [...document.querySelectorAll("[role=alert], [class*=toast], [class*=err]")].map((e) => e.innerText).join(" | ").slice(0, 200));
         throw new Error(`inscription bloquée — ${toast}`);
       });
+      // Inscription en 3 étapes (lot 2, 24/12/2026) : Compte → Contact →
+      // Identité. Le partenaire arrive sur la vérification d'identité, avec un
+      // lien « Plus tard » qui ramène à son espace.
       const url = new URL(page.url());
-      if (`${url.pathname}${url.search}` !== arrivee) throw new Error(`arrivée sur ${url.pathname}${url.search}, attendu ${arrivee}`);
-      ok(`${activite} (${entite}) : inscrit depuis le site → ${arrivee}`);
+      const etape3 = `/kyc?parcours=inscription&returnTo=${encodeURIComponent(arrivee)}`;
+      if (`${url.pathname}${url.search}` !== etape3) throw new Error(`arrivée sur ${url.pathname}${url.search}, attendu ${etape3}`);
+      await page.getByText("Étape 3 sur 3").first().waitFor({ timeout: 15000 }).catch(() => journal.push(`[${nom}] repère « Étape 3 sur 3 » absent de la vérification d'identité`));
+      const plusTard = page.getByRole("link", { name: /Plus tard/ }).first();
+      if ((await plusTard.getAttribute("href").catch(() => null)) !== arrivee) journal.push(`[${nom}] le lien « Plus tard » ne mène pas à ${arrivee}`);
+      ok(`${activite} (${entite}) : inscrit depuis le site → étape 3 (identité), « Plus tard » → ${arrivee}`);
 
       const token = await page.evaluate(() => localStorage.getItem("vit-auto-token"));
       if (!token) throw new Error("aucune session après inscription");
@@ -132,31 +139,17 @@ async function inscriptions(browser) {
       const pub = await pageSaine(page, publier, nom, journal);
       if (activite === "chauffeur" && !/profil chauffeur/i.test(pub)) journal.push(`[${nom}] /vendor?type=chauffeur n'ouvre pas le formulaire chauffeur`);
 
-      // Offre Partenaire (2026-12-11) : un CHOIX, jamais un dossier créé
-      // d'office. Le portail montre « Rejoindre » et « Continuer gratuitement ».
+      // Offre Fondateur (lot 2, 24/12/2026) : adhésion signée en ligne,
+      // réservée au partenaire VÉRIFIÉ. Un partenaire qui vient de s'inscrire
+      // est renvoyé vers sa vérification, et l'API refuse l'adhésion sans
+      // créer de dossier.
       const portail = await pageSaine(page, "/partner-onboarding", nom, journal);
-      if (!/Rejoindre l'Offre Partenaire/.test(portail) || !/Continuer gratuitement/.test(portail)) journal.push(`[${nom}] le portail ne propose pas le choix Offre / Gratuit`);
-      const avant = (await moi("/api/partner-onboarding/my/all")).data.onboardings || [];
-      if (avant.length) journal.push(`[${nom}] un dossier Offre Partenaire a été créé sans que le partenaire le choisisse`);
-      if (i % 2) {
-        // Un sur deux : « Continuer gratuitement » → son espace, sans dossier.
-        await page.getByRole("button", { name: "Continuer gratuitement" }).click();
-        await page.waitForURL(/\/vendor\/dashboard/, { timeout: 15000 }).catch(() => journal.push(`[${nom}] « Continuer gratuitement » ne mène pas à l'espace partenaire`));
-        if (((await moi("/api/partner-onboarding/my/all")).data.onboardings || []).length) journal.push(`[${nom}] « Continuer gratuitement » a créé un dossier`);
-        ok(`${activite} : « Continuer gratuitement » → espace partenaire, aucun dossier`);
-        await page.goto(`${BASE}/partner-onboarding`, { waitUntil: "networkidle", timeout: 60000 });
-      }
-      await page.getByRole("button", { name: /Rejoindre l'Offre Partenaire/ }).click();
-      await page.waitForTimeout(1500);
-      const dossier = (((await moi("/api/partner-onboarding/my/all")).data.onboardings) || [])[0];
-      if (!dossier) throw new Error("« Rejoindre l'Offre Partenaire » n'a créé aucun dossier");
-      if (dossier?.activity !== activite) journal.push(`[${nom}] dossier Founding avec le métier « ${dossier?.activity} »`);
-      const statutAttendu = entite === "particulier" ? "particulier" : "entreprise";
-      if (dossier?.legalEntityType !== statutAttendu) journal.push(`[${nom}] dossier Founding au statut « ${dossier?.legalEntityType} », attendu ${statutAttendu}`);
-      ok(`${activite} : choix proposé, « Rejoindre l'Offre Partenaire » → dossier ouvert (${dossier?.legalEntityType})`);
-      // Offre ≠ vérification (2026-12-15) : le portail ne réclame plus de pièces.
-      await page.goto(`${BASE}/partner-onboarding`, { waitUntil: "networkidle", timeout: 60000 });
-      if (await page.locator("nav button", { hasText: "Documents" }).count()) journal.push(`[${nom}] le portail Offre Partenaire réclame encore une étape « Documents »`);
+      if (!/Terminer ma vérification/.test(portail)) journal.push(`[${nom}] le portail ne renvoie pas un partenaire non vérifié vers sa vérification`);
+      if (/Signer et activer/.test(portail)) journal.push(`[${nom}] le portail propose la signature à un partenaire non vérifié`);
+      const refus = await moi("/api/partner-onboarding/adhesion", { method: "POST", body: { accepte: true, signataire: `Partenaire Métier ${activite}`, raisonSociale: "Société test" } });
+      if (refus.status !== 403 || refus.data?.code !== "PARTENAIRE_NON_VERIFIE") journal.push(`[${nom}] adhésion d'un partenaire non vérifié : ${refus.status} ${refus.data?.code || ""}`);
+      if (((await moi("/api/partner-onboarding/my/all")).data.onboardings || []).length) journal.push(`[${nom}] un dossier Offre Partenaire a été créé sans signature`);
+      ok(`${activite} : offre Fondateur réservée au partenaire vérifié, aucun dossier créé`);
     } catch (err) {
       journal.push(`[${nom}] ${err.message}`);
     }
@@ -263,6 +256,8 @@ async function offreFermee(browser) {
     const nouveau = await apiAs(email, MDP);
     const refus = await nouveau("/api/partner-onboarding/apply", { method: "POST" });
     if (refus.status !== 403 || !refus.data.offreFermee) throw new Error(`candidature acceptée alors que l'offre est fermée (${refus.status})`);
+    const refusAdhesion = await nouveau("/api/partner-onboarding/adhesion", { method: "POST", body: { accepte: true, signataire: "Partenaire Offre Fermée" } });
+    if (refusAdhesion.status !== 403 || refusAdhesion.data?.code !== "OFFRE_FERMEE") throw new Error(`adhésion acceptée alors que l'offre est fermée (${refusAdhesion.status})`);
     const { ctx, page } = await contexte(browser, "offre fermée", journal);
     await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
     await page.fill("#login-identifier", email); await page.fill("#login-password", MDP);
@@ -270,7 +265,7 @@ async function offreFermee(browser) {
     await page.waitForFunction(() => !!localStorage.getItem("vit-auto-token"), null, { timeout: 30000 });
     const t = await pageSaine(page, "/partner-onboarding", "offre fermée", journal);
     if (!/Offre Partenaire Fondateur est terminée/.test(t)) journal.push("[offre fermée] le portail n'annonce pas la fin de l'offre");
-    if (!(await page.getByRole("link", { name: /Accéder à mon espace partenaire/ }).count())) journal.push("[offre fermée] aucune issue vers l'espace partenaire (impasse)");
+    if (!(await page.getByRole("link", { name: /Mon espace partenaire/ }).count())) journal.push("[offre fermée] aucune issue vers l'espace partenaire (impasse)");
     await ctx.close();
     ok("offre fermée par l'admin général : plus de candidature, portail sans impasse");
   } finally {

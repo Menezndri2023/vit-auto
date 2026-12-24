@@ -56,9 +56,10 @@ const partnerOnboardingSchema = new mongoose.Schema({
       "loi_signee",    // LOI signée par le partenaire
       "accord_envoye", // Founding Partner Agreement envoyé
       "accord_signe",  // Agreement signé → activation
-      "actif",         // Partenaire Fondateur actif
-      "rejete",        // Dossier rejeté
-      "info_demandee", // Informations complémentaires requises
+      "actif",         // Partenaire Fondateur actif (adhésion signée en ligne depuis le 23/12/2026)
+      "rejete",        // Dossier rejeté (ancien circuit)
+      "info_demandee", // Informations complémentaires requises (ancien circuit)
+      "retire",        // Offre retirée après coup par l'équipe (motif dans `retrait`)
     ],
     default: "brouillon",
   },
@@ -87,7 +88,7 @@ const partnerOnboardingSchema = new mongoose.Schema({
   },
 
   // ── Statut légal du partenaire ────────────────────────────────────────────
-  // Détermine l'exigence documentaire à la soumission (voir submitApplication) :
+  // Détermine l'exigence documentaire à la soumission (ancien circuit de candidature, retiré le 23/12/2026) :
   // "particulier" → une seule pièce justificative au choix suffit (CNI,
   // passeport, autre), jamais l'ensemble des documents d'entreprise ;
   // "professionnel"/"entreprise" → documents légaux d'entreprise (legalDocs).
@@ -103,10 +104,17 @@ const partnerOnboardingSchema = new mongoose.Schema({
     file: { type: String, default: null },
   },
 
-  // Vrai uniquement une fois l'Accord signé (voir signAgreement) — pas dès la création
+  // Vrai uniquement une fois l'Accord signé (adhésion en ligne, voir adhererOffre) — pas dès la création
   // du dossier, sinon le badge "🌟 FP" affiché dans l'admin (AdminPanel.jsx) apparaît
   // même sur des brouillons jamais soumis ni examinés.
   isFoundingPartner: { type: Boolean, default: false },
+
+  // Retrait de l'offre par l'équipe (adminRetirerOffre) : date, auteur, motif.
+  retrait: {
+    le:    { type: Date, default: null },
+    par:   { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    motif: { type: String, default: "" },
+  },
 
   // ── Acceptation électronique des documents légaux (LOI, Agreement, Verification Policy) ──
   legalAcceptance: {

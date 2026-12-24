@@ -13,7 +13,7 @@ import styles from "./DemarragePartenaire.module.css";
 // l'ordre, avec un seul bouton par étape :
 //   1. vérifier son identité et ses documents — source unique : la validation
 //      calculée par le serveur (/api/users/me/validation) ;
-//   2. signer la lettre d'intention et l'accord Partenaire Fondateur ;
+//   2. (facultatif) adhérer en ligne à l'Offre Partenaire Fondateur ;
 //   3. mettre sa flotte en ligne — import de fichier ou première annonce.
 // Elle disparaît d'elle-même quand tout est fait.
 //
@@ -69,10 +69,9 @@ function etapeCoordonnees(user) {
   };
 }
 
-// Dossier soumis : plus rien à faire tant que l'équipe ne renvoie rien.
-const SOUMIS = new Set(["soumis", "en_review", "loi_signee", "accord_signe", "actif", "rejete"]);
-// L'équipe attend le partenaire : signature ou complément.
-const A_SIGNER = { loi_envoyee: "Votre lettre d'intention vous attend : signez-la en ligne.", accord_envoye: "Votre accord Partenaire Fondateur vous attend : signez-le en ligne.", info_demandee: "L'équipe VIT AUTO vous demande un complément d'information." };
+// Adhésion en ligne (23/12/2026) : plus de dossier « soumis » ni de signature
+// attendue par l'équipe. L'offre est proposée tant que le partenaire n'est pas
+// fondateur et qu'elle ne lui a pas été retirée.
 
 // Étape de publication selon le métier du partenaire.
 function etapePublication(user, nb) {
@@ -144,9 +143,7 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   const manquants = Array.isArray(validation.manquants) ? validation.manquants.filter((m) => m && typeof m === "object") : [];
   // Une pièce demandée à un partenaire déjà validé (identité pour tous,
   // 13/12/2026) reste une étape à faire, même si son compte est actif.
-  const attente = dossiers.map((d) => A_SIGNER[d.status]).find(Boolean) || null;
-  const offreSoumise = !!user?.isFounder || (!attente && dossiers.some((d) => SOUMIS.has(d.status)));
-  const brouillon = dossiers.some((d) => d.status === "brouillon");
+  const dejaTraitee = !!user?.isFounder || dossiers.some((d) => d.isFoundingPartner || ["actif", "accord_signe", "retire"].includes(d.status));
   const publication = etapePublication(user, nbAnnonces);
 
   const etapes = [
@@ -156,8 +153,8 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   ];
   const faites = etapes.filter((e) => e.ok).length;
   // Étapes obligatoires faites : la carte disparaît, l'offre facultative aussi
-  // — sauf si l'équipe attend une signature ou un complément.
-  if (faites === etapes.length && !attente) {
+  // (elle reste dans Outils Pro › Outils avancés).
+  if (faites === etapes.length) {
     // Tout est fait et c'est la toute première annonce : on le dit, avec la
     // suite (deuxième annonce, vitrine à partager juste en dessous).
     if (nbAnnonces !== 1 || bravoVu) return null;
@@ -182,15 +179,12 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
     );
   }
   const courante = etapes.findIndex((e) => !e.ok);
-  // Offre facultative, après les étapes, tant qu'aucun dossier n'est soumis.
-  const offre = offreSoumise ? null : (!offreOuverte && !attente && !brouillon) ? null : attente ? {
-    ok: false, Icone: FileSignature, titre: "Offre Partenaire Fondateur : action requise", detail: attente,
-    actions: [{ to: "/partner-onboarding", label: "Ouvrir mon dossier" }],
-  } : {
+  // Offre facultative, après les étapes obligatoires.
+  const offre = (dejaTraitee || !offreOuverte) ? null : {
     ok: false, Icone: FileSignature,
     titre: "Offre Partenaire Fondateur (facultatif)",
-    detail: brouillon ? "Votre dossier est commencé : reprenez-le quand vous voulez." : "L'Espace Pro offert 12 mois et une commission réduite. Signature en ligne, sans engagement.",
-    actions: [{ to: "/partner-onboarding", label: brouillon ? "Reprendre mon dossier" : "Découvrir l'offre" }],
+    detail: "L'Espace Pro offert 12 mois et une commission réduite. Adhésion en ligne en 3 étapes, active dès votre signature (partenaires vérifiés).",
+    actions: [{ to: "/partner-onboarding", label: "Découvrir l'offre" }],
   };
   const affichees = offre ? [...etapes, offre] : etapes;
 

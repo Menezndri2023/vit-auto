@@ -869,3 +869,15 @@
   .cardFooter  { flex-direction: column-reverse; }
   .cardFooter .primaryBtn, .cardFooter .secondaryBtn { width: 100%; text-align: center; }
 }
+
+/* Étape 3 de l'inscription partenaire (23/12/2026) : repère et sortie « plus tard ». */
+.parcoursInscription {
+  max-width: 900px;
+  margin: 0 auto 1rem;
+  padding: .75rem 1rem 0;
+  text-align: center;
+  font-size: .88rem;
+  color: #475569;
+}
+.parcoursInscription p { margin: 0; }
+.parcoursInscription a { font-weight: 700; color: #1e3a6e; white-space: nowrap; }

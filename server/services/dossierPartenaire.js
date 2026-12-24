@@ -155,7 +155,7 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
     Driver.find({ owner: user._id }).select("firstName lastName status retenuParAdmin publieAutoLe cv identityDocument licenseDocument vehiculeDocuments autorisationTransport createdAt").lean(),
     PartnerVerification.findOne({ userId: user._id }).select("status documents").lean(),
     PartnerCertification.findOne({ userId: user._id }).lean(),
-    PartnerOnboarding.find({ userId: user._id }).select("status referenceNumber isFoundingPartner legalEntityType individualDoc legalDocs").lean(),
+    PartnerOnboarding.find({ userId: user._id }).select("status referenceNumber isFoundingPartner legalEntityType individualDoc legalDocs commissions.lockedAt agreement.signedAt retrait.motif").lean(),
     ImporterPartnerProfile.findOne({ userId: user._id }).select("status badgeLevel documents").lean(),
     PartnerBusiness.find({ owner: user._id }).select("companyName country ville isDefault").sort({ createdAt: 1 }).lean(),
     Vehicle.find({ owner: user._id }).select("_id status").lean(),
@@ -214,14 +214,16 @@ export async function construireDossierPartenaire(userId, admin, maintenant = ne
     });
   }
   for (const o of onboardings) {
-    const lib = { brouillon: "Brouillon (pas encore soumis)", soumis: "Soumis, à examiner", en_review: "En cours d'examen", loi_envoyee: "Lettre d'intention envoyée", loi_signee: "Lettre d'intention signée", accord_envoye: "Accord envoyé", accord_signe: "Accord signé", actif: "Actif", rejete: "Rejeté", info_demandee: "Informations demandées au partenaire" }[o.status] || o.status;
+    // Adhésion en ligne (23/12/2026) : signée = active, sinon pas encore adhéré.
+    // Rien n'attend l'équipe : elle peut seulement retirer une offre active.
+    const actif = !!(o.isFoundingPartner && o.commissions?.lockedAt);
     etapes.push({
       code: `offre_${o._id}`, libelle: `Offre Partenaire Fondateur${o.referenceNumber ? ` (${o.referenceNumber})` : ""}`, onglet: "founding_partners",
-      etat: ["actif", "accord_signe"].includes(o.status) ? "ok" : o.status === "rejete" ? "bloque" : ["soumis", "en_review", "loi_signee"].includes(o.status) ? "a_traiter" : "en_cours",
-      detail: lib,
-      // Lien de signature en attente : l'admin peut le renvoyer depuis le dossier.
+      etat: actif ? "ok" : o.status === "retire" ? "bloque" : "en_cours",
+      detail: actif ? `Active, accord signé en ligne${o.agreement?.signedAt ? ` le ${new Date(o.agreement.signedAt).toLocaleDateString("fr-FR")}` : ""}`
+        : o.status === "retire" ? `Retirée par l'équipe${o.retrait?.motif ? ` : ${o.retrait.motif}` : ""}`
+        : "Pas encore adhéré (facultatif)",
       onboardingId: o._id,
-      renvoyable: ["loi_envoyee", "accord_envoye"].includes(o.status),
     });
   }
   if (importateur && importateur.status !== "not_submitted") {

@@ -99,7 +99,6 @@ const PartnerPMSDashboard     = lazy(() => import("./pages/PartnerPMSDashboard")
 const PartnerFleetImport      = lazy(() => import("./pages/PartnerFleetImport"));
 const PartnerShowroomPublic   = lazy(() => import("./pages/PartnerShowroomPublic"));
 const PartnerOnboardingPortal = lazy(() => import("./pages/PartnerOnboardingPortal"));
-const PartnerSignByToken      = lazy(() => import("./pages/PartnerSignByToken"));
 const AvisInvitation          = lazy(() => import("./pages/AvisInvitation"));
 const Desinscription          = lazy(() => import("./pages/Desinscription"));
 const ReponseReservation     = lazy(() => import("./pages/ReponseReservation"));
@@ -288,8 +287,8 @@ function AppRoutes({ splashDone, onSplashDone }) {
           <Route path="/partner-onboarding" element={<PartnerOnboardingPortal />} />
           <Route path="/founding-partner-legal" element={<FoundingPartnerLegal />} />
 
-          {/* ── Signature par lien sécurisé (email link — sans connexion) ── */}
-          <Route path="/sign/:token" element={<PartnerSignByToken />} />
+          {/* Anciens liens de signature par e-mail : l'adhésion se fait désormais en ligne (23/12/2026). */}
+          <Route path="/sign/:token" element={<Navigate to="/partner-onboarding" replace />} />
           <Route path="/quote/:token" element={<QuotePublicView />} />
           {/* ── Avis d'un client invité par son loueur (2026-12-06) ── */}
           <Route path="/avis/:jeton" element={<AvisInvitation />} />

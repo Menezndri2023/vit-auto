@@ -64,7 +64,8 @@ describe("dossier partenaire unique", () => {
     expect(etats["Vérification d'identité"]).toEqual(["manquant", "kyc"]);
     expect(d.etapes.find((e) => e.code === "identite").detail).toBe("Aucune pièce déposée");
     expect(etats["Profil chauffeur — Isaac Test"]).toEqual(["a_traiter", "chauffeurs"]);
-    expect(etats["Offre Partenaire Fondateur (VA-FP-TEST-001)"]).toEqual(["a_traiter", "founding_partners"]);
+    // Adhésion en ligne (23/12/2026) : un dossier non signé n'attend rien de l'équipe.
+    expect(etats["Offre Partenaire Fondateur (VA-FP-TEST-001)"]).toEqual(["en_cours", "founding_partners"]);
   });
 
   // 23/12/2026 : les pièces d'identité sont chiffrées en base ; le dossier les

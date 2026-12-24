@@ -1,24 +1,20 @@
 /**
  * VIT AUTO — Relance automatique des dossiers partenaire incomplets
  *
- * Couvre les systèmes de vérification partenaire (Founding Partner
- * onboarding — brouillon incomplet ET LOI/Accord envoyés mais jamais signés,
- * Vérification Partenaire, Certification 7 niveaux) : un dossier resté
- * incomplet ou bloqué (documents manquants, brouillon jamais soumis, lien de
- * signature jamais utilisé) ne recevait jusqu'ici aucune relance sauf action
- * manuelle admin ponctuelle.
+ * Couvre la validation partenaire (pièces manquantes, badge Entreprise
+ * vérifiée, première annonce) et les annonces incomplètes. Les relances de
+ * signature de l'Offre Partenaire Fondateur ont disparu avec l'adhésion en
+ * ligne (23/12/2026).
  *
  * Volontairement PAS un job BullMQ : le quota Redis (Upstash) est déjà sous
  * tension (voir queue/connection.js) — un setInterval en mémoire suffit pour
  * un scan quotidien et n'ajoute aucune charge Redis. dispatch.* garde de
  * toute façon son repli synchrone si Redis est indisponible.
  */
-import crypto from "crypto";
 import logger from "./logger.js";
 import { avecVerrou } from "./schedulerLock.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
-import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import { evaluerPartenaire, DOCUMENTS_PARTENAIRE } from "../services/validationPartenaire.js";
 import Vehicle from "../models/Vehicle.js";
 import Activity from "../models/Activity.js";
@@ -29,7 +25,6 @@ import { dispatch } from "../queue/index.js";
 import { nonBloquant } from "./nonBloquant.js";
 import { EMAIL_COMPTE_DEMO } from "../services/demo/annoncesDemo.js";
 
-const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
 const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours entre deux relances du même dossier
 const STALE_MS    = 3 * 24 * 60 * 60 * 1000; // ignore les dossiers créés il y a moins de 3 jours
@@ -219,66 +214,8 @@ async function relancerBadgeEntreprise(p, r) {
   return ok;
 }
 
-// ── Founding Partner — LOI/Accord envoyés mais jamais signés ───────────────
-// Comble un angle mort réel : checkFoundingPartnerDrafts ne couvre que
-// brouillon/info_demandee — un dossier bloqué à loi_envoyee ou accord_envoye
-// (lien de signature expiré, cassé, ou simplement oublié) ne recevait
-// jusqu'ici AUCUNE relance automatique, alors que c'est précisément l'étape
-// qui empêche le dossier d'avancer. Régénère un token frais (l'ancien peut
-// avoir expiré) et renvoie un seul email via documentsReadyReminder.
-async function checkFoundingPartnerPendingSignature() {
-  const docs = await PartnerOnboarding.find({ status: { $in: ["loi_envoyee", "accord_envoye"] } })
-    .select("userId companyInfo status referenceNumber lastReminderSentAt reminderCount updatedAt")
-    .populate("userId", "firstName email isTestAccount deletedAt isActive validationPartenaire.statut")
-    .lean();
-  let sent = 0;
-  for (const doc of docs) {
-    if (!doc.userId?.email || !joignable(doc.userId)) continue;
-    // Un partenaire validé ne reçoit plus aucune relance liée à son dossier
-    // (règle de l'exploitant, 2026-10-10) : l'Offre Partenaire Fondateur
-    // n'est pas une pièce de validation, sa signature reste à son initiative.
-    if (doc.userId.validationPartenaire?.statut === "valide") continue;
-    if (Date.now() - new Date(doc.updatedAt).getTime() < STALE_MS) continue;
-    if (!isDue(doc.lastReminderSentAt, doc.reminderCount)) continue;
-
-    const isLoiStep = doc.status === "loi_envoyee";
-    const token = crypto.randomBytes(32).toString("hex");
-    const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const signLink = `${APP_URL}/sign/${token}`;
-    const field = isLoiStep ? "loi" : "agreement";
-
-    await PartnerOnboarding.updateOne({ _id: doc._id }, {
-      $set: {
-        [`${field}.signingToken`]: token,
-        [`${field}.signingTokenExpires`]: expires,
-        [`${field}.sentAt`]: new Date(),
-        lastReminderSentAt: new Date(),
-      },
-      $inc: { reminderCount: 1 },
-    });
-
-    const titre = "✍️ Signature en attente";
-    const message = `Votre ${isLoiStep ? "Lettre d'Intention" : "Accord de Partenariat Fondateur"} attend toujours votre signature — votre dossier de l'Offre Partenaire Fondateur ne peut pas avancer sans elle.`;
-    const notif = await Notification.create({ user: doc.userId._id, titre, message, type: "system", lien: "/partner-onboarding", skipEmail: true }).catch(() => null);
-    if (notif && global._io) {
-      global._io.to(`user_${doc.userId._id}`).emit("notification_new", {
-        _id: notif._id, type: "dossier_partenaire", titre, message, lien: "/partner-onboarding", lu: false, createdAt: notif.createdAt,
-      });
-    }
-
-    await dispatch.documentsReadyReminder(String(doc.userId._id), doc.userId.email, {
-      firstName:       doc.userId.firstName,
-      companyName:     doc.companyInfo?.legalName || doc.userId.firstName,
-      referenceNumber: doc.referenceNumber,
-      loiUrl:          isLoiStep ? signLink : null,
-      agreementUrl:    isLoiStep ? null : signLink,
-      expiresAt:       expires,
-    }).catch((e) => logger.error("dispatch.documentsReadyReminder:", e.message));
-
-    sent++;
-  }
-  return sent;
-}
+// Plus de relance de signature Fondateur : l'adhésion se fait en ligne et
+// s'active à la signature (23/12/2026) — aucun lien de signature à renvoyer.
 
 // ── Annonces incomplètes ───────────────────────────────────────────────────
 // Une annonce sans prix ne peut être ni publiée ni réservée : elle reste en
@@ -336,13 +273,10 @@ export async function checkAndSendPartnerReminders() {
   try {
     // Séquentiel : la validation est évaluée (et enregistrée) avant tout le reste.
     const validation = await checkValidationPartenaires();
-    const [fpSig, annonces] = await Promise.all([
-      checkFoundingPartnerPendingSignature(),
-      checkIncompleteListings(),
-    ]);
-    const total = validation + fpSig + annonces;
+    const annonces = await checkIncompleteListings();
+    const total = validation + annonces;
     if (total > 0) {
-      logger.info("[PartnerReminders] Relances envoyées", { validation, foundingPartnerSignature: fpSig, annoncesIncompletes: annonces });
+      logger.info("[PartnerReminders] Relances envoyées", { validation, annoncesIncompletes: annonces });
     }
     return total;
   } catch (err) {

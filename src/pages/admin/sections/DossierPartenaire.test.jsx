@@ -23,7 +23,7 @@ const dossier = {
   etapes: [
     { code: "identite", libelle: "Vérification d'identité", onglet: "kyc", etat: "non_requis", detail: "Non exigée pour ce profil" },
     { code: "chauffeur_1", libelle: "Profil chauffeur — Isaac Test", onglet: "chauffeurs", etat: "a_traiter", detail: "En attente de la décision d'un administrateur" },
-    { code: "offre_1", libelle: "Offre Partenaire (VA-FP-1)", onglet: "founding_partners", etat: "en_cours", detail: "Lettre d'intention envoyée", onboardingId: "o1", renvoyable: true },
+    { code: "offre_1", libelle: "Offre Partenaire (VA-FP-1)", onglet: "founding_partners", etat: "en_cours", detail: "Pas encore adhéré (facultatif)", onboardingId: "o1" },
   ],
   pieces: [
     { source: "offre", sourceLibelle: "Dossier de l'Offre Partenaire", onglet: "founding_partners", libelle: "Pièce du particulier — passeport", visible: true, url: "https://cdn.example.test/passeport.jpg", format: "image" },
@@ -39,7 +39,7 @@ const dossier = {
 };
 
 const ouvrir = (props = {}) => {
-  const p = { onFermer: vi.fn(), onAller: vi.fn(), onRenvoyerOffre: vi.fn(), ...props };
+  const p = { onFermer: vi.fn(), onAller: vi.fn(), ...props };
   render(<DossierPartenaire cible={{ _id: "u1", firstName: "Isaac" }} dossier={dossier} chargement={false} {...p} />);
   return p;
 };
@@ -66,10 +66,9 @@ describe("Dossier partenaire (admin)", () => {
     expect(p.onAller).toHaveBeenCalledWith("chauffeurs");
   });
 
-  it("renvoi du lien de signature de l'Offre et fermeture par Échap", () => {
+  it("plus de renvoi de lien de signature (adhésion en ligne) ; fermeture par Échap", () => {
     const p = ouvrir();
-    fireEvent.click(screen.getByRole("button", { name: /Renvoyer le lien de signature/ }));
-    expect(p.onRenvoyerOffre).toHaveBeenCalledWith("o1");
+    expect(screen.queryByRole("button", { name: /Renvoyer le lien de signature/ })).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(p.onFermer).toHaveBeenCalled();
   });

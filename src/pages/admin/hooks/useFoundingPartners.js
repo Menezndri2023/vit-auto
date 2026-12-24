@@ -9,10 +9,9 @@ export default function useFoundingPartners({
   const [foundingStats,     setFoundingStats]    = useState(null);
   const [foundingLoading,   setFoundingLoading]  = useState(false);
   const [foundingDetail,    setFoundingDetail]   = useState(null);
-  const [foundingSignLink,  setFoundingSignLink] = useState(null); // { id, link, type, companyName }
   const [foundingNote,      setFoundingNote]     = useState("");
-  const [foundingAction,    setFoundingAction]   = useState(null); // { id, type: 'approve'|'reject'|'agreement' }
-  const [foundingSubmitting, setFoundingSubmitting] = useState(false); // évite le double-clic (envoi LOI/accord/rejet en double) — utilisé uniquement par le MODAL (une seule cible à la fois)
+  const [foundingAction,    setFoundingAction]   = useState(null); // { id, type: 'retirer' }
+  const [foundingSubmitting, setFoundingSubmitting] = useState(false); // évite le double-clic — utilisé uniquement par le MODAL (une seule cible à la fois)
   // Bug réel corrigé (audit — remonté par l'utilisateur) : les boutons "Relancer"/
   // "Envoyer Accord"/"Renvoyer la LOI"/"Renvoyer l'accord" de CHAQUE ligne du
   // tableau Founding Partner partageaient tous le même booléen foundingSubmitting
@@ -42,65 +41,6 @@ export default function useFoundingPartners({
     setFoundingLoading(false);
   }, [token, headers, fetchPaged]);
 
-  const foundingApprove = async (id, note) => {
-    if (foundingSubmitting) return; // évite le double-clic (double envoi de LOI)
-    setFoundingSubmitting(true);
-    try {
-      const r = await fetch(`/api/partner-onboarding/admin/${id}/approve`, {
-        method: "POST", headers,
-        body: JSON.stringify({ note: note || "" }),
-      });
-      const data = await r.json();
-      if (!r.ok) { showToast(data.message || "Erreur", "error"); return; }
-      const company = foundingList.find(o => o._id === id)?.companyInfo?.legalName || "Partenaire";
-      setFoundingSignLink({ id, link: data.signLink, type: "loi", companyName: company });
-      showToast("Candidature approuvée — LOI envoyée par email", "success");
-      setFoundingAction(null);
-      setFoundingNote("");
-      loadFoundingPartners();
-    } catch { showToast("Erreur réseau", "error"); }
-    finally { setFoundingSubmitting(false); }
-  };
-
-  const foundingSendAgreement = async (id) => {
-    if (foundingRowActionId) return; // évite le double-clic (double envoi de l'accord)
-    setFoundingRowActionId(id);
-    try {
-      const r = await fetch(`/api/partner-onboarding/admin/${id}/send-agreement`, {
-        method: "POST", headers,
-      });
-      const data = await r.json();
-      if (!r.ok) { showToast(data.message || "Erreur", "error"); return; }
-      const company = foundingList.find(o => o._id === id)?.companyInfo?.legalName || "Partenaire";
-      setFoundingSignLink({ id, link: data.signLink, type: "agreement", companyName: company });
-      showToast("Accord envoyé par email", "success");
-      loadFoundingPartners();
-    } catch { showToast("Erreur réseau", "error"); }
-    finally { setFoundingRowActionId(null); }
-  };
-
-  // Renvoie un lien de signature FRAIS (LOI ou Accord, selon le statut actuel)
-  // dans un seul email — remplace l'ancien bouton "Renvoyer l'accord" qui
-  // appelait send-agreement (lequel exige status "loi_signee" et échouait donc
-  // systématiquement une fois l'accord déjà envoyé), et comble l'absence totale
-  // de moyen de renvoyer une LOI dont le lien a expiré ou ne s'est pas ouvert.
-  const foundingResendDocuments = async (id) => {
-    if (foundingRowActionId) return;
-    setFoundingRowActionId(id);
-    try {
-      const r = await fetch(`/api/partner-onboarding/admin/${id}/resend-documents`, {
-        method: "POST", headers,
-      });
-      const data = await r.json();
-      if (!r.ok) { showToast(data.message || "Erreur", "error"); return; }
-      const company = foundingList.find(o => o._id === id)?.companyInfo?.legalName || "Partenaire";
-      setFoundingSignLink({ id, link: data.signLink, type: data.status === "loi_envoyee" ? "loi" : "agreement", companyName: company });
-      showToast("Nouveau lien de signature envoyé par email", "success");
-      loadFoundingPartners();
-    } catch { showToast("Erreur réseau", "error"); }
-    finally { setFoundingRowActionId(null); }
-  };
-
   // Relance une entité SANS AUCUN dossier de l'Offre Partenaire Fondateur (voir adminList,
   // lignes "orphanRows" — un partenaire ayant une entité PartnerBusiness mais
   // n'ayant jamais cliqué "Commencer ma candidature"). `id` est ici l'ID de
@@ -120,41 +60,19 @@ export default function useFoundingPartners({
     finally { setFoundingRowActionId(null); }
   };
 
-  // Relance un dossier resté incomplet (brouillon jamais soumis, ou déjà relancé
-  // une première fois) — endpoint backend existant depuis longtemps
-  // (adminRequestInfo) mais jusqu'ici jamais appelé depuis cette interface : un
-  // partenaire ayant sauté des étapes n'avait aucun moyen d'être notifié pour
-  // compléter son dossier.
-  const foundingRequestInfo = async (id, infoRequested) => {
-    if (!infoRequested?.trim()) { showToast("Précisez ce qui doit être complété", "error"); return; }
-    if (foundingSubmitting) return;
+  // Retrait de l'offre après coup (adhésion en ligne, 23/12/2026) : motif obligatoire.
+  const foundingRetirer = async (id, motif) => {
+    if (!motif?.trim()) { showToast("Indiquez le motif du retrait", "error"); return; }
+    if (foundingSubmitting) return; // évite le double-clic
     setFoundingSubmitting(true);
     try {
-      const r = await fetch(`/api/partner-onboarding/admin/${id}/request-info`, {
+      const r = await fetch(`/api/partner-onboarding/admin/${id}/retirer`, {
         method: "POST", headers,
-        body: JSON.stringify({ infoRequested }),
+        body: JSON.stringify({ motif }),
       });
-      const data = await r.json();
+      const data = await r.json().catch(() => ({}));
       if (!r.ok) { showToast(data.message || "Erreur", "error"); return; }
-      showToast("Partenaire relancé — notification envoyée", "success");
-      setFoundingAction(null);
-      setFoundingNote("");
-      loadFoundingPartners();
-    } catch { showToast("Erreur réseau", "error"); }
-    finally { setFoundingSubmitting(false); }
-  };
-
-  const foundingReject = async (id, note) => {
-    if (!note?.trim()) { showToast("Note de rejet requise", "error"); return; }
-    if (foundingSubmitting) return; // évite le double-clic (double rejet)
-    setFoundingSubmitting(true);
-    try {
-      const r = await fetch(`/api/partner-onboarding/admin/${id}/reject`, {
-        method: "POST", headers,
-        body: JSON.stringify({ note }),
-      });
-      if (!r.ok) { showToast("Erreur", "error"); return; }
-      showToast("Dossier rejeté", "success");
+      showToast("Offre retirée — partenaire prévenu", "success");
       setFoundingAction(null);
       setFoundingNote("");
       loadFoundingPartners();
@@ -179,11 +97,10 @@ export default function useFoundingPartners({
   };
 
   return {
-    foundingAction, foundingApprove, foundingCRMEdit, foundingCRMFilter, foundingDetail,
-    foundingList, foundingLoading, foundingNote, foundingReject, foundingRelaunchBusiness,
-    foundingRequestInfo, foundingResendDocuments, foundingRowActionId, foundingSendAgreement, foundingSignLink,
-    foundingStats, foundingSubmitting, foundingUpdateCRM, foundingView, loadFoundingPartners,
+    foundingAction, foundingCRMEdit, foundingCRMFilter, foundingDetail,
+    foundingList, foundingLoading, foundingNote, foundingRelaunchBusiness, foundingRetirer,
+    foundingRowActionId, foundingStats, foundingSubmitting, foundingUpdateCRM, foundingView, loadFoundingPartners,
     setFoundingAction, setFoundingCRMEdit, setFoundingCRMFilter, setFoundingDetail, setFoundingNote,
-    setFoundingSignLink, setFoundingView,
+    setFoundingView,
   };
 }

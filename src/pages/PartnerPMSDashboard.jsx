@@ -1104,7 +1104,7 @@ function PerformanceSection({ token, user }) {
         <div className={styles.badgesGrid}>
           {[
             { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:"VERIFIED",         desc:"Entreprise & documents vérifiés",      earned:valide, gradient:"linear-gradient(135deg,#059669,#10b981)" },
-            { icon:<Star size={18} aria-hidden="true" />, label:"PARTENAIRE FONDATEUR",  desc:"Offre Partenaire Fondateur (LOI + Accord)",  earned: !!user?.isFounder, gradient:"linear-gradient(135deg,#d97706,#f59e0b)" },
+            { icon:<Star size={18} aria-hidden="true" />, label:"PARTENAIRE FONDATEUR",  desc:"Offre Partenaire Fondateur (accord signé en ligne)",  earned: !!user?.isFounder, gradient:"linear-gradient(135deg,#d97706,#f59e0b)" },
             { icon:<Trophy size={18} aria-hidden="true" />, label:"PREMIUM EXPORTER",  desc:"Score ≥ 85 + 50 commandes finalisées", earned:data.score >= 85, gradient:"linear-gradient(135deg,#1e3a6e,#33508f)" },
           ].map((b) => (
             <div key={b.label} className={`${styles.badgeCard} ${!b.earned ? styles.badgeLocked : ""}`}>
@@ -1312,235 +1312,60 @@ function AnalyticsSection({ token }) {
 // SECTION: FOUNDING PARTNER ONBOARDING
 // ══════════════════════════════════════════════════════════════════════════════
 function OnboardingSection({ token }) {
+  // Adhésion en ligne (23/12/2026) : plus de candidature ni de LOI à suivre ici.
+  // Trois cas : fondateur en cours, offre retirée, ou pas encore adhéré.
   const offre = useOffrePartenaire();
-  const navigate = useNavigate();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [etat, setEtat] = useState(null);
   const [error, setError] = useState(false);
-  // Aucun dossier (404 notStarted) : on ne montre pas un faux « Brouillon »
-  // avec six étapes, mais une invitation à candidater (2026-12-10).
-  const [sansDossier, setSansDossier] = useState(false);
 
   useEffect(() => {
     setError(false);
-    fetch("/api/partner-onboarding/my", {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => { if (r.status === 404) setSansDossier(true); return r.ok ? r.json() : null; })
-      .then((d) => { if (d?.onboarding) setData(d.onboarding); else if (d) setSansDossier(true); })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+    fetch("/api/partner-onboarding/adhesion", { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("adhesion"))))
+      .then(setEtat)
+      .catch(() => setError(true));
   }, [token]);
 
-  const STATUS_INFO = {
-    brouillon:     { label: "Brouillon",               color: "#64748b", bg: "#f8fafc", icon:<FilePen size={18} aria-hidden="true" /> },
-    soumis:        { label: "Soumis — En attente",     color: "#3b82f6", bg: "#eff6ff", icon: <Hourglass size={18} aria-hidden="true" /> },
-    en_review:     { label: "En cours de revue",       color: "#f59e0b", bg: "#fffbeb", icon:<Search size={18} aria-hidden="true" /> },
-    info_demandee: { label: "Infos requises",           color: "#f97316", bg: "#fff7ed", icon:<AlertTriangle size={18} aria-hidden="true" /> },
-    loi_envoyee:   { label: "LOI à signer",            color: "#33508f", bg: "#f4f6fb", icon:<PenLine size={18} aria-hidden="true" /> },
-    loi_signee:    { label: "LOI signée",              color: "#0891b2", bg: "#ecfeff", icon:<CheckCircle2 size={18} aria-hidden="true" /> },
-    accord_envoye: { label: "Accord à signer",         color: "#33508f", bg: "#f4f6fb", icon:<ScrollText size={18} aria-hidden="true" /> },
-    accord_signe:  { label: "Accord signé — Actif",   color: "#059669", bg: "#ecfdf5", icon:<Crown size={18} aria-hidden="true" /> },
-    actif:         { label: "Partenaire Fondateur",    color: "#059669", bg: "#ecfdf5", icon:<Crown size={18} aria-hidden="true" /> },
-    rejete:        { label: "Rejeté",                  color: "#dc2626", bg: "#fef2f2", icon:<XCircle size={18} aria-hidden="true" /> },
-  };
+  if (error) return <div className={styles.emptyHint}>Impossible de charger l'Offre Partenaire Fondateur. Vérifiez votre connexion et réessayez.</div>;
+  if (!etat) return <div className={styles.loader}>Chargement…</div>;
 
-  const STEPS = [
-    { label: "Type & Infos",   done: (d) => !!d?.companyInfo?.legalName },
-    { label: "Documents",      done: (d) => !!(d?.legalDocs?.businessRegistration || d?.legalDocs?.businessLicense) },
-    { label: "Vérification",   done: (d) => d?.businessVerification?.brands?.length > 0 },
-    // Sans dossier (statut absent), rien n'est soumis : l'étape restait cochée.
-    { label: "Soumis",         done: (d) => !!d?.status && !["brouillon", "info_demandee"].includes(d.status) },
-    { label: "LOI signée",     done: (d) => ["loi_signee", "accord_envoye", "accord_signe", "actif"].includes(d?.status) },
-    { label: "Accord signé",   done: (d) => ["accord_signe", "actif"].includes(d?.status) },
-  ];
+  const titre = (
+    <h2 style={{ fontSize:"1.3rem", fontWeight:700, margin:"0 0 .5rem", color:"#1e293b" }}>
+      <Crown size={18} aria-hidden="true" /> Offre Partenaire Fondateur
+    </h2>
+  );
 
-  const status = data?.status || "brouillon";
-  const si = STATUS_INFO[status] || STATUS_INFO.brouillon;
-  const completion = data?.completionPercent || 0;
-  const needsAction = ["loi_envoyee", "accord_envoye", "info_demandee"].includes(status);
-
-  if (loading) return <div className={styles.loader}>Chargement…</div>;
-  if (error) return <div className={styles.emptyHint}>Impossible de charger votre dossier de l'Offre Partenaire Fondateur. Vérifiez votre connexion et réessayez.</div>;
-  if (sansDossier && !data) {
+  if (etat.fondateur) {
     return (
       <div className={styles.section}>
-        <h2 style={{ fontSize:"1.3rem", fontWeight:700, margin:"0 0 .5rem", color:"#1e293b" }}>
-          <Crown size={18} aria-hidden="true" /> Programme partenaire fondateur
-        </h2>
+        {titre}
         <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
-          Vous ne participez pas à l'Offre Partenaire Fondateur. Votre Espace Gratuit vous donne déjà accès à la publication et au tableau de bord.
+          Votre offre est active{etat.finOffre ? ` jusqu'au ${new Date(etat.finOffre).toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" })}` : ""} :
+          badge Partenaire Fondateur, Espace Pro offert et commission de la grille Fondateur.
         </p>
-        {offre.ouverte
-          ? <Link to="/partner-onboarding" className={styles.btnPrimary}>Découvrir l'Offre Partenaire Fondateur →</Link>
-          : <p style={{ color:"#475569", margin:0 }}>L'Offre Partenaire Fondateur est terminée. L'Espace Pro reste accessible sur abonnement : <Link to="/plans">voir les formules</Link>.</p>}
+        <Link to="/partner-onboarding" className={styles.btnPrimary}>Voir mon offre et mon accord signé →</Link>
       </div>
     );
   }
-
+  if (etat.retire) {
+    return (
+      <div className={styles.section}>
+        {titre}
+        <p style={{ color:"#475569", margin:0, lineHeight:1.6 }}>
+          L'équipe VIT AUTO a retiré votre offre{etat.dossier?.motifRetrait ? ` : ${etat.dossier.motifRetrait}` : "."} Pour en parler : contact@vit-auto.com.
+        </p>
+      </div>
+    );
+  }
   return (
     <div className={styles.section}>
-      {/* ── Header ── */}
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"1.5rem", flexWrap:"wrap", gap:"1rem" }}>
-        <div>
-          <h2 style={{ fontSize:"1.3rem", fontWeight:700, margin:"0 0 .25rem", color:"#1e293b" }}>
-            <Crown size={18} aria-hidden="true" /> Offre Partenaire Fondateur
-          </h2>
-          <p style={{ color:"#64748b", fontSize:".88rem", margin:0 }}>
-            Gérez votre candidature et suivez l'avancement de votre onboarding fondateur.
-          </p>
-        </div>
-        <button
-          onClick={() => navigate("/partner-onboarding")}
-          style={{
-            padding:".65rem 1.25rem", background: needsAction ? "#1e3a6e" : "#1a7a8a",
-            color:"white", border:"none", borderRadius:"10px", fontSize:".88rem",
-            fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:".5rem",
-          }}
-        >
-          {needsAction ? "Action requise" : "Gérer mon dossier"} →
-        </button>
-      </div>
-
-      {/* ── Status + Progress ── */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1rem", marginBottom:"1.5rem" }}>
-        {/* Status card */}
-        <div style={{ background: si.bg, border:`1.5px solid ${si.color}20`, borderRadius:14, padding:"1.25rem" }}>
-          <div style={{ display:"flex", alignItems:"center", gap:".75rem", marginBottom:".75rem" }}>
-            <span style={{ display:"inline-flex", color:si.color }}><Ico e={si.icon} /></span>
-            <div>
-              <div style={{ fontSize:".72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".08em", color:si.color }}>
-                STATUT DOSSIER
-              </div>
-              <div style={{ fontSize:"1rem", fontWeight:700, color:"#1e293b" }}>{si.label}</div>
-            </div>
-          </div>
-          {data?.referenceNumber && (
-            <div style={{ fontSize:".75rem", color:"#64748b", fontFamily:"monospace" }}>
-              Réf. {data.referenceNumber}
-            </div>
-          )}
-          {status === "info_demandee" && data?.adminReview?.infoRequested && (
-            <div style={{ marginTop:".75rem", fontSize:".78rem", color:"#92400e", background:"#fef3c7", padding:".5rem .75rem", borderRadius:8 }}>
-              <strong>Info requise :</strong> {data.adminReview.infoRequested}
-            </div>
-          )}
-        </div>
-
-        {/* Progress card */}
-        <div style={{ background:"white", border:"1px solid #e2e8f0", borderRadius:14, padding:"1.25rem" }}>
-          <div style={{ fontSize:".72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".08em", color:"#64748b", marginBottom:".75rem" }}>
-            COMPLÉTION DU DOSSIER
-          </div>
-          <div style={{ fontSize:"2.2rem", fontWeight:800, color:"#1a7a8a", marginBottom:".5rem" }}>
-            {completion}%
-          </div>
-          <div style={{ height:10, background:"#e2e8f0", borderRadius:999, overflow:"hidden" }}>
-            <div style={{ height:"100%", width:`${completion}%`, background:"linear-gradient(90deg, #f5a623, #fcd34d)", borderRadius:999, transition:"width .5s ease" }} />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Steps progression ── */}
-      <div style={{ background:"white", border:"1px solid #e2e8f0", borderRadius:14, padding:"1.25rem", marginBottom:"1.5rem" }}>
-        <div style={{ fontSize:".72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".08em", color:"#64748b", marginBottom:"1rem" }}>
-          ÉTAPES D'ONBOARDING
-        </div>
-        <div style={{ display:"flex", gap:0, position:"relative" }}>
-          {STEPS.map((step, i) => {
-            const done = step.done(data);
-            return (
-              <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:".4rem", position:"relative" }}>
-                {i < STEPS.length - 1 && (
-                  <div style={{ position:"absolute", top:14, left:"50%", width:"100%", height:2, background: done ? "#1a7a8a" : "#e2e8f0", zIndex:0 }} />
-                )}
-                <div style={{
-                  width:28, height:28, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center",
-                  background: done ? "#1a7a8a" : "#f1f5f9", color: done ? "white" : "#94a3b8",
-                  fontSize:".75rem", fontWeight:700, zIndex:1, border: done ? "none" : "2px solid #e2e8f0",
-                  position:"relative",
-                }}>
-                  {done ? "✓" : i + 1}
-                </div>
-                <span style={{ fontSize:".65rem", color: done ? "#1a7a8a" : "#94a3b8", textAlign:"center", fontWeight: done ? 600 : 400 }}>
-                  {step.label}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Commissions fondateur ── */}
-      {["accord_signe", "actif"].includes(status) ? (
-        <div style={{ background:"linear-gradient(135deg, #0d2137, #0f3460)", color:"white", borderRadius:14, padding:"1.5rem" }}>
-          <div style={{ fontSize:".72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".08em", color:"#f5a623", marginBottom:".75rem" }}>
-            VOS CONDITIONS FOUNDING PARTNER — VERROUILLÉES
-          </div>
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:"1rem" }}>
-            {[
-              { label: "Abonnement", val: "GRATUIT", sub: "12 mois" },
-              { label: "Commission Location", val: `${data?.commissions?.location || 10}%`, sub: "grille standard" },
-              { label: "Commission Vente", val: `${data?.commissions?.vente || 2}%`, sub: "grille standard" },
-              { label: "Badge", val: "Fondateur", sub: "Exclusif" },
-            ].map((item, i) => (
-              <div key={i} style={{ textAlign:"center" }}>
-                <div style={{ fontSize:"1.2rem", fontWeight:800, color: i === 0 ? "#4ade80" : i === 3 ? "#f5a623" : "#67e8f9" }}>
-                  {item.val}
-                </div>
-                <div style={{ fontSize:".7rem", color:"rgba(255,255,255,.6)", marginTop:".15rem" }}>{item.label}</div>
-                <div style={{ fontSize:".65rem", color:"rgba(255,255,255,.4)" }}>{item.sub}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div style={{ background:"#f0f9ff", border:"1.5px solid #bae6fd", borderRadius:14, padding:"1.25rem" }}>
-          <div style={{ fontSize:".72rem", fontWeight:700, textTransform:"uppercase", letterSpacing:".08em", color:"#0369a1", marginBottom:".75rem" }}>
-            CONDITIONS FOUNDING PARTNER (APRÈS SIGNATURE)
-          </div>
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:"1rem" }}>
-            {[
-              { label: "Abonnement", val: "12 mois", sub: "GRATUIT" },
-              { label: "Location", val: "10%", sub: "grille standard" },
-              { label: "Vente", val: "2%", sub: "grille standard" },
-              { label: "Badge", val: <Crown size={26} aria-hidden="true" />, sub: "Partenaire Fondateur" },
-            ].map((item, i) => (
-              <div key={i} style={{ textAlign:"center" }}>
-                <div style={{ fontSize:"1.4rem", fontWeight:800, color:"#0369a1" }}>{item.val}</div>
-                <div style={{ fontSize:".7rem", color:"#0369a1", fontWeight:600 }}>{item.label}</div>
-                <div style={{ fontSize:".65rem", color:"#64748b" }}>{item.sub}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── CTA Documents à signer ── */}
-      {["loi_envoyee", "accord_envoye"].includes(status) && (
-        <div style={{
-          marginTop:"1.5rem", padding:"1.25rem", borderRadius:14,
-          background: "linear-gradient(135deg, #1e3a6e, #0f1b3f)", color:"white",
-          display:"flex", alignItems:"center", justifyContent:"space-between", gap:"1rem", flexWrap:"wrap",
-        }}>
-          <div>
-            <strong style={{ fontSize:"1rem" }}>
-              {status === "loi_envoyee" ? "Votre LOI est prête à signer !" : "L'Accord de Partenariat est prêt !"}
-            </strong>
-            <p style={{ fontSize:".85rem", opacity:.85, margin:".25rem 0 0" }}>
-              {status === "loi_envoyee"
-                ? "Signez votre Lettre d'Intention pour avancer vers l'accord de partenariat fondateur."
-                : "Signez votre Accord de Partenariat pour activer votre statut Partenaire Fondateur et vos avantages."}
-            </p>
-          </div>
-          <button
-            onClick={() => navigate("/partner-onboarding")}
-            style={{ padding:".7rem 1.4rem", background:"white", color:"#1e3a6e", border:"none", borderRadius:10, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", fontSize:".88rem" }}
-          >
-            <PenLine size={18} aria-hidden="true" /> Signer maintenant →
-          </button>
-        </div>
-      )}
+      {titre}
+      <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
+        Vous ne participez pas à l'Offre Partenaire Fondateur. Votre Espace Gratuit vous donne déjà accès à la publication et au tableau de bord.
+      </p>
+      {offre.ouverte
+        ? <Link to="/partner-onboarding" className={styles.btnPrimary}>Découvrir l'offre : adhésion en ligne en 3 étapes →</Link>
+        : <p style={{ color:"#475569", margin:0 }}>L'Offre Partenaire Fondateur est terminée. L'Espace Pro reste accessible sur abonnement : <Link to="/plans">voir les formules</Link>.</p>}
     </div>
   );
 }

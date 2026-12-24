@@ -11,24 +11,17 @@ import {
   updatePartnerType,
   updateLegalEntityType,
   updateActivity,
-  acceptLegalDocuments,
-  submitApplication,
-  signLOI,
-  signAgreement,
-  verifySigningToken,
-  signByToken,
+  etatAdhesion,
+  apercuAdhesion,
+  adhererOffre,
   downloadLOIPDF,
   downloadAgreementPDF,
   getAvailability,
   adminList,
   adminStats,
   adminGetOne,
-  adminApprove,
-  adminSendAgreement,
-  adminResendDocuments,
   adminRelaunchBusiness,
-  adminReject,
-  adminRequestInfo,
+  adminRetirerOffre,
   adminUpdateStatus,
   adminUpdateCRM,
 } from "../controllers/partnerOnboardingController.js";
@@ -58,9 +51,9 @@ const sectionUploadLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// ── Routes publiques (lien sécurisé — token = authentification) ───────────────
-router.get  ("/sign-token/:token",            verifySigningToken);
-router.post ("/sign-by-token/:token",         signByToken);
+// ── Route publique ───────────────────────────────────────────────────────────
+// Les liens de signature par jeton (/sign/:token) ont disparu avec l'adhésion
+// en ligne (23/12/2026) : on signe connecté, depuis la page de l'offre.
 router.get  ("/availability",                 getAvailability);
 
 // ── Routes partenaire (self-service) ─────────────────────────────────────────
@@ -76,22 +69,18 @@ router.get  ("/my/agreement/pdf",             isPartner, downloadAgreementPDF);
 router.patch("/partner-type",                 isPartner, updatePartnerType);
 router.patch("/legal-entity-type",            isPartner, updateLegalEntityType);
 router.patch("/activity",                     isPartner, updateActivity);
-router.patch("/accept-legal",                 isPartner, acceptLegalDocuments);
 router.patch("/section/:sectionName",         isPartner, sectionUploadLimiter, updateSection);
-router.post ("/submit",                       isPartner, submitApplication);
-router.post ("/sign-loi",                     isPartner, signLOI);
-router.post ("/sign-agreement",               isPartner, signAgreement);
+// Adhésion en ligne à l'Offre Partenaire Fondateur : état, aperçu de l'accord, signature.
+router.get  ("/adhesion",                     isPartner, etatAdhesion);
+router.post ("/adhesion/apercu",              isPartner, apercuAdhesion);
+router.post ("/adhesion",                     isPartner, adhererOffre);
 
 // ── Routes admin ──────────────────────────────────────────────────────────────
 router.get  ("/admin/list",                   isAdmin, adminList);
 router.get  ("/admin/stats",                  isAdmin, adminStats);
 router.get  ("/admin/:id",                    isAdmin, validateObjectId(), adminGetOne);
-router.post ("/admin/:id/approve",            isAdmin, validateObjectId(), adminApprove);
-router.post ("/admin/:id/send-agreement",     isAdmin, validateObjectId(), adminSendAgreement);
-router.post ("/admin/:id/resend-documents",   isAdmin, validateObjectId(), adminResendDocuments);
 router.post ("/admin/relaunch-business/:businessId", isAdmin, validateObjectId("businessId"), adminRelaunchBusiness);
-router.post ("/admin/:id/reject",             isAdmin, validateObjectId(), adminReject);
-router.post ("/admin/:id/request-info",       isAdmin, validateObjectId(), adminRequestInfo);
+router.post ("/admin/:id/retirer",            isAdmin, validateObjectId(), adminRetirerOffre);
 router.patch("/admin/:id/status",             isAdmin, requireAdminScope("partners"), validateObjectId(), adminUpdateStatus);
 router.patch("/admin/:id/crm",               isAdmin, requireAdminScope("partners"), validateObjectId(), adminUpdateCRM);
 
