@@ -66,8 +66,34 @@ export function foundingPartnerInfoRequestedTemplate(firstName, companyName, inf
 // automatique périodique + déclenchement manuel admin).
 // `compteActif` (13/12/2026) : partenaire déjà validé à qui une pièce est
 // désormais demandée (identité pour tous) — son compte n'est pas en attente.
-export function partnerDocumentsMissingTemplate(firstName, companyName, missingDocs, portalPath, compteActif = false, badgeEntreprise = false, premiereAnnonce = null) {
+export function partnerDocumentsMissingTemplate(firstName, companyName, missingDocs, portalPath, compteActif = false, badgeEntreprise = false, premiereAnnonce = null, offreFondateur = null) {
   const portalUrl = `${process.env.APP_URL || "https://vit-auto.com"}${portalPath || "/profile"}`;
+  // Invitation à l'Offre Partenaire Fondateur (24/12/2026) : l'adhésion se
+  // signe en ligne, active aussitôt — plus de candidature ni de LOI. Ton
+  // d'invitation, jamais « documents manquants ».
+  if (offreFondateur) {
+    const etapes = offreFondateur.verifie
+      ? `<li>Votre compte est vérifié : il ne vous reste qu'à <strong>adhérer en ligne</strong>.</li>
+    <li>Choisissez votre métier et votre statut, lisez l'accord, signez.</li>
+    <li>L'offre est <strong>active dès votre signature</strong>.</li>`
+      : `<li><strong>Faites vérifier votre identité</strong> (pièce + selfie, quelques minutes) : obligatoire pour tous les partenaires.</li>
+    <li>Puis <strong>adhérez en ligne</strong> : métier, statut, lecture de l'accord, signature.</li>
+    <li>L'offre est <strong>active dès votre signature</strong>.</li>`;
+    return `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f8fafc;padding:32px">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
+  <h2 style="color:#0f1b3f">VIT AUTO — Offre Partenaire Fondateur</h2>
+  <p>Bonjour <strong>${escapeHtml(firstName || "")}</strong>,</p>
+  <p>Vous aviez commencé votre demande d'Offre Partenaire Fondateur. Bonne nouvelle : <strong>elle se fait désormais entièrement en ligne, en 3 étapes</strong>, sans attendre de validation de notre équipe.</p>
+  <ul style="background:#eef1f8;border:1px solid #c7d2e8;border-radius:8px;padding:12px 28px;margin:16px 0;color:#1e3a6e">
+    ${etapes}
+  </ul>
+  <p>L'offre comprend <strong>l'Espace Pro offert pendant 12 mois</strong> (outils de gestion, statistiques, mises en avant), le badge « Partenaire Fondateur », une commission réduite et un classement prioritaire. Elle est facultative et sans frais.</p>
+  <p style="text-align:center;margin:24px 0">
+    <a href="${portalUrl}" style="background:#0f1b3f;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">${offreFondateur.verifie ? "Adhérer en ligne" : "Commencer"} →</a>
+  </p>
+  <p style="color:#64748b;font-size:.85rem">Besoin d'aide ? Répondez simplement à cet e-mail ou écrivez à contact@vit-auto.com. Vous ne recevrez pas d'autre rappel à ce sujet.</p>
+</div></body></html>`;
+  }
   // Relance unique « première annonce » (lot C, 21/12/2026) : compte validé,
   // rien encore publié — invitation, avec le bouton du métier.
   if (premiereAnnonce) {

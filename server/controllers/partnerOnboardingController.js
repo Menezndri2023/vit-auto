@@ -747,8 +747,8 @@ export const adminRetirerOffre = async (req, res) => {
 // Relance manuelle pour un compte partenaire SANS AUCUN dossier Founding
 // Partner (voir les lignes "orphanRows" de adminList) — équivalent déclenché
 // par l'admin de la relance automatique checkPartnerBusinessesWithoutOnboarding.
-// Il n'existe encore ni LOI ni Accord à renvoyer (rien n'a jamais été soumis) :
-// la seule action possible est d'inviter le partenaire à démarrer sa candidature.
+// Depuis le 24/12/2026, l'adhésion se signe en ligne : la relance invite le
+// partenaire à adhérer (ou d'abord à faire vérifier son identité).
 export const adminRelaunchBusiness = async (req, res) => {
   try {
     let business = await PartnerBusiness.findById(req.params.businessId)
@@ -776,7 +776,7 @@ export const adminRelaunchBusiness = async (req, res) => {
     }
     const alreadyStarted = await PartnerOnboarding.exists({ businessId: business._id });
     if (alreadyStarted) {
-      return res.status(400).json({ message: "Cette entité a déjà un dossier de l'Offre Partenaire Fondateur — utilisez le renvoi de documents." });
+      return res.status(400).json({ message: "Cette entité a déjà un dossier de l'Offre Partenaire Fondateur : le partenaire adhère en ligne depuis sa page." });
     }
     if (!business.owner.email) {
       return res.status(400).json({ message: "Ce partenaire n'a pas d'email valide." });
@@ -787,11 +787,16 @@ export const adminRelaunchBusiness = async (req, res) => {
     }
 
     const { sendReminder } = await import("../utils/partnerReminders.js");
+    const { messageInvitation } = await import("../services/invitationAdhesionFondateur.js");
+    const proprietaire = await User.findById(business.owner._id).select(CHAMPS_REFERENTIEL).lean();
+    const verifie = statutPartenaire(proprietaire).partenaireVerifie;
+    const texte = messageInvitation(verifie);
     await sendReminder({
       userId:      business.owner._id,
       companyName: business.companyName,
-      missingDocs: ["Candidature à l'Offre Partenaire Fondateur (facultative : Espace Pro offert 12 mois et commission réduite), jamais démarrée pour cette entité"],
+      missingDocs: [],
       portalPath:  "/partner-onboarding",
+      titre: texte.titre, message: texte.message, whatsapp: texte.whatsapp, offreFondateur: { verifie },
     });
     await PartnerBusiness.updateOne({ _id: business._id }, { $set: { lastReminderSentAt: new Date() } });
 

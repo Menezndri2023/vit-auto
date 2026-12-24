@@ -69,7 +69,7 @@ function demandePieces(userId, r) {
   };
 }
 
-export async function sendReminder({ userId, companyName, missingDocs, portalPath, titre: titreDemande, message: messageDemande, whatsapp, compteActif = false, badgeEntreprise = false, premiereAnnonce = null, typeNotif = "dossier_partenaire" }) {
+export async function sendReminder({ userId, companyName, missingDocs, portalPath, titre: titreDemande, message: messageDemande, whatsapp, compteActif = false, badgeEntreprise = false, premiereAnnonce = null, offreFondateur = null, typeNotif = "dossier_partenaire" }) {
   const user = await User.findById(userId).select("firstName email").lean();
   if (!user) return false;
   const titre   = titreDemande || "📋 Dossier partenaire incomplet";
@@ -87,7 +87,7 @@ export async function sendReminder({ userId, companyName, missingDocs, portalPat
   }
   if (user.email) {
     await dispatch.partnerDocumentsMissing(user.email, String(userId), {
-      firstName: user.firstName, companyName, missingDocs, portalPath, compteActif, badgeEntreprise, premiereAnnonce,
+      firstName: user.firstName, companyName, missingDocs, portalPath, compteActif, badgeEntreprise, premiereAnnonce, offreFondateur,
     }).catch((e) => logger.error("dispatch.partnerDocumentsMissing:", e.message));
   }
   // WhatsApp (modèle approuvé nouvelle_demande_partenaire) : silencieux sans

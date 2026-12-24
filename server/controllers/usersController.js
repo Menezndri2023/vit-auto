@@ -30,6 +30,7 @@ import { nonBloquant } from "../utils/nonBloquant.js";
 import AlerteRecherche from "../models/AlerteRecherche.js";
 import { reevaluerPartenaire } from "../services/validationPartenaire.js";
 import { statutPartenaire, CHAMPS_REFERENTIEL } from "../utils/referentielStatuts.js";
+import { fermerDossiersDesComptes } from "../services/dossiersCompteSupprime.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -509,6 +510,9 @@ export const deleteUser = async (req, res) => {
       driversToDelete.length   ? Driver.deleteMany({ _id: { $in: driversToDelete } })    : Promise.resolve({ deletedCount: 0 }),
       driversToArchive.length  ? Driver.updateMany({ _id: { $in: driversToArchive } }, { $set: { status: "archived" } }) : Promise.resolve({ modifiedCount: 0 }),
     ]);
+    // Dossiers encore ouverts (vérification, Fondateur, exportateur) : fermés,
+    // sinon ils restent comptés dans « Mon poste » sur un compte disparu.
+    await fermerDossiersDesComptes(req.params.id);
 
     // Journal d'audit global (suppression de compte — action sensible et irréversible)
     await logAction(req, "user.delete", "User", req.params.id, {
@@ -1083,6 +1087,8 @@ export const deactivateMyAccount = async (req, res) => {
     // Alertes de recherche : supprimées avec le compte (aucun e-mail ne doit
     // plus partir vers une adresse effacée).
     await AlerteRecherche.deleteMany({ user: user._id });
+    // Dossiers encore ouverts : fermés (voir services/dossiersCompteSupprime.js).
+    await fermerDossiersDesComptes(user._id);
 
     const mode = aDesReservations || vReserves.length || dReserves.length ? "anonymise" : "supprime";
     if (mode === "supprime") {

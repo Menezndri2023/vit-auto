@@ -1669,7 +1669,9 @@ export default function AdminPanel() {
   // actifs de l'onglet (statut/niveau/type/recherche), donc son décompte
   // s'effondrait faussement dès qu'un admin appliquait un filtre (même bug que
   // l'ancien badge KYC, corrigé séparément).
-  const pendingPv       = (pvStats?.byStatus?.en_attente || 0) + (pvStats?.byStatus?.en_cours || 0);
+  // Pastille = décisions réelles : registres à contrôler (même règle que « Mon poste »).
+  // Un dossier « en cours » sans registre attend le partenaire, pas l'équipe.
+  const pendingPv       = pvStats?.registresAControler || 0;
 
   // Onglets restreints par scope admin — miroir exact des routes réellement
   // gardées par requireAdminScope() côté serveur (server/routes/*.js). Un

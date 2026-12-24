@@ -64,8 +64,12 @@ export const FILES_ADMIN = [
 
   { cle: "kyc", libelle: "Identités (KYC) à examiner", domaine: "kyc", tab: "kyc",
     modele: User, filtre: () => FILTRE_IDENTITES_A_EXAMINER, date: "updatedAt", delaiH: 24 },
-  { cle: "verif_partenaires", libelle: "Vérifications de partenaires en cours", domaine: "partners", tab: "partner_verif",
-    modele: PartnerVerification, filtre: () => ({ status: { $in: ["en_attente", "en_cours"] } }), date: "createdAt", delaiH: 72 },
+  // Une vraie décision seulement (24/12/2026 « Mon poste fiable ») : un registre
+  // déposé que le contrôle automatique n'a pas pu valider (Maroc, ou un point
+  // à vérifier). Un dossier « en cours » sans registre attend le PARTENAIRE,
+  // pas l'administrateur : la relance quotidienne s'en charge.
+  { cle: "verif_partenaires", libelle: "Registres de commerce à contrôler", domaine: "partners", tab: "partner_verif",
+    modele: PartnerVerification, filtre: () => ({ "registre.verification.statut": "a_controler", status: { $nin: ["suspendu", "rejete"] } }), date: "registre.verification.le", delaiH: 72 },
   // Plus de « Certifications » (référentiel unique, 24/12/2026) ni de « Dossiers
   // Fondateur soumis » (adhésion en ligne, active dès la signature) : rien à examiner.
   { cle: "secteurs", libelle: "Demandes d'ouverture de secteur", domaine: "partners", tab: "secteurs",

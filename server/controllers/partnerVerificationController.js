@@ -163,7 +163,9 @@ export const adminStats = async (req, res) => {
       PartnerVerification.countDocuments(),
       PartnerVerification.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       PartnerVerification.aggregate([{ $group: { _id: "$companyType", count: { $sum: 1 } } }]),
-      PartnerVerification.countDocuments({ "registre.verification.statut": "a_controler" }),
+      // Même règle que « Mon poste » (services/monPoste.js) : un dossier fermé
+      // (compte supprimé, refusé) ne compte plus.
+      PartnerVerification.countDocuments({ "registre.verification.statut": "a_controler", status: { $nin: ["suspendu", "rejete"] } }),
     ]);
 
     res.json({

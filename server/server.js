@@ -1790,6 +1790,23 @@ const startServer = async () => {
       logger.info(`[Migration] registre-facultatif : ${partenaires.length} partenaire(s) réévalué(s), ${valides} validé(s).`);
     });
 
+    // « Mon poste fiable » (exploitant, 24/12/2026) : (1) les dossiers restés
+    // ouverts sur des comptes supprimés sont fermés — ils comptaient comme des
+    // décisions à prendre ; (2) les partenaires restés dans l'ancien circuit
+    // Fondateur (candidature, LOI, accord) sont invités une fois, sur les trois
+    // canaux, à adhérer en ligne. Les annonces en attente ne sont PAS touchées
+    // (celles de HO RENT sont retenues volontairement).
+    await runOnceMigration("dossiers-orphelins-fermes-2026-12-24", async () => {
+      const { fermerDossiersOrphelins } = await import("./services/dossiersCompteSupprime.js");
+      const r = await fermerDossiersOrphelins();
+      logger.info(`[Migration] dossiers orphelins fermés : ${r.verifications} vérification(s), ${r.fondateurs} dossier(s) Fondateur, ${r.exportateurs} profil(s) exportateur.`);
+    });
+    await runOnceMigration("invitation-adhesion-fondateur-2026-12-24", async () => {
+      const { inviterAncienCircuit } = await import("./services/invitationAdhesionFondateur.js");
+      const r = await inviterAncienCircuit();
+      logger.info(`[Migration] invitation adhésion Fondateur : ${r.invites} partenaire(s) invité(s), ${r.ignores} ignoré(s)${r.offreFermee ? " (offre fermée)" : ""}.`);
+    });
+
 
     // ── BullMQ : queues + workers (si Redis configuré) ───────────────────
     await initQueues();
