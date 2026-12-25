@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarDays, Camera, Car, Check, ChevronRight, KeyRound, MapPin, Navigation, Radio, Square, Users, Luggage, Plane } from "lucide-react";
+import { CalendarDays, Camera, Car, Check, ChevronRight, Clock, KeyRound, MapPin, Navigation, QrCode, Radio, RefreshCw, Square, Users, Luggage, Plane } from "lucide-react";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { getCurrentPosition, messageErreurPosition } from "../utils/geo";
 import { libelleDureeChauffeur } from "../constants/chauffeur";
 import { lireDocument } from "../utils/compresserDocument";
+import { memoriserSeance } from "../utils/seanceGuide";
 import styles from "./MissionIntervenant.module.css";
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -19,6 +20,11 @@ import styles from "./MissionIntervenant.module.css";
 // Lot Loueur (24/12/2026) : le même lien sert à l'agent qui remet un véhicule
 // de location — étape préalable (prêt à l'agence / je pars livrer), remise
 // contre le code du client, état des lieux photo si la formule l'inclut.
+//
+// Lot Loisirs (24/12/2026) : pour une activité, le lien couvre la SÉANCE.
+// Le guide voit le point de rendez-vous et la liste des participants ; il
+// scanne les billets avec l'appareil photo (la page /billet/:jeton valide au
+// nom de la séance gardée sur ce téléphone).
 // ════════════════════════════════════════════════════════════════════════════
 
 const itineraire = (lieu, pos) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pos ? `${pos.lat},${pos.lng}` : lieu)}`;
@@ -165,6 +171,52 @@ function VueLocation({ m, jeton, charger, avancer, envoi, erreur, setErreur, blo
   );
 }
 
+// Séance de loisirs : participants et billets présentés.
+function VueSeance({ m, jeton, charger }) {
+  useEffect(() => { memoriserSeance(jeton, m.dateFin); }, [jeton, m.dateFin]);
+  const restants = m.participants.filter((p) => !p.present).length;
+  return (
+    <main className={styles.page}>
+      <section className={styles.carte}>
+        <p className={styles.ref}>Séance</p>
+        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Votre séance"}</h1>
+        <div className={styles.ligne}><strong>{m.activite || "Activité"}</strong></div>
+        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><strong>{fmtQuand(m.date)}</strong></div>
+        {m.dureeMinutes ? <div className={styles.ligne}><Clock size={18} aria-hidden="true" /><span>Durée : {m.dureeMinutes >= 60 ? `${Math.floor(m.dureeMinutes / 60)} h${m.dureeMinutes % 60 ? ` ${m.dureeMinutes % 60} min` : ""}` : `${m.dureeMinutes} min`}</span></div> : null}
+        {m.rendezVous && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>Rendez-vous : {m.rendezVous}</span></div>}
+        {m.rendezVous && (
+          <a className={styles.secondaire} href={itineraire(m.rendezVous)} target="_blank" rel="noopener noreferrer">
+            <Navigation size={18} aria-hidden="true" /> Itinéraire vers le rendez-vous
+          </a>
+        )}
+        <div className={styles.bloc}>
+          <p className={styles.sousTitre}><QrCode size={16} aria-hidden="true" /> Valider les billets</p>
+          <p className={styles.note}>Gardez ce lien ouvert une fois sur ce téléphone, puis scannez le QR code de chaque participant avec l'appareil photo : le billet est validé tout de suite. Un billet ne passe qu'une fois.</p>
+        </div>
+      </section>
+
+      <section className={styles.carte} aria-labelledby="participants-titre">
+        <h2 id="participants-titre" className={styles.sousTitre}>Participants</h2>
+        <p className={styles.ligne}><Users size={18} aria-hidden="true" /><strong>{m.personnesPresentes} / {m.totalPersonnes} personne(s) arrivée(s)</strong></p>
+        {m.participants.length === 0
+          ? <p className={styles.note}>Aucune réservation acceptée pour cette séance pour l'instant.</p>
+          : (
+            <ul className={styles.participants}>
+              {m.participants.map((p, i) => (
+                <li key={p.reference || i} className={p.present ? styles.present : undefined}>
+                  <span>{p.present ? <Check size={16} aria-hidden="true" /> : <span className={styles.puce} aria-hidden="true" />} {p.client || "Client"} · {p.personnes} pers.</span>
+                  <span className={styles.note}>{p.present ? `Arrivé à ${new Date(p.presenteLe).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : p.billet ? "Billet à scanner" : "Billet pas encore ouvert par le client"}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        {restants > 0 && <p className={styles.note}>{restants} réservation(s) en attente d'arrivée.</p>}
+        <button type="button" className={styles.secondaire} onClick={charger}><RefreshCw size={16} aria-hidden="true" /> Actualiser la liste</button>
+      </section>
+    </main>
+  );
+}
+
 export default function MissionIntervenant() {
   const { jeton } = useParams();
   const [mission, setMission] = useState(null);
@@ -269,6 +321,8 @@ export default function MissionIntervenant() {
       {infoGps && <p className={styles.erreur} role="status">{infoGps}</p>}
     </div>
   ) : null;
+
+  if (m.type === "seance") return <VueSeance m={m} jeton={jeton} charger={charger} />;
 
   if (m.type === "location") {
     return <VueLocation m={m} jeton={jeton} charger={charger} avancer={avancer} envoi={envoi} erreur={erreur} setErreur={setErreur} blocGps={blocGps} />;

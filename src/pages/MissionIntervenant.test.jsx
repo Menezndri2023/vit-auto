@@ -79,3 +79,31 @@ describe("Lien de mission — chauffeur sans compte", () => {
     expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
   });
 });
+
+describe("Lien de séance — guide sans compte (lot Loisirs)", () => {
+  const seance = {
+    type: "seance", intervenant: "Nadia", activite: "Plongée découverte",
+    date: "2027-01-10T09:00:00.000Z", dateFin: "2027-01-10T10:30:00.000Z", dureeMinutes: 90,
+    rendezVous: "Port de plaisance, ponton B",
+    participants: [
+      { reference: "R1", client: "Salma I.", personnes: 2, billet: true, present: true, presenteLe: "2027-01-10T08:50:00.000Z" },
+      { reference: "R2", client: "Yanis B.", personnes: 3, billet: true, present: false, presenteLe: null },
+    ],
+    totalPersonnes: 5, personnesPresentes: 2,
+  };
+
+  it("montre le rendez-vous et les participants, et garde la séance pour le scan des billets", async () => {
+    localStorage.clear();
+    const erreurs = surveillerErreurs();
+    simulerApi({ routes: { [`/api/bookings/mission/${JETON}`]: seance } });
+    renderPage(<MissionIntervenant />, { route: `/mission/${JETON}`, path: "/mission/:jeton" });
+    expect(await screen.findByText("Bonjour Nadia", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText(/Rendez-vous : Port de plaisance, ponton B/)).toBeTruthy();
+    expect(screen.getByText(/Durée : 1 h 30 min/)).toBeTruthy();
+    expect(screen.getByText(/2 \/ 5 personne\(s\) arrivée\(s\)/)).toBeTruthy();
+    expect(screen.getByText(/Yanis B\. · 3 pers\./)).toBeTruthy();
+    expect(screen.getByText("Billet à scanner")).toBeTruthy();
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("vitauto:seance-guide") || "{}").jeton).toBe(JETON));
+    expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
+  });
+});

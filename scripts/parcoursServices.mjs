@@ -261,6 +261,35 @@ async function loisirs(browser) {
   if (Math.abs(b.montantBase - attenduBase) > 0.01) throw new Error(`montant ${b.montantBase} ${deviseResaAct} ≠ ${attenduBase} (${act.priceUnit}, prix en ${deviseAct})`);
   ok(`montant = ${b.montantBase} ${deviseResaAct} (${act.priceUnit === "per_person" ? "par personne × 2" : "forfait"}, prix en ${deviseAct})`);
   attendu(await partner(`/api/bookings/${b._id}/status`, { method: "PATCH", body: { status: "confirmed" } }), 200, "partenaire confirme");
+  // Lien de séance du GUIDE, sans compte (lot Loisirs, 24/12/2026) : liste
+  // des participants sans coordonnées, puis billet du client scanné avec le
+  // téléphone du guide (validé au nom de la séance gardée par le lien).
+  const lienSeance = attendu(await partner(`/api/bookings/${b._id}/lien-mission`, { method: "POST", body: { intervenant: "Nadia" } }), 200, "lien de séance du guide");
+  const guide = await contexte(browser, "guide", journal);
+  const urlSeance = lienSeance.lien.replace(/^https?:\/\/[^/]+/, BASE);
+  await guide.page.goto(urlSeance, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await guide.page.getByRole("heading", { name: "Bonjour Nadia" }).waitFor({ timeout: 30000 });
+  await guide.page.getByText(/personne\(s\) arrivée\(s\)/).waitFor({ timeout: 15000 });
+  const vueGuide = await guide.page.evaluate(() => document.body.innerText);
+  if (/@vitauto-fixtures|@example\.test|\+2126000/.test(vueGuide)) throw new Error("la page du guide expose l'e-mail ou le téléphone d'un client");
+  if (!/2 pers\./.test(vueGuide)) throw new Error("la réservation (2 participants) n'apparaît pas dans la liste du guide — écran : " + vueGuide.replace(/\s+/g, " ").slice(0, 300));
+  const emission = await client(`/api/bookings/${b._id}/billet`);
+  if (emission.status === 200) {
+    const jetonBillet = (await client(`/api/bookings/${b._id}/detail`)).data.booking?.activite?.billet?.jeton;
+    if (!/^[0-9a-f]{64}$/.test(jetonBillet || "")) throw new Error("jeton du billet introuvable après émission");
+    await guide.page.goto(`${BASE}/billet/${jetonBillet}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await guide.page.getByRole("heading", { name: "Billet valide" }).waitFor({ timeout: 30000 }).catch(async () => { throw new Error("billet non validé par le guide — écran : " + (await texte(guide.page)).slice(0, 300)); });
+    await clicStable(guide.page.getByRole("link", { name: /Retour à la liste des participants/ }));
+    await guide.page.getByText(/^2 \/ \d+ personne\(s\) arrivée\(s\)$/).waitFor({ timeout: 15000 });
+    const scanne = (await partner(`/api/bookings/${b._id}/detail`)).data.booking?.activite?.billet?.scanneLe;
+    if (!scanne) throw new Error("billet scanné par le guide mais non enregistré");
+    ok("guide (lien de séance sans compte) : participants sans coordonnées, billet QR validé depuis son téléphone");
+  } else if (emission.status === 403 && emission.data.code === "PLAN_REQUIS") {
+    ok("guide (lien de séance sans compte) : participants sans coordonnées (billet QR hors formule du partenaire semé)");
+  } else {
+    throw new Error(`émission du billet : ${emission.status} ${JSON.stringify(emission.data).slice(0, 160)}`);
+  }
+  await guide.ctx.close();
   for (const status of ["in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"]) {
     attendu(await partner(`/api/bookings/${b._id}/status`, { method: "PATCH", body: { status } }), 200, `partenaire → ${status}`);
   }

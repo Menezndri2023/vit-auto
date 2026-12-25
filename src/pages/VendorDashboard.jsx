@@ -1094,8 +1094,8 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           )}
 
           {/* Société : confier la mission à un autre chauffeur, lien de mission sans compte ;
-              location : lien pour l'agent qui remet le véhicule (24/12/2026). */}
-          {["chauffeur", "location"].includes(order.type) && !["cancelled", "completed"].includes(order.status) && (
+              location : lien pour l'agent qui remet le véhicule ; loisirs : lien de séance du guide (24/12/2026). */}
+          {["chauffeur", "location", "activite"].includes(order.type) && !["cancelled", "completed"].includes(order.status) && (
             <IntervenantMission bookingId={order.id} statut={order.status} type={order.type} />
           )}
 

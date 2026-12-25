@@ -72,4 +72,26 @@ describe("Intervenant de la mission — gérant", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(container.textContent).not.toMatch(/agent de remise/);
   });
+
+  it("activité d'une société : lien de séance pour le guide, avec son prénom", async () => {
+    const gerant = { ...utilisateurTest("partenaire"), entityType: "entreprise" };
+    connecter(gerant);
+    const lienSeance = { lien: "https://vit-auto.com/mission/sea", message: "Bonjour Nadia, voici la séance https://vit-auto.com/mission/sea", telephone: null };
+    const { fetchSimule } = simulerApi({ user: gerant, routes: { [`/api/bookings/${ID}/lien-mission`]: lienSeance } });
+    renderPage(<IntervenantMission bookingId={ID} statut="confirmed" type="activite" />);
+    expect(await screen.findByText(/Lien de séance pour le guide/, {}, { timeout: 4000 })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Prénom du guide/), { target: { value: "Nadia" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le lien de séance" }));
+    expect(await screen.findByText(/le lendemain de la séance/)).toBeTruthy();
+    const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/api/bookings/${ID}/lien-mission`) && o?.method === "POST");
+    expect(JSON.parse(envoi[1].body)).toEqual({ intervenant: "Nadia" });
+  });
+
+  it("activité en attente d'acceptation : pas de lien de séance", async () => {
+    connecter({ ...utilisateurTest("partenaire"), entityType: "entreprise" });
+    simulerApi({ routes: {} });
+    const { container } = renderPage(<IntervenantMission bookingId={ID} statut="pending" type="activite" />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.textContent).not.toMatch(/Lien de séance/);
+  });
 });

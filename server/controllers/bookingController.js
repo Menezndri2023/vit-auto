@@ -5608,10 +5608,22 @@ export const remplacerIntervenant = repondreIntervenant("remplacerIntervenant", 
   if (maj) emitBookingUpdate(maj); // client et partenaire voient le nouveau chauffeur sans recharger
   return r;
 });
-export const emettreLienMission = repondreIntervenant("emettreLienMission", async (req) =>
-  (await intervenants()).emettreLienMission({ bookingId: req.params.id, user: req.user, intervenant: req.body?.intervenant }));
-export const lireMissionParLien = repondreIntervenant("lireMissionParLien", async (req) =>
-  (await intervenants()).lireMission(req.params.jeton));
+// Loisirs (lot Loisirs, 24/12/2026) : le lien d'une activité couvre la SÉANCE
+// (services/loisirs/missionSeance.js) ; même adresse /mission/:jeton.
+const seances = () => import("../services/loisirs/missionSeance.js");
+export const emettreLienMission = repondreIntervenant("emettreLienMission", async (req) => {
+  const estActivite = mongoose.Types.ObjectId.isValid(String(req.params.id))
+    && await Booking.exists({ _id: req.params.id, type: "activite" });
+  if (estActivite) return (await seances()).emettreLienSeance({ bookingId: req.params.id, user: req.user, intervenant: req.body?.intervenant });
+  return (await intervenants()).emettreLienMission({ bookingId: req.params.id, user: req.user, intervenant: req.body?.intervenant });
+});
+export const lireMissionParLien = repondreIntervenant("lireMissionParLien", async (req) => {
+  const s = await seances();
+  if (await s.trouverSeance(req.params.jeton)) return s.lireSeance(req.params.jeton);
+  return (await intervenants()).lireMission(req.params.jeton);
+});
+export const billetSeanceParLien = repondreIntervenant("billetSeanceParLien", async (req) =>
+  (await seances()).scannerBilletSeance(req.params.jeton, req.body?.jeton));
 export const avancerMissionParLien = repondreIntervenant("avancerMissionParLien", async (req) =>
   (await intervenants()).avancerMission(req.params.jeton, String(req.body?.statut || ""), updateBookingStatus));
 export const positionMissionParLien = repondreIntervenant("positionMissionParLien", async (req) =>

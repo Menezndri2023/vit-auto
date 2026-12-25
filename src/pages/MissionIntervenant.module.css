@@ -53,3 +53,9 @@
 .champs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .champs label { display: flex; flex-direction: column; gap: .25rem; font-size: .8rem; color: #475569; font-weight: 700; min-width: 0; }
 .champs input { min-height: 46px; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 0 .6rem; font: inherit; font-size: .95rem; min-width: 0; }
+
+/* Séance de loisirs : liste des participants (lot Loisirs, 24/12/2026) */
+.participants { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.participants li { display: flex; flex-direction: column; gap: .15rem; padding: .55rem 0; border-top: 1px solid #f1f5f9; font-size: .9rem; color: #1e293b; overflow-wrap: anywhere; }
+.participants li > span:first-child { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; }
+.participants li.present > span:first-child { color: #15803d; }

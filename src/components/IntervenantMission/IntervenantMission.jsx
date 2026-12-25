@@ -16,10 +16,14 @@ import { useAuth } from "../../context/AuthContext";
 // Lot Loueur (24/12/2026) : pour une location d'une société, le gérant crée
 // le lien pour l'agent qui remet le véhicule (prénom facultatif) : étapes,
 // GPS de livraison, code de remise du client, état des lieux photo.
+// Lot Loisirs (24/12/2026) : pour une activité, le lien couvre la séance
+// entière (guide / moniteur) : participants et validation des billets.
 // ════════════════════════════════════════════════════════════════════════════
 
 const STATUTS_LIEN = ["confirmed", "preparing", "in_progress", "client_arrived", "driver_arrived", "waiting_client_validation"];
 const STATUTS_LIEN_LOCATION = ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"];
+// Séance de loisirs : réservation acceptée, ni annulée ni terminée.
+const STATUTS_LIEN_SEANCE = ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"];
 const SOCIETES = ["entreprise", "concessionnaire"];
 const chiffres = (t) => String(t || "").replace(/[^\d]/g, "");
 
@@ -52,12 +56,30 @@ function PartageLien({ lien, onRecreer, envoi, fin }) {
   );
 }
 
-function AgentLocation({ bookingId, statut, entetes }) {
+// Lien sans compte pour l'intervenant d'une location (agent de remise) ou
+// d'une séance de loisirs (guide / moniteur) : même formulaire, textes propres.
+const AGENTS = {
+  location: {
+    statuts: STATUTS_LIEN_LOCATION,
+    titre: "Lien de mission pour l'agent de remise",
+    aide: "L'agent qui remet le véhicule n'a pas besoin de compte. Avec ce lien, il voit le véhicule, le lieu et l'heure, indique chaque étape (position partagée pendant une livraison), saisit le code de remise que le client lui donne et fait l'état des lieux photo si votre formule l'inclut. Ni le téléphone ni le montant du client n'y figurent.",
+    libelle: "Prénom de l'agent (facultatif)", exemple: "Ex : Mehdi", fin: "à la fin de la location",
+  },
+  activite: {
+    statuts: STATUTS_LIEN_SEANCE,
+    titre: "Lien de séance pour le guide ou le moniteur",
+    aide: "Le guide n'a pas besoin de compte. Le lien couvre toute la séance (même activité, même heure) : point de rendez-vous, durée et liste des participants avec leur nombre de personnes. Gardé ouvert sur son téléphone, il valide les billets à QR code en les scannant avec l'appareil photo. Ni téléphone, ni e-mail, ni montant n'y figurent.",
+    libelle: "Prénom du guide (facultatif)", exemple: "Ex : Nadia", fin: "le lendemain de la séance",
+  },
+};
+
+function AgentLien({ bookingId, statut, entetes, type }) {
+  const cfg = AGENTS[type];
   const [prenom, setPrenom] = useState("");
   const [lien, setLien] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [envoi, setEnvoi] = useState(false);
-  if (!STATUTS_LIEN_LOCATION.includes(statut)) return null;
+  if (!cfg || !cfg.statuts.includes(statut)) return null;
   const emettre = async () => {
     setEnvoi(true); setErreur(null);
     try {
@@ -70,13 +92,13 @@ function AgentLocation({ bookingId, statut, entetes }) {
   };
   return (
     <section style={boite} aria-labelledby={`agent-${bookingId}`}>
-      <div id={`agent-${bookingId}`} style={titre}><Link2 size={16} aria-hidden="true" /> Lien de mission pour l'agent de remise</div>
-      <p style={aide}>L'agent qui remet le véhicule n'a pas besoin de compte. Avec ce lien, il voit le véhicule, le lieu et l'heure, indique chaque étape (position partagée pendant une livraison), saisit le code de remise que le client lui donne et fait l'état des lieux photo si votre formule l'inclut. Ni le téléphone ni le montant du client n'y figurent.</p>
-      <label htmlFor={`agent-prenom-${bookingId}`} style={aide}>Prénom de l'agent (facultatif)</label>
-      <input id={`agent-prenom-${bookingId}`} value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} placeholder="Ex : Mehdi" style={{ minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit" }} />
+      <div id={`agent-${bookingId}`} style={titre}><Link2 size={16} aria-hidden="true" /> {cfg.titre}</div>
+      <p style={aide}>{cfg.aide}</p>
+      <label htmlFor={`agent-prenom-${bookingId}`} style={aide}>{cfg.libelle}</label>
+      <input id={`agent-prenom-${bookingId}`} value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} placeholder={cfg.exemple} style={{ minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit" }} />
       {!lien
-        ? <button type="button" style={bouton} disabled={envoi} onClick={emettre}>Créer le lien de mission</button>
-        : <PartageLien lien={lien} onRecreer={emettre} envoi={envoi} fin="à la fin de la location" />}
+        ? <button type="button" style={bouton} disabled={envoi} onClick={emettre}>{type === "activite" ? "Créer le lien de séance" : "Créer le lien de mission"}</button>
+        : <PartageLien lien={lien} onRecreer={emettre} envoi={envoi} fin={cfg.fin} />}
       {erreur && <p role="status" style={{ margin: 0, fontSize: ".84rem", color: "#b91c1c" }}>{erreur}</p>}
     </section>
   );
@@ -104,7 +126,7 @@ export default function IntervenantMission({ bookingId, statut, type = "chauffeu
   useEffect(() => { if (type === "chauffeur") charger(); }, [charger, statut, type]);
 
   const societe = SOCIETES.includes(user?.entityType) || SOCIETES.includes(user?.sellerType);
-  if (type === "location") return societe ? <AgentLocation bookingId={bookingId} statut={statut} entetes={entetes} /> : null;
+  if (AGENTS[type]) return societe ? <AgentLien bookingId={bookingId} statut={statut} entetes={entetes} type={type} /> : null;
   if (!donnees || (!societe && donnees.intervenants.length === 0)) return null;
 
   const disponibles = donnees.intervenants.filter((i) => i.disponible);

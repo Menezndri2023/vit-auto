@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import { seanceMemorisee } from "../utils/seanceGuide";
 
 // ════════════════════════════════════════════════════════════════════════════
 // Validation d'un billet de séance — URL : /billet/:jeton
@@ -15,11 +16,19 @@ import { useDocumentMeta } from "../hooks/useDocumentMeta";
 //
 // Le partenaire arrive donc ici connecté, sur son téléphone, et la page fait
 // une seule chose : présenter le jeton au serveur et afficher le verdict.
+//
+// Lot Loisirs (24/12/2026) : le guide salarié n'a pas de compte. S'il a ouvert
+// son lien de séance sur ce téléphone, la page valide AU NOM DE LA SÉANCE
+// (seuls les billets de cette séance passent), sans connexion.
 // ════════════════════════════════════════════════════════════════════════════
 export default function BilletScan() {
   const { jeton } = useParams();
   const { user, token } = useAuth();
   const navigate = useNavigate();
+  // Le compte partenaire prime ; sinon, la séance gardée par le lien du guide.
+  const [seance] = useState(() => seanceMemorisee());
+  const partenaire = Boolean(token) && ["partenaire", "admin"].includes(user?.role);
+  const parSeance = !partenaire && Boolean(seance);
   // « encours » dès le départ : la page valide toujours à l'arrivée. Partir
   // d'un état d'attente aurait obligé l'effet à le faire basculer lui-même,
   // c'est-à-dire un setState synchrone dans un effet — un rendu en cascade
@@ -37,13 +46,17 @@ export default function BilletScan() {
   });
 
   const valider = useCallback(async () => {
-    if (!token) return;
+    if (!token && !parSeance) return;
     try {
-      const r = await fetch("/api/bookings/billet/scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ jeton }),
-      });
+      const r = parSeance
+        ? await fetch(`/api/bookings/mission/${encodeURIComponent(seance)}/billet`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jeton }),
+        })
+        : await fetch("/api/bookings/billet/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ jeton }),
+        });
       const d = await r.json();
       if (r.ok) { setBillet(d); setEtat("valide"); }
       else { setMessage(d.message || "Billet refusé."); setEtat("refus"); }
@@ -51,7 +64,7 @@ export default function BilletScan() {
       setMessage("Réseau indisponible — réessayez une fois la connexion revenue.");
       setEtat("refus");
     }
-  }, [jeton, token]);
+  }, [jeton, token, parSeance, seance]);
 
   // Validation automatique dès l'arrivée : le partenaire a le client devant
   // lui, un clic de plus ne sert à rien. Un billet ne se scanne qu'une fois,
@@ -62,16 +75,16 @@ export default function BilletScan() {
   // deux fois, et sans lui le billet serait consommé puis aussitôt déclaré
   // « déjà présenté » au partenaire qui a le client devant lui.
   useEffect(() => {
-    if (!token || lance.current) return;
+    if ((!token && !parSeance) || lance.current) return;
     lance.current = true;
     valider();
-  }, [token, valider]);
+  }, [token, parSeance, valider]);
 
   const carte = { maxWidth: 480, margin: "40px auto", padding: "0 16px" };
   const bloc = (bg, bord) => ({ background: bg, border: `1.5px solid ${bord}`, borderRadius: 14, padding: 20, textAlign: "center" });
   const ligne = { display: "flex", justifyContent: "space-between", gap: 12, fontSize: ".88rem", padding: "6px 0", borderTop: "1px solid #e2e8f0" };
 
-  if (!user) {
+  if (!user && !parSeance) {
     return (
       <div style={carte}>
         <div style={bloc("#f8fafc", "#e2e8f0")}>
@@ -79,6 +92,9 @@ export default function BilletScan() {
           <h1 style={{ fontSize: "1.05rem", margin: "8px 0" }}>Billet de séance</h1>
           <p style={{ fontSize: ".88rem", color: "#475569" }}>
             Connectez-vous avec votre compte partenaire pour valider ce billet.
+          </p>
+          <p style={{ fontSize: ".82rem", color: "#64748b" }}>
+            Guide ou moniteur sans compte : ouvrez d'abord le lien de séance envoyé par votre responsable sur ce téléphone, puis scannez à nouveau le billet.
           </p>
           <button onClick={() => navigate(`/login?next=${encodeURIComponent(`/billet/${jeton}`)}`)}
             style={{ marginTop: 10, padding: "10px 18px", borderRadius: 10, border: "none", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
@@ -134,7 +150,9 @@ export default function BilletScan() {
       )}
 
       <p style={{ textAlign: "center", marginTop: 16, fontSize: ".84rem" }}>
-        <Link to="/vendor/dashboard" style={{ color: "#2563eb", fontWeight: 600 }}>← Retour au tableau de bord</Link>
+        {parSeance
+          ? <Link to={`/mission/${seance}`} style={{ color: "#2563eb", fontWeight: 600 }}>← Retour à la liste des participants</Link>
+          : <Link to="/vendor/dashboard" style={{ color: "#2563eb", fontWeight: 600 }}>← Retour au tableau de bord</Link>}
       </p>
     </div>
   );
