@@ -1084,7 +1084,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Suivi de livraison en direct (location livrée, pièce) : mêmes étapes
               que le client ; partage de la position du livreur pendant le trajet. */}
           {/* Contrôle VIT AUTO : code de remise du client (preuve datée du service). */}
-          <SaisieCodeRemise bookingId={order.id} type={order.type} statut={order.status} confirmeLe={orderDetail?.controle?.remiseConfirmeeLe || order.controle?.remiseConfirmeeLe} token={jetonSuivi} />
+          <SaisieCodeRemise bookingId={order.id} type={order.type} statut={order.status} confirmeLe={orderDetail?.controle?.remiseConfirmeeLe || order.controle?.remiseConfirmeeLe} token={jetonSuivi} piece={order.piece} />
           {/* Documents pro : contrat de location et facture au nom du partenaire (2026-11-30). */}
           <DocumentsReservation bookingId={order.id} token={jetonSuivi} role="partenaire" typeReservation={order.type} statutReservation={order.status} />
           {(orderDetail?.controle?.clotureDemandeeLe || order.controle?.clotureDemandeeLe) && !["completed", "cancelled", "waiting_client_validation"].includes(order.status) && (
@@ -1094,8 +1094,9 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           )}
 
           {/* Société : confier la mission à un autre chauffeur, lien de mission sans compte ;
-              location : lien pour l'agent qui remet le véhicule ; loisirs : lien de séance du guide (24/12/2026). */}
-          {["chauffeur", "location", "activite"].includes(order.type) && !["cancelled", "completed"].includes(order.status) && (
+              location : lien pour l'agent qui remet le véhicule ; loisirs : lien de séance du guide (24/12/2026) ;
+              pièces livrées localement : lien du préparateur / livreur (25/12/2026). */}
+          {(["chauffeur", "location", "activite"].includes(order.type) || (order.type === "piece" && !order.piece?.international && order.piece?.saleMode !== "import")) && !["cancelled", "completed"].includes(order.status) && (
             <IntervenantMission bookingId={order.id} statut={order.status} type={order.type} />
           )}
 

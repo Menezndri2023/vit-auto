@@ -159,10 +159,14 @@ export async function attribuerClient(booking) {
 export const genererCodeRemise = () => String(crypto.randomInt(0, 1000000)).padStart(6, "0");
 
 export async function codeRemisePourClient({ bookingId, user }) {
-  const b = await Booking.findById(bookingId).select("+controle.codeRemise client type status reference controle.remiseConfirmeeLe");
+  const b = await Booking.findById(bookingId).select("+controle.codeRemise client type status reference controle.remiseConfirmeeLe piece.international piece.saleMode");
   if (!b) return { statut: 404, message: "Réservation introuvable." };
   if (String(b.client) !== String(user._id)) return { statut: 403, message: "Accès refusé." };
-  if (!["location", "chauffeur"].includes(b.type)) return { statut: 409, message: "Pas de code de remise pour ce service." };
+  // Pièces (25/12/2026) : code donné au livreur à la réception, pour une
+  // commande livrée localement — une commande internationale ou en import part
+  // par transporteur.
+  const pieceLocale = b.type === "piece" && !b.piece?.international && b.piece?.saleMode !== "import";
+  if (!["location", "chauffeur"].includes(b.type) && !pieceLocale) return { statut: 409, message: "Pas de code de remise pour ce service." };
   if (!["confirmed", "preparing", "ready", "in_progress"].includes(b.status)) return { statut: 409, message: "Le code de remise est disponible une fois la réservation confirmée." };
   let code = b.controle?.codeRemise;
   if (!code) {
@@ -174,8 +178,8 @@ export async function codeRemisePourClient({ bookingId, user }) {
 }
 
 export async function confirmerRemise({ bookingId, user, code }) {
-  const b = await Booking.findById(bookingId).select("+controle.codeRemise vehicle driver type status reference controle.remiseConfirmeeLe controle.essaisCodeRemise")
-    .populate("vehicle", "owner").populate("driver", "owner");
+  const b = await Booking.findById(bookingId).select("+controle.codeRemise vehicle driver part type status reference controle.remiseConfirmeeLe controle.essaisCodeRemise")
+    .populate("vehicle", "owner").populate("driver", "owner").populate("part", "owner");
   if (!b) return { statut: 404, message: "Réservation introuvable." };
   if (String(proprietaire(b)) !== String(user._id) && user.role !== "admin") return { statut: 403, message: "Seul le partenaire de la réservation saisit le code." };
   if (b.controle?.remiseConfirmeeLe) return { statut: 200, message: "Remise déjà confirmée.", confirmeLe: b.controle.remiseConfirmeeLe };

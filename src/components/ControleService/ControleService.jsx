@@ -8,6 +8,11 @@ import { KeyRound, CircleHelp } from "lucide-react";
 const boite = { background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px", marginTop: 10, display: "grid", gap: 8, fontSize: ".88rem", color: "#0f1b3f" };
 const bouton = (fond, texte) => ({ minHeight: 44, padding: "0 16px", borderRadius: 10, border: fond === "#fff" ? "1.5px solid #e2e8f0" : "none", background: fond, color: texte, fontWeight: 700, cursor: "pointer" });
 
+// Pièces (25/12/2026) : code de remise pour une commande livrée localement,
+// hors transporteur (commande internationale, import ou numéro de suivi).
+const pieceEnMain = (piece) => Boolean(piece) && !piece.international && piece.saleMode !== "import" && !piece.tracking?.trackingNumber;
+const avecCode = (type, piece) => ["location", "chauffeur"].includes(type) || (type === "piece" && pieceEnMain(piece));
+
 async function appel(url, token, options = {}) {
   const r = await fetch(url, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
   const d = await r.json().catch(() => ({}));
@@ -44,7 +49,7 @@ export function QuestionServiceRendu({ booking, token }) {
 export function CodeRemiseClient({ booking, token }) {
   const [code, setCode] = useState(null);
   const [erreur, setErreur] = useState(null);
-  if (!["location", "chauffeur"].includes(booking.type) || !["confirmed", "preparing", "ready", "in_progress"].includes(booking.status) || booking.controle?.remiseConfirmeeLe) return null;
+  if (!avecCode(booking.type, booking.piece) || !["confirmed", "preparing", "ready", "in_progress"].includes(booking.status) || booking.controle?.remiseConfirmeeLe) return null;
   const afficher = async () => {
     const { ok, d } = await appel(`/api/bookings/${booking.id}/code-remise`, token);
     if (ok) setCode(d.code); else setErreur(d.message || "Code indisponible.");
@@ -52,7 +57,9 @@ export function CodeRemiseClient({ booking, token }) {
   return (
     <div style={boite}>
       <strong style={{ display: "flex", alignItems: "center", gap: 6 }}><KeyRound size={16} aria-hidden="true" /> Code de remise</strong>
-      <span style={{ color: "#475569" }}>À donner au partenaire, ou à son agent, au moment de la prise en charge : il confirme ainsi que votre réservation VIT AUTO a bien commencé.</span>
+      <span style={{ color: "#475569" }}>{booking.type === "piece"
+        ? "À donner au livreur à la réception de votre commande : il confirme ainsi qu'elle vous a bien été remise."
+        : "À donner au partenaire, ou à son agent, au moment de la prise en charge : il confirme ainsi que votre réservation VIT AUTO a bien commencé."}</span>
       {code
         ? <span aria-label="Votre code de remise" style={{ fontSize: "1.6rem", fontWeight: 800, letterSpacing: ".3em", color: "#0f1b3f" }}>{code}</span>
         : <button type="button" onClick={afficher} style={{ ...bouton("#fff", "#0f1b3f"), justifySelf: "start" }}>Afficher mon code</button>}
@@ -62,11 +69,11 @@ export function CodeRemiseClient({ booking, token }) {
 }
 
 /** Partenaire : saisir le code de remise donné par le client. */
-export function SaisieCodeRemise({ bookingId, type, statut, confirmeLe, token }) {
+export function SaisieCodeRemise({ bookingId, type, statut, confirmeLe, token, piece = null }) {
   const [code, setCode] = useState("");
   const [retour, setRetour] = useState(confirmeLe ? { ok: true, texte: `Prise en charge confirmée le ${new Date(confirmeLe).toLocaleString("fr-FR")}.` } : null);
   const [envoi, setEnvoi] = useState(false);
-  if (!["location", "chauffeur"].includes(type) || ["pending", "cancelled", "completed"].includes(statut)) return null;
+  if (!avecCode(type, piece) || ["pending", "cancelled", "completed"].includes(statut)) return null;
   const valider = async () => {
     setEnvoi(true);
     const { ok, d } = await appel(`/api/bookings/${bookingId}/code-remise`, token, { method: "POST", body: JSON.stringify({ code }) });
@@ -78,7 +85,9 @@ export function SaisieCodeRemise({ bookingId, type, statut, confirmeLe, token })
       <strong style={{ display: "flex", alignItems: "center", gap: 6 }}><KeyRound size={16} aria-hidden="true" /> Code de remise du client</strong>
       {retour?.ok ? <span role="status" style={{ color: "#047857" }}>{retour.texte}</span> : (
         <>
-          <span style={{ color: "#475569" }}>Demandez au client son code à 6 chiffres à la prise en charge : c'est la preuve que le service a commencé.</span>
+          <span style={{ color: "#475569" }}>{type === "piece"
+            ? "Demandez au client son code à 6 chiffres à la livraison : c'est la preuve que la commande lui a été remise."
+            : "Demandez au client son code à 6 chiffres à la prise en charge : c'est la preuve que le service a commencé."}</span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <label style={{ display: "grid", gap: 4 }}>
               <span style={{ fontSize: ".78rem", color: "#475569" }}>Code à 6 chiffres</span>

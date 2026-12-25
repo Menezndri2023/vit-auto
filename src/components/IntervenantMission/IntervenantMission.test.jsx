@@ -94,4 +94,22 @@ describe("Intervenant de la mission — gérant", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(container.textContent).not.toMatch(/Lien de séance/);
   });
+
+  it("commande de pièces d'une société : lien pour le livreur, avec son prénom ; plus de lien une fois remise", async () => {
+    const gerant = { ...utilisateurTest("partenaire"), entityType: "entreprise" };
+    connecter(gerant);
+    const lienPiece = { lien: "https://vit-auto.com/mission/pie", message: "Bonjour Karim, voici la commande https://vit-auto.com/mission/pie", telephone: null };
+    const { fetchSimule } = simulerApi({ user: gerant, routes: { [`/api/bookings/${ID}/lien-mission`]: lienPiece } });
+    const { unmount } = renderPage(<IntervenantMission bookingId={ID} statut="preparing" type="piece" />);
+    expect(await screen.findByText(/Lien de mission pour le préparateur ou le livreur/, {}, { timeout: 4000 })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Prénom du livreur/), { target: { value: "Karim" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le lien de mission" }));
+    expect(await screen.findByText(/à la remise de la commande/)).toBeTruthy();
+    const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/api/bookings/${ID}/lien-mission`) && o?.method === "POST");
+    expect(JSON.parse(envoi[1].body)).toEqual({ intervenant: "Karim" });
+    unmount();
+    const { container } = renderPage(<IntervenantMission bookingId={ID} statut="waiting_client_validation" type="piece" />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.textContent).not.toMatch(/préparateur ou le livreur/);
+  });
 });

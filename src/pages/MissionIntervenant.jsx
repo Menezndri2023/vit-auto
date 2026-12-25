@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarDays, Camera, Car, ClipboardCheck, Check, ChevronRight, Clock, KeyRound, MapPin, Navigation, QrCode, Radio, RefreshCw, Square, Users, Luggage, Plane } from "lucide-react";
+import { CalendarDays, Camera, Car, ClipboardCheck, Check, ChevronRight, Clock, KeyRound, MapPin, Navigation, Package, QrCode, Radio, RefreshCw, Square, Users, Luggage, Plane } from "lucide-react";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { getCurrentPosition, messageErreurPosition } from "../utils/geo";
 import { libelleDureeChauffeur } from "../constants/chauffeur";
@@ -29,6 +29,10 @@ import styles from "./MissionIntervenant.module.css";
 // Lot Vendeur (24/12/2026) : pour un essai de véhicule en vente, le lien sert
 // au commercial qui reçoit le client. Il voit le rendez-vous (client en
 // « Prénom I. », sans téléphone ni e-mail) et envoie son compte rendu.
+//
+// Lot Pièces (25/12/2026) : pour une commande de pièces livrée localement, le
+// lien sert au préparateur ou au livreur — étapes, GPS pendant la livraison,
+// remise contre le code du client.
 // ════════════════════════════════════════════════════════════════════════════
 
 const itineraire = (lieu, pos) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pos ? `${pos.lat},${pos.lng}` : lieu)}`;
@@ -157,6 +161,85 @@ function VueLocation({ m, jeton, charger, avancer, envoi, erreur, setErreur, blo
 
         {livraison && m.lieu && !m.annulee && !m.terminee && !["client_arrived", "transaction_concluded", "waiting_client_validation"].includes(m.statut) && (
           <a className={styles.secondaire} href={itineraire(m.lieu, m.lieuPosition)} target="_blank" rel="noopener noreferrer">
+            <Navigation size={18} aria-hidden="true" /> Itinéraire vers le client
+          </a>
+        )}
+        {blocGps}
+      </section>
+
+      <section className={styles.carte} aria-labelledby="etapes-titre">
+        <h2 id="etapes-titre" className={styles.sousTitre}>Étapes</h2>
+        <ol className={styles.etapes}>
+          {m.etapes.map((e) => (
+            <li key={e.cle} className={e.faite ? styles.faite : e.courante ? styles.courante : undefined}>
+              {e.faite ? <Check size={16} aria-hidden="true" /> : <span className={styles.puce} aria-hidden="true" />} {e.libelle}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
+}
+
+// Commande de pièces livrée localement : préparation, livraison, remise.
+function VuePiece({ m, jeton, charger, avancer, envoi, erreur, setErreur, blocGps }) {
+  const [code, setCode] = useState("");
+  const [occupe, setOccupe] = useState(false);
+  const [succes, setSucces] = useState(null);
+
+  const remettre = async () => {
+    setOccupe(true); setErreur(null); setSucces(null);
+    try {
+      const r = await fetch(`/api/bookings/mission/${encodeURIComponent(jeton)}/remise`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code.trim() }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setErreur(d.message || "Remise refusée.");
+      else { setSucces("Commande remise : c'est enregistré. Merci !"); setCode(""); }
+      await charger();
+    } catch { setErreur("Réseau indisponible : réessayez une fois la connexion revenue."); }
+    finally { setOccupe(false); }
+  };
+
+  return (
+    <main className={styles.page}>
+      <section className={styles.carte}>
+        <p className={styles.ref}>Commande {m.reference || ""}</p>
+        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Livraison de la commande"}</h1>
+        {m.annulee && <p className={styles.erreur} role="status">Cette commande a été annulée. Rien à faire de plus.</p>}
+        {m.remise && !succes && <p className={styles.succes} role="status">Commande remise au client. Merci !</p>}
+
+        <div className={styles.ligne}><Package size={18} aria-hidden="true" /><strong>{m.quantite > 1 ? `${m.quantite} × ` : ""}{m.piece || "Pièce"}</strong></div>
+        {(m.marque || m.referencePiece) && <p className={styles.note}>{[m.marque, m.referencePiece && `Réf. ${m.referencePiece}`].filter(Boolean).join(" · ")}</p>}
+        {m.client && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>Client : {m.client}</span></div>}
+        {m.adresse && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{m.adresse}</span></div>}
+        {m.instructions && <p className={styles.note}>Instructions du client : {m.instructions}</p>}
+        <p className={styles.note}>Les coordonnées du client restent chez votre responsable : adressez-vous à lui en cas d'imprévu.</p>
+
+        {m.action && (
+          <button type="button" className={styles.action} disabled={envoi} onClick={avancer}>
+            {m.action.libelle} <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        )}
+
+        {m.remiseAttendue && (
+          <div className={styles.bloc}>
+            <h2 className={styles.sousTitre}><KeyRound size={18} aria-hidden="true" /> Remise de la commande</h2>
+            <p className={styles.note}>Demandez au client son code de remise : il le trouve dans sa commande, sur VIT AUTO. Il prouve que la commande lui a bien été remise.</p>
+            <label className={styles.labelCode} htmlFor="code-remise">Code de remise du client</label>
+            <input id="code-remise" className={styles.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6 chiffres" />
+            <button type="button" className={styles.action} disabled={occupe || code.length !== 6} onClick={remettre}>
+              {occupe ? "Enregistrement…" : "Commande remise"} <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {succes && <p className={styles.succes} role="status">{succes}</p>}
+        {erreur && <p className={styles.erreur} role="status">{erreur}</p>}
+
+        {m.adresse && !m.annulee && !m.remise && !m.terminee && (
+          <a className={styles.secondaire} href={itineraire(m.adresse, m.adressePosition)} target="_blank" rel="noopener noreferrer">
             <Navigation size={18} aria-hidden="true" /> Itinéraire vers le client
           </a>
         )}
@@ -422,6 +505,9 @@ export default function MissionIntervenant() {
 
   if (m.type === "seance") return <VueSeance m={m} jeton={jeton} charger={charger} />;
   if (m.type === "essai") return <VueEssai m={m} jeton={jeton} charger={charger} />;
+  if (m.type === "piece") {
+    return <VuePiece m={m} jeton={jeton} charger={charger} avancer={avancer} envoi={envoi} erreur={erreur} setErreur={setErreur} blocGps={blocGps} />;
+  }
 
   if (m.type === "location") {
     return <VueLocation m={m} jeton={jeton} charger={charger} avancer={avancer} envoi={envoi} erreur={erreur} setErreur={setErreur} blocGps={blocGps} />;

@@ -150,3 +150,58 @@ describe("Lien du commercial — essai d'un véhicule en vente (lot Vendeur)", (
     expect(screen.getByRole("button", { name: /Envoyer le compte rendu/ }).disabled).toBe(false);
   });
 });
+
+describe("Lien du livreur — commande de pièces (lot Pièces)", () => {
+  const base = {
+    type: "piece", reference: "VIT-PIECE-2026-000003", annulee: false, terminee: false, remise: false, intervenant: "Karim",
+    etapes: [
+      { cle: "confirmed", libelle: "Commande acceptée", faite: true, courante: false },
+      { cle: "preparing", libelle: "En préparation", faite: false, courante: true },
+      { cle: "in_progress", libelle: "En route vers le client", faite: false, courante: false },
+      { cle: "waiting_client_validation", libelle: "Commande remise", faite: false, courante: false },
+    ],
+    piece: "Plaquettes avant", marque: "Bosch", referencePiece: "0986", quantite: 2, client: "Salma I.",
+    adresse: "12 rue Ibn Sina, Rabat", adressePosition: { lat: 34, lng: -6.83 }, instructions: "Sonner deux fois",
+    enRoute: false, partageActif: false,
+  };
+
+  it("en préparation : montre la pièce et l'adresse, envoie l'étape « Je pars livrer »", async () => {
+    const erreurs = surveillerErreurs();
+    const vue = { ...base, statut: "preparing", action: { statut: "in_progress", libelle: "Je pars livrer", disponibleA: null }, remiseAttendue: false };
+    const { fetchSimule } = simulerApi({ routes: { [`/api/bookings/mission/${JETON}`]: vue } });
+    renderPage(<MissionIntervenant />, { route: `/mission/${JETON}`, path: "/mission/:jeton" });
+    expect(await screen.findByText("Bonjour Karim", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText("2 × Plaquettes avant")).toBeTruthy();
+    expect(screen.getByText("Bosch · Réf. 0986")).toBeTruthy();
+    expect(screen.getByText(/Instructions du client : Sonner deux fois/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Itinéraire vers le client/ }).getAttribute("href")).toContain(encodeURIComponent("34,-6.83"));
+    expect(screen.queryByLabelText("Code de remise du client")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Je pars livrer/ }));
+    await waitFor(() => {
+      const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/mission/${JETON}/etape`) && o?.method === "POST");
+      expect(envoi).toBeTruthy();
+      expect(JSON.parse(envoi[1].body)).toEqual({ statut: "in_progress" });
+    });
+    expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
+  });
+
+  it("en route : remise contre le code du client, bouton bloqué tant que le code est incomplet", async () => {
+    const erreurs = surveillerErreurs();
+    const vue = { ...base, statut: "in_progress", action: null, remiseAttendue: true };
+    const { fetchSimule } = simulerApi({ routes: { [`/mission/${JETON}/remise`]: { ok: true }, [`/api/bookings/mission/${JETON}`]: vue } });
+    renderPage(<MissionIntervenant />, { route: `/mission/${JETON}`, path: "/mission/:jeton" });
+    const bouton = await screen.findByRole("button", { name: /Commande remise/ }, { timeout: 4000 });
+    fireEvent.change(screen.getByLabelText("Code de remise du client"), { target: { value: "12" } });
+    expect(bouton.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Code de remise du client"), { target: { value: "654321" } });
+    expect(bouton.disabled).toBe(false);
+    fireEvent.click(bouton);
+    await waitFor(() => {
+      const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/mission/${JETON}/remise`) && o?.method === "POST");
+      expect(envoi).toBeTruthy();
+      expect(JSON.parse(envoi[1].body)).toEqual({ code: "654321" });
+    });
+    expect(await screen.findByText(/Commande remise : c'est enregistré/)).toBeTruthy();
+    expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
+  });
+});

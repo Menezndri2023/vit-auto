@@ -499,8 +499,9 @@ async function profilPartenaire(browser) {
 
 // ── Parcours 4 : pièce détachée — commande livrée, de la fiche au « reçu » ──
 // Client (UI) → commande d'une pièce en stock avec adresse → transmise au
-// vendeur → vendeur confirme, prépare, expédie (suivi), livre → client
-// confirme la réception → completed, commission sur la pièce seule.
+// vendeur → vendeur accepte ; son livreur, par le lien de mission sans compte,
+// prépare, part livrer et remet contre le code du client → client confirme la
+// réception → completed, commission sur la pièce seule.
 async function pieceDetachee(browser) {
   const journal = [];
   const PWD = process.env.VERIF_SEME_PWD, CLIENT = process.env.VERIF_CLIENT_ID, PARTNER = process.env.VERIF_PARTNER_ID;
@@ -546,12 +547,36 @@ async function pieceDetachee(browser) {
   if (apres.stock !== stockAvant - 2) throw new Error(`stock non réservé : ${stockAvant} → ${apres.stock}`);
   ok(`montant = prix × 2 + livraison = ${cmd.montantTotal} ${cmd.devise || piece.prixDevise}, stock ${stockAvant} → ${apres.stock}, transmise au vendeur`);
 
-  let r;
-  for (const [status, extra] of [["confirmed", {}], ["preparing", {}], ["in_progress", { tracking: { carrier: "Amana", trackingNumber: "AM-VERIF-1" } }], ["waiting_client_validation", {}]]) {
-    r = await partner(`/api/bookings/${cmd._id}/status`, { method: "PATCH", body: { status, ...extra } });
-    if (r.status !== 200) throw new Error(`vendeur → ${status} : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
-  }
-  ok("vendeur : confirmée → préparée → expédiée (suivi Amana) → livrée");
+  let r = await partner(`/api/bookings/${cmd._id}/status`, { method: "PATCH", body: { status: "confirmed" } });
+  if (r.status !== 200) throw new Error(`vendeur → confirmed : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  ok("vendeur : commande acceptée");
+
+  // Lot Pièces (25/12/2026) : le livreur, sans compte, suit la commande par le
+  // lien de mission — préparation, départ (GPS), remise contre le code du client.
+  r = await partner(`/api/bookings/${cmd._id}/lien-mission`, { method: "POST", body: { intervenant: "Karim" } });
+  if (r.status !== 200 || !r.data.lien) throw new Error(`lien du livreur : ${r.status} ${JSON.stringify(r.data).slice(0, 160)}`);
+  const cheminLien = new URL(r.data.lien).pathname;
+  const ctxL = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ["geolocation"], geolocation: { latitude: 31.63, longitude: -8.0 } });
+  const pl = await ctxL.newPage(); surveiller(pl, "livreur", journal);
+  await pl.goto(`${BASE}${cheminLien}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await pl.getByRole("heading", { name: "Bonjour Karim" }).waitFor({ timeout: 60000 });
+  const texteLien = await pl.locator("main").last().innerText();
+  if (!texteLien.includes("2 × ")) throw new Error("quantité absente de la page du livreur");
+  if (!texteLien.includes("12 rue des Orangers")) throw new Error("adresse de livraison absente de la page du livreur");
+  if (/@|\+212/.test(texteLien)) throw new Error("coordonnées du client visibles sur la page du livreur");
+  await pl.getByRole("button", { name: /Je prépare la commande/ }).click();
+  await pl.getByRole("button", { name: /Je pars livrer/ }).click();
+  await pl.getByLabel("Code de remise du client").waitFor({ timeout: 30000 });
+  const codeClient = (await client(`/api/bookings/${cmd._id}/code-remise`)).data.code;
+  if (!/^\d{6}$/.test(String(codeClient || ""))) throw new Error("code de remise du client indisponible");
+  await pl.getByLabel("Code de remise du client").fill(codeClient);
+  await pl.getByRole("button", { name: /Commande remise/ }).click();
+  await pl.getByText(/Commande remise : c'est enregistré/).waitFor({ timeout: 30000 });
+  await ctxL.close();
+  const remise = (await partner(`/api/bookings/${cmd._id}/detail`)).data.booking;
+  if (remise?.status !== "waiting_client_validation") throw new Error(`statut après la remise par le livreur : ${remise?.status}`);
+  if (!remise?.controle?.remiseConfirmeeLe) throw new Error("remise non prouvée par le code du client");
+  ok("livreur (lien sans compte) : préparée → en route → remise contre le code du client, sans coordonnées du client");
   r = await client(`/api/bookings/${cmd._id}/validate`, { method: "PATCH", body: { action: "validate" } });
   if (r.status !== 200) throw new Error(`réception : ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
   const fini = (await client(`/api/bookings/${cmd._id}/detail`)).data.booking;

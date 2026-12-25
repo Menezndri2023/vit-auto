@@ -18,12 +18,16 @@ import { useAuth } from "../../context/AuthContext";
 // GPS de livraison, code de remise du client, état des lieux photo.
 // Lot Loisirs (24/12/2026) : pour une activité, le lien couvre la séance
 // entière (guide / moniteur) : participants et validation des billets.
+// Lot Pièces (25/12/2026) : pour une commande livrée localement, le lien sert
+// au préparateur ou au livreur (étapes, GPS, code de remise du client).
 // ════════════════════════════════════════════════════════════════════════════
 
 const STATUTS_LIEN = ["confirmed", "preparing", "in_progress", "client_arrived", "driver_arrived", "waiting_client_validation"];
 const STATUTS_LIEN_LOCATION = ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"];
 // Séance de loisirs : réservation acceptée, ni annulée ni terminée.
 const STATUTS_LIEN_SEANCE = ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"];
+// Pièces livrées localement : de l'acceptation jusqu'au départ en livraison.
+const STATUTS_LIEN_PIECE = ["confirmed", "preparing", "in_progress"];
 const SOCIETES = ["entreprise", "concessionnaire"];
 const chiffres = (t) => String(t || "").replace(/[^\d]/g, "");
 
@@ -70,6 +74,12 @@ const AGENTS = {
     titre: "Lien de séance pour le guide ou le moniteur",
     aide: "Le guide n'a pas besoin de compte. Le lien couvre toute la séance (même activité, même heure) : point de rendez-vous, durée et liste des participants avec leur nombre de personnes. Gardé ouvert sur son téléphone, il valide les billets à QR code en les scannant avec l'appareil photo. Ni téléphone, ni e-mail, ni montant n'y figurent.",
     libelle: "Prénom du guide (facultatif)", exemple: "Ex : Nadia", fin: "le lendemain de la séance",
+  },
+  piece: {
+    statuts: STATUTS_LIEN_PIECE,
+    titre: "Lien de mission pour le préparateur ou le livreur",
+    aide: "Votre préparateur ou livreur n'a pas besoin de compte. Avec ce lien, il voit la pièce, la quantité et l'adresse de livraison (itinéraire, instructions), indique chaque étape (position partagée pendant la livraison) et remet la commande contre le code de remise du client. Ni le téléphone ni le montant du client n'y figurent.",
+    libelle: "Prénom du livreur (facultatif)", exemple: "Ex : Karim", fin: "à la remise de la commande",
   },
 };
 
