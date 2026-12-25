@@ -2238,3 +2238,19 @@ export const getInspectionReport = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur." });
   }
 };
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LIEN DU RESPONSABLE DU DOSSIER (lot import-export, 25/12/2026)
+// POST /api/import-export/transactions/:id/lien-mission
+// Voir services/importExport/missionDossier.js.
+// ═══════════════════════════════════════════════════════════════════════════
+export const emettreLienDossier = async (req, res) => {
+  try {
+    const { emettreLienDossier: emettre } = await import("../services/importExport/missionDossier.js");
+    res.json(await emettre({ transactionId: req.params.id, user: req.user, intervenant: req.body?.intervenant }));
+  } catch (err) {
+    if (err?.status) return res.status(err.status).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
+    logger.error("emettreLienDossier:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};

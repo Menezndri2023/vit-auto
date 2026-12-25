@@ -205,3 +205,49 @@ describe("Lien du livreur — commande de pièces (lot Pièces)", () => {
     expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
   });
 });
+
+describe("Lien de mission — responsable d'un dossier d'export", () => {
+  const dossier = {
+    type: "dossier", reference: "IE-A1B2C3", intervenant: "Yassine", statut: "preparing", statutLibelle: "Préparation export",
+    etapes: [{ cle: "preparing", libelle: "Préparation export", faite: false, courante: true }, { cle: "shipped", libelle: "Expédié", faite: false, courante: false }],
+    vehicule: "Toyota Land Cruiser V8", annee: 2022, vin: "JTMHV05J604123456", acheteur: "Moussa T.",
+    destination: { pays: "CI", ville: "Abidjan" }, incoterm: { regle: "CIF", lieu: "Port d'Abidjan", convenu: true },
+    documents: [
+      { cle: "commercialInvoice", libelle: "Facture commerciale", statut: "fourni" },
+      { cle: "inspectionDocs", libelle: "Documents d'inspection", statut: "en_attente" },
+    ],
+    transport: {}, actions: { documents: true, expedier: true, inspectionRequise: true, suivi: false },
+  };
+
+  it("montre le dossier sans contact ; l'expédition attend l'inspection", async () => {
+    const erreurs = surveillerErreurs();
+    simulerApi({ routes: { [`/api/bookings/mission/${JETON}`]: dossier } });
+    renderPage(<MissionIntervenant />, { route: `/mission/${JETON}`, path: "/mission/:jeton" });
+    expect(await screen.findByText("Bonjour Yassine", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText(/VIN : JTMHV05J604123456/)).toBeTruthy();
+    expect(screen.getByText(/Destination : Abidjan, CI/)).toBeTruthy();
+    expect(screen.getByText(/Incoterm : CIF Port d'Abidjan \(convenu avec l'acheteur\)/)).toBeTruthy();
+    expect(screen.getByText(/Facture commerciale — Joint/)).toBeTruthy();
+    expect(screen.getByText(/Joignez d'abord les documents d'inspection/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Transporteur ou compagnie/), { target: { value: "CMA CGM" } });
+    expect(screen.getByRole("button", { name: /Véhicule expédié/ }).disabled).toBe(true);
+    expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
+  });
+
+  it("expédition déclarée avec le transporteur, puis mise à jour du transport", async () => {
+    const { fetchSimule } = simulerApi({ routes: {
+      [`/api/bookings/mission/${JETON}/expedition`]: { ok: true, statut: "shipped" },
+      [`/api/bookings/mission/${JETON}`]: { ...dossier, actions: { ...dossier.actions, inspectionRequise: false } },
+    } });
+    renderPage(<MissionIntervenant />, { route: `/mission/${JETON}`, path: "/mission/:jeton" });
+    fireEvent.change(await screen.findByLabelText(/Transporteur ou compagnie/, {}, { timeout: 4000 }), { target: { value: "CMA CGM" } });
+    fireEvent.change(screen.getByLabelText(/N° de suivi/), { target: { value: "BL-778" } });
+    fireEvent.click(screen.getByRole("button", { name: /Véhicule expédié/ }));
+    await waitFor(() => {
+      const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/mission/${JETON}/expedition`) && o?.method === "POST");
+      expect(JSON.parse(envoi[1].body)).toMatchObject({ transporteur: "CMA CGM", suivi: "BL-778", type: "maritime" });
+    });
+    expect(await screen.findByText(/Expédition déclarée : l'acheteur est prévenu/)).toBeTruthy();
+  });
+});
+

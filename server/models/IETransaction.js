@@ -371,6 +371,16 @@ const ieTransactionSchema = new mongoose.Schema({
     resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
 
+  // ── Lien de mission du RESPONSABLE DU DOSSIER (lot import-export, 25/12/2026)
+  // Chez un exportateur, un employé sans compte prépare l'export : avec ce
+  // lien il joint les documents, déclare l'expédition et met à jour le
+  // transport. Réémettre remplace le jeton. Voir services/importExport/missionDossier.js.
+  mission: {
+    jeton:       { type: String, default: null, select: false },
+    emisLe:      { type: Date, default: null },
+    intervenant: { type: String, trim: true, maxlength: 60, default: null },
+  },
+
   // ── Historique des changements de statut ──────────────────────────────────
   statusHistory: [statusHistorySchema],
 
@@ -382,6 +392,7 @@ ieTransactionSchema.index({ client: 1, createdAt: -1 });
 ieTransactionSchema.index({ partner: 1, createdAt: -1 });
 ieTransactionSchema.index({ status: 1 });
 ieTransactionSchema.index({ "assignment.assignedTo": 1 });
+ieTransactionSchema.index({ "mission.jeton": 1 }, { sparse: true });
 
 ieTransactionSchema.pre("save", function () {
   this.updatedAt = new Date();

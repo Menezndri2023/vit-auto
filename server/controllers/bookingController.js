@@ -5614,6 +5614,9 @@ const seances = () => import("../services/loisirs/missionSeance.js");
 // Vente (lot Vendeur, 24/12/2026) : lien du commercial qui reçoit l'essai
 // (services/vente/missionCommercial.js) ; même adresse /mission/:jeton.
 const essais = () => import("../services/vente/missionCommercial.js");
+// Import-export (lot import-export, 25/12/2026) : lien du responsable du
+// dossier chez l'exportateur (services/importExport/missionDossier.js).
+const dossiersIE = () => import("../services/importExport/missionDossier.js");
 export const emettreLienMission = repondreIntervenant("emettreLienMission", async (req) => {
   const estActivite = mongoose.Types.ObjectId.isValid(String(req.params.id))
     && await Booking.exists({ _id: req.params.id, type: "activite" });
@@ -5625,10 +5628,20 @@ export const lireMissionParLien = repondreIntervenant("lireMissionParLien", asyn
   if (await s.trouverSeance(req.params.jeton)) return s.lireSeance(req.params.jeton);
   const e = await essais();
   if (await e.trouverEssai(req.params.jeton)) return e.lireEssai(req.params.jeton);
+  const d = await dossiersIE();
+  if (await d.trouverDossier(req.params.jeton)) return d.lireDossier(req.params.jeton);
   return (await intervenants()).lireMission(req.params.jeton);
 });
 export const rapportEssaiParLien = repondreIntervenant("rapportEssaiParLien", async (req) =>
   (await essais()).rapportEssai(req.params.jeton, { resultat: req.body?.resultat, note: req.body?.note, nouvelleDate: req.body?.nouvelleDate, nouvelleHeure: req.body?.nouvelleHeure }));
+export const documentDossierParLien = repondreIntervenant("documentDossierParLien", async (req) =>
+  (await dossiersIE()).deposerDocument(req.params.jeton, { document: req.body?.document, fichier: req.body?.fichier }));
+export const expeditionDossierParLien = repondreIntervenant("expeditionDossierParLien", async (req) =>
+  (await dossiersIE()).declarerExpedition(req.params.jeton, {
+    transporteur: req.body?.transporteur, suivi: req.body?.suivi, type: req.body?.type, depart: req.body?.depart, arriveePrevue: req.body?.arriveePrevue,
+  }));
+export const transportDossierParLien = repondreIntervenant("transportDossierParLien", async (req) =>
+  (await dossiersIE()).majTransport(req.params.jeton, { etat: req.body?.etat, arriveePrevue: req.body?.arriveePrevue }));
 export const billetSeanceParLien = repondreIntervenant("billetSeanceParLien", async (req) =>
   (await seances()).scannerBilletSeance(req.params.jeton, req.body?.jeton));
 export const avancerMissionParLien = repondreIntervenant("avancerMissionParLien", async (req) =>

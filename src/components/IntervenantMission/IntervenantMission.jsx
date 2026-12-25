@@ -20,6 +20,8 @@ import { useAuth } from "../../context/AuthContext";
 // entière (guide / moniteur) : participants et validation des billets.
 // Lot Pièces (25/12/2026) : pour une commande livrée localement, le lien sert
 // au préparateur ou au livreur (étapes, GPS, code de remise du client).
+// Lot import-export (25/12/2026) : pour une vente à l'export, le lien sert au
+// responsable du dossier (documents, expédition, transport) — LienDossierExport.
 // ════════════════════════════════════════════════════════════════════════════
 
 const STATUTS_LIEN = ["confirmed", "preparing", "in_progress", "client_arrived", "driver_arrived", "waiting_client_validation"];
@@ -28,6 +30,8 @@ const STATUTS_LIEN_LOCATION = ["confirmed", "preparing", "ready", "in_progress",
 const STATUTS_LIEN_SEANCE = ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation"];
 // Pièces livrées localement : de l'acceptation jusqu'au départ en livraison.
 const STATUTS_LIEN_PIECE = ["confirmed", "preparing", "in_progress"];
+// Vente à l'export : du règlement confirmé jusqu'à l'arrivée.
+const STATUTS_LIEN_DOSSIER = ["in_escrow", "preparing", "shipped", "in_transit"];
 const SOCIETES = ["entreprise", "concessionnaire"];
 const chiffres = (t) => String(t || "").replace(/[^\d]/g, "");
 
@@ -205,6 +209,41 @@ export default function IntervenantMission({ bookingId, statut, type = "chauffeu
       )}
 
       {message && <p role="status" style={{ margin: 0, fontSize: ".84rem", color: "#15803d", fontWeight: 700 }}>{message}</p>}
+      {erreur && <p role="status" style={{ margin: 0, fontSize: ".84rem", color: "#b91c1c" }}>{erreur}</p>}
+    </section>
+  );
+}
+
+// Lien du responsable du dossier d'export (lot import-export, 25/12/2026).
+export function LienDossierExport({ txId, statut }) {
+  const { user, token } = useAuth();
+  const [prenom, setPrenom] = useState("");
+  const [lien, setLien] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [envoi, setEnvoi] = useState(false);
+  const societe = SOCIETES.includes(user?.entityType) || SOCIETES.includes(user?.sellerType);
+  if (!societe || !STATUTS_LIEN_DOSSIER.includes(statut)) return null;
+  const emettre = async () => {
+    setEnvoi(true); setErreur(null);
+    try {
+      const r = await fetch(`/api/import-export/transactions/${txId}/lien-mission`, {
+        method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ intervenant: prenom }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setErreur(d.message || "Lien indisponible."); return; }
+      setLien(d);
+    } catch { setErreur("Réseau indisponible : réessayez."); }
+    finally { setEnvoi(false); }
+  };
+  return (
+    <section style={boite} aria-labelledby={`dossier-${txId}`}>
+      <div id={`dossier-${txId}`} style={titre}><Link2 size={16} aria-hidden="true" /> Lien du responsable du dossier</div>
+      <p style={aide}>Votre employé n'a pas besoin de compte. Avec ce lien, il voit le véhicule, la destination, l'Incoterm et les documents d'export ; il joint les documents, déclare l'expédition et met à jour le transport. Ni les coordonnées de l'acheteur ni les montants n'y figurent. Le transitaire, lui, reste géré à part.</p>
+      <label htmlFor={`dossier-prenom-${txId}`} style={aide}>Prénom du responsable (facultatif)</label>
+      <input id={`dossier-prenom-${txId}`} value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} placeholder="Ex : Yassine" style={{ minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit" }} />
+      {!lien
+        ? <button type="button" style={bouton} disabled={envoi} onClick={emettre}>Créer le lien du dossier</button>
+        : <PartageLien lien={lien} onRecreer={emettre} envoi={envoi} fin="à la livraison du véhicule" />}
       {erreur && <p role="status" style={{ margin: 0, fontSize: ".84rem", color: "#b91c1c" }}>{erreur}</p>}
     </section>
   );

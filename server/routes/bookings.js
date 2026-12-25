@@ -60,6 +60,10 @@ router.post("/mission/:jeton/remise",   missionLimiter, b.remiseMissionParLien);
 router.post("/mission/:jeton/retour",   missionLimiter, b.retourMissionParLien);
 router.post("/mission/:jeton/billet",   missionLimiter, b.billetSeanceParLien); // guide : billets de SA séance (lot Loisirs)
 router.post("/mission/:jeton/rapport",  missionLimiter, b.rapportEssaiParLien); // commercial : compte rendu d'essai (lot Vendeur)
+// Responsable du dossier d'un exportateur (lot import-export) : documents, expédition, transport.
+router.post("/mission/:jeton/document",   missionLimiter, b.documentDossierParLien);
+router.post("/mission/:jeton/expedition", missionLimiter, b.expeditionDossierParLien);
+router.post("/mission/:jeton/transport",  missionLimiter, b.transportDossierParLien);
 
 // ── Public : dates/créneaux déjà occupés ──────────────────
 router.get("/vehicle/:vehicleId/occupied-dates", b.getVehicleOccupiedDates);

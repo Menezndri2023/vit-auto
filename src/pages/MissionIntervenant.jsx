@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarDays, Camera, Car, ClipboardCheck, Check, ChevronRight, Clock, KeyRound, MapPin, Navigation, Package, QrCode, Radio, RefreshCw, Square, Users, Luggage, Plane } from "lucide-react";
+import { CalendarDays, Camera, Car, ClipboardCheck, Check, ChevronRight, Clock, FileText, KeyRound, MapPin, Navigation, Package, QrCode, Radio, RefreshCw, Ship, Square, Users, Luggage, Plane } from "lucide-react";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { getCurrentPosition, messageErreurPosition } from "../utils/geo";
 import { libelleDureeChauffeur } from "../constants/chauffeur";
@@ -33,6 +33,10 @@ import styles from "./MissionIntervenant.module.css";
 // Lot Pièces (25/12/2026) : pour une commande de pièces livrée localement, le
 // lien sert au préparateur ou au livreur — étapes, GPS pendant la livraison,
 // remise contre le code du client.
+//
+// Lot import-export (25/12/2026) : pour une vente à l'export, le lien sert au
+// responsable du dossier chez l'exportateur — documents à joindre, expédition
+// à déclarer, transport à mettre à jour. Ni contact ni montant de l'acheteur.
 // ════════════════════════════════════════════════════════════════════════════
 
 const itineraire = (lieu, pos) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pos ? `${pos.lat},${pos.lng}` : lieu)}`;
@@ -398,6 +402,133 @@ function VueEssai({ m, jeton, charger }) {
   );
 }
 
+const ETAT_DOCUMENT = { en_attente: "À joindre", fourni: "Joint", valide: "Validé par VIT AUTO", non_requis: "Non requis" };
+const TYPES_TRANSPORT = [["maritime", "Maritime"], ["terrestre", "Terrestre"], ["aerien", "Aérien"]];
+
+function VueDossier({ m, jeton, charger }) {
+  const [document, setDocument] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState(null);
+  const [succes, setSucces] = useState(null);
+  const [exp, setExp] = useState({ transporteur: "", suivi: "", type: "maritime", arriveePrevue: "" });
+  const [etat, setEtat] = useState("");
+  const [arrivee, setArrivee] = useState("");
+  const fichierRef = useRef(null);
+  const destination = [m.destination?.ville, m.destination?.pays].filter(Boolean).join(", ");
+
+  const poster = async (chemin, corps, ok) => {
+    setEnvoi(true); setErreur(null); setSucces(null);
+    try {
+      const r = await fetch(`/api/bookings/mission/${encodeURIComponent(jeton)}/${chemin}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setErreur(d.message || "Action refusée."); return false; }
+      setSucces(ok);
+      await charger();
+      return true;
+    } catch { setErreur("Réseau indisponible : réessayez une fois la connexion revenue."); return false; }
+    finally { setEnvoi(false); }
+  };
+
+  const joindre = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !document) return;
+    let lu;
+    try { lu = await lireDocument(file); } catch (err) { setErreur(err.message); return; }
+    const libelle = m.documents.find((d) => d.cle === document)?.libelle || "Document";
+    if (await poster("document", { document, fichier: lu.data }, `${libelle} : joint. Merci !`)) setDocument("");
+  };
+
+  return (
+    <main className={styles.page}>
+      <section className={styles.carte}>
+        <p className={styles.ref}>Dossier d'export {m.reference || ""}</p>
+        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Dossier d'export"}</h1>
+        <div className={styles.ligne}><Car size={18} aria-hidden="true" /><strong>{m.vehicule}{m.annee && !String(m.vehicule).includes(String(m.annee)) ? ` (${m.annee})` : ""}</strong></div>
+        {m.vin && <p className={styles.note}>VIN : {m.vin}</p>}
+        {destination && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>Destination : {destination}</span></div>}
+        {m.acheteur && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>Acheteur : {m.acheteur}</span></div>}
+        {m.incoterm && (
+          <p className={styles.note}>Incoterm : {m.incoterm.regle}{m.incoterm.lieu ? ` ${m.incoterm.lieu}` : ""}{m.incoterm.convenu ? " (convenu avec l'acheteur)" : " (à confirmer avec votre responsable)"}</p>
+        )}
+        <p className={styles.note}>Les coordonnées de l'acheteur et les montants restent chez votre responsable : adressez-vous à lui en cas de question.</p>
+        {succes && <p className={styles.succes} role="status"><Check size={16} aria-hidden="true" /> {succes}</p>}
+        {erreur && <p className={styles.erreur} role="status">{erreur}</p>}
+      </section>
+
+      <section className={styles.carte} aria-labelledby="docs-titre">
+        <h2 id="docs-titre" className={styles.sousTitre}><FileText size={16} aria-hidden="true" /> Documents d'export</h2>
+        <ul className={styles.etapes}>
+          {m.documents.map((d) => (
+            <li key={d.cle} className={["fourni", "valide"].includes(d.statut) ? styles.faite : undefined}>
+              {["fourni", "valide"].includes(d.statut) ? <Check size={16} aria-hidden="true" /> : <span className={styles.puce} aria-hidden="true" />} {d.libelle} — {ETAT_DOCUMENT[d.statut] || d.statut}
+            </li>
+          ))}
+        </ul>
+        <div className={styles.bloc}>
+          <label className={styles.labelCode} htmlFor="doc-choix">Document à joindre</label>
+          <select id="doc-choix" className={styles.zone} value={document} onChange={(e) => setDocument(e.target.value)}>
+            <option value="">Choisir…</option>
+            {m.documents.filter((d) => d.statut !== "valide" && d.statut !== "non_requis").map((d) => <option key={d.cle} value={d.cle}>{d.libelle}</option>)}
+          </select>
+          <input ref={fichierRef} type="file" accept="image/*,application/pdf" hidden onChange={joindre} aria-label="Fichier du document" />
+          <button type="button" className={styles.action} disabled={envoi || !document} onClick={() => fichierRef.current?.click()}>
+            <Camera size={18} aria-hidden="true" /> Photo ou PDF du document
+          </button>
+          <p className={styles.note}>Seule l'équipe VIT AUTO valide un document : vous le joignez, elle le contrôle.</p>
+        </div>
+      </section>
+
+      {m.actions?.expedier && (
+        <section className={styles.carte} aria-labelledby="exp-titre">
+          <h2 id="exp-titre" className={styles.sousTitre}><Ship size={16} aria-hidden="true" /> Déclarer l'expédition</h2>
+          {m.actions.inspectionRequise && <p className={styles.note} role="note">Joignez d'abord les documents d'inspection : le véhicule ne part pas sans eux.</p>}
+          <div className={styles.champs}>
+            <label>Transporteur ou compagnie<input value={exp.transporteur} maxLength={120} onChange={(e) => setExp({ ...exp, transporteur: e.target.value })} placeholder="Ex : CMA CGM" /></label>
+            <label>N° de suivi ou de connaissement<input value={exp.suivi} maxLength={120} onChange={(e) => setExp({ ...exp, suivi: e.target.value })} /></label>
+            <label>Transport<select value={exp.type} onChange={(e) => setExp({ ...exp, type: e.target.value })}>{TYPES_TRANSPORT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label>Arrivée prévue<input type="date" value={exp.arriveePrevue} onChange={(e) => setExp({ ...exp, arriveePrevue: e.target.value })} /></label>
+          </div>
+          <button type="button" className={styles.action} disabled={envoi || m.actions.inspectionRequise || !exp.transporteur.trim()}
+            onClick={() => poster("expedition", exp, "Expédition déclarée : l'acheteur est prévenu.")}>
+            Véhicule expédié <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </section>
+      )}
+
+      {m.actions?.suivi && (
+        <section className={styles.carte} aria-labelledby="transport-titre">
+          <h2 id="transport-titre" className={styles.sousTitre}><Ship size={16} aria-hidden="true" /> Transport</h2>
+          {m.transport?.transporteur && <p className={styles.note}>{m.transport.transporteur}{m.transport.suivi ? ` · ${m.transport.suivi}` : ""}</p>}
+          {m.transport?.etat && <p className={styles.note}>Dernier point : {m.transport.etat}</p>}
+          {m.transport?.arriveePrevue && <p className={styles.note}>Arrivée prévue : {fmtJour(m.transport.arriveePrevue)}</p>}
+          <div className={styles.champs}>
+            <label>Où en est le transport ?<input value={etat} maxLength={200} onChange={(e) => setEtat(e.target.value)} placeholder="Ex : arrivé au port de Casablanca" /></label>
+            <label>Nouvelle arrivée prévue<input type="date" value={arrivee} onChange={(e) => setArrivee(e.target.value)} /></label>
+          </div>
+          <button type="button" className={styles.action} disabled={envoi || (!etat.trim() && !arrivee)}
+            onClick={async () => { if (await poster("transport", { etat, arriveePrevue: arrivee }, "Transport mis à jour : l'acheteur est prévenu.")) { setEtat(""); setArrivee(""); } }}>
+            Mettre à jour <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </section>
+      )}
+
+      <section className={styles.carte} aria-labelledby="etapes-dossier">
+        <h2 id="etapes-dossier" className={styles.sousTitre}>Étapes</h2>
+        <ol className={styles.etapes}>
+          {m.etapes.map((e) => (
+            <li key={e.cle} className={e.faite ? styles.faite : e.courante ? styles.courante : undefined}>
+              {e.faite ? <Check size={16} aria-hidden="true" /> : <span className={styles.puce} aria-hidden="true" />} {e.libelle}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
+}
+
 export default function MissionIntervenant() {
   const { jeton } = useParams();
   const [mission, setMission] = useState(null);
@@ -505,6 +636,7 @@ export default function MissionIntervenant() {
 
   if (m.type === "seance") return <VueSeance m={m} jeton={jeton} charger={charger} />;
   if (m.type === "essai") return <VueEssai m={m} jeton={jeton} charger={charger} />;
+  if (m.type === "dossier") return <VueDossier m={m} jeton={jeton} charger={charger} />;
   if (m.type === "piece") {
     return <VuePiece m={m} jeton={jeton} charger={charger} avancer={avancer} envoi={envoi} erreur={erreur} setErreur={setErreur} blocGps={blocGps} />;
   }

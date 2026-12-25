@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest } from "../../test/renderPage";
-import IntervenantMission from "./IntervenantMission";
+import IntervenantMission, { LienDossierExport } from "./IntervenantMission";
 
 // Côté gérant (lot « Intervenants », 24/12/2026) : confier la mission à un
 // autre chauffeur, puis envoyer le lien de mission par WhatsApp ou SMS.
@@ -111,5 +111,26 @@ describe("Intervenant de la mission — gérant", () => {
     const { container } = renderPage(<IntervenantMission bookingId={ID} statut="waiting_client_validation" type="piece" />);
     await new Promise((r) => setTimeout(r, 50));
     expect(container.textContent).not.toMatch(/préparateur ou le livreur/);
+  });
+
+  it("vente à l'export d'une société : lien du responsable du dossier ; pas de lien avant le règlement ni après la livraison", async () => {
+    const gerant = { ...utilisateurTest("partenaire"), entityType: "entreprise" };
+    connecter(gerant);
+    const lienIE = { lien: "https://vit-auto.com/mission/ie", message: "Bonjour Yassine, voici le dossier d'export https://vit-auto.com/mission/ie", telephone: null };
+    const { fetchSimule } = simulerApi({ user: gerant, routes: { [`/api/import-export/transactions/${ID}/lien-mission`]: lienIE } });
+    const { unmount } = renderPage(<LienDossierExport txId={ID} statut="preparing" />);
+    expect(await screen.findByText(/Lien du responsable du dossier/, {}, { timeout: 4000 })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Prénom du responsable/), { target: { value: "Yassine" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le lien du dossier" }));
+    expect(await screen.findByText(/à la livraison du véhicule/)).toBeTruthy();
+    const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/api/import-export/transactions/${ID}/lien-mission`) && o?.method === "POST");
+    expect(JSON.parse(envoi[1].body)).toEqual({ intervenant: "Yassine" });
+    unmount();
+    for (const statut of ["payment_pending", "delivered"]) {
+      const { container, unmount: u } = renderPage(<LienDossierExport txId={ID} statut={statut} />);
+      await new Promise((r) => setTimeout(r, 30));
+      expect(container.textContent, statut).not.toMatch(/responsable du dossier/);
+      u();
+    }
   });
 });

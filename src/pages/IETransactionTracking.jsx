@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { LienDossierExport } from "../components/IntervenantMission/IntervenantMission";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -1043,6 +1044,9 @@ export default function IETransactionTracking() {
           {(isClient || isPartner) && (
             <DocumentsReservation source="ie" sourceId={tx._id} token={token} role={isPartner ? "partenaire" : "client"} />
           )}
+
+          {/* Responsable du dossier chez l'exportateur, sans compte (lot import-export) */}
+          {isPartner && <LienDossierExport txId={tx._id} statut={tx.status} />}
 
           {/* Documents export */}
           <DocsPanel docs={tx.documents} txId={tx._id} token={token} role={role} status={tx.status} onRefresh={load} />

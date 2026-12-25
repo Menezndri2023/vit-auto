@@ -79,6 +79,7 @@ router.patch ("/transactions/:id/reject-payment",   authenticate, authorizeAdmin
 router.patch ("/transactions/:id/documents",        authenticate,       vid,     tx.updateDocuments);
 router.patch ("/transactions/:id/ship",             authenticate,       vid,     tx.markShipped);
 router.patch ("/transactions/:id/tracking",         authenticate,       vid,     tx.updateTracking);
+router.post  ("/transactions/:id/lien-mission",     authenticate,       vid,     tx.emettreLienDossier); // responsable du dossier sans compte
 router.patch ("/transactions/:id/deliver",          authenticate,       vid,     tx.confirmDelivery);
 router.patch ("/transactions/:id/release-funds",    authenticate,       vid,     tx.releaseFunds);
 router.post  ("/transactions/:id/review",           authenticate,       vid,     tx.addReview);
