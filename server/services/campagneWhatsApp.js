@@ -274,6 +274,72 @@ export async function reponseProspect({ de, texte, bouton, type }) {
 }
 
 /**
+ * Numéro PRINCIPAL (25/12/2026, demande de l'exploitant) : un prospect du CRM
+ * peut écrire de lui-même au numéro principal (celui du robot). Sa fiche doit
+ * le montrer aussi, pour qu'aucun échange ne manque. Le robot (ou l'équipe,
+ * depuis « Robot WhatsApp ») répond sur la conversation ; la fiche reçoit :
+ *   · l'échange (message reçu, et ce qu'a fait le robot) ;
+ *   · une tâche seulement si le robot a remis la conversation à l'équipe —
+ *     elle renvoie vers « Robot WhatsApp », seul endroit pour répondre ;
+ *   · « STOP » : désinscription de la prospection, comme sur le numéro dédié.
+ * Rien n'est fait pour un numéro inconnu du CRM (client, partenaire).
+ */
+export const ACTION_ROBOT = "Répondre dans « Robot WhatsApp » (message au numéro principal)";
+export async function noterMessageNumeroPrincipal({ de, texte, issue = "repondu" }) {
+  const motif = variantes(de);
+  if (!motif) return { note: false };
+  const fiche = await PartnerCrm.findOne({ contactTel: motif }).sort({ updatedAt: -1 }).select("_id statut campagne");
+  if (!fiche) return { note: false };
+  const ecrit = String(texte || "").trim().slice(0, 500);
+  if (!ecrit) return { note: false };
+  const date = new Date();
+
+  if (MOTS_STOP.test(ecrit)) {
+    if (fiche.campagne?.desinscritAt) return { note: true, stop: true, deja: true };
+    await PartnerCrm.updateOne({ _id: fiche._id }, {
+      $set: { "campagne.desinscritAt": date, nextFollowUpDate: null, prochaineAction: "", updatedAt: date },
+      $push: { echanges: { date, canal: "whatsapp", resume: "Le prospect a écrit STOP au numéro principal : plus aucun message de prospection.", par: null, sens: "entrant" } },
+    });
+    return { note: true, stop: true };
+  }
+
+  const suite = {
+    repondu: "le robot a répondu",
+    silence: "aucune réponse nécessaire",
+    escalade: "remis à l'équipe dans « Robot WhatsApp »",
+    attente: "conversation déjà entre les mains de l'équipe (« Robot WhatsApp »)",
+  }[issue] || "le robot a répondu";
+  const tache = issue === "escalade" || issue === "attente";
+  const interesse = /int[ée]ress/i.test(ecrit) && ["LEAD", "CONTACTE"].includes(fiche.statut);
+  await PartnerCrm.updateOne({ _id: fiche._id }, {
+    $set: {
+      ...(interesse ? { statut: "INTERESSE" } : {}),
+      ...(tache ? { nextFollowUpDate: date, prochaineAction: ACTION_ROBOT, priority: "high" } : {}),
+      updatedAt: date,
+    },
+    $push: {
+      ...(interesse ? { statusHistory: { statut: "INTERESSE", changedAt: date, changedBy: null } } : {}),
+      echanges: { date, canal: "whatsapp", resume: `Message WhatsApp au numéro principal : « ${ecrit} » (${suite}).`, par: null, sens: "entrant" },
+    },
+  });
+  return { note: true, tache, interesse };
+}
+
+/** L'équipe a répondu depuis « Robot WhatsApp » : noté dans la fiche, tâche faite. */
+export async function noterReponseEquipeNumeroPrincipal({ a, texte, adminId = null }) {
+  const motif = variantes(a);
+  if (!motif) return { note: false };
+  const fiche = await PartnerCrm.findOne({ contactTel: motif }).sort({ updatedAt: -1 }).select("_id prochaineAction");
+  if (!fiche) return { note: false };
+  const date = new Date();
+  await PartnerCrm.updateOne({ _id: fiche._id }, {
+    $set: { ...(fiche.prochaineAction === ACTION_ROBOT ? { prochaineAction: "", nextFollowUpDate: null } : {}), updatedAt: date },
+    $push: { echanges: { date, canal: "whatsapp", resume: `Réponse de l'équipe au numéro principal : « ${String(texte || "").trim().slice(0, 500)} »`, par: adminId, sens: "sortant" } },
+  });
+  return { note: true };
+}
+
+/**
  * Reprise (25/12/2026) : les tâches « Répondre au message WhatsApp » ouvertes
  * par un répondeur automatique sont closes ; la fiche revient à l'appel prévu
  * 5 jours après le message de présentation. Renvoie le nombre de fiches reprises.

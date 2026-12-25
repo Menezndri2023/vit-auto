@@ -6,7 +6,7 @@ import { generateBotReply } from "../services/whatsappBotService.js";
 import { reponseDeBase } from "../services/robotBase.js";
 import { sendViaWhatsApp } from "../services/communication/CommunicationService.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
-import { majStatutsWhatsApp, reponseProspect, numeroDedie } from "../services/campagneWhatsApp.js";
+import { majStatutsWhatsApp, reponseProspect, noterMessageNumeroPrincipal, noterReponseEquipeNumeroPrincipal, numeroDedie } from "../services/campagneWhatsApp.js";
 
 // ── GET /api/whatsapp/webhook — challenge de vérification Meta ───────────────
 // Meta appelle cet endpoint une seule fois, à la configuration du webhook
@@ -234,9 +234,14 @@ export const receiveWebhook = async (req, res) => {
     // Exception (25/12/2026) : escaladée pour une raison TECHNIQUE (robot pas
     // encore configuré, erreur, plafond) et sans réponse d'un conseiller
     // depuis : le robot, désormais disponible, reprend la conversation.
+    // Prospect du CRM qui écrit au numéro principal : sa fiche le montre aussi.
+    const noterCrm = (issue) => noterMessageNumeroPrincipal({ de: phone, texte: text, issue })
+      .catch((e) => logger.warn("[WhatsApp] note CRM du numéro principal impossible :", e.message));
+
     if (conversation.status === "escalated") {
       if (!repriseParRobot(conversation, text)) {
         await conversation.save();
+        await noterCrm("attente");
         return;
       }
       conversation.status = "bot";
@@ -249,6 +254,7 @@ export const receiveWebhook = async (req, res) => {
     // « ok », « merci », émoji : aucune réponse à envoyer.
     if (!reply) {
       await conversation.save();
+      await noterCrm("silence");
       return;
     }
     conversation.messages.push({ role: "assistant", content: reply });
@@ -260,6 +266,7 @@ export const receiveWebhook = async (req, res) => {
     await conversation.save();
 
     await sendViaWhatsApp({ to: phone, text: reply, context: { source: "whatsapp_bot" } });
+    await noterCrm(escalate ? "escalade" : "repondu");
 
     if (escalate) await notifyAdminsEscalation(conversation, escalationReason);
   } catch (err) {
@@ -327,6 +334,8 @@ export const adminReply = async (req, res) => {
     conversation.messages.push({ role: "admin", content: message });
     conversation.lastMessageAt = new Date();
     await conversation.save();
+    await noterReponseEquipeNumeroPrincipal({ a: conversation.phone, texte: message, adminId: req.user?._id || null })
+      .catch((e) => logger.warn("[WhatsApp] note CRM de la réponse impossible :", e.message));
 
     res.json({ conversation });
   } catch (err) {

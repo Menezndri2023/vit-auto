@@ -12,9 +12,10 @@ vi.mock("../services/communication/CommunicationService.js", () => ({
 }));
 
 const {
-  etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp, envoiQuotidienWhatsApp, reponseProspect, majStatutsWhatsApp, estMobile, repondreWhatsApp, estRepondeurWhatsApp, cloreTachesRepondeurs,
+  etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp, envoiQuotidienWhatsApp, reponseProspect, majStatutsWhatsApp, estMobile, repondreWhatsApp, estRepondeurWhatsApp, cloreTachesRepondeurs, ACTION_ROBOT,
 } = await import("../services/campagneWhatsApp.js");
-const { receiveWebhook } = await import("../controllers/whatsappController.js");
+const { receiveWebhook, adminReply } = await import("../controllers/whatsappController.js");
+const { default: WhatsAppConversation } = await import("../models/WhatsAppConversation.js");
 const { default: PartnerCrm } = await import("../models/PartnerCrm.js");
 const { default: CommunicationLog } = await import("../models/CommunicationLog.js");
 const { mockReqRes } = await import("./helpers/mockReqRes.js");
@@ -277,3 +278,54 @@ describe("Campagne WhatsApp — réponse de l'équipe depuis la fiche", () => {
     expect(envois.appels.every((a) => a.phoneId === "PHONE_PROSPECTION")).toBe(true);
   });
 });
+
+describe("Numéro principal — un prospect du CRM y écrit de lui-même (25/12/2026)", () => {
+  const corps = (de, texte) => Buffer.from(JSON.stringify({ entry: [{ changes: [{ value: {
+    metadata: { phone_number_id: "PHONE_PRINCIPAL" }, contacts: [{ profile: { name: "Prospect" } }],
+    messages: [{ from: de, type: "text", text: { body: texte } }],
+  } }] }] }));
+  const ecrire = async (de, texte) => {
+    const { req, res } = mockReqRes({});
+    req.body = corps(de, texte);
+    req.headers = {};
+    await receiveWebhook(req, res);
+  };
+  beforeEach(() => { delete process.env.ANTHROPIC_API_KEY; });
+
+  it("réponse du robot notée dans la fiche, sans tâche ; question pour l'équipe → tâche vers « Robot WhatsApp » ; réponse de l'équipe notée, tâche faite", async () => {
+    await fiche(7, { statut: "CONTACTE" });
+    await ecrire("212612345607", "Comment devenir partenaire ?");
+    let f = await PartnerCrm.findOne({ entreprise: "Agence 7" }).lean();
+    expect(f.echanges.at(-1)).toMatchObject({ canal: "whatsapp", sens: "entrant", resume: "Message WhatsApp au numéro principal : « Comment devenir partenaire ? » (le robot a répondu)." });
+    expect(f.prochaineAction || "").toBe("");
+    expect(envois.appels.at(-1).text).toContain("Créez un compte partenaire gratuit"); // réponse gratuite de la base
+
+    await ecrire("212612345607", "Acceptez-vous les camping-cars sur la plateforme ?");
+    f = await PartnerCrm.findOne({ entreprise: "Agence 7" }).lean();
+    expect(f).toMatchObject({ prochaineAction: ACTION_ROBOT, priority: "high" });
+    expect(f.echanges.at(-1).resume).toMatch(/remis à l'équipe dans « Robot WhatsApp »/);
+    // Le numéro dédié à la prospection n'est jamais utilisé pour ces réponses.
+    expect(envois.appels.every((a) => a.phoneId !== "PHONE_PROSPECTION")).toBe(true);
+
+    const conv = await WhatsAppConversation.findOne({ phone: "212612345607" });
+    const { req, res } = mockReqRes({ params: { id: String(conv._id) }, body: { message: "Oui, nous acceptons les camping-cars." } });
+    await adminReply(req, res);
+    expect(res.statusCode).toBe(200);
+    f = await PartnerCrm.findOne({ entreprise: "Agence 7" }).lean();
+    expect(f.prochaineAction).toBe("");
+    expect(f.echanges.at(-1)).toMatchObject({ sens: "sortant", resume: "Réponse de l'équipe au numéro principal : « Oui, nous acceptons les camping-cars. »" });
+  });
+
+  it("STOP au numéro principal : désinscrit de la prospection ; numéro inconnu du CRM : aucune fiche touchée", async () => {
+    await fiche(8);
+    await ecrire("212612345608", "Stop");
+    const f = await PartnerCrm.findOne({ entreprise: "Agence 8" }).lean();
+    expect(f.campagne.desinscritAt).toBeInstanceOf(Date);
+    expect(f.echanges.at(-1).resume).toMatch(/STOP au numéro principal/);
+
+    const avant = await PartnerCrm.countDocuments({ "echanges.0": { $exists: true } });
+    await ecrire("212699999988", "Comment devenir partenaire ?");
+    expect(await PartnerCrm.countDocuments({ "echanges.0": { $exists: true } })).toBe(avant);
+  });
+});
+
