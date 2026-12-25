@@ -3,10 +3,12 @@
 // La grille gratuit (location, chauffeur, loisirs 15 %, vente 3 %, pièces et
 // leasing 7 %, import-export 5 %) s'applique dès l'inscription aux comptes
 // créés depuis `commissions.gratuitDepuis`. Les comptes plus anciens la
-// paient à partir de `commissions.gratuitAnciensDepuis`, après un préavis de
-// 30 jours : chacun de ceux qu'elle concerne (ni Offre Partenaire Fondateur
-// en cours ni abonnement actif) est prévenu UNE fois, dans l'application et
-// par e-mail, avec SES taux d'aujourd'hui et ceux qui s'appliqueront.
+// paient à partir de `commissions.gratuitAnciensDepuis` (fin de l'Offre
+// Partenaire Fondateur, 01/07/2027). Le préavis part 30 jours AVANT cette date,
+// jamais au déploiement (exploitant, 25/12/2026) : chacun de ceux qu'elle
+// concerne (ni Offre Partenaire Fondateur en cours ni abonnement actif) est
+// prévenu UNE fois, dans l'application et par e-mail, avec SES taux
+// d'aujourd'hui et ceux qui s'appliqueront.
 // Rien ne change pour les réservations déjà conclues (commissionFigee).
 import PricingConfig from "../models/PricingConfig.js";
 import User from "../models/User.js";
@@ -17,9 +19,12 @@ import { CLAUSE_COMPTE_DE_TEST } from "../utils/comptesDeTest.js";
 import { sendEmail } from "../config/email.js";
 import { baseEmail } from "./communication/templates/shared/base.js";
 import { escapeHtml } from "./communication/templates/shared/components.js";
-import { commissionsDuPartenaire } from "./pricingEngine.js";
+import { commissionsDuPartenaire, getConfig, datesGrilleGratuit } from "./pricingEngine.js";
 import { etatOffre } from "./offreFondateur.js";
 import { EMAIL_COMPTE_DEMO } from "./demo/annoncesDemo.js";
+import { runOnceMigration } from "../utils/runOnceMigration.js";
+import { avecVerrou } from "../utils/schedulerLock.js";
+import { nonBloquant } from "../utils/nonBloquant.js";
 
 const ANCIENNE_DATE = "2027-07-01T00:00:00.000Z";
 const JOUR = 24 * 3600 * 1000;
@@ -124,4 +129,30 @@ export async function envoyerPreavisGrilleGratuite(maintenant = new Date()) {
     if (r !== null) emails += 1;
   }
   return { prevenus, emails, examines: partenaires.length };
+}
+
+// Le préavis part une seule fois, dans les 30 jours qui précèdent la date des
+// comptes anciens. Le marqueur porte cette date : si l'administration la
+// déplace, les partenaires sont prévenus de la nouvelle date.
+export const PREAVIS_JOURS = 30;
+export async function preavisGrilleGratuiteSiEcheance(maintenant = new Date()) {
+  const { anciens } = datesGrilleGratuit(await getConfig());
+  if (Number.isNaN(anciens.getTime())) return { envoye: false, raison: "date_invalide" };
+  if (maintenant.getTime() < anciens.getTime() - PREAVIS_JOURS * JOUR) return { envoye: false, raison: "trop_tot" };
+  if (maintenant.getTime() >= anciens.getTime()) return { envoye: false, raison: "date_passee" };
+  let r = null;
+  await runOnceMigration(`preavis-grille-gratuite-${anciens.toISOString().slice(0, 10)}`, async () => {
+    r = await envoyerPreavisGrilleGratuite(maintenant);
+  });
+  return r ? { envoye: true, ...r } : { envoye: false, raison: "deja_envoye" };
+}
+
+let _interval = null;
+export function startPreavisGrilleGratuiteScheduler() {
+  if (_interval) return;
+  const cycle = () => avecVerrou("preavisGrilleGratuite", 30 * 60 * 1000, () => preavisGrilleGratuiteSiEcheance())
+    .then((x) => { if (x?.result?.envoye) logger.info(`[Préavis grille gratuite] ${x.result.prevenus} partenaire(s) prévenu(s) (${x.result.emails} e-mail(s)) sur ${x.result.examines}.`); })
+    .catch(nonBloquant("preavisGrilleGratuite"));
+  setTimeout(cycle, 9 * 60 * 1000);
+  _interval = setInterval(cycle, 24 * 3600 * 1000);
 }

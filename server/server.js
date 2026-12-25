@@ -1846,10 +1846,11 @@ const startServer = async () => {
     // 01/07/2027), puis préavis de 30 jours envoyé UNE fois aux partenaires
     // existants dont la commission changera (application + e-mail).
     await runOnceMigration("grille-gratuite-maintenant-2026-12-26", async () => {
-      const { appliquerDatesGrilleGratuite, envoyerPreavisGrilleGratuite } = await import("./services/preavisGrilleGratuite.js");
+      // Dates seulement : le préavis part 30 jours avant la date des comptes
+      // anciens (startPreavisGrilleGratuiteScheduler), jamais au déploiement.
+      const { appliquerDatesGrilleGratuite } = await import("./services/preavisGrilleGratuite.js");
       const d = await appliquerDatesGrilleGratuite();
-      const r = await envoyerPreavisGrilleGratuite();
-      logger.info(`[Migration] grille gratuite : dates ${d.modifie ? "posées" : "inchangées"}, ${r.prevenus} partenaire(s) prévenu(s) (${r.emails} e-mail(s)) sur ${r.examines}.`);
+      logger.info(`[Migration] grille gratuite : dates ${d.modifie ? "posées" : "inchangées"}.`);
     });
 
 
@@ -1914,6 +1915,7 @@ const startServer = async () => {
     // ── Relance automatique des profils/comptes incomplets (tous rôles) ──
     startAccountHealthScheduler();
     startInvoiceReminderScheduler();
+    import("./services/preavisGrilleGratuite.js").then((m) => m.startPreavisGrilleGratuiteScheduler()).catch((e) => logger.error("[Préavis grille gratuite] planificateur :", e.message));
     startFacturationMensuelleScheduler();
     startLitigeRelancesScheduler();
     startAvailabilityScheduler();

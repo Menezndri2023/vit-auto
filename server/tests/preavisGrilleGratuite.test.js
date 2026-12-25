@@ -7,15 +7,17 @@ vi.mock("../config/email.js", async (original) => ({
   sendEmail: vi.fn(async (m) => { envoyes.push(m); return { id: "simule" }; }),
 }));
 
-import { appliquerDatesGrilleGratuite, envoyerPreavisGrilleGratuite, textePreavis } from "../services/preavisGrilleGratuite.js";
+import { appliquerDatesGrilleGratuite, envoyerPreavisGrilleGratuite, preavisGrilleGratuiteSiEcheance, textePreavis } from "../services/preavisGrilleGratuite.js";
 import PricingConfig from "../models/PricingConfig.js";
 import Notification from "../models/Notification.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { createUser, donnerPalier, rendreFondateur } from "./helpers/fixtures.js";
 
 // Grille de l'Espace Gratuit dès maintenant (lot 3, exploitant 23/12/2026) :
-// dates posées une fois sur la configuration, préavis de 30 jours aux seuls
-// partenaires existants dont la commission changera.
+// dates posées une fois sur la configuration ; comptes existants à la fin de
+// l'Offre Fondateur (01/07/2027), préavis envoyé 30 jours avant, jamais au
+// déploiement (exploitant 25/12/2026), aux seuls partenaires dont la
+// commission changera.
 const JOUR = 24 * 3600 * 1000;
 const iso = (d) => new Date(d).toISOString();
 
@@ -37,11 +39,13 @@ describe("Dates de la grille gratuit (migration unique)", () => {
     expect(iso(c.gratuitDepuis)).toBe(iso(DEFAULT_PRICING_CONFIG.commissions.gratuitDepuis));
     expect(iso(c.gratuitAnciensDepuis)).toBe(iso(DEFAULT_PRICING_CONFIG.commissions.gratuitAnciensDepuis));
 
-    // Déploiement tardif : la fin du préavis recule pour garder 30 jours pleins.
+    expect(iso(c.gratuitAnciensDepuis)).toBe("2027-07-01T00:00:00.000Z"); // fin de l'Offre Fondateur
+
+    // Déploiement tardif : la date des comptes anciens recule pour garder 30 jours pleins.
     await PricingConfig.updateOne({ key: "global" }, { $set: { "commissions.gratuitDepuis": new Date("2027-07-01T00:00:00Z") } });
-    await appliquerDatesGrilleGratuite(new Date("2027-01-10T10:00:00Z"));
+    await appliquerDatesGrilleGratuite(new Date("2027-06-15T10:00:00Z"));
     const c2 = (await PricingConfig.findOne({ key: "global" }).lean()).commissions;
-    expect(iso(c2.gratuitAnciensDepuis)).toBe("2027-02-10T00:00:00.000Z");
+    expect(iso(c2.gratuitAnciensDepuis)).toBe("2027-07-16T00:00:00.000Z");
   });
 
   it("une date choisie par l'administration n'est pas touchée", async () => {
@@ -91,10 +95,36 @@ describe("Préavis aux partenaires existants", () => {
 
   it("texte : sans offre ouverte, seul l'Espace Pro est proposé", () => {
     const t = textePreavis({
-      commissions: { actuelle: { location: 0.1 }, future: { location: 0.15 }, aPartirDu: "2027-01-26T00:00:00Z" },
+      commissions: { actuelle: { location: 0.1 }, future: { location: 0.15 }, aPartirDu: "2027-07-01T00:00:00Z" },
       metiers: ["location"], offreOuverte: false,
     });
-    expect(t.titre).toBe("Votre commission évolue le 26/01/2027");
+    expect(t.titre).toBe("Votre commission évolue le 01/07/2027");
     expect(t.message).toContain("Pour garder vos taux actuels : l'Espace Pro.");
+  });
+});
+
+describe("Préavis envoyé 30 jours avant, une seule fois", () => {
+  const poser = (anciens) => PricingConfig.updateOne({ key: "global" }, { $set: {
+    "commissions.standard": DEFAULT_PRICING_CONFIG.commissions.standard, "commissions.premium": DEFAULT_PRICING_CONFIG.commissions.premium,
+    "commissions.gratuitDepuis": new Date(Date.now() - JOUR), "commissions.gratuitAnciensDepuis": anciens,
+    foundingPartner: DEFAULT_PRICING_CONFIG.foundingPartner,
+  } }, { upsert: true });
+
+  it("rien avant J-30 ; à J-30 tous les concernés une fois ; jamais deux fois ; rien après la date", async () => {
+    const loueur = await compteAncien();
+
+    await poser(new Date(Date.now() + 60 * JOUR));
+    expect(await preavisGrilleGratuiteSiEcheance()).toMatchObject({ envoye: false, raison: "trop_tot" });
+    expect(await Notification.countDocuments({ type: "conditions_tarifaires" })).toBe(0);
+    expect(envoyes).toHaveLength(0);
+
+    await poser(new Date(Date.now() + 29 * JOUR));
+    expect(await preavisGrilleGratuiteSiEcheance()).toMatchObject({ envoye: true, prevenus: 1, emails: 1 });
+    expect(await preavisGrilleGratuiteSiEcheance()).toMatchObject({ envoye: false, raison: "deja_envoye" });
+    expect(await Notification.countDocuments({ type: "conditions_tarifaires", user: loueur._id })).toBe(1);
+    expect(envoyes).toHaveLength(1);
+
+    await poser(new Date(Date.now() - JOUR));
+    expect(await preavisGrilleGratuiteSiEcheance()).toMatchObject({ envoye: false, raison: "date_passee" });
   });
 });

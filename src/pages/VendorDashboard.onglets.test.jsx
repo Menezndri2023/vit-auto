@@ -112,7 +112,7 @@ describe("statut du compte et Outils Pro", () => {
 
   // Carte « Ma formule » (lot C, 2026-12-11) : un gratuit en préavis voit ses
   // taux d'aujourd'hui ET ceux de la fin du préavis, seulement pour son métier.
-  it("un loueur gratuit en préavis voit sa commission d'aujourd'hui et celle du 26/01/2027", async () => {
+  it("un loueur gratuit en préavis voit sa commission d'aujourd'hui et celle du 01/07/2027", async () => {
     const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel" });
     connecter(p);
     simulerApi({ user: p, routes: {
@@ -120,11 +120,11 @@ describe("statut du compte et Outils Pro", () => {
       "/api/bookings/partner/analytics": { monthlyRevenue: [], occupancy: [], topVehicles: [], topClients: [] },
       "/api/subscriptions/outils": { plan: null, statut: "gratuit", outils: {} },
       "/api/subscriptions/me": { subscription: { plan: "free" }, includedBoosts: { total: 0, restants: 0 }, pricing: { plans: { business: { montant: 199, devise: "MAD" } } },
-        commissions: { actuelle: { location: 0.1, chauffeur: 0.1, essai: 0.02 }, future: { location: 0.15, chauffeur: 0.15, essai: 0.03 }, aPartirDu: "2027-01-26T00:00:00.000Z" } },
+        commissions: { actuelle: { location: 0.1, chauffeur: 0.1, essai: 0.02 }, future: { location: 0.15, chauffeur: 0.15, essai: 0.03 }, aPartirDu: "2027-07-01T00:00:00.000Z" } },
     } });
     renderPage(<MaFormuleCompte />, { route: "/profile?onglet=formule", path: "/profile" });
     const carte = await waitFor(() => { const c = document.querySelector("[data-ma-formule=gratuit]"); expect(c).not.toBeNull(); return c; }, ATTENTE);
-    await waitFor(() => expect(carte.textContent).toMatch(/À partir du 26\/01\/2027/), ATTENTE);
+    await waitFor(() => expect(carte.textContent).toMatch(/À partir du 01\/07\/2027/), ATTENTE);
     expect(carte.textContent).toMatch(/Location\s*10 %/);
     expect(carte.textContent).toMatch(/Location\s*15 %/);
     expect(carte.textContent).not.toMatch(/Chauffeur/); // métier du partenaire seulement

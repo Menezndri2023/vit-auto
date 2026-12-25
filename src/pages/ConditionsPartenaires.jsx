@@ -147,7 +147,7 @@ export default function ConditionsPartenaires() {
           15 % ; vente de véhicules (importés ou exportés compris) 3 % ; pièces détachées 7 % ; leasing / crédit 7 % ;
           import-export (transactions générales éligibles) 5 % ; logistique 0 %. Cette grille s'applique dès
           l'inscription aux comptes créés à partir du 26 décembre 2026 ; pour les comptes créés avant cette date,
-          elle s'applique à partir du 26 janvier 2027, après un préavis de 30 jours notifié à chaque partenaire
+          elle s'applique à partir du 1er juillet 2027, à la fin de l'Offre Partenaire Fondateur, après un préavis notifié 30 jours avant à chaque partenaire
           concerné. Les Partenaires Fondateurs, pendant leur offre, et les abonnés à l'Espace Pro gardent les taux
           ci-dessus. Toute hausse de taux est notifiée au moins 30 jours avant son entrée en vigueur.
         </p>

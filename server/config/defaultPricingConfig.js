@@ -49,11 +49,12 @@ export const DEFAULT_PRICING_CONFIG = {
     //
     // En vigueur DÈS MAINTENANT (exploitant, 23/12/2026, remplace le
     // 01/07/2027) : `gratuitDepuis` pour les comptes créés à partir de cette
-    // date ; `gratuitAnciensDepuis` pour les comptes créés avant (préavis de
-    // 30 jours, prévenus une fois — services/preavisGrilleGratuite.js).
+    // date ; `gratuitAnciensDepuis` pour les comptes créés avant : fin de l'Offre
+    // Partenaire Fondateur (30/06/2027), préavis envoyé une fois 30 jours avant
+    // (exploitant, 25/12/2026 — services/preavisGrilleGratuite.js).
     gratuit:  { vente: 0.03, location: 0.15, chauffeur: 0.15, import_export: 0.05, leasing: 0.07, activite: 0.15, piece: 0.07, piece_import: 0.07 },
     gratuitDepuis: "2026-12-26T00:00:00Z",
-    gratuitAnciensDepuis: "2027-01-26T00:00:00Z",
+    gratuitAnciensDepuis: "2027-07-01T00:00:00Z",
   },
   // Grille FONDATEUR — depuis le 2026-10-27, IDENTIQUE au standard : la
   // nouvelle grille est égale ou inférieure à l'ancienne grille fondateur sur
