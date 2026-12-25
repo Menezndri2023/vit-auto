@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 
 // Document singleton (key: "global", toujours récupéré/mis à jour via upsert)
 // portant TOUTES les règles commerciales éditables depuis l'admin sans
@@ -124,7 +125,9 @@ const grillePaysSchema = new mongoose.Schema({
 }, { _id: false });
 
 // Grille GRATUIT (exploitant, 2026-12-11) : partenaires sans Offre Partenaire Fondateur
-// en cours ni abonnement actif, à partir de `gratuitDepuis` (01/07/2027).
+// en cours ni abonnement actif : comptes créés depuis `gratuitDepuis`, dès
+// cette date ; comptes plus anciens, à partir de `gratuitAnciensDepuis`
+// (préavis de 30 jours, exploitant 23/12/2026).
 // Valeurs par défaut (pas de `required`) : un document existant sans cette
 // grille reste valide, et pricingEngine retombe sur DEFAULT_PRICING_CONFIG.
 const tauxGratuit = (v) => ({ type: Number, default: v, min: 0, max: 1 });
@@ -141,7 +144,8 @@ const pricingConfigSchema = new mongoose.Schema({
     standard: rateByType,
     premium:  rateByType,
     gratuit:  rateGratuit,
-    gratuitDepuis: { type: Date, default: () => new Date("2027-07-01T00:00:00Z") },
+    gratuitDepuis: { type: Date, default: () => new Date(DEFAULT_PRICING_CONFIG.commissions.gratuitDepuis) },
+    gratuitAnciensDepuis: { type: Date, default: () => new Date(DEFAULT_PRICING_CONFIG.commissions.gratuitAnciensDepuis) },
   },
 
   foundingPartner: {

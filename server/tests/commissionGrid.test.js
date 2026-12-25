@@ -7,6 +7,11 @@ import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { createUser } from "./helpers/fixtures.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import { appliquerGrilleUnique } from "../scripts/setCommissionRates.mjs";
+import { sansGrilleGratuite } from "./helpers/grilleStandard.js";
+
+// Grille standard : depuis le 26/12/2026, un compte sans offre ni abonnement
+// paie la grille gratuit (tests/helpers/grilleStandard.js).
+sansGrilleGratuite();
 
 // Grille UNIQUE (exploitant, 2026-10-27) : location 10 %, vente et essai 2 %,
 // vente de véhicule à l'export 3 %, pièces détachées 5 % en local et 7 % à
@@ -73,14 +78,14 @@ describe("Grille de commissions", () => {
     }
   });
 
-  it("un abonné payant ne bénéficie d'AUCUNE réduction supplémentaire", async () => {
+  it("un abonné payant paie la grille standard, sans réduction supplémentaire", async () => {
     const abonne = await abonnePremium();
-    const gratuit = await createUser({ role: "partenaire" });
+    const standard = await createUser({ role: "partenaire" }); // grille standard (helper)
     for (const type of Object.keys(GRILLE)) {
       expect(
         await resolveCommissionRate(type, abonne._id),
-        `${type} : l'abonné doit payer le même taux que le compte gratuit`
-      ).toBe(await resolveCommissionRate(type, gratuit._id));
+        `${type} : l'abonné doit payer la grille standard`
+      ).toBe(await resolveCommissionRate(type, standard._id));
     }
   });
 

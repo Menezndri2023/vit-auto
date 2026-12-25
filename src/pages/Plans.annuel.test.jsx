@@ -16,7 +16,7 @@ describe("Page Tarifs — annuel et rentabilité", () => {
 
     // Mensuel par défaut : 199 DH/mois pour le Pro, rentable dès 199 ÷ 5 % = 3 980 DH (location).
     const ligne = await screen.findByTestId("rentable-business", {}, { timeout: 5000 });
-    expect(ligne.textContent).toMatch(/01\/07\/2027/);
+    expect(ligne.textContent).not.toMatch(/01\/07\/2027/); // grille gratuite en vigueur dès maintenant
     expect(ligne.textContent.replace(/\D/g, "")).toMatch(/3980/);
     expect(screen.queryByText(/facturé en une fois/)).toBeNull();
 

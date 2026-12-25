@@ -8,6 +8,7 @@ import VendorDashboard from "./VendorDashboard";
 import { oublierOutils } from "../hooks/useOutils";
 import { ongletsDuPartenaire, TOUS_LES_ONGLETS, ONGLETS_PAR_METIER } from "../constants/espacePartenaire";
 import { ACTIVITIES } from "../constants/partnerTaxonomy";
+import MaFormuleCompte from "../components/MaFormule/MaFormuleCompte.jsx";
 
 // Lot B (2026-12-10) : un espace partenaire par métier. Un chauffeur voyait
 // « Mes opportunités » (la vente) et « Mes entreprises » ; il voit désormais
@@ -101,16 +102,17 @@ describe("statut du compte et Outils Pro", () => {
       "/api/bookings/partner/analytics": { monthlyRevenue: [], occupancy: [], topVehicles: [], topClients: [] },
       "/api/subscriptions/outils": { plan: null, statut: "fondateur", fondateurJusquau: "2027-06-30T12:00:00.000Z", outils: { promotions: { ouvert: true, raison: "fondateur" } } },
     } });
-    renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
+    // « Ma formule » vit dans Mon compte (lot 3, 23/12/2026).
+    renderPage(<MaFormuleCompte />, { route: "/profile?onglet=formule", path: "/profile" });
     await waitFor(() => expect(screen.getByText(/Espace Pro offert jusqu'au 30\/06\/2027/)).toBeInTheDocument(), ATTENTE);
     expect(screen.getAllByText("Offre Partenaire Fondateur").length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: /Passer à l'Espace Pro/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Mes outils Pro/ })).toBeInTheDocument();
   });
 
-  // Carte « Ma formule » (lot C, 2026-12-11) : un gratuit voit ses taux
-  // d'aujourd'hui ET ceux du 01/07/2027, seulement pour son métier.
-  it("un loueur gratuit voit sa commission d'aujourd'hui et celle du 01/07/2027", async () => {
+  // Carte « Ma formule » (lot C, 2026-12-11) : un gratuit en préavis voit ses
+  // taux d'aujourd'hui ET ceux de la fin du préavis, seulement pour son métier.
+  it("un loueur gratuit en préavis voit sa commission d'aujourd'hui et celle du 26/01/2027", async () => {
     const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel" });
     connecter(p);
     simulerApi({ user: p, routes: {
@@ -118,11 +120,11 @@ describe("statut du compte et Outils Pro", () => {
       "/api/bookings/partner/analytics": { monthlyRevenue: [], occupancy: [], topVehicles: [], topClients: [] },
       "/api/subscriptions/outils": { plan: null, statut: "gratuit", outils: {} },
       "/api/subscriptions/me": { subscription: { plan: "free" }, includedBoosts: { total: 0, restants: 0 }, pricing: { plans: { business: { montant: 199, devise: "MAD" } } },
-        commissions: { actuelle: { location: 0.1, chauffeur: 0.1, essai: 0.02 }, future: { location: 0.15, chauffeur: 0.15, essai: 0.03 }, aPartirDu: "2027-07-01T00:00:00.000Z" } },
+        commissions: { actuelle: { location: 0.1, chauffeur: 0.1, essai: 0.02 }, future: { location: 0.15, chauffeur: 0.15, essai: 0.03 }, aPartirDu: "2027-01-26T00:00:00.000Z" } },
     } });
-    renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
+    renderPage(<MaFormuleCompte />, { route: "/profile?onglet=formule", path: "/profile" });
     const carte = await waitFor(() => { const c = document.querySelector("[data-ma-formule=gratuit]"); expect(c).not.toBeNull(); return c; }, ATTENTE);
-    await waitFor(() => expect(carte.textContent).toMatch(/À partir du 01\/07\/2027/), ATTENTE);
+    await waitFor(() => expect(carte.textContent).toMatch(/À partir du 26\/01\/2027/), ATTENTE);
     expect(carte.textContent).toMatch(/Location\s*10 %/);
     expect(carte.textContent).toMatch(/Location\s*15 %/);
     expect(carte.textContent).not.toMatch(/Chauffeur/); // métier du partenaire seulement
@@ -130,6 +132,20 @@ describe("statut du compte et Outils Pro", () => {
     // 199 DH ÷ 5 points d'écart (location) = 3 980 DH.
     expect(carte.textContent).toMatch(/Le Pro \(199 DH par mois\) se rembourse dès 3\s980 DH de locations par mois/);
     expect(screen.getByRole("link", { name: /Passer à l'Espace Pro/ })).toBeInTheDocument();
+  });
+
+  it("Mon espace n'affiche plus la carte « Ma formule » : un lien mène à Mon compte", async () => {
+    const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel" });
+    connecter(p);
+    simulerApi({ user: p, routes: {
+      "/api/vehicles/mine": { vehicles: [] },
+      "/api/bookings/partner/analytics": { monthlyRevenue: [], occupancy: [], topVehicles: [], topClients: [] },
+      "/api/subscriptions/me": { subscription: { plan: "free" }, includedBoosts: { total: 0, restants: 0 }, commissions: { actuelle: { location: 0.15 } } },
+    } });
+    renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
+    const lien = await screen.findByRole("link", { name: /Ma formule/ }, ATTENTE);
+    expect(lien.getAttribute("href")).toBe("/profile?onglet=formule");
+    expect(document.querySelector("[data-ma-formule]")).toBeNull();
   });
 
   it("outils avancés : un chauffeur n'a ni devis ni prospects ; un loueur a tout", async () => {

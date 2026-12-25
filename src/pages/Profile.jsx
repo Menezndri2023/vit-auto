@@ -13,6 +13,7 @@ import ConfirmDialog from "../components/ConfirmDialog/ConfirmDialog";
 import styles from "./Profile.module.css";
 import { lireDocument } from "../utils/compresserDocument";
 import { montantEnUSD } from "../utils/prixAnnonce";
+import MaFormuleCompte from "../components/MaFormule/MaFormuleCompte.jsx";
 
 // ── Statuts des réservations / commandes ───────────────────
 const STATUS_CFG = {
@@ -174,7 +175,11 @@ const Profile = () => {
   // ── Tous les hooks avant le return conditionnel ────────────
   // ?onglet=securite ouvre directement la sécurité (rappel 2FA de l'administration).
   const [activeTab, setActiveTab] = useState(() => {
-    try { return new URLSearchParams(window.location.search).get("onglet") === "securite" ? "security" : "personal"; } catch { return "personal"; }
+    // ?onglet=formule ouvre « Ma formule » (lien de l'espace partenaire, lot 3).
+    try {
+      const o = new URLSearchParams(window.location.search).get("onglet");
+      return o === "securite" ? "security" : o === "formule" ? "formule" : "personal";
+    } catch { return "personal"; }
   });
   const barreOnglets = useRef(null);
   useOngletVisible(barreOnglets, activeTab, `.${styles.activeTab}`);
@@ -300,6 +305,8 @@ const Profile = () => {
   const tabs = isPartner
     ? [
         { key: "personal",      label: t("profile.info") },
+        // « Ma formule » vit dans Mon compte (lot 3, exploitant 23/12/2026).
+        { key: "formule",       label: "Ma formule" },
         {
           key: "publications",
           label: `${t("profile.publications")}${partnerVehicles.length ? ` (${partnerVehicles.length})` : ""}`,
@@ -938,6 +945,13 @@ const Profile = () => {
                   </div>
                 );
               })()}
+            </section>
+          )}
+
+          {/* ── Ma formule (partenaires, lot 3) ────────── */}
+          {activeTab === "formule" && isPartner && (
+            <section className={styles.section}>
+              <MaFormuleCompte />
             </section>
           )}
 

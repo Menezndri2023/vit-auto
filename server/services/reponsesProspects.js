@@ -148,13 +148,12 @@ export async function faitsOfficiels(secteur, maintenant = new Date()) {
   const defaut = DEFAULT_PRICING_CONFIG.commissions;
   const standard = { ...defaut.standard, ...(config?.commissions?.standard || {}) };
   const gratuit = { ...defaut.gratuit, ...(config?.commissions?.gratuit || {}) };
-  const gratuitDepuis = new Date(config?.commissions?.gratuitDepuis ?? defaut.gratuitDepuis);
   const metier = CLE_METIER[secteur] || null;
   return {
     metier,
     tauxStandard: metier ? standard[metier.cle] : null,
     tauxGratuit: metier ? gratuit[metier.cle] : null,
-    standard, gratuit, gratuitDepuis,
+    standard, gratuit,
     offreOuverte: offre.ouverte, finOffre: offre.finInscriptions,
     prixPro: pro ? `${pro.montant} ${pro.devise === "MAD" ? "DH" : pro.devise}` : null,
     delaiReponseH: Math.round(DELAI_REPONSE_MS / 3600000),
@@ -170,7 +169,7 @@ function paragraphe(sujet, f, lien) {
   switch (sujet) {
     case "commission":
       return m
-        ? `Commission : ${pct(f.tauxStandard)} sur chaque ${m.objet} réalisée via VIT AUTO, pour les Partenaires Fondateurs et les abonnés de l'Espace Pro. L'inscription est gratuite, sans frais fixes.`
+        ? `Commission : ${pct(f.tauxStandard)} sur chaque ${m.objet} réalisée via VIT AUTO, pour les Partenaires Fondateurs et les abonnés de l'Espace Pro ; ${pct(f.tauxGratuit)} sans offre ni abonnement (formule gratuite). L'inscription est gratuite, sans frais fixes.`
         : `Commissions (Partenaires Fondateurs et abonnés de l'Espace Pro) : ${toutesCommissions()}. L'inscription est gratuite, sans frais fixes.`;
     case "paiement":
       return "Paiement : vos clients vous règlent directement, par les moyens que vous acceptez. VIT AUTO ne retient ni ne bloque aucun fonds ; sa commission vous est facturée à part.";
@@ -184,8 +183,8 @@ function paragraphe(sujet, f, lien) {
         : "L'Offre Partenaire Fondateur est terminée. Vous pouvez continuer gratuitement ou vous abonner à l'Espace Pro.";
     case "apres12mois":
       return m
-        ? `Après les 12 mois, vous choisissez : garder l'Espace Pro${f.prixPro ? ` à ${f.prixPro} par mois` : ""} (commission ${pct(f.tauxStandard)}), ou passer à la formule gratuite (commission ${pct(f.tauxGratuit)} à partir du ${dateFr(f.gratuitDepuis)}).`
-        : `Après les 12 mois, vous choisissez : garder l'Espace Pro${f.prixPro ? ` à ${f.prixPro} par mois` : ""} avec la commission réduite, ou passer à la formule gratuite (commission plus élevée à partir du ${dateFr(f.gratuitDepuis)}).`;
+        ? `Après les 12 mois, vous choisissez : garder l'Espace Pro${f.prixPro ? ` à ${f.prixPro} par mois` : ""} (commission ${pct(f.tauxStandard)}), ou passer à la formule gratuite (commission ${pct(f.tauxGratuit)}).`
+        : `Après les 12 mois, vous choisissez : garder l'Espace Pro${f.prixPro ? ` à ${f.prixPro} par mois` : ""} avec la commission réduite, ou passer à la formule gratuite (commission plus élevée).`;
     case "societe":
       return "Société avec plusieurs chauffeurs ou une flotte : le compte appartient à la société et c'est le gérant qui le gère. Seul le gérant fait vérifier son identité, une seule fois (pièce d'identité et selfie) : cela prouve qu'une personne réelle répond de la société. Chaque chauffeur a ensuite sa fiche, avec son véhicule et son permis de conduire ; son CV n'est demandé que s'il est proposé au mois ou à l'embauche. Le registre de commerce est facultatif et donne le badge « Entreprise vérifiée ». Lors de l'inscription, choisissez « Entreprise » comme type de compte.";
     case "inscription":

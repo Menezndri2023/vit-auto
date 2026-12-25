@@ -5,6 +5,11 @@ import Booking from "../models/Booking.js";
 import CommissionLedger from "../models/CommissionLedger.js";
 import { createUser, createDriverDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
+import { sansGrilleGratuite } from "./helpers/grilleStandard.js";
+
+// Grille standard : depuis le 26/12/2026, un compte sans offre ni abonnement
+// paie la grille gratuit (tests/helpers/grilleStandard.js).
+sansGrilleGratuite();
 
 // Pôle chauffeur (audit 2026-11-30, demande de l'exploitant) : le contrôle
 // VIT AUTO s'applique à une mission de chauffeur comme à une location —

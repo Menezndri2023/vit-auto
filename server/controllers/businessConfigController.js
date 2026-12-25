@@ -35,6 +35,7 @@ export const getPricingConfig = async (_req, res) => {
       ...config.commissions,
       gratuit: { ...d.gratuit, ...(config.commissions?.gratuit || {}) },
       gratuitDepuis: config.commissions?.gratuitDepuis ?? d.gratuitDepuis,
+      gratuitAnciensDepuis: config.commissions?.gratuitAnciensDepuis ?? d.gratuitAnciensDepuis,
     };
     res.json({ config });
   } catch (err) {

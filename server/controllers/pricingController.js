@@ -50,6 +50,7 @@ export const getPublicConfig = async (_req, res) => {
         ...config.commissions,
         gratuit: { ...DEFAULT_PRICING_CONFIG.commissions.gratuit, ...(config.commissions?.gratuit || {}) },
         gratuitDepuis: config.commissions?.gratuitDepuis ?? DEFAULT_PRICING_CONFIG.commissions.gratuitDepuis,
+        gratuitAnciensDepuis: config.commissions?.gratuitAnciensDepuis ?? DEFAULT_PRICING_CONFIG.commissions.gratuitAnciensDepuis,
       },
       foundingPartner: config.foundingPartner,
       serviceFee:      config.serviceFee,

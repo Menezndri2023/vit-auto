@@ -54,7 +54,6 @@ import LitigesTransaction from "../components/LitigesConditions/LitigesTransacti
 import { useOutils } from "../hooks/useOutils";
 import { avecStatutAffiche } from "../utils/contestation";
 import SommesDuesVitAuto from "../components/SommesDuesVitAuto/SommesDuesVitAuto.jsx";
-import MaFormule from "../components/MaFormule/MaFormule.jsx";
 import { deviseDesPrix, transformerMontants } from "../utils/prixAnnonce";
 import { EQUIPEMENTS_VENTE, RE_VIN, normaliserVin } from "../constants/ficheVente";
 
@@ -1682,9 +1681,6 @@ export default function VendorDashboard() {
   const [legalDocuments, setLegalDocuments] = useState([]); // LOI/Agreement — voir contractController.getPartnerContracts
   const [subscription,   setSubscription]   = useState(null);
   const [includedBoosts, setIncludedBoosts] = useState(null);
-  const [commissions,    setCommissions]    = useState(null); // taux de ce partenaire (carte « Ma formule »)
-  const [prixPro,        setPrixPro]        = useState(null); // prix mensuel du Pro, devise du partenaire
-  const [subLoading,     setSubLoading]     = useState(true);
   const [commRates,      setCommRates]      = useState(null); // { location, essai, chauffeur, leasing } — depuis /api/pricing/config
   const [partnerStats,   setPartnerStats]   = useState(null); // agrégation serveur — voir loadPartnerStats
   const [analytics,      setAnalytics]      = useState(null); // tendance mensuelle, top véhicules, clientèle — voir loadAnalytics
@@ -2238,14 +2234,14 @@ export default function VendorDashboard() {
   const [personalDisputeText, setPersonalDisputeText] = useState("");
 
   useEffect(() => {
-    if (!isAuthenticated || !token) { setSubLoading(false); return; }
+    if (!isAuthenticated || !token) return;
     fetch("/api/subscriptions/me", { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json())
       // Le quota est CALCULÉ par le serveur : l'interface l'affiche, elle ne le
       // recompte jamais — deux calculs finiraient par diverger, et c'est le
       // partenaire qui verrait un chiffre faux avant de cliquer.
-      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); setCommissions(d.commissions || null); setPrixPro(d.pricing?.plans?.business || null); })
-      .catch(() => {}).finally(() => setSubLoading(false));
+      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); })
+      .catch(() => {});
   }, [isAuthenticated, token]);
 
   // Taux de commission courants (standard ou premium selon l'abonnement actif) —
@@ -2451,8 +2447,6 @@ export default function VendorDashboard() {
   // Trouvé par les tests de rendu (probe/screens.member).
   const isIndividualSeller = user?.sellerType === "particulier" && !user?.isFounder;
 
-  const isPro   = subscription?.plan && subscription.plan !== "free" && subscription?.planDetails?.isActive;
-  const estFondateur = outils.statut === "fondateur";
 
   /* ── Actions ─────────────────────────────────────────────────────────────── */
   const handleBoost = async (vehicleId, tier = "30d", promoCode = "") => {
@@ -3704,6 +3698,10 @@ export default function VendorDashboard() {
               statistiques, équipe, API, assistance ET les outils avancés de
               /partner-pms adaptés au métier. Visible par TOUS les partenaires :
               chaque outil montre ce qu'il contient et ce qui l'ouvre. */}
+          {/* « Ma formule » vit dans Mon compte (lot 3, exploitant 23/12/2026). */}
+          <Link to="/profile?onglet=formule" className={styles.headerLink} data-lien-formule>
+            <Receipt size={16} aria-hidden="true" /> Ma formule
+          </Link>
           <Link to="/vendor/pro" className={`${styles.headerLink} ${styles.headerLinkPro}`}>
             <Star size={16} aria-hidden="true" /> Outils Pro
           </Link>
@@ -3721,21 +3719,6 @@ export default function VendorDashboard() {
           vaut pour tous les partenaires. */}
       <BandeauValidation token={token} styles={styles} publicationOuverte={!!user.peutPublier} />
       <BandeauActivation token={token} styles={styles} partenaire={user?.role === "partenaire"} />
-
-      {/* ── Ma formule (lot C, 2026-12-11) ──────────────────────────────────
-          Remplace le bandeau de plan : formule, ce qu'elle inclut, jusqu'à
-          quand, et les taux de commission de CE partenaire (serveur). */}
-      {!subLoading && (
-        <MaFormule
-          statut={isPro ? "abonne" : estFondateur ? "offre" : "gratuit"}
-          plan={subscription?.plan}
-          finLe={isPro ? subscription?.planDetails?.endDate : estFondateur ? outils.fondateurJusquau : null}
-          miseEnAvant={includedBoosts}
-          commissions={commissions}
-          prixPro={prixPro}
-          activites={[user?.partnerActivity || user?.activity, ...(user?.partnerActivities || [])].filter(Boolean)}
-        />
-      )}
 
       {/* ══ NAVIGATION ════════════════════════════════════════════════════ */}
       <nav className={styles.nav} ref={barreOnglets}>

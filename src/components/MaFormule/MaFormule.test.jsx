@@ -37,3 +37,22 @@ describe("Carte « Ma formule » — accès à l'Offre Partenaire", () => {
     expect(screen.queryByRole("link", { name: /Rejoindre l'Offre Partenaire/ })).toBeNull();
   });
 });
+
+// Grille gratuit dès maintenant (lot 3, 23/12/2026) : un nouveau compte paie
+// déjà 15 % ; la carte montre ce qu'il paierait avec l'Espace Pro et quand le
+// Pro se rembourse.
+describe("Carte « Ma formule » — gratuit qui paie déjà la grille gratuit", () => {
+  beforeEach(() => _reinitialiserCacheOffre());
+
+  it("taux actuels, taux avec l'Espace Pro et seuil de rentabilité, sans grille future", async () => {
+    simulerApi({ routes: { "/api/partner-onboarding/availability": { available: true, finInscriptions: "2027-06-30T23:59:59Z" } } });
+    renderPage(<MaFormule statut="gratuit" activites={["loueur"]} prixPro={{ montant: 199, devise: "MAD" }}
+      commissions={{ actuelle: { location: 0.15, chauffeur: 0.15 }, avecPro: { location: 0.1, chauffeur: 0.1 } }} />, { route: "/profile", path: "/profile" });
+    const carte = await waitFor(() => { const c = document.querySelector("[data-ma-formule=gratuit]"); expect(c).not.toBeNull(); return c; }, ATTENTE);
+    expect(carte.textContent).toMatch(/Votre commissionLocation\s*15 %/);
+    expect(carte.textContent).toMatch(/Avec l'Espace ProLocation\s*10 %/);
+    expect(carte.textContent).not.toMatch(/À partir du/);
+    expect(carte.textContent).not.toMatch(/Chauffeur/);
+    expect(carte.textContent).toMatch(/Le Pro \(199 DH par mois\) se rembourse dès 3\s980 DH de locations par mois/);
+  });
+});

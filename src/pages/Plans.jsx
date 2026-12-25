@@ -271,9 +271,9 @@ export default function Plans() {
 
   const std  = pricing.commissions?.standard  || FALLBACK_PRICING.commissions.standard;
   const fp   = pricing.foundingPartner        || FALLBACK_PRICING.foundingPartner;
-  // Grille de l'Espace Gratuit (2026-12-11), en vigueur à sa date d'effet.
+  // Grille de l'Espace Gratuit (2026-12-11), en vigueur dès l'inscription
+  // depuis le 23/12/2026 (préavis pour les comptes existants, prévenus à part).
   const grat = { ...FALLBACK_PRICING.commissions.gratuit, ...(pricing.commissions?.gratuit || {}) };
-  const gratDepuis = new Date(pricing.commissions?.gratuitDepuis || FALLBACK_PRICING.commissions.gratuitDepuis).toLocaleDateString("fr-FR", { timeZone: "UTC" });
   const sf   = pricing.serviceFee             || FALLBACK_PRICING.serviceFee;
   // Minimum et plafond des frais de service : grille du pays, dans sa devise (lot 5b-1).
   const grilleFrais = grille?.fraisService?.min != null ? grille : grilleDuPays(pricing.grillesPays, "MA");
@@ -453,7 +453,7 @@ export default function Plans() {
                   const seuil = Math.ceil(Math.round((mensuel / ecart) * 100) / 100 / 10) * 10;
                   return (
                     <p className={styles.planRentable} data-testid={`rentable-${plan.id}`}>
-                      {t("plans.breakEven", { date: gratDepuis, montant: formatLiteral(seuil, grille?.devise || "MAD") })}
+                      {t("plans.breakEven", { montant: formatLiteral(seuil, grille?.devise || "MAD") })}
                     </p>
                   );
                 })()}
@@ -553,7 +553,7 @@ export default function Plans() {
                   un avantage inexistant. */}
               {afficherFondateur && <div className={`${styles.commCell} ${styles.commCellActive}`}>{t("plans.comm.founder")}</div>}
               <div className={styles.commCell}>{t(afficherFondateur ? "plans.comm.standard" : "plans.comm.single")}</div>
-              <div className={styles.commCell}>{t("plans.comm.gratuit", { date: gratDepuis })}</div>
+              <div className={styles.commCell}>{t("plans.comm.gratuit")}</div>
             </div>
             {/* Rows */}
             {COMMISSIONS.map((row) => (

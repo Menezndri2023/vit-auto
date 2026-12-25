@@ -9,6 +9,11 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 import { calculerLivraisonPiece } from "../services/partShipping.js";
 import CountryConfig from "../models/CountryConfig.js";
 import ExchangeRate from "../models/ExchangeRate.js";
+import { sansGrilleGratuite } from "./helpers/grilleStandard.js";
+
+// Grille standard : depuis le 26/12/2026, un compte sans offre ni abonnement
+// paie la grille gratuit (tests/helpers/grilleStandard.js).
+sansGrilleGratuite();
 
 // Secteur « pièces détachées » (2026-09-14) : publication → commande livrée →
 // confirmation → expédition → réception confirmée → commission.

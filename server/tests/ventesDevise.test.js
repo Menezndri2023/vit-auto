@@ -9,6 +9,11 @@ import { ventesParDevise } from "../utils/ventesParDevise.js";
 import { calculerResume, composerMessage } from "../utils/weeklyFunnelReport.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
+import { sansGrilleGratuite } from "./helpers/grilleStandard.js";
+
+// Grille standard : depuis le 26/12/2026, un compte sans offre ni abonnement
+// paie la grille gratuit (tests/helpers/grilleStandard.js).
+sansGrilleGratuite();
 
 // Lot 4b (exploitant, 2026-12-03 : « zéro conversion ») : une demande de vente
 // garde le prix de l'annonce dans SA devise ; la vente déclarée, sa commission

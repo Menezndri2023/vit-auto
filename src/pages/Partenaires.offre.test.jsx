@@ -20,8 +20,9 @@ describe("Page Partenaires — Offre Partenaire", () => {
     ouvrir(true);
     await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU 30 juin 2027/i, undefined, ATTENTE);
     expect(screen.queryByText(/1ʳᵉ ÉTAPE/)).toBeNull();
-    // Location : 10 % (Offre Partenaire · Espace Pro), 15 % pour l'Espace Gratuit dès le 01/07/2027.
-    expect(screen.getAllByText(/Espace Gratuit dès le 01\/07\/2027/).length).toBeGreaterThan(0);
+    // Location : 10 % (Offre Partenaire · Espace Pro), 15 % pour l'Espace Gratuit (en vigueur, sans date à venir).
+    expect(screen.getAllByText(/^Espace Gratuit$/).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/01\/07\/2027/);
     expect(screen.getAllByText("15 %").length).toBeGreaterThan(0);
   });
 

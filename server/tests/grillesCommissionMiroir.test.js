@@ -12,5 +12,6 @@ describe("Grilles de commission — miroir front ↔ serveur", () => {
     expect(GRILLES_COMMISSION_REPLI.premium).toEqual(c.premium);
     expect(GRILLES_COMMISSION_REPLI.gratuit).toEqual(c.gratuit);
     expect(new Date(GRILLES_COMMISSION_REPLI.gratuitDepuis).toISOString()).toBe(new Date(c.gratuitDepuis).toISOString());
+    expect(new Date(GRILLES_COMMISSION_REPLI.gratuitAnciensDepuis).toISOString()).toBe(new Date(c.gratuitAnciensDepuis).toISOString());
   });
 });

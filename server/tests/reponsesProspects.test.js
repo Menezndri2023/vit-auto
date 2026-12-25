@@ -74,18 +74,20 @@ describe("Réponses prospects — analyse", () => {
 });
 
 describe("Réponses prospects — brouillon officiel", () => {
-  it("chiffres lus dans la configuration : chauffeur 10 %, gratuit 15 % dès le 1er juillet 2027, Pro 199 DH, 2 h, 72 h", async () => {
+  it("chiffres lus dans la configuration : chauffeur 10 %, gratuit 15 %, Pro 199 DH, 2 h, 72 h", async () => {
     const f = await fiche("chauffeur1@exemple.ma");
     const a = S.analyserMessage({ texte: S.sansCitation(CINQ_QUESTIONS) });
     const b = S.composerReponse({ fiche: f, analyse: { ...a, sujets: [...a.sujets, "delai"] }, faits: await S.faitsOfficiels(f.secteur), sujetRecu: "Re: Vos clients" });
     expect(b.sujet).toBe("Re: Vos clients");
     expect(b.corps).toContain("Commission : 10 % sur chaque course");
+    expect(b.corps).toContain("15 % sans offre ni abonnement (formule gratuite)");
     expect(b.corps).toContain("vos clients vous règlent directement");
     expect(b.corps).toContain("72 heures pour répondre");
     expect(b.corps).toContain("2 heures pour l'accepter");
     expect(b.corps).toMatch(/ouverte jusqu'au 30 juin 2027/);
     expect(b.corps).toContain("valeur 199 DH par mois");
-    expect(b.corps).toContain("commission 15 % à partir du 1 juillet 2027");
+    expect(b.corps).toContain("passer à la formule gratuite (commission 15 %)");
+    expect(b.corps).not.toMatch(/juillet 2027/);
     expect(b.corps).toMatch(/\/partenaires\?utm_source=email/);
     expect(b.corps).not.toMatch(/séquestre/i);
   });

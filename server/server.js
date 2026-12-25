@@ -1841,6 +1841,16 @@ const startServer = async () => {
       const w = await cloreTachesRepondeurs();
       logger.info(`[Migration] réponses prospects : ${r.prets}/${r.examines} e-mail(s) avec brouillon prêt, ${w} tâche(s) WhatsApp de répondeur close(s).`);
     });
+    // Grille de l'Espace Gratuit dès maintenant (lot 3, exploitant 23/12/2026) :
+    // dates du lot posées sur la configuration (si elle porte encore le
+    // 01/07/2027), puis préavis de 30 jours envoyé UNE fois aux partenaires
+    // existants dont la commission changera (application + e-mail).
+    await runOnceMigration("grille-gratuite-maintenant-2026-12-26", async () => {
+      const { appliquerDatesGrilleGratuite, envoyerPreavisGrilleGratuite } = await import("./services/preavisGrilleGratuite.js");
+      const d = await appliquerDatesGrilleGratuite();
+      const r = await envoyerPreavisGrilleGratuite();
+      logger.info(`[Migration] grille gratuite : dates ${d.modifie ? "posées" : "inchangées"}, ${r.prevenus} partenaire(s) prévenu(s) (${r.emails} e-mail(s)) sur ${r.examines}.`);
+    });
 
 
     // ── BullMQ : queues + workers (si Redis configuré) ───────────────────

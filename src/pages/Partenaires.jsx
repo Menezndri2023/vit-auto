@@ -56,7 +56,6 @@ export default function Partenaires() {
   const { user } = useAuth();
   const { search } = useLocation();
   const estPartenaire = user?.role === "partenaire" || !!user?.isFounder;
-  const dateGratuit = new Date(G.gratuitDepuis).toLocaleDateString("fr-FR", { timeZone: "UTC" });
   // Publicité d'arrivée → accroche du métier et métier présélectionné (23/12/2026).
   const metier = metierDeCampagne(search);
   const inscription = lienAvecOrigine(metier ? `/register?role=partenaire&activite=${metier}` : "/register?role=partenaire", "partenaires", search);
@@ -129,7 +128,7 @@ export default function Partenaires() {
             <tr>
               <th scope="col">{t("part.commCol")}</th>
               <th scope="col">{t("part.rateNow")}</th>
-              <th scope="col">{t("part.rateFree", { date: dateGratuit })}</th>
+              <th scope="col">{t("part.rateFree")}</th>
             </tr>
           </thead>
           <tbody>

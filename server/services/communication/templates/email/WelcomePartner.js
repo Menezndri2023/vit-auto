@@ -44,7 +44,8 @@ export function welcomePartnerTemplate({ firstName, companyName, partnerType, da
       Inscription et publication gratuites, Espace Pro offert pendant 12 mois après signature de votre accord.
       Commissions (grille des fondateurs et des abonnés, uniquement sur une opération conclue) : location, chauffeur et loisirs 10 %,
       vente de véhicules 2 % (importés ou exportés compris), pièces détachées 5 %, logistique 0 %.
-      L'Espace Gratuit paie une grille plus élevée à partir du 01/07/2027.
+      Sans offre ni abonnement, l'Espace Gratuit paie une grille plus élevée : location, chauffeur et loisirs 15 %,
+      vente de véhicules 3 %, pièces détachées et leasing 7 %.
     `, "info")}
 
     ${btn("Suivre mon dossier", dashboardUrl || BRAND.baseUrl + "/partner-onboarding", "primary")}

@@ -38,7 +38,7 @@ describe("Page Partenaires — version courte", () => {
     expect(screen.queryByText(/devise de chaque visiteur/)).toBeNull();
   });
 
-  it("tableau des commissions : taux actuel et Espace Gratuit dès le 01/07/2027, par métier", async () => {
+  it("tableau des commissions : taux actuel et Espace Gratuit, par métier", async () => {
     afficher();
     const ligne = (await screen.findByRole("rowheader", { name: "Location" }, ATTENTE)).closest("tr");
     expect([...ligne.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["10 %", "15 %"]);
@@ -46,7 +46,7 @@ describe("Page Partenaires — version courte", () => {
     expect([...vente.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["2 %", "3 %"]);
     const logistique = screen.getByRole("rowheader", { name: "Logistique et transport" }).closest("tr");
     expect([...logistique.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["0 %", "0 %"]);
-    expect(screen.getByRole("columnheader", { name: /Espace Gratuit dès le 01\/07\/2027/ })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: /^Espace Gratuit$/ })).toBeTruthy();
   });
 
   it("chaque lien d'inscription porte from=partenaires et recopie les utm_* d'arrivée", async () => {

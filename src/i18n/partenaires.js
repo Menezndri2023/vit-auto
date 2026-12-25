@@ -25,8 +25,9 @@
  * (server/config/defaultPricingConfig.js).
  *
  * DEUX GRILLES depuis le 2026-12-11 : la grille ci-dessus reste celle des
- * fondateurs et des abonnés ; l'Espace Gratuit passe à une grille plus élevée
- * le 01/07/2027 (constants/grillesCommission.js). La page affiche les deux.
+ * fondateurs et des abonnés ; l'Espace Gratuit paie une grille plus élevée,
+ * en vigueur depuis le 23/12/2026 (constants/grillesCommission.js). La page
+ * affiche les deux.
  *
  * VERSION COURTE le 2026-12-16 : les blocs « Qui peut devenir partenaire »,
  * « Espace pro » et « Import-export » sont retirés (deux liens simples en bas
@@ -147,7 +148,7 @@ export default {
   "part.commDetail": { fr: "Détail et exemples de calcul", en: "Details and worked examples", ar: "التفاصيل وأمثلة الحساب", es: "Detalle y ejemplos de cálculo", zh: "详情与计算示例" },
   "part.moreLinks":  { fr: "Liens utiles", en: "Useful links", ar: "روابط مفيدة", es: "Enlaces útiles", zh: "实用链接" },
   "part.rateNow":  { fr: "Offre Partenaire Fondateur · Espace Pro", en: "Founding Partner Offer · Pro space", ar: "عرض الشريك · الفضاء الاحترافي", es: "Oferta Socio Fundador · Espacio Pro", zh: "合作伙伴优惠 · 专业空间" },
-  "part.rateFree": { fr: "Espace Gratuit dès le {date}", en: "Free space from {date}", ar: "الفضاء المجاني ابتداءً من {date}", es: "Espacio Gratuito desde el {date}", zh: "免费空间自 {date} 起" },
+  "part.rateFree": { fr: "Espace Gratuit", en: "Free space", ar: "الفضاء المجاني", es: "Espacio Gratuito", zh: "免费空间" },
   "part.negotiated": { fr: "Négociée", en: "Negotiated", ar: "تفاوضية", es: "Negociada", zh: "面议" },
   "part.c.rental":    { fr: "Location", en: "Rental", ar: "التأجير", es: "Alquiler", zh: "租赁" },
   "part.c.rentalNote": { fr: "Ex. 500 DH loué → 50 DH de commission", en: "E.g. MAD 500 rented → MAD 50 commission", ar: "مثال: تأجير بـ ٥٠٠ درهم ← عمولة ٥٠ درهماً", es: "Ej. 500 MAD alquilado → 50 MAD de comisión", zh: "例：租金 500 迪拉姆 → 佣金 50 迪拉姆" },

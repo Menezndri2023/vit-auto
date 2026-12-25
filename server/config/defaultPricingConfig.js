@@ -44,12 +44,16 @@ export const DEFAULT_PRICING_CONFIG = {
     premium:  { vente: 0.02, location: 0.10, chauffeur: 0.10, import_export: 0.03, leasing: 0.05, activite: 0.10, piece: 0.05, piece_import: 0.05 },
     // Grille GRATUIT (exploitant, 2026-12-11) : partenaire sans Offre
     // Partenaire en cours ni abonnement actif. Plus haute, pour inciter à
-    // l'offre ou à l'Espace Pro. En vigueur le 01/07/2027 (lendemain de la fin
-    // de l'offre) ; avant cette date, tout le monde paie `standard`. Les
-    // transactions conclues gardent leur taux (commissionFigee). Import-export
-    // général : 5 % (exploitant, 2026-12-11).
+    // l'offre ou à l'Espace Pro. Les transactions conclues gardent leur taux
+    // (commissionFigee). Import-export général : 5 % (exploitant, 2026-12-11).
+    //
+    // En vigueur DÈS MAINTENANT (exploitant, 23/12/2026, remplace le
+    // 01/07/2027) : `gratuitDepuis` pour les comptes créés à partir de cette
+    // date ; `gratuitAnciensDepuis` pour les comptes créés avant (préavis de
+    // 30 jours, prévenus une fois — services/preavisGrilleGratuite.js).
     gratuit:  { vente: 0.03, location: 0.15, chauffeur: 0.15, import_export: 0.05, leasing: 0.07, activite: 0.15, piece: 0.07, piece_import: 0.07 },
-    gratuitDepuis: "2027-07-01T00:00:00Z",
+    gratuitDepuis: "2026-12-26T00:00:00Z",
+    gratuitAnciensDepuis: "2027-01-26T00:00:00Z",
   },
   // Grille FONDATEUR — depuis le 2026-10-27, IDENTIQUE au standard : la
   // nouvelle grille est égale ou inférieure à l'ancienne grille fondateur sur

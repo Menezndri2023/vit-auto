@@ -6,6 +6,11 @@ import PricingConfig from "../models/PricingConfig.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import Subscription from "../models/Subscription.js";
 import { createUser } from "./helpers/fixtures.js";
+import { sansGrilleGratuite } from "./helpers/grilleStandard.js";
+
+// Grille standard : depuis le 26/12/2026, un compte sans offre ni abonnement
+// paie la grille gratuit (tests/helpers/grilleStandard.js).
+sansGrilleGratuite();
 
 const seedPricingConfig = () => PricingConfig.create({
   key: "global",

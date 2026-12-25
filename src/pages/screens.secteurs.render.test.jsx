@@ -50,10 +50,11 @@ describe("Secteurs d'activité et page Tarifs — rendu", () => {
     // de l'URL (i18n/langueUrl.js) : la page se rend en français, et
     // l'assertion doit dire ce qu'elle voulait dire.
     // 2026-12-11 : grille standard pour fondateurs et abonnés, grille Gratuit
-    // plus élevée à partir du 01/07/2027 — annoncée, avec sa date.
+    // plus élevée, en vigueur (23/12/2026) — plus aucune date à venir.
     expect(container.textContent).toMatch(/Espace Gratuit paie une commission plus élevée/i);
-    expect(container.textContent, "colonne Gratuit du tableau").toMatch(/Espace Gratuit \(dès le 01\/07\/2027\)/);
-    expect(container.textContent).toMatch(/Espace Gratuit a sa propre grille, plus élevée, à partir du 01\/07\/2027/);
+    expect(container.textContent, "colonne Gratuit du tableau").toMatch(/Fondateurs et abonnés \(Espace Pro\)Espace GratuitLocation10 %15 %/);
+    expect(container.textContent).toMatch(/Espace Gratuit a sa propre grille, plus élevée\./);
+    expect(container.textContent).not.toMatch(/01\/07\/2027/);
     expect(container.textContent).not.toMatch(/identique pour tous les partenaires et tous les plans|jamais une remise sur la commission/i);
     expect(container.textContent).toMatch(/ne se cumulent jamais/i);
     expect(container.textContent).not.toMatch(/Taux préférentiel/i);

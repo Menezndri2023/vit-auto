@@ -10,7 +10,8 @@ import styles from "./MaFormule.module.css";
 // Premium, sous abonnement), Offre Partenaire Fondateur (Espace Pro offert 12 mois +
 // commission réduite). La carte dit au partenaire ce qu'il a, jusqu'à quand,
 // ce qu'il paie en commission — taux calculés par le serveur, ceux qui seront
-// facturés — et, pour un gratuit, la grille qui s'appliquera à sa date d'effet.
+// facturés — et, pour un gratuit, la grille qui s'appliquera à la fin de son
+// préavis ou, s'il la paie déjà, les taux qu'il aurait avec l'Espace Pro.
 
 const LIBELLE_METIER = {
   location: "Location", chauffeur: "Chauffeur", activite: "Loisirs", essai: "Vente de véhicules",
@@ -42,14 +43,18 @@ const NOM_ACTIVITE = {
 };
 
 // « Le Pro se rembourse dès X de <activité> par mois » (exploitant, 2026-12-11) :
-// prix du Pro ÷ écart entre la grille gratuit à venir et la grille actuelle,
-// sur le métier du partenaire où l'écart est le plus fort.
+// prix du Pro ÷ écart entre la grille gratuit et celle de l'Espace Pro, sur le
+// métier du partenaire où l'écart est le plus fort. Grille gratuit : celle
+// qu'il paie déjà (`actuelle`, avec `avecPro`) ou celle qui viendra à la fin
+// de son préavis (`future`, l'actuelle étant alors celle du Pro).
 function seuilRentabilite(prixPro, commissions, metiers) {
-  if (!prixPro?.montant || !commissions?.future) return null;
+  if (!prixPro?.montant || !(commissions?.future || commissions?.avecPro)) return null;
+  const gratuit = commissions.future || commissions.actuelle;
+  const pro = commissions.future ? commissions.actuelle : commissions.avecPro;
   let meilleur = null;
   for (const m of metiers) {
     // Arrondi au dix-millième : 0,15 − 0,10 vaut 0,04999… en virgule flottante.
-    const ecart = Math.round(((commissions.future[m] ?? 0) - (commissions.actuelle[m] ?? 0)) * 10000) / 10000;
+    const ecart = Math.round(((gratuit[m] ?? 0) - (pro[m] ?? 0)) * 10000) / 10000;
     if (ecart > 0.0001 && (!meilleur || ecart > meilleur.ecart)) meilleur = { metier: m, ecart };
   }
   if (!meilleur) return null;
@@ -72,7 +77,7 @@ function Taux({ grille, metiers }) {
  * @param {string} [p.plan]        identifiant du palier (business, exportateur…) — abonné
  * @param {Date|string} [p.finLe]  fin de l'abonnement ou de l'Offre Partenaire Fondateur
  * @param {{total:number,restants:number}} [p.miseEnAvant]
- * @param {{actuelle:object,future?:object,aPartirDu?:string}} [p.commissions]
+ * @param {{actuelle:object,future?:object,aPartirDu?:string,avecPro?:object}} [p.commissions]
  * @param {string[]} [p.activites] métiers du partenaire (partnerActivity + partnerActivities)
  * @param {{montant:number,devise:string}} [p.prixPro] prix mensuel du Pro dans la devise du partenaire
  */
@@ -124,12 +129,18 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
               <p className={styles.sousTitre}>À partir du {dateFr(commissions.aPartirDu)} (Espace Gratuit)</p>
               <Taux grille={commissions.future} metiers={metiers} />
               <p className={styles.note}>Avec l'Espace Pro, vous gardez les taux d'aujourd'hui. Les réservations déjà conclues gardent leur taux.</p>
-              {rentable && (
-                <p className={styles.rentable} data-rentabilite>
-                  Le Pro ({montant(prixPro.montant, prixPro.devise)} par mois) se rembourse dès {montant(rentable.seuil, rentable.devise)} de {NOM_ACTIVITE[rentable.metier] || "transactions"} par mois.
-                </p>
-              )}
             </>
+          )}
+          {commissions.avecPro && statut === "gratuit" && (
+            <>
+              <p className={styles.sousTitre}>Avec l'Espace Pro</p>
+              <Taux grille={commissions.avecPro} metiers={metiers} />
+            </>
+          )}
+          {rentable && (
+            <p className={styles.rentable} data-rentabilite>
+              Le Pro ({montant(prixPro.montant, prixPro.devise)} par mois) se rembourse dès {montant(rentable.seuil, rentable.devise)} de {NOM_ACTIVITE[rentable.metier] || "transactions"} par mois.
+            </p>
           )}
         </div>
       )}

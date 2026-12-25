@@ -285,23 +285,31 @@ async function maFormule(browser) {
   const gratuit = await apiAs(email, MDP);
   const me = attendu(await gratuit("/api/subscriptions/me"), 200, "abonnement du gratuit");
   const c = me.commissions;
-  if (!c?.actuelle || c.actuelle.location !== 0.10) throw new Error(`taux actuel location attendu 10 % : ${JSON.stringify(c?.actuelle)}`);
-  if (Date.now() < Date.parse("2027-07-01T00:00:00Z")) {
-    if (c.future?.location !== 0.15 || c.future?.import_export !== 0.05) throw new Error(`grille gratuit future inattendue : ${JSON.stringify(c.future)}`);
+  // Grille gratuit dès maintenant (lot 3, 23/12/2026) : un compte créé depuis
+  // sa date paie 15 % tout de suite, sans grille future ; avant cette date
+  // (base locale amorcée plus tôt), 10 % puis 15 % à la fin du préavis.
+  if (c?.future) {
+    if (c.actuelle?.location !== 0.10 || c.future.location !== 0.15 || c.future.import_export !== 0.05) throw new Error(`préavis inattendu : ${JSON.stringify(c)}`);
+  } else if (c?.actuelle?.location !== 0.15 || c.actuelle.import_export !== 0.05) {
+    throw new Error(`grille gratuit attendue pour un nouveau compte : ${JSON.stringify(c?.actuelle)}`);
   }
   const { ctx, page } = await contexte(browser, "ma formule", journal);
   await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.fill("#login-identifier", email); await page.fill("#login-password", MDP);
   await page.click("button[type=submit]");
   await page.waitForFunction(() => !!localStorage.getItem("vit-auto-token"), null, { timeout: 30000 });
+  // « Ma formule » vit dans Mon compte (lot 3) ; l'espace partenaire y mène.
   await pageSaine(page, "/vendor/dashboard", "ma formule", journal);
+  if (await page.locator("[data-ma-formule]").count()) journal.push("[ma formule] carte encore affichée dans l'espace partenaire");
+  if (!(await page.locator("a[data-lien-formule][href='/profile?onglet=formule']").count())) journal.push("[ma formule] lien « Ma formule » absent de l'espace partenaire");
+  await pageSaine(page, "/profile?onglet=formule", "ma formule", journal);
   const carte = page.locator("[data-ma-formule=gratuit]");
   await carte.waitFor({ timeout: 30000 }).catch(() => {});
   const t = (await carte.count()) ? (await carte.innerText()).replace(/\s+/g, " ") : "";
   if (!t) journal.push("[ma formule] carte absente pour un gratuit");
   else {
-    if (!/Location 10\s?%/.test(t)) journal.push(`[ma formule] taux actuel absent : ${t.slice(0, 200)}`);
-    if (c.future && !/À partir du 01\/07\/2027/i.test(t)) journal.push(`[ma formule] grille future absente : ${t.slice(0, 200)}`);
+    if (!new RegExp(`Location ${c.future ? 10 : 15}\\s?%`).test(t)) journal.push(`[ma formule] taux actuel absent : ${t.slice(0, 200)}`);
+    if (c.future && !/À partir du \d\d\/\d\d\/\d{4}/i.test(t)) journal.push(`[ma formule] grille future absente : ${t.slice(0, 200)}`);
     if (/Chauffeur/.test(t)) journal.push("[ma formule] taux d'un métier qui n'est pas celui du partenaire");
     if (c.future && !/Le Pro \(.+ par mois\) se rembourse dès .+ de locations par mois/.test(t)) journal.push(`[ma formule] phrase de rentabilité absente : ${t.slice(-200)}`);
     if (!(await page.getByRole("link", { name: /Passer à l'Espace Pro/ }).count())) journal.push("[ma formule] aucun lien vers l'Espace Pro");
@@ -317,7 +325,7 @@ const PARCOURS = [
   ["Assurance — demande, prime, lecture client", "assurance", assurance],
   ["Publication d'une activité — directe, retrait admin", "activite", publicationActivite],
   ["Offre Partenaire fermée — interrupteur, plus de candidature, aucune impasse", "offre", offreFermee],
-  ["Ma formule — formule, inclus, taux du partenaire et grille gratuit future", "formule", maFormule],
+  ["Ma formule — dans Mon compte, formule, inclus, taux du partenaire (grille gratuit)", "formule", maFormule],
 ];
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 for (const [nom, cle, fn] of PARCOURS) {

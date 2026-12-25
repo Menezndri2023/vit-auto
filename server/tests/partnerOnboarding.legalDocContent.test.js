@@ -110,7 +110,7 @@ describe("generateLOI / generateAgreement — grille de commissions", () => {
     const user = await createUser({ role: "partenaire" });
     const loi = await generateLOI(docFondateur("VA-FP-2026-GRILLE2"), user, date);
     expect(loi).toContain("the Pro space (founders and subscribers) grid");
-    expect(loi).toContain("higher grid from 01/07/2027");
+    expect(loi).toContain("the Free space pays a separate, higher grid)");
     expect(loi).toContain("Free Pro Space");
     expect(loi).not.toMatch(/Premium Subscription|permanent top|mandatory/);
     expect(loi).toMatch(/vehicle sales, imported or exported included, 2%.*spare parts 5%.*import-export transactions 3% \(never added\).*logistics 0%/);

@@ -11,6 +11,11 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import PricingConfig from "../models/PricingConfig.js";
+import { sansGrilleGratuite } from "./helpers/grilleStandard.js";
+
+// Grille standard : depuis le 26/12/2026, un compte sans offre ni abonnement
+// paie la grille gratuit (tests/helpers/grilleStandard.js).
+sansGrilleGratuite();
 
 // Vente par demande d'essai — docs/vente-demande-essai.md.
 // Contrôleurs appelés directement sur la base en mémoire (voir mockReqRes).

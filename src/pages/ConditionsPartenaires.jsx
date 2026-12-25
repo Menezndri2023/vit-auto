@@ -55,7 +55,7 @@ export default function ConditionsPartenaires() {
           Conditions Générales Partenaires
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          En vigueur depuis le 1er Janvier 2026 · mise à jour le 11 décembre 2026 · VIT AUTO · vit-auto.com
+          En vigueur depuis le 1er Janvier 2026 · mise à jour le 26 décembre 2026 · VIT AUTO · vit-auto.com
         </p>
       </div>
 
@@ -143,11 +143,13 @@ export default function ConditionsPartenaires() {
           <Li><strong>Livraison GPS :</strong> forfait de base + tarif au kilomètre, fixés par pays dans sa devise, calculée dynamiquement, à la charge du client</Li>
         </ul>
         <p style={{ marginTop: 12 }}>
-          <strong>Espace Gratuit, à partir du 1er juillet 2027 :</strong> location, chauffeur, activités et loisirs
+          <strong>Espace Gratuit :</strong> location, chauffeur, activités et loisirs
           15 % ; vente de véhicules (importés ou exportés compris) 3 % ; pièces détachées 7 % ; leasing / crédit 7 % ;
-          import-export (transactions générales éligibles) 5 % ; logistique 0 %. Les Partenaires Fondateurs, pendant
-          leur offre, et les abonnés à l'Espace Pro gardent les taux ci-dessus. Toute hausse de taux est notifiée au
-          moins 30 jours avant son entrée en vigueur.
+          import-export (transactions générales éligibles) 5 % ; logistique 0 %. Cette grille s'applique dès
+          l'inscription aux comptes créés à partir du 26 décembre 2026 ; pour les comptes créés avant cette date,
+          elle s'applique à partir du 26 janvier 2027, après un préavis de 30 jours notifié à chaque partenaire
+          concerné. Les Partenaires Fondateurs, pendant leur offre, et les abonnés à l'Espace Pro gardent les taux
+          ci-dessus. Toute hausse de taux est notifiée au moins 30 jours avant son entrée en vigueur.
         </p>
         <p style={{ marginTop: 12 }}>
           Une même transaction ne porte qu'un seul taux : les commissions ne se cumulent pas. Le taux applicable
@@ -167,7 +169,7 @@ export default function ConditionsPartenaires() {
           parcours jusqu'au résultat. Tout prospect apporté par VIT AUTO reste attribué à VIT AUTO pendant
           <strong> 90 jours</strong> à compter de sa demande : si, durant cette période, ce prospect achète
           auprès du partenaire le véhicule concerné, la vente est réputée provenir de VIT AUTO et la commission
-          « Vente » applicable (2 %, ou 3 % dans l'Espace Gratuit à partir du 1er juillet 2027) est due sur le prix de vente final. Le partenaire déclare la vente (prix final, date) depuis son
+          « Vente » applicable (2 %, ou 3 % dans l'Espace Gratuit) est due sur le prix de vente final. Le partenaire déclare la vente (prix final, date) depuis son
           espace ; VIT AUTO la confirme avant facturation. Aucun abonnement, frais d'inscription ni frais de
           publication n'est exigé pour la mise en vente. Le contournement du parcours (coordonnées obtenues via
           VIT AUTO puis vente non déclarée) constitue un manquement au sens de l'article 3.

@@ -9,6 +9,11 @@ import CommissionLedger from "../models/CommissionLedger.js";
 import { createUser, createListing, createIETransaction } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 import { proposerConditions, accepterConditions } from "../services/conditionsLiberationService.js";
+import { sansGrilleGratuite } from "./helpers/grilleStandard.js";
+
+// Grille standard : depuis le 26/12/2026, un compte sans offre ni abonnement
+// paie la grille gratuit (tests/helpers/grilleStandard.js).
+sansGrilleGratuite();
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SÉQUESTRE IMPORT/EXPORT SUSPENDU (décision de l'exploitant, 2026-10-30)

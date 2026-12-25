@@ -2,6 +2,7 @@ import PricingConfig from "../models/PricingConfig.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import Subscription from "../models/Subscription.js";
 import DiscountCampaign from "../models/DiscountCampaign.js";
+import User from "../models/User.js";
 import { DEFAULT_PRICING_CONFIG, GRILLES_PAYS_DEPART } from "../config/defaultPricingConfig.js";
 import { appliquerModificationsEchues } from "./grilleTarifaire.js";
 import { arrondirLocal, deviseDuPays } from "../utils/montantLocal.js";
@@ -110,26 +111,65 @@ export async function resolveCommissionRate(type, ownerId, now = new Date()) {
     return config.commissions.premium[pricingType] ?? config.commissions.standard[pricingType] ?? 0.05;
   }
   if (fondateurEnCours) return config.commissions.standard[pricingType] ?? 0.05;
-  // Ni fondateur en cours ni abonné : grille GRATUIT à partir de sa date
-  // d'effet (01/07/2027, exploitant 2026-12-11). Un document de configuration
-  // sans cette grille retombe sur les valeurs par défaut.
-  const gratuit = grilleGratuit(config, now);
+  // Ni fondateur en cours ni abonné : grille GRATUIT à partir de SA date
+  // d'effet (dès l'inscription, ou fin du préavis pour un compte plus ancien —
+  // exploitant 23/12/2026). Un document de configuration sans cette grille
+  // retombe sur les valeurs par défaut.
+  const gratuit = grilleGratuit(config, now, await inscritLe(ownerId));
   if (gratuit && gratuit[pricingType] != null) return gratuit[pricingType];
   return config.commissions.standard[pricingType] ?? 0.05;
+}
+
+// Date de création du compte du partenaire (null s'il est inconnu).
+async function inscritLe(ownerId) {
+  if (!ownerId) return null;
+  const u = await User.findById(ownerId).select("createdAt").lean().catch(() => null);
+  return u?.createdAt || null;
+}
+
+// Dates de la grille gratuit : comptes créés depuis `nouveaux` la paient dès
+// l'inscription ; comptes plus anciens à partir de `anciens` (préavis).
+export function datesGrilleGratuit(config) {
+  const defaut = DEFAULT_PRICING_CONFIG.commissions;
+  const nouveaux = new Date(config?.commissions?.gratuitDepuis ?? defaut.gratuitDepuis);
+  const a = new Date(config?.commissions?.gratuitAnciensDepuis ?? defaut.gratuitAnciensDepuis);
+  // Jamais avant la date des nouveaux inscrits (un préavis ne raccourcit rien).
+  const anciens = Number.isNaN(a.getTime()) || a < nouveaux ? nouveaux : a;
+  return { nouveaux, anciens };
+}
+
+// Date à laquelle la grille gratuit s'applique à un compte créé le `inscrit`
+// (inconnu → date des comptes anciens, la plus favorable au partenaire).
+export function dateEffetGratuit(config, inscrit) {
+  const { nouveaux, anciens } = datesGrilleGratuit(config);
+  const d = inscrit ? new Date(inscrit) : null;
+  return d && !Number.isNaN(d.getTime()) && d >= nouveaux ? nouveaux : anciens;
 }
 
 // Taux de CE partenaire par métier, pour la carte « Ma formule » (lot C,
 // 2026-12-11) : calculés par resolveCommissionRate, donc identiques à ceux
 // facturés. `future` n'apparaît que si la grille gratuit changera ses taux à
-// sa date d'effet (partenaire ni fondateur en cours ni abonné).
+// SA date d'effet (partenaire ni fondateur en cours ni abonné, compte créé
+// avant le passage à la grille gratuit et encore en préavis).
 export const METIERS_COMMISSION = ["location", "chauffeur", "activite", "essai", "piece", "leasing", "import_export"];
 
 export async function commissionsDuPartenaire(ownerId, now = new Date()) {
   const config = await getConfig();
-  const depuis = new Date(config?.commissions?.gratuitDepuis ?? DEFAULT_PRICING_CONFIG.commissions.gratuitDepuis);
+  const depuis = dateEffetGratuit(config, await inscritLe(ownerId));
   const actuelle = {};
   for (const t of METIERS_COMMISSION) actuelle[t] = await resolveCommissionRate(t, ownerId, now);
-  if (Number.isNaN(depuis.getTime()) || depuis <= now) return { actuelle };
+  if (Number.isNaN(depuis.getTime()) || depuis <= now) {
+    // Partenaire qui paie déjà la grille gratuit : taux qu'il aurait avec
+    // l'Espace Pro (grille des abonnés), pour « le Pro se rembourse dès… ».
+    const avecPro = {};
+    let ecart = false;
+    for (const t of METIERS_COMMISSION) {
+      const pt = BOOKING_TYPE_TO_PRICING_TYPE[t] || t;
+      avecPro[t] = config.commissions?.premium?.[pt] ?? config.commissions?.standard?.[pt] ?? DEFAULT_PRICING_CONFIG.commissions.premium[pt] ?? actuelle[t];
+      if (avecPro[t] < actuelle[t]) ecart = true;
+    }
+    return ecart ? { actuelle, avecPro } : { actuelle };
+  }
   const future = {};
   let change = false;
   for (const t of METIERS_COMMISSION) {
@@ -139,10 +179,11 @@ export async function commissionsDuPartenaire(ownerId, now = new Date()) {
   return change ? { actuelle, future, aPartirDu: depuis } : { actuelle };
 }
 
-// Grille gratuit en vigueur à `now`, ou null avant sa date d'effet.
-export function grilleGratuit(config, now = new Date()) {
+// Grille gratuit en vigueur à `now` pour un compte créé le `inscrit`, ou null
+// avant sa date d'effet.
+export function grilleGratuit(config, now = new Date(), inscrit = null) {
   const defaut = DEFAULT_PRICING_CONFIG.commissions;
-  const depuis = new Date(config?.commissions?.gratuitDepuis ?? defaut.gratuitDepuis);
+  const depuis = dateEffetGratuit(config, inscrit);
   if (Number.isNaN(depuis.getTime()) || now.getTime() < depuis.getTime()) return null;
   return { ...defaut.gratuit, ...(config?.commissions?.gratuit || {}) };
 }

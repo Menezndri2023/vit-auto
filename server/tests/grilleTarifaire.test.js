@@ -13,6 +13,11 @@ import SystemMigration from "../models/SystemMigration.js";
 import { DEFAULT_PRICING_CONFIG } from "../config/defaultPricingConfig.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
+import { sansGrilleGratuite } from "./helpers/grilleStandard.js";
+
+// Grille standard : depuis le 26/12/2026, un compte sans offre ni abonnement
+// paie la grille gratuit (tests/helpers/grilleStandard.js).
+sansGrilleGratuite();
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GRILLE VERSIONNÉE, PRÉAVIS, TAUX CONSERVÉ (décision de l'exploitant, 2026-10-30)

@@ -1043,7 +1043,7 @@ export async function generateLOI(doc, user, date, { langue = "en" } = {}) {
   const lignesCommission = grilleFondateurIdentique(config, loiTier)
     ? `  ✓  Commission Grid ................... the Pro space (founders and subscribers) grid, charged only on completed transactions:
                                          rental, driver and leisure ${pctTexte(std.location)} · vehicle sales, imported or exported included, ${pctTexte(std.vente)} · spare parts ${pctTexte(std.piece ?? 0.05)} · other eligible import-export transactions ${pctTexte(std.import_export)} (never added) · logistics 0%
-                                         (the Free space pays a separate, higher grid from 01/07/2027)`
+                                         (the Free space pays a separate, higher grid)`
     : `  ✓  Rental Commission ................. ${pctTexte(fpRate.location)} for ${fpDuration} months, then standard rate (${stdLocation}%)
   ✓  Sales Commission .................. ${pctTexte(fpRate.vente)} for ${fpDuration} months, then standard rate (${stdVente}%)
   ✓  Driver Commission ................. ${doc.commissions?.chauffeur || 10}%`;
@@ -1053,7 +1053,7 @@ export async function generateLOI(doc, user, date, { langue = "en" } = {}) {
     const lignesFr = grilleFondateurIdentique(config, loiTier)
       ? `  ✓  Grille de commission ............. celle de l'Espace Pro (fondateurs et abonnés), uniquement sur les opérations conclues :
                                          location, chauffeur et loisirs ${pctTexte(std.location)} · vente de véhicules, importés ou exportés compris, ${pctTexte(std.vente)} · pièces détachées ${pctTexte(std.piece ?? 0.05)} · autres opérations d'import-export éligibles ${pctTexte(std.import_export)} (jamais cumulé) · logistique 0 %
-                                         (l'Espace Gratuit paie une grille distincte, plus élevée, à partir du 01/07/2027)`
+                                         (l'Espace Gratuit paie une grille distincte, plus élevée)`
       : `  ✓  Commission location .............. ${pctTexte(fpRate.location)} pendant ${fpDuration} mois, puis taux standard (${stdLocation} %)
   ✓  Commission vente ................. ${pctTexte(fpRate.vente)} pendant ${fpDuration} mois, puis taux standard (${stdVente} %)
   ✓  Commission chauffeur ............. ${doc.commissions?.chauffeur || 10} %`;
@@ -1272,8 +1272,7 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
 3.3  Agreement signing date: ${date}
 
 3.4  After the offer, without a subscription, the Free space grid applies
-     (separate and higher, from 01/07/2027). Transactions already created
-     keep their rate.`
+     (separate and higher). Transactions already created keep their rate.`
     : `3.1  Preferential rate for ${fpDuration} months from the Agreement signing date, then automatic return to the standard rate:
 
      Transaction Type       Standard Rate   Founding Partner Rate (${fpDuration} months)
@@ -1293,8 +1292,7 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
 3.3  Commission rates locked from Agreement signing date: ${date}
 
 3.4  After the offer, without a subscription, the Free space grid applies
-     (separate and higher, from 01/07/2027). Transactions already created
-     keep their rate.`;
+     (separate and higher). Transactions already created keep their rate.`;
   const tauxVente = unique
     ? `${pctTexte(std.vente)}`
     : `${pctTexte(fpRate.vente)}
@@ -1326,8 +1324,8 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
 3.3  Date de signature de l'Accord : ${date}
 
 3.4  À l'issue de l'offre, sans abonnement, la grille de l'Espace Gratuit
-     s'applique (distincte et plus élevée, à partir du 01/07/2027). Les
-     opérations déjà créées gardent leur taux.`
+     s'applique (distincte et plus élevée). Les opérations déjà créées
+     gardent leur taux.`
       : `3.1  Taux préférentiel pendant ${fpDuration} mois à compter de la signature de l'Accord, puis retour automatique au taux standard :
 
      Type d'opération         Taux standard   Taux Partenaire Fondateur (${fpDuration} mois)
@@ -1347,8 +1345,8 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
 3.3  Taux de commission figés à la date de signature de l'Accord : ${date}
 
 3.4  À l'issue de l'offre, sans abonnement, la grille de l'Espace Gratuit
-     s'applique (distincte et plus élevée, à partir du 01/07/2027). Les
-     opérations déjà créées gardent leur taux.`;
+     s'applique (distincte et plus élevée). Les opérations déjà créées
+     gardent leur taux.`;
     const tauxVenteFr = unique ? `${pctTexte(std.vente)}` : `${pctTexte(fpRate.vente)} pendant la période Partenaire Fondateur, puis ${stdVente} %`;
     return `ACCORD PARTENAIRE FONDATEUR
 ══════════════════════════════════════════════════════════════
