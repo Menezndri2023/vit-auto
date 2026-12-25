@@ -18,6 +18,8 @@ vi.mock("../services/communication/CommunicationService.js", () => ({
 }));
 
 const { generateBotReply, _reinitialiserCompteurBot, _reinitialiserFaitsBot } = await import("../services/whatsappBotService.js");
+// Question hors de la base gratuite de l'assistant : seule Claude y répond.
+const HORS_BASE = "Acceptez-vous les camping-cars sur la plateforme ?";
 const {
   verifyWebhook, receiveWebhook,
   adminListConversations, adminGetConversation, adminReply, adminUpdateStatus,
@@ -63,7 +65,7 @@ beforeEach(() => {
 describe("generateBotReply", () => {
   it("sans ANTHROPIC_API_KEY configurée, répond un repli sûr et escalade", async () => {
     delete process.env.ANTHROPIC_API_KEY;
-    const result = await generateBotReply([{ role: "user", content: "Bonjour" }]);
+    const result = await generateBotReply([{ role: "user", content: HORS_BASE }]);
     expect(result.escalate).toBe(true);
     expect(result.escalationReason).toBe("bot_non_configure");
   });
@@ -77,7 +79,7 @@ describe("generateBotReply", () => {
 
   it("interroge un modèle courant avec un budget qui laisse place à la réflexion", async () => {
     mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour", false, null));
-    await generateBotReply([{ role: "user", content: "Bonjour" }]);
+    await generateBotReply([{ role: "user", content: HORS_BASE }]);
     const params = mockCreate.mock.calls[0][0];
     expect(params.model).toBe("claude-opus-5-5");
     expect(params.max_tokens).toBeGreaterThanOrEqual(4096);
@@ -90,7 +92,7 @@ describe("generateBotReply", () => {
   it("avec WHATSAPP_BOT_MODEL=claude-haiku-4-5, n'envoie ni effort ni repli (refusés par ce modèle)", async () => {
     process.env.WHATSAPP_BOT_MODEL = "claude-haiku-4-5";
     mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour", false, null));
-    await generateBotReply([{ role: "user", content: "Bonjour" }]);
+    await generateBotReply([{ role: "user", content: HORS_BASE }]);
     const params = mockCreate.mock.calls[0][0];
     expect(params.model).toBe("claude-haiku-4-5");
     expect(params.output_config.effort).toBeUndefined();
@@ -102,7 +104,7 @@ describe("generateBotReply", () => {
   it("avec WHATSAPP_BOT_MODEL=claude-haiku-5-5 : effort envoyé, pas de repli serveur", async () => {
     process.env.WHATSAPP_BOT_MODEL = "claude-haiku-5-5";
     mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour", false, null));
-    await generateBotReply([{ role: "user", content: "Bonjour" }]);
+    await generateBotReply([{ role: "user", content: HORS_BASE }]);
     const params = mockCreate.mock.calls[0][0];
     expect(params.output_config.effort).toBe("low");
     expect(params.fallbacks).toBeUndefined();
@@ -110,7 +112,7 @@ describe("generateBotReply", () => {
 
   it("les consignes reprennent les informations officielles (grille des commissions) et couvrent les clients", async () => {
     mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour", false, null));
-    await generateBotReply([{ role: "user", content: "Quelle commission ?" }]);
+    await generateBotReply([{ role: "user", content: HORS_BASE }]);
     const { system } = mockCreate.mock.calls[0][0];
     expect(system).toMatch(/Commissions \(Partenaires Fondateurs et abonnés de l'Espace Pro\) : location de voitures \d/);
     expect(system).toContain("Société avec plusieurs chauffeurs");
@@ -192,7 +194,7 @@ describe("verifyWebhook", () => {
 describe("receiveWebhook", () => {
   it("ignore un message dont la signature ne correspond pas à WHATSAPP_APP_SECRET", async () => {
     process.env.WHATSAPP_APP_SECRET = "app-secret";
-    const body = wompiPayload("225070000001", "Bonjour");
+    const body = wompiPayload("225070000001", HORS_BASE);
     const { req, res } = mockReqRes({});
     req.body = body;
     req.headers = { "x-hub-signature-256": "sha256=invalide" };
@@ -204,7 +206,7 @@ describe("receiveWebhook", () => {
 
   it("accepte un message avec une signature valide", async () => {
     process.env.WHATSAPP_APP_SECRET = "app-secret";
-    const body = wompiPayload("225070000002", "Bonjour");
+    const body = wompiPayload("225070000002", HORS_BASE);
     const signature = "sha256=" + crypto.createHmac("sha256", "app-secret").update(body).digest("hex");
     mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour, comment puis-je vous aider ?", false, null));
 
@@ -238,7 +240,7 @@ describe("receiveWebhook", () => {
     const admin = await createUser({ role: "admin" });
     mockCreate.mockResolvedValueOnce(claudeJsonResponse("Je transmets votre demande à un conseiller.", true, "negociation_commerciale"));
 
-    const body = wompiPayload("225070000004", "Je veux une commission à 0%");
+    const body = wompiPayload("225070000004", "Je veux négocier un tarif spécial pour une flotte de 40 véhicules");
     const { req, res } = mockReqRes({});
     req.body = body;
     req.headers = {};
@@ -387,5 +389,59 @@ describe("adminUpdateStatus", () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.conversation.status).toBe("bot");
     expect(res.body.conversation.escalationReason).toBeNull();
+  });
+});
+
+describe("Robot — base gratuite avant Claude (25/12/2026)", () => {
+  it("question simple couverte par la base : réponse sans appel à Claude, même avec la clé", async () => {
+    const r = await generateBotReply([{ role: "user", content: "Comment devenir partenaire ?" }]);
+    expect(r).toMatchObject({ source: "base", escalate: false });
+    expect(r.reply).toContain("Créez un compte partenaire gratuit");
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("plusieurs sujets : Claude répond à l'ensemble", async () => {
+    mockCreate.mockResolvedValueOnce(claudeJsonResponse("Réponse complète", false, null));
+    const r = await generateBotReply([{ role: "user", content: "Bonjour, comment réserver une voiture avec chauffeur et quelle caution ?" }]);
+    expect(r).toMatchObject({ source: "claude", reply: "Réponse complète" });
+  });
+
+  it("sans clé : la base répond à ce qu'elle couvre ; le reste va à un conseiller", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    expect(await generateBotReply([{ role: "user", content: "Comment payer ?" }])).toMatchObject({ source: "base", escalate: false });
+    expect(await generateBotReply([{ role: "user", content: HORS_BASE }])).toMatchObject({ source: "attente", escalate: true, escalationReason: "bot_non_configure" });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("« parler à un conseiller » : escalade immédiate, sans Claude, dans la langue du message", async () => {
+    const r = await generateBotReply([{ role: "user", content: "I want to talk to a human please" }]);
+    expect(r).toMatchObject({ escalate: true, escalationReason: "demande_conseiller" });
+    expect(r.reply).toMatch(/^Thank you for your message/);
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("sans clé, conversation bloquée : reprise seulement si la base répond, sinon rien n'est renvoyé", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const bloquee = (phone) => WhatsAppConversation.create({
+      phone, status: "escalated", escalatedAt: new Date(Date.now() - 3600000), escalationReason: "bot_non_configure",
+      messages: [{ role: "user", content: "Bonjour" }, { role: "assistant", content: "Un conseiller va vous répondre." }],
+    });
+    await bloquee("225070000031");
+    let { req, res } = mockReqRes({});
+    req.body = wompiPayload("225070000031", "Comment devenir partenaire ?");
+    req.headers = {};
+    await receiveWebhook(req, res);
+    expect(mockSendViaWhatsApp).toHaveBeenCalledTimes(1);
+    expect((await WhatsAppConversation.findOne({ phone: "225070000031" })).status).toBe("bot");
+
+    await bloquee("225070000032");
+    ({ req, res } = mockReqRes({}));
+    req.body = wompiPayload("225070000032", HORS_BASE);
+    req.headers = {};
+    await receiveWebhook(req, res);
+    expect(mockSendViaWhatsApp).toHaveBeenCalledTimes(1); // pas de second « un conseiller va répondre »
+    const c = await WhatsAppConversation.findOne({ phone: "225070000032" });
+    expect(c.status).toBe("escalated");
+    expect(c.messages.at(-1)).toMatchObject({ role: "user", content: HORS_BASE });
   });
 });

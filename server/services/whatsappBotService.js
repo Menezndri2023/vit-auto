@@ -1,5 +1,5 @@
 /**
- * VIT AUTO — Robot WhatsApp du numéro principal (Claude)
+ * VIT AUTO — Robot WhatsApp du numéro principal (base gratuite + Claude)
  *
  * Répond automatiquement aux prospects/partenaires qui écrivent sur le numéro
  * WhatsApp Business (Meta Cloud API, déjà utilisé en sortie — voir
@@ -10,6 +10,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import logger from "../utils/logger.js";
 import { captureException } from "../config/sentry.js";
+import { reponseDeBase, ATTENTE_CONSEILLER, langueDuMessage } from "./robotBase.js";
 
 // Modèle réglable sans redéploiement (variable Render WHATSAPP_BOT_MODEL) :
 // Claude Opus 5.5 par défaut (25/12/2026) : le modèle Opus actuel, moins cher
@@ -84,29 +85,45 @@ function getClient() {
 /**
  * Génère la réponse du bot pour un message entrant, à partir de l'historique
  * de conversation déjà persisté (messages passés + le nouveau message inclus).
+ *
+ * Ordre (25/12/2026, API Claude facturée à part → combinée avec l'option A) :
+ *  1. accusé de réception (« ok », « merci », émoji) : aucune réponse, gratuit ;
+ *  2. question simple couverte par la base de l'assistant du site : réponse
+ *     officielle, gratuite ;
+ *  3. le reste : Claude si la clé est configurée, sinon la base si elle a une
+ *     piste, sinon un conseiller.
  * @param {{role: "user"|"assistant"|"admin", content: string}[]} messages
- * @returns {Promise<{reply: string, escalate: boolean, escalationReason: string|null}>}
+ * @returns {Promise<{reply: string, escalate: boolean, escalationReason: string|null, source: "base"|"claude"|"attente"}>}
  */
-const REPONSE_ATTENTE = "Merci pour votre message — un conseiller VIT AUTO va vous répondre dès que possible.";
-
 export async function generateBotReply(messages) {
-  const client = getClient();
-  if (!client) {
-    logger.warn("[WhatsAppBot] ANTHROPIC_API_KEY absente — bot désactivé");
-    return { reply: REPONSE_ATTENTE, escalate: true, escalationReason: "bot_non_configure" };
-  }
+  const dernier = [...messages].reverse().find((m) => m.role === "user")?.content || "";
+  const lang = langueDuMessage(dernier);
+  const attente = (escalationReason) => ({ reply: ATTENTE_CONSEILLER[lang] || ATTENTE_CONSEILLER.fr, escalate: true, escalationReason, source: "attente" });
 
+  // Anti-boucle (deux robots qui se répondent) : vaut aussi pour les réponses gratuites.
   const depuis = Date.now() - 24 * 3600 * 1000;
   const reponsesBot24h = messages.filter((m) => m.role === "assistant" && new Date(m.timestamp || 0).getTime() >= depuis).length;
   if (reponsesBot24h >= PLAFOND_PAR_NUMERO_24H()) {
     logger.warn("[WhatsAppBot] Plafond par numéro atteint — conversation remise à un conseiller");
-    return { reply: REPONSE_ATTENTE, escalate: true, escalationReason: "plafond_par_numero" };
+    return attente("plafond_par_numero");
+  }
+
+  const client = getClient();
+  const base = reponseDeBase(dernier);
+  if (base?.type === "silence") return { reply: "", escalate: false, escalationReason: null, source: "base" };
+  if (base && (base.simple || !client)) {
+    logger.info(`[WhatsAppBot] réponse de la base (gratuite) : ${base.intention}`);
+    return { reply: base.texte, escalate: base.escalate, escalationReason: base.motif, source: "base" };
+  }
+  if (!client) {
+    logger.warn("[WhatsAppBot] ANTHROPIC_API_KEY absente et question hors de la base — conseiller");
+    return attente("bot_non_configure");
   }
   const jour = new Date().toISOString().slice(0, 10);
   if (appelsDuJour.jour !== jour) { appelsDuJour.jour = jour; appelsDuJour.n = 0; }
   if (appelsDuJour.n >= PLAFOND_GLOBAL_JOUR()) {
     logger.warn("[WhatsAppBot] Plafond quotidien global atteint — conversation remise à un conseiller");
-    return { reply: REPONSE_ATTENTE, escalate: true, escalationReason: "plafond_quotidien" };
+    return attente("plafond_quotidien");
   }
   appelsDuJour.n += 1;
 
@@ -163,11 +180,7 @@ export async function generateBotReply(messages) {
 
     if (response.stop_reason === "refusal") {
       logger.warn("[WhatsAppBot] Réponse refusée par les classifieurs de sécurité");
-      return {
-        reply: "Merci pour votre message — un conseiller VIT AUTO va vous répondre dès que possible.",
-        escalate: true,
-        escalationReason: "refus_securite",
-      };
+      return attente("refus_securite");
     }
 
     const textBlock = response.content.find((b) => b.type === "text");
@@ -178,14 +191,11 @@ export async function generateBotReply(messages) {
       reply: String(parsed.reply || "").trim(),
       escalate: !!parsed.escalate,
       escalationReason: parsed.escalationReason || null,
+      source: "claude",
     };
   } catch (err) {
     logger.error("[WhatsAppBot] Erreur génération réponse:", err.message);
     captureException(err, { context: "whatsappBotService.generateBotReply" });
-    return {
-      reply: "Merci pour votre message — un conseiller VIT AUTO va vous répondre dès que possible.",
-      escalate: true,
-      escalationReason: "erreur_technique",
-    };
+    return attente("erreur_technique");
   }
 }

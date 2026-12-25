@@ -584,7 +584,7 @@ export const INTENTIONS = [
     question: L("Comment commander une pièce ?", "How do I order a part?", "كيف أطلب قطعة غيار؟", "¿Cómo pido una pieza?", "如何订购配件？"),
     mots: {
       fr: ["piece*", "detachee*", "accessoire*", "compatib*", "garantie", "retour", "expedition", "frein*", "plaquette*", "filtre*", "batterie", "pneu*", "amortisseur*", "phare*", "embrayage"],
-      en: ["part*", "spare*", "accessor*", "compatib*", "warranty", "return", "shipping"],
+      en: ["part", "parts", "spare*", "accessor*", "compatib*", "warranty", "return", "shipping"],
       ar: ["قطع غيار", "قطعة", "ضمان", "إرجاع", "شحن"],
       es: ["pieza*", "repuesto*", "garantia", "devolucion", "envio"],
       zh: ["配件", "零件", "保修", "退货", "发货"],

@@ -14,7 +14,7 @@ const conv = (heures) => ({ _id: "c1", phone: "212600000000", status: "escalated
 describe("Robot WhatsApp — admin", () => {
   it("dans les 24 h : réponse possible, échéance affichée ; motif technique lisible", () => {
     renderPage(<WhatsappSection {...props(conv(2))} />);
-    expect(screen.getByText(/Robot pas encore configuré/)).toBeTruthy();
+    expect(screen.getByText(/clé Claude absente/)).toBeTruthy();
     expect(screen.getByText(/Réponse libre possible jusqu'au/)).toBeTruthy();
     expect(screen.getByPlaceholderText("Votre réponse…")).toBeTruthy();
   });

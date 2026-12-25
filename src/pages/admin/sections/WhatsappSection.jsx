@@ -7,7 +7,9 @@ import styles from "../../AdminPanel.module.css";
 // 25/12/2026 : motifs lisibles, fenêtre de 24 h de Meta affichée (au-delà,
 // plus de message libre : appeler la personne).
 const MOTIFS = {
-  bot_non_configure: "Robot pas encore configuré (clé Claude absente)",
+  bot_non_configure: "Question hors des réponses gratuites, et clé Claude absente",
+  demande_conseiller: "Demande à parler à un conseiller",
+  probleme_signale: "Problème signalé (réponse envoyée, à suivre)",
   erreur_technique: "Erreur technique du robot",
   plafond_quotidien: "Plafond quotidien du robot atteint",
   plafond_par_numero: "Trop de messages de ce numéro en 24 h",

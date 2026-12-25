@@ -3,6 +3,7 @@ import logger from "../utils/logger.js";
 import { captureException } from "../config/sentry.js";
 import WhatsAppConversation from "../models/WhatsAppConversation.js";
 import { generateBotReply } from "../services/whatsappBotService.js";
+import { reponseDeBase } from "../services/robotBase.js";
 import { sendViaWhatsApp } from "../services/communication/CommunicationService.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { majStatutsWhatsApp, reponseProspect, numeroDedie } from "../services/campagneWhatsApp.js";
@@ -157,11 +158,16 @@ async function notifyAdminsEscalation(conversation, reason) {
 
 export const FENETRE_REPONSE_MS = 24 * 3600 * 1000;
 
-// Raisons d'escalade purement techniques : le robot peut reprendre la main.
+// Raisons d'escalade purement techniques : le robot peut reprendre la main,
+// avec Claude si la clé est là, sinon seulement si la base de l'assistant
+// répond au nouveau message (pas de second « un conseiller va répondre »).
 export const ESCALADES_TECHNIQUES = ["bot_non_configure", "erreur_technique", "plafond_quotidien"];
-export function repriseParRobot(conversation) {
-  if (!process.env.ANTHROPIC_API_KEY) return false;
+export function repriseParRobot(conversation, texte = "") {
   if (!ESCALADES_TECHNIQUES.includes(conversation.escalationReason)) return false;
+  if (!process.env.ANTHROPIC_API_KEY) {
+    const base = reponseDeBase(texte);
+    if (base?.type !== "reponse" || base.escalate) return false;
+  }
   const depuis = conversation.escalatedAt ? new Date(conversation.escalatedAt).getTime() : 0;
   return !(conversation.messages || []).some((m) => m.role === "admin" && new Date(m.timestamp || 0).getTime() >= depuis);
 }
@@ -229,7 +235,7 @@ export const receiveWebhook = async (req, res) => {
     // encore configuré, erreur, plafond) et sans réponse d'un conseiller
     // depuis : le robot, désormais disponible, reprend la conversation.
     if (conversation.status === "escalated") {
-      if (!repriseParRobot(conversation)) {
+      if (!repriseParRobot(conversation, text)) {
         await conversation.save();
         return;
       }
