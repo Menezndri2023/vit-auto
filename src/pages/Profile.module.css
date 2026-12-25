@@ -163,7 +163,9 @@
 .tabs::-webkit-scrollbar { display: none; }
 
 .tabs button {
-  flex: 1;
+  /* Jamais plus étroit que son libellé (« Ma formule » ajouté, 25/12/2026 :
+     « Mes commandes » sortait de son onglet) ; la barre défile au besoin. */
+  flex: 1 0 auto;
   min-width: 120px;
   padding: 16px 14px;
   border: none;
