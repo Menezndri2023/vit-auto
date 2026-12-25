@@ -12,7 +12,7 @@ vi.mock("../services/communication/CommunicationService.js", () => ({
 }));
 
 const {
-  etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp, envoiQuotidienWhatsApp, reponseProspect, majStatutsWhatsApp, estMobile, repondreWhatsApp,
+  etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp, envoiQuotidienWhatsApp, reponseProspect, majStatutsWhatsApp, estMobile, repondreWhatsApp, estRepondeurWhatsApp, cloreTachesRepondeurs,
 } = await import("../services/campagneWhatsApp.js");
 const { receiveWebhook } = await import("../controllers/whatsappController.js");
 const { default: PartnerCrm } = await import("../models/PartnerCrm.js");
@@ -179,6 +179,51 @@ describe("Campagne WhatsApp — réponses et statuts", () => {
     expect(f.echanges.at(-1)).toMatchObject({ sens: "entrant", resume: expect.stringContaining("un message vocal") });
     expect(f.campagne.desinscritAt).toBeNull();
     expect(f.campagne.whatsappReponseAt).toBeInstanceOf(Date);
+  });
+});
+
+describe("Campagne WhatsApp — répondeurs automatiques (25/12/2026)", () => {
+  const ACCUEIL = "Bonjour et bienvenue chez Auto Exemple ! Merci de votre intérêt. Pouvez-vous nous envoyer votre nom et prénom ? Un conseiller vous contactera.";
+  it("message d'accueil long reçu quelques secondes après notre envoi : noté, sans tâche ni changement de statut", async () => {
+    await fiche(1);
+    await reglerWhatsApp({ modele: MODELE });
+    await envoyerLotWhatsApp({ pauseMs: 0 });
+    expect(await reponseProspect({ de: "212612345601", texte: ACCUEIL })).toMatchObject({ traite: true, repondeur: true });
+    const f = await PartnerCrm.findOne({}).lean();
+    expect(f.prochaineAction).toBe("Appeler (pas de réponse au WhatsApp)");
+    expect(f.statut).toBe("CONTACTE");
+    expect(f.campagne.whatsappRepondeurAt).toBeInstanceOf(Date);
+    expect(f.campagne.whatsappReponseAt).toBeNull();
+    expect(f.echanges.at(-1).resume).toMatch(/^Répondeur automatique WhatsApp/);
+  });
+
+  it("formules d'absence reconnues même tard ; réponse courte et rapide = vraie réponse", () => {
+    expect(estRepondeurWhatsApp("Merci pour votre message. Nous ne sommes pas disponibles pour l'instant, mais nous vous répondrons au plus vite.")).toBe(true);
+    expect(estRepondeurWhatsApp("Thank you for contacting us, we will get back to you soon.")).toBe(true);
+    const envoyeLe = new Date(Date.now() - 10000);
+    expect(estRepondeurWhatsApp("Oui, rappelez-moi", { envoyeLe })).toBe(false);
+    expect(estRepondeurWhatsApp("Bonjour, votre offre m'intéresse, quelle est la commission pour un loueur à Agadir ?", { envoyeLe: new Date(Date.now() - 3600000) })).toBe(false);
+  });
+
+  it("reprise : tâches « Répondre » ouvertes par un répondeur, closes ; les vraies réponses restent", async () => {
+    await fiche(1); await fiche(2);
+    await reglerWhatsApp({ modele: MODELE });
+    await envoyerLotWhatsApp({ pauseMs: 0 });
+    // Ancien comportement simulé : les deux messages ont ouvert une tâche.
+    const avant = new Date(Date.now() - 86400000);
+    for (const [i, texte] of [[1, ACCUEIL], [2, "Oui je suis intéressé, appelez-moi demain matin"]]) {
+      await PartnerCrm.updateOne({ entreprise: `Agence ${i}` }, {
+        $set: { prochaineAction: "Répondre au message WhatsApp", "campagne.whatsappAt": avant, "campagne.whatsappReponseAt": new Date(avant.getTime() + (i === 1 ? 15000 : 3600000)) },
+        $push: { echanges: { date: new Date(), canal: "whatsapp", resume: `Réponse WhatsApp du prospect : « ${texte} »`, sens: "entrant" } },
+      });
+    }
+    expect(await cloreTachesRepondeurs()).toBe(1);
+    const f1 = await PartnerCrm.findOne({ entreprise: "Agence 1" }).lean();
+    const f2 = await PartnerCrm.findOne({ entreprise: "Agence 2" }).lean();
+    expect(f1.prochaineAction).toBe("Appeler (pas de réponse au WhatsApp)");
+    expect(f1.campagne.whatsappRepondeurAt).toBeInstanceOf(Date);
+    expect(f2.prochaineAction).toBe("Répondre au message WhatsApp");
+    expect(await cloreTachesRepondeurs()).toBe(0);
   });
 });
 

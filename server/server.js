@@ -1831,6 +1831,16 @@ const startServer = async () => {
       const r = await inviterAncienCircuit();
       logger.info(`[Migration] invitation adhésion Fondateur : ${r.invites} partenaire(s) invité(s), ${r.ignores} ignoré(s)${r.offreFermee ? " (offre fermée)" : ""}.`);
     });
+    // Réponses des prospects (25/12/2026) : messages « à traiter » relus avec
+    // l'analyse corrigée (brouillons prêts, rien n'est envoyé) ; tâches
+    // « Répondre au message WhatsApp » ouvertes par un répondeur automatique, closes.
+    await runOnceMigration("reponses-prospects-reexamen-2026-12-25", async () => {
+      const { reexaminerATraiter } = await import("./services/reponsesProspects.js");
+      const { cloreTachesRepondeurs } = await import("./services/campagneWhatsApp.js");
+      const r = await reexaminerATraiter();
+      const w = await cloreTachesRepondeurs();
+      logger.info(`[Migration] réponses prospects : ${r.prets}/${r.examines} e-mail(s) avec brouillon prêt, ${w} tâche(s) WhatsApp de répondeur close(s).`);
+    });
 
 
     // ── BullMQ : queues + workers (si Redis configuré) ───────────────────

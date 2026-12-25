@@ -17,7 +17,7 @@ vi.mock("../services/communication/CommunicationService.js", () => ({
   sendViaWhatsApp: mockSendViaWhatsApp,
 }));
 
-const { generateBotReply, _reinitialiserCompteurBot } = await import("../services/whatsappBotService.js");
+const { generateBotReply, _reinitialiserCompteurBot, _reinitialiserFaitsBot } = await import("../services/whatsappBotService.js");
 const {
   verifyWebhook, receiveWebhook,
   adminListConversations, adminGetConversation, adminReply, adminUpdateStatus,
@@ -57,6 +57,7 @@ beforeEach(() => {
   delete process.env.WHATSAPP_BOT_MAX_PAR_NUMERO_24H;
   delete process.env.WHATSAPP_BOT_MAX_PAR_JOUR;
   _reinitialiserCompteurBot();
+  _reinitialiserFaitsBot();
 });
 
 describe("generateBotReply", () => {
@@ -78,7 +79,7 @@ describe("generateBotReply", () => {
     mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour", false, null));
     await generateBotReply([{ role: "user", content: "Bonjour" }]);
     const params = mockCreate.mock.calls[0][0];
-    expect(params.model).toBe("claude-opus-5");
+    expect(params.model).toBe("claude-opus-5-5");
     expect(params.max_tokens).toBeGreaterThanOrEqual(4096);
     expect(params.output_config.effort).toBe("low");
     expect(params.output_config.format.type).toBe("json_schema");
@@ -96,6 +97,32 @@ describe("generateBotReply", () => {
     expect(params.output_config.format.type).toBe("json_schema");
     expect(params.fallbacks).toBeUndefined();
     expect(params.betas).toBeUndefined();
+  });
+
+  it("avec WHATSAPP_BOT_MODEL=claude-haiku-5-5 : effort envoyé, pas de repli serveur", async () => {
+    process.env.WHATSAPP_BOT_MODEL = "claude-haiku-5-5";
+    mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour", false, null));
+    await generateBotReply([{ role: "user", content: "Bonjour" }]);
+    const params = mockCreate.mock.calls[0][0];
+    expect(params.output_config.effort).toBe("low");
+    expect(params.fallbacks).toBeUndefined();
+  });
+
+  it("les consignes reprennent les informations officielles (grille des commissions) et couvrent les clients", async () => {
+    mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour", false, null));
+    await generateBotReply([{ role: "user", content: "Quelle commission ?" }]);
+    const { system } = mockCreate.mock.calls[0][0];
+    expect(system).toMatch(/Commissions \(Partenaires Fondateurs et abonnés de l'Espace Pro\) : location de voitures \d/);
+    expect(system).toContain("Société avec plusieurs chauffeurs");
+    expect(system).toContain("contact@vit-auto.com");
+    expect(system).toMatch(/clients/);
+    expect(system).not.toContain("{{FAITS}}");
+  });
+
+  it("réponse vide (« ok », « merci ») : renvoyée vide, sans escalade", async () => {
+    mockCreate.mockResolvedValueOnce(claudeJsonResponse("  ", false, null));
+    const r = await generateBotReply([{ role: "user", content: "ok" }]);
+    expect(r).toMatchObject({ reply: "", escalate: false });
   });
 
   it("n'envoie que les 10 derniers messages, tronqués, en commençant par le prospect", async () => {
@@ -226,6 +253,48 @@ describe("receiveWebhook", () => {
     expect(notif.titre).toMatch(/WhatsApp/);
   });
 
+  it("« ok » après une notification : rien n'est envoyé, le message est gardé", async () => {
+    mockCreate.mockResolvedValueOnce(claudeJsonResponse("", false, null));
+    const { req, res } = mockReqRes({});
+    req.body = wompiPayload("225070000006", "Ok");
+    req.headers = {};
+    await receiveWebhook(req, res);
+    expect(mockSendViaWhatsApp).not.toHaveBeenCalled();
+    const conversation = await WhatsAppConversation.findOne({ phone: "225070000006" });
+    expect(conversation.messages.map((m) => m.role)).toEqual(["user"]);
+    expect(conversation.status).toBe("bot");
+  });
+
+  it("escaladée faute de clé Claude, sans réponse d'un conseiller : le robot reprend la main", async () => {
+    await WhatsAppConversation.create({
+      phone: "225070000007", status: "escalated", escalatedAt: new Date(Date.now() - 3600000), escalationReason: "bot_non_configure",
+      messages: [{ role: "user", content: "Bonjour" }, { role: "assistant", content: "Un conseiller va vous répondre." }],
+    });
+    mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour ! Comment puis-je vous aider ?", false, null));
+    const { req, res } = mockReqRes({});
+    req.body = wompiPayload("225070000007", "Combien coûte l'inscription ?");
+    req.headers = {};
+    await receiveWebhook(req, res);
+    expect(mockSendViaWhatsApp).toHaveBeenCalledTimes(1);
+    const conversation = await WhatsAppConversation.findOne({ phone: "225070000007" });
+    expect(conversation.status).toBe("bot");
+    expect(conversation.escalationReason).toBeNull();
+  });
+
+  it("escaladée faute de clé mais déjà reprise par un conseiller : le robot n'intervient pas", async () => {
+    const avant = new Date(Date.now() - 3600000);
+    await WhatsAppConversation.create({
+      phone: "225070000008", status: "escalated", escalatedAt: avant, escalationReason: "bot_non_configure",
+      messages: [{ role: "user", content: "Bonjour", timestamp: avant }, { role: "admin", content: "Je m'en occupe.", timestamp: new Date() }],
+    });
+    const { req, res } = mockReqRes({});
+    req.body = wompiPayload("225070000008", "Merci");
+    req.headers = {};
+    await receiveWebhook(req, res);
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect((await WhatsAppConversation.findOne({ phone: "225070000008" })).status).toBe("escalated");
+  });
+
   it("une conversation déjà escaladée n'est plus traitée par le bot", async () => {
     await WhatsAppConversation.create({
       phone: "225070000005", status: "escalated",
@@ -272,20 +341,29 @@ describe("adminReply", () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it("plus de 24 h après le dernier message de la personne : refus clair (règle de Meta), rien n'est envoyé", async () => {
+    const conversation = await WhatsAppConversation.create({ phone: "225070000023", messages: [{ role: "user", content: "Bonjour", timestamp: new Date(Date.now() - 25 * 3600000) }] });
+    const { req, res } = mockReqRes({ params: { id: conversation._id.toString() }, body: { message: "Bonjour" } });
+    await adminReply(req, res);
+    expect(res.statusCode).toBe(409);
+    expect(res.body.code).toBe("FENETRE_24H");
+    expect(mockSendViaWhatsApp).not.toHaveBeenCalled();
+  });
+
   it("envoie la réponse et l'ajoute à l'historique avec le rôle admin", async () => {
-    const conversation = await WhatsAppConversation.create({ phone: "225070000021" });
+    const conversation = await WhatsAppConversation.create({ phone: "225070000021", messages: [{ role: "user", content: "Bonjour" }] });
     const { req, res } = mockReqRes({ params: { id: conversation._id.toString() }, body: { message: "Un conseiller va vous appeler." } });
     await adminReply(req, res);
     expect(res.statusCode).toBe(200);
     expect(mockSendViaWhatsApp).toHaveBeenCalledWith(expect.objectContaining({ to: "225070000021", text: "Un conseiller va vous appeler." }));
 
     const reloaded = await WhatsAppConversation.findById(conversation._id);
-    expect(reloaded.messages[0]).toMatchObject({ role: "admin", content: "Un conseiller va vous appeler." });
+    expect(reloaded.messages[1]).toMatchObject({ role: "admin", content: "Un conseiller va vous appeler." });
   });
 
   it("502 si l'envoi WhatsApp échoue", async () => {
     mockSendViaWhatsApp.mockResolvedValueOnce({ sent: false, error: "not_configured" });
-    const conversation = await WhatsAppConversation.create({ phone: "225070000022" });
+    const conversation = await WhatsAppConversation.create({ phone: "225070000022", messages: [{ role: "user", content: "Bonjour" }] });
     const { req, res } = mockReqRes({ params: { id: conversation._id.toString() }, body: { message: "Test" } });
     await adminReply(req, res);
     expect(res.statusCode).toBe(502);

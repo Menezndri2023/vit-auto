@@ -50,6 +50,8 @@ const reponseProspectSchema = new mongoose.Schema({
     par:   { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     sujet: { type: String, default: "" },
     corps: { type: String, default: "" },
+    // Réponse faite hors de VIT AUTO (e-mail écrit à la main, 25/12/2026).
+    horsVitAuto: { type: Boolean, default: false },
   },
 }, { timestamps: true });
 

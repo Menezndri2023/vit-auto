@@ -47,4 +47,14 @@ describe("CRM — réponses des prospects", () => {
     const [, o] = fetchSimule.mock.calls.find(([u, x]) => u.endsWith("/admin/reponses/mode") && x?.method === "PATCH");
     expect(JSON.parse(o.body)).toEqual({ mode: "automatique" });
   });
+
+  it("« Déjà répondu par e-mail » : la réponse faite à la main sort de la file", async () => {
+    const { fetchSimule } = simulerApi({ routes: { "/repondue": { repondue: true }, "/admin/reponses": LISTE } });
+    const toast = vi.fn();
+    renderPage(<ReponsesProspects headers={{}} showToast={toast} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Transferts Atlas/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Déjà répondu par e-mail" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/réponse faite par e-mail/)));
+    expect(fetchSimule.mock.calls.some(([u, x]) => u.endsWith(`/admin/reponses/${REPONSE._id}/repondue`) && x?.method === "PATCH")).toBe(true);
+  });
 });

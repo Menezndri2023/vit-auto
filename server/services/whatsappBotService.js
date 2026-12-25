@@ -1,5 +1,5 @@
 /**
- * VIT AUTO — Bot WhatsApp partenaires (Claude)
+ * VIT AUTO — Robot WhatsApp du numéro principal (Claude)
  *
  * Répond automatiquement aux prospects/partenaires qui écrivent sur le numéro
  * WhatsApp Business (Meta Cloud API, déjà utilisé en sortie — voir
@@ -12,8 +12,9 @@ import logger from "../utils/logger.js";
 import { captureException } from "../config/sentry.js";
 
 // Modèle réglable sans redéploiement (variable Render WHATSAPP_BOT_MODEL) :
-// claude-haiku-4-5 coûte environ 5 fois moins cher que claude-opus-5.
-const modele = () => (process.env.WHATSAPP_BOT_MODEL || "claude-opus-5").trim();
+// Claude Opus 5.5 par défaut (25/12/2026) : le modèle Opus actuel, moins cher
+// que Claude Opus 5 ; claude-haiku-5-5 coûte encore bien moins.
+const modele = () => (process.env.WHATSAPP_BOT_MODEL || "claude-opus-5-5").trim();
 const MAX_HISTORY_MESSAGES = 10; // fenêtre de contexte envoyée à Claude (les plus récents)
 const MAX_CARACTERES_MESSAGE = 1500; // un pavé collé ne doit pas coûter un roman
 
@@ -29,25 +30,50 @@ const PLAFOND_GLOBAL_JOUR    = () => plafond("WHATSAPP_BOT_MAX_PAR_JOUR", 200);
 const appelsDuJour = { jour: "", n: 0 };
 export function _reinitialiserCompteurBot() { appelsDuJour.jour = ""; appelsDuJour.n = 0; }
 
-// Faits vérifiés sur le programme partenaire VIT AUTO — le modèle ne doit
-// jamais inventer un chiffre ou une règle absente d'ici : mieux vaut escalader
-// que répondre une donnée fausse à un futur partenaire (commissions, quotas).
-const SYSTEM_PROMPT = `Tu es l'assistant WhatsApp de VIT AUTO, plateforme automobile (location, vente, chauffeur, loisirs, pièces, import-export), active d'abord au Maroc et ouverte aux partenaires à l'international, qui répond aux prospects et futurs partenaires (loueurs, concessionnaires, exportateurs) qui écrivent sur ce numéro.
+// Consignes du robot (réécrites le 25/12/2026, option B validée par
+// l'exploitant : réponses automatiques par Claude). Ce numéro porte les
+// notifications des réservations : y écrivent des clients, des partenaires et
+// des prospects. Les chiffres ne sont JAMAIS écrits ici : ils viennent des
+// informations officielles lues à chaque message (faitsPourRobot), les mêmes
+// que les réponses aux e-mails des prospects.
+const CONSIGNES = `Tu es l'assistant WhatsApp de VIT AUTO (vit-auto.com), plateforme de mise en relation automobile : location de voitures, vente de véhicules, chauffeurs privés, activités de loisirs, pièces détachées et import-export entre partenaires. Active d'abord au Maroc, ouverte à l'international. Sur ce numéro écrivent des clients, des partenaires (loueurs, vendeurs, chauffeurs, agences de loisirs, vendeurs de pièces) et des prospects.
 
-Ton rôle : présenter clairement le programme partenaire VIT AUTO et orienter le prospect vers les bonnes étapes. Réponses courtes et adaptées à WhatsApp (pas de longs pavés), ton chaleureux et professionnel, en français sauf si le prospect écrit dans une autre langue.
+Style : réponses courtes adaptées à WhatsApp (2 à 5 phrases, pas de pavé, pas de titres markdown), ton chaleureux et professionnel. Réponds dans la langue du message (français, arabe, darija en lettres latines ou arabes, anglais, espagnol…).
 
-Faits vérifiés que tu peux utiliser (n'invente jamais de chiffre ou de règle qui n'est pas ici) :
-- Trois formules : l'Espace Gratuit (sans frais d'inscription ni de publication, 1 métier, 5 annonces) ; l'Espace Pro sur abonnement (formules Pro et Premium) ; l'Offre Partenaire Fondateur, FACULTATIVE : l'Espace Pro offert 12 mois et la commission réduite, contre la signature en ligne d'une LOI puis d'un Accord de partenariat. Aucune limite de places ; l'offre est ouverte pour une durée limitée.
-- Pour publier : vérification d'identité (pièce + selfie), puis les documents demandés selon le métier et le type d'entité (particulier, professionnel, entreprise).
-- VIT AUTO couvre location, vente, chauffeur privé, leasing/crédit, et l'import/export de véhicules entre partenaires.
-- Le processus d'inscription se fait entièrement en ligne sur vit-auto.com.
+Ce que tu sais avec certitude :
+- Tout se fait sur vit-auto.com ou l'application VIT AUTO, avec un compte (connexion obligatoire pour réserver ou commander).
+- VIT AUTO met en relation : le client règle le partenaire directement, par les moyens que le partenaire accepte. VIT AUTO ne reçoit ni ne bloque l'argent des clients.
+- Chaque demande est transmise directement au partenaire, qui l'accepte ou la refuse ; le client suit tout depuis son espace (« Mes réservations »).
+- Les conditions d'annulation de chaque offre sont affichées avant de réserver. Un désaccord se signale depuis la réservation (réclamation), l'équipe VIT AUTO intervient ensuite.
+- Contact de l'équipe : contact@vit-auto.com.
+- Informations officielles du programme partenaire (seuls chiffres autorisés, à reprendre tels quels) :
+{{FAITS}}
 
-Ce que tu NE dois JAMAIS faire :
-- Annoncer un taux de commission précis, un tarif, ou une exception commerciale — dis que ça dépend du dossier et qu'un conseiller confirmera.
-- Confirmer ou infirmer le statut d'une candidature précise (tu n'as pas accès à la base de données).
-- Prendre un engagement contractuel au nom de VIT AUTO.
+Règles fermes :
+- N'invente jamais un chiffre, un prix, un délai, une règle ou une fonctionnalité absents d'ici. Si tu ne sais pas, dis qu'un conseiller va répondre et mets escalate=true.
+- Tu n'as accès à aucune réservation, commande ou dossier : pour une question sur une réservation précise (statut, annulation, remboursement, retard, problème avec un partenaire), oriente vers l'espace client et mets escalate=true.
+- Aucun engagement au nom de VIT AUTO, aucune exception commerciale, aucune remise.
+- Ne demande jamais de mot de passe, de code, de numéro de carte ou de pièce d'identité.
+- Hors sujet (création de site web, services sans rapport avec l'automobile) : dis poliment que VIT AUTO ne propose pas ce service, sans escalade.
+- Un message qui n'appelle pas de réponse (« ok », « merci », un émoji, un accusé de lecture) : reply vide "" et escalate=false.
 
-Réponds au format JSON demandé. Mets escalate=true si : le prospect négocie des conditions commerciales, se plaint, décrit un litige, insiste pour parler à un humain, ou pose une question à laquelle tu ne peux pas répondre avec certitude à partir des faits ci-dessus.`;
+Mets escalate=true si la personne : se plaint, décrit un litige ou un problème sur une réservation, négocie des conditions, demande à parler à une personne, ou pose une question à laquelle les informations ci-dessus ne répondent pas avec certitude.`;
+
+// Les informations officielles changent rarement : relues au plus toutes les 10 min.
+let faitsCache = { texte: "", lu: 0 };
+async function consignes() {
+  if (Date.now() - faitsCache.lu > 10 * 60 * 1000) {
+    try {
+      const { faitsPourRobot } = await import("./reponsesProspects.js");
+      faitsCache = { texte: await faitsPourRobot(), lu: Date.now() };
+    } catch (err) {
+      logger.error("[WhatsAppBot] informations officielles illisibles :", err.message);
+      if (!faitsCache.texte) faitsCache = { texte: "- (indisponibles : pour tout chiffre, un conseiller répondra)", lu: Date.now() };
+    }
+  }
+  return CONSIGNES.replace("{{FAITS}}", faitsCache.texte);
+}
+export function _reinitialiserFaitsBot() { faitsCache = { texte: "", lu: 0 }; }
 
 function getClient() {
   const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -93,8 +119,10 @@ export async function generateBotReply(messages) {
   // La fenêtre peut commencer par une réponse : l'API exige un premier message « user ».
   while (apiMessages.length && apiMessages[0].role !== "user") apiMessages.shift();
   const model = modele();
-  // Haiku ne connaît ni le niveau d'effort ni le repli serveur.
-  const famillePremium = /^claude-(opus|fable|sonnet)-/.test(model);
+  // Niveau d'effort : modèles actuels (Claude Haiku 4.5 ne le connaît pas).
+  // Repli serveur sur refus : Opus 5 / 5.5, Fable 5.x et Sonnet 5.5 seulement.
+  const famillePremium = /^claude-(opus|fable|sonnet|haiku-5)-/.test(model);
+  const avecRepli = /^claude-(opus-5|fable-5|sonnet-5-5)/.test(model);
 
   try {
     // Réflexion active par défaut sur ce modèle : effort bas (réponse de chat
@@ -102,9 +130,9 @@ export async function generateBotReply(messages) {
     // En cas de refus, l'API rejoue la requête sur un modèle de repli.
     const response = await client.beta.messages.create({
       model,
-      max_tokens: famillePremium ? 4096 : 1024,
-      ...(/^claude-(opus-5|fable-5)/.test(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
-      system: SYSTEM_PROMPT,
+      max_tokens: 4096,
+      ...(avecRepli ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
+      system: await consignes(),
       messages: apiMessages,
       output_config: {
         ...(famillePremium ? { effort: "low" } : {}),
@@ -115,7 +143,7 @@ export async function generateBotReply(messages) {
             properties: {
               reply: {
                 type: "string",
-                description: "Réponse à envoyer telle quelle au prospect sur WhatsApp.",
+                description: "Réponse à envoyer telle quelle sur WhatsApp ; chaîne vide si le message n'appelle pas de réponse.",
               },
               escalate: {
                 type: "boolean",
@@ -147,7 +175,7 @@ export async function generateBotReply(messages) {
 
     const parsed = JSON.parse(textBlock.text);
     return {
-      reply: parsed.reply,
+      reply: String(parsed.reply || "").trim(),
       escalate: !!parsed.escalate,
       escalationReason: parsed.escalationReason || null,
     };

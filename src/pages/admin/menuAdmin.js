@@ -80,7 +80,7 @@ export const MENU_ADMIN = [
     label: "SUPPORT ET MODÉRATION",
     description: "Répondre, arbitrer, modérer",
     entrees: [
-      { id: "demandes_support", label: "Demandes et conversations", membres: [["support", "Conversations"], ["assistance", "Tickets"], ["whatsapp", "Bot WhatsApp"]] },
+      { id: "demandes_support", label: "Demandes et conversations", membres: [["support", "Conversations"], ["assistance", "Tickets"], ["whatsapp", "Robot WhatsApp"]] },
       { id: "litiges", membres: ["litiges"] },
       { id: "moderation", label: "Modération", membres: [["reports", "Signalements"], ["reviews", "Avis"], ["chat_supervision", "Messagerie client ↔ partenaire"]] },
     ],

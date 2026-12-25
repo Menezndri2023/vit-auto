@@ -192,6 +192,49 @@ describe("Réponses prospects — réception", () => {
   });
 });
 
+describe("Réponses prospects — corrections du 25/12/2026", () => {
+  const SIGNATURE = "Bonjour, quelle est votre commission ? Et après les 12 mois ?\n\nCordialement\nMobil       : +212 661 000 000     (mobile & whatsapp)\nTel/Fax     : +212 522 00 00 00";
+  const SOCIETE = "Nous avons bien effectué notre inscription. Pourquoi nous demander un CV et un permis de conduire ? Nous sommes une société de transport touristique avec une flotte de véhicules et de chauffeurs professionnels. Vous pouvez également nous contacter par téléphone au numéro suivant : 0522000000. Existe-t-il une procédure spécifique destinée aux entreprises de transport disposant de leur propre flotte ?";
+
+  it("coordonnées de signature et « vous pouvez nous contacter » ne sont pas des demandes d'appel ; « appelez-moi » en reste une", () => {
+    expect(S.analyserMessage({ texte: SIGNATURE })).toMatchObject({ contactHumain: false, motif: "" });
+    expect(S.analyserMessage({ texte: "Intéressé, appelez-moi au 0661000000" }).contactHumain).toBe(true);
+    const a = S.analyserMessage({ texte: SOCIETE });
+    expect(a).toMatchObject({ contactHumain: false, nonCouvertes: [], motif: "" });
+    expect(a.sujets).toContain("societe");
+  });
+
+  it("brouillon « société avec flotte » : identité du seul gérant, permis sur la fiche de chaque chauffeur, CV seulement à l'embauche", async () => {
+    const f = await fiche("flotte@exemple.ma");
+    const b = S.composerReponse({ fiche: f, analyse: S.analyserMessage({ texte: SOCIETE }), faits: await S.faitsOfficiels(f.secteur), sujetRecu: "Re: x" });
+    expect(b.corps).toContain("Seul le gérant fait vérifier son identité");
+    expect(b.corps).toContain("son CV n'est demandé que s'il est proposé au mois ou à l'embauche");
+  });
+
+  it("« Déjà répondu par e-mail » : sort de la file, fiche en relance ; réexamen des anciens « à traiter » en brouillon prêt", async () => {
+    const f1 = await fiche("manuel@exemple.ma");
+    const { id } = await S.recevoirEmail(recu("manuel@exemple.ma", "Appelez-moi demain svp."));
+    await S.marquerRepondue(id, null);
+    const r = await ReponseProspect.findById(id).lean();
+    expect(r).toMatchObject({ statut: "envoyee", envoi: { horsVitAuto: true } });
+    const fiche1 = await PartnerCrm.findById(f1._id).lean();
+    expect(fiche1.prochaineAction).toBe("Relancer si pas de réponse (appel)");
+    expect(fiche1.echanges.at(-1).resume).toMatch(/hors VIT AUTO/);
+    await expect(S.marquerRepondue(id, null)).rejects.toMatchObject({ status: 409 });
+    expect(envois.appels).toHaveLength(0);
+
+    // Ancien classement (signature prise pour une demande d'appel) : relu.
+    await fiche("ancien@exemple.ma");
+    const { id: id2 } = await S.recevoirEmail(recu("ancien@exemple.ma", SIGNATURE));
+    await ReponseProspect.updateOne({ _id: id2 }, { $set: { statut: "a_traiter", "analyse.motif": "Demande un appel ou un rendez-vous : à traiter par l'équipe." } });
+    expect(await S.reexaminerATraiter()).toMatchObject({ prets: 1 });
+    const r2 = await ReponseProspect.findById(id2).lean();
+    expect(r2.statut).toBe("a_valider");
+    expect(r2.brouillon.corps).toMatch(/Commission/);
+    expect(envois.appels).toHaveLength(0);
+  });
+});
+
 describe("Réponses prospects — webhook Resend", () => {
   it("email.received signé : accusé immédiat, e-mail rangé dans la file ; signature fausse refusée", async () => {
     const SECRET = `whsec_${Buffer.from("secret-de-test-reponses-prospect").toString("base64")}`;

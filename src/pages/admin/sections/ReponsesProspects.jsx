@@ -53,6 +53,10 @@ export default function ReponsesProspects({ headers, showToast, onEnvoye }) {
     await appeler(`${API}/${r._id}/envoyer`, headers, { method: "POST", corps: { sujet: e.sujet, corps: e.corps } });
     showToast?.(`Réponse envoyée à ${r.de}.`); setOuvert(null); onEnvoye?.(); charger();
   });
+  const repondue = (r) => agir(async () => {
+    await appeler(`${API}/${r._id}/repondue`, headers, { method: "PATCH" });
+    showToast?.("Noté : réponse faite par e-mail. La fiche passe à la relance."); setOuvert(null); onEnvoye?.(); charger();
+  });
   const ignorer = (r) => agir(async () => {
     await appeler(`${API}/${r._id}/ignorer`, headers, { method: "PATCH" });
     showToast?.("Message écarté."); setOuvert(null); charger();
@@ -142,6 +146,7 @@ export default function ReponsesProspects({ headers, showToast, onEnvoye }) {
                       </label>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         <button type="button" style={bouton("#16a34a")} disabled={occupe || !e.sujet?.trim() || !e.corps?.trim()} onClick={() => envoyer(r)}>Envoyer la réponse</button>
+                        <button type="button" style={bouton("#fff", "#0f1b3f")} disabled={occupe} onClick={() => repondue(r)}>Déjà répondu par e-mail</button>
                         <button type="button" style={bouton("#fff", "#0f1b3f")} disabled={occupe} onClick={() => ignorer(r)}>Écarter</button>
                       </div>
                     </>

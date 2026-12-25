@@ -206,6 +206,21 @@ const variantes = (tel) => {
 // Message sans texte (vocal, photo…) : le CRM ne l'affiche pas, on le signale.
 const MEDIAS = { audio: "un message vocal", image: "une photo", video: "une vidéo", document: "un document", sticker: "un autocollant", location: "une position", contacts: "un contact" };
 
+// Répondeur de WhatsApp Business (message d'accueil ou d'absence) : un texte
+// long parti quelques secondes après notre message — les 3 « réponses » du
+// 23-24/12, de 100 à 250 caractères, sont arrivées en 12 à 20 s — ou qui se
+// reconnaît à ses formules. Une réponse courte et rapide (« Oui, rappelez-moi »)
+// reste une vraie réponse.
+export const DELAI_REPONDEUR_MS = 30 * 1000;
+const LONGUEUR_REPONDEUR = 60;
+const sansAccents = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const FORMULES_REPONDEUR = /bienvenue (chez|sur|a|au|dans)|nous ne sommes pas disponibles|(message|reponse) automatique|nous vous (repondrons|recontacterons|reviendrons)|nous reviendrons vers vous|en dehors (de nos|des) heures|nos horaires d'ouverture|thank you for (contacting|your message|reaching out)|we will (get back|reply|respond)|we are (currently )?(unavailable|closed)|welcome to/;
+export function estRepondeurWhatsApp(texte, { envoyeLe = null, recuLe = new Date() } = {}) {
+  const delai = envoyeLe ? recuLe - new Date(envoyeLe) : -1;
+  if (delai >= 0 && delai < DELAI_REPONDEUR_MS && String(texte || "").trim().length >= LONGUEUR_REPONDEUR) return true;
+  return FORMULES_REPONDEUR.test(sansAccents(texte));
+}
+
 export async function reponseProspect({ de, texte, bouton, type }) {
   const motif = variantes(de);
   if (!motif) return { traite: false };
@@ -233,6 +248,15 @@ export async function reponseProspect({ de, texte, bouton, type }) {
     return { traite: true, stop: true };
   }
 
+  // Répondeur automatique : noté dans la fiche, sans tâche ni changement de statut.
+  if (ecrit && !bouton && estRepondeurWhatsApp(ecrit, { envoyeLe: fiche.campagne?.whatsappAt, recuLe: date })) {
+    await PartnerCrm.updateOne({ _id: fiche._id }, {
+      $set: { "campagne.whatsappRepondeurAt": date, updatedAt: date },
+      $push: { echanges: { date, canal: "whatsapp", resume: `Répondeur automatique WhatsApp du prospect (aucune réponse à faire) : « ${contenu} »`, par: null, sens: "entrant" } },
+    });
+    return { traite: true, stop: false, repondeur: true };
+  }
+
   const interesse = /int[ée]ress/i.test(ecrit);
   await PartnerCrm.updateOne({ _id: fiche._id }, {
     $set: {
@@ -247,6 +271,31 @@ export async function reponseProspect({ de, texte, bouton, type }) {
   });
   await CommunicationLog.create({ to: chiffres(de), channel: "whatsapp", template: "crm_whatsapp_reponse", status: "delivered", context: { crmId: String(fiche._id), campagne: "whatsapp" } }).catch(() => {});
   return { traite: true, stop: false, interesse };
+}
+
+/**
+ * Reprise (25/12/2026) : les tâches « Répondre au message WhatsApp » ouvertes
+ * par un répondeur automatique sont closes ; la fiche revient à l'appel prévu
+ * 5 jours après le message de présentation. Renvoie le nombre de fiches reprises.
+ */
+export async function cloreTachesRepondeurs() {
+  const fiches = await PartnerCrm.find({ prochaineAction: ACTION_REPONDRE }).select("echanges campagne").lean();
+  let n = 0;
+  for (const f of fiches) {
+    const dernier = [...(f.echanges || [])].reverse().find((e) => e.canal === "whatsapp" && e.sens === "entrant");
+    const texte = /« ([\s\S]*) »$/.exec(String(dernier?.resume || ""))?.[1] || "";
+    if (!texte || !estRepondeurWhatsApp(texte, { envoyeLe: f.campagne?.whatsappAt, recuLe: f.campagne?.whatsappReponseAt ? new Date(f.campagne.whatsappReponseAt) : new Date() })) continue;
+    const envoye = f.campagne?.whatsappAt ? new Date(f.campagne.whatsappAt) : new Date();
+    await PartnerCrm.updateOne({ _id: f._id, prochaineAction: ACTION_REPONDRE }, {
+      $set: {
+        prochaineAction: "Appeler (pas de réponse au WhatsApp)", nextFollowUpDate: new Date(envoye.getTime() + 5 * JOUR), priority: "medium",
+        "campagne.whatsappRepondeurAt": f.campagne?.whatsappReponseAt || new Date(), "campagne.whatsappReponseAt": null, updatedAt: new Date(),
+      },
+      $push: { echanges: { date: new Date(), canal: "whatsapp", resume: "Message reconnu comme un répondeur automatique : tâche « Répondre » close, appel prévu.", par: null, sens: null } },
+    });
+    n += 1;
+  }
+  return n;
 }
 
 /**

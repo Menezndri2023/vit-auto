@@ -2,8 +2,22 @@ import { Badge, fmtDate, BoutonActualiser } from "../shared.jsx";
 import { MessageCircle } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 
-// Onglet « Bot WhatsApp partenaires » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
+// Onglet « Robot WhatsApp » — extrait d'AdminPanel.jsx le 2026-11-02 :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
+// 25/12/2026 : motifs lisibles, fenêtre de 24 h de Meta affichée (au-delà,
+// plus de message libre : appeler la personne).
+const MOTIFS = {
+  bot_non_configure: "Robot pas encore configuré (clé Claude absente)",
+  erreur_technique: "Erreur technique du robot",
+  plafond_quotidien: "Plafond quotidien du robot atteint",
+  plafond_par_numero: "Trop de messages de ce numéro en 24 h",
+  refus_securite: "Message refusé par les filtres de sécurité",
+};
+const FENETRE_MS = 24 * 3600 * 1000;
+const finFenetre = (conv) => {
+  const dernier = [...(conv?.messages || [])].reverse().find((m) => m.role === "user");
+  return dernier?.timestamp ? new Date(new Date(dernier.timestamp).getTime() + FENETRE_MS) : null;
+};
 export default function WhatsappSection({
   loadWaConversations, openWaConversation, sendWaReply, setWaFilter, setWaReply, waActive,
   waConversations, waFilter, waLoading, waReply, waSetStatus,
@@ -12,8 +26,8 @@ export default function WhatsappSection({
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
         <div>
-          <h2 className={styles.uiTitreSection}><MessageCircle size={16} aria-hidden="true" /> Bot WhatsApp partenaires</h2>
-          <p className={styles.uiSousTitre}>Claude répond automatiquement aux prospects/partenaires sur WhatsApp. Conversations transférées à un humain ci-dessous.</p>
+          <h2 className={styles.uiTitreSection}><MessageCircle size={16} aria-hidden="true" /> Robot WhatsApp</h2>
+          <p className={styles.uiSousTitre}>Messages reçus sur le numéro WhatsApp principal (clients, partenaires, prospects). Claude répond aux questions courantes ; les conversations qui demandent un conseiller arrivent ici. Ce numéro passe par Meta : on n'y répond que depuis cet écran.</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <select value={waFilter} onChange={(e) => setWaFilter(e.target.value)}
@@ -54,7 +68,7 @@ export default function WhatsappSection({
                   />
                 </div>
                 <p style={{ margin: "4px 0 0", fontSize: ".78rem", color: "#64748b" }}>{c.phone}</p>
-                {c.escalationReason && <p style={{ margin: "2px 0 0", fontSize: ".75rem", color: "#dc2626" }}>{c.escalationReason}</p>}
+                {c.escalationReason && <p style={{ margin: "2px 0 0", fontSize: ".75rem", color: "#dc2626" }}>{MOTIFS[c.escalationReason] || c.escalationReason}</p>}
                 <p style={{ margin: "4px 0 0", fontSize: ".72rem", color: "#94a3b8" }}>{fmtDate(c.lastMessageAt)}</p>
               </div>
             ))}
@@ -96,15 +110,26 @@ export default function WhatsappSection({
                 ))}
               </div>
 
-              {waActive.status !== "closed" && (
+              {waActive.status !== "closed" && (() => {
+                const fin = finFenetre(waActive);
+                const ouverte = fin && fin.getTime() > Date.now();
+                return ouverte ? (
+                <>
+                <p role="note" style={{ margin: 0, fontSize: ".78rem", color: "#475569" }}>Réponse libre possible jusqu'au {fmtDate(fin)} {fin.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} (règle de WhatsApp : 24 h après le dernier message de la personne).</p>
                 <div style={{ display: "flex", gap: 8 }}>
                   <input value={waReply} onChange={(e) => setWaReply(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && sendWaReply()}
-                    placeholder="Répondre au partenaire..."
+                    placeholder="Votre réponse…"
                     style={{ flex: 1, padding: "9px 12px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
                   <button className={styles.btnApprove} onClick={sendWaReply} disabled={!waReply.trim()}>Envoyer</button>
                 </div>
-              )}
+                </>
+                ) : (
+                  <p role="note" style={{ margin: 0, fontSize: ".82rem", color: "#92400e", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "8px 10px" }}>
+                    Plus de 24 h depuis le dernier message de cette personne : WhatsApp n'autorise plus de message libre. Appelez-la au {waActive.phone}, ou clôturez la conversation.
+                  </p>
+                );
+              })()}
             </div>
           )}
         </div>

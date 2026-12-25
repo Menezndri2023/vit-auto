@@ -1,4 +1,4 @@
-import { listeReponses, changerModeReponses, envoyerReponse, ignorerReponse } from "../services/reponsesProspects.js";
+import { listeReponses, changerModeReponses, envoyerReponse, ignorerReponse, marquerRepondue } from "../services/reponsesProspects.js";
 import { evaluerActivations, CHAMPS_PARTENAIRE } from "../services/activationPartenaire.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
 import mongoose from "mongoose";
@@ -751,4 +751,8 @@ export const adminReponsesEnvoyer = routeCampagne("adminReponsesEnvoyer", (req) 
 export const adminReponsesIgnorer = routeCampagne("adminReponsesIgnorer", async (req) => {
   await ignorerReponse(req.params.id, req.user.id);
   return { ignoree: true };
+});
+export const adminReponsesRepondue = routeCampagne("adminReponsesRepondue", async (req) => {
+  await marquerRepondue(req.params.id, req.user.id);
+  return { repondue: true };
 });

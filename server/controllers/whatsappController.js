@@ -155,6 +155,17 @@ async function notifyAdminsEscalation(conversation, reason) {
   }
 }
 
+export const FENETRE_REPONSE_MS = 24 * 3600 * 1000;
+
+// Raisons d'escalade purement techniques : le robot peut reprendre la main.
+export const ESCALADES_TECHNIQUES = ["bot_non_configure", "erreur_technique", "plafond_quotidien"];
+export function repriseParRobot(conversation) {
+  if (!process.env.ANTHROPIC_API_KEY) return false;
+  if (!ESCALADES_TECHNIQUES.includes(conversation.escalationReason)) return false;
+  const depuis = conversation.escalatedAt ? new Date(conversation.escalatedAt).getTime() : 0;
+  return !(conversation.messages || []).some((m) => m.role === "admin" && new Date(m.timestamp || 0).getTime() >= depuis);
+}
+
 // ── POST /api/whatsapp/webhook — message entrant ──────────────────────────────
 // Monté AVANT express.json() (voir server.js) : req.body est ici un Buffer brut
 // (express.raw), nécessaire pour vérifier la signature avant tout parsing JSON.
@@ -214,13 +225,26 @@ export const receiveWebhook = async (req, res) => {
 
     // Une conversation déjà escaladée reste entre les mains d'un admin — le
     // bot ne reprend pas la main tout seul, même sur un nouveau message.
+    // Exception (25/12/2026) : escaladée pour une raison TECHNIQUE (robot pas
+    // encore configuré, erreur, plafond) et sans réponse d'un conseiller
+    // depuis : le robot, désormais disponible, reprend la conversation.
     if (conversation.status === "escalated") {
-      await conversation.save();
-      return;
+      if (!repriseParRobot(conversation)) {
+        await conversation.save();
+        return;
+      }
+      conversation.status = "bot";
+      conversation.escalatedAt = null;
+      conversation.escalationReason = null;
     }
 
     const { reply, escalate, escalationReason } = await generateBotReply(conversation.messages);
 
+    // « ok », « merci », émoji : aucune réponse à envoyer.
+    if (!reply) {
+      await conversation.save();
+      return;
+    }
     conversation.messages.push({ role: "assistant", content: reply });
     if (escalate) {
       conversation.status = "escalated";
@@ -280,8 +304,19 @@ export const adminReply = async (req, res) => {
     const conversation = await WhatsAppConversation.findById(req.params.id);
     if (!conversation) return res.status(404).json({ message: "Conversation introuvable." });
 
+    // Règle de Meta : un message libre n'est permis que dans les 24 h qui
+    // suivent le dernier message de la personne (25/12/2026 : message clair
+    // au lieu d'un « échec d'envoi » obscur).
+    const dernier = [...conversation.messages].reverse().find((m) => m.role === "user");
+    if (!dernier || Date.now() - new Date(dernier.timestamp).getTime() > FENETRE_REPONSE_MS) {
+      return res.status(409).json({ code: "FENETRE_24H", message: "Plus de 24 h depuis le dernier message de cette personne : WhatsApp n'autorise plus de message libre. Appelez-la, ou écrivez-lui par e-mail." });
+    }
+
     const result = await sendViaWhatsApp({ to: conversation.phone, text: message, context: { source: "admin_reply" } });
-    if (!result.sent) return res.status(502).json({ message: "Échec d'envoi WhatsApp.", error: result.error });
+    if (!result.sent) {
+      if (Number(result.code) === 131047) return res.status(409).json({ code: "FENETRE_24H", message: "WhatsApp refuse : plus de 24 h depuis le dernier message de cette personne. Appelez-la, ou écrivez-lui par e-mail." });
+      return res.status(502).json({ message: "Échec d'envoi WhatsApp.", error: result.error });
+    }
 
     conversation.messages.push({ role: "admin", content: message });
     conversation.lastMessageAt = new Date();

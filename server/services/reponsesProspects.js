@@ -76,6 +76,8 @@ export const SUJETS = {
   annulation:  /annul|litige|reclamation|rembours|plainte|probleme avec|conflit|dispute|cancel|refund|complain/,
   fondateur:   /fondateur|founder|founding|visibilit|avantage|mise en avant|classement|badge|benefit|en echange|ce que (je|j'y) gagne/,
   apres12mois: /12 mois|douze mois|apres (la |l'|un )?(an|annee|offre|periode)|fin de l'offre|apres l'offre|abonnement|subscription|after (the )?(12|twelve) months|renouvel/,
+  // Société avec flotte (25/12/2026) : pourquoi CV, pièce d'identité, permis ?
+  societe:     /flotte|nos (propres )?chauffeurs|plusieurs chauffeurs|chauffeurs (professionnels|salaries)|\bcv\b|curriculum|permis de conduire|documents personnels|entreprises? de transport|societes? de transport|pas un chauffeur independant|non un chauffeur independant/,
   inscription: /inscri|comment (commencer|rejoindre|proceder|faire)|document|pieces? (a fournir|demandee|necessaire)|sign ?up|register|join|how (to|do i) start|etapes/,
 };
 
@@ -88,6 +90,15 @@ const CONTACT_HUMAIN = /appel(ez|er)?[- ]moi|rappel|telephon|rendez[- ]vous|\brd
 // Répondeur automatique (absence, accusé de réception) : jamais de réponse.
 const REPONDEUR_SUJET = /^(re\s*:\s*)?(reponse automatique|absence|absent|out of office|automatic reply|auto(matic)?[- ]?reply|autoreply|accuse de reception|delivery status|undeliverable|non distribue)/;
 const EXPEDITEUR_ROBOT = /^(mailer-daemon|postmaster|no-?reply|ne-pas-repondre|donotreply|bounce)/;
+
+// Coordonnées et offres de contact du prospect (« vous pouvez nous joindre au
+// … », signature « mobile & WhatsApp ») ne sont PAS des demandes d'appel
+// (25/12/2026 : deux e-mails partis en « à traiter » pour cette seule raison).
+// Lignes d'étiquettes de signature (« Mobile : … », « Tél/Fax : … ») ; une
+// phrase comme « appelez-moi au 06… » reste lue.
+const LIGNE_COORDONNEES = /^\s*[-•*]?\s*(tel|telephone|mobil|mobile|portable|gsm|fax|whatsapp|e-?mail|site|web|adresse|iata)\b[^:\n]{0,40}:/;
+const OFFRE_CONTACT = /(vous pouvez|n'hesitez pas a)( egalement| aussi)? nous (contacter|joindre|appeler|ecrire)[^.\n]*/g;
+export const sansCoordonnees = (norm) => norm.split("\n").filter((l) => !LIGNE_COORDONNEES.test(l)).join("\n").replace(OFFRE_CONTACT, " ");
 
 export function estRepondeur({ de, sujet, entetes = {} }) {
   const h = Object.fromEntries(Object.entries(entetes || {}).map(([k, v]) => [k.toLowerCase(), String(v || "").toLowerCase()]));
@@ -105,7 +116,7 @@ export function analyserMessage({ texte, sujet = "", de = "", entetes = {} }) {
   const sansNonStop = norm.replace(/non[- ]?stop/g, " ");
   const stop = STOP.test(sansNonStop) || /^(re\s*:\s*)?stop\b/.test(normaliser(sujet));
   const refus = !stop && REFUS.test(norm);
-  const contactHumain = CONTACT_HUMAIN.test(norm);
+  const contactHumain = CONTACT_HUMAIN.test(sansCoordonnees(norm));
   const sujets = Object.keys(SUJETS).filter((k) => SUJETS[k].test(norm));
   // Chaque question doit trouver une réponse officielle, sinon : à la main.
   const questions = String(texte || "").split(/(?<=[?!.\n])/).map((q) => q.trim()).filter((q) => q.includes("?"));
@@ -175,11 +186,22 @@ function paragraphe(sujet, f, lien) {
       return m
         ? `Après les 12 mois, vous choisissez : garder l'Espace Pro${f.prixPro ? ` à ${f.prixPro} par mois` : ""} (commission ${pct(f.tauxStandard)}), ou passer à la formule gratuite (commission ${pct(f.tauxGratuit)} à partir du ${dateFr(f.gratuitDepuis)}).`
         : `Après les 12 mois, vous choisissez : garder l'Espace Pro${f.prixPro ? ` à ${f.prixPro} par mois` : ""} avec la commission réduite, ou passer à la formule gratuite (commission plus élevée à partir du ${dateFr(f.gratuitDepuis)}).`;
+    case "societe":
+      return "Société avec plusieurs chauffeurs ou une flotte : le compte appartient à la société et c'est le gérant qui le gère. Seul le gérant fait vérifier son identité, une seule fois (pièce d'identité et selfie) : cela prouve qu'une personne réelle répond de la société. Chaque chauffeur a ensuite sa fiche, avec son véhicule et son permis de conduire ; son CV n'est demandé que s'il est proposé au mois ou à l'embauche. Le registre de commerce est facultatif et donne le badge « Entreprise vérifiée ». Lors de l'inscription, choisissez « Entreprise » comme type de compte.";
     case "inscription":
-      return `Inscription : gratuite, en ligne, en quelques minutes : ${lien}. On vous demandera une pièce d'identité et un selfie${m?.cle === "chauffeur" ? ", ainsi que votre permis de conduire et votre CV" : ""}. Vous publiez dès que vos pièces sont complètes.`;
+      return `Inscription : gratuite, en ligne, en quelques minutes : ${lien}. On vous demandera une pièce d'identité et un selfie${m?.cle === "chauffeur" ? ", ainsi que le permis de conduire de chaque chauffeur" : ""}. Vous publiez dès que vos pièces sont complètes.`;
     default:
       return "";
   }
+}
+
+/**
+ * Informations officielles pour le robot WhatsApp (25/12/2026) : les mêmes
+ * paragraphes que les réponses e-mail, lus au moment de répondre.
+ */
+export async function faitsPourRobot(maintenant = new Date()) {
+  const f = await faitsOfficiels(null, maintenant);
+  return Object.keys(SUJETS).map((s) => `- ${paragraphe(s, f, "https://vit-auto.com/partenaires")}`).filter((l) => l.length > 2).join("\n");
 }
 
 /** Brouillon de réponse : uniquement des paragraphes officiels. */
@@ -405,6 +427,49 @@ export async function ignorerReponse(id, adminId = null) {
   ).lean();
   if (!r) throw erreur("Ce message ne peut plus être écarté.", 409);
   return r;
+}
+
+/**
+ * Réponse déjà faite hors de VIT AUTO (e-mail écrit à la main depuis la boîte
+ * contact@, 25/12/2026) : le message sort de la file et la fiche du prospect
+ * passe à la relance, comme après un envoi depuis l'admin.
+ */
+export async function marquerRepondue(id, adminId = null) {
+  const date = new Date();
+  const r = await ReponseProspect.findOneAndUpdate(
+    { _id: id, statut: { $in: ["a_valider", "a_traiter"] } },
+    { $set: { statut: "envoyee", "envoi.at": date, "envoi.par": adminId, "envoi.horsVitAuto": true } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!r) throw erreur("Ce message n'est plus à traiter.", 409);
+  if (r.prospect) {
+    await PartnerCrm.updateOne({ _id: r.prospect }, {
+      $set: { lastContactDate: date, lastContactChannel: "email", prochaineAction: "Relancer si pas de réponse (appel)", nextFollowUpDate: new Date(date.getTime() + 3 * JOUR), updatedAt: date },
+      $push: { echanges: { date, canal: "email", resume: "Réponse envoyée par e-mail, hors VIT AUTO (notée par l'équipe).", par: adminId, sens: "sortant" } },
+    });
+  }
+  return r;
+}
+
+/**
+ * Réexamen des messages encore « à traiter » avec l'analyse en vigueur
+ * (25/12/2026 : coordonnées prises pour une demande d'appel, réponse
+ * « société avec flotte » ajoutée). Un message désormais couvert reçoit son
+ * brouillon et passe « brouillon prêt » ; rien n'est envoyé.
+ */
+export async function reexaminerATraiter(maintenant = new Date()) {
+  const liste = await ReponseProspect.find({ statut: "a_traiter", contenuManquant: { $ne: true }, prospect: { $ne: null } }).lean();
+  let prets = 0;
+  for (const r of liste) {
+    const fiche = await PartnerCrm.findById(r.prospect).select("entreprise ville secteur contactEmail statut campagne").lean();
+    if (!fiche || fiche.campagne?.desinscritAt) continue;
+    const analyse = analyserMessage({ texte: r.texte, sujet: r.sujet, de: r.de });
+    const brouillon = composerReponse({ fiche, analyse, faits: await faitsOfficiels(fiche.secteur, maintenant), sujetRecu: r.sujet });
+    const statut = analyse.motif || analyse.stop || analyse.repondeur ? "a_traiter" : "a_valider";
+    await ReponseProspect.updateOne({ _id: r._id, statut: "a_traiter" }, { $set: { analyse, brouillon, statut } });
+    if (statut === "a_valider") prets += 1;
+  }
+  return { examines: liste.length, prets };
 }
 
 // ── Lecture pour l'admin ────────────────────────────────────────────────────

@@ -1884,7 +1884,7 @@ export default function AdminPanel() {
       description: "Messages envoyés par VIT AUTO",
       items: [
         { key: "notifications", icon: <Bell size={16} aria-hidden="true" />, label: "Notifications et annonces" },
-        { key: "whatsapp",      icon: <MessageCircle size={16} aria-hidden="true" />, label: "Bot WhatsApp partenaires", badge: pendingWa || undefined },
+        { key: "whatsapp",      icon: <MessageCircle size={16} aria-hidden="true" />, label: "Robot WhatsApp", badge: pendingWa || undefined },
         { key: "email_delivery",icon: <Mail size={16} aria-hidden="true" />, label: "E-mails et délivrabilité",       badge: echecsEmailRecents || undefined },
       ],
     },
