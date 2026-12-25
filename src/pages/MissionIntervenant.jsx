@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarDays, Camera, Car, Check, ChevronRight, Clock, KeyRound, MapPin, Navigation, QrCode, Radio, RefreshCw, Square, Users, Luggage, Plane } from "lucide-react";
+import { CalendarDays, Camera, Car, ClipboardCheck, Check, ChevronRight, Clock, KeyRound, MapPin, Navigation, QrCode, Radio, RefreshCw, Square, Users, Luggage, Plane } from "lucide-react";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { getCurrentPosition, messageErreurPosition } from "../utils/geo";
 import { libelleDureeChauffeur } from "../constants/chauffeur";
@@ -25,10 +25,16 @@ import styles from "./MissionIntervenant.module.css";
 // Le guide voit le point de rendez-vous et la liste des participants ; il
 // scanne les billets avec l'appareil photo (la page /billet/:jeton valide au
 // nom de la séance gardée sur ce téléphone).
+//
+// Lot Vendeur (24/12/2026) : pour un essai de véhicule en vente, le lien sert
+// au commercial qui reçoit le client. Il voit le rendez-vous (client en
+// « Prénom I. », sans téléphone ni e-mail) et envoie son compte rendu.
 // ════════════════════════════════════════════════════════════════════════════
 
 const itineraire = (lieu, pos) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pos ? `${pos.lat},${pos.lng}` : lieu)}`;
 const fmtQuand = (d) => (d ? new Date(d).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Date à préciser");
+// Jour seul : l'heure d'un essai est celle saisie par le vendeur, affichée telle quelle.
+const fmtJour = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "Date à préciser");
 const fmtCourt = (d) => new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
 const MAX_PHOTO_OCTETS = 1.5 * 1024 * 1024;
@@ -217,6 +223,98 @@ function VueSeance({ m, jeton, charger }) {
   );
 }
 
+// Essai d'un véhicule en vente : rendez-vous et compte rendu du commercial.
+const RESULTATS_ESSAI = [
+  ["interesse", "Essai réalisé — client intéressé"],
+  ["negociation", "Essai réalisé — négociation en cours"],
+  ["pas_interesse", "Essai réalisé — client pas intéressé"],
+  ["realise", "Essai réalisé, sans avis du client"],
+  ["absent", "Client absent"],
+  ["reporte", "Essai reporté"],
+];
+const LIBELLE_RAPPORT = { interested: "client intéressé", negotiation: "négociation en cours", not_interested: "client pas intéressé" };
+
+function VueEssai({ m, jeton, charger }) {
+  const [resultat, setResultat] = useState("");
+  const [note, setNote] = useState("");
+  const [nouvelleDate, setNouvelleDate] = useState("");
+  const [nouvelleHeure, setNouvelleHeure] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState(null);
+  const [fait, setFait] = useState(null);
+  const rdv = m.rendezVous || {};
+  const attente = m.rapport?.disponibleA ? new Date(m.rapport.disponibleA) : null;
+  const bloque = !resultat || (resultat === "reporte" && !nouvelleDate) || (attente && resultat !== "reporte");
+
+  const envoyer = async () => {
+    setEnvoi(true); setErreur(null);
+    try {
+      const r = await fetch(`/api/bookings/mission/${encodeURIComponent(jeton)}/rapport`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resultat, note, nouvelleDate, nouvelleHeure }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setErreur(d.message || "Compte rendu refusé."); return; }
+      setFait(d.libelle || "Compte rendu envoyé.");
+      setResultat(""); setNote("");
+      await charger();
+    } catch { setErreur("Réseau indisponible : réessayez une fois la connexion revenue."); }
+    finally { setEnvoi(false); }
+  };
+
+  return (
+    <main className={styles.page}>
+      <section className={styles.carte}>
+        <p className={styles.ref}>Essai {m.reference || ""}</p>
+        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Essai d'un véhicule"}</h1>
+        <div className={styles.ligne}><Car size={18} aria-hidden="true" /><strong>{m.vehicule || "Véhicule"}{m.annee ? ` (${m.annee})` : ""}</strong></div>
+        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><strong>{rdv.heure ? `${fmtJour(rdv.date)} à ${rdv.heure}` : fmtQuand(rdv.date)}</strong></div>
+        {!rdv.confirme && <p className={styles.note}>Rendez-vous en attente de la confirmation du client.</p>}
+        {rdv.lieu && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{rdv.lieu}</span></div>}
+        {m.client && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>Client : {m.client}{m.financement ? " · souhaite un financement" : ""}</span></div>}
+        {rdv.instructions && <p className={styles.note}>Instructions données au client : {rdv.instructions}</p>}
+        <p className={styles.note}>Les coordonnées du client restent chez votre responsable : adressez-vous à lui en cas de retard ou d'imprévu.</p>
+        {rdv.lieu && (
+          <a className={styles.secondaire} href={itineraire(rdv.lieu)} target="_blank" rel="noopener noreferrer">
+            <Navigation size={18} aria-hidden="true" /> Itinéraire vers le rendez-vous
+          </a>
+        )}
+      </section>
+
+      <section className={styles.carte} aria-labelledby="rapport-titre">
+        <h2 id="rapport-titre" className={styles.sousTitre}><ClipboardCheck size={16} aria-hidden="true" /> Compte rendu de l'essai</h2>
+        {fait && <p className={styles.succes} role="status"><Check size={16} aria-hidden="true" /> Compte rendu envoyé : {fait}. Merci !</p>}
+        {m.dernierRapport && !fait && (
+          <p className={styles.succes}><Check size={16} aria-hidden="true" /> Compte rendu enregistré{m.dernierRapport.avis ? ` : ${LIBELLE_RAPPORT[m.dernierRapport.avis] || "envoyé"}` : ""}.</p>
+        )}
+        {m.rapport?.possible ? (
+          <div className={styles.bloc}>
+            <fieldset className={styles.choix}>
+              <legend className={styles.labelCode}>Résultat</legend>
+              {RESULTATS_ESSAI.map(([cle, libelle]) => (
+                <label key={cle}><input type="radio" name="resultat-essai" value={cle} checked={resultat === cle} onChange={() => setResultat(cle)} /> {libelle}</label>
+              ))}
+            </fieldset>
+            {resultat === "reporte" && (
+              <div className={styles.champs}>
+                <label>Nouvelle date<input type="date" value={nouvelleDate} onChange={(e) => setNouvelleDate(e.target.value)} /></label>
+                <label>Heure<input type="time" value={nouvelleHeure} onChange={(e) => setNouvelleHeure(e.target.value)} /></label>
+              </div>
+            )}
+            <label className={styles.labelCode} htmlFor="note-essai">Remarque pour votre responsable (facultatif)</label>
+            <textarea id="note-essai" className={styles.zone} rows={3} maxLength={900} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex : souhaite une reprise de son véhicule" />
+            {attente && resultat !== "reporte" && <p className={styles.note} role="note">Le compte rendu s'envoie à partir du {fmtCourt(attente)}.</p>}
+            <button type="button" className={styles.action} disabled={envoi || bloque} onClick={envoyer}>
+              Envoyer le compte rendu <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (!m.dernierRapport && !fait && <p className={styles.note}>Le compte rendu s'envoie une fois le rendez-vous confirmé par le client.</p>)}
+        {erreur && <p className={styles.erreur} role="status">{erreur}</p>}
+      </section>
+    </main>
+  );
+}
+
 export default function MissionIntervenant() {
   const { jeton } = useParams();
   const [mission, setMission] = useState(null);
@@ -323,6 +421,7 @@ export default function MissionIntervenant() {
   ) : null;
 
   if (m.type === "seance") return <VueSeance m={m} jeton={jeton} charger={charger} />;
+  if (m.type === "essai") return <VueEssai m={m} jeton={jeton} charger={charger} />;
 
   if (m.type === "location") {
     return <VueLocation m={m} jeton={jeton} charger={charger} avancer={avancer} envoi={envoi} erreur={erreur} setErreur={setErreur} blocGps={blocGps} />;

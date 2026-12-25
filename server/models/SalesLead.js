@@ -16,7 +16,7 @@ const historyEntry = new mongoose.Schema({
   action:    { type: String, required: true },
   actorType: { type: String, enum: ["CLIENT", "PARTNER", "ADMIN", "SYSTEM"], required: true },
   actorId:   { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
-  source:    { type: String, enum: ["DASHBOARD", "PUBLIC_LINK", "WHATSAPP", "EMAIL", "API", "SYSTEM"], default: "API" },
+  source:    { type: String, enum: ["DASHBOARD", "PUBLIC_LINK", "WHATSAPP", "EMAIL", "API", "SYSTEM", "MISSION"], default: "API" },
   from:      { type: String, default: null },
   to:        { type: String, default: null },
   timestamp: { type: Date, default: Date.now },
@@ -196,6 +196,15 @@ const salesLeadSchema = new mongoose.Schema({
 
   history: { type: [historyEntry], default: [] },
 
+  // Lien de mission du COMMERCIAL qui reçoit l'essai (lot Vendeur,
+  // 24/12/2026) : sans compte, il voit le rendez-vous sans les coordonnées du
+  // client et envoie son compte rendu. Réémettre remplace le jeton.
+  mission: {
+    jeton:       { type: String, default: null, select: false },
+    emisLe:      { type: Date, default: null },
+    intervenant: { type: String, trim: true, maxlength: 60, default: null },
+  },
+
   // Lien signé pour un client sans compte (consulter / répondre).
   clientAccessToken: { type: String, default: null, index: true },
 
@@ -211,6 +220,7 @@ const salesLeadSchema = new mongoose.Schema({
 });
 
 salesLeadSchema.index({ partner: 1, status: 1, createdAt: -1 });
+salesLeadSchema.index({ "mission.jeton": 1 }, { sparse: true });
 salesLeadSchema.index({ partner: 1, businessId: 1 });
 salesLeadSchema.index({ status: 1, "milestones.sentToPartnerAt": 1 });
 salesLeadSchema.index({ status: 1, "appointment.endAt": 1 });

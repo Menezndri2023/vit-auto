@@ -107,3 +107,46 @@ describe("Lien de séance — guide sans compte (lot Loisirs)", () => {
     expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
   });
 });
+
+describe("Lien du commercial — essai d'un véhicule en vente (lot Vendeur)", () => {
+  const essai = {
+    type: "essai", reference: "VIT-LEAD-2026-000010", intervenant: "Yassine", statut: "TEST_DRIVE_SCHEDULED",
+    vehicule: "Peugeot 3008 GT", annee: 2022, client: "Salma I.", financement: true,
+    rendezVous: { date: "2027-01-10T10:00:00.000Z", heure: "10:00", lieu: "Showroom Agdal", instructions: "Apporter le permis", confirme: true },
+    rapport: { possible: true, disponibleA: null }, dernierRapport: null,
+  };
+
+  it("montre le rendez-vous sans coordonnées et envoie le compte rendu", async () => {
+    const erreurs = surveillerErreurs();
+    const { fetchSimule } = simulerApi({ routes: {
+      // Le plus précis d'abord : simulerApi retient le premier motif contenu dans l'adresse.
+      [`/api/bookings/mission/${JETON}/rapport`]: { ok: true, libelle: "Essai réalisé — négociation en cours" },
+      [`/api/bookings/mission/${JETON}`]: essai,
+    } });
+    renderPage(<MissionIntervenant />, { route: `/mission/${JETON}`, path: "/mission/:jeton" });
+    expect(await screen.findByText("Bonjour Yassine", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText(/Peugeot 3008 GT \(2022\)/)).toBeTruthy();
+    expect(screen.getByText(/à 10:00/)).toBeTruthy();
+    expect(screen.getByText(/Client : Salma I\. · souhaite un financement/)).toBeTruthy();
+    const bouton = screen.getByRole("button", { name: /Envoyer le compte rendu/ });
+    expect(bouton.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText(/négociation en cours/));
+    fireEvent.change(screen.getByLabelText(/Remarque pour votre responsable/), { target: { value: "Reprise de sa Clio" } });
+    fireEvent.click(bouton);
+    expect(await screen.findByText(/Compte rendu envoyé : Essai réalisé — négociation en cours/)).toBeTruthy();
+    const envoi = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith(`/mission/${JETON}/rapport`) && o?.method === "POST");
+    expect(JSON.parse(envoi[1].body)).toMatchObject({ resultat: "negociation", note: "Reprise de sa Clio" });
+    expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
+  });
+
+  it("avant l'essai : seul le report peut partir", async () => {
+    simulerApi({ routes: { [`/api/bookings/mission/${JETON}`]: { ...essai, rapport: { possible: true, disponibleA: "2027-01-10T09:30:00.000Z" } } } });
+    renderPage(<MissionIntervenant />, { route: `/mission/${JETON}`, path: "/mission/:jeton" });
+    fireEvent.click(await screen.findByLabelText(/client intéressé/, {}, { timeout: 4000 }));
+    expect(screen.getByRole("button", { name: /Envoyer le compte rendu/ }).disabled).toBe(true);
+    expect(screen.getByText(/Le compte rendu s'envoie à partir du/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Essai reporté/));
+    fireEvent.change(screen.getByLabelText("Nouvelle date"), { target: { value: "2027-01-12" } });
+    expect(screen.getByRole("button", { name: /Envoyer le compte rendu/ }).disabled).toBe(false);
+  });
+});

@@ -5611,6 +5611,9 @@ export const remplacerIntervenant = repondreIntervenant("remplacerIntervenant", 
 // Loisirs (lot Loisirs, 24/12/2026) : le lien d'une activité couvre la SÉANCE
 // (services/loisirs/missionSeance.js) ; même adresse /mission/:jeton.
 const seances = () => import("../services/loisirs/missionSeance.js");
+// Vente (lot Vendeur, 24/12/2026) : lien du commercial qui reçoit l'essai
+// (services/vente/missionCommercial.js) ; même adresse /mission/:jeton.
+const essais = () => import("../services/vente/missionCommercial.js");
 export const emettreLienMission = repondreIntervenant("emettreLienMission", async (req) => {
   const estActivite = mongoose.Types.ObjectId.isValid(String(req.params.id))
     && await Booking.exists({ _id: req.params.id, type: "activite" });
@@ -5620,8 +5623,12 @@ export const emettreLienMission = repondreIntervenant("emettreLienMission", asyn
 export const lireMissionParLien = repondreIntervenant("lireMissionParLien", async (req) => {
   const s = await seances();
   if (await s.trouverSeance(req.params.jeton)) return s.lireSeance(req.params.jeton);
+  const e = await essais();
+  if (await e.trouverEssai(req.params.jeton)) return e.lireEssai(req.params.jeton);
   return (await intervenants()).lireMission(req.params.jeton);
 });
+export const rapportEssaiParLien = repondreIntervenant("rapportEssaiParLien", async (req) =>
+  (await essais()).rapportEssai(req.params.jeton, { resultat: req.body?.resultat, note: req.body?.note, nouvelleDate: req.body?.nouvelleDate, nouvelleHeure: req.body?.nouvelleHeure }));
 export const billetSeanceParLien = repondreIntervenant("billetSeanceParLien", async (req) =>
   (await seances()).scannerBilletSeance(req.params.jeton, req.body?.jeton));
 export const avancerMissionParLien = repondreIntervenant("avancerMissionParLien", async (req) =>

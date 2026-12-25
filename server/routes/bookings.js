@@ -59,6 +59,7 @@ router.post("/mission/:jeton/position", missionLimiter, b.positionMissionParLien
 router.post("/mission/:jeton/remise",   missionLimiter, b.remiseMissionParLien);
 router.post("/mission/:jeton/retour",   missionLimiter, b.retourMissionParLien);
 router.post("/mission/:jeton/billet",   missionLimiter, b.billetSeanceParLien); // guide : billets de SA séance (lot Loisirs)
+router.post("/mission/:jeton/rapport",  missionLimiter, b.rapportEssaiParLien); // commercial : compte rendu d'essai (lot Vendeur)
 
 // ── Public : dates/créneaux déjà occupés ──────────────────
 router.get("/vehicle/:vehicleId/occupied-dates", b.getVehicleOccupiedDates);

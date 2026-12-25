@@ -160,6 +160,30 @@ async function demandeEssai(browser) {
   await pc.getByText(/Essai confirmé/).first().waitFor({ timeout: 30000 });
   ok("client : autre créneau accepté → essai confirmé");
 
+  // Lien du COMMERCIAL sans compte (lot Vendeur, 24/12/2026) : rendez-vous
+  // sans coordonnées du client, puis compte rendu (ici un report, l'essai
+  // étant dans 4 jours) — même fonction que le tableau de bord.
+  r = await admin(`/api/sales-leads/${lead._id}/lien-mission`, { method: "POST", body: { intervenant: "Yassine" } });
+  if (r.status !== 200 || !/\/mission\//.test(r.data.lien || "")) throw new Error(`lien du commercial ${r.status} ${JSON.stringify(r.data).slice(0, 120)}`);
+  const ctxC = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "fr-FR" });
+  await ctxC.addInitScript(() => { try { sessionStorage.setItem("vit_splash_shown", "1"); } catch {} });
+  const pcom = await ctxC.newPage(); surveiller(pcom, "commercial", journal);
+  await pcom.goto(r.data.lien.replace(/^https?:\/\/[^/]+/, BASE), { waitUntil: "domcontentloaded", timeout: 60000 });
+  await pcom.getByRole("heading", { name: "Bonjour Yassine" }).waitFor({ timeout: 30000 });
+  const vueCommercial = await pcom.evaluate(() => document.body.innerText);
+  if (vueCommercial.includes(telephone) || vueCommercial.includes(telephone.slice(-6))) throw new Error("la page du commercial expose le téléphone du client");
+  if (!/Client : Parcours/.test(vueCommercial)) throw new Error("client absent de la page du commercial — écran : " + vueCommercial.replace(/\s+/g, " ").slice(0, 300));
+  await pcom.getByLabel("Essai reporté").check();
+  await pcom.getByLabel("Nouvelle date").fill(dateISO(5));
+  await pcom.getByLabel("Heure").fill("16:30");
+  await pcom.getByLabel(/Remarque pour votre responsable/).fill("Le client préfère venir en fin de journée.");
+  await clicStable(pcom.getByRole("button", { name: /Envoyer le compte rendu/ }));
+  await pcom.getByText(/Compte rendu envoyé : Essai reporté/).waitFor({ timeout: 30000 });
+  const apresRapport = (await admin(`/api/sales-leads/${lead._id}`)).data.lead;
+  if (apresRapport?.appointment?.time !== "16:30" || apresRapport?.status !== "TEST_DRIVE_SCHEDULED") throw new Error(`report du commercial non appliqué : ${JSON.stringify({ statut: apresRapport?.status, heure: apresRapport?.appointment?.time })}`);
+  await ctxC.close();
+  ok("commercial (lien sans compte) : rendez-vous sans coordonnées du client, essai reporté par compte rendu");
+
   r = await admin(`/api/sales-leads/${lead._id}/outcome`, { method: "POST", body: { testDrive: "completed", commercial: "interested" } });
   if (r.status !== 200) throw new Error(`outcome ${r.status}`);
   // Lot 4b : vente déclarée sans devise = devise de l'annonce ; commission

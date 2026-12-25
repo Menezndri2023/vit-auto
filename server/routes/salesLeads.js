@@ -44,6 +44,7 @@ router.post("/:id/refuse",                         vid, authenticate, c.partnerR
 router.post("/:id/outcome",                        vid, authenticate, c.partnerOutcome);
 router.post("/:id/declare-sale",                   vid, authenticate, c.partnerDeclareSale);
 router.post("/:id/note",                           vid, authenticate, c.partnerNote);
+router.post("/:id/lien-mission",                   vid, authenticate, c.partnerLienMission); // commercial sans compte (lot Vendeur)
 
 // ── Admin ─────────────────────────────────────────────────────────────────
 router.get ("/admin",                              ...admin, c.adminList);

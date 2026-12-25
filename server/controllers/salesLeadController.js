@@ -206,6 +206,17 @@ export const partnerNote = async (req, res) => {
   } catch (err) { fail(res, err, "partnerNote"); }
 };
 
+// Lien de mission du commercial qui reçoit l'essai (lot Vendeur, 24/12/2026).
+export const partnerLienMission = async (req, res) => {
+  try {
+    const { emettreLienCommercial } = await import("../services/vente/missionCommercial.js");
+    res.json(await emettreLienCommercial({ leadId: req.params.id, user: req.user, intervenant: req.body?.intervenant }));
+  } catch (err) {
+    if (err?.status) return res.status(err.status).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
+    fail(res, err, "partnerLienMission");
+  }
+};
+
 // ── Admin ──────────────────────────────────────────────────────────────────
 
 export const adminList = async (req, res) => {

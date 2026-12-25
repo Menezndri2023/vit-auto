@@ -33,7 +33,7 @@ const aide = { margin: 0, fontSize: ".8rem", color: "#64748b" };
 const bouton = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, padding: "8px 12px", borderRadius: 10, border: "1.5px solid #e2e8f0", background: "#fff", color: "#1e3a6e", font: "inherit", fontSize: ".84rem", fontWeight: 700, cursor: "pointer", textDecoration: "none" };
 const principal = { ...bouton, background: "#1e3a6e", color: "#fff", borderColor: "#1e3a6e" };
 
-function PartageLien({ lien, onRecreer, envoi, fin }) {
+export function PartageLien({ lien, onRecreer, envoi, fin }) {
   const [info, setInfo] = useState(null);
   const tel = chiffres(lien?.telephone);
   const texte = encodeURIComponent(lien?.message || "");

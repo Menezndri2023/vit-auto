@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import DocumentsReservation from "../DocumentsPro/DocumentsReservation";
+import { PartageLien } from "../IntervenantMission/IntervenantMission";
 import { useAuth } from "../../context/AuthContext";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useToast } from "../../context/ToastContext";
 import {
   SALE_LEAD_LABELS, SALE_LEAD_COLORS, PARTNER_LEAD_FILTERS, SLOT_LABELS, HISTORY_LABELS, fmtLeadDate, fmtResponseTime,
 } from "../../constants/salesLeads";
-import { Banknote, CalendarDays, CheckCircle2, Lock, MessageCircle, MessageSquare, PartyPopper, Phone, RefreshCw, Target, X, HelpCircle, Timer } from "lucide-react";
+import { Banknote, CalendarDays, CheckCircle2, Link2, Lock, MessageCircle, MessageSquare, PartyPopper, Phone, RefreshCw, Target, X, HelpCircle, Timer } from "lucide-react";
 import styles from "./PartnerOpportunities.module.css";
 
 // « Mes opportunités » — dashboard partenaire (docs/vente-demande-essai.md
@@ -25,6 +26,10 @@ const OUTCOMES = [
 ];
 const CAN_ACCEPT   = ["SENT_TO_PARTNER"];
 const CAN_OUTCOME  = ["PARTNER_ACCEPTED", "TEST_DRIVE_SCHEDULED", "CUSTOMER_NO_SHOW", "TEST_DRIVE_COMPLETED", "CUSTOMER_INTERESTED", "NEGOTIATION"];
+// Lien de mission du commercial sans compte (lot Vendeur, 24/12/2026) : une
+// fois le rendez-vous d'essai convenu, pour une société.
+const CAN_LINK     = ["PARTNER_ACCEPTED", "CUSTOMER_CONFIRMED", "TEST_DRIVE_SCHEDULED", "CUSTOMER_NO_SHOW"];
+const SOCIETES     = ["entreprise", "concessionnaire"];
 const CAN_SELL     = ["PARTNER_ACCEPTED", "TEST_DRIVE_SCHEDULED", "TEST_DRIVE_COMPLETED", "CUSTOMER_INTERESTED", "NEGOTIATION"];
 
 function todayISO() {
@@ -37,7 +42,18 @@ function todayISO() {
 const STATUTS_DOCUMENTS_VENTE = ["TEST_DRIVE_COMPLETED", "CUSTOMER_INTERESTED", "NEGOTIATION", "SALE_PENDING", "SOLD"];
 
 export default function PartnerOpportunities({ businessId = "" }) {
-  const { authFetch, token } = useAuth();
+  const { authFetch, token, user } = useAuth();
+  const societe = SOCIETES.includes(user?.entityType) || SOCIETES.includes(user?.sellerType);
+  const [liens, setLiens] = useState({}); // leadId → lien du commercial
+  const emettreLien = async (lead, intervenant) => {
+    setBusy(lead._id);
+    try {
+      const r = await authFetch(`/api/sales-leads/${lead._id}/lien-mission`, { method: "POST", body: JSON.stringify({ intervenant: intervenant || "" }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || "Lien indisponible.");
+      setLiens((l) => ({ ...l, [lead._id]: d }));
+    } catch (e) { toastError(e.message); } finally { setBusy(null); }
+  };
   const { formatLiteral, currency, CURRENCIES } = useCurrency();
   // Montants par devise (lot 4b) : « 1 200 000 DH · 15 000 € ». Anciennes
   // statistiques sans détail par devise : 0.
@@ -176,7 +192,7 @@ export default function PartnerOpportunities({ businessId = "" }) {
                   {waitingSince != null && <span className={waitingSince > 2 * 3600000 ? styles.late : ""}><Timer size={15} aria-hidden="true" /> En attente depuis {fmtResponseTime(waitingSince)}</span>}
                   {lead.status === "ALTERNATIVE_PROPOSED" && lead.alternative?.date && <span><RefreshCw size={15} aria-hidden="true" /> Proposé : {fmtLeadDate(lead.alternative.date)}{lead.alternative.time ? ` à ${lead.alternative.time}` : ""} — en attente du client</span>}
                   {lead.followUp?.response && <span><MessageSquare size={15} aria-hidden="true" /> Client : {{ interested: "intéressé", offer: "souhaite faire une offre", thinking: "réfléchit encore", not_interested: "plus intéressé" }[lead.followUp.response]}</span>}
-                  {lead.status === "SALE_PENDING" && <span><Banknote size={15} aria-hidden="true" /> Vente déclarée {formatLiteral(lead.sale?.finalPrice, lead.sale?.currency || "MAD")} — en attente de confirmation VIT AUTO</span>}
+                  {lead.status === "SALE_PENDING" && <span><Banknote size={15} aria-hidden="true" /> Vente déclarée {formatLiteral(lead.sale?.finalPrice, lead.sale?.currency || "MAD")}{lead.commission?.amount != null ? ` · commission ${commissionDe(lead)}` : ""} — en attente de confirmation VIT AUTO</span>}
                   {lead.status === "SOLD" && <span><PartyPopper size={15} aria-hidden="true" /> Vendu {formatLiteral(lead.sale?.finalPrice, lead.sale?.currency || "MAD")} · commission {commissionDe(lead)}</span>}
                   {lead.status === "LOST" && lead.lostReason && <span><X size={15} aria-hidden="true" /> {lead.lostReason}</span>}
                 </div>
@@ -196,6 +212,9 @@ export default function PartnerOpportunities({ businessId = "" }) {
                     )}
                     {CAN_SELL.includes(lead.status) && (
                       <button className={styles.success} disabled={isBusy} onClick={() => openForm(lead, "sale", { finalPrice: "", currency: lead.listingSnapshot?.currency || currency?.code || "MAD", soldAt: todayISO() })}><Banknote size={15} aria-hidden="true" /> Vente conclue</button>
+                    )}
+                    {societe && lead.requestType === "test_drive" && CAN_LINK.includes(lead.status) && (
+                      <button className={styles.secondary} disabled={isBusy} onClick={() => openForm(lead, "lien", { intervenant: "" })}><Link2 size={15} aria-hidden="true" /> Lien pour le commercial</button>
                     )}
                     <button className={styles.ghost} onClick={() => openForm(lead, "history")}>Historique</button>
                   </div>
@@ -277,6 +296,27 @@ export default function PartnerOpportunities({ businessId = "" }) {
                   </div>
                 )}
 
+                {f?.form === "lien" && (
+                  <div className={styles.form}>
+                    <p className={styles.formTitle}>Lien de mission pour le commercial qui reçoit l'essai</p>
+                    <p className={styles.hint}>Sans compte, il voit le véhicule, la date, l'heure, le lieu et vos instructions, puis envoie son compte rendu après l'essai (vous êtes prévenu). Le téléphone et l'e-mail du client n'y figurent pas : vous restez son interlocuteur. La vente reste déclarée par vous.</p>
+                    <label>Prénom du commercial (facultatif)<input value={f.data.intervenant} maxLength={60} onChange={(e) => setData(lead, { intervenant: e.target.value })} placeholder="Ex : Yassine" /></label>
+                    {!liens[lead._id]
+                      ? (
+                        <div className={styles.actions}>
+                          <button className={styles.primary} disabled={isBusy} onClick={() => emettreLien(lead, f.data.intervenant)}>Créer le lien de mission</button>
+                          <button className={styles.ghost} onClick={() => openForm(lead, null)}>Fermer</button>
+                        </div>
+                      )
+                      : (
+                        <>
+                          <PartageLien lien={liens[lead._id]} onRecreer={() => emettreLien(lead, f.data.intervenant)} envoi={isBusy} fin="quand le dossier est clos, ou 7 jours après l'essai" />
+                          <button className={styles.ghost} onClick={() => openForm(lead, null)}>Fermer</button>
+                        </>
+                      )}
+                  </div>
+                )}
+
                 {f?.form === "sale" && (
                   <div className={styles.form}>
                     <p className={styles.formTitle}>Déclarer la vente conclue</p>
@@ -289,7 +329,7 @@ export default function PartnerOpportunities({ businessId = "" }) {
                       </label>
                       <label>Date de vente<input type="date" max={todayISO()} value={f.data.soldAt} onChange={(e) => setData(lead, { soldAt: e.target.value })} /></label>
                     </div>
-                    <p className={styles.hint}>Commission VIT AUTO : 5 % du prix de vente final (3 % pendant vos 12 mois Partenaire Fondateur), due uniquement pour une vente issue de ce prospect dans la fenêtre d'attribution ({lead.attribution?.windowDays || 90} jours). VIT AUTO confirme la vente avant facturation.</p>
+                    <p className={styles.hint}>Commission VIT AUTO : pourcentage du prix de vente final selon la grille de votre formule (le montant s'affiche sur la vente), due uniquement pour une vente issue de ce prospect dans la fenêtre d'attribution ({lead.attribution?.windowDays || 90} jours). VIT AUTO confirme la vente avant facturation.</p>
                     <div className={styles.actions}>
                       <button className={styles.success} disabled={isBusy || !(Number(f.data.finalPrice) > 0)} onClick={() => act(lead, "declare-sale", f.data, "Vente déclarée — en attente de confirmation VIT AUTO.")}>Déclarer la vente</button>
                       <button className={styles.ghost} onClick={() => openForm(lead, null)}>Annuler</button>
