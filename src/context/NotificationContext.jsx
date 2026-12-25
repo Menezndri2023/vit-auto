@@ -196,6 +196,9 @@ export const NotificationProvider = ({ children }) => {
     if (!authReady || !isAuthenticated || !token) return undefined;
 
     return on("notification_new", (payload) => {
+      // Déjà reçue (relance du socket, ou arrivée par le relevé périodique) :
+      // ni nouveau compte, ni son, ni célébration une seconde fois.
+      if (payload?._id && vusRef.current.has(payload._id)) return;
       setNotifications((prev) => (
         prev.some((n) => n._id === payload._id) ? prev : [{ ...payload, lu: false }, ...prev]
       ));

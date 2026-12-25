@@ -58,12 +58,22 @@
   padding-bottom: 4px;
 }
 
+/* Une étape = colonne (pastille + libellé) suivie du trait vers la suivante.
+   Le trait était le 3ᵉ enfant d'une colonne : il tombait SOUS la pastille et
+   les pastilles se touchaient — sur mobile, libellés masqués, elles se
+   chevauchaient (offre Fondateur à 390 px, 25/12/2026). */
 .stepWrap {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.stepCol {
   display: flex;
   flex-direction: column;
   align-items: center;
-  position: relative;
-  flex-shrink: 0;
 }
 
 .stepDot {
@@ -1216,12 +1226,18 @@ label.checkboxRow {
 .checkItem svg { color: #64748b; flex-shrink: 0; }
 .hint svg { vertical-align: -3px; }
 /* « Caractéristiques » débordait sur « Tarification » (mot plus large que 76 px). */
-.stepWrap { min-width: 92px; }
+.stepCol { min-width: 92px; }
 .stepLbl { max-width: 92px; }
-@media (max-width: 768px) { .stepWrap { min-width: 0; } }
+@media (max-width: 768px) { .stepCol { min-width: 0; } }
 
 /* Parcours véhicule en 4 étapes (2026-12-22) : identité et type repliés. */
 .resumeCarte { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
 .resumeTexte { display: flex; align-items: center; gap: 8px; margin: 0; color: #334155; font-size: .9rem; min-width: 0; overflow-wrap: anywhere; }
 .resumeBouton { min-height: 44px; padding: 0 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; color: #1e3a6e; font-weight: 700; font-size: .88rem; cursor: pointer; touch-action: manipulation; }
 .resumeBouton:hover { border-color: #1e3a6e; }
+
+/* Bureau : la colonne (92 px) est plus large que la pastille (48 px) — le
+   trait rejoint le bord des pastilles au lieu de flotter entre deux vides. */
+@media (min-width: 769px) {
+  .stepLine { margin-left: -22px; margin-right: -22px; }
+}

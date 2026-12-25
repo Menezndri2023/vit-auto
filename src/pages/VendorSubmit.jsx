@@ -3398,10 +3398,12 @@ const VendorSubmit = () => {
       <div className={styles.stepper}>
         {ETAPES.map((s, i) => (
           <div key={s.id} className={styles.stepWrap}>
-            <div className={`${styles.stepDot} ${step > s.id ? styles.done : step === s.id ? styles.active : ""}`}>
-              {step > s.id ? "✓" : <s.Icone size={17} aria-hidden="true" />}
+            <div className={styles.stepCol}>
+              <div className={`${styles.stepDot} ${step > s.id ? styles.done : step === s.id ? styles.active : ""}`}>
+                {step > s.id ? "✓" : <s.Icone size={17} aria-hidden="true" />}
+              </div>
+              <span className={`${styles.stepLbl} ${step === s.id ? styles.stepLblActive : ""}`}>{s.label}</span>
             </div>
-            <span className={`${styles.stepLbl} ${step === s.id ? styles.stepLblActive : ""}`}>{s.label}</span>
             {i < ETAPES.length - 1 && <div className={`${styles.stepLine} ${step > s.id ? styles.stepLineDone : ""}`} />}
           </div>
         ))}

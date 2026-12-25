@@ -1215,6 +1215,12 @@ VIT AUTO © 2026 · vit-auto.com · contact@vit-auto.com`;
 }
 
 export async function generateAgreement(doc, user, date, { langue = "en" } = {}) {
+  // Aperçu avant signature : le dossier n'est pas encore enregistré, donc sans
+  // référence — l'accord affichait « VA-FPA-undefined » (lot 4, 25/12/2026).
+  const refFr    = doc.referenceNumber || "attribuée à la signature";
+  const refEn    = doc.referenceNumber || "assigned on signature";
+  const refFpaFr = doc.referenceNumber ? `VA-FPA-${doc.referenceNumber}` : refFr;
+  const refFpaEn = doc.referenceNumber ? `VA-FPA-${doc.referenceNumber}` : refEn;
   const company   = doc.companyInfo?.legalName   || "—";
   const contact   = doc.companyInfo?.mainContact || `${user.firstName || ""} ${user.lastName || ""}`.trim() || "—";
   const position  = doc.companyInfo?.mainContactPosition || "—";
@@ -1351,7 +1357,7 @@ export async function generateAgreement(doc, user, date, { langue = "en" } = {})
     return `ACCORD PARTENAIRE FONDATEUR
 ══════════════════════════════════════════════════════════════
 
-Référence  : VA-FPA-${doc.referenceNumber}
+Référence  : ${refFpaFr}
 Date       : ${date}
 Version    : 1.0
 Statut     : EN ATTENTE DE LA SIGNATURE DU PARTENAIRE
@@ -1390,7 +1396,7 @@ ARTICLE 2 — STATUT DE PARTENAIRE FONDATEUR
      l'Offre Partenaire Fondateur (programme facultatif).
 
 2.2  Ce statut est incessible et enregistré de façon permanente dans le profil
-     du Partenaire sous la référence ${doc.referenceNumber}.
+     du Partenaire sous la référence ${refFr}.
 
 2.3  Type de partenaire : ${typeFr}
 
@@ -1501,14 +1507,14 @@ Pour le Partenaire (${company}) :
   Signature : [En attente]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Référence : ${doc.referenceNumber} · VIT AUTO © 2026
+Référence : ${refFr} · VIT AUTO © 2026
 vit-auto.com · contact@vit-auto.com`;
   }
 
   return `FOUNDING PARTNER AGREEMENT
 ══════════════════════════════════════════════════════════════
 
-Reference  : VA-FPA-${doc.referenceNumber}
+Reference  : ${refFpaEn}
 Date       : ${date}
 Version    : 1.0
 Status     : PENDING PARTNER SIGNATURE
@@ -1547,7 +1553,7 @@ ARTICLE 2 — FOUNDING PARTNER STATUS
      having joined the Partner Offer (optional program).
 
 2.2  This status is non-transferable and permanently recorded
-     in the Partner profile under reference ${doc.referenceNumber}.
+     in the Partner profile under reference ${refEn}.
 
 2.3  Partner type: ${typeLabel}
 
@@ -1655,6 +1661,6 @@ For the Partner (${company}):
   Signature: [Pending]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Reference: ${doc.referenceNumber} · VIT AUTO © 2026
+Reference: ${refEn} · VIT AUTO © 2026
 vit-auto.com · contact@vit-auto.com`;
 }

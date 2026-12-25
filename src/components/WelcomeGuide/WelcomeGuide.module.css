@@ -106,8 +106,18 @@
   .card { animation: none; }
 }
 
+/* Téléphone : pleine largeur, mais TOUJOURS au-dessus de la BottomNav (58 px
+   + zone sûre). « bottom: 10px » posé ici annulait la réserve plus haut : la
+   carte passait sous la barre et son bouton devenait injoignable (mesuré à
+   390 × 844 le 25/12/2026 : bas de carte 834, barre à 787). Hauteur bornée
+   pour les petits écrans, le contenu défile dans la carte. */
 @media (max-width: 480px) {
-  .card { right: 10px; bottom: 10px; left: 10px; width: auto; }
+  .card {
+    right: 10px; left: 10px; width: auto;
+    bottom: calc(10px + 58px + var(--safe-bottom, 0px));
+    max-height: calc(100dvh - 56px - 58px - 30px - var(--safe-bottom, 0px));
+    overflow-y: auto;
+  }
 }
 
 @media (hover: none) and (pointer: coarse) {

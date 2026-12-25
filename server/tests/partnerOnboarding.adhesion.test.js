@@ -49,6 +49,9 @@ describe("Adhésion en ligne à l'Offre Partenaire Fondateur", () => {
     await apercuAdhesion(req, res);
     expect(res.statusCode).toBe(200);
     expect(res.body.texte.length).toBeGreaterThan(200);
+    // Pas encore de référence avant la signature : jamais « undefined » dans le texte lu.
+    expect(res.body.texte).not.toMatch(/undefined|null/);
+    expect(res.body.texte).toMatch(/attribuée à la signature|assigned on signature/);
     expect(await PartnerOnboarding.exists({ userId: p._id })).toBeNull();
   });
 

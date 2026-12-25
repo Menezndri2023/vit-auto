@@ -8,10 +8,12 @@ export function FriseEtapes({ etapes, etape }) {
     <div className={styles.stepper}>
       {etapes.map((s, i) => (
         <div key={s.id} className={styles.stepWrap}>
-          <div className={`${styles.stepDot} ${etape > s.id ? styles.done : etape === s.id ? styles.active : ""}`}>
-            {etape > s.id ? "✓" : <s.Icone size={17} aria-hidden="true" />}
+          <div className={styles.stepCol}>
+            <div className={`${styles.stepDot} ${etape > s.id ? styles.done : etape === s.id ? styles.active : ""}`}>
+              {etape > s.id ? "✓" : <s.Icone size={17} aria-hidden="true" />}
+            </div>
+            <span className={`${styles.stepLbl} ${etape === s.id ? styles.stepLblActive : ""}`}>{s.label}</span>
           </div>
-          <span className={`${styles.stepLbl} ${etape === s.id ? styles.stepLblActive : ""}`}>{s.label}</span>
           {i < etapes.length - 1 && <div className={`${styles.stepLine} ${etape > s.id ? styles.stepLineDone : ""}`} />}
         </div>
       ))}

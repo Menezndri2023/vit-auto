@@ -6,7 +6,7 @@
 // aussitôt. L'équipe peut la retirer après coup. La vérification partenaire,
 // obligatoire pour tous, reste à part (« Mon dossier ») : l'offre n'en dispense
 // jamais.
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Gift, ClipboardList, PenLine, Star, ShieldCheck, Download } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -52,6 +52,9 @@ export default function PartnerOnboardingPortal() {
   const [signataire, setSignataire] = useState("");
   const [accepte, setAccepte] = useState(false);
   const [envoi, setEnvoi] = useState(false);
+  // Verrou immédiat : deux appuis rapprochés passaient tous deux le test sur
+  // l'état `envoi`, mis à jour seulement au rendu suivant.
+  const envoiEnCours = useRef(false);
 
   const charger = useCallback(async () => {
     if (!token) return;
@@ -106,7 +109,8 @@ export default function PartnerOnboardingPortal() {
   };
 
   const signer = async () => {
-    if (envoi) return;
+    if (envoiEnCours.current) return;
+    envoiEnCours.current = true;
     setEnvoi(true);
     try {
       const r = await fetch(`${API}/adhesion`, {
@@ -116,12 +120,14 @@ export default function PartnerOnboardingPortal() {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { addToast(d.message || "La signature n'a pas abouti.", "error"); return; }
-      // Un seul message de réussite : l'écran suivant dit le reste.
-      if (!d.deja) addToast("Accord signé : votre Offre Partenaire Fondateur est active.", "success");
+      // Pas de toast : la célébration (notification en temps réel) et l'écran
+      // « Votre offre est active » disent déjà la réussite — trois messages
+      // pour une signature (lot 4, 25/12/2026).
       await charger();
     } catch {
       addToast("Erreur réseau : rien n'a été signé, réessayez.", "error");
     } finally {
+      envoiEnCours.current = false;
       setEnvoi(false);
     }
   };
