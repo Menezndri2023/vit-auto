@@ -781,11 +781,22 @@
   /* Quatre onglets « nowrap » forcés à 90 px se chevauchaient
      (« Publications (11) » sur « Mes commandes ») : la barre défile, chaque
      onglet garde la largeur de son libellé. */
+  /* 25/12/2026 : la barre défilante masquait « Sécurité » (et donc
+     « Supprimer le compte ») sans aucun indice sur téléphone. Tous les
+     onglets sont désormais visibles, en grille (2 ou 3 par ligne). */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+    overflow: visible;
+  }
   .tabs button {
     font-size: 0.82rem;
-    padding: 14px 12px;
-    flex: 0 0 auto;
+    padding: 12px 8px;
     min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
   }
 
   .tabContent {

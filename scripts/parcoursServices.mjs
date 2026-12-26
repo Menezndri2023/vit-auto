@@ -854,6 +854,24 @@ async function visiteur(browser) {
     ok(`${role} : ${rendues}/${pages.length} pages dynamiques rendues sans page de secours`);
     await ctx.close();
   }
+  // Passe ORDINATEUR (25/12/2026) : le contrôle ne tournait qu'à 390 px, et le
+  // bouton « ↑ » caché sous la bulle de discussion (visible au-delà de 900 px
+  // seulement, après défilement) n'était vu par aucune garde.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "fr-FR" });
+    await ctx.addInitScript(() => { try { sessionStorage.setItem("vit_splash_shown", "1"); } catch {} });
+    const page = await ctx.newPage();
+    for (const chemin of ["/", "/catalogue", "/plans", "/partenaires", "/faq", "/import-export"]) {
+      await page.goto(`${BASE}${chemin}`, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
+      await page.waitForTimeout(1000);
+      for (const a of await controlerEcran(page, `ordinateur ${chemin}`)) journal.push(a);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+      await page.waitForTimeout(500);
+      for (const a of await controlerEcran(page, `ordinateur ${chemin} (défilé)`)) journal.push(a);
+    }
+    ok("ordinateur 1280 px : pages clés contrôlées en haut et après défilement");
+    await ctx.close();
+  }
   for (const j of journal) ko(`visiteur — ${j}`);
 }
 

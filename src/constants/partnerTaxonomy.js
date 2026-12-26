@@ -119,6 +119,13 @@ export const couvreSecteur = (user, ...secteurs) => {
 
 // Même règle pour le secteur « pièces détachées » (2026-09-14) : un partenaire
 // dont c'est le seul secteur ne voit que ses pièces.
+// Chauffeur seul : ses « publications » sont ses fiches chauffeur (prix,
+// zones, horaires), gérées dans l'espace partenaire — pas des véhicules.
+export const estUniquementChauffeur = (user) => {
+  const s = secteursDuPartenaire(user);
+  return s.length > 0 && s.every((a) => a === "chauffeur");
+};
+
 export const estUniquementPieces = (user) => {
   const s = secteursDuPartenaire(user);
   return s.length > 0 && s.every((a) => a === "pieces");

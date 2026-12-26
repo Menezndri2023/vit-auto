@@ -1,7 +1,9 @@
 .backToTop {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  /* Au-dessus de la bulle de discussion (Chat .fab : 56 px à 1.5rem du bas et
+     du bord, affichée au-delà de 900 px) — sinon le « ↑ » est caché dessous. */
+  bottom: calc(1.5rem + 56px + 12px);
+  right: calc(1.5rem + 3px);
   background: #ff4d2d;
   color: white;
   border: none;
@@ -12,7 +14,9 @@
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(255, 77, 45, 0.3);
   transition: all 0.3s ease;
-  z-index: 1000;
+  /* Sous les fenêtres (1000) et le panneau de discussion (999) : il passait
+     par-dessus la fenêtre « Modifier » d'une fiche (25/12/2026). */
+  z-index: 940;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -28,5 +32,6 @@
 @media (max-width: 900px) {
   .backToTop {
     bottom: calc(56px + 16px + var(--safe-bottom, 0px));
+    right: 20px;
   }
 }

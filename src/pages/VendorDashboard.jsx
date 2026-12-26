@@ -2209,6 +2209,14 @@ export default function VendorDashboard() {
   const [detailError,    setDetailError]    = useState(null);
   const [myDrivers,      setMyDrivers]      = useState([]);
   const [driverLoading,  setDriverLoading]  = useState(false);
+  // Lien direct « Mon compte → Mes publications → Modifier ma fiche chauffeur »
+  // (/vendor/dashboard?tab=annonces#mes-chauffeurs) : amène sur la section
+  // une fois les fiches chargées (2026-12-25).
+  useEffect(() => {
+    if (activeTab !== "annonces" || driverLoading || window.location.hash !== "#mes-chauffeurs") return;
+    const t = setTimeout(() => document.getElementById("mes-chauffeurs")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+    return () => clearTimeout(t);
+  }, [activeTab, driverLoading, myDrivers.length]);
   // Activités (section OTHERS — Quad, Surf, Montgolfière, Jetski, Jet privé,
   // Bateau...) — même principe que myDrivers/driverLoading ci-dessus.
   const [myActivities,      setMyActivities]      = useState([]);
@@ -4337,7 +4345,7 @@ export default function VendorDashboard() {
 
           {/* Chauffeurs — secteur Chauffeur uniquement */}
           {(couvreSecteur(user, "chauffeur") || myDrivers.length > 0) && (<>
-          <div className={styles.sectionToolbar} style={{ marginTop: 32 }}>
+          <div id="mes-chauffeurs" className={styles.sectionToolbar} style={{ marginTop: 32, scrollMarginTop: 80 }}>
             <h2 className={styles.sectionTitle}>Mes chauffeurs ({myDrivers.length})</h2>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               {selectedDriverIds.size > 0 && (
@@ -4411,7 +4419,17 @@ export default function VendorDashboard() {
                       {drv.missionsTotal > 0 && (
                         <div style={{ fontSize: ".78rem", color: "#64748b", marginTop: 2 }}>{drv.missionsTotal} mission{drv.missionsTotal > 1 ? "s" : ""} terminée{drv.missionsTotal > 1 ? "s" : ""}</div>
                       )}
-                      <div className={styles.vehiclePrice}>{drv.tarif ? `${drv.prixDevise ? formatLiteral(drv.tarif, drv.prixDevise) : fmtXOF(drv.tarif)} / jour` : "Tarif non renseigné"}</div>
+                      {(() => {
+                        // Tous les tarifs renseignés (2026-12-25) : un chauffeur
+                        // à l'heure ou au mois voyait « Tarif non renseigné ».
+                        const px = (m) => (drv.prixDevise ? formatLiteral(m, drv.prixDevise) : fmtXOF(m));
+                        const parts = [["tarifHeure", "heure"], ["tarifDemiJournee", "demi-journée"], ["tarif", "jour"], ["tarifMois", "mois"]]
+                          .filter(([k]) => Number(drv[k]) > 0).map(([k, u]) => `${px(drv[k])} / ${u}`);
+                        if (drv.forfaitTransfert?.actif && Number(drv.forfaitTransfert.prix) > 0) parts.push(`transfert ${px(drv.forfaitTransfert.prix)}`);
+                        return parts.length
+                          ? <div className={styles.vehiclePrice}>{parts.join(" · ")}</div>
+                          : <button type="button" className={styles.btnSecondary} style={{ color: "#dc2626", marginTop: 4 }} onClick={() => openDriverEdit(drv)}>Aucun tarif — ajouter un prix</button>;
+                      })()}
                       {drv.status === "rejected" && drv.rejectionReason && (
                         <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>Motif : {drv.rejectionReason}</div>
                       )}
@@ -5582,6 +5600,24 @@ export default function VendorDashboard() {
               </label>
             </div>
 
+            {/* ── Prix en tête (2026-12-25) : c'est ce qu'un chauffeur vient
+                modifier le plus souvent ; ils étaient sous la photo, le
+                téléphone, la description et le forfait — introuvables sur
+                téléphone. Grille qui passe à 2 colonnes sur petit écran. */}
+            <fieldset aria-label="Prix de la prestation" style={{ border: "1.5px solid #fed7aa", background: "#fff7ed", borderRadius: 10, padding: 10, margin: "0 0 12px" }}>
+              <legend style={{ fontSize: ".85rem", fontWeight: 700, color: "#0f1b3f", padding: "0 6px" }}>Prix de la prestation ({driverEditForm.deviseSaisie})</legend>
+              <p style={{ fontSize: ".75rem", color: "#64748b", margin: "0 0 6px" }}>Au moins un tarif est nécessaire pour être réservable. Laissez vide ce que vous ne proposez pas.</p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
+                {[["tarifHeure", "Tarif / heure"], ["tarifDemiJournee", "Tarif / demi-journée"], ["tarif", "Tarif / jour"], ["tarifMois", "Tarif / mois"]].map(([cle, libelle]) => (
+                  <div key={cle}>
+                    <label htmlFor={`drv-edit-${cle}`} style={{ fontSize: ".78rem", color: "#64748b" }}>{libelle}</label>
+                    <input id={`drv-edit-${cle}`} type="number" inputMode="decimal" min="0" value={driverEditForm[cle]}
+                      onChange={(e) => setDriverEditForm((p) => ({ ...p, [cle]: e.target.value }))} style={MI} />
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               <div>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>Prénom</label>
@@ -5641,30 +5677,6 @@ export default function VendorDashboard() {
                   </div>
                 </div>
               )}
-            </div>
-
-            <p style={{ fontSize: ".75rem", color: "#64748b", margin: "0 0 6px" }}>Tarifs en {driverEditForm.deviseSaisie} — au moins un est nécessaire pour être réservable.</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
-              <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Tarif / jour</label>
-                <input type="number" value={driverEditForm.tarif} onChange={(e) => setDriverEditForm((p) => ({ ...p, tarif: e.target.value }))}
-                  style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
-              </div>
-              <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Tarif / demi-journée</label>
-                <input type="number" value={driverEditForm.tarifDemiJournee} onChange={(e) => setDriverEditForm((p) => ({ ...p, tarifDemiJournee: e.target.value }))}
-                  style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
-              </div>
-              <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Tarif / heure</label>
-                <input type="number" value={driverEditForm.tarifHeure} onChange={(e) => setDriverEditForm((p) => ({ ...p, tarifHeure: e.target.value }))}
-                  style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
-              </div>
-              <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Tarif / mois</label>
-                <input type="number" value={driverEditForm.tarifMois} onChange={(e) => setDriverEditForm((p) => ({ ...p, tarifMois: e.target.value }))}
-                  style={MI} />
-              </div>
             </div>
 
             {/* ── Zones tarifaires (outil du palier Essentiel) ───────────── */}

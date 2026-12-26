@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useI18n } from "../context/I18nContext";
-import { estUniquementLoisirs, estUniquementPieces } from "../constants/partnerTaxonomy";
+import { estUniquementLoisirs, estUniquementPieces, estUniquementChauffeur } from "../constants/partnerTaxonomy";
 import TwoFactorSetup from "../components/TwoFactorSetup/TwoFactorSetup";
 import ConfirmDialog from "../components/ConfirmDialog/ConfirmDialog";
 import styles from "./Profile.module.css";
@@ -987,6 +987,18 @@ const Profile = () => {
                   <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
                     <button className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>Gérer mes pièces</button>
                     <button className={styles.secondaryBtn} onClick={() => navigate("/vendor/submit-part")}>+ Nouvelle pièce</button>
+                  </div>
+                </div>
+              ) : partnerVehicles.length === 0 && estUniquementChauffeur(user) ? (
+                // Chauffeur (2026-12-25) : il voyait « Aucune publication » et
+                // aucun chemin vers sa fiche — impossible de retrouver son prix.
+                <div className={styles.emptyState}>
+                  <div className={styles.emptyIcon}><Ico e="🧑‍✈️" /></div>
+                  <h3>Votre fiche chauffeur</h3>
+                  <p>Vos prix, zones, horaires et votre présentation se modifient depuis votre espace partenaire (Annonces → Mes chauffeurs → Modifier).</p>
+                  <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard?tab=annonces#mes-chauffeurs")}>Modifier ma fiche et mes prix</button>
+                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor")}>+ Nouveau profil chauffeur</button>
                   </div>
                 </div>
               ) : partnerVehicles.length === 0 ? (
