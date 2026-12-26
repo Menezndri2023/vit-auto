@@ -62,7 +62,7 @@ export const supprimerAlerte = async (req, res) => {
 export const desabonner = async (req, res) => {
   const jeton = String(req.params.jeton || "");
   if (!/^[a-f0-9]{48}$/.test(jeton)) return res.status(404).json({ message: "Lien invalide." });
-  const a = await AlerteRecherche.findOneAndUpdate({ jeton }, { $set: { actif: false } }, { new: true }).lean();
+  const a = await AlerteRecherche.findOneAndUpdate({ jeton }, { $set: { actif: false } }, { returnDocument: "after" }).lean();
   if (!a) return res.status(404).json({ message: "Lien invalide ou alerte déjà supprimée." });
   res.json({ message: `Vous ne recevrez plus l'alerte « ${a.libelle} ».`, libelle: a.libelle });
 };

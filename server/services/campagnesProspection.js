@@ -133,7 +133,7 @@ export async function modifierCampagne(id, corps, adminId = null) {
   if (doc.statut === "terminee") throw erreur("Campagne terminée : elle ne peut plus être modifiée.", 409);
   const d = validerCampagne(corps, { partiel: true });
   if (d.parJour && doc.statut === "active") await verifierPlafond({ sauf: doc._id, ajout: d.parJour });
-  return CampagneProspection.findByIdAndUpdate(id, { $set: { ...d, updatedBy: adminId } }, { new: true }).lean();
+  return CampagneProspection.findByIdAndUpdate(id, { $set: { ...d, updatedBy: adminId } }, { returnDocument: "after" }).lean();
 }
 
 /** Total quotidien de prospection automatique (recrutement actif + campagnes actives). */
@@ -160,7 +160,7 @@ export async function changerStatut(id, statut, adminId = null) {
     validerCampagne(doc); // textes et cible toujours complets
     await verifierPlafond({ sauf: doc._id, ajout: doc.parJour });
   }
-  return CampagneProspection.findByIdAndUpdate(id, { $set: { statut, motifPause: "", updatedBy: adminId } }, { new: true }).lean();
+  return CampagneProspection.findByIdAndUpdate(id, { $set: { statut, motifPause: "", updatedBy: adminId } }, { returnDocument: "after" }).lean();
 }
 
 // ── Suivi ───────────────────────────────────────────────────────────────────

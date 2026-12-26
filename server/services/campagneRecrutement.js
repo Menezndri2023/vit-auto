@@ -491,7 +491,7 @@ export async function envoyerLot({ etape, taille = LOT_DEFAUT, adminId = null, p
     const fiche = await PartnerCrm.findOneAndUpdate(
       { _id: c._id, ...filtreEtape(etape, maintenant, campagne) },
       { $set: { [champ]: date, ...marque } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!fiche) { rapport.ecartes += 1; continue; } // déjà prise ou modifiée entre-temps
 

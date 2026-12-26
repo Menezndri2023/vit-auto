@@ -292,7 +292,7 @@ export async function modifierCampagneClient(id, corps, adminId = null) {
   const doc = await trouverCampagne(id);
   if (doc.statut === "terminee") throw erreur("Campagne terminée : elle ne peut plus être modifiée.", 409);
   const d = validerCampagneClient(corps, { partiel: true });
-  return CampagneClient.findByIdAndUpdate(id, { $set: { ...d, updatedBy: adminId } }, { new: true }).lean();
+  return CampagneClient.findByIdAndUpdate(id, { $set: { ...d, updatedBy: adminId } }, { returnDocument: "after" }).lean();
 }
 
 export async function statutCampagneClient(id, statut, adminId = null) {
@@ -300,7 +300,7 @@ export async function statutCampagneClient(id, statut, adminId = null) {
   const doc = await trouverCampagne(id);
   if (doc.statut === "terminee") throw erreur("Campagne terminée : elle ne peut plus être relancée.", 409);
   if (statut === "active") validerCampagneClient(doc);
-  return CampagneClient.findByIdAndUpdate(id, { $set: { statut, motifPause: "", updatedBy: adminId } }, { new: true }).lean();
+  return CampagneClient.findByIdAndUpdate(id, { $set: { statut, motifPause: "", updatedBy: adminId } }, { returnDocument: "after" }).lean();
 }
 
 export async function envoyerLotClient(id, { taille = 20, adminId = null, pauseMs, maintenant = new Date() } = {}) {

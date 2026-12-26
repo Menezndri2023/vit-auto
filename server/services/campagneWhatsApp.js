@@ -147,7 +147,7 @@ export async function envoyerLotWhatsApp({ taille = 20, adminId = null, pauseMs 
 
   for (const [i, c] of candidats.entries()) {
     const date = new Date();
-    const fiche = await PartnerCrm.findOneAndUpdate({ _id: c._id, ...FILTRE() }, { $set: { "campagne.whatsappAt": date } }, { new: true }).lean();
+    const fiche = await PartnerCrm.findOneAndUpdate({ _id: c._id, ...FILTRE() }, { $set: { "campagne.whatsappAt": date } }, { returnDocument: "after" }).lean();
     if (!fiche) { rapport.ecartes += 1; continue; }
 
     const res = await sendViaWhatsApp({
