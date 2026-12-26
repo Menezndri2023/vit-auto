@@ -267,7 +267,7 @@ const ADAPTATEURS = {
     modele: Activity,
     champProprietaire: "owner",
     supporteEpinglage: true,
-    champs: "title activityType ville country price priceUnit currency durationMinutes capacity images thumbnail vues noteMoyenne nombreAvis description updatedAt owner featured",
+    champs: "title activityType ville country price priceUnit currency prixDevise durationMinutes capacity images thumbnail vues noteMoyenne nombreAvis description updatedAt owner featured",
     filtreBase: () => ({ status: "approved", available: true, demo: { $ne: true } }),
     profil: (d, sig) => ({
       // Une activité peut n'avoir qu'une vignette : la compter comme photo
@@ -286,9 +286,11 @@ const ADAPTATEURS = {
       type: d.activityType, ville: d.ville || null, pays: d.country || null,
       prix: d.price ?? null,
       unite: d.priceUnit === "per_person" ? "personne" : "session",
-      // Même règle que pour les véhicules : `Activity.price` est en USD, et
-      // `Activity.currency` n'est que la devise d'affichage épinglée.
-      devise: "USD",
+      // Devise de l'annonce (zéro conversion, lot 4a du 03/12/2026) : le prix
+      // est stocké dans `prixDevise` (MAD au Maroc). Le « USD » codé en dur
+      // datait d'avant : l'accueil affichait 4 115 DH un baptême à 400 DH
+      // (26/12/2026). Repli USD pour les fiches antérieures, comme les véhicules.
+      devise: deviseDesPrix(d),
       deviseAffichage: d.currency || null,
       image: d.thumbnail || d.images?.[0] || null,
       note: d.noteMoyenne || 0, avis: d.nombreAvis || 0,

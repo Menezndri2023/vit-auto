@@ -52,6 +52,17 @@ describe("Vitrine — unité du prix", () => {
     expect(item.deviseAffichage).toBe("MAD");
   });
 
+  it("activité en devise du pays (zéro conversion) : prix et devise de l'annonce, sans conversion (26/12)", async () => {
+    // L'accueil affichait 4 115 DH un baptême enregistré à 400 MAD : la
+    // vitrine déclarait toujours « USD » et l'interface reconvertissait.
+    const owner = await createUser({ role: "partenaire", country: "MA" });
+    await Activity.create({ ...ACTIVITE, owner: owner._id, price: 400, prixDevise: "MAD" });
+    const r = await composerVitrine("loisirs", { pays: "MA" });
+    const item = (Array.isArray(r) ? r : r?.items || [])[0];
+    expect(item.prix).toBe(400);
+    expect(item.devise).toBe("MAD");
+  });
+
   it("applique la même règle aux véhicules", async () => {
     const owner = await createUser({ role: "partenaire", country: "MA" });
     await Vehicle.create({

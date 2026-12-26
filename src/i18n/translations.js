@@ -155,6 +155,8 @@ const translations = {
   "catalogue.noVehiclesFoundTitle": { fr: "Aucun véhicule trouvé", en: "No vehicle found", ar: "لم يتم العثور على سيارات", es: "No se encontró ningún vehículo", zh: "未找到车辆" },
   "catalogue.noVehiclesFoundDesc":  { fr: "Modifiez vos filtres ou explorez tout le catalogue.", en: "Adjust your filters or browse the full catalogue.", ar: "عدّل الفلاتر أو تصفّح الفهرس بالكامل.", es: "Ajuste sus filtros o explore todo el catálogo.", zh: "请调整筛选条件或浏览完整目录。" },
   "catalogue.viewAllVehicles":      { fr: "Voir tous les véhicules", en: "View all vehicles", ar: "عرض جميع السيارات", es: "Ver todos los vehículos", zh: "查看所有车辆" },
+  "catalogue.shownOf":  { fr: "{n} sur {total} véhicules affichés", en: "{n} of {total} vehicles shown", ar: "عرض {n} من أصل {total} سيارة", es: "{n} de {total} vehículos mostrados", zh: "已显示 {n} / {total} 辆车" },
+  "catalogue.showMore": { fr: "Afficher {n} véhicules de plus", en: "Show {n} more vehicles", ar: "عرض {n} سيارات إضافية", es: "Mostrar {n} vehículos más", zh: "再显示 {n} 辆车" },
   "catalogue.noDriverSearchResults": { fr: "Aucun résultat pour cette recherche", en: "No results for this search", ar: "لا توجد نتائج لهذا البحث", es: "Sin resultados para esta búsqueda", zh: "未找到相关结果" },
   "catalogue.noDriversAvailable":    { fr: "Aucun chauffeur disponible", en: "No driver available", ar: "لا يوجد سائق متاح", es: "No hay chóferes disponibles", zh: "暂无可用司机" },
   "catalogue.tryAnotherTerm":        { fr: "Essayez un autre terme.", en: "Try another search term.", ar: "جرّب كلمة بحث أخرى.", es: "Pruebe con otro término.", zh: "请尝试其他关键词。" },

@@ -25,6 +25,9 @@ import { montantEnUSD } from "../utils/prixAnnonce";
 import { bornesPrix, passeFiltrePrix } from "../utils/filtrePrix";
 import BoutonAlerte from "../components/BoutonAlerte/BoutonAlerte";
 
+// Véhicules rendus par tranche dans la grille du catalogue (bouton « Afficher plus »).
+const PAR_TRANCHE = 24;
+
 // Icônes du jeu commun du site (lucide-react), plus d'émojis : leur rendu
 // changeait d'un téléphone à l'autre (revue des écrans, 2026-11-29).
 const MODES = [
@@ -757,6 +760,17 @@ const Catalogue = () => {
     return list;
   }, [vehicles, ownerFilter, activeMode, activeType, activeEtat, activeDuree, fuelType, transmission, maxPrice, maxSalePrice, searchTerm, sortKey, isImportMode, isChauffeurMode, isOthersMode, paysOk, nomDuPays, nearMeActive, userPos, rateFromUSD, devisePays]);
 
+  // Affichage par tranches (26/12/2026) : les 335 véhicules du Maroc étaient
+  // tous rendus d'un coup — près de 100 000 px à faire défiler sur téléphone
+  // et des centaines de photos. Filtres, recherche et tri portent toujours sur
+  // la liste entière ; seul le rendu est découpé. Toute nouvelle liste
+  // (filtre, tri, pays) repart de la première tranche.
+  const [tranche, setTranche] = useState({ liste: filtered, n: PAR_TRANCHE });
+  if (tranche.liste !== filtered) setTranche({ liste: filtered, n: PAR_TRANCHE });
+  const nbAffiches = tranche.liste === filtered ? tranche.n : PAR_TRANCHE;
+  const visibles = filtered.slice(0, nbAffiches);
+  const restants = filtered.length - visibles.length;
+
   const isStandardMode = !isImportMode && !isChauffeurMode && !isOthersMode && !isPartsMode;
 
   const activeChips = isStandardMode ? [
@@ -1204,17 +1218,27 @@ const Catalogue = () => {
                   )}
                 </div>
               ) : (
-                filtered.map((car, i) => (
-                  <Fragment key={car._id || car.id}>
-                    <VehicleCard car={car} enLigneMobile />
-                    {/* Insérée une seule fois, à mi-liste, et seulement si la
-                        liste est assez longue pour que ce ne soit pas une
-                        coupure arbitraire près du premier résultat. */}
-                    {filtered.length >= 8 && i === Math.floor(filtered.length / 2) - 1 && (
-                      <AdBanner position="catalogue_mid" />
-                    )}
-                  </Fragment>
-                ))
+                <>
+                  {visibles.map((car, i) => (
+                    <Fragment key={car._id || car.id}>
+                      <VehicleCard car={car} enLigneMobile />
+                      {/* Insérée une seule fois, à mi-tranche, et seulement si la
+                          liste est assez longue pour que ce ne soit pas une
+                          coupure arbitraire près du premier résultat. */}
+                      {visibles.length >= 8 && i === Math.floor(Math.min(visibles.length, PAR_TRANCHE) / 2) - 1 && (
+                        <AdBanner position="catalogue_mid" />
+                      )}
+                    </Fragment>
+                  ))}
+                  {restants > 0 && (
+                    <div className={styles.voirPlus}>
+                      <span>{t("catalogue.shownOf", { n: visibles.length, total: filtered.length })}</span>
+                      <button type="button" className={styles.emptyReset} onClick={() => setTranche({ liste: filtered, n: nbAffiches + PAR_TRANCHE })}>
+                        {t("catalogue.showMore", { n: Math.min(restants, PAR_TRANCHE) })}
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </main>
           </div>
