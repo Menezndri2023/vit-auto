@@ -25,7 +25,7 @@ import CountryConfig from "../../models/CountryConfig.js";
 import Notification from "../../models/Notification.js";
 import { getRateFromUSD } from "../currencyEngine.js";
 import { outilOuvert } from "../planAccess.js";
-import { FEATURE_MIN_PLAN } from "../../constants/planFeatures.js";
+import { FEATURE_MIN_PLAN, LIBELLE_PLAN } from "../../constants/planFeatures.js";
 import { decryptField } from "../../utils/fieldEncryption.js";
 import { STATUTS_MASQUES } from "../controle/filtreCoordonnees.js";
 import logger from "../../utils/logger.js";
@@ -562,7 +562,6 @@ export async function lireAvecDroits(documentId, user) {
   return { statut: 200, document: doc, role: admin ? "admin" : partenaire ? "partenaire" : "client" };
 }
 
-const NOM_PALIER = { individuel_plus: "Pro", business: "Pro", exportateur: "Premium" }; // formules du 2026-12-11
 const FEATURES_DOCUMENTS = ["documentsClient", "factureClient", "clausesContrat", "etatDesLieux", "contratTeleverse", "exportComptable"];
 async function droitsDe(user) {
   const droits = {};
@@ -594,7 +593,7 @@ export async function documentsDeSource(kind, id, user) {
         return {
           type, libelle: t.libelle, signable: !!t.signable, financier: !!t.financier,
           ouvert: t.feature ? !!droits[t.feature] : true, feature: t.feature || null,
-          palier: t.feature ? NOM_PALIER[FEATURE_MIN_PLAN[t.feature]] || null : null,
+          palier: t.feature ? LIBELLE_PLAN[FEATURE_MIN_PLAN[t.feature]] || null : null,
           raison, dejaEmis, phasesFaites,
           champs: t.champs || [],
         };

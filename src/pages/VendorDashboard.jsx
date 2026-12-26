@@ -3608,6 +3608,29 @@ export default function VendorDashboard() {
 
   useEffect(() => { loadMyDrivers(); }, [loadMyDrivers]);
   useEffect(() => { loadMyActivities(); }, [loadMyActivities]);
+  // « Modifier » depuis Mon compte → Mes publications (26/12/2026) :
+  // ?modifier=chauffeur:<id> | activite:<id> | piece:<id> ouvre directement la
+  // fenêtre de modification de cette annonce, une seule fois, puis retire le
+  // paramètre de l'adresse (un retour arrière ne la rouvre pas).
+  const modifierDemande = useRef(searchParams.get("modifier"));
+  useEffect(() => {
+    const demande = modifierDemande.current;
+    if (!demande) return;
+    const [genre, id] = demande.split(":");
+    const sources = { chauffeur: [myDrivers, driverLoading, openDriverEdit], activite: [myActivities, activityLoading, openActivityEdit], piece: [myParts, partLoading, openPartEdit] };
+    const source = sources[genre];
+    if (!source || !id) { modifierDemande.current = null; return; }
+    const [liste, chargement, ouvrir] = source;
+    if (chargement) return;
+    const annonce = liste.find((x) => String(x._id) === id);
+    if (!annonce && liste.length === 0) return; // pas encore chargée
+    modifierDemande.current = null;
+    const url = new URL(window.location.href); url.searchParams.delete("modifier");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (annonce) ouvrir(annonce);
+    else toastError("Cette annonce est introuvable — elle a peut-être été supprimée.");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myDrivers, myActivities, myParts, driverLoading, activityLoading, partLoading]);
   useEffect(() => { loadEmploymentRequests(); }, [loadEmploymentRequests]);
   useEffect(() => { loadInvoices(); loadTransactions(); loadContracts(); loadServiceInvoices(); loadPayouts(); }, [loadInvoices, loadTransactions, loadContracts, loadServiceInvoices, loadPayouts]);
 

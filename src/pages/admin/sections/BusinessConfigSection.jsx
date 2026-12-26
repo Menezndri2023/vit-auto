@@ -440,7 +440,7 @@ export default function BusinessConfigSection({
 // Chaque pays a ses prix d'abonnement et de mise en avant, dans sa devise :
 // rien n'est converti. Un pays sans grille prend celle d'un pays de même
 // devise, sinon celle du Maroc (obligatoire).
-const PALIERS_ABONNEMENT = [["business", "Pro"], ["exportateur", "Premium"], ["individuel_plus", "Essentiel (plus vendu)"]];
+const PALIERS_ABONNEMENT = [["business", "Pro"], ["exportateur", "Premium"], ["individuel_plus", "Pro (ex-Essentiel, plus vendu)"]];
 const PALIERS_BOOST = [["24h", "Avant 24 h"], ["7d", "Avant 7 jours"], ["30d", "Avant 30 jours"], ["international", "Internationale"]];
 const champ = { width: "100%", boxSizing: "border-box", padding: "7px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" };
 

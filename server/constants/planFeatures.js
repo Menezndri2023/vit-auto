@@ -27,6 +27,19 @@ import { PLAN_RANK, planRank } from "./subscriptionPlans.js";
 // ses outils sont passés au Pro ; l'identifiant reste en base (aucun abonné).
 // L'Offre Partenaire = l'Espace Pro offert 12 mois (services/planAccess.js
 // planEffectif) + commission réduite (services/pricingEngine.js).
+// Noms COMMERCIAUX des formules — table UNIQUE côté serveur (26/12/2026),
+// miroir de src/constants/planFeatures.LIBELLE_PLAN. Elle remplace quatre
+// copies (refus d'outil, documents pro, règlements, dossier partenaire), dont
+// une affichait encore « Abonnement Essentiel ». Les identifiants restent
+// figés en base ; on n'affiche que Gratuit / Pro / Premium.
+export const LIBELLE_PLAN = {
+  free:            "Gratuit",
+  individuel_plus: "Pro",
+  business:        "Pro",
+  exportateur:     "Premium",
+  entreprise:      "Entreprise",
+};
+
 export const FEATURE_MIN_PLAN = {
   // Tableau d'analyse : vues, taux de conversion, prix face à la médiane de la
   // ville, recommandations. Verrouillé dans getPartnerInsights.

@@ -28,6 +28,7 @@ import Driver from "../models/Driver.js";
 import Activity from "../models/Activity.js";
 import SparePart from "../models/SparePart.js";
 import ImportExportListing from "../models/ImportExportListing.js";
+import { LIBELLE_PLAN } from "../constants/planFeatures.js";
 import IETransaction from "../models/IETransaction.js";
 import Booking from "../models/Booking.js";
 import Invoice from "../models/Invoice.js";
@@ -49,7 +50,7 @@ import { decryptField } from "../utils/fieldEncryption.js";
 // trop lourde) : l'admin l'ouvre depuis l'onglet de sa source.
 const TAILLE_MAX_DATA_URI = 3 * 1024 * 1024;
 
-const LIBELLE_FORMULE = { free: "Gratuit", individuel_plus: "Pro", business: "Pro", exportateur: "Premium" };
+const LIBELLE_FORMULE = LIBELLE_PLAN; // table unique (constants/planFeatures.js)
 const LIBELLE_ENTITE = { particulier: "Particulier", professionnel: "Professionnel", entreprise: "Entreprise", concessionnaire: "Concessionnaire" };
 
 // Sources des pièces : libellé lisible, onglet qui la traite, postes admin

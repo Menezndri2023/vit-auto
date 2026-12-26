@@ -857,19 +857,25 @@ async function visiteur(browser) {
   // Passe ORDINATEUR (25/12/2026) : le contrôle ne tournait qu'à 390 px, et le
   // bouton « ↑ » caché sous la bulle de discussion (visible au-delà de 900 px
   // seulement, après défilement) n'était vu par aucune garde.
-  {
+  // Pages CONNECTÉES aussi (26/12/2026) : tableau de bord, Mon compte, formule.
+  for (const [profil, id, chemins] of [
+    ["visiteur", null, ["/", "/catalogue", "/plans", "/partenaires", "/faq", "/import-export"]],
+    ["client", CLIENT, ["/dashboard", "/profile", "/favorites"]],
+    ["partenaire", PARTNER, ["/vendor/dashboard", "/vendor/dashboard?tab=annonces", "/profile", "/profile?onglet=formule"]],
+  ]) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "fr-FR" });
     await ctx.addInitScript(() => { try { sessionStorage.setItem("vit_splash_shown", "1"); } catch {} });
     const page = await ctx.newPage();
-    for (const chemin of ["/", "/catalogue", "/plans", "/partenaires", "/faq", "/import-export"]) {
+    if (id) await connecter(page, id);
+    for (const chemin of chemins) {
       await page.goto(`${BASE}${chemin}`, { waitUntil: "networkidle", timeout: 60000 }).catch(() => {});
       await page.waitForTimeout(1000);
-      for (const a of await controlerEcran(page, `ordinateur ${chemin}`)) journal.push(a);
+      for (const a of await controlerEcran(page, `ordinateur ${profil} ${chemin}`)) journal.push(a);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
       await page.waitForTimeout(500);
-      for (const a of await controlerEcran(page, `ordinateur ${chemin} (défilé)`)) journal.push(a);
+      for (const a of await controlerEcran(page, `ordinateur ${profil} ${chemin} (défilé)`)) journal.push(a);
     }
-    ok("ordinateur 1280 px : pages clés contrôlées en haut et après défilement");
+    ok(`ordinateur 1280 px (${profil}) : ${chemins.length} pages contrôlées en haut et après défilement`);
     await ctx.close();
   }
   for (const j of journal) ko(`visiteur — ${j}`);

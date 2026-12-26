@@ -5,7 +5,7 @@
 // équipe, API, export) posent tous la même question ; la poser à deux endroits
 // différents finirait par donner deux réponses.
 import Subscription from "../models/Subscription.js";
-import { planOuvre, seatsDuPlan, slaHeuresDuPlan, FEATURE_MIN_PLAN, FIN_IMMUNITE_OUTILS } from "../constants/planFeatures.js";
+import { planOuvre, seatsDuPlan, slaHeuresDuPlan, FEATURE_MIN_PLAN, FIN_IMMUNITE_OUTILS, LIBELLE_PLAN } from "../constants/planFeatures.js";
 import { PLAN_RANK, planRank } from "../constants/subscriptionPlans.js";
 import { fondateurActif, finOffreFondateur } from "./fondateur.js";
 
@@ -35,14 +35,7 @@ export async function planEffectif(vendorId, now = new Date()) {
 
 // Libellés des paliers, pour composer un refus qui dit ce qui manque plutôt
 // qu'un « accès refusé » qui laisse le partenaire sans action possible.
-// Noms commerciaux — miroir de src/constants/planFeatures.LIBELLE_PLAN. Les
-// identifiants restent figés ; « Exportateur » ne nomme plus un palier, il
-// nommait déjà un secteur d'activité.
-const LIBELLE_PLAN = {
-  individuel_plus: "Pro",   // Essentiel supprimé (2026-12-11) : ses outils sont dans le Pro
-  business:        "Pro",
-  exportateur:     "Premium",
-};
+// Noms commerciaux : table unique LIBELLE_PLAN (constants/planFeatures.js).
 
 export function messageRefus(feature) {
   const min = FEATURE_MIN_PLAN[feature];

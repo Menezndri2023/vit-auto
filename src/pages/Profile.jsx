@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useI18n } from "../context/I18nContext";
-import { estUniquementLoisirs, estUniquementPieces, estUniquementChauffeur } from "../constants/partnerTaxonomy";
+import { estUniquementLoisirs, estUniquementPieces, estUniquementChauffeur, couvreSecteur } from "../constants/partnerTaxonomy";
 import TwoFactorSetup from "../components/TwoFactorSetup/TwoFactorSetup";
 import ConfirmDialog from "../components/ConfirmDialog/ConfirmDialog";
 import styles from "./Profile.module.css";
@@ -172,6 +172,31 @@ const Profile = () => {
 
   const isPartner = user?.role === "partenaire" || user?.role === "admin";
 
+  // Mes publications = TOUTES les annonces, quel que soit le métier
+  // (26/12/2026) : fiches chauffeur, activités et pièces s'ajoutent aux
+  // véhicules, chacune avec « Modifier » qui ouvre sa fenêtre dans l'espace
+  // partenaire. Avant, seuls les véhicules apparaissaient — un chauffeur ne
+  // retrouvait pas son prix.
+  const [autresPublications, setAutresPublications] = useState([]);
+  useEffect(() => {
+    if (!token || user?.role !== "partenaire") return;
+    let annule = false;
+    const sources = [
+      couvreSecteur(user, "chauffeur") && ["chauffeur", "Fiche chauffeur", "/api/drivers/mine", "drivers", (d) => `${d.firstName || ""} ${d.lastName || ""}`.trim() + (d.title ? ` — ${d.title}` : "")],
+      couvreSecteur(user, "loisirs")   && ["activite",  "Activité",        "/api/activities/mine", "activities", (a) => a.title],
+      couvreSecteur(user, "pieces")    && ["piece",     "Pièce détachée",  "/api/parts/mine", "parts", (p) => p.title],
+    ].filter(Boolean);
+    Promise.all(sources.map(([genre, type, url, cle, titre]) =>
+      fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((d) => (d[cle] || []).map((x) => ({ genre, type, id: String(x._id), titre: titre(x) || type, status: x.status })))
+        .catch(() => []),
+    )).then((listes) => { if (!annule) setAutresPublications(listes.flat()); });
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, user?.role, user?.partnerActivity, (user?.partnerActivities || []).join(",")]);
+  const nbPublications = partnerVehicles.length + autresPublications.length;
+
   // ── Tous les hooks avant le return conditionnel ────────────
   // ?onglet=securite ouvre directement la sécurité (rappel 2FA de l'administration).
   const [activeTab, setActiveTab] = useState(() => {
@@ -309,7 +334,7 @@ const Profile = () => {
         { key: "formule",       label: "Ma formule" },
         {
           key: "publications",
-          label: `${t("profile.publications")}${partnerVehicles.length ? ` (${partnerVehicles.length})` : ""}`,
+          label: `${t("profile.publications")}${nbPublications ? ` (${nbPublications})` : ""}`,
         },
         {
           key: "commandes",
@@ -965,7 +990,29 @@ const Profile = () => {
                 </button>
               </div>
 
-              {partnerVehicles.length === 0 && estUniquementLoisirs(user) ? (
+              {autresPublications.length > 0 && (
+                <ul aria-label="Fiches chauffeur, activités et pièces" style={{ listStyle: "none", padding: 0, margin: "0 0 16px", display: "grid", gap: 8 }}>
+                  {autresPublications.map((pub) => {
+                    const st = VEHICLE_STATUS[pub.status] || { label: pub.status === "archived" ? "Archivé" : "—", color: "#64748b", bg: "#f1f5f9" };
+                    return (
+                      <li key={`${pub.genre}-${pub.id}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "12px 14px", border: "1px solid #e6ecf8", borderRadius: 12, background: "#fff" }}>
+                        <div style={{ minWidth: 0, flex: "1 1 200px" }}>
+                          <div style={{ fontSize: ".75rem", color: "#64748b" }}>{pub.type}</div>
+                          <strong style={{ overflowWrap: "anywhere" }}>{pub.titre}</strong>{" "}
+                          <span style={{ fontSize: ".72rem", fontWeight: 700, color: st.color, background: st.bg, padding: "2px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>{st.label}</span>
+                        </div>
+                        <button className={styles.secondarySmBtn} style={{ minHeight: 40 }}
+                          onClick={() => navigate(`/vendor/dashboard?tab=annonces&modifier=${pub.genre}:${pub.id}`)}>
+                          Modifier{pub.genre === "chauffeur" ? " (prix, zones…)" : ""}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              {partnerVehicles.length === 0 && autresPublications.length > 0 ? null
+              : partnerVehicles.length === 0 && estUniquementLoisirs(user) ? (
                 // Secteur activités & loisirs : ses annonces sont des activités,
                 // gérées depuis l'espace partenaire.
                 <div className={styles.emptyState}>
@@ -994,11 +1041,11 @@ const Profile = () => {
                 // aucun chemin vers sa fiche — impossible de retrouver son prix.
                 <div className={styles.emptyState}>
                   <div className={styles.emptyIcon}><Ico e="🧑‍✈️" /></div>
-                  <h3>Votre fiche chauffeur</h3>
-                  <p>Vos prix, zones, horaires et votre présentation se modifient depuis votre espace partenaire (Annonces → Mes chauffeurs → Modifier).</p>
+                  <h3>Aucune fiche chauffeur pour l'instant</h3>
+                  <p>Créez votre fiche (présentation, prix, zones, horaires) pour recevoir vos premières demandes. Elle apparaîtra ensuite ici avec « Modifier ».</p>
                   <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard?tab=annonces#mes-chauffeurs")}>Modifier ma fiche et mes prix</button>
-                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor")}>+ Nouveau profil chauffeur</button>
+                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor")}>Créer ma fiche chauffeur</button>
+                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor/dashboard?tab=annonces#mes-chauffeurs")}>Mon espace chauffeur</button>
                   </div>
                 </div>
               ) : partnerVehicles.length === 0 ? (
