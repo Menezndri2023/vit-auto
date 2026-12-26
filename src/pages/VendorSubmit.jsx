@@ -392,8 +392,13 @@ const VendorSubmit = () => {
   const setPalierDispo = (i, champ, valeur) =>
     setDispo((p) => ({ ...p, paliers: p.paliers.map((x, idx) => (idx === i ? { ...x, [champ]: valeur } : x)) }));
 
+  // Chauffeur particulier : c'est lui-même, son nom est déjà connu du compte
+  // (une société saisit celui de son chauffeur).
+  const chauffeurEstLeCompte = !["entreprise", "concessionnaire"].includes(user?.entityType || user?.sellerType);
   const [driver, setDriver] = useState({
-    firstName: "", lastName: "", title: "", telephone: "",
+    firstName: chauffeurEstLeCompte ? (user?.firstName || "") : "",
+    lastName: chauffeurEstLeCompte ? (user?.lastName || "") : "",
+    title: "", telephone: "",
     // Proposé aussi à l'embauche (CDD/CDI) : rend le CV obligatoire (24/12/2026).
     proposeEmploi: false,
     tarif: "", tarifDemiJournee: "", tarifHeure: "", tarifMois: "",

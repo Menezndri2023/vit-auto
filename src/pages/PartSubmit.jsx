@@ -346,8 +346,8 @@ const PartSubmit = () => {
               <p className={styles.hint} style={{ marginTop: 0 }}>* La référence OU au moins un véhicule compatible.</p>
               {errors.compat && <p className={styles.err}>{errors.compat}</p>}
               <button type="button" onClick={() => setDetails((v) => !v)} aria-expanded={details}
-                style={{ background: "none", border: "none", padding: 0, marginTop: 12, cursor: "pointer", fontWeight: 700, color: "#0f1b3f", display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
-                {details ? "▾" : "▸"} Plus de détails <span style={{ fontWeight: 400, color: "#6d7a95", fontSize: ".85rem" }}>(fabricant, poids, description, compatibilité détaillée — facultatif)</span>
+                style={{ background: "none", border: "none", padding: 0, marginTop: 12, cursor: "pointer", fontWeight: 700, color: "#0f1b3f", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 8, minHeight: 44, textAlign: "left" }}>
+                {details ? "▾" : "▸"} Plus de détails <span style={{ flexBasis: "100%", fontWeight: 400, color: "#6d7a95", fontSize: ".85rem" }}>(fabricant, poids, description, compatibilité détaillée — facultatif)</span>
               </button>
               {details && (
                 <div style={{ marginTop: 10 }}>

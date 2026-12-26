@@ -290,7 +290,7 @@ const ActivitySubmit = () => {
           <>
             <div className={styles.card}>
               <h2 className={styles.cardTitle}>Type d'activité</h2>
-              <div className={styles.grid3}>
+              <div className={styles.typeActiviteGrid}>
                 {ACTIVITY_TYPES.map((t) => (
                   <button key={t} type="button"
                     className={`${styles.adTypeCard} ${activityType === t ? styles.adTypeActive : ""}`}
