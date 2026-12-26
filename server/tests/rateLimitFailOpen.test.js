@@ -3,7 +3,7 @@ import express from "express";
 import request from "supertest";
 import rateLimit from "express-rate-limit";
 import logger from "../utils/logger.js";
-import { failOpen, makeRateLimitStore } from "../utils/rateLimitStore.js";
+import { failOpen, makeRateLimitStore, COUPURE_MS } from "../utils/rateLimitStore.js";
 
 // Panne d'authentification évitée (audit 2026-09-08).
 //
@@ -95,5 +95,25 @@ describe("Limitation de débit — défaillance du magasin Redis", () => {
     // Comportement historique conservé : pas de Redis configuré ⇒ `undefined`,
     // et express-rate-limit utilise son MemoryStore.
     expect(makeRateLimitStore("test")).toBeUndefined();
+  });
+
+  it("coupe-circuit : après un échec, Redis n'est plus sollicité pendant la coupure, puis réessayé", async () => {
+    // Compte Upstash suspendu (26/12/2026) : chaque requête retentait Redis et
+    // journalisait une erreur — des milliers par jour.
+    vi.useFakeTimers();
+    try {
+      let appels = 0;
+      const store = failOpen({ init: () => {}, increment: async () => { appels++; throw new Error(PANNE); } }, "coupure");
+      await store.increment("k");
+      await store.increment("k");
+      await store.increment("k");
+      expect(appels, "une seule sollicitation de Redis pendant la coupure").toBe(1);
+      expect(logger.error).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(COUPURE_MS + 1);
+      await store.increment("k");
+      expect(appels, "nouvel essai après la coupure (reprise automatique)").toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

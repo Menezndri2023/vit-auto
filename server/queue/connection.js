@@ -17,7 +17,11 @@ let _conn = null;
 // inondant les logs et aggravant le dépassement de quota. On détecte ce motif
 // pour permettre à queue/index.js de mettre les workers en pause le temps que
 // ça se résorbe, sans jamais perdre de job (le fallback synchrone prend le relai).
-const HARD_FAILURE_PATTERN = /max requests limit exceeded|max number of clients|OOM command not allowed/i;
+// « temporarily rate-limited » (26/12/2026) : message d'Upstash quand le compte
+// est limité (paiement échoué, abus de commandes). Absent du motif, il n'était
+// pas reconnu comme panne dure : les 9 workers ont bouclé sur Redis toute une
+// semaine (5 100 erreurs Sentry, 17 millions d'opérations tracées).
+const HARD_FAILURE_PATTERN = /max requests limit exceeded|max number of clients|OOM command not allowed|temporarily rate-limited|rate limit exceeded/i;
 // Un quota journalier dépassé (Upstash) ne se résorbe pas en 60s — un cooldown
 // fixe faisait reprendre les 9 workers toutes les 60s, qui échouaient à
 // nouveau presque immédiatement (le quota ne s'était pas régénéré), inondant

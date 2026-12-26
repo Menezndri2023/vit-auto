@@ -39,20 +39,32 @@ import { getRedisClient } from "../config/redis.js";
 // Redis) — la défense en profondeur tient pendant l'incident.
 // Exportée pour être testée directement : sans REDIS_URL, `makeRateLimitStore`
 // renvoie `undefined` et l'enveloppe ne serait jamais exercée par les tests.
+// Coupe-circuit (26/12/2026) : pendant une panne qui dure (compte Upstash
+// suspendu, quota épuisé), chaque requête HTTP retentait Redis, échouait et
+// journalisait une erreur — des milliers d'erreurs par jour, et autant de
+// commandes supplémentaires comptées par Upstash. Après un échec, le magasin
+// ne sollicite plus Redis pendant COUPURE_MS et laisse passer directement ;
+// la première requête après ce délai réessaie (reprise automatique).
+export const COUPURE_MS = 60_000;
+
 export function failOpen(store, prefix) {
+  let coupeJusqua = 0;
+  // Forme attendue par express-rate-limit pour `increment` : un compteur
+  // à 1 n'atteint jamais le plafond, donc la requête n'est pas bloquée.
+  const laisserPasser = (name) => (name === "increment" ? { totalHits: 1, resetTime: undefined } : undefined);
   const wrap = (name) => {
     const original = store[name];
     if (typeof original !== "function") return;
     store[name] = async (...args) => {
+      if (Date.now() < coupeJusqua) return laisserPasser(name);
       try {
         return await original.apply(store, args);
       } catch (err) {
+        coupeJusqua = Date.now() + COUPURE_MS;
         logger.error("[RateLimit] Redis injoignable — requête laissée passer", {
-          operation: name, prefix, error: err.message,
+          operation: name, prefix, error: err.message, coupureMs: COUPURE_MS,
         });
-        // Forme attendue par express-rate-limit pour `increment` : un compteur
-        // à 1 n'atteint jamais le plafond, donc la requête n'est pas bloquée.
-        return name === "increment" ? { totalHits: 1, resetTime: undefined } : undefined;
+        return laisserPasser(name);
       }
     };
   };

@@ -20,9 +20,15 @@ const appel = async (handler, { user = null, params = {}, body = {} } = {}) => {
   return res;
 };
 
+// Numéro et e-mail UNIQUES à chaque appel (26/12/2026) : un même test appelle
+// vente() trois fois ; avec des valeurs fixes, l'index d'unicité sur le
+// téléphone faisait échouer la CI par intermittence (E11000 phone_1), selon
+// qu'il était déjà construit ou non au moment de l'appel.
+let numeroVente = 0;
 async function vente({ status = "preparing" } = {}) {
+  numeroVente += 1;
   const exportateur = await createUser({ role: "partenaire", entityType: "entreprise", isFounder: true });
-  const acheteur = await createUser({ role: "client", firstName: "Moussa", lastName: "Traoré", email: "moussa.acheteur@example.test", phone: "+22507000099" });
+  const acheteur = await createUser({ role: "client", firstName: "Moussa", lastName: "Traoré", email: `moussa.acheteur${numeroVente}@example.test`, phone: `+225070000${String(numeroVente).padStart(2, "0")}` });
   const listing = await createListing({ partner: exportateur._id, vin: "JTMHV05J604123456" });
   const tx = await createIETransaction({
     listing: listing._id, partner: exportateur._id, client: acheteur._id, status,
