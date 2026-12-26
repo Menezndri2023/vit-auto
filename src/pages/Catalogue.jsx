@@ -940,7 +940,7 @@ const Catalogue = () => {
         )}
 
         {repliInternationalDe && catalogCountry === COUNTRY_INTERNATIONAL && (
-          <p className={styles.resultCount} role="status" style={{ margin: "0 0 10px" }}>
+          <p className={styles.resultCount} role="status" style={{ margin: "0 0 10px", whiteSpace: "normal" }}>
             <Ico e="📍" /> {t("pays.repliInternational", { pays: WORLD_COUNTRIES.find((c) => c.code === repliInternationalDe)?.name || repliInternationalDe })}
           </p>
         )}

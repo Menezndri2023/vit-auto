@@ -22,6 +22,7 @@ const EXE = process.env.CHROMIUM_PATH || (existsSync(racine) ? readdirSync(racin
 const CAS = [
   ["page intacte : aucune anomalie", "/", null, null],
   ["débordement horizontal", "/", () => { const d = document.createElement("div"); d.style.cssText = "width:700px;height:20px"; d.textContent = "large"; document.querySelector("main").prepend(d); }, /plus large que l'écran/],
+  ["texte sans retour à la ligne qui sort de sa boîte", "/", () => { const p = document.createElement("p"); p.style.cssText = "white-space:nowrap;margin:0 16px"; p.textContent = "Aucune offre dans votre pays pour le moment : voici les offres internationales, Maroc en tête"; document.querySelector("main").prepend(p); }, /plus large que l'écran.*« Aucune offre/],
   ["bouton recouvert", "/", () => {
     const btn = [...document.querySelectorAll("main a[href], main button")].find((e) => { const b = e.getBoundingClientRect(); return b.top > 80 && b.bottom < 600 && b.width > 40; });
     const b = btn.getBoundingClientRect(); const c = document.createElement("div");

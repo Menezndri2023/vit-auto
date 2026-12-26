@@ -61,11 +61,20 @@ export async function controlerEcran(page, etiquette) {
 
     // 1. Débordement horizontal : un élément qui commence dans l'écran et
     // dépasse à droite (les tiroirs entièrement hors écran ne comptent pas).
-    const coupable = [...document.querySelectorAll("body *")].find((el) => {
+    // Un élément fixe (barre du bas) ne fait que suivre la fenêtre élargie :
+    // symptôme, jamais coupable. Un TEXTE qui dépasse de sa boîte (nowrap)
+    // n'a pas de rectangle à lui : on le repère par le scrollWidth de son
+    // parent (phrase de repli international du catalogue, 25/12). Le plus
+    // profond des candidats est retenu, c'est lui qu'il faut corriger.
+    const sousFixe = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === "fixed") return true; return false; };
+    const coupable = [...document.querySelectorAll("body *")].filter((el) => {
       if (!visible(el)) return false;
       const b = el.getBoundingClientRect();
-      return b.left < W && b.right > W + 1 && !defileX(el) && getComputedStyle(el).position !== "fixed";
-    });
+      if (b.left >= W) return false;
+      const deborde = b.right > W + 1
+        || (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && getComputedStyle(el).overflowX === "visible" && b.left + el.scrollWidth > W + 1);
+      return deborde && !defileX(el) && !sousFixe(el);
+    }).pop();
     if (coupable) out.push(`page plus large que l'écran (contenu coupé à droite) : ${nom(coupable)} jusqu'à ${Math.round(coupable.getBoundingClientRect().right)} px pour ${W}`);
     else if (document.documentElement.scrollWidth > W + 1 || window.innerWidth > W + 1) out.push(`page plus large que l'écran (${document.documentElement.scrollWidth} px pour ${W})`);
 
