@@ -108,7 +108,7 @@ export async function envoyerPreavisGrilleGratuite(maintenant = new Date()) {
   const partenaires = await User.find({
     role: "partenaire", isActive: { $ne: false }, deletedAt: null,
     email: { $ne: EMAIL_COMPTE_DEMO }, $nor: [CLAUSE_COMPTE_DE_TEST],
-  }).select("_id firstName email country partnerActivity activity partnerActivities").lean();
+  }).select("_id firstName email country partnerActivity activity partnerActivities").limit(0).lean();
   const offre = await etatOffre(maintenant);
   const finOffre = offre.ouverte ? dateFr(offre.finInscriptions) : null;
   const lien = `${process.env.APP_URL || "https://vit-auto.com"}/profile?onglet=formule`;

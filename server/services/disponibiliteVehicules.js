@@ -38,7 +38,7 @@ export const filtreOccupationDuJour = (now = new Date()) => {
 
 /** Recalcule `available` de toutes les annonces de location publiées. */
 export async function synchroniserDisponibilites(now = new Date()) {
-  const vehicles = await Vehicle.find({ type: "location", status: "approved" }).select("_id available manuallyPaused").lean();
+  const vehicles = await Vehicle.find({ type: "location", status: "approved" }).select("_id available manuallyPaused").limit(0).lean();
   const occupees = await Booking.find(filtreOccupationDuJour(now)).select("vehicle -_id").lean();
   const occupiedIds = new Set(occupees.map((b) => b.vehicle?.toString()).filter(Boolean));
   const ops = [];

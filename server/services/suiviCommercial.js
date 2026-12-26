@@ -42,7 +42,7 @@ export async function calculerSuiviCommercial({ maintenant = new Date() } = {}) 
 
   const [annonces, partenaires, reservations, essais, avis, inscrits] = await Promise.all([
     Vehicle.find({ ...sansTest("owner"), demo: { $ne: true }, status: "approved", type: "location" })
-      .select("owner ville country caution instantBook available manuallyPaused").lean(),
+      .select("owner ville country caution instantBook available manuallyPaused").limit(0).lean(),
     partenairesReels(),
     Booking.find({ ...sansTest("client"), createdAt: { $gte: premiereSemaine } }).select("type status createdAt vehicle").lean(),
     SalesLead.countDocuments({ ...sansTest("client"), createdAt: { $gte: il30 } }),

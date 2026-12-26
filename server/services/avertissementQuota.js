@@ -53,7 +53,7 @@ export async function depassementsDeQuota(now = new Date()) {
     isTestAccount: { $ne: true }, teamOf: { $in: [null] },
     // Compte maison des démonstrations : ce n'est pas un partenaire.
     email: { $ne: EMAIL_COMPTE_DEMO },
-  }).select("_id firstName").lean();
+  }).select("_id firstName").limit(0).lean();
 
   const resultat = [];
   for (const p of partenaires) {

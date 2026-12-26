@@ -33,7 +33,7 @@ export async function verifiesSansPiece() {
     email: { $nin: [EMAIL_COMPTE_DEMO, EMAIL_REVIEW_PARTENAIRE] },
     $or: [{ kycStatus: "VERIFIE" }, { "identity.status": "verified" }],
     kycSubmittedAt: null,
-  }).select("_id firstName identity.selfie identity.frontImage identity.backImage").lean();
+  }).select("_id firstName identity.selfie identity.frontImage identity.backImage").limit(0).lean();
   return partenaires.filter((p) => !identiteComplete(p.identity));
 }
 

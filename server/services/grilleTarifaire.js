@@ -99,7 +99,7 @@ export async function programmerModification({ section, valeur, dateEffet = null
 // Partenaires réels (comptes de test exclus), fondateurs signalés.
 async function notifierPartenaires(doc) {
   const partenaires = await User.find({ role: "partenaire", isActive: { $ne: false }, $nor: [CLAUSE_COMPTE_DE_TEST] })
-    .select("_id email firstName country").lean();
+    .select("_id email firstName country").limit(0).lean();
   const fondateurs = new Set((await PartnerOnboarding.find({ isFoundingPartner: true }).select("userId").lean()).map((f) => String(f.userId)));
   const effet = new Date(doc.dateEffet).toLocaleDateString("fr-FR");
   const lignes = doc.changements.map(libelle);

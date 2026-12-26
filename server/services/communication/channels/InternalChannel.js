@@ -87,7 +87,7 @@ export async function sendInternal({ userId, type = "system", titre, message, li
 export async function sendInternalBroadcast({ role, type, titre, message, lien, skipEmail = false }) {
   try {
     const User = (await import("../../../models/User.js")).default;
-    const users = await User.find({ role, isActive: true }).select("_id pushTokens email firstName notif_emailReminders").lean();
+    const users = await User.find({ role, isActive: true }).select("_id pushTokens email firstName notif_emailReminders").limit(0).lean();
 
     if (!users.length) return { sent: false, count: 0 };
 

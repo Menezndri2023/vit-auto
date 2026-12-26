@@ -35,7 +35,7 @@ export async function destinatairesRelanceIdentite() {
     email: { $ne: EMAIL_COMPTE_DEMO },
     kycStatus: { $ne: "VERIFIE" },
     "validationPartenaire.relances.nombre": { $gte: RELANCES_AUTOMATIQUES_MAX },
-  }).select("_id firstName").lean();
+  }).select("_id firstName").limit(0).lean();
 
   const liste = [];
   for (const p of partenaires) {

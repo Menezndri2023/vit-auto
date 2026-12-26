@@ -112,7 +112,7 @@ const joignable = (u) => !u?.isTestAccount && !u?.deletedAt && u?.isActive !== f
 async function checkValidationPartenaires() {
   const partenaires = await User.find({ role: "partenaire", deletedAt: null, isActive: { $ne: false }, isTestAccount: { $ne: true }, email: { $ne: EMAIL_COMPTE_DEMO } })
     .select("_id createdAt partnerActivity partnerActivities validationPartenaire.relances validationPartenaire.relanceBadge validationPartenaire.relancePremiereAnnonce validationPartenaire.valideLe")
-    .lean();
+    .limit(0).lean();
   let sent = 0;
   for (const p of partenaires) {
     const r = await evaluerPartenaire(p._id);

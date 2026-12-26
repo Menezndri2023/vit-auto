@@ -134,7 +134,7 @@ export async function construireSitemap() {
 
   const [vehicules, annoncesIE, showrooms, partenaires, activites, pieces] = await Promise.all([
     Vehicle.find({ status: "approved", available: { $ne: false }, demo: { $ne: true }, ...(horsTestAnnonces || {}) })
-      .select("_id updatedAt ville type owner").lean(),
+      .select("_id updatedAt ville type owner").limit(0).lean(),
     ImportExportListing.find({ status: "approved" }).select("_id updatedAt sourceCountry").lean(),
     PartnerShowroom.find({ isPublished: true }).select("slug updatedAt").lean(),
     // Vitrines partenaires (2026-09-25, revu le 2026-12-14). Jusqu'ici, seules
@@ -146,7 +146,7 @@ export async function construireSitemap() {
     // (la courte quand elle existe) ; une vitrine vide reste hors du sitemap
     // (elle est en noindex).
     User.find({ role: "partenaire", isActive: true, ...(horsTestComptes || {}) })
-      .select("_id vitrineSlug updatedAt").lean(),
+      .select("_id vitrineSlug updatedAt").limit(0).lean(),
     // Pages /activites/:ville et /pieces-detachees/:marque (SectorLanding) :
     // jamais annoncées jusqu'ici.
     Activity.find({ status: "approved", demo: { $ne: true } }).select("ville").lean(),
