@@ -468,12 +468,20 @@ export default function Booking() {
     return d > 0 ? d : 0;
   }, [form.startDate, form.endDate]);
 
+  // Avant le choix des dates, l'estimation porte sur la durée minimale du
+  // loueur et non sur une journée : « Total 320 DH » s'affichait pour une
+  // voiture louée 2 jours minimum (26/12/2026). Base, options et promotions
+  // sont estimées sur ce même nombre de jours.
+  const dureeMin      = Math.max(1, Number(vehicle?.dureeMinLocation) || 1);
+  const joursEstimes  = days > 0 ? days : dureeMin;
+  const estimationMin = !isTrial && !isLeasing && days === 0 && dureeMin > 1;
+
   const optionsTotal = useMemo(() => {
     return availableOptions.reduce((acc, opt) => {
       if (!selectedOptions[opt.id]) return acc;
-      return acc + (opt.unit === "rental" ? opt.price : opt.price * Math.max(days, 1));
+      return acc + (opt.unit === "rental" ? opt.price : opt.price * joursEstimes);
     }, 0);
-  }, [selectedOptions, days, availableOptions]);
+  }, [selectedOptions, joursEstimes, availableOptions]);
 
   /* ── Créneau d'essai souhaité + détection de conflit (même durée fixe 1h
      que server/controllers/bookingController.js ESSAI_DURATION_MS — le
@@ -504,8 +512,8 @@ export default function Booking() {
   // (affichage uniquement — même logique que VehicleCard.jsx/
   // server/utils/promotion.js ; le prix réellement facturé reste toujours
   // recalculé et autoritaire côté serveur dans createBooking).
-  const promoBaseTotal = (vehicle?.pricePerDay || 0) * Math.max(days, 1);
-  const activePromo = selectBestPromotionRule(vehicle?.promotions, Math.max(days, 1), promoBaseTotal);
+  const promoBaseTotal = (vehicle?.pricePerDay || 0) * joursEstimes;
+  const activePromo = selectBestPromotionRule(vehicle?.promotions, joursEstimes, promoBaseTotal);
   const promoActive = !!activePromo;
   // Tarification saisonnière (Vehicle.seasonalRates, voir src/utils/seasonalPricing.js) —
   // même calcul jour par jour que le serveur (bookingController.createBooking),
@@ -513,7 +521,7 @@ export default function Booking() {
   // facturé (apiData.booking.montantBase reste toujours autoritaire, voir plus bas).
   const baseTotal    = isLeasing
     ? (financingTerms?.apportInitial || 0)
-    : computeSeasonalLocationTotal(vehicle, form.startDate, Math.max(days, 1));
+    : computeSeasonalLocationTotal(vehicle, form.startDate, joursEstimes);
   // Fidélité — aperçu client uniquement (voir bookingController.createBooking
   // pour le plafond/débit réels et autoritaires côté serveur). Le taux et le
   // plafond viennent désormais d'une constante partagée plutôt que d'être
@@ -1222,7 +1230,7 @@ export default function Booking() {
               <>
               <h3 className={styles.sectionTitle}>{t("booking.optionsTitle")}</h3>
               <p className={styles.optionsNote}>
-                {t("booking.optionsRateNote", { n: Math.max(days, 1) })}
+                {t("booking.optionsRateNote", { n: joursEstimes })}
                 {availableOptions.some((o) => o.unit === "rental") && ` · ${t("booking.optionsFlatNote")}`}
               </p>
 
@@ -1672,7 +1680,7 @@ export default function Booking() {
             {SERVICE_FEE > 0 && <div className={styles.sidebarRow}><span>{t("booking.serviceFeeShortLabel")}</span><strong>{fmt(SERVICE_FEE)}</strong></div>}
             {!sansPaiement && (
               <div className={`${styles.sidebarRow} ${styles.sidebarTotal}`}>
-                <span>{t("booking.totalLabel")}</span>
+                <span>{estimationMin ? t("booking.totalMinLabel", { n: dureeMin }) : t("booking.totalLabel")}</span>
                 <strong><PriceTag amountUSD={totalToPay} devisePrix={deviseNative} pinnedCurrency={deviseAnnonce} /></strong>
               </div>
             )}

@@ -620,6 +620,9 @@ const Catalogue = () => {
     const compte = new Map();
     for (const v of vehicles || []) {
       if (!v.ville || v.listingType !== "location") continue;
+      // Villes du pays affiché seulement (26/12/2026) : le catalogue « Maroc »
+      // proposait « Louer à Nice (55) » et « Paris (10) » (contenus par pays).
+      if (!paysOk(v.country)) continue;
       const slug = slugifyCity(v.ville);
       if (!slug) continue;
       compte.set(slug, { slug, nom: v.ville, n: (compte.get(slug)?.n || 0) + 1 });
@@ -627,7 +630,7 @@ const Catalogue = () => {
     // Même seuil que le sitemap : une ville à annonce unique n'a pas de quoi
     // remplir une page.
     return [...compte.values()].filter((c) => c.n >= 2).sort((a, b) => b.n - a.n).slice(0, 12);
-  }, [vehicles]);
+  }, [vehicles, paysOk]);
 
   // Maillage interne des deux secteurs récents : villes d'activités et
   // marques de pièces (même seuil ≥ 2 que le sitemap) → /activites/:ville,

@@ -20,6 +20,7 @@ import { AlertTriangle, Banknote, Building2, Camera, Car, CheckCircle2, Clipboar
 import { EQUIPEMENTS_VENTE, RE_VIN } from "../constants/ficheVente";
 import styles from "./VendorSubmit.module.css";
 import { lireGeo } from "../utils/origineApi.js";
+import { POLITIQUES_CARBURANT } from "../constants/ficheLocation";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 // Parcours véhicule en 4 étapes (exploitant, 2026-12-22) — même schéma pour
@@ -96,11 +97,6 @@ const STATUTS_ADMINISTRATIFS = [
   ["a_dedouaner", "À dédouaner"],
 ];
 const JOURS_ESSAI = [["lun", "Lun"], ["mar", "Mar"], ["mer", "Mer"], ["jeu", "Jeu"], ["ven", "Ven"], ["sam", "Sam"], ["dim", "Dim"]];
-const POLITIQUES_CARBURANT = [
-  ["plein_plein", "Plein au départ, plein au retour"],
-  ["meme_niveau", "Même niveau au retour qu'au départ"],
-  ["prepaye", "Plein prépayé, rendu au niveau souhaité"],
-];
 const LANGUES        = ["Français", "Anglais", "Arabe", "Wolof", "Portugais", "Espagnol"];
 const ANNEES         = Array.from({ length: 30 }, (_, i) => new Date().getFullYear() - i);
 

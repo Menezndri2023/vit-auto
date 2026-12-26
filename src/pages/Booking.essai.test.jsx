@@ -46,4 +46,17 @@ describe("Demande d'essai", () => {
     expect(container.textContent).toMatch(/demandée à l'étape « Vos informations »/);
     expect(screen.getByRole("button", { name: /Suivant/ }).disabled).toBe(true); // dates à choisir
   });
+
+  it("location 2 jours minimum : avant les dates, le total porte sur 2 jours et le dit (26/12)", async () => {
+    const client = utilisateurTest("client", { kycStatus: "VERIFIE" });
+    connecter(client);
+    const v = { _id: "6b109604e864b2c3ce2a2281", title: "Renault Clio", mode: "Louer", pricePerDay: 320, prixDevise: "MAD", currency: "MAD", dureeMinLocation: 2, country: "MA", ville: "Marrakech", status: "approved", images: [] };
+    localStorage.setItem("vit-auto-catalogue-v1", JSON.stringify({ at: Date.now(), vehicles: [{ ...v, id: v._id }] }));
+    simulerApi({ user: client, routes: { "/api/vehicles?": { vehicles: [v], pages: 1 } } });
+    const { container } = renderPage(<Booking />, { route: `/booking/${v._id}`, path: "/booking/:id" });
+    await screen.findByText("Total pour 2 jours minimum", {}, { timeout: 4000 });
+    const total = container.querySelector("aside [class*=sidebarTotal]").textContent.replace(/\s/g, "");
+    expect(total).toMatch(/640/);
+  });
 });
+

@@ -22,6 +22,7 @@ import { annonceEnUSD, deviseDesPrix, montantEnUSD } from "../utils/prixAnnonce"
 import { lienPublicCourant } from "../utils/origineApi.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse";
+import { libellePolitiqueCarburant } from "../constants/ficheLocation";
 
 const fmtInspDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null;
 // Les notes d'inspection passent par t() : clé insp.<note> (excellent, bon,
@@ -772,7 +773,7 @@ export default function VehicleDetails() {
               <h3 className={styles.cardTitle}>{t("vd.rentalPolicies")}</h3>
               <div className={styles.condList}>
                 {vehicle.fuelPolicy && (
-                  <span className={styles.condItem}><Fuel size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {t("vd.fuelPolicy")} : {vehicle.fuelPolicy}</span>
+                  <span className={styles.condItem}><Fuel size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {t("vd.fuelPolicy")} : {libellePolitiqueCarburant(vehicle.fuelPolicy)}</span>
                 )}
                 {vehicle.cancellationPolicy && (
                   <span className={styles.condItem}><Ico e="🔄" /> {t("vd.cancellationPolicy")} : {vehicle.cancellationPolicy}</span>

@@ -440,6 +440,7 @@ const translations = {
   "booking.pickupAgencySidebarLabel": { fr: "Retrait agence", en: "Agency pickup", ar: "الاستلام من الوكالة", es: "Recogida en agencia", zh: "门店取车" },
   "booking.serviceFeeShortLabel": { fr: "Frais service", en: "Service fee", ar: "رسوم الخدمة", es: "Gastos de servicio", zh: "服务费" },
   "booking.totalLabel": { fr: "Total", en: "Total", ar: "الإجمالي", es: "Total", zh: "总计" },
+  "booking.totalMinLabel": { fr: "Total pour {n} jours minimum", en: "Total for {n}-day minimum", ar: "الإجمالي لمدة {n} أيام كحد أدنى", es: "Total para {n} días mínimo", zh: "最少 {n} 天的总计" },
   "booking.sidebarGuaranteeNoteTrial": { fr: "Identité vérifiée · Rendez-vous confirmé par le partenaire · Sans engagement d'achat", en: "Verified identity · Appointment confirmed by the partner · No obligation to buy", ar: "هوية موثّقة · موعد يؤكده الشريك · دون التزام بالشراء", es: "Identidad verificada · Cita confirmada por el socio · Sin compromiso de compra", zh: "身份已验证 · 由合作伙伴确认预约 · 无购买义务" },
   "booking.sidebarGuaranteeNote": { fr: "Identité vérifiée · Paiement direct au partenaire · Contrat digital", en: "Verified identity · Direct payment to the partner · Digital contract", ar: "هوية موثّقة · دفع مباشر للشريك · عقد رقمي", es: "Identidad verificada · Pago directo al socio · Contrato digital", zh: "身份已验证 · 直接付款给合作伙伴 · 电子合同" },
 
