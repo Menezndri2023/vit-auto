@@ -67,6 +67,18 @@ describe("Page Partenaires — version courte", () => {
     for (const l of liens) expect(l).toBe("/register?role=partenaire&activite=loisirs&from=partenaires&utm_source=meta&utm_medium=paid&utm_campaign=recrutement-loisirs");
   });
 
+  it("venu de l'e-mail « chauffeur privé » : accroche chauffeur, métier chauffeur, sa ligne de commission en avant (26/12)", async () => {
+    afficher("/partenaires?utm_source=email&utm_campaign=recrutement-chauffeur-prive");
+    await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU/i, undefined, ATTENTE);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Chauffeurs privés/);
+    const liens = [...document.querySelectorAll('a[href^="/register"]')].map((a) => a.getAttribute("href"));
+    expect(liens).toHaveLength(3);
+    for (const l of liens) expect(l).toContain("activite=chauffeur");
+    const ligne = screen.getByRole("rowheader", { name: /Chauffeur/ }).closest("tr");
+    expect(ligne.className).toMatch(/ligneMetier/);
+    expect(screen.queryByText(/LOI \+ Accord/)).toBeNull();
+  });
+
   it("campagne inconnue : accroche générale, aucun métier imposé", async () => {
     afficher("/partenaires?utm_campaign=autre-chose");
     await screen.findByText(/AU CHOIX · OUVERTE JUSQU'AU/i, undefined, ATTENTE);

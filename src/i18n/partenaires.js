@@ -92,6 +92,16 @@ export default {
     zh: "游客和本地居民在 VIT AUTO 上发现您的活动，并按您的时间安排预订。价格和条件由您决定，客户直接向您付款。",
   },
 
+  "part.m.chauffeur.h1a": { fr: "Chauffeurs privés :", en: "Private drivers:", ar: "السائقون الخاصون:", es: "Chóferes privados:", zh: "私人司机：" },
+  "part.m.chauffeur.h1b": { fr: "des clients qui réservent vos trajets", en: "customers who book your rides", ar: "عملاء يحجزون رحلاتكم", es: "clientes que reservan vuestros trayectos", zh: "预订您行程的客户" },
+  "part.m.chauffeur.desc": {
+    fr: "Transferts aéroport, mise à disposition à l'heure, à la journée ou au mois : les clients vous trouvent sur VIT AUTO et vous envoient leurs demandes. Vous fixez vos prix et vos zones, et vos clients vous règlent directement.",
+    en: "Airport transfers, hourly, daily or monthly hire: customers find you on VIT AUTO and send you their requests. You set your prices and areas, and customers pay you directly.",
+    ar: "نقل من وإلى المطار، أو خدمة بالساعة أو باليوم أو بالشهر: يجدكم العملاء على VIT AUTO ويرسلون إليكم طلباتهم. تحددون أسعاركم ومناطقكم، ويدفع لكم العملاء مباشرة.",
+    es: "Traslados al aeropuerto, servicio por horas, por día o por mes: los clientes os encuentran en VIT AUTO y os envían sus solicitudes. Fijáis vuestros precios y zonas, y los clientes os pagan directamente.",
+    zh: "机场接送、按小时/天/月包车：客户在 VIT AUTO 上找到您并发送需求。价格和服务区域由您决定，客户直接向您付款。",
+  },
+
   "part.joinOfferCta": { fr: "Rejoindre l'Offre Partenaire Fondateur →", en: "Join the Founding Partner Offer →", ar: "← انضم إلى عرض الشريك", es: "Unirme a la Oferta Socio Fundador →", zh: "加入合作伙伴优惠 →" },
   "part.myOfferCta": { fr: "Mon Offre Partenaire Fondateur →", en: "My Founding Partner Offer →", ar: "← عرض الشريك الخاص بي", es: "Mi Oferta Socio Fundador →", zh: "我的合作伙伴优惠 →" },
   "part.becomeCta":  { fr: "Devenir partenaire →", en: "Become a partner →", ar: "← كن شريكاً", es: "Hazte socio →", zh: "成为合作伙伴 →" },
@@ -128,8 +138,8 @@ export default {
   "part.howTitle": { fr: "Comment ça marche ?", en: "How does it work?", ar: "كيف تعمل المنصة؟", es: "¿Cómo funciona?", zh: "如何运作？" },
   "part.s1.title": { fr: "Créez votre compte", en: "Create your account", ar: "أنشئ حسابك", es: "Crea tu cuenta", zh: "创建账户" },
   "part.s1.desc":  { fr: "Inscription gratuite en 2 minutes avec vos informations partenaire.", en: "Free sign-up in 2 minutes with your partner details.", ar: "تسجيل مجاني في دقيقتين ببيانات الشريك الخاصة بك.", es: "Registro gratuito en 2 minutos con tus datos de socio.", zh: "两分钟免费注册，填写合作伙伴信息。" },
-  "part.s2.title": { fr: "Soumettez vos véhicules", en: "Submit your vehicles", ar: "أرسل مركباتك", es: "Envía tus vehículos", zh: "提交车辆" },
-  "part.s2.desc":  { fr: "Publiez vos annonces avec photos, prix et disponibilités.", en: "Publish your listings with photos, prices and availability.", ar: "انشر إعلاناتك مع الصور والأسعار والتواريخ المتاحة.", es: "Publica tus anuncios con fotos, precios y disponibilidad.", zh: "发布车源，附照片、价格与可租日期。" },
+  "part.s2.title": { fr: "Publiez vos annonces", en: "Publish your listings", ar: "انشر إعلاناتك", es: "Publica tus anuncios", zh: "发布您的信息" },
+  "part.s2.desc":  { fr: "Véhicules, prestations de chauffeur, activités ou pièces : avec photos, prix et disponibilités.", en: "Vehicles, driver services, activities or parts: with photos, prices and availability.", ar: "سيارات أو خدمات سائق أو أنشطة أو قطع غيار: مع الصور والأسعار والتوفر.", es: "Vehículos, servicios de chófer, actividades o recambios: con fotos, precios y disponibilidad.", zh: "车辆、司机服务、活动或配件：附照片、价格和可预订时间。" },
   "part.s3.title": { fr: "Recevez des réservations", en: "Receive bookings", ar: "استقبل الحجوزات", es: "Recibe reservas", zh: "接收预订" },
   "part.s3.desc":  { fr: "Les clients réservent directement. Vous confirmez ou refusez en un clic.", en: "Customers book directly. You accept or decline in one click.", ar: "يحجز العملاء مباشرة، وتقبل أو ترفض بنقرة واحدة.", es: "Los clientes reservan directamente. Tú aceptas o rechazas con un clic.", zh: "客户直接下单，您一键确认或拒绝。" },
   "part.s4.title": { fr: "Encaissez directement", en: "Get paid directly", ar: "تحصّلوا أموالكم مباشرة", es: "Cobra directamente", zh: "直接收款" },
@@ -183,7 +193,7 @@ export default {
   "part.ieCta":   { fr: "Découvrir Import/Export →", en: "Discover import/export →", ar: "← اكتشف الاستيراد والتصدير", es: "Descubrir Importación/Exportación →", zh: "了解进出口 →" },
 
   "part.ctaTitle": { fr: "Prêt à rejoindre VIT AUTO ?", en: "Ready to join VIT AUTO?", ar: "هل أنت مستعد للانضمام إلى VIT AUTO؟", es: "¿Listo para unirte a VIT AUTO?", zh: "准备加入 VIT AUTO 了吗？" },
-  "part.ctaDesc": { fr: "L'inscription est gratuite. L'Offre Partenaire Fondateur (LOI + Accord) est facultative : vous pouvez la rejoindre ou continuer gratuitement.", en: "Signing up is free. The Founding Partner Offer (LOI + agreement) is optional: join it or continue for free.", ar: "التسجيل مجاني. عرض الشريك (خطاب نوايا + اتفاقية) اختياري: يمكنك الانضمام إليه أو المتابعة مجاناً.", es: "El registro es gratuito. La Oferta Socio Fundador (LOI + acuerdo) es opcional: puedes unirte o continuar gratis.", zh: "注册免费。合作伙伴优惠（意向书 + 协议）为自愿参加：您可以加入，也可以继续免费使用。" },
+  "part.ctaDesc": { fr: "L'inscription est gratuite. L'Offre Partenaire Fondateur est facultative : vous l'acceptez en ligne quand vous voulez, ou vous continuez gratuitement.", en: "Signing up is free. The Founding Partner Offer is optional: accept it online whenever you like, or continue for free.", ar: "التسجيل مجاني. عرض الشريك المؤسس اختياري: يمكنك قبوله عبر الإنترنت متى شئت، أو المتابعة مجاناً.", es: "El registro es gratuito. La Oferta Socio Fundador es opcional: acéptala en línea cuando quieras o continúa gratis.", zh: "注册免费。创始合作伙伴优惠为自愿参加：您可随时在线接受，也可以继续免费使用。" },
   "part.ctaStart": { fr: "Démarrer gratuitement →", en: "Start for free →", ar: "← ابدأ مجاناً", es: "Empezar gratis →", zh: "免费开始 →" },
   "part.ctaTerms": { fr: "Lire les conditions partenaires", en: "Read the partner terms", ar: "اقرأ شروط الشركاء", es: "Leer las condiciones para socios", zh: "阅读合作伙伴条款" },
 };

@@ -99,11 +99,28 @@ const METIER_DE_CAMPAGNE = {
   "recrutement-loisirs": "loisirs",
 };
 
+// Les e-mails de recrutement nomment la campagne d'après le secteur de la
+// fiche CRM (« recrutement-location-de-voitures », « recrutement-chauffeur-prive »,
+// « recrutement-pieces-detachees »… — server/services/campagneRecrutement.js) :
+// seuls les noms courts des publicités étaient reconnus, et les prospects
+// e-mail arrivaient sur la page générique avec « Loueur » présélectionné, même
+// chauffeurs (26/12/2026). Reconnaissance par mot-clé en repli.
+const MOTS_METIER = [
+  [/chauffeur/, "chauffeur"],
+  [/loisir|activite|excursion/, "loisirs"],
+  [/piece/, "pieces"],
+  [/location|loueur/, "loueur"],
+  [/vente|vendeur|concession/, "vendeur"],
+];
+
 /** Métier visé par la campagne d'arrivée (adresse, sinon session), ou null. */
 export function metierDeCampagne(search = "", store = stockage()) {
   const entrants = new URLSearchParams(search);
-  const campagne = utmEffectifs((c) => entrants.get(c), store).utm_campaign;
-  return METIER_DE_CAMPAGNE[campagne] || null;
+  const campagne = String(utmEffectifs((c) => entrants.get(c), store).utm_campaign || "").toLowerCase();
+  if (!campagne) return null;
+  if (METIER_DE_CAMPAGNE[campagne]) return METIER_DE_CAMPAGNE[campagne];
+  if (!campagne.startsWith("recrutement")) return null;
+  return MOTS_METIER.find(([re]) => re.test(campagne))?.[1] || null;
 }
 
 // Entonnoir des campagnes (23/12/2026) : visite de /partenaires, appui sur

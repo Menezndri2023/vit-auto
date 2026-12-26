@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { retenirOrigineSession, origineSession, lienAvecOrigine, lireOrigine } from "./origineInscription";
+import { retenirOrigineSession, origineSession, lienAvecOrigine, lireOrigine, metierDeCampagne } from "./origineInscription";
 
 // Stockage de session simulé (même interface que window.sessionStorage).
 const memoire = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -46,5 +46,27 @@ describe("Origine d'inscription gardée pour la session", () => {
     expect(() => retenirOrigineSession(META, refuse)).not.toThrow();
     expect(origineSession(refuse)).toEqual({});
     expect(lireOrigine(new URLSearchParams("from=partenaires"), refuse)).toEqual({ from: "partenaires" });
+  });
+});
+
+// 26/12/2026 : les e-mails nomment la campagne d'après le secteur CRM ; seuls
+// les noms courts des publicités étaient reconnus (chauffeurs vus « Loueur »).
+describe("Métier de la campagne d'arrivée", () => {
+  it.each([
+    ["recrutement-location", "loueur"],
+    ["recrutement-location-de-voitures", "loueur"],
+    ["recrutement-chauffeur-prive", "chauffeur"],
+    ["recrutement-vente-de-vehicules", "vendeur"],
+    ["recrutement-pieces-detachees", "pieces"],
+    ["recrutement-loisirs", "loisirs"],
+    ["recrutement-pieces", "pieces"],
+  ])("%s → %s", (campagne, metier) => {
+    expect(metierDeCampagne(`?utm_campaign=${campagne}`, memoire())).toBe(metier);
+  });
+
+  it("campagne sans métier reconnaissable, ou hors recrutement : aucun", () => {
+    expect(metierDeCampagne("?utm_campaign=recrutement-partenaires", memoire())).toBeNull();
+    expect(metierDeCampagne("?utm_campaign=promo-location-ete", memoire())).toBeNull();
+    expect(metierDeCampagne("", memoire())).toBeNull();
   });
 });

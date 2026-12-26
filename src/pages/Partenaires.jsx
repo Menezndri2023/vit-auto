@@ -33,6 +33,9 @@ const FONDATEUR = ["f1", "f2", "f3", "f4", "f5"];
 // (`standard`) et celle de l'Espace Gratuit à sa date d'effet (`gratuit`).
 // Source : constants/grillesCommission.js, miroir vérifié du serveur.
 const G = GRILLES_COMMISSION_REPLI;
+// Ligne du tableau mise en avant quand la campagne d'arrivée désigne un métier.
+const LIGNE_DU_METIER = { loueur: "rental", vendeur: "sale", pieces: "parts", chauffeur: "driver", loisirs: "leisure" };
+
 const COMMISSIONS = [
   { cle: "rental",    grille: "location" },
   { cle: "sale",      grille: "vente" },
@@ -135,7 +138,7 @@ export default function Partenaires() {
             {COMMISSIONS.map((c) => {
               const taux = c.taux || t(c.tauxCle);
               return (
-                <tr key={c.cle}>
+                <tr key={c.cle} className={LIGNE_DU_METIER[metier] === c.cle ? css.ligneMetier : undefined}>
                   <th scope="row">{t(`part.c.${c.cle}`)}</th>
                   <td className={css.tauxActuel}>{taux}</td>
                   <td className={css.tauxGratuit}>{c.tauxGratuit || taux}</td>

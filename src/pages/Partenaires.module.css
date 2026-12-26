@@ -70,6 +70,9 @@
 .tableau td { white-space: nowrap; }
 .tableau thead th:not(:first-child) { width: 30%; }
 .tauxActuel { color: #ffd700; font-weight: 900; }
+/* Métier de la campagne d'arrivée : sa ligne ressort (26/12/2026). */
+.ligneMetier th, .ligneMetier td { background: rgba(255, 215, 0, .12); }
+.ligneMetier th { box-shadow: inset 3px 0 0 #ffd700; padding-left: 8px; }
 .tauxGratuit { color: #fff; font-weight: 700; }
 .commissions .repli { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .15); color: #fff; }
 .commissions .repli p, .commissions .repli li { color: rgba(255, 255, 255, .85); }
