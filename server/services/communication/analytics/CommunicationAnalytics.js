@@ -153,7 +153,7 @@ export async function getRecentSends({ limit = 100, type = "", campagne = "", me
       // Les premiers envois (19-20/12) ne portaient pas le métier : retrouvé
       // par la fiche CRM du destinataire.
       const PartnerCrm = (await import("../../../models/PartnerCrm.js")).default;
-      const fiches = await PartnerCrm.find({ secteur: metier }).select("_id").lean().catch(() => []);
+      const fiches = await PartnerCrm.find({ secteur: metier }).select("_id").limit(0).lean().catch(() => []);
       filtre.$or = [{ "context.metier": metier }, { "context.crmId": { $in: fiches.map((f) => String(f._id)) } }];
     }
     const [envois, compte] = await Promise.all([

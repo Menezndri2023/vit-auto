@@ -56,6 +56,9 @@ export async function tableauBord({ metier = "", ville = "", maintenant = new Da
 
   const fiches = await PartnerCrm.find(filtre)
     .select("secteur ville statut statusHistory.statut contactEmail campagne nextFollowUpDate echanges.date")
+    // .limit(0) (26/12/2026) : l'entonnoir compte TOUTES les fiches ; le
+    // plafond global de 2 000 faussait les totaux une fois le CRM plus grand.
+    .limit(0)
     .lean();
 
   const entonnoir = Object.fromEntries(ETAPES_ENTONNOIR.map((e) => [e.cle, 0]));

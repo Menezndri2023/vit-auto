@@ -1,4 +1,4 @@
-import { Webhook } from "svix";
+import { Webhook, WebhookVerificationError } from "svix";
 import CommunicationLog from "../models/CommunicationLog.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
@@ -116,6 +116,14 @@ export const resendWebhook = async (req, res) => {
 
     res.json({ received: true });
   } catch (err) {
+    // Requête non signée ou mal signée (26/12/2026) : robot qui sonde
+    // l'adresse, ou tentative de falsification. Refusée, sans alerte Sentry —
+    // ces requêtes remplissaient le quota d'erreurs. Seules les vraies pannes
+    // de traitement d'un événement authentique restent signalées.
+    if (err instanceof WebhookVerificationError) {
+      logger.warn("[resendWebhook] requête refusée (signature absente ou invalide) :", err.message);
+      return res.status(400).json({ message: "Webhook invalide." });
+    }
     logger.error("resendWebhook:", err.message);
     captureException(err, { controller: "commWebhookController.resendWebhook" });
     res.status(400).json({ message: "Webhook invalide." });

@@ -95,8 +95,11 @@ export async function importerProspects(lignes, { pays = "MA", source = null, si
   if (lignes.length > MAX_LIGNES_IMPORT) throw Object.assign(new Error(`Au plus ${MAX_LIGNES_IMPORT} lignes par import.`), { status: 400 });
 
   const [crm, comptes] = await Promise.all([
-    PartnerCrm.find({}).select("entreprise contactEmail contactTel refExterne").lean(),
-    User.find({ role: "partenaire" }).select("email phone").lean(),
+    // .limit(0) (26/12/2026) : la détection des doublons doit voir TOUT le
+    // CRM. Coupée à 2 000 fiches par le plafond global, elle laissait
+    // réimporter les prospects au-delà (le CRM en compte plus).
+    PartnerCrm.find({}).select("entreprise contactEmail contactTel refExterne").limit(0).lean(),
+    User.find({ role: "partenaire" }).select("email phone").limit(0).lean(),
   ]);
   const vus = { ref: new Set(), email: new Set(), tel: new Set(), nom: new Set() };
   const partenaires = { email: new Set(), tel: new Set() };
