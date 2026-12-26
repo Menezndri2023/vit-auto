@@ -24,12 +24,16 @@ describe("Catalogue — affichage par tranches", () => {
 
   it("24 véhicules d'abord, puis tous après « Afficher plus »", async () => {
     const { container } = renderPage(<Catalogue />, { route: "/catalogue?mode=Louer", path: "/catalogue" });
-    const bouton = await screen.findByRole("button", { name: /Afficher 6 véhicules de plus/ });
+    // Requête par texte et délai large : sous la charge du contrôle avant envoi
+    // (176 fichiers en parallèle), la requête par rôle dépassait 1 s.
+    const libelle = await screen.findByText(/Afficher 6 véhicules de plus/, {}, { timeout: 8000 });
+    const bouton = libelle.closest("button");
+    expect(bouton).toBeTruthy();
     expect(cartes(container)).toHaveLength(24);
     expect(screen.getByText("24 sur 30 véhicules affichés")).toBeTruthy();
     fireEvent.click(bouton);
     expect(cartes(container)).toHaveLength(30);
-    expect(screen.queryByRole("button", { name: /Afficher .* véhicules de plus/ })).toBeNull();
+    expect(screen.queryByText(/Afficher .* véhicules de plus/)).toBeNull();
     expect(erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e))).toEqual([]);
   });
 
