@@ -41,4 +41,13 @@ describe("Catalogue — affichage par tranches", () => {
     const { container } = renderPage(<Catalogue />, { route: "/catalogue?mode=Louer&location=Voiture%2030", path: "/catalogue" });
     await waitFor(() => expect(cartes(container).map((h) => h.textContent)).toEqual(["Voiture 30"]), { timeout: 5000 });
   });
+
+  it("liens « location par ville » en mode Location, absents en mode Achat", async () => {
+    const { container, unmount } = renderPage(<Catalogue />, { route: "/catalogue?mode=Louer", path: "/catalogue" });
+    await waitFor(() => expect(container.querySelector('a[href="/location-voiture/casablanca"]')).toBeTruthy(), { timeout: 5000 });
+    unmount();
+    const r2 = renderPage(<Catalogue />, { route: "/catalogue?mode=Acheter", path: "/catalogue" });
+    await waitFor(() => expect(r2.container.querySelector("main")).toBeTruthy(), { timeout: 5000 });
+    expect(r2.container.querySelector('a[href^="/location-voiture/"]')).toBeNull();
+  });
 });

@@ -314,7 +314,10 @@ input, select, textarea {
   h3 { font-size: clamp(1rem, 4vw, 1.2rem); }
 
   /* Inputs : empêche zoom iOS ET assure taille confortable */
-  input, select, textarea {
+  /* Cases à cocher et boutons radio exclus : grandis à 48 px, ils se
+     centraient sous la première ligne de leur texte (case « 18 ans » de
+     l'inscription). Leur cible tactile est l'étiquette qui les entoure. */
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea {
     font-size: 16px !important; /* empêche zoom iOS */
     min-height: 48px;
     padding: 12px 14px;

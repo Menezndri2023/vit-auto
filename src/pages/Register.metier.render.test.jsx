@@ -23,6 +23,18 @@ describe("Inscription partenaire depuis une publicité", () => {
     expect(container.querySelector("#register-activity").value).toBe("loueur");
   });
 
+  it("activite=chauffeur sans role : le métier suffit à présélectionner « Partenaire »", async () => {
+    simulerApi();
+    const { container } = renderPage(<Register />, { route: "/register?activite=chauffeur", path: "/register" });
+    expect(container.querySelector("#register-activity").value).toBe("chauffeur");
+  });
+
+  it("métier inconnu sans role : on reste en « Client »", async () => {
+    simulerApi();
+    const { container } = renderPage(<Register />, { route: "/register?activite=pirate", path: "/register" });
+    expect(container.querySelector("#register-activity")).toBeNull();
+  });
+
   it("navigateur de Facebook : explication au lieu du bouton Google", async () => {
     vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "client-test");
     vi.stubGlobal("navigator", { ...navigator, userAgent: FB_ANDROID });

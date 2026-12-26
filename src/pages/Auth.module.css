@@ -179,6 +179,7 @@
 }
 
 .field > label,
+.pwField > label,
 .inputGroup label,
 .label {
   font-size: 0.78rem;

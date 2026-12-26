@@ -1247,7 +1247,9 @@ const Catalogue = () => {
           </div>
         )}
 
-        {!isImportMode && !isChauffeurMode && !isOthersMode && villesDesservies.length > 0 && (
+        {/* Liens vers les pages « location par ville » : seulement là où l'on cherche
+            une location (modes Location et Tous), pas en Achat ni en Pièces. */}
+        {(activeMode === "Louer" || activeMode === "Tout") && villesDesservies.length > 0 && (
           <section style={{ margin: "28px auto 0", maxWidth: 1180, padding: "18px 1.25rem 0", borderTop: "1.5px solid #e2e8f0" }}>
             <h2 style={{ fontSize: ".95rem", color: "#0f1b3f", margin: "0 0 10px" }}>{t("cat.rentByCity")}</h2>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
