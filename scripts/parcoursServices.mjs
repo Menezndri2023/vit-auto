@@ -10,6 +10,7 @@
 //   node scripts/parcoursServices.mjs [http://localhost:4180] [--seulement location,loisirs,…]
 // Sort en code 1 à la moindre anomalie. Chaque scénario est indépendant.
 import { chromium } from "playwright-core";
+import { controlerEcran } from "./controleEcran.mjs";
 import { readdirSync, existsSync } from "fs";
 import { join } from "path";
 import { homedir } from "os";
@@ -844,7 +845,11 @@ async function visiteur(browser) {
         const detail = await page.evaluate(() => (document.querySelector("details")?.innerText || "").replace(/\s+/g, " ").slice(0, 160));
         journal.push(`[${role}] page de secours sur ${chemin} — ${detail}`);
       } else if (t.trim().length < 80) journal.push(`[${role}] page vide sur ${chemin}`);
-      else rendues++;
+      else {
+        rendues++;
+        // Écran propre à 390 px (lot 5) : débordement, cible recouverte, message en double…
+        for (const a of await controlerEcran(page, `${role} ${chemin}`)) journal.push(a);
+      }
     }
     ok(`${role} : ${rendues}/${pages.length} pages dynamiques rendues sans page de secours`);
     await ctx.close();

@@ -17,6 +17,7 @@ import { chromium } from "playwright-core";
 import { readdirSync, existsSync } from "fs";
 import { join } from "path";
 import { homedir } from "os";
+import { controlerEcran, doubleAppui } from "./controleEcran.mjs";
 
 const racine = join(homedir(), "Library", "Caches", "ms-playwright");
 const dossier = readdirSync(racine).filter((x) => x.startsWith("chromium-")).sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))[0];
@@ -65,6 +66,9 @@ async function pageSaine(page, chemin, nom, journal) {
   await page.waitForTimeout(800);
   const t = await texte(page);
   if (/Une erreur s'est produite/.test(t)) { journal.push(`[${nom}] page de secours sur ${chemin}`); return ""; }
+  // Écran propre à 390 px (lot 5) : débordement, cible recouverte, fenêtre
+  // sous la barre du bas, frise chevauchée, message en double, « undefined ».
+  for (const a of await controlerEcran(page, `${nom} ${chemin}`)) journal.push(a);
   return t;
 }
 
@@ -115,6 +119,7 @@ async function inscriptions(browser) {
       const etape3 = `/kyc?parcours=inscription&returnTo=${encodeURIComponent(arrivee)}`;
       if (`${url.pathname}${url.search}` !== etape3) throw new Error(`arrivée sur ${url.pathname}${url.search}, attendu ${etape3}`);
       await page.getByText("Étape 3 sur 3").first().waitFor({ timeout: 15000 }).catch(() => journal.push(`[${nom}] repère « Étape 3 sur 3 » absent de la vérification d'identité`));
+      for (const a of await controlerEcran(page, `${nom} › inscription étape 3`)) journal.push(a);
       const plusTard = page.getByRole("link", { name: /Plus tard/ }).first();
       if ((await plusTard.getAttribute("href").catch(() => null)) !== arrivee) journal.push(`[${nom}] le lien « Plus tard » ne mène pas à ${arrivee}`);
       ok(`${activite} (${entite}) : inscrit depuis le site → étape 3 (identité), « Plus tard » → ${arrivee}`);
@@ -319,11 +324,59 @@ async function maFormule(browser) {
   for (const j of journal) ko(`ma formule — ${j}`);
 }
 
+// ── Offre Partenaire Fondateur sur téléphone (lot 5, 25/12/2026) ───────────
+// Le parcours complet d'un partenaire vérifié : les 3 étapes, écran contrôlé à
+// chacune (frise, débordement, « undefined » dans l'accord), signature par
+// DEUX appuis rapprochés → une seule signature, un seul message, et la
+// formule passe à « Fondateur » dans Mon compte.
+async function fondateurMobile(browser) {
+  const journal = [];
+  const nom = "fondateur";
+  const { ctx, page } = await contexte(browser, nom, journal);
+  try {
+    await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.fill("#login-identifier", "partenaire-futur-fondateur@vitauto-fixtures.fr"); await page.fill("#login-password", PWD);
+    await page.locator("button[type=submit]").first().click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 });
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("vit-welcome-guide-seen-")) localStorage.setItem(k, "1"); });
+
+    const etape1 = await pageSaine(page, "/partner-onboarding", nom, journal);
+    if (!/Ce que comprend l'offre/.test(etape1)) throw new Error(`étape 1 absente : ${etape1.slice(0, 160)}`);
+    await page.getByRole("button", { name: "Continuer" }).tap();
+    await page.locator("#adh-activite").waitFor({ timeout: 10000 });
+    for (const a of await controlerEcran(page, `${nom} › étape 2`)) journal.push(a);
+    await page.getByRole("button", { name: "Lire l'accord" }).tap();
+    await page.locator("pre").first().waitFor({ timeout: 20000 });
+    for (const a of await controlerEcran(page, `${nom} › étape 3`)) journal.push(a);
+    const accord = await page.locator("pre").first().innerText();
+    if (/undefined|null|NaN/.test(accord)) journal.push(`[${nom}] valeur technique dans l'accord : ${accord.match(/.{0,30}(undefined|null|NaN).{0,10}/)?.[0]}`);
+
+    await page.fill("#adh-signataire", "Salma Fondatrice");
+    await page.locator("input[type=checkbox]").check();
+    const envois = await doubleAppui(page, page.getByRole("button", { name: "Signer et activer l'offre" }), /\/api\/partner-onboarding\/adhesion$/);
+    if (envois !== 1) journal.push(`[${nom}] double appui sur « Signer » : ${envois} signature(s) envoyée(s), attendu 1`);
+    await page.getByText("Vous êtes Partenaire Fondateur").first().waitFor({ timeout: 15000 }).catch(() => journal.push(`[${nom}] écran « Vous êtes Partenaire Fondateur » absent après la signature`));
+    for (const a of await controlerEcran(page, `${nom} › signée`)) journal.push(a);
+
+    const moi = await apiAs("partenaire-futur-fondateur@vitauto-fixtures.fr");
+    const etat = attendu(await moi("/api/partner-onboarding/adhesion"), 200, "état de l'adhésion");
+    if (!etat.fondateur) journal.push(`[${nom}] l'offre n'est pas active après la signature`);
+    const formule = await pageSaine(page, "/profile?onglet=formule", nom, journal);
+    if (!/Fondateur/.test(formule)) journal.push(`[${nom}] « Ma formule » n'affiche pas Fondateur après la signature`);
+    ok(`offre Fondateur signée sur téléphone : 3 étapes contrôlées, ${envois} signature pour 2 appuis, formule Fondateur`);
+  } catch (err) {
+    journal.push(`[${nom}] ${err.message}`);
+  }
+  await ctx.close();
+  for (const j of journal) ko(`fondateur — ${j}`);
+}
+
 const PARCOURS = [
   ["Inscription des six métiers — arrivée, espace, publier, Founding Partner", "inscriptions", inscriptions],
   ["Financement — crédit et leasing, décision admin", "financement", financement],
   ["Assurance — demande, prime, lecture client", "assurance", assurance],
   ["Publication d'une activité — directe, retrait admin", "activite", publicationActivite],
+  ["Offre Fondateur sur téléphone — 3 étapes, double appui, formule", "fondateur", fondateurMobile],
   ["Offre Partenaire fermée — interrupteur, plus de candidature, aucune impasse", "offre", offreFermee],
   ["Ma formule — dans Mon compte, formule, inclus, taux du partenaire (grille gratuit)", "formule", maFormule],
 ];

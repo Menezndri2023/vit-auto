@@ -51,7 +51,9 @@ export default function BandeauActivation({ token, styles, partenaire = true }) 
     <div className={styles.freeBanner} style={{ borderColor: "#9fb0d4" }}>
       <span className={styles.planBadge} style={{ background: "#dfe5f2", color: "#0f1b3f" }}><Rocket size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Presque activé</span>
       <span>
-        Vos documents sont en règle. Pour recevoir vos premières demandes, il reste :{" "}
+        {/* Pas de « vos documents sont en règle » : une pièce peut encore être
+            demandée (identité exigée de tous, 13/12) par le bandeau voisin. */}
+        Pour recevoir vos premières demandes, il reste :{" "}
         {manquants.map((m, i) => <span key={m.code}>{i ? ", " : ""}<Link to={LIENS[m.code] || "/vendor/dashboard"}>{m.libelle.toLowerCase()}</Link></span>)}.
       </span>
       <Link to={LIENS[manquants[0].code] || "/vendor/dashboard"} className={styles.upgradeLink}>Compléter →</Link>

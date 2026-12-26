@@ -272,6 +272,14 @@ async function semer(uri) {
     await relancerLitigesEchus();
   }
 
+  // Futur Fondateur (lot 5, 25/12/2026) : partenaire vérifié (identité +
+  // validation), pas encore Fondateur — scripts/parcoursMetiers.mjs signe
+  // l'offre sur téléphone avec ce compte, qu'aucun autre script ne modifie.
+  await createUser({ role: "partenaire", email: "partenaire-futur-fondateur@vitauto-fixtures.fr", emailVerified: true, phoneVerified: true,
+    password: await bcrypt.hash(MOT_DE_PASSE_SEME, 10), phone: "+212600000118", firstName: "Salma", lastName: "Fondatrice",
+    country: "MA", sellerType: "particulier", entityType: "particulier", partnerActivity: "loueur", kycStatus: "VERIFIE",
+    validationPartenaire: { statut: "valide", mode: "auto", valideLe: new Date() } });
+
   // Identité exigée de tous (2026-12-13) : le cas réel de la production — un
   // chauffeur validé avant la règle, sans vérification d'identité. Il reste
   // validé et actif ; son espace et son dossier affichent la pièce demandée.

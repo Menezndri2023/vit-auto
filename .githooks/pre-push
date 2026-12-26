@@ -101,6 +101,11 @@ echo "── 4/6  balayage navigateur (CSP + service worker) ──"
 node scripts/verifierLocalement.mjs http://localhost:4180
 
 echo "── 5/6  parcours critiques (bout en bout) ──"
+# Contrôle d'écran commun aux parcours (lot 5, 2026-12-25) : chaque règle
+# (débordement, cible recouverte, fenêtre sous la barre du bas, frise
+# chevauchée, message en double, « undefined ») doit détecter son défaut
+# injecté et rester muette sur une page intacte — sinon la garde n'est pas fiable.
+node scripts/controleEcran.autotest.mjs http://localhost:4180
 API_LOCALE_URL=http://localhost:5001 node scripts/parcoursCritiques.mjs http://localhost:4180
 # Parcours de service (location, loisirs, import/export, partenaire, compte
 # client) : mêmes comptes semés, ~4 min. Ajoutés le 2026-09-15 après un audit

@@ -5,6 +5,7 @@ import VehicleCard from "../components/VehicleCard/VehicleCard";
 import ReportButton from "../components/ReportButton/ReportButton";
 import { getCustomerServiceContact } from "../utils/customerServiceContact";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import useIsMobile from "../hooks/useIsMobile";
 
 
 // ── Score donut ────────────────────────────────────────────────────────────────
@@ -52,6 +53,9 @@ export default function PartnerShowroomPublic() {
   const [loading, setLoading]   = useState(true);
   const [activeTab, setActiveTab] = useState("vehicules");
   const [partnerVehicles, setPartnerVehicles] = useState([]);
+  // Sur téléphone, une seule colonne : la colonne latérale de 300 px sortait de
+  // l'écran (page élargie à plus de 700 px à 390 px de large).
+  const mobile = useIsMobile();
 
   useEffect(() => {
     fetch(`/api/pms/showrooms/${id}`)
@@ -214,17 +218,17 @@ export default function PartnerShowroomPublic() {
       </div>
 
       {/* ── Contenu ── */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 300px", gap:28, alignItems:"start" }}>
+      <div style={{ display:"grid", gridTemplateColumns: mobile ? "minmax(0,1fr)" : "minmax(0,1fr) 300px", gap:28, alignItems:"start" }}>
         {/* Colonne principale */}
         <div>
           {/* Onglets */}
-          <div style={{ display:"flex", gap:4, borderBottom:"2px solid #e2e8f0", marginBottom:24 }}>
+          <div style={{ display:"flex", gap:4, borderBottom:"2px solid #e2e8f0", marginBottom:24, flexWrap:"wrap" }}>
             {TABS.map((t) => (
               <button key={t.id} onClick={() => setActiveTab(t.id)} style={{
                 background:"none", border:"none", padding:"10px 18px", fontWeight:700, cursor:"pointer",
                 fontSize:".85rem", color:activeTab===t.id ? "#0f1b3f" : "#64748b",
                 borderBottom:`2px solid ${activeTab===t.id ? "#0f1b3f" : "transparent"}`,
-                marginBottom:"-2px", transition:"color .15s",
+                marginBottom:"-2px", transition:"color .15s", flexShrink:0, whiteSpace:"nowrap",
               }}>
                 {t.label}
               </button>
@@ -337,7 +341,7 @@ export default function PartnerShowroomPublic() {
 
           {/* Contact */}
           {activeTab === "contact" && (
-            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
+            <div style={{ display:"grid", gridTemplateColumns: mobile ? "minmax(0,1fr)" : "1fr 1fr", gap:16 }}>
               <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:14, padding:20 }}>
                 <h3 style={{ margin:"0 0 16px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>Coordonnées</h3>
                 {[
