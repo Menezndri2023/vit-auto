@@ -378,7 +378,7 @@ const Profile = () => {
     : [
         { value: userBookings.length, label: t("profile.bookings") || "Réservations" },
         { value: fmt(totalSpent),     label: t("dash.spend")       || "Total dépensé" },
-        { value: activeCount,         label: t("dash.status.active") || "En cours" },
+        { value: activeCount,         label: t("dash.tab.active") || "En cours" },
       ];
 
   // ── Rafraîchit le profil au chargement ─────────────────────
@@ -872,9 +872,15 @@ const Profile = () => {
               <div className={styles.sectionDivider} style={{ marginTop: "2rem" }}><span>Vérification d'identité</span></div>
               {(() => {
                 const idStatus  = user?.identityStatus || user?.identity?.status || "not_submitted";
-                const cfg       = IDENTITY_STATUS_CFG[idStatus] || IDENTITY_STATUS_CFG.not_submitted;
                 const kycStatus = user?.kycStatus;
-                const kycCfg    = kycStatus ? KYC_STATUS_CFG[kycStatus] : null;
+                // Un seul statut affiché, même règle que le serveur
+                // (publishingGate.identiteVerifieeDe) : vérifiée si la
+                // vérification KYC OU la pièce l'est. Avant, un client vérifié
+                // par KYC lisait à la fois « En vérification », « KYC vérifié »
+                // et « dossier en cours d'examen » (26/12/2026).
+                const verifiee  = kycStatus === "VERIFIE" || idStatus === "verified";
+                const cfg       = IDENTITY_STATUS_CFG[verifiee ? "verified" : idStatus] || IDENTITY_STATUS_CFG.not_submitted;
+                const kycCfg    = kycStatus && !verifiee ? KYC_STATUS_CFG[kycStatus] : null;
                 const kycScore  = user?.kycScore ?? 0;
                 return (
                   <div>
@@ -895,11 +901,6 @@ const Profile = () => {
                           {kycScore > 0 && (
                             <p style={{ margin: "2px 0 0", fontSize: "0.75rem", color: "#64748b" }}>Score : {kycScore}/100</p>
                           )}
-                          {kycStatus === "VERIFIE" && (
-                            <p style={{ margin: "4px 0 0", fontSize: "0.75rem", color: "#059669" }}>
-                              Vous pouvez effectuer des réservations en toute confiance.
-                            </p>
-                          )}
                           {(kycStatus === "REFUSE" || kycStatus === "EN_ATTENTE") && (
                             <Link to="/kyc" style={{ display: "inline-block", marginTop: 6, fontSize: "0.75rem", color: kycCfg.color, fontWeight: 700, textDecoration: "underline" }}>
                               {kycStatus === "REFUSE" ? "Resoumettre mon dossier →" : "Suivre mon dossier →"}
@@ -909,7 +910,7 @@ const Profile = () => {
                       )}
                     </div>
 
-                    {(idStatus === "not_submitted" || idStatus === "rejected") && !identitySubmitted && (
+                    {!verifiee && (idStatus === "not_submitted" || idStatus === "rejected") && !identitySubmitted && (
                       <form onSubmit={handleIdentitySubmit} className={styles.form}>
                         {idStatus === "rejected" && (
                           <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: "10px 14px", color: "#991b1b", fontSize: "0.88rem", marginBottom: 8 }}>
@@ -956,15 +957,15 @@ const Profile = () => {
                       </form>
                     )}
 
-                    {(idStatus === "pending" || identitySubmitted) && (
+                    {!verifiee && (idStatus === "pending" || identitySubmitted) && (
                       <p style={{ color: "#f59e0b", margin: 0 }}>
                         <Ico e="📋" /> Votre dossier est en cours d'examen par notre équipe. Vous recevrez une notification une fois la vérification effectuée.
                       </p>
                     )}
 
-                    {idStatus === "verified" && (
+                    {verifiee && (
                       <p style={{ color: "#10b981", margin: 0 }}>
-                        <Ico e="✅" /> Votre identité a été vérifiée et validée par notre équipe.
+                        <Ico e="✅" /> Votre identité est vérifiée : vous pouvez réserver en toute confiance.
                       </p>
                     )}
                   </div>
