@@ -1398,12 +1398,13 @@ export const createBooking = async (req, res) => {
     const bookingData = {
       type,
       reference,
-      // Gate admin obligatoire (audit 2026-08) : `instantConfirm` ne fait plus
-      // jamais passer `status` directement à "confirmed" — aucune réservation
-      // n'atteint le partenaire sans validation admin, même instantanée. Elle
-      // est simplement priorisée (adminValidation.fastTrack) : l'admin
-      // approuve/refuse comme les autres, et si fastTrack, l'approbation fait
-      // passer directement `status` à "confirmed" (voir adminValidateBooking).
+      // Transmission DIRECTE au partenaire (règle de l'exploitant) : juste
+      // après la création, le SYSTÈME approuve la réservation et la notifie
+      // au partenaire, sans attente d'un administrateur (« transmission
+      // directe » plus bas). `fastTrack` = réservation instantanée d'un
+      // partenaire vérifié : cette approbation la confirme d'office.
+      // (Remplace la description de l'ancienne validation admin obligatoire
+      // de l'audit 2026-08, levée depuis — 26/12/2026.)
       adminValidation: { fastTrack: instantConfirm },
       clientInfo: encryptClientInfo({
         ...clientInfo,

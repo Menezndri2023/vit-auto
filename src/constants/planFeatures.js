@@ -27,22 +27,37 @@ export const API_RATE_LIMIT_PER_HOUR = 300;
 // Libellés des refus renvoyés par le serveur (code "PLAN_REQUIS") — l'interface
 // affiche le message du serveur tel quel, cette table sert à choisir le bon
 // appel à l'action.
+// Table COMPLÈTE, identique à server/constants/planFeatures.js (vérifiée par
+// server/tests/libellesFormules.test.js, 26/12/2026) — il en manquait 15.
 export const FEATURE_MIN_PLAN = {
-  statistiques:         "business",
-  exportStatistiques:   "exportateur",
-  assistancePremium:    "exportateur",
-  multiUtilisateurs:    "business",
-  accesApi:             "exportateur",
-  rapportMensuel:       "exportateur",
-  // Outils par secteur — verrouillés côté serveur par `exigeOutil` ; l'Offre
-  // Partenaire en cours les ouvre comme l'Espace Pro.
-  tarifsSaisonniers:    "business",
-  promotions:           "business",
-  journalVehicule:      "business",
-  importFlotte:         "free",        // ouvert à tous (2026-12-01)
-  showroom:             "business",
-  crmLeadsDevis:        "business",
-  lienCourtVitrine:     "business",
+  statistiques:             "business",
+  exportStatistiques:       "exportateur",
+  assistancePremium:        "exportateur",
+  multiUtilisateurs:        "business",
+  accesApi:                 "exportateur",
+  rapportMensuel:           "exportateur",
+  tarifsSaisonniers:        "business",
+  promotions:               "business",
+  journalVehicule:          "business",
+  importFlotte:             "free",
+  showroom:                 "business",
+  crmLeadsDevis:            "business",
+  lienCourtVitrine:         "business",
+  incotermsMultiples:       "business",
+  alerteStockBas:           "business",
+  importCatalogue:          "free",
+  fraisPortParZone:         "business",
+  etatDesLieux:             "business",
+  tarifsGroupe:             "business",
+  documentsClient:          "business",
+  factureClient:            "business",
+  clausesContrat:           "business",
+  contratTeleverse:         "business",
+  exportComptable:          "business",
+  reportSeance:             "business",
+  zonesTarifairesChauffeur: "business",
+  miseADisposition:         "business",
+  billetQrCode:             "business",
 };
 
 // Places de la vitrine d'accueil réservées à chaque palier, en rotation

@@ -2241,6 +2241,11 @@ export default function VendorDashboard() {
   const [personalDispute,     setPersonalDispute]     = useState(null);
   const [personalDisputeText, setPersonalDisputeText] = useState("");
 
+  // Taux EXACTS de ce partenaire (26/12/2026), calculés par le serveur comme
+  // ceux facturés : grille gratuite, Fondateur, abonné… Le calcul local ne
+  // connaissait que standard/premium — un nouveau partenaire gratuit voyait
+  // un « net prévu » à 10 % au lieu de 15 %.
+  const [tauxPartenaire, setTauxPartenaire] = useState(null);
   useEffect(() => {
     if (!isAuthenticated || !token) return;
     fetch("/api/subscriptions/me", { headers: { Authorization: `Bearer ${token}` } })
@@ -2248,7 +2253,7 @@ export default function VendorDashboard() {
       // Le quota est CALCULÉ par le serveur : l'interface l'affiche, elle ne le
       // recompte jamais — deux calculs finiraient par diverger, et c'est le
       // partenaire qui verrait un chiffre faux avant de cliquer.
-      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); })
+      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); setTauxPartenaire(d.commissions?.actuelle || null); })
       .catch(() => {});
   }, [isAuthenticated, token]);
 
@@ -2269,10 +2274,14 @@ export default function VendorDashboard() {
   // PricingConfig utilise la clé "vente" (pricingEngine.BOOKING_TYPE_TO_PRICING_TYPE),
   // la réservation utilise "essai" — on remappe pour indexer par booking.type.
   const activeCommRates = useMemo(() => {
+    if (tauxPartenaire) {
+      const t = Object.fromEntries(Object.entries(tauxPartenaire).filter(([, v]) => typeof v === "number"));
+      if (Object.keys(t).length) return { ...DEFAULT_COMM_RATE, ...t };
+    }
     const tier = commRates && (isPremiumPartner ? commRates.premium : commRates.standard);
     if (!tier) return DEFAULT_COMM_RATE;
     return { location: tier.location, essai: tier.vente, chauffeur: tier.chauffeur, leasing: tier.leasing };
-  }, [commRates, isPremiumPartner]);
+  }, [commRates, isPremiumPartner, tauxPartenaire]);
 
   const myVehicleIds = useMemo(() => new Set(myVehicles.map((v) => String(v.id || v._id))), [myVehicles]);
 
