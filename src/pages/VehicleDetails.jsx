@@ -23,6 +23,7 @@ import { lienPublicCourant } from "../utils/origineApi.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse";
 import { libellePolitiqueCarburant } from "../constants/ficheLocation";
+import { lieuAffiche } from "../utils/lieuAffiche";
 
 const fmtInspDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null;
 // Les notes d'inspection passent par t() : clé insp.<note> (excellent, bon,
@@ -519,7 +520,7 @@ export default function VehicleDetails() {
             <span className={styles.condItem} title={t("card.instantTitle")}>{t("fiche.instantBook")}</span>
           )}
           {(vehicle.ville || vehicle.adresse) && (
-            <p className={styles.location}><Ico e="📍" /> {[vehicle.ville, vehicle.adresse].filter(Boolean).join(", ")}</p>
+            <p className={styles.location}><Ico e="📍" /> {lieuAffiche(vehicle.ville, vehicle.adresse)}</p>
           )}
         </div>
         <div className={styles.priceBlock}>

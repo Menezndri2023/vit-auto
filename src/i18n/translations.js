@@ -260,7 +260,6 @@ const translations = {
   "booking.idOk":      { fr: "Identité vérifiée", en: "Identity verified", ar: "تم التحقق من الهوية", es: "Identidad verificada", zh: "身份已验证" },
   "booking.idPending": { fr: "Pièce d'identité demandée à l'étape « Vos informations »", en: "ID requested at the “Your details” step", ar: "تُطلب وثيقة الهوية في خطوة «معلوماتك»", es: "Documento de identidad solicitado en el paso «Sus datos»", zh: "将在“您的信息”步骤要求提供身份证件" },
   "booking.kycVerifiedScoreBar": { fr: "— Identité vérifiée • {score}/100", en: "— Identity verified • {score}/100", ar: "— تم التحقق من الهوية • {score}/100", es: "— Identidad verificada • {score}/100", zh: "— 身份已验证 • {score}/100" },
-  "booking.futureRefLabel": { fr: "Réf. future : ", en: "Future ref.: ", ar: "الرقم المرجعي المستقبلي: ", es: "Ref. futura: ", zh: "预留编号：" },
 
   // ─── Réservation — Étape 1 : coordonnées / financement / essai / dates ─────
   "booking.step1ContactTitle":   { fr: "Coordonnées", en: "Contact details", ar: "معلومات الاتصال", es: "Datos de contacto", zh: "联系信息" },

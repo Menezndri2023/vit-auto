@@ -975,7 +975,9 @@ export default function Booking() {
         {/* KYC Badge */}
         <div className={styles.barreIdentite}>
           {etatIdentite}
-          <span className={styles.kycRef}>{t("booking.futureRefLabel")}<strong>{bookingRef}</strong></span>
+          {/* « Réf. future » retirée (26/12/2026) : une référence provisoire, que le
+              serveur peut remplacer, n'apprend rien au client avant sa demande ;
+              la vraie référence s'affiche sur la confirmation. */}
         </div>
 
         {/* ── Progress steps ──────────────────────────── */}

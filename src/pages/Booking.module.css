@@ -42,12 +42,6 @@
   flex-wrap: wrap;
 }
 
-.kycRef {
-  margin-left: auto;
-  font-size: 0.78rem;
-  color: #64748b;
-}
-
 /* ── Step indicator ──────────────────────────────────────── */
 .stepIndicator {
   display: flex;
