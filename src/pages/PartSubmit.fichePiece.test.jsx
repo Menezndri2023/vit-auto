@@ -114,7 +114,8 @@ describe("Commande d'une pièce — source", () => {
   const cmd = fs.readFileSync(path.join(process.cwd(), "src", "pages", "PartOrder.jsx"), "utf8");
   it("Bon à savoir et règle d'annulation lus sur la fiche serveur", () => {
     expect(cmd).toContain('data-testid="bon-a-savoir-piece"');
-    // Libellé traduit depuis le 27/12/2026 (« Annulation : » → t("fiche.cancellation")).
-    expect(cmd).toContain('{t("fiche.cancellation")} {extras.annulation.libelle}.');
+    // Libellé traduit depuis le 27/12/2026 (« Annulation : » → t("fiche.cancellation")),
+    // règle commune traduite par son code (utils/bonASavoir.js).
+    expect(cmd).toContain('{t("fiche.cancellation")} {libelleAnnulation(t, extras.annulation)}.');
   });
 });

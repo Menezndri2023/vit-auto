@@ -21,7 +21,8 @@ import { refusDeQuota, enregistrerCompteur } from "../services/quotaAnnonces.js"
 import { isValidCountryCode } from "../utils/countries.js";
 import { calculerLivraisonPiece, fraisImportationPiece } from "../services/partShipping.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
-import { normaliserFichePiece, VERSION_FICHE_PIECE, resumeFichePiece } from "../utils/fichePiece.js";
+import { normaliserFichePiece, VERSION_FICHE_PIECE, lignesFichePiece } from "../utils/fichePiece.js";
+import { textes, details } from "../utils/bonASavoir.js";
 import { modalitesPourReservation } from "../services/payment/modalites.js";
 import {
   PART_CATEGORIES, PART_CATEGORY_LABELS, PART_CONDITIONS, PART_SALE_MODES, PART_SHIPPING_MODES, MAX_PART_QUANTITY,
@@ -420,7 +421,8 @@ export const getPartById = async (req, res) => {
     res.json({
       part,
       annulation: pol ? { libelle: pol.libelle, code: pol.code } : null,
-      bonASavoir: resumeFichePiece(part),
+      bonASavoir: textes(lignesFichePiece(part)),
+      bonASavoirDetail: details(lignesFichePiece(part)),
       delaiReponse: part.owner?._id ? await delaiReponsePartenaire(part.owner._id).catch(() => null) : null,
     });
   } catch (err) {

@@ -119,6 +119,19 @@ describe("Fiche location — publication et modification", () => {
     expect(res.body.annulation.code).toBe("commune_location");
     expect(res.body.annulation.libelle).toMatch(/48 h/);
   });
+
+  it("fiche publique : « Bon à savoir » en texte français ET en codes traduisibles, même ordre (2026-12-27)", async () => {
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
+    const v = await createVehicleDoc({ owner: p._id, country: "MA", status: "approved", prixDevise: "MAD",
+      kmIllimite: false, kmParJour: 250, prixKmSup: 2, insuranceIncluded: true, franchise: 3000, livraisonActive: false });
+    const { req, res } = mockReqRes({ params: { id: String(v._id) } });
+    await getVehicleById(req, res);
+    expect(res.body.bonASavoir).toEqual(expect.arrayContaining(["250 km inclus par jour, puis 2 DH / km", "Retrait en agence uniquement, pas de livraison"]));
+    expect(res.body.bonASavoirDetail).toHaveLength(res.body.bonASavoir.length);
+    const i = res.body.bonASavoir.indexOf("250 km inclus par jour, puis 2 DH / km");
+    expect(res.body.bonASavoirDetail[i]).toEqual({ c: "loc.kmJour", v: { km: 250 }, plus: [{ c: "loc.puisKm", v: { prix: "2 DH" } }] });
+    expect(res.body.bonASavoirDetail).toContainEqual({ c: "loc.retraitAgence" });
+  });
 });
 
 describe("Livraison au choix du loueur", () => {

@@ -7,6 +7,8 @@
 // renseigner. Une application mobile déjà installée (ancien format) continue
 // de publier : ses valeurs sont seulement contrôlées si elles sont présentes.
 
+import { ligne, textes } from "./bonASavoir.js";
+
 export const STATUTS_ADMINISTRATIFS = Object.freeze({
   dedouane: "Dédouané et immatriculé dans le pays",
   ww: "Immatriculation temporaire ou étrangère (WW)",
@@ -178,40 +180,48 @@ export function controleCreneauEssai(creneaux, { date, slot, customSlot } = {}) 
   return null;
 }
 
-/** Lignes « Bon à savoir » de la fiche vente, mêmes libellés partout. */
-export function resumeFicheVente(v) {
+/** Lignes « Bon à savoir » de la fiche vente (texte français + code traduisible). */
+export function lignesFicheVente(v) {
   if (!v) return [];
   const l = [];
-  if (STATUTS_ADMINISTRATIFS[v.statutAdministratif]) l.push(STATUTS_ADMINISTRATIFS[v.statutAdministratif]);
-  if (v.carteGriseAuNom === true) l.push("Carte grise au nom du vendeur");
-  else if (v.carteGriseAuNom === false) l.push("Carte grise pas au nom du vendeur");
-  if (v.nombreProprietaires === 1) l.push("Première main");
-  else if (v.nombreProprietaires > 1) l.push(`${v.nombreProprietaires} propriétaires précédents`);
-  if (v.carnetEntretien === true) l.push("Carnet d'entretien disponible");
-  else if (v.carnetEntretien === false) l.push("Sans carnet d'entretien");
-  if (v.accidentDeclare === true) l.push("Accident déclaré");
-  else if (v.accidentDeclare === false) l.push("Aucun accident déclaré");
-  if (v.puissanceFiscale) l.push(`Puissance fiscale : ${v.puissanceFiscale} CV`);
+  const simple = (c, fr) => l.push(ligne(c, null, fr));
+  if (STATUTS_ADMINISTRATIFS[v.statutAdministratif]) simple(`vente.statut.${v.statutAdministratif}`, STATUTS_ADMINISTRATIFS[v.statutAdministratif]);
+  if (v.carteGriseAuNom === true) simple("vente.cgNom", "Carte grise au nom du vendeur");
+  else if (v.carteGriseAuNom === false) simple("vente.cgPasNom", "Carte grise pas au nom du vendeur");
+  if (v.nombreProprietaires === 1) simple("vente.premiereMain", "Première main");
+  else if (v.nombreProprietaires > 1) l.push(ligne("vente.proprietaires", { n: v.nombreProprietaires }, `${v.nombreProprietaires} propriétaires précédents`));
+  if (v.carnetEntretien === true) simple("vente.carnet", "Carnet d'entretien disponible");
+  else if (v.carnetEntretien === false) simple("vente.sansCarnet", "Sans carnet d'entretien");
+  if (v.accidentDeclare === true) simple("vente.accident", "Accident déclaré");
+  else if (v.accidentDeclare === false) simple("vente.sansAccident", "Aucun accident déclaré");
+  if (v.puissanceFiscale) l.push(ligne("vente.cv", { n: v.puissanceFiscale }, `Puissance fiscale : ${v.puissanceFiscale} CV`));
   if (/^\d{4}-\d{2}$/.test(v.miseEnCirculation || "")) {
     const [a, m] = v.miseEnCirculation.split("-");
-    l.push(`1re mise en circulation : ${m}/${a}`);
+    l.push(ligne("vente.mec", { date: `${m}/${a}` }, `1re mise en circulation : ${m}/${a}`));
   }
-  if (v.vin) l.push(`Numéro de châssis (VIN) : ${v.vin}`);
-  const equip = (v.equipements || []).map((e) => EQUIPEMENTS_VENTE[e]).filter(Boolean);
-  if (equip.length) l.push(`Équipements : ${equip.join(", ")}`);
+  if (v.vin) l.push(ligne("vente.vin", { vin: v.vin }, `Numéro de châssis (VIN) : ${v.vin}`));
+  const cEquip = (v.equipements || []).filter((e) => EQUIPEMENTS_VENTE[e]);
+  if (cEquip.length) l.push(ligne("vente.equip", { equip: cEquip }, `Équipements : ${cEquip.map((e) => EQUIPEMENTS_VENTE[e]).join(", ")}`));
   if (v.visiteTechniqueValide === true) {
     // Date du jour seule, enregistrée à minuit UTC : affichée en UTC, sinon
     // un fuseau en retard sur UTC montre la veille (simulation du 2026-12-12).
     const d = v.visiteTechniqueDate ? new Date(v.visiteTechniqueDate) : null;
-    l.push(`Visite technique valide${d && !Number.isNaN(d.getTime()) ? ` jusqu'au ${d.toLocaleDateString("fr-FR", { timeZone: "UTC" })}` : ""}`);
-  } else if (v.visiteTechniqueValide === false) l.push("Visite technique à refaire");
-  if (v.prixNegociable === true) l.push("Prix négociable");
-  else if (v.prixNegociable === false) l.push("Prix ferme");
-  if (v.repriseAcceptee === true) l.push("Reprise de votre véhicule possible");
-  if (v.garantieMois > 0) l.push(`Garantie ${v.garantieMois} mois`);
-  else if (v.garantieMois === 0) l.push("Sans garantie");
+    const ok = d && !Number.isNaN(d.getTime());
+    l.push(ok
+      ? ligne("vente.visiteJusqu", { date: d.toISOString().slice(0, 10) }, `Visite technique valide jusqu'au ${d.toLocaleDateString("fr-FR", { timeZone: "UTC" })}`)
+      : ligne("vente.visite", null, "Visite technique valide"));
+  } else if (v.visiteTechniqueValide === false) simple("vente.visiteARefaire", "Visite technique à refaire");
+  if (v.prixNegociable === true) simple("vente.negociable", "Prix négociable");
+  else if (v.prixNegociable === false) simple("vente.ferme", "Prix ferme");
+  if (v.repriseAcceptee === true) simple("vente.reprise", "Reprise de votre véhicule possible");
+  if (v.garantieMois > 0) l.push(ligne("vente.garantie", { n: v.garantieMois }, `Garantie ${v.garantieMois} mois`));
+  else if (v.garantieMois === 0) simple("vente.sansGarantie", "Sans garantie");
   if (v.essaiCreneaux?.jours?.length) {
-    l.push(`Essais : ${v.essaiCreneaux.jours.map((j) => LIBELLES_JOURS[j]).join(", ")}, de ${v.essaiCreneaux.debut} à ${v.essaiCreneaux.fin}`);
+    const { jours, debut, fin } = v.essaiCreneaux;
+    l.push(ligne("vente.essais", { jours, debut, fin }, `Essais : ${jours.map((j) => LIBELLES_JOURS[j]).join(", ")}, de ${debut} à ${fin}`));
   }
   return l;
 }
+
+/** Lignes « Bon à savoir » de la fiche vente, mêmes libellés partout. */
+export const resumeFicheVente = (v) => textes(lignesFicheVente(v));

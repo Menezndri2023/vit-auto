@@ -20,6 +20,7 @@ import { controleHoraireActivite, libelleHoraires } from "../utils/horairesActiv
 import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse";
 import { CalendarDays, ClipboardCheck, User } from "lucide-react";
 import { FriseEtapes } from "../components/EtapesPublication/EtapesPublication";
+import { lignesBonASavoir, libelleAnnulation } from "../utils/bonASavoir";
 
 // Parcours client en 3 étapes (exploitant, 22/12/2026). Libellés traduits au
 // rendu (clés i18n) : la page entière était en français.
@@ -64,7 +65,7 @@ const ActivityBooking = () => {
       .then((d) => {
         if (!d?.activity) return;
         setLue(d.activity);
-        setExtras({ bonASavoir: d.bonASavoir || [], horaires: d.horaires || null, annulation: d.annulation || null, delaiReponse: d.delaiReponse || null });
+        setExtras({ bonASavoir: d.bonASavoir || [], bonASavoirDetail: d.bonASavoirDetail || null, horaires: d.horaires || null, annulation: d.annulation || null, delaiReponse: d.delaiReponse || null });
       })
       .catch(() => {});
   }, [id]);
@@ -379,8 +380,8 @@ const ActivityBooking = () => {
               style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 16px", margin: "16px 0" }}>
               <h2 className={dbStyles.sectionTitle} style={{ marginTop: 0 }}>{t("fiche.goodToKnowBook")}</h2>
               <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6, fontSize: ".9rem", color: "#334155" }}>
-                {extras.bonASavoir.map((l) => <li key={l}>{l}</li>)}
-                {extras.annulation && <li>{t("fiche.cancellation")} {extras.annulation.libelle}.</li>}
+                {lignesBonASavoir(t, lang, extras.bonASavoir, extras.bonASavoirDetail).map((l) => <li key={l}>{l}</li>)}
+                {extras.annulation && <li>{t("fiche.cancellation")} {libelleAnnulation(t, extras.annulation)}.</li>}
               </ul>
             </section>
           )}
@@ -538,8 +539,8 @@ const ActivityBooking = () => {
               style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 16px", margin: "16px 0" }}>
               <h2 className={dbStyles.sectionTitle} style={{ marginTop: 0 }}>{t("fiche.goodToKnowBook")}</h2>
               <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6, fontSize: ".9rem", color: "#334155" }}>
-                {extras.bonASavoir.map((l) => <li key={l}>{l}</li>)}
-                {extras.annulation && <li>{t("fiche.cancellation")} {extras.annulation.libelle}.</li>}
+                {lignesBonASavoir(t, lang, extras.bonASavoir, extras.bonASavoirDetail).map((l) => <li key={l}>{l}</li>)}
+                {extras.annulation && <li>{t("fiche.cancellation")} {libelleAnnulation(t, extras.annulation)}.</li>}
               </ul>
             </section>
           )}

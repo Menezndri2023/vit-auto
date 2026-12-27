@@ -31,7 +31,8 @@ import { validateDocumentDataUri } from "../utils/imageValidation.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { deviseDestination } from "../utils/deviseImport.js";
-import { controlerFicheIE, bonASavoirIE, nettoyerVin, ANNULATION_IMPORT, VERSION_FICHE_IE } from "../utils/ficheImportExport.js";
+import { controlerFicheIE, lignesBonASavoirIE, nettoyerVin, ANNULATION_IMPORT, VERSION_FICHE_IE } from "../utils/ficheImportExport.js";
+import { textes, details } from "../utils/bonASavoir.js";
 
 // Refus 400 si le formulaire annonce la fiche actuelle et qu'elle est
 // incomplète ; null sinon (ancien formulaire, fiche complète).
@@ -633,7 +634,9 @@ export const getListingById = async (req, res) => {
 
     // « Bon à savoir » de l'acheteur : ce que le prix comprend, l'usure, la
     // livraison, les papiers, et la règle d'annulation commune.
-    res.json({ listing, bonASavoir: bonASavoirIE(listing), annulation: ANNULATION_IMPORT });
+    // `bonASavoirDetail` : codes traduisibles, même ordre (utils/bonASavoir.js).
+    const lignesBAS = lignesBonASavoirIE(listing);
+    res.json({ listing, bonASavoir: textes(lignesBAS), bonASavoirDetail: details(lignesBAS), annulation: ANNULATION_IMPORT });
   } catch (err) {
     logger.error("getListingById:", err);
     res.status(500).json({ message: "Erreur serveur." });

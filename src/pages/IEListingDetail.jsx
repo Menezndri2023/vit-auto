@@ -18,6 +18,8 @@ const lieuIncoterm = (l) => {
   return "";
 };
 import styles from "./IEListingDetail.module.css";
+import { useI18n } from "../context/I18nContext";
+import { lignesBonASavoir, libelleAnnulation } from "../utils/bonASavoir";
 
 const fmtDate = (d) =>
   d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
@@ -635,7 +637,9 @@ export default function IEListingDetail() {
   const [showReserve, setShowReserve] = useState(false);
   const [showDirectPurchase, setShowDirectPurchase] = useState(false);
   const [activeTab,   setActiveTab]   = useState("details");
+  const { t, lang } = useI18n();
   const [bonASavoir,  setBonASavoir]  = useState([]);
+  const [bonASavoirDetail, setBonASavoirDetail] = useState(null);
   const [annulation,  setAnnulation]  = useState(null);
 
   const load = useCallback(async () => {
@@ -645,6 +649,7 @@ export default function IEListingDetail() {
       const d = await res.json();
       setListing(d.listing);
       setBonASavoir(Array.isArray(d.bonASavoir) ? d.bonASavoir : []);
+      setBonASavoirDetail(Array.isArray(d.bonASavoirDetail) ? d.bonASavoirDetail : null);
       setAnnulation(d.annulation || null);
     } catch (err) {
       setError(err.message);
@@ -837,10 +842,10 @@ export default function IEListingDetail() {
                   réserver ou d'acheter, pas après. */}
               {(bonASavoir.length > 0 || annulation) && (
                 <div className={`${styles.includes} ${styles.bonASavoir}`} data-testid="bon-a-savoir-import">
-                  <h4><Ico e="ℹ️" /> Bon à savoir</h4>
+                  <h4><Ico e="ℹ️" /> {t("bas.titre")}</h4>
                   <ul>
-                    {bonASavoir.map((ligne, i) => <li key={i}>{ligne}</li>)}
-                    {annulation?.libelle && <li>{annulation.libelle}</li>}
+                    {lignesBonASavoir(t, lang, bonASavoir, bonASavoirDetail).map((ligne, i) => <li key={i}>{ligne}</li>)}
+                    {annulation?.libelle && <li>{libelleAnnulation(t, annulation)}</li>}
                   </ul>
                 </div>
               )}

@@ -168,6 +168,8 @@ describe("Fiche vente — publication, modification, fiche publique, demande d'e
     const { req, res } = mockReqRes({ params: { id: String(v._id) } });
     await getVehicleById(req, res);
     expect(res.body.bonASavoir).toContain("Première main");
+    expect(res.body.bonASavoirDetail).toHaveLength(res.body.bonASavoir.length);
+    expect(res.body.bonASavoirDetail).toContainEqual({ c: "vente.premiereMain" });
     expect(res.body.essaiCreneaux).toMatchObject({ debut: "09:00", fin: "17:00" });
     expect(res.body.annulation).toBeNull();
   });

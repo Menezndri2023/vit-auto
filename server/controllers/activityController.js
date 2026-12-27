@@ -22,7 +22,8 @@ import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs } from "../utils/prixTarifs.js";
 import { deviseDuPays } from "../utils/montantLocal.js";
-import { normaliserFicheActivite, VERSION_FICHE_ACTIVITE, resumeFicheActivite } from "../utils/ficheActivite.js";
+import { normaliserFicheActivite, VERSION_FICHE_ACTIVITE, lignesFicheActivite } from "../utils/ficheActivite.js";
+import { textes, details } from "../utils/bonASavoir.js";
 import { modalitesPourReservation } from "../services/payment/modalites.js";
 import { delaiReponsePartenaire } from "../services/delaiReponse.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -317,7 +318,8 @@ export const getActivityById = async (req, res) => {
     res.json({
       activity,
       annulation: pol ? { libelle: pol.libelle, code: pol.code } : null,
-      bonASavoir: resumeFicheActivite(activity),
+      bonASavoir: textes(lignesFicheActivite(activity)),
+      bonASavoirDetail: details(lignesFicheActivite(activity)),
       horaires: activity.horaires?.jours?.length ? activity.horaires : null,
       delaiReponse: activity.owner?._id ? await delaiReponsePartenaire(activity.owner._id).catch(() => null) : null,
     });

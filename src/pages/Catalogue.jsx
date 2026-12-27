@@ -25,6 +25,7 @@ import { repliInternational, annonceVisible } from "../utils/repliInternational"
 import { montantEnUSD } from "../utils/prixAnnonce";
 import { bornesPrix, passeFiltrePrix } from "../utils/filtrePrix";
 import BoutonAlerte from "../components/BoutonAlerte/BoutonAlerte";
+import { libelleDelaiReponse } from "../utils/bonASavoir";
 
 // Véhicules rendus par tranche dans la grille du catalogue (bouton « Afficher plus »).
 const PAR_TRANCHE = 24;
@@ -193,7 +194,7 @@ export function DriverCard({ d }) {
           <span className={styles.ieCardMeta}><Ico e="💬" /> {d.langues.map((l) => libelleTraduit(t, "langueParlee", l)).join(", ")}</span>
         )}
         {d.delaiReponse?.repondVite && (
-          <span className={styles.ieCardMeta} style={{ color: "#15803d", fontWeight: 700 }}><Ico e="⚡" /> Répond en général {d.delaiReponse.libelle}</span>
+          <span className={styles.ieCardMeta} style={{ color: "#15803d", fontWeight: 700 }}><Ico e="⚡" /> {t("delai.court", { delai: libelleDelaiReponse(t, d.delaiReponse) })}</span>
         )}
         {forfait && (
           <span className={styles.ieCardMeta} style={{ fontWeight: 700, color: "#0f1b3f" }}>

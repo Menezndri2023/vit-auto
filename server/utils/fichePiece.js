@@ -8,6 +8,8 @@
 // `existant` : la pièce déjà enregistrée (modification) — une valeur absente de
 // la requête est lue sur elle, pour ne pas exiger de tout renvoyer.
 
+import { ligne, textes } from "./bonASavoir.js";
+
 export const VERSION_FICHE_PIECE = 2;
 
 const vide = (v) => v === undefined || v === null || v === "";
@@ -69,18 +71,21 @@ export function normaliserFichePiece(body = {}, { exiger = false, existant = nul
   return { champs, erreurs };
 }
 
-/** Lignes « Bon à savoir » de la fiche pièce, mêmes libellés partout. */
-export function resumeFichePiece(p) {
+/** Lignes « Bon à savoir » de la fiche pièce (texte français + code traduisible). */
+export function lignesFichePiece(p) {
   if (!p) return [];
   const l = [];
-  if (p.garantieMois === 0) l.push("Sans garantie");
-  else if (p.garantieMois > 0) l.push(`Garantie : ${p.garantieMois} mois`);
-  if (p.retourAccepte === true) l.push(`Retour ou échange accepté sous ${p.retourJours} jours après réception`);
-  else if (p.retourAccepte === false) l.push("Ni retour ni échange");
+  if (p.garantieMois === 0) l.push(ligne("piece.sansGarantie", null, "Sans garantie"));
+  else if (p.garantieMois > 0) l.push(ligne("piece.garantie", { n: p.garantieMois }, `Garantie : ${p.garantieMois} mois`));
+  if (p.retourAccepte === true) l.push(ligne("piece.retour", { n: p.retourJours }, `Retour ou échange accepté sous ${p.retourJours} jours après réception`));
+  else if (p.retourAccepte === false) l.push(ligne("piece.sansRetour", null, "Ni retour ni échange"));
   if (p.condition && p.condition !== "neuf") {
-    if (p.etatTeste === true) l.push("Pièce testée, fonctionnelle");
-    else if (p.etatTeste === false) l.push("Pièce non testée");
-    if (p.etatRemarque) l.push(`État : ${p.etatRemarque}`);
+    if (p.etatTeste === true) l.push(ligne("piece.teste", null, "Pièce testée, fonctionnelle"));
+    else if (p.etatTeste === false) l.push(ligne("piece.nonTeste", null, "Pièce non testée"));
+    if (p.etatRemarque) l.push(ligne("piece.etat", { texte: p.etatRemarque }, `État : ${p.etatRemarque}`));
   }
   return l;
 }
+
+/** Lignes « Bon à savoir » de la fiche pièce, mêmes libellés partout. */
+export const resumeFichePiece = (p) => textes(lignesFichePiece(p));

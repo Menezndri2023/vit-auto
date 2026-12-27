@@ -60,4 +60,27 @@ describe("Commande de pièce et réservation de chauffeur — traduites", () => 
     expect(container.textContent).toMatch(/4 متوفرة/);
     expect(container.textContent).not.toMatch(/Quantité|Adresse de livraison|Livraison offerte|Commander cette pièce|en stock|Freinage|Neuf/);
   });
+
+  it("arabe : « Bon à savoir », annulation commune et délai de réponse rédigés par le serveur", async () => {
+    choisirLangue("ar");
+    const client = utilisateurTest("client", { kycStatus: "VERIFIE", firstName: "Salma", lastName: "Bennani", email: "s@example.test", phone: "+212600000000" });
+    connecter(client);
+    simulerApi({ user: client, routes: {
+      [`/api/parts/${PIECE._id}/shipping-quote`]: { total: 380, shipping: { fee: 0 } },
+      [`/api/parts/${PIECE._id}`]: {
+        part: PIECE,
+        bonASavoir: ["Garantie : 12 mois", "Retour ou échange accepté sous 14 jours après réception"],
+        bonASavoirDetail: [{ c: "piece.garantie", v: { n: 12 } }, { c: "piece.retour", v: { n: 14 } }],
+        annulation: { code: "commune_piece", libelle: "gratuite tant que la pièce n'est pas expédiée ; pièce importée déjà commandée chez le fournisseur : l'acompte reste au vendeur ; après l'expédition, seule la politique de retour du vendeur s'applique" },
+        delaiReponse: { medianeMinutes: 40, reponses: 8, repondVite: true, libelle: "en moins d'une heure" },
+      },
+    } });
+    const { container } = renderPage(<PartOrder />, { route: `/ar/part/${PIECE._id}`, path: "/ar/part/:id" });
+
+    expect(await screen.findByText("الضمان: 12 شهرًا")).toBeTruthy();
+    expect(screen.getByText("الإرجاع أو الاستبدال مقبول خلال 14 أيام من الاستلام")).toBeTruthy();
+    expect(container.textContent).toMatch(/مجانية ما دامت القطعة لم تُشحن/);
+    expect(screen.getByTestId("badge-delai-reponse").textContent).toMatch(/يرد الشريك عادةً في أقل من ساعة/);
+    expect(container.textContent).not.toMatch(/Garantie|Retour ou échange|gratuite tant que|répond en général|moins d'une heure/);
+  });
 });

@@ -7,6 +7,8 @@
 // renseigner. Une application mobile déjà installée (ancien format) continue
 // de publier : ses valeurs sont seulement contrôlées si elles sont présentes.
 
+import { ligne, textes } from "./bonASavoir.js";
+
 export const VERSION_FICHE_ACTIVITE = 2;
 export const INCLUS_ACTIVITE = Object.freeze({
   equipement:  "équipement",
@@ -130,25 +132,30 @@ export function controleHoraireActivite(horaires, { debut, dureeMinutes = 60, pa
   return null;
 }
 
-/** Lignes « Bon à savoir » de la fiche activité, mêmes libellés partout. */
-export function resumeFicheActivite(a) {
+/** Lignes « Bon à savoir » de la fiche activité (texte français + code traduisible). */
+export function lignesFicheActivite(a) {
   if (!a) return [];
   const l = [];
-  if (a.ageMin === 0) l.push("Tout âge");
-  else if (a.ageMin > 0) l.push(`Âge minimum : ${a.ageMin} ans`);
-  const inclus = Object.entries(INCLUS_ACTIVITE).filter(([k]) => a.inclus?.[k] === true).map(([, v]) => v);
-  const nonInclus = Object.entries(INCLUS_ACTIVITE).filter(([k]) => a.inclus?.[k] === false).map(([, v]) => v);
-  if (inclus.length) l.push(`Inclus : ${inclus.join(", ")}`);
-  if (nonInclus.length) l.push(`Non inclus : ${nonInclus.join(", ")}`);
-  if (a.debutantAccepte === true) l.push("Débutants acceptés");
-  else if (a.debutantAccepte === false) l.push("Expérience requise, débutants non acceptés");
-  if (a.restrictions) l.push(`Conditions : ${a.restrictions}`);
-  if (a.pointRendezVous) l.push(`Rendez-vous : ${a.pointRendezVous}`);
-  const langues = (a.langues || []).map((c) => LANGUES_ACTIVITE[c]).filter(Boolean);
-  if (langues.length) l.push(`Langues parlées : ${langues.join(", ")}`);
+  if (a.ageMin === 0) l.push(ligne("act.toutAge", null, "Tout âge"));
+  else if (a.ageMin > 0) l.push(ligne("act.ageMin", { n: a.ageMin }, `Âge minimum : ${a.ageMin} ans`));
+  const cInclus = Object.keys(INCLUS_ACTIVITE).filter((k) => a.inclus?.[k] === true);
+  const cNonInclus = Object.keys(INCLUS_ACTIVITE).filter((k) => a.inclus?.[k] === false);
+  if (cInclus.length) l.push(ligne("act.inclus", { inclus: cInclus }, `Inclus : ${cInclus.map((k) => INCLUS_ACTIVITE[k]).join(", ")}`));
+  if (cNonInclus.length) l.push(ligne("act.nonInclus", { inclus: cNonInclus }, `Non inclus : ${cNonInclus.map((k) => INCLUS_ACTIVITE[k]).join(", ")}`));
+  if (a.debutantAccepte === true) l.push(ligne("act.debutants", null, "Débutants acceptés"));
+  else if (a.debutantAccepte === false) l.push(ligne("act.experience", null, "Expérience requise, débutants non acceptés"));
+  if (a.restrictions) l.push(ligne("act.conditions", { texte: a.restrictions }, `Conditions : ${a.restrictions}`));
+  if (a.pointRendezVous) l.push(ligne("act.rdv", { texte: a.pointRendezVous }, `Rendez-vous : ${a.pointRendezVous}`));
+  const cLangues = (a.langues || []).filter((c) => LANGUES_ACTIVITE[c]);
+  if (cLangues.length) l.push(ligne("act.langues", { langues: cLangues }, `Langues parlées : ${cLangues.map((c) => LANGUES_ACTIVITE[c]).join(", ")}`));
   if (a.horaires?.jours?.length) {
     const tous = a.horaires.jours.length === 7;
-    l.push(`Horaires : ${tous ? "tous les jours" : a.horaires.jours.map((j) => LIBELLES_JOURS[j]).join(", ")}, de ${a.horaires.debut} à ${a.horaires.fin}`);
+    const { debut, fin } = a.horaires;
+    const fr = `Horaires : ${tous ? "tous les jours" : a.horaires.jours.map((j) => LIBELLES_JOURS[j]).join(", ")}, de ${debut} à ${fin}`;
+    l.push(tous ? ligne("act.horairesTous", { debut, fin }, fr) : ligne("act.horaires", { jours: a.horaires.jours, debut, fin }, fr));
   }
   return l;
 }
+
+/** Lignes « Bon à savoir » de la fiche activité, mêmes libellés partout. */
+export const resumeFicheActivite = (a) => textes(lignesFicheActivite(a));

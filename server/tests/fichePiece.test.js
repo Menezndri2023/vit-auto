@@ -131,6 +131,8 @@ describe("Pièces — publication avec la fiche complète", () => {
     await getPartById(req, res);
     expect(res.body.part._id.toString()).toBe(part._id.toString());
     expect(res.body.bonASavoir).toEqual(["Garantie : 12 mois", "Retour ou échange accepté sous 14 jours après réception"]);
+    // Codes traduisibles par le site, même ordre (2026-12-27).
+    expect(res.body.bonASavoirDetail).toEqual([{ c: "piece.garantie", v: { n: 12 } }, { c: "piece.retour", v: { n: 14 } }]);
     expect(res.body.annulation.code).toBe("commune_piece");
   });
 });

@@ -10,6 +10,7 @@
 // continuent de publier, comme pour les autres pôles.
 
 import { getIncoterm, isIncotermCompatible, lieuNommeIncoterm } from "../constants/incoterms.js";
+import { ligne, complement, textes } from "./bonASavoir.js";
 
 export const VERSION_FICHE_IE = 2;
 export const TRANSPORTS_IE = ["maritime", "terrestre", "aerien", "multiple"];
@@ -100,26 +101,32 @@ export function controlerFicheIE(body = {}, existant = null) {
 }
 
 /** Lignes « Bon à savoir » affichées à l'acheteur sur l'annonce publique. */
-export function bonASavoirIE(listing = {}) {
+export function lignesBonASavoirIE(listing = {}) {
   const lignes = [];
   const inc = listing.incoterm ? getIncoterm(listing.incoterm) : null;
   if (inc) {
     const lieu = lieuNommeIncoterm(inc.code) === "arrivee"
       ? (listing.portsArrivee || []).join(", ")
       : listing.portDepart;
-    lignes.push(`Prix ${inc.code}${lieu ? ` ${lieu}` : ""} : ${inc.summary}`);
+    lignes.push(ligne(lieu ? "ie.prixLieu" : "ie.prix", lieu ? { inc: inc.code, lieu } : { inc: inc.code },
+      `Prix ${inc.code}${lieu ? ` ${lieu}` : ""} : ${inc.summary}`));
   }
   if (listing.condition !== "neuf" && Number(listing.mileage) > 0) {
-    lignes.push(`Kilométrage déclaré : ${Number(listing.mileage).toLocaleString("fr-FR")} km.`);
+    lignes.push(ligne("ie.km", { km: Number(listing.mileage) }, `Kilométrage déclaré : ${Number(listing.mileage).toLocaleString("fr-FR")} km.`));
   }
   if (listing.estimatedDelay || listing.shippingType) {
     const mode = LIBELLES_TRANSPORT[listing.shippingType];
-    lignes.push(
-      `Livraison${mode ? ` par transport ${mode}` : ""}${listing.estimatedDelay ? `, délai estimé : ${listing.estimatedDelay}` : ""}.`,
-    );
+    const plus = [];
+    if (mode) plus.push(complement("ie.parTransport", { mode: listing.shippingType }));
+    if (listing.estimatedDelay) plus.push(complement("ie.delai", { texte: listing.estimatedDelay }));
+    plus.push(complement("ie.point"));
+    lignes.push(ligne("ie.livraison", null,
+      `Livraison${mode ? ` par transport ${mode}` : ""}${listing.estimatedDelay ? `, délai estimé : ${listing.estimatedDelay}` : ""}.`, plus));
   }
   const docs = (listing.exportDocumentsAvailable || []).filter(Boolean);
-  if (docs.length) lignes.push(`Documents d'export fournis : ${docs.join(", ")}.`);
-  if (listing.vin) lignes.push(`Numéro de châssis communiqué : ${listing.vin}.`);
+  if (docs.length) lignes.push(ligne("ie.docs", { texte: docs.join(", ") }, `Documents d'export fournis : ${docs.join(", ")}.`));
+  if (listing.vin) lignes.push(ligne("ie.vin", { vin: listing.vin }, `Numéro de châssis communiqué : ${listing.vin}.`));
   return lignes;
 }
+
+export const bonASavoirIE = (listing = {}) => textes(lignesBonASavoirIE(listing));

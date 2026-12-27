@@ -23,6 +23,7 @@ import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 import { annonceEnUSD, deviseDesPrix } from "../utils/prixAnnonce";
 import { grilleDeDevise } from "../utils/grillePays";
 import { arrondiDevise } from "../utils/arrondiConverti";
+import { lignesBonASavoir } from "../utils/bonASavoir";
 
 /* ── Constantes financières (USD — voir PricingConfig.serviceFee/rentalOptions
    côté serveur ; ceci n'est qu'un aperçu client avant soumission, le serveur
@@ -74,7 +75,7 @@ const METHODES_EN_LIGNE = ["card", "orange_money", "wave"];
 // `t` est passé en argument : ce composant vit au niveau du module (voir plus
 // haut) et ne peut donc pas appeler le hook useI18n() lui-même — même contrainte
 // que OPTIONS_CATALOG.
-function PartnerConditions({ conditions, t }) {
+function PartnerConditions({ conditions, t, lang }) {
   if (!conditions) return null;
 
   const lignes = [];
@@ -95,7 +96,7 @@ function PartnerConditions({ conditions, t }) {
   // nouveau ».
   if (conditions.fuelPolicy) lignes.push(t("booking.condFuelPolicy", { v: conditions.fuelPolicy }));
   // Fiche location complète (2026-12-12) : kilométrage, assurance, livraison.
-  for (const l of conditions.bonASavoir || []) lignes.push(l);
+  for (const l of lignesBonASavoir(t, lang, conditions.bonASavoir || [], conditions.bonASavoirDetail)) lignes.push(l);
   if (conditions.cancellationPolicy) lignes.push(t("booking.condCancellation", { v: conditions.cancellationPolicy }));
   // Modalités de paiement et politique d'annulation du partenaire (lot 2,
   // 2026-11-28), telles qu'elles seront figées sur la réservation.
@@ -148,7 +149,7 @@ export default function Booking() {
   const { vehicles, addBooking, removeLocalBooking, getItemById } = useVehicles();
   const { token, user } = useAuth();
   const { error: toastError } = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const getVehicleById = getItemById
     || ((vid) => vehicles?.find((v) => String(v.id) === String(vid) || v._id === String(vid)));
@@ -1592,7 +1593,7 @@ export default function Booking() {
                 pour le client : elles n'alimentaient que le contrôle
                 d'éligibilité côté serveur, qui pouvait refuser la réservation à
                 la toute dernière étape sans que rien ne l'ait annoncé. */}
-            <PartnerConditions conditions={rentalConditions?.conditions} t={t} />
+            <PartnerConditions conditions={rentalConditions?.conditions} t={t} lang={lang} />
 
             <p className={styles.notePaiement} data-testid="delai-reponse">
               {t("booking.delaiReponse")}

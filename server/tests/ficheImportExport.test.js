@@ -137,6 +137,8 @@ describe("Annonce import-export — publication", () => {
     const { req, res } = mockReqRes({ params: { id: listing._id.toString() } });
     await getListingById(req, res);
     expect(res.body.bonASavoir[0]).toMatch(/^Prix FOB Shanghai/);
+    expect(res.body.bonASavoirDetail).toHaveLength(res.body.bonASavoir.length);
+    expect(res.body.bonASavoirDetail[0]).toEqual({ c: "ie.prixLieu", v: { inc: "FOB", lieu: "Shanghai" } });
     expect(res.body.annulation.code).toBe("commune_import");
   });
 });

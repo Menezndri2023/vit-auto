@@ -10,6 +10,8 @@
 // renseigner. Une application mobile déjà installée (ancien format) continue
 // de publier : ses valeurs sont seulement contrôlées si elles sont présentes.
 
+import { ligne, complement, textes } from "./bonASavoir.js";
+
 export const POLITIQUES_CARBURANT = Object.freeze({
   plein_plein: "Plein au départ, plein au retour",
   meme_niveau: "Même niveau au retour qu'au départ",
@@ -102,20 +104,40 @@ export function normaliserFicheLocation(body = {}, { exiger = false } = {}) {
   return { champs, erreurs };
 }
 
-/** Lignes « Bon à savoir » lisibles par le client (mêmes libellés partout). */
-export function resumeConditionsLocation(v, symbole = "") {
+/** Lignes « Bon à savoir » de la location (texte français + code traduisible). */
+export function lignesConditionsLocation(v, symbole = "") {
   if (!v) return [];
   const m = (x) => `${Number(x).toLocaleString("fr-FR")}${symbole ? ` ${symbole}` : ""}`;
   const l = [];
-  if (v.kmIllimite === true) l.push("Kilométrage illimité");
-  else if (v.kmIllimite === false && v.kmParJour) l.push(`${v.kmParJour} km inclus par jour${v.prixKmSup > 0 ? `, puis ${m(v.prixKmSup)} / km` : ""}`);
-  if (POLITIQUES_CARBURANT[v.fuelPolicy]) l.push(`Carburant : ${POLITIQUES_CARBURANT[v.fuelPolicy].toLowerCase()}`);
-  if (v.insuranceIncluded === true) l.push(`Assurance incluse${v.franchise > 0 ? ` (franchise ${m(v.franchise)})` : ""}`);
-  else if (v.insuranceIncluded === false) l.push("Assurance non incluse");
-  if (v.ageMin) l.push(`Conducteur : ${v.ageMin} ans minimum${v.permisAnneesMin ? `, ${v.permisAnneesMin} an${v.permisAnneesMin > 1 ? "s" : ""} de permis` : ""}`);
+  if (v.kmIllimite === true) l.push(ligne("loc.kmIllimite", null, "Kilométrage illimité"));
+  else if (v.kmIllimite === false && v.kmParJour) {
+    const sup = v.prixKmSup > 0;
+    l.push(ligne("loc.kmJour", { km: v.kmParJour }, `${v.kmParJour} km inclus par jour${sup ? `, puis ${m(v.prixKmSup)} / km` : ""}`,
+      sup ? [complement("loc.puisKm", { prix: m(v.prixKmSup) })] : null));
+  }
+  if (POLITIQUES_CARBURANT[v.fuelPolicy]) l.push(ligne(`loc.carburant.${v.fuelPolicy}`, null, `Carburant : ${POLITIQUES_CARBURANT[v.fuelPolicy].toLowerCase()}`));
+  if (v.insuranceIncluded === true) {
+    const fr = v.franchise > 0;
+    l.push(ligne("loc.assurance", null, `Assurance incluse${fr ? ` (franchise ${m(v.franchise)})` : ""}`,
+      fr ? [complement("loc.franchise", { prix: m(v.franchise) })] : null));
+  } else if (v.insuranceIncluded === false) l.push(ligne("loc.sansAssurance", null, "Assurance non incluse"));
+  if (v.ageMin) {
+    const p = v.permisAnneesMin;
+    l.push(ligne("loc.conducteur", { age: v.ageMin }, `Conducteur : ${v.ageMin} ans minimum${p ? `, ${p} an${p > 1 ? "s" : ""} de permis` : ""}`,
+      p ? [complement(p > 1 ? "loc.permis" : "loc.permis1", { n: p })] : null));
+  }
   if (v.livraisonActive === true) {
     const rayon = v.livraisonRayonVilleKm || 15;
-    l.push(`Livraison : ${Number(v.livraisonForfait) > 0 ? m(v.livraisonForfait) : "offerte"} jusqu'à ${rayon} km${v.livraisonPrixKm > 0 ? `, puis ${m(v.livraisonPrixKm)} / km` : ""}${v.livraisonRayonMaxKm ? ` (${v.livraisonRayonMaxKm} km au plus)` : ""}`);
-  } else if (v.livraisonActive === false) l.push("Retrait en agence uniquement, pas de livraison");
+    const forfait = Number(v.livraisonForfait) > 0;
+    const plus = [];
+    if (v.livraisonPrixKm > 0) plus.push(complement("loc.puisKm", { prix: m(v.livraisonPrixKm) }));
+    if (v.livraisonRayonMaxKm) plus.push(complement("loc.auPlus", { km: v.livraisonRayonMaxKm }));
+    l.push(ligne(forfait ? "loc.livraison" : "loc.livraisonOfferte", forfait ? { prix: m(v.livraisonForfait), rayon } : { rayon },
+      `Livraison : ${forfait ? m(v.livraisonForfait) : "offerte"} jusqu'à ${rayon} km${v.livraisonPrixKm > 0 ? `, puis ${m(v.livraisonPrixKm)} / km` : ""}${v.livraisonRayonMaxKm ? ` (${v.livraisonRayonMaxKm} km au plus)` : ""}`,
+      plus));
+  } else if (v.livraisonActive === false) l.push(ligne("loc.retraitAgence", null, "Retrait en agence uniquement, pas de livraison"));
   return l;
 }
+
+/** Lignes « Bon à savoir » lisibles par le client (mêmes libellés partout). */
+export const resumeConditionsLocation = (v, symbole = "") => textes(lignesConditionsLocation(v, symbole));

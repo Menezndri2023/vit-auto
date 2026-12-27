@@ -36,8 +36,9 @@ import { COUNTRY_CODE_TO_NAME } from "../utils/countries.js";
 import { isIncotermCompatible } from "../constants/incoterms.js";
 import { getActiveRates, getActiveCountries } from "../services/currencyEngine.js";
 import { annonceEnUSD, deviseDeLAnnonce, deviseDesPrix, normaliserSaisiePrix, conversionVersDevise, facteurEntre } from "../utils/prixAnnonce.js";
-import { normaliserFicheLocation, VERSION_FICHE_LOCATION, resumeConditionsLocation, POLITIQUES_CARBURANT } from "../utils/ficheLocation.js";
-import { normaliserFicheVente, VERSION_FICHE_VENTE, resumeFicheVente } from "../utils/ficheVente.js";
+import { normaliserFicheLocation, VERSION_FICHE_LOCATION, lignesConditionsLocation, POLITIQUES_CARBURANT } from "../utils/ficheLocation.js";
+import { normaliserFicheVente, VERSION_FICHE_VENTE, lignesFicheVente } from "../utils/ficheVente.js";
+import { textes, details } from "../utils/bonASavoir.js";
 import { normaliserOffreFinancement, VERSION_FICHE_LEASING, PRODUITS_FINANCEMENT } from "../utils/ficheLeasing.js";
 import { arrondirLocal, symboleDevise } from "../utils/montantLocal.js";
 import { uploadBase64Images } from "../config/imagekit.js";
@@ -771,28 +772,29 @@ export const getVehicleById = async (req, res) => {
     // celle choisie par le loueur, sinon la règle commune de la location.
     // Même source que la réservation (entité de l'annonce, sinon entité par défaut).
     let annulation = null;
-    let bonASavoir = [];
+    let lignesBAS = [];
     if (vehicle.type === "location") {
       const m = await modalitesPourReservation({ type: "location", annonce: vehicle, ownerId: vehicle.owner?._id, montantTotal: null }).catch(() => null);
       const pol = m?.politiqueAnnulation;
       annulation = pol ? { libelle: pol.libelle, code: pol.code } : null;
       // Conditions de la fiche, mêmes libellés partout (utils/ficheLocation.js).
       // Symbole affiché partout ailleurs (DH, €, FCFA), jamais le code ISO.
-      bonASavoir = resumeConditionsLocation(vehicle, vehicle.prixDevise ? symboleDevise(vehicle.prixDevise) : "");
+      lignesBAS = lignesConditionsLocation(vehicle, vehicle.prixDevise ? symboleDevise(vehicle.prixDevise) : "");
     }
 
     // Fiche vente : ce que l'acheteur doit savoir, et les créneaux d'essai du
     // vendeur (la demande d'essai ne propose que des moments possibles).
     let essaiCreneaux = null;
     if (vehicle.type === "vente") {
-      bonASavoir = resumeFicheVente(vehicle);
+      lignesBAS = lignesFicheVente(vehicle);
       essaiCreneaux = vehicle.essaiCreneaux?.jours?.length ? vehicle.essaiCreneaux : null;
     }
 
     // Délai de réponse médian du partenaire (tous métiers) — null tant qu'il
     // n'a pas assez de réponses mesurées (services/delaiReponse.js).
     const delaiReponse = vehicle.owner?._id ? await delaiReponsePartenaire(vehicle.owner._id).catch(() => null) : null;
-    res.json({ vehicle, annulation, bonASavoir, essaiCreneaux, delaiReponse });
+    // `bonASavoirDetail` : codes traduisibles, même ordre (utils/bonASavoir.js).
+    res.json({ vehicle, annulation, bonASavoir: textes(lignesBAS), bonASavoirDetail: details(lignesBAS), essaiCreneaux, delaiReponse });
   } catch (err) {
     logger.error("getVehicleById:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -1960,6 +1962,8 @@ export const getVehicleRentalConditions = async (req, res) => {
 
     // Prix des options dans la devise du pays de l'annonce (lot 3b-2).
     const options = await resolveRentalOptions(policy, vehicle.country || "MA");
+    // Fiche location (2026-12-12), carburant et âge affichés à part.
+    const lignesBAS = lignesConditionsLocation({ ...vehicle, fuelPolicy: null, ageMin: null }, vehicle.prixDevise ? symboleDevise(vehicle.prixDevise) : "");
 
     res.json({
       // Seules les options réellement proposées sont renvoyées : le parcours
@@ -1986,7 +1990,8 @@ export const getVehicleRentalConditions = async (req, res) => {
         fuelPolicy:                   POLITIQUES_CARBURANT[vehicle.fuelPolicy] || vehicle.fuelPolicy || null,
         cancellationPolicy:           vehicle.cancellationPolicy || null,
         // Fiche location complète (2026-12-12) : kilométrage, assurance, livraison…
-        bonASavoir:                   resumeConditionsLocation({ ...vehicle, fuelPolicy: null, ageMin: null }, vehicle.prixDevise ? symboleDevise(vehicle.prixDevise) : ""),
+        bonASavoir:                   textes(lignesBAS),
+        bonASavoirDetail:             details(lignesBAS),
         livraisonActive:              vehicle.livraisonActive ?? null,
         modalitesPaiement,
       },

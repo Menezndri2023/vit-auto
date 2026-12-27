@@ -13,6 +13,7 @@ import dbStyles from "./DriverBooking.module.css";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 import { adresseDePosition, getCurrentPosition, messageErreurPosition, permissionPosition } from "../utils/geo";
 import { destinationRequise, estZoneAeroport } from "../constants/parcoursChauffeur";
+import { libelleAnnulation, libelleDelaiReponse } from "../utils/bonASavoir";
 
 // Options proposées par le chauffeur (libellés traduits : « drb.opt.<option> »).
 const OPTIONS_CHAUFFEUR = ["siege_enfant", "pancarte_accueil", "wifi", "eau", "accessibilite_pmr"];
@@ -352,7 +353,7 @@ const DriverBooking = () => {
               n'est affiché tant qu'il n'y en a pas assez. */}
           {driver.delaiReponse?.libelle && (
             <p className={dbStyles.driverMetaTop} style={driver.delaiReponse.repondVite ? { color: "#15803d", fontWeight: 700 } : undefined}>
-              {driver.delaiReponse.repondVite ? "⚡ " : "⏱ "}{t("drb.usuallyReplies")} {driver.delaiReponse.libelle}
+              {driver.delaiReponse.repondVite ? "⚡ " : "⏱ "}{t("drb.usuallyReplies")} {libelleDelaiReponse(t, driver.delaiReponse)}
             </p>
           )}
         </div>
@@ -434,7 +435,7 @@ const DriverBooking = () => {
               {t("drb.extras")} {driver.options.filter((o) => OPTIONS_CHAUFFEUR.includes(o)).map((o) => t(`drb.opt.${o}`)).join(", ")}
             </li>
           )}
-          {annulation?.libelle && <li>{t("fiche.cancellation")} {annulation.libelle}.</li>}
+          {annulation?.libelle && <li>{t("fiche.cancellation")} {libelleAnnulation(t, annulation)}.</li>}
         </ul>
       </div>
 

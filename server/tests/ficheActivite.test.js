@@ -177,6 +177,8 @@ describe("Publication et fiche publique d'une activité", () => {
     await getActivityById(req, res);
     expect(res.body.activity._id.toString()).toBe(activity._id.toString());
     expect(res.body.bonASavoir).toContain("Âge minimum : 16 ans");
+    expect(res.body.bonASavoirDetail).toHaveLength(res.body.bonASavoir.length);
+    expect(res.body.bonASavoirDetail).toContainEqual({ c: "act.ageMin", v: { n: 16 } });
     expect(res.body.horaires.jours).toHaveLength(6);
     expect(res.body.annulation.code).toBe("commune_activite");
   });

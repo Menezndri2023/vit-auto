@@ -25,6 +25,7 @@ import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse";
 import { libellePolitiqueCarburant } from "../constants/ficheLocation";
 import { lieuAffiche } from "../utils/lieuAffiche";
+import { lignesBonASavoir, libelleAnnulation } from "../utils/bonASavoir";
 
 const fmtInspDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null;
 // Les notes d'inspection passent par t() : clé insp.<note> (excellent, bon,
@@ -286,7 +287,7 @@ export default function VehicleDetails() {
   const vehiclesCtx = useVehicles();
   const { fmt, countryCode, rateFromUSD } = useCurrency();
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { addItem, isInCart } = useCart();
   const { success, error: toastError } = useToast();
 
@@ -312,7 +313,7 @@ export default function VehicleDetails() {
     let annule = false;
     fetch(`/api/vehicles/${id}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => { if (!annule && data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null, delaiReponse: data.delaiReponse || null }); })
+      .then((data) => { if (!annule && data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], bonASavoirDetail: data.bonASavoirDetail || null, annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null, delaiReponse: data.delaiReponse || null }); })
       .catch(() => {});
     return () => { annule = true; };
   }, [id, enCatalogue]);
@@ -325,7 +326,7 @@ export default function VehicleDetails() {
     fetch(`/api/vehicles/${id}`)
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
-        if (data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null, delaiReponse: data.delaiReponse || null });
+        if (data) setExtrasLocation({ bonASavoir: data.bonASavoir || [], bonASavoirDetail: data.bonASavoirDetail || null, annulation: data.annulation || null, essaiCreneaux: data.essaiCreneaux || null, delaiReponse: data.delaiReponse || null });
         if (data?.vehicle) {
           // Normaliser le véhicule reçu (même format que le contexte)
           const v = data.vehicle;
@@ -751,8 +752,8 @@ export default function VehicleDetails() {
             <div className={styles.card} data-testid="bon-a-savoir-location">
               <h3 className={styles.cardTitle}>{t("fiche.goodToKnowBook")}</h3>
               <ul className={styles.condList} style={{ display: "grid", gap: 6, paddingLeft: 18, margin: 0 }}>
-                {extrasLocation.bonASavoir.map((l) => <li key={l}>{l}</li>)}
-                {extrasLocation.annulation && <li>{t("fiche.cancellation")} {extrasLocation.annulation.libelle}.</li>}
+                {lignesBonASavoir(t, lang, extrasLocation.bonASavoir, extrasLocation.bonASavoirDetail).map((l) => <li key={l}>{l}</li>)}
+                {extrasLocation.annulation && <li>{t("fiche.cancellation")} {libelleAnnulation(t, extrasLocation.annulation)}.</li>}
               </ul>
             </div>
           )}
@@ -763,7 +764,7 @@ export default function VehicleDetails() {
             <div className={styles.card} data-testid="bon-a-savoir-vente">
               <h3 className={styles.cardTitle}>{t("fiche.goodToKnowBuy")}</h3>
               <ul className={styles.condList} style={{ display: "grid", gap: 6, paddingLeft: 18, margin: 0 }}>
-                {extrasLocation.bonASavoir.map((l) => <li key={l}>{l}</li>)}
+                {lignesBonASavoir(t, lang, extrasLocation.bonASavoir, extrasLocation.bonASavoirDetail).map((l) => <li key={l}>{l}</li>)}
               </ul>
             </div>
           )}
