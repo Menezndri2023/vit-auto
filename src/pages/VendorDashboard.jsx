@@ -4712,9 +4712,9 @@ export default function VendorDashboard() {
       {activeTab === "calendrier" && (
         <div className={styles.tabContent}>
           <div style={{ marginBottom: 16 }}>
-            <h2 style={{ margin: "0 0 4px", fontSize: "1.1rem", fontWeight: 800, color: "#0f1b3f" }}><CalendarDays size={16} aria-hidden="true" /> Calendrier de disponibilité</h2>
+            <h2 style={{ margin: "0 0 4px", fontSize: "1.1rem", fontWeight: 800, color: "#0f1b3f" }}><CalendarDays size={16} aria-hidden="true" /> {t("op.cal.titre")}</h2>
             <p style={{ margin: 0, fontSize: "0.84rem", color: "#64748b" }}>
-              Vue d'ensemble de vos véhicules et chauffeurs déjà réservés — cliquez sur un jour pour voir le détail.
+              {t("op.cal.txt")}
             </p>
           </div>
           <PartnerCalendar bookings={allOrders} />
@@ -4725,9 +4725,9 @@ export default function VendorDashboard() {
       {activeTab === "clients" && (
         <div className={styles.tabContent}>
           <div style={{ marginBottom: 16 }}>
-            <h2 style={{ margin: "0 0 4px", fontSize: "1.1rem", fontWeight: 800, color: "#0f1b3f" }}><Users size={16} aria-hidden="true" /> Clientèle</h2>
+            <h2 style={{ margin: "0 0 4px", fontSize: "1.1rem", fontWeight: 800, color: "#0f1b3f" }}><Users size={16} aria-hidden="true" /> {t("op.cli.titre")}</h2>
             <p style={{ margin: 0, fontSize: "0.84rem", color: "#64748b" }}>
-              Vos clients classés par nombre de commandes — repérez vos clients réguliers d'un coup d'œil.
+              {t("op.cli.txt")}
             </p>
           </div>
 
@@ -4738,23 +4738,23 @@ export default function VendorDashboard() {
           <div className={styles.sectionCard} style={{ marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <div>
-                <strong style={{ fontSize: ".92rem" }}><Zap size={16} aria-hidden="true" /> Auto-accepter les clients fiables</strong>
+                <strong style={{ fontSize: ".92rem" }}><Zap size={16} aria-hidden="true" /> {t("op.cli.auto")}</strong>
                 <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#64748b", maxWidth: 480 }}>
-                  Confirme automatiquement une réservation (sans attendre votre validation manuelle) quand le client dépasse la note et le nombre d'avis fixés ci-dessous.
+                  {t("op.cli.autoTxt")}
                 </p>
               </div>
               <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                 <input type="checkbox" checked={autoAccept.enabled} disabled={autoAcceptSaving}
                   onChange={(e) => saveAutoAccept({ ...autoAccept, enabled: e.target.checked })} />
                 <span style={{ fontSize: ".85rem", fontWeight: 700, color: autoAccept.enabled ? "#059669" : "#94a3b8" }}>
-                  {autoAccept.enabled ? "Activé" : "Désactivé"}
+                  {autoAccept.enabled ? t("op.cli.active") : t("op.cli.inactive")}
                 </span>
               </label>
             </div>
             {autoAccept.enabled && (
               <div style={{ display: "flex", gap: 20, marginTop: 14, flexWrap: "wrap" }}>
                 <label style={{ fontSize: ".82rem", color: "#334155" }}>
-                  Note minimale
+                  {t("op.cli.noteMin")}
                   <select value={autoAccept.minRating} disabled={autoAcceptSaving}
                     onChange={(e) => saveAutoAccept({ ...autoAccept, minRating: Number(e.target.value) })}
                     style={{ display: "block", marginTop: 4, padding: "6px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0" }}>
@@ -4762,7 +4762,7 @@ export default function VendorDashboard() {
                   </select>
                 </label>
                 <label style={{ fontSize: ".82rem", color: "#334155" }}>
-                  Avis minimum reçus
+                  {t("op.cli.avisMin")}
                   <select value={autoAccept.minReviews} disabled={autoAcceptSaving}
                     onChange={(e) => saveAutoAccept({ ...autoAccept, minReviews: Number(e.target.value) })}
                     style={{ display: "block", marginTop: 4, padding: "6px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0" }}>
@@ -4776,8 +4776,8 @@ export default function VendorDashboard() {
           {!analytics?.topClients?.length ? (
             <div className={styles.emptyFull}>
               <div className={styles.emptyIcon}><Users size={16} aria-hidden="true" /></div>
-              <h3>Aucun client pour le moment</h3>
-              <p>Vos clients apparaîtront ici dès votre première commande.</p>
+              <h3>{t("op.cli.aucun")}</h3>
+              <p>{t("op.cli.aucunTxt")}</p>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -4785,16 +4785,16 @@ export default function VendorDashboard() {
                 <div key={c.clientId || c.email || i} className={styles.sectionCard} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                   <div>
                     <strong style={{ fontSize: ".9rem" }}>{c.firstName} {c.lastName}</strong>
-                    {c.totalBookings > 1 && <span style={{ marginLeft: 8, background: "#eef1f8", color: "#0f1b3f", fontSize: ".72rem", fontWeight: 800, padding: "2px 8px", borderRadius: 999 }}><Repeat size={16} aria-hidden="true" /> Client régulier</span>}
+                    {c.totalBookings > 1 && <span style={{ marginLeft: 8, background: "#eef1f8", color: "#0f1b3f", fontSize: ".72rem", fontWeight: 800, padding: "2px 8px", borderRadius: 999 }}><Repeat size={16} aria-hidden="true" /> {t("op.cli.regulier")}</span>}
                     <div style={{ display: "flex", gap: 14, marginTop: 4, fontSize: ".8rem", color: "#64748b" }}>
                       {c.email && <a href={`mailto:${c.email}`} style={{ color: "#64748b" }}><Mail size={16} aria-hidden="true" /> {c.email}</a>}
                       {c.phone && <a href={`tel:${c.phone}`} style={{ color: "#64748b" }}><Phone size={16} aria-hidden="true" /> {c.phone}</a>}
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: ".85rem", fontWeight: 800 }}>{c.totalBookings} commande{c.totalBookings > 1 ? "s" : ""}</div>
-                    <div style={{ fontSize: ".78rem", color: "#059669" }}>{(c.depensesParDevise?.length ? fmtParDevise(c.depensesParDevise, (d) => d.montant) : fmtResa({ devise: c.devise || analytics.devise }, c.totalSpent))} de net cumulé</div>
-                    <div style={{ fontSize: ".72rem", color: "#94a3b8" }}>Dernière : {new Date(c.lastBookingAt).toLocaleDateString("fr-FR")}</div>
+                    <div style={{ fontSize: ".85rem", fontWeight: 800 }}>{t(c.totalBookings > 1 ? "op.cli.cmd" : "op.cli.cmd1", { n: c.totalBookings })}</div>
+                    <div style={{ fontSize: ".78rem", color: "#059669" }}>{t("op.cli.net", { p: c.depensesParDevise?.length ? fmtParDevise(c.depensesParDevise, (d) => d.montant) : fmtResa({ devise: c.devise || analytics.devise }, c.totalSpent) })}</div>
+                    <div style={{ fontSize: ".72rem", color: "#94a3b8" }}>{t("op.cli.derniere", { d: new Date(c.lastBookingAt).toLocaleDateString(localeDe(lang)) })}</div>
                   </div>
                 </div>
               ))}
@@ -4809,7 +4809,7 @@ export default function VendorDashboard() {
         {/* Pièces du dossier partenaire (lot D) : distinctes des documents
             commerciaux ci-dessous (contrats, factures). */}
         <p className={styles.tabContent} style={{ paddingBottom: 0 }}>
-          <Link to="/vendor/dossier" className={styles.btnSecondary}><FileText size={16} aria-hidden="true" /> Mon dossier partenaire (pièces demandées)</Link>
+          <Link to="/vendor/dossier" className={styles.btnSecondary}><FileText size={16} aria-hidden="true" /> {t("op.doc.dossier")}</Link>
         </p>
         <EspaceDocuments token={token} />
       </>)}
@@ -4832,15 +4832,15 @@ export default function VendorDashboard() {
           {/* Résumé financier */}
           <div className={styles.finSummary}>
             <div className={styles.finSummaryCard}>
-              <span className={styles.finSummaryLabel}>Revenus bruts</span>
+              <span className={styles.finSummaryLabel}>{t("op.fin.brut")}</span>
               <span className={styles.finSummaryValue} data-testid="fin-brut">{fmtMontants((x) => x.revenue)}</span>
             </div>
             <div className={styles.finSummaryCard}>
-              <span className={styles.finSummaryLabel}>Commissions VIT AUTO</span>
+              <span className={styles.finSummaryLabel}>{t("op.fin.comm")}</span>
               <span className={styles.finSummaryValue} style={{ color: "#dc2626" }} data-testid="fin-commission">{fmtMontants((x) => x.revenue - x.net)}</span>
             </div>
             <div className={styles.finSummaryCard}>
-              <span className={styles.finSummaryLabel}>Vos revenus nets</span>
+              <span className={styles.finSummaryLabel}>{t("op.fin.net")}</span>
               <span className={styles.finSummaryValue} style={{ color: "#059669" }} data-testid="fin-net">{fmtMontants((x) => x.net)}</span>
             </div>
           </div>
@@ -4851,10 +4851,10 @@ export default function VendorDashboard() {
               à VIT AUTO (vente via demande d'essai, vente export en règlement
               direct). Aucune intégration bancaire : ceci n'affiche que le suivi. */}
           {[
-            { sens: "reversement", totaux: payoutTotals, Icone: HandCoins, titre: "Reversements",
-              attente: "En attente de virement", fait: "Déjà versé", ligneFaite: "Versé", ligneAttente: "En attente" },
-            { sens: "creance", totaux: creanceTotals, Icone: Receipt, titre: "Commissions dues à VIT AUTO",
-              attente: "À régler", fait: "Déjà réglé", ligneFaite: "Réglée", ligneAttente: "À régler" },
+            { sens: "reversement", totaux: payoutTotals, Icone: HandCoins, titre: t("op.fin.rev.titre"),
+              attente: t("op.fin.rev.attente"), fait: t("op.fin.rev.fait"), ligneFaite: t("op.fin.rev.ligneFaite"), ligneAttente: t("op.fin.rev.ligneAttente") },
+            { sens: "creance", totaux: creanceTotals, Icone: Receipt, titre: t("op.fin.cre.titre"),
+              attente: t("op.fin.cre.attente"), fait: t("op.fin.cre.fait"), ligneFaite: t("op.fin.cre.ligneFaite"), ligneAttente: t("op.fin.cre.ligneAttente") },
           ].map((bloc) => {
             const tot = bloc.totaux;
             const aRegler = tot ? (tot.pending || 0) + (tot.confirmed || 0) : 0;
@@ -4863,7 +4863,7 @@ export default function VendorDashboard() {
             const parDevise = registreParDevise[bloc.sens] || [];
             const montants = (cle) => (parDevise.length
               ? parDevise.map((x) => fmtResa({ devise: x.devise }, cle(x))).join(" · ")
-              : fmtResa({ devise: "USD" }, cle(t)));
+              : fmtResa({ devise: "USD" }, cle(tot)));
             const enAttente = (x) => (x.pending || 0) + (x.confirmed || 0);
             const lignes = payoutEntries.filter((p) => (p.sens || (p.type === "platform_fee" ? "creance" : "reversement")) === bloc.sens);
             const { Icone } = bloc;
@@ -4884,11 +4884,11 @@ export default function VendorDashboard() {
                   <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
                     {lignes.slice(0, 10).map((p) => (
                       <div key={p._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: ".82rem", padding: "6px 10px", background: "#f8fafc", borderRadius: 8 }}>
-                        <span style={{ color: "#64748b" }}>{p.notes || p.transactionId} · {fmtDate(p.createdAt)}</span>
+                        <span style={{ color: "#64748b" }}>{p.notes || p.transactionId} · {fmtDate(p.createdAt, lang)}</span>
                         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <strong>{fmtResa({ devise: p.currency }, p.commissionAmount)}</strong>
                           <span style={{ fontSize: ".72rem", fontWeight: 700, color: p.status === "paid" ? "#059669" : "#d97706" }}>
-                            {p.status === "paid" ? bloc.ligneFaite : p.invoice ? "Sur facture" : bloc.ligneAttente}
+                            {p.status === "paid" ? bloc.ligneFaite : p.invoice ? t("op.fin.surFacture") : bloc.ligneAttente}
                           </span>
                         </span>
                       </div>
@@ -4909,24 +4909,24 @@ export default function VendorDashboard() {
               try {
                 const qs = filterBusinessId ? `?businessId=${filterBusinessId}` : "";
                 const r = await fetch(`/api/bookings/partner/export${qs}`, { headers: { Authorization: `Bearer ${token}` } });
-                if (!r.ok) { toastError("Erreur lors de l'export."); return; }
+                if (!r.ok) { toastError(t("op.fin.exportKo")); return; }
                 const blob = await r.blob();
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url; a.download = `mes-commandes-${new Date().toISOString().slice(0, 10)}.csv`;
                 a.click();
                 URL.revokeObjectURL(url);
-              } catch { toastError("Erreur réseau."); }
+              } catch { toastError(t("op.fin.reseauKo")); }
             }}
           >
-            <Inbox size={16} aria-hidden="true" /> Exporter mes commandes (CSV)
+            <Inbox size={16} aria-hidden="true" /> {t("op.fin.export")}
           </button>
 
           {/* Transactions */}
           <div className={styles.dashSection}>
-            <div className={styles.dashSectionHeader}><h3>Transactions ({transactions.length})</h3></div>
-            {txLoading ? <p className={styles.loadingMsg}>Chargement…</p> : transactions.length === 0 ? (
-              <p className={styles.emptyMsg}>Aucune transaction.</p>
+            <div className={styles.dashSectionHeader}><h3>{t("op.fin.tx", { n: transactions.length })}</h3></div>
+            {txLoading ? <p className={styles.loadingMsg}>{t("op.fin.chargement")}</p> : transactions.length === 0 ? (
+              <p className={styles.emptyMsg}>{t("op.fin.aucuneTx")}</p>
             ) : (
               <div className={styles.txList}>
                 {transactions.map((tx) => {
@@ -4944,14 +4944,14 @@ export default function VendorDashboard() {
                         <span className={styles.txStatus} style={{ background: bst.bg, color: bst.color }}>{libStatut(t, tx.status)}</span>
                       </div>
                       <div className={styles.txBreakdown}>
-                        <div className={styles.txBRow}><span>Encaissé</span><strong>{fmtResa(tx, amt)}</strong></div>
-                        <div className={styles.txBRow} style={{ color: "#dc2626" }}><span>Commission ({Math.round((tx.commissionRate || 0.15) * 100)}%)</span><strong>− {fmtResa(tx, comm)}</strong></div>
-                        <div className={styles.txBNet}><span>Net partenaire</span><strong>{fmtResa(tx, net)}</strong></div>
+                        <div className={styles.txBRow}><span>{t("op.fin.encaisse")}</span><strong>{fmtResa(tx, amt)}</strong></div>
+                        <div className={styles.txBRow} style={{ color: "#dc2626" }}><span>{t("op.fin.commission", { p: Math.round((tx.commissionRate || 0.15) * 100) })}</span><strong>− {fmtResa(tx, comm)}</strong></div>
+                        <div className={styles.txBNet}><span>{t("op.fin.netPart")}</span><strong>{fmtResa(tx, net)}</strong></div>
                       </div>
                       <div className={styles.txMeta}>
                         <span>{libPay(t, tx.transaction?.paymentMethod) || "—"}</span>
-                        <span>{fmtDate(tx.paidAt || tx.updatedAt)}</span>
-                        {tx.invoiced && <span style={{ color: "#059669" }}><CheckCircle2 size={16} aria-hidden="true" /> Facturé</span>}
+                        <span>{fmtDate(tx.paidAt || tx.updatedAt, lang)}</span>
+                        {tx.invoiced && <span style={{ color: "#059669" }}><CheckCircle2 size={16} aria-hidden="true" /> {t("op.fin.facture")}</span>}
                       </div>
                     </div>
                   );
@@ -4968,25 +4968,25 @@ export default function VendorDashboard() {
 
           {/* Factures */}
           <div className={styles.dashSection} style={{ marginTop: 24 }}>
-            <div className={styles.dashSectionHeader}><h3>Factures mensuelles ({invoices.length})</h3></div>
-            {invoiceLoading ? <p className={styles.loadingMsg}>Chargement…</p> : invoices.length === 0 ? (
-              <p className={styles.emptyMsg}>Aucune facture générée.</p>
+            <div className={styles.dashSectionHeader}><h3>{t("op.fin.factures", { n: invoices.length })}</h3></div>
+            {invoiceLoading ? <p className={styles.loadingMsg}>{t("op.fin.chargement")}</p> : invoices.length === 0 ? (
+              <p className={styles.emptyMsg}>{t("op.fin.aucuneFacture")}</p>
             ) : (
               <div className={styles.invoiceList}>
                 {invoices.map((inv) => {
                   const sc = {
-                    paid: { l: "Payée", c: "#059669", bg: "#dcfce7" },
-                    overdue: { l: "En retard", c: "#dc2626", bg: "#fee2e2" },
-                    partially_paid: { l: "Partiellement réglée", c: "#d97706", bg: "#fef3c7" },
-                    disputed: { l: "Contestée", c: "#1e3a6e", bg: "#eef1f8" },
-                    cancelled: { l: "Annulée", c: "#64748b", bg: "#f1f5f9" },
-                  }[inv.status] || { l: "À payer", c: "#d97706", bg: "#fef3c7" };
+                    paid: { l: t("op.fin.inv.paid"), c: "#059669", bg: "#dcfce7" },
+                    overdue: { l: t("op.fin.inv.overdue"), c: "#dc2626", bg: "#fee2e2" },
+                    partially_paid: { l: t("op.fin.inv.partially_paid"), c: "#d97706", bg: "#fef3c7" },
+                    disputed: { l: t("op.fin.inv.disputed"), c: "#1e3a6e", bg: "#eef1f8" },
+                    cancelled: { l: t("op.fin.inv.cancelled"), c: "#64748b", bg: "#f1f5f9" },
+                  }[inv.status] || { l: t("op.fin.inv.aPayer"), c: "#d97706", bg: "#fef3c7" };
                   return (
                     <div key={inv._id} className={styles.invoiceCard}>
                       <div className={styles.invoiceCardHeader}>
                         <div>
                           <div className={styles.invoiceRef}>{inv.reference}</div>
-                          <div className={styles.invoicePeriod}>{MOIS[(inv.month || 1) - 1]} {inv.year}</div>
+                          <div className={styles.invoicePeriod}>{lang === "fr" ? MOIS[(inv.month || 1) - 1] : new Date(2000, (inv.month || 1) - 1, 1).toLocaleDateString(localeDe(lang), { month: "short" })} {inv.year}</div>
                           {/* Facture par entité (voir Invoice.businessId) — un partenaire
                               multi-entités reçoit plusieurs factures le même mois, sans ce
                               libellé elles seraient indiscernables. */}
@@ -4997,25 +4997,25 @@ export default function VendorDashboard() {
                         <span className={styles.invoiceStatusBadge} style={{ background: sc.bg, color: sc.c }}>{sc.l}</span>
                       </div>
                       <div className={styles.invoiceTotalRow}>
-                        <span>Total commissions dues</span>
+                        <span>{t("op.fin.totalComm")}</span>
                         <strong>{fmtResa(inv, inv.totalCommission || 0)}</strong>
                       </div>
                       {(inv.lines || []).map((l, i) => (
                         <div key={i} className={styles.invoiceLineRow}>
-                          <span>{l.bookingRef} ({LIBELLE_LIGNE_FACTURE[l.serviceType] || l.serviceType})</span>
+                          <span>{l.bookingRef} ({libelleOu(t, `op.fin.ligne.${l.serviceType}`, LIBELLE_LIGNE_FACTURE[l.serviceType] || l.serviceType)})</span>
                           <span style={{ color: "#dc2626" }}>{fmtResa({ devise: l.devise || inv.devise }, l.commissionAmount || 0)}</span>
                         </div>
                       ))}
                       {inv.montantRegle > 0 && inv.status !== "paid" && (
-                        <div className={styles.invoiceLineRow}><span>Déjà réglé (confirmé)</span><span>{fmtResa(inv, inv.montantRegle)}</span></div>
+                        <div className={styles.invoiceLineRow}><span>{t("op.fin.dejaRegle")}</span><span>{fmtResa(inv, inv.montantRegle)}</span></div>
                       )}
                       {inv.dueDate && !["paid", "cancelled"].includes(inv.status) && (
-                        <div className={styles.invoiceDue}>Échéance : {fmtDate(inv.dueDate)}</div>
+                        <div className={styles.invoiceDue}>{t("op.fin.echeance", { d: fmtDate(inv.dueDate, lang) })}</div>
                       )}
                       {/* Téléchargement authentifié : un simple lien n'envoie pas le jeton (401). */}
                       <button type="button" onClick={() => downloadAuthPdf(`/api/invoices/${inv._id}/pdf`, `facture-${inv.reference || inv._id}.pdf`)}
                         style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", minHeight:40, borderRadius:8, background:"#0f1b3f", color:"#fff", border:"none", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
-                        <Ico e="⬇️" /> Télécharger la facture PDF
+                        <Ico e="⬇️" /> {t("op.fin.pdfFacture")}
                       </button>
                     </div>
                   );
@@ -5026,10 +5026,10 @@ export default function VendorDashboard() {
 
           {/* Factures de prestation — une par commande terminée (voir issueServiceInvoice) */}
           <div className={styles.dashSection} style={{ marginTop: 24 }}>
-            <div className={styles.dashSectionHeader}><h3>Récapitulatifs de prestation ({serviceInvoices.length})</h3></div>
-            <p className={styles.emptyMsg} style={{ marginTop: 0 }}>Un récapitulatif par commande terminée : le client vous a réglé directement ; la commission due à VIT AUTO est reportée sur votre facture mensuelle.</p>
-            {serviceInvoiceLoading ? <p className={styles.loadingMsg}>Chargement…</p> : serviceInvoices.length === 0 ? (
-              <p className={styles.emptyMsg}>Aucun récapitulatif pour l'instant.</p>
+            <div className={styles.dashSectionHeader}><h3>{t("op.fin.recaps", { n: serviceInvoices.length })}</h3></div>
+            <p className={styles.emptyMsg} style={{ marginTop: 0 }}>{t("op.fin.recapsTxt")}</p>
+            {serviceInvoiceLoading ? <p className={styles.loadingMsg}>{t("op.fin.chargement")}</p> : serviceInvoices.length === 0 ? (
+              <p className={styles.emptyMsg}>{t("op.fin.aucunRecap")}</p>
             ) : (
               <div className={styles.invoiceList}>
                 {serviceInvoices.map((inv) => (
@@ -5037,22 +5037,22 @@ export default function VendorDashboard() {
                     <div className={styles.invoiceCardHeader}>
                       <div>
                         <div className={styles.invoiceRef}>{inv.reference}</div>
-                        <div className={styles.invoicePeriod}>{inv.bookingReference} · {PAY_LABELS[inv.paymentMethod] || inv.paymentMethod || "—"}</div>
+                        <div className={styles.invoicePeriod}>{inv.bookingReference} · {libPay(t, inv.paymentMethod) || inv.paymentMethod || "—"}</div>
                       </div>
-                      <span className={styles.invoiceStatusBadge} style={{ background: "#dcfce7", color: "#059669" }}><CheckCircle2 size={16} aria-hidden="true" /> Émis</span>
+                      <span className={styles.invoiceStatusBadge} style={{ background: "#dcfce7", color: "#059669" }}><CheckCircle2 size={16} aria-hidden="true" /> {t("op.fin.emis")}</span>
                     </div>
                     <div className={styles.invoiceLineRow}>
-                      <span>Réglé par le client (à vous, directement)</span>
+                      <span>{t("op.fin.regleClient")}</span>
                       <span>{fmtResa({ devise: inv.currency }, inv.grossAmount || 0)}</span>
                     </div>
                     <div className={styles.invoiceTotalRow}>
-                      <span>Commission due à VIT AUTO ({Math.round((inv.commissionRate || 0) * 100)} %)</span>
+                      <span>{t("op.fin.commDue", { p: Math.round((inv.commissionRate || 0) * 100) })}</span>
                       <strong>{fmtResa({ devise: inv.currency }, inv.commissionAmount || 0)}</strong>
                     </div>
-                    <div className={styles.invoiceDue}>Terminée le {fmtDate(inv.serviceCompletedAt)}</div>
+                    <div className={styles.invoiceDue}>{t("op.fin.termineeLe", { d: fmtDate(inv.serviceCompletedAt, lang) })}</div>
                     <button type="button" onClick={() => downloadAuthPdf(`/api/service-invoices/${inv._id}/pdf`, `recapitulatif-${inv.reference || inv._id}.pdf`)}
                       style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", minHeight:40, borderRadius:8, background:"#0f1b3f", color:"#fff", border:"none", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
-                      <Ico e="⬇️" /> Télécharger le récapitulatif PDF
+                      <Ico e="⬇️" /> {t("op.fin.pdfRecap")}
                     </button>
                   </div>
                 ))}
@@ -5063,15 +5063,15 @@ export default function VendorDashboard() {
           {/* Contrats — vue groupée (avant, uniquement accessible commande par
               commande via le lien /contract/:bookingId de chaque réservation) */}
           <div className={styles.dashSection} style={{ marginTop: 24 }}>
-            <div className={styles.dashSectionHeader}><h3>Mes contrats ({contracts.length})</h3></div>
-            {contractsLoading ? <p className={styles.loadingMsg}>Chargement…</p> : contracts.length === 0 ? (
-              <p className={styles.emptyMsg}>Aucun contrat généré pour l'instant.</p>
+            <div className={styles.dashSectionHeader}><h3>{t("op.fin.contrats", { n: contracts.length })}</h3></div>
+            {contractsLoading ? <p className={styles.loadingMsg}>{t("op.fin.chargement")}</p> : contracts.length === 0 ? (
+              <p className={styles.emptyMsg}>{t("op.fin.aucunContrat")}</p>
             ) : (
               <div className={styles.invoiceList}>
                 {contracts.map((ct) => {
                   const cs = ct.isSigned
-                    ? { l: "Signé", c: "#059669", bg: "#dcfce7" }
-                    : { l: "En attente de signature", c: "#d97706", bg: "#fef3c7" };
+                    ? { l: t("op.fin.signe"), c: "#059669", bg: "#dcfce7" }
+                    : { l: t("op.fin.attenteSig"), c: "#d97706", bg: "#fef3c7" };
                   return (
                     <div key={ct._id} className={styles.invoiceCard}>
                       <div className={styles.invoiceCardHeader}>
@@ -5083,7 +5083,7 @@ export default function VendorDashboard() {
                       </div>
                       <button type="button" onClick={() => downloadAuthPdf(`/api/contracts/${ct._id}/pdf`, `contrat-${ct.booking?.reference || ct._id}.pdf`)}
                         style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
-                        <Ico e="⬇️" /> Télécharger le contrat PDF
+                        <Ico e="⬇️" /> {t("op.fin.pdfContrat")}
                       </button>
                     </div>
                   );
@@ -5097,24 +5097,24 @@ export default function VendorDashboard() {
               retrouver. Manque réel trouvé en audit. */}
           {legalDocuments.length > 0 && (
             <div className={styles.dashSection} style={{ marginTop: 24 }}>
-              <div className={styles.dashSectionHeader}><h3>Documents légaux — Offre Partenaire Fondateur</h3></div>
+              <div className={styles.dashSectionHeader}><h3>{t("op.fin.legaux")}</h3></div>
               <div className={styles.invoiceList}>
                 {legalDocuments.map((doc) => {
                   const cs = doc.isSigned
-                    ? { l: "Signé", c: "#059669", bg: "#dcfce7" }
-                    : { l: "En attente de signature", c: "#d97706", bg: "#fef3c7" };
+                    ? { l: t("op.fin.signe"), c: "#059669", bg: "#dcfce7" }
+                    : { l: t("op.fin.attenteSig"), c: "#d97706", bg: "#fef3c7" };
                   return (
                     <div key={doc.key} className={styles.invoiceCard}>
                       <div className={styles.invoiceCardHeader}>
                         <div>
                           <div className={styles.invoiceRef}>{doc.label}</div>
-                          <div className={styles.invoicePeriod}>Envoyé le {new Date(doc.sentAt).toLocaleDateString("fr-FR")}</div>
+                          <div className={styles.invoicePeriod}>{t("op.fin.envoyeLe", { d: new Date(doc.sentAt).toLocaleDateString(localeDe(lang)) })}</div>
                         </div>
                         <span className={styles.invoiceStatusBadge} style={{ background: cs.bg, color: cs.c }}>{cs.l}</span>
                       </div>
                       <button type="button" onClick={() => downloadAuthPdf(doc.pdfUrl, `${doc.key}.pdf`)}
                         style={{ display:"inline-flex", alignItems:"center", gap:6, marginTop:10, padding:"6px 14px", borderRadius:8, border:"none", background:"#0f1b3f", color:"#fff", cursor:"pointer", fontSize:".8rem", fontWeight:700 }}>
-                        <Ico e="⬇️" /> Télécharger le PDF
+                        <Ico e="⬇️" /> {t("op.fin.pdf")}
                       </button>
                     </div>
                   );
@@ -5164,12 +5164,12 @@ export default function VendorDashboard() {
         <div className={styles.tabContent}>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20, flexWrap:"wrap", gap:12 }}>
             <div>
-              <h2 style={{ margin:"0 0 4px", fontSize:"1.1rem", fontWeight:800, color:"#0f1b3f", display:"flex", alignItems:"center", gap:8 }}><Ticket size={20} aria-hidden="true" /> Mes réservations personnelles</h2>
-              <p style={{ margin:0, fontSize:"0.84rem", color:"#64748b" }}>Réservations que vous avez effectuées en tant que client.</p>
+              <h2 style={{ margin:"0 0 4px", fontSize:"1.1rem", fontWeight:800, color:"#0f1b3f", display:"flex", alignItems:"center", gap:8 }}><Ticket size={20} aria-hidden="true" /> {t("op.res.titre")}</h2>
+              <p style={{ margin:0, fontSize:"0.84rem", color:"#64748b" }}>{t("op.res.txt")}</p>
             </div>
             <button onClick={fetchPersonalBookings}
               style={{ background:"#f1f5f9", border:"1.5px solid #e2e8f0", borderRadius:8, padding:"7px 14px", fontWeight:700, fontSize:"0.82rem", cursor:"pointer", color:"#0f1b3f" }}>
-              ↻ Actualiser
+              {t("op.res.actualiser")}
             </button>
           </div>
 
@@ -5178,9 +5178,9 @@ export default function VendorDashboard() {
             <div style={{ background:"#fffbeb", border:"2px solid #f59e0b", borderRadius:12, padding:"14px 20px", marginBottom:16, display:"flex", alignItems:"center", gap:14 }}>
               <span style={{ fontSize:"1.6rem" }}><Hand size={16} aria-hidden="true" /></span>
               <div>
-                <p style={{ margin:"0 0 4px", fontWeight:800, color:"#92400e" }}>Transaction à valider</p>
+                <p style={{ margin:"0 0 4px", fontWeight:800, color:"#92400e" }}>{t("op.res.aValider")}</p>
                 <p style={{ margin:0, fontSize:"0.86rem", color:"#78350f" }}>
-                  Le partenaire a enregistré votre transaction. Validez-la ci-dessous.
+                  {t("op.res.aValiderTxt")}
                 </p>
               </div>
             </div>
@@ -5189,13 +5189,13 @@ export default function VendorDashboard() {
           {personalLoading ? (
             <div style={{ textAlign:"center", padding:"3rem", color:"#64748b" }}>
               <div style={{ width:32, height:32, border:"3px solid #e2e8f0", borderTopColor:"#2563eb", borderRadius:"50%", margin:"0 auto 12px", animation:"spin 0.8s linear infinite" }} />
-              <p>Chargement…</p>
+              <p>{t("op.fin.chargement")}</p>
             </div>
           ) : myPersonalBookings.length === 0 ? (
             <div style={{ textAlign:"center", padding:"3rem", color:"#94a3b8" }}>
               <div style={{ marginBottom:12, color:"#cbd5e1", display:"flex", justifyContent:"center" }}><Ticket size={44} aria-hidden="true" /></div>
-              <p style={{ fontWeight:700, color:"#64748b" }}>Aucune réservation personnelle.</p>
-              <p style={{ fontSize:"0.85rem" }}>Réservez un véhicule depuis le catalogue pour voir vos réservations ici.</p>
+              <p style={{ fontWeight:700, color:"#64748b" }}>{t("op.res.aucune")}</p>
+              <p style={{ fontSize:"0.85rem" }}>{t("op.res.aucuneTxt")}</p>
             </div>
           ) : (
             <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
@@ -5214,7 +5214,7 @@ export default function VendorDashboard() {
                   disputed:                  { label:"Litige",            color:"#dc2626", bg:"#fef2f2" },
                 };
                 const sc = STATUS_COLORS[b.status] || STATUS_COLORS.pending;
-                const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day:"2-digit", month:"short", year:"numeric" }) : "—";
+                const fmtDate = (d) => d ? new Date(d).toLocaleDateString(localeDe(lang), { day:"2-digit", month:"short", year:"numeric" }) : "—";
                 const needsValidation = b.status === "waiting_client_validation";
                 return (
                   <div key={b.id} style={{
@@ -5226,45 +5226,45 @@ export default function VendorDashboard() {
                       <div>
                         <div style={{ fontWeight:800, color:"#0f1b3f", fontSize:"0.95rem" }}>{b.vehicleName}</div>
                         <div style={{ fontSize:"0.78rem", color:"#94a3b8", marginTop:2 }}>
-                          Réf. {b.reference || "—"} · {fmtDate(b.createdAt)}
+                          {t("op.res.ref", { r: b.reference || "—", d: fmtDate(b.createdAt) })}
                         </div>
                         {b.partnerName && (
-                          <div style={{ fontSize:"0.78rem", color:"#64748b", marginTop:2 }}>Partenaire : {b.partnerName}</div>
+                          <div style={{ fontSize:"0.78rem", color:"#64748b", marginTop:2 }}>{t("op.res.partenaire", { n: b.partnerName })}</div>
                         )}
                       </div>
                       <span style={{ padding:"3px 12px", borderRadius:99, fontSize:"0.76rem", fontWeight:700, color:sc.color, background:sc.bg }}>
-                        {sc.label}
+                        {libelleOu(t, `op.res.s.${statutCle(b.status)}`, sc.label)}
                       </span>
                     </div>
 
                     {/* Dates & montant */}
                     <div style={{ display:"flex", gap:16, flexWrap:"wrap", fontSize:"0.84rem", color:"#475569", marginBottom:12 }}>
-                      {b.startDate && <span><CalendarDays size={16} aria-hidden="true" /> {fmtDate(b.startDate)} → {fmtDate(b.endDate)}</span>}
-                      {b.days > 0   && <span><Timer size={14} aria-hidden="true" /> {b.days} jour{b.days > 1 ? "s" : ""}</span>}
+                      {b.startDate && <span><CalendarDays size={16} aria-hidden="true" /> {fmtDate(b.startDate)} {lang === "ar" ? "←" : "→"} {fmtDate(b.endDate)}</span>}
+                      {b.days > 0   && <span><Timer size={14} aria-hidden="true" /> {t(b.days > 1 ? "op.res.jours" : "op.res.jour1", { n: b.days })}</span>}
                       {b.montantTotal > 0 && <span style={{ fontWeight:700, color:"#0f1b3f" }}><Banknote size={16} aria-hidden="true" /> {fmtResa(b, b.montantTotal)}</span>}
                     </div>
 
                     {/* Bloc validation si en attente */}
                     {needsValidation && b.transaction && (
                       <div style={{ background:"#fef3c7", border:"1.5px solid #f59e0b", borderRadius:10, padding:"14px 16px", marginBottom:12 }}>
-                        <p style={{ margin:"0 0 8px", fontWeight:800, color:"#92400e" }}><Hand size={16} aria-hidden="true" /> Validation de transaction requise</p>
+                        <p style={{ margin:"0 0 8px", fontWeight:800, color:"#92400e" }}><Hand size={16} aria-hidden="true" /> {t("op.res.validation")}</p>
                         <div style={{ display:"flex", gap:20, flexWrap:"wrap", fontSize:"0.86rem", color:"#78350f", marginBottom:12 }}>
-                          <span>Montant : <strong>{fmtResa(b, Number(b.transaction.finalAmount))}</strong></span>
-                          <span>Mode : <strong>{b.transaction.paymentMethod === "cash" ? "Espèces" : b.transaction.paymentMethod}</strong></span>
-                          {b.transaction.comment && <span>Note : <em>{b.transaction.comment}</em></span>}
+                          <span>{t("op.res.montant")} <strong>{fmtResa(b, Number(b.transaction.finalAmount))}</strong></span>
+                          <span>{t("op.res.mode")} <strong>{b.transaction.paymentMethod === "cash" ? t("gc.pay.cash") : b.transaction.paymentMethod}</strong></span>
+                          {b.transaction.comment && <span>{t("op.res.note")} <em>{b.transaction.comment}</em></span>}
                         </div>
                         <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
                           <button
                             disabled={personalValidating === b.id}
                             onClick={() => handlePersonalValidate(b.id, "validate")}
                             style={{ background:"#10b981", color:"#fff", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:700, fontSize:"0.88rem", cursor:"pointer", opacity: personalValidating === b.id ? 0.6 : 1 }}>
-                            {personalValidating === b.id ? "En cours…" : "Valider — Service effectué"}
+                            {personalValidating === b.id ? t("op.res.enCours") : t("op.res.valider")}
                           </button>
                           <button
                             disabled={personalValidating === b.id}
                             onClick={() => setPersonalDispute(b.id)}
                             style={{ background:"#fef2f2", color:"#dc2626", border:"1.5px solid #fca5a5", borderRadius:8, padding:"9px 18px", fontWeight:700, fontSize:"0.88rem", cursor:"pointer" }}>
-                            <AlertTriangle size={16} aria-hidden="true" /> Signaler un problème
+                            <AlertTriangle size={16} aria-hidden="true" /> {t("op.res.signaler")}
                           </button>
                         </div>
                       </div>
@@ -5272,13 +5272,13 @@ export default function VendorDashboard() {
 
                     {b.status === "disputed" && (
                       <div style={{ background:"#fef2f2", border:"1px solid #fca5a5", borderRadius:8, padding:"10px 14px", fontSize:"0.85rem", color:"#991b1b" }}>
-                        <AlertTriangle size={16} aria-hidden="true" /> Problème signalé par le client — l'équipe VIT AUTO l'instruit avec vous.
+                        <AlertTriangle size={16} aria-hidden="true" /> {t("op.res.litige")}
                       </div>
                     )}
 
                     {b.status === "completed" && (
                       <div style={{ background:"#ecfdf5", border:"1px solid #a7f3d0", borderRadius:8, padding:"10px 14px", fontSize:"0.85rem", color:"#065f46", fontWeight:600 }}>
-                        <Flag size={16} aria-hidden="true" /> Réservation terminée avec succès.
+                        <Flag size={16} aria-hidden="true" /> {t("op.res.terminee")}
                       </div>
                     )}
                   </div>
@@ -5293,10 +5293,10 @@ export default function VendorDashboard() {
               onClick={() => setPersonalDispute(null)}>
               <div style={{ background:"#fff", borderRadius:16, padding:"2rem", maxWidth:440, width:"100%", boxShadow:"0 20px 60px rgba(0,0,0,0.2)" }}
                 onClick={(e) => e.stopPropagation()}>
-                <h3 style={{ margin:"0 0 12px", color:"#0f1b3f" }}><AlertTriangle size={16} aria-hidden="true" /> Signaler un problème</h3>
-                <p style={{ fontSize:"0.9rem", color:"#64748b", marginBottom:12 }}>Décrivez le problème rencontré. L’équipe VIT AUTO instruira votre réclamation avec le partenaire.</p>
+                <h3 style={{ margin:"0 0 12px", color:"#0f1b3f" }}><AlertTriangle size={16} aria-hidden="true" /> {t("op.res.signaler")}</h3>
+                <p style={{ fontSize:"0.9rem", color:"#64748b", marginBottom:12 }}>{t("op.res.litigeTxt")}</p>
                 <textarea rows={4}
-                  placeholder="Ex : Montant incorrect, service non effectué…"
+                  placeholder={t("op.res.litigePh")}
                   value={personalDisputeText}
                   onChange={(e) => setPersonalDisputeText(e.target.value)}
                   style={{ width:"100%", borderRadius:8, border:"1.5px solid #e2e8f0", padding:"10px 12px", fontSize:"0.88rem", fontFamily:"inherit", resize:"vertical", boxSizing:"border-box", marginBottom:14 }} />
@@ -5305,11 +5305,11 @@ export default function VendorDashboard() {
                     disabled={!personalDisputeText.trim() || personalValidating}
                     onClick={() => handlePersonalValidate(personalDispute, "dispute", personalDisputeText)}
                     style={{ flex:1, background:"#dc2626", color:"#fff", border:"none", borderRadius:8, padding:"10px", fontWeight:700, cursor:"pointer" }}>
-                    {personalValidating ? "Envoi…" : "Confirmer le litige"}
+                    {personalValidating ? t("op.res.envoi") : t("op.res.confirmerLitige")}
                   </button>
                   <button onClick={() => { setPersonalDispute(null); setPersonalDisputeText(""); }}
                     style={{ background:"transparent", border:"1.5px solid #e2e8f0", borderRadius:8, padding:"10px 16px", cursor:"pointer", color:"#64748b" }}>
-                    Annuler
+                    {t("op.annuler")}
                   </button>
                 </div>
               </div>
@@ -5322,20 +5322,20 @@ export default function VendorDashboard() {
       {rejectModal && (
         <div className={styles.modalBackdrop} onClick={() => { setRejectModal(null); setRejectReasonCode(""); setRejectNote(""); }}>
           <div className={styles.rejectModal} onClick={(e) => e.stopPropagation()}>
-            <h3>Refuser la commande</h3>
-            <p>Motif du refus <span style={{ color: "#dc2626" }}>*</span> (le client sera notifié) :</p>
+            <h3>{t("op.ref.titre")}</h3>
+            <p>{t("op.ref.motif")} <span style={{ color: "#dc2626" }}>*</span> {t("op.ref.notifie")}</p>
             <select value={rejectReasonCode} onChange={(e) => setRejectReasonCode(e.target.value)} style={{ width: "100%", marginBottom: 10 }}>
-              <option value="">— Sélectionnez un motif —</option>
+              <option value="">{t("op.ref.choisir")}</option>
               {PARTNER_CANCEL_REASONS.map(([code, label]) => (
-                <option key={code} value={code}>{label}</option>
+                <option key={code} value={code}>{libelleOu(t, `op.ref.m.${code}`, label)}</option>
               ))}
             </select>
-            <p>Précisions (optionnel) :</p>
-            <textarea rows={3} className={styles.rejectTextarea} placeholder="Ex : Véhicule indisponible à ces dates…"
+            <p>{t("op.ref.precisions")}</p>
+            <textarea rows={3} className={styles.rejectTextarea} placeholder={t("op.ref.ph")}
               value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} />
             <div className={styles.rejectActions}>
-              <button className={styles.btnRefuseModal} disabled={!rejectReasonCode} onClick={handleReject}>Confirmer le refus</button>
-              <button className={styles.btnSecondary} onClick={() => { setRejectModal(null); setRejectReasonCode(""); setRejectNote(""); }}>Annuler</button>
+              <button className={styles.btnRefuseModal} disabled={!rejectReasonCode} onClick={handleReject}>{t("op.ref.confirmer")}</button>
+              <button className={styles.btnSecondary} onClick={() => { setRejectModal(null); setRejectReasonCode(""); setRejectNote(""); }}>{t("op.annuler")}</button>
             </div>
           </div>
         </div>
