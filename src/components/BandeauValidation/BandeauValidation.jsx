@@ -8,7 +8,10 @@ import { Ban, Check, Hourglass } from "lucide-react";
 // une entreprise…) — calculées par le serveur (/api/users/me/validation).
 // Remplace les bandeaux « KYC en attente » / « Certification requise », qui
 // réclamaient à un chauffeur des documents qu'on ne lui demande pas.
-export default function BandeauValidation({ token, styles, publicationOuverte }) {
+// `carteDemarrageVisible` (26/12/2026) : sur le tableau de bord, la carte
+// « Démarrer comme partenaire » liste déjà les mêmes pièces (même source
+// serveur) — le bandeau y faisait doublon. Seule la suspension reste affichée.
+export default function BandeauValidation({ token, styles, publicationOuverte, carteDemarrageVisible = false }) {
   const v = useValidationPartenaire(token);
   if (!v) return null;
 
@@ -21,6 +24,8 @@ export default function BandeauValidation({ token, styles, publicationOuverte })
       </div>
     );
   }
+
+  if (carteDemarrageVisible) return null;
 
   const manquants = Array.isArray(v.manquants)
     ? v.manquants.filter((m) => m && typeof m === "object")

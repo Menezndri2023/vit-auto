@@ -7,7 +7,7 @@ const etat = vi.hoisted(() => ({ v: null }));
 vi.mock("../../hooks/useValidationPartenaire", () => ({ default: () => etat.v }));
 
 const identite = { code: "identite", libelle: "Pièce d'identité et selfie (vérification d'identité)", lien: "/kyc" };
-const afficher = (v) => { etat.v = v; return render(<MemoryRouter><BandeauValidation token="t" styles={{}} /></MemoryRouter>); };
+const afficher = (v, props = {}) => { etat.v = v; return render(<MemoryRouter><BandeauValidation token="t" styles={{}} {...props} /></MemoryRouter>); };
 
 // Identité pour tous (13/12/2026) : un partenaire déjà validé à qui une pièce
 // est demandée voit un bandeau « Compte actif », jamais « Compte à valider ».
@@ -31,5 +31,17 @@ describe("Bandeau de validation", () => {
     afficher({ statut: "a_completer", manquants: [identite] });
     expect(screen.getByText(/Compte à valider/)).toBeTruthy();
     expect(screen.queryByTestId("bandeau-piece-demandee")).toBeNull();
+  });
+
+  // 26/12/2026 : sur le tableau de bord, la carte « Démarrer » liste déjà les
+  // pièces — pas de doublon ; la suspension, elle, reste toujours affichée.
+  it("tableau de bord (carte Démarrer visible) : pas de bandeau en double", () => {
+    const { container } = afficher({ statut: "a_completer", manquants: [identite] }, { carteDemarrageVisible: true });
+    expect(container.textContent).toBe("");
+  });
+
+  it("tableau de bord : la suspension reste affichée", () => {
+    afficher({ statut: "suspendu", manquants: [] }, { carteDemarrageVisible: true });
+    expect(screen.getByText(/Dossier suspendu/)).toBeTruthy();
   });
 });

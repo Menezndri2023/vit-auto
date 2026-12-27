@@ -3757,7 +3757,7 @@ export default function VendorDashboard() {
           métier et son entité, calculées par le serveur. */}
       {/* L'offre Fondateur ne dispense d'aucune pièce (15/12/2026) : le bandeau
           vaut pour tous les partenaires. */}
-      <BandeauValidation token={token} styles={styles} publicationOuverte={!!user.peutPublier} />
+      <BandeauValidation token={token} styles={styles} publicationOuverte={!!user.peutPublier} carteDemarrageVisible={activeTab === "dashboard"} />
       <BandeauActivation token={token} styles={styles} partenaire={user?.role === "partenaire"} />
 
       {/* ══ NAVIGATION ════════════════════════════════════════════════════ */}
