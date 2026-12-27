@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useChat } from "../../context/ChatContext";
 import { useToast } from "../../context/ToastContext";
+import { useI18n } from "../../context/I18nContext";
 import { repondre, repondreIntention, accueil } from "./assistant/assistant";
 import { LIBELLES, suggestionsPour } from "./assistant/connaissances";
 import { texte } from "./assistant/moteur";
@@ -154,6 +155,7 @@ function ChannelList({ onSelect, onOpenChannel, user }) {
 
 // ── Vue : conversation ────────────────────────────────────────────────────
 function ConversationView({ channel, onHumain, onLien }) {
+  const { t } = useI18n();
   const { user }   = useAuth();
   const { messages, sendMessage, activeChat, setBlocked } = useChat();
   const { error }  = useToast();
@@ -279,7 +281,7 @@ function ConversationView({ channel, onHumain, onLien }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKey}
         />
-        <button className={styles.sendBtn} onClick={handleSend} disabled={!text.trim() || sending} aria-label="Envoyer">
+        <button className={styles.sendBtn} onClick={handleSend} disabled={!text.trim() || sending} aria-label={t("chat.send")}>
           <SendHorizontal size={16} aria-hidden="true" />
         </button>
       </div>
@@ -292,6 +294,7 @@ function ConversationView({ channel, onHumain, onLien }) {
 // COMPOSANT PRINCIPAL
 // ══════════════════════════════════════════════════════════════════════════
 export default function Chat() {
+  const { t } = useI18n();
   const { user, isAuthenticated } = useAuth();
   const { open, setOpen, closeChat, openOrCreateChat, selectChat, activeChat, unreadTotal, loading, setBlocked } = useChat();
   const { error } = useToast();
@@ -407,7 +410,7 @@ export default function Chat() {
     <>
       {/* ── Bouton flottant ── */}
       <div className={styles.fab}>
-        <button className={styles.fabBtn} onClick={handleFab} aria-label="Ouvrir le chat">
+        <button className={styles.fabBtn} onClick={handleFab} aria-label={t("chat.open")}>
           {open ? <X size={24} aria-hidden="true" /> : <MessageCircle size={24} aria-hidden="true" />}
           {!open && unreadTotal > 0 && (
             <span className={styles.fabBadge}>{unreadTotal > 9 ? "9+" : unreadTotal}</span>
@@ -421,7 +424,7 @@ export default function Chat() {
           {/* Header */}
           <div className={styles.header}>
             {view === "convo" && (
-              <button className={styles.headerBack} onClick={handleBack} aria-label="Retour à la liste">←</button>
+              <button className={styles.headerBack} onClick={handleBack} aria-label={t("chat.backToList")}>←</button>
             )}
             <div className={styles.headerAvatar}>
               {view === "convo"
@@ -443,7 +446,7 @@ export default function Chat() {
                 <button
                   type="button"
                   className={styles.headerMenuBtn}
-                  aria-label="Options de la conversation"
+                  aria-label={t("chat.options")}
                   aria-expanded={menuActionsOpen}
                   onClick={() => setMenuActionsOpen((o) => !o)}
                 >⋯</button>
@@ -471,7 +474,7 @@ export default function Chat() {
                 )}
               </div>
             )}
-            <button className={styles.headerClose} onClick={handleFab} aria-label="Fermer la messagerie">✕</button>
+            <button className={styles.headerClose} onClick={handleFab} aria-label={t("chat.close")}>✕</button>
           </div>
 
           {/* Corps */}

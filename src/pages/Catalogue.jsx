@@ -18,6 +18,7 @@ import { slugifyCity } from "../constants/citySlug";
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, isWeatherDependent } from "../constants/activityTypes";
 import { PART_CATEGORIES, PART_CATEGORY_LABELS, PART_CATEGORY_ICONS, PART_CONDITION_LABELS } from "../constants/spareParts";
 import { useI18n } from "../context/I18nContext";
+import { libelleTraduit } from "../i18n/libelles";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { optimizedImageUrl } from "../utils/imageOptim";
 import { repliInternational, annonceVisible } from "../utils/repliInternational";
@@ -151,9 +152,9 @@ export function DriverCard({ d }) {
   // PriceTag / Driver.js, même principe que les véhicules (bug réel corrigé
   // en audit : aucun des deux n'existait pour les chauffeurs jusqu'ici, tarif
   // toujours imposé en USD sans possibilité de figer une devise d'affichage).
-  const priceUnit = d.tarifHeure > 0 ? { amount: d.tarifHeure, entered: d.tarifHeureEntered, suffix: "/h" }
-    : d.tarif > 0 ? { amount: d.tarif, entered: d.tarifEntered, suffix: "/jour" }
-    : d.tarifDemiJournee > 0 ? { amount: d.tarifDemiJournee, entered: d.tarifDemiJourneeEntered, suffix: "/demi-j." }
+  const priceUnit = d.tarifHeure > 0 ? { amount: d.tarifHeure, entered: d.tarifHeureEntered, suffix: t("drv.perHour") }
+    : d.tarif > 0 ? { amount: d.tarif, entered: d.tarifEntered, suffix: t("drv.perDay") }
+    : d.tarifDemiJournee > 0 ? { amount: d.tarifDemiJournee, entered: d.tarifDemiJourneeEntered, suffix: t("drv.perHalfDay") }
     : null;
   // Transfert à prix fixe (2026-11-30) : montré en plus du tarif principal —
   // c'est souvent ce que le visiteur cherche (aéroport ↔ ville).
@@ -189,14 +190,14 @@ export function DriverCard({ d }) {
           {d.vehiculePersonnel ? t("catalogue.driverWithVehicle", { type: d.typeVehicule ? ` (${d.typeVehicule})` : "" }) : t("catalogue.driverNoVehicle")}
         </span>
         {d.langues?.length > 0 && (
-          <span className={styles.ieCardMeta}><Ico e="💬" /> {d.langues.join(", ")}</span>
+          <span className={styles.ieCardMeta}><Ico e="💬" /> {d.langues.map((l) => libelleTraduit(t, "langueParlee", l)).join(", ")}</span>
         )}
         {d.delaiReponse?.repondVite && (
           <span className={styles.ieCardMeta} style={{ color: "#15803d", fontWeight: 700 }}><Ico e="⚡" /> Répond en général {d.delaiReponse.libelle}</span>
         )}
         {forfait && (
           <span className={styles.ieCardMeta} style={{ fontWeight: 700, color: "#0f1b3f" }}>
-            <Ico e="✈️" /> {forfait.libelle || "Transfert"} : <PriceTag amountUSD={forfait.prix} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" compact />
+            <Ico e="✈️" /> {forfait.libelle || t("drv.transfer")} : <PriceTag amountUSD={forfait.prix} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix={t("drv.perTrip")} compact />
           </span>
         )}
         <div className={styles.ieCardFooter}>
@@ -204,14 +205,14 @@ export function DriverCard({ d }) {
             <div className={styles.ieCardPrice}>
               {priceUnit
                 ? <PriceTag amountUSD={priceUnit.amount} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={priceUnit.entered} enteredCurrency={d.priceEntryCurrency} suffix={priceUnit.suffix} />
-                : forfait ? <PriceTag amountUSD={forfait.prix} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix="/trajet" />
+                : forfait ? <PriceTag amountUSD={forfait.prix} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={d.priceEntryCurrency} suffix={t("drv.perTrip")} />
                 : d.tarifMois > 0 ? null
                 : t("catalogue.priceOnRequest")}
             </div>
             {/* Tarif mensuel facultatif du chauffeur (2026-09-16). */}
             {d.tarifMois > 0 && (
               <div style={{ fontSize: ".78rem", fontWeight: 700, color: "#475569", marginTop: 2 }}>
-                ou <PriceTag amountUSD={d.tarifMois} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={d.tarifMoisEntered} enteredCurrency={d.priceEntryCurrency} suffix="/mois" compact />
+                {t("card.or")} <PriceTag amountUSD={d.tarifMois} pinnedCurrency={d.currency} devisePrix={d.prixDevise} enteredAmount={d.tarifMoisEntered} enteredCurrency={d.priceEntryCurrency} suffix={t("booking.perMonthSuffix")} compact />
               </div>
             )}
           </div>
@@ -234,7 +235,7 @@ export function ActivityCard({ a }) {
           ? <img src={optimizedImageUrl(a.thumbnail || a.images[0], { width: 640 })} alt={a.title} loading="lazy" decoding="async" width="320" height="200" />
           : <div className={styles.ieCardImgFallback}>{ACTIVITY_TYPE_ICONS[a.activityType] || "🎟️"}</div>
         }
-        <div className={styles.ieCardTypeBadge}>{ACTIVITY_TYPE_ICONS[a.activityType] || "🎟️"} {ACTIVITY_TYPE_LABELS[a.activityType] || a.activityType}</div>
+        <div className={styles.ieCardTypeBadge}>{ACTIVITY_TYPE_ICONS[a.activityType] || "🎟️"} {libelleTraduit(t, "activity", a.activityType, ACTIVITY_TYPE_LABELS)}</div>
         {a.essaiDisponible && <div className={styles.ieCardIncoterm}>{t("catalogue.trialAvailableBadge")}</div>}
       </div>
       <div className={styles.ieCardBody}>
@@ -263,6 +264,8 @@ export function ActivityCard({ a }) {
 }
 
 /* ── Carte Pièce détachée ── */
+// État de la pièce : mêmes libellés que les annonces import-export.
+const CLE_ETAT_PIECE = { neuf: "iel.condNew", occasion: "iel.condUsed", reconditionne: "iel.refurbished" };
 export function PartCard({ p }) {
   const { t } = useI18n();
   const isImport = p.saleMode === "import";
@@ -273,16 +276,16 @@ export function PartCard({ p }) {
           ? <img src={optimizedImageUrl(p.thumbnail || p.images[0], { width: 640 })} alt={p.title} loading="lazy" decoding="async" width="320" height="200" />
           : <div className={styles.ieCardImgFallback}>{PART_CATEGORY_ICONS[p.category] || "📦"}</div>
         }
-        <div className={styles.ieCardTypeBadge}>{PART_CATEGORY_ICONS[p.category] || "📦"} {PART_CATEGORY_LABELS[p.category] || p.category}</div>
+        <div className={styles.ieCardTypeBadge}>{PART_CATEGORY_ICONS[p.category] || "📦"} {libelleTraduit(t, "part", p.category, PART_CATEGORY_LABELS)}</div>
         <div className={styles.ieCardIncoterm}>{isImport ? t("catalogue.partImport") : t("catalogue.partDirect")}</div>
       </div>
       <div className={styles.ieCardBody}>
         {p.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
         <strong className={styles.ieCardTitle}>{p.title}</strong>
         <span className={styles.ieCardMeta}>
-          {PART_CONDITION_LABELS[p.condition] || p.condition}
+          {CLE_ETAT_PIECE[p.condition] ? t(CLE_ETAT_PIECE[p.condition]) : (PART_CONDITION_LABELS[p.condition] || p.condition)}
           {p.brand && <> · {p.brand}</>}
-          {p.reference && <> · réf. {p.reference}</>}
+          {p.reference && <> · {t("catalogue.partRef")} {p.reference}</>}
         </span>
         <span className={styles.ieCardMeta}>
           <Ico e="📍" /> {p.ville || "—"} · <Ico e="🚚" /> {p.shipping?.mode === "gratuit" ? t("catalogue.partFreeShipping") : t("catalogue.partDelivered")}
@@ -891,7 +894,7 @@ const Catalogue = () => {
                   className={`${styles.typePill} ${partCategoryFilter === pc ? styles.typePillActive : ""}`}
                   onClick={() => { setPartCategoryFilter(pc); setParam("partCategory", pc); }}>
                   <span>{pc === "Tous" ? "🔩" : (PART_CATEGORY_ICONS[pc] || "📦")}</span>
-                  <span>{pc === "Tous" ? t("catalogue.filterAll") : (PART_CATEGORY_LABELS[pc] || pc)}</span>
+                  <span>{pc === "Tous" ? t("catalogue.filterAll") : libelleTraduit(t, "part", pc, PART_CATEGORY_LABELS)}</span>
                 </button>
               ))}
             </div>
@@ -903,7 +906,7 @@ const Catalogue = () => {
                   className={`${styles.typePill} ${activityTypeFilter === at ? styles.typePillActive : ""}`}
                   onClick={() => { setActivityTypeFilter(at); setParam("activityType", at); }}>
                   <span>{at === "Tous" ? "🎈" : (ACTIVITY_TYPE_ICONS[at] || "🎟️")}</span>
-                  <span>{at === "Tous" ? t("catalogue.filterAll") : (ACTIVITY_TYPE_LABELS[at] || at)}</span>
+                  <span>{at === "Tous" ? t("catalogue.filterAll") : libelleTraduit(t, "activity", at, ACTIVITY_TYPE_LABELS)}</span>
                 </button>
               ))}
             </div>

@@ -1,4 +1,5 @@
 import { useCurrency } from "../../context/CurrencyContext";
+import { useI18n } from "../../context/I18nContext";
 import styles from "./PriceTag.module.css";
 import { arrondiConverti } from "../../utils/arrondiConverti";
 
@@ -30,6 +31,7 @@ import { arrondiConverti } from "../../utils/arrondiConverti";
 // une saisie exacte) et son équivalent USD n'est qu'un pivot de calcul.
 export default function PriceTag({ amountUSD: montantRecu, amount, sourceCurrency, pinnedCurrency: devisFigee, enteredAmount: saisie, enteredCurrency: deviseSaisieRecue, devisePrix, suffix = "", compact = false, className = "" }) {
   const { fmtDual, fmtPinned, fmtFromCurrencyDual, formatLiteral, currentCurrency, rateFromUSD, choixManuel } = useCurrency();
+  const { t } = useI18n();
   const enDevise = !!devisePrix && String(devisePrix).toUpperCase() !== "USD" && montantRecu != null && !isNaN(montantRecu);
   const codePrix = enDevise ? String(devisePrix).toUpperCase() : null;
   const amountUSD = enDevise ? montantRecu / (rateFromUSD(codePrix) || 1) : montantRecu;
@@ -82,7 +84,7 @@ export default function PriceTag({ amountUSD: montantRecu, amount, sourceCurrenc
   return (
     <span className={`${styles.wrap} ${compact ? styles.compact : ""} ${className}`}>
       <span className={styles.primary}>{primary}{suffix}</span>
-      {secondary && <span className={styles.secondary}>réel : {secondary}{suffix}</span>}
+      {secondary && <span className={styles.secondary}>{t("price.real")} {secondary}{suffix}</span>}
     </span>
   );
 }

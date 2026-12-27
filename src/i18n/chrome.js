@@ -171,4 +171,19 @@ export default {
   "nf.desc":        { fr: "Cette page n'existe pas ou a été déplacée. Revenez à l'accueil pour explorer nos véhicules.", en: "This page does not exist or has been moved. Head back to the home page to browse our vehicles.", ar: "هذه الصفحة غير موجودة أو تم نقلها. عُد إلى الصفحة الرئيسية لتصفّح مركباتنا.", es: "Esta página no existe o se ha movido. Vuelve al inicio para explorar nuestros vehículos.", zh: "该页面不存在或已被移动。返回首页浏览我们的车辆。" },
   "nf.home":        { fr: "← Retour à l'accueil", en: "← Back to home", ar: "← العودة إلى الرئيسية", es: "← Volver al inicio", zh: "← 返回首页" },
   "nf.catalogue":   { fr: "Voir le catalogue", en: "Browse the catalogue", ar: "تصفّح الفهرس", es: "Ver el catálogo", zh: "浏览目录" },
+
+  // ─── Mise en avant, carrousel, messagerie, prix (2026-12-26) ──────────────
+  "spot.duration":          { fr: "{min} min", en: "{min} min", ar: "{min} دقيقة", es: "{min} min", zh: "{min}分钟" },
+  "spot.durationCapacity":  { fr: "{min} min · jusqu'à {n} pers.", en: "{min} min · up to {n} people", ar: "{min} دقيقة · حتى {n} أشخاص", es: "{min} min · hasta {n} personas", zh: "{min}分钟 · 最多{n}人" },
+  "hero.slideOf":           { fr: "Annonce {i} sur {n}", en: "Listing {i} of {n}", ar: "الإعلان {i} من {n}", es: "Anuncio {i} de {n}", zh: "第{i}条，共{n}条" },
+  "hero.importFromCountry": { fr: "Véhicules à importer depuis : {pays}", en: "Vehicles to import from: {pays}", ar: "مركبات للاستيراد من: {pays}", es: "Vehículos para importar desde: {pays}", zh: "可从以下地区进口的车辆：{pays}" },
+  "origine.CN":             { fr: "Chine", en: "China", ar: "الصين", es: "China", zh: "中国" },
+  "origine.FR":             { fr: "France", en: "France", ar: "فرنسا", es: "Francia", zh: "法国" },
+  "origine.AE":             { fr: "Dubaï", en: "Dubai", ar: "دبي", es: "Dubái", zh: "迪拜" },
+  "chat.open":              { fr: "Ouvrir le chat", en: "Open chat", ar: "فتح المحادثة", es: "Abrir el chat", zh: "打开聊天" },
+  "chat.close":             { fr: "Fermer la messagerie", en: "Close messages", ar: "إغلاق الرسائل", es: "Cerrar la mensajería", zh: "关闭消息" },
+  "chat.send":              { fr: "Envoyer", en: "Send", ar: "إرسال", es: "Enviar", zh: "发送" },
+  "chat.backToList":        { fr: "Retour à la liste", en: "Back to the list", ar: "العودة إلى القائمة", es: "Volver a la lista", zh: "返回列表" },
+  "chat.options":           { fr: "Options de la conversation", en: "Conversation options", ar: "خيارات المحادثة", es: "Opciones de la conversación", zh: "对话选项" },
+  "price.real":             { fr: "réel :", en: "actual:", ar: "الفعلي:", es: "real:", zh: "实际：" },
 };

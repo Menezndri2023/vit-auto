@@ -1,5 +1,6 @@
 import Ico from "../components/Icone/Ico";
 import { resumeOffreFinancement } from "../utils/ficheLeasing";
+import { CLE_BOITE, CLE_CARBURANT, CLE_ETAT, libelleVehicule } from "../utils/libellesVehicule";
 import { CalendarDays, CircleDot, Cog, Fuel, Gauge, Palette, Snowflake, Sparkles, Tag, Users } from "lucide-react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -105,7 +106,7 @@ function InspectionSection({ vehicleId }) {
       {report.defects?.length > 0 && (
         <div className={styles.defects}>
           <button className={styles.defectsToggle} onClick={() => setOpen((o) => !o)}>
-            <Ico e="⚠" /> {report.defects.length} défaut(s) signalé(s) {open ? "▲" : "▼"}
+            <Ico e="⚠" /> {t(report.defects.length === 1 ? "fiche.defectsOne" : "fiche.defectsMany", { n: report.defects.length })} {open ? "▲" : "▼"}
           </button>
           {open && (
             <div className={styles.defectsList}>
@@ -157,7 +158,7 @@ function LeasingCard({ leasing, fmt, t }) {
         </div>
         <div className={styles.leasingItem}>
           <span>{t("vd.leasing.rate")}</span>
-          <strong>{leasing.tauxInteret || 0} % / an</strong>
+          <strong>{leasing.tauxInteret || 0} {t("fiche.percentPerYear")}</strong>
         </div>
       </div>
       {leasing.description && (
@@ -210,7 +211,7 @@ function ReviewsSection({ vehicleId, t }) {
             <div key={rv._id} className={styles.reviewItem}>
               <div className={styles.reviewItemHead}>
                 <span className={styles.reviewAuthor}>
-                  {rv.reviewer?.firstName ? `${rv.reviewer.firstName} ${(rv.reviewer.lastName || "").charAt(0)}.` : "Client VIT AUTO"}
+                  {rv.reviewer?.firstName ? `${rv.reviewer.firstName} ${(rv.reviewer.lastName || "").charAt(0)}.` : t("fiche.anonymousClient")}
                 </span>
                 <span className={styles.reviewStars}>{"★".repeat(rv.note)}{"☆".repeat(5 - rv.note)}</span>
                 <span className={styles.reviewDate}>{new Date(rv.createdAt).toLocaleDateString("fr-FR")}</span>
@@ -240,20 +241,20 @@ function CreditCard({ credit, fmt }) {
       </div>
       <div className={styles.leasingGrid}>
         <div className={styles.leasingItem}>
-          <span>Apport initial</span>
+          <span>{t("vd.leasing.deposit")}</span>
           <strong>{fmt(credit.apportInitial || 0)}</strong>
         </div>
         <div className={styles.leasingItem}>
           <span>{t("fiche.monthly")}</span>
-          <strong className={styles.leasingHighlight}>{fmt(credit.mensualite)} / mois</strong>
+          <strong className={styles.leasingHighlight}>{fmt(credit.mensualite)} / {t("vd.leasing.months")}</strong>
         </div>
         <div className={styles.leasingItem}>
           <span>{t("fiche.duration")}</span>
-          <strong>{credit.duree} mois</strong>
+          <strong>{credit.duree} {t("vd.leasing.months")}</strong>
         </div>
         <div className={styles.leasingItem}>
-          <span>Taux</span>
-          <strong>{credit.tauxInteret || 0} % / an</strong>
+          <span>{t("vd.leasing.rate")}</span>
+          <strong>{credit.tauxInteret || 0} {t("fiche.percentPerYear")}</strong>
         </div>
       </div>
       {credit.description && (
@@ -261,7 +262,7 @@ function CreditCard({ credit, fmt }) {
       )}
       <BonASavoirFinancement lignes={resumeOffreFinancement(credit, "credit", fmt)} testId="bon-a-savoir-credit" />
       <div className={styles.leasingTotal}>
-        <span>Total sur {credit.duree} mois</span>
+        <span>{t("vd.leasing.total")} {credit.duree} {t("vd.leasing.months")}</span>
         <strong>{fmt(totalEstime)}</strong>
       </div>
     </div>
@@ -479,13 +480,13 @@ export default function VehicleDetails() {
   };
 
   const specs = [
-    vehicle.carburant    && { key: "carburant",    label: t("vehicle.fuel")         || "Carburant",   value: vehicle.carburant },
-    vehicle.transmission && { key: "transmission", label: t("vehicle.transmission") || "Transmission", value: vehicle.transmission },
+    vehicle.carburant    && { key: "carburant",    label: t("vehicle.fuel")         || "Carburant",   value: libelleVehicule(t, CLE_CARBURANT, vehicle.carburant) },
+    vehicle.transmission && { key: "transmission", label: t("vehicle.transmission") || "Transmission", value: libelleVehicule(t, CLE_BOITE, vehicle.transmission) },
     (vehicle.seats || vehicle.nombrePlaces) && { key: "seats", label: t("vehicle.seats") || "Places", value: vehicle.seats || vehicle.nombrePlaces },
     vehicle.annee        && { key: "annee",        label: t("vehicle.year"),        value: vehicle.annee },
     vehicle.kilometrage  && { key: "kilometrage",  label: t("vehicle.mileage"),  value: `${Number(vehicle.kilometrage).toLocaleString("fr-FR")} km` },
     vehicle.couleur      && { key: "couleur",      label: t("vehicle.color")        || "Couleur",      value: vehicle.couleur },
-    vehicle.etat         && { key: "etat",         label: t("vehicle.condition"),         value: vehicle.etat },
+    vehicle.etat         && { key: "etat",         label: t("vehicle.condition"),         value: libelleVehicule(t, CLE_ETAT, vehicle.etat) },
   ].filter(Boolean);
 
   return (
@@ -529,11 +530,11 @@ export default function VehicleDetails() {
           {priceSuffix && <span className={styles.priceSuffix}>{priceSuffix}</span>}
           {!isSale && vehicle.pricePerWeek > 0 && (
             <span className={styles.caution}><Ico e="📅" /> ou <PriceTag amountUSD={vehicle.pricePerWeek} pinnedCurrency={vehicle.currency} devisePrix={vehicle.prixDevise}
-              enteredAmount={vehicle.pricePerWeekEntered} enteredCurrency={vehicle.priceEntryCurrency} suffix=" / semaine" compact /> {t("fiche.fromDays7")}</span>
+              enteredAmount={vehicle.pricePerWeekEntered} enteredCurrency={vehicle.priceEntryCurrency} suffix={` ${t("booking.perWeekSuffix")}`} compact /> {t("fiche.fromDays7")}</span>
           )}
           {!isSale && vehicle.pricePerMonth > 0 && (
             <span className={styles.caution}><Ico e="📅" /> ou <PriceTag amountUSD={vehicle.pricePerMonth} pinnedCurrency={vehicle.currency} devisePrix={vehicle.prixDevise}
-              enteredAmount={vehicle.pricePerMonthEntered} enteredCurrency={vehicle.priceEntryCurrency} suffix=" / mois" compact /> {t("fiche.fromDays30")}</span>
+              enteredAmount={vehicle.pricePerMonthEntered} enteredCurrency={vehicle.priceEntryCurrency} suffix={` ${t("booking.perMonthSuffix")}`} compact /> {t("fiche.fromDays30")}</span>
           )}
           {vehicle.caution > 0 && !isSale && (
             <span className={styles.caution}>{t("vd.caution")} <PriceTag amountUSD={vehicle.caution} pinnedCurrency={vehicle.currency} devisePrix={vehicle.prixDevise}
@@ -544,7 +545,7 @@ export default function VehicleDetails() {
               pas seulement la première. */}
           {!isSale && (vehicle.promotions || []).filter((r) => getDisplayRule([r])).map((r, i) => (
             <span key={i} className={styles.caution} style={{ background: "#fee2e2", color: "#dc2626" }}>
-              <Tag size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {r.label ? r.label : `${r.type === "percent" ? `-${r.value} %` : `-${fmt(montantEnUSD(vehicle, r.value, rateFromUSD))}`}${r.minDays > 1 ? ` dès ${r.minDays} jours` : ""}`}
+              <Tag size="1.1em" aria-hidden="true" style={{ verticalAlign: "-0.15em" }} /> {r.label ? r.label : `${r.type === "percent" ? `-${r.value} %` : `-${fmt(montantEnUSD(vehicle, r.value, rateFromUSD))}`}${r.minDays > 1 ? ` ${t("fiche.fromNDays", { n: r.minDays })}` : ""}`}
             </span>
           ))}
           {!isSale && (vehicle.seasonalRates || []).some((r) => r.active) && (
@@ -748,10 +749,10 @@ export default function VehicleDetails() {
               carburant, assurance, conducteur, livraison, annulation. */}
           {!isSale && (extrasLocation?.bonASavoir?.length > 0 || extrasLocation?.annulation) && (
             <div className={styles.card} data-testid="bon-a-savoir-location">
-              <h3 className={styles.cardTitle}>Bon à savoir avant de réserver</h3>
+              <h3 className={styles.cardTitle}>{t("fiche.goodToKnowBook")}</h3>
               <ul className={styles.condList} style={{ display: "grid", gap: 6, paddingLeft: 18, margin: 0 }}>
                 {extrasLocation.bonASavoir.map((l) => <li key={l}>{l}</li>)}
-                {extrasLocation.annulation && <li>Annulation : {extrasLocation.annulation.libelle}.</li>}
+                {extrasLocation.annulation && <li>{t("fiche.cancellation")} {extrasLocation.annulation.libelle}.</li>}
               </ul>
             </div>
           )}
@@ -760,7 +761,7 @@ export default function VehicleDetails() {
               historique, technique, commercial, créneaux d'essai du vendeur. */}
           {isSale && extrasLocation?.bonASavoir?.length > 0 && (
             <div className={styles.card} data-testid="bon-a-savoir-vente">
-              <h3 className={styles.cardTitle}>Bon à savoir avant d'acheter</h3>
+              <h3 className={styles.cardTitle}>{t("fiche.goodToKnowBuy")}</h3>
               <ul className={styles.condList} style={{ display: "grid", gap: 6, paddingLeft: 18, margin: 0 }}>
                 {extrasLocation.bonASavoir.map((l) => <li key={l}>{l}</li>)}
               </ul>

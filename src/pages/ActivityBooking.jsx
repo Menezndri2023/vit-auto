@@ -5,12 +5,14 @@ import { useVehicles } from "../context/VehicleContext";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useCurrency } from "../context/CurrencyContext";
+import { useI18n } from "../context/I18nContext";
+import { libelleTraduit } from "../i18n/libelles";
 import ReportButton from "../components/ReportButton/ReportButton";
 import PriceTag from "../components/PriceTag/PriceTag";
 import AvisRessource from "../components/AvisRessource/AvisRessource";
-import { ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, isWeatherDependent, WEATHER_CONDITION_TEXT } from "../constants/activityTypes";
+import { ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, isWeatherDependent } from "../constants/activityTypes";
 import styles from "./Booking.module.css";
-import { especesUniquement, MESSAGE_ESPECES } from "../constants/paiement";
+import { especesUniquement } from "../constants/paiement";
 import dbStyles from "./DriverBooking.module.css";
 import { initierPaiement } from "../utils/initierPaiement.js";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
@@ -19,21 +21,23 @@ import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse
 import { CalendarDays, ClipboardCheck, User } from "lucide-react";
 import { FriseEtapes } from "../components/EtapesPublication/EtapesPublication";
 
-// Parcours client en 3 étapes (exploitant, 22/12/2026).
+// Parcours client en 3 étapes (exploitant, 22/12/2026). Libellés traduits au
+// rendu (clés i18n) : la page entière était en français.
 const ETAPES_RESERVATION = [
-  { id: 1, label: "Date et participants", Icone: CalendarDays },
-  { id: 2, label: "Vos informations", Icone: User },
-  { id: 3, label: "Récapitulatif", Icone: ClipboardCheck },
+  { id: 1, cle: "ab.step1", Icone: CalendarDays },
+  { id: 2, cle: "booking.etape2", Icone: User },
+  { id: 3, cle: "booking.etape3", Icone: ClipboardCheck },
 ];
 
 // Mêmes moyens de paiement que DriverBooking.jsx/Booking.jsx (voir Checkout.jsx).
+// Les noms de marque restent tels quels ; carte et espèces sont traduits.
 const METHOD_LABELS = {
   orange_money: "Orange Money",
   wave:         "Wave",
   mtn:          "MTN Mobile Money",
   moov:         "Moov Money",
-  card:         "Carte bancaire",
-  cash:         "Espèces sur place",
+  card:         "booking.paymentCard",
+  cash:         "booking.paymentCash",
 };
 
 const ActivityBooking = () => {
@@ -43,6 +47,8 @@ const ActivityBooking = () => {
   const { user, token } = useAuth();
   const { success, error } = useToast();
   const { methodePermise, catalogCountry, countryCode } = useCurrency();
+  const { t, lang } = useI18n();
+  const libelleMoyen = (val) => (METHOD_LABELS[val]?.includes(".") ? t(METHOD_LABELS[val]) : METHOD_LABELS[val] || val);
 
   // Fiche absente du catalogue chargé (filtré par pays du visiteur depuis le
   // 2026-10-09, ou lien direct avant chargement) : on la lit directement.
@@ -141,16 +147,16 @@ const ActivityBooking = () => {
   // Horaires du partenaire, heure locale du pays de l'activité.
   const horaires = extras.horaires || activity?.horaires || null;
   const horsHoraires = activityStart
-    ? controleHoraireActivite(horaires, { debut: activityStart, dureeMinutes: durationMinutes, pays: activity?.country })
+    ? controleHoraireActivite(horaires, { debut: activityStart, dureeMinutes: durationMinutes, pays: activity?.country }, t)
     : null;
   const ageMin = Number(activity?.ageMin) || 0;
 
   if (!activity) {
     return (
       <div className={styles.content} style={{ maxWidth: 560, margin: "40px auto" }}>
-        <h1 className={dbStyles.driverName}>Activité introuvable</h1>
-        <p className={dbStyles.driverSubtitle}>Cette activité n'est plus disponible ou n'existe pas.</p>
-        <Link to="/catalogue?mode=Autres" className={dbStyles.notFoundLink}>← Retour aux activités</Link>
+        <h1 className={dbStyles.driverName}>{t("ab.notFound")}</h1>
+        <p className={dbStyles.driverSubtitle}>{t("ab.notFoundSub")}</p>
+        <Link to="/catalogue?mode=Autres" className={dbStyles.notFoundLink}>{t("ab.backToActivities")}</Link>
       </div>
     );
   }
@@ -181,8 +187,8 @@ const ActivityBooking = () => {
   // prestataires autorisés dans ce pays (CurrencyContext.methodePermise).
   const paysActivite = activity.country || catalogCountry || countryCode;
   const visibleMethodLabels = especesUniquement("activite")
-    ? { cash: METHOD_LABELS.cash }
-    : Object.fromEntries(Object.entries(METHOD_LABELS).filter(([val]) => methodePermise(val, paysActivite)));
+    ? { cash: libelleMoyen("cash") }
+    : Object.fromEntries(Object.keys(METHOD_LABELS).filter((val) => methodePermise(val, paysActivite)).map((val) => [val, libelleMoyen(val)]));
 
   // Étape 1 → 2 : un visiteur se connecte d'abord, avant de saisir ses
   // informations (la connexion le ramène sur cette page).
@@ -204,11 +210,11 @@ const ActivityBooking = () => {
       return;
     }
     if (isWeatherDependent(activity) && !weatherAck) {
-      error("Merci de confirmer que vous avez pris connaissance de la condition météo.");
+      error(t("ab.errWeather"));
       return;
     }
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim()) {
-      error("Veuillez remplir toutes vos informations.");
+      error(t("ab.errFill"));
       return;
     }
     // Aucun document exigé pour une activité (décision de l'exploitant,
@@ -216,19 +222,19 @@ const ActivityBooking = () => {
     // pas). Le numéro de passeport reste possible, pour les prestataires qui
     // le demandent à l'accueil (plongée, sorties en mer), jamais obligatoire.
     if (!activityStart) {
-      error("Veuillez choisir la date et l'heure de l'activité.");
+      error(t("ab.errDate"));
       return;
     }
     if (activityStart < new Date()) {
-      error("La date de l'activité ne peut pas être dans le passé.");
+      error(t("ab.errPast"));
       return;
     }
     if (!Number.isFinite(Number(participants)) || Number(participants) <= 0) {
-      error("Nombre de participants invalide.");
+      error(t("ab.errParticipants"));
       return;
     }
     if (capacityExceeded) {
-      error("Capacité insuffisante sur ce créneau pour ce nombre de participants.");
+      error(t("ab.errCapacity"));
       return;
     }
     if (horsHoraires) {
@@ -236,15 +242,15 @@ const ActivityBooking = () => {
       return;
     }
     if (ageMin > 0 && !ageConfirme) {
-      error(`Merci de confirmer que chaque participant a au moins ${ageMin} ans.`);
+      error(t("ab.errAge", { n: ageMin }));
       return;
     }
     if (isMobile && !mobileNumber.trim()) {
-      error("Veuillez saisir votre numéro de téléphone mobile.");
+      error(t("ab.errMobile"));
       return;
     }
     if (isCard && (!cardNumber.trim() || !cardHolder.trim())) {
-      error("Veuillez remplir les informations de carte.");
+      error(t("ab.errCard"));
       return;
     }
 
@@ -277,7 +283,7 @@ const ActivityBooking = () => {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Erreur lors de la réservation.");
+      if (!res.ok) throw new Error(data.message || t("ab.errGeneric"));
 
       if (["card", "orange_money", "wave"].includes(selectedMethod) && data.booking?._id) {
         try {
@@ -286,13 +292,13 @@ const ActivityBooking = () => {
             window.location.href = initData.checkoutUrl;
             return;
           }
-          error("La passerelle de paiement est momentanément indisponible. Votre réservation est enregistrée, complétez le paiement depuis votre tableau de bord.");
+          error(t("booking.paymentGatewayDownError"));
           navigate("/booking/success", {
             state: { booking: data.booking, payment: { paymentMethod: selectedMethod, mobileNumber, initFailed: true } },
           });
           return;
         } catch {
-          error("La passerelle de paiement est momentanément indisponible. Votre réservation est enregistrée, complétez le paiement depuis votre tableau de bord.");
+          error(t("booking.paymentGatewayDownError"));
           navigate("/booking/success", {
             state: { booking: data.booking, payment: { paymentMethod: selectedMethod, mobileNumber, initFailed: true } },
           });
@@ -300,12 +306,12 @@ const ActivityBooking = () => {
         }
       }
 
-      success(wantEssai ? "Essai réservé !" : "Réservation envoyée ! En attente de confirmation.");
+      success(t(wantEssai ? "ab.okTrial" : "ab.okSent"));
       navigate("/booking/success", {
         state: { booking: data.booking, payment: { paymentMethod: selectedMethod, mobileNumber } },
       });
     } catch (err) {
-      error(err.message || "Erreur lors de la réservation.");
+      error(err.message || t("ab.errGeneric"));
     } finally {
       setSubmitting(false);
     }
@@ -323,7 +329,7 @@ const ActivityBooking = () => {
 
   return (
     <div className={styles.content} style={{ maxWidth: 640, margin: "32px auto" }}>
-      <Link to="/catalogue?mode=Autres" className={dbStyles.backLink}>← Toutes les activités</Link>
+      <Link to="/catalogue?mode=Autres" className={dbStyles.backLink}>{t("ab.allActivities")}</Link>
 
       <div className={dbStyles.driverSummary}>
         {activity.thumbnail || activity.images?.[0]
@@ -332,9 +338,9 @@ const ActivityBooking = () => {
         }
         <div>
           <strong className={dbStyles.driverName}>{activity.title}</strong>
-          <p className={dbStyles.driverSubtitle}>{ACTIVITY_TYPE_ICONS[activity.activityType] || "🎟️"} {ACTIVITY_TYPE_LABELS[activity.activityType] || activity.activityType}</p>
+          <p className={dbStyles.driverSubtitle}>{ACTIVITY_TYPE_ICONS[activity.activityType] || "🎟️"} {libelleTraduit(t, "activity", activity.activityType, ACTIVITY_TYPE_LABELS)}</p>
           <p className={dbStyles.driverMeta}>
-            <Ico e="📍" /> {activity.ville || "—"} · <Ico e="⏱️" /> {activity.durationMinutes || 60} min · <Ico e="👥" /> jusqu'à {activity.capacity || 1} pers.
+            <Ico e="📍" /> {activity.ville || "—"} · <Ico e="⏱️" /> {activity.durationMinutes || 60} min · <Ico e="👥" /> {t("ab.upTo", { n: activity.capacity || 1 })}
             {activity.noteMoyenne > 0 && <> · <Ico e="⭐" /> {activity.noteMoyenne.toFixed(1)} ({activity.nombreAvis || 0})</>}
           </p>
         </div>
@@ -344,12 +350,12 @@ const ActivityBooking = () => {
       </div>
 
       {galleryImages.length > 0 && (
-        <section className={dbStyles.vehiclePhotos} aria-label="Photos de l'expérience">
-          <h2 className={dbStyles.vehiclePhotosTitle}>Photos de l’expérience</h2>
+        <section className={dbStyles.vehiclePhotos} aria-label={t("ab.photosTitle")}>
+          <h2 className={dbStyles.vehiclePhotosTitle}>{t("ab.photosTitle")}</h2>
           <div className={dbStyles.vehiclePhotosGrid}>
             {galleryImages.map((image, index) => (
-              <a key={image} href={image} target="_blank" rel="noreferrer" aria-label={`Voir la photo ${index + 1} de ${activity.title}`}>
-                <img className={dbStyles.vehiclePhotoImg} src={image} alt={`${activity.title} — photo ${index + 1}`} loading="lazy" decoding="async" />
+              <a key={image} href={image} target="_blank" rel="noreferrer" aria-label={t("ab.photoN", { i: index + 1, titre: activity.title })}>
+                <img className={dbStyles.vehiclePhotoImg} src={image} alt={t("ab.photoAlt", { i: index + 1, titre: activity.title })} loading="lazy" decoding="async" />
               </a>
             ))}
           </div>
@@ -364,17 +370,17 @@ const ActivityBooking = () => {
 
       {/* Parcours client en 3 étapes (22/12/2026) : date et participants (total
           en direct) → vos informations → récapitulatif → réserver. */}
-      <FriseEtapes etapes={ETAPES_RESERVATION} etape={etape} />
+      <FriseEtapes etapes={ETAPES_RESERVATION.map((e) => ({ ...e, label: t(e.cle) }))} etape={etape} />
 
       {etape === 1 && (
         <>
           {(extras.bonASavoir.length > 0 || extras.annulation) && (
-            <section data-testid="bon-a-savoir-activite" aria-label="Bon à savoir avant de réserver"
+            <section data-testid="bon-a-savoir-activite" aria-label={t("fiche.goodToKnowBook")}
               style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 16px", margin: "16px 0" }}>
-              <h2 className={dbStyles.sectionTitle} style={{ marginTop: 0 }}>Bon à savoir avant de réserver</h2>
+              <h2 className={dbStyles.sectionTitle} style={{ marginTop: 0 }}>{t("fiche.goodToKnowBook")}</h2>
               <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6, fontSize: ".9rem", color: "#334155" }}>
                 {extras.bonASavoir.map((l) => <li key={l}>{l}</li>)}
-                {extras.annulation && <li>Annulation : {extras.annulation.libelle}.</li>}
+                {extras.annulation && <li>{t("fiche.cancellation")} {extras.annulation.libelle}.</li>}
               </ul>
             </section>
           )}
@@ -383,21 +389,21 @@ const ActivityBooking = () => {
             <div className={dbStyles.fieldBlockTight}>
               <label className={dbStyles.fieldLabel} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                 <input type="checkbox" checked={wantEssai} onChange={(e) => setWantEssai(e.target.checked)} />
-                <Ico e="🔰" /> Réserver un essai/découverte ({activity.essaiDurationMinutes || 30} min{activity.essaiPrice != null && <>, <PriceTag amountUSD={activity.essaiPrice} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} compact /></>}) au lieu de la session complète
+                <Ico e="🔰" /> {t("ab.trialPrefix")} ({t("spot.duration", { min: activity.essaiDurationMinutes || 30 })}{activity.essaiPrice != null && <>, <PriceTag amountUSD={activity.essaiPrice} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} compact /></>}) {t("ab.trialSuffix")}
               </label>
             </div>
           )}
 
-          <h2 className={dbStyles.sectionTitle}>Date, heure et participants</h2>
+          <h2 className={dbStyles.sectionTitle}>{t("ab.dateTimeTitle")}</h2>
           <div className={dbStyles.dateTimeGrid}>
             <label className={dbStyles.fieldCol}>
-              <span className={dbStyles.fieldColLabel}>Date *</span>
+              <span className={dbStyles.fieldColLabel}>{t("ab.dateLabel")}</span>
               <input type="date" value={activityDate} min={new Date().toISOString().split("T")[0]}
                 onChange={(e) => setActivityDate(e.target.value)}
                 className={dbStyles.textInput} />
             </label>
             <label className={dbStyles.fieldCol}>
-              <span className={dbStyles.fieldColLabel}>Heure *</span>
+              <span className={dbStyles.fieldColLabel}>{t("ab.timeLabel")}</span>
               <input type="time" value={activityTime}
                 onChange={(e) => setActivityTime(e.target.value)}
                 className={dbStyles.textInput} />
@@ -405,7 +411,7 @@ const ActivityBooking = () => {
           </div>
           {horaires && (
             <p className={dbStyles.hoursHint} data-testid="horaires-partenaire">
-              <Ico e="🕘" /> Départs possibles : {libelleHoraires(horaires)} (heure locale). La sortie dure {durationMinutes} min.
+              <Ico e="🕘" /> {t("ab.hours", { horaires: libelleHoraires(horaires, t), min: durationMinutes })}
             </p>
           )}
           {horsHoraires && (
@@ -415,29 +421,29 @@ const ActivityBooking = () => {
           )}
           {capacityExceeded && (
             <div className={dbStyles.conflictWarning}>
-              <Ico e="⛔" /> Capacité insuffisante sur ce créneau ({remainingCapacity} place(s) restante(s)). Choisissez une autre date/heure ou réduisez le nombre de participants.
+              <Ico e="⛔" /> {t("ab.capacityExceeded", { n: remainingCapacity })}
             </div>
           )}
           <div className={dbStyles.fieldBlock}>
-            <label className={dbStyles.fieldLabel}>Nombre de participants</label>
+            <label className={dbStyles.fieldLabel}>{t("ab.participants")}</label>
             <input type="number" min="1" max={activity.capacity || 1} value={participants}
               onChange={(e) => setParticipants(e.target.value)}
               className={dbStyles.textInput} />
             <p className={dbStyles.hoursHint}>
               {activity.priceUnit === "per_session"
-                ? "Prix forfaitaire, quel que soit le nombre de participants."
-                : <><PriceTag amountUSD={unitPrice} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} enteredAmount={enteredUnitPrice} enteredCurrency={activity.priceEntryCurrency} compact /> par personne.</>}
+                ? t("ab.flatPrice")
+                : <><PriceTag amountUSD={unitPrice} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} enteredAmount={enteredUnitPrice} enteredCurrency={activity.priceEntryCurrency} compact /> {t("ab.perPerson")}</>}
             </p>
           </div>
           <div className={dbStyles.fieldBlockTight}>
-            <label className={dbStyles.fieldLabel}>Notes (optionnel)</label>
-            <input type="text" placeholder="Ex : niveau débutant, allergie, préférence horaire..." value={notes}
+            <label className={dbStyles.fieldLabel}>{t("booking.notesPlaceholder")}</label>
+            <input type="text" placeholder={t("ab.notesPh")} value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className={dbStyles.textInput} />
           </div>
 
           <div className={dbStyles.totalBar}>
-            <span className={dbStyles.totalLabel}>Total estimé</span>
+            <span className={dbStyles.totalLabel}>{t("ab.totalEstimated")}</span>
             <strong className={dbStyles.totalValue}>
               <PriceTag amountUSD={total} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} enteredAmount={enteredTotal} enteredCurrency={activity.priceEntryCurrency} />
             </strong>
@@ -445,23 +451,23 @@ const ActivityBooking = () => {
 
           <button type="button" className={dbStyles.submitBtn} onClick={suivant1}
             disabled={!activityStart || capacityExceeded || !!horsHoraires}>
-            Suivant →
+            {t("booking.next")}
           </button>
         </>
       )}
 
       {etape === 2 && (
         <>
-          <h2 className={dbStyles.sectionTitle}>Vos informations</h2>
+          <h2 className={dbStyles.sectionTitle}>{t("booking.etape2")}</h2>
           <div className={dbStyles.formGrid2}>
-            <input className={styles.input} placeholder="Prénom *" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-            <input className={styles.input} placeholder="Nom *" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-            <input className={styles.input} type="email" placeholder="E-mail *" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <input className={styles.input} type="tel" placeholder="Téléphone *" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <input className={`${styles.input} ${dbStyles.fieldFull}`} placeholder="N° de passeport (facultatif)" value={passportNumber} onChange={(e) => setPassportNumber(e.target.value)} />
+            <input className={styles.input} placeholder={t("booking.firstNamePlaceholder")} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+            <input className={styles.input} placeholder={t("booking.lastNamePlaceholder")} value={lastName} onChange={(e) => setLastName(e.target.value)} />
+            <input className={styles.input} type="email" placeholder={t("booking.emailPlaceholder")} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className={styles.input} type="tel" placeholder={t("booking.phonePlaceholder")} value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input className={`${styles.input} ${dbStyles.fieldFull}`} placeholder={t("ab.passportPh")} value={passportNumber} onChange={(e) => setPassportNumber(e.target.value)} />
           </div>
 
-          <h2 className={dbStyles.sectionTitle}>Mode de paiement</h2>
+          <h2 className={dbStyles.sectionTitle}>{t("booking.paymentMethodTitle")}</h2>
           <div className={dbStyles.paymentGrid}>
             {Object.entries(visibleMethodLabels).map(([val, label]) => (
               <label key={val} className={`${dbStyles.paymentOption} ${selectedMethod === val ? dbStyles.paymentOptionActive : ""}`}>
@@ -477,13 +483,13 @@ const ActivityBooking = () => {
               payer sur place au moment de la prestation. */}
           {especesUniquement("activite") && (
             <p style={{ margin: "10px 0 0", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
-              {MESSAGE_ESPECES}
+              {t("ab.cashMessage")}
             </p>
           )}
 
           {isMobile && (
             <div className={dbStyles.fieldBlock}>
-              <label className={dbStyles.fieldLabel}>Numéro Mobile Money</label>
+              <label className={dbStyles.fieldLabel}>{t("checkout.mobileNumber")}</label>
               <input type="tel" placeholder="Ex: +212 6 00 00 00 00" value={mobileNumber}
                 onChange={(e) => setMobileNumber(e.target.value)}
                 className={dbStyles.textInput} />
@@ -493,14 +499,14 @@ const ActivityBooking = () => {
           {isCard && (
             <div className={dbStyles.cardFieldsWrap}>
               <div>
-                <label className={dbStyles.fieldLabel}>Numéro de carte</label>
+                <label className={dbStyles.fieldLabel}>{t("checkout.cardNumber")}</label>
                 <input type="text" placeholder="1234 5678 9012 3456" maxLength={19} value={cardNumber}
                   onChange={(e) => setCardNumber(e.target.value)}
                   className={dbStyles.textInput} />
               </div>
               <div>
-                <label className={dbStyles.fieldLabel}>Titulaire de la carte</label>
-                <input type="text" placeholder="NOM PRÉNOM" value={cardHolder}
+                <label className={dbStyles.fieldLabel}>{t("checkout.cardHolder")}</label>
+                <input type="text" placeholder={t("ab.cardHolderPh")} value={cardHolder}
                   onChange={(e) => setCardHolder(e.target.value)}
                   className={dbStyles.textInput} />
               </div>
@@ -508,10 +514,10 @@ const ActivityBooking = () => {
           )}
 
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
-            <button type="button" className={dbStyles.backLink} onClick={() => setEtape(1)} style={{ background: "none", border: "none", cursor: "pointer", minHeight: 44 }}>← Précédent</button>
+            <button type="button" className={dbStyles.backLink} onClick={() => setEtape(1)} style={{ background: "none", border: "none", cursor: "pointer", minHeight: 44 }}>{t("iel.previous")}</button>
             <button type="button" className={dbStyles.submitBtn} onClick={() => setEtape(3)}
               disabled={!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim() || (isMobile && !mobileNumber.trim()) || (isCard && (!cardNumber.trim() || !cardHolder.trim()))}>
-              Voir le récapitulatif →
+              {t("booking.viewSummary")}
             </button>
           </div>
         </>
@@ -519,32 +525,32 @@ const ActivityBooking = () => {
 
       {etape === 3 && (
         <>
-          <h2 className={dbStyles.sectionTitle}>Récapitulatif</h2>
+          <h2 className={dbStyles.sectionTitle}>{t("booking.etape3")}</h2>
           <ul data-testid="recapitulatif-activite" style={{ margin: "0 0 12px", paddingLeft: 18, lineHeight: 1.7, fontSize: ".9rem", color: "#334155" }}>
-            <li><strong>{activity.title}</strong>{wantEssai ? " — essai / découverte" : ""}</li>
-            <li>{activityStart ? activityStart.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" }) : "—"} · {Number(participants) || 1} participant(s)</li>
+            <li><strong>{activity.title}</strong>{wantEssai ? t("ab.trialTag") : ""}</li>
+            <li>{activityStart ? activityStart.toLocaleString(lang === "zh" ? "zh-Hans" : lang, { dateStyle: "full", timeStyle: "short" }) : "—"} · {t("ab.participantsN", { n: Number(participants) || 1 })}</li>
             <li>{firstName} {lastName} · {email} · {phone}</li>
-            <li>Paiement : {visibleMethodLabels[selectedMethod] || selectedMethod}</li>
+            <li>{t("booking.paymentLabel")} : {visibleMethodLabels[selectedMethod] || selectedMethod}</li>
           </ul>
 
           {(extras.bonASavoir.length > 0 || extras.annulation) && (
-            <section data-testid="bon-a-savoir-activite" aria-label="Bon à savoir avant de réserver"
+            <section data-testid="bon-a-savoir-activite" aria-label={t("fiche.goodToKnowBook")}
               style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 16px", margin: "16px 0" }}>
-              <h2 className={dbStyles.sectionTitle} style={{ marginTop: 0 }}>Bon à savoir avant de réserver</h2>
+              <h2 className={dbStyles.sectionTitle} style={{ marginTop: 0 }}>{t("fiche.goodToKnowBook")}</h2>
               <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6, fontSize: ".9rem", color: "#334155" }}>
                 {extras.bonASavoir.map((l) => <li key={l}>{l}</li>)}
-                {extras.annulation && <li>Annulation : {extras.annulation.libelle}.</li>}
+                {extras.annulation && <li>{t("fiche.cancellation")} {extras.annulation.libelle}.</li>}
               </ul>
             </section>
           )}
 
           {isWeatherDependent(activity) && (
             <div className={dbStyles.fieldBlockTight} style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "12px 14px" }}>
-              <p style={{ margin: "0 0 8px", fontWeight: 800, color: "#1e3a8a", fontSize: ".92rem" }}><Ico e="🌤️" /> Condition météo</p>
-              <p style={{ margin: "0 0 10px", fontSize: ".86rem", color: "#1e3a8a", lineHeight: 1.5 }}>{WEATHER_CONDITION_TEXT}</p>
+              <p style={{ margin: "0 0 8px", fontWeight: 800, color: "#1e3a8a", fontSize: ".92rem" }}><Ico e="🌤️" /> {t("ab.weatherTitle")}</p>
+              <p style={{ margin: "0 0 10px", fontSize: ".86rem", color: "#1e3a8a", lineHeight: 1.5 }}>{t("ab.weatherText")}</p>
               <label className={dbStyles.fieldLabel} style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", minHeight: 44 }}>
                 <input type="checkbox" checked={weatherAck} onChange={(e) => setWeatherAck(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flex: "0 0 auto" }} />
-                <span>J'ai compris que cette sortie est soumise aux conditions météo et qu'elle peut être reportée ou remboursée en cas de conditions défavorables. *</span>
+                <span>{t("ab.weatherAck")}</span>
               </label>
             </div>
           )}
@@ -553,27 +559,27 @@ const ActivityBooking = () => {
             <div className={dbStyles.fieldBlockTight}>
               <label className={dbStyles.fieldLabel} style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", minHeight: 44 }}>
                 <input type="checkbox" checked={ageConfirme} onChange={(e) => setAgeConfirme(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flex: "0 0 auto" }} />
-                <span>Je confirme que chaque participant a au moins {ageMin} ans. *</span>
+                <span>{t("ab.ageConfirm", { n: ageMin })}</span>
               </label>
             </div>
           )}
 
           <div className={dbStyles.totalBar}>
-            <span className={dbStyles.totalLabel}>Total estimé</span>
+            <span className={dbStyles.totalLabel}>{t("ab.totalEstimated")}</span>
             <strong className={dbStyles.totalValue}>
               <PriceTag amountUSD={total} pinnedCurrency={activity.currency} devisePrix={activity.prixDevise} enteredAmount={enteredTotal} enteredCurrency={activity.priceEntryCurrency} />
             </strong>
           </div>
 
           <p data-testid="delai-reponse" style={{ margin: "8px 0", fontSize: ".86rem", color: "#475569" }}>
-            Le partenaire répond sous 2 heures. Sans réponse dans ce délai, la demande est annulée automatiquement et vous êtes prévenu(e).
+            {t("ab.responseDelay")}
           </p>
 
           <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-            <button type="button" className={dbStyles.backLink} onClick={() => setEtape(2)} style={{ background: "none", border: "none", cursor: "pointer", minHeight: 44 }}>← Modifier</button>
+            <button type="button" className={dbStyles.backLink} onClick={() => setEtape(2)} style={{ background: "none", border: "none", cursor: "pointer", minHeight: 44 }}>{t("booking.editButton")}</button>
             <button onClick={handleSubmit} disabled={submitting || !activityStart || capacityExceeded || !!horsHoraires || (ageMin > 0 && !ageConfirme) || (isWeatherDependent(activity) && !weatherAck)}
               className={dbStyles.submitBtn}>
-              {submitting ? "Envoi en cours…" : wantEssai ? "Réserver l'essai" : "Réserver"}
+              {submitting ? t("iel.sending") : wantEssai ? t("ab.bookTrial") : t("card.book")}
             </button>
           </div>
         </>

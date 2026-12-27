@@ -84,7 +84,7 @@ const VehicleList = () => {
             type="button"
             className={`${styles.carouselBtn} ${styles.carouselPrev}`}
             onClick={goPrev}
-            aria-label="Précédent"
+            aria-label={t("hero.previous")}
           >
             ‹
           </button>
@@ -103,7 +103,7 @@ const VehicleList = () => {
             type="button"
             className={`${styles.carouselBtn} ${styles.carouselNext}`}
             onClick={goNext}
-            aria-label="Suivant"
+            aria-label={t("hero.next")}
           >
             ›
           </button>

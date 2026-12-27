@@ -4,6 +4,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useSpotlight } from "../../hooks/useSpotlight";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useI18n } from "../../context/I18nContext";
+import { libelleTraduit } from "../../i18n/libelles";
 import { ORIGINES_EN_AVANT } from "../../constants/importOrigins";
 import { BadgeCheck, ShieldCheck, Ship, Car, Globe, Star, MapPin, Tag, KeyRound } from "lucide-react";
 import Drapeau from "../Drapeau/Drapeau";
@@ -123,7 +124,7 @@ export default function HeroSection() {
       else if (it.deviseAffichage && it.deviseSaisie === it.deviseAffichage && it.prixSaisi != null) price = formatLiteral(it.prixSaisi, it.deviseAffichage);
       else if (it.deviseAffichage) price = fmtPinned(prixUSD, it.deviseAffichage);
       else price = fmt(prixUSD);
-      if (!isSale) price += " / jour";
+      if (!isSale) price += ` ${t("vehicle.perDay")}`;
     }
     return {
       img:     it.image || DEFAULT_SLIDES[0].img,
@@ -268,7 +269,7 @@ export default function HeroSection() {
                   type="button"
                   className={`${styles.spotDot} ${i === current ? styles.spotDotActive : ""}`}
                   onClick={() => goTo(i)}
-                  aria-label={`Annonce ${i + 1} sur ${total}`}
+                  aria-label={t("hero.slideOf", { i: i + 1, n: total })}
                   aria-current={i === current ? "true" : undefined}
                 />
               ))}
@@ -323,10 +324,10 @@ export default function HeroSection() {
               key={o.code}
               to={`/import-voiture/${slugifyCity(o.name)}`}
               className={styles.originChip}
-              title={`Véhicules à importer depuis : ${o.name}`}
+              title={t("hero.importFromCountry", { pays: libelleTraduit(t, "origine", o.code, { [o.code]: o.name }) })}
             >
               <Drapeau code={o.code} emoji={o.flag} taille={14} />
-              <span>{o.name}</span>
+              <span>{libelleTraduit(t, "origine", o.code, { [o.code]: o.name })}</span>
             </Link>
           ))}
         </div>

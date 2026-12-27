@@ -81,10 +81,10 @@ function QuickRequestModal({ listing, onClose }) {
               <datalist id="qr-countries">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
               <div className={ieModalStyles.formRow}>
                 <label><span>{t("ie.firstName")}</span><input autoComplete="given-name" value={form.firstName} onChange={(e) => set("firstName", e.target.value)} placeholder="Jean" required /></label>
-                <label><span>Nom *</span><input autoComplete="family-name" value={form.lastName} onChange={(e) => set("lastName", e.target.value)} placeholder="Dupont" required /></label>
+                <label><span>{t("ie.lastName")}</span><input autoComplete="family-name" value={form.lastName} onChange={(e) => set("lastName", e.target.value)} placeholder="Dupont" required /></label>
               </div>
               <div className={ieModalStyles.formRow}>
-                <label><span>Email *</span><input type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="vous@exemple.com" required /></label>
+                <label><span>{t("ie.email")}</span><input type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="vous@exemple.com" required /></label>
                 <label><span>{t("ie.phone")}</span><input type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+212 6 00 00 00 00" /></label>
               </div>
               <div className={ieModalStyles.formRow}>
@@ -94,7 +94,7 @@ function QuickRequestModal({ listing, onClose }) {
                 </label>
               </div>
               <label className={ieModalStyles.formFull}>
-                <span>Message</span>
+                <span>{t("iel.message")}</span>
                 <textarea rows={3} value={form.message} onChange={(e) => set("message", e.target.value)} />
               </label>
               {error && <p className={ieModalStyles.formError}><Ico e="❌" /> {error}</p>}
@@ -122,7 +122,7 @@ function ListingCard({ l }) {
             : <div className={styles.cardImgFallback}><Ico e="🚗" /></div>
           }
           <div className={styles.cardOrigin}>{getCountryFlag(l.sourceCountry)} {l.sourceCountry}</div>
-          <div className={styles.cardTypeBadge}><Ico e="🌍" /> Import/Export</div>
+          <div className={styles.cardTypeBadge}><Ico e="🌍" /> {t("iel.typeBadge")}</div>
           {l.incoterm && (
             <div className={styles.cardIncoterm}><Ico e="📦" /> {l.incoterm}</div>
           )}
@@ -173,7 +173,7 @@ function ListingCard({ l }) {
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span className={styles.cardViews}><Ico e="👁" /> {l.views || 0}</span>
             <Link to={`/import-export/listings/${l._id}`} className={styles.cardCta}>
-              Voir →
+              {t("catalogue.viewMore")}
             </Link>
           </div>
         </div>
@@ -244,13 +244,13 @@ export default function IEListings() {
       {/* ── Hero ── */}
       <section className={styles.hero}>
         <div className={styles.heroGlow} />
-        <span className={styles.heroBadge}><Ico e="🌍" /> ANNONCES IMPORT / EXPORT</span>
+        <span className={styles.heroBadge}><Ico e="🌍" /> {t("iel.heroBadge")}</span>
         <h1 className={styles.heroTitle}>{t("iel.h1")}</h1>
         <p className={styles.heroSub}>
           {t("iel.sub")}
         </p>
         <Link to="/register?role=partenaire" className={styles.heroCta}>
-          Devenir exportateur partenaire →
+          {t("iel.becomeExporter")}
         </Link>
       </section>
 
@@ -294,7 +294,7 @@ export default function IEListings() {
           onChange={(e) => { setSortOrder(e.target.value); setPage(1); }}
         >
           <option value="newest">{t("iel.newest")}</option>
-          <option value="price_asc">Prix croissant</option>
+          <option value="price_asc">{t("iel.priceAsc")}</option>
           <option value="price_desc">{t("iel.priceDesc")}</option>
         </select>
       </div>
@@ -304,11 +304,11 @@ export default function IEListings() {
 
         <div className={styles.topBar}>
           <p className={styles.count}>
-            {loading ? "Chargement…" : `${listings.length} annonce${listings.length !== 1 ? "s" : ""} disponible${listings.length !== 1 ? "s" : ""}`}
-            {filterCountry && ` · depuis ${filterCountry}`}
+            {loading ? t("common.loading") : t(listings.length === 1 ? "iel.countOne" : "iel.countMany", { n: listings.length })}
+            {filterCountry && ` · ${t("iel.fromCountry", { pays: filterCountry })}`}
             {searchMake && ` · "${searchMake}"`}
           </p>
-          <Link to="/import-export" className={styles.backLink}>← Retour Import/Export</Link>
+          <Link to="/import-export" className={styles.backLink}>{t("iel.backToIE")}</Link>
         </div>
 
         {loading ? (
@@ -348,7 +348,7 @@ export default function IEListings() {
                 {page > 1 && (
                   <button className={styles.pageBtn} onClick={() => setPage((p) => p - 1)}>{t("iel.previous")}</button>
                 )}
-                <span className={styles.pageInfo}>Page {page} / {Math.ceil(total / 12)}</span>
+                <span className={styles.pageInfo}>{t("iel.pageOf", { page, n: Math.ceil(total / 12) })}</span>
                 {page < Math.ceil(total / 12) && (
                   <button className={styles.pageBtn} onClick={() => setPage((p) => p + 1)}>{t("iel.next")}</button>
                 )}
@@ -364,7 +364,7 @@ export default function IEListings() {
             <p>{t("iel.importerDesc")}</p>
           </div>
           <div className={styles.partnerCtaActions}>
-            <Link to="/register?role=partenaire" className={styles.partnerCtaBtnPrimary}>Devenir partenaire →</Link>
+            <Link to="/register?role=partenaire" className={styles.partnerCtaBtnPrimary}>{t("iel.becomePartner")}</Link>
             <Link to="/import-export" className={styles.partnerCtaBtnGhost}>{t("pourquoi.card.insurance.cta")}</Link>
           </div>
         </div>

@@ -2,6 +2,7 @@ import Ico from "../Icone/Ico";
 import { Link } from "react-router-dom";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useSpotlight } from "../../hooks/useSpotlight";
+import { useI18n } from "../../context/I18nContext";
 import styles from "./SpotlightRow.module.css";
 import { optimizedImageUrl } from "../../utils/imageOptim";
 
@@ -26,6 +27,14 @@ import { optimizedImageUrl } from "../../utils/imageOptim";
 export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 3, lienTout = null, libelleTout = null }) {
   const { chargement, items, repliMondial } = useSpotlight(emplacement);
   const { fmt, rateFromUSD } = useCurrency();
+  const { t } = useI18n();
+  // Unités composées par le serveur (spotlightEngine : « jour », « personne »,
+  // « session ») — affichées dans la langue du visiteur ; une unité inconnue
+  // reste telle quelle plutôt que de disparaître.
+  const suffixeUnite = (u) => u === "jour" ? ` ${t("vehicle.perDay")}`
+    : u === "personne" ? t("catalogue.perPersonSuffix")
+    : u === "session" ? t("catalogue.perSessionSuffix")
+    : ` / ${u}`;
   // `prix` dans la devise de l'annonce (`devise`, 2026-12-03) → pivot USD pour fmt().
   const prixUSD = (item) => (item.devise && item.devise !== "USD" ? item.prix / (rateFromUSD(item.devise) || 1) : item.prix);
 
@@ -60,13 +69,13 @@ export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 
               {item.ville && <p className={styles.lieu}>{item.ville}</p>}
               {item.dureeMinutes && (
                 <p className={styles.meta}>
-                  {item.dureeMinutes} min{item.capacite ? ` · jusqu'à ${item.capacite} pers.` : ""}
+                  {t(item.capacite ? "spot.durationCapacity" : "spot.duration", { min: item.dureeMinutes, n: item.capacite })}
                 </p>
               )}
               {item.prix != null && (
                 <p className={styles.prix}>
                   {fmt ? fmt(prixUSD(item)) : `${item.prix} ${item.devise}`}
-                  {item.unite ? <span className={styles.unite}> / {item.unite}</span> : null}
+                  {item.unite ? <span className={styles.unite}>{suffixeUnite(item.unite)}</span> : null}
                 </p>
               )}
             </div>

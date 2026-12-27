@@ -14,11 +14,7 @@ import { useI18n } from "../../context/I18nContext";
 import { BadgeDemo } from "../BadgeDemo/BadgeDemo";
 
 // Valeurs enregistrées en français dans les annonces → clés de traduction.
-const CLE_BOITE = { Automatique: "catalogue.transmissionAuto", Manuelle: "catalogue.transmissionManual" };
-const CLE_CARBURANT = {
-  Essence: "catalogue.fuelGasoline", Diesel: "catalogue.fuelDiesel", Hybride: "catalogue.fuelHybrid",
-  "Hybride rechargeable": "catalogue.fuelPluginHybrid", "Électrique": "catalogue.fuelElectric", Electrique: "catalogue.fuelElectric", GPL: "catalogue.fuelLpg",
-};
+import { CLE_BOITE, CLE_CARBURANT } from "../../utils/libellesVehicule";
 
 const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
   const { t } = useI18n();
@@ -232,7 +228,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
               ? <PriceTag amountUSD={car.buyPrice || car.priceForSale || 0} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
                   enteredAmount={car.priceForSaleEntered} enteredCurrency={car.priceEntryCurrency} compact />
               : <PriceTag amountUSD={car.pricePerDay || 0} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
-                  enteredAmount={car.pricePerDayEntered} enteredCurrency={car.priceEntryCurrency} suffix=" / jour" compact />}
+                  enteredAmount={car.pricePerDayEntered} enteredCurrency={car.priceEntryCurrency} suffix={` ${t("vehicle.perDay")}`} compact />}
           </p>
           {promoActive && (
             <p className={styles.promoLine}>
