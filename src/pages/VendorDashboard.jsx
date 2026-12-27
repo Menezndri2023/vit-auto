@@ -147,10 +147,19 @@ const getOrderSubType = (order) => {
 };
 
 const libChauffeur = (statut) => ETAPES_CHAUFFEUR.find((e) => e.statut === statut)?.chauffeur || statut;
+// Traductions (27/12/2026) : les tables de ce fichier gardent leur texte
+// français, qui sert de repli ; src/i18n/gestionCommande.fr.test.js vérifie
+// qu'il est identique au français du module de traductions.
+const statutCle = (s) => (s === "À confirmer" ? "pending" : s);
+const libChauffeurT = (t, statut) => libelleOu(t, `gc.ch.${statut}`, libChauffeur(statut));
+const libStatut = (t, statut) => libelleOu(t, `gc.bs.${statutCle(statut)}`, (BS[statut] || BS.pending).label);
+const libKyc = (t, code) => (KYC_CFG[code] ? libelleOu(t, `gc.kyc.${code}`, KYC_CFG[code].label) : null);
+const libPay = (t, code) => (code && PAY_LABELS[code] ? libelleOu(t, `gc.pay.${code}`, PAY_LABELS[code]) : null);
 // Badge de statut dans le vocabulaire du service (mission chauffeur).
-const badgeStatut = (o) => {
+const badgeStatut = (o, t) => {
   const b = BS[o?.status] || BS.pending;
-  return o?.type === "chauffeur" && ETAPES_CHAUFFEUR.some((e) => e.statut === o.status) ? { ...b, label: libChauffeur(o.status) } : b;
+  const chauffeur = o?.type === "chauffeur" && ETAPES_CHAUFFEUR.some((e) => e.statut === o.status);
+  return { ...b, label: chauffeur ? libChauffeurT(t, o.status) : libelleOu(t, `gc.bs.${statutCle(o?.status)}`, b.label) };
 };
 
 const ORDER_WORKFLOWS = {
@@ -310,6 +319,10 @@ const LEGACY_STATUS_MAP = {
   location_domicile: { preparing: "confirmed", ready: "confirmed" },
 };
 const displayStatus = (subType, status) => LEGACY_STATUS_MAP[subType]?.[status] || status;
+// Textes d'un parcours traduits (repli : le texte français de ORDER_WORKFLOWS).
+const wfTexte = (t, sub, cle, repli) => libelleOu(t, `gc.wf.${sub}.${cle}`, repli);
+const etapeLib = (t, sub, step) => (sub === "chauffeur" ? libChauffeurT(t, step.s) : wfTexte(t, sub, `s.${step.s}`, step.l));
+const etapeDesc = (t, sub, step) => (step?.desc ? wfTexte(t, sub, `d.${step.s}`, step.desc) : undefined);
 
 // Défini au niveau du module, et non dans le rendu de GererModal comme
 // auparavant : un composant recréé à chaque rendu est, pour React, un composant
@@ -371,6 +384,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
   onClaimCaution, onRateClient, onShipPart, onDeliverPart,
   onEtatDesLieux, onReportSeance, onReglerEcheance, onFinancing, commRates = DEFAULT_COMM_RATE }) {
   const { token: jetonSuivi } = useAuth();
+  const { t, lang } = useI18n();
   // Pièce détachée : suivi d'expédition saisi à l'expédition, acompte déclaré reçu.
   const [shipForm, setShipForm] = useState({ carrier: "", trackingNumber: "", depositReceived: false });
   // ── Outils de palier (2026-09-27) ──────────────────────────────────────
@@ -418,13 +432,16 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
   // ── Sous-type et workflow ─────────────────────────────────────────────────
   const subType = getOrderSubType(order);
   const wf      = ORDER_WORKFLOWS[subType] || ORDER_WORKFLOWS.location_agence;
+  const wfBadge = wfTexte(t, subType, "badge", wf.badge);
+  const etape   = (st) => wf.steps.find((x) => x.s === st);
   // Statut ramené sur une étape réellement affichée (voir LEGACY_STATUS_MAP) —
   // utilisé uniquement pour l'affichage du suivi, jamais pour les actions.
   const stepStatus = displayStatus(subType, order.status);
 
   // ── Statut ────────────────────────────────────────────────────────────────
-  const bst    = badgeStatut(order);
+  const bst    = badgeStatut(order, t);
   const kycCfg = KYC_CFG[order.clientInfo?.kycStatus] || null;
+  const kycLib = libKyc(t, order.clientInfo?.kycStatus);
   const isNew  = !order.status || order.status === "À confirmer" || order.status === "pending";
   const isActive = !isNew && !["cancelled","disputed","completed"].includes(order.status);
 
@@ -500,14 +517,14 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
         <div className={styles.modalHeader}>
           <div className={styles.modalHeaderLeft}>
             <div className={styles.modalRef}>{order.reference || `#${String(order.id).slice(-6)}`}</div>
-            <div className={styles.modalVehicle}>{order.vehicleName || "Commande"}</div>
+            <div className={styles.modalVehicle}>{order.vehicleName || t("gc.m.commande")}</div>
             <div className={styles.modalMeta}>
-              <span className={styles.typePill} style={{ background: wf.color + "18", color: wf.color }}>{wf.badge}</span>
+              <span className={styles.typePill} style={{ background: wf.color + "18", color: wf.color }}>{wfBadge}</span>
               <span className={styles.statusPill} style={{ background: bst.bg, color: bst.color }}>{bst.label}</span>
-              {kycCfg && <span className={styles.kycPill} style={{ background: kycCfg.bg, color: kycCfg.color }}><Ico e={kycCfg.icon} /> {kycCfg.label}</span>}
+              {kycCfg && <span className={styles.kycPill} style={{ background: kycCfg.bg, color: kycCfg.color }}><Ico e={kycCfg.icon} /> {kycLib}</span>}
             </div>
           </div>
-          <button className={styles.modalClose} onClick={onClose}>✕</button>
+          <button className={styles.modalClose} onClick={onClose} aria-label={t("gc.m.fermer")}>✕</button>
         </div>
 
         <div className={styles.modalBody}>
@@ -518,7 +535,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
             {/* ─ COL GAUCHE : Client + Identité complète ───────────────────── */}
             <div className={styles.modalCol}>
               <div className={styles.sectionCard}>
-                <div className={styles.sectionCardTitle}><UserRound size={16} aria-hidden="true" /> Client & Identité</div>
+                <div className={styles.sectionCardTitle}><UserRound size={16} aria-hidden="true" /> {t("gc.m.clientId")}</div>
 
                 {/* Avatar + Nom + KYC */}
                 <div className={styles.clientAvatar}>
@@ -526,12 +543,12 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   <div style={{ flex:1, minWidth:0 }}>
                     <div className={styles.clientName}>{order.firstName} {order.lastName}</div>
                     {kycCfg
-                      ? <div className={styles.kycBadgeLarge} style={{ background:kycCfg.bg, color:kycCfg.color }}><Ico e={kycCfg.icon} /> {kycCfg.label} · {kycScore}/100</div>
-                      : <div className={styles.kycBadgeLarge} style={{ background:"#f1f5f9", color:"#94a3b8" }}>KYC non soumis</div>
+                      ? <div className={styles.kycBadgeLarge} style={{ background:kycCfg.bg, color:kycCfg.color }}><Ico e={kycCfg.icon} /> {kycLib} · {kycScore}/100</div>
+                      : <div className={styles.kycBadgeLarge} style={{ background:"#f1f5f9", color:"#94a3b8" }}>{t("gc.m.kycNon")}</div>
                     }
                     <div className={styles.verifiedRow}>
-                      <span style={{ color:clientUser?.emailVerified?"#059669":"#94a3b8" }}>{clientUser?.emailVerified?<CheckCircle2 size={16} aria-hidden="true" />:"○"} Email</span>
-                      <span style={{ color:clientUser?.phoneVerified?"#059669":"#94a3b8" }}>{clientUser?.phoneVerified?<CheckCircle2 size={16} aria-hidden="true" />:"○"} Tél.</span>
+                      <span style={{ color:clientUser?.emailVerified?"#059669":"#94a3b8" }}>{clientUser?.emailVerified?<CheckCircle2 size={16} aria-hidden="true" />:"○"} {t("gc.m.email")}</span>
+                      <span style={{ color:clientUser?.phoneVerified?"#059669":"#94a3b8" }}>{clientUser?.phoneVerified?<CheckCircle2 size={16} aria-hidden="true" />:"○"} {t("gc.m.tel")}</span>
                     </div>
                   </div>
                 </div>
@@ -541,12 +558,12 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   {order.contactsMasques && (
                     <p className={styles.contactItem} role="note">
                       <span className={styles.contactIcon}><Lock size={16} aria-hidden="true" /></span>
-                      <span>Téléphone et e-mail du client visibles dès que vous acceptez la demande. D'ici là, échangez par la messagerie VIT AUTO.</span>
+                      <span>{t("gc.m.masques")}</span>
                     </p>
                   )}
-                  {order.phone && <a href={`tel:${order.phone}`} className={styles.contactItem}><span className={styles.contactIcon}><Phone size={16} aria-hidden="true" /></span><span>{order.phone}</span><span className={styles.contactAction}>Appeler</span></a>}
-                  {order.email && <a href={`mailto:${order.email}`} className={styles.contactItem}><span className={styles.contactIcon}><Mail size={16} aria-hidden="true" /></span><span className={styles.ellipsis}>{order.email}</span><span className={styles.contactAction}>Email</span></a>}
-                  {order.phone && <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}`} target="_blank" rel="noopener noreferrer" className={styles.contactItem}><span className={styles.contactIcon}><MessageCircle size={16} aria-hidden="true" /></span><span>WhatsApp</span><span className={styles.contactAction}>Chat</span></a>}
+                  {order.phone && <a href={`tel:${order.phone}`} className={styles.contactItem}><span className={styles.contactIcon}><Phone size={16} aria-hidden="true" /></span><span>{order.phone}</span><span className={styles.contactAction}>{t("gc.m.appeler")}</span></a>}
+                  {order.email && <a href={`mailto:${order.email}`} className={styles.contactItem}><span className={styles.contactIcon}><Mail size={16} aria-hidden="true" /></span><span className={styles.ellipsis}>{order.email}</span><span className={styles.contactAction}>{t("gc.m.email")}</span></a>}
+                  {order.phone && <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}`} target="_blank" rel="noopener noreferrer" className={styles.contactItem}><span className={styles.contactIcon}><MessageCircle size={16} aria-hidden="true" /></span><span>WhatsApp</span><span className={styles.contactAction}>{t("gc.m.chat")}</span></a>}
                   {/* Messagerie VIT AUTO — n'était accessible que via une petite
                       icône sur la carte de commande, jamais depuis la fiche
                       détaillée où le partenaire passe pourtant l'essentiel de
@@ -555,8 +572,8 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   {onContactClient && (
                     <button type="button" className={styles.contactItem} onClick={() => onContactClient(order.id)} style={{ width: "100%", border: "none", cursor: "pointer", font: "inherit", textAlign: "left" }}>
                       <span className={styles.contactIcon}><MessageSquare size={16} aria-hidden="true" /></span>
-                      <span>Messagerie VIT AUTO</span>
-                      <span className={styles.contactAction}>Écrire</span>
+                      <span>{t("gc.m.messagerie")}</span>
+                      <span className={styles.contactAction}>{t("gc.m.ecrire")}</span>
                     </button>
                   )}
                 </div>
@@ -564,20 +581,20 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 {/* ── Passeport (obligatoire à la réservation) ──────────────── */}
                 <div className={styles.idCardBlock}>
                   <div className={styles.idCardHeader}>
-                    <span className={styles.idCardBadge}><BookOpen size={16} aria-hidden="true" /> Passeport</span>
-                    <span className={styles.idCardNum}>{order.clientInfo?.passportNumber || "N° non renseigné"}</span>
+                    <span className={styles.idCardBadge}><BookOpen size={16} aria-hidden="true" /> {t("gc.m.passeport")}</span>
+                    <span className={styles.idCardNum}>{order.clientInfo?.passportNumber || t("gc.m.numNon")}</span>
                   </div>
                 </div>
 
                 {/* ── Pièce d'identité ─────────────────────────────────────── */}
                 <div className={styles.idCardBlock} style={{ marginTop:10 }}>
                   <div className={styles.idCardHeader}>
-                    <span className={styles.idCardBadge}><IdCard size={16} aria-hidden="true" /> {idType ? idType.toUpperCase() : "Pièce d'identité"}</span>
-                    <span className={styles.idCardNum}>{idNumber || "N° non renseigné"}</span>
+                    <span className={styles.idCardBadge}><IdCard size={16} aria-hidden="true" /> {idType ? idType.toUpperCase() : t("gc.m.pieceId")}</span>
+                    <span className={styles.idCardNum}>{idNumber || t("gc.m.numNon")}</span>
                   </div>
 
                   {detailLoading ? (
-                    <div style={{ fontSize:".8rem", color:"#94a3b8", padding:"8px 0" }}><Hourglass size={16} aria-hidden="true" /> Chargement…</div>
+                    <div style={{ fontSize:".8rem", color:"#94a3b8", padding:"8px 0" }}><Hourglass size={16} aria-hidden="true" /> {t("gc.m.chargement")}</div>
                   ) : detailError ? (
                     <div style={{ fontSize:".78rem", color:"#b91c1c", background:"#fef2f2", border:"1px solid #fecaca", borderRadius:8, padding:"8px 10px", marginTop:8 }}>
                       <AlertTriangle size={16} aria-hidden="true" /> {detailError}
@@ -591,20 +608,20 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                     // "statut seulement, jamais la photo" de l'audit précédent).
                     <div style={{ marginTop: 8 }}>
                       <div className={styles.kycBadgeLarge} style={{ background: identityVerified ? "#dcfce7" : "#fef3c7", color: identityVerified ? "#059669" : "#d97706" }}>
-                        {identityVerified ? "Identité vérifiée" : (snap.frontImage ? "Document fourni" : "Aucun document")}
+                        {identityVerified ? t("gc.m.idVerifiee") : (snap.frontImage ? t("gc.m.docFourni") : t("gc.m.aucunDoc"))}
                       </div>
                       {(snap.frontImage || snap.backImage) && (
                         <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
                           {snap.frontImage && (
                             <div style={{ textAlign: "center" }}>
-                              <a href={snap.frontImage} target="_blank" rel="noopener noreferrer"><img src={snap.frontImage} alt="Recto pièce d'identité" style={{ maxHeight: 90, borderRadius: 8, border: "1px solid #e2e8f0" }} /></a>
-                              <a href={snap.frontImage} download={`identite-recto-${order.reference || order.id}.jpg`} style={{ display: "block", fontSize: ".72rem", color: "#2563eb", marginTop: 2 }}><Save size={16} aria-hidden="true" /> Télécharger</a>
+                              <a href={snap.frontImage} target="_blank" rel="noopener noreferrer"><img src={snap.frontImage} alt={t("gc.m.rectoId")} style={{ maxHeight: 90, borderRadius: 8, border: "1px solid #e2e8f0" }} /></a>
+                              <a href={snap.frontImage} download={`identite-recto-${order.reference || order.id}.jpg`} style={{ display: "block", fontSize: ".72rem", color: "#2563eb", marginTop: 2 }}><Save size={16} aria-hidden="true" /> {t("gc.m.telecharger")}</a>
                             </div>
                           )}
                           {snap.backImage && (
                             <div style={{ textAlign: "center" }}>
-                              <a href={snap.backImage} target="_blank" rel="noopener noreferrer"><img src={snap.backImage} alt="Verso pièce d'identité" style={{ maxHeight: 90, borderRadius: 8, border: "1px solid #e2e8f0" }} /></a>
-                              <a href={snap.backImage} download={`identite-verso-${order.reference || order.id}.jpg`} style={{ display: "block", fontSize: ".72rem", color: "#2563eb", marginTop: 2 }}><Save size={16} aria-hidden="true" /> Télécharger</a>
+                              <a href={snap.backImage} target="_blank" rel="noopener noreferrer"><img src={snap.backImage} alt={t("gc.m.versoId")} style={{ maxHeight: 90, borderRadius: 8, border: "1px solid #e2e8f0" }} /></a>
+                              <a href={snap.backImage} download={`identite-verso-${order.reference || order.id}.jpg`} style={{ display: "block", fontSize: ".72rem", color: "#2563eb", marginTop: 2 }}><Save size={16} aria-hidden="true" /> {t("gc.m.telecharger")}</a>
                             </div>
                           )}
                         </div>
@@ -617,34 +634,34 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 {(subType === "location_agence" || subType === "location_domicile") && (
                   <div className={styles.idCardBlock} style={{ marginTop:10 }}>
                     <div className={styles.idCardHeader}>
-                      <span className={styles.idCardBadge}><Car size={16} aria-hidden="true" /> Permis de conduire</span>
-                      <span className={styles.idCardNum}>{licNumber || "N° non fourni"}</span>
+                      <span className={styles.idCardBadge}><Car size={16} aria-hidden="true" /> {t("gc.m.permis")}</span>
+                      <span className={styles.idCardNum}>{licNumber || t("gc.m.numNonFourni")}</span>
                     </div>
                     {detailLoading ? (
                       <div style={{ fontSize:".8rem", color:"#94a3b8", padding:"4px 0" }}><Hourglass size={16} aria-hidden="true" /></div>
                     ) : detailError ? (
-                      <div style={{ fontSize:".78rem", color:"#b91c1c", padding:"4px 0" }}><AlertTriangle size={16} aria-hidden="true" /> Documents non chargés.</div>
+                      <div style={{ fontSize:".78rem", color:"#b91c1c", padding:"4px 0" }}><AlertTriangle size={16} aria-hidden="true" /> {t("gc.m.docsNonCharges")}</div>
                     ) : (
                       // Restructuration réservation (2026-09) — voir commentaire
                       // ci-dessus (pièce d'identité) : même logique pour le permis.
                       <div style={{ marginTop: 6 }}>
                         <div className={styles.kycBadgeLarge} style={{ background: licenseVerified ? "#dcfce7" : "#fef3c7", color: licenseVerified ? "#059669" : "#d97706" }}>
-                          {licenseVerified ? "Permis vérifié" : (snap.licenseFrontImage ? "Document fourni" : "Aucun document")}
+                          {licenseVerified ? t("gc.m.permisVerifie") : (snap.licenseFrontImage ? t("gc.m.docFourni") : t("gc.m.aucunDoc"))}
                         </div>
-                        {licExpired && <div style={{ fontSize:".75rem", color:"#dc2626", fontWeight:700, marginTop:4 }}><AlertTriangle size={16} aria-hidden="true" /> Permis expiré</div>}
-                        <InfoLine label="Catégories" value={licCats} />
+                        {licExpired && <div style={{ fontSize:".75rem", color:"#dc2626", fontWeight:700, marginTop:4 }}><AlertTriangle size={16} aria-hidden="true" /> {t("gc.m.permisExpire")}</div>}
+                        <InfoLine label={t("gc.m.categories")} value={licCats} />
                         {(snap.licenseFrontImage || snap.licenseBackImage) && (
                           <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
                             {snap.licenseFrontImage && (
                               <div style={{ textAlign: "center" }}>
-                                <a href={snap.licenseFrontImage} target="_blank" rel="noopener noreferrer"><img src={snap.licenseFrontImage} alt="Recto permis" style={{ maxHeight: 90, borderRadius: 8, border: "1px solid #e2e8f0" }} /></a>
-                                <a href={snap.licenseFrontImage} download={`permis-recto-${order.reference || order.id}.jpg`} style={{ display: "block", fontSize: ".72rem", color: "#2563eb", marginTop: 2 }}><Save size={16} aria-hidden="true" /> Télécharger</a>
+                                <a href={snap.licenseFrontImage} target="_blank" rel="noopener noreferrer"><img src={snap.licenseFrontImage} alt={t("gc.m.rectoPermis")} style={{ maxHeight: 90, borderRadius: 8, border: "1px solid #e2e8f0" }} /></a>
+                                <a href={snap.licenseFrontImage} download={`permis-recto-${order.reference || order.id}.jpg`} style={{ display: "block", fontSize: ".72rem", color: "#2563eb", marginTop: 2 }}><Save size={16} aria-hidden="true" /> {t("gc.m.telecharger")}</a>
                               </div>
                             )}
                             {snap.licenseBackImage && (
                               <div style={{ textAlign: "center" }}>
-                                <a href={snap.licenseBackImage} target="_blank" rel="noopener noreferrer"><img src={snap.licenseBackImage} alt="Verso permis" style={{ maxHeight: 90, borderRadius: 8, border: "1px solid #e2e8f0" }} /></a>
-                                <a href={snap.licenseBackImage} download={`permis-verso-${order.reference || order.id}.jpg`} style={{ display: "block", fontSize: ".72rem", color: "#2563eb", marginTop: 2 }}><Save size={16} aria-hidden="true" /> Télécharger</a>
+                                <a href={snap.licenseBackImage} target="_blank" rel="noopener noreferrer"><img src={snap.licenseBackImage} alt={t("gc.m.versoPermis")} style={{ maxHeight: 90, borderRadius: 8, border: "1px solid #e2e8f0" }} /></a>
+                                <a href={snap.licenseBackImage} download={`permis-verso-${order.reference || order.id}.jpg`} style={{ display: "block", fontSize: ".72rem", color: "#2563eb", marginTop: 2 }}><Save size={16} aria-hidden="true" /> {t("gc.m.telecharger")}</a>
                               </div>
                             )}
                           </div>
@@ -659,110 +676,110 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
             {/* ─ COL DROITE : Détails réservation ──────────────────────────── */}
             <div className={styles.modalCol}>
               <div className={styles.sectionCard}>
-                <div className={styles.sectionCardTitle}><ClipboardList size={16} aria-hidden="true" /> Détails de la commande</div>
+                <div className={styles.sectionCardTitle}><ClipboardList size={16} aria-hidden="true" /> {t("gc.m.details")}</div>
                 <div className={styles.detailGrid}>
-                  <div className={styles.detailItem}><span className={styles.detailLabel}>Référence</span><span className={styles.detailValue} style={{ fontFamily:"monospace", fontWeight:800, color:"#1e3a6e" }}>{order.reference||"—"}</span></div>
-                  <div className={styles.detailItem}><span className={styles.detailLabel}>Reçue le</span><span className={styles.detailValue}>{fmtDateTime(order.createdAt)}</span></div>
-                  <div className={styles.detailItem}><span className={styles.detailLabel}>Paiement</span><span className={styles.detailValue} style={{ color:order.isPaid?"#059669":"#d97706" }}>{order.isPaid?"Payé":"En attente"}</span></div>
-                  {order.paidWith && <div className={styles.detailItem}><span className={styles.detailLabel}>Méthode</span><span className={styles.detailValue}>{PAY_LABELS[order.paidWith]||order.paidWith}</span></div>}
+                  <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.reference")}</span><span className={styles.detailValue} style={{ fontFamily:"monospace", fontWeight:800, color:"#1e3a6e" }}>{order.reference||"—"}</span></div>
+                  <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.recueLe")}</span><span className={styles.detailValue}>{fmtDateTime(order.createdAt, lang)}</span></div>
+                  <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.paiement")}</span><span className={styles.detailValue} style={{ color:order.isPaid?"#059669":"#d97706" }}>{order.isPaid?t("gc.m.paye"):t("gc.m.enAttente")}</span></div>
+                  {order.paidWith && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.methode")}</span><span className={styles.detailValue}>{libPay(t, order.paidWith)||order.paidWith}</span></div>}
 
                   {/* Champs spécifiques au type */}
                   {(subType==="location_agence"||subType==="location_domicile") && <>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Début</span><span className={styles.detailValue}>{fmtDate(order.startDate||order.location?.startDate)}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Fin</span><span className={styles.detailValue}>{fmtDate(order.endDate||order.location?.endDate)}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Durée</span><span className={styles.detailValue}>{order.days||order.location?.days||"—"} jour(s)</span></div>
-                    {order.location?.returnLocation && <div className={styles.detailItem}><span className={styles.detailLabel}>Retour</span><span className={styles.detailValue}>{order.location.returnLocation}</span></div>}
-                    {order.pickupMethod === "livraison" && <div className={styles.detailItem}><span className={styles.detailLabel}>Adresse livraison</span><span className={styles.detailValue}>{order.pickupAddress||"—"}</span></div>}
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.debut")}</span><span className={styles.detailValue}>{fmtDate(order.startDate||order.location?.startDate, lang)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.fin")}</span><span className={styles.detailValue}>{fmtDate(order.endDate||order.location?.endDate, lang)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.duree")}</span><span className={styles.detailValue}>{t("gc.m.jours", { n: order.days||order.location?.days||"—" })}</span></div>
+                    {order.location?.returnLocation && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.retour")}</span><span className={styles.detailValue}>{order.location.returnLocation}</span></div>}
+                    {order.pickupMethod === "livraison" && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.adresseLiv")}</span><span className={styles.detailValue}>{order.pickupAddress||"—"}</span></div>}
                     {order.pickupLat != null && order.pickupLng != null && (
                       <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Position GPS</span>
+                        <span className={styles.detailLabel}>{t("gc.m.gps")}</span>
                         <span className={styles.detailValue}>
-                          <a href={`https://www.google.com/maps?q=${order.pickupLat},${order.pickupLng}`} target="_blank" rel="noopener noreferrer"><Navigation size={16} aria-hidden="true" /> Voir sur la carte</a>
+                          <a href={`https://www.google.com/maps?q=${order.pickupLat},${order.pickupLng}`} target="_blank" rel="noopener noreferrer"><Navigation size={16} aria-hidden="true" /> {t("gc.m.voirCarte")}</a>
                         </span>
                       </div>
                     )}
                   </>}
                   {subType==="vente" && <>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Date RDV</span><span className={styles.detailValue}>{fmtDate(order.preferredDate||order.essai?.preferredDate)}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Heure</span><span className={styles.detailValue}>{order.preferredTime||order.essai?.preferredTime||"—"}</span></div>
-                    {order.essai?.notes && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>Notes</span><span className={styles.detailValue}>{order.essai.notes}</span></div>}
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.dateRdv")}</span><span className={styles.detailValue}>{fmtDate(order.preferredDate||order.essai?.preferredDate, lang)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.heure")}</span><span className={styles.detailValue}>{order.preferredTime||order.essai?.preferredTime||"—"}</span></div>
+                    {order.essai?.notes && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>{t("gc.m.notes")}</span><span className={styles.detailValue}>{order.essai.notes}</span></div>}
                   </>}
                   {subType==="chauffeur" && <>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Date</span><span className={styles.detailValue}>{fmtDate(order.chauffeur?.date||order.startDate)}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Durée</span><span className={styles.detailValue}>{libelleDureeChauffeur(order.chauffeur)}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Départ</span><span className={styles.detailValue}>{order.chauffeur?.lieuDepart||"—"}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Destination</span><span className={styles.detailValue}>{order.chauffeur?.destination||"—"}</span></div>
-                    {order.chauffeur?.notes && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>Notes</span><span className={styles.detailValue}>{order.chauffeur.notes}</span></div>}
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.date")}</span><span className={styles.detailValue}>{fmtDate(order.chauffeur?.date||order.startDate, lang)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.duree")}</span><span className={styles.detailValue}>{libelleDureeChauffeur(order.chauffeur)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.depart")}</span><span className={styles.detailValue}>{order.chauffeur?.lieuDepart||"—"}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.destination")}</span><span className={styles.detailValue}>{order.chauffeur?.destination||"—"}</span></div>
+                    {order.chauffeur?.notes && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>{t("gc.m.notes")}</span><span className={styles.detailValue}>{order.chauffeur.notes}</span></div>}
                   </>}
                   {subType==="piece" && <>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Quantité</span><span className={styles.detailValue}>{order.piece?.quantity||1} × {fmtXOF(order.piece?.unitPrice||0)}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Mode</span><span className={styles.detailValue}>{order.piece?.saleMode==="import" ? "Importation" : "Vente directe"}</span></div>
-                    <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>Adresse de livraison</span><span className={styles.detailValue}>{order.piece?.delivery?.address}, {order.piece?.delivery?.ville} ({order.piece?.delivery?.country})</span></div>
-                    {order.piece?.delivery?.instructions && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>Instructions livreur</span><span className={styles.detailValue}>{order.piece.delivery.instructions}</span></div>}
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Livraison</span><span className={styles.detailValue}>{fmtXOF(order.piece?.delivery?.fee||0)}{order.piece?.delivery?.distanceKm ? ` (${order.piece.delivery.distanceKm} km)` : ""}</span></div>
-                    {order.piece?.importFees > 0 && <div className={styles.detailItem}><span className={styles.detailLabel}>Frais d'importation</span><span className={styles.detailValue}>{fmtXOF(order.piece.importFees)}</span></div>}
-                    {order.piece?.deposit > 0 && <div className={styles.detailItem}><span className={styles.detailLabel}>Acompte</span><span className={styles.detailValue} style={{ color: order.piece.depositReceivedAt ? "#059669" : "#b45309" }}>{fmtXOF(order.piece.deposit)} — {order.piece.depositReceivedAt ? "reçu" : "à recevoir"}</span></div>}
-                    {order.piece?.tracking?.trackingNumber && <div className={styles.detailItem}><span className={styles.detailLabel}>Suivi</span><span className={styles.detailValue}>{order.piece.tracking.carrier || ""} {order.piece.tracking.trackingNumber}</span></div>}
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.quantite")}</span><span className={styles.detailValue}>{order.piece?.quantity||1} × {fmtXOF(order.piece?.unitPrice||0)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.mode")}</span><span className={styles.detailValue}>{order.piece?.saleMode==="import" ? t("gc.m.importation") : t("gc.m.venteDirecte")}</span></div>
+                    <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>{t("gc.m.adresseLivraison")}</span><span className={styles.detailValue}>{order.piece?.delivery?.address}, {order.piece?.delivery?.ville} ({order.piece?.delivery?.country})</span></div>
+                    {order.piece?.delivery?.instructions && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>{t("gc.m.instructions")}</span><span className={styles.detailValue}>{order.piece.delivery.instructions}</span></div>}
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.livraison")}</span><span className={styles.detailValue}>{fmtXOF(order.piece?.delivery?.fee||0)}{order.piece?.delivery?.distanceKm ? ` (${order.piece.delivery.distanceKm} km)` : ""}</span></div>
+                    {order.piece?.importFees > 0 && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.fraisImport")}</span><span className={styles.detailValue}>{fmtXOF(order.piece.importFees)}</span></div>}
+                    {order.piece?.deposit > 0 && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.acompte")}</span><span className={styles.detailValue} style={{ color: order.piece.depositReceivedAt ? "#059669" : "#b45309" }}>{fmtXOF(order.piece.deposit)} — {order.piece.depositReceivedAt ? t("gc.m.recu") : t("gc.m.aRecevoir")}</span></div>}
+                    {order.piece?.tracking?.trackingNumber && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.suivi")}</span><span className={styles.detailValue}>{order.piece.tracking.carrier || ""} {order.piece.tracking.trackingNumber}</span></div>}
                     {/* Vente transfrontalière : conditions Incoterms® convenues avec l'acheteur. */}
                     {order.piece?.international && <div style={{ gridColumn: "1 / -1" }}><ConditionsIncoterm type="booking" id={order.id || order._id} /></div>}
                     {/* VIT AUTO Logistique : le vendeur peut organiser le transport
                         de sa vente, ou suivre celui que l'acheteur a demandé. */}
                     {!["cancelled", "rejected"].includes(order.status) && (
                       <div className={styles.detailItem} style={{ gridColumn: "1 / -1" }}>
-                        <span className={styles.detailLabel}>Transport</span>
+                        <span className={styles.detailLabel}>{t("gc.m.transport")}</span>
                         <span className={styles.detailValue}>
-                          <Link to={`/logistique?commande=booking:${order.id || order._id}`}><Package size={16} aria-hidden="true" /> Organiser le transport</Link> · <Link to="/logistique/vendeur">Transports de mes ventes</Link>
+                          <Link to={`/logistique?commande=booking:${order.id || order._id}`}><Package size={16} aria-hidden="true" /> {t("gc.m.organiser")}</Link> · <Link to="/logistique/vendeur">{t("gc.m.transportsVentes")}</Link>
                         </span>
                       </div>
                     )}
                   </>}
                   {subType==="leasing" && <>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Apport initial</span><span className={styles.detailValue}>{fmtXOF(order.leasing?.apportInitial||0)}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Mensualité</span><span className={styles.detailValue}>{fmtXOF(order.leasing?.mensualite||0)}</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Durée</span><span className={styles.detailValue}>{order.leasing?.duree||"—"} mois</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Taux d'intérêt</span><span className={styles.detailValue}>{order.leasing?.tauxInteret||"—"}%</span></div>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Total leasing</span><span className={styles.detailValue}>{fmtXOF(order.leasing?.totalLeasing||0)}</span></div>
-                    {order.leasing?.organisme && <div className={styles.detailItem}><span className={styles.detailLabel}>Organisme</span><span className={styles.detailValue}>{order.leasing.organisme}</span></div>}
-                    {order.leasing?.fraisDossier != null && <div className={styles.detailItem}><span className={styles.detailLabel}>Frais de dossier</span><span className={styles.detailValue}>{fmtXOF(order.leasing.fraisDossier)}</span></div>}
-                    {order.leasing?.optionAchat != null && <div className={styles.detailItem}><span className={styles.detailLabel}>Option d'achat</span><span className={styles.detailValue}>{fmtXOF(order.leasing.optionAchat)}</span></div>}
-                    {order.leasing?.kmAnnuel != null && <div className={styles.detailItem}><span className={styles.detailLabel}>Km inclus / an</span><span className={styles.detailValue}>{order.leasing.kmAnnuel.toLocaleString("fr-FR")} km</span></div>}
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.apport")}</span><span className={styles.detailValue}>{fmtXOF(order.leasing?.apportInitial||0)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.mensualite")}</span><span className={styles.detailValue}>{fmtXOF(order.leasing?.mensualite||0)}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.duree")}</span><span className={styles.detailValue}>{t("gc.m.mois", { n: order.leasing?.duree||"—" })}</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.taux")}</span><span className={styles.detailValue}>{order.leasing?.tauxInteret||"—"}%</span></div>
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.totalLeasing")}</span><span className={styles.detailValue}>{fmtXOF(order.leasing?.totalLeasing||0)}</span></div>
+                    {order.leasing?.organisme && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.organisme")}</span><span className={styles.detailValue}>{order.leasing.organisme}</span></div>}
+                    {order.leasing?.fraisDossier != null && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.fraisDossier")}</span><span className={styles.detailValue}>{fmtXOF(order.leasing.fraisDossier)}</span></div>}
+                    {order.leasing?.optionAchat != null && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.optionAchat")}</span><span className={styles.detailValue}>{fmtXOF(order.leasing.optionAchat)}</span></div>}
+                    {order.leasing?.kmAnnuel != null && <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.kmAn")}</span><span className={styles.detailValue}>{order.leasing.kmAnnuel.toLocaleString(localeDe(lang))} km</span></div>}
                     {order.leasing?.situation?.profession && (
                       <div className={styles.detailItem} style={{ gridColumn: "1 / -1" }} data-testid="situation-declaree">
-                        <span className={styles.detailLabel}>Situation déclarée par le client</span>
+                        <span className={styles.detailLabel}>{t("gc.m.situation")}</span>
                         <span className={styles.detailValue}>
-                          {order.leasing.situation.profession} · {fmtXOF(order.leasing.situation.revenusMensuels || 0)} nets / mois · ancienneté {LIBELLE_ANCIENNETE[order.leasing.situation.anciennete] || "—"}
+                          {t("gc.m.situationTxt", { prof: order.leasing.situation.profession, rev: fmtXOF(order.leasing.situation.revenusMensuels || 0), anc: libelleOu(t, `gc.anc.${order.leasing.situation.anciennete}`, LIBELLE_ANCIENNETE[order.leasing.situation.anciennete]) || "—" })}
                         </span>
                       </div>
                     )}
                   </>}
                   {subType==="import_export" && <>
-                    <div className={styles.detailItem}><span className={styles.detailLabel}>Date demande</span><span className={styles.detailValue}>{fmtDate(order.preferredDate||order.createdAt)}</span></div>
-                    {order.essai?.notes && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>Détails</span><span className={styles.detailValue}>{order.essai.notes}</span></div>}
+                    <div className={styles.detailItem}><span className={styles.detailLabel}>{t("gc.m.dateDemande")}</span><span className={styles.detailValue}>{fmtDate(order.preferredDate||order.createdAt, lang)}</span></div>
+                    {order.essai?.notes && <div className={styles.detailItem} style={{gridColumn:"span 2"}}><span className={styles.detailLabel}>{t("gc.m.detailsIe")}</span><span className={styles.detailValue}>{order.essai.notes}</span></div>}
                   </>}
                 </div>
 
                 {/* Finances */}
                 <div className={styles.finBreakdown}>
-                  <div className={styles.finTitle}>Décomposition financière</div>
-                  <div className={styles.finRow}><span>Total client</span><strong>{fmtXOF(totalAmt)}</strong></div>
-                  {order.deliveryFee > 0 && <div className={styles.finRow}><span>dont livraison</span><strong>{fmtXOF(order.deliveryFee)}</strong></div>}
-                  {order.piece?.delivery?.fee > 0 && <div className={styles.finRow}><span>dont livraison (reversée intégralement)</span><strong>{fmtXOF(order.piece.delivery.fee)}</strong></div>}
-                  {order.piece?.importFees > 0 && <div className={styles.finRow}><span>dont frais d'importation (reversés intégralement)</span><strong>{fmtXOF(order.piece.importFees)}</strong></div>}
-                  <div className={styles.finRow} style={{color:"#dc2626"}}><span>Commission VIT AUTO ({Math.round(commRate*100)}%)</span><strong>− {fmtXOF(commAmt)}</strong></div>
-                  <div className={styles.finRowNet}><span>Votre net partenaire</span><strong>{fmtXOF(netAmt)}</strong></div>
-                  {order.cautionAmount > 0 && <div className={styles.finRow} style={{color:"#d97706"}}><span>Caution à percevoir sur place</span><strong>{fmtXOF(order.cautionAmount)}</strong></div>}
+                  <div className={styles.finTitle}>{t("gc.m.decomposition")}</div>
+                  <div className={styles.finRow}><span>{t("gc.m.totalClient")}</span><strong>{fmtXOF(totalAmt)}</strong></div>
+                  {order.deliveryFee > 0 && <div className={styles.finRow}><span>{t("gc.m.dontLiv")}</span><strong>{fmtXOF(order.deliveryFee)}</strong></div>}
+                  {order.piece?.delivery?.fee > 0 && <div className={styles.finRow}><span>{t("gc.m.dontLivRev")}</span><strong>{fmtXOF(order.piece.delivery.fee)}</strong></div>}
+                  {order.piece?.importFees > 0 && <div className={styles.finRow}><span>{t("gc.m.dontImportRev")}</span><strong>{fmtXOF(order.piece.importFees)}</strong></div>}
+                  <div className={styles.finRow} style={{color:"#dc2626"}}><span>{t("gc.m.commission", { p: Math.round(commRate*100) })}</span><strong>− {fmtXOF(commAmt)}</strong></div>
+                  <div className={styles.finRowNet}><span>{t("gc.m.netPartenaire")}</span><strong>{fmtXOF(netAmt)}</strong></div>
+                  {order.cautionAmount > 0 && <div className={styles.finRow} style={{color:"#d97706"}}><span>{t("gc.m.caution")}</span><strong>{fmtXOF(order.cautionAmount)}</strong></div>}
                 </div>
 
                 {/* Options location */}
                 {order.location?.options && Object.values(order.location.options).some(Boolean) && (
                   <div className={styles.optionsList}>
                     {order.location.options.gps       && <span className={styles.optionTag}><Navigation size={16} aria-hidden="true" /> GPS</span>}
-                    {order.location.options.babySeat  && <span className={styles.optionTag}><Baby size={16} aria-hidden="true" /> Siège bébé</span>}
-                    {order.location.options.insurance && <span className={styles.optionTag}><Shield size={16} aria-hidden="true" /> Assurance</span>}
-                    {order.location.options.driver    && <span className={styles.optionTag}><IdCard size={16} aria-hidden="true" /> Chauffeur</span>}
-                    {order.location.options.additionalDriver && <span className={styles.optionTag}><Users size={16} aria-hidden="true" /> Conducteur additionnel</span>}
-                    {order.location.options.unlimitedMileage && <span className={styles.optionTag}><Route size={16} aria-hidden="true" /> Km illimité</span>}
-                    {order.location.options.airportDelivery  && <span className={styles.optionTag}><Plane size={16} aria-hidden="true" /> Remise gare/aéroport</span>}
+                    {order.location.options.babySeat  && <span className={styles.optionTag}><Baby size={16} aria-hidden="true" /> {t("gc.m.opt.babySeat")}</span>}
+                    {order.location.options.insurance && <span className={styles.optionTag}><Shield size={16} aria-hidden="true" /> {t("gc.m.opt.insurance")}</span>}
+                    {order.location.options.driver    && <span className={styles.optionTag}><IdCard size={16} aria-hidden="true" /> {t("gc.m.opt.driver")}</span>}
+                    {order.location.options.additionalDriver && <span className={styles.optionTag}><Users size={16} aria-hidden="true" /> {t("gc.m.opt.additionalDriver")}</span>}
+                    {order.location.options.unlimitedMileage && <span className={styles.optionTag}><Route size={16} aria-hidden="true" /> {t("gc.m.opt.unlimitedMileage")}</span>}
+                    {order.location.options.airportDelivery  && <span className={styles.optionTag}><Plane size={16} aria-hidden="true" /> {t("gc.m.opt.airportDelivery")}</span>}
                   </div>
                 )}
 
@@ -770,7 +787,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 {contractId && (
                   <div style={{ marginTop:12 }}>
                     <Link to={`/contract/${order.id}`} target="_blank" rel="noopener noreferrer" className={styles.contractLinkLarge}>
-                      <FileText size={16} aria-hidden="true" /> Voir le contrat digital
+                      <FileText size={16} aria-hidden="true" /> {t("gc.m.contratDigital")}
                     </Link>
                   </div>
                 )}
@@ -781,7 +798,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ══ BLOC 2 : LIEU DE PRISE EN CHARGE (livraison / domicile) ════════ */}
           {isLiv && pickupAddr && (
             <div className={styles.sectionCard}>
-              <div className={styles.sectionCardTitle}><MapPin size={16} aria-hidden="true" /> Adresse de {subType === "location_domicile" ? "livraison" : "prise en charge"}</div>
+              <div className={styles.sectionCardTitle}><MapPin size={16} aria-hidden="true" /> {subType === "location_domicile" ? t("gc.m.adresseDeLiv") : t("gc.m.adresseDePec")}</div>
               <div className={styles.pickupBlock}>
                 <div className={styles.pickupAddr}>
                   <div className={styles.pickupAddrText}>{pickupAddr}</div>
@@ -789,18 +806,18 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 </div>
                 <div className={styles.pickupActions}>
                   {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={styles.mapsBtn}><Navigation size={16} aria-hidden="true" /> Google Maps</a>}
-                  {order.phone && <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}?text=Bonjour%20${encodeURIComponent(order.firstName||"")}%2C%20je%20confirme%20notre%20rendez-vous%20VIT%20AUTO.`} target="_blank" rel="noopener noreferrer" className={styles.whatsappBtn}><MessageCircle size={16} aria-hidden="true" /> WhatsApp</a>}
+                  {order.phone && <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}?text=${encodeURIComponent(t("gc.m.waRdv", { prenom: order.firstName||"" }))}`} target="_blank" rel="noopener noreferrer" className={styles.whatsappBtn}><MessageCircle size={16} aria-hidden="true" /> WhatsApp</a>}
                 </div>
               </div>
-              {hasGps && <iframe title="Carte" loading="lazy" src={`https://www.openstreetmap.org/export/embed.html?bbox=${order.pickupLng-.01},${order.pickupLat-.01},${order.pickupLng+.01},${order.pickupLat+.01}&layer=mapnik&marker=${order.pickupLat},${order.pickupLng}`} className={styles.mapFrame} />}
-              {order.location?.returnLocation && <div className={styles.returnRow}><span><RefreshCw size={16} aria-hidden="true" /> Lieu de retour :</span><strong>{order.location.returnLocation}</strong></div>}
+              {hasGps && <iframe title={t("gc.m.carte")} loading="lazy" src={`https://www.openstreetmap.org/export/embed.html?bbox=${order.pickupLng-.01},${order.pickupLat-.01},${order.pickupLng+.01},${order.pickupLat+.01}&layer=mapnik&marker=${order.pickupLat},${order.pickupLng}`} className={styles.mapFrame} />}
+              {order.location?.returnLocation && <div className={styles.returnRow}><span><RefreshCw size={16} aria-hidden="true" /> {t("gc.m.lieuRetour")}</span><strong>{order.location.returnLocation}</strong></div>}
             </div>
           )}
 
           {/* ══ BLOC 3 : SUIVI — WORKFLOW PAR TYPE ══════════════════════════ */}
           {isActive && (
             <div className={styles.sectionCard}>
-              <div className={styles.sectionCardTitle} style={{ color: wf.color }}><BarChart3 size={16} aria-hidden="true" /> {wf.badge} — Suivi de la commande</div>
+              <div className={styles.sectionCardTitle} style={{ color: wf.color }}><BarChart3 size={16} aria-hidden="true" /> {t("gc.m.suiviCmd", { badge: wfBadge })}</div>
               <div className={styles.timeline}>
                 {wf.steps.map((step, idx) => {
                   const statusOrder = wf.steps.map(s=>s.s);
@@ -814,13 +831,13 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                         {done ? "✓" : step.i}
                       </div>
                       {idx < wf.steps.length-1 && <div className={[styles.timelineLine, done?styles.timelineLineDone:""].join(" ")} />}
-                      <div className={styles.timelineLabel}>{step.l}</div>
+                      <div className={styles.timelineLabel}>{etapeLib(t, subType, step)}</div>
                     </div>
                   );
                 })}
               </div>
               {/* Description de l'étape courante */}
-              {(() => { const cur = wf.steps.find(s=>s.s===stepStatus); return cur?.desc ? <p style={{ fontSize:".82rem", color:"#64748b", margin:"8px 0 0", textAlign:"center" }}>{cur.desc}</p> : null; })()}
+              {(() => { const cur = etape(stepStatus); return cur?.desc ? <p style={{ fontSize:".82rem", color:"#64748b", margin:"8px 0 0", textAlign:"center" }}>{etapeDesc(t, subType, cur)}</p> : null; })()}
             </div>
           )}
           {order.status === "completed" && (() => {
@@ -835,13 +852,13 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
             };
             return (
               <div className={styles.completedBanner} style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 10 }}>
-                <span><Flag size={16} aria-hidden="true" /> Commande terminée avec succès ! Client notifié.</span>
+                <span><Flag size={16} aria-hidden="true" /> {t("gc.m.termineeNotif")}</span>
                 {alreadyRatedClient ? (
-                  <span style={{ fontSize: "0.85rem", fontWeight: 600 }}><CheckCircle2 size={16} aria-hidden="true" /> Client noté</span>
+                  <span style={{ fontSize: "0.85rem", fontWeight: 600 }}><CheckCircle2 size={16} aria-hidden="true" /> {t("gc.m.clientNote")}</span>
                 ) : !showRateClient ? (
                   <button type="button" onClick={() => setShowRateClient(true)}
                     style={{ alignSelf: "flex-start", background: "#fff", border: "1.5px solid #10b981", color: "#059669", borderRadius: 8, padding: "6px 14px", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer" }}>
-                    <Star size={16} aria-hidden="true" /> Noter le client
+                    <Star size={16} aria-hidden="true" /> {t("gc.m.noterClient")}
                   </button>
                 ) : (
                   <div style={{ background: "#fff", border: "1px solid #a7f3d0", borderRadius: 10, padding: 12 }}>
@@ -851,18 +868,18 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                           style={{ background: "none", border: "none", fontSize: "1.3rem", cursor: "pointer", color: s <= clientRatingForm.note ? "#f59e0b" : "#d1d5db" }}>★</button>
                       ))}
                     </div>
-                    <textarea rows={2} placeholder="Ponctualité, respect du véhicule, comportement... (optionnel)"
+                    <textarea rows={2} placeholder={t("gc.m.notePh")}
                       value={clientRatingForm.commentaire}
                       onChange={(e) => setClientRatingForm((f) => ({ ...f, commentaire: e.target.value }))}
                       style={{ width: "100%", borderRadius: 8, border: "1.5px solid #e2e8f0", padding: "8px 10px", fontSize: "0.85rem", fontFamily: "inherit", resize: "vertical", boxSizing: "border-box", marginBottom: 10 }} />
                     <div style={{ display: "flex", gap: 8 }}>
                       <button type="button" disabled={clientRatingSubmitting} onClick={submitClientRating}
                         style={{ background: "#10b981", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer" }}>
-                        {clientRatingSubmitting ? "Envoi…" : "Publier"}
+                        {clientRatingSubmitting ? t("gc.m.envoi") : t("gc.m.publier")}
                       </button>
                       <button type="button" onClick={() => setShowRateClient(false)}
                         style={{ background: "transparent", border: "1.5px solid #e2e8f0", borderRadius: 8, padding: "8px 14px", fontSize: "0.85rem", cursor: "pointer", color: "#64748b" }}>
-                        Annuler
+                        {t("gc.m.annuler")}
                       </button>
                     </div>
                   </div>
@@ -878,32 +895,32 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               après étude avec son organisme — accepter confirme la demande. */}
           {ACTION === "decision" && subType === "leasing" && (
             <div data-testid="decision-financement" className={styles.sectionCard} style={{ border:"2px solid #fde68a", background:"#fffbeb" }}>
-              <div className={styles.sectionCardTitle}><Zap size={16} aria-hidden="true" /> Demande de financement à étudier</div>
+              <div className={styles.sectionCardTitle}><Zap size={16} aria-hidden="true" /> {t("gc.m.financement")}</div>
               <p className={styles.decisionHelp} style={{ marginBottom:12 }}>
-                Étudiez la demande avec votre organisme financeur{order.leasing?.organisme ? ` (${order.leasing.organisme})` : ""}, puis donnez votre réponse : le client est notifié immédiatement.
+                {t("gc.m.financementTxt", { org: order.leasing?.organisme ? ` (${order.leasing.organisme})` : "" })}
               </p>
               <div className={styles.decisionBtns}>
                 <button className={styles.btnAccept} onClick={() => onFinancing?.(order.id, "accepte")}>
-                  <span><CheckCircle2 size={16} aria-hidden="true" /></span><div><strong>Accepter le financement</strong><span>Le dossier est accepté par l'organisme</span></div>
+                  <span><CheckCircle2 size={16} aria-hidden="true" /></span><div><strong>{t("gc.m.accepterFin")}</strong><span>{t("gc.m.accepterFinTxt")}</span></div>
                 </button>
                 <button className={styles.btnRefuse} onClick={() => onFinancing?.(order.id, "refuse")}>
-                  <span>✕</span><div><strong>Refuser</strong><span>Financement refusé par l'organisme</span></div>
+                  <span>✕</span><div><strong>{t("gc.m.refuser")}</strong><span>{t("gc.m.refuserFinTxt")}</span></div>
                 </button>
               </div>
             </div>
           )}
           {ACTION === "decision" && subType !== "leasing" && (
             <div className={styles.sectionCard} style={{ border:"2px solid #fde68a", background:"#fffbeb" }}>
-              <div className={styles.sectionCardTitle}><Zap size={16} aria-hidden="true" /> Décision requise</div>
+              <div className={styles.sectionCardTitle}><Zap size={16} aria-hidden="true" /> {t("gc.m.decision")}</div>
               <p className={styles.decisionHelp} style={{ marginBottom:12 }}>
-                Cette commande attend votre réponse. Le client sera notifié immédiatement. <strong>Vérifiez les documents identité ci-dessus avant de confirmer.</strong>
+                {t("gc.m.decisionTxt")} <strong>{t("gc.m.decisionVerif")}</strong>
               </p>
               <div className={styles.decisionBtns}>
                 <button className={styles.btnAccept} onClick={() => onConfirm(order.id)}>
-                  <span><CheckCircle2 size={16} aria-hidden="true" /></span><div><strong>Accepter la réservation</strong><span>Un contrat sera généré automatiquement</span></div>
+                  <span><CheckCircle2 size={16} aria-hidden="true" /></span><div><strong>{t("gc.m.accepterResa")}</strong><span>{t("gc.m.contratAuto")}</span></div>
                 </button>
                 <button className={styles.btnRefuse} onClick={() => onReject(order.id)}>
-                  <span>✕</span><div><strong>Refuser</strong><span>Avec motif (optionnel)</span></div>
+                  <span>✕</span><div><strong>{t("gc.m.refuser")}</strong><span>{t("gc.m.avecMotif")}</span></div>
                 </button>
               </div>
             </div>
@@ -920,15 +937,15 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               à la simplification). ─────────────────────────────────────── */}
           {["confirmed", "preparing"].includes(order.status) && (subType === "location_agence" || subType === "location_domicile") && (
             <div className={styles.sectionCard} style={{ border: "1.5px solid #bae6fd", background: "#f0f9ff" }}>
-              <div className={styles.sectionCardTitle}><ClipboardList size={16} aria-hidden="true" /> À faire avant la remise du véhicule</div>
+              <div className={styles.sectionCardTitle}><ClipboardList size={16} aria-hidden="true" /> {t("gc.m.aFaire")}</div>
               <ul style={{ margin: "6px 0 10px", paddingLeft: 18, fontSize: ".85rem", color: "#334155", lineHeight: 1.6 }}>
-                <li>Vérifiez les documents du client fournis avec sa réservation (identité, et permis si le véhicule est loué sans chauffeur — voir ci-dessus) — vous n'avez pas à les redemander.</li>
+                <li>{t("gc.m.aFaire1")}</li>
                 {subType === "location_agence" ? (
-                  <li>Préparez le véhicule pour un retrait en agence : plein, propreté, état des lieux à faire signer sur place.</li>
+                  <li>{t("gc.m.aFaireAgence")}</li>
                 ) : (
-                  <li>Préparez le véhicule pour la livraison : confirmez l'adresse ci-contre et l'heure prévue avec le client si besoin.</li>
+                  <li>{t("gc.m.aFaireLiv")}</li>
                 )}
-                <li>Imprimez ou ayez sous la main le <Link to={`/contract/${order.id}`} target="_blank" rel="noopener noreferrer" style={{ color: "#2563eb", fontWeight: 600 }}>reçu de réservation</Link> — à faire signer par le client {subType === "location_agence" ? "à l'agence" : "à la livraison"}.</li>
+                <li>{t("gc.m.aFaireRecuAv")} <Link to={`/contract/${order.id}`} target="_blank" rel="noopener noreferrer" style={{ color: "#2563eb", fontWeight: 600 }}>{t("gc.m.recuResa")}</Link> {subType === "location_agence" ? t("gc.m.aFaireRecuAg") : t("gc.m.aFaireRecuLiv")}</li>
               </ul>
             </div>
           )}
@@ -941,7 +958,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {(subType === "location_agence" || subType === "location_domicile")
             && ["ready", "in_progress", "client_arrived", "transaction_concluded", "waiting_client_validation", "completed"].includes(order.status) && (
             <div className={styles.sectionCard}>
-              <div className={styles.sectionCardTitle}><Camera size={16} aria-hidden="true" /> État des lieux</div>
+              <div className={styles.sectionCardTitle}><Camera size={16} aria-hidden="true" /> {t("gc.m.edl")}</div>
               <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
                 {["depart", "retour"].map((m) => {
                   const fait = orderDetail?.etatDesLieux?.[m]?.faitLe;
@@ -952,8 +969,8 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                         border: edlForm.moment === m ? "1.5px solid #2563eb" : "1.5px solid #e2e8f0",
                         background: edlForm.moment === m ? "#eff6ff" : "#fff",
                         color: fait ? "#059669" : "#334155" }}>
-                      {fait ? "✓ " : ""}{m === "depart" ? "Départ" : "Retour"}
-                      {fait && <span style={{ display: "block", fontWeight: 400, fontSize: ".72rem" }}>{new Date(fait).toLocaleDateString("fr-FR")}</span>}
+                      {fait ? "✓ " : ""}{m === "depart" ? t("gc.m.edlDepart") : t("gc.m.edlRetour")}
+                      {fait && <span style={{ display: "block", fontWeight: 400, fontSize: ".72rem" }}>{new Date(fait).toLocaleDateString(localeDe(lang))}</span>}
                     </button>
                   );
                 })}
@@ -961,26 +978,25 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               {orderDetail?.etatDesLieux?.[edlForm.moment]?.faitLe ? (
                 <div style={{ fontSize: ".84rem", color: "#334155" }}>
                   <p style={{ margin: "0 0 8px" }}>
-                    Enregistré — {orderDetail.etatDesLieux[edlForm.moment].photos?.length || 0} photo(s).
-                    {orderDetail.etatDesLieux[edlForm.moment].kilometrage != null && ` ${orderDetail.etatDesLieux[edlForm.moment].kilometrage} km.`}
-                    {orderDetail.etatDesLieux[edlForm.moment].carburant != null && ` Carburant ${orderDetail.etatDesLieux[edlForm.moment].carburant} %.`}
+                    {t("gc.m.edlEnreg1", { n: orderDetail.etatDesLieux[edlForm.moment].photos?.length || 0 })}
+                    {orderDetail.etatDesLieux[edlForm.moment].kilometrage != null && t("gc.m.edlKm", { n: orderDetail.etatDesLieux[edlForm.moment].kilometrage })}
+                    {orderDetail.etatDesLieux[edlForm.moment].carburant != null && t("gc.m.edlCarb", { n: orderDetail.etatDesLieux[edlForm.moment].carburant })}
                   </p>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     {(orderDetail.etatDesLieux[edlForm.moment].photos || []).map((u, i) => (
                       <a key={i} href={u} target="_blank" rel="noopener noreferrer">
-                        <img src={u} alt={`État des lieux ${i + 1}`} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 6, border: "1px solid #e2e8f0" }} />
+                        <img src={u} alt={t("gc.m.edlPhoto", { n: i + 1 })} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 6, border: "1px solid #e2e8f0" }} />
                       </a>
                     ))}
                   </div>
                   <p style={{ margin: "8px 0 0", fontSize: ".78rem", color: "#6d7a95" }}>
-                    Un état des lieux ne se refait pas : il ferait foi contre le premier.
+                    {t("gc.m.edlUnique")}
                   </p>
                 </div>
               ) : (
                 <>
                   <p className={styles.decisionHelp}>
-                    Photographiez le véhicule sous tous les angles. Sans preuve horodatée,
-                    une retenue sur caution se discute parole contre parole.
+                    {t("gc.m.edlAide")}
                   </p>
                   <input type="file" accept="image/*" multiple capture="environment"
                     onChange={async (e) => {
@@ -994,24 +1010,24 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                       {edlForm.photos.map((u, i) => (
                         <div key={i} style={{ position: "relative" }}>
-                          <img src={u} alt={`Photo ${i + 1}`} style={{ width: 56, height: 56, objectFit: "cover", borderRadius: 6 }} />
+                          <img src={u} alt={t("gc.m.photoN", { n: i + 1 })} style={{ width: 56, height: 56, objectFit: "cover", borderRadius: 6 }} />
                           <button type="button" onClick={() => setEdlForm((f) => ({ ...f, photos: f.photos.filter((_, idx) => idx !== i) }))}
                             style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: "50%", border: "none", background: "#dc2626", color: "#fff", fontSize: ".7rem", cursor: "pointer" }}
-                            aria-label="Retirer la photo">✕</button>
+                            aria-label={t("gc.m.retirerPhoto")}>✕</button>
                         </div>
                       ))}
                     </div>
                   )}
                   <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                    <label style={{ flex: 1, fontSize: ".8rem", color: "#334155" }}>Kilométrage
-                      <input type="number" min="0" value={edlForm.kilometrage} onChange={(e) => setEdlForm((f) => ({ ...f, kilometrage: e.target.value }))} style={MI} placeholder="Ex : 84 500" />
+                    <label style={{ flex: 1, fontSize: ".8rem", color: "#334155" }}>{t("gc.m.kilometrage")}
+                      <input type="number" min="0" value={edlForm.kilometrage} onChange={(e) => setEdlForm((f) => ({ ...f, kilometrage: e.target.value }))} style={MI} placeholder={t("gc.m.ex", { v: "84 500" })} />
                     </label>
-                    <label style={{ flex: 1, fontSize: ".8rem", color: "#334155" }}>Carburant (%)
-                      <input type="number" min="0" max="100" value={edlForm.carburant} onChange={(e) => setEdlForm((f) => ({ ...f, carburant: e.target.value }))} style={MI} placeholder="Ex : 75" />
+                    <label style={{ flex: 1, fontSize: ".8rem", color: "#334155" }}>{t("gc.m.carburantPct")}
+                      <input type="number" min="0" max="100" value={edlForm.carburant} onChange={(e) => setEdlForm((f) => ({ ...f, carburant: e.target.value }))} style={MI} placeholder={t("gc.m.ex", { v: "75" })} />
                     </label>
                   </div>
                   <textarea value={edlForm.notes} onChange={(e) => setEdlForm((f) => ({ ...f, notes: e.target.value }))} rows={2} maxLength={1000}
-                    style={MI} placeholder="Rayures constatées, accessoires remis…" />
+                    style={MI} placeholder={t("gc.m.edlNotesPh")} />
                   <button type="button" className={styles.btnPrimary} style={{ marginTop: 8 }}
                     disabled={edlBusy || edlForm.photos.length === 0}
                     onClick={async () => {
@@ -1020,11 +1036,11 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                       setEdlBusy(false);
                       if (ok) setEdlForm((f) => ({ ...f, photos: [], kilometrage: "", carburant: "", notes: "" }));
                     }}>
-                    {edlBusy ? "Enregistrement…" : `Enregistrer l'état des lieux de ${edlForm.moment === "depart" ? "départ" : "retour"}`}
+                    {edlBusy ? t("gc.m.enregistrement") : (edlForm.moment === "depart" ? t("gc.m.edlBtnDepart") : t("gc.m.edlBtnRetour"))}
                   </button>
                   {edlForm.photos.length === 0 && (
                     <p style={{ margin: "6px 0 0", fontSize: ".78rem", color: "#6d7a95" }}>
-                      Au moins une photo est requise : c'est tout l'objet d'un état des lieux.
+                      {t("gc.m.edlPhotoReq")}
                     </p>
                   )}
                 </>
@@ -1039,36 +1055,31 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               confisquer son paiement. ─────────────────────────────────── */}
           {order.type === "activite" && ["pending", "confirmed", "preparing", "ready"].includes(order.status) && (
             <div className={styles.sectionCard}>
-              <div className={styles.sectionCardTitle}><CalendarDays size={16} aria-hidden="true" /> Reporter la séance</div>
+              <div className={styles.sectionCardTitle}><CalendarDays size={16} aria-hidden="true" /> {t("gc.m.report")}</div>
               {orderDetail?.activite?.report?.proposeLe && !orderDetail.activite.report.accepteLe && !orderDetail.activite.report.refuseLe ? (
                 <p style={{ fontSize: ".84rem", color: "#334155", margin: 0 }}>
-                  Report proposé au {new Date(orderDetail.activite.report.nouvelleDate).toLocaleString("fr-FR")} —
-                  en attente de la réponse du client. Une seule proposition à la fois.
+                  {t("gc.m.reportPropose", { d: new Date(orderDetail.activite.report.nouvelleDate).toLocaleString(localeDe(lang)) })}
                 </p>
               ) : (
                 <>
                   <p className={styles.decisionHelp}>
-                    Météo, matériel, effectif : proposez une date plutôt que d'annuler.
-                    Une sortie annulée est remboursée ; une sortie reportée se facture.
+                    {t("gc.m.reportAide")}
                   </p>
                   {orderDetail?.activite?.report?.refuseLe && (
                     <p style={{ fontSize: ".8rem", color: "#b45309", margin: "0 0 8px" }}>
-                      Le client a refusé la date précédente. Vous pouvez en proposer une autre.
+                      {t("gc.m.reportRefuse")}
                     </p>
                   )}
-                  <label style={{ fontSize: ".8rem", color: "#334155" }}>Nouvelle date et heure
+                  <label style={{ fontSize: ".8rem", color: "#334155" }}>{t("gc.m.nouvelleDate")}
                     <input type="datetime-local" value={reportForm.nouvelleDate} onChange={(e) => setReportForm((f) => ({ ...f, nouvelleDate: e.target.value }))} style={MI} />
                   </label>
-                  <label style={{ fontSize: ".8rem", color: "#334155", display: "block", marginTop: 8 }}>Motif
+                  <label style={{ fontSize: ".8rem", color: "#334155", display: "block", marginTop: 8 }}>{t("gc.m.motif")}
                     <select value={reportForm.motif} onChange={(e) => setReportForm((f) => ({ ...f, motif: e.target.value }))} style={MI}>
-                      <option value="meteo">Météo</option>
-                      <option value="materiel">Matériel</option>
-                      <option value="effectif">Effectif</option>
-                      <option value="autre">Autre</option>
+                      {["meteo", "materiel", "effectif", "autre"].map((v) => <option key={v} value={v}>{t(`gc.m.motif.${v}`)}</option>)}
                     </select>
                   </label>
                   <textarea value={reportForm.note} onChange={(e) => setReportForm((f) => ({ ...f, note: e.target.value }))} rows={2} maxLength={500}
-                    style={{ ...MI, marginTop: 8 }} placeholder="Un mot d'explication pour le client — mer agitée, vent trop fort…" />
+                    style={{ ...MI, marginTop: 8 }} placeholder={t("gc.m.reportNotePh")} />
                   <button type="button" className={styles.btnPrimary} style={{ marginTop: 8 }}
                     disabled={reportBusy || !reportForm.nouvelleDate}
                     onClick={async () => {
@@ -1077,7 +1088,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                       setReportBusy(false);
                       if (ok) setReportForm({ nouvelleDate: "", motif: "meteo", note: "" });
                     }}>
-                    {reportBusy ? "Envoi…" : "Proposer cette date au client"}
+                    {reportBusy ? t("gc.m.envoi") : t("gc.m.proposerDate")}
                   </button>
                 </>
               )}
@@ -1092,7 +1103,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           <DocumentsReservation bookingId={order.id} token={jetonSuivi} role="partenaire" typeReservation={order.type} statutReservation={order.status} />
           {(orderDetail?.controle?.clotureDemandeeLe || order.controle?.clotureDemandeeLe) && !["completed", "cancelled", "waiting_client_validation"].includes(order.status) && (
             <p role="note" style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, padding: "10px 12px", fontSize: ".84rem", color: "#78350f", margin: "10px 0 0" }}>
-              La date de fin est passée : enregistrez la transaction (montant réel), ou indiquez que le service n'a pas eu lieu. Si le client confirme le service et que rien n'est enregistré sous 72 h, la commission est calculée sur le montant réservé.
+              {t("gc.m.cloture")}
             </p>
           )}
 
@@ -1115,12 +1126,12 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {order.type === "chauffeur" && orderDetail?.chauffeur?.contrat?.dureeMois > 0 && (
             <div className={styles.sectionCard}>
               <div className={styles.sectionCardTitle}>
-                <Receipt size={16} aria-hidden="true" /> Contrat de mise à disposition — {orderDetail.chauffeur.contrat.dureeMois} mois
+                <Receipt size={16} aria-hidden="true" /> {t("gc.m.contratMad", { n: orderDetail.chauffeur.contrat.dureeMois })}
               </div>
               <p className={styles.decisionHelp}>
-                {fmtXOF(orderDetail.chauffeur.contrat.mensualite)} par mois
-                {orderDetail.chauffeur.contrat.remisePourcent > 0 && ` · remise d'engagement de ${orderDetail.chauffeur.contrat.remisePourcent} %`}.
-                Marquez chaque échéance encaissée au fur et à mesure.
+                {t("gc.m.parMois", { p: fmtXOF(orderDetail.chauffeur.contrat.mensualite) })}
+                {orderDetail.chauffeur.contrat.remisePourcent > 0 && t("gc.m.remiseEng", { n: orderDetail.chauffeur.contrat.remisePourcent })}.
+                {" "}{t("gc.m.marquerEch")}
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {(orderDetail.chauffeur.contrat.echeances || []).map((e) => {
@@ -1136,7 +1147,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                       background: fond, border: `1px solid ${bord}` }}>
                       <span style={{ fontSize: ".8rem", fontWeight: 700, color: "#334155", minWidth: 28 }}>#{e.numero}</span>
                       <span style={{ fontSize: ".8rem", color: "#6d7a95", flex: 1 }}>
-                        {new Date(e.dateEcheance).toLocaleDateString("fr-FR")}
+                        {new Date(e.dateEcheance).toLocaleDateString(localeDe(lang))}
                       </span>
                       <strong style={{ fontSize: ".84rem", textDecoration: statut === "annulee" ? "line-through" : "none" }}>{fmtXOF(e.montant)}</strong>
                       {statut === "due" ? (
@@ -1147,11 +1158,11 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                             await onReglerEcheance(order.id, e.numero, "");
                             setEcheanceBusy(null);
                           }}>
-                          {echeanceBusy === e.numero ? "…" : "Marquer réglée"}
+                          {echeanceBusy === e.numero ? "…" : t("gc.m.marquerReglee")}
                         </button>
                       ) : (
                         <span style={{ fontSize: ".78rem", fontWeight: 600, color: COULEUR_ECHEANCE[statut] }}>
-                          {LIBELLE_ECHEANCE[statut]}
+                          {libelleOu(t, `gc.ech.${statut}`, LIBELLE_ECHEANCE[statut])}
                         </span>
                       )}
                     </div>
@@ -1165,30 +1176,30 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {ACTION === "piece_progress" && (
             <div className={styles.sectionCard}>
               <div className={styles.sectionCardTitle} style={{ color: wf.color }}>
-                <Settings size={16} aria-hidden="true" /> Étape en cours — {wf.steps.find(s=>s.s===order.status)?.l || "Avancement"}
+                <Settings size={16} aria-hidden="true" /> {t("gc.m.etapeEnCours", { l: etape(order.status) ? etapeLib(t, subType, etape(order.status)) : t("gc.m.avancement") })}
               </div>
-              <p className={styles.decisionHelp}>{wf.steps.find(s=>s.s===order.status)?.desc}</p>
+              <p className={styles.decisionHelp}>{etapeDesc(t, subType, etape(order.status))}</p>
               {order.piece?.deposit > 0 && !order.piece?.depositReceivedAt && (
                 <label style={{ display:"flex", alignItems:"center", gap:8, fontSize:".85rem", marginBottom:10, cursor:"pointer" }}>
                   <input type="checkbox" checked={shipForm.depositReceived} onChange={(e) => setShipForm((f) => ({ ...f, depositReceived: e.target.checked }))} />
-                  Acompte de {fmtXOF(order.piece.deposit)} reçu du client
+                  {t("gc.m.acompteRecu", { p: fmtXOF(order.piece.deposit) })}
                 </label>
               )}
               {order.status === "preparing" ? (
                 <>
                   <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:10 }}>
-                    <input placeholder="Transporteur (ex : Amana, DHL)" value={shipForm.carrier} onChange={(e) => setShipForm((f) => ({ ...f, carrier: e.target.value }))}
+                    <input placeholder={t("gc.m.transporteurPh")} value={shipForm.carrier} onChange={(e) => setShipForm((f) => ({ ...f, carrier: e.target.value }))}
                       style={{ padding:"9px 12px", border:"1.5px solid #e2e8f0", borderRadius:8, fontSize:".88rem" }} />
-                    <input placeholder="N° de suivi (optionnel)" value={shipForm.trackingNumber} onChange={(e) => setShipForm((f) => ({ ...f, trackingNumber: e.target.value }))}
+                    <input placeholder={t("gc.m.suiviPh")} value={shipForm.trackingNumber} onChange={(e) => setShipForm((f) => ({ ...f, trackingNumber: e.target.value }))}
                       style={{ padding:"9px 12px", border:"1.5px solid #e2e8f0", borderRadius:8, fontSize:".88rem" }} />
                   </div>
                   <button className={styles.nextStepBtn} onClick={() => onShipPart(order.id, shipForm)}>
-                    <Truck size={16} aria-hidden="true" /> Pièce expédiée →
+                    <Truck size={16} aria-hidden="true" /> {t("gc.m.pieceExpediee")}
                   </button>
                 </>
               ) : (
                 <button className={styles.nextStepBtn} onClick={() => onDeliverPart(order.id, shipForm)}>
-                  <Hand size={16} aria-hidden="true" /> Pièce livrée — demander la confirmation du client →
+                  <Hand size={16} aria-hidden="true" /> {t("gc.m.pieceLivree")}
                 </button>
               )}
             </div>
@@ -1198,10 +1209,10 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {ACTION === "progress" && nextBtnCfg && (
             <div className={styles.sectionCard}>
               <div className={styles.sectionCardTitle} style={{ color: wf.color }}>
-                <Settings size={16} aria-hidden="true" /> Étape en cours — {wf.steps.find(s=>s.s===stepStatus)?.l || "Avancement"}
+                <Settings size={16} aria-hidden="true" /> {t("gc.m.etapeEnCours", { l: etape(stepStatus) ? etapeLib(t, subType, etape(stepStatus)) : t("gc.m.avancement") })}
               </div>
-              {wf.steps.find(s=>s.s===stepStatus)?.desc && (
-                <p className={styles.decisionHelp}>{wf.steps.find(s=>s.s===stepStatus)?.desc}</p>
+              {etape(stepStatus)?.desc && (
+                <p className={styles.decisionHelp}>{etapeDesc(t, subType, etape(stepStatus))}</p>
               )}
               {(() => {
                 // Mission chauffeur : ni départ ni démarrage des heures à l'avance
@@ -1211,11 +1222,11 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                 return (
                   <>
                     <button className={styles.nextStepBtn} disabled={!!attente} onClick={() => FN_MAP[nextBtnCfg.fn]?.(order.id)}>
-                      <Ico e={nextBtnCfg.icon} /> {nextBtnCfg.label} →
+                      <Ico e={nextBtnCfg.icon} /> {wfTexte(t, subType, `b.${order.status}`, nextBtnCfg.label)} {lang === "ar" ? "←" : "→"}
                     </button>
                     {attente && (
                       <p className={styles.decisionHelp} role="note">
-                        Disponible à partir du {attente.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.
+                        {t("gc.m.disponibleDes", { d: attente.toLocaleString(localeDe(lang), { dateStyle: "short", timeStyle: "short" }) })}
                       </p>
                     )}
                   </>
@@ -1226,15 +1237,15 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               {showFastMode && (
                 <div style={{ marginTop:12, paddingTop:12, borderTop:"1px solid #f1f5f9" }}>
                   <p style={{ fontSize:".8rem", color:"#059669", fontWeight:600, margin:"0 0 8px" }}>
-                    <Zap size={16} aria-hidden="true" /> Raccourci — le client est là maintenant, finaliser directement :
+                    <Zap size={16} aria-hidden="true" /> {t("gc.m.raccourci")}
                   </p>
                   {!fastMode ? (
                     <div className={styles.decisionBtns}>
                       <button className={styles.btnAccept} onClick={() => setFastMode("present")}>
-                        <span><Handshake size={16} aria-hidden="true" /></span><div><strong>Client présent — Encaisser</strong><span>Saisir le montant encaissé directement</span></div>
+                        <span><Handshake size={16} aria-hidden="true" /></span><div><strong>{t("gc.m.presentEnc")}</strong><span>{t("gc.m.presentEncTxt")}</span></div>
                       </button>
                       <button className={styles.btnRefuse} onClick={() => onPartnerConfirm(order.id, {clientPresent:false,finalAmount:0,paymentMethod:"cash"})}>
-                        <span><Ban size={16} aria-hidden="true" /></span><div><strong>Client absent</strong><span>Signaler l'absence et clore</span></div>
+                        <span><Ban size={16} aria-hidden="true" /></span><div><strong>{t("gc.m.absent")}</strong><span>{t("gc.m.absentTxt")}</span></div>
                       </button>
                     </div>
                   ) : (
@@ -1261,7 +1272,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               )}
 
               <div style={{ marginTop:12, display:"flex", justifyContent:"flex-end" }}>
-                <button className={styles.cancelOrderBtn} onClick={() => onReject(order.id)}>✕ Annuler la commande</button>
+                <button className={styles.cancelOrderBtn} onClick={() => onReject(order.id)}>{t("gc.m.annulerCmd")}</button>
               </div>
             </div>
           )}
@@ -1270,21 +1281,21 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {ACTION === "rdv" && (
             <div className={styles.sectionCard} style={{ border:"2px solid #93c5fd", background:"#eff6ff" }}>
               <div className={styles.sectionCardTitle} style={{ color:"#1d4ed8" }}>
-                <MapPin size={16} aria-hidden="true" /> {wf.rdvLabel || "Le client est-il présent ?"}
+                <MapPin size={16} aria-hidden="true" /> {wf.rdvLabel ? wfTexte(t, subType, "rdv", wf.rdvLabel) : t("gc.m.rdvDefaut")}
               </div>
               <p className={styles.decisionHelp} style={{ color:"#1e40af" }}>
-                {wf.steps.find(s=>s.s===stepStatus)?.desc}. Vérifiez la pièce d'identité dans la section ci-dessus avant de confirmer.
+                {t("gc.m.rdvVerif", { d: etapeDesc(t, subType, etape(stepStatus)) || "" })}
               </p>
               <div className={styles.decisionBtns}>
                 <button className={styles.btnAccept} onClick={() => onClientArrived(order.id)}>
-                  <span><MapPin size={16} aria-hidden="true" /></span><div><strong>{wf.rdvPresentLabel || "Présent — Enregistrer transaction"}</strong><span>Identité conforme</span></div>
+                  <span><MapPin size={16} aria-hidden="true" /></span><div><strong>{wf.rdvPresentLabel ? wfTexte(t, subType, "rdvP", wf.rdvPresentLabel) : t("gc.m.rdvPDefaut")}</strong><span>{t("gc.m.idConforme")}</span></div>
                 </button>
                 <button className={styles.btnRefuse} onClick={() => onClientAbsent(order.id)}>
-                  <span><Ban size={16} aria-hidden="true" /></span><div><strong>{wf.rdvAbsentLabel || "Absent / Introuvable"}</strong><span>Signaler l'absence</span></div>
+                  <span><Ban size={16} aria-hidden="true" /></span><div><strong>{wf.rdvAbsentLabel ? wfTexte(t, subType, "rdvA", wf.rdvAbsentLabel) : t("gc.m.rdvADefaut")}</strong><span>{t("gc.m.signalerAbs")}</span></div>
                 </button>
               </div>
               <div style={{ marginTop:10, display:"flex", justifyContent:"flex-end" }}>
-                <button className={styles.cancelOrderBtn} onClick={() => onReject(order.id)}>✕ Annuler</button>
+                <button className={styles.cancelOrderBtn} onClick={() => onReject(order.id)}>{t("gc.m.annulerX")}</button>
               </div>
             </div>
           )}
@@ -1292,13 +1303,13 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Transaction ──────────────────────────────────────────────── */}
           {ACTION === "transaction" && (
             <div className={styles.sectionCard}>
-              <div className={styles.sectionCardTitle}><Banknote size={16} aria-hidden="true" /> Enregistrement de la transaction</div>
-              <p className={styles.decisionHelp}>Saisissez le montant exact encaissé auprès du client. La transaction sera soumise à validation.</p>
+              <div className={styles.sectionCardTitle}><Banknote size={16} aria-hidden="true" /> {t("gc.m.enregTx")}</div>
+              <p className={styles.decisionHelp}>{t("gc.m.enregTxAide")}</p>
               {txError && <p className={styles.txError}>{txError}</p>}
               <TxForm devise={order?.devise} form={txForm} setForm={setTxForm} submitting={txSubmitting} commRate={commRate} isVente={subType === "vente"}
                 onSubmit={async () => {
-                  if(!txForm.finalAmount||Number(txForm.finalAmount)<=0){setTxError("Saisissez un montant valide.");return;}
-                  if(txForm.financing?.type!=="comptant" && (!txForm.financing?.mensualite||Number(txForm.financing.mensualite)<=0)){setTxError("Saisissez une mensualité valide pour ce financement.");return;}
+                  if(!txForm.finalAmount||Number(txForm.finalAmount)<=0){setTxError(t("gc.m.montantInvalide"));return;}
+                  if(txForm.financing?.type!=="comptant" && (!txForm.financing?.mensualite||Number(txForm.financing.mensualite)<=0)){setTxError(t("gc.m.mensualiteInvalide"));return;}
                   setTxError(""); setTxSubmitting(true);
                   await onRecordTransaction(order.id,{
                     finalAmount:Number(txForm.finalAmount),devise:order?.devise||"USD",paymentMethod:txForm.paymentMethod,comment:txForm.comment,
@@ -1312,7 +1323,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   });
                   setTxSubmitting(false);
                 }}
-                onCancel={() => onTransactionNotConcluded(order.id)} cancelLabel="Transaction non conclue"
+                onCancel={() => onTransactionNotConcluded(order.id)} cancelLabel={t("gc.m.txNonConclue")}
               />
             </div>
           )}
@@ -1320,16 +1331,16 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Transaction non conclue ───────────────────────────────────── */}
           {ACTION === "transaction_failed" && (
             <div className={styles.sectionCard} style={{ background:"#fff5f5", border:"1.5px solid #fca5a5" }}>
-              <div className={styles.sectionCardTitle} style={{ color:"#dc2626" }}><XCircle size={16} aria-hidden="true" /> Transaction non conclue</div>
+              <div className={styles.sectionCardTitle} style={{ color:"#dc2626" }}><XCircle size={16} aria-hidden="true" /> {t("gc.m.txNonConclue")}</div>
               <p className={styles.decisionHelp} style={{ color:"#991b1b" }}>
-                La transaction n'a pas abouti au rendez-vous. Vous pouvez retenter (le client est toujours là ou revient) ou annuler définitivement.
+                {t("gc.m.txNonConclueTxt")}
               </p>
               <div className={styles.decisionBtns}>
                 <button className={styles.btnAccept} onClick={() => onInProgress(order.id)}>
-                  <span><RefreshCw size={16} aria-hidden="true" /></span><div><strong>Retenter la transaction</strong><span>Reprendre depuis "En route"</span></div>
+                  <span><RefreshCw size={16} aria-hidden="true" /></span><div><strong>{t("gc.m.retenter")}</strong><span>{t("gc.m.retenterTxt")}</span></div>
                 </button>
                 <button className={styles.btnRefuse} onClick={() => onReject(order.id)}>
-                  <span><XCircle size={16} aria-hidden="true" /></span><div><strong>Annuler définitivement</strong><span>Clore cette commande</span></div>
+                  <span><XCircle size={16} aria-hidden="true" /></span><div><strong>{t("gc.m.annulerDef")}</strong><span>{t("gc.m.clore")}</span></div>
                 </button>
               </div>
             </div>
@@ -1338,11 +1349,11 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Attente validation client ────────────────────────────────── */}
           {ACTION === "waiting" && (
             <div className={styles.sectionCard} style={{ background:"#fffbeb", border:"1.5px solid #fde68a" }}>
-              <div className={styles.sectionCardTitle}><Hourglass size={16} aria-hidden="true" /> En attente de validation client</div>
+              <div className={styles.sectionCardTitle}><Hourglass size={16} aria-hidden="true" /> {t("gc.m.attenteValid")}</div>
               <div className={styles.waitingInfo}>
                 <div className={styles.waitingAmount}>{fmtXOF(order.transaction?.finalAmount || totalAmt)}</div>
-                <div className={styles.waitingMode}>{PAY_LABELS[order.transaction?.paymentMethod] || "—"}</div>
-                <p className={styles.waitingNote}>Transaction soumise. Le client valide dans son tableau de bord.<br/>Vous serez notifié automatiquement dès confirmation.</p>
+                <div className={styles.waitingMode}>{libPay(t, order.transaction?.paymentMethod) || "—"}</div>
+                <p className={styles.waitingNote}>{t("gc.m.attenteTxt1")}<br/>{t("gc.m.attenteTxt2")}</p>
               </div>
             </div>
           )}
@@ -1351,23 +1362,23 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Client absent ────────────────────────────────────────────── */}
           {ACTION === "client_absent" && (
             <div className={styles.sectionCard} style={{ background:"#fff5f5", border:"1.5px solid #fca5a5" }}>
-              <div className={styles.sectionCardTitle} style={{ color:"#dc2626" }}><Ban size={16} aria-hidden="true" /> Client non présenté au rendez-vous</div>
+              <div className={styles.sectionCardTitle} style={{ color:"#dc2626" }}><Ban size={16} aria-hidden="true" /> {t("gc.m.absentTitre")}</div>
               <p className={styles.decisionHelp} style={{ color:"#991b1b" }}>
-                Le client était absent. Recontactez-le pour replanifier ou annulez définitivement la commande.
+                {t("gc.m.absentAide")}
               </p>
               <div className={styles.decisionBtns} style={{ marginBottom:12 }}>
                 {order.phone && (
-                  <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}?text=Bonjour%20${encodeURIComponent(order.firstName||"")}%2C%20nous%20avons%20constaté%20votre%20absence%20au%20rendez-vous%20VIT%20AUTO%20(réf.%20${order.reference||""}).%20Souhaitez-vous%20replanifier%20%3F`}
+                  <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}?text=${encodeURIComponent(t("gc.m.waAbsent", { prenom: order.firstName||"", ref: order.reference||"" }))}`}
                     target="_blank" rel="noopener noreferrer" className={styles.btnAccept} style={{ textDecoration:"none" }}>
-                    <span><MessageCircle size={16} aria-hidden="true" /></span><div><strong>Recontacter via WhatsApp</strong><span>Proposer un nouveau RDV</span></div>
+                    <span><MessageCircle size={16} aria-hidden="true" /></span><div><strong>{t("gc.m.recontacterWa")}</strong><span>{t("gc.m.nouveauRdv")}</span></div>
                   </a>
                 )}
                 <button className={styles.btnRefuse} onClick={() => onReject(order.id)}>
-                  <span><XCircle size={16} aria-hidden="true" /></span><div><strong>Annuler définitivement</strong><span>Clore cette commande</span></div>
+                  <span><XCircle size={16} aria-hidden="true" /></span><div><strong>{t("gc.m.annulerDef")}</strong><span>{t("gc.m.clore")}</span></div>
                 </button>
               </div>
               <div style={{ fontSize:".8rem", color:"#9ca3af", padding:"8px 0 0", borderTop:"1px solid #fee2e2" }}>
-                <Ico e="ℹ️" /> Cette commande reste dans votre historique. VIT AUTO sera informé automatiquement.
+                <Ico e="ℹ️" /> {t("gc.m.historique")}
               </div>
             </div>
           )}
@@ -1375,24 +1386,24 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Commande terminée ─────────────────────────────────────────── */}
           {ACTION === "done" && (
             <div className={styles.sectionCard} style={{ background:"#f0fdf4", border:"1.5px solid #86efac" }}>
-              <div className={styles.sectionCardTitle} style={{ color:"#059669" }}><Flag size={16} aria-hidden="true" /> Commande terminée avec succès</div>
+              <div className={styles.sectionCardTitle} style={{ color:"#059669" }}><Flag size={16} aria-hidden="true" /> {t("gc.m.terminee")}</div>
               {order.transaction?.finalAmount && (
                 <div style={{ display:"flex", flexDirection:"column", gap:6, marginTop:8 }}>
                   <div style={{ display:"flex", justifyContent:"space-between", fontSize:".88rem" }}>
-                    <span style={{ color:"#64748b" }}>Montant encaissé</span>
+                    <span style={{ color:"#64748b" }}>{t("gc.m.montantEnc")}</span>
                     <strong>{fmtXOF(order.transaction.finalAmount)}</strong>
                   </div>
                   <div style={{ display:"flex", justifyContent:"space-between", fontSize:".88rem" }}>
-                    <span style={{ color:"#64748b" }}>Mode de paiement</span>
-                    <strong>{PAY_LABELS[order.transaction.paymentMethod] || order.transaction.paymentMethod || "—"}</strong>
+                    <span style={{ color:"#64748b" }}>{t("gc.m.modePaiement")}</span>
+                    <strong>{libPay(t, order.transaction.paymentMethod) || order.transaction.paymentMethod || "—"}</strong>
                   </div>
                   <div style={{ display:"flex", justifyContent:"space-between", fontSize:".88rem", fontWeight:800, color:"#059669", paddingTop:6, borderTop:"1px solid #d1fae5" }}>
-                    <span>Votre net reçu</span>
+                    <span>{t("gc.m.netRecu")}</span>
                     <strong>{fmtXOF(netAmt)}</strong>
                   </div>
                   {order.transaction.comment && (
                     <div style={{ fontSize:".8rem", color:"#64748b", marginTop:4, fontStyle:"italic" }}>
-                      Note : {order.transaction.comment}
+                      {t("gc.m.note", { c: order.transaction.comment })}
                     </div>
                   )}
                 </div>
@@ -1400,7 +1411,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               {contractId && (
                 <div style={{ marginTop:12 }}>
                   <Link to={`/contract/${order.id}`} target="_blank" rel="noopener noreferrer" className={styles.contractLink}>
-                    <FileText size={16} aria-hidden="true" /> Télécharger le contrat
+                    <FileText size={16} aria-hidden="true" /> {t("gc.m.telContrat")}
                   </Link>
                 </div>
               )}
@@ -1409,35 +1420,35 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               {(subType === "location_agence" || subType === "location_domicile") && order.cautionAmount > 0 && (
                 order.cautionClaim?.claimedAt ? (
                   <div style={{ marginTop:12, padding:"10px 14px", background:"#fff", border:"1.5px solid #d1fae5", borderRadius:10 }}>
-                    <strong style={{ fontSize:".85rem", color:"#059669" }}><CreditCard size={16} aria-hidden="true" /> Caution traitée</strong>
+                    <strong style={{ fontSize:".85rem", color:"#059669" }}><CreditCard size={16} aria-hidden="true" /> {t("gc.m.cautionTraitee")}</strong>
                     <div style={{ fontSize:".82rem", color:"#334155", marginTop:4 }}>
                       {order.cautionClaim.amountClaimed > 0
-                        ? <>Retenu : <strong>{fmtXOF(order.cautionClaim.amountClaimed)}</strong> — {order.cautionClaim.reason}</>
-                        : "Intégralement restituée au client."}
+                        ? <>{t("gc.m.retenu")} <strong>{fmtXOF(order.cautionClaim.amountClaimed)}</strong> — {order.cautionClaim.reason}</>
+                        : t("gc.m.restituee")}
                     </div>
                   </div>
                 ) : (
                   <div style={{ marginTop:12, padding:"12px 14px", background:"#fff", border:"1.5px solid #fde68a", borderRadius:10 }}>
-                    <strong style={{ fontSize:".85rem", color:"#92400e" }}><CreditCard size={16} aria-hidden="true" /> Caution perçue : {fmtXOF(order.cautionAmount)} — à traiter</strong>
+                    <strong style={{ fontSize:".85rem", color:"#92400e" }}><CreditCard size={16} aria-hidden="true" /> {t("gc.m.cautionAtraiter", { p: fmtXOF(order.cautionAmount) })}</strong>
                     <div style={{ display:"flex", gap:14, marginTop:8, fontSize:".82rem" }}>
                       <label style={{ display:"flex", alignItems:"center", gap:4 }}>
                         <input type="radio" name={`caution-${order.id}`} checked={!cautionForm.retain} onChange={() => setCautionForm({ retain: false, amount: "", reason: "" })} />
-                        Restituer intégralement
+                        {t("gc.m.restituer")}
                       </label>
                       <label style={{ display:"flex", alignItems:"center", gap:4 }}>
                         <input type="radio" name={`caution-${order.id}`} checked={cautionForm.retain} onChange={() => setCautionForm((p) => ({ ...p, retain: true }))} />
-                        Retenir un montant (dommage)
+                        {t("gc.m.retenir")}
                       </label>
                     </div>
                     {cautionForm.retain && (
                       <div style={{ marginTop:8, display:"flex", flexDirection:"column", gap:6 }}>
                         <input
-                          type="number" min="0" max={order.cautionAmount} placeholder={`Montant retenu (max ${order.cautionAmount})`}
+                          type="number" min="0" max={order.cautionAmount} placeholder={t("gc.m.montantRetenuPh", { n: order.cautionAmount })}
                           value={cautionForm.amount} onChange={(e) => setCautionForm((p) => ({ ...p, amount: e.target.value }))}
                           style={{ padding:"6px 10px", borderRadius:8, border:"1.5px solid #e2e8f0", fontSize:".82rem" }}
                         />
                         <input
-                          type="text" placeholder="Motif (obligatoire) — ex. pare-choc endommagé"
+                          type="text" placeholder={t("gc.m.motifRetenuPh")}
                           value={cautionForm.reason} onChange={(e) => setCautionForm((p) => ({ ...p, reason: e.target.value }))}
                           style={{ padding:"6px 10px", borderRadius:8, border:"1.5px solid #e2e8f0", fontSize:".82rem" }}
                         />
@@ -1457,7 +1468,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                       }}
                       style={{ marginTop:10, padding:"7px 16px", borderRadius:8, border:"none", background:"#d97706", color:"#fff", fontWeight:700, fontSize:".82rem", cursor:"pointer" }}
                     >
-                      {cautionSubmitting ? "Traitement..." : "Valider le traitement de la caution"}
+                      {cautionSubmitting ? t("gc.m.traitement") : t("gc.m.validerCaution")}
                     </button>
                   </div>
                 )
@@ -1468,28 +1479,28 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Statuts terminaux ─────────────────────────────────────────── */}
           {ACTION === "cancelled" && (
             <div className={styles.cancelledBlock}>
-              <XCircle size={16} aria-hidden="true" /> Commande annulée{order.cancelReason ? ` — ${order.cancelReason}` : ""}
-              {order.cancelledAt && <span style={{ display:"block", fontSize:".78rem", marginTop:4, opacity:.7 }}>Le {new Date(order.cancelledAt).toLocaleDateString("fr-FR")}</span>}
+              <XCircle size={16} aria-hidden="true" /> {t("gc.m.annulee")}{order.cancelReason ? ` — ${order.cancelReason}` : ""}
+              {order.cancelledAt && <span style={{ display:"block", fontSize:".78rem", marginTop:4, opacity:.7 }}>{t("gc.m.le", { d: new Date(order.cancelledAt).toLocaleDateString(localeDe(lang)) })}</span>}
             </div>
           )}
           {ACTION === "disputed" && (
             <div className={styles.disputedBlock}>
-              <AlertTriangle size={16} aria-hidden="true" /> Litige ouvert — un administrateur VIT AUTO va trancher.
+              <AlertTriangle size={16} aria-hidden="true" /> {t("gc.m.litige")}
               {order.clientValidation?.disputeReason && (
-                <p style={{ margin:"6px 0 0", fontSize:".82rem" }}>Raison : {order.clientValidation.disputeReason}</p>
+                <p style={{ margin:"6px 0 0", fontSize:".82rem" }}>{t("gc.m.raison", { r: order.clientValidation.disputeReason })}</p>
               )}
               {/* Bug réel corrigé (audit) : jusqu'ici aucun moyen d'apporter des
                   éléments avant que l'admin ne tranche — simple spectateur passif. */}
               {order.partnerDisputeResponse?.respondedAt ? (
                 <div style={{ marginTop:10, padding:"8px 12px", background:"#fff", border:"1px solid #fca5a5", borderRadius:8 }}>
-                  <p style={{ margin:0, fontSize:".78rem", fontWeight:700, color:"#991b1b" }}>Votre réponse envoyée :</p>
+                  <p style={{ margin:0, fontSize:".78rem", fontWeight:700, color:"#991b1b" }}>{t("gc.m.reponseEnvoyee")}</p>
                   <p style={{ margin:"4px 0 0", fontSize:".82rem" }}>{order.partnerDisputeResponse.message}</p>
                 </div>
               ) : (
                 <div style={{ marginTop:10 }}>
                   <textarea
                     rows={3}
-                    placeholder="Apportez des précisions ou des éléments avant la décision de l'admin (facultatif mais recommandé)…"
+                    placeholder={t("gc.m.litigePh")}
                     value={disputeMsg}
                     onChange={(e) => setDisputeMsg(e.target.value)}
                     style={{ width:"100%", boxSizing:"border-box", padding:8, borderRadius:8, border:"1.5px solid #fca5a5", fontSize:".85rem", fontFamily:"inherit", resize:"vertical" }}
@@ -1504,7 +1515,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                       setDisputeSubmitting(false);
                       if (r?.ok) setDisputeMsg("");
                     }}>
-                    {disputeSubmitting ? "Envoi…" : "Envoyer ma réponse"}
+                    {disputeSubmitting ? t("gc.m.envoi") : t("gc.m.envoyerReponse")}
                   </button>
                 </div>
               )}
@@ -1515,8 +1526,8 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
           {/* ── Fallback ─────────────────────────────────────────────────── */}
           {ACTION === "info" && (
             <div className={styles.sectionCard} style={{ background:"#f8fafc" }}>
-              <div className={styles.sectionCardTitle}><Ico e="ℹ️" /> Information</div>
-              <p className={styles.decisionHelp}>Statut actuel : <strong>{bst.label}</strong>. Aucune action requise pour le moment.</p>
+              <div className={styles.sectionCardTitle}><Ico e="ℹ️" /> {t("gc.m.information")}</div>
+              <p className={styles.decisionHelp}>{t("gc.m.statutActuel")} <strong>{bst.label}</strong>{t("gc.m.aucuneAction")}</p>
             </div>
           )}
         </div>
@@ -1526,11 +1537,12 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
 }
 
 /* ── Formulaire de transaction réutilisable ──────────────────────────────── */
-function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", submitting = false, commRate = 0.15, isVente = false, devise = "USD" }) {
+function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel, submitting = false, commRate = 0.15, isVente = false, devise = "USD" }) {
   // Commande tenue dans sa devise (lot 3, 2026-12-03 : DH au Maroc) : saisie
   // directe dans cette devise, envoyée telle quelle avec `devise`. Ancienne
   // commande en USD : saisie en dirhams convertie en USD (ChampMontant), comme avant.
   const { fmt, fmtResa, symboleDe } = useCurrency();
+  const { t } = useI18n();
   const enDevise = !!devise && String(devise).toUpperCase() !== "USD";
   const resa = { devise };
   const fmtTx = (m) => fmtResa(resa, m);
@@ -1549,49 +1561,49 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
   return (
     <div className={styles.txForm}>
       <div className={styles.txRow}>
-        <label className={styles.txLabel}>Montant encaissé ({symbole}) *</label>
-        {Champ({ placeholder: "Ex : 12000", valeur: form.finalAmount, onChange: (v) => setForm((p) => ({ ...p, finalAmount: v })) })}
+        <label className={styles.txLabel}>{t("gc.tx.montant", { s: symbole })}</label>
+        {Champ({ placeholder: t("gc.m.ex", { v: "12000" }), valeur: form.finalAmount, onChange: (v) => setForm((p) => ({ ...p, finalAmount: v })) })}
       </div>
       <div className={styles.txRow}>
-        <label className={styles.txLabel}>Mode de paiement *</label>
+        <label className={styles.txLabel}>{t("gc.tx.mode")}</label>
         <select className={styles.txSelect} value={form.paymentMethod} onChange={(e) => setForm((p) => ({ ...p, paymentMethod: e.target.value }))}>
-          <option value="cash">Espèces</option>
-          <option value="orange_money">Orange Money</option>
-          <option value="wave">Wave</option>
-          <option value="mtn">MTN Mobile Money</option>
-          <option value="moov">Moov Money</option>
-          <option value="card">Carte bancaire</option>
-          <option value="virement">Virement bancaire</option>
+          <option value="cash">{t("gc.pay.cash")}</option>
+          <option value="orange_money">{t("gc.pay.orange_money")}</option>
+          <option value="wave">{t("gc.pay.wave")}</option>
+          <option value="mtn">{t("gc.tx.mtn")}</option>
+          <option value="moov">{t("gc.pay.moov")}</option>
+          <option value="card">{t("gc.pay.card")}</option>
+          <option value="virement">{t("gc.tx.virement")}</option>
         </select>
       </div>
 
       {isVente && (
         <>
           <div className={styles.txRow}>
-            <label className={styles.txLabel}>Mode de financement conclu *</label>
+            <label className={styles.txLabel}>{t("gc.tx.financement")}</label>
             <select className={styles.txSelect} value={financing.type} onChange={(e) => setFinancing({ type: e.target.value })}>
-              <option value="comptant">Comptant (paiement intégral)</option>
-              <option value="leasing">Leasing (LOA)</option>
-              <option value="credit">Crédit classique</option>
+              <option value="comptant">{t("gc.tx.comptant")}</option>
+              <option value="leasing">{t("gc.tx.leasing")}</option>
+              <option value="credit">{t("gc.tx.credit")}</option>
             </select>
           </div>
           {financing.type !== "comptant" && (
             <>
               <p style={{ fontSize: ".78rem", color: "#64748b", margin: "-4px 0 8px" }}>
-                Conditions négociées sur place — le montant encaissé ci-dessus correspond à l'apport initial.
+                {t("gc.tx.conditions")}
               </p>
               <div className={styles.txRow}>
-                <label className={styles.txLabel}>Mensualité ({symbole}) *</label>
-                {Champ({ placeholder: "Ex : 3500", valeur: financing.mensualite, onChange: (v) => setFinancing({ mensualite: v }) })}
+                <label className={styles.txLabel}>{t("gc.tx.mensualite", { s: symbole })}</label>
+                {Champ({ placeholder: t("gc.m.ex", { v: "3500" }), valeur: financing.mensualite, onChange: (v) => setFinancing({ mensualite: v }) })}
               </div>
               <div className={styles.txRow}>
-                <label className={styles.txLabel}>Durée (mois)</label>
+                <label className={styles.txLabel}>{t("gc.tx.duree")}</label>
                 <select className={styles.txSelect} value={financing.duree} onChange={(e) => setFinancing({ duree: Number(e.target.value) })}>
-                  {[12, 24, 36, 48, 60].map((m) => <option key={m} value={m}>{m} mois</option>)}
+                  {[12, 24, 36, 48, 60].map((m) => <option key={m} value={m}>{t("gc.m.mois", { n: m })}</option>)}
                 </select>
               </div>
               <div className={styles.txRow}>
-                <label className={styles.txLabel}>Taux d'intérêt annuel (%)</label>
+                <label className={styles.txLabel}>{t("gc.tx.taux")}</label>
                 <input type="number" min="0" max="30" step="0.5" className={styles.txInput}
                   value={financing.tauxInteret} onChange={(e) => setFinancing({ tauxInteret: e.target.value })} />
               </div>
@@ -1601,23 +1613,23 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
       )}
 
       <div className={styles.txRow}>
-        <label className={styles.txLabel}>Note (optionnel)</label>
-        <textarea rows={2} className={styles.txTextarea} placeholder="Observations..."
+        <label className={styles.txLabel}>{t("gc.tx.note")}</label>
+        <textarea rows={2} className={styles.txTextarea} placeholder={t("gc.tx.observations")}
           value={form.comment} onChange={(e) => setForm((p) => ({ ...p, comment: e.target.value }))} />
       </div>
       {amt > 0 && (
         <div className={styles.txPreview}>
-          <div className={styles.txPreviewRow}><span>Montant encaissé</span><strong>{fmtTx(amt)}</strong></div>
-          <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Commission VIT AUTO ({Math.round(commRate * 100)}%)</span><strong>− {fmtTx(comm)}</strong></div>
-          {SERVICE_FEE > 0 && <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>Frais de service</span><strong>− {fmt(SERVICE_FEE)}</strong></div>}
-          <div className={styles.txPreviewNet}><span>Votre net</span><strong>{fmtTx(netPay)}</strong></div>
+          <div className={styles.txPreviewRow}><span>{t("gc.m.montantEnc")}</span><strong>{fmtTx(amt)}</strong></div>
+          <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>{t("gc.m.commission", { p: Math.round(commRate * 100) })}</span><strong>− {fmtTx(comm)}</strong></div>
+          {SERVICE_FEE > 0 && <div className={styles.txPreviewRow} style={{ color: "#dc2626" }}><span>{t("gc.tx.fraisService")}</span><strong>− {fmt(SERVICE_FEE)}</strong></div>}
+          <div className={styles.txPreviewNet}><span>{t("gc.tx.net")}</span><strong>{fmtTx(netPay)}</strong></div>
         </div>
       )}
       <div className={styles.txActions}>
         <button className={styles.btnTxSubmit} onClick={onSubmit} disabled={submitting}>
-          {submitting ? "Envoi…" : "Valider et envoyer au client"}
+          {submitting ? t("gc.m.envoi") : t("gc.tx.valider")}
         </button>
-        <button className={styles.btnTxCancel} onClick={onCancel}>{cancelLabel}</button>
+        <button className={styles.btnTxCancel} onClick={onCancel}>{cancelLabel ?? t("gc.m.annuler")}</button>
       </div>
     </div>
   );
@@ -3957,7 +3969,7 @@ export default function VendorDashboard() {
               <button className={styles.viewAllBtn} onClick={() => setActiveTab("commandes")}>{t("tb.voirToutes")}</button>
             </div>
             {allOrders.slice(0, 5).map((order) => {
-              const bst = badgeStatut(order);
+              const bst = badgeStatut(order, t);
               return (
                 <div key={order.id} className={styles.miniOrderRow} onClick={() => { setGererModalId(order.id); }}>
                   <div className={styles.miniOrderDot} style={{ background: bst.dot }} />
@@ -4025,7 +4037,7 @@ export default function VendorDashboard() {
           ) : (
             <div className={styles.orderCards}>
               {filteredOrders.map((order) => {
-                const bst     = badgeStatut(order);
+                const bst     = badgeStatut(order, t);
                 const kyc     = KYC_CFG[order.clientInfo?.kycStatus];
                 const isNew   = ["À confirmer","pending"].includes(order.status);
                 const isAbsent = order.status === "client_absent";
@@ -4048,7 +4060,7 @@ export default function VendorDashboard() {
                       <div className={styles.orderCardRef}>
                         <span className={styles.orderRefCode}>{order.reference || `#${String(order.id).slice(-6)}`}</span>
                         <span className={styles.orderTypePill} style={{ background: wfCard.color + "18", color: wfCard.color }}>
-                          {wfCard.badge}
+                          {wfTexte(t, subT, "badge", wfCard.badge)}
                         </span>
                       </div>
                       <span className={styles.orderStatusBadge} style={{ background: bst.bg, color: bst.color }}>{bst.label}</span>
@@ -4069,7 +4081,7 @@ export default function VendorDashboard() {
                         <div className={styles.orderClientAvatar}>{(order.firstName || "?").charAt(0)}</div>
                         <div className={styles.orderClientInfo}>
                           <strong>{order.firstName} {order.lastName}</strong>
-                          {kyc && <span className={styles.orderKycBadge} style={{ background: kyc.bg, color: kyc.color }}><Ico e={kyc.icon} /> {kyc.label}</span>}
+                          {kyc && <span className={styles.orderKycBadge} style={{ background: kyc.bg, color: kyc.color }}><Ico e={kyc.icon} /> {libKyc(t, order.clientInfo?.kycStatus)}</span>}
                           {order.clientVerification?.idNumber && (
                             <span style={{ fontSize:".72rem", color:"#64748b", fontFamily:"monospace" }}>
                               <IdCard size={16} aria-hidden="true" /> {(order.clientVerification.idType||"").toUpperCase()} {order.clientVerification.idNumber}
@@ -4929,7 +4941,7 @@ export default function VendorDashboard() {
                           <div className={styles.txRef}>{tx.reference}</div>
                           <div className={styles.txClient}>{tx.clientInfo?.firstName} {tx.clientInfo?.lastName}</div>
                         </div>
-                        <span className={styles.txStatus} style={{ background: bst.bg, color: bst.color }}>{bst.label}</span>
+                        <span className={styles.txStatus} style={{ background: bst.bg, color: bst.color }}>{libStatut(t, tx.status)}</span>
                       </div>
                       <div className={styles.txBreakdown}>
                         <div className={styles.txBRow}><span>Encaissé</span><strong>{fmtResa(tx, amt)}</strong></div>
@@ -4937,7 +4949,7 @@ export default function VendorDashboard() {
                         <div className={styles.txBNet}><span>Net partenaire</span><strong>{fmtResa(tx, net)}</strong></div>
                       </div>
                       <div className={styles.txMeta}>
-                        <span>{PAY_LABELS[tx.transaction?.paymentMethod] || "—"}</span>
+                        <span>{libPay(t, tx.transaction?.paymentMethod) || "—"}</span>
                         <span>{fmtDate(tx.paidAt || tx.updatedAt)}</span>
                         {tx.invoiced && <span style={{ color: "#059669" }}><CheckCircle2 size={16} aria-hidden="true" /> Facturé</span>}
                       </div>

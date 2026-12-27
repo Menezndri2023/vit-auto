@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { resumeOffreFinancement, MENTION_RESERVE } from "../utils/ficheLeasing.js";
+import gestionCommande from "../i18n/gestionCommande.js";
 
 // Pôle Leasing / Crédit (exploitant, 2026-12-13) : organisme, frais de dossier,
 // option d'achat, kilométrage obligatoires ; situation déclarée du client ;
@@ -39,7 +40,9 @@ describe("Demande du client et décision du vendeur", () => {
   });
   it("le vendeur accepte ou refuse le financement depuis son tableau de bord", () => {
     expect(tableau).toContain("/financing-response");
-    expect(tableau).toContain("Accepter le financement");
+    // Libellé traduit (27/12/2026) : le source appelle la clé, le français vit dans le module.
+    expect(tableau).toContain('t("gc.m.accepterFin")');
+    expect(gestionCommande["gc.m.accepterFin"].fr).toBe("Accepter le financement");
   });
 });
 
