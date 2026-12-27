@@ -100,7 +100,7 @@ function PartnerConditions({ conditions, t, lang }) {
   if (conditions.cancellationPolicy) lignes.push(t("booking.condCancellation", { v: conditions.cancellationPolicy }));
   // Modalités de paiement et politique d'annulation du partenaire (lot 2,
   // 2026-11-28), telles qu'elles seront figées sur la réservation.
-  for (const l of conditions.modalitesPaiement || []) lignes.push(l);
+  for (const l of lignesBonASavoir(t, lang, conditions.modalitesPaiement || [], conditions.modalitesPaiementDetail)) lignes.push(l);
 
   const libre = conditions.additionalRequirements;
   if (!lignes.length && !libre) return null;

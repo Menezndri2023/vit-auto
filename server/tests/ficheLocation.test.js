@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import ExchangeRate from "../models/ExchangeRate.js";
 import CountryConfig from "../models/CountryConfig.js";
 import Vehicle from "../models/Vehicle.js";
-import { createVehicle, updateVehicle, getVehicleById } from "../controllers/vehicleController.js";
+import { createVehicle, updateVehicle, getVehicleById, getVehicleRentalConditions } from "../controllers/vehicleController.js";
 import { createBooking } from "../controllers/bookingController.js";
 import { normaliserFicheLocation, resumeConditionsLocation } from "../utils/ficheLocation.js";
 import { fraisLivraisonLoueur, resolveDeliveryFee } from "../services/deliveryFee.js";
@@ -198,5 +198,18 @@ describe("Annulation d'une location — règle commune par défaut", () => {
   it("l'administrateur général règle la règle commune par le modèle du même code", () => {
     const config = { politiquesAnnulation: { modeles: [{ ...POLITIQUE_COMMUNE_LOCATION, libelle: "règle de l'admin" }] } };
     expect(politiqueApplicable("location", null, config).libelle).toBe("règle de l'admin");
+  });
+
+  it("page de réservation : modalités de paiement en texte français ET en codes traduisibles (2026-12-27)", async () => {
+    const p = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, country: "MA" });
+    const v = await createVehicleDoc({ owner: p._id, country: "MA", status: "approved", prixDevise: "MAD" });
+    const { req, res } = mockReqRes({ params: { id: String(v._id) } });
+    await getVehicleRentalConditions(req, res);
+    const { modalitesPaiement, modalitesPaiementDetail } = res.body.conditions;
+    expect(modalitesPaiement).toEqual(["Paiement intégral.", `Annulation : ${POLITIQUE_COMMUNE_LOCATION.libelle}.`]);
+    expect(modalitesPaiementDetail).toEqual([
+      { c: "mod.integral" },
+      { c: "mod.annulation", v: { ann: "commune_location", libelle: POLITIQUE_COMMUNE_LOCATION.libelle } },
+    ]);
   });
 });

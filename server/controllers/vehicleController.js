@@ -45,7 +45,7 @@ import { uploadBase64Images } from "../config/imagekit.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import { refuserPublication } from "../utils/maintenanceWatchdog.js";
-import { apercuModalites, modalitesPourReservation } from "../services/payment/modalites.js";
+import { apercuModalitesLignes, modalitesPourReservation, textesEtDetails } from "../services/payment/modalites.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { delaiReponsePartenaire } from "../services/delaiReponse.js";
@@ -1953,7 +1953,7 @@ export const getVehicleRentalConditions = async (req, res) => {
     if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable." });
     // Modalités de paiement et politique d'annulation choisies par le
     // partenaire (lot 2, 2026-11-28) : présentées AVANT la confirmation.
-    const modalitesPaiement = await apercuModalites({ type: "location", annonce: vehicle, ownerId: vehicle.owner }).catch(() => null);
+    const modalites = textesEtDetails(await apercuModalitesLignes({ type: "location", annonce: vehicle, ownerId: vehicle.owner }).catch(() => null));
 
     const business = vehicle.business
       ? await PartnerBusiness.findById(vehicle.business).select("rentalPolicy").lean()
@@ -1993,7 +1993,8 @@ export const getVehicleRentalConditions = async (req, res) => {
         bonASavoir:                   textes(lignesBAS),
         bonASavoirDetail:             details(lignesBAS),
         livraisonActive:              vehicle.livraisonActive ?? null,
-        modalitesPaiement,
+        modalitesPaiement: modalites?.textes ?? null,
+        modalitesPaiementDetail: modalites?.detail ?? null,
       },
     });
   } catch (err) {

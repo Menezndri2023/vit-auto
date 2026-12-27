@@ -10,6 +10,7 @@ import { lignesFicheVente } from "../../server/utils/ficheVente.js";
 import { lignesFicheActivite } from "../../server/utils/ficheActivite.js";
 import { lignesFichePiece } from "../../server/utils/fichePiece.js";
 import { lignesBonASavoirIE, ANNULATION_IMPORT } from "../../server/utils/ficheImportExport.js";
+import { lignesModalites } from "../../server/utils/lignesModalites.js";
 
 // Les lignes « Bon à savoir » étaient rédigées en français par le serveur et
 // s'affichaient telles quelles dans une page arabe (relevé du 27/12/2026).
@@ -137,5 +138,37 @@ describe("conditions d'annulation et délai de réponse", () => {
     }
     expect(libelleDelaiReponse(tDe("ar"), { medianeMinutes: 45 })).toBe("في أقل من ساعة");
     expect(libelleDelaiReponse(tDe("ar"), { libelle: "ancien" })).toBe("ancien");
+  });
+});
+
+// Modalités de paiement (aperçu de la page de réservation) : même principe.
+const MODALITES = [
+  [null],
+  [{ mode: "integral", politiqueAnnulation: { code: "commune_location", libelle: "gratuite jusqu'à 48 h avant le début de la location, 50 % remboursés entre 48 h et 24 h avant, aucun remboursement à moins de 24 h ou si le véhicule n'est pas retiré" } }],
+  [{ mode: "acompte", acomptePct: 30, echeanceSolde: "avant_debut", joursAvantDebut: 3, conditionsParticulieres: "Pièce d'identité au retrait" }],
+  [{ mode: "acompte", acomptePct: 20, acompteMontant: 400, echeanceSolde: "avant_debut", joursAvantDebut: 0 }, { devise: "MAD" }],
+  [{ mode: "acompte", acomptePct: 50, echeanceSolde: "au_debut", politiqueAnnulation: { code: "flexible_admin", libelle: "Règle de l'admin" } }],
+  [{ mode: "acompte", acomptePct: 10, echeanceSolde: "a_la_fin" }],
+  [{ mode: "acompte", acomptePct: 10, echeanceSolde: "inconnu" }],
+];
+
+describe("modalités de paiement : codes du serveur traduits par le site", () => {
+  const lignes = () => MODALITES.flatMap(([m, o]) => lignesModalites(m, o));
+
+  it("en français, chaque ligne recomposée est IDENTIQUE au texte du serveur ; codes présents dans les 5 langues", () => {
+    const ls = lignes();
+    for (const [i, d] of details(ls).entries()) expect(composerLigne(tDe("fr"), "fr", d), d.c).toBe(ls[i].fr);
+    for (const code of ["en", "ar", "es", "zh"]) {
+      for (const d of details(ls)) expect(composerLigne(tDe(code), code, d), `${code} ${d.c}`).not.toBeNull();
+    }
+  });
+
+  it("en arabe : acompte, solde et annulation commune traduits ; textes de l'admin ou du partenaire conservés", () => {
+    const t = tDe("ar");
+    const rendu = (m, o) => { const ls = lignesModalites(m, o); return lignesBonASavoir(t, "ar", ls.map((l) => l.fr), details(ls)); };
+    expect(rendu(MODALITES[1][0])).toEqual(["الدفع الكامل.", `الإلغاء: ${t("ann.commune_location")}.`]);
+    expect(rendu(...MODALITES[3])[0]).toBe("عربون بنسبة 20 % (400 MAD) عند الحجز؛ والباقي قبل البداية.");
+    expect(rendu(MODALITES[2][0])).toEqual(["عربون بنسبة 30 % عند الحجز؛ والباقي في أجل أقصاه 3 يوم (أيام) قبل البداية.", "شروط خاصة: Pièce d'identité au retrait"]);
+    expect(rendu(MODALITES[4][0])[1]).toBe("الإلغاء: Règle de l'admin.");
   });
 });

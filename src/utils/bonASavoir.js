@@ -20,6 +20,8 @@ function valeurs(t, lang, v = {}) {
     if (pre) out[k] = (Array.isArray(x) ? x : [x]).map((c) => tr(t, pre + c, c)).join(t("horaires.sep"));
     else if (k === "date" && /^\d{4}-\d{2}-\d{2}$/.test(x)) out[k] = new Date(`${x}T00:00:00Z`).toLocaleDateString(locale(lang), { timeZone: "UTC" });
     else if (k === "km" && typeof x === "number") out[k] = x.toLocaleString(locale(lang));
+    // Politique d'annulation : commune traduite par son code, sinon le texte de l'admin/du partenaire.
+    else if (k === "ann") out[k] = x ? tr(t, `ann.${x}`, v.libelle || "") : (v.libelle || "");
     else out[k] = x;
     if (k === "inc") out.resume = tr(t, `bas.inc.${x}`, INCOTERMS.find((i) => i.code === x)?.summary || "");
   }

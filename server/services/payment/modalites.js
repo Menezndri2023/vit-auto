@@ -14,6 +14,7 @@ import { ECHEANCES_SOLDE } from "../../models/PricingConfig.js";
 import PartnerBusiness from "../../models/PartnerBusiness.js";
 import { getConfig } from "../pricingEngine.js";
 import { arrondirLocal } from "../../utils/montantLocal.js";
+import { lignesModalites } from "../../utils/lignesModalites.js";
 
 export const SERVICES_MODALITES = ["location", "chauffeur", "activite", "piece"];
 
@@ -193,35 +194,23 @@ export function figerModalites({ type, business, montantTotal, piece, config, de
   return resultat;
 }
 
-/** Texte des modalités, tel que présenté au client avant confirmation. */
-export function resumeModalites(m, { devise = "USD", montant = (x) => `${x} ${devise}` } = {}) {
-  const lignes = [];
-  if (!m || m.mode !== "acompte") lignes.push("Paiement intégral.");
-  else lignes.push(phraseAcompte(m, montant));
-  if (m?.conditionsParticulieres) lignes.push(`Conditions particulières : ${m.conditionsParticulieres}`);
-  if (m?.politiqueAnnulation?.libelle) lignes.push(`Annulation : ${m.politiqueAnnulation.libelle}.`);
-  return lignes;
-}
-
-function phraseAcompte(m, montant) {
-  const echeance = {
-    avant_debut: m.joursAvantDebut ? `au plus tard ${m.joursAvantDebut} jour(s) avant le début` : "avant le début",
-    au_debut: "au début de la prestation",
-    a_la_fin: "à la fin de la prestation",
-  }[m.echeanceSolde] || "selon les conditions du partenaire";
-  return `Acompte de ${m.acomptePct} %${m.acompteMontant != null ? ` (${montant(m.acompteMontant)})` : ""} à la réservation ; solde ${echeance}.`;
-}
+export { lignesModalites, resumeModalites, textesEtDetails } from "../../utils/lignesModalites.js";
 
 /**
  * Aperçu, AVANT la réservation, des modalités qui seront figées (montant de
  * l'acompte calculé à la création, sur le total réel) — même logique que
  * modalitesPourReservation, pour que le client voie ce qu'il acceptera.
  */
-export async function apercuModalites({ type, annonce, ownerId }) {
+export async function apercuModalites(args) {
+  return (await apercuModalitesLignes(args))?.map((l) => l.fr) ?? null;
+}
+
+/** Même aperçu, en lignes codées (textes + codes traduisibles). */
+export async function apercuModalitesLignes({ type, annonce, ownerId }) {
   const m = await modalitesPourReservation({ type, annonce, ownerId, montantTotal: null });
   // Rien de configuré par le partenaire : rien à annoncer de plus.
   if (!m || (m.source === "defaut" && !m.politiqueAnnulation && !m.conditionsParticulieres)) return null;
-  return resumeModalites(m);
+  return lignesModalites(m);
 }
 
 /**
