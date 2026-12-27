@@ -46,6 +46,9 @@ import ATraiter from "../components/ATraiter/ATraiter";
 
 const TOUS_ONGLETS_CONNUS = new Set(TOUS_LES_ONGLETS);
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
+import { useI18n } from "../context/I18nContext";
+import { localeDe, libelleOu } from "../utils/localeLangue";
+import { libelleVehicule, CLE_CARBURANT } from "../utils/libellesVehicule";
 import styles from "./VendorDashboard.module.css";
 import VitrinePartage from "../components/VitrinePartage/VitrinePartage.jsx";
 import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
@@ -61,8 +64,9 @@ import { EQUIPEMENTS_VENTE, RE_VIN, normaliserVin } from "../constants/ficheVent
 // fmtXOF n'existe plus en tant que constante module — chaque composant qui en
 // a besoin l'obtient via useCurrency().fmt (alias fmtUSD, voir CurrencyContext.jsx)
 // puisque Vehicle/Booking/Driver sont désormais stockés en USD (migration Phase 2).
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
-const fmtDateTime = (d) => d ? new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
+// `lang` facultatif : sans lui, format français (parties pas encore traduites).
+const fmtDate = (d, lang) => d ? new Date(d).toLocaleDateString(localeDe(lang), { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fmtDateTime = (d, lang) => d ? new Date(d).toLocaleString(localeDe(lang), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
 
 // Tarification saisonnière (voir handleOpenSeasonal plus bas) — mois 1-12.
 const MONTH_NAMES = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
@@ -1623,6 +1627,7 @@ function TxForm({ form, setForm, onSubmit, onCancel, cancelLabel = "Annuler", su
    COMPOSANT PRINCIPAL — VendorDashboard
    ══════════════════════════════════════════════════════════════════════════════ */
 export default function VendorDashboard() {
+  const { t, lang } = useI18n();
   const { user, isAuthenticated, token, updateUser } = useAuth();
   const { partnerVehicles: myVehicles, partnerBookings, bookings, updateBookingStatus, updateVehicle, loadPartnerVehicles, loadPartnerOrders } = useVehicles();
   const { success: toastSuccess, error: toastError } = useToast();
@@ -2214,8 +2219,8 @@ export default function VendorDashboard() {
   // une fois les fiches chargées (2026-12-25).
   useEffect(() => {
     if (activeTab !== "annonces" || driverLoading || window.location.hash !== "#mes-chauffeurs") return;
-    const t = setTimeout(() => document.getElementById("mes-chauffeurs")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
-    return () => clearTimeout(t);
+    const minuterie = setTimeout(() => document.getElementById("mes-chauffeurs")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+    return () => clearTimeout(minuterie);
   }, [activeTab, driverLoading, myDrivers.length]);
   // Activités (section OTHERS — Quad, Surf, Montgolfière, Jetski, Jet privé,
   // Bateau...) — même principe que myDrivers/driverLoading ci-dessus.
@@ -2275,8 +2280,8 @@ export default function VendorDashboard() {
   // la réservation utilise "essai" — on remappe pour indexer par booking.type.
   const activeCommRates = useMemo(() => {
     if (tauxPartenaire) {
-      const t = Object.fromEntries(Object.entries(tauxPartenaire).filter(([, v]) => typeof v === "number"));
-      if (Object.keys(t).length) return { ...DEFAULT_COMM_RATE, ...t };
+      const tauxConnus = Object.fromEntries(Object.entries(tauxPartenaire).filter(([, v]) => typeof v === "number"));
+      if (Object.keys(tauxConnus).length) return { ...DEFAULT_COMM_RATE, ...tauxConnus };
     }
     const tier = commRates && (isPremiumPartner ? commRates.premium : commRates.standard);
     if (!tier) return DEFAULT_COMM_RATE;
@@ -3655,10 +3660,11 @@ export default function VendorDashboard() {
     const handleBookingUpdate = async (payload) => {
       await refreshOrders();
       // Toast selon le nouveau statut
-      const label = payload.status === "cancelled"           ? `Le client a annulé la commande ${payload.reference || ""}`
-                  : payload.status === "waiting_client_validation" ? `Transaction en attente de validation (${payload.reference || ""})`
-                  : payload.status === "completed"           ? `Commande ${payload.reference || ""} validée par le client !`
-                  : payload.status === "disputed" || payload.contestee ? `Litige ouvert sur la commande ${payload.reference || ""}`
+      const r = payload.reference || "";
+      const label = payload.status === "cancelled"           ? t("tb.ws.annule", { r })
+                  : payload.status === "waiting_client_validation" ? t("tb.ws.attente", { r })
+                  : payload.status === "completed"           ? t("tb.ws.validee", { r })
+                  : payload.status === "disputed" || payload.contestee ? t("tb.ws.litige", { r })
                   : null;
       if (label) toastSuccess(label);
     };
@@ -3670,7 +3676,7 @@ export default function VendorDashboard() {
       try {
         await refreshOrders();
         const nc = allOrdersRef.current.filter((b) => ["pending","À confirmer"].includes(b.status)).length;
-        if (nc > prevCountRef.current) toastSuccess(`${nc - prevCountRef.current} nouvelle(s) commande(s) !`);
+        if (nc > prevCountRef.current) toastSuccess(t("tb.ws.nouvelles", { n: nc - prevCountRef.current }));
         prevCountRef.current = nc;
       } catch { /* ignore */ }
     }, 60000);
@@ -3679,16 +3685,16 @@ export default function VendorDashboard() {
       cleanupSocket();
       clearInterval(iv);
     };
-  }, [isAuthenticated, token, refreshOrders, toastSuccess, on]);
+  }, [isAuthenticated, token, refreshOrders, toastSuccess, on, t]);
 
   if (!isAuthenticated) {
     return (
       <div className={styles.page}>
         <div className={styles.emptyFull}>
           <div className={styles.emptyIcon}><Building2 size={16} aria-hidden="true" /></div>
-          <h2>Espace Partenaire</h2>
-          <p>Connectez-vous avec un compte partenaire pour gérer vos annonces et commandes.</p>
-          <Link to="/login" className={styles.btnPrimary}>Se connecter</Link>
+          <h2>{t("tb.espace")}</h2>
+          <p>{t("tb.connectez")}</p>
+          <Link to="/login" className={styles.btnPrimary}>{t("tb.seConnecter")}</Link>
         </div>
       </div>
     );
@@ -3709,28 +3715,28 @@ export default function VendorDashboard() {
               : (user.firstName || "P").charAt(0)}
           </div>
           <div>
-            <span className={styles.espaceEtiquette}>{ENTITY_TYPE_LABELS[user.entityType || user.sellerType] || "Partenaire"}</span>
-            <h1 className={styles.headerTitle}>Espace partenaire</h1>
-            <p className={styles.headerSub}>Bienvenue, <strong>{user.firstName} {user.lastName}</strong></p>
+            <span className={styles.espaceEtiquette}>{ENTITY_TYPE_LABELS[user.entityType || user.sellerType] ? libelleOu(t, `entite.${user.entityType || user.sellerType}`, ENTITY_TYPE_LABELS[user.entityType || user.sellerType]) : t("tb.partenaire")}</span>
+            <h1 className={styles.headerTitle}>{t("tb.titre")}</h1>
+            <p className={styles.headerSub}>{t("tb.bienvenue")} <strong>{user.firstName} {user.lastName}</strong></p>
           </div>
         </div>
         <div className={styles.headerRight}>
           {newOrdersCount > 0 && (
             <button className={styles.alertBadge} onClick={() => { setActiveTab("commandes"); setOrderFilter("new"); }}>
-              <Bell size={16} aria-hidden="true" /> {newOrdersCount} nouvelle{newOrdersCount > 1 ? "s" : ""}
+              <Bell size={16} aria-hidden="true" /> {t(newOrdersCount > 1 ? "tb.nouvelles" : "tb.nouvelles1", { n: newOrdersCount })}
             </button>
           )}
           {waitingCount > 0 && (
             <button className={styles.warningBadge} onClick={() => { setActiveTab("commandes"); setOrderFilter("validate"); }}>
-              <Hourglass size={16} aria-hidden="true" /> {waitingCount} en attente
+              <Hourglass size={16} aria-hidden="true" /> {t("tb.enAttenteN", { n: waitingCount })}
             </button>
           )}
-          <button className={styles.refreshBtn} onClick={handleRefresh} disabled={refreshing} aria-label="Actualiser">
+          <button className={styles.refreshBtn} onClick={handleRefresh} disabled={refreshing} aria-label={t("tb.actualiser")}>
             <RefreshCw size={16} aria-hidden="true" style={{ animation: refreshing ? "spin .8s linear infinite" : "none" }} />
           </button>
           {!isIndividualSeller && (
             <Link to="/partner-fleet-import" className={`${styles.headerLink} ${styles.headerLinkImport}`}>
-              <FileSpreadsheet size={16} aria-hidden="true" /> Importer ma flotte
+              <FileSpreadsheet size={16} aria-hidden="true" /> {t("tb.importer")}
             </Link>
           )}
           {/* Outils Pro (lot C, 2026-12-10) : UNE entrée au lieu de deux
@@ -3740,12 +3746,12 @@ export default function VendorDashboard() {
               chaque outil montre ce qu'il contient et ce qui l'ouvre. */}
           {/* « Ma formule » vit dans Mon compte (lot 3, exploitant 23/12/2026). */}
           <Link to="/profile?onglet=formule" className={styles.headerLink} data-lien-formule>
-            <Receipt size={16} aria-hidden="true" /> Ma formule
+            <Receipt size={16} aria-hidden="true" /> {t("tb.maFormule")}
           </Link>
           <Link to="/vendor/pro" className={`${styles.headerLink} ${styles.headerLinkPro}`}>
-            <Star size={16} aria-hidden="true" /> Outils Pro
+            <Star size={16} aria-hidden="true" /> {t("tb.outilsPro")}
           </Link>
-          <Link to="/vendor" className={styles.btnPrimary}>+ Nouvelle annonce</Link>
+          <Link to="/vendor" className={styles.btnPrimary}>{t("tb.nouvelleAnnonce")}</Link>
         </div>
       </header>
 
@@ -3763,22 +3769,22 @@ export default function VendorDashboard() {
       {/* ══ NAVIGATION ════════════════════════════════════════════════════ */}
       <nav className={styles.nav} ref={barreOnglets}>
         {[
-          { id: "dashboard",    Icone: LayoutDashboard, label: "Tableau de bord", count: aTraiterCount || null, alert: aTraiterCount || null },
-          { id: "commandes",    Icone: ClipboardList, label: "Commandes",       count: stats.totalOrders,    alert: newOrdersCount },
+          { id: "dashboard",    Icone: LayoutDashboard, label: t("tb.o.dashboard"), count: aTraiterCount || null, alert: aTraiterCount || null },
+          { id: "commandes",    Icone: ClipboardList, label: t("tb.o.commandes"), count: stats.totalOrders,    alert: newOrdersCount },
           // Vente par demande d'essai — leads apportés par VIT AUTO (docs/vente-demande-essai.md §15)
-          { id: "opportunites", Icone: Target, label: "Mes opportunités", count: opportunitesEnAttente || null, alert: opportunitesEnAttente || null },
-          { id: "annonces",     Icone: estUniquementLoisirs(user) ? Sailboat : estUniquementPieces(user) ? Wrench : CarFront, label: "Annonces", count: estUniquementLoisirs(user) ? myActivities.length : estUniquementPieces(user) ? myParts.length : ongletsMetier.chauffeurSeul ? myDrivers.length : ongletsMetier.libelles === LIBELLES_PAR_METIER.exportateur ? mesAnnoncesExport.length : stats.totalVehicles },
-          !isIndividualSeller && { id: "entreprises",  Icone: Building2, label: "Mes entreprises" },
-          { id: "calendrier",   Icone: CalendarDays, label: "Calendrier" },
-          { id: "clients",      Icone: Users, label: "Clients",         count: analytics?.topClients?.length || null },
-          { id: "documents",    Icone: FileText, label: "Documents" },
-          { id: "finances",     Icone: Wallet, label: "Finances",        count: invoices.filter((i) => ["pending", "partially_paid", "overdue"].includes(i.status)).length || null },
-          { id: "reservations", Icone: Ticket, label: "Mes réservations", alert: myPersonalBookings.filter((b) => b.status === "waiting_client_validation").length || null },
+          { id: "opportunites", Icone: Target, label: t("tb.o.opportunites"), count: opportunitesEnAttente || null, alert: opportunitesEnAttente || null },
+          { id: "annonces",     Icone: estUniquementLoisirs(user) ? Sailboat : estUniquementPieces(user) ? Wrench : CarFront, label: t("tb.o.annonces"), count: estUniquementLoisirs(user) ? myActivities.length : estUniquementPieces(user) ? myParts.length : ongletsMetier.chauffeurSeul ? myDrivers.length : ongletsMetier.libelles === LIBELLES_PAR_METIER.exportateur ? mesAnnoncesExport.length : stats.totalVehicles },
+          !isIndividualSeller && { id: "entreprises",  Icone: Building2, label: t("tb.o.entreprises") },
+          { id: "calendrier",   Icone: CalendarDays, label: t("tb.o.calendrier") },
+          { id: "clients",      Icone: Users, label: t("tb.o.clients"), count: analytics?.topClients?.length || null },
+          { id: "documents",    Icone: FileText, label: t("tb.o.documents") },
+          { id: "finances",     Icone: Wallet, label: t("tb.o.finances"), count: invoices.filter((i) => ["pending", "partially_paid", "overdue"].includes(i.status)).length || null },
+          { id: "reservations", Icone: Ticket, label: t("tb.o.reservations"), alert: myPersonalBookings.filter((b) => b.status === "waiting_client_validation").length || null },
         ].filter(Boolean)
           // Onglets du métier (src/constants/espacePartenaire.js) ; un onglet
           // hors métier qui a une demande en attente reste affiché.
           .filter((o) => ongletsMetier.visibles.has(o.id) || o.alert > 0 || o.id === activeTab)
-          .map((o) => ({ ...o, label: ongletsMetier.libelles[o.id] || o.label }))
+          .map((o) => ({ ...o, label: ongletsMetier.libelles[o.id] ? libelleOu(t, `tb.om.${ongletsMetier.metier}.${o.id}`, ongletsMetier.libelles[o.id]) : o.label }))
           .map((onglet) => { const { id, Icone, label, count, alert } = onglet; return (
           <button key={id}
             className={[styles.navTab, activeTab === id ? styles.navTabActive : ""].join(" ")}
@@ -3819,28 +3825,28 @@ export default function VendorDashboard() {
               <div className={styles.kpiIcon} style={{ background: "#eef1f8", color: "#1e3a6e" }}><ClipboardList size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
                 <div className={styles.kpiValue}>{stats.totalOrders}</div>
-                <div className={styles.kpiLabel}>Total commandes</div>
+                <div className={styles.kpiLabel}>{t("tb.k.total")}</div>
               </div>
             </div>
             <div className={styles.kpiCard} style={{ borderTopColor: "#f59e0b" }}>
               <div className={styles.kpiIcon} style={{ background: "#fffbeb", color: "#d97706" }}><Hourglass size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
                 <div className={styles.kpiValue} style={{ color: "#d97706" }}>{stats.pending}</div>
-                <div className={styles.kpiLabel}>Nouvelles</div>
+                <div className={styles.kpiLabel}>{t("tb.k.nouvelles")}</div>
               </div>
             </div>
             <div className={styles.kpiCard} style={{ borderTopColor: "#2563eb" }}>
               <div className={styles.kpiIcon} style={{ background: "#dbeafe", color: "#2563eb" }}><Rocket size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
                 <div className={styles.kpiValue} style={{ color: "#2563eb" }}>{stats.active}</div>
-                <div className={styles.kpiLabel}>En cours</div>
+                <div className={styles.kpiLabel}>{t("tb.k.enCours")}</div>
               </div>
             </div>
             <div className={styles.kpiCard} style={{ borderTopColor: "#059669" }}>
               <div className={styles.kpiIcon} style={{ background: "#d1fae5", color: "#059669" }}><Flag size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
                 <div className={styles.kpiValue} style={{ color: "#059669" }}>{stats.completed}</div>
-                <div className={styles.kpiLabel}>Terminées</div>
+                <div className={styles.kpiLabel}>{t("tb.k.terminees")}</div>
               </div>
             </div>
             <div className={styles.kpiCard} style={{ borderTopColor: "#059669" }}>
@@ -3849,14 +3855,14 @@ export default function VendorDashboard() {
                 <div className={styles.kpiValue} style={{ color: "#059669", fontSize: stats.montants.length > 1 ? ".95rem" : "1.1rem" }} data-testid="kpi-revenus-nets">
                   {stats.montants.map((x) => <div key={x.devise}>{fmtResa({ devise: x.devise }, x.net)}</div>)}
                 </div>
-                <div className={styles.kpiLabel}>Revenus nets</div>
+                <div className={styles.kpiLabel}>{t("tb.k.revenus")}</div>
               </div>
             </div>
             <div className={styles.kpiCard} style={{ borderTopColor: "#1e3a6e" }}>
               <div className={styles.kpiIcon} style={{ background: "#eef1f8", color: "#1e3a6e" }}><CarFront size={20} aria-hidden="true" /></div>
               <div className={styles.kpiBody}>
                 <div className={styles.kpiValue}>{stats.approved}<span style={{ fontSize: ".8rem", color: "#9ca3af" }}>/{stats.totalVehicles}</span></div>
-                <div className={styles.kpiLabel}>Annonces actives</div>
+                <div className={styles.kpiLabel}>{t("tb.k.actives")}</div>
               </div>
             </div>
           </div>
@@ -3866,8 +3872,8 @@ export default function VendorDashboard() {
             <div className={styles.alertBox} onClick={() => { setActiveTab("commandes"); setOrderFilter("new"); }}>
               <span className={styles.alertBoxIcon}><Bell size={16} aria-hidden="true" /></span>
               <div>
-                <strong>{newOrdersCount} nouvelle{newOrdersCount > 1 ? "s" : ""} commande{newOrdersCount > 1 ? "s" : ""} en attente de votre réponse</strong>
-                <p>Cliquez pour traiter immédiatement.</p>
+                <strong>{t(newOrdersCount > 1 ? "tb.al.nouvelles" : "tb.al.nouvelles1", { n: newOrdersCount })}</strong>
+                <p>{t("tb.al.cliquez")}</p>
               </div>
               <span className={styles.alertBoxArrow}>→</span>
             </div>
@@ -3876,8 +3882,8 @@ export default function VendorDashboard() {
             <div className={styles.alertBox} style={{ borderColor: "#fde68a", background: "#fffbeb" }} onClick={() => { setActiveTab("commandes"); setOrderFilter("validate"); }}>
               <span className={styles.alertBoxIcon}><Hourglass size={16} aria-hidden="true" /></span>
               <div>
-                <strong>{waitingCount} commande{waitingCount > 1 ? "s" : ""} en attente de validation client</strong>
-                <p>Le client doit confirmer la transaction.</p>
+                <strong>{t(waitingCount > 1 ? "tb.al.validation" : "tb.al.validation1", { n: waitingCount })}</strong>
+                <p>{t("tb.al.clientDoit")}</p>
               </div>
               <span className={styles.alertBoxArrow}>→</span>
             </div>
@@ -3887,16 +3893,16 @@ export default function VendorDashboard() {
           {analytics && (analytics.monthlyRevenue.length > 0 || (analytics.monthlyParDevise || []).length > 0 || analytics.topVehicles.length > 0) && (
             <div className={styles.dashSection}>
               <div className={styles.dashSectionHeader}>
-                <h3><TrendingUp size={16} aria-hidden="true" /> Analytique</h3>
+                <h3><TrendingUp size={16} aria-hidden="true" /> {t("tb.analytique")}</h3>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                   {analytics.fleetSize > 0 && (
                     <span style={{ fontSize: ".8rem", fontWeight: 700, color: analytics.occupancyRate >= 60 ? "#059669" : analytics.occupancyRate >= 30 ? "#d97706" : "#dc2626" }}>
-                      Taux d'occupation (30j) : {analytics.occupancyRate}%
+                      {t("tb.occupation", { n: analytics.occupancyRate })}
                     </span>
                   )}
                   {analytics.avgResponseTimeMinutes != null && (
                     <span style={{ fontSize: ".8rem", fontWeight: 700, color: analytics.avgResponseTimeMinutes <= 15 ? "#059669" : analytics.avgResponseTimeMinutes <= 25 ? "#d97706" : "#dc2626" }}>
-                      <Timer size={16} aria-hidden="true" /> Temps de réponse moyen (30j) : {analytics.avgResponseTimeMinutes} min
+                      <Timer size={16} aria-hidden="true" /> {t("tb.tempsReponse", { n: analytics.avgResponseTimeMinutes })}
                     </span>
                   )}
                 </div>
@@ -3930,12 +3936,12 @@ export default function VendorDashboard() {
 
               {analytics.topVehicles.length > 0 && (
                 <div style={{ marginTop: 10 }}>
-                  <strong style={{ fontSize: ".8rem", color: "#334155" }}><Trophy size={16} aria-hidden="true" /> Véhicules les plus rentables</strong>
+                  <strong style={{ fontSize: ".8rem", color: "#334155" }}><Trophy size={16} aria-hidden="true" /> {t("tb.rentables")}</strong>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
                     {analytics.topVehicles.map((v, i) => (
                       <div key={`${v.vehicleId}-${v.devise}`} style={{ display: "flex", justifyContent: "space-between", fontSize: ".82rem", padding: "5px 0", borderBottom: i < analytics.topVehicles.length - 1 ? "1px solid #f1f5f9" : "none" }}>
                         <span>{v.title}</span>
-                        <strong>{fmtResa({ devise: v.devise || analytics.devise }, v.revenue)} <span style={{ color: "#94a3b8", fontWeight: 500 }}>({v.count} location{v.count > 1 ? "s" : ""})</span></strong>
+                        <strong>{fmtResa({ devise: v.devise || analytics.devise }, v.revenue)} <span style={{ color: "#94a3b8", fontWeight: 500 }}>{t(v.count > 1 ? "tb.locations" : "tb.locations1", { n: v.count })}</span></strong>
                       </div>
                     ))}
                   </div>
@@ -3947,8 +3953,8 @@ export default function VendorDashboard() {
           {/* Commandes récentes */}
           <div className={styles.dashSection}>
             <div className={styles.dashSectionHeader}>
-              <h3>Commandes récentes</h3>
-              <button className={styles.viewAllBtn} onClick={() => setActiveTab("commandes")}>Voir toutes →</button>
+              <h3>{t("tb.recentes")}</h3>
+              <button className={styles.viewAllBtn} onClick={() => setActiveTab("commandes")}>{t("tb.voirToutes")}</button>
             </div>
             {allOrders.slice(0, 5).map((order) => {
               const bst = badgeStatut(order);
@@ -3961,12 +3967,12 @@ export default function VendorDashboard() {
                   </div>
                   <div className={styles.miniOrderRight}>
                     <span className={styles.miniOrderStatus} style={{ background: bst.bg, color: bst.color }}>{bst.label}</span>
-                    <span className={styles.miniOrderDate}>{fmtDate(order.createdAt)}</span>
+                    <span className={styles.miniOrderDate}>{fmtDate(order.createdAt, lang)}</span>
                   </div>
                 </div>
               );
             })}
-            {allOrders.length === 0 && <p className={styles.emptyMsg}>Aucune commande pour le moment.</p>}
+            {allOrders.length === 0 && <p className={styles.emptyMsg}>{t("tb.aucuneCmd")}</p>}
           </div>
         </div>
       )}
@@ -3981,17 +3987,17 @@ export default function VendorDashboard() {
           <div className={styles.ordersToolbar}>
             <div className={styles.filterTabs}>
               {[
-                { v: "all",       l: "Toutes",       c: stats.totalOrders },
-                { v: "new",       l: "Nouvelles",    c: stats.pending,  alert: true },
-                { v: "active",    l: "En cours",     c: stats.active },
-                { v: "validate",  l: "À valider",    c: stats.waiting, alert: true },
-                { v: "done",      l: "Terminées",    c: stats.completed },
-                { v: "cancelled", l: "Annulées",     c: null },
-              ].map(({ v, l, c, alert }) => (
+                { v: "all",       c: stats.totalOrders },
+                { v: "new",       c: stats.pending,  alert: true },
+                { v: "active",    c: stats.active },
+                { v: "validate",  c: stats.waiting, alert: true },
+                { v: "done",      c: stats.completed },
+                { v: "cancelled", c: null },
+              ].map(({ v, c, alert }) => (
                 <button key={v}
                   className={[styles.filterTab, orderFilter === v ? styles.filterTabActive : "", alert && c > 0 ? styles.filterTabAlert : ""].join(" ")}
                   onClick={() => setOrderFilter(v)}>
-                  {l} {c !== null && c !== undefined && <span>{c}</span>}
+                  {t(`tb.f.${v}`)} {c !== null && c !== undefined && <span>{c}</span>}
                 </button>
               ))}
             </div>
@@ -3999,22 +4005,22 @@ export default function VendorDashboard() {
               <select
                 value={filterBusinessId}
                 onChange={(e) => setFilterBusinessId(e.target.value)}
-                title="Filtrer par entreprise"
+                title={t("tb.filtrerEnt")}
                 style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: ".82rem" }}
               >
-                <option value="">Toutes les entités</option>
+                <option value="">{t("tb.toutesEnt")}</option>
                 {businesses.map((b) => <option key={b._id} value={b._id}>{b.companyName}</option>)}
               </select>
             )}
-            <input type="search" className={styles.searchInput} placeholder="Rechercher référence, client, véhicule…"
+            <input type="search" className={styles.searchInput} placeholder={t("tb.rechercher")}
               value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
 
           {filteredOrders.length === 0 ? (
             <div className={styles.emptyFull}>
               <div className={styles.emptyIcon}><MailOpen size={16} aria-hidden="true" /></div>
-              <h3>Aucune commande</h3>
-              <p>Les réservations apparaîtront ici.</p>
+              <h3>{t("tb.aucuneCommande")}</h3>
+              <p>{t("tb.apparaitront")}</p>
             </div>
           ) : (
             <div className={styles.orderCards}>
@@ -4056,7 +4062,7 @@ export default function VendorDashboard() {
                     )}
 
                     <div className={styles.orderCardBody}>
-                      <div className={styles.orderCardVehicle}>{order.vehicleName || "Véhicule"}</div>
+                      <div className={styles.orderCardVehicle}>{order.vehicleName || t("tb.vehicule")}</div>
 
                       {/* Client + KYC + contacts */}
                       <div className={styles.orderClientRow}>
@@ -4071,15 +4077,15 @@ export default function VendorDashboard() {
                           )}
                         </div>
                         <div className={styles.orderClientContacts}>
-                          {order.phone && <a href={`tel:${order.phone}`} className={styles.contactBtn} title="Appeler"><Phone size={16} aria-hidden="true" /></a>}
+                          {order.phone && <a href={`tel:${order.phone}`} className={styles.contactBtn} title={t("tb.appeler")}><Phone size={16} aria-hidden="true" /></a>}
                           {order.phone && <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}`} target="_blank" rel="noopener noreferrer" className={styles.contactBtn} title="WhatsApp"><MessageCircle size={16} aria-hidden="true" /></a>}
-                          <button type="button" className={styles.contactBtn} title="Message via VIT AUTO" onClick={() => handleContactClient(order.id)} disabled={contactingOrder === order.id}><MessageSquare size={16} aria-hidden="true" /></button>
+                          <button type="button" className={styles.contactBtn} title={t("tb.messageVit")} onClick={() => handleContactClient(order.id)} disabled={contactingOrder === order.id}><MessageSquare size={16} aria-hidden="true" /></button>
                           {/* Accès direct aux documents joints par le client à CETTE
                               réservation (pièce d'identité, permis) : ils n'étaient
                               atteignables qu'en ouvrant « Gérer » puis en faisant
                               défiler la fiche. Le partenaire n'a jamais à les
                               redemander au client. */}
-                          <button type="button" className={styles.contactBtn} title="Documents du client (identité, permis)"
+                          <button type="button" className={styles.contactBtn} title={t("tb.docsClient")}
                             onClick={() => handleGerer(order)}><FileText size={16} aria-hidden="true" /></button>
                         </div>
                       </div>
@@ -4089,7 +4095,7 @@ export default function VendorDashboard() {
                         {(subT==="location_agence"||subT==="location_domicile") && <>
                           <div className={styles.orderDetailItem}>
                             <span><CalendarDays size={16} aria-hidden="true" /></span>
-                            <span>{fmtDate(order.startDate||order.location?.startDate)} → {fmtDate(order.endDate||order.location?.endDate)} · {order.days||order.location?.days||"?"}j</span>
+                            <span>{fmtDate(order.startDate||order.location?.startDate, lang)} → {fmtDate(order.endDate||order.location?.endDate, lang)} · {t("tb.joursCourt", { n: order.days||order.location?.days||"?" })}</span>
                           </div>
                           {subT==="location_domicile" && (order.pickupAddress||order.pickupLocation||order.location?.pickupLocation) && (
                             <div className={styles.orderDetailItem}><span><MapPin size={16} aria-hidden="true" /></span><span>{order.pickupAddress||order.pickupLocation||order.location?.pickupLocation}</span></div>
@@ -4098,52 +4104,52 @@ export default function VendorDashboard() {
                         {subT==="vente" && (
                           <div className={styles.orderDetailItem}>
                             <span><CalendarDays size={16} aria-hidden="true" /></span>
-                            <span>RDV : {fmtDate(order.preferredDate||order.essai?.preferredDate)} {(order.preferredTime||order.essai?.preferredTime) ? `à ${order.preferredTime||order.essai?.preferredTime}` : ""}</span>
+                            <span>{t("tb.rdv", { d: fmtDate(order.preferredDate||order.essai?.preferredDate, lang) })} {(order.preferredTime||order.essai?.preferredTime) ? t("tb.rdvA", { h: order.preferredTime||order.essai?.preferredTime }) : ""}</span>
                           </div>
                         )}
                         {subT==="chauffeur" && <>
-                          <div className={styles.orderDetailItem}><span><CalendarDays size={16} aria-hidden="true" /></span><span>{fmtDate(order.chauffeur?.date||order.startDate)} · {libelleDureeChauffeur(order.chauffeur)}</span></div>
+                          <div className={styles.orderDetailItem}><span><CalendarDays size={16} aria-hidden="true" /></span><span>{fmtDate(order.chauffeur?.date||order.startDate, lang)} · {libelleDureeChauffeur(order.chauffeur)}</span></div>
                           {order.chauffeur?.lieuDepart && <div className={styles.orderDetailItem}><span><Rocket size={16} aria-hidden="true" /></span><span>{order.chauffeur.lieuDepart} → {order.chauffeur?.destination||"?"}</span></div>}
                         </>}
                         {subT==="piece" && <>
-                          <div className={styles.orderDetailItem}><span><Wrench size={16} aria-hidden="true" /></span><span>{order.piece?.quantity||1} × {fmtResa(order, order.piece?.unitPrice||0)} · {order.piece?.saleMode==="import" ? "importation" : "en stock"}</span></div>
-                          <div className={styles.orderDetailItem}><span><Truck size={16} aria-hidden="true" /></span><span>{order.piece?.delivery?.ville} ({order.piece?.delivery?.country}){order.piece?.tracking?.trackingNumber ? ` · suivi ${order.piece.tracking.trackingNumber}` : ""}</span></div>
+                          <div className={styles.orderDetailItem}><span><Wrench size={16} aria-hidden="true" /></span><span>{order.piece?.quantity||1} × {fmtResa(order, order.piece?.unitPrice||0)} · {order.piece?.saleMode==="import" ? t("tb.importation") : t("tb.enStock")}</span></div>
+                          <div className={styles.orderDetailItem}><span><Truck size={16} aria-hidden="true" /></span><span>{order.piece?.delivery?.ville} ({order.piece?.delivery?.country}){order.piece?.tracking?.trackingNumber ? t("tb.suivi", { n: order.piece.tracking.trackingNumber }) : ""}</span></div>
                         </>}
                         {subT==="leasing" && <>
-                          <div className={styles.orderDetailItem}><span><Banknote size={16} aria-hidden="true" /></span><span>Apport : {fmtResa(order, order.leasing?.apportInitial||0)} · {order.leasing?.duree||"?"}mois</span></div>
+                          <div className={styles.orderDetailItem}><span><Banknote size={16} aria-hidden="true" /></span><span>{t("tb.apport", { m: fmtResa(order, order.leasing?.apportInitial||0), d: order.leasing?.duree||"?" })}</span></div>
                         </>}
                         {subT==="import_export" && (
-                          <div className={styles.orderDetailItem}><span><Globe size={16} aria-hidden="true" /></span><span>Import/Export · {fmtDate(order.createdAt)}</span></div>
+                          <div className={styles.orderDetailItem}><span><Globe size={16} aria-hidden="true" /></span><span>{t("tb.ie", { d: fmtDate(order.createdAt, lang) })}</span></div>
                         )}
-                        <div className={styles.orderDetailItem}><span><Mail size={16} aria-hidden="true" /></span><span>Reçue {fmtDateTime(order.createdAt)}</span></div>
+                        <div className={styles.orderDetailItem}><span><Mail size={16} aria-hidden="true" /></span><span>{t("tb.recue", { d: fmtDateTime(order.createdAt, lang) })}</span></div>
                       </div>
 
                       {/* Montants */}
                       <div className={styles.orderCardFinance}>
                         <div className={styles.orderFinItem}>
-                          <span>Total client</span>
+                          <span>{t("tb.totalClient")}</span>
                           <strong>{fmtResa(order, order.montantTotal||order.total||0)}</strong>
                         </div>
                         <div className={styles.orderFinItem}>
-                          <span>Votre net</span>
+                          <span>{t("tb.votreNet")}</span>
                           <strong style={{ color:"#059669" }}>{fmtResa(order, order.partnerPayout||Math.max((order.montantTotal||order.total||0)*(1-(activeCommRates[order.type]??0.15))-SERVICE_FEE,0))}</strong>
                         </div>
                         <div className={styles.orderFinItem}>
-                          <span>Paiement</span>
-                          <strong style={{ color:order.isPaid?"#059669":"#d97706" }}>{order.isPaid?"Payé":"En attente"}</strong>
+                          <span>{t("tb.paiement")}</span>
+                          <strong style={{ color:order.isPaid?"#059669":"#d97706" }}>{order.isPaid?t("tb.paye"):t("tb.enAttente")}</strong>
                         </div>
                       </div>
                     </div>
 
                     {/* Actions carte */}
                     <div className={styles.orderCardActions}>
-                      <button className={styles.btnGerer} onClick={() => handleGerer(order)}><Settings size={16} aria-hidden="true" /> Gérer</button>
+                      <button className={styles.btnGerer} onClick={() => handleGerer(order)}><Settings size={16} aria-hidden="true" /> {t("tb.gerer")}</button>
                       {isNew && <>
-                        <button className={styles.btnAcceptSmall} onClick={() => handleConfirm(order.id)}><CheckCircle2 size={16} aria-hidden="true" /> Accepter</button>
+                        <button className={styles.btnAcceptSmall} onClick={() => handleConfirm(order.id)}><CheckCircle2 size={16} aria-hidden="true" /> {t("tb.accepter")}</button>
                         <button className={styles.btnRefuseSmall} onClick={() => setRejectModal(order.id)}>✕</button>
                       </>}
                       {isAbsent && order.phone && (
-                        <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}`} target="_blank" rel="noopener noreferrer" className={styles.btnWhatsAppSmall}><MessageCircle size={16} aria-hidden="true" /> Recontacter</a>
+                        <a href={`https://wa.me/${order.phone?.replace(/[\s+-]/g,"")}`} target="_blank" rel="noopener noreferrer" className={styles.btnWhatsAppSmall}><MessageCircle size={16} aria-hidden="true" /> {t("tb.recontacter")}</a>
                       )}
                     </div>
                   </div>
@@ -4163,7 +4169,7 @@ export default function VendorDashboard() {
               couvre son secteur — ou s'il lui reste d'anciennes annonces à
               gérer. Le serveur applique la même règle (SECTEUR_REQUIS). */}
           <div className={styles.sectionToolbar}>
-            <h2 className={styles.sectionTitle}><Compass size={16} aria-hidden="true" /> Mes secteurs</h2>
+            <h2 className={styles.sectionTitle}><Compass size={16} aria-hidden="true" /> {t("tb.secteurs")}</h2>
           </div>
           <div style={{ marginBottom: 28 }}>
             <PartnerSectors />
@@ -4172,83 +4178,80 @@ export default function VendorDashboard() {
           {exporte && (
             <div style={{ marginBottom: 28 }}>
               <div className={styles.sectionToolbar}>
-                <h2 className={styles.sectionTitle}><Globe size={16} aria-hidden="true" /> Annonces export ({mesAnnoncesExport.length})</h2>
-                <Link to="/importer-dashboard" className={styles.btnPrimary}>Gérer mes annonces export →</Link>
+                <h2 className={styles.sectionTitle}><Globe size={16} aria-hidden="true" /> {t("tb.export", { n: mesAnnoncesExport.length })}</h2>
+                <Link to="/importer-dashboard" className={styles.btnPrimary}>{t("tb.gererExport")}</Link>
               </div>
               <p className={styles.emptyMsg} style={{ margin: 0, textAlign: "left" }}>
                 {mesAnnoncesExport.length > 0
-                  ? "Vos véhicules proposés à l'export, vos transactions et leur suivi se gèrent dans votre espace export."
-                  : "Aucune annonce export pour l'instant : publiez votre premier véhicule à l'export depuis votre espace export."}
+                  ? t("tb.exportTxt")
+                  : t("tb.exportVide")}
               </p>
             </div>
           )}
 
           {(couvreSecteur(user, "loueur", "vendeur") || filteredVehicles.length > 0) && (<>
           <div className={styles.sectionToolbar}>
-            <h2 className={styles.sectionTitle}>Mes véhicules ({filteredVehicles.length})</h2>
+            <h2 className={styles.sectionTitle}>{t("tb.mesVehicules", { n: filteredVehicles.length })}</h2>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               {selectedVehicleIds.size > 0 && (
                 <>
                   <button className={styles.btnSecondary} disabled={bulkUpdating} onClick={handleBulkAdjustPrice}>
-                    <DollarSign size={16} aria-hidden="true" /> Ajuster le prix ({selectedVehicleIds.size})
+                    <DollarSign size={16} aria-hidden="true" /> {t("tb.ajusterPrix", { n: selectedVehicleIds.size })}
                   </button>
                   {selectionLocation.length > 0 && (
                     <button className={styles.btnSecondary} disabled={bulkUpdating}
                       onClick={() => setConditionsLot(conditionsLot ? null : { caution: "", instantBook: "inchange", duree: "" })}>
-                      <Shield size={15} aria-hidden="true" /> Conditions de location ({selectionLocation.length})
+                      <Shield size={15} aria-hidden="true" /> {t("tb.conditionsLoc", { n: selectionLocation.length })}
                     </button>
                   )}
                   <button className={styles.btnSecondary} disabled={bulkUpdating} onClick={() => handleBulkTogglePause(true)}>
-                    <Pause size={15} aria-hidden="true" /> Mettre en pause
+                    <Pause size={15} aria-hidden="true" /> {t("tb.pause")}
                   </button>
                   <button className={styles.btnSecondary} disabled={bulkUpdating} onClick={() => handleBulkTogglePause(false)}>
-                    ▶️ Reprendre
+                    ▶️ {t("tb.reprendre")}
                   </button>
                   <button className={styles.btnDanger} disabled={bulkDeleting} onClick={handleBulkDeleteVehicles}>
-                    <Trash2 size={16} aria-hidden="true" /> Supprimer la sélection ({selectedVehicleIds.size})
+                    <Trash2 size={16} aria-hidden="true" /> {t("tb.supprSel", { n: selectedVehicleIds.size })}
                   </button>
                 </>
               )}
               <select className={styles.selectFilter} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                <option value="all">Tous les statuts</option>
-                <option value="approved">Approuvés</option>
-                <option value="pending">En attente</option>
-                <option value="rejected">Rejetés</option>
+                {["all", "approved", "pending", "rejected"].map((v) => <option key={v} value={v}>{t(`tb.s.${v}`)}</option>)}
               </select>
-              <Link to="/vendor" className={styles.btnPrimary}>+ Nouvelle annonce</Link>
+              <Link to="/vendor" className={styles.btnPrimary}>{t("tb.nouvelleAnnonce")}</Link>
             </div>
           </div>
 
           {conditionsLot && selectionLocation.length > 0 && (
-            <div role="group" aria-label="Conditions de location de la sélection"
+            <div role="group" aria-label={t("tb.condAria")}
               style={{ border: "1.5px solid #dbe2ef", borderRadius: 12, padding: "14px 16px", marginBottom: 14, background: "#f8fafc" }}>
               <p style={{ margin: "0 0 10px", fontSize: ".85rem", color: "#334155" }}>
-                Appliquer à {selectionLocation.length} annonce(s) de location sélectionnée(s). Laissez un champ vide pour ne pas le modifier.
+                {t("tb.condTxt", { n: selectionLocation.length })}
               </p>
               <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-end" }}>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: ".8rem", fontWeight: 600 }}>
-                  Caution ({deviseConditionsLot})
-                  <input type="number" min="0" inputMode="numeric" value={conditionsLot.caution} placeholder="ex. 5000"
+                  {t("tb.caution", { d: deviseConditionsLot })}
+                  <input type="number" min="0" inputMode="numeric" value={conditionsLot.caution} placeholder={t("tb.exemple", { v: 5000 })}
                     onChange={(e) => setConditionsLot({ ...conditionsLot, caution: e.target.value })}
                     style={{ minHeight: 40, padding: "0 10px", borderRadius: 8, border: "1px solid #cbd5e1", width: 140 }} />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: ".8rem", fontWeight: 600 }}>
-                  Réservation instantanée
+                  {t("tb.instant")}
                   <select value={conditionsLot.instantBook} onChange={(e) => setConditionsLot({ ...conditionsLot, instantBook: e.target.value })}
                     style={{ minHeight: 40, padding: "0 10px", borderRadius: 8, border: "1px solid #cbd5e1" }}>
-                    <option value="inchange">Ne pas modifier</option>
-                    <option value="oui">Activer</option>
-                    <option value="non">Désactiver</option>
+                    <option value="inchange">{t("tb.inchange")}</option>
+                    <option value="oui">{t("tb.activer")}</option>
+                    <option value="non">{t("tb.desactiver")}</option>
                   </select>
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: ".8rem", fontWeight: 600 }}>
-                  Durée minimale (jours)
-                  <input type="number" min="1" max="365" step="1" inputMode="numeric" value={conditionsLot.duree} placeholder="ex. 2"
+                  {t("tb.dureeMin")}
+                  <input type="number" min="1" max="365" step="1" inputMode="numeric" value={conditionsLot.duree} placeholder={t("tb.exemple", { v: 2 })}
                     onChange={(e) => setConditionsLot({ ...conditionsLot, duree: e.target.value })}
                     style={{ minHeight: 40, padding: "0 10px", borderRadius: 8, border: "1px solid #cbd5e1", width: 110 }} />
                 </label>
-                <button className={styles.btnPrimary} disabled={bulkUpdating} onClick={handleBulkConditions}>Appliquer</button>
-                <button className={styles.btnSecondary} disabled={bulkUpdating} onClick={() => setConditionsLot(null)}>Annuler</button>
+                <button className={styles.btnPrimary} disabled={bulkUpdating} onClick={handleBulkConditions}>{t("tb.appliquer")}</button>
+                <button className={styles.btnSecondary} disabled={bulkUpdating} onClick={() => setConditionsLot(null)}>{t("tb.annuler")}</button>
               </div>
             </div>
           )}
@@ -4258,22 +4261,22 @@ export default function VendorDashboard() {
               <input type="checkbox"
                 checked={selectedVehicleIds.size > 0 && selectedVehicleIds.size === filteredVehicles.length}
                 onChange={(e) => setSelectedVehicleIds(e.target.checked ? new Set(filteredVehicles.map((v) => v.id || v._id)) : new Set())} />
-              Tout sélectionner
+              {t("tb.toutSel")}
             </label>
           )}
 
           {filteredVehicles.length === 0 ? (
             <div className={styles.emptyFull}>
               <div className={styles.emptyIcon}><Car size={16} aria-hidden="true" /></div>
-              <h3>Aucune annonce</h3>
-              <p>Publiez votre première annonce pour commencer.</p>
-              <Link to="/vendor" className={styles.btnPrimary} style={{ display: "inline-flex", marginTop: 12 }}>+ Publier une annonce</Link>
+              <h3>{t("tb.aucuneAnnonce")}</h3>
+              <p>{t("tb.publiezPremiere")}</p>
+              <Link to="/vendor" className={styles.btnPrimary} style={{ display: "inline-flex", marginTop: 12 }}>{t("tb.publierAnnonce")}</Link>
             </div>
           ) : (
             <div className={styles.vehicleGrid}>
               {filteredVehicles.map((vehicle) => {
                 const vid  = vehicle.id || vehicle._id;
-                const sc   = { approved: { l: "Publié", c: "#059669", bg: "#d1fae5" }, pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, rejected: { l: "Rejeté", c: "#dc2626", bg: "#fee2e2" } }[vehicle.status || "pending"];
+                const sc   = { approved: { l: t("tb.v.approved"), c: "#059669", bg: "#d1fae5" }, pending: { l: t("tb.v.pending"), c: "#d97706", bg: "#fef3c7" }, rejected: { l: t("tb.v.rejected"), c: "#dc2626", bg: "#fee2e2" } }[vehicle.status || "pending"];
                 // La date d'expiration fait foi : `isActive` n'est jamais repassé
                 // à false à l'échéance (aucune tâche ne le fait), si bien que le
                 // badge « En vedette » restait allumé à vie sur une mise en avant
@@ -4288,18 +4291,18 @@ export default function VendorDashboard() {
                   <div key={vid} className={[styles.vehicleCard, isBoosted ? styles.vehicleCardBoosted : ""].join(" ")} style={{ position: "relative" }}>
                     <input type="checkbox" checked={selectedVehicleIds.has(vid)} onChange={() => toggleVehicleSelect(vid)}
                       style={{ position: "absolute", top: 10, left: 10, zIndex: 2, width: 18, height: 18, cursor: "pointer" }} />
-                    {isBoosted && <div className={styles.boostBadge}><Star size={16} aria-hidden="true" /> En vedette</div>}
+                    {isBoosted && <div className={styles.boostBadge}><Star size={16} aria-hidden="true" /> {t("tb.vedette")}</div>}
                     <div className={styles.vehicleImgWrap}>
                       {vehicle.image ? <img src={vehicle.image} alt={vehicle.name} className={styles.vehicleImg} /> : <div className={styles.vehicleImgPlaceholder}><Car size={16} aria-hidden="true" /></div>}
                     </div>
                     <div className={styles.vehicleCardBody}>
                       <div className={styles.vehicleCardTop}>
-                        <h3 className={styles.vehicleName}>{vehicle.name}</h3>
+                        <h3 className={styles.vehicleName}>{vehicle.name === "Véhicule" ? t("tb.vehicule") : vehicle.name}</h3>
                         <span className={styles.vehicleStatusBadge} style={{ background: sc.bg, color: sc.c }}>{sc.l}</span>
                       </div>
                       {vehicle.manuallyPaused && (
                         <span style={{ display: "inline-block", marginBottom: 6, background: "#f1f5f9", color: "#64748b", fontSize: ".72rem", fontWeight: 800, padding: "2px 8px", borderRadius: 999 }}>
-                          <Pause size={14} aria-hidden="true" /> En pause — non visible au catalogue
+                          <Pause size={14} aria-hidden="true" /> {t("tb.enPause")}
                         </span>
                       )}
                       {vehicle.validationScore != null && (
@@ -4309,23 +4312,23 @@ export default function VendorDashboard() {
                         </div>
                       )}
                       <div className={styles.vehicleTags}>
-                        {vehicle.mode && <span className={styles.vTag}>{vehicle.mode}</span>}
-                        {vehicle.type && <span className={styles.vTag}>{vehicle.type}</span>}
-                        {vehicle.fuel && <span className={styles.vTag}>{vehicle.fuel}</span>}
+                        {vehicle.mode && <span className={styles.vTag}>{vehicle.mode === "Acheter" ? t("search.modeBuy") : vehicle.mode === "Louer" ? t("search.modeRent") : vehicle.mode}</span>}
+                        {vehicle.type && <span className={styles.vTag}>{vehicle.type === "Voiture" ? t("tb.voiture") : libelleOu(t, `bodyType.${vehicle.type}`, vehicle.type)}</span>}
+                        {vehicle.fuel && <span className={styles.vTag}>{libelleVehicule(t, CLE_CARBURANT, vehicle.fuel)}</span>}
                       </div>
                       <div className={styles.vehiclePrice}>
-                        {vehicle.pricePerDay ? `${prixDuPartenaire(vehicle, "pricePerDay", "pricePerDayEntered")} / jour` : vehicle.buyPrice ? prixDuPartenaire(vehicle, "buyPrice", "priceForSaleEntered") : "—"}
-                        {vehicle.pricePerDay && vehicle.pricePerWeek > 0 && <span style={{ marginLeft: 8, fontSize: ".78rem", fontWeight: 600, color: "#64748b" }}>· {prixDuPartenaire(vehicle, "pricePerWeek", "pricePerWeekEntered")} / sem.</span>}
-                        {vehicle.pricePerDay && vehicle.pricePerMonth > 0 && <span style={{ marginLeft: 8, fontSize: ".78rem", fontWeight: 600, color: "#64748b" }}>· {prixDuPartenaire(vehicle, "pricePerMonth", "pricePerMonthEntered")} / mois</span>}
+                        {vehicle.pricePerDay ? t("tb.parJour", { p: prixDuPartenaire(vehicle, "pricePerDay", "pricePerDayEntered") }) : vehicle.buyPrice ? prixDuPartenaire(vehicle, "buyPrice", "priceForSaleEntered") : "—"}
+                        {vehicle.pricePerDay && vehicle.pricePerWeek > 0 && <span style={{ marginLeft: 8, fontSize: ".78rem", fontWeight: 600, color: "#64748b" }}>{t("tb.parSem", { p: prixDuPartenaire(vehicle, "pricePerWeek", "pricePerWeekEntered") })}</span>}
+                        {vehicle.pricePerDay && vehicle.pricePerMonth > 0 && <span style={{ marginLeft: 8, fontSize: ".78rem", fontWeight: 600, color: "#64748b" }}>{t("tb.parMois", { p: prixDuPartenaire(vehicle, "pricePerMonth", "pricePerMonthEntered") })}</span>}
                         {(vehicle.promotions || []).filter((r) => r.active).map((r, i) => (
                           <span key={i} style={{ marginLeft: 8, background: "#fee2e2", color: "#dc2626", fontSize: "0.72rem", fontWeight: 800, padding: "2px 8px", borderRadius: 999 }}>
-                            {r.type === "percent" ? `-${r.value}%` : `-${fmtXOF(r.value)}`}{r.minDays > 1 ? ` dès ${r.minDays}j` : ""}
+                            {r.type === "percent" ? `-${r.value}%` : `-${fmtXOF(r.value)}`}{r.minDays > 1 ? t("tb.des", { n: r.minDays }) : ""}
                           </span>
                         ))}
                       </div>
                       {orderCount > 0 && (
                         <button className={styles.vehicleOrderCount} onClick={() => { setActiveTab("commandes"); setOrderFilter("all"); setSearchQuery(vehicle.name || ""); }}>
-                          <ClipboardList size={16} aria-hidden="true" /> {orderCount} commande{orderCount > 1 ? "s" : ""}
+                          <ClipboardList size={16} aria-hidden="true" /> {t(orderCount > 1 ? "tb.commandesN" : "tb.commandes1", { n: orderCount })}
                         </button>
                       )}
                     </div>
@@ -4333,23 +4336,23 @@ export default function VendorDashboard() {
                         couleurs différentes s'empilaient sur deux ou trois lignes. */}
                     <div className={styles.vehicleCardActions}>
                       <div className={styles.actionsPrincipales}>
-                        <button className={styles.btnModifier} onClick={() => handleOpenEdit(vehicle)}><Pencil size={15} aria-hidden="true" /> Modifier</button>
-                        <Link to={`/vehicle/${vid}`} className={styles.btnSecondary}>Voir</Link>
-                        <button className={styles.btnCorbeille} onClick={() => handleDeleteVehicle(vid)} aria-label="Supprimer l'annonce" title="Supprimer l'annonce"><Trash2 size={16} aria-hidden="true" /></button>
+                        <button className={styles.btnModifier} onClick={() => handleOpenEdit(vehicle)}><Pencil size={15} aria-hidden="true" /> {t("tb.modifier")}</button>
+                        <Link to={`/vehicle/${vid}`} className={styles.btnSecondary}>{t("tb.voir")}</Link>
+                        <button className={styles.btnCorbeille} onClick={() => handleDeleteVehicle(vid)} aria-label={t("tb.supprAnnonce")} title={t("tb.supprAnnonce")}><Trash2 size={16} aria-hidden="true" /></button>
                       </div>
                       <div className={styles.outilsAnnonce}>
                         <button className={styles.btnOutil} onClick={() => handleOpenPromo(vehicle)}>
-                          <Tag size={14} aria-hidden="true" /> {(vehicle.promotions || []).some((r) => r.active) ? "Promos actives" : "Promo"}{outils.ferme("promotions") && <> <Lock size={12} role="img" aria-label="verrouillé" /></>}
+                          <Tag size={14} aria-hidden="true" /> {(vehicle.promotions || []).some((r) => r.active) ? t("tb.promosActives") : t("tb.promo")}{outils.ferme("promotions") && <> <Lock size={12} role="img" aria-label={t("tb.verrouille")} /></>}
                         </button>
                         {/* `type` porte la CATÉGORIE du véhicule après normalizeVehicle (VehicleContext) ;
                             le type d'annonce est dans `listingType`. Testé sur `type`, ce
                             bouton n'est apparu à AUCUN partenaire depuis sa création. */}
                         {vehicle.listingType === "location" && (
                           <button className={styles.btnOutil} onClick={() => handleOpenSeasonal(vehicle)}>
-                            <CalendarDays size={14} aria-hidden="true" /> {(vehicle.seasonalRates || []).some((r) => r.active) ? "Saisons actives" : "Tarifs saisonniers"}{outils.ferme("tarifsSaisonniers") && <> <Lock size={12} role="img" aria-label="verrouillé" /></>}
+                            <CalendarDays size={14} aria-hidden="true" /> {(vehicle.seasonalRates || []).some((r) => r.active) ? t("tb.saisonsActives") : t("tb.saisonniers")}{outils.ferme("tarifsSaisonniers") && <> <Lock size={12} role="img" aria-label={t("tb.verrouille")} /></>}
                           </button>
                         )}
-                        <button className={styles.btnOutil} onClick={() => handleOpenMaintenance(vehicle)}><Wrench size={14} aria-hidden="true" /> Journal{outils.ferme("journalVehicule") && <> <Lock size={12} role="img" aria-label="verrouillé" /></>}</button>
+                        <button className={styles.btnOutil} onClick={() => handleOpenMaintenance(vehicle)}><Wrench size={14} aria-hidden="true" /> {t("tb.journal")}{outils.ferme("journalVehicule") && <> <Lock size={12} role="img" aria-label={t("tb.verrouille")} /></>}</button>
                         {/* Actif même paiements fermés : la demande ne prélève
                             rien, elle part au support qui l'active. */}
                         {/* Application iOS/Android : seule la mise en avant INCLUSE
@@ -4361,7 +4364,7 @@ export default function VendorDashboard() {
                             disabled={boostTarget === vid}
                             title={!paymentsOpen ? PAYMENTS_DISABLED_NOTICE : undefined}
                           >
-                            <Rocket size={14} aria-hidden="true" /> {boostTarget === vid ? "…" : "Booster"}
+                            <Rocket size={14} aria-hidden="true" /> {boostTarget === vid ? "…" : t("tb.booster")}
                           </button>
                         )}
                       </div>
@@ -4378,14 +4381,14 @@ export default function VendorDashboard() {
           {/* Chauffeurs — secteur Chauffeur uniquement */}
           {(couvreSecteur(user, "chauffeur") || myDrivers.length > 0) && (<>
           <div id="mes-chauffeurs" className={styles.sectionToolbar} style={{ marginTop: 32, scrollMarginTop: 80 }}>
-            <h2 className={styles.sectionTitle}>Mes chauffeurs ({myDrivers.length})</h2>
+            <h2 className={styles.sectionTitle}>{t("tb.mesChauffeurs", { n: myDrivers.length })}</h2>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               {selectedDriverIds.size > 0 && (
                 <button className={styles.btnDanger} disabled={bulkDeleting} onClick={handleBulkDeleteDrivers}>
-                  <Trash2 size={16} aria-hidden="true" /> Supprimer la sélection ({selectedDriverIds.size})
+                  <Trash2 size={16} aria-hidden="true" /> {t("tb.supprSel", { n: selectedDriverIds.size })}
                 </button>
               )}
-              <Link to="/vendor" className={styles.btnPrimary}>+ Ajouter</Link>
+              <Link to="/vendor" className={styles.btnPrimary}>{t("tb.ajouter")}</Link>
             </div>
           </div>
 
@@ -4400,17 +4403,17 @@ export default function VendorDashboard() {
             return (
               <div style={{ marginBottom: 14, padding: "10px 16px", background: expired ? "#fef2f2" : "#fffbeb", border: `1.5px solid ${expired ? "#fca5a5" : "#fde68a"}`, borderRadius: 10, fontSize: ".85rem", color: expired ? "#991b1b" : "#92400e" }}>
                 {expired
-                  ? `Votre permis de conduire a expiré le ${expiry.toLocaleDateString("fr-FR")} — vos profils chauffeur peuvent devenir non réservables.`
-                  : `Votre permis de conduire expire le ${expiry.toLocaleDateString("fr-FR")} (dans ${daysLeft} jour${daysLeft > 1 ? "s" : ""}) — pensez à le renouveler.`}
+                  ? t("tb.permisExpire", { d: expiry.toLocaleDateString(localeDe(lang)) })
+                  : t(daysLeft > 1 ? "tb.permisBientot" : "tb.permisBientot1", { d: expiry.toLocaleDateString(localeDe(lang)), n: daysLeft })}
               </div>
             );
           })()}
 
-          {driverLoading ? <p className={styles.loadingMsg}>Chargement…</p> : myDrivers.length === 0 ? (
+          {driverLoading ? <p className={styles.loadingMsg}>{t("tb.chargement")}</p> : myDrivers.length === 0 ? (
             <div className={styles.emptyFull} style={{ padding: "28px 20px" }}>
               <div className={styles.emptyIcon}><IdCard size={16} aria-hidden="true" /></div>
-              <h3>Aucun chauffeur</h3>
-              <p>Ajoutez un profil chauffeur depuis "Nouvelle annonce".</p>
+              <h3>{t("tb.aucunChauffeur")}</h3>
+              <p>{t("tb.ajoutChauffeur")}</p>
             </div>
           ) : (
             <>
@@ -4418,14 +4421,14 @@ export default function VendorDashboard() {
                 <input type="checkbox"
                   checked={selectedDriverIds.size > 0 && selectedDriverIds.size === myDrivers.length}
                   onChange={(e) => setSelectedDriverIds(e.target.checked ? new Set(myDrivers.map((d) => d._id)) : new Set())} />
-                Tout sélectionner
+                {t("tb.toutSel")}
               </label>
               <div className={styles.vehicleGrid}>
               {myDrivers.map((drv) => {
                 // Fallback nécessaire : "archived" (statut posé lors de la suppression
                 // du compte propriétaire, Driver.js enum) n'était mappé nulle part —
                 // bug de fragilité trouvé en audit, aurait fait planter tout l'onglet.
-                const sc = { approved: { l: "Validé", c: "#059669", bg: "#d1fae5" }, pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, rejected: { l: "Rejeté", c: "#dc2626", bg: "#fee2e2" } }[drv.status || "pending"]
+                const sc = { approved: { l: t("tb.d.approved"), c: "#059669", bg: "#d1fae5" }, pending: { l: t("tb.v.pending"), c: "#d97706", bg: "#fef3c7" }, rejected: { l: t("tb.v.rejected"), c: "#dc2626", bg: "#fee2e2" } }[drv.status || "pending"]
                   || { l: drv.status || "—", c: "#64748b", bg: "#f1f5f9" };
                 return (
                   <div key={drv._id} className={styles.vehicleCard} style={{ position: "relative" }}>
@@ -4441,35 +4444,35 @@ export default function VendorDashboard() {
                       </div>
                       <div className={styles.vehicleTags}>
                         {drv.zone && <span className={styles.vTag}>{drv.zone}</span>}
-                        {drv.permisCategorie?.length > 0 && <span className={styles.vTag}>Permis {(Array.isArray(drv.permisCategorie) ? drv.permisCategorie : [drv.permisCategorie]).join(", ")}</span>}
+                        {drv.permisCategorie?.length > 0 && <span className={styles.vTag}>{t("tb.permis", { c: (Array.isArray(drv.permisCategorie) ? drv.permisCategorie : [drv.permisCategorie]).join(", ") })}</span>}
                       </div>
                       {drv.nombreAvis > 0 && (
                         <div style={{ fontSize: ".82rem", color: "#d97706", fontWeight: 700, marginTop: 4 }}>
-                          <Star size={16} aria-hidden="true" /> {drv.noteMoyenne?.toFixed(1)} <span style={{ color: "#94a3b8", fontWeight: 500 }}>({drv.nombreAvis} avis)</span>
+                          <Star size={16} aria-hidden="true" /> {drv.noteMoyenne?.toFixed(1)} <span style={{ color: "#94a3b8", fontWeight: 500 }}>{t("tb.avis", { n: drv.nombreAvis })}</span>
                         </div>
                       )}
                       {drv.missionsTotal > 0 && (
-                        <div style={{ fontSize: ".78rem", color: "#64748b", marginTop: 2 }}>{drv.missionsTotal} mission{drv.missionsTotal > 1 ? "s" : ""} terminée{drv.missionsTotal > 1 ? "s" : ""}</div>
+                        <div style={{ fontSize: ".78rem", color: "#64748b", marginTop: 2 }}>{t(drv.missionsTotal > 1 ? "tb.missions" : "tb.missions1", { n: drv.missionsTotal })}</div>
                       )}
                       {(() => {
                         // Tous les tarifs renseignés (2026-12-25) : un chauffeur
                         // à l'heure ou au mois voyait « Tarif non renseigné ».
                         const px = (m) => (drv.prixDevise ? formatLiteral(m, drv.prixDevise) : fmtXOF(m));
-                        const parts = [["tarifHeure", "heure"], ["tarifDemiJournee", "demi-journée"], ["tarif", "jour"], ["tarifMois", "mois"]]
+                        const parts = [["tarifHeure", t("tb.u.heure")], ["tarifDemiJournee", t("tb.u.demi")], ["tarif", t("tb.u.jour")], ["tarifMois", t("tb.u.mois")]]
                           .filter(([k]) => Number(drv[k]) > 0).map(([k, u]) => `${px(drv[k])} / ${u}`);
-                        if (drv.forfaitTransfert?.actif && Number(drv.forfaitTransfert.prix) > 0) parts.push(`transfert ${px(drv.forfaitTransfert.prix)}`);
+                        if (drv.forfaitTransfert?.actif && Number(drv.forfaitTransfert.prix) > 0) parts.push(t("tb.transfert", { p: px(drv.forfaitTransfert.prix) }));
                         return parts.length
                           ? <div className={styles.vehiclePrice}>{parts.join(" · ")}</div>
-                          : <button type="button" className={styles.btnSecondary} style={{ color: "#dc2626", marginTop: 4 }} onClick={() => openDriverEdit(drv)}>Aucun tarif — ajouter un prix</button>;
+                          : <button type="button" className={styles.btnSecondary} style={{ color: "#dc2626", marginTop: 4 }} onClick={() => openDriverEdit(drv)}>{t("tb.aucunTarif")}</button>;
                       })()}
                       {drv.status === "rejected" && drv.rejectionReason && (
-                        <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>Motif : {drv.rejectionReason}</div>
+                        <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>{t("tb.motif", { m: drv.rejectionReason })}</div>
                       )}
                     </div>
                     <div className={styles.vehicleCardActions}>
-                      <button className={styles.btnSecondary} onClick={() => openDriverEdit(drv)}><Pencil size={16} aria-hidden="true" /> Modifier</button>
-                      <button className={styles.btnSecondary} onClick={() => { setBlackoutModal(drv); setBlackoutForm({ start: "", end: "", reason: "" }); }}><Ban size={16} aria-hidden="true" /> Congés</button>
-                      <button className={styles.btnDanger} onClick={() => { if (confirm("Supprimer ce profil ?")) { fetch(`/api/drivers/${drv._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).then(async (res) => { if (!res.ok) { const data = await res.json().catch(() => ({})); toastError(data.message || "Impossible de supprimer ce profil."); return; } toastSuccess("Profil chauffeur supprimé."); setMyDrivers((p) => p.filter((d) => d._id !== drv._id)); }).catch(() => toastError("Erreur réseau — le profil n'a pas été supprimé.")); } }}>Supprimer</button>
+                      <button className={styles.btnSecondary} onClick={() => openDriverEdit(drv)}><Pencil size={16} aria-hidden="true" /> {t("tb.modifier")}</button>
+                      <button className={styles.btnSecondary} onClick={() => { setBlackoutModal(drv); setBlackoutForm({ start: "", end: "", reason: "" }); }}><Ban size={16} aria-hidden="true" /> {t("tb.conges")}</button>
+                      <button className={styles.btnDanger} onClick={() => { if (confirm(t("tb.supprProfilConf"))) { fetch(`/api/drivers/${drv._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).then(async (res) => { if (!res.ok) { const data = await res.json().catch(() => ({})); toastError(data.message || t("tb.supprProfilKo")); return; } toastSuccess(t("tb.profilSuppr")); setMyDrivers((p) => p.filter((d) => d._id !== drv._id)); }).catch(() => toastError(t("tb.profilReseauKo"))); } }}>{t("tb.supprimer")}</button>
                     </div>
                   </div>
                 );
@@ -4483,20 +4486,20 @@ export default function VendorDashboard() {
               privé, Bateau...) */}
           {(couvreSecteur(user, "loisirs") || myActivities.length > 0) && (<>
           <div className={styles.sectionToolbar} style={{ marginTop: 32 }}>
-            <h2 className={styles.sectionTitle}><Sailboat size={16} aria-hidden="true" /> Mes activités ({myActivities.length})</h2>
-            <Link to="/vendor/submit-activity" className={styles.btnPrimary}>+ Ajouter</Link>
+            <h2 className={styles.sectionTitle}><Sailboat size={16} aria-hidden="true" /> {t("tb.mesActivites", { n: myActivities.length })}</h2>
+            <Link to="/vendor/submit-activity" className={styles.btnPrimary}>{t("tb.ajouter")}</Link>
           </div>
 
-          {activityLoading ? <p className={styles.loadingMsg}>Chargement…</p> : myActivities.length === 0 ? (
+          {activityLoading ? <p className={styles.loadingMsg}>{t("tb.chargement")}</p> : myActivities.length === 0 ? (
             <div className={styles.emptyFull} style={{ padding: "28px 20px" }}>
               <div className={styles.emptyIcon}><Sailboat size={16} aria-hidden="true" /></div>
-              <h3>Aucune activité</h3>
-              <p>Publiez une activité (Quad, Surf, Montgolfière, Jetski, Jet privé, Bateau...) depuis "Nouvelle annonce".</p>
+              <h3>{t("tb.aucuneActivite")}</h3>
+              <p>{t("tb.publiezActivite")}</p>
             </div>
           ) : (
             <div className={styles.vehicleGrid}>
               {myActivities.map((act) => {
-                const sc = { approved: { l: "Validée", c: "#059669", bg: "#d1fae5" }, pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, rejected: { l: "Rejetée", c: "#dc2626", bg: "#fee2e2" }, archived: { l: "Archivée", c: "#64748b", bg: "#f1f5f9" } }[act.status || "pending"]
+                const sc = { approved: { l: t("tb.a.approved"), c: "#059669", bg: "#d1fae5" }, pending: { l: t("tb.v.pending"), c: "#d97706", bg: "#fef3c7" }, rejected: { l: t("tb.a.rejected"), c: "#dc2626", bg: "#fee2e2" }, archived: { l: t("tb.a.archived"), c: "#64748b", bg: "#f1f5f9" } }[act.status || "pending"]
                   || { l: act.status || "—", c: "#64748b", bg: "#f1f5f9" };
                 return (
                   <div key={act._id} className={styles.vehicleCard}>
@@ -4511,17 +4514,17 @@ export default function VendorDashboard() {
                       <div className={styles.vehicleTags}>
                         <span className={styles.vTag}>{act.activityType}</span>
                         {act.ville && <span className={styles.vTag}>{act.ville}</span>}
-                        {act.essaiDisponible && <span className={styles.vTag}><Sprout size={16} aria-hidden="true" /> Essai activable</span>}
+                        {act.essaiDisponible && <span className={styles.vTag}><Sprout size={16} aria-hidden="true" /> {t("tb.essai")}</span>}
                       </div>
                       <div className={styles.vehiclePrice}>
-                        {act.price ? `${act.prixDevise ? formatLiteral(act.price, act.prixDevise) : fmtXOF(act.price)}${act.priceUnit === "per_session" ? " / sortie" : " / pers."}` : "Prix non renseigné"}
+                        {act.price ? t(act.priceUnit === "per_session" ? "tb.parSortie" : "tb.parPers", { p: act.prixDevise ? formatLiteral(act.price, act.prixDevise) : fmtXOF(act.price) }) : t("tb.prixNon")}
                       </div>
                       {act.status === "rejected" && act.rejectionReason && (
-                        <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>Motif : {act.rejectionReason}</div>
+                        <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>{t("tb.motif", { m: act.rejectionReason })}</div>
                       )}
                     </div>
                     <div className={styles.vehicleCardActions}>
-                      <button className={styles.btnSecondary} onClick={() => openActivityEdit(act)}><Pencil size={16} aria-hidden="true" /> Modifier</button>
+                      <button className={styles.btnSecondary} onClick={() => openActivityEdit(act)}><Pencil size={16} aria-hidden="true" /> {t("tb.modifier")}</button>
                       <button className={styles.btnSecondary}
                         onClick={() => {
                           fetch(`/api/activities/${act._id}`, {
@@ -4529,15 +4532,15 @@ export default function VendorDashboard() {
                             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                             body: JSON.stringify({ manuallyPaused: !act.manuallyPaused }),
                           }).then(async (res) => {
-                            if (!res.ok) { toastError("Impossible de mettre à jour."); return; }
+                            if (!res.ok) { toastError(t("tb.majKo")); return; }
                             const data = await res.json();
                             setMyActivities((p) => p.map((a) => (a._id === act._id ? (data.activity || data) : a)));
-                          }).catch(() => toastError("Erreur réseau."));
+                          }).catch(() => toastError(t("tb.reseauKo")));
                         }}>
-                        {act.manuallyPaused ? <><Play size={15} aria-hidden="true" /> Réactiver</> : <><Pause size={15} aria-hidden="true" /> Mettre en pause</>}
+                        {act.manuallyPaused ? <><Play size={15} aria-hidden="true" /> {t("tb.reactiver")}</> : <><Pause size={15} aria-hidden="true" /> {t("tb.pause")}</>}
                       </button>
-                      <button className={styles.btnSecondary} onClick={() => { setActivityBlackoutModal(act); setActivityBlackoutForm({ start: "", end: "", reason: "" }); }}><Ban size={16} aria-hidden="true" /> Congés</button>
-                      <button className={styles.btnDanger} onClick={() => { if (confirm("Supprimer cette annonce ?")) { fetch(`/api/activities/${act._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).then(async (res) => { if (!res.ok) { const data = await res.json().catch(() => ({})); toastError(data.message || "Impossible de supprimer cette annonce."); return; } toastSuccess("Annonce activité supprimée."); setMyActivities((p) => p.filter((a) => a._id !== act._id)); }).catch(() => toastError("Erreur réseau — l'annonce n'a pas été supprimée.")); } }}>Supprimer</button>
+                      <button className={styles.btnSecondary} onClick={() => { setActivityBlackoutModal(act); setActivityBlackoutForm({ start: "", end: "", reason: "" }); }}><Ban size={16} aria-hidden="true" /> {t("tb.conges")}</button>
+                      <button className={styles.btnDanger} onClick={() => { if (confirm(t("tb.supprAnnonceConf"))) { fetch(`/api/activities/${act._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).then(async (res) => { if (!res.ok) { const data = await res.json().catch(() => ({})); toastError(data.message || t("tb.supprAnnonceKo")); return; } toastSuccess(t("tb.activiteSuppr")); setMyActivities((p) => p.filter((a) => a._id !== act._id)); }).catch(() => toastError(t("tb.annonceReseauKo"))); } }}>{t("tb.supprimer")}</button>
                     </div>
                   </div>
                 );
@@ -4549,38 +4552,38 @@ export default function VendorDashboard() {
           {/* Pièces détachées (secteur « pièces ») */}
           {(couvreSecteur(user, "pieces") || myParts.length > 0) && (<>
           <div className={styles.sectionToolbar} style={{ marginTop: 32 }}>
-            <h2 className={styles.sectionTitle}><Wrench size={16} aria-hidden="true" /> Mes pièces détachées ({myParts.length})</h2>
+            <h2 className={styles.sectionTitle}><Wrench size={16} aria-hidden="true" /> {t("tb.mesPieces", { n: myParts.length })}</h2>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <button type="button" className={styles.btnSecondary} onClick={telechargerModelePieces}><FileText size={16} aria-hidden="true" /> Modèle CSV</button>
+              <button type="button" className={styles.btnSecondary} onClick={telechargerModelePieces}><FileText size={16} aria-hidden="true" /> {t("tb.modeleCsv")}</button>
               <label className={styles.btnSecondary} style={{ cursor: partImportBusy ? "wait" : "pointer", margin: 0 }}>
-                {partImportBusy ? "Import…" : "Importer un fichier"}
+                {partImportBusy ? t("tb.importEnCours") : t("tb.importerFichier")}
                 <input type="file" accept=".csv,.xlsx" hidden disabled={partImportBusy} onChange={(e) => { importerPieces(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
-              <Link to="/vendor/submit-part" className={styles.btnPrimary}>+ Ajouter</Link>
+              <Link to="/vendor/submit-part" className={styles.btnPrimary}>{t("tb.ajouter")}</Link>
             </div>
           </div>
           {partImportResult && (
             <div style={{ background: partImportResult.erreurs?.length ? "#fffbeb" : "#f0fdf4", border: `1.5px solid ${partImportResult.erreurs?.length ? "#fde68a" : "#bbf7d0"}`, borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: ".85rem" }}>
-              <strong>Import : {partImportResult.crees} pièce(s) créée(s) sur {partImportResult.lignes} ligne(s).</strong>
+              <strong>{t("tb.importRes", { c: partImportResult.crees, l: partImportResult.lignes })}</strong>
               {partImportResult.erreurs?.length > 0 && (
                 <ul style={{ margin: "6px 0 0", paddingLeft: 18, color: "#92400e" }}>
-                  {partImportResult.erreurs.slice(0, 20).map((e) => <li key={e.ligne}>Ligne {e.ligne} : {e.message}</li>)}
-                  {partImportResult.erreurs.length > 20 && <li>… et {partImportResult.erreurs.length - 20} autre(s)</li>}
+                  {partImportResult.erreurs.slice(0, 20).map((e) => <li key={e.ligne}>{t("tb.ligne", { n: e.ligne, m: e.message })}</li>)}
+                  {partImportResult.erreurs.length > 20 && <li>{t("tb.etAutres", { n: partImportResult.erreurs.length - 20 })}</li>}
                 </ul>
               )}
-              <button type="button" onClick={() => setPartImportResult(null)} style={{ marginTop: 6, background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: ".8rem" }}>Fermer</button>
+              <button type="button" onClick={() => setPartImportResult(null)} style={{ marginTop: 6, background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: ".8rem" }}>{t("tb.fermer")}</button>
             </div>
           )}
-          {partLoading ? <p className={styles.loadingMsg}>Chargement…</p> : myParts.length === 0 ? (
+          {partLoading ? <p className={styles.loadingMsg}>{t("tb.chargement")}</p> : myParts.length === 0 ? (
             <div className={styles.emptyFull} style={{ padding: "28px 20px" }}>
               <div className={styles.emptyIcon}><Wrench size={16} aria-hidden="true" /></div>
-              <h3>Aucune pièce</h3>
-              <p>Publiez une pièce en stock ou importée à la commande depuis « Nouvelle annonce ».</p>
+              <h3>{t("tb.aucunePiece")}</h3>
+              <p>{t("tb.publiezPiece")}</p>
             </div>
           ) : (
             <div className={styles.vehicleGrid}>
               {myParts.map((part) => {
-                const sc = { approved: { l: "Validée", c: "#059669", bg: "#d1fae5" }, pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, rejected: { l: "Rejetée", c: "#dc2626", bg: "#fee2e2" }, archived: { l: "Archivée", c: "#64748b", bg: "#f1f5f9" } }[part.status || "pending"]
+                const sc = { approved: { l: t("tb.a.approved"), c: "#059669", bg: "#d1fae5" }, pending: { l: t("tb.v.pending"), c: "#d97706", bg: "#fef3c7" }, rejected: { l: t("tb.a.rejected"), c: "#dc2626", bg: "#fee2e2" }, archived: { l: t("tb.a.archived"), c: "#64748b", bg: "#f1f5f9" } }[part.status || "pending"]
                   || { l: part.status || "—", c: "#64748b", bg: "#f1f5f9" };
                 return (
                   <div key={part._id} className={styles.vehicleCard}>
@@ -4593,33 +4596,33 @@ export default function VendorDashboard() {
                         <span className={styles.vehicleStatusBadge} style={{ background: sc.bg, color: sc.c }}>{sc.l}</span>
                       </div>
                       <div className={styles.vehicleTags}>
-                        <span className={styles.vTag}>{PART_CATEGORY_LABELS[part.category] || part.category}</span>
-                        <span className={styles.vTag}>{part.saleMode === "import" ? "Importation" : "En stock"}</span>
-                        {part.reference && <span className={styles.vTag}>réf. {part.reference}</span>}
-                        {part.stock != null && <span className={styles.vTag} style={part.stock === 0 ? { color: "#dc2626" } : undefined}>{part.stock} en stock</span>}
-                        {part.ventes > 0 && <span className={styles.vTag}>{part.ventes} vendue(s)</span>}
+                        <span className={styles.vTag}>{libelleOu(t, `part.${part.category}`, PART_CATEGORY_LABELS[part.category] || part.category)}</span>
+                        <span className={styles.vTag}>{part.saleMode === "import" ? t("tb.importationMaj") : t("tb.enStockMaj")}</span>
+                        {part.reference && <span className={styles.vTag}>{t("tb.ref", { r: part.reference })}</span>}
+                        {part.stock != null && <span className={styles.vTag} style={part.stock === 0 ? { color: "#dc2626" } : undefined}>{t("tb.stockN", { n: part.stock })}</span>}
+                        {part.ventes > 0 && <span className={styles.vTag}>{t("tb.vendues", { n: part.ventes })}</span>}
                       </div>
-                      <div className={styles.vehiclePrice}>{part.price ? `${part.prixDevise ? formatLiteral(part.price, part.prixDevise) : fmtXOF(part.price)} / unité` : "Prix non renseigné"}</div>
+                      <div className={styles.vehiclePrice}>{part.price ? t("tb.parUnite", { p: part.prixDevise ? formatLiteral(part.price, part.prixDevise) : fmtXOF(part.price) }) : t("tb.prixNon")}</div>
                       {part.status === "rejected" && part.rejectionReason && (
-                        <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>Motif : {part.rejectionReason}</div>
+                        <div style={{ fontSize: ".78rem", color: "#dc2626", marginTop: 4 }}>{t("tb.motif", { m: part.rejectionReason })}</div>
                       )}
                     </div>
                     <div className={styles.vehicleCardActions}>
-                      <button className={styles.btnSecondary} onClick={() => openPartEdit(part)}><Pencil size={16} aria-hidden="true" /> Modifier</button>
+                      <button className={styles.btnSecondary} onClick={() => openPartEdit(part)}><Pencil size={16} aria-hidden="true" /> {t("tb.modifier")}</button>
                       <button className={styles.btnSecondary}
                         onClick={() => {
                           fetch(`/api/parts/${part._id}`, {
                             method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                             body: JSON.stringify({ manuallyPaused: !part.manuallyPaused }),
                           }).then(async (res) => {
-                            if (!res.ok) { toastError("Impossible de mettre à jour."); return; }
+                            if (!res.ok) { toastError(t("tb.majKo")); return; }
                             const data = await res.json();
                             setMyParts((p) => p.map((x) => (x._id === part._id ? (data.part || data) : x)));
-                          }).catch(() => toastError("Erreur réseau."));
+                          }).catch(() => toastError(t("tb.reseauKo")));
                         }}>
-                        {part.manuallyPaused ? <><Play size={15} aria-hidden="true" /> Réactiver</> : <><Pause size={15} aria-hidden="true" /> Mettre en pause</>}
+                        {part.manuallyPaused ? <><Play size={15} aria-hidden="true" /> {t("tb.reactiver")}</> : <><Pause size={15} aria-hidden="true" /> {t("tb.pause")}</>}
                       </button>
-                      <button className={styles.btnDanger} onClick={() => { if (confirm("Supprimer cette annonce ?")) { fetch(`/api/parts/${part._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).then(async (res) => { const data = await res.json().catch(() => ({})); if (!res.ok) { toastError(data.message || "Impossible de supprimer cette annonce."); return; } toastSuccess(data.archived ? "Annonce archivée (des commandes y font référence)." : "Annonce supprimée."); if (data.archived) loadMyParts(); else setMyParts((p) => p.filter((x) => x._id !== part._id)); }).catch(() => toastError("Erreur réseau — l'annonce n'a pas été supprimée.")); } }}>Supprimer</button>
+                      <button className={styles.btnDanger} onClick={() => { if (confirm(t("tb.supprAnnonceConf"))) { fetch(`/api/parts/${part._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).then(async (res) => { const data = await res.json().catch(() => ({})); if (!res.ok) { toastError(data.message || t("tb.supprAnnonceKo")); return; } toastSuccess(data.archived ? t("tb.archivee") : t("tb.annonceSuppr")); if (data.archived) loadMyParts(); else setMyParts((p) => p.filter((x) => x._id !== part._id)); }).catch(() => toastError(t("tb.annonceReseauKo"))); } }}>{t("tb.supprimer")}</button>
                     </div>
                   </div>
                 );
@@ -4631,18 +4634,18 @@ export default function VendorDashboard() {
           {/* Propositions d'embauche CDD/CDI reçues (voir DriverEmployment.jsx côté client) — secteur Chauffeur */}
           {(couvreSecteur(user, "chauffeur") || employmentRequests.length > 0) && (<>
           <div className={styles.sectionToolbar} style={{ marginTop: 32 }}>
-            <h2 className={styles.sectionTitle}><Briefcase size={16} aria-hidden="true" /> Propositions d'embauche ({employmentRequests.filter((r) => r.status === "pending").length} en attente)</h2>
+            <h2 className={styles.sectionTitle}><Briefcase size={16} aria-hidden="true" /> {t("tb.embauche", { n: employmentRequests.filter((r) => r.status === "pending").length })}</h2>
           </div>
-          {employmentLoading ? <p className={styles.loadingMsg}>Chargement…</p> : employmentRequests.length === 0 ? (
+          {employmentLoading ? <p className={styles.loadingMsg}>{t("tb.chargement")}</p> : employmentRequests.length === 0 ? (
             <div className={styles.emptyFull} style={{ padding: "28px 20px" }}>
               <div className={styles.emptyIcon}><Briefcase size={16} aria-hidden="true" /></div>
-              <h3>Aucune proposition</h3>
-              <p>Les propositions d'embauche à temps plein (CDD/CDI) pour vos chauffeurs apparaîtront ici.</p>
+              <h3>{t("tb.aucuneProp")}</h3>
+              <p>{t("tb.propTxt")}</p>
             </div>
           ) : (
             <div className={styles.vehicleGrid}>
               {employmentRequests.map((reqm) => {
-                const sc = { pending: { l: "En attente", c: "#d97706", bg: "#fef3c7" }, accepted: { l: "Acceptée", c: "#059669", bg: "#d1fae5" }, declined: { l: "Refusée", c: "#dc2626", bg: "#fee2e2" }, cancelled: { l: "Annulée", c: "#64748b", bg: "#f1f5f9" } }[reqm.status];
+                const sc = { pending: { l: t("tb.v.pending"), c: "#d97706", bg: "#fef3c7" }, accepted: { l: t("tb.e.accepted"), c: "#059669", bg: "#d1fae5" }, declined: { l: t("tb.e.declined"), c: "#dc2626", bg: "#fee2e2" }, cancelled: { l: t("tb.e.cancelled"), c: "#64748b", bg: "#f1f5f9" } }[reqm.status];
                 return (
                   <div key={reqm._id} className={styles.vehicleCard}>
                     <div className={styles.vehicleCardBody}>
@@ -4654,10 +4657,10 @@ export default function VendorDashboard() {
                         <span className={styles.vTag}>{reqm.employer?.firstName} {reqm.employer?.lastName}</span>
                         {reqm.employer?.phone && <span className={styles.vTag}>{reqm.employer.phone}</span>}
                       </div>
-                      <div className={styles.vehiclePrice}>{formatLiteral(reqm.proposedSalary, reqm.currency || "USD")} / mois</div>
+                      <div className={styles.vehiclePrice}>{t("tb.salaireMois", { p: formatLiteral(reqm.proposedSalary, reqm.currency || "USD") })}</div>
                       <p style={{ margin: "6px 0 0", fontSize: ".78rem", color: "#64748b" }}>
-                        Début : {reqm.startDate ? new Date(reqm.startDate).toLocaleDateString("fr-FR") : "—"}
-                        {reqm.endDate && ` · Fin : ${new Date(reqm.endDate).toLocaleDateString("fr-FR")}`}
+                        {t("tb.debut", { d: reqm.startDate ? new Date(reqm.startDate).toLocaleDateString(localeDe(lang)) : "—" })}
+                        {reqm.endDate && t("tb.fin", { d: new Date(reqm.endDate).toLocaleDateString(localeDe(lang)) })}
                       </p>
                       {reqm.workSchedule && <p style={{ margin: "2px 0 0", fontSize: ".78rem", color: "#64748b" }}><Clock size={16} aria-hidden="true" /> {reqm.workSchedule}</p>}
                       {reqm.missionDescription && <p style={{ margin: "4px 0 0", fontSize: ".82rem", color: "#374151" }}>{reqm.missionDescription}</p>}
@@ -4665,9 +4668,9 @@ export default function VendorDashboard() {
                     {reqm.status === "pending" && (
                       <div className={styles.vehicleCardActions}>
                         <button className={styles.btnPrimary} disabled={employmentDeclining === reqm._id}
-                          onClick={() => respondToEmployment(reqm._id, "accept")}>Accepter</button>
+                          onClick={() => respondToEmployment(reqm._id, "accept")}>{t("tb.accepter")}</button>
                         <button className={styles.btnDanger} disabled={employmentDeclining === reqm._id}
-                          onClick={() => { const reason = prompt("Motif du refus (optionnel) :") || ""; respondToEmployment(reqm._id, "decline", reason); }}>Refuser</button>
+                          onClick={() => { const reason = prompt(t("tb.motifRefus")) || ""; respondToEmployment(reqm._id, "decline", reason); }}>{t("tb.refuser")}</button>
                       </div>
                     )}
                   </div>
@@ -4806,10 +4809,10 @@ export default function VendorDashboard() {
               <select
                 value={filterBusinessId}
                 onChange={(e) => setFilterBusinessId(e.target.value)}
-                title="Filtrer par entreprise"
+                title={t("tb.filtrerEnt")}
                 style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: ".82rem" }}
               >
-                <option value="">Toutes les entités</option>
+                <option value="">{t("tb.toutesEnt")}</option>
                 {businesses.map((b) => <option key={b._id} value={b._id}>{b.companyName}</option>)}
               </select>
             </div>
@@ -4841,9 +4844,9 @@ export default function VendorDashboard() {
             { sens: "creance", totaux: creanceTotals, Icone: Receipt, titre: "Commissions dues à VIT AUTO",
               attente: "À régler", fait: "Déjà réglé", ligneFaite: "Réglée", ligneAttente: "À régler" },
           ].map((bloc) => {
-            const t = bloc.totaux;
-            const aRegler = t ? (t.pending || 0) + (t.confirmed || 0) : 0;
-            if (!t || (aRegler <= 0 && !(t.paid > 0))) return null;
+            const tot = bloc.totaux;
+            const aRegler = tot ? (tot.pending || 0) + (tot.confirmed || 0) : 0;
+            if (!tot || (aRegler <= 0 && !(tot.paid > 0))) return null;
             // Une valeur par devise (« 3 000 DH · 24 € »), jamais une somme convertie.
             const parDevise = registreParDevise[bloc.sens] || [];
             const montants = (cle) => (parDevise.length
@@ -6029,15 +6032,15 @@ export default function VendorDashboard() {
             <div style={{ marginBottom: 10 }}>
               <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 6 }}>Type d'activité</label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 6 }}>
-                {ACTIVITY_TYPES.map((t) => (
-                  <button key={t} type="button" onClick={() => setActivityEditForm((p) => ({ ...p, activityType: t }))}
+                {ACTIVITY_TYPES.map((ty) => (
+                  <button key={ty} type="button" onClick={() => setActivityEditForm((p) => ({ ...p, activityType: ty }))}
                     style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, padding: "8px 4px",
                       borderRadius: 8, cursor: "pointer", fontSize: ".72rem", fontFamily: "inherit",
-                      border: `1.5px solid ${activityEditForm.activityType === t ? "#1e3a6e" : "#e2e8f0"}`,
-                      background: activityEditForm.activityType === t ? "#eef1f8" : "#fff",
-                      color: activityEditForm.activityType === t ? "#0f1b3f" : "#475569" }}>
-                    <span style={{ fontSize: "1.2rem" }}>{ACTIVITY_TYPE_ICONS[t] || <Ticket size={16} aria-hidden="true" />}</span>
-                    {ACTIVITY_TYPE_LABELS[t] || t}
+                      border: `1.5px solid ${activityEditForm.activityType === ty ? "#1e3a6e" : "#e2e8f0"}`,
+                      background: activityEditForm.activityType === ty ? "#eef1f8" : "#fff",
+                      color: activityEditForm.activityType === ty ? "#0f1b3f" : "#475569" }}>
+                    <span style={{ fontSize: "1.2rem" }}>{ACTIVITY_TYPE_ICONS[ty] || <Ticket size={16} aria-hidden="true" />}</span>
+                    {ACTIVITY_TYPE_LABELS[ty] || ty}
                   </button>
                 ))}
               </div>
@@ -6438,7 +6441,7 @@ export default function VendorDashboard() {
                     <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Type de véhicule</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.vehicleType} onChange={(e) => setEditForm((p) => ({ ...p, vehicleType: e.target.value }))}>
-                      {["SUV", "Berline", "Sportif", "Citadine", "Monospace", "Pick-up", "Cabriolet", "Utilitaire"].map((t) => <option key={t} value={t}>{t}</option>)}
+                      {["SUV", "Berline", "Sportif", "Citadine", "Monospace", "Pick-up", "Cabriolet", "Utilitaire"].map((ty) => <option key={ty} value={ty}>{ty}</option>)}
                     </select>
                   </div>
                   <div style={{ flex: "1 1 140px" }}>
@@ -6452,7 +6455,7 @@ export default function VendorDashboard() {
                     <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Transmission</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.transmission} onChange={(e) => setEditForm((p) => ({ ...p, transmission: e.target.value }))}>
-                      {["Automatique", "Manuelle"].map((t) => <option key={t} value={t}>{t}</option>)}
+                      {["Automatique", "Manuelle"].map((ty) => <option key={ty} value={ty}>{ty}</option>)}
                     </select>
                   </div>
                 </div>

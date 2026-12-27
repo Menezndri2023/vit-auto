@@ -48,10 +48,11 @@ export const LIBELLES_PAR_METIER = {
 
 export function ongletsDuPartenaire(user) {
   const metiers = secteursDuPartenaire(user).filter((m) => ONGLETS_PAR_METIER[m]);
-  if (metiers.length === 0) return { visibles: new Set(TOUS_LES_ONGLETS), libelles: {}, chauffeurSeul: false };
+  if (metiers.length === 0) return { visibles: new Set(TOUS_LES_ONGLETS), libelles: {}, chauffeurSeul: false, metier: null };
   const visibles = new Set(metiers.flatMap((m) => ONGLETS_PAR_METIER[m]));
   const seul = metiers.length === 1 ? metiers[0] : null;
-  return { visibles, libelles: seul ? LIBELLES_PAR_METIER[seul] : {}, chauffeurSeul: seul === "chauffeur" };
+  // `metier` : clé de traduction des libellés propres au métier (tb.om.<metier>.<onglet>).
+  return { visibles, libelles: seul ? LIBELLES_PAR_METIER[seul] : {}, chauffeurSeul: seul === "chauffeur", metier: seul };
 }
 
 // ── Outils avancés (/partner-pms) réunis dans « Outils Pro » (lot C) ─────────
