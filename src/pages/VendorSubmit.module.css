@@ -1252,8 +1252,8 @@ label.field > span:first-child { font-size: 0.85rem; font-weight: 700; color: #3
 /* Type d'activité : une vingtaine de types. En grandes cartes d'une colonne,
    le téléphone faisait défiler ~2 500 px avant le premier champ ; vignettes
    compactes, trois par ligne sur téléphone. */
-.typeActiviteGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; margin-top: 1rem; }
-.typeActiviteGrid .adTypeCard { padding: 12px 8px; text-align: center; border-radius: 14px; min-height: 44px; }
+.typeActiviteGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 1rem; }
+.typeActiviteGrid .adTypeCard { padding: 12px 6px; min-width: 0; text-align: center; border-radius: 14px; min-height: 44px; }
 .typeActiviteGrid .adTypeIcon { width: 40px; height: 40px; font-size: 1.25rem; margin: 0 auto 6px; }
-.typeActiviteGrid .adTypeCard h3 { font-size: .82rem; margin: 0; line-height: 1.25; }
+.typeActiviteGrid .adTypeCard h3 { font-size: .8rem; margin: 0; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
 .typeActiviteGrid .adTypeActive { transform: none !important; }
