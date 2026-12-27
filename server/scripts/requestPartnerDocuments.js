@@ -94,8 +94,10 @@ async function main() {
     companyName: business?.companyName || `${user.firstName || ""} ${user.lastName || ""}`.trim() || "votre entreprise",
     annoncesEnLigne: enLigne,
     documents: DOCUMENTS_ENTREPRISE,
-    dateLimite: provisoire ? echeance : null,
-    sansEcheance: provisoire && !echeance,
+    // Plus d'autorisation provisoire depuis le référentiel du 23/12/2026 :
+    // aucune date butoir, les annonces restent en ligne (aucun retrait auto).
+    dateLimite: null,
+    sansEcheance: true,
     onboardingUrl: `${APP_URL}/partner-onboarding`,
   });
 
