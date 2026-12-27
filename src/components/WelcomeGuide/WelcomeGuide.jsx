@@ -2,6 +2,7 @@ import Ico from "../Icone/Ico";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useI18n } from "../../context/I18nContext";
 import { CalendarDays, Car, FilePen, Hand, LayoutDashboard, Receipt, Search } from "lucide-react";
 import styles from "./WelcomeGuide.module.css";
 
@@ -13,23 +14,23 @@ const SEEN_KEY_PREFIX = "vit-welcome-guide-seen-";
 const GUIDES = {
   partenaire: {
     emoji: <Hand size={17} aria-hidden="true" />,
-    title: "Bienvenue, partenaire !",
+    title: "wg.p.title",
     tips: [
-      { icon: <FilePen size={17} aria-hidden="true" />, text: "Complétez votre profil et vos documents (KYC) pour être vérifié." },
-      { icon: <Car size={17} aria-hidden="true" />, text: "Publiez votre première annonce depuis votre tableau de bord." },
-      { icon: <LayoutDashboard size={17} aria-hidden="true" />, text: "Suivez vos demandes et réservations en temps réel." },
+      { icon: <FilePen size={17} aria-hidden="true" />, text: "wg.p.t1" },
+      { icon: <Car size={17} aria-hidden="true" />, text: "wg.p.t2" },
+      { icon: <LayoutDashboard size={17} aria-hidden="true" />, text: "wg.p.t3" },
     ],
-    cta: { label: "Mon tableau de bord", to: "/vendor/dashboard" },
+    cta: { label: "esp.myDashboard", to: "/vendor/dashboard" },
   },
   client: {
     emoji: <Hand size={17} aria-hidden="true" />,
-    title: "Bienvenue chez VIT AUTO !",
+    title: "wg.c.title",
     tips: [
-      { icon: <Search size={17} aria-hidden="true" />, text: "Parcourez le catalogue et filtrez par ville, prix ou type de véhicule." },
-      { icon: <CalendarDays size={17} aria-hidden="true" />, text: "Réservez en quelques clics — location, achat ou chauffeur privé." },
-      { icon: <Receipt size={17} aria-hidden="true" />, text: "Retrouvez vos réservations depuis Mon Compte à tout moment." },
+      { icon: <Search size={17} aria-hidden="true" />, text: "wg.c.t1" },
+      { icon: <CalendarDays size={17} aria-hidden="true" />, text: "wg.c.t2" },
+      { icon: <Receipt size={17} aria-hidden="true" />, text: "wg.c.t3" },
     ],
-    cta: { label: "Voir le catalogue", to: "/catalogue" },
+    cta: { label: "wg.c.cta", to: "/catalogue" },
   },
 };
 
@@ -47,6 +48,7 @@ const APPEAR_DELAY_MS = 900; // laisse la page respirer avant d'afficher quoi qu
 
 export default function WelcomeGuide() {
   const { user, isAuthenticated } = useAuth();
+  const { t } = useI18n();
   const { pathname } = useLocation();
   const [visible, setVisible] = useState(false);
   const surAccueil = PAGES_ACCUEIL.includes(pathname) && !(SANS_GUIDE[user?.role] || []).includes(pathname);
@@ -84,21 +86,21 @@ export default function WelcomeGuide() {
   const guide = GUIDES[user.role] || GUIDES.client;
 
   return (
-    <div className={styles.card} role="dialog" aria-label="Guide de bienvenue">
-      <button className={styles.close} onClick={dismiss} aria-label="Fermer le guide">×</button>
+    <div className={styles.card} role="dialog" aria-label={t("wg.aria")}>
+      <button className={styles.close} onClick={dismiss} aria-label={t("wg.close")}>×</button>
       <div className={styles.header}>
         <span className={styles.emoji}><Ico e={guide.emoji} /></span>
-        <h4 className={styles.title}>{guide.title}</h4>
+        <h4 className={styles.title}>{t(guide.title)}</h4>
       </div>
       <ul className={styles.tips}>
         {guide.tips.map((tip, i) => (
           <li key={i} className={styles.tip}>
             <span className={styles.tipIcon}><Ico e={tip.icon} /></span>
-            <span>{tip.text}</span>
+            <span>{t(tip.text)}</span>
           </li>
         ))}
       </ul>
-      <Link to={guide.cta.to} className={styles.cta} onClick={dismiss}>{guide.cta.label} →</Link>
+      <Link to={guide.cta.to} className={styles.cta} onClick={dismiss}>{t(guide.cta.label)} →</Link>
     </div>
   );
 }

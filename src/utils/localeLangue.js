@@ -1,0 +1,17 @@
+// Locale du navigateur pour la langue du site (dates, nombres, noms de pays).
+// Le chinois du site est le chinois simplifié.
+export const localeDe = (lang) => (lang === "zh" ? "zh-Hans" : lang === "fr" || !lang ? "fr-FR" : lang);
+
+/** Date dans la langue du visiteur ; « — » si absente. */
+export const dateLangue = (d, lang, opts = { day: "numeric", month: "short", year: "numeric" }) =>
+  (d ? new Date(d).toLocaleDateString(localeDe(lang), opts) : "—");
+
+/** Nom de pays dans la langue du visiteur (navigateur) ; nom français en repli. */
+export function nomPaysLangue(code, lang, nomFr) {
+  if (!code) return nomFr || "—";
+  if (lang === "fr" || !lang) return nomFr || code;
+  try { return new Intl.DisplayNames([localeDe(lang)], { type: "region" }).of(code) || nomFr || code; } catch { return nomFr || code; }
+}
+
+/** Libellé traduit par sa clé ; texte français (ou du serveur) si la clé est inconnue. */
+export const libelleOu = (t, cle, repli) => { const x = t(cle); return x === cle ? repli : x; };

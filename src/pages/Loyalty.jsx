@@ -8,12 +8,20 @@ import { pointsToUSD, MAX_LOYALTY_BALANCE_POINTS } from "../constants/loyalty";
 import LoyaltyTierBadge from "../components/LoyaltyTierBadge/LoyaltyTierBadge";
 import styles from "./Loyalty.module.css";
 import { lienPublic } from "../utils/origineApi.js";
+import { useI18n } from "../context/I18nContext";
+import { dateLangue } from "../utils/localeLangue";
 
-const REASON_LABEL = {
-  booking_completed:        "Commande complétée",
-  booking_redeemed:         "Points utilisés à la réservation",
-  booking_creation_failed:  "Remboursement (réservation annulée)",
-  booking_admin_rejected:   "Remboursement (demande refusée)",
+// Motifs connus : traduits par `fid.r.<motif>` (2026-12-27).
+const MOTIFS = ["booking_completed", "booking_redeemed", "booking_creation_failed", "booking_admin_rejected"];
+
+// Avantages des paliers, rédigés par le serveur (server/constants/loyaltyTiers.js) :
+// traduits par leur texte français, affichés tels quels s'ils sont inconnus.
+const AVANTAGES = {
+  "Points sur chaque commande complétée": "fid.perk.points",
+  "+25% de points sur chaque commande": "fid.perk.plus25",
+  "+50% de points sur chaque commande": "fid.perk.plus50",
+  "Support prioritaire": "fid.perk.support",
+  "Avantages exclusifs Founding": "fid.perk.founding",
 };
 
 // Le "reason" d'un bonus de parrainage encode l'id du filleul
@@ -23,10 +31,10 @@ const REASON_LABEL = {
 // Un ajustement décidé par l'équipe porte son motif en clair après le préfixe
 // (voir MANUAL_ADJUSTMENT_PREFIX côté serveur) : le client doit lire POURQUOI
 // son solde a bougé, pas un code interne.
-const reasonLabel = (reason) => {
-  if (reason?.startsWith("referral_")) return "Bonus de parrainage";
-  if (reason?.startsWith("admin_adjust:")) return `Ajustement par l'équipe VIT AUTO — ${reason.slice("admin_adjust:".length)}`;
-  return REASON_LABEL[reason] || reason;
+const reasonLabel = (t, reason) => {
+  if (reason?.startsWith("referral_")) return t("fid.r.referral");
+  if (reason?.startsWith("admin_adjust:")) return t("fid.r.adjust", { motif: reason.slice("admin_adjust:".length) });
+  return MOTIFS.includes(reason) ? t(`fid.r.${reason}`) : reason;
 };
 
 const TYPE_STYLE = {
@@ -39,6 +47,7 @@ const TYPE_STYLE = {
 export default function Loyalty() {
   const { isAuthenticated, authFetch, user } = useAuth();
   const { success: toastSuccess } = useToast();
+  const { t, lang } = useI18n();
   // Valeur du solde dans la devise du pays du client (grille fidélité, lot
   // 3b-2) quand le serveur la donne ; sinon l'ancien affichage converti.
   const { fmtUSD, formatLiteral } = useCurrency();
@@ -88,8 +97,8 @@ export default function Loyalty() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1><Ico e="🎁" /> Programme de fidélité</h1>
-        <p>Cumulez des points à chaque commande et échangez-les contre des réductions.</p>
+        <h1><Ico e="🎁" /> {t("fid.title")}</h1>
+        <p>{t("fid.intro")}</p>
       </div>
 
       <div className={styles.statusCard}>
@@ -104,20 +113,19 @@ export default function Loyalty() {
                   applique le taux du jour), comme partout ailleurs sur le site.
                   `pointsValueUSD` vient du serveur — le taux de conversion des
                   points n'est plus réécrit ici. */}
-              <span>points disponibles (≈ {status?.devise && status?.valeurSolde != null ? formatLiteral(status.valeurSolde, status.devise) : fmtUSD(status?.pointsValueUSD ?? pointsToUSD(status?.points))} de remise sur vos prochaines réservations)</span>
+              <span>{t("fid.available", { valeur: status?.devise && status?.valeurSolde != null ? formatLiteral(status.valeurSolde, status.devise) : fmtUSD(status?.pointsValueUSD ?? pointsToUSD(status?.points)) })}</span>
               {/* Un solde qui cesse de grimper sans explication ressemble à un
                   bug. Le plafond n'est annoncé qu'une fois atteint, pour ne pas
                   encombrer l'écran des clients que ça ne concerne pas. */}
               {(status?.points ?? 0) >= (status?.maxBalance ?? MAX_LOYALTY_BALANCE_POINTS) && (
                 <span style={{ color: "#b45309" }}>
-                  Solde au maximum ({status?.maxBalance ?? MAX_LOYALTY_BALANCE_POINTS} points) — utilisez vos points
-                  pour en cumuler de nouveaux. Votre cumul à vie, lui, continue de compter pour votre palier.
+                  {t("fid.max", { n: status?.maxBalance ?? MAX_LOYALTY_BALANCE_POINTS })}
                 </span>
               )}
             </div>
             <div>
               <strong>{status?.lifetimePoints ?? 0}</strong>
-              <span>points cumulés à vie</span>
+              <span>{t("fid.lifetime")}</span>
             </div>
           </div>
         </div>
@@ -125,21 +133,21 @@ export default function Loyalty() {
         {nextTier ? (
           <div className={styles.progressBlock}>
             <div className={styles.progressLabel}>
-              Plus que <strong>{status.pointsToNextTier}</strong> points pour atteindre le palier {nextTier.label}
+              {t("fid.toNext", { n: status.pointsToNextTier, palier: t(`fid.tier.${nextTier.key}`) === `fid.tier.${nextTier.key}` ? nextTier.label : t(`fid.tier.${nextTier.key}`) })}
             </div>
             <div className={styles.progressBar}>
               <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
             </div>
           </div>
         ) : (
-          <div className={styles.progressLabel}><Ico e="🏆" /> Vous avez atteint le palier le plus élevé !</div>
+          <div className={styles.progressLabel}><Ico e="🏆" /> {t("fid.top")}</div>
         )}
       </div>
 
       {user?.referralCode && (
         <div className={styles.statusCard}>
           <div className={styles.progressLabel} style={{ marginBottom: 10 }}>
-            <Ico e="🎁" /> Parrainez un ami — 500 points offerts dès sa première réservation terminée
+            <Ico e="🎁" /> {t("fid.referral")}
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
             <code style={{ background: "#f1f5f9", padding: "8px 14px", borderRadius: 8, fontWeight: 700, letterSpacing: 1 }}>
@@ -149,35 +157,35 @@ export default function Loyalty() {
               type="button"
               onClick={() => {
                 const link = lienPublic(`/register?ref=${user.referralCode}`);
-                navigator.clipboard?.writeText(link).then(() => toastSuccess("Lien de parrainage copié !"));
+                navigator.clipboard?.writeText(link).then(() => toastSuccess(t("fid.copied")));
               }}
               style={{ background: "#0f1b3f", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontWeight: 700, cursor: "pointer" }}
             >
-              <Ico e="📋" /> Copier le lien de parrainage
+              <Ico e="📋" /> {t("fid.copy")}
             </button>
           </div>
         </div>
       )}
 
-      <h2 className={styles.sectionTitle}>Les paliers</h2>
+      <h2 className={styles.sectionTitle}>{t("fid.tiers")}</h2>
       <div className={styles.tierGrid}>
-        {tiers.map((t) => (
-          <div key={t.key} className={`${styles.tierCard} ${t.key === tier?.key ? styles.tierCardActive : ""}`}>
-            <LoyaltyTierBadge tierKey={t.key} label={t.label} />
+        {tiers.map((p) => (
+          <div key={p.key} className={`${styles.tierCard} ${p.key === tier?.key ? styles.tierCardActive : ""}`}>
+            <LoyaltyTierBadge tierKey={p.key} label={p.label} />
             <p className={styles.tierThreshold}>
-              {t.minLifetimePoints === 0 ? "Dès l'inscription" : `À partir de ${t.minLifetimePoints} points cumulés`}
+              {p.minLifetimePoints === 0 ? t("fid.fromStart") : t("fid.from", { n: p.minLifetimePoints })}
             </p>
-            <p className={styles.tierMultiplier}>×{t.multiplier} points par commande</p>
+            <p className={styles.tierMultiplier}>{t("fid.mult", { m: p.multiplier })}</p>
             <ul>
-              {t.perks.map((perk) => <li key={perk}>{perk}</li>)}
+              {p.perks.map((perk) => <li key={perk}>{AVANTAGES[perk] ? t(AVANTAGES[perk]) : perk}</li>)}
             </ul>
           </div>
         ))}
       </div>
 
-      <h2 className={styles.sectionTitle}>Historique des mouvements</h2>
+      <h2 className={styles.sectionTitle}>{t("fid.history")}</h2>
       {history.length === 0 ? (
-        <p className={styles.empty}>Aucun mouvement de points pour l'instant.</p>
+        <p className={styles.empty}>{t("fid.noHistory")}</p>
       ) : (
         <>
           <div className={styles.historyList}>
@@ -187,8 +195,8 @@ export default function Loyalty() {
                 <div key={tx._id} className={styles.historyRow}>
                   <span className={`${styles.historyIcon} ${styles[style.className]}`}><Ico e={style.emoji} /></span>
                   <div className={styles.historyInfo}>
-                    <strong>{reasonLabel(tx.reason)}</strong>
-                    <span>{new Date(tx.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}</span>
+                    <strong>{reasonLabel(t, tx.reason)}</strong>
+                    <span>{dateLangue(tx.createdAt, lang, { day: "2-digit", month: "long", year: "numeric" })}</span>
                   </div>
                   <span className={`${styles.historyPoints} ${styles[style.className]}`}>
                     {tx.type === "debit" ? "-" : "+"}{tx.points}
@@ -199,9 +207,9 @@ export default function Loyalty() {
           </div>
           {pages > 1 && (
             <div className={styles.pagination}>
-              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>← Précédent</button>
-              <span>Page {page} / {pages}</span>
-              <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Suivant →</button>
+              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{t("esp.prev")}</button>
+              <span>{t("esp.page", { p: page, n: pages })}</span>
+              <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>{t("esp.next")}</button>
             </div>
           )}
         </>

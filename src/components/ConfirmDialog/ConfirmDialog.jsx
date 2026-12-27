@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./ConfirmDialog.module.css";
+import { useI18n } from "../../context/I18nContext";
 
 // Modal minimal pour les actions destructives (remplace window.confirm) —
 // volontairement restreint à ce cas d'usage, pas une librairie de composants
@@ -9,14 +10,15 @@ export default function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = "Confirmer",
-  cancelLabel = "Annuler",
+  confirmLabel,
+  cancelLabel,
   danger = false,
   requirePassword = false,
   loading = false,
   onConfirm,
   onCancel,
 }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState("");
   const dialogRef = useRef(null);
 
@@ -76,7 +78,7 @@ export default function ConfirmDialog({
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Confirmez avec votre mot de passe"
+              placeholder={t("prof.s.confirmPwdPh")}
               autoFocus
               required
             />
@@ -85,14 +87,14 @@ export default function ConfirmDialog({
 
         <div className={styles.actions}>
           <button type="button" className={styles.cancelBtn} onClick={handleCancel} disabled={loading}>
-            {cancelLabel}
+            {cancelLabel ?? t("prof.cancel")}
           </button>
           <button
             type="submit"
             className={danger ? styles.dangerConfirmBtn : styles.confirmBtn}
             disabled={loading || (requirePassword && !password)}
           >
-            {loading ? "…" : confirmLabel}
+            {loading ? "…" : (confirmLabel ?? t("prof.confirm"))}
           </button>
         </div>
       </form>

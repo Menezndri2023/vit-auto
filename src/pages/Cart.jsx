@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useToast } from "../context/ToastContext";
+import { useI18n } from "../context/I18nContext";
 import styles from "./Cart.module.css";
 import { montantEnUSD } from "../utils/prixAnnonce";
 
@@ -17,6 +18,7 @@ export default function Cart() {
   const { items, removeItem, updateItemDates, clear } = useCart();
   const { fmt, rateFromUSD } = useCurrency();
   const { error: toastError } = useToast();
+  const { t } = useI18n();
 
   const [submitting, setSubmitting] = useState(false);
   const [results, setResults] = useState(null); // [{ vehicleId, ok, message, title }]
@@ -51,7 +53,7 @@ export default function Cart() {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toastError(d.message || "Impossible de traiter le panier.");
+        toastError(d.message || t("cart.err"));
         return;
       }
       setResults(d.results || []);
@@ -61,7 +63,7 @@ export default function Cart() {
       const okIds = (d.results || []).filter((r) => r.ok).map((r) => r.vehicleId);
       okIds.forEach((id) => removeItem(id));
     } catch {
-      toastError("Erreur réseau.");
+      toastError(t("esp.netError"));
     } finally {
       setSubmitting(false);
     }
@@ -70,19 +72,19 @@ export default function Cart() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1><Ico e="🛒" /> Mon panier</h1>
-        <p>Réservez plusieurs véhicules en une seule fois — retrait à l'agence, sans options additionnelles.</p>
+        <h1><Ico e="🛒" /> {t("cart.title")}</h1>
+        <p>{t("cart.intro")}</p>
       </div>
 
       {results && (
         <div className={styles.results}>
           {results.map((r) => (
             <div key={r.vehicleId} className={`${styles.resultRow} ${r.ok ? styles.resultOk : styles.resultFail}`}>
-              {r.ok ? "✅" : "❌"} <strong>{r.title || r.vehicleId}</strong> — {r.ok ? `Réservé (${r.booking?.reference || ""})` : r.message}
+              {r.ok ? "✅" : "❌"} <strong>{r.title || r.vehicleId}</strong> — {r.ok ? t("cart.booked", { ref: r.booking?.reference || "" }) : r.message}
             </div>
           ))}
           <div className={styles.resultActions}>
-            <Link to="/dashboard" className={styles.cta}>Voir mes réservations →</Link>
+            <Link to="/dashboard" className={styles.cta}>{t("cart.seeBookings")}</Link>
           </div>
         </div>
       )}
@@ -90,8 +92,8 @@ export default function Cart() {
       {items.length === 0 ? (
         <div className={styles.empty}>
           <div className={styles.emptyIcon}><Ico e="🛒" /></div>
-          <p>Votre panier est vide.</p>
-          <Link to="/catalogue" className={styles.cta}>Explorer le catalogue →</Link>
+          <p>{t("cart.empty")}</p>
+          <Link to="/catalogue" className={styles.cta}>{t("esp.explore")}</Link>
         </div>
       ) : (
         <>
@@ -104,23 +106,23 @@ export default function Cart() {
                 <div className={styles.itemBody}>
                   <div className={styles.itemTitleRow}>
                     <span className={styles.itemTitle}>{it.title}</span>
-                    <button type="button" className={styles.removeBtn} onClick={() => removeItem(it.vehicleId)} aria-label="Retirer du panier">✕</button>
+                    <button type="button" className={styles.removeBtn} onClick={() => removeItem(it.vehicleId)} aria-label={t("cart.remove")}>✕</button>
                   </div>
                   {it.ville && <span className={styles.itemVille}><Ico e="📍" /> {it.ville}</span>}
                   <div className={styles.itemDates}>
                     <label>
-                      Début
+                      {t("cart.start")}
                       <input type="date" value={it.startDate} onChange={(e) => updateItemDates(it.vehicleId, { startDate: e.target.value })} />
                     </label>
                     <label>
-                      Fin
+                      {t("cart.end")}
                       <input type="date" value={it.endDate} onChange={(e) => updateItemDates(it.vehicleId, { endDate: e.target.value })} />
                     </label>
                   </div>
                   <div className={styles.itemPrice}>
                     {days(it) > 0
-                      ? <span>{days(it)} jour{days(it) > 1 ? "s" : ""} — <strong>{fmt(estimate(it))}</strong> (indicatif)</span>
-                      : <span className={styles.itemPriceMissing}>Choisissez les dates</span>}
+                      ? <span>{t(days(it) > 1 ? "cart.daysN" : "cart.days1", { n: days(it) })} — <strong>{fmt(estimate(it))}</strong> {t("cart.indicative")}</span>
+                      : <span className={styles.itemPriceMissing}>{t("cart.chooseDates")}</span>}
                   </div>
                 </div>
               </div>
@@ -129,20 +131,20 @@ export default function Cart() {
 
           <div className={styles.summary}>
             <div>
-              <span className={styles.summaryLabel}>Total estimatif</span>
+              <span className={styles.summaryLabel}>{t("cart.total")}</span>
               <span className={styles.summaryValue}>{fmt(totalEstimate)}</span>
-              <span className={styles.summaryNote}>Le montant définitif est toujours recalculé et confirmé par chaque partenaire.</span>
+              <span className={styles.summaryNote}>{t("cart.note")}</span>
             </div>
             <label className={styles.passportField}>
-              N° de passeport * <span className={styles.passportHint}>(obligatoire, transmis aux partenaires)</span>
+              {t("cart.passport")} <span className={styles.passportHint}>{t("cart.passportHint")}</span>
               <input type="text" value={passportNumber} onChange={(e) => setPassportNumber(e.target.value)}
-                placeholder="N° de passeport"
+                placeholder={t("cart.passportPh")}
                 className={styles.passportInput} />
             </label>
             <div className={styles.summaryActions}>
-              <button type="button" className={styles.secondaryBtn} onClick={clear} disabled={submitting}>Vider le panier</button>
+              <button type="button" className={styles.secondaryBtn} onClick={clear} disabled={submitting}>{t("cart.clear")}</button>
               <button type="button" className={styles.primaryBtn} onClick={handleSubmit} disabled={!canSubmit || submitting}>
-                {submitting ? "Réservation en cours…" : `Réserver ${items.length} véhicule${items.length > 1 ? "s" : ""}`}
+                {submitting ? t("cart.submitting") : t(items.length > 1 ? "cart.bookN" : "cart.book1", { n: items.length })}
               </button>
             </div>
           </div>

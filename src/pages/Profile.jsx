@@ -14,48 +14,48 @@ import styles from "./Profile.module.css";
 import { lireDocument } from "../utils/compresserDocument";
 import { montantEnUSD } from "../utils/prixAnnonce";
 import MaFormuleCompte from "../components/MaFormule/MaFormuleCompte.jsx";
+import { dateLangue } from "../utils/localeLangue";
 
 // ── Statuts des réservations / commandes ───────────────────
 const STATUS_CFG = {
-  "À confirmer": { label: "En attente",  color: "#f59e0b", bg: "#fffbeb" },
-  pending:       { label: "En attente",  color: "#f59e0b", bg: "#fffbeb" },
-  confirmed:     { label: "Confirmé",    color: "#3b82f6", bg: "#eff6ff" },
-  in_progress:   { label: "En cours",    color: "#33508f", bg: "#f4f6fb" },
-  completed:     { label: "Terminé",     color: "#10b981", bg: "#ecfdf5" },
-  cancelled:     { label: "Annulé",      color: "#ef4444", bg: "#fef2f2" },
+  "À confirmer": { label: "prof.st.pending",  color: "#f59e0b", bg: "#fffbeb" },
+  pending:       { label: "prof.st.pending",  color: "#f59e0b", bg: "#fffbeb" },
+  confirmed:     { label: "prof.st.confirmed",    color: "#3b82f6", bg: "#eff6ff" },
+  in_progress:   { label: "prof.st.in_progress",    color: "#33508f", bg: "#f4f6fb" },
+  completed:     { label: "prof.st.completed",     color: "#10b981", bg: "#ecfdf5" },
+  cancelled:     { label: "prof.st.cancelled",      color: "#ef4444", bg: "#fef2f2" },
 };
 
 const VEHICLE_STATUS = {
-  approved: { label: "Publié",      color: "#10b981", bg: "#ecfdf5" },
-  pending:  { label: "En attente",  color: "#f59e0b", bg: "#fffbeb" },
-  rejected: { label: "Rejeté",      color: "#ef4444", bg: "#fef2f2" },
+  approved: { label: "prof.pub.approved",      color: "#10b981", bg: "#ecfdf5" },
+  pending:  { label: "prof.pub.pending",  color: "#f59e0b", bg: "#fffbeb" },
+  rejected: { label: "prof.pub.rejected",      color: "#ef4444", bg: "#fef2f2" },
 };
 
 // ── Carte de réservation (clients) ─────────────────────────
 const BookingCard = ({ booking, onCancel }) => {
   const { fmtResa } = useCurrency(); // montant dans la devise de la réservation (lot 3)
+  const { t, lang } = useI18n();
   const cfg  = STATUS_CFG[booking.status] || STATUS_CFG["À confirmer"];
-  const date = booking.createdAt
-    ? new Date(booking.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
-    : "—";
+  const date = dateLangue(booking.createdAt, lang, { day: "2-digit", month: "short", year: "numeric" });
   // Pièce : annulable tant qu'elle n'est pas expédiée (miroir de cancelBookingByClient).
   const canCancel = ["pending", "À confirmer", "confirmed"].includes(booking.status) || (booking.type === "piece" && booking.status === "preparing");
-  const typeLabel = booking.type === "essai" ? "🔑 Essai" : booking.type === "chauffeur" ? "🧑‍✈️ Chauffeur" : booking.type === "leasing" ? "📊 Leasing" : "🚗 Location";
+  const typeLabel = typeResa(t, booking.type);
   return (
     <div className={styles.bookingCard}>
       <div className={styles.bcLeft}>
         <span className={styles.bcType}>{typeLabel}</span>
-        <p className={styles.bcName}>{booking.vehicleName || "Véhicule"}</p>
-        <p className={styles.bcDate}>{booking.reference ? `Réf. ${booking.reference} · ` : ""}{date}</p>
+        <p className={styles.bcName}>{booking.vehicleName || t("prof.vehicle")}</p>
+        <p className={styles.bcDate}>{booking.reference ? `${t("prof.ref", { ref: booking.reference })} · ` : ""}{date}</p>
       </div>
       <div className={styles.bcRight}>
         {(booking.total || booking.montantTotal) > 0 && (
           <p className={styles.bcTotal}>{fmtResa(booking, booking.total || booking.montantTotal)}</p>
         )}
-        <span className={styles.bcBadge} style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>
+        <span className={styles.bcBadge} style={{ color: cfg.color, background: cfg.bg }}>{t(cfg.label)}</span>
         {canCancel && onCancel && (
-          <button className={styles.cancelBtnSmall} onClick={() => onCancel(booking.id, "Annulé par le client")} title="Annuler">
-            ✕ Annuler
+          <button className={styles.cancelBtnSmall} onClick={() => onCancel(booking.id, "Annulé par le client") /* motif enregistré côté serveur : reste en français */} title={t("prof.cancel")}>
+            ✕ {t("prof.cancel")}
           </button>
         )}
       </div>
@@ -66,24 +66,23 @@ const BookingCard = ({ booking, onCancel }) => {
 // ── Carte de commande reçue (partenaires) ──────────────────
 const OrderCard = ({ order }) => {
   const { fmtResa } = useCurrency(); // montant dans la devise de la réservation (lot 3)
+  const { t, lang } = useI18n();
   const cfg  = STATUS_CFG[order.status] || STATUS_CFG["À confirmer"];
-  const date = order.createdAt
-    ? new Date(order.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
-    : "—";
-  const typeLabel = order.type === "essai" ? "🔑 Essai" : order.type === "chauffeur" ? "🧑‍✈️ Chauffeur" : order.type === "leasing" ? "📊 Leasing" : "🚗 Location";
+  const date = dateLangue(order.createdAt, lang, { day: "2-digit", month: "short", year: "numeric" });
+  const typeLabel = typeResa(t, order.type);
   return (
     <div className={styles.bookingCard}>
       <div className={styles.bcLeft}>
         <span className={styles.bcType}>{typeLabel}</span>
-        <p className={styles.bcName}>{order.vehicleName || "Véhicule"}</p>
+        <p className={styles.bcName}>{order.vehicleName || t("prof.vehicle")}</p>
         <p className={styles.bcDate}>
-          Client : {order.firstName} {order.lastName} — {date}
+          {t("prof.client", { nom: `${order.firstName || ""} ${order.lastName || ""}`.trim() })} — {date}
         </p>
-        {order.reference && <p className={styles.bcDate} style={{ fontFamily:"monospace" }}>Réf. {order.reference}</p>}
+        {order.reference && <p className={styles.bcDate} style={{ fontFamily:"monospace" }}>{t("prof.ref", { ref: order.reference })}</p>}
       </div>
       <div className={styles.bcRight}>
         {order.partnerPayout > 0 && <p className={styles.bcTotal} style={{ color: "#10b981" }}>{fmtResa(order, order.partnerPayout)}</p>}
-        <span className={styles.bcBadge} style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>
+        <span className={styles.bcBadge} style={{ color: cfg.color, background: cfg.bg }}>{t(cfg.label)}</span>
       </div>
     </div>
   );
@@ -92,6 +91,7 @@ const OrderCard = ({ order }) => {
 // ── Carte de publication (partenaires) ─────────────────────
 const PublicationCard = ({ vehicle }) => {
   const { fmt, rateFromUSD } = useCurrency();
+  const { t } = useI18n();
   const st    = VEHICLE_STATUS[vehicle.status] || VEHICLE_STATUS.pending;
   const score = vehicle.validationScore;
   const scoreColor =
@@ -108,10 +108,10 @@ const PublicationCard = ({ vehicle }) => {
       <div className={styles.pubCardBody}>
         <div className={styles.pubCardTitle}>
           <span className={styles.pubName}>{vehicle.name || vehicle.title}</span>
-          <span className={styles.bcBadge} style={{ color: st.color, background: st.bg }}>{st.label}</span>
+          <span className={styles.bcBadge} style={{ color: st.color, background: st.bg }}>{t(st.label)}</span>
         </div>
         <p className={styles.pubMeta}>
-          {vehicle.type === "location" ? `${fmt(montantEnUSD(vehicle, vehicle.pricePerDay, rateFromUSD))} / jour` : fmt(montantEnUSD(vehicle, vehicle.priceForSale || vehicle.buyPrice, rateFromUSD))}
+          {vehicle.type === "location" ? t("prof.perDay", { prix: fmt(montantEnUSD(vehicle, vehicle.pricePerDay, rateFromUSD)) }) : fmt(montantEnUSD(vehicle, vehicle.priceForSale || vehicle.buyPrice, rateFromUSD))}
           {vehicle.ville ? ` · ${vehicle.ville}` : ""}
         </p>
 
@@ -139,26 +139,29 @@ const PublicationCard = ({ vehicle }) => {
 };
 
 // ── Page principale ────────────────────────────────────────
-const IDENTITY_TYPE_LABELS = {
-  cni:          "Carte Nationale d'Identité",
-  passport:     "Passeport",
-  permis:       "Permis de conduire",
-  carte_sejour: "Carte de séjour",
+// Libellés traduits par `prof.id.<type>` (2026-12-27).
+const IDENTITY_TYPES = ["cni", "passport", "permis", "carte_sejour"];
+
+// Type de réservation affiché sur les cartes.
+const TYPES_RESA = { essai: "🔑", chauffeur: "🧑‍✈️", leasing: "📊", location: "🚗" };
+const typeResa = (t, type) => {
+  const k = TYPES_RESA[type] ? type : "location";
+  return `${TYPES_RESA[k]} ${t(`prof.type.${k}`)}`;
 };
 
 const IDENTITY_STATUS_CFG = {
-  not_submitted: { label: "Non soumise",     color: "#94a3b8", bg: "#f8fafc"  },
-  pending:       { label: "En vérification", color: "#f59e0b", bg: "#fffbeb"  },
-  verified:      { label: "Vérifiée ✓",      color: "#10b981", bg: "#ecfdf5"  },
-  rejected:      { label: "Refusée",         color: "#ef4444", bg: "#fef2f2"  },
+  not_submitted: { label: "prof.idst.not_submitted",     color: "#94a3b8", bg: "#f8fafc"  },
+  pending:       { label: "prof.idst.pending", color: "#f59e0b", bg: "#fffbeb"  },
+  verified:      { label: "prof.idst.verified",      color: "#10b981", bg: "#ecfdf5"  },
+  rejected:      { label: "prof.idst.rejected",         color: "#ef4444", bg: "#fef2f2"  },
 };
 
 // Statuts KYC avancé (nouveau système OCR + face match)
 const KYC_STATUS_CFG = {
-  EN_ATTENTE:            { label: "KYC en attente",     color: "#f59e0b", bg: "#fffbeb", icon: "⏳" },
-  A_REVOIR_MANUELLEMENT: { label: "KYC en révision",    color: "#2563eb", bg: "#dbeafe", icon: "🔍" },
-  VERIFIE:               { label: "KYC vérifié ✓",      color: "#059669", bg: "#d1fae5", icon: "✅" },
-  REFUSE:                { label: "KYC refusé",          color: "#dc2626", bg: "#fee2e2", icon: "❌" },
+  EN_ATTENTE:            { label: "prof.kyc.EN_ATTENTE",     color: "#f59e0b", bg: "#fffbeb", icon: "⏳" },
+  A_REVOIR_MANUELLEMENT: { label: "prof.kyc.A_REVOIR_MANUELLEMENT",    color: "#2563eb", bg: "#dbeafe", icon: "🔍" },
+  VERIFIE:               { label: "prof.kyc.VERIFIE",      color: "#059669", bg: "#d1fae5", icon: "✅" },
+  REFUSE:                { label: "prof.kyc.REFUSE",          color: "#dc2626", bg: "#fee2e2", icon: "❌" },
 };
 
 const Profile = () => {
@@ -168,7 +171,7 @@ const Profile = () => {
   const { bookings, partnerVehicles, partnerBookings, removeBooking } = useVehicles();
   const { success: toastSuccess, error: toastError } = useToast();
   const { fmt, COUNTRIES_CONFIG } = useCurrency();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const isPartner = user?.role === "partenaire" || user?.role === "admin";
 
@@ -182,14 +185,14 @@ const Profile = () => {
     if (!token || user?.role !== "partenaire") return;
     let annule = false;
     const sources = [
-      couvreSecteur(user, "chauffeur") && ["chauffeur", "Fiche chauffeur", "/api/drivers/mine", "drivers", (d) => `${d.firstName || ""} ${d.lastName || ""}`.trim() + (d.title ? ` — ${d.title}` : "")],
-      couvreSecteur(user, "loisirs")   && ["activite",  "Activité",        "/api/activities/mine", "activities", (a) => a.title],
-      couvreSecteur(user, "pieces")    && ["piece",     "Pièce détachée",  "/api/parts/mine", "parts", (p) => p.title],
+      couvreSecteur(user, "chauffeur") && ["chauffeur", "prof.pubs.g.chauffeur", "/api/drivers/mine", "drivers", (d) => `${d.firstName || ""} ${d.lastName || ""}`.trim() + (d.title ? ` — ${d.title}` : "")],
+      couvreSecteur(user, "loisirs")   && ["activite",  "prof.pubs.g.activite",        "/api/activities/mine", "activities", (a) => a.title],
+      couvreSecteur(user, "pieces")    && ["piece",     "prof.pubs.g.piece",  "/api/parts/mine", "parts", (p) => p.title],
     ].filter(Boolean);
     Promise.all(sources.map(([genre, type, url, cle, titre]) =>
       fetch(url, { headers: { Authorization: `Bearer ${token}` } })
         .then((r) => (r.ok ? r.json() : {}))
-        .then((d) => (d[cle] || []).map((x) => ({ genre, type, id: String(x._id), titre: titre(x) || type, status: x.status })))
+        .then((d) => (d[cle] || []).map((x) => ({ genre, type, id: String(x._id), titre: titre(x) || "", status: x.status })))
         .catch(() => []),
     )).then((listes) => { if (!annule) setAutresPublications(listes.flat()); });
     return () => { annule = true; };
@@ -311,14 +314,10 @@ const Profile = () => {
     .join("") || user?.email?.[0]?.toUpperCase() || "?";
 
   const memberSince = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
+    ? dateLangue(user.createdAt, lang, { month: "long", year: "numeric" })
     : null;
 
-  const roleLabel = {
-    client:     "Client",
-    partenaire: "Partenaire",
-    admin:      "Administrateur",
-  }[user?.role] || "Client";
+  const roleLabel = t(`prof.role.${["client", "partenaire", "admin"].includes(user?.role) ? user.role : "client"}`);
 
   const roleStyle = {
     client:     styles.roleClient,
@@ -331,7 +330,7 @@ const Profile = () => {
     ? [
         { key: "personal",      label: t("profile.info") },
         // « Ma formule » vit dans Mon compte (lot 3, exploitant 23/12/2026).
-        { key: "formule",       label: "Ma formule" },
+        { key: "formule",       label: t("prof.myPlan") },
         {
           key: "publications",
           label: `${t("profile.publications")}${nbPublications ? ` (${nbPublications})` : ""}`,
@@ -340,7 +339,7 @@ const Profile = () => {
           key: "commandes",
           label: `${t("dash.myOrders")}${partnerOrders.length ? ` (${partnerOrders.length})` : ""}`,
         },
-        { key: "notifications", label: "Notifications" },
+        { key: "notifications", label: t("prof.notifs") },
         { key: "security",      label: t("profile.security") },
       ]
     : [
@@ -349,7 +348,7 @@ const Profile = () => {
           key: "bookings",
           label: `${t("profile.bookings")}${userBookings.length ? ` (${userBookings.length})` : ""}`,
         },
-        { key: "notifications", label: "Notifications" },
+        { key: "notifications", label: t("prof.notifs") },
         { key: "security",      label: t("profile.security") },
       ];
 
@@ -358,27 +357,27 @@ const Profile = () => {
     ? [
         {
           value: partnerVehicles.filter((v) => v.status === "approved").length,
-          label: t("vehicle.available") || "Publiées",
+          label: t("vehicle.available"),
         },
         {
           value: partnerVehicles.filter((v) => v.status === "pending").length,
-          label: t("dash.status.pending") || "En attente",
+          label: t("dash.status.pending"),
           warn: true,
         },
         {
           value: activePartnerOrders.length,
-          label: t("dash.myOrders") || "Commandes en cours",
+          label: t("dash.myOrders"),
         },
         {
           value: fmt(netRevenue),
-          label: t("profile.revenue") || "Revenus nets",
+          label: t("profile.revenue"),
           accent: true,
         },
       ]
     : [
-        { value: userBookings.length, label: t("profile.bookings") || "Réservations" },
-        { value: fmt(totalSpent),     label: t("dash.spend")       || "Total dépensé" },
-        { value: activeCount,         label: t("dash.tab.active") || "En cours" },
+        { value: userBookings.length, label: t("profile.bookings") },
+        { value: fmt(totalSpent),     label: t("dash.spend") },
+        { value: activeCount,         label: t("dash.tab.active") },
       ];
 
   // ── Rafraîchit le profil au chargement ─────────────────────
@@ -403,7 +402,7 @@ const Profile = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
-      toastError("Format d'image invalide (SVG non accepté).");
+      toastError(t("prof.t.badImage"));
       return;
     }
     // Compressée au lieu d'être refusée au-delà de 3 Mo : une photo de
@@ -424,7 +423,7 @@ const Profile = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
-      toastError("Format d'image invalide (SVG non accepté).");
+      toastError(t("prof.t.badImage"));
       return;
     }
     lireDocument(file).then(({ data }) => handleBusinessChange("logo", data)).catch((err) => toastError(err.message));
@@ -453,17 +452,17 @@ const Profile = () => {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.user) {
         updateUser(data.user);
-        toastSuccess("Profil mis à jour avec succès.");
+        toastSuccess(t("prof.t.saved"));
         setSaved(true);
         setTimeout(() => setSaved(false), 3000);
       } else {
         // Ne jamais prétendre que c'est sauvegardé si le serveur a répondu une erreur —
         // sinon la photo/les préférences donnent l'illusion d'être enregistrées alors
         // qu'elles ne le sont pas (bug observé précédemment).
-        toastError(data?.message || "Erreur lors de la sauvegarde. Réessayez.");
+        toastError(data?.message || t("prof.t.saveErr"));
       }
     } catch {
-      toastError("Erreur réseau — impossible de contacter le serveur. Réessayez.");
+      toastError(t("prof.t.netErr"));
     } finally {
       setSaving(false);
     }
@@ -478,7 +477,7 @@ const Profile = () => {
     // serveur et l'envoi échouait (2026-10-05, utils/compresserDocument.js).
     lireDocument(file)
       .then(({ data, type }) => {
-        if (type !== "image") { toastError("Envoyez une photo de la pièce (pas un PDF)."); return; }
+        if (type !== "image") { toastError(t("prof.t.photoOnly")); return; }
         setIdentityForm((p) => ({ ...p, [field]: data }));
       })
       .catch((err) => toastError(err.message));
@@ -486,7 +485,7 @@ const Profile = () => {
 
   const handleIdentitySubmit = async (e) => {
     e.preventDefault();
-    if (!identityForm.number.trim()) { toastError("Numéro de pièce requis."); return; }
+    if (!identityForm.number.trim()) { toastError(t("prof.t.numberReq")); return; }
     setIdentitySubmitting(true);
     try {
       const res  = await fetch("/api/users/me/identity", {
@@ -496,11 +495,11 @@ const Profile = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Erreur.");
-      toastSuccess("Pièce d'identité soumise. En attente de vérification.");
+      toastSuccess(t("prof.t.idSent"));
       setIdentitySubmitted(true);
       updateUser({ ...user, identity: { ...user.identity, status: "pending" } });
     } catch (err) {
-      toastError(err.message || "Erreur lors de la soumission.");
+      toastError(err.message || t("prof.t.submitErr"));
     } finally {
       setIdentitySubmitting(false);
     }
@@ -509,8 +508,8 @@ const Profile = () => {
   // ── Handler changement mot de passe ────────────────────────
   const handleChangePassword = async (e) => {
     e.preventDefault();
-    if (pwdForm.next.length < 6) { toastError("Minimum 6 caractères."); return; }
-    if (pwdForm.next !== pwdForm.confirm) { toastError("Les mots de passe ne correspondent pas."); return; }
+    if (pwdForm.next.length < 6) { toastError(t("prof.t.min6")); return; }
+    if (pwdForm.next !== pwdForm.confirm) { toastError(t("prof.t.mismatch")); return; }
     setPwdChanging(true);
     try {
       const res  = await fetch("/api/auth/change-password", {
@@ -524,7 +523,7 @@ const Profile = () => {
       // server/middleware/auth.js) — sans appliquer le nouveau immédiatement, la
       // session en cours serait rejetée (401) à la toute prochaine requête.
       if (data.token) setSession(user, data.token);
-      toastSuccess("Mot de passe modifié avec succès !");
+      toastSuccess(t("prof.t.pwdChanged"));
       setPwdForm({ current: "", next: "", confirm: "" });
       setShowPwdForm(false);
     } catch (err) {
@@ -549,7 +548,7 @@ const Profile = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Erreur.");
-      toastSuccess(data.message || "Vérifiez votre nouvelle adresse e-mail.");
+      toastSuccess(t("prof.t.checkEmail"));
       // Optimiste — la valeur autoritaire sera de toute façon reconfirmée par
       // /api/users/me au prochain chargement (voir useEffect ci-dessus).
       updateUser({ ...user, pendingEmail: emailChangeForm.newEmail });
@@ -573,7 +572,7 @@ const Profile = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Erreur.");
-      toastSuccess(data.message || "Votre compte a été supprimé.");
+      toastSuccess(t("prof.t.deleted"));
       // Le token courant est immédiatement invalide côté serveur (isActive:false
       // + tokenVersion incrémenté) — déconnexion locale obligatoire. `logout()`
       // tente aussi de révoquer le refresh token (non bloquant si déjà invalide).
@@ -599,7 +598,7 @@ const Profile = () => {
       // déconnecterait elle-même à sa prochaine requête (même logique que
       // handleChangePassword ci-dessus).
       if (data.token) setSession(user, data.token);
-      toastSuccess(data.message || "Déconnecté de tous les autres appareils.");
+      toastSuccess(t("prof.t.othersOut"));
     } catch (err) {
       toastError(err.message || "Erreur.");
     } finally {
@@ -620,7 +619,7 @@ const Profile = () => {
         <div className={styles.avatarWrap} style={{ position: "relative" }}>
           <label
             htmlFor="profilePhotoInput"
-            title="Changer la photo de profil"
+            title={t("prof.photo")}
             style={{ cursor: "pointer", display: "block" }}
           >
             <div
@@ -653,7 +652,7 @@ const Profile = () => {
         <div className={styles.profileMeta}>
           <div className={styles.profileNameRow}>
             <h1 className={styles.profileName}>
-              {user?.firstName || user?.email?.split("@")[0] || "Utilisateur"}
+              {user?.firstName || user?.email?.split("@")[0] || t("prof.user")}
               {user?.lastName ? ` ${user.lastName}` : ""}
             </h1>
             <span className={`${styles.roleBadge} ${roleStyle}`}>{roleLabel}</span>
@@ -661,7 +660,7 @@ const Profile = () => {
           <p className={styles.profileEmail}>{user?.email}</p>
           {memberSince && (
             <p className={styles.profileSince}>
-              {isPartner ? "Partenaire" : t("profile.memberSince")} {memberSince}
+              {isPartner ? t("prof.role.partenaire") : t("profile.memberSince")} {memberSince}
             </p>
           )}
           {/* Shortcut vers l'espace partenaire */}
@@ -732,7 +731,7 @@ const Profile = () => {
                   <input type="email" value={profileData.email} disabled
                     style={{ background: "var(--c-bg-subtle)", color: "var(--c-text-muted)", cursor: "not-allowed" }} />
                   <small style={{ color: "var(--c-text-muted)", fontSize: "0.78rem" }}>
-                    Pour changer votre adresse e-mail, rendez-vous dans l'onglet « {t("profile.security")} ».
+                    {t("prof.emailHint", { onglet: t("profile.security") })}
                   </small>
                 </div>
 
@@ -744,37 +743,37 @@ const Profile = () => {
                 </div>
 
                 <div className={styles.field}>
-                  <label>{t("auth.address") || "Adresse"}</label>
-                  <input type="text" placeholder={t("auth.address") || "Votre adresse complète"}
+                  <label>{t("auth.address")}</label>
+                  <input type="text" placeholder={t("auth.address")}
                     value={profileData.address}
                     onChange={(e) => handleProfileChange("address", e.target.value)} />
                 </div>
 
                 <div className={styles.field}>
-                  <label>Pays</label>
+                  <label>{t("prof.country")}</label>
                   <select value={profileData.country} onChange={(e) => handleProfileChange("country", e.target.value)}>
-                    <option value="">— Sélectionner —</option>
+                    <option value="">{t("prof.select")}</option>
                     {COUNTRIES_CONFIG.map((c) => (
                       <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
                     ))}
                   </select>
                   <small style={{ color: "#8493b0", fontSize: "0.78rem" }}>
-                    <Ico e="📍" /> Détermine les annonces de votre pays affichées dans le catalogue.
+                    <Ico e="📍" /> {t("prof.countryHint")}
                   </small>
                 </div>
 
                 {/* Fiabilité (avis laissés par les partenaires — Booking Engine Phase 5) */}
                 {!isPartner && user?.clientReliability?.nombreAvis > 0 && (
                   <div className={styles.field} style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: "12px 16px" }}>
-                    <label style={{ marginBottom: 4 }}><Ico e="🤝" /> Votre fiabilité</label>
+                    <label style={{ marginBottom: 4 }}><Ico e="🤝" /> {t("prof.reliability")}</label>
                     <p style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700, color: "#059669" }}>
                       ★ {user.clientReliability.noteMoyenne.toFixed(1)} / 5
                       <span style={{ marginLeft: 6, fontWeight: 500, color: "#64748b" }}>
-                        ({user.clientReliability.nombreAvis} avis partenaire{user.clientReliability.nombreAvis > 1 ? "s" : ""})
+                        {t(user.clientReliability.nombreAvis > 1 ? "prof.reviewsN" : "prof.reviews1", { n: user.clientReliability.nombreAvis })}
                       </span>
                     </p>
                     <small style={{ color: "#64748b", fontSize: "0.78rem" }}>
-                      Une bonne fiabilité peut vous faire bénéficier d'une confirmation automatique chez certains partenaires.
+                      {t("prof.reliabilityHint")}
                     </small>
                   </div>
                 )}
@@ -783,40 +782,40 @@ const Profile = () => {
                     visiteurs sur /partner/:id */}
                 {isPartner && (
                   <>
-                    <div className={styles.sectionDivider}><span><Ico e="🏢" /> Mon entreprise — page publique</span></div>
+                    <div className={styles.sectionDivider}><span><Ico e="🏢" /> {t("prof.biz.section")}</span></div>
                     <div className={styles.row}>
                       <div className={styles.field}>
-                        <label>Nom commercial</label>
+                        <label>{t("prof.biz.name")}</label>
                         <input type="text" placeholder="Ex : NEMO Diving" maxLength={120}
                           value={profileData.business.companyName}
                           onChange={(e) => handleBusinessChange("companyName", e.target.value)} />
                       </div>
                       <div className={styles.field}>
-                        <label>Ville</label>
+                        <label>{t("prof.biz.city")}</label>
                         <input type="text" placeholder="Ex : Fnideq" maxLength={80}
                           value={profileData.defaultLocation.city}
                           onChange={(e) => setProfileData((p) => ({ ...p, defaultLocation: { ...p.defaultLocation, city: e.target.value } }))} />
                       </div>
                     </div>
                     <div className={styles.field}>
-                      <label>Présentation</label>
+                      <label>{t("prof.biz.desc")}</label>
                       <textarea rows={4} maxLength={1500}
-                        placeholder="Décrivez votre activité, votre équipe, vos agréments… (affiché aux visiteurs)"
+                        placeholder={t("prof.biz.descPh")}
                         value={profileData.business.description}
                         onChange={(e) => handleBusinessChange("description", e.target.value)} />
                       <small style={{ color: "var(--c-text-muted)", fontSize: "0.78rem" }}>
-                        {profileData.business.description.length}/1500 — aucun numéro ni e-mail : les clients vous joignent via VIT AUTO.
+                        {t("prof.biz.descHint", { n: profileData.business.description.length })}
                       </small>
                     </div>
                     <div className={styles.row}>
                       <div className={styles.field}>
-                        <label>Site web <span style={{ fontWeight: 400, color: "var(--c-text-muted)" }}>(réservé à VIT AUTO, jamais affiché au public)</span></label>
+                        <label>{t("prof.biz.site")} <span style={{ fontWeight: 400, color: "var(--c-text-muted)" }}>{t("prof.biz.siteHint")}</span></label>
                         <input type="url" placeholder="https://www.votre-site.com" maxLength={300}
                           value={profileData.business.website}
                           onChange={(e) => handleBusinessChange("website", e.target.value)} />
                       </div>
                       <div className={styles.field}>
-                        <label>Logo</label>
+                        <label>{t("prof.biz.logo")}</label>
                         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                           {profileData.business.logo ? (
                             <img src={profileData.business.logo} alt="Logo" style={{ width: 56, height: 56, objectFit: "contain", borderRadius: 10, border: "1px solid var(--c-border, #e2e8f0)", background: "#fff" }} />
@@ -824,17 +823,17 @@ const Profile = () => {
                             <span style={{ width: 56, height: 56, borderRadius: 10, border: "1px dashed var(--c-border, #cbd5e1)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-muted)" }}><Ico e="🏢" /></span>
                           )}
                           <label className={styles.secondaryBtn} style={{ cursor: "pointer", margin: 0 }}>
-                            {profileData.business.logo ? "Changer" : "Ajouter un logo"}
+                            {profileData.business.logo ? t("prof.biz.change") : t("prof.biz.addLogo")}
                             <input type="file" accept="image/*" onChange={handleLogoChange} style={{ display: "none" }} />
                           </label>
                           {profileData.business.logo && (
-                            <button type="button" className={styles.secondaryBtn} style={{ margin: 0 }} onClick={() => handleBusinessChange("logo", "")}>Retirer</button>
+                            <button type="button" className={styles.secondaryBtn} style={{ margin: 0 }} onClick={() => handleBusinessChange("logo", "")}>{t("prof.biz.remove")}</button>
                           )}
                         </div>
                       </div>
                     </div>
                     <small style={{ color: "var(--c-text-muted)", fontSize: "0.78rem" }}>
-                      Votre page publique : <Link to={`/partner/${user?._id || user?.id}`}>voir comme un visiteur →</Link>
+                      {t("prof.biz.public")} <Link to={`/partner/${user?._id || user?.id}`}>{t("prof.biz.seeAsVisitor")}</Link>
                     </small>
                   </>
                 )}
@@ -845,13 +844,13 @@ const Profile = () => {
                     <div className={styles.sectionDivider}><span>{t("vd.licenseRequired")}</span></div>
                     <div className={styles.row}>
                       <div className={styles.field}>
-                        <label>{t("auth.license") || "Numéro de permis"}</label>
+                        <label>{t("auth.license")}</label>
                         <input type="text" placeholder="Ex : MG-123456"
                           value={profileData.licenseNumber}
                           onChange={(e) => handleProfileChange("licenseNumber", e.target.value)} />
                       </div>
                       <div className={styles.field}>
-                        <label>{t("auth.licenseExpiry") || "Date d'expiration"}</label>
+                        <label>{t("auth.licenseExpiry")}</label>
                         <input type="date"
                           value={profileData.licenseExpiry}
                           onChange={(e) => handleProfileChange("licenseExpiry", e.target.value)} />
@@ -869,7 +868,7 @@ const Profile = () => {
               </form>
 
               {/* ── Vérification d'identité ──────────────── */}
-              <div className={styles.sectionDivider} style={{ marginTop: "2rem" }}><span>Vérification d'identité</span></div>
+              <div className={styles.sectionDivider} style={{ marginTop: "2rem" }}><span>{t("prof.id.section")}</span></div>
               {(() => {
                 const idStatus  = user?.identityStatus || user?.identity?.status || "not_submitted";
                 const kycStatus = user?.kycStatus;
@@ -886,24 +885,24 @@ const Profile = () => {
                   <div>
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
                       <div>
-                        <p style={{ margin: 0, fontWeight: 600, color: "#374151" }}>Statut de votre pièce d'identité</p>
+                        <p style={{ margin: 0, fontWeight: 600, color: "#374151" }}>{t("prof.id.status")}</p>
                         <span style={{ display: "inline-block", marginTop: 4, padding: "3px 10px", borderRadius: 20, fontSize: "0.82rem", fontWeight: 700, color: cfg.color, background: cfg.bg }}>
-                          {cfg.label}
+                          {t(cfg.label)}
                         </span>
                       </div>
                       {/* Badge KYC avancé (OCR + face match) */}
                       {kycCfg && (
                         <div style={{ background: kycCfg.bg, border: `1.5px solid ${kycCfg.color}40`, borderRadius: 12, padding: "10px 16px", textAlign: "right" }}>
-                          <p style={{ margin: 0, fontSize: "0.76rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 700 }}>Vérification KYC</p>
+                          <p style={{ margin: 0, fontSize: "0.76rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 700 }}>{t("prof.id.kyc")}</p>
                           <p style={{ margin: "4px 0 0", fontWeight: 800, color: kycCfg.color, fontSize: "0.88rem" }}>
-                            <Ico e={kycCfg.icon} /> {kycCfg.label}
+                            <Ico e={kycCfg.icon} /> {t(kycCfg.label)}
                           </p>
                           {kycScore > 0 && (
-                            <p style={{ margin: "2px 0 0", fontSize: "0.75rem", color: "#64748b" }}>Score : {kycScore}/100</p>
+                            <p style={{ margin: "2px 0 0", fontSize: "0.75rem", color: "#64748b" }}>{t("prof.id.score", { n: kycScore })}</p>
                           )}
                           {(kycStatus === "REFUSE" || kycStatus === "EN_ATTENTE") && (
                             <Link to="/kyc" style={{ display: "inline-block", marginTop: 6, fontSize: "0.75rem", color: kycCfg.color, fontWeight: 700, textDecoration: "underline" }}>
-                              {kycStatus === "REFUSE" ? "Resoumettre mon dossier →" : "Suivre mon dossier →"}
+                              {kycStatus === "REFUSE" ? t("prof.id.resubmit") : t("prof.id.follow")}
                             </Link>
                           )}
                         </div>
@@ -914,44 +913,44 @@ const Profile = () => {
                       <form onSubmit={handleIdentitySubmit} className={styles.form}>
                         {idStatus === "rejected" && (
                           <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: "10px 14px", color: "#991b1b", fontSize: "0.88rem", marginBottom: 8 }}>
-                            Votre pièce a été refusée. Vous pouvez en soumettre une nouvelle.
+                            {t("prof.id.rejected")}
                           </div>
                         )}
                         <div className={styles.row}>
                           <div className={styles.field}>
-                            <label>Type de pièce</label>
+                            <label>{t("prof.id.type")}</label>
                             <select value={identityForm.type} onChange={(e) => setIdentityForm((p) => ({ ...p, type: e.target.value }))}>
-                              {Object.entries(IDENTITY_TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                              {IDENTITY_TYPES.map((v) => <option key={v} value={v}>{t(`prof.id.${v}`)}</option>)}
                             </select>
                           </div>
                           <div className={styles.field}>
-                            <label>Numéro de la pièce</label>
+                            <label>{t("prof.id.number")}</label>
                             <input type="text" placeholder="Ex : CI1234567" value={identityForm.number}
                               onChange={(e) => setIdentityForm((p) => ({ ...p, number: e.target.value }))} required />
                           </div>
                         </div>
                         <div className={styles.field}>
-                          <label>Date d'expiration</label>
+                          <label>{t("prof.id.expiry")}</label>
                           <input type="date" value={identityForm.expiryDate}
                             onChange={(e) => setIdentityForm((p) => ({ ...p, expiryDate: e.target.value }))} />
                         </div>
                         <div className={styles.row}>
                           <div className={styles.field}>
-                            <label>Recto de la pièce</label>
+                            <label>{t("prof.id.front")}</label>
                             <input type="file" accept="image/*" onChange={handleIdentityImage("frontImage")} />
                           </div>
                           <div className={styles.field}>
-                            <label>Verso de la pièce</label>
+                            <label>{t("prof.id.back")}</label>
                             <input type="file" accept="image/*" onChange={handleIdentityImage("backImage")} />
                           </div>
                         </div>
                         <div className={styles.field}>
-                          <label>Selfie avec la pièce</label>
+                          <label>{t("prof.id.selfie")}</label>
                           <input type="file" accept="image/*" onChange={handleIdentityImage("selfie")} />
                         </div>
                         <div className={styles.formFooter}>
                           <button type="submit" className={styles.primaryBtn} disabled={identitySubmitting}>
-                            {identitySubmitting ? "Envoi en cours…" : "Soumettre pour vérification"}
+                            {identitySubmitting ? t("prof.id.sending") : t("prof.id.submit")}
                           </button>
                         </div>
                       </form>
@@ -959,13 +958,13 @@ const Profile = () => {
 
                     {!verifiee && (idStatus === "pending" || identitySubmitted) && (
                       <p style={{ color: "#f59e0b", margin: 0 }}>
-                        <Ico e="📋" /> Votre dossier est en cours d'examen par notre équipe. Vous recevrez une notification une fois la vérification effectuée.
+                        <Ico e="📋" /> {t("prof.id.reviewing")}
                       </p>
                     )}
 
                     {verifiee && (
                       <p style={{ color: "#10b981", margin: 0 }}>
-                        <Ico e="✅" /> Votre identité est vérifiée : vous pouvez réserver en toute confiance.
+                        <Ico e="✅" /> {t("prof.id.verified")}
                       </p>
                     )}
                   </div>
@@ -985,26 +984,26 @@ const Profile = () => {
           {activeTab === "publications" && (
             <section className={styles.section}>
               <div className={styles.sectionHeaderRow}>
-                <h2>Mes publications</h2>
+                <h2>{t("prof.pubs.title")}</h2>
                 <button className={styles.secondarySmBtn} onClick={() => navigate("/vendor")}>
-                  + Nouvelle annonce
+                  {t("prof.pubs.new")}
                 </button>
               </div>
 
               {autresPublications.length > 0 && (
-                <ul aria-label="Fiches chauffeur, activités et pièces" style={{ listStyle: "none", padding: 0, margin: "0 0 16px", display: "grid", gap: 8 }}>
+                <ul aria-label={t("prof.pubs.others")} style={{ listStyle: "none", padding: 0, margin: "0 0 16px", display: "grid", gap: 8 }}>
                   {autresPublications.map((pub) => {
-                    const st = VEHICLE_STATUS[pub.status] || { label: pub.status === "archived" ? "Archivé" : "—", color: "#64748b", bg: "#f1f5f9" };
+                    const st = VEHICLE_STATUS[pub.status] || { label: pub.status === "archived" ? "prof.pub.archived" : "—", color: "#64748b", bg: "#f1f5f9" };
                     return (
                       <li key={`${pub.genre}-${pub.id}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "12px 14px", border: "1px solid #e6ecf8", borderRadius: 12, background: "#fff" }}>
                         <div style={{ minWidth: 0, flex: "1 1 200px" }}>
-                          <div style={{ fontSize: ".75rem", color: "#64748b" }}>{pub.type}</div>
-                          <strong style={{ overflowWrap: "anywhere" }}>{pub.titre}</strong>{" "}
-                          <span style={{ fontSize: ".72rem", fontWeight: 700, color: st.color, background: st.bg, padding: "2px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>{st.label}</span>
+                          <div style={{ fontSize: ".75rem", color: "#64748b" }}>{t(pub.type)}</div>
+                          <strong style={{ overflowWrap: "anywhere" }}>{pub.titre || t(pub.type)}</strong>{" "}
+                          <span style={{ fontSize: ".72rem", fontWeight: 700, color: st.color, background: st.bg, padding: "2px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>{st.label === "—" ? "—" : t(st.label)}</span>
                         </div>
                         <button className={styles.secondarySmBtn} style={{ minHeight: 40 }}
                           onClick={() => navigate(`/vendor/dashboard?tab=annonces&modifier=${pub.genre}:${pub.id}`)}>
-                          Modifier{pub.genre === "chauffeur" ? " (prix, zones…)" : ""}
+                          {pub.genre === "chauffeur" ? t("prof.pubs.editDriver") : t("prof.pubs.edit")}
                         </button>
                       </li>
                     );
@@ -1018,11 +1017,11 @@ const Profile = () => {
                 // gérées depuis l'espace partenaire.
                 <div className={styles.emptyState}>
                   <div className={styles.emptyIcon}><Ico e="🎈" /></div>
-                  <h3>Vos activités & loisirs</h3>
-                  <p>Vos annonces d'activités se modifient depuis votre espace partenaire (onglet Annonces → Mes activités).</p>
+                  <h3>{t("prof.pubs.actTitle")}</h3>
+                  <p>{t("prof.pubs.actText")}</p>
                   <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>Gérer mes activités</button>
-                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor/submit-activity")}>+ Nouvelle activité</button>
+                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>{t("prof.pubs.actManage")}</button>
+                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor/submit-activity")}>{t("prof.pubs.actNew")}</button>
                   </div>
                 </div>
               ) : partnerVehicles.length === 0 && estUniquementPieces(user) ? (
@@ -1030,11 +1029,11 @@ const Profile = () => {
                 // sont des pièces (vente directe ou importation, livrées).
                 <div className={styles.emptyState}>
                   <div className={styles.emptyIcon}><Ico e="🔩" /></div>
-                  <h3>Vos pièces détachées</h3>
-                  <p>Vos annonces de pièces se modifient depuis votre espace partenaire (onglet Annonces → Mes pièces détachées).</p>
+                  <h3>{t("prof.pubs.partTitle")}</h3>
+                  <p>{t("prof.pubs.partText")}</p>
                   <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>Gérer mes pièces</button>
-                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor/submit-part")}>+ Nouvelle pièce</button>
+                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>{t("prof.pubs.partManage")}</button>
+                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor/submit-part")}>{t("prof.pubs.partNew")}</button>
                   </div>
                 </div>
               ) : partnerVehicles.length === 0 && estUniquementChauffeur(user) ? (
@@ -1042,20 +1041,20 @@ const Profile = () => {
                 // aucun chemin vers sa fiche — impossible de retrouver son prix.
                 <div className={styles.emptyState}>
                   <div className={styles.emptyIcon}><Ico e="🧑‍✈️" /></div>
-                  <h3>Aucune fiche chauffeur pour l'instant</h3>
-                  <p>Créez votre fiche (présentation, prix, zones, horaires) pour recevoir vos premières demandes. Elle apparaîtra ensuite ici avec « Modifier ».</p>
+                  <h3>{t("prof.pubs.drvTitle")}</h3>
+                  <p>{t("prof.pubs.drvText")}</p>
                   <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor")}>Créer ma fiche chauffeur</button>
-                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor/dashboard?tab=annonces#mes-chauffeurs")}>Mon espace chauffeur</button>
+                    <button className={styles.primaryBtn} onClick={() => navigate("/vendor")}>{t("prof.pubs.drvCreate")}</button>
+                    <button className={styles.secondaryBtn} onClick={() => navigate("/vendor/dashboard?tab=annonces#mes-chauffeurs")}>{t("prof.pubs.drvSpace")}</button>
                   </div>
                 </div>
               ) : partnerVehicles.length === 0 ? (
                 <div className={styles.emptyState}>
                   <div className={styles.emptyIcon}><Ico e="🚗" /></div>
-                  <h3>Aucune publication</h3>
-                  <p>Publiez votre première annonce pour commencer à recevoir des réservations.</p>
+                  <h3>{t("prof.pubs.none")}</h3>
+                  <p>{t("prof.pubs.noneText")}</p>
                   <button className={styles.primaryBtn} onClick={() => navigate("/vendor")}>
-                    Publier une annonce
+                    {t("prof.pubs.publish")}
                   </button>
                 </div>
               ) : (
@@ -1068,7 +1067,7 @@ const Profile = () => {
                       const cfg = VEHICLE_STATUS[st];
                       return (
                         <span key={st} className={styles.pubSumBadge} style={{ color: cfg.color, background: cfg.bg }}>
-                          {cfg.label} : {count}
+                          {t(cfg.label)} : {count}
                         </span>
                       );
                     })}
@@ -1090,17 +1089,17 @@ const Profile = () => {
           {activeTab === "commandes" && (
             <section className={styles.section}>
               <div className={styles.sectionHeaderRow}>
-                <h2>Commandes reçues</h2>
+                <h2>{t("prof.orders.title")}</h2>
                 <button className={styles.secondarySmBtn} onClick={() => navigate("/vendor/dashboard")}>
-                  Gérer les commandes →
+                  {t("prof.orders.manage")}
                 </button>
               </div>
 
               {partnerOrders.length === 0 ? (
                 <div className={styles.emptyState}>
                   <div className={styles.emptyIcon}><Ico e="📭" /></div>
-                  <h3>Aucune commande</h3>
-                  <p>Les réservations de vos clients apparaîtront ici une fois vos annonces publiées.</p>
+                  <h3>{t("prof.orders.none")}</h3>
+                  <p>{t("prof.orders.noneText")}</p>
                 </div>
               ) : (
                 <div className={styles.bookingList}>
@@ -1142,20 +1141,20 @@ const Profile = () => {
           {/* ── Notifications ─────────────────────────── */}
           {activeTab === "notifications" && (
             <section className={styles.section}>
-              <h2>Préférences de notifications</h2>
+              <h2>{t("prof.n.title")}</h2>
               <div className={styles.notifList}>
                 {[
-                  { key: "emailReminders",      title: "Rappels par e-mail",          desc: "Recevoir un rappel avant chaque réservation" },
+                  { key: "emailReminders",      title: t("prof.n.email"),          desc: t("prof.n.emailD") },
                   // L'envoi de SMS est désactivé en dur côté serveur depuis
                   // l'incident Twilio de 2026-07 (voir utils/smsConfigured.js,
                   // SMS_ENABLED = false). Laisser l'interrupteur actionnable
                   // faisait promettre au client des rappels qui ne partiraient
                   // jamais — il l'activait, puis reprochait à la plateforme de
                   // ne pas l'avoir prévenu de sa réservation.
-                  { key: "smsReminders", title: "Rappels par SMS", indisponible: true,
-                    desc: "Momentanément indisponible — les rappels vous parviennent par e-mail et dans votre espace." },
-                  { key: "promotionalEmails",    title: "Offres et promotions",        desc: "Recevoir nos offres spéciales et réductions" },
-                  { key: "bookingConfirmations", title: "Confirmations de réservation",desc: "Recevoir une confirmation après chaque réservation" },
+                  { key: "smsReminders", title: t("prof.n.sms"), indisponible: true,
+                    desc: t("prof.n.smsD") },
+                  { key: "promotionalEmails",    title: t("prof.n.promo"),        desc: t("prof.n.promoD") },
+                  { key: "bookingConfirmations", title: t("prof.n.conf"), desc: t("prof.n.confD") },
                 ].map(({ key, title, desc, indisponible }) => (
                   <div key={key} className={styles.notifItem} style={indisponible ? { opacity: 0.6 } : undefined}>
                     <div>
@@ -1207,7 +1206,7 @@ const Profile = () => {
                           value={pwdForm.current} onChange={(e) => setPwdForm((p) => ({ ...p, current: e.target.value }))} required
                           style={{ width: "100%", boxSizing: "border-box", paddingRight: 40 }} />
                         <button type="button" onClick={() => setShowOldPwd((v) => !v)}
-                          aria-label={showOldPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                          aria-label={showOldPwd ? t("prof.s.hidePwd") : t("prof.s.showPwd")}
                           style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", fontSize: "1rem" }}>
                           {showOldPwd ? "🙈" : "👁️"}
                         </button>
@@ -1221,7 +1220,7 @@ const Profile = () => {
                             value={pwdForm.next} onChange={(e) => setPwdForm((p) => ({ ...p, next: e.target.value }))} required
                             style={{ width: "100%", boxSizing: "border-box", paddingRight: 40 }} />
                           <button type="button" onClick={() => setShowNewPwd((v) => !v)}
-                            aria-label={showNewPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                            aria-label={showNewPwd ? t("prof.s.hidePwd") : t("prof.s.showPwd")}
                             style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", fontSize: "1rem" }}>
                             {showNewPwd ? "🙈" : "👁️"}
                           </button>
@@ -1234,7 +1233,7 @@ const Profile = () => {
                             value={pwdForm.confirm} onChange={(e) => setPwdForm((p) => ({ ...p, confirm: e.target.value }))} required
                             style={{ width: "100%", boxSizing: "border-box", paddingRight: 40 }} />
                           <button type="button" onClick={() => setShowConfirmPwd((v) => !v)}
-                            aria-label={showConfirmPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                            aria-label={showConfirmPwd ? t("prof.s.hidePwd") : t("prof.s.showPwd")}
                             style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", fontSize: "1rem" }}>
                             {showConfirmPwd ? "🙈" : "👁️"}
                           </button>
@@ -1252,11 +1251,11 @@ const Profile = () => {
                 {/* E-mail de connexion */}
                 <div className={styles.securityItem}>
                   <div>
-                    <p className={styles.secTitle}>Adresse e-mail de connexion</p>
+                    <p className={styles.secTitle}>{t("prof.s.email")}</p>
                     <p className={styles.secDesc}>{user?.email}</p>
                     {user?.pendingEmail && (
                       <p className={styles.secDesc} style={{ color: "var(--c-warning)" }}>
-                        <Ico e="📩" /> Changement en attente vers <strong>{user.pendingEmail}</strong> — vérifiez votre boîte de réception.
+                        <Ico e="📩" /> {t("prof.s.pending", { email: user.pendingEmail })}
                       </p>
                     )}
                   </div>
@@ -1264,10 +1263,10 @@ const Profile = () => {
                     <span style={{ padding: "6px 14px", borderRadius: 20, fontSize: "0.78rem", fontWeight: 700,
                       color: user?.emailVerified ? "#10b981" : "#f59e0b",
                       background: user?.emailVerified ? "#ecfdf5" : "#fffbeb" }}>
-                      {user?.emailVerified ? "Vérifié" : "Non vérifié"}
+                      {user?.emailVerified ? t("prof.s.verified") : t("prof.s.notVerified")}
                     </span>
                     <button className={styles.secondaryBtn} onClick={() => setShowEmailChangeForm((v) => !v)}>
-                      {showEmailChangeForm ? t("profile.cancel") : "Changer"}
+                      {showEmailChangeForm ? t("profile.cancel") : t("prof.biz.change")}
                     </button>
                   </div>
                 </div>
@@ -1275,20 +1274,20 @@ const Profile = () => {
                 {showEmailChangeForm && (
                   <form onSubmit={handleRequestEmailChange} className={styles.form} style={{ marginTop: 0, paddingTop: 0 }}>
                     <div className={styles.field}>
-                      <label>Nouvelle adresse e-mail</label>
+                      <label>{t("prof.s.newEmail")}</label>
                       <input type="email" placeholder="nouvelle@adresse.com" required
                         value={emailChangeForm.newEmail}
                         onChange={(e) => setEmailChangeForm((p) => ({ ...p, newEmail: e.target.value }))} />
                     </div>
                     <div className={styles.field}>
-                      <label>Mot de passe actuel</label>
-                      <input type="password" placeholder="Confirmez avec votre mot de passe" required
+                      <label>{t("prof.s.currentPwd")}</label>
+                      <input type="password" placeholder={t("prof.s.confirmPwdPh")} required
                         value={emailChangeForm.currentPassword}
                         onChange={(e) => setEmailChangeForm((p) => ({ ...p, currentPassword: e.target.value }))} />
                     </div>
                     <div className={styles.formFooter}>
                       <button type="submit" className={styles.primaryBtn} disabled={emailChanging}>
-                        {emailChanging ? "Envoi…" : "Envoyer le lien de confirmation"}
+                        {emailChanging ? t("imp.sending") : t("prof.s.sendLink")}
                       </button>
                     </div>
                   </form>
@@ -1305,31 +1304,31 @@ const Profile = () => {
                 {/* Déconnexion des autres appareils */}
                 <div className={styles.securityItem}>
                   <div>
-                    <p className={styles.secTitle}>Déconnecter les autres appareils</p>
-                    <p className={styles.secDesc}>Met fin à toutes vos sessions actives, sauf celle-ci.</p>
+                    <p className={styles.secTitle}>{t("prof.s.others")}</p>
+                    <p className={styles.secDesc}>{t("prof.s.othersD")}</p>
                   </div>
                   <button className={styles.secondaryBtn} onClick={handleLogoutOtherSessions} disabled={loggingOutOthers}>
-                    {loggingOutOthers ? "…" : "Déconnecter"}
+                    {loggingOutOthers ? "…" : t("prof.s.signOut")}
                   </button>
                 </div>
 
                 {/* Supprimer le compte */}
                 <div className={`${styles.securityItem} ${styles.dangerZone}`}>
                   <div>
-                    <p className={styles.secTitle}>Supprimer le compte</p>
-                    <p className={styles.secDesc}>Suppression définitive : vos données personnelles sont effacées et vous êtes déconnecté immédiatement. Irréversible.</p>
+                    <p className={styles.secTitle}>{t("prof.s.delete")}</p>
+                    <p className={styles.secDesc}>{t("prof.s.deleteD")}</p>
                   </div>
                   <button className={styles.dangerBtn} onClick={() => setShowDeactivateConfirm(true)}>
-                    Supprimer
+                    {t("prof.s.deleteBtn")}
                   </button>
                 </div>
               </div>
 
               <ConfirmDialog
                 open={showDeactivateConfirm}
-                title="Supprimer votre compte ?"
-                description="Suppression définitive et irréversible : vos données personnelles sont effacées et vous êtes immédiatement déconnecté. Vous pourrez créer un nouveau compte plus tard avec la même adresse."
-                confirmLabel="Supprimer mon compte"
+                title={t("prof.s.deleteQ")}
+                description={t("prof.s.deleteQD")}
+                confirmLabel={t("prof.s.deleteConfirm")}
                 danger
                 requirePassword
                 loading={deactivating}

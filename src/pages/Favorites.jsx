@@ -2,12 +2,14 @@ import Ico from "../components/Icone/Ico";
 import { useEffect, useState, useCallback } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
 import VehicleCard from "../components/VehicleCard/VehicleCard";
 import styles from "./Favorites.module.css";
 import { optimizedImageUrl } from "../utils/imageOptim";
 
 export default function Favorites() {
   const { isAuthenticated, authFetch } = useAuth();
+  const { t } = useI18n();
   const [favorites, setFavorites] = useState([]);
   const [loading,   setLoading]   = useState(true);
 
@@ -30,8 +32,8 @@ export default function Favorites() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1><Ico e="❤️" /> Mes favoris</h1>
-        <p>Retrouvez ici les véhicules et annonces que vous avez enregistrés.</p>
+        <h1><Ico e="❤️" /> {t("fav.title")}</h1>
+        <p>{t("fav.intro")}</p>
       </div>
 
       {loading ? (
@@ -41,14 +43,14 @@ export default function Favorites() {
       ) : favorites.length === 0 ? (
         <div className={styles.empty}>
           <div className={styles.emptyIcon}><Ico e="🤍" /></div>
-          <p>Aucun favori pour l'instant.</p>
-          <Link to="/catalogue" className={styles.cta}>Explorer le catalogue →</Link>
+          <p>{t("fav.empty")}</p>
+          <Link to="/catalogue" className={styles.cta}>{t("esp.explore")}</Link>
         </div>
       ) : (
         <>
           {vehicles.length > 0 && (
             <>
-              <h2 className={styles.sectionTitle}><Ico e="🚗" /> Véhicules ({vehicles.length})</h2>
+              <h2 className={styles.sectionTitle}><Ico e="🚗" /> {t("fav.vehicles", { n: vehicles.length })}</h2>
               <div className={styles.grid}>
                 {vehicles.map((f) => <VehicleCard key={f.favoriteId} car={f.item} />)}
               </div>
@@ -56,7 +58,7 @@ export default function Favorites() {
           )}
           {listings.length > 0 && (
             <>
-              <h2 className={styles.sectionTitle}><Ico e="🌍" /> Annonces Import/Export ({listings.length})</h2>
+              <h2 className={styles.sectionTitle}><Ico e="🌍" /> {t("fav.ie", { n: listings.length })}</h2>
               <div className={styles.grid}>
                 {listings.map((f) => (
                   <Link key={f.favoriteId} to={`/import-export/listings/${f.item._id}`} className={styles.ieCard}>

@@ -3,6 +3,8 @@ import { Link, Navigate } from "react-router-dom";
 import { BellRing, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { useI18n } from "../context/I18nContext";
+import { dateLangue } from "../utils/localeLangue";
 import styles from "./MesAlertes.module.css";
 
 // Alertes de recherche (lot 4, exploitant 2026-12-17) : l'acheteur retrouve
@@ -11,6 +13,7 @@ import styles from "./MesAlertes.module.css";
 export default function MesAlertes() {
   const { isAuthenticated, authFetch } = useAuth();
   const { success, error } = useToast();
+  const { t, lang } = useI18n();
   const [alertes, setAlertes] = useState([]);
   const [chargement, setChargement] = useState(true);
 
@@ -29,22 +32,22 @@ export default function MesAlertes() {
 
   const supprimer = async (id) => {
     const r = await authFetch(`/api/alertes/${id}`, { method: "DELETE" });
-    if (r.ok) { setAlertes((l) => l.filter((a) => a.id !== id)); success("Alerte supprimée."); }
-    else error("Suppression impossible, réessayez.");
+    if (r.ok) { setAlertes((l) => l.filter((a) => a.id !== id)); success(t("alt.deleted")); }
+    else error(t("alt.deleteFail"));
   };
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.titre}><BellRing size={24} aria-hidden="true" /> Mes alertes</h1>
+      <h1 className={styles.titre}><BellRing size={24} aria-hidden="true" /> {t("alerte.mine")}</h1>
       <p className={styles.intro}>
-        Nous vous prévenons des nouvelles annonces qui correspondent à vos recherches — dans l'application et par e-mail, au plus une fois par jour.
+        {t("alt.intro")}
       </p>
       {chargement ? (
-        <p className={styles.vide}>Chargement…</p>
+        <p className={styles.vide}>{t("common.loading")}</p>
       ) : alertes.length === 0 ? (
         <div className={styles.vide}>
-          <p>Aucune alerte pour l'instant. Lancez une recherche dans le catalogue, puis touchez « Créer une alerte ».</p>
-          <Link to="/catalogue?mode=Louer" className={styles.cta}>Ouvrir le catalogue</Link>
+          <p>{t("alt.empty")}</p>
+          <Link to="/catalogue?mode=Louer" className={styles.cta}>{t("alt.open")}</Link>
         </div>
       ) : (
         <ul className={styles.liste}>
@@ -53,12 +56,12 @@ export default function MesAlertes() {
               <div className={styles.infos}>
                 <strong>{a.libelle}</strong>
                 <span className={styles.meta}>
-                  {a.actif ? "Active" : "Désactivée (lien de désabonnement)"}
-                  {a.dernierEnvoi && ` · dernier envoi le ${new Date(a.dernierEnvoi).toLocaleDateString("fr-FR")}`}
+                  {a.actif ? t("alt.active") : t("alt.inactive")}
+                  {a.dernierEnvoi && t("alt.lastSent", { date: dateLangue(a.dernierEnvoi, lang, { day: "numeric", month: "numeric", year: "numeric" }) })}
                 </span>
               </div>
-              <Link to={a.lien || `/catalogue?mode=${encodeURIComponent(a.criteres?.mode || "Louer")}`} className={styles.voir}>Voir les annonces</Link>
-              <button type="button" className={styles.supprimer} onClick={() => supprimer(a.id)} aria-label={`Supprimer l'alerte ${a.libelle}`}>
+              <Link to={a.lien || `/catalogue?mode=${encodeURIComponent(a.criteres?.mode || "Louer")}`} className={styles.voir}>{t("alt.see")}</Link>
+              <button type="button" className={styles.supprimer} onClick={() => supprimer(a.id)} aria-label={t("alt.delete", { nom: a.libelle })}>
                 <Trash2 size={18} aria-hidden="true" />
               </button>
             </li>
