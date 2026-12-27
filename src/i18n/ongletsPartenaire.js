@@ -40,6 +40,8 @@ const ongletsPartenaire = {
   "op.fin.cre.ligneFaite":   { fr: "Réglée", en: "Paid", ar: "مسدَّدة", es: "Pagada", zh: "已付" },
   "op.fin.cre.ligneAttente": { fr: "À régler", en: "To pay", ar: "للتسديد", es: "Por pagar", zh: "待付" },
   "op.fin.surFacture":  { fr: "Sur facture", en: "On invoice", ar: "على الفاتورة", es: "En factura", zh: "已入账单" },
+  "op.fin.ligneAnnulee": { fr: "Annulée", en: "Cancelled", ar: "ملغاة", es: "Anulada", zh: "已取消" },
+  "op.fin.ligneContestee": { fr: "Contestée", en: "Disputed", ar: "متنازع عليها", es: "Impugnada", zh: "有争议" },
   "op.fin.exportKo":    { fr: "Erreur lors de l'export.", en: "Export failed.", ar: "خطأ أثناء التصدير.", es: "Error al exportar.", zh: "导出出错。" },
   "op.fin.reseauKo":    { fr: "Erreur réseau.", en: "Network error.", ar: "خطأ في الشبكة.", es: "Error de red.", zh: "网络错误。" },
   "op.fin.export":      { fr: "Exporter mes commandes (CSV)", en: "Export my orders (CSV)", ar: "تصدير طلباتي (CSV)", es: "Exportar mis pedidos (CSV)", zh: "导出我的订单（CSV）" },

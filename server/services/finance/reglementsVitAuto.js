@@ -448,6 +448,8 @@ export async function rembourserReglement({ admin, id, montant, montantDesimpute
       if (inv.status === "paid" && statut !== "paid") inv.paidAt = null;
       inv.status = statut;
       await inv.save();
+      const { synchroniserRegistreFacture } = await import("./facturationCommissions.js");
+      await synchroniserRegistreFacture(inv);
     }
   } else if (desimpute > 0 && r.cible.type === "frais_import") {
     avertissement = "Le dossier d'importation reste ouvert : aucune étape n'est annulée automatiquement. Décidez de sa suite avec le conseiller.";
@@ -543,6 +545,8 @@ export async function appliquerReglements(cible, { actorId = null } = {}) {
     inv.status = statutFacture(inv, etat.regle);
     if (inv.status === "paid" && !inv.paidAt) { inv.paidAt = new Date(); inv.paymentMethod = inv.paymentMethod || "virement"; }
     await inv.save();
+    const { synchroniserRegistreFacture } = await import("./facturationCommissions.js");
+    await synchroniserRegistreFacture(inv);
     if (inv.status === "paid" && avant !== "paid") {
       inv.relances.push({ type: "paiement_confirme", envoyeeLe: new Date() });
       await inv.save();

@@ -2082,7 +2082,9 @@ export default function AdminPanel() {
             <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:14 }}>
               <label style={{ fontSize:".85rem", fontWeight:600 }}>Montant final ({forceModal.booking.devise || "USD"}) :</label>
               <input type="number" min="0" value={forceAmount} onChange={e=>setForceAmount(e.target.value)}
-                placeholder={`Montant original: ${forceModal.booking.montantTotal||0}`}
+                placeholder={forceModal.booking.transaction?.finalAmount
+                  ? `Montant déclaré par le partenaire : ${forceModal.booking.transaction.finalAmount}`
+                  : `Montant original : ${forceModal.booking.montantTotal || 0}`}
                 style={{ padding:"0.5rem", borderRadius:8, border:"1.5px solid #e2e8f0", fontSize:".9rem" }} />
               <label style={{ fontSize:".85rem", fontWeight:600 }}>Motif (obligatoire) :</label>
               <textarea rows={2} placeholder="Ex: Accord verbal confirmé par partenaire le 22/06/2026..."
@@ -2091,7 +2093,7 @@ export default function AdminPanel() {
             </div>
             <div className={styles.confirmActions}>
               <button className={styles.btnPrimary} disabled={!forceNote.trim()}
-                onClick={() => { adminForceComplete(forceModal.booking._id, Number(forceAmount)||forceModal.booking.montantTotal, forceNote, forceModal.booking.devise || "USD"); setForceModal(null); }}>
+                onClick={() => { adminForceComplete(forceModal.booking._id, Number(forceAmount) > 0 ? Number(forceAmount) : null, forceNote, forceModal.booking.devise || "USD"); setForceModal(null); }}>
                 <Zap size={16} aria-hidden="true" /> Finaliser la commande
               </button>
               <button className={styles.btnGhost} onClick={() => setForceModal(null)}>Annuler</button>

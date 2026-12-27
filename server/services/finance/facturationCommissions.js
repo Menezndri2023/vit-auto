@@ -23,6 +23,7 @@ import Notification from "../../models/Notification.js";
 import User from "../../models/User.js";
 import { dispatch } from "../../queue/index.js";
 import { nonBloquant } from "../../utils/nonBloquant.js";
+import { prochainNumero, formatReference } from "../../utils/sequence.js";
 
 // Bornes du mois, comme la génération l'a toujours fait (heure de l'instance).
 export const bornesMois = (month, year) => ({ debut: new Date(year, month - 1, 1), fin: new Date(year, month, 1) });
@@ -108,9 +109,52 @@ export async function elementsRegistre({ debut, fin, partnerId = null }) {
   });
 }
 
-async function referenceFacture(year) {
-  const count = await Invoice.countDocuments({ reference: { $regex: new RegExp(`^FACT-${year}-`) } });
-  return `FACT-${year}-${String(count + 1).padStart(6, "0")}`;
+// Numéro suivant de l'année (28/12/2026) : compteur atomique partagé
+// (utils/sequence.js), amorcé sur le PLUS GRAND numéro existant. L'ancien
+// « nombre de factures + 1 » redonnait un numéro déjà pris dès qu'un trou
+// existait ou que l'admin et le planificateur créaient en même temps : l'index
+// unique refusait la création (code 11000), lu comme « facture déjà
+// existante » — le partenaire n'était alors jamais facturé.
+export const plusGrandNumero = async (Modele, prefixe) => {
+  const dernier = await Modele.findOne({ reference: { $regex: new RegExp(`^${prefixe}-\\d+$`) } })
+    .sort({ reference: -1 }).select("reference").lean();
+  return dernier ? Number(dernier.reference.split("-").pop()) || 0 : 0;
+};
+
+export async function referenceFacture(year) {
+  const n = await prochainNumero(`facture-${year}`, () => plusGrandNumero(Invoice, `FACT-${year}`));
+  return formatReference("FACT", year, n);
+}
+
+// Le registre suit la facture (28/12/2026). Une facture réglée laissait ses
+// commissions « en attente » au registre : le partenaire qui avait payé voyait
+// encore la somme dans « Commissions dues à VIT AUTO ». Lignes concernées :
+// celles du registre rattachées à la facture (vente, import-export) et celles
+// des réservations facturées (transactionId = réservation). Seules les
+// créances (platform_fee) bougent ; un reversement n'est jamais touché.
+export async function synchroniserRegistreFacture(invoice) {
+  if (!invoice?._id) return 0;
+  const idsResa = (invoice.lines || []).filter((l) => l.booking).map((l) => String(l.booking));
+  const idsRegistre = (invoice.lines || []).filter((l) => l.ledger).map((l) => l.ledger);
+  const ou = [{ invoice: invoice._id }];
+  if (idsRegistre.length) ou.push({ _id: { $in: idsRegistre } });
+  if (idsResa.length) ou.push({ transactionType: "booking", transactionId: { $in: idsResa } });
+  const base = { type: "platform_fee", $or: ou };
+  const maintenant = new Date();
+  const fixe = { paid: "paid", cancelled: "cancelled", disputed: "disputed" }[invoice.status];
+  if (fixe) {
+    const r = await CommissionLedger.updateMany({ ...base, status: { $ne: fixe } }, {
+      $set: { status: fixe, invoice: invoice._id, updatedAt: maintenant, ...(fixe === "paid" ? { paidAt: invoice.paidAt || maintenant } : {}) },
+    });
+    return r.modifiedCount || 0;
+  }
+  // Facture due (en attente, partiellement réglée, en retard) : retour à l'état
+  // d'origine de la créance — « confirmée » pour une vente, « en attente » sinon.
+  const [a, b] = await Promise.all([
+    CommissionLedger.updateMany({ ...base, transactionType: "sale", status: { $ne: "confirmed" } }, { $set: { status: "confirmed", invoice: invoice._id, paidAt: null, updatedAt: maintenant } }),
+    CommissionLedger.updateMany({ ...base, transactionType: { $ne: "sale" }, status: { $ne: "pending" } }, { $set: { status: "pending", invoice: invoice._id, paidAt: null, updatedAt: maintenant } }),
+  ]);
+  return (a.modifiedCount || 0) + (b.modifiedCount || 0);
 }
 
 function marquerEnvoyee(invoiceId) {
@@ -160,23 +204,35 @@ export async function emettreFacturesGroupe({ partnerId, businessId = null, mont
     if (existante) { resultats.push({ ...base, status: "already_exists", reference: existante.reference }); continue; }
 
     const totalCommission = arrondirLocal(g.lignes.reduce((s, l) => s + (l.commissionAmount || 0), 0), devise);
-    let invoice;
-    try {
-      invoice = await Invoice.create({
-        reference: await referenceFacture(year),
-        partner: partnerId,
-        businessId: businessId || null,
-        month, year,
-        lines: g.lignes,
-        totalCommission,
-        devise,
-        status: "pending",
-        dueDate: new Date(year, month, 15), // 15 du mois suivant
-      });
-    } catch (err) {
-      if (err?.code === 11000) { resultats.push({ ...base, status: "already_exists" }); continue; }
-      logger.error("emettreFacturesGroupe :", err);
-      resultats.push({ ...base, status: "error", message: err.message });
+    let invoice = null;
+    let erreur = null;
+    // Jusqu'à 5 essais : un numéro pris entre la lecture et l'écriture (création
+    // concurrente) se refait avec le suivant ; seul un doublon sur la clé
+    // (partenaire, entité, mois, devise) signifie « déjà facturé ».
+    for (let essai = 0; essai < 5 && !invoice && !erreur; essai++) {
+      try {
+        invoice = await Invoice.create({
+          reference: await referenceFacture(year),
+          partner: partnerId,
+          businessId: businessId || null,
+          month, year,
+          lines: g.lignes,
+          totalCommission,
+          devise,
+          status: "pending",
+          dueDate: new Date(year, month, 15), // 15 du mois suivant
+        });
+      } catch (err) {
+        const surReference = err?.code === 11000 && (err.keyPattern?.reference || /reference/.test(err.message || ""));
+        if (surReference) continue;
+        erreur = err;
+      }
+    }
+    if (!invoice) {
+      if (erreur?.code === 11000) { resultats.push({ ...base, status: "already_exists" }); continue; }
+      const message = erreur?.message || "numéro de facture indisponible après 5 essais";
+      logger.error("emettreFacturesGroupe :", erreur || message);
+      resultats.push({ ...base, status: "error", message });
       continue;
     }
     if (g.reservations.length) {
@@ -184,6 +240,13 @@ export async function emettreFacturesGroupe({ partnerId, businessId = null, mont
     }
     if (g.registre.length) {
       await CommissionLedger.updateMany({ _id: { $in: g.registre } }, { $set: { invoice: invoice._id, updatedAt: new Date() } });
+    }
+    if (g.reservations.length) {
+      // La créance de chaque réservation facturée pointe vers sa facture.
+      await CommissionLedger.updateMany(
+        { transactionType: "booking", type: "platform_fee", transactionId: { $in: g.reservations.map(String) }, invoice: null },
+        { $set: { invoice: invoice._id, updatedAt: new Date() } },
+      );
     }
     await prevenirPartenaire(invoice);
     resultats.push({ ...base, status: "created", reference: invoice.reference, totalCommission, lines: g.lignes.length, invoice });

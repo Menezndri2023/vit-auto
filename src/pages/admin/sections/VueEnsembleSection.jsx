@@ -96,11 +96,11 @@ export default function VueEnsembleSection({
       {/* Graphique revenus 6 mois */}
       {revByMonth.length > 0 && (
         <div className={styles.chartCard}>
-          <h3 className={styles.chartTitle}><TrendingUp size={16} aria-hidden="true" /> Revenus — 6 derniers mois</h3>
+          <h3 className={styles.chartTitle}><TrendingUp size={16} aria-hidden="true" /> Revenus — 6 derniers mois{stats?.revenue?.devise ? ` (${stats.revenue.devise})` : ""}</h3>
           <div className={styles.chart}>
             {revByMonth.map((m) => (
               <div key={`${m._id.year}-${m._id.month}`} className={styles.chartCol}>
-                <span className={styles.chartVal}>{Math.round(m.total / 1000)}k</span>
+                <span className={styles.chartVal}>{m.total >= 1000 ? `${Math.round(m.total / 1000)}k` : Math.round(m.total)}</span>
                 <div className={styles.chartBarWrap}>
                   <div className={styles.chartBar} style={{ height: `${Math.round((m.total / maxRev) * 100)}%` }} />
                 </div>

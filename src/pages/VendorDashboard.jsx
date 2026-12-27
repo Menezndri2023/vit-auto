@@ -4887,8 +4887,11 @@ export default function VendorDashboard() {
                         <span style={{ color: "#64748b" }}>{p.notes || p.transactionId} · {fmtDate(p.createdAt, lang)}</span>
                         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <strong>{fmtResa({ devise: p.currency }, p.commissionAmount)}</strong>
-                          <span style={{ fontSize: ".72rem", fontWeight: 700, color: p.status === "paid" ? "#059669" : "#d97706" }}>
-                            {p.status === "paid" ? bloc.ligneFaite : p.invoice ? t("op.fin.surFacture") : bloc.ligneAttente}
+                          <span style={{ fontSize: ".72rem", fontWeight: 700, color: p.status === "paid" ? "#059669" : p.status === "cancelled" ? "#64748b" : p.status === "disputed" ? "#dc2626" : "#d97706" }}>
+                            {p.status === "paid" ? bloc.ligneFaite
+                              : p.status === "cancelled" ? t("op.fin.ligneAnnulee")
+                              : p.status === "disputed" ? t("op.fin.ligneContestee")
+                              : p.invoice ? t("op.fin.surFacture") : bloc.ligneAttente}
                           </span>
                         </span>
                       </div>

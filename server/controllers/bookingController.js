@@ -4743,8 +4743,13 @@ export const adminForceComplete = async (req, res) => {
     // il doit être un nombre fini strictement positif — sinon `Number(finalAmount) || x`
     // laisse passer NaN/valeurs négatives et produirait une commande "completed" avec
     // un montant incohérent.
-    let amount = booking.montantTotal || 0;
-    if (finalAmount !== undefined && finalAmount !== null && finalAmount !== "") {
+    // Montant par défaut : celui de la transaction déjà enregistrée par le
+    // partenaire s'il existe (28/12/2026). Repartir du devis (montantTotal)
+    // calculait la commission sur 650 DH quand le partenaire avait déclaré
+    // 600 DH réellement réglés — la facture affichait 600 et facturait 65.
+    let amount = booking.transaction?.finalAmount || booking.montantTotal || 0;
+    const montantExplicite = finalAmount !== undefined && finalAmount !== null && finalAmount !== "";
+    if (montantExplicite) {
       const parsed = Number(await montantSaisiResa(finalAmount, req.body.devise, booking));
       if (!Number.isFinite(parsed) || parsed <= 0) {
         return res.status(400).json({ message: "Montant final invalide — doit être un nombre positif." });
@@ -4764,6 +4769,11 @@ export const adminForceComplete = async (req, res) => {
 
     if (!booking.transaction?.finalAmount) {
       booking.transaction = { finalAmount: amount, paymentMethod: "cash", comment: `Force-complete admin: ${note || ""}`, recordedAt: new Date(), recordedBy: req.user._id };
+    } else if (montantExplicite && booking.transaction.finalAmount !== amount) {
+      // Arbitrage de l'administration : la transaction prend le montant retenu,
+      // l'ancien reste tracé — la facture et la commission partent du même chiffre.
+      booking.transaction.comment = `${booking.transaction.comment ? booking.transaction.comment + " · " : ""}Montant arbitré par l'administration : ${booking.transaction.finalAmount} → ${amount}${note ? ` (${note})` : ""}`.slice(0, 1000);
+      booking.transaction.finalAmount = amount;
     }
     if (note) booking.cancelReason = note;
 

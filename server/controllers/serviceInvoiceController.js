@@ -36,8 +36,12 @@ export async function issueServiceInvoice(booking) {
 
     const grossAmount = booking.transaction?.finalAmount ?? booking.montantTotal ?? 0;
     const year = new Date().getFullYear();
-    const count = await ServiceInvoice.countDocuments({ reference: new RegExp(`^VIT-SRV-${year}-`) });
-    const reference = `VIT-SRV-${year}-${String(count + 1).padStart(6, "0")}`;
+    // Compteur atomique amorcé sur le plus grand numéro (28/12/2026) : le
+    // « nombre + 1 » pouvait redonner un numéro pris et faire échouer le
+    // récapitulatif (index unique) — le partenaire ne le recevait pas.
+    const { prochainNumero, formatReference } = await import("../utils/sequence.js");
+    const { plusGrandNumero } = await import("../services/finance/facturationCommissions.js");
+    const reference = formatReference("VIT-SRV", year, await prochainNumero(`recap-${year}`, () => plusGrandNumero(ServiceInvoice, `VIT-SRV-${year}`)));
 
     const invoice = await ServiceInvoice.create({
       booking:          booking._id,

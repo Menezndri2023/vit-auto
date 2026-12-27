@@ -307,6 +307,8 @@ export const changerStatutFacture = async (req, res) => {
     }
     invoice.decisionStatut = { statut, motif: m.slice(0, 500), par: req.user._id, le: new Date() };
     await invoice.save();
+    const { synchroniserRegistreFacture } = await import("../services/finance/facturationCommissions.js");
+    await synchroniserRegistreFacture(invoice);
     const { logAction } = await import("../middleware/auditLog.js");
     await logAction(req, `invoice.${statut}`, "Invoice", invoice._id, { before: avant, after: invoice.status, motif: m });
     const libelles = { disputed: "contestée", cancelled: "annulée", reouverte: "rouverte" };
