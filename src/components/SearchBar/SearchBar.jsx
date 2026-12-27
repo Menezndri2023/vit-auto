@@ -76,12 +76,12 @@ const SearchBar = memo(() => {
 
         {/* LOCALISATION */}
         <div className={`${styles.field} ${styles.locationField}`}>
-          <label>Localisation</label>
+          <label>{t("search.location")}</label>
           <div className={styles.inputWrapper}>
             <span className={styles.inputIcon}><MapPin size={16} aria-hidden="true" /></span>
             <input
               type="text"
-              placeholder="Ville, quartier..."
+              placeholder={t("search.locationPh")}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               onKeyPress={handleKeyPress}

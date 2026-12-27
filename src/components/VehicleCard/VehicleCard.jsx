@@ -13,8 +13,18 @@ import styles from "./VehicleCard.module.css";
 import { useI18n } from "../../context/I18nContext";
 import { BadgeDemo } from "../BadgeDemo/BadgeDemo";
 
+// Valeurs enregistrées en français dans les annonces → clés de traduction.
+const CLE_BOITE = { Automatique: "catalogue.transmissionAuto", Manuelle: "catalogue.transmissionManual" };
+const CLE_CARBURANT = {
+  Essence: "catalogue.fuelGasoline", Diesel: "catalogue.fuelDiesel", Hybride: "catalogue.fuelHybrid",
+  "Hybride rechargeable": "catalogue.fuelPluginHybrid", "Électrique": "catalogue.fuelElectric", Electrique: "catalogue.fuelElectric", GPL: "catalogue.fuelLpg",
+};
+
 const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
   const { t } = useI18n();
+  // Libellé technique traduit si la clé existe, valeur saisie sinon (t() rend
+  // la clé elle-même quand elle manque).
+  const traduit = (cle, brut) => { if (!cle) return brut; const v = t(cle); return v && v !== cle ? v : brut; };
   const navigate  = useNavigate();
   const location  = useLocation();
   const { fmt, rateFromUSD } = useCurrency();
@@ -141,7 +151,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
             <span className={styles.km}>{Number(car.distance).toFixed(1)} km</span>
           )}
         </div>
-        <p className={styles.type}>{car.vehicleType || car.type}</p>
+        <p className={styles.type}>{traduit(`bodyType.${car.vehicleType || car.type}`, car.vehicleType || car.type)}</p>
         {car.villeSeule && (
           <p className={styles.type}>{car.ville} · {t("catalogue.addressNotGiven")}</p>
         )}
@@ -209,8 +219,8 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
           {/* Une ligne d'icônes plutôt que trois pastilles encadrées (2026-11-02). */}
           {car.rating    != null && <span><Star size={13} aria-hidden="true" /> {car.rating} ({car.reviews || 0})</span>}
           {(car.nombrePlaces || car.seats) != null && <span title="Places"><Users size={13} aria-hidden="true" /> {car.nombrePlaces || car.seats}</span>}
-          {(car.transmission) && <span><Cog size={13} aria-hidden="true" /> {car.transmission}</span>}
-          {(car.fuel || car.carburant) && <span><Fuel size={13} aria-hidden="true" /> {car.fuel || car.carburant}</span>}
+          {(car.transmission) && <span><Cog size={13} aria-hidden="true" /> {traduit(CLE_BOITE[car.transmission], car.transmission)}</span>}
+          {(car.fuel || car.carburant) && <span><Fuel size={13} aria-hidden="true" /> {traduit(CLE_CARBURANT[car.fuel || car.carburant], car.fuel || car.carburant)}</span>}
         </div>
 
         <div className={styles.priceBlock}>
@@ -234,14 +244,14 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
           {/* Tarifs semaine / mois facultatifs du loueur, affichés dès qu'ils existent. */}
           {!(car.mode === "Acheter" || car.listingType === "vente") && car.pricePerWeek > 0 && (
             <p className={styles.priceMonth}>
-              ou <PriceTag amountUSD={car.pricePerWeek} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
-                enteredAmount={car.pricePerWeekEntered} enteredCurrency={car.priceEntryCurrency} suffix=" / semaine" compact />
+              {t("card.or")} <PriceTag amountUSD={car.pricePerWeek} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
+                enteredAmount={car.pricePerWeekEntered} enteredCurrency={car.priceEntryCurrency} suffix={` ${t("booking.perWeekSuffix")}`} compact />
             </p>
           )}
           {!(car.mode === "Acheter" || car.listingType === "vente") && car.pricePerMonth > 0 && (
             <p className={styles.priceMonth}>
-              ou <PriceTag amountUSD={car.pricePerMonth} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
-                enteredAmount={car.pricePerMonthEntered} enteredCurrency={car.priceEntryCurrency} suffix=" / mois" compact />
+              {t("card.or")} <PriceTag amountUSD={car.pricePerMonth} pinnedCurrency={car.currency} devisePrix={car.prixDevise}
+                enteredAmount={car.pricePerMonthEntered} enteredCurrency={car.priceEntryCurrency} suffix={` ${t("booking.perMonthSuffix")}`} compact />
             </p>
           )}
           {(car.ville || car.city) && (

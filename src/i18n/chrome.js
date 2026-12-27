@@ -65,6 +65,20 @@ export default {
   "hero.next":       { fr: "Suivant", en: "Next", ar: "التالي", es: "Siguiente", zh: "下一个" },
 
   // ─── Barre de recherche ───────────────────────────────────────────────────
+  // Accueil et cartes en arabe/anglais/espagnol/chinois (26/12/2026) : ces
+  // libellés restaient en français quelle que soit la langue choisie.
+  "search.mode":        { fr: "Mode", en: "Mode", ar: "الوضع", es: "Modo", zh: "模式" },
+  "search.modeRent":    { fr: "Louer", en: "Rent", ar: "استئجار", es: "Alquilar", zh: "租车" },
+  "search.modeBuy":     { fr: "Acheter", en: "Buy", ar: "شراء", es: "Comprar", zh: "购车" },
+  "search.location":    { fr: "Localisation", en: "Location", ar: "الموقع", es: "Ubicación", zh: "地点" },
+  "search.locationPh":  { fr: "Ville, quartier...", en: "City, neighbourhood...", ar: "المدينة، الحي...", es: "Ciudad, barrio...", zh: "城市、街区……" },
+  "home.featuredTag":   { fr: "SÉLECTION DU MOMENT", en: "CURRENT SELECTION", ar: "مختارات اللحظة", es: "SELECCIÓN DEL MOMENTO", zh: "本期精选" },
+  "home.featuredTagIntl": { fr: "SÉLECTION INTERNATIONALE", en: "INTERNATIONAL SELECTION", ar: "مختارات دولية", es: "SELECCIÓN INTERNACIONAL", zh: "国际精选" },
+  "home.featuredTitle": { fr: "Véhicules en vedette", en: "Featured vehicles", ar: "سيارات مميزة", es: "Vehículos destacados", zh: "推荐车辆" },
+  "home.seeCatalogue":  { fr: "Voir tout le catalogue →", en: "See the full catalogue →", ar: "← عرض الفهرس كاملاً", es: "Ver todo el catálogo →", zh: "查看全部车源 →" },
+  "alerte.create":      { fr: "Créer une alerte", en: "Create an alert", ar: "إنشاء تنبيه", es: "Crear una alerta", zh: "创建提醒" },
+  "alerte.mine":        { fr: "Mes alertes", en: "My alerts", ar: "تنبيهاتي", es: "Mis alertas", zh: "我的提醒" },
+  "card.or":            { fr: "ou", en: "or", ar: "أو", es: "o", zh: "或" },
   "search.condition":   { fr: "État", en: "Condition", ar: "الحالة", es: "Estado", zh: "车况" },
   "search.model":       { fr: "Modèle", en: "Model", ar: "الطراز", es: "Modelo", zh: "车型" },
   "search.allModels":   { fr: "Tous modèles", en: "All models", ar: "كل الطرازات", es: "Todos los modelos", zh: "全部车型" },

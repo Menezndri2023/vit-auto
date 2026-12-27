@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import VehicleCard from "../VehicleCard/VehicleCard";
 import { useVehicles } from "../../context/VehicleContext";
 import styles from "../VehicleList/VehicleList.module.css";
+import { useI18n } from "../../context/I18nContext";
 
 const VISIBLE = 4; // cartes visibles à la fois sur desktop
 
 const VehicleList = () => {
+  const { t } = useI18n();
   // Bug réel corrigé (audit) : cette section affichait jusqu'ici les
   // premiers véhicules disponibles du catalogue général (page 1, triés par
   // date), jamais une vraie sélection admin — n'importe quelle annonce
@@ -67,11 +69,11 @@ const VehicleList = () => {
     <section className={styles.container}>
       <div className={styles.header}>
         <div>
-          <span className={styles.tag}>{featuredInternational ? "SÉLECTION INTERNATIONALE" : "SÉLECTION DU MOMENT"}</span>
-          <h2>Véhicules en vedette</h2>
+          <span className={styles.tag}>{featuredInternational ? t("home.featuredTagIntl") : t("home.featuredTag")}</span>
+          <h2>{t("home.featuredTitle")}</h2>
         </div>
         <Link to="/catalogue" className={styles.ctaLink}>
-          Voir tout le catalogue →
+          {t("home.seeCatalogue")}
         </Link>
       </div>
 
