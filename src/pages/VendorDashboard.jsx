@@ -1761,12 +1761,12 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccess("Période de congé ajoutée.");
+        toastSuccess(t("tbm.congeAjoute"));
         setBlackoutModal(d.driver);
         setMyDrivers((prev) => prev.map((drv) => (drv._id === d.driver._id ? d.driver : drv)));
         setBlackoutForm({ start: "", end: "", reason: "" });
       } else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     setBlackoutSaving(false);
   };
 
@@ -1781,7 +1781,7 @@ export default function VendorDashboard() {
         setBlackoutModal(d.driver);
         setMyDrivers((prev) => prev.map((drv) => (drv._id === d.driver._id ? d.driver : drv)));
       } else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
   };
 
   // ── Congés bloqués par activité (section OTHERS) — même principe que
@@ -1801,12 +1801,12 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccess("Période de congé ajoutée.");
+        toastSuccess(t("tbm.congeAjoute"));
         setActivityBlackoutModal(d.activity);
         setMyActivities((prev) => prev.map((act) => (act._id === d.activity._id ? d.activity : act)));
         setActivityBlackoutForm({ start: "", end: "", reason: "" });
       } else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     setActivityBlackoutSaving(false);
   };
 
@@ -1821,7 +1821,7 @@ export default function VendorDashboard() {
         setActivityBlackoutModal(d.activity);
         setMyActivities((prev) => prev.map((act) => (act._id === d.activity._id ? d.activity : act)));
       } else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
   };
 
   // ── Édition profil chauffeur ────────────────────────────────────────────
@@ -1923,8 +1923,8 @@ export default function VendorDashboard() {
     if (!file) return;
     const isPdf = file.type === "application/pdf";
     const isImg = file.type.startsWith("image/");
-    if (!isPdf && !isImg) { toastError("CV : PDF ou image uniquement."); return; }
-    if (file.size > 8 * 1024 * 1024) { toastError("CV trop volumineux (max 8 Mo)."); return; }
+    if (!isPdf && !isImg) { toastError(t("tbm.cvFormat")); return; }
+    if (file.size > 8 * 1024 * 1024) { toastError(t("tbm.cvTaille")); return; }
     const reader = new FileReader();
     reader.onload = (ev) => { setDriverEditForm((p) => ({ ...p, cv: ev.target.result })); setDriverEditCvName(file.name); };
     reader.readAsDataURL(file);
@@ -1944,19 +1944,19 @@ export default function VendorDashboard() {
 
   const handleSaveDriverEdit = async () => {
     if (!driverEditModal || !driverEditForm || !token) return;
-    if (!driverEditForm.profilePhoto) { toastError("Photo de profil requise."); return; }
+    if (!driverEditForm.profilePhoto) { toastError(t("tbm.photoProfil")); return; }
     if (driverEditForm.vehiculePersonnel && driverEditForm.images.length === 0) {
-      toastError("Au moins une photo du véhicule est requise."); return;
+      toastError(t("tbm.photoVehicule")); return;
     }
     const devise = driverEditForm.deviseSaisie || "USD";
     const ft = driverEditForm.forfaitTransfert;
     const prixTransfert = Number(ft.prix) > 0 ? Number(ft.prix) : null; // dans la devise de la fiche, tel que tapé
     if (ft.actif && (!prixTransfert || !String(ft.libelle || "").trim())) {
-      toastError("Transfert : indiquez le trajet et son prix."); return;
+      toastError(t("tbm.transfertKo")); return;
     }
     const tarifs = ["tarif", "tarifDemiJournee", "tarifHeure", "tarifMois"];
     if (!tarifs.some((k) => Number(driverEditForm[k]) > 0) && !(ft.actif && prixTransfert)) {
-      toastError("Indiquez au moins un tarif : sans prix, aucun client ne peut vous réserver."); return;
+      toastError(t("tbm.tarifRequis")); return;
     }
     setDriverEditSaving(true);
     try {
@@ -2011,12 +2011,12 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccess("Profil chauffeur mis à jour.");
+        toastSuccess(t("tbm.profilMaj"));
         setMyDrivers((prev) => prev.map((drv) => (drv._id === d.driver._id ? d.driver : drv)));
         setDriverEditModal(null);
         setDriverEditForm(null);
-      } else toastError(d.message || "Erreur lors de la mise à jour.");
-    } catch { toastError("Erreur réseau."); }
+      } else toastError(d.message || t("tbm.majKo"));
+    } catch { toastError(t("tbm.reseau")); }
     setDriverEditSaving(false);
   };
 
@@ -2083,9 +2083,9 @@ export default function VendorDashboard() {
 
   const handleSaveActivityEdit = async () => {
     if (!activityEditModal || !activityEditForm || !token) return;
-    if (activityEditForm.images.length === 0) { toastError("Au moins une photo est requise."); return; }
+    if (activityEditForm.images.length === 0) { toastError(t("tbm.photoRequise")); return; }
     const priceNum = Number(activityEditPriceEntry);
-    if (!(priceNum > 0)) { toastError("Prix invalide."); return; }
+    if (!(priceNum > 0)) { toastError(t("tbm.prixInvalide")); return; }
     const essaiNum = activityEditEssaiPriceEntry !== "" ? Number(activityEditEssaiPriceEntry) : null;
 
     setActivityEditSaving(true);
@@ -2124,12 +2124,12 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccess("Annonce activité mise à jour.");
+        toastSuccess(t("tbm.activiteMaj"));
         setMyActivities((prev) => prev.map((a) => (a._id === d.activity._id ? d.activity : a)));
         setActivityEditModal(null);
         setActivityEditForm(null);
-      } else toastError(d.message || "Erreur lors de la mise à jour.");
-    } catch { toastError("Erreur réseau."); }
+      } else toastError(d.message || t("tbm.majKo"));
+    } catch { toastError(t("tbm.reseau")); }
     setActivityEditSaving(false);
   };
 
@@ -2178,9 +2178,9 @@ export default function VendorDashboard() {
         body:    JSON.stringify({ autoAcceptTrustedClients: next }),
       });
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.user) { updateUser(data.user); toastSuccess("Réglage mis à jour."); }
-      else toastError(data?.message || "Impossible de mettre à jour ce réglage.");
-    } catch { toastError("Erreur réseau."); }
+      if (res.ok && data?.user) { updateUser(data.user); toastSuccess(t("tbm.reglageMaj")); }
+      else toastError(data?.message || t("tbm.reglageKo"));
+    } catch { toastError(t("tbm.reseau")); }
     finally { setAutoAcceptSaving(false); }
   };
 
@@ -2359,16 +2359,16 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccess(action === "validate" ? "Transaction validée !" : "Litige enregistré.");
+        toastSuccess(action === "validate" ? t("tbm.txValidee") : t("tbm.litigeEnr"));
         setPersonalDispute(null);
         setPersonalDisputeText("");
         await fetchPersonalBookings();
       } else {
-        toastError(d.message || "Erreur lors de la validation.");
+        toastError(d.message || t("tbm.validationKo"));
       }
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     finally { setPersonalValidating(null); }
-  }, [token, fetchPersonalBookings, toastSuccess, toastError]);
+  }, [token, fetchPersonalBookings, toastSuccess, toastError, t]);
 
   // Charger au montage et quand l'onglet "reservations" est actif
   useEffect(() => {
@@ -2492,9 +2492,9 @@ export default function VendorDashboard() {
         body: JSON.stringify({ vehicleId, tier, promoCode: promoCode.trim() || undefined }),
       });
       const d = await r.json();
-      if (r.ok) { toastSuccess(d.message || "Demande de mise en avant envoyée — en attente de confirmation du paiement."); setBoostModal(null); setBoostPromoCode(""); }
+      if (r.ok) { toastSuccess(d.message || t("tbm.boostEnvoye")); setBoostModal(null); setBoostPromoCode(""); }
       else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     finally { setBoostTarget(null); }
   };
 
@@ -2568,11 +2568,11 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccess(rules.length > 0 ? "Tarifs saisonniers enregistrés." : "Tarifs saisonniers supprimés.");
+        toastSuccess(rules.length > 0 ? t("tbm.saisonOk") : t("tbm.saisonSuppr"));
         setSeasonalModal(null);
         loadPartnerVehicles();
       } else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     finally { setSeasonalSaving(false); }
   };
 
@@ -2589,11 +2589,11 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccess(promoRules.length > 0 ? "Promotions enregistrées." : "Promotions supprimées.");
+        toastSuccess(promoRules.length > 0 ? t("tbm.promoOk") : t("tbm.promoSuppr"));
         setPromoModal(null);
         loadPartnerVehicles();
       } else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     finally { setPromoSaving(false); }
   };
 
@@ -2622,11 +2622,11 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccess("Entrée ajoutée au journal.");
+        toastSuccess(t("tbm.journalAjout"));
         setMaintenanceLogs((prev) => [d.log, ...prev]);
         setMaintenanceForm({ type: "entretien", description: "", cost: "", kilometrage: "" });
       } else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     setMaintenanceSubmitting(false);
   };
 
@@ -2636,8 +2636,8 @@ export default function VendorDashboard() {
     try {
       const r = await fetch(`/api/vehicles/${vidVal}/maintenance/${logId}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
       if (r.ok) setMaintenanceLogs((prev) => prev.filter((l) => l._id !== logId));
-      else toastError("Erreur lors de la suppression.");
-    } catch { toastError("Erreur réseau."); }
+      else toastError(t("tbm.supprKo"));
+    } catch { toastError(t("tbm.reseau")); }
   };
 
   // Le bouton "Modifier" pointait auparavant vers /vendor?edit=<id>, une route
@@ -2779,7 +2779,7 @@ export default function VendorDashboard() {
       });
       setEditPhotos((v.images || []).map((preview, i) => ({ id: `existing-${i}`, preview })));
     } catch {
-      toastError("Impossible de charger l'annonce complète.");
+      toastError(t("tbm.annonceKo"));
       setEditModal(null);
     } finally {
       setEditLoading(false);
@@ -2814,9 +2814,9 @@ export default function VendorDashboard() {
   const handleSaveEdit = async () => {
     if (!editModal || !editForm) return;
     const tape = (saisie) => (saisie !== "" && saisie != null && !isNaN(Number(saisie)) ? Number(saisie) : null);
-    if (editPhotos.length === 0) { toastError("Ajoutez au moins une photo."); return; }
+    if (editPhotos.length === 0) { toastError(t("tbm.ajoutPhoto")); return; }
     if (editForm.type === "vente" && editForm.vin && !RE_VIN.test(normaliserVin(editForm.vin))) {
-      toastError("Numéro de châssis (VIN) : 17 lettres et chiffres, sans I, O ni Q."); return;
+      toastError(t("tbm.vinKo")); return;
     }
     const vid = editModal.id || editModal._id;
     setEditSaving(true);
@@ -2910,12 +2910,12 @@ export default function VendorDashboard() {
       }
 
       await updateVehicle(vid, patch);
-      toastSuccess("Annonce mise à jour.");
+      toastSuccess(t("tbm.annonceMaj"));
       setEditModal(null);
       setEditPhotos([]);
       loadPartnerVehicles();
     } catch (err) {
-      toastError(err.message || "Erreur lors de la mise à jour.");
+      toastError(err.message || t("tbm.majKo"));
     } finally {
       setEditSaving(false);
     }
@@ -2929,8 +2929,8 @@ export default function VendorDashboard() {
 
   const handleConvertToExport = async () => {
     if (!editModal) return;
-    if (!exportForm.price || Number(exportForm.price) <= 0) { toastError("Indiquez un prix d'export."); return; }
-    if (exportForm.availableIn.length === 0) { toastError("Indiquez au moins un pays de destination."); return; }
+    if (!exportForm.price || Number(exportForm.price) <= 0) { toastError(t("tbm.prixExport")); return; }
+    if (exportForm.availableIn.length === 0) { toastError(t("tbm.paysDest")); return; }
     const vid = editModal.id || editModal._id;
     setExportSaving(true);
     try {
@@ -2945,14 +2945,14 @@ export default function VendorDashboard() {
         }),
       });
       const d = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(d?.message || "Erreur lors de la conversion.");
-      toastSuccess("Annonce transformée en export, soumise à modération.");
+      if (!res.ok) throw new Error(d?.message || t("tbm.conversionKo"));
+      toastSuccess(t("tbm.exportOk"));
       setEditModal(null);
       setEditPhotos([]);
       setExportMode(false);
       loadPartnerVehicles();
     } catch (err) {
-      toastError(err.message || "Erreur réseau.");
+      toastError(err.message || t("tbm.reseau"));
     } finally {
       setExportSaving(false);
     }
@@ -2962,22 +2962,22 @@ export default function VendorDashboard() {
     if (contactingOrder || !bookingId) return;
     setContactingOrder(bookingId);
     const res = await openOrCreateChat("client_partner", null, bookingId);
-    if (!res.ok) toastError(res.message || "Impossible d'ouvrir la conversation.");
+    if (!res.ok) toastError(res.message || t("tbm.convKo"));
     setContactingOrder(null);
   };
 
   const handleDeleteVehicle = async (id) => {
-    if (!confirm("Supprimer définitivement cette annonce ?")) return;
+    if (!confirm(t("tbm.supprConf"))) return;
     try {
       const res = await fetch(`/api/vehicles/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        toastError(data.message || "Impossible de supprimer cette annonce.");
+        toastError(data.message || t("tbm.supprAnnonceKo"));
         return;
       }
-      toastSuccess("Annonce supprimée.");
+      toastSuccess(t("tbm.annonceSuppr"));
     } catch {
-      toastError("Erreur réseau — l'annonce n'a pas été supprimée.");
+      toastError(t("tbm.annonceReseauKo"));
       return;
     }
     loadPartnerVehicles();
@@ -2996,7 +2996,7 @@ export default function VendorDashboard() {
 
   const handleBulkDeleteVehicles = async () => {
     if (selectedVehicleIds.size === 0) return;
-    if (!confirm(`Supprimer définitivement ${selectedVehicleIds.size} annonce(s) sélectionnée(s) ?`)) return;
+    if (!confirm(t("tbm.supprSelConf", { n: selectedVehicleIds.size }))) return;
     setBulkDeleting(true);
     try {
       const r = await fetch("/api/vehicles/bulk-delete", {
@@ -3005,19 +3005,19 @@ export default function VendorDashboard() {
         body: JSON.stringify({ ids: [...selectedVehicleIds] }),
       });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { toastSuccess(d.message || "Annonces supprimées."); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
-      else toastError(d.message || "Erreur lors de la suppression.");
-    } catch { toastError("Erreur réseau."); }
+      if (r.ok) { toastSuccess(d.message || t("tbm.annoncesSuppr")); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
+      else toastError(d.message || t("tbm.supprKo"));
+    } catch { toastError(t("tbm.reseau")); }
     setBulkDeleting(false);
   };
 
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const handleBulkAdjustPrice = async () => {
     if (selectedVehicleIds.size === 0) return;
-    const input = prompt("Ajuster le prix de la sélection de quel pourcentage ? (ex : 10 pour +10%, -15 pour -15%)");
+    const input = prompt(t("tbm.prixPrompt"));
     if (input === null) return;
     const pct = Number(input);
-    if (!Number.isFinite(pct) || pct === 0) { toastError("Pourcentage invalide."); return; }
+    if (!Number.isFinite(pct) || pct === 0) { toastError(t("tbm.pctInvalide")); return; }
     setBulkUpdating(true);
     try {
       const r = await fetch("/api/vehicles/bulk-update", {
@@ -3026,9 +3026,9 @@ export default function VendorDashboard() {
         body: JSON.stringify({ ids: [...selectedVehicleIds], priceAdjustPercent: pct }),
       });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { toastSuccess(d.message || "Prix mis à jour."); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
+      if (r.ok) { toastSuccess(d.message || t("tbm.prixMaj")); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
       else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     setBulkUpdating(false);
   };
 
@@ -3052,7 +3052,7 @@ export default function VendorDashboard() {
     if (conditionsLot.caution !== "") { body.caution = Number(conditionsLot.caution); body.cautionDevise = deviseConditionsLot; }
     if (conditionsLot.instantBook !== "inchange") body.instantBook = conditionsLot.instantBook === "oui";
     if (conditionsLot.duree !== "") body.dureeMinLocation = Number(conditionsLot.duree);
-    if (Object.keys(body).length === 1) { toastError("Renseignez au moins une condition."); return; }
+    if (Object.keys(body).length === 1) { toastError(t("tbm.condRequise")); return; }
     setBulkUpdating(true);
     try {
       const r = await fetch("/api/vehicles/bulk-update", {
@@ -3061,9 +3061,9 @@ export default function VendorDashboard() {
         body: JSON.stringify(body),
       });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { toastSuccess(d.message || "Conditions mises à jour."); setConditionsLot(null); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
+      if (r.ok) { toastSuccess(d.message || t("tbm.condMaj")); setConditionsLot(null); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
       else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     setBulkUpdating(false);
   };
 
@@ -3077,15 +3077,15 @@ export default function VendorDashboard() {
         body: JSON.stringify({ ids: [...selectedVehicleIds], manuallyPaused: paused }),
       });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { toastSuccess(paused ? "Véhicules mis en pause." : "Disponibilité reprise."); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
+      if (r.ok) { toastSuccess(paused ? t("tbm.enPause") : t("tbm.repris")); setSelectedVehicleIds(new Set()); loadPartnerVehicles(); }
       else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     setBulkUpdating(false);
   };
 
   const handleBulkDeleteDrivers = async () => {
     if (selectedDriverIds.size === 0) return;
-    if (!confirm(`Supprimer définitivement ${selectedDriverIds.size} profil(s) sélectionné(s) ?`)) return;
+    if (!confirm(t("tbm.supprProfilsConf", { n: selectedDriverIds.size }))) return;
     setBulkDeleting(true);
     try {
       const r = await fetch("/api/drivers/bulk-delete", {
@@ -3095,11 +3095,11 @@ export default function VendorDashboard() {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
-        toastSuccess(d.message || "Profils supprimés.");
+        toastSuccess(d.message || t("tbm.profilsSuppr"));
         setMyDrivers((prev) => prev.filter((drv) => !selectedDriverIds.has(drv._id)));
         setSelectedDriverIds(new Set());
-      } else toastError(d.message || "Erreur lors de la suppression.");
-    } catch { toastError("Erreur réseau."); }
+      } else toastError(d.message || t("tbm.supprKo"));
+    } catch { toastError(t("tbm.reseau")); }
     setBulkDeleting(false);
   };
 
@@ -3115,45 +3115,45 @@ export default function VendorDashboard() {
   // bookingController.updateBookingStatus) derrière un message de succès.
   const handleConfirm = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "confirmed");
-    if (r.ok) toastSuccess("Commande acceptée."); else toastError(r.message || "Impossible d'accepter la commande.");
-  }, [doUpdateStatus, toastSuccess, toastError]);
+    if (r.ok) toastSuccess(t("tbm.cmdAcceptee")); else toastError(r.message || t("tbm.cmdAccepterKo"));
+  }, [doUpdateStatus, toastSuccess, toastError, t]);
   const handlePrepare = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "preparing");
     const chauffeur = allOrders.find((o) => String(o.id) === String(id))?.type === "chauffeur";
-    if (r.ok) toastSuccess(chauffeur ? "Bon trajet : le client voit que vous êtes en route." : "En préparation.");
-    else toastError(r.message || (chauffeur ? "Impossible d'indiquer votre départ." : "Impossible de passer en préparation."));
-  }, [doUpdateStatus, toastSuccess, toastError, allOrders]);
+    if (r.ok) toastSuccess(chauffeur ? t("tbm.bonTrajet") : t("tbm.enPrep"));
+    else toastError(r.message || (chauffeur ? t("tbm.departKo") : t("tbm.prepKo")));
+  }, [doUpdateStatus, toastSuccess, toastError, allOrders, t]);
   const handleReady = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "ready");
-    if (r.ok) toastSuccess("Véhicule prêt."); else toastError(r.message || "Impossible de marquer le véhicule prêt.");
-  }, [doUpdateStatus, toastSuccess, toastError]);
+    if (r.ok) toastSuccess(t("tbm.pret")); else toastError(r.message || t("tbm.pretKo"));
+  }, [doUpdateStatus, toastSuccess, toastError, t]);
   const handleInProgress = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "in_progress");
     const chauffeur = allOrders.find((o) => String(o.id) === String(id))?.type === "chauffeur";
-    if (r.ok) toastSuccess(chauffeur ? "Mission démarrée : client à bord." : "En route !"); else toastError(r.message || "Impossible de démarrer la course.");
-  }, [doUpdateStatus, toastSuccess, toastError, allOrders]);
+    if (r.ok) toastSuccess(chauffeur ? t("tbm.missionDem") : t("tbm.enRoute")); else toastError(r.message || t("tbm.courseKo"));
+  }, [doUpdateStatus, toastSuccess, toastError, allOrders, t]);
   // Pièce détachée : expédition (suivi) et livraison — l'acompte reçu part
   // avec le changement de statut (voir bookingController.updateBookingStatus).
   const handleShipPart = useCallback(async (id, form = {}) => {
     const r = await updateBookingStatus(id, "in_progress", "", null, { tracking: { carrier: form.carrier, trackingNumber: form.trackingNumber }, depositReceived: !!form.depositReceived });
-    if (r.ok) { toastSuccess("Pièce expédiée."); setTimeout(() => refreshOrders(), 800); } else toastError(r.message || "Impossible de marquer l'expédition.");
-  }, [updateBookingStatus, refreshOrders, toastSuccess, toastError]);
+    if (r.ok) { toastSuccess(t("tbm.pieceExp")); setTimeout(() => refreshOrders(), 800); } else toastError(r.message || t("tbm.expKo"));
+  }, [updateBookingStatus, refreshOrders, toastSuccess, toastError, t]);
   const handleDeliverPart = useCallback(async (id, form = {}) => {
     const r = await updateBookingStatus(id, "waiting_client_validation", "", null, { depositReceived: !!form.depositReceived });
-    if (r.ok) { toastSuccess("Livrée — en attente de la confirmation du client."); setTimeout(() => refreshOrders(), 800); } else toastError(r.message || "Impossible de marquer la livraison.");
-  }, [updateBookingStatus, refreshOrders, toastSuccess, toastError]);
+    if (r.ok) { toastSuccess(t("tbm.livree")); setTimeout(() => refreshOrders(), 800); } else toastError(r.message || t("tbm.livKo"));
+  }, [updateBookingStatus, refreshOrders, toastSuccess, toastError, t]);
   const handleClientArrived = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "client_arrived");
-    if (r.ok) toastSuccess("Client arrivé."); else toastError(r.message || "Impossible d'enregistrer l'arrivée du client.");
-  }, [doUpdateStatus, toastSuccess, toastError]);
+    if (r.ok) toastSuccess(t("tbm.clientArrive")); else toastError(r.message || t("tbm.arriveeKo"));
+  }, [doUpdateStatus, toastSuccess, toastError, t]);
   const handleClientAbsent = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "client_absent");
-    toastError(r.ok ? "Absence enregistrée." : (r.message || "Impossible d'enregistrer l'absence."));
-  }, [doUpdateStatus, toastError]);
+    toastError(r.ok ? t("tbm.absence") : (r.message || t("tbm.absenceKo")));
+  }, [doUpdateStatus, toastError, t]);
   const handleComplete = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "completed");
-    if (r.ok) toastSuccess("Commande terminée."); else toastError(r.message || "Impossible de terminer la commande.");
-  }, [doUpdateStatus, toastSuccess, toastError]);
+    if (r.ok) toastSuccess(t("tbm.cmdTerminee")); else toastError(r.message || t("tbm.terminerKo"));
+  }, [doUpdateStatus, toastSuccess, toastError, t]);
 
   // Booking Engine Phase 5 — le partenaire note le client (targetType "client"
   // sur reviewController.createReview, réservé aux commandes terminées).
@@ -3165,11 +3165,11 @@ export default function VendorDashboard() {
         body: JSON.stringify({ bookingId, targetType: "client", targetId: clientId, note, commentaire }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) { toastSuccess("Client noté."); return { ok: true }; }
-      toastError(data.message || "Impossible d'enregistrer la note.");
+      if (res.ok) { toastSuccess(t("tbm.clientNote")); return { ok: true }; }
+      toastError(data.message || t("tbm.noteKo"));
       return { ok: false, message: data.message };
-    } catch { toastError("Erreur réseau."); return { ok: false }; }
-  }, [token, toastSuccess, toastError]);
+    } catch { toastError(t("tbm.reseau")); return { ok: false }; }
+  }, [token, toastSuccess, toastError, t]);
   // Bug réel corrigé (audit) : le bouton "Transaction non conclue" du formulaire
   // de transaction appelait onReject (→ status "cancelled", motif catégorisé
   // obligatoire) au lieu du statut dédié transaction_not_concluded que le
@@ -3178,8 +3178,8 @@ export default function VendorDashboard() {
   // la notification "réservation annulée" au lieu de "transaction non conclue".
   const handleTransactionNotConcluded = useCallback(async (id) => {
     const r = await doUpdateStatus(id, "transaction_not_concluded");
-    if (r.ok) toastError("Transaction non conclue enregistrée."); else toastError(r.message || "Impossible d'enregistrer.");
-  }, [doUpdateStatus, toastError]);
+    if (r.ok) toastError(t("tbm.txNonConclue")); else toastError(r.message || t("tbm.enregKo"));
+  }, [doUpdateStatus, toastError, t]);
 
   const loadTransactions = useCallback(async () => {
     if (!token) return;
@@ -3194,10 +3194,10 @@ export default function VendorDashboard() {
     try {
       const r = await fetch(`/api/bookings/${id}/transaction`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(txData) });
       const d = await r.json();
-      if (r.ok) { toastSuccess("Transaction enregistrée."); setGererModalId(null); setTimeout(() => { refreshOrders(); loadTransactions(); }, 800); }
+      if (r.ok) { toastSuccess(t("tbm.txEnr")); setGererModalId(null); setTimeout(() => { refreshOrders(); loadTransactions(); }, 800); }
       else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
-  }, [token, toastSuccess, toastError, refreshOrders, loadTransactions]);
+    } catch { toastError(t("tbm.reseau")); }
+  }, [token, toastSuccess, toastError, refreshOrders, loadTransactions, t]);
 
   // Téléchargement PDF authentifié (Bearer) — le lien <a href="/api/contracts/:id/pdf">
   // ne fonctionnait en réalité jamais : ces routes exigent un header
@@ -3208,14 +3208,14 @@ export default function VendorDashboard() {
     if (!token) return;
     try {
       const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-      if (!r.ok) { toastError("Impossible de télécharger le document."); return; }
+      if (!r.ok) { toastError(t("tbm.docKo")); return; }
       const blob = await r.blob();
       const objUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = objUrl; a.download = filename;
       a.click();
       URL.revokeObjectURL(objUrl);
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
   };
 
   // Bug réel corrigé (audit) : un partenaire en litige était un simple
@@ -3226,11 +3226,11 @@ export default function VendorDashboard() {
     try {
       const r = await fetch(`/api/bookings/${id}/dispute-response`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ message }) });
       const d = await r.json();
-      if (r.ok) { toastSuccess("Réponse envoyée à l'administration."); setTimeout(() => refreshOrders(), 500); }
+      if (r.ok) { toastSuccess(t("tbm.reponseEnvoyee")); setTimeout(() => refreshOrders(), 500); }
       else toastError(d.message || "Erreur.");
       return { ok: r.ok, message: d.message };
-    } catch { toastError("Erreur réseau."); return { ok: false }; }
-  }, [token, toastSuccess, toastError, refreshOrders]);
+    } catch { toastError(t("tbm.reseau")); return { ok: false }; }
+  }, [token, toastSuccess, toastError, refreshOrders, t]);
 
   // Leasing / crédit (2026-12-13) : décision du vendeur sur le financement.
   const handleFinancing = useCallback(async (id, decision) => {
@@ -3238,20 +3238,20 @@ export default function VendorDashboard() {
     try {
       const r = await fetch(`/api/bookings/${id}/financing-response`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ decision }) });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { toastSuccess(decision === "accepte" ? "Financement accepté : le client est prévenu." : "Financement refusé : le client est prévenu."); setTimeout(() => refreshOrders(), 500); }
+      if (r.ok) { toastSuccess(decision === "accepte" ? t("tbm.finAccepte") : t("tbm.finRefuse")); setTimeout(() => refreshOrders(), 500); }
       else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
-  }, [token, toastSuccess, toastError, refreshOrders]);
+    } catch { toastError(t("tbm.reseau")); }
+  }, [token, toastSuccess, toastError, refreshOrders, t]);
 
   const handleClaimCaution = useCallback(async (id, payload) => {
     if (!token) return;
     try {
       const r = await fetch(`/api/bookings/${id}/caution`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
       const d = await r.json();
-      if (r.ok) { toastSuccess("Caution traitée."); setTimeout(() => refreshOrders(), 500); }
+      if (r.ok) { toastSuccess(t("tbm.cautionOk")); setTimeout(() => refreshOrders(), 500); }
       else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
-  }, [token, toastSuccess, toastError, refreshOrders]);
+    } catch { toastError(t("tbm.reseau")); }
+  }, [token, toastSuccess, toastError, refreshOrders, t]);
 
   // ── Outils de palier : état des lieux, report de séance, échéancier ──────
   // Même forme que les handlers voisins : un PATCH, un toast, un rafraîchi.
@@ -3261,33 +3261,33 @@ export default function VendorDashboard() {
     try {
       const r = await fetch(`/api/bookings/${id}/etat-des-lieux`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
       const d = await r.json();
-      if (r.ok) { toastSuccess(`État des lieux de ${payload.moment === "depart" ? "départ" : "retour"} enregistré.`); setTimeout(() => refreshOrders(), 500); return true; }
+      if (r.ok) { toastSuccess(payload.moment === "depart" ? t("tbm.edlDepart") : t("tbm.edlRetour")); setTimeout(() => refreshOrders(), 500); return true; }
       toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     return false;
-  }, [token, toastSuccess, toastError, refreshOrders]);
+  }, [token, toastSuccess, toastError, refreshOrders, t]);
 
   const handleReportSeance = useCallback(async (id, payload) => {
     if (!token) return false;
     try {
       const r = await fetch(`/api/bookings/${id}/report-seance`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
       const d = await r.json();
-      if (r.ok) { toastSuccess("Nouvelle date proposée — le client doit l'accepter."); setTimeout(() => refreshOrders(), 500); return true; }
+      if (r.ok) { toastSuccess(t("tbm.dateProposee")); setTimeout(() => refreshOrders(), 500); return true; }
       toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     return false;
-  }, [token, toastSuccess, toastError, refreshOrders]);
+  }, [token, toastSuccess, toastError, refreshOrders, t]);
 
   const handleReglerEcheance = useCallback(async (id, numero, moyenPaiement) => {
     if (!token) return false;
     try {
       const r = await fetch(`/api/bookings/${id}/echeance/${numero}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ moyenPaiement }) });
       const d = await r.json();
-      if (r.ok) { toastSuccess(`Échéance ${numero} marquée réglée.`); setTimeout(() => refreshOrders(), 500); return true; }
+      if (r.ok) { toastSuccess(t("tbm.echeanceReglee", { n: numero })); setTimeout(() => refreshOrders(), 500); return true; }
       toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     return false;
-  }, [token, toastSuccess, toastError, refreshOrders]);
+  }, [token, toastSuccess, toastError, refreshOrders, t]);
 
   const handlePartnerConfirm = useCallback(async (id, payload) => {
     if (!token) return;
@@ -3295,13 +3295,13 @@ export default function VendorDashboard() {
       const r = await fetch(`/api/bookings/${id}/partner-confirm`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
       const d = await r.json();
       if (r.ok) {
-        if (!payload.clientPresent) toastError("Absence enregistrée.");
-        else toastSuccess(`Transaction enregistrée — ${fmtResa({ devise: payload.devise }, Number(payload.finalAmount))}. Attente validation client.`);
+        if (!payload.clientPresent) toastError(t("tbm.absence"));
+        else toastSuccess(t("tbm.txEnrAttente", { p: fmtResa({ devise: payload.devise }, Number(payload.finalAmount)) }));
         setGererModalId(null);
         setTimeout(() => { refreshOrders(); loadTransactions(); }, 800);
       } else toastError(d.message || "Erreur.");
-    } catch { toastError("Erreur réseau."); }
-  }, [token, toastSuccess, toastError, refreshOrders, loadTransactions, fmtResa]);
+    } catch { toastError(t("tbm.reseau")); }
+  }, [token, toastSuccess, toastError, refreshOrders, loadTransactions, fmtResa, t]);
 
   const loadInvoices = useCallback(async () => {
     if (!token) return;
@@ -3414,8 +3414,8 @@ export default function VendorDashboard() {
     if (!partEditModal || !partEditForm || !token) return;
     const f = partEditForm;
     const priceNum = Number(f.priceEntry);
-    if (!(priceNum > 0)) { toastError("Prix invalide."); return; }
-    if (f.images.length === 0) { toastError("Au moins une photo est requise."); return; }
+    if (!(priceNum > 0)) { toastError(t("tbm.prixInvalide")); return; }
+    if (f.images.length === 0) { toastError(t("tbm.photoRequise")); return; }
     setPartEditSaving(true);
     try {
       const r = await fetch(`/api/parts/${partEditModal._id}`, {
@@ -3433,11 +3433,11 @@ export default function VendorDashboard() {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.message || "Erreur serveur.");
-      toastSuccess("Pièce mise à jour.");
+      toastSuccess(t("tbm.pieceMaj"));
       setMyParts((prev) => prev.map((x) => (x._id === d.part._id ? d.part : x)));
       setPartEditModal(null); setPartEditForm(null);
     } catch (e) {
-      toastError(e.message || "Impossible d'enregistrer.");
+      toastError(e.message || t("tbm.enregKo"));
     } finally { setPartEditSaving(false); }
   };
 
@@ -3486,8 +3486,8 @@ export default function VendorDashboard() {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.message || "Import impossible.");
       setPartImportResult(d);
-      if (d.crees > 0) { toastSuccess(`${d.crees} pièce(s) importée(s) et publiée(s).`); loadMyParts(); }
-      else toastError("Aucune ligne valide dans le fichier.");
+      if (d.crees > 0) { toastSuccess(t("tbm.piecesImportees", { n: d.crees })); loadMyParts(); }
+      else toastError(t("tbm.aucuneLigne"));
     } catch (e) {
       toastError(e.message || "Import impossible.");
     } finally { setPartImportBusy(false); }
@@ -3520,27 +3520,27 @@ export default function VendorDashboard() {
         body: JSON.stringify({ action, reason }),
       });
       if (r.ok) {
-        toastSuccess(action === "accept" ? "Proposition acceptée." : "Proposition refusée.");
+        toastSuccess(action === "accept" ? t("tbm.propAcceptee") : t("tbm.propRefusee"));
         loadEmploymentRequests();
       } else {
         const d = await r.json().catch(() => ({}));
-        toastError(d.message || "Erreur lors de la réponse.");
+        toastError(d.message || t("tbm.reponseKo"));
       }
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("tbm.reseau")); }
     finally { setEmploymentDeclining(null); }
-  }, [token, loadEmploymentRequests, toastSuccess, toastError]);
+  }, [token, loadEmploymentRequests, toastSuccess, toastError, t]);
 
   const handleReject = useCallback(async () => {
     if (!rejectModal || !rejectReasonCode) return;
     const r = await updateBookingStatus(rejectModal, "cancelled", rejectNote, rejectReasonCode);
     if (r.ok) {
-      toastSuccess("Commande refusée.");
+      toastSuccess(t("tbm.cmdRefusee"));
       setRejectModal(null); setRejectNote(""); setRejectReasonCode(""); setGererModalId(null);
       setTimeout(() => refreshOrders(), 800);
     } else {
-      toastError(r.message || "Impossible de refuser la commande.");
+      toastError(r.message || t("tbm.refuserKo"));
     }
-  }, [rejectModal, rejectNote, rejectReasonCode, updateBookingStatus, toastSuccess, toastError, refreshOrders]);
+  }, [rejectModal, rejectNote, rejectReasonCode, updateBookingStatus, toastSuccess, toastError, refreshOrders, t]);
 
   const handleGerer = useCallback((order) => {
     setGererModalId(order.id);
@@ -3563,14 +3563,14 @@ export default function VendorDashboard() {
         const d = await r.json().catch(() => null);
         if (cancelled) return;
         if (r.ok && d?.booking) setOrderDetail(d.booking);
-        else if (r.status === 403) setDetailError("Fiche non accessible pour cette réservation.");
-        else if (r.status === 404) setDetailError("Réservation introuvable côté serveur.");
-        else setDetailError(d?.message || "Impossible de charger les documents de cette réservation.");
+        else if (r.status === 403) setDetailError(t("tbm.fiche403"));
+        else if (r.status === 404) setDetailError(t("tbm.resa404"));
+        else setDetailError(d?.message || t("tbm.docsResaKo"));
       })
-      .catch(() => { if (!cancelled) setDetailError("Connexion au serveur impossible — documents non chargés."); })
+      .catch(() => { if (!cancelled) setDetailError(t("tbm.serveurKo")); })
       .finally(() => { if (!cancelled) setDetailLoading(false); });
     return () => { cancelled = true; };
-  }, [gererModalId, token]);
+  }, [gererModalId, token, t]);
 
   const handlePartnerVerifyKyc = useCallback(async (id, decision, note) => {
     if (!token) return;
@@ -3582,15 +3582,15 @@ export default function VendorDashboard() {
       });
       const d = await r.json();
       if (r.ok) {
-        if (decision === "verifie") toastSuccess("Identité client vérifiée en présentiel.");
-        else toastError("Document rejeté. Client notifié.");
+        if (decision === "verifie") toastSuccess(t("tbm.idVerifiee"));
+        else toastError(t("tbm.docRejete"));
         setOrderDetail((prev) => prev ? { ...prev, partnerKycVerification: d.booking?.partnerKycVerification } : prev);
         setTimeout(() => refreshOrders(), 600);
       } else {
-        toastError(d.message || "Erreur lors de la vérification.");
+        toastError(d.message || t("tbm.verifKo"));
       }
-    } catch { toastError("Erreur réseau."); }
-  }, [token, toastSuccess, toastError, refreshOrders]);
+    } catch { toastError(t("tbm.reseau")); }
+  }, [token, toastSuccess, toastError, refreshOrders, t]);
 
   // Agrégation serveur (server/controllers/bookingController.getPartnerStats)
   // — source de vérité pour revenu/commission/reversement, jamais recalculée
@@ -3629,8 +3629,8 @@ export default function VendorDashboard() {
     setRefreshing(true);
     await Promise.all([refreshOrders(), loadPartnerVehicles(), loadMyDrivers(), loadMyActivities(), loadInvoices(), loadTransactions(), loadContracts(), loadPartnerStats(), loadAnalytics()]);
     setRefreshing(false);
-    toastSuccess("Données actualisées.");
-  }, [refreshOrders, loadPartnerVehicles, loadMyDrivers, loadMyActivities, loadInvoices, loadTransactions, loadContracts, loadPartnerStats, loadAnalytics, toastSuccess]);
+    toastSuccess(t("tbm.actualise"));
+  }, [refreshOrders, loadPartnerVehicles, loadMyDrivers, loadMyActivities, loadInvoices, loadTransactions, loadContracts, loadPartnerStats, loadAnalytics, toastSuccess, t]);
 
   useEffect(() => { loadMyDrivers(); }, [loadMyDrivers]);
   useEffect(() => { loadMyActivities(); }, [loadMyActivities]);
@@ -3654,7 +3654,7 @@ export default function VendorDashboard() {
     const url = new URL(window.location.href); url.searchParams.delete("modifier");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     if (annonce) ouvrir(annonce);
-    else toastError("Cette annonce est introuvable — elle a peut-être été supprimée.");
+    else toastError(t("tbm.introuvable"));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myDrivers, myActivities, myParts, driverLoading, activityLoading, partLoading]);
   useEffect(() => { loadEmploymentRequests(); }, [loadEmploymentRequests]);
