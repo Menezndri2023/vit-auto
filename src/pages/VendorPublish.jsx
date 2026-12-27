@@ -9,59 +9,50 @@ import { PAYMENTS_ENABLED_FALLBACK, PAYMENTS_DISABLED_NOTICE } from "../config/f
 import { achatsNumeriquesPermis } from "../utils/achatsNumeriques";
 import { Car, Globe, PackageOpen, CheckCircle2, Hourglass, XCircle, Wallet, Search, AlertTriangle, Lightbulb, Megaphone, Eye, Trash2, Zap, FilePen, Tag, Play, Archive, History, Award } from "lucide-react";
 import { ListingForm } from "./ImporterDashboard";
+import { useI18n } from "../context/I18nContext";
+import { localeDe } from "../utils/localeLangue";
 import styles from "./VendorPublish.module.css";
 
 // Montants véhicule/réservation stockés en USD (server/models/ExchangeRate.js) :
 // ils s'affichent comme partout ailleurs — dirham par défaut, prix saisi par le
 // partenaire tel quel (PriceTag). Jusqu'au 2026-12-02 ils sortaient en « USD »
 // bruts (« 0 USD » de revenus, « 45 USD / jour »).
-const fmtIE = (p, c = "EUR") => p ? `${Number(p).toLocaleString("fr-FR")} ${c}` : "—";
+const fmtIE = (p, c = "EUR", lang) => p ? `${Number(p).toLocaleString(localeDe(lang))} ${c}` : "—";
 
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fmtDate = (d, lang) => d ? new Date(d).toLocaleDateString(localeDe(lang), { day: "2-digit", month: "short", year: "numeric" }) : "—";
+
+// Libellés traduits (src/i18n/espacePartenaire.js) ; les couleurs restent ci-dessous.
+const libStatut = (t, s) => (STATUS_CFG[s] ? t(`pub.st.${s}`) : s);
+const libStatutIE = (t, s) => (["approved", "rejected", "sold", "archived"].includes(s) ? t(`pub.ie.${s}`) : t(`pub.st.${IE_STATUS_CFG[s] ? s : "pending"}`));
+const dureeBoost = (t, jours) => (jours === 1 ? t("pub.j1") : t("pub.jn", { n: jours }));
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
 const STATUS_CFG = {
-  approved: { label: "Publié",      color: "#10b981", bg: "#ecfdf5", dot: "#10b981" },
-  pending:  { label: "En attente",  color: "#f59e0b", bg: "#fffbeb", dot: "#f59e0b" },
-  rejected: { label: "Rejeté",      color: "#ef4444", bg: "#fef2f2", dot: "#ef4444" },
-  draft:    { label: "Brouillon",   color: "#64748b", bg: "#f1f5f9", dot: "#64748b" },
-  sold:     { label: "Vendu",       color: "#1e3a6e", bg: "#eef1f8", dot: "#1e3a6e" },
-  archived: { label: "Archivé",     color: "#94a3b8", bg: "#f8fafc", dot: "#94a3b8" },
+  approved: { color: "#10b981", bg: "#ecfdf5", dot: "#10b981" },
+  pending:  { color: "#f59e0b", bg: "#fffbeb", dot: "#f59e0b" },
+  rejected: { color: "#ef4444", bg: "#fef2f2", dot: "#ef4444" },
+  draft:    { color: "#64748b", bg: "#f1f5f9", dot: "#64748b" },
+  sold:     { color: "#1e3a6e", bg: "#eef1f8", dot: "#1e3a6e" },
+  archived: { color: "#94a3b8", bg: "#f8fafc", dot: "#94a3b8" },
 };
 
 const TYPE_CFG = {
-  location:  { label: "Location",  color: "#1e3a6e", bg: "rgba(30, 58, 110,.10)" },
-  vente:     { label: "Vente",     color: "#ff4d2d", bg: "rgba(255,77,45,.10)"  },
-  chauffeur: { label: "Chauffeur", color: "#0ea5e9", bg: "rgba(14,165,233,.10)" },
+  location:  { color: "#1e3a6e", bg: "rgba(30, 58, 110,.10)" },
+  vente:     { color: "#ff4d2d", bg: "rgba(255,77,45,.10)"  },
+  chauffeur: { color: "#0ea5e9", bg: "rgba(14,165,233,.10)" },
 };
 
 const IE_STATUS_CFG = {
-  draft:    { label: "Brouillon",  color: "#94a3b8", bg: "#f8fafc" },
-  pending:  { label: "En attente", color: "#f59e0b", bg: "#fffbeb" },
-  approved: { label: "Publiée",    color: "#10b981", bg: "#ecfdf5" },
-  rejected: { label: "Refusée",    color: "#ef4444", bg: "#fef2f2" },
-  sold:     { label: "Vendue",     color: "#1e3a6e", bg: "#f0f4ff" },
-  archived: { label: "Archivée",   color: "#64748b", bg: "#f8fafc" },
+  draft:    { color: "#94a3b8", bg: "#f8fafc" },
+  pending:  { color: "#f59e0b", bg: "#fffbeb" },
+  approved: { color: "#10b981", bg: "#ecfdf5" },
+  rejected: { color: "#ef4444", bg: "#fef2f2" },
+  sold:     { color: "#1e3a6e", bg: "#f0f4ff" },
+  archived: { color: "#64748b", bg: "#f8fafc" },
 };
 
-const PROFILE_STATUS = {
-  none:      { label: "Non soumis",  color: "#94a3b8", bg: "#f8fafc", icon: "⬜" },
-  pending:   { label: "En examen",   color: "#f59e0b", bg: "#fffbeb", icon: "⏳" },
-  verified:  { label: "Vérifié",     color: "#10b981", bg: "#ecfdf5", icon: "✅" },
-  rejected:  { label: "Refusé",      color: "#ef4444", bg: "#fef2f2", icon: "❌" },
-  suspended: { label: "Suspendu",    color: "#ef4444", bg: "#fef2f2", icon: "🚫" },
-};
-
-const FILTER_TABS = [
-  { key: "all",      label: "Toutes"      },
-  { key: "approved", label: "Publiées"    },
-  { key: "pending",  label: "En attente"  },
-  { key: "rejected", label: "Rejetées"    },
-  { key: "draft",    label: "Brouillons"  },
-  { key: "sold",     label: "Vendues"     },
-  { key: "archived", label: "Archivées"   },
-];
+const FILTER_TABS = ["all", "approved", "pending", "rejected", "draft", "sold", "archived"];
 
 // ── Utilitaires ───────────────────────────────────────────────────────────────
 
@@ -87,9 +78,12 @@ const ScoreBar = ({ score }) => {
 // ── Carte véhicule standard ───────────────────────────────────────────────────
 const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen }) => {
   const { fmtUSD: fmt } = useCurrency();
+  const { t, lang } = useI18n();
   const [showHistory, setShowHistory] = useState(false);
   const st   = STATUS_CFG[v.status]   || STATUS_CFG.pending;
+  const stLabel = t(`pub.st.${STATUS_CFG[v.status] ? v.status : "pending"}`);
   const tp   = TYPE_CFG[v.type]       || TYPE_CFG.location;
+  const tpLabel = t(`pub.t.${TYPE_CFG[v.type] ? v.type : "location"}`);
   const vst  = vehicleStats(v.id || v._id, bookings);
   const hasScore = v.validationScore != null && v.status !== "approved";
   const isLive = ["approved", "pending", "rejected"].includes(v.status);
@@ -101,18 +95,18 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
           ? <img src={v.image} alt={v.name} loading="lazy" decoding="async" />
           : <span className={styles.cardThumbFallback}><Car size={40} aria-hidden="true" /></span>
         }
-        <span className={styles.statusDot} style={{ background: st.dot }} title={st.label} />
+        <span className={styles.statusDot} style={{ background: st.dot }} title={stLabel} />
       </div>
       <div className={styles.cardBody}>
         <div className={styles.cardTop}>
           <div className={styles.cardNameRow}>
-            <span className={styles.cardName}>{v.name || v.title || "Véhicule"}</span>
-            <span className={styles.typeBadge} style={{ color: tp.color, background: tp.bg }}>{tp.label}</span>
-            <span className={styles.statusBadge} style={{ color: st.color, background: st.bg }}>{st.label}</span>
+            <span className={styles.cardName}>{v.name || v.title || t("pub.vehicule")}</span>
+            <span className={styles.typeBadge} style={{ color: tp.color, background: tp.bg }}>{tpLabel}</span>
+            <span className={styles.statusBadge} style={{ color: st.color, background: st.bg }}>{stLabel}</span>
           </div>
           <p className={styles.cardMeta}>
             {v.type === "location"
-              ? <PriceTag amountUSD={v.pricePerDay || 0} enteredAmount={v.pricePerDayEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} devisePrix={v.prixDevise} suffix=" / jour" />
+              ? <PriceTag amountUSD={v.pricePerDay || 0} enteredAmount={v.pricePerDayEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} devisePrix={v.prixDevise} suffix={t("pub.parJour")} />
               : <PriceTag amountUSD={v.priceForSale || 0} enteredAmount={v.priceForSaleEntered} enteredCurrency={v.priceEntryCurrency} pinnedCurrency={v.currency} devisePrix={v.prixDevise} />}
             {v.ville ? ` · ${v.ville}` : ""}
             {v.year  ? ` · ${v.year}`  : ""}
@@ -127,11 +121,11 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
           </div>
         )}
         <div className={styles.miniStats}>
-          <div className={styles.miniStat}><span className={styles.miniVal}>{vst.bookings}</span><span className={styles.miniLbl}>Réservations</span></div>
+          <div className={styles.miniStat}><span className={styles.miniVal}>{vst.bookings}</span><span className={styles.miniLbl}>{t("pub.resa")}</span></div>
           <div className={styles.miniStatDivider} />
-          <div className={styles.miniStat}><span className={styles.miniVal}>{vst.completed}</span><span className={styles.miniLbl}>Terminées</span></div>
+          <div className={styles.miniStat}><span className={styles.miniVal}>{vst.completed}</span><span className={styles.miniLbl}>{t("pub.terminees")}</span></div>
           <div className={styles.miniStatDivider} />
-          <div className={styles.miniStat}><span className={styles.miniVal} style={{ color: "#10b981" }}>{fmt(vst.revenue)}</span><span className={styles.miniLbl}>Revenus</span></div>
+          <div className={styles.miniStat}><span className={styles.miniVal} style={{ color: "#10b981" }}>{fmt(vst.revenue)}</span><span className={styles.miniLbl}>{t("pub.revenus")}</span></div>
         </div>
         <div className={styles.cardActions}>
           {/* Actif même paiements fermés : la demande ne prélève rien, elle
@@ -142,37 +136,37 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
               onClick={() => onBoost(v)}
               title={!paymentsOpen ? PAYMENTS_DISABLED_NOTICE : undefined}
             >
-              <Zap size={14} aria-hidden="true" /> Booster
+              <Zap size={14} aria-hidden="true" /> {t("pub.booster")}
             </button>
           )}
           {v.status === "rejected" && (
-            <span className={styles.rejectTip}>Corrigez votre annonce et soumettez à nouveau</span>
+            <span className={styles.rejectTip}>{t("pub.corrigez")}</span>
           )}
           {isLive && (
-            <button className={styles.deleteBtn} style={{ background: "#f1f5f9", color: "#475569" }} onClick={() => onLifecycle(v, "draft")}><FilePen size={14} aria-hidden="true" /> Brouillon</button>
+            <button className={styles.deleteBtn} style={{ background: "#f1f5f9", color: "#475569" }} onClick={() => onLifecycle(v, "draft")}><FilePen size={14} aria-hidden="true" /> {t("pub.brouillon")}</button>
           )}
           {isLive && (
-            <button className={styles.deleteBtn} style={{ background: "#eef1f8", color: "#1e3a6e" }} onClick={() => onLifecycle(v, "sold")}><Tag size={14} aria-hidden="true" /> Marquer vendu</button>
+            <button className={styles.deleteBtn} style={{ background: "#eef1f8", color: "#1e3a6e" }} onClick={() => onLifecycle(v, "sold")}><Tag size={14} aria-hidden="true" /> {t("pub.marquerVendu")}</button>
           )}
           {["draft", "archived"].includes(v.status) && (
-            <button className={styles.deleteBtn} style={{ background: "#ecfdf5", color: "#10b981" }} onClick={() => onLifecycle(v, "pending")}><Play size={14} aria-hidden="true" /> Remettre en vente</button>
+            <button className={styles.deleteBtn} style={{ background: "#ecfdf5", color: "#10b981" }} onClick={() => onLifecycle(v, "pending")}><Play size={14} aria-hidden="true" /> {t("pub.remettre")}</button>
           )}
           {v.status === "draft" && (
-            <button className={styles.deleteBtn} style={{ background: "#f8fafc", color: "#94a3b8" }} onClick={() => onLifecycle(v, "archived")}><Archive size={14} aria-hidden="true" /> Archiver</button>
+            <button className={styles.deleteBtn} style={{ background: "#f8fafc", color: "#94a3b8" }} onClick={() => onLifecycle(v, "archived")}><Archive size={14} aria-hidden="true" /> {t("pub.archiver")}</button>
           )}
           {v.statusHistory?.length > 0 && (
             <button className={styles.deleteBtn} style={{ background: "none", color: "#94a3b8" }} onClick={() => setShowHistory((s) => !s)}>
-              <History size={14} aria-hidden="true" /> Historique
+              <History size={14} aria-hidden="true" /> {t("pub.historique")}
             </button>
           )}
-          <button className={styles.deleteBtn} onClick={() => onDelete(v)}><Trash2 size={14} aria-hidden="true" /> Supprimer</button>
+          <button className={styles.deleteBtn} onClick={() => onDelete(v)}><Trash2 size={14} aria-hidden="true" /> {t("pub.supprimer")}</button>
         </div>
         {showHistory && (
           <div style={{ marginTop: 8, borderTop: "1px solid #f1f5f9", paddingTop: 8, fontSize: ".76rem", color: "#64748b" }}>
             {v.statusHistory.slice().reverse().map((h, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "2px 0" }}>
-                <span>{STATUS_CFG[h.status]?.label || h.status}</span>
-                <span>{new Date(h.changedAt).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                <span>{libStatut(t, h.status)}</span>
+                <span>{new Date(h.changedAt).toLocaleString(localeDe(lang), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
               </div>
             ))}
           </div>
@@ -187,14 +181,15 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
 // pricingEngine.getBoostPrice) — POST /api/subscriptions/boost {vehicleId, tier},
 // activé après confirmation admin du paiement (subscriptionController.js).
 const BOOST_TIERS = [
-  { tier: "24h",           label: "Flash 24 h",       days: "1 jour",   color: "#f59e0b" },
-  { tier: "7d",             label: "Semaine",          days: "7 jours",  color: "#0ea5e9" },
-  { tier: "30d",            label: "Mise en avant",    days: "30 jours", color: "#ff4d2d" },
-  { tier: "international",  label: "Internationale",   days: "30 jours", color: "#33508f" },
+  { tier: "24h",           jours: 1,  color: "#f59e0b" },
+  { tier: "7d",             jours: 7,  color: "#0ea5e9" },
+  { tier: "30d",            jours: 30, color: "#ff4d2d" },
+  { tier: "international",  jours: 30, color: "#33508f" },
 ];
 
 const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
   const { fmtUSD } = useCurrency();
+  const { t } = useI18n();
   const [prices, setPrices] = useState({});
   const [selected, setSelected] = useState("30d");
   const [submitting, setSubmitting] = useState(false);
@@ -219,11 +214,11 @@ const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
         body: JSON.stringify({ vehicleId, tier: selected }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) { setErr(data?.message || "Erreur lors de la demande de mise en avant."); return; }
+      if (!res.ok) { setErr(data?.message || t("pub.boostKo")); return; }
       onBoosted?.(data.message);
       onClose();
     } catch {
-      setErr("Erreur réseau — réessayez.");
+      setErr(t("pub.reseauKo"));
     } finally {
       setSubmitting(false);
     }
@@ -233,8 +228,8 @@ const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
     <div className={styles.modalOverlay} onClick={onClose}>
       <div className={styles.boostModal} onClick={(e) => e.stopPropagation()}>
         <button className={styles.modalClose} onClick={onClose}>✕</button>
-        <h2 className={styles.boostTitle}><Zap size={20} aria-hidden="true" /> Booster mon annonce</h2>
-        <p className={styles.boostSub}>Multipliez la visibilité de <strong>{vehicle?.name}</strong> et recevez plus de réservations.</p>
+        <h2 className={styles.boostTitle}><Zap size={20} aria-hidden="true" /> {t("pub.boostTitre")}</h2>
+        <p className={styles.boostSub}>{t("pub.boostSous", { nom: vehicle?.name || "" })}</p>
         <div className={styles.boostPacksGrid}>
           {BOOST_TIERS.map((b) => (
             <div
@@ -243,13 +238,13 @@ const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
               style={{ borderColor: b.color + (selected === b.tier ? "" : "44"), cursor: "pointer", outline: selected === b.tier ? `2px solid ${b.color}` : "none" }}
               onClick={() => setSelected(b.tier)}
             >
-              <div className={styles.boostPackName} style={{ color: b.color }}>{b.label}</div>
+              <div className={styles.boostPackName} style={{ color: b.color }}>{t(`pub.b.${b.tier}`)}</div>
               <div className={styles.boostPackPrice}>{prices[b.tier] != null ? fmtUSD(prices[b.tier]) : "…"}</div>
-              <div className={styles.boostPackDays}>{b.days}</div>
+              <div className={styles.boostPackDays}>{dureeBoost(t, b.jours)}</div>
               <ul className={styles.boostPackFeatures}>
-                <li><span style={{ color: b.color }}>✓</span> Badge Sponsorisé</li>
-                <li><span style={{ color: b.color }}>✓</span> Priorité dans le catalogue</li>
-                {b.tier === "international" && <li><span style={{ color: b.color }}>✓</span> Visibilité multi-pays</li>}
+                <li><span style={{ color: b.color }}>✓</span> {t("pub.badgeSpons")}</li>
+                <li><span style={{ color: b.color }}>✓</span> {t("pub.priorite")}</li>
+                {b.tier === "international" && <li><span style={{ color: b.color }}>✓</span> {t("pub.multiPays")}</li>}
               </ul>
             </div>
           ))}
@@ -261,10 +256,10 @@ const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
           onClick={handleBoost}
           disabled={submitting}
         >
-          {submitting ? "Envoi…" : "Demander la mise en avant →"}
+          {submitting ? t("pub.envoi") : t("pub.demander")}
         </button>
         <p style={{ fontSize: ".72rem", color: "#94a3b8", margin: "8px 0 0" }}>
-          Activée après confirmation du paiement par notre équipe.
+          {t("pub.activee")}
         </p>
       </div>
     </div>
@@ -281,6 +276,7 @@ const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
 // ═════════════════════════════════════════════════════════════════════════════
 const VendorPublish = () => {
   const { fmtUSD: fmt } = useCurrency();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, token } = useAuth();
@@ -336,9 +332,9 @@ const VendorPublish = () => {
   }, [mainTab, loadIeData]);
 
   const deleteIeListing = async (id) => {
-    if (!confirm("Supprimer cette annonce ?")) return;
+    if (!confirm(t("pub.ieSupprConf"))) return;
     await fetch(`/api/import-export/listings/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
-    showIeMsg("Annonce supprimée.");
+    showIeMsg(t("pub.supprimee"));
     loadIeData();
   };
 
@@ -373,9 +369,9 @@ const VendorPublish = () => {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) { toastOk("Annonce supprimée."); loadPartnerVehicles?.(); }
-      else { toastErr("Impossible de supprimer cette annonce."); }
-    } catch { toastErr("Erreur réseau — réessayez."); }
+      if (res.ok) { toastOk(t("pub.supprimee")); loadPartnerVehicles?.(); }
+      else { toastErr(t("pub.supprKo")); }
+    } catch { toastErr(t("pub.reseauKo")); }
     finally { setDeleting(false); setDelete(null); }
   };
 
@@ -390,9 +386,9 @@ const VendorPublish = () => {
         body: JSON.stringify({ status }),
       });
       const d = await res.json().catch(() => ({}));
-      if (res.ok) { toastOk("Statut mis à jour."); loadPartnerVehicles?.(); }
-      else { toastErr(d.message || "Erreur lors de la mise à jour."); }
-    } catch { toastErr("Erreur réseau — réessayez."); }
+      if (res.ok) { toastOk(t("pub.statutMaj")); loadPartnerVehicles?.(); }
+      else { toastErr(d.message || t("pub.majKo")); }
+    } catch { toastErr(t("pub.reseauKo")); }
   };
 
   const hasBadge   = !!ieProfile?.badgeLevel && ieProfile.badgeLevel !== "none";
@@ -405,20 +401,20 @@ const VendorPublish = () => {
       {/* ── En-tête ── */}
       <div className={styles.header}>
         <div>
-          <h1 className={styles.title}>Gestion des publications</h1>
-          <p className={styles.sub}>Gérez, boostez et suivez vos annonces — véhicules & import/export.</p>
+          <h1 className={styles.title}>{t("pub.titre")}</h1>
+          <p className={styles.sub}>{t("pub.sous")}</p>
         </div>
         <div className={styles.headerActions}>
           {mainTab === "vehicles" && (
             <>
               <Link to="/partner-fleet-import" className={styles.importBtn}>
-                <PackageOpen size={16} aria-hidden="true" /> Importer ma flotte
+                <PackageOpen size={16} aria-hidden="true" /> {t("pub.importer")}
               </Link>
-              <button className={styles.newBtn} onClick={() => navigate("/vendor")}>+ Nouvelle annonce</button>
+              <button className={styles.newBtn} onClick={() => navigate("/vendor")}>{t("pub.nouvelle")}</button>
             </>
           )}
           {mainTab === "import-export" && isVerified && (
-            <button className={styles.newBtn} onClick={() => setShowIeForm(true)}><Globe size={16} aria-hidden="true" /> Nouvelle annonce IE</button>
+            <button className={styles.newBtn} onClick={() => setShowIeForm(true)}><Globe size={16} aria-hidden="true" /> {t("pub.nouvelleIe")}</button>
           )}
         </div>
       </div>
@@ -426,23 +422,23 @@ const VendorPublish = () => {
       {/* ── Onglets principaux ── */}
       <div style={{ display: "flex", gap: 4, marginBottom: 24, borderBottom: "2px solid #f1f5f9" }}>
         {[
-          { key: "vehicles",      Icone: Car, label: "Véhicules" },
-          { key: "import-export", Icone: Globe, label: "Import / Export" },
-        ].map((t) => (
+          { key: "vehicles",      Icone: Car, label: t("pub.vehicules") },
+          { key: "import-export", Icone: Globe, label: t("pub.ie") },
+        ].map((o) => (
           <button
-            key={t.key}
-            onClick={() => setMainTab(t.key)}
+            key={o.key}
+            onClick={() => setMainTab(o.key)}
             style={{
               display: "inline-flex", alignItems: "center", gap: 7,
               padding: "10px 22px", border: "none", background: "none", cursor: "pointer",
               fontWeight: 700, fontSize: ".92rem",
-              color: mainTab === t.key ? "#ff4d2d" : "#64748b",
-              borderBottom: mainTab === t.key ? "2.5px solid #ff4d2d" : "2.5px solid transparent",
+              color: mainTab === o.key ? "#ff4d2d" : "#64748b",
+              borderBottom: mainTab === o.key ? "2.5px solid #ff4d2d" : "2.5px solid transparent",
               marginBottom: -2, transition: "all .2s",
             }}
           >
-            <t.Icone size={17} aria-hidden="true" /> {t.label}
-            {t.key === "import-export" && ieListings.length > 0 && (
+            <o.Icone size={17} aria-hidden="true" /> {o.label}
+            {o.key === "import-export" && ieListings.length > 0 && (
               <span style={{ marginLeft: 6, background: "#ff4d2d", color: "#fff", borderRadius: 99, padding: "1px 7px", fontSize: ".72rem" }}>
                 {ieListings.length}
               </span>
@@ -458,25 +454,25 @@ const VendorPublish = () => {
         <>
           {/* KPI */}
           <div className={styles.kpiRow}>
-            <div className={styles.kpiCard}><span className={styles.kpiIcon}><PackageOpen size={20} aria-hidden="true" /></span><span className={styles.kpiValue}>{partnerVehicles.length}</span><span className={styles.kpiLabel}>Total annonces</span></div>
-            <div className={styles.kpiCard}><span className={styles.kpiIcon} style={{ color: "#10b981" }}><CheckCircle2 size={20} aria-hidden="true" /></span><span className={styles.kpiValue} style={{ color: "#10b981" }}>{published}</span><span className={styles.kpiLabel}>Publiées</span></div>
-            <div className={styles.kpiCard}><span className={styles.kpiIcon} style={{ color: "#f59e0b" }}><Hourglass size={20} aria-hidden="true" /></span><span className={styles.kpiValue} style={{ color: "#f59e0b" }}>{pending}</span><span className={styles.kpiLabel}>En attente</span></div>
-            <div className={styles.kpiCard}><span className={styles.kpiIcon} style={{ color: "#ef4444" }}><XCircle size={20} aria-hidden="true" /></span><span className={styles.kpiValue} style={{ color: "#ef4444" }}>{rejected}</span><span className={styles.kpiLabel}>Rejetées</span></div>
-            <div className={styles.kpiCard}><span className={styles.kpiIcon} style={{ color: "#10b981" }}><Wallet size={20} aria-hidden="true" /></span><span className={styles.kpiValue} style={{ color: "#10b981" }}>{fmt(totalRevenue)}</span><span className={styles.kpiLabel}>Revenus générés</span></div>
+            <div className={styles.kpiCard}><span className={styles.kpiIcon}><PackageOpen size={20} aria-hidden="true" /></span><span className={styles.kpiValue}>{partnerVehicles.length}</span><span className={styles.kpiLabel}>{t("pub.k.total")}</span></div>
+            <div className={styles.kpiCard}><span className={styles.kpiIcon} style={{ color: "#10b981" }}><CheckCircle2 size={20} aria-hidden="true" /></span><span className={styles.kpiValue} style={{ color: "#10b981" }}>{published}</span><span className={styles.kpiLabel}>{t("pub.f.approved")}</span></div>
+            <div className={styles.kpiCard}><span className={styles.kpiIcon} style={{ color: "#f59e0b" }}><Hourglass size={20} aria-hidden="true" /></span><span className={styles.kpiValue} style={{ color: "#f59e0b" }}>{pending}</span><span className={styles.kpiLabel}>{t("pub.f.pending")}</span></div>
+            <div className={styles.kpiCard}><span className={styles.kpiIcon} style={{ color: "#ef4444" }}><XCircle size={20} aria-hidden="true" /></span><span className={styles.kpiValue} style={{ color: "#ef4444" }}>{rejected}</span><span className={styles.kpiLabel}>{t("pub.f.rejected")}</span></div>
+            <div className={styles.kpiCard}><span className={styles.kpiIcon} style={{ color: "#10b981" }}><Wallet size={20} aria-hidden="true" /></span><span className={styles.kpiValue} style={{ color: "#10b981" }}>{fmt(totalRevenue)}</span><span className={styles.kpiLabel}>{t("pub.k.revenus")}</span></div>
           </div>
 
           {/* Toolbar */}
           <div className={styles.toolbar}>
             <div className={styles.filterTabs}>
-              {FILTER_TABS.map((t) => {
-                const count = t.key === "all" ? partnerVehicles.length : partnerVehicles.filter((v) => v.status === t.key).length;
+              {FILTER_TABS.map((cle) => {
+                const count = cle === "all" ? partnerVehicles.length : partnerVehicles.filter((v) => v.status === cle).length;
                 return (
                   <button
-                    key={t.key}
-                    className={`${styles.filterTab} ${filter === t.key ? styles.filterTabActive : ""}`}
-                    onClick={() => setFilter(t.key)}
+                    key={cle}
+                    className={`${styles.filterTab} ${filter === cle ? styles.filterTabActive : ""}`}
+                    onClick={() => setFilter(cle)}
                   >
-                    {t.label}
+                    {t(`pub.f.${cle}`)}
                     {count > 0 && <span className={styles.filterCount}>{count}</span>}
                   </button>
                 );
@@ -484,7 +480,7 @@ const VendorPublish = () => {
             </div>
             <div className={styles.searchWrap}>
               <span className={styles.searchIcon}><Search size={16} aria-hidden="true" /></span>
-              <input className={styles.searchInput} placeholder="Rechercher par nom ou ville..." value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input className={styles.searchInput} placeholder={t("pub.recherche")} value={search} onChange={(e) => setSearch(e.target.value)} />
               {search && <button className={styles.searchClear} onClick={() => setSearch("")}>✕</button>}
             </div>
           </div>
@@ -492,9 +488,9 @@ const VendorPublish = () => {
           {rejected > 0 && (
             <div className={styles.rejectAlert}>
               <AlertTriangle size={18} aria-hidden="true" />
-              <span>Vous avez <strong>{rejected} annonce{rejected > 1 ? "s" : ""} rejetée{rejected > 1 ? "s" : ""}</strong>.{" "}
-                Corrigez les erreurs et publiez depuis{" "}
-                <button className={styles.alertLink} onClick={() => navigate("/vendor")}>Nouvelle annonce</button>.
+              <span><strong>{t(rejected > 1 ? "pub.rejetees" : "pub.rejetees1", { n: rejected })}</strong>{" "}
+                {t("pub.corrigezDepuis")}{" "}
+                <button className={styles.alertLink} onClick={() => navigate("/vendor")}>{t("pub.nouvelleLien")}</button>.
               </span>
             </div>
           )}
@@ -502,9 +498,9 @@ const VendorPublish = () => {
           {filtered.length === 0 ? (
             <div className={styles.emptyState}>
               <div className={styles.emptyIcon}><Car size={48} aria-hidden="true" /></div>
-              <h3>{search ? "Aucun résultat" : "Aucune annonce"}</h3>
-              <p>{search ? `Aucune annonce ne correspond à "${search}".` : "Publiez votre première annonce pour commencer à recevoir des réservations."}</p>
-              {!search && <button className={styles.newBtnSm} onClick={() => navigate("/vendor")}>Créer une annonce</button>}
+              <h3>{search ? t("pub.aucunRes") : t("pub.aucune")}</h3>
+              <p>{search ? t("pub.aucuneCorresp", { q: search }) : t("pub.premiere")}</p>
+              {!search && <button className={styles.newBtnSm} onClick={() => navigate("/vendor")}>{t("pub.creer")}</button>}
             </div>
           ) : (
             <div className={styles.cardGrid}>
@@ -518,8 +514,8 @@ const VendorPublish = () => {
             <div className={styles.tipBox}>
               <span className={styles.tipIcon}><Lightbulb size={18} aria-hidden="true" /></span>
               <div>
-                <strong>Conseil :</strong> Les annonces avec 4 photos ou plus et une description détaillée inspirent
-                davantage confiance et <strong>reçoivent plus de demandes</strong>.
+                <strong>{t("pub.conseil")}</strong> {t("pub.conseilTxt")}{" "}
+                <strong>{t("pub.conseilFort")}</strong>.
               </div>
             </div>
           )}
@@ -544,12 +540,12 @@ const VendorPublish = () => {
             <div style={{ background: "#fffbeb", border: "1.5px solid #f59e0b", borderRadius: 14, padding: "20px 24px", marginBottom: 24, display: "flex", gap: 16, alignItems: "flex-start" }}>
               <span style={{ color: "#f59e0b", flexShrink: 0 }}><AlertTriangle size={28} aria-hidden="true" /></span>
               <div>
-                <strong style={{ display: "block", marginBottom: 4 }}>Terminez votre vérification pour publier en export</strong>
+                <strong style={{ display: "block", marginBottom: 4 }}>{t("pub.ie.verifTitre")}</strong>
                 <p style={{ margin: "0 0 12px", color: "#92400e", fontSize: ".88rem" }}>
-                  Comme pour la location et la vente : vérifiez votre identité, puis fournissez les documents demandés pour votre métier et votre entité. L'Offre Partenaire Fondateur n'est pas nécessaire.
+                  {t("pub.ie.verifTxt")}
                 </p>
                 <Link to="/vendor/dossier" style={{ display: "inline-block", padding: "9px 20px", background: "#f59e0b", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
-                  Terminer ma vérification →
+                  {t("pub.ie.terminer")}
                 </Link>
               </div>
             </div>
@@ -557,18 +553,18 @@ const VendorPublish = () => {
             <div style={{ background: "#fffbeb", border: "1.5px solid #f59e0b", borderRadius: 14, padding: "20px 24px", marginBottom: 24, display: "flex", gap: 16, alignItems: "center" }}>
               <span style={{ color: "#f59e0b", flexShrink: 0 }}><Hourglass size={28} aria-hidden="true" /></span>
               <div>
-                <strong>Candidature en cours d'examen</strong>
-                <p style={{ margin: "4px 0 0", color: "#92400e", fontSize: ".88rem" }}>Notre équipe examine votre dossier sous 48–72h ouvrables. Vous recevrez une notification.</p>
+                <strong>{t("pub.ie.examen")}</strong>
+                <p style={{ margin: "4px 0 0", color: "#92400e", fontSize: ".88rem" }}>{t("pub.ie.examenTxt")}</p>
               </div>
             </div>
           ) : ieProfile?.status === "rejected" ? (
             <div style={{ background: "#fef2f2", border: "1.5px solid #fca5a5", borderRadius: 14, padding: "20px 24px", marginBottom: 24, display: "flex", gap: 16, alignItems: "flex-start" }}>
               <span style={{ color: "#ef4444", flexShrink: 0 }}><XCircle size={28} aria-hidden="true" /></span>
               <div>
-                <strong>Candidature refusée</strong>
-                {ieProfile.rejectionReason && <p style={{ margin: "4px 0 8px", color: "#7f1d1d", fontSize: ".85rem" }}>Motif : {ieProfile.rejectionReason}</p>}
+                <strong>{t("pub.ie.refusee")}</strong>
+                {ieProfile.rejectionReason && <p style={{ margin: "4px 0 8px", color: "#7f1d1d", fontSize: ".85rem" }}>{t("dos.motif", { m: ieProfile.rejectionReason })}</p>}
                 <Link to="/vendor/pro?onglet=support" style={{ display: "inline-block", padding: "9px 20px", background: "#ef4444", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
-                  Contacter le support →
+                  {t("pub.ie.support")}
                 </Link>
               </div>
             </div>
@@ -577,26 +573,26 @@ const VendorPublish = () => {
               <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
                 <span style={{ color: "#10b981", flexShrink: 0 }}><CheckCircle2 size={28} aria-hidden="true" /></span>
                 <div>
-                  <strong style={{ display: "flex", alignItems: "center", gap: 6 }}>Partenaire Fondateur {hasBadge && <Award size={16} aria-hidden="true" style={{ color: "#d97706" }} />} {hasBadge ? ieProfile.badgeLevel.toUpperCase() : ""}</strong>
+                  <strong style={{ display: "flex", alignItems: "center", gap: 6 }}>{t("pub.ie.fondateur")} {hasBadge && <Award size={16} aria-hidden="true" style={{ color: "#d97706" }} />} {hasBadge ? ieProfile.badgeLevel.toUpperCase() : ""}</strong>
                   <p style={{ margin: "2px 0 0", color: "#065f46", fontSize: ".85rem" }}>
-                    Publiez vos véhicules à exporter — manuellement ou en masse (fichier/Google Sheet).
+                    {t("pub.ie.publiez")}
                   </p>
                 </div>
               </div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <button onClick={() => setShowIeForm(true)} style={{ padding: "9px 20px", background: "#10b981", color: "#fff", border: "none", borderRadius: 10, fontWeight: 700, cursor: "pointer" }}>
-                  + Nouvelle annonce
+                  {t("pub.nouvelle")}
                 </button>
                 <Link to="/partner-fleet-import?type=export" style={{ display: "inline-block", padding: "9px 20px", background: "#1e3a6e", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
-                  Importer en masse
+                  {t("pub.ie.masse")}
                 </Link>
                 <Link to="/importer-dashboard" style={{ display: "inline-block", padding: "9px 20px", border: "1.5px solid #10b981", color: "#10b981", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
-                  Tableau de bord complet →
+                  {t("pub.ie.complet")}
                 </Link>
               </div>
             </div>
           ) : (
-            <div style={{ textAlign: "center", padding: 24, color: "#94a3b8" }}>Chargement…</div>
+            <div style={{ textAlign: "center", padding: 24, color: "#94a3b8" }}>{t("pro.chargement")}</div>
           )}
 
           {/* KPIs Import/Export */}
@@ -604,22 +600,22 @@ const VendorPublish = () => {
             <div className={styles.kpiCard}>
               <span className={styles.kpiIcon}><Megaphone size={20} aria-hidden="true" /></span>
               <span className={styles.kpiValue}>{ieListings.length}</span>
-              <span className={styles.kpiLabel}>Total annonces IE</span>
+              <span className={styles.kpiLabel}>{t("pub.ie.total")}</span>
             </div>
             <div className={styles.kpiCard}>
               <span className={styles.kpiIcon} style={{ color: "#10b981" }}><CheckCircle2 size={20} aria-hidden="true" /></span>
               <span className={styles.kpiValue} style={{ color: "#10b981" }}>{ieListings.filter((l) => l.status === "approved").length}</span>
-              <span className={styles.kpiLabel}>Publiées</span>
+              <span className={styles.kpiLabel}>{t("pub.f.approved")}</span>
             </div>
             <div className={styles.kpiCard}>
               <span className={styles.kpiIcon} style={{ color: "#f59e0b" }}><Hourglass size={20} aria-hidden="true" /></span>
               <span className={styles.kpiValue} style={{ color: "#f59e0b" }}>{ieListings.filter((l) => l.status === "pending").length}</span>
-              <span className={styles.kpiLabel}>En attente</span>
+              <span className={styles.kpiLabel}>{t("pub.f.pending")}</span>
             </div>
             <div className={styles.kpiCard}>
               <span className={styles.kpiIcon} style={{ color: "#1e3a6e" }}><Eye size={20} aria-hidden="true" /></span>
               <span className={styles.kpiValue} style={{ color: "#1e3a6e" }}>{ieListings.reduce((acc, l) => acc + (l.views || 0), 0)}</span>
-              <span className={styles.kpiLabel}>Vues totales</span>
+              <span className={styles.kpiLabel}>{t("pub.ie.vues")}</span>
             </div>
           </div>
 
@@ -627,24 +623,25 @@ const VendorPublish = () => {
           {ieLoading ? (
             <div style={{ textAlign: "center", padding: 40, color: "#94a3b8" }}>
               <div className={styles.kpiIcon}><Hourglass size={24} aria-hidden="true" /></div>
-              <p>Chargement…</p>
+              <p>{t("pro.chargement")}</p>
             </div>
           ) : ieListings.length === 0 ? (
             <div className={styles.emptyState}>
               <div className={styles.emptyIcon}><Globe size={48} aria-hidden="true" /></div>
-              <h3>Aucune annonce import/export</h3>
-              <p>{isVerified ? "Publiez votre première annonce import/export." : "Terminez votre vérification partenaire pour publier des annonces."}</p>
+              <h3>{t("pub.ie.aucune")}</h3>
+              <p>{isVerified ? t("pub.ie.premiere") : t("pub.ie.verifPub")}</p>
               {isVerified && (
-                <button className={styles.newBtnSm} onClick={() => setShowIeForm(true)}>Créer une annonce IE</button>
+                <button className={styles.newBtnSm} onClick={() => setShowIeForm(true)}>{t("pub.ie.creer")}</button>
               )}
               {!user?.isFounder && (!ieProfile || ieProfile.status === "none") && (
-                <Link to="/vendor/dossier" className={styles.newBtnSm} style={{ textDecoration: "none" }}>Terminer ma vérification</Link>
+                <Link to="/vendor/dossier" className={styles.newBtnSm} style={{ textDecoration: "none" }}>{t("pub.ie.terminerCourt")}</Link>
               )}
             </div>
           ) : (
             <div className={styles.cardGrid}>
               {ieListings.map((l) => {
                 const st = IE_STATUS_CFG[l.status] || IE_STATUS_CFG.pending;
+                const stLabel = libStatutIE(t, l.status);
                 return (
                   <div key={l._id} className={styles.card}>
                     <div className={styles.cardThumb}>
@@ -652,32 +649,32 @@ const VendorPublish = () => {
                         ? <img src={l.mainPhoto} alt={l.title} loading="lazy" decoding="async" />
                         : <span className={styles.cardThumbFallback}><Car size={40} aria-hidden="true" /></span>
                       }
-                      <span className={styles.statusDot} style={{ background: st.color }} title={st.label} />
+                      <span className={styles.statusDot} style={{ background: st.color }} title={stLabel} />
                     </div>
                     <div className={styles.cardBody}>
                       <div className={styles.cardTop}>
                         <div className={styles.cardNameRow}>
                           <span className={styles.cardName}>{l.title}</span>
                           <span className={styles.typeBadge} style={{ color: "#ff4d2d", background: "rgba(255,77,45,.10)" }}>IE</span>
-                          <span className={styles.statusBadge} style={{ color: st.color, background: st.bg }}>{st.label}</span>
+                          <span className={styles.statusBadge} style={{ color: st.color, background: st.bg }}>{stLabel}</span>
                         </div>
-                        <p className={styles.cardMeta}>{l.make} {l.model} {l.year} · {l.sourceCountry} · {fmtDate(l.createdAt)}</p>
-                        <p className={styles.cardMeta} style={{ color: "#10b981", fontWeight: 700 }}>{fmtIE(l.price, l.currency)}</p>
+                        <p className={styles.cardMeta}>{l.make} {l.model} {l.year} · {l.sourceCountry} · {fmtDate(l.createdAt, lang)}</p>
+                        <p className={styles.cardMeta} style={{ color: "#10b981", fontWeight: 700 }}>{fmtIE(l.price, l.currency, lang)}</p>
                       </div>
                       <div className={styles.miniStats}>
-                        <div className={styles.miniStat}><span className={styles.miniVal}>{l.views || 0}</span><span className={styles.miniLbl}>Vues</span></div>
+                        <div className={styles.miniStat}><span className={styles.miniVal}>{l.views || 0}</span><span className={styles.miniLbl}>{t("pub.ie.vuesCourt")}</span></div>
                         <div className={styles.miniStatDivider} />
-                        <div className={styles.miniStat}><span className={styles.miniVal}>{l.inquiries || 0}</span><span className={styles.miniLbl}>Demandes</span></div>
+                        <div className={styles.miniStat}><span className={styles.miniVal}>{l.inquiries || 0}</span><span className={styles.miniLbl}>{t("pub.ie.demandes")}</span></div>
                         <div className={styles.miniStatDivider} />
-                        <div className={styles.miniStat}><span className={styles.miniVal}>{l.stockQty || 1}</span><span className={styles.miniLbl}>Stock</span></div>
+                        <div className={styles.miniStat}><span className={styles.miniVal}>{l.stockQty || 1}</span><span className={styles.miniLbl}>{t("pub.ie.stock")}</span></div>
                       </div>
                       {l.adminNote && (
                         <p style={{ fontSize: ".78rem", color: "#f59e0b", margin: "4px 0 0", padding: "4px 8px", background: "#fffbeb", borderRadius: 6 }}>
-                          Note admin : {l.adminNote}
+                          {t("pub.ie.noteAdmin", { n: l.adminNote })}
                         </p>
                       )}
                       <div className={styles.cardActions}>
-                        <button className={styles.deleteBtn} onClick={() => deleteIeListing(l._id)}><Trash2 size={14} aria-hidden="true" /> Supprimer</button>
+                        <button className={styles.deleteBtn} onClick={() => deleteIeListing(l._id)}><Trash2 size={14} aria-hidden="true" /> {t("pub.supprimer")}</button>
                       </div>
                     </div>
                   </div>
@@ -690,7 +687,7 @@ const VendorPublish = () => {
           {ieListings.length > 0 && (
             <div style={{ textAlign: "center", marginTop: 24 }}>
               <Link to="/importer-dashboard" style={{ color: "#1e3a6e", fontWeight: 700, textDecoration: "none" }}>
-                Accéder au tableau de bord importateur complet →
+                {t("pub.ie.acceder")}
               </Link>
             </div>
           )}
@@ -703,7 +700,7 @@ const VendorPublish = () => {
           vehicle={boostVehicle}
           token={token}
           onClose={() => setBoost(null)}
-          onBoosted={(msg) => toastOk(msg || "Demande de mise en avant envoyée.")}
+          onBoosted={(msg) => toastOk(msg || t("pub.boostEnvoye"))}
         />
       )}
 
@@ -712,12 +709,12 @@ const VendorPublish = () => {
         <div className={styles.modalOverlay} onClick={() => setDelete(null)}>
           <div className={styles.deleteModal} onClick={(e) => e.stopPropagation()}>
             <div className={styles.deleteIcon} style={{ color: "#ef4444" }}><Trash2 size={40} aria-hidden="true" /></div>
-            <h3>Supprimer cette annonce ?</h3>
-            <p><strong>{deleteVehicle.name || deleteVehicle.title}</strong> sera définitivement supprimée. Cette action est irréversible.</p>
+            <h3>{t("pub.supprTitre")}</h3>
+            <p><strong>{deleteVehicle.name || deleteVehicle.title}</strong> {t("pub.supprTxt")}</p>
             <div className={styles.deleteActions}>
-              <button className={styles.cancelBtn} onClick={() => setDelete(null)}>Annuler</button>
+              <button className={styles.cancelBtn} onClick={() => setDelete(null)}>{t("pub.annuler")}</button>
               <button className={styles.confirmDeleteBtn} onClick={confirmDelete} disabled={deleting}>
-                {deleting ? "Suppression…" : "Supprimer"}
+                {deleting ? t("pub.suppression") : t("pub.supprimer")}
               </button>
             </div>
           </div>
@@ -729,7 +726,7 @@ const VendorPublish = () => {
         <ListingForm
           token={token}
           onClose={() => setShowIeForm(false)}
-          onSaved={() => { setShowIeForm(false); showIeMsg("Annonce publiée !"); loadIeData(); }}
+          onSaved={() => { setShowIeForm(false); showIeMsg(t("pub.ie.publiee")); loadIeData(); }}
         />
       )}
     </div>

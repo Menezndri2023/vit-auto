@@ -24,6 +24,7 @@ import reservationActivite from "./reservationActivite.js";
 import reservationsServices from "./reservationsServices.js";
 import bonASavoir from "./bonASavoir.js";
 import espaceClient from "./espaceClient.js";
+import espacePartenaire from "./espacePartenaire.js";
 
 const translations = {
 
@@ -856,4 +857,4 @@ const translations = {
 // Fusion des vagues. En cas de clé en double, le module le plus récent gagne —
 // mais i18n.completude.test.js refuse les doublons : deux définitions d'une
 // même clé, c'est une traduction qu'on croit corriger sans effet.
-export default { ...translations, ...accueil, ...pagesPubliques, ...LIBELLES_METIER, ...services, ...pourquoi, ...chrome, ...faq, ...aide, ...catalogue, ...partenaires, ...importExport, ...tarifs, ...connexion, ...logistique, ...reservationActivite, ...reservationsServices, ...bonASavoir, ...espaceClient };
+export default { ...translations, ...accueil, ...pagesPubliques, ...LIBELLES_METIER, ...services, ...pourquoi, ...chrome, ...faq, ...aide, ...catalogue, ...partenaires, ...importExport, ...tarifs, ...connexion, ...logistique, ...reservationActivite, ...reservationsServices, ...bonASavoir, ...espaceClient, ...espacePartenaire };

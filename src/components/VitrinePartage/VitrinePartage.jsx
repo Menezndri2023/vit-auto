@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useI18n } from "../../context/I18nContext";
 import styles from "./VitrinePartage.module.css";
 import { CANAUX_VITRINE, lienAvecCanal } from "../../utils/lienCanal";
 
@@ -22,6 +23,7 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
   // surveille les requêtes en échec, et par rien d'autre : l'écran se
   // contentait de ne rien afficher.
   const { token } = useAuth();
+  const { t } = useI18n();
   const [vitrine, setVitrine] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [copie, setCopie] = useState(null);
@@ -34,9 +36,9 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
     fetch(url, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => { if (!annule) setVitrine(d); })
-      .catch(() => { if (!annule) setErreur("Lien de vitrine indisponible pour le moment."); });
+      .catch(() => { if (!annule) setErreur(t("vtr.indispo")); });
     return () => { annule = true; };
-  }, [partenaireId, token]);
+  }, [partenaireId, token, t]);
 
   // Retour visible et bref. Sans lui, le partenaire appuie deux fois faute de
   // savoir si le premier appui a compté — c'est exactement la plainte remontée
@@ -47,7 +49,7 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
       setCopie(cle);
       setTimeout(() => setCopie((c) => (c === cle ? null : c)), 1800);
     } catch {
-      setErreur("Copie impossible — sélectionnez le lien pour le copier à la main.");
+      setErreur(t("vtr.copieKo"));
     }
   };
 
@@ -70,20 +72,19 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
     <section className={styles.carte} aria-labelledby="vitrine-partage-titre">
       <div className={styles.entete}>
         <h3 className={styles.titre} id="vitrine-partage-titre">
-          {partenaireId ? `Vitrine de ${partenaire?.nom || "ce partenaire"}` : "Ma vitrine à partager"}
+          {partenaireId ? t("vtr.titreDe", { nom: partenaire?.nom || t("vtr.cePart") }) : t("vtr.titre")}
         </h3>
       </div>
       {!compact && (
         <p className={styles.sous}>
-          Une seule adresse à donner — carte de visite, WhatsApp, devanture. Le client y voit
-          {partenaireId ? " les annonces de ce partenaire" : " vos annonces"} et réserve directement.
+          {partenaireId ? t("vtr.sousPart") : t("vtr.sous")}
         </p>
       )}
 
       <p className={styles.compte}>
         {annonces === 0
-          ? "Aucune annonce publiée pour l'instant : la page existe, mais elle sera vide."
-          : `${annonces} annonce${annonces > 1 ? "s" : ""} visible${annonces > 1 ? "s" : ""} sur cette page.`}
+          ? t("vtr.vide")
+          : annonces > 1 ? t("vtr.nb", { n: annonces }) : t("vtr.nb1")}
       </p>
 
       {/* UN SEUL lien. Cet écran en affichait deux — l'adresse courte ET
@@ -99,14 +100,14 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
           className={styles.champ}
           value={aPartager}
           readOnly
-          aria-label="Adresse de la vitrine"
+          aria-label={t("vtr.adresse")}
           onFocus={(e) => e.target.select()}
         />
         <button type="button" className={styles.bouton} onClick={() => copier(aPartager, "lien")}>
-          {copie === "lien" ? "Copié ✓" : "Copier"}
+          {copie === "lien" ? t("vtr.copie") : t("vtr.copier")}
         </button>
         <button type="button" className={`${styles.bouton} ${styles.secondaire}`} onClick={() => partager(aPartager, partenaire?.nom)}>
-          Partager
+          {t("vtr.partager")}
         </button>
       </div>
 
@@ -114,9 +115,9 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
           mesure d'audience sait d'où vient chaque visiteur. */}
       {!compact && (
         <div className={styles.canal}>
-          <label className={styles.canalLibelle} htmlFor="vitrine-canal">Lien pour un canal précis</label>
+          <label className={styles.canalLibelle} htmlFor="vitrine-canal">{t("vtr.canal")}</label>
           <select id="vitrine-canal" className={styles.canalChoix} value={canal} onChange={(e) => setCanal(e.target.value)}>
-            <option value="">Choisir où vous le publiez…</option>
+            <option value="">{t("vtr.canalChoix")}</option>
             {CANAUX_VITRINE.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}
           </select>
           {canal && (
@@ -125,33 +126,33 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
                 className={styles.champ}
                 value={lienAvecCanal(aPartager, canal, vitrine.slug || partenaire?.id)}
                 readOnly
-                aria-label="Adresse de la vitrine pour ce canal"
+                aria-label={t("vtr.adresseCanal")}
                 onFocus={(e) => e.target.select()}
               />
               <button type="button" className={styles.bouton} onClick={() => copier(lienAvecCanal(aPartager, canal, vitrine.slug || partenaire?.id), "canal")}>
-                {copie === "canal" ? "Copié ✓" : "Copier"}
+                {copie === "canal" ? t("vtr.copie") : t("vtr.copier")}
               </button>
             </div>
           )}
-          <p className={styles.canalAide}>Même page, mais vous saurez quel canal vous amène des clients.</p>
+          <p className={styles.canalAide}>{t("vtr.canalAide")}</p>
         </div>
       )}
 
       {qr && (
         <div className={styles.qrBloc}>
-          <img className={styles.qr} src={qr} alt={`QR code de la vitrine ${partenaire?.nom || ""}`} width="132" height="132" />
+          <img className={styles.qr} src={qr} alt={t("vtr.qrAlt", { nom: partenaire?.nom || "" }).replace(/\s+/g, " ").trim()} width="132" height="132" />
           <p className={styles.qrTexte}>
-            À imprimer sur une devanture, une carte ou un flyer : le client scanne et arrive sur la vitrine.{" "}
-            <a href={qr} download={`vitrine-${partenaire?.nom || "vit-auto"}.png`}>Télécharger l'image</a>
+            {t("vtr.qrTexte")}{" "}
+            <a href={qr} download={`vitrine-${partenaire?.nom || "vit-auto"}.png`}>{t("vtr.telecharger")}</a>
           </p>
         </div>
       )}
 
       {!lienCourtOuvert && (
         <p className={styles.verrou}>
-          <strong>Adresse courte et QR code</strong> — {message
-            || `Inclus dans l'Espace ${planRequis === "exportateur" ? "Premium" : "Pro"}.`}
-          {" "}Votre page reste publique et partageable avec l'adresse ci-dessus.
+          <strong>{t("vtr.verrouTitre")}</strong> — {message
+            || t("vtr.inclus", { plan: planRequis === "exportateur" ? "Premium" : "Pro" })}
+          {" "}{t("vtr.public")}
         </p>
       )}
 

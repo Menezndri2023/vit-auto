@@ -83,7 +83,7 @@ describe("Droit de publier — autorisation provisoire retirée (23/12/2026)", (
   it("l'identité du représentant est toujours nommée quand elle manque, sans doublon", () => {
     const u = partenaire({ provisionalPublishing: { granted: true, until: null }, validationPartenaire: { statut: "a_completer", manquants: [] } });
     const r = refusDePublication(u);
-    expect(r.manquants).toEqual([{ code: "identite_representant", libelle: "Identité du gérant ou représentant légal (pièce + selfie, une seule fois)", lien: "/kyc" }]);
+    expect(r.manquants).toEqual([{ code: "identite_representant", libelle: "Identité du gérant ou représentant légal (pièce + selfie, une seule fois)", lien: "/kyc", variante: "societe" }]);
     // Un professionnel : sa propre pièce, pas celle d'un représentant.
     const pro = refusDePublication(partenaire({ sellerType: "professionnel", entityType: "professionnel" }));
     expect(pro.manquants.map((m) => m.code)).toEqual(["identite"]);
@@ -100,6 +100,6 @@ describe("Droit de publier — autorisation provisoire retirée (23/12/2026)", (
     const r = refusDePublication(partenaire({ sellerType: "entreprise", validationPartenaire: { statut: "a_completer", manquants: ["identite_representant", "inconnu"] } }), "importer une flotte");
     expect(r.code).toBe("CERTIFICATION_REQUIRED");
     expect(r.message).toBe("Pour importer une flotte, il vous reste à fournir : Identité du gérant ou représentant légal (pièce + selfie, une seule fois).");
-    expect(r.manquants).toEqual([{ code: "identite_representant", libelle: "Identité du gérant ou représentant légal (pièce + selfie, une seule fois)", lien: "/kyc" }]);
+    expect(r.manquants).toEqual([{ code: "identite_representant", libelle: "Identité du gérant ou représentant légal (pièce + selfie, une seule fois)", lien: "/kyc", variante: "societe" }]);
   });
 });

@@ -8,6 +8,8 @@ import styles from "./VendorPro.module.css";
 import { noterOuvertureEspace } from "../utils/mesureEspace";
 import { useOutils } from "../hooks/useOutils";
 import { outilsAvancesDuPartenaire } from "../constants/espacePartenaire";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu, dateLangue } from "../utils/localeLangue";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ESPACE PRO — ce que l'abonnement ouvre réellement, en un seul endroit
@@ -18,32 +20,34 @@ import { outilsAvancesDuPartenaire } from "../constants/espacePartenaire";
 // est la seule façon honnête de vendre un abonnement.
 
 const ONGLETS = [
-  { id: "stats",    libelle: "Statistiques", icone: "📊" },
-  { id: "equipe",  libelle: "Équipe",       icone: "👥" },
-  { id: "api",     libelle: "Accès API",    icone: "🔌" },
-  { id: "support", libelle: "Assistance",   icone: "🎧" },
+  { id: "stats",    icone: "📊" },
+  { id: "equipe",  icone: "👥" },
+  { id: "api",     icone: "🔌" },
+  { id: "support", icone: "🎧" },
   // Outils avancés de /partner-pms, réunis ici (lot C, 2026-12-10).
-  { id: "outils",  libelle: "Outils avancés", icone: "🧰" },
+  { id: "outils",  icone: "🧰" },
 ];
 
 // Écran affiché quand le palier ne couvre pas la fonctionnalité. Il ne se
 // contente pas de refuser : il nomme le palier qui l'ouvre et mène à la
 // demande. Un verrou sans issue est une impasse, pas une incitation.
 function Verrou({ message, titre }) {
+  const { t } = useI18n();
   return (
     <div className={styles.verrou}>
       <div className={styles.verrouIcone} aria-hidden="true"><Ico e="🔒" /></div>
       <h3>{titre}</h3>
       <p>{message}</p>
-      <Link to="/plans" className={styles.btnPrimaire}>Voir les formules</Link>
+      <Link to="/plans" className={styles.btnPrimaire}>{t("pro.formules")}</Link>
     </div>
   );
 }
 
 export default function VendorPro() {
+  const { t, lang } = useI18n();
   useDocumentMeta({
-    title: "Outils Pro partenaire",
-    description: "Statistiques, équipe, accès API et assistance prioritaire de votre formule VIT AUTO.",
+    title: t("pro.meta"),
+    description: t("pro.metaDesc"),
     robots: "noindex, nofollow",
   });
 
@@ -79,9 +83,9 @@ export default function VendorPro() {
         : null;
       return { ok: res.ok, statut: res.status, corps };
     } catch {
-      return { ok: false, statut: 0, corps: { message: "Connexion au serveur impossible. Réessayez." } };
+      return { ok: false, statut: 0, corps: { message: t("pro.connexionKo") } };
     }
-  }, [token]);
+  }, [token, t]);
 
   useEffect(() => {
     let annule = false;
@@ -97,24 +101,23 @@ export default function VendorPro() {
     <div className={styles.page}>
       <header className={styles.entete}>
         <div>
-          <h1>Outils Pro</h1>
+          <h1>{t("pro.titre")}</h1>
           <p className={styles.sousTitre}>
             {statut === "fondateur"
-              ? <>Statut : <strong>Partenaire fondateur</strong> — outils Pro offerts{fondateurJusquau ? <> jusqu'au {fondateurJusquau.toLocaleDateString("fr-FR")}</> : null}</>
+              ? <>{t("pro.statut")} <strong>{t("pro.fondateur")}</strong> {t("pro.offerts")}{fondateurJusquau ? t("pro.jusquau", { d: dateLangue(fondateurJusquau, lang, {}) }) : null}</>
               : plan
               ? <>
-                  Formule en cours : <strong>{LIBELLE_PLAN[plan] || plan}</strong>
+                  {t("pro.formule")} <strong>{libelleOu(t, `pro.plan.${plan}`, LIBELLE_PLAN[plan] || plan)}</strong>
                   {/* Un essai doit se dire : laisser croire à un abonnement payé
                       rendrait son expiration incompréhensible. */}
                   {abonnement?.planDetails?.isTrial && (
-                    <> — <strong>essai gratuit</strong> jusqu'au{" "}
-                      {new Date(abonnement.planDetails.endDate).toLocaleDateString("fr-FR")}</>
+                    <> — <strong>{t("pro.essai")}</strong>{t("pro.jusquau", { d: dateLangue(abonnement.planDetails.endDate, lang, {}) })}</>
                   )}
                 </>
-              : "Chargement de votre formule…"}
+              : t("pro.chargFormule")}
           </p>
         </div>
-        <Link to="/vendor/dashboard" className={styles.btnSecondaire}>← Tableau de bord</Link>
+        <Link to="/vendor/dashboard" className={styles.btnSecondaire}>{t("pro.retour")}</Link>
       </header>
 
       <nav className={styles.onglets} role="tablist">
@@ -126,7 +129,7 @@ export default function VendorPro() {
             className={onglet === o.id ? styles.ongletActif : styles.onglet}
             onClick={() => setOnglet(o.id)}
           >
-            <span aria-hidden="true"><Ico e={o.icone} /></span> {o.libelle}
+            <span aria-hidden="true"><Ico e={o.icone} /></span> {t(`pro.o.${o.id}`)}
           </button>
         ))}
       </nav>
@@ -145,13 +148,14 @@ export default function VendorPro() {
 // ── Outils avancés (ex-« /partner-pms » seul) ───────────────────────────────
 // Liens vers chaque rubrique, filtrés selon le métier du partenaire.
 function OutilsAvances({ user }) {
+  const { t } = useI18n();
   return (
-    <ul className={styles.outilsAvances} aria-label="Outils avancés">
+    <ul className={styles.outilsAvances} aria-label={t("pro.o.outils")}>
       {outilsAvancesDuPartenaire(user).map((o) => (
         <li key={o.section}>
           <Link to={`/partner-pms?section=${o.section}`} className={styles.carteOutil}>
-            <strong>{o.libelle}</strong>
-            <span>{o.description}</span>
+            <strong>{libelleOu(t, `oa.${o.section}.l`, o.libelle)}</strong>
+            <span>{libelleOu(t, `oa.${o.section}.d`, o.description)}</span>
           </Link>
         </li>
       ))}
@@ -161,6 +165,7 @@ function OutilsAvances({ user }) {
 
 // ── Statistiques + export ──────────────────────────────────────────────────
 function Statistiques({ appel, token }) {
+  const { t } = useI18n();
   const [etat, setEtat] = useState({ chargement: true });
   const [export_, setExport] = useState({ occupe: false, erreur: "" });
 
@@ -180,7 +185,7 @@ function Statistiques({ appel, token }) {
       });
       if (!res.ok) {
         const corps = await res.json().catch(() => ({}));
-        setExport({ occupe: false, erreur: corps.message || "Export indisponible." });
+        setExport({ occupe: false, erreur: corps.message || t("pro.exportKo") });
         return;
       }
       // Passage par un blob : le fichier est servi sur une route authentifiée,
@@ -196,32 +201,32 @@ function Statistiques({ appel, token }) {
       URL.revokeObjectURL(url);
       setExport({ occupe: false, erreur: "" });
     } catch {
-      setExport({ occupe: false, erreur: "Le téléchargement a échoué. Réessayez." });
+      setExport({ occupe: false, erreur: t("pro.telechKo") });
     }
   };
 
-  if (etat.chargement) return <p className={styles.attente}>Chargement…</p>;
-  if (!etat.ok) return <Verrou titre="Statistiques de performance" message={etat.message} />;
+  if (etat.chargement) return <p className={styles.attente}>{t("pro.chargement")}</p>;
+  if (!etat.ok) return <Verrou titre={t("pro.statsTitre")} message={etat.message} />;
 
   const { resume, annonces = [] } = etat;
-  if (!annonces.length) return <p className={styles.attente}>Publiez une annonce pour voir vos statistiques.</p>;
+  if (!annonces.length) return <p className={styles.attente}>{t("pro.statsVide")}</p>;
 
   return (
     <>
       <div className={styles.barreAction}>
         <button className={styles.btnPrimaire} onClick={telecharger} disabled={export_.occupe}>
-          {export_.occupe ? "Préparation…" : <><Ico e="⬇" /> Exporter en tableur (CSV)</>}
+          {export_.occupe ? t("pro.preparation") : <><Ico e="⬇" /> {t("pro.exportCsv")}</>}
         </button>
         {export_.erreur && <span className={styles.erreur}>{export_.erreur}</span>}
       </div>
 
       {resume && (
         <div className={styles.cartes}>
-          <Carte valeur={resume.annonces}     libelle="Annonces publiées" />
-          <Carte valeur={resume.vuesTotales}  libelle="Vues cumulées" />
-          <Carte valeur={resume.reservations} libelle="Réservations" />
-          <Carte valeur={resume.favoris}      libelle="Mises en favori" />
-          <Carte valeur={resume.aCorriger}    libelle="Annonces à améliorer" accent={resume.aCorriger > 0} />
+          <Carte valeur={resume.annonces}     libelle={t("pro.c.annonces")} />
+          <Carte valeur={resume.vuesTotales}  libelle={t("pro.c.vues")} />
+          <Carte valeur={resume.reservations} libelle={t("pro.c.resa")} />
+          <Carte valeur={resume.favoris}      libelle={t("pro.c.favoris")} />
+          <Carte valeur={resume.aCorriger}    libelle={t("pro.c.corriger")} accent={resume.aCorriger > 0} />
         </div>
       )}
 
@@ -229,8 +234,8 @@ function Statistiques({ appel, token }) {
         <table className={styles.tableau}>
           <thead>
             <tr>
-              <th>Annonce</th><th>Ville</th><th>Vues</th><th>Favoris</th>
-              <th>Réservations</th><th>Conversion</th><th>Écart médiane</th>
+              <th>{t("pro.th.annonce")}</th><th>{t("pro.th.ville")}</th><th>{t("pro.th.vues")}</th><th>{t("pro.th.favoris")}</th>
+              <th>{t("pro.c.resa")}</th><th>{t("pro.th.conversion")}</th><th>{t("pro.th.mediane")}</th>
             </tr>
           </thead>
           <tbody>
@@ -268,6 +273,7 @@ const Carte = ({ valeur, libelle, accent }) => (
 
 // ── Équipe ─────────────────────────────────────────────────────────────────
 function Equipe({ appel }) {
+  const { t } = useI18n();
   const [etat, setEtat] = useState({ chargement: true });
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "", teamRole: "gestionnaire" });
   const [nouveau, setNouveau] = useState(null);
@@ -286,24 +292,24 @@ function Equipe({ appel }) {
     setOccupe(true); setErreur(""); setNouveau(null);
     const { ok, corps } = await appel("/api/team/members", { method: "POST", body: JSON.stringify(form) });
     setOccupe(false);
-    if (!ok) return setErreur(corps?.message || "Création impossible.");
+    if (!ok) return setErreur(corps?.message || t("pro.creationKo"));
     setNouveau(corps);
     setForm({ firstName: "", lastName: "", email: "", phone: "", teamRole: "gestionnaire" });
     charger();
   };
 
   const retirer = async (id) => {
-    if (!window.confirm("Retirer cet accès ? La personne ne pourra plus se connecter à votre espace.")) return;
+    if (!window.confirm(t("pro.retirerConf"))) return;
     await appel(`/api/team/members/${id}`, { method: "DELETE" });
     charger();
   };
 
-  if (etat.chargement) return <p className={styles.attente}>Chargement…</p>;
+  if (etat.chargement) return <p className={styles.attente}>{t("pro.chargement")}</p>;
   if (!etat.ok) {
     return (
       <Verrou
-        titre="Comptes d'équipe"
-        message={`${etat.message} Chaque accès a son propre identifiant : vous savez qui publie, qui répond, et vous coupez un accès sans changer votre mot de passe. L'Espace Pro ouvre ${PLAN_SEATS.business} accès, la formule Premium ${PLAN_SEATS.exportateur}.`}
+        titre={t("pro.equipeTitre")}
+        message={`${etat.message} ${t("pro.equipeTxt", { b: PLAN_SEATS.business, e: PLAN_SEATS.exportateur })}`}
       />
     );
   }
@@ -312,21 +318,21 @@ function Equipe({ appel }) {
   return (
     <>
       <p className={styles.info}>
-        <strong>{sieges.utilises}</strong> accès sur <strong>{sieges.total}</strong> utilisés, vous compris.
+        {t("pro.sieges", { u: sieges.utilises, t: sieges.total })}
       </p>
 
       {membres.length > 0 && (
         <div className={styles.tableauEnveloppe}>
           <table className={styles.tableau}>
-            <thead><tr><th>Nom</th><th>Contact</th><th>Rôle</th><th>État</th><th></th></tr></thead>
+            <thead><tr><th>{t("pro.th.nom")}</th><th>{t("pro.th.contact")}</th><th>{t("pro.th.role")}</th><th>{t("pro.th.etat")}</th><th></th></tr></thead>
             <tbody>
               {membres.map((m) => (
                 <tr key={m._id}>
                   <td>{m.firstName} {m.lastName}</td>
                   <td>{m.email || m.phone || "—"}</td>
-                  <td>{m.teamRole === "lecture" ? "Consultation seule" : "Gestionnaire"}</td>
-                  <td>{m.isActive ? "Actif" : "Désactivé"}</td>
-                  <td><button className={styles.btnDanger} onClick={() => retirer(m._id)}>Retirer</button></td>
+                  <td>{m.teamRole === "lecture" ? t("pro.r.lecture") : t("pro.r.gestion")}</td>
+                  <td>{m.isActive ? t("pro.actif") : t("pro.desactive")}</td>
+                  <td><button className={styles.btnDanger} onClick={() => retirer(m._id)}>{t("pro.retirer")}</button></td>
                 </tr>
               ))}
             </tbody>
@@ -336,30 +342,30 @@ function Equipe({ appel }) {
 
       {nouveau && (
         <div className={styles.succes}>
-          <p><strong>Accès créé pour {nouveau.membre.firstName} {nouveau.membre.lastName}.</strong></p>
-          <p>Mot de passe provisoire : <code className={styles.code}>{nouveau.motDePasseProvisoire}</code></p>
+          <p><strong>{t("pro.accesCree", { nom: `${nouveau.membre.firstName} ${nouveau.membre.lastName}` })}</strong></p>
+          <p>{t("pro.mdpProv")} <code className={styles.code}>{nouveau.motDePasseProvisoire}</code></p>
           <p className={styles.avis}>{nouveau.avis}</p>
         </div>
       )}
 
       {sieges.restants > 0 ? (
         <form className={styles.formulaire} onSubmit={creer}>
-          <h3>Ajouter un accès</h3>
+          <h3>{t("pro.ajouter")}</h3>
           <div className={styles.champs}>
-            <input required placeholder="Prénom" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-            <input required placeholder="Nom"    value={form.lastName}  onChange={(e) => setForm({ ...form, lastName:  e.target.value })} />
-            <input type="email" placeholder="E-mail" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-            <input placeholder="Téléphone"          value={form.phone}  onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <input required placeholder={t("pro.prenom")} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+            <input required placeholder={t("pro.nom")}    value={form.lastName}  onChange={(e) => setForm({ ...form, lastName:  e.target.value })} />
+            <input type="email" placeholder={t("pro.email")} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <input placeholder={t("pro.tel")}          value={form.phone}  onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             <select value={form.teamRole} onChange={(e) => setForm({ ...form, teamRole: e.target.value })}>
-              <option value="gestionnaire">Gestionnaire — publie et gère les réservations</option>
-              <option value="lecture">Consultation seule — ne modifie rien</option>
+              <option value="gestionnaire">{t("pro.r.gestionOpt")}</option>
+              <option value="lecture">{t("pro.r.lectureOpt")}</option>
             </select>
           </div>
           {erreur && <p className={styles.erreur}>{erreur}</p>}
-          <button className={styles.btnPrimaire} disabled={occupe}>{occupe ? "Création…" : "Créer l'accès"}</button>
+          <button className={styles.btnPrimaire} disabled={occupe}>{occupe ? t("pro.creation") : t("pro.creerAcces")}</button>
         </form>
       ) : (
-        <p className={styles.info}>Tous vos accès sont utilisés. Passez au palier supérieur pour en ouvrir davantage.</p>
+        <p className={styles.info}>{t("pro.siegesPleins")}</p>
       )}
     </>
   );
@@ -367,6 +373,7 @@ function Equipe({ appel }) {
 
 // ── Clés d'API ─────────────────────────────────────────────────────────────
 function ClesApi({ appel }) {
+  const { t, lang } = useI18n();
   const [etat, setEtat] = useState({ chargement: true });
   const [label, setLabel] = useState("");
   const [ecriture, setEcriture] = useState(false);
@@ -385,24 +392,24 @@ function ClesApi({ appel }) {
     setErreur(""); setNouvelle(null);
     const scopes = ["vehicles:read", "bookings:read", ...(ecriture ? ["vehicles:write"] : [])];
     const { ok, corps } = await appel("/api/api-keys", { method: "POST", body: JSON.stringify({ label, scopes }) });
-    if (!ok) return setErreur(corps?.message || "Création impossible.");
+    if (!ok) return setErreur(corps?.message || t("pro.creationKo"));
     setNouvelle(corps);
     setLabel("");
     charger();
   };
 
   const revoquer = async (id) => {
-    if (!window.confirm("Révoquer cette clé ? Toute intégration qui l'utilise cessera de fonctionner immédiatement.")) return;
+    if (!window.confirm(t("pro.revoquerConf"))) return;
     await appel(`/api/api-keys/${id}`, { method: "DELETE" });
     charger();
   };
 
-  if (etat.chargement) return <p className={styles.attente}>Chargement…</p>;
+  if (etat.chargement) return <p className={styles.attente}>{t("pro.chargement")}</p>;
   if (!etat.ok) {
     return (
       <Verrou
-        titre="Accès API"
-        message={`${etat.message} L'API permet de synchroniser votre parc et vos disponibilités depuis votre propre logiciel de gestion, sans ressaisie.`}
+        titre={t("pro.o.api")}
+        message={`${etat.message} ${t("pro.apiTxt")}`}
       />
     );
   }
@@ -411,13 +418,13 @@ function ClesApi({ appel }) {
   return (
     <>
       <p className={styles.info}>
-        Base : <code className={styles.code}>{etat.baseUrl}</code> — authentification par en-tête{" "}
-        <code className={styles.code}>X-API-Key</code>, {API_RATE_LIMIT_PER_HOUR} appels par heure et par clé.
+        {t("pro.base")} <code className={styles.code}>{etat.baseUrl}</code> {t("pro.auth")}{" "}
+        <code className={styles.code}>X-API-Key</code>{t("pro.limite", { n: API_RATE_LIMIT_PER_HOUR })}
       </p>
 
       {nouvelle && (
         <div className={styles.succes}>
-          <p><strong>Clé « {nouvelle.cle.label} » créée.</strong></p>
+          <p><strong>{t("pro.cleCreee", { l: nouvelle.cle.label })}</strong></p>
           <p><code className={styles.code}>{nouvelle.secret}</code></p>
           <p className={styles.avis}>{nouvelle.avis}</p>
         </div>
@@ -426,19 +433,19 @@ function ClesApi({ appel }) {
       {cles.length > 0 && (
         <div className={styles.tableauEnveloppe}>
           <table className={styles.tableau}>
-            <thead><tr><th>Nom</th><th>Clé</th><th>Portées</th><th>Dernier appel</th><th>Appels</th><th></th></tr></thead>
+            <thead><tr><th>{t("pro.th.nom")}</th><th>{t("pro.th.cle")}</th><th>{t("pro.th.portees")}</th><th>{t("pro.th.dernier")}</th><th>{t("pro.th.appels")}</th><th></th></tr></thead>
             <tbody>
               {cles.map((k) => (
                 <tr key={k._id} className={k.revokedAt ? styles.ligneEteinte : undefined}>
                   <td>{k.label}</td>
                   <td><code className={styles.code}>{k.prefixe}</code></td>
                   <td>{k.scopes.join(", ")}</td>
-                  <td>{k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString("fr-FR") : "jamais"}</td>
+                  <td>{k.lastUsedAt ? dateLangue(k.lastUsedAt, lang, {}) : t("pro.jamais")}</td>
                   <td>{k.usageCount}</td>
                   <td>
                     {k.revokedAt
-                      ? <span className={styles.eteint}>Révoquée</span>
-                      : <button className={styles.btnDanger} onClick={() => revoquer(k._id)}>Révoquer</button>}
+                      ? <span className={styles.eteint}>{t("pro.revoquee")}</span>
+                      : <button className={styles.btnDanger} onClick={() => revoquer(k._id)}>{t("pro.revoquer")}</button>}
                   </td>
                 </tr>
               ))}
@@ -448,20 +455,20 @@ function ClesApi({ appel }) {
       )}
 
       <form className={styles.formulaire} onSubmit={creer}>
-        <h3>Créer une clé</h3>
+        <h3>{t("pro.creerCle")}</h3>
         <div className={styles.champs}>
-          <input required placeholder="Nom de la clé (ex. « ERP interne »)" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <input required placeholder={t("pro.nomCle")} value={label} onChange={(e) => setLabel(e.target.value)} />
         </div>
         <label className={styles.caseACocher}>
           <input type="checkbox" checked={ecriture} onChange={(e) => setEcriture(e.target.checked)} />
-          Autoriser la mise à jour des disponibilités (écriture)
+          {t("pro.ecriture")}
         </label>
         {erreur && <p className={styles.erreur}>{erreur}</p>}
-        <button className={styles.btnPrimaire}>Créer la clé</button>
+        <button className={styles.btnPrimaire}>{t("pro.creerLaCle")}</button>
       </form>
 
       <details className={styles.doc}>
-        <summary>Comment l'utiliser</summary>
+        <summary>{t("pro.commentUtil")}</summary>
         <pre className={styles.pre}>{`curl -H "X-API-Key: VOTRE_CLE" https://vit-auto.com/api/v1/me
 curl -H "X-API-Key: VOTRE_CLE" "https://vit-auto.com/api/v1/vehicles?limit=50"
 curl -H "X-API-Key: VOTRE_CLE" "https://vit-auto.com/api/v1/bookings?status=confirmed"
@@ -476,6 +483,7 @@ curl -X PATCH -H "X-API-Key: VOTRE_CLE" -H "Content-Type: application/json" \\
 
 // ── Assistance ─────────────────────────────────────────────────────────────
 function Assistance({ appel, ticketInitial = null }) {
+  const { t, lang } = useI18n();
   const [etat, setEtat] = useState({ chargement: true });
   const [form, setForm] = useState({ subject: "", category: "other", content: "" });
   const [erreur, setErreur] = useState("");
@@ -494,34 +502,34 @@ function Assistance({ appel, ticketInitial = null }) {
     setOccupe(true); setErreur("");
     const { ok, corps } = await appel("/api/support/tickets", { method: "POST", body: JSON.stringify(form) });
     setOccupe(false);
-    if (!ok) return setErreur(corps?.message || "Envoi impossible.");
+    if (!ok) return setErreur(corps?.message || t("pro.envoiKo"));
     setForm({ subject: "", category: "other", content: "" });
     charger();
   };
 
-  if (etat.chargement) return <p className={styles.attente}>Chargement…</p>;
+  if (etat.chargement) return <p className={styles.attente}>{t("pro.chargement")}</p>;
 
   const { tickets = [], delaiReponseHeures, prioritaire } = etat;
   return (
     <>
       <p className={prioritaire ? styles.infoAccent : styles.info}>
         {prioritaire
-          ? `Assistance prioritaire : première réponse sous ${delaiReponseHeures} h.`
-          : `Première réponse sous ${delaiReponseHeures} h. Les formules Pro et Premium ramènent ce délai à ${PLAN_SUPPORT_SLA_HOURS.business} h et ${PLAN_SUPPORT_SLA_HOURS.exportateur} h, avec passage en tête de file.`}
+          ? t("pro.prioritaire", { h: delaiReponseHeures })
+          : t("pro.delai", { h: delaiReponseHeures, b: PLAN_SUPPORT_SLA_HOURS.business, e: PLAN_SUPPORT_SLA_HOURS.exportateur })}
       </p>
 
       {tickets.length > 0 && (
         <div className={styles.tableauEnveloppe}>
           <table className={styles.tableau}>
-            <thead><tr><th>Objet</th><th>État</th><th>Ouverte le</th><th></th></tr></thead>
+            <thead><tr><th>{t("pro.th.objet")}</th><th>{t("pro.th.etat")}</th><th>{t("pro.th.ouverte")}</th><th></th></tr></thead>
             <tbody>
-              {tickets.map((t) => (
-                <tr key={t._id}>
-                  <td>{t.subject}</td>
-                  <td>{t.premierRetourFait ? "Réponse reçue" : "En attente"}</td>
-                  <td>{new Date(t.createdAt).toLocaleDateString("fr-FR")}</td>
-                  <td><button className={styles.btnSecondaire} onClick={() => setOuvert(ouvert === t._id ? null : t._id)}>
-                    {ouvert === t._id ? "Masquer" : "Voir"}
+              {tickets.map((tk) => (
+                <tr key={tk._id}>
+                  <td>{tk.subject}</td>
+                  <td>{tk.premierRetourFait ? t("pro.repRecue") : t("pro.enAttente")}</td>
+                  <td>{dateLangue(tk.createdAt, lang, {})}</td>
+                  <td><button className={styles.btnSecondaire} onClick={() => setOuvert(ouvert === tk._id ? null : tk._id)}>
+                    {ouvert === tk._id ? t("pro.masquer") : t("pro.voir")}
                   </button></td>
                 </tr>
               ))}
@@ -532,7 +540,7 @@ function Assistance({ appel, ticketInitial = null }) {
 
       {ouvert && (
         <div className={styles.fil}>
-          {tickets.find((t) => t._id === ouvert)?.messages.map((m, i) => (
+          {tickets.find((tk) => tk._id === ouvert)?.messages.map((m, i) => (
             <div key={i} className={m.isAdmin ? styles.messageAdmin : styles.messageAuteur}>
               <strong>{m.auteur}</strong>
               <p>{m.content}</p>
@@ -542,22 +550,18 @@ function Assistance({ appel, ticketInitial = null }) {
       )}
 
       <form className={styles.formulaire} onSubmit={envoyer}>
-        <h3>Nouvelle demande</h3>
+        <h3>{t("pro.nouvelle")}</h3>
         <div className={styles.champs}>
-          <input required placeholder="Objet" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+          <input required placeholder={t("pro.objet")} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            <option value="other">Autre</option>
-            <option value="billing">Facturation et abonnement</option>
-            <option value="kyc">Vérification d'identité</option>
-            <option value="vehicle">Annonces</option>
-            <option value="booking">Réservations</option>
-            <option value="partner">Dossier partenaire</option>
-            <option value="technical">Problème technique</option>
+            {["other", "billing", "kyc", "vehicle", "booking", "partner", "technical"].map((c) => (
+              <option key={c} value={c}>{t(`pro.cat.${c}`)}</option>
+            ))}
           </select>
         </div>
-        <textarea required rows={5} placeholder="Décrivez votre demande" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
+        <textarea required rows={5} placeholder={t("pro.decrivez")} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
         {erreur && <p className={styles.erreur}>{erreur}</p>}
-        <button className={styles.btnPrimaire} disabled={occupe}>{occupe ? "Envoi…" : "Envoyer au support"}</button>
+        <button className={styles.btnPrimaire} disabled={occupe}>{occupe ? t("pro.envoi") : t("pro.envoyer")}</button>
       </form>
     </>
   );

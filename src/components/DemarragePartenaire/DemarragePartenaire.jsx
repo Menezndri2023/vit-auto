@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { Check, FileSignature, IdCard, MapPin, PartyPopper, Upload, X } from "lucide-react";
 import useValidationPartenaire from "../../hooks/useValidationPartenaire";
 import { secteursDuPartenaire } from "../../constants/partnerTaxonomy";
+import { useI18n } from "../../context/I18nContext";
+import { libellePiece } from "../../utils/libellesPartenaire";
 import styles from "./DemarragePartenaire.module.css";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -33,7 +35,7 @@ import styles from "./DemarragePartenaire.module.css";
 // annonce. Le partenaire arrive ici dès son inscription (partnerRequirements).
 
 // État de l'identité, dit au partenaire tel qu'il est.
-function etapeIdentite(user, validation, manquants) {
+function etapeIdentite(t, user, validation, manquants) {
   const aFournir = manquants.length > 0;
   const refusee = user?.kycStatus === "REFUSE" || user?.identityStatus === "rejected";
   if (aFournir) {
@@ -41,31 +43,31 @@ function etapeIdentite(user, validation, manquants) {
     return {
       ok: false,
       detail: refusee && identiteManque
-        ? "Votre pièce a été refusée : déposez-en une nouvelle, nette et en cours de validité."
-        : `Il reste : ${manquants.map((m) => m.libelle).join(", ")}.`,
-      actions: [{ to: manquants[0]?.lien || "/vendor/dossier", label: refusee && identiteManque ? "Déposer une nouvelle pièce" : "Compléter" }],
+        ? t("dem.idRefusee")
+        : t("dem.ilReste", { l: manquants.map((m) => libellePiece(t, m)).join(", ") }),
+      actions: [{ to: manquants[0]?.lien || "/vendor/dossier", label: refusee && identiteManque ? t("dem.nouvPiece") : t("dem.completer") }],
     };
   }
   const verifiee = user?.kycStatus === "VERIFIE" || user?.identityStatus === "verified";
   return {
     ok: true,
-    detail: verifiee ? "Identité vérifiée."
-      : validation?.statut === "valide" ? "Documents reçus, contrôlés par notre équipe. Vous pouvez déjà publier."
-        : "Documents reçus, en cours de contrôle.",
+    detail: verifiee ? t("dem.idOk")
+      : validation?.statut === "valide" ? t("dem.docsValide")
+        : t("dem.docsCours"),
     actions: [],
   };
 }
 
 // Coordonnées visibles des clients : téléphone et ville.
-function etapeCoordonnees(user) {
+function etapeCoordonnees(t, user) {
   // Ville : `business.city` (session, /api/auth/me) ou `defaultLocation.city`
   // (réponse de l'enregistrement du profil, PATCH /api/users/me).
   const ville = user?.business?.city || user?.defaultLocation?.city;
-  const manque = [!user?.phone && "votre téléphone (ou WhatsApp)", !ville && "votre ville"].filter(Boolean);
+  const manque = [!user?.phone && t("dem.tel"), !ville && t("dem.ville")].filter(Boolean);
   return {
     ok: manque.length === 0,
-    detail: manque.length ? `Ajoutez ${manque.join(" et ")} : les clients doivent pouvoir vous joindre et vous trouver.` : "Téléphone et ville renseignés.",
-    actions: manque.length ? [{ to: "/profile", label: "Compléter mon profil" }] : [],
+    detail: manque.length ? t("dem.ajoutez", { l: manque.join(t("dem.et")) }) : t("dem.coordOk"),
+    actions: manque.length ? [{ to: "/profile", label: t("dem.monProfil") }] : [],
   };
 }
 
@@ -74,40 +76,40 @@ function etapeCoordonnees(user) {
 // fondateur et qu'elle ne lui a pas été retirée.
 
 // Étape de publication selon le métier du partenaire.
-function etapePublication(user, nb) {
+function etapePublication(t, user, nb) {
   const secteurs = secteursDuPartenaire(user);
   const seul = (m) => secteurs.length > 0 && secteurs.every((x) => x === m);
   const fait = nb > 0;
-  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
   if (seul("chauffeur")) return {
-    titre: "Publier votre profil chauffeur",
+    titre: t("dem.ch.titre"),
     // Publication directe dès le dossier complet (exploitant, 2026-12-16).
-    detail: fait ? "Profil enregistré : il est en ligne dès que votre dossier est complet." : "Permis, CV et tarifs : votre profil est publié dès que votre dossier est complet.",
-    actions: [{ to: "/vendor?type=chauffeur", label: "Publier mon profil", principal: true }],
+    detail: fait ? t("dem.ch.fait") : t("dem.ch.afaire"),
+    actions: [{ to: "/vendor?type=chauffeur", label: t("dem.ch.btn"), principal: true }],
   };
   if (seul("loisirs")) return {
-    titre: "Publier votre première activité",
-    detail: fait ? `${pluriel(nb, "activité")} publiée${nb > 1 ? "s" : ""}.` : "Décrivez votre activité, vos créneaux et vos tarifs.",
-    actions: [{ to: "/vendor/submit-activity", label: "Publier une activité", principal: true }],
+    titre: t("dem.lo.titre"),
+    detail: fait ? t(nb > 1 ? "dem.lo.fait" : "dem.lo.fait1", { n: nb }) : t("dem.lo.afaire"),
+    actions: [{ to: "/vendor/submit-activity", label: t("dem.lo.btn"), principal: true }],
   };
   if (seul("exportateur")) return {
-    titre: "Publier votre première annonce export",
-    detail: fait ? `${pluriel(nb, "annonce")} export publiée${nb > 1 ? "s" : ""}.` : "Proposez un véhicule à l'export : pays de départ, pays desservis, Incoterm et prix.",
-    actions: [{ to: "/importer-dashboard", label: "Publier une annonce export", principal: true }],
+    titre: t("dem.ex.titre"),
+    detail: fait ? t(nb > 1 ? "dem.ex.fait" : "dem.ex.fait1", { n: nb }) : t("dem.ex.afaire"),
+    actions: [{ to: "/importer-dashboard", label: t("dem.ex.btn"), principal: true }],
   };
   if (seul("pieces")) return {
-    titre: "Mettre vos pièces en ligne",
-    detail: fait ? `${pluriel(nb, "pièce")} publiée${nb > 1 ? "s" : ""}.` : "Publiez une première pièce, ou importez votre catalogue.",
-    actions: [{ to: "/vendor/submit-part", label: "Publier une pièce", principal: true }],
+    titre: t("dem.pi.titre"),
+    detail: fait ? t(nb > 1 ? "dem.pi.fait" : "dem.pi.fait1", { n: nb }) : t("dem.pi.afaire"),
+    actions: [{ to: "/vendor/submit-part", label: t("dem.pi.btn"), principal: true }],
   };
   return {
-    titre: "Mettre votre flotte en ligne",
-    detail: fait ? `${pluriel(nb, "annonce")} publiée${nb > 1 ? "s" : ""}.` : "Importez toute votre flotte d'un fichier, ou publiez une première annonce.",
-    actions: [{ to: "/partner-fleet-import", label: "Importer ma flotte", principal: true }, { to: "/vendor", label: "Publier une annonce" }],
+    titre: t("dem.fl.titre"),
+    detail: fait ? t(nb > 1 ? "dem.fl.fait" : "dem.fl.fait1", { n: nb }) : t("dem.fl.afaire"),
+    actions: [{ to: "/partner-fleet-import", label: t("dem.fl.import"), principal: true }, { to: "/vendor", label: t("dem.fl.btn") }],
   };
 }
 
 export default function DemarragePartenaire({ token, user, nbAnnonces }) {
+  const { t } = useI18n();
   const validation = useValidationPartenaire(token);
   // Première annonce en ligne : félicitations UNE fois par compte (lot C).
   const cleBravo = `vit-premiere-annonce-vue-${user?._id || user?.id || ""}`;
@@ -144,11 +146,11 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   // Une pièce demandée à un partenaire déjà validé (identité pour tous,
   // 13/12/2026) reste une étape à faire, même si son compte est actif.
   const dejaTraitee = !!user?.isFounder || dossiers.some((d) => d.isFoundingPartner || ["actif", "accord_signe", "retire"].includes(d.status));
-  const publication = etapePublication(user, nbAnnonces);
+  const publication = etapePublication(t, user, nbAnnonces);
 
   const etapes = [
-    { Icone: IdCard, titre: "Vérifier votre identité et vos documents", ...etapeIdentite(user, validation, manquants) },
-    { Icone: MapPin, titre: "Renseigner vos coordonnées", ...etapeCoordonnees(user) },
+    { Icone: IdCard, titre: t("dem.e.identite"), ...etapeIdentite(t, user, validation, manquants) },
+    { Icone: MapPin, titre: t("dem.e.coord"), ...etapeCoordonnees(t, user) },
     { ok: nbAnnonces > 0, Icone: Upload, ...publication, actions: nbAnnonces > 0 ? [] : publication.actions },
   ];
   const faites = etapes.filter((e) => e.ok).length;
@@ -160,18 +162,18 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
     if (nbAnnonces !== 1 || bravoVu) return null;
     return (
       <section className={`${styles.carte} ${styles.bravo}`} aria-labelledby="bravo-titre" data-testid="premiere-annonce">
-        <button type="button" className={styles.fermer} aria-label="Fermer" onClick={fermerBravo}><X size={18} aria-hidden="true" /></button>
+        <button type="button" className={styles.fermer} aria-label={t("dem.fermer")} onClick={fermerBravo}><X size={18} aria-hidden="true" /></button>
         <div className={styles.bravoTete}>
           <span className={styles.bravoIcone}><PartyPopper size={22} aria-hidden="true" /></span>
           <div>
-            <h2 id="bravo-titre" className={styles.titre}>Votre première annonce est en ligne</h2>
-            <p className={styles.sous}>Les clients de votre ville peuvent la voir et vous envoyer leurs demandes : vous serez prévenu par notification et par e-mail. Partagez le lien de votre vitrine, juste en dessous, sur WhatsApp et vos réseaux.</p>
+            <h2 id="bravo-titre" className={styles.titre}>{t("dem.bravo")}</h2>
+            <p className={styles.sous}>{t("dem.bravoTxt")}</p>
           </div>
         </div>
         <div className={styles.actions}>
           {publication.actions.map((a, i) => (
             <Link key={a.to} to={a.to} className={i === 0 ? styles.btnPrincipal : styles.btnSecondaire} onClick={fermerBravo}>
-              {i === 0 && publication.actions.length === 1 ? "Ajouter une autre offre" : a.label}
+              {i === 0 && publication.actions.length === 1 ? t("dem.autreOffre") : a.label}
             </Link>
           ))}
         </div>
@@ -182,9 +184,9 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
   // Offre facultative, après les étapes obligatoires.
   const offre = (dejaTraitee || !offreOuverte) ? null : {
     ok: false, Icone: FileSignature,
-    titre: "Offre Partenaire Fondateur (facultatif)",
-    detail: "L'Espace Pro offert 12 mois et une commission réduite. Adhésion en ligne en 3 étapes, active dès votre signature (partenaires vérifiés).",
-    actions: [{ to: "/partner-onboarding", label: "Découvrir l'offre" }],
+    titre: t("dem.of.titre"),
+    detail: t("dem.of.detail"),
+    actions: [{ to: "/partner-onboarding", label: t("dem.of.btn") }],
   };
   const affichees = offre ? [...etapes, offre] : etapes;
 
@@ -192,8 +194,8 @@ export default function DemarragePartenaire({ token, user, nbAnnonces }) {
     <section className={styles.carte} aria-labelledby="demarrage-titre">
       <div className={styles.entete}>
         <div>
-          <h2 id="demarrage-titre" className={styles.titre}>Démarrer comme partenaire</h2>
-          <p className={styles.sous}>{faites} étape{faites > 1 ? "s" : ""} sur {etapes.length} — dans cet ordre, une seule chose à faire à la fois.</p>
+          <h2 id="demarrage-titre" className={styles.titre}>{t("dem.titre")}</h2>
+          <p className={styles.sous}>{t(faites > 1 ? "dem.progres" : "dem.progres1", { f: faites, n: etapes.length })}</p>
         </div>
         <div className={styles.jauge} aria-hidden="true"><span style={{ width: `${(faites / etapes.length) * 100}%` }} /></div>
       </div>

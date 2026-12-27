@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { simulerApi } from "../../test/renderPage";
 import DemarragePartenaire from "./DemarragePartenaire";
+import { I18nProvider } from "../../context/I18nContext";
 import { lienPublication } from "../../constants/espacePartenaire";
 
 // 2026-12-10 (exploitant) : les vérifications et l'offre partenaire doivent
@@ -11,7 +12,7 @@ import { lienPublication } from "../../constants/espacePartenaire";
 const rendre = ({ validation = { statut: "a_completer", manquants: [] }, onboardings = [], user, nb = 0, offreOuverte = true }) => {
   simulerApi({ routes: { "/api/users/me/validation": { validation }, "/api/partner-onboarding/my/all": { onboardings },
     "/api/partner-onboarding/availability": { available: offreOuverte } } });
-  return render(<MemoryRouter><DemarragePartenaire token="t" user={user} nbAnnonces={nb} /></MemoryRouter>);
+  return render(<MemoryRouter><DemarragePartenaire token="t" user={user} nbAnnonces={nb} /></MemoryRouter>, { wrapper: I18nProvider });
 };
 
 describe("Démarrer comme partenaire", () => {

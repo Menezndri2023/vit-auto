@@ -48,6 +48,9 @@ export function estSociete(user) {
 export function pieceDocument(code, user = null) {
   const base = DOCUMENTS_PARTENAIRE[code];
   if (!base) return null;
-  const libelle = (estSociete(user) ? LIBELLES_SOCIETE[code] : LIBELLES_PARTICULIER[code]) || base.libelle;
-  return { code, ...base, libelle };
+  const societe = estSociete(user);
+  const propre = societe ? LIBELLES_SOCIETE[code] : LIBELLES_PARTICULIER[code];
+  // `variante` : quel libellé a été retenu, pour que le site le traduise
+  // (doc.<code>[.<variante>]) ; le texte français reste la référence.
+  return { code, ...base, libelle: propre || base.libelle, ...(propre ? { variante: societe ? "societe" : "particulier" } : {}) };
 }

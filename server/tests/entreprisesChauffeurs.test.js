@@ -82,6 +82,10 @@ describe("Société : pièces de ses chauffeurs, nom affiché au client", () => 
     expect(pieceDocument("permis", { entityType: "particulier" }).libelle).toBe("Permis de conduire");
     expect(pieceDocument("permis", { entityType: "professionnel" }).libelle).toBe("Permis de conduire");
     expect(pieceDocument("inconnu", societe)).toBeNull();
+    // Variante retenue, pour la traduction côté site (doc.<code>.<variante>).
+    expect(pieceDocument("permis", societe).variante).toBe("societe");
+    expect(pieceDocument("cv", { entityType: "particulier" }).variante).toBe("particulier");
+    expect(pieceDocument("permis", { entityType: "particulier" }).variante).toBeUndefined();
   });
 
   it("fiche publique : « Chauffeur de <société> » pour une entreprise, rien pour un particulier", async () => {

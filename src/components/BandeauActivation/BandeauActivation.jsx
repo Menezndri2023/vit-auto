@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Rocket } from "lucide-react";
+import { useI18n } from "../../context/I18nContext";
+import { libelleCritere } from "../../utils/libellesPartenaire";
 
 // Activation du partenaire (prompt maître §6, 2026-10-28) — distincte de la
 // validation des documents (BandeauValidation) : un compte vérifié n'est
@@ -13,6 +15,7 @@ const LIENS = { profilComplet: "/profile", offresExploitables: "/vendor/publish"
 // `partenaire` faux (admin ou membre d'équipe sur le tableau de bord) : aucun
 // appel — le serveur réserve cet état au partenaire et répondrait 403.
 export default function BandeauActivation({ token, styles, partenaire = true }) {
+  const { t } = useI18n();
   const [a, setA] = useState(null);
   useEffect(() => {
     if (!token || !partenaire) return undefined;
@@ -37,10 +40,10 @@ export default function BandeauActivation({ token, styles, partenaire = true }) 
     const delaiMoyen = premieresDemandes.delaiMoyenReponseMin;
     return (
       <div className={styles.freeBanner} style={{ borderColor: "#86efac" }}>
-        <span className={styles.planBadge} style={{ background: "#dcfce7", color: "#15803d" }}><CheckCircle2 size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Compte activé</span>
+        <span className={styles.planBadge} style={{ background: "#dcfce7", color: "#15803d" }}><CheckCircle2 size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {t("ba.active")}</span>
         <span>
-          {totalOffres} offre(s) en ligne · {demandesRecues} demande(s) reçue(s), {demandesTraitees} traitée(s)
-          {delaiMoyen != null ? ` · délai moyen de réponse : ${Math.round(delaiMoyen)} min` : ""}.
+          {t("ba.resume", { o: totalOffres, r: demandesRecues, t: demandesTraitees })}
+          {delaiMoyen != null ? t("ba.delai", { m: Math.round(delaiMoyen) }) : ""}.
         </span>
       </div>
     );
@@ -49,14 +52,14 @@ export default function BandeauActivation({ token, styles, partenaire = true }) 
   if (!manquants.length) return null;
   return (
     <div className={styles.freeBanner} style={{ borderColor: "#9fb0d4" }}>
-      <span className={styles.planBadge} style={{ background: "#dfe5f2", color: "#0f1b3f" }}><Rocket size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Presque activé</span>
+      <span className={styles.planBadge} style={{ background: "#dfe5f2", color: "#0f1b3f" }}><Rocket size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {t("ba.presque")}</span>
       <span>
         {/* Pas de « vos documents sont en règle » : une pièce peut encore être
             demandée (identité exigée de tous, 13/12) par le bandeau voisin. */}
-        Pour recevoir vos premières demandes, il reste :{" "}
-        {manquants.map((m, i) => <span key={m.code}>{i ? ", " : ""}<Link to={LIENS[m.code] || "/vendor/dashboard"}>{m.libelle.toLowerCase()}</Link></span>)}.
+        {t("ba.reste")}{" "}
+        {manquants.map((m, i) => <span key={m.code}>{i ? ", " : ""}<Link to={LIENS[m.code] || "/vendor/dashboard"}>{libelleCritere(t, m)}</Link></span>)}.
       </span>
-      <Link to={LIENS[manquants[0].code] || "/vendor/dashboard"} className={styles.upgradeLink}>Compléter →</Link>
+      <Link to={LIENS[manquants[0].code] || "/vendor/dashboard"} className={styles.upgradeLink}>{t("ba.completer")}</Link>
     </div>
   );
 }
