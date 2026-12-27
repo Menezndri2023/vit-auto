@@ -5,6 +5,8 @@ import { useVehicles } from "../context/VehicleContext";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useCurrency } from "../context/CurrencyContext";
+import { useI18n } from "../context/I18nContext";
+import { libelleTraduit } from "../i18n/libelles";
 import ReportButton from "../components/ReportButton/ReportButton";
 import PriceTag from "../components/PriceTag/PriceTag";
 import AvisRessource from "../components/AvisRessource/AvisRessource";
@@ -21,6 +23,9 @@ import BadgeDelaiReponse from "../components/BadgeDelaiReponse/BadgeDelaiReponse
 // Une pièce est TOUJOURS livrée : le client renseigne son adresse, le devis de
 // livraison vient du serveur (même calcul que la facturation — voir
 // services/partShipping.js), et la commande part directement chez le vendeur.
+// État de la pièce : mêmes libellés que les annonces import-export.
+const CLE_ETAT_PIECE = { neuf: "iel.condNew", occasion: "iel.condUsed", reconditionne: "iel.refurbished" };
+
 const PartOrder = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -28,6 +33,13 @@ const PartOrder = () => {
   const { user, token } = useAuth();
   const { success, error } = useToast();
   const { COUNTRIES_CONFIG, rateFromUSD } = useCurrency();
+  const { t, lang } = useI18n();
+  // Noms de pays : liste française d'origine en français, nom fourni par le
+  // navigateur (code ISO) dans les autres langues.
+  const nomPays = (code, nomFr) => {
+    if (!code || lang === "fr") return nomFr || code;
+    try { return new Intl.DisplayNames([lang === "zh" ? "zh-Hans" : lang], { type: "region" }).of(code) || nomFr || code; } catch { return nomFr || code; }
+  };
 
   const fromContext = getItemById(id);
   const [fetched, setFetched] = useState(null);
@@ -107,9 +119,9 @@ const PartOrder = () => {
   if (!part) {
     return (
       <div className={styles.content} style={{ maxWidth: 560, margin: "40px auto" }}>
-        <h1 className={dbStyles.driverName}>Pièce introuvable</h1>
-        <p className={dbStyles.driverSubtitle}>Cette pièce n'est plus disponible ou n'existe pas.</p>
-        <Link to="/catalogue?mode=Pieces" className={dbStyles.notFoundLink}>← Retour aux pièces détachées</Link>
+        <h1 className={dbStyles.driverName}>{t("po.notFound")}</h1>
+        <p className={dbStyles.driverSubtitle}>{t("po.notFoundSub")}</p>
+        <Link to="/catalogue?mode=Pieces" className={dbStyles.notFoundLink}>{t("po.backToParts")}</Link>
       </div>
     );
   }
@@ -146,11 +158,11 @@ const PartOrder = () => {
       navigate("/login", { state: { from: { pathname: window.location.pathname + window.location.search } } });
       return;
     }
-    if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim()) { error("Veuillez remplir toutes vos informations."); return; }
-    if (!address.trim() || !ville.trim() || !country) { error("Adresse de livraison complète requise (adresse, ville, pays)."); return; }
-    if (qty < (part.minOrderQty || 1) || qty > MAX_PART_QUANTITY) { error(`Quantité invalide (minimum ${part.minOrderQty || 1}, maximum ${MAX_PART_QUANTITY}).`); return; }
-    if (stockInsuffisant) { error(`Stock insuffisant : ${part.stock} disponible(s).`); return; }
-    if (needsPosition) { error("Placez votre adresse sur la carte pour calculer la livraison."); return; }
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim()) { error(t("ab.errFill")); return; }
+    if (!address.trim() || !ville.trim() || !country) { error(t("po.errAddress")); return; }
+    if (qty < (part.minOrderQty || 1) || qty > MAX_PART_QUANTITY) { error(t("po.errQuantity", { min: part.minOrderQty || 1, max: MAX_PART_QUANTITY })); return; }
+    if (stockInsuffisant) { error(t("po.errStock", { n: part.stock })); return; }
+    if (needsPosition) { error(t("po.errPosition")); return; }
 
     setSubmitting(true);
     try {
@@ -170,11 +182,11 @@ const PartOrder = () => {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Erreur lors de la commande.");
-      success("Commande transmise au vendeur !");
+      if (!res.ok) throw new Error(data.message || t("po.errGeneric"));
+      success(t("po.ok"));
       navigate("/booking/success", { state: { booking: data.booking, payment: { paymentMethod: "cash" } } });
     } catch (err) {
-      error(err.message || "Erreur lors de la commande.");
+      error(err.message || t("po.errGeneric"));
     } finally {
       setSubmitting(false);
     }
@@ -192,7 +204,7 @@ const PartOrder = () => {
 
   return (
     <div className={styles.content} style={{ maxWidth: 720, margin: "32px auto" }}>
-      <Link to="/catalogue?mode=Pieces" className={dbStyles.backLink}>← Toutes les pièces détachées</Link>
+      <Link to="/catalogue?mode=Pieces" className={dbStyles.backLink}>{t("po.allParts")}</Link>
 
       <div className={dbStyles.driverSummary} style={{ flexWrap: "wrap" }}>
         {photo
@@ -201,12 +213,12 @@ const PartOrder = () => {
         <div style={{ flex: "1 1 200px", minWidth: 0 }}>
           <strong className={dbStyles.driverName}>{part.title}</strong>
           <p className={dbStyles.driverSubtitle}>
-            {PART_CATEGORY_ICONS[part.category] || "📦"} {PART_CATEGORY_LABELS[part.category] || part.category}
+            {PART_CATEGORY_ICONS[part.category] || "📦"} {libelleTraduit(t, "part", part.category, PART_CATEGORY_LABELS)}
             {part.brand && <> · {part.brand}</>}
-            {part.reference && <> · réf. {part.reference}</>}
+            {part.reference && <> · {t("catalogue.partRef")} {part.reference}</>}
           </p>
           <p className={dbStyles.driverMeta}>
-            {PART_CONDITION_LABELS[part.condition] || part.condition} · {isImport ? "Vente importation" : "En stock — vente directe"}
+            {CLE_ETAT_PIECE[part.condition] ? t(CLE_ETAT_PIECE[part.condition]) : (PART_CONDITION_LABELS[part.condition] || part.condition)} · {t(isImport ? "po.saleImport" : "po.saleStock")}
             {part.ville && <> · <Ico e="📍" /> {part.ville}</>}
             {part.noteMoyenne > 0 && <> · <Ico e="⭐" /> {part.noteMoyenne.toFixed(1)} ({part.nombreAvis || 0})</>}
           </p>
@@ -231,14 +243,14 @@ const PartOrder = () => {
 
       {(compat.length > 0 || part.compatibilityText) && (
         <div className={dbStyles.fieldBlock}>
-          <span className={dbStyles.fieldLabel}><Ico e="🚗" /> Véhicules compatibles</span>
+          <span className={dbStyles.fieldLabel}><Ico e="🚗" /> {t("po.compatible")}</span>
           <p className={dbStyles.hoursHint} style={{ margin: 0 }}>{[...compat, part.compatibilityText].filter(Boolean).join(" · ")}</p>
         </div>
       )}
 
       {part.reference && (
         <div className={dbStyles.fieldBlock}>
-          <span className={dbStyles.fieldLabel}>Référence (OEM / constructeur)</span>
+          <span className={dbStyles.fieldLabel}>{t("po.reference")}</span>
           <p className={dbStyles.hoursHint} style={{ margin: 0 }}>{part.reference}</p>
         </div>
       )}
@@ -247,69 +259,69 @@ const PartOrder = () => {
 
       {(extras?.bonASavoir?.length > 0 || extras?.annulation) && (
         <div data-testid="bon-a-savoir-piece" className={dbStyles.fieldBlock} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px" }}>
-          <span className={dbStyles.fieldLabel}>Bon à savoir avant de commander</span>
+          <span className={dbStyles.fieldLabel}>{t("po.goodToKnow")}</span>
           <ul className={dbStyles.hoursHint} style={{ margin: 0, paddingLeft: 18 }}>
             {extras.bonASavoir.map((l) => <li key={l}>{l}</li>)}
-            {extras.annulation && <li>Annulation : {extras.annulation.libelle}.</li>}
+            {extras.annulation && <li>{t("fiche.cancellation")} {extras.annulation.libelle}.</li>}
           </ul>
         </div>
       )}
 
       <div className={dbStyles.fieldBlock} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px" }}>
-        <span className={dbStyles.fieldLabel}><Ico e="🚚" /> Livraison</span>
+        <span className={dbStyles.fieldLabel}><Ico e="🚚" /> {t("po.delivery")}</span>
         <p className={dbStyles.hoursHint} style={{ margin: 0 }}>
-          {part.shipping?.mode === "gratuit" ? "Livraison offerte"
-            : part.shipping?.mode === "forfait" ? <>Forfait de livraison : <PriceTag devisePrix={part.prixDevise} amountUSD={part.shipping.forfait || 0} pinnedCurrency={part.currency} compact />{part.shipping?.freeAbove != null && <> — offerte à partir de <PriceTag devisePrix={part.prixDevise} amountUSD={part.shipping.freeAbove} pinnedCurrency={part.currency} compact /></>}</>
-            : "Frais calculés selon la distance (barème du pays)"}
-          {" · "}délai {part.shipping?.deliveryDaysMin ?? 1}–{part.shipping?.deliveryDaysMax ?? 5} jours
-          {isImport && <> après réception de la pièce importée (≈ {part.importInfo?.leadTimeDays || "—"} jours depuis {COUNTRIES_CONFIG.find((c) => c.code === part.importInfo?.originCountry)?.name || part.importInfo?.originCountry || "l'étranger"})</>}
+          {part.shipping?.mode === "gratuit" ? t("po.freeDelivery")
+            : part.shipping?.mode === "forfait" ? <>{t("po.flatDelivery")} <PriceTag devisePrix={part.prixDevise} amountUSD={part.shipping.forfait || 0} pinnedCurrency={part.currency} compact />{part.shipping?.freeAbove != null && <> — {t("po.freeAbove")} <PriceTag devisePrix={part.prixDevise} amountUSD={part.shipping.freeAbove} pinnedCurrency={part.currency} compact /></>}</>
+            : t("po.distanceDelivery")}
+          {" · "}{t("po.delay", { min: part.shipping?.deliveryDaysMin ?? 1, max: part.shipping?.deliveryDaysMax ?? 5 })}
+          {isImport && <> {t("po.afterImport", { n: part.importInfo?.leadTimeDays || "—", pays: part.importInfo?.originCountry ? nomPays(part.importInfo.originCountry, COUNTRIES_CONFIG.find((c) => c.code === part.importInfo.originCountry)?.name) : t("po.abroad") })}</>}
         </p>
         {isImport && (
           <p className={dbStyles.hoursHint}>
-            Frais d'importation par commande : <PriceTag devisePrix={part.prixDevise} amountUSD={part.importInfo?.fees || 0} pinnedCurrency={part.currency} compact />
-            {part.importInfo?.customsIncluded ? " (droits de douane inclus)" : " (hors droits de douane)"}
-            {part.importInfo?.depositPercent > 0 && <> · acompte de {part.importInfo.depositPercent} % à la confirmation</>}
+            {t("po.importFeesLine")} <PriceTag devisePrix={part.prixDevise} amountUSD={part.importInfo?.fees || 0} pinnedCurrency={part.currency} compact />
+            {" "}{t(part.importInfo?.customsIncluded ? "po.customsIn" : "po.customsOut")}
+            {part.importInfo?.depositPercent > 0 && <> · {t("po.depositLine", { n: part.importInfo.depositPercent })}</>}
           </p>
         )}
       </div>
 
-      <h2 className={dbStyles.sectionTitle}>1. Quantité</h2>
+      <h2 className={dbStyles.sectionTitle}>{t("po.step1")}</h2>
       <div className={dbStyles.fieldBlock}>
         <input type="number" min={part.minOrderQty || 1} max={part.stock != null ? Math.min(part.stock, MAX_PART_QUANTITY) : MAX_PART_QUANTITY}
           value={quantity} onChange={(e) => setQuantity(e.target.value)} className={dbStyles.textInput} style={{ maxWidth: 140 }} />
         <p className={dbStyles.hoursHint}>
-          <PriceTag devisePrix={part.prixDevise} amountUSD={part.price} pinnedCurrency={part.currency} enteredAmount={part.priceEntered} enteredCurrency={part.priceEntryCurrency} compact /> l'unité
-          {part.stock != null && <> · {part.stock} en stock</>}
-          {part.minOrderQty > 1 && <> · minimum {part.minOrderQty}</>}
+          <PriceTag devisePrix={part.prixDevise} amountUSD={part.price} pinnedCurrency={part.currency} enteredAmount={part.priceEntered} enteredCurrency={part.priceEntryCurrency} compact /> {t("po.perUnit")}
+          {part.stock != null && <> · {t("po.inStock", { n: part.stock })}</>}
+          {part.minOrderQty > 1 && <> · {t("po.minimum", { n: part.minOrderQty })}</>}
         </p>
-        {stockInsuffisant && <div className={dbStyles.conflictWarning}><Ico e="⛔" /> Stock insuffisant pour cette quantité.</div>}
+        {stockInsuffisant && <div className={dbStyles.conflictWarning}><Ico e="⛔" /> {t("po.stockShort")}</div>}
       </div>
 
-      <h2 className={dbStyles.sectionTitle}>2. Vos coordonnées</h2>
+      <h2 className={dbStyles.sectionTitle}>{t("po.step2")}</h2>
       {editInfos ? (
         <div className={dbStyles.formGrid2}>
-          <input className={styles.input} placeholder="Prénom *" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
-          <input className={styles.input} placeholder="Nom *" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" />
-          <input className={styles.input} type="email" placeholder="E-mail *" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-          <input className={styles.input} type="tel" placeholder="Téléphone *" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
+          <input className={styles.input} placeholder={t("booking.firstNamePlaceholder")} value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
+          <input className={styles.input} placeholder={t("booking.lastNamePlaceholder")} value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" />
+          <input className={styles.input} type="email" placeholder={t("booking.emailPlaceholder")} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          <input className={styles.input} type="tel" placeholder={t("booking.phonePlaceholder")} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
         </div>
       ) : (
         // Client connecté : ses coordonnées sont connues, une ligne suffit.
         <div className={dbStyles.fieldBlock} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "10px 14px" }}>
           <span style={{ fontSize: ".9rem", color: "#0f1b3f" }}><strong>{firstName} {lastName}</strong> · {phone}{email ? ` · ${email}` : ""}</span>
-          <button type="button" onClick={() => setEditInfos(true)} style={{ background: "none", border: "none", color: "#2563eb", fontWeight: 700, cursor: "pointer", fontSize: ".85rem" }}>Modifier</button>
+          <button type="button" onClick={() => setEditInfos(true)} style={{ background: "none", border: "none", color: "#2563eb", fontWeight: 700, cursor: "pointer", fontSize: ".85rem" }}>{t("common.edit")}</button>
         </div>
       )}
 
-      <h2 className={dbStyles.sectionTitle}>Adresse de livraison</h2>
+      <h2 className={dbStyles.sectionTitle}>{t("po.addressTitle")}</h2>
       <div className={dbStyles.formGrid2}>
-        <input className={`${styles.input} ${dbStyles.fieldFull}`} placeholder="Adresse (rue, numéro, repère) *" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" />
-        <input className={styles.input} placeholder="Ville *" value={ville} onChange={(e) => setVille(e.target.value)} autoComplete="address-level2" />
+        <input className={`${styles.input} ${dbStyles.fieldFull}`} placeholder={t("po.addressPh")} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" />
+        <input className={styles.input} placeholder={t("po.cityPh")} value={ville} onChange={(e) => setVille(e.target.value)} autoComplete="address-level2" />
         <select className={styles.input} value={country} onChange={(e) => setCountry(e.target.value)}>
-          <option value="">Pays *</option>
-          {COUNTRIES_CONFIG.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+          <option value="">{t("po.countryPh")}</option>
+          {COUNTRIES_CONFIG.map((c) => <option key={c.code} value={c.code}>{c.flag} {nomPays(c.code, c.name)}</option>)}
         </select>
-        <input className={`${styles.input} ${dbStyles.fieldFull}`} placeholder="Instructions pour le livreur (optionnel)" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+        <input className={`${styles.input} ${dbStyles.fieldFull}`} placeholder={t("po.instructionsPh")} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
       </div>
       {/* La carte n'est utile que si le vendeur facture au kilomètre : ailleurs
           elle encombrait le formulaire sans rien apporter. */}
@@ -317,10 +329,10 @@ const PartOrder = () => {
       <div className={dbStyles.fieldBlock}>
         <button type="button" onClick={() => setShowMap(true)}
           style={{ background: "#fff", color: "#0f1b3f", border: "1.5px solid #d1d9e8", padding: "10px 16px", borderRadius: 10, cursor: "pointer", fontWeight: 700 }}>
-          <Ico e="🗺️" /> {position ? "Modifier la position sur la carte" : "Placer mon adresse sur la carte"}
+          <Ico e="🗺️" /> {t(position ? "po.mapEdit" : "po.mapPlace")}
         </button>
-        {position && <p className={dbStyles.hoursHint}>Position enregistrée ({position.lat.toFixed(4)}, {position.lng.toFixed(4)}).</p>}
-        {needsPosition && <p className={dbStyles.hoursHint} style={{ color: "#b45309" }}>Ce vendeur facture la livraison selon la distance : placez votre adresse sur la carte pour connaître le montant.</p>}
+        {position && <p className={dbStyles.hoursHint}>{t("po.positionSaved", { lat: position.lat.toFixed(4), lng: position.lng.toFixed(4) })}</p>}
+        {needsPosition && <p className={dbStyles.hoursHint} style={{ color: "#b45309" }}>{t("po.needsPosition")}</p>}
         {showMap && (
           <DeliveryMapPicker initialPosition={position} fallbackCenter={part.coordonnees?.lat != null ? part.coordonnees : undefined}
             onConfirm={handleMapConfirm} onClose={() => setShowMap(false)} />
@@ -328,34 +340,34 @@ const PartOrder = () => {
       </div>
       )}
 
-      <h2 className={dbStyles.sectionTitle}>3. Paiement et récapitulatif</h2>
+      <h2 className={dbStyles.sectionTitle}>{t("po.step3")}</h2>
       <p style={{ margin: "0 0 18px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
-        <Ico e="💵" /> <strong>Espèces au livreur, à la réception.</strong>{isImport && part.importInfo?.depositPercent > 0 && <> Acompte de {part.importInfo.depositPercent} % réglé au vendeur à la confirmation.</>} Le vendeur reçoit votre commande immédiatement et vous tient informé(e) de l'expédition.
+        <Ico e="💵" /> <strong>{t("po.cashOnDelivery")}</strong>{isImport && part.importInfo?.depositPercent > 0 && <> {t("po.depositPaid", { n: part.importInfo.depositPercent })}</>} {t("po.sellerInformed")}
       </p>
 
       <div className={dbStyles.totalBar} style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Pièce × {qty}</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={part.price * qty} pinnedCurrency={part.currency} enteredAmount={sousTotalEntered} enteredCurrency={part.priceEntryCurrency} compact /></span></div>
-        {isImport && <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>Frais d'importation</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote?.importFees ?? part.importInfo?.fees ?? 0} pinnedCurrency={part.currency} compact /></span></div>}
+        <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>{t("po.partTimes", { n: qty })}</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={part.price * qty} pinnedCurrency={part.currency} enteredAmount={sousTotalEntered} enteredCurrency={part.priceEntryCurrency} compact /></span></div>
+        {isImport && <div style={{ display: "flex", justifyContent: "space-between" }}><span className={dbStyles.totalLabel}>{t("po.importFees")}</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote?.importFees ?? part.importInfo?.fees ?? 0} pinnedCurrency={part.currency} compact /></span></div>}
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <span className={dbStyles.totalLabel}>Livraison</span>
+          <span className={dbStyles.totalLabel}>{t("po.delivery")}</span>
           <span>{quote?.shipping?.fee == null ? (quote?.shipping?.detail || "—") : <PriceTag devisePrix={part.prixDevise} amountUSD={quote.shipping.fee} pinnedCurrency={part.currency} compact />}</span>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #e2e8f0", paddingTop: 6 }}>
-          <span className={dbStyles.totalLabel}>Total estimé</span>
+          <span className={dbStyles.totalLabel}>{t("ab.totalEstimated")}</span>
           <strong className={dbStyles.totalValue}>{quote?.total == null ? "—" : <PriceTag devisePrix={part.prixDevise} amountUSD={quote.total} pinnedCurrency={part.currency} enteredAmount={totalEntered} enteredCurrency={part.priceEntryCurrency} />}</strong>
         </div>
         {quote?.acompte > 0 && (
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".86rem", color: "#475569" }}>
-            <span>dont acompte à la confirmation</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote.acompte} pinnedCurrency={part.currency} compact /></span>
+            <span>{t("po.depositIncluded")}</span><span><PriceTag devisePrix={part.prixDevise} amountUSD={quote.acompte} pinnedCurrency={part.currency} compact /></span>
           </div>
         )}
       </div>
 
       <p data-testid="delai-reponse" style={{ margin: "10px 0", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
-        Le vendeur répond sous 2 heures. Sans réponse dans ce délai, la commande est annulée automatiquement et vous êtes prévenu(e).
+        {t("po.responseDelay")}
       </p>
       <button onClick={handleSubmit} disabled={submitting || stockInsuffisant || needsPosition} className={dbStyles.submitBtn}>
-        {submitting ? "Envoi en cours…" : "Commander cette pièce"}
+        {submitting ? t("iel.sending") : t("po.order")}
       </button>
 
       <AvisRessource targetType="part" targetId={part._id} />

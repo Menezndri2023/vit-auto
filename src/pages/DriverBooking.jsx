@@ -4,14 +4,18 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useVehicles } from "../context/VehicleContext";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { useI18n } from "../context/I18nContext";
+import { libelleTraduit } from "../i18n/libelles";
 import ReportButton from "../components/ReportButton/ReportButton";
 import PriceTag from "../components/PriceTag/PriceTag";
 import styles from "./Booking.module.css";
 import dbStyles from "./DriverBooking.module.css";
-import { MESSAGE_ESPECES } from "../constants/paiement";
 import { BandeauDemo } from "../components/BadgeDemo/BadgeDemo";
 import { adresseDePosition, getCurrentPosition, messageErreurPosition, permissionPosition } from "../utils/geo";
 import { destinationRequise, estZoneAeroport } from "../constants/parcoursChauffeur";
+
+// Options proposées par le chauffeur (libellés traduits : « drb.opt.<option> »).
+const OPTIONS_CHAUFFEUR = ["siege_enfant", "pancarte_accueil", "wifi", "eau", "accessibilite_pmr"];
 
 const DriverBooking = () => {
   const { id } = useParams();
@@ -19,6 +23,7 @@ const DriverBooking = () => {
   const { getItemById } = useVehicles();
   const { user, token } = useAuth();
   const { success, error } = useToast();
+  const { t, lang } = useI18n();
 
   // Fiche absente du catalogue chargé (filtré par pays du visiteur depuis le
   // 2026-10-09, ou lien direct avant chargement) : on la lit directement.
@@ -136,7 +141,7 @@ const DriverBooking = () => {
         if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) { setGeoEnCours(false); return; }
         setPositionDepart({ ...point, precision: Number.isFinite(c.accuracy) ? Math.round(c.accuracy) : null });
         const adresse = await adresseDePosition(point.lat, point.lng).catch(() => null);
-        const libelle = adresse || "Ma position (point GPS envoyé au chauffeur)";
+        const libelle = adresse || t("drb.myPosition");
         // Remplace un libellé posé par une lecture précédente, jamais une saisie.
         setLieuDepart((avant) => (!avant.trim() || avant === lieuAutoRef.current ? libelle : avant));
         lieuAutoRef.current = libelle;
@@ -148,7 +153,7 @@ const DriverBooking = () => {
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
     );
-  }, [error]);
+  }, [error, t]);
   const dejaLocalise = useRef(false);
   const avecFiche = !!driver && !driver.demo;
   useEffect(() => {
@@ -171,14 +176,15 @@ const DriverBooking = () => {
   // demandée (aéroport, gare) et la seule au prix connu d'avance.
   const forfait = driver?.forfaitTransfert?.actif && Number(driver.forfaitTransfert.prix) > 0 ? driver.forfaitTransfert : null;
   const UNITES = [
-    ...(forfait ? [{ key: "transfert", label: forfait.libelle ? `Transfert · ${forfait.libelle}` : "Transfert à prix fixe", tarif: Number(forfait.prix), entered: forfait.prixEntered, heures: Number(forfait.dureeHeures) || 2, unitLabel: "trajet", max: 2 }] : []),
-    { key: "heure",       label: "À l'heure",        tarif: Number(driver?.tarifHeure) || 0,       entered: driver?.tarifHeureEntered,       heures: 1,  unitLabel: "heure",        max: 24 },
-    { key: "demi_journee", label: "Demi-journée",     tarif: Number(driver?.tarifDemiJournee) || 0, entered: driver?.tarifDemiJourneeEntered, heures: 4,  unitLabel: "demi-journée", max: 14 },
-    { key: "journee",      label: "Journée complète", tarif: Number(driver?.tarif) || 0,            entered: driver?.tarifEntered,            heures: 24, unitLabel: "jour",         max: 31 },
-    { key: "mois",         label: "Au mois",          tarif: Number(driver?.tarifMois) || 0,        entered: driver?.tarifMoisEntered,        heures: 24 * 30, unitLabel: "mois",    max: 12 },
+    ...(forfait ? [{ key: "transfert", label: forfait.libelle ? t("drb.u.transfertNamed", { nom: forfait.libelle }) : t("drb.u.transfert"), tarif: Number(forfait.prix), entered: forfait.prixEntered, heures: Number(forfait.dureeHeures) || 2, unite: "trajet", max: 2 }] : []),
+    { key: "heure",       label: t("drb.u.heure"),        tarif: Number(driver?.tarifHeure) || 0,       entered: driver?.tarifHeureEntered,       heures: 1,  unite: "heure",        max: 24 },
+    { key: "demi_journee", label: t("drb.u.demi_journee"), tarif: Number(driver?.tarifDemiJournee) || 0, entered: driver?.tarifDemiJourneeEntered, heures: 4,  unite: "demi_journee", max: 14 },
+    { key: "journee",      label: t("drb.u.journee"),      tarif: Number(driver?.tarif) || 0,            entered: driver?.tarifEntered,            heures: 24, unite: "jour",         max: 31 },
+    { key: "mois",         label: t("drb.u.mois"),         tarif: Number(driver?.tarifMois) || 0,        entered: driver?.tarifMoisEntered,        heures: 24 * 30, unite: "mois",    max: 12 },
   ].filter((u) => u.tarif > 0);
   const uniteActive = UNITES.find((u) => u.key === unite) || UNITES[0] || null;
   const qte = Math.max(1, Math.floor(Number(quantite) || 1));
+  const trajetLibelle = t(qte === 2 ? "drb.roundTrip" : "drb.oneWay").toLowerCase();
   const heures = uniteActive ? uniteActive.heures * qte : 0;
   // Zone tarifaire (supplément UNE fois par mission, même règle que le
   // serveur). Le choix n'était proposé nulle part : le supplément configuré
@@ -211,9 +217,9 @@ const DriverBooking = () => {
   if (!driver) {
     return (
       <div className={styles.content} style={{ maxWidth: 560, margin: "40px auto" }}>
-        <h1 className={dbStyles.driverName}>Chauffeur introuvable</h1>
-        <p className={dbStyles.driverSubtitle}>Ce chauffeur n'est plus disponible ou n'existe pas.</p>
-        <Link to="/catalogue?mode=Chauffeur" className={dbStyles.notFoundLink}>← Retour aux chauffeurs</Link>
+        <h1 className={dbStyles.driverName}>{t("drb.notFound")}</h1>
+        <p className={dbStyles.driverSubtitle}>{t("drb.notFoundSub")}</p>
+        <Link to="/catalogue?mode=Chauffeur" className={dbStyles.notFoundLink}>{t("drb.backToDrivers")}</Link>
       </div>
     );
   }
@@ -229,31 +235,31 @@ const DriverBooking = () => {
       return;
     }
     if (!uniteActive) {
-      error("Ce chauffeur n'a pas encore de tarif réservable en ligne.");
+      error(t("drb.errNoRate"));
       return;
     }
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim()) {
-      error("Veuillez remplir toutes vos informations.");
+      error(t("ab.errFill"));
       return;
     }
     if (!missionStart) {
-      error("Veuillez choisir la date et l'heure de la mission.");
+      error(t("drb.errDate"));
       return;
     }
     if (missionStart < new Date()) {
-      error("La date de la mission ne peut pas être dans le passé.");
+      error(t("drb.errPast"));
       return;
     }
     if (destinationObligatoire && !destination.trim()) {
-      error("Indiquez la destination : elle est obligatoire pour un transfert ou une course vers l'aéroport.");
+      error(t("drb.errDestination"));
       return;
     }
     if (!Number.isFinite(Number(quantite)) || Number(quantite) <= 0) {
-      error(`Nombre de ${uniteActive.unitLabel}s invalide.`);
+      error(t("drb.errQuantity", { unite: t(`drb.n.${uniteActive.unite}`) }));
       return;
     }
     if (slotConflict) {
-      error("Ce chauffeur est déjà réservé sur ce créneau. Choisissez une autre date/heure.");
+      error(t("drb.slotTaken"));
       return;
     }
 
@@ -286,17 +292,17 @@ const DriverBooking = () => {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Erreur lors de la réservation.");
+      if (!res.ok) throw new Error(data.message || t("ab.errGeneric"));
 
       // Transmission directe (2026-09-14) : la demande part chez le
       // partenaire à l'instant, sans validation admin — voir
       // bookingController.createBooking (type "chauffeur").
-      success("Demande transmise au partenaire ! Il vous répond dans les plus brefs délais.");
+      success(t("drb.ok"));
       navigate("/booking/success", {
         state: { booking: data.booking, payment: { paymentMethod: "cash" } },
       });
     } catch (err) {
-      error(err.message || "Erreur lors de la réservation.");
+      error(err.message || t("ab.errGeneric"));
     } finally {
       setSubmitting(false);
     }
@@ -314,7 +320,7 @@ const DriverBooking = () => {
 
   return (
     <div className={styles.content} style={{ maxWidth: 640, margin: "32px auto" }}>
-      <Link to="/catalogue?mode=Chauffeur" className={dbStyles.backLink}>← Tous les chauffeurs</Link>
+      <Link to="/catalogue?mode=Chauffeur" className={dbStyles.backLink}>{t("drb.allDrivers")}</Link>
 
       {/* Résumé chauffeur */}
       <div className={dbStyles.driverSummary}>
@@ -324,29 +330,29 @@ const DriverBooking = () => {
         }
         <div>
           <strong className={dbStyles.driverName}>{driver.firstName} {driver.lastName}</strong>
-          <p className={dbStyles.driverSubtitle}>{driver.title || "Chauffeur professionnel"}</p>
+          <p className={dbStyles.driverSubtitle}>{driver.title || t("catalogue.driverDefaultTitle")}</p>
           {/* Chauffeur d'une société (24/12/2026) : le client sait avec qui il
               traite — la société confirme la course et en répond. */}
           {driver.societe?.nom && (
             <p className={dbStyles.driverSubtitle}>
-              Chauffeur de <strong>{driver.societe.nom}</strong>{driver.societe.entrepriseVerifiee ? " · Entreprise vérifiée" : ""} — la société confirme votre course.
+              {t("drb.companyDriver")} <strong>{driver.societe.nom}</strong>{driver.societe.entrepriseVerifiee ? t("drb.companyVerified") : ""} {t("drb.companyConfirms")}
             </p>
           )}
           <p className={dbStyles.driverMeta}>
-            <Ico e="📍" /> {driver.zone || driver.ville || "—"} · {driver.experience || 0} ans d'expérience
+            <Ico e="📍" /> {driver.zone || driver.ville || "—"} · {t("drb.experience", { n: parseInt(String(driver.experience ?? "").match(/\d+/)?.[0] || "0", 10) })}
             {driver.noteMoyenne > 0 && <> · <Ico e="⭐" /> {driver.noteMoyenne.toFixed(1)} ({driver.nombreAvis || 0})</>}
           </p>
           <p className={dbStyles.driverMetaTop}>
-            {driver.vehiculePersonnel ? `Avec véhicule${driver.typeVehicule ? ` (${driver.typeVehicule})` : ""}` : "Sans véhicule — conduit votre véhicule"}
+            {driver.vehiculePersonnel ? `${t("drb.withVehicle")}${driver.typeVehicule ? ` (${driver.typeVehicule})` : ""}` : t("drb.noVehicle")}
           </p>
           {driver.langues?.length > 0 && (
-            <p className={dbStyles.driverMetaTop}><Ico e="💬" /> {driver.langues.join(", ")}</p>
+            <p className={dbStyles.driverMetaTop}><Ico e="💬" /> {driver.langues.map((l) => libelleTraduit(t, "langueParlee", l)).join(", ")}</p>
           )}
           {/* Délai médian MESURÉ sur ses dernières demandes (au moins 3) — rien
               n'est affiché tant qu'il n'y en a pas assez. */}
           {driver.delaiReponse?.libelle && (
             <p className={dbStyles.driverMetaTop} style={driver.delaiReponse.repondVite ? { color: "#15803d", fontWeight: 700 } : undefined}>
-              {driver.delaiReponse.repondVite ? "⚡ " : "⏱ "}Répond en général {driver.delaiReponse.libelle}
+              {driver.delaiReponse.repondVite ? "⚡ " : "⏱ "}{t("drb.usuallyReplies")} {driver.delaiReponse.libelle}
             </p>
           )}
         </div>
@@ -361,22 +367,22 @@ const DriverBooking = () => {
       {(driver.identityVerified || driver.licenseVerified || driver.identityProvided || driver.licenseProvided || driver.cvFourni || cvUrl) && (
         <div className={dbStyles.badges}>
           {driver.identityVerified ? (
-            <span className={dbStyles.badgeVerified}>✓ Identité vérifiée</span>
+            <span className={dbStyles.badgeVerified}>✓ {t("catalogue.driverVerifiedId")}</span>
           ) : driver.identityProvided && (
-            <span className={dbStyles.badgeVerified}><Ico e="📄" /> Identité fournie</span>
+            <span className={dbStyles.badgeVerified}><Ico e="📄" /> {t("drb.idProvided")}</span>
           )}
           {driver.licenseVerified ? (
-            <span className={dbStyles.badgeVerified}>✓ Permis vérifié</span>
+            <span className={dbStyles.badgeVerified}>✓ {t("catalogue.driverVerifiedLicense")}</span>
           ) : driver.licenseProvided && (
-            <span className={dbStyles.badgeVerified}><Ico e="📄" /> Permis fourni</span>
+            <span className={dbStyles.badgeVerified}><Ico e="📄" /> {t("drb.licenseProvided")}</span>
           )}
           {cvUrl ? (
             <a href={cvUrl} onClick={ouvrirCv} target="_blank" rel="noopener noreferrer" className={dbStyles.badgeCv} data-testid="voir-cv">
-              <Ico e="📄" /> Voir le CV
+              <Ico e="📄" /> {t("drb.viewCv")}
             </a>
           ) : driver.cvFourni && (
-            <span className={dbStyles.badgeVerified} title="Le CV est visible après acceptation de votre réservation" data-testid="cv-fourni">
-              <Ico e="📄" /> CV fourni
+            <span className={dbStyles.badgeVerified} title={t("drb.cvHint")} data-testid="cv-fourni">
+              <Ico e="📄" /> {t("drb.cvProvided")}
             </span>
           )}
         </div>
@@ -389,10 +395,10 @@ const DriverBooking = () => {
       {/* Photos du véhicule (chauffeur avec véhicule) */}
       {driver.vehiculePersonnel && Array.isArray(driver.images) && driver.images.length > 0 && (
         <div className={dbStyles.vehiclePhotos}>
-          <h2 className={dbStyles.vehiclePhotosTitle}>Photos du véhicule</h2>
+          <h2 className={dbStyles.vehiclePhotosTitle}>{t("drb.vehiclePhotos")}</h2>
           <div className={dbStyles.vehiclePhotosGrid}>
             {driver.images.map((src, i) => (
-              <img key={i} src={src} alt={`Véhicule ${i + 1}`} className={dbStyles.vehiclePhotoImg} loading="lazy" decoding="async" />
+              <img key={i} src={src} alt={t("drb.vehicleN", { n: i + 1 })} className={dbStyles.vehiclePhotoImg} loading="lazy" decoding="async" />
             ))}
           </div>
         </div>
@@ -400,35 +406,35 @@ const DriverBooking = () => {
 
       {/* Ce que le client réserve, dit AVANT (fiche complète, 2026-12-12). */}
       <div className={dbStyles.fieldBlockTight} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14 }}>
-        <h2 className={dbStyles.fieldLabel} style={{ margin: "0 0 6px" }}>Bon à savoir avant de réserver</h2>
+        <h2 className={dbStyles.fieldLabel} style={{ margin: "0 0 6px" }}>{t("fiche.goodToKnowBook")}</h2>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".9rem", color: "#334155", lineHeight: 1.6 }}>
           {driver.inclus && ["carburant", "peage", "parking"].some((c) => typeof driver.inclus[c] === "boolean") && (
             <li>
-              {[["carburant", "carburant"], ["peage", "péages"], ["parking", "parking"]]
-                .filter(([c]) => typeof driver.inclus[c] === "boolean")
-                .map(([c, l]) => `${l[0].toUpperCase()}${l.slice(1)} ${driver.inclus[c] ? "inclus" : "en plus, à votre charge"}`)
+              {["carburant", "peage", "parking"]
+                .filter((c) => typeof driver.inclus[c] === "boolean")
+                .map((c) => `${t(`drb.incl.${c}`)} ${t(driver.inclus[c] ? "drb.included" : "drb.extra")}`)
                 .join(" · ")}
             </li>
           )}
           {driver.attente && driver.attente.gratuiteMinutes != null && (
             <li>
-              Attente gratuite : {driver.attente.gratuiteMinutes} min
-              {Number(driver.attente.prixHeure) > 0 && <> · au-delà <PriceTag amountUSD={Number(driver.attente.prixHeure)} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /> / heure</>}
+              {t("drb.freeWait", { n: driver.attente.gratuiteMinutes })}
+              {Number(driver.attente.prixHeure) > 0 && <> · {t("drb.beyond")} <PriceTag amountUSD={Number(driver.attente.prixHeure)} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /> {t("drb.perHour")}</>}
             </li>
           )}
           {driver.vehiculePersonnel && driver.vehicule?.marque && (
             <li>
-              Véhicule : {driver.vehicule.marque} {driver.vehicule.modele}{driver.vehicule.annee ? ` (${driver.vehicule.annee})` : ""}
-              {driver.vehicule.places ? ` · ${driver.vehicule.places} places` : ""}{driver.vehicule.bagages != null ? ` · ${driver.vehicule.bagages} valises` : ""}
-              {driver.vehicule.climatisation ? " · climatisé" : ""}{driver.vehiculeAssure ? " · véhicule assuré" : ""}
+              {t("drb.vehicle")} {driver.vehicule.marque} {driver.vehicule.modele}{driver.vehicule.annee ? ` (${driver.vehicule.annee})` : ""}
+              {driver.vehicule.places ? ` · ${t("drb.seats", { n: driver.vehicule.places })}` : ""}{driver.vehicule.bagages != null ? ` · ${t("drb.suitcases", { n: driver.vehicule.bagages })}` : ""}
+              {driver.vehicule.climatisation ? ` · ${t("drb.airCon")}` : ""}{driver.vehiculeAssure ? ` · ${t("drb.insured")}` : ""}
             </li>
           )}
           {Array.isArray(driver.options) && driver.options.length > 0 && (
             <li>
-              En plus : {driver.options.map((o) => ({ siege_enfant: "siège enfant", pancarte_accueil: "accueil avec pancarte", wifi: "Wi-Fi", eau: "eau offerte", accessibilite_pmr: "accessible fauteuil roulant" }[o])).filter(Boolean).join(", ")}
+              {t("drb.extras")} {driver.options.filter((o) => OPTIONS_CHAUFFEUR.includes(o)).map((o) => t(`drb.opt.${o}`)).join(", ")}
             </li>
           )}
-          {annulation?.libelle && <li>Annulation : {annulation.libelle}.</li>}
+          {annulation?.libelle && <li>{t("fiche.cancellation")} {annulation.libelle}.</li>}
         </ul>
       </div>
 
@@ -436,9 +442,9 @@ const DriverBooking = () => {
           Réorganisée le 2026-12-10 (test réel de l'exploitant) : la mission
           d'abord, dans l'ordre où on la pense — formule, quand, où —, les
           coordonnées déjà connues repliées en fin de page. */}
-      <h2 className={dbStyles.sectionTitle}>1. Votre mission</h2>
+      <h2 className={dbStyles.sectionTitle}>{t("drb.step1")}</h2>
       <div className={dbStyles.fieldBlock}>
-        <label className={dbStyles.fieldLabel}>Formule</label>
+        <label className={dbStyles.fieldLabel}>{t("drb.formula")}</label>
         {UNITES.length > 0 ? (
           <>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
@@ -451,8 +457,8 @@ const DriverBooking = () => {
               ))}
             </div>
             {uniteActive.key === "transfert" ? (
-              <div role="radiogroup" aria-label="Trajet" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {[[1, "Aller simple"], [2, "Aller-retour"]].map(([n, l]) => (
+              <div role="radiogroup" aria-label={t("drb.trip")} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {[[1, t("drb.oneWay")], [2, t("drb.roundTrip")]].map(([n, l]) => (
                   <button key={n} type="button" role="radio" aria-checked={qte === n} onClick={() => setQuantite(n)}
                     style={{ minHeight: 44, padding: "8px 14px", borderRadius: 10, border: `1.5px solid ${qte === n ? "#ff4d2d" : "#cbd5e1"}`, background: qte === n ? "#fff5f3" : "#fff", color: "#0f1b3f", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
                     {l}
@@ -461,30 +467,28 @@ const DriverBooking = () => {
               </div>
             ) : (
               <>
-                <label className={dbStyles.fieldLabel} htmlFor="quantite-mission">Nombre de {uniteActive.unitLabel}s</label>
+                <label className={dbStyles.fieldLabel} htmlFor="quantite-mission">{t("drb.numberOf", { unite: t(`drb.n.${uniteActive.unite}`) })}</label>
                 <input id="quantite-mission" type="number" min="1" max={uniteActive.max} value={quantite}
                   onChange={(e) => setQuantite(e.target.value)}
                   className={dbStyles.textInput} />
               </>
             )}
             <p className={dbStyles.hoursHint}>
-              {uniteActive.key === "transfert" && "Prix fixe par trajet, connu d'avance : pas de compteur, pas de surprise."}
-              {uniteActive.key === "heure" && "Mission facturée à l'heure, à partir de l'heure de départ."}
-              {uniteActive.key === "demi_journee" && "Une demi-journée = 4 heures de mise à disposition."}
-              {uniteActive.key === "journee" && `Journée = ${Number(driver.heuresParJournee) || 8} h de mise à disposition${Number(driver.tarifHeureSup) > 0 ? ", puis heure supplémentaire au tarif affiché" : ""}.`}
+              {["transfert", "heure", "demi_journee"].includes(uniteActive.key) && t(`drb.hint.${uniteActive.key}`)}
+              {uniteActive.key === "journee" && t(Number(driver.tarifHeureSup) > 0 ? "drb.hint.journeeSup" : "drb.hint.journee", { h: Number(driver.heuresParJournee) || 8 })}
             </p>
           </>
         ) : (
           <div className={dbStyles.noRateWarning}>
-            <Ico e="⚠" /> Ce chauffeur n'a pas encore de tarif réservable en ligne. Le service client VIT AUTO peut organiser la mission pour vous.
+            <Ico e="⚠" /> {t("drb.noRate")}
           </div>
         )}
       </div>
 
       <div className={dbStyles.fieldBlockTight}>
-        <span className={dbStyles.fieldLabel}>Quand ?</span>
+        <span className={dbStyles.fieldLabel}>{t("drb.when")}</span>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-          {[[0, "Aujourd'hui"], [1, "Demain"]].map(([j, l]) => {
+          {[[0, t("drb.today")], [1, t("drb.tomorrow")]].map(([j, l]) => {
             const d = new Date(); d.setDate(d.getDate() + j);
             const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
             return (
@@ -497,13 +501,13 @@ const DriverBooking = () => {
         </div>
         <div className={dbStyles.dateTimeGrid}>
           <label className={dbStyles.fieldCol}>
-            <span className={dbStyles.fieldColLabel}>Date *</span>
+            <span className={dbStyles.fieldColLabel}>{t("ab.dateLabel")}</span>
             <input type="date" value={missionDate} min={new Date().toISOString().split("T")[0]}
               onChange={(e) => setMissionDate(e.target.value)}
               className={dbStyles.textInput} />
           </label>
           <label className={dbStyles.fieldCol}>
-            <span className={dbStyles.fieldColLabel}>Heure de prise en charge *</span>
+            <span className={dbStyles.fieldColLabel}>{t("drb.pickupTime")}</span>
             <input type="time" value={missionTime}
               onChange={(e) => setMissionTime(e.target.value)}
               className={dbStyles.textInput} />
@@ -512,30 +516,30 @@ const DriverBooking = () => {
       </div>
       {slotConflict && (
         <div className={dbStyles.conflictWarning}>
-          <Ico e="⛔" /> Ce chauffeur est déjà réservé sur ce créneau. Choisissez une autre date/heure.
+          <Ico e="⛔" /> {t("drb.slotTaken")}
         </div>
       )}
 
       <div className={dbStyles.fieldBlockTight}>
-        <label className={dbStyles.fieldLabel} htmlFor="lieu-depart">Où vous prend-il ?</label>
-        <input id="lieu-depart" type="text" maxLength={200} placeholder="Ex : Aéroport Marrakech-Ménara, terminal 1" value={lieuDepart}
+        <label className={dbStyles.fieldLabel} htmlFor="lieu-depart">{t("drb.where")}</label>
+        <input id="lieu-depart" type="text" maxLength={200} placeholder={t("drb.wherePh")} value={lieuDepart}
           onChange={(e) => setLieuDepart(e.target.value)}
           className={dbStyles.textInput} />
         <button type="button" disabled={geoEnCours} onClick={() => localiser(false)}
           style={{ marginTop: 8, minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0f1b3f", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-          {geoEnCours ? "Localisation…" : positionDepart ? "Mettre à jour ma position" : "Utiliser ma position actuelle"}
+          {geoEnCours ? t("catalogue.locating") : positionDepart ? t("drb.updatePosition") : t("drb.usePosition")}
         </button>
         {positionDepart && !geoEnCours && (
           <p className={dbStyles.hoursHint} role="status" style={{ color: "#15803d", fontWeight: 700 }}>
-            ✓ Position enregistrée{positionDepart.precision ? ` (précision ± ${positionDepart.precision} m)` : ""} : elle sera envoyée au chauffeur.
+            {positionDepart.precision ? t("drb.positionSavedPrec", { m: positionDepart.precision }) : t("drb.positionSaved")}
           </p>
         )}
         {geoErreur && <p className={dbStyles.hoursHint} role="alert" style={{ color: "#b91c1c" }}>{geoErreur}</p>}
-        <p className={dbStyles.hoursHint}>Avec votre position, le chauffeur vous trouve plus vite et vous le suivez sur la carte pendant son trajet vers vous.</p>
+        <p className={dbStyles.hoursHint}>{t("drb.positionWhy")}</p>
       </div>
       <div className={dbStyles.fieldBlockTight}>
-        <label className={dbStyles.fieldLabel} htmlFor="destination">Destination {destinationObligatoire ? "(obligatoire)" : "(facultatif)"}</label>
-        <input id="destination" type="text" maxLength={200} placeholder="Ex : Hôtel Atlas, Guéliz" value={destination}
+        <label className={dbStyles.fieldLabel} htmlFor="destination">{t("drb.destination")} {t(destinationObligatoire ? "drb.required" : "drb.optional")}</label>
+        <input id="destination" type="text" maxLength={200} placeholder={t("drb.destinationPh")} value={destination}
           required={destinationObligatoire} aria-required={destinationObligatoire}
           onChange={(e) => setDestination(e.target.value)}
           className={dbStyles.textInput} />
@@ -543,35 +547,35 @@ const DriverBooking = () => {
       <div className={dbStyles.fieldBlockTight}>
         <div className={dbStyles.dateTimeGrid}>
           <label className={dbStyles.fieldCol}>
-            <span className={dbStyles.fieldColLabel}>Passagers</span>
-            <input type="number" min="1" max={Number(driver.vehicule?.places) || 60} value={passagers} placeholder="Ex : 2"
+            <span className={dbStyles.fieldColLabel}>{t("drb.passengers")}</span>
+            <input type="number" min="1" max={Number(driver.vehicule?.places) || 60} value={passagers} placeholder={t("drb.examplePh")}
               onChange={(e) => setPassagers(e.target.value)} className={dbStyles.textInput} />
           </label>
           <label className={dbStyles.fieldCol}>
-            <span className={dbStyles.fieldColLabel}>Valises</span>
-            <input type="number" min="0" max="60" value={bagages} placeholder="Ex : 2"
+            <span className={dbStyles.fieldColLabel}>{t("drb.luggage")}</span>
+            <input type="number" min="0" max="60" value={bagages} placeholder={t("drb.examplePh")}
               onChange={(e) => setBagages(e.target.value)} className={dbStyles.textInput} />
           </label>
         </div>
         {driver.vehiculePersonnel && Number(driver.vehicule?.places) > 0 && Number(passagers) > Number(driver.vehicule.places) && (
           <p className={dbStyles.hoursHint} role="alert" style={{ color: "#b91c1c" }}>
-            Ce véhicule compte {driver.vehicule.places} places passagers.
+            {t("drb.seatsLimit", { n: driver.vehicule.places })}
           </p>
         )}
-        <label className={dbStyles.fieldLabel} htmlFor="numero-vol" style={{ marginTop: 8 }}>N° de vol (si prise en charge à l'aéroport)</label>
-        <input id="numero-vol" type="text" maxLength={12} placeholder="Ex : AT 205" value={numeroVol}
+        <label className={dbStyles.fieldLabel} htmlFor="numero-vol" style={{ marginTop: 8 }}>{t("drb.flight")}</label>
+        <input id="numero-vol" type="text" maxLength={12} placeholder={t("drb.flightPh")} value={numeroVol}
           onChange={(e) => setNumeroVol(e.target.value.toUpperCase())} className={dbStyles.textInput} />
-        <p className={dbStyles.hoursHint}>Le chauffeur suit l'heure d'arrivée réelle du vol.</p>
+        <p className={dbStyles.hoursHint}>{t("drb.flightHint")}</p>
       </div>
       <div className={dbStyles.fieldBlockTight}>
-        <label className={dbStyles.fieldLabel} htmlFor="notes-mission">Précisions pour le chauffeur (facultatif)</label>
-        <textarea id="notes-mission" rows={2} maxLength={500} placeholder="Siège enfant, accès, consignes…" value={notes}
+        <label className={dbStyles.fieldLabel} htmlFor="notes-mission">{t("drb.notes")}</label>
+        <textarea id="notes-mission" rows={2} maxLength={500} placeholder={t("drb.notesPh")} value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className={dbStyles.textInput} style={{ resize: "vertical", fontFamily: "inherit" }} />
       </div>
       {zones.length > 0 && (
         <div className={dbStyles.fieldBlockTight}>
-          <span className={dbStyles.fieldLabel} id="zone-mission">Zone de la mission</span>
+          <span className={dbStyles.fieldLabel} id="zone-mission">{t("drb.zone")}</span>
           {/* Boutons plutôt qu'une liste : chaque zone montre son supplément
               AVANT le choix (lot D — le test réel avait découvert +2 000 DH au
               total sans l'avoir vu). */}
@@ -583,20 +587,20 @@ const DriverBooking = () => {
                   style={{ minHeight: 44, padding: "8px 14px", borderRadius: 10, border: `1.5px solid ${actif ? "#ff4d2d" : "#cbd5e1"}`, background: actif ? "#fff5f3" : "#fff", color: "#0f1b3f", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
                   {z.nom
                     ? <>{z.nom} · +<PriceTag amountUSD={Number(z.supplement) || 0} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /></>
-                    : <>Zone habituelle ({driver.zone || driver.ville || "—"}) · sans supplément</>}
+                    : <>{t("drb.usualZone", { zone: driver.zone || driver.ville || "—" })}</>}
                 </button>
               );
             })}
           </div>
           {zoneActive && (
-            <p className={dbStyles.hoursHint}>Le supplément s'ajoute une fois par mission, quelle que soit la durée.</p>
+            <p className={dbStyles.hoursHint}>{t("drb.zoneOnce")}</p>
           )}
           {suggererTransfert && (
             <p className={dbStyles.hoursHint} role="note" style={{ color: "#0f1b3f" }}>
-              Pour l'aéroport, ce chauffeur propose un <strong>transfert à prix fixe</strong> (<PriceTag amountUSD={Number(forfait.prix)} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={driver.priceEntryCurrency} compact /> le trajet).{" "}
+              {t("drb.airportPrefix")} <strong>{t("drb.airportFixed")}</strong> (<PriceTag amountUSD={Number(forfait.prix)} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} enteredAmount={forfait.prixEntered} enteredCurrency={driver.priceEntryCurrency} compact /> {t("drb.perTripSuffix")}).{" "}
               <button type="button" onClick={() => { setUnite("transfert"); setQuantite(1); setZone(""); }}
                 style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1.5px solid #ff4d2d", background: "#fff5f3", color: "#c2410c", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                Choisir le transfert
+                {t("drb.chooseTransfer")}
               </button>
             </p>
           )}
@@ -604,38 +608,38 @@ const DriverBooking = () => {
       )}
 
       {/* ── 2. Coordonnées ─────────────────────────────────────────── */}
-      <h2 className={dbStyles.sectionTitle}>2. Vos coordonnées</h2>
+      <h2 className={dbStyles.sectionTitle}>{t("drb.step2")}</h2>
       {firstName && lastName && email && phone && !editerCoordonnees ? (
         <p style={{ margin: "0 0 8px", fontSize: ".9rem", color: "#334155", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <span><strong>{firstName} {lastName}</strong> · {phone} · {email}</span>
           <button type="button" onClick={() => setEditerCoordonnees(true)}
             style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1.5px solid #cbd5e1", background: "#fff", color: "#1e3a6e", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-            Modifier
+            {t("common.edit")}
           </button>
         </p>
       ) : (
         <div className={dbStyles.formGrid2}>
-          <input className={styles.input} aria-label="Prénom" placeholder="Prénom *" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-          <input className={styles.input} aria-label="Nom" placeholder="Nom *" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-          <input className={styles.input} aria-label="E-mail" type="email" placeholder="E-mail *" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input className={styles.input} aria-label="Téléphone" type="tel" placeholder="Téléphone *" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <input className={styles.input} aria-label={t("booking.firstNamePlaceholder")} placeholder={t("booking.firstNamePlaceholder")} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <input className={styles.input} aria-label={t("booking.lastNamePlaceholder")} placeholder={t("booking.lastNamePlaceholder")} value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <input className={styles.input} aria-label={t("booking.emailPlaceholder")} type="email" placeholder={t("booking.emailPlaceholder")} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className={styles.input} aria-label={t("booking.phonePlaceholder")} type="tel" placeholder={t("booking.phonePlaceholder")} value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
       )}
 
       {/* ── 3. Récapitulatif ───────────────────────────────────────── */}
-      <h2 className={dbStyles.sectionTitle}>3. Récapitulatif</h2>
+      <h2 className={dbStyles.sectionTitle}>{t("drb.step3")}</h2>
       <ul style={{ margin: "0 0 10px", paddingLeft: 18, fontSize: ".88rem", color: "#334155", lineHeight: 1.6 }} data-recap="chauffeur">
-        <li>{uniteActive ? (uniteActive.key === "transfert" ? `${uniteActive.label} · ${qte === 2 ? "aller-retour" : "aller simple"}` : `${uniteActive.label} · ${qte} ${uniteActive.unitLabel}${qte > 1 ? "s" : ""}`) : "Formule à choisir"}</li>
-        <li>{missionStart ? missionStart.toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Date et heure à choisir"}</li>
-        <li>{lieuDepart.trim() || "Lieu de prise en charge à préciser avec le chauffeur"}{destination.trim() ? ` → ${destination.trim()}` : ""}</li>
+        <li>{uniteActive ? (uniteActive.key === "transfert" ? `${uniteActive.label} · ${trajetLibelle}` : `${uniteActive.label} · ${qte} ${t(`drb.${qte > 1 ? "n" : "n1"}.${uniteActive.unite}`)}`) : t("drb.chooseFormula")}</li>
+        <li>{missionStart ? missionStart.toLocaleString(lang === "zh" ? "zh-Hans" : lang, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : t("drb.chooseDate")}</li>
+        <li>{lieuDepart.trim() || t("drb.pickupTbd")}{destination.trim() ? ` → ${destination.trim()}` : ""}</li>
       </ul>
       {/* Détail du prix (lot D) : formule, puis supplément de zone s'il y en a un. */}
       {uniteActive && (
         <dl data-detail-prix="chauffeur" style={{ margin: "0 0 10px", fontSize: ".86rem", color: "#334155", display: "grid", gridTemplateColumns: "1fr auto", gap: "4px 12px" }}>
-          <dt>{uniteActive.key === "transfert" ? `Transfert · ${qte === 2 ? "aller-retour" : "aller simple"}` : `${uniteActive.label} × ${qte}`}</dt>
+          <dt>{uniteActive.key === "transfert" ? `${t("drv.transfer")} · ${trajetLibelle}` : `${uniteActive.label} × ${qte}`}</dt>
           <dd style={{ margin: 0, textAlign: "right" }}><PriceTag amountUSD={prixFormule} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} enteredAmount={uniteActive.entered != null ? uniteActive.entered * qte : null} enteredCurrency={driver.priceEntryCurrency} compact /></dd>
           {zoneActive && (<>
-            <dt>Supplément zone « {zoneActive.nom} »</dt>
+            <dt>{t("drb.zoneSurcharge", { nom: zoneActive.nom })}</dt>
             <dd style={{ margin: 0, textAlign: "right" }}>+<PriceTag amountUSD={supplement} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} compact /></dd>
           </>)}
         </dl>
@@ -644,13 +648,13 @@ const DriverBooking = () => {
           src/constants/paiement.js) — la demande part directement chez le
           partenaire, qui l'accepte ou la refuse. */}
       <p style={{ margin: "0 0 4px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
-        {MESSAGE_ESPECES}
+        {t("ab.cashMessage")}
       </p>
       <p style={{ margin: "0 0 18px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
-        Votre demande est transmise <strong>directement au chauffeur</strong> : vous êtes prévenu(e) dès qu'il accepte, puis quand il part vous chercher — vous le suivez alors sur la carte dans « Mes réservations ».
+        {t("drb.direct")}
       </p>
       <p data-testid="delai-reponse" style={{ margin: "-10px 0 18px", fontSize: ".86rem", color: "#475569", lineHeight: 1.55 }}>
-        Le chauffeur répond sous 2 heures. Sans réponse dans ce délai, la demande est annulée automatiquement et vous êtes prévenu(e).
+        {t("drb.responseDelay")}
       </p>
 
       {/* Aucun document demandé au client pour une mission chauffeur (décision
@@ -659,7 +663,7 @@ const DriverBooking = () => {
           ne conduit pas. Même règle côté serveur (eligibilityEngine). */}
 
       <div className={dbStyles.totalBar}>
-        <span className={dbStyles.totalLabel}>Total estimé</span>
+        <span className={dbStyles.totalLabel}>{t("ab.totalEstimated")}</span>
         <strong className={dbStyles.totalValue}>
           <PriceTag amountUSD={total} pinnedCurrency={driver.currency} devisePrix={driver.prixDevise} enteredAmount={enteredTotal} enteredCurrency={driver.priceEntryCurrency} />
         </strong>
@@ -667,17 +671,17 @@ const DriverBooking = () => {
 
       <button onClick={handleSubmit} disabled={submitting || !missionStart || !!slotConflict || !uniteActive}
         className={dbStyles.submitBtn}>
-        {submitting ? "Envoi en cours…" : "Réserver ce chauffeur"}
+        {submitting ? t("iel.sending") : t("drb.book")}
       </button>
       {!missionStart && uniteActive && (
-        <p className={dbStyles.hoursHint} role="note" style={{ textAlign: "center" }}>Choisissez la date et l'heure de prise en charge pour réserver.</p>
+        <p className={dbStyles.hoursHint} role="note" style={{ textAlign: "center" }}>{t("drb.chooseToBook")}</p>
       )}
 
       {/* Autre option, après la réservation ponctuelle — seulement si le
           partenaire propose ce chauffeur à l'embauche (24/12/2026). */}
       {driver.proposeEmploi && (
         <Link to={`/driver-employment/${driver._id || driver.id}`} className={dbStyles.employLink}>
-          <Ico e="💼" /> Employer ce chauffeur à temps plein (CDD / CDI)
+          <Ico e="💼" /> {t("drb.employ")}
         </Link>
       )}
     </div>
