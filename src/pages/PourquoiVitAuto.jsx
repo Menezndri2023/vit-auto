@@ -22,9 +22,13 @@ const SERVICE_CARDS = [
 // « 20+ » et « 9 », donc sous-estimait la couverture réelle. Le nombre de
 // véhicules, lui, était SUR-estimé d'un facteur 25 (« 3 500+ » pour 138
 // publiés) : il vient désormais du décompte réel, et grandit tout seul.
+// 26/12/2026 : « 28 pays couverts » comptait les pays PARAMÉTRÉS, pas ceux où
+// une offre existe (l'accueil en annonçait 3) ; « 15 devises acceptées »
+// contredisait la règle zéro conversion (chaque prix est dans la devise de son
+// pays). Le nombre de pays vient désormais du même décompte que l'accueil, et
+// la tuile des devises cède la place aux 5 langues du site.
 const STATS_FIXES = [
-  { value: "28",  cle: "pourquoi.statCountries",  icon: "🌍" },
-  { value: "15",  cle: "pourquoi.statCurrencies", icon: "💱" },
+  { value: "5",   cle: "pourquoi.statLanguages",  icon: "🌐" },
   { value: "7/7", cle: "pourquoi.statSupport",    icon: "💬" },
 ];
 
@@ -59,12 +63,11 @@ export default function PourquoiVitAuto() {
     return () => { annule = true; };
   }, []);
 
-  const STATS = publicStats?.vehicles
-    ? [
-        { value: publicStats.vehicles.toLocaleString(), cle: "pourquoi.statVehicles", icon: "🚗" },
-        ...STATS_FIXES,
-      ]
-    : STATS_FIXES;
+  const STATS = [
+    ...(publicStats?.vehicles > 0 ? [{ value: publicStats.vehicles.toLocaleString("fr-FR"), cle: "pourquoi.statVehicles", icon: "🚗" }] : []),
+    ...(publicStats?.countries > 0 ? [{ value: String(publicStats.countries), cle: "pourquoi.statCountries", icon: "🌍" }] : []),
+    ...STATS_FIXES,
+  ];
 
   return (
     <div style={{ maxWidth: 1000, margin: "0 auto", padding: "48px 24px 96px" }}>

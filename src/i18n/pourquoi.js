@@ -7,8 +7,9 @@
  *  · « Interface en Français, Anglais et Arabe » et « Interface FR / EN / AR »
  *    — il y a CINQ langues (fr, en, ar, es, zh) depuis i18n/langueUrl.js.
  *  · « Support de 9 devises locales pour 20+ pays » et « 14 pays, 8 devises »
- *    — la même page affiche 28 pays et 15 devises, chiffres vérifiés sur la
- *    configuration en 2026-09-08. Trois comptes différents coexistaient.
+ *    — trois comptes différents coexistaient. Depuis le 26/12/2026, la page
+ *    affiche les pays où une offre existe (même décompte que l'accueil) et
+ *    n'annonce plus de « devises acceptées » (zéro conversion).
  *  · « Rejoignez des milliers d'utilisateurs » — invention, du même type que
  *    les « 50 000+ utilisateurs » retirés de RouteCTA et de /services.
  *  · « 15 DH de base + 3 DH/km » — tarif marocain servi à tous les pays, alors
@@ -34,7 +35,7 @@ export default {
 
   "pourquoi.statVehicles":   { fr: "véhicules disponibles", en: "vehicles available", ar: "مركبة متاحة",       es: "vehículos disponibles", zh: "辆在售车辆" },
   "pourquoi.statCountries":  { fr: "pays couverts",         en: "countries covered",  ar: "دولة مغطاة",       es: "países cubiertos",      zh: "个覆盖国家" },
-  "pourquoi.statCurrencies": { fr: "devises acceptées",     en: "currencies accepted", ar: "عملة مقبولة",     es: "divisas aceptadas",     zh: "种可用货币" },
+  "pourquoi.statLanguages":  { fr: "langues",               en: "languages",          ar: "لغات",              es: "idiomas",               zh: "种语言" },
   "pourquoi.statSupport":    { fr: "support client",        en: "customer support",   ar: "دعم العملاء",      es: "atención al cliente",   zh: "客服" },
 
   "pourquoi.servicesTitle": { fr: "Tous vos besoins automobiles, un seul endroit", en: "All your automotive needs in one place", ar: "كل احتياجاتك المتعلقة بالسيارات في مكان واحد", es: "Todas tus necesidades automotrices en un solo lugar", zh: "所有用车需求，一站解决" },

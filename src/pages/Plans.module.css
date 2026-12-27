@@ -116,7 +116,9 @@
 /* ── PLANS SECTION ── */
 .plansSection {
   padding: 72px 24px 56px;
-  max-width: 1280px;
+  /* 1200 px comme les autres sections : à 1280 px, les cartes touchaient
+     les bords de l'écran (26/12/2026). */
+  max-width: 1200px;
   margin: 0 auto;
 }
 
