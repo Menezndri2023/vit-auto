@@ -28,6 +28,8 @@ import publicationAnnonce from "./publicationAnnonce";
 import publicationPieceActivite from "./publicationPieceActivite";
 import tableauBordClient from "./tableauBordClient";
 import confirmationReservation from "./confirmationReservation";
+import incoterms from "./incoterms";
+import tableauBordExportateur from "./tableauBordExportateur";
 import { CODES, LANGUES } from "./langueUrl";
 
 // ── Une traduction incomplète est pire qu'une traduction absente ────────────
@@ -37,7 +39,7 @@ import { CODES, LANGUES } from "./langueUrl";
 // signale — et surtout, la page déclare `hreflang="ar"` aux moteurs pour un
 // contenu qui n'existe pas vraiment en arabe. Ce test rend l'oubli bruyant.
 
-const MODULES = { accueil, pagesPubliques, services, pourquoi, chrome, faq, aide, catalogue, partenaires, importExport, logistique, reservationActivite, reservationsServices, bonASavoir, espaceClient, espacePartenaire, tableauBordPartenaire, gestionCommande, ongletsPartenaire, messagesTableauBord, fenetresPartenaire, publicationAnnonce, publicationPieceActivite, tableauBordClient, confirmationReservation };
+const MODULES = { accueil, pagesPubliques, services, pourquoi, chrome, faq, aide, catalogue, partenaires, importExport, logistique, reservationActivite, reservationsServices, bonASavoir, espaceClient, espacePartenaire, tableauBordPartenaire, gestionCommande, ongletsPartenaire, messagesTableauBord, fenetresPartenaire, publicationAnnonce, publicationPieceActivite, tableauBordClient, confirmationReservation, incoterms, tableauBordExportateur };
 
 describe("complétude des traductions", () => {
   it("chaque clé porte les cinq langues, non vides", () => {

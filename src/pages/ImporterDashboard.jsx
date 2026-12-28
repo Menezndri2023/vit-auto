@@ -2,6 +2,9 @@ import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu, localeDe } from "../utils/localeLangue";
+import { libelleIncoterm, resumeIncoterm, etapeIncoterm, groupeIncoterm, partieIncoterm } from "../utils/incotermLangue";
 import styles from "./ImporterDashboard.module.css";
 import { CAR_MAKES, BODY_TYPES, COUNTRIES_ALL, CURRENCIES, getCountryFlag } from "../data/autocomplete";
 import { INCOTERMS, INCOTERM_STAGES, INCOTERM_GROUP_LABELS, getIncoterm, isIncotermCompatible, lieuNommeIncoterm } from "../constants/incoterms";
@@ -14,7 +17,7 @@ import { premiereEtapeEnErreur } from "../utils/etapesPublication";
 const toBase64 = (file) =>
   new Promise((res, rej) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => res(r.result); r.onerror = rej; });
 
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fmtDate = (d, loc = "fr-FR") => d ? new Date(d).toLocaleDateString(loc, { day: "2-digit", month: "short", year: "numeric" }) : "—";
 const fmtPrice = (p, c = "EUR") => p ? `${Number(p).toLocaleString("fr-FR")} ${c}` : "—";
 
 // Cohérent avec IETransaction.escrow.method (server/models/IETransaction.js).
@@ -51,28 +54,29 @@ const BADGE_ICONS = { silver: "🥈", gold: "🥇", platinum: "💎", none: "" }
 // métiers : le véhicule / l'export (bon à savoir) / prix et paiement /
 // photos et aperçu. Les contrôles restent ceux du serveur (controlerFicheIE).
 const ETAPES_IE = [
-  { id: 1, label: "Le véhicule", Icone: Car },
-  { id: 2, label: "Export", Icone: Ship },
-  { id: 3, label: "Prix et paiement", Icone: BadgeDollarSign },
-  { id: 4, label: "Photos et aperçu", Icone: Images },
+  { id: 1, label: "Le véhicule", cle: "pub.etape.vehicule", Icone: Car },
+  { id: 2, label: "Export", cle: "ied.etape.export", Icone: Ship },
+  { id: 3, label: "Prix et paiement", cle: "ied.etape.prix", Icone: BadgeDollarSign },
+  { id: 4, label: "Photos et aperçu", cle: "pub.etape.photos", Icone: Images },
 ];
 // Aperçu de ce que verra l'acheteur (étape 4).
 function ApercuAnnonceIE({ f, photos }) {
+  const { t } = useI18n();
   const lignes = [
     [f.make && f.model ? `${f.make} ${f.model}${f.year ? ` (${f.year})` : ""}` : null],
-    [f.condition === "neuf" ? "Neuf" : f.mileage ? `${Number(f.mileage).toLocaleString("fr-FR")} km` : null],
+    [f.condition === "neuf" ? t("ied.etat.neuf") : f.mileage ? `${Number(f.mileage).toLocaleString("fr-FR")} km` : null],
     [f.incoterm ? `${f.incoterm}${f.portDepart ? ` ${f.portDepart}` : ""}${f.portsArrivee ? ` → ${f.portsArrivee}` : ""}` : null],
-    [f.estimatedDelay ? `Délai : ${f.estimatedDelay}` : null],
-    [(f.availableIn || []).length ? `Livraison vers : ${f.availableIn.join(", ")}` : null],
+    [f.estimatedDelay ? `${t("ied.ap.delai")} ${f.estimatedDelay}` : null],
+    [(f.availableIn || []).length ? `${t("ied.ap.livraisonVers")} ${f.availableIn.join(", ")}` : null],
   ].map(([x]) => x).filter(Boolean);
   return (
     <div className={styles.fieldset} data-testid="apercu-annonce-ie">
-      <label className={styles.fsLegend}>Aperçu de votre annonce</label>
+      <label className={styles.fsLegend}>{t("ied.ap.titre")}</label>
       <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
         {photos[0] ? <img src={photos[0]} alt="" className={styles.photoThumb} /> : null}
         <div>
-          <strong>{f.title || "Titre de l'annonce"}</strong>
-          <p style={{ margin: "4px 0", fontWeight: 800 }}>{f.price ? fmtPrice(f.price, f.currency) : "Prix à indiquer"}{f.negotiable ? " · négociable" : ""}</p>
+          <strong>{f.title || t("ied.ap.titreDefaut")}</strong>
+          <p style={{ margin: "4px 0", fontWeight: 800 }}>{f.price ? fmtPrice(f.price, f.currency) : t("ied.ap.prixAIndiquer")}{f.negotiable ? ` · ${t("ied.ap.negociable")}` : ""}</p>
           {lignes.map((l) => <p key={l} style={{ margin: 0, fontSize: ".82rem", color: "#475569" }}>{l}</p>)}
         </div>
       </div>
@@ -125,6 +129,15 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
   const [saving, setSaving]         = useState(false);
   const [err, setErr]               = useState(null);
   const [etape, setEtape]           = useState(1);
+  const { t } = useI18n();
+  const ETAPES = ETAPES_IE.map((s) => ({ ...s, label: libelleOu(t, s.cle, s.label) }));
+  // Messages de contrôle (utils/ficheImportExport.js) affichés dans la langue
+  // choisie ; le message français reste le repli.
+  const msgErreur = (champ, message) => {
+    if (champ === "incoterm" && /^Cet Incoterm/.test(message)) return libelleOu(t, "ied.err.incotermMaritime", message);
+    if (champ === "portDepart" || champ === "portsArrivee") return t(`ied.err.${champ}`, { inc: f.incoterm || "" });
+    return libelleOu(t, `ied.err.${champ}`, message);
+  };
 
   // Entreprise du partenaire (facultatif, multi-entité/multi-pays) —
   // ImportExportListing accepte businessId depuis createListing/updateListing.
@@ -186,7 +199,8 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
     const premiere = premiereEtapeEnErreur(manques, ETAPE_ERREUR_IE);
     if (premiere) {
       setEtape(premiere);
-      setErr(Object.entries(manques).find(([k]) => (ETAPE_ERREUR_IE[k] || 1) === premiere)[1]);
+      const [champ, message] = Object.entries(manques).find(([k]) => (ETAPE_ERREUR_IE[k] || 1) === premiere);
+      setErr(msgErreur(champ, message));
       return;
     }
     setSaving(true); setErr(null);
@@ -204,7 +218,8 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
       onSaved();
     } catch (e) { setErr(e.message); }
     finally { setSaving(false); }
-  }, [f, photos, token, onSaved, isEdit, listing, docText]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- msgErreur ne dépend que de t et f
+  }, [f, photos, token, onSaved, isEdit, listing, docText, t]);
 
   // « Suivant » ne contrôle que l'étape affichée.
   const suivant = () => {
@@ -212,7 +227,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
     const documents = docEnCours && !f.exportDocumentsAvailable.includes(docEnCours)
       ? [...f.exportDocumentsAvailable, docEnCours] : f.exportDocumentsAvailable;
     const ici = Object.entries(erreursAnnonceIE(f, documents)).filter(([k]) => (ETAPE_ERREUR_IE[k] || 1) === etape);
-    if (ici.length) { setErr(ici[0][1]); return; }
+    if (ici.length) { setErr(msgErreur(ici[0][0], ici[0][1])); return; }
     setErr(null);
     setEtape((n) => Math.min(n + 1, ETAPES_IE.length));
   };
@@ -222,8 +237,8 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.formModal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.formModalHeader}>
-          <h3>{isEdit ? "Modifier l'annonce" : "Nouvelle annonce Import/Export"}</h3>
-          <button className={styles.closeBtn} onClick={onClose} aria-label="Fermer">✕</button>
+          <h3>{isEdit ? t("ied.f.modifier") : t("ied.f.nouvelle")}</h3>
+          <button className={styles.closeBtn} onClick={onClose} aria-label={t("ied.fermer")}>✕</button>
         </div>
         <div className={styles.formScroll}>
           {/* Quota d'annonces du secteur, dès l'ouverture (création seulement :
@@ -236,19 +251,19 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           <datalist id="dl-dash-countries">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
           <datalist id="dl-dash-avail">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
 
-          <FriseEtapes etapes={ETAPES_IE} etape={etape} />
-          <p className={styles.etapeTitre}>Étape {etape} sur {ETAPES_IE.length} — {ETAPES_IE[etape - 1].label}</p>
+          <FriseEtapes etapes={ETAPES} etape={etape} />
+          <p className={styles.etapeTitre}>{t("pub.etapeSur", { n: etape, total: ETAPES.length, label: ETAPES[etape - 1].label })}</p>
           {etape === 1 && (
             <>
           <div className={styles.fGrid2}>
-            <label><span>Titre de l'annonce *</span><input value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Toyota Land Cruiser V8 Import Dubaï" /></label>
-            <label><span>Pays d'origine *</span><input list="dl-dash-countries" value={f.sourceCountry} onChange={(e) => set("sourceCountry", e.target.value)} placeholder="Émirats Arabes Unis" /></label>
+            <label><span>{t("ied.f.titre")}</span><input value={f.title} onChange={(e) => set("title", e.target.value)} placeholder={t("ied.f.titreEx")} /></label>
+            <label><span>{t("ied.f.origine")}</span><input list="dl-dash-countries" value={f.sourceCountry} onChange={(e) => set("sourceCountry", e.target.value)} placeholder={t("ied.f.origineEx")} /></label>
           </div>
           {businesses.length > 0 && (
             <div className={styles.fGrid2}>
-              <label><span>Entreprise</span>
+              <label><span>{t("ied.f.entreprise")}</span>
                 <select value={f.businessId} onChange={(e) => set("businessId", e.target.value)}>
-                  <option value="">Compte personnel (aucune entreprise)</option>
+                  <option value="">{t("ied.f.comptePerso")}</option>
                   {businesses.map((b) => (
                     <option key={b._id} value={b._id}>{b.companyName} — {b.ville}, {b.country}</option>
                   ))}
@@ -257,62 +272,62 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
             </div>
           )}
           <div className={styles.fGrid3}>
-            <label><span>Marque *</span><input list="dl-dash-makes" value={f.make} onChange={(e) => set("make", e.target.value)} placeholder="Toyota" /></label>
-            <label><span>Modèle *</span><input value={f.model} onChange={(e) => set("model", e.target.value)} placeholder="Land Cruiser" /></label>
-            <label><span>Année *</span><input type="number" min="1990" max={new Date().getFullYear() + 1} value={f.year} onChange={(e) => set("year", e.target.value)} /></label>
+            <label><span>{t("ied.f.marque")}</span><input list="dl-dash-makes" value={f.make} onChange={(e) => set("make", e.target.value)} placeholder="Toyota" /></label>
+            <label><span>{t("ied.f.modele")}</span><input value={f.model} onChange={(e) => set("model", e.target.value)} placeholder="Land Cruiser" /></label>
+            <label><span>{t("ied.f.annee")}</span><input type="number" min="1990" max={new Date().getFullYear() + 1} value={f.year} onChange={(e) => set("year", e.target.value)} /></label>
           </div>
           <div className={styles.fGrid2}>
-            <label><span>Kilométrage{f.condition === "neuf" ? "" : " *"}</span><input id="ie-mileage" type="number" min="0" value={f.mileage} onChange={(e) => set("mileage", e.target.value)} /></label>
+            <label><span>{t("ied.f.km")}{f.condition === "neuf" ? "" : " *"}</span><input id="ie-mileage" type="number" min="0" value={f.mileage} onChange={(e) => set("mileage", e.target.value)} /></label>
           </div>
           <div className={styles.fGrid3}>
-            <label><span>Carburant</span>
+            <label><span>{t("ied.f.carburant")}</span>
               <select value={f.fuelType} onChange={(e) => set("fuelType", e.target.value)}>
-                <option value="essence">Essence</option><option value="diesel">Diesel</option>
-                <option value="hybride">Hybride</option><option value="hybride_rechargeable">Hybride rechargeable</option>
-                <option value="electrique">Électrique</option><option value="gpl">GPL</option>
+                <option value="essence">{t("fuel.essence")}</option><option value="diesel">{t("fuel.diesel")}</option>
+                <option value="hybride">{t("fuel.hybride")}</option><option value="hybride_rechargeable">{t("ied.f.hybrideRech")}</option>
+                <option value="electrique">{t("fuel.electrique")}</option><option value="gpl">{t("fuel.gpl")}</option>
               </select>
             </label>
-            <label><span>Transmission</span>
+            <label><span>{t("ied.f.transmission")}</span>
               <select value={f.transmission} onChange={(e) => set("transmission", e.target.value)}>
-                <option value="automatique">Automatique</option><option value="manuelle">Manuelle</option>
+                <option value="automatique">{t("catalogue.transmissionAuto")}</option><option value="manuelle">{t("catalogue.transmissionManual")}</option>
                 <option value="cvt">CVT</option>
               </select>
             </label>
-            <label><span>État</span>
+            <label><span>{t("ied.f.etat")}</span>
               <select value={f.condition} onChange={(e) => set("condition", e.target.value)}>
-                <option value="neuf">Neuf</option><option value="occasion">Occasion</option>
-                <option value="reconditionne">Reconditionné</option>
+                <option value="neuf">{t("ied.etat.neuf")}</option><option value="occasion">{t("ied.etat.occasion")}</option>
+                <option value="reconditionne">{t("ied.etat.reconditionne")}</option>
               </select>
             </label>
           </div>
           <div className={styles.fGrid2}>
-            <label><span>Carrosserie</span><input list="dl-dash-bodies" value={f.bodyType} onChange={(e) => set("bodyType", e.target.value)} placeholder="SUV, berline, pick-up…" /></label>
-            <label><span>Couleur</span><input value={f.color} onChange={(e) => set("color", e.target.value)} placeholder="Blanc perle" /></label>
+            <label><span>{t("ied.f.carrosserie")}</span><input list="dl-dash-bodies" value={f.bodyType} onChange={(e) => set("bodyType", e.target.value)} placeholder={t("ied.f.carrosserieEx")} /></label>
+            <label><span>{t("ied.f.couleur")}</span><input value={f.color} onChange={(e) => set("color", e.target.value)} placeholder={t("ied.f.couleurEx")} /></label>
           </div>
           <div className={styles.fGrid2}>
-            <label><span>VIN (numéro de châssis) *</span><input id="ie-vin" value={f.vin} onChange={(e) => set("vin", e.target.value)} placeholder="JT..." /></label>
+            <label><span>{t("ied.f.vin")}</span><input id="ie-vin" value={f.vin} onChange={(e) => set("vin", e.target.value)} placeholder="JT..." /></label>
           </div>
-          <label className={styles.formFull}><span>Historique véhicule</span><textarea rows={2} value={f.vehicleHistory} onChange={(e) => set("vehicleHistory", e.target.value)} placeholder="Accidents, entretien, nombre de propriétaires..." /></label>
+          <label className={styles.formFull}><span>{t("ied.f.historique")}</span><textarea rows={2} value={f.vehicleHistory} onChange={(e) => set("vehicleHistory", e.target.value)} placeholder={t("ied.f.historiqueEx")} /></label>
 
-          <label className={styles.formFull}><span>Description</span><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Détails, options, historique..." /></label>
+          <label className={styles.formFull}><span>{t("ied.f.description")}</span><textarea rows={3} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder={t("ied.f.descriptionEx")} /></label>
 
             </>
           )}
           {etape === 2 && (
             <>
           {/* Incoterm (règle de vente export) */}
-          <label><span>Incoterm (règle de vente export) *</span>
+          <label><span>{t("ied.f.incoterm")}</span>
             <select id="ie-incoterm" value={f.incoterm} onChange={(e) => set("incoterm", e.target.value)}>
-              <option value="">— Choisir —</option>
-              <optgroup label={INCOTERM_GROUP_LABELS.multimodal}>
+              <option value="">{t("ied.f.choisir")}</option>
+              <optgroup label={groupeIncoterm(t, "multimodal")}>
                 {INCOTERMS.filter((i) => i.group === "multimodal").map((i) => (
-                  <option key={i.code} value={i.code}>{i.label}</option>
+                  <option key={i.code} value={i.code}>{libelleIncoterm(t, i)}</option>
                 ))}
               </optgroup>
-              <optgroup label={INCOTERM_GROUP_LABELS.maritime}>
+              <optgroup label={groupeIncoterm(t, "maritime")}>
                 {INCOTERMS.filter((i) => i.group === "maritime").map((i) => (
                   <option key={i.code} value={i.code} disabled={!isIncotermCompatible(i.code, f.shippingType)}>
-                    {i.label}{!isIncotermCompatible(i.code, f.shippingType) ? " (maritime uniquement)" : ""}
+                    {libelleIncoterm(t, i)}{!isIncotermCompatible(i.code, f.shippingType) ? ` (${t("ied.f.maritimeSeul")})` : ""}
                   </option>
                 ))}
               </optgroup>
@@ -321,11 +336,11 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           <ChampsPorts f={f} set={set} requis />
           {f.incoterm && getIncoterm(f.incoterm) && (
             <div className={styles.fieldset} style={{ background: "#f8fafc" }}>
-              <p style={{ margin: "0 0 8px", fontSize: ".82rem", color: "#475569" }}>{getIncoterm(f.incoterm).summary}</p>
+              <p style={{ margin: "0 0 8px", fontSize: ".82rem", color: "#475569" }}>{resumeIncoterm(t, getIncoterm(f.incoterm))}</p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 6 }}>
                 {INCOTERM_STAGES.map(([key, stageLabel]) => (
                   <div key={key} style={{ fontSize: ".78rem", color: "#334155" }}>
-                    <strong>{stageLabel} :</strong> {getIncoterm(f.incoterm).responsibilities[key] === "vendeur" ? "Vendeur" : "Acheteur"}
+                    <strong>{etapeIncoterm(t, key, stageLabel)} :</strong> {partieIncoterm(t, getIncoterm(f.incoterm).responsibilities[key])}
                   </div>
                 ))}
               </div>
@@ -333,22 +348,22 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           )}
 
           <div className={styles.fGrid2}>
-            <label><span>Délai estimé *</span><input id="ie-delai" value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
-            <label><span>Type de transport *</span>
+            <label><span>{t("ied.f.delai")}</span><input id="ie-delai" value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder={t("ied.f.delaiEx")} /></label>
+            <label><span>{t("ied.f.transport")}</span>
             <select id="ie-transport" value={f.shippingType} onChange={(e) => set("shippingType", e.target.value)}>
-              <option value="">— Choisir —</option>
-              <option value="maritime">Maritime</option>
-              <option value="terrestre">Terrestre</option>
-              <option value="aerien">Aérien</option>
-              <option value="multiple">Multiple</option>
+              <option value="">{t("ied.f.choisir")}</option>
+              <option value="maritime">{t("ied.transport.maritime")}</option>
+              <option value="terrestre">{t("ied.transport.terrestre")}</option>
+              <option value="aerien">{t("ied.transport.aerien")}</option>
+              <option value="multiple">{t("ied.transport.multiple")}</option>
             </select>
           </label>
           </div>
           {/* Documents export disponibles */}
           <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Documents d'export disponibles *</label>
+            <label className={styles.fsLegend}>{t("ied.f.documents")}</label>
             <div className={styles.addRow}>
-              <input id="ie-documents" value={docText} onChange={(e) => setDocText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDoc())} placeholder="Facture, connaissement, certificat d'origine…" />
+              <input id="ie-documents" value={docText} onChange={(e) => setDocText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDoc())} placeholder={t("ied.f.documentsEx")} />
               <button type="button" className={styles.btnAdd} onClick={addDoc}>+</button>
             </div>
             <div className={styles.tagList}>
@@ -360,9 +375,9 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
 
           {/* Disponibilité dans */}
           <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Disponible pour livraison dans *</label>
+            <label className={styles.fsLegend}>{t("ied.f.disponible")}</label>
             <div className={styles.addRow}>
-              <input list="dl-dash-avail" value={availText} onChange={(e) => setAvailText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder="Maroc, France…" />
+              <input list="dl-dash-avail" value={availText} onChange={(e) => setAvailText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAvail())} placeholder={t("ied.f.disponibleEx")} />
               <button type="button" className={styles.btnAdd} onClick={addAvail}>+</button>
             </div>
             <div className={styles.tagList}>
@@ -374,9 +389,9 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
 
           {/* Prix inclut */}
           <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Le prix inclut</label>
+            <label className={styles.fsLegend}>{t("ied.f.prixInclut")}</label>
             <div className={styles.addRow}>
-              <input value={includeText} onChange={(e) => setIncludeText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addInclude())} placeholder="Dédouanement, transport local…" />
+              <input value={includeText} onChange={(e) => setIncludeText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addInclude())} placeholder={t("ied.f.prixInclutEx")} />
               <button type="button" className={styles.btnAdd} onClick={addInclude}>+</button>
             </div>
             <div className={styles.tagList}>
@@ -391,8 +406,8 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           {etape === 3 && (
             <>
           <div className={styles.fGrid2}>
-            <label><span>Prix *</span><input type="number" min="0" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="25000" /></label>
-            <label><span>Devise</span>
+            <label><span>{t("ied.f.prix")}</span><input type="number" min="0" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="25000" /></label>
+            <label><span>{t("ied.f.devise")}</span>
               <select value={f.currency} onChange={(e) => set("currency", e.target.value)}>
                 {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
               </select>
@@ -400,7 +415,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           </div>
           <label className={styles.checkRow}>
             <input type="checkbox" checked={f.negotiable} onChange={(e) => set("negotiable", e.target.checked)} />
-            <span>Prix négociable</span>
+            <span>{t("ied.f.negociable")}</span>
           </label>
 
           {/* Prix par Incoterm ────────────────────────────────────────────
@@ -413,11 +428,9 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
               écrire pour demander si l'autre règle était possible, et à quel
               prix : une question posée sur chaque annonce. */}
           <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Autres règles de vente que vous acceptez</label>
+            <label className={styles.fsLegend}>{t("ied.f.autresRegles")}</label>
             <p style={{ margin: "0 0 10px", fontSize: ".78rem", color: "#64748b" }}>
-              Facultatif. L&apos;Incoterm ci-dessus reste celui du prix affiché en vitrine.
-              Laissez un prix vide pour « à convenir » — l&apos;annonce affichera un tiret,
-              jamais un montant deviné.
+              {t("ied.f.autresReglesAide")}
             </p>
             {INCOTERMS
               .filter((i) => i.code !== f.incoterm && isIncotermCompatible(i.code, f.shippingType))
@@ -429,17 +442,17 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
                   <div key={i.code}
                     style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
                     <label style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 210, cursor: "pointer" }}
-                      title={getIncoterm(i.code)?.summary || ""}>
+                      title={resumeIncoterm(t, getIncoterm(i.code))}>
                       <input type="checkbox" checked={actif}
                         onChange={(e) => majLignes(e.target.checked
                           ? [...(f.incotermPricing || []), { incoterm: i.code, price: "" }]
                           : (f.incotermPricing || []).filter((v) => v.incoterm !== i.code))} />
-                      <span style={{ fontSize: ".82rem" }}>{i.label}</span>
+                      <span style={{ fontSize: ".82rem" }}>{libelleIncoterm(t, i)}</span>
                     </label>
                     {actif && (
                       <input type="number" min="0" style={{ maxWidth: 160 }}
                         value={ligne.price ?? ""}
-                        placeholder="Prix — vide = à convenir"
+                        placeholder={t("ied.f.prixVide")}
                         onChange={(e) => majLignes((f.incotermPricing || []).map((v) =>
                           v.incoterm === i.code ? { ...v, price: e.target.value } : v))} />
                     )}
@@ -450,8 +463,8 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
 
           {/* Logistique export */}
           <div className={styles.fGrid2}>
-            <label><span>Coût livraison estimé</span><input type="number" min="0" value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
-            <label><span>Devise du coût</span>
+            <label><span>{t("ied.f.coutLivraison")}</span><input type="number" min="0" value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
+            <label><span>{t("ied.f.deviseCout")}</span>
               <select value={f.shippingCostCurrency} onChange={(e) => set("shippingCostCurrency", e.target.value)}>
                 {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
               </select>
@@ -459,7 +472,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
           </div>
           {/* Moyens de paiement acceptés */}
           <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Moyens de paiement acceptés</label>
+            <label className={styles.fsLegend}>{t("ied.f.paiements")}</label>
             <div className={styles.tagList}>
               {PAYMENT_METHOD_OPTIONS.map((pm) => {
                 const active = f.acceptedPaymentMethods.includes(pm.value);
@@ -470,7 +483,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
                       : [...f.acceptedPaymentMethods, pm.value])}
                     className={styles.tag}
                     style={active ? { background: "#1e3a6e", color: "#fff" } : { background: "#f1f5f9", color: "#475569" }}>
-                    {pm.label}
+                    {libelleOu(t, `ied.pay.${pm.value}`, pm.label)}
                   </button>
                 );
               })}
@@ -483,7 +496,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
             <>
           {/* Photos */}
           <div className={styles.fieldset}>
-            <label className={styles.fsLegend}>Photos ({photos.length}/8)</label>
+            <label className={styles.fsLegend}>{t("ied.f.photos", { n: photos.length })}</label>
             <div className={styles.photosRow}>
               {photos.map((p, i) => (
                 <div key={i} style={{ position: "relative" }}>
@@ -495,13 +508,13 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
               {photos.length < 8 && (
                 <label className={styles.photoAdd}>
                   <input type="file" accept="image/*" onChange={addPhoto} />
-                  <span>+ Photo</span>
+                  <span>{t("ied.f.ajouterPhoto")}</span>
                 </label>
               )}
             </div>
           </div>
 
-          <label className={styles.formFull}><span>Lien vidéo</span><input value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} placeholder="https://youtube.com/..." /></label>
+          <label className={styles.formFull}><span>{t("ied.f.video")}</span><input value={f.videoUrl} onChange={(e) => set("videoUrl", e.target.value)} placeholder="https://youtube.com/..." /></label>
               <ApercuAnnonceIE f={f} photos={photos} />
             </>
           )}
@@ -509,15 +522,15 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
         </div>
         <div className={styles.formModalFooter}>
           {etape > 1
-            ? <button type="button" className={styles.btnGhost} onClick={precedent}>← Précédent</button>
-            : <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>}
+            ? <button type="button" className={styles.btnGhost} onClick={precedent}>{t("pub.precedent")}</button>
+            : <button type="button" className={styles.btnGhost} onClick={onClose}>{t("ied.annuler")}</button>}
           {etape < ETAPES_IE.length && (
-            <button type="button" className={isEdit ? styles.btnGhost : styles.btnPrimary} onClick={suivant}>Suivant →</button>
+            <button type="button" className={isEdit ? styles.btnGhost : styles.btnPrimary} onClick={suivant}>{t("pub.suivant")}</button>
           )}
           {/* En modification, on enregistre depuis n'importe quelle étape. */}
           {(isEdit || etape === ETAPES_IE.length) && (
             <button type="button" className={styles.btnPrimary} onClick={save} disabled={saving}>
-              {saving ? "Envoi..." : isEdit ? "Enregistrer les modifications" : "Publier l'annonce →"}
+              {saving ? t("ied.envoi") : isEdit ? t("ied.f.enregistrer") : t("ied.f.publier")}
             </button>
           )}
         </div>
@@ -553,13 +566,15 @@ const TX_STATUS_CFG = {
 // ports d'arrivée possibles, une annonce visant souvent plusieurs pays.
 export function ChampsPorts({ f, set, requis = false }) {
   const arrivee = lieuNommeIncoterm(f.incoterm) === "arrivee";
+  const { t } = useI18n();
+  const facultatif = ` (${t("ied.facultatif")})`;
   return (
     <div className={styles.fGrid2}>
-      <label><span>Port de départ{arrivee ? " (facultatif)" : requis && f.incoterm ? " *" : ""}</span>
-        <input id="ie-port-depart" value={f.portDepart} onChange={(e) => set("portDepart", e.target.value)} placeholder="Shanghai, Tianjin…" maxLength={80} />
+      <label><span>{t("ied.pt.depart")}{arrivee ? facultatif : requis && f.incoterm ? " *" : ""}</span>
+        <input id="ie-port-depart" value={f.portDepart} onChange={(e) => set("portDepart", e.target.value)} placeholder={t("ied.pt.departEx")} maxLength={80} />
       </label>
-      <label><span>{arrivee ? `Ports d'arrivée desservis${requis ? " *" : ""} (${f.incoterm} : fret payé jusqu'à ce port)` : "Ports d'arrivée desservis (facultatif)"}</span>
-        <input id="ie-ports-arrivee" value={f.portsArrivee} onChange={(e) => set("portsArrivee", e.target.value)} placeholder="Casablanca, Abidjan, Dakar" />
+      <label><span>{arrivee ? `${t("ied.pt.arrivee")}${requis ? " *" : ""} (${t("ied.pt.fretPaye", { inc: f.incoterm })})` : `${t("ied.pt.arrivee")}${facultatif}`}</span>
+        <input id="ie-ports-arrivee" value={f.portsArrivee} onChange={(e) => set("portsArrivee", e.target.value)} placeholder={t("ied.pt.arriveeEx")} />
       </label>
     </div>
   );
@@ -576,74 +591,74 @@ export function SaisieGroupeeLogistique({ headers, sansIncoterm, total, onClose,
   const [erreur, setErreur] = useState("");
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
   const cible = f.seulementSansIncoterm ? sansIncoterm : total;
+  const { t } = useI18n();
 
   const appliquer = async (e) => {
     e.preventDefault();
     setErreur("");
-    if (!f.incoterm) { setErreur("Choisissez un Incoterm."); return; }
+    if (!f.incoterm) { setErreur(t("ied.sg.choisir")); return; }
     setEnvoi(true);
     try {
       const r = await fetch("/api/import-export/listings/bulk-logistics", {
         method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(f),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.message || "Enregistrement impossible.");
+      if (!r.ok) throw new Error(d.message || t("ied.sg.errEnregistrement"));
       onDone(d);
     } catch (err) { setErreur(err.message); }
     setEnvoi(false);
   };
 
   return (
-    <form className={styles.alertBox} style={{ display: "block", borderColor: "#1e3a6e" }} onSubmit={appliquer} aria-label="Saisie groupée de l'Incoterm">
-      <h3 style={{ margin: "0 0 6px" }}>Incoterm et transport pour plusieurs annonces</h3>
+    <form className={styles.alertBox} style={{ display: "block", borderColor: "#1e3a6e" }} onSubmit={appliquer} aria-label={t("ied.sg.aria")}>
+      <h3 style={{ margin: "0 0 6px" }}>{t("ied.sg.titre")}</h3>
       <p style={{ margin: "0 0 10px", fontSize: ".85rem", color: "#475569" }}>
-        L'Incoterm dit à l'acheteur ce que comprend votre prix affiché (FOB : chargé à bord au port de départ ; CIF : fret et assurance payés jusqu'au port d'arrivée).
-        Vos annonces restent publiées : seules ces conditions changent.
+        {t("ied.sg.aide")}
       </p>
       <div className={styles.fGrid3}>
-        <label><span>Incoterm de vos prix</span>
+        <label><span>{t("ied.sg.incoterm")}</span>
           <select value={f.incoterm} onChange={(e) => set("incoterm", e.target.value)}>
-            <optgroup label={INCOTERM_GROUP_LABELS.multimodal}>
-              {INCOTERMS.filter((i) => i.group === "multimodal").map((i) => <option key={i.code} value={i.code}>{i.label}</option>)}
+            <optgroup label={groupeIncoterm(t, "multimodal")}>
+              {INCOTERMS.filter((i) => i.group === "multimodal").map((i) => <option key={i.code} value={i.code}>{libelleIncoterm(t, i)}</option>)}
             </optgroup>
-            <optgroup label={INCOTERM_GROUP_LABELS.maritime}>
+            <optgroup label={groupeIncoterm(t, "maritime")}>
               {INCOTERMS.filter((i) => i.group === "maritime").map((i) => (
                 <option key={i.code} value={i.code} disabled={!isIncotermCompatible(i.code, f.shippingType)}>
-                  {i.label}{!isIncotermCompatible(i.code, f.shippingType) ? " (maritime uniquement)" : ""}
+                  {libelleIncoterm(t, i)}{!isIncotermCompatible(i.code, f.shippingType) ? ` (${t("ied.f.maritimeSeul")})` : ""}
                 </option>
               ))}
             </optgroup>
           </select>
         </label>
-        <label><span>Type de transport</span>
+        <label><span>{t("ied.sg.transport")}</span>
           <select value={f.shippingType} onChange={(e) => set("shippingType", e.target.value)}>
-            <option value="">— Ne pas modifier —</option>
-            <option value="maritime">Maritime</option>
-            <option value="terrestre">Terrestre</option>
-            <option value="aerien">Aérien</option>
-            <option value="multiple">Multiple</option>
+            <option value="">{t("ied.sg.nePasModifier")}</option>
+            <option value="maritime">{t("ied.transport.maritime")}</option>
+            <option value="terrestre">{t("ied.transport.terrestre")}</option>
+            <option value="aerien">{t("ied.transport.aerien")}</option>
+            <option value="multiple">{t("ied.transport.multiple")}</option>
           </select>
         </label>
-        <label><span>Délai estimé (facultatif)</span><input value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder="30-45 jours" /></label>
+        <label><span>{t("ied.sg.delai")}</span><input value={f.estimatedDelay} onChange={(e) => set("estimatedDelay", e.target.value)} placeholder={t("ied.f.delaiEx")} /></label>
       </div>
       <ChampsPorts f={f} set={set} />
       <div className={styles.fGrid3}>
-        <label><span>Fret estimé (facultatif)</span><input type="number" min="0" value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
-        <label><span>Devise du fret</span>
+        <label><span>{t("ied.sg.fret")}</span><input type="number" min="0" value={f.estimatedShippingCost} onChange={(e) => set("estimatedShippingCost", e.target.value)} placeholder="1500" /></label>
+        <label><span>{t("ied.sg.deviseFret")}</span>
           <select value={f.shippingCostCurrency} onChange={(e) => set("shippingCostCurrency", e.target.value)}>
             {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
           </select>
         </label>
         <label style={{ alignSelf: "end" }}>
-          <span><input type="checkbox" checked={f.seulementSansIncoterm} onChange={(e) => set("seulementSansIncoterm", e.target.checked)} /> Seulement les annonces sans Incoterm</span>
+          <span><input type="checkbox" checked={f.seulementSansIncoterm} onChange={(e) => set("seulementSansIncoterm", e.target.checked)} /> {t("ied.sg.seulement")}</span>
         </label>
       </div>
       {erreur && <p role="alert" style={{ color: "#dc2626", margin: "8px 0" }}>{erreur}</p>}
       <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
         <button type="submit" className={styles.btnPrimary} disabled={envoi || cible === 0}>
-          {envoi ? "Enregistrement…" : `Appliquer à ${cible} annonce${cible > 1 ? "s" : ""}`}
+          {envoi ? t("ied.sg.enregistrement") : cible > 1 ? t("ied.sg.appliquerN", { n: cible }) : t("ied.sg.appliquer1", { n: cible })}
         </button>
-        <button type="button" className={styles.btnGhost} onClick={onClose}>Annuler</button>
+        <button type="button" className={styles.btnGhost} onClick={onClose}>{t("ied.annuler")}</button>
       </div>
     </form>
   );
@@ -652,6 +667,8 @@ export function SaisieGroupeeLogistique({ headers, sansIncoterm, total, onClose,
 /* ═══════════════════════════════════════════════════════════════════════════ */
 export default function ImporterDashboard() {
   const { user, isAuthenticated, token } = useAuth();
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
 
   const [activeTab, setActiveTab]   = useState("overview");
   const [profile, setProfile]       = useState(null);
@@ -692,14 +709,14 @@ export default function ImporterDashboard() {
   useEffect(() => { if (isAuthenticated) load(); }, [isAuthenticated, load]);
 
   const deleteListing = async (id) => {
-    if (!confirm("Supprimer cette annonce ?")) return;
+    if (!confirm(t("ied.supprimerQ"))) return;
     const res = await fetch(`/api/import-export/listings/${id}`, { method: "DELETE", headers });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      showMsg(data.message || "Impossible de supprimer cette annonce.", "error");
+      showMsg(data.message || t("ied.errSupprimer"), "error");
       return;
     }
-    showMsg("Annonce supprimée.");
+    showMsg(t("ied.supprimee"));
     load();
   };
 
@@ -713,19 +730,20 @@ export default function ImporterDashboard() {
       if (!r.ok) throw new Error();
       setEditingListing(d.listing);
       setShowForm(true);
-    } catch { showMsg("Impossible de charger l'annonce."); }
+    } catch { showMsg(t("ied.errCharger")); }
   };
 
 
-  const pStatus = PROFILE_STATUS[profile?.status || "none"];
+  const pStatusBrut = PROFILE_STATUS[profile?.status] ? profile.status : "none";
+  const pStatus = { ...PROFILE_STATUS[pStatusBrut], label: libelleOu(t, `ied.prof.${pStatusBrut}`, PROFILE_STATUS[pStatusBrut].label) };
   const badgeIcon = BADGE_ICONS[profile?.badgeLevel || "none"];
   const isVerified = profile?.status === "verified";
 
   const stats = [
-    { icon: "📢", label: "Annonces",          value: listings.length },
-    { icon: "✅", label: "Publiées",          value: listings.filter((l) => l.status === "approved").length, color: "#10b981" },
-    { icon: "📋", label: "Transactions",      value: transactions.length, color: "#1e3a6e" },
-    { icon: "🔴", label: "À traiter",         value: transactions.filter((t) => ["reserved", "in_escrow", "preparing"].includes(t.status)).length, color: "#ef4444" },
+    { icon: "📢", label: t("ied.k.annonces"),          value: listings.length },
+    { icon: "✅", label: t("ied.k.publiees"),          value: listings.filter((l) => l.status === "approved").length, color: "#10b981" },
+    { icon: "📋", label: t("ied.k.transactions"),      value: transactions.length, color: "#1e3a6e" },
+    { icon: "🔴", label: t("ied.k.aTraiter"),         value: transactions.filter((x) => ["reserved", "in_escrow", "preparing"].includes(x.status)).length, color: "#ef4444" },
   ];
 
   return (
@@ -742,7 +760,7 @@ export default function ImporterDashboard() {
             }
           </div>
           <strong>{user?.firstName} {user?.lastName}</strong>
-          <span className={styles.sideSub}>{profile?.companyName || "Mon entreprise"}</span>
+          <span className={styles.sideSub}>{profile?.companyName || t("ied.monEntreprise")}</span>
           <span className={styles.sideStatus} style={{ color: pStatus.color, background: pStatus.bg }}>
             <Ico e={pStatus.icon} /> {pStatus.label} {badgeIcon}
           </span>
@@ -750,82 +768,82 @@ export default function ImporterDashboard() {
 
         <nav className={styles.sideNav}>
           {[
-            { key: "overview",      icon: "📊", label: "Vue d'ensemble" },
-            { key: "transactions",  icon: "📋", label: "Transactions", badge: transactions.filter((t) => ["reserved", "in_escrow", "preparing"].includes(t.status)).length },
-            { key: "listings",      icon: "📢", label: "Mes annonces" },
-            { key: "profile",       icon: "🏢", label: "Mon profil exportateur" },
-          ].map((t) => (
+            { key: "overview",      icon: "📊", label: t("ied.nav.overview") },
+            { key: "transactions",  icon: "📋", label: t("ied.k.transactions"), badge: transactions.filter((x) => ["reserved", "in_escrow", "preparing"].includes(x.status)).length },
+            { key: "listings",      icon: "📢", label: t("ied.nav.listings") },
+            { key: "profile",       icon: "🏢", label: t("ied.nav.profile") },
+          ].map((o) => (
             <button
-              key={t.key}
-              className={`${styles.navBtn} ${activeTab === t.key ? styles.navActive : ""}`}
-              onClick={() => setActiveTab(t.key)}
+              key={o.key}
+              className={`${styles.navBtn} ${activeTab === o.key ? styles.navActive : ""}`}
+              onClick={() => setActiveTab(o.key)}
             >
-              <span><Ico e={t.icon} /></span> {t.label}
-              {t.badge > 0 && <span className={styles.navBadge}>{t.badge}</span>}
+              <span><Ico e={o.icon} /></span> {o.label}
+              {o.badge > 0 && <span className={styles.navBadge}>{o.badge}</span>}
             </button>
           ))}
         </nav>
 
         <div className={styles.sideLinks}>
-          <Link to="/import-export" className={styles.sideLink}><Ico e="🌍" /> Page Import/Export</Link>
-          <Link to="/partner-onboarding" className={styles.sideLink}><Ico e="🚀" /> Offre Partenaire Fondateur</Link>
-          <Link to="/vendor/dashboard" className={styles.sideLink}>← Dashboard partenaire</Link>
+          <Link to="/import-export" className={styles.sideLink}><Ico e="🌍" /> {t("ied.lienPageIE")}</Link>
+          <Link to="/partner-onboarding" className={styles.sideLink}><Ico e="🚀" /> {t("ied.lienFondateur")}</Link>
+          <Link to="/vendor/dashboard" className={styles.sideLink}>{t("ied.lienDashboard")}</Link>
         </div>
       </aside>
 
       {/* ── Contenu ── */}
       <main className={styles.main}>
         {loading ? (
-          <div className={styles.loadBox}><div className={styles.spinner} /><p>Chargement...</p></div>
+          <div className={styles.loadBox}><div className={styles.spinner} /><p>{t("ied.chargement")}</p></div>
         ) : (
 
           <>
             {/* ── VUE D'ENSEMBLE ── */}
             {activeTab === "overview" && (
               <div className={styles.tabContent}>
-                <h2 className={styles.tabTitle}>Vue d'ensemble</h2>
+                <h2 className={styles.tabTitle}>{t("ied.nav.overview")}</h2>
 
                 {/* Statut de vérification — même règle que le reste du site (2026-12-11) */}
                 {!user?.isFounder && (!profile || profile.status === "none") ? (
                   <div className={styles.alertBox} style={{ borderColor: "#f59e0b" }}>
                     <span><Ico e="⚠" /></span>
                     <div>
-                      <strong>Terminez votre vérification pour publier en export</strong>
-                      <p>Comme pour la location et la vente : identité vérifiée, puis les documents demandés pour votre métier et votre entité. L'Offre Partenaire Fondateur n'est pas nécessaire.</p>
-                      <Link to="/vendor/dossier" className={styles.btnPrimary}>Terminer ma vérification →</Link>
+                      <strong>{t("ied.v.terminez")}</strong>
+                      <p>{t("ied.v.terminezAide")}</p>
+                      <Link to="/vendor/dossier" className={styles.btnPrimary}>{t("ied.v.terminer")}</Link>
                     </div>
                   </div>
                 ) : !user?.isFounder && profile?.status === "pending" ? (
                   <div className={styles.alertBox} style={{ borderColor: "#f59e0b" }}>
                     <span><Ico e="⏳" /></span>
                     <div>
-                      <strong>Candidature en cours d'examen</strong>
-                      <p>Notre équipe examine votre dossier sous 48–72h ouvrables. Vous recevrez une notification.</p>
+                      <strong>{t("ied.v.examen")}</strong>
+                      <p>{t("ied.v.examenAide")}</p>
                     </div>
                   </div>
                 ) : !user?.isFounder && profile?.status === "rejected" ? (
                   <div className={styles.alertBox} style={{ borderColor: "#ef4444" }}>
                     <span><Ico e="❌" /></span>
                     <div>
-                      <strong>Candidature refusée</strong>
-                      {profile.rejectionReason && <p>Motif : {profile.rejectionReason}</p>}
-                      <Link to="/vendor/pro?onglet=support" className={styles.btnPrimary}>Contacter le support →</Link>
+                      <strong>{t("ied.v.refusee")}</strong>
+                      {profile.rejectionReason && <p>{t("ied.v.motif")} {profile.rejectionReason}</p>}
+                      <Link to="/vendor/pro?onglet=support" className={styles.btnPrimary}>{t("ied.v.support")}</Link>
                     </div>
                   </div>
                 ) : profile ? (
                   <div className={styles.verifiedBanner}>
                     <span className={styles.verifiedIcon}><Ico e="✅" /></span>
                     <div>
-                      <strong>Partenaire Fondateur {badgeIcon} {profile.badgeLevel?.toUpperCase()}</strong>
-                      <p>Publiez vos annonces import/export — manuellement ou en masse.</p>
+                      <strong>{t("ied.v.fondateur")} {badgeIcon} {profile.badgeLevel?.toUpperCase()}</strong>
+                      <p>{t("ied.v.publiez")}</p>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>+ Nouvelle annonce</button>
-                      <Link to="/partner-fleet-import?type=export" className={styles.btnPrimary}><Ico e="📦" /> Importer en masse</Link>
+                      <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>{t("ied.nouvelleAnnonce")}</button>
+                      <Link to="/partner-fleet-import?type=export" className={styles.btnPrimary}><Ico e="📦" /> {t("ied.importerMasse")}</Link>
                     </div>
                   </div>
                 ) : (
-                  <div className={styles.loadBox}><div className={styles.spinner} /><p>Chargement...</p></div>
+                  <div className={styles.loadBox}><div className={styles.spinner} /><p>{t("ied.chargement")}</p></div>
                 )}
 
                 {/* KPIs */}
@@ -844,33 +862,33 @@ export default function ImporterDashboard() {
                 {ieAnalytics.length > 0 && (
                   <div className={styles.recentCard}>
                     <div className={styles.recentHeader}>
-                      <h3><Ico e="💱" /> Totaux par devise</h3>
+                      <h3><Ico e="💱" /> {t("ied.totaux")}</h3>
                       <button
                         className={styles.btnLink}
                         onClick={async () => {
                           try {
                             const r = await fetch("/api/import-export/transactions/partner/export", { headers });
-                            if (!r.ok) { showMsg("Erreur lors de l'export.", "error"); return; }
+                            if (!r.ok) { showMsg(t("ied.errExport"), "error"); return; }
                             const blob = await r.blob();
                             const url = URL.createObjectURL(blob);
                             const a = document.createElement("a");
                             a.href = url; a.download = `mes-transactions-export-${new Date().toISOString().slice(0, 10)}.csv`;
                             a.click();
                             URL.revokeObjectURL(url);
-                          } catch { showMsg("Erreur réseau.", "error"); }
+                          } catch { showMsg(t("ied.errReseau"), "error"); }
                         }}
                       >
-                        <Ico e="📥" /> Exporter (CSV)
+                        <Ico e="📥" /> {t("ied.exporterCsv")}
                       </button>
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                       {ieAnalytics.map((c) => (
                         <div key={c.currency} style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, padding: "8px 0", borderBottom: "1px solid #f1f5f9", fontSize: ".85rem" }}>
-                          <strong>{c.currency} ({c.count} transaction{c.count > 1 ? "s" : ""})</strong>
-                          <span>Total : <strong>{c.totalAmount.toLocaleString("fr-FR")} {c.currency}</strong></span>
-                          {c.inEscrow > 0 && <span style={{ color: "#d97706" }}>Montant de l'ancien circuit à régulariser : {c.inEscrow.toLocaleString("fr-FR")} {c.currency}</span>}
-                          {c.totalPayout > 0 && <span style={{ color: "#059669" }}>Versé net : {c.totalPayout.toLocaleString("fr-FR")} {c.currency}</span>}
-                          {c.disputed > 0 && <span style={{ color: "#dc2626" }}>En litige : {c.disputed.toLocaleString("fr-FR")} {c.currency}</span>}
+                          <strong>{c.currency} ({c.count > 1 ? t("ied.c.nTx", { n: c.count }) : t("ied.c.unTx", { n: c.count })})</strong>
+                          <span>{t("ied.c.total")} <strong>{c.totalAmount.toLocaleString("fr-FR")} {c.currency}</strong></span>
+                          {c.inEscrow > 0 && <span style={{ color: "#d97706" }}>{t("ied.c.ancien")} {c.inEscrow.toLocaleString("fr-FR")} {c.currency}</span>}
+                          {c.totalPayout > 0 && <span style={{ color: "#059669" }}>{t("ied.c.verse")} {c.totalPayout.toLocaleString("fr-FR")} {c.currency}</span>}
+                          {c.disputed > 0 && <span style={{ color: "#dc2626" }}>{t("ied.c.litige")} {c.disputed.toLocaleString("fr-FR")} {c.currency}</span>}
                         </div>
                       ))}
                     </div>
@@ -881,11 +899,12 @@ export default function ImporterDashboard() {
                 {listings.length > 0 && (
                   <div className={styles.recentCard}>
                     <div className={styles.recentHeader}>
-                      <h3>Annonces récentes</h3>
-                      <button className={styles.btnLink} onClick={() => setActiveTab("listings")}>Voir tout →</button>
+                      <h3>{t("ied.recentes")}</h3>
+                      <button className={styles.btnLink} onClick={() => setActiveTab("listings")}>{t("ied.voirTout")}</button>
                     </div>
                     {listings.slice(0, 3).map((l) => {
-                      const st = STATUS_CFG[l.status] || STATUS_CFG.pending;
+                      const st0 = STATUS_CFG[l.status] ? l.status : "pending";
+                      const st = { ...STATUS_CFG[st0], label: libelleOu(t, `ied.st.${st0}`, STATUS_CFG[st0].label) };
                       return (
                         <div key={l._id} className={styles.recentRow}>
                           {l.mainPhoto
@@ -911,18 +930,19 @@ export default function ImporterDashboard() {
             {/* ── TRANSACTIONS ── */}
             {activeTab === "transactions" && (
               <div className={styles.tabContent}>
-                <h2 className={styles.tabTitle}>Mes transactions</h2>
-                <p className={styles.tabSub}>Gérez les réservations et commandes de vos clients.</p>
+                <h2 className={styles.tabTitle}>{t("ied.txTitre")}</h2>
+                <p className={styles.tabSub}>{t("ied.txSous")}</p>
 
                 {transactions.length === 0 ? (
                   <div className={styles.emptyState}>
                     <span><Ico e="📋" /></span>
-                    <p>Aucune transaction pour l'instant. Lorsque des clients réservent vos véhicules, elles apparaissent ici.</p>
+                    <p>{t("ied.txVide")}</p>
                   </div>
                 ) : (
                   <div className={styles.txList}>
                     {transactions.map((tx) => {
-                      const cfg = TX_STATUS_CFG[tx.status] || { label: tx.status, color: "#64748b", bg: "#f8fafc" };
+                      const cfg0 = TX_STATUS_CFG[tx.status] || { label: tx.status, color: "#64748b", bg: "#f8fafc" };
+                      const cfg = { ...cfg0, label: libelleOu(t, `ied.tx.${tx.status}`, cfg0.label) };
                       const isUrgent = ["reserved", "in_escrow"].includes(tx.status);
                       return (
                         <Link
@@ -937,9 +957,9 @@ export default function ImporterDashboard() {
                             }
                           </div>
                           <div className={styles.txRowInfo}>
-                            <strong>{tx.listing?.title || "Véhicule"}</strong>
+                            <strong>{tx.listing?.title || t("ied.vehicule")}</strong>
                             <span>{tx.listing?.make} {tx.listing?.model} {tx.listing?.year}</span>
-                            <span>Client : {tx.client?.firstName} {tx.client?.lastName}</span>
+                            <span>{t("ied.client")} {tx.client?.firstName} {tx.client?.lastName}</span>
                             {tx.destCountry && <span>→ {tx.destCountry}</span>}
                           </div>
                           <div className={styles.txRowRight}>
@@ -947,8 +967,8 @@ export default function ImporterDashboard() {
                             {tx.finalOffer?.totalAmount && (
                               <span className={styles.price}>{fmtPrice(tx.finalOffer.totalAmount, tx.finalOffer.currency)}</span>
                             )}
-                            <span className={styles.txDate}>{fmtDate(tx.createdAt)}</span>
-                            {isUrgent && <span className={styles.urgentTag}>Action requise →</span>}
+                            <span className={styles.txDate}>{fmtDate(tx.createdAt, loc)}</span>
+                            {isUrgent && <span className={styles.urgentTag}>{t("ied.actionRequise")}</span>}
                           </div>
                         </Link>
                       );
@@ -962,13 +982,13 @@ export default function ImporterDashboard() {
             {activeTab === "listings" && (
               <div className={styles.tabContent}>
                 <div className={styles.tabHeader}>
-                  <h2 className={styles.tabTitle}>Mes annonces Import/Export</h2>
+                  <h2 className={styles.tabTitle}>{t("ied.annoncesTitre")}</h2>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {listings.some((l) => l.status !== "sold") && (
-                      <button className={styles.btnGhost} onClick={() => setSaisieGroupee((v) => !v)}>Incoterm en lot</button>
+                      <button className={styles.btnGhost} onClick={() => setSaisieGroupee((v) => !v)}>{t("ied.incotermLot")}</button>
                     )}
                     {isVerified && (
-                      <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>+ Nouvelle annonce</button>
+                      <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>{t("ied.nouvelleAnnonce")}</button>
                     )}
                   </div>
                 </div>
@@ -981,7 +1001,7 @@ export default function ImporterDashboard() {
                     onClose={() => setSaisieGroupee(false)}
                     onDone={(d) => {
                       setSaisieGroupee(false);
-                      showMsg(`Incoterm ${d.incoterm} appliqué à ${d.modifiees} annonce${d.modifiees > 1 ? "s" : ""}${d.ignorees ? ` (${d.ignorees} ignorée${d.ignorees > 1 ? "s" : ""} : transport non maritime)` : ""}.`);
+                      showMsg(t("ied.sg.applique", { inc: d.incoterm, n: d.modifiees, ign: d.ignorees ? ` (${t("ied.sg.ignorees", { n: d.ignorees })})` : "" }));
                       load();
                     }}
                   />
@@ -990,20 +1010,21 @@ export default function ImporterDashboard() {
                 {!isVerified && (
                   <div className={styles.alertBox} style={{ borderColor: "#f59e0b" }}>
                     <span><Ico e="⚠" /></span>
-                    <p>Vous devez être <strong>exportateur vérifié</strong> pour publier des annonces.</p>
+                    <p>{t("ied.nonVerifA")} <strong>{t("ied.nonVerifB")}</strong> {t("ied.nonVerifC")}</p>
                   </div>
                 )}
 
                 {listings.length === 0 ? (
                   <div className={styles.emptyState}>
                     <span><Ico e="📢" /></span>
-                    <p>Aucune annonce publiée pour l'instant.</p>
-                    {isVerified && <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>Créer ma première annonce</button>}
+                    <p>{t("ied.aucuneAnnonce")}</p>
+                    {isVerified && <button className={styles.btnPrimary} onClick={() => setShowForm(true)}>{t("ied.premiereAnnonce")}</button>}
                   </div>
                 ) : (
                   <div className={styles.listingsGrid}>
                     {listings.map((l) => {
-                      const st = STATUS_CFG[l.status] || STATUS_CFG.pending;
+                      const st0 = STATUS_CFG[l.status] ? l.status : "pending";
+                      const st = { ...STATUS_CFG[st0], label: libelleOu(t, `ied.st.${st0}`, STATUS_CFG[st0].label) };
                       return (
                         <div key={l._id} className={styles.listingCard}>
                           <div className={styles.listingImg}>
@@ -1012,20 +1033,20 @@ export default function ImporterDashboard() {
                           </div>
                           <div className={styles.listingBody}>
                             <strong className={styles.listingTitle}>{l.title}</strong>
-                            <span className={styles.listingMeta}>{l.make} {l.model} {l.year} · {l.condition}</span>
-                            <span className={styles.listingMeta}><Ico e="🌍" /> {l.sourceCountry} · {fmtDate(l.createdAt)}</span>
+                            <span className={styles.listingMeta}>{l.make} {l.model} {l.year} · {libelleOu(t, `ied.etat.${l.condition}`, l.condition)}</span>
+                            <span className={styles.listingMeta}><Ico e="🌍" /> {l.sourceCountry} · {fmtDate(l.createdAt, loc)}</span>
                             <span className={styles.listingPrice}>{fmtPrice(l.price, l.currency)}</span>
                             <div className={styles.listingStats}>
-                              <span><Ico e="👁" /> {l.views || 0} vues</span>
-                              <span><Ico e="💬" /> {l.inquiries || 0} demandes</span>
+                              <span><Ico e="👁" /> {t("ied.vues", { n: l.views || 0 })}</span>
+                              <span><Ico e="💬" /> {t("ied.demandes", { n: l.inquiries || 0 })}</span>
                             </div>
                             {l.adminNote && (
-                              <p className={styles.adminNote}>Note admin : {l.adminNote}</p>
+                              <p className={styles.adminNote}>{t("ied.noteAdmin")} {l.adminNote}</p>
                             )}
                           </div>
                           <div className={styles.listingActions}>
-                            <button className={styles.btnGhost} onClick={() => openEditListing(l._id)}><Ico e="✏️" /> Modifier</button>
-                            <button className={styles.btnDanger} onClick={() => deleteListing(l._id)}>Supprimer</button>
+                            <button className={styles.btnGhost} onClick={() => openEditListing(l._id)}><Ico e="✏️" /> {t("ied.modifier")}</button>
+                            <button className={styles.btnDanger} onClick={() => deleteListing(l._id)}>{t("ied.supprimer")}</button>
                           </div>
                         </div>
                       );
@@ -1038,12 +1059,12 @@ export default function ImporterDashboard() {
             {/* ── PROFIL ── */}
             {activeTab === "profile" && (
               <div className={styles.tabContent}>
-                <h2 className={styles.tabTitle}>Mon profil exportateur</h2>
+                <h2 className={styles.tabTitle}>{t("ied.nav.profile")}</h2>
                 {!profile ? (
                   <div className={styles.emptyState}>
                     <span><Ico e="🏢" /></span>
-                    <p>Votre profil exportateur s'active dès que votre vérification partenaire est terminée.</p>
-                    <Link to="/vendor/dossier" className={styles.btnPrimary}>Terminer ma vérification</Link>
+                    <p>{t("ied.profilInactif")}</p>
+                    <Link to="/vendor/dossier" className={styles.btnPrimary}>{t("ied.v.terminerCourt")}</Link>
                   </div>
                 ) : (
                   <div className={styles.profileCard}>
@@ -1056,10 +1077,10 @@ export default function ImporterDashboard() {
                         <span className={styles.badge} style={{ color: pStatus.color, background: pStatus.bg }}>
                           <Ico e={pStatus.icon} /> {pStatus.label} {badgeIcon}
                         </span>
-                        {profile.submittedAt && <p className={styles.profileDate}>Soumis le {fmtDate(profile.submittedAt)}</p>}
-                        {profile.reviewedAt && <p className={styles.profileDate}>Examiné le {fmtDate(profile.reviewedAt)}</p>}
+                        {profile.submittedAt && <p className={styles.profileDate}>{t("ied.p.soumis")} {fmtDate(profile.submittedAt, loc)}</p>}
+                        {profile.reviewedAt && <p className={styles.profileDate}>{t("ied.p.examine")} {fmtDate(profile.reviewedAt, loc)}</p>}
                         {profile.rejectionReason && (
-                          <p className={styles.rejectReason}>Motif refus : {profile.rejectionReason}</p>
+                          <p className={styles.rejectReason}>{t("ied.p.motifRefus")} {profile.rejectionReason}</p>
                         )}
                       </div>
                     </div>
@@ -1067,18 +1088,18 @@ export default function ImporterDashboard() {
                       <div>
                         <p><strong>RCCM :</strong> {profile.rccm || "—"}</p>
                         <p><strong>NIF :</strong> {profile.taxId || "—"}</p>
-                        <p><strong>Agrément :</strong> {profile.operatingLicense || "—"}</p>
-                        <p><strong>Adresse :</strong> {profile.address}, {profile.city}, {profile.country}</p>
+                        <p><strong>{t("ied.p.agrement")}</strong> {profile.operatingLicense || "—"}</p>
+                        <p><strong>{t("ied.p.adresse")}</strong> {profile.address}, {profile.city}, {profile.country}</p>
                       </div>
                       <div>
-                        <p><strong>Activités :</strong> {(profile.activityType || []).join(", ")}</p>
-                        <p><strong>Pays :</strong> {(profile.operatingCountries || []).join(", ") || "—"}</p>
-                        <p><strong>Catégories :</strong> {(profile.vehicleCategories || []).join(", ") || "—"}</p>
-                        <p><strong>Expérience :</strong> {profile.yearsExperience || 0} ans</p>
+                        <p><strong>{t("ied.p.activites")}</strong> {(profile.activityType || []).join(", ")}</p>
+                        <p><strong>{t("ied.p.pays")}</strong> {(profile.operatingCountries || []).join(", ") || "—"}</p>
+                        <p><strong>{t("ied.p.categories")}</strong> {(profile.vehicleCategories || []).join(", ") || "—"}</p>
+                        <p><strong>{t("ied.p.experience")}</strong> {t("ied.p.ans", { n: profile.yearsExperience || 0 })}</p>
                       </div>
                     </div>
                     {!user?.isFounder && profile.status === "not_submitted" && (
-                      <Link to="/vendor/dossier" className={styles.btnPrimary}>Terminer ma vérification →</Link>
+                      <Link to="/vendor/dossier" className={styles.btnPrimary}>{t("ied.v.terminer")}</Link>
                     )}
                   </div>
                 )}
@@ -1095,7 +1116,7 @@ export default function ImporterDashboard() {
           onClose={() => { setShowForm(false); setEditingListing(null); }}
           onSaved={() => {
             setShowForm(false);
-            showMsg(editingListing ? "Annonce mise à jour !" : "Annonce publiée !");
+            showMsg(editingListing ? t("ied.majOk") : t("ied.publieeOk"));
             setEditingListing(null);
             load();
           }}

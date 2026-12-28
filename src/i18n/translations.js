@@ -34,6 +34,8 @@ import publicationAnnonce from "./publicationAnnonce.js";
 import publicationPieceActivite from "./publicationPieceActivite.js";
 import tableauBordClient from "./tableauBordClient.js";
 import confirmationReservation from "./confirmationReservation.js";
+import incoterms from "./incoterms.js";
+import tableauBordExportateur from "./tableauBordExportateur.js";
 
 const translations = {
 
@@ -866,4 +868,4 @@ const translations = {
 // Fusion des vagues. En cas de clé en double, le module le plus récent gagne —
 // mais i18n.completude.test.js refuse les doublons : deux définitions d'une
 // même clé, c'est une traduction qu'on croit corriger sans effet.
-export default { ...translations, ...accueil, ...pagesPubliques, ...LIBELLES_METIER, ...services, ...pourquoi, ...chrome, ...faq, ...aide, ...catalogue, ...partenaires, ...importExport, ...tarifs, ...connexion, ...logistique, ...reservationActivite, ...reservationsServices, ...bonASavoir, ...espaceClient, ...espacePartenaire, ...tableauBordPartenaire, ...gestionCommande, ...ongletsPartenaire, ...messagesTableauBord, ...fenetresPartenaire, ...publicationAnnonce, ...publicationPieceActivite, ...tableauBordClient, ...confirmationReservation };
+export default { ...translations, ...accueil, ...pagesPubliques, ...LIBELLES_METIER, ...services, ...pourquoi, ...chrome, ...faq, ...aide, ...catalogue, ...partenaires, ...importExport, ...tarifs, ...connexion, ...logistique, ...reservationActivite, ...reservationsServices, ...bonASavoir, ...espaceClient, ...espacePartenaire, ...tableauBordPartenaire, ...gestionCommande, ...ongletsPartenaire, ...messagesTableauBord, ...fenetresPartenaire, ...publicationAnnonce, ...publicationPieceActivite, ...tableauBordClient, ...confirmationReservation, ...incoterms, ...tableauBordExportateur };
