@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { I18nProvider } from "../context/I18nContext";
 
 // Pôle Pièces (exploitant, 2026-12-13) : compatibilité, garantie, retour/échange
 // et état détaillé (occasion, reconditionnée) obligatoires ; exemples de prix
@@ -43,7 +44,7 @@ const etapeBonASavoir = () => {
 
 describe("Formulaire pièce — parcours en 4 étapes", () => {
   it("étape 1 : la pièce ; référence ou véhicule compatible exigé avant « Suivant »", () => {
-    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><PartSubmit /></MemoryRouter></I18nProvider>);
     expect(screen.getByText("Étape 1 sur 4 — La pièce")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Publier la pièce" })).toBeNull();
     suivant();
@@ -53,7 +54,7 @@ describe("Formulaire pièce — parcours en 4 étapes", () => {
   });
 
   it("étape 2 : garantie et retour exigés ; pas d'état testé pour une pièce neuve", () => {
-    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><PartSubmit /></MemoryRouter></I18nProvider>);
     etapePiece();
     expect(screen.getByText("Étape 2 sur 4 — Bon à savoir")).toBeTruthy();
     suivant();
@@ -63,7 +64,7 @@ describe("Formulaire pièce — parcours en 4 étapes", () => {
   });
 
   it("occasion : état testé demandé ; retour accepté : délai demandé", () => {
-    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><PartSubmit /></MemoryRouter></I18nProvider>);
     fireEvent.change(selectEtat(), { target: { value: "occasion" } });
     etapePiece();
     expect(screen.getByRole("radiogroup", { name: "Pièce testée" })).toBeTruthy();
@@ -76,7 +77,7 @@ describe("Formulaire pièce — parcours en 4 étapes", () => {
   });
 
   it("étape 3 : prix en MAD (exemple du pays), prix exigé", () => {
-    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><PartSubmit /></MemoryRouter></I18nProvider>);
     etapePiece();
     etapeBonASavoir();
     expect(screen.getByText("Étape 3 sur 4 — Prix et disponibilité")).toBeTruthy();
@@ -89,7 +90,7 @@ describe("Formulaire pièce — parcours en 4 étapes", () => {
   });
 
   it("étape 4 : aperçu ; publier sans photo reste sur l'étape 4", () => {
-    render(<MemoryRouter><PartSubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><PartSubmit /></MemoryRouter></I18nProvider>);
     etapePiece();
     etapeBonASavoir();
     fireEvent.change(document.querySelector("#piece-prix"), { target: { value: "380" } });

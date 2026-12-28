@@ -2,6 +2,7 @@
 // même navigation pour les loisirs et les pièces que pour les véhicules
 // (VendorSubmit), avec les classes de VendorSubmit.module.css.
 import styles from "../../pages/VendorSubmit.module.css";
+import { useI18n } from "../../context/I18nContext";
 
 export function FriseEtapes({ etapes, etape }) {
   return (
@@ -22,17 +23,18 @@ export function FriseEtapes({ etapes, etape }) {
 }
 
 export function NavEtapes({ etape, total, onPrecedent, onSuivant, onPublier, envoi, libellePublier, retour }) {
+  const { t } = useI18n();
   return (
     <div className={styles.nav}>
       {etape > 1
-        ? <button type="button" className={styles.prevBtn} onClick={onPrecedent}>← Précédent</button>
+        ? <button type="button" className={styles.prevBtn} onClick={onPrecedent}>{t("pub.precedent")}</button>
         : retour}
       <div style={{ flex: 1 }} />
       {etape < total
-        ? <button type="button" className={styles.nextBtn} onClick={onSuivant}>Suivant →</button>
+        ? <button type="button" className={styles.nextBtn} onClick={onSuivant}>{t("pub.suivant")}</button>
         : (
           <button type="button" className={styles.submitBtn} onClick={onPublier} disabled={envoi}>
-            {envoi ? "Envoi…" : libellePublier}
+            {envoi ? t("ppa.envoi") : libellePublier}
           </button>
         )}
     </div>

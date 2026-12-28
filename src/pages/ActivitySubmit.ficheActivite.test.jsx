@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { I18nProvider } from "../context/I18nContext";
 import { controleHoraireActivite, heureLocale, libelleHoraires } from "../utils/horairesActivite.js";
 
 // Pôle Loisirs (exploitant, 2026-12-12) : fiche obligatoire (âge, inclus,
@@ -47,7 +48,7 @@ const allerA = (cible, { prix = "400" } = {}) => {
 
 describe("Formulaire activité — parcours en 4 étapes", () => {
   it("étape 1 : type, titre, durée, capacité et langues ; le titre bloque « Suivant »", () => {
-    render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><ActivitySubmit /></MemoryRouter></I18nProvider>);
     expect(screen.getByText("Étape 1 sur 4 — L'activité")).toBeTruthy();
     expect(screen.getByText("Capacité (participants max. par créneau)")).toBeTruthy();
     expect(screen.getByLabelText("Amazigh")).toBeTruthy();
@@ -58,7 +59,7 @@ describe("Formulaire activité — parcours en 4 étapes", () => {
   });
 
   it("étape 2 : chaque manque de la fiche est signalé avant de passer aux prix", () => {
-    render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><ActivitySubmit /></MemoryRouter></I18nProvider>);
     allerA(2);
     expect(screen.getByText("Étape 2 sur 4 — Bon à savoir")).toBeTruthy();
     for (const nom of ["Équipement", "Encadrement / moniteur", "Assurance", "Transport"]) {
@@ -72,7 +73,7 @@ describe("Formulaire activité — parcours en 4 étapes", () => {
   });
 
   it("étape 3 : devise du pays (MAD) imposée, horaires par défaut ; plage inversée refusée", () => {
-    render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><ActivitySubmit /></MemoryRouter></I18nProvider>);
     allerA(3);
     expect(screen.getByText("Tous vos prix sont en MAD, la devise de votre pays.")).toBeTruthy();
     expect(document.querySelector("#act-prix").getAttribute("placeholder")).toBe("Ex : 400");
@@ -88,7 +89,7 @@ describe("Formulaire activité — parcours en 4 étapes", () => {
   });
 
   it("étape 4 : aperçu de la fiche ; publier sans photo reste sur l'étape 4", () => {
-    render(<MemoryRouter><ActivitySubmit /></MemoryRouter>);
+    render(<I18nProvider><MemoryRouter><ActivitySubmit /></MemoryRouter></I18nProvider>);
     allerA(4);
     expect(screen.getByText("Étape 4 sur 4 — Photos et aperçu")).toBeTruthy();
     expect(screen.getByText("Aperçu de votre annonce")).toBeTruthy();

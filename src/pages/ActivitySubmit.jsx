@@ -2,6 +2,8 @@ import Ico from "../components/Icone/Ico";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu } from "../utils/localeLangue";
 import RefusPublication from "../components/RefusPublication/RefusPublication";
 import AvertissementQuota from "../components/AvertissementQuota/AvertissementQuota";
 import { refusPublication } from "../utils/refusPublication";
@@ -67,16 +69,18 @@ const LANGUES_ACTIVITE = [["fr", "Français"], ["ar", "Arabe"], ["zgh", "Amazigh
 // Parcours en 4 étapes (exploitant, 22/12/2026) : l'activité → bon à savoir →
 // prix et disponibilité → photos et aperçu. Chaque erreur appartient à une étape.
 const ETAPES_ACTIVITE = [
-  { id: 1, label: "L'activité", Icone: Compass },
-  { id: 2, label: "Bon à savoir", Icone: ClipboardList },
-  { id: 3, label: "Prix et disponibilité", Icone: Banknote },
-  { id: 4, label: "Photos et aperçu", Icone: Camera },
+  { id: 1, label: "L'activité", cle: "ppa.etape.activite", Icone: Compass },
+  { id: 2, label: "Bon à savoir", cle: "pub.etape.bonASavoir", Icone: ClipboardList },
+  { id: 3, label: "Prix et disponibilité", cle: "pub.etape.prix", Icone: Banknote },
+  { id: 4, label: "Photos et aperçu", cle: "pub.etape.photos", Icone: Camera },
 ];
 const ETAPE_ERREUR = { title: 1, ageMin: 2, inclus: 2, pointRendezVous: 2, debutantAccepte: 2, priceEntry: 3, essaiPriceEntry: 3, horaires: 3, photos: 4 };
 
 const ActivitySubmit = () => {
+  const { t } = useI18n();
   const { token, user } = useAuth();
   const [refus, setRefus] = useState(null);
+  const ETAPES = ETAPES_ACTIVITE.map((s) => ({ ...s, label: libelleOu(t, s.cle, s.label) }));
   const { addActivity } = useVehicles();
   const { COUNTRIES_CONFIG, currencyCode } = useCurrency();
   const { success, error } = useToast();
@@ -101,7 +105,7 @@ const ActivitySubmit = () => {
   // Repli (pays inconnu de la configuration) : devise affichée, sinon dirham.
   const paysFiche = businesses.find((b) => b._id === businessId)?.country || user?.country || null;
   const priceCurrency = COUNTRIES_CONFIG.find((c) => c.code === paysFiche)?.currency || currencyCode || "MAD";
-  const exemple = (k) => (EXEMPLES_PRIX_ACTIVITE[priceCurrency]?.[k] != null ? `Ex : ${EXEMPLES_PRIX_ACTIVITE[priceCurrency][k]}` : "");
+  const exemple = (k) => (EXEMPLES_PRIX_ACTIVITE[priceCurrency]?.[k] != null ? t("pub.exN", { n: EXEMPLES_PRIX_ACTIVITE[priceCurrency][k] }) : "");
   const [priceEntry,   setPriceEntry]   = useState("");
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [capacity,     setCapacity]     = useState(1);
@@ -164,17 +168,17 @@ const ActivitySubmit = () => {
 
   const erreursActivite = () => {
     const e = {};
-    if (!title.trim()) e.title = "Titre requis";
-    if (!prix || prix <= 0) e.priceEntry = "Prix requis";
-    if (photos.length === 0) e.photos = "Au moins une photo est requise";
-    if (essaiDisponible && essaiPriceEntry !== "" && !(prixEssai > 0)) e.essaiPriceEntry = "Prix d'essai invalide";
+    if (!title.trim()) e.title = t("pub.err.titre");
+    if (!prix || prix <= 0) e.priceEntry = t("ppa.err.prix");
+    if (photos.length === 0) e.photos = t("ppa.err.photo");
+    if (essaiDisponible && essaiPriceEntry !== "" && !(prixEssai > 0)) e.essaiPriceEntry = t("ppa.err.prixEssai");
     const age = Number(ageMin);
-    if (ageMin === "" || !Number.isInteger(age) || age < 0 || age > 99) e.ageMin = "Indiquez l'âge minimum (0 si tout âge, 99 au plus).";
-    if (INCLUS_ACTIVITE.some(([k]) => inclus[k] == null)) e.inclus = "Précisez pour chaque élément s'il est inclus ou non.";
-    if (pointRendezVous.trim().length < 3) e.pointRendezVous = "Indiquez le point de rendez-vous (adresse ou repère).";
-    if (debutantAccepte == null) e.debutantAccepte = "Précisez si les débutants sont acceptés.";
-    if (!horaires.jours.length) e.horaires = "Cochez au moins un jour.";
-    else if (!horaires.debut || !horaires.fin || horaires.debut >= horaires.fin) e.horaires = "L'heure de fin doit suivre l'heure de début.";
+    if (ageMin === "" || !Number.isInteger(age) || age < 0 || age > 99) e.ageMin = t("ppa.err.age");
+    if (INCLUS_ACTIVITE.some(([k]) => inclus[k] == null)) e.inclus = t("ppa.err.inclus");
+    if (pointRendezVous.trim().length < 3) e.pointRendezVous = t("ppa.err.rdv");
+    if (debutantAccepte == null) e.debutantAccepte = t("ppa.err.debutant");
+    if (!horaires.jours.length) e.horaires = t("ppa.err.jour");
+    else if (!horaires.debut || !horaires.fin || horaires.debut >= horaires.fin) e.horaires = t("ppa.err.heures");
     return e;
   };
 
@@ -237,11 +241,11 @@ const ActivitySubmit = () => {
         businessId: businessId || undefined,
       });
       setResult(saved);
-      success(saved?.status === "approved" ? "Activité publiée !" : "Annonce activité enregistrée");
+      success(saved?.status === "approved" ? t("ppa.activitePubliee") : t("ppa.activiteEnregistree"));
     } catch (err) {
       const r = refusPublication(err, user);
       if (r) { setRefus(r); error(r.message); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-      error(err.message || "Erreur lors de la soumission.");
+      error(err.message || t("ppa.erreurEnvoi"));
     } finally {
       setSubmitting(false);
     }
@@ -253,19 +257,19 @@ const ActivitySubmit = () => {
         <div className={styles.resultCard}>
           <div className={styles.resultIcon}>{result.status === "approved" ? "✅" : "⏳"}</div>
           <h2 className={styles.resultTitle}>
-            {result.status === "approved" ? "Annonce publiée !" : "Annonce en cours de vérification"}
+            {result.status === "approved" ? t("ppa.publiee") : t("ppa.enVerification")}
           </h2>
           <p className={styles.resultDesc}>
             {result.status === "approved"
-              ? "Votre activité est maintenant visible dans la section Activités et Loisirs du catalogue."
-              : "Votre annonce est enregistrée ; vous serez notifié(e) dès sa mise en ligne."}
+              ? t("ppa.visibleActivite")
+              : t("ppa.enregistree")}
           </p>
           <div className={styles.resultActions}>
             <button type="button" className={styles.primaryBtn} onClick={() => navigate("/vendor/dashboard")}>
-              Aller à mon tableau de bord
+              {t("ppa.allerTdb")}
             </button>
             <button type="button" className={styles.secondaryBtn} onClick={() => { setResult(null); setTitle(""); setPhotos([]); setEtape(1); }}>
-              Publier une autre activité
+              {t("ppa.autreActivite")}
             </button>
           </div>
         </div>
@@ -276,80 +280,80 @@ const ActivitySubmit = () => {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1><Ico e="🎈" /> Publier une activité — Activités et Loisirs</h1>
-        <p>Étape {etape} sur {ETAPES_ACTIVITE.length} — {ETAPES_ACTIVITE[etape - 1].label}</p>
+        <h1><Ico e="🎈" /> {t("ppa.titreActivite")}</h1>
+        <p>{t("pub.etapeSur", { n: etape, total: ETAPES.length, label: ETAPES[etape - 1].label })}</p>
       </div>
 
       <RefusPublication refus={refus} />
       {!refus && <AvertissementQuota secteur="loisirs" />}
 
-      <FriseEtapes etapes={ETAPES_ACTIVITE} etape={etape} />
+      <FriseEtapes etapes={ETAPES} etape={etape} />
 
       <div key={etape}>
         {etape === 1 && (
           <>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Type d'activité</h2>
+              <h2 className={styles.cardTitle}>{t("ppa.typeActivite")}</h2>
               <div className={styles.typeActiviteGrid}>
-                {ACTIVITY_TYPES.map((t) => (
-                  <button key={t} type="button"
-                    className={`${styles.adTypeCard} ${activityType === t ? styles.adTypeActive : ""}`}
-                    onClick={() => setActivityType(t)}>
-                    <div className={styles.adTypeIcon}>{ACTIVITY_TYPE_ICONS[t] || "🎟️"}</div>
-                    <h3>{ACTIVITY_TYPE_LABELS[t] || t}</h3>
+                {ACTIVITY_TYPES.map((ty) => (
+                  <button key={ty} type="button"
+                    className={`${styles.adTypeCard} ${activityType === ty ? styles.adTypeActive : ""}`}
+                    onClick={() => setActivityType(ty)}>
+                    <div className={styles.adTypeIcon}>{ACTIVITY_TYPE_ICONS[ty] || "🎟️"}</div>
+                    <h3>{libelleOu(t, `activity.${ty}`, ACTIVITY_TYPE_LABELS[ty] || ty)}</h3>
                   </button>
                 ))}
               </div>
             </div>
             {businesses.length > 0 && (
               <div className={styles.card}>
-                <h2 className={styles.cardTitle}>Entreprise</h2>
+                <h2 className={styles.cardTitle}>{t("ppa.entreprise")}</h2>
                 <select className={styles.field} value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
-                  <option value="">— Compte personnel —</option>
+                  <option value="">{t("ppa.comptePerso")}</option>
                   {businesses.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
                 </select>
               </div>
             )}
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Informations</h2>
+              <h2 className={styles.cardTitle}>{t("ppa.informations")}</h2>
               <label className={styles.field}>
-                <span>Titre de l'annonce *</span>
-                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex : Sortie Quad 2h dans les dunes" />
+                <span>{t("ppa.titre")}</span>
+                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("ppa.titreActiviteEx")} />
               </label>
               {errors.title && <p className={styles.err}>{errors.title}</p>}
               <label className={styles.field}>
-                <span>Description</span>
+                <span>{t("ppa.description")}</span>
                 <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
               </label>
               <div className={styles.grid2}>
                 <label className={styles.field}>
-                  <span>Ville</span>
+                  <span>{t("ppa.ville")}</span>
                   <input value={ville} onChange={(e) => setVille(e.target.value)} />
                 </label>
                 <label className={styles.field}>
-                  <span>Adresse</span>
+                  <span>{t("ppa.adresse")}</span>
                   <input value={adresse} onChange={(e) => setAdresse(e.target.value)} />
                 </label>
               </div>
               <div className={styles.grid2}>
                 <label className={styles.field}>
-                  <span>Durée de la session (minutes)</span>
+                  <span>{t("ppa.dureeSession")}</span>
                   <input type="number" min="1" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} />
                 </label>
                 <label className={styles.field}>
-                  <span>Capacité (participants max. par créneau)</span>
+                  <span>{t("ppa.capacite")}</span>
                   <input type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
                 </label>
               </div>
               <div className={styles.field}>
-                <span>Langues parlées pendant l'activité — optionnel</span>
+                <span>{t("ppa.langues")}</span>
                 <div className={styles.checkboxRow} style={{ flexWrap: "wrap" }}>
                   {LANGUES_ACTIVITE.map(([code, lib]) => {
                     const on = langues.includes(code);
                     return (
                       <label key={code} className={`${styles.checkItem} ${on ? styles.checkActive : ""}`}>
                         <input type="checkbox" checked={on} onChange={() => basculerLangue(code)} />
-                        {lib}
+                        {libelleOu(t, `langueParlee.${lib}`, lib)}
                       </label>
                     );
                   })}
@@ -361,93 +365,93 @@ const ActivitySubmit = () => {
         {etape === 2 && (
           <>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Bon à savoir pour le client *</h2>
-              <p className={styles.hint} style={{ marginTop: 0 }}>Ces informations sont affichées au client avant qu'il réserve.</p>
+              <h2 className={styles.cardTitle}>{t("ppa.basClient")}</h2>
+              <p className={styles.hint} style={{ marginTop: 0 }}>{t("ppa.basClientAide")}</p>
 
               <label className={styles.field}>
-                <span>Âge minimum des participants *</span>
+                <span>{t("ppa.ageMin")}</span>
                 <div className={styles.inputAffix} style={{ maxWidth: 220 }}>
-                  <input id="act-age" type="number" min="0" max="99" value={ageMin} onChange={(e) => setAgeMin(e.target.value)} placeholder="0 si tout âge" />
-                  <span>ans</span>
+                  <input id="act-age" type="number" min="0" max="99" value={ageMin} onChange={(e) => setAgeMin(e.target.value)} placeholder={t("ppa.ageEx")} />
+                  <span>{t("pub.ans")}</span>
                 </div>
               </label>
               {errors.ageMin && <p className={styles.err}>{errors.ageMin}</p>}
 
               <div className={styles.field}>
-                <span>Ce qui est inclus dans le prix *</span>
-                {INCLUS_ACTIVITE.map(([k, lib]) => (
+                <span>{t("ppa.inclusPrix")}</span>
+                {INCLUS_ACTIVITE.map(([k, libFr]) => { const lib = libelleOu(t, `ppa.inclus.${k}`, libFr); return (
                   <div key={k} role="radiogroup" aria-label={lib} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, minHeight: 44 }}>
                     <strong style={{ minWidth: 190, fontWeight: 500 }}>{lib}</strong>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name={`act-inclus-${k}`} checked={inclus[k] === true} onChange={() => setInclus((p) => ({ ...p, [k]: true }))} />
-                      Inclus
+                      {t("ppa.inclus")}
                     </label>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name={`act-inclus-${k}`} checked={inclus[k] === false} onChange={() => setInclus((p) => ({ ...p, [k]: false }))} />
-                      Non inclus
+                      {t("ppa.nonInclus")}
                     </label>
                   </div>
-                ))}
+                ); })}
               </div>
               {errors.inclus && <p className={styles.err}>{errors.inclus}</p>}
 
               <label className={styles.field}>
-                <span>Point de rendez-vous *</span>
-                <input id="act-rdv" value={pointRendezVous} maxLength={200} onChange={(e) => setPointRendezVous(e.target.value)} placeholder="Adresse ou repère où le client vous retrouve" />
+                <span>{t("ppa.rdv")}</span>
+                <input id="act-rdv" value={pointRendezVous} maxLength={200} onChange={(e) => setPointRendezVous(e.target.value)} placeholder={t("ppa.rdvEx")} />
               </label>
               {errors.pointRendezVous && <p className={styles.err}>{errors.pointRendezVous}</p>}
 
               <div className={styles.field}>
-                <span>Niveau requis *</span>
-                <div role="radiogroup" aria-label="Niveau requis" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                <span>{t("ppa.niveau")}</span>
+                <div role="radiogroup" aria-label={t("ppa.niveauAria")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                   <label className={styles.checkboxRow}>
                     <input type="radio" name="act-debutant" checked={debutantAccepte === true} onChange={() => setDebutantAccepte(true)} />
-                    Débutants acceptés
+                    {t("ppa.debutants")}
                   </label>
                   <label className={styles.checkboxRow}>
                     <input type="radio" name="act-debutant" checked={debutantAccepte === false} onChange={() => setDebutantAccepte(false)} />
-                    Expérience requise
+                    {t("ppa.experience")}
                   </label>
                 </div>
               </div>
               {errors.debutantAccepte && <p className={styles.err}>{errors.debutantAccepte}</p>}
 
               <label className={styles.field}>
-                <span>Restrictions ou conditions — optionnel</span>
-                <input id="act-restrictions" value={restrictions} maxLength={300} onChange={(e) => setRestrictions(e.target.value)} placeholder="Ex : poids maximum, contre-indications médicales, tenue exigée…" />
+                <span>{t("ppa.restrictions")}</span>
+                <input id="act-restrictions" value={restrictions} maxLength={300} onChange={(e) => setRestrictions(e.target.value)} placeholder={t("ppa.restrictionsEx")} />
               </label>
             </div>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Conditions météo</h2>
+              <h2 className={styles.cardTitle}>{t("ppa.meteo")}</h2>
               <label className={styles.switchLabel}>
                 <input type="checkbox" className={styles.switchInput}
                   checked={weatherDependent ?? WEATHER_DEPENDENT_TYPES.includes(activityType)}
                   onChange={(e) => setWeatherDependent(e.target.checked)} />
                 <span className={styles.switchSlider} />
-                Sortie soumise aux conditions météo (affichée et acceptée par le client à la réservation)
+                {t("ppa.meteoSwitch")}
               </label>
-              <p className={styles.hint} style={{ marginTop: 8 }}>{WEATHER_CONDITION_TEXT}</p>
+              <p className={styles.hint} style={{ marginTop: 8 }}>{libelleOu(t, "ab.weatherText", WEATHER_CONDITION_TEXT)}</p>
             </div>
           </>
         )}
         {etape === 3 && (
           <>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Tarification</h2>
+              <h2 className={styles.cardTitle}>{t("ppa.tarification")}</h2>
               <div className={styles.grid2}>
                 <label className={styles.field}>
-                  <span>Prix *</span>
+                  <span>{t("ppa.prix")}</span>
                   <div className={styles.inputAffix}>
                     <input id="act-prix" type="number" min="0" value={priceEntry} onChange={(e) => setPriceEntry(e.target.value)} placeholder={exemple("prix")} />
                     <span>{priceCurrency}</span>
                   </div>
-                  <small className={styles.hint}>Tous vos prix sont en {priceCurrency}, la devise de votre pays.</small>
+                  <small className={styles.hint}>{t("ppa.devisePays", { d: priceCurrency })}</small>
                 </label>
                 <label className={styles.field}>
-                  <span>Unité de prix</span>
+                  <span>{t("ppa.unite")}</span>
                   <select value={priceUnit} onChange={(e) => setPriceUnit(e.target.value)}>
-                    <option value="per_person">Par personne</option>
-                    <option value="per_session">Forfait par sortie</option>
+                    <option value="per_person">{t("ppa.parPersonne")}</option>
+                    <option value="per_session">{t("ppa.parSortie")}</option>
                   </select>
                 </label>
               </div>
@@ -455,78 +459,75 @@ const ActivitySubmit = () => {
               {priceUnit === "per_person" && (
                 <>
                   <h3 style={{ fontSize: ".9rem", color: "#0f1b3f", margin: "18px 0 6px" }}>
-                    Tarifs de groupe{" "}
-                    <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus dans l'Espace Pro)</small>
+                    {t("ppa.tarifsGroupe")}{" "}
+                    <small style={{ fontWeight: 400, color: "#6d7a95" }}>{t("fp.inclusPro")}</small>
                   </h3>
                   <p style={{ fontSize: ".82rem", color: "#6d7a95", margin: "0 0 10px" }}>
-                    Sans palier, deux plongeurs paient le même prix par personne que quinze.
-                    Le palier le plus élevé atteint l'emporte ; un prix supérieur au tarif
-                    normal est ignoré — un groupe ne doit jamais coûter plus qu'une somme
-                    d'individus.
+                    {t("ppa.tarifsGroupeAide")}
                   </p>
                   {paliers.map((p, i) => (
                     <div key={i} className={styles.ligneRepetable}>
                       <label className={styles.field}>
-                        <span>À partir de (participants)</span>
-                        <input type="number" min="2" value={p.aPartirDe} onChange={(e) => setPalierField(i, "aPartirDe", e.target.value)} placeholder="Ex : 6" />
+                        <span>{t("ppa.aPartirDe")}</span>
+                        <input type="number" min="2" value={p.aPartirDe} onChange={(e) => setPalierField(i, "aPartirDe", e.target.value)} placeholder={t("pub.exN", { n: 6 })} />
                       </label>
                       <label className={styles.field}>
-                        <span>Prix par personne ({priceCurrency})</span>
+                        <span>{t("ppa.prixParPersonne", { d: priceCurrency })}</span>
                         <input type="number" min="0" value={p.prixEntry} onChange={(e) => setPalierField(i, "prixEntry", e.target.value)} placeholder={exemple("groupe")} />
                       </label>
-                      <button type="button" className={styles.secondaryBtn} onClick={() => setPaliers((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Retirer le palier">✕</button>
+                      <button type="button" className={styles.secondaryBtn} onClick={() => setPaliers((prev) => prev.filter((_, idx) => idx !== i))} aria-label={t("fp.retirerPalier")}>✕</button>
                     </div>
                   ))}
                   <button type="button" className={styles.secondaryBtn}
                     onClick={() => setPaliers((prev) => [...prev, { aPartirDe: "", prixEntry: "" }])}
                     disabled={paliers.length >= 6}>
-                    + Ajouter un palier de groupe
+                    {t("ppa.ajouterPalier")}
                   </button>
                 </>
               )}
             </div>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Vos horaires *</h2>
+              <h2 className={styles.cardTitle}>{t("ppa.horaires")}</h2>
               <div className={styles.checkboxRow} style={{ flexWrap: "wrap" }}>
                 {JOURS.map(([j, l]) => {
                   const on = horaires.jours.includes(j);
                   return (
                     <label key={j} className={`${styles.checkItem} ${on ? styles.checkActive : ""}`}>
                       <input type="checkbox" checked={on} onChange={() => basculerJour(j)} />
-                      {l}
+                      {libelleOu(t, `pub.jour.${j}`, l)}
                     </label>
                   );
                 })}
               </div>
               <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
-                <label htmlFor="act-h-debut" className={styles.hint}>De</label>
+                <label htmlFor="act-h-debut" className={styles.hint}>{t("pub.de")}</label>
                 <input id="act-h-debut" type="time" value={horaires.debut} style={{ maxWidth: 140 }}
                   onChange={(e) => setHoraires((h) => ({ ...h, debut: e.target.value }))} />
-                <label htmlFor="act-h-fin" className={styles.hint}>à</label>
+                <label htmlFor="act-h-fin" className={styles.hint}>{t("pub.a")}</label>
                 <input id="act-h-fin" type="time" value={horaires.fin} style={{ maxWidth: 140 }}
                   onChange={(e) => setHoraires((h) => ({ ...h, fin: e.target.value }))} />
               </div>
               <p className={styles.hint} style={{ marginTop: 8 }}>
-                Le client ne pourra réserver qu'un départ dont la sortie tient dans ces horaires (heure locale de votre pays).
+                {t("ppa.horairesAide")}
               </p>
               {errors.horaires && <p className={styles.err}>{errors.horaires}</p>}
             </div>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Essai / découverte</h2>
+              <h2 className={styles.cardTitle}>{t("ppa.essai")}</h2>
               <label className={styles.switchLabel}>
                 <input type="checkbox" className={styles.switchInput} checked={essaiDisponible}
                   onChange={(e) => setEssaiDisponible(e.target.checked)} />
                 <span className={styles.switchSlider} />
-                Proposer un essai/découverte (session courte avant réservation complète)
+                {t("ppa.essaiSwitch")}
               </label>
               {essaiDisponible && (
                 <div className={styles.grid2} style={{ marginTop: 12 }}>
                   <label className={styles.field}>
-                    <span>Durée de l'essai (minutes)</span>
+                    <span>{t("ppa.dureeEssai")}</span>
                     <input type="number" min="1" value={essaiDurationMinutes} onChange={(e) => setEssaiDurationMinutes(e.target.value)} />
                   </label>
                   <label className={styles.field}>
-                    <span>Prix de l'essai ({priceCurrency}, vide = même prix)</span>
+                    <span>{t("ppa.prixEssai", { d: priceCurrency })}</span>
                     <input type="number" min="0" value={essaiPriceEntry} onChange={(e) => setEssaiPriceEntry(e.target.value)} />
                   </label>
                 </div>
@@ -538,7 +539,7 @@ const ActivitySubmit = () => {
         {etape === 4 && (
           <>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Photos *</h2>
+              <h2 className={styles.cardTitle}>{t("ppa.photos")}</h2>
               <div className={styles.photoGrid}>
                 {photos.map((p) => (
                   <div key={p.id} className={styles.previewBox}>
@@ -550,22 +551,22 @@ const ActivitySubmit = () => {
                   <label className={styles.photoAdd}>
                     <input type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />
                     <span className={styles.dropIcon}><Ico e="📷" /></span>
-                    <span className={styles.dropTitle}>Ajouter</span>
+                    <span className={styles.dropTitle}>{t("pub.ajouter")}</span>
                   </label>
                 )}
               </div>
               {errors.photos && <p className={styles.err}>{errors.photos}</p>}
             </div>
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Aperçu de votre annonce</h2>
+              <h2 className={styles.cardTitle}>{t("ppa.apercu")}</h2>
               <ul className={styles.hint} style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-                <li><strong>{title.trim() || "Sans titre"}</strong> — {ACTIVITY_TYPE_LABELS[activityType] || activityType}{ville.trim() ? ` · ${ville.trim()}` : ""}</li>
-                <li>{prix > 0 ? `${prix} ${priceCurrency} ${priceUnit === "per_person" ? "par personne" : "par sortie"}` : "Prix à renseigner"} · {Number(durationMinutes) || 60} min · {Number(capacity) || 1} participant(s) max.</li>
-                <li>Âge minimum : {ageMin === "" ? "—" : `${ageMin} ans`} · {debutantAccepte == null ? "niveau à préciser" : debutantAccepte ? "débutants acceptés" : "expérience requise"}</li>
-                <li>Inclus : {INCLUS_ACTIVITE.filter(([k]) => inclus[k]).map(([, l]) => l).join(", ") || "rien de coché"}</li>
-                <li>Rendez-vous : {pointRendezVous.trim() || "—"}</li>
-                <li>Horaires : {horaires.jours.map((j) => JOURS.find(([k]) => k === j)?.[1]).join(", ")} · {horaires.debut}–{horaires.fin}</li>
-                {langues.length > 0 && <li>Langues : {langues.map((c) => LANGUES_ACTIVITE.find(([k]) => k === c)?.[1]).join(", ")}</li>}
+                <li><strong>{title.trim() || t("ppa.sansTitre")}</strong> — {libelleOu(t, `activity.${activityType}`, ACTIVITY_TYPE_LABELS[activityType] || activityType)}{ville.trim() ? ` · ${ville.trim()}` : ""}</li>
+                <li>{prix > 0 ? `${prix} ${priceCurrency} ${priceUnit === "per_person" ? t("ppa.parPersonneMin") : t("ppa.parSortieMin")}` : t("ppa.prixARenseigner")} · {Number(durationMinutes) || 60} min · {t("ppa.participantsMax", { n: Number(capacity) || 1 })}</li>
+                <li>{t("ppa.apAge")} {ageMin === "" ? "—" : t("ppa.nAns", { n: ageMin })} · {debutantAccepte == null ? t("ppa.niveauAPreciser") : debutantAccepte ? t("ppa.debutantsMin") : t("ppa.experienceMin")}</li>
+                <li>{t("ppa.apInclus")} {INCLUS_ACTIVITE.filter(([k]) => inclus[k]).map(([k, l]) => libelleOu(t, `ppa.inclus.${k}`, l)).join(", ") || t("ppa.rienCoche")}</li>
+                <li>{t("ppa.apRdv")} {pointRendezVous.trim() || "—"}</li>
+                <li>{t("ppa.apHoraires")} {horaires.jours.map((j) => libelleOu(t, `pub.jour.${j}`, JOURS.find(([k]) => k === j)?.[1])).join(", ")} · {horaires.debut}–{horaires.fin}</li>
+                {langues.length > 0 && <li>{t("ppa.apLangues")} {langues.map((c) => { const l = LANGUES_ACTIVITE.find(([k]) => k === c)?.[1]; return libelleOu(t, `langueParlee.${l}`, l); }).join(", ")}</li>}
               </ul>
             </div>
           </>
@@ -573,8 +574,8 @@ const ActivitySubmit = () => {
       </div>
 
       <NavEtapes etape={etape} total={ETAPES_ACTIVITE.length} onPrecedent={precedent} onSuivant={suivant}
-        onPublier={handleSubmit} envoi={submitting} libellePublier="Publier l'activité"
-        retour={<Link to="/vendor" className={styles.prevBtn}>← Retour</Link>} />
+        onPublier={handleSubmit} envoi={submitting} libellePublier={t("ppa.publierActivite")}
+        retour={<Link to="/vendor" className={styles.prevBtn}>{t("ppa.retour")}</Link>} />
     </div>
   );
 };
