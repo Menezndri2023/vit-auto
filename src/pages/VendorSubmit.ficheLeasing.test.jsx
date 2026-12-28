@@ -23,7 +23,7 @@ describe("Formulaire vendeur — offre de financement", () => {
     for (const id of ["leasing-organisme", "leasing-fraisDossier", "leasing-optionAchat", "leasing-kmAnnuel", "leasing-prixKmSup"]) expect(blocLeasing, id).toContain(`id="${id}"`);
     for (const id of ["credit-organisme", "credit-fraisDossier"]) expect(blocCredit, id).toContain(`id="${id}"`);
     expect(vendeur).toContain("ficheLeasing: 2");
-    expect(vendeur).toContain('e.leasing = "Leasing : nommez l\'organisme financeur');
+    expect(vendeur).toContain('e.leasing = t("pub.err.leasingOrganisme")');
   });
 });
 

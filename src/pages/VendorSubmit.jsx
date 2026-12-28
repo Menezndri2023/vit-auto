@@ -4,6 +4,7 @@ import { villesDuPays, zonesProposees } from "../constants/villes";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
 import RefusPublication from "../components/RefusPublication/RefusPublication";
 import AvertissementQuota from "../components/AvertissementQuota/AvertissementQuota";
 import { refusPublication } from "../utils/refusPublication";
@@ -20,6 +21,8 @@ import { AlertTriangle, Banknote, Building2, Camera, Car, CheckCircle2, Clipboar
 import { EQUIPEMENTS_VENTE, RE_VIN } from "../constants/ficheVente";
 import styles from "./VendorSubmit.module.css";
 import { lireGeo } from "../utils/origineApi.js";
+import { libelleOu } from "../utils/localeLangue";
+import { libelleMetier } from "../utils/libellesPartenaire";
 import { POLITIQUES_CARBURANT } from "../constants/ficheLocation";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -31,10 +34,10 @@ import { POLITIQUES_CARBURANT } from "../constants/ficheLocation";
 // rendu et de contrôle (renderAncien / erreursEtape) ; l'étape 5 est répartie
 // entre « Bon à savoir » et « Prix et disponibilité ».
 const ETAPES_VEHICULE = [
-  { id: 1, label: "Le véhicule",           Icone: Car },
-  { id: 2, label: "Bon à savoir",          Icone: ClipboardList },
-  { id: 3, label: "Prix et disponibilité", Icone: Banknote },
-  { id: 4, label: "Photos et aperçu",      Icone: Camera },
+  { id: 1, label: "Le véhicule", cle: "vehicule",           Icone: Car },
+  { id: 2, label: "Bon à savoir", cle: "bonASavoir",          Icone: ClipboardList },
+  { id: 3, label: "Prix et disponibilité", cle: "prix", Icone: Banknote },
+  { id: 4, label: "Photos et aperçu", cle: "photos",      Icone: Camera },
 ];
 // Erreurs de l'ancienne étape 5 qui relèvent du « Bon à savoir ».
 const CLES_BON_A_SAVOIR = new Set(["kilometrage", "fuelPolicy", "insuranceIncluded", "ageMin", "permisAnneesMin", "statutAdministratif", "historique", "puissanceFiscale", "visiteTechnique"]);
@@ -48,10 +51,10 @@ const PAGE_ANCIENNE_ETAPE = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 4, 7: 4 };
 // identité et type résumés + profil → zone et disponibilité → tarifs →
 // photo, pièces et aperçu (anciennes étapes 3, 4, 5, 6 + 7).
 const STEPS_CHAUFFEUR = [
-  { id: 1, label: "Le chauffeur",              Icone: IdCard },
-  { id: 2, label: "Zone et disponibilité",     Icone: Clock },
-  { id: 3, label: "Tarifs",                    Icone: Banknote },
-  { id: 4, label: "Photo, pièces et aperçu",   Icone: Camera },
+  { id: 1, label: "Le chauffeur", cle: "chauffeur",              Icone: IdCard },
+  { id: 2, label: "Zone et disponibilité", cle: "zone",     Icone: Clock },
+  { id: 3, label: "Tarifs", cle: "tarifs",                    Icone: Banknote },
+  { id: 4, label: "Photo, pièces et aperçu", cle: "photoPieces",   Icone: Camera },
 ];
 // Page du parcours chauffeur qui affiche une erreur de l'ancienne étape `s`.
 const pageChauffeur = (s) => (s <= 3 ? 1 : s === 4 ? 2 : s === 5 ? 3 : 4);
@@ -63,7 +66,10 @@ const VEHICLE_TYPES  = ["SUV", "Berline", "Sportif", "Citadine", "Monospace", "P
 const FUELS          = ["Essence", "Diesel", "Hybride", "Électrique", "GPL"];
 const TRANSMISSIONS  = ["Automatique", "Manuelle"];
 const ETATS          = ["Neuf", "Comme neuf", "Bon état", "À réparer"];
+// Valeur enregistrée en français, affichage traduit (clés fp.etat.*).
+const ETAT_CLE = { "Neuf": "neuf", "Comme neuf": "commeNeuf", "Bon état": "bonEtat", "À réparer": "aReparer" };
 const DISPOS         = ["Temps plein", "Weekends", "Soirées", "Sur demande", "En semaine"];
+const DISPO_CLE = { "Temps plein": "tempsPlein", "Weekends": "weekends", "Soirées": "soirees", "Sur demande": "surDemande", "En semaine": "semaine" };
 // Fiche chauffeur complète (exploitant, 2026-12-12) — mêmes codes que le
 // serveur (server/utils/ficheChauffeur.js).
 const JOURS_CHAUFFEUR   = [["lun", "Lun"], ["mar", "Mar"], ["mer", "Mer"], ["jeu", "Jeu"], ["ven", "Ven"], ["sam", "Sam"], ["dim", "Dim"]];
@@ -104,6 +110,7 @@ const fmt = (n) => Number(n || 0).toLocaleString("fr-FR");
 
 // ─── Composant ─────────────────────────────────────────────────────────────────
 const VendorSubmit = () => {
+  const { t } = useI18n();
   const { user, token } = useAuth();
   const [refus, setRefus] = useState(null);
   const { success, error } = useToast();
@@ -218,12 +225,12 @@ const VendorSubmit = () => {
         if (r?.address || r?.city) {
           setIdentity((p) => ({ ...p, ville: r.city || p.ville, adresse: r.address || p.adresse }));
           setPointGps({ lat, lng, ville: r.city || identity.ville, adresse: r.address || identity.adresse });
-          success("Position détectée — vérifiez les champs pré-remplis.");
+          success(t("pub.geoOk"));
         } else {
           // Adresse introuvable : le point reste utile (frais de livraison,
           // proximité) — l'adresse que le partenaire va saisir désigne ce lieu.
           setPointGps({ lat, lng, libre: true });
-          error("Position enregistrée, mais l'adresse n'a pas pu être retrouvée : saisissez-la.");
+          error(t("pub.geoSansAdresse"));
         }
         setGeoLocating(false);
       },
@@ -238,7 +245,7 @@ const VendorSubmit = () => {
   // ?type=chauffeur (lien de la redirection après inscription et des
   // relances) : le type est présélectionné.
   const [adType, setAdType] = useState(() => {
-    try { const t = new URLSearchParams(window.location.search).get("type"); return ["location", "vente", "chauffeur"].includes(t) ? t : ""; } catch { return ""; }
+    try { const ty = new URLSearchParams(window.location.search).get("type"); return ["location", "vente", "chauffeur"].includes(ty) ? ty : ""; } catch { return ""; }
   }); // "location" | "vente" | "chauffeur"
 
   // Documents d'un profil chauffeur (identité + permis) : joints DANS ce
@@ -530,14 +537,14 @@ const VendorSubmit = () => {
         if (ancien) setTarifMoisEntry("");
         setDriver((p) => ({ ...p, ...d.driver, ...tarifs }));
       }
-      success("Brouillon restauré — pensez à réajouter vos photos.");
+      success(t("pub.brouillonRestaure"));
     } catch { /* brouillon corrompu — ignoré silencieusement */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [DRAFT_KEY, userId]);
 
   useEffect(() => {
     if (!userId) return;
-    const t = setTimeout(() => {
+    const minuteur = setTimeout(() => {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({
           formatSaisie: 2, // montants dans la devise tapée (2026-12-06)
@@ -548,7 +555,7 @@ const VendorSubmit = () => {
         }));
       } catch { /* quota plein — tant pis, brouillon simplement pas sauvegardé */ }
     }, 600);
-    return () => clearTimeout(t);
+    return () => clearTimeout(minuteur);
   }, [userId, DRAFT_KEY, step, adType, identity, selectedBusinessId, leasing, credit, vehicle, priceCurrency, priceEntryPerDay, priceEntryForSale, cautionEntry, pricePerMonthEntry, pricePerWeekEntry, tarifMoisEntry, tarifEntry, tarifDemiJourneeEntry, tarifHeureEntry, driver]);
 
   // Un compte qui ne couvre qu'UN de ces métiers (loueur, vendeur ou
@@ -571,10 +578,10 @@ const VendorSubmit = () => {
   useEffect(() => {
     if (!user) return;
     if (!token) {
-      error("Session expirée ou incomplète. Reconnectez-vous pour publier.");
+      error(t("pub.sessionExpiree"));
       navigate("/login", { replace: true });
     } else if (!isPartner) {
-      error("Compte partenaire requis pour publier des annonces.");
+      error(t("pub.comptePartenaireRequis"));
       navigate("/register?role=partenaire", { replace: true });
     }
   }, [user, token, isPartner]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -585,10 +592,10 @@ const VendorSubmit = () => {
       <div className={styles.page}>
         <div className={styles.accessCard}>
           <div className={styles.accessIcon}><Lock size={40} aria-hidden="true" /></div>
-          <h2>Connexion requise</h2>
-          <p>Vous devez être connecté pour publier une annonce.</p>
+          <h2>{t("pub.connexionRequise")}</h2>
+          <p>{t("pub.connexionTexte")}</p>
           <button className={styles.primaryBtn} onClick={() => navigate("/login?returnTo=/vendor")}>
-            Se connecter
+            {t("pub.seConnecter")}
           </button>
         </div>
       </div>
@@ -601,10 +608,10 @@ const VendorSubmit = () => {
       <div className={styles.page}>
         <div className={styles.accessCard}>
           <div className={styles.accessIcon}><Handshake size={40} aria-hidden="true" /></div>
-          <h2>Accès restreint</h2>
-          <p>Seuls les partenaires peuvent publier des annonces.</p>
+          <h2>{t("pub.accesRestreint")}</h2>
+          <p>{t("pub.accesTexte")}</p>
           <button className={styles.primaryBtn} onClick={() => navigate("/register?role=partenaire")}>
-            Devenir partenaire
+            {t("pub.devenirPartenaire")}
           </button>
         </div>
       </div>
@@ -751,8 +758,8 @@ const VendorSubmit = () => {
     if (!file) return;
     const isPdf = file.type === "application/pdf";
     const isImg = file.type.startsWith("image/");
-    if (!isPdf && !isImg) { error("CV : PDF ou image uniquement."); return; }
-    if (file.size > MAX_CV_MB * 1024 * 1024) { error(`CV trop volumineux (max ${MAX_CV_MB} Mo).`); return; }
+    if (!isPdf && !isImg) { error(t("pub.cvFormat")); return; }
+    if (file.size > MAX_CV_MB * 1024 * 1024) { error(t("pub.cvTaille", { n: MAX_CV_MB })); return; }
     const reader = new FileReader();
     reader.onload = (ev) => { setDriverCv(ev.target.result); setDriverCvName(file.name); };
     reader.readAsDataURL(file);
@@ -762,8 +769,8 @@ const VendorSubmit = () => {
   const handleDriverDocFile = (e, setter) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) { error("Format non autorisé. Utilisez JPG, PNG ou WebP."); return; }
-    if (file.size > 6 * 1024 * 1024) { error("Fichier trop volumineux (max 6 Mo)."); return; }
+    if (!file.type.startsWith("image/")) { error(t("pub.formatImage")); return; }
+    if (file.size > 6 * 1024 * 1024) { error(t("pub.fichier6")); return; }
     const reader = new FileReader();
     reader.onload = (ev) => setter(ev.target.result);
     reader.readAsDataURL(file);
@@ -794,127 +801,127 @@ const VendorSubmit = () => {
     const e = {};
     if (s === 1) {
       if (identity.typePubliant !== "particulier" && !txt(identity.nomEntreprise))
-        e.nomEntreprise = "Nom de structure requis";
+        e.nomEntreprise = t("pub.err.nomStructure");
       if (identity.typePubliant === "particulier" && !txt(identity.prenom))
-        e.prenom = "Prénom requis";
-      if (!txt(identity.nom))       e.nom       = "Nom requis";
-      if (!txt(identity.telephone)) e.telephone = "Téléphone requis";
-      if (!txt(identity.ville))     e.ville     = "Ville requise";
-      if (!txt(identity.adresse))   e.adresse   = "Adresse requise (utilisée pour le calcul de livraison)";
+        e.prenom = t("pub.err.prenom");
+      if (!txt(identity.nom))       e.nom       = t("pub.err.nom");
+      if (!txt(identity.telephone)) e.telephone = t("pub.err.telephone");
+      if (!txt(identity.ville))     e.ville     = t("pub.err.ville");
+      if (!txt(identity.adresse))   e.adresse   = t("pub.err.adresse");
     }
     if (s === 2) {
-      if (!adType) e.adType = "Choisissez un type d'annonce";
+      if (!adType) e.adType = t("pub.err.type");
       // Un brouillon peut porter un type choisi avant un changement de secteur.
       const secteurDuType = { location: "loueur", vente: "vendeur", chauffeur: "chauffeur" }[adType];
-      if (secteurDuType && !couvreSecteur(user, secteurDuType)) e.adType = `Votre compte ne couvre pas le secteur ${SECTEUR_LABELS[secteurDuType]} — demandez son ajout depuis « Mes secteurs ».`;
+      if (secteurDuType && !couvreSecteur(user, secteurDuType)) e.adType = t("pub.err.secteur", { s: libelleMetier(t, secteurDuType, SECTEUR_LABELS[secteurDuType]) });
     }
     if (s === 3) {
       if (adType !== "chauffeur") {
-        if (!txt(vehicle.title))  e.title  = "Titre requis";
-        if (!txt(vehicle.marque)) e.marque = "Marque requise";
-        if (!txt(vehicle.modele)) e.modele = "Modèle requis";
+        if (!txt(vehicle.title))  e.title  = t("pub.err.titre");
+        if (!txt(vehicle.marque)) e.marque = t("pub.err.marque");
+        if (!txt(vehicle.modele)) e.modele = t("pub.err.modele");
       } else {
-        if (!txt(driver.firstName)) e.firstName = "Prénom requis";
-        if (!txt(driver.lastName))  e.lastName  = "Nom requis";
-        if (!txt(driver.title))     e.title     = "Titre du service requis";
-        if (!txt(driver.experience))e.experience= "Expérience requise";
-        if (!liste(driver.permisCategorie).length) e.permisCategorie = "Sélectionnez au moins une catégorie de permis";
+        if (!txt(driver.firstName)) e.firstName = t("pub.err.prenom");
+        if (!txt(driver.lastName))  e.lastName  = t("pub.err.nom");
+        if (!txt(driver.title))     e.title     = t("pub.err.titreService");
+        if (!txt(driver.experience))e.experience= t("pub.err.experience");
+        if (!liste(driver.permisCategorie).length) e.permisCategorie = t("pub.err.permisCategorie");
         if (txt(driver.permisExpiration) && new Date(driver.permisExpiration) < new Date())
-          e.permisExpiration = "Votre permis est expiré : il ne peut pas servir à publier un profil chauffeur";
+          e.permisExpiration = t("pub.err.permisExpire");
       }
     }
     // Fiche vente : kilométrage obligatoire sauf véhicule neuf (2026-12-12).
     if (s === 4 && adType === "vente" && vehicle.etat !== "Neuf") {
       const km = vehicle.kilometrage;
-      if (km === "" || km == null || !(Number(km) >= 0)) e.kilometrage = "Indiquez le kilométrage (obligatoire pour un véhicule d'occasion)";
+      if (km === "" || km == null || !(Number(km) >= 0)) e.kilometrage = t("pub.err.km");
     }
     // Numéro de châssis facultatif : contrôlé seulement s'il est saisi (2026-12-22).
     if (s === 4 && adType === "vente" && txt(vehicle.vin) && !RE_VIN.test(txt(vehicle.vin).toUpperCase().replace(/[\s-]/g, "")))
-      e.vin = "Numéro de châssis : 17 lettres et chiffres, sans I, O ni Q";
+      e.vin = t("pub.err.vin");
     if (s === 4 && adType === "chauffeur") {
-      if (!txt(driver.ville) && !liste(driver.villesCouvertes).length) e.zone = "Indiquez votre ville principale";
-      if (!driver.disponibilite)       e.disponibilite= "Disponibilité requise";
-      if (!liste(driver.horaires?.jours).length) e.horaires = "Cochez au moins un jour de disponibilité";
+      if (!txt(driver.ville) && !liste(driver.villesCouvertes).length) e.zone = t("pub.err.villePrincipale");
+      if (!driver.disponibilite)       e.disponibilite= t("pub.err.disponibilite");
+      if (!liste(driver.horaires?.jours).length) e.horaires = t("pub.err.jours");
       if (driver.vehiculePersonnel) {
         const v = driver.vehicule || {};
         if (!txt(v.marque) || !txt(v.modele) || !(Number(v.places) > 0))
-          e.vehicule = "Décrivez votre véhicule : marque, modèle et nombre de places passagers";
+          e.vehicule = t("pub.err.vehicule");
       }
     }
     if (s === 5) {
       if (adType === "location" && (!vehicle.pricePerDay || vehicle.pricePerDay < 1))
-        e.pricePerDay = "Prix/jour requis";
+        e.pricePerDay = t("pub.err.prixJour");
       // Fiche location complète (2026-12-12) : mêmes règles que le serveur (utils/ficheLocation.js).
       if (adType === "location") {
         const n = (v) => v !== "" && v != null && Number.isFinite(Number(v));
-        if (vehicle.kmIllimite == null) e.kilometrage = "Précisez le kilométrage : illimité ou limité";
-        else if (vehicle.kmIllimite === false && !(Number(vehicle.kmParJour) >= 1)) e.kilometrage = "Kilométrage limité : indiquez les km inclus par jour";
-        else if (vehicle.kmIllimite === false && !(Number(vehicle.prixKmSup) > 0)) e.kilometrage = "Kilométrage limité : indiquez le prix du kilomètre supplémentaire";
-        if (!POLITIQUES_CARBURANT.some(([c]) => c === vehicle.fuelPolicy)) e.fuelPolicy = "Précisez la règle carburant";
-        if (vehicle.insuranceIncluded == null) e.insuranceIncluded = "Précisez si l'assurance est incluse dans le prix";
-        if (!(Number(vehicle.ageMin) >= 18 && Number(vehicle.ageMin) <= 99)) e.ageMin = "Âge minimum : entre 18 et 99 ans";
-        if (!n(vehicle.permisAnneesMin) || Number(vehicle.permisAnneesMin) < 0 || Number(vehicle.permisAnneesMin) > 50) e.permisAnneesMin = "Indiquez les années de permis exigées (0 si aucune)";
-        if (vehicle.livraisonActive == null) e.livraison = "Précisez si vous livrez le véhicule au client";
-        else if (vehicle.livraisonActive === true && !n(vehicle.livraisonForfait)) e.livraison = "Livraison : indiquez le prix en ville (0 si offerte)";
-        else if (vehicle.livraisonActive === true && n(vehicle.livraisonRayonMaxKm) && Number(vehicle.livraisonRayonMaxKm) < Number(vehicle.livraisonRayonVilleKm || 15)) e.livraison = "Livraison : la distance maximale doit être au moins égale au rayon du forfait";
+        if (vehicle.kmIllimite == null) e.kilometrage = t("pub.err.kmType");
+        else if (vehicle.kmIllimite === false && !(Number(vehicle.kmParJour) >= 1)) e.kilometrage = t("pub.err.kmParJour");
+        else if (vehicle.kmIllimite === false && !(Number(vehicle.prixKmSup) > 0)) e.kilometrage = t("pub.err.kmSup");
+        if (!POLITIQUES_CARBURANT.some(([c]) => c === vehicle.fuelPolicy)) e.fuelPolicy = t("pub.err.carburant");
+        if (vehicle.insuranceIncluded == null) e.insuranceIncluded = t("pub.err.assurance");
+        if (!(Number(vehicle.ageMin) >= 18 && Number(vehicle.ageMin) <= 99)) e.ageMin = t("pub.err.ageMin");
+        if (!n(vehicle.permisAnneesMin) || Number(vehicle.permisAnneesMin) < 0 || Number(vehicle.permisAnneesMin) > 50) e.permisAnneesMin = t("pub.err.permisAnnees");
+        if (vehicle.livraisonActive == null) e.livraison = t("pub.err.livraison");
+        else if (vehicle.livraisonActive === true && !n(vehicle.livraisonForfait)) e.livraison = t("pub.err.livraisonPrix");
+        else if (vehicle.livraisonActive === true && n(vehicle.livraisonRayonMaxKm) && Number(vehicle.livraisonRayonMaxKm) < Number(vehicle.livraisonRayonVilleKm || 15)) e.livraison = t("pub.err.livraisonRayon");
       }
       if (adType === "vente" && (!vehicle.priceForSale || vehicle.priceForSale < 1))
-        e.priceForSale = "Prix de vente requis";
+        e.priceForSale = t("pub.err.prixVente");
       // Fiche vente complète (2026-12-12) : mêmes règles que le serveur (utils/ficheVente.js).
       if (adType === "vente") {
         const n = (v) => v !== "" && v != null && Number.isFinite(Number(v));
         const neuf = vehicle.etat === "Neuf";
-        if (!vehicle.statutAdministratif || vehicle.carteGriseAuNom == null) e.statutAdministratif = "Précisez le statut administratif et si la carte grise est à votre nom";
-        if ((!neuf && !n(vehicle.nombreProprietaires)) || vehicle.carnetEntretien == null || vehicle.accidentDeclare == null) e.historique = "Précisez l'historique : propriétaires, carnet d'entretien, accident";
-        if (!(Number(vehicle.puissanceFiscale) >= 1 && Number(vehicle.puissanceFiscale) <= 100)) e.puissanceFiscale = "Indiquez la puissance fiscale (entre 1 et 100 CV)";
-        if (!neuf && vehicle.visiteTechniqueValide == null) e.visiteTechnique = "Précisez si la visite technique est valide";
-        if (vehicle.prixNegociable == null || vehicle.repriseAcceptee == null || !n(vehicle.garantieMois) || Number(vehicle.garantieMois) < 0 || Number(vehicle.garantieMois) > 120) e.commercial = "Précisez : prix négociable, reprise, garantie (0 si aucune)";
+        if (!vehicle.statutAdministratif || vehicle.carteGriseAuNom == null) e.statutAdministratif = t("pub.err.statutAdmin");
+        if ((!neuf && !n(vehicle.nombreProprietaires)) || vehicle.carnetEntretien == null || vehicle.accidentDeclare == null) e.historique = t("pub.err.historique");
+        if (!(Number(vehicle.puissanceFiscale) >= 1 && Number(vehicle.puissanceFiscale) <= 100)) e.puissanceFiscale = t("pub.err.puissance");
+        if (!neuf && vehicle.visiteTechniqueValide == null) e.visiteTechnique = t("pub.err.visite");
+        if (vehicle.prixNegociable == null || vehicle.repriseAcceptee == null || !n(vehicle.garantieMois) || Number(vehicle.garantieMois) < 0 || Number(vehicle.garantieMois) > 120) e.commercial = t("pub.err.commercial");
         const c = vehicle.essaiCreneaux || {};
-        if (!(c.jours || []).length) e.essaiCreneaux = "Cochez au moins un jour pour les essais";
-        else if (!(c.debut < c.fin)) e.essaiCreneaux = "Essais : l'heure de fin doit suivre l'heure de début";
+        if (!(c.jours || []).length) e.essaiCreneaux = t("pub.err.essaiJours");
+        else if (!(c.debut < c.fin)) e.essaiCreneaux = t("pub.err.essaiHeures");
         // Fiche leasing / crédit (2026-12-13) : mêmes règles que le serveur (utils/ficheLeasing.js).
         if (leasing.disponible) {
-          if (!(Number(leasing.mensualite) > 0)) e.leasing = "Leasing : indiquez la mensualité";
-          else if (!n(leasing.fraisDossier) || Number(leasing.fraisDossier) < 0) e.leasing = "Leasing : indiquez les frais de dossier (0 s'il n'y en a pas)";
-          else if (String(leasing.organisme || "").trim().length < 2) e.leasing = "Leasing : nommez l'organisme financeur (banque ou société de financement)";
-          else if (!n(leasing.optionAchat) || Number(leasing.optionAchat) < 0) e.leasing = "Leasing : indiquez le montant de l'option d'achat en fin de contrat";
-          else if (!(Number(leasing.kmAnnuel) >= 1000 && Number(leasing.kmAnnuel) <= 200000)) e.leasing = "Leasing : indiquez le kilométrage annuel inclus (1 000 à 200 000 km)";
-          else if (!n(leasing.prixKmSup) || Number(leasing.prixKmSup) < 0) e.leasing = "Leasing : indiquez le prix du kilomètre supplémentaire";
+          if (!(Number(leasing.mensualite) > 0)) e.leasing = t("pub.err.leasingMensualite");
+          else if (!n(leasing.fraisDossier) || Number(leasing.fraisDossier) < 0) e.leasing = t("pub.err.leasingFrais");
+          else if (String(leasing.organisme || "").trim().length < 2) e.leasing = t("pub.err.leasingOrganisme");
+          else if (!n(leasing.optionAchat) || Number(leasing.optionAchat) < 0) e.leasing = t("pub.err.leasingOption");
+          else if (!(Number(leasing.kmAnnuel) >= 1000 && Number(leasing.kmAnnuel) <= 200000)) e.leasing = t("pub.err.leasingKm");
+          else if (!n(leasing.prixKmSup) || Number(leasing.prixKmSup) < 0) e.leasing = t("pub.err.leasingKmSup");
         }
         if (credit.disponible) {
-          if (!(Number(credit.mensualite) > 0)) e.credit = "Crédit : indiquez la mensualité";
-          else if (!n(credit.fraisDossier) || Number(credit.fraisDossier) < 0) e.credit = "Crédit : indiquez les frais de dossier (0 s'il n'y en a pas)";
-          else if (String(credit.organisme || "").trim().length < 2) e.credit = "Crédit : nommez l'organisme financeur (banque ou société de financement)";
+          if (!(Number(credit.mensualite) > 0)) e.credit = t("pub.err.creditMensualite");
+          else if (!n(credit.fraisDossier) || Number(credit.fraisDossier) < 0) e.credit = t("pub.err.creditFrais");
+          else if (String(credit.organisme || "").trim().length < 2) e.credit = t("pub.err.creditOrganisme");
         }
       }
       // Chauffeur : prix libres, mais au moins UN (2026-11-30, même règle que
       // le serveur) — sans prix, aucune formule n'était réservable.
       if (adType === "chauffeur") {
-        const unTarif = [driver.tarif, driver.tarifDemiJournee, driver.tarifHeure, driver.tarifMois].some((t) => Number(t) > 0);
-        if (transfert.actif && !(prixTransfert > 0)) e.transfert = "Indiquez le prix du transfert";
-        else if (transfert.actif && !txt(transfert.libelle)) e.transfert = "Indiquez le trajet du transfert (ex. « Aéroport ↔ centre-ville »)";
-        else if (!unTarif && !(transfert.actif && prixTransfert > 0)) e.tarif = "Indiquez au moins un tarif : sans prix, aucun client ne peut vous réserver";
+        const unTarif = [driver.tarif, driver.tarifDemiJournee, driver.tarifHeure, driver.tarifMois].some((x) => Number(x) > 0);
+        if (transfert.actif && !(prixTransfert > 0)) e.transfert = t("pub.err.transfertPrix");
+        else if (transfert.actif && !txt(transfert.libelle)) e.transfert = t("pub.err.transfertTrajet");
+        else if (!unTarif && !(transfert.actif && prixTransfert > 0)) e.tarif = t("pub.err.unTarif");
         const h = Number(driver.heuresParJournee);
-        if (!(h >= 1 && h <= 24)) e.heuresParJournee = "Heures comprises dans une journée : entre 1 et 24";
+        if (!(h >= 1 && h <= 24)) e.heuresParJournee = t("pub.err.heuresJour");
         const i = driver.inclus || {};
         if ([i.carburant, i.peage, i.parking].some((x) => x !== true && x !== false))
-          e.inclus = "Précisez ce que comprend votre prix : carburant, péages et parking (inclus ou en plus)";
+          e.inclus = t("pub.err.inclus");
       }
     }
     if (s === 6) {
       const desc = adType === "chauffeur" ? driver.description : vehicle.description;
       if (txt(desc).length > 0 && txt(desc).length < 10)
-        e.description = "Description trop courte (min 10 caractères si renseignée)";
+        e.description = t("pub.err.description");
       if (adType === "chauffeur") {
-        if (!driverProfilePhoto) e.driverProfilePhoto = "Photo de profil du chauffeur requise";
-        if (cvExige && !driverCv) e.driverCv = "CV requis : ce chauffeur est proposé au mois ou à l'embauche";
-        if (!driverLicenseFront) e.driverLicenseFront = "Permis de conduire (recto) requis";
+        if (!driverProfilePhoto) e.driverProfilePhoto = t("pub.err.photoProfil");
+        if (cvExige && !driverCv) e.driverCv = t("pub.err.cv");
+        if (!driverLicenseFront) e.driverLicenseFront = t("pub.err.permisRecto");
         if (driver.vehiculePersonnel && photos.length === 0)
-          e.photos = "Au moins 1 photo du véhicule est requise (chauffeur avec véhicule)";
+          e.photos = t("pub.err.photoVehiculeChauffeur");
         if (driver.vehiculePersonnel && (!vehDocs.carteGrise || !vehDocs.assurance))
-          e.vehDocs = "Avec votre véhicule : joignez la carte grise et l'attestation d'assurance";
+          e.vehDocs = t("pub.err.vehDocs");
       } else if (photos.length === 0) {
-        e.photos = "Au moins 1 photo est requise pour votre annonce véhicule";
+        e.photos = t("pub.err.photoVehicule");
       }
     }
     return e;
@@ -954,7 +961,7 @@ const VendorSubmit = () => {
     if (submitting) return;
     // Double-check token before API call
     if (!token) {
-      error("Session invalide. Rechargez la page ou reconnectez-vous.");
+      error(t("pub.sessionInvalide"));
       navigate("/login", { replace: true });
       return;
     }
@@ -963,8 +970,8 @@ const VendorSubmit = () => {
       if (!validate(etape)) {
         setStep(etape);
         error(etape === step
-          ? "Complétez les champs signalés avant de publier."
-          : `Une information manque à l'étape ${etape} : complétez le champ signalé, puis revenez publier.`);
+          ? t("pub.champsSignales")
+          : t("pub.manqueEtape", { n: etape }));
         return;
       }
     }
@@ -1104,13 +1111,13 @@ const VendorSubmit = () => {
             setRefus({ ...r, lien: "/kyc?next=driver-docs" }); error(r.message);
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else if (data?.code === "FICHE_CHAUFFEUR_INCOMPLETE") {
-            error(data.message || "Fiche incomplète : vérifiez les étapes précédentes.");
+            error(data.message || t("pub.ficheIncomplete"));
           } else if (data?.code === "DRIVER_DOCS_REQUIRED") {
             // Restructuration réservation 2026-09 : la pièce d'identité et le
             // permis se joignent désormais directement à CE formulaire (voir
             // driverIdFront/driverLicenseFront ci-dessus) — plus de redirection
             // vers /kyc, juste un message pour corriger l'étape 6 ci-dessus.
-            error(data?.message || "Ajoutez votre pièce d'identité et votre permis de conduire ci-dessus pour publier votre annonce.");
+            error(data?.message || t("pub.docsRequis"));
           } else if (data?.code === "CERTIFICATION_REQUIRED") {
             // Bug réel corrigé (audit) : redirigeait vers /partner-onboarding,
             // le portail Founding Partner (5 étapes lourdes dont signature LOI
@@ -1124,7 +1131,7 @@ const VendorSubmit = () => {
             setRefus(r); error(r.message);
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else {
-            error(data?.message || "Erreur lors de la publication.");
+            error(data?.message || t("pub.erreurPublication"));
           }
           return;
         }
@@ -1257,7 +1264,7 @@ const VendorSubmit = () => {
         setRefus(r); error(r.message);
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
-        error(err.message || "Erreur lors de la publication. Réessayez.");
+        error(err.message || t("pub.erreurPublicationReessayez"));
       }
     } finally {
       setSubmitting(false);
@@ -1266,8 +1273,8 @@ const VendorSubmit = () => {
 
   // ─── Rendu des étapes ────────────────────────────────────────────────────────
   // Changer de type (page 1, véhicule comme chauffeur : 4 étapes chacun).
-  const choisirType = (t) => {
-    setAdType(t);
+  const choisirType = (ty) => {
+    setAdType(ty);
     setTypeOuvert(false);
     setErrors({});
     setStep(1);
@@ -1284,25 +1291,25 @@ const VendorSubmit = () => {
         <p className={styles.resumeTexte}>
           <UserRound size={16} aria-hidden="true" />
           {manque
-            ? <span>Vos coordonnées de contact sont à compléter.</span>
-            : <span>Publié par <strong>{nomPubliant}</strong> · {txt(identity.telephone)} · {txt(identity.ville)}</span>}
+            ? <span>{t("pub.coordonneesACompleter")}</span>
+            : <span>{t("pub.publiePar")} <strong>{nomPubliant}</strong> · {txt(identity.telephone)} · {txt(identity.ville)}</span>}
         </p>
         <button type="button" className={styles.resumeBouton} onClick={() => setIdentiteOuverte(true)}>
-          {manque ? "Compléter" : "Modifier"}
+          {manque ? t("pub.completer") : t("pub.modifier")}
         </button>
       </div>
     );
   };
-  const LIBELLE_TYPE = { location: "Location de véhicule", vente: "Vente de véhicule", chauffeur: "Profil chauffeur" };
+  const LIBELLE_TYPE = { location: t("pub.type.location"), vente: t("pub.type.vente"), chauffeur: t("pub.type.profilChauffeur") };
   const blocType = () => {
     if (!adType || typeOuvert) return renderAncien(2);
     return (
       <div className={`${styles.card} ${styles.resumeCarte}`}>
         <p className={styles.resumeTexte}>
           <ClipboardList size={16} aria-hidden="true" />
-          <span>Annonce : <strong>{LIBELLE_TYPE[adType] || adType}</strong></span>
+          <span>{t("pub.annonce")} <strong>{LIBELLE_TYPE[adType] || adType}</strong></span>
         </p>
-        <button type="button" className={styles.resumeBouton} onClick={() => setTypeOuvert(true)}>Changer</button>
+        <button type="button" className={styles.resumeBouton} onClick={() => setTypeOuvert(true)}>{t("pub.changer")}</button>
       </div>
     );
   };
@@ -1333,37 +1340,37 @@ const VendorSubmit = () => {
       case 1:
         return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><UserRound size={16} aria-hidden="true" /> Votre identité</h2>
-            <p className={styles.cardSub}>Ces informations apparaîtront comme contact de l'annonce.</p>
+            <h2 className={styles.cardTitle}><UserRound size={16} aria-hidden="true" /> {t("pub.votreIdentite")}</h2>
+            <p className={styles.cardSub}>{t("pub.identiteSub")}</p>
 
             {businesses.length > 0 && (
               <div className={`${styles.field} ${styles.mt2}`} style={{ marginBottom: 16 }}>
                 <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  Quelle entreprise publie cette annonce ?
+                  {t("pub.quelleEntreprise")}
                   <Link to="/vendor/dashboard?tab=entreprises" style={{ fontSize: ".76rem", fontWeight: 700, color: "#1e3a6e" }}>
-                    + Gérer mes entreprises
+                    {t("pub.gererEntreprises")}
                   </Link>
                 </label>
                 <select value={selectedBusinessId} onChange={(e) => {
                   setSelectedBusinessId(e.target.value);
                   applyBusinessToIdentity(businesses.find((b) => b._id === e.target.value));
                 }}>
-                  <option value="">Compte personnel (aucune entreprise)</option>
+                  <option value="">{t("pub.comptePerso")}</option>
                   {businesses.map((b) => (
                     <option key={b._id} value={b._id}>{[b.companyName, [b.ville !== "—" && b.ville, b.country].filter(Boolean).join(", ")].filter(Boolean).join(" — ")}</option>
                   ))}
                 </select>
                 <small style={{ color: "#8493b0", fontSize: "0.78rem", marginTop: 3 }}>
-                  Le pays/ville/adresse de l'annonce seront pré-remplis depuis l'entreprise choisie — modifiables ci-dessous.
+                  {t("pub.prerempli")}
                 </small>
               </div>
             )}
 
             <div className={styles.typeToggle}>
               {[
-                { v: "particulier",    Icone: User, label: "Particulier" },
-                { v: "professionnel",  Icone: Building2, label: "Professionnel" },
-                { v: "entreprise",     Icone: Landmark, label: "Entreprise" },
+                { v: "particulier",    Icone: User, label: t("pub.publiant.particulier") },
+                { v: "professionnel",  Icone: Building2, label: t("pub.publiant.professionnel") },
+                { v: "entreprise",     Icone: Landmark, label: t("pub.publiant.entreprise") },
               ].map((choix) => { const { v, Icone, label } = choix; return (
                 <button
                   key={v}
@@ -1379,49 +1386,49 @@ const VendorSubmit = () => {
             <div className={styles.grid2}>
               {identity.typePubliant !== "particulier" && (
                 <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label>Nom de l'entreprise / structure *</label>
+                  <label>{t("pub.nomEntreprise")}</label>
                   <input value={identity.nomEntreprise} onChange={e => setId("nomEntreprise", e.target.value)}
-                    placeholder="Ex : Transport Elite SARL" />
+                    placeholder={t("pub.nomEntrepriseEx")} />
                   {errors.nomEntreprise && <span className={styles.err}>{errors.nomEntreprise}</span>}
                 </div>
               )}
               <div className={styles.field}>
-                <label>{identity.typePubliant === "particulier" ? "Prénom *" : "Prénom du responsable *"}</label>
+                <label>{identity.typePubliant === "particulier" ? t("pub.prenom") : t("pub.prenomResp")}</label>
                 <input value={identity.prenom} onChange={e => setId("prenom", e.target.value)}
-                  placeholder="Ex : Mamadou" />
+                  placeholder={t("pub.prenomEx")} />
                 {errors.prenom && <span className={styles.err}>{errors.prenom}</span>}
               </div>
               <div className={styles.field}>
-                <label>{identity.typePubliant === "particulier" ? "Nom *" : "Nom du responsable *"}</label>
+                <label>{identity.typePubliant === "particulier" ? t("pub.nom") : t("pub.nomResp")}</label>
                 <input value={identity.nom} onChange={e => setId("nom", e.target.value)}
-                  placeholder="Ex : Bennani" />
+                  placeholder={t("pub.nomEx")} />
                 {errors.nom && <span className={styles.err}>{errors.nom}</span>}
               </div>
               <div className={styles.field}>
-                <label>Téléphone *</label>
+                <label>{t("pub.telephone")}</label>
                 <input value={identity.telephone} onChange={e => setId("telephone", e.target.value)}
                   placeholder="+212 6 00 00 00 00" type="tel" />
                 {errors.telephone && <span className={styles.err}>{errors.telephone}</span>}
               </div>
               <div className={styles.field}>
-                <label>Ville *</label>
+                <label>{t("pub.ville")}</label>
                 <input value={identity.ville} onChange={e => setId("ville", e.target.value)}
-                  placeholder="Ex : Casablanca, Rabat, Tanger..." />
+                  placeholder={t("pub.villeEx")} />
                 {errors.ville && <span className={styles.err}>{errors.ville}</span>}
               </div>
               <div className={`${styles.field} ${styles.colSpan2}`}>
                 <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  Adresse exacte *
+                  {t("pub.adresseExacte")}
                   <button type="button" onClick={useMyLocation} disabled={geoLocating}
                     style={{ fontSize: ".76rem", fontWeight: 700, color: "#1e3a6e", background: "none", border: "none", cursor: geoLocating ? "not-allowed" : "pointer", padding: 0, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <MapPin size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {geoLocating ? "Localisation…" : "Utiliser ma position"}
+                    <MapPin size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {geoLocating ? t("pub.localisation") : t("pub.utiliserPosition")}
                   </button>
                 </label>
                 <input value={identity.adresse} onChange={e => setId("adresse", e.target.value)}
-                  placeholder="Ex : 12 boulevard d'Anfa, Casablanca — utilisée pour la livraison GPS" />
+                  placeholder={t("pub.adresseEx")} />
                 {errors.adresse && <span className={styles.err}>{errors.adresse}</span>}
                 <small style={{ color: "#8493b0", fontSize: "0.78rem", marginTop: "3px" }}>
-                  <MapPin size={16} aria-hidden="true" /> Cette adresse servira à calculer automatiquement les frais de livraison pour vos clients.
+                  <MapPin size={16} aria-hidden="true" /> {t("pub.adresseAide")}
                 </small>
               </div>
             </div>
@@ -1432,8 +1439,8 @@ const VendorSubmit = () => {
       case 2:
         return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><ClipboardList size={16} aria-hidden="true" /> Type d'annonce</h2>
-            <p className={styles.cardSub}>Quel service souhaitez-vous proposer ?</p>
+            <h2 className={styles.cardTitle}><ClipboardList size={16} aria-hidden="true" /> {t("pub.typeAnnonce")}</h2>
+            <p className={styles.cardSub}>{t("pub.quelService")}</p>
             {errors.adType && <p className={styles.err}>{errors.adType}</p>}
             {/* Un type hors des secteurs du compte reste visible mais verrouillé :
                 le serveur le refuserait de toute façon à la publication
@@ -1442,51 +1449,51 @@ const VendorSubmit = () => {
                 « Mes secteurs », où l'ajout se demande. */}
             {[["location", "loueur"], ["vente", "vendeur"], ["chauffeur", "chauffeur"]].some(([, s]) => !couvreSecteur(user, s)) && (
               <p className={styles.hint} style={{ marginBottom: 12 }}>
-                <Lock size={16} aria-hidden="true" /> Les types grisés relèvent d'un secteur que votre compte ne couvre pas encore —
-                <Link to="/vendor/dashboard?tab=annonces" style={{ marginLeft: 4, fontWeight: 700 }}>demander un secteur</Link>.
+                <Lock size={16} aria-hidden="true" /> {t("pub.typesGrises")}
+                <Link to="/vendor/dashboard?tab=annonces" style={{ marginLeft: 4, fontWeight: 700 }}>{t("pub.demanderSecteur")}</Link>.
               </p>
             )}
 
             <div className={styles.adTypeGrid}>
               <button type="button" className={`${styles.adTypeCard} ${adType === "location" ? styles.adTypeActive : ""}`}
                 disabled={!couvreSecteur(user, "loueur")} aria-disabled={!couvreSecteur(user, "loueur")}
-                title={couvreSecteur(user, "loueur") ? undefined : `Secteur ${SECTEUR_LABELS.loueur} non couvert par votre compte`}
+                title={couvreSecteur(user, "loueur") ? undefined : t("pub.secteurNonCouvert", { s: libelleMetier(t, "loueur", SECTEUR_LABELS.loueur) })}
                 onClick={() => choisirType("location")}>
                 <div className={styles.adTypeIcon}><Car size={26} aria-hidden="true" /></div>
-                <h3>Location de véhicule</h3>
-                <p>Mettez votre véhicule en location à la journée. Définissez vos tarifs et conditions.</p>
+                <h3>{t("pub.type.location")}</h3>
+                <p>{t("pub.carte.location")}</p>
                 <ul className={styles.adTypeList}>
-                  <li>✓ Tarif à la journée</li>
-                  <li>✓ Caution paramétrable</li>
-                  <li>✓ Conditions d'âge & permis</li>
+                  <li>{t("pub.carte.l1")}</li>
+                  <li>{t("pub.carte.l2")}</li>
+                  <li>{t("pub.carte.l3")}</li>
                 </ul>
               </button>
 
               <button type="button" className={`${styles.adTypeCard} ${adType === "vente" ? styles.adTypeActive : ""}`}
                 disabled={!couvreSecteur(user, "vendeur")} aria-disabled={!couvreSecteur(user, "vendeur")}
-                title={couvreSecteur(user, "vendeur") ? undefined : `Secteur ${SECTEUR_LABELS.vendeur} non couvert par votre compte`}
+                title={couvreSecteur(user, "vendeur") ? undefined : t("pub.secteurNonCouvert", { s: libelleMetier(t, "vendeur", SECTEUR_LABELS.vendeur) })}
                 onClick={() => choisirType("vente")}>
                 <div className={styles.adTypeIcon}><Banknote size={26} aria-hidden="true" /></div>
-                <h3>Vente de véhicule</h3>
-                <p>Publiez votre véhicule à la vente. Les acheteurs peuvent demander un essai.</p>
+                <h3>{t("pub.type.vente")}</h3>
+                <p>{t("pub.carte.vente")}</p>
                 <ul className={styles.adTypeList}>
-                  <li>✓ Prix de vente fixe</li>
-                  <li>✓ Prise de rendez-vous essai</li>
-                  <li>✓ Fiche technique complète</li>
+                  <li>{t("pub.carte.v1")}</li>
+                  <li>{t("pub.carte.v2")}</li>
+                  <li>{t("pub.carte.v3")}</li>
                 </ul>
               </button>
 
               <button type="button" className={`${styles.adTypeCard} ${adType === "chauffeur" ? styles.adTypeActive : ""}`}
                 disabled={!couvreSecteur(user, "chauffeur")} aria-disabled={!couvreSecteur(user, "chauffeur")}
-                title={couvreSecteur(user, "chauffeur") ? undefined : `Secteur ${SECTEUR_LABELS.chauffeur} non couvert par votre compte`}
+                title={couvreSecteur(user, "chauffeur") ? undefined : t("pub.secteurNonCouvert", { s: libelleMetier(t, "chauffeur", SECTEUR_LABELS.chauffeur) })}
                 onClick={() => choisirType("chauffeur")}>
                 <div className={styles.adTypeIcon}><IdCard size={26} aria-hidden="true" /></div>
-                <h3>Service chauffeur</h3>
-                <p>Proposez vos services de transport avec chauffeur privé ou professionnel.</p>
+                <h3>{t("pub.type.chauffeur")}</h3>
+                <p>{t("pub.carte.chauffeur")}</p>
                 <ul className={styles.adTypeList}>
-                  <li>✓ Tarif à l'heure ou au jour</li>
-                  <li>✓ Zone de couverture</li>
-                  <li>✓ Profil vérifié</li>
+                  <li>{t("pub.carte.c1")}</li>
+                  <li>{t("pub.carte.c2")}</li>
+                  <li>{t("pub.carte.c3")}</li>
                 </ul>
               </button>
 
@@ -1496,15 +1503,15 @@ const VendorSubmit = () => {
                   s'insérer dans les étapes suivantes de cet assistant). */}
               <button type="button" className={styles.adTypeCard}
                 disabled={!couvreSecteur(user, "loisirs")} aria-disabled={!couvreSecteur(user, "loisirs")}
-                title={couvreSecteur(user, "loisirs") ? undefined : `Secteur ${SECTEUR_LABELS.loisirs} non couvert par votre compte`}
+                title={couvreSecteur(user, "loisirs") ? undefined : t("pub.secteurNonCouvert", { s: libelleMetier(t, "loisirs", SECTEUR_LABELS.loisirs) })}
                 onClick={() => navigate("/vendor/submit-activity")}>
                 <div className={styles.adTypeIcon}><Sailboat size={26} aria-hidden="true" /></div>
-                <h3>Activité (Activités et Loisirs)</h3>
-                <p>Quad, Surf, Montgolfière, Jetski, Jet privé, Bateau... proposez une activité réservable, avec essai en option.</p>
+                <h3>{t("pub.type.activite")}</h3>
+                <p>{t("pub.carte.activite")}</p>
                 <ul className={styles.adTypeList}>
-                  <li>✓ Prix par personne ou par sortie</li>
-                  <li>✓ Capacité & durée de session</li>
-                  <li>✓ Essai/découverte activable</li>
+                  <li>{t("pub.carte.a1")}</li>
+                  <li>{t("pub.carte.a2")}</li>
+                  <li>{t("pub.carte.a3")}</li>
                 </ul>
               </button>
 
@@ -1512,15 +1519,15 @@ const VendorSubmit = () => {
                   ou importation, toujours livrée — formulaire dédié. */}
               <button type="button" className={styles.adTypeCard}
                 disabled={!couvreSecteur(user, "pieces")} aria-disabled={!couvreSecteur(user, "pieces")}
-                title={couvreSecteur(user, "pieces") ? undefined : `Secteur ${SECTEUR_LABELS.pieces} non couvert par votre compte`}
+                title={couvreSecteur(user, "pieces") ? undefined : t("pub.secteurNonCouvert", { s: libelleMetier(t, "pieces", SECTEUR_LABELS.pieces) })}
                 onClick={() => navigate("/vendor/submit-part")}>
                 <div className={styles.adTypeIcon}><Wrench size={26} aria-hidden="true" /></div>
-                <h3>Pièce détachée</h3>
-                <p>Pièce en stock ou importée à la commande, livrée au client — paiement à la réception.</p>
+                <h3>{t("pub.type.piece")}</h3>
+                <p>{t("pub.carte.piece")}</p>
                 <ul className={styles.adTypeList}>
-                  <li>✓ Référence, compatibilité véhicules</li>
-                  <li>✓ Stock, livraison, délai</li>
-                  <li>✓ Vente directe ou importation</li>
+                  <li>{t("pub.carte.p1")}</li>
+                  <li>{t("pub.carte.p2")}</li>
+                  <li>{t("pub.carte.p3")}</li>
                 </ul>
               </button>
             </div>
@@ -1528,19 +1535,19 @@ const VendorSubmit = () => {
             {adType === "chauffeur" && (
               <div className={styles.infoBanner} style={{ marginTop: 16 }}>
                 <p style={{ margin: "0 0 6px", fontWeight: 700, color: "#0f1b3f" }}>
-                  <FileText size={16} aria-hidden="true" /> {estSociete ? "Une fiche par chauffeur de votre société" : "Les documents, à joindre à la dernière étape de ce formulaire"}
+                  <FileText size={16} aria-hidden="true" /> {estSociete ? t("pub.unefiche") : t("pub.docsDerniereEtape")}
                 </p>
                 {estSociete && (
                   <p style={{ margin: "0 0 6px", fontSize: ".85rem", color: "#334155" }}>
-                    Vous gérez le compte de la société ; chaque chauffeur a sa fiche, avec son véhicule. Les pièces ci-dessous sont celles du <strong>chauffeur</strong>, pas les vôtres. Les demandes des clients arrivent sur le compte de la société : c'est vous qui confirmez.
+                    {t("pub.societeA")} <strong>{t("pub.societeChauffeur")}</strong>{t("pub.societeB")}
                   </p>
                 )}
                 <ul style={{ margin: 0, paddingLeft: 20, fontSize: ".88rem", color: "#334155" }}>
-                  <li>{estSociete ? "Le permis de conduire du chauffeur" : "Votre permis de conduire"} — recto, verso si présent</li>
-                  <li>{estSociete ? "Son CV" : "Votre CV"}, seulement s'il est proposé au mois ou à l'embauche (PDF ou photo)</li>
+                  <li>{estSociete ? t("pub.permisChauffeur") : t("pub.votrePermis")}</li>
+                  <li>{estSociete ? t("pub.sonCv") : t("pub.votreCv")}</li>
                 </ul>
                 <p style={{ margin: "8px 0 0", fontSize: ".82rem", color: "#64748b" }}>
-                  Le profil est publié dès l'envoi si le dossier est complet ; l'équipe VIT AUTO le contrôle ensuite.
+                  {t("pub.publieDesEnvoi")}
                 </p>
               </div>
             )}
@@ -1551,51 +1558,51 @@ const VendorSubmit = () => {
       case 3:
         if (adType === "chauffeur") return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><IdCard size={16} aria-hidden="true" /> Profil du chauffeur</h2>
+            <h2 className={styles.cardTitle}><IdCard size={16} aria-hidden="true" /> {t("pub.profilChauffeur")}</h2>
             <div className={styles.grid2}>
               <div className={styles.field}>
-                <label>Prénom du chauffeur *</label>
+                <label>{t("pub.prenomChauffeur")}</label>
                 <input name="firstName" value={driver.firstName} onChange={handleDrvChange}
-                  placeholder="Ex : Ibrahima" />
+                  placeholder={t("pub.prenomChauffeurEx")} />
                 {errors.firstName && <span className={styles.err}>{errors.firstName}</span>}
               </div>
               <div className={styles.field}>
-                <label>Nom du chauffeur *</label>
+                <label>{t("pub.nomChauffeur")}</label>
                 <input name="lastName" value={driver.lastName} onChange={handleDrvChange}
-                  placeholder="Ex : Sarr" />
+                  placeholder={t("pub.nomChauffeurEx")} />
                 {errors.lastName && <span className={styles.err}>{errors.lastName}</span>}
               </div>
               <div className={`${styles.field} ${styles.colSpan2}`}>
-                <label>Titre du service *</label>
+                <label>{t("pub.titreService")}</label>
                 <input name="title" value={driver.title} onChange={handleDrvChange}
-                  placeholder="Ex : Chauffeur VIP Casablanca — Disponible 7j/7" />
+                  placeholder={t("pub.titreServiceEx")} />
                 {errors.title && <span className={styles.err}>{errors.title}</span>}
               </div>
               <div className={styles.field}>
-                <label>Téléphone de contact</label>
+                <label>{t("pub.telContact")}</label>
                 <input name="telephone" value={driver.telephone} onChange={handleDrvChange}
                   placeholder="+212 6 00 00 00 00" type="tel" />
               </div>
               <div className={styles.field}>
-                <label htmlFor="drv-exp">Années d'expérience comme chauffeur *</label>
+                <label htmlFor="drv-exp">{t("pub.experience")}</label>
                 <input id="drv-exp" type="number" min="0" max="60" inputMode="numeric" value={driver.experienceAnnees}
                   onChange={(e) => {
                     const v = e.target.value;
                     const n = Number(v);
                     setDriver((p) => ({ ...p, experienceAnnees: v, experience: v === "" || isNaN(n) ? "" : n < 1 ? "Moins d'un an" : `${n} an${n > 1 ? "s" : ""}` }));
                   }}
-                  placeholder="Ex : 5" />
+                  placeholder={t("pub.experienceEx")} />
                 {errors.experience && <span className={styles.err}>{errors.experience}</span>}
               </div>
               <div className={styles.field}>
-                <label htmlFor="drv-permis-exp">Fin de validité du permis</label>
+                <label htmlFor="drv-permis-exp">{t("pub.finPermis")}</label>
                 <input id="drv-permis-exp" type="date" value={driver.permisExpiration}
                   onChange={(e) => setDrv("permisExpiration", e.target.value)} />
-                <span className={styles.hint}>Vérifiée par l'administration avec la photo du permis.</span>
+                <span className={styles.hint}>{t("pub.finPermisAide")}</span>
                 {errors.permisExpiration && <span className={styles.err}>{errors.permisExpiration}</span>}
               </div>
               <div className={`${styles.field} ${styles.colSpan2}`}>
-                <label>Catégorie(s) de permis *</label>
+                <label>{t("pub.categories")}</label>
                 <div className={styles.checkboxGrid}>
                   {LICENSE_CATEGORIES.map((c) => (
                     <label key={c} className={styles.checkboxRow}>
@@ -1616,48 +1623,48 @@ const VendorSubmit = () => {
 
         return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><Car size={16} aria-hidden="true" /> Informations du véhicule</h2>
+            <h2 className={styles.cardTitle}><Car size={16} aria-hidden="true" /> {t("pub.infosVehicule")}</h2>
             <div className={styles.grid2}>
               <div className={`${styles.field} ${styles.colSpan2}`}>
-                <label>Titre de l'annonce *</label>
+                <label>{t("pub.titreAnnonce")}</label>
                 <input name="title" value={vehicle.title} onChange={handleVehChange}
-                  placeholder="Ex : BMW X5 2022 — Très bon état, full options" />
+                  placeholder={t("pub.titreAnnonceEx")} />
                 {errors.title && <span className={styles.err}>{errors.title}</span>}
               </div>
               <div className={styles.field}>
-                <label>Marque *</label>
+                <label>{t("pub.marque")}</label>
                 <input name="marque" value={vehicle.marque} onChange={handleVehChange}
-                  placeholder="Ex : Toyota, Mercedes, Renault..." />
+                  placeholder={t("pub.marqueEx")} />
                 {errors.marque && <span className={styles.err}>{errors.marque}</span>}
               </div>
               <div className={styles.field}>
-                <label>Modèle *</label>
+                <label>{t("pub.modele")}</label>
                 <input name="modele" value={vehicle.modele} onChange={handleVehChange}
-                  placeholder="Ex : Hilux, Classe C, Clio..." />
+                  placeholder={t("pub.modeleEx")} />
                 {errors.modele && <span className={styles.err}>{errors.modele}</span>}
               </div>
               <div className={styles.field}>
-                <label>Année</label>
+                <label>{t("pub.annee")}</label>
                 <select name="annee" value={vehicle.annee} onChange={handleVehChange}>
                   {ANNEES.map(y => <option key={y} value={y}>{y}</option>)}
                 </select>
               </div>
               <div className={styles.field}>
-                <label>État général</label>
+                <label>{t("pub.etatGeneral")}</label>
                 <select name="etat" value={vehicle.etat} onChange={handleVehChange}>
-                  {ETATS.map(e => <option key={e} value={e}>{e}</option>)}
+                  {ETATS.map(e => <option key={e} value={e}>{libelleOu(t, `fp.etat.${ETAT_CLE[e]}`, e)}</option>)}
                 </select>
               </div>
               <div className={styles.field}>
-                <label>Type de véhicule</label>
+                <label>{t("pub.typeVehicule")}</label>
                 <select name="vehicleType" value={vehicle.vehicleType || "SUV"} onChange={e => setVeh("vehicleType", e.target.value)}>
-                  {VEHICLE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  {VEHICLE_TYPES.map(vt => <option key={vt} value={vt}>{libelleOu(t, `bodyType.${vt}`, vt)}</option>)}
                 </select>
               </div>
               <div className={styles.field}>
-                <label>Couleur</label>
+                <label>{t("pub.couleur")}</label>
                 <input name="couleur" value={vehicle.couleur} onChange={handleVehChange}
-                  placeholder="Ex : Noir, Blanc, Gris métallisé..." />
+                  placeholder={t("pub.couleurEx")} />
               </div>
             </div>
           </div>
@@ -1667,26 +1674,26 @@ const VendorSubmit = () => {
       case 4:
         if (adType === "chauffeur") return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><Settings size={16} aria-hidden="true" /> Disponibilité & Zone</h2>
+            <h2 className={styles.cardTitle}><Settings size={16} aria-hidden="true" /> {t("pub.dispoZone")}</h2>
             <div className={styles.grid2}>
               <div className={styles.field}>
-                <label>Disponibilité *</label>
+                <label>{t("pub.disponibilite")}</label>
                 <select name="disponibilite" value={driver.disponibilite} onChange={handleDrvChange}>
-                  {DISPOS.map(d => <option key={d} value={d}>{d}</option>)}
+                  {DISPOS.map(d => <option key={d} value={d}>{libelleOu(t, `pub.dispo.${DISPO_CLE[d]}`, d)}</option>)}
                 </select>
                 {errors.disponibilite && <span className={styles.err}>{errors.disponibilite}</span>}
               </div>
               <div className={styles.field}>
-                <label htmlFor="drv-ville">Ville principale *</label>
+                <label htmlFor="drv-ville">{t("pub.villePrincipale")}</label>
                 {/* Choisie dans une liste (lot D, 2026-12-11) : même orthographe que la recherche du client. */}
-                <ChoixDansListe id="drv-ville" ariaLabel="Ville principale" value={driver.ville}
-                  options={villesDuPays(user?.country)} vide="Choisir la ville" placeholderAutre="Ex : Mirleft"
+                <ChoixDansListe id="drv-ville" ariaLabel={t("pub.villePrincipaleAria")} value={driver.ville}
+                  options={villesDuPays(user?.country)} vide={t("pub.choisirVille")} placeholderAutre={t("pub.villeAutreEx")}
                   onChange={(v) => setDriver((p) => ({ ...p, ville: v }))} />
                 {errors.zone && <span className={styles.err}>{errors.zone}</span>}
               </div>
 
               <div className={`${styles.field} ${styles.colSpan2}`}>
-                <label>Autres villes où vous travaillez</label>
+                <label>{t("pub.autresVilles")}</label>
                 <div className={styles.checkboxGrid}>
                   {villesDuPays(user?.country).filter((v) => v !== driver.ville).map((v) => (
                     <label key={v} className={`${styles.checkItem} ${driver.villesCouvertes.includes(v) ? styles.checkActive : ""}`}>
@@ -1817,7 +1824,7 @@ const VendorSubmit = () => {
               <div className={styles.field}>
                 <label>Transmission</label>
                 <select name="transmission" value={vehicle.transmission} onChange={handleVehChange}>
-                  {TRANSMISSIONS.map(t => <option key={t} value={t}>{t}</option>)}
+                  {TRANSMISSIONS.map(tr => <option key={tr} value={tr}>{tr}</option>)}
                 </select>
               </div>
               <div className={styles.field}>
@@ -1899,7 +1906,7 @@ const VendorSubmit = () => {
             ? sameProfile.filter(d => (d.ville || "").toLowerCase() === driver.ville.trim().toLowerCase())
             : [];
           const pool = localPool.length >= 2 ? localPool : sameProfile;
-          const tarifs = pool.map(d => d.tarif).filter(t => Number(t) > 0);
+          const tarifs = pool.map(d => d.tarif).filter(x => Number(x) > 0);
           const suggestion = tarifs.length >= 2
             ? { min: Math.min(...tarifs), avg: Math.round(tarifs.reduce((a, b) => a + Number(b), 0) / tarifs.length), max: Math.max(...tarifs), n: tarifs.length, local: localPool.length >= 2 }
             : null;
@@ -1913,7 +1920,7 @@ const VendorSubmit = () => {
               {/* Transfert à prix fixe — la formule la plus demandée (2026-11-30). */}
               <div className={styles.pricePreview} style={{ marginBottom: "1rem", display: "grid", gap: 10 }}>
                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, cursor: "pointer" }}>
-                  <input type="checkbox" checked={transfert.actif} onChange={(e) => setTransfert((t) => ({ ...t, actif: e.target.checked }))} />
+                  <input type="checkbox" checked={transfert.actif} onChange={(e) => setTransfert((tr) => ({ ...tr, actif: e.target.checked }))} />
                   Proposer un transfert à prix fixe (aéroport, gare, hôtel)
                 </label>
                 <span className={styles.hint}>Le client voit un prix par trajet, connu d'avance — c'est ce qu'il cherche en premier. Aller-retour = 2 trajets.</span>
@@ -1921,18 +1928,18 @@ const VendorSubmit = () => {
                   <div className={styles.grid2}>
                     <div className={styles.field}>
                       <label>Trajet</label>
-                      <input value={transfert.libelle} maxLength={80} onChange={(e) => setTransfert((t) => ({ ...t, libelle: e.target.value }))} placeholder="Ex : Aéroport Marrakech-Ménara ↔ Médina" />
+                      <input value={transfert.libelle} maxLength={80} onChange={(e) => setTransfert((tr) => ({ ...tr, libelle: e.target.value }))} placeholder="Ex : Aéroport Marrakech-Ménara ↔ Médina" />
                     </div>
                     <div className={styles.field}>
                       <label>Prix du trajet</label>
                       <div className={styles.inputAffix}>
-                        <input type="number" min="0" value={transfert.prixEntry} onChange={(e) => setTransfert((t) => ({ ...t, prixEntry: e.target.value }))} placeholder={exempleTarif("transfert")} />
+                        <input type="number" min="0" value={transfert.prixEntry} onChange={(e) => setTransfert((tr) => ({ ...tr, prixEntry: e.target.value }))} placeholder={exempleTarif("transfert")} />
                         <span>{priceCurrency}</span>
                       </div>
                     </div>
                     <div className={styles.field}>
                       <label>Temps à bloquer sur votre planning</label>
-                      <select value={transfert.dureeHeures} onChange={(e) => setTransfert((t) => ({ ...t, dureeHeures: Number(e.target.value) }))}>
+                      <select value={transfert.dureeHeures} onChange={(e) => setTransfert((tr) => ({ ...tr, dureeHeures: Number(e.target.value) }))}>
                         {[1, 1.5, 2, 3, 4, 6].map((h) => <option key={h} value={h}>{String(h).replace(".", ",")} h</option>)}
                       </select>
                     </div>
@@ -3336,7 +3343,7 @@ const VendorSubmit = () => {
       {/* En-tête */}
       <div className={styles.header}>
         <h1>{adType === "chauffeur" ? "Publier votre profil chauffeur" : "Publier une annonce"}</h1>
-        <p>Étape {step} sur {ETAPES.length} — {ETAPES[step - 1].label}</p>
+        <p>{t("pub.etapeSur", { n: step, total: ETAPES.length, label: libelleOu(t, `pub.etape.${ETAPES[step - 1].cle}`, ETAPES[step - 1].label) })}</p>
         <button
           type="button"
           onClick={() => { clearDraft(); window.location.reload(); }}
@@ -3403,7 +3410,7 @@ const VendorSubmit = () => {
               <div className={`${styles.stepDot} ${step > s.id ? styles.done : step === s.id ? styles.active : ""}`}>
                 {step > s.id ? "✓" : <s.Icone size={17} aria-hidden="true" />}
               </div>
-              <span className={`${styles.stepLbl} ${step === s.id ? styles.stepLblActive : ""}`}>{s.label}</span>
+              <span className={`${styles.stepLbl} ${step === s.id ? styles.stepLblActive : ""}`}>{libelleOu(t, `pub.etape.${s.cle}`, s.label)}</span>
             </div>
             {i < ETAPES.length - 1 && <div className={`${styles.stepLine} ${step > s.id ? styles.stepLineDone : ""}`} />}
           </div>
