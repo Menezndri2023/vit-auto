@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CalendarDays, Camera, Car, ClipboardCheck, Check, ChevronRight, Clock, FileText, KeyRound, MapPin, Navigation, Package, QrCode, Radio, RefreshCw, Ship, Square, Users, Luggage, Plane } from "lucide-react";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
-import { getCurrentPosition, messageErreurPosition } from "../utils/geo";
+import { getCurrentPosition, messageErreurPosition, motifErreurPosition } from "../utils/geo";
 import { libelleDureeChauffeur } from "../constants/chauffeur";
 import { lireDocument } from "../utils/compresserDocument";
 import { memoriserSeance } from "../utils/seanceGuide";
 import styles from "./MissionIntervenant.module.css";
+import { useI18n } from "../context/I18nContext";
+import { localeDe, libelleOu } from "../utils/localeLangue";
 
 // ════════════════════════════════════════════════════════════════════════════
 // LIEN DE MISSION — URL : /mission/:jeton (lot « Intervenants », 24/12/2026)
@@ -40,15 +42,17 @@ import styles from "./MissionIntervenant.module.css";
 // ════════════════════════════════════════════════════════════════════════════
 
 const itineraire = (lieu, pos) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pos ? `${pos.lat},${pos.lng}` : lieu)}`;
-const fmtQuand = (d) => (d ? new Date(d).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Date à préciser");
+// Dates au format de la langue de l'interface (français par défaut).
+const fmtQuand = (d, t, lang) => (d ? new Date(d).toLocaleString(localeDe(lang), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : t("mi.dateAPreciser"));
 // Jour seul : l'heure d'un essai est celle saisie par le vendeur, affichée telle quelle.
-const fmtJour = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "Date à préciser");
-const fmtCourt = (d) => new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const fmtJour = (d, t, lang) => (d ? new Date(d).toLocaleDateString(localeDe(lang), { weekday: "long", day: "numeric", month: "long" }) : t("mi.dateAPreciser"));
+const fmtCourt = (d, lang) => new Date(d).toLocaleString(localeDe(lang), { dateStyle: "short", timeStyle: "short" });
 
 const MAX_PHOTO_OCTETS = 1.5 * 1024 * 1024;
 
 // État des lieux photo (départ ou retour) : photos, kilométrage, carburant.
 function FormulaireEdl({ valeur, onChange, idBase }) {
+  const { t } = useI18n();
   const [info, setInfo] = useState(null);
   const ajouter = async (e) => {
     const fichiers = [...(e.target.files || [])].slice(0, 12 - valeur.photos.length);
@@ -64,20 +68,20 @@ function FormulaireEdl({ valeur, onChange, idBase }) {
   };
   return (
     <div className={styles.edl}>
-      <label className={styles.secondaire} htmlFor={`${idBase}-photos`}><Camera size={18} aria-hidden="true" /> Prendre des photos du véhicule ({valeur.photos.length}/12)</label>
+      <label className={styles.secondaire} htmlFor={`${idBase}-photos`}><Camera size={18} aria-hidden="true" /> {t("mi.edl.photos", { n: valeur.photos.length })}</label>
       <input id={`${idBase}-photos`} type="file" accept="image/*" capture="environment" multiple onChange={ajouter} className={styles.masque} />
       {valeur.photos.length > 0 && (
         <div className={styles.vignettes}>
           {valeur.photos.map((u, i) => (
-            <button key={i} type="button" className={styles.vignette} onClick={() => onChange({ ...valeur, photos: valeur.photos.filter((_, j) => j !== i) })} aria-label={`Retirer la photo ${i + 1}`}>
+            <button key={i} type="button" className={styles.vignette} onClick={() => onChange({ ...valeur, photos: valeur.photos.filter((_, j) => j !== i) })} aria-label={t("mi.edl.retirer", { n: i + 1 })}>
               <img src={u} alt="" />
             </button>
           ))}
         </div>
       )}
       <div className={styles.champs}>
-        <label htmlFor={`${idBase}-km`}>Kilométrage<input id={`${idBase}-km`} type="number" inputMode="numeric" min="0" value={valeur.kilometrage} onChange={(e) => onChange({ ...valeur, kilometrage: e.target.value })} placeholder="Ex : 84 500" /></label>
-        <label htmlFor={`${idBase}-carb`}>Carburant (%)<input id={`${idBase}-carb`} type="number" inputMode="numeric" min="0" max="100" value={valeur.carburant} onChange={(e) => onChange({ ...valeur, carburant: e.target.value })} placeholder="Ex : 75" /></label>
+        <label htmlFor={`${idBase}-km`}>{t("mi.edl.km")}<input id={`${idBase}-km`} type="number" inputMode="numeric" min="0" value={valeur.kilometrage} onChange={(e) => onChange({ ...valeur, kilometrage: e.target.value })} placeholder={t("mi.edl.exKm")} /></label>
+        <label htmlFor={`${idBase}-carb`}>{t("mi.edl.carb")}<input id={`${idBase}-carb`} type="number" inputMode="numeric" min="0" max="100" value={valeur.carburant} onChange={(e) => onChange({ ...valeur, carburant: e.target.value })} placeholder={t("mi.edl.exCarb")} /></label>
       </div>
       {info && <p className={styles.erreur} role="status">{info}</p>}
     </div>
@@ -87,6 +91,7 @@ function FormulaireEdl({ valeur, onChange, idBase }) {
 const EDL_VIDE = { photos: [], kilometrage: "", carburant: "" };
 
 function VueLocation({ m, jeton, charger, avancer, envoi, erreur, setErreur, blocGps }) {
+  const { t, lang } = useI18n();
   const [code, setCode] = useState("");
   const [edl, setEdl] = useState(EDL_VIDE);
   const [occupe, setOccupe] = useState(false);
@@ -99,30 +104,30 @@ function VueLocation({ m, jeton, charger, avancer, envoi, erreur, setErreur, blo
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) setErreur(d.message || "Action refusée.");
+      if (!r.ok) setErreur(d.message || t("mi.actionRefusee"));
       else { setSucces(ok); setCode(""); setEdl(EDL_VIDE); }
       await charger();
-    } catch { setErreur("Réseau indisponible : réessayez une fois la connexion revenue."); }
+    } catch { setErreur(t("mi.reseau")); }
     finally { setOccupe(false); }
   };
 
-  const remettre = () => envoyer("remise", { code: code.trim(), ...(m.remise?.etatDesLieux ? { etatDesLieux: edl } : {}) }, "Véhicule remis : c'est enregistré. Merci !");
-  const retour = () => envoyer("retour", { etatDesLieux: edl }, "État des lieux de retour enregistré. Merci !");
+  const remettre = () => envoyer("remise", { code: code.trim(), ...(m.remise?.etatDesLieux ? { etatDesLieux: edl } : {}) }, t("mi.loc.okRemise"));
+  const retour = () => envoyer("retour", { etatDesLieux: edl }, t("mi.loc.okRetour"));
   const livraison = m.mode === "livraison";
 
   return (
     <main className={styles.page}>
       <section className={styles.carte}>
-        <p className={styles.ref}>Location {m.reference || ""}</p>
-        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Remise du véhicule"}</h1>
-        {m.annulee && <p className={styles.erreur} role="status">Cette location a été annulée. Rien à faire de plus.</p>}
-        {m.terminee && <p className={styles.succes} role="status">Location terminée. Merci !</p>}
+        <p className={styles.ref}>{t("mi.loc.ref", { ref: m.reference || "" })}</p>
+        <h1 className={styles.titre}>{m.intervenant ? t("mi.bonjour", { nom: m.intervenant }) : t("mi.loc.titre")}</h1>
+        {m.annulee && <p className={styles.erreur} role="status">{t("mi.loc.annulee")}</p>}
+        {m.terminee && <p className={styles.succes} role="status">{t("mi.loc.terminee")}</p>}
 
         {m.vehicule && <div className={styles.ligne}><Car size={18} aria-hidden="true" /><strong>{m.vehicule}</strong></div>}
-        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><span>{fmtQuand(m.date)}{m.dateFin ? ` → ${fmtCourt(m.dateFin)}` : ""}</span></div>
-        <div className={styles.ligne}><span>{livraison ? "Livraison au client" : "Remise à l'agence"}</span>{m.client && <span>· Client : {m.client}</span>}</div>
+        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><span>{fmtQuand(m.date, t, lang)}{m.dateFin ? ` → ${fmtCourt(m.dateFin, lang)}` : ""}</span></div>
+        <div className={styles.ligne}><span>{livraison ? t("mi.loc.livraison") : t("mi.loc.agence")}</span>{m.client && <span>· {t("mi.client", { nom: m.client })}</span>}</div>
         {m.lieu && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{m.lieu}</span></div>}
-        {m.lieuRetour && m.lieuRetour !== m.lieu && <p className={styles.note}>Retour prévu : {m.lieuRetour}</p>}
+        {m.lieuRetour && m.lieuRetour !== m.lieu && <p className={styles.note}>{t("mi.loc.retourPrevu", { lieu: m.lieuRetour })}</p>}
 
         {m.action && (
           <button type="button" className={styles.action} disabled={envoi} onClick={avancer}>
@@ -132,30 +137,30 @@ function VueLocation({ m, jeton, charger, avancer, envoi, erreur, setErreur, blo
 
         {m.remise && (
           <div className={styles.bloc}>
-            <h2 className={styles.sousTitre}><KeyRound size={18} aria-hidden="true" /> Remise du véhicule</h2>
-            <p className={styles.note}>Demandez au client son code de remise : il le trouve dans sa réservation, sur VIT AUTO. Il prouve que le véhicule lui a bien été remis.</p>
-            <label className={styles.labelCode} htmlFor="code-remise">Code de remise du client</label>
+            <h2 className={styles.sousTitre}><KeyRound size={18} aria-hidden="true" /> {t("mi.loc.titre")}</h2>
+            <p className={styles.note}>{t("mi.loc.codeNote")}</p>
+            <label className={styles.labelCode} htmlFor="code-remise">{t("mi.codeRemise")}</label>
             <input id="code-remise" className={styles.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6 chiffres" />
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder={t("mi.sixChiffres")} />
             {m.remise.etatDesLieux && (
               <>
-                <p className={styles.note}>État des lieux de départ : photographiez le véhicule (carrosserie, intérieur, compteur) avant de le remettre.</p>
+                <p className={styles.note}>{t("mi.loc.edlDepart")}</p>
                 <FormulaireEdl valeur={edl} onChange={setEdl} idBase="edl-depart" />
               </>
             )}
             <button type="button" className={styles.action} disabled={occupe || code.length !== 6 || (m.remise.etatDesLieux && edl.photos.length === 0)} onClick={remettre}>
-              {occupe ? "Enregistrement…" : "Remettre le véhicule"} <ChevronRight size={20} aria-hidden="true" />
+              {occupe ? t("mi.enregistrement") : t("mi.loc.remettre")} <ChevronRight size={20} aria-hidden="true" />
             </button>
           </div>
         )}
 
         {m.retour && (
           <div className={styles.bloc}>
-            <h2 className={styles.sousTitre}><Camera size={18} aria-hidden="true" /> Retour du véhicule</h2>
-            <p className={styles.note}>Au retour, photographiez le véhicule et relevez le kilométrage et le carburant.</p>
+            <h2 className={styles.sousTitre}><Camera size={18} aria-hidden="true" /> {t("mi.loc.retourTitre")}</h2>
+            <p className={styles.note}>{t("mi.loc.retourNote")}</p>
             <FormulaireEdl valeur={edl} onChange={setEdl} idBase="edl-retour" />
             <button type="button" className={styles.action} disabled={occupe || edl.photos.length === 0} onClick={retour}>
-              {occupe ? "Enregistrement…" : "Enregistrer l'état des lieux de retour"} <ChevronRight size={20} aria-hidden="true" />
+              {occupe ? t("mi.enregistrement") : t("mi.loc.enregRetour")} <ChevronRight size={20} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -165,14 +170,14 @@ function VueLocation({ m, jeton, charger, avancer, envoi, erreur, setErreur, blo
 
         {livraison && m.lieu && !m.annulee && !m.terminee && !["client_arrived", "transaction_concluded", "waiting_client_validation"].includes(m.statut) && (
           <a className={styles.secondaire} href={itineraire(m.lieu, m.lieuPosition)} target="_blank" rel="noopener noreferrer">
-            <Navigation size={18} aria-hidden="true" /> Itinéraire vers le client
+            <Navigation size={18} aria-hidden="true" /> {t("mi.itiClient")}
           </a>
         )}
         {blocGps}
       </section>
 
       <section className={styles.carte} aria-labelledby="etapes-titre">
-        <h2 id="etapes-titre" className={styles.sousTitre}>Étapes</h2>
+        <h2 id="etapes-titre" className={styles.sousTitre}>{t("mi.etapes")}</h2>
         <ol className={styles.etapes}>
           {m.etapes.map((e) => (
             <li key={e.cle} className={e.faite ? styles.faite : e.courante ? styles.courante : undefined}>
@@ -187,6 +192,7 @@ function VueLocation({ m, jeton, charger, avancer, envoi, erreur, setErreur, blo
 
 // Commande de pièces livrée localement : préparation, livraison, remise.
 function VuePiece({ m, jeton, charger, avancer, envoi, erreur, setErreur, blocGps }) {
+  const { t } = useI18n();
   const [code, setCode] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [succes, setSucces] = useState(null);
@@ -198,27 +204,27 @@ function VuePiece({ m, jeton, charger, avancer, envoi, erreur, setErreur, blocGp
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code.trim() }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) setErreur(d.message || "Remise refusée.");
-      else { setSucces("Commande remise : c'est enregistré. Merci !"); setCode(""); }
+      if (!r.ok) setErreur(d.message || t("mi.pc.refusee"));
+      else { setSucces(t("mi.pc.okRemise")); setCode(""); }
       await charger();
-    } catch { setErreur("Réseau indisponible : réessayez une fois la connexion revenue."); }
+    } catch { setErreur(t("mi.reseau")); }
     finally { setOccupe(false); }
   };
 
   return (
     <main className={styles.page}>
       <section className={styles.carte}>
-        <p className={styles.ref}>Commande {m.reference || ""}</p>
-        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Livraison de la commande"}</h1>
-        {m.annulee && <p className={styles.erreur} role="status">Cette commande a été annulée. Rien à faire de plus.</p>}
-        {m.remise && !succes && <p className={styles.succes} role="status">Commande remise au client. Merci !</p>}
+        <p className={styles.ref}>{t("mi.pc.ref", { ref: m.reference || "" })}</p>
+        <h1 className={styles.titre}>{m.intervenant ? t("mi.bonjour", { nom: m.intervenant }) : t("mi.pc.titre")}</h1>
+        {m.annulee && <p className={styles.erreur} role="status">{t("mi.pc.annulee")}</p>}
+        {m.remise && !succes && <p className={styles.succes} role="status">{t("mi.pc.remise")}</p>}
 
-        <div className={styles.ligne}><Package size={18} aria-hidden="true" /><strong>{m.quantite > 1 ? `${m.quantite} × ` : ""}{m.piece || "Pièce"}</strong></div>
-        {(m.marque || m.referencePiece) && <p className={styles.note}>{[m.marque, m.referencePiece && `Réf. ${m.referencePiece}`].filter(Boolean).join(" · ")}</p>}
-        {m.client && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>Client : {m.client}</span></div>}
+        <div className={styles.ligne}><Package size={18} aria-hidden="true" /><strong>{m.quantite > 1 ? `${m.quantite} × ` : ""}{m.piece || t("mi.pc.piece")}</strong></div>
+        {(m.marque || m.referencePiece) && <p className={styles.note}>{[m.marque, m.referencePiece && t("mi.pc.refPiece", { ref: m.referencePiece })].filter(Boolean).join(" · ")}</p>}
+        {m.client && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>{t("mi.client", { nom: m.client })}</span></div>}
         {m.adresse && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{m.adresse}</span></div>}
-        {m.instructions && <p className={styles.note}>Instructions du client : {m.instructions}</p>}
-        <p className={styles.note}>Les coordonnées du client restent chez votre responsable : adressez-vous à lui en cas d'imprévu.</p>
+        {m.instructions && <p className={styles.note}>{t("mi.pc.instructions", { txt: m.instructions })}</p>}
+        <p className={styles.note}>{t("mi.pc.coords")}</p>
 
         {m.action && (
           <button type="button" className={styles.action} disabled={envoi} onClick={avancer}>
@@ -228,13 +234,13 @@ function VuePiece({ m, jeton, charger, avancer, envoi, erreur, setErreur, blocGp
 
         {m.remiseAttendue && (
           <div className={styles.bloc}>
-            <h2 className={styles.sousTitre}><KeyRound size={18} aria-hidden="true" /> Remise de la commande</h2>
-            <p className={styles.note}>Demandez au client son code de remise : il le trouve dans sa commande, sur VIT AUTO. Il prouve que la commande lui a bien été remise.</p>
-            <label className={styles.labelCode} htmlFor="code-remise">Code de remise du client</label>
+            <h2 className={styles.sousTitre}><KeyRound size={18} aria-hidden="true" /> {t("mi.pc.remiseTitre")}</h2>
+            <p className={styles.note}>{t("mi.pc.codeNote")}</p>
+            <label className={styles.labelCode} htmlFor="code-remise">{t("mi.codeRemise")}</label>
             <input id="code-remise" className={styles.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6 chiffres" />
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder={t("mi.sixChiffres")} />
             <button type="button" className={styles.action} disabled={occupe || code.length !== 6} onClick={remettre}>
-              {occupe ? "Enregistrement…" : "Commande remise"} <ChevronRight size={20} aria-hidden="true" />
+              {occupe ? t("mi.enregistrement") : t("mi.pc.bouton")} <ChevronRight size={20} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -244,14 +250,14 @@ function VuePiece({ m, jeton, charger, avancer, envoi, erreur, setErreur, blocGp
 
         {m.adresse && !m.annulee && !m.remise && !m.terminee && (
           <a className={styles.secondaire} href={itineraire(m.adresse, m.adressePosition)} target="_blank" rel="noopener noreferrer">
-            <Navigation size={18} aria-hidden="true" /> Itinéraire vers le client
+            <Navigation size={18} aria-hidden="true" /> {t("mi.itiClient")}
           </a>
         )}
         {blocGps}
       </section>
 
       <section className={styles.carte} aria-labelledby="etapes-titre">
-        <h2 id="etapes-titre" className={styles.sousTitre}>Étapes</h2>
+        <h2 id="etapes-titre" className={styles.sousTitre}>{t("mi.etapes")}</h2>
         <ol className={styles.etapes}>
           {m.etapes.map((e) => (
             <li key={e.cle} className={e.faite ? styles.faite : e.courante ? styles.courante : undefined}>
@@ -266,45 +272,46 @@ function VuePiece({ m, jeton, charger, avancer, envoi, erreur, setErreur, blocGp
 
 // Séance de loisirs : participants et billets présentés.
 function VueSeance({ m, jeton, charger }) {
+  const { t, lang } = useI18n();
   useEffect(() => { memoriserSeance(jeton, m.dateFin); }, [jeton, m.dateFin]);
   const restants = m.participants.filter((p) => !p.present).length;
   return (
     <main className={styles.page}>
       <section className={styles.carte}>
-        <p className={styles.ref}>Séance</p>
-        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Votre séance"}</h1>
-        <div className={styles.ligne}><strong>{m.activite || "Activité"}</strong></div>
-        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><strong>{fmtQuand(m.date)}</strong></div>
-        {m.dureeMinutes ? <div className={styles.ligne}><Clock size={18} aria-hidden="true" /><span>Durée : {m.dureeMinutes >= 60 ? `${Math.floor(m.dureeMinutes / 60)} h${m.dureeMinutes % 60 ? ` ${m.dureeMinutes % 60} min` : ""}` : `${m.dureeMinutes} min`}</span></div> : null}
-        {m.rendezVous && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>Rendez-vous : {m.rendezVous}</span></div>}
+        <p className={styles.ref}>{t("mi.se.ref")}</p>
+        <h1 className={styles.titre}>{m.intervenant ? t("mi.bonjour", { nom: m.intervenant }) : t("mi.se.titre")}</h1>
+        <div className={styles.ligne}><strong>{m.activite || t("mi.se.activite")}</strong></div>
+        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><strong>{fmtQuand(m.date, t, lang)}</strong></div>
+        {m.dureeMinutes ? <div className={styles.ligne}><Clock size={18} aria-hidden="true" /><span>{t("mi.se.duree", { d: m.dureeMinutes >= 60 ? (m.dureeMinutes % 60 ? t("mi.se.hm", { h: Math.floor(m.dureeMinutes / 60), m: m.dureeMinutes % 60 }) : t("mi.se.h", { h: Math.floor(m.dureeMinutes / 60) })) : t("mi.se.min", { m: m.dureeMinutes }) })}</span></div> : null}
+        {m.rendezVous && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{t("mi.se.rdv", { lieu: m.rendezVous })}</span></div>}
         {m.rendezVous && (
           <a className={styles.secondaire} href={itineraire(m.rendezVous)} target="_blank" rel="noopener noreferrer">
-            <Navigation size={18} aria-hidden="true" /> Itinéraire vers le rendez-vous
+            <Navigation size={18} aria-hidden="true" /> {t("mi.itiRdv")}
           </a>
         )}
         <div className={styles.bloc}>
-          <p className={styles.sousTitre}><QrCode size={16} aria-hidden="true" /> Valider les billets</p>
-          <p className={styles.note}>Gardez ce lien ouvert une fois sur ce téléphone, puis scannez le QR code de chaque participant avec l'appareil photo : le billet est validé tout de suite. Un billet ne passe qu'une fois.</p>
+          <p className={styles.sousTitre}><QrCode size={16} aria-hidden="true" /> {t("mi.se.valider")}</p>
+          <p className={styles.note}>{t("mi.se.validerNote")}</p>
         </div>
       </section>
 
       <section className={styles.carte} aria-labelledby="participants-titre">
-        <h2 id="participants-titre" className={styles.sousTitre}>Participants</h2>
-        <p className={styles.ligne}><Users size={18} aria-hidden="true" /><strong>{m.personnesPresentes} / {m.totalPersonnes} personne(s) arrivée(s)</strong></p>
+        <h2 id="participants-titre" className={styles.sousTitre}>{t("mi.se.participants")}</h2>
+        <p className={styles.ligne}><Users size={18} aria-hidden="true" /><strong>{t("mi.se.arrivees", { a: m.personnesPresentes, b: m.totalPersonnes })}</strong></p>
         {m.participants.length === 0
-          ? <p className={styles.note}>Aucune réservation acceptée pour cette séance pour l'instant.</p>
+          ? <p className={styles.note}>{t("mi.se.aucune")}</p>
           : (
             <ul className={styles.participants}>
               {m.participants.map((p, i) => (
                 <li key={p.reference || i} className={p.present ? styles.present : undefined}>
-                  <span>{p.present ? <Check size={16} aria-hidden="true" /> : <span className={styles.puce} aria-hidden="true" />} {p.client || "Client"} · {p.personnes} pers.</span>
-                  <span className={styles.note}>{p.present ? `Arrivé à ${new Date(p.presenteLe).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : p.billet ? "Billet à scanner" : "Billet pas encore ouvert par le client"}</span>
+                  <span>{p.present ? <Check size={16} aria-hidden="true" /> : <span className={styles.puce} aria-hidden="true" />} {p.client || t("mi.se.client")} · {t("mi.se.pers", { n: p.personnes })}</span>
+                  <span className={styles.note}>{p.present ? t("mi.se.arrive", { h: new Date(p.presenteLe).toLocaleTimeString(localeDe(lang), { hour: "2-digit", minute: "2-digit" }) }) : p.billet ? t("mi.se.aScanner") : t("mi.se.pasOuvert")}</span>
                 </li>
               ))}
             </ul>
           )}
-        {restants > 0 && <p className={styles.note}>{restants} réservation(s) en attente d'arrivée.</p>}
-        <button type="button" className={styles.secondaire} onClick={charger}><RefreshCw size={16} aria-hidden="true" /> Actualiser la liste</button>
+        {restants > 0 && <p className={styles.note}>{t("mi.se.restants", { n: restants })}</p>}
+        <button type="button" className={styles.secondaire} onClick={charger}><RefreshCw size={16} aria-hidden="true" /> {t("mi.se.actualiser")}</button>
       </section>
     </main>
   );
@@ -322,6 +329,7 @@ const RESULTATS_ESSAI = [
 const LIBELLE_RAPPORT = { interested: "client intéressé", negotiation: "négociation en cours", not_interested: "client pas intéressé" };
 
 function VueEssai({ m, jeton, charger }) {
+  const { t, lang } = useI18n();
   const [resultat, setResultat] = useState("");
   const [note, setNote] = useState("");
   const [nouvelleDate, setNouvelleDate] = useState("");
@@ -341,61 +349,61 @@ function VueEssai({ m, jeton, charger }) {
         body: JSON.stringify({ resultat, note, nouvelleDate, nouvelleHeure }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(d.message || "Compte rendu refusé."); return; }
-      setFait(d.libelle || "Compte rendu envoyé.");
+      if (!r.ok) { setErreur(d.message || t("mi.es.refuse")); return; }
+      setFait(d.libelle || t("mi.es.envoye"));
       setResultat(""); setNote("");
       await charger();
-    } catch { setErreur("Réseau indisponible : réessayez une fois la connexion revenue."); }
+    } catch { setErreur(t("mi.reseau")); }
     finally { setEnvoi(false); }
   };
 
   return (
     <main className={styles.page}>
       <section className={styles.carte}>
-        <p className={styles.ref}>Essai {m.reference || ""}</p>
-        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Essai d'un véhicule"}</h1>
-        <div className={styles.ligne}><Car size={18} aria-hidden="true" /><strong>{m.vehicule || "Véhicule"}{m.annee ? ` (${m.annee})` : ""}</strong></div>
-        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><strong>{rdv.heure ? `${fmtJour(rdv.date)} à ${rdv.heure}` : fmtQuand(rdv.date)}</strong></div>
-        {!rdv.confirme && <p className={styles.note}>Rendez-vous en attente de la confirmation du client.</p>}
+        <p className={styles.ref}>{t("mi.es.ref", { ref: m.reference || "" })}</p>
+        <h1 className={styles.titre}>{m.intervenant ? t("mi.bonjour", { nom: m.intervenant }) : t("mi.es.titre")}</h1>
+        <div className={styles.ligne}><Car size={18} aria-hidden="true" /><strong>{m.vehicule || t("mi.es.vehicule")}{m.annee ? ` (${m.annee})` : ""}</strong></div>
+        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><strong>{rdv.heure ? t("mi.es.jourA", { jour: fmtJour(rdv.date, t, lang), heure: rdv.heure }) : fmtQuand(rdv.date, t, lang)}</strong></div>
+        {!rdv.confirme && <p className={styles.note}>{t("mi.es.attenteConf")}</p>}
         {rdv.lieu && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{rdv.lieu}</span></div>}
-        {m.client && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>Client : {m.client}{m.financement ? " · souhaite un financement" : ""}</span></div>}
-        {rdv.instructions && <p className={styles.note}>Instructions données au client : {rdv.instructions}</p>}
-        <p className={styles.note}>Les coordonnées du client restent chez votre responsable : adressez-vous à lui en cas de retard ou d'imprévu.</p>
+        {m.client && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>{t("mi.client", { nom: m.client })}{m.financement ? t("mi.es.financement") : ""}</span></div>}
+        {rdv.instructions && <p className={styles.note}>{t("mi.es.instructions", { txt: rdv.instructions })}</p>}
+        <p className={styles.note}>{t("mi.es.coords")}</p>
         {rdv.lieu && (
           <a className={styles.secondaire} href={itineraire(rdv.lieu)} target="_blank" rel="noopener noreferrer">
-            <Navigation size={18} aria-hidden="true" /> Itinéraire vers le rendez-vous
+            <Navigation size={18} aria-hidden="true" /> {t("mi.itiRdv")}
           </a>
         )}
       </section>
 
       <section className={styles.carte} aria-labelledby="rapport-titre">
-        <h2 id="rapport-titre" className={styles.sousTitre}><ClipboardCheck size={16} aria-hidden="true" /> Compte rendu de l'essai</h2>
-        {fait && <p className={styles.succes} role="status"><Check size={16} aria-hidden="true" /> Compte rendu envoyé : {fait}. Merci !</p>}
+        <h2 id="rapport-titre" className={styles.sousTitre}><ClipboardCheck size={16} aria-hidden="true" /> {t("mi.es.rapportTitre")}</h2>
+        {fait && <p className={styles.succes} role="status"><Check size={16} aria-hidden="true" /> {t("mi.es.fait", { txt: fait })}</p>}
         {m.dernierRapport && !fait && (
-          <p className={styles.succes}><Check size={16} aria-hidden="true" /> Compte rendu enregistré{m.dernierRapport.avis ? ` : ${LIBELLE_RAPPORT[m.dernierRapport.avis] || "envoyé"}` : ""}.</p>
+          <p className={styles.succes}><Check size={16} aria-hidden="true" /> {m.dernierRapport.avis ? t("mi.es.enregistreAvis", { avis: LIBELLE_RAPPORT[m.dernierRapport.avis] ? libelleOu(t, `mi.es.rap.${m.dernierRapport.avis}`, LIBELLE_RAPPORT[m.dernierRapport.avis]) : t("mi.es.rap.envoye") }) : t("mi.es.enregistre")}</p>
         )}
         {m.rapport?.possible ? (
           <div className={styles.bloc}>
             <fieldset className={styles.choix}>
-              <legend className={styles.labelCode}>Résultat</legend>
+              <legend className={styles.labelCode}>{t("mi.es.resultat")}</legend>
               {RESULTATS_ESSAI.map(([cle, libelle]) => (
-                <label key={cle}><input type="radio" name="resultat-essai" value={cle} checked={resultat === cle} onChange={() => setResultat(cle)} /> {libelle}</label>
+                <label key={cle}><input type="radio" name="resultat-essai" value={cle} checked={resultat === cle} onChange={() => setResultat(cle)} /> {libelleOu(t, `mi.es.res.${cle}`, libelle)}</label>
               ))}
             </fieldset>
             {resultat === "reporte" && (
               <div className={styles.champs}>
-                <label>Nouvelle date<input type="date" value={nouvelleDate} onChange={(e) => setNouvelleDate(e.target.value)} /></label>
-                <label>Heure<input type="time" value={nouvelleHeure} onChange={(e) => setNouvelleHeure(e.target.value)} /></label>
+                <label>{t("mi.es.nouvelleDate")}<input type="date" value={nouvelleDate} onChange={(e) => setNouvelleDate(e.target.value)} /></label>
+                <label>{t("mi.es.heure")}<input type="time" value={nouvelleHeure} onChange={(e) => setNouvelleHeure(e.target.value)} /></label>
               </div>
             )}
-            <label className={styles.labelCode} htmlFor="note-essai">Remarque pour votre responsable (facultatif)</label>
-            <textarea id="note-essai" className={styles.zone} rows={3} maxLength={900} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex : souhaite une reprise de son véhicule" />
-            {attente && resultat !== "reporte" && <p className={styles.note} role="note">Le compte rendu s'envoie à partir du {fmtCourt(attente)}.</p>}
+            <label className={styles.labelCode} htmlFor="note-essai">{t("mi.es.remarque")}</label>
+            <textarea id="note-essai" className={styles.zone} rows={3} maxLength={900} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("mi.es.exRemarque")} />
+            {attente && resultat !== "reporte" && <p className={styles.note} role="note">{t("mi.es.aPartir", { date: fmtCourt(attente, lang) })}</p>}
             <button type="button" className={styles.action} disabled={envoi || bloque} onClick={envoyer}>
-              Envoyer le compte rendu <ChevronRight size={20} aria-hidden="true" />
+              {t("mi.es.envoyer")} <ChevronRight size={20} aria-hidden="true" />
             </button>
           </div>
-        ) : (!m.dernierRapport && !fait && <p className={styles.note}>Le compte rendu s'envoie une fois le rendez-vous confirmé par le client.</p>)}
+        ) : (!m.dernierRapport && !fait && <p className={styles.note}>{t("mi.es.apresConf")}</p>)}
         {erreur && <p className={styles.erreur} role="status">{erreur}</p>}
       </section>
     </main>
@@ -406,6 +414,7 @@ const ETAT_DOCUMENT = { en_attente: "À joindre", fourni: "Joint", valide: "Vali
 const TYPES_TRANSPORT = [["maritime", "Maritime"], ["terrestre", "Terrestre"], ["aerien", "Aérien"]];
 
 function VueDossier({ m, jeton, charger }) {
+  const { t, lang } = useI18n();
   const [document, setDocument] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState(null);
@@ -423,11 +432,11 @@ function VueDossier({ m, jeton, charger }) {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(d.message || "Action refusée."); return false; }
+      if (!r.ok) { setErreur(d.message || t("mi.actionRefusee")); return false; }
       setSucces(ok);
       await charger();
       return true;
-    } catch { setErreur("Réseau indisponible : réessayez une fois la connexion revenue."); return false; }
+    } catch { setErreur(t("mi.reseau")); return false; }
     finally { setEnvoi(false); }
   };
 
@@ -437,86 +446,86 @@ function VueDossier({ m, jeton, charger }) {
     if (!file || !document) return;
     let lu;
     try { lu = await lireDocument(file); } catch (err) { setErreur(err.message); return; }
-    const libelle = m.documents.find((d) => d.cle === document)?.libelle || "Document";
-    if (await poster("document", { document, fichier: lu.data }, `${libelle} : joint. Merci !`)) setDocument("");
+    const libelle = m.documents.find((d) => d.cle === document)?.libelle || t("mi.do.document");
+    if (await poster("document", { document, fichier: lu.data }, t("mi.do.joint", { doc: libelle }))) setDocument("");
   };
 
   return (
     <main className={styles.page}>
       <section className={styles.carte}>
-        <p className={styles.ref}>Dossier d'export {m.reference || ""}</p>
-        <h1 className={styles.titre}>{m.intervenant ? `Bonjour ${m.intervenant}` : "Dossier d'export"}</h1>
+        <p className={styles.ref}>{t("mi.do.ref", { ref: m.reference || "" })}</p>
+        <h1 className={styles.titre}>{m.intervenant ? t("mi.bonjour", { nom: m.intervenant }) : t("mi.do.titre")}</h1>
         <div className={styles.ligne}><Car size={18} aria-hidden="true" /><strong>{m.vehicule}{m.annee && !String(m.vehicule).includes(String(m.annee)) ? ` (${m.annee})` : ""}</strong></div>
-        {m.vin && <p className={styles.note}>VIN : {m.vin}</p>}
-        {destination && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>Destination : {destination}</span></div>}
-        {m.acheteur && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>Acheteur : {m.acheteur}</span></div>}
+        {m.vin && <p className={styles.note}>{t("mi.do.vin", { vin: m.vin })}</p>}
+        {destination && <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{t("mi.do.destination", { d: destination })}</span></div>}
+        {m.acheteur && <div className={styles.ligne}><Users size={18} aria-hidden="true" /><span>{t("mi.do.acheteur", { nom: m.acheteur })}</span></div>}
         {m.incoterm && (
-          <p className={styles.note}>Incoterm : {m.incoterm.regle}{m.incoterm.lieu ? ` ${m.incoterm.lieu}` : ""}{m.incoterm.convenu ? " (convenu avec l'acheteur)" : " (à confirmer avec votre responsable)"}</p>
+          <p className={styles.note}>{t("mi.do.incoterm", { regle: `${m.incoterm.regle}${m.incoterm.lieu ? ` ${m.incoterm.lieu}` : ""}` })}{t(m.incoterm.convenu ? "mi.do.convenu" : "mi.do.aConfirmer")}</p>
         )}
-        <p className={styles.note}>Les coordonnées de l'acheteur et les montants restent chez votre responsable : adressez-vous à lui en cas de question.</p>
+        <p className={styles.note}>{t("mi.do.coords")}</p>
         {succes && <p className={styles.succes} role="status"><Check size={16} aria-hidden="true" /> {succes}</p>}
         {erreur && <p className={styles.erreur} role="status">{erreur}</p>}
       </section>
 
       <section className={styles.carte} aria-labelledby="docs-titre">
-        <h2 id="docs-titre" className={styles.sousTitre}><FileText size={16} aria-hidden="true" /> Documents d'export</h2>
+        <h2 id="docs-titre" className={styles.sousTitre}><FileText size={16} aria-hidden="true" /> {t("mi.do.docsTitre")}</h2>
         <ul className={styles.etapes}>
           {m.documents.map((d) => (
             <li key={d.cle} className={["fourni", "valide"].includes(d.statut) ? styles.faite : undefined}>
-              {["fourni", "valide"].includes(d.statut) ? <Check size={16} aria-hidden="true" /> : <span className={styles.puce} aria-hidden="true" />} {d.libelle} — {ETAT_DOCUMENT[d.statut] || d.statut}
+              {["fourni", "valide"].includes(d.statut) ? <Check size={16} aria-hidden="true" /> : <span className={styles.puce} aria-hidden="true" />} {d.libelle} — {ETAT_DOCUMENT[d.statut] ? libelleOu(t, `mi.do.etat.${d.statut}`, ETAT_DOCUMENT[d.statut]) : d.statut}
             </li>
           ))}
         </ul>
         <div className={styles.bloc}>
-          <label className={styles.labelCode} htmlFor="doc-choix">Document à joindre</label>
+          <label className={styles.labelCode} htmlFor="doc-choix">{t("mi.do.aJoindre")}</label>
           <select id="doc-choix" className={styles.zone} value={document} onChange={(e) => setDocument(e.target.value)}>
-            <option value="">Choisir…</option>
+            <option value="">{t("mi.do.choisir")}</option>
             {m.documents.filter((d) => d.statut !== "valide" && d.statut !== "non_requis").map((d) => <option key={d.cle} value={d.cle}>{d.libelle}</option>)}
           </select>
-          <input ref={fichierRef} type="file" accept="image/*,application/pdf" hidden onChange={joindre} aria-label="Fichier du document" />
+          <input ref={fichierRef} type="file" accept="image/*,application/pdf" hidden onChange={joindre} aria-label={t("mi.do.fichier")} />
           <button type="button" className={styles.action} disabled={envoi || !document} onClick={() => fichierRef.current?.click()}>
-            <Camera size={18} aria-hidden="true" /> Photo ou PDF du document
+            <Camera size={18} aria-hidden="true" /> {t("mi.do.photoPdf")}
           </button>
-          <p className={styles.note}>Seule l'équipe VIT AUTO valide un document : vous le joignez, elle le contrôle.</p>
+          <p className={styles.note}>{t("mi.do.seuleEquipe")}</p>
         </div>
       </section>
 
       {m.actions?.expedier && (
         <section className={styles.carte} aria-labelledby="exp-titre">
-          <h2 id="exp-titre" className={styles.sousTitre}><Ship size={16} aria-hidden="true" /> Déclarer l'expédition</h2>
-          {m.actions.inspectionRequise && <p className={styles.note} role="note">Joignez d'abord les documents d'inspection : le véhicule ne part pas sans eux.</p>}
+          <h2 id="exp-titre" className={styles.sousTitre}><Ship size={16} aria-hidden="true" /> {t("mi.do.expTitre")}</h2>
+          {m.actions.inspectionRequise && <p className={styles.note} role="note">{t("mi.do.inspection")}</p>}
           <div className={styles.champs}>
-            <label>Transporteur ou compagnie<input value={exp.transporteur} maxLength={120} onChange={(e) => setExp({ ...exp, transporteur: e.target.value })} placeholder="Ex : CMA CGM" /></label>
-            <label>N° de suivi ou de connaissement<input value={exp.suivi} maxLength={120} onChange={(e) => setExp({ ...exp, suivi: e.target.value })} /></label>
-            <label>Transport<select value={exp.type} onChange={(e) => setExp({ ...exp, type: e.target.value })}>{TYPES_TRANSPORT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-            <label>Arrivée prévue<input type="date" value={exp.arriveePrevue} onChange={(e) => setExp({ ...exp, arriveePrevue: e.target.value })} /></label>
+            <label>{t("mi.do.transporteur")}<input value={exp.transporteur} maxLength={120} onChange={(e) => setExp({ ...exp, transporteur: e.target.value })} placeholder={t("mi.do.exTransporteur")} /></label>
+            <label>{t("mi.do.suivi")}<input value={exp.suivi} maxLength={120} onChange={(e) => setExp({ ...exp, suivi: e.target.value })} /></label>
+            <label>{t("mi.do.transport")}<select value={exp.type} onChange={(e) => setExp({ ...exp, type: e.target.value })}>{TYPES_TRANSPORT.map(([v, l]) => <option key={v} value={v}>{libelleOu(t, `si.dem.mode.${v}`, l)}</option>)}</select></label>
+            <label>{t("mi.do.arrivee")}<input type="date" value={exp.arriveePrevue} onChange={(e) => setExp({ ...exp, arriveePrevue: e.target.value })} /></label>
           </div>
           <button type="button" className={styles.action} disabled={envoi || m.actions.inspectionRequise || !exp.transporteur.trim()}
-            onClick={() => poster("expedition", exp, "Expédition déclarée : l'acheteur est prévenu.")}>
-            Véhicule expédié <ChevronRight size={20} aria-hidden="true" />
+            onClick={() => poster("expedition", exp, t("mi.do.okExp"))}>
+            {t("mi.do.expedie")} <ChevronRight size={20} aria-hidden="true" />
           </button>
         </section>
       )}
 
       {m.actions?.suivi && (
         <section className={styles.carte} aria-labelledby="transport-titre">
-          <h2 id="transport-titre" className={styles.sousTitre}><Ship size={16} aria-hidden="true" /> Transport</h2>
+          <h2 id="transport-titre" className={styles.sousTitre}><Ship size={16} aria-hidden="true" /> {t("mi.do.transport")}</h2>
           {m.transport?.transporteur && <p className={styles.note}>{m.transport.transporteur}{m.transport.suivi ? ` · ${m.transport.suivi}` : ""}</p>}
-          {m.transport?.etat && <p className={styles.note}>Dernier point : {m.transport.etat}</p>}
-          {m.transport?.arriveePrevue && <p className={styles.note}>Arrivée prévue : {fmtJour(m.transport.arriveePrevue)}</p>}
+          {m.transport?.etat && <p className={styles.note}>{t("mi.do.dernierPoint", { etat: m.transport.etat })}</p>}
+          {m.transport?.arriveePrevue && <p className={styles.note}>{t("mi.do.arriveeLe", { date: fmtJour(m.transport.arriveePrevue, t, lang) })}</p>}
           <div className={styles.champs}>
-            <label>Où en est le transport ?<input value={etat} maxLength={200} onChange={(e) => setEtat(e.target.value)} placeholder="Ex : arrivé au port de Casablanca" /></label>
-            <label>Nouvelle arrivée prévue<input type="date" value={arrivee} onChange={(e) => setArrivee(e.target.value)} /></label>
+            <label>{t("mi.do.ouEn")}<input value={etat} maxLength={200} onChange={(e) => setEtat(e.target.value)} placeholder={t("mi.do.exEtat")} /></label>
+            <label>{t("mi.do.nouvelleArrivee")}<input type="date" value={arrivee} onChange={(e) => setArrivee(e.target.value)} /></label>
           </div>
           <button type="button" className={styles.action} disabled={envoi || (!etat.trim() && !arrivee)}
-            onClick={async () => { if (await poster("transport", { etat, arriveePrevue: arrivee }, "Transport mis à jour : l'acheteur est prévenu.")) { setEtat(""); setArrivee(""); } }}>
-            Mettre à jour <ChevronRight size={20} aria-hidden="true" />
+            onClick={async () => { if (await poster("transport", { etat, arriveePrevue: arrivee }, t("mi.do.okTransport"))) { setEtat(""); setArrivee(""); } }}>
+            {t("mi.do.maj")} <ChevronRight size={20} aria-hidden="true" />
           </button>
         </section>
       )}
 
       <section className={styles.carte} aria-labelledby="etapes-dossier">
-        <h2 id="etapes-dossier" className={styles.sousTitre}>Étapes</h2>
+        <h2 id="etapes-dossier" className={styles.sousTitre}>{t("mi.etapes")}</h2>
         <ol className={styles.etapes}>
           {m.etapes.map((e) => (
             <li key={e.cle} className={e.faite ? styles.faite : e.courante ? styles.courante : undefined}>
@@ -529,7 +538,21 @@ function VueDossier({ m, jeton, charger }) {
   );
 }
 
+// Durée d'une mission chauffeur, dans la langue de l'interface
+// (mêmes règles que libelleDureeChauffeur, qui reste le repli).
+function dureeLangue(duree, t) {
+  const { unite, quantite, heures } = duree || {};
+  const n = Number(quantite) || 0;
+  if (unite === "journee" && n) return t(n > 1 ? "mi.du.jours" : "mi.du.jour", { n });
+  if (unite === "mois" && n) return t(n > 1 ? "mi.du.mois" : "mi.du.mois1", { n });
+  if (unite === "demi_journee" && n) return t(n > 1 ? "mi.du.demis" : "mi.du.demi", { n });
+  if (unite === "transfert" && n) return t(n > 1 ? "mi.du.ar" : "mi.du.as");
+  if (heures) return t("mi.du.h", { n: heures });
+  return libelleDureeChauffeur(duree || {});
+}
+
 export default function MissionIntervenant() {
+  const { t, lang } = useI18n();
   const { jeton } = useParams();
   const [mission, setMission] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -539,16 +562,16 @@ export default function MissionIntervenant() {
   const minuteur = useRef(null);
 
   // Jamais indexé : l'adresse porte un jeton secret.
-  useDocumentMeta({ title: "Ma mission", description: "Mission VIT AUTO.", robots: "noindex, nofollow" });
+  useDocumentMeta({ title: t("mi.ch.titre"), description: t("mi.ch.metaDesc"), robots: "noindex, nofollow" });
 
   const charger = useCallback(async () => {
     try {
       const r = await fetch(`/api/bookings/mission/${encodeURIComponent(jeton)}`);
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(d.message || "Lien de mission invalide ou expiré."); setMission(null); return; }
+      if (!r.ok) { setErreur(d.message || t("mi.ch.lienInvalide")); setMission(null); return; }
       setMission(d); setErreur(null);
-    } catch { setErreur("Réseau indisponible : la mission se recharge dès le retour de la connexion."); }
-  }, [jeton]);
+    } catch { setErreur(t("mi.ch.reseauRecharge")); }
+  }, [jeton, t]);
 
   useEffect(() => { charger(); }, [charger]);
   useEffect(() => {
@@ -564,14 +587,14 @@ export default function MissionIntervenant() {
           const r = await fetch(`/api/bookings/mission/${encodeURIComponent(jeton)}/position`, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat, lng, precision: accuracy }),
           });
-          if (!r.ok) { const d = await r.json().catch(() => ({})); setInfoGps(d.message || "Position non transmise."); setPartage(false); }
+          if (!r.ok) { const d = await r.json().catch(() => ({})); setInfoGps(d.message || t("mi.ch.posNon")); setPartage(false); }
           else setInfoGps(null);
-        } catch { setInfoGps("Réseau indisponible : la position sera renvoyée dès le retour de la connexion."); }
+        } catch { setInfoGps(t("mi.ch.posReseau")); }
       },
-      (err) => { setInfoGps(messageErreurPosition(err)); setPartage(false); },
+      (err) => { setInfoGps(libelleOu(t, `mi.gps.${motifErreurPosition(err)}`, messageErreurPosition(err))); setPartage(false); },
       { enableHighAccuracy: true, timeout: 15000 },
     );
-  }, [jeton]);
+  }, [jeton, t]);
 
   // En route vers le client : le partage démarre de lui-même.
   useEffect(() => {
@@ -601,9 +624,9 @@ export default function MissionIntervenant() {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ statut: mission.action.statut }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) setErreur(d.message || "Étape refusée.");
+      if (!r.ok) setErreur(d.message || t("mi.ch.etapeRefusee"));
       await charger();
-    } catch { setErreur("Réseau indisponible : réessayez une fois la connexion revenue."); }
+    } catch { setErreur(t("mi.reseau")); }
     finally { setEnvoi(false); }
   };
 
@@ -611,9 +634,9 @@ export default function MissionIntervenant() {
     return (
       <main className={styles.page}>
         <section className={styles.carte}>
-          <h1 className={styles.titre}>Ma mission</h1>
-          <p className={erreur ? styles.erreur : styles.note} role="status">{erreur || "Chargement de la mission…"}</p>
-          {erreur && <p className={styles.note}>Demandez un nouveau lien à votre responsable.</p>}
+          <h1 className={styles.titre}>{t("mi.ch.titre")}</h1>
+          <p className={erreur ? styles.erreur : styles.note} role="status">{erreur || t("mi.ch.chargement")}</p>
+          {erreur && <p className={styles.note}>{t("mi.ch.nouveauLien")}</p>}
         </section>
       </main>
     );
@@ -624,11 +647,11 @@ export default function MissionIntervenant() {
     <div className={styles.gps}>
       {partage ? (
         <>
-          <p className={styles.succes}><Radio size={16} aria-hidden="true" /> Position partagée avec le client pendant le trajet.</p>
-          <button type="button" className={styles.secondaire} onClick={arreterPartage}><Square size={16} aria-hidden="true" /> Arrêter le partage</button>
+          <p className={styles.succes}><Radio size={16} aria-hidden="true" /> {t("mi.ch.posPartagee")}</p>
+          <button type="button" className={styles.secondaire} onClick={arreterPartage}><Square size={16} aria-hidden="true" /> {t("mi.ch.arreter")}</button>
         </>
       ) : (
-        <button type="button" className={styles.secondaire} onClick={() => setPartage(true)}><Radio size={16} aria-hidden="true" /> Partager ma position</button>
+        <button type="button" className={styles.secondaire} onClick={() => setPartage(true)}><Radio size={16} aria-hidden="true" /> {t("mi.ch.partager")}</button>
       )}
       {infoGps && <p className={styles.erreur} role="status">{infoGps}</p>}
     </div>
@@ -652,40 +675,40 @@ export default function MissionIntervenant() {
   return (
     <main className={styles.page}>
       <section className={styles.carte}>
-        <p className={styles.ref}>Mission {m.reference || ""}</p>
-        <h1 className={styles.titre}>Bonjour {m.chauffeur?.split(" ")[0] || ""}</h1>
-        {m.annulee && <p className={styles.erreur} role="status">Cette mission a été annulée. Rien à faire de plus.</p>}
-        {m.terminee && <p className={styles.succes} role="status">Mission terminée. Merci !</p>}
+        <p className={styles.ref}>{t("mi.ch.ref", { ref: m.reference || "" })}</p>
+        <h1 className={styles.titre}>{t("mi.bonjour", { nom: m.chauffeur?.split(" ")[0] || "" })}</h1>
+        {m.annulee && <p className={styles.erreur} role="status">{t("mi.ch.annulee")}</p>}
+        {m.terminee && <p className={styles.succes} role="status">{t("mi.ch.terminee")}</p>}
 
-        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><strong>{fmtQuand(m.date)}</strong></div>
-        <div className={styles.ligne}><span>{libelleDureeChauffeur(m.duree || {})}</span>{m.client && <span>· Client : {m.client}</span>}</div>
+        <div className={styles.ligne}><CalendarDays size={18} aria-hidden="true" /><strong>{fmtQuand(m.date, t, lang)}</strong></div>
+        <div className={styles.ligne}><span>{dureeLangue(m.duree, t)}</span>{m.client && <span>· {t("mi.client", { nom: m.client })}</span>}</div>
         {(m.lieuDepart || m.destination) && (
-          <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{m.lieuDepart || "Départ à préciser"}{m.destination ? ` → ${m.destination}` : ""}</span></div>
+          <div className={styles.ligne}><MapPin size={18} aria-hidden="true" /><span>{m.lieuDepart || t("mi.ch.departAPreciser")}{m.destination ? ` → ${m.destination}` : ""}</span></div>
         )}
         <div className={styles.details}>
-          {m.passagers != null && <span><Users size={16} aria-hidden="true" /> {m.passagers} passager(s)</span>}
-          {m.bagages != null && <span><Luggage size={16} aria-hidden="true" /> {m.bagages} bagage(s)</span>}
-          {m.numeroVol && <span><Plane size={16} aria-hidden="true" /> Vol {m.numeroVol}</span>}
+          {m.passagers != null && <span><Users size={16} aria-hidden="true" /> {t("mi.ch.passagers", { n: m.passagers })}</span>}
+          {m.bagages != null && <span><Luggage size={16} aria-hidden="true" /> {t("mi.ch.bagages", { n: m.bagages })}</span>}
+          {m.numeroVol && <span><Plane size={16} aria-hidden="true" /> {t("mi.ch.vol", { n: m.numeroVol })}</span>}
         </div>
-        {m.notes && <p className={styles.note}>Précisions du client : {m.notes}</p>}
-        {m.vehicule && <p className={styles.note}>Véhicule : {m.vehicule}</p>}
+        {m.notes && <p className={styles.note}>{t("mi.ch.precisions", { txt: m.notes })}</p>}
+        {m.vehicule && <p className={styles.note}>{t("mi.ch.vehicule", { v: m.vehicule })}</p>}
 
         {m.action && (
           <>
             <button type="button" className={styles.action} disabled={envoi || !!attente} onClick={avancer}>
               {m.action.libelle} <ChevronRight size={20} aria-hidden="true" />
             </button>
-            {attente && <p className={styles.note} role="note">Disponible à partir du {fmtCourt(attente)}.</p>}
+            {attente && <p className={styles.note} role="note">{t("mi.ch.disponible", { date: fmtCourt(attente, lang) })}</p>}
           </>
         )}
         {!m.action && !m.annulee && !m.terminee && (
-          <p className={styles.note}>Le client confirme la fin de la mission depuis son espace.</p>
+          <p className={styles.note}>{t("mi.ch.clientConfirme")}</p>
         )}
         {erreur && <p className={styles.erreur} role="status">{erreur}</p>}
 
         {cap && !m.annulee && !m.terminee && (
           <a className={styles.secondaire} href={itineraire(cap, versClient ? m.lieuDepartPosition : null)} target="_blank" rel="noopener noreferrer">
-            <Navigation size={18} aria-hidden="true" /> Itinéraire {versClient ? "vers le client" : "vers la destination"}
+            <Navigation size={18} aria-hidden="true" /> {t(versClient ? "mi.itiClient" : "mi.ch.itiDest")}
           </a>
         )}
 
@@ -693,7 +716,7 @@ export default function MissionIntervenant() {
       </section>
 
       <section className={styles.carte} aria-labelledby="etapes-titre">
-        <h2 id="etapes-titre" className={styles.sousTitre}>Étapes</h2>
+        <h2 id="etapes-titre" className={styles.sousTitre}>{t("mi.etapes")}</h2>
         <ol className={styles.etapes}>
           {m.etapes.map((e) => (
             <li key={e.cle} className={e.faite ? styles.faite : e.courante ? styles.courante : undefined}>

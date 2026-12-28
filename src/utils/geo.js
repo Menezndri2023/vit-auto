@@ -79,15 +79,24 @@ export async function adresseDePosition(lat, lng) {
   return morceaux.join(", ") || null;
 }
 
+// Cause de l'échec : refusNatif, refusWeb, delai ou indisponible
+// (permet aux pages traduites de choisir leur texte).
+export function motifErreurPosition(err) {
+  if (err?.code === 1) return Capacitor.isNativePlatform() ? "refusNatif" : "refusWeb";
+  if (err?.code === 3) return "delai";
+  return "indisponible";
+}
+
+const MESSAGES_POSITION = {
+  refusNatif: "Localisation refusée : autorisez-la dans Réglages › VIT AUTO › Position, puis réessayez.",
+  refusWeb: "Localisation refusée : autorisez-la pour ce site (icône à gauche de l'adresse, ou Réglages › Safari › Position), puis réessayez.",
+  delai: "La position met trop de temps à arriver : rapprochez-vous d'une fenêtre ou saisissez l'adresse.",
+  indisponible: "Position indisponible : activez la localisation de l'appareil ou saisissez l'adresse.",
+};
+
 // Message clair selon la cause (refus, indisponible, délai dépassé).
 export function messageErreurPosition(err) {
-  if (err?.code === 1) {
-    return Capacitor.isNativePlatform()
-      ? "Localisation refusée : autorisez-la dans Réglages › VIT AUTO › Position, puis réessayez."
-      : "Localisation refusée : autorisez-la pour ce site (icône à gauche de l'adresse, ou Réglages › Safari › Position), puis réessayez.";
-  }
-  if (err?.code === 3) return "La position met trop de temps à arriver : rapprochez-vous d'une fenêtre ou saisissez l'adresse.";
-  return "Position indisponible : activez la localisation de l'appareil ou saisissez l'adresse.";
+  return MESSAGES_POSITION[motifErreurPosition(err)];
 }
 
 // Distance en km entre deux points GPS (formule de Haversine) — même formule
