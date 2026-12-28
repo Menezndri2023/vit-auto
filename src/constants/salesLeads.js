@@ -96,12 +96,13 @@ export const HISTORY_LABELS = {
   partner_note:                  "Note du vendeur",
 };
 
-export function fmtLeadDate(d, withTime = false) {
+// Locale facultative (28/12/2026) : fr-FR par défaut, celle de l'interface sinon.
+export function fmtLeadDate(d, withTime = false, loc = "fr-FR") {
   if (!d) return "";
   const date = new Date(d);
   if (isNaN(date)) return "";
-  return date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
-    + (withTime ? ` ${date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "");
+  return date.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+    + (withTime ? ` ${date.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" })}` : "");
 }
 
 export function fmtResponseTime(ms) {

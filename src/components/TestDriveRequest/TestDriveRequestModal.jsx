@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useCurrency } from "../../context/CurrencyContext";
+import { useI18n } from "../../context/I18nContext";
+import { libelleOu } from "../../utils/localeLangue";
+import { creneauLead } from "../../utils/salesLeadsLangue";
 import styles from "./TestDriveRequestModal.module.css";
 
 // Formulaire « Demander un essai » / « Être rappelé » — un seul écran, mobile
@@ -32,6 +35,8 @@ function todayISO() {
 }
 
 export default function TestDriveRequestModal({ open, vehicle, essaiCreneaux = null, mode = "test_drive", onClose }) {
+  const { t } = useI18n();
+  const nomJour = (j) => libelleOu(t, `ve.jour.${j}`, LIBELLES_JOURS[j]);
   const { user, isAuthenticated, authFetch } = useAuth();
   const { countryCode } = useCurrency();
   const isCallback = mode === "callback";
@@ -115,7 +120,7 @@ export default function TestDriveRequestModal({ open, vehicle, essaiCreneaux = n
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || "Envoi impossible pour le moment.");
+      if (!res.ok) throw new Error(data.message || t("ve.dm.envoiImpossible"));
       setDone(data);
     } catch (err) {
       setError(err.message);
@@ -130,19 +135,20 @@ export default function TestDriveRequestModal({ open, vehicle, essaiCreneaux = n
     <div className={styles.overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="tdr-title">
         <div className={styles.handle} />
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Fermer">×</button>
+        <button type="button" className={styles.close} onClick={onClose} aria-label={t("ve.op.fermer")}>×</button>
 
         {done ? (
           <div className={styles.success}>
             <div className={styles.successIcon}><Ico e="✅" /></div>
-            <h2 className={styles.title}>{done.duplicate ? "Demande déjà enregistrée" : isCallback ? "Demande de rappel envoyée" : "Demande d'essai envoyée"}</h2>
+            <h2 className={styles.title}>{done.duplicate ? t("ve.dm.dejaEnregistree") : isCallback ? t("ve.dm.rappelEnvoye") : t("ve.dm.essaiEnvoye")}</h2>
             <p className={styles.lead}>
-              Référence <strong>{done.lead?.reference}</strong>. Le vendeur vous répond rapidement — vous serez prévenu par
-              {done.lead?.client?.userId ? " notification" : " SMS / WhatsApp"}{done.lead?.client?.email ? " et e-mail" : ""}.
+              {t("ve.dm.reference")} <strong>{done.lead?.reference}</strong>. {done.lead?.client?.userId
+                ? (done.lead?.client?.email ? t("ve.dm.prevenuNotifMail") : t("ve.dm.prevenuNotif"))
+                : (done.lead?.client?.email ? t("ve.dm.prevenuSmsMail") : t("ve.dm.prevenuSms"))}
             </p>
-            <Link to={done.accessPath || "/dashboard"} className={styles.primary} onClick={onClose}>Suivre ma demande</Link>
+            <Link to={done.accessPath || "/dashboard"} className={styles.primary} onClick={onClose}>{t("ve.dm.suivre")}</Link>
             {!isAuthenticated && (
-              <p className={styles.hint}>Conservez le lien reçu : il vous permet d'accepter un autre créneau ou d'annuler sans créer de compte.</p>
+              <p className={styles.hint}>{t("ve.dm.conservez")}</p>
             )}
           </div>
         ) : !isAuthenticated ? (
@@ -150,37 +156,37 @@ export default function TestDriveRequestModal({ open, vehicle, essaiCreneaux = n
           // un visiteur est renvoyé vers la connexion, puis revient sur l'annonce.
           <div className={styles.success}>
             <div className={styles.successIcon}><Ico e="🔐" /></div>
-            <h2 id="tdr-title" className={styles.title}>{isCallback ? "Être rappelé" : "Demander un essai"}</h2>
-            <p className={styles.lead}>Connectez-vous (ou créez un compte en une minute) pour envoyer votre demande et la suivre depuis votre espace.</p>
-            <Link to="/login" state={{ from: { pathname: window.location.pathname + window.location.search } }} className={styles.primary} onClick={onClose}>Se connecter</Link>
-            <Link to="/register" state={{ from: { pathname: window.location.pathname + window.location.search } }} className={styles.hint} onClick={onClose} style={{ display: "block", marginTop: 10 }}>Créer un compte</Link>
+            <h2 id="tdr-title" className={styles.title}>{isCallback ? t("ve.dm.etreRappele") : t("ve.dm.demanderEssai")}</h2>
+            <p className={styles.lead}>{t("ve.dm.connectez")}</p>
+            <Link to="/login" state={{ from: { pathname: window.location.pathname + window.location.search } }} className={styles.primary} onClick={onClose}>{t("ve.dm.seConnecter")}</Link>
+            <Link to="/register" state={{ from: { pathname: window.location.pathname + window.location.search } }} className={styles.hint} onClick={onClose} style={{ display: "block", marginTop: 10 }}>{t("ve.dm.creerCompte")}</Link>
           </div>
         ) : (
           <form onSubmit={submit} className={styles.form} noValidate>
-            <h2 id="tdr-title" className={styles.title}>{isCallback ? "Être rappelé" : "Demander un essai"}</h2>
+            <h2 id="tdr-title" className={styles.title}>{isCallback ? t("ve.dm.etreRappele") : t("ve.dm.demanderEssai")}</h2>
             <p className={styles.lead}>
-              {vehicle?.name || vehicle?.title}{vehicle?.ville ? ` — ${vehicle.ville}` : ""}. {isCallback ? "Le vendeur vous rappelle au numéro indiqué." : "Choisissez votre créneau, le vendeur confirme sous 2 h."}
+              {vehicle?.name || vehicle?.title}{vehicle?.ville ? ` — ${vehicle.ville}` : ""}. {isCallback ? t("ve.dm.rappelInfo") : t("ve.dm.essaiInfo")}
             </p>
 
             <div className={styles.row2}>
               <label className={styles.field}>
-                <span>Prénom *</span>
+                <span>{t("ve.dm.prenom")}</span>
                 <input ref={firstFieldRef} value={form.firstName} onChange={set("firstName")} autoComplete="given-name" required />
               </label>
               <label className={styles.field}>
-                <span>Nom</span>
+                <span>{t("ve.dm.nom")}</span>
                 <input value={form.lastName} onChange={set("lastName")} autoComplete="family-name" />
               </label>
             </div>
 
             <label className={styles.field}>
-              <span>Téléphone *</span>
+              <span>{t("ve.dm.tel")}</span>
               <input type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" placeholder="+212 6 00 00 00 00" required />
             </label>
 
             <label className={styles.check}>
               <input type="checkbox" checked={form.sameWhatsapp} onChange={set("sameWhatsapp")} />
-              <span>Même numéro sur WhatsApp</span>
+              <span>{t("ve.dm.memeWa")}</span>
             </label>
             {!form.sameWhatsapp && (
               <label className={styles.field}>
@@ -190,55 +196,55 @@ export default function TestDriveRequestModal({ open, vehicle, essaiCreneaux = n
             )}
 
             <label className={styles.field}>
-              <span>Ville</span>
-              <input value={form.city} onChange={set("city")} autoComplete="address-level2" placeholder={vehicle?.ville || "Votre ville"} />
+              <span>{t("ve.dm.ville")}</span>
+              <input value={form.city} onChange={set("city")} autoComplete="address-level2" placeholder={vehicle?.ville || t("ve.dm.villeEx")} />
             </label>
 
             {!isCallback && (
               <>
                 {creneaux && (
                   <p className={styles.hint} data-testid="creneaux-vendeur">
-                    Le vendeur reçoit le {creneaux.jours.map((j) => LIBELLES_JOURS[j]).join(", ")}, de {creneaux.debut} à {creneaux.fin}.
+                    {t("ve.dm.recoit", { jours: creneaux.jours.map(nomJour).join(", "), debut: creneaux.debut, fin: creneaux.fin })}
                   </p>
                 )}
                 <label className={styles.field}>
-                  <span>Date souhaitée *</span>
+                  <span>{t("ve.dm.date")}</span>
                   <input type="date" min={todayISO()} value={form.date} onChange={set("date")} required aria-invalid={jourFerme || undefined} />
                 </label>
                 {jourFerme && (
-                  <p className={styles.error} role="alert">Le vendeur ne reçoit pas le {LIBELLES_JOURS[jourChoisi]} : choisissez un autre jour.</p>
+                  <p className={styles.error} role="alert">{t("ve.dm.jourFerme", { jour: nomJour(jourChoisi) })}</p>
                 )}
                 <div className={styles.field}>
-                  <span>Créneau souhaité *</span>
-                  <div className={styles.chips} role="radiogroup" aria-label="Créneau">
+                  <span>{t("ve.dm.creneau")}</span>
+                  <div className={styles.chips} role="radiogroup" aria-label={t("ve.dm.creneauAria")}>
                     {SLOTS.filter((s) => creneauPossible(creneaux, s.key)).map((s) => (
                       <button key={s.key} type="button" role="radio" aria-checked={form.slot === s.key}
                         className={[styles.chip, form.slot === s.key ? styles.chipOn : ""].join(" ")}
                         onClick={() => set("slot")(s.key)}>
-                        {s.label}
+                        {s.key === "custom" ? t("ve.creneau.autre") : creneauLead(t, s.key)}
                       </button>
                     ))}
                   </div>
                   {form.slot === "custom" && (
-                    <input className={styles.inline} value={form.customSlot} onChange={set("customSlot")} placeholder={creneaux ? `Entre ${creneaux.debut} et ${creneaux.fin}` : "Ex : samedi vers 11 h"} />
+                    <input className={styles.inline} value={form.customSlot} onChange={set("customSlot")} placeholder={creneaux ? t("ve.dm.entre", { debut: creneaux.debut, fin: creneaux.fin }) : t("ve.cl.creneauEx")} />
                   )}
                 </div>
               </>
             )}
 
             <label className={styles.field}>
-              <span>Message (facultatif)</span>
-              <textarea rows={2} value={form.message} onChange={set("message")} placeholder="Une question, une précision…" />
+              <span>{t("ve.op.message")}</span>
+              <textarea rows={2} value={form.message} onChange={set("message")} placeholder={t("ve.dm.messageEx")} />
             </label>
 
             <details className={styles.more}>
-              <summary>Précisions (facultatif)</summary>
+              <summary>{t("ve.dm.precisions")}</summary>
               <div className={styles.chips}>
                 {[["financing", "Financement souhaité"], ["multipleVehicles", "Plusieurs véhicules"], ["urgent", "Urgent"]].map(([k, label]) => (
                   <button key={k} type="button" aria-pressed={form[k]}
                     className={[styles.chip, form[k] ? styles.chipOn : ""].join(" ")}
                     onClick={() => setForm((f) => ({ ...f, [k]: !f[k] }))}>
-                    {label}
+                    {libelleOu(t, `ve.dm.opt.${k}`, label)}
                   </button>
                 ))}
               </div>
@@ -249,15 +255,15 @@ export default function TestDriveRequestModal({ open, vehicle, essaiCreneaux = n
 
             <label className={styles.check}>
               <input type="checkbox" checked={form.consent} onChange={set("consent")} required />
-              <span>J'accepte d'être contacté par le vendeur et VIT AUTO au sujet de {isCallback ? "ma demande" : "cet essai"}. *</span>
+              <span>{isCallback ? t("ve.dm.consentRappel") : t("ve.dm.consentEssai")}</span>
             </label>
 
             {error && <p className={styles.error} role="alert">{error}</p>}
 
             <button type="submit" className={styles.primary} disabled={!canSubmit || sending}>
-              {sending ? "Envoi…" : isCallback ? "Demander à être rappelé" : "Envoyer ma demande d'essai"}
+              {sending ? t("ve.dm.envoi") : isCallback ? t("ve.dm.demanderRappel") : t("ve.dm.envoyerEssai")}
             </button>
-            <p className={styles.hint}>Sans engagement. La vente se conclut directement avec le vendeur ; VIT AUTO vous accompagne jusqu'au bout.</p>
+            <p className={styles.hint}>{t("ve.dm.sansEngagement")}</p>
           </form>
         )}
       </div>

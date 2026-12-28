@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import TestDriveRequestModal from "./TestDriveRequestModal.jsx";
+import { I18nProvider } from "../../context/I18nContext";
 
 // Objet stable, comme le vrai contexte : un nouvel objet à chaque rendu
 // relancerait sans fin l'effet de préremplissage (dépendance `user`).
@@ -18,7 +19,7 @@ const prochain = (indexJour) => { // 0 = lundi … 6 = dimanche
   return d.toISOString().slice(0, 10);
 };
 const ouvrir = (props = {}) => render(
-  <MemoryRouter><TestDriveRequestModal open vehicle={{ _id: "v1", name: "Peugeot 208", ville: "Casablanca" }} {...props} /></MemoryRouter>,
+  <I18nProvider><MemoryRouter><TestDriveRequestModal open vehicle={{ _id: "v1", name: "Peugeot 208", ville: "Casablanca" }} {...props} /></MemoryRouter></I18nProvider>,
 );
 
 describe("Demande d'essai — créneaux du vendeur", () => {
