@@ -1852,6 +1852,12 @@ const startServer = async () => {
       const d = await appliquerDatesGrilleGratuite();
       logger.info(`[Migration] grille gratuite : dates ${d.modifie ? "posées" : "inchangées"}.`);
     });
+    // Commandes d'abonnement de septembre sans devise (accord de l'exploitant,
+    // 28/12/2026) : plus affichées aux partenaires comme sommes dues en USD.
+    await runOnceMigration("commandes-sans-devise-expirees-2026-12-28", async () => {
+      const { expirerCommandesSansDevise } = await import("./services/finance/commandesAnciennes.js");
+      logger.info(`[Migration] ${await expirerCommandesSansDevise()} abonnement(s) avec commande sans devise passée(s) en « failed ».`);
+    });
 
 
     // ── BullMQ : queues + workers (si Redis configuré) ───────────────────
