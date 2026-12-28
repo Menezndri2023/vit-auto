@@ -1,7 +1,8 @@
 import logger from "../utils/logger.js";
 import Subscription from "../models/Subscription.js";
 import { includedBoosts, INCLUDED_BOOST_TIER, INCLUDED_BOOST_MARK } from "../constants/subscriptionPlans.js";
-import { rangDeClassement } from "../services/fondateur.js";
+import { rangDeClassement, fondateurActif } from "../services/fondateur.js";
+import { LIBELLE_PLAN } from "../constants/planFeatures.js";
 import { PAYMENTS_ENABLED, PAYMENTS_DISABLED_MESSAGE } from "../config/featureFlags.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import Notification from "../models/Notification.js";
@@ -137,6 +138,18 @@ export const activatePlan = async (req, res) => {
     if (!PLAN_TIERS.includes(planTier)) {
       return res.status(400).json({ message: "Formule invalide : choisissez Pro ou Premium." });
     }
+    // Formules réservées aux partenaires (28/12/2026) : un client connecté
+    // pouvait passer une commande payante qui ne lui servait à rien.
+    const role = req.user?.role
+      ?? (await User.findById(req.user?.id || req.user?._id).select("role").lean().catch(() => null))?.role;
+    if (role !== "partenaire") {
+      return res.status(403).json({ message: "Les formules Pro et Premium sont réservées aux partenaires. Devenez partenaire pour y souscrire.", code: "RESERVE_PARTENAIRES" });
+    }
+    // Fondateur en cours : l'Espace Pro est déjà offert — le commander le ferait
+    // payer pour rien. Le Premium, au-dessus, reste possible.
+    if (planTier === "business" && await fondateurActif(req.user.id || req.user._id)) {
+      return res.status(409).json({ message: "L'Espace Pro vous est déjà offert par l'Offre Partenaire Fondateur : rien à commander.", code: "DEJA_OFFERT" });
+    }
     // Prix fixe de la grille du pays du partenaire (2026-12-03), dans sa
     // devise : la commande est passée, virée et rapprochée dans cette devise.
     const offre = await getSubscriptionOffer(planTier, await paysDuPartenaire(req.user));
@@ -202,7 +215,7 @@ export const activatePlan = async (req, res) => {
     await notifyAdmins(
       "dossier_admin",
       "💳 Demande d'abonnement partenaire",
-      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${planTier} »${annuel ? " à l'année (12 mois)" : ""} (${formaterMontant(montant, devise)}). À confirmer dans Finance › Paiements.`.trim(),
+      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${LIBELLE_PLAN[planTier] || planTier} »${annuel ? " à l'année (12 mois)" : ""} (${formaterMontant(montant, devise)}). À confirmer dans Finance › Paiements.`.trim(),
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
@@ -617,8 +630,16 @@ export async function activerPlanPaye(subDoc, entryDoc) {
   const sub = await Subscription.findById(subDoc._id);
   const entry = sub.paymentHistory.id(entryDoc._id);
 
-  const startDate = new Date();
-  const endDate   = new Date();
+  // Renouvellement de la MÊME formule encore active (28/12/2026) : la période
+  // payée s'ajoute à la fin en cours. Repartir d'aujourd'hui faisait perdre
+  // au partenaire les jours qu'il avait déjà payés. Un changement de formule
+  // (Pro → Premium) démarre, lui, à la date du jour.
+  const maintenant = new Date();
+  const finEnCours = sub.planDetails?.endDate ? new Date(sub.planDetails.endDate) : null;
+  const prolonge = sub.plan === entry.planTier && sub.planDetails?.isActive && !sub.planDetails?.isTrial
+    && finEnCours && finEnCours > maintenant;
+  const startDate = prolonge && sub.planDetails.startDate ? new Date(sub.planDetails.startDate) : maintenant;
+  const endDate   = new Date(prolonge ? finEnCours : maintenant);
   endDate.setMonth(endDate.getMonth() + (entry.dureeMois === 12 ? 12 : 1));
   sub.plan = entry.planTier;
   const devise = entry.devise || "USD";
@@ -646,7 +667,7 @@ export async function activerPlanPaye(subDoc, entryDoc) {
     // de l'Offre Partenaire Fondateur, pas de l'abonnement (décision du
     // 2026-09-09). Annoncer une réduction que le moteur de commission
     // n'applique pas produirait une réclamation à la première facture.
-    message: `Le plan « ${sub.plan} » est actif jusqu'au ${sub.planDetails.endDate.toLocaleDateString("fr-FR")}${moisOfferts ? ` (dont ${moisOfferts} mois offert${moisOfferts > 1 ? "s" : ""} par parrainage)` : ""} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.`,
+    message: `Le plan « ${LIBELLE_PLAN[sub.plan] || sub.plan} » est actif jusqu'au ${sub.planDetails.endDate.toLocaleDateString("fr-FR")}${moisOfferts ? ` (dont ${moisOfferts} mois offert${moisOfferts > 1 ? "s" : ""} par parrainage)` : ""} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.`,
     lien: "/vendor/pro",
   }).catch((err) => logger.error("notification plan actif (non bloquant) :", err.message));
   // Paiement réellement confirmé — c'est le seul moment où un code promo
@@ -753,7 +774,7 @@ export const adminGrantTrial = async (req, res) => {
 
     await syncOwnerPlanOnVehicles(vendorId, planTier, r.endDate);
     res.json({
-      message: `Essai « ${planTier} » de ${DUREE_ESSAI_JOURS} jours accordé.`,
+      message: `Essai « ${LIBELLE_PLAN[planTier] || planTier} » de ${DUREE_ESSAI_JOURS} jours accordé.`,
       subscription: r.subscription,
     });
   } catch (err) {

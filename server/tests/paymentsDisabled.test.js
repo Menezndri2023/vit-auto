@@ -62,7 +62,7 @@ describe("Paiements fermés — le serveur refuse, il ne se fie pas à l'interfa
     // Sans notification, la demande dormirait dans un onglet que personne n'ouvre.
     const notif = await Notification.findOne({ user: admin._id }).lean();
     expect(notif, "l'administrateur doit être prévenu").toBeTruthy();
-    expect(notif.message).toMatch(/business/i);
+    expect(notif.message).toMatch(/« Pro »/);
   });
 
   it("refuse une mise en avant payée par un moyen encaissant", async () => {

@@ -158,7 +158,15 @@ export async function verdictsOutils(user, { maintenant = () => new Date() } = {
   // « fondateur » (outils Pro offerts jusqu'au …), « plan » (gratuit ou
   // abonné, selon `plan`), « admin ».
   const fondateurJusquau = ctx.raison === "fondateur" ? await finOffreFondateur(ctx.proprietaireId) : null;
-  return { plan: ctx.plan ?? null, statut: ctx.raison, fondateurJusquau, outils };
+  // Abonnement PAYÉ en cours, Fondateur compris (28/12/2026) : la page des
+  // formules en tire la carte « Votre formule » et propose de renouveler dans
+  // les 30 derniers jours — le renouvellement s'ajoute à la fin en cours.
+  const sub = ctx.raison === "admin" ? null
+    : await Subscription.findOne({ vendor: ctx.proprietaireId }).select("plan planDetails").lean();
+  const abonnement = planActifDe(sub)
+    ? { plan: sub.plan, jusquau: sub.planDetails.endDate, essai: !!sub.planDetails.isTrial }
+    : null;
+  return { plan: ctx.plan ?? null, statut: ctx.raison, fondateurJusquau, abonnement, outils };
 }
 
 export { seatsDuPlan, slaHeuresDuPlan, planOuvre };

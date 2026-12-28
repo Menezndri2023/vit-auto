@@ -119,7 +119,7 @@ export async function chargerCible({ type, id, entree } = {}) {
     return {
       ...base, ligne,
       reference: ligne.reference || referenceCommande("abonnement", ligne),
-      libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}`,
+      libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}${ligne.dureeMois === 12 ? " — 12 mois" : ""}`,
       // Devise de la commande : MAD pour les prix officiels en dirhams
       // (2026-12-02), USD pour les commandes antérieures.
       devise: ligne.devise || "USD",
@@ -511,7 +511,7 @@ export async function reprendreHistorique() {
       const dev = l.devise || "USD"; const du = arrondi(l.amount, dev);
       docs.push(base({
         cible: { type: "abonnement", subscription: sub._id, entree: l._id }, partenaire: sub.vendor,
-        reference: l.reference || referenceCommande("abonnement", l), libelle: `Abonnement ${LIBELLES_PLAN[l.planTier] || l.planTier}`,
+        reference: l.reference || referenceCommande("abonnement", l), libelle: `Abonnement ${LIBELLES_PLAN[l.planTier] || l.planTier}${l.dureeMois === 12 ? " — 12 mois" : ""}`,
         montantDu: du, deviseDu: dev, montantConfirme: du, deviseConfirmee: dev, montantImpute: du, dateOperation: l.paidAt, verifieLe: l.paidAt,
       }));
     }
@@ -640,7 +640,7 @@ export async function sommesDuesDuPartenaire(userId) {
     const cible = { type: "abonnement", devise: ligne.devise || "USD", du: arrondi(ligne.amount, ligne.devise || "USD") };
     dues.push({
       type: "abonnement", id: String(sub._id), entree: String(ligne._id), reference: ligne.reference || referenceCommande("abonnement", ligne),
-      libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}`, statut: "pending", echeance: null,
+      libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}${ligne.dureeMois === 12 ? " — 12 mois" : ""}`, statut: "pending", echeance: null,
       ...etatDepuis(cible, parCle.get(`abonnement:${ligne._id}`) || []),
     });
   }
@@ -668,7 +668,9 @@ export async function sommesDuesDuPartenaire(userId) {
   return {
     coordonnees: coordonnees.renseignees ? coordonnees : { renseignees: false, contact: coordonnees.contact },
     dues,
-    totalReste: ouvertes.reduce((s, d) => s + d.reste, 0),
+    // Un total PAR DEVISE (28/12/2026) : additionner des DH et des € n'a pas
+    // de sens (règle « zéro conversion »).
+    totalResteParDevise: ouvertes.reduce((acc, d) => ({ ...acc, [d.devise]: arrondi((acc[d.devise] || 0) + d.reste, d.devise) }), {}),
     reglements: reglements.map(resume),
   };
 }

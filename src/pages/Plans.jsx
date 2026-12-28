@@ -1,5 +1,5 @@
 import Ico from "../components/Icone/Ico";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
@@ -47,6 +47,8 @@ const CLE_COMMISSION = { loueur: "location", vendeur: "vente", exportateur: "imp
 
 // Avantages affichés avant « Voir les N autres avantages ».
 const AVANTAGES_VISIBLES = 8;
+// Renouvellement proposé dans les 30 derniers jours de la formule (28/12/2026).
+const JOURS_RENOUVELLEMENT = 30;
 
 const pct = (rate) => rate == null ? "—" : `${Math.round(rate * 1000) / 10} %`;
 
@@ -85,7 +87,14 @@ export default function Plans() {
   const { fmtFromMAD, formatLiteral, symboleDe, countryCode, COUNTRIES_CONFIG } = useCurrency();
   const navigate = useNavigate();
   const [activating,  setActivating]  = useState(null);
-  const [successMsg,  setSuccessMsg]  = useState("");
+  // Retour de la commande (28/12/2026) : une erreur (code promo invalide,
+  // tarification indisponible…) s'affichait en vert comme une réussite, et le
+  // bandeau, en haut de la grille, restait hors de l'écran sur mobile.
+  const [retour,      setRetour]      = useState(null); // { texte, erreur }
+  const retourRef = useRef(null);
+  useEffect(() => {
+    if (retour) retourRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  }, [retour]);
   const [pricing,     setPricing]     = useState(FALLBACK_PRICING);
   // Grille fixe du pays (2026-12-03, « zéro conversion ») : celui du compte,
   // sinon celui du visiteur. Le prix s'affiche dans la devise de cette grille.
@@ -107,14 +116,23 @@ export default function Plans() {
   // /api/subscriptions/outils, en lecture seule (contrairement à /me, qui crée
   // un abonnement) ; null pour un visiteur, un client ou un administrateur.
   const [formuleActuelle, setFormuleActuelle] = useState(null);
+  // Fin de l'abonnement PAYÉ en cours : renouvellement proposé dans les
+  // 30 derniers jours (exploitant, 28/12/2026), ajouté à cette date.
+  const [finAbonnement, setFinAbonnement] = useState(null);
   useEffect(() => {
-    if (!token || user?.role !== "partenaire") { setFormuleActuelle(null); return; }
+    if (!token || user?.role !== "partenaire") { setFormuleActuelle(null); setFinAbonnement(null); return; }
     let actif = true;
     fetch("/api/subscriptions/outils", { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!actif || !d) return;
-        if (d.statut === "fondateur") setFormuleActuelle("offre");
+        // Abonnement payé en cours : il prime sur l'offre, sauf un Pro payé
+        // par un Fondateur — l'Espace Pro lui est déjà offert, rien à renouveler.
+        const ab = d.abonnement?.plan;
+        if (ab === "exportateur" || (ab === "business" && d.statut !== "fondateur")) {
+          setFormuleActuelle(d.abonnement.plan);
+          setFinAbonnement(d.abonnement.jusquau || null);
+        } else if (d.statut === "fondateur") setFormuleActuelle("offre");
         // Ancien Essentiel (individuel_plus) : plus vendu, rien à marquer.
         else if (d.statut === "plan") setFormuleActuelle(["free", "business", "exportateur"].includes(d.plan ?? "free") ? (d.plan ?? "free") : null);
       })
@@ -228,7 +246,14 @@ export default function Plans() {
     const RANG = { free: 0, business: 1, exportateur: 2 };
     if (!(plan.id in RANG)) return plan;
     if (!formuleActuelle) {
-      if (plan.id !== "free") return plan;
+      if (plan.id !== "free") {
+        // Formules payantes réservées aux partenaires (28/12/2026) : un client
+        // connecté est orienté vers la page Partenaires, un administrateur
+        // n'a rien à commander.
+        if (isAuthenticated && user?.role === "admin") return { ...plan, ctaDisabled: true };
+        if (isAuthenticated && user?.role !== "partenaire") return { ...plan, cta: t("plans.becomePartner"), cible: "/partenaires" };
+        return plan;
+      }
       // Visiteur → inscription partenaire ; client connecté → page Partenaires ;
       // partenaire dont la formule se charge encore, ou administrateur → inerte.
       if (!isAuthenticated) return { ...plan, cta: t("plans.startFree"), ctaDisabled: false, cible: "/register?role=partenaire" };
@@ -237,6 +262,14 @@ export default function Plans() {
     }
     const rangActuel = formuleActuelle === "offre" ? RANG.business : RANG[formuleActuelle];
     if (RANG[plan.id] > rangActuel) return plan;
+    // Renouvellement de la formule en cours, dans ses 30 derniers jours.
+    if (plan.id === formuleActuelle && finAbonnement) {
+      const fin = new Date(finAbonnement);
+      if (fin - new Date() <= JOURS_RENOUVELLEMENT * 86400000) {
+        const date = fin.toLocaleDateString(lang === "zh" ? "zh-Hans" : lang, { day: "numeric", month: "long", year: "numeric" });
+        return { ...plan, cta: t("plans.renew"), ctaDisabled: false, noteRenouvellement: t("plans.renewNote", { date }) };
+      }
+    }
     const cta = RANG[plan.id] < rangActuel ? t("plans.includedInPro")
       : formuleActuelle === "offre" ? t("plans.offeredByOffer")
       : t("plans.yourPlan");
@@ -261,9 +294,11 @@ export default function Plans() {
       // Le serveur distingue « demande enregistrée, paiement à confirmer » de
       // « demande envoyée au support » : son message est plus précis que le
       // libellé générique, et dit au partenaire ce qui va réellement se passer.
-      setSuccessMsg(res.ok ? (data?.message || t("plans.success")) : (data?.message || t("plans.error")));
+      setRetour(res.ok
+        ? { texte: data?.message || t("plans.success"), erreur: false }
+        : { texte: data?.message || t("plans.error"), erreur: true });
     } catch {
-      setSuccessMsg(t("plans.error"));
+      setRetour({ texte: t("plans.error"), erreur: true });
     } finally {
       setActivating(null);
     }
@@ -354,8 +389,10 @@ export default function Plans() {
           <p>{t("plans.choose.sub2")}</p>
         </div>
 
-        {successMsg && (
-          <div className={styles.successBanner}>{successMsg}</div>
+        {retour && (
+          <div ref={retourRef} className={retour.erreur ? styles.errorBanner : styles.successBanner} role={retour.erreur ? "alert" : "status"}>
+            {retour.texte}
+          </div>
         )}
 
         <div role="tablist" aria-label={t("plans.sectorTabs")} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: "1rem" }}>
@@ -503,7 +540,9 @@ export default function Plans() {
                 // CLIQUABLE et enregistre une demande que l'administration
                 // confirme. Seul son libellé change, pour que le partenaire
                 // sache qu'il ne paie pas en ligne à cet instant.
-                const demandeSupport = estDemandeSupport(plan);
+                // Une carte qui oriente ailleurs (client → Partenaires) ne commande
+                // rien ; un renouvellement garde son libellé.
+                const demandeSupport = estDemandeSupport(plan) && !plan.cible;
                 const isDisabled = plan.ctaDisabled;
                 // Application iOS/Android : aucun bouton d'achat d'un plan payant.
                 if (!achatsNumeriquesPermis() && plan.planTier && !isDisabled) return null;
@@ -516,7 +555,7 @@ export default function Plans() {
                     title={demandeSupport ? t("pay.disabledNotice") : undefined}
                   >
                     {activating === plan.id ? t("plans.activating")
-                      : demandeSupport && !isDisabled ? t("pay.disabledCta")
+                      : demandeSupport && !isDisabled && !plan.noteRenouvellement ? t("pay.disabledCta")
                       : plan.cta}
                   </button>
                 );
@@ -524,7 +563,10 @@ export default function Plans() {
               {/* La notice est écrite, pas seulement en info-bulle : sur mobile
                   un `title=` ne s'affiche jamais, et c'est là que le client
                   doit apprendre qu'il peut passer par le support. */}
-              {estDemandeSupport(plan) && !plan.ctaDisabled && (
+              {plan.noteRenouvellement && (
+                <p style={{ fontSize: ".72rem", color: "#475569", marginTop: 8, lineHeight: 1.4 }}>{plan.noteRenouvellement}</p>
+              )}
+              {estDemandeSupport(plan) && !plan.ctaDisabled && !plan.cible && (
                 <p style={{ fontSize: ".72rem", color: "#b45309", marginTop: 8, lineHeight: 1.4 }}>
                   {t("pay.disabledNotice")}
                 </p>
