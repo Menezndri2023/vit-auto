@@ -8,6 +8,8 @@ import { api } from "../utils/apiClient";
 import styles from "./PartnerFleetImport.module.css";
 import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
 import { useOutils } from "../hooks/useOutils";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu } from "../utils/localeLangue";
 
 const METHODS = (isExport) => [
   {
@@ -58,6 +60,8 @@ const readFileAsBase64 = (file) =>
   });
 
 const PartnerFleetImport = () => {
+  const { t } = useI18n();
+  const manquant = (f) => libelleOu(t, `fi.manq.${f}`, MISSING_FIELD_LABELS[f] || f);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isExport = searchParams.get("type") === "export";
@@ -135,15 +139,15 @@ const PartnerFleetImport = () => {
     if (!f) return;
     const ext = (f.name.split(".").pop() || "").toLowerCase();
     if (ext === "xls") {
-      error("Le format .xls (Excel 97-2003) n'est pas pris en charge — réenregistrez votre fichier au format .xlsx (Fichier > Enregistrer sous > Classeur Excel .xlsx) ou en .csv, puis réessayez.");
+      error(t("fi.e.xls"));
       return;
     }
     if (!["csv", "xlsx"].includes(ext)) {
-      error("Format non supporté. Utilisez un fichier .csv ou .xlsx");
+      error(t("fi.e.format"));
       return;
     }
     if (f.size > 8 * 1024 * 1024) {
-      error("Fichier trop volumineux (maximum 8 Mo).");
+      error(t("fi.e.taille"));
       return;
     }
     setFile(f);
@@ -162,7 +166,7 @@ const PartnerFleetImport = () => {
   // laissé face à un message sans action possible.
   const handleGateError = (e, fallback) => {
     if (e.code === "KYC_REQUIRED") {
-      error("Vérifiez votre identité (pièce d'identité + selfie) pour importer une flotte. Redirection…");
+      error(t("fi.e.kyc"));
       setTimeout(() => navigate("/kyc"), 1500);
     } else if (e.code === "CERTIFICATION_REQUIRED") {
       // Même cible que utils/refusPublication.js (lot C) : la page où déposer
@@ -170,8 +174,8 @@ const PartnerFleetImport = () => {
       const { lien } = refusPublication(e, user);
       const pieces = (e.manquants || []).map((m) => m.libelle).filter(Boolean);
       error(pieces.length
-        ? `Pour importer votre flotte, il vous reste à fournir : ${pieces.join(", ")}. Redirection…`
-        : "Complétez votre dossier partenaire pour importer votre flotte. Redirection…");
+        ? t("fi.e.pieces", { pieces: pieces.join(", ") })
+        : t("fi.e.dossier"));
       setTimeout(() => navigate(lien), 2500);
     } else {
       error(e.message || fallback);
@@ -190,7 +194,7 @@ const PartnerFleetImport = () => {
       setBatch(null);
       setStep(3);
     } catch (e) {
-      handleGateError(e, "Erreur lors du démarrage de l'import.");
+      handleGateError(e, t("fi.e.demarrage"));
     } finally {
       setSubmitting(false);
     }
@@ -208,7 +212,7 @@ const PartnerFleetImport = () => {
       setPendingBody(body);
       setStep("mapping");
     } catch (e) {
-      handleGateError(e, "Erreur lors de l'analyse du fichier.");
+      handleGateError(e, t("fi.e.analyse"));
     } finally {
       setAnalyzing(false);
     }
@@ -232,7 +236,7 @@ const PartnerFleetImport = () => {
 
   const confirmMappingAndImport = async () => {
     if (missingTypeMapping) {
-      error("Indiquez quelle colonne distingue location/vente, ou choisissez un type par défaut pour tout l'import.");
+      error(t("fi.e.type"));
       return;
     }
     await startImport({ ...pendingBody, columnMapping: mapping, defaultType: defaultType || undefined });
@@ -244,10 +248,10 @@ const PartnerFleetImport = () => {
       const res = await api.get(`/api/vehicles/import/${id}`);
       return res.batch;
     } catch (e) {
-      error(e.message || "Erreur de suivi de l'import.");
+      error(e.message || t("fi.e.suivi"));
       return null;
     }
-  }, [error]);
+  }, [error, t]);
 
   useEffect(() => {
     if (!batchId || step !== 3) return undefined;
@@ -261,15 +265,15 @@ const PartnerFleetImport = () => {
       if (b.status === "processing") {
         timer = setTimeout(tick, 2000);
       } else if (b.status === "completed") {
-        success("Import terminé avec succès !");
+        success(t("fi.ok"));
       } else if (b.status === "failed") {
-        error(b.errorMessage || "L'import a échoué avant d'avoir pu traiter le fichier.");
+        error(b.errorMessage || t("fi.e.echec"));
       }
     };
     tick();
 
     return () => { cancelled = true; if (timer) clearTimeout(timer); };
-  }, [batchId, step, pollBatch, success, error]);
+  }, [batchId, step, pollBatch, success, error, t]);
 
   const resetAll = () => {
     setStep(1);
@@ -309,7 +313,7 @@ const PartnerFleetImport = () => {
   const errorGroups = Object.values(
     (batch?.results || [])
       .filter((r) => r.status === "error")
-      .flatMap((r) => (r.errors?.length ? r.errors : ["Erreur inconnue"]).map((message) => ({ message, rowIndex: r.rowIndex })))
+      .flatMap((r) => (r.errors?.length ? r.errors : [t("fi.e.inconnue")]).map((message) => ({ message, rowIndex: r.rowIndex })))
       .reduce((acc, { message, rowIndex }) => {
         if (!acc[message]) acc[message] = { message, count: 0, firstRow: rowIndex };
         acc[message].count += 1;
@@ -323,12 +327,12 @@ const PartnerFleetImport = () => {
     return (
       <div className={styles.page}>
         <div className={styles.card} style={{ textAlign: "center" }}>
-          <h2 className={styles.cardTitle}><Ico e="🔒" /> Vérification requise</h2>
+          <h2 className={styles.cardTitle}><Ico e="🔒" /> {t("fi.v.titre")}</h2>
           <p className={styles.hint}>
-            Pour publier des annonces Import/Export (manuellement ou en masse), terminez d'abord votre vérification partenaire. L'Offre Partenaire Fondateur n'est pas nécessaire.
+            {t("fi.v.texte")}
           </p>
           <Link to="/vendor/dossier" className={styles.primaryBtn} style={{ display: "inline-block", textDecoration: "none", marginTop: 12 }}>
-            Terminer ma vérification →
+            {t("fi.v.btn")}
           </Link>
         </div>
       </div>
@@ -338,16 +342,16 @@ const PartnerFleetImport = () => {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>{isExport ? "Publier mes véhicules à exporter" : "Importer ma flotte"}</h1>
+        <h1 className={styles.title}>{isExport ? t("fi.titreExport") : t("fi.titre")}</h1>
         <p className={styles.subtitle}>
           {isExport
-            ? "Ajoutez plusieurs véhicules à exporter d'un coup, sans les saisir un par un."
-            : "Ajoutez plusieurs véhicules d'un coup, sans les saisir un par un."}
+            ? t("fi.sousTitreExport")
+            : t("fi.sousTitre")}
         </p>
       </div>
 
-      <VerrouOutil outils={outils} feature="importFlotte" nom="Import de flotte"
-        lecture="Vous pouvez publier vos véhicules un par un depuis votre tableau de bord." />
+      <VerrouOutil outils={outils} feature="importFlotte" nom={t("fi.verrou.nom")}
+        lecture={t("fi.verrou.lecture")} />
 
       {step === 1 && (
         <div className={styles.methodGrid}>
@@ -361,10 +365,10 @@ const PartnerFleetImport = () => {
             >
               <span className={styles.methodIcon}><Ico e={m.icon} /></span>
               <strong>
-                {m.title}
-                {m.soon && <span className={styles.soonBadge}>Bientôt</span>}
+                {libelleOu(t, `fi.m.${m.id}`, m.title)}
+                {m.soon && <span className={styles.soonBadge}>{t("fi.bientot")}</span>}
               </strong>
-              <p>{m.desc}</p>
+              <p>{libelleOu(t, `fi.m.${m.id}Desc${m.id === "file" && isExport ? "Export" : ""}`, m.desc)}</p>
             </button>
           ))}
         </div>
@@ -372,11 +376,10 @@ const PartnerFleetImport = () => {
 
       {step === 2 && method === "file" && (
         <div className={styles.card}>
-          <button type="button" className={styles.backBtn} onClick={backToMethods}>← Changer de méthode</button>
-          <h2 className={styles.cardTitle}>Fichier Excel / CSV</h2>
+          <button type="button" className={styles.backBtn} onClick={backToMethods}>{t("fi.changerMethode")}</button>
+          <h2 className={styles.cardTitle}>{t("fi.m.file")}</h2>
           <p className={styles.hint}>
-            Importez directement votre propre fichier (inventaire, export de votre logiciel de gestion...) —
-            vous pourrez vérifier/ajuster la correspondance des colonnes à l'étape suivante.
+            {t("fi.f.aide")}
           </p>
 
           <div
@@ -390,13 +393,13 @@ const PartnerFleetImport = () => {
               <>
                 <div className={styles.dropIcon}><Ico e="📄" /></div>
                 <p className={styles.dropTitle}>{file.name}</p>
-                <p className={styles.dropSub}>{(file.size / 1024).toFixed(0)} Ko — cliquez pour changer</p>
+                <p className={styles.dropSub}>{t("fi.f.taille", { n: (file.size / 1024).toFixed(0) })}</p>
               </>
             ) : (
               <>
                 <div className={styles.dropIcon}><Ico e="🖼️" /></div>
-                <p className={styles.dropTitle}>Glissez votre fichier ici</p>
-                <p className={styles.dropSub}>ou cliquez pour sélectionner (.csv ou .xlsx)</p>
+                <p className={styles.dropTitle}>{t("fi.f.glissez")}</p>
+                <p className={styles.dropSub}>{t("fi.f.cliquez")}</p>
               </>
             )}
           </div>
@@ -414,18 +417,17 @@ const PartnerFleetImport = () => {
             disabled={!file || analyzing || importFerme}
             onClick={handleSubmitFile}
           >
-            {analyzing ? "Analyse en cours..." : "Analyser mon fichier →"}
+            {analyzing ? t("fi.analyse") : t("fi.f.analyser")}
           </button>
         </div>
       )}
 
       {step === 2 && method === "google_sheet" && (
         <div className={styles.card}>
-          <button type="button" className={styles.backBtn} onClick={backToMethods}>← Changer de méthode</button>
-          <h2 className={styles.cardTitle}>Google Sheet</h2>
+          <button type="button" className={styles.backBtn} onClick={backToMethods}>{t("fi.changerMethode")}</button>
+          <h2 className={styles.cardTitle}>{t("fi.m.google_sheet")}</h2>
           <p className={styles.hint}>
-            Partagez votre feuille en "Lecture pour toute personne disposant du lien", puis collez son URL ci-dessous —
-            la correspondance des colonnes sera à vérifier à l'étape suivante.
+            {t("fi.g.aide")}
           </p>
           <input
             type="url"
@@ -440,32 +442,31 @@ const PartnerFleetImport = () => {
             disabled={!googleSheetUrl.trim() || analyzing || importFerme}
             onClick={handleSubmitGoogleSheet}
           >
-            {analyzing ? "Analyse en cours..." : "Analyser cette feuille →"}
+            {analyzing ? t("fi.analyse") : t("fi.g.analyser")}
           </button>
         </div>
       )}
 
       {step === "mapping" && preview && (
         <div className={styles.card}>
-          <button type="button" className={styles.backBtn} onClick={() => setStep(2)}>← Changer de fichier</button>
-          <h2 className={styles.cardTitle}>Vérifiez la correspondance des colonnes</h2>
+          <button type="button" className={styles.backBtn} onClick={() => setStep(2)}>{t("fi.mp.changer")}</button>
+          <h2 className={styles.cardTitle}>{t("fi.mp.titre")}</h2>
           <p className={styles.hint}>
-            {preview.totalRows} véhicule(s) détecté(s). Associez chaque champ VIT AUTO à la colonne correspondante
-            de votre fichier — la suggestion automatique n'est pas toujours exacte, vérifiez-la avant de continuer.
+            {t("fi.mp.aide", { n: preview.totalRows })}
           </p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
             {preview.columns.map((col) => (
               <div key={col.key} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                 <label style={{ flex: "0 0 210px", fontSize: ".85rem", fontWeight: 700, color: "#334155" }}>
-                  {col.label}{col.required ? " *" : ""}
+                  {libelleOu(t, `fi.col.${col.key}`, col.label)}{col.required ? " *" : ""}
                 </label>
                 <select
                   value={mapping[col.key] || ""}
                   onChange={(e) => setMappingField(col.key, e.target.value)}
                   style={{ flex: "1 1 200px", padding: "8px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }}
                 >
-                  <option value="">— Aucune colonne (ignorer) —</option>
+                  <option value="">{t("fi.mp.aucune")}</option>
                   {preview.detectedHeaders.map((h) => <option key={h} value={h}>{h}</option>)}
                 </select>
               </div>
@@ -475,14 +476,14 @@ const PartnerFleetImport = () => {
           {!isExport && businesses.length > 0 && (
             <div style={{ marginTop: 18 }}>
               <label style={{ display: "block", fontSize: ".85rem", fontWeight: 700, color: "#334155", marginBottom: 6 }}>
-                Quelle entreprise pour tous les véhicules de cet import ?
+                {t("fi.mp.entreprise")}
               </label>
               <select
                 value={selectedBusinessId}
                 onChange={(e) => setSelectedBusinessId(e.target.value)}
                 style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }}
               >
-                <option value="">Compte personnel (aucune entreprise)</option>
+                <option value="">{t("fi.mp.personnel")}</option>
                 {businesses.map((b) => (
                   <option key={b._id} value={b._id}>{b.companyName} — {b.ville}, {b.country}</option>
                 ))}
@@ -493,16 +494,16 @@ const PartnerFleetImport = () => {
           {!isExport && !mapping.type && (
             <div style={{ marginTop: 18, padding: "14px 18px", background: "#eff6ff", border: "1.5px solid #93c5fd", borderRadius: 12 }}>
               <strong style={{ display: "block", fontSize: ".85rem", marginBottom: 8, color: "#1e3a8a" }}>
-                Aucune colonne location/vente sélectionnée — quel type pour TOUS les véhicules de cet import ?
+                {t("fi.mp.aucunType")}
               </strong>
               <div style={{ display: "flex", gap: 18 }}>
                 <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".85rem" }}>
                   <input type="radio" name="defaultType" checked={defaultType === "location"} onChange={() => setDefaultType("location")} />
-                  Location
+                  {t("fi.mp.location")}
                 </label>
                 <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".85rem" }}>
                   <input type="radio" name="defaultType" checked={defaultType === "vente"} onChange={() => setDefaultType("vente")} />
-                  Vente
+                  {t("fi.mp.vente")}
                 </label>
               </div>
             </div>
@@ -515,7 +516,7 @@ const PartnerFleetImport = () => {
             disabled={submitting || missingTypeMapping}
             onClick={confirmMappingAndImport}
           >
-            {submitting ? "Import en cours..." : `Importer ${preview.totalRows} véhicule(s) →`}
+            {submitting ? t("fi.enCours") : t("fi.mp.importer", { n: preview.totalRows })}
           </button>
         </div>
       )}
@@ -524,7 +525,7 @@ const PartnerFleetImport = () => {
         <div className={styles.card}>
           {(!batch || batch.status === "processing") && (
             <>
-              <h2 className={styles.cardTitle}><Ico e="⏳" /> Import en cours...</h2>
+              <h2 className={styles.cardTitle}><Ico e="⏳" /> {t("fi.enCours")}</h2>
               <div className={styles.progressWrap}>
                 <div className={styles.progressBar}>
                   <div
@@ -533,7 +534,7 @@ const PartnerFleetImport = () => {
                   />
                 </div>
                 <p className={styles.progressLabel}>
-                  {batch ? `${batch.processedRows} / ${batch.totalRows} véhicules traités` : "Démarrage..."}
+                  {batch ? t("fi.r.traites", { a: batch.processedRows, b: batch.totalRows }) : t("fi.r.demarrage")}
                 </p>
               </div>
             </>
@@ -541,13 +542,13 @@ const PartnerFleetImport = () => {
 
           {batch && batch.status === "failed" && (
             <>
-              <h2 className={styles.cardTitle}><Ico e="❌" /> L'import a échoué</h2>
+              <h2 className={styles.cardTitle}><Ico e="❌" /> {t("fi.r.echoue")}</h2>
               <p className={styles.resultErrorText} style={{ marginTop: 8 }}>
-                {batch.errorMessage || "Une erreur inattendue est survenue pendant le traitement du fichier."}
+                {batch.errorMessage || t("fi.r.inattendue")}
               </p>
               <div className={styles.resultActions}>
                 <button type="button" className={styles.secondaryBtn} onClick={resetAll}>
-                  Réessayer
+                  {t("fi.r.reessayer")}
                 </button>
               </div>
             </>
@@ -556,22 +557,22 @@ const PartnerFleetImport = () => {
           {batch && !["processing", "failed"].includes(batch.status) && (
             <>
               <h2 className={styles.cardTitle}>
-                {batch.status === "completed" ? "Import terminé" : "Import terminé avec des erreurs"}
+                {batch.status === "completed" ? t("fi.r.termine") : t("fi.r.termineErreurs")}
               </h2>
               <div className={styles.summaryRow}>
-                <span className={styles.summaryCreated}>{created} créé(s)</span>
-                <span className={styles.summarySkipped}>{skipped} doublon(s) ignoré(s)</span>
-                <span className={styles.summaryError}>{errored} erreur(s)</span>
+                <span className={styles.summaryCreated}>{t("fi.r.crees", { n: created })}</span>
+                <span className={styles.summarySkipped}>{t("fi.r.doublons", { n: skipped })}</span>
+                <span className={styles.summaryError}>{t("fi.r.erreurs", { n: errored })}</span>
               </div>
 
               {batch.incompleteCount > 0 && (
                 <div style={{ background: "#fffbeb", border: "1.5px solid #fcd34d", borderRadius: 12, padding: "14px 18px", marginBottom: 16 }}>
                   <strong style={{ display: "block", color: "#92400e", fontSize: ".88rem", marginBottom: 6 }}>
-                    <Ico e="⚠" /> {batch.incompleteCount} véhicule(s) créé(s) mais incomplet(s) — à compléter avant de pouvoir être réellement publiés/réservés :
+                    <Ico e="⚠" /> {t("fi.r.incomplets", { n: batch.incompleteCount })}
                   </strong>
                   <p style={{ margin: 0, color: "#92400e", fontSize: ".82rem" }}>
                     {Object.entries(batch.missingFieldsBreakdown || {})
-                      .map(([field, count]) => `${MISSING_FIELD_LABELS[field] || field} manquant sur ${count} véhicule(s)`)
+                      .map(([field, count]) => t("fi.r.manquantSur", { champ: manquant(field), n: count }))
                       .join(" · ")}
                   </p>
                 </div>
@@ -580,12 +581,12 @@ const PartnerFleetImport = () => {
               {errorGroups.length > 0 && (
                 <div style={{ background: "#fef2f2", border: "1.5px solid #fca5a5", borderRadius: 12, padding: "14px 18px", marginBottom: 16 }}>
                   <strong style={{ display: "block", color: "#991b1b", fontSize: ".88rem", marginBottom: 8 }}>
-                    Motifs d'erreur les plus fréquents :
+                    {t("fi.r.motifs")}
                   </strong>
                   <ul style={{ margin: 0, paddingLeft: 20 }}>
                     {errorGroups.slice(0, 5).map((g) => (
                       <li key={g.message} style={{ color: "#991b1b", fontSize: ".82rem", marginBottom: 4 }}>
-                        <strong>{g.count} ligne{g.count > 1 ? "s" : ""}</strong> : {g.message}
+                        <strong>{g.count > 1 ? t("fi.r.lignes", { n: g.count }) : t("fi.r.ligne", { n: g.count })}</strong> : {g.message}
                       </li>
                     ))}
                   </ul>
@@ -599,12 +600,12 @@ const PartnerFleetImport = () => {
                     <li key={r.rowIndex} className={styles.resultRow}>
                       <span className={styles.resultIcon}><Ico e={cfg.icon} /></span>
                       <div className={styles.resultInfo}>
-                        <strong>{r.vehicleLabel || `Ligne ${r.rowIndex}`}</strong>
+                        <strong>{r.vehicleLabel || t("fi.r.ligneN", { n: r.rowIndex })}</strong>
                         {(r.errors || []).map((e, i) => <p key={`e${i}`} className={styles.resultErrorText}><Ico e="❌" /> {e}</p>)}
                         {(r.warnings || []).map((w, i) => <p key={`w${i}`} className={styles.resultWarningText}><Ico e="⚠" /> {w}</p>)}
                         {r.missingKeyFields?.length > 0 && (
                           <p className={styles.resultWarningText}>
-                            <Ico e="⚠" /> À compléter avant publication : {r.missingKeyFields.map((f) => MISSING_FIELD_LABELS[f] || f).join(", ")}
+                            <Ico e="⚠" /> {t("fi.r.aCompleter", { champs: r.missingKeyFields.map(manquant).join(", ") })}
                           </p>
                         )}
                       </div>
@@ -616,16 +617,16 @@ const PartnerFleetImport = () => {
               <div className={styles.resultActions}>
                 {created > 0 && (
                   <button type="button" className={styles.primaryBtn} onClick={() => navigate(isExport ? "/vendor/publish?tab=import-export" : "/vendor/dashboard")}>
-                    Voir mes annonces →
+                    {t("fi.r.voir")}
                   </button>
                 )}
                 {errored > 0 && (
                   <button type="button" className={created > 0 ? styles.secondaryBtn : styles.primaryBtn} onClick={retrySameMethod}>
-                    <Ico e="🔄" /> Réessayer
+                    <Ico e="🔄" /> {t("fi.r.reessayer")}
                   </button>
                 )}
                 <button type="button" className={styles.secondaryBtn} onClick={resetAll}>
-                  Nouvel import
+                  {t("fi.r.nouvel")}
                 </button>
               </div>
             </>
