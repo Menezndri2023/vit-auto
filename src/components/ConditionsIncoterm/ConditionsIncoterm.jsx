@@ -2,6 +2,9 @@ import Ico from "../Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { INCOTERMS, INCOTERM_STAGES, getIncoterm } from "../../constants/incoterms";
+import { useI18n } from "../../context/I18nContext";
+import { libelleOu, localeDe } from "../../utils/localeLangue";
+import { libelleIncoterm, resumeIncoterm, etapeIncoterm, partieIncoterm } from "../../utils/incotermLangue";
 import styles from "./ConditionsIncoterm.module.css";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -13,10 +16,11 @@ import styles from "./ConditionsIncoterm.module.css";
 
 const MODES = [["maritime", "Maritime"], ["routier", "Routier"], ["aerien", "Aérien"], ["ferroviaire", "Ferroviaire"], ["multimodal", "Multimodal"]];
 const LIBELLES_STATUT_PROPOSITION = { recommande: "Recommandé", alternative: "Alternative", a_examiner: "À examiner" };
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "");
+const fmtDate = (d, loc = "fr-FR") => (d ? new Date(d).toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric" }) : "");
 
 function Assistant({ onChoisir }) {
   const { token } = useAuth();
+  const { t } = useI18n();
   const [s, setS] = useState({ modeTransport: "maritime", conteneurise: false, organisateurTransport: "acheteur", formalitesExport: "vendeur", formalitesImport: "acheteur", assuranceParVendeur: false, vendeurLivreADestination: false, vendeurDecharge: false });
   const [r, setR] = useState(null);
   const maj = (k, v) => setS((p) => ({ ...p, [k]: v }));
@@ -34,25 +38,25 @@ function Assistant({ onChoisir }) {
   );
   return (
     <div className={styles.bloc} style={{ background: "#f8fafc" }}>
-      <h4 className={styles.titre}><Ico e="🧭" /> Aide au choix de l'Incoterm</h4>
+      <h4 className={styles.titre}><Ico e="🧭" /> {t("ci.a.titre")}</h4>
       <div className={styles.grille}>
-        {choix("modeTransport", "Mode de transport", MODES)}
-        {s.modeTransport === "maritime" && choix("conteneurise", "Conteneur remis au terminal ?", [[false, "Non — chargé à bord"], [true, "Oui — conteneur"]])}
-        {choix("organisateurTransport", "Qui organise le transport principal ?", [["acheteur", "L'acheteur"], ["vendeur", "Le vendeur"]])}
-        {choix("formalitesExport", "Formalités d'exportation", [["vendeur", "Le vendeur"], ["acheteur", "L'acheteur"]])}
-        {s.organisateurTransport === "vendeur" && choix("vendeurLivreADestination", "Le vendeur prend le risque jusqu'à destination ?", [[false, "Non — au départ"], [true, "Oui — jusqu'à destination"]])}
-        {s.organisateurTransport === "vendeur" && !s.vendeurLivreADestination && choix("assuranceParVendeur", "Assurance transport souscrite par le vendeur ?", [[false, "Non"], [true, "Oui"]])}
-        {s.organisateurTransport === "vendeur" && s.vendeurLivreADestination && choix("formalitesImport", "Formalités d'importation", [["acheteur", "L'acheteur"], ["vendeur", "Le vendeur"]])}
-        {s.organisateurTransport === "vendeur" && s.vendeurLivreADestination && s.formalitesImport !== "vendeur" && choix("vendeurDecharge", "Le vendeur décharge à destination ?", [[false, "Non"], [true, "Oui"]])}
+        {choix("modeTransport", t("ci.modeTransport"), MODES.map(([v, l]) => [v, libelleOu(t, `ci.mode.${v}`, l)]))}
+        {s.modeTransport === "maritime" && choix("conteneurise", t("ci.a.conteneur"), [[false, t("ci.a.nonBord")], [true, t("ci.a.ouiConteneur")]])}
+        {choix("organisateurTransport", t("ci.a.organisateur"), [["acheteur", t("ci.lAcheteur")], ["vendeur", t("ci.leVendeur")]])}
+        {choix("formalitesExport", t("ci.a.export"), [["vendeur", t("ci.leVendeur")], ["acheteur", t("ci.lAcheteur")]])}
+        {s.organisateurTransport === "vendeur" && choix("vendeurLivreADestination", t("ci.a.risque"), [[false, t("ci.a.nonDepart")], [true, t("ci.a.ouiDestination")]])}
+        {s.organisateurTransport === "vendeur" && !s.vendeurLivreADestination && choix("assuranceParVendeur", t("ci.a.assurance"), [[false, t("ci.non")], [true, t("ci.oui")]])}
+        {s.organisateurTransport === "vendeur" && s.vendeurLivreADestination && choix("formalitesImport", t("ci.a.import"), [["acheteur", t("ci.lAcheteur")], ["vendeur", t("ci.leVendeur")]])}
+        {s.organisateurTransport === "vendeur" && s.vendeurLivreADestination && s.formalitesImport !== "vendeur" && choix("vendeurDecharge", t("ci.a.decharge"), [[false, t("ci.non")], [true, t("ci.oui")]])}
       </div>
-      <div className={styles.actions}><button type="button" className={styles.boutonSec} onClick={lancer}>Voir les règles adaptées</button></div>
+      <div className={styles.actions}><button type="button" className={styles.boutonSec} onClick={lancer}>{t("ci.a.voir")}</button></div>
       {r && (
         <>
           {r.propositions?.map((p) => (
             <div key={p.code} className={`${styles.proposition} ${p.statut === "recommande" ? styles.recommande : ""}`}>
-              <strong>{p.libelle}</strong> — <span className={styles.muted}>{LIBELLES_STATUT_PROPOSITION[p.statut]}</span>
+              <strong>{p.libelle}</strong> — <span className={styles.muted}>{libelleOu(t, `ci.statut.${p.statut}`, LIBELLES_STATUT_PROPOSITION[p.statut])}</span>
               <p className={styles.muted}>{p.raison}</p>
-              <button type="button" className={styles.boutonSec} onClick={() => onChoisir(p.code, s.modeTransport)}>Utiliser {p.code}</button>
+              <button type="button" className={styles.boutonSec} onClick={() => onChoisir(p.code, s.modeTransport)}>{t("ci.a.utiliser", { code: p.code })}</button>
             </div>
           ))}
           {r.avertissements?.map((a) => <p key={a} className={styles.alerte}><Ico e="⚠" /> {a}</p>)}
@@ -65,6 +69,8 @@ function Assistant({ onChoisir }) {
 
 export default function ConditionsIncoterm({ type, id }) {
   const { token } = useAuth();
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
   const [etat, setEtat] = useState(null);
   const [erreur, setErreur] = useState("");
   const [edition, setEdition] = useState(false);
@@ -76,9 +82,9 @@ export default function ConditionsIncoterm({ type, id }) {
   const api = useCallback(async (url, options = {}) => {
     const r = await fetch(url, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
     const c = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(c.message || "Erreur.");
+    if (!r.ok) throw new Error(c.message || t("ci.erreur"));
     return c;
-  }, [token]);
+  }, [token, t]);
 
   const charger = useCallback(() => { api(base).then(setEtat).catch((e) => setErreur(e.message)); }, [api, base]);
   useEffect(() => { if (id) charger(); }, [charger, id]);
@@ -111,31 +117,31 @@ export default function ConditionsIncoterm({ type, id }) {
         <>
           <p className={styles.libelle}>{c.libelle}</p>
           <span className={`${styles.statut} ${c.statut === "accepte" ? styles.statutOk : ""}`}>
-            {c.statut === "accepte" ? `Accepté par les deux parties le ${fmtDate(c.valideLe)}` : "Proposé — en attente de validation"}
+            {c.statut === "accepte" ? t("ci.p.accepte", { date: fmtDate(c.valideLe, loc) }) : t("ci.p.propose")}
           </span>
-          <p className={styles.muted}>Acheteur : {c.valideAcheteur?.le ? `validé le ${fmtDate(c.valideAcheteur.le)}` : "à valider"} · Vendeur : {c.valideVendeur?.le ? `validé le ${fmtDate(c.valideVendeur.le)}` : "à valider"}</p>
+          <p className={styles.muted}>{partieIncoterm(t, "acheteur")} : {c.valideAcheteur?.le ? t("ci.p.validele", { date: fmtDate(c.valideAcheteur.le, loc) }) : t("ci.p.aValider")} · {partieIncoterm(t, "vendeur")} : {c.valideVendeur?.le ? t("ci.p.validele", { date: fmtDate(c.valideVendeur.le, loc) }) : t("ci.p.aValider")}</p>
           {regleInfo && (
             <>
-              <p className={styles.muted}>{regleInfo.summary}</p>
+              <p className={styles.muted}>{resumeIncoterm(t, regleInfo)}</p>
               <div className={styles.etapes}>
-                {INCOTERM_STAGES.map(([k, l]) => <div key={k} className={styles.etape}>{l} : <strong>{regleInfo.responsibilities[k]}</strong></div>)}
+                {INCOTERM_STAGES.map(([k, l]) => <div key={k} className={styles.etape}>{etapeIncoterm(t, k, l)} : <strong>{partieIncoterm(t, regleInfo.responsibilities[k])}</strong></div>)}
               </div>
             </>
           )}
           {c.avertissements?.map((a) => <p key={a} className={styles.alerte}><Ico e="⚠" /> {a}</p>)}
-          {c.notes && <p className={styles.muted}>Notes : {c.notes}</p>}
-          <p className={styles.muted}>Ces responsabilités décrivent la règle ; elles ne désignent pas d'office qui commande ni qui paie le transport, que les parties précisent par ailleurs.</p>
+          {c.notes && <p className={styles.muted}>{t("ci.p.notes")} {c.notes}</p>}
+          <p className={styles.muted}>{t("ci.p.avertissement")}</p>
         </>
       ) : (
         <p className={styles.muted}>
-          Aucune condition convenue.{etat.suggestion?.regle ? ` L'annonce indique ${etat.suggestion.regle} : précisez le lieu nommé et faites valider par le ${autre}.` : ""}
+          {t("ci.p.aucune")}{etat.suggestion?.regle ? ` ${autre === "vendeur" ? t("ci.p.suggestionVendeur", { regle: etat.suggestion.regle }) : t("ci.p.suggestionAcheteur", { regle: etat.suggestion.regle })}` : ""}
         </p>
       )}
 
       {(etat.peutModifier || etat.peutValider) && !edition && (
         <div className={styles.actions}>
-          {etat.peutValider && <button type="button" className={styles.bouton} disabled={occupe} onClick={valider}>Valider ces conditions</button>}
-          {etat.peutModifier && <button type="button" className={styles.boutonSec} disabled={occupe} onClick={ouvrirEdition}>{c?.regle ? "Modifier" : "Proposer des conditions"}</button>}
+          {etat.peutValider && <button type="button" className={styles.bouton} disabled={occupe} onClick={valider}>{t("ci.p.valider")}</button>}
+          {etat.peutModifier && <button type="button" className={styles.boutonSec} disabled={occupe} onClick={ouvrirEdition}>{c?.regle ? t("ci.p.modifier") : t("ci.p.proposer")}</button>}
         </div>
       )}
 
@@ -143,43 +149,43 @@ export default function ConditionsIncoterm({ type, id }) {
         <form onSubmit={envoyer}>
           <div className={styles.grille}>
             <div className={styles.champ}>
-              <label htmlFor={`inc-regle-${id}`}>Règle</label>
+              <label htmlFor={`inc-regle-${id}`}>{t("ci.f.regle")}</label>
               <select id={`inc-regle-${id}`} required value={form.regle} onChange={(e) => setForm((f) => ({ ...f, regle: e.target.value }))}>
-                <option value="">Choisir…</option>
-                {INCOTERMS.map((i) => <option key={i.code} value={i.code}>{i.label}</option>)}
+                <option value="">{t("ci.f.choisir")}</option>
+                {INCOTERMS.map((i) => <option key={i.code} value={i.code}>{libelleIncoterm(t, i)}</option>)}
               </select>
             </div>
             <div className={styles.champ}>
-              <label htmlFor={`inc-lieu-${id}`}>Lieu ou port convenu</label>
-              <input id={`inc-lieu-${id}`} required minLength={2} placeholder="Ex. : Port de Tanger Med" value={form.lieuNomme} onChange={(e) => setForm((f) => ({ ...f, lieuNomme: e.target.value }))} />
+              <label htmlFor={`inc-lieu-${id}`}>{t("ci.f.lieu")}</label>
+              <input id={`inc-lieu-${id}`} required minLength={2} placeholder={t("ci.f.lieuEx")} value={form.lieuNomme} onChange={(e) => setForm((f) => ({ ...f, lieuNomme: e.target.value }))} />
             </div>
             <div className={styles.champ}>
-              <label htmlFor={`inc-pays-${id}`}>Pays (code, facultatif)</label>
+              <label htmlFor={`inc-pays-${id}`}>{t("ci.f.pays")}</label>
               <input id={`inc-pays-${id}`} maxLength={2} placeholder="MA" value={form.pays} onChange={(e) => setForm((f) => ({ ...f, pays: e.target.value.toUpperCase() }))} />
             </div>
             <div className={styles.champ}>
-              <label htmlFor={`inc-mode-${id}`}>Mode de transport</label>
+              <label htmlFor={`inc-mode-${id}`}>{t("ci.modeTransport")}</label>
               <select id={`inc-mode-${id}`} value={form.modeTransport} onChange={(e) => setForm((f) => ({ ...f, modeTransport: e.target.value }))}>
-                <option value="">Non précisé</option>
-                {MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                <option value="">{t("ci.f.nonPrecise")}</option>
+                {MODES.map(([v, l]) => <option key={v} value={v}>{libelleOu(t, `ci.mode.${v}`, l)}</option>)}
               </select>
             </div>
             <div className={`${styles.champ} ${styles.pleine}`}>
-              <label htmlFor={`inc-notes-${id}`}>Notes convenues (facultatif)</label>
+              <label htmlFor={`inc-notes-${id}`}>{t("ci.f.notes")}</label>
               <textarea id={`inc-notes-${id}`} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
             </div>
             {c?.statut === "accepte" && (
               <div className={`${styles.champ} ${styles.pleine}`}>
-                <label htmlFor={`inc-motif-${id}`}>Motif de la modification (obligatoire après accord)</label>
+                <label htmlFor={`inc-motif-${id}`}>{t("ci.f.motif")}</label>
                 <input id={`inc-motif-${id}`} required value={form.motif} onChange={(e) => setForm((f) => ({ ...f, motif: e.target.value }))} />
               </div>
             )}
           </div>
-          <p className={styles.muted}>Votre proposition vaut validation de votre part ; le {autre} devra la valider à son tour.</p>
+          <p className={styles.muted}>{autre === "vendeur" ? t("ci.f.noteVendeur") : t("ci.f.noteAcheteur")}</p>
           <div className={styles.actions}>
-            <button type="submit" className={styles.bouton} disabled={occupe}>Enregistrer la proposition</button>
-            <button type="button" className={styles.boutonSec} onClick={() => setAssistant((a) => !a)}>{assistant ? "Masquer l'aide au choix" : "Aide au choix"}</button>
-            <button type="button" className={styles.boutonSec} onClick={() => { setEdition(false); setAssistant(false); }}>Annuler</button>
+            <button type="submit" className={styles.bouton} disabled={occupe}>{t("ci.f.enregistrer")}</button>
+            <button type="button" className={styles.boutonSec} onClick={() => setAssistant((a) => !a)}>{assistant ? t("ci.f.masquerAide") : t("ci.f.aide")}</button>
+            <button type="button" className={styles.boutonSec} onClick={() => { setEdition(false); setAssistant(false); }}>{t("ci.annuler")}</button>
           </div>
           {assistant && <Assistant onChoisir={(code, mode) => setForm((f) => ({ ...f, regle: code, modeTransport: mode }))} />}
         </form>
@@ -187,10 +193,10 @@ export default function ConditionsIncoterm({ type, id }) {
 
       {c?.historique?.length > 0 && (
         <details style={{ marginTop: 10 }}>
-          <summary className={styles.muted} style={{ cursor: "pointer", minHeight: 32 }}>Historique ({c.historique.length})</summary>
+          <summary className={styles.muted} style={{ cursor: "pointer", minHeight: 32 }}>{t("ci.h.titre", { n: c.historique.length })}</summary>
           <ul className={styles.historique}>
             {[...c.historique].reverse().map((h, i) => (
-              <li key={i}>{fmtDate(h.le)} — {h.role} — {h.action} : {h.regle} {h.lieuNomme}{h.motif ? ` (motif : ${h.motif})` : ""}</li>
+              <li key={i}>{fmtDate(h.le, loc)} — {partieIncoterm(t, h.role)} — {libelleOu(t, `ci.action.${h.action}`, h.action)} : {h.regle} {h.lieuNomme}{h.motif ? ` (${t("ci.h.motif", { motif: h.motif })})` : ""}</li>
             ))}
           </ul>
         </details>
