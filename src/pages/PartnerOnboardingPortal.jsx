@@ -15,6 +15,9 @@ import { ACTIVITIES, ACTIVITY_LABELS } from "../constants/partnerTaxonomy";
 import { downloadAuthFile } from "../utils/downloadAuthFile";
 import { FriseEtapes } from "../components/EtapesPublication/EtapesPublication";
 import styles from "./PartnerOnboardingPortal.module.css";
+import { useI18n } from "../context/I18nContext";
+import { localeDe, libelleOu } from "../utils/localeLangue";
+import { libelleMetier } from "../utils/libellesPartenaire";
 
 const API = "/api/partner-onboarding";
 
@@ -37,9 +40,16 @@ const AVANTAGES = [
   "Un classement prioritaire au catalogue et un interlocuteur dédié au lancement.",
 ];
 
-const dateLongue = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "");
+const dateLongue = (d, loc = "fr-FR") => (d ? new Date(d).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" }) : "");
+
+// Libellés dans la langue de l'interface ; tables françaises en repli.
+const etapesLangue = (t) => ETAPES.map((e) => ({ ...e, label: libelleOu(t, `adh.etape.${e.id}`, e.label) }));
+const avantagesLangue = (t) => AVANTAGES.map((a, i) => libelleOu(t, `adh.av.${i}`, a));
 
 export default function PartnerOnboardingPortal() {
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const date = (d) => dateLongue(d, loc);
   const { token, user } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
@@ -62,7 +72,7 @@ export default function PartnerOnboardingPortal() {
     try {
       const r = await fetch(`${API}/adhesion`, { headers: { Authorization: `Bearer ${token}` } });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(d.message || "Impossible de charger l'offre."); return; }
+      if (!r.ok) { setErreur(d.message || t("adh.e.charger")); return; }
       setEtat(d);
       setChoix((c) => ({
         ...c,
@@ -71,9 +81,9 @@ export default function PartnerOnboardingPortal() {
         raisonSociale: d.dossier?.raisonSociale || c.raisonSociale,
       }));
     } catch {
-      setErreur("Erreur réseau. Réessayez dans un instant.");
+      setErreur(t("adh.e.reseau"));
     }
-  }, [token]);
+  }, [token, t]);
 
   useEffect(() => { charger(); }, [charger]);
   useEffect(() => {
@@ -90,16 +100,16 @@ export default function PartnerOnboardingPortal() {
         body: JSON.stringify(choix),
       });
       const d = await r.json().catch(() => ({}));
-      setAccord(r.ok ? { texte: d.texte, chargement: false, erreur: null } : { texte: "", chargement: false, erreur: d.message || "Accord indisponible." });
+      setAccord(r.ok ? { texte: d.texte, chargement: false, erreur: null } : { texte: "", chargement: false, erreur: d.message || t("adh.e.accord") });
     } catch {
-      setAccord({ texte: "", chargement: false, erreur: "Erreur réseau. Réessayez." });
+      setAccord({ texte: "", chargement: false, erreur: t("adh.e.reseauCourt") });
     }
-  }, [token, choix]);
+  }, [token, choix, t]);
 
   const allerA = (n) => {
     if (n === 3) {
       if (choix.legalEntityType !== "particulier" && !choix.raisonSociale.trim()) {
-        addToast("Indiquez le nom de votre entreprise.", "error");
+        addToast(t("adh.e.raison"), "error");
         return;
       }
       chargerAccord();
@@ -119,13 +129,13 @@ export default function PartnerOnboardingPortal() {
         body: JSON.stringify({ ...choix, accepte, signataire }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { addToast(d.message || "La signature n'a pas abouti.", "error"); return; }
+      if (!r.ok) { addToast(d.message || t("adh.e.signature"), "error"); return; }
       // Pas de toast : la célébration (notification en temps réel) et l'écran
       // « Votre offre est active » disent déjà la réussite — trois messages
       // pour une signature (lot 4, 25/12/2026).
       await charger();
     } catch {
-      addToast("Erreur réseau : rien n'a été signé, réessayez.", "error");
+      addToast(t("adh.e.reseauSigne"), "error");
     } finally {
       envoiEnCours.current = false;
       setEnvoi(false);
@@ -142,19 +152,19 @@ export default function PartnerOnboardingPortal() {
 
   if (erreur) {
     return (
-      <Cadre titre="Offre Partenaire Fondateur">
+      <Cadre titre={t("adh.titre")}>
         <p className={styles.alerte}>{erreur}</p>
-        <button type="button" className={styles.btnSecondaire} onClick={charger}>Réessayer</button>
+        <button type="button" className={styles.btnSecondaire} onClick={charger}>{t("adh.reessayer")}</button>
       </Cadre>
     );
   }
-  if (!etat) return <Cadre titre="Offre Partenaire Fondateur"><p className={styles.discret}>Chargement…</p></Cadre>;
+  if (!etat) return <Cadre titre={t("adh.titre")}><p className={styles.discret}>{t("adh.chargement")}</p></Cadre>;
 
   if (user?.role !== "partenaire") {
     return (
-      <Cadre titre="Une offre réservée aux partenaires">
-        <p>L'Offre Partenaire Fondateur s'adresse aux loueurs, vendeurs, chauffeurs, exportateurs et autres professionnels qui publient sur VIT AUTO.</p>
-        <Link className={styles.btnPrincipal} to="/partenaires">Devenir partenaire</Link>
+      <Cadre titre={t("adh.reserve.titre")}>
+        <p>{t("adh.reserve.texte")}</p>
+        <Link className={styles.btnPrincipal} to="/partenaires">{t("adh.devenir")}</Link>
       </Cadre>
     );
   }
@@ -162,21 +172,23 @@ export default function PartnerOnboardingPortal() {
   // ── Déjà Partenaire Fondateur ───────────────────────────────────────────
   if (etat.fondateur) {
     return (
-      <Cadre titre="Vous êtes Partenaire Fondateur" icone={<Star size={22} aria-hidden="true" />}>
+      <Cadre titre={t("adh.fond.titre")} icone={<Star size={22} aria-hidden="true" />}>
         <p>
-          Votre offre est active{etat.finOffre ? <> jusqu'au <strong>{dateLongue(etat.finOffre)}</strong></> : null} :
-          badge sur vos annonces, Espace Pro offert et commission de la grille Fondateur.
+          {etat.finOffre
+            ? <>{t("adh.fond.activeJusqua")} <strong>{date(etat.finOffre)}</strong></>
+            : t("adh.fond.active")}{" "}:{" "}
+          {t("adh.fond.contenu")}
         </p>
         {etat.dossier?.signeLe && (
           <p className={styles.discret}>
-            Accord signé en ligne le {dateLongue(etat.dossier.signeLe)} par {etat.dossier.signataire}
-            {etat.dossier.referenceNumber ? ` (réf. ${etat.dossier.referenceNumber})` : ""}.
+            {t("adh.fond.signe", { date: date(etat.dossier.signeLe), nom: etat.dossier.signataire })}
+            {etat.dossier.referenceNumber ? ` (${t("adh.fond.ref", { ref: etat.dossier.referenceNumber })})` : ""}.
           </p>
         )}
         <div className={styles.actions}>
-          <button type="button" className={styles.btnPrincipal} onClick={() => navigate("/vendor/dashboard")}>Mon espace partenaire</button>
+          <button type="button" className={styles.btnPrincipal} onClick={() => navigate("/vendor/dashboard")}>{t("adh.monEspace")}</button>
           <button type="button" className={styles.btnSecondaire} onClick={telecharger}>
-            <Download size={16} aria-hidden="true" /> Télécharger mon accord signé
+            <Download size={16} aria-hidden="true" /> {t("adh.fond.telecharger")}
           </button>
         </div>
       </Cadre>
@@ -185,21 +197,21 @@ export default function PartnerOnboardingPortal() {
 
   if (etat.retire) {
     return (
-      <Cadre titre="Offre Partenaire Fondateur retirée">
-        <p>L'équipe VIT AUTO a retiré votre offre{etat.dossier?.motifRetrait ? ` : ${etat.dossier.motifRetrait}` : "."}</p>
-        <p className={styles.discret}>Vos annonces restent en ligne. Pour en parler : contact@vit-auto.com.</p>
-        <Link className={styles.btnSecondaire} to="/vendor/dashboard">Mon espace partenaire</Link>
+      <Cadre titre={t("adh.retire.titre")}>
+        <p>{t("adh.retire.texte")}{etat.dossier?.motifRetrait ? ` : ${etat.dossier.motifRetrait}` : "."}</p>
+        <p className={styles.discret}>{t("adh.retire.contact")}</p>
+        <Link className={styles.btnSecondaire} to="/vendor/dashboard">{t("adh.monEspace")}</Link>
       </Cadre>
     );
   }
 
   if (!etat.offreOuverte) {
     return (
-      <Cadre titre="L'Offre Partenaire Fondateur est terminée">
-        <p>Vous pouvez continuer gratuitement ou vous abonner à l'Espace Pro.</p>
+      <Cadre titre={t("adh.fin.titre")}>
+        <p>{t("adh.fin.texte")}</p>
         <div className={styles.actions}>
-          <Link className={styles.btnPrincipal} to="/vendor/dashboard">Mon espace partenaire</Link>
-          <Link className={styles.btnSecondaire} to="/plans">Voir l'Espace Pro</Link>
+          <Link className={styles.btnPrincipal} to="/vendor/dashboard">{t("adh.monEspace")}</Link>
+          <Link className={styles.btnSecondaire} to="/plans">{t("adh.fin.pro")}</Link>
         </div>
       </Cadre>
     );
@@ -208,103 +220,100 @@ export default function PartnerOnboardingPortal() {
   // ── Prérequis : partenaire vérifié ──────────────────────────────────────
   if (!etat.partenaireVerifie) {
     return (
-      <Cadre titre="Offre Partenaire Fondateur" icone={<ShieldCheck size={22} aria-hidden="true" />}>
+      <Cadre titre={t("adh.titre")} icone={<ShieldCheck size={22} aria-hidden="true" />}>
         <p>
-          L'offre est réservée aux partenaires vérifiés. Terminez d'abord votre vérification
-          (pièce d'identité et selfie, plus les pièces propres à votre métier) : l'adhésion se fait
-          ensuite en ligne, en 3 étapes, et l'offre est active dès votre signature.
+          {t("adh.verif.texte")}
         </p>
-        <Link className={styles.btnPrincipal} to="/vendor/dossier">Terminer ma vérification</Link>
+        <Link className={styles.btnPrincipal} to="/vendor/dossier">{t("adh.verif.btn")}</Link>
       </Cadre>
     );
   }
 
   // ── Adhésion en 3 étapes ────────────────────────────────────────────────
   return (
-    <Cadre titre="Adhérer à l'Offre Partenaire Fondateur">
-      <FriseEtapes etapes={ETAPES} etape={etape} />
+    <Cadre titre={t("adh.adherer")}>
+      <FriseEtapes etapes={etapesLangue(t)} etape={etape} />
 
       {etape === 1 && (
         <section aria-labelledby="etape-offre">
-          <h2 id="etape-offre" className={styles.sousTitre}>Ce que comprend l'offre</h2>
+          <h2 id="etape-offre" className={styles.sousTitre}>{t("adh.e1.titre")}</h2>
           <ul className={styles.avantages}>
-            {AVANTAGES.map((a) => <li key={a}>{a}</li>)}
+            {avantagesLangue(t).map((a) => <li key={a}>{a}</li>)}
           </ul>
           <p className={styles.discret}>
-            Facultative et sans frais. Adhésion ouverte jusqu'au {dateLongue(etat.finInscriptions)} ;
-            les 12 mois courent à partir de votre signature. L'équipe VIT AUTO peut retirer l'offre
-            en cas de manquement aux conditions.
+            {t("adh.e1.conditions", { date: date(etat.finInscriptions) })}
           </p>
           <div className={styles.actions}>
-            <Link className={styles.btnSecondaire} to="/vendor/dashboard">Plus tard</Link>
-            <button type="button" className={styles.btnPrincipal} onClick={() => allerA(2)}>Continuer</button>
+            <Link className={styles.btnSecondaire} to="/vendor/dashboard">{t("adh.e1.plusTard")}</Link>
+            <button type="button" className={styles.btnPrincipal} onClick={() => allerA(2)}>{t("adh.e1.continuer")}</button>
           </div>
         </section>
       )}
 
       {etape === 2 && (
         <section aria-labelledby="etape-infos">
-          <h2 id="etape-infos" className={styles.sousTitre}>Vos informations</h2>
+          <h2 id="etape-infos" className={styles.sousTitre}>{t("adh.etape.2")}</h2>
           <div className={styles.champ}>
-            <label htmlFor="adh-activite">Votre métier principal</label>
+            <label htmlFor="adh-activite">{t("adh.e2.metier")}</label>
             <select id="adh-activite" value={choix.activity} onChange={(e) => setChoix({ ...choix, activity: e.target.value })}>
-              {ACTIVITIES.map((a) => <option key={a} value={a}>{ACTIVITY_LABELS[a] || a}</option>)}
+              {ACTIVITIES.map((a) => <option key={a} value={a}>{libelleMetier(t, a, ACTIVITY_LABELS[a] || a)}</option>)}
             </select>
           </div>
           <fieldset className={styles.statuts}>
-            <legend>Vous agissez en tant que</legend>
+            <legend>{t("adh.e2.statut")}</legend>
             {STATUTS.map((s) => (
               <label key={s.value} className={`${styles.statut} ${choix.legalEntityType === s.value ? styles.statutActif : ""}`}>
                 <input type="radio" name="adh-statut" value={s.value} checked={choix.legalEntityType === s.value}
                   onChange={() => setChoix({ ...choix, legalEntityType: s.value })} />
-                <span><strong>{s.label}</strong><small>{s.desc}</small></span>
+                <span><strong>{libelleOu(t, `adh.statut.${s.value}`, s.label)}</strong><small>{libelleOu(t, `adh.statut.${s.value}Desc`, s.desc)}</small></span>
               </label>
             ))}
           </fieldset>
           {choix.legalEntityType !== "particulier" && (
             <div className={styles.champ}>
-              <label htmlFor="adh-raison">Nom de l'entreprise</label>
+              <label htmlFor="adh-raison">{t("adh.e2.raison")}</label>
               <input id="adh-raison" value={choix.raisonSociale} maxLength={160} autoComplete="organization"
                 onChange={(e) => setChoix({ ...choix, raisonSociale: e.target.value })} />
             </div>
           )}
           <div className={styles.champ}>
-            <label htmlFor="adh-fonction">Votre fonction (facultatif)</label>
-            <input id="adh-fonction" value={choix.fonction} maxLength={120} placeholder="Ex. : gérant"
+            <label htmlFor="adh-fonction">{t("adh.e2.fonction")}</label>
+            <input id="adh-fonction" value={choix.fonction} maxLength={120} placeholder={t("adh.e2.fonctionEx")}
               onChange={(e) => setChoix({ ...choix, fonction: e.target.value })} />
           </div>
           <div className={styles.actions}>
-            <button type="button" className={styles.btnSecondaire} onClick={() => allerA(1)}>Précédent</button>
-            <button type="button" className={styles.btnPrincipal} onClick={() => allerA(3)}>Lire l'accord</button>
+            <button type="button" className={styles.btnSecondaire} onClick={() => allerA(1)}>{t("adh.precedent")}</button>
+            <button type="button" className={styles.btnPrincipal} onClick={() => allerA(3)}>{t("adh.e2.lire")}</button>
           </div>
         </section>
       )}
 
       {etape === 3 && (
         <section aria-labelledby="etape-signature">
-          <h2 id="etape-signature" className={styles.sousTitre}>Lisez puis signez l'accord</h2>
-          {accord.chargement && <p className={styles.discret}>Préparation de l'accord…</p>}
+          <h2 id="etape-signature" className={styles.sousTitre}>{t("adh.e3.titre")}</h2>
+          {accord.chargement && <p className={styles.discret}>{t("adh.e3.preparation")}</p>}
           {accord.erreur && (
             <p className={styles.alerte}>
               {accord.erreur}{" "}
-              <button type="button" className={styles.lien} onClick={chargerAccord}>Réessayer</button>
+              <button type="button" className={styles.lien} onClick={chargerAccord}>{t("adh.reessayer")}</button>
             </p>
           )}
-          {accord.texte && <pre className={styles.accord} tabIndex={0} aria-label="Texte de l'accord Partenaire Fondateur">{accord.texte}</pre>}
+          {accord.texte && lang !== "fr" && <p className={styles.discret}>{t("adh.e3.versionFr")}</p>}
+          {accord.texte && <pre className={styles.accord} tabIndex={0} aria-label={t("adh.e3.aria")}>{accord.texte}</pre>}
           <div className={styles.champ}>
-            <label htmlFor="adh-signataire">Signature : votre nom complet</label>
+            <label htmlFor="adh-signataire">{t("adh.e3.signataire")}</label>
             <input id="adh-signataire" value={signataire} maxLength={120} autoComplete="name"
               onChange={(e) => setSignataire(e.target.value)} />
           </div>
           <label className={styles.caseAccord}>
             <input type="checkbox" checked={accepte} onChange={(e) => setAccepte(e.target.checked)} />
-            <span>J'ai lu l'accord Partenaire Fondateur et je l'accepte. Ma signature électronique est horodatée et associée à ce texte.</span>
+            <span>{t("adh.e3.accepte")}</span>
           </label>
           <div className={styles.actions}>
-            <button type="button" className={styles.btnSecondaire} onClick={() => allerA(2)}>Précédent</button>
+            <button type="button" className={styles.btnSecondaire} onClick={() => allerA(2)}>{t("adh.precedent")}</button>
             <button type="button" className={styles.btnPrincipal} onClick={signer}
               disabled={envoi || !accepte || signataire.trim().length < 3 || !accord.texte}>
-              {envoi ? "Signature…" : "Signer et activer l'offre"}
+              {envoi ? t("adh.e3.envoi") : t("adh.e3.signer")}
             </button>
           </div>
         </section>
@@ -314,10 +323,11 @@ export default function PartnerOnboardingPortal() {
 }
 
 function Cadre({ titre, icone = null, children }) {
+  const { t } = useI18n();
   return (
     <main className={styles.page}>
       <div className={styles.carte}>
-        <p className={styles.surtitre}>VIT AUTO · Offre Partenaire Fondateur</p>
+        <p className={styles.surtitre}>{t("adh.surtitre")}</p>
         <h1 className={styles.titre}>{icone}{titre}</h1>
         {children}
       </div>
@@ -327,26 +337,27 @@ function Cadre({ titre, icone = null, children }) {
 
 // Visiteur : présentation de l'offre et accès à l'inscription.
 function Presentation() {
+  const { t } = useI18n();
   return (
     <main className={styles.page}>
       <div className={styles.carte}>
-        <p className={styles.surtitre}>VIT AUTO · Offre Partenaire Fondateur</p>
-        <h1 className={styles.titre}>Devenez Partenaire Fondateur</h1>
-        <p>Une offre facultative pour les premiers partenaires de VIT AUTO :</p>
+        <p className={styles.surtitre}>{t("adh.surtitre")}</p>
+        <h1 className={styles.titre}>{t("adh.pres.titre")}</h1>
+        <p>{t("adh.pres.intro")}</p>
         <ul className={styles.avantages}>
-          {AVANTAGES.map((a) => <li key={a}>{a}</li>)}
+          {avantagesLangue(t).map((a) => <li key={a}>{a}</li>)}
         </ul>
         <ol className={styles.parcours}>
-          <li><strong>Créez votre compte partenaire</strong> et confirmez votre adresse ou votre numéro.</li>
-          <li><strong>Faites vérifier votre identité</strong> : obligatoire pour tous les partenaires.</li>
-          <li><strong>Adhérez en ligne</strong> : lisez l'accord, signez, l'offre est active aussitôt.</li>
+          <li><strong>{t("adh.pres.p1a")}</strong> {t("adh.pres.p1b")}</li>
+          <li><strong>{t("adh.pres.p2a")}</strong> : {t("adh.pres.p2b")}</li>
+          <li><strong>{t("adh.pres.p3a")}</strong> : {t("adh.pres.p3b")}</li>
         </ol>
         <div className={styles.actions}>
-          <Link className={styles.btnPrincipal} to="/register?role=partenaire&redirect=/partner-onboarding">Devenir partenaire</Link>
-          <Link className={styles.btnSecondaire} to="/login?redirect=/partner-onboarding">Se connecter</Link>
+          <Link className={styles.btnPrincipal} to="/register?role=partenaire&redirect=/partner-onboarding">{t("adh.devenir")}</Link>
+          <Link className={styles.btnSecondaire} to="/login?redirect=/partner-onboarding">{t("adh.pres.connexion")}</Link>
         </div>
         <p className={styles.discret}>
-          Les conditions complètes figurent dans l'<Link to="/founding-partner-legal?tab=agreement">accord Partenaire Fondateur</Link>.
+          {t("adh.pres.conditions")}<Link to="/founding-partner-legal?tab=agreement">{t("adh.pres.accord")}</Link>.
         </p>
       </div>
     </main>
