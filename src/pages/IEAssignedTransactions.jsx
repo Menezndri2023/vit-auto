@@ -3,6 +3,8 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import styles from "./IEClientDashboard.module.css";
+import { useI18n } from "../context/I18nContext";
+import { localeDe, libelleOu } from "../utils/localeLangue";
 
 // Dashboard du transitaire/agent assigné (restructuration logistique
 // Import/Export, 2026-09) — distinct de IEClientDashboard (l'acheteur) et
@@ -12,8 +14,8 @@ import styles from "./IEClientDashboard.module.css";
 // serveur). Réutilise le même module CSS que IEClientDashboard — même
 // famille de pages, aucun style dédié nécessaire.
 
-const fmtDate = (d) =>
-  d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fmtDate = (d, lang) =>
+  d ? new Date(d).toLocaleDateString(localeDe(lang), { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
 const STATUS_CFG = {
   in_escrow:  { label: "Paiement confirmé — à préparer", icon: "✅", color: "#059669", bg: "#ecfdf5" },
@@ -30,7 +32,11 @@ const STATUS_CFG = {
   cancelled:      { label: "Annulé",                   icon: "🚫", color: "#94a3b8", bg: "#f1f5f9" },
 };
 
+// Libellés propres à cette page (sinon ceux de la page de l'acheteur).
+const CLE_ASSIGNE = { in_escrow: "iec.as.st.in_escrow", delivered: "iec.as.st.delivered", cancelled: "iec.as.st.cancelled" };
+
 function AssignedCard({ tx }) {
+  const { t, lang } = useI18n();
   const cfg = STATUS_CFG[tx.status] || { label: tx.status, icon: "📋", color: "#64748b", bg: "#f8fafc" };
   const needsInspection = tx.documents?.inspectionDocs?.status === "en_attente";
 
@@ -38,13 +44,13 @@ function AssignedCard({ tx }) {
     <Link to={`/import-export/transaction/${tx._id}`} className={styles.txCard}>
       <div className={styles.txImg}>
         {tx.listing?.mainPhoto ? <img src={tx.listing.mainPhoto} alt="" loading="lazy" decoding="async" /> : <span><Ico e="🚗" /></span>}
-        {needsInspection && <div className={styles.urgentBadge}>Inspection requise</div>}
+        {needsInspection && <div className={styles.urgentBadge}>{t("iec.as.inspection")}</div>}
       </div>
 
       <div className={styles.txBody}>
         <div className={styles.txTop}>
-          <p className={styles.txTitle}>{tx.listing?.title || "Véhicule"}</p>
-          <span className={styles.txStatus} style={{ color: cfg.color, background: cfg.bg }}><Ico e={cfg.icon} /> {cfg.label}</span>
+          <p className={styles.txTitle}>{tx.listing?.title || t("iec.vehicule")}</p>
+          <span className={styles.txStatus} style={{ color: cfg.color, background: cfg.bg }}><Ico e={cfg.icon} /> {STATUS_CFG[tx.status] ? libelleOu(t, CLE_ASSIGNE[tx.status] || `iec.st.${tx.status}`, cfg.label) : cfg.label}</span>
         </div>
 
         <p className={styles.txMeta}>
@@ -56,10 +62,10 @@ function AssignedCard({ tx }) {
         <div className={styles.txFooter}>
           <div className={styles.txPartner}>
             <span>{tx.client?.firstName?.[0] || ""}{tx.client?.lastName?.[0] || ""}</span>
-            <p>{tx.client?.firstName} {tx.client?.lastName} (client)</p>
+            <p>{t("iec.as.client", { nom: `${tx.client?.firstName || ""} ${tx.client?.lastName || ""}` })}</p>
           </div>
           <div className={styles.txRight}>
-            <span className={styles.txDate}>{fmtDate(tx.createdAt)}</span>
+            <span className={styles.txDate}>{fmtDate(tx.createdAt, lang)}</span>
           </div>
         </div>
       </div>
@@ -68,6 +74,7 @@ function AssignedCard({ tx }) {
 }
 
 export default function IEAssignedTransactions() {
+  const { t } = useI18n();
   const { token } = useAuth();
   const navigate   = useNavigate();
 
@@ -89,11 +96,11 @@ export default function IEAssignedTransactions() {
       setTotal(d.total || 0);
     } catch (err) {
       console.error("IEAssignedTransactions:", err);
-      setError("Impossible de charger vos dossiers assignés. Vérifiez votre connexion.");
+      setError(t("iec.as.erreur"));
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, t]);
 
   useEffect(() => {
     if (!token) { navigate("/login", { state: { from: { pathname: "/import-export/assigned" } } }); return; }
@@ -104,8 +111,8 @@ export default function IEAssignedTransactions() {
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <h1 className={styles.title}>Mes dossiers assignés</h1>
-          <p className={styles.sub}>Transactions Import/Export dont la logistique vous a été confiée (transitaire ou agent VIT AUTO).</p>
+          <h1 className={styles.title}>{t("iec.as.titre")}</h1>
+          <p className={styles.sub}>{t("iec.as.sub")}</p>
         </div>
       </div>
 
@@ -113,7 +120,7 @@ export default function IEAssignedTransactions() {
         <div className={styles.urgentAlert} style={{ borderColor: "#fca5a5", background: "#fef2f2" }}>
           <span><Ico e="⚠" /></span>
           <div>
-            <strong style={{ color: "#dc2626" }}>Erreur de chargement</strong>
+            <strong style={{ color: "#dc2626" }}>{t("iec.erreurTitre")}</strong>
             <p style={{ color: "#991b1b" }}>{error}</p>
           </div>
         </div>
@@ -126,12 +133,12 @@ export default function IEAssignedTransactions() {
       ) : txList.length === 0 ? (
         <div className={styles.empty}>
           <span><Ico e="📦" /></span>
-          <h3>Aucun dossier assigné pour le moment</h3>
-          <p>Vous serez notifié dès qu'une transaction vous sera confiée.</p>
+          <h3>{t("iec.as.aucun")}</h3>
+          <p>{t("iec.as.notifie")}</p>
         </div>
       ) : (
         <>
-          <p className={styles.count}>{total} dossier{total > 1 ? "s" : ""}</p>
+          <p className={styles.count}>{t(total > 1 ? "iec.as.nb" : "iec.as.nb1", { n: total })}</p>
           <div className={styles.grid}>
             {txList.map((tx) => <AssignedCard key={tx._id} tx={tx} />)}
           </div>

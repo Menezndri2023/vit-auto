@@ -3,11 +3,13 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import styles from "./IEClientDashboard.module.css";
+import { useI18n } from "../context/I18nContext";
+import { localeDe, libelleOu } from "../utils/localeLangue";
 
-const fmtPrice = (p, c = "EUR") =>
-  p != null ? `${Number(p).toLocaleString("fr-FR")} ${c}` : "—";
-const fmtDate = (d) =>
-  d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fmtPrice = (p, c = "EUR", lang) =>
+  p != null ? `${Number(p).toLocaleString(localeDe(lang))} ${c}` : "—";
+const fmtDate = (d, lang) =>
+  d ? new Date(d).toLocaleDateString(localeDe(lang), { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
 const STATUS_CFG = {
   reserved:             { label: "Réservation en attente", icon: "📋", color: "#2563eb",  bg: "#eff6ff" },
@@ -33,6 +35,7 @@ const STATUS_CFG = {
 const URGENCY = ["offer_sent", "payment_pending", "delivered"];
 
 function TxCard({ tx }) {
+  const { t, lang } = useI18n();
   const cfg = STATUS_CFG[tx.status] || { label: tx.status, icon: "📋", color: "#64748b", bg: "#f8fafc" };
   const isUrgent = URGENCY.includes(tx.status);
 
@@ -43,14 +46,14 @@ function TxCard({ tx }) {
           ? <img src={tx.listing.mainPhoto} alt="" loading="lazy" decoding="async" />
           : <span><Ico e="🚗" /></span>
         }
-        {isUrgent && <div className={styles.urgentBadge}>Action requise</div>}
+        {isUrgent && <div className={styles.urgentBadge}>{t("iec.actionRequise")}</div>}
       </div>
 
       <div className={styles.txBody}>
         <div className={styles.txTop}>
-          <p className={styles.txTitle}>{tx.listing?.title || "Véhicule"}</p>
+          <p className={styles.txTitle}>{tx.listing?.title || t("iec.vehicule")}</p>
           <span className={styles.txStatus} style={{ color: cfg.color, background: cfg.bg }}>
-            <Ico e={cfg.icon} /> {cfg.label}
+            <Ico e={cfg.icon} /> {STATUS_CFG[tx.status] ? libelleOu(t, `iec.st.${tx.status}`, cfg.label) : cfg.label}
           </span>
         </div>
 
@@ -71,15 +74,15 @@ function TxCard({ tx }) {
 
           <div className={styles.txRight}>
             {tx.finalOffer?.totalAmount ? (
-              <span className={styles.txPrice}>{fmtPrice(tx.finalOffer.totalAmount, tx.finalOffer.currency)}</span>
+              <span className={styles.txPrice}>{fmtPrice(tx.finalOffer.totalAmount, tx.finalOffer.currency, lang)}</span>
             ) : tx.costEstimate?.available ? (
-              <span className={styles.txPriceRef} title="Devis estimatif — l'offre finale du fournisseur fera foi">
-                ~{fmtPrice(tx.costEstimate.grandTotal, tx.costEstimate.currency)}
+              <span className={styles.txPriceRef} title={t("iec.devisTitre")}>
+                ~{fmtPrice(tx.costEstimate.grandTotal, tx.costEstimate.currency, lang)}
               </span>
             ) : (
-              <span className={styles.txPriceRef}>{fmtPrice(tx.listing?.price, tx.listing?.currency)}</span>
+              <span className={styles.txPriceRef}>{fmtPrice(tx.listing?.price, tx.listing?.currency, lang)}</span>
             )}
-            <span className={styles.txDate}>{fmtDate(tx.createdAt)}</span>
+            <span className={styles.txDate}>{fmtDate(tx.createdAt, lang)}</span>
           </div>
         </div>
       </div>
@@ -88,6 +91,7 @@ function TxCard({ tx }) {
 }
 
 export default function IEClientDashboard() {
+  const { t } = useI18n();
   const { token } = useAuth();
   const navigate        = useNavigate();
 
@@ -113,11 +117,11 @@ export default function IEClientDashboard() {
       setTotal(d.total || 0);
     } catch (err) {
       console.error("IEClientDashboard:", err);
-      setError("Impossible de charger vos transactions. Vérifiez votre connexion.");
+      setError(t("iec.erreurCharge"));
     } finally {
       setLoading(false);
     }
-  }, [filter, page, token]);
+  }, [filter, page, token, t]);
 
   useEffect(() => {
     if (!token) { navigate("/login", { state: { from: { pathname: "/import-export/dashboard" } } }); return; }
@@ -125,27 +129,27 @@ export default function IEClientDashboard() {
   }, [load, token, navigate]);
 
   const filterGroups = [
-    { value: "all",          label: "Toutes" },
-    { value: "reserved",     label: "En attente" },
-    { value: "offer_sent",   label: "Offres reçues" },
-    { value: "payment_pending", label: "Paiement" },
-    { value: "in_transit",   label: "En transit" },
-    { value: "delivered",    label: "Livrés" },
-    { value: "completed",    label: "Terminés" },
+    { value: "all",          label: t("iec.f.all") },
+    { value: "reserved",     label: t("iec.f.reserved") },
+    { value: "offer_sent",   label: t("iec.f.offer_sent") },
+    { value: "payment_pending", label: t("iec.f.payment_pending") },
+    { value: "in_transit",   label: t("iec.f.in_transit") },
+    { value: "delivered",    label: t("iec.f.delivered") },
+    { value: "completed",    label: t("iec.f.completed") },
   ];
 
-  const urgentCount = txList.filter((t) => URGENCY.includes(t.status)).length;
+  const urgentCount = txList.filter((x) => URGENCY.includes(x.status)).length;
 
   return (
     <div className={styles.page}>
       {/* ── En-tête ── */}
       <div className={styles.header}>
         <div>
-          <h1 className={styles.title}>Mes transactions import</h1>
-          <p className={styles.sub}>Suivez toutes vos transactions d'achat import/export</p>
+          <h1 className={styles.title}>{t("iec.titre")}</h1>
+          <p className={styles.sub}>{t("iec.sub")}</p>
         </div>
         <Link to="/import-export/listings" className={styles.btnPrimary}>
-          + Rechercher un véhicule
+          {t("iec.rechercher")}
         </Link>
       </div>
 
@@ -154,8 +158,8 @@ export default function IEClientDashboard() {
         <div className={styles.urgentAlert}>
           <span><Ico e="⚡" /></span>
           <div>
-            <strong>{urgentCount} action{urgentCount > 1 ? "s" : ""} requise{urgentCount > 1 ? "s" : ""}</strong>
-            <p>Des transactions nécessitent votre attention (offre à valider, paiement, livraison à confirmer).</p>
+            <strong>{t(urgentCount > 1 ? "iec.actions" : "iec.actions1", { n: urgentCount })}</strong>
+            <p>{t("iec.alerte")}</p>
           </div>
         </div>
       )}
@@ -178,7 +182,7 @@ export default function IEClientDashboard() {
         <div className={styles.urgentAlert} style={{ borderColor: "#fca5a5", background: "#fef2f2" }}>
           <span><Ico e="⚠" /></span>
           <div>
-            <strong style={{ color: "#dc2626" }}>Erreur de chargement</strong>
+            <strong style={{ color: "#dc2626" }}>{t("iec.erreurTitre")}</strong>
             <p style={{ color: "#991b1b" }}>{error}</p>
           </div>
         </div>
@@ -192,22 +196,22 @@ export default function IEClientDashboard() {
       ) : txList.length === 0 ? (
         <div className={styles.empty}>
           <span><Ico e="🌍" /></span>
-          <h3>{filter === "all" ? "Aucune transaction" : "Aucune transaction dans cette catégorie"}</h3>
-          <p>Parcourez nos annonces de véhicules import et réservez gratuitement.</p>
-          <Link to="/import-export/listings" className={styles.btnPrimary}>Voir les annonces</Link>
+          <h3>{filter === "all" ? t("iec.aucune") : t("iec.aucuneCat")}</h3>
+          <p>{t("iec.parcourez")}</p>
+          <Link to="/import-export/listings" className={styles.btnPrimary}>{t("iec.voirAnnonces")}</Link>
         </div>
       ) : (
         <>
-          <p className={styles.count}>{total} transaction{total > 1 ? "s" : ""}</p>
+          <p className={styles.count}>{t(total > 1 ? "iec.nb" : "iec.nb1", { n: total })}</p>
           <div className={styles.grid}>
             {txList.map((tx) => <TxCard key={tx._id} tx={tx} />)}
           </div>
 
           {total > 12 && (
             <div className={styles.pagination}>
-              {page > 1 && <button className={styles.pageBtn} onClick={() => setPage((p) => p - 1)}>← Précédent</button>}
-              <span>Page {page} / {Math.ceil(total / 12)}</span>
-              {page < Math.ceil(total / 12) && <button className={styles.pageBtn} onClick={() => setPage((p) => p + 1)}>Suivant →</button>}
+              {page > 1 && <button className={styles.pageBtn} onClick={() => setPage((p) => p - 1)}>{t("iec.precedent")}</button>}
+              <span>{t("iec.page", { p: page, n: Math.ceil(total / 12) })}</span>
+              {page < Math.ceil(total / 12) && <button className={styles.pageBtn} onClick={() => setPage((p) => p + 1)}>{t("iec.suivant")}</button>}
             </div>
           )}
         </>
@@ -216,10 +220,10 @@ export default function IEClientDashboard() {
       {/* ── CTA bas de page ── */}
       <div className={styles.bottomCta}>
         <div>
-          <h3>Comment fonctionne le processus ?</h3>
-          <p>De la réservation à la livraison, VIT AUTO sécurise chaque étape de votre transaction import.</p>
+          <h3>{t("iec.comment")}</h3>
+          <p>{t("iec.secu")}</p>
         </div>
-        <Link to="/import-export" className={styles.btnGhost}>En savoir plus →</Link>
+        <Link to="/import-export" className={styles.btnGhost}>{t("iec.enSavoir")}</Link>
       </div>
     </div>
   );
