@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
 import styles from "./InsuranceRequest.module.css";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu } from "../utils/localeLangue";
 
 const TYPE_OPTIONS = [
   { value: "auto",          label: "Assurance auto (véhicule personnel)" },
@@ -18,8 +20,13 @@ const STATUS_LABELS = {
 };
 
 export default function InsuranceRequest() {
+  const { t } = useI18n();
   const { isAuthenticated, token } = useAuth();
-  const { fmtUSD } = useCurrency();
+  // Prime tenue dans sa devise (champ `devise`, DH au Maroc) : affichée telle
+  // quelle ; une ancienne demande sans devise s'affiche comme avant.
+  const { fmtResa } = useCurrency();
+  const typeLibelle = (v) => { const o = TYPE_OPTIONS.find((x) => x.value === v); return o ? libelleOu(t, `as.t.${v}`, o.label) : v; };
+  const moisLibelle = (n) => t(Number(n) > 1 ? "as.mois" : "as.mois1", { n });
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ type: "auto", vehicleInfo: "", coveragePeriodMonths: 12, notes: "" });
@@ -52,11 +59,11 @@ export default function InsuranceRequest() {
         body: JSON.stringify(form),
       });
       const data = await r.json();
-      if (!r.ok) { setError(data.message || "Erreur lors de l'envoi."); return; }
+      if (!r.ok) { setError(data.message || t("si.dem.e.envoi")); return; }
       setForm({ type: "auto", vehicleInfo: "", coveragePeriodMonths: 12, notes: "" });
       loadMine();
     } catch {
-      setError("Impossible de contacter le serveur.");
+      setError(t("si.dem.e.serveur"));
     } finally {
       setSubmitting(false);
     }
@@ -65,36 +72,36 @@ export default function InsuranceRequest() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1><Ico e="🔒" /> Demande d'assurance</h1>
-        <p>Auto, location ou import/export — notre équipe étudie votre dossier et vous propose une prime adaptée.</p>
+        <h1><Ico e="🔒" /> {t("as.titre")}</h1>
+        <p>{t("as.intro")}</p>
       </div>
 
       <div className={styles.grid}>
         <form className={styles.form} onSubmit={handleSubmit}>
-          <h2>Nouvelle demande</h2>
-          <label>Type d'assurance</label>
+          <h2>{t("si.dem.nouvelle")}</h2>
+          <label>{t("as.type")}</label>
           <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-            {TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{typeLibelle(o.value)}</option>)}
           </select>
 
-          <label>Véhicule concerné</label>
+          <label>{t("si.dem.vehicule")}</label>
           <input
-            placeholder="Ex : Toyota Corolla 2020, immatriculée..."
+            placeholder={t("si.dem.vehiculeEx")}
             value={form.vehicleInfo}
             onChange={(e) => setForm({ ...form, vehicleInfo: e.target.value })}
           />
 
-          <label>Durée de couverture souhaitée</label>
+          <label>{t("as.duree")}</label>
           <select value={form.coveragePeriodMonths} onChange={(e) => setForm({ ...form, coveragePeriodMonths: Number(e.target.value) })}>
-            <option value={1}>1 mois</option>
-            <option value={6}>6 mois</option>
-            <option value={12}>12 mois</option>
-            <option value={24}>24 mois</option>
+            <option value={1}>{moisLibelle(1)}</option>
+            <option value={6}>{moisLibelle(6)}</option>
+            <option value={12}>{moisLibelle(12)}</option>
+            <option value={24}>{moisLibelle(24)}</option>
           </select>
 
-          <label>Informations complémentaires</label>
+          <label>{t("si.dem.infos")}</label>
           <textarea
-            placeholder="Précisez votre besoin (usage, antécédents, etc.)"
+            placeholder={t("as.notesEx")}
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
           />
@@ -102,32 +109,32 @@ export default function InsuranceRequest() {
           {error && <div className={styles.error}>{error}</div>}
 
           <button type="submit" disabled={submitting}>
-            {submitting ? "Envoi…" : isAuthenticated ? "Envoyer ma demande" : "Se connecter pour continuer"}
+            {submitting ? t("si.dem.envoi") : isAuthenticated ? t("si.dem.envoyer") : t("si.dem.seConnecterContinuer")}
           </button>
         </form>
 
         <div className={styles.history}>
-          <h2>Mes demandes</h2>
+          <h2>{t("si.dem.mes")}</h2>
           {!isAuthenticated ? (
-            <p className={styles.muted}>Connectez-vous pour voir vos demandes précédentes. <Link to="/login">Se connecter</Link></p>
+            <p className={styles.muted}>{t("si.dem.connectez")} <Link to="/login">{t("si.dem.seConnecter")}</Link></p>
           ) : loading ? (
-            <p className={styles.muted}>Chargement…</p>
+            <p className={styles.muted}>{t("si.chargement")}</p>
           ) : myRequests.length === 0 ? (
-            <p className={styles.muted}>Aucune demande envoyée pour l'instant.</p>
+            <p className={styles.muted}>{t("si.dem.aucune")}</p>
           ) : (
             <div className={styles.list}>
               {myRequests.map((r) => {
-                const st = STATUS_LABELS[r.status];
+                const st = STATUS_LABELS[r.status] || { l: r.status, c: "#475569", bg: "#f1f5f9" };
                 const aRegler = r.status === "approved" && r.premium != null && !r.isPaid;
                 return (
                   <div key={r._id} className={styles.item} style={{ flexDirection: "column", alignItems: "stretch" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                       <div>
-                        <strong>{TYPE_OPTIONS.find((o) => o.value === r.type)?.label || r.type}</strong>
-                        <div className={styles.itemMeta}>{r.vehicleInfo || "—"} · {r.coveragePeriodMonths} mois</div>
+                        <strong>{typeLibelle(r.type)}</strong>
+                        <div className={styles.itemMeta}>{r.vehicleInfo || "—"} · {moisLibelle(r.coveragePeriodMonths)}</div>
                         {r.status === "approved" && r.premium != null && (
                           <div className={styles.premium}>
-                            Prime proposée : {fmtUSD(r.premium)}{r.isPaid ? <> — <Ico e="✅" /> Payée</> : ""}
+                            {t("as.prime", { montant: fmtResa(r, r.premium) })}{r.isPaid ? <> — <Ico e="✅" /> {t("as.payee")}</> : ""}
                             {r.isPaid && (
                               <button
                                 type="button"
@@ -143,13 +150,13 @@ export default function InsuranceRequest() {
                                   URL.revokeObjectURL(url);
                                 }}
                               >
-                                <Ico e="📥" /> Reçu
+                                <Ico e="📥" /> {t("si.dem.recu")}
                               </button>
                             )}
                           </div>
                         )}
                       </div>
-                      <span className={styles.badge} style={{ color: st.c, background: st.bg }}>{st.l}</span>
+                      <span className={styles.badge} style={{ color: st.c, background: st.bg }}>{libelleOu(t, `si.dem.st.${r.status}`, st.l)}</span>
                     </div>
 
                     {aRegler && (
@@ -157,7 +164,7 @@ export default function InsuranceRequest() {
                       // prime pour le compte d'un assureur (route de paiement
                       // fermée, 403 HORS_PERIMETRE) — le client règle l'assureur.
                       <p className={styles.muted} style={{ marginTop: 8 }}>
-                        Cette prime se règle directement auprès de l'assureur, qui vous transmet son contrat. VIT AUTO vous met en relation et n'encaisse pas la prime.
+                        {t("as.direct")}
                       </p>
                     )}
                   </div>
