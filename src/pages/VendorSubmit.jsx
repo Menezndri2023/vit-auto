@@ -21,7 +21,7 @@ import { AlertTriangle, Banknote, Building2, Camera, Car, CheckCircle2, Clipboar
 import { EQUIPEMENTS_VENTE, RE_VIN } from "../constants/ficheVente";
 import styles from "./VendorSubmit.module.css";
 import { lireGeo } from "../utils/origineApi.js";
-import { libelleOu } from "../utils/localeLangue";
+import { libelleOu, localeDe } from "../utils/localeLangue";
 import { libelleMetier } from "../utils/libellesPartenaire";
 import { POLITIQUES_CARBURANT } from "../constants/ficheLocation";
 
@@ -73,6 +73,8 @@ const DISPO_CLE = { "Temps plein": "tempsPlein", "Weekends": "weekends", "Soiré
 // Fiche chauffeur complète (exploitant, 2026-12-12) — mêmes codes que le
 // serveur (server/utils/ficheChauffeur.js).
 const JOURS_CHAUFFEUR   = [["lun", "Lun"], ["mar", "Mar"], ["mer", "Mer"], ["jeu", "Jeu"], ["ven", "Ven"], ["sam", "Sam"], ["dim", "Dim"]];
+const CARBURANT_CLE = { "Essence": "essence", "Diesel": "diesel", "Hybride": "hybride", "Électrique": "electrique", "GPL": "gpl" };
+const BOITE_CLE = { "Automatique": "catalogue.transmissionAuto", "Manuelle": "catalogue.transmissionManual" };
 const OPTIONS_CHAUFFEUR = [["siege_enfant", "Siège enfant"], ["pancarte_accueil", "Accueil avec pancarte"], ["wifi", "Wi-Fi à bord"], ["eau", "Eau offerte"], ["accessibilite_pmr", "Accessible fauteuil roulant"]];
 const INCLUS_CHAUFFEUR  = [["carburant", "Carburant"], ["peage", "Péages"], ["parking", "Parking et stationnement"]];
 // Exemples de montants dans la devise du pays — jamais un ordre de grandeur
@@ -110,7 +112,7 @@ const fmt = (n) => Number(n || 0).toLocaleString("fr-FR");
 
 // ─── Composant ─────────────────────────────────────────────────────────────────
 const VendorSubmit = () => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user, token } = useAuth();
   const [refus, setRefus] = useState(null);
   const { success, error } = useToast();
@@ -1705,46 +1707,46 @@ const VendorSubmit = () => {
                 </div>
                 <label className={styles.checkboxRow} style={{ marginTop: 6 }}>
                   <input type="checkbox" checked={driver.longueDistance} onChange={(e) => setDrv("longueDistance", e.target.checked)} />
-                  J'accepte les trajets longue distance (entre villes)
+                  {t("pub.longueDistance")}
                 </label>
               </div>
 
               <div className={`${styles.field} ${styles.colSpan2}`}>
-                <label>Jours de disponibilité *</label>
+                <label>{t("pub.joursDispo")}</label>
                 <div className={styles.checkboxGrid}>
                   {JOURS_CHAUFFEUR.map(([code, lib]) => (
                     <label key={code} className={`${styles.checkItem} ${driver.horaires.jours.includes(code) ? styles.checkActive : ""}`}>
                       <input type="checkbox" checked={driver.horaires.jours.includes(code)}
                         onChange={() => setDrvObjet("horaires", "jours", basculer(driver.horaires.jours, code))} />
-                      {lib}
+                      {libelleOu(t, `pub.jour.${code}`, lib)}
                     </label>
                   ))}
                 </div>
                 {errors.horaires && <span className={styles.err}>{errors.horaires}</span>}
               </div>
               <div className={styles.field}>
-                <label htmlFor="drv-debut">Début de service</label>
+                <label htmlFor="drv-debut">{t("pub.debutService")}</label>
                 <input id="drv-debut" type="time" value={driver.horaires.debut} onChange={(e) => setDrvObjet("horaires", "debut", e.target.value)} />
               </div>
               <div className={styles.field}>
-                <label htmlFor="drv-fin">Fin de service</label>
+                <label htmlFor="drv-fin">{t("pub.finService")}</label>
                 <input id="drv-fin" type="time" value={driver.horaires.fin} onChange={(e) => setDrvObjet("horaires", "fin", e.target.value)} />
               </div>
               <div className={`${styles.field} ${styles.colSpan2}`}>
                 <label className={styles.checkboxRow}>
                   <input type="checkbox" checked={driver.horaires.nuit} onChange={(e) => setDrvObjet("horaires", "nuit", e.target.checked)} />
-                  J'accepte aussi des missions de nuit
+                  {t("pub.nuit")}
                 </label>
               </div>
 
               <div className={`${styles.field} ${styles.colSpan2}`}>
-                <label>Langues parlées</label>
+                <label>{t("pub.langues")}</label>
                 <div className={styles.checkboxGrid}>
                   {LANGUES.map(l => (
                     <label key={l} className={`${styles.checkItem} ${driver.langues.includes(l) ? styles.checkActive : ""}`}>
                       <input type="checkbox" checked={driver.langues.includes(l)}
                         onChange={() => toggleLangue(l)} />
-                      {l}
+                      {libelleOu(t, `langueParlee.${l}`, l)}
                     </label>
                   ))}
                 </div>
@@ -1752,7 +1754,7 @@ const VendorSubmit = () => {
 
               <div className={styles.field}>
                 <label className={styles.switchLabel}>
-                  <span>Je possède mon propre véhicule</span>
+                  <span>{t("pub.vehiculePropre")}</span>
                   <input type="checkbox" name="vehiculePersonnel" checked={driver.vehiculePersonnel}
                     onChange={handleDrvChange} className={styles.switchInput} />
                   <span className={styles.switchSlider} />
@@ -1761,34 +1763,34 @@ const VendorSubmit = () => {
               {driver.vehiculePersonnel && (
                 <>
                   <div className={styles.field}>
-                    <label>Type de véhicule</label>
+                    <label>{t("pub.typeVehicule")}</label>
                     <input name="typeVehicule" value={driver.typeVehicule} onChange={handleDrvChange}
-                      placeholder="Ex : Berline, SUV, Minibus..." />
+                      placeholder={t("pub.typeVehiculeEx")} />
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="drv-veh-marque">Marque *</label>
-                    <input id="drv-veh-marque" maxLength={40} value={driver.vehicule.marque} onChange={(e) => setDrvObjet("vehicule", "marque", e.target.value)} placeholder="Ex : Dacia" />
+                    <label htmlFor="drv-veh-marque">{t("pub.marque")}</label>
+                    <input id="drv-veh-marque" maxLength={40} value={driver.vehicule.marque} onChange={(e) => setDrvObjet("vehicule", "marque", e.target.value)} placeholder={t("pub.marqueChauffeurEx")} />
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="drv-veh-modele">Modèle *</label>
-                    <input id="drv-veh-modele" maxLength={40} value={driver.vehicule.modele} onChange={(e) => setDrvObjet("vehicule", "modele", e.target.value)} placeholder="Ex : Lodgy" />
+                    <label htmlFor="drv-veh-modele">{t("pub.modele")}</label>
+                    <input id="drv-veh-modele" maxLength={40} value={driver.vehicule.modele} onChange={(e) => setDrvObjet("vehicule", "modele", e.target.value)} placeholder={t("pub.modeleChauffeurEx")} />
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="drv-veh-annee">Année</label>
-                    <input id="drv-veh-annee" type="number" min="1980" max={new Date().getFullYear() + 1} value={driver.vehicule.annee} onChange={(e) => setDrvObjet("vehicule", "annee", e.target.value)} placeholder={`Ex : ${new Date().getFullYear() - 3}`} />
+                    <label htmlFor="drv-veh-annee">{t("pub.annee")}</label>
+                    <input id="drv-veh-annee" type="number" min="1980" max={new Date().getFullYear() + 1} value={driver.vehicule.annee} onChange={(e) => setDrvObjet("vehicule", "annee", e.target.value)} placeholder={t("pub.exN", { n: new Date().getFullYear() - 3 })} />
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="drv-veh-places">Places passagers *</label>
-                    <input id="drv-veh-places" type="number" min="1" max="60" value={driver.vehicule.places} onChange={(e) => setDrvObjet("vehicule", "places", e.target.value)} placeholder="Ex : 4" />
+                    <label htmlFor="drv-veh-places">{t("pub.places")}</label>
+                    <input id="drv-veh-places" type="number" min="1" max="60" value={driver.vehicule.places} onChange={(e) => setDrvObjet("vehicule", "places", e.target.value)} placeholder={t("pub.exN", { n: 4 })} />
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="drv-veh-bagages">Valises (grandes)</label>
-                    <input id="drv-veh-bagages" type="number" min="0" max="60" value={driver.vehicule.bagages} onChange={(e) => setDrvObjet("vehicule", "bagages", e.target.value)} placeholder="Ex : 3" />
+                    <label htmlFor="drv-veh-bagages">{t("pub.valises")}</label>
+                    <input id="drv-veh-bagages" type="number" min="0" max="60" value={driver.vehicule.bagages} onChange={(e) => setDrvObjet("vehicule", "bagages", e.target.value)} placeholder={t("pub.exN", { n: 3 })} />
                   </div>
                   <div className={styles.field}>
                     <label className={styles.checkboxRow}>
                       <input type="checkbox" checked={driver.vehicule.climatisation === true} onChange={(e) => setDrvObjet("vehicule", "climatisation", e.target.checked)} />
-                      Climatisation
+                      {t("pub.clim")}
                     </label>
                   </div>
                   {errors.vehicule && <span className={`${styles.err} ${styles.colSpan2}`}>{errors.vehicule}</span>}
@@ -1796,13 +1798,13 @@ const VendorSubmit = () => {
               )}
 
               <div className={`${styles.field} ${styles.colSpan2}`}>
-                <label>Services en plus (facultatif)</label>
+                <label>{t("pub.servicesPlus")}</label>
                 <div className={styles.checkboxGrid}>
                   {OPTIONS_CHAUFFEUR.map(([code, lib]) => (
                     <label key={code} className={`${styles.checkItem} ${driver.options.includes(code) ? styles.checkActive : ""}`}>
                       <input type="checkbox" checked={driver.options.includes(code)}
                         onChange={() => setDriver((p) => ({ ...p, options: basculer(p.options, code) }))} />
-                      {lib}
+                      {libelleOu(t, `pub.option.${code}`, lib)}
                     </label>
                   ))}
                 </div>
@@ -1813,34 +1815,34 @@ const VendorSubmit = () => {
 
         return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><Settings size={16} aria-hidden="true" /> Caractéristiques techniques</h2>
+            <h2 className={styles.cardTitle}><Settings size={16} aria-hidden="true" /> {t("pub.caracteristiques")}</h2>
             <div className={styles.grid3}>
               <div className={styles.field}>
-                <label>Carburant</label>
+                <label>{t("pub.inclus.carburant")}</label>
                 <select name="carburant" value={vehicle.carburant} onChange={handleVehChange}>
-                  {FUELS.map(f => <option key={f} value={f}>{f}</option>)}
+                  {FUELS.map(f => <option key={f} value={f}>{libelleOu(t, `fuel.${CARBURANT_CLE[f]}`, f)}</option>)}
                 </select>
               </div>
               <div className={styles.field}>
-                <label>Transmission</label>
+                <label>{t("pub.boite")}</label>
                 <select name="transmission" value={vehicle.transmission} onChange={handleVehChange}>
-                  {TRANSMISSIONS.map(tr => <option key={tr} value={tr}>{tr}</option>)}
+                  {TRANSMISSIONS.map(tr => <option key={tr} value={tr}>{libelleOu(t, BOITE_CLE[tr], tr)}</option>)}
                 </select>
               </div>
               <div className={styles.field}>
-                <label>Nombre de places</label>
+                <label>{t("pub.nbPlaces")}</label>
                 <input type="number" name="nombrePlaces" min="1" max="20"
                   value={vehicle.nombrePlaces} onChange={handleVehChange} />
               </div>
               <div className={styles.field}>
-                <label>Nombre de portes</label>
+                <label>{t("pub.nbPortes")}</label>
                 <input type="number" name="nombrePortes" min="2" max="6"
                   value={vehicle.nombrePortes} onChange={handleVehChange} />
               </div>
               <div className={styles.field}>
-                <label htmlFor="veh-km">Kilométrage{adType === "vente" && vehicle.etat !== "Neuf" ? " *" : ""}</label>
+                <label htmlFor="veh-km">{t("pub.km")}{adType === "vente" && vehicle.etat !== "Neuf" ? " *" : ""}</label>
                 <input id="veh-km" type="number" name="kilometrage" value={vehicle.kilometrage} min="0"
-                  onChange={handleVehChange} placeholder="Ex : 45000" />
+                  onChange={handleVehChange} placeholder={t("pub.exN", { n: 45000 })} />
                 {errors.kilometrage && adType === "vente" && <span className={styles.err}>{errors.kilometrage}</span>}
               </div>
             </div>
@@ -1848,12 +1850,12 @@ const VendorSubmit = () => {
             <div className={styles.checkboxRow}>
               <label className={`${styles.checkItem} ${vehicle.climatisation ? styles.checkActive : ""}`}>
                 <input type="checkbox" name="climatisation" checked={vehicle.climatisation} onChange={handleVehChange} />
-                <Snowflake size={16} aria-hidden="true" /> Climatisation
+                <Snowflake size={16} aria-hidden="true" /> {t("pub.clim")}
               </label>
               {adType === "location" && (
                 <label className={`${styles.checkItem} ${vehicle.withDriver ? styles.checkActive : ""}`}>
                   <input type="checkbox" name="withDriver" checked={vehicle.withDriver} onChange={handleVehChange} />
-                  <UserRound size={16} aria-hidden="true" /> Option avec chauffeur disponible
+                  <UserRound size={16} aria-hidden="true" /> {t("pub.avecChauffeur")}
                 </label>
               )}
             </div>
@@ -1862,19 +1864,19 @@ const VendorSubmit = () => {
             {adType === "vente" && (
               <div className={styles.grid2} style={{ marginTop: 16 }}>
                 <div className={styles.field}>
-                  <label htmlFor="vte-mec">1re mise en circulation — optionnel</label>
+                  <label htmlFor="vte-mec">{t("pub.mec")}</label>
                   <input id="vte-mec" type="month" value={vehicle.miseEnCirculation} max={new Date().toISOString().slice(0, 7)}
                     onChange={(e) => setVehicle((p) => ({ ...p, miseEnCirculation: e.target.value }))} />
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor="vte-vin">Numéro de châssis (VIN) — optionnel</label>
+                  <label htmlFor="vte-vin">{t("pub.vinLabel")}</label>
                   <input id="vte-vin" value={vehicle.vin} maxLength={20} autoCapitalize="characters" spellCheck={false}
-                    onChange={(e) => setVehicle((p) => ({ ...p, vin: e.target.value.toUpperCase() }))} placeholder="17 caractères, sur la carte grise" />
-                  <span className={styles.hint}>Il rassure l'acheteur : il peut vérifier l'historique du véhicule.</span>
+                    onChange={(e) => setVehicle((p) => ({ ...p, vin: e.target.value.toUpperCase() }))} placeholder={t("pub.vinEx")} />
+                  <span className={styles.hint}>{t("pub.vinAide")}</span>
                   {errors.vin && <span className={styles.err}>{errors.vin}</span>}
                 </div>
                 <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label>Équipements — optionnel</label>
+                  <label>{t("pub.equipements")}</label>
                   <div className={styles.checkboxRow}>
                     {EQUIPEMENTS_VENTE.map(([c, l]) => {
                       const on = liste(vehicle.equipements).includes(c);
@@ -1883,7 +1885,7 @@ const VendorSubmit = () => {
                           <input type="checkbox" checked={on} onChange={() => setVehicle((p) => ({
                             ...p, equipements: on ? liste(p.equipements).filter((x) => x !== c) : [...liste(p.equipements), c],
                           }))} />
-                          {l}
+                          {libelleOu(t, `bas.eq.${c}`, l)}
                         </label>
                       );
                     })}
@@ -1913,34 +1915,34 @@ const VendorSubmit = () => {
 
           return (
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}><Banknote size={16} aria-hidden="true" /> Tarification du service</h2>
-              <p className={styles.hint}>Fixez librement vos prix — au moins un est nécessaire pour que les clients puissent vous réserver.</p>
+              <h2 className={styles.cardTitle}><Banknote size={16} aria-hidden="true" /> {t("pub.tarifService")}</h2>
+              <p className={styles.hint}>{t("pub.tarifLibre")}</p>
               {errors.tarif && <span className={styles.err} role="alert">{errors.tarif}</span>}
 
               {/* Transfert à prix fixe — la formule la plus demandée (2026-11-30). */}
               <div className={styles.pricePreview} style={{ marginBottom: "1rem", display: "grid", gap: 10 }}>
                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, cursor: "pointer" }}>
                   <input type="checkbox" checked={transfert.actif} onChange={(e) => setTransfert((tr) => ({ ...tr, actif: e.target.checked }))} />
-                  Proposer un transfert à prix fixe (aéroport, gare, hôtel)
+                  {t("pub.transfertFixe")}
                 </label>
-                <span className={styles.hint}>Le client voit un prix par trajet, connu d'avance — c'est ce qu'il cherche en premier. Aller-retour = 2 trajets.</span>
+                <span className={styles.hint}>{t("pub.transfertAide")}</span>
                 {transfert.actif && (
                   <div className={styles.grid2}>
                     <div className={styles.field}>
-                      <label>Trajet</label>
-                      <input value={transfert.libelle} maxLength={80} onChange={(e) => setTransfert((tr) => ({ ...tr, libelle: e.target.value }))} placeholder="Ex : Aéroport Marrakech-Ménara ↔ Médina" />
+                      <label>{t("pub.trajet")}</label>
+                      <input value={transfert.libelle} maxLength={80} onChange={(e) => setTransfert((tr) => ({ ...tr, libelle: e.target.value }))} placeholder={t("pub.trajetEx")} />
                     </div>
                     <div className={styles.field}>
-                      <label>Prix du trajet</label>
+                      <label>{t("pub.prixTrajet")}</label>
                       <div className={styles.inputAffix}>
                         <input type="number" min="0" value={transfert.prixEntry} onChange={(e) => setTransfert((tr) => ({ ...tr, prixEntry: e.target.value }))} placeholder={exempleTarif("transfert")} />
                         <span>{priceCurrency}</span>
                       </div>
                     </div>
                     <div className={styles.field}>
-                      <label>Temps à bloquer sur votre planning</label>
+                      <label>{t("pub.tempsBloquer")}</label>
                       <select value={transfert.dureeHeures} onChange={(e) => setTransfert((tr) => ({ ...tr, dureeHeures: Number(e.target.value) }))}>
-                        {[1, 1.5, 2, 3, 4, 6].map((h) => <option key={h} value={h}>{String(h).replace(".", ",")} h</option>)}
+                        {[1, 1.5, 2, 3, 4, 6].map((h) => <option key={h} value={h}>{lang === "fr" ? String(h).replace(".", ",") : h} h</option>)}
                       </select>
                     </div>
                   </div>
@@ -1950,17 +1952,17 @@ const VendorSubmit = () => {
               {suggestion && (
                 <div className={styles.pricePreview} style={{ marginBottom: "1rem" }}>
                   <div className={styles.priceItem}>
-                    <span><Lightbulb size={16} aria-hidden="true" /> Prix suggéré {suggestion.local ? `(${driver.ville})` : "(national)"} — {suggestion.n} chauffeur{suggestion.n > 1 ? "s" : ""} {driver.vehiculePersonnel ? "avec véhicule" : "sans véhicule"}</span>
-                    <strong>{fmt(suggestion.min)} – {fmt(suggestion.max)} <small>(moy. {fmt(suggestion.avg)})</small></strong>
+                    <span><Lightbulb size={16} aria-hidden="true" /> {t(driver.vehiculePersonnel ? "pub.suggereAvec" : "pub.suggereSans", { zone: suggestion.local ? driver.ville : t("pub.national"), n: suggestion.n })}</span>
+                    <strong>{fmt(suggestion.min)} – {fmt(suggestion.max)} <small>({t("pub.moyenne")} {fmt(suggestion.avg)})</small></strong>
                   </div>
                 </div>
               )}
               <div className={styles.grid2}>
                 <p className={`${styles.hint} ${styles.colSpan2}`}>
-                  Tous vos prix sont en {priceCurrency}, la devise de votre pays — c'est ce que voit le client.
+                  {t("pub.devisePays", { d: priceCurrency })}
                 </p>
                 <div className={styles.field}>
-                  <label>Tarif à la journée</label>
+                  <label>{t("pub.tarifJour")}</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifEntry}
                       onChange={(e) => handlePriceEntryChange("tarif", e.target.value)}
@@ -1969,14 +1971,14 @@ const VendorSubmit = () => {
                   </div>
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor="drv-heures">Heures comprises dans la journée *</label>
+                  <label htmlFor="drv-heures">{t("pub.heuresJour")}</label>
                   <input id="drv-heures" type="number" min="1" max="24" value={driver.heuresParJournee}
                     onChange={(e) => setDrv("heuresParJournee", e.target.value)} />
-                  <span className={styles.hint}>8 h par défaut. Au-delà, l'heure supplémentaire s'applique.</span>
+                  <span className={styles.hint}>{t("pub.heuresAide")}</span>
                   {errors.heuresParJournee && <span className={styles.err}>{errors.heuresParJournee}</span>}
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor="drv-heure-sup">Prix de l'heure supplémentaire</label>
+                  <label htmlFor="drv-heure-sup">{t("pub.heureSup")}</label>
                   <div className={styles.inputAffix}>
                     <input id="drv-heure-sup" type="number" min="0" value={driver.tarifHeureSup}
                       onChange={(e) => setDrv("tarifHeureSup", e.target.value)} placeholder={exempleTarif("sup")} />
@@ -1984,7 +1986,7 @@ const VendorSubmit = () => {
                   </div>
                 </div>
                 <div className={styles.field}>
-                  <label>Tarif à la demi-journée</label>
+                  <label>{t("pub.tarifDemi")}</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifDemiJourneeEntry}
                       onChange={(e) => handlePriceEntryChange("tarifDemiJournee", e.target.value)}
@@ -1993,18 +1995,18 @@ const VendorSubmit = () => {
                   </div>
                 </div>
                 <div className={styles.field}>
-                  <label>Tarif au mois</label>
+                  <label>{t("pub.tarifMois")}</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={tarifMoisEntry}
                       onChange={(e) => handlePriceEntryChange("tarifMois", e.target.value)}
                       placeholder={exempleTarif("mois")} min="0" />
                     <span>{priceCurrency}</span>
                   </div>
-                  <span className={styles.hint}>Chauffeur à disposition 30 jours. Affiché « ou X / mois » sur votre annonce.</span>
+                  <span className={styles.hint}>{t("pub.tarifMoisAide")}</span>
                 </div>
                 {driver.vehiculePersonnel && (
                   <div className={styles.field}>
-                    <label>Tarif à l'heure — optionnel, avec véhicule</label>
+                    <label>{t("pub.tarifHeure")}</label>
                     <div className={styles.inputAffix}>
                       <input type="number" value={tarifHeureEntry}
                         onChange={(e) => handlePriceEntryChange("tarifHeure", e.target.value)}
@@ -2018,32 +2020,32 @@ const VendorSubmit = () => {
               {/* Ce que comprend le prix — obligatoire (exploitant, 2026-12-12) :
                   le client sait d'avance ce qu'il paiera en plus. */}
               <fieldset className={styles.field} style={{ border: 0, padding: 0, margin: "18px 0 0" }}>
-                <legend className={styles.cardTitle} style={{ fontSize: ".95rem" }}>Ce que comprend votre prix *</legend>
-                {INCLUS_CHAUFFEUR.map(([code, lib]) => (
+                <legend className={styles.cardTitle} style={{ fontSize: ".95rem" }}>{t("pub.comprendPrix")}</legend>
+                {INCLUS_CHAUFFEUR.map(([code, libFr]) => { const lib = libelleOu(t, `pub.inclus.${code}`, libFr); return (
                   <div key={code} role="radiogroup" aria-label={lib} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, minHeight: 44 }}>
                     <strong style={{ minWidth: 190 }}>{lib}</strong>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name={`inclus-${code}`} checked={driver.inclus[code] === true} onChange={() => setDrvObjet("inclus", code, true)} />
-                      Inclus dans le prix
+                      {t("pub.inclusPrix")}
                     </label>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name={`inclus-${code}`} checked={driver.inclus[code] === false} onChange={() => setDrvObjet("inclus", code, false)} />
-                      En plus, à la charge du client
+                      {t("pub.enPlus")}
                     </label>
                   </div>
-                ))}
+                ); })}
                 {errors.inclus && <span className={styles.err} role="alert">{errors.inclus}</span>}
               </fieldset>
 
               <div className={styles.grid2} style={{ marginTop: 12 }}>
                 <div className={styles.field}>
-                  <label htmlFor="drv-attente-min">Attente gratuite (minutes)</label>
+                  <label htmlFor="drv-attente-min">{t("pub.attente")}</label>
                   <input id="drv-attente-min" type="number" min="0" max="240" value={driver.attente.gratuiteMinutes}
                     onChange={(e) => setDrvObjet("attente", "gratuiteMinutes", e.target.value)} />
-                  <span className={styles.hint}>Ex. retard d'un vol ou d'un client à la prise en charge.</span>
+                  <span className={styles.hint}>{t("pub.attenteAide")}</span>
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor="drv-attente-prix">Prix de l'heure d'attente au-delà</label>
+                  <label htmlFor="drv-attente-prix">{t("pub.attentePrix")}</label>
                   <div className={styles.inputAffix}>
                     <input id="drv-attente-prix" type="number" min="0" value={driver.attente.prixHeure}
                       onChange={(e) => setDrvObjet("attente", "prixHeure", e.target.value)} placeholder={exempleTarif("attente")} />
@@ -2056,99 +2058,96 @@ const VendorSubmit = () => {
                 // Incohérences signalées, jamais bloquantes (prix libres, aucun seuil).
                 const jour = Number(driver.tarif) || 0, demi = Number(driver.tarifDemiJournee) || 0, heure = Number(driver.tarifHeure) || 0;
                 const alertes = [];
-                if (jour > 0 && demi > jour) alertes.push("Votre demi-journée coûte plus cher que votre journée.");
-                if (jour > 0 && heure > 0 && heure > jour) alertes.push("Votre heure coûte plus cher que votre journée.");
+                if (jour > 0 && demi > jour) alertes.push(t("pub.alerteDemi"));
+                if (jour > 0 && heure > 0 && heure > jour) alertes.push(t("pub.alerteHeure"));
                 if (prixTransfert > 0 && /a[ée]roport/i.test(transfert.libelle)) {
                   for (const z of zonesTarif) {
                     if (/a[ée]roport/i.test(z.nom) && Number(z.supplementEntry) > prixTransfert)
-                      alertes.push(`Le supplément de la zone « ${z.nom} » dépasse le prix de votre transfert aéroport.`);
+                      alertes.push(t("pub.alerteZone", { z: z.nom }));
                   }
                 }
                 return alertes.length > 0 && (
                   <div className={styles.pricePreview} role="status" style={{ marginTop: 12 }}>
-                    <strong>À vérifier avant de publier :</strong>
+                    <strong>{t("pub.aVerifier")}</strong>
                     <ul style={{ margin: "6px 0 0 18px" }}>{alertes.map((a) => <li key={a}>{a}</li>)}</ul>
                   </div>
                 );
               })()}
 
               <h3 className={styles.cardTitle} style={{ fontSize: ".95rem", marginTop: 18 }}>
-                <MapPin size={16} aria-hidden="true" /> Zones tarifaires <small style={{ fontWeight: 400, color: "#6d7a95" }}>(Espace Pro)</small>
+                <MapPin size={16} aria-hidden="true" /> {t("pub.zones")} <small style={{ fontWeight: 400, color: "#6d7a95" }}>{t("pub.espacePro")}</small>
               </h3>
               <span className={styles.hint}>
-                Sans zone, un transfert aéroport est facturé comme une course intra-ville.
-                Le supplément s'ajoute une fois par mission, jamais multiplié par la durée.
+                {t("pub.zonesAide")}
               </span>
               {zonesTarif.map((z, i) => (
                 <div key={i} className={styles.ligneRepetable} style={{ marginTop: 8 }}>
                   <div className={styles.field}>
-                    <label htmlFor={`zone-nom-${i}`}>Zone</label>
-                    <ChoixDansListe id={`zone-nom-${i}`} ariaLabel="Zone" value={z.nom}
-                      options={zonesProposees(driver.ville, user?.country)} vide="Choisir la zone" placeholderAutre="Ex : Gare Casa-Voyageurs"
+                    <label htmlFor={`zone-nom-${i}`}>{t("pub.zone")}</label>
+                    <ChoixDansListe id={`zone-nom-${i}`} ariaLabel={t("pub.zone")} value={z.nom}
+                      options={zonesProposees(driver.ville, user?.country)} vide={t("pub.choisirZone")} placeholderAutre={t("pub.zoneEx")}
                       onChange={(v) => setZoneTarifField(i, "nom", v)} />
                   </div>
                   <div className={styles.field}>
-                    <label>Supplément ({priceCurrency})</label>
+                    <label>{t("pub.supplement", { d: priceCurrency })}</label>
                     <input type="number" min="0" value={z.supplementEntry} onChange={(e) => setZoneTarifField(i, "supplementEntry", e.target.value)} placeholder={exempleTarif("zone")} />
                   </div>
-                  <button type="button" className={styles.secondaryBtn} onClick={() => setZonesTarif((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Retirer la zone">✕</button>
+                  <button type="button" className={styles.secondaryBtn} onClick={() => setZonesTarif((prev) => prev.filter((_, idx) => idx !== i))} aria-label={t("pub.retirerZone")}>✕</button>
                 </div>
               ))}
               <button type="button" className={styles.secondaryBtn} style={{ marginTop: 8 }}
                 onClick={() => setZonesTarif((prev) => [...prev, { nom: "", supplementEntry: "" }])}
                 disabled={zonesTarif.length >= 12}>
-                + Ajouter une zone
+                {t("pub.ajouterZone")}
               </button>
 
               {driver.tarifMois > 0 && (
                 <>
                   <h3 className={styles.cardTitle} style={{ fontSize: ".95rem", marginTop: 18 }}>
-                    <FileText size={16} aria-hidden="true" /> Mise à disposition longue durée <small style={{ fontWeight: 400, color: "#6d7a95" }}>(inclus dans l'Espace Pro)</small>
+                    <FileText size={16} aria-hidden="true" /> {t("pub.miseADispo")} <small style={{ fontWeight: 400, color: "#6d7a95" }}>{t("fp.inclusPro")}</small>
                   </h3>
                   <span className={styles.hint}>
-                    Sans contrat, douze mois coûtent douze fois un mois et se paient d'un bloc —
-                    aucune entreprise ne signe à ces conditions. Activez pour proposer une remise
-                    d'engagement et un règlement mois par mois.
+                    {t("pub.miseADispoAide")}
                   </span>
                   <label className={styles.field} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 }}>
                     <input type="checkbox" checked={dispo.active} onChange={(e) => setDispo((p) => ({ ...p, active: e.target.checked }))} />
-                    <span>Proposer un contrat de mise à disposition</span>
+                    <span>{t("pub.proposerContrat")}</span>
                   </label>
                   {dispo.active && (
                     <>
                       <div className={styles.grid2}>
                         <div className={styles.field}>
-                          <label>Engagement minimum (mois)</label>
+                          <label>{t("pub.engMin")}</label>
                           <input type="number" min="1" max="24" value={dispo.dureeMinMois} onChange={(e) => setDispo((p) => ({ ...p, dureeMinMois: e.target.value }))} />
-                          <span className={styles.hint}>En dessous, le client réserve au mois comme avant.</span>
+                          <span className={styles.hint}>{t("pub.engMinAide")}</span>
                         </div>
                         <div className={styles.field}>
-                          <label>Engagement maximum (mois)</label>
+                          <label>{t("pub.engMax")}</label>
                           <input type="number" min="1" max="36" value={dispo.dureeMaxMois} onChange={(e) => setDispo((p) => ({ ...p, dureeMaxMois: e.target.value }))} />
                         </div>
                       </div>
                       {dispo.paliers.map((p, i) => (
                         <div key={i} className={styles.ligneRepetable} style={{ marginTop: 8 }}>
                           <div className={styles.field}>
-                            <label>À partir de (mois)</label>
-                            <input type="number" min="1" value={p.aPartirDeMois} onChange={(e) => setPalierDispo(i, "aPartirDeMois", e.target.value)} placeholder="Ex : 6" />
+                            <label>{t("pub.aPartirDe")}</label>
+                            <input type="number" min="1" value={p.aPartirDeMois} onChange={(e) => setPalierDispo(i, "aPartirDeMois", e.target.value)} placeholder={t("pub.exN", { n: 6 })} />
                           </div>
                           <div className={styles.field}>
-                            <label>Remise (%)</label>
-                            <input type="number" min="0" max="100" value={p.remisePourcent} onChange={(e) => setPalierDispo(i, "remisePourcent", e.target.value)} placeholder="Ex : 10" />
+                            <label>{t("pub.remise")}</label>
+                            <input type="number" min="0" max="100" value={p.remisePourcent} onChange={(e) => setPalierDispo(i, "remisePourcent", e.target.value)} placeholder={t("pub.exN", { n: 10 })} />
                           </div>
-                          <button type="button" className={styles.secondaryBtn} onClick={() => setDispo((prev) => ({ ...prev, paliers: prev.paliers.filter((_, idx) => idx !== i) }))} aria-label="Retirer le palier">✕</button>
+                          <button type="button" className={styles.secondaryBtn} onClick={() => setDispo((prev) => ({ ...prev, paliers: prev.paliers.filter((_, idx) => idx !== i) }))} aria-label={t("fp.retirerPalier")}>✕</button>
                         </div>
                       ))}
                       <button type="button" className={styles.secondaryBtn} style={{ marginTop: 8 }}
                         onClick={() => setDispo((p) => ({ ...p, paliers: [...p.paliers, { aPartirDeMois: "", remisePourcent: "" }] }))}
                         disabled={dispo.paliers.length >= 6}>
-                        + Ajouter un palier de remise
+                        {t("pub.ajouterPalier")}
                       </button>
                       <div className={styles.field} style={{ marginTop: 8 }}>
-                        <label>Ce que vous vous engagez à fournir — optionnel</label>
+                        <label>{t("pub.engagements")}</label>
                         <textarea value={dispo.conditions} onChange={(e) => setDispo((p) => ({ ...p, conditions: e.target.value }))} rows={3} maxLength={600}
-                          placeholder="Ex : véhicule fourni, carburant à la charge du client, remplaçant en cas d'absence…" />
+                          placeholder={t("pub.engagementsEx")} />
                       </div>
                     </>
                   )}
@@ -2157,9 +2156,9 @@ const VendorSubmit = () => {
 
               {(driver.tarif > 0 || driver.tarifDemiJournee > 0 || driver.tarifHeure > 0) && (
                 <div className={styles.pricePreview}>
-                  {driver.tarif > 0 && <div className={styles.priceItem}><span>Tarif journée</span><strong>{montantSaisi(tarifEntry, driver.tarif)}</strong></div>}
-                  {driver.tarifDemiJournee > 0 && <div className={styles.priceItem}><span>Tarif demi-journée</span><strong>{montantSaisi(tarifDemiJourneeEntry, driver.tarifDemiJournee)}</strong></div>}
-                  {driver.vehiculePersonnel && driver.tarifHeure > 0 && <div className={styles.priceItem}><span>Tarif heure</span><strong>{montantSaisi(tarifHeureEntry, driver.tarifHeure)}</strong></div>}
+                  {driver.tarif > 0 && <div className={styles.priceItem}><span>{t("pub.apercuJour")}</span><strong>{montantSaisi(tarifEntry, driver.tarif)}</strong></div>}
+                  {driver.tarifDemiJournee > 0 && <div className={styles.priceItem}><span>{t("pub.apercuDemi")}</span><strong>{montantSaisi(tarifDemiJourneeEntry, driver.tarifDemiJournee)}</strong></div>}
+                  {driver.vehiculePersonnel && driver.tarifHeure > 0 && <div className={styles.priceItem}><span>{t("pub.apercuHeure")}</span><strong>{montantSaisi(tarifHeureEntry, driver.tarifHeure)}</strong></div>}
                 </div>
               )}
             </div>
@@ -2170,36 +2169,36 @@ const VendorSubmit = () => {
           <div className={styles.card}>
             <h2 className={styles.cardTitle}>
               {partie === "regles"
-                ? <><ClipboardList size={16} aria-hidden="true" /> Bon à savoir pour le client</>
-                : <><Banknote size={16} aria-hidden="true" /> {partie === "prix" ? "Prix et disponibilité" : "Tarification"}</>}
+                ? <><ClipboardList size={16} aria-hidden="true" /> {t("pub.bonASavoirClient")}</>
+                : <><Banknote size={16} aria-hidden="true" /> {partie === "prix" ? t("pub.etape.prix") : t("pub.tarification")}</>}
             </h2>
             {partie === "regles" && (
-              <p className={styles.cardSub}>Ces règles sont affichées sur votre annonce : le client sait exactement à quoi s'attendre avant de réserver.</p>
+              <p className={styles.cardSub}>{t("pub.reglesSub")}</p>
             )}
             <div className={styles.grid2}>
               {/* Location et vente : zéro conversion (2026-12-12) — tout en devise du pays, aucun choix d'affichage. */}
               {!voir("prix") ? null : adType === "location" || adType === "vente" ? (
                 <p className={`${styles.hint} ${styles.colSpan2}`} style={{ margin: 0 }}>
-                  Tous vos prix sont en {priceCurrency}, la devise de votre pays — c'est ce que voit le client.
+                  {t("pub.devisePays", { d: priceCurrency })}
                 </p>
               ) : (
               <div className={`${styles.field} ${styles.colSpan2}`}>
-                <label>Devise d'affichage de l'annonce</label>
+                <label>{t("pub.deviseAffichage")}</label>
                 <select name="currency" value={vehicle.currency} onChange={handleVehChange}>
-                  <option value="">Automatique (devise du visiteur)</option>
+                  <option value="">{t("pub.deviseAuto")}</option>
                   {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
                 </select>
                 <span className={styles.hint}>
                   {vehicle.currency
-                    ? `Tous les visiteurs verront le prix en ${vehicle.currency}, quel que soit leur pays.`
-                    : "Par défaut : chaque visiteur voit le prix converti dans sa propre devise (détectée automatiquement)."}
+                    ? t("pub.deviseFixe", { d: vehicle.currency })
+                    : t("pub.deviseDefaut")}
                 </span>
               </div>
               )}
               {adType === "location" && <>
                 {voir("prix") && <>
                 <div className={styles.field}>
-                  <label>Prix par jour *</label>
+                  <label>{t("pub.prixJour")}</label>
                   <div className={styles.inputAffix}>
                     <input id="loc-prix-jour" type="number" value={priceEntryPerDay}
                       onChange={(e) => handlePriceEntryChange("pricePerDay", e.target.value)}
@@ -2209,7 +2208,7 @@ const VendorSubmit = () => {
                   {errors.pricePerDay && <span className={styles.err}>{errors.pricePerDay}</span>}
                 </div>
                 <div className={styles.field}>
-                  <label>Caution — optionnelle</label>
+                  <label>{t("pub.caution")}</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={cautionEntry}
                       onChange={(e) => handlePriceEntryChange("caution", e.target.value)}
@@ -2218,62 +2217,62 @@ const VendorSubmit = () => {
                   </div>
                 </div>
                 <div className={styles.field}>
-                  <label>Tarif semaine — optionnel</label>
+                  <label>{t("pub.tarifSemaine")}</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={pricePerWeekEntry}
                       onChange={(e) => handlePriceEntryChange("pricePerWeek", e.target.value)}
                       placeholder={exempleTarif("semaine")} min="0" />
                     <span>{priceCurrency}</span>
                   </div>
-                  <span className={styles.hint}>Appliqué par tranche de 7 jours dès une semaine de location ; affiché « ou X / semaine » sur l'annonce.</span>
+                  <span className={styles.hint}>{t("pub.tarifSemaineAide")}</span>
                 </div>
                 <div className={styles.field}>
-                  <label>Tarif mensuel — optionnel</label>
+                  <label>{t("pub.tarifMensuel")}</label>
                   <div className={styles.inputAffix}>
                     <input type="number" value={pricePerMonthEntry}
                       onChange={(e) => handlePriceEntryChange("pricePerMonth", e.target.value)}
                       placeholder={exempleTarif("mois")} min="0" />
                     <span>{priceCurrency}</span>
                   </div>
-                  <span className={styles.hint}>Appliqué par tranche de 30 jours dès un mois de location ; affiché « ou X / mois » sur l'annonce.</span>
+                  <span className={styles.hint}>{t("pub.tarifMensuelAide")}</span>
                 </div>
                 <div className={styles.field}>
-                  <label>Durée de location proposée</label>
+                  <label>{t("pub.dureeProposee")}</label>
                   <select name="rentalDurationType" value={vehicle.rentalDurationType} onChange={handleVehChange}>
-                    <option value="les_deux">Courte et longue durée</option>
-                    <option value="courte">Courte durée uniquement</option>
-                    <option value="longue">Longue durée uniquement</option>
+                    <option value="les_deux">{t("pub.courteLongue")}</option>
+                    <option value="courte">{t("pub.courte")}</option>
+                    <option value="longue">{t("pub.longue")}</option>
                   </select>
                 </div>
                 </>}
                 {voir("regles") && <>
                 <div className={styles.field}>
-                  <label htmlFor="loc-age">Âge minimum du conducteur *</label>
+                  <label htmlFor="loc-age">{t("pub.ageMin")}</label>
                   <div className={styles.inputAffix}>
                     <input id="loc-age" type="number" name="ageMin" value={vehicle.ageMin}
                       onChange={handleVehChange} min="18" max="99" />
-                    <span>ans</span>
+                    <span>{t("pub.ans")}</span>
                   </div>
                   {errors.ageMin && <span className={styles.err}>{errors.ageMin}</span>}
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor="loc-permis">Années de permis exigées *</label>
+                  <label htmlFor="loc-permis">{t("pub.permisAnnees")}</label>
                   <div className={styles.inputAffix}>
                     <input id="loc-permis" type="number" name="permisAnneesMin" value={vehicle.permisAnneesMin}
-                      onChange={handleVehChange} min="0" max="50" placeholder="Ex : 2" />
-                    <span>an(s)</span>
+                      onChange={handleVehChange} min="0" max="50" placeholder={t("pub.exN", { n: 2 })} />
+                    <span>{t("pub.ansPermis")}</span>
                   </div>
-                  <span className={styles.hint}>0 si aucune ancienneté n'est exigée.</span>
+                  <span className={styles.hint}>{t("pub.permisAnneesAide")}</span>
                   {errors.permisAnneesMin && <span className={styles.err}>{errors.permisAnneesMin}</span>}
                 </div>
                 </>}
                 {voir("prix") && (
                 <div className={styles.field}>
-                  <label>Durée minimale de location</label>
+                  <label>{t("pub.dureeMin")}</label>
                   <div className={styles.inputAffix}>
                     <input type="number" name="dureeMinLocation" value={vehicle.dureeMinLocation}
                       onChange={handleVehChange} min="1" max="30" />
-                    <span>jour{Number(vehicle.dureeMinLocation) > 1 ? "s" : ""}</span>
+                    <span>{t(Number(vehicle.dureeMinLocation) > 1 ? "pub.jours" : "pub.jourUn")}</span>
                   </div>
                 </div>
                 )}
@@ -2282,11 +2281,11 @@ const VendorSubmit = () => {
                     {voir("regles") && <>
                     <label className={`${styles.checkItem} ${vehicle.permisRequis ? styles.checkActive : ""}`}>
                       <input type="checkbox" name="permisRequis" checked={vehicle.permisRequis} onChange={handleVehChange} />
-                      <FileText size={16} aria-hidden="true" /> Permis de conduire requis
+                      <FileText size={16} aria-hidden="true" /> {t("pub.permisRequis")}
                     </label>
                     <label className={`${styles.checkItem} ${vehicle.assuranceOptionnelle ? styles.checkActive : ""}`}>
                       <input type="checkbox" name="assuranceOptionnelle" checked={vehicle.assuranceOptionnelle} onChange={handleVehChange} />
-                      <Shield size={16} aria-hidden="true" /> Assurance optionnelle proposée
+                      <Shield size={16} aria-hidden="true" /> {t("pub.assuranceOpt")}
                     </label>
                     </>}
                     {/* Réservation instantanée — n'existait pas du tout jusqu'ici
@@ -2299,11 +2298,11 @@ const VendorSubmit = () => {
                     {!voir("prix") ? null : user?.partenaireVerifie ? (
                       <label className={`${styles.checkItem} ${vehicle.instantBook ? styles.checkActive : ""}`}>
                         <input type="checkbox" name="instantBook" checked={vehicle.instantBook} onChange={handleVehChange} />
-                        <Zap size={16} aria-hidden="true" /> Réservation instantanée (confirmée automatiquement, sans attendre votre validation)
+                        <Zap size={16} aria-hidden="true" /> {t("pub.instantBook")}
                       </label>
                     ) : (
                       <p className={styles.hint} style={{ margin: 0 }}>
-                        <Zap size={16} aria-hidden="true" /> Réservation instantanée ouverte dès que votre compte partenaire est vérifié — complétez <a href="/vendor/dossier">votre dossier</a> pour l'activer.
+                        <Zap size={16} aria-hidden="true" /> {t("pub.instantA")} <a href="/vendor/dossier">{t("pub.instantLien")}</a> {t("pub.instantB")}
                       </p>
                     )}
                   </div>
@@ -2311,29 +2310,29 @@ const VendorSubmit = () => {
                 {/* ── Ce que comprend le prix (obligatoire, 2026-12-12) ── */}
                 {voir("regles") && <>
                 <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label>Kilométrage *</label>
-                  <div role="radiogroup" aria-label="Kilométrage" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                  <label>{t("pub.kmEtoile")}</label>
+                  <div role="radiogroup" aria-label={t("pub.km")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name="loc-km" checked={vehicle.kmIllimite === true} onChange={() => setVehicle((p) => ({ ...p, kmIllimite: true }))} />
-                      Illimité
+                      {t("pub.illimite")}
                     </label>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name="loc-km" checked={vehicle.kmIllimite === false} onChange={() => setVehicle((p) => ({ ...p, kmIllimite: false }))} />
-                      Limité
+                      {t("pub.limite")}
                     </label>
                   </div>
                   {errors.kilometrage && <span className={styles.err}>{errors.kilometrage}</span>}
                 </div>
                 {vehicle.kmIllimite === false && <>
                   <div className={styles.field}>
-                    <label htmlFor="loc-km-jour">Km inclus par jour *</label>
+                    <label htmlFor="loc-km-jour">{t("pub.kmJour")}</label>
                     <div className={styles.inputAffix}>
-                      <input id="loc-km-jour" type="number" name="kmParJour" value={vehicle.kmParJour} onChange={handleVehChange} min="1" placeholder="Ex : 200" />
+                      <input id="loc-km-jour" type="number" name="kmParJour" value={vehicle.kmParJour} onChange={handleVehChange} min="1" placeholder={t("pub.exN", { n: 200 })} />
                       <span>km</span>
                     </div>
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="loc-km-sup">Prix du km supplémentaire *</label>
+                    <label htmlFor="loc-km-sup">{t("pub.kmSup")}</label>
                     <div className={styles.inputAffix}>
                       <input id="loc-km-sup" type="number" name="prixKmSup" value={vehicle.prixKmSup} onChange={handleVehChange} min="0" step="any" placeholder={exempleTarif("kmSup")} />
                       <span>{priceCurrency}</span>
@@ -2341,89 +2340,89 @@ const VendorSubmit = () => {
                   </div>
                 </>}
                 <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label htmlFor="loc-carburant">Carburant *</label>
+                  <label htmlFor="loc-carburant">{t("pub.carburant")}</label>
                   <select id="loc-carburant" name="fuelPolicy" value={POLITIQUES_CARBURANT.some(([c]) => c === vehicle.fuelPolicy) ? vehicle.fuelPolicy : ""} onChange={handleVehChange}>
-                    <option value="">Choisir la règle carburant</option>
-                    {POLITIQUES_CARBURANT.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+                    <option value="">{t("pub.choisirCarb")}</option>
+                    {POLITIQUES_CARBURANT.map(([c, l]) => <option key={c} value={c}>{libelleOu(t, `pub.carb.${c}`, l)}</option>)}
                   </select>
                   {errors.fuelPolicy && <span className={styles.err}>{errors.fuelPolicy}</span>}
                 </div>
                 <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label>Assurance *</label>
-                  <div role="radiogroup" aria-label="Assurance" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                  <label>{t("pub.assurance")}</label>
+                  <div role="radiogroup" aria-label={t("pub.assuranceAria")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name="loc-assurance" checked={vehicle.insuranceIncluded === true} onChange={() => setVehicle((p) => ({ ...p, insuranceIncluded: true }))} />
-                      Incluse dans le prix
+                      {t("pub.incluse")}
                     </label>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name="loc-assurance" checked={vehicle.insuranceIncluded === false} onChange={() => setVehicle((p) => ({ ...p, insuranceIncluded: false }))} />
-                      Non incluse
+                      {t("pub.nonIncluse")}
                     </label>
                   </div>
                   {errors.insuranceIncluded && <span className={styles.err}>{errors.insuranceIncluded}</span>}
                 </div>
                 {vehicle.insuranceIncluded === true && (
                   <div className={styles.field}>
-                    <label htmlFor="loc-franchise">Franchise — optionnel</label>
+                    <label htmlFor="loc-franchise">{t("pub.franchise")}</label>
                     <div className={styles.inputAffix}>
                       <input id="loc-franchise" type="number" name="franchise" value={vehicle.franchise} onChange={handleVehChange} min="0" placeholder={exempleTarif("franchise")} />
                       <span>{priceCurrency}</span>
                     </div>
-                    <span className={styles.hint}>Montant restant à la charge du client en cas de sinistre.</span>
+                    <span className={styles.hint}>{t("pub.franchiseAide")}</span>
                   </div>
                 )}
                 <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label>Conditions de location particulières — optionnel</label>
+                  <label>{t("pub.conditions")}</label>
                   <textarea name="conditionsLocation" value={vehicle.conditionsLocation}
                     onChange={handleVehChange} rows={3}
-                    placeholder="Ex : pénalité de retard à l'heure, état des lieux, sortie du pays interdite..." />
+                    placeholder={t("pub.conditionsEx")} />
                 </div>
                 </>}
 
                 {/* ── Livraison au choix du loueur (2026-12-12) ── */}
                 {voir("prix") && <>
                 <div className={`${styles.field} ${styles.colSpan2}`}>
-                  <label>Livraison du véhicule au client *</label>
-                  <div role="radiogroup" aria-label="Livraison" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                  <label>{t("pub.livraison")}</label>
+                  <div role="radiogroup" aria-label={t("pub.livraisonAria")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name="loc-livraison" checked={vehicle.livraisonActive === true} onChange={() => setVehicle((p) => ({ ...p, livraisonActive: true }))} />
-                      Je livre le véhicule
+                      {t("pub.jeLivre")}
                     </label>
                     <label className={styles.checkboxRow}>
                       <input type="radio" name="loc-livraison" checked={vehicle.livraisonActive === false} onChange={() => setVehicle((p) => ({ ...p, livraisonActive: false }))} />
-                      Retrait en agence uniquement
+                      {t("pub.retraitAgence")}
                     </label>
                   </div>
                   {errors.livraison && <span className={styles.err}>{errors.livraison}</span>}
                 </div>
                 {vehicle.livraisonActive === true && <>
                   <div className={styles.field}>
-                    <label htmlFor="loc-liv-forfait">Prix de la livraison en ville *</label>
+                    <label htmlFor="loc-liv-forfait">{t("pub.livPrix")}</label>
                     <div className={styles.inputAffix}>
                       <input id="loc-liv-forfait" type="number" name="livraisonForfait" value={vehicle.livraisonForfait} onChange={handleVehChange} min="0" placeholder={exempleTarif("livraison")} />
                       <span>{priceCurrency}</span>
                     </div>
-                    <span className={styles.hint}>0 si la livraison est offerte.</span>
+                    <span className={styles.hint}>{t("pub.livPrixAide")}</span>
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="loc-liv-rayon">Rayon couvert par ce prix</label>
+                    <label htmlFor="loc-liv-rayon">{t("pub.livRayon")}</label>
                     <div className={styles.inputAffix}>
                       <input id="loc-liv-rayon" type="number" name="livraisonRayonVilleKm" value={vehicle.livraisonRayonVilleKm} onChange={handleVehChange} min="1" max="200" />
                       <span>km</span>
                     </div>
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="loc-liv-km">Prix par km au-delà — optionnel</label>
+                    <label htmlFor="loc-liv-km">{t("pub.livKm")}</label>
                     <div className={styles.inputAffix}>
                       <input id="loc-liv-km" type="number" name="livraisonPrixKm" value={vehicle.livraisonPrixKm} onChange={handleVehChange} min="0" step="any" placeholder={exempleTarif("livraisonKm")} />
                       <span>{priceCurrency}</span>
                     </div>
-                    <span className={styles.hint}>Sans prix au km, vous ne livrez pas au-delà du rayon.</span>
+                    <span className={styles.hint}>{t("pub.livKmAide")}</span>
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="loc-liv-max">Distance maximale — optionnel</label>
+                    <label htmlFor="loc-liv-max">{t("pub.livMax")}</label>
                     <div className={styles.inputAffix}>
-                      <input id="loc-liv-max" type="number" name="livraisonRayonMaxKm" value={vehicle.livraisonRayonMaxKm} onChange={handleVehChange} min="1" placeholder="Ex : 60" />
+                      <input id="loc-liv-max" type="number" name="livraisonRayonMaxKm" value={vehicle.livraisonRayonMaxKm} onChange={handleVehChange} min="1" placeholder={t("pub.exN", { n: 60 })} />
                       <span>km</span>
                     </div>
                   </div>
@@ -2435,7 +2434,7 @@ const VendorSubmit = () => {
                 <>
                   {voir("prix") && (
                   <div className={`${styles.field} ${styles.colSpan2}`}>
-                    <label htmlFor="vte-prix">Prix de vente *</label>
+                    <label htmlFor="vte-prix">{t("pub.prixVente")}</label>
                     <div className={styles.inputAffix}>
                       <input id="vte-prix" type="number" value={priceEntryForSale}
                         onChange={(e) => handlePriceEntryChange("priceForSale", e.target.value)}
@@ -2449,129 +2448,129 @@ const VendorSubmit = () => {
                   {/* ── Fiche vente complète (2026-12-12) : affichée à l'acheteur ── */}
                   {voir("regles") && <>
                   <div className={`${styles.field} ${styles.colSpan2}`}>
-                    <label htmlFor="vte-statut">Statut administratif *</label>
+                    <label htmlFor="vte-statut">{t("pub.statutAdmin")}</label>
                     <select id="vte-statut" value={vehicle.statutAdministratif} onChange={(e) => setVehicle((p) => ({ ...p, statutAdministratif: e.target.value }))}>
-                      <option value="">Choisir…</option>
-                      {STATUTS_ADMINISTRATIFS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+                      <option value="">{t("pub.choisir")}</option>
+                      {STATUTS_ADMINISTRATIFS.map(([c, l]) => <option key={c} value={c}>{libelleOu(t, `pub.statut.${c}`, l)}</option>)}
                     </select>
-                    <span className={styles.hint}>Carte grise à votre nom ?</span>
-                    <div role="radiogroup" aria-label="Carte grise" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    <span className={styles.hint}>{t("pub.carteGriseNom")}</span>
+                    <div role="radiogroup" aria-label={t("pub.carteGrise")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-carteGriseAuNom" checked={vehicle.carteGriseAuNom === true} onChange={() => setVehicle((p) => ({ ...p, carteGriseAuNom: true }))} />
-                        Oui, à mon nom
+                        {t("pub.ouiMonNom")}
                       </label>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-carteGriseAuNom" checked={vehicle.carteGriseAuNom === false} onChange={() => setVehicle((p) => ({ ...p, carteGriseAuNom: false }))} />
-                        Non
+                        {t("pub.non")}
                       </label>
                     </div>
                     {errors.statutAdministratif && <span className={styles.err}>{errors.statutAdministratif}</span>}
                   </div>
 
                   <div className={`${styles.field} ${styles.colSpan2}`}>
-                    <label htmlFor="vte-proprio">Historique *</label>
+                    <label htmlFor="vte-proprio">{t("pub.historique")}</label>
                     {vehicle.etat !== "Neuf" && (
                       <input id="vte-proprio" type="number" min="1" max="20" value={vehicle.nombreProprietaires}
                         onChange={(e) => setVehicle((p) => ({ ...p, nombreProprietaires: e.target.value }))}
-                        placeholder="Nombre de propriétaires (1 = première main)" aria-label="Nombre de propriétaires" />
+                        placeholder={t("pub.nbProprioEx")} aria-label={t("pub.nbProprio")} />
                     )}
-                    <span className={styles.hint}>Carnet d'entretien</span>
-                    <div role="radiogroup" aria-label="Carnet d'entretien" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    <span className={styles.hint}>{t("pub.carnet")}</span>
+                    <div role="radiogroup" aria-label={t("pub.carnet")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-carnetEntretien" checked={vehicle.carnetEntretien === true} onChange={() => setVehicle((p) => ({ ...p, carnetEntretien: true }))} />
-                        Disponible
+                        {t("pub.carnetDispo")}
                       </label>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-carnetEntretien" checked={vehicle.carnetEntretien === false} onChange={() => setVehicle((p) => ({ ...p, carnetEntretien: false }))} />
-                        Pas de carnet
+                        {t("pub.pasCarnet")}
                       </label>
                     </div>
-                    <span className={styles.hint}>Accident déclaré</span>
-                    <div role="radiogroup" aria-label="Accident déclaré" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    <span className={styles.hint}>{t("pub.accident")}</span>
+                    <div role="radiogroup" aria-label={t("pub.accident")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-accidentDeclare" checked={vehicle.accidentDeclare === true} onChange={() => setVehicle((p) => ({ ...p, accidentDeclare: true }))} />
-                        Oui
+                        {t("pub.oui")}
                       </label>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-accidentDeclare" checked={vehicle.accidentDeclare === false} onChange={() => setVehicle((p) => ({ ...p, accidentDeclare: false }))} />
-                        Aucun
+                        {t("pub.aucun")}
                       </label>
                     </div>
                     {errors.historique && <span className={styles.err}>{errors.historique}</span>}
                   </div>
 
                   <div className={styles.field}>
-                    <label htmlFor="vte-cv">Puissance fiscale *</label>
+                    <label htmlFor="vte-cv">{t("pub.puissance")}</label>
                     <div className={styles.inputAffix}>
                       <input id="vte-cv" type="number" min="1" max="100" value={vehicle.puissanceFiscale}
-                        onChange={(e) => setVehicle((p) => ({ ...p, puissanceFiscale: e.target.value }))} placeholder="Ex : 6" />
+                        onChange={(e) => setVehicle((p) => ({ ...p, puissanceFiscale: e.target.value }))} placeholder={t("pub.exN", { n: 6 })} />
                       <span>CV</span>
                     </div>
                     {errors.puissanceFiscale && <span className={styles.err}>{errors.puissanceFiscale}</span>}
                   </div>
                   {vehicle.etat !== "Neuf" && (
                     <div className={styles.field}>
-                      <label>Visite technique valide *</label>
-                      <div role="radiogroup" aria-label="Visite technique" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                      <label>{t("pub.visite")}</label>
+                      <div role="radiogroup" aria-label={t("pub.visiteAria")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-visiteTechniqueValide" checked={vehicle.visiteTechniqueValide === true} onChange={() => setVehicle((p) => ({ ...p, visiteTechniqueValide: true }))} />
-                        Oui
+                        {t("pub.oui")}
                       </label>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-visiteTechniqueValide" checked={vehicle.visiteTechniqueValide === false} onChange={() => setVehicle((p) => ({ ...p, visiteTechniqueValide: false }))} />
-                        À refaire
+                        {t("pub.aRefaire")}
                       </label>
                     </div>
                       {vehicle.visiteTechniqueValide === true && (
-                        <input id="vte-vt-date" type="date" value={vehicle.visiteTechniqueDate} aria-label="Valable jusqu'au"
+                        <input id="vte-vt-date" type="date" value={vehicle.visiteTechniqueDate} aria-label={t("pub.valableJusqu")}
                           onChange={(e) => setVehicle((p) => ({ ...p, visiteTechniqueDate: e.target.value }))} />
                       )}
                       {errors.visiteTechnique && <span className={styles.err}>{errors.visiteTechnique}</span>}
                     </div>
                   )}
                   <div className={`${styles.field} ${styles.colSpan2}`}>
-                    <label>Conditions de vente particulières — optionnel</label>
+                    <label>{t("pub.conditionsVente")}</label>
                     <textarea name="conditionsVente" value={vehicle.conditionsVente}
                       onChange={handleVehChange} rows={3}
-                      placeholder="Ex : pièces d'usure changées récemment, deux clés, factures disponibles..." />
+                      placeholder={t("pub.conditionsVenteEx")} />
                   </div>
                   </>}
 
                   {voir("prix") && <>
                   <div className={`${styles.field} ${styles.colSpan2}`}>
-                    <label>Conditions commerciales *</label>
-                    <span className={styles.hint}>Prix</span>
-                    <div role="radiogroup" aria-label="Prix négociable" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    <label>{t("pub.commercial")}</label>
+                    <span className={styles.hint}>{t("pub.prixLabel")}</span>
+                    <div role="radiogroup" aria-label={t("pub.prixNegociable")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-prixNegociable" checked={vehicle.prixNegociable === true} onChange={() => setVehicle((p) => ({ ...p, prixNegociable: true }))} />
-                        Négociable
+                        {t("pub.negociable")}
                       </label>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-prixNegociable" checked={vehicle.prixNegociable === false} onChange={() => setVehicle((p) => ({ ...p, prixNegociable: false }))} />
-                        Prix ferme
+                        {t("pub.prixFerme")}
                       </label>
                     </div>
-                    <span className={styles.hint}>Reprise de l'ancien véhicule de l'acheteur</span>
-                    <div role="radiogroup" aria-label="Reprise" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    <span className={styles.hint}>{t("pub.reprise")}</span>
+                    <div role="radiogroup" aria-label={t("pub.repriseAria")} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-repriseAcceptee" checked={vehicle.repriseAcceptee === true} onChange={() => setVehicle((p) => ({ ...p, repriseAcceptee: true }))} />
-                        J'accepte la reprise
+                        {t("pub.accepteReprise")}
                       </label>
                       <label className={styles.checkboxRow}>
                         <input type="radio" name="vte-repriseAcceptee" checked={vehicle.repriseAcceptee === false} onChange={() => setVehicle((p) => ({ ...p, repriseAcceptee: false }))} />
-                        Pas de reprise
+                        {t("pub.pasReprise")}
                       </label>
                     </div>
                     <div className={styles.inputAffix} style={{ maxWidth: 260 }}>
-                      <input id="vte-garantie" type="number" min="0" max="120" value={vehicle.garantieMois} aria-label="Garantie en mois"
-                        onChange={(e) => setVehicle((p) => ({ ...p, garantieMois: e.target.value }))} placeholder="Garantie (0 si aucune)" />
-                      <span>mois</span>
+                      <input id="vte-garantie" type="number" min="0" max="120" value={vehicle.garantieMois} aria-label={t("pub.garantieMois")}
+                        onChange={(e) => setVehicle((p) => ({ ...p, garantieMois: e.target.value }))} placeholder={t("pub.garantieEx")} />
+                      <span>{t("pub.mois")}</span>
                     </div>
                     {errors.commercial && <span className={styles.err}>{errors.commercial}</span>}
                   </div>
 
                   <div className={`${styles.field} ${styles.colSpan2}`}>
-                    <label>Quand recevez-vous les acheteurs pour un essai ? *</label>
+                    <label>{t("pub.essaiQuand")}</label>
                     <div className={styles.checkboxRow}>
                       {JOURS_ESSAI.map(([j, l]) => {
                         const on = vehicle.essaiCreneaux.jours.includes(j);
@@ -2580,20 +2579,20 @@ const VendorSubmit = () => {
                             <input type="checkbox" checked={on} onChange={() => setVehicle((p) => ({
                               ...p, essaiCreneaux: { ...p.essaiCreneaux, jours: on ? p.essaiCreneaux.jours.filter((x) => x !== j) : JOURS_ESSAI.map(([k]) => k).filter((k) => k === j || p.essaiCreneaux.jours.includes(k)) },
                             }))} />
-                            {l}
+                            {libelleOu(t, `pub.jour.${j}`, l)}
                           </label>
                         );
                       })}
                     </div>
                     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                      <label htmlFor="vte-essai-debut" className={styles.hint}>De</label>
+                      <label htmlFor="vte-essai-debut" className={styles.hint}>{t("pub.de")}</label>
                       <input id="vte-essai-debut" type="time" value={vehicle.essaiCreneaux.debut} style={{ maxWidth: 140 }}
                         onChange={(e) => setVehicle((p) => ({ ...p, essaiCreneaux: { ...p.essaiCreneaux, debut: e.target.value } }))} />
-                      <label htmlFor="vte-essai-fin" className={styles.hint}>à</label>
+                      <label htmlFor="vte-essai-fin" className={styles.hint}>{t("pub.a")}</label>
                       <input id="vte-essai-fin" type="time" value={vehicle.essaiCreneaux.fin} style={{ maxWidth: 140 }}
                         onChange={(e) => setVehicle((p) => ({ ...p, essaiCreneaux: { ...p.essaiCreneaux, fin: e.target.value } }))} />
                     </div>
-                    <span className={styles.hint}>L'acheteur ne pourra demander un essai que sur ces jours et ces heures.</span>
+                    <span className={styles.hint}>{t("pub.essaiAide")}</span>
                     {errors.essaiCreneaux && <span className={styles.err}>{errors.essaiCreneaux}</span>}
                   </div>
 
@@ -2603,59 +2602,59 @@ const VendorSubmit = () => {
                       style={{ fontSize: "0.95rem", fontWeight: 700, padding: "0.75rem 1rem", borderRadius: "0.75rem" }}>
                       <input type="checkbox" checked={leasing.disponible}
                         onChange={(e) => setLeasing(p => ({ ...p, disponible: e.target.checked }))} />
-                      <Landmark size={16} aria-hidden="true" /> Proposer l'option Leasing (paiement en mensualités)
+                      <Landmark size={16} aria-hidden="true" /> {t("pub.optLeasing")}
                     </label>
                   </div>
 
                   {leasing.disponible && (
                     <>
                       <div className={styles.field}>
-                        <label>Apport initial ({symbolePrix})</label>
+                        <label>{t("pub.apport", { d: symbolePrix })}</label>
                         <div className={styles.inputAffix}>
-                          <input type="number" min="0" step="any" inputMode="decimal" value={leasing.apportInitial} aria-label={`Apport initial (${symbolePrix})`}
+                          <input type="number" min="0" step="any" inputMode="decimal" value={leasing.apportInitial} aria-label={t("pub.apport", { d: symbolePrix })}
                             onChange={(e) => setLeasing(p => ({ ...p, apportInitial: e.target.value }))}
                             placeholder={exempleTarif("apport")} />
                           <span>{symbolePrix}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Mensualité ({symbolePrix}/mois)</label>
+                        <label>{t("pub.mensualite", { d: symbolePrix })}</label>
                         <div className={styles.inputAffix}>
-                          <input type="number" min="0" step="any" inputMode="decimal" value={leasing.mensualite} aria-label={`Mensualité (${symbolePrix}/mois)`}
+                          <input type="number" min="0" step="any" inputMode="decimal" value={leasing.mensualite} aria-label={t("pub.mensualite", { d: symbolePrix })}
                             onChange={(e) => setLeasing(p => ({ ...p, mensualite: e.target.value }))}
                             placeholder={exempleTarif("mensualite")} />
-                          <span>{symbolePrix}/mois</span>
+                          <span>{symbolePrix}/{t("pub.moisCourt")}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Durée du leasing</label>
+                        <label>{t("pub.dureeLeasing")}</label>
                         <div className={styles.inputAffix}>
                           <select value={leasing.duree}
                             onChange={(e) => setLeasing(p => ({ ...p, duree: Number(e.target.value) }))}
                             style={{ flex: 1, padding: "0.65rem", borderRadius: "0.5rem", border: "1px solid #e2e8f0" }}>
                             {[12, 24, 36, 48, 60].map(m => (
-                              <option key={m} value={m}>{m} mois ({Math.round(m / 12)} an{m > 12 ? "s" : ""})</option>
+                              <option key={m} value={m}>{t(m > 12 ? "pub.dureeAns" : "pub.dureeAn", { m, a: Math.round(m / 12) })}</option>
                             ))}
                           </select>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Taux d'intérêt annuel (%)</label>
+                        <label>{t("pub.taux")}</label>
                         <div className={styles.inputAffix}>
                           <input type="number" value={leasing.tauxInteret} min="0" max="30" step="0.5"
                             onChange={(e) => setLeasing(p => ({ ...p, tauxInteret: e.target.value }))}
-                            placeholder="Ex : 8" />
-                          <span>%/an</span>
+                            placeholder={t("pub.exN", { n: 8 })} />
+                          <span>%/{t("pub.anCourt")}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label htmlFor="leasing-organisme">Organisme financeur *</label>
+                        <label htmlFor="leasing-organisme">{t("pub.organisme")}</label>
                         <input id="leasing-organisme" value={leasing.organisme} maxLength={120}
                           onChange={(e) => setLeasing(p => ({ ...p, organisme: e.target.value }))}
-                          placeholder="Ex : banque ou société de financement" />
+                          placeholder={t("pub.organismeEx")} />
                       </div>
                       <div className={styles.field}>
-                        <label htmlFor="leasing-fraisDossier">Frais de dossier * (0 si aucun)</label>
+                        <label htmlFor="leasing-fraisDossier">{t("pub.fraisDossier")}</label>
                         <div className={styles.inputAffix}>
                           <input id="leasing-fraisDossier" type="number" min="0" step="any" inputMode="decimal" value={leasing.fraisDossier}
                             onChange={(e) => setLeasing(p => ({ ...p, fraisDossier: e.target.value }))}
@@ -2664,7 +2663,7 @@ const VendorSubmit = () => {
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label htmlFor="leasing-optionAchat">Option d'achat en fin de contrat *</label>
+                        <label htmlFor="leasing-optionAchat">{t("pub.optionAchat")}</label>
                         <div className={styles.inputAffix}>
                           <input id="leasing-optionAchat" type="number" min="0" step="any" inputMode="decimal" value={leasing.optionAchat}
                             onChange={(e) => setLeasing(p => ({ ...p, optionAchat: e.target.value }))}
@@ -2673,16 +2672,16 @@ const VendorSubmit = () => {
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label htmlFor="leasing-kmAnnuel">Kilométrage annuel inclus *</label>
+                        <label htmlFor="leasing-kmAnnuel">{t("pub.kmAnnuel")}</label>
                         <div className={styles.inputAffix}>
                           <input id="leasing-kmAnnuel" type="number" min="0" step="any" inputMode="decimal" value={leasing.kmAnnuel}
                             onChange={(e) => setLeasing(p => ({ ...p, kmAnnuel: e.target.value }))}
-                            placeholder="Ex : 15000" />
-                          <span>km/an</span>
+                            placeholder={t("pub.exN", { n: 15000 })} />
+                          <span>km/{t("pub.anCourt")}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label htmlFor="leasing-prixKmSup">Prix du km supplémentaire *</label>
+                        <label htmlFor="leasing-prixKmSup">{t("pub.kmSup")}</label>
                         <div className={styles.inputAffix}>
                           <input id="leasing-prixKmSup" type="number" min="0" step="any" inputMode="decimal" value={leasing.prixKmSup}
                             onChange={(e) => setLeasing(p => ({ ...p, prixKmSup: e.target.value }))}
@@ -2692,17 +2691,17 @@ const VendorSubmit = () => {
                       </div>
                       {errors.leasing && <span className={`${styles.err} ${styles.colSpan2}`}>{errors.leasing}</span>}
                       <div className={`${styles.field} ${styles.colSpan2}`}>
-                        <label>Conditions du leasing (optionnel)</label>
-                        <textarea rows={2} value={leasing.description} placeholder="Ex : Apport + 36 mensualités sans intérêts..."
+                        <label>{t("pub.conditionsLeasing")}</label>
+                        <textarea rows={2} value={leasing.description} placeholder={t("pub.conditionsLeasingEx")}
                           onChange={(e) => setLeasing(p => ({ ...p, description: e.target.value }))}
                           style={{ width: "100%", padding: "0.65rem", borderRadius: "0.5rem", border: "1px solid #e2e8f0", resize: "vertical", fontFamily: "inherit" }} />
                       </div>
                       {leasing.mensualite > 0 && (
                         <div className={`${styles.pricePreview} ${styles.colSpan2}`} style={{ marginTop: 0 }}>
-                          <div className={styles.priceItem}><span>Apport initial</span><strong>{montantSaisi("", leasing.apportInitial || 0)}</strong></div>
-                          <div className={styles.priceItem}><span>Mensualité</span><strong>{montantSaisi("", leasing.mensualite)} / mois</strong></div>
-                          <div className={styles.priceItem}><span>Durée</span><strong>{leasing.duree} mois</strong></div>
-                          <div className={styles.priceItem}><span>Total estimé</span>
+                          <div className={styles.priceItem}><span>{t("pub.apportCourt")}</span><strong>{montantSaisi("", leasing.apportInitial || 0)}</strong></div>
+                          <div className={styles.priceItem}><span>{t("pub.mensualiteCourt")}</span><strong>{montantSaisi("", leasing.mensualite)} / {t("pub.moisCourt")}</strong></div>
+                          <div className={styles.priceItem}><span>{t("pub.duree")}</span><strong>{leasing.duree} {t("pub.mois")}</strong></div>
+                          <div className={styles.priceItem}><span>{t("pub.totalEstime")}</span>
                             <strong style={{ color: "#1e3a6e" }}>
                               {montantSaisi("", Number(leasing.apportInitial || 0) + Number(leasing.mensualite) * Number(leasing.duree))}
                             </strong>
@@ -2718,59 +2717,59 @@ const VendorSubmit = () => {
                       style={{ fontSize: "0.95rem", fontWeight: 700, padding: "0.75rem 1rem", borderRadius: "0.75rem" }}>
                       <input type="checkbox" checked={credit.disponible}
                         onChange={(e) => setCredit(p => ({ ...p, disponible: e.target.checked }))} />
-                      <CreditCard size={16} aria-hidden="true" /> Proposer l'option Crédit classique (financement bancaire, propriété immédiate)
+                      <CreditCard size={16} aria-hidden="true" /> {t("pub.optCredit")}
                     </label>
                   </div>
 
                   {credit.disponible && (
                     <>
                       <div className={styles.field}>
-                        <label>Apport initial ({symbolePrix})</label>
+                        <label>{t("pub.apport", { d: symbolePrix })}</label>
                         <div className={styles.inputAffix}>
-                          <input type="number" min="0" step="any" inputMode="decimal" value={credit.apportInitial} aria-label={`Apport initial (${symbolePrix})`}
+                          <input type="number" min="0" step="any" inputMode="decimal" value={credit.apportInitial} aria-label={t("pub.apport", { d: symbolePrix })}
                             onChange={(e) => setCredit(p => ({ ...p, apportInitial: e.target.value }))}
                             placeholder={exempleTarif("apport")} />
                           <span>{symbolePrix}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Mensualité ({symbolePrix}/mois)</label>
+                        <label>{t("pub.mensualite", { d: symbolePrix })}</label>
                         <div className={styles.inputAffix}>
-                          <input type="number" min="0" step="any" inputMode="decimal" value={credit.mensualite} aria-label={`Mensualité (${symbolePrix}/mois)`}
+                          <input type="number" min="0" step="any" inputMode="decimal" value={credit.mensualite} aria-label={t("pub.mensualite", { d: symbolePrix })}
                             onChange={(e) => setCredit(p => ({ ...p, mensualite: e.target.value }))}
                             placeholder={exempleTarif("mensualite")} />
-                          <span>{symbolePrix}/mois</span>
+                          <span>{symbolePrix}/{t("pub.moisCourt")}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Durée du crédit</label>
+                        <label>{t("pub.dureeCredit")}</label>
                         <div className={styles.inputAffix}>
                           <select value={credit.duree}
                             onChange={(e) => setCredit(p => ({ ...p, duree: Number(e.target.value) }))}
                             style={{ flex: 1, padding: "0.65rem", borderRadius: "0.5rem", border: "1px solid #e2e8f0" }}>
                             {[12, 24, 36, 48, 60].map(m => (
-                              <option key={m} value={m}>{m} mois ({Math.round(m / 12)} an{m > 12 ? "s" : ""})</option>
+                              <option key={m} value={m}>{t(m > 12 ? "pub.dureeAns" : "pub.dureeAn", { m, a: Math.round(m / 12) })}</option>
                             ))}
                           </select>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label>Taux d'intérêt annuel (%)</label>
+                        <label>{t("pub.taux")}</label>
                         <div className={styles.inputAffix}>
                           <input type="number" value={credit.tauxInteret} min="0" max="30" step="0.5"
                             onChange={(e) => setCredit(p => ({ ...p, tauxInteret: e.target.value }))}
-                            placeholder="Ex : 8" />
-                          <span>%/an</span>
+                            placeholder={t("pub.exN", { n: 8 })} />
+                          <span>%/{t("pub.anCourt")}</span>
                         </div>
                       </div>
                       <div className={styles.field}>
-                        <label htmlFor="credit-organisme">Organisme financeur *</label>
+                        <label htmlFor="credit-organisme">{t("pub.organisme")}</label>
                         <input id="credit-organisme" value={credit.organisme} maxLength={120}
                           onChange={(e) => setCredit(p => ({ ...p, organisme: e.target.value }))}
-                          placeholder="Ex : banque ou société de financement" />
+                          placeholder={t("pub.organismeEx")} />
                       </div>
                       <div className={styles.field}>
-                        <label htmlFor="credit-fraisDossier">Frais de dossier * (0 si aucun)</label>
+                        <label htmlFor="credit-fraisDossier">{t("pub.fraisDossier")}</label>
                         <div className={styles.inputAffix}>
                           <input id="credit-fraisDossier" type="number" min="0" step="any" inputMode="decimal" value={credit.fraisDossier}
                             onChange={(e) => setCredit(p => ({ ...p, fraisDossier: e.target.value }))}
@@ -2780,17 +2779,17 @@ const VendorSubmit = () => {
                       </div>
                       {errors.credit && <span className={`${styles.err} ${styles.colSpan2}`}>{errors.credit}</span>}
                       <div className={`${styles.field} ${styles.colSpan2}`}>
-                        <label>Conditions du crédit (optionnel)</label>
-                        <textarea rows={2} value={credit.description} placeholder="Ex : Financement via partenaire bancaire agréé..."
+                        <label>{t("pub.conditionsCredit")}</label>
+                        <textarea rows={2} value={credit.description} placeholder={t("pub.conditionsCreditEx")}
                           onChange={(e) => setCredit(p => ({ ...p, description: e.target.value }))}
                           style={{ width: "100%", padding: "0.65rem", borderRadius: "0.5rem", border: "1px solid #e2e8f0", resize: "vertical", fontFamily: "inherit" }} />
                       </div>
                       {credit.mensualite > 0 && (
                         <div className={`${styles.pricePreview} ${styles.colSpan2}`} style={{ marginTop: 0 }}>
-                          <div className={styles.priceItem}><span>Apport initial</span><strong>{montantSaisi("", credit.apportInitial || 0)}</strong></div>
-                          <div className={styles.priceItem}><span>Mensualité</span><strong>{montantSaisi("", credit.mensualite)} / mois</strong></div>
-                          <div className={styles.priceItem}><span>Durée</span><strong>{credit.duree} mois</strong></div>
-                          <div className={styles.priceItem}><span>Total estimé</span>
+                          <div className={styles.priceItem}><span>{t("pub.apportCourt")}</span><strong>{montantSaisi("", credit.apportInitial || 0)}</strong></div>
+                          <div className={styles.priceItem}><span>{t("pub.mensualiteCourt")}</span><strong>{montantSaisi("", credit.mensualite)} / {t("pub.moisCourt")}</strong></div>
+                          <div className={styles.priceItem}><span>{t("pub.duree")}</span><strong>{credit.duree} {t("pub.mois")}</strong></div>
+                          <div className={styles.priceItem}><span>{t("pub.totalEstime")}</span>
                             <strong style={{ color: "#1e3a6e" }}>
                               {montantSaisi("", Number(credit.apportInitial || 0) + Number(credit.mensualite) * Number(credit.duree))}
                             </strong>
@@ -2807,11 +2806,11 @@ const VendorSubmit = () => {
             {voir("prix") && (vehicle.pricePerDay > 0 || vehicle.priceForSale > 0) && (
               <div className={styles.pricePreview}>
                 {adType === "location" && <>
-                  <div className={styles.priceItem}><span>Prix / jour</span><strong>{montantSaisi(priceEntryPerDay, vehicle.pricePerDay)}</strong></div>
-                  {vehicle.caution > 0 && <div className={styles.priceItem}><span>Caution</span><strong>{montantSaisi(cautionEntry, vehicle.caution)}</strong></div>}
+                  <div className={styles.priceItem}><span>{t("pub.prixParJour")}</span><strong>{montantSaisi(priceEntryPerDay, vehicle.pricePerDay)}</strong></div>
+                  {vehicle.caution > 0 && <div className={styles.priceItem}><span>{t("pub.cautionCourt")}</span><strong>{montantSaisi(cautionEntry, vehicle.caution)}</strong></div>}
                 </>}
                 {adType === "vente" && (
-                  <div className={styles.priceItem}><span>Prix de vente</span><strong>{montantSaisi(priceEntryForSale, vehicle.priceForSale)}</strong></div>
+                  <div className={styles.priceItem}><span>{t("pub.prixVenteCourt")}</span><strong>{montantSaisi(priceEntryForSale, vehicle.priceForSale)}</strong></div>
                 )}
               </div>
             )}
@@ -2826,18 +2825,18 @@ const VendorSubmit = () => {
 
         return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><Camera size={16} aria-hidden="true" /> Photos & Description</h2>
+            <h2 className={styles.cardTitle}><Camera size={16} aria-hidden="true" /> {t("pub.photosDesc")}</h2>
 
             {isDriverMode && (
               <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
-                <label>Photo de profil du chauffeur *</label>
+                <label>{t("pub.photoProfil")}</label>
                 {errors.driverProfilePhoto && <span className={styles.err}>{errors.driverProfilePhoto}</span>}
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "0.5rem" }}>
                   {driverProfilePhoto
                     ? <img src={driverProfilePhoto} alt="" style={{ width: 96, height: 96, borderRadius: "50%", objectFit: "cover" }} />
                     : <div style={{ width: 96, height: 96, borderRadius: "50%", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2rem" }}><UserRound size={40} aria-hidden="true" /></div>}
                   <label className={styles.dropBtn} style={{ cursor: "pointer" }}>
-                    {driverProfilePhoto ? "Changer la photo" : "Choisir une photo"}
+                    {driverProfilePhoto ? t("pub.changerPhoto") : t("pub.choisirPhoto")}
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleProfilePhotoFile} />
                   </label>
                 </div>
@@ -2849,19 +2848,19 @@ const VendorSubmit = () => {
                 <label className={styles.checkboxRow} style={{ display: "flex", alignItems: "flex-start", gap: 8, minHeight: 44, marginBottom: 8 }}>
                   <input type="checkbox" checked={!!driver.proposeEmploi} style={{ marginTop: 3 }}
                     onChange={(ev) => setDriver((d) => ({ ...d, proposeEmploi: ev.target.checked }))} />
-                  <span>Je propose aussi ce chauffeur à l'embauche (CDD ou CDI)</span>
+                  <span>{t("pub.embauche")}</span>
                 </label>
-                <label>CV du chauffeur {cvExige ? "*" : "(facultatif)"}</label>
+                <label>{t("pub.cvChauffeur")} {cvExige ? "*" : t("pub.facultatif")}</label>
                 <span className={styles.hint} style={{ display: "block" }}>
                   {cvExige
-                    ? "Obligatoire : ce chauffeur est proposé au mois ou à l'embauche, l'employeur consulte son CV."
-                    : "Demandé seulement si le chauffeur est proposé au mois (tarif au mois) ou à l'embauche."}
+                    ? t("pub.cvObligatoire")
+                    : t("pub.cvFacultatif")}
                 </span>
                 {errors.driverCv && <span className={styles.err}>{errors.driverCv}</span>}
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "0.5rem" }}>
                   <div style={{ width: 40, height: 40, borderRadius: 8, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", flexShrink: 0 }}><FileText size={20} aria-hidden="true" /></div>
                   <label className={styles.dropBtn} style={{ cursor: "pointer" }}>
-                    {driverCv ? "Changer le CV" : "Choisir un fichier (PDF ou image)"}
+                    {driverCv ? t("pub.changerCv") : t("pub.choisirFichier")}
                     <input type="file" accept="application/pdf,image/*" style={{ display: "none" }} onChange={handleCvFile} />
                   </label>
                   {driverCvName && <span className={styles.hint} style={{ margin: 0 }}>{driverCvName}</span>}
@@ -2877,21 +2876,21 @@ const VendorSubmit = () => {
                 dossier est complet (2026-12-16), l'admin contrôle après coup. */}
             {isDriverMode && (
               <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
-                <label>Pièce d'identité (facultatif)</label>
+                <label>{t("pub.pieceIdentite")}</label>
                 {errors.driverIdFront && <span className={styles.err}>{errors.driverIdFront}</span>}
                 <select className={styles.input} value={driverIdType} onChange={(e) => setDriverIdType(e.target.value)} style={{ margin: "0.5rem 0" }}>
-                  <option value="cni">Carte d'identité</option>
-                  <option value="passport">Passeport</option>
-                  <option value="carte_sejour">Carte de séjour</option>
+                  <option value="cni">{t("pub.cni")}</option>
+                  <option value="passport">{t("pub.passeport")}</option>
+                  <option value="carte_sejour">{t("pub.carteSejour")}</option>
                 </select>
                 <div style={{ display: "flex", gap: "1rem" }}>
                   <label style={{ flex: 1, cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleDriverDocFile(e, setDriverIdFront)} />
-                    {driverIdFront ? <img src={driverIdFront} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>Ajouter le recto</span>}
+                    {driverIdFront ? <img src={driverIdFront} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>{t("pub.recto")}</span>}
                   </label>
                   <label style={{ flex: 1, cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleDriverDocFile(e, setDriverIdBack)} />
-                    {driverIdBack ? <img src={driverIdBack} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>Ajouter le verso (optionnel)</span>}
+                    {driverIdBack ? <img src={driverIdBack} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>{t("pub.verso")}</span>}
                   </label>
                 </div>
               </div>
@@ -2899,16 +2898,16 @@ const VendorSubmit = () => {
 
             {isDriverMode && (
               <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
-                <label>Permis de conduire *</label>
+                <label>{t("pub.permis")}</label>
                 {errors.driverLicenseFront && <span className={styles.err}>{errors.driverLicenseFront}</span>}
                 <div style={{ display: "flex", gap: "1rem" }}>
                   <label style={{ flex: 1, cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleDriverDocFile(e, setDriverLicenseFront)} />
-                    {driverLicenseFront ? <img src={driverLicenseFront} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>Ajouter le recto</span>}
+                    {driverLicenseFront ? <img src={driverLicenseFront} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>{t("pub.recto")}</span>}
                   </label>
                   <label style={{ flex: 1, cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleDriverDocFile(e, setDriverLicenseBack)} />
-                    {driverLicenseBack ? <img src={driverLicenseBack} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>Ajouter le verso (optionnel)</span>}
+                    {driverLicenseBack ? <img src={driverLicenseBack} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>{t("pub.verso")}</span>}
                   </label>
                 </div>
               </div>
@@ -2917,11 +2916,11 @@ const VendorSubmit = () => {
             {/* Pièces du véhicule (2026-12-12) : privées, vues par l'administration seulement. */}
             {isDriverMode && driver.vehiculePersonnel && (
               <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
-                <label>Papiers du véhicule *</label>
-                <span className={styles.hint}>Jamais montrés au client : il voit seulement « véhicule assuré ».</span>
+                <label>{t("pub.papiers")}</label>
+                <span className={styles.hint}>{t("pub.papiersAide")}</span>
                 {errors.vehDocs && <span className={styles.err}>{errors.vehDocs}</span>}
                 <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-                  {[["carteGrise", "Carte grise *"], ["assurance", "Attestation d'assurance *"], ["visiteTechnique", "Visite technique (optionnel)"]].map(([cle, lib]) => (
+                  {[["carteGrise", t("pub.docCarteGrise")], ["assurance", t("pub.docAssurance")], ["visiteTechnique", t("pub.docVisite")]].map(([cle, lib]) => (
                     <label key={cle} style={{ flex: "1 1 160px", cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
                       <input type="file" accept="image/*" style={{ display: "none" }}
                         onChange={(e) => handleDriverDocFile(e, (v) => setVehDocs((p) => ({ ...p, [cle]: v })))} />
@@ -2933,18 +2932,18 @@ const VendorSubmit = () => {
             )}
             {isDriverMode && identity.typePubliant !== "particulier" && (
               <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
-                <label>Autorisation de transport de personnes (si vous en avez une)</label>
-                <span className={styles.hint}>Facultative ici ; l'administration la demande aux professionnels quand la loi du pays l'exige.</span>
+                <label>{t("pub.autorisation")}</label>
+                <span className={styles.hint}>{t("pub.autorisationAide")}</span>
                 <label style={{ cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem", maxWidth: 260 }}>
                   <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleDriverDocFile(e, setAutorisationTransport)} />
-                  {autorisationTransport ? <img src={autorisationTransport} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>Ajouter le document</span>}
+                  {autorisationTransport ? <img src={autorisationTransport} alt="" style={{ maxHeight: 90, borderRadius: 8 }} /> : <span>{t("pub.ajouterDoc")}</span>}
                 </label>
               </div>
             )}
 
             {(!isDriverMode || driver.vehiculePersonnel) && (
               <>
-                {isDriverMode && <p className={styles.hint}><Car size={16} aria-hidden="true" /> Photos du véhicule (chauffeur avec véhicule) *</p>}
+                {isDriverMode && <p className={styles.hint}><Car size={16} aria-hidden="true" /> {t("pub.photosVehicule")}</p>}
                 {errors.photos && (
                   <p className={styles.err} style={{ marginBottom: "0.75rem" }}>{errors.photos}</p>
                 )}
@@ -2952,8 +2951,8 @@ const VendorSubmit = () => {
                 {/* ── Zone upload ── */}
                 <div className={styles.uploadSection}>
               <div className={styles.uploadMeta}>
-                <span>{photos.length} / {MAX_PHOTOS} photos</span>
-                <span className={styles.uploadHint}>JPG, PNG, WEBP · max 5 Mo par photo</span>
+                <span>{t("pub.nbPhotos", { n: photos.length, max: MAX_PHOTOS })}</span>
+                <span className={styles.uploadHint}>{t("pub.formatPhotos")}</span>
               </div>
 
               {/* Grille de photos */}
@@ -2962,12 +2961,12 @@ const VendorSubmit = () => {
                   {photos.map((p, idx) => (
                     <div key={p.id} className={`${styles.photoSlot} ${idx === 0 ? styles.photoMain : ""}`}>
                       <img src={p.preview} alt={p.name} />
-                      {idx === 0 && <span className={styles.mainBadge}>Photo principale</span>}
+                      {idx === 0 && <span className={styles.mainBadge}>{t("pub.photoPrincipale")}</span>}
                       <button
                         type="button"
                         className={styles.photoRemove}
                         onClick={() => removePhoto(p.id)}
-                        title="Supprimer"
+                        title={t("pub.supprimer")}
                       >✕</button>
                     </div>
                   ))}
@@ -2980,7 +2979,7 @@ const VendorSubmit = () => {
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <span>+</span>
-                      <small>Ajouter</small>
+                      <small>{t("pub.ajouter")}</small>
                     </button>
                   )}
                 </div>
@@ -2996,9 +2995,9 @@ const VendorSubmit = () => {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <div className={styles.dropIcon}><ImagePlus size={40} aria-hidden="true" /></div>
-                  <p className={styles.dropTitle}>Glissez vos photos ici</p>
-                  <p className={styles.dropSub}>ou cliquez pour sélectionner</p>
-                  <span className={styles.dropBtn}>Parcourir les fichiers</span>
+                  <p className={styles.dropTitle}>{t("pub.glissez")}</p>
+                  <p className={styles.dropSub}>{t("pub.ouCliquez")}</p>
+                  <span className={styles.dropBtn}>{t("pub.parcourir")}</span>
                 </div>
               )}
 
@@ -3012,9 +3011,9 @@ const VendorSubmit = () => {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <span><Paperclip size={16} aria-hidden="true" /></span>
-                  <span> Glisser ou cliquer pour ajouter d'autres photos</span>
+                  <span> {t("pub.autresPhotos")}</span>
                   <span className={styles.remainBadge}>
-                    {`${MAX_PHOTOS - photos.length} restante${MAX_PHOTOS - photos.length > 1 ? "s" : ""}`}
+                    {t(MAX_PHOTOS - photos.length > 1 ? "pub.restantes" : "pub.restante", { n: MAX_PHOTOS - photos.length })}
                   </span>
                 </div>
               )}
@@ -3034,20 +3033,20 @@ const VendorSubmit = () => {
             {/* ── Description ── */}
             <div className={`${styles.field} ${styles.mt2}`}>
               <label>
-                Description
+                {t("pub.description")}
                 <span className={styles.charCount}>{desc.length} / 1000</span>
               </label>
               <p className={styles.hint}>
-                Décrivez ce que vous proposez — équipements, état, points forts, conditions...
-                <em> (facultatif, 10 caractères minimum si renseignée)</em>
+                {t("pub.descAide")}
+                <em> {t("pub.descAide2")}</em>
               </p>
               <textarea
                 rows="6"
                 value={desc}
                 onChange={e => isDriverMode ? setDrv("description", e.target.value) : setVeh("description", e.target.value)}
                 placeholder={isDriverMode
-                  ? "Ex : Chauffeur expérimenté, ponctuel, véhicule climatisé, disponible 7j/7..."
-                  : "Ex : Véhicule en excellent état, entretien récent, full options, GPS intégré, jamais accidenté..."}
+                  ? t("pub.descChauffeurEx")
+                  : t("pub.descVehiculeEx")}
                 maxLength={1000}
               />
               {errors.description && <span className={styles.err}>{errors.description}</span>}
@@ -3062,8 +3061,8 @@ const VendorSubmit = () => {
         const mainImg = isC ? driverProfilePhoto : (photos[0]?.preview || null);
         return (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}><CheckCircle2 size={16} aria-hidden="true" /> Vérification de l'annonce</h2>
-            <p className={styles.cardSub}>Vérifiez toutes les informations avant de publier. Une annonce complète est mise en ligne dès l'envoi.</p>
+            <h2 className={styles.cardTitle}><CheckCircle2 size={16} aria-hidden="true" /> {t("pub.verification")}</h2>
+            <p className={styles.cardSub}>{t("pub.verificationSub")}</p>
 
             <div className={styles.previewBox}>
               <div className={styles.previewHeader}>
@@ -3071,8 +3070,8 @@ const VendorSubmit = () => {
                 <div>
                   <h3>{isC ? driver.title : vehicle.title}</h3>
                   <div className={styles.tagRow}>
-                    <span className={styles.tagBlue}>{adType === "location" ? "Location" : adType === "vente" ? "Vente" : "Chauffeur"}</span>
-                    {!isC && <span className={styles.tagGray}>{vehicle.vehicleType || "Véhicule"}</span>}
+                    <span className={styles.tagBlue}>{libelleMetier(t, { location: "loueur", vente: "vendeur" }[adType] || "chauffeur", adType === "location" ? "Location" : adType === "vente" ? "Vente" : "Chauffeur")}</span>
+                    {!isC && <span className={styles.tagGray}>{vehicle.vehicleType ? libelleOu(t, `bodyType.${vehicle.vehicleType}`, vehicle.vehicleType) : t("pub.vehicule")}</span>}
                     {!isC && <span className={styles.tagGray}>{vehicle.marque} {vehicle.modele} {vehicle.annee}</span>}
                   </div>
                 </div>
@@ -3080,7 +3079,7 @@ const VendorSubmit = () => {
 
               <div className={styles.summaryGrid}>
                 <div className={styles.summaryBlock}>
-                  <h4>Contact</h4>
+                  <h4>{t("pub.contact")}</h4>
                   <p>{identity.typePubliant !== "particulier" && identity.nomEntreprise ? identity.nomEntreprise + " — " : ""}{identity.prenom} {identity.nom}</p>
                   <p><Phone size={16} aria-hidden="true" /> {identity.telephone}</p>
                   <p><MapPin size={16} aria-hidden="true" /> {identity.ville}{identity.adresse ? ", " + identity.adresse : ""}</p>
@@ -3088,9 +3087,9 @@ const VendorSubmit = () => {
 
                 {!isC && (
                   <div className={styles.summaryBlock}>
-                    <h4>Caractéristiques</h4>
-                    <p><Fuel size={16} aria-hidden="true" /> {vehicle.carburant} · <Settings size={16} aria-hidden="true" /> {vehicle.transmission}</p>
-                    <p><Users size={16} aria-hidden="true" /> {vehicle.nombrePlaces} places · <DoorOpen size={16} aria-hidden="true" /> {vehicle.nombrePortes} portes</p>
+                    <h4>{t("pub.caracteristiquesCourt")}</h4>
+                    <p><Fuel size={16} aria-hidden="true" /> {libelleOu(t, `fuel.${CARBURANT_CLE[vehicle.carburant]}`, vehicle.carburant)} · <Settings size={16} aria-hidden="true" /> {libelleOu(t, BOITE_CLE[vehicle.transmission], vehicle.transmission)}</p>
+                    <p><Users size={16} aria-hidden="true" /> {t("pub.nPlaces", { n: vehicle.nombrePlaces })} · <DoorOpen size={16} aria-hidden="true" /> {t("pub.nPortes", { n: vehicle.nombrePortes })}</p>
                     {vehicle.kilometrage && <p><Gauge size={16} aria-hidden="true" /> {fmt(vehicle.kilometrage)} km</p>}
                     {vehicle.couleur && <p><Palette size={16} aria-hidden="true" /> {vehicle.couleur}</p>}
                   </div>
@@ -3099,82 +3098,82 @@ const VendorSubmit = () => {
                 {adType === "location" && (
                   <div className={styles.summaryBlock}>
                     {/* Ce que le client verra dans « Bon à savoir » (2026-12-12). */}
-                    <h4>Conditions</h4>
-                    <p>{vehicle.kmIllimite === true ? "Kilométrage illimité" : `${vehicle.kmParJour || "?"} km inclus par jour, puis ${montantSaisi(vehicle.prixKmSup, vehicle.prixKmSup)} / km`}</p>
-                    <p>Carburant : {(POLITIQUES_CARBURANT.find(([c]) => c === vehicle.fuelPolicy)?.[1] || "?").toLowerCase()}</p>
-                    <p>{vehicle.insuranceIncluded ? `Assurance incluse${Number(vehicle.franchise) > 0 ? ` (franchise ${montantSaisi(vehicle.franchise, vehicle.franchise)})` : ""}` : "Assurance non incluse"}</p>
-                    <p>Conducteur : {vehicle.ageMin} ans minimum{Number(vehicle.permisAnneesMin) > 0 ? `, ${vehicle.permisAnneesMin} an${Number(vehicle.permisAnneesMin) > 1 ? "s" : ""} de permis` : ""}</p>
+                    <h4>{t("pub.conditionsCourt")}</h4>
+                    <p>{vehicle.kmIllimite === true ? t("pub.recap.kmIllimite") : t("pub.recap.kmLimite", { km: vehicle.kmParJour || "?", prix: montantSaisi(vehicle.prixKmSup, vehicle.prixKmSup) })}</p>
+                    <p>{libelleOu(t, `bas.loc.carburant.${vehicle.fuelPolicy}`, `Carburant : ${(POLITIQUES_CARBURANT.find(([c]) => c === vehicle.fuelPolicy)?.[1] || "?").toLowerCase()}`)}</p>
+                    <p>{vehicle.insuranceIncluded ? (Number(vehicle.franchise) > 0 ? t("pub.recap.assuranceFranchise", { f: montantSaisi(vehicle.franchise, vehicle.franchise) }) : t("pub.recap.assurance")) : t("pub.recap.sansAssurance")}</p>
+                    <p>{t("pub.recap.conducteur", { age: vehicle.ageMin })}{Number(vehicle.permisAnneesMin) > 0 ? t(Number(vehicle.permisAnneesMin) > 1 ? "pub.recap.permisAns" : "pub.recap.permisAn", { n: vehicle.permisAnneesMin }) : ""}</p>
                     <p>{vehicle.livraisonActive
-                      ? `Livraison : ${Number(vehicle.livraisonForfait) > 0 ? montantSaisi(vehicle.livraisonForfait, vehicle.livraisonForfait) : "offerte"} jusqu'à ${vehicle.livraisonRayonVilleKm || 15} km${Number(vehicle.livraisonPrixKm) > 0 ? `, puis ${montantSaisi(vehicle.livraisonPrixKm, vehicle.livraisonPrixKm)} / km` : ""}${Number(vehicle.livraisonRayonMaxKm) > 0 ? ` (jusqu'à ${vehicle.livraisonRayonMaxKm} km)` : ""}`
-                      : "Retrait en agence uniquement"}</p>
+                      ? t("pub.recap.livraison", { prix: Number(vehicle.livraisonForfait) > 0 ? montantSaisi(vehicle.livraisonForfait, vehicle.livraisonForfait) : t("pub.recap.offerte"), km: vehicle.livraisonRayonVilleKm || 15 }) + (Number(vehicle.livraisonPrixKm) > 0 ? t("pub.recap.puisKm", { prix: montantSaisi(vehicle.livraisonPrixKm, vehicle.livraisonPrixKm) }) : "") + (Number(vehicle.livraisonRayonMaxKm) > 0 ? t("pub.recap.jusqua", { km: vehicle.livraisonRayonMaxKm }) : "")
+                      : t("pub.retraitAgence")}</p>
                   </div>
                 )}
 
                 {adType === "vente" && (
                   <div className={styles.summaryBlock} data-testid="recap-fiche-vente">
                     {/* Ce que l'acheteur verra dans « Bon à savoir » (2026-12-12). */}
-                    <h4>Fiche vente</h4>
-                    <p>{STATUTS_ADMINISTRATIFS.find(([c]) => c === vehicle.statutAdministratif)?.[1] || "Statut ?"} · carte grise {vehicle.carteGriseAuNom ? "à mon nom" : "pas à mon nom"}</p>
-                    <p>{vehicle.etat === "Neuf" ? "Véhicule neuf" : Number(vehicle.nombreProprietaires) === 1 ? "Première main" : `${vehicle.nombreProprietaires || "?"} propriétaires`} · {vehicle.carnetEntretien ? "carnet d'entretien" : "sans carnet"} · {vehicle.accidentDeclare ? "accident déclaré" : "aucun accident déclaré"}</p>
-                    <p>{vehicle.puissanceFiscale || "?"} CV{vehicle.etat !== "Neuf" ? ` · visite technique ${vehicle.visiteTechniqueValide ? `valide${vehicle.visiteTechniqueDate ? ` jusqu'au ${new Date(vehicle.visiteTechniqueDate).toLocaleDateString("fr-FR", { timeZone: "UTC" })}` : ""}` : "à refaire"}` : ""}</p>
+                    <h4>{t("pub.ficheVente")}</h4>
+                    <p>{vehicle.statutAdministratif ? libelleOu(t, `pub.statut.${vehicle.statutAdministratif}`, STATUTS_ADMINISTRATIFS.find(([c]) => c === vehicle.statutAdministratif)?.[1] || vehicle.statutAdministratif) : t("pub.recap.statut")} · {vehicle.carteGriseAuNom ? t("pub.recap.cgNom") : t("pub.recap.cgPasNom")}</p>
+                    <p>{vehicle.etat === "Neuf" ? t("pub.recap.neuf") : Number(vehicle.nombreProprietaires) === 1 ? t("pub.recap.premiereMain") : t("pub.recap.proprios", { n: vehicle.nombreProprietaires || "?" })} · {vehicle.carnetEntretien ? t("pub.recap.carnet") : t("pub.recap.sansCarnet")} · {vehicle.accidentDeclare ? t("pub.recap.accident") : t("pub.recap.sansAccident")}</p>
+                    <p>{vehicle.puissanceFiscale || "?"} CV{vehicle.etat !== "Neuf" ? " · " + (vehicle.visiteTechniqueValide ? (vehicle.visiteTechniqueDate ? t("pub.recap.vtJusqu", { d: new Date(vehicle.visiteTechniqueDate).toLocaleDateString(localeDe(lang), { timeZone: "UTC" }) }) : t("pub.recap.vtValide")) : t("pub.recap.vtARefaire")) : ""}</p>
                     {(vehicle.miseEnCirculation || txt(vehicle.vin) || liste(vehicle.equipements).length > 0) && (
                       <p>{[
-                        vehicle.miseEnCirculation && `1re mise en circulation : ${vehicle.miseEnCirculation.split("-").reverse().join("/")}`,
+                        vehicle.miseEnCirculation && t("pub.recap.mec", { d: vehicle.miseEnCirculation.split("-").reverse().join("/") }),
                         txt(vehicle.vin) && `VIN ${txt(vehicle.vin)}`,
-                        liste(vehicle.equipements).length > 0 && EQUIPEMENTS_VENTE.filter(([c]) => liste(vehicle.equipements).includes(c)).map(([, l]) => l).join(", "),
+                        liste(vehicle.equipements).length > 0 && EQUIPEMENTS_VENTE.filter(([c]) => liste(vehicle.equipements).includes(c)).map(([c, l]) => libelleOu(t, `bas.eq.${c}`, l)).join(", "),
                       ].filter(Boolean).join(" · ")}</p>
                     )}
-                    <p>{vehicle.prixNegociable ? "Prix négociable" : "Prix ferme"} · {vehicle.repriseAcceptee ? "reprise acceptée" : "pas de reprise"} · {Number(vehicle.garantieMois) > 0 ? `garantie ${vehicle.garantieMois} mois` : "sans garantie"}</p>
-                    <p><Clock size={16} aria-hidden="true" /> Essais : {JOURS_ESSAI.filter(([c]) => vehicle.essaiCreneaux.jours.includes(c)).map(([, l]) => l).join(" ")} · {vehicle.essaiCreneaux.debut}–{vehicle.essaiCreneaux.fin}</p>
+                    <p>{vehicle.prixNegociable ? t("pub.prixNegociable") : t("pub.prixFerme")} · {vehicle.repriseAcceptee ? t("pub.recap.reprise") : t("pub.recap.pasReprise")} · {Number(vehicle.garantieMois) > 0 ? t("pub.recap.garantie", { n: vehicle.garantieMois }) : t("pub.recap.sansGarantie")}</p>
+                    <p><Clock size={16} aria-hidden="true" /> {t("pub.recap.essais")} {JOURS_ESSAI.filter(([c]) => vehicle.essaiCreneaux.jours.includes(c)).map(([c, l]) => libelleOu(t, `pub.jour.${c}`, l)).join(" ")} · {vehicle.essaiCreneaux.debut}–{vehicle.essaiCreneaux.fin}</p>
                   </div>
                 )}
 
                 {isC && (
                   <div className={styles.summaryBlock}>
-                    <h4>Profil</h4>
+                    <h4>{t("pub.profil")}</h4>
                     <p><UserRound size={16} aria-hidden="true" /> {driver.firstName} {driver.lastName}</p>
-                    <p><IconeCarte size={16} aria-hidden="true" /> {[driver.ville, ...driver.villesCouvertes].filter(Boolean).join(", ") || driver.zone}{driver.longueDistance ? " · longues distances" : ""}</p>
-                    <p><Clock size={16} aria-hidden="true" /> {driver.disponibilite} · {JOURS_CHAUFFEUR.filter(([c]) => driver.horaires.jours.includes(c)).map(([, l]) => l).join(" ")} · {driver.horaires.debut}–{driver.horaires.fin}{driver.horaires.nuit ? " · nuit" : ""}</p>
-                    <p>Journée = {driver.heuresParJournee} h · {INCLUS_CHAUFFEUR.map(([c, l]) => `${l} ${driver.inclus[c] === true ? "inclus" : driver.inclus[c] === false ? "en plus" : "?"}`).join(" · ")}</p>
-                    <p><MessageCircle size={16} aria-hidden="true" /> {driver.langues.join(", ")}</p>
+                    <p><IconeCarte size={16} aria-hidden="true" /> {[driver.ville, ...driver.villesCouvertes].filter(Boolean).join(", ") || driver.zone}{driver.longueDistance ? " · " + t("pub.recap.longues") : ""}</p>
+                    <p><Clock size={16} aria-hidden="true" /> {libelleOu(t, `pub.dispo.${DISPO_CLE[driver.disponibilite]}`, driver.disponibilite)} · {JOURS_CHAUFFEUR.filter(([c]) => driver.horaires.jours.includes(c)).map(([c, l]) => libelleOu(t, `pub.jour.${c}`, l)).join(" ")} · {driver.horaires.debut}–{driver.horaires.fin}{driver.horaires.nuit ? " · " + t("pub.recap.nuit") : ""}</p>
+                    <p>{t("pub.recap.journee", { h: driver.heuresParJournee })} · {INCLUS_CHAUFFEUR.map(([c, l]) => `${libelleOu(t, `pub.inclus.${c}`, l)} ${driver.inclus[c] === true ? t("pub.recap.inclus") : driver.inclus[c] === false ? t("pub.recap.enPlus") : "?"}`).join(" · ")}</p>
+                    <p><MessageCircle size={16} aria-hidden="true" /> {driver.langues.map((l) => libelleOu(t, `langueParlee.${l}`, l)).join(", ")}</p>
                     {/* Récap complet du véhicule (2026-12-12) : la simulation ne montrait ni modèle ni places pour une Dacia Lodgy 6 places. */}
                     <p>{driver.vehiculePersonnel ? <Car size={14} aria-hidden="true" /> : <Footprints size={14} aria-hidden="true" />} {driver.vehiculePersonnel
-                      ? `Avec véhicule : ${[
-                          [driver.vehicule.marque, driver.vehicule.modele, driver.vehicule.annee].filter(Boolean).join(" ") || driver.typeVehicule || "modèle non précisé",
-                          driver.vehicule.places ? `${driver.vehicule.places} places` : null,
-                          driver.vehicule.bagages ? `${driver.vehicule.bagages} valise${Number(driver.vehicule.bagages) > 1 ? "s" : ""}` : null,
-                          driver.vehicule.climatisation ? "climatisé" : null,
-                          `${photos.length} photo${photos.length > 1 ? "s" : ""}`,
+                      ? `${t("pub.recap.avecVehicule")} ${[
+                          [driver.vehicule.marque, driver.vehicule.modele, driver.vehicule.annee].filter(Boolean).join(" ") || driver.typeVehicule || t("pub.recap.modeleNonPrecise"),
+                          driver.vehicule.places ? t("pub.nPlaces", { n: driver.vehicule.places }) : null,
+                          driver.vehicule.bagages ? t(Number(driver.vehicule.bagages) > 1 ? "pub.recap.valises" : "pub.recap.valise", { n: driver.vehicule.bagages }) : null,
+                          driver.vehicule.climatisation ? t("pub.recap.climatise") : null,
+                          t(photos.length > 1 ? "pub.recap.photos" : "pub.recap.photo", { n: photos.length }),
                         ].filter(Boolean).join(" · ")}`
-                      : "Sans véhicule"}</p>
-                    {driver.options.length > 0 && <p>Options : {OPTIONS_CHAUFFEUR.filter(([c]) => driver.options.includes(c)).map(([, l]) => l).join(", ")}</p>}
+                      : t("pub.recap.sansVehicule")}</p>
+                    {driver.options.length > 0 && <p>{t("pub.recap.options")} {OPTIONS_CHAUFFEUR.filter(([c]) => driver.options.includes(c)).map(([c, l]) => libelleOu(t, `pub.option.${c}`, l)).join(", ")}</p>}
                   </div>
                 )}
 
                 <div className={styles.summaryBlock}>
-                  <h4>Tarif</h4>
+                  <h4>{t("pub.tarif")}</h4>
                   {adType === "location" && <>
-                    <p className={styles.bigPrice}>{montantSaisi(priceEntryPerDay, vehicle.pricePerDay)}<small>/jour</small></p>
-                    {vehicle.caution > 0 && <p>Caution : {montantSaisi(cautionEntry, vehicle.caution)}</p>}
+                    <p className={styles.bigPrice}>{montantSaisi(priceEntryPerDay, vehicle.pricePerDay)}<small>/{t("pub.jourUn")}</small></p>
+                    {vehicle.caution > 0 && <p>{t("pub.recap.caution")} {montantSaisi(cautionEntry, vehicle.caution)}</p>}
                   </>}
                   {adType === "vente" && (
                     <p className={styles.bigPrice}>{montantSaisi(priceEntryForSale, vehicle.priceForSale)}</p>
                   )}
                   {isC && (driver.tarif > 0 || driver.tarifDemiJournee > 0 || driver.tarifHeure > 0 ? (
                     <>
-                      {driver.tarif > 0 && <p className={styles.bigPrice}>{montantSaisi(tarifEntry, driver.tarif)}<small>/jour</small></p>}
-                      {driver.tarifDemiJournee > 0 && <p>{montantSaisi(tarifDemiJourneeEntry, driver.tarifDemiJournee)}/demi-j.</p>}
+                      {driver.tarif > 0 && <p className={styles.bigPrice}>{montantSaisi(tarifEntry, driver.tarif)}<small>/{t("pub.jourUn")}</small></p>}
+                      {driver.tarifDemiJournee > 0 && <p>{montantSaisi(tarifDemiJourneeEntry, driver.tarifDemiJournee)}/{t("pub.recap.demiJ")}</p>}
                       {driver.vehiculePersonnel && driver.tarifHeure > 0 && <p>{montantSaisi(tarifHeureEntry, driver.tarifHeure)}/h</p>}
-                      {Number(driver.tarifHeureSup) > 0 && <p>Heure supplémentaire : {montantSaisi(driver.tarifHeureSup, driver.tarifHeureSup)}</p>}
-                      <p>Attente : {Number(driver.attente.gratuiteMinutes) || 0} min offertes{Number(driver.attente.prixHeure) > 0 ? `, puis ${montantSaisi(driver.attente.prixHeure, driver.attente.prixHeure)}/h` : ""}</p>
-                      {transfert.actif && prixTransfert > 0 && <p>Transfert : {transfert.libelle || "trajet fixe"} — {montantSaisi(transfert.prixEntry, prixTransfert)}</p>}
+                      {Number(driver.tarifHeureSup) > 0 && <p>{t("pub.recap.heureSup")} {montantSaisi(driver.tarifHeureSup, driver.tarifHeureSup)}</p>}
+                      <p>{t("pub.recap.attente", { n: Number(driver.attente.gratuiteMinutes) || 0 })}{Number(driver.attente.prixHeure) > 0 ? t("pub.recap.puisH", { prix: montantSaisi(driver.attente.prixHeure, driver.attente.prixHeure) }) : ""}</p>
+                      {transfert.actif && prixTransfert > 0 && <p>{t("pub.recap.transfert")} {transfert.libelle || t("pub.recap.trajetFixe")} — {montantSaisi(transfert.prixEntry, prixTransfert)}</p>}
                     </>
-                  ) : <p className={styles.bigPrice} style={{ fontSize: "1rem" }}>Tarif non fixé (à négocier)</p>)}
+                  ) : <p className={styles.bigPrice} style={{ fontSize: "1rem" }}>{t("pub.recap.nonFixe")}</p>)}
                 </div>
               </div>
 
               <div className={styles.summaryBlock}>
-                <h4>Description</h4>
+                <h4>{t("pub.description")}</h4>
                 <p className={styles.descText}>{isC ? driver.description : vehicle.description}</p>
               </div>
             </div>
@@ -3182,8 +3181,8 @@ const VendorSubmit = () => {
             <div className={styles.submitNotice}>
               <span><Ico e="ℹ️" /></span>
               <p>{isC
-                ? `Le profil est publié dès l'envoi si le dossier est complet (${estSociete ? "identité du gérant, permis du chauffeur" : "identité, permis"}${cvExige ? ", CV" : ""}). Sinon, il paraît automatiquement dès que la pièce manquante est fournie.`
-                : "Une annonce complète est publiée tout de suite. Si un élément demande une vérification (prix, photos, informations), notre équipe la contrôle avant sa mise en ligne et vous prévient."}</p>
+                ? t("pub.recap.noticeChauffeur", { pieces: (estSociete ? t("pub.recap.piecesSociete") : t("pub.recap.piecesPerso")) + (cvExige ? ", CV" : "") })
+                : t("pub.recap.noticeAnnonce")}</p>
             </div>
           </div>
         );
@@ -3198,30 +3197,30 @@ const VendorSubmit = () => {
     const cfg = {
       approved: {
         icon:    <CheckCircle2 size={56} aria-hidden="true" />,
-        title:   "Annonce approuvée et publiée !",
+        title:   t("pub.res.approuveTitre"),
         color:   "#10b981",
         bg:      "#ecfdf5",
         border:  "#6ee7b7",
-        desc:    "Votre annonce est maintenant visible dans le catalogue. Les clients peuvent la consulter et effectuer des réservations.",
-        cta:     "Voir mon espace partenaire",
+        desc:    t("pub.res.approuveDesc"),
+        cta:     t("pub.res.voirEspace"),
       },
       pending: {
         icon:    <Hourglass size={56} aria-hidden="true" />,
-        title:   "Annonce en cours d'examen",
+        title:   t("pub.res.examenTitre"),
         color:   "#f59e0b",
         bg:      "#fffbeb",
         border:  "#fcd34d",
-        desc:    "Un élément de votre annonce demande une vérification : notre équipe la contrôle et vous prévient dès qu'elle est en ligne.",
-        cta:     "Suivre mes annonces",
+        desc:    t("pub.res.examenDesc"),
+        cta:     t("pub.res.suivre"),
       },
       rejected: {
         icon:    <XCircle size={56} aria-hidden="true" />,
-        title:   "Annonce non conforme",
+        title:   t("pub.res.rejetTitre"),
         color:   "#ef4444",
         bg:      "#fef2f2",
         border:  "#fca5a5",
-        desc:    "Votre annonce ne répond pas aux critères de publication. Corrigez les points ci-dessous et soumettez à nouveau.",
-        cta:     "Corriger et republier",
+        desc:    t("pub.res.rejetDesc"),
+        cta:     t("pub.res.corriger"),
       },
     }[result.status] || {};
     // Profil chauffeur : publication directe dès que le dossier du partenaire
@@ -3229,23 +3228,23 @@ const VendorSubmit = () => {
     // manquante est fournie.
     if (result.type === "chauffeur" && result.status === "approved") {
       Object.assign(cfg, {
-        title: "Profil chauffeur en ligne !",
-        desc:  "Votre profil est visible des clients, qui peuvent vous réserver dès maintenant. Vos missions apparaîtront dans votre espace, rubrique « Mes missions ».",
-        cta:   "Aller à mon espace",
+        title: t("pub.res.chauffeurTitre"),
+        desc:  t("pub.res.chauffeurDesc"),
+        cta:   t("pub.res.allerEspace"),
       });
     }
     if (result.type === "chauffeur" && result.status === "pending") {
-      const PIECES = { contact: "adresse e-mail ou téléphone confirmé", identite: "vérification d'identité (pièce + selfie)", permis: estSociete ? "permis de conduire du chauffeur" : "permis de conduire", cv: "CV du chauffeur (proposé au mois ou à l'embauche)", registre: "registre de commerce", identite_representant: "identité du gérant ou représentant légal (pièce + selfie)" };
+      const PIECES = { contact: t("pub.piece.contact"), identite: t("pub.piece.identite"), permis: estSociete ? t("pub.piece.permisChauffeur") : t("pub.piece.permis"), cv: t("pub.piece.cv"), registre: t("pub.piece.registre"), identite_representant: t("pub.piece.representant") };
       const manque = (result.manquants || []).map((c) => PIECES[c] || c);
       Object.assign(cfg, manque.length ? {
-        title: "Profil enregistré : il manque une pièce",
-        desc:  `Votre profil sera publié automatiquement dès que votre dossier sera complet. À fournir : ${manque.join(", ")}.`,
-        cta:   "Compléter mon dossier",
+        title: t("pub.res.manqueTitre"),
+        desc:  t("pub.res.manqueDesc", { liste: manque.join(", ") }),
+        cta:   t("pub.res.completer"),
         lien:  "/vendor/dossier",
       } : {
-        title: "Profil enregistré, en attente",
-        desc:  "Le contrôle automatique a relevé un point à vérifier sur votre permis ou votre CV. L'équipe VIT AUTO vous prévient dès que votre profil est en ligne.",
-        cta:   "Aller à mon espace",
+        title: t("pub.res.attenteTitre"),
+        desc:  t("pub.res.attenteDesc"),
+        cta:   t("pub.res.allerEspace"),
       });
     }
 
@@ -3269,7 +3268,7 @@ const VendorSubmit = () => {
           {/* N° annonce — demandé explicitement (repère pour le support/suivi) */}
           {result.id && (
             <p className={styles.resultRef} style={{ textAlign: "center", fontSize: ".8rem", color: "#64748b", margin: "4px 0 0" }}>
-              N° annonce : <strong>#{String(result.id).slice(-8).toUpperCase()}</strong>
+              {t("pub.res.numero")} <strong>#{String(result.id).slice(-8).toUpperCase()}</strong>
             </p>
           )}
 
@@ -3277,7 +3276,7 @@ const VendorSubmit = () => {
           {result.score != null && (
             <div className={styles.resultScoreWrap}>
               <div className={styles.resultScoreLabel}>
-                Score de qualité : <strong style={{ color: scoreColor }}>{result.score}/100</strong>
+                {t("pub.res.score")} <strong style={{ color: scoreColor }}>{result.score}/100</strong>
               </div>
               <div className={styles.resultScoreBar}>
                 <div
@@ -3291,7 +3290,7 @@ const VendorSubmit = () => {
           {/* Erreurs bloquantes */}
           {result.errors.length > 0 && (
             <div className={styles.resultErrors}>
-              <p className={styles.resultSectionTitle}>Problèmes à corriger :</p>
+              <p className={styles.resultSectionTitle}>{t("pub.res.problemes")}</p>
               <ul>
                 {result.errors.map((e, i) => (
                   <li key={i}><XCircle size={16} aria-hidden="true" /> {e}</li>
@@ -3304,7 +3303,7 @@ const VendorSubmit = () => {
           {result.warnings.length > 0 && (
             <div className={styles.resultWarnings}>
               <p className={styles.resultSectionTitle}>
-                {result.errors.length > 0 ? "Améliorations suggérées :" : "Points à améliorer :"}
+                {result.errors.length > 0 ? t("pub.res.ameliorations") : t("pub.res.points")}
               </p>
               <ul>
                 {result.warnings.map((w, i) => (
@@ -3327,7 +3326,7 @@ const VendorSubmit = () => {
                 className={styles.secondaryBtn}
                 onClick={() => { setResult(null); setStep(1); }}
               >
-                Modifier et soumettre à nouveau
+                {t("pub.res.modifier")}
               </button>
             )}
           </div>
@@ -3342,14 +3341,14 @@ const VendorSubmit = () => {
     <div className={styles.page}>
       {/* En-tête */}
       <div className={styles.header}>
-        <h1>{adType === "chauffeur" ? "Publier votre profil chauffeur" : "Publier une annonce"}</h1>
+        <h1>{adType === "chauffeur" ? t("pub.titreChauffeur") : t("pub.titre")}</h1>
         <p>{t("pub.etapeSur", { n: step, total: ETAPES.length, label: libelleOu(t, `pub.etape.${ETAPES[step - 1].cle}`, ETAPES[step - 1].label) })}</p>
         <button
           type="button"
           onClick={() => { clearDraft(); window.location.reload(); }}
           style={{ background: "none", border: "none", color: "#94a3b8", fontSize: ".78rem", textDecoration: "underline", cursor: "pointer", padding: 0 }}
         >
-          Vider le brouillon et recommencer
+          {t("pub.viderBrouillon")}
         </button>
       </div>
 
@@ -3376,10 +3375,10 @@ const VendorSubmit = () => {
             <span style={{ color: "#ff4d2d", display: "inline-flex" }}><Globe size={28} aria-hidden="true" /></span>
             <div>
               <strong style={{ display: "block", color: "#0f1b3f", fontSize: ".91rem", marginBottom: 2 }}>
-                Vous importez ou exportez des véhicules ?
+                {t("pub.ieTitre")}
               </strong>
               <span style={{ color: "#64748b", fontSize: ".81rem" }}>
-                Chine, France, Émirats et d'autres origines · Publiez dans la section dédiée Import/Export.
+                {t("pub.ieTexte")}
               </span>
             </div>
           </div>
@@ -3397,7 +3396,7 @@ const VendorSubmit = () => {
               whiteSpace: "nowrap",
             }}
           >
-            Section Import/Export →
+            {t("pub.ieLien")}
           </Link>
         </div>
       )}
@@ -3429,19 +3428,19 @@ const VendorSubmit = () => {
             doigt. Traité globalement — voir utils/appuiFiable.js. */}
         {step > 1 && (
           <button type="button" className={styles.prevBtn} onClick={prev}>
-            ← Précédent
+            {t("pub.precedent")}
           </button>
         )}
         <div style={{ flex: 1 }} />
         {step < ETAPES.length ? (
           <button type="button" className={styles.nextBtn} onClick={next}>
-            Suivant →
+            {t("pub.suivant")}
           </button>
         ) : (
           <button type="button" className={styles.submitBtn} onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Envoi en cours..." : adType === "chauffeur"
-              ? <><Rocket size={17} aria-hidden="true" /> Publier mon profil</>
-              : <><Rocket size={17} aria-hidden="true" /> Publier l'annonce</>}
+            {submitting ? t("pub.envoi") : adType === "chauffeur"
+              ? <><Rocket size={17} aria-hidden="true" /> {t("pub.publierProfil")}</>
+              : <><Rocket size={17} aria-hidden="true" /> {t("pub.publierAnnonce")}</>}
           </button>
         )}
       </div>

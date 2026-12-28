@@ -41,6 +41,18 @@ describe("Publication d'annonce — langues", () => {
     expect(screen.getByText("الاسم الشخصي للسائق *")).toBeTruthy();
   });
 
+  it("en arabe : formulaire « Bon à savoir », navigation et contrôle", async () => {
+    monter("ar", { adType: "location", formatEtapes: 2, step: 2, vehicle: { title: "Dacia Duster", marque: "Dacia", modele: "Duster" } });
+    expect(await screen.findByText("الخطوة 2 من 4 — معلومات مفيدة")).toBeTruthy();
+    expect(screen.getByText("انشر إعلانًا")).toBeTruthy();
+    expect(screen.getByText("معلومات مفيدة للعميل")).toBeTruthy();
+    expect(screen.getByText("عدد الكيلومترات *")).toBeTruthy();
+    expect(screen.getByText("غير محدود")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /التالي/ }));
+    expect(await screen.findByText("حدد الكيلومترات: غير محدودة أو محدودة")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /السابق/ })).toBeTruthy();
+  });
+
   it("en français : textes inchangés", async () => {
     monter("fr");
     expect(await screen.findByText(/Étape 1 sur 4 — Le véhicule/)).toBeTruthy();

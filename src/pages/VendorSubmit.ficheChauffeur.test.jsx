@@ -24,8 +24,8 @@ describe("Fiche chauffeur — zéro conversion", () => {
     expect(source).toMatch(/\(adType === "chauffeur" \|\| adType === "location" \|\| adType === "vente"\) && devisePays && priceCurrency !== devisePays/);
   });
   it("aucun exemple de prix codé en dur dans la tarification chauffeur", () => {
-    const debut = source.indexOf("Tarification du service");
-    const bloc = source.slice(debut, source.indexOf("Mise à disposition longue durée", debut));
+    const debut = source.indexOf('t("pub.tarifService")');
+    const bloc = source.slice(debut, source.indexOf('t("pub.miseADispo")', debut));
     expect(debut).toBeGreaterThan(-1);
     expect(bloc).not.toMatch(/placeholder="Ex : \d+"/);
   });
@@ -60,7 +60,7 @@ describe("Fiche chauffeur — envoi au serveur", () => {
 });
 
 describe("Récapitulatif chauffeur complet (simulation du 2026-12-12)", () => {
-  const recap = source.slice(source.indexOf("<h4>Profil</h4>"), source.indexOf("<h4>Description</h4>"));
+  const recap = source.slice(source.indexOf('<h4>{t("pub.profil")}</h4>'), source.indexOf('<h4>{t("pub.description")}</h4>'));
   it("décrit le véhicule saisi (marque, modèle, places, valises) au lieu de « type non précisé »", () => {
     expect(recap).not.toMatch(/type non précisé/);
     for (const c of ["driver.vehicule.marque", "driver.vehicule.places", "driver.vehicule.bagages"]) expect(recap).toContain(c);

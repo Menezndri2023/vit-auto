@@ -9,7 +9,7 @@ import path from "node:path";
 const lire = (f) => fs.readFileSync(path.join(process.cwd(), "src", "pages", f), "utf8");
 const source = lire("VendorSubmit.jsx");
 const blocLocation = (() => {
-  const debut = source.indexOf('{adType === "location" && <>', source.indexOf("Bon à savoir pour le client"));
+  const debut = source.indexOf('{adType === "location" && <>', source.indexOf('t("pub.bonASavoirClient")'));
   return source.slice(debut, source.indexOf('{adType === "vente" && (', debut));
 })();
 const corpsValidate = (() => {
@@ -24,7 +24,7 @@ describe("Fiche location — zéro conversion", () => {
     expect(blocLocation).toMatch(/exempleTarif\("jour"\)/);
   });
   it("la devise d'affichage n'est plus proposée pour la location", () => {
-    expect(source).toMatch(/adType === "location" \|\| adType === "vente" \? \(\s*<p[^>]*>\s*Tous vos prix sont en \{priceCurrency\}/);
+    expect(source).toMatch(/adType === "location" \|\| adType === "vente" \? \(\s*<p[^>]*>\s*\{t\("pub\.devisePays", \{ d: priceCurrency \}\)\}/);
   });
 });
 
@@ -40,7 +40,7 @@ describe("Fiche location — champs obligatoires", () => {
     }
   });
   it("le récapitulatif reprend les conditions vues par le client", () => {
-    const recap = source.slice(source.indexOf("<h4>Conditions</h4>"), source.indexOf("<h4>Profil</h4>"));
+    const recap = source.slice(source.indexOf('<h4>{t("pub.conditionsCourt")}</h4>'), source.indexOf('<h4>{t("pub.profil")}</h4>'));
     for (const c of ["vehicle.kmIllimite", "vehicle.fuelPolicy", "vehicle.insuranceIncluded", "vehicle.permisAnneesMin", "vehicle.livraisonActive"]) expect(recap).toContain(c);
   });
 });

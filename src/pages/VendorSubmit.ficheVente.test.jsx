@@ -8,7 +8,7 @@ import path from "node:path";
 // d'essai du vendeur ; devise du pays imposée. Vérifié sur la SOURCE.
 const source = fs.readFileSync(path.join(process.cwd(), "src", "pages", "VendorSubmit.jsx"), "utf8");
 const blocVente = (() => {
-  const debut = source.indexOf('{adType === "vente" && (', source.indexOf("Bon à savoir pour le client"));
+  const debut = source.indexOf('{adType === "vente" && (', source.indexOf('t("pub.bonASavoirClient")'));
   return source.slice(debut, source.indexOf("LEASING OPTION", debut));
 })();
 const corpsValidate = (() => {
@@ -44,7 +44,7 @@ describe("Fiche vente — champs obligatoires", () => {
     expect(source).toContain("essaiCreneaux: d.vehicle.essaiCreneaux?.jours ? d.vehicle.essaiCreneaux : p.essaiCreneaux");
   });
   it("le récapitulatif reprend la fiche vue par l'acheteur", () => {
-    const recap = source.slice(source.indexOf("<h4>Fiche vente</h4>"), source.indexOf("<h4>Profil</h4>"));
+    const recap = source.slice(source.indexOf('<h4>{t("pub.ficheVente")}</h4>'), source.indexOf('<h4>{t("pub.profil")}</h4>'));
     for (const c of ["vehicle.statutAdministratif", "vehicle.nombreProprietaires", "vehicle.puissanceFiscale", "vehicle.prixNegociable", "vehicle.essaiCreneaux"]) expect(recap).toContain(c);
   });
 });
