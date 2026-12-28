@@ -2468,7 +2468,7 @@ const VendorSubmit = () => {
                   </div>
 
                   <div className={`${styles.field} ${styles.colSpan2}`}>
-                    <label htmlFor="vte-proprio">{t("pub.historique")}</label>
+                    <label htmlFor="vte-proprio">{t("pub.historiqueReq")}</label>
                     {vehicle.etat !== "Neuf" && (
                       <input id="vte-proprio" type="number" min="1" max="20" value={vehicle.nombreProprietaires}
                         onChange={(e) => setVehicle((p) => ({ ...p, nombreProprietaires: e.target.value }))}
@@ -2966,7 +2966,7 @@ const VendorSubmit = () => {
                         type="button"
                         className={styles.photoRemove}
                         onClick={() => removePhoto(p.id)}
-                        title={t("pub.supprimer")}
+                        title={t("pub.supprimerPhoto")}
                       >✕</button>
                     </div>
                   ))}
@@ -3071,7 +3071,7 @@ const VendorSubmit = () => {
                   <h3>{isC ? driver.title : vehicle.title}</h3>
                   <div className={styles.tagRow}>
                     <span className={styles.tagBlue}>{libelleMetier(t, { location: "loueur", vente: "vendeur" }[adType] || "chauffeur", adType === "location" ? "Location" : adType === "vente" ? "Vente" : "Chauffeur")}</span>
-                    {!isC && <span className={styles.tagGray}>{vehicle.vehicleType ? libelleOu(t, `bodyType.${vehicle.vehicleType}`, vehicle.vehicleType) : t("pub.vehicule")}</span>}
+                    {!isC && <span className={styles.tagGray}>{vehicle.vehicleType ? libelleOu(t, `bodyType.${vehicle.vehicleType}`, vehicle.vehicleType) : t("pub.vehiculeRecap")}</span>}
                     {!isC && <span className={styles.tagGray}>{vehicle.marque} {vehicle.modele} {vehicle.annee}</span>}
                   </div>
                 </div>
@@ -3341,7 +3341,7 @@ const VendorSubmit = () => {
     <div className={styles.page}>
       {/* En-tête */}
       <div className={styles.header}>
-        <h1>{adType === "chauffeur" ? t("pub.titreChauffeur") : t("pub.titre")}</h1>
+        <h1>{adType === "chauffeur" ? t("pub.titreChauffeur") : t("pub.titrePage")}</h1>
         <p>{t("pub.etapeSur", { n: step, total: ETAPES.length, label: libelleOu(t, `pub.etape.${ETAPES[step - 1].cle}`, ETAPES[step - 1].label) })}</p>
         <button
           type="button"
@@ -3438,7 +3438,7 @@ const VendorSubmit = () => {
           </button>
         ) : (
           <button type="button" className={styles.submitBtn} onClick={handleSubmit} disabled={submitting}>
-            {submitting ? t("pub.envoi") : adType === "chauffeur"
+            {submitting ? t("pub.envoiEnCours") : adType === "chauffeur"
               ? <><Rocket size={17} aria-hidden="true" /> {t("pub.publierProfil")}</>
               : <><Rocket size={17} aria-hidden="true" /> {t("pub.publierAnnonce")}</>}
           </button>

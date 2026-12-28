@@ -58,9 +58,14 @@ describe("complétude des traductions", () => {
       [...base.matchAll(/^\s{2}"([^"]+)":\s*\{/gm)].map((m) => m[1]),
     );
     const doublons = [];
+    // Entre deux modules aussi : le dernier chargé écrase l'autre, et la page
+    // de l'autre module affiche alors un texte qui n'est pas le sien.
+    const vues = new Map();
     for (const [nom, mod] of Object.entries(MODULES)) {
       for (const cle of Object.keys(mod)) {
         if (clesBase.has(cle)) doublons.push(`${cle} (translations.js ↔ ${nom}.js)`);
+        if (vues.has(cle)) doublons.push(`${cle} (${vues.get(cle)}.js ↔ ${nom}.js)`);
+        else vues.set(cle, nom);
       }
     }
     expect(doublons, `Clés en double :\n${doublons.join("\n")}`).toEqual([]);
