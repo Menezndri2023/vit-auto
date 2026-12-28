@@ -13,6 +13,8 @@ import CompteVerifie from "../components/CompteVerifie/CompteVerifie";
 import ChampListe from "../components/ChampListe/ChampListe";
 import { noterOuvertureEspace } from "../utils/mesureEspace";
 import { useOffrePartenaire } from "../hooks/useOffrePartenaire";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu, localeDe } from "../utils/localeLangue";
 
 const API = (path, token, opts = {}) =>
   fetch(`/api/pms${path}`, {
@@ -20,10 +22,11 @@ const API = (path, token, opts = {}) =>
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(opts.headers || {}) },
   });
 
-const fmtNum = (n) => Number(n || 0).toLocaleString("fr-FR");
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+// Formats selon la langue de l'interface (28/12/2026) : chaque section passe sa locale.
+const fmtNumL = (n, loc = "fr-FR") => Number(n || 0).toLocaleString(loc);
+const fmtDateL = (d, loc = "fr-FR") => d ? new Date(d).toLocaleDateString(loc, { day: "2-digit", month: "short", year: "numeric" }) : "—";
 const SYMBOLES = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" };
-const fmtMoney = (n, c = "USD") => `${fmtNum(n)} ${SYMBOLES[c] || c}`;
+const fmtMoneyL = (n, c = "USD", loc = "fr-FR") => `${fmtNumL(n, loc)} ${SYMBOLES[c] || c}`;
 
 // ── Statut badges ─────────────────────────────────────────────────────────────
 const LEAD_STATUS = {
@@ -55,8 +58,10 @@ const URGENCY = {
 };
 
 // ── Badge pill ───────────────────────────────────────────────────────────────
-const StatusBadge = ({ cfg, val }) => {
-  const c = cfg[val] || { label: val, color: "#94a3b8", bg: "#f8fafc" };
+const StatusBadge = ({ cfg, val, pre }) => {
+  const { t } = useI18n();
+  const base = cfg[val] || { label: val, color: "#94a3b8", bg: "#f8fafc" };
+  const c = { ...base, label: cfg[val] && pre ? libelleOu(t, `${pre}.${val}`, base.label) : base.label };
   return (
     <span style={{ display:"inline-block", padding:"3px 10px", borderRadius:999,
       fontSize:".72rem", fontWeight:700, background:c.bg, color:c.color }}>
@@ -69,6 +74,9 @@ const StatusBadge = ({ cfg, val }) => {
 // SECTION: VUE ACCUEIL (Dashboard home)
 // ══════════════════════════════════════════════════════════════════════════════
 function HomeSection({ token, user, onNav, businessId }) {
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const fmtNum = (n) => fmtNumL(n, loc);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -83,30 +91,30 @@ function HomeSection({ token, user, onNav, businessId }) {
   }, [token, businessId]);
 
   const kpiCards = data ? [
-    { icon:<Target size={18} aria-hidden="true" />, label:"Leads totaux",    value:data.leadsStats?.total || 0,  sub:`${data.leadsStats?.nouveau || 0} nouveaux`, color:"#3b82f6" },
-    { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:"Leads gagnés",    value:data.leadsStats?.gagne || 0,  sub:`Taux ${data.leadsStats?.conversionRate || 0}%`, color:"#059669" },
-    { icon:<FileText size={18} aria-hidden="true" />, label:"Devis envoyés",   value:data.quotesStats?.envoye || 0,sub:`${data.quotesStats?.accepte || 0} acceptés`, color:"#33508f" },
-    { icon:<Car size={18} aria-hidden="true" />, label:"Véhicules",       value:data.vehicles?.total || 0,    sub:`${data.vehicles?.available || 0} disponibles`, color:"#f59e0b" },
+    { icon:<Target size={18} aria-hidden="true" />, label:t("pms.k.leadsTotaux"),    value:data.leadsStats?.total || 0,  sub:t("pms.k.nouveaux", { n: data.leadsStats?.nouveau || 0 }), color:"#3b82f6" },
+    { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:t("pms.k.leadsGagnes"),    value:data.leadsStats?.gagne || 0,  sub:t("pms.k.taux", { p: data.leadsStats?.conversionRate || 0 }), color:"#059669" },
+    { icon:<FileText size={18} aria-hidden="true" />, label:t("pms.k.devisEnvoyes"),   value:data.quotesStats?.envoye || 0,sub:t("pms.k.acceptes", { n: data.quotesStats?.accepte || 0 }), color:"#33508f" },
+    { icon:<Car size={18} aria-hidden="true" />, label:t("pms.k.vehicules"),       value:data.vehicles?.total || 0,    sub:t("pms.k.disponibles", { n: data.vehicles?.available || 0 }), color:"#f59e0b" },
   ] : [];
 
-  if (loading) return <div className={styles.loader}>Chargement…</div>;
-  if (error) return <div className={styles.emptyHint}>Impossible de charger le tableau de bord. Vérifiez votre connexion et réessayez.</div>;
+  if (loading) return <div className={styles.loader}>{t("pms.chargement")}</div>;
+  if (error) return <div className={styles.emptyHint}>{t("pms.h.erreur")}</div>;
 
   return (
     <div className={styles.section}>
       {/* ── Bienvenue ── */}
       <div className={styles.welcomeBanner}>
         <div>
-          <h2 className={styles.welcomeTitle}>Bienvenue, {user?.firstName}</h2>
+          <h2 className={styles.welcomeTitle}>{t("pms.h.bienvenue", { nom: user?.firstName || "" })}</h2>
           <p className={styles.welcomeSub}>
             {data?.showroom?.isPublished
-              ? `Votre showroom est en ligne · ${fmtNum(data.showroom.viewCount)} vues`
-              : "Votre showroom n'est pas encore publié"}
+              ? t("pms.h.enLigne", { n: fmtNum(data.showroom.viewCount) })
+              : t("pms.h.nonPublie")}
           </p>
         </div>
         <div className={styles.welcomeActions}>
-          <button className={styles.btnPrimary} onClick={() => onNav("leads")}>+ Nouveau lead</button>
-          <button className={styles.btnSecondary} onClick={() => onNav("quotes")}>+ Nouveau devis</button>
+          <button className={styles.btnPrimary} onClick={() => onNav("leads")}>{t("pms.nouveauLead")}</button>
+          <button className={styles.btnSecondary} onClick={() => onNav("quotes")}>{t("pms.nouveauDevis")}</button>
         </div>
       </div>
 
@@ -126,21 +134,21 @@ function HomeSection({ token, user, onNav, businessId }) {
       {data && (
         <div className={styles.pipelineRow}>
           <div className={styles.pipelineCard}>
-            <h3 className={styles.pipelineTitle}>Pipeline Leads</h3>
+            <h3 className={styles.pipelineTitle}>{t("pms.h.pipeline")}</h3>
             {Object.entries(LEAD_STATUS).slice(0, 6).map(([k, v]) => (
               <div key={k} className={styles.pipelineItem}>
                 <span className={styles.pipelineDot} style={{ background: v.color }} />
-                <span className={styles.pipelineName}>{v.label}</span>
+                <span className={styles.pipelineName}>{libelleOu(t, `pms.lead.${k}`, v.label)}</span>
                 <span className={styles.pipelineCount} style={{ color: v.color }}>
                   {data.leadsStats?.[k] || 0}
                 </span>
               </div>
             ))}
-            <button className={styles.pipelineLink} onClick={() => onNav("leads")}>Voir tous les leads →</button>
+            <button className={styles.pipelineLink} onClick={() => onNav("leads")}>{t("pms.h.voirLeads")}</button>
           </div>
 
           <div className={styles.pipelineCard}>
-            <h3 className={styles.pipelineTitle}>Leads par pays</h3>
+            <h3 className={styles.pipelineTitle}>{t("pms.h.parPays")}</h3>
             {Object.entries(data.leadsByCountry || {}).slice(0, 6).map(([country, count]) => (
               <div key={country} className={styles.pipelineItem}>
                 <span className={styles.pipelineName}><Globe size={18} aria-hidden="true" /> {country}</span>
@@ -148,12 +156,12 @@ function HomeSection({ token, user, onNav, businessId }) {
               </div>
             ))}
             {Object.keys(data.leadsByCountry || {}).length === 0 && (
-              <p className={styles.emptyHint}>Aucun lead encore</p>
+              <p className={styles.emptyHint}>{t("pms.h.aucunLead")}</p>
             )}
           </div>
 
           <div className={styles.pipelineCard}>
-            <h3 className={styles.pipelineTitle}>Activité 6 derniers mois</h3>
+            <h3 className={styles.pipelineTitle}>{t("pms.h.activite")}</h3>
             <div className={styles.miniChart}>
               {(data.monthlyLeads || []).map((m) => {
                 const max = Math.max(...(data.monthlyLeads || []).map((x) => x.count), 1);
@@ -187,14 +195,14 @@ function HomeSection({ token, user, onNav, businessId }) {
             {q.to ? (
               <Link to={q.to} className={styles.quickCardInner}>
                 <span className={styles.quickIcon}><Ico e={q.icon} /></span>
-                <span className={styles.quickLabel}>{q.label}</span>
-                {q.sub && <span className={styles.quickSub}>{q.sub}</span>}
+                <span className={styles.quickLabel}>{libelleOu(t, `pms.q.${q.nav || "commandes"}`, q.label)}</span>
+                {q.sub && <span className={styles.quickSub}>{libelleOu(t, `pms.q.${q.nav}Sub`, q.sub)}</span>}
               </Link>
             ) : (
               <div className={styles.quickCardInner}>
                 <span className={styles.quickIcon}><Ico e={q.icon} /></span>
-                <span className={styles.quickLabel}>{q.label}</span>
-                {q.sub && <span className={styles.quickSub}>{q.sub}</span>}
+                <span className={styles.quickLabel}>{libelleOu(t, `pms.q.${q.nav || "commandes"}`, q.label)}</span>
+                {q.sub && <span className={styles.quickSub}>{libelleOu(t, `pms.q.${q.nav}Sub`, q.sub)}</span>}
               </div>
             )}
           </div>
@@ -208,6 +216,11 @@ function HomeSection({ token, user, onNav, businessId }) {
 // SECTION: LEADS
 // ══════════════════════════════════════════════════════════════════════════════
 function LeadsSection({ token, showToast, businessId, businesses = [] }) {
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const fmtNum = (n) => fmtNumL(n, loc);
+  const fmtDate = (d) => fmtDateL(d, loc);
+  const fmtMoney = (n, c) => fmtMoneyL(n, c, loc);
   // Les LECTURES restent ouvertes (un partenaire rétrogradé garde ses leads) ;
   // seules les écritures exigent le palier — d'où des boutons désactivés et
   // non une section masquée.
@@ -260,7 +273,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
       if (!r.ok) throw new Error((await r.json()).message);
       setShowForm(false);
       setForm({ buyer: {}, vehicle: {}, budget: { currency: deviseSaisie }, status: "nouveau", urgency: "moyen", source: "website" });
-      showToast("Lead créé avec succès", "success");
+      showToast(t("pms.l.cree"), "success");
       load();
     } catch (e) { showToast(e.message, "error"); }
     finally { setSaving(false); }
@@ -277,7 +290,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
       if (!r.ok) throw new Error((await r.json()).message);
       if (selected?._id === id) setSelected((s) => ({ ...s, status }));
       setLeads((prev) => prev.map((l) => l._id === id ? { ...l, status } : l));
-    } catch (e) { showToast(e.message || "Erreur lors de la mise à jour", "error"); }
+    } catch (e) { showToast(e.message || t("pms.l.errMaj"), "error"); }
   };
 
   const addFollowUp = async (id) => {
@@ -285,35 +298,35 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
     try {
       const r = await API(`/leads/${id}/followup`, token, { method: "POST", body: JSON.stringify({ note: followUpNote, method: "phone" }) });
       if (!r.ok) throw new Error((await r.json()).message);
-      showToast("Suivi ajouté", "success");
+      showToast(t("pms.l.suiviAjoute"), "success");
       setFollowUpNote("");
       const r2 = await API(`/leads/${id}`, token);
       if (r2.ok) setSelected(await r2.json());
-    } catch (e) { showToast(e.message || "Erreur", "error"); }
+    } catch (e) { showToast(e.message || t("pms.erreur"), "error"); }
   };
 
   const deleteLead = async (id) => {
-    if (!window.confirm("Supprimer ce lead ?")) return;
+    if (!window.confirm(t("pms.l.confirmer"))) return;
     try {
       const r = await API(`/leads/${id}`, token, { method: "DELETE" });
       if (!r.ok) throw new Error((await r.json()).message);
       setSelected(null);
-      showToast("Lead supprimé", "success");
+      showToast(t("pms.l.supprime"), "success");
       load();
-    } catch (e) { showToast(e.message || "Erreur", "error"); }
+    } catch (e) { showToast(e.message || t("pms.erreur"), "error"); }
   };
 
   return (
     <div className={styles.section}>
       <div className={styles.sectionHeader}>
         <div>
-          <h2 className={styles.sectionTitle}><Target size={18} aria-hidden="true" /> Gestion des Leads</h2>
-          <p className={styles.sectionSub}>{fmtNum(total)} prospect{total > 1 ? "s" : ""}</p>
+          <h2 className={styles.sectionTitle}><Target size={18} aria-hidden="true" /> {t("pms.l.titre")}</h2>
+          <p className={styles.sectionSub}>{total > 1 ? t("pms.l.prospects", { n: fmtNum(total) }) : t("pms.l.prospect", { n: fmtNum(total) })}</p>
         </div>
-        <button className={styles.btnPrimary} onClick={() => openNewLeadForm()} disabled={crmFerme}>+ Nouveau lead</button>
+        <button className={styles.btnPrimary} onClick={() => openNewLeadForm()} disabled={crmFerme}>{t("pms.nouveauLead")}</button>
       </div>
-      <VerrouOutil outils={outils} feature="crmLeadsDevis" nom="Leads et devis"
-        lecture="Vos leads existants restent consultables." />
+      <VerrouOutil outils={outils} feature="crmLeadsDevis" nom={t("pms.verrou.nom")}
+        lecture={t("pms.verrou.leads")} />
 
       {/* Filtres */}
       <div className={styles.filterRow}>
@@ -323,7 +336,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
             className={`${styles.filterBtn} ${filterStatus === s ? styles.filterActive : ""}`}
             onClick={() => setFilterStatus(s)}
           >
-            {s ? LEAD_STATUS[s]?.label || s : "Tous"}
+            {s ? libelleOu(t, `pms.lead.${s}`, LEAD_STATUS[s]?.label || s) : t("pms.l.tous")}
           </button>
         ))}
       </div>
@@ -333,12 +346,12 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
         {/* Liste */}
         <div className={styles.leadList}>
           {loading ? (
-            <div className={styles.loader}>Chargement…</div>
+            <div className={styles.loader}>{t("pms.chargement")}</div>
           ) : leads.length === 0 ? (
             <div className={styles.emptyState}>
               <span><Target size={18} aria-hidden="true" /></span>
-              <p>Aucun lead</p>
-              <button className={styles.btnPrimary} onClick={() => openNewLeadForm()} disabled={crmFerme}>Créer le premier lead</button>
+              <p>{t("pms.l.aucun")}</p>
+              <button className={styles.btnPrimary} onClick={() => openNewLeadForm()} disabled={crmFerme}>{t("pms.l.premier")}</button>
             </div>
           ) : leads.map((l) => (
             <div
@@ -347,21 +360,21 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
               onClick={() => setSelected(l)}
             >
               <div className={styles.leadCardTop}>
-                <span className={styles.leadName}>{l.buyer?.name || l.buyer?.email || "Acheteur inconnu"}</span>
-                <StatusBadge cfg={LEAD_STATUS} val={l.status} />
+                <span className={styles.leadName}>{l.buyer?.name || l.buyer?.email || t("pms.l.inconnu")}</span>
+                <StatusBadge cfg={LEAD_STATUS} pre="pms.lead" val={l.status} />
               </div>
               <div className={styles.leadCardMeta}>
                 <span><Globe size={18} aria-hidden="true" /> {l.buyer?.country || "—"}</span>
                 <span><Car size={18} aria-hidden="true" /> {l.vehicle?.make} {l.vehicle?.model}</span>
-                {l.urgency && <span style={{ color: URGENCY[l.urgency]?.color, fontWeight:700 }}>{URGENCY[l.urgency]?.label}</span>}
+                {l.urgency && <span style={{ color: URGENCY[l.urgency]?.color, fontWeight:700 }}>{libelleOu(t, `pms.urg.${l.urgency}`, URGENCY[l.urgency]?.label)}</span>}
               </div>
               <div className={styles.leadCardDate}>{fmtDate(l.createdAt)}</div>
             </div>
           ))}
           {!loading && leads.length < total && (
             <div style={{ textAlign: "center", padding: "12px 0" }}>
-              <p style={{ fontSize: ".78rem", color: "#94a3b8", marginBottom: 6 }}>{leads.length} sur {total} au total</p>
-              <button className={styles.btnSecondary} onClick={() => setLimit((l) => l + 20)}>Charger plus</button>
+              <p style={{ fontSize: ".78rem", color: "#94a3b8", marginBottom: 6 }}>{t("pms.surTotal", { n: leads.length, total })}</p>
+              <button className={styles.btnSecondary} onClick={() => setLimit((l) => l + 20)}>{t("pms.chargerPlus")}</button>
             </div>
           )}
         </div>
@@ -372,14 +385,14 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
             <div className={styles.leadDetailHeader}>
               <h3>{selected.buyer?.name || selected.buyer?.email}</h3>
               <div style={{ display:"flex", gap:8 }}>
-                <button className={styles.btnDanger} onClick={() => deleteLead(selected._id)} aria-label="Supprimer"><Trash2 size={18} aria-hidden="true" /></button>
+                <button className={styles.btnDanger} onClick={() => deleteLead(selected._id)} aria-label={t("pms.supprimer")}><Trash2 size={18} aria-hidden="true" /></button>
                 <button className={styles.btnSecondary} onClick={() => setSelected(null)}>✕</button>
               </div>
             </div>
 
             {/* Statut rapide */}
             <div className={styles.detailSection}>
-              <p className={styles.detailLabel}>Changer le statut</p>
+              <p className={styles.detailLabel}>{t("pms.l.changer")}</p>
               <div className={styles.statusRow}>
                 {Object.entries(LEAD_STATUS).map(([k, v]) => (
                   <button
@@ -388,7 +401,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
                       border:`1px solid ${v.color}`, borderRadius:8, padding:"4px 10px", fontSize:".72rem", fontWeight:700, cursor:"pointer" }}
                     onClick={() => updateStatus(selected._id, k)}
                   >
-                    {v.label}
+                    {libelleOu(t, `pms.lead.${k}`, v.label)}
                   </button>
                 ))}
               </div>
@@ -396,15 +409,15 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 
             {/* Infos acheteur */}
             <div className={styles.detailSection}>
-              <p className={styles.detailLabel}>Acheteur</p>
+              <p className={styles.detailLabel}>{t("pms.l.acheteur")}</p>
               <table className={styles.infoTable}>
                 {[
-                  ["Nom",       selected.buyer?.name],
+                  [t("pms.f.nom"),       selected.buyer?.name],
                   ["Email",     selected.buyer?.email],
-                  ["Téléphone", selected.buyer?.phone],
+                  [t("pms.f.tel"), selected.buyer?.phone],
                   ["WhatsApp",  selected.buyer?.whatsapp],
-                  ["Pays",      selected.buyer?.country],
-                  ["Société",   selected.buyer?.company],
+                  [t("pms.f.pays"),      selected.buyer?.country],
+                  [t("pms.f.societe"),   selected.buyer?.company],
                 ].map(([k, v]) => v ? (
                   <tr key={k}><td>{k}</td><td>{v}</td></tr>
                 ) : null)}
@@ -413,15 +426,15 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 
             {/* Véhicule souhaité */}
             <div className={styles.detailSection}>
-              <p className={styles.detailLabel}>Véhicule recherché</p>
+              <p className={styles.detailLabel}>{t("pms.l.vehiculeRecherche")}</p>
               <table className={styles.infoTable}>
                 {[
-                  ["Marque",    selected.vehicle?.make],
-                  ["Modèle",    selected.vehicle?.model],
-                  ["Année",     selected.vehicle?.year],
-                  ["Quantité",  selected.vehicle?.quantity],
-                  ["Condition", selected.vehicle?.conditions],
-                  ["Notes",     selected.vehicle?.notes],
+                  [t("pms.f.marque"),    selected.vehicle?.make],
+                  [t("pms.f.modele"),    selected.vehicle?.model],
+                  [t("pms.f.annee"),     selected.vehicle?.year],
+                  [t("pms.f.quantite"),  selected.vehicle?.quantity],
+                  [t("pms.f.condition"), selected.vehicle?.conditions],
+                  [t("pms.f.notes"),     selected.vehicle?.notes],
                 ].map(([k, v]) => v ? (
                   <tr key={k}><td>{k}</td><td>{v}</td></tr>
                 ) : null)}
@@ -430,15 +443,15 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 
             {/* Budget */}
             <div className={styles.detailSection}>
-              <p className={styles.detailLabel}>Budget</p>
+              <p className={styles.detailLabel}>{t("pms.l.budget")}</p>
               <table className={styles.infoTable}>
                 {[
-                  ["Budget min", selected.budget?.min ? fmtMoney(selected.budget.min, selected.budget.currency) : null],
-                  ["Budget max", selected.budget?.max ? fmtMoney(selected.budget.max, selected.budget.currency) : null],
+                  [t("pms.f.budgetMin"), selected.budget?.min ? fmtMoney(selected.budget.min, selected.budget.currency) : null],
+                  [t("pms.f.budgetMax"), selected.budget?.max ? fmtMoney(selected.budget.max, selected.budget.currency) : null],
                   ["Incoterm",   selected.budget?.incoterm],
-                  ["Paiement",   selected.budget?.financing],
-                  ["Destination",selected.destinationCountry],
-                  ["Port",       selected.destinationPort],
+                  [t("pms.f.paiement"),   selected.budget?.financing],
+                  [t("pms.f.destination"),selected.destinationCountry],
+                  [t("pms.f.port"),       selected.destinationPort],
                 ].map(([k, v]) => v ? (
                   <tr key={k}><td>{k}</td><td>{v}</td></tr>
                 ) : null)}
@@ -447,7 +460,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 
             {/* Suivi */}
             <div className={styles.detailSection}>
-              <p className={styles.detailLabel}>Historique de suivi ({selected.followUps?.length || 0})</p>
+              <p className={styles.detailLabel}>{t("pms.l.historique", { n: selected.followUps?.length || 0 })}</p>
               {selected.followUps?.map((f, i) => (
                 <div key={i} className={styles.followUpItem}>
                   <span className={styles.followUpDate}>{fmtDate(f.date)}</span>
@@ -456,19 +469,19 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
               ))}
               <div className={styles.followUpInput}>
                 <input
-                  placeholder="Ajouter une note de suivi…"
+                  placeholder={t("pms.l.noteEx")}
                   value={followUpNote}
                   onChange={(e) => setFollowUpNote(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addFollowUp(selected._id)}
                 />
-                <button onClick={() => addFollowUp(selected._id)} disabled={crmFerme} aria-label="Ajouter la note de suivi">+</button>
+                <button onClick={() => addFollowUp(selected._id)} disabled={crmFerme} aria-label={t("pms.l.ajouterNote")}>+</button>
               </div>
             </div>
           </div>
         ) : (
           <div className={styles.leadDetailEmpty}>
             <span><MousePointerClick size={18} aria-hidden="true" /></span>
-            <p>Sélectionnez un lead pour voir les détails</p>
+            <p>{t("pms.l.selectionnez")}</p>
           </div>
         )}
       </div>
@@ -478,61 +491,61 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
         <div className={styles.overlay} onClick={() => setShowForm(false)}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
-              <h3>Nouveau Lead</h3>
+              <h3>{t("pms.l.nouveauTitre")}</h3>
               <button onClick={() => setShowForm(false)}>✕</button>
             </div>
             <div className={styles.modalBody}>
               {businesses.length > 1 && (
                 <label style={{ display: "block", marginBottom: 12 }}>
-                  Entreprise
+                  {t("pms.f.entreprise")}
                   <select value={form.businessId || ""} onChange={(e) => setF("businessId", e.target.value)}>
-                    <option value="">— Non rattaché —</option>
+                    <option value="">{t("pms.f.nonRattache")}</option>
                     {businesses.map((b) => <option key={b._id} value={b._id}>{b.companyName}</option>)}
                   </select>
                 </label>
               )}
-              <p className={styles.fieldGroupLabel}>Acheteur</p>
+              <p className={styles.fieldGroupLabel}>{t("pms.l.acheteur")}</p>
               <div className={styles.formGrid2}>
-                <label>Nom<input value={form.buyer.name || ""} onChange={(e) => setF("buyer.name", e.target.value)} placeholder="Jean Dupont" /></label>
+                <label>{t("pms.f.nom")}<input value={form.buyer.name || ""} onChange={(e) => setF("buyer.name", e.target.value)} placeholder={t("pms.f.nomEx")} /></label>
                 <label>Email<input type="email" value={form.buyer.email || ""} onChange={(e) => setF("buyer.email", e.target.value)} /></label>
-                <label>Téléphone<input value={form.buyer.phone || ""} onChange={(e) => setF("buyer.phone", e.target.value)} /></label>
+                <label>{t("pms.f.tel")}<input value={form.buyer.phone || ""} onChange={(e) => setF("buyer.phone", e.target.value)} /></label>
                 <label>WhatsApp<input value={form.buyer.whatsapp || ""} onChange={(e) => setF("buyer.whatsapp", e.target.value)} /></label>
-                <label>Pays<input value={form.buyer.country || ""} onChange={(e) => setF("buyer.country", e.target.value)} placeholder="Maroc" /></label>
-                <label>Société<input value={form.buyer.company || ""} onChange={(e) => setF("buyer.company", e.target.value)} /></label>
+                <label>{t("pms.f.pays")}<input value={form.buyer.country || ""} onChange={(e) => setF("buyer.country", e.target.value)} placeholder={t("pms.f.paysEx")} /></label>
+                <label>{t("pms.f.societe")}<input value={form.buyer.company || ""} onChange={(e) => setF("buyer.company", e.target.value)} /></label>
               </div>
 
-              <p className={styles.fieldGroupLabel}>Véhicule recherché</p>
+              <p className={styles.fieldGroupLabel}>{t("pms.l.vehiculeRecherche")}</p>
               <div className={styles.formGrid3}>
-                <label>Marque<input value={form.vehicle.make || ""} onChange={(e) => setF("vehicle.make", e.target.value)} placeholder="Toyota" /></label>
-                <label>Modèle<input value={form.vehicle.model || ""} onChange={(e) => setF("vehicle.model", e.target.value)} placeholder="Land Cruiser" /></label>
-                <label>Quantité<input type="number" min="1" value={form.vehicle.quantity || 1} onChange={(e) => setF("vehicle.quantity", e.target.value)} /></label>
+                <label>{t("pms.f.marque")}<input value={form.vehicle.make || ""} onChange={(e) => setF("vehicle.make", e.target.value)} placeholder="Toyota" /></label>
+                <label>{t("pms.f.modele")}<input value={form.vehicle.model || ""} onChange={(e) => setF("vehicle.model", e.target.value)} placeholder="Land Cruiser" /></label>
+                <label>{t("pms.f.quantite")}<input type="number" min="1" value={form.vehicle.quantity || 1} onChange={(e) => setF("vehicle.quantity", e.target.value)} /></label>
               </div>
 
-              <p className={styles.fieldGroupLabel}>Budget & Priorité</p>
+              <p className={styles.fieldGroupLabel}>{t("pms.l.budgetPriorite")}</p>
               <div className={styles.formGrid3}>
-                <label>Budget min ({symboleDe(form.budget.currency || deviseSaisie)})<input type="number" value={form.budget.min || ""} onChange={(e) => setF("budget.min", e.target.value)} /></label>
-                <label>Budget max ({symboleDe(form.budget.currency || deviseSaisie)})<input type="number" value={form.budget.max || ""} onChange={(e) => setF("budget.max", e.target.value)} /></label>
+                <label>{t("pms.f.budgetMin")} ({symboleDe(form.budget.currency || deviseSaisie)})<input type="number" value={form.budget.min || ""} onChange={(e) => setF("budget.min", e.target.value)} /></label>
+                <label>{t("pms.f.budgetMax")} ({symboleDe(form.budget.currency || deviseSaisie)})<input type="number" value={form.budget.max || ""} onChange={(e) => setF("budget.max", e.target.value)} /></label>
                 <label>
-                  Urgence
+                  {t("pms.f.urgence")}
                   <select value={form.urgency} onChange={(e) => setF("urgency", e.target.value)}>
-                    {Object.entries(URGENCY).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                    {Object.entries(URGENCY).map(([k, v]) => <option key={k} value={k}>{libelleOu(t, `pms.urg.${k}`, v.label)}</option>)}
                   </select>
                 </label>
               </div>
               <div className={styles.formGrid2}>
-                <label>Pays destination<input value={form.destinationCountry || ""} onChange={(e) => setForm((p) => ({ ...p, destinationCountry: e.target.value }))} /></label>
+                <label>{t("pms.f.paysDestination")}<input value={form.destinationCountry || ""} onChange={(e) => setForm((p) => ({ ...p, destinationCountry: e.target.value }))} /></label>
                 <label>
-                  Source
+                  {t("pms.f.source")}
                   <select value={form.source} onChange={(e) => setForm((p) => ({ ...p, source: e.target.value }))}>
-                    {["website","whatsapp","email","phone","referral","showroom","import_export","other"].map((s) => <option key={s} value={s}>{s}</option>)}
+                    {["website","whatsapp","email","phone","referral","showroom","import_export","other"].map((s) => <option key={s} value={s}>{t(`pms.src.${s}`)}</option>)}
                   </select>
                 </label>
               </div>
 
               <div className={styles.modalFooter}>
-                <button className={styles.btnSecondary} onClick={() => setShowForm(false)}>Annuler</button>
+                <button className={styles.btnSecondary} onClick={() => setShowForm(false)}>{t("pms.annuler")}</button>
                 <button className={styles.btnPrimary} onClick={save} disabled={saving}>
-                  {saving ? "Enregistrement…" : "Créer le lead"}
+                  {saving ? t("pms.enregistrement") : t("pms.l.creer")}
                 </button>
               </div>
             </div>
@@ -547,6 +560,10 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 // SECTION: DEVIS (Quotation Builder)
 // ══════════════════════════════════════════════════════════════════════════════
 function QuotesSection({ token, showToast, businessId, businesses = [] }) {
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const fmtDate = (d) => fmtDateL(d, loc);
+  const fmtMoney = (n, c) => fmtMoneyL(n, c, loc);
   // Devis dans la devise du pays du partenaire par défaut (lot 5b-2) ; il peut
   // en choisir une autre pour un acheteur étranger.
   const { deviseSaisie } = useCurrency();
@@ -566,15 +583,15 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
     buyer: {},
     vehicles: [{ make:"", model:"", year: new Date().getFullYear(), quantity:1, unitPrice:0, currency: deviseSaisie }],
     lines: [
-      { description:"Véhicule(s)", qty:1, unitPrice:0, currency: deviseSaisie, category:"vehicule" },
-      { description:"Transport maritime", qty:1, unitPrice:0, currency: deviseSaisie, category:"transport" },
-      { description:"Assurance transport", qty:1, unitPrice:0, currency: deviseSaisie, category:"assurance" },
-      { description:"Inspection pré-expédition", qty:1, unitPrice:0, currency: deviseSaisie, category:"inspection" },
-      { description:"Frais portuaires", qty:1, unitPrice:0, currency: deviseSaisie, category:"port" },
+      { description:t("pms.d.lVehicules"), qty:1, unitPrice:0, currency: deviseSaisie, category:"vehicule" },
+      { description:t("pms.d.lMaritime"), qty:1, unitPrice:0, currency: deviseSaisie, category:"transport" },
+      { description:t("pms.d.lAssurance"), qty:1, unitPrice:0, currency: deviseSaisie, category:"assurance" },
+      { description:t("pms.d.lInspection"), qty:1, unitPrice:0, currency: deviseSaisie, category:"inspection" },
+      { description:t("pms.d.lPort"), qty:1, unitPrice:0, currency: deviseSaisie, category:"port" },
     ],
     incoterm:"CIF", currency: deviseSaisie, discount:0, taxRate:0,
-    paymentTerms:"30% acompte, 70% avant expédition",
-    deliveryTime:"30-45 jours après paiement",
+    paymentTerms:t("pms.d.conditionsDefaut"),
+    deliveryTime:t("pms.d.delaiDefaut"),
     validityDays:30,
     portOfLoading:"", portOfDischarge:"",
     notes:"", businessId:"",
@@ -620,7 +637,7 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
       const body = { ...form, status: asDraft ? "brouillon" : "envoye" };
       const r = await API("/quotes", token, { method: "POST", body: JSON.stringify(body) });
       if (!r.ok) throw new Error((await r.json()).message);
-      showToast(asDraft ? "Devis enregistré" : "Devis envoyé", "success");
+      showToast(asDraft ? t("pms.d.enregistre") : t("pms.d.envoye"), "success");
       setShowBuilder(false);
       load();
     } catch (e) { showToast(e.message, "error"); }
@@ -631,42 +648,42 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
     try {
       const r = await API(`/quotes/${id}/send`, token, { method: "POST" });
       if (!r.ok) throw new Error((await r.json()).message);
-      showToast("Devis marqué comme envoyé", "success");
+      showToast(t("pms.d.marque"), "success");
       load();
-    } catch (e) { showToast(e.message || "Erreur", "error"); }
+    } catch (e) { showToast(e.message || t("pms.erreur"), "error"); }
   };
 
   const deleteQuote = async (id) => {
-    if (!window.confirm("Supprimer ce devis ?")) return;
+    if (!window.confirm(t("pms.d.confirmer"))) return;
     try {
       const r = await API(`/quotes/${id}`, token, { method: "DELETE" });
       if (!r.ok) throw new Error((await r.json()).message);
       setSelected(null);
-      showToast("Devis supprimé", "success");
+      showToast(t("pms.d.supprime"), "success");
       load();
-    } catch (e) { showToast(e.message || "Erreur", "error"); }
+    } catch (e) { showToast(e.message || t("pms.erreur"), "error"); }
   };
 
   return (
     <div className={styles.section}>
       <div className={styles.sectionHeader}>
         <div>
-          <h2 className={styles.sectionTitle}><FileText size={18} aria-hidden="true" /> Générateur de Devis</h2>
-          <p className={styles.sectionSub}>{quotesTotal || quotes.length} devis créés</p>
+          <h2 className={styles.sectionTitle}><FileText size={18} aria-hidden="true" /> {t("pms.d.titre")}</h2>
+          <p className={styles.sectionSub}>{t("pms.d.crees", { n: quotesTotal || quotes.length })}</p>
         </div>
-        <button className={styles.btnPrimary} onClick={openBuilder} disabled={crmFerme}>+ Nouveau devis</button>
+        <button className={styles.btnPrimary} onClick={openBuilder} disabled={crmFerme}>{t("pms.nouveauDevis")}</button>
       </div>
-      <VerrouOutil outils={outils} feature="crmLeadsDevis" nom="Leads et devis"
-        lecture="Vos devis existants restent consultables." />
+      <VerrouOutil outils={outils} feature="crmLeadsDevis" nom={t("pms.verrou.nom")}
+        lecture={t("pms.verrou.devis")} />
 
       {/* Liste devis */}
       {loading ? (
-        <div className={styles.loader}>Chargement…</div>
+        <div className={styles.loader}>{t("pms.chargement")}</div>
       ) : quotes.length === 0 ? (
         <div className={styles.emptyState}>
           <span><FileText size={18} aria-hidden="true" /></span>
-          <p>Aucun devis créé</p>
-          <button className={styles.btnPrimary} onClick={openBuilder} disabled={crmFerme}>Créer mon premier devis</button>
+          <p>{t("pms.d.aucun")}</p>
+          <button className={styles.btnPrimary} onClick={openBuilder} disabled={crmFerme}>{t("pms.d.premier")}</button>
         </div>
       ) : (
         <div className={styles.quoteGrid}>
@@ -674,7 +691,7 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
             <div key={q._id} className={styles.quoteCard} onClick={() => setSelected(selected?._id === q._id ? null : q)}>
               <div className={styles.quoteCardTop}>
                 <span className={styles.quoteNumber}>{q.quoteNumber}</span>
-                <StatusBadge cfg={QUOTE_STATUS} val={q.status} />
+                <StatusBadge cfg={QUOTE_STATUS} pre="pms.devis" val={q.status} />
               </div>
               <div className={styles.quoteCardBuyer}>{q.buyer?.name || q.buyer?.email || "—"}</div>
               <div className={styles.quoteCardTotal}>{fmtMoney(q.total, q.currency)}</div>
@@ -682,7 +699,7 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
               <div className={styles.quoteCardActions}>
                 {q.status === "brouillon" && (
                   <button className={styles.btnSmPrimary} disabled={crmFerme} onClick={(e) => { e.stopPropagation(); sendQuote(q._id); }}>
-                    <Send size={18} aria-hidden="true" /> Envoyer
+                    <Send size={18} aria-hidden="true" /> {t("pms.d.envoyer")}
                   </button>
                 )}
                 <button className={styles.btnSmDanger} onClick={(e) => { e.stopPropagation(); deleteQuote(q._id); }}>
@@ -695,8 +712,8 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
       )}
       {!loading && quotes.length < quotesTotal && (
         <div style={{ textAlign: "center", padding: "12px 0" }}>
-          <p style={{ fontSize: ".78rem", color: "#94a3b8", marginBottom: 6 }}>{quotes.length} sur {quotesTotal} au total</p>
-          <button className={styles.btnSecondary} onClick={() => setQuotesLimit((l) => l + 20)}>Charger plus</button>
+          <p style={{ fontSize: ".78rem", color: "#94a3b8", marginBottom: 6 }}>{t("pms.surTotal", { n: quotes.length, total: quotesTotal })}</p>
+          <button className={styles.btnSecondary} onClick={() => setQuotesLimit((l) => l + 20)}>{t("pms.chargerPlus")}</button>
         </div>
       )}
 
@@ -705,32 +722,32 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
         <div className={styles.overlay} onClick={() => setShowBuilder(false)}>
           <div className={`${styles.modal} ${styles.modalLarge}`} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
-              <h3><FileText size={18} aria-hidden="true" /> Créer un devis professionnel</h3>
+              <h3><FileText size={18} aria-hidden="true" /> {t("pms.d.creerPro")}</h3>
               <button onClick={() => setShowBuilder(false)}>✕</button>
             </div>
             <div className={styles.modalBody}>
               {businesses.length > 1 && (
                 <label style={{ display: "block", marginBottom: 12 }}>
-                  Entreprise émettrice
+                  {t("pms.d.emettrice")}
                   <select value={form.businessId || ""} onChange={(e) => setF("businessId", e.target.value)}>
-                    <option value="">— Non rattaché —</option>
+                    <option value="">{t("pms.f.nonRattache")}</option>
                     {businesses.map((b) => <option key={b._id} value={b._id}>{b.companyName}</option>)}
                   </select>
                 </label>
               )}
               {/* Acheteur */}
-              <p className={styles.fieldGroupLabel}>Informations acheteur</p>
+              <p className={styles.fieldGroupLabel}>{t("pms.d.infosAcheteur")}</p>
               <div className={styles.formGrid3}>
-                <label>Nom *<input value={form.buyer.name || ""} onChange={(e) => setFNested("buyer","name",e.target.value)} /></label>
+                <label>{t("pms.f.nomObl")}<input value={form.buyer.name || ""} onChange={(e) => setFNested("buyer","name",e.target.value)} /></label>
                 <label>Email<input type="email" value={form.buyer.email || ""} onChange={(e) => setFNested("buyer","email",e.target.value)} /></label>
-                <label>Pays<input value={form.buyer.country || ""} onChange={(e) => setFNested("buyer","country",e.target.value)} /></label>
+                <label>{t("pms.f.pays")}<input value={form.buyer.country || ""} onChange={(e) => setFNested("buyer","country",e.target.value)} /></label>
               </div>
 
               {/* Lignes devis */}
-              <p className={styles.fieldGroupLabel}>Lignes du devis</p>
+              <p className={styles.fieldGroupLabel}>{t("pms.d.lignes")}</p>
               <table className={styles.quoteTable}>
                 <thead>
-                  <tr><th>Description</th><th>Qté</th><th>Prix unitaire ({form.currency})</th><th>Total</th></tr>
+                  <tr><th>{t("pms.d.description")}</th><th>{t("pms.d.qte")}</th><th>{t("pms.d.prixUnitaire", { c: form.currency })}</th><th>{t("pms.d.total")}</th></tr>
                 </thead>
                 <tbody>
                   {form.lines.map((l, i) => (
@@ -744,57 +761,57 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
                 </tbody>
               </table>
               <button className={styles.btnSecondarySmall} onClick={() => setF("lines", [...form.lines, { description:"", qty:1, unitPrice:0, currency:form.currency, category:"autre" }])}>
-                + Ajouter une ligne
+                {t("pms.d.ajouterLigne")}
               </button>
 
               {/* Totaux */}
               <div className={styles.quoteTotals}>
                 <div className={styles.quoteTotalRow}>
-                  <span>Sous-total</span>
+                  <span>{t("pms.d.sousTotal")}</span>
                   <span>{fmtMoney(subtotal, form.currency)}</span>
                 </div>
                 <div className={styles.quoteTotalRow}>
-                  <span>Remise (%) <input type="number" min="0" max="100" value={form.discount} onChange={(e) => setF("discount", Number(e.target.value) || 0)} style={{ width:50, marginLeft:8 }} /></span>
+                  <span>{t("pms.d.remise")} <input type="number" min="0" max="100" value={form.discount} onChange={(e) => setF("discount", Number(e.target.value) || 0)} style={{ width:50, marginLeft:8 }} /></span>
                   <span>- {fmtMoney(discountAmt, form.currency)}</span>
                 </div>
                 <div className={styles.quoteTotalRow}>
-                  <span>TVA (%) <input type="number" min="0" max="100" value={form.taxRate} onChange={(e) => setF("taxRate", Number(e.target.value) || 0)} style={{ width:50, marginLeft:8 }} /></span>
+                  <span>{t("pms.d.tva")} <input type="number" min="0" max="100" value={form.taxRate} onChange={(e) => setF("taxRate", Number(e.target.value) || 0)} style={{ width:50, marginLeft:8 }} /></span>
                   <span>+ {fmtMoney(taxAmt, form.currency)}</span>
                 </div>
                 <div className={`${styles.quoteTotalRow} ${styles.quoteTotalFinal}`}>
-                  <span>TOTAL</span>
+                  <span>{t("pms.d.totalMaj")}</span>
                   <span>{fmtMoney(total, form.currency)}</span>
                 </div>
               </div>
 
               {/* Conditions */}
-              <p className={styles.fieldGroupLabel}>Conditions & Livraison</p>
+              <p className={styles.fieldGroupLabel}>{t("pms.d.conditions")}</p>
               <div className={styles.formGrid3}>
                 <label>
                   Incoterm
                   <select value={form.incoterm} onChange={(e) => setF("incoterm", e.target.value)}>
-                    {["FOB","CIF","EXW","DAP","autre"].map((v) => <option key={v} value={v}>{v}</option>)}
+                    {["FOB","CIF","EXW","DAP","autre"].map((v) => <option key={v} value={v}>{v === "autre" ? t("pms.src.other") : v}</option>)}
                   </select>
                 </label>
                 <label>
-                  Devise
+                  {t("pms.d.devise")}
                   <select value={form.currency} onChange={(e) => setF("currency", e.target.value)}>
                     {[...new Set([deviseSaisie, "MAD", "EUR", "XOF", "USD", "CNY", "AED", "GBP"].filter(Boolean))].map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </label>
-                <label>Validité (jours)<input type="number" min="1" value={form.validityDays} onChange={(e) => setF("validityDays", Number(e.target.value) || 30)} /></label>
-                <label>Port d'embarquement<input value={form.portOfLoading} onChange={(e) => setF("portOfLoading", e.target.value)} placeholder="Shanghai, Guangzhou…" /></label>
-                <label>Port de destination<input value={form.portOfDischarge} onChange={(e) => setF("portOfDischarge", e.target.value)} placeholder="Casablanca, Marrakech…" /></label>
-                <label>Délai de livraison<input value={form.deliveryTime} onChange={(e) => setF("deliveryTime", e.target.value)} /></label>
+                <label>{t("pms.d.validite")}<input type="number" min="1" value={form.validityDays} onChange={(e) => setF("validityDays", Number(e.target.value) || 30)} /></label>
+                <label>{t("pms.d.portEmb")}<input value={form.portOfLoading} onChange={(e) => setF("portOfLoading", e.target.value)} placeholder={t("pms.d.portEmbEx")} /></label>
+                <label>{t("pms.d.portDest")}<input value={form.portOfDischarge} onChange={(e) => setF("portOfDischarge", e.target.value)} placeholder={t("pms.d.portDestEx")} /></label>
+                <label>{t("pms.d.delai")}<input value={form.deliveryTime} onChange={(e) => setF("deliveryTime", e.target.value)} /></label>
               </div>
-              <label>Conditions de paiement<input value={form.paymentTerms} onChange={(e) => setF("paymentTerms", e.target.value)} /></label>
-              <label style={{ marginTop:12 }}>Notes internes<textarea rows={2} value={form.notes} onChange={(e) => setF("notes", e.target.value)} /></label>
+              <label>{t("pms.d.conditionsPaiement")}<input value={form.paymentTerms} onChange={(e) => setF("paymentTerms", e.target.value)} /></label>
+              <label style={{ marginTop:12 }}>{t("pms.d.notes")}<textarea rows={2} value={form.notes} onChange={(e) => setF("notes", e.target.value)} /></label>
 
               <div className={styles.modalFooter}>
-                <button className={styles.btnSecondary} onClick={() => setShowBuilder(false)}>Annuler</button>
-                <button className={styles.btnSecondary} onClick={() => save(true)} disabled={saving}><Save size={18} aria-hidden="true" /> Brouillon</button>
+                <button className={styles.btnSecondary} onClick={() => setShowBuilder(false)}>{t("pms.annuler")}</button>
+                <button className={styles.btnSecondary} onClick={() => save(true)} disabled={saving}><Save size={18} aria-hidden="true" /> {t("pms.d.brouillon")}</button>
                 <button className={styles.btnPrimary} onClick={() => save(false)} disabled={saving}>
-                  {saving ? "Enregistrement…" : "Créer & Envoyer"}
+                  {saving ? t("pms.enregistrement") : t("pms.d.creerEnvoyer")}
                 </button>
               </div>
             </div>
@@ -809,6 +826,9 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
 // SECTION: SHOWROOM (Builder)
 // ══════════════════════════════════════════════════════════════════════════════
 function ShowroomSection({ token, showToast }) {
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const fmtNum = (n) => fmtNumL(n, loc);
   const outils = useOutils();
   const showroomFerme = outils.ferme("showroom");
   const [data, setData]       = useState(null);
@@ -832,7 +852,7 @@ function ShowroomSection({ token, showToast }) {
       const r = await API("/showroom/me", token, { method: "PUT", body: JSON.stringify(data) });
       if (!r.ok) throw new Error((await r.json()).message);
       setData(await r.json());
-      showToast("Showroom sauvegardé", "success");
+      showToast(t("pms.sr.sauvegarde"), "success");
     } catch (e) { showToast(e.message, "error"); }
     finally { setSaving(false); }
   };
@@ -843,7 +863,7 @@ function ShowroomSection({ token, showToast }) {
       const r = await API("/showroom/me/publish", token, { method: "POST" });
       if (!r.ok) throw new Error((await r.json()).message);
       setData(await r.json());
-      showToast("Showroom publié !", "success");
+      showToast(t("pms.sr.publie"), "success");
     } catch (e) { showToast(e.message, "error"); }
     finally { setSaving(false); }
   };
@@ -857,39 +877,39 @@ function ShowroomSection({ token, showToast }) {
     { id:"medias",      label:"Médias"        },
   ];
 
-  if (loading) return <div className={styles.loader}>Chargement…</div>;
+  if (loading) return <div className={styles.loader}>{t("pms.chargement")}</div>;
 
   return (
     <div className={styles.section}>
       <div className={styles.sectionHeader}>
         <div>
-          <h2 className={styles.sectionTitle}><Store size={18} aria-hidden="true" /> Mon Showroom</h2>
+          <h2 className={styles.sectionTitle}><Store size={18} aria-hidden="true" /> {t("pms.q.showroom")}</h2>
           <p className={styles.sectionSub}>
             {data?.isPublished
-              ? <span style={{ color:"#059669" }}><CheckCircle2 size={18} aria-hidden="true" /> Publié · {fmtNum(data.viewCount)} vues</span>
-              : <span style={{ color:"#f59e0b" }}><AlertTriangle size={18} aria-hidden="true" /> Non publié</span>}
+              ? <span style={{ color:"#059669" }}><CheckCircle2 size={18} aria-hidden="true" /> {t("pms.sr.publieVues", { n: fmtNum(data.viewCount) })}</span>
+              : <span style={{ color:"#f59e0b" }}><AlertTriangle size={18} aria-hidden="true" /> {t("pms.sr.nonPublie")}</span>}
           </p>
         </div>
         <div style={{ display:"flex", gap:8 }}>
-          <button className={styles.btnSecondary} onClick={save} disabled={saving || showroomFerme}><Save size={18} aria-hidden="true" /> Sauvegarder</button>
+          <button className={styles.btnSecondary} onClick={save} disabled={saving || showroomFerme}><Save size={18} aria-hidden="true" /> {t("pms.sr.sauvegarder")}</button>
           {!data?.isPublished && (
-            <button className={styles.btnPrimary} onClick={publish} disabled={saving || showroomFerme}><Rocket size={18} aria-hidden="true" /> Publier</button>
+            <button className={styles.btnPrimary} onClick={publish} disabled={saving || showroomFerme}><Rocket size={18} aria-hidden="true" /> {t("pms.sr.publier")}</button>
           )}
           {data?.isPublished && (
             <Link to={`/showroom/${data.partnerId}`} target="_blank" className={styles.btnSecondary}>
-              <Eye size={18} aria-hidden="true" /> Voir
+              <Eye size={18} aria-hidden="true" /> {t("pms.sr.voir")}
             </Link>
           )}
         </div>
       </div>
 
-      <VerrouOutil outils={outils} feature="showroom" nom="Showroom personnalisé" />
+      <VerrouOutil outils={outils} feature="showroom" nom={t("pms.sr.verrou")} />
 
       {/* Onglets */}
       <div className={styles.tabRow}>
-        {TABS.map((t) => (
-          <button key={t.id} className={`${styles.tabBtn} ${tab === t.id ? styles.tabActive : ""}`} onClick={() => setTab(t.id)}>
-            {t.label}
+        {TABS.map((o) => (
+          <button key={o.id} className={`${styles.tabBtn} ${tab === o.id ? styles.tabActive : ""}`} onClick={() => setTab(o.id)}>
+            {libelleOu(t, `pms.sr.tab.${o.id}`, o.label)}
           </button>
         ))}
       </div>
@@ -898,17 +918,17 @@ function ShowroomSection({ token, showToast }) {
         {/* ── Identité ── */}
         {tab === "identite" && (
           <div className={styles.formGrid2}>
-            <label>Nom de l'entreprise<input value={data?.companyName || ""} onChange={(e) => set("companyName", e.target.value)} /></label>
-            <label>Slogan<input value={data?.tagline || ""} onChange={(e) => set("tagline", e.target.value)} placeholder="Votre slogan commercial" /></label>
-            <label>Année de création<input type="number" value={data?.foundedYear || ""} onChange={(e) => set("foundedYear", e.target.value)} /></label>
-            <label>Nombre d'employés<input value={data?.employeesCount || ""} onChange={(e) => set("employeesCount", e.target.value)} placeholder="10-50" /></label>
-            <label>Surface showroom<input value={data?.showroomSurface || ""} onChange={(e) => set("showroomSurface", e.target.value)} placeholder="500 m²" /></label>
-            <label>Capacité annuelle<input value={data?.annualCapacity || ""} onChange={(e) => set("annualCapacity", e.target.value)} placeholder="200 véhicules/an" /></label>
-            <label className={styles.fullCol}>Marques proposées (séparées par virgule)
+            <label>{t("pms.sr.nomEntreprise")}<input value={data?.companyName || ""} onChange={(e) => set("companyName", e.target.value)} /></label>
+            <label>{t("pms.sr.slogan")}<input value={data?.tagline || ""} onChange={(e) => set("tagline", e.target.value)} placeholder={t("pms.sr.sloganEx")} /></label>
+            <label>{t("pms.sr.annee")}<input type="number" value={data?.foundedYear || ""} onChange={(e) => set("foundedYear", e.target.value)} /></label>
+            <label>{t("pms.sr.employes")}<input value={data?.employeesCount || ""} onChange={(e) => set("employeesCount", e.target.value)} placeholder="10-50" /></label>
+            <label>{t("pms.sr.surface")}<input value={data?.showroomSurface || ""} onChange={(e) => set("showroomSurface", e.target.value)} placeholder="500 m²" /></label>
+            <label>{t("pms.sr.capacite")}<input value={data?.annualCapacity || ""} onChange={(e) => set("annualCapacity", e.target.value)} placeholder={t("pms.sr.capaciteEx")} /></label>
+            <label className={styles.fullCol}>{t("pms.sr.marques")}
               <ChampListe valeurs={data?.brands} onChange={(l) => set("brands", l)} placeholder="Toyota, BMW, Mercedes…" />
             </label>
-            <label className={styles.fullCol}>Pays d'export
-              <ChampListe valeurs={data?.exportCountries} onChange={(l) => set("exportCountries", l)} placeholder="Maroc, France, Sénégal…" />
+            <label className={styles.fullCol}>{t("pms.sr.paysExport")}
+              <ChampListe valeurs={data?.exportCountries} onChange={(l) => set("exportCountries", l)} placeholder={t("pms.sr.paysExportEx")} />
             </label>
           </div>
         )}
@@ -916,8 +936,8 @@ function ShowroomSection({ token, showToast }) {
         {/* ── Description ── */}
         {tab === "description" && (
           <div>
-            <label>Présentation complète de l'entreprise
-              <textarea rows={8} value={data?.description || ""} onChange={(e) => set("description", e.target.value)} placeholder="Décrivez votre entreprise, votre expertise, vos services…" />
+            <label>{t("pms.sr.presentation")}
+              <textarea rows={8} value={data?.description || ""} onChange={(e) => set("description", e.target.value)} placeholder={t("pms.sr.presentationEx")} />
             </label>
           </div>
         )}
@@ -925,14 +945,14 @@ function ShowroomSection({ token, showToast }) {
         {/* ── Contact ── */}
         {tab === "contact" && (
           <div className={styles.formGrid2}>
-            <label>Adresse<input value={data?.address || ""} onChange={(e) => set("address", e.target.value)} /></label>
-            <label>Ville<input value={data?.city || ""} onChange={(e) => set("city", e.target.value)} /></label>
-            <label>Pays<input value={data?.country || ""} onChange={(e) => set("country", e.target.value)} /></label>
-            <label>Téléphone<input value={data?.phone || ""} onChange={(e) => set("phone", e.target.value)} /></label>
+            <label>{t("pms.sr.adresse")}<input value={data?.address || ""} onChange={(e) => set("address", e.target.value)} /></label>
+            <label>{t("pms.sr.ville")}<input value={data?.city || ""} onChange={(e) => set("city", e.target.value)} /></label>
+            <label>{t("pms.f.pays")}<input value={data?.country || ""} onChange={(e) => set("country", e.target.value)} /></label>
+            <label>{t("pms.f.tel")}<input value={data?.phone || ""} onChange={(e) => set("phone", e.target.value)} /></label>
             <label>WhatsApp<input value={data?.whatsapp || ""} onChange={(e) => set("whatsapp", e.target.value)} /></label>
             <label>WeChat<input value={data?.wechat || ""} onChange={(e) => set("wechat", e.target.value)} /></label>
-            <label>Email business<input type="email" value={data?.email || ""} onChange={(e) => set("email", e.target.value)} /></label>
-            <label>Site web<input value={data?.website || ""} onChange={(e) => set("website", e.target.value)} placeholder="https://…" /></label>
+            <label>{t("pms.sr.email")}<input type="email" value={data?.email || ""} onChange={(e) => set("email", e.target.value)} /></label>
+            <label>{t("pms.src.website")}<input value={data?.website || ""} onChange={(e) => set("website", e.target.value)} placeholder="https://…" /></label>
             <label>Facebook<input value={data?.social?.facebook || ""} onChange={(e) => setNested("social","facebook",e.target.value)} /></label>
             <label>LinkedIn<input value={data?.social?.linkedin || ""} onChange={(e) => setNested("social","linkedin",e.target.value)} /></label>
           </div>
@@ -943,11 +963,11 @@ function ShowroomSection({ token, showToast }) {
           <div>
             {["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"].map((jour) => (
               <div key={jour} className={styles.hoursRow}>
-                <span className={styles.hoursDay}>{jour.charAt(0).toUpperCase() + jour.slice(1)}</span>
+                <span className={styles.hoursDay}>{t(`pms.jour.${jour}`)}</span>
                 <label style={{ display:"flex", alignItems:"center", gap:8 }}>
                   <input type="checkbox" checked={!!data?.openingHours?.[jour]?.closed}
                     onChange={(e) => setData((p) => ({ ...p, openingHours: { ...(p.openingHours||{}), [jour]: { ...(p.openingHours?.[jour]||{}), closed: e.target.checked } } }))} />
-                  Fermé
+                  {t("pms.sr.ferme")}
                 </label>
                 {!data?.openingHours?.[jour]?.closed && (
                   <>
@@ -969,15 +989,15 @@ function ShowroomSection({ token, showToast }) {
             {(data?.team || []).map((m, i) => (
               <div key={i} className={styles.teamMember}>
                 <div className={styles.formGrid3}>
-                  <label>Nom<input value={m.name || ""} onChange={(e) => { const t = [...(data.team||[])]; t[i]={...t[i],name:e.target.value}; set("team",t); }} /></label>
-                  <label>Rôle<input value={m.role || ""} onChange={(e) => { const t = [...(data.team||[])]; t[i]={...t[i],role:e.target.value}; set("team",t); }} /></label>
-                  <label>Langues<ChampListe valeurs={m.languages} onChange={(l) => { const t=[...(data.team||[])]; t[i]={...t[i],languages:l}; set("team",t); }} placeholder="FR, EN, AR" /></label>
+                  <label>{t("pms.f.nom")}<input value={m.name || ""} onChange={(e) => { const eq = [...(data.team||[])]; eq[i]={...eq[i],name:e.target.value}; set("team",eq); }} /></label>
+                  <label>{t("pms.sr.role")}<input value={m.role || ""} onChange={(e) => { const eq = [...(data.team||[])]; eq[i]={...eq[i],role:e.target.value}; set("team",eq); }} /></label>
+                  <label>{t("pms.sr.langues")}<ChampListe valeurs={m.languages} onChange={(l) => { const eq=[...(data.team||[])]; eq[i]={...eq[i],languages:l}; set("team",eq); }} placeholder="FR, EN, AR" /></label>
                 </div>
-                <button className={styles.btnSmDanger} onClick={() => set("team", (data.team||[]).filter((_,j) => j !== i))}>Retirer</button>
+                <button className={styles.btnSmDanger} onClick={() => set("team", (data.team||[]).filter((_,j) => j !== i))}>{t("pms.sr.retirer")}</button>
               </div>
             ))}
             <button className={styles.btnSecondarySmall} onClick={() => set("team", [...(data.team||[]), { name:"", role:"", languages:[] }])}>
-              + Ajouter un membre
+              {t("pms.sr.ajouterMembre")}
             </button>
           </div>
         )}
@@ -985,17 +1005,17 @@ function ShowroomSection({ token, showToast }) {
         {/* ── Médias ── */}
         {tab === "medias" && (
           <div>
-            <p className={styles.detailLabel}>Photos du showroom</p>
-            <p className={styles.fieldHint}>Ajoutez les URLs de vos photos (showroom, bureau, entrepôt, équipe). Vous pourrez bientôt uploader directement.</p>
+            <p className={styles.detailLabel}>{t("pms.sr.photos")}</p>
+            <p className={styles.fieldHint}>{t("pms.sr.photosAide")}</p>
             {(data?.photos || []).map((p, i) => (
               <div key={i} className={styles.mediaRow}>
-                <input value={p.url || ""} onChange={(e) => { const arr=[...(data.photos||[])]; arr[i]={...arr[i],url:e.target.value}; set("photos",arr); }} placeholder="URL de la photo" />
-                <input value={p.caption || ""} onChange={(e) => { const arr=[...(data.photos||[])]; arr[i]={...arr[i],caption:e.target.value}; set("photos",arr); }} placeholder="Légende" />
+                <input value={p.url || ""} onChange={(e) => { const arr=[...(data.photos||[])]; arr[i]={...arr[i],url:e.target.value}; set("photos",arr); }} placeholder={t("pms.sr.urlPhoto")} />
+                <input value={p.caption || ""} onChange={(e) => { const arr=[...(data.photos||[])]; arr[i]={...arr[i],caption:e.target.value}; set("photos",arr); }} placeholder={t("pms.sr.legende")} />
                 <button className={styles.btnSmDanger} onClick={() => set("photos", (data.photos||[]).filter((_,j)=>j!==i))}>✕</button>
               </div>
             ))}
             <button className={styles.btnSecondarySmall} onClick={() => set("photos", [...(data.photos||[]), { url:"", caption:"", type:"showroom" }])}>
-              + Ajouter une photo
+              {t("pms.sr.ajouterPhoto")}
             </button>
           </div>
         )}
@@ -1009,6 +1029,7 @@ function ShowroomSection({ token, showToast }) {
 // ══════════════════════════════════════════════════════════════════════════════
 
 function PerformanceSection({ token, user }) {
+  const { t } = useI18n();
   const valide = estValide(useValidationPartenaire(token));
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
@@ -1020,22 +1041,22 @@ function PerformanceSection({ token, user }) {
       .finally(() => setLoading(false));
   }, [token]);
 
-  if (loading) return <div className={styles.loader}>Calcul du score…</div>;
-  if (!data)   return <div className={styles.loader}>Erreur de chargement</div>;
+  if (loading) return <div className={styles.loader}>{t("pms.p.calcul")}</div>;
+  if (!data)   return <div className={styles.loader}>{t("pms.p.erreur")}</div>;
 
   const meters = [
-    { label:"Taux de complétion",       val:data.completionRate,   color:"#059669", icon:<CheckCircle2 size={18} aria-hidden="true" /> },
-    { label:"Taux de conversion leads", val:data.conversionRate,   color:"#3b82f6", icon:<Target size={18} aria-hidden="true" /> },
-    { label:"Taux d'acceptation devis", val:data.quoteRate,        color:"#33508f", icon:<FileText size={18} aria-hidden="true" /> },
-    { label:"Taux d'annulation (bas=bon)", val:100 - data.cancellationRate, color:"#f59e0b", icon:<Zap size={18} aria-hidden="true" /> },
+    { label:t("pms.p.completion"),       val:data.completionRate,   color:"#059669", icon:<CheckCircle2 size={18} aria-hidden="true" /> },
+    { label:t("pms.p.conversion"), val:data.conversionRate,   color:"#3b82f6", icon:<Target size={18} aria-hidden="true" /> },
+    { label:t("pms.p.acceptation"), val:data.quoteRate,        color:"#33508f", icon:<FileText size={18} aria-hidden="true" /> },
+    { label:t("pms.p.annulation"), val:100 - data.cancellationRate, color:"#f59e0b", icon:<Zap size={18} aria-hidden="true" /> },
   ];
 
   return (
     <div className={styles.section}>
       <div className={styles.sectionHeader}>
         <div>
-          <h2 className={styles.sectionTitle}><Star size={18} aria-hidden="true" /> Trust Center & Performance</h2>
-          <p className={styles.sectionSub}>Score calculé en temps réel par VIT AUTO</p>
+          <h2 className={styles.sectionTitle}><Star size={18} aria-hidden="true" /> {t("pms.p.titre")}</h2>
+          <p className={styles.sectionSub}>{t("pms.p.tempsReel")}</p>
         </div>
       </div>
 
@@ -1055,15 +1076,15 @@ function PerformanceSection({ token, user }) {
           </svg>
         </div>
         <div className={styles.trustScoreInfo}>
-          <h3>Score de confiance VIT AUTO</h3>
+          <h3>{t("pms.p.scoreTitre")}</h3>
           <p className={styles.trustScoreLevel}>
-            {data.score >= 85 ? "Excellent — Partenaire Premium éligible"
-             : data.score >= 70 ? "Très bon — Partenaire Vérifié"
-             : data.score >= 50 ? "Bon — En progression"
-             : "En construction"}
+            {data.score >= 85 ? t("pms.p.n85")
+             : data.score >= 70 ? t("pms.p.n70")
+             : data.score >= 50 ? t("pms.p.n50")
+             : t("pms.p.n0")}
           </p>
           <p className={styles.trustScoreSub}>
-            Basé sur {data.totalOrders} commandes · {data.leadsTotal} leads · {data.quotesTotal} devis
+            {t("pms.p.base", { c: data.totalOrders, l: data.leadsTotal, d: data.quotesTotal })}
           </p>
         </div>
       </div>
@@ -1085,11 +1106,11 @@ function PerformanceSection({ token, user }) {
       {/* Stats chiffres */}
       <div className={styles.trustStats}>
         {[
-          { label:"Commandes totales",  val:data.totalOrders },
-          { label:"Terminées",          val:data.completed },
-          { label:"Annulées",           val:data.cancelled },
-          { label:"Leads gagnés",       val:`${data.leadsWon} / ${data.leadsTotal}` },
-          { label:"Devis acceptés",     val:`${data.quotesAccepted} / ${data.quotesTotal}` },
+          { label:t("pms.p.commandesTotales"),  val:data.totalOrders },
+          { label:t("pms.p.terminees"),          val:data.completed },
+          { label:t("pms.p.annulees"),           val:data.cancelled },
+          { label:t("pms.k.leadsGagnes"),       val:`${data.leadsWon} / ${data.leadsTotal}` },
+          { label:t("pms.p.devisAcceptes"),     val:`${data.quotesAccepted} / ${data.quotesTotal}` },
         ].map((s) => (
           <div key={s.label} className={styles.trustStatItem}>
             <span className={styles.trustStatVal}>{s.val}</span>
@@ -1100,12 +1121,12 @@ function PerformanceSection({ token, user }) {
 
       {/* Badges */}
       <div className={styles.badgesSection}>
-        <h3 className={styles.badgesSectionTitle}>Badges VIT AUTO</h3>
+        <h3 className={styles.badgesSectionTitle}>{t("pms.p.badges")}</h3>
         <div className={styles.badgesGrid}>
           {[
-            { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:"VERIFIED",         desc:"Entreprise & documents vérifiés",      earned:valide, gradient:"linear-gradient(135deg,#059669,#10b981)" },
-            { icon:<Star size={18} aria-hidden="true" />, label:"PARTENAIRE FONDATEUR",  desc:"Offre Partenaire Fondateur (accord signé en ligne)",  earned: !!user?.isFounder, gradient:"linear-gradient(135deg,#d97706,#f59e0b)" },
-            { icon:<Trophy size={18} aria-hidden="true" />, label:"PREMIUM EXPORTER",  desc:"Score ≥ 85 + 50 commandes finalisées", earned:data.score >= 85, gradient:"linear-gradient(135deg,#1e3a6e,#33508f)" },
+            { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:"VERIFIED",         desc:t("pms.p.bVerified"),      earned:valide, gradient:"linear-gradient(135deg,#059669,#10b981)" },
+            { icon:<Star size={18} aria-hidden="true" />, label:t("pms.p.bFondateur"),  desc:t("pms.p.bFondateurDesc"),  earned: !!user?.isFounder, gradient:"linear-gradient(135deg,#d97706,#f59e0b)" },
+            { icon:<Trophy size={18} aria-hidden="true" />, label:"PREMIUM EXPORTER",  desc:t("pms.p.bPremium"), earned:data.score >= 85, gradient:"linear-gradient(135deg,#1e3a6e,#33508f)" },
           ].map((b) => (
             <div key={b.label} className={`${styles.badgeCard} ${!b.earned ? styles.badgeLocked : ""}`}>
               {b.earned && <div style={{ background:b.gradient }} className={styles.badgeEarned} />}
@@ -1124,20 +1145,19 @@ function PerformanceSection({ token, user }) {
           partenaire ne savait jamais précisément ce qui lui manquait. */}
       {valide && (
         <div className={styles.badgesSection}>
-          <h3 className={styles.badgesSectionTitle}><ShieldCheck size={18} aria-hidden="true" /> Vérification partenaire</h3>
-          <p className={styles.sectionSub}><CheckCircle2 size={18} aria-hidden="true" /> Compte vérifié : vos documents sont complets, aucune démarche n'est requise.</p>
+          <h3 className={styles.badgesSectionTitle}><ShieldCheck size={18} aria-hidden="true" /> {t("pms.p.verif")}</h3>
+          <p className={styles.sectionSub}><CheckCircle2 size={18} aria-hidden="true" /> {t("pms.p.verifOk")}</p>
         </div>
       )}
       {/* Référentiel unique (23/12/2026) : plus de score sur 100 ni de niveau
           de confiance — le dossier dit exactement ce qui manque. */}
       {!valide && (
         <div className={styles.badgesSection}>
-          <h3 className={styles.badgesSectionTitle}><ShieldCheck size={18} aria-hidden="true" /> Vérification partenaire</h3>
+          <h3 className={styles.badgesSectionTitle}><ShieldCheck size={18} aria-hidden="true" /> {t("pms.p.verif")}</h3>
           <p className={styles.sectionSub}>
-            Votre compte partenaire n'est pas encore vérifié. La liste des pièces exigées pour votre activité
-            est dans votre dossier.
+            {t("pms.p.verifKo")}
           </p>
-          <Link to="/vendor/dossier" className={styles.btnPrimary}>Compléter mon dossier</Link>
+          <Link to="/vendor/dossier" className={styles.btnPrimary}>{t("pms.p.completer")}</Link>
         </div>
       )}
     </div>
@@ -1148,34 +1168,35 @@ function PerformanceSection({ token, user }) {
 // SECTION: SOCIÉTÉ (liens vers certification existante)
 // ══════════════════════════════════════════════════════════════════════════════
 function CompanySection({ token }) {
+  const { t } = useI18n();
   const valide = estValide(useValidationPartenaire(token));
   return (
     <div className={styles.section}>
       {valide && <CompteVerifie />}
       <div className={styles.sectionHeader}>
         <div>
-          <h2 className={styles.sectionTitle}><Building2 size={18} aria-hidden="true" /> Mon Entreprise</h2>
+          <h2 className={styles.sectionTitle}><Building2 size={18} aria-hidden="true" /> {t("pms.q.company")}</h2>
           {/* Référentiel unique (23/12/2026) : la certification en huit étapes
               est retirée, un seul dossier par partenaire. */}
-          <p className={styles.sectionSub}>Les pièces de votre entreprise et de son représentant se déposent dans votre dossier.</p>
+          <p className={styles.sectionSub}>{t("pms.c.pieces")}</p>
         </div>
-        <Link to="/vendor/dossier" className={styles.btnPrimary}>Ouvrir mon dossier</Link>
+        <Link to="/vendor/dossier" className={styles.btnPrimary}>{t("pms.c.ouvrir")}</Link>
       </div>
 
       <div className={styles.companyLinks}>
         <Link to="/importer-dashboard" className={styles.companyLinkCard}>
           <span><Globe size={18} aria-hidden="true" /></span>
           <div>
-            <strong>Profil exportateur</strong>
-            <p>Dossier complet pour l'activité import/export internationale</p>
+            <strong>{t("pms.c.profilExp")}</strong>
+            <p>{t("pms.c.profilExpDesc")}</p>
           </div>
           <span>→</span>
         </Link>
         <Link to="/importer-dashboard" className={styles.companyLinkCard}>
           <span><Package size={18} aria-hidden="true" /></span>
           <div>
-            <strong>Tableau de bord Import/Export</strong>
-            <p>Gérez vos annonces et transactions internationales</p>
+            <strong>{t("pms.c.tbIe")}</strong>
+            <p>{t("pms.c.tbIeDesc")}</p>
           </div>
           <span>→</span>
         </Link>
@@ -1188,33 +1209,34 @@ function CompanySection({ token }) {
 // SECTION: FLOTTE (liens vers pages véhicules)
 // ══════════════════════════════════════════════════════════════════════════════
 function FleetSection() {
+  const { t } = useI18n();
   return (
     <div className={styles.section}>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}><Car size={18} aria-hidden="true" /> Gestion de la Flotte</h2>
+        <h2 className={styles.sectionTitle}><Car size={18} aria-hidden="true" /> {t("pms.fl.titre")}</h2>
       </div>
       <div className={styles.fleetCards}>
         {[
-          { icon:<Plus size={18} aria-hidden="true" />, title:"Ajouter un véhicule",        desc:"Publier une nouvelle annonce",                        to:"/vendor/publish"       },
-          { icon:<ClipboardList size={18} aria-hidden="true" />, title:"Mes annonces",               desc:"Gérer l'inventaire de mes véhicules",                 to:"/vendor/dashboard"     },
-          { icon:<BarChart3 size={18} aria-hidden="true" />, title:"Import/Export Listings",     desc:"Mes annonces pour l'export international",           to:"/importer-dashboard"   },
-          { icon:<Upload size={18} aria-hidden="true" />, title:"Importer ma flotte",         desc:"Fichier Excel/CSV ou Google Sheet — import en masse", to:"/partner-fleet-import" },
-          { icon:<Link2 size={18} aria-hidden="true" />, title:"Synchronisation API",        desc:"Connecter votre système externe (à venir)",           soon:true                  },
+          { icon:<Plus size={18} aria-hidden="true" />, cle:"ajouter", title:"Ajouter un véhicule",        desc:"Publier une nouvelle annonce",                        to:"/vendor/publish"       },
+          { icon:<ClipboardList size={18} aria-hidden="true" />, cle:"annonces", title:"Mes annonces",               desc:"Gérer l'inventaire de mes véhicules",                 to:"/vendor/dashboard"     },
+          { icon:<BarChart3 size={18} aria-hidden="true" />, cle:"ie", title:"Import/Export Listings",     desc:"Mes annonces pour l'export international",           to:"/importer-dashboard"   },
+          { icon:<Upload size={18} aria-hidden="true" />, cle:"importer", title:"Importer ma flotte",         desc:"Fichier Excel/CSV ou Google Sheet — import en masse", to:"/partner-fleet-import" },
+          { icon:<Link2 size={18} aria-hidden="true" />, cle:"api", title:"Synchronisation API",        desc:"Connecter votre système externe (à venir)",           soon:true                  },
         ].map((c) => (
           c.soon ? (
             <div key={c.title} className={`${styles.fleetCard} ${styles.fleetCardSoon}`}>
               <span className={styles.fleetCardIcon}><Ico e={c.icon} /></span>
               <div>
-                <strong>{c.title} <span className={styles.soonBadge}>Bientôt</span></strong>
-                <p>{c.desc}</p>
+                <strong>{libelleOu(t, `pms.fl.${c.cle}`, c.title)} <span className={styles.soonBadge}>{t("pms.fl.bientot")}</span></strong>
+                <p>{libelleOu(t, `pms.fl.${c.cle}Desc`, c.desc)}</p>
               </div>
             </div>
           ) : (
             <Link to={c.to} key={c.title} className={styles.fleetCard}>
               <span className={styles.fleetCardIcon}><Ico e={c.icon} /></span>
               <div>
-                <strong>{c.title}</strong>
-                <p>{c.desc}</p>
+                <strong>{libelleOu(t, `pms.fl.${c.cle}`, c.title)}</strong>
+                <p>{libelleOu(t, `pms.fl.${c.cle}Desc`, c.desc)}</p>
               </div>
               <span>→</span>
             </Link>
@@ -1229,6 +1251,7 @@ function FleetSection() {
 // SECTION: ANALYTICS
 // ══════════════════════════════════════════════════════════════════════════════
 function AnalyticsSection({ token }) {
+  const { t } = useI18n();
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -1236,25 +1259,25 @@ function AnalyticsSection({ token }) {
     API("/overview", token).then((r) => r.ok ? r.json() : null).then(setData).finally(() => setLoading(false));
   }, [token]);
 
-  if (loading) return <div className={styles.loader}>Chargement des analytics…</div>;
+  if (loading) return <div className={styles.loader}>{t("pms.a.chargement")}</div>;
 
   return (
     <div className={styles.section}>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}><BarChart3 size={18} aria-hidden="true" /> Analytics</h2>
+        <h2 className={styles.sectionTitle}><BarChart3 size={18} aria-hidden="true" /> {t("pms.q.analytics")}</h2>
       </div>
 
       {/* KPIs détaillés */}
       <div className={styles.analyticsGrid}>
         {[
-          { label:"Leads totaux",          val:data?.leadsStats?.total || 0,       icon:<Target size={18} aria-hidden="true" />, color:"#3b82f6" },
-          { label:"Leads gagnés",          val:data?.leadsStats?.gagne || 0,       icon:<CheckCircle2 size={18} aria-hidden="true" />, color:"#059669" },
-          { label:"Leads perdus",          val:data?.leadsStats?.perdu || 0,       icon:<XCircle size={18} aria-hidden="true" />, color:"#dc2626" },
-          { label:"Taux de conversion",    val:`${data?.leadsStats?.conversionRate || 0}%`, icon:<TrendingUp size={18} aria-hidden="true" />, color:"#059669" },
-          { label:"Devis créés",           val:data?.quotesStats?.total || 0,      icon:<FileText size={18} aria-hidden="true" />, color:"#33508f" },
-          { label:"Devis acceptés",        val:data?.quotesStats?.accepte || 0,    icon:<CheckCircle2 size={18} aria-hidden="true" />, color:"#059669" },
-          { label:"Commandes",             val:data?.bookings?.total || 0,         icon:<Package size={18} aria-hidden="true" />, color:"#f59e0b" },
-          { label:"Véhicules en ligne",    val:data?.vehicles?.available || 0,     icon:<Car size={18} aria-hidden="true" />, color:"#0891b2" },
+          { label:t("pms.k.leadsTotaux"),          val:data?.leadsStats?.total || 0,       icon:<Target size={18} aria-hidden="true" />, color:"#3b82f6" },
+          { label:t("pms.k.leadsGagnes"),          val:data?.leadsStats?.gagne || 0,       icon:<CheckCircle2 size={18} aria-hidden="true" />, color:"#059669" },
+          { label:t("pms.a.perdus"),          val:data?.leadsStats?.perdu || 0,       icon:<XCircle size={18} aria-hidden="true" />, color:"#dc2626" },
+          { label:t("pms.a.conversion"),    val:`${data?.leadsStats?.conversionRate || 0}%`, icon:<TrendingUp size={18} aria-hidden="true" />, color:"#059669" },
+          { label:t("pms.a.devisCrees"),           val:data?.quotesStats?.total || 0,      icon:<FileText size={18} aria-hidden="true" />, color:"#33508f" },
+          { label:t("pms.p.devisAcceptes"),        val:data?.quotesStats?.accepte || 0,    icon:<CheckCircle2 size={18} aria-hidden="true" />, color:"#059669" },
+          { label:t("pms.q.commandes"),             val:data?.bookings?.total || 0,         icon:<Package size={18} aria-hidden="true" />, color:"#f59e0b" },
+          { label:t("pms.a.enLigne"),    val:data?.vehicles?.available || 0,     icon:<Car size={18} aria-hidden="true" />, color:"#0891b2" },
         ].map((k) => (
           <div key={k.label} className={styles.analyticKpi}>
             <span className={styles.analyticIcon}><Ico e={k.icon} /></span>
@@ -1265,10 +1288,10 @@ function AnalyticsSection({ token }) {
       </div>
 
       {/* Leads par pays */}
-      <h3 className={styles.analyticsSubTitle}>Répartition par pays</h3>
+      <h3 className={styles.analyticsSubTitle}>{t("pms.a.repartition")}</h3>
       <div className={styles.countryList}>
         {Object.entries(data?.leadsByCountry || {}).length === 0 ? (
-          <p className={styles.emptyHint}>Aucun lead enregistré</p>
+          <p className={styles.emptyHint}>{t("pms.a.aucun")}</p>
         ) : Object.entries(data?.leadsByCountry || {}).sort(([,a],[,b]) => b - a).map(([country, count]) => {
           const max = Math.max(...Object.values(data.leadsByCountry || {}).map(Number));
           return (
@@ -1284,7 +1307,7 @@ function AnalyticsSection({ token }) {
       </div>
 
       {/* Graphique mensuel */}
-      <h3 className={styles.analyticsSubTitle}>Leads — 6 derniers mois</h3>
+      <h3 className={styles.analyticsSubTitle}>{t("pms.a.mois")}</h3>
       <div className={styles.chartArea}>
         {(data?.monthlyLeads || []).map((m) => {
           const max = Math.max(...(data?.monthlyLeads || []).map((x) => x.count), 1);
@@ -1302,7 +1325,7 @@ function AnalyticsSection({ token }) {
 
       {/* Lien stats admin */}
       <div style={{ marginTop:24 }}>
-        <Link to="/stats" className={styles.btnSecondary}>Voir les statistiques complètes →</Link>
+        <Link to="/stats" className={styles.btnSecondary}>{t("pms.a.stats")}</Link>
       </div>
     </div>
   );
@@ -1312,6 +1335,8 @@ function AnalyticsSection({ token }) {
 // SECTION: FOUNDING PARTNER ONBOARDING
 // ══════════════════════════════════════════════════════════════════════════════
 function OnboardingSection({ token }) {
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
   // Adhésion en ligne (23/12/2026) : plus de candidature ni de LOI à suivre ici.
   // Trois cas : fondateur en cours, offre retirée, ou pas encore adhéré.
   const offre = useOffrePartenaire();
@@ -1326,12 +1351,12 @@ function OnboardingSection({ token }) {
       .catch(() => setError(true));
   }, [token]);
 
-  if (error) return <div className={styles.emptyHint}>Impossible de charger l'Offre Partenaire Fondateur. Vérifiez votre connexion et réessayez.</div>;
-  if (!etat) return <div className={styles.loader}>Chargement…</div>;
+  if (error) return <div className={styles.emptyHint}>{t("pms.o.erreur")}</div>;
+  if (!etat) return <div className={styles.loader}>{t("pms.chargement")}</div>;
 
   const titre = (
     <h2 style={{ fontSize:"1.3rem", fontWeight:700, margin:"0 0 .5rem", color:"#1e293b" }}>
-      <Crown size={18} aria-hidden="true" /> Offre Partenaire Fondateur
+      <Crown size={18} aria-hidden="true" /> {t("pms.o.titre")}
     </h2>
   );
 
@@ -1340,10 +1365,11 @@ function OnboardingSection({ token }) {
       <div className={styles.section}>
         {titre}
         <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
-          Votre offre est active{etat.finOffre ? ` jusqu'au ${new Date(etat.finOffre).toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" })}` : ""} :
-          badge Partenaire Fondateur, Espace Pro offert et commission de la grille Fondateur.
+          {etat.finOffre
+            ? t("pms.o.activeJusqu", { date: new Date(etat.finOffre).toLocaleDateString(loc, { day:"numeric", month:"long", year:"numeric" }) })
+            : t("pms.o.active")}
         </p>
-        <Link to="/partner-onboarding" className={styles.btnPrimary}>Voir mon offre et mon accord signé →</Link>
+        <Link to="/partner-onboarding" className={styles.btnPrimary}>{t("pms.o.voir")}</Link>
       </div>
     );
   }
@@ -1352,7 +1378,9 @@ function OnboardingSection({ token }) {
       <div className={styles.section}>
         {titre}
         <p style={{ color:"#475569", margin:0, lineHeight:1.6 }}>
-          L'équipe VIT AUTO a retiré votre offre{etat.dossier?.motifRetrait ? ` : ${etat.dossier.motifRetrait}` : "."} Pour en parler : contact@vit-auto.com.
+          {etat.dossier?.motifRetrait
+            ? t("pms.o.retireMotif", { motif: etat.dossier.motifRetrait })
+            : t("pms.o.retire")}
         </p>
       </div>
     );
@@ -1361,11 +1389,11 @@ function OnboardingSection({ token }) {
     <div className={styles.section}>
       {titre}
       <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
-        Vous ne participez pas à l'Offre Partenaire Fondateur. Votre Espace Gratuit vous donne déjà accès à la publication et au tableau de bord.
+        {t("pms.o.non")}
       </p>
       {offre.ouverte
-        ? <Link to="/partner-onboarding" className={styles.btnPrimary}>Découvrir l'offre : adhésion en ligne en 3 étapes →</Link>
-        : <p style={{ color:"#475569", margin:0 }}>L'Offre Partenaire Fondateur est terminée. L'Espace Pro reste accessible sur abonnement : <Link to="/plans">voir les formules</Link>.</p>}
+        ? <Link to="/partner-onboarding" className={styles.btnPrimary}>{t("pms.o.decouvrir")}</Link>
+        : <p style={{ color:"#475569", margin:0 }}>{t("pms.o.terminee")} <Link to="/plans">{t("pms.o.formules")}</Link>.</p>}
     </div>
   );
 }
@@ -1395,6 +1423,7 @@ const NAV_ITEMS = [
 ];
 
 export default function PartnerPMSDashboard() {
+  const { t } = useI18n();
   const { user, token } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -1460,7 +1489,8 @@ export default function PartnerPMSDashboard() {
   // Mesure d'usage des rubriques (étape 5, 2026-12-09).
   useEffect(() => { noterOuvertureEspace(token, "outils-avances", activeSection); }, [token, activeSection]);
 
-  const activeLabel = NAV_ITEMS.find((n) => n?.id === activeSection)?.label || "Accueil";
+  const itemActif = NAV_ITEMS.find((n) => n?.id === activeSection);
+  const activeLabel = itemActif ? libelleOu(t, `pms.nav.${itemActif.id}`, itemActif.label) : t("pms.nav.home");
 
   return (
     <div className={styles.pms}>
@@ -1469,7 +1499,7 @@ export default function PartnerPMSDashboard() {
         <div className={styles.sidebarHeader}>
           <div className={styles.sidebarLogo}>
             <span className={styles.sidebarLogoIcon}><Handshake size={18} aria-hidden="true" /></span>
-            <span className={styles.sidebarLogoText}>Outils avancés</span>
+            <span className={styles.sidebarLogoText}>{t("pms.m.outils")}</span>
           </div>
           <button className={styles.sidebarClose} onClick={() => setSidebarOpen(false)}>✕</button>
         </div>
@@ -1479,7 +1509,7 @@ export default function PartnerPMSDashboard() {
           <div className={styles.sidebarAvatar}>{user?.firstName?.[0]}{user?.lastName?.[0]}</div>
           <div className={styles.sidebarUserInfo}>
             <span className={styles.sidebarUserName}>{user?.firstName} {user?.lastName}</span>
-            <span className={styles.sidebarUserRole}>Partenaire VIT AUTO</span>
+            <span className={styles.sidebarUserRole}>{t("pms.m.partenaire")}</span>
           </div>
         </div>
 
@@ -1491,7 +1521,7 @@ export default function PartnerPMSDashboard() {
               return (
                 <Link key={item.id} to={item.to} className={styles.navItem}>
                   <span className={styles.navIcon}><Ico e={item.icon} /></span>
-                  <span className={styles.navLabel}>{item.label}</span>
+                  <span className={styles.navLabel}>{libelleOu(t, `pms.nav.${item.id}`, item.label)}</span>
                   <span className={styles.navExternal}>↗</span>
                 </Link>
               );
@@ -1503,15 +1533,15 @@ export default function PartnerPMSDashboard() {
                 onClick={() => onNav(item.id)}
               >
                 <span className={styles.navIcon}><Ico e={item.icon} /></span>
-                <span className={styles.navLabel}>{item.label}</span>
+                <span className={styles.navLabel}>{libelleOu(t, `pms.nav.${item.id}`, item.label)}</span>
               </button>
             );
           })}
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <Link to={`/showroom/${user?._id || user?.id || ""}`} className={styles.sidebarFooterLink}><Eye size={18} aria-hidden="true" /> Mon showroom public</Link>
-          <Link to="/" className={styles.sidebarFooterLink}>← Retour au site</Link>
+          <Link to={`/showroom/${user?._id || user?.id || ""}`} className={styles.sidebarFooterLink}><Eye size={18} aria-hidden="true" /> {t("pms.m.showroomPublic")}</Link>
+          <Link to="/" className={styles.sidebarFooterLink}>{t("pms.m.retour")}</Link>
         </div>
       </aside>
 
@@ -1522,23 +1552,23 @@ export default function PartnerPMSDashboard() {
       <main className={styles.main}>
         {/* Top bar mobile */}
         <div className={styles.topBar}>
-          <button className={styles.menuBtn} onClick={() => setSidebarOpen(true)} aria-label="Ouvrir le menu"><Menu size={22} aria-hidden="true" /></button>
+          <button className={styles.menuBtn} onClick={() => setSidebarOpen(true)} aria-label={t("pms.m.menu")}><Menu size={22} aria-hidden="true" /></button>
           <span className={styles.topBarTitle}>{activeLabel}</span>
           <div className={styles.topBarRight}>
             {businesses.length > 1 && (
               <select
                 value={businessId}
                 onChange={(e) => setBusinessId(e.target.value)}
-                title="Filtrer par entreprise"
+                title={t("pms.m.filtrer")}
                 style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: ".82rem", marginRight: 8 }}
               >
-                <option value="">Toutes les entités</option>
+                <option value="">{t("pms.m.toutes")}</option>
                 {businesses.map((b) => (
                   <option key={b._id} value={b._id}>{b.companyName}</option>
                 ))}
               </select>
             )}
-            <Link to="/vendor/publish" className={styles.topBarAction}>+ Véhicule</Link>
+            <Link to="/vendor/publish" className={styles.topBarAction}>{t("pms.m.vehicule")}</Link>
           </div>
         </div>
 
