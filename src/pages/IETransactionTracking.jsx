@@ -9,11 +9,13 @@ import ConditionsIncoterm from "../components/ConditionsIncoterm/ConditionsIncot
 import ConditionsLiberation from "../components/LitigesConditions/ConditionsLiberation";
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
 import DocumentsReservation from "../components/DocumentsPro/DocumentsReservation";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu, localeDe } from "../utils/localeLangue";
 
-const fmtPrice = (p, c = "EUR") =>
-  p != null ? `${Number(p).toLocaleString("fr-FR")} ${c}` : "—";
-const fmtDate = (d) =>
-  d ? new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+const fmtPrice = (p, c = "EUR", loc = "fr-FR") =>
+  p != null ? `${Number(p).toLocaleString(loc)} ${c}` : "—";
+const fmtDate = (d, loc = "fr-FR") =>
+  d ? new Date(d).toLocaleString(loc, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 
 // Contrairement aux réservations classiques (location/essai — voir
 // VendorDashboard.jsx), le partenaire ne voyait ici que nom/téléphone/email du
@@ -50,6 +52,11 @@ const STEPS = [
 ];
 
 const STATUS_ORDER = STEPS.map((s) => s.status);
+// Libellé d'un statut dans la langue choisie (repli : libellé français).
+const libelleStatut = (t, status) => {
+  const fr = STEPS.find((s) => s.status === status)?.label || OFF_TRACK_STATUS[status]?.label;
+  return fr ? libelleOu(t, `itx.st.${status}`, fr) : status;
+};
 
 // États hors parcours nominal : absents de STEPS (ils n'ont pas d'étape dans la
 // barre de progression), mais le bandeau de titre affichait alors leur code
@@ -81,9 +88,10 @@ const DOC_STATUS_CFG = {
 const STATUTS_RECLAMATION = ["offer_accepted", "payment_pending", "payment_submitted", "in_escrow", "preparing", "shipped", "in_transit", "delivered", "funds_released", "completed"];
 
 // Échéance de la réservation (72 h), date et heure locales.
-const fmtEcheance = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const fmtEcheance = (d, loc = "fr-FR") => new Date(d).toLocaleString(loc, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 function ProgressBar({ status }) {
+  const { t } = useI18n();
   const currentIdx = STATUS_ORDER.indexOf(status);
   const terminalStatuses = ["cancelled", "disputed"];
 
@@ -91,7 +99,7 @@ function ProgressBar({ status }) {
     return (
       <div className={styles.progressWrap}>
         <div className={`${styles.statusBadge} ${styles[`badge_${status}`]}`}>
-          {status === "cancelled" ? "Annulée" : "Litige en cours"}
+          {status === "cancelled" ? t("itx.pb.annulee") : t("itx.st.disputed")}
         </div>
       </div>
     );
@@ -109,7 +117,7 @@ function ProgressBar({ status }) {
               <div className={`${styles.stepDot} ${isDone ? styles.stepDotDone : ""} ${isCurrent ? styles.stepDotCurrent : ""}`}>
                 {isDone ? "✓" : <Ico e={s.icon} />}
               </div>
-              <p className={`${styles.stepLabel} ${isCurrent ? styles.stepLabelCurrent : ""}`}>{s.label}</p>
+              <p className={`${styles.stepLabel} ${isCurrent ? styles.stepLabelCurrent : ""}`}>{libelleStatut(t, s.status)}</p>
               {i < arr.length - 1 && (
                 <div className={`${styles.stepLine} ${isDone && currentIdx > stepIdx ? styles.stepLineDone : ""}`} />
               )}
@@ -127,6 +135,11 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
   const [error, setError]               = useState(null);
   const [form, setForm]                 = useState({});
   const [cancelReason, setCancelReason] = useState(null);  // null = form masqué
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const fp = (p, c) => fmtPrice(p, c, loc);
+  const fd = (d) => fmtDate(d, loc);
+  const fe = (d) => fmtEcheance(d, loc);
 
   // ── "Devis partenaire" (niveau 2 de l'Import Cost Engine) ────────────────
   // Pré-remplit l'offre finale à partir du devis auto-calculé à la réservation
@@ -172,8 +185,8 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
   if (tx.status === "reserved" && role === "client" && tx.reservationExpires) {
     return (
       <div className={styles.actionCard} data-testid="echeance-reservation">
-        <h4>En attente de confirmation du fournisseur</h4>
-        <p>Le fournisseur a jusqu'au <strong>{fmtEcheance(tx.reservationExpires)}</strong> pour confirmer. Sans confirmation, la réservation expire et vous êtes prévenu. Aucun paiement n'est demandé à ce stade.</p>
+        <h4>{t("itx.a.attenteConf")}</h4>
+        <p>{t("itx.a.jusquau")} <strong>{fe(tx.reservationExpires)}</strong> {t("itx.a.jusquauSuite")}</p>
       </div>
     );
   }
@@ -182,34 +195,34 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
   if (tx.status === "reserved" && role === "partner") {
     return (
       <div className={styles.actionCard}>
-        <h4>Action requise — Confirmez la disponibilité</h4>
-        <p>Le client a réservé ce véhicule. Confirmez que le véhicule est disponible, que le prix est valable et que les informations sont exactes.</p>
+        <h4>{t("itx.a.actionConf")}</h4>
+        <p>{t("itx.a.clientReserve")}</p>
         {tx.reservationExpires && (
-          <p data-testid="echeance-reservation"><strong>À confirmer avant le {fmtEcheance(tx.reservationExpires)}</strong> : sans confirmation, la réservation expire et l'acheteur est prévenu.</p>
+          <p data-testid="echeance-reservation"><strong>{t("itx.a.avantLe", { date: fe(tx.reservationExpires) })}</strong> {t("itx.a.avantLeSuite")}</p>
         )}
         {cancelReason !== null ? (
           <div className={styles.inlineForm}>
             <input
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Motif d'annulation (optionnel)"
+              placeholder={t("itx.a.motifAnnulation")}
               className={styles.inlineInput}
             />
             <div className={styles.actionBtns}>
               <button className={styles.btnDanger} disabled={loading}
                 onClick={() => { call(`${base}/cancel`, "PATCH", { reason: cancelReason }); setCancelReason(null); }}>
-                Confirmer l'annulation
+                {t("itx.a.confirmerAnnulation")}
               </button>
-              <button className={styles.btnSecondary} onClick={() => setCancelReason(null)}>Fermer</button>
+              <button className={styles.btnSecondary} onClick={() => setCancelReason(null)}>{t("itx.fermer")}</button>
             </div>
           </div>
         ) : (
           <div className={styles.actionBtns}>
             <button className={styles.btnPrimary} disabled={loading} onClick={() => call(`${base}/confirm`)}>
-              <Ico e="✅" /> Confirmer la disponibilité
+              <Ico e="✅" /> {t("itx.a.confirmerDispo")}
             </button>
             <button className={styles.btnDanger} disabled={loading} onClick={() => setCancelReason("")}>
-              Annuler la réservation
+              {t("itx.a.annulerResa")}
             </button>
           </div>
         )}
@@ -222,14 +235,14 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
   if (tx.status === "confirmed" && role === "client") {
     return (
       <div className={styles.actionCard}>
-        <h4>Votre véhicule est confirmé !</h4>
-        <p>Le fournisseur a confirmé la disponibilité. Vous pouvez maintenant discuter directement ou demander une inspection indépendante VIT AUTO.</p>
+        <h4>{t("itx.a.confirme")}</h4>
+        <p>{t("itx.a.confirmeAide")}</p>
         <div className={styles.actionBtns}>
           <button className={styles.btnSecondary} disabled={loading} onClick={() => call(`${base}/request-inspection`, "PATCH")}>
-            <Ico e="🔍" /> Demander une inspection indépendante
+            <Ico e="🔍" /> {t("itx.a.demanderInsp")}
           </button>
         </div>
-        <p className={styles.actionNote}>L'inspection indépendante est réalisée par un inspecteur partenaire VIT AUTO. Elle peut prendre 3 à 7 jours.</p>
+        <p className={styles.actionNote}>{t("itx.a.inspNote")}</p>
         {error && <p className={styles.err}>{error}</p>}
       </div>
     );
@@ -240,37 +253,37 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     const offerCurrency = form.currency || "EUR";
     return (
       <div className={styles.actionCard}>
-        <h4>Envoyer l'offre finale</h4>
-        <p>Composez l'offre finale avec tous les frais détaillés.</p>
+        <h4>{t("itx.a.envoyerOffre")}</h4>
+        <p>{t("itx.a.composer")}</p>
         {form.prefilled && (
-          <p className={styles.actionNote}><Ico e="💡" /> Pré-rempli à partir du devis automatique (transport, douanes et commission VIT AUTO déjà inclus dans "Frais d'export"/"Frais de transport") — ajustez si besoin avant d'envoyer.</p>
+          <p className={styles.actionNote}><Ico e="💡" /> {t("itx.a.prerempli")}</p>
         )}
         <div className={styles.offerForm}>
           <div className={styles.formRow2}>
-            <label><span>Prix véhicule * ({offerCurrency})</span>
+            <label><span>{t("itx.o.prixVehicule", { devise: offerCurrency })}</span>
               <input type="number" placeholder="25000" value={form.vehiclePrice ?? ""} onChange={(e) => setForm((f) => ({ ...f, vehiclePrice: e.target.value }))} /></label>
-            <label><span>Frais d'export (douanes, port, commission)</span>
+            <label><span>{t("itx.o.fraisExport")}</span>
               <input type="number" placeholder="500" value={form.exportFees ?? ""} onChange={(e) => setForm((f) => ({ ...f, exportFees: e.target.value }))} /></label>
           </div>
           <div className={styles.formRow2}>
-            <label><span>Frais de transport (intérieur + fret + livraison)</span>
+            <label><span>{t("itx.o.fraisTransport")}</span>
               <input type="number" placeholder="1200" value={form.shippingCost ?? ""} onChange={(e) => setForm((f) => ({ ...f, shippingCost: e.target.value }))} /></label>
-            <label><span>Assurance (optionnel)</span>
+            <label><span>{t("itx.o.assuranceOpt")}</span>
               <input type="number" placeholder="300" value={form.insurance ?? ""} onChange={(e) => setForm((f) => ({ ...f, insurance: e.target.value }))} /></label>
           </div>
-          <label><span>Délai estimé</span><input placeholder="Ex : 45-60 jours" value={form.estimatedDelay ?? ""} onChange={(e) => setForm((f) => ({ ...f, estimatedDelay: e.target.value }))} /></label>
-          <label><span>Notes</span><textarea rows={2} placeholder="Conditions particulières…" value={form.notes ?? ""} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} /></label>
+          <label><span>{t("itx.delaiEstime")}</span><input placeholder={t("itx.o.delaiEx")} value={form.estimatedDelay ?? ""} onChange={(e) => setForm((f) => ({ ...f, estimatedDelay: e.target.value }))} /></label>
+          <label><span>{t("itx.o.notes")}</span><textarea rows={2} placeholder={t("itx.o.notesEx")} value={form.notes ?? ""} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} /></label>
           {form.vehiclePrice && (
             <div className={styles.offerTotal}>
-              <span>Total estimé :</span>
-              <strong>{fmtPrice(
+              <span>{t("itx.o.totalEstime")}</span>
+              <strong>{fp(
                 (Number(form.vehiclePrice) || 0) + (Number(form.exportFees) || 0) + (Number(form.shippingCost) || 0) + (Number(form.insurance) || 0), offerCurrency
               )}</strong>
             </div>
           )}
           <button className={styles.btnPrimary} disabled={loading || !form.vehiclePrice}
             onClick={() => call(`${base}/final-offer`, "POST", { ...form, currency: offerCurrency })}>
-            <Ico e="📄" /> Envoyer l'offre finale
+            <Ico e="📄" /> {t("itx.a.envoyerOffre")}
           </button>
         </div>
         {error && <p className={styles.err}>{error}</p>}
@@ -283,14 +296,14 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     const o = tx.finalOffer;
     return (
       <div className={styles.actionCard}>
-        <h4>Offre finale reçue</h4>
+        <h4>{t("itx.o.recue")}</h4>
         <div className={styles.offerBreakdown}>
-          <div className={styles.offerLine}><span>Prix du véhicule</span><strong>{fmtPrice(o.vehiclePrice, o.currency)}</strong></div>
-          <div className={styles.offerLine}><span>Frais d'export</span><strong>{fmtPrice(o.exportFees, o.currency)}</strong></div>
-          <div className={styles.offerLine}><span>Frais de transport</span><strong>{fmtPrice(o.shippingCost, o.currency)}</strong></div>
-          {o.insurance > 0 && <div className={styles.offerLine}><span>Assurance</span><strong>{fmtPrice(o.insurance, o.currency)}</strong></div>}
-          <div className={`${styles.offerLine} ${styles.offerTotal}`}><span>TOTAL</span><strong>{fmtPrice(o.totalAmount, o.currency)}</strong></div>
-          {o.estimatedDelay && <div className={styles.offerLine}><span><Ico e="⏱️" /> Délai estimé</span><strong>{o.estimatedDelay}</strong></div>}
+          <div className={styles.offerLine}><span>{t("itx.l.prixVehicule")}</span><strong>{fp(o.vehiclePrice, o.currency)}</strong></div>
+          <div className={styles.offerLine}><span>{t("itx.l.fraisExport")}</span><strong>{fp(o.exportFees, o.currency)}</strong></div>
+          <div className={styles.offerLine}><span>{t("itx.l.fraisTransport")}</span><strong>{fp(o.shippingCost, o.currency)}</strong></div>
+          {o.insurance > 0 && <div className={styles.offerLine}><span>{t("itx.l.assurance")}</span><strong>{fp(o.insurance, o.currency)}</strong></div>}
+          <div className={`${styles.offerLine} ${styles.offerTotal}`}><span>{t("itx.l.total")}</span><strong>{fp(o.totalAmount, o.currency)}</strong></div>
+          {o.estimatedDelay && <div className={styles.offerLine}><span><Ico e="⏱️" /> {t("itx.delaiEstime")}</span><strong>{o.estimatedDelay}</strong></div>}
           {o.notes && <p className={styles.offerNotes}>{o.notes}</p>}
         </div>
         {cancelReason !== null ? (
@@ -298,24 +311,24 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
             <input
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Motif du refus (optionnel)"
+              placeholder={t("itx.o.motifRefus")}
               className={styles.inlineInput}
             />
             <div className={styles.actionBtns}>
               <button className={styles.btnDanger} disabled={loading}
                 onClick={() => { call(`${base}/cancel`, "PATCH", { reason: cancelReason }); setCancelReason(null); }}>
-                Confirmer le refus
+                {t("itx.o.confirmerRefus")}
               </button>
-              <button className={styles.btnSecondary} onClick={() => setCancelReason(null)}>Fermer</button>
+              <button className={styles.btnSecondary} onClick={() => setCancelReason(null)}>{t("itx.fermer")}</button>
             </div>
           </div>
         ) : (
           <div className={styles.actionBtns}>
             <button className={styles.btnPrimary} disabled={loading} onClick={() => call(`${base}/accept-offer`)}>
-              <Ico e="🤝" /> Accepter l'offre
+              <Ico e="🤝" /> {t("itx.o.accepter")}
             </button>
             <button className={styles.btnDanger} disabled={loading} onClick={() => setCancelReason("")}>
-              Décliner l'offre
+              {t("itx.o.decliner")}
             </button>
           </div>
         )}
@@ -335,69 +348,66 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     const declarer = (corps) => call(`${base}/reglement-direct`, "POST", corps);
     const joindrePreuve = (fichier) => {
       if (!fichier) { setForm((f) => ({ ...f, preuve: null })); return; }
-      if (!(fichier.type.startsWith("image/") || fichier.type === "application/pdf")) { setError("Preuve : image ou PDF uniquement."); return; }
-      if (fichier.size > 8 * 1024 * 1024) { setError("Preuve trop lourde (8 Mo au plus)."); return; }
+      if (!(fichier.type.startsWith("image/") || fichier.type === "application/pdf")) { setError(t("itx.rd.formatPreuve")); return; }
+      if (fichier.size > 8 * 1024 * 1024) { setError(t("itx.rd.poidsPreuve")); return; }
       const lecteur = new FileReader();
       lecteur.onload = () => setForm((f) => ({ ...f, preuve: { nom: fichier.name, fichier: lecteur.result } }));
       lecteur.readAsDataURL(fichier);
     };
     const ETAPES_RD = [
-      ["terms_accepted", "Conditions acceptées par les deux parties"],
-      ["payment_declared", "Règlement déclaré par l'acheteur"],
-      ["payment_confirmed", "Réception confirmée par le vendeur"],
+      ["terms_accepted", t("itx.rd.e1")],
+      ["payment_declared", t("itx.rd.e2")],
+      ["payment_confirmed", t("itx.rd.e3")],
     ];
     const rang = { none: 0, terms_accepted: 1, payment_declared: 2, payment_confirmed: 3 }[etape] ?? 0;
     return (
       <div className={styles.actionCard}>
-        <h4>Règlement direct avec l'exportateur</h4>
+        <h4>{t("itx.rd.titre")}</h4>
         <p>
-          Vous réglez la transaction <strong>directement entre acheteur et exportateur</strong>, selon les conditions
-          acceptées par les deux parties. VIT AUTO ne reçoit pas, ne conserve pas et ne garantit pas ce paiement :
-          la plateforme enregistre l'accord des parties, leurs déclarations et les documents d'export.
+          {t("itx.rd.intro1")} <strong>{t("itx.rd.intro2")}</strong>{t("itx.rd.intro3")}
         </p>
-        <ol className={styles.actionNote} aria-label="Étapes du règlement direct">
+        <ol className={styles.actionNote} aria-label={t("itx.rd.aria")}>
           {ETAPES_RD.map(([cle, libelle], i) => <li key={cle}>{rang > i ? "✅" : "⏳"} {libelle}</li>)}
         </ol>
         <div className={styles.escrowInfo}>
-          <div>Montant convenu : <strong>{fmtPrice(tx.finalOffer?.totalAmount, tx.finalOffer?.currency)}</strong></div>
-          <p>Acheteur : {rd.declareParAcheteurLe ? `règlement déclaré le ${fmtDate(rd.declareParAcheteurLe)}${rd.referenceAcheteur ? ` (réf. ${rd.referenceAcheteur})` : ""}${rd.conditionsDeclaration?.version ? `, sous les conditions version ${rd.conditionsDeclaration.version}` : ""}` : "pas encore déclaré"}</p>
-          {rd.preuveAcheteur?.url && <p>Preuve jointe : <a href={rd.preuveAcheteur.url} target="_blank" rel="noopener noreferrer">{rd.preuveAcheteur.nom || "document"}</a> (déclaration de l'acheteur, non vérifiée par VIT AUTO)</p>}
+          <div>{t("itx.rd.montant")} <strong>{fp(tx.finalOffer?.totalAmount, tx.finalOffer?.currency)}</strong></div>
+          <p>{t("itx.rd.acheteur")} {rd.declareParAcheteurLe ? `${t("itx.rd.declareLe", { date: fd(rd.declareParAcheteurLe) })}${rd.referenceAcheteur ? ` (${t("itx.rd.ref", { ref: rd.referenceAcheteur })})` : ""}${rd.conditionsDeclaration?.version ? `, ${t("itx.rd.version", { v: rd.conditionsDeclaration.version })}` : ""}` : t("itx.rd.pasDeclare")}</p>
+          {rd.preuveAcheteur?.url && <p>{t("itx.rd.preuve")} <a href={rd.preuveAcheteur.url} target="_blank" rel="noopener noreferrer">{rd.preuveAcheteur.nom || t("itx.rd.document")}</a> ({t("itx.rd.nonVerifiee")})</p>}
         </div>
         {etape === "none" && (
           <p className={styles.actionNote} role="status">
-            Étape 1 : les conditions de la transaction (bloc « Conditions de livraison et de réclamation ») doivent être
-            acceptées par l'acheteur ET par le vendeur. {role === "client" ? "Vous pourrez ensuite déclarer votre règlement." : "L'acheteur pourra ensuite déclarer son règlement."}
+            {t("itx.rd.etape1")} {role === "client" ? t("itx.rd.ensuiteVous") : t("itx.rd.ensuiteAcheteur")}
           </p>
         )}
         {role === "client" && etape !== "none" && (
           <div className={styles.formRow2}>
-            <label><span>Référence de votre règlement (facultatif)</span>
-              <input placeholder="Ex : virement SWIFT, n° de LC" onChange={(e) => setForm((f) => ({ ...f, reference: e.target.value }))} />
+            <label><span>{t("itx.rd.refLabel")}</span>
+              <input placeholder={t("itx.rd.refEx")} onChange={(e) => setForm((f) => ({ ...f, reference: e.target.value }))} />
             </label>
-            <label><span>Preuve de règlement (facultatif, image ou PDF)</span>
+            <label><span>{t("itx.rd.preuveLabel")}</span>
               <input type="file" accept="image/*,application/pdf" onChange={(e) => joindrePreuve(e.target.files?.[0])} />
             </label>
             <div className={styles.actionBtns}>
               <button className={styles.btnPrimary} disabled={loading} onClick={() => declarer({ reference: form.reference, ...(form.preuve ? { preuve: form.preuve } : {}) })}>
-                {etape === "payment_declared" ? "Mettre à jour ma déclaration" : "Je déclare avoir réglé l'exportateur"}
+                {etape === "payment_declared" ? t("itx.rd.maj") : t("itx.rd.declarer")}
               </button>
             </div>
           </div>
         )}
         {role === "partner" && etape === "terms_accepted" && (
-          <p className={styles.actionNote} role="status">En attente de la déclaration de règlement de l'acheteur.</p>
+          <p className={styles.actionNote} role="status">{t("itx.rd.attente")}</p>
         )}
         {role === "partner" && etape === "payment_declared" && (
           <>
-            <p className={styles.actionNote}>La déclaration de l'acheteur n'est pas une preuve de réception : vérifiez votre compte avant de confirmer.</p>
+            <p className={styles.actionNote}>{t("itx.rd.verifier")}</p>
             <div className={styles.actionBtns}>
               <button className={styles.btnPrimary} disabled={loading} onClick={() => declarer({})}>
-                Je confirme avoir reçu le règlement
+                {t("itx.rd.confirmer")}
               </button>
             </div>
           </>
         )}
-        <p className={styles.actionNote}>La préparation de l'export s'ouvre quand le vendeur confirme la réception. Ce sont des déclarations des parties : VIT AUTO ne les vérifie pas.</p>
+        <p className={styles.actionNote}>{t("itx.rd.note")}</p>
         {error && <p className={styles.err}>{error}</p>}
       </div>
     );
@@ -439,52 +449,52 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     };
     return (
       <div className={styles.actionCard}>
-        <h4>Déclarer votre paiement</h4>
-        <p>Ancien circuit de paiement, réservé aux transactions ouvertes avant sa suspension. VIT AUTO confirme la réception déclarée ; les nouvelles transactions se règlent directement avec l'exportateur.</p>
+        <h4>{t("itx.ac.titre")}</h4>
+        <p>{t("itx.ac.intro")}</p>
         {paymentProfile && (
           <p className={styles.actionNote}>
-            <Ico e="ℹ️" /> Profil fournisseur : <strong>{paymentProfile.label}</strong> — méthodes recommandées : {paymentProfile.recommended?.map((m) => ({ carte: "Carte", virement: "Virement SWIFT", lc: "Lettre de Crédit" }[m] || m)).join(", ")}.
-            Ceci n'est qu'une recommandation, vous restez libre de choisir n'importe quelle option ci-dessous.
+            <Ico e="ℹ️" /> {t("itx.ac.profil")} <strong>{paymentProfile.label}</strong> — {t("itx.ac.recommandees")} {paymentProfile.recommended?.map((m) => libelleOu(t, `itx.ac.m.${m}`, { carte: "Carte", virement: "Virement SWIFT", lc: "Lettre de Crédit" }[m] || m)).join(", ")}.
+            {t("itx.ac.recoLibre")}
           </p>
         )}
         <div className={styles.escrowInfo}>
-          <div><Ico e="💰" /> <strong>{fmtPrice(total, tx.finalOffer?.currency)}</strong></div>
+          <div><Ico e="💰" /> <strong>{fp(total, tx.finalOffer?.currency)}</strong></div>
         </div>
         <div className={styles.formRow2}>
-          <label><span>Moyen de paiement</span>
+          <label><span>{t("itx.ac.moyen")}</span>
             <select onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))} defaultValue="">
-              <option value="">Choisir…</option>
-              <option value="carte">Carte bancaire (paiement sécurisé en ligne)</option>
-              <option value="virement">Virement bancaire (SWIFT)</option>
-              <option value="mobile_money">Mobile Money</option>
-              <option value="crypto">Cryptomonnaie</option>
-              <option value="lc">Lettre de Crédit (LC)</option>
+              <option value="">{t("itx.choisir")}</option>
+              <option value="carte">{t("itx.ac.o.carte")}</option>
+              <option value="virement">{t("itx.ac.o.virement")}</option>
+              <option value="mobile_money">{t("itx.ac.o.mobile")}</option>
+              <option value="crypto">{t("itx.ac.o.crypto")}</option>
+              <option value="lc">{t("itx.ac.o.lc")}</option>
             </select>
           </label>
           {isManual && !isLc && (
-            <label><span>Référence transaction</span><input placeholder="Réf de votre paiement" onChange={(e) => setForm((f) => ({ ...f, transactionRef: e.target.value }))} /></label>
+            <label><span>{t("itx.ac.refTx")}</span><input placeholder={t("itx.ac.refTxEx")} onChange={(e) => setForm((f) => ({ ...f, transactionRef: e.target.value }))} /></label>
           )}
         </div>
         {isLc && (
           <div className={styles.formRow2}>
-            <label><span>Référence LC (fournie par votre banque)</span>
-              <input placeholder="Ex : LC-2026-00123" onChange={(e) => setForm((f) => ({ ...f, lcReference: e.target.value }))} />
+            <label><span>{t("itx.ac.refLc")}</span>
+              <input placeholder={t("itx.ac.refLcEx")} onChange={(e) => setForm((f) => ({ ...f, lcReference: e.target.value }))} />
             </label>
           </div>
         )}
         {isLc && (
           <p className={styles.actionNote}>
-            <Ico e="🏦" /> VIT AUTO ne gère pas l'exécution bancaire de la LC : votre banque libérera les fonds au fournisseur une fois les documents d'export (facture commerciale, connaissement, certificat d'origine, rapport d'inspection) validés par VIT AUTO.
+            <Ico e="🏦" /> {t("itx.ac.lcNote")}
           </p>
         )}
         {installmentAllowed && (
           <div className={styles.formRow2}>
             <label style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <input type="checkbox" checked={!!form.installmentEnabled} onChange={(e) => setForm((f) => ({ ...f, installmentEnabled: e.target.checked }))} />
-              <span>Payer en 2 fois (acompte + solde)</span>
+              <span>{t("itx.ac.deuxFois")}</span>
             </label>
             {form.installmentEnabled && (
-              <label><span>Pourcentage d'acompte</span>
+              <label><span>{t("itx.ac.pourcentage")}</span>
                 <input type="number" min={1} max={99} placeholder="30" onChange={(e) => setForm((f) => ({ ...f, depositPercent: e.target.value }))} />
               </label>
             )}
@@ -492,16 +502,16 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
         )}
         {form.installmentEnabled && (
           <p className={styles.actionNote}>
-            <Ico e="💡" /> Acompte à déclarer maintenant : <strong>{fmtPrice(Math.round(total * depositPercent / 100), tx.finalOffer?.currency)}</strong> ({depositPercent}%). Le solde de {fmtPrice(total - Math.round(total * depositPercent / 100), tx.finalOffer?.currency)} sera à régler avant l'expédition, une fois l'acompte vérifié.
+            <Ico e="💡" /> {t("itx.ac.acompte")} <strong>{fp(Math.round(total * depositPercent / 100), tx.finalOffer?.currency)}</strong> ({depositPercent}%). {t("itx.ac.solde", { montant: fp(total - Math.round(total * depositPercent / 100), tx.finalOffer?.currency) })}
           </p>
         )}
         {isManual && (
           <p className={styles.actionNote}>
-            <Ico e="⏳" /> Cette méthode ne peut pas être vérifiée automatiquement — VIT AUTO confirmera manuellement la réception avant de valider le paiement.
+            <Ico e="⏳" /> {t("itx.ac.manuel")}
           </p>
         )}
         <button className={styles.btnPrimary} disabled={loading || !form.method || (isLc && !form.lcReference)} onClick={payAction}>
-          {form.method === "carte" ? "Payer par carte" : "Déclarer mon paiement"}
+          {form.method === "carte" ? t("itx.ac.payerCarte") : t("itx.ac.declarer")}
         </button>
         {error && <p className={styles.err}>{error}</p>}
       </div>
@@ -535,31 +545,31 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
 
     return (
       <div className={styles.actionCard}>
-        <h4><Ico e="⏳" /> Paiement en cours de vérification</h4>
+        <h4><Ico e="⏳" /> {t("itx.pv.titre")}</h4>
         <p>
           {role === "client"
-            ? "Vous avez déclaré votre paiement. VIT AUTO vérifie la réception avant de valider le paiement — vous serez notifié dès confirmation."
-            : "Le client a déclaré son paiement. VIT AUTO vérifie la réception avant de valider le paiement — vous serez notifié dès confirmation."}
+            ? t("itx.pv.vous")
+            : t("itx.pv.client")}
         </p>
         <div className={styles.escrowInfo}>
-          <div><Ico e="💰" /> <strong>{fmtPrice(tx.payment?.amount, tx.payment?.currency)}</strong></div>
-          {tx.payment?.transactionRef && <p>Référence déclarée : <code>{tx.payment.transactionRef}</code></p>}
+          <div><Ico e="💰" /> <strong>{fp(tx.payment?.amount, tx.payment?.currency)}</strong></div>
+          {tx.payment?.transactionRef && <p>{t("itx.pv.ref")} <code>{tx.payment.transactionRef}</code></p>}
           {tx.payment?.method === "lc" && tx.payment?.lc?.reference && (
-            <p><Ico e="🏦" /> Lettre de Crédit : <code>{tx.payment.lc.reference}</code> — les documents d'export doivent être validés avant tout déblocage de fonds.</p>
+            <p><Ico e="🏦" /> {t("itx.pv.lc")} <code>{tx.payment.lc.reference}</code> — {t("itx.pv.lcNote")}</p>
           )}
         </div>
         {inst?.enabled && (
           <div className={styles.escrowInfo}>
-            <p>Acompte ({inst.depositPercent}%) : <strong>{fmtPrice(inst.depositAmount, tx.payment?.currency)}</strong> — {depositVerified ? "vérifié" : <><Ico e="⏳" /> en attente de vérification</>}</p>
+            <p>{t("itx.pv.acompte", { p: inst.depositPercent })} <strong>{fp(inst.depositAmount, tx.payment?.currency)}</strong> — {depositVerified ? t("itx.pv.verifie") : <><Ico e="⏳" /> {t("itx.pv.attente")}</>}</p>
             {depositVerified && (
-              <p>Solde restant : <strong>{fmtPrice(inst.balanceAmount || (tx.payment?.amount - inst.depositAmount), tx.payment?.currency)}</strong> — {balanceDeclared ? (inst.balancePaidAt ? "vérifié" : <><Ico e="⏳" /> en attente de vérification</>) : "à déclarer"}</p>
+              <p>{t("itx.pv.solde")} <strong>{fp(inst.balanceAmount || (tx.payment?.amount - inst.depositAmount), tx.payment?.currency)}</strong> — {balanceDeclared ? (inst.balancePaidAt ? t("itx.pv.verifie") : <><Ico e="⏳" /> {t("itx.pv.attente")}</>) : t("itx.pv.aDeclarer")}</p>
             )}
           </div>
         )}
         {canPayBalance && (
           <div className={styles.inlineForm}>
-            <input placeholder="Référence de votre paiement du solde" onChange={(e) => setForm((f) => ({ ...f, transactionRef: e.target.value }))} className={styles.inlineInput} />
-            <button className={styles.btnPrimary} disabled={loading} onClick={payBalance}><Ico e="💰" /> Déclarer le règlement du solde</button>
+            <input placeholder={t("itx.pv.refSolde")} onChange={(e) => setForm((f) => ({ ...f, transactionRef: e.target.value }))} className={styles.inlineInput} />
+            <button className={styles.btnPrimary} disabled={loading} onClick={payBalance}><Ico e="💰" /> {t("itx.pv.declarerSolde")}</button>
           </div>
         )}
         {error && <p className={styles.err}>{error}</p>}
@@ -572,25 +582,25 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     if (!canDoLogistics) return null;
     return (
       <div className={styles.actionCard}>
-        <h4>Enregistrer l'expédition</h4>
+        <h4>{t("itx.ex.titre")}</h4>
         <div className={styles.formRow2}>
-          <label><span>Transporteur</span><input placeholder="MSC, CMA CGM…" onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))} /></label>
-          <label><span>N° de suivi</span><input placeholder="MSCU1234567" onChange={(e) => setForm((f) => ({ ...f, trackingNumber: e.target.value }))} /></label>
+          <label><span>{t("itx.ex.transporteur")}</span><input placeholder="MSC, CMA CGM…" onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))} /></label>
+          <label><span>{t("itx.ex.suivi")}</span><input placeholder="MSCU1234567" onChange={(e) => setForm((f) => ({ ...f, trackingNumber: e.target.value }))} /></label>
         </div>
         <div className={styles.formRow2}>
-          <label><span>Type</span>
+          <label><span>{t("itx.ex.type")}</span>
             <select onChange={(e) => setForm((f) => ({ ...f, shippingType: e.target.value }))}>
-              <option value="maritime">Maritime</option>
-              <option value="terrestre">Terrestre</option>
-              <option value="aerien">Aérien</option>
+              <option value="maritime">{t("ied.transport.maritime")}</option>
+              <option value="terrestre">{t("ied.transport.terrestre")}</option>
+              <option value="aerien">{t("ied.transport.aerien")}</option>
             </select>
           </label>
-          <label><span>Date de départ</span><input type="date" onChange={(e) => setForm((f) => ({ ...f, departureDate: e.target.value }))} /></label>
+          <label><span>{t("itx.ex.depart")}</span><input type="date" onChange={(e) => setForm((f) => ({ ...f, departureDate: e.target.value }))} /></label>
         </div>
-        <label><span>Arrivée estimée</span><input type="date" onChange={(e) => setForm((f) => ({ ...f, estimatedArrival: e.target.value }))} /></label>
+        <label><span>{t("itx.ex.arrivee")}</span><input type="date" onChange={(e) => setForm((f) => ({ ...f, estimatedArrival: e.target.value }))} /></label>
         <button className={styles.btnPrimary} disabled={loading}
           onClick={() => call(`${base}/ship`, "PATCH", { ...form, shippingType: form.shippingType || "maritime" })}>
-          <Ico e="🚢" /> Marquer comme expédié
+          <Ico e="🚢" /> {t("itx.ex.marquer")}
         </button>
         {error && <p className={styles.err}>{error}</p>}
       </div>
@@ -601,15 +611,15 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
   if (["shipped", "in_transit"].includes(tx.status) && role === "client") {
     return (
       <div className={styles.actionCard}>
-        <h4>Confirmer la réception</h4>
-        <p>Avez-vous bien reçu le véhicule dans l'état convenu ?</p>
-        <label><span>Notes de livraison (optionnel)</span><textarea rows={2} placeholder="Tout est conforme / Observations…" onChange={(e) => setForm((f) => ({ ...f, deliveryNotes: e.target.value }))} /></label>
+        <h4>{t("itx.re.titre")}</h4>
+        <p>{t("itx.re.question")}</p>
+        <label><span>{t("itx.re.notes")}</span><textarea rows={2} placeholder={t("itx.re.notesEx")} onChange={(e) => setForm((f) => ({ ...f, deliveryNotes: e.target.value }))} /></label>
         <div className={styles.actionBtns}>
           <button className={styles.btnPrimary} disabled={loading} onClick={() => call(`${base}/deliver`, "PATCH", form)}>
-            <Ico e="📬" /> Confirmer la réception
+            <Ico e="📬" /> {t("itx.re.titre")}
           </button>
         </div>
-        <p className={styles.actionNote}>Un problème ? Ouvrez une réclamation dans le bloc « Réclamations » ci-dessous.</p>
+        <p className={styles.actionNote}>{t("itx.re.probleme")}</p>
         {error && <p className={styles.err}>{error}</p>}
       </div>
     );
@@ -624,16 +634,16 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     const blValide = tx.documents?.billOfLading?.status === "valide";
     return (
       <div className={styles.actionCard}>
-        <h4>Payer l'exportateur (embarquement)</h4>
+        <h4>{t("itx.ad.payerEmbarquement")}</h4>
         <p>{blValide
-          ? "Connaissement validé : la part de l'exportateur peut lui être versée."
-          : "Validez d'abord le connaissement (B/L) dans les documents ci-dessous."}</p>
+          ? t("itx.ad.blValide")
+          : t("itx.ad.validerBl")}</p>
         <div className={styles.escrowInfo}>
-          <div><Ico e="💰" /> <strong>{fmtPrice(partExportateur, tx.payment?.currency)}</strong> → Exportateur (avant commission)</div>
+          <div><Ico e="💰" /> <strong>{fp(partExportateur, tx.payment?.currency)}</strong> → {t("itx.ad.exportateurAvant")}</div>
         </div>
         <div className={styles.actionBtns}>
           <button className={styles.btnPrimary} disabled={loading || !blValide} onClick={() => call(`${base}/release-funds`)}>
-            <Ico e="💰" /> Verser la part exportateur
+            <Ico e="💰" /> {t("itx.ad.verser")}
           </button>
         </div>
         {error && <p className={styles.err}>{error}</p>}
@@ -646,26 +656,26 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
   if (tx.status === "delivered" && !sequestreActif && role === "admin") {
     return (
       <div className={styles.actionCard}>
-        <h4>Transaction livrée — ancien circuit de paiement suspendu</h4>
-        <p>VIT AUTO ne verse aucun fonds tant que l'ancien circuit est suspendu. Régularisez cette transaction ouverte avant la suspension directement avec les parties.</p>
+        <h4>{t("itx.ad.livreeSuspendu")}</h4>
+        <p>{t("itx.ad.livreeSuspenduAide")}</p>
       </div>
     );
   }
   if (tx.status === "delivered" && (role === "client" || role === "admin")) {
     return (
       <div className={styles.actionCard}>
-        <h4>{role === "admin" ? "Payer l'exportateur" : "Véhicule livré"}</h4>
+        <h4>{role === "admin" ? t("itx.ad.payer") : t("itx.ad.livre")}</h4>
         <p>{role === "admin"
-          ? "Le client a confirmé la réception : la part de l'exportateur peut lui être versée."
-          : "VIT AUTO verse la part du fournisseur. Un problème avec le véhicule ? Ouvrez une réclamation ci-dessous."}</p>
+          ? t("itx.ad.clientConfirme")
+          : t("itx.ad.versePart")}</p>
         <div className={styles.escrowInfo}>
-          <div><Ico e="💰" /> <strong>{fmtPrice(partExportateur, tx.payment?.currency)}</strong> → Fournisseur</div>
-          <p>Réf. paiement (ancien flux) : <code>{tx.payment?.escrowRef}</code></p>
+          <div><Ico e="💰" /> <strong>{fp(partExportateur, tx.payment?.currency)}</strong> → {t("itx.fournisseur")}</div>
+          <p>{t("itx.refAncien")} <code>{tx.payment?.escrowRef}</code></p>
         </div>
         {role === "admin" && (
           <div className={styles.actionBtns}>
             <button className={styles.btnPrimary} disabled={loading} onClick={() => call(`${base}/release-funds`)}>
-              <Ico e="💰" /> Verser la part exportateur
+              <Ico e="💰" /> {t("itx.ad.verser")}
             </button>
           </div>
         )}
@@ -679,24 +689,24 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
     const hasMyReview = (role === "client" && tx.clientReview?.rating) || (role === "partner" && tx.partnerReview?.rating);
     if (hasMyReview) return (
       <div className={styles.actionCard}>
-        <h4><Ico e="✅" /> Vous avez déjà laissé votre évaluation</h4>
+        <h4><Ico e="✅" /> {t("itx.ev.deja")}</h4>
         {role === "client" && <div className={styles.stars}>{"⭐".repeat(tx.clientReview.rating)}</div>}
         {role === "partner" && <div className={styles.stars}>{"⭐".repeat(tx.partnerReview.rating)}</div>}
       </div>
     );
     return (
       <div className={styles.actionCard}>
-        <h4><Ico e="⭐" /> Laissez votre évaluation</h4>
-        <p>Votre note alimente le Trust Score de la plateforme.</p>
+        <h4><Ico e="⭐" /> {t("itx.ev.laissez")}</h4>
+        <p>{t("itx.ev.trust")}</p>
         <div className={styles.starPicker}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" aria-label={`${n} étoile${n > 1 ? "s" : ""} sur 5`} className={`${styles.starBtn} ${(form.rating || 0) >= n ? styles.starActive : ""}`}
+            <button key={n} type="button" aria-label={t("itx.ev.etoiles", { n })} className={`${styles.starBtn} ${(form.rating || 0) >= n ? styles.starActive : ""}`}
               onClick={() => setForm((f) => ({ ...f, rating: n }))}><Ico e="⭐" /></button>
           ))}
         </div>
-        <textarea rows={2} placeholder="Commentaire (optionnel)…" onChange={(e) => setForm((f) => ({ ...f, comment: e.target.value }))} className={styles.reviewTextarea} />
+        <textarea rows={2} placeholder={t("itx.ev.commentaire")} onChange={(e) => setForm((f) => ({ ...f, comment: e.target.value }))} className={styles.reviewTextarea} />
         <button className={styles.btnPrimary} disabled={loading || !form.rating} onClick={() => call(`${base}/review`, "POST", form)}>
-          Envoyer mon évaluation
+          {t("itx.ev.envoyer")}
         </button>
         {error && <p className={styles.err}>{error}</p>}
       </div>
@@ -710,6 +720,9 @@ function ActionPanel({ tx, role, canDoLogistics, token, onRefresh, paymentProfil
 function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState(null);
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const fd = (d) => fmtDate(d, loc);
 
   const showDocs = ["payment_submitted", "in_escrow", "preparing", "shipped", "in_transit", "delivered", "funds_released", "completed"];
   if (!showDocs.includes(status)) return null;
@@ -736,10 +749,10 @@ function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
   const uploadDocFile = (docKey, file) => {
     if (!file) return;
     if (!["image/", "application/pdf"].some((p) => file.type.startsWith(p))) {
-      setError("Formats acceptés : image ou PDF."); return;
+      setError(t("itx.d.formats")); return;
     }
     if (file.size > MAX_DOC_MB * 1024 * 1024) {
-      setError(`Fichier trop volumineux (max ${MAX_DOC_MB} Mo).`); return;
+      setError(t("itx.d.tropLourd", { max: MAX_DOC_MB })); return;
     }
     setLoading(true); setError(null);
     const reader = new FileReader();
@@ -755,29 +768,30 @@ function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
       } catch (err) { setError(err.message); }
       finally { setLoading(false); }
     };
-    reader.onerror = () => { setError("Impossible de lire le fichier."); setLoading(false); };
+    reader.onerror = () => { setError(t("itx.d.lecture")); setLoading(false); };
     reader.readAsDataURL(file);
   };
 
   return (
     <div className={styles.section}>
-      <div className={styles.sectionHeader}><span><Ico e="📄" /></span><h3>Documents d'export</h3></div>
+      <div className={styles.sectionHeader}><span><Ico e="📄" /></span><h3>{t("itx.d.titre")}</h3></div>
       <div className={styles.docsList}>
         {Object.entries(DOC_LABELS).map(([key, label]) => {
           const doc    = docs?.[key] || {};
-          const cfg    = DOC_STATUS_CFG[doc.status || "en_attente"];
+          const cfg0   = DOC_STATUS_CFG[doc.status || "en_attente"];
+          const cfg    = { ...cfg0, label: libelleOu(t, `itx.docst.${doc.status || "en_attente"}`, cfg0.label) };
           return (
             <div key={key} className={styles.docItem}>
               <div className={styles.docLeft}>
-                <span className={styles.docLabel}>{label}</span>
-                {doc.uploadedAt && <span className={styles.docDate}>{fmtDate(doc.uploadedAt)}</span>}
-                {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: ".78rem", color: "#1e3a6e" }}><Ico e="📎" /> Voir le document</a>}
+                <span className={styles.docLabel}>{libelleOu(t, `itx.doc.${key}`, label)}</span>
+                {doc.uploadedAt && <span className={styles.docDate}>{fd(doc.uploadedAt)}</span>}
+                {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: ".78rem", color: "#1e3a6e" }}><Ico e="📎" /> {t("itx.d.voir")}</a>}
               </div>
               <div className={styles.docRight}>
                 <span className={styles.docStatus} style={{ color: cfg.color, background: cfg.bg }}>{cfg.label}</span>
                 {(role === "partner" || role === "admin") && doc.status !== "valide" && (
                   <label style={{ cursor: "pointer", fontSize: ".78rem", color: "#1e3a6e" }}>
-                    <Ico e="📤" /> {doc.url ? "Remplacer" : "Joindre"}
+                    <Ico e="📤" /> {doc.url ? t("itx.d.remplacer") : t("itx.d.joindre")}
                     <input type="file" accept="image/*,application/pdf" style={{ display: "none" }} disabled={loading}
                       onChange={(e) => uploadDocFile(key, e.target.files?.[0])} />
                   </label>
@@ -785,18 +799,18 @@ function DocsPanel({ docs, txId, token, role, status, onRefresh }) {
                 {role === "partner" && doc.status !== "valide" && (
                   <select className={styles.docSelect} value={doc.status || "en_attente"} disabled={loading}
                     onChange={(e) => updateDoc(key, e.target.value)}>
-                    <option value="en_attente">En attente</option>
-                    <option value="fourni">Fourni</option>
-                    <option value="non_requis">Non requis</option>
+                    <option value="en_attente">{t("itx.docst.en_attente")}</option>
+                    <option value="fourni">{t("itx.docst.fourni")}</option>
+                    <option value="non_requis">{t("itx.d.nonRequis")}</option>
                   </select>
                 )}
                 {role === "admin" && (
                   <select className={styles.docSelect} value={doc.status || "en_attente"} disabled={loading}
                     onChange={(e) => updateDoc(key, e.target.value)}>
-                    <option value="en_attente">En attente</option>
-                    <option value="fourni">Fourni</option>
-                    <option value="valide">Valider (conformité vérifiée)</option>
-                    <option value="non_requis">Non requis</option>
+                    <option value="en_attente">{t("itx.docst.en_attente")}</option>
+                    <option value="fourni">{t("itx.docst.fourni")}</option>
+                    <option value="valide">{t("itx.d.valider")}</option>
+                    <option value="non_requis">{t("itx.d.nonRequis")}</option>
                   </select>
                 )}
               </div>
@@ -814,6 +828,9 @@ function ShippingPanel({ shipping, txId, token, canDoLogistics, status, onRefres
   const [form, setForm]   = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState(null);
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const fd = (d) => fmtDate(d, loc);
 
   const showShipping = ["shipped", "in_transit", "delivered", "funds_released", "completed"];
   if (!showShipping.includes(status) || !shipping?.shippedAt) return null;
@@ -834,25 +851,25 @@ function ShippingPanel({ shipping, txId, token, canDoLogistics, status, onRefres
 
   return (
     <div className={styles.section}>
-      <div className={styles.sectionHeader}><span><Ico e="🚢" /></span><h3>Suivi d'expédition</h3></div>
+      <div className={styles.sectionHeader}><span><Ico e="🚢" /></span><h3>{t("itx.s.titre")}</h3></div>
       <div className={styles.shippingInfo}>
-        {shipping.carrier       && <div className={styles.shippingRow}><span>Transporteur</span><strong>{shipping.carrier}</strong></div>}
-        {shipping.trackingNumber && <div className={styles.shippingRow}><span>N° de suivi</span><strong className={styles.tracking}>{shipping.trackingNumber}</strong></div>}
-        {shipping.shippingType   && <div className={styles.shippingRow}><span>Type</span><strong style={{ textTransform: "capitalize" }}>{shipping.shippingType}</strong></div>}
-        {shipping.departureDate  && <div className={styles.shippingRow}><span>Date de départ</span><strong>{fmtDate(shipping.departureDate)}</strong></div>}
-        {shipping.estimatedArrival && <div className={styles.shippingRow}><span>Arrivée estimée</span><strong>{fmtDate(shipping.estimatedArrival)}</strong></div>}
+        {shipping.carrier       && <div className={styles.shippingRow}><span>{t("itx.ex.transporteur")}</span><strong>{shipping.carrier}</strong></div>}
+        {shipping.trackingNumber && <div className={styles.shippingRow}><span>{t("itx.ex.suivi")}</span><strong className={styles.tracking}>{shipping.trackingNumber}</strong></div>}
+        {shipping.shippingType   && <div className={styles.shippingRow}><span>{t("itx.ex.type")}</span><strong style={{ textTransform: "capitalize" }}>{libelleOu(t, `ied.transport.${shipping.shippingType}`, shipping.shippingType)}</strong></div>}
+        {shipping.departureDate  && <div className={styles.shippingRow}><span>{t("itx.ex.depart")}</span><strong>{fd(shipping.departureDate)}</strong></div>}
+        {shipping.estimatedArrival && <div className={styles.shippingRow}><span>{t("itx.ex.arrivee")}</span><strong>{fd(shipping.estimatedArrival)}</strong></div>}
         {shipping.currentStatus  && (
           <div className={styles.currentStatus}>
-            <span><Ico e="📡" /> Statut actuel</span>
+            <span><Ico e="📡" /> {t("itx.s.statut")}</span>
             <p>{shipping.currentStatus}</p>
           </div>
         )}
       </div>
       {canDoLogistics && ["shipped", "in_transit"].includes(status) && (
         <div className={styles.trackingUpdate}>
-          <input placeholder="Nouveau statut de livraison…" value={form.currentStatus || ""} onChange={(e) => setForm((f) => ({ ...f, currentStatus: e.target.value }))} />
+          <input placeholder={t("itx.s.nouveau")} value={form.currentStatus || ""} onChange={(e) => setForm((f) => ({ ...f, currentStatus: e.target.value }))} />
           <button className={styles.btnSecondary} disabled={loading || !form.currentStatus} onClick={update}>
-            Mettre à jour
+            {t("itx.s.maj")}
           </button>
         </div>
       )}
@@ -864,11 +881,13 @@ function ShippingPanel({ shipping, txId, token, canDoLogistics, status, onRefres
 // ── Historique ─────────────────────────────────────────────────────────────
 function HistoryPanel({ history }) {
   const [open, setOpen] = useState(false);
+  const { t, lang } = useI18n();
+  const fd = (d) => fmtDate(d, localeDe(lang));
   if (!history?.length) return null;
   return (
     <div className={styles.section}>
       <button className={styles.historyToggle} onClick={() => setOpen((o) => !o)}>
-        <Ico e="🕐" /> Historique ({history.length}) {open ? "▲" : "▼"}
+        <Ico e="🕐" /> {t("itx.h.titre", { n: history.length })} {open ? "▲" : "▼"}
       </button>
       {open && (
         <div className={styles.historyList}>
@@ -876,8 +895,8 @@ function HistoryPanel({ history }) {
             <div key={i} className={styles.historyItem}>
               <span className={styles.historyDot} />
               <div>
-                <p className={styles.historyStatus}>{h.status}</p>
-                <p className={styles.historyDate}>{fmtDate(h.changedAt)}</p>
+                <p className={styles.historyStatus}>{libelleStatut(t, h.status)}</p>
+                <p className={styles.historyDate}>{fd(h.changedAt)}</p>
                 {h.note && <p className={styles.historyNote}>{h.note}</p>}
               </div>
             </div>
@@ -896,6 +915,10 @@ export default function IETransactionTracking() {
   const { user, token } = useAuth();
   const navigate      = useNavigate();
   const { selectChat, setOpen: setChatOpen } = useChat();
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
+  const fp = (p, c) => fmtPrice(p, c, loc);
+  const fd = (d) => fmtDate(d, loc);
 
   const [tx,      setTx]      = useState(null);
   const [paymentProfile, setPaymentProfile] = useState(null);
@@ -914,7 +937,7 @@ export default function IETransactionTracking() {
       const res = await fetch(`/api/import-export/transactions/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Transaction introuvable.");
+      if (!res.ok) throw new Error(t("itx.p.introuvable"));
       const d = await res.json();
       setTx(d.transaction);
       setPaymentProfile(d.paymentProfile || null);
@@ -923,7 +946,7 @@ export default function IETransactionTracking() {
     } finally {
       setLoading(false);
     }
-  }, [id, token]);
+  }, [id, token, t]);
 
   useEffect(() => {
     if (!token) { navigate("/login"); return; }
@@ -932,7 +955,7 @@ export default function IETransactionTracking() {
 
   if (loading) return (
     <div className={styles.page}>
-      <div className={styles.centeredLoad}><div className={styles.spinner} /><p>Chargement de la transaction…</p></div>
+      <div className={styles.centeredLoad}><div className={styles.spinner} /><p>{t("itx.p.chargement")}</p></div>
     </div>
   );
 
@@ -940,8 +963,8 @@ export default function IETransactionTracking() {
     <div className={styles.page}>
       <div className={styles.centeredLoad}>
         <span className={styles.errIcon}><Ico e="😕" /></span>
-        <p>{error || "Transaction introuvable."}</p>
-        <Link to="/import-export/dashboard" className={styles.btnPrimary}>← Mes transactions</Link>
+        <p>{error || t("itx.p.introuvable")}</p>
+        <Link to="/import-export/dashboard" className={styles.btnPrimary}>← {t("itx.p.mesTx")}</Link>
       </div>
     </div>
   );
@@ -967,7 +990,7 @@ export default function IETransactionTracking() {
   const currentStep = STEPS.find((s) => s.status === tx.status);
 
   const backTo    = role === "client" ? "/import-export/dashboard" : isPartner ? "/importer-dashboard" : isAssignee ? "/import-export/assigned" : "/admin";
-  const backLabel = role === "client" ? "Mes transactions" : isPartner ? "Espace exportateur" : isAssignee ? "Mes dossiers assignés" : "Admin";
+  const backLabel = role === "client" ? t("itx.p.mesTx") : isPartner ? t("itx.p.espaceExportateur") : isAssignee ? t("itx.p.dossiers") : t("itx.p.admin");
 
   return (
     <div className={styles.page}>
@@ -975,7 +998,7 @@ export default function IETransactionTracking() {
       <div className={styles.breadcrumb}>
         <Link to={backTo}>{backLabel}</Link>
         <span>/</span>
-        <span>Transaction {tx._id?.slice(-8).toUpperCase()}</span>
+        <span>{t("itx.p.transaction", { ref: tx._id?.slice(-8).toUpperCase() })}</span>
       </div>
 
       {/* ── En-tête ── */}
@@ -983,28 +1006,28 @@ export default function IETransactionTracking() {
         <div className={styles.headerLeft}>
           {tx.listing?.mainPhoto && <img src={tx.listing.mainPhoto} alt="" className={styles.headerImg} />}
           <div>
-            <h1 className={styles.headerTitle}>{tx.listing?.title || "Véhicule"}</h1>
+            <h1 className={styles.headerTitle}>{tx.listing?.title || t("itx.p.vehicule")}</h1>
             <p className={styles.headerMeta}>
               {tx.listing?.make} {tx.listing?.model} {tx.listing?.year} · <Ico e="🌍" /> {tx.listing?.sourceCountry}
               {tx.destCountry && <> → {tx.destCountry}{tx.destCity ? `, ${tx.destCity}` : ""}</>}
             </p>
-            <p className={styles.headerRef}>Réf. TXN-{tx._id?.slice(-8).toUpperCase()} · {fmtDate(tx.createdAt)}</p>
+            <p className={styles.headerRef}>{t("itx.p.ref")} TXN-{tx._id?.slice(-8).toUpperCase()} · {fd(tx.createdAt)}</p>
             {/* VIT AUTO Logistique : transport demandé à des prestataires partenaires,
                 mise en relation gratuite — n'affecte ni le paiement ni la commission. */}
             {(role === "client" || (role === "partner" && isPartner)) && tx.status !== "cancelled" && (
               <p className={styles.headerRef}>
-                <Link to={`/logistique?commande=transaction:${tx._id}`}><Ico e="📦" /> Organiser le transport</Link>
-                {role === "partner" && isPartner && <> · <Link to="/logistique/vendeur">Transports de mes ventes</Link></>}
+                <Link to={`/logistique?commande=transaction:${tx._id}`}><Ico e="📦" /> {t("itx.p.organiser")}</Link>
+                {role === "partner" && isPartner && <> · <Link to="/logistique/vendeur">{t("itx.p.transportsVentes")}</Link></>}
               </p>
             )}
           </div>
         </div>
         <div className={styles.headerRight}>
           <span className={`${styles.statusChip} ${styles[`chip_${tx.status}`]}`}>
-            {(currentStep?.icon || OFF_TRACK_STATUS[tx.status]?.icon)} {currentStep?.label || OFF_TRACK_STATUS[tx.status]?.label || tx.status}
+            {(currentStep?.icon || OFF_TRACK_STATUS[tx.status]?.icon)} {libelleStatut(t, tx.status)}
           </span>
           {tx.finalOffer?.totalAmount && (
-            <p className={styles.headerPrice}>{fmtPrice(tx.finalOffer.totalAmount, tx.finalOffer.currency)}</p>
+            <p className={styles.headerPrice}>{fp(tx.finalOffer.totalAmount, tx.finalOffer.currency)}</p>
           )}
         </div>
       </div>
@@ -1027,10 +1050,10 @@ export default function IETransactionTracking() {
           <span style={{ fontSize: "1.4rem" }}>{tx.assignment.mode === "transitaire" ? "🚚" : "🧑‍💼"}</span>
           <div>
             <strong>
-              {tx.assignment.mode === "transitaire" ? "Transitaire assigné" : "Agent VIT AUTO assigné"} : {tx.assignment.assignedTo.firstName} {tx.assignment.assignedTo.lastName}
+              {tx.assignment.mode === "transitaire" ? t("itx.p.transitaire") : t("itx.p.agent")} : {tx.assignment.assignedTo.firstName} {tx.assignment.assignedTo.lastName}
             </strong>
             <p style={{ margin: "2px 0 0", fontSize: "0.82rem", color: "#64748b" }}>
-              Prend en charge la logistique de votre import{tx.assignment.assignedTo.email ? ` — ${tx.assignment.assignedTo.email}` : ""}
+              {t("itx.p.prendEnCharge")}{tx.assignment.assignedTo.email ? ` — ${tx.assignment.assignedTo.email}` : ""}
             </p>
           </div>
         </div>
@@ -1057,20 +1080,20 @@ export default function IETransactionTracking() {
           {/* Inspection indépendante */}
           {tx.independentInspection?.requested && (
             <div className={styles.section}>
-              <div className={styles.sectionHeader}><span><Ico e="🔍" /></span><h3>Inspection indépendante VIT AUTO</h3></div>
+              <div className={styles.sectionHeader}><span><Ico e="🔍" /></span><h3>{t("itx.i.titre")}</h3></div>
               <div className={styles.inspStatus}>
                 {tx.independentInspection.completedAt ? (
                   <>
-                    <span className={styles.inspDone}><Ico e="✅" /> Inspection terminée le {fmtDate(tx.independentInspection.completedAt)}</span>
+                    <span className={styles.inspDone}><Ico e="✅" /> {t("itx.i.terminee", { date: fd(tx.independentInspection.completedAt) })}</span>
                     {tx.independentInspection.reportNotes && (
                       <div className={styles.inspReport}>
-                        <strong>Rapport :</strong>
+                        <strong>{t("itx.i.rapport")}</strong>
                         <p>{tx.independentInspection.reportNotes}</p>
                       </div>
                     )}
                   </>
                 ) : (
-                  <span className={styles.inspPending}><Ico e="⏳" /> Demandée le {fmtDate(tx.independentInspection.requestedAt)} — En cours d'organisation par VIT AUTO</span>
+                  <span className={styles.inspPending}><Ico e="⏳" /> {t("itx.i.demandee", { date: fd(tx.independentInspection.requestedAt) })}</span>
                 )}
               </div>
             </div>
@@ -1079,21 +1102,21 @@ export default function IETransactionTracking() {
           {/* Évaluations */}
           {(tx.clientReview?.rating || tx.partnerReview?.rating) && (
             <div className={styles.section}>
-              <div className={styles.sectionHeader}><span><Ico e="⭐" /></span><h3>Évaluations</h3></div>
+              <div className={styles.sectionHeader}><span><Ico e="⭐" /></span><h3>{t("itx.ev.titre")}</h3></div>
               {tx.clientReview?.rating && (
                 <div className={styles.reviewCard}>
-                  <span className={styles.reviewRole}>Client</span>
+                  <span className={styles.reviewRole}>{t("itx.client")}</span>
                   <div className={styles.stars}>{"⭐".repeat(tx.clientReview.rating)}</div>
                   {tx.clientReview.comment && <p>{tx.clientReview.comment}</p>}
-                  <span className={styles.reviewDate}>{fmtDate(tx.clientReview.createdAt)}</span>
+                  <span className={styles.reviewDate}>{fd(tx.clientReview.createdAt)}</span>
                 </div>
               )}
               {tx.partnerReview?.rating && (
                 <div className={styles.reviewCard}>
-                  <span className={styles.reviewRole}>Fournisseur</span>
+                  <span className={styles.reviewRole}>{t("itx.fournisseur")}</span>
                   <div className={styles.stars}>{"⭐".repeat(tx.partnerReview.rating)}</div>
                   {tx.partnerReview.comment && <p>{tx.partnerReview.comment}</p>}
-                  <span className={styles.reviewDate}>{fmtDate(tx.partnerReview.createdAt)}</span>
+                  <span className={styles.reviewDate}>{fd(tx.partnerReview.createdAt)}</span>
                 </div>
               )}
             </div>
@@ -1107,12 +1130,12 @@ export default function IETransactionTracking() {
           {/* Ancien litige (avant le 2026-10-31), conservé pour l'historique */}
           {tx.dispute?.opened && (
             <div className={`${styles.section} ${styles.disputeSection}`}>
-              <div className={styles.sectionHeader}><span><Ico e="⚠" /></span><h3>Litige (ancien suivi)</h3></div>
-              <p><strong>Motif :</strong> {tx.dispute.reason}</p>
-              <p className={styles.disputeDate}>Ouvert le {fmtDate(tx.dispute.openedAt)}</p>
+              <div className={styles.sectionHeader}><span><Ico e="⚠" /></span><h3>{t("itx.l.titre")}</h3></div>
+              <p><strong>{t("itx.l.motif")}</strong> {tx.dispute.reason}</p>
+              <p className={styles.disputeDate}>{t("itx.l.ouvert", { date: fd(tx.dispute.openedAt) })}</p>
               {tx.dispute.resolution && (
                 <div className={styles.resolution}>
-                  <strong>Résolution VIT AUTO :</strong>
+                  <strong>{t("itx.l.resolution")}</strong>
                   <p>{tx.dispute.resolution}</p>
                 </div>
               )}
@@ -1127,7 +1150,7 @@ export default function IETransactionTracking() {
         <div className={styles.sidebar}>
           {/* Interlocuteur */}
           <div className={styles.sideCard}>
-            <h4>Votre interlocuteur</h4>
+            <h4>{t("itx.c.titre")}</h4>
             {(() => {
               const other = role === "client" ? tx.partner : tx.client;
               if (!other) return null;
@@ -1139,16 +1162,16 @@ export default function IETransactionTracking() {
                   <div>
                     <p className={styles.contactName}>{other.firstName} {other.lastName}</p>
                     {other.business?.name && <p className={styles.contactCo}>{other.business.name}</p>}
-                    <p className={styles.contactRole}>{role === "client" ? "Exportateur partenaire VIT AUTO" : "Client"}</p>
+                    <p className={styles.contactRole}>{role === "client" ? t("itx.c.exportateur") : t("itx.client")}</p>
                     {role === "partner" && (() => {
-                      const kycCfg = KYC_CFG[other.kycStatus] || null;
+                      const kycCfg = KYC_CFG[other.kycStatus] ? { ...KYC_CFG[other.kycStatus], label: libelleOu(t, `itx.kyc.${other.kycStatus}`, KYC_CFG[other.kycStatus].label) } : null;
                       return kycCfg ? (
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 6, padding: "3px 10px", borderRadius: 999, fontSize: ".75rem", fontWeight: 700, color: kycCfg.color, background: kycCfg.bg }}>
                           <Ico e={kycCfg.icon} /> {kycCfg.label}
                         </span>
                       ) : (
                         <span style={{ display: "inline-block", marginTop: 6, padding: "3px 10px", borderRadius: 999, fontSize: ".75rem", fontWeight: 700, color: "#64748b", background: "#f1f5f9" }}>
-                          KYC non soumis
+                          {t("itx.c.kycNonSoumis")}
                         </span>
                       );
                     })()}
@@ -1161,36 +1184,36 @@ export default function IETransactionTracking() {
           {/* Devis estimatif (Import Cost Engine) — avant l'offre finale contractuelle */}
           {!tx.finalOffer?.totalAmount && tx.costEstimate?.available && (
             <div className={styles.sideCard}>
-              <h4><Ico e="🧮" /> Devis estimatif</h4>
+              <h4><Ico e="🧮" /> {t("itx.dv.titre")}</h4>
               <div className={styles.finLines}>
-                <div className={styles.finLine}><span>Véhicule</span><strong>{fmtPrice(tx.costEstimate.breakdown.vehiclePrice, tx.costEstimate.currency)}</strong></div>
-                <div className={styles.finLine}><span>Transport intérieur</span><strong>{fmtPrice(tx.costEstimate.breakdown.inlandTransport, tx.costEstimate.currency)}</strong></div>
-                <div className={styles.finLine}><span>Fret maritime</span><strong>{fmtPrice(tx.costEstimate.breakdown.seaFreight, tx.costEstimate.currency)}</strong></div>
-                <div className={styles.finLine}><span>Assurance</span><strong>{fmtPrice(tx.costEstimate.breakdown.insurance, tx.costEstimate.currency)}</strong></div>
-                <div className={styles.finLine}><span>Frais portuaires</span><strong>{fmtPrice(tx.costEstimate.breakdown.portFees, tx.costEstimate.currency)}</strong></div>
-                <div className={styles.finLine}><span>Douanes / transit</span><strong>{fmtPrice(tx.costEstimate.breakdown.customs, tx.costEstimate.currency)}</strong></div>
-                <div className={styles.finLine}><span>Livraison finale</span><strong>{fmtPrice(tx.costEstimate.breakdown.delivery, tx.costEstimate.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("itx.f.vehicule")}</span><strong>{fp(tx.costEstimate.breakdown.vehiclePrice, tx.costEstimate.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("iel.cout.inlandTransport")}</span><strong>{fp(tx.costEstimate.breakdown.inlandTransport, tx.costEstimate.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("iel.cout.seaFreight")}</span><strong>{fp(tx.costEstimate.breakdown.seaFreight, tx.costEstimate.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("itx.l.assurance")}</span><strong>{fp(tx.costEstimate.breakdown.insurance, tx.costEstimate.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("iel.cout.portFees")}</span><strong>{fp(tx.costEstimate.breakdown.portFees, tx.costEstimate.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("iel.cout.customs")}</span><strong>{fp(tx.costEstimate.breakdown.customs, tx.costEstimate.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("iel.cout.delivery")}</span><strong>{fp(tx.costEstimate.breakdown.delivery, tx.costEstimate.currency)}</strong></div>
                 {/* Frais de service acheteur (suspendu depuis le 2026-10-30) : affiché seulement s'il existe. */}
-                {tx.costEstimate.breakdown.commission > 0 && <div className={styles.finLine}><span>Frais de service VIT AUTO</span><strong>{fmtPrice(tx.costEstimate.breakdown.commission, tx.costEstimate.currency)}</strong></div>}
-                <div className={`${styles.finLine} ${styles.finTotal}`}><span>TOTAL ESTIMÉ</span><strong>{fmtPrice(tx.costEstimate.grandTotal, tx.costEstimate.currency)}</strong></div>
+                {tx.costEstimate.breakdown.commission > 0 && <div className={styles.finLine}><span>{t("iel.cout.commission")}</span><strong>{fp(tx.costEstimate.breakdown.commission, tx.costEstimate.currency)}</strong></div>}
+                <div className={`${styles.finLine} ${styles.finTotal}`}><span>{t("itx.dv.total")}</span><strong>{fp(tx.costEstimate.grandTotal, tx.costEstimate.currency)}</strong></div>
               </div>
-              <p className={styles.actionNote}>Estimation automatique — l'offre finale du fournisseur fera foi.</p>
+              <p className={styles.actionNote}>{t("itx.dv.note")}</p>
             </div>
           )}
 
           {/* Récap financier */}
           {tx.finalOffer?.totalAmount && (
             <div className={styles.sideCard}>
-              <h4>Récapitulatif financier</h4>
+              <h4>{t("itx.f.titre")}</h4>
               <div className={styles.finLines}>
-                <div className={styles.finLine}><span>Véhicule</span><strong>{fmtPrice(tx.finalOffer.vehiclePrice, tx.finalOffer.currency)}</strong></div>
-                <div className={styles.finLine}><span>Export</span><strong>{fmtPrice(tx.finalOffer.exportFees, tx.finalOffer.currency)}</strong></div>
-                <div className={styles.finLine}><span>Transport</span><strong>{fmtPrice(tx.finalOffer.shippingCost, tx.finalOffer.currency)}</strong></div>
-                {tx.finalOffer.insurance > 0 && <div className={styles.finLine}><span>Assurance</span><strong>{fmtPrice(tx.finalOffer.insurance, tx.finalOffer.currency)}</strong></div>}
-                <div className={`${styles.finLine} ${styles.finTotal}`}><span>TOTAL</span><strong>{fmtPrice(tx.finalOffer.totalAmount, tx.finalOffer.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("itx.f.vehicule")}</span><strong>{fp(tx.finalOffer.vehiclePrice, tx.finalOffer.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("itx.f.export")}</span><strong>{fp(tx.finalOffer.exportFees, tx.finalOffer.currency)}</strong></div>
+                <div className={styles.finLine}><span>{t("itx.f.transport")}</span><strong>{fp(tx.finalOffer.shippingCost, tx.finalOffer.currency)}</strong></div>
+                {tx.finalOffer.insurance > 0 && <div className={styles.finLine}><span>{t("itx.l.assurance")}</span><strong>{fp(tx.finalOffer.insurance, tx.finalOffer.currency)}</strong></div>}
+                <div className={`${styles.finLine} ${styles.finTotal}`}><span>{t("itx.l.total")}</span><strong>{fp(tx.finalOffer.totalAmount, tx.finalOffer.currency)}</strong></div>
               </div>
               {tx.payment?.escrowRef && (
-                <p className={styles.escrowRef}>Réf. paiement (ancien flux) : {tx.payment.escrowRef}</p>
+                <p className={styles.escrowRef}>{t("itx.refAncien")} {tx.payment.escrowRef}</p>
               )}
               {/* Justificatif d'un paiement réel : reçu si payé via VIT AUTO, attestation
                   de règlement si réglé en direct et confirmé par l'exportateur. */}
@@ -1209,7 +1232,7 @@ export default function IETransactionTracking() {
                     URL.revokeObjectURL(url);
                   }}
                 >
-                  <Ico e="📥" /> {tx.payment?.paidAt ? "Télécharger le reçu" : "Télécharger l'attestation de règlement"}
+                  <Ico e="📥" /> {tx.payment?.paidAt ? t("itx.f.recu") : t("itx.f.attestation")}
                 </button>
               )}
             </div>
@@ -1230,14 +1253,14 @@ export default function IETransactionTracking() {
                 setChatOpen(true);
               }}
             >
-              <h4><Ico e="💬" /> Messagerie sécurisée</h4>
-              <p className={styles.chatNote}>Toutes vos communications sont enregistrées et sécurisées sur VIT AUTO. Cliquez pour ouvrir la conversation.</p>
+              <h4><Ico e="💬" /> {t("itx.m.titre")}</h4>
+              <p className={styles.chatNote}>{t("itx.m.note")}</p>
             </button>
           )}
 
           {/* Lien vers l'annonce */}
           <Link to={`/import-export/listings/${tx.listing?._id}`} className={styles.listingLink}>
-            <Ico e="👁" /> Voir l'annonce complète
+            <Ico e="👁" /> {t("itx.voirAnnonce")}
           </Link>
         </div>
       </div>
