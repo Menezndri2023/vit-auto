@@ -15,6 +15,7 @@ import { checkSelfieQuality } from "../utils/selfie.js";
 import { validateExpiryDate } from "../utils/idValidation.js";
 import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS, INTERNATIONAL_LICENSE_CODE, INTERNATIONAL_LICENSE_LABEL } from "../constants/licenseCategories";
 import { WORLD_COUNTRIES } from "../data/worldCountries";
+import { libelleOu, localeDe } from "../utils/localeLangue";
 import styles from "./KYC.module.css";
 
 const DOC_TYPES = [
@@ -43,7 +44,8 @@ const KYC_STATUS = {
 
 export default function KYC() {
   const { user, token, updateUser } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Partenaire (2026-12-01) : sans returnTo, il était renvoyé vers /dashboard —
@@ -207,7 +209,7 @@ export default function KYC() {
     try {
       await api.post("/api/auth/resend-verification", { email: user?.email });
       setEmailResent(true);
-    } catch (err) { setEmailError(err.message || "Erreur d'envoi."); }
+    } catch (err) { setEmailError(err.message || t("kyc.e.envoi")); }
   };
 
   /* ════════ STEP 2 — Document + OCR ══════════════════════════════════════ */
@@ -263,23 +265,23 @@ export default function KYC() {
       setOcrData(extracted);
       setDocImageOk(true);
     } catch {
-      setOcrError("Erreur OCR. Réessayez avec une image plus nette.");
+      setOcrError(t("kyc.e.ocr"));
     } finally {
       setOcrRunning(false);
       setOcrProgress(100);
     }
-  }, [docType, languesOcr]);
+  }, [docType, languesOcr, t]);
 
   const processDocumentImage = useCallback(async (file, side) => {
     if (!file) return;
     const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowed.includes(file.type)) { setDocQualityError("Format non autorisé. Utilisez JPG, PNG ou WebP."); return; }
-    if (file.size > 15 * 1024 * 1024) { setDocQualityError("Fichier trop volumineux (max 15 Mo)."); return; }
+    if (!allowed.includes(file.type)) { setDocQualityError(t("kyc.e.format")); return; }
+    if (file.size > 15 * 1024 * 1024) { setDocQualityError(t("kyc.e.lourd")); return; }
 
     const reader = new FileReader();
     reader.onload = (e) => processDocumentImageUrl(e.target.result, side);
     reader.readAsDataURL(file);
-  }, [processDocumentImageUrl]);
+  }, [processDocumentImageUrl, t]);
 
   // Capture native (iOS/Android) — ouvre directement l'appareil photo/galerie
   // du système au lieu du sélecteur de fichier web (décision produit validée :
@@ -325,25 +327,25 @@ export default function KYC() {
       }
     } catch (err) {
       setCameraError(
-        err.name === "NotAllowedError" ? "Accès caméra refusé. Autorisez la caméra dans votre navigateur."
-          : err.name === "NotFoundError" ? "Aucune caméra détectée. Importez un selfie depuis votre galerie."
-          : "Impossible d'activer la caméra."
+        err.name === "NotAllowedError" ? t("kyc.e.cameraRefusee")
+          : err.name === "NotFoundError" ? t("kyc.e.aucuneCamera")
+          : t("kyc.e.camera")
       );
       setCameraActive(false);
     }
-  }, []);
+  }, [t]);
 
   const handleCaptureSelfie = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return;
     const video = videoRef.current;
-    if (video.readyState < 2 || video.videoWidth === 0) { setSelfieError("Caméra pas encore prête."); return; }
+    if (video.readyState < 2 || video.videoWidth === 0) { setSelfieError(t("kyc.e.pasPrete")); return; }
     const canvas = canvasRef.current;
     canvas.width = video.videoWidth; canvas.height = video.videoHeight;
     canvas.getContext("2d").drawImage(video, 0, 0);
     const url = canvas.toDataURL("image/jpeg", 0.92);
     handleStopCamera();
     await processSelfie(url);
-  }, [handleStopCamera, processSelfie]);
+  }, [handleStopCamera, processSelfie, t]);
 
   const handleSelfieUpload = useCallback(async (e) => {
     const file = e.target.files?.[0];
@@ -393,7 +395,7 @@ export default function KYC() {
         kycBadge:          data.kycBadge,
         documentsVerified: data.kycStatus === "VERIFIE",
       });
-    } catch (err) { setSubmitError(err.message || "Connexion impossible. Vérifiez votre réseau."); }
+    } catch (err) { setSubmitError(err.message || t("kyc.e.connexion")); }
     finally { setSubmitting(false); }
   };
 
@@ -418,12 +420,12 @@ export default function KYC() {
   const processLicenseImage = useCallback(async (file, side) => {
     if (!file) return;
     const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowed.includes(file.type)) { setLicenseError("Format non autorisé. Utilisez JPG, PNG ou WebP."); return; }
-    if (file.size > 15 * 1024 * 1024) { setLicenseError("Fichier trop volumineux (max 15 Mo)."); return; }
+    if (!allowed.includes(file.type)) { setLicenseError(t("kyc.e.format")); return; }
+    if (file.size > 15 * 1024 * 1024) { setLicenseError(t("kyc.e.lourd")); return; }
     const reader = new FileReader();
     reader.onload = (e) => processLicenseImageUrl(e.target.result, side);
     reader.readAsDataURL(file);
-  }, [processLicenseImageUrl]);
+  }, [processLicenseImageUrl, t]);
 
   const captureLicenseNative = useCallback(async (side) => {
     try {
@@ -433,8 +435,8 @@ export default function KYC() {
   }, [processLicenseImageUrl]);
 
   const handleSubmitLicense = async () => {
-    if (!licenseFrontUrl || !licenseBackUrl) { setLicenseError("Le recto et le verso du permis sont obligatoires."); return; }
-    if (!licenseNumber.trim()) { setLicenseError("Le numéro de permis est obligatoire."); return; }
+    if (!licenseFrontUrl || !licenseBackUrl) { setLicenseError(t("kyc.e.rectoVerso")); return; }
+    if (!licenseNumber.trim()) { setLicenseError(t("kyc.e.numero")); return; }
     setLicenseSubmitting(true); setLicenseError("");
     try {
       const frontHash = await hashDocument(licenseFrontUrl);
@@ -456,7 +458,7 @@ export default function KYC() {
       setLicenseSubmitted(true);
       try { localStorage.removeItem(`vit_driver_intent_${driverIntentUserId}`); } catch { /* ignore */ }
     } catch (err) {
-      setLicenseError(err.message || "Erreur lors de l'enregistrement du permis.");
+      setLicenseError(err.message || t("kyc.e.permis"));
     } finally {
       setLicenseSubmitting(false);
     }
@@ -473,15 +475,16 @@ export default function KYC() {
       <div className={styles.page}>
         <div className={styles.gateBox}>
           <div className={styles.gateIcon}><Ico e="🔐" /></div>
-          <h2>Connexion requise</h2>
-          <p>Vous devez être connecté pour vérifier votre identité.</p>
-          <button className={styles.primaryBtn} onClick={() => navigate("/login")}>Se connecter</button>
+          <h2>{t("kyc.g.titre")}</h2>
+          <p>{t("kyc.g.texte")}</p>
+          <button className={styles.primaryBtn} onClick={() => navigate("/login")}>{t("kyc.g.connecter")}</button>
         </div>
       </div>
     );
   }
 
-  const statusCfg  = KYC_STATUS[kycResult?.kycStatus] || KYC_STATUS["EN_ATTENTE"];
+  const cleStatut  = KYC_STATUS[kycResult?.kycStatus] ? kycResult.kycStatus : "EN_ATTENTE";
+  const statusCfg  = { ...KYC_STATUS[cleStatut], label: libelleOu(t, `kyc.statut.${cleStatut}`, KYC_STATUS[cleStatut].label) };
   // Verso obligatoire pour CNI, permis et carte de séjour
   const versoRequired = ["cni", "permis", "carte_sejour"].includes(docType);
   const canGoStep3 = docImageOk && (!versoRequired || docBackOk);
@@ -508,12 +511,12 @@ export default function KYC() {
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <div className={styles.hero}>
         <div>
-          <h1 className={styles.heroTitle}>Vérification d'identité KYC</h1>
+          <h1 className={styles.heroTitle}>{t("kyc.h.titre")}</h1>
           <p className={styles.heroSub}>{dejaVerifie
-            ? (estPartenaire ? "Votre identité est vérifiée : votre compte partenaire peut publier." : "Votre identité est vérifiée : toutes les réservations vous sont ouvertes.")
+            ? (estPartenaire ? t("kyc.h.verifiePartenaire") : t("kyc.h.verifieClient"))
             : user?.role === "partenaire"
-              ? "Faites vérifier votre identité pour valider votre compte partenaire et publier vos annonces."
-              : "Complétez votre dossier pour accéder aux réservations VIT AUTO."}</p>
+              ? t("kyc.h.partenaire")
+              : t("kyc.h.client")}</p>
         </div>
         <div className={styles.heroProgress}>
           <svg viewBox="0 0 44 44" className={styles.heroProgressCircle}>
@@ -529,7 +532,7 @@ export default function KYC() {
           {/* Légende (2026-12-01) : l'anneau compte les 3 éléments à fournir
               (e-mail, pièce, selfie), la barre affiche 4 étapes dont
               « Résultat » — sans légende, « 1/3 » semblait faux. */}
-          <span className={styles.heroProgressLegende}>fournis</span>
+          <span className={styles.heroProgressLegende}>{t("kyc.h.fournis")}</span>
         </div>
       </div>
 
@@ -543,7 +546,7 @@ export default function KYC() {
               role={step > s.id ? "button" : undefined}
             >
               <div className={styles.stepDotCircle}>{step > s.id ? <Check size={18} aria-hidden="true" /> : <Ico e={s.icon} />}</div>
-              <span className={styles.stepDotLabel}>{s.label}</span>
+              <span className={styles.stepDotLabel}>{libelleOu(t, `kyc.etape.${s.id}`, s.label)}</span>
             </div>
             {i < STEPS.length - 1 && (
               <div className={[styles.stepLine, step > s.id ? styles.stepLineDone : ""].filter(Boolean).join(" ")} />
@@ -558,8 +561,8 @@ export default function KYC() {
           <div className={styles.cardHeader}>
             <span className={styles.cardHeaderIcon}><Ico e="📧" /></span>
             <div>
-              <h2 className={styles.cardTitle}>Coordonnées de contact</h2>
-              <p className={styles.cardDesc}>Vérifiez votre email et téléphone avant de continuer.</p>
+              <h2 className={styles.cardTitle}>{t("kyc.s1.titre")}</h2>
+              <p className={styles.cardDesc}>{t("kyc.s1.desc")}</p>
             </div>
           </div>
 
@@ -569,25 +572,25 @@ export default function KYC() {
               <div className={styles.verifyRow}>
                 <div className={[styles.verifyDot, emailVerified ? styles.verifyDotOk : styles.verifyDotPending].join(" ")} />
                 <div className={styles.verifyInfo}>
-                  <span className={styles.verifyLabel}>Adresse email</span>
+                  <span className={styles.verifyLabel}>{t("kyc.s1.email")}</span>
                   <span className={styles.verifyValue}>{user.email}</span>
                 </div>
                 {emailVerified
-                  ? <span className={styles.badgeOk}>✓ Vérifié</span>
+                  ? <span className={styles.badgeOk}>✓ {t("kyc.s1.verifie")}</span>
                   : emailVerifRequired
-                    ? <span className={styles.badgePending}>Non confirmé</span>
-                    : <span className={styles.badgePending}>Facultatif pour l'instant</span>}
+                    ? <span className={styles.badgePending}>{t("kyc.s1.nonConfirme")}</span>
+                    : <span className={styles.badgePending}>{t("kyc.s1.facultatif")}</span>}
               </div>
               {!emailVerified && (
                 <div className={styles.verifyAction}>
                   {!emailResent
-                    ? <button className={styles.actionBtn} onClick={handleResendEmail}><Ico e="📨" /> Renvoyer le lien</button>
-                    : <div className={styles.infoBox}><strong>Email envoyé !</strong><p>Cliquez sur le lien reçu à <em>{user.email}</em>, puis revenez et actualisez la page.</p></div>
+                    ? <button className={styles.actionBtn} onClick={handleResendEmail}><Ico e="📨" /> {t("kyc.s1.renvoyer")}</button>
+                    : <div className={styles.infoBox}><strong>{t("kyc.s1.envoye")}</strong><p>{t("kyc.s1.cliquez")} <em>{user.email}</em>{t("kyc.s1.cliquezSuite")}</p></div>
                   }
                   {emailError && <p className={styles.errorMsg}>{emailError}</p>}
                   {!emailVerifRequired && (
                     <p style={{ marginTop: 8, fontSize: "0.82rem", color: "#94a3b8" }}>
-                      La confirmation par email est momentanément facultative — vous pouvez continuer votre dossier sans attendre le lien.
+                      {t("kyc.s1.momentane")}
                     </p>
                   )}
                 </div>
@@ -604,13 +607,13 @@ export default function KYC() {
               <div className={styles.verifyRow}>
                 <div className={styles.verifyDot} />
                 <div className={styles.verifyInfo}>
-                  <span className={styles.verifyLabel}>Téléphone</span>
+                  <span className={styles.verifyLabel}>{t("kyc.s1.telephone")}</span>
                   <span className={styles.verifyValue}>{user.phone}</span>
                 </div>
-                <span className={styles.badgePending}>Non requis pour l'instant</span>
+                <span className={styles.badgePending}>{t("kyc.s1.nonRequis")}</span>
               </div>
               <div className={styles.infoBox}>
-                <p>Seule votre adresse email doit être confirmée pour continuer — aucune confirmation par SMS n'est requise pour l'instant.</p>
+                <p>{t("kyc.s1.sms")}</p>
               </div>
             </div>
           )}
@@ -621,12 +624,12 @@ export default function KYC() {
                 confirmation par SMS (voir section Téléphone ci-dessus). */}
             <button className={styles.primaryBtn} onClick={() => setStep(2)}
               disabled={hasEmail && emailVerifRequired && !emailVerified}>
-              {(hasEmail && emailVerifRequired && !emailVerified) ? "Complétez la vérification" : "Continuer →"}
+              {(hasEmail && emailVerifRequired && !emailVerified) ? t("kyc.s1.completez") : t("kyc.continuer")}
             </button>
           </div>
           {(hasEmail && emailVerifRequired && !emailVerified) && (
             <p className={styles.gateMsg}>
-              Votre email doit être vérifié pour continuer.
+              {t("kyc.s1.doitEtre")}
             </p>
           )}
         </div>
@@ -638,25 +641,25 @@ export default function KYC() {
           <div className={styles.cardHeader}>
             <span className={styles.cardHeaderIcon}><Ico e="📄" /></span>
             <div>
-              <h2 className={styles.cardTitle}>Document d'identité</h2>
-              <p className={styles.cardDesc}>Prenez une photo nette. Le système lit automatiquement vos informations.</p>
+              <h2 className={styles.cardTitle}>{t("kyc.s2.titre")}</h2>
+              <p className={styles.cardDesc}>{t("kyc.s2.desc")}</p>
             </div>
           </div>
 
           <div className={styles.kycNotice}>
             <span className={styles.kycNoticeIcon}><Ico e="⚠" /></span>
-            <span>La photo est <strong>obligatoire</strong>. Les données lues automatiquement par OCR ne peuvent pas être modifiées. En cas de lisibilité insuffisante, votre dossier sera examiné manuellement.</span>
+            <span>{t("kyc.s2.avisA")} <strong>{t("kyc.s2.avisB")}</strong>{t("kyc.s2.avisC")}</span>
           </div>
 
           {/* Type de document */}
           <div className={styles.fieldGroup}>
-            <label className={styles.fieldLabel}>Type de document</label>
+            <label className={styles.fieldLabel}>{t("kyc.s2.type")}</label>
             <div className={styles.docTypeGrid}>
               {DOC_TYPES.map((d) => (
                 <button key={d.value} type="button"
                   className={[styles.docTypeBtn, docType === d.value ? styles.docTypeBtnActive : ""].join(" ")}
                   onClick={() => { setDocType(d.value); resetDocument(); }}>
-                  <span className={styles.docTypeBtnIcon}><Ico e={d.icon} /></span><span>{d.label}</span>
+                  <span className={styles.docTypeBtnIcon}><Ico e={d.icon} /></span><span>{libelleOu(t, `kyc.doc.${d.value}`, d.label)}</span>
                 </button>
               ))}
             </div>
@@ -665,24 +668,24 @@ export default function KYC() {
           {/* Upload recto */}
           <div className={[styles.uploadBlock, docImageOk ? styles.uploadBlockDone : ""].join(" ")}>
             <div className={styles.uploadBlockHeader}>
-              <span><Ico e="📷" /> Recto du document</span>
-              {docImageOk && <span className={styles.uploadDoneTag}>✓ Analysé</span>}
+              <span><Ico e="📷" /> {t("kyc.s2.recto")}</span>
+              {docImageOk && <span className={styles.uploadDoneTag}>✓ {t("kyc.s2.analyse")}</span>}
             </div>
-            <p className={styles.uploadHint}>JPG · PNG · WebP — Bonne lumière, document entier visible — Max 15 Mo</p>
+            <p className={styles.uploadHint}>{t("kyc.s2.aide")}</p>
 
             {!docFrontUrl ? (
               <div className={styles.uploadZone} onClick={() => Capacitor.isNativePlatform() ? captureDocumentNative("front") : frontRef.current?.click()}>
                 <div className={styles.uploadZoneInner}>
                   <span className={styles.uploadZoneIcon}><Ico e="📷" /></span>
-                  <span className={styles.uploadZoneLabel}>Cliquez pour uploader la photo recto</span>
-                  <span className={styles.uploadZoneSub}>Ou glissez-déposez votre image ici</span>
+                  <span className={styles.uploadZoneLabel}>{t("kyc.s2.cliquezRecto")}</span>
+                  <span className={styles.uploadZoneSub}>{t("kyc.s2.glisser")}</span>
                 </div>
               </div>
             ) : (
               <div className={styles.docPreviewBlock}>
-                <img src={docFrontUrl} alt="Recto document" className={styles.docPreview} />
+                <img src={docFrontUrl} alt={t("kyc.s2.recto")} className={styles.docPreview} />
                 {!ocrRunning && (
-                  <button className={styles.retakeBtn} onClick={resetDocument}><Ico e="🔄" /> Changer de document</button>
+                  <button className={styles.retakeBtn} onClick={resetDocument}><Ico e="🔄" /> {t("kyc.s2.changer")}</button>
                 )}
               </div>
             )}
@@ -695,14 +698,14 @@ export default function KYC() {
                 <div className={styles.ocrProgressBar}>
                   <div className={styles.ocrProgressFill} style={{ width: `${ocrProgress}%` }} />
                 </div>
-                <p className={styles.ocrProgressText}>Lecture OCR en cours… {ocrProgress}%</p>
+                <p className={styles.ocrProgressText}>{t("kyc.s2.lecture", { p: ocrProgress })}</p>
               </div>
             )}
 
             {docQualityError && <p className={styles.errorMsg}><Ico e="❌" /> {docQualityError}</p>}
             {ocrError        && <p className={styles.errorMsg}><Ico e="❌" /> {ocrError}</p>}
             {docQuality?.ok && !ocrRunning && !ocrError && (
-              <p className={styles.successMsg}>✓ Qualité image acceptable ({docQuality.score}/100)</p>
+              <p className={styles.successMsg}>✓ {t("kyc.s2.qualite", { s: docQuality.score })}</p>
             )}
           </div>
 
@@ -710,25 +713,25 @@ export default function KYC() {
           {versoRequired && docFrontUrl && docImageOk && (
             <div className={[styles.uploadBlock, docBackOk ? styles.uploadBlockDone : styles.uploadBlockRequired].join(" ")} style={{ marginTop: 12 }}>
               <div className={styles.uploadBlockHeader}>
-                <span><Ico e="📷" /> Verso — {docType === "cni" ? "CNI" : docType === "permis" ? "Permis de conduire" : "Document"} <span className={styles.requiredTag}>Obligatoire</span></span>
-                {docBackOk && <span className={styles.uploadDoneTag}>✓ Verso accepté</span>}
+                <span><Ico e="📷" /> {t("kyc.s2.verso")} — {docType === "cni" ? t("kyc.s2.cni") : docType === "permis" ? t("kyc.doc.permis") : t("kyc.etape.2")} <span className={styles.requiredTag}>{t("kyc.obligatoire")}</span></span>
+                {docBackOk && <span className={styles.uploadDoneTag}>✓ {t("kyc.s2.versoOk")}</span>}
               </div>
               <p className={styles.uploadHint}>
-                Le recto seul ne suffit pas. Le verso est obligatoire pour vérifier l'authenticité de votre document.
+                {t("kyc.s2.versoAide")}
               </p>
               {!docBackUrl ? (
                 <div className={styles.uploadZone} style={{ borderColor: "#fca5a5", background: "#fff7f7" }} onClick={() => Capacitor.isNativePlatform() ? captureDocumentNative("back") : backRef.current?.click()}>
                   <div className={styles.uploadZoneInner}>
                     <span className={styles.uploadZoneIcon}><Ico e="📷" /></span>
-                    <span className={styles.uploadZoneLabel}>Uploader le verso de votre CNI</span>
-                    <span className={styles.uploadZoneSub}>JPG · PNG · WebP — Max 15 Mo</span>
+                    <span className={styles.uploadZoneLabel}>{t("kyc.s2.uploaderVerso")}</span>
+                    <span className={styles.uploadZoneSub}>{t("kyc.s2.formats")}</span>
                   </div>
                 </div>
               ) : (
                 <div className={styles.docPreviewBlock}>
-                  <img src={docBackUrl} alt="Verso CNI" className={styles.docPreview} style={{ maxHeight: 150 }} />
+                  <img src={docBackUrl} alt={t("kyc.s2.uploaderVerso")} className={styles.docPreview} style={{ maxHeight: 150 }} />
                   <button className={styles.retakeBtn} onClick={() => { setDocBackUrl(null); setDocBackHash(null); setDocBackOk(false); }}>
-                    <Ico e="🔄" /> Changer le verso
+                    <Ico e="🔄" /> {t("kyc.s2.changerVerso")}
                   </button>
                 </div>
               )}
@@ -743,8 +746,8 @@ export default function KYC() {
               <div className={styles.ocrResultHeader}>
                 <span className={styles.ocrResultIcon}>{ocrData._lowQuality ? "⚠️" : "✅"}</span>
                 <div className={styles.ocrResultTitles}>
-                  <strong>{ocrData._lowQuality ? "Lisibilité faible — examen manuel" : "Données extraites automatiquement"}</strong>
-                  <span className={styles.ocrConfBadge}>OCR : {ocrData.ocrConfidence}% de confiance</span>
+                  <strong>{ocrData._lowQuality ? t("kyc.o.faible") : t("kyc.o.extraites")}</strong>
+                  <span className={styles.ocrConfBadge}>{t("kyc.o.confiance", { p: ocrData.ocrConfidence })}</span>
                 </div>
                 <span className={styles.ocrLockIcon}><Ico e="🔒" /></span>
               </div>
@@ -752,36 +755,36 @@ export default function KYC() {
               {/* Afficher seulement les champs réellement extraits */}
               {(ocrData.firstName || ocrData.lastName || ocrData.documentNumber || ocrData.issuingCountry || ocrData.birthDate || ocrData.expiryDate) ? (
                 <div className={styles.ocrGrid}>
-                  {ocrData.firstName     && <OcrField label="Prénom"        value={ocrData.firstName} />}
-                  {ocrData.lastName      && <OcrField label="Nom"           value={ocrData.lastName} />}
-                  {ocrData.birthDate     && <OcrField label="Date de naissance" value={new Date(ocrData.birthDate + "T00:00:00").toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })} />}
-                  {ocrData.gender        && <OcrField label="Sexe"          value={ocrData.gender === "M" ? "Masculin" : "Féminin"} />}
-                  {ocrData.documentNumber && <OcrField label="N° Document"   value={ocrData.documentNumber} />}
-                  {ocrData.expiryDate    && <OcrField label="Expiration"    value={new Date(ocrData.expiryDate + "T00:00:00").toLocaleDateString("fr-FR")} expired={expiryValid.ok === false} />}
-                  {ocrData.issuingCountry && <OcrField label="Pays émetteur" value={ocrData.issuingCountry} />}
+                  {ocrData.firstName     && <OcrField label={t("kyc.o.prenom")}        value={ocrData.firstName} />}
+                  {ocrData.lastName      && <OcrField label={t("kyc.o.nom")}           value={ocrData.lastName} />}
+                  {ocrData.birthDate     && <OcrField label={t("kyc.o.naissance")} value={new Date(ocrData.birthDate + "T00:00:00").toLocaleDateString(loc, { day: "2-digit", month: "long", year: "numeric" })} />}
+                  {ocrData.gender        && <OcrField label={t("kyc.o.sexe")}          value={ocrData.gender === "M" ? t("kyc.o.masculin") : t("kyc.o.feminin")} />}
+                  {ocrData.documentNumber && <OcrField label={t("kyc.o.numero")}   value={ocrData.documentNumber} />}
+                  {ocrData.expiryDate    && <OcrField label={t("kyc.o.expiration")}    value={new Date(ocrData.expiryDate + "T00:00:00").toLocaleDateString(loc)} expired={expiryValid.ok === false} />}
+                  {ocrData.issuingCountry && <OcrField label={t("kyc.o.paysEmetteur")} value={ocrData.issuingCountry} />}
                 </div>
               ) : (
                 <p style={{ fontSize: ".85rem", color: "#92400e", margin: "4px 0 0" }}>
-                  Aucune donnée lisible extraite — votre dossier sera examiné manuellement à partir de la photo du document.
+                  {t("kyc.o.aucune")}
                 </p>
               )}
 
               {ocrData.ocrConfidence < 55 && !ocrData._lowQuality && (
                 <div className={styles.ocrWarnBox}>
-                  Confiance OCR faible ({ocrData.ocrConfidence}%) — votre dossier sera examiné par notre équipe.
+                  {t("kyc.o.confianceFaible", { p: ocrData.ocrConfidence })}
                 </div>
               )}
             </div>
           )}
 
           <div className={styles.cardFooter}>
-            <button className={styles.secondaryBtn} onClick={() => setStep(1)}>← Retour</button>
+            <button className={styles.secondaryBtn} onClick={() => setStep(1)}>{t("kyc.retour")}</button>
             <button className={styles.primaryBtn} onClick={() => setStep(3)} disabled={!canGoStep3}>
               {!docImageOk
-                ? "Uploadez d'abord le recto"
+                ? t("kyc.s2.dAbord")
                 : versoRequired && !docBackOk
-                ? `Le verso du ${docType === "cni" ? "CNI" : "permis"} est obligatoire`
-                : "Continuer → Selfie"}
+                ? (docType === "cni" ? t("kyc.s2.versoCni") : t("kyc.s2.versoPermis"))
+                : t("kyc.s2.versSelfie")}
             </button>
           </div>
         </div>
@@ -793,8 +796,8 @@ export default function KYC() {
           <div className={styles.cardHeader}>
             <span className={styles.cardHeaderIcon}><Ico e="🤳" /></span>
             <div>
-              <h2 className={styles.cardTitle}>Selfie de vérification</h2>
-              <p className={styles.cardDesc}>Prenez une photo de votre visage. Notre équipe la compare à votre document — aucune analyse automatique du visage.</p>
+              <h2 className={styles.cardTitle}>{t("kyc.s3.titre")}</h2>
+              <p className={styles.cardDesc}>{t("kyc.s3.desc")}</p>
             </div>
           </div>
 
@@ -802,14 +805,14 @@ export default function KYC() {
             <div className={styles.selfieActions}>
               {Capacitor.isNativePlatform() ? (
                 <>
-                  <button className={styles.cameraBtn} onClick={() => handleNativeSelfie("camera")}><Ico e="📷" /> Prendre un selfie</button>
-                  <button className={styles.uploadBtnLabel} onClick={() => handleNativeSelfie("gallery")}><Ico e="📎" /> Importer depuis la galerie</button>
+                  <button className={styles.cameraBtn} onClick={() => handleNativeSelfie("camera")}><Ico e="📷" /> {t("kyc.s3.prendre")}</button>
+                  <button className={styles.uploadBtnLabel} onClick={() => handleNativeSelfie("gallery")}><Ico e="📎" /> {t("kyc.s3.importer")}</button>
                 </>
               ) : (
                 <>
-                  <button className={styles.cameraBtn} onClick={handleStartCamera}><Ico e="📷" /> Prendre un selfie</button>
+                  <button className={styles.cameraBtn} onClick={handleStartCamera}><Ico e="📷" /> {t("kyc.s3.prendre")}</button>
                   <label className={styles.uploadBtnLabel}>
-                    <Ico e="📎" /> Importer depuis la galerie
+                    <Ico e="📎" /> {t("kyc.s3.importer")}
                     <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleSelfieUpload} />
                   </label>
                 </>
@@ -825,17 +828,17 @@ export default function KYC() {
                 {!videoReady && (
                   <div className={styles.cameraLoading}>
                     <div className={styles.cameraSpinner} />
-                    <span>Activation de la caméra…</span>
+                    <span>{t("kyc.s3.activation")}</span>
                   </div>
                 )}
               </div>
               <canvas ref={canvasRef} style={{ display: "none" }} />
-              {videoReady && <p className={styles.cameraHint}>Centrez votre visage dans le cadre ovale</p>}
+              {videoReady && <p className={styles.cameraHint}>{t("kyc.s3.centrez")}</p>}
               <div className={styles.cameraControls}>
                 <button className={styles.captureBtn} onClick={handleCaptureSelfie} disabled={!videoReady}>
-                  {videoReady ? "Capturer" : "Chargement…"}
+                  {videoReady ? t("kyc.s3.capturer") : t("kyc.s3.chargement")}
                 </button>
-                <button className={styles.cancelBtn} onClick={handleStopCamera}>Annuler</button>
+                <button className={styles.cancelBtn} onClick={handleStopCamera}>{t("kyc.annuler")}</button>
               </div>
               {cameraError && <p className={styles.errorMsg}>{cameraError}</p>}
             </div>
@@ -844,10 +847,10 @@ export default function KYC() {
           {selfieOk && selfieUrl && (
             <div className={styles.selfiePreview}>
               <img src={selfieUrl} alt="Selfie" className={styles.selfieImg} />
-              <div className={styles.selfieBadge}>✓ Selfie enregistré</div>
-              <p className={styles.ocrProgressText}>Notre équipe le comparera à votre pièce d'identité.</p>
+              <div className={styles.selfieBadge}>✓ {t("kyc.s3.enregistre")}</div>
+              <p className={styles.ocrProgressText}>{t("kyc.s3.comparera")}</p>
               <button className={styles.retakeBtn} onClick={() => { setSelfieOk(false); setSelfieUrl(null); }}>
-                <Ico e="🔄" /> Reprendre le selfie
+                <Ico e="🔄" /> {t("kyc.s3.reprendre")}
               </button>
             </div>
           )}
@@ -855,19 +858,19 @@ export default function KYC() {
           {selfieError && <p className={styles.errorMsg}>{selfieError}</p>}
 
           <div className={styles.selfieRules}>
-            <span className={styles.selfieRulesTitle}>Règles :</span>
+            <span className={styles.selfieRulesTitle}>{t("kyc.s3.regles")}</span>
             <ul>
-              <li>✓ Visage entier visible et centré</li>
-              <li>✓ Bonne lumière, fond neutre</li>
-              <li>✗ Pas de lunettes de soleil ni de masque</li>
-              <li>✗ Pas de filtre ni de retouche</li>
+              <li>✓ {t("kyc.s3.r1")}</li>
+              <li>✓ {t("kyc.s3.r2")}</li>
+              <li>✗ {t("kyc.s3.r3")}</li>
+              <li>✗ {t("kyc.s3.r4")}</li>
             </ul>
           </div>
 
           <div className={styles.cardFooter}>
-            <button className={styles.secondaryBtn} onClick={() => setStep(2)}>← Retour</button>
+            <button className={styles.secondaryBtn} onClick={() => setStep(2)}>{t("kyc.retour")}</button>
             <button className={styles.primaryBtn} onClick={() => setStep(4)} disabled={!canSubmit}>
-              {canSubmit ? "Continuer → Soumettre mon dossier" : "Prenez votre selfie pour continuer"}
+              {canSubmit ? t("kyc.s3.versSoumettre") : t("kyc.s3.prenez")}
             </button>
           </div>
         </div>
@@ -879,19 +882,19 @@ export default function KYC() {
           <div className={styles.cardHeader}>
             <span className={styles.cardHeaderIcon}><Ico e="🛡" /></span>
             <div>
-              <h2 className={styles.cardTitle}>Dossier KYC VIT AUTO</h2>
-              {!submitted && <p className={styles.cardDesc}>Vérifiez votre récapitulatif avant de soumettre.</p>}
+              <h2 className={styles.cardTitle}>{t("kyc.s4.titre")}</h2>
+              {!submitted && <p className={styles.cardDesc}>{t("kyc.s4.desc")}</p>}
             </div>
           </div>
 
           {!submitted ? (
             <>
               <div className={styles.summaryBlock}>
-                <p className={styles.summaryTitle}>Récapitulatif du dossier</p>
+                <p className={styles.summaryTitle}>{t("kyc.s4.recap")}</p>
                 <div className={styles.summaryGrid}>
-                  <SummaryItem ok={emailVerified}  label="Email vérifié" />
-                  <SummaryItem ok={docImageOk}     label={`Document scanné (OCR ${ocrData?.ocrConfidence ?? 0}%)`} />
-                  <SummaryItem ok={selfieOk}        label="Selfie enregistré" />
+                  <SummaryItem ok={emailVerified}  label={t("kyc.s4.emailOk")} />
+                  <SummaryItem ok={docImageOk}     label={t("kyc.s4.docOk", { p: ocrData?.ocrConfidence ?? 0 })} />
+                  <SummaryItem ok={selfieOk}        label={t("kyc.s3.enregistre")} />
                 </div>
               </div>
 
@@ -899,18 +902,18 @@ export default function KYC() {
                 <div className={styles.ocrResultCard} style={{ marginBottom: 16 }}>
                   <div className={styles.ocrResultHeader}>
                     <span className={styles.ocrResultIcon}><Ico e="📄" /></span>
-                    <div className={styles.ocrResultTitles}><strong>Données soumises</strong></div>
+                    <div className={styles.ocrResultTitles}><strong>{t("kyc.s4.donnees")}</strong></div>
                     <span className={styles.ocrLockIcon}><Ico e="🔒" /></span>
                   </div>
                   <div className={styles.ocrGrid}>
-                    {ocrData.firstName      && <OcrField label="Prénom"     value={ocrData.firstName} />}
-                    {ocrData.lastName       && <OcrField label="Nom"        value={ocrData.lastName} />}
-                    {ocrData.documentNumber && <OcrField label="N° Document" value={ocrData.documentNumber} />}
-                    {ocrData.issuingCountry && <OcrField label="Pays"       value={ocrData.issuingCountry} />}
+                    {ocrData.firstName      && <OcrField label={t("kyc.o.prenom")}     value={ocrData.firstName} />}
+                    {ocrData.lastName       && <OcrField label={t("kyc.o.nom")}        value={ocrData.lastName} />}
+                    {ocrData.documentNumber && <OcrField label={t("kyc.o.numero")} value={ocrData.documentNumber} />}
+                    {ocrData.issuingCountry && <OcrField label={t("kyc.o.pays")}       value={ocrData.issuingCountry} />}
                   </div>
                   {(!ocrData.firstName && !ocrData.lastName && !ocrData.documentNumber) && (
                     <p style={{ fontSize: ".83rem", color: "#92400e", margin: "8px 0 0", fontStyle: "italic" }}>
-                      La photo du document sera examinée manuellement par notre équipe.
+                      {t("kyc.s4.manuel")}
                     </p>
                   )}
                 </div>
@@ -919,9 +922,9 @@ export default function KYC() {
               {submitError && <p className={styles.errorMsg}>{submitError}</p>}
 
               <div className={styles.cardFooter}>
-                <button className={styles.secondaryBtn} onClick={() => setStep(3)}>← Retour</button>
+                <button className={styles.secondaryBtn} onClick={() => setStep(3)}>{t("kyc.retour")}</button>
                 <button className={styles.primaryBtn} onClick={handleSubmitKyc} disabled={submitting}>
-                  {submitting ? "Envoi en cours…" : "Soumettre mon dossier KYC"}
+                  {submitting ? t("kyc.envoi") : t("kyc.s4.soumettre")}
                 </button>
               </div>
             </>
@@ -931,13 +934,13 @@ export default function KYC() {
                 <div className={styles.finalEmoji}><Ico e={statusCfg.emoji} /></div>
                 <div className={styles.finalStatus} style={{ color: statusCfg.color }}>{statusCfg.label}</div>
                 <div className={styles.finalDesc}>
-                  {kycResult?.kycStatus === "VERIFIE"               && (estPartenaire ? "Votre identité a été vérifiée. Vous pouvez poursuivre votre intégration et publier vos annonces." : "Votre identité a été vérifiée. Vous pouvez accéder à toutes les réservations.")}
-                  {kycResult?.kycStatus === "EN_ATTENTE"            && "Votre dossier a bien été reçu. Notre équipe l'examine et vous notifiera sous 24 à 48h."}
-                  {kycResult?.kycStatus === "A_REVOIR_MANUELLEMENT" && "Votre dossier est en cours d'examen approfondi par notre équipe. Vous serez prévenu dès la décision."}
-                  {kycResult?.kycStatus === "REFUSE"                && (kycResult.kycRejectionReason || "Dossier refusé. Contactez notre support.")}
+                  {kycResult?.kycStatus === "VERIFIE"               && (estPartenaire ? t("kyc.r.verifiePartenaire") : t("kyc.r.verifieClient"))}
+                  {kycResult?.kycStatus === "EN_ATTENTE"            && t("kyc.r.attente")}
+                  {kycResult?.kycStatus === "A_REVOIR_MANUELLEMENT" && t("kyc.r.revue")}
+                  {kycResult?.kycStatus === "REFUSE"                && (kycResult.kycRejectionReason || t("kyc.r.refuse"))}
                 </div>
                 {kycResult?.kycScore > 0 && (
-                  <div className={styles.finalScore}>Score : {kycResult.kycScore} / 100</div>
+                  <div className={styles.finalScore}>{t("kyc.r.score", { s: kycResult.kycScore })}</div>
                 )}
               </div>
               <div className={styles.finalActions}>
@@ -949,19 +952,19 @@ export default function KYC() {
                     le tableau de bord doit toujours rester disponible. */}
                 {kycResult?.kycStatus === "VERIFIE" && isDriverFlow && !licenseAlreadyVerified && (
                   <button className={styles.primaryBtn} onClick={() => setStep(5)}>
-                    <Ico e="🚘" /> Continuer → Permis de conduire
+                    <Ico e="🚘" /> {t("kyc.r.versPermis")}
                   </button>
                 )}
                 {kycResult?.kycStatus === "VERIFIE" && (
                   <button className={(!isDriverFlow || licenseAlreadyVerified) ? styles.primaryBtn : styles.secondaryBtn} onClick={() => navigate(returnTo)}>
-                    <Ico e="🚗" /> {estPartenaire ? (versPortail ? "Continuer : choisir ma formule" : "Mon espace partenaire") : "Accéder aux réservations"}
+                    <Ico e="🚗" /> {estPartenaire ? (versPortail ? t("kyc.r.formule") : t("kyc.r.espace")) : t("kyc.r.reservations")}
                   </button>
                 )}
                 {/* Founding Partner : parcours de TOUS les partenaires (2026-12-11),
                     plus seulement des sociétés. */}
                 {kycResult?.kycStatus === "VERIFIE" && estPartenaire && !versPortail && offre.ouverte && !user?.isFounder && (
                   <button className={styles.secondaryBtn} onClick={() => navigate("/partner-onboarding")}>
-                    <Ico e="🏢" /> Découvrir l'Offre Partenaire Fondateur
+                    <Ico e="🏢" /> {t("kyc.r.fondateur")}
                   </button>
                 )}
                 {kycResult?.kycStatus === "REFUSE" && (
@@ -969,19 +972,19 @@ export default function KYC() {
                     setSubmitted(false); setStep(1); setKycResult(null); resetDocument();
                     setSelfieOk(false); setSelfieUrl(null);
                   }}>
-                    <Ico e="🔄" /> Recommencer le dossier
+                    <Ico e="🔄" /> {t("kyc.r.recommencer")}
                   </button>
                 )}
                 {(kycResult?.kycStatus === "EN_ATTENTE" || kycResult?.kycStatus === "A_REVOIR_MANUELLEMENT") && (
                   <button className={styles.primaryBtn} onClick={() => navigate("/dashboard")}>
-                    Retour au tableau de bord
+                    {t("kyc.r.tableau")}
                   </button>
                 )}
               </div>
               {(kycResult?.kycStatus === "EN_ATTENTE" || kycResult?.kycStatus === "A_REVOIR_MANUELLEMENT") && (
                 <div className={styles.pendingInfo}>
-                  <p><Ico e="📨" /> Notification par email à <strong>{user.email}</strong> dès que votre dossier sera traité.</p>
-                  <p><Ico e="⏱" /> Délai habituel : <strong>24 à 48 heures</strong> ouvrables.</p>
+                  <p><Ico e="📨" /> {t("kyc.r.notif")} <strong>{user.email}</strong> {t("kyc.r.notifSuite")}</p>
+                  <p><Ico e="⏱" /> {t("kyc.r.delai")} <strong>{t("kyc.r.heures")}</strong> {t("kyc.r.ouvrables")}</p>
                 </div>
               )}
             </div>
@@ -995,9 +998,9 @@ export default function KYC() {
           <div className={styles.cardHeader}>
             <span className={styles.cardHeaderIcon}><Ico e="🚘" /></span>
             <div>
-              <h2 className={styles.cardTitle}>Permis de conduire</h2>
+              <h2 className={styles.cardTitle}>{t("kyc.doc.permis")}</h2>
               <p className={styles.cardDesc}>
-                Obligatoire pour publier un profil chauffeur — vérifié une seule fois, valable pour toutes vos annonces.
+                {t("kyc.p.desc")}
               </p>
             </div>
           </div>
@@ -1007,12 +1010,12 @@ export default function KYC() {
               <div className={styles.finalCard} style={{ borderColor: "#6ee7b7", background: "#d1fae5" }}>
                 <div className={styles.finalEmoji}><Ico e="✅" /></div>
                 <div className={styles.finalStatus} style={{ color: "#059669" }}>
-                  {licenseSubmitted ? "Permis enregistré" : "Permis déjà vérifié"}
+                  {licenseSubmitted ? t("kyc.p.enregistre") : t("kyc.p.dejaVerifie")}
                 </div>
                 <div className={styles.finalDesc}>
                   {licenseSubmitted
-                    ? "Votre permis a été enregistré. Il sera pris en compte avec votre identité pour valider votre profil chauffeur."
-                    : "Votre permis de conduire est déjà enregistré et non expiré."}
+                    ? t("kyc.p.enregistreAide")
+                    : t("kyc.p.dejaAide")}
                 </div>
               </div>
               <div className={styles.cardFooter}>
@@ -1025,7 +1028,7 @@ export default function KYC() {
                     partenaire atterrissait sur un tableau de bord vide sans
                     que rien ne se publie jamais. */}
                 <button className={styles.primaryBtn} onClick={() => navigate("/vendor?type=chauffeur")}>
-                  <Ico e="🚘" /> Créer mon profil chauffeur →
+                  <Ico e="🚘" /> {t("kyc.p.creer")}
                 </button>
               </div>
             </>
@@ -1033,20 +1036,20 @@ export default function KYC() {
             <>
               <div className={[styles.uploadBlock, licenseFrontUrl ? styles.uploadBlockDone : ""].join(" ")}>
                 <div className={styles.uploadBlockHeader}>
-                  <span><Ico e="📷" /> Recto du permis</span>
-                  {licenseFrontUrl && <span className={styles.uploadDoneTag}>✓ Ajouté</span>}
+                  <span><Ico e="📷" /> {t("kyc.p.recto")}</span>
+                  {licenseFrontUrl && <span className={styles.uploadDoneTag}>✓ {t("kyc.p.ajoute")}</span>}
                 </div>
                 {!licenseFrontUrl ? (
                   <div className={styles.uploadZone} onClick={() => Capacitor.isNativePlatform() ? captureLicenseNative("front") : licenseFrontRef.current?.click()}>
                     <div className={styles.uploadZoneInner}>
                       <span className={styles.uploadZoneIcon}><Ico e="📷" /></span>
-                      <span className={styles.uploadZoneLabel}>Cliquez pour uploader le recto</span>
+                      <span className={styles.uploadZoneLabel}>{t("kyc.p.cliquezRecto")}</span>
                     </div>
                   </div>
                 ) : (
                   <div className={styles.docPreviewBlock}>
-                    <img src={licenseFrontUrl} alt="Recto permis" className={styles.docPreview} />
-                    <button className={styles.retakeBtn} onClick={() => { setLicenseFrontUrl(null); setLicenseOcrData(null); }}><Ico e="🔄" /> Changer</button>
+                    <img src={licenseFrontUrl} alt={t("kyc.p.recto")} className={styles.docPreview} />
+                    <button className={styles.retakeBtn} onClick={() => { setLicenseFrontUrl(null); setLicenseOcrData(null); }}><Ico e="🔄" /> {t("kyc.p.changer")}</button>
                   </div>
                 )}
                 <input ref={licenseFrontRef} type="file" accept=".jpg,.jpeg,.png,.webp" style={{ display: "none" }}
@@ -1055,20 +1058,20 @@ export default function KYC() {
 
               <div className={[styles.uploadBlock, licenseBackUrl ? styles.uploadBlockDone : styles.uploadBlockRequired].join(" ")} style={{ marginTop: 12 }}>
                 <div className={styles.uploadBlockHeader}>
-                  <span><Ico e="📷" /> Verso du permis <span className={styles.requiredTag}>Obligatoire</span></span>
-                  {licenseBackUrl && <span className={styles.uploadDoneTag}>✓ Ajouté</span>}
+                  <span><Ico e="📷" /> {t("kyc.p.verso")} <span className={styles.requiredTag}>{t("kyc.obligatoire")}</span></span>
+                  {licenseBackUrl && <span className={styles.uploadDoneTag}>✓ {t("kyc.p.ajoute")}</span>}
                 </div>
                 {!licenseBackUrl ? (
                   <div className={styles.uploadZone} style={{ borderColor: "#fca5a5", background: "#fff7f7" }} onClick={() => Capacitor.isNativePlatform() ? captureLicenseNative("back") : licenseBackRef.current?.click()}>
                     <div className={styles.uploadZoneInner}>
                       <span className={styles.uploadZoneIcon}><Ico e="📷" /></span>
-                      <span className={styles.uploadZoneLabel}>Cliquez pour uploader le verso</span>
+                      <span className={styles.uploadZoneLabel}>{t("kyc.p.cliquezVerso")}</span>
                     </div>
                   </div>
                 ) : (
                   <div className={styles.docPreviewBlock}>
-                    <img src={licenseBackUrl} alt="Verso permis" className={styles.docPreview} style={{ maxHeight: 150 }} />
-                    <button className={styles.retakeBtn} onClick={() => setLicenseBackUrl(null)}><Ico e="🔄" /> Changer</button>
+                    <img src={licenseBackUrl} alt={t("kyc.p.verso")} className={styles.docPreview} style={{ maxHeight: 150 }} />
+                    <button className={styles.retakeBtn} onClick={() => setLicenseBackUrl(null)}><Ico e="🔄" /> {t("kyc.p.changer")}</button>
                   </div>
                 )}
                 <input ref={licenseBackRef} type="file" accept=".jpg,.jpeg,.png,.webp" style={{ display: "none" }}
@@ -1076,21 +1079,21 @@ export default function KYC() {
               </div>
 
               <div className={styles.fieldGroup} style={{ marginTop: 12 }}>
-                <label className={styles.fieldLabel}>Numéro de permis *</label>
+                <label className={styles.fieldLabel}>{t("kyc.p.numero")}</label>
                 <input type="text" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)}
-                  placeholder="Ex : 123456789" className={styles.textInput} />
+                  placeholder={t("kyc.p.numeroEx")} className={styles.textInput} />
                 {licenseOcrData?.documentNumber && (
                   <p style={{ fontSize: ".78rem", color: "#8493b0", margin: "4px 0 0" }}>
-                    Détecté automatiquement — vérifiez et corrigez si besoin.
+                    {t("kyc.p.detecte")}
                   </p>
                 )}
               </div>
 
               <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel}>Pays de délivrance</label>
+                <label className={styles.fieldLabel}>{t("kyc.p.pays")}</label>
                 <select value={licenseIssuingCountry} onChange={(e) => setLicenseIssuingCountry(e.target.value)}
                   className={styles.textInput}>
-                  <option value="">— Sélectionner —</option>
+                  <option value="">{t("kyc.p.selectionner")}</option>
                   <option value={INTERNATIONAL_LICENSE_CODE}>{INTERNATIONAL_LICENSE_LABEL}</option>
                   {WORLD_COUNTRIES.map((c) => (
                     <option key={c.code} value={c.name}>{c.flag} {c.name}</option>
@@ -1098,13 +1101,13 @@ export default function KYC() {
                 </select>
                 {licenseOcrData?.issuingCountry && (
                   <p style={{ fontSize: ".78rem", color: "#8493b0", margin: "4px 0 0" }}>
-                    Détecté automatiquement ({licenseOcrData.issuingCountry}) — vérifiez et corrigez si besoin.
+                    {t("kyc.p.detectePays", { pays: licenseOcrData.issuingCountry })}
                   </p>
                 )}
               </div>
 
               <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel}>Catégories (optionnel)</label>
+                <label className={styles.fieldLabel}>{t("kyc.p.categories")}</label>
                 <div className={styles.docTypeGrid} style={{ gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))" }}>
                   {LICENSE_CATEGORIES.map((c) => (
                     <label key={c} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".82rem", cursor: "pointer" }}>
@@ -1123,7 +1126,7 @@ export default function KYC() {
               <div className={styles.cardFooter}>
                 <div />
                 <button className={styles.primaryBtn} onClick={handleSubmitLicense} disabled={licenseSubmitting}>
-                  {licenseSubmitting ? "Envoi en cours…" : "Enregistrer mon permis"}
+                  {licenseSubmitting ? t("kyc.envoi") : t("kyc.p.enregistrer")}
                 </button>
               </div>
             </>
