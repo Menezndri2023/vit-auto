@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { UserCog, Link2, Copy, MessageCircle, MessageSquare } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useI18n } from "../../context/I18nContext";
 
 // ════════════════════════════════════════════════════════════════════════════
 // INTERVENANT DE LA MISSION — côté gérant d'une société (lot « Intervenants »,
@@ -42,23 +43,24 @@ const bouton = { display: "inline-flex", alignItems: "center", justifyContent: "
 const principal = { ...bouton, background: "#1e3a6e", color: "#fff", borderColor: "#1e3a6e" };
 
 export function PartageLien({ lien, onRecreer, envoi, fin }) {
+  const { t } = useI18n();
   const [info, setInfo] = useState(null);
   const tel = chiffres(lien?.telephone);
   const texte = encodeURIComponent(lien?.message || "");
   const copier = async () => {
-    try { await navigator.clipboard.writeText(lien.lien); setInfo("Lien copié."); }
-    catch { setInfo("Copie impossible : sélectionnez le lien ci-dessous."); }
+    try { await navigator.clipboard.writeText(lien.lien); setInfo(t("si.int.copie")); }
+    catch { setInfo(t("si.int.copieKo")); }
   };
   return (
     <>
-      <input readOnly value={lien.lien} aria-label="Lien de mission" onFocus={(e) => e.target.select()} style={{ minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit", fontSize: ".8rem" }} />
+      <input readOnly value={lien.lien} aria-label={t("si.int.lien")} onFocus={(e) => e.target.select()} style={{ minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit", fontSize: ".8rem" }} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <a style={principal} href={`https://wa.me/${tel}?text=${texte}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" /> WhatsApp</a>
         <a style={bouton} href={`sms:${tel ? `+${tel}` : ""}?&body=${texte}`}><MessageSquare size={16} aria-hidden="true" /> SMS</a>
-        <button type="button" style={bouton} onClick={copier}><Copy size={16} aria-hidden="true" /> Copier</button>
+        <button type="button" style={bouton} onClick={copier}><Copy size={16} aria-hidden="true" /> {t("si.int.copier")}</button>
       </div>
-      <p style={aide}>Recréer le lien désactive le précédent. Il cesse de marcher {fin}.</p>
-      <button type="button" style={{ ...bouton, alignSelf: "flex-start" }} disabled={envoi} onClick={onRecreer}>Recréer le lien</button>
+      <p style={aide}>{t("si.int.recreerAide", { fin })}</p>
+      <button type="button" style={{ ...bouton, alignSelf: "flex-start" }} disabled={envoi} onClick={onRecreer}>{t("si.int.recreer")}</button>
       {info && <p role="status" style={{ margin: 0, fontSize: ".84rem", color: "#15803d", fontWeight: 700 }}>{info}</p>}
     </>
   );
@@ -88,7 +90,14 @@ const AGENTS = {
 };
 
 function AgentLien({ bookingId, statut, entetes, type }) {
-  const cfg = AGENTS[type];
+  const { t } = useI18n();
+  const base = AGENTS[type];
+  // Textes de l'intervenant dans la langue de l'interface (repli : la table).
+  const cfg = base && Object.fromEntries(Object.entries(base).map(([c, v]) => {
+    if (typeof v !== "string") return [c, v];
+    const cle = `si.int.ag.${type}.${c}`; const tv = t(cle);
+    return [c, tv === cle ? v : tv];
+  }));
   const [prenom, setPrenom] = useState("");
   const [lien, setLien] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -99,9 +108,9 @@ function AgentLien({ bookingId, statut, entetes, type }) {
     try {
       const r = await fetch(`/api/bookings/${bookingId}/lien-mission`, { method: "POST", headers: entetes(), body: JSON.stringify({ intervenant: prenom }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(d.message || "Lien indisponible."); return; }
+      if (!r.ok) { setErreur(d.message || t("si.int.e.indispo")); return; }
       setLien(d);
-    } catch { setErreur("Réseau indisponible : réessayez."); }
+    } catch { setErreur(t("si.int.e.reseau")); }
     finally { setEnvoi(false); }
   };
   return (
@@ -111,7 +120,7 @@ function AgentLien({ bookingId, statut, entetes, type }) {
       <label htmlFor={`agent-prenom-${bookingId}`} style={aide}>{cfg.libelle}</label>
       <input id={`agent-prenom-${bookingId}`} value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} placeholder={cfg.exemple} style={{ minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit" }} />
       {!lien
-        ? <button type="button" style={bouton} disabled={envoi} onClick={emettre}>{type === "activite" ? "Créer le lien de séance" : "Créer le lien de mission"}</button>
+        ? <button type="button" style={bouton} disabled={envoi} onClick={emettre}>{type === "activite" ? t("si.int.creerSeance") : t("si.int.creerMission")}</button>
         : <PartageLien lien={lien} onRecreer={emettre} envoi={envoi} fin={cfg.fin} />}
       {erreur && <p role="status" style={{ margin: 0, fontSize: ".84rem", color: "#b91c1c" }}>{erreur}</p>}
     </section>
@@ -119,6 +128,7 @@ function AgentLien({ bookingId, statut, entetes, type }) {
 }
 
 export default function IntervenantMission({ bookingId, statut, type = "chauffeur" }) {
+  const { t } = useI18n();
   const { user, token } = useAuth();
   const [donnees, setDonnees] = useState(null);
   const [choix, setChoix] = useState("");
@@ -151,11 +161,11 @@ export default function IntervenantMission({ bookingId, statut, type = "chauffeu
     try {
       const r = await fetch(`/api/bookings/${bookingId}/intervenant`, { method: "PATCH", headers: entetes(), body: JSON.stringify({ driverId: choix }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(d.message || "Changement refusé."); return; }
-      setMessage(`Mission confiée à ${d.chauffeur?.nom}. Le client est prévenu et peut annuler sans frais.`);
+      if (!r.ok) { setErreur(d.message || t("si.int.e.refuse")); return; }
+      setMessage(t("si.int.confiee", { nom: d.chauffeur?.nom }));
       setChoix(""); setLien(null);
       await charger();
-    } catch { setErreur("Réseau indisponible : réessayez."); }
+    } catch { setErreur(t("si.int.e.reseau")); }
     finally { setEnvoi(false); }
   };
 
@@ -164,46 +174,46 @@ export default function IntervenantMission({ bookingId, statut, type = "chauffeu
     try {
       const r = await fetch(`/api/bookings/${bookingId}/lien-mission`, { method: "POST", headers: entetes() });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(d.message || "Lien indisponible."); return; }
+      if (!r.ok) { setErreur(d.message || t("si.int.e.indispo")); return; }
       setLien(d);
-    } catch { setErreur("Réseau indisponible : réessayez."); }
+    } catch { setErreur(t("si.int.e.reseau")); }
     finally { setEnvoi(false); }
   };
 
   return (
     <section style={boite} aria-labelledby={`intervenant-${bookingId}`}>
-      <div id={`intervenant-${bookingId}`} style={titre}><UserCog size={16} aria-hidden="true" /> Chauffeur de la mission</div>
+      <div id={`intervenant-${bookingId}`} style={titre}><UserCog size={16} aria-hidden="true" /> {t("si.int.chauffeur")}</div>
       <p style={{ margin: 0, fontSize: ".88rem", color: "#1e293b" }}>
         <strong>{donnees.actuel.nom || "—"}</strong>{donnees.actuel.vehicule ? ` · ${donnees.actuel.vehicule}` : ""}
       </p>
 
       {donnees.remplacable && donnees.intervenants.length > 0 && (
         <>
-          <label htmlFor={`choix-${bookingId}`} style={aide}>Confier la mission à un autre de vos chauffeurs (avant le départ) :</label>
+          <label htmlFor={`choix-${bookingId}`} style={aide}>{t("si.int.confierAide")}</label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <select id={`choix-${bookingId}`} value={choix} onChange={(e) => setChoix(e.target.value)} style={{ flex: "1 1 200px", minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit" }}>
-              <option value="">Choisir un chauffeur…</option>
+              <option value="">{t("si.int.choisir")}</option>
               {donnees.intervenants.map((i) => (
                 <option key={i.id} value={i.id} disabled={!i.disponible}>
                   {i.nom}{i.vehicule ? ` — ${i.vehicule}` : ""}{i.raison ? ` (${i.raison})` : ""}
                 </option>
               ))}
             </select>
-            <button type="button" style={principal} disabled={!choix || envoi} onClick={remplacer}>Confier la mission</button>
+            <button type="button" style={principal} disabled={!choix || envoi} onClick={remplacer}>{t("si.int.confier")}</button>
           </div>
-          {disponibles.length === 0 && <p style={aide}>Aucun autre chauffeur libre sur ce créneau (fiche publiée et permis déposé).</p>}
-          <p style={aide}>Le client reçoit le nom du nouveau chauffeur et son véhicule, et peut annuler sans frais.</p>
+          {disponibles.length === 0 && <p style={aide}>{t("si.int.aucunLibre")}</p>}
+          <p style={aide}>{t("si.int.clientPrevenu")}</p>
         </>
       )}
 
       {STATUTS_LIEN.includes(statut) && (
         <>
-          <div style={{ ...titre, marginTop: 4 }}><Link2 size={16} aria-hidden="true" /> Lien de mission</div>
-          <p style={aide}>Votre chauffeur n'a pas besoin de compte : avec ce lien, il voit la course, indique chaque étape et partage sa position pendant le trajet. Ni le téléphone ni le montant du client n'y figurent.</p>
+          <div style={{ ...titre, marginTop: 4 }}><Link2 size={16} aria-hidden="true" /> {t("si.int.lien")}</div>
+          <p style={aide}>{t("si.int.chauffeurAide")}</p>
           {!lien ? (
-            <button type="button" style={bouton} disabled={envoi} onClick={emettre}>Créer le lien de mission</button>
+            <button type="button" style={bouton} disabled={envoi} onClick={emettre}>{t("si.int.creerMission")}</button>
           ) : (
-            <PartageLien lien={lien} onRecreer={emettre} envoi={envoi} fin="à la fin de la mission ou si vous changez de chauffeur" />
+            <PartageLien lien={lien} onRecreer={emettre} envoi={envoi} fin={t("si.int.finChauffeur")} />
           )}
         </>
       )}
@@ -216,6 +226,7 @@ export default function IntervenantMission({ bookingId, statut, type = "chauffeu
 
 // Lien du responsable du dossier d'export (lot import-export, 25/12/2026).
 export function LienDossierExport({ txId, statut }) {
+  const { t } = useI18n();
   const { user, token } = useAuth();
   const [prenom, setPrenom] = useState("");
   const [lien, setLien] = useState(null);
@@ -230,20 +241,20 @@ export function LienDossierExport({ txId, statut }) {
         method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ intervenant: prenom }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(d.message || "Lien indisponible."); return; }
+      if (!r.ok) { setErreur(d.message || t("si.int.e.indispo")); return; }
       setLien(d);
-    } catch { setErreur("Réseau indisponible : réessayez."); }
+    } catch { setErreur(t("si.int.e.reseau")); }
     finally { setEnvoi(false); }
   };
   return (
     <section style={boite} aria-labelledby={`dossier-${txId}`}>
-      <div id={`dossier-${txId}`} style={titre}><Link2 size={16} aria-hidden="true" /> Lien du responsable du dossier</div>
-      <p style={aide}>Votre employé n'a pas besoin de compte. Avec ce lien, il voit le véhicule, la destination, l'Incoterm et les documents d'export ; il joint les documents, déclare l'expédition et met à jour le transport. Ni les coordonnées de l'acheteur ni les montants n'y figurent. Le transitaire, lui, reste géré à part.</p>
-      <label htmlFor={`dossier-prenom-${txId}`} style={aide}>Prénom du responsable (facultatif)</label>
-      <input id={`dossier-prenom-${txId}`} value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} placeholder="Ex : Yassine" style={{ minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit" }} />
+      <div id={`dossier-${txId}`} style={titre}><Link2 size={16} aria-hidden="true" /> {t("si.int.dos.titre")}</div>
+      <p style={aide}>{t("si.int.dos.aide")}</p>
+      <label htmlFor={`dossier-prenom-${txId}`} style={aide}>{t("si.int.dos.prenom")}</label>
+      <input id={`dossier-prenom-${txId}`} value={prenom} maxLength={60} onChange={(e) => setPrenom(e.target.value)} placeholder={t("si.int.dos.ex")} style={{ minHeight: 44, borderRadius: 10, border: "1.5px solid #e2e8f0", padding: "0 10px", font: "inherit" }} />
       {!lien
-        ? <button type="button" style={bouton} disabled={envoi} onClick={emettre}>Créer le lien du dossier</button>
-        : <PartageLien lien={lien} onRecreer={emettre} envoi={envoi} fin="à la livraison du véhicule" />}
+        ? <button type="button" style={bouton} disabled={envoi} onClick={emettre}>{t("si.int.dos.creer")}</button>
+        : <PartageLien lien={lien} onRecreer={emettre} envoi={envoi} fin={t("si.int.dos.fin")} />}
       {erreur && <p role="status" style={{ margin: 0, fontSize: ".84rem", color: "#b91c1c" }}>{erreur}</p>}
     </section>
   );

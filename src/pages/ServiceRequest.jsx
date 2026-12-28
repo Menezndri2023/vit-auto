@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
 import styles from "./InsuranceRequest.module.css";
+import { useI18n } from "../context/I18nContext";
 
 // Une seule page générique pour les catégories "entièrement neuves" de la
 // plateforme de services (inspection/transport/transit/douanes/
@@ -77,6 +78,14 @@ const CATEGORY_META = {
   },
 };
 
+// Clés de traduction : titres déjà traduits (svc.*), descriptions, champs,
+// exemples de lieux (repli : la table française ci-dessus).
+const TITRE_CLE = {
+  inspection: "svc.inspection.title", transport: "svc.transport.title", transit: "svc.transit.title", douanes: "svc.customs.title",
+  immatriculation: "svc.registration.title", garantie: "svc.warranty.title", financement: "svc.financing.title", change_devises: "svc.fx.title",
+};
+const EXEMPLE_CLE = { "Casablanca, Maroc": "casa", "Dubaï, Émirats Arabes Unis": "dubai", Togo: "togo", "Burkina Faso": "bf", "Côte d'Ivoire": "ci", "Sénégal": "sn" };
+
 const STATUS_LABELS = {
   pending:  { l: "🔍 En attente",  c: "#d97706", bg: "#fef3c7" },
   approved: { l: "✅ Approuvée",   c: "#10b981", bg: "#d1fae5" },
@@ -84,6 +93,9 @@ const STATUS_LABELS = {
 };
 
 export default function ServiceRequest() {
+  const { t } = useI18n();
+  // Traduction avec repli sur le texte français de la table.
+  const trad = (cle, repli, params) => { const v = t(cle, params); return v === cle ? repli : v; };
   const { category } = useParams();
   const meta = CATEGORY_META[category];
   const { isAuthenticated, token } = useAuth();
@@ -119,9 +131,9 @@ export default function ServiceRequest() {
     return (
       <div className={styles.page}>
         <div className={styles.header}>
-          <h1>Service indisponible</h1>
-          <p>Ce service n'est pas proposé pour le moment : il exige un prestataire agréé, qui n'est pas encore en place.</p>
-          <p>Retournez à la <Link to="/services">liste des services</Link>.</p>
+          <h1>{t("si.dem.indispo.titre")}</h1>
+          <p>{t("si.dem.indispo.texte")}</p>
+          <p>{t("si.dem.retour")} <Link to="/services">{t("si.dem.liste")}</Link>.</p>
         </div>
       </div>
     );
@@ -131,8 +143,8 @@ export default function ServiceRequest() {
     return (
       <div className={styles.page}>
         <div className={styles.header}>
-          <h1>Service introuvable</h1>
-          <p>Retournez à la <Link to="/services">liste des services</Link>.</p>
+          <h1>{t("si.dem.introuvable")}</h1>
+          <p>{t("si.dem.retour")} <Link to="/services">{t("si.dem.liste")}</Link>.</p>
         </div>
       </div>
     );
@@ -153,11 +165,11 @@ export default function ServiceRequest() {
         body: JSON.stringify({ category, vehicleInfo, details: meta.fields.some((f) => f.montant) ? { ...details, devise: deviseSaisie } : details, notes }),
       });
       const data = await r.json();
-      if (!r.ok) { setError(data.message || "Erreur lors de l'envoi."); return; }
+      if (!r.ok) { setError(data.message || t("si.dem.e.envoi")); return; }
       setVehicleInfo(""); setDetails(emptyDetails); setNotes("");
       loadMine();
     } catch {
-      setError("Impossible de contacter le serveur.");
+      setError(t("si.dem.e.serveur"));
     } finally {
       setSubmitting(false);
     }
@@ -166,32 +178,32 @@ export default function ServiceRequest() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1><Ico e={meta.icon} /> {meta.title}</h1>
-        <p>{meta.desc} Notre équipe étudie votre dossier et vous propose un devis adapté.</p>
+        <h1><Ico e={meta.icon} /> {trad(TITRE_CLE[category], meta.title)}</h1>
+        <p>{trad(`si.dem.desc.${category}`, meta.desc)} {t("si.dem.devis")}</p>
       </div>
 
       <div className={styles.grid}>
         <form className={styles.form} onSubmit={handleSubmit}>
-          <h2>Nouvelle demande</h2>
+          <h2>{t("si.dem.nouvelle")}</h2>
 
-          <label>Véhicule concerné</label>
+          <label>{t("si.dem.vehicule")}</label>
           <input
-            placeholder="Ex : Toyota Corolla 2020, immatriculée..."
+            placeholder={t("si.dem.vehiculeEx")}
             value={vehicleInfo}
             onChange={(e) => setVehicleInfo(e.target.value)}
           />
 
           {meta.fields.map((f) => (
             <div key={f.key}>
-              <label>{f.label.replace("{devise}", symboleDe(deviseSaisie))}</label>
+              <label>{trad(`si.dem.f.${category}.${f.key}`, f.label, { devise: symboleDe(deviseSaisie) }).replace("{devise}", symboleDe(deviseSaisie))}</label>
               {f.type === "select" ? (
                 <select value={details[f.key] ?? ""} onChange={(e) => setDetails((p) => ({ ...p, [f.key]: e.target.value }))}>
-                  {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {f.options.map(([v, l]) => <option key={v} value={v}>{trad(`si.dem.mode.${v}`, l)}</option>)}
                 </select>
               ) : (
                 <input
                   type={f.type}
-                  placeholder={f.placeholder}
+                  placeholder={EXEMPLE_CLE[f.placeholder] ? t(`si.dem.ph.${EXEMPLE_CLE[f.placeholder]}`) : f.placeholder}
                   value={details[f.key] ?? ""}
                   onChange={(e) => setDetails((p) => ({ ...p, [f.key]: e.target.value }))}
                 />
@@ -199,9 +211,9 @@ export default function ServiceRequest() {
             </div>
           ))}
 
-          <label>Informations complémentaires</label>
+          <label>{t("si.dem.infos")}</label>
           <textarea
-            placeholder="Précisez votre besoin..."
+            placeholder={t("si.dem.infosEx")}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
@@ -209,22 +221,22 @@ export default function ServiceRequest() {
           {error && <div className={styles.error}>{error}</div>}
 
           <button type="submit" disabled={submitting}>
-            {submitting ? "Envoi…" : isAuthenticated ? "Envoyer ma demande" : "Se connecter pour continuer"}
+            {submitting ? t("si.dem.envoi") : isAuthenticated ? t("si.dem.envoyer") : t("si.dem.seConnecterContinuer")}
           </button>
         </form>
 
         <div className={styles.history}>
-          <h2>Mes demandes</h2>
+          <h2>{t("si.dem.mes")}</h2>
           {!isAuthenticated ? (
-            <p className={styles.muted}>Connectez-vous pour voir vos demandes précédentes. <Link to="/login">Se connecter</Link></p>
+            <p className={styles.muted}>{t("si.dem.connectez")} <Link to="/login">{t("si.dem.seConnecter")}</Link></p>
           ) : loading ? (
-            <p className={styles.muted}>Chargement…</p>
+            <p className={styles.muted}>{t("si.chargement")}</p>
           ) : myRequests.length === 0 ? (
-            <p className={styles.muted}>Aucune demande envoyée pour l'instant.</p>
+            <p className={styles.muted}>{t("si.dem.aucune")}</p>
           ) : (
             <div className={styles.list}>
               {myRequests.map((r) => {
-                const st = STATUS_LABELS[r.status];
+                const st = STATUS_LABELS[r.status] || { l: r.status, c: "#475569", bg: "#f1f5f9" };
                 // Service exécuté par un prestataire : son devis se règle
                 // directement auprès de lui (référentiel financier v1.0,
                 // circuit C) — VIT AUTO n'encaisse pas ce prix.
@@ -234,10 +246,10 @@ export default function ServiceRequest() {
                   <div key={r._id} className={styles.item} style={{ flexDirection: "column", alignItems: "stretch" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                       <div>
-                        <strong>{r.vehicleInfo || meta.title}</strong>
+                        <strong>{r.vehicleInfo || trad(TITRE_CLE[category], meta.title)}</strong>
                         {r.status === "approved" && aDevis && (
                           <div className={styles.premium}>
-                            Devis proposé : {formatLiteral(r.quotedAmount, r.quotedCurrency || "USD")}{r.isPaid ? <> — <Ico e="✅" /> Payé</> : ""}
+                            {t("si.dem.devisPropose", { montant: formatLiteral(r.quotedAmount, r.quotedCurrency || "USD") })}{r.isPaid ? <> — <Ico e="✅" /> {t("si.dem.paye")}</> : ""}
                             {r.isPaid && (
                               <button
                                 type="button"
@@ -255,18 +267,18 @@ export default function ServiceRequest() {
                                   URL.revokeObjectURL(url);
                                 }}
                               >
-                                <Ico e="📥" /> Reçu
+                                <Ico e="📥" /> {t("si.dem.recu")}
                               </button>
                             )}
                           </div>
                         )}
                       </div>
-                      <span className={styles.badge} style={{ color: st.c, background: st.bg }}>{st.l}</span>
+                      <span className={styles.badge} style={{ color: st.c, background: st.bg }}>{trad(`si.dem.st.${r.status}`, st.l)}</span>
                     </div>
 
                     {aRegler && (
                       <p className={styles.muted} style={{ marginTop: 8 }}>
-                        Ce devis se règle directement auprès du prestataire qui réalise le service. VIT AUTO suit votre demande mais n'encaisse pas ce montant.
+                        {t("si.dem.direct")}
                       </p>
                     )}
                   </div>
