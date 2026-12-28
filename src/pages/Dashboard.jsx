@@ -10,6 +10,7 @@ import { useToast } from "../context/ToastContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useSocket } from "../context/SocketContext";
 import { useI18n } from "../context/I18nContext";
+import { libelleOu, localeDe } from "../utils/localeLangue";
 import { useChat } from "../context/ChatContext";
 import { CLIENT_CANCEL_REASONS } from "../constants/bookingCancelReasons";
 import VehicleCard from "../components/VehicleCard/VehicleCard";
@@ -43,6 +44,10 @@ const FINANCING_DECISION_CFG = {
   accepte:  { label: "Accepté",  color: "#10b981" },
   refuse:   { label: "Refusé",   color: "#dc2626" },
 };
+
+// Nom affiché d'une réservation : « Véhicule » est le repli français posé par
+// normalizeBooking quand l'annonce n'a pas de titre — traduit à l'affichage.
+const nomAffiche = (b, t) => (b?.vehicleName && b.vehicleName !== "Véhicule" ? b.vehicleName : libelleOu(t, "dc.vehicule", "Véhicule"));
 
 // Transforme une réservation brute du backend en objet plat utilisable par les composants
 const normalizeBooking = (b) => {
@@ -217,22 +222,22 @@ const OPTIONS_LABELS = {
 // n'affiche désormais que les étapes qu'il traverse réellement, et ces étapes
 // correspondent une à une à celles du partenaire (ORDER_WORKFLOWS, voir
 // VendorDashboard.jsx).
-const STEP_RECUE      = { key: "pending",                   label: "Reçue",      icon: "📋", desc: "Votre demande a été envoyée au partenaire" };
-const STEP_ACCEPTEE   = { key: "confirmed",                 label: "Acceptée",   icon: "✅", desc: "Le partenaire a accepté votre réservation" };
-const STEP_VALIDATION = { key: "waiting_client_validation", label: "Validation", icon: "✋", desc: "Confirmez la transaction enregistrée par le partenaire" };
-const STEP_TERMINEE   = { key: "completed",                 label: "Terminée",   icon: "🏁", desc: "Location terminée — merci !" };
+const STEP_RECUE      = { cle: "recue", key: "pending",                   label: "Reçue",      icon: "📋", desc: "Votre demande a été envoyée au partenaire" };
+const STEP_ACCEPTEE   = { cle: "acceptee", key: "confirmed",                 label: "Acceptée",   icon: "✅", desc: "Le partenaire a accepté votre réservation" };
+const STEP_VALIDATION = { cle: "validation", key: "waiting_client_validation", label: "Validation", icon: "✋", desc: "Confirmez la transaction enregistrée par le partenaire" };
+const STEP_TERMINEE   = { cle: "terminee", key: "completed",                 label: "Terminée",   icon: "🏁", desc: "Location terminée — merci !" };
 
 const TRACKING_STEPS_AGENCE = [
   STEP_RECUE, STEP_ACCEPTEE,
-  { key: "ready",          label: "Prêt",   icon: "🏢", desc: "Votre véhicule vous attend à l'agence" },
-  { key: "client_arrived", label: "Remise", icon: "🤝", desc: "Remise du véhicule en cours" },
+  { cle: "agPret", key: "ready",          label: "Prêt",   icon: "🏢", desc: "Votre véhicule vous attend à l'agence" },
+  { cle: "agRemise", key: "client_arrived", label: "Remise", icon: "🤝", desc: "Remise du véhicule en cours" },
   STEP_VALIDATION, STEP_TERMINEE,
 ];
 
 const TRACKING_STEPS_LIVRAISON = [
   STEP_RECUE, STEP_ACCEPTEE,
-  { key: "in_progress",    label: "En route", icon: "🚀", desc: "Le partenaire est en route vers vous" },
-  { key: "client_arrived", label: "Livré",    icon: "📍", desc: "Véhicule livré — remise en cours" },
+  { cle: "livEnRoute", key: "in_progress",    label: "En route", icon: "🚀", desc: "Le partenaire est en route vers vous" },
+  { cle: "livLivre", key: "client_arrived", label: "Livré",    icon: "📍", desc: "Véhicule livré — remise en cours" },
   STEP_VALIDATION, STEP_TERMINEE,
 ];
 
@@ -240,10 +245,10 @@ const TRACKING_STEPS_LIVRAISON = [
 // générique inchangé, ils ont leurs propres étapes intermédiaires.
 const TRACKING_STEPS_GENERIC = [
   STEP_RECUE, STEP_ACCEPTEE,
-  { key: "preparing",      label: "Préparation", icon: "⚙️", desc: "Le partenaire prépare votre véhicule" },
-  { key: "ready",          label: "Prêt",        icon: "🚗", desc: "Votre véhicule est prêt" },
-  { key: "in_progress",    label: "En cours",    icon: "🚀", desc: "Prestation en cours" },
-  { key: "client_arrived", label: "Arrivée",     icon: "📍", desc: "Votre présence a été confirmée au point de remise" },
+  { cle: "genPrep", key: "preparing",      label: "Préparation", icon: "⚙️", desc: "Le partenaire prépare votre véhicule" },
+  { cle: "genPret", key: "ready",          label: "Prêt",        icon: "🚗", desc: "Votre véhicule est prêt" },
+  { cle: "genEnCours", key: "in_progress",    label: "En cours",    icon: "🚀", desc: "Prestation en cours" },
+  { cle: "genArrivee", key: "client_arrived", label: "Arrivée",     icon: "📍", desc: "Votre présence a été confirmée au point de remise" },
   STEP_VALIDATION, STEP_TERMINEE,
 ];
 
@@ -251,10 +256,10 @@ const TRACKING_STEPS_GENERIC = [
 // parlait de « véhicule prêt » et « point de remise ».
 const TRACKING_STEPS_PIECE = [
   STEP_RECUE,
-  { key: "confirmed",   label: "Acceptée",    icon: "✅", desc: "Le vendeur a confirmé et prépare la pièce" },
-  { key: "in_progress", label: "Expédiée",    icon: "🚚", desc: "La pièce est en cours de livraison" },
-  { key: "waiting_client_validation", label: "Livrée", icon: "✋", desc: "Confirmez la réception de la pièce (ou signalez un problème)" },
-  { key: "completed", label: "Terminée", icon: "🏁", desc: "Réception confirmée — merci !" },
+  { cle: "pcAcceptee", key: "confirmed",   label: "Acceptée",    icon: "✅", desc: "Le vendeur a confirmé et prépare la pièce" },
+  { cle: "pcExpediee", key: "in_progress", label: "Expédiée",    icon: "🚚", desc: "La pièce est en cours de livraison" },
+  { cle: "pcLivree", key: "waiting_client_validation", label: "Livrée", icon: "✋", desc: "Confirmez la réception de la pièce (ou signalez un problème)" },
+  { cle: "pcTerminee", key: "completed", label: "Terminée", icon: "🏁", desc: "Réception confirmée — merci !" },
 ];
 
 // Mission chauffeur : étapes de constants/parcoursChauffeur.js — les mêmes
@@ -262,15 +267,18 @@ const TRACKING_STEPS_PIECE = [
 // générique annonçait « Le partenaire prépare votre véhicule » au départ du
 // chauffeur.
 const ICONES_CHAUFFEUR = { demandee: "📋", acceptee: "✅", en_route: "🚗", a_bord: "🧑‍✈️", arrivee: "📍", validation: "✋", terminee: "🏁" };
-const TRACKING_STEPS_CHAUFFEUR = ETAPES_CHAUFFEUR.map((e) => ({ key: e.statut, label: e.client, icon: ICONES_CHAUFFEUR[e.cle], desc: e.descClient }));
+const TRACKING_STEPS_CHAUFFEUR = ETAPES_CHAUFFEUR.map((e) => ({ cle: `ch.${e.cle}`, key: e.statut, label: e.client, icon: ICONES_CHAUFFEUR[e.cle], desc: e.descClient }));
 
 // Libellé du statut d'une réservation, dans le vocabulaire de son service.
-function libelleStatut(booking) {
+// `t` : libellé dans la langue choisie (STATUS_CONFIG garde le français de repli).
+function libelleStatut(booking, t) {
   if (booking?.type === "chauffeur") {
     const e = ETAPES_CHAUFFEUR[RANG_STATUT_CHAUFFEUR[booking.status]];
-    if (e && booking.status !== "cancelled") return { ...(STATUS_CONFIG[booking.status] || STATUS_CONFIG.pending), label: e.client };
+    if (e && booking.status !== "cancelled") return { ...(STATUS_CONFIG[booking.status] || STATUS_CONFIG.pending), label: libelleOu(t, `dc.et.ch.${e.cle}`, e.client) };
   }
-  return STATUS_CONFIG[booking?.status] || STATUS_CONFIG.pending;
+  const connu = STATUS_CONFIG[booking?.status] && booking.status !== "À confirmer";
+  const cfg = STATUS_CONFIG[booking?.status] || STATUS_CONFIG.pending;
+  return { ...cfg, label: libelleOu(t, `dc.statut.${connu ? booking.status : "pending"}`, cfg.label) };
 }
 
 function getTrackingSteps(booking) {
@@ -313,7 +321,8 @@ function getStepIndex(status, steps) {
 // ── Timeline suivi ────────────────────────────────────────────────────────────
 function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
   const { fmtResa } = useCurrency();
-  const steps       = getTrackingSteps(booking);
+  const { t } = useI18n();
+  const steps       = getTrackingSteps(booking).map((s) => ({ ...s, label: libelleOu(t, `dc.et.${s.cle}`, s.label) }));
   const currentIdx  = booking.type === "chauffeur" ? (RANG_STATUT_CHAUFFEUR[booking.status] ?? 0) : getStepIndex(booking.status, steps);
   const isCancelled = booking.status === "cancelled";
 
@@ -321,7 +330,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
     return (
       <div className={styles.timelineCancelled}>
         <span><Ico e="❌" /></span>
-        <span>Commande annulée{booking.vendorNote ? ` — ${booking.vendorNote}` : ""}</span>
+        <span>{t("dc.cmdAnnulee")}{booking.vendorNote ? ` — ${booking.vendorNote}` : ""}</span>
       </div>
     );
   }
@@ -354,81 +363,81 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
       </div>
       {steps[currentIdx] && (
         <p className={styles.timelineCourante}>
-          Étape {currentIdx + 1} sur {steps.length} — <strong>{steps[currentIdx].label}</strong>
+          {t("dc.etapeSur", { n: currentIdx + 1, total: steps.length })} <strong>{steps[currentIdx].label}</strong>
         </p>
       )}
       {/* Description étape courante — une seule alerte contextuelle selon le statut */}
       {booking.status === "pending" || booking.status === "À confirmer" ? (
         <div className={styles.timelineStatusMsg}>
           <span className={styles.timelineStatusIcon}><Ico e="📋" /></span>
-          <span>Demande envoyée — en attente de confirmation du partenaire.</span>
+          <span>{t("dc.msgPending")}</span>
         </div>
       ) : booking.status === "confirmed" ? (
         <div className={styles.timelineStatusMsg}>
           <span className={styles.timelineStatusIcon}><Ico e="✅" /></span>
-          <span>Réservation acceptée ! Le partenaire prépare votre véhicule.</span>
+          <span>{t("dc.msgConfirmed")}</span>
         </div>
       ) : booking.status === "preparing" ? (
         <div className={styles.timelineStatusMsg}>
           <span className={styles.timelineStatusIcon}><Ico e="⚙️" /></span>
-          <span>Votre véhicule est en cours de préparation.</span>
+          <span>{t("dc.msgPreparing")}</span>
         </div>
       ) : booking.status === "ready" ? (
         <div className={styles.readyAlert}>
           <span><Ico e="🎉" /></span>
           <span>
             {booking.pickupMethod === "livraison"
-              ? "Votre véhicule est prêt ! Le partenaire va partir en livraison."
-              : "Votre véhicule est prêt — vous pouvez venir le récupérer à l'agence. Munissez-vous de votre reçu de réservation."}
+              ? t("dc.msgReadyLivraison")
+              : t("dc.msgReadyAgence")}
           </span>
         </div>
       ) : booking.status === "in_progress" ? (
         <div className={styles.enRouteAlertClient}>
           <span><Ico e="🚀" /></span>
-          <span>Le partenaire est en route vers vous. Préparez votre pièce d'identité.</span>
+          <span>{t("dc.msgEnRoute")}</span>
         </div>
       ) : booking.status === "client_arrived" ? (
         <div className={styles.timelineStatusMsg} style={{ background: "#e0f2fe", borderLeft: "3px solid #0ea5e9" }}>
           <span className={styles.timelineStatusIcon}><Ico e="📍" /></span>
           <span>
             {booking.pickupMethod === "livraison"
-              ? "Véhicule livré. Le partenaire enregistre la transaction."
-              : "Votre présence a été confirmée. Le partenaire enregistre la transaction."}
+              ? t("dc.msgLivre")
+              : t("dc.msgPresence")}
           </span>
         </div>
       ) : booking.status === "transaction_concluded" ? (
         <div className={styles.timelineStatusMsg} style={{ background: "#fef3c7", borderLeft: "3px solid #f59e0b" }}>
           <span className={styles.timelineStatusIcon}><Ico e="💰" /></span>
-          <span>Transaction enregistrée par le partenaire — votre validation est requise.</span>
+          <span>{t("dc.msgTxEnregistree")}</span>
         </div>
       ) : booking.status === "client_absent" ? (
         <div className={styles.timelineStatusMsg} style={{ background: "#fef2f2", borderLeft: "3px solid #f87171" }}>
           <span className={styles.timelineStatusIcon}><Ico e="🚫" /></span>
-          <span>Absence enregistrée. Contactez le partenaire pour reprogrammer.</span>
+          <span>{t("dc.msgAbsent")}</span>
         </div>
       ) : null}
       {booking.status === "waiting_client_validation" && !booking.clientValidation?.disputedAt && onValidate && (
         <div className={styles.validationAlert}>
           <div className={styles.validationAlertHeader}>
             <span><Ico e="✋" /></span>
-            <strong>Validation requise</strong>
+            <strong>{t("dc.statut.waiting_client_validation")}</strong>
           </div>
           <div className={styles.validationDetails}>
-            <p>Le partenaire a enregistré la transaction suivante :</p>
-            <p style={{ fontSize: ".8rem", color: "#92400e", margin: "4px 0" }}>Sans réponse de votre part sous 72 h, ce montant est validé automatiquement.</p>
+            <p>{t("dc.txSuivante")}</p>
+            <p style={{ fontSize: ".8rem", color: "#92400e", margin: "4px 0" }}>{t("dc.auto72h")}</p>
             {booking.transaction?.finalAmount && (
               <div className={styles.txSummary}>
                 <div className={styles.txSummaryRow}>
-                  <span>Montant</span>
+                  <span>{t("dc.montant")}</span>
                   <strong>{fmtResa(booking, booking.transaction.finalAmount)}</strong>
                 </div>
                 <div className={styles.txSummaryRow}>
-                  <span>Mode de paiement</span>
-                  <strong>{booking.transaction?.paymentMethod === "cash" ? "Espèces" : booking.transaction?.paymentMethod || "—"}</strong>
+                  <span>{t("dc.modePaiement")}</span>
+                  <strong>{booking.transaction?.paymentMethod === "cash" ? libelleOu(t, "gc.pay.cash", "Espèces") : booking.transaction?.paymentMethod || "—"}</strong>
                 </div>
                 {booking.transaction?.comment && (
                   <div className={styles.txSummaryRow}>
-                    <span>Note partenaire</span>
+                    <span>{t("dc.notePartenaire")}</span>
                     <strong>{booking.transaction.comment}</strong>
                   </div>
                 )}
@@ -437,10 +446,10 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
           </div>
           <div className={styles.validationActions}>
             <button className={styles.btnValidate} onClick={() => onValidate("validate")} disabled={validating}>
-              {validating ? <><Ico e="⏳" /> En cours…</> : "Valider — Service effectué"}
+              {validating ? <><Ico e="⏳" /> {t("dc.enCours")}</> : t("dc.valider")}
             </button>
             <button className={styles.btnDispute} onClick={onDispute} disabled={validating}>
-              <Ico e="⚠" /> Signaler un problème
+              <Ico e="⚠" /> {t("dc.signaler")}
             </button>
           </div>
         </div>
@@ -451,7 +460,7 @@ function DeliveryTimeline({ booking, onValidate, onDispute, validating }) {
         <>
           <div className={styles.disputedAlert}>
             <span><Ico e="⚠" /></span>
-            <span>Problème signalé. L'équipe VIT AUTO l'instruit avec le partenaire : suivez votre réclamation et ajoutez vos pièces ci-dessous.</span>
+            <span>{t("dc.msgLitige")}</span>
           </div>
           <LitigesTransaction txId={booking._id} type="reservation" role="client" ouvrable={false} />
         </>
@@ -477,12 +486,13 @@ const DELIVERY_NEGOTIATION_MSG = {
 };
 
 function DeliveryNegotiationStatus({ status }) {
+  const { t } = useI18n();
   const cfg = DELIVERY_NEGOTIATION_MSG[status];
   if (!cfg) return null;
   return (
     <div style={{ background: cfg.bg, border: `1px solid ${cfg.border}`, borderRadius: 8, padding: "10px 14px", fontSize: "0.85rem", color: cfg.color, marginTop: 8, display: "flex", gap: 8, alignItems: "flex-start" }}>
       <span><Ico e={cfg.icon} /></span>
-      <span>{cfg.text}</span>
+      <span>{libelleOu(t, `dc.neg.${status}`, cfg.text)}</span>
     </div>
   );
 }
@@ -496,16 +506,19 @@ function DeliveryNegotiationStatus({ status }) {
 // renvoyant jamais une étape déjà acceptée (retry-safe si une étape échoue).
 // Ressource notée en premier : véhicule, chauffeur, activité (Experiences) ou
 // pièce (Parts) — une seule par réservation, comme côté serveur.
-function cibleAvis(booking) {
-  if (booking.vehicleId)  return { type: "vehicle",  id: booking.vehicleId,  placeholder: "Partagez votre expérience avec ce véhicule...", prestataire: "Notez l'agence", detail: "Accueil, ponctualité, état du véhicule remis, service rendu." };
-  if (booking.driverId)   return { type: "driver",   id: booking.driverId,   placeholder: "Partagez votre expérience avec ce chauffeur...", prestataire: "Notez l'agence", detail: "Accueil, ponctualité, service rendu." };
-  if (booking.activityId) return { type: "activity", id: booking.activityId, placeholder: "Comment s'est passée l'activité ? Encadrement, sécurité, matériel...", prestataire: "Notez le prestataire", detail: "Accueil, ponctualité, organisation, sécurité." };
-  if (booking.partId)     return { type: "part",     id: booking.partId,     placeholder: "La pièce est-elle conforme ? Qualité, emballage, délai...", prestataire: "Notez le vendeur", detail: "Conformité, délai de livraison, communication." };
+// `t` facultatif : sans lui (simple test d'existence d'une cible), textes français.
+function cibleAvis(booking, t) {
+  const tr = (cle, fr) => (t ? libelleOu(t, `dc.avis.${cle}`, fr) : fr);
+  if (booking.vehicleId)  return { type: "vehicle",  id: booking.vehicleId,  placeholder: tr("phVehicule", "Partagez votre expérience avec ce véhicule..."), prestataire: tr("noteAgence", "Notez l'agence"), detail: tr("detVehicule", "Accueil, ponctualité, état du véhicule remis, service rendu.") };
+  if (booking.driverId)   return { type: "driver",   id: booking.driverId,   placeholder: tr("phChauffeur", "Partagez votre expérience avec ce chauffeur..."), prestataire: tr("noteAgence", "Notez l'agence"), detail: tr("detChauffeur", "Accueil, ponctualité, service rendu.") };
+  if (booking.activityId) return { type: "activity", id: booking.activityId, placeholder: tr("phActivite", "Comment s'est passée l'activité ? Encadrement, sécurité, matériel..."), prestataire: tr("notePrestataire", "Notez le prestataire"), detail: tr("detActivite", "Accueil, ponctualité, organisation, sécurité.") };
+  if (booking.partId)     return { type: "part",     id: booking.partId,     placeholder: tr("phPiece", "La pièce est-elle conforme ? Qualité, emballage, délai..."), prestataire: tr("noteVendeur", "Notez le vendeur"), detail: tr("detPiece", "Conformité, délai de livraison, communication.") };
   return null;
 }
 
 function ReviewModal({ booking, token, onClose, onSuccess }) {
-  const cible = cibleAvis(booking);
+  const { t } = useI18n();
+  const cible = cibleAvis(booking, t);
   const primaryTargetType = cible?.type;
   const primaryTargetId   = cible?.id;
 
@@ -514,8 +527,8 @@ function ReviewModal({ booking, token, onClose, onSuccess }) {
       key: "primary",
       targetType: primaryTargetType,
       targetId: primaryTargetId,
-      title: "Laisser un avis",
-      subtitle: booking.vehicleName,
+      title: t("dc.avis.laisser"),
+      subtitle: nomAffiche(booking, t),
       placeholder: cible?.placeholder,
       requireComment: true,
     },
@@ -523,18 +536,18 @@ function ReviewModal({ booking, token, onClose, onSuccess }) {
       key: "partner",
       targetType: "partner",
       targetId: booking.ownerId || null,
-      title: cible?.prestataire || "Notez l'agence",
+      title: cible?.prestataire || libelleOu(t, "dc.avis.noteAgence", "Notez l'agence"),
       subtitle: cible?.detail,
-      placeholder: "Partagez votre expérience avec ce partenaire (optionnel)...",
+      placeholder: t("dc.avis.phPartenaire"),
       requireComment: false,
     },
     {
       key: "platform",
       targetType: "platform",
       targetId: booking.id,
-      title: "Votre expérience VIT AUTO",
-      subtitle: "Facilité de réservation, paiement, communication.",
-      placeholder: "Dites-nous comment améliorer VIT AUTO (optionnel)...",
+      title: t("dc.avis.titrePlateforme"),
+      subtitle: t("dc.avis.detPlateforme"),
+      placeholder: t("dc.avis.phPlateforme"),
       requireComment: false,
       askWentWell: true,
     },
@@ -574,9 +587,9 @@ function ReviewModal({ booking, token, onClose, onSuccess }) {
       });
       if (res.ok) { setSubmitted((sub) => ({ ...sub, [s.key]: true })); return true; }
       const data = await res.json().catch(() => ({}));
-      toastErr(data.message || "Impossible d'envoyer l'avis.");
+      toastErr(data.message || t("dc.avis.errEnvoi"));
       return false;
-    } catch { toastErr("Erreur réseau, réessayez."); return false; }
+    } catch { toastErr(t("dc.errReseauReessayez")); return false; }
   };
 
   const publish = async () => {
@@ -614,20 +627,20 @@ function ReviewModal({ booking, token, onClose, onSuccess }) {
         </div>
         {step.askWentWell && (
           <div style={{ margin: "10px 0" }}>
-            <p style={{ fontSize: "0.9rem", fontWeight: 600, margin: "0 0 6px" }}>La transaction s'est-elle bien déroulée ?</p>
+            <p style={{ fontSize: "0.9rem", fontWeight: 600, margin: "0 0 6px" }}>{t("dc.avis.bienDeroulee")}</p>
             <div style={{ display: "flex", gap: 8 }}>
               <button
                 type="button"
                 onClick={() => setCurrent({ wentWell: true })}
                 className={styles.btnGhost}
                 style={current.wentWell === true ? { background: "#10b981", color: "#fff", borderColor: "#10b981" } : undefined}
-              ><Ico e="👍" /> Oui</button>
+              ><Ico e="👍" /> {t("dc.oui")}</button>
               <button
                 type="button"
                 onClick={() => setCurrent({ wentWell: false })}
                 className={styles.btnGhost}
                 style={current.wentWell === false ? { background: "#dc2626", color: "#fff", borderColor: "#dc2626" } : undefined}
-              ><Ico e="👎" /> Non</button>
+              ><Ico e="👎" /> {t("dc.non")}</button>
             </div>
           </div>
         )}
@@ -641,18 +654,18 @@ function ReviewModal({ booking, token, onClose, onSuccess }) {
         <div className={styles.reviewActions}>
           {!isLastStep && (
             <button className={styles.btnSubmitReview} onClick={() => setStepIndex((i) => i + 1)} disabled={!canGoNext}>
-              Suivant
+              {t("dc.suivant")}
             </button>
           )}
           {isLastStep && (
             <button className={styles.btnSubmitReview} onClick={publish} disabled={loading || !canGoNext}>
-              {loading ? "Envoi..." : "Publier"}
+              {loading ? t("dc.envoi") : t("dc.publier")}
             </button>
           )}
           {stepIndex > 0 && (
-            <button className={styles.btnGhost} onClick={() => setStepIndex((i) => i - 1)} disabled={loading}>Précédent</button>
+            <button className={styles.btnGhost} onClick={() => setStepIndex((i) => i - 1)} disabled={loading}>{t("dc.precedent")}</button>
           )}
-          <button className={styles.btnGhost} onClick={onClose} disabled={loading}>Annuler</button>
+          <button className={styles.btnGhost} onClick={onClose} disabled={loading}>{t("dc.annuler")}</button>
         </div>
       </div>
     </div>
@@ -666,7 +679,7 @@ const Dashboard = () => {
   const { success: toastSuccess, error: toastError } = useToast();
   const { fmt, fmtResa, fmtParDevise, formatLiteral } = useCurrency();
   const { on } = useSocket();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   // ── État local — Dashboard est autonome, ne dépend pas de VehicleContext.bookings ──
   const [myOrders,    setMyOrders]    = useState([]);
@@ -702,9 +715,9 @@ const Dashboard = () => {
   }, [token]);
 
   const handleReviewSuccess = useCallback(() => {
-    toastSuccess("Merci pour votre avis !");
+    toastSuccess(t("dc.merciAvis"));
     fetchMyOrders();
-  }, [toastSuccess, fetchMyOrders]);
+  }, [toastSuccess, fetchMyOrders, t]);
 
   // ── Mes propositions d'embauche CDD/CDI (voir DriverEmployment.jsx) ────────
   const fetchEmploymentRequests = useCallback(async () => {
@@ -736,18 +749,18 @@ const Dashboard = () => {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) { toastSuccess("Proposition annulée."); fetchEmploymentRequests(); }
-      else { const d = await res.json().catch(() => ({})); toastError(d.message || "Erreur lors de l'annulation."); }
-    } catch { toastError("Erreur réseau."); }
+      if (res.ok) { toastSuccess(t("dc.propAnnulee")); fetchEmploymentRequests(); }
+      else { const d = await res.json().catch(() => ({})); toastError(d.message || t("dc.errAnnulation")); }
+    } catch { toastError(t("dc.errReseau")); }
     finally { setEmploymentCanceling(null); }
-  }, [token, toastSuccess, toastError, fetchEmploymentRequests]);
+  }, [token, toastSuccess, toastError, fetchEmploymentRequests, t]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     await fetchMyOrders();
     setRefreshing(false);
-    toastSuccess("Réservations actualisées");
-  }, [fetchMyOrders, toastSuccess]);
+    toastSuccess(t("dc.actualisees"));
+  }, [fetchMyOrders, toastSuccess, t]);
 
   // removeBooking (VehicleContext) met à jour un état séparé (bookings) que
   // cette page n'affiche pas (myOrders, ci-dessus) — sans ce ré-appel, la
@@ -755,10 +768,10 @@ const Dashboard = () => {
   // rafraîchissement manuel (bug réel trouvé en corrigeant cette fonctionnalité).
   const handleCancelBooking = useCallback(async (id, reasonCode, reason) => {
     const res = await removeBooking(id, reasonCode, reason);
-    if (res.ok) { toastSuccess("Réservation annulée."); fetchMyOrders(); }
-    else toastError(res.message || "Impossible d'annuler la réservation.");
+    if (res.ok) { toastSuccess(t("dc.resaAnnulee")); fetchMyOrders(); }
+    else toastError(res.message || t("dc.errAnnulerResa"));
     return res;
-  }, [removeBooking, fetchMyOrders, toastSuccess, toastError]);
+  }, [removeBooking, fetchMyOrders, toastSuccess, toastError, t]);
 
   const handleExtendBooking = useCallback(async (id, newEndDate) => {
     try {
@@ -769,17 +782,17 @@ const Dashboard = () => {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
-        toastSuccess(`Location prolongée de ${d.addedDays} jour(s)${d.priceDelta > 0 ? ` (+${fmtResa(d.booking, d.priceDelta)})` : ""}.`);
+        toastSuccess(t("dc.prolongee", { n: d.addedDays, prix: d.priceDelta > 0 ? ` (+${fmtResa(d.booking, d.priceDelta)})` : "" }));
         fetchMyOrders();
         return { ok: true };
       }
-      toastError(d.message || "Impossible de prolonger cette réservation.");
+      toastError(d.message || t("dc.errProlonger"));
       return { ok: false, message: d.message };
     } catch {
-      toastError("Erreur réseau.");
+      toastError(t("dc.errReseau"));
       return { ok: false };
     }
-  }, [token, fetchMyOrders, toastSuccess, toastError, fmtResa]);
+  }, [token, fetchMyOrders, toastSuccess, toastError, fmtResa, t]);
 
   const handleValidate = useCallback(async (bookingId, action, reason) => {
     if (!token || !bookingId) return;
@@ -793,19 +806,19 @@ const Dashboard = () => {
       const d = await r.json();
       if (r.ok) {
         if (action === "validate") {
-          toastSuccess("Transaction validée. Merci !");
+          toastSuccess(t("dc.txValidee"));
         } else {
-          toastSuccess("Réclamation enregistrée. L’équipe VIT AUTO l’instruit avec le partenaire.");
+          toastSuccess(t("dc.reclamation"));
           setDisputeTarget(null);
           setDisputeReason("");
         }
         await fetchMyOrders(); // Re-fetch pour avoir le statut à jour
       } else {
-        toastError(d.message || "Erreur lors de la validation.");
+        toastError(d.message || t("dc.errValidation"));
       }
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("dc.errReseau")); }
     finally { setValidating(null); }
-  }, [token, fetchMyOrders, toastSuccess, toastError]);
+  }, [token, fetchMyOrders, toastSuccess, toastError, t]);
 
   // ── Mission chauffeur : le client confirme l'arrivée puis clôt la mission ──
   // (voir bookingController.markDriverArrived/completeMission — ces deux étapes
@@ -821,14 +834,14 @@ const Dashboard = () => {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
-        toastSuccess(action === "arrived" ? "Arrivée confirmée : votre mission est en cours." : "Mission terminée. Merci !");
+        toastSuccess(action === "arrived" ? t("dc.arriveeConfirmee") : t("dc.missionTerminee"));
         await fetchMyOrders();
       } else {
-        toastError(d.message || "Erreur lors de la mise à jour.");
+        toastError(d.message || t("dc.errMaj"));
       }
-    } catch { toastError("Erreur réseau."); }
+    } catch { toastError(t("dc.errReseau")); }
     finally { setValidating(null); }
-  }, [token, fetchMyOrders, toastSuccess, toastError]);
+  }, [token, fetchMyOrders, toastSuccess, toastError, t]);
 
   // ── Temps réel : Socket.io + polling de secours (60s) ─────────────────────
   useEffect(() => {
@@ -840,14 +853,14 @@ const Dashboard = () => {
     // Mise à jour instantanée sur événement Socket.io
     const handleBookingUpdate = (payload) => {
       fetchMyOrders(); // re-fetch complet pour avoir les données à jour
-      const label = payload.contestee                ? "⚠️ Votre réclamation est enregistrée."
-                  : payload.status === "confirmed"   ? "✅ Votre réservation a été acceptée !"
-                  : payload.status === "cancelled"   ? "❌ Votre réservation a été annulée."
-                  : payload.status === "preparing"   ? "⚙️ Votre véhicule est en préparation…"
-                  : payload.status === "ready"       ? "🚗 Votre véhicule est prêt !"
-                  : payload.status === "in_progress" ? "🚀 Le partenaire est en route !"
-                  : payload.status === "waiting_client_validation" ? "✋ Validez votre transaction !"
-                  : payload.status === "completed"   ? "🏁 Commande terminée. Merci !"
+      const label = payload.contestee                ? t("dc.rt.contestee")
+                  : payload.status === "confirmed"   ? t("dc.rt.confirmed")
+                  : payload.status === "cancelled"   ? t("dc.rt.cancelled")
+                  : payload.status === "preparing"   ? t("dc.rt.preparing")
+                  : payload.status === "ready"       ? t("dc.rt.ready")
+                  : payload.status === "in_progress" ? t("dc.rt.in_progress")
+                  : payload.status === "waiting_client_validation" ? t("dc.rt.validation")
+                  : payload.status === "completed"   ? t("dc.rt.completed")
                   : null;
       if (label) toastSuccess(label);
     };
@@ -939,9 +952,9 @@ const Dashboard = () => {
       <div className={styles.page}>
         <div className={styles.guardCard}>
           <div className={styles.guardIcon}><Ico e="🤝" /></div>
-          <h2>Espace Partenaire</h2>
-          <p>Gérez vos commandes et réservations personnelles depuis votre espace partenaire.</p>
-          <Link to="/vendor/dashboard" className={styles.primaryBtn}>Mon espace partenaire →</Link>
+          <h2>{t("dc.espacePartenaire")}</h2>
+          <p>{t("dc.espacePartenaireTxt")}</p>
+          <Link to="/vendor/dashboard" className={styles.primaryBtn}>{t("dc.monEspacePartenaire")}</Link>
         </div>
       </div>
     );
@@ -967,17 +980,17 @@ const Dashboard = () => {
           <span style={{ fontSize: "1.8rem", flexShrink: 0 }}><Ico e="✋" /></span>
           <div style={{ flex: 1 }}>
             <p style={{ margin: "0 0 6px", fontWeight: 800, color: "#92400e", fontSize: "1rem" }}>
-              Action requise — Validation de transaction
+              {t("dc.actionRequise")}
             </p>
             <p style={{ margin: "0 0 10px", fontSize: "0.88rem", color: "#78350f" }}>
               {pendingValidation.length === 1
-                ? `Le partenaire a enregistré votre transaction. Validez-la dans l'onglet "En cours" ci-dessous.`
-                : `${pendingValidation.length} transactions à valider. Rendez-vous dans l'onglet "En cours".`}
+                ? t("dc.uneTxAValider")
+                : t("dc.nTxAValider", { n: pendingValidation.length })}
             </p>
             <button
               onClick={() => setActiveTab("active")}
               style={{ background:"#f59e0b", color:"#fff", border:"none", borderRadius:8, padding:"8px 18px", fontWeight:700, fontSize:"0.85rem", cursor:"pointer" }}>
-              Voir et valider →
+              {t("dc.voirValider")}
             </button>
           </div>
         </div>
@@ -986,7 +999,7 @@ const Dashboard = () => {
       {/* ── En-tête ── */}
       <header className={styles.header}>
         <div>
-          <span className={styles.espaceEtiquette}>Espace client</span>
+          <span className={styles.espaceEtiquette}>{t("dc.espaceClient")}</span>
           <h1>{t("dash.title")}</h1>
           <p className={styles.welcome}>
             {t("dash.welcome")} <strong>{user?.firstName || user?.name || user?.email}</strong>
@@ -1000,15 +1013,15 @@ const Dashboard = () => {
           )}
           {/* Alertes de recherche (lot 4, 2026-12-17). */}
           <p className={styles.montantLigne}>
-            <Link to="/alertes" style={{ color: "#1d4ed8", fontWeight: 700 }}>Mes alertes de recherche →</Link>
+            <Link to="/alertes" style={{ color: "#1d4ed8", fontWeight: 700 }}>{t("dc.mesAlertes")}</Link>
           </p>
           {/* Fidélité à paliers (Bronze/Argent/Or) — voir /loyalty pour le détail
               (historique, progression, avantages par palier). */}
           {user?.loyaltyPoints > 0 && (
             <Link to="/loyalty" style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 6, textDecoration: "none" }}>
-              <LoyaltyTierBadge tierKey={user.loyaltyTier || "bronze"} label={TIER_LABEL[user.loyaltyTier] || "Bronze"} />
+              <LoyaltyTierBadge tierKey={user.loyaltyTier || "bronze"} label={libelleOu(t, `fid.tier.${TIER_LABEL[user.loyaltyTier] ? user.loyaltyTier : "bronze"}`, TIER_LABEL[user.loyaltyTier] || "Bronze")} />
               <span style={{ fontSize: ".85rem", fontWeight: 700, color: "#d97706" }}>
-                <Ico e="🎁" /> {user.loyaltyPoints} points (≈ {valeurPointsClient(user.loyaltyPoints)} de remise) →
+                <Ico e="🎁" /> {t("dc.points", { n: user.loyaltyPoints, v: valeurPointsClient(user.loyaltyPoints) })}
               </span>
             </Link>
           )}
@@ -1098,10 +1111,10 @@ const Dashboard = () => {
         <div style={{ marginTop: 32 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
             <h2 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0f1b3f", margin: 0 }}>
-              <Ico e="❤️" /> Mes favoris
+              <Ico e="❤️" /> {t("dc.mesFavoris")}
             </h2>
             <Link to="/favorites" style={{ fontSize: "0.85rem", fontWeight: 700, color: "#ff4d2d", textDecoration: "none" }}>
-              Voir tout ({favorites.length}) →
+              {t("dc.voirTout", { n: favorites.length })}
             </Link>
           </div>
           <div className={styles.bookingList} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
@@ -1126,7 +1139,7 @@ const Dashboard = () => {
       {employmentRequests.length > 0 && (
         <div style={{ marginTop: 32 }}>
           <h2 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0f1b3f", marginBottom: 12 }}>
-            <Ico e="💼" /> Mes propositions d'embauche
+            <Ico e="💼" /> {t("dc.mesPropositions")}
           </h2>
           <div className={styles.bookingList}>
             {employmentRequests.map((reqm) => {
@@ -1134,17 +1147,17 @@ const Dashboard = () => {
               // (adminReview naît « forwarded ») ; les demandes antérieures
               // encore « pending » côté admin gardent leur libellé.
               const sc = reqm.status === "pending" && reqm.adminReview?.status === "pending"
-                ? { l: "En attente de validation", c: "#d97706", bg: "#fef3c7" }
-                : { pending: { l: "En attente du chauffeur", c: "#d97706", bg: "#fef3c7" }, accepted: { l: "Acceptée", c: "#059669", bg: "#d1fae5" }, declined: { l: "Refusée", c: "#dc2626", bg: "#fee2e2" }, cancelled: { l: "Annulée", c: "#64748b", bg: "#f1f5f9" } }[reqm.status];
+                ? { l: t("dc.emb.attenteValidation"), c: "#d97706", bg: "#fef3c7" }
+                : { pending: { l: t("dc.emb.attenteChauffeur"), c: "#d97706", bg: "#fef3c7" }, accepted: { l: t("dc.statut.confirmed"), c: "#059669", bg: "#d1fae5" }, declined: { l: t("dc.emb.refusee"), c: "#dc2626", bg: "#fee2e2" }, cancelled: { l: t("dc.statut.cancelled"), c: "#64748b", bg: "#f1f5f9" } }[reqm.status];
               return (
                 <div key={reqm._id} className={styles.bookingCard}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                     <div>
                       <strong style={{ color: "#0f1b3f" }}>{reqm.contractType?.toUpperCase()} — {reqm.driver?.firstName} {reqm.driver?.lastName}</strong>
-                      <p style={{ margin: "4px 0", color: "#64748b", fontSize: "0.85rem" }}>{formatLiteral(reqm.proposedSalary, reqm.currency || "USD")} / mois</p>
+                      <p style={{ margin: "4px 0", color: "#64748b", fontSize: "0.85rem" }}>{formatLiteral(reqm.proposedSalary, reqm.currency || "USD")} {t("dc.parMois")}</p>
                       <p style={{ margin: 0, color: "#94a3b8", fontSize: "0.8rem" }}>
-                        Début : {reqm.startDate ? new Date(reqm.startDate).toLocaleDateString("fr-FR") : "—"}
-                        {reqm.endDate && ` · Fin : ${new Date(reqm.endDate).toLocaleDateString("fr-FR")}`}
+                        {t("dc.emb.debut")} {reqm.startDate ? new Date(reqm.startDate).toLocaleDateString(localeDe(lang)) : "—"}
+                        {reqm.endDate && ` · ${t("dc.emb.fin")} ${new Date(reqm.endDate).toLocaleDateString(localeDe(lang))}`}
                       </p>
                     </div>
                     <span style={{ padding: "4px 10px", borderRadius: 8, fontSize: "0.78rem", fontWeight: 700, color: sc.c, background: sc.bg }}>{sc.l}</span>
@@ -1160,13 +1173,13 @@ const Dashboard = () => {
                           if (!r.ok) toastError(r.message);
                         }}
                       >
-                        <Ico e="⬇️" /> Récapitulatif PDF
+                        <Ico e="⬇️" /> {t("dc.recapPdf")}
                       </button>
                     )}
                     {reqm.status === "pending" && (
                       <button className={styles.btnDangerSm} disabled={employmentCanceling === reqm._id}
                         onClick={() => cancelEmploymentRequest(reqm._id)}>
-                        {employmentCanceling === reqm._id ? "…" : "Annuler"}
+                        {employmentCanceling === reqm._id ? "…" : t("dc.annuler")}
                       </button>
                     )}
                   </div>
@@ -1191,16 +1204,16 @@ const Dashboard = () => {
         <div className={styles.modalOverlay} onClick={() => setDisputeTarget(null)}>
           <div className={styles.reviewModal} onClick={(e) => e.stopPropagation()}>
             <div className={styles.reviewHeader}>
-              <h3><Ico e="⚠" /> Signaler un problème</h3>
+              <h3><Ico e="⚠" /> {t("dc.signaler")}</h3>
               <button className={styles.closeBtn} onClick={() => setDisputeTarget(null)}>✕</button>
             </div>
             <p style={{ fontSize: "0.9rem", color: "#64748b", marginBottom: "1rem" }}>
-              Décrivez le problème rencontré. L’équipe VIT AUTO instruira votre réclamation avec le partenaire.
+              {t("dc.litigeAide")}
             </p>
             <textarea
               className={styles.reviewTextarea}
               rows={4}
-              placeholder="Ex : Le montant ne correspond pas, service non effectué, véhicule différent..."
+              placeholder={t("dc.litigeEx")}
               value={disputeReason}
               onChange={(e) => setDisputeReason(e.target.value)}
             />
@@ -1210,10 +1223,10 @@ const Dashboard = () => {
                 onClick={() => handleValidate(disputeTarget, "dispute", disputeReason)}
                 disabled={!disputeReason.trim() || validating}
               >
-                {validating ? "Envoi…" : "Confirmer le litige"}
+                {validating ? t("dc.envoiCourt") : t("dc.confirmerLitige")}
               </button>
               <button className={styles.btnGhost} onClick={() => { setDisputeTarget(null); setDisputeReason(""); }}>
-                Annuler
+                {t("dc.annuler")}
               </button>
             </div>
           </div>
@@ -1225,6 +1238,15 @@ const Dashboard = () => {
 
 // ── Carte de réservation ──────────────────────────────────────────────────────
 const ONLINE_PAY_METHODS = ["card", "orange_money", "wave"];
+// Libellés de utils/libelleTotal.js → clés de traduction (affichage seulement).
+const CLE_TOTAL = {
+  "Montant (non dû — annulée)": "annulee",
+  "Montant (non dû — demande refusée)": "refusee",
+  "Total payé au livreur": "payeLivreur",
+  "Total à régler au livreur": "aRegleLivreur",
+  "Total de la prestation": "prestation",
+  "Total à régler au partenaire": "aReglePartenaire",
+};
 
 const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDispute, onMissionAction, validating }) => {
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -1235,6 +1257,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   const { openOrCreateChat } = useChat();
   const { error: toastErr, success: toastSuccessModify } = useToast();
   const { token } = useAuth();
+  const { t, lang } = useI18n();
   const [contacting, setContacting] = useState(false);
   const [payingNow, setPayingNow] = useState(false);
   const [ouvert, setOuvert] = useState(false);
@@ -1254,8 +1277,8 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       const r = await fetch(`/api/bookings/${booking.id}/billet`, { headers: { Authorization: `Bearer ${token}` } });
       const d = await r.json();
       if (r.ok) { setBillet(d); setBilletEtat("repos"); }
-      else { setBilletErreur(d.message || "Billet indisponible."); setBilletEtat("erreur"); }
-    } catch { setBilletErreur("Réseau indisponible."); setBilletEtat("erreur"); }
+      else { setBilletErreur(d.message || t("dc.billetIndispo")); setBilletEtat("erreur"); }
+    } catch { setBilletErreur(t("dc.reseauIndispo")); setBilletEtat("erreur"); }
   };
 
   const repondreAuReport = async (accepte) => {
@@ -1268,9 +1291,9 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         body: JSON.stringify({ accepte }),
       });
       const d = await r.json();
-      if (r.ok) { toastSuccessModify(accepte ? "✅ Nouvelle date acceptée." : "Report refusé."); setTimeout(() => window.location.reload(), 900); }
-      else toastErr(d.message || "Erreur.");
-    } catch { toastErr("Réseau indisponible."); }
+      if (r.ok) { toastSuccessModify(accepte ? t("dc.dateAcceptee") : t("dc.reportRefuse")); setTimeout(() => window.location.reload(), 900); }
+      else toastErr(d.message || t("dc.erreur"));
+    } catch { toastErr(t("dc.reseauIndispo")); }
     setReportBusy(false);
   };
 
@@ -1294,11 +1317,11 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       });
       const d = await r.json();
       if (r.ok) {
-        toastSuccessModify("Dates modifiées avec succès.");
+        toastSuccessModify(t("dc.datesModifiees"));
         setShowModify(false);
         window.location.reload();
-      } else setModifyError(d.message || "Erreur lors de la modification.");
-    } catch { setModifyError("Erreur réseau."); }
+      } else setModifyError(d.message || t("dc.errModification"));
+    } catch { setModifyError(t("dc.errReseau")); }
     setModifying(false);
   };
 
@@ -1316,14 +1339,14 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
     const res = await onExtend(booking.id, extendDate);
     setExtending(false);
     if (res.ok) { setShowExtend(false); setExtendDate(""); }
-    else setExtendError(res.message || "Impossible de prolonger cette réservation.");
+    else setExtendError(res.message || t("dc.errProlonger"));
   };
 
   const handleContactPartner = async () => {
     if (contacting) return;
     setContacting(true);
     const res = await openOrCreateChat("client_partner", null, booking.id);
-    if (!res.ok) toastErr(res.message || "Impossible d'ouvrir la conversation.");
+    if (!res.ok) toastErr(res.message || t("dc.errConversation"));
     setContacting(false);
   };
 
@@ -1341,15 +1364,15 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         body: { bookingId: booking.id, method: booking.paidWith },
       });
       if (ok) { window.location.href = d.checkoutUrl; return; }
-      if (!annule) toastErr(d.message || "Paiement indisponible pour le moment, réessayez plus tard.");
+      if (!annule) toastErr(d.message || t("dc.paiementIndispo"));
     } catch {
-      toastErr("Erreur réseau — réessayez plus tard.");
+      toastErr(t("dc.errReseauPlusTard"));
     } finally {
       setPayingNow(false);
     }
   };
 
-  const status         = libelleStatut(booking);
+  const status         = libelleStatut(booking, t);
   // Chauffeur changé par la société (24/12/2026) : annulable sans frais, même
   // chauffeur en route (miroir de cancelBookingByClient).
   const chauffeurRemplace = booking.type === "chauffeur" && booking.chauffeur?.intervenant?.annulationGratuite === true;
@@ -1385,7 +1408,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   const isTrial        = booking.type === "essai";
   const isChauffeur    = booking.type === "chauffeur";
   const isLeasing      = booking.type === "leasing";
-  const TYPE_TAG = { essai: "🔑 Essai", chauffeur: "🧑‍✈️ Chauffeur", leasing: "📊 Leasing", location: "🚗 Location", activite: "🎈 Activité", piece: "🔩 Pièce détachée" };
+  const TYPE_TAG = { essai: `🔑 ${t("dc.type.essai")}`, chauffeur: `🧑‍✈️ ${t("dc.type.chauffeur")}`, leasing: `📊 ${t("dc.type.leasing")}`, location: `🚗 ${t("dc.type.location")}`, activite: `🎈 ${t("dc.type.activite")}`, piece: `🔩 ${t("dc.type.piece")}` };
   const isPiece        = booking.type === "piece";
   const needsValidation = booking.status === "waiting_client_validation" || booking.status === "transaction_concluded";
   const isEnRoute      = booking.status === "in_progress";
@@ -1402,12 +1425,12 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
     : peutRereserver ? "rereserver"
     : null;
 
-  const startDate = booking.startDate ? new Date(booking.startDate).toLocaleDateString("fr-FR") : null;
-  const endDate   = booking.endDate   ? new Date(booking.endDate).toLocaleDateString("fr-FR")   : null;
+  const startDate = booking.startDate ? new Date(booking.startDate).toLocaleDateString(localeDe(lang)) : null;
+  const endDate   = booking.endDate   ? new Date(booking.endDate).toLocaleDateString(localeDe(lang))   : null;
 
   const optionsSelected = Object.entries(booking.selectedOptions || {})
     .filter(([, v]) => v)
-    .map(([k]) => OPTIONS_LABELS[k] || k);
+    .map(([k]) => libelleOu(t, `gc.m.opt.${k}`, libelleOu(t, `dc.opt.${k}`, OPTIONS_LABELS[k] || k)));
 
   const hasGps      = booking.pickupLat != null && booking.pickupLng != null;
   const isLivraison = booking.pickupMethod === "livraison";
@@ -1429,17 +1452,17 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
               {TYPE_TAG[booking.type] || TYPE_TAG.location}
             </span>
             {needsValidation && (
-              <span className={styles.actionRequiredBadge}><Ico e="✋" /> Validation requise</span>
+              <span className={styles.actionRequiredBadge}><Ico e="✋" /> {t("dc.statut.waiting_client_validation")}</span>
             )}
             {isEnRoute && (
-              <span className={styles.enRouteBadge}><Ico e="🚀" /> En route</span>
+              <span className={styles.enRouteBadge}><Ico e="🚀" /> {t("dc.statut.in_progress")}</span>
             )}
           </div>
-          <h3 className={styles.vehicleName}>{booking.vehicleName || "Véhicule"}</h3>
+          <h3 className={styles.vehicleName}>{nomAffiche(booking, t)}</h3>
           {booking.vehicleType && <p className={styles.vehicleMeta}>{booking.vehicleType}</p>}
           {!ouvert && (startDate || booking.preferredDate) && (
             <p className={styles.vehicleMeta}>
-              {isTrial ? `${booking.preferredDate}${booking.preferredTime ? ` à ${booking.preferredTime}` : ""}` : endDate && endDate !== startDate ? `${startDate} → ${endDate}` : startDate}
+              {isTrial ? `${booking.preferredDate}${booking.preferredTime ? ` ${t("dc.a")} ${booking.preferredTime}` : ""}` : endDate && endDate !== startDate ? `${startDate} → ${endDate}` : startDate}
             </p>
           )}
         </div>
@@ -1452,33 +1475,33 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       {ouvert && isPiece && booking.piece && (
         <div className={styles.deliveryBlock}>
           <div className={styles.deliveryHeader}>
-            <strong><Ico e="🚚" /> Livraison de la pièce</strong>
+            <strong><Ico e="🚚" /> {t("dc.pc.livraison")}</strong>
           </div>
           <p style={{ margin: "4px 0", fontSize: ".88rem", color: "#334155" }}>
             {booking.piece.quantity} × <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.unitPrice || 0} pinnedCurrency={booking.piece.currency} enteredAmount={booking.piece.unitPriceEntered} enteredCurrency={booking.piece.currency} compact />
-            {booking.piece.saleMode === "import" && <> · importation{booking.piece.importFees > 0 && <> (frais <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.importFees} compact />)</>}</>}
-            {booking.piece.delivery?.fee > 0 && <> · livraison <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.delivery.fee} compact /></>}
+            {booking.piece.saleMode === "import" && <> · {t("dc.pc.importation")}{booking.piece.importFees > 0 && <> ({t("dc.pc.frais")} <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.importFees} compact />)</>}</>}
+            {booking.piece.delivery?.fee > 0 && <> · {t("dc.pc.livraisonMin")} <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.delivery.fee} compact /></>}
           </p>
           <p style={{ margin: "4px 0", fontSize: ".88rem", color: "#334155" }}>
             <Ico e="📍" /> {booking.piece.delivery?.address}, {booking.piece.delivery?.ville} ({booking.piece.delivery?.country})
           </p>
           {booking.piece.deposit > 0 && (
             <p style={{ margin: "4px 0", fontSize: ".85rem", color: booking.piece.depositReceivedAt ? "#059669" : "#b45309" }}>
-              Acompte <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.deposit} compact /> — {booking.piece.depositReceivedAt ? "reçu par le vendeur" : "à régler au vendeur à la confirmation"}
+              {t("dc.acompte")} <PriceTag devisePrix={booking.devise} amountUSD={booking.piece.deposit} compact /> — {booking.piece.depositReceivedAt ? t("dc.pc.acompteRecu") : t("dc.pc.acompteARegler")}
             </p>
           )}
           {booking.piece.tracking?.shippedAt && (
             <p style={{ margin: "4px 0", fontSize: ".85rem", color: "#334155" }}>
-              <Ico e="📦" /> Expédiée le {new Date(booking.piece.tracking.shippedAt).toLocaleDateString("fr-FR")}
-              {booking.piece.tracking.carrier && <> via {booking.piece.tracking.carrier}</>}
-              {booking.piece.tracking.trackingNumber && <> — n° {booking.piece.tracking.trackingNumber}</>}
+              <Ico e="📦" /> {t("dc.pc.expedieeLe")} {new Date(booking.piece.tracking.shippedAt).toLocaleDateString(localeDe(lang))}
+              {booking.piece.tracking.carrier && <> {t("dc.pc.via")} {booking.piece.tracking.carrier}</>}
+              {booking.piece.tracking.trackingNumber && <> — {t("dc.pc.numero")} {booking.piece.tracking.trackingNumber}</>}
             </p>
           )}
           {/* Commande Parts transfrontalière : conditions Incoterms® convenues avec le vendeur. */}
           {booking.piece.international && <ConditionsIncoterm type="booking" id={booking.id} />}
           {booking.status === "waiting_client_validation" && (
             <p style={{ margin: "6px 0 0", fontSize: ".85rem", fontWeight: 700, color: "#1e3a8a" }}>
-              Pièce livrée : confirmez la réception ci-dessous (ou signalez un problème).
+              {t("dc.pc.livree")}
             </p>
           )}
         </div>
@@ -1504,12 +1527,12 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         <div className={styles.deliveryBlock}>
           <div className={styles.deliveryHeader}>
             <span className={styles.deliveryIcon}><Ico e="🚚" /></span>
-            <span className={styles.deliveryLabel}>Livraison à domicile</span>
+            <span className={styles.deliveryLabel}>{t("dc.pickup.livraison")}</span>
           </div>
           <DeliveryNegotiationStatus status={booking.deliveryStatus} />
           <div className={styles.deliveryAddress}>
             <p className={styles.deliveryAddressText}>
-              {booking.pickupAddress || booking.pickupLocation || "Adresse à confirmer par le partenaire"}
+              {booking.pickupAddress || booking.pickupLocation || t("dc.adresseAConfirmer")}
             </p>
             {hasGps && (
               <p className={styles.deliveryCoords}>
@@ -1519,22 +1542,22 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           </div>
           {mapsUrl && (
             <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className={styles.mapsLink}>
-              <Ico e="🗺️" /> Voir sur Maps
+              <Ico e="🗺️" /> {t("dc.voirMaps")}
             </a>
           )}
           {booking.status === "in_progress" && (
             <div className={styles.enRouteAlert}>
               <span><Ico e="🚗" /></span>
               <span>
-                Le partenaire est en route vers vous !
-                {booking.deliveryOnTheWayAt && ` Départ à ${new Date(booking.deliveryOnTheWayAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.`}
+                {t("dc.partenaireEnRoute")}
+                {booking.deliveryOnTheWayAt && ` ${t("dc.departA")} ${new Date(booking.deliveryOnTheWayAt).toLocaleTimeString(localeDe(lang), { hour: "2-digit", minute: "2-digit" })}.`}
               </span>
             </div>
           )}
           {booking.deliveryDeliveredAt && ["client_arrived", "transaction_concluded", "waiting_client_validation", "completed"].includes(booking.status) && (
             <div className={styles.deliveryAddress} style={{ marginTop: 6 }}>
               <p className={styles.deliveryAddressText}>
-                <Ico e="📍" /> Livré à {new Date(booking.deliveryDeliveredAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                <Ico e="📍" /> {t("dc.livreA")} {new Date(booking.deliveryDeliveredAt).toLocaleTimeString(localeDe(lang), { hour: "2-digit", minute: "2-digit" })}
               </p>
             </div>
           )}
@@ -1545,30 +1568,30 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       {ouvert && <div className={styles.cardBody}>
         {isTrial ? (
           <>
-            <DetailRow icon="📅" label="Date du RDV" value={`${booking.preferredDate} à ${booking.preferredTime}`} />
-            {booking.notes && <DetailRow icon="💬" label="Message" value={booking.notes} />}
+            <DetailRow icon="📅" label={t("dc.d.dateRdv")} value={`${booking.preferredDate} ${t("dc.a")} ${booking.preferredTime}`} />
+            {booking.notes && <DetailRow icon="💬" label={t("dc.d.message")} value={booking.notes} />}
           </>
         ) : isChauffeur ? (
           <>
             {booking.chauffeurDate && (
-              <DetailRow icon="📅" label="Date" value={new Date(booking.chauffeurDate).toLocaleDateString("fr-FR")} />
+              <DetailRow icon="📅" label={t("dc.d.date")} value={new Date(booking.chauffeurDate).toLocaleDateString(localeDe(lang))} />
             )}
-            {booking.chauffeurHeures && <DetailRow icon="⏱️" label="Durée" value={booking.chauffeurDuree} />}
-            {booking.chauffeurLieuDepart && <DetailRow icon="📍" label="Départ" value={booking.chauffeurLieuDepart} />}
-            {booking.chauffeurDestination && <DetailRow icon="🏁" label="Destination" value={booking.chauffeurDestination} />}
-            {booking.notes && <DetailRow icon="💬" label="Message" value={booking.notes} />}
+            {booking.chauffeurHeures && <DetailRow icon="⏱️" label={t("dc.d.duree")} value={booking.chauffeurDuree} />}
+            {booking.chauffeurLieuDepart && <DetailRow icon="📍" label={t("dc.d.depart")} value={booking.chauffeurLieuDepart} />}
+            {booking.chauffeurDestination && <DetailRow icon="🏁" label={t("dc.d.destination")} value={booking.chauffeurDestination} />}
+            {booking.notes && <DetailRow icon="💬" label={t("dc.d.message")} value={booking.notes} />}
           </>
         ) : isLeasing ? (
           <>
-            <DetailRow icon="🏦" label="Type de financement" value={booking.financingType === "credit" ? "Crédit classique" : "Leasing (LOA)"} />
-            {booking.leasingApportInitial != null && <DetailRow icon="💰" label="Apport initial" value={fmtResa(booking, booking.leasingApportInitial)} />}
-            {booking.leasingMensualite != null && <DetailRow icon="📆" label="Mensualité" value={fmtResa(booking, booking.leasingMensualite)} />}
-            {booking.leasingDuree && <DetailRow icon="🗓️" label="Durée" value={`${booking.leasingDuree} mois`} />}
-            <DetailRow icon="📋" label="Statut de la demande"
+            <DetailRow icon="🏦" label={t("dc.d.typeFinancement")} value={booking.financingType === "credit" ? t("dc.d.credit") : libelleOu(t, "gc.tx.leasing", "Leasing (LOA)")} />
+            {booking.leasingApportInitial != null && <DetailRow icon="💰" label={t("dc.d.apport")} value={fmtResa(booking, booking.leasingApportInitial)} />}
+            {booking.leasingMensualite != null && <DetailRow icon="📆" label={t("dc.d.mensualite")} value={fmtResa(booking, booking.leasingMensualite)} />}
+            {booking.leasingDuree && <DetailRow icon="🗓️" label={t("dc.d.duree")} value={t("dc.nMois", { n: booking.leasingDuree })} />}
+            <DetailRow icon="📋" label={t("dc.d.statutDemande")}
               value={<span style={{ color: FINANCING_DECISION_CFG[booking.financingDecision || "en_etude"].color, fontWeight: 700 }}>
-                {FINANCING_DECISION_CFG[booking.financingDecision || "en_etude"].label}
+                {libelleOu(t, `dc.fin.${booking.financingDecision || "en_etude"}`, FINANCING_DECISION_CFG[booking.financingDecision || "en_etude"].label)}
               </span>} />
-            {booking.financingDecisionNote && <DetailRow icon="💬" label="Note" value={booking.financingDecisionNote} />}
+            {booking.financingDecisionNote && <DetailRow icon="💬" label={t("dc.d.note")} value={booking.financingDecisionNote} />}
             {/* Échéancier indicatif — aucun paiement d'échéance n'est réellement suivi
                 par la plateforme (réglé directement au partenaire) : ce n'était jusqu'ici
                 affiché nulle part, le client ne pouvait pas savoir où il en était. Calculé
@@ -1584,10 +1607,10 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
               nextDue.setMonth(nextDue.getMonth() + monthsElapsed + 1);
               return (
                 <>
-                  <DetailRow icon="📊" label="Échéancier (indicatif)" value={`Mensualité ${Math.min(monthsElapsed + 1, booking.leasingDuree)} / ${booking.leasingDuree}`} />
-                  {remaining > 0 && <DetailRow icon="💵" label="Solde restant estimé" value={fmtResa(booking, (booking.leasingMensualite || 0) * remaining)} />}
-                  {remaining > 0 && <DetailRow icon="📅" label="Prochaine échéance estimée" value={nextDue.toLocaleDateString("fr-FR")} />}
-                  {remaining <= 0 && <DetailRow icon="✅" label="Échéancier" value="Durée théorique écoulée" />}
+                  <DetailRow icon="📊" label={t("dc.d.echeancierIndicatif")} value={t("dc.d.mensualiteN", { n: Math.min(monthsElapsed + 1, booking.leasingDuree), total: booking.leasingDuree })} />
+                  {remaining > 0 && <DetailRow icon="💵" label={t("dc.d.solde")} value={fmtResa(booking, (booking.leasingMensualite || 0) * remaining)} />}
+                  {remaining > 0 && <DetailRow icon="📅" label={t("dc.d.prochaine")} value={nextDue.toLocaleDateString(localeDe(lang))} />}
+                  {remaining <= 0 && <DetailRow icon="✅" label={t("dc.d.echeancier")} value={t("dc.d.dureeEcoulee")} />}
                 </>
               );
             })()}
@@ -1597,22 +1620,22 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             {startDate && endDate && (
               <DetailRow
                 icon="📅"
-                label="Période"
-                value={`${startDate} → ${endDate}  (${booking.days} jour${booking.days > 1 ? "s" : ""})`}
+                label={t("dc.d.periode")}
+                value={`${startDate} → ${endDate}  (${booking.days > 1 ? t("dc.nJours", { n: booking.days }) : t("dc.nJour", { n: booking.days })})`}
               />
             )}
             {booking.pickupMethod && !isLivraison && !isPiece && (
               <DetailRow
                 icon="📍"
-                label="Prise en charge"
-                value={`${PICKUP_LABELS[booking.pickupMethod] || booking.pickupMethod}${booking.pickupAddress ? ` — ${booking.pickupAddress}` : ""}`}
+                label={t("dc.d.priseEnCharge")}
+                value={`${libelleOu(t, `dc.pickup.${booking.pickupMethod}`, PICKUP_LABELS[booking.pickupMethod] || booking.pickupMethod)}${booking.pickupAddress ? ` — ${booking.pickupAddress}` : ""}`}
               />
             )}
             {optionsSelected.length > 0 && (
-              <DetailRow icon="✅" label="Options" value={optionsSelected.join(", ")} />
+              <DetailRow icon="✅" label={t("dc.d.options")} value={optionsSelected.join(", ")} />
             )}
             {booking.paidWith && (
-              <DetailRow icon="💳" label="Paiement" value={PAYMENT_LABELS[booking.paidWith] || booking.paidWith} />
+              <DetailRow icon="💳" label={t("dc.d.paiement")} value={booking.paidWith === "test" ? t("dc.payTest") : libelleOu(t, `gc.pay.${booking.paidWith}`, PAYMENT_LABELS[booking.paidWith] || booking.paidWith)} />
             )}
           </>
         )}
@@ -1622,25 +1645,25 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       <div className={`${styles.cardFinance}${ouvert ? "" : ` ${styles.financeRepliee}`}`}>
         {booking.type === "location" && booking.baseTotal > 0 && (
           <div className={styles.finRow}>
-            <span>Location ({booking.days}j × {booking.devise && booking.devise !== "USD" && booking.pricePerDayDevise === booking.devise ? fmtResa(booking, booking.pricePerDay) : fmt(montantEnUSD({ prixDevise: booking.pricePerDayDevise }, booking.pricePerDay, rateFromUSD))})</span>
+            <span>{t("dc.f.location", { n: booking.days })} {booking.devise && booking.devise !== "USD" && booking.pricePerDayDevise === booking.devise ? fmtResa(booking, booking.pricePerDay) : fmt(montantEnUSD({ prixDevise: booking.pricePerDayDevise }, booking.pricePerDay, rateFromUSD))})</span>
             <span>{fmtResa(booking, booking.baseTotal)}</span>
           </div>
         )}
         {isChauffeur && booking.baseTotal > 0 && (
           <div className={styles.finRow}>
-            <span>Prestation chauffeur ({booking.chauffeurDuree})</span>
+            <span>{t("dc.f.chauffeur", { d: booking.chauffeurDuree })}</span>
             <span>{fmtResa(booking, booking.baseTotal)}</span>
           </div>
         )}
         {booking.type === "location" && booking.optionsTotal > 0 && (
           <div className={styles.finRow}>
-            <span>Options</span>
+            <span>{t("dc.d.options")}</span>
             <span>{fmtResa(booking, booking.optionsTotal)}</span>
           </div>
         )}
         {booking.type === "location" && booking.deliveryFee > 0 && (
           <div className={styles.finRow}>
-            <span>Livraison</span>
+            <span>{t("dc.f.livraison")}</span>
             <span>{fmtResa(booking, booking.deliveryFee)}</span>
           </div>
         )}
@@ -1649,23 +1672,23 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             le reversement au vendeur, pas ajoutés au client. */}
         {isPiece ? (
           <>
-            <div className={styles.finRow}><span>Pièce{booking.piece?.quantity > 1 ? "s" : ""} × {booking.piece?.quantity || 1}</span><span>{fmtResa(booking, (booking.piece?.unitPrice || 0) * (booking.piece?.quantity || 1))}</span></div>
-            {booking.piece?.importFees > 0 && <div className={styles.finRow}><span>Frais d'importation</span><span>{fmtResa(booking, booking.piece.importFees)}</span></div>}
-            <div className={styles.finRow}><span>Livraison</span><span>{booking.piece?.delivery?.fee > 0 ? fmtResa(booking, booking.piece.delivery.fee) : "Offerte"}</span></div>
+            <div className={styles.finRow}><span>{booking.piece?.quantity > 1 ? t("dc.f.pieces") : t("dc.f.piece")} × {booking.piece?.quantity || 1}</span><span>{fmtResa(booking, (booking.piece?.unitPrice || 0) * (booking.piece?.quantity || 1))}</span></div>
+            {booking.piece?.importFees > 0 && <div className={styles.finRow}><span>{t("dc.f.import")}</span><span>{fmtResa(booking, booking.piece.importFees)}</span></div>}
+            <div className={styles.finRow}><span>{t("dc.f.livraison")}</span><span>{booking.piece?.delivery?.fee > 0 ? fmtResa(booking, booking.piece.delivery.fee) : t("dc.f.offerte")}</span></div>
           </>
         ) : booking.fraisService > 0 ? (
         <div className={styles.finRow}>
-          <span>Frais de service VIT AUTO</span>
+          <span>{t("dc.f.service")}</span>
           <span>{fmtResa(booking, booking.fraisService)}</span>
         </div>
         ) : null}
         <div className={`${styles.finRow} ${styles.finTotal}`}>
-          <span>{libelleTotal(booking, isPiece)}</span>
+          <span>{libelleOu(t, `dc.total.${CLE_TOTAL[libelleTotal(booking, isPiece)]}`, libelleTotal(booking, isPiece))}</span>
           <strong>{fmtResa(booking, booking.total || 0)}</strong>
         </div>
         {booking.type === "location" && booking.cautionAmount > 0 && !booking.cautionClaim?.claimedAt && (
           <div className={styles.finRow} style={{ color: "#d97706" }}>
-            <span>Caution à prévoir sur place</span>
+            <span>{t("dc.f.caution")}</span>
             <span>{fmtResa(booking, booking.cautionAmount)}</span>
           </div>
         )}
@@ -1673,8 +1696,8 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           <div className={styles.finRow} style={{ color: booking.cautionClaim.amountClaimed > 0 ? "#dc2626" : "#059669" }}>
             <span>
               {booking.cautionClaim.amountClaimed > 0
-                ? `Caution retenue (${booking.cautionClaim.reason || "voir partenaire"})`
-                : "Caution restituée intégralement"}
+                ? t("dc.f.cautionRetenue", { motif: booking.cautionClaim.reason || t("dc.f.voirPartenaire") })
+                : t("dc.f.cautionRestituee")}
             </span>
             <span>{fmtResa(booking, booking.cautionClaim.amountClaimed)}</span>
           </div>
@@ -1685,26 +1708,26 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       <div className={styles.cardActions}>
         {peutPayer && (
           <button className={styles.btnContract} onClick={handlePayNow} disabled={payingNow}>
-            <Ico e="💳" /> {payingNow ? "Redirection…" : booking.acompteRegleLe ? "Régler le solde" : booking.modeReglement === "acompte" ? "Payer l'acompte" : "Payer maintenant"}
+            <Ico e="💳" /> {payingNow ? t("dc.redirection") : booking.acompteRegleLe ? t("dc.reglerSolde") : booking.modeReglement === "acompte" ? t("dc.payerAcompte") : t("dc.payerMaintenant")}
           </button>
         )}
         {booking.acompteRegleLe && !booking.isPaid && booking.status !== "cancelled" && (
           <p style={{ flexBasis: "100%", margin: 0, fontSize: ".8rem", color: "#64748b" }}>
-            Acompte réglé le {new Date(booking.acompteRegleLe).toLocaleDateString("fr-FR")} — le solde reste à régler selon les modalités acceptées.
+            {t("dc.acompteRegle", { date: new Date(booking.acompteRegleLe).toLocaleDateString(localeDe(lang)) })}
           </p>
         )}
         {booking.status === "cancelled" && booking.remboursement && (
           <p role="status" style={{ flexBasis: "100%", margin: 0, fontSize: ".8rem", color: "#64748b" }}>
             {booking.remboursement.decision === "rembourse"
-              ? `Remboursement effectué le ${new Date(booking.remboursement.executeLe).toLocaleDateString("fr-FR")}.`
+              ? t("dc.rembEffectue", { date: new Date(booking.remboursement.executeLe).toLocaleDateString(localeDe(lang)) })
               : booking.remboursement.decision === "aucun"
-                ? "Remboursement examiné : aucun remboursement selon les conditions acceptées. Contactez le support pour toute question."
-                : "Remboursement en cours d'examen par l'équipe VIT AUTO, d'après les conditions d'annulation acceptées à la réservation."}
+                ? t("dc.rembAucun")
+                : t("dc.rembExamen")}
           </p>
         )}
         {ouvert && booking.vehicleId && (
           <Link to={`/vehicle/${booking.vehicleId}`} className={styles.btnSecondary}>
-            Voir le véhicule
+            {t("dc.voirVehicule")}
           </Link>
         )}
         {/* Reçu tripartite — à PRÉSENTER AU PARTENAIRE lors de la récupération
@@ -1718,27 +1741,27 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             payée sans son accord reviendrait à confisquer son paiement. */}
         {booking.activite?.report?.proposeLe && !booking.activite.report.accepteLe && !booking.activite.report.refuseLe && (
           <div style={{ margin: "10px 0", padding: 12, borderRadius: 10, background: "#eff6ff", border: "1.5px solid #bfdbfe" }}>
-            <strong style={{ display: "block", fontSize: ".9rem", color: "#1e40af" }}><Ico e="📅" /> Nouvelle date proposée</strong>
+            <strong style={{ display: "block", fontSize: ".9rem", color: "#1e40af" }}><Ico e="📅" /> {t("dc.rep.titre")}</strong>
             <p style={{ margin: "6px 0", fontSize: ".86rem", color: "#334155" }}>
-              Le partenaire propose de reporter votre séance au{" "}
-              <strong>{new Date(booking.activite.report.nouvelleDate).toLocaleString("fr-FR")}</strong>
-              {booking.activite.report.motif && ` (${{ meteo: "météo", materiel: "matériel", effectif: "effectif", autre: "autre motif" }[booking.activite.report.motif] || booking.activite.report.motif})`}.
+              {t("dc.rep.propose")}{" "}
+              <strong>{new Date(booking.activite.report.nouvelleDate).toLocaleString(localeDe(lang))}</strong>
+              {booking.activite.report.motif && ` (${({ meteo: 1, materiel: 1, effectif: 1, autre: 1 }[booking.activite.report.motif] ? t(`dc.rep.motif.${booking.activite.report.motif}`) : booking.activite.report.motif)})`}.
             </p>
             {booking.activite.report.note && (
               <p style={{ margin: "0 0 8px", fontSize: ".84rem", color: "#475569", fontStyle: "italic" }}>« {booking.activite.report.note} »</p>
             )}
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" className={styles.btnContract} disabled={reportBusy} onClick={() => repondreAuReport(true)}>
-                {reportBusy ? "…" : "J'accepte cette date"}
+                {reportBusy ? "…" : t("dc.rep.accepter")}
               </button>
               <button type="button" className={styles.btnContract}
                 style={{ background: "transparent", border: "1.5px solid currentColor", cursor: "pointer", font: "inherit" }}
                 disabled={reportBusy} onClick={() => repondreAuReport(false)}>
-                Refuser
+                {t("dc.rep.refuser")}
               </button>
             </div>
             <p style={{ margin: "8px 0 0", fontSize: ".78rem", color: "#6d7a95" }}>
-              En refusant, votre séance reste à la date d'origine — vous pourrez l'annuler si elle ne vous convient plus.
+              {t("dc.rep.aide")}
             </p>
           </div>
         )}
@@ -1746,28 +1769,28 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         {/* ── Billet à QR code (séances de loisirs) ─────────────────────── */}
         {booking.type === "activite" && ["confirmed", "preparing", "ready", "in_progress"].includes(booking.status) && booking.id && (
           <div style={{ margin: "10px 0", padding: 12, borderRadius: 10, background: "#fafafa", border: "1.5px solid #e2e8f0" }}>
-            <strong style={{ display: "block", fontSize: ".9rem", color: "#0f1b3f" }}><Ico e="🎟️" /> Votre billet</strong>
+            <strong style={{ display: "block", fontSize: ".9rem", color: "#0f1b3f" }}><Ico e="🎟️" /> {t("dc.bil.titre")}</strong>
             {booking.activite?.billet?.scanneLe ? (
               <p style={{ margin: "6px 0 0", fontSize: ".86rem", color: "#059669" }}>
-                ✓ Présenté le {new Date(booking.activite.billet.scanneLe).toLocaleString("fr-FR")}.
+                ✓ {t("dc.bil.presente")} {new Date(booking.activite.billet.scanneLe).toLocaleString(localeDe(lang))}.
               </p>
             ) : billet ? (
               <div style={{ textAlign: "center", marginTop: 8 }}>
-                <img src={billet.qr} alt="QR code de votre billet" style={{ width: 200, height: 200, maxWidth: "100%" }} />
+                <img src={billet.qr} alt={t("dc.bil.alt")} style={{ width: 200, height: 200, maxWidth: "100%" }} />
                 <p style={{ margin: "6px 0 0", fontSize: ".82rem", color: "#475569" }}>
-                  {billet.participants} participant{billet.participants > 1 ? "s" : ""} · {billet.reference}
+                  {billet.participants > 1 ? t("dc.bil.participants", { n: billet.participants }) : t("dc.bil.participant", { n: billet.participants })} · {billet.reference}
                 </p>
                 <p style={{ margin: "4px 0 0", fontSize: ".78rem", color: "#6d7a95" }}>
-                  À présenter à l'arrivée. Il ne sert qu'une fois — ne le partagez pas.
+                  {t("dc.bil.aide")}
                 </p>
               </div>
             ) : (
               <>
                 <p style={{ margin: "6px 0", fontSize: ".84rem", color: "#475569" }}>
-                  Présentez-le à l'arrivée plutôt qu'une liste papier.
+                  {t("dc.bil.aide2")}
                 </p>
                 <button type="button" className={styles.btnContract} disabled={billetEtat === "charge"} onClick={demanderBillet}>
-                  {billetEtat === "charge" ? "…" : "Afficher mon billet"}
+                  {billetEtat === "charge" ? "…" : t("dc.bil.afficher")}
                 </button>
                 {billetEtat === "erreur" && (
                   <p style={{ margin: "6px 0 0", fontSize: ".82rem", color: "#b45309" }}>{billetErreur}</p>
@@ -1782,11 +1805,11 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
         {ouvert && booking.chauffeurContrat && (
           <div style={{ margin: "10px 0", padding: 12, borderRadius: 10, background: "#fafafa", border: "1.5px solid #e2e8f0" }}>
             <strong style={{ display: "block", fontSize: ".9rem", color: "#0f1b3f" }}>
-              <Ico e="🧾" /> Contrat de {booking.chauffeurContrat.dureeMois} mois
+              <Ico e="🧾" /> {t("dc.ctr.titre", { n: booking.chauffeurContrat.dureeMois })}
             </strong>
             <p style={{ margin: "6px 0", fontSize: ".84rem", color: "#475569" }}>
-              {fmtResa(booking, booking.chauffeurContrat.mensualite)} par mois
-              {booking.chauffeurContrat.remisePourcent > 0 && ` — remise d'engagement de ${booking.chauffeurContrat.remisePourcent} %`}.
+              {fmtResa(booking, booking.chauffeurContrat.mensualite)} {t("dc.ctr.parMois")}
+              {booking.chauffeurContrat.remisePourcent > 0 && ` — ${t("dc.ctr.remise", { n: booking.chauffeurContrat.remisePourcent })}`}.
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {(booking.chauffeurContrat.echeances || []).map((e) => {
@@ -1797,10 +1820,10 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
                 return (
                   <div key={e.numero} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".82rem", padding: "4px 0", borderTop: "1px solid #e9eef5" }}>
                     <span style={{ minWidth: 26, fontWeight: 700, color: "#334155" }}>#{e.numero}</span>
-                    <span style={{ flex: 1, color: "#6d7a95" }}>{new Date(e.dateEcheance).toLocaleDateString("fr-FR")}</span>
+                    <span style={{ flex: 1, color: "#6d7a95" }}>{new Date(e.dateEcheance).toLocaleDateString(localeDe(lang))}</span>
                     <strong style={{ textDecoration: statut === "annulee" ? "line-through" : "none" }}>{fmtResa(booking, e.montant)}</strong>
                     <span style={{ minWidth: 68, textAlign: "right", fontWeight: 600, color: COULEUR_ECHEANCE[statut] }}>
-                      {LIBELLE_ECHEANCE[statut]}
+                      {libelleOu(t, `gc.ech.${statut}`, LIBELLE_ECHEANCE[statut])}
                     </span>
                   </div>
                 );
@@ -1816,7 +1839,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           "driver_arrived", "disputed", "completed"].includes(booking.status) && booking.id && (
           <>
             <Link to={`/contract/${booking.id}`} className={styles.btnContract}>
-              <Ico e="📄" /> Mon contrat
+              <Ico e="📄" /> {t("dc.monContrat")}
             </Link>
             <button
               type="button"
@@ -1841,7 +1864,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
               if (!r.ok) toastErr(r.message);
             }}
           >
-            <Ico e="🧾" /> Reçu
+            <Ico e="🧾" /> {t("dc.recu")}
           </button>
         )}
         {/* Refonte (demande explicite) : l'appel ne passe plus jamais
@@ -1850,68 +1873,68 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             puisse gérer la demande à la place du partenaire si besoin. */}
         {ouvert && isActive && booking.partnerPhone && (
           <a href={`tel:${booking.country === "CI" ? "+2250748124635" : "+212607742672"}`} className={styles.btnContact}>
-            <Ico e="📞" /> Appeler le service client
+            <Ico e="📞" /> {t("dc.appelerSupport")}
           </a>
         )}
         {/* Page de suivi unique (lot 3b, 22/12/2026) — seulement carte dépliée, pour ne pas surcharger la liste. */}
         {ouvert && booking.id && (
           <Link to={`/suivi/${booking.id}`} className={styles.btnContact} data-testid="lien-suivi-carte">
-            Voir le suivi
+            {t("dc.voirSuivi")}
           </Link>
         )}
         {canMessagePartner && (ouvert || actionPrincipale === "message") && (
           <button className={styles.btnContact} onClick={handleContactPartner} disabled={contacting}>
-            <Ico e="💬" /> {contacting ? "Ouverture…" : "Message au partenaire"}
+            <Ico e="💬" /> {contacting ? t("dc.ouverture") : t("dc.messagePartenaire")}
           </button>
         )}
         {canMarkDriverArrived && (ouvert || actionPrincipale === "arrivee") && (
           <button className={styles.btnContract} onClick={() => onMissionAction("arrived")} disabled={validating}>
-            <Ico e="📍" /> {validating ? "…" : "Mon chauffeur est arrivé"}
+            <Ico e="📍" /> {validating ? "…" : t("dc.chauffeurArrive")}
           </button>
         )}
         {canCompleteMission && (ouvert || actionPrincipale === "terminer") && (
           <button className={styles.btnSubmitReview} onClick={() => onMissionAction("complete")} disabled={validating}>
-            <Ico e="🏁" /> {validating ? "…" : "Terminer la mission"}
+            <Ico e="🏁" /> {validating ? "…" : t("dc.terminerMission")}
           </button>
         )}
         {isCompleted && cibleAvis(booking) && !booking.hasReview && (ouvert || actionPrincipale === "avis") && (
           <button className={styles.btnReview} onClick={() => onReview(booking)}>
-            <Ico e="⭐" /> Laisser un avis
+            <Ico e="⭐" /> {t("dc.avis.laisser")}
           </button>
         )}
         {ouvert && isCompleted && cibleAvis(booking) && booking.hasReview && (
           <span className={styles.btnReview} style={{ opacity: 0.6, cursor: "default" }}>
-            <Ico e="✅" /> Avis publié
+            <Ico e="✅" /> {t("dc.avisPublie")}
           </span>
         )}
         {/* VIT AUTO Logistique : demande de transport rattachée à la commande,
             mise en relation gratuite (aucun paiement ni frais déclenché). */}
         {ouvert && booking.type === "piece" && !["cancelled", "rejected"].includes(booking.status) && (
-          <Link to={`/logistique?commande=booking:${booking.id}`} className={styles.btnContract}><Ico e="📦" /> Organiser le transport</Link>
+          <Link to={`/logistique?commande=booking:${booking.id}`} className={styles.btnContract}><Ico e="📦" /> {t("dc.organiserTransport")}</Link>
         )}
         {peutRereserver && (ouvert || actionPrincipale === "rereserver") && (
           <Link to={`/booking/${booking.vehicleId}`} className={styles.btnContract}>
-            <Ico e="🔁" /> Réserver à nouveau
+            <Ico e="🔁" /> {t("dc.reserverANouveau")}
           </Link>
         )}
         {ouvert && canCancel && booking.type === "location" && !showModify && (
           <button className={styles.btnContract} onClick={() => { setShowModify(true); setModifyForm({ startDate: "", endDate: "" }); setModifyError(null); }}>
-            <Ico e="📅" /> Modifier les dates
+            <Ico e="📅" /> {t("dc.modifierDates")}
           </button>
         )}
         {ouvert && canExtend && !showExtend && (
           <button className={styles.btnContract} onClick={() => { setShowExtend(true); setExtendDate(""); setExtendError(null); }}>
-            <Ico e="➕" /> Prolonger
+            <Ico e="➕" /> {t("dc.prolonger")}
           </button>
         )}
         {chauffeurRemplace && !["cancelled", "completed"].includes(booking.status) && (
           <p role="note" style={{ flexBasis: "100%", margin: 0, background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "8px 12px", fontSize: ".84rem", color: "#1e3a8a" }}>
-            La société a confié votre course à un autre de ses chauffeurs{booking.vehicleName ? ` : ` : ""}. Si ce changement ne vous convient pas, vous pouvez annuler sans frais{canCancel ? "" : " en contactant le support"}.
+            {canCancel ? t("dc.remplace") : t("dc.remplaceSupport")}
           </p>
         )}
         {ouvert && canCancel && !confirmCancel && (
           <button className={styles.btnDanger} onClick={() => { setConfirmCancel(true); setCancelReasonCode(chauffeurRemplace ? "chauffeur_remplace" : ""); setCancelReasonText(""); }}>
-            Annuler
+            {t("dc.annuler")}
           </button>
         )}
         <button
@@ -1920,7 +1943,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
           aria-expanded={ouvert}
           onClick={() => setOuvert((v) => !v)}
         >
-          {ouvert ? "Masquer les détails ▴" : "Détails ▾"}
+          {ouvert ? t("dc.masquerDetails") : t("dc.details")}
         </button>
         {showModify && (
           <div className={styles.confirmBar} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
@@ -1931,47 +1954,47 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
             {modifyError && <span style={{ color: "#dc2626", fontSize: ".82rem" }}>{modifyError}</span>}
             <div style={{ display: "flex", gap: 8 }}>
               <button className={styles.btnDangerSm} disabled={modifying} onClick={handleModifyDates}>
-                {modifying ? "…" : "Confirmer les nouvelles dates"}
+                {modifying ? "…" : t("dc.confirmerDates")}
               </button>
-              <button className={styles.btnGhost} onClick={() => setShowModify(false)}>Annuler</button>
+              <button className={styles.btnGhost} onClick={() => setShowModify(false)}>{t("dc.annuler")}</button>
             </div>
           </div>
         )}
         {showExtend && (
           <div className={styles.confirmBar} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
             <label style={{ fontSize: ".82rem" }}>
-              Nouvelle date de fin (actuellement le {booking.endDate ? new Date(booking.endDate).toLocaleDateString("fr-FR") : "—"})
+              {t("dc.nouvelleFin", { date: booking.endDate ? new Date(booking.endDate).toLocaleDateString(localeDe(lang)) : "—" })}
             </label>
             <input type="date" value={extendDate} onChange={(e) => setExtendDate(e.target.value)} />
             {extendError && <span style={{ color: "#dc2626", fontSize: ".82rem" }}>{extendError}</span>}
             <div style={{ display: "flex", gap: 8 }}>
               <button className={styles.btnDangerSm} disabled={extending || !extendDate} onClick={handleExtend}>
-                {extending ? "…" : "Confirmer la prolongation"}
+                {extending ? "…" : t("dc.confirmerProlongation")}
               </button>
-              <button className={styles.btnGhost} onClick={() => setShowExtend(false)}>Annuler</button>
+              <button className={styles.btnGhost} onClick={() => setShowExtend(false)}>{t("dc.annuler")}</button>
             </div>
           </div>
         )}
         {confirmCancel && (
           <div className={styles.confirmBar} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
             <span>
-              Confirmer l'annulation ?
+              {t("dc.confirmerAnnulation")}
               {booking.isPaid && ONLINE_PAY_METHODS.includes(booking.paidWith)
-                ? " Un paiement en ligne a été effectué — le remboursement sera traité manuellement par notre équipe après confirmation."
-                : " Aucun paiement en ligne n'a été prélevé pour cette réservation."}
+                ? " " + t("dc.annulPaye")
+                : " " + t("dc.annulNonPaye")}
             </span>
             <label style={{ fontSize: ".82rem" }}>
-              Motif de l'annulation <span style={{ color: "#dc2626" }}>*</span>
+              {t("dc.motifAnnulation")} <span style={{ color: "#dc2626" }}>*</span>
             </label>
             <select value={cancelReasonCode} onChange={(e) => setCancelReasonCode(e.target.value)}>
-              <option value="">— Sélectionnez un motif —</option>
+              <option value="">{t("dc.selectMotif")}</option>
               {CLIENT_CANCEL_REASONS.filter(([code]) => code !== "chauffeur_remplace" || chauffeurRemplace).map(([code, label]) => (
-                <option key={code} value={code}>{label}</option>
+                <option key={code} value={code}>{libelleOu(t, `dc.motif.${code}`, label)}</option>
               ))}
             </select>
             <input
               type="text"
-              placeholder="Précisions (facultatif)"
+              placeholder={t("dc.precisions")}
               value={cancelReasonText}
               onChange={(e) => setCancelReasonText(e.target.value)}
               maxLength={500}
@@ -1987,10 +2010,10 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
                   if (res?.ok !== false) setConfirmCancel(false);
                 }}
               >
-                {cancelling ? "…" : "Oui, annuler"}
+                {cancelling ? "…" : t("dc.ouiAnnuler")}
               </button>
               <button className={styles.btnGhost} onClick={() => setConfirmCancel(false)}>
-                Non
+                {t("dc.non")}
               </button>
             </div>
           </div>
