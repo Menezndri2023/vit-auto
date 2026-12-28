@@ -118,6 +118,9 @@ export const getMesOutils = async (req, res) => {
 // réel n'étant branché à ce jour, on n'active PAS le plan automatiquement : la
 // demande est enregistrée "pending" et un admin doit confirmer la réception
 // réelle du paiement (même mécanisme que createPayment/booking).
+// Fenêtre anti-double-clic des commandes payantes (28/12/2026).
+const DELAI_DOUBLON_MS = 10 * 60 * 1000;
+
 export const activatePlan = async (req, res) => {
   try {
     const { planTier, paymentMethod, promoCode } = req.body;
@@ -151,6 +154,24 @@ export const activatePlan = async (req, res) => {
 
     let sub = await Subscription.findOne({ vendor: req.user.id });
     if (!sub) sub = new Subscription({ vendor: req.user.id });
+
+    // Double clic (28/12/2026) : la même commande, encore en attente, passée il
+    // y a moins de 10 minutes est renvoyée telle quelle — en production, quatre
+    // commandes identiques étaient nées en quelques secondes (et autant
+    // d'alertes à l'administration).
+    const recente = (sub.paymentHistory || []).find((h) => h.status === "pending" && h.planTier === planTier
+      && (h.dureeMois || 1) === (annuel ? 12 : 1) && h.amount === montant && h.devise === devise
+      && h.paidAt && Date.now() - new Date(h.paidAt).getTime() < DELAI_DOUBLON_MS);
+    if (recente && !sub.isNew) {
+      return res.status(202).json({
+        message: montant > 0
+          ? `Commande déjà enregistrée (référence ${recente.reference}, ${formaterMontant(montant, devise)}). Réglez-la par virement depuis Tableau de bord › Finances, en indiquant cette référence.`
+          : "Demande déjà envoyée au support.",
+        commande: { reference: recente.reference, montant, devise, type: "abonnement", id: String(sub._id), entree: String(recente._id) },
+        subscription: sub,
+        dejaEnregistree: true,
+      });
+    }
 
     const period = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
     sub.paymentHistory.push({
@@ -289,6 +310,21 @@ export const purchaseBoost = async (req, res) => {
         message: `Mise en avant activée immédiatement — incluse dans votre plan. Il vous en reste ${quota.restants - 1} ce mois-ci.`,
         includedBoosts: { ...quota, restants: quota.restants - 1 },
         subscription: sub,
+      });
+    }
+
+    // Double clic : même mise en avant, encore en attente, demandée il y a
+    // moins de 10 minutes → la commande existante est renvoyée.
+    const recente = (sub.boosts || []).find((b) => !b.isActive && !b.paidAt && String(b.vehicle) === String(vehicleId)
+      && b.tier === tier && b.montant === montant && b.devise === devise
+      && b.demandeeLe && Date.now() - new Date(b.demandeeLe).getTime() < DELAI_DOUBLON_MS);
+    if (recente) {
+      return res.status(202).json({
+        message: `Commande déjà enregistrée (référence ${recente.reference}, ${formaterMontant(montant, devise)}). Réglez-la par virement depuis Tableau de bord › Finances.`,
+        commande: { reference: recente.reference, montant, devise, type: "boost", id: String(sub._id), entree: String(recente._id) },
+        includedBoosts: quota,
+        subscription: sub,
+        dejaEnregistree: true,
       });
     }
 
