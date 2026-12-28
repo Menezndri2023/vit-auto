@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCurrency } from "../context/CurrencyContext";
 import { useNotifications } from "../context/NotificationContext";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu, localeDe } from "../utils/localeLangue";
 import PriceTag from "../components/PriceTag/PriceTag";
 import { COMPANY, COMPANY_ADDRESS } from "../constants/company";
 import styles from "./BookingSuccess.module.css";
@@ -45,6 +47,7 @@ const BookingSuccess = () => {
   const booking  = location.state?.booking;
   const paymentInitFailed = !!location.state?.payment?.initFailed;
   const { triggerCelebration } = useNotifications();
+  const { t, lang } = useI18n();
 
   // Déclenché une seule fois par visite de cette page (un remount via retour
   // arrière/actualisation ne doit pas relancer l'animation — booking.isFirstBooking
@@ -55,17 +58,17 @@ const BookingSuccess = () => {
       celebrated.current = true;
       triggerCelebration({
         emoji:   "🥳",
-        title:   "Votre toute première réservation !",
-        message: "Merci de votre confiance — bienvenue chez VIT AUTO. Bonne route !",
+        title:   t("bs.premiere"),
+        message: t("bs.premiereMsg"),
       });
     }
-  }, [booking, triggerCelebration]);
+  }, [booking, triggerCelebration, t]);
 
   // N° du contrat = référence de la réservation (le tirage au hasard changeait
   // à chaque affichage et ne correspondait à rien en base).
   const contractNumber = booking?.reference || "—";
   const idSuivi = booking?.serverBookingId || booking?._id || null;
-  const today = new Date().toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" });
+  const today = new Date().toLocaleDateString(localeDe(lang), { year: "numeric", month: "long", day: "numeric" });
 
   if (!booking) {
     return (
@@ -74,16 +77,16 @@ const BookingSuccess = () => {
         alignItems: "center", justifyContent: "center", padding: "3rem 1.5rem", textAlign: "center",
       }}>
         <div style={{ fontSize: "3rem", marginBottom: 16 }}><Ico e="📋" /></div>
-        <h2 style={{ color: "#0f1b3f", margin: "0 0 10px" }}>Aucune réservation trouvée</h2>
+        <h2 style={{ color: "#0f1b3f", margin: "0 0 10px" }}>{t("bs.aucune")}</h2>
         <p style={{ color: "#5a6a8a", marginBottom: 24 }}>
-          Cette page est accessible uniquement après une réservation.
+          {t("bs.aucuneAide")}
         </p>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
           <Link to="/catalogue" style={{ background: "#ff4d2d", color: "#fff", padding: "12px 24px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>
-            Explorer le catalogue
+            {t("bs.explorer")}
           </Link>
           <button onClick={() => navigate(-1)} style={{ background: "transparent", border: "1.5px solid #d1d9e8", color: "#0f1b3f", padding: "11px 22px", borderRadius: 10, cursor: "pointer", fontWeight: 600 }}>
-            ← Retour
+            {t("bs.retour")}
           </button>
         </div>
       </div>
@@ -99,8 +102,8 @@ const BookingSuccess = () => {
   // 2026-12-03) : affichés tels quels. Sinon (estimation locale), en USD.
   const montantsDevise = booking.montantsDevise && booking.montantsDevise !== "USD" ? booking.montantsDevise : null;
   const fmt = (m) => (montantsDevise ? formatLiteral(Number(m) || 0, montantsDevise) : devise ? fmtPinned(m, devise) : fmtVisiteur(m));
-  const MODES_PAIEMENT = { cash: "Espèces, au partenaire", card: "Carte bancaire", virement: "Virement bancaire", mobile: "Mobile money" };
-  const modePaiement = MODES_PAIEMENT[booking.paidWith] || (booking.paidWith ? booking.paidWith : "Directement au partenaire");
+  const MODES_PAIEMENT = { cash: t("bs.pay.cash"), card: libelleOu(t, "gc.pay.card", "Carte bancaire"), virement: libelleOu(t, "gc.pay.virement", "Virement bancaire"), mobile: t("bs.pay.mobile") };
+  const modePaiement = MODES_PAIEMENT[booking.paidWith] || (booking.paidWith ? booking.paidWith : t("bs.pay.direct"));
   // Pièce détachée : commande livrée, pas de contrat de location — un
   // récapitulatif de commande remplace le bloc contrat ci-dessous.
   const isPiece = booking.type === "piece";
@@ -114,7 +117,7 @@ const BookingSuccess = () => {
   const isPendingConfirmation = !isEssai && booking.status === "pending";
   const activeOptions = Object.entries(booking.selectedOptions || {})
     .filter(([, v]) => v)
-    .map(([k]) => OPTION_LABELS[k] || k);
+    .map(([k]) => libelleOu(t, `gc.m.opt.${k}`, libelleOu(t, `dc.opt.${k}`, OPTION_LABELS[k] || k)));
 
   const handlePrint = () => window.print();
 
@@ -125,25 +128,25 @@ const BookingSuccess = () => {
         <span className={styles.successIcon}>{isPendingConfirmation ? "⏳" : "✓"}</span>
         <div>
           <h1>
-            {isEssai ? "Demande d'essai envoyée !"
-              : isPiece ? "Commande enregistrée !"
-              : isPendingConfirmation ? "Réservation enregistrée !"
-              : "Réservation confirmée !"}
+            {isEssai ? t("bs.titre.essai")
+              : isPiece ? t("bs.titre.piece")
+              : isPendingConfirmation ? t("bs.titre.attente")
+              : t("bs.titre.confirmee")}
           </h1>
-          <p>Merci {booking.firstName || booking.clientInfo?.firstName || ""} {booking.lastName || booking.clientInfo?.lastName || ""}. {isPiece ? "Le récapitulatif de votre commande est ci-dessous." : "Votre contrat numérique est généré ci-dessous."}</p>
+          <p>{t("bs.merci")} {booking.firstName || booking.clientInfo?.firstName || ""} {booking.lastName || booking.clientInfo?.lastName || ""}. {isPiece ? t("bs.recapCi") : t("bs.contratCi")}</p>
         </div>
       </div>
 
       {/* ── Prochaines étapes — en attente de confirmation partenaire ───── */}
       {isPendingConfirmation && (
         <div style={{ background: "#eff6ff", border: "1.5px solid #bfdbfe", borderRadius: 12, padding: "16px 18px", margin: "0 auto 1.5rem", maxWidth: 900 }}>
-          <strong style={{ color: "#1e3a8a", display: "block", marginBottom: 8 }}><Ico e="📋" /> Ce qui se passe maintenant</strong>
+          <strong style={{ color: "#1e3a8a", display: "block", marginBottom: 8 }}><Ico e="📋" /> {t("bs.maintenant")}</strong>
           <ol style={{ margin: 0, paddingLeft: 20, color: "#1e3a8a", fontSize: ".88rem", lineHeight: 1.7 }}>
-            <li>Votre demande a été <strong>transmise directement au partenaire</strong> — aucune étape intermédiaire.</li>
-            <li>Le {isPiece ? "vendeur" : "partenaire"} dispose de <strong>2 heures</strong> pour confirmer votre {booking.type === "chauffeur" ? "mission" : isPiece ? "commande" : "réservation"}.</li>
-            <li>Sans réponse dans ce délai, la demande est annulée automatiquement et vous êtes prévenu.</li>
-            <li>Vous recevrez un e-mail et une notification dès qu'il aura répondu.</li>
-            <li>Suivez où en est votre demande sur {idSuivi ? <Link to={`/suivi/${idSuivi}`} style={{ color: "#1d4ed8", fontWeight: 700 }}>sa page de suivi</Link> : <Link to="/dashboard" style={{ color: "#1d4ed8", fontWeight: 700 }}>votre tableau de bord</Link>}.</li>
+            <li>{t("bs.e1a")} <strong>{t("bs.e1b")}</strong> {t("bs.e1c")}</li>
+            <li>{isPiece ? t("bs.e2a.piece") : t("bs.e2a")} <strong>{t("bs.e2b")}</strong> {booking.type === "chauffeur" ? t("bs.e2c.chauffeur") : isPiece ? t("bs.e2c.piece") : t("bs.e2c")}</li>
+            <li>{t("bs.e3")}</li>
+            <li>{t("bs.e4")}</li>
+            <li>{t("bs.e5")} {idSuivi ? <Link to={`/suivi/${idSuivi}`} style={{ color: "#1d4ed8", fontWeight: 700 }}>{t("bs.e5suivi")}</Link> : <Link to="/dashboard" style={{ color: "#1d4ed8", fontWeight: 700 }}>{t("bs.e5tdb")}</Link>}.</li>
           </ol>
         </div>
       )}
@@ -153,7 +156,7 @@ const BookingSuccess = () => {
         <div style={{ background: "#fef3c7", border: "1.5px solid #f59e0b", borderRadius: 12, padding: "14px 18px", margin: "0 auto 1.5rem", maxWidth: 900, display: "flex", gap: 12, alignItems: "flex-start" }}>
           <span style={{ fontSize: "1.3rem" }}><Ico e="⚠" /></span>
           <div style={{ fontSize: ".88rem", color: "#78350f" }}>
-            <strong>Votre réservation est bien enregistrée</strong>, mais le paiement en ligne n'a pas pu être initié (passerelle momentanément indisponible). Rendez-vous sur votre <Link to="/dashboard" style={{ color: "#78350f", textDecoration: "underline", fontWeight: 700 }}>tableau de bord</Link> pour réessayer le paiement, ou contactez le support.
+            <strong>{t("bs.pi.a")}</strong>{t("bs.pi.b")} <Link to="/dashboard" style={{ color: "#78350f", textDecoration: "underline", fontWeight: 700 }}>{t("bs.pi.tdb")}</Link> {t("bs.pi.c")}
           </div>
         </div>
       )}
@@ -162,34 +165,34 @@ const BookingSuccess = () => {
       {isPiece && (
         <div className={styles.contract} id="contract-to-print">
           <div className={styles.contractHeader}>
-            <div className={styles.contractLogo}><strong>VIT AUTO</strong><span>Pièces détachées</span></div>
+            <div className={styles.contractLogo}><strong>VIT AUTO</strong><span>{t("bs.pc.logo")}</span></div>
             <div className={styles.contractMeta}>
-              <div><span>Référence</span><strong>{booking.reference}</strong></div>
-              <div><span>Date</span><strong>{today}</strong></div>
-              <div><span>Type</span><strong className={styles.tagLocation}>{booking.piece?.saleMode === "import" ? "Importation" : "Vente directe"}</strong></div>
+              <div><span>{t("bs.pc.reference")}</span><strong>{booking.reference}</strong></div>
+              <div><span>{t("bs.pc.date")}</span><strong>{today}</strong></div>
+              <div><span>{t("bs.pc.type")}</span><strong className={styles.tagLocation}>{booking.piece?.saleMode === "import" ? t("bs.pc.import") : t("bs.pc.direct")}</strong></div>
             </div>
           </div>
           <div className={styles.contractBody}>
             <div className={styles.contractSection}>
-              <h2>Commande</h2>
+              <h2>{t("bs.pc.commande")}</h2>
               <div className={styles.infoGrid}>
-                <div className={styles.infoItem}><span>Quantité</span><strong>{booking.piece?.quantity || 1}</strong></div>
-                <div className={styles.infoItem}><span>Prix unitaire</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece?.unitPrice || 0} pinnedCurrency={booking.piece?.currency} enteredAmount={booking.piece?.unitPriceEntered} enteredCurrency={booking.piece?.currency} /></strong></div>
-                <div className={styles.infoItem}><span>Livraison</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece?.delivery?.fee || 0} pinnedCurrency={booking.piece?.currency} /></strong></div>
-                {booking.piece?.importFees > 0 && <div className={styles.infoItem}><span>Frais d'importation</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece.importFees} pinnedCurrency={booking.piece?.currency} /></strong></div>}
-                <div className={styles.infoItem}><span>Total</span><strong><PriceTag amountUSD={booking.montantTotal || 0} pinnedCurrency={booking.piece?.currency} /></strong></div>
-                {booking.piece?.deposit > 0 && <div className={styles.infoItem}><span>Acompte à la confirmation</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece.deposit} pinnedCurrency={booking.piece?.currency} /></strong></div>}
+                <div className={styles.infoItem}><span>{t("bs.pc.quantite")}</span><strong>{booking.piece?.quantity || 1}</strong></div>
+                <div className={styles.infoItem}><span>{t("bs.pc.prixUnitaire")}</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece?.unitPrice || 0} pinnedCurrency={booking.piece?.currency} enteredAmount={booking.piece?.unitPriceEntered} enteredCurrency={booking.piece?.currency} /></strong></div>
+                <div className={styles.infoItem}><span>{t("bs.pc.livraison")}</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece?.delivery?.fee || 0} pinnedCurrency={booking.piece?.currency} /></strong></div>
+                {booking.piece?.importFees > 0 && <div className={styles.infoItem}><span>{t("bs.pc.fraisImport")}</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece.importFees} pinnedCurrency={booking.piece?.currency} /></strong></div>}
+                <div className={styles.infoItem}><span>{t("bs.pc.total")}</span><strong><PriceTag amountUSD={booking.montantTotal || 0} pinnedCurrency={booking.piece?.currency} /></strong></div>
+                {booking.piece?.deposit > 0 && <div className={styles.infoItem}><span>{t("bs.pc.acompte")}</span><strong><PriceTag devisePrix={booking.devise} amountUSD={booking.piece.deposit} pinnedCurrency={booking.piece?.currency} /></strong></div>}
               </div>
             </div>
             <div className={styles.contractSection}>
-              <h2>Adresse de livraison</h2>
+              <h2>{t("bs.pc.adresse")}</h2>
               <p>{booking.piece?.delivery?.address}, {booking.piece?.delivery?.ville} ({booking.piece?.delivery?.country})</p>
-              {booking.piece?.delivery?.daysMin != null && <p>Délai annoncé : {booking.piece.delivery.daysMin}–{booking.piece.delivery.daysMax} jours{booking.piece?.saleMode === "import" ? " après réception de la pièce importée" : ""}.</p>}
-              <p>Règlement en espèces au livreur, à la réception. Vous confirmerez la réception depuis votre tableau de bord.</p>
+              {booking.piece?.delivery?.daysMin != null && <p>{t("bs.pc.delai", { min: booking.piece.delivery.daysMin, max: booking.piece.delivery.daysMax })}{booking.piece?.saleMode === "import" ? " " + t("bs.pc.apresImport") : ""}.</p>}
+              <p>{t("bs.pc.reglement")}</p>
             </div>
           </div>
           <div className={styles.contractFooter}>
-            <p>VIT AUTO — {today} — Réf. {booking.reference}</p>
+            <p>VIT AUTO — {today} — {t("bs.ref")} {booking.reference}</p>
           </div>
         </div>
       )}
@@ -363,24 +366,24 @@ const BookingSuccess = () => {
       <div className={styles.actions}>
         {idSuivi && (
           <Link to={`/suivi/${idSuivi}`} className={styles.btnPrimary} data-testid="lien-suivi">
-            Suivre ma demande
+            {t("bs.suivre")}
           </Link>
         )}
         <button className={styles.btnPrint} onClick={handlePrint}>
-          Imprimer / Télécharger PDF
+          {t("bs.imprimer")}
         </button>
         <Link to={isPiece ? "/catalogue?mode=Pieces" : "/catalogue"} className={styles.btnPrimary}>
-          {isPiece ? "Voir d'autres pièces" : "Voir d'autres véhicules"}
+          {isPiece ? t("bs.autresPieces") : t("bs.autresVehicules")}
         </Link>
         <Link to="/dashboard" className={styles.btnSecondary}>
-          Mon tableau de bord
+          {t("bs.monTdb")}
         </Link>
       </div>
 
       {/* ── Info support ─────────────────────── */}
       <div className={styles.supportBox}>
-        <strong>Besoin d'aide ?</strong>
-        <p>Notre support client est disponible 7j/7 — <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a></p>
+        <strong>{t("bs.aide")}</strong>
+        <p>{t("bs.support")} <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a></p>
       </div>
     </div>
   );
