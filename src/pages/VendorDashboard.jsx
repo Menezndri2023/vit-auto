@@ -69,6 +69,8 @@ const fmtDate = (d, lang) => d ? new Date(d).toLocaleDateString(localeDe(lang), 
 const fmtDateTime = (d, lang) => d ? new Date(d).toLocaleString(localeDe(lang), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
 
 // Tarification saisonnière (voir handleOpenSeasonal plus bas) — mois 1-12.
+// Clé de traduction de l'état d'un véhicule — la valeur enregistrée reste en français.
+const ETAT_CLE = { "Neuf": "neuf", "Comme neuf": "commeNeuf", "Bon état": "bonEtat", "À réparer": "aReparer" };
 const MONTH_NAMES = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
 // Repli si /api/pricing/config n'a pas encore répondu — valeurs par défaut de
@@ -5347,34 +5349,34 @@ export default function VendorDashboard() {
       {boostModal && (
         <div className={styles.modalBackdrop} onClick={() => setBoostModal(null)}>
           <div className={styles.rejectModal} onClick={(e) => e.stopPropagation()}>
-            <h3><Star size={16} aria-hidden="true" /> Booster — {boostModal.title}</h3>
+            <h3><Star size={16} aria-hidden="true" /> {t("fp.booster")} — {boostModal.title}</h3>
             <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>{achatsNumeriquesPermis()
-              ? "Choisissez un palier de mise en avant. Une mise en avant payante démarre quand votre virement est reçu (Finances)."
-              : `Mise en avant incluse dans votre plan (${includedBoosts?.restants || 0} restante${(includedBoosts?.restants || 0) > 1 ? "s" : ""} ce mois-ci). ${MESSAGE_ACHAT_HORS_APP}`}</p>
+              ? t("fp.boostChoix")
+              : `${t((includedBoosts?.restants || 0) > 1 ? "fp.boostInclusPl" : "fp.boostInclus", { n: includedBoosts?.restants || 0 })} ${MESSAGE_ACHAT_HORS_APP}`}</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
               {Object.keys(BOOST_TIER_LABELS).filter((tier) => achatsNumeriquesPermis() || tier === TIER_BOOST_INCLUS).map((tier) => (
                 <label key={tier} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 12px", border: `1.5px solid ${boostTier === tier ? "#1e3a6e" : "#e2e8f0"}`, borderRadius: 9, cursor: "pointer" }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <input type="radio" name="boostTier" checked={boostTier === tier} onChange={() => setBoostTier(tier)} />
-                    {BOOST_TIER_LABELS[tier]}
+                    {libelleOu(t, `fp.palier.${tier}`, BOOST_TIER_LABELS[tier])}
                   </span>
-                  <strong>{!achatsNumeriquesPermis() ? "Incluse" : boostPricing?.[tier]?.montant != null ? formatLiteral(boostPricing[tier].montant, boostPricing[tier].devise) : "—"}</strong>
+                  <strong>{!achatsNumeriquesPermis() ? t("fp.incluse") : boostPricing?.[tier]?.montant != null ? formatLiteral(boostPricing[tier].montant, boostPricing[tier].devise) : "—"}</strong>
                 </label>
               ))}
             </div>
             {achatsNumeriquesPermis() && (
               <>
-                <label style={{ fontSize: ".8rem", fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>Code promo (optionnel)</label>
-                <input value={boostPromoCode} onChange={(e) => setBoostPromoCode(e.target.value)} placeholder="Ex : LAUNCH50"
+                <label style={{ fontSize: ".8rem", fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>{t("fp.codePromo")}</label>
+                <input value={boostPromoCode} onChange={(e) => setBoostPromoCode(e.target.value)} placeholder={t("fp.codePromoEx")}
                   style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem", marginBottom: 14 }} />
               </>
             )}
             <div className={styles.rejectActions}>
               <button className={styles.btnPrimary} disabled={boostTarget === boostModal.vehicleId}
                 onClick={() => handleBoost(boostModal.vehicleId, boostTier, boostPromoCode)}>
-                {boostTarget === boostModal.vehicleId ? "…" : "Confirmer"}
+                {boostTarget === boostModal.vehicleId ? "…" : t("fp.confirmer")}
               </button>
-              <button className={styles.btnSecondary} onClick={() => setBoostModal(null)}>Annuler</button>
+              <button className={styles.btnSecondary} onClick={() => setBoostModal(null)}>{t("fp.annuler")}</button>
             </div>
           </div>
         </div>
@@ -5383,16 +5385,14 @@ export default function VendorDashboard() {
       {promoModal && (
         <div className={styles.modalBackdrop} onClick={() => setPromoModal(null)}>
           <div className={styles.rejectModal} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
-            <h3><Tag size={16} aria-hidden="true" /> Promotions — {promoModal.name}</h3>
-            <VerrouOutil outils={outils} feature="promotions" nom="Promotions" />
+            <h3><Tag size={16} aria-hidden="true" /> {t("fp.promotions")} — {promoModal.name}</h3>
+            <VerrouOutil outils={outils} feature="promotions" nom={t("fp.promotions")} />
             <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>
-              Configurez autant de règles que vous voulez (ex. "-15% dès 3 jours de location" ET "-25% dès 7 jours" ET
-              "-10&nbsp;000 dès 2 jours pour un règlement comptant"). Au moment de la réservation, la règle la plus
-              avantageuse pour la durée choisie par le client est appliquée automatiquement au prix.
+              {t("fp.promoAide")}
             </p>
 
             {promoRules.length === 0 && (
-              <p style={{ fontSize: "0.85rem", color: "#94a3b8", margin: "0 0 14px" }}>Aucune règle configurée pour ce véhicule.</p>
+              <p style={{ fontSize: "0.85rem", color: "#94a3b8", margin: "0 0 14px" }}>{t("fp.aucuneRegle")}</p>
             )}
 
             {promoRules.map((rule, i) => (
@@ -5401,25 +5401,25 @@ export default function VendorDashboard() {
                   <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, cursor: "pointer" }}>
                     <input type="checkbox" checked={rule.active}
                       onChange={(e) => updatePromoRule(i, { active: e.target.checked })} />
-                    Règle {i + 1} active
+                    {t("fp.regleActive", { n: i + 1 })}
                   </label>
                   <button type="button" className={styles.btnDanger} style={{ padding: "3px 10px", fontSize: "0.78rem" }}
-                    onClick={() => removePromoRule(i)}>Supprimer</button>
+                    onClick={() => removePromoRule(i)}>{t("fp.supprimer")}</button>
                 </div>
 
                 <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Type de remise</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.typeRemise")}</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", width: "100%" }}
                       value={rule.type}
                       onChange={(e) => updatePromoRule(i, { type: e.target.value })}>
-                      <option value="percent">Pourcentage (%)</option>
-                      <option value="fixed">Montant fixe</option>
+                      <option value="percent">{t("fp.pourcentage")}</option>
+                      <option value="fixed">{t("fp.montantFixe")}</option>
                     </select>
                   </div>
                   <div style={{ flex: 1 }}>
                     <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>
-                      {rule.type === "percent" ? "Remise (%)" : "Montant fixe déduit"}
+                      {rule.type === "percent" ? t("fp.remisePct") : t("fp.montantDeduit")}
                     </label>
                     <input type="number" min="1" max={rule.type === "percent" ? 90 : undefined}
                       className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
@@ -5432,28 +5432,28 @@ export default function VendorDashboard() {
                 </div>
 
                 <div style={{ marginBottom: 10 }}>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>À partir de combien de jours de location ?</label>
+                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.aPartirJours")}</label>
                   <input type="number" min="1" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                     value={rule.minDays}
                     onChange={(e) => updatePromoRule(i, { minDays: Math.max(1, Number(e.target.value)) })} />
                 </div>
 
                 <div style={{ marginBottom: 10 }}>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Libellé (optionnel)</label>
-                  <input type="text" placeholder="Ex : Offre du week-end" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
+                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.libelleOpt")}</label>
+                  <input type="text" placeholder={t("fp.libelleEx")} className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                     value={rule.label}
                     onChange={(e) => updatePromoRule(i, { label: e.target.value })} />
                 </div>
 
                 <div style={{ display: "flex", gap: 10 }}>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Début (optionnel)</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.debutOpt")}</label>
                     <input type="date" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", width: "100%" }}
                       value={rule.startDate}
                       onChange={(e) => updatePromoRule(i, { startDate: e.target.value })} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Fin (optionnel)</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.finOpt")}</label>
                     <input type="date" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", width: "100%" }}
                       value={rule.endDate}
                       onChange={(e) => updatePromoRule(i, { endDate: e.target.value })} />
@@ -5463,14 +5463,14 @@ export default function VendorDashboard() {
             ))}
 
             <button type="button" className={styles.btnSecondary} style={{ marginBottom: 14 }} onClick={addPromoRule}>
-              <Plus size={16} aria-hidden="true" /> Ajouter une règle
+              <Plus size={16} aria-hidden="true" /> {t("fp.ajouterRegle")}
             </button>
 
             <div className={styles.rejectActions}>
               <button className={styles.btnAccept} onClick={handleSavePromo} disabled={promoSaving || outils.ferme("promotions")}>
-                {promoSaving ? "Envoi…" : "Enregistrer"}
+                {promoSaving ? t("fp.envoi") : t("fp.enregistrer")}
               </button>
-              <button className={styles.btnSecondary} onClick={() => setPromoModal(null)}>Annuler</button>
+              <button className={styles.btnSecondary} onClick={() => setPromoModal(null)}>{t("fp.annuler")}</button>
             </div>
           </div>
         </div>
@@ -5479,16 +5479,14 @@ export default function VendorDashboard() {
       {seasonalModal && (
         <div className={styles.modalBackdrop} onClick={() => setSeasonalModal(null)}>
           <div className={styles.rejectModal} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
-            <h3><CalendarDays size={16} aria-hidden="true" /> Tarifs saisonniers — {seasonalModal.name}</h3>
-            <VerrouOutil outils={outils} feature="tarifsSaisonniers" nom="Tarifs saisonniers" />
+            <h3><CalendarDays size={16} aria-hidden="true" /> {t("fp.tarifsSaisonniers")} — {seasonalModal.name}</h3>
+            <VerrouOutil outils={outils} feature="tarifsSaisonniers" nom={t("fp.tarifsSaisonniers")} />
             <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>
-              Définissez des périodes de l'année (ex. "haute saison" du 15 juin au 5 septembre) où un prix/jour
-              différent s'applique automatiquement — la période se répète chaque année, pas besoin de la ressaisir.
-              Le prix normal du véhicule reste appliqué en dehors de ces périodes.
+              {t("fp.saisonAide")}
             </p>
 
             <div style={{ marginBottom: 14 }}>
-              <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Devise de saisie</label>
+              <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.deviseSaisie")}</label>
               <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", width: "100%" }}
                 value={seasonalCurrency} onChange={(e) => {
                   const code = e.target.value; // montants convertis, pas réinterprétés
@@ -5500,7 +5498,7 @@ export default function VendorDashboard() {
             </div>
 
             {seasonalRules.length === 0 && (
-              <p style={{ fontSize: "0.85rem", color: "#94a3b8", margin: "0 0 14px" }}>Aucune période saisonnière configurée pour ce véhicule.</p>
+              <p style={{ fontSize: "0.85rem", color: "#94a3b8", margin: "0 0 14px" }}>{t("fp.aucuneSaison")}</p>
             )}
 
             {seasonalRules.map((rule, i) => (
@@ -5509,46 +5507,46 @@ export default function VendorDashboard() {
                   <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, cursor: "pointer" }}>
                     <input type="checkbox" checked={rule.active}
                       onChange={(e) => updateSeasonalRule(i, { active: e.target.checked })} />
-                    Période {i + 1} active
+                    {t("fp.periodeActive", { n: i + 1 })}
                   </label>
                   <button type="button" className={styles.btnDanger} style={{ padding: "3px 10px", fontSize: "0.78rem" }}
-                    onClick={() => removeSeasonalRule(i)}>Supprimer</button>
+                    onClick={() => removeSeasonalRule(i)}>{t("fp.supprimer")}</button>
                 </div>
 
                 <div style={{ marginBottom: 10 }}>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Libellé</label>
-                  <input type="text" placeholder="Ex : Haute saison" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
+                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.libelle")}</label>
+                  <input type="text" placeholder={t("fp.hauteSaisonEx")} className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                     value={rule.label}
                     onChange={(e) => updateSeasonalRule(i, { label: e.target.value })} />
                 </div>
 
                 <div style={{ display: "flex", gap: 10, marginBottom: 10, alignItems: "flex-end" }}>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Du (jour/mois)</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.duJourMois")}</label>
                     <div style={{ display: "flex", gap: 6 }}>
-                      <input type="number" min="1" max="31" placeholder="Jour" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 10px", width: "50%" }}
+                      <input type="number" min="1" max="31" placeholder={t("fp.jour")} className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 10px", width: "50%" }}
                         value={rule.startDay} onChange={(e) => updateSeasonalRule(i, { startDay: e.target.value })} />
                       <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 10px", width: "50%" }}
                         value={rule.startMonth} onChange={(e) => updateSeasonalRule(i, { startMonth: e.target.value })}>
-                        {MONTH_NAMES.map((m, idx) => <option key={idx} value={idx + 1}>{m}</option>)}
+                        {(lang === "fr" ? MONTH_NAMES : MONTH_NAMES.map((_, i_) => new Date(2020, i_, 1).toLocaleDateString(localeDe(lang), { month: "long" }))).map((m, idx) => <option key={idx} value={idx + 1}>{m}</option>)}
                       </select>
                     </div>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Au (jour/mois)</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.auJourMois")}</label>
                     <div style={{ display: "flex", gap: 6 }}>
-                      <input type="number" min="1" max="31" placeholder="Jour" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 10px", width: "50%" }}
+                      <input type="number" min="1" max="31" placeholder={t("fp.jour")} className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 10px", width: "50%" }}
                         value={rule.endDay} onChange={(e) => updateSeasonalRule(i, { endDay: e.target.value })} />
                       <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 10px", width: "50%" }}
                         value={rule.endMonth} onChange={(e) => updateSeasonalRule(i, { endMonth: e.target.value })}>
-                        {MONTH_NAMES.map((m, idx) => <option key={idx} value={idx + 1}>{m}</option>)}
+                        {(lang === "fr" ? MONTH_NAMES : MONTH_NAMES.map((_, i_) => new Date(2020, i_, 1).toLocaleDateString(localeDe(lang), { month: "long" }))).map((m, idx) => <option key={idx} value={idx + 1}>{m}</option>)}
                       </select>
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Prix/jour pendant cette période ({seasonalCurrency})</label>
+                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.prixJourPeriode", { d: seasonalCurrency })}</label>
                   <input type="number" min="0" step="0.01" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                     value={rule.price}
                     onChange={(e) => updateSeasonalRule(i, { price: e.target.value })} />
@@ -5557,14 +5555,14 @@ export default function VendorDashboard() {
             ))}
 
             <button type="button" className={styles.btnSecondary} style={{ marginBottom: 14 }} onClick={addSeasonalRule}>
-              <Plus size={16} aria-hidden="true" /> Ajouter une période
+              <Plus size={16} aria-hidden="true" /> {t("fp.ajouterPeriode")}
             </button>
 
             <div className={styles.rejectActions}>
               <button className={styles.btnAccept} onClick={handleSaveSeasonal} disabled={seasonalSaving || outils.ferme("tarifsSaisonniers")}>
-                {seasonalSaving ? "Envoi…" : "Enregistrer"}
+                {seasonalSaving ? t("fp.envoi") : t("fp.enregistrer")}
               </button>
-              <button className={styles.btnSecondary} onClick={() => setSeasonalModal(null)}>Annuler</button>
+              <button className={styles.btnSecondary} onClick={() => setSeasonalModal(null)}>{t("fp.annuler")}</button>
             </div>
           </div>
         </div>
@@ -5573,50 +5571,50 @@ export default function VendorDashboard() {
       {maintenanceModal && (
         <div className={styles.modalBackdrop} onClick={() => setMaintenanceModal(null)}>
           <div className={styles.rejectModal} style={{ maxWidth: 560, maxHeight: "85vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-            <h3><Wrench size={16} aria-hidden="true" /> Journal du véhicule — {maintenanceModal.name}</h3>
-            <VerrouOutil outils={outils} feature="journalVehicule" nom="Journal du véhicule"
-              lecture="Les entrées déjà saisies restent consultables." />
+            <h3><Wrench size={16} aria-hidden="true" /> {t("fp.journal")} — {maintenanceModal.name}</h3>
+            <VerrouOutil outils={outils} feature="journalVehicule" nom={t("fp.journal")}
+              lecture={t("fp.journalLecture")} />
             <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>
-              Entretiens réalisés, incidents ou dommages constatés (utile pour justifier une retenue sur caution).
+              {t("fp.journalAide")}
             </p>
 
             <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: 10, padding: 12, marginBottom: 16 }}>
               <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
                 <select value={maintenanceForm.type} onChange={(e) => setMaintenanceForm((p) => ({ ...p, type: e.target.value }))}
                   style={{ padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }}>
-                  <option value="entretien">Entretien</option>
-                  <option value="incident">Incident</option>
-                  <option value="dommage">Dommage</option>
+                  <option value="entretien">{t("fp.entretien")}</option>
+                  <option value="incident">{t("fp.incident")}</option>
+                  <option value="dommage">{t("fp.dommage")}</option>
                 </select>
-                <input type="number" placeholder="Kilométrage" value={maintenanceForm.kilometrage}
+                <input type="number" placeholder={t("fp.kilometrage")} value={maintenanceForm.kilometrage}
                   onChange={(e) => setMaintenanceForm((p) => ({ ...p, kilometrage: e.target.value }))}
                   style={{ flex: 1, padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
-                <ChampMontant placeholder="Coût ({devise})" valeurUSD={maintenanceForm.cost}
+                <ChampMontant placeholder={t("fp.cout")} valeurUSD={maintenanceForm.cost}
                   onChangeUSD={(v) => setMaintenanceForm((p) => ({ ...p, cost: v }))}
                   style={{ width: 110, padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
               </div>
-              <textarea placeholder="Description (obligatoire)" value={maintenanceForm.description}
+              <textarea placeholder={t("fp.descriptionObl")} value={maintenanceForm.description}
                 onChange={(e) => setMaintenanceForm((p) => ({ ...p, description: e.target.value }))}
                 className={styles.rejectTextarea} style={{ width: "100%", boxSizing: "border-box", minHeight: 60 }} />
               <button className={styles.btnAccept} disabled={maintenanceSubmitting || !maintenanceForm.description.trim() || outils.ferme("journalVehicule")}
                 onClick={handleAddMaintenanceLog} style={{ marginTop: 8 }}>
-                {maintenanceSubmitting ? "Envoi…" : "+ Ajouter au journal"}
+                {maintenanceSubmitting ? t("fp.envoi") : t("fp.ajouterJournal")}
               </button>
             </div>
 
             {maintenanceLoading ? (
-              <p style={{ fontSize: ".85rem", color: "#94a3b8" }}><Hourglass size={16} aria-hidden="true" /> Chargement…</p>
+              <p style={{ fontSize: ".85rem", color: "#94a3b8" }}><Hourglass size={16} aria-hidden="true" /> {t("fp.chargement")}</p>
             ) : maintenanceLogs.length === 0 ? (
-              <p style={{ fontSize: ".85rem", color: "#94a3b8" }}>Aucune entrée pour ce véhicule.</p>
+              <p style={{ fontSize: ".85rem", color: "#94a3b8" }}>{t("fp.aucuneEntree")}</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {maintenanceLogs.map((log) => (
                   <div key={log._id} style={{ padding: 10, border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".82rem" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <strong>
-                        {{ entretien: "Entretien", incident: "Incident", dommage: "Dommage" }[log.type]} — {new Date(log.date).toLocaleDateString("fr-FR")}
+                        {{ entretien: t("fp.entretien"), incident: t("fp.incident"), dommage: t("fp.dommage") }[log.type]} — {new Date(log.date).toLocaleDateString(localeDe(lang))}
                       </strong>
-                      <button onClick={() => handleDeleteMaintenanceLog(log._id)} disabled={outils.ferme("journalVehicule")} aria-label="Supprimer l'entrée" style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: ".8rem" }}><Trash2 size={16} aria-hidden="true" /></button>
+                      <button onClick={() => handleDeleteMaintenanceLog(log._id)} disabled={outils.ferme("journalVehicule")} aria-label={t("fp.supprimerEntree")} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: ".8rem" }}><Trash2 size={16} aria-hidden="true" /></button>
                     </div>
                     <p style={{ margin: "4px 0 0", color: "#334155" }}>{log.description}</p>
                     <div style={{ display: "flex", gap: 12, marginTop: 4, color: "#64748b", fontSize: ".78rem" }}>
@@ -5629,7 +5627,7 @@ export default function VendorDashboard() {
             )}
 
             <div className={styles.rejectActions} style={{ marginTop: 14 }}>
-              <button className={styles.btnSecondary} onClick={() => setMaintenanceModal(null)}>Fermer</button>
+              <button className={styles.btnSecondary} onClick={() => setMaintenanceModal(null)}>{t("fp.fermer")}</button>
             </div>
           </div>
         </div>
@@ -5638,14 +5636,14 @@ export default function VendorDashboard() {
       {driverEditModal && driverEditForm && (
         <div className={styles.modalBackdrop} onClick={() => setDriverEditModal(null)}>
           <div className={styles.rejectModal} style={{ maxWidth: 560, maxHeight: "85vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-            <h3><Pencil size={16} aria-hidden="true" /> Modifier — {driverEditModal.firstName} {driverEditModal.lastName}</h3>
+            <h3><Pencil size={16} aria-hidden="true" /> {t("fp.modifier")} — {driverEditModal.firstName} {driverEditModal.lastName}</h3>
 
             <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "10px 0 16px" }}>
               {driverEditForm.profilePhoto
                 ? <img src={driverEditForm.profilePhoto} alt="" style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover" }} />
                 : <div style={{ width: 72, height: 72, borderRadius: "50%", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6rem" }}><IdCard size={16} aria-hidden="true" /></div>}
               <label className={styles.btnSecondary} style={{ cursor: "pointer" }}>
-                Changer la photo
+                {t("fp.changerPhoto")}
                 <input type="file" accept="image/*" hidden onChange={handleDriverEditPhotoFile} />
               </label>
             </div>
@@ -5654,11 +5652,11 @@ export default function VendorDashboard() {
                 modifier le plus souvent ; ils étaient sous la photo, le
                 téléphone, la description et le forfait — introuvables sur
                 téléphone. Grille qui passe à 2 colonnes sur petit écran. */}
-            <fieldset aria-label="Prix de la prestation" style={{ border: "1.5px solid #fed7aa", background: "#fff7ed", borderRadius: 10, padding: 10, margin: "0 0 12px" }}>
-              <legend style={{ fontSize: ".85rem", fontWeight: 700, color: "#0f1b3f", padding: "0 6px" }}>Prix de la prestation ({driverEditForm.deviseSaisie})</legend>
-              <p style={{ fontSize: ".75rem", color: "#64748b", margin: "0 0 6px" }}>Au moins un tarif est nécessaire pour être réservable. Laissez vide ce que vous ne proposez pas.</p>
+            <fieldset aria-label={t("fp.prixPrestation")} style={{ border: "1.5px solid #fed7aa", background: "#fff7ed", borderRadius: 10, padding: 10, margin: "0 0 12px" }}>
+              <legend style={{ fontSize: ".85rem", fontWeight: 700, color: "#0f1b3f", padding: "0 6px" }}>{t("fp.prixPrestation")} ({driverEditForm.deviseSaisie})</legend>
+              <p style={{ fontSize: ".75rem", color: "#64748b", margin: "0 0 6px" }}>{t("fp.tarifNecessaire")}</p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
-                {[["tarifHeure", "Tarif / heure"], ["tarifDemiJournee", "Tarif / demi-journée"], ["tarif", "Tarif / jour"], ["tarifMois", "Tarif / mois"]].map(([cle, libelle]) => (
+                {[["tarifHeure", t("fp.tarifHeure")], ["tarifDemiJournee", t("fp.tarifDemi")], ["tarif", t("fp.tarifJour")], ["tarifMois", t("fp.tarifMois")]].map(([cle, libelle]) => (
                   <div key={cle}>
                     <label htmlFor={`drv-edit-${cle}`} style={{ fontSize: ".78rem", color: "#64748b" }}>{libelle}</label>
                     <input id={`drv-edit-${cle}`} type="number" inputMode="decimal" min="0" value={driverEditForm[cle]}
@@ -5670,31 +5668,31 @@ export default function VendorDashboard() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Prénom</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.prenom")}</label>
                 <input type="text" value={driverEditForm.firstName} onChange={(e) => setDriverEditForm((p) => ({ ...p, firstName: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Nom</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.nom")}</label>
                 <input type="text" value={driverEditForm.lastName} onChange={(e) => setDriverEditForm((p) => ({ ...p, lastName: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Téléphone</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.telephone")}</label>
               <input type="text" value={driverEditForm.phone} onChange={(e) => setDriverEditForm((p) => ({ ...p, phone: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Titre du profil</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.titreProfil")}</label>
               <input type="text" value={driverEditForm.title} onChange={(e) => setDriverEditForm((p) => ({ ...p, title: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Description</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.description")}</label>
               <textarea rows={3} value={driverEditForm.description} onChange={(e) => setDriverEditForm((p) => ({ ...p, description: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem", resize: "vertical" }} />
             </div>
@@ -5704,13 +5702,13 @@ export default function VendorDashboard() {
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".85rem", fontWeight: 700, cursor: "pointer" }}>
                 <input type="checkbox" checked={driverEditForm.forfaitTransfert.actif}
                   onChange={(e) => setDriverEditForm((p) => ({ ...p, forfaitTransfert: { ...p.forfaitTransfert, actif: e.target.checked } }))} />
-                Transfert à prix fixe (aéroport, gare, hôtel)
+                {t("fp.transfertFixe")}
               </label>
               {driverEditForm.forfaitTransfert.actif && (
                 <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 8, marginTop: 8 }}>
                   <div>
-                    <label style={{ fontSize: ".78rem", color: "#64748b" }}>Trajet</label>
-                    <input value={driverEditForm.forfaitTransfert.libelle} maxLength={80} placeholder="Aéroport ↔ centre-ville"
+                    <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.trajet")}</label>
+                    <input value={driverEditForm.forfaitTransfert.libelle} maxLength={80} placeholder={t("fp.trajetEx")}
                       onChange={(e) => setDriverEditForm((p) => ({ ...p, forfaitTransfert: { ...p.forfaitTransfert, libelle: e.target.value } }))} style={MI} />
                   </div>
                   <div>
@@ -5719,7 +5717,7 @@ export default function VendorDashboard() {
                       onChange={(e) => setDriverEditForm((p) => ({ ...p, forfaitTransfert: { ...p.forfaitTransfert, prix: e.target.value } }))} style={MI} />
                   </div>
                   <div>
-                    <label style={{ fontSize: ".78rem", color: "#64748b" }}>Durée bloquée</label>
+                    <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.dureeBloquee")}</label>
                     <select value={driverEditForm.forfaitTransfert.dureeHeures}
                       onChange={(e) => setDriverEditForm((p) => ({ ...p, forfaitTransfert: { ...p.forfaitTransfert, dureeHeures: Number(e.target.value) } }))} style={MI}>
                       {[1, 1.5, 2, 3, 4, 6].map((h) => <option key={h} value={h}>{String(h).replace(".", ",")} h</option>)}
@@ -5732,31 +5730,30 @@ export default function VendorDashboard() {
             {/* ── Zones tarifaires (outil du palier Essentiel) ───────────── */}
             <div style={{ marginBottom: 10 }}>
               <label style={{ fontSize: ".78rem", color: "#64748b" }}>
-                <MapPin size={16} aria-hidden="true" /> Zones tarifaires <span style={{ color: "#94a3b8" }}>(inclus dans l'Espace Pro)</span>
+                <MapPin size={16} aria-hidden="true" /> {t("fp.zonesTarifaires")} <span style={{ color: "#94a3b8" }}>{t("fp.inclusPro")}</span>
               </label>
               <p style={{ fontSize: ".75rem", color: "#94a3b8", margin: "2px 0 6px" }}>
-                Un transfert aéroport ne vaut pas une course intra-ville. Le supplément
-                s'ajoute une fois par mission, jamais multiplié par la durée.
+                {t("fp.zonesAide")}
               </p>
               {driverEditForm.zonesTarifaires.map((z, i) => (
                 <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6, alignItems: "center" }}>
                   <div style={{ flex: 2, minWidth: 160 }}>
-                    <ChoixDansListe ariaLabel="Zone" value={z.nom} options={zonesProposees(driverEditForm.ville, user?.country)} vide="Choisir la zone"
+                    <ChoixDansListe ariaLabel={t("fp.zone")} value={z.nom} options={zonesProposees(driverEditForm.ville, user?.country)} vide={t("fp.choisirZone")}
                       onChange={(v) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, nom: v } : x) }))}
                       style={{ ...MI, marginTop: 0, width: "100%" }} />
                   </div>
                   <input type="number" inputMode="decimal" min="0" step="any" value={z.supplement ?? ""}
-                    placeholder={symboleDe(driverEditForm.deviseSaisie)} aria-label={`Supplément de la zone (${symboleDe(driverEditForm.deviseSaisie)})`}
+                    placeholder={symboleDe(driverEditForm.deviseSaisie)} aria-label={t("fp.supplementZone", { d: symboleDe(driverEditForm.deviseSaisie) })}
                     onChange={(e) => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.map((x, idx) => idx === i ? { ...x, supplement: e.target.value } : x) }))}
                     style={{ ...MI, marginTop: 0, flex: 1 }} />
                   <button type="button" onClick={() => setDriverEditForm((p) => ({ ...p, zonesTarifaires: p.zonesTarifaires.filter((_, idx) => idx !== i) }))}
-                    style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label="Retirer la zone">✕</button>
+                    style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label={t("fp.retirerZone")}>✕</button>
                 </div>
               ))}
               <button type="button" disabled={driverEditForm.zonesTarifaires.length >= 12}
                 onClick={() => setDriverEditForm((p) => ({ ...p, zonesTarifaires: [...p.zonesTarifaires, { nom: "", supplement: "" }] }))}
                 style={{ padding: "5px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", background: "#fff", fontSize: ".78rem", cursor: "pointer" }}>
-                + Ajouter une zone
+                {t("fp.ajouterZone")}
               </button>
             </div>
 
@@ -5764,88 +5761,88 @@ export default function VendorDashboard() {
             {Number(driverEditForm.tarifMois) > 0 && (
               <div style={{ marginBottom: 10 }}>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>
-                  <FileText size={16} aria-hidden="true" /> Mise à disposition longue durée <span style={{ color: "#94a3b8" }}>(inclus dans l'Espace Pro)</span>
+                  <FileText size={16} aria-hidden="true" /> {t("fp.miseADispo")} <span style={{ color: "#94a3b8" }}>{t("fp.inclusPro")}</span>
                 </label>
                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".82rem", margin: "6px 0" }}>
                   <input type="checkbox" checked={driverEditForm.miseADisposition.active}
                     onChange={(e) => setDriverEditForm((p) => ({ ...p, miseADisposition: { ...p.miseADisposition, active: e.target.checked } }))} />
-                  Proposer un contrat avec remise d'engagement et règlement mensuel
+                  {t("fp.miseADispoProposer")}
                 </label>
                 {driverEditForm.miseADisposition.active && (
                   <>
                     <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
                       <div style={{ flex: 1 }}>
-                        <label style={{ fontSize: ".75rem", color: "#94a3b8" }}>Engagement min. (mois)</label>
+                        <label style={{ fontSize: ".75rem", color: "#94a3b8" }}>{t("fp.engagementMin")}</label>
                         <input type="number" min="1" max="24" value={driverEditForm.miseADisposition.dureeMinMois}
                           onChange={(e) => setDriverEditForm((p) => ({ ...p, miseADisposition: { ...p.miseADisposition, dureeMinMois: e.target.value } }))} style={MI} />
                       </div>
                       <div style={{ flex: 1 }}>
-                        <label style={{ fontSize: ".75rem", color: "#94a3b8" }}>Engagement max. (mois)</label>
+                        <label style={{ fontSize: ".75rem", color: "#94a3b8" }}>{t("fp.engagementMax")}</label>
                         <input type="number" min="1" max="36" value={driverEditForm.miseADisposition.dureeMaxMois}
                           onChange={(e) => setDriverEditForm((p) => ({ ...p, miseADisposition: { ...p.miseADisposition, dureeMaxMois: e.target.value } }))} style={MI} />
                       </div>
                     </div>
                     {driverEditForm.miseADisposition.paliers.map((x, i) => (
                       <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6, alignItems: "center" }}>
-                        <input type="number" min="1" value={x.aPartirDeMois} placeholder="À partir de (mois)"
+                        <input type="number" min="1" value={x.aPartirDeMois} placeholder={t("fp.aPartirMois")}
                           onChange={(e) => setDriverEditForm((p) => ({ ...p, miseADisposition: { ...p.miseADisposition, paliers: p.miseADisposition.paliers.map((y, idx) => idx === i ? { ...y, aPartirDeMois: e.target.value } : y) } }))}
                           style={{ ...MI, marginTop: 0, flex: 1 }} />
-                        <input type="number" min="0" max="100" value={x.remisePourcent} placeholder="Remise %"
+                        <input type="number" min="0" max="100" value={x.remisePourcent} placeholder={t("fp.remisePctCourt")}
                           onChange={(e) => setDriverEditForm((p) => ({ ...p, miseADisposition: { ...p.miseADisposition, paliers: p.miseADisposition.paliers.map((y, idx) => idx === i ? { ...y, remisePourcent: e.target.value } : y) } }))}
                           style={{ ...MI, marginTop: 0, flex: 1 }} />
                         <button type="button" onClick={() => setDriverEditForm((p) => ({ ...p, miseADisposition: { ...p.miseADisposition, paliers: p.miseADisposition.paliers.filter((_, idx) => idx !== i) } }))}
-                          style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label="Retirer le palier">✕</button>
+                          style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label={t("fp.retirerPalier")}>✕</button>
                       </div>
                     ))}
                     <button type="button" disabled={driverEditForm.miseADisposition.paliers.length >= 6}
                       onClick={() => setDriverEditForm((p) => ({ ...p, miseADisposition: { ...p.miseADisposition, paliers: [...p.miseADisposition.paliers, { aPartirDeMois: "", remisePourcent: "" }] } }))}
                       style={{ padding: "5px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", background: "#fff", fontSize: ".78rem", cursor: "pointer" }}>
-                      + Ajouter un palier de remise
+                      {t("fp.ajouterPalierRemise")}
                     </button>
                     <textarea value={driverEditForm.miseADisposition.conditions} rows={2} maxLength={600}
                       onChange={(e) => setDriverEditForm((p) => ({ ...p, miseADisposition: { ...p.miseADisposition, conditions: e.target.value } }))}
-                      style={MI} placeholder="Ce que vous fournissez : véhicule, carburant, remplaçant en cas d'absence…" />
+                      style={MI} placeholder={t("fp.fournitures")} />
                   </>
                 )}
               </div>
             )}
 
             <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Devise d'affichage de l'annonce</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.deviseAffichage")}</label>
               <select value={driverEditForm.currency || ""} onChange={(e) => setDriverEditForm((p) => ({ ...p, currency: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }}>
-                <option value="">Automatique (devise du visiteur)</option>
+                <option value="">{t("fp.deviseAuto")}</option>
                 {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
               </select>
               <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
                 {driverEditForm.currency
-                  ? `Tous les visiteurs verront les tarifs en ${driverEditForm.currency}, quel que soit leur pays.`
-                  : "Par défaut : chaque visiteur voit les tarifs convertis dans sa propre devise détectée."}
+                  ? t("fp.deviseFixeTarifs", { d: driverEditForm.currency })
+                  : t("fp.deviseAutoTarifs")}
               </span>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Zone</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.zone")}</label>
                 <input type="text" value={driverEditForm.zone} onChange={(e) => setDriverEditForm((p) => ({ ...p, zone: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }} htmlFor="drv-edit-ville">Ville</label>
-                <ChoixDansListe id="drv-edit-ville" ariaLabel="Ville" value={driverEditForm.ville} options={villesDuPays(user?.country)}
-                  vide="Choisir la ville" onChange={(v) => setDriverEditForm((p) => ({ ...p, ville: v }))}
+                <label style={{ fontSize: ".78rem", color: "#64748b" }} htmlFor="drv-edit-ville">{t("fp.ville")}</label>
+                <ChoixDansListe id="drv-edit-ville" ariaLabel={t("fp.ville")} value={driverEditForm.ville} options={villesDuPays(user?.country)}
+                  vide={t("fp.choisirVille")} onChange={(v) => setDriverEditForm((p) => ({ ...p, ville: v }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Disponibilité</label>
-              <input type="text" placeholder="ex : Lun-Ven 8h-18h" value={driverEditForm.disponibilite} onChange={(e) => setDriverEditForm((p) => ({ ...p, disponibilite: e.target.value }))}
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.disponibilite")}</label>
+              <input type="text" placeholder={t("fp.dispoEx")} value={driverEditForm.disponibilite} onChange={(e) => setDriverEditForm((p) => ({ ...p, disponibilite: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
             </div>
 
             <div style={{ marginBottom: 14 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 6 }}>Catégorie(s) de permis</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 6 }}>{t("fp.categoriesPermis")}</label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 6 }}>
                 {LICENSE_CATEGORIES.map((c) => (
                   <label key={c} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".78rem", cursor: "pointer" }}>
@@ -5865,14 +5862,14 @@ export default function VendorDashboard() {
             <label style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, minHeight: 44, fontSize: ".85rem", cursor: "pointer" }}>
               <input type="checkbox" checked={!!driverEditForm.proposeEmploi}
                 onChange={(e) => setDriverEditForm((p) => ({ ...p, proposeEmploi: e.target.checked }))} />
-              Proposé aussi à l'embauche (CDD ou CDI)
+              {t("fp.embauche")}
             </label>
             <div style={{ marginBottom: 14 }}>
               <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 4 }}>
-                CV {driverEditForm.proposeEmploi || Number(driverEditForm.tarifMois) > 0 ? "(obligatoire : proposé au mois ou à l'embauche)" : "(facultatif)"}
+                CV {driverEditForm.proposeEmploi || Number(driverEditForm.tarifMois) > 0 ? t("fp.cvObl") : t("fp.facultatif")}
               </label>
               <label className={styles.btnSecondary} style={{ cursor: "pointer", display: "inline-block" }}>
-                {driverEditCvName || (driverEditForm.cv ? "Changer le CV" : "Ajouter un CV")}
+                {driverEditCvName || (driverEditForm.cv ? t("fp.changerCv") : t("fp.ajouterCv"))}
                 <input type="file" accept="application/pdf,image/*" hidden onChange={handleDriverEditCvFile} />
               </label>
             </div>
@@ -5880,12 +5877,12 @@ export default function VendorDashboard() {
             <label style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14, fontSize: ".85rem", cursor: "pointer" }}>
               <input type="checkbox" checked={driverEditForm.vehiculePersonnel}
                 onChange={(e) => setDriverEditForm((p) => ({ ...p, vehiculePersonnel: e.target.checked }))} />
-              Chauffeur avec véhicule personnel
+              {t("fp.vehiculePerso")}
             </label>
 
             {driverEditForm.vehiculePersonnel && (
               <div style={{ marginBottom: 14 }}>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Type de véhicule</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.typeVehicule")}</label>
                 <input type="text" value={driverEditForm.typeVehicule} onChange={(e) => setDriverEditForm((p) => ({ ...p, typeVehicule: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem", marginBottom: 8 }} />
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -5907,9 +5904,9 @@ export default function VendorDashboard() {
             )}
 
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-              <button className={styles.btnSecondary} onClick={() => setDriverEditModal(null)}>Annuler</button>
+              <button className={styles.btnSecondary} onClick={() => setDriverEditModal(null)}>{t("fp.annuler")}</button>
               <button className={styles.btnAccept} disabled={driverEditSaving} onClick={handleSaveDriverEdit}>
-                {driverEditSaving ? "Enregistrement…" : "Enregistrer"}
+                {driverEditSaving ? t("fp.enregistrement") : t("fp.enregistrer")}
               </button>
             </div>
           </div>
@@ -5919,74 +5916,74 @@ export default function VendorDashboard() {
       {partEditModal && partEditForm && (
         <div className={styles.modalBackdrop} onClick={() => { setPartEditModal(null); setPartEditForm(null); }}>
           <div className={styles.rejectModal} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 640, maxHeight: "85vh", overflowY: "auto" }}>
-            <h3><Pencil size={16} aria-hidden="true" /> Modifier — {partEditModal.title}</h3>
+            <h3><Pencil size={16} aria-hidden="true" /> {t("fp.modifier")} — {partEditModal.title}</h3>
             <div style={{ display: "grid", gap: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Titre
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.titre")}
                 <input type="text" value={partEditForm.title} onChange={(e) => setPartEditForm((p) => ({ ...p, title: e.target.value }))} style={MI} maxLength={160} />
               </label>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Fabricant
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.fabricant")}
                   <input type="text" value={partEditForm.brand} onChange={(e) => setPartEditForm((p) => ({ ...p, brand: e.target.value }))} style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Référence
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.reference")}
                   <input type="text" value={partEditForm.reference} onChange={(e) => setPartEditForm((p) => ({ ...p, reference: e.target.value }))} style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>État
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.etat")}
                   <select value={partEditForm.condition} onChange={(e) => setPartEditForm((p) => ({ ...p, condition: e.target.value }))} style={MI}>
                     {PART_CONDITIONS.map((c) => <option key={c} value={c}>{PART_CONDITION_LABELS[c]}</option>)}
                   </select></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Mode de vente
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.modeVente")}
                   <select value={partEditForm.saleMode} onChange={(e) => setPartEditForm((p) => ({ ...p, saleMode: e.target.value }))} style={MI}>
                     {Object.entries(PART_SALE_MODE_LABELS).map(([m, l]) => <option key={m} value={m}>{l}</option>)}
                   </select></label>
               </div>
               {partEditForm.saleMode === "import" && (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Pays d'origine
+                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.paysOrigine")}
                     <select value={partEditForm.originCountry} onChange={(e) => setPartEditForm((p) => ({ ...p, originCountry: e.target.value }))} style={MI}>
                       <option value="">—</option>
                       {COUNTRIES_CONFIG.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
                     </select></label>
-                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Délai (jours)
+                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.delaiJours")}
                     <input type="number" min="1" max="120" value={partEditForm.leadTimeDays} onChange={(e) => setPartEditForm((p) => ({ ...p, leadTimeDays: e.target.value }))} style={MI} /></label>
                   <label style={{ fontSize: ".78rem", color: "#64748b" }}>Frais d'importation ({symboleDe(partEditForm.priceCurrency)} / commande)
                     <input type="number" min="0" value={partEditForm.importFees} onChange={(e) => setPartEditForm((p) => ({ ...p, importFees: e.target.value }))} style={MI} /></label>
-                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Acompte (%)
+                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.acompte")}
                     <input type="number" min="0" max="100" value={partEditForm.depositPercent} onChange={(e) => setPartEditForm((p) => ({ ...p, depositPercent: e.target.value }))} style={MI} /></label>
                 </div>
               )}
               <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 10 }}>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Prix unitaire
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.prixUnitaire")}
                   <input type="number" min="0" value={partEditForm.priceEntry} onChange={(e) => setPartEditForm((p) => ({ ...p, priceEntry: e.target.value }))} style={MI} /></label>
                 {/* Devise de la pièce (celle de son pays) : fixe, aucun montant n'est converti. */}
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Devise
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.devise")}
                   <input type="text" value={partEditForm.priceCurrency} readOnly style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Stock
-                  <input type="number" min="0" value={partEditForm.stock} placeholder="sur cde" onChange={(e) => setPartEditForm((p) => ({ ...p, stock: e.target.value }))} style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Qté min.
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.stock")}
+                  <input type="number" min="0" value={partEditForm.stock} placeholder={t("fp.surCommande")} onChange={(e) => setPartEditForm((p) => ({ ...p, stock: e.target.value }))} style={MI} /></label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.qteMin")}
                   <input type="number" min="1" value={partEditForm.minOrderQty} onChange={(e) => setPartEditForm((p) => ({ ...p, minOrderQty: e.target.value }))} style={MI} /></label>
               </div>
               {partEditForm.stock !== "" && (
                 <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 10 }}>
-                  M'alerter sous <span style={{ color: "#94a3b8" }}>(vide = pas d'alerte · inclus dans l'Espace Pro)</span>
-                  <input type="number" min="0" value={partEditForm.seuilStockBas} placeholder="Ex : 3"
+                  {t("fp.alerterSous")} <span style={{ color: "#94a3b8" }}>{t("fp.alerteAide")}</span>
+                  <input type="number" min="0" value={partEditForm.seuilStockBas} placeholder={t("fp.ex3")}
                     onChange={(e) => setPartEditForm((p) => ({ ...p, seuilStockBas: e.target.value }))} style={MI} />
                 </label>
               )}
               <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 10 }}>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Livraison
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.livraison")}
                   <select value={partEditForm.shippingMode} onChange={(e) => setPartEditForm((p) => ({ ...p, shippingMode: e.target.value }))} style={MI}>
                     {PART_SHIPPING_MODES.map((m) => <option key={m} value={m}>{PART_SHIPPING_MODE_LABELS[m]}</option>)}
                   </select></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Forfait ({symboleDe(partEditForm.priceCurrency)})
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.forfait", { d: symboleDe(partEditForm.priceCurrency) })}
                   <input type="number" min="0" value={partEditForm.forfait} disabled={partEditForm.shippingMode !== "forfait"} onChange={(e) => setPartEditForm((p) => ({ ...p, forfait: e.target.value }))} style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Offerte dès ({symboleDe(partEditForm.priceCurrency)})
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.offerteDes", { d: symboleDe(partEditForm.priceCurrency) })}
                   <input type="number" min="0" value={partEditForm.freeAbove} disabled={partEditForm.shippingMode !== "forfait"} onChange={(e) => setPartEditForm((p) => ({ ...p, freeAbove: e.target.value }))} style={MI} /></label>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr", gap: 10 }}>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Délai min (j)
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.delaiMin")}
                   <input type="number" min="0" value={partEditForm.deliveryDaysMin} onChange={(e) => setPartEditForm((p) => ({ ...p, deliveryDaysMin: e.target.value }))} style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Délai max (j)
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.delaiMax")}
                   <input type="number" min="0" value={partEditForm.deliveryDaysMax} onChange={(e) => setPartEditForm((p) => ({ ...p, deliveryDaysMax: e.target.value }))} style={MI} /></label>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Ville d'expédition
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.villeExpedition")}
                   <input type="text" value={partEditForm.ville} onChange={(e) => setPartEditForm((p) => ({ ...p, ville: e.target.value }))} style={MI} /></label>
               </div>
               {/* Zones tarifaires — un forfait par groupe de pays. Sans elles,
@@ -5994,19 +5991,19 @@ export default function VendorDashboard() {
                   l'autre bout du corridor. */}
               {partEditForm.shippingMode === "forfait" && (
                 <label style={{ fontSize: ".78rem", color: "#64748b", display: "block" }}>
-                  Frais de port par zone <span style={{ color: "#94a3b8" }}>— une zone par ligne, « pays : forfait en <SymboleDevise /> » (inclus dans l'Espace Pro)</span>
+                  {t("fp.fraisPortZone")} <span style={{ color: "#94a3b8" }}>{t("fp.fraisPortAide1")} <SymboleDevise /> {t("fp.fraisPortAide2")}</span>
                   <textarea
                     rows={3}
                     value={partEditForm.zonesTexte}
                     onChange={(e) => setPartEditForm((p) => ({ ...p, zonesTexte: e.target.value }))}
-                    placeholder={"MA: 50 offerte dès 3000\nSN,CI: 600"}
+                    placeholder={t("fp.fraisPortEx")}
                     style={{ ...MI, fontFamily: "monospace", resize: "vertical" }}
                   />
                 </label>
               )}
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Compatibilité (texte)
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.compatibilite")}
                 <input type="text" value={partEditForm.compatibilityText} onChange={(e) => setPartEditForm((p) => ({ ...p, compatibilityText: e.target.value }))} style={MI} maxLength={500} /></label>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Description
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.description")}
                 <textarea rows={3} value={partEditForm.description} onChange={(e) => setPartEditForm((p) => ({ ...p, description: e.target.value }))} style={MI} maxLength={4000} /></label>
               <div>
                 <span style={{ fontSize: ".78rem", color: "#64748b" }}>Photos ({partEditForm.images.length}/8)</span>
@@ -6032,8 +6029,8 @@ export default function VendorDashboard() {
               </div>
             </div>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 14 }}>
-              <button className={styles.btnSecondary} onClick={() => { setPartEditModal(null); setPartEditForm(null); }}>Annuler</button>
-              <button className={styles.btnAccept} disabled={partEditSaving} onClick={handleSavePartEdit}>{partEditSaving ? "Enregistrement…" : "Enregistrer"}</button>
+              <button className={styles.btnSecondary} onClick={() => { setPartEditModal(null); setPartEditForm(null); }}>{t("fp.annuler")}</button>
+              <button className={styles.btnAccept} disabled={partEditSaving} onClick={handleSavePartEdit}>{partEditSaving ? t("fp.enregistrement") : t("fp.enregistrer")}</button>
             </div>
           </div>
         </div>
@@ -6042,10 +6039,10 @@ export default function VendorDashboard() {
       {activityEditModal && activityEditForm && (
         <div className={styles.modalBackdrop} onClick={() => setActivityEditModal(null)}>
           <div className={styles.rejectModal} style={{ maxWidth: 560, maxHeight: "85vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-            <h3><Pencil size={16} aria-hidden="true" /> Modifier — {activityEditModal.title}</h3>
+            <h3><Pencil size={16} aria-hidden="true" /> {t("fp.modifier")} — {activityEditModal.title}</h3>
 
             <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 6 }}>Type d'activité</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 6 }}>{t("fp.typeActivite")}</label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 6 }}>
                 {ACTIVITY_TYPES.map((ty) => (
                   <button key={ty} type="button" onClick={() => setActivityEditForm((p) => ({ ...p, activityType: ty }))}
@@ -6062,25 +6059,25 @@ export default function VendorDashboard() {
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Titre de l'annonce</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.titreAnnonce")}</label>
               <input type="text" value={activityEditForm.title} onChange={(e) => setActivityEditForm((p) => ({ ...p, title: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b" }}>Description</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.description")}</label>
               <textarea rows={3} value={activityEditForm.description} onChange={(e) => setActivityEditForm((p) => ({ ...p, description: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem", resize: "vertical" }} />
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Ville</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.ville")}</label>
                 <input type="text" value={activityEditForm.ville} onChange={(e) => setActivityEditForm((p) => ({ ...p, ville: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Adresse</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.adresse")}</label>
                 <input type="text" value={activityEditForm.adresse} onChange={(e) => setActivityEditForm((p) => ({ ...p, adresse: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
@@ -6088,7 +6085,7 @@ export default function VendorDashboard() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Prix</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.prix")}</label>
                 <div style={{ display: "flex", gap: 6 }}>
                   <input type="number" min="0" value={activityEditPriceEntry} onChange={(e) => setActivityEditPriceEntry(e.target.value)}
                     style={{ flex: 1, minWidth: 0, boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
@@ -6104,22 +6101,22 @@ export default function VendorDashboard() {
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Unité de prix</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.unitePrix")}</label>
                 <select value={activityEditForm.priceUnit} onChange={(e) => setActivityEditForm((p) => ({ ...p, priceUnit: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }}>
-                  {ACTIVITY_PRICE_UNITS.map((u) => <option key={u} value={u}>{u === "per_person" ? "Par personne" : "Forfait par sortie"}</option>)}
+                  {ACTIVITY_PRICE_UNITS.map((u) => <option key={u} value={u}>{u === "per_person" ? t("fp.parPersonne") : t("fp.forfaitSortie")}</option>)}
                 </select>
               </div>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Durée de la session (min)</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.dureeSession")}</label>
                 <input type="number" min="1" value={activityEditForm.durationMinutes} onChange={(e) => setActivityEditForm((p) => ({ ...p, durationMinutes: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
               <div>
-                <label style={{ fontSize: ".78rem", color: "#64748b" }}>Capacité (participants max.)</label>
+                <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.capacite")}</label>
                 <input type="number" min="1" value={activityEditForm.capacity} onChange={(e) => setActivityEditForm((p) => ({ ...p, capacity: e.target.value }))}
                   style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
               </div>
@@ -6129,29 +6126,28 @@ export default function VendorDashboard() {
             {activityEditForm.priceUnit === "per_person" && (
               <div style={{ marginBottom: 10 }}>
                 <label style={{ fontSize: ".78rem", color: "#64748b" }}>
-                  <Users size={16} aria-hidden="true" /> Tarifs de groupe <span style={{ color: "#94a3b8" }}>(inclus dans l'Espace Pro)</span>
+                  <Users size={16} aria-hidden="true" /> {t("fp.tarifsGroupe")} <span style={{ color: "#94a3b8" }}>{t("fp.inclusPro")}</span>
                 </label>
                 <p style={{ fontSize: ".75rem", color: "#94a3b8", margin: "2px 0 6px" }}>
-                  Le palier le plus élevé atteint l'emporte. Un prix supérieur au tarif normal
-                  est ignoré : un groupe ne doit jamais coûter plus qu'une somme d'individus.
+                  {t("fp.groupeAide")}
                 </p>
                 {activityEditForm.tarifsGroupe.map((x, i) => (
                   <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6, alignItems: "center" }}>
-                    <input type="number" min="2" value={x.aPartirDe} placeholder="À partir de (pers.)"
+                    <input type="number" min="2" value={x.aPartirDe} placeholder={t("fp.aPartirPers")}
                       onChange={(e) => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.map((y, idx) => idx === i ? { ...y, aPartirDe: e.target.value } : y) }))}
                       style={{ ...MI, marginTop: 0, flex: 1 }} />
                     <input type="number" inputMode="decimal" min="0" step="any" value={x.prixParPersonne ?? ""}
-                      placeholder={`Prix / pers. (${symboleDe(activityEditPriceCurrency)})`} aria-label={`Prix par personne (${symboleDe(activityEditPriceCurrency)})`}
+                      placeholder={t("fp.prixPers", { d: symboleDe(activityEditPriceCurrency) })} aria-label={t("fp.prixParPersonne", { d: symboleDe(activityEditPriceCurrency) })}
                       onChange={(e) => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.map((y, idx) => idx === i ? { ...y, prixParPersonne: e.target.value } : y) }))}
                       style={{ ...MI, marginTop: 0, flex: 1 }} />
                     <button type="button" onClick={() => setActivityEditForm((p) => ({ ...p, tarifsGroupe: p.tarifsGroupe.filter((_, idx) => idx !== i) }))}
-                      style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label="Retirer le palier">✕</button>
+                      style={{ border: "none", background: "transparent", color: "#dc2626", cursor: "pointer", fontSize: ".9rem" }} aria-label={t("fp.retirerPalier")}>✕</button>
                   </div>
                 ))}
                 <button type="button" disabled={activityEditForm.tarifsGroupe.length >= 6}
                   onClick={() => setActivityEditForm((p) => ({ ...p, tarifsGroupe: [...p.tarifsGroupe, { aPartirDe: "", prixParPersonne: "" }] }))}
                   style={{ padding: "5px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", background: "#fff", fontSize: ".78rem", cursor: "pointer" }}>
-                  + Ajouter un palier de groupe
+                  {t("fp.ajouterPalierGroupe")}
                 </button>
               </div>
             )}
@@ -6159,24 +6155,24 @@ export default function VendorDashboard() {
             <label style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, fontSize: ".85rem", cursor: "pointer" }}>
               <input type="checkbox" checked={!!activityEditForm.weatherDependent}
                 onChange={(e) => setActivityEditForm((p) => ({ ...p, weatherDependent: e.target.checked }))} />
-              <Sun size={16} aria-hidden="true" /> Sortie soumise aux conditions météo (affichée et acceptée par le client à la réservation)
+              <Sun size={16} aria-hidden="true" /> {t("fp.meteo")}
             </label>
 
             <label style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, fontSize: ".85rem", cursor: "pointer" }}>
               <input type="checkbox" checked={activityEditForm.essaiDisponible}
                 onChange={(e) => setActivityEditForm((p) => ({ ...p, essaiDisponible: e.target.checked }))} />
-              Proposer un essai/découverte
+              {t("fp.essai")}
             </label>
 
             {activityEditForm.essaiDisponible && (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
                 <div>
-                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Durée de l'essai (min)</label>
+                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.dureeEssai")}</label>
                   <input type="number" min="1" value={activityEditForm.essaiDurationMinutes} onChange={(e) => setActivityEditForm((p) => ({ ...p, essaiDurationMinutes: e.target.value }))}
                     style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
                 </div>
                 <div>
-                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>Prix de l'essai ({activityEditPriceCurrency}, vide = même prix)</label>
+                  <label style={{ fontSize: ".78rem", color: "#64748b" }}>{t("fp.prixEssai", { d: activityEditPriceCurrency })}</label>
                   <input type="number" min="0" value={activityEditEssaiPriceEntry} onChange={(e) => setActivityEditEssaiPriceEntry(e.target.value)}
                     style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }} />
                 </div>
@@ -6184,7 +6180,7 @@ export default function VendorDashboard() {
             )}
 
             <div style={{ marginBottom: 14 }}>
-              <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 6 }}>Photos</label>
+              <label style={{ fontSize: ".78rem", color: "#64748b", display: "block", marginBottom: 6 }}>{t("fp.photos")}</label>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {activityEditForm.images.map((img, i) => (
                   <div key={i} style={{ position: "relative" }}>
@@ -6203,9 +6199,9 @@ export default function VendorDashboard() {
             </div>
 
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-              <button className={styles.btnSecondary} onClick={() => setActivityEditModal(null)}>Annuler</button>
+              <button className={styles.btnSecondary} onClick={() => setActivityEditModal(null)}>{t("fp.annuler")}</button>
               <button className={styles.btnAccept} disabled={activityEditSaving} onClick={handleSaveActivityEdit}>
-                {activityEditSaving ? "Enregistrement…" : "Enregistrer"}
+                {activityEditSaving ? t("fp.enregistrement") : t("fp.enregistrer")}
               </button>
             </div>
           </div>
@@ -6215,9 +6211,9 @@ export default function VendorDashboard() {
       {blackoutModal && (
         <div className={styles.modalBackdrop} onClick={() => setBlackoutModal(null)}>
           <div className={styles.rejectModal} style={{ maxWidth: 520, maxHeight: "85vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-            <h3><Ban size={16} aria-hidden="true" /> Congés — {blackoutModal.firstName} {blackoutModal.lastName}</h3>
+            <h3><Ban size={16} aria-hidden="true" /> {t("fp.conges")} — {blackoutModal.firstName} {blackoutModal.lastName}</h3>
             <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>
-              Bloquez des dates pendant lesquelles ce chauffeur ne peut pas être réservé (congés, indisponibilité).
+              {t("fp.congesChauffeur")}
             </p>
 
             <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: 10, padding: 12, marginBottom: 16 }}>
@@ -6227,17 +6223,17 @@ export default function VendorDashboard() {
                 <input type="date" value={blackoutForm.end} onChange={(e) => setBlackoutForm((p) => ({ ...p, end: e.target.value }))}
                   style={{ flex: 1, padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
               </div>
-              <input type="text" placeholder="Motif (optionnel)" value={blackoutForm.reason}
+              <input type="text" placeholder={t("fp.motifOpt")} value={blackoutForm.reason}
                 onChange={(e) => setBlackoutForm((p) => ({ ...p, reason: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
               <button className={styles.btnAccept} disabled={blackoutSaving || !blackoutForm.start || !blackoutForm.end}
                 onClick={handleAddBlackout} style={{ marginTop: 8 }}>
-                {blackoutSaving ? "Envoi…" : "+ Bloquer cette période"}
+                {blackoutSaving ? t("fp.envoi") : "+ Bloquer cette période"}
               </button>
             </div>
 
             {(blackoutModal.blackoutDates || []).length === 0 ? (
-              <p style={{ fontSize: ".85rem", color: "#94a3b8" }}>Aucune période bloquée.</p>
+              <p style={{ fontSize: ".85rem", color: "#94a3b8" }}>{t("fp.aucunePeriodeBloquee")}</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {blackoutModal.blackoutDates.map((b) => (
@@ -6246,14 +6242,14 @@ export default function VendorDashboard() {
                       <strong>{new Date(b.start).toLocaleDateString("fr-FR")} → {new Date(b.end).toLocaleDateString("fr-FR")}</strong>
                       {b.reason && <p style={{ margin: "2px 0 0", color: "#64748b" }}>{b.reason}</p>}
                     </div>
-                    <button onClick={() => handleRemoveBlackout(b._id)} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: ".8rem" }} aria-label="Supprimer"><Trash2 size={16} aria-hidden="true" /></button>
+                    <button onClick={() => handleRemoveBlackout(b._id)} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: ".8rem" }} aria-label={t("fp.supprimer")}><Trash2 size={16} aria-hidden="true" /></button>
                   </div>
                 ))}
               </div>
             )}
 
             <div className={styles.rejectActions} style={{ marginTop: 14 }}>
-              <button className={styles.btnSecondary} onClick={() => setBlackoutModal(null)}>Fermer</button>
+              <button className={styles.btnSecondary} onClick={() => setBlackoutModal(null)}>{t("fp.fermer")}</button>
             </div>
           </div>
         </div>
@@ -6262,9 +6258,9 @@ export default function VendorDashboard() {
       {activityBlackoutModal && (
         <div className={styles.modalBackdrop} onClick={() => setActivityBlackoutModal(null)}>
           <div className={styles.rejectModal} style={{ maxWidth: 520, maxHeight: "85vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-            <h3><Ban size={16} aria-hidden="true" /> Congés — {activityBlackoutModal.title}</h3>
+            <h3><Ban size={16} aria-hidden="true" /> {t("fp.conges")} — {activityBlackoutModal.title}</h3>
             <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>
-              Bloquez des dates pendant lesquelles cette activité ne peut pas être réservée (maintenance, indisponibilité).
+              {t("fp.congesActivite")}
             </p>
 
             <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: 10, padding: 12, marginBottom: 16 }}>
@@ -6274,17 +6270,17 @@ export default function VendorDashboard() {
                 <input type="date" value={activityBlackoutForm.end} onChange={(e) => setActivityBlackoutForm((p) => ({ ...p, end: e.target.value }))}
                   style={{ flex: 1, padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
               </div>
-              <input type="text" placeholder="Motif (optionnel)" value={activityBlackoutForm.reason}
+              <input type="text" placeholder={t("fp.motifOpt")} value={activityBlackoutForm.reason}
                 onChange={(e) => setActivityBlackoutForm((p) => ({ ...p, reason: e.target.value }))}
                 style={{ width: "100%", boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
               <button className={styles.btnAccept} disabled={activityBlackoutSaving || !activityBlackoutForm.start || !activityBlackoutForm.end}
                 onClick={handleAddActivityBlackout} style={{ marginTop: 8 }}>
-                {activityBlackoutSaving ? "Envoi…" : "+ Bloquer cette période"}
+                {activityBlackoutSaving ? t("fp.envoi") : "+ Bloquer cette période"}
               </button>
             </div>
 
             {(activityBlackoutModal.blackoutDates || []).length === 0 ? (
-              <p style={{ fontSize: ".85rem", color: "#94a3b8" }}>Aucune période bloquée.</p>
+              <p style={{ fontSize: ".85rem", color: "#94a3b8" }}>{t("fp.aucunePeriodeBloquee")}</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {activityBlackoutModal.blackoutDates.map((b) => (
@@ -6293,14 +6289,14 @@ export default function VendorDashboard() {
                       <strong>{new Date(b.start).toLocaleDateString("fr-FR")} → {new Date(b.end).toLocaleDateString("fr-FR")}</strong>
                       {b.reason && <p style={{ margin: "2px 0 0", color: "#64748b" }}>{b.reason}</p>}
                     </div>
-                    <button onClick={() => handleRemoveActivityBlackout(b._id)} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: ".8rem" }} aria-label="Supprimer"><Trash2 size={16} aria-hidden="true" /></button>
+                    <button onClick={() => handleRemoveActivityBlackout(b._id)} style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: ".8rem" }} aria-label={t("fp.supprimer")}><Trash2 size={16} aria-hidden="true" /></button>
                   </div>
                 ))}
               </div>
             )}
 
             <div className={styles.rejectActions} style={{ marginTop: 14 }}>
-              <button className={styles.btnSecondary} onClick={() => setActivityBlackoutModal(null)}>Fermer</button>
+              <button className={styles.btnSecondary} onClick={() => setActivityBlackoutModal(null)}>{t("fp.fermer")}</button>
             </div>
           </div>
         </div>
@@ -6309,14 +6305,14 @@ export default function VendorDashboard() {
       {editModal && (
         <div className={styles.modalBackdrop} onClick={() => { setEditModal(null); setEditPhotos([]); }}>
           <div className={styles.rejectModal} style={{ maxWidth: 640, maxHeight: "88vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-            <h3><Pencil size={16} aria-hidden="true" /> Modifier — {editModal.name}</h3>
+            <h3><Pencil size={16} aria-hidden="true" /> {t("fp.modifier")} — {editModal.name}</h3>
             {editLoading || !editForm ? (
-              <p style={{ textAlign: "center", color: "#94a3b8", padding: "2rem 0" }}>Chargement de l'annonce…</p>
+              <p style={{ textAlign: "center", color: "#94a3b8", padding: "2rem 0" }}>{t("fp.chargementAnnonce")}</p>
             ) : (
               <>
                 {/* Type d'annonce */}
                 <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-                  {[{ v: "location", l: "Location" }, { v: "vente", l: "Vente" }].map((o) => (
+                  {[{ v: "location", l: t("fp.location") }, { v: "vente", l: t("fp.vente") }].map((o) => (
                     <button key={o.v} type="button"
                       onClick={() => { setExportMode(false); setEditForm((p) => ({ ...p, type: o.v })); }}
                       style={{
@@ -6335,23 +6331,23 @@ export default function VendorDashboard() {
                       background: exportMode ? "rgba(30, 58, 110,.08)" : "#fff",
                       color: exportMode ? "#1e3a6e" : "#475569",
                     }}>
-                    <Globe size={16} aria-hidden="true" /> Exportation
+                    <Globe size={16} aria-hidden="true" /> {t("fp.exportation")}
                   </button>
                 </div>
 
                 {exportMode && (
                   <div style={{ marginBottom: 16, padding: 14, background: "#f8fafc", borderRadius: 10, border: "1.5px solid #e2e8f0" }}>
                     <p style={{ fontSize: ".8rem", color: "#475569", margin: "0 0 12px" }}>
-                      Cette annonce sera transformée en <strong>annonce Import/Export</strong> (soumise à modération) et l'annonce {editForm.type === "vente" ? "vente" : "location"} actuelle sera archivée.
+                      {t(editForm.type === "vente" ? "fp.exportAideVente" : "fp.exportAideLocation")}
                     </p>
                     <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                       <div style={{ flex: 1 }}>
-                        <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Prix d'export *</label>
+                        <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.prixExport")}</label>
                         <input type="number" min="0" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                           value={exportForm.price} onChange={(e) => setExportForm((p) => ({ ...p, price: e.target.value }))} />
                       </div>
                       <div style={{ flex: 1 }}>
-                        <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Devise</label>
+                        <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.devise")}</label>
                         <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                           value={exportForm.currency} onChange={(e) => setExportForm((p) => ({ ...p, currency: e.target.value }))}>
                           {IE_CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
@@ -6359,12 +6355,12 @@ export default function VendorDashboard() {
                       </div>
                     </div>
                     <div style={{ marginBottom: 8 }}>
-                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Pays de destination *</label>
+                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.paysDestination")}</label>
                       <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
                         <input list="dl-export-avail" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", flex: 1 }}
                           value={exportAvailText} onChange={(e) => setExportAvailText(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addExportAvail())}
-                          placeholder="Maroc, France…" />
+                          placeholder={t("fp.paysEx")} />
                         <datalist id="dl-export-avail">{COUNTRIES_ALL.map((c) => <option key={c} value={c} />)}</datalist>
                         <button type="button" onClick={addExportAvail}
                           style={{ padding: "8px 14px", background: "#1e3a6e", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>+</button>
@@ -6381,9 +6377,9 @@ export default function VendorDashboard() {
                     </div>
                     <div className={styles.rejectActions}>
                       <button className={styles.btnAccept} onClick={handleConvertToExport} disabled={exportSaving}>
-                        {exportSaving ? "Conversion…" : "Transformer en annonce Export"}
+                        {exportSaving ? "Conversion…" : t("fp.transformerExport")}
                       </button>
-                      <button className={styles.btnSecondary} onClick={() => setExportMode(false)}>Annuler</button>
+                      <button className={styles.btnSecondary} onClick={() => setExportMode(false)}>{t("fp.annuler")}</button>
                     </div>
                   </div>
                 )}
@@ -6407,23 +6403,23 @@ export default function VendorDashboard() {
                       </label>
                     )}
                   </div>
-                  <p style={{ fontSize: ".72rem", color: "#94a3b8", margin: 0 }}>La première photo devient la couverture de l'annonce.</p>
+                  <p style={{ fontSize: ".72rem", color: "#94a3b8", margin: 0 }}>{t("fp.premierePhoto")}</p>
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Titre de l'annonce</label>
+                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.titreAnnonce")}</label>
                   <input type="text" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                     value={editForm.title} onChange={(e) => setEditForm((p) => ({ ...p, title: e.target.value }))} />
                 </div>
 
                 <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Marque</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.marque")}</label>
                     <input type="text" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.marque} onChange={(e) => setEditForm((p) => ({ ...p, marque: e.target.value }))} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Modèle</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.modele")}</label>
                     <input type="text" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.modele} onChange={(e) => setEditForm((p) => ({ ...p, modele: e.target.value }))} />
                   </div>
@@ -6431,21 +6427,21 @@ export default function VendorDashboard() {
 
                 <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Année</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.annee")}</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.annee} onChange={(e) => setEditForm((p) => ({ ...p, annee: e.target.value }))}>
                       {Array.from({ length: 30 }, (_, i) => new Date().getFullYear() - i).map((y) => <option key={y} value={y}>{y}</option>)}
                     </select>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>État général</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.etatGeneral")}</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.etat} onChange={(e) => setEditForm((p) => ({ ...p, etat: e.target.value }))}>
-                      {["Neuf", "Comme neuf", "Bon état", "À réparer"].map((e_) => <option key={e_} value={e_}>{e_}</option>)}
+                      {["Neuf", "Comme neuf", "Bon état", "À réparer"].map((e_) => <option key={e_} value={e_}>{libelleOu(t, `fp.etat.${ETAT_CLE[e_]}`, e_)}</option>)}
                     </select>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Couleur</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.couleur")}</label>
                     <input type="text" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.couleur} onChange={(e) => setEditForm((p) => ({ ...p, couleur: e.target.value }))} />
                   </div>
@@ -6453,21 +6449,21 @@ export default function VendorDashboard() {
 
                 <div style={{ display: "flex", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
                   <div style={{ flex: "1 1 140px" }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Type de véhicule</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.typeVehicule")}</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.vehicleType} onChange={(e) => setEditForm((p) => ({ ...p, vehicleType: e.target.value }))}>
                       {["SUV", "Berline", "Sportif", "Citadine", "Monospace", "Pick-up", "Cabriolet", "Utilitaire"].map((ty) => <option key={ty} value={ty}>{ty}</option>)}
                     </select>
                   </div>
                   <div style={{ flex: "1 1 140px" }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Carburant</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.carburant")}</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.carburant} onChange={(e) => setEditForm((p) => ({ ...p, carburant: e.target.value }))}>
                       {["Essence", "Diesel", "Hybride", "Électrique", "GPL"].map((f) => <option key={f} value={f}>{f}</option>)}
                     </select>
                   </div>
                   <div style={{ flex: "1 1 140px" }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Transmission</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.transmission")}</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.transmission} onChange={(e) => setEditForm((p) => ({ ...p, transmission: e.target.value }))}>
                       {["Automatique", "Manuelle"].map((ty) => <option key={ty} value={ty}>{ty}</option>)}
@@ -6477,17 +6473,17 @@ export default function VendorDashboard() {
 
                 <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Places</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.places")}</label>
                     <input type="number" min="1" max="20" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.nombrePlaces} onChange={(e) => setEditForm((p) => ({ ...p, nombrePlaces: e.target.value }))} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Portes</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.portes")}</label>
                     <input type="number" min="2" max="6" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.nombrePortes} onChange={(e) => setEditForm((p) => ({ ...p, nombrePortes: e.target.value }))} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Kilométrage</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.kilometrage")}</label>
                     <input type="number" min="0" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.kilometrage} onChange={(e) => setEditForm((p) => ({ ...p, kilometrage: e.target.value }))} />
                   </div>
@@ -6501,7 +6497,7 @@ export default function VendorDashboard() {
                 <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
                     <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>
-                      {editForm.type === "vente" ? "Prix de vente" : "Prix / jour"}
+                      {editForm.type === "vente" ? t("fp.prixVente") : t("fp.prixJour")}
                     </label>
                     <div style={{ display: "flex", gap: 6 }}>
                       <input type="number" min="0" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", flex: 1 }}
@@ -6515,7 +6511,7 @@ export default function VendorDashboard() {
                   </div>
                   {editForm.type !== "vente" && (
                     <div style={{ flex: 1 }}>
-                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Caution</label>
+                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.caution")}</label>
                       <div style={{ display: "flex", gap: 6 }}>
                         <input type="number" min="0" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", flex: 1 }}
                           value={editCautionEntry} onChange={(e) => handleEditPriceEntryChange("caution", e.target.value)} />
@@ -6525,20 +6521,20 @@ export default function VendorDashboard() {
                   )}
                   {editForm.type !== "vente" && (
                     <div style={{ flex: 1 }}>
-                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Tarif semaine (optionnel)</label>
+                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.tarifSemaine")}</label>
                       <div style={{ display: "flex", gap: 6 }}>
                         <input type="number" min="0" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", flex: 1 }}
-                          value={editWeekEntry} onChange={(e) => handleEditPriceEntryChange("pricePerWeek", e.target.value)} placeholder="dès 7 jours" />
+                          value={editWeekEntry} onChange={(e) => handleEditPriceEntryChange("pricePerWeek", e.target.value)} placeholder={t("fp.des7")} />
                         <span style={{ display: "flex", alignItems: "center", padding: "0 8px", fontSize: "0.82rem", color: "#64748b" }}>{editPriceCurrency}</span>
                       </div>
                     </div>
                   )}
                   {editForm.type !== "vente" && (
                     <div style={{ flex: 1 }}>
-                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Tarif mensuel (optionnel)</label>
+                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.tarifMensuel")}</label>
                       <div style={{ display: "flex", gap: 6 }}>
                         <input type="number" min="0" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", flex: 1 }}
-                          value={editMonthEntry} onChange={(e) => handleEditPriceEntryChange("pricePerMonth", e.target.value)} placeholder="dès 30 jours" />
+                          value={editMonthEntry} onChange={(e) => handleEditPriceEntryChange("pricePerMonth", e.target.value)} placeholder={t("fp.des30")} />
                         <span style={{ display: "flex", alignItems: "center", padding: "0 8px", fontSize: "0.82rem", color: "#64748b" }}>{editPriceCurrency}</span>
                       </div>
                     </div>
@@ -6546,48 +6542,48 @@ export default function VendorDashboard() {
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Devise d'affichage de l'annonce</label>
+                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.deviseAffichage")}</label>
                   <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                     value={editForm.currency || ""} onChange={(e) => setEditForm((p) => ({ ...p, currency: e.target.value }))}>
-                    <option value="">Automatique (devise du visiteur)</option>
+                    <option value="">{t("fp.deviseAuto")}</option>
                     {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
                   </select>
                   <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
                     {editForm.currency
-                      ? `Tous les visiteurs verront le prix en ${editForm.currency}, quel que soit leur pays.`
-                      : "Par défaut : chaque visiteur voit le prix converti dans sa propre devise détectée."}
+                      ? t("fp.deviseFixePrix", { d: editForm.currency })
+                      : t("fp.deviseAutoPrix")}
                   </span>
                 </div>
 
                 {editForm.type !== "vente" && (
                   <div style={{ marginBottom: 12 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Durée de location proposée</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.dureeLocation")}</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.rentalDurationType} onChange={(e) => setEditForm((p) => ({ ...p, rentalDurationType: e.target.value }))}>
-                      <option value="les_deux">Courte et longue durée</option>
-                      <option value="courte">Courte durée uniquement</option>
-                      <option value="longue">Longue durée uniquement</option>
+                      <option value="les_deux">{t("fp.courteLongue")}</option>
+                      <option value="courte">{t("fp.courte")}</option>
+                      <option value="longue">{t("fp.longue")}</option>
                     </select>
                   </div>
                 )}
 
                 <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Pays</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.pays")}</label>
                     <select className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.country} onChange={(e) => setEditForm((p) => ({ ...p, country: e.target.value }))}>
-                      <option value="">— Non précisé —</option>
+                      <option value="">{t("fp.nonPrecise")}</option>
                       {COUNTRIES_CONFIG.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
                     </select>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Ville</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.ville")}</label>
                     <input type="text" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.ville} onChange={(e) => setEditForm((p) => ({ ...p, ville: e.target.value }))} />
                   </div>
                 </div>
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Adresse</label>
+                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.adresse")}</label>
                   <input type="text" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                     value={editForm.adresse} onChange={(e) => setEditForm((p) => ({ ...p, adresse: e.target.value }))} />
                 </div>
@@ -6600,33 +6596,33 @@ export default function VendorDashboard() {
                     vehicleController.updateVehicle). */}
                 <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Nom du contact</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.nomContact")}</label>
                     <input type="text" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.contactNom} onChange={(e) => setEditForm((p) => ({ ...p, contactNom: e.target.value }))} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Téléphone du contact</label>
+                    <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.telContact")}</label>
                     <input type="tel" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                       value={editForm.contactTel} onChange={(e) => setEditForm((p) => ({ ...p, contactTel: e.target.value }))} />
                   </div>
                 </div>
 
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Description</label>
+                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.description")}</label>
                   <textarea className={styles.rejectTextarea} rows={3}
                     value={editForm.description} onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))} />
                 </div>
                 <div style={{ marginBottom: 12 }}>
                   <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>
-                    {editForm.type === "vente" ? "Conditions de vente particulières — optionnel" : "Conditions de location particulières — optionnel"}
+                    {editForm.type === "vente" ? t("fp.condVente") : t("fp.condLocation")}
                   </label>
                   {editForm.type === "vente" ? (
                     <textarea className={styles.rejectTextarea} rows={3}
-                      placeholder="Ex : garantie 3 mois pièces et main d'œuvre, contrôle technique fourni..."
+                      placeholder={t("fp.condVenteEx")}
                       value={editForm.conditionsVente} onChange={(e) => setEditForm((p) => ({ ...p, conditionsVente: e.target.value }))} />
                   ) : (
                     <textarea className={styles.rejectTextarea} rows={3}
-                      placeholder="Ex : kilométrage inclus 200km/jour, pénalité de retard à l'heure..."
+                      placeholder={t("fp.condLocationEx")}
                       value={editForm.conditionsLocation} onChange={(e) => setEditForm((p) => ({ ...p, conditionsLocation: e.target.value }))} />
                   )}
                 </div>
@@ -6634,17 +6630,17 @@ export default function VendorDashboard() {
                   <div style={{ marginBottom: 14 }}>
                     <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
                       <div style={{ flex: "1 1 160px" }}>
-                        <label htmlFor="edit-mec" style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>1re mise en circulation — optionnel</label>
+                        <label htmlFor="edit-mec" style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.premiereMec")}</label>
                         <input id="edit-mec" type="month" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                           value={editForm.miseEnCirculation} onChange={(e) => setEditForm((p) => ({ ...p, miseEnCirculation: e.target.value }))} />
                       </div>
                       <div style={{ flex: "2 1 220px" }}>
-                        <label htmlFor="edit-vin" style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Numéro de châssis (VIN) — optionnel</label>
+                        <label htmlFor="edit-vin" style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.vin")}</label>
                         <input id="edit-vin" type="text" maxLength={20} className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px", textTransform: "uppercase" }}
-                          placeholder="17 caractères" value={editForm.vin} onChange={(e) => setEditForm((p) => ({ ...p, vin: e.target.value }))} />
+                          placeholder={t("fp.vinEx")} value={editForm.vin} onChange={(e) => setEditForm((p) => ({ ...p, vin: e.target.value }))} />
                       </div>
                     </div>
-                    <span style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Équipements — optionnel</span>
+                    <span style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.equipements")}</span>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
                       {EQUIPEMENTS_VENTE.map(([cle, lib]) => (
                         <label key={cle} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.82rem", minHeight: 44, cursor: "pointer" }}>
@@ -6661,24 +6657,24 @@ export default function VendorDashboard() {
                     <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem", fontWeight: 700, marginBottom: editForm.leasing.disponible ? 10 : 0 }}>
                       <input type="checkbox" checked={editForm.leasing.disponible}
                         onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, disponible: e.target.checked } }))} />
-                      <Landmark size={16} aria-hidden="true" /> Option Leasing
+                      <Landmark size={16} aria-hidden="true" /> {t("fp.optionLeasing")}
                     </label>
                     {editForm.leasing.disponible && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial ({editPriceCurrency})</label>
-                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.leasing.apportInitial ?? ""} aria-label={`Apport initial (${editPriceCurrency})`}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>{t("fp.apport", { d: editPriceCurrency })}</label>
+                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.leasing.apportInitial ?? ""} aria-label={t("fp.apport", { d: editPriceCurrency })}
                             onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, apportInitial: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité ({editPriceCurrency}/mois)</label>
-                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.leasing.mensualite ?? ""} aria-label={`Mensualité (${editPriceCurrency}/mois)`}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>{t("fp.mensualite", { d: editPriceCurrency })}</label>
+                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.leasing.mensualite ?? ""} aria-label={t("fp.mensualite", { d: editPriceCurrency })}
                             onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, mensualite: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Durée</label>
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>{t("fp.duree")}</label>
                           <select value={editForm.leasing.duree}
                             onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, duree: Number(e.target.value) } }))}
                             style={{ width: "100%", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }}>
@@ -6686,7 +6682,7 @@ export default function VendorDashboard() {
                           </select>
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Taux d'intérêt (%/an)</label>
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>{t("fp.taux")}</label>
                           <input type="number" min="0" max="30" step="0.5" value={editForm.leasing.tauxInteret}
                             onChange={(e) => setEditForm((p) => ({ ...p, leasing: { ...p.leasing, tauxInteret: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
@@ -6701,24 +6697,24 @@ export default function VendorDashboard() {
                     <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem", fontWeight: 700, marginBottom: editForm.credit.disponible ? 10 : 0 }}>
                       <input type="checkbox" checked={editForm.credit.disponible}
                         onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, disponible: e.target.checked } }))} />
-                      <CreditCard size={16} aria-hidden="true" /> Option Crédit classique
+                      <CreditCard size={16} aria-hidden="true" /> {t("fp.optionCredit")}
                     </label>
                     {editForm.credit.disponible && (
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Apport initial ({editPriceCurrency})</label>
-                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.credit.apportInitial ?? ""} aria-label={`Apport initial (${editPriceCurrency})`}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>{t("fp.apport", { d: editPriceCurrency })}</label>
+                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.credit.apportInitial ?? ""} aria-label={t("fp.apport", { d: editPriceCurrency })}
                             onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, apportInitial: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Mensualité ({editPriceCurrency}/mois)</label>
-                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.credit.mensualite ?? ""} aria-label={`Mensualité (${editPriceCurrency}/mois)`}
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>{t("fp.mensualite", { d: editPriceCurrency })}</label>
+                          <input type="number" min="0" step="any" inputMode="decimal" value={editForm.credit.mensualite ?? ""} aria-label={t("fp.mensualite", { d: editPriceCurrency })}
                             onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, mensualite: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Durée</label>
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>{t("fp.duree")}</label>
                           <select value={editForm.credit.duree}
                             onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, duree: Number(e.target.value) } }))}
                             style={{ width: "100%", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }}>
@@ -6726,7 +6722,7 @@ export default function VendorDashboard() {
                           </select>
                         </div>
                         <div>
-                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>Taux d'intérêt (%/an)</label>
+                          <label style={{ fontSize: ".76rem", color: "#64748b" }}>{t("fp.taux")}</label>
                           <input type="number" min="0" max="30" step="0.5" value={editForm.credit.tauxInteret}
                             onChange={(e) => setEditForm((p) => ({ ...p, credit: { ...p.credit, tauxInteret: e.target.value } }))}
                             style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".82rem" }} />
@@ -6739,12 +6735,12 @@ export default function VendorDashboard() {
                 {editForm.type !== "vente" && (
                   <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                     <div style={{ flex: 1 }}>
-                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Âge minimum requis</label>
+                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.ageMin")}</label>
                       <input type="number" min="0" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                         value={editForm.ageMin} onChange={(e) => setEditForm((p) => ({ ...p, ageMin: e.target.value }))} />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>Durée minimale de location (jours)</label>
+                      <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: 4 }}>{t("fp.dureeMin")}</label>
                       <input type="number" min="1" max="30" className={styles.rejectTextarea} style={{ minHeight: "auto", padding: "8px 12px" }}
                         value={editForm.dureeMinLocation} onChange={(e) => setEditForm((p) => ({ ...p, dureeMinLocation: e.target.value }))} />
                     </div>
@@ -6755,38 +6751,38 @@ export default function VendorDashboard() {
                     <>
                       <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem" }}>
                         <input type="checkbox" checked={editForm.permisRequis} onChange={(e) => setEditForm((p) => ({ ...p, permisRequis: e.target.checked }))} />
-                        Permis de conduire requis
+                        {t("fp.permisRequis")}
                       </label>
                       <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem" }}>
                         <input type="checkbox" checked={editForm.assuranceOptionnelle} onChange={(e) => setEditForm((p) => ({ ...p, assuranceOptionnelle: e.target.checked }))} />
-                        Assurance optionnelle proposée
+                        {t("fp.assuranceOpt")}
                       </label>
                       {user?.partenaireVerifie ? (
                         <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem" }}>
                           <input type="checkbox" checked={editForm.instantBook} onChange={(e) => setEditForm((p) => ({ ...p, instantBook: e.target.checked }))} />
-                          <Zap size={16} aria-hidden="true" /> Réservation instantanée (confirmée automatiquement)
+                          <Zap size={16} aria-hidden="true" /> {t("fp.instantBook")}
                         </label>
                       ) : (
                         <p style={{ margin: 0, fontSize: ".78rem", color: "#94a3b8" }}>
-                          <Zap size={16} aria-hidden="true" /> Réservation instantanée ouverte dès que votre compte partenaire est vérifié.
+                          <Zap size={16} aria-hidden="true" /> {t("fp.instantBookAttente")}
                         </p>
                       )}
                       <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem" }}>
                         <input type="checkbox" checked={editForm.withDriver} onChange={(e) => setEditForm((p) => ({ ...p, withDriver: e.target.checked }))} />
-                        Disponible avec chauffeur
+                        {t("fp.avecChauffeur")}
                       </label>
                     </>
                   )}
                   <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.85rem", fontWeight: 700 }}>
                     <input type="checkbox" checked={editForm.available} onChange={(e) => setEditForm((p) => ({ ...p, available: e.target.checked }))} />
-                    Annonce disponible (visible au catalogue)
+                    {t("fp.disponible")}
                   </label>
                 </div>
                 <div className={styles.rejectActions}>
                   <button className={styles.btnAccept} onClick={handleSaveEdit} disabled={editSaving}>
-                    {editSaving ? "Envoi…" : "Enregistrer"}
+                    {editSaving ? t("fp.envoi") : t("fp.enregistrer")}
                   </button>
-                  <button className={styles.btnSecondary} onClick={() => { setEditModal(null); setEditPhotos([]); }}>Annuler</button>
+                  <button className={styles.btnSecondary} onClick={() => { setEditModal(null); setEditPhotos([]); }}>{t("fp.annuler")}</button>
                 </div>
                 </>)}
               </>
