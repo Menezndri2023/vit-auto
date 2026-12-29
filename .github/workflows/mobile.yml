@@ -77,8 +77,17 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
 
+  # Sur demande seulement (onglet Actions → « Run workflow ») : depuis le
+  # 28/12/2026, GitHub ne fournit plus de machine macOS à temps (« job not
+  # acquired by Runner… even after multiple attempts », capacité saturée) et
+  # le job échouait au bout de 15 min SANS avoir rien compilé — un e-mail
+  # « Run failed » à chaque envoi, alors que le code n'y était pour rien.
+  # Le contenu web de l'application (dist/) reste vérifié à chaque envoi par
+  # le job Android ; le projet iOS natif, lui, est compilé par Xcode à chaque
+  # version envoyée à l'App Store.
   ios:
     name: iOS — Build (simulateur)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
