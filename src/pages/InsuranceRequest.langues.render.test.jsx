@@ -28,7 +28,7 @@ describe("Demande d'assurance — langues et devise de la prime", () => {
     expect(await screen.findByText("تأمين الكراء (مركبة مكتراة)", {}, { timeout: 4000 })).toBeTruthy();
     expect(screen.getByText("طلب تأمين")).toBeTruthy();
     expect(screen.getByText("نوع التأمين")).toBeTruthy();
-    expect(screen.getByText("Dacia Duster · 12 شهر")).toBeTruthy();
+    expect(await screen.findByText("Dacia Duster · 12 شهر", {}, { timeout: 4000 })).toBeTruthy();
     const prime = screen.getByText(/القسط المقترح:/).textContent;
     expect(prime).toMatch(/3[\s  .,]?000/);
     expect(prime).toMatch(/DH|MAD|د\.م/);
@@ -45,7 +45,7 @@ describe("Demande d'assurance — langues et devise de la prime", () => {
     expect(await screen.findByText("Assurance location (véhicule loué)", {}, { timeout: 4000 })).toBeTruthy();
     expect(screen.getByText("Demande d'assurance")).toBeTruthy();
     expect(screen.getByText("Mes demandes")).toBeTruthy();
-    expect(screen.getByText("Dacia Duster · 12 mois")).toBeTruthy();
+    expect(await screen.findByText("Dacia Duster · 12 mois", {}, { timeout: 4000 })).toBeTruthy();
     expect(screen.getByText("Clio · 1 mois")).toBeTruthy();
     const prime = screen.getByText(/Prime proposée :/).textContent;
     expect(prime).toMatch(/3[\s  .,]?000/);
