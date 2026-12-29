@@ -36,3 +36,26 @@ describe("schedulerLock — un seul cycle à la fois", () => {
     expect(r.skipped).toBe(false);
   });
 });
+
+// Santé système (29/12/2026) : l'administration voit chaque tâche automatique,
+// son dernier passage, sa réussite ou son erreur, et les tâches arrêtées.
+describe("schedulerLock — état des tâches pour l'administration", () => {
+  it("réussite, erreur avec son message, retard au-delà de 26 h ; marqueurs d'envoi ignorés", async () => {
+    const { etatTachesAutomatiques } = await import("../utils/schedulerLock.js");
+    await avecVerrou("litigeRelances", 60000, async () => "ok");
+    await expect(avecVerrou("facturationMensuelle", 60000, async () => { throw new Error("Base injoignable"); })).rejects.toThrow("Base injoignable");
+    await SchedulerLock.updateOne({ _id: "relancesFactures" }, { $set: { acquiredAt: new Date(Date.now() - 30 * 3600000), expiresAt: new Date(Date.now() - 30 * 3600000) } }, { upsert: true });
+    await SchedulerLock.updateOne({ _id: "dailyOpsDigest:lastSent" }, { $set: { acquiredAt: new Date() } }, { upsert: true });
+    const etat = await etatTachesAutomatiques();
+    const de = (nom) => etat.find((t) => t.nom === nom);
+    expect(de("litigeRelances")).toMatchObject({ libelle: "Relances des litiges (72 h)", etat: "ok", messageErreur: null });
+    expect(de("litigeRelances").dernierSucces).toBeTruthy();
+    expect(de("facturationMensuelle")).toMatchObject({ libelle: "Facturation mensuelle des commissions", etat: "erreur", messageErreur: "Base injoignable" });
+    expect(de("relancesFactures").etat).toBe("en_retard");
+    expect(de("dailyOpsDigest:lastSent")).toBeUndefined();
+    expect(etat[0].nom).toBe("facturationMensuelle");
+    // Un passage réussi après l'erreur efface l'alerte.
+    await avecVerrou("facturationMensuelle", 60000, async () => "ok");
+    expect((await etatTachesAutomatiques()).find((t) => t.nom === "facturationMensuelle")).toMatchObject({ etat: "ok", messageErreur: null });
+  });
+});

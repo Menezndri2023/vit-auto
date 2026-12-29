@@ -489,6 +489,8 @@ app.get("/api/health", async (req, res) => {
     // « manquant », JAMAIS la valeur. Sert de liste de contrôle quand on
     // branche un fournisseur (Meta, paiements, SMS…) — voir docs/maintenance.md.
     integrations: inventaireIntegrations(process.env),
+    // Tâches automatiques (29/12/2026) : dernier passage, réussite ou erreur.
+    tachesAutomatiques: await (await import("./utils/schedulerLock.js")).etatTachesAutomatiques().catch(() => null),
     memory:    {
       used:  Math.round(process.memoryUsage().heapUsed / 1024 / 1024) + "MB",
       total: Math.round(process.memoryUsage().heapTotal / 1024 / 1024) + "MB",
