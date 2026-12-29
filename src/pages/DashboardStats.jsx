@@ -1,99 +1,53 @@
 import Ico from "../components/Icone/Ico";
-import { useMemo, useState } from "react";
-import { Navigate, Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useVehicles } from "../context/VehicleContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useI18n } from "../context/I18nContext";
-import { localeDe, libelleOu } from "../utils/localeLangue";
+import { localeDe } from "../utils/localeLangue";
 import styles from "./DashboardStats.module.css";
 
-const fmtNum = (n, lang) => Number(n || 0).toLocaleString(localeDe(lang));
-// Montants des réservations tenus dans leur devise (booking.devise, lot 3 du
-// 2026-12-03) : additionnés par devise, jamais convertis (« Plus aucun USD
-// stocké ») ; une ancienne réservation sans devise est en USD.
-const deviseDe = (b) => String(b?.devise || "USD").toUpperCase();
+// Page des statistiques (/stats) — les VRAIS chiffres (29/12/2026) : tous les
+// services (location, chauffeur, loisirs, pièces, leasing, essai, vente,
+// import-export, logistique), lus côté serveur dans le registre unique des
+// transactions (GET /api/analytics/transactions) — la plateforme entière pour
+// l'administration, ses propres transactions pour un partenaire. Chaque
+// montant reste dans sa devise : affiché par devise, jamais converti ni
+// additionné entre devises. Avant : les seules réservations du compte
+// connecté, lues comme des dollars puis converties.
 
-const STATUS_CFG = {
-  pending:     { label: "En attente",  color: "#f59e0b" },
-  confirmed:   { label: "Acceptée",   color: "#10b981" },
-  preparing:   { label: "En cours",   color: "#06b6d4" },
-  ready:       { label: "Prête",      color: "#33508f" },
-  in_progress: { label: "En route",   color: "#3b82f6" },
-  completed:   { label: "Terminée",   color: "#64748b" },
-  cancelled:   { label: "Annulée",    color: "#ef4444" },
-  "À confirmer": { label: "En attente", color: "#f59e0b" },
-};
-
-const PERIODS = [
-  { key: "7",   label: "7 jours"   },
-  { key: "30",  label: "30 jours"  },
-  { key: "90",  label: "3 mois"    },
-  { key: "365", label: "12 mois"   },
+const PERIODES = ["7", "30", "90", "365"];
+const STATUTS = [
+  { cle: "terminee", couleur: "#10b981" },
+  { cle: "en_cours", couleur: "#3b82f6" },
+  { cle: "annulee", couleur: "#ef4444" },
+  { cle: "litige", couleur: "#f59e0b" },
 ];
+const SERVICES = ["location", "chauffeur", "loisirs", "pieces", "leasing", "essai", "vente", "import_export", "logistique"];
+const COULEURS_TOP = ["#ff4d2d", "#f59e0b", "#10b981", "#1e3a6e", "#0ea5e9"];
 
-const statutLibelle = (t, s) => {
-  const cfg = STATUS_CFG[s];
-  if (!cfg) return s;
-  return libelleOu(t, `dst.st.${s === "À confirmer" ? "pending" : s}`, cfg.label);
-};
-const periodeLibelle = (t, p) => (p ? libelleOu(t, `dst.p.${p.key}`, p.label) : "");
+const fmtNum = (n, lang) => Number(n || 0).toLocaleString(localeDe(lang));
 
-/* ── Filtre par période ── */
-function filterByPeriod(items, days, dateField = "createdAt") {
-  if (!days) return items;
-  const since = Date.now() - days * 86_400_000;
-  return items.filter((b) => {
-    const ts = b[dateField] ? new Date(b[dateField]).getTime() : 0;
-    return ts >= since;
-  });
-}
-
-/* ── Barres mensuelles (CSS pur) ── */
-function MonthlyChart({ bookings, montant, fmtParDevise, t, lang }) {
-  const months = useMemo(() => {
-    const map = {};
-    const now  = new Date();
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      map[key] = { label: d.toLocaleDateString(localeDe(lang), { month: "short" }), items: [], count: 0 };
-    }
-    bookings.forEach((b) => {
-      if (!b.createdAt) return;
-      const d   = new Date(b.createdAt);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      if (map[key]) {
-        map[key].items.push(b);
-        map[key].count += 1;
-      }
-    });
-    return Object.values(map);
-  }, [bookings, lang]);
-
-  // Hauteur des barres : revenu dans la devise qui pèse le plus sur les six
-  // mois (le Maroc d'abord : le dirham) ; l'infobulle donne chaque devise.
+/* ── Barres mensuelles : hauteur dans la devise principale, infobulle par devise ── */
+function GraphiqueMensuel({ mois, montants, t, lang }) {
   const principale = useMemo(() => {
-    const tot = new Map();
-    bookings.forEach((b) => tot.set(deviseDe(b), (tot.get(deviseDe(b)) || 0) + montant(b)));
-    return [...tot.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  }, [bookings, montant]);
-  const revenuPrincipal = (m) => m.items.filter((b) => deviseDe(b) === principale).reduce((s, b) => s + montant(b), 0);
-  const maxRev = Math.max(...months.map(revenuPrincipal), 1);
-
+    const tot = {};
+    mois.forEach((m) => Object.entries(m.volume).forEach(([d, v]) => { tot[d] = (tot[d] || 0) + v; }));
+    return Object.entries(tot).sort((a, b) => b[1] - a[1])[0]?.[0];
+  }, [mois]);
+  const max = Math.max(...mois.map((m) => m.volume[principale] || 0), 1);
   return (
     <div className={styles.chartWrap}>
       <div className={styles.chartBars}>
-        {months.map((m) => {
-          const pct = Math.max((revenuPrincipal(m) / maxRev) * 100, m.count > 0 ? 4 : 0);
+        {mois.map((m) => {
+          const [a, mm] = m.mois.split("-").map(Number);
+          const pct = Math.max(((m.volume[principale] || 0) / max) * 100, m.terminees > 0 ? 4 : 0);
           return (
-            <div key={m.label} className={styles.barCol}>
-              <span className={styles.barTooltip}>{fmtParDevise(m.items, montant)}</span>
-              <div className={styles.barOuter}>
-                <div className={styles.barInner} style={{ height: `${pct}%` }} />
-              </div>
-              <span className={styles.barLabel}>{m.label}</span>
-              <span className={styles.barCount}>{t("dst.resCourt", { n: m.count })}</span>
+            <div key={m.mois} className={styles.barCol}>
+              <span className={styles.barTooltip}>{montants(m.volume)}</span>
+              <div className={styles.barOuter}><div className={styles.barInner} style={{ height: `${pct}%` }} /></div>
+              <span className={styles.barLabel}>{new Date(a, mm - 1, 1).toLocaleDateString(localeDe(lang), { month: "short" })}</span>
+              <span className={styles.barCount}>{t("dst.transCourt", { n: m.terminees })}</span>
             </div>
           );
         })}
@@ -102,370 +56,274 @@ function MonthlyChart({ bookings, montant, fmtParDevise, t, lang }) {
   );
 }
 
-/* ── Donut statuts (CSS pur) ── */
-function StatusDonut({ bookings, t }) {
-  const counts = useMemo(() => {
-    const map = {};
-    bookings.forEach((b) => {
-      const s = b.status || "pending";
-      map[s]  = (map[s] || 0) + 1;
-    });
-    return map;
-  }, [bookings]);
-
-  const total  = bookings.length || 1;
-  const colors = Object.keys(counts).map((s) => STATUS_CFG[s]?.color || "#94a3b8");
-
+/* ── Anneau des statuts ── */
+function AnneauStatuts({ parStatut, t }) {
+  const total = Object.values(parStatut).reduce((a, b) => a + b, 0) || 1;
+  const r = 40, circ = 2 * Math.PI * r;
   let cumul = 0;
-  const segments = Object.entries(counts).map(([s, c], i) => {
-    const pct   = (c / total) * 100;
-    const start = cumul;
+  const segments = STATUTS.filter((s) => parStatut[s.cle] > 0).map((s) => {
+    const pct = (parStatut[s.cle] / total) * 100;
+    const seg = { ...s, count: parStatut[s.cle], pct, start: cumul };
     cumul += pct;
-    return { status: s, count: c, pct, start, color: colors[i] };
+    return seg;
   });
-
-  const r  = 40;
-  const cx = 60;
-  const cy = 60;
-  const circumference = 2 * Math.PI * r;
-
   return (
     <div className={styles.donutWrap}>
       <svg width="120" height="120" viewBox="0 0 120 120" className={styles.donutSvg}>
-        {segments.map((seg, i) => {
-          const dash   = (seg.pct / 100) * circumference;
-          const gap    = circumference - dash;
-          const offset = circumference - (seg.start / 100) * circumference;
-          return (
-            <circle
-              key={i}
-              r={r} cx={cx} cy={cy}
-              fill="none"
-              stroke={seg.color}
-              strokeWidth="20"
-              strokeDasharray={`${dash} ${gap}`}
-              strokeDashoffset={offset}
-              style={{ transform: "rotate(-90deg)", transformOrigin: "60px 60px" }}
-            />
-          );
-        })}
+        {segments.map((s) => (
+          <circle key={s.cle} r={r} cx={60} cy={60} fill="none" stroke={s.couleur} strokeWidth="20"
+            strokeDasharray={`${(s.pct / 100) * circ} ${circ - (s.pct / 100) * circ}`} strokeDashoffset={circ - (s.start / 100) * circ}
+            style={{ transform: "rotate(-90deg)", transformOrigin: "60px 60px" }} />
+        ))}
         <text x="60" y="55" textAnchor="middle" fontSize="18" fontWeight="900" fill="#0f1b3f">{total}</text>
-        <text x="60" y="70" textAnchor="middle" fontSize="9"  fill="#8493b0">{t("dst.total")}</text>
+        <text x="60" y="70" textAnchor="middle" fontSize="9" fill="#8493b0">{t("dst.total")}</text>
       </svg>
       <div className={styles.donutLegend}>
-        {segments.map((seg) => {
-          const cfg = STATUS_CFG[seg.status] || { label: seg.status, color: "#94a3b8" };
-          return (
-            <div key={seg.status} className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: cfg.color }} />
-              <span className={styles.legendLabel}>{statutLibelle(t, seg.status)}</span>
-              <span className={styles.legendCount}>{seg.count}</span>
-            </div>
-          );
-        })}
+        {segments.map((s) => (
+          <div key={s.cle} className={styles.legendItem}>
+            <span className={styles.legendDot} style={{ background: s.couleur }} />
+            <span className={styles.legendLabel}>{t(`dst.statut.${s.cle}`)}</span>
+            <span className={styles.legendCount}>{s.count}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-/* ── Top véhicules ── */
-function TopVehicles({ bookings, montant, fmtParDevise, t }) {
-  const ranked = useMemo(() => {
-    const map = {};
-    bookings.forEach((b) => {
-      const vid = String(b.vehicleId);
-      if (!map[vid]) map[vid] = { name: b.vehicleName || vid, count: 0, revenue: 0, items: [] };
-      map[vid].count   += 1;
-      map[vid].revenue += montant(b);
-      map[vid].items.push(b);
-    });
+const DashboardStats = () => {
+  const { user, authFetch } = useAuth();
+  const { formatLiteral, fmtParDevise } = useCurrency();
+  const { t, lang } = useI18n();
+  const [periode, setPeriode] = useState("30");
+  const [donnees, setDonnees] = useState(null);
+  const [erreur, setErreur] = useState("");
 
-    return Object.values(map)
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 5);
-  }, [bookings, montant]);
+  const isAdmin = user?.role === "admin";
+  const isPartner = user?.role === "partenaire" || isAdmin;
 
-  const maxRev = Math.max(...ranked.map((r) => r.revenue), 1);
+  useEffect(() => {
+    let actif = true;
+    setErreur("");
+    authFetch(`/api/analytics/transactions?jours=${periode}`)
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!actif) return;
+        if (r.ok) setDonnees(d); else setErreur(d.message || t("dst.erreur"));
+      })
+      .catch(() => actif && setErreur(t("dst.erreur")));
+    return () => { actif = false; };
+  }, [authFetch, periode, t]);
 
-  if (ranked.length === 0) {
-    return <p className={styles.noData}>{t("dst.aucuneDonneePeriode")}</p>;
+  // Montants par devise, chacun dans la sienne : « 153 080 DH · 12 150 € ».
+  const montants = (parDevise) => {
+    const e = Object.entries(parDevise || {});
+    return e.length ? e.map(([d, m]) => formatLiteral(m, d)).join(" · ") : fmtParDevise([], () => 0);
+  };
+  const periodeLibelle = (p) => t(`dst.p.${p}`);
+
+  if (!donnees) {
+    return <div className={styles.page}><p className={styles.noData}>{erreur || t("dst.chargement")}</p></div>;
   }
 
-  return (
-    <div className={styles.topList}>
-      {ranked.map((v, i) => (
-        <div key={v.name} className={styles.topItem}>
-          <span className={styles.topRank}>{i + 1}</span>
-          <div className={styles.topBody}>
-            <div className={styles.topNameRow}>
-              <span className={styles.topName}>{v.name}</span>
-              <span className={styles.topRevenue}>{fmtParDevise(v.items, montant)}</span>
-            </div>
-            <div className={styles.topBar}>
-              <div
-                className={styles.topBarFill}
-                style={{
-                  width: `${(v.revenue / maxRev) * 100}%`,
-                  background: ["#ff4d2d","#f59e0b","#10b981","#1e3a6e","#0ea5e9"][i] || "#94a3b8",
-                }}
-              />
-            </div>
-            <span className={styles.topCount}>{t(v.count > 1 ? "dst.reservations" : "dst.reservation1", { n: v.count })}</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ── Page principale ── */
-const DashboardStats = () => {
-  const { user, isAuthenticated } = useAuth();
-  const { vehicles, bookings, partnerVehicles, partnerBookings } = useVehicles();
-  const { fmtParDevise, formatLiteral } = useCurrency();
-  const { t, lang } = useI18n();
-
-  const [period, setPeriod] = useState("30");
-
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-
-  const isAdmin   = user?.role === "admin";
-  const isPartner = user?.role === "partenaire" || isAdmin;
-  // Montant retenu pour une réservation : total (admin), part du partenaire sinon.
-  const montant = (b) => (isAdmin ? (Number(b.total) || 0) : (Number(b.partnerPayout) || Number(b.total) || 0));
-
-  /* ── Sélection des données selon le rôle ── */
-  const allVehicles = isAdmin
-    ? vehicles
-    : partnerVehicles;
-
-  const allBookings = isAdmin
-    ? bookings
-    : (partnerBookings || bookings.filter((b) =>
-        partnerVehicles.some((v) =>
-          String(v.id || v._id) === String(b.vehicleId)
-        )
-      ));
-
-  const periodDays = Number(period);
-  const periodBks  = filterByPeriod(allBookings, periodDays);
-
-  /* ── KPIs ── */
-  const totalVehicles   = allVehicles.length;
-  const approvedCount   = allVehicles.filter((v) => v.status === "approved").length;
-  const pendingCount    = allVehicles.filter((v) => v.status === "pending").length;
-
-  const totalBks        = periodBks.length;
-  const completedBks    = periodBks.filter((b) => b.status === "completed");
-  const cancelledBks    = periodBks.filter((b) => b.status === "cancelled");
-  const activeBks       = periodBks.filter((b) => !["completed","cancelled"].includes(b.status));
-
-  // Revenus et panier moyen par devise (aucune conversion).
-  const totalRevenue    = fmtParDevise(completedBks, montant);
-  const parDevise = new Map();
-  completedBks.forEach((b) => { const x = parDevise.get(deviseDe(b)) || { s: 0, n: 0 }; parDevise.set(deviseDe(b), { s: x.s + montant(b), n: x.n + 1 }); });
-  const avgBasket       = parDevise.size
-    ? [...parDevise.entries()].sort((a, b) => b[1].s - a[1].s).map(([d, x]) => formatLiteral(x.s / x.n, d)).join(" · ")
-    : fmtParDevise([], montant);
-
-  const conversionRate  = totalBks
-    ? Math.round((completedBks.length / totalBks) * 100)
-    : 0;
-
-  const cancelRate      = totalBks
-    ? Math.round((cancelledBks.length / totalBks) * 100)
-    : 0;
-
-  /* ── Données pour graphique mensuel (toujours 6 mois) ── */
-  const chartData = filterByPeriod(allBookings, 180);
+  const d = donnees;
+  const ps = d.parStatut || {};
+  const services = SERVICES.filter((s) => d.parService?.[s]);
+  const commissionsEtat = (etat) => montants(d.commissions?.parEtat?.[etat]);
 
   return (
     <div className={styles.page}>
-
       {/* ── En-tête ── */}
       <div className={styles.header}>
         <div>
-          <h1 className={styles.title}>
-            {isAdmin ? t("dst.titreAdmin") : t("dst.titrePartenaire")}
-          </h1>
+          <h1 className={styles.title}>{isAdmin ? t("dst.titreAdmin") : t("dst.titrePartenaire")}</h1>
           <p className={styles.sub}>
             {isAdmin
               ? t("dst.sousAdmin")
-              : t(approvedCount > 1 ? "dst.sousPartenaire" : "dst.sousPartenaire1", { nom: user?.firstName || t("dst.vosAnnonces"), n: approvedCount })}
+              : t(d.offres?.publiees > 1 ? "dst.sousPartenaire" : "dst.sousPartenaire1", { nom: user?.firstName || t("dst.vosAnnonces"), n: d.offres?.publiees || 0 })}
           </p>
         </div>
-        {/* Sélecteur période */}
         <div className={styles.periodSelector}>
-          {PERIODS.map((p) => (
-            <button
-              key={p.key}
-              className={`${styles.periodBtn} ${period === p.key ? styles.periodBtnActive : ""}`}
-              onClick={() => setPeriod(p.key)}
-            >
-              {periodeLibelle(t, p)}
+          {PERIODES.map((p) => (
+            <button key={p} className={`${styles.periodBtn} ${periode === p ? styles.periodBtnActive : ""}`} onClick={() => setPeriode(p)}>
+              {periodeLibelle(p)}
             </button>
           ))}
         </div>
       </div>
+      {erreur && <p className={styles.noData}>{erreur}</p>}
+      <p className={styles.sub}>{t("dst.devisesNote")}</p>
 
-      {/* ── KPI Row ── */}
+      {/* ── Indicateurs ── */}
       <div className={styles.kpiRow}>
-        <div className={styles.kpiCard}>
-          <div className={styles.kpiIcon} style={{ background: "rgba(30, 58, 110,.10)", color: "#1e3a6e" }}><Ico e="🚗" /></div>
-          <div className={styles.kpiBody}>
-            <span className={styles.kpiValue}>{fmtNum(totalVehicles, lang)}</span>
-            <span className={styles.kpiLabel}>{t("dst.kpi.vehicules")}</span>
-          </div>
-          <div className={styles.kpiSub}>
-            <span style={{ color: "#10b981" }}><Ico e="✅" /> {t("dst.publies", { n: approvedCount })}</span>
-            {pendingCount > 0 && <span style={{ color: "#f59e0b" }}> · <Ico e="⏳" /> {t("dst.enAttente", { n: pendingCount })}</span>}
-          </div>
-        </div>
-
         <div className={styles.kpiCard}>
           <div className={styles.kpiIcon} style={{ background: "rgba(16,185,129,.10)", color: "#10b981" }}><Ico e="💰" /></div>
           <div className={styles.kpiBody}>
-            <span className={styles.kpiValue}>{totalRevenue}</span>
-            <span className={styles.kpiLabel}>{t("dst.kpi.revenus")}</span>
+            <span className={styles.kpiValue}>{montants(d.volumeTermine)}</span>
+            <span className={styles.kpiLabel}>{isAdmin ? t("dst.kpi.volume") : t("dst.kpi.revenus")}</span>
           </div>
-          <div className={styles.kpiSub}>{t("dst.panierMoyen", { montant: avgBasket })}</div>
+          <div className={styles.kpiSub}>{t("dst.panierMoyen", { montant: montants(d.panierMoyen) })}</div>
         </div>
 
         <div className={styles.kpiCard}>
           <div className={styles.kpiIcon} style={{ background: "rgba(59,130,246,.10)", color: "#3b82f6" }}><Ico e="📋" /></div>
           <div className={styles.kpiBody}>
-            <span className={styles.kpiValue}>{fmtNum(totalBks, lang)}</span>
-            <span className={styles.kpiLabel}>{t("dst.kpi.reservations")}</span>
+            <span className={styles.kpiValue}>{fmtNum(d.transactions, lang)}</span>
+            <span className={styles.kpiLabel}>{t("dst.kpi.transactions")}</span>
           </div>
           <div className={styles.kpiSub}>
-            <span style={{ color: "#10b981" }}>{t("dst.terminees", { n: completedBks.length })}</span>
+            <span style={{ color: "#10b981" }}>{t("dst.terminees", { n: ps.terminee || 0 })}</span>
             {" · "}
-            <span style={{ color: "#06b6d4" }}>{t("dst.enCours", { n: activeBks.length })}</span>
+            <span style={{ color: "#06b6d4" }}>{t("dst.enCours", { n: ps.en_cours || 0 })}</span>
           </div>
         </div>
 
-        <div className={`${styles.kpiCard} ${conversionRate >= 60 ? styles.kpiGood : conversionRate >= 30 ? styles.kpiWarn : styles.kpiDanger}`}>
+        <div className={styles.kpiCard}>
+          <div className={styles.kpiIcon} style={{ background: "rgba(6,182,212,.10)", color: "#06b6d4" }}><Ico e="⏳" /></div>
+          <div className={styles.kpiBody}>
+            <span className={styles.kpiValue}>{montants(d.montantEnCours)}</span>
+            <span className={styles.kpiLabel}>{t("dst.kpi.enCours")}</span>
+          </div>
+          <div className={styles.kpiSub}>{t("dst.kpi.enCoursAide")}</div>
+        </div>
+
+        <div className={`${styles.kpiCard} ${d.tauxConversion >= 60 ? styles.kpiGood : d.tauxConversion >= 30 ? styles.kpiWarn : styles.kpiDanger}`}>
           <div className={styles.kpiIcon} style={{ background: "rgba(245,158,11,.10)", color: "#f59e0b" }}><Ico e="🎯" /></div>
           <div className={styles.kpiBody}>
-            <span className={styles.kpiValue}>{conversionRate} %</span>
+            <span className={styles.kpiValue}>{d.tauxConversion} %</span>
             <span className={styles.kpiLabel}>{t("dst.kpi.conversion")}</span>
           </div>
           <div className={styles.kpiSub}>
-            {t("dst.annulationsTaux")} <span style={{ color: "#ef4444" }}>{cancelRate} %</span>
+            {t("dst.annulationsTaux")} <span style={{ color: "#ef4444" }}>{d.tauxAnnulation} %</span>
           </div>
         </div>
       </div>
 
-      {/* ── Graphiques row ── */}
+      {/* ── Commissions VIT AUTO (registre des commissions) ── */}
+      <div className={styles.topCard}>
+        <div className={styles.chartHeader}>
+          <h3><Ico e="🧾" /> {isAdmin ? t("dst.c.titreAdmin") : t("dst.c.titrePartenaire")}</h3>
+          <span className={styles.chartSub}>{t("dst.c.source")}</span>
+        </div>
+        <div className={styles.metricsGrid}>
+          <div className={styles.metricCard}><div><span className={styles.metricVal}>{montants(d.commissions?.total)}</span><span className={styles.metricLbl}>{t("dst.c.total")}</span></div></div>
+          <div className={styles.metricCard}><div><span className={styles.metricVal}>{commissionsEtat("pending")}</span><span className={styles.metricLbl}>{t("dst.c.pending")}</span></div></div>
+          <div className={styles.metricCard}><div><span className={styles.metricVal}>{commissionsEtat("confirmed")}</span><span className={styles.metricLbl}>{t("dst.c.confirmed")}</span></div></div>
+          <div className={styles.metricCard}><div><span className={styles.metricVal}>{commissionsEtat("paid")}</span><span className={styles.metricLbl}>{t("dst.c.paid")}</span></div></div>
+        </div>
+      </div>
+
+      {/* ── Graphiques ── */}
       <div className={styles.chartsRow}>
-        {/* Barres mensuelles */}
         <div className={styles.chartCard}>
           <div className={styles.chartHeader}>
             <h3>{t("dst.g.mensuels")}</h3>
             <span className={styles.chartSub}>{t("dst.g.sixMois")}</span>
           </div>
-          {chartData.length > 0
-            ? <MonthlyChart bookings={chartData} montant={montant} fmtParDevise={fmtParDevise} t={t} lang={lang} />
-            : <p className={styles.noData}>{t("dst.g.aucune")}</p>
-          }
+          {d.detailVerrouille
+            ? <p className={styles.noData}>{d.detailVerrouille}</p>
+            : d.parMois?.some((m) => m.terminees > 0)
+              ? <GraphiqueMensuel mois={d.parMois} montants={montants} t={t} lang={lang} />
+              : <p className={styles.noData}>{t("dst.g.aucune")}</p>}
         </div>
-
-        {/* Donut statuts */}
         <div className={styles.chartCard}>
           <div className={styles.chartHeader}>
             <h3>{t("dst.g.statuts")}</h3>
-            <span className={styles.chartSub}>{periodeLibelle(t, PERIODS.find((p) => p.key === period))}</span>
+            <span className={styles.chartSub}>{periodeLibelle(periode)}</span>
           </div>
-          {periodBks.length > 0
-            ? <StatusDonut bookings={periodBks} t={t} />
-            : <p className={styles.noData}>{t("dst.g.aucuneResa")}</p>
-          }
+          {d.transactions > 0 ? <AnneauStatuts parStatut={ps} t={t} /> : <p className={styles.noData}>{t("dst.g.aucuneTransaction")}</p>}
         </div>
       </div>
 
-      {/* ── Top véhicules ── */}
+      {/* ── Par service ── */}
+      <div className={styles.topCard}>
+        <div className={styles.chartHeader}>
+          <h3><Ico e="🗂️" /> {t("dst.s.titre")}</h3>
+          <span className={styles.chartSub}>{periodeLibelle(periode)}</span>
+        </div>
+        {services.length === 0 ? <p className={styles.noData}>{t("dst.g.aucuneTransaction")}</p> : (
+          <div className={styles.topList}>
+            {services.map((s) => {
+              const x = d.parService[s];
+              return (
+                <div key={s} className={styles.topItem}>
+                  <div className={styles.topBody}>
+                    <div className={styles.topNameRow}>
+                      <span className={styles.topName}>{t(`dst.service.${s}`)}</span>
+                      <span className={styles.topRevenue}>{s === "logistique" ? t("dst.s.declare", { montant: montants(x.volume) }) : montants(x.volume)}</span>
+                    </div>
+                    <span className={styles.topCount}>
+                      {t("dst.s.detail", { total: x.total, terminees: x.terminees, enCours: x.enCours, annulees: x.annulees })}
+                      {x.litiges > 0 ? ` · ${t("dst.s.litiges", { n: x.litiges })}` : ""}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {Object.keys(d.logistiqueDeclaree || {}).length > 0 && <p className={styles.chartSub}>{t("dst.s.logistiqueNote")}</p>}
+      </div>
+
+      {/* ── Classement ── */}
       <div className={styles.topCard}>
         <div className={styles.chartHeader}>
           <h3><Ico e="🏆" /> {t("dst.g.top")}</h3>
           <span className={styles.chartSub}>{t("dst.g.classes")}</span>
         </div>
-        <TopVehicles bookings={periodBks} montant={montant} fmtParDevise={fmtParDevise} t={t} />
+        {d.detailVerrouille ? <p className={styles.noData}>{d.detailVerrouille}</p>
+          : !d.classement?.length ? <p className={styles.noData}>{t("dst.aucuneDonneePeriode")}</p> : (
+            <div className={styles.topList}>
+              {d.classement.map((v, i) => (
+                <div key={`${v.service}-${v.libelle}`} className={styles.topItem}>
+                  <span className={styles.topRank}>{i + 1}</span>
+                  <div className={styles.topBody}>
+                    <div className={styles.topNameRow}>
+                      <span className={styles.topName}>{v.libelle}</span>
+                      <span className={styles.topRevenue}>{montants(v.volume)}</span>
+                    </div>
+                    <div className={styles.topBar}><div className={styles.topBarFill} style={{ width: `${(v.terminees / d.classement[0].terminees) * 100}%`, background: COULEURS_TOP[i] || "#94a3b8" }} /></div>
+                    <span className={styles.topCount}>{t(`dst.service.${v.service}`)} · {t(v.terminees > 1 ? "dst.transactionsN" : "dst.transaction1", { n: v.terminees })}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
       </div>
 
-      {/* ── Métriques avancées ── */}
+      {/* ── Offres ── */}
       <div className={styles.metricsGrid}>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}><Ico e="📅" /></span>
-          <div>
-            <span className={styles.metricVal}>{fmtNum(completedBks.length, lang)}</span>
-            <span className={styles.metricLbl}>{t("dst.m.terminees")}</span>
-          </div>
+          <span className={styles.metricIcon}><Ico e="📦" /></span>
+          <div><span className={styles.metricVal}>{fmtNum(d.offres?.publiees, lang)}</span><span className={styles.metricLbl}>{t("dst.m.actives")}</span></div>
         </div>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}><Ico e="⚡" /></span>
-          <div>
-            <span className={styles.metricVal}>{fmtNum(activeBks.length, lang)}</span>
-            <span className={styles.metricLbl}>{t("dst.m.enCours")}</span>
-          </div>
+          <span className={styles.metricIcon}><Ico e="⏳" /></span>
+          <div><span className={styles.metricVal}>{fmtNum(d.offres?.enAttente, lang)}</span><span className={styles.metricLbl}>{t("dst.m.enAttente")}</span></div>
         </div>
         <div className={styles.metricCard}>
           <span className={styles.metricIcon}><Ico e="❌" /></span>
-          <div>
-            <span className={styles.metricVal}>{fmtNum(cancelledBks.length, lang)}</span>
-            <span className={styles.metricLbl}>{t("dst.m.annulations")}</span>
-          </div>
+          <div><span className={styles.metricVal}>{fmtNum(ps.annulee, lang)}</span><span className={styles.metricLbl}>{t("dst.m.annulations")}</span></div>
         </div>
         <div className={styles.metricCard}>
-          <span className={styles.metricIcon}><Ico e="📦" /></span>
-          <div>
-            <span className={styles.metricVal}>{fmtNum(approvedCount, lang)}</span>
-            <span className={styles.metricLbl}>{t("dst.m.actives")}</span>
-          </div>
-        </div>
-        <div className={styles.metricCard}>
-          <span className={styles.metricIcon}><Ico e="💸" /></span>
-          <div>
-            <span className={styles.metricVal}>{avgBasket}</span>
-            <span className={styles.metricLbl}>{t("dst.m.panier")}</span>
-          </div>
-        </div>
-        <div className={styles.metricCard}>
-          <span className={styles.metricIcon}><Ico e="🎯" /></span>
-          <div>
-            <span className={styles.metricVal}>{conversionRate} %</span>
-            <span className={styles.metricLbl}>{t("dst.kpi.conversion")}</span>
-          </div>
+          <span className={styles.metricIcon}><Ico e="⚖️" /></span>
+          <div><span className={styles.metricVal}>{fmtNum(ps.litige, lang)}</span><span className={styles.metricLbl}>{t("dst.m.litiges")}</span></div>
         </div>
       </div>
 
       {/* ── Liens rapides ── */}
       <div className={styles.quickLinks}>
-        {isPartner && (
+        {isPartner && !isAdmin && (
           <>
-            <Link to="/vendor/dashboard" className={styles.quickLink}>
-              <span><Ico e="🗂️" /></span>
-              <span>{t("dst.l.commandes")}</span>
-            </Link>
-            <Link to="/vendor/publish" className={styles.quickLink}>
-              <span><Ico e="📦" /></span>
-              <span>{t("dst.l.publications")}</span>
-            </Link>
-            <Link to="/vendor" className={styles.quickLink}>
-              <span><Ico e="➕" /></span>
-              <span>{t("dst.l.nouvelle")}</span>
-            </Link>
+            <Link to="/vendor/dashboard" className={styles.quickLink}><span><Ico e="🗂️" /></span><span>{t("dst.l.commandes")}</span></Link>
+            <Link to="/vendor/publish" className={styles.quickLink}><span><Ico e="📦" /></span><span>{t("dst.l.publications")}</span></Link>
+            <Link to="/vendor" className={styles.quickLink}><span><Ico e="➕" /></span><span>{t("dst.l.nouvelle")}</span></Link>
           </>
         )}
         {isAdmin && (
-          <Link to="/admin" className={styles.quickLink}>
-            <span><Ico e="⚙️" /></span>
-            <span>{t("dst.l.admin")}</span>
-          </Link>
+          <Link to="/admin" className={styles.quickLink}><span><Ico e="⚙️" /></span><span>{t("dst.l.admin")}</span></Link>
         )}
-        <Link to="/catalogue" className={styles.quickLink}>
-          <span><Ico e="🔍" /></span>
-          <span>{t("dst.l.catalogue")}</span>
-        </Link>
+        <Link to="/catalogue" className={styles.quickLink}><span><Ico e="🔍" /></span><span>{t("dst.l.catalogue")}</span></Link>
       </div>
     </div>
   );

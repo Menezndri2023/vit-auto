@@ -123,7 +123,7 @@ describe("Tableau de bord de direction", () => {
     expect(d.revenusPropresEncaisses).toEqual({ abonnements: { USD: 49 }, misesEnAvant: {}, accompagnementImport: { USD: 390 } });
     expect(d.conversions.reservationVersFinalisee).toBe(50);
     expect(d.annulations.reservations).toBe(1);
-    expect(d.revenuLogistique).toBe(0);
+    expect(d.revenuLogistique).toEqual({});
   });
 
   it("la liste d'activation filtre par statut", async () => {

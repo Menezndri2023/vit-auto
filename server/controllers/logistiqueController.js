@@ -1168,8 +1168,14 @@ export async function calculerIndicateurs({ depuis = null, jusqua = null } = {})
   // constante : si une écriture logistique y apparaissait, elle se verrait.
   const config = await getConfig();
   const cfgLog = config.logistique || {};
-  const ecrituresLogistiques = await CommissionLedger.find({ transactionType: "logistique" }).select("commissionAmount").lean().catch(() => []);
-  const revenuEncaisse = Math.round(ecrituresLogistiques.reduce((t, e) => t + (e.commissionAmount || 0), 0) * 100) / 100;
+  const ecrituresLogistiques = await CommissionLedger.find({ transactionType: "logistique" }).select("commissionAmount currency").lean().catch(() => []);
+  // Par devise, jamais additionnées entre elles (29/12 : la somme était
+  // étiquetée « USD » quelle que soit la devise des écritures).
+  const revenuParDevise = {};
+  for (const e of ecrituresLogistiques) {
+    const d = String(e.currency || "USD").toUpperCase();
+    revenuParDevise[d] = Math.round(((revenuParDevise[d] || 0) + (Number(e.commissionAmount) || 0)) * 100) / 100;
+  }
 
   const avecDevis = soumises.filter((d) => d.jalons?.premierDevisLe).length;
   const acceptes = soumises.filter((d) => d.jalons?.devisAccepteLe).length;
@@ -1223,7 +1229,7 @@ export async function calculerIndicateurs({ depuis = null, jusqua = null } = {})
     montantsDeclares: montants,
     // Valeur des transactions (montantsDeclares) ≠ revenu de VIT AUTO.
     revenusVitAuto: {
-      montantUSD: revenuEncaisse,
+      parDevise: revenuParDevise,
       ecritures: ecrituresLogistiques.length,
       source: "CommissionLedger (transactionType « logistique »)",
       note: "Mise en relation gratuite (FREE_REFERRAL) : aucune rémunération logistique.",
@@ -1263,7 +1269,9 @@ export const exporterIndicateurs = async (req, res) => {
       ["delais.demandeAuPremierDevisH", val(i.delais.demandeAuPremierDevisH)],
       ...Object.entries(i.conversions).map(([k, v]) => [`conversion.${k}.pourcent`, val(v)]),
       ...Object.entries(i.montantsDeclares).flatMap(([k, parDevise]) => Object.entries(parDevise).map(([dev, m]) => [`montantDeclare.${k}.${dev}`, String(m)])),
-      ["revenusVitAuto.USD", String(i.revenusVitAuto.montantUSD)],
+      ...(Object.keys(i.revenusVitAuto.parDevise).length
+        ? Object.entries(i.revenusVitAuto.parDevise).map(([dev, m]) => [`revenusVitAuto.${dev}`, String(m)])
+        : [["revenusVitAuto", "0"]]),
       ["monetisation.active", "non"],
       ["monetisation.modeEconomique", i.monetisation.modeEconomique],
       ...i.evenementsDeclencheursPotentiels.map((e) => [`evenementPotentiel.${e.code}.nombre (inactif)`, String(e.nombre)]),

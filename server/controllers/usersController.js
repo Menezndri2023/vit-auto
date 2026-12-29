@@ -5,8 +5,6 @@ import logger from "../utils/logger.js";
 import { dispatch } from "../queue/index.js";
 import User from "../models/User.js";
 import Booking from "../models/Booking.js";
-import SalesLead from "../models/SalesLead.js";
-import IETransaction from "../models/IETransaction.js";
 import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
 import Notification from "../models/Notification.js";
@@ -31,24 +29,20 @@ import AlerteRecherche from "../models/AlerteRecherche.js";
 import { reevaluerPartenaire } from "../services/validationPartenaire.js";
 import { statutPartenaire, CHAMPS_REFERENTIEL } from "../utils/referentielStatuts.js";
 import { fermerDossiersDesComptes } from "../services/dossiersCompteSupprime.js";
+import { listerTransactions } from "../services/registreTransactions.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Commandes TERMINÉES de tous les services, chacune dans sa devise :
-// réservations (location, chauffeur, loisirs, pièces, leasing…) terminées,
-// ventes conclues par demande d'essai, transactions import-export complètes.
-// Date = fin de la commande (vente : soldAt ; sinon dernière mise à jour).
+// Commandes TERMINÉES de tous les services, chacune dans sa devise, lues dans
+// le registre unique des transactions (services/registreTransactions.js, 29/12) :
+// mêmes définitions que la Direction, les statistiques et les partenaires
+// (import-export terminé = « completed » ou « funds_released », montant final
+// saisi, comptes de test exclus). Date = fin de la transaction. La logistique
+// (montants déclarés entre client et prestataire) n'est pas un volume d'affaires.
 export async function volumesTermines() {
-  const sources = [
-    [Booking, { status: "completed" }, { $ifNull: ["$transaction.finalAmount", "$montantTotal"] }, "$devise", "$updatedAt"],
-    [SalesLead, { status: "SOLD", "sale.finalPrice": { $gt: 0 } }, "$sale.finalPrice", "$sale.currency", { $ifNull: ["$sale.soldAt", "$updatedAt"] }],
-    [IETransaction, { status: "completed" }, "$finalOffer.totalAmount", "$finalOffer.currency", "$updatedAt"],
-  ];
-  const lots = await Promise.all(sources.map(([Modele, filtre, montant, devise, date]) => Modele.aggregate([
-    { $match: filtre },
-    { $project: { _id: 0, montant: { $ifNull: [montant, 0] }, devise: { $toUpper: { $ifNull: [devise, "USD"] } }, date } },
-  ])));
-  return lots.flat().filter((t) => t.montant > 0).map((t) => ({ ...t, date: new Date(t.date) }));
+  const lignes = await listerTransactions({ avecLogistique: false });
+  return lignes.filter((l) => l.statut === "terminee" && l.montant != null)
+    .map((l) => ({ montant: l.montant, devise: l.devise, date: l.termineLe }));
 }
 
 // ── Liste de tous les utilisateurs (admin) ────────────────────────────────

@@ -14,6 +14,7 @@ import { idsComptesDeTest } from "../utils/comptesDeTest.js";
 import { evaluerActivations, partenairesReels, activationDe } from "../services/activationPartenaire.js";
 import { calculerIndicateurs as indicateursLogistique } from "./logistiqueController.js";
 import { calculerSuiviCommercial } from "../services/suiviCommercial.js";
+import { listerTransactions } from "../services/registreTransactions.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TABLEAU DE BORD DE DIRECTION (prompt maître §13, 2026-10-28)
@@ -73,7 +74,9 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
   const [bookings, leads, trades, ledger, paiements, reglements] = await Promise.all([
     Booking.find({ ...horsTestClient, createdAt: periode })
       .select("type status montantTotal devise commissionAmount createdAt partnerNotifiedAt auditTrail.actorType auditTrail.timestamp").lean(),
-    SalesLead.find({ ...horsTestClient, createdAt: periode }).select("status milestones sla sale commission createdAt").lean(),
+    // Le client d'une demande d'essai est un sous-document (client.userId) :
+    // le filtre « client » n'excluait aucun compte de test (corrigé le 29/12).
+    SalesLead.find({ ...(test.length ? { "client.userId": { $nin: test } } : {}), createdAt: periode }).select("status milestones sla sale commission createdAt").lean(),
     IETransaction.find({ ...horsTestClient, createdAt: periode }).select("status finalOffer createdAt").lean(),
     CommissionLedger.find({ ...(test.length ? { partnerId: { $nin: test } } : {}), createdAt: periode }).select("transactionType status commissionAmount currency").lean(),
     Payment.find({ createdAt: periode, status: { $in: ["refunded", "partially_refunded"] } }).select("refundedAmount devise status").lean(),
@@ -82,6 +85,11 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
       .select("cible.type deviseDu montantImpute montantDesimpute").lean(),
   ]);
   const logistique = await indicateursLogistique({ depuis: debut, jusqua: fin });
+  // Volume d'affaires et transactions finalisées : registre unique (29/12),
+  // datés à la FIN de chaque transaction dans la période — mêmes définitions
+  // que les revenus de l'administration et les statistiques des partenaires.
+  const registre = (await listerTransactions({ depuis: debut, jusqua: fin, avecLogistique: false })).filter((l) => l.statut === "terminee");
+  const finalisees = (sources) => registre.filter((l) => sources.includes(l.source));
 
   const termines = bookings.filter((b) => b.status === "completed");
   const annules = bookings.filter((b) => b.status === "cancelled");
@@ -144,17 +152,17 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
       logistiqueVersConclue: ratio(logistique.demandes.operationsConclues, logistique.demandes.soumises),
     },
     transactionsFinalisees: {
-      reservations: termines.length,
-      ventes: leadsVendus.length,
-      trade: tradesFinalises.length,
+      reservations: finalisees(["reservation"]).length,
+      ventes: finalisees(["vente"]).length,
+      trade: finalisees(["import_export"]).length,
       logistique: logistique.demandes.operationsConclues,
     },
     // 1. Volume d'affaires — ce que les clients ont réglé aux partenaires.
     volumeAffaires: {
-      reservations: parDevise(termines, (b) => b.devise, (b) => b.montantTotal),
+      reservations: parDevise(finalisees(["reservation"]), (l) => l.devise, (l) => l.montant ?? 0),
       // Prix final dans la devise de la vente (anciennes ventes : « USD »).
-      ventes: parDevise(leadsVendus, (l) => l.sale?.currency || "USD", (l) => l.sale?.finalPrice),
-      trade: parDevise(tradesFinalises, (t) => t.finalOffer?.currency, (t) => t.finalOffer?.totalAmount),
+      ventes: parDevise(finalisees(["vente"]), (l) => l.devise, (l) => l.montant ?? 0),
+      trade: parDevise(finalisees(["import_export"]), (l) => l.devise, (l) => l.montant ?? 0),
       // Logistique : valeur DÉCLARÉE des opérations conclues, entre les parties.
       logistiqueDeclaree: logistique.montantsDeclares.conclues,
     },
@@ -164,7 +172,8 @@ export async function calculerDirection({ depuis = null, jusqua = null } = {}) {
     commissionsEncaissees: encaisse("facture_commission"),
     revenusPropresEncaisses: { abonnements: encaisse("abonnement"), misesEnAvant: encaisse("boost"), accompagnementImport: encaisse("frais_import") },
     commissionsParStatut: ledger.reduce((acc, e) => ({ ...acc, [e.status]: (acc[e.status] || 0) + 1 }), {}),
-    revenuLogistique: logistique.revenusVitAuto.montantUSD,
+    // Par devise (29/12 : la somme était étiquetée « USD » toutes devises confondues).
+    revenuLogistique: logistique.revenusVitAuto.parDevise,
     // 4. et 5. — non mesurés : aucune donnée de dépenses n'existe en base.
     coutsExploitation: null,
     coutAcquisition: null,

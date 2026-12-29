@@ -54,7 +54,7 @@ function Indicateurs({ appel }) {
           <p className={css.muted}>
             Monétisation : <strong>désactivée</strong> — modèle {i.monetisation?.modeEconomique || "FREE_REFERRAL"}, commission {i.monetisation?.commissionActive ? "active" : "inactive"},
             taux {i.monetisation?.taux ?? "aucun"}, frais de mise en relation {i.monetisation?.fraisMiseEnRelation ?? "aucun"}.
-            Revenu logistique de VIT AUTO lu dans le registre des commissions : <strong>{i.revenusVitAuto?.montantUSD ?? 0}</strong> ({i.revenusVitAuto?.ecritures ?? 0} écriture).
+            Revenu logistique de VIT AUTO lu dans le registre des commissions : <strong>{Object.entries(i.revenusVitAuto?.parDevise || {}).map(([dev, m]) => `${Number(m).toLocaleString("fr-FR")} ${dev}`).join(" · ") || "0"}</strong> ({i.revenusVitAuto?.ecritures ?? 0} écriture).
           </p>
           <div className={css.grille3}>
             {[

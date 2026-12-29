@@ -7,6 +7,7 @@ import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
 import Activity from "../models/Activity.js";
 import SparePart from "../models/SparePart.js";
+import { idsComptesDeTest } from "../utils/comptesDeTest.js";
 import { devisePiece } from "../utils/prixPiece.js";
 import { calculerLivraisonPiece, fraisImportationPiece } from "../services/partShipping.js";
 import { prixParPersonne } from "../services/tarifGroupe.js";
@@ -3007,18 +3008,15 @@ async function devisePrincipale(comptes, user) {
 export const getPartnerStats = async (req, res) => {
   try {
     const { year, month, businessId } = req.query;
-    const vehicleFilter = { owner: req.user._id };
-    const driverFilter  = { owner: req.user._id };
-    if (businessId && mongoose.Types.ObjectId.isValid(businessId)) {
-      vehicleFilter.business = businessId;
-      driverFilter.business  = businessId;
-    }
-    const [myVehicles, myDrivers] = await Promise.all([
-      Vehicle.find(vehicleFilter).limit(0).select("_id"),
-      Driver.find(driverFilter).limit(0).select("_id"),
+    // Toutes les offres du partenaire (29/12) : les réservations de loisirs et
+    // les commandes de pièces étaient absentes — un partenaire loisirs ou pièces
+    // voyait 0 commande et 0 revenu.
+    const filtreOffres = { owner: req.user._id };
+    if (businessId && mongoose.Types.ObjectId.isValid(businessId)) filtreOffres.business = businessId;
+    const [vehicleIds, driverIds, activityIds, partIds, testIds] = await Promise.all([
+      ...[Vehicle, Driver, Activity, SparePart].map((M) => M.find(filtreOffres).limit(0).distinct("_id")),
+      idsComptesDeTest(),
     ]);
-    const vehicleIds = myVehicles.map((v) => v._id);
-    const driverIds  = myDrivers.map((d) => d._id);
 
     // Filtre optionnel par mois/année pour les rapports mensuels
     let dateFilter = {};
@@ -3035,8 +3033,10 @@ export const getPartnerStats = async (req, res) => {
     const statsAgg = await Booking.aggregate([
       {
         $match: {
-          $or: [{ vehicle: { $in: vehicleIds } }, { driver: { $in: driverIds } }],
+          $or: [{ vehicle: { $in: vehicleIds } }, { driver: { $in: driverIds } }, { activity: { $in: activityIds } }, { part: { $in: partIds } }],
           "adminValidation.status": "approved",
+          // Clients de test écartés, comme partout ailleurs (registre unique, 29/12).
+          ...(testIds.length ? { client: { $nin: testIds } } : {}),
           ...dateFilter,
         },
       },

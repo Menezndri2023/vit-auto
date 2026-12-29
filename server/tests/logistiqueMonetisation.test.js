@@ -70,7 +70,7 @@ describe("Monétisation logistique désactivée", () => {
     expect(i.demandes).toMatchObject({ qualifiees: 1, devisAcceptes: 1, commandesConfirmees: 1, operationsConclues: 1, annulations: 0, litiges: 0 });
     expect(i.prestataires.devisRecus).toBe(1);
     expect(i.montantsDeclares).toEqual({ devis: { USD: 2400 }, commandes: { USD: 2400 }, conclues: { USD: 2400 } });
-    expect(i.revenusVitAuto).toMatchObject({ montantUSD: 0, ecritures: 0 });
+    expect(i.revenusVitAuto).toMatchObject({ parDevise: {}, ecritures: 0 });
     expect(await CommissionLedger.countDocuments({ transactionType: { $nin: ["booking"] } })).toBe(0);
   });
 

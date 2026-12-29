@@ -300,7 +300,7 @@ function AppRoutes({ splashDone, onSplashDone }) {
 
           {/* ── Espace admin ────────────────────────────────── */}
           <Route path="/admin"  element={<AdminRoute><ErrorBoundary><AdminPanel /></ErrorBoundary></AdminRoute>} />
-          <Route path="/stats"  element={<AdminRoute><ErrorBoundary><DashboardStats /></ErrorBoundary></AdminRoute>} />
+          <Route path="/stats"  element={<PartnerRoute><ErrorBoundary><DashboardStats /></ErrorBoundary></PartnerRoute>} />
 
           {/* ── 404 ─────────────────────────────────────────── */}
           <Route path="*" element={<NotFound />} />

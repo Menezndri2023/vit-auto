@@ -348,14 +348,14 @@ describe("Gratuité : aucune commission, aucun frais, aucun revenu fictif", () =
     expect(i.conversions).toEqual({ demandeVersDevis: 100, devisVersCommande: 100, commandeVersConclue: 0 });
     expect(i.montantsDeclares.commandes).toEqual({ EUR: 1200 });
     expect(i.montantsDeclares.conclues).toEqual({});
-    expect(i.revenusVitAuto.montantUSD).toBe(0);
+    expect(i.revenusVitAuto.parDevise).toEqual({});
     expect(i.zones[0]).toEqual({ route: "FR→MA", demandes: 2 });
   });
 
   it("l'export CSV ne contient aucune donnée personnelle et dit « indisponible »", async () => {
     await appel(L.creerDemande, { user: client, body: DEMANDE_VEHICULE });
     const r = await appel(L.exporterIndicateurs, { user: admin });
-    expect(r.body).toContain("revenusVitAuto.USD");
+    expect(r.body).toContain("revenusVitAuto");
     expect(r.body).toContain("indisponible");
     expect(r.body).not.toContain("+212600000000");
     expect(r.body).not.toContain(client.email);
