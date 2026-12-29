@@ -18,6 +18,10 @@ import { slugUnique } from "../utils/slugPartenaire.js";
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { deviseDuPaysConnu } from "../utils/deviseImport.js";
 import { partenairesReels, evaluerActivations } from "../services/activationPartenaire.js";
+import Subscription from "../models/Subscription.js";
+import { planActifDe } from "../services/planAccess.js";
+import { finOffreFondateur } from "../services/fondateur.js";
+import { LIBELLE_PLAN } from "../constants/planFeatures.js";
 const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
 // Bug réel corrigé (audit exhaustif routes) : getLead/updateLead/
@@ -907,12 +911,27 @@ export async function getAdminVitrines(req, res) {
   try {
     const partenaires = await partenairesReels();
     const ids = partenaires.map((p) => p._id);
-    const [activations, entreprises, showrooms, slugs] = await Promise.all([
+    const [activations, entreprises, showrooms, slugs, abonnements] = await Promise.all([
       evaluerActivations(partenaires),
       PartnerBusiness.find({ owner: { $in: ids } }).select("owner companyName isDefault createdAt").sort({ isDefault: -1, createdAt: 1 }).lean(),
       PartnerShowroom.find({ partnerId: { $in: ids } }).select("partnerId companyName slug isPublished viewCount").lean(),
       User.find({ _id: { $in: ids } }).select("vitrineSlug lastLogin isActive kycStatus").lean(),
+      Subscription.find({ vendor: { $in: ids } }).select("vendor plan planDetails").lean(),
     ]);
+    // Formule RÉELLEMENT en vigueur (29/12/2026), même règle que planEffectif :
+    // abonnement payant actif et non échu, sinon Offre Partenaire Fondateur en
+    // cours (= Pro), sinon Gratuit — avec la date de fin de ce qui s'applique.
+    const maintenant = new Date();
+    const abonnementDe = new Map(abonnements.map((a) => [String(a.vendor), a]));
+    const finsFondateur = new Map(await Promise.all(partenaires.filter((p) => p.isFounder)
+      .map(async (p) => [String(p._id), await finOffreFondateur(p._id)])));
+    const formuleDe = (k) => {
+      const sub = abonnementDe.get(k);
+      if (planActifDe(sub)) return { code: sub.plan, libelle: LIBELLE_PLAN[sub.plan] || sub.plan, origine: "abonnement", jusqua: sub.planDetails.endDate };
+      const fin = finsFondateur.get(k);
+      if (fin && fin > maintenant) return { code: "business", libelle: LIBELLE_PLAN.business, origine: "fondateur", jusqua: fin };
+      return { code: "free", libelle: LIBELLE_PLAN.free, origine: fin ? "fondateur_termine" : "gratuit", jusqua: null };
+    };
     const entrepriseDe = new Map();
     for (const b of entreprises) if (!entrepriseDe.has(String(b.owner))) entrepriseDe.set(String(b.owner), b.companyName);
     const showroomDe = new Map(showrooms.map((s) => [String(s.partnerId), s]));
@@ -934,6 +953,7 @@ export async function getAdminVitrines(req, res) {
         isActive: c.isActive !== false,
         derniereConnexion: c.lastLogin || null,
         inscritLe: p.createdAt || null,
+        formule: formuleDe(k),
         statut: a?.statut || "inscrit",
         manquants: a?.manquants || [],
         offres: a?.offres || { vehicules: 0, chauffeurs: 0, activites: 0, pieces: 0, annoncesExport: 0, total: 0 },
@@ -953,6 +973,11 @@ export async function getAdminVitrines(req, res) {
         offresEnLigne: vitrines.reduce((n, v) => n + v.offres.total, 0),
         adressesCourtes: vitrines.filter((v) => v.adresseCourte).length,
         showrooms: showrooms.length,
+        parFormule: vitrines.reduce((acc, v) => {
+          const cle = v.formule.origine === "fondateur" ? "fondateur" : v.formule.code === "free" ? "gratuit" : v.formule.libelle;
+          acc[cle] = (acc[cle] || 0) + 1;
+          return acc;
+        }, {}),
       },
     });
   } catch (err) {

@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import mongoose from "mongoose";
 import Booking from "../models/Booking.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
+import User from "../models/User.js";
+import Subscription from "../models/Subscription.js";
 import { getAdminStats } from "../controllers/usersController.js";
 import { getAnalytics } from "../controllers/analyticsController.js";
 import { getAdminVitrines } from "../controllers/pmsController.js";
@@ -77,6 +79,23 @@ describe("Administration : chiffres réels (comptes de test et démonstrations e
     expect(second.offres.total).toBe(0);
     expect(res.body.vitrines.some((v) => v.nom === "Test")).toBe(false);
     expect(res.body.vitrines.some((v) => v.email === "demonstration@vit-auto.com")).toBe(false);
+    expect(premier.formule).toEqual({ code: "free", libelle: "Gratuit", origine: "gratuit", jusqua: null });
+    expect(res.body.resume.parFormule).toEqual({ gratuit: 2 });
+  });
+
+  it("Vitrines : formule en vigueur — Offre Fondateur en cours = Pro offert, abonnement payant actif", async () => {
+    const { loueur, vide } = await semer();
+    await PartnerOnboarding.collection.insertOne({ isFoundingPartner: true, status: "accord_signe", partnerType: "agence_location", userId: loueur._id, commissions: { lockedAt: new Date() } });
+    await User.updateOne({ _id: loueur._id }, { isFounder: true });
+    const fin = new Date(Date.now() + 90 * 86400000);
+    await Subscription.collection.insertOne({ vendor: vide._id, plan: "exportateur", planDetails: { isActive: true, endDate: fin } });
+    const { req, res } = mockReqRes({ query: {} });
+    await getAdminVitrines(req, res);
+    const de = (id) => res.body.vitrines.find((v) => String(v._id) === String(id)).formule;
+    expect(de(loueur._id)).toMatchObject({ code: "business", libelle: "Pro", origine: "fondateur" });
+    expect(new Date(de(loueur._id).jusqua) > new Date(Date.now() + 300 * 86400000)).toBe(true);
+    expect(de(vide._id)).toMatchObject({ code: "exportateur", libelle: "Premium", origine: "abonnement" });
+    expect(res.body.resume.parFormule).toEqual({ fondateur: 1, Premium: 1 });
   });
 
   it("Fondateurs actifs : un dossier dont le compte n'existe plus n'est pas compté", async () => {

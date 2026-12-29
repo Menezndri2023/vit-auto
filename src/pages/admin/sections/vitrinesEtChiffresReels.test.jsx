@@ -12,14 +12,16 @@ const VITRINES = [
   { _id: "p1", prenom: "Karim", nom: "Atlas", email: "karim@atlas.ma", telephone: "+212600000001", entreprise: "Atlas Location", metier: "loueur", pays: "MA",
     isFounder: true, validationPartenaire: { statut: "valide" }, isActive: true, statut: "active", manquants: [],
     offres: { vehicules: 12, chauffeurs: 0, activites: 1, pieces: 0, annoncesExport: 0, total: 13 }, demandesRecues: 4,
+    formule: { code: "business", libelle: "Pro", origine: "fondateur", jusqua: "2027-12-20T12:00:00.000Z" },
     derniereConnexion: "2026-12-28T10:00:00.000Z", adresse: "/p/atlas-location", adresseCourte: true, showroom: null },
   { _id: "p2", prenom: "Sara", nom: "Bennani", email: "sara@exemple.ma", telephone: "", entreprise: null, metier: "loisirs", pays: "MA",
     isFounder: false, validationPartenaire: { statut: "a_completer" }, isActive: true, statut: "inscrit",
     manquants: [{ code: "verifie", libelle: "Documents vérifiés" }, { code: "offresExploitables", libelle: "Au moins une offre" }],
     offres: { vehicules: 0, chauffeurs: 0, activites: 0, pieces: 0, annoncesExport: 0, total: 0 }, demandesRecues: 0,
+    formule: { code: "free", libelle: "Gratuit", origine: "gratuit", jusqua: null },
     derniereConnexion: null, adresse: "/partner/p2", adresseCourte: false, showroom: null },
 ];
-const RESUME = { partenaires: 2, avecOffresEnLigne: 1, sansOffre: 1, offresEnLigne: 13, adressesCourtes: 1, showrooms: 0 };
+const RESUME = { partenaires: 2, avecOffresEnLigne: 1, sansOffre: 1, offresEnLigne: 13, adressesCourtes: 1, showrooms: 0, parFormule: { gratuit: 1, fondateur: 1 } };
 const props = (sur = {}) => ({
   adminToggleShowroom: vi.fn(), loadPMSAdmin: vi.fn(), openTrustOverview: vi.fn(), pmsFilter: "all", pmsLoading: false,
   pmsShowrooms: [], pmsStats: { totalShowrooms: 0, publishedShowrooms: 0, totalLeads: 0, wonLeads: 0, totalQuotes: 0, acceptedQuotes: 0 },
@@ -40,6 +42,17 @@ describe("Onglet Vitrines partenaires", () => {
     expect(within(lignes[2]).getByText("2 critères manquants")).toBeTruthy();
     expect(within(lignes[2]).getByRole("link", { name: /Ouvrir la vitrine/ }).getAttribute("href")).toBe("/partner/p2");
     expect(screen.queryByText("Aucun showroom partenaire pour le moment.")).toBeNull();
+  });
+
+  it("formule en vigueur de chaque partenaire et répartition (29/12/2026)", () => {
+    renderPage(<PmsPartnersSection {...props()} />);
+    const lignes = within(screen.getByTestId("table-vitrines")).getAllByRole("row");
+    expect(within(lignes[1]).getByText("Offre Fondateur")).toBeTruthy();
+    expect(within(lignes[1]).getByText("Pro offert jusqu'au 20/12/2027")).toBeTruthy();
+    expect(within(lignes[2]).getByText("Sans abonnement")).toBeTruthy();
+    expect(screen.getByTestId("repartition-formules").textContent).toBe("Formules en vigueur : 1 Gratuit · 1 Offre Fondateur (Pro offert)");
+    fireEvent.click(screen.getByRole("button", { name: "Offre Fondateur" }));
+    expect(screen.queryByText("Sara Bennani")).toBeNull();
   });
 
   it("filtre « Vitrine vide » et recherche ; le dossier s'ouvre depuis la ligne", () => {

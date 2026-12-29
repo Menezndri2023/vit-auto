@@ -29,6 +29,8 @@ export default function PmsPartnersSection({
     return vitrines.filter((v) => {
       if (filtre === "en_ligne" && !(v.offres?.total > 0)) return false;
       if (filtre === "sans_offre" && v.offres?.total > 0) return false;
+      if (filtre === "fondateur" && v.formule?.origine !== "fondateur") return false;
+      if (filtre === "payant" && v.formule?.origine !== "abonnement") return false;
       if (!q) return true;
       return [v.prenom, v.nom, v.entreprise, v.email, v.telephone, METIERS[v.metier], v.pays].some((x) => String(x || "").toLowerCase().includes(q));
     });
@@ -41,7 +43,7 @@ export default function PmsPartnersSection({
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"1.2rem", flexWrap:"wrap", gap:12 }}>
         <div>
           <h2 className={styles.uiTitreSection}><Store size={16} aria-hidden="true" /> Vitrines partenaires</h2>
-          <p className={styles.uiSousTitre}>La page publique de chaque partenaire, avec les offres qu'un visiteur y voit (approuvées, disponibles et chiffrées). Comptes de test exclus.</p>
+          <p className={styles.uiSousTitre}>La page publique de chaque partenaire, sa formule en vigueur et les offres qu'un visiteur y voit (approuvées, disponibles et chiffrées). Comptes de test et de démonstration exclus.</p>
         </div>
         <BoutonActualiser onClick={loadPMSAdmin} />
       </div>
@@ -61,11 +63,22 @@ export default function PmsPartnersSection({
         ].map((k) => <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} color={k.color} />)}
       </div>
 
+      {vitrinesResume?.parFormule && (
+        <p data-testid="repartition-formules" style={{ fontSize:".8rem", color:"#475569", margin:"-4px 0 12px" }}>
+          Formules en vigueur : {[
+            ["gratuit", "Gratuit"], ["fondateur", "Offre Fondateur (Pro offert)"],
+            ...Object.keys(vitrinesResume.parFormule).filter((k) => !["gratuit", "fondateur"].includes(k)).map((k) => [k, k]),
+          ].filter(([k]) => vitrinesResume.parFormule[k]).map(([k, l]) => `${vitrinesResume.parFormule[k]} ${l}`).join(" · ")}
+        </p>
+      )}
+
       <div className={styles.filterBar} style={{ flexWrap:"wrap", gap:8 }}>
         {[
           { v:"toutes",     l:`Toutes (${vitrines.length})` },
           { v:"en_ligne",   l:"Avec offres en ligne" },
           { v:"sans_offre", l:"Vitrine vide" },
+          { v:"fondateur",  l:"Offre Fondateur" },
+          { v:"payant",     l:"Abonnés" },
         ].map((f) => (
           <button key={f.v} type="button" aria-pressed={filtre === f.v} onClick={() => setFiltre(f.v)}
             style={{ padding:"6px 14px", minHeight:36, borderRadius:8, border:`2px solid ${filtre===f.v?"#1e3a6e":"#e2e8f0"}`,
@@ -89,6 +102,7 @@ export default function PmsPartnersSection({
                 <th>Partenaire</th>
                 <th>Métier · pays</th>
                 <th>Statut</th>
+                <th>Formule</th>
                 <th>Offres en ligne</th>
                 <th>Demandes reçues</th>
                 <th>Dernière connexion</th>
@@ -119,6 +133,14 @@ export default function PmsPartnersSection({
                           {v.manquants.length} critère{v.manquants.length > 1 ? "s" : ""} manquant{v.manquants.length > 1 ? "s" : ""}
                         </div>
                       )}
+                    </td>
+                    <td style={{ fontSize:".82rem" }}>
+                      <div style={{ fontWeight:700 }}>{v.formule?.origine === "fondateur" ? "Offre Fondateur" : (v.formule?.libelle || "Gratuit")}</div>
+                      <div style={{ fontSize:".73rem", color:"#64748b" }}>
+                        {v.formule?.origine === "fondateur" ? `Pro offert jusqu'au ${dateCourte(v.formule.jusqua)}`
+                          : v.formule?.origine === "abonnement" ? `Abonnement jusqu'au ${dateCourte(v.formule.jusqua)}`
+                          : v.formule?.origine === "fondateur_termine" ? "Offre Fondateur terminée" : "Sans abonnement"}
+                      </div>
                     </td>
                     <td>
                       <div style={{ fontWeight:800, fontSize:".95rem", color: v.offres?.total > 0 ? "#0f1b3f" : "#d97706" }}>{v.offres?.total || 0}</div>
