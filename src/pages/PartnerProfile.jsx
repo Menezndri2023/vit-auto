@@ -8,6 +8,7 @@ import { DriverCard, ActivityCard, PartCard } from "./Catalogue";
 import ReportButton from "../components/ReportButton/ReportButton";
 import AvisRessource from "../components/AvisRessource/AvisRessource";
 import { getCustomerServiceContact } from "../utils/customerServiceContact";
+import { useI18n } from "../context/I18nContext";
 import styles from "./PartnerProfile.module.css";
 
 export default function PartnerProfile() {
@@ -17,6 +18,7 @@ export default function PartnerProfile() {
   // le reste de la page en dépend.
   const { id: idParam, slug } = useParams();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const { vehicles, drivers, activities, parts } = useVehicles();
   const [partner, setPartner] = useState(null);
   const [profilCharge, setProfilCharge] = useState(false);
@@ -91,22 +93,22 @@ export default function PartnerProfile() {
 
   const displayName = partner?.business?.companyName
     || (partner ? `${partner.firstName || ""} ${partner.lastName || ""}`.trim() : null)
-    || "Partenaire";
+    || t("ppr.partenaire");
 
   const partnerType = {
-    agency:     "Agence de location",
-    dealer:     "Concessionnaire",
-    individual: "Particulier",
-    fleet:      "Gestionnaire de flotte",
-    leasing_co: "Société de leasing",
+    agency:     t("ppr.type.agency"),
+    dealer:     t("ppr.type.dealer"),
+    individual: t("ppr.type.individual"),
+    fleet:      t("ppr.type.fleet"),
+    leasing_co: t("ppr.type.leasing_co"),
   }[partner?.partnerType] || {
-    loueur:      "Location de véhicules",
-    vendeur:     "Vente de véhicules",
-    exportateur: "Import / export de véhicules",
-    chauffeur:   "Chauffeur professionnel",
-    loisirs:     "Activités & loisirs",
-    pieces:      "Pièces détachées",
-  }[partner?.partnerActivity] || "Partenaire";
+    loueur:      t("ppr.type.loueur"),
+    vendeur:     t("ppr.type.vendeur"),
+    exportateur: t("ppr.type.exportateur"),
+    chauffeur:   t("ppr.type.chauffeur"),
+    loisirs:     t("ppr.type.loisirs"),
+    pieces:      t("ppr.type.pieces"),
+  }[partner?.partnerActivity] || t("ppr.partenaire");
 
   const logo = partner?.business?.logo || partner?.profilePhoto || null;
 
@@ -150,14 +152,14 @@ export default function PartnerProfile() {
   if (loading) {
     return (
       <div className={styles.page}>
-        <div className={styles.loading}>Chargement du profil…</div>
+        <div className={styles.loading}>{t("ppr.chargement")}</div>
       </div>
     );
   }
 
   return (
     <div className={styles.page}>
-      <button className={styles.backBtn} onClick={() => navigate(-1)}>← Retour</button>
+      <button className={styles.backBtn} onClick={() => navigate(-1)}>{t("vit.retour")}</button>
 
       {/* ── En-tête partenaire ── */}
       <div className={styles.header}>
@@ -168,7 +170,7 @@ export default function PartnerProfile() {
             <span className={styles.avatarIcon}><Ico e="🤝" /></span>
           )}
           {partner?.isFounder && (
-            <span className={styles.founderBadge}><Ico e="🏆" /> Fondateur</span>
+            <span className={styles.founderBadge}><Ico e="🏆" /> {t("ppr.fondateur")}</span>
           )}
         </div>
 
@@ -180,28 +182,28 @@ export default function PartnerProfile() {
               <span
                 className={styles.certificationBadge}
                 style={{ background: "linear-gradient(135deg,#059669,#10b981)", color: "#fff" }}
-                title="Identité du responsable et pièces de l'activité vérifiées par VIT AUTO"
+                title={t("ppr.verifieTitre")}
               >
-                <Ico e="🟢" /> Partenaire vérifié
+                <Ico e="🟢" /> {t("ppr.verifie")}
               </span>
             )}
             {/* Badge « Entreprise vérifiée » (21/12/2026) : registre de
                 commerce contrôlé par l'équipe VIT AUTO. */}
             {partner?.entrepriseVerifiee && (
               <span className={styles.certificationBadge} style={{ background: "#eef1f8", color: "#1e3a6e" }}
-                title="Registre de commerce contrôlé par VIT AUTO">
-                <Ico e="🏢" /> Entreprise vérifiée
+                title={t("ppr.entrepriseTitre")}>
+                <Ico e="🏢" /> {t("ppr.entreprise")}
               </span>
             )}
           </div>
           <p className={styles.type}>{partnerType}</p>
           {partner?.rating?.count > 0 && (
-            <p className={styles.location} title={`${partner.rating.average}/5 sur ${partner.rating.count} avis (agence, véhicules et chauffeurs confondus)`}>
+            <p className={styles.location} title={t("ppr.noteTitre", { note: partner.rating.average, n: partner.rating.count })}>
               <span style={{ color: "#f59e0b", letterSpacing: 1 }}>
                 {"★".repeat(Math.round(partner.rating.average))}{"☆".repeat(5 - Math.round(partner.rating.average))}
               </span>
               <span style={{ marginLeft: 6, fontWeight: 700 }}>{partner.rating.average.toFixed(1)}</span>
-              <span style={{ marginLeft: 4, color: "#94a3b8" }}>({partner.rating.count} avis)</span>
+              <span style={{ marginLeft: 4, color: "#94a3b8" }}>{t("vit.avis", { n: partner.rating.count })}</span>
             </p>
           )}
           {partner?.defaultLocation?.city && (
@@ -218,7 +220,7 @@ export default function PartnerProfile() {
               dédié au pays du partenaire. */}
           {partner && (
             <a href={`tel:${getCustomerServiceContact(partner.country).tel}`} className={styles.phoneLink}>
-              <Ico e="📞" /> Appeler le service client VIT AUTO
+              <Ico e="📞" /> {t("vit.appelerSC")}
             </a>
           )}
           <div style={{ marginTop: 10 }}>
@@ -231,11 +233,10 @@ export default function PartnerProfile() {
               <div className={styles.certExplainerInner}>
                 <span className={styles.certExplainerIcon}><Ico e="🛡" /></span>
                 <div>
-                  <p className={styles.certExplainerTitle}>Vérifié par VIT AUTO</p>
+                  <p className={styles.certExplainerTitle}>{t("ppr.verifiePar")}</p>
                   <p className={styles.certExplainerSub}>
-                    L'identité du responsable (pièce d'identité et selfie) et les pièces exigées
-                    pour son activité ont été contrôlées par VIT AUTO.
-                    {partner?.entrepriseVerifiee ? " Son registre de commerce aussi." : ""}
+                    {t("ppr.verifieAide")}
+                    {partner?.entrepriseVerifiee ? ` ${t("ppr.registreAussi")}` : ""}
                   </p>
                 </div>
               </div>
@@ -250,15 +251,15 @@ export default function PartnerProfile() {
       {/* ── Catalogue du partenaire ── */}
       <div className={styles.catalogueSection}>
         <h2>
-          Catalogue de {displayName}
-          <span className={styles.count}>{totalListings} annonce{totalListings !== 1 ? "s" : ""}</span>
+          {t("ppr.catalogue", { nom: displayName })}
+          <span className={styles.count}>{t(totalListings !== 1 ? "ppr.annonces" : "ppr.annonce", { n: totalListings })}</span>
         </h2>
 
         {totalListings === 0 ? (
           <div className={styles.empty}>
             <span><Ico e="🗂️" /></span>
-            <p>Aucune annonce disponible pour ce partenaire.</p>
-            <button onClick={() => navigate("/catalogue")}>Voir le catalogue général</button>
+            <p>{t("ppr.aucune")}</p>
+            <button onClick={() => navigate("/catalogue")}>{t("ppr.catalogueGeneral")}</button>
           </div>
         ) : (
           <>
@@ -271,7 +272,7 @@ export default function PartnerProfile() {
             )}
             {partnerActivities.length > 0 && (
               <>
-                <h3 className={styles.subTitle}><Ico e="🎈" /> Activités & loisirs ({partnerActivities.length})</h3>
+                <h3 className={styles.subTitle}><Ico e="🎈" /> {t("ppr.sec.loisirs")} ({partnerActivities.length})</h3>
                 <div className={styles.grid}>
                   {partnerActivities.map((a) => <ActivityCard key={a._id} a={a} />)}
                 </div>
@@ -279,7 +280,7 @@ export default function PartnerProfile() {
             )}
             {partnerParts.length > 0 && (
               <>
-                <h3 className={styles.subTitle}><Ico e="🔩" /> Pièces détachées ({partnerParts.length})</h3>
+                <h3 className={styles.subTitle}><Ico e="🔩" /> {t("ppr.sec.pieces")} ({partnerParts.length})</h3>
                 <div className={styles.grid}>
                   {partnerParts.map((p) => <PartCard key={p._id} p={p} />)}
                 </div>
@@ -287,7 +288,7 @@ export default function PartnerProfile() {
             )}
             {partnerDrivers.length > 0 && (
               <>
-                <h3 className={styles.subTitle}><Ico e="🧑‍✈️" /> Chauffeurs ({partnerDrivers.length})</h3>
+                <h3 className={styles.subTitle}><Ico e="🧑‍✈️" /> {t("ppr.sec.chauffeurs")} ({partnerDrivers.length})</h3>
                 <div className={styles.grid}>
                   {partnerDrivers.map((d) => <DriverCard key={d._id} d={d} />)}
                 </div>

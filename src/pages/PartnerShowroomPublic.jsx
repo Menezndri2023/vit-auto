@@ -6,6 +6,7 @@ import ReportButton from "../components/ReportButton/ReportButton";
 import { getCustomerServiceContact } from "../utils/customerServiceContact";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import useIsMobile from "../hooks/useIsMobile";
+import { useI18n } from "../context/I18nContext";
 
 
 // ── Score donut ────────────────────────────────────────────────────────────────
@@ -27,8 +28,9 @@ const ScoreDonut = ({ score = 0 }) => {
 
 // ── Horaires ──────────────────────────────────────────────────────────────────
 const Horaires = ({ hours }) => {
+  const { t } = useI18n();
   const days = ["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"];
-  const labels = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+  const labels = [t("vit.jour.lun"), t("vit.jour.mar"), t("vit.jour.mer"), t("vit.jour.jeu"), t("vit.jour.ven"), t("vit.jour.sam"), t("vit.jour.dim")];
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
       {days.map((d, i) => {
@@ -37,7 +39,7 @@ const Horaires = ({ hours }) => {
           <div key={d} style={{ display:"flex", justifyContent:"space-between", fontSize:".82rem" }}>
             <span style={{ color:"#475569", fontWeight:600 }}>{labels[i]}</span>
             <span style={{ color: h?.closed ? "#dc2626" : "#059669", fontWeight:700 }}>
-              {h?.closed ? "Fermé" : `${h?.open || "09:00"} – ${h?.close || "18:00"}`}
+              {h?.closed ? t("vit.ferme") : `${h?.open || "09:00"} – ${h?.close || "18:00"}`}
             </span>
           </div>
         );
@@ -56,6 +58,7 @@ export default function PartnerShowroomPublic() {
   // Sur téléphone, une seule colonne : la colonne latérale de 300 px sortait de
   // l'écran (page élargie à plus de 700 px à 390 px de large).
   const mobile = useIsMobile();
+  const { t } = useI18n();
 
   useEffect(() => {
     fetch(`/api/pms/showrooms/${id}`)
@@ -116,7 +119,7 @@ export default function PartnerShowroomPublic() {
   if (loading) {
     return (
       <div style={{ display:"flex", alignItems:"center", justifyContent:"center", minHeight:"50vh", color:"#94a3b8" }}>
-        Chargement du showroom…
+        {t("vit.chargement")}
       </div>
     );
   }
@@ -125,10 +128,10 @@ export default function PartnerShowroomPublic() {
     return (
       <div style={{ maxWidth:600, margin:"80px auto", textAlign:"center", padding:"0 24px" }}>
         <div style={{ fontSize:"3rem", marginBottom:16 }}><Ico e="🏪" /></div>
-        <h2 style={{ color:"#0f1b3f", marginBottom:8 }}>Showroom introuvable</h2>
-        <p style={{ color:"#64748b", marginBottom:24 }}>Ce showroom n'existe pas ou n'est pas encore publié.</p>
+        <h2 style={{ color:"#0f1b3f", marginBottom:8 }}>{t("vit.introuvable")}</h2>
+        <p style={{ color:"#64748b", marginBottom:24 }}>{t("vit.introuvableAide")}</p>
         <Link to="/partenaires" style={{ background:"#0f1b3f", color:"#fff", padding:"12px 28px", borderRadius:10, textDecoration:"none", fontWeight:700 }}>
-          Voir tous les partenaires
+          {t("vit.tousPartenaires")}
         </Link>
       </div>
     );
@@ -136,10 +139,10 @@ export default function PartnerShowroomPublic() {
 
   const trust = showroom.trustScore || {};
   const TABS = [
-    { id:"vehicules",     label:`Véhicules (${partnerVehicles.length})`   },
-    { id:"about",         label:"À propos"                                },
-    { id:"equipe",        label:"Équipe"                                  },
-    { id:"contact",       label:"Contact"                                 },
+    { id:"vehicules",     label:t("vit.onglet.vehicules", { n: partnerVehicles.length })   },
+    { id:"about",         label:t("vit.onglet.about")                                },
+    { id:"equipe",        label:t("vit.onglet.equipe")                                  },
+    { id:"contact",       label:t("vit.contact")                                 },
   ];
 
   return (
@@ -149,7 +152,7 @@ export default function PartnerShowroomPublic() {
         background:"none", border:"none", color:"#64748b", cursor:"pointer",
         fontSize:".88rem", fontWeight:600, marginBottom:24, display:"flex", alignItems:"center", gap:6,
       }}>
-        ← Retour
+        {t("vit.retour")}
       </button>
 
       {/* ── Hero / Banner ── */}
@@ -172,17 +175,17 @@ export default function PartnerShowroomPublic() {
         <div style={{ position:"absolute", top:16, right:16, display:"flex", gap:8 }}>
           {showroom.partnerInfo?.isFounder && (
             <span style={{ background:"linear-gradient(135deg,#d97706,#f59e0b)", color:"#fff", padding:"5px 12px", borderRadius:999, fontSize:".75rem", fontWeight:800 }}>
-              <Ico e="👑" /> FOUNDING PARTNER
+              <Ico e="👑" /> {t("vit.badge.fondateur")}
             </span>
           )}
           {trust.verifiedDocs && (
             <span style={{ background:"#059669", color:"#fff", padding:"5px 12px", borderRadius:999, fontSize:".75rem", fontWeight:800 }}>
-              <Ico e="✅" /> VERIFIED
+              <Ico e="✅" /> {t("vit.badge.verifie")}
             </span>
           )}
           {trust.overall >= 85 && (
             <span style={{ background:"linear-gradient(135deg,#1e3a6e,#33508f)", color:"#fff", padding:"5px 12px", borderRadius:999, fontSize:".75rem", fontWeight:800 }}>
-              <Ico e="🏆" /> PREMIUM EXPORTER
+              <Ico e="🏆" /> {t("vit.badge.premium")}
             </span>
           )}
         </div>
@@ -205,12 +208,12 @@ export default function PartnerShowroomPublic() {
               {showroom.partnerInfo?.partnerRating?.nombreAvis > 0 && (
                 <p style={{ margin:"4px 0 0", color:"#fbbf24", fontSize:".88rem", fontWeight:700 }}>
                   ★ {showroom.partnerInfo.partnerRating.noteMoyenne.toFixed(1)}
-                  <span style={{ color:"rgba(255,255,255,.75)", fontWeight:500 }}> ({showroom.partnerInfo.partnerRating.nombreAvis} avis)</span>
+                  <span style={{ color:"rgba(255,255,255,.75)", fontWeight:500 }}> {t("vit.avis", { n: showroom.partnerInfo.partnerRating.nombreAvis })}</span>
                 </p>
               )}
               <div style={{ display:"flex", gap:14, marginTop:6, flexWrap:"wrap" }}>
                 {showroom.city && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}><Ico e="📍" /> {showroom.city}, {showroom.country}</span>}
-                {showroom.foundedYear && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}><Ico e="🗓" /> Depuis {showroom.foundedYear}</span>}
+                {showroom.foundedYear && <span style={{ color:"rgba(255,255,255,.75)", fontSize:".8rem" }}><Ico e="🗓" /> {t("vit.depuis", { annee: showroom.foundedYear })}</span>}
               </div>
             </div>
           </div>
@@ -241,7 +244,7 @@ export default function PartnerShowroomPublic() {
               {partnerVehicles.length === 0 ? (
                 <div style={{ textAlign:"center", padding:"48px 0", color:"#94a3b8" }}>
                   <div style={{ fontSize:"2.5rem", marginBottom:12 }}><Ico e="🚗" /></div>
-                  <p>Aucun véhicule disponible pour le moment.</p>
+                  <p>{t("vit.aucunVehicule")}</p>
                 </div>
               ) : (
                 <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px,1fr))", gap:16 }}>
@@ -256,7 +259,7 @@ export default function PartnerShowroomPublic() {
             <div>
               {showroom.description && (
                 <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:14, padding:24, marginBottom:20 }}>
-                  <h3 style={{ margin:"0 0 12px", fontWeight:800, color:"#0f1b3f" }}>Présentation</h3>
+                  <h3 style={{ margin:"0 0 12px", fontWeight:800, color:"#0f1b3f" }}>{t("vit.presentation")}</h3>
                   <p style={{ margin:0, color:"#475569", fontSize:".9rem", lineHeight:1.7, whiteSpace:"pre-wrap" }}>{showroom.description}</p>
                 </div>
               )}
@@ -264,12 +267,12 @@ export default function PartnerShowroomPublic() {
               {/* Stats publiques */}
               <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(150px,1fr))", gap:12, marginBottom:20 }}>
                 {[
-                  { label:"Véhicules",       val:partnerVehicles.length,         icon:"🚗" },
-                  { label:"Pays d'export",   val:showroom.exportCountries?.length || 0, icon:"🌍" },
-                  { label:"Marques",         val:showroom.brands?.length || 0,   icon:"🏷️" },
-                  { label:"Employés",        val:showroom.employeesCount || "—", icon:"👥" },
-                  { label:"Surface",         val:showroom.showroomSurface || "—",icon:"🏢" },
-                  { label:"Capacité/an",     val:showroom.annualCapacity || "—", icon:"📦" },
+                  { label:t("vit.s.vehicules"),       val:partnerVehicles.length,         icon:"🚗" },
+                  { label:t("vit.s.paysExport"),   val:showroom.exportCountries?.length || 0, icon:"🌍" },
+                  { label:t("vit.s.marques"),         val:showroom.brands?.length || 0,   icon:"🏷️" },
+                  { label:t("vit.s.employes"),        val:showroom.employeesCount || "—", icon:"👥" },
+                  { label:t("vit.s.surface"),         val:showroom.showroomSurface || "—",icon:"🏢" },
+                  { label:t("vit.s.capacite"),     val:showroom.annualCapacity || "—", icon:"📦" },
                 ].map((s) => (
                   <div key={s.label} style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:12, padding:"16px", textAlign:"center" }}>
                     <div style={{ fontSize:"1.4rem", marginBottom:6 }}><Ico e={s.icon} /></div>
@@ -282,7 +285,7 @@ export default function PartnerShowroomPublic() {
               {/* Marques */}
               {showroom.brands?.length > 0 && (
                 <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:14, padding:20, marginBottom:16 }}>
-                  <h3 style={{ margin:"0 0 12px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>Marques proposées</h3>
+                  <h3 style={{ margin:"0 0 12px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>{t("vit.marquesProposees")}</h3>
                   <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
                     {showroom.brands.map((b) => (
                       <span key={b} style={{ background:"#f8fafc", border:"1px solid #e2e8f0", borderRadius:8, padding:"5px 12px", fontSize:".82rem", fontWeight:600, color:"#0f1b3f" }}>
@@ -296,7 +299,7 @@ export default function PartnerShowroomPublic() {
               {/* Pays export */}
               {showroom.exportCountries?.length > 0 && (
                 <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:14, padding:20 }}>
-                  <h3 style={{ margin:"0 0 12px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>Pays desservis</h3>
+                  <h3 style={{ margin:"0 0 12px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>{t("vit.paysDesservis")}</h3>
                   <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
                     {showroom.exportCountries.map((c) => (
                       <span key={c} style={{ background:"#eff6ff", color:"#1d4ed8", borderRadius:8, padding:"5px 12px", fontSize:".82rem", fontWeight:600 }}>
@@ -314,7 +317,7 @@ export default function PartnerShowroomPublic() {
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(200px,1fr))", gap:16 }}>
               {!showroom.team || showroom.team.length === 0 ? (
                 <p style={{ color:"#94a3b8", gridColumn:"1/-1", textAlign:"center", padding:"40px 0" }}>
-                  L'équipe n'a pas encore été renseignée.
+                  {t("vit.equipeVide")}
                 </p>
               ) : showroom.team.map((m, i) => (
                 <div key={i} style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:14, padding:20, textAlign:"center" }}>
@@ -343,10 +346,10 @@ export default function PartnerShowroomPublic() {
           {activeTab === "contact" && (
             <div style={{ display:"grid", gridTemplateColumns: mobile ? "minmax(0,1fr)" : "1fr 1fr", gap:16 }}>
               <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:14, padding:20 }}>
-                <h3 style={{ margin:"0 0 16px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>Coordonnées</h3>
+                <h3 style={{ margin:"0 0 16px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>{t("vit.coordonnees")}</h3>
                 {[
-                  { icon:"📍", label:"Adresse",  val:[showroom.address, showroom.city, showroom.country].filter(Boolean).join(", ") },
-                  { icon:"🌐", label:"Site web",  val:showroom.website },
+                  { icon:"📍", label:t("vit.adresse"),  val:[showroom.address, showroom.city, showroom.country].filter(Boolean).join(", ") },
+                  { icon:"🌐", label:t("vit.siteWeb"),  val:showroom.website },
                 ].filter((r) => r.val).map((row) => (
                   <div key={row.label} style={{ display:"flex", gap:10, marginBottom:12, alignItems:"flex-start" }}>
                     <span style={{ fontSize:"1.1rem" }}><Ico e={row.icon} /></span>
@@ -359,19 +362,19 @@ export default function PartnerShowroomPublic() {
               </div>
 
               <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:14, padding:20 }}>
-                <h3 style={{ margin:"0 0 16px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>Contact</h3>
+                <h3 style={{ margin:"0 0 16px", fontWeight:800, color:"#0f1b3f", fontSize:".95rem" }}>{t("vit.contact")}</h3>
                 {/* Aucun contact direct partenaire n'est plus jamais exposé
                     (audit 2026-08) — appel uniquement via le service client
                     VIT AUTO dédié au pays du partenaire. */}
                 <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
                   <a href={`tel:${getCustomerServiceContact(showroom.partnerInfo?.country).tel}`}
                     style={{ display:"flex", alignItems:"center", gap:10, background:"#fff1ee", color:"#ff4d2d", border:"1.5px solid #ffd4c7", borderRadius:10, padding:"12px 16px", textDecoration:"none", fontWeight:700, fontSize:".88rem" }}>
-                    <span style={{ fontSize:"1.3rem" }}><Ico e="📞" /></span> Appeler le service client VIT AUTO
+                    <span style={{ fontSize:"1.3rem" }}><Ico e="📞" /></span> {t("vit.appelerSC")}
                   </a>
                   {showroom.partnerId && (
                     <Link to={`/partner/${showroom.partnerId}`}
                       style={{ display:"flex", alignItems:"center", gap:10, background:"#eff6ff", color:"#1d4ed8", border:"1.5px solid #bfdbfe", borderRadius:10, padding:"12px 16px", textDecoration:"none", fontWeight:700, fontSize:".88rem" }}>
-                      <span style={{ fontSize:"1.3rem" }}><Ico e="👤" /></span> Voir le profil du partenaire
+                      <span style={{ fontSize:"1.3rem" }}><Ico e="👤" /></span> {t("vit.voirProfil")}
                     </Link>
                   )}
                 </div>
@@ -393,14 +396,14 @@ export default function PartnerShowroomPublic() {
         <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
           {/* Trust Score */}
           <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:16, padding:20 }}>
-            <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="⭐" /> Score de confiance</h4>
+            <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="⭐" /> {t("vit.score")}</h4>
             <div style={{ display:"flex", alignItems:"center", gap:14 }}>
               <ScoreDonut score={trust.overall || 0} />
               <div style={{ flex:1, display:"flex", flexDirection:"column", gap:8 }}>
                 {[
-                  { label:"Commandes",   val:`${trust.completionRate || 0}%`,  color:"#059669" },
-                  { label:"Livraisons",  val:`${trust.deliveryRate || 0}%`,    color:"#3b82f6" },
-                  { label:"Annulations", val:`${trust.cancellationRate || 0}%`,color:"#f59e0b" },
+                  { label:t("vit.m.commandes"),   val:`${trust.completionRate || 0}%`,  color:"#059669" },
+                  { label:t("vit.m.livraisons"),  val:`${trust.deliveryRate || 0}%`,    color:"#3b82f6" },
+                  { label:t("vit.m.annulations"), val:`${trust.cancellationRate || 0}%`,color:"#f59e0b" },
                 ].map((m) => (
                   <div key={m.label} style={{ fontSize:".75rem" }}>
                     <div style={{ display:"flex", justifyContent:"space-between", marginBottom:3 }}>
@@ -419,7 +422,7 @@ export default function PartnerShowroomPublic() {
           {/* Horaires */}
           {showroom.openingHours && (
             <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:16, padding:20 }}>
-              <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="🕐" /> Horaires d'ouverture</h4>
+              <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="🕐" /> {t("vit.horaires")}</h4>
               <Horaires hours={showroom.openingHours} />
             </div>
           )}
@@ -427,11 +430,11 @@ export default function PartnerShowroomPublic() {
           {/* Photos */}
           {showroom.photos?.length > 0 && (
             <div style={{ background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:16, padding:20 }}>
-              <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="📸" /> Photos</h4>
+              <h4 style={{ margin:"0 0 14px", fontWeight:800, color:"#0f1b3f", fontSize:".9rem" }}><Ico e="📸" /> {t("vit.photos")}</h4>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
                 {showroom.photos.slice(0, 4).map((p, i) => (
                   <div key={i} style={{ borderRadius:8, overflow:"hidden", aspectRatio:"4/3", background:"#f8fafc" }}>
-                    <img src={p.url} alt={p.caption || `Photo ${i+1}`} loading="lazy" decoding="async" style={{ width:"100%", height:"100%", objectFit:"cover" }} />
+                    <img src={p.url} alt={p.caption || t("vit.photoN", { n: i + 1 })} loading="lazy" decoding="async" style={{ width:"100%", height:"100%", objectFit:"cover" }} />
                   </div>
                 ))}
               </div>
@@ -440,14 +443,14 @@ export default function PartnerShowroomPublic() {
 
           {/* Actions */}
           <div style={{ background:"linear-gradient(135deg, #0f1b3f, #1e3a6e)", borderRadius:16, padding:20, color:"#fff" }}>
-            <h4 style={{ margin:"0 0 12px", fontWeight:800, fontSize:".9rem" }}>Intéressé par ce partenaire ?</h4>
+            <h4 style={{ margin:"0 0 12px", fontWeight:800, fontSize:".9rem" }}>{t("vit.interesse")}</h4>
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
               <a href={`tel:${getCustomerServiceContact(showroom.partnerInfo?.country).tel}`}
                 style={{ background:"#ff4d2d", color:"#fff", textDecoration:"none", padding:"11px 16px", borderRadius:10, fontWeight:700, fontSize:".85rem", textAlign:"center" }}>
-                <Ico e="📞" /> Appeler le service client
+                <Ico e="📞" /> {t("vit.appelerSCcourt")}
               </a>
               <Link to="/import-export" style={{ background:"rgba(255,77,45,.25)", color:"#ff8060", textDecoration:"none", padding:"11px 16px", borderRadius:10, fontWeight:700, fontSize:".85rem", textAlign:"center", border:"1px solid rgba(255,77,45,.3)" }}>
-                <Ico e="📦" /> Demander un import
+                <Ico e="📦" /> {t("vit.demanderImport")}
               </Link>
             </div>
           </div>

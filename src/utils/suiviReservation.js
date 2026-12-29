@@ -6,6 +6,15 @@
 // (server/utils/partnerResponseReminders.js, DELAI_REPONSE_MS = 2 h).
 export const DELAI_REPONSE_HEURES = 2;
 
+// Langue (29/12/2026) : chaque fonction accepte `t` (et `lang` pour les dates) ;
+// sans eux, le texte français d'origine, à l'identique.
+const remplir = (s, p) => String(s).replace(/\{(\w+)\}/g, (m, c) => (p && p[c] !== undefined ? p[c] : m));
+const L = (t, cle, fr, p) => {
+  if (!t) return remplir(fr, p);
+  const x = t(cle, p);
+  return x === cle ? remplir(fr, p) : x;
+};
+
 const TROISIEME_ETAPE = {
   location: "Véhicule remis",
   essai: "Essai",
@@ -26,13 +35,17 @@ export const LIBELLE_SERVICE = {
   piece: "Commande de pièce",
 };
 
+/** Libellé du service, dans la langue. */
+export const libelleService = (type, t) => (LIBELLE_SERVICE[type] ? L(t, `svr.service.${type}`, LIBELLE_SERVICE[type]) : null);
+const troisieme = (type, t) => (TROISIEME_ETAPE[type] ? L(t, `svr.e3.${type}`, TROISIEME_ETAPE[type]) : L(t, "svr.enCours", "En cours"));
+
 /** Les 4 étapes de la frise, selon le service. */
-export function etapesSuivi(type) {
+export function etapesSuivi(type, t) {
   return [
-    { id: 1, label: "Envoyée" },
-    { id: 2, label: "Acceptée" },
-    { id: 3, label: TROISIEME_ETAPE[type] || "En cours" },
-    { id: 4, label: QUATRIEME_ETAPE[type] || "Terminée" },
+    { id: 1, label: L(t, "svr.envoyee", "Envoyée") },
+    { id: 2, label: L(t, "svr.acceptee", "Acceptée") },
+    { id: 3, label: troisieme(type, t) },
+    { id: 4, label: QUATRIEME_ETAPE[type] ? L(t, `svr.e4.${type}`, QUATRIEME_ETAPE[type]) : L(t, "svr.terminee", "Terminée") },
   ];
 }
 
@@ -46,68 +59,67 @@ const ACCEPTEE = new Set(["confirmed", "preparing", "ready"]);
  * Où en est la réservation : étape atteinte (1 à 4), ou issue particulière
  * (annulée, litige), et le message « ce qui se passe maintenant ».
  */
-export function etatSuivi(b) {
+export function etatSuivi(b, t) {
   const statut = b?.status || "pending";
   const type = b?.type;
-  const partenaire = type === "piece" ? "le vendeur" : type === "chauffeur" ? "le chauffeur" : "le partenaire";
+  const qui = type === "piece" ? "vendeur" : type === "chauffeur" ? "chauffeur" : "partenaire";
+  const partenaire = L(t, `svr.qui.${qui}`, { vendeur: "le vendeur", chauffeur: "le chauffeur", partenaire: "le partenaire" }[qui]);
+  const Partenaire = L(t, `svr.Qui.${qui}`, { vendeur: "Le vendeur", chauffeur: "Le chauffeur", partenaire: "Le partenaire" }[qui]);
 
   if (statut === "cancelled" || statut === "rejected") {
     let message;
     if (b.cancelReasonCode === "partner_no_response") {
-      message = `Votre demande a été annulée : ${partenaire} n'a pas répondu dans les ${DELAI_REPONSE_HEURES} heures. Rien ne vous est dû.`;
+      message = L(t, "svr.m.sansReponse", "Votre demande a été annulée : {qui} n'a pas répondu dans les {h} heures. Rien ne vous est dû.", { qui: partenaire, h: DELAI_REPONSE_HEURES });
     } else if (b.cancelledBy === "client") {
-      message = "Vous avez annulé cette demande.";
+      message = L(t, "svr.m.annuleClient", "Vous avez annulé cette demande.");
     } else if (b.cancelledBy === "partenaire" || statut === "rejected") {
-      message = `${majuscule(partenaire)} n'a pas pu donner suite à votre demande.`;
+      message = L(t, "svr.m.refus", "{Qui} n'a pas pu donner suite à votre demande.", { Qui: Partenaire });
     } else {
-      message = "Cette demande a été annulée.";
+      message = L(t, "svr.m.annulee", "Cette demande a été annulée.");
     }
-    return { issue: "annulee", etape: 1, titre: "Demande annulée", message };
+    return { issue: "annulee", etape: 1, titre: L(t, "svr.t.annulee", "Demande annulée"), message };
   }
   if (statut === "disputed") {
-    return { issue: "litige", etape: 3, titre: "Litige en cours", message: "Un litige est ouvert sur cette réservation : le support VIT AUTO suit le dossier et revient vers vous." };
+    return { issue: "litige", etape: 3, titre: L(t, "svr.t.litige", "Litige en cours"), message: L(t, "svr.m.litige", "Un litige est ouvert sur cette réservation : le support VIT AUTO suit le dossier et revient vers vous.") };
   }
   if (statut === "completed") {
-    return { etape: 4, titre: type === "piece" ? "Commande livrée" : "Terminée", message: "C'est terminé. Vous pouvez laisser un avis depuis votre tableau de bord." };
+    return { etape: 4, titre: type === "piece" ? L(t, "svr.t.livree", "Commande livrée") : L(t, "svr.terminee", "Terminée"), message: L(t, "svr.m.termine", "C'est terminé. Vous pouvez laisser un avis depuis votre tableau de bord.") };
   }
   if (statut === "waiting_client_validation") {
-    return { etape: 3, titre: "À confirmer de votre côté", message: `${majuscule(partenaire)} a clôturé. Confirmez que tout s'est bien passé depuis votre tableau de bord.` };
+    return { etape: 3, titre: L(t, "svr.t.aConfirmer", "À confirmer de votre côté"), message: L(t, "svr.m.aConfirmer", "{Qui} a clôturé. Confirmez que tout s'est bien passé depuis votre tableau de bord.", { Qui: Partenaire }) };
   }
   if (EN_COURS.has(statut)) {
-    return { etape: 3, titre: TROISIEME_ETAPE[type] || "En cours", message: "C'est en cours. Les actions utiles (arrivée, clôture, prolongation) sont dans votre tableau de bord." };
+    return { etape: 3, titre: troisieme(type, t), message: L(t, "svr.m.enCours", "C'est en cours. Les actions utiles (arrivée, clôture, prolongation) sont dans votre tableau de bord.") };
   }
   if (ACCEPTEE.has(statut)) {
-    return { etape: 2, titre: "Demande acceptée", message: `${majuscule(partenaire)} a accepté votre demande. Ses coordonnées sont affichées ci-dessous.` };
+    return { etape: 2, titre: L(t, "svr.t.acceptee", "Demande acceptée"), message: L(t, "svr.m.acceptee", "{Qui} a accepté votre demande. Ses coordonnées sont affichées ci-dessous.", { Qui: Partenaire }) };
   }
   return {
     etape: 1,
-    titre: "En attente de réponse",
-    message: `Votre demande a été transmise à ${partenaire}, qui répond sous ${DELAI_REPONSE_HEURES} heures. Sans réponse dans ce délai, elle est annulée automatiquement et vous êtes prévenu.`,
+    titre: L(t, "svr.t.attente", "En attente de réponse"),
+    message: L(t, "svr.m.attente", "Votre demande a été transmise à {qui}, qui répond sous {h} heures. Sans réponse dans ce délai, elle est annulée automatiquement et vous êtes prévenu.", { qui: partenaire, h: DELAI_REPONSE_HEURES }),
   };
 }
 
-function majuscule(s) {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-}
-
 /** Titre lisible de ce qui est réservé. */
-export function titreSuivi(b) {
+export function titreSuivi(b, t) {
   const v = b?.vehicle;
-  if (v && typeof v === "object") return v.title || [v.marque, v.modele].filter(Boolean).join(" ") || "Véhicule";
+  if (v && typeof v === "object") return v.title || [v.marque, v.modele].filter(Boolean).join(" ") || L(t, "svr.vehicule", "Véhicule");
   const d = b?.driver;
-  if (d && typeof d === "object") return `${d.firstName || ""} ${d.lastName || ""}`.trim() || "Chauffeur";
-  if (b?.activity && typeof b.activity === "object") return b.activity.title || "Activité";
-  if (b?.part && typeof b.part === "object") return b.part.title || "Pièce";
-  return LIBELLE_SERVICE[b?.type] || "Réservation";
+  if (d && typeof d === "object") return `${d.firstName || ""} ${d.lastName || ""}`.trim() || L(t, "svr.chauffeur", "Chauffeur");
+  if (b?.activity && typeof b.activity === "object") return b.activity.title || L(t, "svr.service.activite", "Activité");
+  if (b?.part && typeof b.part === "object") return b.part.title || L(t, "svr.piece", "Pièce");
+  return libelleService(b?.type, t) || L(t, "svr.reservation", "Réservation");
 }
 
 /** Date(s) concernées, au format court. */
-export function quandSuivi(b) {
-  const f = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null);
+export function quandSuivi(b, t, lang) {
+  const loc = !lang || lang === "fr" ? "fr-FR" : lang === "zh" ? "zh-Hans" : lang;
+  const f = (d) => (d ? new Date(d).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null);
   if (b?.location?.startDate) return [f(b.location.startDate), f(b.location.endDate)].filter(Boolean).join(" → ");
-  if (b?.essai?.preferredDate) return [f(b.essai.preferredDate), b.essai.preferredTime].filter(Boolean).join(" à ");
+  if (b?.essai?.preferredDate) return [f(b.essai.preferredDate), b.essai.preferredTime].filter(Boolean).join(L(t, "svr.a", " à "));
   // Chauffeur et activité : date ET heure dans le même champ (heure locale de l'appareil).
-  const fh = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const fh = (d) => new Date(d).toLocaleString(loc, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   if (b?.chauffeur?.date) return fh(b.chauffeur.date);
   if (b?.activite?.date) return fh(b.activite.date);
   return null;

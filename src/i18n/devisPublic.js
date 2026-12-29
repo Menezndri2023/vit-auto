@@ -1,0 +1,35 @@
+// Devis en ligne envoyé à un acheteur (QuotePublicView, /quote/:token) — 29/12/2026.
+// Lignes, notes et conditions saisies par le partenaire : inchangées.
+const devisPublic = {
+  "qpv.cat.vehicule": { fr: "Véhicule(s)", en: "Vehicle(s)", ar: "المركبة (المركبات)", es: "Vehículo(s)", zh: "车辆" },
+  "qpv.cat.transport": { fr: "Transport", en: "Transport", ar: "النقل", es: "Transporte", zh: "运输" },
+  "qpv.cat.assurance": { fr: "Assurance", en: "Insurance", ar: "التأمين", es: "Seguro", zh: "保险" },
+  "qpv.cat.inspection": { fr: "Inspection", en: "Inspection", ar: "الفحص", es: "Inspección", zh: "检验" },
+  "qpv.cat.douane": { fr: "Douane", en: "Customs", ar: "الجمارك", es: "Aduana", zh: "海关" },
+  "qpv.cat.port": { fr: "Frais portuaires", en: "Port fees", ar: "رسوم الميناء", es: "Tasas portuarias", zh: "港口费用" },
+  "qpv.cat.livraison": { fr: "Livraison", en: "Delivery", ar: "التسليم", es: "Entrega", zh: "交付" },
+  "qpv.cat.autre": { fr: "Autre", en: "Other", ar: "أخرى", es: "Otro", zh: "其他" },
+  "qpv.introuvable": { fr: "Devis introuvable.", en: "Quote not found.", ar: "عرض السعر غير موجود.", es: "Presupuesto no encontrado.", zh: "未找到该报价。" },
+  "qpv.chargementImpossible": { fr: "Impossible de charger le devis.", en: "Unable to load the quote.", ar: "تعذّر تحميل عرض السعر.", es: "No se pudo cargar el presupuesto.", zh: "无法加载报价。" },
+  "qpv.erreurEnvoi": { fr: "Erreur lors de l'envoi de votre réponse.", en: "Error while sending your reply.", ar: "حدث خطأ أثناء إرسال ردك.", es: "Error al enviar su respuesta.", zh: "发送回复时出错。" },
+  "qpv.reseau": { fr: "Erreur réseau.", en: "Network error.", ar: "خطأ في الشبكة.", es: "Error de red.", zh: "网络错误。" },
+  "qpv.titre": { fr: "VIT AUTO — Devis", en: "VIT AUTO — Quote", ar: "VIT AUTO — عرض سعر", es: "VIT AUTO — Presupuesto", zh: "VIT AUTO — 报价" },
+  "qpv.chargement": { fr: "Chargement du devis…", en: "Loading quote…", ar: "جارٍ تحميل عرض السعر…", es: "Cargando el presupuesto…", zh: "正在加载报价…" },
+  "qpv.devis": { fr: "Devis", en: "Quote", ar: "عرض سعر", es: "Presupuesto", zh: "报价" },
+  "qpv.valable": { fr: "valable jusqu'au {date}", en: "valid until {date}", ar: "صالح حتى {date}", es: "válido hasta el {date}", zh: "有效期至 {date}" },
+  "qpv.accepte": { fr: "Vous avez accepté ce devis.", en: "You accepted this quote.", ar: "لقد قبلت عرض السعر هذا.", es: "Ha aceptado este presupuesto.", zh: "您已接受此报价。" },
+  "qpv.refuse": { fr: "Vous avez refusé ce devis.", en: "You declined this quote.", ar: "لقد رفضت عرض السعر هذا.", es: "Ha rechazado este presupuesto.", zh: "您已拒绝此报价。" },
+  "qpv.notifie": { fr: "Le partenaire a été notifié.", en: "The partner has been notified.", ar: "تم إعلام الشريك.", es: "Se ha notificado al socio.", zh: "已通知合作伙伴。" },
+  "qpv.detail": { fr: "Détail", en: "Details", ar: "التفاصيل", es: "Detalle", zh: "明细" },
+  "qpv.optionnel": { fr: "(optionnel)", en: "(optional)", ar: "(اختياري)", es: "(opcional)", zh: "（可选）" },
+  "qpv.total": { fr: "TOTAL", en: "TOTAL", ar: "المجموع", es: "TOTAL", zh: "总计" },
+  "qpv.incoterm": { fr: "Incoterm :", en: "Incoterm:", ar: "شرط التسليم (Incoterm):", es: "Incoterm:", zh: "贸易术语：" },
+  "qpv.paiement": { fr: "Conditions de paiement :", en: "Payment terms:", ar: "شروط الدفع:", es: "Condiciones de pago:", zh: "付款条件：" },
+  "qpv.delai": { fr: "Délai estimé :", en: "Estimated lead time:", ar: "المدة المقدّرة:", es: "Plazo estimado:", zh: "预计时间：" },
+  "qpv.chargementPort": { fr: "Port de chargement :", en: "Port of loading:", ar: "ميناء الشحن:", es: "Puerto de carga:", zh: "装货港：" },
+  "qpv.dechargementPort": { fr: "Port de déchargement :", en: "Port of discharge:", ar: "ميناء التفريغ:", es: "Puerto de descarga:", zh: "卸货港：" },
+  "qpv.accepter": { fr: "Accepter ce devis", en: "Accept this quote", ar: "قبول عرض السعر هذا", es: "Aceptar este presupuesto", zh: "接受此报价" },
+  "qpv.refuser": { fr: "Refuser", en: "Decline", ar: "رفض", es: "Rechazar", zh: "拒绝" },
+};
+
+export default devisPublic;

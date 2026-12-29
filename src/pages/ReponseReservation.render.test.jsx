@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ReponseReservation from "./ReponseReservation";
+import { I18nProvider } from "../context/I18nContext";
 
 const A_TRAITER = {
   etat: "a_traiter", reference: "VIT-LOC-1", titre: "Dacia Duster", client: "Salma B.", detail: "Du 2027-09-01 au 2027-09-04",
@@ -14,7 +15,7 @@ function monter(url, etat = A_TRAITER, reponse = { ok: true, body: { ok: true } 
     ? { ok: reponse.ok, json: async () => reponse.body }
     : { ok: true, json: async () => etat }));
   vi.stubGlobal("fetch", fetchMock);
-  render(<MemoryRouter initialEntries={[url]}><ReponseReservation /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[url]}><I18nProvider><ReponseReservation /></I18nProvider></MemoryRouter>);
   return fetchMock;
 }
 const posts = (f) => f.mock.calls.filter(([, o]) => o?.method === "POST");

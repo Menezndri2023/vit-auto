@@ -1,0 +1,36 @@
+// Profil public du partenaire (PartnerProfile, /partner/:id et /p/:slug) — 29/12/2026.
+// Reprend vit.retour, vit.avis et vit.appelerSC (vitrinePartenaire.js).
+const profilPartenaire = {
+  "ppr.partenaire": { fr: "Partenaire", en: "Partner", ar: "شريك", es: "Socio", zh: "合作伙伴" },
+  "ppr.type.agency": { fr: "Agence de location", en: "Rental agency", ar: "وكالة كراء", es: "Agencia de alquiler", zh: "租车公司" },
+  "ppr.type.dealer": { fr: "Concessionnaire", en: "Dealer", ar: "وكيل سيارات", es: "Concesionario", zh: "经销商" },
+  "ppr.type.individual": { fr: "Particulier", en: "Private individual", ar: "فرد", es: "Particular", zh: "个人" },
+  "ppr.type.fleet": { fr: "Gestionnaire de flotte", en: "Fleet manager", ar: "مسيّر أسطول", es: "Gestor de flota", zh: "车队管理者" },
+  "ppr.type.leasing_co": { fr: "Société de leasing", en: "Leasing company", ar: "شركة إيجار تمويلي", es: "Empresa de leasing", zh: "融资租赁公司" },
+  "ppr.type.loueur": { fr: "Location de véhicules", en: "Vehicle rental", ar: "كراء المركبات", es: "Alquiler de vehículos", zh: "车辆租赁" },
+  "ppr.type.vendeur": { fr: "Vente de véhicules", en: "Vehicle sales", ar: "بيع المركبات", es: "Venta de vehículos", zh: "车辆销售" },
+  "ppr.type.exportateur": { fr: "Import / export de véhicules", en: "Vehicle import / export", ar: "استيراد وتصدير المركبات", es: "Importación / exportación de vehículos", zh: "车辆进出口" },
+  "ppr.type.chauffeur": { fr: "Chauffeur professionnel", en: "Professional driver", ar: "سائق محترف", es: "Conductor profesional", zh: "专业司机" },
+  "ppr.type.loisirs": { fr: "Activités & loisirs", en: "Activities & leisure", ar: "الأنشطة والترفيه", es: "Actividades y ocio", zh: "活动与休闲" },
+  "ppr.type.pieces": { fr: "Pièces détachées", en: "Spare parts", ar: "قطع الغيار", es: "Recambios", zh: "汽车配件" },
+  "ppr.chargement": { fr: "Chargement du profil…", en: "Loading profile…", ar: "جارٍ تحميل الملف…", es: "Cargando el perfil…", zh: "正在加载资料…" },
+  "ppr.fondateur": { fr: "Fondateur", en: "Founder", ar: "مؤسس", es: "Fundador", zh: "创始成员" },
+  "ppr.verifieTitre": { fr: "Identité du responsable et pièces de l'activité vérifiées par VIT AUTO", en: "Manager's identity and business documents verified by VIT AUTO", ar: "هوية المسؤول ووثائق النشاط تحققت منها VIT AUTO", es: "Identidad del responsable y documentos de la actividad verificados por VIT AUTO", zh: "负责人身份及经营文件已由 VIT AUTO 核实" },
+  "ppr.verifie": { fr: "Partenaire vérifié", en: "Verified partner", ar: "شريك موثّق", es: "Socio verificado", zh: "已认证合作伙伴" },
+  "ppr.entrepriseTitre": { fr: "Registre de commerce contrôlé par VIT AUTO", en: "Trade register checked by VIT AUTO", ar: "السجل التجاري راجعته VIT AUTO", es: "Registro mercantil comprobado por VIT AUTO", zh: "商业登记已由 VIT AUTO 核查" },
+  "ppr.entreprise": { fr: "Entreprise vérifiée", en: "Verified business", ar: "شركة موثّقة", es: "Empresa verificada", zh: "已认证企业" },
+  "ppr.noteTitre": { fr: "{note}/5 sur {n} avis (agence, véhicules et chauffeurs confondus)", en: "{note}/5 from {n} reviews (agency, vehicles and drivers combined)", ar: "{note}/5 من {n} تقييم (الوكالة والمركبات والسائقون معًا)", es: "{note}/5 sobre {n} opiniones (agencia, vehículos y conductores en conjunto)", zh: "{n} 条评价，平均 {note}/5（公司、车辆和司机合计）" },
+  "ppr.verifiePar": { fr: "Vérifié par VIT AUTO", en: "Verified by VIT AUTO", ar: "موثّق من VIT AUTO", es: "Verificado por VIT AUTO", zh: "由 VIT AUTO 认证" },
+  "ppr.verifieAide": { fr: "L'identité du responsable (pièce d'identité et selfie) et les pièces exigées pour son activité ont été contrôlées par VIT AUTO.", en: "The manager's identity (ID document and selfie) and the documents required for their business have been checked by VIT AUTO.", ar: "تحققت VIT AUTO من هوية المسؤول (بطاقة الهوية وصورة شخصية) ومن الوثائق المطلوبة لنشاطه.", es: "VIT AUTO ha comprobado la identidad del responsable (documento de identidad y selfi) y los documentos exigidos para su actividad.", zh: "VIT AUTO 已核实负责人身份（身份证件和自拍）及其业务所需文件。" },
+  "ppr.registreAussi": { fr: "Son registre de commerce aussi.", en: "Its trade register too.", ar: "وسجلّها التجاري أيضًا.", es: "También su registro mercantil.", zh: "其商业登记也已核实。" },
+  "ppr.catalogue": { fr: "Catalogue de {nom}", en: "{nom}'s catalogue", ar: "كتالوج {nom}", es: "Catálogo de {nom}", zh: "{nom} 的目录" },
+  "ppr.annonce": { fr: "{n} annonce", en: "{n} listing", ar: "{n} إعلان", es: "{n} anuncio", zh: "{n} 条信息" },
+  "ppr.annonces": { fr: "{n} annonces", en: "{n} listings", ar: "{n} إعلانات", es: "{n} anuncios", zh: "{n} 条信息" },
+  "ppr.aucune": { fr: "Aucune annonce disponible pour ce partenaire.", en: "No listings available for this partner.", ar: "لا توجد إعلانات متاحة لهذا الشريك.", es: "No hay anuncios disponibles para este socio.", zh: "该合作伙伴暂无信息。" },
+  "ppr.catalogueGeneral": { fr: "Voir le catalogue général", en: "See the full catalogue", ar: "عرض الكتالوج العام", es: "Ver el catálogo general", zh: "查看完整目录" },
+  "ppr.sec.loisirs": { fr: "Activités & loisirs", en: "Activities & leisure", ar: "الأنشطة والترفيه", es: "Actividades y ocio", zh: "活动与休闲" },
+  "ppr.sec.pieces": { fr: "Pièces détachées", en: "Spare parts", ar: "قطع الغيار", es: "Recambios", zh: "汽车配件" },
+  "ppr.sec.chauffeurs": { fr: "Chauffeurs", en: "Drivers", ar: "السائقون", es: "Conductores", zh: "司机" },
+};
+
+export default profilPartenaire;

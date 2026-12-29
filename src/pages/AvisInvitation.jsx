@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import { useI18n } from "../context/I18nContext";
 import styles from "./AvisInvitation.module.css";
 
 // Page ouverte par un client depuis le lien que son loueur lui a envoyé
@@ -11,6 +12,7 @@ import styles from "./AvisInvitation.module.css";
 export default function AvisInvitation() {
   const { jeton } = useParams();
   const { user, token } = useAuth();
+  const { t } = useI18n();
   const [etat, setEtat] = useState({ chargement: true, erreur: null, loueur: null, statut: null });
   const [note, setNote] = useState(0);
   const [commentaire, setCommentaire] = useState("");
@@ -24,16 +26,16 @@ export default function AvisInvitation() {
       .then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => ({})) }))
       .then(({ ok, d }) => {
         if (annule) return;
-        if (!ok) setEtat({ chargement: false, erreur: d.message || "Ce lien d'avis n'existe pas.", loueur: null, statut: null });
+        if (!ok) setEtat({ chargement: false, erreur: d.message || t("avi.inexistant"), loueur: null, statut: null });
         else setEtat({ chargement: false, erreur: null, loueur: d.loueur, statut: d.statut });
       })
-      .catch(() => { if (!annule) setEtat({ chargement: false, erreur: "Connexion impossible. Réessayez.", loueur: null, statut: null }); });
+      .catch(() => { if (!annule) setEtat({ chargement: false, erreur: t("rrp.connexionReessayez"), loueur: null, statut: null }); });
     return () => { annule = true; };
-  }, [jeton]);
+  }, [jeton, t]);
 
   const envoyer = async (e) => {
     e.preventDefault();
-    if (!note) { setEnvoi({ enCours: false, erreur: "Choisissez une note de 1 à 5 étoiles.", fait: false }); return; }
+    if (!note) { setEnvoi({ enCours: false, erreur: t("avi.choisirNote"), fait: false }); return; }
     setEnvoi({ enCours: true, erreur: null, fait: false });
     try {
       const r = await fetch(`/api/reviews/invitations/${encodeURIComponent(jeton)}`, {
@@ -43,9 +45,9 @@ export default function AvisInvitation() {
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) setEnvoi({ enCours: false, erreur: null, fait: true });
-      else setEnvoi({ enCours: false, erreur: d.message || "Impossible d'enregistrer votre avis.", fait: false });
+      else setEnvoi({ enCours: false, erreur: d.message || t("avi.impossible"), fait: false });
     } catch {
-      setEnvoi({ enCours: false, erreur: "Connexion impossible. Réessayez.", fait: false });
+      setEnvoi({ enCours: false, erreur: t("rrp.connexionReessayez"), fait: false });
     }
   };
 
@@ -55,65 +57,65 @@ export default function AvisInvitation() {
     <main className={styles.page}>
       <div className={styles.carte}>
         {etat.chargement ? (
-          <p className={styles.texte}>Chargement…</p>
+          <p className={styles.texte}>{t("svr.p.chargement")}</p>
         ) : etat.erreur ? (
           <>
-            <h1 className={styles.titre}>Lien indisponible</h1>
+            <h1 className={styles.titre}>{t("avi.indisponible")}</h1>
             <p className={styles.texte}>{etat.erreur}</p>
-            <Link className={styles.lien} to="/">Aller à l'accueil</Link>
+            <Link className={styles.lien} to="/">{t("avi.accueil")}</Link>
           </>
         ) : envoi.fait ? (
           <>
-            <h1 className={styles.titre}>Merci pour votre avis</h1>
-            <p className={styles.texte}>Il est publié sur la page de {etat.loueur.nom} et aide d'autres clients à choisir en confiance.</p>
-            <Link className={styles.bouton} to={`/partner/${etat.loueur._id}`}>Voir la page du loueur</Link>
+            <h1 className={styles.titre}>{t("avi.merci")}</h1>
+            <p className={styles.texte}>{t("avi.publie", { nom: etat.loueur.nom })}</p>
+            <Link className={styles.bouton} to={`/partner/${etat.loueur._id}`}>{t("avi.voirLoueur")}</Link>
           </>
         ) : etat.statut !== "en_attente" ? (
           <>
-            <h1 className={styles.titre}>{etat.statut === "utilisee" ? "Avis déjà déposé" : "Lien expiré"}</h1>
+            <h1 className={styles.titre}>{etat.statut === "utilisee" ? t("avi.deja") : t("avi.expire")}</h1>
             <p className={styles.texte}>
               {etat.statut === "utilisee"
-                ? "Ce lien a déjà servi. Merci !"
-                : `Ce lien a expiré. Demandez-en un nouveau à ${etat.loueur.nom}.`}
+                ? t("avi.dejaServi")
+                : t("avi.expireAide", { nom: etat.loueur.nom })}
             </p>
-            <Link className={styles.lien} to={`/partner/${etat.loueur._id}`}>Voir la page du loueur</Link>
+            <Link className={styles.lien} to={`/partner/${etat.loueur._id}`}>{t("avi.voirLoueur")}</Link>
           </>
         ) : (
           <>
             {etat.loueur.logo && <img className={styles.logo} src={etat.loueur.logo} alt="" />}
-            <h1 className={styles.titre}>Votre avis sur {etat.loueur.nom}</h1>
+            <h1 className={styles.titre}>{t("avi.titre", { nom: etat.loueur.nom })}</h1>
             <p className={styles.texte}>
-              {etat.loueur.nom}{etat.loueur.ville ? ` (${etat.loueur.ville})` : ""} vous invite à partager votre expérience de location.
-              Votre avis sera publié avec la mention « Client du loueur, location hors VIT AUTO ».
+              {t("avi.invite", { nom: `${etat.loueur.nom}${etat.loueur.ville ? ` (${etat.loueur.ville})` : ""}` })}
+              {" "}{t("avi.mention")}
             </p>
             {!user ? (
               <div className={styles.actions}>
-                <Link className={styles.bouton} to={`/login?redirect=${retour}`}>Se connecter pour noter</Link>
-                <Link className={styles.lien} to={`/register?redirect=${retour}`}>Créer un compte gratuit</Link>
+                <Link className={styles.bouton} to={`/login?redirect=${retour}`}>{t("avi.seConnecter")}</Link>
+                <Link className={styles.lien} to={`/register?redirect=${retour}`}>{t("avi.creerCompte")}</Link>
               </div>
             ) : (
               <form onSubmit={envoyer} className={styles.formulaire}>
                 <fieldset className={styles.etoiles}>
-                  <legend className={styles.legende}>Votre note</legend>
+                  <legend className={styles.legende}>{t("avi.note")}</legend>
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
                       key={n} type="button"
                       className={n <= note ? styles.etoileActive : styles.etoile}
-                      aria-label={`${n} étoile${n > 1 ? "s" : ""} sur 5`}
+                      aria-label={t(n > 1 ? "avi.etoilesN" : "avi.etoile1", { n })}
                       aria-pressed={n === note}
                       onClick={() => setNote(n)}
                     >★</button>
                   ))}
                 </fieldset>
-                <label className={styles.legende} htmlFor="avis-commentaire">Votre commentaire (facultatif)</label>
+                <label className={styles.legende} htmlFor="avis-commentaire">{t("avi.commentaire")}</label>
                 <textarea
                   id="avis-commentaire" className={styles.zone} rows={4} maxLength={1000}
                   value={commentaire} onChange={(e) => setCommentaire(e.target.value)}
-                  placeholder="Véhicule, accueil, ponctualité, prix…"
+                  placeholder={t("avi.placeholder")}
                 />
                 {envoi.erreur && <p className={styles.erreur} role="alert">{envoi.erreur}</p>}
                 <button className={styles.bouton} type="submit" disabled={envoi.enCours}>
-                  {envoi.enCours ? "Envoi…" : "Publier mon avis"}
+                  {envoi.enCours ? t("rrp.envoi") : t("avi.publier")}
                 </button>
               </form>
             )}

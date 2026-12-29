@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { tempsRestant } from "../utils/tempsRestant";
+import { useI18n } from "../context/I18nContext";
+import { libelleOu } from "../utils/localeLangue";
 import styles from "./AvisInvitation.module.css";
 import local from "./ReponseReservation.module.css";
 
@@ -16,11 +18,14 @@ const TEXTE_TRAITEE = {
   PARTNER_ACCEPTED: "Elle a été acceptée.", TEST_DRIVE_SCHEDULED: "Elle a été acceptée : l'essai est programmé.", LOST: "Elle a été refusée ou annulée.",
   reponse_decline: "Vous l'avez déclinée.", reponse_interesse: "Vous y avez déjà répondu.", reponse_precisions_demandees: "Vous avez demandé des précisions.",
 };
+// Clé de traduction du texte « déjà traitée » (même texte pour plusieurs statuts).
+const CLE_TRAITEE = { confirmed: "confirmed", PARTNER_ACCEPTED: "confirmed", cancelled: "cancelled", LOST: "cancelled", expired: "expired", TEST_DRIVE_SCHEDULED: "TEST_DRIVE_SCHEDULED", reponse_decline: "reponse_decline", reponse_interesse: "reponse_interesse", reponse_precisions_demandees: "reponse_precisions_demandees" };
 const NOM = { reservation: "Réservation", essai: "Demande", import_export: "Réservation" };
 const ESPACE = { logistique: "/transit/logistique", import_export: "/importer-dashboard" };
 
 export default function ReponseReservation() {
   const [params] = useSearchParams();
+  const { t } = useI18n();
   const j = params.get("j") || "";
   const [choix, setChoix] = useState(params.get("choix") === "refuser" ? "refuser" : "accepter");
   const [demande, setDemande] = useState(null);
@@ -57,31 +62,31 @@ export default function ReponseReservation() {
       if (r.ok) setEnvoi({ enCours: false, fait: choix, erreur: null });
       else {
         if (d.etat) setDemande(d.etat);
-        setEnvoi({ enCours: false, fait: null, erreur: d.message || "Action impossible." });
+        setEnvoi({ enCours: false, fait: null, erreur: d.message || t("rrp.actionImpossible") });
       }
     } catch {
-      setEnvoi({ enCours: false, fait: null, erreur: "Connexion impossible. Réessayez." });
+      setEnvoi({ enCours: false, fait: null, erreur: t("rrp.connexionReessayez") });
     }
   };
 
   const type = demande?.type || "reservation";
-  const espace = <Link className={styles.lien} to={ESPACE[type] || "/vendor/dashboard"}>Ouvrir mon espace</Link>;
+  const espace = <Link className={styles.lien} to={ESPACE[type] || "/vendor/dashboard"}>{t("rrp.ouvrirEspace")}</Link>;
   const logistique = type === "logistique";
   let contenu;
-  if (!demande) contenu = <p className={styles.texte}>Chargement…</p>;
+  if (!demande) contenu = <p className={styles.texte}>{t("svr.p.chargement")}</p>;
   else if (demande.etat === "invalide" || demande.etat === "reseau") {
     contenu = (<>
-      <h1 className={styles.titre}>{demande.etat === "reseau" ? "Connexion impossible" : "Lien invalide"}</h1>
-      <p className={styles.texte}>{demande.etat === "reseau" ? "Vérifiez votre connexion puis rouvrez le lien." : "Ce lien n'est pas reconnu. Répondez à la demande depuis votre espace."}</p>
+      <h1 className={styles.titre}>{demande.etat === "reseau" ? t("rrp.connexion") : t("rrp.lienInvalide")}</h1>
+      <p className={styles.texte}>{demande.etat === "reseau" ? t("rrp.verifiezConnexion") : t("rrp.lienInconnu")}</p>
       {espace}
     </>);
   } else if (envoi.fait) {
     const accepte = envoi.fait === "accepter";
     contenu = (<>
-      <h1 className={styles.titre}>{logistique ? "Demande déclinée" : `${NOM[type] || "Demande"} ${accepte ? "acceptée" : "refusée"}`}</h1>
+      <h1 className={styles.titre}>{logistique ? t("rrp.declinee") : t(`rrp.fait.${NOM[type] === "Réservation" ? "resa" : "demande"}.${accepte ? "acceptee" : "refusee"}`)}</h1>
       <p className={styles.texte}>{accepte
-        ? `Le client est prévenu. Retrouvez ${demande.reference} et ses prochaines étapes dans votre espace.`
-        : logistique ? `Votre réponse pour ${demande.reference} est enregistrée.` : `Le client est prévenu du refus (${demande.reference}).`}</p>
+        ? t("rrp.prevenu", { ref: demande.reference })
+        : logistique ? t("rrp.enregistree", { ref: demande.reference }) : t("rrp.prevenuRefus", { ref: demande.reference })}</p>
       {espace}
     </>);
   } else {
@@ -94,47 +99,47 @@ export default function ReponseReservation() {
     );
     if (demande.etat === "deja_traitee" || demande.etat === "expire") {
       contenu = (<>
-        <h1 className={styles.titre}>{demande.etat === "expire" ? "Délai de réponse dépassé" : "Demande déjà traitée"}</h1>
+        <h1 className={styles.titre}>{demande.etat === "expire" ? t("rrp.delaiDepasse") : t("rrp.dejaTraitee")}</h1>
         {resume}
-        <p className={styles.texte}>{demande.etat === "expire" ? "Le délai pour répondre depuis l'e-mail est passé. Répondez depuis votre espace." : TEXTE_TRAITEE[demande.statut] || "Cette demande n'attend plus de réponse."}</p>
+        <p className={styles.texte}>{demande.etat === "expire" ? t("rrp.expireAide") : (CLE_TRAITEE[demande.statut] ? libelleOu(t, `rrp.traitee.${CLE_TRAITEE[demande.statut]}`, TEXTE_TRAITEE[demande.statut]) : t("rrp.plusDeReponse"))}</p>
         {espace}
       </>);
     } else {
-      const reste = tempsRestant(demande.expireLe);
+      const reste = tempsRestant(demande.expireLe, Date.now(), t);
       const accepter = choix === "accepter";
       const manque = accepter ? (demande.champs?.heure && !/^\d{2}:\d{2}$/.test(heure)) : !motif;
       contenu = (<>
-        <h1 className={styles.titre}>Répondre à la demande</h1>
+        <h1 className={styles.titre}>{t("rrp.titre")}</h1>
         {resume}
         {reste && <p className={reste.urgent ? local.urgent : local.delai}>{reste.texte}</p>}
         {logistique ? (
-          <p className={styles.texte}>Pour proposer un prix, <Link className={local.lienInline} to={demande.lienAccepter || "/transit/logistique"}>envoyez votre devis depuis votre espace</Link>. Vous pouvez aussi décliner ici.</p>
+          <p className={styles.texte}>{t("rrp.prixAvant")} <Link className={local.lienInline} to={demande.lienAccepter || "/transit/logistique"}>{t("rrp.prixLien")}</Link>. {t("rrp.prixApres")}</p>
         ) : (
-          <div className={local.choix} role="radiogroup" aria-label="Votre réponse">
-            {[["accepter", "Accepter"], ["refuser", "Refuser"]].map(([v, l]) => (
+          <div className={local.choix} role="radiogroup" aria-label={t("rrp.votreReponse")}>
+            {[["accepter", t("rrp.accepter")], ["refuser", t("rrp.refuser")]].map(([v, l]) => (
               <button key={v} type="button" role="radio" aria-checked={choix === v}
                 className={choix === v ? local.choixActif : local.choixBouton} onClick={() => setChoix(v)}>{l}</button>
             ))}
           </div>
         )}
         {accepter && demande.champs?.heure && (<>
-          <label className={local.champ}>Heure du rendez-vous
+          <label className={local.champ}>{t("rrp.heure")}
             <input type="time" className={local.select} value={heure} onChange={(e) => setHeure(e.target.value)} />
           </label>
           {demande.champs.adresse && (
-            <label className={local.champ}>Adresse du rendez-vous (facultatif)
+            <label className={local.champ}>{t("rrp.adresse")}
               <input className={local.select} value={adresse} maxLength={300} onChange={(e) => setAdresse(e.target.value)} />
             </label>
           )}
         </>)}
         {!accepter && (<>
-          <label className={local.champ}>{logistique ? "Motif" : "Motif du refus (le client est prévenu)"}
+          <label className={local.champ}>{logistique ? t("rrp.motif") : t("rrp.motifRefus")}
             <select className={local.select} value={motif} onChange={(e) => setMotif(e.target.value)}>
-              <option value="">— Choisissez un motif —</option>
+              <option value="">{t("rrp.choisir")}</option>
               {(demande.motifs || []).map((m) => <option key={m.code} value={m.code}>{m.libelle}</option>)}
             </select>
           </label>
-          <label className={local.champ}>Précision (facultatif)
+          <label className={local.champ}>{t("rrp.precision")}
             <input className={local.select} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
           </label>
         </>)}
@@ -142,7 +147,7 @@ export default function ReponseReservation() {
         <div className={styles.actions}>
           <button type="button" className={accepter ? styles.bouton : local.refuser}
             onClick={confirmer} disabled={envoi.enCours || manque}>
-            {envoi.enCours ? "Envoi…" : accepter ? "Confirmer l'acceptation" : logistique ? "Confirmer : décliner" : "Confirmer le refus"}
+            {envoi.enCours ? t("rrp.envoi") : accepter ? t("rrp.confAccept") : logistique ? t("rrp.confDecline") : t("rrp.confRefus")}
           </button>
           {espace}
         </div>
