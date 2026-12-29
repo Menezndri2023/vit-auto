@@ -170,9 +170,11 @@ export const respondToEmploymentRequest = async (req, res) => {
     request.respondedAt = new Date();
     await request.save();
 
+    // Réponse à la proposition du client : type de transaction, l'e-mail part
+    // même s'il a coupé « Rappels par e-mail » (voir TYPES_TRANSACTION).
     await notify(
       request.employer,
-      "system",
+      "employment_response",
       action === "accept" ? "✅ Embauche acceptée" : "❌ Embauche refusée",
       action === "accept"
         ? `${request.driver.firstName} ${request.driver.lastName} a accepté votre proposition ${request.contractType.toUpperCase()}. Téléchargez le récapitulatif depuis votre tableau de bord.`
@@ -286,7 +288,7 @@ export const adminReviewEmploymentRequest = async (req, res) => {
 
       await notify(
         request.employer._id,
-        "system",
+        "employment_response",
         "❌ Proposition d'embauche non retenue",
         `Votre proposition ${request.contractType.toUpperCase()} pour ${request.driver.firstName} ${request.driver.lastName} n'a pas été retenue par l'administration.${reason ? ` Motif : ${reason}` : ""}`,
         "/dashboard"

@@ -7,7 +7,7 @@ import DriverEmployment from "./DriverEmployment";
 // Proposition d'embauche d'un chauffeur dans la langue de l'interface
 // (28/12/2026). La confirmation dit ce que fait le serveur : transmission
 // directe au chauffeur (aucune validation de VIT AUTO), réponse annoncée par
-// notification — pas d'e-mail au client.
+// notification et e-mail (filet e-mail des notifications, type de transaction).
 const chauffeur = {
   _id: "6a720fd86c7c2ebcde959773", firstName: "Isaac", lastName: "Bassono", title: null, experience: 7,
   zone: "Casablanca", ville: "Casablanca", country: "MA", status: "approved", images: [], proposeEmploi: true,
@@ -58,7 +58,7 @@ describe("Proposition d'embauche — langues", () => {
     remplirEtEnvoyer(container, "Envoyer la proposition d'embauche");
     expect(await screen.findByText("Proposition envoyée !")).toBeTruthy();
     const texte = screen.getByText(/Votre proposition CDI pour Isaac Bassono/).textContent;
-    expect(texte).toBe("Votre proposition CDI pour Isaac Bassono est transmise directement au chauffeur. Vous recevrez une notification dès sa réponse, et vous pouvez la suivre depuis votre tableau de bord.");
-    await waitFor(() => expect(texte).not.toMatch(/validation|e-mail/));
+    expect(texte).toBe("Votre proposition CDI pour Isaac Bassono est transmise directement au chauffeur. Vous serez prévenu de sa réponse par notification et e-mail, et vous pouvez la suivre depuis votre tableau de bord.");
+    await waitFor(() => expect(texte).not.toMatch(/validation/));
   });
 });
