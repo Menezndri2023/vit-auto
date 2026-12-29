@@ -22,6 +22,13 @@ export const CLAUSE_COMPTE_DE_TEST = {
   $or: [{ isTestAccount: true }, { email: REGEX_EMAIL_DE_TEST }],
 };
 
+// Statistiques de l'administration (29/12/2026) : ni les comptes de test, ni le
+// compte de démonstration (demonstration@vit-auto.com). Celui-ci n'est PAS un
+// compte de test — ses annonces de démonstration doivent rester visibles du
+// public — mais ce n'est pas un partenaire : il était compté parmi les
+// partenaires réels et « activés » de la Direction.
+export const CLAUSE_HORS_STATISTIQUES = { $nor: [CLAUSE_COMPTE_DE_TEST, { email: EMAIL_COMPTE_DEMO }] };
+
 export async function idsComptesDeTest() {
   const enCache = cacheGet(CLE_CACHE);
   if (enCache) return enCache;

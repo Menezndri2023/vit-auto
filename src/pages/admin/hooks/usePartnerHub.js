@@ -9,6 +9,11 @@ export default function usePartnerHub({
   const [pmsShowrooms,setPmsShowrooms]= useState([]);
   const [pmsLoading,  setPmsLoading]  = useState(false);
   const [pmsFilter,   setPmsFilter]   = useState("all");
+  // Vitrines de TOUS les partenaires réels (29/12/2026) — voir
+  // pmsController.getAdminVitrines.
+  const [vitrines,       setVitrines]       = useState([]);
+  const [vitrinesResume, setVitrinesResume] = useState(null);
+  const [vitrinesErreur, setVitrinesErreur] = useState(null);
 
   // ── PMS Admin ─────────────────────────────────────────────────────────────
   const loadPMSAdmin = useCallback(async () => {
@@ -16,13 +21,22 @@ export default function usePartnerHub({
     setPmsLoading(true);
     try {
       const published = pmsFilter === "all" ? "" : `?published=${pmsFilter === "published"}`;
-      const [statsRes, showroomsRes] = await Promise.all([
+      const [statsRes, showroomsRes, vitrinesRes] = await Promise.all([
         fetch("/api/pms/admin/stats",             { headers }),
         fetch(`/api/pms/admin/showrooms${published}`, { headers }),
+        fetch("/api/pms/admin/vitrines",          { headers }),
       ]);
       if (statsRes.ok)     setPmsStats(await statsRes.json());
       if (showroomsRes.ok) setPmsShowrooms((await showroomsRes.json()).showrooms || []);
-    } catch { /* ignore */ }
+      if (vitrinesRes.ok) {
+        const d = await vitrinesRes.json();
+        setVitrines(d.vitrines || []); setVitrinesResume(d.resume || null); setVitrinesErreur(null);
+      } else {
+        // Un refus ou une erreur ne doit jamais ressembler à « aucun partenaire ».
+        const d = await vitrinesRes.json().catch(() => null);
+        setVitrinesErreur(d?.message || `Erreur ${vitrinesRes.status}`);
+      }
+    } catch { setVitrinesErreur("Connexion au serveur impossible."); }
     setPmsLoading(false);
   }, [token, headers, pmsFilter]);
 
@@ -39,6 +53,6 @@ export default function usePartnerHub({
 
   return {
     adminToggleShowroom, loadPMSAdmin, pmsFilter, pmsLoading, pmsShowrooms,
-    pmsStats, setPmsFilter,
+    pmsStats, setPmsFilter, vitrines, vitrinesErreur, vitrinesResume,
   };
 }

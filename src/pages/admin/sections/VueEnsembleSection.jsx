@@ -22,7 +22,7 @@ export default function VueEnsembleSection({
           sub={`+${stats?.users?.newThisMonth || 0} ce mois`} color="#3b82f6" />
         <StatCard icon={<Handshake size={20} aria-hidden="true" />} label="Partenaires" value={stats?.users?.partenaires || 0}
           sub={`${stats?.users?.admins || 0} admin(s)`} color="#10b981" />
-        <StatCard icon={<Car size={20} aria-hidden="true" />} label="Annonces publiées" value={stats?.vehicles?.approved || 0}
+        <StatCard icon={<Car size={20} aria-hidden="true" />} label="Véhicules publiés" value={stats?.vehicles?.approved || 0}
           sub={`${stats?.vehicles?.pending || 0} en attente`} color="#33508f" />
         <StatCard icon={<ClipboardList size={20} aria-hidden="true" />} label="Commandes totales" value={stats?.bookings?.total || 0}
           sub={`+${stats?.bookings?.newThisMonth || 0} ce mois`} color="#f59e0b" />
@@ -37,6 +37,12 @@ export default function VueEnsembleSection({
           sub="Demandes reçues"
           color="#ff4d2d" />
       </div>
+      {stats?.exclus && (stats.exclus.comptesTest > 0 || stats.exclus.annoncesDemo > 0) && (
+        <p data-testid="exclus-vue-ensemble" style={{ fontSize: ".78rem", color: "#64748b", margin: "-4px 0 14px" }}>
+          Chiffres réels : hors {stats.exclus.comptesTest} compte{stats.exclus.comptesTest > 1 ? "s" : ""} de test
+          {" "}et hors compte de démonstration ({stats.exclus.annoncesDemo} véhicule{stats.exclus.annoncesDemo > 1 ? "s" : ""} de démonstration).
+        </p>
+      )}
 
       {/* ── À TRAITER AUJOURD'HUI ────────────────────────────────
           File unique : tout ce qui attend une décision, au même

@@ -1,4 +1,5 @@
 import logger from "../utils/logger.js";
+import { CLAUSE_HORS_STATISTIQUES } from "../utils/comptesDeTest.js";
 import crypto from "crypto";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
@@ -676,12 +677,18 @@ export const adminStats = async (req, res) => {
       PartnerOnboarding.countDocuments(),
       PartnerOnboarding.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       PartnerOnboarding.aggregate([{ $group: { _id: "$partnerType", count: { $sum: 1 } } }]),
-      PartnerOnboarding.countDocuments({ isFoundingPartner: true, "commissions.lockedAt": { $ne: null } }),
+      PartnerOnboarding.distinct("userId", { isFoundingPartner: true, "commissions.lockedAt": { $ne: null } }),
     ]);
+    // Fondateurs ACTIFS = dossier accepté ET compte toujours présent, hors
+    // comptes de test (29/12/2026) : un dossier dont le compte a été supprimé
+    // était compté (3 affichés pour 2 Fondateurs réels en production).
+    const activeFounders = founders.length
+      ? await User.countDocuments({ _id: { $in: founders }, role: "partenaire", ...CLAUSE_HORS_STATISTIQUES })
+      : 0;
 
     res.json({
       total,
-      activeFounders: founders,
+      activeFounders,
       byStatus:  Object.fromEntries(byStatus.map((x) => [x._id, x.count])),
       byType:    Object.fromEntries(byType.map((x)   => [x._id, x.count])),
     });

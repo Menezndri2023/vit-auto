@@ -17,6 +17,7 @@ import { slugUnique } from "../utils/slugPartenaire.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { deviseDuPaysConnu } from "../utils/deviseImport.js";
+import { partenairesReels, evaluerActivations } from "../services/activationPartenaire.js";
 const APP_URL = process.env.APP_URL || "https://vit-auto.com";
 
 // Bug réel corrigé (audit exhaustif routes) : getLead/updateLead/
@@ -889,6 +890,73 @@ export async function getAdminPMSStats(req, res) {
     res.json({ totalShowrooms, publishedShowrooms, totalLeads, wonLeads, totalQuotes, acceptedQuotes });
   } catch (err) {
     logger.error("[PMS]", err);
+    res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
+  }
+}
+
+// ── ADMIN — Vitrines de TOUS les partenaires réels (29/12/2026) ──────────────
+// L'onglet « Vitrines partenaires » ne lisait que les showrooms de l'espace pro
+// (PartnerShowroom), une option que chaque partenaire configure lui-même :
+// 0 en production pour 22 partenaires réels, l'onglet paraissait vide alors
+// que chaque partenaire a sa page publique (/partner/:id, ou /p/:slug). On part
+// donc des partenaires réels (comptes de test exclus, même source que la
+// Direction) et on donne pour chacun ce que voit un visiteur : ses offres en
+// ligne par métier (approuvées, disponibles, chiffrées — mêmes critères que
+// l'activation), l'adresse de sa page et son showroom s'il en a un.
+export async function getAdminVitrines(req, res) {
+  try {
+    const partenaires = await partenairesReels();
+    const ids = partenaires.map((p) => p._id);
+    const [activations, entreprises, showrooms, slugs] = await Promise.all([
+      evaluerActivations(partenaires),
+      PartnerBusiness.find({ owner: { $in: ids } }).select("owner companyName isDefault createdAt").sort({ isDefault: -1, createdAt: 1 }).lean(),
+      PartnerShowroom.find({ partnerId: { $in: ids } }).select("partnerId companyName slug isPublished viewCount").lean(),
+      User.find({ _id: { $in: ids } }).select("vitrineSlug lastLogin isActive kycStatus").lean(),
+    ]);
+    const entrepriseDe = new Map();
+    for (const b of entreprises) if (!entrepriseDe.has(String(b.owner))) entrepriseDe.set(String(b.owner), b.companyName);
+    const showroomDe = new Map(showrooms.map((s) => [String(s.partnerId), s]));
+    const complementDe = new Map(slugs.map((u) => [String(u._id), u]));
+    const vitrines = partenaires.map((p) => {
+      const k = String(p._id);
+      const a = activations.get(k);
+      const c = complementDe.get(k) || {};
+      const sh = showroomDe.get(k);
+      return {
+        _id: p._id,
+        prenom: p.firstName || "", nom: p.lastName || "", email: p.email || "", telephone: p.phone || "",
+        entreprise: entrepriseDe.get(k) || null,
+        metier: p.partnerActivity || null,
+        pays: p.country || null,
+        isFounder: !!p.isFounder,
+        validationPartenaire: p.validationPartenaire || null,
+        kycStatus: c.kycStatus || null,
+        isActive: c.isActive !== false,
+        derniereConnexion: c.lastLogin || null,
+        inscritLe: p.createdAt || null,
+        statut: a?.statut || "inscrit",
+        manquants: a?.manquants || [],
+        offres: a?.offres || { vehicules: 0, chauffeurs: 0, activites: 0, pieces: 0, annoncesExport: 0, total: 0 },
+        demandesRecues: a?.premieresDemandes?.recues || 0,
+        adresse: c.vitrineSlug ? `/p/${c.vitrineSlug}` : `/partner/${k}`,
+        adresseCourte: !!c.vitrineSlug,
+        showroom: sh ? { _id: sh._id, nom: sh.companyName || null, slug: sh.slug || null, publie: !!sh.isPublished, vues: sh.viewCount || 0 } : null,
+      };
+    }).sort((x, y) => y.offres.total - x.offres.total || new Date(y.inscritLe || 0) - new Date(x.inscritLe || 0));
+    const enLigne = vitrines.filter((v) => v.offres.total > 0).length;
+    res.json({
+      vitrines,
+      resume: {
+        partenaires: vitrines.length,
+        avecOffresEnLigne: enLigne,
+        sansOffre: vitrines.length - enLigne,
+        offresEnLigne: vitrines.reduce((n, v) => n + v.offres.total, 0),
+        adressesCourtes: vitrines.filter((v) => v.adresseCourte).length,
+        showrooms: showrooms.length,
+      },
+    });
+  } catch (err) {
+    logger.error("[PMS] vitrines", err);
     res.status(500).json({ message: "Erreur serveur. Réessayez dans un instant." });
   }
 }

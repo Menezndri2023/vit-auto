@@ -10,7 +10,7 @@ import {
   getMyShowroom, upsertShowroom, publishShowroom,
   getPublicShowroom, getPublicShowrooms,
   getPerformanceScore,
-  getAdminPMSStats, getAdminShowrooms, adminToggleShowroom,
+  getAdminPMSStats, getAdminShowrooms, adminToggleShowroom, getAdminVitrines,
 } from "../controllers/pmsController.js";
 
 const router = express.Router();
@@ -80,6 +80,7 @@ const requireAdmin = (req, res, next) => {
 const isAdmin = [protect, requireAdmin];
 
 router.get  ("/admin/stats",              isAdmin, getAdminPMSStats);
+router.get  ("/admin/vitrines",           isAdmin, getAdminVitrines);
 router.get  ("/admin/showrooms",          isAdmin, getAdminShowrooms);
 router.patch("/admin/showrooms/:id/toggle", vid, isAdmin, requireAdminScope("partners"), adminToggleShowroom);
 

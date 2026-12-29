@@ -7,6 +7,7 @@ import User from "../models/User.js";
 import Booking from "../models/Booking.js";
 import Vehicle from "../models/Vehicle.js";
 import Driver from "../models/Driver.js";
+import { idsComptesDeTest, CLAUSE_COMPTE_DE_TEST, CLAUSE_HORS_STATISTIQUES } from "../utils/comptesDeTest.js";
 import Notification from "../models/Notification.js";
 import { sendEmail, identityRejectedTemplate } from "../config/email.js";
 import { identiteComplete, FILTRE_IDENTITE_EN_ATTENTE } from "../utils/statutIdentite.js";
@@ -529,6 +530,17 @@ export const getAdminStats = async (req, res) => {
     const now   = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), 1); // 1er du mois courant
 
+    // Vrais chiffres (29/12/2026) : comptes de test et annonces de démonstration
+    // EXCLUS, comme dans la Direction. La Vue d'ensemble annonçait 29 partenaires
+    // et 461 annonces publiées quand la Direction en comptait 22 et 406 : les 12
+    // comptes de test et les 55 annonces de démonstration gonflaient ces cartes.
+    // Leur nombre est renvoyé à part (« exclus ») pour rester visible.
+    const test = await idsComptesDeTest();
+    const reel = CLAUSE_HORS_STATISTIQUES;
+    const horsTest = (champ) => (test.length ? { [champ]: { $nin: test } } : {});
+    const annonce = { ...horsTest("owner"), demo: { $ne: true } };
+    const commande = horsTest("client");
+
     const [
       totalClients,
       totalPartenaires,
@@ -546,21 +558,25 @@ export const getAdminStats = async (req, res) => {
       newUsersThisMonth,
       newBookingsThisMonth,
     ] = await Promise.all([
-      User.countDocuments({ role: "client" }),
-      User.countDocuments({ role: "partenaire" }),
-      User.countDocuments({ role: "admin" }),
-      User.countDocuments({ isActive: false }),
-      Vehicle.countDocuments({ status: "approved" }),
-      Vehicle.countDocuments({ status: "pending" }),
-      Vehicle.countDocuments({ status: "rejected" }),
-      Driver.countDocuments({ status: "approved" }),
-      Booking.countDocuments(),
-      Booking.countDocuments({ status: "pending" }),
-      Booking.countDocuments({ status: { $in: ["confirmed", "preparing", "ready", "in_progress"] } }),
-      Booking.countDocuments({ status: "completed" }),
-      Booking.countDocuments({ status: "cancelled" }),
-      User.countDocuments({ createdAt: { $gte: start } }),
-      Booking.countDocuments({ createdAt: { $gte: start } }),
+      User.countDocuments({ ...reel, role: "client" }),
+      User.countDocuments({ ...reel, role: "partenaire" }),
+      User.countDocuments({ ...reel, role: "admin" }),
+      User.countDocuments({ ...reel, isActive: false }),
+      Vehicle.countDocuments({ ...annonce, status: "approved" }),
+      Vehicle.countDocuments({ ...annonce, status: "pending" }),
+      Vehicle.countDocuments({ ...annonce, status: "rejected" }),
+      Driver.countDocuments({ ...annonce, status: "approved" }),
+      Booking.countDocuments(commande),
+      Booking.countDocuments({ ...commande, status: "pending" }),
+      Booking.countDocuments({ ...commande, status: { $in: ["confirmed", "preparing", "ready", "in_progress"] } }),
+      Booking.countDocuments({ ...commande, status: "completed" }),
+      Booking.countDocuments({ ...commande, status: "cancelled" }),
+      User.countDocuments({ ...reel, role: { $in: ["client", "partenaire"] }, createdAt: { $gte: start } }),
+      Booking.countDocuments({ ...commande, createdAt: { $gte: start } }),
+    ]);
+    const [comptesTest, annoncesDemo] = await Promise.all([
+      User.countDocuments(CLAUSE_COMPTE_DE_TEST),
+      Vehicle.countDocuments({ demo: true, status: "approved" }),
     ]);
 
     // Revenus = volume des commandes TERMINÉES, tous services (décision de
@@ -587,6 +603,7 @@ export const getAdminStats = async (req, res) => {
 
     // Répartition par type de booking
     const bookingsByType = await Booking.aggregate([
+      { $match: commande },
       { $group: { _id: "$type", count: { $sum: 1 } } },
     ]);
 
@@ -603,6 +620,7 @@ export const getAdminStats = async (req, res) => {
         blocked: blockedUsers,
         newThisMonth: newUsersThisMonth,
       },
+      exclus: { comptesTest, annoncesDemo },
       vehicles: {
         approved: approvedVehicles,
         pending: pendingVehicles,

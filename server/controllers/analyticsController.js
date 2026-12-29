@@ -3,6 +3,7 @@ import Booking from "../models/Booking.js";
 import IETransaction from "../models/IETransaction.js";
 import User from "../models/User.js";
 import { arrondirLocal, DEVISE_PAR_DEFAUT } from "../utils/montantLocal.js";
+import { idsComptesDeTest, CLAUSE_HORS_STATISTIQUES } from "../utils/comptesDeTest.js";
 
 // ── GET /api/analytics/admin ────────────────────────────────────────────────
 // Vue "Analytics Avancé" de l'admin — construite entièrement à partir des
@@ -12,6 +13,12 @@ export const getAnalytics = async (req, res) => {
   try {
     const now   = new Date();
     const since = new Date(now.getFullYear(), now.getMonth() - 11, 1); // 12 mois glissants
+    // Comptes de test exclus (29/12/2026), comme la Direction et la Vue
+    // d'ensemble : la courbe des inscriptions comptait les 12 comptes de test
+    // et les administrateurs (46 « nouveaux comptes » pour 31 clients et
+    // partenaires réels), les réservations de test entraient dans les tendances.
+    const test = await idsComptesDeTest();
+    const horsTest = test.length ? { client: { $nin: test } } : {};
 
     const [monthlyBookings, byCurrency, byType, byCountry, monthlyUsers, ieByStatus, ieMonthly] = await Promise.all([
       // Tendance mensuelle réservations : volume (toutes réservations créées,
@@ -20,7 +27,7 @@ export const getAnalytics = async (req, res) => {
       // CA affiché ici divergeait du panneau "par devise" ci-dessous, qui lui
       // filtre déjà correctement sur "completed" ; bug réel corrigé en audit).
       Booking.aggregate([
-        { $match: { createdAt: { $gte: since } } },
+        { $match: { ...horsTest, createdAt: { $gte: since } } },
         { $group: {
           // Lot 3b-2 (zéro conversion) : jamais de CA additionné entre devises.
           _id:        { y: { $year: "$createdAt" }, m: { $month: "$createdAt" }, devise: { $ifNull: ["$devise", "USD"] } },
@@ -32,19 +39,19 @@ export const getAnalytics = async (req, res) => {
       ]),
       // Répartition par devise (commandes terminées uniquement — CA réel)
       Booking.aggregate([
-        { $match: { status: "completed" } },
+        { $match: { ...horsTest, status: "completed" } },
         { $group: { _id: { $ifNull: ["$devise", "USD"] }, total: { $sum: "$montantTotal" }, count: { $sum: 1 } } },
         { $sort: { total: -1 } },
       ]),
       // Répartition par type de service
       Booking.aggregate([
-        { $match: { status: "completed" } },
+        { $match: { ...horsTest, status: "completed" } },
         { $group: { _id: { type: "$type", devise: { $ifNull: ["$devise", "USD"] } }, total: { $sum: "$montantTotal" }, commission: { $sum: "$commissionAmount" }, count: { $sum: 1 } } },
         { $sort: { total: -1 } },
       ]),
       // Répartition par pays du CLIENT (d'où viennent nos utilisateurs actifs)
       Booking.aggregate([
-        { $match: { status: "completed", client: { $ne: null } } },
+        { $match: { status: "completed", client: { $ne: null, ...(test.length ? { $nin: test } : {}) } } },
         { $lookup: { from: "users", localField: "client", foreignField: "_id", as: "clientUser" } },
         { $unwind: "$clientUser" },
         { $group: { _id: { pays: { $ifNull: ["$clientUser.country", "—"] }, devise: { $ifNull: ["$devise", "USD"] } }, total: { $sum: "$montantTotal" }, count: { $sum: 1 } } },
@@ -53,7 +60,7 @@ export const getAnalytics = async (req, res) => {
       ]),
       // Croissance utilisateurs (nouveaux comptes / mois)
       User.aggregate([
-        { $match: { createdAt: { $gte: since } } },
+        { $match: { ...CLAUSE_HORS_STATISTIQUES, role: { $in: ["client", "partenaire"] }, createdAt: { $gte: since } } },
         { $group: {
           _id:   { y: { $year: "$createdAt" }, m: { $month: "$createdAt" } },
           count: { $sum: 1 },

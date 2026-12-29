@@ -1119,7 +1119,7 @@ export default function AdminPanel() {
   // Partner Hub PMS : voir admin/hooks/usePartnerHub.js.
   const {
     adminToggleShowroom, loadPMSAdmin, pmsFilter, pmsLoading, pmsShowrooms,
-    pmsStats, setPmsFilter,
+    pmsStats, setPmsFilter, vitrines, vitrinesErreur, vitrinesResume,
   } = usePartnerHub({ headers, showToast, token });
 
   // Founding Partners : voir admin/hooks/useFoundingPartners.js.
@@ -1815,7 +1815,7 @@ export default function AdminPanel() {
         { key: "secteurs",         icon: <Compass size={16} aria-hidden="true" />, label: "Secteurs d'activité",     badge: secteursPending || undefined },
         { key: "founding_partners",icon: <Star size={16} aria-hidden="true" />, label: "Partenaires fondateurs" },
         { key: "partner_crm",      icon: <Target size={16} aria-hidden="true" />, label: "Suivi commercial (CRM)", badge: crmTachesAFaire || undefined },
-        { key: "pms_partners",     icon: <Store size={16} aria-hidden="true" />, label: "Vitrines partenaires",          badge: pmsShowrooms.filter(s => !s.isPublished).length || undefined },
+        { key: "pms_partners",     icon: <Store size={16} aria-hidden="true" />, label: "Vitrines partenaires" },
       ],
     },
     {
@@ -3981,6 +3981,9 @@ export default function AdminPanel() {
           pmsShowrooms={pmsShowrooms}
           pmsStats={pmsStats}
           setPmsFilter={setPmsFilter}
+          vitrines={vitrines}
+          vitrinesErreur={vitrinesErreur}
+          vitrinesResume={vitrinesResume}
         />
       )}
 

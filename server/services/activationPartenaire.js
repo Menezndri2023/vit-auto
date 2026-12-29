@@ -7,7 +7,7 @@ import ImportExportListing from "../models/ImportExportListing.js";
 import Booking from "../models/Booking.js";
 import SalesLead from "../models/SalesLead.js";
 import IETransaction from "../models/IETransaction.js";
-import { CLAUSE_COMPTE_DE_TEST } from "../utils/comptesDeTest.js";
+import { CLAUSE_HORS_STATISTIQUES } from "../utils/comptesDeTest.js";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ACTIVATION DES PARTENAIRES (prompt maître §6 et §12.2, 2026-10-28)
@@ -152,7 +152,8 @@ export async function evaluerActivations(users) {
 export const CHAMPS_PARTENAIRE = "firstName lastName email phone country emailVerified phoneVerified validationPartenaire partnerActivity partnerActivities createdAt isFounder";
 
 export async function partenairesReels(filtre = {}) {
-  return User.find({ role: "partenaire", $nor: [CLAUSE_COMPTE_DE_TEST], ...filtre }).select(CHAMPS_PARTENAIRE).limit(0).lean();
+  // Comptes de test ET compte de démonstration exclus (voir CLAUSE_HORS_STATISTIQUES).
+  return User.find({ role: "partenaire", ...CLAUSE_HORS_STATISTIQUES, ...filtre }).select(CHAMPS_PARTENAIRE).limit(0).lean();
 }
 
 export async function activationDe(userId) {
