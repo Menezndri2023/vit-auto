@@ -45,6 +45,7 @@ import demandeAssurance from "./demandeAssurance";
 import transactionsImportClient from "./transactionsImportClient";
 import embaucheChauffeur from "./embaucheChauffeur";
 import litigesConditions from "./litigesConditions";
+import adminLeadsVente from "./adminLeadsVente";
 import { CODES, LANGUES } from "./langueUrl";
 
 // ── Une traduction incomplète est pire qu'une traduction absente ────────────
@@ -54,7 +55,7 @@ import { CODES, LANGUES } from "./langueUrl";
 // signale — et surtout, la page déclare `hreflang="ar"` aux moteurs pour un
 // contenu qui n'existe pas vraiment en arabe. Ce test rend l'oubli bruyant.
 
-const MODULES = { accueil, pagesPubliques, services, pourquoi, chrome, faq, aide, catalogue, partenaires, importExport, logistique, reservationActivite, reservationsServices, bonASavoir, espaceClient, espacePartenaire, tableauBordPartenaire, gestionCommande, ongletsPartenaire, messagesTableauBord, fenetresPartenaire, publicationAnnonce, publicationPieceActivite, tableauBordClient, confirmationReservation, incoterms, tableauBordExportateur, annonceImportExport, conditionsIncoterm, suiviImportExport, verificationIdentite, outilsAvancesPartenaire, venteEssai, entitesPartenaire, importFlotte, adhesionFondateur, servicesIntervenants, missionIntervenant, demandeAssurance, transactionsImportClient, embaucheChauffeur, litigesConditions };
+const MODULES = { accueil, pagesPubliques, services, pourquoi, chrome, faq, aide, catalogue, partenaires, importExport, logistique, reservationActivite, reservationsServices, bonASavoir, espaceClient, espacePartenaire, tableauBordPartenaire, gestionCommande, ongletsPartenaire, messagesTableauBord, fenetresPartenaire, publicationAnnonce, publicationPieceActivite, tableauBordClient, confirmationReservation, incoterms, tableauBordExportateur, annonceImportExport, conditionsIncoterm, suiviImportExport, verificationIdentite, outilsAvancesPartenaire, venteEssai, entitesPartenaire, importFlotte, adhesionFondateur, servicesIntervenants, missionIntervenant, demandeAssurance, transactionsImportClient, embaucheChauffeur, litigesConditions, adminLeadsVente };
 
 describe("complétude des traductions", () => {
   it("chaque clé porte les cinq langues, non vides", () => {
