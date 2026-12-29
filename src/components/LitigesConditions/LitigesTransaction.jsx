@@ -2,6 +2,8 @@ import Ico from "../Icone/Ico";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import styles from "./LitigesConditions.module.css";
+import { useI18n } from "../../context/I18nContext";
+import { localeDe, libelleOu } from "../../utils/localeLangue";
 import { texteEcheance } from "../../utils/echeanceLitige";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -29,7 +31,14 @@ const SUIVANTS = {
 };
 const LIBELLE_ACTION = { evidence_requested: "Demander des pièces", under_review: "Passer en examen", resolved: "Rendre une décision", rejected: "Rejeter", closed: "Clore" };
 const PARTIE = { acheteur: "Acheteur", vendeur: "Vendeur", admin: "VIT AUTO" };
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "");
+const fmtDate = (d, lang) => (d ? new Date(d).toLocaleDateString(localeDe(lang), { day: "numeric", month: "short", year: "numeric" }) : "");
+// Libellés dans la langue de l'interface (repli : les tables françaises).
+const libelles = (t) => ({
+  motif: (m) => (LIBELLE_MOTIF[m] ? libelleOu(t, `lit.l.motif.${m}`, LIBELLE_MOTIF[m]) : m),
+  etat: (e) => (ETATS[e] ? libelleOu(t, `lit.l.etat.${e}`, ETATS[e]) : e),
+  action: (a) => (LIBELLE_ACTION[a] ? libelleOu(t, `lit.l.action.${a}`, LIBELLE_ACTION[a]) : a),
+  partie: (p) => (p === "admin" || !PARTIE[p] ? PARTIE[p] : libelleOu(t, `lit.l.partie.${p}`, PARTIE[p])),
+});
 const MAX_MO = 8;
 
 const lireFichier = (fichier) => new Promise((ok, ko) => {
@@ -40,6 +49,8 @@ const lireFichier = (fichier) => new Promise((ok, ko) => {
 });
 
 function Litige({ litige, role, appeler }) {
+  const { t, lang } = useI18n();
+  const L = libelles(t);
   const [texte, setTexte] = useState("");
   const [decision, setDecision] = useState({ vers: null, decision: "", justification: "", note: "" });
   const ouvert = litige.etat !== "closed";
@@ -48,8 +59,8 @@ function Litige({ litige, role, appeler }) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    if (!(f.type.startsWith("image/") || f.type === "application/pdf")) return appeler(null, null, "Formats acceptés : image ou PDF.");
-    if (f.size > MAX_MO * 1024 * 1024) return appeler(null, null, `Fichier trop lourd (${MAX_MO} Mo au plus).`);
+    if (!(f.type.startsWith("image/") || f.type === "application/pdf")) return appeler(null, null, t("lit.l.e.format"));
+    if (f.size > MAX_MO * 1024 * 1024) return appeler(null, null, t("lit.l.e.lourd", { n: MAX_MO }));
     appeler(`/api/litiges/${litige._id}/pieces`, { nom: f.name, fichier: await lireFichier(f) });
   };
   const exigeDecision = decision.vers === "resolved" || decision.vers === "rejected";
@@ -57,31 +68,31 @@ function Litige({ litige, role, appeler }) {
   return (
     <article className={`${styles.litige} ${ouvert ? styles.litigeOuvert : ""}`}>
       <p>
-        <strong>{litige.reference}</strong> — {LIBELLE_MOTIF[litige.motif] || litige.motif}{" "}
-        <span className={`${styles.statut} ${litige.etat === "closed" ? styles.statutClos : ""}`}>{ETATS[litige.etat] || litige.etat}</span>
+        <strong>{litige.reference}</strong> — {L.motif(litige.motif)}{" "}
+        <span className={`${styles.statut} ${litige.etat === "closed" ? styles.statutClos : ""}`}>{L.etat(litige.etat)}</span>
       </p>
-      <p className={styles.muted}>Ouverte le {fmtDate(litige.ouvertLe)} par : {PARTIE[litige.partieOuvrante]} · Réponse attendue : <span data-testid="echeance-litige">{texteEcheance(litige)}</span></p>
+      <p className={styles.muted}>{t("lit.l.ouverteLe", { date: fmtDate(litige.ouvertLe, lang), partie: L.partie(litige.partieOuvrante) ?? "" })} <span data-testid="echeance-litige">{texteEcheance(litige, new Date(), t, lang)}</span></p>
       <p>{litige.description}</p>
       {litige.contexte?.fondsLiberes && (
-        <p className={styles.note}>Le règlement a déjà été effectué entre les parties : VIT AUTO ne détient pas ces fonds et ne peut pas les récupérer.</p>
+        <p className={styles.note}>{t("lit.l.fondsLiberes")}</p>
       )}
       {litige.issue?.decision && (
-        <div className={styles.note}><strong>Décision de VIT AUTO :</strong> {litige.issue.decision}<br /><strong>Justification :</strong> {litige.issue.justification}</div>
+        <div className={styles.note}><strong>{t("lit.l.decisionDe")}</strong> {litige.issue.decision}<br /><strong>{t("lit.l.justificationDe")}</strong> {litige.issue.justification}</div>
       )}
 
       {litige.pieces?.length > 0 && (
         <>
-          <h4 className={styles.sousTitre}>Pièces</h4>
+          <h4 className={styles.sousTitre}>{t("lit.l.pieces")}</h4>
           <ul className={styles.liste}>
-            {litige.pieces.map((p) => <li key={p._id}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.nom}</a> — {PARTIE[p.partie]}, {fmtDate(p.le)}</li>)}
+            {litige.pieces.map((p) => <li key={p._id}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.nom}</a> — {L.partie(p.partie)}, {fmtDate(p.le, lang)}</li>)}
           </ul>
         </>
       )}
       {litige.messages?.length > 0 && (
         <>
-          <h4 className={styles.sousTitre}>Échanges</h4>
+          <h4 className={styles.sousTitre}>{t("lit.l.echanges")}</h4>
           <ul className={styles.liste}>
-            {litige.messages.map((m) => <li key={m._id}><strong>{PARTIE[m.partie]}</strong> ({fmtDate(m.le)}) : {m.texte}</li>)}
+            {litige.messages.map((m) => <li key={m._id}><strong>{L.partie(m.partie)}</strong> ({fmtDate(m.le, lang)}) : {m.texte}</li>)}
           </ul>
         </>
       )}
@@ -90,15 +101,15 @@ function Litige({ litige, role, appeler }) {
         <>
           <div className={styles.grille}>
             <div className={`${styles.champ} ${styles.pleine}`}>
-              <label htmlFor={`msg-${litige._id}`}>Votre message</label>
+              <label htmlFor={`msg-${litige._id}`}>{t("lit.l.votreMessage")}</label>
               <textarea id={`msg-${litige._id}`} rows={2} value={texte} onChange={(e) => setTexte(e.target.value)} />
             </div>
           </div>
           <div className={styles.actions}>
             <button type="button" className={styles.boutonSec} disabled={!texte.trim()}
-              onClick={() => { appeler(`/api/litiges/${litige._id}/messages`, { texte }); setTexte(""); }}>Envoyer</button>
+              onClick={() => { appeler(`/api/litiges/${litige._id}/messages`, { texte }); setTexte(""); }}>{t("lit.l.envoyer")}</button>
             <label className={styles.boutonSec} style={{ position: "relative", overflow: "hidden" }}>
-              Joindre une pièce (image ou PDF)
+              {t("lit.l.joindre")}
               <input type="file" accept="image/*,application/pdf" onChange={deposer} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} />
             </label>
           </div>
@@ -107,10 +118,10 @@ function Litige({ litige, role, appeler }) {
 
       {role === "admin" && SUIVANTS[litige.etat]?.length > 0 && (
         <>
-          <h4 className={styles.sousTitre}>Instruction (VIT AUTO)</h4>
+          <h4 className={styles.sousTitre}>{t("lit.l.instruction")}</h4>
           <div className={styles.actions}>
             {SUIVANTS[litige.etat].map((v) => (
-              <button key={v} type="button" className={styles.boutonSec} onClick={() => setDecision((d) => ({ ...d, vers: v }))}>{LIBELLE_ACTION[v]}</button>
+              <button key={v} type="button" className={styles.boutonSec} onClick={() => setDecision((d) => ({ ...d, vers: v }))}>{L.action(v)}</button>
             ))}
           </div>
           {decision.vers && (
@@ -118,26 +129,26 @@ function Litige({ litige, role, appeler }) {
               {exigeDecision && (
                 <>
                   <div className={`${styles.champ} ${styles.pleine}`}>
-                    <label htmlFor={`dec-${litige._id}`}>Décision</label>
+                    <label htmlFor={`dec-${litige._id}`}>{t("lit.l.decision")}</label>
                     <textarea id={`dec-${litige._id}`} rows={2} value={decision.decision} onChange={(e) => setDecision((d) => ({ ...d, decision: e.target.value }))} />
                   </div>
                   <div className={`${styles.champ} ${styles.pleine}`}>
-                    <label htmlFor={`jus-${litige._id}`}>Justification</label>
+                    <label htmlFor={`jus-${litige._id}`}>{t("lit.l.justification")}</label>
                     <textarea id={`jus-${litige._id}`} rows={3} value={decision.justification} onChange={(e) => setDecision((d) => ({ ...d, justification: e.target.value }))} />
                   </div>
                 </>
               )}
               <div className={`${styles.champ} ${styles.pleine}`}>
-                <label htmlFor={`note-${litige._id}`}>Note interne (facultative)</label>
+                <label htmlFor={`note-${litige._id}`}>{t("lit.l.noteInterne")}</label>
                 <input id={`note-${litige._id}`} value={decision.note} onChange={(e) => setDecision((d) => ({ ...d, note: e.target.value }))} />
               </div>
               <div className={`${styles.actions} ${styles.pleine}`}>
                 <button type="button" className={styles.bouton}
                   disabled={exigeDecision && (!decision.decision.trim() || !decision.justification.trim())}
                   onClick={() => { appeler(`/api/litiges/${litige._id}/etat`, decision, null, "PATCH"); setDecision({ vers: null, decision: "", justification: "", note: "" }); }}>
-                  Confirmer : {LIBELLE_ACTION[decision.vers]}
+                  {t("lit.l.confirmer", { action: L.action(decision.vers) })}
                 </button>
-                <button type="button" className={styles.boutonSec} onClick={() => setDecision({ vers: null, decision: "", justification: "", note: "" })}>Annuler</button>
+                <button type="button" className={styles.boutonSec} onClick={() => setDecision({ vers: null, decision: "", justification: "", note: "" })}>{t("lit.annuler")}</button>
               </div>
             </div>
           )}
@@ -148,6 +159,8 @@ function Litige({ litige, role, appeler }) {
 }
 
 export default function LitigesTransaction({ txId, role, ouvrable, type = "ie" }) {
+  const { t } = useI18n();
+  const L = libelles(t);
   const { token } = useAuth();
   const [litiges, setLitiges] = useState(null);
   const [form, setForm] = useState(null);
@@ -168,7 +181,7 @@ export default function LitigesTransaction({ txId, role, ouvrable, type = "ie" }
     try {
       const r = await fetch(url, { method: methode, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(corps) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.message || "Action impossible.");
+      if (!r.ok) throw new Error(d.message || t("lit.actionImpossible"));
       setForm(null);
       await charger();
     } catch (e) { setErreur(e.message); } finally { setEnvoi(false); }
@@ -180,40 +193,39 @@ export default function LitigesTransaction({ txId, role, ouvrable, type = "ie" }
 
   return (
     <section className={styles.bloc} aria-labelledby="titre-litiges" aria-busy={envoi}>
-      <h3 id="titre-litiges" className={styles.titre}><Ico e="⚖️" /> Réclamations</h3>
+      <h3 id="titre-litiges" className={styles.titre}><Ico e="⚖️" /> {t("lit.l.titre")}</h3>
       <p className={styles.muted}>
-        Une réclamation est instruite par l'équipe VIT AUTO avec les deux parties. Elle ne modifie pas le suivi de la
-        transaction et ne bloque aucun fonds.
+        {t("lit.l.intro")}
       </p>
       {type === "reservation" && role === "admin" && (
-        <p className={styles.note}>La suite de la réservation (validation, annulation, remboursement) se décide avec « Résoudre la contestation » ; cette décision clôt la réclamation.</p>
+        <p className={styles.note}>{t("lit.l.adminResa")}</p>
       )}
       {type === "logistique" && role === "admin" && (
-        <p className={styles.note}>La suite de la demande se décide par l'intervention logistique (clôture, reprise du transport, annulation) ; cette décision clôt la réclamation.</p>
+        <p className={styles.note}>{t("lit.l.adminLog")}</p>
       )}
       {litiges.map((l) => <Litige key={l._id} litige={l} role={role} appeler={appeler} />)}
 
       {ouvrable && type === "ie" && !enCours && !form && (
         <div className={styles.actions}>
-          <button type="button" className={styles.boutonSec} onClick={() => setForm({ motif: "non_conforme", description: "" })}>Ouvrir une réclamation</button>
+          <button type="button" className={styles.boutonSec} onClick={() => setForm({ motif: "non_conforme", description: "" })}>{t("lit.l.ouvrir")}</button>
         </div>
       )}
       {form && (
         <div className={styles.grille}>
           <div className={styles.champ}>
-            <label htmlFor="lit-motif">Motif</label>
+            <label htmlFor="lit-motif">{t("lit.l.motif")}</label>
             <select id="lit-motif" value={form.motif} onChange={(e) => setForm((f) => ({ ...f, motif: e.target.value }))}>
-              {MOTIFS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {MOTIFS.map(([v]) => <option key={v} value={v}>{L.motif(v)}</option>)}
             </select>
           </div>
           <div className={`${styles.champ} ${styles.pleine}`}>
-            <label htmlFor="lit-desc">Décrivez le problème</label>
+            <label htmlFor="lit-desc">{t("lit.l.decrivez")}</label>
             <textarea id="lit-desc" rows={3} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
           </div>
           <div className={`${styles.actions} ${styles.pleine}`}>
             <button type="button" className={styles.bouton} disabled={envoi || form.description.trim().length < 10}
-              onClick={() => appeler(`/api/import-export/transactions/${txId}/litiges`, form)}>Ouvrir la réclamation</button>
-            <button type="button" className={styles.boutonSec} onClick={() => setForm(null)}>Annuler</button>
+              onClick={() => appeler(`/api/import-export/transactions/${txId}/litiges`, form)}>{t("lit.l.ouvrirLa")}</button>
+            <button type="button" className={styles.boutonSec} onClick={() => setForm(null)}>{t("lit.annuler")}</button>
           </div>
         </div>
       )}
