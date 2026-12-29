@@ -52,6 +52,7 @@ import transactionsImportClient from "./transactionsImportClient.js";
 import embaucheChauffeur from "./embaucheChauffeur.js";
 import litigesConditions from "./litigesConditions.js";
 import adminLeadsVente from "./adminLeadsVente.js";
+import espaceTransit from "./espaceTransit.js";
 
 const translations = {
 
@@ -884,4 +885,4 @@ const translations = {
 // Fusion des vagues. En cas de clé en double, le module le plus récent gagne —
 // mais i18n.completude.test.js refuse les doublons : deux définitions d'une
 // même clé, c'est une traduction qu'on croit corriger sans effet.
-export default { ...translations, ...accueil, ...pagesPubliques, ...LIBELLES_METIER, ...services, ...pourquoi, ...chrome, ...faq, ...aide, ...catalogue, ...partenaires, ...importExport, ...tarifs, ...connexion, ...logistique, ...reservationActivite, ...reservationsServices, ...bonASavoir, ...espaceClient, ...espacePartenaire, ...tableauBordPartenaire, ...gestionCommande, ...ongletsPartenaire, ...messagesTableauBord, ...fenetresPartenaire, ...publicationAnnonce, ...publicationPieceActivite, ...tableauBordClient, ...confirmationReservation, ...incoterms, ...tableauBordExportateur, ...annonceImportExport, ...conditionsIncoterm, ...suiviImportExport, ...verificationIdentite, ...outilsAvancesPartenaire, ...venteEssai, ...entitesPartenaire, ...importFlotte, ...adhesionFondateur, ...servicesIntervenants, ...missionIntervenant, ...demandeAssurance, ...transactionsImportClient, ...embaucheChauffeur, ...litigesConditions, ...adminLeadsVente };
+export default { ...translations, ...accueil, ...pagesPubliques, ...LIBELLES_METIER, ...services, ...pourquoi, ...chrome, ...faq, ...aide, ...catalogue, ...partenaires, ...importExport, ...tarifs, ...connexion, ...logistique, ...reservationActivite, ...reservationsServices, ...bonASavoir, ...espaceClient, ...espacePartenaire, ...tableauBordPartenaire, ...gestionCommande, ...ongletsPartenaire, ...messagesTableauBord, ...fenetresPartenaire, ...publicationAnnonce, ...publicationPieceActivite, ...tableauBordClient, ...confirmationReservation, ...incoterms, ...tableauBordExportateur, ...annonceImportExport, ...conditionsIncoterm, ...suiviImportExport, ...verificationIdentite, ...outilsAvancesPartenaire, ...venteEssai, ...entitesPartenaire, ...importFlotte, ...adhesionFondateur, ...servicesIntervenants, ...missionIntervenant, ...demandeAssurance, ...transactionsImportClient, ...embaucheChauffeur, ...litigesConditions, ...adminLeadsVente, ...espaceTransit };
