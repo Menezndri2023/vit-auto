@@ -1,4 +1,5 @@
 import logger from "../utils/logger.js";
+import { escapeHtml } from "../services/communication/templates/shared/components.js";
 import PartnerCertification from "../models/PartnerCertification.js";
 import PartnerOnboarding from "../models/PartnerOnboarding.js";
 import User from "../models/User.js";
@@ -515,8 +516,8 @@ export const adminReviewLevel = async (req, res) => {
       subject: `VIT AUTO — Certification Partenaire — Niveau ${lvlNum}`,
       html: `<div style="font-family:Arial,sans-serif;padding:24px;max-width:560px;margin:0 auto">
         <h2 style="color:#0f1b3f">🏆 VIT AUTO — Certification Partenaire</h2>
-        <p>Bonjour <strong>${user?.firstName || "Partenaire"}</strong>,</p>
-        <p>${notifMsg}</p>
+        <p>Bonjour <strong>${escapeHtml(user?.firstName || "Partenaire")}</strong>,</p>
+        <p>${escapeHtml(notifMsg)}</p>
         ${decision === "rejected" ? `<p>Veuillez corriger votre dossier et resoumettre : <a href="${process.env.APP_URL || "http://localhost:5173"}/partner-certification">Tableau de certification</a></p>` : ""}
         ${cert.certificationBadge !== "none" ? `<p>🎉 Badge obtenu : <strong>${cert.certificationBadge.toUpperCase()}</strong></p>` : ""}
         <p style="color:#64748b;font-size:0.85rem">L'équipe VIT AUTO</p>
@@ -600,9 +601,9 @@ export const adminAssignBadge = async (req, res) => {
           <h1 style="color:#f59e0b;margin:0;font-size:2rem">${badge === "premium" ? "⭐" : badge === "fondateur" ? "🏆" : "🟢"}</h1>
           <h2 style="color:#fff;margin:8px 0 0">${badgeLabels[badge]}</h2>
         </div>
-        <p>Bonjour <strong>${user?.firstName || "Partenaire"}</strong>,</p>
+        <p>Bonjour <strong>${escapeHtml(user?.firstName || "Partenaire")}</strong>,</p>
         <p>Félicitations ! Votre dossier de certification VIT AUTO a été intégralement validé.</p>
-        ${publicStatement ? `<p style="background:#fffbeb;border-left:4px solid #f59e0b;padding:12px;border-radius:4px">"${publicStatement}"</p>` : ""}
+        ${publicStatement ? `<p style="background:#fffbeb;border-left:4px solid #f59e0b;padding:12px;border-radius:4px">"${escapeHtml(publicStatement)}"</p>` : ""}
         <p>Votre badge est désormais visible sur votre profil et vos annonces.</p>
         <p style="color:#64748b;font-size:0.85rem">L'équipe VIT AUTO — certification@vit-auto.com</p>
       </div>`,

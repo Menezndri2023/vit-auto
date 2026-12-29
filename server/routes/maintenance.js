@@ -3,6 +3,7 @@ import express from "express";
 import { authenticate, authorizeAdmin } from "../middleware/auth.js";
 import { calculerEtatMaintenance, ACTION_REFUS_PUBLICATION } from "../utils/maintenanceWatchdog.js";
 import AuditLog from "../models/AuditLog.js";
+import { resumeSecurite } from "../utils/journalSecurite.js";
 import logger from "../utils/logger.js";
 
 const router = express.Router();
@@ -16,6 +17,17 @@ router.get("/", authenticate, authorizeAdmin, async (req, res) => {
   } catch (err) {
     logger.error("GET /api/admin/maintenance:", err);
     res.status(500).json({ message: "Vérifications indisponibles." });
+  }
+});
+
+// Journal de sécurité (2026-12-29) : tentatives d'intrusion des 7 derniers
+// jours par type, et les 30 dernières (voir utils/journalSecurite.js).
+router.get("/securite", authenticate, authorizeAdmin, async (req, res) => {
+  try {
+    res.json(await resumeSecurite({ jours: 7 }));
+  } catch (err) {
+    logger.error("GET /api/admin/maintenance/securite:", err);
+    res.status(500).json({ message: "Journal de sécurité indisponible." });
   }
 });
 

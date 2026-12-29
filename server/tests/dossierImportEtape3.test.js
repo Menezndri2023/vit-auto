@@ -18,7 +18,7 @@ const jetonDe = (lien) => new URL(lien, "https://x").searchParams.get("jeton");
 async function prestataire(admin, types) {
   const adresse = email();
   const inv = await appeler(t.creerInvitation, { user: admin, body: { email: adresse, raisonSociale: "Contrôle Auto", types } });
-  await appeler(t.inscrirePrestataire, { body: { jeton: jetonDe(corps(inv).lien), firstName: "Awa", lastName: "Diop", password: "motdepasse123" } });
+  await appeler(t.inscrirePrestataire, { body: { jeton: jetonDe(corps(inv).lien), firstName: "Awa", lastName: "Diop", password: "Cheval-Bleu-Riviere-42" } });
   return User.findOne({ email: adresse });
 }
 

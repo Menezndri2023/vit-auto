@@ -1,4 +1,5 @@
 import { reevaluerPartenaire } from "../services/validationPartenaire.js";
+import { escapeHtml } from "../services/communication/templates/shared/components.js";
 import logger from "../utils/logger.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
@@ -618,8 +619,8 @@ export const adminReviewKyc = async (req, res) => {
         subject: `VIT AUTO — ${notif.titre}`,
         html:    `<div style="font-family:Arial,sans-serif;padding:24px;max-width:560px;margin:0 auto">
           <h2 style="color:#0f1b3f">${celebrate ? "🎉" : "🚗"} VIT AUTO — Mise à jour KYC</h2>
-          <p>Bonjour <strong>${user.firstName}</strong>,</p>
-          <p>${notif.message}</p>
+          <p>Bonjour <strong>${escapeHtml(user.firstName)}</strong>,</p>
+          <p>${escapeHtml(notif.message)}</p>
           ${decision === "REFUSE" ? `<p>Pour resoumettre votre dossier, rendez-vous sur : <a href="${process.env.APP_URL || "http://localhost:5173"}/kyc">Ma vérification KYC</a></p>` : ""}
           ${decision === "VERIFIE" ? `<p>${isPartner ? `Rendez-vous sur votre <a href="${process.env.APP_URL || "http://localhost:5173"}/vendor/dashboard">tableau de bord partenaire</a> pour publier votre première annonce.` : `Vous pouvez maintenant réserver des véhicules sur <a href="${process.env.APP_URL || "http://localhost:5173"}/catalogue">notre catalogue</a>.`}</p>` : ""}
           <p style="color:#64748b;font-size:0.85rem">L'équipe VIT AUTO</p>

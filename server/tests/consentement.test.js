@@ -12,7 +12,7 @@ let n = 0;
 const inscrire = async (consentements) => {
   const { req, res } = mockReqRes({ body: {
     firstName: "Awa", lastName: "Koné", email: `c${++n}-${Date.now()}@vitauto-fixtures.fr`,
-    password: "MotDePasse123", birthDate: "1990-01-01", ...(consentements ? { consentements } : {}),
+    password: "Cheval-Bleu-Riviere-42", birthDate: "1990-01-01", ...(consentements ? { consentements } : {}),
   } });
   await register(req, res);
   return res;

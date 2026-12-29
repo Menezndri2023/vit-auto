@@ -1,4 +1,5 @@
 import { MaintenanceSection } from "./MaintenanceSection.jsx";
+import { JournalSecurite } from "./JournalSecurite.jsx";
 import styles from "../../AdminPanel.module.css";
 import { Plug, Stethoscope, Timer } from "lucide-react";
 import { BoutonActualiser, EnTeteSection } from "../shared.jsx";
@@ -111,6 +112,7 @@ export default function SanteSystemeSection({
           )}
         </>
       )}
+      <JournalSecurite headers={headers} />
       <MaintenanceSection headers={headers} />
     </div>
   );

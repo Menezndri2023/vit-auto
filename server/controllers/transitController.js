@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { motDePasseTropCourant, MESSAGE_MOT_DE_PASSE_COURANT } from "../utils/motDePasseCourant.js";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import Prestataire, { TYPES_PRESTATAIRE } from "../models/Prestataire.js";
@@ -209,6 +210,7 @@ export const inscrirePrestataire = async (req, res) => {
     if (!password || String(password).length < 8 || String(password).length > 128) {
       return res.status(400).json({ message: "Le mot de passe doit contenir entre 8 et 128 caractères." });
     }
+    if (motDePasseTropCourant(password)) return res.status(400).json({ message: MESSAGE_MOT_DE_PASSE_COURANT });
     if (await User.exists({ email: inv.email })) return res.status(409).json({ message: "Un compte existe déjà avec cette adresse." });
 
     // L'invitation est consommée AVANT la création : deux envois simultanés du

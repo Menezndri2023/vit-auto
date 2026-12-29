@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { motDePasseTropCourant, MESSAGE_MOT_DE_PASSE_COURANT } from "../utils/motDePasseCourant.js";
 import { ACTIVITIES, ENTITY_TYPES } from "../constants/partnerTaxonomy.js";
 
 // Origine d’une inscription : acceptée telle quelle — une étiquette de campagne
@@ -8,7 +9,8 @@ const origineSchema = z.any().optional();
 
 const password = z.string()
   .min(8, "Mot de passe : 8 caractères minimum")
-  .max(128, "Mot de passe trop long");
+  .max(128, "Mot de passe trop long")
+  .refine((m) => !motDePasseTropCourant(m), MESSAGE_MOT_DE_PASSE_COURANT);
 
 // Email et téléphone sont mutuellement facultatifs — l'un des deux est requis
 // (voir register() dans authController.js : inscription "email OU téléphone").

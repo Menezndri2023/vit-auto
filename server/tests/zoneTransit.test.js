@@ -16,7 +16,7 @@ async function inviterEtInscrire(admin, adresse = email()) {
   const inv = await appeler(t.creerInvitation, { user: admin, body: { email: adresse, raisonSociale: "Transit Abidjan SARL", types: ["transitaire"], pays: ["CI", "XX"], ports: ["CIABJ"] } });
   expect(inv.status).toHaveBeenCalledWith(201);
   const jeton = jetonDe(corps(inv).lien);
-  const res = await appeler(t.inscrirePrestataire, { body: { jeton, firstName: "Koffi", lastName: "Yao", password: "motdepasse123" } });
+  const res = await appeler(t.inscrirePrestataire, { body: { jeton, firstName: "Koffi", lastName: "Yao", password: "Cheval-Bleu-Riviere-42" } });
   expect(res.status).toHaveBeenCalledWith(201);
   return { user: await User.findOne({ email: adresse }), jeton };
 }
@@ -30,12 +30,12 @@ describe("zone Transit : inscription sur invitation seulement", () => {
     const profil = await Prestataire.findOne({ user: user._id }).lean();
     expect(profil.pays).toEqual(["CI"]);            // pays hors trajets écarté
     expect(profil.ports).toEqual(["CIABJ"]);
-    const rejoue = await appeler(t.inscrirePrestataire, { body: { jeton, firstName: "X", lastName: "Y", password: "motdepasse123" } });
+    const rejoue = await appeler(t.inscrirePrestataire, { body: { jeton, firstName: "X", lastName: "Y", password: "Cheval-Bleu-Riviere-42" } });
     expect(rejoue.status).toHaveBeenCalledWith(404);
   });
 
   it("sans invitation valide, aucune inscription possible", async () => {
-    const res = await appeler(t.inscrirePrestataire, { body: { jeton: "a".repeat(64), firstName: "X", lastName: "Y", password: "motdepasse123" } });
+    const res = await appeler(t.inscrirePrestataire, { body: { jeton: "a".repeat(64), firstName: "X", lastName: "Y", password: "Cheval-Bleu-Riviere-42" } });
     expect(res.status).toHaveBeenCalledWith(404);
     expect((await appeler(t.lireInvitation, { params: { jeton: "court" } })).status).toHaveBeenCalledWith(404);
   });
@@ -44,7 +44,7 @@ describe("zone Transit : inscription sur invitation seulement", () => {
     const admin = await createUser({ role: "admin" });
     const inv = await appeler(t.creerInvitation, { user: admin, body: { email: email(), raisonSociale: "Douane Lomé", types: ["commissionnaire_douane"] } });
     await appeler(t.revoquerInvitation, { user: admin, params: { id: corps(inv).invitation._id.toString() } });
-    const res = await appeler(t.inscrirePrestataire, { body: { jeton: jetonDe(corps(inv).lien), firstName: "X", lastName: "Y", password: "motdepasse123" } });
+    const res = await appeler(t.inscrirePrestataire, { body: { jeton: jetonDe(corps(inv).lien), firstName: "X", lastName: "Y", password: "Cheval-Bleu-Riviere-42" } });
     expect(res.status).toHaveBeenCalledWith(404);
   });
 });

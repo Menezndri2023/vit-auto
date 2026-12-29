@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { escapeHtml } from "../services/communication/templates/shared/components.js";
 import { arrondirLocal } from "../utils/montantLocal.js";
 import { clauseHorsComptesDeTest } from "../utils/comptesDeTest.js";
 import logger from "../utils/logger.js";
@@ -441,9 +442,9 @@ async function dispatchQuoteToBuyer(quote, partnerId) {
     sendViaEmail({
       to: quote.buyer.email,
       subject: `Devis ${quote.quoteNumber} — ${partnerName}`,
-      html: `<p>Bonjour ${quote.buyer.name || ""},</p>
-        <p>${partnerName} vous a envoyé un devis pour votre projet d'importation :</p>
-        <p><strong>Devis n°${quote.quoteNumber}</strong><br/>Montant total : <strong>${totalFmt}</strong></p>
+      html: `<p>Bonjour ${escapeHtml(quote.buyer.name || "")},</p>
+        <p>${escapeHtml(partnerName)} vous a envoyé un devis pour votre projet d'importation :</p>
+        <p><strong>Devis n°${escapeHtml(quote.quoteNumber)}</strong><br/>Montant total : <strong>${escapeHtml(totalFmt)}</strong></p>
         <p><a href="${quoteLink}">👉 Consulter le devis en détail et répondre</a></p>
         <p>Vous pourrez accepter ou refuser directement en ligne, sans créer de compte.</p>`,
     }).catch((err) => logger.error("dispatchQuoteToBuyer email:", err));

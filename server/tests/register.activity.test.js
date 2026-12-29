@@ -14,7 +14,7 @@ const validPayload = (overrides = {}) => ({
   firstName: "Jean",
   lastName: "Partenaire",
   email: `partner.${Date.now()}.${Math.random().toString(36).slice(2)}@example.test`,
-  password: "password123", consentements: { cgu: true, transfert: true },
+  password: "Cheval-Bleu-Riviere-42", consentements: { cgu: true, transfert: true },
   birthDate: "1990-01-01",
   ...overrides,
 });

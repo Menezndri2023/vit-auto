@@ -20,6 +20,9 @@ export function validate(schema, target = "body") {
         return res.status(422).json({
           success: false,
           error:   "Données invalides",
+          // Le site affiche `message` : sans lui, l'utilisateur ne lisait
+          // qu'« Erreur d'inscription. » sans savoir quoi corriger.
+          message: errors[0]?.message || "Données invalides",
           details: errors,
         });
       }

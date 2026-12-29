@@ -514,14 +514,14 @@ async function importExport(browser) {
 
   // 8. Zone Transit : inscription sur invitation seulement, puis travail du
   //    transitaire sur le dossier qui lui est affecté (2026-10-07).
-  const sansJeton = await fetch(`${API}/api/transit/inscription`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: JSON.stringify({ jeton: "x".repeat(64), firstName: "A", lastName: "B", password: "motdepasse123" }) });
+  const sansJeton = await fetch(`${API}/api/transit/inscription`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: JSON.stringify({ jeton: "x".repeat(64), firstName: "A", lastName: "B", password: "Verif-Locale-2026!" }) });
   if (sansJeton.status !== 404) throw new Error(`inscription transit sans invitation : ${sansJeton.status}`);
   const emailPresta = `transit.verif.${Date.now()}@vitauto-fixtures.fr`;
   const inv = attendu(await admin("/api/transit/admin/invitations", { method: "POST", body: { email: emailPresta, raisonSociale: "Transit Abidjan Vérif", types: ["transitaire"], pays: ["CI"] } }), 201, "invitation transit");
   const jeton = new URL(inv.lien, "https://x").searchParams.get("jeton");
-  const insc = await fetch(`${API}/api/transit/inscription`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: JSON.stringify({ jeton, firstName: "Koffi", lastName: "Transit", password: "motdepasse123" }) });
+  const insc = await fetch(`${API}/api/transit/inscription`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://vit-auto.com" }, body: JSON.stringify({ jeton, firstName: "Koffi", lastName: "Transit", password: "Verif-Locale-2026!" }) });
   if (insc.status !== 201) throw new Error(`inscription transit : ${insc.status}`);
-  const presta = await apiAs(emailPresta, "motdepasse123");
+  const presta = await apiAs(emailPresta, "Verif-Locale-2026!");
   const prestaId = (attendu(await presta("/api/auth/me"), 200, "profil prestataire").user || {}).id;
   const dossierCI = (attendu(await client("/api/dossiers-import/mes"), 200, "dossiers client").dossiers || []).find((x) => x.source?.type === "accompagnement");
   attendu(await admin(`/api/transit/admin/dossiers/${dossierCI._id}/prestataires`, { method: "POST", body: { prestataireUserId: prestaId } }), 200, "affectation transitaire");

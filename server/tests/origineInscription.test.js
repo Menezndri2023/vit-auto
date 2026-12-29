@@ -22,7 +22,7 @@ beforeEach(() => mockVerifierApple.mockReset());
 const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const partenaire = (extra = {}) => ({
   firstName: "Salma", lastName: "Test", email: `o.${unique()}@example.test`,
-  password: "password123", consentements: { cgu: true, transfert: true }, majeur: true,
+  password: "Cheval-Bleu-Riviere-42", consentements: { cgu: true, transfert: true }, majeur: true,
   role: "partenaire", activity: "loueur", entityType: "particulier", country: "MA",
   ...extra,
 });

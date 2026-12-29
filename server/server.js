@@ -9,6 +9,7 @@ import dotenv from "dotenv";
 import helmet from "helmet";
 import rateLimit, { estLecture } from "./utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import mongoSanitize from "express-mongo-sanitize";
+import { noterEvenementSecurite } from "./utils/journalSecurite.js";
 import masquerErreursInternes from "./middleware/masquerErreursInternes.js";
 import connectDB from "./config/db.js";
 import logger from "./utils/logger.js";
@@ -349,8 +350,8 @@ app.use(masquerErreursInternes);
 app.use(mongoSanitize({
   replaceWith: "_",      // remplace $ et . plutôt que supprimer
   allowDots: false,
-  onSanitize: ({ key }) => {
-    logger.warn("[SECURITY] Tentative injection NoSQL bloquée", { field: key });
+  onSanitize: ({ req, key }) => {
+    noterEvenementSecurite("injection_nosql", { req, details: { champ: key } }).catch(() => {});
   },
 }));
 
@@ -439,7 +440,7 @@ app.get("/api/health", async (req, res) => {
     const token = req.headers.authorization?.split(" ")[1];
     if (token) {
       const jwt = (await import("jsonwebtoken")).default;
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
       if (!decoded.purpose) {
         const { default: User } = await import("./models/User.js");
         const u = await User.findById(decoded.id).select("role isActive").lean();
@@ -1969,7 +1970,7 @@ const startServer = async () => {
       const token = socket.handshake.auth?.token || socket.handshake.query?.token;
       if (!token) return next(); // Connexion anonyme tolérée (lecture publique)
       try {
-        const decoded = jwtVerify(token, JWT_SECRET);
+        const decoded = jwtVerify(token, JWT_SECRET, { algorithms: ["HS256"] });
         if (decoded.purpose) return next(); // jeton à usage restreint → anonyme
 
         const { isAccessTokenRevoked } = await import("./utils/tokenRevocation.js");

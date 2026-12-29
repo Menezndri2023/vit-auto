@@ -21,3 +21,12 @@ const EN_TEST = process.env.NODE_ENV === "test";
 
 export const PASSWORD_ROUNDS = EN_TEST ? 4 : 12;
 export const CODE_ROUNDS     = EN_TEST ? 4 : 10;
+
+// ── Vérification des jetons JWT ──────────────────────────────────────────────
+// Algorithme IMPOSÉ à la vérification (durcissement du 2026-12-29) : tous nos
+// jetons sont signés en HS256. Sans cette liste, la bibliothèque déduit
+// l'algorithme de l'en-tête du jeton — c'est-à-dire de ce que l'attaquant
+// envoie. jsonwebtoken 9 refuse déjà « none » et les clés asymétriques
+// détournées, mais on ne laisse pas une protection reposer sur un réglage
+// par défaut d'une dépendance.
+export const JWT_VERIFY_OPTIONS = Object.freeze({ algorithms: ["HS256"] });

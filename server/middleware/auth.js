@@ -3,6 +3,7 @@ import User from "../models/User.js";
 import logger from "../utils/logger.js";
 import { isAccessTokenRevoked } from "../utils/tokenRevocation.js";
 import { signerDocumentsPrives } from "../utils/signerDocuments.js";
+import { JWT_VERIFY_OPTIONS } from "../config/security.js";
 import { admin2FAManquante, lectureSeuleAutorise, dateObligation2FA } from "../constants/adminScopes.js";
 
 // ── Authentification JWT ────────────────────────────────────────────────────
@@ -11,7 +12,7 @@ export const authenticate = async (req, res, next) => {
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) return res.status(401).json({ message: "Non autorisé" });
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, JWT_VERIFY_OPTIONS);
 
     // Faille CRITIQUE corrigée (audit sécurité 2026-09) — CONTOURNEMENT DU 2FA.
     // Les jetons à usage restreint (challenge 2FA émis par /auth/login quand la
@@ -86,7 +87,13 @@ export const optionalAuth = async (req, res, next) => {
   const token = req.headers.authorization?.split(" ")[1];
   if (!token) return next();
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, JWT_VERIFY_OPTIONS);
+    // Faille corrigée (2026-12-29) : comme `authenticate`, refuser tout jeton à
+    // usage restreint. Le jeton de défi 2FA (remis après le seul mot de passe)
+    // était accepté ici comme une session complète — sur les routes en
+    // authentification facultative (réservations, avis, paiements, contrats…),
+    // le second facteur ne protégeait donc rien. Mode invité à la place.
+    if (decoded.purpose) return next();
     if (decoded.jti && await isAccessTokenRevoked(decoded.jti)) return next(); // mode invité, pas d'erreur ici
     const user = await User.findById(decoded.id)
       .select("-password -phoneOtp -passwordResetToken -emailVerificationToken -twoFactor.secret -refreshTokens");

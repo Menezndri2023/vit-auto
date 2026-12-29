@@ -1,4 +1,5 @@
 import { paiementsOuverts, PAYMENTS_DISABLED_MESSAGE, encaissementPourTiersOuvert, ENCAISSEMENT_TIERS_MESSAGE } from "../config/featureFlags.js";
+import { noterEvenementSecurite } from "../utils/journalSecurite.js";
 import crypto from "crypto";
 import logger from "../utils/logger.js";
 import Payment from "../models/Payment.js";
@@ -213,7 +214,7 @@ function devisPublic(prep) {
 // Montant ou devise annoncés par le prestataire différents de ceux demandés :
 // le paiement n'est PAS confirmé, l'équipe est alertée.
 async function signalerMontantIncorrect(payment, source, ecart) {
-  logger.warn("[SECURITY] Notification de paiement avec un montant inattendu — non confirmée", { paymentId: payment._id.toString(), source, ecart });
+  await noterEvenementSecurite("paiement_incoherent", { details: { paymentId: payment._id.toString(), source, ecart } });
   await AuditLog.create({
     userId: null, userRole: "system", action: "payment.amount_mismatch", resource: "Payment",
     resourceId: payment._id.toString(), changes: { after: { source, ecart, amount: payment.amount, devise: payment.devise } }, success: false,
@@ -749,7 +750,7 @@ export const orangeMoneyWebhook = async (req, res) => {
       const b = Buffer.from(providedToken);
       const tokenValid = !!expectedToken && a.length === b.length && crypto.timingSafeEqual(a, b);
       if (!tokenValid) {
-        logger.warn("[SECURITY] Webhook Orange Money rejeté (jeton invalide/absent)", { paymentId: payment._id.toString(), ip: req.ip });
+        await noterEvenementSecurite("webhook_rejete", { req, details: { paymentId: payment._id.toString(), fournisseur: "orange_money" } });
         return res.status(401).json({ message: "Jeton de notification invalide." });
       }
       // La notification Orange Money ne porte pas le montant : seul le jeton

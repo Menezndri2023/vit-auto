@@ -1,6 +1,7 @@
 import { VERSION_CONSENTEMENT, consentementComplet, enregistrementConsentement } from "../constants/consentement.js";
 import logger from "../utils/logger.js";
-import { PASSWORD_ROUNDS, CODE_ROUNDS } from "../config/security.js";
+import { PASSWORD_ROUNDS, CODE_ROUNDS, JWT_VERIFY_OPTIONS } from "../config/security.js";
+import { noterEvenementSecurite, noterConnexion } from "../utils/journalSecurite.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
@@ -594,9 +595,7 @@ export const login = async (req, res) => {
       // titulaire est prévenu, ce qui n'était jamais le cas auparavant.
       if (attempts >= ESCALATION_ATTEMPTS) {
         await User.updateOne({ _id: user._id }, { $set: { lockUntil: new Date(Date.now() + LOCKOUT_MS), lockIp: null } });
-        logger.warn("[SECURITY] Attaque par force brute distribuée — verrou global", {
-          userId: user._id.toString(), attempts,
-        });
+        await noterEvenementSecurite("force_brute", { req, user, details: { tentatives: attempts } });
         notifyBruteForceAttempt(user).catch(nonBloquant("authController"));
         return res.status(429).json({ message: "Compte temporairement verrouillé après trop de tentatives. Réessayez dans 15 min." });
       }
@@ -604,6 +603,7 @@ export const login = async (req, res) => {
       // Verrou ciblé : ne gêne que l'adresse qui multiplie les tentatives.
       if (attempts % MAX_ATTEMPTS === 0) {
         await User.updateOne({ _id: user._id }, { $set: { lockUntil: new Date(Date.now() + LOCKOUT_MS), lockIp: req.ip } });
+        await noterEvenementSecurite("verrou_appareil", { req, user, details: { tentatives: attempts } });
         return res.status(429).json({ message: "Trop de tentatives depuis cet appareil. Réessayez dans 15 min." });
       }
       return res.status(401).json({ message: "Identifiants invalides." });
@@ -668,6 +668,7 @@ export const login = async (req, res) => {
     const refreshToken = signRefreshToken(user);
     user.refreshTokens = [...(user.refreshTokens || []).slice(-4), hashRefreshToken(refreshToken)];
     await user.save();
+    await noterConnexion(req, user);
 
     const token = signJWT(user);
 
@@ -817,6 +818,7 @@ async function connexionSociale(req, res, identite) {
     const refreshToken = signRefreshToken(user);
     user.refreshTokens = [...(user.refreshTokens || []).slice(-4), hashRefreshToken(refreshToken)];
     await user.save();
+    await noterConnexion(req, user);
     const token = signJWT(user);
 
     res.json({
@@ -1432,7 +1434,8 @@ export const validateIdentity = async (req, res) => {
     if (!result.valid) {
       // Log les tentatives suspectes
       if (result.fraud) {
-        logger.warn("[SECURITY] Tentative fraude identité", { ip: req.ip, type, number });
+        // Le numéro lui-même n'est plus écrit dans les journaux (donnée personnelle).
+        await noterEvenementSecurite("fraude_identite", { req, details: { typeDocument: type } });
       }
       return res.status(422).json(result);
     }
@@ -1450,7 +1453,7 @@ export const refreshToken = async (req, res) => {
   if (!token) return res.status(401).json({ message: "Refresh token manquant." });
 
   try {
-    const decoded = jwt.verify(token, REFRESH_SECRET());
+    const decoded = jwt.verify(token, REFRESH_SECRET(), JWT_VERIFY_OPTIONS);
     const user = await User.findById(decoded.id);
 
     if (!user || !user.isActive) {
@@ -1490,9 +1493,7 @@ export const refreshToken = async (req, res) => {
           { _id: user._id },
           { $set: { refreshTokens: [] }, $inc: { tokenVersion: 1 } }
         );
-        logger.warn("[SECURITY] Réutilisation d'un refresh token — toutes les sessions révoquées", {
-          userId: user._id.toString(),
-        });
+        await noterEvenementSecurite("rejeu_jeton", { req, user });
         notifyBruteForceAttempt(user).catch(nonBloquant("authController"));
         return res.status(401).json({
           message: "Session compromise : toutes vos sessions ont été fermées par sécurité. Reconnectez-vous.",
@@ -1542,7 +1543,7 @@ export const revokeRefreshToken = async (req, res) => {
   }
 
   try {
-    const decoded = jwt.verify(token, REFRESH_SECRET());
+    const decoded = jwt.verify(token, REFRESH_SECRET(), JWT_VERIFY_OPTIONS);
     await User.findByIdAndUpdate(decoded.id, {
       $pull: { refreshTokens: hashRefreshToken(token) },
     });
@@ -1706,7 +1707,7 @@ export const verify2FA = async (req, res) => {
 
     let decoded;
     try {
-      decoded = jwt.verify(challengeToken, JWT_SECRET());
+      decoded = jwt.verify(challengeToken, JWT_SECRET(), JWT_VERIFY_OPTIONS);
     } catch {
       return res.status(401).json({ message: "Session de connexion expirée. Reconnectez-vous." });
     }
@@ -1715,6 +1716,11 @@ export const verify2FA = async (req, res) => {
     const user = await User.findById(decoded.id);
     if (!user || !user.isActive) return res.status(401).json({ message: "Utilisateur introuvable." });
     if (!user.twoFactor?.enabled) return res.status(400).json({ message: "2FA non activé." });
+    // Le défi reste valable 10 minutes : sans ce contrôle, un compte verrouillé
+    // pendant ce temps continuait d'accepter des essais de code.
+    if (user.lockUntil && user.lockUntil > new Date()) {
+      return res.status(429).json({ message: "Compte temporairement verrouillé après trop de tentatives. Réessayez dans 15 min." });
+    }
 
     const totp  = buildTotp(decryptField(user.twoFactor.secret), user.email);
     const delta = totp.validate({ token, window: 1 });
@@ -1732,15 +1738,28 @@ export const verify2FA = async (req, res) => {
         }
       }
       if (codeIdx < 0) {
+        // Compteur d'échecs PAR COMPTE (2026-12-29) : seul le limiteur par
+        // adresse freinait les essais — un attaquant qui change d'adresse
+        // pouvait enchaîner les codes à 6 chiffres. 5 codes faux = 15 min de
+        // verrou, comme pour le mot de passe.
+        const apres = await User.findByIdAndUpdate(user._id, { $inc: { failedLoginAttempts: 1 } }, { returnDocument: "after" }).select("failedLoginAttempts");
+        if ((apres?.failedLoginAttempts || 0) >= 5) {
+          await User.updateOne({ _id: user._id }, { $set: { lockUntil: new Date(Date.now() + 15 * 60 * 1000), lockIp: null, failedLoginAttempts: 0 } });
+          await noterEvenementSecurite("verrou_2fa", { req, user });
+          return res.status(429).json({ message: "Compte temporairement verrouillé après trop de codes faux. Réessayez dans 15 min." });
+        }
+        await noterEvenementSecurite("code_2fa_refuse", { req, user });
         return res.status(401).json({ message: "Code invalide." });
       }
       user.twoFactor.backupCodes[codeIdx].used = true;
     }
 
     user.lastLogin = new Date();
+    user.failedLoginAttempts = 0;
     const refreshToken = signRefreshToken(user);
     user.refreshTokens = [...(user.refreshTokens || []).slice(-4), hashRefreshToken(refreshToken)];
     await user.save();
+    await noterConnexion(req, user);
 
     res.json({
       user: safeUser(user),
