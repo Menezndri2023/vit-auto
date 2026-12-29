@@ -7,6 +7,9 @@ import ImportExportListing from "../models/ImportExportListing.js";
 import { listerTransactions, syntheseTransactions, commissionsRegistre } from "../services/registreTransactions.js";
 import { idsComptesDeTest } from "../utils/comptesDeTest.js";
 import { planEffectif, planOuvre, messageRefus } from "../services/planAccess.js";
+import User from "../models/User.js";
+import PartnerBusiness from "../models/PartnerBusiness.js";
+import { csvRow } from "../utils/csv.js";
 
 // Page des statistiques (/stats, 29/12/2026) : les VRAIS chiffres, tous
 // services, lus dans le registre unique des transactions — toute la
@@ -66,6 +69,56 @@ export const statistiquesTransactions = async (req, res) => {
     });
   } catch (err) {
     logger.error("statistiquesTransactions:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── Export du registre des transactions (29/12/2026) ───────────────────────
+// Pour la comptabilité : TOUTES les transactions de tous les services (l'export
+// des réservations ne couvrait ni les ventes, ni l'import-export, ni la
+// logistique), chacune dans sa devise, jamais convertie. L'administration
+// (poste finance) exporte la plateforme, logistique comprise ; un partenaire
+// exporte ses propres transactions. Période : jours=7|30|90|365, ou tout.
+const LIBELLE_SERVICE = { location: "Location", chauffeur: "Chauffeur", loisirs: "Loisirs", pieces: "Pièces détachées", leasing: "Leasing", essai: "Essai", vente: "Vente", import_export: "Import-export", logistique: "Logistique" };
+const LIBELLE_STATUT = { en_cours: "En cours", terminee: "Terminée", annulee: "Annulée", litige: "Litige" };
+const dateCsv = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
+
+export const exporterTransactions = async (req, res) => {
+  try {
+    const role = req.user?.role;
+    if (role !== "admin" && role !== "partenaire") return res.status(403).json({ message: "Accès réservé aux partenaires et à l'administration." });
+    const admin = role === "admin";
+    const jours = PERIODES.includes(Number(req.query.jours)) ? Number(req.query.jours) : null;
+    const maintenant = new Date();
+    const depuis = jours ? new Date(maintenant.getTime() - jours * 86_400_000) : null;
+    const lignes = await listerTransactions({ partenaire: admin ? null : req.user._id, depuis, jusqua: maintenant, avecLogistique: admin });
+    lignes.sort((a, b) => b.creeLe - a.creeLe);
+
+    const ids = [...new Set(lignes.flatMap((l) => [l.client, admin ? l.partenaire : null]).filter(Boolean))];
+    const [personnes, entreprises] = await Promise.all([
+      User.find({ _id: { $in: ids } }).select("firstName lastName email").lean(),
+      admin ? PartnerBusiness.find({ owner: { $in: ids } }).select("owner companyName isDefault createdAt").sort({ isDefault: -1, createdAt: 1 }).lean() : [],
+    ]);
+    const nomDe = new Map(personnes.map((u) => [String(u._id), `${u.firstName || ""} ${u.lastName || ""}`.trim()]));
+    const emailDe = new Map(personnes.map((u) => [String(u._id), u.email || ""]));
+    const entrepriseDe = new Map();
+    for (const b of entreprises) if (!entrepriseDe.has(String(b.owner))) entrepriseDe.set(String(b.owner), b.companyName);
+
+    const entete = ["Créée le", "Terminée le", "Service", "Référence", "Objet", "Statut", "Montant", "Devise", "Commission VIT AUTO", "Client"];
+    if (admin) entete.push("E-mail du client", "Partenaire", "E-mail du partenaire");
+    const corps = lignes.map((l) => {
+      const ligne = [dateCsv(l.creeLe), dateCsv(l.termineLe), LIBELLE_SERVICE[l.service] || l.service, l.reference || "", l.libelle || "",
+        LIBELLE_STATUT[l.statut] || l.statut, l.montant ?? "", l.devise || "", l.commission ?? "", nomDe.get(l.client) || ""];
+      if (admin) ligne.push(emailDe.get(l.client) || "", entrepriseDe.get(l.partenaire) || nomDe.get(l.partenaire) || "", emailDe.get(l.partenaire) || "");
+      return ligne;
+    });
+    const csv = [entete, ...corps].map(csvRow).join("\n");
+    const nom = `vit-auto-transactions-${jours ? `${jours}j` : "tout"}-${maintenant.toISOString().slice(0, 10)}.csv`;
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${nom}"`);
+    res.send(`\uFEFF${csv}`);
+  } catch (err) {
+    logger.error("exporterTransactions:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

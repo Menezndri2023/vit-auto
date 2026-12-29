@@ -96,6 +96,21 @@ const DashboardStats = () => {
   const { formatLiteral, fmtParDevise } = useCurrency();
   const { t, lang } = useI18n();
   const [periode, setPeriode] = useState("30");
+  const [exportEnCours, setExportEnCours] = useState(false);
+  const [erreurExport, setErreurExport] = useState("");
+  // Export du registre des transactions (CSV, chaque montant dans sa devise).
+  const exporter = async () => {
+    setExportEnCours(true); setErreurExport("");
+    try {
+      const r = await authFetch(`/api/analytics/transactions.csv?jours=${periode}`);
+      if (!r.ok) throw new Error();
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = `vit-auto-transactions-${periode}j.csv`; a.click();
+      URL.revokeObjectURL(url);
+    } catch { setErreurExport(t("dst.exportErreur")); }
+    finally { setExportEnCours(false); }
+  };
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
 
@@ -149,8 +164,12 @@ const DashboardStats = () => {
               {periodeLibelle(p)}
             </button>
           ))}
+          <button type="button" className={styles.periodBtn} onClick={exporter} disabled={exportEnCours} data-testid="exporter-transactions">
+            {exportEnCours ? t("dst.exportEnCours") : t("dst.exporter")}
+          </button>
         </div>
       </div>
+      {erreurExport && <p className={styles.noData}>{erreurExport}</p>}
       {erreur && <p className={styles.noData}>{erreur}</p>}
       <p className={styles.sub}>{t("dst.devisesNote")}</p>
 

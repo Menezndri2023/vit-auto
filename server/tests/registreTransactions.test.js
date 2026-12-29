@@ -6,7 +6,7 @@ import DemandeLogistique from "../models/DemandeLogistique.js";
 import CommissionLedger from "../models/CommissionLedger.js";
 import SparePart from "../models/SparePart.js";
 import { listerTransactions, syntheseTransactions } from "../services/registreTransactions.js";
-import { statistiquesTransactions } from "../controllers/statistiquesController.js";
+import { statistiquesTransactions, exporterTransactions } from "../controllers/statistiquesController.js";
 import { getPartnerStats } from "../controllers/bookingController.js";
 import { volumesTermines } from "../controllers/usersController.js";
 import { calculerDirection } from "../controllers/directionController.js";
@@ -129,6 +129,40 @@ describe("registre unique des transactions", () => {
 
     const c = mockReqRes({ user: await createUser({ role: "client" }) });
     await statistiquesTransactions(c.req, c.res);
+    expect(c.res.statusCode).toBe(403);
+  });
+
+  it("export CSV du registre : toutes les transactions, chaque montant dans sa devise, jamais converti", async () => {
+    const { p, client } = await semer();
+    await client.updateOne({ lastName: "=HYPERLINK(\"x\")" });         // injection de formule neutralisée
+    const admin = await createUser({ role: "admin" });
+    const a = mockReqRes({ user: admin, query: { jours: "30" } });
+    await exporterTransactions(a.req, a.res);
+    expect(a.res.statusCode).toBe(200);
+    const csv = String(a.res.body).replace(/^\uFEFF/, "");
+    const [entete, ...lignes] = csv.split("\n");
+    expect(entete).toContain("Montant,Devise,Commission VIT AUTO");
+    expect(entete).toContain("E-mail du partenaire");
+    // 11 transactions sur 30 jours : 6 réservations, 2 ventes, 2 import-export, 1 logistique.
+    expect(lignes).toHaveLength(11);
+    expect(csv).not.toContain("99999");
+    expect(csv).not.toContain("777777");
+    expect(lignes.find((l) => l.includes("Dacia Duster"))).toMatch(/Vente,,Dacia Duster,Terminée,150000,MAD,3000/);
+    expect(lignes.find((l) => l.includes("12000"))).toMatch(/Import-export,.*,Terminée,12000,EUR,240/);
+    expect(lignes.find((l) => l.includes("Logistique"))).toMatch(/Terminée,800,EUR,/);
+    expect(lignes.find((l) => l.includes(",2200,"))).toMatch(/Location,.*Terminée,2200,MAD,220/);
+    expect(csv).not.toMatch(/,=HYPERLINK/);
+
+    // Un partenaire n'exporte que ses transactions, sans les e-mails de ses clients.
+    const m = mockReqRes({ user: p, query: {} });
+    await exporterTransactions(m.req, m.res);
+    const sienne = String(m.res.body);
+    expect(sienne).not.toContain("E-mail");
+    expect(sienne).not.toContain("12000");
+    expect(sienne).toContain("Dacia Duster");
+
+    const c = mockReqRes({ user: client, query: {} });
+    await exporterTransactions(c.req, c.res);
     expect(c.res.statusCode).toBe(403);
   });
 });
