@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { MessageCircle, Mail, Flag, UserCheck, StickyNote, Sparkles, Ban, Link2 } from "lucide-react";
-import { Contacts, FormulaireSuivi } from "./CrmTaches.jsx";
+import { Contacts, FormulaireSuivi, ConversationWhatsApp } from "./CrmTaches.jsx";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CRM — Fiche contact à 360° (lot 3, 20/12/2026)
@@ -27,6 +27,7 @@ const fmt = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: 
 // Bandeau d'action : joindre le prospect et clore la tâche sans quitter la fiche.
 export function BandeauAction({ crm, headers, onFait }) {
   const [ouvert, setOuvert] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(false);
   const retard = crm.nextFollowUpDate && new Date(crm.nextFollowUpDate) <= new Date(new Date().setHours(23, 59, 59, 999));
   return (
     <div style={{ ...boite, background: "#f8fafc" }}>
@@ -37,10 +38,11 @@ export function BandeauAction({ crm, headers, onFait }) {
             : "Aucune prochaine action prévue."}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          <Contacts f={crm} />
+          <Contacts f={crm} onWhatsApp={() => setWhatsapp((v) => !v)} whatsappOuvert={whatsapp} />
           {crm.statut !== "ABANDONNE" && !crm.campagne?.desinscritAt && <button type="button" onClick={() => setOuvert((v) => !v)} style={bouton("#16a34a", "#fff")}>Compte rendu</button>}
         </div>
       </div>
+      {whatsapp && <ConversationWhatsApp f={crm} headers={headers} />}
       {ouvert && <FormulaireSuivi f={crm} headers={headers} onAnnuler={() => setOuvert(false)} onFait={() => { setOuvert(false); onFait?.(); }} />}
     </div>
   );

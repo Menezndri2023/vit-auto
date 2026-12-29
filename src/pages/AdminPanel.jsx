@@ -1664,7 +1664,8 @@ export default function AdminPanel() {
   const pendingSvcReq = svcReqList.filter((r) => r.status === "pending").length;
   const pendingSupport = supportChats.filter((c) => c.needsReply).length;
   const pendingReports = reports.filter((r) => r.status === "en_attente").length;
-  const pendingWa = waConversations.filter((c) => c.status === "escalated").length;
+  // Pastille du Robot WhatsApp : prospects de la campagne seulement (29/12/2026).
+  const pendingWa = waConversations.filter((c) => c.status === "escalated" && c.categorie === "prospect").length;
   // Basé sur pvStats (non filtré) plutôt que pvList — pvList reflète les filtres
   // actifs de l'onglet (statut/niveau/type/recherche), donc son décompte
   // s'effondrait faussement dès qu'un admin appliquait un filtre (même bug que

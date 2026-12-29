@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Phone, MessageCircle, Mail, AlarmClock } from "lucide-react";
+import { Phone, MessageCircle, Mail, AlarmClock, PhoneMissed, Search } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CRM — Tâches et relances (lot 2, 20/12/2026)
@@ -9,6 +9,13 @@ import { Phone, MessageCircle, Mail, AlarmClock } from "lucide-react";
 // e-mail, jamais contactés, à joindre par téléphone ou WhatsApp.
 // Chaque tâche se clôt en une fois (échange noté, statut, prochaine action) ou
 // se reporte. Routes : /api/partner-crm/admin/taches, /a-contacter, /:id/suivi.
+//
+// 29/12/2026 (exploitant : « je retrouve les tâches mais je n'arrive pas à les
+// gérer ; WhatsApp ouvre une conversation vide ») : le bouton WhatsApp ouvre la
+// conversation du prospect DANS la tâche (message de présentation, réponses,
+// robot du numéro principal) avec la réponse quand Meta la permet ; « Pas de
+// réponse » note l'appel manqué et reporte la tâche en un clic ; chaque tâche
+// montre le dernier échange ; recherche et filtre par métier.
 
 const carte = { background: "#fff", border: "1.5px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 14 };
 const titre = { fontSize: ".92rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 10px" };
@@ -21,14 +28,22 @@ const fmtJour = (d) => new Date(d).toLocaleDateString("fr-FR", { weekday: "short
 const isoDans = (jours) => { const d = new Date(); d.setDate(d.getDate() + jours); return d.toISOString().slice(0, 10); };
 const chiffres = (t) => String(t || "").replace(/\D/g, "");
 
-export function Contacts({ f }) {
+// Numéro international (2126…) : « 06 12 34 56 78 » saisi à la marocaine en devient un.
+const international = (t) => { const c = chiffres(t); return /^0[5-7]\d{8}$/.test(c) ? `212${c.slice(1)}` : c.replace(/^00/, ""); };
+const estMobile = (t) => /^212[67]\d{8}$/.test(international(t));
+
+export function Contacts({ f, onWhatsApp, whatsappOuvert = false }) {
   // Désinscrit : opposition à la prospection, aucun raccourci pour le relancer.
   if (f.campagne?.desinscritAt) return null;
-  const tel = chiffres(f.contactTel);
+  const tel = international(f.contactTel);
+  const wa = tel && (f.canalConseille === "whatsapp" || estMobile(f.contactTel));
   return (
     <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
       {tel && <a href={`tel:+${tel}`} style={petitBouton("#fff", "#0f1b3f", "#cbd5e1")} aria-label={`Appeler ${f.entreprise}`}><Phone size={14} aria-hidden="true" /> Appeler</a>}
-      {tel && (f.canalConseille === "whatsapp" || /^212[67]/.test(tel)) && (
+      {wa && onWhatsApp && (
+        <button type="button" onClick={onWhatsApp} aria-expanded={whatsappOuvert} style={petitBouton(whatsappOuvert ? "#15803d" : "#fff", whatsappOuvert ? "#fff" : "#15803d", "#86efac")} aria-label={`Conversation WhatsApp — ${f.entreprise}`}><MessageCircle size={14} aria-hidden="true" /> WhatsApp</button>
+      )}
+      {wa && !onWhatsApp && (
         <a href={`https://wa.me/${tel}`} target="_blank" rel="noopener noreferrer" style={petitBouton("#fff", "#15803d", "#86efac")} aria-label={`WhatsApp ${f.entreprise}`}><MessageCircle size={14} aria-hidden="true" /> WhatsApp</a>
       )}
       {f.contactEmail && <a href={`mailto:${f.contactEmail}`} style={petitBouton("#fff", "#1e40af", "#bfdbfe")} aria-label={`E-mail à ${f.entreprise}`}><Mail size={14} aria-hidden="true" /> E-mail</a>}
@@ -101,9 +116,117 @@ export function FormulaireSuivi({ f, headers, onFait, onAnnuler }) {
   );
 }
 
+const fmtHeure = (d) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const AUTEUR = { prospect: "Prospect", equipe: "VIT AUTO", robot: "Robot", note: "Note" };
+const NUMERO = { prospection: "numéro de prospection", principal: "numéro principal" };
+
+// Tout ce qui s'est dit sur WhatsApp avec ce prospect, quel que soit le numéro.
+export function ConversationWhatsApp({ f, headers, onEnvoye }) {
+  const [donnees, setDonnees] = useState(null);
+  const [erreur, setErreur] = useState("");
+  const [texte, setTexte] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const charger = useCallback(async () => {
+    setErreur("");
+    try {
+      const r = await fetch(`/api/partner-crm/admin/${f._id}/whatsapp`, { headers });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || `Conversation indisponible (${r.status}).`);
+      setDonnees(d);
+    } catch (e) { setErreur(e.message); }
+  }, [f._id, headers]);
+  useEffect(() => { charger(); }, [charger]);
+
+  // Réponse libre : sur le numéro où le prospect a écrit dans les 24 h.
+  const canal = donnees?.prospection?.ouverte ? "prospection" : donnees?.principal?.ouverte ? "principal" : null;
+  const jusqua = canal === "prospection" ? donnees.prospection.jusqua : canal === "principal" ? donnees.principal.jusqua : null;
+  const envoyer = async (e) => {
+    e.preventDefault();
+    if (!texte.trim() || !canal) return;
+    setEnvoi(true); setErreur("");
+    try {
+      const [url, corps] = canal === "prospection"
+        ? [`/api/partner-crm/admin/${f._id}/whatsapp/repondre`, { texte: texte.trim() }]
+        : [`/api/whatsapp/admin/conversations/${donnees.principal.conversationId}/reply`, { message: texte.trim() }];
+      const r = await fetch(url, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || "Envoi impossible.");
+      setTexte("");
+      await charger();
+      onEnvoye?.();
+    } catch (err) { setErreur(err.message); }
+    finally { setEnvoi(false); }
+  };
+
+  const tel = international(f.contactTel);
+  return (
+    <section aria-label={`Conversation WhatsApp — ${f.entreprise}`} style={{ marginTop: 10, padding: 12, background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10 }}>
+      {erreur && <p role="alert" style={{ margin: "0 0 8px", color: "#b91c1c", fontSize: ".8rem" }}>{erreur}</p>}
+      {!donnees && !erreur && <p aria-busy="true" style={{ margin: 0, fontSize: ".8rem", color: "#475569" }}>Chargement de la conversation…</p>}
+      {donnees && (
+        <>
+          {donnees.messages.length === 0 ? (
+            <p style={{ margin: "0 0 8px", fontSize: ".82rem", color: "#475569" }}>Aucun message WhatsApp avec ce prospect pour l'instant.</p>
+          ) : (
+            <ol style={{ listStyle: "none", margin: "0 0 8px", padding: 0, display: "flex", flexDirection: "column", gap: 6, maxHeight: 360, overflowY: "auto" }}>
+              {donnees.messages.map((m, i) => {
+                const nous = m.de === "equipe" || m.de === "robot";
+                if (m.de === "note") return <li key={i} style={{ alignSelf: "center", fontSize: ".74rem", color: "#64748b", textAlign: "center" }}>{fmtHeure(m.date)} · {m.texte}</li>;
+                return (
+                  <li key={i} style={{ alignSelf: nous ? "flex-end" : "flex-start", maxWidth: "85%", padding: "7px 10px", borderRadius: 10, fontSize: ".84rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+                    background: m.de === "equipe" ? "#0f1b3f" : m.de === "robot" ? "#eff6ff" : "#fff", color: m.de === "equipe" ? "#fff" : "#0f172a", border: m.de === "prospect" ? "1px solid #e2e8f0" : "none" }}>
+                    <div style={{ fontSize: ".68rem", fontWeight: 700, opacity: 0.75, marginBottom: 2 }}>
+                      {AUTEUR[m.de]}{m.auto ? " (envoi automatique)" : ""}{m.repondeur ? " — répondeur automatique" : ""} · {fmtHeure(m.date)}{m.numero ? ` · ${NUMERO[m.numero]}` : ""}{m.etat ? ` · ${m.etat}` : ""}
+                    </div>
+                    {m.texte}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {donnees.desinscrit ? (
+            <p role="note" style={{ margin: 0, fontSize: ".8rem", color: "#991b1b" }}>Ce prospect a demandé à ne plus être contacté : aucun message.</p>
+          ) : canal ? (
+            <form onSubmit={envoyer} style={{ display: "grid", gap: 6 }}>
+              <p role="note" style={{ margin: 0, fontSize: ".76rem", color: "#475569" }}>
+                Réponse depuis le {NUMERO[canal]}, possible jusqu'au {fmtHeure(jusqua)} (règle de WhatsApp : 24 h après le dernier message du prospect).
+              </p>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <textarea aria-label="Votre réponse WhatsApp" value={texte} onChange={(e) => setTexte(e.target.value)} rows={2} maxLength={1000}
+                  placeholder="Votre réponse…" style={{ ...champ, flex: "1 1 240px", minHeight: 44 }} />
+                <button type="submit" disabled={envoi || !texte.trim()} style={petitBouton("#15803d", "#fff")}>{envoi ? "Envoi…" : "Envoyer"}</button>
+              </div>
+            </form>
+          ) : (
+            <p role="note" style={{ margin: 0, fontSize: ".8rem", color: "#92400e", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "8px 10px" }}>
+              {donnees.messages.some((m) => m.de === "prospect")
+                ? "Plus de 24 h depuis le dernier message du prospect : WhatsApp n'autorise plus de message libre. Appelez-le."
+                : "Le prospect n'a pas encore écrit sur WhatsApp : WhatsApp n'autorise pas de message libre. Appelez-le."}
+              {tel && <> Vous pouvez aussi lui écrire depuis votre propre WhatsApp (<a href={`https://wa.me/${tel}`} target="_blank" rel="noopener noreferrer">ouvrir</a>) : ce sera une nouvelle conversation, sans l'historique ci-dessus.</>}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function LigneTache({ f, headers, onChange, retard }) {
   const [ouvert, setOuvert] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  // Appel manqué : noté, tâche reportée de 2 jours, sans passer la fiche à « Contacté ».
+  const sansReponse = async () => {
+    setErreur(""); setEnvoi(true);
+    try {
+      const r = await fetch(`/api/partner-crm/admin/${f._id}/suivi`, { method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ canal: "phone", resume: "Appel sans réponse.", tentative: true, prochaineAction: f.prochaineAction || "Rappeler", nextFollowUpDate: isoDans(2) }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Enregistrement impossible.");
+      onChange(`Appel sans réponse noté, à rappeler le ${fmtJour(isoDans(2))}.`);
+    } catch (e) { setErreur(e.message); }
+    finally { setEnvoi(false); }
+  };
   const reporter = async (jours) => {
     setErreur("");
     try {
@@ -123,9 +246,15 @@ function LigneTache({ f, headers, onChange, retard }) {
             {retard && <AlarmClock size={14} aria-hidden="true" style={{ verticalAlign: "-2px" }} />} {f.prochaineAction || "Suivi"} · {fmtJour(f.nextFollowUpDate)}
             {f.assignedTo?.firstName && <span style={{ color: "#64748b", fontWeight: 400 }}> · {f.assignedTo.firstName} {f.assignedTo.lastName || ""}</span>}
           </div>
+          {f.echanges?.[0]?.resume && (
+            <div style={{ fontSize: ".76rem", color: "#64748b", marginTop: 2, overflowWrap: "anywhere" }}>
+              Dernier échange ({fmtJour(f.echanges[0].date)}) : {String(f.echanges[0].resume).slice(0, 160)}{String(f.echanges[0].resume).length > 160 ? "…" : ""}
+            </div>
+          )}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          <Contacts f={f} />
+          <Contacts f={f} onWhatsApp={() => setWhatsapp((v) => !v)} whatsappOuvert={whatsapp} />
+          <button type="button" onClick={sansReponse} disabled={envoi} style={petitBouton("#fff", "#b45309", "#fcd34d")} aria-label={`Pas de réponse — ${f.entreprise}`}><PhoneMissed size={14} aria-hidden="true" /> Pas de réponse</button>
           <button type="button" onClick={() => setOuvert((v) => !v)} style={petitBouton("#16a34a", "#fff")}>Fait</button>
           <select aria-label={`Reporter — ${f.entreprise}`} value="" onChange={(e) => e.target.value && reporter(Number(e.target.value))} style={{ ...champ, minHeight: 44 }}>
             <option value="">Reporter…</option>
@@ -136,6 +265,7 @@ function LigneTache({ f, headers, onChange, retard }) {
         </div>
       </div>
       {erreur && <p role="alert" style={{ margin: "6px 0 0", color: "#b91c1c", fontSize: ".8rem" }}>{erreur}</p>}
+      {whatsapp && <ConversationWhatsApp f={f} headers={headers} onEnvoye={() => onChange("Réponse WhatsApp envoyée.", { silencieux: true })} />}
       {ouvert && <FormulaireSuivi f={f} headers={headers} onAnnuler={() => setOuvert(false)} onFait={() => { setOuvert(false); onChange("Compte rendu enregistré."); }} />}
     </li>
   );
@@ -154,6 +284,8 @@ function Groupe({ libelle, fiches, vide, ...props }) {
 
 function MaJournee({ headers, showToast, onCompteur }) {
   const [responsable, setResponsable] = useState("tous");
+  const [recherche, setRecherche] = useState("");
+  const [metier, setMetier] = useState("");
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
   const charger = useCallback(async () => {
@@ -167,21 +299,32 @@ function MaJournee({ headers, showToast, onCompteur }) {
     } catch (e) { setErreur(e.message); }
   }, [headers, responsable, onCompteur]);
   useEffect(() => { charger(); }, [charger]);
-  const apres = (msg) => { showToast?.(msg); charger(); };
+  // Après une réponse WhatsApp, la liste ne se recharge pas : la conversation reste ouverte.
+  const apres = (msg, { silencieux = false } = {}) => { showToast?.(msg); if (!silencieux) charger(); };
+  const garde = (f) => (!metier || f.secteur === metier)
+    && (!recherche.trim() || `${f.entreprise} ${f.ville} ${f.contactTel} ${f.contactNom || ""}`.toLowerCase().includes(recherche.trim().toLowerCase()));
 
   if (erreur) return <div role="alert" style={{ ...carte, borderColor: "#fecaca", background: "#fef2f2", color: "#991b1b", fontSize: ".85rem" }}>{erreur} <button type="button" onClick={charger} style={{ ...petitBouton("#fff", "#991b1b", "#fecaca"), marginLeft: 8 }}>Réessayer</button></div>;
   if (!donnees) return <div style={carte} aria-busy="true">Chargement des tâches…</div>;
   return (
     <>
-      <div style={{ marginBottom: 12 }}>
+      <div style={{ marginBottom: 12, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <select aria-label="Responsable" value={responsable} onChange={(e) => setResponsable(e.target.value)} style={champ}>
           <option value="tous">Toutes les tâches</option>
           <option value="moi">Mes tâches</option>
         </select>
+        <select aria-label="Métier" value={metier} onChange={(e) => setMetier(e.target.value)} style={champ}>
+          <option value="">Tous les métiers</option>
+          {[...new Set([...donnees.enRetard, ...donnees.aujourdhui, ...donnees.aVenir].map((f) => f.secteur).filter(Boolean))].sort().map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, flex: "1 1 220px" }}>
+          <Search size={14} aria-hidden="true" />
+          <input type="search" aria-label="Chercher un prospect" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Entreprise, ville, téléphone…" style={{ ...champ, flex: 1 }} />
+        </label>
       </div>
-      <Groupe libelle="En retard" fiches={donnees.enRetard} vide="Aucun retard." headers={headers} onChange={apres} retard />
-      <Groupe libelle="Aujourd'hui" fiches={donnees.aujourdhui} vide="Rien de prévu aujourd'hui." headers={headers} onChange={apres} />
-      <Groupe libelle="7 prochains jours" fiches={donnees.aVenir} vide="Rien de prévu cette semaine." headers={headers} onChange={apres} />
+      <Groupe libelle="En retard" fiches={donnees.enRetard.filter(garde)} vide="Aucun retard." headers={headers} onChange={apres} retard />
+      <Groupe libelle="Aujourd'hui" fiches={donnees.aujourdhui.filter(garde)} vide="Rien de prévu aujourd'hui." headers={headers} onChange={apres} />
+      <Groupe libelle="7 prochains jours" fiches={donnees.aVenir.filter(garde)} vide="Rien de prévu cette semaine." headers={headers} onChange={apres} />
       <p style={{ margin: 0, fontSize: ".74rem", color: "#94a3b8" }}>
         La relance e-mail automatique de la campagne n'apparaît pas ici : elle part seule. L'appel prévu 3 jours après la relance, lui, est une tâche.
       </p>
@@ -195,6 +338,7 @@ function AContacter({ headers, showToast }) {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
   const [ouvert, setOuvert] = useState(null);
+  const [whatsapp, setWhatsapp] = useState(null);
   const charger = useCallback(async () => {
     setErreur("");
     const q = new URLSearchParams({ page: String(page) });
@@ -231,10 +375,11 @@ function AContacter({ headers, showToast }) {
                   </div>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  <Contacts f={f} />
+                  <Contacts f={f} onWhatsApp={() => setWhatsapp(whatsapp === f._id ? null : f._id)} whatsappOuvert={whatsapp === f._id} />
                   <button type="button" onClick={() => setOuvert(ouvert === f._id ? null : f._id)} style={petitBouton("#16a34a", "#fff")}>Contacté</button>
                 </div>
               </div>
+              {whatsapp === f._id && <ConversationWhatsApp f={f} headers={headers} />}
               {ouvert === f._id && (
                 <FormulaireSuivi f={f} headers={headers} onAnnuler={() => setOuvert(null)}
                   onFait={() => { setOuvert(null); showToast?.("Contact enregistré."); charger(); }} />

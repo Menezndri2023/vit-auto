@@ -28,10 +28,12 @@ describe("Admin — CRM, tâches et relances", () => {
     const retard = await screen.findByRole("region", { name: "En retard" });
     expect(within(retard).getByText(/Atlas Transport/)).toBeTruthy();
     expect(onCompteur).toHaveBeenCalledWith(2);
-    expect(within(retard).getByRole("link", { name: "WhatsApp Atlas Transport" }).getAttribute("href")).toBe("https://wa.me/212661000000");
+    // 29/12/2026 : WhatsApp ouvre la conversation dans la tâche (plus de lien vers le WhatsApp personnel).
+    expect(within(retard).getByRole("button", { name: "Conversation WhatsApp — Atlas Transport" })).toBeTruthy();
+    expect(within(retard).queryByRole("link", { name: /WhatsApp/ })).toBeNull();
     const jour = screen.getByRole("region", { name: "Aujourd'hui" });
     // Fixe : pas de WhatsApp ; e-mail présent ; responsable affiché.
-    expect(within(jour).queryByRole("link", { name: /WhatsApp/ })).toBeNull();
+    expect(within(jour).queryByRole("button", { name: /WhatsApp/ })).toBeNull();
     expect(within(jour).getByRole("link", { name: "Appeler Rif Chauffeurs" }).getAttribute("href")).toBe("tel:+212522000000");
     expect(within(jour).getByText(/Sara B\./)).toBeTruthy();
     expect(screen.getByRole("region", { name: "7 prochains jours" }).textContent).toMatch(/Rien de prévu/);
@@ -54,6 +56,70 @@ describe("Admin — CRM, tâches et relances", () => {
     await waitFor(() => expect(fetchSimule.mock.calls.some(([u, o]) => String(u).endsWith("/api/partner-crm/admin/a2") && o?.method === "PATCH")).toBe(true));
     const [, patch] = fetchSimule.mock.calls.find(([u, o]) => String(u).endsWith("/admin/a2") && o?.method === "PATCH");
     expect(Object.keys(JSON.parse(patch.body))).toEqual(["nextFollowUpDate"]);
+  });
+
+  it("WhatsApp : la conversation du prospect s'ouvre dans la tâche, réponse sur le numéro où il a écrit", async () => {
+    const CONV = {
+      fiche: { _id: "a1", entreprise: "Atlas Transport" }, desinscrit: false,
+      messages: [
+        { date: "2026-12-20T10:00:00.000Z", numero: "prospection", de: "equipe", auto: true, etat: "lu", texte: "Bonjour Atlas Transport, VIT AUTO aide les chauffeurs de Rabat." },
+        { date: "2026-12-21T08:00:00.000Z", numero: "prospection", de: "prospect", texte: "Oui, rappelez-moi demain" },
+      ],
+      prospection: { ouverte: true, jusqua: "2026-12-22T08:00:00.000Z" }, principal: null,
+    };
+    const { fetchSimule } = simulerApi({ routes: {
+      "/api/partner-crm/admin/taches": JOURNEE,
+      "/whatsapp/repondre": { envoye: true },
+      "/api/partner-crm/admin/a1/whatsapp": CONV,
+    } });
+    renderPage(<CrmTaches headers={{}} showToast={vi.fn()} />);
+    const retard = await screen.findByRole("region", { name: "En retard" });
+    fireEvent.click(within(retard).getByRole("button", { name: "Conversation WhatsApp — Atlas Transport" }));
+    const conv = await screen.findByRole("region", { name: "Conversation WhatsApp — Atlas Transport" });
+    expect(await within(conv).findByText("Oui, rappelez-moi demain")).toBeTruthy();
+    expect(within(conv).getByText(/VIT AUTO aide les chauffeurs de Rabat/)).toBeTruthy();
+    expect(within(conv).getByText(/envoi automatique.*numéro de prospection · lu/)).toBeTruthy();
+    expect(within(conv).getByText(/Réponse depuis le numéro de prospection/)).toBeTruthy();
+    fireEvent.change(within(conv).getByLabelText("Votre réponse WhatsApp"), { target: { value: "Je vous appelle demain à 10 h." } });
+    fireEvent.click(within(conv).getByRole("button", { name: "Envoyer" }));
+    await waitFor(() => expect(fetchSimule.mock.calls.some(([u]) => String(u).endsWith("/api/partner-crm/admin/a1/whatsapp/repondre"))).toBe(true));
+    const [, opts] = fetchSimule.mock.calls.find(([u]) => String(u).endsWith("/a1/whatsapp/repondre"));
+    expect(JSON.parse(opts.body)).toEqual({ texte: "Je vous appelle demain à 10 h." });
+  });
+
+  it("WhatsApp hors des 24 h : pas de champ de réponse, consigne d'appeler", async () => {
+    simulerApi({ routes: {
+      "/api/partner-crm/admin/taches": JOURNEE,
+      "/api/partner-crm/admin/a1/whatsapp": { fiche: { _id: "a1" }, desinscrit: false, messages: [], prospection: { ouverte: false, jusqua: null }, principal: null },
+    } });
+    renderPage(<CrmTaches headers={{}} />);
+    const retard = await screen.findByRole("region", { name: "En retard" });
+    fireEvent.click(within(retard).getByRole("button", { name: "Conversation WhatsApp — Atlas Transport" }));
+    const conv = await screen.findByRole("region", { name: "Conversation WhatsApp — Atlas Transport" });
+    expect(await within(conv).findByText(/n'a pas encore écrit sur WhatsApp/)).toBeTruthy();
+    expect(within(conv).queryByLabelText("Votre réponse WhatsApp")).toBeNull();
+  });
+
+  it("pas de réponse en un clic, dernier échange, recherche et filtre par métier", async () => {
+    const journee = { ...JOURNEE, enRetard: [fiche("a1", "Atlas Transport", { nextFollowUpDate: "2026-12-18T10:00:00.000Z", echanges: [{ date: "2026-12-17T10:00:00.000Z", resume: "Veut la démo jeudi" }] }), fiche("a3", "Quad Merzouga", { secteur: "Loisirs", nextFollowUpDate: "2026-12-18T10:00:00.000Z" })] };
+    const { fetchSimule } = simulerApi({ routes: { "/api/partner-crm/admin/taches": journee, "/suivi": { success: true } } });
+    renderPage(<CrmTaches headers={{}} showToast={vi.fn()} />);
+    const retard = await screen.findByRole("region", { name: "En retard" });
+    expect(within(retard).getByText(/Dernier échange .*Veut la démo jeudi/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Métier"), { target: { value: "Loisirs" } });
+    expect(within(screen.getByRole("region", { name: "En retard" })).queryByText(/Atlas Transport/)).toBeNull();
+    expect(within(screen.getByRole("region", { name: "En retard" })).getByText(/Quad Merzouga/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Métier"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Chercher un prospect"), { target: { value: "atlas" } });
+    expect(within(screen.getByRole("region", { name: "En retard" })).queryByText(/Quad Merzouga/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pas de réponse — Atlas Transport" }));
+    await waitFor(() => expect(fetchSimule.mock.calls.some(([u]) => String(u).endsWith("/a1/suivi"))).toBe(true));
+    const [, opts] = fetchSimule.mock.calls.find(([u]) => String(u).endsWith("/a1/suivi"));
+    const corps = JSON.parse(opts.body);
+    expect(corps).toMatchObject({ canal: "phone", resume: "Appel sans réponse.", tentative: true, prochaineAction: "Appeler" });
+    expect(corps.nextFollowUpDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("abandon : le motif remplace la prochaine action", async () => {

@@ -7,6 +7,7 @@ import { reponseDeBase } from "../services/robotBase.js";
 import { sendViaWhatsApp } from "../services/communication/CommunicationService.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
 import { majStatutsWhatsApp, reponseProspect, noterMessageNumeroPrincipal, noterReponseEquipeNumeroPrincipal, numeroDedie } from "../services/campagneWhatsApp.js";
+import { categoriserConversations, compterCategories, CATEGORIES_CONVERSATION } from "../services/categorieConversations.js";
 
 // ── GET /api/whatsapp/webhook — challenge de vérification Meta ───────────────
 // Meta appelle cet endpoint une seule fois, à la configuration du webhook
@@ -229,6 +230,16 @@ export const receiveWebhook = async (req, res) => {
     conversation.messages.push({ role: "user", content: text });
     conversation.lastMessageAt = new Date();
 
+    // 29/12/2026 (décision de l'exploitant) : numéro sans rapport avec VIT
+    // AUTO (ni prospect du CRM, ni compte) — le robot ne répond pas et
+    // n'alerte personne ; le message est gardé (onglet « Autres numéros »),
+    // l'exploitant y répond lui-même.
+    const [{ categorie }] = await categoriserConversations([{ phone }]);
+    if (categorie === "autre") {
+      await conversation.save();
+      return;
+    }
+
     // Une conversation déjà escaladée reste entre les mains d'un admin — le
     // bot ne reprend pas la main tout seul, même sur un nouveau message.
     // Exception (25/12/2026) : escaladée pour une raison TECHNIQUE (robot pas
@@ -282,13 +293,19 @@ export const adminListConversations = async (req, res) => {
     const filter = {};
     if (status) filter.status = status;
 
-    const conversations = await WhatsAppConversation.find(filter)
+    const brutes = await WhatsAppConversation.find(filter)
       .select("-messages")
       .sort({ lastMessageAt: -1 })
       .limit(200)
       .lean();
 
-    res.json({ conversations });
+    // 29/12/2026 : chaque conversation porte sa catégorie (prospect de la
+    // campagne, compte VIT AUTO, autre) ; ?categorie= filtre, les compteurs
+    // portent toujours sur les trois.
+    const toutes = await categoriserConversations(brutes);
+    const categorie = CATEGORIES_CONVERSATION.includes(req.query.categorie) ? req.query.categorie : null;
+    const conversations = categorie ? toutes.filter((c) => c.categorie === categorie) : toutes;
+    res.json({ conversations, compteurs: compterCategories(toutes) });
   } catch (err) {
     logger.error("[WhatsApp] adminListConversations:", err.message);
     res.status(500).json({ message: "Erreur serveur." });

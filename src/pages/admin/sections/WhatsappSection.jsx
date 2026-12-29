@@ -1,4 +1,5 @@
 import { Badge, fmtDate, BoutonActualiser } from "../shared.jsx";
+import { useState } from "react";
 import { MessageCircle } from "lucide-react";
 import styles from "../../AdminPanel.module.css";
 
@@ -16,6 +17,14 @@ const MOTIFS = {
   refus_securite: "Message refusé par les filtres de sécurité",
 };
 const FENETRE_MS = 24 * 3600 * 1000;
+// 29/12/2026 (exploitant) : l'écran montre les prospects de la campagne en
+// cours, pas tous les contacts qui écrivent au numéro principal. Catégorie
+// calculée par le serveur (fiche du CRM, compte VIT AUTO, autre).
+const CATEGORIES = [
+  ["prospect", "Prospects de la campagne"],
+  ["utilisateur", "Clients et partenaires"],
+  ["autre", "Autres numéros"],
+];
 const finFenetre = (conv) => {
   const dernier = [...(conv?.messages || [])].reverse().find((m) => m.role === "user");
   return dernier?.timestamp ? new Date(new Date(dernier.timestamp).getTime() + FENETRE_MS) : null;
@@ -24,12 +33,17 @@ export default function WhatsappSection({
   loadWaConversations, openWaConversation, sendWaReply, setWaFilter, setWaReply, waActive,
   waConversations, waFilter, waLoading, waReply, waSetStatus,
 }) {
+  const [categorie, setCategorie] = useState("prospect");
+  const compte = (c) => waConversations.filter((x) => (x.categorie || "autre") === c).length;
+  const visibles = waConversations.filter((x) => (x.categorie || "autre") === categorie);
+  const active = waActive && visibles.some((x) => x._id === waActive._id) ? waActive : null;
+  const infos = (id) => waConversations.find((x) => x._id === id);
   return (
     <div className={styles.tabContent}>
       <div className={styles.uiEnteteSection}>
         <div>
           <h2 className={styles.uiTitreSection}><MessageCircle size={16} aria-hidden="true" /> Robot WhatsApp</h2>
-          <p className={styles.uiSousTitre}>Messages reçus sur le numéro WhatsApp principal (clients, partenaires, prospects). Claude répond aux questions courantes ; les conversations qui demandent un conseiller arrivent ici. Ce numéro passe par Meta : on n'y répond que depuis cet écran.</p>
+          <p className={styles.uiSousTitre}>Prospects de la campagne qui ont écrit au numéro WhatsApp principal. Claude répond aux questions courantes ; les conversations qui demandent un conseiller arrivent ici. Ce numéro passe par Meta : on n'y répond que depuis cet écran. Les réponses au message de prospection (numéro dédié) sont dans la tâche du prospect, bouton « WhatsApp ».</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <select value={waFilter} onChange={(e) => setWaFilter(e.target.value)}
@@ -43,18 +57,31 @@ export default function WhatsappSection({
         </div>
       </div>
 
+      <div role="group" aria-label="Catégorie de contacts" style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "0 0 12px" }}>
+        {CATEGORIES.map(([c, l]) => (
+          <button key={c} type="button" aria-pressed={categorie === c} onClick={() => setCategorie(c)}
+            style={{ padding: "6px 12px", minHeight: 44, borderRadius: 8, fontSize: ".8rem", fontWeight: 700, cursor: "pointer",
+              border: "1.5px solid #0f1b3f", background: categorie === c ? "#0f1b3f" : "#fff", color: categorie === c ? "#fff" : "#0f1b3f" }}>
+            {l} ({compte(c)})
+          </button>
+        ))}
+      </div>
+      {categorie === "autre" && (
+        <p role="note" style={{ margin: "0 0 12px", fontSize: ".78rem", color: "#64748b" }}>Numéros sans rapport avec VIT AUTO (ni prospect du CRM, ni compte) : le robot ne leur répond pas et n'envoie aucune alerte. Répondez-leur vous-même si besoin.</p>
+      )}
+
       {waLoading ? (
         <div className={styles.loadingBox}><div className={styles.spinner} /></div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: waActive ? "320px 1fr" : "1fr", gap: 20, alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: active ? "320px 1fr" : "1fr", gap: 20, alignItems: "start" }}>
           {/* Liste des conversations */}
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {waConversations.length === 0 ? (
+            {visibles.length === 0 ? (
               <div className={styles.uiVide}>
                 <div className={styles.uiVideIcone}><MessageCircle size={16} aria-hidden="true" /></div>
                 <p style={{ fontWeight: 600 }}>Aucune conversation pour ce filtre.</p>
               </div>
-            ) : waConversations.map((c) => (
+            ) : visibles.map((c) => (
               <div key={c._id} onClick={() => openWaConversation(c)}
                 style={{
                   cursor: "pointer", padding: "12px 14px", borderRadius: 10,
@@ -69,6 +96,7 @@ export default function WhatsappSection({
                     bg={c.status === "escalated" ? "#fee2e2" : c.status === "bot" ? "#ecfdf5" : "#f1f5f9"}
                   />
                 </div>
+                {c.prospect && <p style={{ margin: "4px 0 0", fontSize: ".8rem", color: "#0f1b3f", fontWeight: 600 }}>{c.prospect.entreprise} <span style={{ fontWeight: 400, color: "#64748b" }}>· {[c.prospect.secteur, c.prospect.ville].filter(Boolean).join(" · ")}</span></p>}
                 <p style={{ margin: "4px 0 0", fontSize: ".78rem", color: "#64748b" }}>{c.phone}</p>
                 {c.escalationReason && <p style={{ margin: "2px 0 0", fontSize: ".75rem", color: "#dc2626" }}>{MOTIFS[c.escalationReason] || c.escalationReason}</p>}
                 <p style={{ margin: "4px 0 0", fontSize: ".72rem", color: "#94a3b8" }}>{fmtDate(c.lastMessageAt)}</p>
@@ -77,25 +105,25 @@ export default function WhatsappSection({
           </div>
 
           {/* Thread + réponse */}
-          {waActive && (
+          {active && (
             <div style={{ background: "#fff", border: "1.5px solid #e2e8f0", borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
-                  <strong style={{ color: "#0f1b3f" }}>{waActive.contactName || waActive.phone}</strong>
-                  <span style={{ marginLeft: 8, fontSize: ".78rem", color: "#64748b" }}>{waActive.phone}</span>
+                  <strong style={{ color: "#0f1b3f" }}>{infos(active._id)?.prospect?.entreprise || active.contactName || active.phone}</strong>
+                  <span style={{ marginLeft: 8, fontSize: ".78rem", color: "#64748b" }}>{active.phone}</span>
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
-                  {waActive.status !== "bot" && (
-                    <button className={styles.btnGhost} style={{ fontSize: ".76rem" }} onClick={() => waSetStatus(waActive._id, "bot")}>Rendre au bot</button>
+                  {active.status !== "bot" && (
+                    <button className={styles.btnGhost} style={{ fontSize: ".76rem" }} onClick={() => waSetStatus(active._id, "bot")}>Rendre au bot</button>
                   )}
-                  {waActive.status !== "closed" && (
-                    <button className={styles.btnGhost} style={{ fontSize: ".76rem" }} onClick={() => waSetStatus(waActive._id, "closed")}>Clôturer</button>
+                  {active.status !== "closed" && (
+                    <button className={styles.btnGhost} style={{ fontSize: ".76rem" }} onClick={() => waSetStatus(active._id, "closed")}>Clôturer</button>
                   )}
                 </div>
               </div>
 
               <div style={{ maxHeight: 420, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, padding: "8px 0" }}>
-                {waActive.messages.map((m, i) => (
+                {active.messages.map((m, i) => (
                   <div key={i} style={{
                     alignSelf: m.role === "user" ? "flex-start" : "flex-end",
                     maxWidth: "75%", padding: "8px 12px", borderRadius: 10, fontSize: ".85rem",
@@ -112,8 +140,8 @@ export default function WhatsappSection({
                 ))}
               </div>
 
-              {waActive.status !== "closed" && (() => {
-                const fin = finFenetre(waActive);
+              {active.status !== "closed" && (() => {
+                const fin = finFenetre(active);
                 const ouverte = fin && fin.getTime() > Date.now();
                 return ouverte ? (
                 <>
@@ -128,7 +156,7 @@ export default function WhatsappSection({
                 </>
                 ) : (
                   <p role="note" style={{ margin: 0, fontSize: ".82rem", color: "#92400e", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "8px 10px" }}>
-                    Plus de 24 h depuis le dernier message de cette personne : WhatsApp n'autorise plus de message libre. Appelez-la au {waActive.phone}, ou clôturez la conversation.
+                    Plus de 24 h depuis le dernier message de cette personne : WhatsApp n'autorise plus de message libre. Appelez-la au {active.phone}, ou clôturez la conversation.
                   </p>
                 );
               })()}

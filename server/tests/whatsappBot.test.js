@@ -26,6 +26,7 @@ const {
 } = await import("../controllers/whatsappController.js");
 const { default: WhatsAppConversation } = await import("../models/WhatsAppConversation.js");
 const { default: Notification } = await import("../models/Notification.js");
+const { default: PartnerCrm } = await import("../models/PartnerCrm.js");
 const { createUser } = await import("./helpers/fixtures.js");
 const { mockReqRes } = await import("./helpers/mockReqRes.js");
 
@@ -49,7 +50,12 @@ const wompiPayload = (from, text, name = "Jean Prospect") => Buffer.from(JSON.st
   }],
 }));
 
-beforeEach(() => {
+beforeEach(async () => {
+  // 29/12/2026 : le robot ne répond qu'aux numéros liés à VIT AUTO — les
+  // numéros de ces tests (2250700000NN) sont ceux de prospects du CRM.
+  await PartnerCrm.insertMany(Array.from({ length: 60 }, (_, i) => ({
+    entreprise: `Prospect ${i}`, pays: "CI", ville: "Abidjan", secteur: "Location de voitures", contactTel: `2250700000${String(i).padStart(2, "0")}`,
+  })));
   mockCreate.mockReset();
   mockSendViaWhatsApp.mockReset();
   mockSendViaWhatsApp.mockResolvedValue({ sent: true, provider: "whatsapp_api", messageId: "wamid.test" });
@@ -218,6 +224,28 @@ describe("receiveWebhook", () => {
     const conversation = await WhatsAppConversation.findOne({ phone: "225070000002" });
     expect(conversation.messages).toHaveLength(2);
     expect(conversation.status).toBe("bot");
+  });
+
+  it("29/12/2026 : numéro sans rapport avec VIT AUTO — message gardé, aucune réponse du robot, aucune alerte", async () => {
+    const admin = await createUser({ role: "admin" });
+    const { req, res } = mockReqRes({});
+    req.body = wompiPayload("33611223344", "Salut, on se voit ce soir ?");
+    req.headers = {};
+    await receiveWebhook(req, res);
+    const conversation = await WhatsAppConversation.findOne({ phone: "33611223344" });
+    expect(conversation.messages.map((m) => [m.role, m.content])).toEqual([["user", "Salut, on se voit ce soir ?"]]);
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(mockSendViaWhatsApp).not.toHaveBeenCalled();
+    expect(await Notification.findOne({ user: admin._id })).toBeNull();
+
+    // Un compte VIT AUTO (client) garde la réponse du robot.
+    await createUser({ role: "client", phone: "+33 6 99 88 77 66" });
+    mockCreate.mockResolvedValueOnce(claudeJsonResponse("Bonjour, comment puis-je vous aider ?", false, null));
+    const client = mockReqRes({});
+    client.req.body = wompiPayload("33699887766", HORS_BASE);
+    client.req.headers = {};
+    await receiveWebhook(client.req, client.res);
+    expect(mockSendViaWhatsApp).toHaveBeenCalledWith(expect.objectContaining({ to: "33699887766" }));
   });
 
   it("crée une conversation, répond via le bot et envoie la réponse par WhatsApp", async () => {

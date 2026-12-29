@@ -35,6 +35,7 @@ export async function journee({ adminId = null, responsable = "tous", maintenant
   const dans8j = new Date(aujourdhui.getTime() + 8 * JOUR);
   const fiches = await PartnerCrm.find(filtreTaches({ jusqua: dans8j, adminId, responsable }))
     .select(CHAMPS)
+    .slice("echanges", -1) // dernier échange : le contexte de la tâche (29/12/2026)
     .populate("assignedTo", "firstName lastName")
     .sort({ nextFollowUpDate: 1 })
     .limit(600)

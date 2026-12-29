@@ -20,6 +20,7 @@ import {
   apercuBrouillon, envoyerTest, envoyerLotCampagne,
 } from "../services/campagnesProspection.js";
 import { etatWhatsApp, reglerWhatsApp, envoyerLotWhatsApp, repondreWhatsApp } from "../services/campagneWhatsApp.js";
+import { conversationProspect } from "../services/conversationProspect.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const isValidId = (v) => typeof v === "string" && mongoose.Types.ObjectId.isValid(v);
@@ -551,7 +552,9 @@ export const adminAContacter = async (req, res) => {
 // est remplacée (ou effacée s'il n'y a plus rien à faire).
 export const adminSuivi = async (req, res) => {
   try {
-    const { canal = "phone", resume, statut, motif, prochaineAction, nextFollowUpDate } = req.body || {};
+    // tentative (29/12/2026) : appel sans réponse — noté, la tâche est reportée,
+    // mais personne n'a été joint : la fiche ne passe pas à « Contacté ».
+    const { canal = "phone", resume, statut, motif, prochaineAction, nextFollowUpDate, tentative = false } = req.body || {};
     const texte = String(resume || "").trim().slice(0, 2000);
     if (!texte) return res.status(400).json({ message: "Résumez l'échange." });
     if (!CONTACT_CHANNELS.includes(canal) || canal === "") return res.status(400).json({ message: "Canal invalide." });
@@ -571,6 +574,12 @@ export const adminSuivi = async (req, res) => {
     const maintenant = new Date();
     const par = req.user._id || req.user.id;
     doc.echanges.push({ date: maintenant, canal, resume: texte, par });
+    if (tentative === true) {
+      doc.prochaineAction = action;
+      doc.nextFollowUpDate = echeance;
+      await doc.save();
+      return res.json({ success: true, statut: doc.statut, prochaineAction: doc.prochaineAction, nextFollowUpDate: doc.nextFollowUpDate });
+    }
     doc.lastContactDate = maintenant;
     doc.lastContactChannel = canal;
     if (statut && statut !== doc.statut) {
@@ -703,6 +712,12 @@ export const adminWhatsAppRepondre = routeCampagne("adminWhatsAppRepondre", asyn
   const r = await repondreWhatsApp(req.params.id, req.body?.texte, req.user.id);
   logger.info("partnerCrm whatsapp réponse", { admin: String(req.user.id), crm: String(req.params.id) });
   return r;
+});
+// Conversation WhatsApp complète du prospect, ouverte depuis sa tâche (29/12/2026).
+export const adminWhatsAppConversation = routeCampagne("adminWhatsAppConversation", async (req) => {
+  const c = await conversationProspect(req.params.id);
+  if (!c) throw Object.assign(new Error("Prospect introuvable."), { status: 404 });
+  return c;
 });
 export const adminCampagnesListe = routeCampagne("adminCampagnesListe", () => listerCampagnes());
 export const adminCampagnesOptions = routeCampagne("adminCampagnesOptions", () => optionsCible());

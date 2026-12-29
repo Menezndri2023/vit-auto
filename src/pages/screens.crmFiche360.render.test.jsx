@@ -40,7 +40,7 @@ describe("Admin — CRM, fiche contact à 360°", () => {
     const { fetchSimule } = simulerApi({ routes: { "/suivi": { success: true } } });
     renderPage(<BandeauAction crm={{ _id: "f1", entreprise: "Atlas", statut: "CONTACTE", contactTel: "+212661000000", prochaineAction: "Rappeler", nextFollowUpDate: "2026-12-01T10:00:00Z" }} headers={{}} onFait={onFait} />);
     expect(screen.getByText("Rappeler")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "WhatsApp Atlas" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Conversation WhatsApp — Atlas" })).toBeTruthy(); // 29/12/2026 : conversation dans la fiche
     fireEvent.click(screen.getByRole("button", { name: "Compte rendu" }));
     const form = screen.getByRole("form", { name: "Compte rendu — Atlas" });
     fireEvent.change(within(form).getByLabelText(/Ce qui s'est passé/), { target: { value: "Pas joignable" } });
