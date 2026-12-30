@@ -34,7 +34,7 @@
     "ioredis": "^5.11.1",
     "jimp": "^1.6.1",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^9.13.3",
+    "mongoose": "^9.14.1",
     "nodemailer": "^10.0.15",
     "otpauth": "^9.5.1",
     "pdf-lib": "1.17.1",
