@@ -141,6 +141,15 @@ describe("Double authentification obligatoire", () => {
     const ok = await get(avec, "/api/users/admin/accounts");
     expect(ok.status).toBe(200);
     expect(ok.body.obligation2FA).toEqual({ des: "2026-12-30T00:00:00.000Z", active: true });
+    // L'échéance est lisible par tout administrateur, quel que soit son poste
+    // et même bloqué (bandeau de l'administration), sans refus 403.
+    const lecture = await adminPoste("lecture_seule");
+    const o = await get(lecture, "/api/auth/2fa/obligation");
+    expect(o.status).toBe(200);
+    expect(o.body).toEqual({ des: "2026-12-30T00:00:00.000Z", active: true, manquante: true });
+    expect((await get(avec, "/api/auth/2fa/obligation")).body.manquante).toBe(false);
+    const client = await createUser({ role: "client" });
+    expect((await get(client, "/api/auth/2fa/obligation")).body).toEqual({ des: null, active: false, manquante: false });
     // Coupe-circuit de l'exploitant.
     process.env.ADMIN_2FA = "off";
     expect(admin2FAManquante(sans)).toBe(false);

@@ -812,7 +812,7 @@ export default function AdminPanel() {
 
   // Rôles & permissions : voir admin/hooks/useRoles.js.
   const {
-    adminAccounts, adminPostes, applyAdminScope, loadAdminAccounts, obligation2FA, rolesLoading, rolesSavingId,
+    adminAccounts, adminPostes, applyAdminScope, loadAdminAccounts, loadObligation2FA, obligation2FA, rolesLoading, rolesSavingId,
   } = useRoles({ headers, showToast, token });
 
   // Bug réel corrigé (audit) : cliquer une SEULE permission sur un admin à
@@ -1222,7 +1222,7 @@ export default function AdminPanel() {
   // refus ADMIN_2FA_REQUIS une fois passée) est lue dès l'ouverture, pour que
   // le bandeau dise « Administration fermée » au lieu de « recommandée ».
   const sans2FA = !!user && user.twoFactor?.enabled !== true;
-  useEffect(() => { if (sans2FA) loadAdminAccounts(); }, [sans2FA, loadAdminAccounts]);
+  useEffect(() => { if (sans2FA) loadObligation2FA(); }, [sans2FA, loadObligation2FA]);
 
 
 

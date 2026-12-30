@@ -34,6 +34,20 @@ export default function useRoles({
     setRolesLoading(false);
   }, [token, headers]);
 
+  // Échéance de la 2FA obligatoire, lisible par tout administrateur quel que
+  // soit son poste (GET /api/auth/2fa/obligation) — la liste des comptes, elle,
+  // est réservée à l'administrateur général.
+  const loadObligation2FA = useCallback(async () => {
+    if (!token) return;
+    try {
+      const r = await fetch("/api/auth/2fa/obligation", { headers });
+      if (r.ok) {
+        const d = await r.json();
+        setObligation2FA({ des: d.des || null, active: !!d.active });
+      }
+    } catch { /* ignore */ }
+  }, [token, headers]);
+
   const applyAdminScope = async (adminId, next) => {
     setRolesSavingId(adminId);
     try {
@@ -53,6 +67,6 @@ export default function useRoles({
   };
 
   return {
-    adminAccounts, adminPostes, applyAdminScope, loadAdminAccounts, obligation2FA, rolesLoading, rolesSavingId,
+    adminAccounts, adminPostes, applyAdminScope, loadAdminAccounts, loadObligation2FA, obligation2FA, rolesLoading, rolesSavingId,
   };
 }

@@ -19,6 +19,16 @@ describe("useRoles — obligation de double authentification", () => {
     expect(result.current.obligation2FA).toEqual({ des: "2026-12-30T00:00:00.000Z", active: true });
   });
 
+  it("l'échéance est lue sur la route ouverte à tous les postes, pas sur la liste des comptes", async () => {
+    const f = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      reponse(200, { des: "2026-12-30T00:00:00.000Z", active: true, manquante: true }),
+    );
+    const { result } = renderHook(() => useRoles({ headers: {}, showToast: () => {}, token: "t" }));
+    await act(async () => { await result.current.loadObligation2FA(); });
+    expect(f).toHaveBeenCalledWith("/api/auth/2fa/obligation", expect.anything());
+    expect(result.current.obligation2FA).toEqual({ des: "2026-12-30T00:00:00.000Z", active: true });
+  });
+
   it("un autre refus ne prétend pas que l'administration est fermée", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(reponse(403, { message: "Accès réservé." }));
     const { result } = renderHook(() => useRoles({ headers: {}, showToast: () => {}, token: "t" }));

@@ -4,6 +4,7 @@ import * as auth from "../controllers/authController.js";
 import { authenticate } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { makeRateLimitStore } from "../utils/rateLimitStore.js";
+import { dateObligation2FA, obligation2FAActive, admin2FAManquante } from "../constants/adminScopes.js";
 import {
   registerSchema,
   loginSchema,
@@ -65,6 +66,14 @@ router.post("/2fa/setup",    authenticate, auth.setup2FA);
 router.post("/2fa/enable",   authenticate, validate(twoFAEnableSchema), auth.enable2FA);
 router.post("/2fa/verify",   strictLimiter, auth.verify2FA);   // complète le login
 router.post("/2fa/disable",  authenticate, validate(twoFADisableSchema), auth.disable2FA);
+// Échéance de la double authentification obligatoire des administrateurs,
+// lisible par TOUT administrateur (quel que soit son poste) même bloqué : le
+// bandeau de l'administration dit « recommandée », « obligatoire à partir
+// du… » ou « Administration fermée à ce compte ».
+router.get("/2fa/obligation", authenticate, (req, res) => {
+  if (req.user.role !== "admin") return res.json({ des: null, active: false, manquante: false });
+  return res.json({ des: dateObligation2FA(), active: obligation2FAActive(), manquante: admin2FAManquante(req.user) });
+});
 
 // ⚠️ DEV UNIQUEMENT — bloqué en production
 if (process.env.NODE_ENV !== "production") {
