@@ -7,6 +7,9 @@
 // message absent de ce dictionnaire — ou construit avec des valeurs variables —
 // reste en français : jamais de texte vide ni de clé brute.
 // L'administration n'est pas traduite (décision de l'exploitant du 29/12).
+import { MESSAGES_CLIENT } from "./messagesServeurClient.js";
+import { MESSAGES_PARTENAIRES } from "./messagesServeurPartenaires.js";
+
 const M = (en, ar, es, zh) => ({ en, ar, es, zh });
 
 export const MESSAGES_SERVEUR = {
@@ -143,6 +146,13 @@ export const MESSAGES_SERVEUR = {
   "Numéro de téléphone invalide": M("Invalid phone number", "رقم هاتف غير صالح", "Número de teléfono no válido", "手机号无效"),
   "Un email ou un numéro de téléphone est requis.": M("An email or a phone number is required.", "البريد الإلكتروني أو رقم الهاتف مطلوب.", "Se requiere un correo o un número de teléfono.", "请填写邮箱或手机号。"),
   "Token ou (téléphone + code OTP) requis.": M("Link or (phone + code) required.", "الرابط أو (الهاتف + الرمز) مطلوب.", "Se requiere el enlace o (teléfono + código).", "需要链接或（手机号 + 验证码）。"),
+
+  // ── Lot 2 (30/12/2026) : réservations, annonces, compte, avis, messagerie,
+  // notifications, alertes — constants/messagesServeurClient.js.
+  ...MESSAGES_CLIENT,
+  // Lot 3 : pièces, chauffeurs, activités, paiements, abonnements, inscription
+  // partenaire, vérification, factures, assistance — messagesServeurPartenaires.js.
+  ...MESSAGES_PARTENAIRES,
 };
 
 export const LANGUES_MESSAGES = ["en", "ar", "es", "zh"];
