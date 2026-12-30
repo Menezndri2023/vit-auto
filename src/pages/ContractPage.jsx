@@ -2,6 +2,7 @@ import Ico from "../components/Icone/Ico";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
 import styles from "./ContractPage.module.css";
 import { COMPANY, COMPANY_ADDRESS } from "../constants/company";
 
@@ -10,25 +11,28 @@ import { COMPANY, COMPANY_ADDRESS } from "../constants/company";
 // server/utils/contratEnDeviseLocale.js),
 // « USD » pour les contrats antérieurs — jamais une étiquette écrite en dur.
 const SYMBOLES = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€", USD: "$" };
-const NOMS = { MAD: "dirhams", XOF: "francs CFA", XAF: "francs CFA", EUR: "euros", USD: "dollars US" };
 const symbole = (devise) => SYMBOLES[devise] || devise || "USD";
-const fmtMontant = (n, devise) => n != null && n !== 0
-  ? `${Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${symbole(devise || "USD")}`
-  : null;
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : "—";
+// Dates et nombres au format de la langue de la page (30/12/2026) ; libellés
+// dans src/i18n/recuReservation.js. Le texte des conditions reste en français.
+const LOCALES = { fr: "fr-FR", en: "en-GB", ar: "ar-MA", es: "es-ES", zh: "zh-CN" };
 
 // Restructuration réservation (2026-09) : ce document n'est plus présenté
 // comme un contrat de location définitif entre client et partenaire — c'est
 // un REÇU DE RÉSERVATION établi par VIT AUTO entre les trois parties, à
 // présenter au partenaire lors de la récupération du véhicule. Le partenaire
 // reste libre de délivrer ensuite son propre contrat définitif (optionnel).
-const TYPE_LABELS = { location: "Location de véhicule", essai: "Essai / Vente", chauffeur: "Service chauffeur", leasing: "Leasing / Achat en mensualités" };
-const RECEIPT_TITLE = "Reçu de réservation";
+const TYPES = ["location", "essai", "chauffeur", "leasing"];
 
 export default function ContractPage() {
   const { bookingId } = useParams();
   const { token, user } = useAuth();
   const navigate = useNavigate();
+  const { t: tr, lang } = useI18n();
+  const locale = LOCALES[lang] || "fr-FR";
+  const fmtDate = (d) => d ? new Date(d).toLocaleDateString(locale, { day: "2-digit", month: "long", year: "numeric" }) : "—";
+  const fmtMontant = (n, devise) => n != null && n !== 0
+    ? `${Number(n).toLocaleString(locale, { maximumFractionDigits: 2 })} ${symbole(devise || "USD")}`
+    : null;
 
   const [contract, setContract] = useState(null);
   const [loading, setLoading]   = useState(true);
@@ -51,16 +55,17 @@ export default function ContractPage() {
     fetch(`/api/contracts/${bookingId}`, { headers: { Authorization: `Bearer ${token}` } })
       .then(async (r) => {
         if (r.status === 401 || r.status === 403) {
-          return { deniedMessage: "Vous n'êtes pas autorisé à consulter ce contrat." };
+          return { deniedMessage: tr("rcu.refuse") };
         }
         return r.json();
       })
       .then((d) => {
         if (d.contract) { setContract(d.contract); if (d.contract.isSigned) setSigned(true); }
-        else setError(d.deniedMessage || "Contrat introuvable. Il sera disponible après acceptation par le partenaire.");
+        else setError(d.deniedMessage || tr("rcu.introuvable"));
       })
-      .catch(() => setError("Impossible de charger le contrat."))
+      .catch(() => setError(tr("rcu.echecChargement")))
       .finally(() => setLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- tr change avec la langue, qui ne change pas sans recharger
   }, [bookingId, token, navigate]);
 
   // ── Canvas signature ───────────────────────────────────────────────────
@@ -127,10 +132,10 @@ export default function ContractPage() {
         setContract(data.contract);
         setSigned(true);
       } else {
-        alert(data.message || "Erreur lors de la signature.");
+        alert(data.message || tr("rcu.erreurSignature"));
       }
     } catch {
-      alert("Erreur réseau. Veuillez réessayer.");
+      alert(tr("rcu.erreurReseau"));
     } finally {
       setSigning(false);
     }
@@ -143,7 +148,7 @@ export default function ContractPage() {
     <div className={styles.page}>
       <div className={styles.loadingBox}>
         <div className={styles.spinner} />
-        <p>Chargement du contrat...</p>
+        <p>{tr("rcu.chargement")}</p>
       </div>
     </div>
   );
@@ -154,7 +159,7 @@ export default function ContractPage() {
         <span><Ico e="📄" /></span>
         <p>{error}</p>
         <button className={styles.btnBack} onClick={() => navigate("/dashboard")}>
-          ← Mon tableau de bord
+          ← {tr("rcu.tableauBord")}
         </button>
       </div>
     </div>
@@ -175,15 +180,15 @@ export default function ContractPage() {
             <span className={styles.contractLogoIcon}><Ico e="🚗" /></span>
             <div>
               <h1 className={styles.contractBrand}>VIT AUTO</h1>
-              <p className={styles.contractSubBrand}>Plateforme de location & vente de véhicules</p>
+              <p className={styles.contractSubBrand}>{tr("rcu.sousMarque")}</p>
             </div>
           </div>
           <div className={styles.contractMeta}>
-            <div className={styles.contractNumber}>N° {contract.contractNumber}</div>
-            <div className={styles.contractType}>{RECEIPT_TITLE} — {TYPE_LABELS[contract.type] || contract.type}</div>
-            <div className={styles.contractDate}>Émis le {fmtDate(contract.createdAt)}</div>
+            <div className={styles.contractNumber}>{tr("rcu.numero", { n: contract.contractNumber })}</div>
+            <div className={styles.contractType}>{tr("rcu.titre")} — {TYPES.includes(contract.type) ? tr(`rcu.type.${contract.type}`) : contract.type}</div>
+            <div className={styles.contractDate}>{tr("rcu.emisLe", { date: fmtDate(contract.createdAt) })}</div>
             {contract.isSigned && (
-              <div className={styles.contractSigned}><Ico e="✅" /> Signé le {fmtDate(contract.signedAt)}</div>
+              <div className={styles.contractSigned}><Ico e="✅" /> {tr("rcu.signeLe", { date: fmtDate(contract.signedAt) })}</div>
             )}
           </div>
         </div>
@@ -191,16 +196,14 @@ export default function ContractPage() {
         {/* ── Avis : reçu tripartite, pas un contrat définitif ── */}
         <div className={styles.section} style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>
           <p style={{ margin: 0, fontSize: "0.85rem", color: "#1e3a8a" }}>
-            <Ico e="📋" /> Ce document est un <strong>reçu de réservation</strong>, établi par VIT AUTO entre les trois parties ci-dessous — il est à présenter
-            au partenaire lors de la récupération du véhicule. Il ne remplace pas un contrat de location définitif : le partenaire peut, s'il le
-            souhaite, délivrer son propre contrat au client (optionnel).
+            <Ico e="📋" /> {tr("rcu.avisAvant")} <strong>{tr("rcu.avisFort")}</strong>{tr("rcu.avisApres")}
           </p>
         </div>
 
         {/* ── Parties ── */}
         <div className={styles.partiesGrid}>
           <div className={styles.partyBlock}>
-            <h3 className={styles.partyTitle}><Ico e="👤" /> Client (Locataire / Acheteur)</h3>
+            <h3 className={styles.partyTitle}><Ico e="👤" /> {tr("rcu.client")}</h3>
             <div className={styles.partyInfo}>
               <span>{contract.client?.firstName} {contract.client?.lastName}</span>
               {contract.client?.email && <span><Ico e="✉" /> {contract.client.email}</span>}
@@ -213,15 +216,15 @@ export default function ContractPage() {
             </div>
           </div>
           <div className={styles.partyBlock}>
-            <h3 className={styles.partyTitle}><Ico e="🚗" /> VIT AUTO (Plateforme intermédiaire)</h3>
+            <h3 className={styles.partyTitle}><Ico e="🚗" /> {tr("rcu.plateforme")}</h3>
             <div className={styles.partyInfo}>
               <span>VIT AUTO</span>
               <span><Ico e="✉" /> contact@vit-auto.com</span>
-              <span>Met en relation client et partenaire, sans être partie au contrat de location définitif.</span>
+              <span>{tr("rcu.plateformeRole")}</span>
             </div>
           </div>
           <div className={styles.partyBlock}>
-            <h3 className={styles.partyTitle}><Ico e="🏢" /> Partenaire (Loueur / Vendeur)</h3>
+            <h3 className={styles.partyTitle}><Ico e="🏢" /> {tr("rcu.partenaire")}</h3>
             <div className={styles.partyInfo}>
               <span>{contract.vendor?.name}</span>
               {contract.vendor?.email && <span><Ico e="✉" /> {contract.vendor.email}</span>}
@@ -232,30 +235,30 @@ export default function ContractPage() {
 
         {/* ── Véhicule ── */}
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}><Ico e="🚗" /> Véhicule concerné</h3>
+          <h3 className={styles.sectionTitle}><Ico e="🚗" /> {tr("rcu.vehicule")}</h3>
           <div className={styles.vehicleGrid}>
-            {contract.vehicle?.name  && <div className={styles.vehicleField}><span>Désignation</span><strong>{contract.vehicle.name}</strong></div>}
-            {contract.vehicle?.brand && <div className={styles.vehicleField}><span>Marque</span><strong>{contract.vehicle.brand}</strong></div>}
-            {contract.vehicle?.year  && <div className={styles.vehicleField}><span>Année</span><strong>{contract.vehicle.year}</strong></div>}
-            {contract.vehicle?.color && <div className={styles.vehicleField}><span>Couleur</span><strong>{contract.vehicle.color}</strong></div>}
-            {contract.vehicle?.mileage && <div className={styles.vehicleField}><span>Kilométrage</span><strong>{Number(contract.vehicle.mileage).toLocaleString("fr-FR")} km</strong></div>}
+            {contract.vehicle?.name  && <div className={styles.vehicleField}><span>{tr("rcu.designation")}</span><strong>{contract.vehicle.name}</strong></div>}
+            {contract.vehicle?.brand && <div className={styles.vehicleField}><span>{tr("rcu.marque")}</span><strong>{contract.vehicle.brand}</strong></div>}
+            {contract.vehicle?.year  && <div className={styles.vehicleField}><span>{tr("rcu.annee")}</span><strong>{contract.vehicle.year}</strong></div>}
+            {contract.vehicle?.color && <div className={styles.vehicleField}><span>{tr("rcu.couleur")}</span><strong>{contract.vehicle.color}</strong></div>}
+            {contract.vehicle?.mileage && <div className={styles.vehicleField}><span>{tr("rcu.kilometrage")}</span><strong>{Number(contract.vehicle.mileage).toLocaleString(locale)} km</strong></div>}
           </div>
         </section>
 
         {/* ── Conditions financières ── */}
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}><Ico e="💰" /> Conditions financières</h3>
+          <h3 className={styles.sectionTitle}><Ico e="💰" /> {tr("rcu.finances")}</h3>
           {!isLeasing ? (
             <div className={styles.finGrid}>
-              {t.startDate && <div className={styles.finRow}><span>Date de début</span><strong>{fmtDate(t.startDate)}</strong></div>}
-              {t.endDate   && <div className={styles.finRow}><span>Date de fin</span><strong>{fmtDate(t.endDate)}</strong></div>}
-              {t.days      && <div className={styles.finRow}><span>Durée</span><strong>{t.days} jour{t.days > 1 ? "s" : ""}</strong></div>}
-              {t.pickupLocation  && <div className={styles.finRow}><span>Lieu de retrait</span><strong>{t.pickupLocation}</strong></div>}
-              {t.returnLocation  && <div className={styles.finRow}><span>Lieu de retour</span><strong>{t.returnLocation}</strong></div>}
-              {fmt(t.dailyRate) && <div className={styles.finRow}><span>Tarif journalier</span><strong>{fmt(t.dailyRate)}</strong></div>}
-              {fmt(t.options)   && <div className={styles.finRow}><span>Options</span><strong>{fmt(t.options)}</strong></div>}
-              {Number(t.fraisService) > 0 && <div className={styles.finRow}><span>Frais de service VIT AUTO</span><strong>{fmt(t.fraisService)}</strong></div>}
-              {fmt(t.total)     && <div className={`${styles.finRow} ${styles.finTotal}`}><span>TOTAL</span><strong>{fmt(t.total)}</strong></div>}
+              {t.startDate && <div className={styles.finRow}><span>{tr("rcu.debut")}</span><strong>{fmtDate(t.startDate)}</strong></div>}
+              {t.endDate   && <div className={styles.finRow}><span>{tr("rcu.fin")}</span><strong>{fmtDate(t.endDate)}</strong></div>}
+              {t.days      && <div className={styles.finRow}><span>{tr("rcu.duree")}</span><strong>{tr(t.days > 1 ? "rcu.jours" : "rcu.jour", { n: t.days })}</strong></div>}
+              {t.pickupLocation  && <div className={styles.finRow}><span>{tr("rcu.retrait")}</span><strong>{t.pickupLocation}</strong></div>}
+              {t.returnLocation  && <div className={styles.finRow}><span>{tr("rcu.retour")}</span><strong>{t.returnLocation}</strong></div>}
+              {fmt(t.dailyRate) && <div className={styles.finRow}><span>{tr("rcu.tarifJour")}</span><strong>{fmt(t.dailyRate)}</strong></div>}
+              {fmt(t.options)   && <div className={styles.finRow}><span>{tr("rcu.options")}</span><strong>{fmt(t.options)}</strong></div>}
+              {Number(t.fraisService) > 0 && <div className={styles.finRow}><span>{tr("rcu.frais")}</span><strong>{fmt(t.fraisService)}</strong></div>}
+              {fmt(t.total)     && <div className={`${styles.finRow} ${styles.finTotal}`}><span>{tr("rcu.total")}</span><strong>{fmt(t.total)}</strong></div>}
               {/* La caution est APRÈS le total, et le dit : elle n'en fait pas
                   partie (voir bookingController.createBooking — montantTotal =
                   base + options + livraison − fidélité). Placée au-dessus, elle
@@ -265,32 +268,40 @@ export default function ContractPage() {
                   « Conditions de la prestation », hors du récapitulatif. */}
               {fmt(t.caution)   && (
                 <div className={styles.finRow} style={{ color: "#b45309", marginTop: 8 }}>
-                  <span>Caution — à régler au partenaire, hors total</span>
+                  <span>{tr("rcu.caution")}</span>
                   <strong>{fmt(t.caution)}</strong>
                 </div>
               )}
             </div>
           ) : (
             <div className={styles.finGrid}>
-              {fmt(t.apportInitial)  && <div className={styles.finRow}><span>Apport initial</span><strong>{fmt(t.apportInitial)}</strong></div>}
-              {fmt(t.mensualite)     && <div className={styles.finRow}><span>Mensualité</span><strong>{fmt(t.mensualite)} / mois</strong></div>}
-              {t.dureeLeasing        && <div className={styles.finRow}><span>Durée</span><strong>{t.dureeLeasing} mois</strong></div>}
-              {t.tauxInteret         && <div className={styles.finRow}><span>Taux d'intérêt</span><strong>{t.tauxInteret} % / an</strong></div>}
-              {Number(t.fraisService) > 0 && <div className={styles.finRow}><span>Frais de service VIT AUTO</span><strong>{fmt(t.fraisService)}</strong></div>}
-              {fmt(t.totalLeasing)   && <div className={`${styles.finRow} ${styles.finTotal}`}><span>TOTAL LEASING</span><strong>{fmt(t.totalLeasing)}</strong></div>}
+              {fmt(t.apportInitial)  && <div className={styles.finRow}><span>{tr("rcu.apport")}</span><strong>{fmt(t.apportInitial)}</strong></div>}
+              {fmt(t.mensualite)     && <div className={styles.finRow}><span>{tr("rcu.mensualite")}</span><strong>{tr("rcu.parMois", { montant: fmt(t.mensualite) })}</strong></div>}
+              {t.dureeLeasing        && <div className={styles.finRow}><span>{tr("rcu.duree")}</span><strong>{tr("rcu.mois", { n: t.dureeLeasing })}</strong></div>}
+              {t.tauxInteret         && <div className={styles.finRow}><span>{tr("rcu.taux")}</span><strong>{tr("rcu.parAn", { taux: t.tauxInteret })}</strong></div>}
+              {Number(t.fraisService) > 0 && <div className={styles.finRow}><span>{tr("rcu.frais")}</span><strong>{fmt(t.fraisService)}</strong></div>}
+              {fmt(t.totalLeasing)   && <div className={`${styles.finRow} ${styles.finTotal}`}><span>{tr("rcu.totalLeasing")}</span><strong>{fmt(t.totalLeasing)}</strong></div>}
             </div>
           )}
           {tc?.taux && (
             <p style={{ fontSize: ".78rem", color: "#64748b", margin: "10px 0 0" }}>
-              Montants en {NOMS[tc.vers] || tc.vers}, figés le {fmtDate(contract.createdAt)} au taux de 1 USD = {Number(tc.taux).toLocaleString("fr-FR", { maximumFractionDigits: 4 })} {symbole(tc.vers)}{tc.source ? ` — ${tc.source}` : ""}.
+              {tr("rcu.tauxNote", {
+                devise: SYMBOLES[tc.vers] ? tr(`rcu.devise.${tc.vers}`) : tc.vers,
+                date: fmtDate(contract.createdAt),
+                taux: Number(tc.taux).toLocaleString(locale, { maximumFractionDigits: 4 }),
+                symbole: symbole(tc.vers),
+              })}{tc.source ? ` — ${tc.source}` : ""}.
             </p>
           )}
         </section>
 
         {/* ── Conditions générales ── */}
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}><Ico e="📜" /> Conditions générales</h3>
-          <div className={styles.conditionsBox}>
+          <h3 className={styles.sectionTitle}><Ico e="📜" /> {tr("rcu.conditions")}</h3>
+          {lang !== "fr" && (
+            <p role="note" style={{ fontSize: ".85rem", color: "#1e3a8a", margin: "0 0 10px" }}>{tr("rcu.foi")}</p>
+          )}
+          <div className={styles.conditionsBox} lang="fr" dir="ltr">
             {(contract.conditions || "").split("\n").filter(Boolean).map((line, i) => (
               <p key={i} className={styles.conditionLine}>{line}</p>
             ))}
@@ -299,24 +310,23 @@ export default function ContractPage() {
 
         {/* ── Zone de signature ── */}
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}><Ico e="✍️" /> Signature électronique</h3>
+          <h3 className={styles.sectionTitle}><Ico e="✍️" /> {tr("rcu.signature")}</h3>
 
           {signed ? (
             <div className={styles.signedBlock}>
               <div className={styles.signedIcon}><Ico e="✅" /></div>
-              <p className={styles.signedText}>Reçu signé électroniquement le {fmtDate(contract.signedAt)}</p>
+              <p className={styles.signedText}>{tr("rcu.signeElec", { date: fmtDate(contract.signedAt) })}</p>
               {contract.clientSignature && (
                 <img src={contract.clientSignature} alt="Signature" className={styles.signatureImg} />
               )}
               <p className={styles.signatureLegal}>
-                Signature numérique validée — ce reçu établit la réservation entre les trois parties et fait foi lors de la
-                récupération du véhicule chez le partenaire.
+                {tr("rcu.signatureValidee")}
               </p>
             </div>
           ) : (
             <div className={styles.signatureBlock}>
               <p className={styles.signatureInfo}>
-                En signant ci-dessous, vous confirmez avoir lu et accepté les conditions ci-dessus pour conclure cette réservation.
+                {tr("rcu.signatureInfo")}
               </p>
               <div className={styles.canvasWrapper}>
                 <canvas
@@ -324,6 +334,7 @@ export default function ContractPage() {
                   width={600}
                   height={150}
                   className={styles.signatureCanvas}
+                  aria-label={tr("rcu.zoneSignatureNom")}
                   onMouseDown={startDraw}
                   onMouseMove={draw}
                   onMouseUp={stopDraw}
@@ -332,18 +343,18 @@ export default function ContractPage() {
                   onTouchMove={draw}
                   onTouchEnd={stopDraw}
                 />
-                <span className={styles.canvasHint}>Signez ici en utilisant votre souris ou votre doigt</span>
+                <span className={styles.canvasHint}>{tr("rcu.zoneSignature")}</span>
               </div>
               <div className={styles.signatureActions}>
                 <button className={styles.btnClear} onClick={clearSignature} disabled={!hasDrawn}>
-                  ↺ Effacer
+                  ↺ {tr("rcu.effacer")}
                 </button>
                 <button
                   className={styles.btnSign}
                   onClick={handleSign}
                   disabled={!hasDrawn || signing}
                 >
-                  {signing ? "Signature en cours..." : "Signer le reçu"}
+                  {signing ? tr("rcu.signatureEnCours") : tr("rcu.signer")}
                 </button>
               </div>
             </div>
@@ -352,15 +363,15 @@ export default function ContractPage() {
 
         {/* ── Pied de page légal ── */}
         <div className={styles.contractFooter}>
-          <p>{COMPANY.name} — plateforme éditée par {COMPANY.legalName} {COMPANY.legalForm}, au capital de {COMPANY.capital} — RC {COMPANY.rc} Casablanca · ICE {COMPANY.ice} — {COMPANY_ADDRESS}</p>
-          <p>Reçu N° {contract.contractNumber} · Généré le {fmtDate(contract.createdAt)}</p>
+          <p>{tr("rcu.piedSociete", { nom: COMPANY.name, societe: `${COMPANY.legalName} ${COMPANY.legalForm}`, capital: COMPANY.capital, rc: COMPANY.rc, ice: COMPANY.ice, adresse: COMPANY_ADDRESS })}</p>
+          <p>{tr("rcu.piedRecu", { n: contract.contractNumber, date: fmtDate(contract.createdAt) })}</p>
         </div>
       </div>
 
       {/* ── Actions hors impression ── */}
       <div className={styles.pageActions}>
-        <button className={styles.btnBack} onClick={() => navigate(-1)}>← Retour</button>
-        <button className={styles.btnPrint} onClick={handlePrint}><Ico e="🖨️" /> Imprimer / PDF</button>
+        <button className={styles.btnBack} onClick={() => navigate(-1)}>← {tr("rcu.retourBtn")}</button>
+        <button className={styles.btnPrint} onClick={handlePrint}><Ico e="🖨️" /> {tr("rcu.imprimer")}</button>
       </div>
     </div>
   );
