@@ -2,9 +2,11 @@ import Ico from "../components/Icone/Ico";
 import { useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { useI18n } from "../context/I18nContext";
 import styles from "./Auth.module.css";
 
 const ResetPassword = () => {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token    = searchParams.get("token");
@@ -25,12 +27,12 @@ const ResetPassword = () => {
         <div className={styles.card}>
           <div className={styles.statut}>
             <div className={styles.statutIcone}><Ico e="⚠" /></div>
-            <h1 className={styles.statutTitre}>Lien invalide</h1>
+            <h1 className={styles.statutTitre}>{t("cpt.lienInvalide")}</h1>
             <p className={styles.statutTexte}>
-              Ce lien est incomplet ou corrompu. Recommencez la procédure depuis la page de connexion.
+              {t("cpt.lienIncomplet")}
             </p>
             <Link to="/forgot-password" className={`${styles.submitBtn} ${styles.btnLien}`}>
-              Redemander un lien
+              {t("cpt.redemanderLien")}
             </Link>
           </div>
         </div>
@@ -41,9 +43,9 @@ const ResetPassword = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrMsg("");
-    if (password.length < 8) { setErrMsg("Le mot de passe doit contenir au moins 8 caractères."); return; }
-    if (password !== confirm) { setErrMsg("Les mots de passe ne correspondent pas."); return; }
-    if (!token && otp.length !== 6) { setErrMsg("Saisissez le code à 6 chiffres reçu par SMS."); return; }
+    if (password.length < 8) { setErrMsg(t("cpt.mdp8")); return; }
+    if (password !== confirm) { setErrMsg(t("cpt.mdpDifferents")); return; }
+    if (!token && otp.length !== 6) { setErrMsg(t("cpt.code6")); return; }
 
     setLoading(true);
     try {
@@ -53,11 +55,11 @@ const ResetPassword = () => {
         body:    JSON.stringify(token ? { token, password } : { phone, otp, password }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Erreur.");
+      if (!res.ok) throw new Error(data.message || t("cpt.erreur"));
       setSuccess(true);
       setTimeout(() => navigate("/login"), 3000);
     } catch (err) {
-      setErrMsg(err.message || "Erreur réseau.");
+      setErrMsg(err.message || t("cpt.erreurReseauCourt"));
     } finally {
       setLoading(false);
     }
@@ -69,17 +71,17 @@ const ResetPassword = () => {
         {success ? (
           <div className={styles.statut}>
             <div className={styles.statutIcone}><Ico e="✅" /></div>
-            <h1 className={styles.statutTitre}>Mot de passe modifié !</h1>
+            <h1 className={styles.statutTitre}>{t("cpt.mdpModifie")}</h1>
             <p className={styles.statutTexte}>
-              Votre mot de passe a été réinitialisé. Redirection vers la connexion…
+              {t("cpt.mdpModifieTexte")}
             </p>
           </div>
         ) : (
           <>
             <div className={styles.logo}>
               <div className={styles.logoIcon}><LockKeyhole size={26} aria-hidden="true" /></div>
-              <h1>Nouveau mot de passe</h1>
-              <p>Choisissez un mot de passe sécurisé d'au moins 8 caractères.</p>
+              <h1>{t("cpt.nouveauTitre")}</h1>
+              <p>{t("cpt.nouveauAide")}</p>
             </div>
 
             {errMsg && (
@@ -91,7 +93,7 @@ const ResetPassword = () => {
             <form onSubmit={handleSubmit} className={styles.form}>
               {!token && (
                 <div className={styles.inputGroup}>
-                  <label htmlFor="reset-otp">Code reçu par SMS au {phone}</label>
+                  <label htmlFor="reset-otp">{t("cpt.codeSmsAu", { tel: phone })}</label>
                   <input id="reset-otp" name="otp" inputMode="numeric" autoComplete="one-time-code"
                     maxLength={6} placeholder="000000" value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -99,45 +101,45 @@ const ResetPassword = () => {
                 </div>
               )}
               <div className={styles.pwField}>
-                <label htmlFor="reset-password">Nouveau mot de passe</label>
+                <label htmlFor="reset-password">{t("cpt.nouveauMdp")}</label>
                 <div className={styles.pwWrap}>
                   <input id="reset-password" name="password" autoComplete="new-password"
-                    type={showPass ? "text" : "password"} placeholder="Minimum 8 caractères"
+                    type={showPass ? "text" : "password"} placeholder={t("cpt.min8")}
                     value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus={!!token} />
                   <button type="button" onClick={() => setShowPass((p) => !p)}
                     className={styles.pwToggle}
-                    aria-label={showPass ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
+                    aria-label={showPass ? t("cpt.masquerMdp") : t("cpt.afficherMdp")}>
                     {showPass ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
 
               <div className={styles.pwField}>
-                <label htmlFor="reset-confirm">Confirmer le mot de passe</label>
+                <label htmlFor="reset-confirm">{t("cpt.confirmerMdp")}</label>
                 <div className={styles.pwWrap}>
                   <input id="reset-confirm" name="confirmPassword" autoComplete="new-password"
-                    type={showPass ? "text" : "password"} placeholder="Retapez le mot de passe"
+                    type={showPass ? "text" : "password"} placeholder={t("cpt.retaperMdp")}
                     value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
                   <button type="button" onClick={() => setShowPass((p) => !p)}
                     className={styles.pwToggle}
-                    aria-label={showPass ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
+                    aria-label={showPass ? t("cpt.masquerMdp") : t("cpt.afficherMdp")}>
                     {showPass ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                   </button>
                 </div>
                 {confirm && (
                   <p className={`${styles.concordance} ${password === confirm ? styles.concordanceOk : styles.concordanceNon}`}>
-                    {password === confirm ? "Les mots de passe correspondent" : "Les mots de passe ne correspondent pas"}
+                    {password === confirm ? t("cpt.mdpIdentiques") : t("cpt.mdpDifferents")}
                   </p>
                 )}
               </div>
 
               <button type="submit" className={styles.submitBtn} disabled={loading}>
-                {loading ? "Réinitialisation…" : "Enregistrer le mot de passe"}
+                {loading ? t("cpt.reinitEnCours") : t("cpt.enregistrerMdp")}
               </button>
             </form>
 
             <div className={styles.footerLink}>
-              <Link to="/login">← Retour à la connexion</Link>
+              <Link to="/login">{t("cpt.retourConnexionFleche")}</Link>
             </div>
           </>
         )}

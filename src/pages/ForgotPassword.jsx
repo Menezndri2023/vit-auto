@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useI18n } from "../context/I18nContext";
 import styles from "./Auth.module.css";
 
 const ForgotPassword = () => {
+  const { t } = useI18n();
   const [email,    setEmail]    = useState("");
   const [loading,  setLoading]  = useState(false);
   const [sent,     setSent]     = useState(false);
@@ -19,7 +21,7 @@ const ForgotPassword = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrMsg("");
-    if (!email.trim()) { setErrMsg(smsDispo ? "Veuillez saisir votre adresse e-mail ou votre numéro." : "Veuillez saisir votre adresse e-mail."); return; }
+    if (!email.trim()) { setErrMsg(smsDispo ? t("cpt.saisirEmailOuTel") : t("cpt.saisirEmail")); return; }
 
     setLoading(true);
     try {
@@ -31,7 +33,7 @@ const ForgotPassword = () => {
       await res.json();
       setSent(true);
     } catch {
-      setErrMsg("Erreur réseau. Vérifiez votre connexion et réessayez.");
+      setErrMsg(t("cpt.erreurReseau"));
     } finally {
       setLoading(false);
     }
@@ -43,20 +45,22 @@ const ForgotPassword = () => {
         {sent ? (
           <div className={styles.statut}>
             <div className={styles.statutIcone}>{parTelephone ? "📱" : "📧"}</div>
-            <h1 className={styles.statutTitre}>{parTelephone ? "Code envoyé !" : "E-mail envoyé !"}</h1>
+            <h1 className={styles.statutTitre}>{parTelephone ? t("cpt.codeEnvoye") : t("cpt.emailEnvoye")}</h1>
             <p className={styles.statutTexte}>
-              {parTelephone
-                ? <>Si un compte est associé au <strong>{email}</strong>, vous allez recevoir un code par SMS.</>
-                : <>Si un compte est associé à <strong>{email}</strong>, vous recevrez un lien
-                  de réinitialisation dans quelques minutes. Vérifiez également vos spams.</>}
+              {/* Adresse en gras au milieu de la phrase traduite : la phrase est
+                  découpée à l'emplacement de {contact}. */}
+              {(() => {
+                const [avant, apres = ""] = t(parTelephone ? "cpt.codeEnvoyeTexte" : "cpt.emailEnvoyeTexte", { contact: "\u0001" }).split("\u0001");
+                return <>{avant}<strong>{email}</strong>{apres}</>;
+              })()}
             </p>
             {parTelephone ? (
               <Link to={`/reset-password?phone=${encodeURIComponent(email.trim())}`} className={`${styles.submitBtn} ${styles.btnLien}`}>
-                Saisir le code reçu
+                {t("cpt.saisirCode")}
               </Link>
             ) : (
               <Link to="/login" className={`${styles.submitBtn} ${styles.btnLien}`}>
-                Retour à la connexion
+                {t("cpt.retourConnexion")}
               </Link>
             )}
           </div>
@@ -64,10 +68,8 @@ const ForgotPassword = () => {
           <>
             <div className={styles.logo}>
               <div className={styles.logoIcon}><KeyRound size={26} aria-hidden="true" /></div>
-              <h1>Mot de passe oublié</h1>
-              <p>{smsDispo
-                ? "Saisissez votre adresse e-mail (lien de réinitialisation) ou, si votre compte n'en a pas, votre numéro de téléphone (code SMS)."
-                : "Saisissez votre adresse e-mail : nous vous enverrons un lien pour réinitialiser votre mot de passe."}</p>
+              <h1>{t("cpt.oubliTitre")}</h1>
+              <p>{smsDispo ? t("cpt.oubliAideSms") : t("cpt.oubliAide")}</p>
             </div>
 
             {errMsg && (
@@ -81,19 +83,19 @@ const ForgotPassword = () => {
                 {/* `htmlFor` + `id` : sans eux l'intitulé n'est lié à rien —
                     le clic dessus ne place pas le curseur, et un lecteur
                     d'écran annonce un champ sans nom. */}
-                <label htmlFor="forgot-email">{smsDispo ? "E-mail ou téléphone" : "Adresse e-mail"}</label>
+                <label htmlFor="forgot-email">{smsDispo ? t("cpt.champEmailOuTel") : t("cpt.champEmail")}</label>
                 <input id="forgot-email" name="email" type={smsDispo ? "text" : "email"} autoComplete={smsDispo ? "username" : "email"}
-                  placeholder={smsDispo ? "votre@email.com ou +212 6…" : "votre@email.com"} value={email}
+                  placeholder={smsDispo ? t("cpt.exempleEmailOuTel") : t("cpt.exempleEmail")} value={email}
                   onChange={(e) => setEmail(e.target.value)} required autoFocus />
               </div>
 
               <button type="submit" className={styles.submitBtn} disabled={loading}>
-                {loading ? "Envoi en cours…" : parTelephone ? "Recevoir un code" : "Envoyer le lien"}
+                {loading ? t("cpt.envoiEnCours") : parTelephone ? t("cpt.recevoirCode") : t("cpt.envoyerLien")}
               </button>
             </form>
 
             <div className={styles.footerLink}>
-              <Link to="/login">← Retour à la connexion</Link>
+              <Link to="/login">{t("cpt.retourConnexionFleche")}</Link>
             </div>
           </>
         )}

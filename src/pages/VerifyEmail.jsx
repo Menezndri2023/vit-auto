@@ -3,9 +3,11 @@ import { useEffect, useState, useRef } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { resolveRequirements } from "../utils/partnerRequirements";
+import { useI18n } from "../context/I18nContext";
 import styles from "./Auth.module.css";
 
 const VerifyEmail = () => {
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { setSession } = useAuth();
@@ -45,13 +47,15 @@ const VerifyEmail = () => {
           setTimeout(() => navigate(target), 1800);
         } else {
           setStatus("error");
-          setMessage(data.message || "Lien invalide ou expiré.");
+          setMessage(data.message || t("cpt.verifLienExpire"));
         }
       })
       .catch(() => {
         setStatus("error");
-        setMessage("Impossible de contacter le serveur. Réessayez plus tard.");
+        setMessage(t("cpt.verifServeur"));
       });
+  // `t` lu au moment de l'erreur : l'effet ne doit tourner qu'une fois (ranOnce).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, navigate, setSession]);
 
   return (
@@ -63,24 +67,24 @@ const VerifyEmail = () => {
         {status === "loading" && (
           <div className={styles.statut}>
             <div className={styles.statutIcone}><Ico e="⏳" /></div>
-            <h1 className={styles.statutTitre}>Vérification en cours…</h1>
-            <p className={styles.statutTexte}>Un instant, nous vérifions votre lien.</p>
+            <h1 className={styles.statutTitre}>{t("cpt.verifEnCours")}</h1>
+            <p className={styles.statutTexte}>{t("cpt.verifInstant")}</p>
           </div>
         )}
 
         {status === "success" && (
           <div className={styles.statut}>
             <div className={styles.statutIcone}><Ico e="✅" /></div>
-            <h1 className={styles.statutTitre}>Vérification réussie !</h1>
+            <h1 className={styles.statutTitre}>{t("cpt.verifReussie")}</h1>
             <p className={styles.statutTexte}>
               {dest.startsWith("/kyc")
-                ? "Votre adresse e-mail a été confirmée. Redirection vers la vérification d'identité (KYC), nécessaire avant de publier…"
-                : "Votre adresse e-mail a été confirmée. Redirection vers votre espace…"}
+                ? t("cpt.verifVersKyc")
+                : t("cpt.verifVersEspace")}
             </p>
             <Link to={dest} className={`${styles.submitBtn} ${styles.btnLien}`}>
               {dest.startsWith("/kyc")
-                ? "Continuer vers la vérification d'identité →"
-                : "Accéder à mon espace →"}
+                ? t("cpt.continuerKyc")
+                : t("cpt.accederEspace")}
             </Link>
           </div>
         )}
@@ -88,13 +92,13 @@ const VerifyEmail = () => {
         {status === "error" && (
           <div className={styles.statut}>
             <div className={styles.statutIcone}><Ico e="❌" /></div>
-            <h1 className={styles.statutTitre}>Lien invalide</h1>
+            <h1 className={styles.statutTitre}>{t("cpt.lienInvalide")}</h1>
             <p className={styles.statutTexte}>{message}</p>
             <p className={styles.statutTexte}>
-              Si votre lien a expiré, vous pouvez en demander un nouveau depuis la page de connexion.
+              {t("cpt.verifExpireAide")}
             </p>
             <Link to="/login" className={`${styles.submitBtn} ${styles.btnLien}`}>
-              Retour à la connexion
+              {t("cpt.retourConnexion")}
             </Link>
           </div>
         )}
@@ -102,12 +106,12 @@ const VerifyEmail = () => {
         {status === "missing" && (
           <div className={styles.statut}>
             <div className={styles.statutIcone}><Ico e="⚠" /></div>
-            <h1 className={styles.statutTitre}>Lien manquant</h1>
+            <h1 className={styles.statutTitre}>{t("cpt.lienManquant")}</h1>
             <p className={styles.statutTexte}>
-              Ce lien de vérification est incomplet. Cliquez sur le lien exact reçu par e-mail.
+              {t("cpt.verifIncomplet")}
             </p>
             <Link to="/" className={`${styles.submitBtn} ${styles.btnLien}`}>
-              Retour à l'accueil
+              {t("cpt.retourAccueil")}
             </Link>
           </div>
         )}

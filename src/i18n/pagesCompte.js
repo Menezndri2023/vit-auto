@@ -1,0 +1,95 @@
+// Pages de compte ouvertes depuis un e-mail ou un SMS (30/12/2026) : mot de
+// passe oublié, nouveau mot de passe, vérification de l'adresse e-mail,
+// désinscription des e-mails, désabonnement d'une alerte de recherche.
+// Les messages renvoyés par le serveur restent tels quels (lot à part).
+const pagesCompte = {
+  // Communs
+  "cpt.retourConnexion": { fr: "Retour à la connexion", en: "Back to log in", ar: "العودة إلى تسجيل الدخول", es: "Volver a iniciar sesión", zh: "返回登录" },
+  "cpt.retourConnexionFleche": { fr: "← Retour à la connexion", en: "← Back to log in", ar: "→ العودة إلى تسجيل الدخول", es: "← Volver a iniciar sesión", zh: "← 返回登录" },
+  "cpt.accueil": { fr: "Aller à l'accueil", en: "Go to the home page", ar: "الذهاب إلى الصفحة الرئيسية", es: "Ir a la página de inicio", zh: "前往首页" },
+  "cpt.retourAccueil": { fr: "Retour à l'accueil", en: "Back to the home page", ar: "العودة إلى الصفحة الرئيسية", es: "Volver a la página de inicio", zh: "返回首页" },
+  "cpt.erreurReseau": { fr: "Erreur réseau. Vérifiez votre connexion et réessayez.", en: "Network error. Check your connection and try again.", ar: "خطأ في الشبكة. تحقّق من اتصالك وأعد المحاولة.", es: "Error de red. Compruebe su conexión e inténtelo de nuevo.", zh: "网络错误。请检查网络连接后重试。" },
+  "cpt.lienInvalide": { fr: "Lien invalide", en: "Invalid link", ar: "رابط غير صالح", es: "Enlace no válido", zh: "链接无效" },
+
+  // Mot de passe oublié
+  "cpt.oubliTitre": { fr: "Mot de passe oublié", en: "Forgot your password", ar: "نسيت كلمة المرور", es: "¿Olvidó su contraseña?", zh: "忘记密码" },
+  "cpt.oubliAideSms": { fr: "Saisissez votre adresse e-mail (lien de réinitialisation) ou, si votre compte n'en a pas, votre numéro de téléphone (code SMS).", en: "Enter your email address (reset link) or, if your account has none, your phone number (SMS code).", ar: "أدخل بريدك الإلكتروني (رابط إعادة التعيين) أو، إن لم يكن لحسابك بريد، رقم هاتفك (رمز عبر الرسائل القصيرة).", es: "Introduzca su correo electrónico (enlace de restablecimiento) o, si su cuenta no tiene, su número de teléfono (código SMS).", zh: "请输入您的电子邮箱（接收重置链接）；如果账户没有邮箱，请输入手机号（接收短信验证码）。" },
+  "cpt.oubliAide": { fr: "Saisissez votre adresse e-mail : nous vous enverrons un lien pour réinitialiser votre mot de passe.", en: "Enter your email address: we will send you a link to reset your password.", ar: "أدخل بريدك الإلكتروني: سنرسل إليك رابطًا لإعادة تعيين كلمة المرور.", es: "Introduzca su correo electrónico: le enviaremos un enlace para restablecer su contraseña.", zh: "请输入您的电子邮箱：我们将向您发送重置密码的链接。" },
+  "cpt.saisirEmailOuTel": { fr: "Veuillez saisir votre adresse e-mail ou votre numéro.", en: "Please enter your email address or phone number.", ar: "يرجى إدخال بريدك الإلكتروني أو رقم هاتفك.", es: "Introduzca su correo electrónico o su número.", zh: "请输入您的电子邮箱或手机号。" },
+  "cpt.saisirEmail": { fr: "Veuillez saisir votre adresse e-mail.", en: "Please enter your email address.", ar: "يرجى إدخال بريدك الإلكتروني.", es: "Introduzca su correo electrónico.", zh: "请输入您的电子邮箱。" },
+  "cpt.champEmailOuTel": { fr: "E-mail ou téléphone", en: "Email or phone", ar: "البريد الإلكتروني أو الهاتف", es: "Correo o teléfono", zh: "邮箱或手机号" },
+  "cpt.champEmail": { fr: "Adresse e-mail", en: "Email address", ar: "البريد الإلكتروني", es: "Correo electrónico", zh: "电子邮箱" },
+  "cpt.exempleEmailOuTel": { fr: "votre@email.com ou +212 6…", en: "your@email.com or +212 6…", ar: "your@email.com أو ‎+212 6…", es: "su@email.com o +212 6…", zh: "your@email.com 或 +212 6…" },
+  "cpt.exempleEmail": { fr: "votre@email.com", en: "your@email.com", ar: "your@email.com", es: "su@email.com", zh: "your@email.com" },
+  "cpt.envoiEnCours": { fr: "Envoi en cours…", en: "Sending…", ar: "جارٍ الإرسال…", es: "Enviando…", zh: "正在发送……" },
+  "cpt.recevoirCode": { fr: "Recevoir un code", en: "Get a code", ar: "استلام رمز", es: "Recibir un código", zh: "获取验证码" },
+  "cpt.envoyerLien": { fr: "Envoyer le lien", en: "Send the link", ar: "إرسال الرابط", es: "Enviar el enlace", zh: "发送链接" },
+  "cpt.codeEnvoye": { fr: "Code envoyé !", en: "Code sent!", ar: "تم إرسال الرمز!", es: "¡Código enviado!", zh: "验证码已发送！" },
+  "cpt.emailEnvoye": { fr: "E-mail envoyé !", en: "Email sent!", ar: "تم إرسال البريد!", es: "¡Correo enviado!", zh: "邮件已发送！" },
+  "cpt.codeEnvoyeTexte": { fr: "Si un compte est associé au {contact}, vous allez recevoir un code par SMS.", en: "If an account is linked to {contact}, you will receive a code by SMS.", ar: "إذا كان هناك حساب مرتبط بالرقم {contact}، فستتلقى رمزًا عبر رسالة قصيرة.", es: "Si hay una cuenta asociada a {contact}, recibirá un código por SMS.", zh: "如果有账户与 {contact} 关联，您将收到短信验证码。" },
+  "cpt.emailEnvoyeTexte": { fr: "Si un compte est associé à {contact}, vous recevrez un lien de réinitialisation dans quelques minutes. Vérifiez également vos spams.", en: "If an account is linked to {contact}, you will receive a reset link within a few minutes. Also check your spam folder.", ar: "إذا كان هناك حساب مرتبط بـ {contact}، فستتلقى رابط إعادة التعيين خلال دقائق. تحقّق أيضًا من مجلد الرسائل غير المرغوب فيها.", es: "Si hay una cuenta asociada a {contact}, recibirá un enlace de restablecimiento en unos minutos. Revise también su carpeta de spam.", zh: "如果有账户与 {contact} 关联，您将在几分钟内收到重置链接。也请查看垃圾邮件文件夹。" },
+  "cpt.saisirCode": { fr: "Saisir le code reçu", en: "Enter the code received", ar: "إدخال الرمز المستلم", es: "Introducir el código recibido", zh: "输入收到的验证码" },
+
+  // Nouveau mot de passe
+  "cpt.lienIncomplet": { fr: "Ce lien est incomplet ou corrompu. Recommencez la procédure depuis la page de connexion.", en: "This link is incomplete or corrupted. Start again from the log-in page.", ar: "هذا الرابط ناقص أو تالف. أعد الإجراء من صفحة تسجيل الدخول.", es: "Este enlace está incompleto o dañado. Vuelva a empezar desde la página de inicio de sesión.", zh: "此链接不完整或已损坏。请从登录页面重新开始。" },
+  "cpt.redemanderLien": { fr: "Redemander un lien", en: "Request a new link", ar: "طلب رابط جديد", es: "Solicitar un nuevo enlace", zh: "重新申请链接" },
+  "cpt.mdp8": { fr: "Le mot de passe doit contenir au moins 8 caractères.", en: "The password must be at least 8 characters long.", ar: "يجب أن تحتوي كلمة المرور على 8 أحرف على الأقل.", es: "La contraseña debe tener al menos 8 caracteres.", zh: "密码至少需要 8 个字符。" },
+  "cpt.mdpDifferents": { fr: "Les mots de passe ne correspondent pas.", en: "The passwords do not match.", ar: "كلمتا المرور غير متطابقتين.", es: "Las contraseñas no coinciden.", zh: "两次输入的密码不一致。" },
+  "cpt.mdpIdentiques": { fr: "Les mots de passe correspondent", en: "The passwords match", ar: "كلمتا المرور متطابقتان", es: "Las contraseñas coinciden", zh: "两次输入的密码一致" },
+  "cpt.code6": { fr: "Saisissez le code à 6 chiffres reçu par SMS.", en: "Enter the 6-digit code received by SMS.", ar: "أدخل الرمز المكوّن من 6 أرقام المستلم عبر رسالة قصيرة.", es: "Introduzca el código de 6 cifras recibido por SMS.", zh: "请输入短信收到的 6 位验证码。" },
+  "cpt.erreur": { fr: "Erreur.", en: "Error.", ar: "خطأ.", es: "Error.", zh: "出错了。" },
+  "cpt.erreurReseauCourt": { fr: "Erreur réseau.", en: "Network error.", ar: "خطأ في الشبكة.", es: "Error de red.", zh: "网络错误。" },
+  "cpt.mdpModifie": { fr: "Mot de passe modifié !", en: "Password changed!", ar: "تم تغيير كلمة المرور!", es: "¡Contraseña cambiada!", zh: "密码已修改！" },
+  "cpt.mdpModifieTexte": { fr: "Votre mot de passe a été réinitialisé. Redirection vers la connexion…", en: "Your password has been reset. Redirecting to log in…", ar: "تمت إعادة تعيين كلمة المرور. جارٍ التوجيه إلى تسجيل الدخول…", es: "Su contraseña se ha restablecido. Redirigiendo al inicio de sesión…", zh: "您的密码已重置。正在跳转到登录页面……" },
+  "cpt.nouveauTitre": { fr: "Nouveau mot de passe", en: "New password", ar: "كلمة مرور جديدة", es: "Nueva contraseña", zh: "新密码" },
+  "cpt.nouveauAide": { fr: "Choisissez un mot de passe sécurisé d'au moins 8 caractères.", en: "Choose a secure password of at least 8 characters.", ar: "اختر كلمة مرور آمنة من 8 أحرف على الأقل.", es: "Elija una contraseña segura de al menos 8 caracteres.", zh: "请设置至少 8 个字符的安全密码。" },
+  "cpt.codeSmsAu": { fr: "Code reçu par SMS au {tel}", en: "Code received by SMS at {tel}", ar: "الرمز المستلم عبر رسالة قصيرة على {tel}", es: "Código recibido por SMS en el {tel}", zh: "发送至 {tel} 的短信验证码" },
+  "cpt.nouveauMdp": { fr: "Nouveau mot de passe", en: "New password", ar: "كلمة المرور الجديدة", es: "Nueva contraseña", zh: "新密码" },
+  "cpt.min8": { fr: "Minimum 8 caractères", en: "At least 8 characters", ar: "8 أحرف على الأقل", es: "Mínimo 8 caracteres", zh: "至少 8 个字符" },
+  "cpt.masquerMdp": { fr: "Masquer le mot de passe", en: "Hide password", ar: "إخفاء كلمة المرور", es: "Ocultar la contraseña", zh: "隐藏密码" },
+  "cpt.afficherMdp": { fr: "Afficher le mot de passe", en: "Show password", ar: "إظهار كلمة المرور", es: "Mostrar la contraseña", zh: "显示密码" },
+  "cpt.confirmerMdp": { fr: "Confirmer le mot de passe", en: "Confirm password", ar: "تأكيد كلمة المرور", es: "Confirmar la contraseña", zh: "确认密码" },
+  "cpt.retaperMdp": { fr: "Retapez le mot de passe", en: "Type the password again", ar: "أعد كتابة كلمة المرور", es: "Vuelva a escribir la contraseña", zh: "再次输入密码" },
+  "cpt.reinitEnCours": { fr: "Réinitialisation…", en: "Resetting…", ar: "جارٍ إعادة التعيين…", es: "Restableciendo…", zh: "正在重置……" },
+  "cpt.enregistrerMdp": { fr: "Enregistrer le mot de passe", en: "Save password", ar: "حفظ كلمة المرور", es: "Guardar la contraseña", zh: "保存密码" },
+
+  // Vérification de l'adresse e-mail
+  "cpt.verifLienExpire": { fr: "Lien invalide ou expiré.", en: "Invalid or expired link.", ar: "رابط غير صالح أو منتهي الصلاحية.", es: "Enlace no válido o caducado.", zh: "链接无效或已过期。" },
+  "cpt.verifServeur": { fr: "Impossible de contacter le serveur. Réessayez plus tard.", en: "Unable to reach the server. Try again later.", ar: "تعذّر الاتصال بالخادم. أعد المحاولة لاحقًا.", es: "No se puede contactar con el servidor. Inténtelo más tarde.", zh: "无法连接服务器，请稍后重试。" },
+  "cpt.verifEnCours": { fr: "Vérification en cours…", en: "Verifying…", ar: "جارٍ التحقق…", es: "Verificando…", zh: "正在验证……" },
+  "cpt.verifInstant": { fr: "Un instant, nous vérifions votre lien.", en: "One moment, we are checking your link.", ar: "لحظة من فضلك، نتحقق من رابطك.", es: "Un momento, estamos comprobando su enlace.", zh: "请稍候，我们正在验证您的链接。" },
+  "cpt.verifReussie": { fr: "Vérification réussie !", en: "Verification successful!", ar: "تم التحقق بنجاح!", es: "¡Verificación correcta!", zh: "验证成功！" },
+  "cpt.verifVersKyc": { fr: "Votre adresse e-mail a été confirmée. Redirection vers la vérification d'identité (KYC), nécessaire avant de publier…", en: "Your email address has been confirmed. Redirecting to identity verification (KYC), required before publishing…", ar: "تم تأكيد بريدك الإلكتروني. جارٍ التوجيه إلى التحقق من الهوية (KYC)، وهو ضروري قبل النشر…", es: "Su correo electrónico ha sido confirmado. Redirigiendo a la verificación de identidad (KYC), necesaria antes de publicar…", zh: "您的邮箱已确认。正在跳转至身份验证（KYC），发布前须完成此步骤……" },
+  "cpt.verifVersEspace": { fr: "Votre adresse e-mail a été confirmée. Redirection vers votre espace…", en: "Your email address has been confirmed. Redirecting to your account…", ar: "تم تأكيد بريدك الإلكتروني. جارٍ التوجيه إلى مساحتك…", es: "Su correo electrónico ha sido confirmado. Redirigiendo a su espacio…", zh: "您的邮箱已确认。正在跳转至您的账户……" },
+  "cpt.continuerKyc": { fr: "Continuer vers la vérification d'identité →", en: "Continue to identity verification →", ar: "المتابعة إلى التحقق من الهوية ←", es: "Continuar a la verificación de identidad →", zh: "继续进行身份验证 →" },
+  "cpt.accederEspace": { fr: "Accéder à mon espace →", en: "Go to my account →", ar: "الدخول إلى مساحتي ←", es: "Acceder a mi espacio →", zh: "进入我的账户 →" },
+  "cpt.verifExpireAide": { fr: "Si votre lien a expiré, vous pouvez en demander un nouveau depuis la page de connexion.", en: "If your link has expired, you can request a new one from the log-in page.", ar: "إذا انتهت صلاحية رابطك، يمكنك طلب رابط جديد من صفحة تسجيل الدخول.", es: "Si su enlace ha caducado, puede solicitar uno nuevo desde la página de inicio de sesión.", zh: "如果链接已过期，您可以在登录页面重新申请。" },
+  "cpt.lienManquant": { fr: "Lien manquant", en: "Missing link", ar: "رابط مفقود", es: "Enlace incompleto", zh: "链接缺失" },
+  "cpt.verifIncomplet": { fr: "Ce lien de vérification est incomplet. Cliquez sur le lien exact reçu par e-mail.", en: "This verification link is incomplete. Click the exact link you received by email.", ar: "رابط التحقق هذا ناقص. انقر على الرابط كما وصلك في البريد الإلكتروني.", es: "Este enlace de verificación está incompleto. Haga clic en el enlace exacto recibido por correo.", zh: "此验证链接不完整，请点击邮件中收到的完整链接。" },
+
+  // Désinscription des e-mails
+  "cpt.desinsMeta": { fr: "Désinscription — VIT AUTO", en: "Unsubscribe — VIT AUTO", ar: "إلغاء الاشتراك — VIT AUTO", es: "Darse de baja — VIT AUTO", zh: "退订 — VIT AUTO" },
+  "cpt.desinsInvalide": { fr: "Lien de désinscription invalide.", en: "Invalid unsubscribe link.", ar: "رابط إلغاء الاشتراك غير صالح.", es: "Enlace de baja no válido.", zh: "退订链接无效。" },
+  "cpt.connexionImpossible": { fr: "Connexion impossible. Réessayez.", en: "Connection failed. Please try again.", ar: "تعذّر الاتصال. أعد المحاولة.", es: "No se pudo conectar. Inténtelo de nuevo.", zh: "连接失败，请重试。" },
+  "cpt.lienIncompletTitre": { fr: "Lien incomplet", en: "Incomplete link", ar: "رابط ناقص", es: "Enlace incompleto", zh: "链接不完整" },
+  "cpt.desinsIncomplet": { fr: "Ouvrez le lien de désinscription tel qu'il figure dans notre e-mail, ou répondez simplement « STOP » à ce message.", en: "Open the unsubscribe link exactly as it appears in our email, or simply reply “STOP” to that message.", ar: "افتح رابط إلغاء الاشتراك كما يظهر في رسالتنا، أو ردّ ببساطة بكلمة «STOP» على تلك الرسالة.", es: "Abra el enlace de baja tal como aparece en nuestro correo, o simplemente responda «STOP» a ese mensaje.", zh: "请打开我们邮件中的原始退订链接，或直接回复“STOP”。" },
+  "cpt.desinscrit": { fr: "Vous êtes désinscrit", en: "You have been unsubscribed", ar: "تم إلغاء اشتراكك", es: "Se ha dado de baja", zh: "您已退订" },
+  "cpt.desinsClientFait": { fr: "Vous ne recevrez plus nos offres par e-mail. Les e-mails liés à vos réservations (confirmation, suivi) continuent d'arriver. Vous pouvez réactiver les offres dans votre profil.", en: "You will no longer receive our offers by email. Emails about your bookings (confirmation, tracking) will keep arriving. You can turn offers back on in your profile.", ar: "لن تتلقى عروضنا عبر البريد الإلكتروني بعد الآن. ستستمر رسائل حجوزاتك (التأكيد، المتابعة) في الوصول. يمكنك إعادة تفعيل العروض من ملفك الشخصي.", es: "Ya no recibirá nuestras ofertas por correo. Los correos de sus reservas (confirmación, seguimiento) seguirán llegando. Puede reactivar las ofertas en su perfil.", zh: "您将不再收到我们的优惠邮件。与您预订相关的邮件（确认、跟踪）仍会照常发送。您可以在个人资料中重新开启优惠邮件。" },
+  "cpt.desinsProspectFait": { fr: "Vous ne recevrez plus nos messages de prospection. Si vous changez d'avis, la page partenaires reste ouverte à tout moment.", en: "You will no longer receive our prospecting messages. If you change your mind, the partners page is open at any time.", ar: "لن تتلقى رسائلنا الترويجية بعد الآن. إذا غيّرت رأيك، تبقى صفحة الشركاء متاحة في أي وقت.", es: "Ya no recibirá nuestros mensajes de prospección. Si cambia de opinión, la página de socios sigue abierta en todo momento.", zh: "您将不再收到我们的推广信息。如果您改变主意，合作伙伴页面随时开放。" },
+  "cpt.decouvrirPartenaires": { fr: "Découvrir l'offre partenaires", en: "Discover the partner offer", ar: "اكتشف عرض الشركاء", es: "Descubrir la oferta para socios", zh: "了解合作伙伴方案" },
+  "cpt.desinsTitre": { fr: "Ne plus recevoir nos e-mails", en: "Stop receiving our emails", ar: "التوقف عن تلقي رسائلنا", es: "Dejar de recibir nuestros correos", zh: "不再接收我们的邮件" },
+  "cpt.desinsClient": { fr: "Confirmez pour ne plus recevoir les offres de VIT AUTO par e-mail.", en: "Confirm to stop receiving VIT AUTO offers by email.", ar: "أكّد للتوقف عن تلقي عروض VIT AUTO عبر البريد الإلكتروني.", es: "Confirme para dejar de recibir las ofertas de VIT AUTO por correo.", zh: "确认后将不再通过邮件接收 VIT AUTO 的优惠。" },
+  "cpt.desinsProspect": { fr: "Confirmez pour ne plus recevoir les messages de prospection de VIT AUTO à cette adresse.", en: "Confirm to stop receiving VIT AUTO prospecting messages at this address.", ar: "أكّد للتوقف عن تلقي رسائل VIT AUTO الترويجية على هذا العنوان.", es: "Confirme para dejar de recibir los mensajes de prospección de VIT AUTO en esta dirección.", zh: "确认后此地址将不再接收 VIT AUTO 的推广信息。" },
+  "cpt.desinsEnCours": { fr: "Désinscription…", en: "Unsubscribing…", ar: "جارٍ إلغاء الاشتراك…", es: "Dándose de baja…", zh: "正在退订……" },
+  "cpt.desinsConfirmer": { fr: "Confirmer ma désinscription", en: "Confirm unsubscribe", ar: "تأكيد إلغاء الاشتراك", es: "Confirmar la baja", zh: "确认退订" },
+
+  // Désabonnement d'une alerte de recherche
+  "cpt.alerteTitre": { fr: "Alerte de recherche", en: "Search alert", ar: "تنبيه البحث", es: "Alerta de búsqueda", zh: "搜索提醒" },
+  "cpt.alerteIndispo": { fr: "Service indisponible, réessayez plus tard.", en: "Service unavailable, try again later.", ar: "الخدمة غير متاحة، أعد المحاولة لاحقًا.", es: "Servicio no disponible, inténtelo más tarde.", zh: "服务暂不可用，请稍后重试。" },
+  "cpt.alerteEnCours": { fr: "Désabonnement en cours…", en: "Unsubscribing…", ar: "جارٍ إلغاء الاشتراك…", es: "Cancelando la suscripción…", zh: "正在取消订阅……" },
+  "cpt.alerteFait": { fr: "C'est fait.", en: "Done.", ar: "تم ذلك.", es: "Hecho.", zh: "已完成。" },
+  "cpt.alerteInvalide": { fr: "Lien invalide.", en: "Invalid link.", ar: "رابط غير صالح.", es: "Enlace no válido.", zh: "链接无效。" },
+  "cpt.gererAlertes": { fr: "Gérer mes alertes", en: "Manage my alerts", ar: "إدارة تنبيهاتي", es: "Gestionar mis alertas", zh: "管理我的提醒" },
+};
+
+export default pagesCompte;
