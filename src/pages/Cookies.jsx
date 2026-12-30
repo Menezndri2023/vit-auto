@@ -57,18 +57,10 @@ export default function Cookies() {
           Politique Cookies
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          Dernière mise à jour : Juillet 2026 · VIT AUTO · vit-auto.com
+          Dernière mise à jour : 30 décembre 2026 · VIT AUTO · vit-auto.com
         </p>
       </div>
 
-      <div style={{
-        background: "#fffbeb", border: "1.5px solid #fde68a", borderRadius: 12,
-        padding: "14px 18px", marginBottom: 40, fontSize: "0.85rem", color: "#92400e",
-      }}>
-        <Ico e="⚠" /> <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant toute
-        communication officielle.</strong> Le contenu ci-dessous décrit fidèlement ce que fait
-        réellement le site à cette date — il devra être tenu à jour à chaque ajout de traceur.
-      </div>
 
       <Section title="1. Ce que VIT AUTO n'utilise pas">
         <p>
@@ -85,12 +77,13 @@ export default function Cookies() {
         </p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li><strong>Session de connexion</strong> — jeton d'authentification (JWT) et jeton de rafraîchissement, pour rester connecté</Li>
+          <Li><strong>Préférence de langue</strong> — la langue choisie pour l'affichage du site</Li>
           <Li><strong>Préférence de devise</strong> — la devise choisie ou détectée pour l'affichage des prix</Li>
           <Li><strong>Préférence de pays du catalogue</strong> — le pays sélectionné pour filtrer les annonces</Li>
         </ul>
         <p style={{ marginTop: 10 }}>
-          Ces éléments sont <strong>strictement nécessaires</strong> au fonctionnement du site (rester connecté, afficher les bons
-          prix) — ils ne servent ni au suivi publicitaire, ni à la revente à des tiers.
+          Ces éléments sont <strong>strictement nécessaires</strong> au fonctionnement du site (rester connecté, afficher le site dans votre
+          langue et les bons prix) — ils ne servent ni au suivi publicitaire, ni à la revente à des tiers.
         </p>
       </Section>
 
@@ -106,16 +99,17 @@ export default function Cookies() {
 
       <Section title="4. Cookies techniques tiers (hébergement)">
         <p>
-          Nos prestataires d'hébergement et de paiement peuvent déposer leurs propres cookies techniques nécessaires à leur
-          fonctionnement (ex. anti-fraude Stripe lors d'un paiement par carte). Ces cookies sont gérés directement par ces
-          prestataires selon leur propre politique — VIT AUTO n'y a pas accès et ne les exploite pas.
+          Nos prestataires d'hébergement peuvent déposer leurs propres cookies techniques nécessaires à leur
+          fonctionnement. Ces cookies sont gérés directement par ces prestataires selon leur propre politique — VIT AUTO
+          n'y a pas accès et ne les exploite pas. Le paiement en ligne n'est pas ouvert aujourd'hui : à son ouverture, le
+          prestataire de paiement retenu sera nommé ici, avec les cookies qu'il dépose.
         </p>
       </Section>
 
       <Section title="5. Vos choix">
         <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
           <Li>Vous pouvez supprimer le contenu du stockage local à tout moment depuis les réglages de votre navigateur — cela vous déconnectera du site</Li>
-          <Li>Bloquer le stockage local peut empêcher certaines fonctionnalités de fonctionner correctement (connexion, préférences de devise)</Li>
+          <Li>Bloquer le stockage local peut empêcher certaines fonctionnalités de fonctionner correctement (connexion, préférences de langue et de devise)</Li>
         </ul>
       </Section>
 

@@ -110,7 +110,7 @@ const BookingSuccess = () => {
   // Bug réel corrigé (audit conversion) : le bandeau affichait "Réservation
   // confirmée !" de façon inconditionnelle, alors que le statut réel à ce
   // stade est TOUJOURS "pending" (Booking.js default — le partenaire dispose
-  // de 24h pour accepter, voir newBookingPartnerTemplate côté email). Le
+  // de 2 h pour accepter, voir partnerResponseReminders côté email). Le
   // client croyait sa réservation actée alors qu'elle ne l'était pas encore
   // — message trompeur, contraire à "chaque utilisateur doit comprendre ce
   // qui se passe après son action".

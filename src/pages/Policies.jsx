@@ -64,19 +64,10 @@ export default function Policies() {
           Politiques de confiance et conformité
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          Juillet 2026 · VIT AUTO
+          Juillet 2026, mise à jour le 30 décembre 2026 · VIT AUTO
         </p>
       </div>
 
-      <div style={{
-        background: "#fffbeb", border: "1.5px solid #fde68a", borderRadius: 12,
-        padding: "14px 18px", marginBottom: 32, fontSize: "0.85rem", color: "#92400e",
-      }}>
-        <Ico e="⚠" /> <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant publication
-        officielle.</strong> Ces politiques ne sont pas toutes exigées dès le premier jour d'activité,
-        mais posent une base cohérente pour une plateforme internationale. Chacune décrit fidèlement
-        ce qui existe réellement aujourd'hui — pas un objectif présenté comme déjà atteint.
-      </div>
 
       {/* Sommaire */}
       <div style={{
@@ -93,7 +84,7 @@ export default function Policies() {
       <Section id="fraude" title="🕵️ Lutte contre la fraude">
         <p>VIT AUTO applique plusieurs mesures concrètes contre la fraude :</p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
-          <Li>Vérification d'identité (KYC) obligatoire avant publication pour tout vendeur particulier</Li>
+          <Li>Vérification d'identité obligatoire pour tous les partenaires (pièce d'identité et selfie), examinée par l'équipe VIT AUTO</Li>
           <Li>Détection de document déjà utilisé sur un autre compte (empreinte du document et du numéro extrait)</Li>
           <Li>Verrouillage temporaire du compte après plusieurs tentatives de connexion échouées</Li>
           <Li>Aucun paiement par carte sur VIT AUTO aujourd'hui : le client règle le partenaire directement. À l'ouverture du paiement en ligne, il sera traité par un prestataire certifié — jamais de numéro de carte stocké par VIT AUTO</Li>
@@ -108,10 +99,10 @@ export default function Policies() {
       </Section>
 
       <Section id="kyc" title="🛡️ Politique KYC (Know Your Customer)">
-        <p>Toute personne souhaitant publier une annonce en tant que vendeur particulier doit fournir :</p>
+        <p>Tout partenaire (particulier, professionnel ou entreprise) fournit, avant de publier :</p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li>Une pièce d'identité valide (CNI, passeport, ou équivalent selon le pays)</Li>
-          <Li>Un selfie, comparé automatiquement au visage de la pièce d'identité (score de correspondance)</Li>
+          <Li>Un selfie, examiné par l'équipe VIT AUTO avec la pièce d'identité — aucune analyse automatique du visage n'est effectuée</Li>
         </ul>
         <p style={{ marginTop: 10 }}>
           Chaque partenaire fournit en plus les pièces exigées pour son activité (par exemple le permis et
@@ -141,10 +132,11 @@ export default function Policies() {
       </Section>
 
       <Section id="moderation" title="📝 Modération des contenus">
-        <p>Chaque annonce publiée passe par une modération avant apparition publique :</p>
+        <p>Chaque annonce est contrôlée à sa soumission, puis reste sous la surveillance de l'équipe de modération :</p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li>Score de complétude/qualité automatique à la soumission</Li>
-          <Li>Revue humaine par un administrateur pour toute annonce sous le seuil d'auto-approbation</Li>
+          <Li>Annonce complète d'un partenaire dont le dossier est vérifié : publiée directement ; l'équipe en est prévenue et peut la retirer à tout moment</Li>
+          <Li>Annonce incomplète : revue par un administrateur avant toute apparition publique</Li>
           <Li>Motif obligatoire en cas de rejet, communiqué au partenaire</Li>
           <Li>Avis clients modérables a posteriori (masquage réversible)</Li>
         </ul>
@@ -174,12 +166,16 @@ export default function Policies() {
 
       <Section id="signalement" title="🚩 Signalement">
         <p>
-          <Ico e="⚠" /> <strong>Pas de bouton de signalement dédié à ce jour</strong> sur les annonces, avis ou
-          conversations. Pour signaler un contenu ou comportement problématique, contactez le support via
-          la bulle de chat du site ou{" "}
+          Un bouton <strong>« Signaler ce contenu »</strong> figure sur les annonces (véhicules, pièces détachées,
+          activités, import-export), les profils des partenaires et des chauffeurs, les avis et la messagerie. Une fois
+          connecté, vous choisissez un motif (fraude, contenu inapproprié, annonce fausse, contenu illicite, harcèlement,
+          autre) et pouvez ajouter des précisions. Chaque signalement est examiné par l'équipe de modération, qui peut
+          le classer sans suite ou prendre des mesures (retrait du contenu, suspension du compte).
+        </p>
+        <p style={{ marginTop: 10 }}>
+          Vous pouvez aussi contacter le support via la bulle de chat du site ou{" "}
           <a href="mailto:contact@vit-auto.com" style={{ color: "#ff4d2d", fontWeight: 700 }}>contact@vit-auto.com</a>,
-          en précisant le lien ou la référence de l'annonce/commande concernée. Un signalement de ce type
-          sera traité manuellement par l'équipe support/modération.
+          en précisant le lien ou la référence de l'annonce ou de la commande concernée.
         </p>
       </Section>
 

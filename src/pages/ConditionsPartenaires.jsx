@@ -55,7 +55,7 @@ export default function ConditionsPartenaires() {
           Conditions Générales Partenaires
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          En vigueur depuis le 1er Janvier 2026 · mise à jour le 26 décembre 2026 · VIT AUTO · vit-auto.com
+          En vigueur depuis le 1er Janvier 2026 · mise à jour le 30 décembre 2026 · VIT AUTO · vit-auto.com
         </p>
       </div>
 
@@ -102,7 +102,7 @@ export default function ConditionsPartenaires() {
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li>Publier des informations <strong>exactes, complètes et récentes</strong> sur chaque véhicule (photos réelles, état, kilométrage, prix)</Li>
           <Li>Renseigner l'adresse GPS précise du véhicule (indispensable pour le calcul automatique des frais de livraison)</Li>
-          <Li>Confirmer ou refuser toute réservation dans les <strong>24 heures</strong> suivant la demande</Li>
+          <Li>Confirmer ou refuser toute réservation dans les <strong>2 heures</strong> suivant la demande ; sans réponse dans ce délai, la demande expire et le client en est informé</Li>
           <Li>Assurer la disponibilité effective du véhicule aux dates confirmées</Li>
           <Li>Maintenir en règle les documents obligatoires (assurance, contrôle technique, carte grise)</Li>
           <Li>Effectuer la livraison à l'adresse GPS communiquée par le client, si ce service est activé</Li>

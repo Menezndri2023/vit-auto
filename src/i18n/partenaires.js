@@ -188,7 +188,7 @@ export default {
   "part.p3": { fr: "Adresse exacte du véhicule (indispensable pour le calcul GPS de livraison)", en: "Exact vehicle address (required for the GPS delivery calculation)", ar: "العنوان الدقيق للمركبة (ضروري لاحتساب التوصيل بـ GPS)", es: "Dirección exacta del vehículo (imprescindible para el cálculo GPS de entrega)", zh: "车辆的准确地址（GPS 配送计费必需）" },
   "part.p4": { fr: "Photos réelles et récentes des véhicules publiés", en: "Real, recent photos of the vehicles you list", ar: "صور حقيقية وحديثة للمركبات المنشورة", es: "Fotos reales y recientes de los vehículos publicados", zh: "所发布车辆的真实近期照片" },
   "part.p5": { fr: "Documents en règle : assurance, carte grise, contrôle technique", en: "Valid documents: insurance, registration, roadworthiness certificate", ar: "وثائق سارية: التأمين وبطاقة التسجيل والفحص التقني", es: "Documentos en regla: seguro, permiso de circulación, inspección técnica", zh: "证件齐全：保险、行驶证、年检证明" },
-  "part.p6": { fr: "Disponibilité pour confirmer les réservations dans les 24 heures", en: "Availability to confirm bookings within 24 hours", ar: "الاستعداد لتأكيد الحجوزات خلال ٢٤ ساعة", es: "Disponibilidad para confirmar las reservas en 24 horas", zh: "能在 24 小时内确认预订" },
+  "part.p6": { fr: "Disponibilité pour confirmer les réservations dans les 2 heures", en: "Availability to confirm bookings within 2 hours", ar: "الاستعداد لتأكيد الحجوزات خلال ساعتين", es: "Disponibilidad para confirmar las reservas en 2 horas", zh: "能在 2 小时内确认预订" },
 
   "part.ieCta":   { fr: "Découvrir Import/Export →", en: "Discover import/export →", ar: "← اكتشف الاستيراد والتصدير", es: "Descubrir Importación/Exportación →", zh: "了解进出口 →" },
 

@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "📄",
   badge: "Condiciones de uso",
   titre: "Condiciones Generales de Uso",
-  sousTitre: "En vigor desde el 1 de enero de 2026 · actualizadas el 14 de diciembre de 2026 · VIT AUTO · Casablanca, Marruecos",
+  sousTitre: "En vigor desde el 1 de enero de 2026 · actualizadas el 30 de diciembre de 2026 · VIT AUTO · Casablanca, Marruecos",
   sections: [
     { n: "1", titre: "Objeto y aceptación", blocs: [
       `Las presentes Condiciones Generales de Uso (las «Condiciones») regulan el uso de la plataforma **VIT AUTO**, accesible en *vit-auto.com* y en sus aplicaciones móviles. La plataforma es editada por **${COMPANY_LEGAL}**, con un capital de ${COMPANY.capital}, RC ${COMPANY.rc} Casablanca, ICE ${COMPANY.ice}, con domicilio social en ${COMPANY_ADDRESS} (en adelante, «VIT AUTO»). Al crear una cuenta o utilizar los servicios, usted acepta íntegramente las presentes Condiciones.`,
@@ -64,7 +64,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
       { liste: [
         "Facilitar información exacta sobre los vehículos (fotos reales, estado, kilometraje)",
         "Indicar la **dirección exacta** para el cálculo preciso de los gastos de entrega GPS",
-        "Confirmar o rechazar cada reserva en un plazo de 24 horas",
+        "Confirmar o rechazar cada reserva en un plazo de 2 horas; sin respuesta en ese plazo, la solicitud caduca y se informa al cliente",
         "Garantizar la disponibilidad del vehículo en las fechas confirmadas",
         "Mantener en regla sus documentos, seguro e inspección técnica",
         "Realizar la entrega en la dirección GPS facilitada por el cliente",

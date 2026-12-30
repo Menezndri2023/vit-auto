@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "📄",
   badge: "使用条款",
   titre: "通用使用条款",
-  sousTitre: "自 2026 年 1 月 1 日起生效 · 2026 年 12 月 14 日更新 · VIT AUTO · 摩洛哥卡萨布兰卡",
+  sousTitre: "自 2026 年 1 月 1 日起生效 · 2026 年 12 月 30 日更新 · VIT AUTO · 摩洛哥卡萨布兰卡",
   sections: [
     { n: "1", titre: "目的与接受", blocs: [
       `本通用使用条款（“本条款”）规范 **VIT AUTO** 平台的使用，该平台可通过 *vit-auto.com* 及其移动应用访问。平台由 **${COMPANY_LEGAL}** 发布，注册资本 ${COMPANY.capital}，商业登记号 ${COMPANY.rc}（卡萨布兰卡），ICE ${COMPANY.ice}，注册地址为 ${COMPANY_ADDRESS}（以下简称“VIT AUTO”）。创建账户或使用服务，即表示您完全接受本条款。`,
@@ -64,7 +64,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
       { liste: [
         "提供准确的车辆信息（真实照片、车况、里程）",
         "填写**准确地址**，以便精确计算 GPS 配送费用",
-        "在 24 小时内确认或拒绝每笔预订",
+        "在 2 小时内确认或拒绝每笔预订；逾期未回复的，请求将过期，并通知客户",
         "确保车辆在已确认的日期可用",
         "保持其证件、保险和车检合规有效",
         "按客户提供的 GPS 地址进行配送",

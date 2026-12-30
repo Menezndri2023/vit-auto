@@ -62,7 +62,7 @@ export default function CGU() {
           Conditions Générales d'Utilisation
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          En vigueur depuis le 1er Janvier 2026 · mise à jour le 14 décembre 2026 · VIT AUTO · Casablanca, Maroc
+          En vigueur depuis le 1er Janvier 2026 · mise à jour le 30 décembre 2026 · VIT AUTO · Casablanca, Maroc
         </p>
       </div>
 
@@ -148,7 +148,7 @@ export default function CGU() {
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li>Fournir des informations exactes sur les véhicules (photos réelles, état, kilométrage)</Li>
           <Li>Renseigner l'<strong>adresse exacte</strong> pour le calcul précis des frais de livraison GPS</Li>
-          <Li>Confirmer ou refuser chaque réservation dans les 24 heures</Li>
+          <Li>Confirmer ou refuser chaque réservation dans les 2 heures ; sans réponse dans ce délai, la demande expire et le client en est informé</Li>
           <Li>Assurer la disponibilité du véhicule aux dates confirmées</Li>
           <Li>Maintenir leurs documents, assurance et contrôle technique en règle</Li>
           <Li>Effectuer la livraison à l'adresse GPS communiquée par le client</Li>

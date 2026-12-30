@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "📄",
   badge: "Terms of use",
   titre: "General Terms of Use",
-  sousTitre: "In force since 1 January 2026 · updated on 14 December 2026 · VIT AUTO · Casablanca, Morocco",
+  sousTitre: "In force since 1 January 2026 · updated on 30 December 2026 · VIT AUTO · Casablanca, Morocco",
   sections: [
     { n: "1", titre: "Purpose and acceptance", blocs: [
       `These General Terms of Use (the "Terms") govern the use of the **VIT AUTO** platform, available at *vit-auto.com* and through its mobile applications. The platform is published by **${COMPANY_LEGAL}**, with a share capital of ${COMPANY.capital}, RC ${COMPANY.rc} Casablanca, ICE ${COMPANY.ice}, whose registered office is at ${COMPANY_ADDRESS} (hereinafter "VIT AUTO"). By creating an account or using the services, you accept these Terms in full.`,
@@ -64,7 +64,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
       { liste: [
         "Provide accurate information about the vehicles (real photos, condition, mileage)",
         "Enter the **exact address** for the precise calculation of GPS delivery fees",
-        "Confirm or decline each booking within 24 hours",
+        "Confirm or decline each booking within 2 hours; without a reply within that time, the request expires and the customer is informed",
         "Ensure the vehicle is available on the confirmed dates",
         "Keep their documents, insurance and roadworthiness test up to date",
         "Deliver to the GPS address given by the customer",

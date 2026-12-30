@@ -159,11 +159,11 @@ function reponseDemandes(ctx) {
       "目前没有待您回复的请求。每个新请求都会通过应用、电子邮件和 WhatsApp 通知您。")[lang], liens: [LIENS.espace] };
   }
   return { texte: L(
-    "{n} demande(s) attendent votre réponse. Confirmez ou refusez chaque demande dans les 24 heures : sans réponse, le client cherche ailleurs.",
-    "{n} request(s) are waiting for your reply. Confirm or decline each one within 24 hours: without a reply, the customer looks elsewhere.",
-    "{n} طلب(ات) في انتظار ردك. أكّد أو ارفض كل طلب خلال 24 ساعة: بدون رد يبحث العميل في مكان آخر.",
-    "{n} solicitud(es) esperan tu respuesta. Confirma o rechaza cada una en 24 horas: sin respuesta, el cliente busca en otro sitio.",
-    "{n} 个请求等待您回复。请在 24 小时内确认或拒绝：没有回复，客户会另寻他处。")[lang].replace("{n}", n), liens: [LIENS.commandes] };
+    "{n} demande(s) attendent votre réponse. Confirmez ou refusez chaque demande dans les 2 heures : sans réponse, la demande expire et le client cherche ailleurs.",
+    "{n} request(s) are waiting for your reply. Confirm or decline each one within 2 hours: without a reply, the request expires and the customer looks elsewhere.",
+    "{n} طلب(ات) في انتظار ردك. أكّد أو ارفض كل طلب خلال ساعتين: بدون رد تنتهي صلاحية الطلب ويبحث العميل في مكان آخر.",
+    "{n} solicitud(es) esperan tu respuesta. Confirma o rechaza cada una en 2 horas: sin respuesta, la solicitud caduca y el cliente busca en otro sitio.",
+    "{n} 个请求等待您回复。请在 2 小时内确认或拒绝：没有回复，请求将过期，客户会另寻他处。")[lang].replace("{n}", n), liens: [LIENS.commandes] };
 }
 
 // ── Intentions ──────────────────────────────────────────────────────────────
@@ -463,11 +463,11 @@ export const INTENTIONS = [
     },
     pages: ["annonce", "catalogue", "accueil"],
     reponse: L(
-      "Choisissez un véhicule dans le catalogue, indiquez vos dates puis cliquez sur « Réserver ». Il faut être connecté. Le partenaire confirme ou refuse votre demande, en principe dans les 24 heures, et vous êtes prévenu. Ses conditions (âge minimum, années de permis, kilométrage, carburant, assurance) sont affichées sur l'annonce.",
-      "Choose a vehicle in the catalogue, enter your dates and click “Book”. You need to be signed in. The partner confirms or declines, normally within 24 hours, and you are notified. Their conditions (minimum age, years of licence, mileage, fuel, insurance) are shown on the listing.",
-      "اختر مركبة من الفهرس وحدد التواريخ ثم اضغط «احجز». يجب تسجيل الدخول. يؤكد الشريك طلبك أو يرفضه عادة خلال 24 ساعة ويتم إعلامك. شروطه (الحد الأدنى للسن، سنوات الرخصة، الكيلومترات، الوقود، التأمين) معروضة في الإعلان.",
-      "Elige un vehículo en el catálogo, indica tus fechas y pulsa «Reservar». Debes iniciar sesión. El socio confirma o rechaza, normalmente en 24 horas, y se te avisa. Sus condiciones (edad mínima, años de carné, kilometraje, combustible, seguro) aparecen en el anuncio.",
-      "在目录中选择车辆，填写日期后点击「预订」。需要登录。合作伙伴通常在 24 小时内确认或拒绝，并会通知您。其条件（最低年龄、驾龄、里程、燃油、保险）显示在信息页面上。"),
+      "Choisissez un véhicule dans le catalogue, indiquez vos dates puis cliquez sur « Réserver ». Il faut être connecté. Le partenaire confirme ou refuse votre demande dans les 2 heures, et vous êtes prévenu ; sans réponse, la demande expire et vous pouvez réserver un autre véhicule. Ses conditions (âge minimum, années de permis, kilométrage, carburant, assurance) sont affichées sur l'annonce.",
+      "Choose a vehicle in the catalogue, enter your dates and click “Book”. You need to be signed in. The partner confirms or declines within 2 hours, and you are notified; without a reply, the request expires and you can book another vehicle. Their conditions (minimum age, years of licence, mileage, fuel, insurance) are shown on the listing.",
+      "اختر مركبة من الفهرس وحدد التواريخ ثم اضغط «احجز». يجب تسجيل الدخول. يؤكد الشريك طلبك أو يرفضه خلال ساعتين ويتم إعلامك؛ وبدون رد تنتهي صلاحية الطلب ويمكنك حجز مركبة أخرى. شروطه (الحد الأدنى للسن، سنوات الرخصة، الكيلومترات، الوقود، التأمين) معروضة في الإعلان.",
+      "Elige un vehículo en el catálogo, indica tus fechas y pulsa «Reservar». Debes iniciar sesión. El socio confirma o rechaza en 2 horas, y se te avisa; sin respuesta, la solicitud caduca y puedes reservar otro vehículo. Sus condiciones (edad mínima, años de carné, kilometraje, combustible, seguro) aparecen en el anuncio.",
+      "在目录中选择车辆，填写日期后点击「预订」。需要登录。合作伙伴会在 2 小时内确认或拒绝，并会通知您；如未回复，请求将过期，您可以预订其他车辆。其条件（最低年龄、驾龄、里程、燃油、保险）显示在信息页面上。"),
     liens: [LIENS.catalogue],
   },
   {

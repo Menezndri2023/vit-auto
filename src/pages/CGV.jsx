@@ -44,7 +44,7 @@ export default function CGV() {
       {/* En-tête */}
       <div style={{
         background: "linear-gradient(135deg, #0f1b3f 0%, #1e3a6e 100%)",
-        borderRadius: 20, padding: "36px 36px 32px", marginBottom: 24, color: "#fff",
+        borderRadius: 20, padding: "36px 36px 32px", marginBottom: 44, color: "#fff",
       }}>
         <span style={{
           display: "inline-block", background: "rgba(255,77,45,.18)", color: "#ff8060",
@@ -55,19 +55,10 @@ export default function CGV() {
           Conditions Générales de Vente
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          Juillet 2026, mise à jour le 6 novembre 2026 · VIT AUTO
+          Juillet 2026, mise à jour le 30 décembre 2026 · VIT AUTO
         </p>
       </div>
 
-      <div style={{
-        background: "#fffbeb", border: "1.5px solid #fde68a", borderRadius: 12,
-        padding: "14px 18px", marginBottom: 40, fontSize: "0.85rem", color: "#92400e",
-      }}>
-        <Ico e="⚠" /> <strong>Document rédigé le 2026-07-16, à faire valider par un juriste avant publication
-        officielle</strong> — en particulier les articles 6 (droit de rétractation) et 8 (garanties),
-        dont l'application exacte dépend du pays de l'acheteur et du statut (particulier/professionnel)
-        du vendeur, et doit être confirmée pays par pays (voir la phase "International" de ce projet).
-      </div>
 
       <Art n="1" title="Objet et champ d'application">
         <p>
@@ -162,11 +153,11 @@ export default function CGV() {
 
       <Art n="6" title="Droit de rétractation">
         <p>
-          <Ico e="⚠" /> <strong>À confirmer par un juriste selon la juridiction de l'acheteur</strong> — l'existence et l'étendue d'un
-          droit de rétractation pour l'achat d'un véhicule à distance varient selon le pays, le statut du vendeur
-          (particulier ou professionnel) et le type de transaction. Certaines juridictions excluent ou limitent ce
-          droit pour les biens fabriqués/personnalisés à la demande, ou une fois la prestation de transport engagée.
-          Cette clause doit être complétée pays par pays avant publication officielle.
+          Lorsque la loi applicable à l'acheteur lui reconnaît un droit de rétractation pour l'achat concerné, ce droit
+          s'exerce auprès du partenaire vendeur, dans les conditions et délais prévus par cette loi. Son existence et son
+          étendue varient selon le pays, le statut du vendeur (particulier ou professionnel) et le type de transaction :
+          certaines législations l'excluent ou le limitent, notamment pour les biens fabriqués ou personnalisés à la
+          demande, ou une fois la prestation de transport engagée.
         </p>
       </Art>
 
@@ -188,10 +179,9 @@ export default function CGV() {
           indépendante lorsque ce service est disponible (transactions Import/Export).
         </p>
         <p style={{ marginTop: 10 }}>
-          <Ico e="⚠" /> La garantie légale contre les vices cachés et, le cas échéant, la garantie de conformité applicable aux
+          La garantie légale contre les vices cachés et, le cas échéant, la garantie de conformité applicable aux
           ventes par un professionnel à un consommateur, s'appliquent selon le droit applicable et ne peuvent être
-          exclues par une simple mention "vendu en l'état" — <strong>à confirmer et détailler par un juriste</strong> pour
-          chaque pays d'opération.
+          exclues par une simple mention « vendu en l'état ».
         </p>
       </Art>
 
