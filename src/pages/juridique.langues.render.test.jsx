@@ -1,0 +1,83 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { screen, fireEvent } from "@testing-library/react";
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { renderPage, simulerApi } from "../test/renderPage";
+import Cookies from "./Cookies";
+import MentionsLegales from "./MentionsLegales";
+import CGU from "./CGU";
+import Privacy from "./Privacy";
+import { COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL } from "../constants/company";
+/* global process */
+
+// Pages juridiques traduites (30/12/2026) : hors du français, traduction
+// structurée précédée de « seule la version française fait foi » ; en
+// français, le texte d'origine, inchangé.
+const choisirLangue = (code) => { try { localStorage.setItem("vit_lang", code); } catch { /* stockage indisponible */ } };
+afterEach(() => { try { localStorage.removeItem("vit_lang"); } catch { /* idem */ } });
+
+const PAGES = [
+  ["cookies", Cookies, "/cookies"],
+  ["mentions", MentionsLegales, "/mentions-legales"],
+  ["cgu", CGU, "/cgu"],
+  ["confidentialite", Privacy, "/privacy"],
+];
+
+describe("Pages juridiques — traductions", () => {
+  it("chaque page traduite existe dans les quatre langues, avec titre, sections et liens", async () => {
+    const dossier = resolve(process.cwd(), "src/i18n/juridique");
+    const societe = { COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL };
+    for (const page of readdirSync(dossier)) {
+      const langues = readdirSync(resolve(dossier, page)).map((f) => f.replace(/\.js$/, "")).sort();
+      expect(langues, page).toEqual(["ar", "en", "es", "zh"]);
+      const docs = {};
+      for (const l of langues) {
+        const doc = (await import(`../i18n/juridique/${page}/${l}.js`)).default(societe);
+        expect(doc.titre && doc.meta?.title && doc.meta?.description, `${page}/${l}`).toBeTruthy();
+        expect(doc.sections.length, `${page}/${l}`).toBeGreaterThan(0);
+        docs[l] = doc;
+      }
+      // Même structure dans toutes les langues : aucune section oubliée.
+      const forme = (d) => d.sections.map((s) => `${s.n || ""}|${s.id || ""}|${s.blocs.map((b) => (typeof b === "string" ? "p" : b.liste ? `l${b.liste.length}` : `t${b.lignes.length}`)).join(",")}`);
+      for (const l of ["ar", "es", "zh"]) expect(forme(docs[l]), `${page}/${l}`).toEqual(forme(docs.en));
+      for (const l of langues) expect(JSON.stringify(docs[l]), `${page}/${l}`).not.toMatch(/s[ée]questre|escrow/i);
+    }
+  });
+
+  for (const [page, Composant, route] of PAGES) {
+    it(`${page} en arabe : traduction, bandeau « la version française fait foi », aucune phrase française`, async () => {
+      choisirLangue("ar");
+      simulerApi({ routes: {} });
+      renderPage(<Composant />, { route, path: route });
+      const doc = (await import(`../i18n/juridique/${page}/ar.js`)).default({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL });
+      expect(await screen.findByRole("heading", { level: 1, name: doc.titre })).toBeTruthy();
+      expect(screen.getByText("هذه الترجمة مقدَّمة للعلم فقط. النسخة الفرنسية وحدها هي المعتمدة قانونياً.")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "قراءة النسخة الفرنسية" })).toBeTruthy();
+      expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(doc.sections.length);
+    });
+
+    it(`${page} en français : texte d'origine, sans bandeau de traduction`, async () => {
+      choisirLangue("fr");
+      simulerApi({ routes: {} });
+      renderPage(<Composant />, { route, path: route });
+      expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+      expect(screen.queryByText(/version française/i)).toBeNull();
+    });
+  }
+
+  it("confidentialité traduite : l'ancre #suppression-compte (Play Console) existe toujours", async () => {
+    choisirLangue("es");
+    simulerApi({ routes: {} });
+    const { container } = renderPage(<Privacy />, { route: "/privacy", path: "/privacy" });
+    expect(await screen.findByRole("heading", { level: 2, name: /Eliminar su cuenta/ })).toBeTruthy();
+    expect(container.querySelector("#suppression-compte")).not.toBeNull();
+  });
+
+  it("le bouton mène à la version française", async () => {
+    choisirLangue("en");
+    simulerApi({ routes: {} });
+    renderPage(<Cookies />, { route: "/cookies", path: "/cookies" });
+    fireEvent.click(await screen.findByRole("button", { name: "Read the French version" }));
+    expect(localStorage.getItem("vit_lang")).toBe("fr");
+  });
+});

@@ -2,6 +2,8 @@ import Ico from "../components/Icone/Ico";
 import React from "react";
 import { Link } from "react-router-dom";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import DocumentJuridiqueTraduit from "../components/DocumentJuridique/DocumentJuridiqueTraduit";
+import useTraductionJuridique from "../components/DocumentJuridique/useTraductionJuridique";
 
 const Section = ({ title, children }) => (
   <div style={{ marginBottom: 40 }}>
@@ -29,10 +31,14 @@ export default function Cookies() {
   // Métadonnées propres à cette page. Sans cet appel, elle hérite du titre
   // générique d'index.html — les 153 URLs du sitemap apparaissaient toutes
   // identiques dans les résultats de recherche (voir hooks/useDocumentMeta.js).
-  useDocumentMeta({
+  // Hors du français : traduction structurée, la version française fait foi.
+  const trad = useTraductionJuridique("cookies");
+  useDocumentMeta(trad.doc ? trad.doc.meta : {
     title: "Politique cookies",
     description: "Les cookies utilisés par VIT AUTO et la manière de les contrôler.",
   });
+  if (trad.doc) return <DocumentJuridiqueTraduit doc={trad.doc} />;
+  if (trad.chargement) return <div aria-busy="true" style={{ minHeight: "60vh" }} />;
 
   return (
     <div style={{ maxWidth: 820, margin: "0 auto", padding: "48px 24px 96px" }}>
