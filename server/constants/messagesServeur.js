@@ -9,6 +9,7 @@
 // L'administration n'est pas traduite (décision de l'exploitant du 29/12).
 import { MESSAGES_CLIENT } from "./messagesServeurClient.js";
 import { MESSAGES_PARTENAIRES } from "./messagesServeurPartenaires.js";
+import { MESSAGES_IMPORT_EXPORT } from "./messagesServeurImportExport.js";
 
 const M = (en, ar, es, zh) => ({ en, ar, es, zh });
 
@@ -153,6 +154,9 @@ export const MESSAGES_SERVEUR = {
   // Lot 3 : pièces, chauffeurs, activités, paiements, abonnements, inscription
   // partenaire, vérification, factures, assistance — messagesServeurPartenaires.js.
   ...MESSAGES_PARTENAIRES,
+  // Lot 4 : import-export, dossiers d'import, logistique, transit, import de
+  // flotte — messagesServeurImportExport.js.
+  ...MESSAGES_IMPORT_EXPORT,
 };
 
 export const LANGUES_MESSAGES = ["en", "ar", "es", "zh"];
