@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Phone, MessageCircle, Mail, AlarmClock, PhoneMissed, Search } from "lucide-react";
+import { Phone, MessageCircle, Mail, AlarmClock, PhoneMissed, Search, FileText, Copy } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CRM — Tâches et relances (lot 2, 20/12/2026)
@@ -211,9 +211,95 @@ export function ConversationWhatsApp({ f, headers, onEnvoye }) {
   );
 }
 
+// Script d'appel (30/12/2026, exploitant : « des scripts et speech complets
+// pour premiers contacts, À contacter et relances ») : composé par le serveur
+// pour la fiche (textes validés du métier, chiffres officiels du moment) ; le
+// script conseillé est ouvert d'abord, les deux autres restent à un clic.
+export function ScriptAppel({ f, headers }) {
+  const [type, setType] = useState("");
+  const [s, setS] = useState(null);
+  const [erreur, setErreur] = useState("");
+  const [copie, setCopie] = useState("");
+  useEffect(() => {
+    let actif = true;
+    setErreur("");
+    fetch(`/api/partner-crm/admin/${f._id}/script${type ? `?type=${type}` : ""}`, { headers })
+      .then(async (r) => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.message || `Script indisponible (${r.status}).`);
+        if (actif) setS(d);
+      })
+      .catch((e) => actif && setErreur(e.message));
+    return () => { actif = false; };
+  }, [f._id, headers, type]);
+  const copier = async (cle, texte) => {
+    try { await navigator.clipboard.writeText(texte); setCopie(cle); } catch { setCopie(""); }
+  };
+  const bloc = { margin: "10px 0 0", padding: 10, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8 };
+  const sousTitre = { margin: "0 0 6px", fontSize: ".84rem", fontWeight: 800, color: "#0f1b3f" };
+  const replique = { margin: "0 0 6px", padding: "6px 10px", borderLeft: "3px solid #f97316", background: "#fff7ed", fontSize: ".86rem", color: "#0f172a", borderRadius: 4 };
+  const conseil = { margin: "4px 0 0", fontSize: ".76rem", color: "#475569", fontStyle: "italic" };
+  return (
+    <section aria-label={`Script d'appel — ${f.entreprise}`} style={{ marginTop: 10, padding: 12, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10 }}>
+      {erreur && <p role="alert" style={{ margin: 0, color: "#b91c1c", fontSize: ".8rem" }}>{erreur}</p>}
+      {!s && !erreur && <p aria-busy="true" style={{ margin: 0, fontSize: ".8rem", color: "#475569" }}>Préparation du script…</p>}
+      {s && (
+        <>
+          <div role="group" aria-label="Choix du script" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {s.types.map((t) => (
+              <button key={t.type} type="button" aria-pressed={s.type === t.type} onClick={() => setType(t.type)}
+                style={petitBouton(s.type === t.type ? "#0f1b3f" : "#fff", s.type === t.type ? "#fff" : "#0f1b3f", "#0f1b3f")}>
+                {t.libelle}{t.type === s.typeConseille ? " (conseillé)" : ""}
+              </button>
+            ))}
+          </div>
+          <div style={bloc}>
+            <h4 style={sousTitre}>Avant d'appeler</h4>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".8rem", color: "#334155" }}>{s.contexte.map((c, i) => <li key={i}>{c}</li>)}</ul>
+          </div>
+          {s.etapes.map((e) => (
+            <div key={e.titre} style={bloc}>
+              <h4 style={sousTitre}>{e.titre}</h4>
+              {e.repliques.map((r, i) => <p key={i} style={replique}>{r}</p>)}
+              {e.conseil && <p style={conseil}>{e.conseil}</p>}
+            </div>
+          ))}
+          <details style={bloc}>
+            <summary style={{ ...sousTitre, cursor: "pointer", margin: 0 }}>Objections fréquentes et réponses ({s.objections.length})</summary>
+            <dl style={{ margin: "8px 0 0" }}>
+              {s.objections.map((o) => (
+                <div key={o.question} style={{ marginBottom: 8 }}>
+                  <dt style={{ fontWeight: 700, fontSize: ".82rem", color: "#0f1b3f" }}>{o.question}</dt>
+                  <dd style={{ ...replique, marginLeft: 0, marginTop: 4 }}>{o.reponse}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+          <div style={bloc}>
+            <h4 style={sousTitre}>Pas de réponse : message vocal</h4>
+            <p style={replique}>{s.repondeur}</p>
+          </div>
+          <div style={bloc}>
+            <h4 style={sousTitre}>Message WhatsApp à envoyer après l'appel</h4>
+            <p style={{ ...replique, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{s.whatsapp}</p>
+            <button type="button" onClick={() => copier("whatsapp", s.whatsapp)} style={petitBouton("#fff", "#15803d", "#86efac")}>
+              <Copy size={14} aria-hidden="true" /> {copie === "whatsapp" ? "Copié" : "Copier le message"}
+            </button>
+          </div>
+          <div style={bloc}>
+            <h4 style={sousTitre}>Compte rendu selon l'issue</h4>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".8rem", color: "#334155" }}>{s.compteRendu.map((c, i) => <li key={i}>{c}</li>)}</ul>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 function LigneTache({ f, headers, onChange, retard }) {
   const [ouvert, setOuvert] = useState(false);
   const [whatsapp, setWhatsapp] = useState(false);
+  const [script, setScript] = useState(false);
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
   // Appel manqué : noté, tâche reportée de 2 jours, sans passer la fiche à « Contacté ».
@@ -254,6 +340,7 @@ function LigneTache({ f, headers, onChange, retard }) {
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           <Contacts f={f} onWhatsApp={() => setWhatsapp((v) => !v)} whatsappOuvert={whatsapp} />
+          <button type="button" onClick={() => setScript((v) => !v)} aria-expanded={script} style={petitBouton(script ? "#f97316" : "#fff", script ? "#fff" : "#c2410c", "#fdba74")} aria-label={`Script d'appel — ${f.entreprise}`}><FileText size={14} aria-hidden="true" /> Script</button>
           <button type="button" onClick={sansReponse} disabled={envoi} style={petitBouton("#fff", "#b45309", "#fcd34d")} aria-label={`Pas de réponse — ${f.entreprise}`}><PhoneMissed size={14} aria-hidden="true" /> Pas de réponse</button>
           <button type="button" onClick={() => setOuvert((v) => !v)} style={petitBouton("#16a34a", "#fff")}>Fait</button>
           <select aria-label={`Reporter — ${f.entreprise}`} value="" onChange={(e) => e.target.value && reporter(Number(e.target.value))} style={{ ...champ, minHeight: 44 }}>
@@ -265,6 +352,7 @@ function LigneTache({ f, headers, onChange, retard }) {
         </div>
       </div>
       {erreur && <p role="alert" style={{ margin: "6px 0 0", color: "#b91c1c", fontSize: ".8rem" }}>{erreur}</p>}
+      {script && <ScriptAppel f={f} headers={headers} />}
       {whatsapp && <ConversationWhatsApp f={f} headers={headers} onEnvoye={() => onChange("Réponse WhatsApp envoyée.", { silencieux: true })} />}
       {ouvert && <FormulaireSuivi f={f} headers={headers} onAnnuler={() => setOuvert(false)} onFait={() => { setOuvert(false); onChange("Compte rendu enregistré."); }} />}
     </li>
@@ -339,6 +427,7 @@ function AContacter({ headers, showToast }) {
   const [erreur, setErreur] = useState("");
   const [ouvert, setOuvert] = useState(null);
   const [whatsapp, setWhatsapp] = useState(null);
+  const [script, setScript] = useState(null);
   const charger = useCallback(async () => {
     setErreur("");
     const q = new URLSearchParams({ page: String(page) });
@@ -376,9 +465,11 @@ function AContacter({ headers, showToast }) {
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   <Contacts f={f} onWhatsApp={() => setWhatsapp(whatsapp === f._id ? null : f._id)} whatsappOuvert={whatsapp === f._id} />
+                  <button type="button" onClick={() => setScript(script === f._id ? null : f._id)} aria-expanded={script === f._id} style={petitBouton(script === f._id ? "#f97316" : "#fff", script === f._id ? "#fff" : "#c2410c", "#fdba74")} aria-label={`Script d'appel — ${f.entreprise}`}><FileText size={14} aria-hidden="true" /> Script</button>
                   <button type="button" onClick={() => setOuvert(ouvert === f._id ? null : f._id)} style={petitBouton("#16a34a", "#fff")}>Contacté</button>
                 </div>
               </div>
+              {script === f._id && <ScriptAppel f={f} headers={headers} />}
               {whatsapp === f._id && <ConversationWhatsApp f={f} headers={headers} />}
               {ouvert === f._id && (
                 <FormulaireSuivi f={f} headers={headers} onAnnuler={() => setOuvert(null)}

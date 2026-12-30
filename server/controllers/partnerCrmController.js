@@ -13,6 +13,7 @@ import logger from "../utils/logger.js";
 import { importerProspects } from "../services/importProspectsCrm.js";
 import { tableauBord } from "../services/crmTableauBord.js";
 import { journee, compteurTaches, aContacter } from "../services/crmTaches.js";
+import { composerScript } from "../services/scriptsAppel.js";
 import { historiqueFiche, chercherComptes } from "../services/crmHistorique.js";
 import { etatCampagne, apercu, envoyerLot, desinscrire, changerEnvoiAuto, PAR_JOUR_CHOIX } from "../services/campagneRecrutement.js";
 import {
@@ -543,6 +544,22 @@ export const adminAContacter = async (req, res) => {
     res.json(await aContacter({ metier: texte(req.query.metier), ville: texte(req.query.ville), page: req.query.page }));
   } catch (err) {
     logger.error("partnerCrm adminAContacter:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// GET /admin/:id/script?type= — script d'appel de la fiche (30/12/2026) :
+// à froid, premier contact après le message ou relance ; type absent = conseillé.
+export const adminScript = async (req, res) => {
+  try {
+    const fiche = await PartnerCrm.findById(req.params.id)
+      .select("entreprise ville secteur statut contactNom noteGoogle avisGoogle campagne echanges")
+      .lean();
+    if (!fiche) return res.status(404).json({ message: "Prospect introuvable." });
+    const type = typeof req.query.type === "string" ? req.query.type : undefined;
+    res.json(await composerScript(fiche, { type, appelant: req.user?.firstName || "" }));
+  } catch (err) {
+    logger.error("partnerCrm adminScript:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

@@ -25,6 +25,7 @@ import {
   adminTachesCompteur,
   adminAContacter,
   adminSuivi,
+  adminScript,
   adminHistorique,
   adminChercherComptes,
   desinscriptionPublique,
@@ -79,6 +80,7 @@ router.patch ("/admin/:id/statut",    isAdmin, validateObjectId(), adminUpdateSt
 router.patch ("/admin/:id/link",      isAdmin, validateObjectId(), adminLink);
 router.get   ("/admin/:id/historique", isAdmin, validateObjectId(), adminHistorique);
 router.post  ("/admin/:id/suivi",     isAdmin, validateObjectId(), adminSuivi);
+router.get   ("/admin/:id/script",    isAdmin, validateObjectId(), adminScript); // script d'appel (30/12/2026)
 router.post  ("/admin/:id/echanges",  isAdmin, validateObjectId(), adminAddEchange);
 router.get   ("/admin/:id/whatsapp",          isAdmin, validateObjectId(), adminWhatsAppConversation);
 router.post  ("/admin/:id/whatsapp/repondre", isAdmin, validateObjectId(), adminWhatsAppRepondre);

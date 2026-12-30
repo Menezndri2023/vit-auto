@@ -162,7 +162,7 @@ export async function faitsOfficiels(secteur, maintenant = new Date()) {
 }
 
 // Paragraphe officiel par sujet. Aucun chiffre écrit en dur : tout vient de `f`.
-function paragraphe(sujet, f, lien) {
+export function paragraphe(sujet, f, lien) {
   const m = f.metier;
   const toutesCommissions = () => Object.entries(CLE_METIER)
     .map(([nom, x]) => `${nom.toLowerCase()} ${pct(f.standard[x.cle])}`).join(", ");

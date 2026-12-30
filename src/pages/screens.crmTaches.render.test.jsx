@@ -150,4 +150,55 @@ describe("Admin — CRM, tâches et relances", () => {
     fireEvent.click(within(file).getByRole("button", { name: "Contacté" }));
     expect(screen.getByRole("form", { name: "Compte rendu — Quad Agadir" })).toBeTruthy();
   });
+
+  it("script d'appel : conseillé d'abord, les autres à un clic, objections, message vocal, WhatsApp à copier", async () => {
+    const script = (type) => ({
+      type, typeConseille: "relance", libelle: type, entreprise: "Atlas Transport",
+      types: [{ type: "a_froid", libelle: "Premier appel (à froid)" }, { type: "premier_contact", libelle: "Premier contact après le message" }, { type: "relance", libelle: "Relance" }],
+      contexte: ["1 appel sans réponse déjà noté."],
+      etapes: [{ titre: "1. Ouverture", repliques: [type === "relance" ? "Je vous rappelle comme convenu." : "Je vous ai envoyé un message."], conseil: "Relisez le dernier échange." }],
+      objections: [{ question: "« Combien ça coûte ? »", reponse: "Commission : 10 % sur chaque course." }],
+      repondeur: "Bonjour, ici Sara de VIT AUTO.",
+      whatsapp: "Bonjour, c'est Sara de VIT AUTO, suite à mon appel.",
+      compteRendu: ["Inscrit pendant l'appel → statut « Inscrit »."],
+    });
+    const { fetchSimule } = simulerApi({ routes: {
+      "/script?type=premier_contact": script("premier_contact"),
+      "/script": script("relance"),
+      "/api/partner-crm/admin/taches": JOURNEE,
+    } });
+    const ecrire = vi.fn().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
+    renderPage(<CrmTaches headers={{}} />);
+    const retard = await screen.findByRole("region", { name: "En retard" });
+    fireEvent.click(within(retard).getByRole("button", { name: "Script d'appel — Atlas Transport" }));
+    const panneau = await screen.findByRole("region", { name: "Script d'appel — Atlas Transport" });
+    await within(panneau).findByText("Je vous rappelle comme convenu.");
+    expect(within(panneau).getByRole("button", { name: "Relance (conseillé)" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(panneau).getByText("1 appel sans réponse déjà noté.")).toBeTruthy();
+    expect(within(panneau).getByText("Commission : 10 % sur chaque course.")).toBeTruthy();
+    expect(within(panneau).getByText("Bonjour, ici Sara de VIT AUTO.")).toBeTruthy();
+    fireEvent.click(within(panneau).getByRole("button", { name: "Copier le message" }));
+    await waitFor(() => expect(ecrire).toHaveBeenCalledWith("Bonjour, c'est Sara de VIT AUTO, suite à mon appel."));
+    expect(await within(panneau).findByRole("button", { name: "Copié" })).toBeTruthy();
+    // Autre script : demandé au serveur par son type.
+    fireEvent.click(within(panneau).getByRole("button", { name: "Premier contact après le message" }));
+    await within(panneau).findByText("Je vous ai envoyé un message.");
+    expect(fetchSimule.mock.calls.some(([u]) => String(u).endsWith("/api/partner-crm/admin/a1/script?type=premier_contact"))).toBe(true);
+  });
+
+  it("script d'appel aussi depuis « À contacter »", async () => {
+    simulerApi({ routes: {
+      "/script": { type: "a_froid", typeConseille: "a_froid", types: [{ type: "a_froid", libelle: "Premier appel (à froid)" }], contexte: ["Aucun contact jusqu'ici."], etapes: [{ titre: "1. Ouverture", repliques: ["Bonjour, je suis bien chez Quad Agadir ?"] }], objections: [], repondeur: "r", whatsapp: "w", compteRendu: [] },
+      "/api/partner-crm/admin/taches": JOURNEE,
+      "/api/partner-crm/admin/a-contacter": { fiches: [fiche("c1", "Quad Agadir", { secteur: "Loisirs", statut: "LEAD", prochaineAction: "" })], total: 1, page: 1, pages: 1, parMetier: [{ metier: "Loisirs", n: 1 }] },
+    } });
+    renderPage(<CrmTaches headers={{}} />);
+    await screen.findByRole("region", { name: "En retard" });
+    fireEvent.click(screen.getByRole("button", { name: "À contacter" }));
+    const file = await screen.findByRole("region", { name: "Prospects à contacter" });
+    fireEvent.click(within(file).getByRole("button", { name: "Script d'appel — Quad Agadir" }));
+    expect(await screen.findByText("Bonjour, je suis bien chez Quad Agadir ?")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Premier appel (à froid) (conseillé)" })).toBeTruthy();
+  });
 });
