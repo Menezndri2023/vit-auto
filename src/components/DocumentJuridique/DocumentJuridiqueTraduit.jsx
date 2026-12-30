@@ -13,7 +13,9 @@ import { useI18n } from "../../context/I18nContext";
 //
 // Contenu d'une traduction (src/i18n/juridique/<page>/<langue>.js) : une
 // fonction (société) → { meta, badge, icone, titre, sousTitre, avertissement?,
-// sections: [{ n?, id?, titre, blocs }], liens: [{ to | href, label, icone }] }.
+// intro?, sommaire? (true : liens vers les sections qui ont un id),
+// sections: [{ n?, id?, sommaire?, titre, blocs }], liens: [{ to | href, label, icone }],
+// cta?: { to, label } }.
 // Un bloc : une chaîne (paragraphe ; **gras**, *italique*, [texte](lien)),
 // { liste: [...] } ou { lignes: [[libellé, valeur], ...] }.
 // Chargement : hook useTraductionJuridique (fichier voisin).
@@ -99,8 +101,22 @@ export default function DocumentJuridiqueTraduit({ doc }) {
         </div>
       )}
 
+      {doc.intro && (
+        <div style={{ background: "rgba(255,77,45,.06)", border: "1px solid rgba(255,77,45,.2)", borderRadius: 14, padding: "18px 22px", marginBottom: 36, color: "#0f1b3f", fontSize: "0.9rem", lineHeight: 1.7 }}>
+          <Texte t={doc.intro} />
+        </div>
+      )}
+
+      {doc.sommaire && (
+        <nav style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 14, padding: "18px 22px", marginBottom: 40, display: "flex", flexWrap: "wrap", gap: "8px 20px" }}>
+          {doc.sections.filter((s) => s.id).map((s) => (
+            <a key={s.id} href={`#${s.id}`} style={{ ...lien, fontSize: "0.85rem" }}>{s.sommaire || s.titre}</a>
+          ))}
+        </nav>
+      )}
+
       {doc.sections.map((s) => (
-        <section key={s.titre} id={s.id} style={{ marginBottom: 36 }}>
+        <section key={s.titre} id={s.id} style={{ marginBottom: 36, scrollMarginTop: 90 }}>
           <h2 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", marginBottom: 14, display: "flex", alignItems: "flex-start", gap: 10, lineHeight: 1.35, ...(s.n ? {} : { borderLeft: "4px solid #ff4d2d", paddingLeft: 14 }) }}>
             {s.n && <span style={{ background: "#ff4d2d", color: "#fff", fontSize: "0.74rem", fontWeight: 900, padding: "3px 10px", borderRadius: 999, flexShrink: 0, marginTop: 2 }}>{s.n}</span>}
             {s.titre}
@@ -116,6 +132,14 @@ export default function DocumentJuridiqueTraduit({ doc }) {
           {doc.liens.map((l) => (l.to
             ? <Link key={l.label} to={l.to} style={{ ...lien, fontSize: "0.9rem" }}>{l.icone && <Ico e={l.icone} />} {l.label}</Link>
             : <a key={l.label} href={l.href} style={{ ...lien, fontSize: "0.9rem" }}>{l.icone && <Ico e={l.icone} />} {l.label}</a>))}
+        </div>
+      )}
+
+      {doc.cta && (
+        <div style={{ textAlign: "center", marginTop: 28 }}>
+          <Link to={doc.cta.to} style={{ background: "#ff4d2d", color: "#fff", fontWeight: 800, fontSize: "0.95rem", padding: "14px 32px", borderRadius: 12, textDecoration: "none", boxShadow: "0 4px 18px rgba(255,77,45,.35)", display: "inline-block" }}>
+            {doc.cta.label}
+          </Link>
         </div>
       )}
     </div>

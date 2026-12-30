@@ -7,6 +7,9 @@ import Cookies from "./Cookies";
 import MentionsLegales from "./MentionsLegales";
 import CGU from "./CGU";
 import Privacy from "./Privacy";
+import CGV from "./CGV";
+import Policies from "./Policies";
+import ConditionsPartenaires from "./ConditionsPartenaires";
 import { COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL } from "../constants/company";
 /* global process */
 
@@ -21,6 +24,9 @@ const PAGES = [
   ["mentions", MentionsLegales, "/mentions-legales"],
   ["cgu", CGU, "/cgu"],
   ["confidentialite", Privacy, "/privacy"],
+  ["cgv", CGV, "/cgv"],
+  ["confiance", Policies, "/politiques"],
+  ["partenaires", ConditionsPartenaires, "/conditions-partenaires"],
 ];
 
 describe("Pages juridiques — traductions", () => {
@@ -38,7 +44,7 @@ describe("Pages juridiques — traductions", () => {
         docs[l] = doc;
       }
       // Même structure dans toutes les langues : aucune section oubliée.
-      const forme = (d) => d.sections.map((s) => `${s.n || ""}|${s.id || ""}|${s.blocs.map((b) => (typeof b === "string" ? "p" : b.liste ? `l${b.liste.length}` : `t${b.lignes.length}`)).join(",")}`);
+      const forme = (d) => d.sections.map((s) => `${(s.n || "").replace(/\D/g, "")}|${s.id || ""}|${s.blocs.map((b) => (typeof b === "string" ? "p" : b.liste ? `l${b.liste.length}` : `t${b.lignes.length}`)).join(",")}`);
       for (const l of ["ar", "es", "zh"]) expect(forme(docs[l]), `${page}/${l}`).toEqual(forme(docs.en));
       for (const l of langues) expect(JSON.stringify(docs[l]), `${page}/${l}`).not.toMatch(/s[ée]questre|escrow/i);
     }
@@ -71,6 +77,20 @@ describe("Pages juridiques — traductions", () => {
     const { container } = renderPage(<Privacy />, { route: "/privacy", path: "/privacy" });
     expect(await screen.findByRole("heading", { level: 2, name: /Eliminar su cuenta/ })).toBeTruthy();
     expect(container.querySelector("#suppression-compte")).not.toBeNull();
+  });
+
+  it("confiance traduite : sommaire vers chaque section ; partenaires : encadré et bouton d'inscription", async () => {
+    choisirLangue("en");
+    simulerApi({ routes: {} });
+    const { container, unmount } = renderPage(<Policies />, { route: "/politiques", path: "/politiques" });
+    expect(await screen.findByRole("link", { name: "🚩 Reporting" })).toBeTruthy();
+    expect(container.querySelector('a[href="#signalement"]')).not.toBeNull();
+    expect(container.querySelector("#signalement")).not.toBeNull();
+    unmount();
+    renderPage(<ConditionsPartenaires />, { route: "/conditions-partenaires", path: "/conditions-partenaires" });
+    const cta = await screen.findByRole("link", { name: "Become a partner →" });
+    expect(cta.getAttribute("href")).toBe("/register?role=partenaire");
+    expect(screen.getByText(/These General Partner Terms/)).toBeTruthy();
   });
 
   it("le bouton mène à la version française", async () => {
