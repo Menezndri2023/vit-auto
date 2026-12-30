@@ -62,6 +62,39 @@ jobs:
           echo "$PWD/mongodb-database-tools-ubuntu2204-x86_64-100.10.0/bin" >> "$GITHUB_PATH"
           npm install --prefix /tmp/outils --no-save --no-audit --no-fund --silent mongodb@6.20.0
 
+      # Accès réseau Atlas (2026-12-30) : la liste d'accès n'autorise plus
+      # 0.0.0.0/0. Les machines GitHub changent d'adresse à chaque exécution :
+      # la tâche ajoute la sienne pour une heure (deleteAfterDate — Atlas la
+      # retire seul même si la tâche est interrompue), puis la retire à la fin.
+      # Clé d'API Atlas limitée au rôle « Project IP Access List Admin » : elle
+      # ne lit aucune donnée. Sans les trois secrets ATLAS_*, étape sautée.
+      - name: Ouvrir l'accès Atlas à cette machine (1 h)
+        id: atlas
+        env:
+          ATLAS_PUBLIC_KEY: ${{ secrets.ATLAS_PUBLIC_KEY }}
+          ATLAS_PRIVATE_KEY: ${{ secrets.ATLAS_PRIVATE_KEY }}
+          ATLAS_PROJECT_ID: ${{ secrets.ATLAS_PROJECT_ID }}
+        run: |
+          if [ -z "$ATLAS_PUBLIC_KEY" ] || [ -z "$ATLAS_PRIVATE_KEY" ] || [ -z "$ATLAS_PROJECT_ID" ]; then
+            echo "secrets ATLAS_* absents : accès Atlas non ouvert par la tâche"; exit 0
+          fi
+          IP=$(curl -sf https://checkip.amazonaws.com | tr -d '[:space:]')
+          [ -n "$IP" ] || { echo "::error::adresse de la machine introuvable"; exit 1; }
+          echo "::add-mask::$IP"
+          API="https://cloud.mongodb.com/api/atlas/v2/groups/$ATLAS_PROJECT_ID/accessList"
+          ENTETE="Accept: application/vnd.atlas.2023-01-01+json"
+          FIN=$(date -u -d '+1 hour' +%Y-%m-%dT%H:%M:%SZ)
+          curl -sSf --digest -u "$ATLAS_PUBLIC_KEY:$ATLAS_PRIVATE_KEY" -H "$ENTETE" -H "Content-Type: application/json" \
+            -X POST "$API" -d "[{\"ipAddress\":\"$IP\",\"comment\":\"GitHub sauvegarde (temporaire)\",\"deleteAfterDate\":\"$FIN\"}]" > /dev/null
+          echo "ip=$IP" >> "$GITHUB_OUTPUT"
+          # L'entrée met quelques secondes à devenir active sur le cluster.
+          for i in $(seq 1 24); do
+            ETAT=$(curl -sS --digest -u "$ATLAS_PUBLIC_KEY:$ATLAS_PRIVATE_KEY" -H "$ENTETE" "$API/$IP/status" | sed -nE 's/.*"STATUS" *: *"([A-Z_]+)".*/\1/p')
+            [ "$ETAT" = "ACTIVE" ] && { echo "✓ accès Atlas ouvert jusqu'à $FIN"; exit 0; }
+            sleep 5
+          done
+          echo "::error::l'entrée Atlas n'est pas devenue active en 2 minutes (état : ${ETAT:-inconnu})"; exit 1
+
       - name: Export chiffré
         run: scripts/sauvegarde/sauvegarder.sh sortie
 
@@ -86,3 +119,17 @@ jobs:
             aws s3 cp "$f" "s3://$B2_BUCKET/vit-auto/$(basename "$f")" --endpoint-url "$B2_ENDPOINT" --only-show-errors
           done
           echo "✓ déposé sur B2 : $(basename sortie/*.archive.gz.enc)"
+
+      # Toujours exécutée, même après un échec : l'adresse ne reste pas
+      # autorisée une heure de plus que nécessaire.
+      - name: Refermer l'accès Atlas
+        if: always() && steps.atlas.outputs.ip != ''
+        env:
+          ATLAS_PUBLIC_KEY: ${{ secrets.ATLAS_PUBLIC_KEY }}
+          ATLAS_PRIVATE_KEY: ${{ secrets.ATLAS_PRIVATE_KEY }}
+          ATLAS_PROJECT_ID: ${{ secrets.ATLAS_PROJECT_ID }}
+          IP: ${{ steps.atlas.outputs.ip }}
+        run: |
+          curl -sSf --digest -u "$ATLAS_PUBLIC_KEY:$ATLAS_PRIVATE_KEY" -H "Accept: application/vnd.atlas.2023-01-01+json" \
+            -X DELETE "https://cloud.mongodb.com/api/atlas/v2/groups/$ATLAS_PROJECT_ID/accessList/$IP" > /dev/null
+          echo "✓ accès Atlas refermé"
