@@ -4,6 +4,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useSpotlight } from "../../hooks/useSpotlight";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useI18n } from "../../context/I18nContext";
+import { libelleVehicule, CLE_TYPE, CLE_CARBURANT } from "../../utils/libellesVehicule";
 import { libelleTraduit } from "../../i18n/libelles";
 import { ORIGINES_EN_AVANT } from "../../constants/importOrigins";
 import { BadgeCheck, ShieldCheck, Ship, Car, Globe, Star, MapPin, Tag, KeyRound } from "lucide-react";
@@ -30,7 +31,7 @@ import { optimizedImageUrl } from "../../utils/imageOptim";
 // bande de pays affichée juste en dessous les porte toutes
 // (constants/importOrigins.js).
 // Le Maroc d'abord (2026-11-02) : les origines des exportateurs partenaires.
-const statImport = (t) => ({ Icone: Ship, value: "Import", label: t("hero.statImportOrigins") });
+const statImport = (t) => ({ Icone: Ship, value: t("fin.importValeur"), label: t("hero.statImportOrigins") });
 
 function buildStats(stats, t) {
   if (!stats) return [statImport(t)];
@@ -237,9 +238,9 @@ export default function HeroSection() {
             )}
             <h3 className={styles.spotName}>{slide.name}</h3>
             <div className={styles.spotTags}>
-              {slide.type && <span>{slide.type}</span>}
+              {slide.type && <span>{libelleVehicule(t, CLE_TYPE, slide.type)}</span>}
               {slide.city && <span><Ico e="📍" /> {slide.city}</span>}
-              {slide.fuel && <span>{slide.fuel}</span>}
+              {slide.fuel && <span>{libelleVehicule(t, CLE_CARBURANT, slide.fuel)}</span>}
             </div>
             <div className={styles.spotFooter}>
               <span className={styles.spotPrice}>{slide.price}</span>

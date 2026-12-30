@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ATraiter from "./ATraiter";
+import { I18nProvider } from "../../context/I18nContext";
 import { tempsRestant } from "../../utils/tempsRestant";
 
 const dans = (min) => new Date(Date.now() + min * 60000).toISOString();
@@ -18,11 +19,11 @@ function monter(props = {}, demandes = DEMANDES) {
   }));
   vi.stubGlobal("fetch", fetchMock);
   const cb = { onAccepterReservation: vi.fn(), onRefuserReservation: vi.fn(), onOuvrirOnglet: vi.fn(), onCompte: vi.fn(), toastSuccess: vi.fn(), toastError: vi.fn() };
-  render(<MemoryRouter><ATraiter token="jeton" {...cb} {...props} /></MemoryRouter>);
+  render(<I18nProvider><MemoryRouter><ATraiter token="jeton" {...cb} {...props} /></MemoryRouter></I18nProvider>);
   return { fetchMock, cb };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 
 describe("tempsRestant", () => {
   it("compte à rebours, urgent sous 30 min, délai dépassé", () => {
@@ -76,5 +77,29 @@ describe("<ATraiter>", () => {
   it("rien en attente : message rassurant", async () => {
     monter({}, []);
     expect(await screen.findByTestId("a-traiter-vide")).toHaveTextContent("Aucune demande en attente");
+  });
+
+  // Audit des langues (30/12/2026) : composé dans la langue de la page à
+  // partir des clés envoyées par le serveur ; le motif part en français.
+  it("en arabe : libellés, titre par défaut, date et motifs traduits", async () => {
+    localStorage.setItem("vit_lang", "ar");
+    const ar = [
+      { type: "essai", id: "l2", libelle: "Demande d'essai", titre: "Votre véhicule", detail: "Souhaité le 2027-01-02", client: "Client",
+        cles: { libelle: "essai", titre: "vehicule", souhaite: "2027-01-02" }, accepter: "ouvrir", refuser: "ouvrir", lien: "/vendor/dashboard?tab=opportunites" },
+      { type: "import_export", id: "t2", libelle: "Réservation import-export", titre: "Hilux 2022", cles: { libelle: "ie", titre: null },
+        expireLe: null, accepter: "direct", refuser: "motif", lien: "/import-export/transaction/t2" },
+    ];
+    const { fetchMock } = monter({}, ar);
+    expect(await screen.findByText("بانتظار المعالجة")).toBeInTheDocument();
+    expect(screen.getByText("طلب تجربة قيادة")).toBeInTheDocument();
+    expect(screen.getByText("مركبتك")).toBeInTheDocument();
+    expect(screen.getByText("عميل · التاريخ المطلوب: 2027-01-02")).toBeInTheDocument();
+    expect(screen.queryByText(/Demande d'essai|Votre véhicule|Souhaité|À traiter/)).toBeNull();
+    fireEvent.click(screen.getAllByText("رفض")[0]);
+    const choix = screen.getByRole("combobox");
+    expect(screen.getByRole("option", { name: "المركبة لم تعد متاحة" })).toBeInTheDocument();
+    fireEvent.change(choix, { target: { value: "Véhicule plus disponible" } });
+    fireEvent.click(screen.getByText("تأكيد الرفض"));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u, o]) => String(u).includes("/cancel") && JSON.parse(o.body).reason === "Véhicule plus disponible")).toBe(true));
   });
 });

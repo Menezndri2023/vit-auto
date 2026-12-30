@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { LAMBDA, LAMBDA_VIEWBOX, ORANGE, VA_A_BANDE, VA_A_JAMBE, VA_AXE_ROUTE, VA_V, VA_VIEWBOX } from "../Logo/vaGeometrie";
 import styles from "./SplashScreen.module.css";
+import { deviseMarque } from "../../constants/deviseMarque";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Écran de démarrage — version 2 (2026-12-02)
@@ -72,7 +73,7 @@ const SplashScreen = ({ onDone, persistent = false, ready = true, plein = false 
                 <svg viewBox={LAMBDA_VIEWBOX} className={styles.lambda}><path fill={ORANGE} d={LAMBDA} /></svg>UTO
               </span>
             </div>
-            <div className={styles.devise}>Achetez. Louez. Roulez.</div>
+            <div className={styles.devise}>{deviseMarque()}</div>
             <svg className={styles.arc} viewBox="0 0 260 14" preserveAspectRatio="none">
               <path d="M4 12 Q130 -6 256 12 Q130 2 4 12 Z" fill={ORANGE} />
             </svg>

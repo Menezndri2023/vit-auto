@@ -4,7 +4,7 @@ import styles from "./LanguageSelector.module.css";
 import { useFermetureExterieure } from "../../hooks/useFermetureExterieure";
 
 const LanguageSelector = () => {
-  const { lang, setLang, SUPPORTED_LANGS } = useI18n();
+  const { lang, setLang, SUPPORTED_LANGS, t } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -18,7 +18,7 @@ const LanguageSelector = () => {
       <button
         className={`${styles.trigger} ${open ? styles.triggerOpen : ""}`}
         onClick={() => setOpen((o) => !o)}
-        aria-label="Changer de langue"
+        aria-label={t("fin.changerLangue")}
         title="Langue / Language"
       >
         <span className={styles.flag}>{current.flag}</span>

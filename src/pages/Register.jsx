@@ -529,7 +529,7 @@ const Register = () => {
                 />
               </div>
               <div className={styles.field}>
-                <label htmlFor="register-lastName">Nom <span className={styles.requis}>*</span></label>
+                <label htmlFor="register-lastName">{t("auth.lastName")} <span className={styles.requis}>*</span></label>
                 <input
                   id="register-lastName"
                   name="lastName"
@@ -568,7 +568,7 @@ const Register = () => {
             <legend className={styles.legende}>{t("reg.yourContact")}</legend>
 
             <div className={styles.field}>
-              <label htmlFor="register-email">Adresse e-mail {smsDispo
+              <label htmlFor="register-email">{t("auth.email")} {smsDispo
                 ? <span style={{ color: "#94a3b8", fontWeight: 600 }}>{t("reg.emailRecommended")}</span>
                 : <span className={styles.requis}>*</span>}</label>
               <input

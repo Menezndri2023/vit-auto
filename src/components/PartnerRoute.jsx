@@ -1,6 +1,7 @@
 import Ico from "./Icone/Ico";
 import { Navigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../context/I18nContext";
 
 /**
  * PartnerRoute — Protège les routes réservées aux partenaires.
@@ -11,6 +12,7 @@ import { useAuth } from "../context/AuthContext";
 const PartnerRoute = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
   const location = useLocation();
+  const { t } = useI18n();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location, reason: "auth" }} replace />;
@@ -38,11 +40,10 @@ const PartnerRoute = ({ children }) => {
         }}>
           <div style={{ fontSize: "3.5rem", marginBottom: 16, lineHeight: 1 }}><Ico e="🤝" /></div>
           <h2 style={{ color: "#0f1b3f", fontSize: "1.4rem", fontWeight: 900, margin: "0 0 12px" }}>
-            Espace Partenaire VIT AUTO
+            {t("fin.pr.titre")}
           </h2>
           <p style={{ color: "#5a6a8a", fontSize: "0.93rem", lineHeight: 1.65, margin: "0 0 24px" }}>
-            Cette section est réservée aux <strong>partenaires VIT AUTO</strong>.
-            Publiez vos véhicules, gérez vos commandes et encaissez en automatique.
+            {t("fin.pr.avant")} <strong>{t("fin.pr.fort")}</strong>{t("fin.pr.apres")}
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <Link
@@ -58,7 +59,7 @@ const PartnerRoute = ({ children }) => {
                 display: "block",
               }}
             >
-              <Ico e="🤝" /> Devenir Partenaire — Gratuit
+              <Ico e="🤝" /> {t("fin.pr.devenir")}
             </Link>
             <Link
               to="/plans"
@@ -74,7 +75,7 @@ const PartnerRoute = ({ children }) => {
                 display: "block",
               }}
             >
-              Voir les tarifs partenaires
+              {t("fin.pr.tarifs")}
             </Link>
             <Link
               to="/catalogue"
@@ -86,7 +87,7 @@ const PartnerRoute = ({ children }) => {
                 display: "block",
               }}
             >
-              ← Retour au catalogue
+              ← {t("fin.pr.retour")}
             </Link>
           </div>
         </div>

@@ -214,7 +214,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
           {car.instantBook && <span title={t("card.instantTitle")}>{t("card.instant")}</span>}
           {/* Une ligne d'icônes plutôt que trois pastilles encadrées (2026-11-02). */}
           {car.rating    != null && <span><Star size={13} aria-hidden="true" /> {car.rating} ({car.reviews || 0})</span>}
-          {(car.nombrePlaces || car.seats) != null && <span title="Places"><Users size={13} aria-hidden="true" /> {car.nombrePlaces || car.seats}</span>}
+          {(car.nombrePlaces || car.seats) != null && <span title={t("fin.places")}><Users size={13} aria-hidden="true" /> {car.nombrePlaces || car.seats}</span>}
           {(car.transmission) && <span><Cog size={13} aria-hidden="true" /> {traduit(CLE_BOITE[car.transmission], car.transmission)}</span>}
           {(car.fuel || car.carburant) && <span><Fuel size={13} aria-hidden="true" /> {traduit(CLE_CARBURANT[car.fuel || car.carburant], car.fuel || car.carburant)}</span>}
         </div>

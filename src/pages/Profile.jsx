@@ -786,13 +786,13 @@ const Profile = () => {
                     <div className={styles.row}>
                       <div className={styles.field}>
                         <label>{t("prof.biz.name")}</label>
-                        <input type="text" placeholder="Ex : NEMO Diving" maxLength={120}
+                        <input type="text" placeholder={t("fin.prof.exNom")} maxLength={120}
                           value={profileData.business.companyName}
                           onChange={(e) => handleBusinessChange("companyName", e.target.value)} />
                       </div>
                       <div className={styles.field}>
                         <label>{t("prof.biz.city")}</label>
-                        <input type="text" placeholder="Ex : Fnideq" maxLength={80}
+                        <input type="text" placeholder={t("fin.prof.exVille")} maxLength={80}
                           value={profileData.defaultLocation.city}
                           onChange={(e) => setProfileData((p) => ({ ...p, defaultLocation: { ...p.defaultLocation, city: e.target.value } }))} />
                       </div>
@@ -810,7 +810,7 @@ const Profile = () => {
                     <div className={styles.row}>
                       <div className={styles.field}>
                         <label>{t("prof.biz.site")} <span style={{ fontWeight: 400, color: "var(--c-text-muted)" }}>{t("prof.biz.siteHint")}</span></label>
-                        <input type="url" placeholder="https://www.votre-site.com" maxLength={300}
+                        <input type="url" placeholder={t("fin.prof.exSite")} maxLength={300}
                           value={profileData.business.website}
                           onChange={(e) => handleBusinessChange("website", e.target.value)} />
                       </div>

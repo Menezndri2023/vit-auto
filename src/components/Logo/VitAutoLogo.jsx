@@ -13,6 +13,7 @@
 import {
   LAMBDA, LAMBDA_VIEWBOX, MARINE, ORANGE, VA_A_BANDE, VA_A_JAMBE, VA_POINTILLES, VA_RATIO, VA_V, VA_VIEWBOX,
 } from "./vaGeometrie";
+import { deviseMarque } from "../../constants/deviseMarque";
 
 // Symbole seul (favicon, icônes, écran de démarrage, en-têtes).
 export function VitAutoMark({ height = 32, variant = "color", title, style, className }) {
@@ -84,7 +85,7 @@ const VitAutoLogo = ({
               color: variant === "white" ? "rgba(255,255,255,0.75)" : "#4a5876",
               marginTop: `${Math.round(iconSize * 0.1)}px`, letterSpacing: "0.01em", whiteSpace: "nowrap",
             }}>
-              Achetez. Louez. Roulez.
+              {deviseMarque()}
             </span>
           )}
           {tagline && arc && (

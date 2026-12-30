@@ -168,7 +168,7 @@ function HomeSection({ token, user, onNav, businessId }) {
                 return (
                   <div key={m.month} className={styles.miniBar}>
                     <div className={styles.miniBarFill} style={{ height: `${(m.count / max) * 100}%` }} />
-                    <span className={styles.miniBarLabel}>{m.month}</span>
+                    <span className={styles.miniBarLabel}>{m.debut ? new Date(m.debut).toLocaleDateString(loc, { month: "short" }) : m.month}</span>
                   </div>
                 );
               })}

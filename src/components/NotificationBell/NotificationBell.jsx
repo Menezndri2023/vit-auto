@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "../../context/NotificationContext";
 import { useAuth } from "../../context/AuthContext";
+import { useI18n } from "../../context/I18nContext";
 import { BadgeCheck, Ban, Banknote, Bell, BellOff, BellRing, Car, CheckCircle2, Flag, IdCard, MessageCircle, Package, Star, Volume2, XCircle } from "lucide-react";
 import styles from "./NotificationBell.module.css";
 import { useFermetureExterieure } from "../../hooks/useFermetureExterieure";
@@ -26,18 +27,19 @@ const TYPE_ICONS = {
   system:            "ℹ️",
 };
 
-const timeAgo = (dateStr) => {
+const timeAgo = (dateStr, t) => {
   const diff = Date.now() - new Date(dateStr).getTime();
   const m = Math.floor(diff / 60000);
   const h = Math.floor(diff / 3600000);
   const d = Math.floor(diff / 86400000);
-  if (m < 1)  return "à l'instant";
-  if (m < 60) return `il y a ${m} min`;
-  if (h < 24) return `il y a ${h}h`;
-  return `il y a ${d}j`;
+  if (m < 1)  return t("fin.nb.instant");
+  if (m < 60) return t("fin.nb.min", { n: m });
+  if (h < 24) return t("fin.nb.h", { n: h });
+  return t("fin.nb.j", { n: d });
 };
 
 export default function NotificationBell() {
+  const { t } = useI18n();
   const {
     notifications, unreadCount,
     soundEnabled, toggleSound, previewSound, previewAlerte,
@@ -82,7 +84,7 @@ export default function NotificationBell() {
       <button
         className={`${styles.bell} ${ringing ? styles.bellRinging : ""}`}
         onClick={() => setOpen((o) => !o)}
-        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} non lues)` : ""}`}
+        aria-label={unreadCount > 0 ? t("fin.notificationsNonLues", { n: unreadCount }) : t("fin.notifications")}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
           strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
@@ -98,7 +100,7 @@ export default function NotificationBell() {
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <div className={styles.panelHeaderLeft}>
-              <span className={styles.panelTitle}>Notifications</span>
+              <span className={styles.panelTitle}>{t("fin.notifications")}</span>
               {unreadCount > 0 && (
                 <span style={{ background: "#eff6ff", color: "#2563eb", fontSize: "0.72rem",
                   fontWeight: 700, borderRadius: "10px", padding: "1px 7px" }}>
@@ -110,8 +112,8 @@ export default function NotificationBell() {
               <button
                 className={styles.soundBtn}
                 onClick={(e) => { e.stopPropagation(); previewSound(); }}
-                title="Écouter la sonorité de notification VIT AUTO"
-                aria-label="Écouter la sonorité de notification"
+                title={t("fin.ecouterSon")}
+                aria-label={t("fin.ecouterSon")}
               >
                 <Volume2 size={16} aria-hidden="true" />
               </button>
@@ -128,13 +130,13 @@ export default function NotificationBell() {
               <button
                 className={`${styles.soundBtn} ${soundEnabled ? styles.soundBtnOn : styles.soundBtnOff}`}
                 onClick={(e) => { e.stopPropagation(); toggleSound(); }}
-                title={soundEnabled ? "Son activé — cliquer pour désactiver" : "Son désactivé — cliquer pour activer"}
+                title={soundEnabled ? t("fin.nb.sonOn") : t("fin.nb.sonOff")}
               >
                 {soundEnabled ? <Bell size={16} aria-hidden="true" /> : <BellOff size={16} aria-hidden="true" />}
               </button>
               {unreadCount > 0 && (
                 <button className={styles.markAllBtn} onClick={markAllAsRead}>
-                  Tout lu
+                  {t("fin.nb.toutLu")}
                 </button>
               )}
             </div>
@@ -143,7 +145,7 @@ export default function NotificationBell() {
           {recent.length === 0 ? (
             <div className={styles.empty}>
               <span><Bell size={16} aria-hidden="true" /></span>
-              <p>Aucune notification</p>
+              <p>{t("fin.nb.aucune")}</p>
             </div>
           ) : (
             <ul className={styles.list}>
@@ -157,12 +159,12 @@ export default function NotificationBell() {
                   <div className={styles.itemContent}>
                     <p className={styles.itemTitle}>{sansEmojiDeTete(n.titre)}</p>
                     <p className={styles.itemMsg}>{n.message}</p>
-                    <span className={styles.itemTime}>{timeAgo(n.createdAt)}</span>
+                    <span className={styles.itemTime}>{timeAgo(n.createdAt, t)}</span>
                   </div>
                   <button
                     className={styles.delBtn}
                     onClick={(e) => { e.stopPropagation(); deleteNotification(n._id); }}
-                    aria-label="Supprimer"
+                    aria-label={t("fin.nb.supprimer")}
                   >
                     ✕
                   </button>

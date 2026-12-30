@@ -33,6 +33,9 @@ const LIBELLE_SERVICE = {
 
 // Prénom + initiale : assez pour reconnaître la demande, rien de plus.
 const nomCourt = (prenom, nom) => [prenom, nom ? `${String(nom).trim()[0]}.` : null].filter(Boolean).join(" ") || "Client";
+// Libellés en français conservés (compatibilité) ; `cles` permet au site de
+// composer le même texte dans la langue du partenaire (30/12/2026).
+const titreDefaut = (titre, defaut, cle) => (titre === defaut ? cle : null);
 
 const jour = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
 
@@ -66,6 +69,13 @@ async function reservations(userId) {
       libelle: LIBELLE_SERVICE[b.type] || "Réservation",
       titre,
       detail: debut ? (fin && jour(fin) !== jour(debut) ? `Du ${jour(debut)} au ${jour(fin)}` : `Le ${jour(debut)}`) : null,
+      cles: {
+        libelle: LIBELLE_SERVICE[b.type] ? `service.${b.type}` : "reservation",
+        titre: titreDefaut(titre, "Votre annonce", "annonce"),
+        du: debut && fin && jour(fin) !== jour(debut) ? jour(debut) : null,
+        au: debut && fin && jour(fin) !== jour(debut) ? jour(fin) : null,
+        le: debut && !(fin && jour(fin) !== jour(debut)) ? jour(debut) : null,
+      },
       client: nomCourt(b.clientInfo?.firstName, b.clientInfo?.lastName),
       recueLe: notifie,
       expireLe: new Date(new Date(notifie).getTime() + DELAI_REPONSE_MS),
@@ -88,6 +98,11 @@ async function essais(userId) {
     libelle: l.requestType === "callback" ? "Rappel demandé" : "Demande d'essai",
     titre: l.listingSnapshot?.title || "Votre véhicule",
     detail: l.requested?.date ? `Souhaité le ${jour(l.requested.date)}` : null,
+    cles: {
+      libelle: l.requestType === "callback" ? "rappel" : "essai",
+      titre: l.listingSnapshot?.title ? null : "vehicule",
+      souhaite: l.requested?.date ? jour(l.requested.date) : null,
+    },
     client: nomCourt(l.client?.firstName, l.client?.lastName),
     recueLe: l.milestones?.sentToPartnerAt || l.createdAt,
     expireLe: null,
@@ -111,6 +126,7 @@ async function importExport(userId) {
     reference: null,
     libelle: "Réservation import-export",
     titre: t.listing?.title || "Votre annonce",
+    cles: { libelle: "ie", titre: t.listing?.title ? null : "annonce" },
     detail: null,
     client: nomCourt(t.client?.firstName, t.client?.lastName),
     recueLe: t.createdAt,
@@ -134,6 +150,7 @@ async function embauches(userId) {
     id: String(e._id),
     reference: null,
     libelle: "Proposition d'embauche",
+    cles: { libelle: "embauche", titre: e.driver ? null : "profil" },
     titre: e.driver ? `${e.driver.firstName || ""} ${e.driver.lastName || ""}`.trim() : "Votre profil chauffeur",
     detail: null,
     client: nomCourt(e.employer?.firstName, e.employer?.lastName),
@@ -159,6 +176,7 @@ async function logistique(userId) {
       id: String(d._id),
       reference: d.reference || null,
       libelle: "Demande logistique",
+      cles: { libelle: "logistique", souhaite: d.dateSouhaitee ? jour(d.dateSouhaitee) : null },
       titre: `${d.depart?.ville || "?"} → ${d.arrivee?.ville || "?"}`,
       detail: d.dateSouhaitee ? `Souhaité le ${jour(d.dateSouhaitee)}` : null,
       client: null,

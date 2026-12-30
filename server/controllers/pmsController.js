@@ -249,6 +249,8 @@ export async function getPMSOverview(req, res) {
       const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
       return {
         month: d.toLocaleDateString("fr-FR", { month: "short" }),
+        // Premier jour du mois : le site affiche le mois dans la langue de la page.
+        debut: d.toISOString(),
         count: leads.filter((l) => {
           const t = new Date(l.createdAt);
           return t >= d && t < next;
