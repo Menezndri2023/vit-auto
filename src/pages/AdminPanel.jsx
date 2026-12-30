@@ -1218,6 +1218,12 @@ export default function AdminPanel() {
     if (activeTab === "reversements")      loadPayouts();
   }, [activeTab, loadDriversList, loadImportExport, loadIeTransactions, loadImporters, loadCommissions, loadInvoices, loadKycList, kycFilter, loadPartnerVerif, loadPMSAdmin, loadFoundingPartners, loadPartnerCrm, loadSupportChats, loadTickets, loadServiceInvoicesAdmin, loadEmailDelivery, loadSubRequests, loadReviews, loadAuditLog, loadAnalytics, loadFinancing, loadAdminAccounts, loadAds, loadInsurance, loadServiceRequests, loadImportCostData, loadReports, loadWaConversations, loadBusinessConfig, loadPayouts, loadPendingValidation, loadClientPartnerChats, loadSystemHealth, loadContracts]);
 
+  // Compte administrateur sans double authentification : l'échéance (et le
+  // refus ADMIN_2FA_REQUIS une fois passée) est lue dès l'ouverture, pour que
+  // le bandeau dise « Administration fermée » au lieu de « recommandée ».
+  const sans2FA = !!user && user.twoFactor?.enabled !== true;
+  useEffect(() => { if (sans2FA) loadAdminAccounts(); }, [sans2FA, loadAdminAccounts]);
+
 
 
 

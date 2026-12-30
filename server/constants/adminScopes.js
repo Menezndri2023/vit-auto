@@ -119,9 +119,15 @@ export const lectureSeuleAutorise = (user, method, domaines) =>
 // reste accessible (routes /api/auth/2fa/*, hors administration).
 // Coupe-circuit : ADMIN_2FA=off. En tests (NODE_ENV=test, y compris l'API
 // locale du hook), l'obligation est inactive sauf ADMIN_2FA=on.
+//
+// DÉCISION DE L'EXPLOITANT DU 30/12/2026 : obligatoire « à partir de
+// maintenant » (l'administrateur général l'a déjà activée) — échéance par
+// défaut le 30/12/2026. ADMIN_2FA_DES, si elle est posée et valide, reste
+// prioritaire ; une valeur illisible ne lève plus l'obligation.
+export const ECHEANCE_2FA_ADMIN = "2026-12-30T00:00:00.000Z";
 export const dateObligation2FA = () => {
   const d = process.env.ADMIN_2FA_DES ? new Date(process.env.ADMIN_2FA_DES) : null;
-  return d && !Number.isNaN(d.getTime()) ? d : null;
+  return d && !Number.isNaN(d.getTime()) ? d : new Date(ECHEANCE_2FA_ADMIN);
 };
 export const obligation2FAActive = (maintenant = new Date()) => {
   if (process.env.ADMIN_2FA === "off") return false;

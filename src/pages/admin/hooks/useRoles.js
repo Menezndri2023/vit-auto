@@ -24,6 +24,11 @@ export default function useRoles({
         setAdminAccounts(d.admins || []);
         setAdminPostes(d.postes || {});
         setObligation2FA(d.obligation2FA || null);
+      } else if (r.status === 403) {
+        // Échéance passée et compte sans double authentification : le serveur
+        // refuse toute l'administration (middleware/auth.js, refus2FA).
+        const d = await r.json().catch(() => ({}));
+        if (d.code === "ADMIN_2FA_REQUIS") setObligation2FA({ des: d.depuis || null, active: true });
       }
     } catch { /* ignore */ }
     setRolesLoading(false);

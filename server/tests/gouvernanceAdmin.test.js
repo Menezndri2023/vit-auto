@@ -124,17 +124,26 @@ describe("Double authentification obligatoire", () => {
     expect((await get(avec, "/api/litiges")).status).toBe(200);
   });
 
-  it("sans date fixée par l'exploitant, la 2FA est seulement recommandée", async () => {
+  it("sans variable posée, l'échéance décidée par l'exploitant (30/12/2026) s'applique ; valeur illisible = même échéance", async () => {
     process.env.ADMIN_2FA = "on";
     delete process.env.ADMIN_2FA_DES;
     const sans = await direction();
-    expect(admin2FAManquante(sans)).toBe(false);
-    expect((await get(sans, "/api/litiges")).status).toBe(200);
+    expect(admin2FAManquante(sans)).toBe(true);
+    const r = await get(sans, "/api/users/admin/accounts");
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "ADMIN_2FA_REQUIS", depuis: "2026-12-30T00:00:00.000Z" });
     process.env.ADMIN_2FA_DES = "pas une date";
+    expect(admin2FAManquante(sans)).toBe(true);
+    // Avant l'échéance (horloge du 29/12), l'accès restait ouvert.
+    expect(admin2FAManquante(sans, new Date("2026-12-29T12:00:00Z"))).toBe(false);
+    // L'administrateur général qui a activé la 2FA garde tout son accès.
+    const avec = await direction({ twoFactor: { enabled: true } });
+    const ok = await get(avec, "/api/users/admin/accounts");
+    expect(ok.status).toBe(200);
+    expect(ok.body.obligation2FA).toEqual({ des: "2026-12-30T00:00:00.000Z", active: true });
+    // Coupe-circuit de l'exploitant.
+    process.env.ADMIN_2FA = "off";
     expect(admin2FAManquante(sans)).toBe(false);
-    const d = await direction();
-    const r = await get(d, "/api/users/admin/accounts");
-    expect(r.body.obligation2FA).toEqual({ des: null, active: false });
   });
 
   it("avant l'échéance, l'accès reste ouvert", async () => {
