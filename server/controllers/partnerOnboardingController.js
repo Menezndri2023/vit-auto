@@ -1436,7 +1436,9 @@ ARTICLE 4 — OBLIGATIONS DU PARTENAIRE
 
 4.1  Le Partenaire s'engage à :
      a) Tenir ses annonces exactes et à jour sur la plateforme
-     b) Répondre aux demandes des clients dans un délai maximal de 48 heures
+     b) Confirmer ou refuser chaque réservation dans les 2 heures (sans réponse,
+        la demande expire) et répondre aux autres demandes des clients dans un
+        délai maximal de 48 heures
      c) Respecter les exigences de qualité et de conformité de VIT AUTO
      d) Maintenir ses documents de vérification à jour et valides
      e) Respecter les lois applicables dans ses pays d'activité
@@ -1591,7 +1593,9 @@ ARTICLE 4 — PARTNER OBLIGATIONS
 
 4.1  The Partner agrees to:
      a) Maintain accurate and up-to-date listings on the platform
-     b) Respond to customer inquiries within 48 hours maximum
+     b) Confirm or decline each booking within 2 hours (without a reply, the
+        request expires) and respond to other customer inquiries within 48 hours
+        maximum
      c) Uphold VIT AUTO quality and compliance standards
      d) Keep all verification documents current and valid
      e) Comply with all applicable laws in countries of operation

@@ -2,6 +2,9 @@ import Ico from "../components/Icone/Ico";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { COMPANY, COMPANY_ADDRESS } from "../constants/company";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import DocumentJuridiqueTraduit from "../components/DocumentJuridique/DocumentJuridiqueTraduit";
+import useTraductionJuridique from "../components/DocumentJuridique/useTraductionJuridique";
 
 const Art = ({ n, title, children }) => (
   <div style={{ marginBottom: 32 }}>
@@ -46,6 +49,16 @@ export default function FoundingPartnerLegal() {
     setTab(id);
     setSearchParams(id === "loi" ? {} : { tab: id }, { replace: true });
   };
+
+  // Hors du français : traduction structurée (mêmes onglets, même ?tab=),
+  // la version française fait foi.
+  const trad = useTraductionJuridique("fondateur");
+  useDocumentMeta(trad.doc ? trad.doc.meta : {
+    title: "Partenaire Fondateur — documents juridiques",
+    description: "Lettre d'intention, Accord Partenaire Fondateur et politique de vérification du programme Partenaire Fondateur VIT AUTO.",
+  });
+  if (trad.doc) return <DocumentJuridiqueTraduit doc={trad.doc} />;
+  if (trad.chargement) return <div aria-busy="true" style={{ minHeight: "60vh" }} />;
 
   return (
     <div style={{ maxWidth: 860, margin: "0 auto", padding: "48px 24px 96px" }}>
@@ -197,9 +210,12 @@ export default function FoundingPartnerLegal() {
               </table>
             </div>
             <p style={{ marginTop: 10 }}>
-              Les Partenaires Fondateurs paient les mêmes taux que tous les partenaires VIT AUTO. Chaque opération
-              supporte un seul taux — celui en vigueur à sa création — et les taux ne se cumulent jamais. Après
-              12 mois, les outils pro avancés deviennent des options payantes ; la publication reste gratuite.
+              Ces taux sont ceux des Partenaires Fondateurs et des abonnés à l'Espace Pro : ils sont réduits par
+              rapport à ceux de l'Espace Gratuit (voir les{" "}
+              <Link to="/conditions-partenaires" style={{ color: "#ff4d2d", fontWeight: 700 }}>Conditions partenaires</Link>,
+              article 5). Chaque opération supporte un seul taux — celui en vigueur à sa création — et les taux ne se
+              cumulent jamais. Après 12 mois, le partenaire choisit librement l'abonnement à l'Espace Pro, qui conserve
+              ces taux, ou l'Espace Gratuit ; la publication reste gratuite.
             </p>
           </Art>
 
@@ -213,7 +229,7 @@ export default function FoundingPartnerLegal() {
           <Art n="5" title="Obligations du Partenaire">
             <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
               <Li>Tenir ses annonces exactes et à jour sur la plateforme</Li>
-              <Li>Répondre aux demandes des clients sous 48 heures maximum</Li>
+              <Li>Confirmer ou refuser chaque réservation dans les 2 heures (sans réponse, la demande expire) et répondre aux autres demandes des clients sous 48 heures maximum</Li>
               <Li>Respecter les exigences de qualité et de conformité de VIT AUTO</Li>
               <Li>Maintenir ses documents de vérification à jour et valides</Li>
               <Li>Respecter les lois applicables dans ses pays d'activité</Li>

@@ -10,6 +10,7 @@ import Privacy from "./Privacy";
 import CGV from "./CGV";
 import Policies from "./Policies";
 import ConditionsPartenaires from "./ConditionsPartenaires";
+import FoundingPartnerLegal from "./FoundingPartnerLegal";
 import { COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL } from "../constants/company";
 /* global process */
 
@@ -40,11 +41,11 @@ describe("Pages juridiques — traductions", () => {
       for (const l of langues) {
         const doc = (await import(`../i18n/juridique/${page}/${l}.js`)).default(societe);
         expect(doc.titre && doc.meta?.title && doc.meta?.description, `${page}/${l}`).toBeTruthy();
-        expect(doc.sections.length, `${page}/${l}`).toBeGreaterThan(0);
+        expect((doc.sections || doc.onglets.flatMap((o) => o.sections)).length, `${page}/${l}`).toBeGreaterThan(0);
         docs[l] = doc;
       }
       // Même structure dans toutes les langues : aucune section oubliée.
-      const forme = (d) => d.sections.map((s) => `${(s.n || "").replace(/\D/g, "")}|${s.id || ""}|${s.blocs.map((b) => (typeof b === "string" ? "p" : b.liste ? `l${b.liste.length}` : `t${b.lignes.length}`)).join(",")}`);
+      const forme = (d) => (d.sections || d.onglets.flatMap((o) => o.sections.map((x) => ({ ...x, id: `${o.id}:${x.id || ""}` })))).map((s) => `${(s.n || "").replace(/\D/g, "")}|${s.id || ""}|${s.blocs.map((b) => (typeof b === "string" ? "p" : b.liste ? `l${b.liste.length}` : `t${b.lignes.length}`)).join(",")}`);
       for (const l of ["ar", "es", "zh"]) expect(forme(docs[l]), `${page}/${l}`).toEqual(forme(docs.en));
       for (const l of langues) expect(JSON.stringify(docs[l]), `${page}/${l}`).not.toMatch(/s[ée]questre|escrow/i);
     }
@@ -91,6 +92,26 @@ describe("Pages juridiques — traductions", () => {
     const cta = await screen.findByRole("link", { name: "Become a partner →" });
     expect(cta.getAttribute("href")).toBe("/register?role=partenaire");
     expect(screen.getByText(/These General Partner Terms/)).toBeTruthy();
+  });
+
+  it("accord fondateur traduit : onglets, ?tab= respecté, délai de 2 h, bandeau", async () => {
+    choisirLangue("ar");
+    simulerApi({ routes: {} });
+    renderPage(<FoundingPartnerLegal />, { route: "/founding-partner-legal?tab=agreement", path: "/founding-partner-legal" });
+    expect(await screen.findByRole("tab", { name: "اتفاقية الشريك المؤسس", selected: true })).toBeTruthy();
+    expect(screen.getByText(/تأكيد كل حجز أو رفضه خلال ساعتين/)).toBeTruthy();
+    expect(screen.getByText("هذه الترجمة مقدَّمة للعلم فقط. النسخة الفرنسية وحدها هي المعتمدة قانونياً.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "سياسة التحقق" }));
+    expect(await screen.findByRole("heading", { level: 2, name: /لماذا التحقق/ })).toBeTruthy();
+  });
+
+  it("accord fondateur en français : texte d'origine corrigé (2 h, taux réduits)", async () => {
+    choisirLangue("fr");
+    simulerApi({ routes: {} });
+    renderPage(<FoundingPartnerLegal />, { route: "/founding-partner-legal?tab=agreement", path: "/founding-partner-legal" });
+    expect(await screen.findByText(/Confirmer ou refuser chaque réservation dans les 2 heures/)).toBeTruthy();
+    expect(screen.queryByText(/mêmes taux que tous les partenaires/)).toBeNull();
+    expect(screen.queryByText(/version française/i)).toBeNull();
   });
 
   it("le bouton mène à la version française", async () => {

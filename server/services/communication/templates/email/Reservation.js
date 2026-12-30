@@ -1,5 +1,6 @@
 import { baseEmail, BRAND } from "../shared/base.js";
 import { btn, heroSection, greeting, signature, dataTable, infoBox, badge, escapeHtml } from "../shared/components.js";
+import { DELAI_RESERVATION_IE_HEURES } from "../../../../constants/delaisReservation.js";
 
 function fmt(d) {
   return d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : "—";
@@ -14,7 +15,6 @@ export function reservationCreatedTemplate({ firstName, reservation, vehicleName
     ${greeting(firstName)}
     <p style="font-size:14px;color:${BRAND.muted};line-height:1.7;margin:0 0 20px">
       Votre demande de réservation a été transmise au partenaire exportateur.
-      Vous recevrez une confirmation sous 24-48h.
     </p>
 
     ${dataTable([
@@ -26,8 +26,8 @@ export function reservationCreatedTemplate({ firstName, reservation, vehicleName
     ])}
 
     ${infoBox(`
-      Le partenaire dispose de <strong>48 heures</strong> pour confirmer votre réservation.
-      Vous serez notifié par e-mail dès qu'il répondra.
+      Le partenaire dispose de <strong>${DELAI_RESERVATION_IE_HEURES} heures</strong> pour confirmer votre réservation ;
+      sans réponse dans ce délai, elle expire. Vous serez notifié par e-mail dès qu'il répondra.
     `, "info")}
 
     ${btn("Suivre ma réservation", dashboardUrl || BRAND.baseUrl + "/dashboard", "primary")}

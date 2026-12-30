@@ -16,7 +16,8 @@ import { avecVerrou } from "../utils/schedulerLock.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 import logger from "../utils/logger.js";
 
-export const DELAI_RESERVATION_IE_HEURES = 72;
+import { DELAI_RESERVATION_IE_HEURES } from "../constants/delaisReservation.js";
+export { DELAI_RESERVATION_IE_HEURES };
 const NOTE_EXPIRATION = `Réservation expirée : le fournisseur ne l'a pas confirmée dans les ${DELAI_RESERVATION_IE_HEURES} heures.`;
 
 export async function expirerReservationsIE(maintenant = new Date()) {

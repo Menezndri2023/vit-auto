@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Ico from "../Icone/Ico";
 import { useI18n } from "../../context/I18nContext";
 
@@ -16,6 +16,9 @@ import { useI18n } from "../../context/I18nContext";
 // intro?, sommaire? (true : liens vers les sections qui ont un id),
 // sections: [{ n?, id?, sommaire?, titre, blocs }], liens: [{ to | href, label, icone }],
 // cta?: { to, label } }.
+// Document à onglets (Accord Fondateur) : onglets: [{ id, label, intro?,
+// preambule?, sections }] à la place de sections ; l'onglet actif suit ?tab=
+// comme la page française (le premier onglet n'a pas de paramètre).
 // Un bloc : une chaîne (paragraphe ; **gras**, *italique*, [texte](lien)),
 // { liste: [...] } ou { lignes: [[libellé, valeur], ...] }.
 // Chargement : hook useTraductionJuridique (fichier voisin).
@@ -75,9 +78,37 @@ function Bloc({ b }) {
   return null;
 }
 
+function Encadre({ t, marge = 36 }) {
+  return (
+    <div style={{ background: "rgba(255,77,45,.06)", border: "1px solid rgba(255,77,45,.2)", borderRadius: 14, padding: "18px 22px", marginBottom: marge, color: "#0f1b3f", fontSize: "0.9rem", lineHeight: 1.7 }}>
+      <Texte t={t} />
+    </div>
+  );
+}
+
+function Sections({ sections }) {
+  return sections.map((s) => (
+    <section key={s.titre} id={s.id} style={{ marginBottom: 36, scrollMarginTop: 90 }}>
+      <h2 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", marginBottom: 14, display: "flex", alignItems: "flex-start", gap: 10, lineHeight: 1.35, ...(s.n ? {} : { borderLeft: "4px solid #ff4d2d", paddingLeft: 14 }) }}>
+        {s.n && <span style={{ background: "#ff4d2d", color: "#fff", fontSize: "0.74rem", fontWeight: 900, padding: "3px 10px", borderRadius: 999, flexShrink: 0, marginTop: 2 }}>{s.n}</span>}
+        {s.titre}
+      </h2>
+      <div style={{ color: "#4a5876", fontSize: "0.92rem", lineHeight: 1.8, paddingLeft: 4 }}>
+        {s.blocs.map((b, i) => <Bloc key={i} b={b} />)}
+      </div>
+    </section>
+  ));
+}
+
 export default function DocumentJuridiqueTraduit({ doc }) {
   const { lang, setLang } = useI18n();
   const bandeau = BANDEAU[lang] || BANDEAU.en;
+  const [params, setParams] = useSearchParams();
+  const onglets = doc.onglets || null;
+  const demande = params.get("tab");
+  const onglet = onglets ? (onglets.find((o) => o.id === demande) || onglets[0]) : null;
+  const choisirOnglet = (id) => setParams(id === onglets[0].id ? {} : { tab: id }, { replace: true });
+  const sections = onglet ? onglet.sections : doc.sections;
   return (
     <div style={{ maxWidth: 820, margin: "0 auto", padding: "48px 24px 96px" }}>
       <div style={{ background: "linear-gradient(135deg, #0f1b3f 0%, #1e3a6e 100%)", borderRadius: 20, padding: "36px 36px 32px", marginBottom: 24, color: "#fff" }}>
@@ -101,31 +132,30 @@ export default function DocumentJuridiqueTraduit({ doc }) {
         </div>
       )}
 
-      {doc.intro && (
-        <div style={{ background: "rgba(255,77,45,.06)", border: "1px solid rgba(255,77,45,.2)", borderRadius: 14, padding: "18px 22px", marginBottom: 36, color: "#0f1b3f", fontSize: "0.9rem", lineHeight: 1.7 }}>
-          <Texte t={doc.intro} />
+      {doc.intro && <Encadre t={doc.intro} />}
+
+      {onglets && (
+        <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 28, flexWrap: "wrap" }}>
+          {onglets.map((o) => (
+            <button key={o.id} type="button" role="tab" aria-selected={o.id === onglet.id} onClick={() => choisirOnglet(o.id)}
+              style={{ minHeight: 44, padding: "9px 16px", borderRadius: 10, border: o.id === onglet.id ? "none" : "1.5px solid #e2e8f0", background: o.id === onglet.id ? "#0f1b3f" : "#fff", color: o.id === onglet.id ? "#fff" : "#374151", fontWeight: 700, fontSize: "0.82rem", cursor: "pointer" }}>
+              {o.label}
+            </button>
+          ))}
         </div>
       )}
+      {onglet?.intro && <Encadre t={onglet.intro} marge={28} />}
+      {onglet?.preambule && <p style={{ color: "#64748b", fontSize: "0.82rem", marginBottom: 24, lineHeight: 1.7 }}><Texte t={onglet.preambule} /></p>}
 
       {doc.sommaire && (
         <nav style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 14, padding: "18px 22px", marginBottom: 40, display: "flex", flexWrap: "wrap", gap: "8px 20px" }}>
-          {doc.sections.filter((s) => s.id).map((s) => (
+          {sections.filter((s) => s.id).map((s) => (
             <a key={s.id} href={`#${s.id}`} style={{ ...lien, fontSize: "0.85rem" }}>{s.sommaire || s.titre}</a>
           ))}
         </nav>
       )}
 
-      {doc.sections.map((s) => (
-        <section key={s.titre} id={s.id} style={{ marginBottom: 36, scrollMarginTop: 90 }}>
-          <h2 style={{ fontSize: "1rem", fontWeight: 800, color: "#0f1b3f", marginBottom: 14, display: "flex", alignItems: "flex-start", gap: 10, lineHeight: 1.35, ...(s.n ? {} : { borderLeft: "4px solid #ff4d2d", paddingLeft: 14 }) }}>
-            {s.n && <span style={{ background: "#ff4d2d", color: "#fff", fontSize: "0.74rem", fontWeight: 900, padding: "3px 10px", borderRadius: 999, flexShrink: 0, marginTop: 2 }}>{s.n}</span>}
-            {s.titre}
-          </h2>
-          <div style={{ color: "#4a5876", fontSize: "0.92rem", lineHeight: 1.8, paddingLeft: 4 }}>
-            {s.blocs.map((b, i) => <Bloc key={i} b={b} />)}
-          </div>
-        </section>
-      ))}
+      <Sections sections={sections} />
 
       {doc.liens?.length > 0 && (
         <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 14, padding: "20px 24px", display: "flex", gap: 20, flexWrap: "wrap" }}>
