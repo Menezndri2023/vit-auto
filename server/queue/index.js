@@ -61,7 +61,9 @@ function startPauseMonitor() {
       logger.warn("[Queue] Workers mis en pause (panne Redis dure)");
     } else if (!broken && _workersPaused) {
       _workersPaused = false;
-      _workers.forEach((w) => w.resume());
+      // bullmq 6 : resume() est asynchrone — une erreur ne doit pas devenir un
+      // rejet non géré (qui arrêterait le processus).
+      _workers.forEach((w) => Promise.resolve(w.resume()).catch(nonBloquant("index")));
       logger.info("[Queue] Workers repris (Redis rétabli)");
     }
   }, 5000);
