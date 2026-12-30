@@ -10,6 +10,7 @@ import helmet from "helmet";
 import rateLimit, { estLecture } from "./utils/limiteDebit.js"; // plafond ×N si relayé par Vercel
 import mongoSanitize from "express-mongo-sanitize";
 import { noterEvenementSecurite } from "./utils/journalSecurite.js";
+import { langueReponse } from "./middleware/langueReponse.js";
 import masquerErreursInternes from "./middleware/masquerErreursInternes.js";
 import connectDB from "./config/db.js";
 import logger from "./utils/logger.js";
@@ -297,8 +298,14 @@ app.use(cors({
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+  // X-Langue : langue de l'utilisateur, pour traduire les messages renvoyés
+  // (middleware/langueReponse.js) — nécessaire à l'application mobile, qui
+  // appelle l'API depuis une autre origine (contrôle préalable du navigateur).
+  allowedHeaders: ["Content-Type", "Authorization", "X-Langue"],
 }));
+
+// Messages renvoyés traduits dans la langue de l'utilisateur (en-tête X-Langue).
+app.use(langueReponse);
 
 // Limiteur propre aux webhooks (audit sécurité 2026-09) : ils étaient montés
 // AVANT la section de limitation de débit et n'étaient donc couverts par aucun

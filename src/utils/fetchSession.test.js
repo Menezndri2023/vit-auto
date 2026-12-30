@@ -59,3 +59,31 @@ describe("Rafraîchissement de session sur toutes les requêtes /api", () => {
     expect(estRequeteApiAuthentifiee("https://vit-auto-api.onrender.com/api/bookings", h("Bearer x"))).toBe(true);
   });
 });
+
+describe("Langue de l'utilisateur envoyée au serveur (X-Langue)", () => {
+  let original;
+  beforeEach(() => {
+    localStorage.clear();
+    delete window.__vitFetchSession;
+    original = vi.fn().mockResolvedValue(reponse(200));
+    installerRafraichissementSession(original);
+  });
+
+  it("ajoute X-Langue aux appels /api, avec ou sans jeton, quand la langue n'est pas le français", async () => {
+    localStorage.setItem("vit_lang", "ar");
+    await window.fetch("/api/auth/login", { method: "POST", body: "{}" });
+    expect(new Headers(original.mock.calls[0][1].headers).get("X-Langue")).toBe("ar");
+    localStorage.setItem("vit-auto-token", "J");
+    await window.fetch("/api/bookings", { headers: { Authorization: "Bearer J" } });
+    expect(original.mock.calls[1][1].headers.get("X-Langue")).toBe("ar");
+  });
+
+  it("rien en français, rien vers les services tiers", async () => {
+    localStorage.setItem("vit_lang", "fr");
+    await window.fetch("/api/vehicles");
+    expect(new Headers(original.mock.calls[0][1]?.headers).get("X-Langue")).toBeNull();
+    localStorage.setItem("vit_lang", "en");
+    await window.fetch("https://ik.imagekit.io/x.jpg");
+    expect(new Headers(original.mock.calls[1][1]?.headers).get("X-Langue")).toBeNull();
+  });
+});

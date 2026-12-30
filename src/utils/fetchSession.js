@@ -18,11 +18,22 @@
 // rejouées (un 401 y est une réponse, pas une session périmée).
 import { refreshAccessTokenOnce } from "./tokenRefreshLock.js";
 import { absolutiserApi } from "./origineApi.js";
+import { langueDuChemin } from "../i18n/langueUrl.js";
 
 const KEY_TOKEN = "vit-auto-token";
 const SANS_REPRISE = /\/api\/auth\/(login|register|refresh-token|revoke-token|logout|verify-2fa|oauth)/;
 
 const jetonCourant = () => { try { return localStorage.getItem(KEY_TOKEN) || ""; } catch { return ""; } };
+
+// Langue de l'utilisateur, même règle que I18nContext.langueInitiale : celle
+// de l'adresse (/en/…), sinon celle choisie au sélecteur. "" = français.
+const EST_API = /^(?:https?:\/\/[^/]+)?\/api\//;
+const LANGUES_TRADUITES = ["en", "ar", "es", "zh"];
+export const langueChoisie = () => {
+  let l = "";
+  try { l = langueDuChemin(window.location.pathname) || localStorage.getItem("vit_lang") || ""; } catch { /* stockage indisponible */ }
+  return LANGUES_TRADUITES.includes(l) ? l : "";
+};
 
 export function estRequeteApiAuthentifiee(url, headers) {
   const chemin = String(url || "");
@@ -49,6 +60,13 @@ export function installerRafraichissementSession(fetchOriginal = window.fetch) {
 
     const url = typeof input === "string" ? input : (input && input.url) || "";
     const headers = new Headers(init.headers || (typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined));
+    // Messages du serveur dans la langue de l'utilisateur (30/12/2026,
+    // server/middleware/langueReponse.js) — en-tête posé hors français seulement.
+    const langue = langueChoisie();
+    if (langue && EST_API.test(url) && !headers.has("X-Langue")) {
+      headers.set("X-Langue", langue);
+      init = { ...init, headers };
+    }
     if (!estRequeteApiAuthentifiee(url, headers)) return original(input, init);
 
     // Jeton périmé lu dans un état React : remplacé par le jeton courant.
