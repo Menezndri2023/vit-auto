@@ -2,6 +2,7 @@ import Ico from "../components/Icone/Ico";
 import { useState, useEffect } from "react";
 import { useSearchParams, useLocation, Link } from "react-router-dom";
 import { useCurrency } from "../context/CurrencyContext";
+import { useI18n } from "../context/I18nContext";
 
 // Nombre de tentatives avant d'abandonner l'attente du webhook (le webhook du
 // fournisseur peut arriver quelques instants après la redirection du client).
@@ -18,6 +19,7 @@ export default function PaymentResult() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const { fmt } = useCurrency();
+  const { t } = useI18n();
   const paymentId = searchParams.get("paymentId");
   const isCancelRoute = location.pathname.includes("cancel");
 
@@ -60,52 +62,52 @@ export default function PaymentResult() {
         {polling ? (
           <>
             <div style={{ width: 36, height: 36, border: "3px solid #e2e8f0", borderTopColor: "#2563eb", borderRadius: "50%", margin: "0 auto 18px", animation: "spin 0.8s linear infinite" }} />
-            <p style={{ color: "#64748b", fontWeight: 600 }}>Vérification du paiement…</p>
+            <p style={{ color: "#64748b", fontWeight: 600 }}>{t("pln.paiementVerif")}</p>
           </>
         ) : isSuccess ? (
           <>
             <div style={{ fontSize: "2.8rem", marginBottom: 10 }}><Ico e="✅" /></div>
-            <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>Paiement confirmé</h1>
+            <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>{t("pln.paiementOk")}</h1>
             <p style={{ color: "#64748b", fontSize: "0.88rem", margin: "0 0 4px" }}>
-              {payment?.amount != null && <>Montant réglé : <strong>{fmt(payment.amount)}</strong></>}
+              {payment?.amount != null && <>{t("pln.montantRegle")} <strong>{fmt(payment.amount)}</strong></>}
             </p>
             {payment?.simulated && (
               <p style={{ color: "#b45309", fontSize: "0.76rem", fontWeight: 700, marginTop: 8 }}>
-                Mode sandbox — aucun montant réel n'a été débité.
+                {t("pln.sandbox")}
               </p>
             )}
             <div style={{ marginTop: 24, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
               <Link to="/dashboard" style={{ background: "#ff4d2d", color: "#fff", padding: "11px 22px", borderRadius: 10, textDecoration: "none", fontWeight: 700, fontSize: "0.85rem" }}>
-                Mon tableau de bord
+                {t("pln.tableauBord")}
               </Link>
               <Link to="/catalogue" style={{ background: "transparent", border: "1.5px solid #d1d9e8", color: "#0f1b3f", padding: "10px 20px", borderRadius: 10, textDecoration: "none", fontWeight: 600, fontSize: "0.85rem" }}>
-                Explorer le catalogue
+                {t("pln.catalogue")}
               </Link>
             </div>
           </>
         ) : isFailed ? (
           <>
             <div style={{ fontSize: "2.8rem", marginBottom: 10 }}><Ico e="❌" /></div>
-            <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>Paiement non abouti</h1>
+            <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>{t("pln.paiementKo")}</h1>
             <p style={{ color: "#64748b", fontSize: "0.88rem" }}>
-              Le paiement a été annulé ou a échoué. Votre réservation reste enregistrée — vous pouvez réessayer depuis votre tableau de bord.
+              {t("pln.paiementKoTexte")}
             </p>
             <div style={{ marginTop: 24 }}>
               <Link to="/dashboard" style={{ background: "#ff4d2d", color: "#fff", padding: "11px 22px", borderRadius: 10, textDecoration: "none", fontWeight: 700, fontSize: "0.85rem" }}>
-                Mon tableau de bord
+                {t("pln.tableauBord")}
               </Link>
             </div>
           </>
         ) : (
           <>
             <div style={{ fontSize: "2.8rem", marginBottom: 10 }}><Ico e="⏳" /></div>
-            <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>Paiement en cours de traitement</h1>
+            <h1 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f1b3f", margin: "0 0 6px" }}>{t("pln.paiementAttente")}</h1>
             <p style={{ color: "#64748b", fontSize: "0.88rem" }}>
-              La confirmation prend un peu plus de temps que prévu — vous recevrez une notification dès qu'elle sera traitée.
+              {t("pln.paiementAttenteTexte")}
             </p>
             <div style={{ marginTop: 24 }}>
               <Link to="/dashboard" style={{ background: "#ff4d2d", color: "#fff", padding: "11px 22px", borderRadius: 10, textDecoration: "none", fontWeight: 700, fontSize: "0.85rem" }}>
-                Mon tableau de bord
+                {t("pln.tableauBord")}
               </Link>
             </div>
           </>

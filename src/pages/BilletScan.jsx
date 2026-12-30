@@ -4,6 +4,8 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { seanceMemorisee } from "../utils/seanceGuide";
+import { useI18n } from "../context/I18nContext";
+import { localeDe } from "../utils/localeLangue";
 
 // ════════════════════════════════════════════════════════════════════════════
 // Validation d'un billet de séance — URL : /billet/:jeton
@@ -24,6 +26,7 @@ import { seanceMemorisee } from "../utils/seanceGuide";
 export default function BilletScan() {
   const { jeton } = useParams();
   const { user, token } = useAuth();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   // Le compte partenaire prime ; sinon, la séance gardée par le lien du guide.
   const [seance] = useState(() => seanceMemorisee());
@@ -40,8 +43,8 @@ export default function BilletScan() {
 
   // Jamais indexé : l'adresse porte un jeton à usage unique.
   useDocumentMeta({
-    title: "Validation d'un billet",
-    description: "Présentez le billet d'une séance de loisirs à l'arrivée du client.",
+    title: t("pln.billetMetaTitre"),
+    description: t("pln.billetMetaDesc"),
     robots: "noindex, nofollow",
   });
 
@@ -59,12 +62,12 @@ export default function BilletScan() {
         });
       const d = await r.json();
       if (r.ok) { setBillet(d); setEtat("valide"); }
-      else { setMessage(d.message || "Billet refusé."); setEtat("refus"); }
+      else { setMessage(d.message || t("pln.billetRefuseMsg")); setEtat("refus"); }
     } catch {
-      setMessage("Réseau indisponible — réessayez une fois la connexion revenue.");
+      setMessage(t("pln.billetReseau"));
       setEtat("refus");
     }
-  }, [jeton, token, parSeance, seance]);
+  }, [jeton, token, parSeance, seance, t]);
 
   // Validation automatique dès l'arrivée : le partenaire a le client devant
   // lui, un clic de plus ne sert à rien. Un billet ne se scanne qu'une fois,
@@ -89,16 +92,16 @@ export default function BilletScan() {
       <div style={carte}>
         <div style={bloc("#f8fafc", "#e2e8f0")}>
           <div style={{ fontSize: "2rem" }}><Ico e="🎟️" /></div>
-          <h1 style={{ fontSize: "1.05rem", margin: "8px 0" }}>Billet de séance</h1>
+          <h1 style={{ fontSize: "1.05rem", margin: "8px 0" }}>{t("pln.billetTitre")}</h1>
           <p style={{ fontSize: ".88rem", color: "#475569" }}>
-            Connectez-vous avec votre compte partenaire pour valider ce billet.
+            {t("pln.billetConnexion")}
           </p>
           <p style={{ fontSize: ".82rem", color: "#64748b" }}>
-            Guide ou moniteur sans compte : ouvrez d'abord le lien de séance envoyé par votre responsable sur ce téléphone, puis scannez à nouveau le billet.
+            {t("pln.billetGuide")}
           </p>
           <button onClick={() => navigate(`/login?next=${encodeURIComponent(`/billet/${jeton}`)}`)}
             style={{ marginTop: 10, padding: "10px 18px", borderRadius: 10, border: "none", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
-            Se connecter
+            {t("pln.seConnecter")}
           </button>
         </div>
       </div>
@@ -110,28 +113,28 @@ export default function BilletScan() {
       {etat === "encours" && (
         <div style={bloc("#f8fafc", "#e2e8f0")}>
           <div style={{ fontSize: "2rem" }}><Ico e="⏳" /></div>
-          <p style={{ fontSize: ".9rem", color: "#475569" }}>Vérification du billet…</p>
+          <p style={{ fontSize: ".9rem", color: "#475569" }}>{t("pln.billetVerif")}</p>
         </div>
       )}
 
       {etat === "valide" && billet && (
         <div style={bloc("#f0fdf4", "#86efac")}>
           <div style={{ fontSize: "2.4rem" }}><Ico e="✅" /></div>
-          <h1 style={{ fontSize: "1.15rem", margin: "6px 0 2px", color: "#166534" }}>Billet valide</h1>
-          <p style={{ fontSize: ".82rem", color: "#15803d", margin: "0 0 14px" }}>Entrée enregistrée à l'instant.</p>
+          <h1 style={{ fontSize: "1.15rem", margin: "6px 0 2px", color: "#166534" }}>{t("pln.billetValide")}</h1>
+          <p style={{ fontSize: ".82rem", color: "#15803d", margin: "0 0 14px" }}>{t("pln.entreeEnregistree")}</p>
           <div style={{ textAlign: "left" }}>
-            <div style={ligne}><span style={{ color: "#6d7a95" }}>Client</span><strong>{billet.client || "—"}</strong></div>
-            <div style={ligne}><span style={{ color: "#6d7a95" }}>Séance</span><strong>{billet.activite || "—"}</strong></div>
-            <div style={ligne}><span style={{ color: "#6d7a95" }}>Participants</span><strong>{billet.participants}</strong></div>
-            <div style={ligne}><span style={{ color: "#6d7a95" }}>Date prévue</span><strong>{billet.date ? new Date(billet.date).toLocaleString("fr-FR") : "—"}</strong></div>
-            <div style={ligne}><span style={{ color: "#6d7a95" }}>Référence</span><strong>{billet.reference}</strong></div>
+            <div style={ligne}><span style={{ color: "#6d7a95" }}>{t("pln.client")}</span><strong>{billet.client || "—"}</strong></div>
+            <div style={ligne}><span style={{ color: "#6d7a95" }}>{t("pln.seance")}</span><strong>{billet.activite || "—"}</strong></div>
+            <div style={ligne}><span style={{ color: "#6d7a95" }}>{t("pln.participants")}</span><strong>{billet.participants}</strong></div>
+            <div style={ligne}><span style={{ color: "#6d7a95" }}>{t("pln.datePrevue")}</span><strong>{billet.date ? new Date(billet.date).toLocaleString(localeDe(lang)) : "—"}</strong></div>
+            <div style={ligne}><span style={{ color: "#6d7a95" }}>{t("pln.reference")}</span><strong>{billet.reference}</strong></div>
           </div>
           {billet.horsCreneau && (
             // Information, jamais refus : un groupe qui embarque la veille au
             // soir ou une sortie de deux jours sont des cas réels. C'est le
             // partenaire, sur place, qui tranche.
             <p style={{ marginTop: 12, padding: "8px 10px", borderRadius: 8, background: "#fffbeb", border: "1px solid #fde68a", fontSize: ".82rem", color: "#92400e" }}>
-              <Ico e="⚠" /> Ce billet n'est pas pour aujourd'hui. À vous de voir si vous l'acceptez.
+              <Ico e="⚠" /> {t("pln.horsCreneau")}
             </p>
           )}
         </div>
@@ -140,19 +143,19 @@ export default function BilletScan() {
       {etat === "refus" && (
         <div style={bloc("#fef2f2", "#fca5a5")}>
           <div style={{ fontSize: "2.4rem" }}><Ico e="⛔" /></div>
-          <h1 style={{ fontSize: "1.15rem", margin: "6px 0 8px", color: "#991b1b" }}>Billet refusé</h1>
+          <h1 style={{ fontSize: "1.15rem", margin: "6px 0 8px", color: "#991b1b" }}>{t("pln.billetRefuse")}</h1>
           <p style={{ fontSize: ".9rem", color: "#7f1d1d", margin: 0 }}>{message}</p>
           <button onClick={() => { lance.current = false; setEtat("encours"); valider(); }}
             style={{ marginTop: 14, padding: "8px 16px", borderRadius: 10, border: "1.5px solid #fca5a5", background: "#fff", color: "#991b1b", fontWeight: 600, cursor: "pointer" }}>
-            Réessayer
+            {t("pln.reessayer")}
           </button>
         </div>
       )}
 
       <p style={{ textAlign: "center", marginTop: 16, fontSize: ".84rem" }}>
         {parSeance
-          ? <Link to={`/mission/${seance}`} style={{ color: "#2563eb", fontWeight: 600 }}>← Retour à la liste des participants</Link>
-          : <Link to="/vendor/dashboard" style={{ color: "#2563eb", fontWeight: 600 }}>← Retour au tableau de bord</Link>}
+          ? <Link to={`/mission/${seance}`} style={{ color: "#2563eb", fontWeight: 600 }}>{t("pln.retourParticipants")}</Link>
+          : <Link to="/vendor/dashboard" style={{ color: "#2563eb", fontWeight: 600 }}>{t("pln.retourTableau")}</Link>}
       </p>
     </div>
   );
