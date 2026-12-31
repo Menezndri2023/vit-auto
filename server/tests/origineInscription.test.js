@@ -62,7 +62,8 @@ describe("POST /api/auth/register — origine", () => {
     for (const origine of ["partenaires", 42, { from: "x".repeat(5000) }, { from: ["a"] }]) {
       const corps = partenaire({ origine });
       const res = await inscrire(corps);
-      expect(res.status, JSON.stringify(origine).slice(0, 40)).toBe(201);
+      // Message du serveur joint : un échec intermittent sous charge (31/12) doit dire sa cause.
+      expect(res.status, `${JSON.stringify(origine).slice(0, 40)} → ${res.body?.code || ""} ${res.body?.message || ""}`).toBe(201);
     }
   });
 
