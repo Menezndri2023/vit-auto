@@ -955,8 +955,7 @@ const Catalogue = () => {
             background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10,
             color: "#1e40af", fontSize: ".88rem", lineHeight: 1.6,
           }}>
-            Aucune annonce disponible en {nomDuPays(catalogCountry) || t("catalogue.yourCountry")} pour le moment —
-            voici les annonces disponibles à l'international.
+            {t("fen.cat.repli", { pays: nomDuPays(catalogCountry) || t("catalogue.yourCountry") })}
           </p>
         )}
 

@@ -135,7 +135,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
         {promoActive && (
           <span className={`${styles.badge} ${styles.promo}`}>
             <Tag size={12} aria-hidden="true" /> {promo.type === "percent" ? `-${promo.value} %` : `-${fmtRemise(promo.value)}`}
-            {promo.minDays > 1 ? ` dès ${promo.minDays} j` : ""}
+            {promo.minDays > 1 ? t("fen.vc.desJ", { n: promo.minDays }) : ""}
           </span>
         )}
       </div>
@@ -234,7 +234,7 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
             <p className={styles.promoLine}>
               <Tag size={12} aria-hidden="true" /> {promo.label
                 ? promo.label
-                : `${promo.type === "percent" ? `-${promo.value} %` : `-${fmtRemise(promo.value)}`}${promo.minDays > 1 ? ` dès ${promo.minDays} jours` : ""}`}
+                : `${promo.type === "percent" ? `-${promo.value} %` : `-${fmtRemise(promo.value)}`}${promo.minDays > 1 ? t("fen.vc.desJours", { n: promo.minDays }) : ""}`}
             </p>
           )}
           {/* Tarifs semaine / mois facultatifs du loueur, affichés dès qu'ils existent. */}

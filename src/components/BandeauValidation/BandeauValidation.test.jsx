@@ -2,12 +2,13 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import BandeauValidation from "./BandeauValidation.jsx";
+import { I18nProvider } from "../../context/I18nContext";
 
 const etat = vi.hoisted(() => ({ v: null }));
 vi.mock("../../hooks/useValidationPartenaire", () => ({ default: () => etat.v }));
 
 const identite = { code: "identite", libelle: "Pièce d'identité et selfie (vérification d'identité)", lien: "/kyc" };
-const afficher = (v, props = {}) => { etat.v = v; return render(<MemoryRouter><BandeauValidation token="t" styles={{}} {...props} /></MemoryRouter>); };
+const afficher = (v, props = {}) => { etat.v = v; return render(<I18nProvider><MemoryRouter><BandeauValidation token="t" styles={{}} {...props} /></MemoryRouter></I18nProvider>); };
 
 // Identité pour tous (13/12/2026) : un partenaire déjà validé à qui une pièce
 // est demandée voit un bandeau « Compte actif », jamais « Compte à valider ».
@@ -43,5 +44,20 @@ describe("Bandeau de validation", () => {
   it("tableau de bord : la suspension reste affichée", () => {
     afficher({ statut: "suspendu", manquants: [] }, { carteDemarrageVisible: true });
     expect(screen.getByText(/Dossier suspendu/)).toBeTruthy();
+  });
+});
+
+// Fenêtres et bandeaux traduits (31/12/2026).
+describe("Bandeau de validation — autres langues", () => {
+  it("en anglais : badge, phrase et lien traduits, pièce demandée telle que fournie", () => {
+    localStorage.setItem("vit_lang", "en");
+    try {
+      afficher({ statut: "valide", manquants: [identite] });
+      const b = screen.getByTestId("bandeau-piece-demandee");
+      expect(b.textContent).toContain("Account active");
+      expect(b.textContent).toContain("VIT AUTO now asks all its partners for:");
+      expect(b.textContent).toContain("Your offers remain online.");
+      expect(screen.getByRole("link", { name: /Complete my file/ }).getAttribute("href")).toBe("/vendor/dossier");
+    } finally { localStorage.removeItem("vit_lang"); }
   });
 });

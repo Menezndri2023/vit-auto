@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useChat } from "../../context/ChatContext";
 import { useToast } from "../../context/ToastContext";
 import { useI18n } from "../../context/I18nContext";
+import { localeDe } from "../../utils/localeLangue";
 import { repondre, repondreIntention, accueil } from "./assistant/assistant";
 import { LIBELLES, suggestionsPour } from "./assistant/connaissances";
 import { texte } from "./assistant/moteur";
@@ -16,27 +17,27 @@ import styles from "./Chat.module.css";
 // Routes sans chat FAB (admin ERP gère son propre support)
 const HIDE_CHAT_ROUTES = ["/admin", "/stats", "/contract/"];
 
-const timeAgo = (dateStr) => {
+const timeAgo = (dateStr, t, lang) => {
   if (!dateStr) return "";
   const diff = Date.now() - new Date(dateStr).getTime();
   const m = Math.floor(diff / 60000);
   const h = Math.floor(diff / 3600000);
-  if (m < 1)  return "à l'instant";
+  if (m < 1)  return t("fin.nb.instant");
   if (m < 60) return `${m}min`;
   if (h < 24) return `${h}h`;
-  return new Date(dateStr).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+  return new Date(dateStr).toLocaleDateString(localeDe(lang), { day: "2-digit", month: "short" });
 };
 
 const CHANNELS = [
-  { id: "assistant", icon: <Bot size={16} aria-hidden="true" />, name: "Assistant VIT AUTO", desc: "Réponses instantanées 24h/24", color: "#ecfdf5", bot: true },
-  { id: "support",   icon: <Headphones size={16} aria-hidden="true" />, name: "Service Client",     desc: "Notre équipe vous répond",   color: "#f0f6ff", type: "client_support" },
+  { id: "assistant", icon: <Bot size={16} aria-hidden="true" />, name: "fen.chat.assistant", desc: "fen.chat.assistantDesc", color: "#ecfdf5", bot: true },
+  { id: "support",   icon: <Headphones size={16} aria-hidden="true" />, name: "fen.chat.service",   desc: "fen.chat.serviceDesc",   color: "#f0f6ff", type: "client_support" },
 ];
 
 // Libellé et icône selon le type de conversation
 const CHAT_META = {
-  client_partner:  { icon: <Handshake size={16} aria-hidden="true" />, label: "Partenaire",           color: "#f4f6fb" },
-  client_support:  { icon: <Headphones size={16} aria-hidden="true" />, label: "Service Client VIT AUTO", color: "#f0f6ff" },
-  partner_support: { icon: <Headphones size={16} aria-hidden="true" />, label: "Support Partenaires",  color: "#fff7ed" },
+  client_partner:  { icon: <Handshake size={16} aria-hidden="true" />, label: "fen.chat.partenaire", color: "#f4f6fb" },
+  client_support:  { icon: <Headphones size={16} aria-hidden="true" />, label: "fen.chat.serviceVit", color: "#f0f6ff" },
+  partner_support: { icon: <Headphones size={16} aria-hidden="true" />, label: "fen.chat.supportPart", color: "#fff7ed" },
 };
 
 // « **gras** » des réponses de l'assistant : affiché en gras, plus avec les
@@ -48,13 +49,14 @@ function avecGras(contenu) {
 
 // ── Composant message individuel ──────────────────────────────────────────
 function Bubble({ msg, isMe, isBot, lang, onLien, onHumain }) {
+  const { t } = useI18n();
   const cls = isMe ? styles.bubbleMine : isBot ? styles.bubbleBot : styles.bubbleOther;
   return (
     <div className={`${styles.bubble} ${cls}`}>
       {!isMe && !isBot && msg.sender && (
         <div className={styles.bubbleSender}>
           {msg.sender.role === "admin"
-            ? <><Headphones size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Service Client VIT AUTO</>
+            ? <><Headphones size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {t("fen.chat.serviceVit")}</>
             : `${msg.sender.firstName} ${msg.sender.lastName}`}
         </div>
       )}
@@ -73,8 +75,8 @@ function Bubble({ msg, isMe, isBot, lang, onLien, onHumain }) {
         </div>
       )}
       {isMe
-        ? <div className={styles.bubbleTime}>{timeAgo(msg.createdAt)}</div>
-        : <div className={styles.bubbleTimeOther}>{timeAgo(msg.createdAt)}</div>
+        ? <div className={styles.bubbleTime}>{timeAgo(msg.createdAt, t, lang)}</div>
+        : <div className={styles.bubbleTimeOther}>{timeAgo(msg.createdAt, t, lang)}</div>
       }
     </div>
   );
@@ -82,6 +84,7 @@ function Bubble({ msg, isMe, isBot, lang, onLien, onHumain }) {
 
 // ── Vue : liste des canaux / conversations ────────────────────────────────
 function ChannelList({ onSelect, onOpenChannel, user }) {
+  const { t } = useI18n();
   const { chats } = useChat();
 
   // Toutes les conversations réelles déjà ouvertes (tous types)
@@ -98,14 +101,16 @@ function ChannelList({ onSelect, onOpenChannel, user }) {
     : user?.role === "partenaire"
     ? [
         CHANNELS[0], // assistant
-        { id: "partner_support", icon: <Headphones size={16} aria-hidden="true" />, name: "Support Partenaires", desc: "Aide pour votre espace partenaire", color: "#fff7ed", type: "partner_support" },
+        { id: "partner_support", icon: <Headphones size={16} aria-hidden="true" />, name: "fen.chat.supportPart", desc: "fen.chat.supportPartDesc", color: "#fff7ed", type: "partner_support" },
       ]
     : CHANNELS; // assistant + service client pour clients
+  // Noms et descriptions sont des clés : traduits ici, une fois pour toute la suite.
+  const canauxTraduits = visibleChannels.map((ch) => ({ ...ch, name: t(ch.name), desc: t(ch.desc) }));
 
   return (
     <div className={styles.channelList}>
-      <div className={styles.divider}>Assistance</div>
-      {visibleChannels.map((ch) => (
+      <div className={styles.divider}>{t("fen.chat.assistance")}</div>
+      {canauxTraduits.map((ch) => (
         <div key={ch.id} className={styles.channelCard} onClick={() => onOpenChannel(ch)}>
           <div className={styles.channelIcon} style={{ background: ch.color }}><Ico e={ch.icon} /></div>
           <div className={styles.channelInfo}>
@@ -117,15 +122,15 @@ function ChannelList({ onSelect, onOpenChannel, user }) {
 
       {existingChats.length > 0 && (
         <>
-          <div className={styles.divider}>Conversations actives</div>
+          <div className={styles.divider}>{t("fen.chat.actives")}</div>
           {existingChats.map((c) => {
             const meta     = CHAT_META[c.type] || CHAT_META.client_partner;
             const other    = c.other;
             // Pour les conversations support, afficher "Service Client VIT AUTO"
             const isSupport = c.type === "client_support" || c.type === "partner_support";
             const name     = isSupport
-              ? meta.label
-              : other ? `${other.firstName} ${other.lastName}` : "Partenaire";
+              ? t(meta.label)
+              : other ? `${other.firstName} ${other.lastName}` : t("fen.chat.partenaire");
             const initials = isSupport
               ? meta.icon
               : other ? (other.firstName?.[0] || "?").toUpperCase() : "?";
@@ -225,7 +230,7 @@ function ConversationView({ channel, onHumain, onLien }) {
     const result = await sendMessage(userMsg);
     setSending(false);
     if (result.ok) setText("");
-    else error(result.message || "Message non envoyé. Réessayez.");
+    else error(result.message || t("fen.chat.nonEnvoye"));
   };
 
   const handleKey = (e) => {
@@ -245,7 +250,7 @@ function ConversationView({ channel, onHumain, onLien }) {
         {!isBot && displayedMsgs.length === 0 && (
           <div className={styles.emptyMsg}>
             <span><MessageCircle size={16} aria-hidden="true" /></span>
-            <p>Démarrez la conversation</p>
+            <p>{t("fen.chat.demarrer")}</p>
           </div>
         )}
         <div ref={bottomRef} />
@@ -261,21 +266,21 @@ function ConversationView({ channel, onHumain, onLien }) {
       )}
       {activeChat?.blockedByMe && !isBot ? (
         <div className={styles.blockedRow}>
-          <span><Ban size={16} aria-hidden="true" /> Vous avez bloqué cet utilisateur : plus aucun message n'est échangé.</span>
+          <span><Ban size={16} aria-hidden="true" /> {t("fen.chat.bloque")}</span>
           <button
             type="button"
             className={styles.unblockBtn}
             onClick={async () => { const r = await setBlocked(activeChat.other?._id, false); if (!r.ok) error(r.message); }}
           >
-            Débloquer
+            {t("fen.chat.debloquer")}
           </button>
         </div>
       ) : (
       <div className={styles.inputRow}>
         <textarea
           className={styles.input}
-          placeholder={isBot ? texte(LIBELLES.placeholder, lang) : "Votre message..."}
-          aria-label={isBot ? texte(LIBELLES.placeholder, lang) : "Votre message"}
+          placeholder={isBot ? texte(LIBELLES.placeholder, lang) : t("fen.chat.votreMessage")}
+          aria-label={isBot ? texte(LIBELLES.placeholder, lang) : t("fen.chat.votreMessageAria")}
           value={text}
           rows={1}
           onChange={(e) => setText(e.target.value)}
@@ -319,8 +324,8 @@ export default function Chat() {
     const meta = CHAT_META[chat.type] || CHAT_META.client_partner;
     const isSupport = chat.type === "client_support" || chat.type === "partner_support";
     const name = isSupport
-      ? meta.label
-      : chat.other ? `${chat.other.firstName} ${chat.other.lastName}` : "Conversation";
+      ? t(meta.label)
+      : chat.other ? `${chat.other.firstName} ${chat.other.lastName}` : t("fen.chat.conversation");
     return { name, icon: meta.icon, color: meta.color };
   };
 
@@ -363,11 +368,11 @@ export default function Chat() {
   const versHumain = (question) => {
     if (!isAuthenticated) return false;
     const canal = user?.role === "partenaire"
-      ? { id: "partner_support", icon: <Headphones size={16} aria-hidden="true" />, name: "Support Partenaires", color: "#fff7ed", type: "partner_support" }
-      : CHANNELS[1];
+      ? { id: "partner_support", icon: <Headphones size={16} aria-hidden="true" />, name: t("fen.chat.supportPart"), color: "#fff7ed", type: "partner_support" }
+      : { ...CHANNELS[1], name: t(CHANNELS[1].name), desc: t(CHANNELS[1].desc) };
     openOrCreateChat(canal.type).then((r) => {
       if (r.ok) { setActiveChannel({ ...canal, prefill: question || "", _chatId: r.chat?._id }); setView("convo"); }
-      else error(r.message || "Impossible d'ouvrir cette conversation. Réessayez.");
+      else error(r.message || t("fen.chat.ouvrirKo"));
     });
     return true;
   };
@@ -387,7 +392,7 @@ export default function Chat() {
         setActiveChannel(ch);
         setView("convo");
       } else {
-        error(result.message || "Impossible d'ouvrir cette conversation. Réessayez.");
+        error(result.message || t("fen.chat.ouvrirKo"));
       }
     }
   };
@@ -403,8 +408,9 @@ export default function Chat() {
     setActiveChannel(null);
   };
 
-  const channelName = activeChannel?.name || "Chat";
-  const channelSub  = activeChannel?.bot ? "Assistant virtuel · 24h/24" : "Conversation";
+  // Nom de canal : clé (canal prédéfini) ou nom de personne, que t() renvoie tel quel.
+  const channelName = activeChannel?.name ? t(activeChannel.name) : "Chat";
+  const channelSub  = activeChannel?.bot ? t("fen.chat.virtuel") : t("fen.chat.conversation");
 
   return (
     <>
@@ -433,7 +439,7 @@ export default function Chat() {
             </div>
             <div className={styles.headerInfo}>
               <div className={styles.headerName}>{view === "list" ? "VIT AUTO Chat" : channelName}</div>
-              <div className={styles.headerSub}>{view === "list" ? `Bonjour ${user?.firstName || ""}` : channelSub}</div>
+              <div className={styles.headerSub}>{view === "list" ? t("fen.chat.bonjour", { name: user?.firstName || "" }) : channelSub}</div>
             </div>
             {/* Signaler + bloquer l'interlocuteur : contenu généré par les
                 utilisateurs (App Store 1.2). Jamais sur le support ni sur
@@ -463,12 +469,12 @@ export default function Chat() {
                       onClick={async () => {
                         setMenuActionsOpen(false);
                         const bloquer = !activeChat.blockedByMe;
-                        if (bloquer && !window.confirm(`Bloquer ${channelName} ? Vous ne recevrez plus ses messages et il ne recevra plus les vôtres.`)) return;
+                        if (bloquer && !window.confirm(t("fen.chat.confirmBloquer", { name: channelName }))) return;
                         const r = await setBlocked(activeChat.other._id, bloquer);
                         if (!r.ok) error(r.message);
                       }}
                     >
-                      {activeChat.blockedByMe ? "Débloquer cet utilisateur" : "Bloquer cet utilisateur"}
+                      {activeChat.blockedByMe ? t("fen.chat.debloquerUser") : t("fen.chat.bloquerUser")}
                     </button>
                   </div>
                 )}

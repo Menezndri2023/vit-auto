@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { reverseGeocode } from "../../utils/geo";
 import styles from "./DeliveryMapPicker.module.css";
+import { useI18n } from "../../context/I18nContext";
 
 // Booking Engine — livraison (2026-09). Aucune librairie de carte n'existait
 // dans le projet — le client ne pouvait jusqu'ici que taper une adresse ou
@@ -33,6 +34,7 @@ function ClickToMove({ onMove }) {
 // (ville du véhicule) — jamais un centre arbitraire (mauvaise expérience si
 // le partenaire est à l'autre bout du pays).
 export default function DeliveryMapPicker({ initialPosition, fallbackCenter, onConfirm, onClose }) {
+  const { t } = useI18n();
   const center = initialPosition || fallbackCenter || { lat: 33.5731, lng: -7.5898 }; // Casablanca, repli neutre
   const [position, setPosition] = useState(center);
   const [address, setAddress]   = useState("");
@@ -64,7 +66,7 @@ export default function DeliveryMapPicker({ initialPosition, fallbackCenter, onC
     <div className={styles.backdrop} onClick={onClose}>
       <div className={styles.panel} onClick={(e) => e.stopPropagation()}>
         <h3 className={styles.title}><Ico e="📍" /> Choisir le lieu de livraison</h3>
-        <p className={styles.hint}>Déplacez le repère ou touchez la carte pour ajuster précisément l'emplacement.</p>
+        <p className={styles.hint}>{t("fen.carte.aide")}</p>
 
         <div className={styles.mapWrap}>
           <MapContainer center={[center.lat, center.lng]} zoom={14} className={styles.map} scrollWheelZoom>
@@ -85,7 +87,7 @@ export default function DeliveryMapPicker({ initialPosition, fallbackCenter, onC
         <div className={styles.fields}>
           <label className={styles.field}>
             Adresse
-            <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder={loading ? "Recherche en cours…" : "Adresse détectée"} />
+            <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder={loading ? t("fen.carte.recherche") : t("fen.carte.detectee")} />
           </label>
           <div className={styles.fieldRow}>
             <label className={styles.field}>

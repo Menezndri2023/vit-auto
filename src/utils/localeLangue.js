@@ -15,3 +15,10 @@ export function nomPaysLangue(code, lang, nomFr) {
 
 /** Libellé traduit par sa clé ; texte français (ou du serveur) si la clé est inconnue. */
 export const libelleOu = (t, cle, repli) => { const x = t(cle); return x === cle ? repli : x; };
+
+// Nom d'une devise dans la langue de la page (Intl) ; en français, le nom
+// d'origine (« Dirham marocain ») est gardé tel quel.
+export function nomDeviseLangue(code, lang, nomFr) {
+  if (lang === "fr" || !lang) return nomFr;
+  try { return new Intl.DisplayNames([localeDe(lang)], { type: "currency" }).of(code) || nomFr; } catch { return nomFr; }
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Gauge } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useI18n } from "../../context/I18nContext";
 
 // Audit du 14/12/2026 : un partenaire au-delà du quota de sa formule
 // remplissait tout le formulaire (photos comprises) avant d'être refusé à
@@ -11,6 +12,7 @@ import { useAuth } from "../../context/AuthContext";
 // au moment de publier ; cet encadré ne bloque rien.
 export default function AvertissementQuota({ secteur }) {
   const { authFetch, user } = useAuth();
+  const { t, lang } = useI18n();
   // L'API ne répond qu'au titulaire d'un compte partenaire (403 pour l'admin,
   // un client ou un membre d'équipe) : ne pas l'appeler pour les autres.
   const titulaire = user?.role === "partenaire" && !user?.teamOf;
@@ -45,16 +47,18 @@ export default function AvertissementQuota({ secteur }) {
       <Gauge size={22} aria-hidden="true" style={{ flex: "0 0 auto", marginTop: 2 }} />
       <div style={{ flex: "1 1 240px", minWidth: 0 }}>
         <strong style={{ display: "block", marginBottom: 2 }}>
-          Quota atteint — {etat.label || "ce secteur"} : {etat.actives} annonce{etat.actives > 1 ? "s" : ""} active{etat.actives > 1 ? "s" : ""} pour {etat.quota} autorisée{etat.quota > 1 ? "s" : ""}
+          {lang === "fr"
+            ? `Quota atteint — ${etat.label || "ce secteur"} : ${etat.actives} annonce${etat.actives > 1 ? "s" : ""} active${etat.actives > 1 ? "s" : ""} pour ${etat.quota} autorisée${etat.quota > 1 ? "s" : ""}`
+            : t("fen.q.titre", { secteur: etat.label || t("fen.q.ceSecteur"), actives: etat.actives, quota: etat.quota })}
         </strong>
-        Vos annonces en ligne restent publiées. Pour en ajouter une nouvelle, archivez-en une depuis « Mes annonces », ou passez à l&apos;Espace Pro.
+        {t("fen.q.texte")}
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignSelf: "center" }}>
         <Link to="/vendor/dashboard?tab=annonces" style={{ border: "1.5px solid #fdba74", color: "#7c2d12", fontWeight: 700, borderRadius: 10, padding: "10px 14px", minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
-          Mes annonces
+          {t("fen.q.mesAnnonces")}
         </Link>
         <Link to="/plans" style={{ background: "#ff4d2d", color: "#fff", fontWeight: 700, borderRadius: 10, padding: "10px 14px", minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
-          Voir l&apos;Espace Pro
+          {t("fen.q.voirPro")}
         </Link>
       </div>
     </div>

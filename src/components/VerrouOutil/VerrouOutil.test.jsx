@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import VerrouOutil from "./VerrouOutil.jsx";
+import { I18nProvider } from "../../context/I18nContext";
 import { useOutils, oublierOutils } from "../../hooks/useOutils";
 
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ token: "jeton-de-test" }) }));
@@ -39,7 +40,7 @@ beforeEach(() => { oublierOutils(); global.fetch = vi.fn(() => reponse(VERDICTS)
 
 describe("VerrouOutil", () => {
   it("outil fermé : nomme le palier COMMERCIAL, renvoie vers les plans, désactive l'action", async () => {
-    render(<Ecran feature="importFlotte" />);
+    render(<I18nProvider><Ecran feature="importFlotte" /></I18nProvider>);
     await waitFor(() => expect(screen.getByRole("note")).toBeInTheDocument());
     expect(screen.getByRole("note").textContent).toMatch(/inclus dans l'Espace Pro/);
     expect(screen.getByRole("note").textContent).not.toMatch(/business/); // jamais l'identifiant
@@ -48,7 +49,7 @@ describe("VerrouOutil", () => {
   });
 
   it("outil ouvert : aucune mention, action disponible", async () => {
-    render(<Ecran feature="promotions" />);
+    render(<I18nProvider><Ecran feature="promotions" /></I18nProvider>);
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     await Promise.resolve();
     expect(screen.queryByRole("note")).toBeNull();
@@ -57,7 +58,7 @@ describe("VerrouOutil", () => {
 
   it("verdict illisible (erreur serveur, réseau) : aucun cadenas — on ne ferme jamais à tort", async () => {
     global.fetch = vi.fn(() => reponse({ message: "boom" }, false));
-    render(<Ecran feature="importFlotte" />);
+    render(<I18nProvider><Ecran feature="importFlotte" /></I18nProvider>);
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByRole("note")).toBeNull();
@@ -65,13 +66,13 @@ describe("VerrouOutil", () => {
 
     oublierOutils();
     global.fetch = vi.fn(() => Promise.reject(new Error("hors ligne")));
-    render(<Ecran feature="importFlotte" />);
+    render(<I18nProvider><Ecran feature="importFlotte" /></I18nProvider>);
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryAllByRole("note")).toHaveLength(0);
   });
 
   it("plusieurs écrans du même compte : un seul appel, avec le jeton", async () => {
-    render(<><Ecran feature="importFlotte" /><Ecran feature="promotions" /><Ecran feature="importFlotte" /></>);
+    render(<I18nProvider><><Ecran feature="importFlotte" /><Ecran feature="promotions" /><Ecran feature="importFlotte" /></></I18nProvider>);
     await waitFor(() => expect(screen.getAllByRole("note")).toHaveLength(2));
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(global.fetch.mock.calls[0][0]).toBe("/api/subscriptions/outils");

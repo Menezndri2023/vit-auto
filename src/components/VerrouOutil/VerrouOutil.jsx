@@ -1,5 +1,6 @@
 import Ico from "../Icone/Ico";
 import { Link } from "react-router-dom";
+import { useI18n } from "../../context/I18nContext";
 import { LIBELLE_PLAN } from "../../constants/planFeatures";
 import styles from "./VerrouOutil.module.css";
 
@@ -9,13 +10,14 @@ import styles from "./VerrouOutil.module.css";
 // et où le demander. L'activation reste SUR DEMANDE au support depuis la page
 // Tarifs — aucun paiement dans l'interface (contrainte App Store 3.1.1).
 export default function VerrouOutil({ outils, feature, nom, lecture }) {
+  const { t } = useI18n();
   const requis = outils.planRequis(feature);
   if (!requis) return null;
   return (
     <p className={styles.verrou} role="note" data-verrou-outil={feature}>
-      <Ico e="🔒" /> <strong>{nom}</strong> — inclus dans {requis === "exportateur" ? "la formule Premium" : "l'Espace Pro"}.
+      <Ico e="🔒" /> <strong>{nom}</strong> {t("fen.verrou.inclus", { plan: t(requis === "exportateur" ? "fen.verrou.premium" : "fen.verrou.pro") })}
       {lecture ? ` ${lecture}` : ""}{" "}
-      <Link to="/plans">Voir les plans</Link>
+      <Link to="/plans">{t("fen.voirPlans")}</Link>
     </p>
   );
 }

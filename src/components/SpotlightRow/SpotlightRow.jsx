@@ -49,11 +49,11 @@ export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 
         <div>
           <h2 id={`spotlight-${emplacement}`} className={styles.titre}>
             {titre}
-            {repliMondial && <span style={{ marginLeft: 10, fontSize: ".72rem", fontWeight: 700, color: "#0f1b3f", background: "#dfe5f2", padding: "3px 10px", borderRadius: 999, verticalAlign: "middle" }}><Ico e="🌍" /> Sélection internationale</span>}
+            {repliMondial && <span style={{ marginLeft: 10, fontSize: ".72rem", fontWeight: 700, color: "#0f1b3f", background: "#dfe5f2", padding: "3px 10px", borderRadius: 999, verticalAlign: "middle" }}><Ico e="🌍" /> {t("fen.spot.inter")}</span>}
           </h2>
           {sousTitre && <p className={styles.sousTitre}>{sousTitre}</p>}
         </div>
-        {lienTout && <Link to={lienTout} className={styles.lienTout}>{libelleTout || "Tout voir"} →</Link>}
+        {lienTout && <Link to={lienTout} className={styles.lienTout}>{libelleTout || t("fen.toutVoir")} →</Link>}
       </header>
 
       <div className={styles.piste}>

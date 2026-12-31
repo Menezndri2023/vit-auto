@@ -5,6 +5,7 @@ import { useI18n } from "../../context/I18nContext";
 // Même apparence que le sélecteur de langue, posé juste à côté.
 import styles from "../LanguageSelector/LanguageSelector.module.css";
 import { ordonnerDevises } from "./ordonnerDevises";
+import { nomDeviseLangue } from "../../utils/localeLangue";
 import local from "./CurrencySelector.module.css";
 
 // Sélecteur de devise d'affichage (décision de l'exploitant, 2026-12-02).
@@ -17,7 +18,7 @@ const CLAIR = { background: "#f1f5f9", color: "#0f1b3f", borderColor: "#e2e8f0",
 
 export default function CurrencySelector({ clair = false }) {
   const { currencyCode, setCurrency, CURRENCIES } = useCurrency();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useFermetureExterieure(ref, open, () => setOpen(false));
@@ -56,7 +57,7 @@ export default function CurrencySelector({ clair = false }) {
               onClick={() => { setCurrency(c.code); setOpen(false); }}
             >
               <span className={styles.code} style={{ minWidth: 34 }}>{c.code}</span>
-              <span className={styles.itemLabel}>{c.name}</span>
+              <span className={styles.itemLabel}>{nomDeviseLangue(c.code, lang, c.name)}</span>
               {c.code === currencyCode && <span className={styles.check} aria-hidden="true">✓</span>}
             </button>
           ))}

@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
+import missionIntervenant from "../i18n/missionIntervenant";
 
 // Enveloppe getCurrentPosition avec la même signature que l'API navigateur
 // (callbacks success/error, err.code 1=refusé/2=indisponible/3=timeout) pour
@@ -94,9 +95,13 @@ const MESSAGES_POSITION = {
   indisponible: "Position indisponible : activez la localisation de l'appareil ou saisissez l'adresse.",
 };
 
-// Message clair selon la cause (refus, indisponible, délai dépassé).
+// Message clair selon la cause (refus, indisponible, délai dépassé), dans la
+// langue de la page (<html lang>, posé par le fournisseur de langue) : les
+// traductions sont celles de i18n/missionIntervenant.js (mi.gps.*).
 export function messageErreurPosition(err) {
-  return MESSAGES_POSITION[motifErreurPosition(err)];
+  const motif = motifErreurPosition(err);
+  const langue = (typeof document !== "undefined" && document.documentElement.lang) || "fr";
+  return missionIntervenant[`mi.gps.${motif}`]?.[langue] || MESSAGES_POSITION[motif];
 }
 
 // Distance en km entre deux points GPS (formule de Haversine) — même formule
