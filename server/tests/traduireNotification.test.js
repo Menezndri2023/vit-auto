@@ -60,6 +60,24 @@ describe("lot N2 — essais, import-export, logistique (31/12/2026)", () => {
   });
 });
 
+describe("lot N3 — finance, réclamations, abonnements (31/12/2026)", () => {
+  it("traduit une relance de facture avec montant et date", () => {
+    expect(traduireTexteNotification("Rappel : facture FAC-2027-01 à régler avant le 10/01/2027", "ar"))
+      .toBe("تذكير: الفاتورة FAC-2027-01 مستحقة قبل 10/01/2027");
+  });
+
+  it("traduit la mention sur les fonds d'une réclamation", () => {
+    expect(traduireTexteNotification("L'équipe VIT AUTO a ouvert la réclamation REC-4. VIT AUTO ne détient pas les fonds de cette transaction et ne peut pas les récupérer.", "en"))
+      .toBe("The VIT AUTO team has opened claim REC-4. VIT AUTO does not hold the funds for this transaction and cannot recover them.");
+  });
+
+  it("traduit les mois offerts par parrainage d'un plan actif", () => {
+    expect(traduireTexteNotification("✅ Votre plan est actif", "es")).toBe("✅ Su plan está activo");
+    expect(traduireTexteNotification("Le plan « Espace Pro » est actif jusqu'au 31/03/2027 (dont 2 mois offerts par parrainage) : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.", "en"))
+      .toBe("The “Espace Pro” plan is active until 31/03/2027 (including 2 months free through referral): priority ranking, featured placements included, statistics and priority support.");
+  });
+});
+
 describe("dictionnaire des notifications", () => {
   it("chaque traduction porte exactement les valeurs variables du français", () => {
     const reperes = (s) => (s.match(/\{\d+\}/g) || []).sort().join(",");
@@ -90,9 +108,21 @@ describe("dictionnaire des notifications", () => {
       }
     })(join(process.cwd()));
     const code = sources.join("\n").replace(/\\"/g, "\"").replace(/\\'/g, "'");
+    // Textes composés côté serveur par un choix de mot (ternaire) : le morceau
+    // entier n'existe pas tel quel, mais chacun de ses éléments littéraux doit
+    // rester dans le code.
+    const COMPOSES = {
+      "a accepté le devis ": ['"accepté" : "refusé"} le devis'],
+      "a refusé le devis ": ['"accepté" : "refusé"} le devis'],
+      "marquée comme résolue par le support.": ['"marquée comme résolue" : "clôturée"} par le support.'],
+      "clôturée par le support.": ['"marquée comme résolue" : "clôturée"} par le support.'],
+      "nouvelles annonces pour votre alerte « ": ['nouvelle${n > 1 ? "s" : ""} annonce${n > 1 ? "s" : ""} pour votre alerte « '],
+      "nouvelle annonce pour votre alerte « ": ['nouvelle${n > 1 ? "s" : ""} annonce${n > 1 ? "s" : ""} pour votre alerte « '],
+      "la mise en avant s'activera dès le solde reçu.": ['"l\'abonnement" : "la mise en avant"} s\'activera dès le solde reçu.'],
+    };
     const absents = NOTIFICATIONS_TRADUITES
       .map(([fr]) => fr.split(/\{\d+\}/).map((s) => s.replace(/^[^\p{L}\p{N}«"'“(]+/u, "")).sort((a, b) => b.length - a.length)[0])
-      .filter((morceau) => morceau && !code.includes(morceau));
+      .filter((morceau) => morceau && !code.includes(morceau) && !(COMPOSES[morceau] || [null]).every((e) => e && code.includes(e)));
     expect(absents).toEqual([]);
   });
 });

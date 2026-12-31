@@ -9,6 +9,7 @@
 // Lot N1 : réservations, avis, identité, publication d'annonces.
 // Lot N2 : demandes d'essai, import-export, logistique, transit (les textes
 // de l'ancien paiement par entiercement n'y figurent pas).
+// Lot N3 : finance, réclamations, abonnements, support, stocks, relances.
 export const NOTIFICATIONS_TRADUITES = [
   // activityController.js:377
   ["Annonce activité approuvée ✅", "Activity listing approved ✅", "تمت الموافقة على إعلان النشاط ✅", "Anuncio de actividad aprobado ✅", "活动信息已批准 ✅"],
@@ -561,6 +562,155 @@ export const NOTIFICATIONS_TRADUITES = [
   ["Votre véhicule est en route ! {0}", "Your vehicle is on its way! {0}", "مركبتك في الطريق! {0}", "¡Su vehículo está en camino! {0}", "您的车辆已在途中！{0}"],
   // salesLeadService
   ["{0} — {1} : {2} ({3}) {4}. Répondez sous 2 h : Accepter, proposer un autre créneau ou refuser.", "{0} — {1}: {2} ({3}) {4}. Reply within 2 h: Accept, suggest another slot or decline.", "{0} — {1}: {2} ({3}) {4}. ردّ خلال ساعتين: قبول أو اقتراح موعد آخر أو رفض.", "{0} — {1}: {2} ({3}) {4}. Responda en 2 h: Aceptar, proponer otra franja o rechazar.", "{0} — {1}：{2}（{3}）{4}。请在 2 小时内回复：接受、提议其他时段或拒绝。"],
+  // ── Lot N3 : finance, réclamations, abonnements, support, stocks, relances ──
+  // pmsController
+  ["Devis accepté", "Quote accepted", "تم قبول عرض السعر", "Presupuesto aceptado", "报价已接受"],
+  // pmsController
+  ["Devis refusé", "Quote declined", "تم رفض عرض السعر", "Presupuesto rechazado", "报价被拒绝"],
+  // pmsController
+  ["{0} a accepté le devis {1}.", "{0} accepted quote {1}.", "قبل {0} عرض السعر {1}.", "{0} ha aceptado el presupuesto {1}.", "{0} 已接受报价 {1}。"],
+  // pmsController
+  ["{0} a refusé le devis {1}.", "{0} declined quote {1}.", "رفض {0} عرض السعر {1}.", "{0} ha rechazado el presupuesto {1}.", "{0} 已拒绝报价 {1}。"],
+  // serviceInvoiceController
+  ["Récapitulatif de prestation disponible", "Service summary available", "ملخص الخدمة متاح", "Resumen de servicio disponible", "服务摘要已出"],
+  // serviceInvoiceController
+  ["Récapitulatif {0} pour la commande {1} — commission due à VIT AUTO : {2} {3}, reportée sur votre facture mensuelle.", "Summary {0} for order {1} — commission due to VIT AUTO: {2} {3}, carried over to your monthly invoice.", "الملخص {0} للطلب {1} — العمولة المستحقة لـ VIT AUTO: {2} {3}، تُضاف إلى فاتورتك الشهرية.", "Resumen {0} del pedido {1} — comisión debida a VIT AUTO: {2} {3}, trasladada a su factura mensual.", "订单 {1} 的摘要 {0} — 应付 VIT AUTO 的佣金：{2} {3}，计入您的月度发票。"],
+  // subscriptionController
+  ["Votre plan est actif", "Your plan is active", "خطتك مفعّلة", "Su plan está activo", "您的方案已生效"],
+  // subscriptionController
+  ["Le plan « {0} » est actif jusqu'au {1}{2} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.", "The “{0}” plan is active until {1}{2}: priority ranking, featured placements included, statistics and priority support.", "خطة «{0}» مفعّلة حتى {1}{2}: ترتيب ذو أولوية، إبرازات مشمولة، إحصاءات ودعم ذو أولوية.", "El plan «{0}» está activo hasta el {1}{2}: posicionamiento prioritario, destacados incluidos, estadísticas y asistencia prioritaria.", "“{0}”方案有效期至 {1}{2}：优先排名、含推广位、统计数据及优先支持。"],
+  // subscriptionController
+  ["Mise en avant active", "Featured placement active", "الإبراز مفعّل", "Destacado activo", "推广已生效"],
+  // subscriptionController
+  ["Votre mise en avant « {0} » est active jusqu'au {1}.", "Your featured placement “{0}” is active until {1}.", "إبرازك «{0}» مفعّل حتى {1}.", "Su destacado «{0}» está activo hasta el {1}.", "您的推广“{0}”有效期至 {1}。"],
+  // supportController
+  ["Réponse du support VIT AUTO", "Reply from VIT AUTO support", "رد من دعم VIT AUTO", "Respuesta del soporte de VIT AUTO", "VIT AUTO 客服回复"],
+  // supportController
+  ["Votre demande « {0} » a reçu une réponse.", "Your request “{0}” has received a reply.", "تلقّى طلبك «{0}» ردًا.", "Su solicitud «{0}» ha recibido una respuesta.", "您的请求“{0}”已获回复。"],
+  // supportController
+  ["Demande résolue", "Request resolved", "تم حل الطلب", "Solicitud resuelta", "请求已解决"],
+  // supportController
+  ["Demande clôturée", "Request closed", "تم إغلاق الطلب", "Solicitud cerrada", "请求已关闭"],
+  // supportController
+  ["« {0} » — marquée comme résolue par le support.", "“{0}” — marked as resolved by support.", "«{0}» — وضع الدعم عليه علامة «تم الحل».", "«{0}» — marcada como resuelta por el soporte.", "“{0}”— 客服已标记为已解决。"],
+  // supportController
+  ["« {0} » — clôturée par le support.", "“{0}” — closed by support.", "«{0}» — أغلقه الدعم.", "«{0}» — cerrada por el soporte.", "“{0}”— 客服已关闭。"],
+  // alertesRecherche
+  ["{0} nouvelles annonces pour votre alerte « {1} »", "{0} new listings for your alert “{1}”", "{0} إعلانات جديدة لتنبيهك «{1}»", "{0} anuncios nuevos para su alerta «{1}»", "您的提醒“{1}”有 {0} 条新信息"],
+  // alertesRecherche
+  ["{0} nouvelle annonce pour votre alerte « {1} »", "{0} new listing for your alert “{1}”", "{0} إعلان جديد لتنبيهك «{1}»", "{0} anuncio nuevo para su alerta «{1}»", "您的提醒“{1}”有 {0} 条新信息"],
+  // controleCommercial
+  ["Clôturez la réservation", "Close the booking", "أغلق الحجز", "Cierre la reserva", "请结束该预订"],
+  // controleCommercial
+  ["La date de fin est passée : enregistrez la transaction (montant réel), ou indiquez que le service n'a pas eu lieu. Sans réponse 72 h après la confirmation du client, la commission est calculée sur le montant réservé.", "The end date has passed: record the transaction (actual amount), or state that the service did not take place. Without a reply 72 h after the customer's confirmation, the commission is calculated on the booked amount.", "انقضى تاريخ الانتهاء: سجّل المعاملة (المبلغ الفعلي)، أو أشر إلى أن الخدمة لم تتم. بدون رد خلال 72 ساعة من تأكيد العميل، تُحتسب العمولة على المبلغ المحجوز.", "La fecha de fin ha pasado: registre la transacción (importe real) o indique que el servicio no se realizó. Sin respuesta 72 h después de la confirmación del cliente, la comisión se calcula sobre el importe reservado.", "结束日期已过：请登记交易（实际金额），或说明服务未进行。客户确认后 72 小时内未回复的，佣金按预订金额计算。"],
+  // controleCommercial
+  ["Votre service s'est-il bien passé ?", "Did your service go well?", "هل مرّت خدمتك بشكل جيد؟", "¿Su servicio fue bien?", "您的服务进展顺利吗？"],
+  // controleCommercial
+  ["Réservation {0} : dites-nous si le service a bien eu lieu, en un clic depuis votre tableau de bord.", "Booking {0}: let us know whether the service took place, in one click from your dashboard.", "الحجز {0}: أخبرنا هل تمت الخدمة، بنقرة واحدة من لوحة التحكم.", "Reserva {0}: díganos si el servicio se realizó, con un clic desde su panel.", "预订 {0}：请在控制面板中一键告诉我们服务是否已进行。"],
+  // controleCommercial
+  ["Transaction validée automatiquement", "Transaction approved automatically", "تم اعتماد المعاملة تلقائيًا", "Transacción validada automáticamente", "交易已自动确认"],
+  // controleCommercial
+  ["Sans réponse de votre part sous 72 h, le montant déclaré pour {0} a été validé. Un problème ? Contactez le support.", "As you did not reply within 72 h, the amount declared for {0} has been approved. A problem? Contact support.", "لعدم ردك خلال 72 ساعة، تم اعتماد المبلغ المصرّح به لـ {0}. هل هناك مشكلة؟ تواصل مع الدعم.", "Sin respuesta suya en 72 h, se ha validado el importe declarado para {0}. ¿Algún problema? Contacte con el soporte.", "您 72 小时内未回复，{0} 的申报金额已确认。有问题？请联系客服。"],
+  // controleCommercial
+  ["Nouvelles réservations suspendues", "New bookings suspended", "تم تعليق الحجوزات الجديدة", "Nuevas reservas suspendidas", "新预订已暂停"],
+  // controleCommercial
+  ["Réservations rétablies", "Bookings restored", "تمت إعادة الحجوزات", "Reservas restablecidas", "预订已恢复"],
+  // controleCommercial
+  ["Vos annonces acceptent de nouveau les réservations.", "Your listings accept bookings again.", "تقبل إعلاناتك الحجوزات من جديد.", "Sus anuncios vuelven a aceptar reservas.", "您的信息已重新接受预订。"],
+  // facturationCommissions
+  ["Nouvelle facture disponible", "New invoice available", "فاتورة جديدة متاحة", "Nueva factura disponible", "新发票已出"],
+  // facturationCommissions
+  ["Votre facture {0} de {1} est disponible. Échéance : {2}.", "Your invoice {0} for {1} is available. Due date: {2}.", "فاتورتك {0} بقيمة {1} متاحة. تاريخ الاستحقاق: {2}.", "Su factura {0} de {1} está disponible. Vencimiento: {2}.", "您的发票 {0}（{1}）已出。到期日：{2}。"],
+  // reglementsVitAuto
+  ["Virement non retrouvé", "Transfer not found", "لم يتم العثور على التحويل", "Transferencia no encontrada", "未找到转账"],
+  // reglementsVitAuto
+  ["Votre déclaration de virement de {0} {1} (réf. {2}) n'a pas été rapprochée : {3}. La somme reste due ; contactez le support si besoin.", "Your declared transfer of {0} {1} (ref. {2}) could not be matched: {3}. The amount remains due; contact support if needed.", "لم تتم مطابقة تصريحك بالتحويل بقيمة {0} {1} (المرجع {2}): {3}. يبقى المبلغ مستحقًا؛ تواصل مع الدعم عند الحاجة.", "Su declaración de transferencia de {0} {1} (ref. {2}) no se ha podido conciliar: {3}. El importe sigue pendiente; contacte con el soporte si lo necesita.", "您申报的 {0} {1} 转账（参考号 {2}）未能核对：{3}。该款项仍需支付；如有需要请联系客服。"],
+  // reglementsVitAuto
+  ["Remboursement effectué", "Refund made", "تم الاسترداد", "Reembolso realizado", "已退款"],
+  // reglementsVitAuto
+  ["VIT GLOBAL vous a remboursé {0} {1} sur votre règlement {2} (virement réf. {3}) : {4}.", "VIT GLOBAL refunded you {0} {1} on your payment {2} (transfer ref. {3}): {4}.", "ردّت لك VIT GLOBAL مبلغ {0} {1} من دفعتك {2} (مرجع التحويل {3}): {4}.", "VIT GLOBAL le ha reembolsado {0} {1} de su pago {2} (transferencia ref. {3}): {4}.", "VIT GLOBAL 已就您的付款 {2}（转账参考号 {3}）向您退款 {0} {1}：{4}。"],
+  // reglementsVitAuto
+  ["Facture réglée", "Invoice paid", "تم دفع الفاتورة", "Factura pagada", "发票已结清"],
+  // reglementsVitAuto
+  ["Votre facture {0} est entièrement réglée. Merci.", "Your invoice {0} is fully paid. Thank you.", "تم دفع فاتورتك {0} بالكامل. شكرًا.", "Su factura {0} está totalmente pagada. Gracias.", "您的发票 {0} 已全额结清。谢谢。"],
+  // reglementsVitAuto
+  ["Règlement reçu", "Payment received", "تم استلام الدفعة", "Pago recibido", "已收到付款"],
+  // reglementsVitAuto
+  ["Un règlement est imputé sur votre facture {0} (total confirmé : {1} {2}). Reste à régler : {3} {4}.", "A payment has been applied to your invoice {0} (confirmed total: {1} {2}). Remaining balance: {3} {4}.", "تم احتساب دفعة على فاتورتك {0} (الإجمالي المؤكد: {1} {2}). المتبقي للدفع: {3} {4}.", "Se ha imputado un pago a su factura {0} (total confirmado: {1} {2}). Pendiente: {3} {4}.", "一笔付款已计入您的发票 {0}（确认总额：{1} {2}）。待付余额：{3} {4}。"],
+  // reglementsVitAuto
+  ["Un règlement est imputé sur les frais d'accompagnement du dossier {0}. Reste à régler : {1} {2}.", "A payment has been applied to the support fees for file {0}. Remaining balance: {1} {2}.", "تم احتساب دفعة على رسوم المرافقة للملف {0}. المتبقي للدفع: {1} {2}.", "Se ha imputado un pago a los gastos de acompañamiento del expediente {0}. Pendiente: {1} {2}.", "一笔付款已计入档案 {0} 的陪同服务费。待付余额：{1} {2}。"],
+  // reglementsVitAuto
+  ["Un règlement est imputé sur votre commande {0}. Reste à régler : {1} {2} ; l'abonnement s'activera dès le solde reçu.", "A payment has been applied to your order {0}. Remaining balance: {1} {2}; the subscription will activate once the balance is received.", "تم احتساب دفعة على طلبك {0}. المتبقي للدفع: {1} {2}؛ سيتفعّل الاشتراك فور استلام الرصيد.", "Se ha imputado un pago a su pedido {0}. Pendiente: {1} {2}; la suscripción se activará al recibir el saldo.", "一笔付款已计入您的订单 {0}。待付余额：{1} {2}；收到余款后订阅即生效。"],
+  // reglementsVitAuto
+  ["Un règlement est imputé sur votre commande {0}. Reste à régler : {1} {2} ; la mise en avant s'activera dès le solde reçu.", "A payment has been applied to your order {0}. Remaining balance: {1} {2}; the featured placement will activate once the balance is received.", "تم احتساب دفعة على طلبك {0}. المتبقي للدفع: {1} {2}؛ سيتفعّل الإبراز فور استلام الرصيد.", "Se ha imputado un pago a su pedido {0}. Pendiente: {1} {2}; el destacado se activará al recibir el saldo.", "一笔付款已计入您的订单 {0}。待付余额：{1} {2}；收到余款后推广即生效。"],
+  // relancesFactures
+  ["Rappel : facture {0} à régler avant le {1}", "Reminder: invoice {0} due before {1}", "تذكير: الفاتورة {0} مستحقة قبل {1}", "Recordatorio: factura {0} a pagar antes del {1}", "提醒：发票 {0} 须在 {1} 前支付"],
+  // relancesFactures
+  ["Votre facture {0} (reste à régler : {1}) arrive à échéance le {2}. Coordonnées de virement et référence à indiquer : Tableau de bord › Finances.", "Your invoice {0} (remaining balance: {1}) is due on {2}. Transfer details and the reference to include: Dashboard › Finances.", "تستحق فاتورتك {0} (المتبقي للدفع: {1}) في {2}. بيانات التحويل والمرجع الواجب ذكره: لوحة التحكم › المالية.", "Su factura {0} (pendiente: {1}) vence el {2}. Datos de transferencia y referencia que indicar: Panel › Finanzas.", "您的发票 {0}（待付余额：{1}）将于 {2} 到期。转账信息及须填写的参考号：控制面板 › 财务。"],
+  // relancesFactures
+  ["Facture {0} non réglée", "Invoice {0} unpaid", "الفاتورة {0} غير مدفوعة", "Factura {0} impagada", "发票 {0} 未支付"],
+  // relancesFactures
+  ["Votre facture {0} est échue depuis le {1} ; reste à régler : {2}. Si vous avez déjà viré cette somme, déclarez votre virement dans Tableau de bord › Finances ; sinon, contactez le support en cas de difficulté.", "Your invoice {0} has been overdue since {1}; remaining balance: {2}. If you have already transferred this amount, declare your transfer in Dashboard › Finances; otherwise, contact support if you have any difficulty.", "فاتورتك {0} متأخرة منذ {1}؛ المتبقي للدفع: {2}. إذا كنت قد حوّلت هذا المبلغ، صرّح بتحويلك في لوحة التحكم › المالية؛ وإلا فتواصل مع الدعم عند أي صعوبة.", "Su factura {0} está vencida desde el {1}; pendiente: {2}. Si ya ha transferido este importe, declare su transferencia en Panel › Finanzas; si no, contacte con el soporte en caso de dificultad.", "您的发票 {0} 自 {1} 起已逾期；待付余额：{2}。如已转账，请在控制面板 › 财务中申报；否则如有困难请联系客服。"],
+  // invitationAdhesionFondateur
+  ["L'Offre Partenaire Fondateur se signe en ligne", "The Founding Partner Offer is signed online", "عرض الشريك المؤسس يُوقَّع عبر الإنترنت", "La Oferta Socio Fundador se firma en línea", "创始合作伙伴优惠可在线签署"],
+  // invitationAdhesionFondateur
+  ["Votre compte est vérifié : adhérez en ligne en 3 étapes, l'offre est active dès votre signature (Espace Pro offert 12 mois, badge Partenaire Fondateur, commission réduite).", "Your account is verified: join online in 3 steps, the offer is active as soon as you sign (Pro Space free for 12 months, Founding Partner badge, reduced commission).", "حسابك موثّق: انضم عبر الإنترنت في 3 خطوات، ويصبح العرض ساريًا فور توقيعك (المساحة الاحترافية مجانًا لمدة 12 شهرًا، شارة الشريك المؤسس، عمولة مخفّضة).", "Su cuenta está verificada: adhiérase en línea en 3 pasos, la oferta se activa en cuanto firme (Espacio Pro gratis 12 meses, distintivo Socio Fundador, comisión reducida).", "您的账户已验证：在线 3 步即可加入，签署后优惠立即生效（专业空间免费 12 个月、创始合作伙伴徽章、佣金优惠）。"],
+  // invitationAdhesionFondateur
+  ["Faites vérifier votre identité, puis adhérez en ligne en 3 étapes : l'offre est active dès votre signature (Espace Pro offert 12 mois, badge Partenaire Fondateur, commission réduite).", "Have your identity verified, then join online in 3 steps: the offer is active as soon as you sign (Pro Space free for 12 months, Founding Partner badge, reduced commission).", "وثّق هويتك، ثم انضم عبر الإنترنت في 3 خطوات: يصبح العرض ساريًا فور توقيعك (المساحة الاحترافية مجانًا لمدة 12 شهرًا، شارة الشريك المؤسس، عمولة مخفّضة).", "Verifique su identidad y adhiérase en línea en 3 pasos: la oferta se activa en cuanto firme (Espacio Pro gratis 12 meses, distintivo Socio Fundador, comisión reducida).", "请先完成身份验证，然后在线 3 步加入：签署后优惠立即生效（专业空间免费 12 个月、创始合作伙伴徽章、佣金优惠）。"],
+  // litigeService
+  ["Réclamation : votre réponse est attendue", "Claim: your reply is expected", "مطالبة: ردّك منتظر", "Reclamación: se espera su respuesta", "投诉：等待您的回复"],
+  // litigeService
+  ["Le délai de réponse à la réclamation {0} est dépassé. Répondez dès que possible : l'équipe VIT AUTO instruit le dossier avec les deux parties.", "The reply deadline for claim {0} has passed. Reply as soon as possible: the VIT AUTO team is reviewing the case with both parties.", "انقضت مهلة الرد على المطالبة {0}. ردّ في أقرب وقت: يدرس فريق VIT AUTO الملف مع الطرفين.", "El plazo de respuesta a la reclamación {0} ha vencido. Responda lo antes posible: el equipo de VIT AUTO instruye el expediente con ambas partes.", "投诉 {0} 的回复期限已过。请尽快回复：VIT AUTO 团队正与双方共同处理此案。"],
+  // litigeService
+  ["Réclamation ouverte", "Claim opened", "تم فتح مطالبة", "Reclamación abierta", "投诉已立案"],
+  // litigeService
+  ["L'équipe VIT AUTO a ouvert la réclamation {0}.{1}", "The VIT AUTO team has opened claim {0}.{1}", "فتح فريق VIT AUTO المطالبة {0}.{1}", "El equipo de VIT AUTO ha abierto la reclamación {0}.{1}", "VIT AUTO 团队已就 {0} 立案。{1}"],
+  // litigeService
+  ["Une réclamation ({0}) a été ouverte sur la transaction. L'équipe VIT AUTO l'instruit avec les deux parties.{1}", "A claim ({0}) has been opened on the transaction. The VIT AUTO team is reviewing it with both parties.{1}", "تم فتح مطالبة ({0}) بشأن المعاملة. يدرسها فريق VIT AUTO مع الطرفين.{1}", "Se ha abierto una reclamación ({0}) sobre la transacción. El equipo de VIT AUTO la instruye con ambas partes.{1}", "该交易已立案投诉（{0}）。VIT AUTO 团队正与双方共同处理。{1}"],
+  // litigeService
+  ["Réclamation ouverte : répondez sous 72 h", "Claim opened: reply within 72 h", "تم فتح مطالبة: ردّ خلال 72 ساعة", "Reclamación abierta: responda en 72 h", "投诉已立案：请在 72 小时内回复"],
+  // litigeService
+  ["Une réclamation ({0}) a été ouverte sur {1} {2}. Répondez sous {3} h ; l'équipe VIT AUTO l'instruit avec les deux parties.", "A claim ({0}) has been opened on {1} {2}. Reply within {3} h; the VIT AUTO team is reviewing it with both parties.", "تم فتح مطالبة ({0}) بشأن {1} {2}. ردّ خلال {3} ساعة؛ يدرسها فريق VIT AUTO مع الطرفين.", "Se ha abierto una reclamación ({0}) sobre {1} {2}. Responda en {3} h; el equipo de VIT AUTO la instruye con ambas partes.", "已就 {1} {2} 立案投诉（{0}）。请在 {3} 小时内回复；VIT AUTO 团队正与双方共同处理。"],
+  // litigeService
+  ["Réclamation : nouveau message", "Claim: new message", "مطالبة: رسالة جديدة", "Reclamación: nuevo mensaje", "投诉：新消息"],
+  // litigeService
+  ["Nouveau message sur la réclamation {0}.", "New message on claim {0}.", "رسالة جديدة بشأن المطالبة {0}.", "Nuevo mensaje en la reclamación {0}.", "投诉 {0} 有新消息。"],
+  // litigeService
+  ["Réclamation : mise à jour", "Claim: update", "مطالبة: تحديث", "Reclamación: actualización", "投诉：更新"],
+  // partStock
+  ["Pièce épuisée", "Part out of stock", "القطعة نفدت", "Pieza agotada", "配件已售罄"],
+  // partStock
+  ["Stock bas", "Low stock", "مخزون منخفض", "Stock bajo", "库存偏低"],
+  // partStock
+  ["« {0} » n'a plus aucune unité en stock. Tant qu'elle n'est pas réapprovisionnée, elle ne peut plus être commandée.", "“{0}” has no units left in stock. Until it is restocked, it can no longer be ordered.", "لم تعد هناك أي وحدة من «{0}» في المخزون. لا يمكن طلبها حتى يُعاد تزويدها.", "«{0}» ya no tiene unidades en stock. Mientras no se reponga, no se puede pedir.", "“{0}”已无库存。补货前无法再下单。"],
+  // partStock
+  ["« {0} » descend à {1} unités, sous votre seuil de {2}. Réapprovisionnez avant la rupture.", "“{0}” is down to {1} units, below your threshold of {2}. Restock before it runs out.", "انخفض «{0}» إلى {1} وحدات، أقل من حدّك البالغ {2}. أعد التزويد قبل النفاد.", "«{0}» baja a {1} unidades, por debajo de su umbral de {2}. Reponga antes de quedarse sin stock.", "“{0}”降至 {1} 件，低于您设定的 {2} 件阈值。请在缺货前补货。"],
+  // partStock
+  ["« {0} » descend à {1} unité, sous votre seuil de {2}. Réapprovisionnez avant la rupture.", "“{0}” is down to {1} unit, below your threshold of {2}. Restock before it runs out.", "انخفض «{0}» إلى {1} وحدة، أقل من حدّك البالغ {2}. أعد التزويد قبل النفاد.", "«{0}» baja a {1} unidad, por debajo de su umbral de {2}. Reponga antes de quedarse sin stock.", "“{0}”降至 {1} 件，低于您设定的 {2} 件阈值。请在缺货前补货。"],
+  // preavisGrilleGratuite
+  ["Votre commission évolue le {0}", "Your commission changes on {0}", "تتغير عمولتك في {0}", "Su comisión cambia el {0}", "您的佣金将于 {0} 调整"],
+  // subscriptionRewards
+  ["Votre essai VIT AUTO est ouvert", "Your VIT AUTO trial has started", "بدأت فترتك التجريبية في VIT AUTO", "Su prueba de VIT AUTO ha comenzado", "您的 VIT AUTO 试用已开启"],
+  // subscriptionRewards
+  ["Le plan « {0} » est actif gratuitement jusqu'au {1}. Classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire — sans engagement.", "The “{0}” plan is active free of charge until {1}. Priority ranking, featured placements included, statistics and priority support — no commitment.", "خطة «{0}» مفعّلة مجانًا حتى {1}. ترتيب ذو أولوية، إبرازات مشمولة، إحصاءات ودعم ذو أولوية — بدون التزام.", "El plan «{0}» está activo gratis hasta el {1}. Posicionamiento prioritario, destacados incluidos, estadísticas y asistencia prioritaria, sin compromiso.", "“{0}”方案免费有效期至 {1}。优先排名、含推广位、统计数据及优先支持——无需承诺。"],
+  // subscriptionRewards
+  ["Parrainage récompensé", "Referral rewarded", "تمت مكافأة الإحالة", "Recomendación recompensada", "推荐奖励已发放"],
+  // vehicleImportService
+  ["Import d'annonces export terminé", "Export listings import complete", "اكتمل استيراد إعلانات التصدير", "Importación de anuncios de exportación terminada", "出口信息导入完成"],
+  // vehicleImportService
+  ["Import de flotte terminé", "Fleet import complete", "اكتمل استيراد الأسطول", "Importación de flota terminada", "车队导入完成"],
+  // missionCommercial
+  ["Compte rendu d'essai", "Test drive report", "تقرير التجربة", "Informe de la prueba", "试驾报告"],
+  // partnerReminders
+  ["Pièce demandée — votre compte reste actif", "Document requested — your account remains active", "مستند مطلوب — يبقى حسابك نشطًا", "Documento solicitado: su cuenta sigue activa", "需补充材料——您的账户保持有效"],
+  // partnerReminders
+  ["Votre compte est prêt : publiez votre première annonce", "Your account is ready: publish your first listing", "حسابك جاهز: انشر إعلانك الأول", "Su cuenta está lista: publique su primer anuncio", "您的账户已就绪：发布您的第一条信息"],
+  // partnerReminders
+  ["Obtenez le badge « Entreprise vérifiée »", "Get the “Verified business” badge", "احصل على شارة «شركة موثّقة»", "Obtenga el distintivo «Empresa verificada»", "获取“已验证企业”徽章"],
+  // partnerReminders
+  ["Votre compte est validé. Pour obtenir le badge « Entreprise vérifiée » sur vos annonces, déposez votre registre de commerce dans Mon dossier : notre équipe le contrôle, puis le badge s'affiche.", "Your account is approved. To get the “Verified business” badge on your listings, upload your trade register extract in My file: our team checks it, then the badge appears.", "تم اعتماد حسابك. للحصول على شارة «شركة موثّقة» على إعلاناتك، أودِع سجلك التجاري في ملفي: يتحقق منه فريقنا ثم تظهر الشارة.", "Su cuenta está validada. Para obtener el distintivo «Empresa verificada» en sus anuncios, suba su registro mercantil en Mi expediente: nuestro equipo lo revisa y luego aparece el distintivo.", "您的账户已通过审核。如需在信息上显示“已验证企业”徽章，请在“我的档案”中上传商业登记：我们团队审核后即显示徽章。"],
+  // recapHebdoPartenaire
+  ["Votre semaine sur VIT AUTO", "Your week on VIT AUTO", "أسبوعك على VIT AUTO", "Su semana en VIT AUTO", "您在 VIT AUTO 的一周"],
 ];
 
 // ── Fragments français à l'intérieur des valeurs variables ─────────────────
@@ -584,4 +734,8 @@ export const FRAGMENTS_VALEURS = [
   ["ville non précisée", "city not specified", "المدينة غير محددة", "ciudad no indicada", "未注明城市"],
   ["véhicule indisponible", "vehicle unavailable", "المركبة غير متاحة", "vehículo no disponible", "车辆不可用"],
   ["refusé par le vendeur", "declined by the seller", "رفض البائع", "rechazado por el vendedor", "卖方拒绝"],
+  [" VIT AUTO ne détient pas les fonds de cette transaction et ne peut pas les récupérer.", " VIT AUTO does not hold the funds for this transaction and cannot recover them.", " لا تحتفظ VIT AUTO بأموال هذه المعاملة ولا يمكنها استردادها.", " VIT AUTO no custodia los fondos de esta transacción y no puede recuperarlos.", " VIT AUTO 不持有此交易的资金，也无法追回。"],
+  [" mois offerts par parrainage)", " months free through referral)", " أشهر مجانية عبر الإحالة)", " meses gratis por recomendación)", " 个月为推荐赠送)"],
+  [" mois offert par parrainage)", " month free through referral)", " شهر مجاني عبر الإحالة)", " mes gratis por recomendación)", " 个月为推荐赠送)"],
+  [" (dont ", " (including ", " (منها ", " (de los cuales ", " (其中 "],
 ];
