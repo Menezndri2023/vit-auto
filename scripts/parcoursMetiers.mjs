@@ -303,10 +303,11 @@ async function maFormule(browser) {
   await page.fill("#login-identifier", email); await page.fill("#login-password", MDP);
   await page.click("button[type=submit]");
   await page.waitForFunction(() => !!localStorage.getItem("vit-auto-token"), null, { timeout: 30000 });
-  // « Ma formule » vit dans Mon compte (lot 3) ; l'espace partenaire y mène.
+  // « Ma formule » vit dans Mon compte, et là seulement (exploitant
+  // 31/12/2026) : ni carte ni lien en double dans l'espace partenaire.
   await pageSaine(page, "/vendor/dashboard", "ma formule", journal);
   if (await page.locator("[data-ma-formule]").count()) journal.push("[ma formule] carte encore affichée dans l'espace partenaire");
-  if (!(await page.locator("a[data-lien-formule][href='/profile?onglet=formule']").count())) journal.push("[ma formule] lien « Ma formule » absent de l'espace partenaire");
+  if (await page.locator("a[data-lien-formule]").count()) journal.push("[ma formule] lien « Ma formule » en double dans l'espace partenaire");
   await pageSaine(page, "/profile?onglet=formule", "ma formule", journal);
   const carte = page.locator("[data-ma-formule=gratuit]");
   await carte.waitFor({ timeout: 30000 }).catch(() => {});
