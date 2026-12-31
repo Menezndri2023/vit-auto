@@ -40,9 +40,13 @@ const isPartner = [protect, requirePartner];
 // qu'il a créé — seules les écritures exigent le palier.
 const crm      = [...isPartner, exigeOutil("crmLeadsDevis")];
 const showroom = [...isPartner, exigeOutil("showroom")];
+// Espace « Ma flotte » : vue d'ensemble et score, au Pro (découpage des
+// formules, exploitant 31/12/2026). Les listes de leads, devis et showroom
+// restent lisibles : ce que le partenaire a créé ne lui est jamais retiré.
+const flotte   = [...isPartner, exigeOutil("maFlotte")];
 
 // Vue d'ensemble dashboard PMS
-router.get("/overview", isPartner, getPMSOverview);
+router.get("/overview", flotte, getPMSOverview);
 
 const vid = validateObjectId();
 
@@ -69,7 +73,7 @@ router.put   ("/showroom/me",         showroom, upsertShowroom);
 router.post  ("/showroom/me/publish", showroom, publishShowroom);
 
 // Performance
-router.get   ("/performance",         isPartner, getPerformanceScore);
+router.get   ("/performance",         flotte, getPerformanceScore);
 
 // ── Routes ADMIN ─────────────────────────────────────────────────────────────
 const requireAdmin = (req, res, next) => {

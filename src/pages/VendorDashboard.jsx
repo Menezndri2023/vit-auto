@@ -52,6 +52,7 @@ import { libelleVehicule, CLE_CARBURANT } from "../utils/libellesVehicule";
 import styles from "./VendorDashboard.module.css";
 import VitrinePartage from "../components/VitrinePartage/VitrinePartage.jsx";
 import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
+import VerrouPanneau from "../components/VerrouOutil/VerrouPanneau.jsx";
 import ConditionsIncoterm from "../components/ConditionsIncoterm/ConditionsIncoterm";
 import LitigesTransaction from "../components/LitigesConditions/LitigesTransaction";
 import { useOutils } from "../hooks/useOutils";
@@ -3761,10 +3762,8 @@ export default function VendorDashboard() {
               statistiques, équipe, API, assistance ET les outils avancés de
               /partner-pms adaptés au métier. Visible par TOUS les partenaires :
               chaque outil montre ce qu'il contient et ce qui l'ouvre. */}
-          {/* « Ma formule » vit dans Mon compte (lot 3, exploitant 23/12/2026). */}
-          <Link to="/profile?onglet=formule" className={styles.headerLink} data-lien-formule>
-            <Receipt size={16} aria-hidden="true" /> {t("tb.maFormule")}
-          </Link>
+          {/* « Ma formule » vit dans Mon compte, et là seulement (lot 3 du
+              23/12/2026 ; doublon retiré de l'espace partenaire le 31/12/2026). */}
           <Link to="/vendor/pro" className={`${styles.headerLink} ${styles.headerLinkPro}`}>
             <Star size={16} aria-hidden="true" /> {t("tb.outilsPro")}
           </Link>
@@ -3793,7 +3792,7 @@ export default function VendorDashboard() {
           { id: "annonces",     Icone: estUniquementLoisirs(user) ? Sailboat : estUniquementPieces(user) ? Wrench : CarFront, label: t("tb.o.annonces"), count: estUniquementLoisirs(user) ? myActivities.length : estUniquementPieces(user) ? myParts.length : ongletsMetier.chauffeurSeul ? myDrivers.length : ongletsMetier.libelles === LIBELLES_PAR_METIER.exportateur ? mesAnnoncesExport.length : stats.totalVehicles },
           !isIndividualSeller && { id: "entreprises",  Icone: Building2, label: t("tb.o.entreprises") },
           { id: "calendrier",   Icone: CalendarDays, label: t("tb.o.calendrier") },
-          { id: "clients",      Icone: Users, label: t("tb.o.clients"), count: analytics?.topClients?.length || null },
+          { id: "clients",      Icone: Users, label: t("tb.o.clients"), count: outils.ferme("fichierClients") ? null : analytics?.topClients?.length || null, verrouille: outils.ferme("fichierClients") },
           { id: "documents",    Icone: FileText, label: t("tb.o.documents") },
           { id: "finances",     Icone: Wallet, label: t("tb.o.finances"), count: invoices.filter((i) => ["pending", "partially_paid", "overdue"].includes(i.status)).length || null },
           { id: "reservations", Icone: Ticket, label: t("tb.o.reservations"), alert: myPersonalBookings.filter((b) => b.status === "waiting_client_validation").length || null },
@@ -3802,11 +3801,12 @@ export default function VendorDashboard() {
           // hors métier qui a une demande en attente reste affiché.
           .filter((o) => ongletsMetier.visibles.has(o.id) || o.alert > 0 || o.id === activeTab)
           .map((o) => ({ ...o, label: ongletsMetier.libelles[o.id] ? libelleOu(t, `tb.om.${ongletsMetier.metier}.${o.id}`, ongletsMetier.libelles[o.id]) : o.label }))
-          .map((onglet) => { const { id, Icone, label, count, alert } = onglet; return (
+          .map((onglet) => { const { id, Icone, label, count, alert, verrouille } = onglet; return (
           <button key={id}
             className={[styles.navTab, activeTab === id ? styles.navTabActive : ""].join(" ")}
             onClick={() => setActiveTab(id)}>
             <Icone size={16} aria-hidden="true" /> {label}
+            {verrouille && <Lock size={12} aria-label={t("vrp.pro")} style={{ opacity: 0.6 }} />}
             {count !== null && count !== undefined && count > 0 && (
               <span className={alert > 0 ? styles.navBadgeAlert : styles.navBadge}>{alert > 0 ? alert : count}</span>
             )}
@@ -4738,6 +4738,11 @@ export default function VendorDashboard() {
             </p>
           </div>
 
+          {/* Onglet Clients au Pro (découpage des formules, 31/12/2026). */}
+          {outils.ferme("fichierClients") ? (
+            <VerrouPanneau planRequis={outils.planRequis("fichierClients")} titre={t("vrp.clients.titre")} texte={t("vrp.clients.texte")}
+              contenu={[t("vrp.clients.c1"), t("vrp.clients.c2"), t("vrp.clients.c3"), t("vrp.clients.c4")]} />
+          ) : (<>
           {/* ── Faire noter les clients servis hors du site (2026-12-06) ── */}
           <InviterAvis token={token} />
 
@@ -4807,6 +4812,7 @@ export default function VendorDashboard() {
               ))}
             </div>
           )}
+          </>)}
         </div>
       )}
 

@@ -9,6 +9,8 @@ import styles from "./PartnerBusinessManager.module.css";
 import ModalitesPaiementPartenaire from "./ModalitesPaiementPartenaire";
 import { useI18n } from "../../context/I18nContext";
 import { libelleOu, nomPaysLangue } from "../../utils/localeLangue";
+import { useOutils } from "../../hooks/useOutils";
+import VerrouOutil from "../VerrouOutil/VerrouOutil.jsx";
 
 // Booking Engine — Éligibilité (2026-09) — voir server/services/eligibilityEngine.js.
 // Chaînes vides pour les champs numériques (pas 0/null) pour que les <input
@@ -71,6 +73,9 @@ const PartnerBusinessManager = () => {
   const { t, lang } = useI18n();
   const { success, error } = useToast();
   const { COUNTRIES_CONFIG, symboleDe } = useCurrency();
+  // Le Gratuit garde SA entreprise ; en gérer plusieurs ouvre au Pro
+  // (découpage des formules, exploitant 31/12/2026).
+  const outils = useOutils();
 
   const [businesses, setBusinesses] = useState([]);
   const [loading, setLoading]       = useState(true);
@@ -225,8 +230,13 @@ const PartnerBusinessManager = () => {
             {t("ent.intro")}
           </p>
         </div>
-        <button className={styles.addBtn} onClick={openCreate}>{t("ent.ajouter")}</button>
+        {!(businesses.length >= 1 && outils.ferme("multiEntreprises")) && (
+          <button className={styles.addBtn} onClick={openCreate}>{t("ent.ajouter")}</button>
+        )}
       </div>
+      {businesses.length >= 1 && (
+        <VerrouOutil outils={outils} feature="multiEntreprises" nom={t("vrp.entreprises.nom")} lecture={t("vrp.entreprises.lecture")} />
+      )}
 
       {businesses.length === 0 && !showForm && (
         <div className={styles.empty}>

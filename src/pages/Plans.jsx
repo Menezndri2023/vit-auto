@@ -210,6 +210,10 @@ export default function Plans() {
         { ok: true,  text: t("plans.f.topRank") },
         { ok: true,  text: t("plans.f.perfStats") },
         { ok: true,  text: t("plans.f.shortLink", { lien: "vit-auto.com/p/<nom>" }) },
+        // Découpage des formules (exploitant 31/12/2026) : outils passés au Pro.
+        { ok: true,  text: t("plans.f.maFlotte") },
+        { ok: true,  text: t("plans.f.fichierClients") },
+        { ok: true,  text: t("plans.f.multiEntreprises") },
         { ok: true,  text: t("plans.f.userSeats", { n: PLAN_SEATS.business }) },
         { ok: true,  text: t("plans.f.support", { n: PLAN_SUPPORT_SLA_HOURS.business }) },
         { ok: true,  text: t(PLACES_VITRINE_PAR_PLAN.business > 1 ? "plans.f.seats" : "plans.f.seat", { n: PLACES_VITRINE_PAR_PLAN.business }) },

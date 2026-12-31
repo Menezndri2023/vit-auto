@@ -134,7 +134,9 @@ describe("statut du compte et Outils Pro", () => {
     expect(screen.getByRole("link", { name: /Passer à l'Espace Pro/ })).toBeInTheDocument();
   });
 
-  it("Mon espace n'affiche plus la carte « Ma formule » : un lien mène à Mon compte", async () => {
+  // « Ma formule » à un seul endroit, Mon compte (exploitant 31/12/2026) :
+  // ni carte ni lien en double dans l'espace partenaire.
+  it("Mon espace n'affiche ni la carte « Ma formule » ni de lien en double", async () => {
     const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", partnerActivity: "loueur", activity: "loueur", sellerType: "professionnel" });
     connecter(p);
     simulerApi({ user: p, routes: {
@@ -143,8 +145,8 @@ describe("statut du compte et Outils Pro", () => {
       "/api/subscriptions/me": { subscription: { plan: "free" }, includedBoosts: { total: 0, restants: 0 }, commissions: { actuelle: { location: 0.15 } } },
     } });
     renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
-    const lien = await screen.findByRole("link", { name: /Ma formule/ }, ATTENTE);
-    expect(lien.getAttribute("href")).toBe("/profile?onglet=formule");
+    await screen.findByRole("link", { name: /Outils Pro/ }, ATTENTE);
+    expect(screen.queryByRole("link", { name: /Ma formule/ })).toBeNull();
     expect(document.querySelector("[data-ma-formule]")).toBeNull();
   });
 

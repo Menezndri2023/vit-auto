@@ -1864,6 +1864,14 @@ const startServer = async () => {
     });
     // Commandes d'abonnement de septembre sans devise (accord de l'exploitant,
     // 28/12/2026) : plus affichées aux partenaires comme sommes dues en USD.
+    // Découpage des formules (exploitant 31/12/2026) : partenaires pour qui le
+    // partage de vitrine, Ma flotte, le fichier clients et les entreprises
+    // multiples se ferment, prévenus UNE fois (application + e-mail).
+    await runOnceMigration("annonce-decoupage-formules-2026-12-31", async () => {
+      const { annoncerDecoupageFormules } = await import("./services/annonceDecoupageFormules.js");
+      const r = await annoncerDecoupageFormules();
+      logger.info(`[Migration] découpage des formules : ${r.prevenus} partenaire(s) prévenu(s), ${r.emails} e-mail(s), sur ${r.examines}.`);
+    });
     await runOnceMigration("commandes-sans-devise-expirees-2026-12-28", async () => {
       const { expirerCommandesSansDevise } = await import("./services/finance/commandesAnciennes.js");
       logger.info(`[Migration] ${await expirerCommandesSansDevise()} abonnement(s) avec commande sans devise passée(s) en « failed ».`);

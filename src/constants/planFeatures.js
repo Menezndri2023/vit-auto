@@ -43,6 +43,10 @@ export const FEATURE_MIN_PLAN = {
   showroom:                 "business",
   crmLeadsDevis:            "business",
   lienCourtVitrine:         "business",
+  // Découpage des formules (exploitant 31/12/2026), même grille que le serveur.
+  maFlotte:                 "business",
+  fichierClients:           "business",
+  multiEntreprises:         "business",
   incotermsMultiples:       "business",
   alerteStockBas:           "business",
   importCatalogue:          "free",

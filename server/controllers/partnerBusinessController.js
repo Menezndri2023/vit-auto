@@ -6,6 +6,7 @@ import { getConfig } from "../services/pricingEngine.js";
 import { validerChoix, SERVICES_MODALITES, ECHEANCES_SOLDE } from "../services/payment/modalites.js";
 import { optionsPartenaireEnDevise } from "../services/rentalOptions.js";
 import { deviseDuPays } from "../utils/montantLocal.js";
+import { outilOuvert, messageRefus } from "../services/planAccess.js";
 
 // Au-delà, il s'agit probablement d'un abus (ou d'un vrai besoin qui mérite
 // une discussion avec VIT AUTO plutôt qu'un formulaire libre) — large marge
@@ -46,6 +47,16 @@ export const createBusiness = async (req, res) => {
     }
 
     const count = await PartnerBusiness.countDocuments({ owner: req.user._id });
+    // Le Gratuit garde SA entreprise (politique de location, modalités de
+    // paiement : il en a besoin pour traiter ses réservations) ; en gérer
+    // plusieurs ouvre au Pro (découpage des formules, exploitant 31/12/2026).
+    // Les entreprises déjà créées restent, seule la création est verrouillée.
+    if (count >= 1) {
+      const acces = await outilOuvert(req.user, "multiEntreprises");
+      if (!acces.ouvert) {
+        return res.status(403).json({ message: messageRefus("multiEntreprises"), code: "PLAN_REQUIS", feature: "multiEntreprises", planRequis: acces.planRequis });
+      }
+    }
     if (count >= MAX_BUSINESSES_PER_PARTNER) {
       return res.status(403).json({ message: `Limite de ${MAX_BUSINESSES_PER_PARTNER} entreprises atteinte. Contactez le support VIT AUTO.` });
     }

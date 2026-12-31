@@ -66,10 +66,16 @@ export const FEATURE_MIN_PLAN = {
   importFlotte:      "free",            // import CSV / Excel / Google Sheets
   showroom:          "business",        // page showroom publique personnalisée
   crmLeadsDevis:     "business",        // leads et devis du PMS
-  // Lien court /p/<nom> + QR code de la vitrine partageable. La PAGE
-  // /partner/<id> reste publique à tous les paliers (décision de l'exploitant,
-  // 2026-09-25) : ce qui s'achète, c'est une adresse imprimable.
+  // Partage de la vitrine : lien à partager, lien court /p/<nom>, QR code,
+  // liens par canal (découpage des formules, exploitant 31/12/2026). La PAGE
+  // /partner/<id> reste publique à tous les paliers : les clients doivent
+  // voir qui publie l'annonce ; ce qui s'achète, c'est l'outil de partage.
   lienCourtVitrine:  "business",
+  // Découpage des formules (exploitant 31/12/2026) : le Gratuit garde ce qu'il
+  // faut pour traiter son métier ; ces outils de gestion ouvrent au Pro.
+  maFlotte:          "business",        // espace « Ma flotte » (/partner-pms), hors accord Fondateur et dossier
+  fichierClients:    "business",        // onglet Clients (fichier et historique des clients)
+  multiEntreprises:  "business",        // plusieurs entreprises — le Gratuit garde la sienne
   // Plusieurs prix pour un même véhicule d'export, un par Incoterm (FOB, CIF,
   // CFR…). Le partenaire les saisit depuis son tableau de bord importateur ;
   // l'acheteur voit le devis correspondant à l'Incoterm qu'il choisit. Le

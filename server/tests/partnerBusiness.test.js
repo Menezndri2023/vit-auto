@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import * as pb from "../controllers/partnerBusinessController.js";
 import PartnerBusiness from "../models/PartnerBusiness.js";
 import Vehicle from "../models/Vehicle.js";
-import { createUser } from "./helpers/fixtures.js";
+import { createUser, donnerPalier } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
 const minimalBusiness = (overrides = {}) => ({
@@ -41,6 +41,8 @@ describe("partnerBusinessController", () => {
 
   it("ne marque par défaut que la dernière entreprise créée avec isDefault:true", async () => {
     const partner = await createUser({ role: "partenaire" });
+    // Plusieurs entreprises : outil du Pro (découpage des formules, 31/12/2026).
+    await donnerPalier(partner, "business");
     const first = await PartnerBusiness.create({ owner: partner._id, ...minimalBusiness(), isDefault: true });
 
     const { req, res } = mockReqRes({

@@ -23,11 +23,21 @@ const appeler = async (handler, { user = null, params = {} } = {}) => {
 describe("Vitrine partenaire — le lien partageable", () => {
   it("rend au partenaire une adresse qui pointe sur SA vitrine", async () => {
     const p = await createUser({ role: "partenaire" });
+    await donnerPalier(p, "business");
     await createVehicleDoc({ owner: p._id, status: "approved", available: true });
 
     const res = await appeler(maVitrine, { user: p });
     expect(res.body.lien).toBe(`${SITE_PUBLIC}/partner/${p._id}`);
     expect(res.body.annonces).toBe(1);
+  });
+
+  // Découpage des formules (exploitant 31/12/2026) : l'outil de partage
+  // (lien, lien court, QR) est au Pro ; la page publique, elle, reste.
+  it("refuse l'outil de partage à un partenaire gratuit, en disant ce qui l'ouvre", async () => {
+    const p = await createUser({ role: "partenaire" });
+    const res = await appeler(maVitrine, { user: p });
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toMatchObject({ code: "PLAN_REQUIS", feature: "lienCourtVitrine", planRequis: "business" });
   });
 
   // La page reste publique à tous les paliers — c'est le lien COURT qui
@@ -102,10 +112,14 @@ describe("Vitrine partenaire — le lien partageable", () => {
       const admin = await createUser({ role: "admin" });
       const p = await createUser({ role: "partenaire", business: { companyName: "Plan Gratuit" } });
 
+      // Partenaire gratuit : l'administrateur partage l'adresse publique, sans
+      // le lien court que le palier du partenaire n'ouvre pas — même si
+      // l'administrateur, lui, passerait tous les verrous.
       const vueAdmin = (await appeler(vitrineDunPartenaire, { user: admin, params: { id: String(p._id) } })).body;
-      const vuePartenaire = (await appeler(maVitrine, { user: p })).body;
-      expect(vueAdmin.lienCourtOuvert).toBe(vuePartenaire.lienCourtOuvert);
-      expect(vueAdmin.lienCourt).toBe(vuePartenaire.lienCourt);
+      expect(vueAdmin.lien).toBe(`${SITE_PUBLIC}/partner/${p._id}`);
+      expect(vueAdmin.lienCourtOuvert).toBe(false);
+      expect(vueAdmin.lienCourt).toBeNull();
+      expect(vueAdmin.qr).toBeNull();
     });
 
     it("refuse un compte fermé, un client, ou un identifiant inconnu", async () => {

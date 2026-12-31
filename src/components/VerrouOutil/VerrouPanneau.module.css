@@ -1,0 +1,28 @@
+/* Section réservée à une formule : une invitation sobre, pas une alerte. */
+.panneau {
+  margin: 8px 0 16px; padding: 22px 22px 20px;
+  border: 1px solid var(--c-border, #e5eaf5); border-radius: 14px;
+  background: linear-gradient(180deg, var(--c-bg-subtle, #f0f4ff) 0%, var(--c-bg-card, #fff) 70%);
+  color: var(--c-text-secondary, #4a5876);
+}
+.pastille {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--c-brand, #0f1b3f); color: #fff;
+  font-size: .74rem; font-weight: 700; letter-spacing: .02em;
+}
+.titre { margin: 12px 0 6px; font-size: 1.08rem; font-weight: 800; color: var(--c-text-primary, #0f1b3f); }
+.texte { margin: 0 0 12px; font-size: .9rem; line-height: 1.5; }
+.liste { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.liste li { display: flex; align-items: flex-start; gap: 8px; font-size: .88rem; line-height: 1.4; color: var(--c-text-primary, #0f1b3f); }
+.liste li svg { flex: none; margin-top: 2px; color: var(--c-success, #10b981); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 18px; border-radius: 10px;
+  background: var(--c-primary, #ff4d2d); color: #fff; font-weight: 700; font-size: .9rem;
+  text-decoration: none;
+}
+.bouton:hover { background: var(--c-primary-dark, #e03519); }
+.note { font-size: .78rem; color: var(--c-text-muted, #8493b0); }
+@media (min-width: 720px) { .liste { grid-template-columns: 1fr 1fr; } }

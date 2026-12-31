@@ -109,6 +109,13 @@ export const maVitrine = async (req, res) => {
     const id = req.user?.teamOf || req.user?._id;
     const partenaire = await User.findById(id).select("firstName lastName business.companyName vitrineSlug role isActive").lean();
     if (!partenaire) return res.status(404).json({ message: "Partenaire introuvable." });
+    // Partage de la vitrine au Pro (découpage des formules, exploitant
+    // 31/12/2026) : la page /partner/<id> reste publique, mais l'outil de
+    // partage (lien, lien court, QR, liens par canal) ne s'ouvre qu'au palier.
+    const acces = await outilOuvert({ _id: partenaire._id, role: "partenaire" }, "lienCourtVitrine");
+    if (!acces.ouvert) {
+      return res.status(403).json({ message: messageRefus("lienCourtVitrine"), code: "PLAN_REQUIS", feature: "lienCourtVitrine", planRequis: acces.planRequis });
+    }
     res.json(await composerVitrine(partenaire, req.user));
   } catch (err) {
     logger.error("maVitrine:", err);

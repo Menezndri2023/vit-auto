@@ -7,6 +7,7 @@ import { useCurrency } from "../context/CurrencyContext";
 import { AlertTriangle, BarChart3, Building2, Car, CheckCircle2, ClipboardList, CreditCard, Crown, Eye, FilePen, FileText, Globe, Handshake, House, Landmark, Link2, Lock, MapPin, Medal, Menu, MessageCircle, MousePointerClick, Package, PenLine, Plus, Rocket, Save, ScrollText, Search, Send, ShieldCheck, Star, Store, Target, Trash2, TrendingUp, Trophy, Upload, UserRound, XCircle, Zap, LifeBuoy, Hourglass } from "lucide-react";
 import styles from "./PartnerPMSDashboard.module.css";
 import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
+import VerrouPanneau from "../components/VerrouOutil/VerrouPanneau.jsx";
 import { useOutils } from "../hooks/useOutils";
 import useValidationPartenaire, { estValide } from "../hooks/useValidationPartenaire";
 import CompteVerifie from "../components/CompteVerifie/CompteVerifie";
@@ -1471,7 +1472,18 @@ export default function PartnerPMSDashboard() {
     if (!["partenaire", "admin"].includes(user.role)) { navigate("/register?role=partenaire"); }
   }, [user, navigate]);
 
+  // « Ma flotte » au Pro (découpage des formules, exploitant 31/12/2026) :
+  // l'accord Fondateur et la fiche entreprise (qui renvoie au dossier)
+  // restent ouverts ; le reste de l'espace montre ce qu'il contient.
+  const outilsEspace = useOutils();
+  const SECTIONS_OUVERTES = ["onboarding", "company"];
   const renderSection = () => {
+    if (outilsEspace.ferme("maFlotte") && !SECTIONS_OUVERTES.includes(activeSection)) {
+      return (
+        <VerrouPanneau planRequis={outilsEspace.planRequis("maFlotte")} titre={t("vrp.flotte.titre")} texte={t("vrp.flotte.texte")}
+          contenu={[t("vrp.flotte.c1"), t("vrp.flotte.c2"), t("vrp.flotte.c3"), t("vrp.flotte.c4"), t("vrp.flotte.c5"), t("vrp.flotte.c6")]} />
+      );
+    }
     switch (activeSection) {
       case "home":        return <HomeSection token={token} user={user} onNav={onNav} businessId={businessId} />;
       case "onboarding":  return <OnboardingSection token={token} />;

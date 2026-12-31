@@ -3,6 +3,8 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useI18n } from "../../context/I18nContext";
 import styles from "./VitrinePartage.module.css";
 import { CANAUX_VITRINE, lienAvecCanal } from "../../utils/lienCanal";
+import { Link } from "react-router-dom";
+import Ico from "../Icone/Ico";
 
 // ── Le lien que le partenaire donne à ses clients ──────────────────────────
 //
@@ -28,14 +30,22 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
   const [erreur, setErreur] = useState(null);
   const [copie, setCopie] = useState(null);
   const [canal, setCanal] = useState("");
+  // Partage de la vitrine au Pro (découpage des formules, 31/12/2026) : le
+  // serveur répond 403 PLAN_REQUIS ; on dit ce que l'outil contient.
+  const [verrou, setVerrou] = useState(null);
 
   useEffect(() => {
     if (!token) return undefined;
     let annule = false;
     const url = partenaireId ? `/api/partenaires/${partenaireId}/vitrine` : "/api/partenaires/ma-vitrine";
     fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d) => { if (!annule) setVitrine(d); })
+      .then(async (r) => {
+        if (r.ok) return r.json();
+        const corps = await r.json().catch(() => ({}));
+        if (corps?.code === "PLAN_REQUIS") return { verrou: corps };
+        throw new Error(String(r.status));
+      })
+      .then((d) => { if (annule) return; if (d?.verrou) setVerrou(d.verrou); else setVitrine(d); })
       .catch(() => { if (!annule) setErreur(t("vtr.indispo")); });
     return () => { annule = true; };
   }, [partenaireId, token, t]);
@@ -62,6 +72,17 @@ export default function VitrinePartage({ partenaireId = null, compact = false })
     copier(url, "partage");
   };
 
+  if (verrou) {
+    return (
+      <section className={styles.carte} aria-labelledby="vitrine-partage-titre" data-vitrine-verrou>
+        <div className={styles.entete}>
+          <h3 className={styles.titre} id="vitrine-partage-titre"><Ico e="🔒" /> {t("vtr.titre")}</h3>
+        </div>
+        <p className={styles.sous}>{t(verrou.planRequis === "exportateur" ? "vtr.verrouPremium" : "vtr.verrouPro")}</p>
+        <Link to="/plans" className={styles.bouton}>{t("vtr.voirPlans")}</Link>
+      </section>
+    );
+  }
   if (erreur && !vitrine) return <div className={styles.carte}><p className={styles.alerte}>{erreur}</p></div>;
   if (!vitrine) return null;
 
