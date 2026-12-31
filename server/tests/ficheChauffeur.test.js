@@ -49,11 +49,15 @@ describe("Fiche chauffeur — publication", () => {
     expect(fixe.body.driver.prixDevise).toBe("MAD");
   });
 
-  it("avec véhicule : description et carte grise + assurance exigées ; pièces privées, seule leur présence est publique", async () => {
+  it("avec véhicule : description exigée, carte grise + assurance facultatives (31/12) ; pièces privées, seule leur présence est publique", async () => {
     const p = await partenaire();
     const sansPieces = await publier(p, fiche({ vehiculePersonnel: true, images: [IMG], vehicule: { marque: "Dacia", modele: "Lodgy", places: 6 } }));
-    expect(sansPieces.status).toHaveBeenCalledWith(400);
-    expect(sansPieces.body.message).toMatch(/carte grise/);
+    expect(sansPieces.status).toHaveBeenCalledWith(201);
+    const sansPiecesDoc = await Driver.findById(sansPieces.body.driver._id);
+    sansPiecesDoc.status = "approved"; await sansPiecesDoc.save();
+    const mSans = mockReqRes({ params: { id: String(sansPiecesDoc._id) } });
+    await getDriverPublic(mSans.req, mSans.res);
+    expect(mSans.res.body.driver.vehiculeAssure).toBeFalsy();
     const sansDescription = await publier(p, fiche({ vehiculePersonnel: true, images: [IMG], vehiculeDocuments: { carteGrise: IMG, assurance: IMG } }));
     expect(sansDescription.body.message).toMatch(/marque, modèle/);
 
