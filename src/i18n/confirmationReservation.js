@@ -16,7 +16,7 @@ const confirmationReservation = {
   "bs.titre.confirmee": { fr: "Réservation confirmée !", en: "Booking confirmed!", ar: "تم تأكيد الحجز!", es: "¡Reserva confirmada!", zh: "预订已确认！" },
   "bs.merci": { fr: "Merci", en: "Thank you", ar: "شكرًا", es: "Gracias", zh: "谢谢" },
   "bs.recapCi": { fr: "Le récapitulatif de votre commande est ci-dessous.", en: "Your order summary is below.", ar: "ملخص طلبك أدناه.", es: "El resumen de su pedido está abajo.", zh: "您的订单摘要如下。" },
-  "bs.contratCi": { fr: "Votre contrat numérique est généré ci-dessous.", en: "Your digital contract is generated below.", ar: "تم إنشاء عقدك الرقمي أدناه.", es: "Su contrato digital se genera abajo.", zh: "您的电子合同已在下方生成。" },
+  "bs.contratCi": { fr: "Votre reçu de réservation est généré ci-dessous.", en: "Your booking receipt is generated below.", ar: "تم إنشاء إيصال حجزك أدناه.", es: "Su recibo de reserva se genera abajo.", zh: "您的预订收据已在下方生成。" },
   "bs.maintenant": { fr: "Ce qui se passe maintenant", en: "What happens now", ar: "ما الذي يحدث الآن", es: "Qué ocurre ahora", zh: "接下来会发生什么" },
   "bs.e1a": { fr: "Votre demande a été", en: "Your request has been", ar: "تم", es: "Su solicitud ha sido", zh: "您的请求已" },
   "bs.e1b": { fr: "transmise directement au partenaire", en: "sent directly to the partner", ar: "إرسال طلبك مباشرة إلى الشريك", es: "enviada directamente al socio", zh: "直接发送给合作伙伴" },

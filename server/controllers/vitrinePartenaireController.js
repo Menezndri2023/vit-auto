@@ -99,6 +99,13 @@ async function composerVitrine(partenaire, demandeur) {
 // ── Le partenaire demande SA vitrine ───────────────────────────────────────
 export const maVitrine = async (req, res) => {
   try {
+    // Le compte administrateur n'a pas de vitrine à partager : ouvert depuis
+    // l'espace partenaire, « Ma vitrine » donnait SON lien, et l'aperçu partagé
+    // affichait « Admin VIT AUTO » au lieu du partenaire (signalé le 31/12/2026).
+    // Les vitrines des partenaires se partagent depuis Comptes › Vitrine.
+    if (req.user?.role === "admin" && !req.user?.teamOf) {
+      return res.status(403).json({ message: "Le compte administrateur n'a pas de vitrine : partagez celle d'un partenaire depuis Comptes › Vitrine." });
+    }
     const id = req.user?.teamOf || req.user?._id;
     const partenaire = await User.findById(id).select("firstName lastName business.companyName vitrineSlug role isActive").lean();
     if (!partenaire) return res.status(404).json({ message: "Partenaire introuvable." });

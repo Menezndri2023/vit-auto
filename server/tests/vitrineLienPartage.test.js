@@ -176,3 +176,15 @@ describe("Vitrine partenaire — le lien partageable", () => {
     });
   });
 });
+
+describe("Vitrine — compte administrateur (31/12/2026)", () => {
+  it("« Ma vitrine » est refusée à l'administrateur, qui partage celle d'un partenaire", async () => {
+    const admin = await createUser({ role: "admin" });
+    const p = await createUser({ role: "partenaire" });
+    const refus = await appeler(maVitrine, { user: admin });
+    expect(refus.statusCode).toBe(403);
+    expect(refus.body.lien).toBeUndefined();
+    const sienne = await appeler(vitrineDunPartenaire, { user: admin, params: { id: String(p._id) } });
+    expect(sienne.body.lien).toBe(`${SITE_PUBLIC}/partner/${p._id}`);
+  });
+});

@@ -3832,7 +3832,9 @@ export default function VendorDashboard() {
           <MissionsChauffeur orders={allOrders} onAccepter={handleConfirm}
             onStatut={(o, cible) => (cible === "preparing" ? handlePrepare(o.id) : handleInProgress(o.id))}
             onOuvrir={(id) => handleGerer({ id })} onDiscuter={handleContactClient} />
-          <VitrinePartage />
+          {/* Pas de « Ma vitrine » pour l'administrateur : son lien n'est pas celui
+              d'un partenaire (31/12/2026) — il partage depuis Comptes › Vitrine. */}
+          {user?.role !== "admin" && <VitrinePartage />}
           {/* KPIs */}
           <div className={styles.kpiGrid}>
             <div className={styles.kpiCard} style={{ borderTopColor: "#1e3a6e" }}>

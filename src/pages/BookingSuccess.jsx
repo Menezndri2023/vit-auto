@@ -197,7 +197,7 @@ const BookingSuccess = () => {
         </div>
       )}
 
-      {/* ── Contrat digital ───────────────────── */}
+      {/* ── Reçu de réservation ───────────────── */}
       {!isPiece && (
       <div className={styles.contract} id="contract-to-print">
         {/* En-tête contrat */}
@@ -207,7 +207,7 @@ const BookingSuccess = () => {
             <span>Location & Vente de véhicules</span>
           </div>
           <div className={styles.contractMeta}>
-            <div><span>N° Contrat</span><strong>{contractNumber}</strong></div>
+            <div><span>N° de reçu</span><strong>{contractNumber}</strong></div>
             <div><span>Date émission</span><strong>{today}</strong></div>
             <div>
               <span>Type</span>
@@ -221,7 +221,7 @@ const BookingSuccess = () => {
         <div className={styles.contractBody}>
           {/* Parties */}
           <div className={styles.contractSection}>
-            <h2>Parties du contrat</h2>
+            <h2>Parties</h2>
             <div className={styles.partiesGrid}>
               <div className={styles.party}>
                 <h3>{isEssai ? "Le Vendeur" : "Le Bailleur"}</h3>
@@ -356,7 +356,10 @@ const BookingSuccess = () => {
         </div>
 
         <div className={styles.contractFooter}>
-          <p>Ce document constitue un contrat légalement opposable entre les parties.</p>
+          {/* Aligné sur le reçu /contract (accord de l'exploitant, 31/12/2026) : ce
+              document récapitule la demande et son acceptation ; il n'est pas un
+              contrat de location définitif. */}
+          <p>Ce document est un reçu de réservation : il ne remplace pas un contrat de location définitif, que le partenaire peut délivrer s'il le souhaite.</p>
           <p>VIT AUTO — {today} — Réf. {contractNumber}</p>
         </div>
       </div>
