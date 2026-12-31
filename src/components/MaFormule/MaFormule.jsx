@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
 import { LIBELLE_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS } from "../../constants/planFeatures";
 import { useOffrePartenaire } from "../../hooks/useOffrePartenaire";
+import { useI18n } from "../../context/I18nContext";
+import { localeDe } from "../../utils/localeLangue";
 import styles from "./MaFormule.module.css";
 
 // Carte « Ma formule » de l'espace partenaire (lot C, 2026-12-11).
@@ -33,10 +35,10 @@ function metiersAffiches(activites, commissions) {
   return choisis.length ? choisis : toutes;
 }
 
-const pct = (t) => `${(Math.round(t * 1000) / 10).toLocaleString("fr-FR")} %`;
-const dateFr = (d) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "UTC" });
+const pct = (t, loc = "fr-FR") => `${(Math.round(t * 1000) / 10).toLocaleString(loc)} %`;
+const dateFr = (d, loc = "fr-FR") => new Date(d).toLocaleDateString(loc, { timeZone: "UTC" });
 const SYMBOLE = { MAD: "DH", XOF: "FCFA", XAF: "FCFA", EUR: "€" };
-const montant = (n, devise) => `${Math.round(n).toLocaleString("fr-FR")} ${SYMBOLE[devise] || devise}`;
+const montant = (n, devise, loc = "fr-FR") => `${Math.round(n).toLocaleString(loc)} ${SYMBOLE[devise] || devise}`;
 const NOM_ACTIVITE = {
   location: "locations", chauffeur: "missions de chauffeur", activite: "réservations de loisirs", essai: "ventes de véhicules",
   piece: "ventes de pièces", leasing: "financements", import_export: "prestations import-export",
@@ -62,10 +64,11 @@ function seuilRentabilite(prixPro, commissions, metiers) {
 }
 
 function Taux({ grille, metiers }) {
+  const { t, lang } = useI18n();
   return (
     <ul className={styles.taux}>
       {metiers.filter((m) => grille[m] != null).map((m) => (
-        <li key={m}><span>{LIBELLE_METIER[m] || m}</span> <strong>{pct(grille[m])}</strong></li>
+        <li key={m}><span>{LIBELLE_METIER[m] ? t(`mfo.met.${m}`) : m}</span> <strong>{pct(grille[m], localeDe(lang))}</strong></li>
       ))}
     </ul>
   );
@@ -82,15 +85,17 @@ function Taux({ grille, metiers }) {
  * @param {{montant:number,devise:string}} [p.prixPro] prix mensuel du Pro dans la devise du partenaire
  */
 export default function MaFormule({ statut, plan, finLe, miseEnAvant, commissions, activites, prixPro }) {
+  const { t, lang } = useI18n();
+  const loc = localeDe(lang);
   const palier = statut === "abonne" ? plan : statut === "offre" ? "business" : "free";
-  const nom = statut === "offre" ? "Offre Partenaire Fondateur" : statut === "abonne" ? (LIBELLE_PLAN[palier] || palier) : "Gratuit";
-  const espace = statut === "gratuit" ? "Espace Gratuit" : "Espace Pro";
+  const nom = statut === "offre" ? t("mfo.offre") : statut === "abonne" ? (LIBELLE_PLAN[palier] || palier) : t("mfo.gratuit");
+  const espace = statut === "gratuit" ? t("mfo.espaceGratuit") : t("mfo.espacePro");
   const secteurs = PLAN_SECTEURS[palier], annonces = PLAN_QUOTA_ANNONCES[palier];
   const inclus = [
-    secteurs == null ? "Métiers illimités" : `${secteurs} métier${secteurs > 1 ? "s" : ""}`,
-    annonces == null ? "Annonces illimitées" : `${annonces} annonces`,
-    `${PLAN_SEATS[palier] ?? 1} accès`,
-    `Support sous ${PLAN_SUPPORT_SLA_HOURS[palier] ?? 72} h`,
+    secteurs == null ? t("mfo.metiersIllimites") : t("mfo.nMetiers", { n: secteurs }),
+    annonces == null ? t("mfo.annoncesIllimitees") : t("mfo.nAnnonces", { n: annonces }),
+    t("mfo.acces", { n: PLAN_SEATS[palier] ?? 1 }),
+    t("mfo.support", { h: PLAN_SUPPORT_SLA_HOURS[palier] ?? 72 }),
   ];
   const metiers = commissions?.actuelle ? metiersAffiches(activites, commissions.actuelle) : [];
   const rentable = statut === "gratuit" ? seuilRentabilite(prixPro, commissions, metiers) : null;
@@ -102,54 +107,54 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
   return (
     <section className={`${styles.carte} ${statut === "gratuit" ? styles.gratuit : styles.pro}`} aria-labelledby="ma-formule-titre" data-ma-formule={statut}>
       <div className={styles.entete}>
-        <h2 id="ma-formule-titre" className={styles.titre}>Ma formule</h2>
+        <h2 id="ma-formule-titre" className={styles.titre}>{t("mfo.titre")}</h2>
         <span className={styles.badge}>{nom}</span>
         <span className={styles.espace}>{espace}</span>
       </div>
 
       <p className={styles.validite}>
-        {statut === "offre" && <>Espace Pro offert{finLe ? ` jusqu'au ${dateFr(finLe)}` : ""}, avec commission réduite, au titre de votre Offre Partenaire Fondateur.</>}
-        {statut === "abonne" && <>Abonnement {nom} actif{finLe ? ` jusqu'au ${dateFr(finLe)}` : ""}.</>}
-        {statut === "gratuit" && <>Sans frais d'inscription ni de publication.</>}
+        {statut === "offre" && (finLe ? t("mfo.valOffreJusque", { date: dateFr(finLe, loc) }) : t("mfo.valOffre"))}
+        {statut === "abonne" && (finLe ? t("mfo.valAbonneJusque", { nom, date: dateFr(finLe, loc) }) : t("mfo.valAbonne", { nom }))}
+        {statut === "gratuit" && t("mfo.valGratuit")}
       </p>
 
-      <ul className={styles.inclus} aria-label="Inclus dans votre formule">
+      <ul className={styles.inclus} aria-label={t("mfo.inclus")}>
         {inclus.map((x) => <li key={x}>{x}</li>)}
         {miseEnAvant?.total > 0 && (
-          <li><Star size={14} aria-hidden="true" /> {miseEnAvant.restants}/{miseEnAvant.total} mise{miseEnAvant.total > 1 ? "s" : ""} en avant incluse{miseEnAvant.total > 1 ? "s" : ""} ce mois-ci</li>
+          <li><Star size={14} aria-hidden="true" /> {t("mfo.miseEnAvant", { r: miseEnAvant.restants, t: miseEnAvant.total })}</li>
         )}
       </ul>
 
       {metiers.length > 0 && (
         <div className={styles.commission}>
-          <p className={styles.sousTitre}>Votre commission{commissions.future ? " aujourd'hui" : ""}</p>
+          <p className={styles.sousTitre}>{commissions.future ? t("mfo.commissionAuj") : t("mfo.commission")}</p>
           <Taux grille={commissions.actuelle} metiers={metiers} />
           {commissions.future && commissions.aPartirDu && (
             <>
-              <p className={styles.sousTitre}>À partir du {dateFr(commissions.aPartirDu)} (Espace Gratuit)</p>
+              <p className={styles.sousTitre}>{t("mfo.aPartirDu", { date: dateFr(commissions.aPartirDu, loc) })}</p>
               <Taux grille={commissions.future} metiers={metiers} />
-              <p className={styles.note}>Avec l'Espace Pro, vous gardez les taux d'aujourd'hui. Les réservations déjà conclues gardent leur taux.</p>
+              <p className={styles.note}>{t("mfo.noteTaux")}</p>
             </>
           )}
           {commissions.avecPro && statut === "gratuit" && (
             <>
-              <p className={styles.sousTitre}>Avec l'Espace Pro</p>
+              <p className={styles.sousTitre}>{t("mfo.avecPro")}</p>
               <Taux grille={commissions.avecPro} metiers={metiers} />
             </>
           )}
           {rentable && (
             <p className={styles.rentable} data-rentabilite>
-              Le Pro ({montant(prixPro.montant, prixPro.devise)} par mois) se rembourse dès {montant(rentable.seuil, rentable.devise)} de {NOM_ACTIVITE[rentable.metier] || "transactions"} par mois.
+              {t("mfo.rentable", { prix: montant(prixPro.montant, prixPro.devise, loc), seuil: montant(rentable.seuil, rentable.devise, loc), activite: NOM_ACTIVITE[rentable.metier] ? t(`mfo.act.${rentable.metier}`) : t("mfo.act.defaut") })}
             </p>
           )}
         </div>
       )}
 
       <div className={styles.actions}>
-        {statut === "offre" && <Link to="/vendor/pro" className={styles.lien}>Mes outils Pro →</Link>}
-        {statut === "gratuit" && <Link to="/plans" className={styles.lien}>Passer à l'Espace Pro →</Link>}
-        {statut === "gratuit" && offre.ouverte && <Link to="/partner-onboarding" className={styles.lien} data-rejoindre-offre>Rejoindre l'Offre Partenaire Fondateur →</Link>}
-        {statut === "abonne" && palier !== "exportateur" && <Link to="/plans" className={styles.lien}>Voir la formule Premium →</Link>}
+        {statut === "offre" && <Link to="/vendor/pro" className={styles.lien}>{t("mfo.outilsPro")}</Link>}
+        {statut === "gratuit" && <Link to="/plans" className={styles.lien}>{t("mfo.passerPro")}</Link>}
+        {statut === "gratuit" && offre.ouverte && <Link to="/partner-onboarding" className={styles.lien} data-rejoindre-offre>{t("mfo.rejoindre")}</Link>}
+        {statut === "abonne" && palier !== "exportateur" && <Link to="/plans" className={styles.lien}>{t("mfo.voirPremium")}</Link>}
       </div>
     </section>
   );

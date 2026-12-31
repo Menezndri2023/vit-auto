@@ -68,6 +68,14 @@ import fenetresCommunes from "./fenetresCommunes.js";
 import documentsReservation from "./documentsReservation.js";
 import controleService from "./controleService.js";
 import reservationFenetres from "./reservationFenetres.js";
+import sommesDues from "./sommesDues.js";
+import suiviLivraison from "./suiviLivraison.js";
+import doubleAuthentification from "./doubleAuthentification.js";
+import inviterAvis from "./inviterAvis.js";
+import secteursPartenaire from "./secteursPartenaire.js";
+import maFormule from "./maFormule.js";
+import missionsChauffeur from "./missionsChauffeur.js";
+import calendrierPartenaire from "./calendrierPartenaire.js";
 
 const translations = {
 
@@ -900,4 +908,4 @@ const translations = {
 // Fusion des vagues. En cas de clé en double, le module le plus récent gagne —
 // mais i18n.completude.test.js refuse les doublons : deux définitions d'une
 // même clé, c'est une traduction qu'on croit corriger sans effet.
-export default { ...translations, ...accueil, ...pagesPubliques, ...LIBELLES_METIER, ...services, ...pourquoi, ...chrome, ...faq, ...aide, ...catalogue, ...partenaires, ...importExport, ...tarifs, ...connexion, ...logistique, ...reservationActivite, ...reservationsServices, ...bonASavoir, ...espaceClient, ...espacePartenaire, ...tableauBordPartenaire, ...gestionCommande, ...ongletsPartenaire, ...messagesTableauBord, ...fenetresPartenaire, ...publicationAnnonce, ...publicationPieceActivite, ...tableauBordClient, ...confirmationReservation, ...incoterms, ...tableauBordExportateur, ...annonceImportExport, ...conditionsIncoterm, ...suiviImportExport, ...verificationIdentite, ...outilsAvancesPartenaire, ...venteEssai, ...entitesPartenaire, ...importFlotte, ...adhesionFondateur, ...servicesIntervenants, ...missionIntervenant, ...demandeAssurance, ...transactionsImportClient, ...embaucheChauffeur, ...litigesConditions, ...adminLeadsVente, ...espaceTransit, ...statistiquesTableau, ...vitrinePartenaire, ...profilPartenaire, ...suiviReservationTextes, ...reponseReservation, ...avisInvitation, ...devisPublic, ...pagesCompte, ...pagesLien, ...recuReservation, ...finitionsLangues, ...fenetresCommunes, ...documentsReservation, ...controleService, ...reservationFenetres };
+export default { ...translations, ...accueil, ...pagesPubliques, ...LIBELLES_METIER, ...services, ...pourquoi, ...chrome, ...faq, ...aide, ...catalogue, ...partenaires, ...importExport, ...tarifs, ...connexion, ...logistique, ...reservationActivite, ...reservationsServices, ...bonASavoir, ...espaceClient, ...espacePartenaire, ...tableauBordPartenaire, ...gestionCommande, ...ongletsPartenaire, ...messagesTableauBord, ...fenetresPartenaire, ...publicationAnnonce, ...publicationPieceActivite, ...tableauBordClient, ...confirmationReservation, ...incoterms, ...tableauBordExportateur, ...annonceImportExport, ...conditionsIncoterm, ...suiviImportExport, ...verificationIdentite, ...outilsAvancesPartenaire, ...venteEssai, ...entitesPartenaire, ...importFlotte, ...adhesionFondateur, ...servicesIntervenants, ...missionIntervenant, ...demandeAssurance, ...transactionsImportClient, ...embaucheChauffeur, ...litigesConditions, ...adminLeadsVente, ...espaceTransit, ...statistiquesTableau, ...vitrinePartenaire, ...profilPartenaire, ...suiviReservationTextes, ...reponseReservation, ...avisInvitation, ...devisPublic, ...pagesCompte, ...pagesLien, ...recuReservation, ...finitionsLangues, ...fenetresCommunes, ...documentsReservation, ...controleService, ...reservationFenetres, ...sommesDues, ...suiviLivraison, ...doubleAuthentification, ...inviterAvis, ...secteursPartenaire, ...maFormule, ...missionsChauffeur, ...calendrierPartenaire };

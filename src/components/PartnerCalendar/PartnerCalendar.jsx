@@ -1,5 +1,7 @@
 import { useState, useMemo } from "react";
 import styles from "./PartnerCalendar.module.css";
+import { useI18n } from "../../context/I18nContext";
+import { libelleOu, localeDe } from "../../utils/localeLangue";
 
 // Statuts qui occupent réellement un créneau (même liste que la détection de
 // conflit côté serveur — voir server/controllers/bookingController.js) :
@@ -13,6 +15,9 @@ const TYPE_LABELS = { location: "🚗 Location", chauffeur: "👨‍✈️ Chauf
 const TYPE_COLORS = { location: "#2563eb", chauffeur: "#1e3a6e", essai: "#0d9488" };
 
 const DAY_LABELS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+// Hors du français, jours de la semaine par Intl (lundi 1er janvier 2024 en tête).
+const joursDe = (lang) => (lang === "fr" || !lang ? DAY_LABELS
+  : DAY_LABELS.map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(localeDe(lang), { weekday: "short" })));
 
 function startOfDay(d) {
   const x = new Date(d);
@@ -62,6 +67,8 @@ function buildMonthGrid(monthDate) {
  * (VehicleContext.partnerBookings) — aucun appel réseau supplémentaire.
  */
 export default function PartnerCalendar({ bookings }) {
+  const { t, lang } = useI18n();
+  const typeLabel = (type) => (TYPE_LABELS[type] ? libelleOu(t, `pcal.type.${type}`, TYPE_LABELS[type]) : type);
   const [monthDate, setMonthDate] = useState(() => startOfDay(new Date()));
   const [selectedDay, setSelectedDay] = useState(null);
 
@@ -89,7 +96,7 @@ export default function PartnerCalendar({ bookings }) {
 
   const selectedEntries = selectedDay ? dayOccupancy.get(selectedDay.getTime()) || [] : [];
 
-  const monthLabel = monthDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const monthLabel = monthDate.toLocaleDateString(localeDe(lang), { month: "long", year: "numeric" });
   const today = startOfDay(new Date());
 
   return (
@@ -98,20 +105,20 @@ export default function PartnerCalendar({ bookings }) {
         <button type="button" className={styles.navBtn} onClick={() => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1))}>‹</button>
         <h3 className={styles.monthLabel}>{monthLabel}</h3>
         <button type="button" className={styles.navBtn} onClick={() => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1))}>›</button>
-        <button type="button" className={styles.todayBtn} onClick={() => setMonthDate(startOfDay(new Date()))}>Aujourd'hui</button>
+        <button type="button" className={styles.todayBtn} onClick={() => setMonthDate(startOfDay(new Date()))}>{t("pcal.aujourdhui")}</button>
       </div>
 
       <div className={styles.legend}>
-        {Object.entries(TYPE_LABELS).map(([key, label]) => (
+        {Object.keys(TYPE_LABELS).map((key) => (
           <span key={key} className={styles.legendItem}>
             <span className={styles.legendDot} style={{ background: TYPE_COLORS[key] }} />
-            {label}
+            {typeLabel(key)}
           </span>
         ))}
       </div>
 
       <div className={styles.grid}>
-        {DAY_LABELS.map((d) => <div key={d} className={styles.dayHeader}>{d}</div>)}
+        {joursDe(lang).map((d) => <div key={d} className={styles.dayHeader}>{d}</div>)}
         {cells.map((cell, i) => {
           if (!cell) return <div key={i} className={styles.emptyCell} />;
           const key = cell.getTime();
@@ -142,22 +149,22 @@ export default function PartnerCalendar({ bookings }) {
       {selectedDay && (
         <div className={styles.detailPanel}>
           <div className={styles.detailHeader}>
-            <strong>{selectedDay.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</strong>
+            <strong>{selectedDay.toLocaleDateString(localeDe(lang), { weekday: "long", day: "numeric", month: "long" })}</strong>
             <button type="button" className={styles.closeBtn} onClick={() => setSelectedDay(null)}>✕</button>
           </div>
           {selectedEntries.length === 0 ? (
-            <p className={styles.emptyDetail}>Aucune occupation ce jour-là.</p>
+            <p className={styles.emptyDetail}>{t("pcal.aucune")}</p>
           ) : (
             <ul className={styles.detailList}>
               {selectedEntries.map(({ booking }) => (
                 <li key={booking.id} className={styles.detailItem}>
                   <span className={styles.detailBadge} style={{ background: TYPE_COLORS[booking.type] }}>
-                    {TYPE_LABELS[booking.type] || booking.type}
+                    {typeLabel(booking.type)}
                   </span>
                   <div className={styles.detailInfo}>
                     <div className={styles.detailName}>{booking.vehicleName}</div>
                     <div className={styles.detailMeta}>
-                      Réf. {booking.reference || "—"} · {booking.firstName} {booking.lastName}
+                      {t("pcal.ref")} {booking.reference || "—"} · {booking.firstName} {booking.lastName}
                     </div>
                   </div>
                 </li>

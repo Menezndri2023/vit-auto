@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ACTIVITY_LABELS, SECTEUR_LABELS } from "../../constants/partnerTaxonomy";
 import { LIBELLE_PLAN } from "../../constants/planFeatures";
+import { useI18n } from "../../context/I18nContext";
+import { localeDe, libelleOu } from "../../utils/localeLangue";
 
 // ── Secteurs d'activité du partenaire ──────────────────────────────────────
 //
@@ -15,15 +17,17 @@ import { LIBELLE_PLAN } from "../../constants/planFeatures";
 // fait autorité ; ce composant n'autorise rien).
 
 const STATUT = {
-  pending:  { label: "En attente",  bg: "#fef3c7", color: "#b45309" },
-  approved: { label: "Accordé",     bg: "#d1fae5", color: "#047857" },
-  rejected: { label: "Refusé",      bg: "#fee2e2", color: "#dc2626" },
+  pending:  { label: "psc.st.pending",  bg: "#fef3c7", color: "#b45309" },
+  approved: { label: "psc.st.approved", bg: "#d1fae5", color: "#047857" },
+  rejected: { label: "psc.st.rejected", bg: "#fee2e2", color: "#dc2626" },
 };
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "");
+const fmtDate = (d, lang = "fr") => (d ? new Date(d).toLocaleDateString(localeDe(lang), { day: "numeric", month: "long", year: "numeric" }) : "");
 
 export default function PartnerSectors() {
   const { authFetch } = useAuth();
+  const { t, lang } = useI18n();
+  const nomSecteur = (id, repli) => libelleOu(t, `psc.sec.${id}`, repli || SECTEUR_LABELS[id] || id);
   const [data, setData]       = useState(null);
   const [erreur, setErreur]   = useState("");
   const [secteur, setSecteur] = useState("");
@@ -34,7 +38,7 @@ export default function PartnerSectors() {
   const charger = async () => {
     try {
       const r = await authFetch("/api/partner-sectors/me");
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Chargement impossible.");
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || t("psc.chargementImpossible"));
       const d = await r.json();
       // Réponse défensive : une charge inattendue ne doit pas faire tomber
       // tout l'onglet Annonces pour une section.
@@ -61,22 +65,22 @@ export default function PartnerSectors() {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setRetour({ ok: false, message: d.message || "Demande refusée.", planRequis: d.code === "PLAN_REQUIS" });
+        setRetour({ ok: false, message: d.message || t("psc.refusee"), planRequis: d.code === "PLAN_REQUIS" });
       } else {
-        setRetour({ ok: true, message: "Demande envoyée. L'équipe VIT AUTO l'examine avec les documents de votre dossier." });
+        setRetour({ ok: true, message: t("psc.envoyee") });
         setSecteur("");
         setMotif("");
         await charger();
       }
     } catch {
-      setRetour({ ok: false, message: "Erreur réseau, réessayez." });
+      setRetour({ ok: false, message: t("psc.reseau") });
     } finally {
       setEnvoi(false);
     }
   };
 
   if (erreur) return <p style={{ color: "#dc2626", fontSize: ".85rem" }}>{erreur}</p>;
-  if (!data) return <p style={{ color: "#94a3b8", fontSize: ".85rem" }}>Chargement…</p>;
+  if (!data) return <p style={{ color: "#94a3b8", fontSize: ".85rem" }}>{t("psc.chargement")}</p>;
 
   const max = data.maxSecteurs;
   const peutAjouter = max === null || data.secteurs.length < max;
@@ -85,26 +89,26 @@ export default function PartnerSectors() {
   return (
     <div>
       <p style={{ fontSize: ".85rem", color: "#64748b", margin: "0 0 12px" }}>
-        Plan <strong>{LIBELLE_PLAN[data.plan] || data.plan}</strong> — {max === null ? "tous les secteurs" : `${max} secteur${max > 1 ? "s" : ""}`} sur ce compte.
-        {data.immuniteJusquau && <> Annonces sans quota jusqu'au {fmtDate(data.immuniteJusquau)}.</>}
-        {!data.immuniteJusquau && data.fondateur && <> Partenaire Fondateur : annonces sans quota.</>}
+        {t("psc.plan")} <strong>{LIBELLE_PLAN[data.plan] || data.plan}</strong> — {max === null ? t("psc.tous") : t("psc.nSecteurs", { n: max })}{t("psc.surCompte")}
+        {data.immuniteJusquau && t("psc.immunite", { date: fmtDate(data.immuniteJusquau, lang) })}
+        {!data.immuniteJusquau && data.fondateur && t("psc.fondateur")}
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10, marginBottom: 16 }}>
         {data.secteurs.map((s) => (
           <div key={s.secteur} style={{ border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "10px 12px", background: "#fff" }}>
-            <div style={{ fontWeight: 700, color: "#0f1b3f", fontSize: ".9rem" }}>{s.label}</div>
+            <div style={{ fontWeight: 700, color: "#0f1b3f", fontSize: ".9rem" }}>{nomSecteur(s.secteur, s.label)}</div>
             <div style={{ fontSize: ".78rem", color: "#64748b" }}>
-              {s.actives} annonce{s.actives > 1 ? "s" : ""} active{s.actives > 1 ? "s" : ""}
-              {s.quota !== null && <> sur {s.quota}</>}
+              {t("psc.actives", { n: s.actives })}
+              {s.quota !== null && t("psc.surQuota", { q: s.quota })}
             </div>
             {s.quota !== null && s.actives >= s.quota && (
-              <div style={{ fontSize: ".74rem", color: "#b45309", marginTop: 4 }}>Quota atteint — <Link to="/plans">changer de plan</Link></div>
+              <div style={{ fontSize: ".74rem", color: "#b45309", marginTop: 4 }}>{t("psc.quotaAtteint")} <Link to="/plans">{t("psc.changerPlan")}</Link></div>
             )}
           </div>
         ))}
         {data.secteurs.length === 0 && (
-          <div style={{ fontSize: ".82rem", color: "#94a3b8" }}>Aucun secteur déclaré : demandez-en un ci-dessous.</div>
+          <div style={{ fontSize: ".82rem", color: "#94a3b8" }}>{t("psc.aucun")}</div>
         )}
       </div>
 
@@ -112,7 +116,7 @@ export default function PartnerSectors() {
         <div style={{ marginBottom: 12 }}>
           {enAttente.map((d) => (
             <div key={d._id} style={{ fontSize: ".8rem", color: "#b45309", background: "#fef3c7", borderRadius: 8, padding: "6px 10px", marginBottom: 6 }}>
-              <Ico e="⏳" /> Demande en attente : {SECTEUR_LABELS[d.secteur] || d.secteur} (déposée le {fmtDate(d.createdAt)})
+              <Ico e="⏳" /> {t("psc.enAttente", { secteur: nomSecteur(d.secteur), date: fmtDate(d.createdAt, lang) })}
             </div>
           ))}
         </div>
@@ -121,33 +125,33 @@ export default function PartnerSectors() {
       {data.secteursDisponibles.length > 0 && (
         <form onSubmit={demander} style={{ display: "grid", gap: 8, maxWidth: 520 }}>
           <label style={{ fontSize: ".8rem", fontWeight: 600, color: "#334155" }}>
-            Ajouter un secteur
+            {t("psc.ajouter")}
             <select
               value={secteur}
               onChange={(e) => setSecteur(e.target.value)}
               disabled={!peutAjouter || envoi}
               style={{ display: "block", width: "100%", marginTop: 4, padding: "8px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem" }}
             >
-              <option value="">— Choisir —</option>
+              <option value="">{t("psc.choisir")}</option>
               {data.secteursDisponibles
                 .filter((s) => !enAttente.some((d) => d.secteur === s.id))
-                .map((s) => <option key={s.id} value={s.id}>{ACTIVITY_LABELS[s.id] || s.label}</option>)}
+                .map((s) => <option key={s.id} value={s.id}>{lang === "fr" ? (ACTIVITY_LABELS[s.id] || s.label) : nomSecteur(s.id, s.label)}</option>)}
             </select>
           </label>
           <label style={{ fontSize: ".8rem", fontWeight: 600, color: "#334155" }}>
-            Ce que vous comptez y publier (facultatif)
+            {t("psc.motif")}
             <textarea
               value={motif}
               onChange={(e) => setMotif(e.target.value.slice(0, 1000))}
               rows={2}
               disabled={!peutAjouter || envoi}
-              placeholder="Ex. : 12 véhicules d'occasion à la vente, en plus de notre parc de location."
+              placeholder={t("psc.motifEx")}
               style={{ display: "block", width: "100%", marginTop: 4, padding: "8px 10px", borderRadius: 8, border: "1.5px solid #e2e8f0", fontSize: ".85rem", fontFamily: "inherit" }}
             />
           </label>
           {!peutAjouter ? (
             <p style={{ fontSize: ".8rem", color: "#64748b", margin: 0 }}>
-              Votre plan permet {max} secteur{max > 1 ? "s" : ""}. <Link to="/plans">Voir les plans</Link> pour en cumuler davantage.
+              {t("psc.limite", { n: max })} <Link to="/plans">{t("psc.voirPlans")}</Link>{t("psc.cumuler")}
             </p>
           ) : (
             <button
@@ -155,12 +159,12 @@ export default function PartnerSectors() {
               disabled={!secteur || envoi}
               style={{ justifySelf: "start", padding: "8px 16px", borderRadius: 8, border: "none", background: "#0f1b3f", color: "#fff", fontWeight: 700, fontSize: ".85rem", cursor: secteur && !envoi ? "pointer" : "not-allowed", opacity: secteur && !envoi ? 1 : .6 }}
             >
-              {envoi ? "Envoi…" : "Demander l'ajout"}
+              {envoi ? t("psc.envoi") : t("psc.demander")}
             </button>
           )}
           {retour && (
             <p role="status" style={{ fontSize: ".82rem", margin: 0, color: retour.ok ? "#047857" : "#dc2626" }}>
-              {retour.message}{retour.planRequis && <> <Link to="/plans">Voir les plans</Link></>}
+              {retour.message}{retour.planRequis && <> <Link to="/plans">{t("psc.voirPlans")}</Link></>}
             </p>
           )}
         </form>
@@ -168,12 +172,12 @@ export default function PartnerSectors() {
 
       {data.demandes.some((d) => d.status !== "pending") && (
         <details style={{ marginTop: 14 }}>
-          <summary style={{ fontSize: ".8rem", color: "#64748b", cursor: "pointer" }}>Historique des demandes</summary>
+          <summary style={{ fontSize: ".8rem", color: "#64748b", cursor: "pointer" }}>{t("psc.historique")}</summary>
           <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0", fontSize: ".8rem" }}>
             {data.demandes.filter((d) => d.status !== "pending").map((d) => (
               <li key={d._id} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4 }}>
-                <span style={{ padding: "2px 8px", borderRadius: 999, fontWeight: 700, fontSize: ".72rem", background: STATUT[d.status].bg, color: STATUT[d.status].color }}>{STATUT[d.status].label}</span>
-                <span>{SECTEUR_LABELS[d.secteur] || d.secteur} — {fmtDate(d.reviewedAt || d.createdAt)}</span>
+                <span style={{ padding: "2px 8px", borderRadius: 999, fontWeight: 700, fontSize: ".72rem", background: STATUT[d.status].bg, color: STATUT[d.status].color }}>{t(STATUT[d.status].label)}</span>
+                <span>{nomSecteur(d.secteur)} — {fmtDate(d.reviewedAt || d.createdAt, lang)}</span>
                 {d.note && <span style={{ color: "#64748b" }}>· {d.note}</span>}
               </li>
             ))}

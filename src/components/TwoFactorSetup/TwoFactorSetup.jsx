@@ -1,6 +1,7 @@
 import Ico from "../Icone/Ico";
 import { useState } from "react";
 import { useToast } from "../../context/ToastContext";
+import { useI18n } from "../../context/I18nContext";
 import ConfirmDialog from "../ConfirmDialog/ConfirmDialog";
 import styles from "./TwoFactorSetup.module.css";
 
@@ -9,6 +10,7 @@ import styles from "./TwoFactorSetup.module.css";
 // ce composant n'ajoute que l'interface, jusque-là entièrement absente.
 export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }) {
   const { success: toastSuccess, error: toastError } = useToast();
+  const { t } = useI18n();
 
   const [step, setStep] = useState("idle"); // idle | settingUp | backupCodes
   const [secret, setSecret] = useState("");
@@ -26,12 +28,12 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
     try {
       const res = await fetch("/api/auth/2fa/setup", { method: "POST", headers: authHeaders });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Erreur.");
+      if (!res.ok) throw new Error(data.message || t("tfa.erreur"));
       setSecret(data.secret);
       setQrCode(data.qrCode);
       setStep("settingUp");
     } catch (err) {
-      toastError(err.message || "Erreur lors de l'activation du 2FA.");
+      toastError(err.message || t("tfa.erreurActivation"));
     } finally {
       setLoading(false);
     }
@@ -43,12 +45,12 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
     try {
       const res = await fetch("/api/auth/2fa/enable", { method: "POST", headers: authHeaders, body: JSON.stringify({ token: code }) });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Code invalide.");
+      if (!res.ok) throw new Error(data.message || t("tfa.codeInvalide"));
       setBackupCodes(data.backupCodes || []);
       setStep("backupCodes");
       onEnabled?.();
     } catch (err) {
-      toastError(err.message || "Erreur lors de l'activation du 2FA.");
+      toastError(err.message || t("tfa.erreurActivation"));
     } finally {
       setLoading(false);
     }
@@ -59,15 +61,15 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
     setCode("");
     setSecret("");
     setQrCode("");
-    toastSuccess("2FA activé avec succès.");
+    toastSuccess(t("tfa.active"));
   };
 
   const copyBackupCodes = async () => {
     try {
       await navigator.clipboard.writeText(backupCodes.join("\n"));
-      toastSuccess("Codes de secours copiés.");
+      toastSuccess(t("tfa.copies"));
     } catch {
-      toastError("Impossible de copier automatiquement — copiez-les manuellement.");
+      toastError(t("tfa.copieImpossible"));
     }
   };
 
@@ -76,12 +78,12 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
     try {
       const res = await fetch("/api/auth/2fa/disable", { method: "POST", headers: authHeaders, body: JSON.stringify({ password }) });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Erreur.");
+      if (!res.ok) throw new Error(data.message || t("tfa.erreur"));
       setShowDisableConfirm(false);
-      toastSuccess("2FA désactivé.");
+      toastSuccess(t("tfa.desactive"));
       onDisabled?.();
     } catch (err) {
-      toastError(err.message || "Erreur lors de la désactivation.");
+      toastError(err.message || t("tfa.erreurDesactivation"));
     } finally {
       setDisabling(false);
     }
@@ -91,8 +93,7 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
     return (
       <div className={styles.card}>
         <p className={styles.warning}>
-          <Ico e="⚠" /> Sauvegardez ces 10 codes de secours maintenant — ils ne seront plus jamais affichés.
-          Chacun permet une seule connexion si vous perdez l'accès à votre application d'authentification.
+          <Ico e="⚠" /> {t("tfa.sauvegardez")}
         </p>
         <div className={styles.codesGrid}>
           {backupCodes.map((c) => (
@@ -100,8 +101,8 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
           ))}
         </div>
         <div className={styles.actions}>
-          <button type="button" className={styles.secondaryBtn} onClick={copyBackupCodes}><Ico e="📋" /> Copier les codes</button>
-          <button type="button" className={styles.primaryBtn} onClick={finishBackupCodes}>J'ai sauvegardé mes codes</button>
+          <button type="button" className={styles.secondaryBtn} onClick={copyBackupCodes}><Ico e="📋" /> {t("tfa.copier")}</button>
+          <button type="button" className={styles.primaryBtn} onClick={finishBackupCodes}>{t("tfa.jaiSauvegarde")}</button>
         </div>
       </div>
     );
@@ -110,13 +111,13 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
   if (step === "settingUp") {
     return (
       <form className={styles.card} onSubmit={confirmEnable}>
-        <p className={styles.desc}>Scannez ce QR code avec Google Authenticator, Authy ou une application équivalente.</p>
-        {qrCode && <img src={qrCode} alt="QR code 2FA" className={styles.qr} />}
+        <p className={styles.desc}>{t("tfa.scannez")}</p>
+        {qrCode && <img src={qrCode} alt={t("tfa.qrAlt")} className={styles.qr} />}
         <p className={styles.secretRow}>
-          Ou saisissez ce code manuellement : <code className={styles.secretCode}>{secret}</code>
+          {t("tfa.manuel")} <code className={styles.secretCode}>{secret}</code>
         </p>
         <div className={styles.field}>
-          <label htmlFor="twoFaConfirmCode">Code à 6 chiffres</label>
+          <label htmlFor="twoFaConfirmCode">{t("tfa.code6")}</label>
           <input
             id="twoFaConfirmCode"
             type="text"
@@ -130,9 +131,9 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
           />
         </div>
         <div className={styles.actions}>
-          <button type="button" className={styles.secondaryBtn} onClick={() => setStep("idle")} disabled={loading}>Annuler</button>
+          <button type="button" className={styles.secondaryBtn} onClick={() => setStep("idle")} disabled={loading}>{t("tfa.annuler")}</button>
           <button type="submit" className={styles.primaryBtn} disabled={loading || code.length !== 6}>
-            {loading ? "Vérification…" : "Activer le 2FA"}
+            {loading ? t("tfa.verification") : t("tfa.activer2fa")}
           </button>
         </div>
       </form>
@@ -142,26 +143,26 @@ export default function TwoFactorSetup({ token, enabled, onEnabled, onDisabled }
   return (
     <div className={styles.row}>
       <div>
-        <p className={styles.rowTitle}>Authentification à deux facteurs (2FA)</p>
+        <p className={styles.rowTitle}>{t("tfa.titre")}</p>
         <p className={styles.rowDesc}>
           {enabled
-            ? "Activée — un code de votre application d'authentification est requis à chaque connexion."
-            : "Ajoutez une couche de sécurité supplémentaire à votre compte."}
+            ? t("tfa.descActive")
+            : t("tfa.descInactive")}
         </p>
       </div>
       {enabled ? (
-        <button type="button" className={styles.dangerBtn} onClick={() => setShowDisableConfirm(true)}>Désactiver</button>
+        <button type="button" className={styles.dangerBtn} onClick={() => setShowDisableConfirm(true)}>{t("tfa.desactiver")}</button>
       ) : (
         <button type="button" className={styles.secondaryBtn} onClick={startSetup} disabled={loading}>
-          {loading ? "…" : "Activer"}
+          {loading ? "…" : t("tfa.activer")}
         </button>
       )}
 
       <ConfirmDialog
         open={showDisableConfirm}
-        title="Désactiver le 2FA ?"
-        description="Votre compte sera moins protégé. Confirmez avec votre mot de passe."
-        confirmLabel="Désactiver"
+        title={t("tfa.confirmTitre")}
+        description={t("tfa.confirmDesc")}
+        confirmLabel={t("tfa.desactiver")}
         danger
         requirePassword
         loading={disabling}

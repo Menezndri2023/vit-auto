@@ -2,6 +2,8 @@ import { CalendarDays, Clock, MapPin, MessageCircle, Navigation, ChevronRight } 
 import { actionMission, debutDe, libelle, missionsAffichees, tempsRestant } from "./missions";
 import { libelleDureeChauffeur } from "../../constants/chauffeur";
 import styles from "./MissionsChauffeur.module.css";
+import { useI18n } from "../../context/I18nContext";
+import { libelleOu, localeDe } from "../../utils/localeLangue";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // « MES MISSIONS » — l'outil du chauffeur au quotidien (2026-12-10)
@@ -15,10 +17,36 @@ import styles from "./MissionsChauffeur.module.css";
 // ══════════════════════════════════════════════════════════════════════════════
 
 const itineraire = (lieu) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lieu)}`;
-const fmtQuand = (d) => (d ? new Date(d).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Date à préciser");
+const fmtQuand = (d, t, lang) => (d ? new Date(d).toLocaleString(localeDe(lang), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : t("mch.dateAPreciser"));
+
+// Durée de la mission dans la langue de la page ; en français, le libellé
+// d'origine (constants/chauffeur).
+function dureeTraduite(c, t, lang) {
+  if (lang === "fr" || !c) return libelleDureeChauffeur(c);
+  const n = Number(c.quantite) || 0;
+  if (c.unite === "journee" && n) return t("mch.dur.jours", { n });
+  if (c.unite === "mois" && n) return t("mch.dur.mois", { n });
+  if (c.unite === "demi_journee" && n) return t("mch.dur.demi", { n });
+  if (c.unite === "transfert" && n) return n > 1 ? t("mch.dur.ar") : t("mch.dur.simple");
+  if (c.heures) return t("mch.dur.heures", { n: c.heures });
+  return "—";
+}
+
+// « dans 2 h » / « depuis 5 min » : la durée chiffrée de tempsRestant, la
+// tournure dans la langue.
+function restantTraduit(debut, maintenant, t) {
+  const fr = tempsRestant(debut, maintenant);
+  const m = /^(dans|depuis) (.+)$/.exec(fr);
+  if (!m) return fr;
+  const jours = /^(\d+) j$/.exec(m[2]);
+  const duree = jours ? t("mch.dur.jours", { n: jours[1] }) : m[2];
+  return t(m[1] === "dans" ? "mch.dans" : "mch.depuis", { d: duree });
+}
 
 function Carte({ o, principale, maintenant, onAccepter, onStatut, onOuvrir, onDiscuter }) {
+  const { t, lang } = useI18n();
   const action = actionMission(o, maintenant);
+  const libelleAction = action ? libelleOu(t, `mch.act.${o.status}`, action.label) : "";
   const debut = debutDe(o);
   const c = o.chauffeur || {};
   // Avant la prise en charge, on va vers le client ; à bord, vers la destination.
@@ -35,51 +63,51 @@ function Carte({ o, principale, maintenant, onAccepter, onStatut, onOuvrir, onDi
   return (
     <article className={principale ? styles.principale : styles.carte} data-mission={o.id}>
       <header className={styles.entete}>
-        <span className={styles.statut} data-statut={o.status}>{libelle(o.status)}</span>
+        <span className={styles.statut} data-statut={o.status}>{libelleOu(t, `mch.st.${o.status}`, libelle(o.status))}</span>
         <span className={styles.ref}>{o.reference || ""}</span>
       </header>
 
       <div className={styles.quand}>
         <CalendarDays size={16} aria-hidden="true" />
-        <strong>{fmtQuand(debut)}</strong>
-        {debut && <span className={styles.restant}><Clock size={14} aria-hidden="true" /> {tempsRestant(debut, maintenant)}</span>}
+        <strong>{fmtQuand(debut, t, lang)}</strong>
+        {debut && <span className={styles.restant}><Clock size={14} aria-hidden="true" /> {restantTraduit(debut, maintenant, t)}</span>}
       </div>
-      <div className={styles.ligne}><span>{libelleDureeChauffeur(c)}</span>{client && <span>· Client : {client}</span>}</div>
+      <div className={styles.ligne}><span>{dureeTraduite(c, t, lang)}</span>{client && <span>{t("mch.client", { nom: client })}</span>}</div>
       {(c.lieuDepart || c.destination) && (
         <div className={styles.trajet}>
           <MapPin size={16} aria-hidden="true" />
-          <span>{c.lieuDepart || "Départ à préciser"}{c.destination ? ` → ${c.destination}` : ""}</span>
+          <span>{c.lieuDepart || t("mch.departAPreciser")}{c.destination ? ` → ${c.destination}` : ""}</span>
         </div>
       )}
-      {c.notes && <p className={styles.ligne}>Précisions du client : {c.notes}</p>}
+      {c.notes && <p className={styles.ligne}>{t("mch.precisions", { notes: c.notes })}</p>}
 
       {action && action.type !== "info" && (
         <>
           <button type="button" className={styles.action} disabled={!!action.attente} onClick={agir}>
-            {action.label} <ChevronRight size={18} aria-hidden="true" />
+            {libelleAction} <ChevronRight size={18} aria-hidden="true" />
           </button>
           {action.attente && (
             <p className={styles.note} role="note">
-              Disponible à partir du {action.attente.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.
+              {t("mch.disponible", { date: action.attente.toLocaleString(localeDe(lang), { dateStyle: "short", timeStyle: "short" }) })}
             </p>
           )}
         </>
       )}
-      {action?.type === "info" && <p className={styles.note}>{action.label}.</p>}
+      {action?.type === "info" && <p className={styles.note}>{libelleAction}.</p>}
 
       <div className={styles.secondaires}>
         {cap && o.status !== "pending" && (
           <a className={styles.secondaire} href={itineraire(cap)} target="_blank" rel="noopener noreferrer">
-            <Navigation size={16} aria-hidden="true" /> Itinéraire
+            <Navigation size={16} aria-hidden="true" /> {t("mch.itineraire")}
           </a>
         )}
         {o.status !== "pending" && (
           <button type="button" className={styles.secondaire} onClick={() => onDiscuter?.(o.id)}>
-            <MessageCircle size={16} aria-hidden="true" /> Écrire au client
+            <MessageCircle size={16} aria-hidden="true" /> {t("mch.ecrire")}
           </button>
         )}
         <button type="button" className={styles.secondaire} onClick={() => onOuvrir?.(o.id)}>
-          {o.status === "pending" ? "Voir ou refuser" : "Détails"}
+          {o.status === "pending" ? t("mch.voirRefuser") : t("mch.details")}
         </button>
       </div>
     </article>
@@ -87,21 +115,22 @@ function Carte({ o, principale, maintenant, onAccepter, onStatut, onOuvrir, onDi
 }
 
 export default function MissionsChauffeur({ orders, maintenant = Date.now(), onAccepter, onStatut, onOuvrir, onDiscuter, max = 4 }) {
+  const { t } = useI18n();
   const missions = missionsAffichees(orders);
   if (missions.length === 0) return null;
   const [premiere, ...suite] = missions;
   const props = { maintenant, onAccepter, onStatut, onOuvrir, onDiscuter };
   return (
     <section className={styles.bloc} aria-labelledby="missions-chauffeur-titre">
-      <h2 id="missions-chauffeur-titre" className={styles.titre}>Mes missions</h2>
+      <h2 id="missions-chauffeur-titre" className={styles.titre}>{t("mch.titre")}</h2>
       <Carte o={premiere} principale {...props} />
       {suite.length > 0 && (
         <>
-          <h3 className={styles.sousTitre}>Ensuite</h3>
+          <h3 className={styles.sousTitre}>{t("mch.ensuite")}</h3>
           <div className={styles.liste}>
             {suite.slice(0, max).map((o) => <Carte key={o.id} o={o} {...props} />)}
           </div>
-          {suite.length > max && <p className={styles.note}>+ {suite.length - max} autre(s) mission(s) dans l'onglet Commandes.</p>}
+          {suite.length > max && <p className={styles.note}>{t("mch.autres", { n: suite.length - max })}</p>}
         </>
       )}
     </section>

@@ -5431,7 +5431,7 @@ export default function VendorDashboard() {
                       value={rule.value}
                       onChange={(e) => updatePromoRule(i, { value: Number(e.target.value) })} />
                     {rule.type === "fixed" && (
-                      <p style={{ fontSize: "0.72rem", color: "#94a3b8", margin: "4px 0 0" }}>≈ {promoModal?.prixDevise ? formatLiteral(rule.value || 0, deviseDesPrix(promoModal)) : fmtXOF(rule.value || 0)} déduit du prix total du séjour</p>
+                      <p style={{ fontSize: "0.72rem", color: "#94a3b8", margin: "4px 0 0" }}>≈ {promoModal?.prixDevise ? formatLiteral(rule.value || 0, deviseDesPrix(promoModal)) : fmtXOF(rule.value || 0)} {t("fp.deduitSejour")}</p>
                     )}
                   </div>
                 </div>

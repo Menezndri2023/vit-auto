@@ -1,10 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
+import { I18nProvider } from "../../context/I18nContext";
 import MissionsChauffeur from "./MissionsChauffeur";
 import { actionMission, missionsAffichees, tempsRestant } from "./missions";
 
 // « Mes missions » du chauffeur (2026-12-10) : la prochaine mission en grand,
 // un seul bouton pour l'étape suivante, mêmes gardes horaires que le serveur.
+
+const render = (ui) => rtlRender(<I18nProvider>{ui}</I18nProvider>);
 
 const MAINTENANT = new Date("2026-12-11T10:00:00Z").getTime();
 const dans = (h) => new Date(MAINTENANT + h * 3600e3).toISOString();

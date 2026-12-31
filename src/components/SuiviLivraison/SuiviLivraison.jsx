@@ -4,6 +4,8 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Check, Navigation, MapPin, Truck, Radio, Square } from "lucide-react";
 import { getCurrentPosition, messageErreurPosition } from "../../utils/geo";
+import { useI18n } from "../../context/I18nContext";
+import { localeDe } from "../../utils/localeLangue";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Suivi de livraison — même écran pour le client et le partenaire
@@ -33,7 +35,7 @@ function Cadrer({ points }) {
   return null;
 }
 
-const heure = (d) => (d ? new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
+const heure = (d, lang = "fr") => (d ? new Date(d).toLocaleTimeString(localeDe(lang), { hour: "2-digit", minute: "2-digit" }) : "");
 
 // `sansEtapes` : l'écran parent affiche déjà les étapes (mission chauffeur).
 // `autoPartage` : le chauffeur qui vient d'appuyer sur « Je pars » partage sa
@@ -41,6 +43,7 @@ const heure = (d) => (d ? new Date(d).toLocaleTimeString("fr-FR", { hour: "2-dig
 // jamais été lancé, le client n'avait rien à suivre). Il peut l'arrêter ;
 // ce choix est retenu pour la commande (sessionStorage).
 export default function SuiviLivraison({ bookingId, token, sansEtapes = false, autoPartage = false }) {
+  const { t, lang } = useI18n();
   const [suivi, setSuivi] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [partage, setPartage] = useState(false);
@@ -52,10 +55,10 @@ export default function SuiviLivraison({ bookingId, token, sansEtapes = false, a
     try {
       const r = await fetch(`/api/bookings/${bookingId}/suivi-livraison`, { headers: headers() });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setErreur(r.status === 409 ? null : d.message || "Suivi indisponible."); setSuivi(r.status === 409 ? false : null); return; }
+      if (!r.ok) { setErreur(r.status === 409 ? null : d.message || t("sl.indispo")); setSuivi(r.status === 409 ? false : null); return; }
       setSuivi(d); setErreur(null);
-    } catch { setErreur("Connexion impossible : le suivi se met à jour dès le retour du réseau."); }
-  }, [bookingId, headers]);
+    } catch { setErreur(t("sl.connexion")); }
+  }, [bookingId, headers, t]);
 
   useEffect(() => { charger(); }, [charger]);
   // Actualisation : toutes les 20 s pendant le trajet, sinon toutes les 2 min.
@@ -73,14 +76,14 @@ export default function SuiviLivraison({ bookingId, token, sansEtapes = false, a
         let r;
         try {
           r = await fetch(`/api/bookings/${bookingId}/suivi-livraison/position`, { method: "POST", headers: headers(), body: JSON.stringify({ lat, lng, precision: accuracy }) });
-        } catch { setErreur("Réseau indisponible : la position sera renvoyée dès le retour de la connexion."); return; }
-        if (!r.ok) { const d = await r.json().catch(() => ({})); setErreur(d.message || "Position non transmise."); setPartage(false); }
+        } catch { setErreur(t("sl.reseau")); return; }
+        if (!r.ok) { const d = await r.json().catch(() => ({})); setErreur(d.message || t("sl.nonTransmise")); setPartage(false); }
         else { setErreur(null); charger(); }
       },
       (err) => { setErreur(messageErreurPosition(err)); setPartage(false); },
       { enableHighAccuracy: true, timeout: 15000 },
     );
-  }, [bookingId, headers, charger]);
+  }, [bookingId, headers, charger, t]);
 
   useEffect(() => {
     let arrete = false;
@@ -117,12 +120,12 @@ export default function SuiviLivraison({ bookingId, token, sansEtapes = false, a
   const lienWaze = dest?.lat != null ? `https://waze.com/ul?ll=${dest.lat},${dest.lng}&navigate=yes` : null;
 
   return (
-    <section aria-label={chauffeur ? "Suivi du chauffeur" : "Suivi de livraison"} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 14, display: "grid", gap: 12, marginTop: 10 }}>
+    <section aria-label={t(chauffeur ? "sl.titreChauffeur" : "sl.titreLivraison")} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 14, display: "grid", gap: 12, marginTop: 10 }}>
       <h4 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: ".95rem", color: "#0f1b3f" }}>
-        <Truck size={18} aria-hidden="true" /> {chauffeur ? "Suivi du chauffeur" : "Suivi de la livraison"}
+        <Truck size={18} aria-hidden="true" /> {t(chauffeur ? "sl.titreChauffeur" : "sl.titreLivraison")}
       </h4>
 
-      {sansEtapes ? null : suivi.annulee ? <p style={{ margin: 0, color: "#b91c1c" }}>Commande annulée.</p> : (
+      {sansEtapes ? null : suivi.annulee ? <p style={{ margin: 0, color: "#b91c1c" }}>{t("sl.annulee")}</p> : (
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
           {suivi.etapes.map((e) => (
             <li key={e.cle} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: ".86rem", color: e.faite || e.courante ? "#0f1b3f" : "#94a3b8", fontWeight: e.courante ? 700 : 500 }}>
@@ -130,7 +133,7 @@ export default function SuiviLivraison({ bookingId, token, sansEtapes = false, a
                 background: e.faite ? "#16a34a" : e.courante ? "#ff4d2d" : "#e2e8f0", color: "#fff" }}>
                 {e.faite ? <Check size={14} /> : e.courante ? <Radio size={13} /> : null}
               </span>
-              {e.libelle}{e.courante && <span style={{ fontWeight: 500, color: "#475569" }}> — en cours</span>}
+              {e.libelle}{e.courante && <span style={{ fontWeight: 500, color: "#475569" }}>{t("sl.enCours")}</span>}
             </li>
           ))}
         </ol>
@@ -140,15 +143,14 @@ export default function SuiviLivraison({ bookingId, token, sansEtapes = false, a
         <div style={{ display: "grid", gap: 8 }}>
           {pos ? (
             <p style={{ margin: 0, fontSize: ".9rem", color: "#0f1b3f" }}>
-              <strong>{suivi.distanceKm} km</strong> restants · arrivée estimée vers <strong>{heure(Date.now() + suivi.etaMinutes * 60000)}</strong>
-              <span style={{ color: "#64748b" }}> (position de {heure(pos.majLe)})</span>
+              <strong>{t("sl.restants", { km: suivi.distanceKm, heure: heure(Date.now() + suivi.etaMinutes * 60000, lang) })}</strong>
+              <span style={{ color: "#64748b" }}>{t("sl.positionDe", { heure: heure(pos.majLe, lang) })}</span>
             </p>
           ) : (
             <p style={{ margin: 0, fontSize: ".85rem", color: "#475569" }}>
               {suivi.type === "piece" && suivi.transporteur?.numero
-                ? <>Expédiée{suivi.transporteur.nom ? ` par ${suivi.transporteur.nom}` : ""} — n° de suivi <strong>{suivi.transporteur.numero}</strong>.</>
-                : chauffeur ? "Le chauffeur est en route. Sa position s'affichera ici dès qu'il la partage."
-                : "En route. La position du livreur s'affichera ici dès qu'il la partage."}
+                ? <>{t("sl.expediee")}{suivi.transporteur.nom ? t("sl.par", { nom: suivi.transporteur.nom }) : ""}{t("sl.numSuivi")} <strong>{suivi.transporteur.numero}</strong>.</>
+                : t(chauffeur ? "sl.chauffeurEnRoute" : "sl.livreurEnRoute")}
             </p>
           )}
           {(pos || dest?.lat != null) && (
@@ -169,16 +171,16 @@ export default function SuiviLivraison({ bookingId, token, sansEtapes = false, a
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {!partage ? (
             <button type="button" onClick={() => { try { sessionStorage.removeItem(cleArret); } catch { /* navigation privée */ } setPartage(true); }} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "none", background: "#ff4d2d", color: "#fff", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-              <Navigation size={16} aria-hidden="true" /> Partager ma position avec le client
+              <Navigation size={16} aria-hidden="true" /> {t("sl.partager")}
             </button>
           ) : (
             <button type="button" onClick={arreter} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #e2e8f0", background: "#fff", color: "#0f1b3f", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-              <Square size={14} aria-hidden="true" /> Arrêter le partage
+              <Square size={14} aria-hidden="true" /> {t("sl.arreter")}
             </button>
           )}
-          {lienNav && <a href={lienNav} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #e2e8f0", display: "inline-flex", alignItems: "center", fontWeight: 600, color: "#0f1b3f", textDecoration: "none" }}>Itinéraire Google Maps</a>}
+          {lienNav && <a href={lienNav} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #e2e8f0", display: "inline-flex", alignItems: "center", fontWeight: 600, color: "#0f1b3f", textDecoration: "none" }}>{t("sl.itineraire")}</a>}
           {lienWaze && <a href={lienWaze} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1.5px solid #e2e8f0", display: "inline-flex", alignItems: "center", fontWeight: 600, color: "#0f1b3f", textDecoration: "none" }}>Waze</a>}
-          {partage && <p style={{ margin: 0, flexBasis: "100%", fontSize: ".78rem", color: "#64748b" }}>Position envoyée toutes les 20 secondes tant que cet écran reste ouvert. Elle est effacée {chauffeur ? "à votre arrivée auprès du client" : "à la remise"}.</p>}
+          {partage && <p style={{ margin: 0, flexBasis: "100%", fontSize: ".78rem", color: "#64748b" }}>{t(chauffeur ? "sl.noteChauffeur" : "sl.noteLivreur")}</p>}
         </div>
       )}
       {erreur && <p role="status" style={{ margin: 0, color: "#b91c1c", fontSize: ".82rem" }}>{erreur}</p>}

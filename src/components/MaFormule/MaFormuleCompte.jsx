@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useOutils } from "../../hooks/useOutils";
+import { useI18n } from "../../context/I18nContext";
 import MaFormule from "./MaFormule.jsx";
 
 // « Ma formule » dans Mon compte (lot 3, exploitant 23/12/2026) : la formule
@@ -12,6 +13,7 @@ import MaFormule from "./MaFormule.jsx";
 export default function MaFormuleCompte() {
   const { token, user } = useAuth();
   const outils = useOutils();
+  const { t } = useI18n();
   const [donnees, setDonnees] = useState(null);
   const [echec, setEchec] = useState(false);
 
@@ -25,8 +27,8 @@ export default function MaFormuleCompte() {
     return () => { annule = true; };
   }, [token]);
 
-  if (echec) return <p role="alert">Votre formule n'a pas pu être chargée. Réessayez dans un instant.</p>;
-  if (!donnees) return <p aria-busy="true">Chargement de votre formule…</p>;
+  if (echec) return <p role="alert">{t("mfo.echec")}</p>;
+  if (!donnees) return <p aria-busy="true">{t("mfo.chargement")}</p>;
 
   const sub = donnees.subscription;
   const abonne = !!(sub?.plan && sub.plan !== "free" && sub?.planDetails?.isActive);

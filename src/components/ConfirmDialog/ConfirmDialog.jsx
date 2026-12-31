@@ -72,7 +72,7 @@ export default function ConfirmDialog({
 
         {requirePassword && (
           <div className={styles.field}>
-            <label htmlFor="confirmDialogPassword">Mot de passe</label>
+            <label htmlFor="confirmDialogPassword">{t("auth.password")}</label>
             <input
               id="confirmDialogPassword"
               type="password"

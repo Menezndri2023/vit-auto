@@ -43,6 +43,7 @@ const fenetresPartenaire = {
   "fp.montantFixe": { fr: "Montant fixe", en: "Fixed amount", ar: "مبلغ ثابت", es: "Importe fijo", zh: "固定金额" },
   "fp.remisePct": { fr: "Remise (%)", en: "Discount (%)", ar: "الخصم (%)", es: "Descuento (%)", zh: "折扣（%）" },
   "fp.montantDeduit": { fr: "Montant fixe déduit", en: "Fixed amount deducted", ar: "المبلغ الثابت المخصوم", es: "Importe fijo descontado", zh: "扣除的固定金额" },
+  "fp.deduitSejour": { fr: "déduit du prix total du séjour", en: "deducted from the total price of the stay", ar: "يُخصم من السعر الإجمالي للإقامة", es: "descontado del precio total de la estancia", zh: "从总租期价格中扣除" },
   "fp.aPartirJours": { fr: "À partir de combien de jours de location ?", en: "From how many rental days?", ar: "ابتداءً من كم يوم إيجار؟", es: "¿A partir de cuántos días de alquiler?", zh: "租几天起适用？" },
   "fp.libelleOpt": { fr: "Libellé (optionnel)", en: "Label (optional)", ar: "التسمية (اختياري)", es: "Etiqueta (opcional)", zh: "名称（可选）" },
   "fp.libelleEx": { fr: "Ex : Offre du week-end", en: "e.g. Weekend offer", ar: "مثال: عرض نهاية الأسبوع", es: "Ej.: Oferta de fin de semana", zh: "例如：周末优惠" },
