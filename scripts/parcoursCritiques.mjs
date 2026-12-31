@@ -171,7 +171,14 @@ async function demandeEssai(browser) {
   await pcom.goto(r.data.lien.replace(/^https?:\/\/[^/]+/, BASE), { waitUntil: "domcontentloaded", timeout: 60000 });
   await pcom.getByRole("heading", { name: "Bonjour Yassine" }).waitFor({ timeout: 30000 });
   const vueCommercial = await pcom.evaluate(() => document.body.innerText);
-  if (vueCommercial.includes(telephone) || vueCommercial.includes(telephone.slice(-6))) throw new Error("la page du commercial expose le téléphone du client");
+  // Les 6 derniers chiffres comme nombre isolé (pas au milieu d'une référence
+  // ou d'un horodatage : faux positif du 31/12) ; l'extrait trouvé est affiché.
+  const finTel = new RegExp(`(?<!\\d)(?:\\+?212\\s?6?0?0?)?${telephone.slice(-6)}(?!\\d)`);
+  const fuite = vueCommercial.includes(telephone) ? telephone : vueCommercial.match(finTel)?.[0];
+  if (fuite) {
+    const i = vueCommercial.indexOf(fuite);
+    throw new Error(`la page du commercial expose le téléphone du client — « ${vueCommercial.slice(Math.max(0, i - 60), i + 60).replace(/\s+/g, " ")} »`);
+  }
   if (!/Client : Parcours/.test(vueCommercial)) throw new Error("client absent de la page du commercial — écran : " + vueCommercial.replace(/\s+/g, " ").slice(0, 300));
   await pcom.getByLabel("Essai reporté").check();
   await pcom.getByLabel("Nouvelle date").fill(dateISO(5));
