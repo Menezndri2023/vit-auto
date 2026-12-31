@@ -37,9 +37,9 @@ describe("Tableau de bord client — langues", () => {
     expect(screen.getByText("تم قبول الحجز! الشريك يجهّز مركبتك.")).toBeTruthy();
     expect(screen.getByRole("button", { name: /رسالة إلى الشريك/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /التفاصيل/ }));
-    expect(screen.getByText("عقدي")).toBeTruthy();
+    expect(screen.getByText("إيصال حجزي")).toBeTruthy();
     expect(screen.getByRole("button", { name: "إلغاء" })).toBeTruthy();
-    expect(screen.queryByText(/Étape|Message au partenaire|Mon contrat|Réservation acceptée/)).toBeNull();
+    expect(screen.queryByText(/Étape|Message au partenaire|Mon reçu de réservation|Réservation acceptée/)).toBeNull();
   });
 
   it("en français : textes inchangés", async () => {
@@ -50,6 +50,6 @@ describe("Tableau de bord client — langues", () => {
     expect(screen.getByText(/^Étape 2 sur 6 —/)).toBeTruthy();
     expect(screen.getByText("Réservation acceptée ! Le partenaire prépare votre véhicule.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Détails/ }));
-    expect(screen.getByText("Mon contrat")).toBeTruthy();
+    expect(screen.getByText("Mon reçu de réservation")).toBeTruthy();
   });
 });

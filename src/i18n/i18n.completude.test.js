@@ -59,6 +59,7 @@ import pagesLien from "./pagesLien";
 import recuReservation from "./recuReservation";
 import finitionsLangues from "./finitionsLangues";
 import fenetresCommunes from "./fenetresCommunes";
+import documentsReservation from "./documentsReservation";
 import { CODES, LANGUES } from "./langueUrl";
 
 // ── Une traduction incomplète est pire qu'une traduction absente ────────────
@@ -68,7 +69,7 @@ import { CODES, LANGUES } from "./langueUrl";
 // signale — et surtout, la page déclare `hreflang="ar"` aux moteurs pour un
 // contenu qui n'existe pas vraiment en arabe. Ce test rend l'oubli bruyant.
 
-const MODULES = { accueil, pagesPubliques, services, pourquoi, chrome, faq, aide, catalogue, partenaires, importExport, logistique, reservationActivite, reservationsServices, bonASavoir, espaceClient, espacePartenaire, tableauBordPartenaire, gestionCommande, ongletsPartenaire, messagesTableauBord, fenetresPartenaire, publicationAnnonce, publicationPieceActivite, tableauBordClient, confirmationReservation, incoterms, tableauBordExportateur, annonceImportExport, conditionsIncoterm, suiviImportExport, verificationIdentite, outilsAvancesPartenaire, venteEssai, entitesPartenaire, importFlotte, adhesionFondateur, servicesIntervenants, missionIntervenant, demandeAssurance, transactionsImportClient, embaucheChauffeur, litigesConditions, adminLeadsVente, espaceTransit, statistiquesTableau, vitrinePartenaire, profilPartenaire, suiviReservationTextes, reponseReservation, avisInvitation, devisPublic, pagesCompte, pagesLien, recuReservation, finitionsLangues, fenetresCommunes };
+const MODULES = { accueil, pagesPubliques, services, pourquoi, chrome, faq, aide, catalogue, partenaires, importExport, logistique, reservationActivite, reservationsServices, bonASavoir, espaceClient, espacePartenaire, tableauBordPartenaire, gestionCommande, ongletsPartenaire, messagesTableauBord, fenetresPartenaire, publicationAnnonce, publicationPieceActivite, tableauBordClient, confirmationReservation, incoterms, tableauBordExportateur, annonceImportExport, conditionsIncoterm, suiviImportExport, verificationIdentite, outilsAvancesPartenaire, venteEssai, entitesPartenaire, importFlotte, adhesionFondateur, servicesIntervenants, missionIntervenant, demandeAssurance, transactionsImportClient, embaucheChauffeur, litigesConditions, adminLeadsVente, espaceTransit, statistiquesTableau, vitrinePartenaire, profilPartenaire, suiviReservationTextes, reponseReservation, avisInvitation, devisPublic, pagesCompte, pagesLien, recuReservation, finitionsLangues, fenetresCommunes, documentsReservation };
 
 describe("complétude des traductions", () => {
   it("chaque clé porte les cinq langues, non vides", () => {

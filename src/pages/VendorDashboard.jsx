@@ -1101,8 +1101,11 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
               que le client ; partage de la position du livreur pendant le trajet. */}
           {/* Contrôle VIT AUTO : code de remise du client (preuve datée du service). */}
           <SaisieCodeRemise bookingId={order.id} type={order.type} statut={order.status} confirmeLe={orderDetail?.controle?.remiseConfirmeeLe || order.controle?.remiseConfirmeeLe} token={jetonSuivi} piece={order.piece} />
-          {/* Documents pro : contrat de location et facture au nom du partenaire (2026-11-30). */}
-          <DocumentsReservation bookingId={order.id} token={jetonSuivi} role="partenaire" typeReservation={order.type} statutReservation={order.status} />
+          {/* Documents de la réservation (31/12/2026) : reçu VIT AUTO, contrat et documents du partenaire, pièces du client. */}
+          <DocumentsReservation bookingId={order.id} token={jetonSuivi} role="partenaire" typeReservation={order.type} statutReservation={order.status}
+            recu={!!contractId}
+            pieces={order.type === "location" || idNumber || licNumber || order.clientInfo?.passportNumber
+              ? { idType, idNumber, licenseNumber: licNumber, passportNumber: order.clientInfo?.passportNumber || null } : null} />
           {(orderDetail?.controle?.clotureDemandeeLe || order.controle?.clotureDemandeeLe) && !["completed", "cancelled", "waiting_client_validation"].includes(order.status) && (
             <p role="note" style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, padding: "10px 12px", fontSize: ".84rem", color: "#78350f", margin: "10px 0 0" }}>
               {t("gc.m.cloture")}

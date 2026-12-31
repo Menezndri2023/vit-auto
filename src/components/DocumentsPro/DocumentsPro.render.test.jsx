@@ -87,6 +87,42 @@ describe("Documents d'un dossier", () => {
     await waitFor(() => expect(appels.some((u) => u.includes("/api/documents-pro/reservation/b1"))).toBe(true));
     expect(container.textContent).not.toMatch(/Vos documents/);
   });
+
+  // 31/12/2026 : reçu VIT AUTO, documents du partenaire, pièces du client.
+  it("client, réservation acceptée sans document du partenaire : le reçu VIT AUTO est là, le contrat viendra du partenaire", async () => {
+    simulerApi({ routes: { "/api/documents-pro/reservation/": { documents: [], droits: null, possibles: [] } } });
+    renderPage(<DocumentsReservation bookingId="b9" token="t" role="client" typeReservation="location" statutReservation="confirmed" recu />);
+    await waitFor(() => expect(screen.getByText("Reçu de réservation VIT AUTO")).toBeTruthy());
+    expect(screen.getByText(/Il ne remplace pas le contrat du partenaire/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Voir le reçu" }).getAttribute("href")).toBe("/contract/b9");
+    expect(screen.getByText("Le partenaire ne vous a pas encore envoyé de document.")).toBeTruthy();
+  });
+
+  it("partenaire : reçu, son contrat (avec l'import de son propre modèle au Pro) et pièces relevées du client", async () => {
+    simulerApi({ routes: { "/api/documents-pro/reservation/": { documents: [], droits: { documentsClient: true, factureClient: true, contratTeleverse: true }, possibles: [possible()] } } });
+    renderPage(<DocumentsReservation bookingId="b1" token="t" role="partenaire" typeReservation="location" statutReservation="confirmed" recu
+      pieces={{ idType: "cni", idNumber: "BK123456", licenseNumber: "11/223344", passportNumber: null }} />);
+    await waitFor(() => expect(screen.getByText("Documents de cette réservation")).toBeTruthy());
+    expect(screen.getByText(/Il ne remplace pas votre contrat/)).toBeTruthy();
+    expect(screen.getByText("Votre contrat et vos documents")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Générer et envoyer au client/ })).toBeTruthy();
+    expect(screen.getByText(/Vous avez votre propre contrat \?/)).toBeTruthy();
+    expect(screen.getByText("CNI n° BK123456")).toBeTruthy();
+    expect(screen.getByText("Permis n° 11/223344")).toBeTruthy();
+    expect(screen.getByText(/Contrôlez les originaux à la remise/)).toBeTruthy();
+  });
+
+  it("en anglais : titres, reçu, statut et pièces traduits ; le libellé venu du serveur reste le sien", async () => {
+    localStorage.setItem("vit_lang", "en");
+    simulerApi({ routes: { "/api/documents-pro/reservation/": { droits: { documentsClient: true }, possibles: [], documents: [doc({ statut: "signe" })] } } });
+    renderPage(<DocumentsReservation bookingId="b1" token="t" role="partenaire" typeReservation="location" statutReservation="confirmed" recu
+      pieces={{ idType: "passport", idNumber: "X99", licenseNumber: null }} />);
+    await waitFor(() => expect(screen.getByText("Documents for this booking")).toBeTruthy());
+    expect(screen.getByText("VIT AUTO booking receipt")).toBeTruthy();
+    expect(screen.getByText("Signed by the customer")).toBeTruthy();
+    expect(screen.getByText("Passport no. X99")).toBeTruthy();
+    expect(screen.getByText(/Contrat de location CL-2026-0001/)).toBeTruthy();
+  });
 });
 
 describe("Onglet Documents du partenaire", () => {

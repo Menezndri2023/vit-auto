@@ -46,13 +46,13 @@ describe("Tableau de bord client — onglets et cartes repliées", () => {
     expect(titres).toHaveLength(1);
     expect(screen.queryByText(/Kia Sportage 2024 Kia Sportage/)).toBeNull();
 
-    // Repliée : ni « Mon contrat » ni « Annuler » avant d'ouvrir les détails.
-    expect(screen.queryByText("Mon contrat")).toBeNull();
+    // Repliée : ni « Mon reçu de réservation » ni « Annuler » avant d'ouvrir les détails.
+    expect(screen.queryByText("Mon reçu de réservation")).toBeNull();
     expect(screen.queryByRole("button", { name: "Annuler" })).toBeNull();
     // Une action principale : écrire au partenaire.
     expect(screen.getByRole("button", { name: /Message au partenaire/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Détails/ }));
-    expect(screen.getByText("Mon contrat")).toBeTruthy();
+    expect(screen.getByText("Mon reçu de réservation")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Annuler" })).toBeTruthy();
 
     // Annulées : la réservation annulée seule, absente de Terminées.

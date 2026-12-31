@@ -1248,6 +1248,10 @@ const CLE_TOTAL = {
   "Total à régler au partenaire": "aReglePartenaire",
 };
 
+const STATUTS_RECU = ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "client_absent",
+  "transaction_concluded", "transaction_not_concluded", "waiting_client_validation",
+  "driver_arrived", "disputed", "completed"];
+
 const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDispute, onMissionAction, validating }) => {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelReasonCode, setCancelReasonCode] = useState("");
@@ -1410,6 +1414,11 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
   const isLeasing      = booking.type === "leasing";
   const TYPE_TAG = { essai: `🔑 ${t("dc.type.essai")}`, chauffeur: `🧑‍✈️ ${t("dc.type.chauffeur")}`, leasing: `📊 ${t("dc.type.leasing")}`, location: `🚗 ${t("dc.type.location")}`, activite: `🎈 ${t("dc.type.activite")}`, piece: `🔩 ${t("dc.type.piece")}` };
   const isPiece        = booking.type === "piece";
+  // Reçu de réservation VIT AUTO consultable (page /contract) : pas pour une
+  // pièce détachée (seul le reçu après réception a un sens), et seulement une
+  // fois la demande acceptée. Partagé par le bouton du pied de carte et le
+  // bloc « Documents de cette réservation » (31/12/2026).
+  const recuDisponible = !isPiece && STATUTS_RECU.includes(booking.status);
   const needsValidation = booking.status === "waiting_client_validation" || booking.status === "transaction_concluded";
   const isEnRoute      = booking.status === "in_progress";
 
@@ -1515,8 +1524,8 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
       {/* Contrôle VIT AUTO : code de remise, et confirmation que le service a eu lieu. */}
       <CodeRemiseClient booking={booking} token={token} />
       <QuestionServiceRendu booking={booking} token={token} />
-      {/* Contrat et facture envoyés par le partenaire : lire, signer, télécharger. */}
-      <DocumentsReservation bookingId={booking.id} token={token} role="client" typeReservation={booking.type} statutReservation={booking.status} />
+      {/* Reçu VIT AUTO, puis contrat et documents envoyés par le partenaire : lire, signer, télécharger. */}
+      <DocumentsReservation bookingId={booking.id} token={token} role="client" typeReservation={booking.type} statutReservation={booking.status} recu={recuDisponible} />
 
       {(isPiece || isLivraison || isChauffeur) && !["cancelled", "completed"].includes(booking.status) && (
         <SuiviLivraison bookingId={booking.id} token={token} sansEtapes={isChauffeur} />
@@ -1834,9 +1843,7 @@ const BookingCard = ({ booking, onCancel, onExtend, onReview, onValidate, onDisp
 
         {/* Pièce détachée : pas de contrat de location — seul le reçu (après
             réception) a un sens. */}
-        {ouvert && !isPiece && ["confirmed", "preparing", "ready", "in_progress", "client_arrived", "client_absent",
-          "transaction_concluded", "transaction_not_concluded", "waiting_client_validation",
-          "driver_arrived", "disputed", "completed"].includes(booking.status) && booking.id && (
+        {ouvert && recuDisponible && booking.id && (
           <>
             <Link to={`/contract/${booking.id}`} className={styles.btnContract}>
               <Ico e="📄" /> {t("dc.monContrat")}

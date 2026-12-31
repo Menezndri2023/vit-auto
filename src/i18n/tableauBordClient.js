@@ -247,7 +247,7 @@ const tableauBordClient = {
   "dc.ctr.titre": { fr: "Contrat de {n} mois", en: "{n}-month contract", ar: "عقد لمدة {n} أشهر", es: "Contrato de {n} meses", zh: "{n} 个月合同" },
   "dc.ctr.parMois": { fr: "par mois", en: "per month", ar: "شهريًا", es: "al mes", zh: "每月" },
   "dc.ctr.remise": { fr: "remise d'engagement de {n} %", en: "commitment discount of {n}%", ar: "خصم الالتزام بنسبة {n}%", es: "descuento por compromiso del {n} %", zh: "承诺折扣 {n}%" },
-  "dc.monContrat": { fr: "Mon contrat", en: "My contract", ar: "عقدي", es: "Mi contrato", zh: "我的合同" },
+  "dc.monContrat": { fr: "Mon reçu de réservation", en: "My booking receipt", ar: "إيصال حجزي", es: "Mi recibo de reserva", zh: "我的预订收据" },
   "dc.recu": { fr: "Reçu", en: "Receipt", ar: "الإيصال", es: "Recibo", zh: "收据" },
   "dc.appelerSupport": { fr: "Appeler le service client", en: "Call customer service", ar: "الاتصال بخدمة العملاء", es: "Llamar al servicio de atención al cliente", zh: "致电客服" },
   "dc.voirSuivi": { fr: "Voir le suivi", en: "View tracking", ar: "عرض التتبع", es: "Ver el seguimiento", zh: "查看跟踪" },
