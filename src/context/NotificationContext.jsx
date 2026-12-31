@@ -207,8 +207,11 @@ export const NotificationProvider = ({ children }) => {
       if (payload?._id) vusRef.current.add(payload._id);
       if (soundEnabledRef.current) { if (estAlerte(payload)) playAlerteSound(); else playNotifSound(); }
       if (payload.celebrate) setCelebration({ title: payload.titre, message: payload.message });
+      // Hors du français, le texte poussé en temps réel est celui enregistré
+      // (français) : relevé immédiat, le serveur renvoie la version traduite.
+      if (typeof document !== "undefined" && document.documentElement.lang && document.documentElement.lang !== "fr") fetchNotifications();
     });
-  }, [authReady, isAuthenticated, token, on]);
+  }, [authReady, isAuthenticated, token, on, fetchNotifications]);
 
   // Push natif (iOS/Android) — en plus du polling ci-dessus, jamais à sa place :
   // le polling/Socket.io reste le canal universel (web + natif), le push ne

@@ -21,6 +21,23 @@ describe("getMyNotifications", () => {
   });
 });
 
+describe("getMyNotifications — langue de la personne (30/12/2026)", () => {
+  it("renvoie titre et message traduits selon X-Langue, sans toucher à la base", async () => {
+    const u = await createUser();
+    await Notification.create({ user: u._id, type: "system", titre: "🚗 ✅ Réservation confirmée", message: "Votre réservation VIT-LOC-7 est confirmée.", skipEmail: true });
+    const { req, res } = mockReqRes({ user: u });
+    req.get = (h) => (String(h).toLowerCase() === "x-langue" ? "es" : undefined);
+    await getMyNotifications(req, res);
+    expect(res.body.notifications[0]).toMatchObject({ titre: "🚗 ✅ Reserva confirmada", message: "Su reserva VIT-LOC-7 está confirmada." });
+    const enBase = await Notification.findOne({ user: u._id }).lean();
+    expect(enBase.titre).toBe("🚗 ✅ Réservation confirmée");
+
+    const fr = mockReqRes({ user: u });
+    await getMyNotifications(fr.req, fr.res);
+    expect(fr.res.body.notifications[0].titre).toBe("🚗 ✅ Réservation confirmée");
+  });
+});
+
 describe("markAsRead / deleteNotification — isolation par propriétaire", () => {
   it("un utilisateur ne peut pas marquer lue la notification d'un autre", async () => {
     const owner = await createUser();

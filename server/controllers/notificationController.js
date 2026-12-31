@@ -1,6 +1,8 @@
 import logger from "../utils/logger.js";
 import Notification from "../models/Notification.js";
 import User from "../models/User.js";
+import { langueDe } from "../middleware/langueReponse.js";
+import { traduireNotification } from "../utils/traduireNotification.js";
 
 // ── Mes notifications ─────────────────────────────────────────────────────
 export const getMyNotifications = async (req, res) => {
@@ -11,7 +13,9 @@ export const getMyNotifications = async (req, res) => {
 
     const nonLues = await Notification.countDocuments({ user: req.user._id, lu: false });
 
-    res.json({ notifications, nonLues });
+    // Titre et message dans la langue de la personne (utils/traduireNotification.js).
+    const langue = langueDe(req);
+    res.json({ notifications: langue === "fr" ? notifications : notifications.map((n) => traduireNotification(n, langue)), nonLues });
   } catch (err) {
     logger.error("getMyNotifications:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -27,7 +31,7 @@ export const markAsRead = async (req, res) => {
       { returnDocument: "after" }
     );
     if (!notif) return res.status(404).json({ message: "Notification introuvable." });
-    res.json({ notification: notif });
+    res.json({ notification: traduireNotification(notif, langueDe(req)) });
   } catch (err) {
     logger.error("markAsRead:", err);
     res.status(500).json({ message: "Erreur serveur." });
