@@ -234,7 +234,7 @@ export const GRATUIT_PAR_SECTEUR = {
   // Import par fichier ouvert à tous (2026-12-01) : annoncé dans le socle.
   loueur:      [{ key: "socle.planning" }, { key: "outil.fleetImport" }],
   vendeur:     [{ key: "outil.fleetImport" }],
-  exportateur: [{ key: "socle.unIncoterm" }],
+  exportateur: [{ key: "socle.unIncoterm" }, { key: "outil.exportImport" }],
   chauffeur:   [{ key: "socle.planning" }, { key: "socle.zonesDesservies" }],
   loisirs:     [{ key: "socle.creneaux" }, { key: "socle.meteo" }],
   pieces:      [{ key: "socle.stock" }, { key: "outil.partsImport" }],

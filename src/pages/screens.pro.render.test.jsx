@@ -29,7 +29,7 @@ describe("Espace Pro — rendu", () => {
     expect(screen.getByRole("heading", { name: /Outils Pro/i })).toBeTruthy();
     // Les quatre onglets sont présents dès le premier rendu : c'est ce qui
     // donne au non-abonné une raison de s'abonner.
-    for (const libelle of [/Statistiques/, /Équipe/, /Accès API/, /Assistance/, /Outils avancés/]) {
+    for (const libelle of [/Statistiques/, /Équipe/, /Accès API/, /Assistance/, /Ma flotte/]) {
       expect(screen.getByRole("tab", { name: libelle })).toBeTruthy();
     }
   });

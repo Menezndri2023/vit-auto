@@ -21,8 +21,8 @@ const ouvert = (palier, feature) => {
 };
 
 // L'import par fichier n'existe que pour certains métiers (flotte, stock de
-// pièces) : la ligne suit le métier affiché dans les onglets de la page.
-const IMPORTS = ["outil.fleetImport", "outil.partsImport"];
+// pièces, annonces export) : la ligne suit le métier affiché dans les onglets.
+const IMPORTS = ["outil.fleetImport", "outil.partsImport", "outil.exportImport"];
 const aUnImport = (secteur) => !secteur || (GRATUIT_PAR_SECTEUR[secteur] || []).some((x) => IMPORTS.includes(x.key));
 
 export default function ComparatifFormules({ fondateur = null, secteur = null }) {

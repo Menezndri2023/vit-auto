@@ -63,31 +63,6 @@ const BookingCard = ({ booking, onCancel }) => {
   );
 };
 
-// ── Carte de commande reçue (partenaires) ──────────────────
-const OrderCard = ({ order }) => {
-  const { fmtResa } = useCurrency(); // montant dans la devise de la réservation (lot 3)
-  const { t, lang } = useI18n();
-  const cfg  = STATUS_CFG[order.status] || STATUS_CFG["À confirmer"];
-  const date = dateLangue(order.createdAt, lang, { day: "2-digit", month: "short", year: "numeric" });
-  const typeLabel = typeResa(t, order.type);
-  return (
-    <div className={styles.bookingCard}>
-      <div className={styles.bcLeft}>
-        <span className={styles.bcType}>{typeLabel}</span>
-        <p className={styles.bcName}>{order.vehicleName || t("prof.vehicle")}</p>
-        <p className={styles.bcDate}>
-          {t("prof.client", { nom: `${order.firstName || ""} ${order.lastName || ""}`.trim() })} — {date}
-        </p>
-        {order.reference && <p className={styles.bcDate} style={{ fontFamily:"monospace" }}>{t("prof.ref", { ref: order.reference })}</p>}
-      </div>
-      <div className={styles.bcRight}>
-        {order.partnerPayout > 0 && <p className={styles.bcTotal} style={{ color: "#10b981" }}>{fmtResa(order, order.partnerPayout)}</p>}
-        <span className={styles.bcBadge} style={{ color: cfg.color, background: cfg.bg }}>{t(cfg.label)}</span>
-      </div>
-    </div>
-  );
-};
-
 // ── Carte de publication (partenaires) ─────────────────────
 const PublicationCard = ({ vehicle }) => {
   const { fmt, rateFromUSD } = useCurrency();
@@ -335,10 +310,8 @@ const Profile = () => {
           key: "publications",
           label: `${t("profile.publications")}${nbPublications ? ` (${nbPublications})` : ""}`,
         },
-        {
-          key: "commandes",
-          label: `${t("dash.myOrders")}${partnerOrders.length ? ` (${partnerOrders.length})` : ""}`,
-        },
+        // Commandes retirées de Mon compte (lot S3, 31/12) : elles se traitent
+        // dans Mon espace (onglet Commandes, raccourci de la barre du bas).
         { key: "notifications", label: t("prof.notifs") },
         { key: "security",      label: t("profile.security") },
       ]
@@ -1081,34 +1054,6 @@ const Profile = () => {
                       ))}
                   </div>
                 </>
-              )}
-            </section>
-          )}
-
-          {/* ── Commandes reçues (partenaires) ────────── */}
-          {activeTab === "commandes" && (
-            <section className={styles.section}>
-              <div className={styles.sectionHeaderRow}>
-                <h2>{t("prof.orders.title")}</h2>
-                <button className={styles.secondarySmBtn} onClick={() => navigate("/vendor/dashboard")}>
-                  {t("prof.orders.manage")}
-                </button>
-              </div>
-
-              {partnerOrders.length === 0 ? (
-                <div className={styles.emptyState}>
-                  <div className={styles.emptyIcon}><Ico e="📭" /></div>
-                  <h3>{t("prof.orders.none")}</h3>
-                  <p>{t("prof.orders.noneText")}</p>
-                </div>
-              ) : (
-                <div className={styles.bookingList}>
-                  {[...partnerOrders]
-                    .sort((a, b) => (b.createdAt || b.id || 0) > (a.createdAt || a.id || 0) ? 1 : -1)
-                    .map((o) => (
-                      <OrderCard key={o.id} order={o} fmt={fmt} />
-                    ))}
-                </div>
               )}
             </section>
           )}

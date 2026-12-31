@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useCurrency } from "../context/CurrencyContext";
-import { AlertTriangle, BarChart3, Building2, Car, CheckCircle2, ClipboardList, CreditCard, Crown, Eye, FilePen, FileText, Globe, Handshake, House, Landmark, Link2, Lock, MapPin, Medal, Menu, MessageCircle, MousePointerClick, Package, PenLine, Plus, Rocket, Save, ScrollText, Search, Send, ShieldCheck, Star, Store, Target, Trash2, TrendingUp, Trophy, Upload, UserRound, XCircle, Zap, LifeBuoy, Hourglass } from "lucide-react";
+import { AlertTriangle, BarChart3, Building2, Car, CheckCircle2, ClipboardList, Crown, Eye, FilePen, FileText, Globe, Handshake, House, Landmark, Link2, Lock, MapPin, Medal, Menu, MousePointerClick, Package, PenLine, Plus, Rocket, Save, ScrollText, Search, Send, ShieldCheck, Star, Store, Target, Trash2, TrendingUp, Trophy, Upload, UserRound, XCircle, Zap, LifeBuoy, Hourglass } from "lucide-react";
 import styles from "./PartnerPMSDashboard.module.css";
 import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
 import VerrouPanneau from "../components/VerrouOutil/VerrouPanneau.jsx";
@@ -1413,13 +1413,9 @@ const NAV_ITEMS = [
   { id:"analytics",   icon:<BarChart3 size={18} aria-hidden="true" />, label:"Analytics"         },
   { id:"performance", icon:<Star size={18} aria-hidden="true" />, label:"Score & Trust"     },
   null, // separator
-  { id:"orders",      icon:<Package size={18} aria-hidden="true" />, label:"Commandes",    to:"/vendor/dashboard"         },
-  { id:"messages",    icon:<MessageCircle size={18} aria-hidden="true" />, label:"Messages",     to:"/dashboard"                },
-  { id:"kyc",         icon:<Lock size={18} aria-hidden="true" />, label:"KYC",          to:"/kyc"                      },
-  { id:"plans",       icon:<CreditCard size={18} aria-hidden="true" />, label:"Abonnement",   to:"/plans"                    },
-  // Mêmes adresses que « Outils Pro » (2026-12-10) : les demandes
-  // d'assistance du partenaire vivent dans /vendor/pro, onglet Assistance.
-  { id:"outilsPro",   icon:<Star size={18} aria-hidden="true" />, label:"Outils Pro",   to:"/vendor/pro"               },
+  // Barre allégée (lot S3, 31/12) : un seul retour, « ← Mon espace », en bas ;
+  // Commandes, Messages, identité, formule et Outils Pro se rejoignent depuis
+  // Mon espace et Mon compte — plus de liens en double ici.
   { id:"support",     icon:<LifeBuoy size={18} aria-hidden="true" />, label:"Assistance",   to:"/vendor/pro?onglet=support" },
 ];
 
@@ -1553,7 +1549,7 @@ export default function PartnerPMSDashboard() {
 
         <div className={styles.sidebarFooter}>
           <Link to={`/showroom/${user?._id || user?.id || ""}`} className={styles.sidebarFooterLink}><Eye size={18} aria-hidden="true" /> {t("pms.m.showroomPublic")}</Link>
-          <Link to="/" className={styles.sidebarFooterLink}>{t("pms.m.retour")}</Link>
+          <Link to="/vendor/dashboard" className={styles.sidebarFooterLink}>{t("pms.m.monEspace")}</Link>
         </div>
       </aside>
 

@@ -172,7 +172,7 @@ export default {
   "pro.o.equipe":     { fr: "Équipe", en: "Team", ar: "الفريق", es: "Equipo", zh: "团队" },
   "pro.o.api":        { fr: "Accès API", en: "API access", ar: "الوصول إلى API", es: "Acceso API", zh: "API 访问" },
   "pro.o.support":    { fr: "Assistance", en: "Support", ar: "المساعدة", es: "Asistencia", zh: "客服支持" },
-  "pro.o.outils":     { fr: "Outils avancés", en: "Advanced tools", ar: "أدوات متقدمة", es: "Herramientas avanzadas", zh: "高级工具" },
+  "pro.o.outils":     { fr: "Ma flotte", en: "My fleet", ar: "أسطولي", es: "Mi flota", zh: "我的车队" },
   "pro.formules":     { fr: "Voir les formules", en: "See the plans", ar: "عرض الباقات", es: "Ver los planes", zh: "查看套餐" },
   "pro.meta":         { fr: "Outils Pro partenaire", en: "Partner Pro tools", ar: "أدوات Pro للشريك", es: "Herramientas Pro del socio", zh: "合作伙伴 Pro 工具" },
   "pro.metaDesc":     { fr: "Statistiques, équipe, accès API et assistance prioritaire de votre formule VIT AUTO.", en: "Statistics, team, API access and priority support from your VIT AUTO plan.", ar: "الإحصائيات والفريق والوصول إلى API والدعم ذو الأولوية في باقتك لدى VIT AUTO.", es: "Estadísticas, equipo, acceso API y asistencia prioritaria de su plan VIT AUTO.", zh: "您的 VIT AUTO 套餐中的统计、团队、API 访问和优先支持。" },

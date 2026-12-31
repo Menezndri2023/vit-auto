@@ -29,6 +29,10 @@ describe("Comparatif des formules", () => {
     const { unmount } = renderPage(<ComparatifFormules secteur="loueur" />);
     expect(screen.getByRole("rowheader", { name: "Import de flotte ou de catalogue par fichier" })).toBeInTheDocument();
     unmount();
+    // L'exportateur importe ses annonces export par fichier (même outil que la flotte).
+    const exp = renderPage(<ComparatifFormules secteur="exportateur" />);
+    expect(screen.getByRole("rowheader", { name: "Import de flotte ou de catalogue par fichier" })).toBeInTheDocument();
+    exp.unmount();
     renderPage(<ComparatifFormules secteur="loisirs" />);
     expect(screen.queryByRole("rowheader", { name: "Import de flotte ou de catalogue par fichier" })).toBeNull();
   });

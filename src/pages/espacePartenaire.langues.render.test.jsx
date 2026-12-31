@@ -56,7 +56,7 @@ describe("Espace partenaire — écrans traduits en arabe", () => {
 
     expect(await screen.findByText("مجموع المشاهدات")).toBeTruthy();
     expect(container.textContent).toMatch(/أدوات Pro/);
-    expect(container.textContent).toMatch(/أدوات متقدمة/);
+    expect(container.textContent).toMatch(/أسطولي/);
     expect(container.textContent).toMatch(/الباقة الحالية:\s*مجاني/);
     expect(container.textContent).not.toMatch(/Outils Pro|Statistiques|Équipe|Assistance|Vues cumulées|Réservations|Formule en cours|Gratuit|Tableau de bord/);
   });

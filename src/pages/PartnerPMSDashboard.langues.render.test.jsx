@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest } from "../test/renderPage";
 import PartnerPMSDashboard from "./PartnerPMSDashboard";
 import { _reinitialiserCacheOffre } from "../hooks/useOffrePartenaire";
@@ -34,7 +34,7 @@ describe("Outils avancés partenaire — langues", () => {
   it("en arabe : menu, accueil et indicateurs traduits, plus de texte français", async () => {
     ouvrir("ar");
     expect(await screen.findByText("مرحبًا، Sara", undefined, ATTENTE)).toBeTruthy();
-    expect(screen.getByText("الأدوات المتقدمة")).toBeTruthy();
+    expect(screen.getAllByText("أسطولي").length).toBeGreaterThan(0);
     expect(screen.getAllByText("صالة العرض").length).toBeGreaterThan(0);
     expect(screen.getByText("إجمالي العملاء المحتملين")).toBeTruthy();
     expect(screen.getByText("2 جديد")).toBeTruthy();
@@ -55,8 +55,16 @@ describe("Outils avancés partenaire — langues", () => {
   it("en français : textes inchangés", async () => {
     ouvrir("fr");
     expect(await screen.findByText("Bienvenue, Sara", undefined, ATTENTE)).toBeTruthy();
-    expect(screen.getByText("Outils avancés")).toBeTruthy();
+    expect(screen.getAllByText("Ma flotte").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Mon Showroom").length).toBeGreaterThan(0);
+    // Barre allégée (lot S3, 31/12) : un seul retour « ← Mon espace », plus
+    // l'Assistance ; plus de Commandes, Messages, KYC, Abonnement ni Outils Pro.
+    const barre = within(document.querySelector("aside"));
+    expect(barre.getByRole("link", { name: "← Mon espace" })).toHaveAttribute("href", "/vendor/dashboard");
+    expect(barre.getByRole("link", { name: /Assistance/ })).toBeTruthy();
+    for (const nom of [/^Commandes/, /^Messages/, /^KYC/, /^Abonnement/, /Outils Pro/, /Retour au site/]) {
+      expect(barre.queryByRole("link", { name: nom }), String(nom)).toBeNull();
+    }
     expect(screen.getByText("Leads totaux")).toBeTruthy();
     expect(screen.getByText("2 nouveaux")).toBeTruthy();
     expect(screen.getByText("Votre showroom n'est pas encore publié")).toBeTruthy();
