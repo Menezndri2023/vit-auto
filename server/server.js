@@ -1872,6 +1872,28 @@ const startServer = async () => {
       const r = await annoncerDecoupageFormules();
       logger.info(`[Migration] découpage des formules : ${r.prevenus} partenaire(s) prévenu(s), ${r.emails} e-mail(s), sur ${r.examines}.`);
     });
+    // Vérifications allégées (exploitant, 31/12/2026) : une société ne fait
+    // vérifier que l'identité de son gérant, le CV n'est plus exigé de
+    // personne. Les partenaires chauffeurs sont réévalués tout de suite :
+    // ceux qui n'attendaient qu'un permis de chauffeur ou un CV passent
+    // « validé », leurs fiches en attente sont publiées (publierFichesChauffeur)
+    // et ces pièces disparaissent de leurs relances.
+    await runOnceMigration("verifications-allegees-2026-12-31", async () => {
+      const { default: Driver } = await import("./models/Driver.js");
+      const { default: User } = await import("./models/User.js");
+      const { evaluerPartenaire } = await import("./services/validationPartenaire.js");
+      const proprietaires = await Driver.distinct("owner");
+      const partenaires = await User.find({
+        role: "partenaire",
+        $or: [{ _id: { $in: proprietaires } }, { partnerActivity: "chauffeur" }, { partnerActivities: "chauffeur" }],
+      }).select("_id").lean();
+      let valides = 0;
+      for (const p of partenaires) {
+        const r = await evaluerPartenaire(p._id);
+        if (r?.statut === "valide") valides += 1;
+      }
+      logger.info(`[Migration] vérifications allégées : ${partenaires.length} partenaire(s) chauffeur réévalué(s), ${valides} validé(s).`);
+    });
     await runOnceMigration("commandes-sans-devise-expirees-2026-12-28", async () => {
       const { expirerCommandesSansDevise } = await import("./services/finance/commandesAnciennes.js");
       logger.info(`[Migration] ${await expirerCommandesSansDevise()} abonnement(s) avec commande sans devise passée(s) en « failed ».`);

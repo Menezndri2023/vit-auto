@@ -13,7 +13,7 @@
 // migration.
 // ══════════════════════════════════════════════════════════════════════════════
 
-import { cvRequis } from "../constants/documentsPartenaire.js";
+import { cvRequis, estSociete } from "../constants/documentsPartenaire.js";
 
 const present = (v) => typeof v === "string" && v.trim().length > 0;
 
@@ -60,16 +60,23 @@ export function verifierDossierChauffeur(driver, owner = driver?.owner, autres =
   const ajouter = (code, libelle, poids, ok, detail = null, bloquant = false) =>
     controles.push({ code, libelle, poids, ok, detail, bloquant });
 
+  // Vérifications allégées (exploitant, 31/12/2026) : pour une SOCIÉTÉ, le
+  // permis du chauffeur est facultatif (elle répond de ses chauffeurs) ; pour
+  // un chauffeur indépendant, il reste indispensable. Le CV, la photo et les
+  // papiers du véhicule ne bloquent plus personne : ils comptent dans le
+  // score, comme bonus de confiance.
+  const societe = estSociete(owner);
+  const permisPresent = present(driver?.licenseDocument?.frontImage);
   // ── Pièces (65 pts) ─────────────────────────────────────────────────────
-  ajouter("permis_recto", "Permis de conduire (recto)", 25, present(driver?.licenseDocument?.frontImage),
-    present(driver?.licenseDocument?.frontImage) ? null : "Pièce indispensable", true);
+  ajouter("permis_recto", societe ? "Permis de conduire (recto) — facultatif pour une société" : "Permis de conduire (recto)", 25, permisPresent,
+    permisPresent ? null : (societe ? "Non exigé : la société répond de ses chauffeurs" : "Pièce indispensable"), !societe);
   ajouter("permis_verso", "Permis de conduire (verso)", 10, present(driver?.licenseDocument?.backImage),
     present(driver?.licenseDocument?.backImage) ? null : "Catégories et dates souvent au verso");
-  // CV : indispensable seulement pour un chauffeur proposé au mois ou à
-  // l'embauche (24/12/2026, cvRequis) ; sinon il compte, sans bloquer.
-  const cvExige = cvRequis(driver);
-  if (present(driver?.cv) || cvExige) {
-    ajouter("cv", "CV", 15, present(driver?.cv), present(driver?.cv) ? null : "Pièce indispensable (chauffeur proposé au mois ou à l'embauche)", cvExige);
+  // CV : jamais bloquant (31/12/2026) ; conseillé pour un chauffeur proposé
+  // au mois ou à l'embauche (cvRequis), l'employeur aime le consulter.
+  const cvConseille = cvRequis(driver);
+  if (present(driver?.cv) || cvConseille) {
+    ajouter("cv", "CV", 15, present(driver?.cv), present(driver?.cv) ? null : "Conseillé (chauffeur proposé au mois ou à l'embauche), non exigé");
   } else {
     ajouter("cv", "CV (facultatif : ni tarif au mois, ni embauche proposés)", 15, true, "Non exigé pour ce profil");
   }
@@ -77,9 +84,12 @@ export function verifierDossierChauffeur(driver, owner = driver?.owner, autres =
   ajouter("photo", "Photo de profil", 5, present(driver?.profilePhoto) || present(driver?.images?.[0]));
 
   // ── Validité du permis (10 pts) ─────────────────────────────────────────
-  const exp = expirationPermis(owner, driver);
-  if (!exp) ajouter("permis_valide", "Permis en cours de validité", 10, null, "Date d'expiration non lue — à contrôler sur la photo");
-  else if (exp.expire) ajouter("permis_valide", "Permis en cours de validité", 10, false, `Expiré${exp.date ? ` le ${new Date(exp.date).toLocaleDateString("fr-FR")}` : ""}`, true);
+  // Société : seule la date saisie sur la fiche compte (le permis du gérant,
+  // lu au KYC, n'est pas celui du chauffeur) et un permis expiré alerte sans
+  // bloquer — la société en répond.
+  const exp = societe ? (driver?.permisExpiration ? expirationPermis(null, driver) : null) : expirationPermis(owner, driver);
+  if (!exp) ajouter("permis_valide", "Permis en cours de validité", 10, null, societe && !permisPresent ? "Non exigé pour une société" : "Date d'expiration non lue — à contrôler sur la photo");
+  else if (exp.expire) ajouter("permis_valide", "Permis en cours de validité", 10, false, `Expiré${exp.date ? ` le ${new Date(exp.date).toLocaleDateString("fr-FR")}` : ""}`, !societe);
   else ajouter("permis_valide", "Permis en cours de validité", 10, true, `Valide jusqu'au ${exp.date.toLocaleDateString("fr-FR")}`);
 
   // ── Cohérence du compte (15 pts) ────────────────────────────────────────

@@ -39,9 +39,14 @@ describe("Fiche chauffeur — contrôles avant publication", () => {
     expect(corpsValidate).toMatch(/e\.horaires = /);
     expect(corpsValidate).toMatch(/e\.heuresParJournee = /);
   });
-  it("avec véhicule : description et papiers exigés", () => {
+  it("avec véhicule : description exigée, papiers facultatifs (31/12, vérifications allégées)", () => {
     expect(corpsValidate).toMatch(/e\.vehicule = /);
-    expect(corpsValidate).toMatch(/e\.vehDocs = /);
+    expect(corpsValidate).not.toMatch(/e\.vehDocs = /);
+  });
+  it("photo et CV facultatifs ; permis exigé du seul chauffeur indépendant (31/12)", () => {
+    expect(corpsValidate).not.toMatch(/e\.driverProfilePhoto = /);
+    expect(corpsValidate).not.toMatch(/e\.driverCv = /);
+    expect(corpsValidate).toMatch(/if \(!estSociete && !driverLicenseFront\) e\.driverLicenseFront = /);
   });
   it("8 h par défaut dans une journée", () => {
     expect(source).toMatch(/heuresParJournee: 8,/);

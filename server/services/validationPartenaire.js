@@ -8,7 +8,14 @@
 //  • une entreprise ou un concessionnaire : l'identité VÉRIFIÉE (pièce +
 //    selfie) de son représentant, titulaire du compte (23/12/2026 — une
 //    simple photo de pièce déposée au dossier ne suffit plus) ;
-//  • un chauffeur, EN PLUS de ce qui précède : son permis et son CV.
+//  • un chauffeur INDÉPENDANT (particulier, professionnel), EN PLUS de ce
+//    qui précède : son permis — il conduit lui-même le client.
+// Vérifications allégées (exploitant, 31/12/2026) : une SOCIÉTÉ (entreprise,
+// concessionnaire) ne fait vérifier que l'identité de son gérant — elle
+// répond de ses chauffeurs et de ses véhicules ; permis, CV, photos des
+// chauffeurs et papiers des véhicules sont facultatifs pour tous (bonus de
+// confiance, jamais bloquants). Retour d'une société de transport de Rabat
+// qui refusait de confier ces pièces à une plateforme.
 // Un compte qui exerce plusieurs métiers cumule les exigences.
 //
 // Registre de commerce (exploitant, 21/12/2026) : il bloquait 9 partenaires
@@ -51,7 +58,7 @@ import { identiteVerifieeDe } from "../utils/publishingGate.js";
 
 // Libellés et pages de dépôt : constants/documentsPartenaire.js (source unique).
 export { DOCUMENTS_PARTENAIRE } from "../constants/documentsPartenaire.js";
-import { DOCUMENTS_PARTENAIRE, cvRequis, pieceDocument } from "../constants/documentsPartenaire.js";
+import { DOCUMENTS_PARTENAIRE, cvRequis, pieceDocument, estSociete } from "../constants/documentsPartenaire.js";
 
 const DOCS_ENTITE = {
   particulier:     ["identite"],
@@ -68,18 +75,15 @@ export function documentsFacultatifs(user) {
 }
 
 // Documents exigés d'un partenaire, selon ses métiers et son entité.
-// Chauffeur : le permis, toujours ; le CV seulement si l'une de ses fiches est
-// proposée au mois ou à l'embauche (24/12/2026, cvRequis) — `chauffeurs` =
-// ses fiches (piecesFournies), sans elles le CV n'est pas exigé.
-export function documentsExiges(user, chauffeurs = []) {
+// Chauffeur indépendant : le permis. Société : rien de plus que l'identité du
+// gérant. Le CV n'est plus jamais exigé (31/12/2026) — un second argument
+// éventuel (les fiches chauffeur, ancien appel) est ignoré.
+export function documentsExiges(user) {
   const secteurs = secteursDuPartenaire(user);
   const entite = user?.entityType || user?.sellerType || null;
   const exiges = new Set(["contact"]);
   for (const d of DOCS_ENTITE[entite] || ["identite"]) exiges.add(d);
-  if (secteurs.includes("chauffeur")) {
-    exiges.add("permis");
-    if (chauffeurs.some(cvRequis)) exiges.add("cv");
-  }
+  if (secteurs.includes("chauffeur") && !estSociete(user)) exiges.add("permis");
   return [...exiges];
 }
 
@@ -207,7 +211,7 @@ export async function publierFichesChauffeur(userOuId) {
   try {
     const ownerId = userOuId?._id || userOuId;
     const [owner, fiches] = await Promise.all([
-      User.findById(ownerId).select("firstName lastName entityType emailVerified phoneVerified kycStatus identity.status driverLicenseOcr licenseExpiry").lean(),
+      User.findById(ownerId).select("firstName lastName entityType sellerType emailVerified phoneVerified kycStatus identity.status driverLicenseOcr licenseExpiry").lean(),
       Driver.find({ owner: ownerId, status: "pending", retenuParAdmin: { $ne: true } }).lean(),
     ]);
     if (!owner || !fiches.length) return [];

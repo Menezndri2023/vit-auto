@@ -36,10 +36,11 @@ describe("verificationChauffeur — contrôle automatique du dossier", () => {
     expect(controle(v, "permis_valide").detail).toContain("31/01/2024");
   });
 
-  it("CV absent : incomplet seulement si proposé au mois ou à l'embauche (24/12) ; date d'expiration inconnue : « à contrôler », sans points", () => {
+  it("CV absent : jamais bloquant, même au mois ou à l'embauche (31/12) ; date d'expiration inconnue : « à contrôler », sans points", () => {
     const sansCv = verifierDossierChauffeur({ ...COMPLET, cv: null, proposeEmploi: true }, TITULAIRE, []);
-    expect(sansCv.niveau).toBe("incomplet");
-    expect(verifierDossierChauffeur({ ...COMPLET, cv: null, tarifMois: 6000 }, TITULAIRE, []).niveau).toBe("incomplet");
+    expect(sansCv.niveau).not.toBe("incomplet");
+    expect(controle(sansCv, "cv")).toMatchObject({ ok: false, bloquant: false });
+    expect(verifierDossierChauffeur({ ...COMPLET, cv: null, tarifMois: 6000 }, TITULAIRE, []).niveau).not.toBe("incomplet");
     const courseSeule = verifierDossierChauffeur({ ...COMPLET, cv: null }, TITULAIRE, []);
     expect(courseSeule.niveau).not.toBe("incomplet");
     expect(controle(courseSeule, "cv")).toMatchObject({ ok: true, bloquant: false });
@@ -47,6 +48,16 @@ describe("verificationChauffeur — contrôle automatique du dossier", () => {
     expect(controle(sansDate, "permis_valide").ok).toBeNull();
     expect(sansDate.score).toBe(90);
     expect(sansDate.niveau).toBe("pret");
+  });
+
+  it("société : permis du chauffeur facultatif, un permis expiré alerte sans bloquer ; indépendant sans permis : incomplet (31/12)", () => {
+    const SOCIETE = { ...TITULAIRE, entityType: "entreprise" };
+    const sansPermis = verifierDossierChauffeur({ ...COMPLET, licenseDocument: {} }, SOCIETE, []);
+    expect(sansPermis.niveau).not.toBe("incomplet");
+    expect(controle(sansPermis, "permis_recto")).toMatchObject({ ok: false, bloquant: false });
+    const expire = verifierDossierChauffeur({ ...COMPLET, permisExpiration: "2020-01-01" }, SOCIETE, []);
+    expect(controle(expire, "permis_valide")).toMatchObject({ ok: false, bloquant: false });
+    expect(verifierDossierChauffeur({ ...COMPLET, licenseDocument: {} }, TITULAIRE, []).niveau).toBe("incomplet");
   });
 
   it("nom différent du compte particulier : à vérifier ; normal pour une entreprise ; ordre et accents ignorés", () => {

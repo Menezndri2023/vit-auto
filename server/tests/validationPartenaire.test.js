@@ -14,21 +14,23 @@ import { partnerDocumentsMissingTemplate } from "../config/email.js";
 // partenaire est validé et ne reçoit plus aucune relance de documents.
 // 13/12/2026 : identité pour TOUS les partenaires, chauffeurs compris (selon
 // l'entité), le chauffeur fournit en plus son permis et son CV.
+// 31/12/2026 : vérifications allégées — CV jamais exigé, une société ne fait
+// vérifier que l'identité de son gérant (permis de ses chauffeurs facultatif).
 // 21/12/2026 : registre de commerce facultatif pour PUBLIER, obligatoire pour
 // le badge « Entreprise vérifiée » (contrôlé par l'équipe).
 const IL_Y_A_10_JOURS = new Date(Date.now() - 10 * 864e5);
 
 describe("documents exigés selon le métier et l'entité", () => {
-  it("chauffeur : les pièces de son entité (identité comprise) + permis ; pas de CV sans fiche proposée au mois ou à l'embauche (24/12)", () => {
+  it("chauffeur indépendant : identité + permis ; société : identité du gérant seule ; jamais de CV (31/12)", () => {
     expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "particulier" })).toEqual(["contact", "identite", "permis"]);
     expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "professionnel" })).toEqual(["contact", "identite", "permis"]);
-    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "entreprise" })).toEqual(["contact", "identite_representant", "permis"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "entreprise" })).toEqual(["contact", "identite_representant"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "concessionnaire" })).toEqual(["contact", "identite_representant"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", sellerType: "entreprise" })).toEqual(["contact", "identite_representant"]);
     expect(documentsExiges({ partnerActivity: "chauffeur" })).toEqual(["contact", "identite", "permis"]);   // entité non précisée
-    // Une course ou une journée : pas de CV ; au mois ou à l'embauche : CV.
-    expect(documentsExiges({ partnerActivity: "chauffeur" }, [{ tarif: 300 }])).toEqual(["contact", "identite", "permis"]);
-    expect(documentsExiges({ partnerActivity: "chauffeur" }, [{ tarif: 300 }, { tarifMois: 6000 }])).toEqual(["contact", "identite", "permis", "cv"]);
-    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "entreprise" }, [{ proposeEmploi: true }])).toEqual(["contact", "identite_representant", "permis", "cv"]);
-    expect(documentsExiges({ partnerActivity: "chauffeur" }, [{ miseADisposition: { active: true } }])).toContain("cv");
+    // Fiches au mois ou à l'embauche : le CV n'est plus exigé (31/12).
+    expect(documentsExiges({ partnerActivity: "chauffeur" }, [{ tarifMois: 6000 }])).toEqual(["contact", "identite", "permis"]);
+    expect(documentsExiges({ partnerActivity: "chauffeur", entityType: "entreprise" }, [{ proposeEmploi: true }])).toEqual(["contact", "identite_representant"]);
   });
   it("particulier et professionnel : identité ; entreprise : représentant ; le registre n'est JAMAIS exigé (21/12)", () => {
     expect(documentsExiges({ partnerActivity: "loueur", entityType: "particulier" })).toEqual(["contact", "identite"]);
@@ -120,6 +122,30 @@ describe("validation automatique", () => {
     expect((await Driver.findById(rejetee._id).lean()).status).toBe("rejected");
     const msg = await Notification.findOne({ user: u._id, titre: "✅ Compte partenaire validé" }).lean();
     expect(msg?.message).toContain("votre profil chauffeur est en ligne");
+  });
+
+  it("société de transport : identité du gérant seule, fiche SANS permis, CV, photo ni papiers publiée (31/12, vérifications allégées)", async () => {
+    const u = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "entreprise", sellerType: "entreprise", emailVerified: true });
+    const Driver = (await import("../models/Driver.js")).default;
+    const fiche = await createDriverDoc({ owner: u._id, status: "pending", firstName: "Karim", lastName: "Salarié",
+      cv: null, profilePhoto: null, proposeEmploi: true, licenseDocument: { frontImage: null } });
+    expect((await evaluerPartenaire(u._id)).manquants).toEqual(["identite_representant"]);
+    expect((await Driver.findById(fiche._id).lean()).status).toBe("pending");
+    await User.updateOne({ _id: u._id }, { $set: { kycStatus: "VERIFIE" } });
+    const r = await evaluerPartenaire(u._id);
+    expect(r.statut).toBe("valide");
+    expect(r.exiges).toEqual(["contact", "identite_representant"]);
+    expect((await Driver.findById(fiche._id).lean()).status).toBe("approved");
+  });
+
+  it("chauffeur indépendant : le permis reste exigé, la fiche sans permis n'est pas publiée", async () => {
+    const u = await createUser({ role: "partenaire", partnerActivity: "chauffeur", entityType: "particulier", emailVerified: true, kycStatus: "VERIFIE" });
+    const Driver = (await import("../models/Driver.js")).default;
+    const fiche = await createDriverDoc({ owner: u._id, status: "pending", cv: null, licenseDocument: { frontImage: null } });
+    const r = await evaluerPartenaire(u._id);
+    expect(r.statut).toBe("a_completer");
+    expect(r.manquants).toEqual(["permis"]);
+    expect((await Driver.findById(fiche._id).lean()).status).toBe("pending");
   });
 });
 
@@ -217,7 +243,7 @@ describe("relances de documents", () => {
     }
     expect(await Notification.countDocuments({ user: u._id, type: "dossier_partenaire" })).toBe(3);
 
-    await User.updateOne({ _id: u._id }, { $set: { kycStatus: "VERIFIE" } });   // il reste le permis et le CV
+    await User.updateOne({ _id: u._id }, { $set: { kycStatus: "VERIFIE" } });   // il reste le permis
     await checkAndSendPartnerReminders();
     const derniere = await Notification.findOne({ user: u._id, type: "dossier_partenaire" }).sort({ createdAt: -1 }).lean();
     expect(await Notification.countDocuments({ user: u._id, type: "dossier_partenaire" })).toBe(4);

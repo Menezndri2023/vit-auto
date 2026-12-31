@@ -14,7 +14,7 @@ import styles from "./MonDossier.module.css";
 // MON DOSSIER — les pièces du partenaire, en un seul endroit (lot D, 2026-12-10)
 // ═══════════════════════════════════════════════════════════════════════════
 // Le serveur exigeait déjà les bonnes pièces selon le métier et l'entité
-// (services/validationPartenaire.js : permis + CV pour un chauffeur, pièce
+// (services/validationPartenaire.js : permis pour un chauffeur indépendant, pièce
 // d'identité pour un particulier, pièce du représentant pour une entreprise ;
 // registre de commerce FACULTATIF depuis le 21/12/2026 → badge),
 // mais le partenaire devait deviner où les déposer parmi quatre pages

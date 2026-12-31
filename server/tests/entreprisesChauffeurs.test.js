@@ -27,7 +27,7 @@ const publier = async (user, body) => {
   return res;
 };
 
-describe("CV d'un chauffeur : seulement au mois ou à l'embauche", () => {
+describe("CV d'un chauffeur : conseillé au mois ou à l'embauche, jamais exigé (31/12)", () => {
   it("règle unique cvRequis", () => {
     expect(cvRequis({ tarif: 400 })).toBe(false);
     expect(cvRequis({ tarifMois: 7000 })).toBe(true);
@@ -35,7 +35,7 @@ describe("CV d'un chauffeur : seulement au mois ou à l'embauche", () => {
     expect(cvRequis({ miseADisposition: { active: true } })).toBe(true);
   });
 
-  it("création : course ou journée sans CV acceptée ; proposé à l'embauche ou au mois sans CV refusé", async () => {
+  it("création (31/12, vérifications allégées) : CV jamais exigé ; société sans permis ni photo acceptée ; indépendant sans permis refusé", async () => {
     const societe = await createUser({ role: "partenaire", entityType: "entreprise", sellerType: "entreprise", partnerActivity: "chauffeur" });
     const ok = await publier(societe, fiche());
     expect(ok.statusCode).toBe(201);
@@ -43,24 +43,37 @@ describe("CV d'un chauffeur : seulement au mois ou à l'embauche", () => {
     expect(ok.body.driver.proposeEmploi).toBe(false);
 
     const embauche = await publier(societe, fiche({ proposeEmploi: true }));
-    expect(embauche.statusCode).toBe(400);
-    expect(embauche.body.code).toBe("CV_REQUIS");
+    expect(embauche.statusCode).toBe(201);
+    expect(embauche.body.driver.proposeEmploi).toBe(true);
     const auMois = await publier(societe, fiche({ tarifMois: 7000 }));
-    expect(auMois.body.code).toBe("CV_REQUIS");
+    expect(auMois.statusCode).toBe(201);
 
-    const avecCv = await publier(societe, fiche({ proposeEmploi: true, cv: "https://cdn.example.test/cv.pdf" }));
-    expect(avecCv.statusCode).toBe(201);
-    expect(avecCv.body.driver.proposeEmploi).toBe(true);
+    const sansPieces = await publier(societe, fiche({ profilePhoto: undefined, licenseDocument: undefined }));
+    expect(sansPieces.statusCode).toBe(201);
+    expect(sansPieces.body.driver.profilePhoto).toBeNull();
+
+    const independant = await createUser({ role: "partenaire", entityType: "particulier", sellerType: "particulier", partnerActivity: "chauffeur" });
+    const sansPermis = await publier(independant, fiche({ licenseDocument: undefined }));
+    expect(sansPermis.statusCode).toBe(400);
+    expect(sansPermis.body.code).toBe("DRIVER_DOCS_REQUIRED");
+    const sansPhoto = await publier(independant, fiche({ profilePhoto: undefined }));
+    expect(sansPhoto.statusCode).toBe(201);
   });
 
-  it("modification : cocher « proposé à l'embauche » sans CV est refusé", async () => {
+  it("avec véhicule : carte grise et assurance facultatives (31/12)", async () => {
+    const societe = await createUser({ role: "partenaire", entityType: "entreprise", sellerType: "entreprise", partnerActivity: "chauffeur" });
+    const r = await publier(societe, fiche({ vehiculePersonnel: true, images: ["https://cdn.example.test/v.jpg"], vehicule: { marque: "Dacia", modele: "Lodgy", places: 7 } }));
+    expect(r.body.code).not.toBe("DRIVER_DOCS_REQUIRED");
+    expect(r.statusCode).toBe(201);
+  });
+
+  it("modification : cocher « proposé à l'embauche » sans CV est accepté (31/12)", async () => {
     const p = await createUser({ role: "partenaire", partnerActivity: "chauffeur" });
     const d = await createDriverDoc({ owner: p._id, cv: null, profilePhoto: "https://cdn.example.test/p.jpg" });
     const { req, res } = mockReqRes({ user: p, params: { id: String(d._id) }, body: { proposeEmploi: true } });
     await updateDriver(req, res);
-    expect(res.statusCode).toBe(400);
-    expect(res.body.code).toBe("CV_REQUIS");
-    expect((await Driver.findById(d._id).lean()).proposeEmploi).toBe(false);
+    expect(res.statusCode).toBe(200);
+    expect((await Driver.findById(d._id).lean()).proposeEmploi).toBe(true);
   });
 
   it("embauche : refusée sur une fiche que le partenaire ne propose pas à l'embauche", async () => {

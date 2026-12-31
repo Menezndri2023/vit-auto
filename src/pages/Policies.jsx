@@ -111,8 +111,9 @@ export default function Policies() {
           <Li>Un selfie, examiné par l'équipe VIT AUTO avec la pièce d'identité — aucune analyse automatique du visage n'est effectuée</Li>
         </ul>
         <p style={{ marginTop: 10 }}>
-          Chaque partenaire fournit en plus les pièces exigées pour son activité (par exemple le permis et
-          le CV d'un chauffeur, la pièce d'identité du représentant légal d'une entreprise). Le registre de
+          Chaque partenaire fournit en plus les pièces exigées pour son activité (par exemple le permis d'un
+          chauffeur indépendant ; pour une entreprise, l'identité de son représentant légal, l'entreprise
+          répondant de ses chauffeurs et de ses véhicules). Le registre de
           commerce est facultatif : une fois contrôlé, il donne le badge « Entreprise vérifiée ». L'équipe
           VIT AUTO peut suspendre un compte à tout moment après examen.
         </p>

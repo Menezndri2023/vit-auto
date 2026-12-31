@@ -21,7 +21,7 @@ import { refuserPublication } from "../utils/maintenanceWatchdog.js";
 import { delaisReponseChauffeurs, libelleDelai } from "../services/delaiReponse.js";
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
-import { cvRequis, estSociete } from "../constants/documentsPartenaire.js";
+import { estSociete } from "../constants/documentsPartenaire.js";
 import { normaliserSaisieTarifs, conversionTarifsVersDevise, deviseDesTarifs, nomsActuelsTarifs } from "../utils/prixTarifs.js";
 import { deviseDuPays } from "../utils/montantLocal.js";
 import { normaliserFicheChauffeur, incoherencesTarifs } from "../utils/ficheChauffeur.js";
@@ -34,11 +34,11 @@ const MAX_DRIVER_IMAGE_BYTES = 6 * 1024 * 1024;
 const MAX_IMAGE_URL_LENGTH   = 2048;
 const MAX_CV_BYTES           = 8 * 1024 * 1024;
 
-// CV obligatoire à la publication — consultable par un employeur potentiel
-// avant une proposition d'embauche CDD/CDI (DriverEmployment). Accepte PDF ou
-// image scannée (validateDocumentDataUri), ou une URL http(s) déjà hébergée.
-// CV exigé seulement si la fiche est proposée au mois ou à l'embauche
-// (exploitant, 24/12/2026, voir cvRequis) ; un CV joint est toujours contrôlé.
+// CV — consultable par un employeur potentiel avant une proposition
+// d'embauche CDD/CDI (DriverEmployment). Accepte PDF ou image scannée
+// (validateDocumentDataUri), ou une URL http(s) déjà hébergée. Facultatif
+// pour tous depuis le 31/12/2026 (vérifications allégées) ; un CV joint est
+// toujours contrôlé.
 function validateCv(cv, requis = true) {
   if (!cv) return requis ? "CV requis pour un chauffeur proposé au mois ou à l'embauche." : null;
   if (typeof cv === "string" && cv.startsWith("data:")) {
@@ -81,7 +81,7 @@ function validateDriverImages(images) {
 // la fiche publique (voir getDriverById ci-dessous et AdminPanel.jsx).
 const MAX_DRIVER_DOC_BYTES = 6 * 1024 * 1024;
 
-async function processDriverDocuments({ identityDocument, licenseDocument }) {
+async function processDriverDocuments({ identityDocument, licenseDocument }, { exigerPermis = true } = {}) {
   for (const [label, img] of [
     ["identité (recto)", identityDocument?.frontImage], ["identité (verso)", identityDocument?.backImage],
     ["permis (recto)", licenseDocument?.frontImage], ["permis (verso)", licenseDocument?.backImage],
@@ -92,15 +92,18 @@ async function processDriverDocuments({ identityDocument, licenseDocument }) {
   // Règle de l'exploitant (2026-10-09) : un chauffeur fournit son permis et
   // son CV, rien d'autre. La pièce d'identité reste acceptée si elle est
   // jointe, elle n'est plus exigée.
-  if (!licenseDocument?.frontImage) return { error: "Permis de conduire (recto) requis pour publier un profil chauffeur." };
+  // Vérifications allégées (exploitant, 31/12/2026) : une société répond de
+  // ses chauffeurs, le permis de chacun lui est facultatif ; un chauffeur
+  // indépendant conduit lui-même le client, son permis reste exigé.
+  if (exigerPermis && !licenseDocument?.frontImage) return { error: "Permis de conduire (recto) requis pour publier un profil chauffeur." };
   // `driverDocs`, et non `drivers` : ces pièces sont déposées en PRIVÉ (URL
   // signée obligatoire), tandis que le CV et les photos du même chauffeur
   // restent publics dans le dossier parent — voir FOLDERS dans config/imagekit.js.
   const [idFront, idBack, licFront, licBack] = await Promise.all([
     uploadBase64Document(identityDocument?.frontImage || null, FOLDERS.driverDocs),
     uploadBase64Document(identityDocument?.backImage || null, FOLDERS.driverDocs),
-    uploadBase64Document(licenseDocument.frontImage, FOLDERS.driverDocs),
-    uploadBase64Document(licenseDocument.backImage || null, FOLDERS.driverDocs),
+    uploadBase64Document(licenseDocument?.frontImage || null, FOLDERS.driverDocs),
+    uploadBase64Document(licenseDocument?.backImage || null, FOLDERS.driverDocs),
   ]);
   return {
     error: null,
@@ -197,7 +200,7 @@ export const createDriver = async (req, res) => {
     // ── Pièce d'identité + permis obligatoires (voir processDriverDocuments) ──
     const driverDocsResult = await processDriverDocuments({
       identityDocument: req.body.identityDocument, licenseDocument: req.body.licenseDocument,
-    });
+    }, { exigerPermis: !estSociete(req.user) });
     if (driverDocsResult.error) {
       return res.status(400).json({ code: "DRIVER_DOCS_REQUIRED", message: driverDocsResult.error });
     }
@@ -246,22 +249,22 @@ export const createDriver = async (req, res) => {
     // véhicule, ce que comprend le prix (obligatoire), attente, options.
     const fiche = normaliserFicheChauffeur(req.body, { exiger: true, vehiculePersonnel: !!vehiculePersonnel });
     if (fiche.error) return res.status(400).json({ code: "FICHE_CHAUFFEUR_INCOMPLETE", message: fiche.error });
-    const piecesVehicule = await traiterPiecesVehicule(req.body, { exiger: !!vehiculePersonnel });
+    // Papiers du véhicule : facultatifs pour tous (31/12/2026), contrôlés s'ils sont joints.
+    const piecesVehicule = await traiterPiecesVehicule(req.body, { exiger: false });
     if (piecesVehicule.error) return res.status(400).json({ code: "DRIVER_DOCS_REQUIRED", message: piecesVehicule.error });
 
     // Devise : celle du pays de la fiche, sans choix ni conversion
     // (exploitant, 2026-12-03 « zéro conversion ») — l'ancien champ de
     // « devise d'affichage » est ignoré.
 
-    // ── Photos : profil toujours requis ; véhicule requis seulement "avec véhicule" ──
-    if (!profilePhoto) {
-      return res.status(400).json({ message: "Photo de profil du chauffeur requise." });
-    }
+    // ── Photos : celle du chauffeur est facultative (31/12/2026 — une société
+    // ne montre pas ses chauffeurs) ; celle du véhicule reste demandée pour un
+    // profil "avec véhicule" : c'est ce que le client réserve. ──
     const vehicleImages = vehiculePersonnel ? (images || []) : [];
     if (vehiculePersonnel && vehicleImages.length === 0) {
       return res.status(400).json({ message: "Au moins une photo du véhicule est requise pour un chauffeur avec véhicule." });
     }
-    const imagesError = validateDriverImages([profilePhoto, ...vehicleImages]);
+    const imagesError = validateDriverImages([profilePhoto || null, ...vehicleImages]);
     if (imagesError) return res.status(400).json({ message: imagesError });
 
 
@@ -279,8 +282,8 @@ export const createDriver = async (req, res) => {
     if (dispo.error) return res.status(400).json({ message: dispo.error });
     if (dispo.refus) return res.status(403).json(dispo.refus);
 
-    // ── CV : seulement pour un chauffeur proposé au mois ou à l'embauche ────
-    const cvError = validateCv(cv, cvRequis({ proposeEmploi: proposeEmploi === true, tarifMois, miseADisposition: dispo.offre }));
+    // ── CV : facultatif pour tous (31/12/2026), contrôlé s'il est joint ─────
+    const cvError = validateCv(cv, false);
     if (cvError) return res.status(400).json({ code: "CV_REQUIS", message: cvError });
 
     // ── Entreprise du partenaire (facultatif) — même principe que Vehicle ───
@@ -297,7 +300,7 @@ export const createDriver = async (req, res) => {
     // véhicules) — même goulot d'étranglement déjà corrigé pour les véhicules
     // (voir imagekit.js uploadBase64Images). Jamais bloquant si ImageKit est
     // indisponible : reste en base64 en dégradation gracieuse.
-    const [uploadedProfilePhoto] = await uploadBase64Images([profilePhoto], FOLDERS.drivers);
+    const [uploadedProfilePhoto = null] = profilePhoto ? await uploadBase64Images([profilePhoto], FOLDERS.drivers) : [];
     const uploadedVehicleImages = vehicleImages.length ? await uploadBase64Images(vehicleImages, FOLDERS.drivers) : [];
     // Même correctif que profilePhoto/images ci-dessus — voir uploadBase64Document.
     const uploadedCv = cv ? await uploadBase64Document(cv, FOLDERS.drivers) : null;
@@ -557,7 +560,7 @@ export const getPendingDrivers = async (req, res) => {
     // en plus récent d'abord, comme vehicleController.getVehicles.
     const drivers = await Driver.find(filter)
       .sort({ createdAt: status === "pending" ? 1 : -1 })
-      .populate("owner", "firstName lastName email entityType emailVerified phoneVerified kycStatus identity.status driverLicenseOcr.expiryDate driverLicenseOcr.isExpired licenseExpiry");
+      .populate("owner", "firstName lastName email entityType sellerType emailVerified phoneVerified kycStatus identity.status driverLicenseOcr.expiryDate driverLicenseOcr.isExpired licenseExpiry");
     // Contrôle automatique joint à chaque fiche (services/verificationChauffeur.js) :
     // il prépare la décision de l'admin, il ne publie ni ne refuse rien.
     const bruts = drivers.map((d) => d.toJSON());
@@ -984,10 +987,9 @@ export const updateDriver = async (req, res) => {
       safeUpdate.images = await uploadBase64Images(safeUpdate.images, FOLDERS.drivers);
     }
 
-    // ── CV : requis seulement si la fiche est proposée au mois ou à l'embauche ──
+    // ── CV : facultatif (31/12/2026), contrôlé s'il est joint ───────────────
     if (safeUpdate.proposeEmploi !== undefined) safeUpdate.proposeEmploi = safeUpdate.proposeEmploi === true;
-    const nextCv = safeUpdate.cv !== undefined ? safeUpdate.cv : driver.cv;
-    const cvError = validateCv(nextCv, cvRequis({ ...driver.toObject(), ...safeUpdate }));
+    const cvError = safeUpdate.cv ? validateCv(safeUpdate.cv, false) : null;
     if (cvError) return res.status(400).json({ code: "CV_REQUIS", message: cvError });
     // Même correctif que profilePhoto/images ci-dessus — voir uploadBase64Document.
     if (safeUpdate.cv) {

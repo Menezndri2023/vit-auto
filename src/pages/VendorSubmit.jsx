@@ -427,8 +427,8 @@ const VendorSubmit = () => {
     attente: { gratuiteMinutes: 15, prixHeure: "" },
     options: [],
   });
-  // CV exigé seulement si le chauffeur est proposé au mois ou à l'embauche
-  // (même règle que le serveur, constants/documentsPartenaire.js cvRequis).
+  // CV conseillé (jamais exigé depuis le 31/12/2026) si le chauffeur est
+  // proposé au mois ou à l'embauche (constants/documentsPartenaire.js cvRequis).
   const cvExige = !!driver.proposeEmploi || Number(driver.tarifMois) > 0;
   // Société (gérant + chauffeurs) : textes adressés au gérant, pièces du chauffeur.
   const estSociete = ["entreprise", "concessionnaire"].includes(user?.entityType || user?.sellerType) || identity.typePubliant === "entreprise";
@@ -915,13 +915,12 @@ const VendorSubmit = () => {
       if (txt(desc).length > 0 && txt(desc).length < 10)
         e.description = t("pub.err.description");
       if (adType === "chauffeur") {
-        if (!driverProfilePhoto) e.driverProfilePhoto = t("pub.err.photoProfil");
-        if (cvExige && !driverCv) e.driverCv = t("pub.err.cv");
-        if (!driverLicenseFront) e.driverLicenseFront = t("pub.err.permisRecto");
+        // Vérifications allégées (exploitant, 31/12/2026) : photo du
+        // chauffeur, CV et papiers du véhicule facultatifs pour tous ; le
+        // permis reste exigé d'un chauffeur indépendant, pas d'une société.
+        if (!estSociete && !driverLicenseFront) e.driverLicenseFront = t("pub.err.permisRecto");
         if (driver.vehiculePersonnel && photos.length === 0)
           e.photos = t("pub.err.photoVehiculeChauffeur");
-        if (driver.vehiculePersonnel && (!vehDocs.carteGrise || !vehDocs.assurance))
-          e.vehDocs = t("pub.err.vehDocs");
       } else if (photos.length === 0) {
         e.photos = t("pub.err.photoVehicule");
       }
@@ -2850,7 +2849,7 @@ const VendorSubmit = () => {
                     onChange={(ev) => setDriver((d) => ({ ...d, proposeEmploi: ev.target.checked }))} />
                   <span>{t("pub.embauche")}</span>
                 </label>
-                <label>{t("pub.cvChauffeur")} {cvExige ? "*" : t("pub.facultatif")}</label>
+                <label>{t("pub.cvChauffeur")} {t("pub.facultatif")}</label>
                 <span className={styles.hint} style={{ display: "block" }}>
                   {cvExige
                     ? t("pub.cvObligatoire")
@@ -2898,7 +2897,7 @@ const VendorSubmit = () => {
 
             {isDriverMode && (
               <div className={styles.field} style={{ marginBottom: "1.25rem" }}>
-                <label>{t("pub.permis")}</label>
+                <label>{estSociete ? t("pub.permisFacultatif") : t("pub.permis")}</label>
                 {errors.driverLicenseFront && <span className={styles.err}>{errors.driverLicenseFront}</span>}
                 <div style={{ display: "flex", gap: "1rem" }}>
                   <label style={{ flex: 1, cursor: "pointer", border: "1.5px dashed #cbd5e1", borderRadius: 10, padding: 14, textAlign: "center", fontSize: "0.85rem" }}>
@@ -3181,7 +3180,7 @@ const VendorSubmit = () => {
             <div className={styles.submitNotice}>
               <span><Ico e="ℹ️" /></span>
               <p>{isC
-                ? t("pub.recap.noticeChauffeur", { pieces: (estSociete ? t("pub.recap.piecesSociete") : t("pub.recap.piecesPerso")) + (cvExige ? ", CV" : "") })
+                ? t("pub.recap.noticeChauffeur", { pieces: estSociete ? t("pub.recap.piecesSociete") : t("pub.recap.piecesPerso") })
                 : t("pub.recap.noticeAnnonce")}</p>
             </div>
           </div>
