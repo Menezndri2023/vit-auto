@@ -10,7 +10,7 @@
 // traduction. Les notifications déjà reçues sont donc traduites elles aussi.
 // Un texte qu'aucun modèle ne reconnaît reste en français, intact.
 // Le pictogramme de tête (« ✅ », « 🚗 »…) est conservé tel quel.
-import { NOTIFICATIONS_TRADUITES } from "../constants/notificationsTraduites.js";
+import { NOTIFICATIONS_TRADUITES, FRAGMENTS_VALEURS } from "../constants/notificationsTraduites.js";
 
 const LANGUES = ["en", "ar", "es", "zh"];
 const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -43,6 +43,25 @@ function compiles() {
   return COMPILES;
 }
 
+// ── Valeurs variables : dates, heures et fragments français ─────────────────
+const LOCALES = { en: "en-GB", ar: "ar-MA", es: "es-ES", zh: "zh-CN" };
+const JOURS = "lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche";
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const DATE_LONGUE = new RegExp(`(?:${JOURS}) (\\d{1,2}) (${MOIS.join("|")}) (\\d{4})`, "gu");
+const HEURE = { en: " at $1", ar: " الساعة $1", es: " a las $1", zh: " $1" };
+
+function traduireValeur(v, langue) {
+  if (!v) return v;
+  let r = v.replace(DATE_LONGUE, (x, j, m, a) => {
+    const d = new Date(Date.UTC(Number(a), MOIS.indexOf(m), Number(j), 12));
+    return d.toLocaleDateString(LOCALES[langue], { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  });
+  r = r.replace(/ à (\d{1,2}:\d{2})/gu, HEURE[langue]);
+  const i = LANGUES.indexOf(langue) + 1;
+  for (const f of FRAGMENTS_VALEURS) r = r.split(f[0]).join(f[i]);
+  return r;
+}
+
 export function traduireTexteNotification(texte, langue) {
   if (!texte || typeof texte !== "string" || !LANGUES.includes(langue)) return texte;
   const [tete, corps] = separerTete(texte);
@@ -52,7 +71,7 @@ export function traduireTexteNotification(texte, langue) {
     const r = corps.match(m.re);
     if (!r) continue;
     const valeurs = {};
-    m.ordre.forEach((n, i) => { valeurs[n] = r[i + 1]; });
+    m.ordre.forEach((n, i) => { valeurs[n] = traduireValeur(r[i + 1], langue); });
     return tete + m.t[langue].replace(/\{(\d+)\}/g, (x, n) => (valeurs[n] !== undefined ? valeurs[n] : x));
   }
   return texte;

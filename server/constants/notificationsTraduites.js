@@ -7,6 +7,8 @@
 // décision du 29/12), ni les modèles trop généraux dont la valeur variable est
 // elle-même un mot français (« {0} annulée ») : ils restent en français.
 // Lot N1 : réservations, avis, identité, publication d'annonces.
+// Lot N2 : demandes d'essai, import-export, logistique, transit (les textes
+// de l'ancien paiement par entiercement n'y figurent pas).
 export const NOTIFICATIONS_TRADUITES = [
   // activityController.js:377
   ["Annonce activité approuvée ✅", "Activity listing approved ✅", "تمت الموافقة على إعلان النشاط ✅", "Anuncio de actividad aprobado ✅", "活动信息已批准 ✅"],
@@ -286,4 +288,300 @@ export const NOTIFICATIONS_TRADUITES = [
   ["Annonce publiée ✅", "Listing published ✅", "تم نشر الإعلان ✅", "Anuncio publicado ✅", "信息已发布 ✅"],
   // publicationPlanifiee.js:45
   ["\"{0}\" est maintenant visible dans le catalogue.", "\"{0}\" is now visible in the catalogue.", "\"{0}\" ظاهر الآن في الكتالوج.", "\"{0}\" ya es visible en el catálogo.", "“{0}”现已在目录中可见。"],
+  // ── Lot N2 : demandes d'essai, import-export, logistique, transit ──
+  // ieTransactionController
+  ["Rapport d'inspection requis", "Inspection report required", "تقرير الفحص مطلوب", "Informe de inspección requerido", "需要检验报告"],
+  // ieTransactionController
+  ["Avant l'expédition, fournissez un rapport d'inspection du véhicule (état réel constaté) — obligatoire pour cette transaction.", "Before shipping, provide a vehicle inspection report (actual condition observed) — required for this transaction.", "قبل الشحن، قدّم تقرير فحص للمركبة (الحالة الفعلية المعاينة) — إلزامي لهذه المعاملة.", "Antes del envío, aporte un informe de inspección del vehículo (estado real comprobado): obligatorio para esta transacción.", "发运前，请提供车辆检验报告（实际查验状况）——本交易必需。"],
+  // ieTransactionController
+  ["Nouveau dossier Import/Export assigné", "New Import/Export file assigned", "تم إسناد ملف استيراد/تصدير جديد", "Nuevo expediente de importación/exportación asignado", "已分配新的进出口档案"],
+  // ieTransactionController
+  ["Transaction {0} (destination : {1}) vous est confiée automatiquement.", "Transaction {0} (destination: {1}) has been assigned to you automatically.", "تم إسناد المعاملة {0} (الوجهة: {1}) إليك تلقائيًا.", "La transacción {0} (destino: {1}) se le ha asignado automáticamente.", "交易 {0}（目的地：{1}）已自动分配给您。"],
+  // ieTransactionController
+  ["Votre dossier est pris en charge", "Your file is being handled", "يتم التكفل بملفك", "Su expediente está en manos de un profesional", "您的档案已有专人负责"],
+  // ieTransactionController
+  ["{0} s'occupe désormais de la logistique de votre import.", "{0} is now handling the logistics of your import.", "يتولى {0} الآن لوجستيات استيرادك.", "{0} se encarga ahora de la logística de su importación.", "{0} 现负责您进口的物流事宜。"],
+  // ieTransactionController
+  ["Nouvelle réservation !", "New booking!", "حجز جديد!", "¡Nueva reserva!", "新预订！"],
+  // ieTransactionController
+  ["{0} {1} a réservé votre annonce \"{2}\".", "{0} {1} booked your listing \"{2}\".", "قام {0} {1} بحجز إعلانك \"{2}\".", "{0} {1} ha reservado su anuncio \"{2}\".", "{0} {1} 预订了您的信息“{2}”。"],
+  // ieTransactionController
+  ["Réservation envoyée !", "Booking sent!", "تم إرسال الحجز!", "¡Reserva enviada!", "预订已发送！"],
+  // ieTransactionController
+  ["Votre demande pour \"{0}\" a été transmise au fournisseur.{1}", "Your request for \"{0}\" has been sent to the supplier.{1}", "تم إرسال طلبك بخصوص \"{0}\" إلى المورّد.{1}", "Su solicitud para \"{0}\" se ha enviado al proveedor.{1}", "您对“{0}”的请求已转交供应商。{1}"],
+  // ieTransactionController
+  ["Achat direct !", "Direct purchase!", "شراء مباشر!", "¡Compra directa!", "直接购买！"],
+  // ieTransactionController
+  ["Un client a acheté directement votre annonce \"{0}\" au prix affiché. En attente de paiement.", "A customer bought your listing \"{0}\" directly at the listed price. Awaiting payment.", "اشترى عميل إعلانك \"{0}\" مباشرة بالسعر المعروض. في انتظار الدفع.", "Un cliente ha comprado directamente su anuncio \"{0}\" al precio indicado. Pendiente de pago.", "一位客户按标价直接购买了您的信息“{0}”。等待付款。"],
+  // ieTransactionController
+  ["Achat direct validé !", "Direct purchase approved!", "تم اعتماد الشراء المباشر!", "¡Compra directa validada!", "直接购买已确认！"],
+  // ieTransactionController
+  ["Achat direct transmis", "Direct purchase sent", "تم إرسال الشراء المباشر", "Compra directa transmitida", "直接购买已转交"],
+  // ieTransactionController
+  ["Votre achat pour \"{0}\" est validé — vous pouvez procéder au paiement.", "Your purchase of \"{0}\" is approved — you can proceed to payment.", "تم اعتماد شرائك لـ \"{0}\" — يمكنك المتابعة إلى الدفع.", "Su compra de \"{0}\" está validada: puede proceder al pago.", "您对“{0}”的购买已确认——可以进行付款。"],
+  // ieTransactionController
+  ["Votre achat pour \"{0}\" est transmis à l'exportateur — vous pouvez procéder au paiement.", "Your purchase of \"{0}\" has been sent to the exporter — you can proceed to payment.", "تم إرسال شرائك لـ \"{0}\" إلى المصدّر — يمكنك المتابعة إلى الدفع.", "Su compra de \"{0}\" se ha transmitido al exportador: puede proceder al pago.", "您对“{0}”的购买已转交出口商——可以进行付款。"],
+  // ieTransactionController
+  ["Achat direct refusé", "Direct purchase declined", "تم رفض الشراء المباشر", "Compra directa rechazada", "直接购买被拒绝"],
+  // ieTransactionController
+  ["Votre achat pour \"{0}\" n'a pas pu être validé.{1}", "Your purchase of \"{0}\" could not be approved.{1}", "تعذّر اعتماد شرائك لـ \"{0}\".{1}", "No se ha podido validar su compra de \"{0}\".{1}", "您对“{0}”的购买未能确认。{1}"],
+  // ieTransactionController
+  ["Réservation confirmée !", "Booking confirmed!", "تم تأكيد الحجز!", "¡Reserva confirmada!", "预订已确认！"],
+  // ieTransactionController
+  ["Le fournisseur a confirmé la disponibilité du véhicule. Vous pouvez maintenant échanger directement.", "The supplier has confirmed the vehicle is available. You can now talk directly.", "أكد المورّد توفر المركبة. يمكنكما الآن التواصل مباشرة.", "El proveedor ha confirmado la disponibilidad del vehículo. Ya pueden hablar directamente.", "供应商已确认车辆可供。您现在可以直接沟通。"],
+  // ieTransactionController
+  ["Inspection indépendante demandée", "Independent inspection requested", "تم طلب فحص مستقل", "Inspección independiente solicitada", "已申请独立检验"],
+  // ieTransactionController
+  ["Le client a demandé une inspection indépendante VIT AUTO.", "The customer requested an independent VIT AUTO inspection.", "طلب العميل فحصًا مستقلًا من VIT AUTO.", "El cliente ha solicitado una inspección independiente de VIT AUTO.", "客户申请了 VIT AUTO 独立检验。"],
+  // ieTransactionController
+  ["Rapport d'inspection disponible", "Inspection report available", "تقرير الفحص متاح", "Informe de inspección disponible", "检验报告已出"],
+  // ieTransactionController
+  ["L'inspection indépendante est terminée. Consultez le rapport dans votre espace.", "The independent inspection is complete. See the report in your account.", "اكتمل الفحص المستقل. اطّلع على التقرير في حسابك.", "La inspección independiente ha terminado. Consulte el informe en su espacio.", "独立检验已完成。请在您的账户中查看报告。"],
+  // ieTransactionController
+  ["Inspection terminée", "Inspection complete", "اكتمل الفحص", "Inspección terminada", "检验完成"],
+  // ieTransactionController
+  ["L'inspection indépendante du véhicule est terminée.", "The independent vehicle inspection is complete.", "اكتمل الفحص المستقل للمركبة.", "La inspección independiente del vehículo ha terminado.", "车辆独立检验已完成。"],
+  // ieTransactionController
+  ["Offre finale reçue !", "Final offer received!", "تم استلام العرض النهائي!", "¡Oferta final recibida!", "已收到最终报价！"],
+  // ieTransactionController
+  ["Le fournisseur vous a envoyé une offre finale de {0} {1}. Consultez-la pour valider.", "The supplier sent you a final offer of {0} {1}. Review it to approve.", "أرسل لك المورّد عرضًا نهائيًا بقيمة {0} {1}. اطّلع عليه للموافقة.", "El proveedor le ha enviado una oferta final de {0} {1}. Consúltela para validarla.", "供应商向您发送了 {0} {1} 的最终报价。请查看并确认。"],
+  // ieTransactionController
+  ["Offre acceptée !", "Offer accepted!", "تم قبول العرض!", "¡Oferta aceptada!", "报价已接受！"],
+  // ieTransactionController
+  ["Le client a accepté votre offre finale. En attente du paiement.", "The customer accepted your final offer. Awaiting payment.", "قبل العميل عرضك النهائي. في انتظار الدفع.", "El cliente ha aceptado su oferta final. Pendiente de pago.", "客户已接受您的最终报价。等待付款。"],
+  // ieTransactionController
+  ["Règlement déclaré par l'acheteur", "Payment declared by the buyer", "أعلن المشتري عن الدفع", "Pago declarado por el comprador", "买方已申报付款"],
+  // ieTransactionController
+  ["L'acheteur déclare vous avoir réglé directement. Vérifiez la réception sur votre compte, puis confirmez-la pour lancer la préparation de l'export.", "The buyer states they paid you directly. Check that it reached your account, then confirm it to start preparing the export.", "يصرّح المشتري بأنه دفع لك مباشرة. تحقق من وصول المبلغ إلى حسابك، ثم أكّد ذلك لبدء تجهيز التصدير.", "El comprador declara haberle pagado directamente. Compruebe la recepción en su cuenta y confírmela para iniciar la preparación de la exportación.", "买方声明已直接向您付款。请核实款项已到账，然后确认以开始准备出口。"],
+  // ieTransactionController
+  ["Réception confirmée par le vendeur", "Receipt confirmed by the seller", "أكد البائع الاستلام", "Recepción confirmada por el vendedor", "卖方已确认收款"],
+  // ieTransactionController
+  ["Le vendeur déclare avoir reçu votre règlement et prépare l'export.", "The seller states they received your payment and is preparing the export.", "يصرّح البائع بأنه استلم دفعتك ويجهّز التصدير.", "El vendedor declara haber recibido su pago y prepara la exportación.", "卖方声明已收到您的付款，正在准备出口。"],
+  // ieTransactionController
+  ["Documents en préparation", "Documents being prepared", "المستندات قيد التجهيز", "Documentos en preparación", "文件准备中"],
+  // ieTransactionController
+  ["Le fournisseur prépare les documents d'export. Vous pouvez suivre l'avancement.", "The supplier is preparing the export documents. You can follow the progress.", "يجهّز المورّد مستندات التصدير. يمكنك متابعة التقدم.", "El proveedor prepara los documentos de exportación. Puede seguir el avance.", "供应商正在准备出口文件。您可以跟踪进度。"],
+  // ieTransactionController
+  ["Véhicule expédié !", "Vehicle shipped!", "تم شحن المركبة!", "¡Vehículo enviado!", "车辆已发运！"],
+  // ieTransactionController
+  ["Mise à jour transport", "Shipping update", "تحديث النقل", "Actualización del transporte", "运输更新"],
+  // ieTransactionController
+  ["Le client a confirmé la réception du véhicule. La transaction est clôturée.", "The customer confirmed receipt of the vehicle. The transaction is closed.", "أكد العميل استلام المركبة. تم إغلاق المعاملة.", "El cliente ha confirmado la recepción del vehículo. La transacción está cerrada.", "客户已确认收到车辆。交易已结束。"],
+  // ieTransactionController
+  ["Nouvelle évaluation !", "New review!", "تقييم جديد!", "¡Nueva valoración!", "新评价！"],
+  // ieTransactionController
+  ["{0} vous a laissé une note de {1}/5.", "{0} gave you a rating of {1}/5.", "منحك {0} تقييم {1}/5.", "{0} le ha dejado una nota de {1}/5.", "{0} 给了您 {1}/5 的评分。"],
+  // ieTransactionController
+  ["Le fournisseur vous a laissé une note de {0}/5.", "The supplier gave you a rating of {0}/5.", "منحك المورّد تقييم {0}/5.", "El proveedor le ha dejado una nota de {0}/5.", "供应商给了您 {0}/5 的评分。"],
+  // ieTransactionController
+  ["Réservation refusée par le fournisseur", "Booking declined by the supplier", "رفض المورّد الحجز", "Reserva rechazada por el proveedor", "供应商拒绝了预订"],
+  // ieTransactionController
+  ["Transaction annulée", "Transaction cancelled", "تم إلغاء المعاملة", "Transacción cancelada", "交易已取消"],
+  // ieTransactionController
+  ["La transaction a été annulée.{0}", "The transaction has been cancelled.{0}", "تم إلغاء المعاملة.{0}", "La transacción ha sido cancelada.{0}", "交易已取消。{0}"],
+  // ieTransactionController
+  ["Votre dossier a été réassigné", "Your file has been reassigned", "تمت إعادة إسناد ملفك", "Su expediente ha sido reasignado", "您的档案已重新分配"],
+  // importExportController
+  ["Import / Export", "Import / Export", "استيراد / تصدير", "Importación / Exportación", "进出口"],
+  // importExportController
+  ["Candidature importateur approuvée !", "Importer application approved!", "تمت الموافقة على طلب المستورد!", "¡Solicitud de importador aprobada!", "进口商申请已批准！"],
+  // importExportController
+  ["Candidature importateur refusée", "Importer application declined", "تم رفض طلب المستورد", "Solicitud de importador rechazada", "进口商申请被拒绝"],
+  // importExportController
+  ["Félicitations ! Votre profil importateur a été vérifié. Vous pouvez maintenant publier des annonces import/export.", "Congratulations! Your importer profile has been verified. You can now publish import/export listings.", "تهانينا! تم التحقق من ملفك كمستورد. يمكنك الآن نشر إعلانات الاستيراد/التصدير.", "¡Enhorabuena! Su perfil de importador ha sido verificado. Ya puede publicar anuncios de importación/exportación.", "恭喜！您的进口商资料已通过验证。您现在可以发布进出口信息。"],
+  // importExportController
+  ["Votre candidature a été refusée.{0}", "Your application has been declined.{0}", "تم رفض طلبك.{0}", "Su solicitud ha sido rechazada.{0}", "您的申请被拒绝。{0}"],
+  // importExportController
+  ["Annonce import/export publiée !", "Import/export listing published!", "تم نشر إعلان الاستيراد/التصدير!", "¡Anuncio de importación/exportación publicado!", "进出口信息已发布！"],
+  // importExportController
+  ["Annonce import/export archivée", "Import/export listing archived", "تمت أرشفة إعلان الاستيراد/التصدير", "Anuncio de importación/exportación archivado", "进出口信息已归档"],
+  // importExportController
+  ["Annonce import/export refusée", "Import/export listing declined", "تم رفض إعلان الاستيراد/التصدير", "Anuncio de importación/exportación rechazado", "进出口信息被拒绝"],
+  // importExportController
+  ["Votre annonce \"{0}\" est maintenant publiée sur VIT AUTO.", "Your listing \"{0}\" is now published on VIT AUTO.", "إعلانك \"{0}\" منشور الآن على VIT AUTO.", "Su anuncio \"{0}\" ya está publicado en VIT AUTO.", "您的信息“{0}”现已在 VIT AUTO 发布。"],
+  // importExportController
+  ["Votre annonce \"{0}\" a été retirée du catalogue.{1}", "Your listing \"{0}\" has been removed from the catalogue.{1}", "تمت إزالة إعلانك \"{0}\" من الكتالوج.{1}", "Su anuncio \"{0}\" ha sido retirado del catálogo.{1}", "您的信息“{0}”已从目录中撤下。{1}"],
+  // importExportController
+  ["Votre annonce \"{0}\" a été refusée.{1}", "Your listing \"{0}\" has been declined.{1}", "تم رفض إعلانك \"{0}\".{1}", "Su anuncio \"{0}\" ha sido rechazado.{1}", "您的信息“{0}”被拒绝。{1}"],
+  // dossierImportController
+  ["Import {0} annulé", "Import {0} cancelled", "تم إلغاء الاستيراد {0}", "Importación {0} cancelada", "进口 {0} 已取消"],
+  // dossierImportController
+  ["Assurance transport — {0}", "Transport insurance — {0}", "تأمين النقل — {0}", "Seguro de transporte — {0}", "运输保险 — {0}"],
+  // dossierImportController
+  ["Proposition : {0} {1} ({2}). Acceptez-la depuis votre dossier.", "Quote: {0} {1} ({2}). Accept it from your file.", "العرض: {0} {1} ({2}). اقبله من ملفك.", "Propuesta: {0} {1} ({2}). Acéptela desde su expediente.", "报价：{0} {1}（{2}）。请在您的档案中接受。"],
+  // dossierImportController
+  ["Véhicule assuré — {0}", "Vehicle insured — {0}", "المركبة مؤمَّنة — {0}", "Vehículo asegurado — {0}", "车辆已投保 — {0}"],
+  // dossierImportController
+  ["Police n° {0}. L'attestation sera jointe à vos documents.", "Policy no. {0}. The certificate will be added to your documents.", "رقم البوليصة {0}. ستُرفق الشهادة بمستنداتك.", "Póliza n.º {0}. El certificado se adjuntará a sus documentos.", "保单号 {0}。保险证明将附在您的文件中。"],
+  // dossierImportController
+  ["Financement — {0}", "Financing — {0}", "التمويل — {0}", "Financiación — {0}", "融资 — {0}"],
+  // dossierImportController
+  ["Votre demande de financement est à l'étude.", "Your financing request is under review.", "طلب التمويل الخاص بك قيد الدراسة.", "Su solicitud de financiación está en estudio.", "您的融资申请正在审核中。"],
+  // dossierImportController
+  ["Financement accordé — {0}", "Financing granted — {0}", "تمت الموافقة على التمويل — {0}", "Financiación concedida — {0}", "融资已获批 — {0}"],
+  // dossierImportService
+  ["Dossier d'import {0} ouvert", "Import file {0} opened", "تم فتح ملف الاستيراد {0}", "Expediente de importación {0} abierto", "进口档案 {0} 已开立"],
+  // dossierImportService
+  ["Votre demande est enregistrée. Suivez chaque étape de votre importation depuis « Mes importations ».", "Your request is registered. Follow each step of your import from “My imports”.", "تم تسجيل طلبك. تابع كل مرحلة من استيرادك من «وارداتي».", "Su solicitud está registrada. Siga cada etapa de su importación desde «Mis importaciones».", "您的申请已登记。请在“我的进口”中跟踪进口的每一步。"],
+  // import.worker
+  ["Évaluez votre expérience", "Rate your experience", "قيّم تجربتك", "Valore su experiencia", "评价您的体验"],
+  // import.worker
+  ["Votre transaction est terminée. Partagez votre avis sur le vendeur/partenaire.", "Your transaction is complete. Share your review of the seller/partner.", "اكتملت معاملتك. شارك رأيك في البائع/الشريك.", "Su transacción ha terminado. Comparta su opinión sobre el vendedor/socio.", "您的交易已完成。请分享您对卖方/合作伙伴的评价。"],
+  // import.worker
+  ["Évaluez l'acheteur", "Rate the buyer", "قيّم المشتري", "Valore al comprador", "评价买方"],
+  // import.worker
+  ["La transaction est clôturée. Évaluez l'acheteur pour améliorer la communauté.", "The transaction is closed. Rate the buyer to help the community.", "تم إغلاق المعاملة. قيّم المشتري لتحسين المجتمع.", "La transacción está cerrada. Valore al comprador para mejorar la comunidad.", "交易已结束。请评价买方，共建更好的社区。"],
+  // transitController
+  ["Invitation à la zone Transit VIT AUTO", "Invitation to the VIT AUTO Transit area", "دعوة إلى منطقة العبور في VIT AUTO", "Invitación a la zona Tránsito de VIT AUTO", "VIT AUTO 转运专区邀请"],
+  // transitController
+  ["VIT AUTO vous invite à rejoindre son réseau de prestataires logistiques pour suivre les importations qui vous sont confiées. Le lien ci-dessous est personnel et valable 7 jours.", "VIT AUTO invites you to join its network of logistics providers to follow the imports entrusted to you. The link below is personal and valid for 7 days.", "تدعوك VIT AUTO للانضمام إلى شبكة مقدّمي الخدمات اللوجستية لمتابعة الواردات المسندة إليك. الرابط أدناه شخصي وصالح لمدة 7 أيام.", "VIT AUTO le invita a unirse a su red de proveedores logísticos para seguir las importaciones que se le confíen. El enlace de abajo es personal y válido durante 7 días.", "VIT AUTO 邀请您加入其物流服务商网络，以跟踪委托给您的进口业务。下方链接为个人专用，有效期 7 天。"],
+  // transitController
+  ["Nouveau dossier d'import confié", "New import file assigned", "تم إسناد ملف استيراد جديد", "Nuevo expediente de importación asignado", "已委托新的进口档案"],
+  // transitController
+  ["{0} — {1}. Suivez-le depuis votre espace transit.", "{0} — {1}. Follow it from your transit area.", "{0} — {1}. تابعه من مساحة العبور الخاصة بك.", "{0} — {1}. Sígalo desde su espacio de tránsito.", "{0} — {1}。请在您的转运空间中跟踪。"],
+  // transitController
+  ["Import {0} : inspection réalisée", "Import {0}: inspection done", "الاستيراد {0}: تم الفحص", "Importación {0}: inspección realizada", "进口 {0}：检验已完成"],
+  // logistiqueController
+  ["Transport organisé pour votre commande", "Transport arranged for your order", "تم تنظيم النقل لطلبك", "Transporte organizado para su pedido", "已为您的订单安排运输"],
+  // logistiqueController
+  ["Demande de transport reçue", "Transport request received", "تم استلام طلب النقل", "Solicitud de transporte recibida", "已收到运输申请"],
+  // logistiqueController
+  ["{0} — {1} → {2}. VIT AUTO l'examine et consultera des prestataires adaptés.", "{0} — {1} → {2}. VIT AUTO is reviewing it and will consult suitable providers.", "{0} — {1} → {2}. تدرسه VIT AUTO وستستشير مقدّمي خدمات مناسبين.", "{0} — {1} → {2}. VIT AUTO la estudia y consultará a proveedores adecuados.", "{0} — {1} → {2}。VIT AUTO 正在审核，并将咨询合适的服务商。"],
+  // logistiqueController
+  ["Votre devis a été accepté", "Your quote has been accepted", "تم قبول عرض السعر الخاص بك", "Su presupuesto ha sido aceptado", "您的报价已被接受"],
+  // logistiqueController
+  ["{0} : confirmez la commande depuis votre espace.", "{0}: confirm the order from your account.", "{0}: أكّد الطلب من حسابك.", "{0}: confirme el pedido desde su espacio.", "{0}：请在您的账户中确认订单。"],
+  // logistiqueController
+  ["Demande annulée par le client", "Request cancelled by the customer", "ألغى العميل الطلب", "Solicitud cancelada por el cliente", "客户已取消申请"],
+  // logistiqueController
+  ["Réception confirmée", "Receipt confirmed", "تم تأكيد الاستلام", "Recepción confirmada", "已确认收货"],
+  // logistiqueController
+  ["{0} est clôturée.", "{0} is closed.", "تم إغلاق {0}.", "{0} está cerrada.", "{0} 已结束。"],
+  // logistiqueController
+  ["Un devis a été actualisé", "A quote has been updated", "تم تحديث عرض سعر", "Se ha actualizado un presupuesto", "一份报价已更新"],
+  // logistiqueController
+  ["Nouveau devis logistique", "New logistics quote", "عرض سعر لوجستي جديد", "Nuevo presupuesto logístico", "新的物流报价"],
+  // logistiqueController
+  ["Informations d'enlèvement confirmées", "Pickup details confirmed", "تم تأكيد معلومات الاستلام", "Datos de recogida confirmados", "提货信息已确认"],
+  // logistiqueController
+  ["Enlèvement confirmé par l'exportateur", "Pickup confirmed by the exporter", "أكد المصدّر الاستلام", "Recogida confirmada por el exportador", "出口商已确认提货"],
+  // logistiqueController
+  ["Nouvelle demande logistique", "New logistics request", "طلب لوجستي جديد", "Nueva solicitud logística", "新的物流申请"],
+  // salesLeadService
+  ["Demande d'essai reçue", "Test drive request received", "تم استلام طلب التجربة", "Solicitud de prueba recibida", "已收到试驾申请"],
+  // salesLeadService
+  ["Votre demande {0} pour {1} est enregistrée. Le vendeur vous répond rapidement — suivez votre rendez-vous depuis votre espace.", "Your request {0} for {1} is registered. The seller will reply quickly — follow your appointment from your account.", "تم تسجيل طلبك {0} بخصوص {1}. سيرد عليك البائع سريعًا — تابع موعدك من حسابك.", "Su solicitud {0} para {1} está registrada. El vendedor le responderá enseguida: siga su cita desde su espacio.", "您对 {1} 的申请 {0} 已登记。卖方将尽快回复——请在您的账户中跟踪预约。"],
+  // salesLeadService
+  ["Nouvelle demande d'essai VIT AUTO", "New VIT AUTO test drive request", "طلب تجربة جديد من VIT AUTO", "Nueva solicitud de prueba VIT AUTO", "新的 VIT AUTO 试驾申请"],
+  // salesLeadService
+  ["Le vendeur va vous rappeler", "The seller will call you back", "سيعاود البائع الاتصال بك", "El vendedor le llamará", "卖方将给您回电"],
+  // salesLeadService
+  ["{0} — le vendeur a bien reçu votre demande et vous contacte au {1}.", "{0} — the seller has received your request and will contact you at {1}.", "{0} — استلم البائع طلبك وسيتصل بك على {1}.", "{0} — el vendedor ha recibido su solicitud y le contactará en el {1}.", "{0} — 卖方已收到您的申请，将通过 {1} 与您联系。"],
+  // salesLeadService
+  ["Votre essai est confirmé", "Your test drive is confirmed", "تم تأكيد تجربتك", "Su prueba está confirmada", "您的试驾已确认"],
+  // salesLeadService
+  ["{0} — {1}.{2} Retrouvez tous les détails et le contact du service client dans votre espace.", "{0} — {1}.{2} Find all the details and customer service contact in your account.", "{0} — {1}.{2} تجد كل التفاصيل وجهة اتصال خدمة العملاء في حسابك.", "{0} — {1}.{2} Encuentre todos los detalles y el contacto del servicio de atención al cliente en su espacio.", "{0} — {1}。{2} 所有详情及客服联系方式请见您的账户。"],
+  // salesLeadService
+  ["Le vendeur vous propose un nouveau créneau", "The seller suggests a new slot", "يقترح عليك البائع موعدًا جديدًا", "El vendedor le propone una nueva franja", "卖方为您提议新时段"],
+  // salesLeadService
+  ["Pour {0} : {1}. Acceptez ou choisissez un autre créneau depuis votre espace.", "For {0}: {1}. Accept or choose another slot from your account.", "بخصوص {0}: {1}. اقبل أو اختر موعدًا آخر من حسابك.", "Para {0}: {1}. Acepte o elija otra franja desde su espacio.", "关于 {0}：{1}。请在您的账户中接受或选择其他时段。"],
+  // salesLeadService
+  ["Créneau accepté par le client", "Slot accepted by the customer", "قبل العميل الموعد", "Franja aceptada por el cliente", "客户已接受时段"],
+  // salesLeadService
+  ["{0} — {1} a accepté le {2} pour {3}.", "{0} — {1} accepted {2} for {3}.", "{0} — قبل {1} موعد {2} بخصوص {3}.", "{0} — {1} ha aceptado el {2} para {3}.", "{0} — {1} 已接受 {2}，车辆：{3}。"],
+  // salesLeadService
+  ["Essai non disponible", "Test drive unavailable", "التجربة غير متاحة", "Prueba no disponible", "无法试驾"],
+  // salesLeadService
+  ["Le vendeur ne peut pas honorer votre demande pour {0} ({1}). Découvrez d'autres véhicules similaires sur VIT AUTO.", "The seller cannot fulfil your request for {0} ({1}). Discover other similar vehicles on VIT AUTO.", "لا يستطيع البائع تلبية طلبك بخصوص {0} ({1}). اكتشف مركبات مشابهة أخرى على VIT AUTO.", "El vendedor no puede atender su solicitud para {0} ({1}). Descubra otros vehículos similares en VIT AUTO.", "卖方无法满足您对 {0} 的申请（{1}）。在 VIT AUTO 上发现其他类似车辆。"],
+  // salesLeadService
+  ["Demande d'essai annulée", "Test drive request cancelled", "تم إلغاء طلب التجربة", "Solicitud de prueba cancelada", "试驾申请已取消"],
+  // salesLeadService
+  ["{0} — {1} a annulé sa demande pour {2}.", "{0} — {1} cancelled their request for {2}.", "{0} — ألغى {1} طلبه بخصوص {2}.", "{0} — {1} ha cancelado su solicitud para {2}.", "{0} — {1} 取消了对 {2} 的申请。"],
+  // salesLeadService
+  ["Votre essai est reporté", "Your test drive has been rescheduled", "تم تأجيل تجربتك", "Su prueba se ha aplazado", "您的试驾已改期"],
+  // salesLeadService
+  ["{0} — nouvelle date : {1}.", "{0} — new date: {1}.", "{0} — الموعد الجديد: {1}.", "{0} — nueva fecha: {1}.", "{0} — 新日期：{1}。"],
+  // salesLeadService
+  ["Nous ne vous avons pas vu à l'essai", "We didn't see you at the test drive", "لم نرك في موعد التجربة", "No le vimos en la prueba", "试驾时未见到您"],
+  // salesLeadService
+  ["Le vendeur signale que l'essai de {0} n'a pas eu lieu. Souhaitez-vous reprogrammer ? Répondez depuis votre espace.", "The seller reports that the test drive of {0} did not take place. Would you like to reschedule? Reply from your account.", "يفيد البائع بأن تجربة {0} لم تتم. هل ترغب في إعادة الجدولة؟ ردّ من حسابك.", "El vendedor indica que la prueba de {0} no se realizó. ¿Desea reprogramarla? Responda desde su espacio.", "卖方反馈 {0} 的试驾未进行。您想重新安排吗？请在您的账户中回复。"],
+  // salesLeadService
+  ["Comment s'est passé votre essai ?", "How was your test drive?", "كيف كانت تجربتك؟", "¿Qué tal fue su prueba?", "您的试驾体验如何？"],
+  // salesLeadService
+  ["Nous espérons que votre essai de {0} s'est bien passé. Souhaitez-vous poursuivre votre projet d'achat ? Répondez en un clic depuis votre espace.", "We hope your test drive of {0} went well. Would you like to go ahead with your purchase? Reply in one click from your account.", "نأمل أن تكون تجربة {0} قد مرّت بشكل جيد. هل ترغب في متابعة مشروع الشراء؟ ردّ بنقرة واحدة من حسابك.", "Esperamos que su prueba de {0} haya ido bien. ¿Desea seguir con su proyecto de compra? Responda con un clic desde su espacio.", "希望您对 {0} 的试驾一切顺利。您想继续购车计划吗？在您的账户中一键回复。"],
+  // salesLeadService
+  ["Le client souhaite poursuivre son projet d'achat", "The customer wants to go ahead with the purchase", "يرغب العميل في متابعة مشروع الشراء", "El cliente desea seguir con su proyecto de compra", "客户希望继续购车计划"],
+  // salesLeadService
+  ["{0} — {1} ({2}) a effectué l'essai et souhaite poursuivre. Contactez-le pour la suite : négociation, offre, financement.", "{0} — {1} ({2}) did the test drive and wants to go ahead. Contact them for next steps: negotiation, offer, financing.", "{0} — أجرى {1} ({2}) التجربة ويرغب في المتابعة. تواصل معه للخطوات التالية: تفاوض، عرض، تمويل.", "{0} — {1} ({2}) ha realizado la prueba y desea seguir. Contáctele para continuar: negociación, oferta, financiación.", "{0} — {1}（{2}）已完成试驾并希望继续。请联系对方商谈后续：议价、报价、融资。"],
+  // salesLeadService
+  ["Le client souhaite faire une offre", "The customer wants to make an offer", "يرغب العميل في تقديم عرض", "El cliente desea hacer una oferta", "客户希望出价"],
+  // salesLeadService
+  ["{0} — {1} souhaite faire une offre sur {2}. Contactez-le pour négocier.", "{0} — {1} wants to make an offer on {2}. Contact them to negotiate.", "{0} — يرغب {1} في تقديم عرض على {2}. تواصل معه للتفاوض.", "{0} — {1} desea hacer una oferta por {2}. Contáctele para negociar.", "{0} — {1} 希望对 {2} 出价。请联系对方议价。"],
+  // salesLeadService
+  ["Client non intéressé", "Customer not interested", "العميل غير مهتم", "Cliente no interesado", "客户不感兴趣"],
+  // salesLeadService
+  ["{0} — {1} ne souhaite plus poursuivre pour {2}.", "{0} — {1} no longer wishes to go ahead with {2}.", "{0} — لم يعد {1} يرغب في المتابعة بخصوص {2}.", "{0} — {1} ya no desea seguir con {2}.", "{0} — {1} 不再希望继续 {2}。"],
+  // salesLeadService
+  ["Véhicule plus disponible", "Vehicle no longer available", "المركبة لم تعد متاحة", "Vehículo ya no disponible", "车辆已不可售"],
+  // salesLeadService
+  ["{0} vient d'être vendu. Découvrez d'autres véhicules similaires sur VIT AUTO.", "{0} has just been sold. Discover other similar vehicles on VIT AUTO.", "تم بيع {0} للتو. اكتشف مركبات مشابهة أخرى على VIT AUTO.", "{0} acaba de venderse. Descubra otros vehículos similares en VIT AUTO.", "{0} 刚刚售出。在 VIT AUTO 上发现其他类似车辆。"],
+  // salesLeadService
+  ["Vente confirmée", "Sale confirmed", "تم تأكيد البيع", "Venta confirmada", "销售已确认"],
+  // salesLeadService
+  ["{0} — {1} : vente confirmée par VIT AUTO. Commission : {2} ({3} % du prix final).", "{0} — {1}: sale confirmed by VIT AUTO. Commission: {2} ({3}% of the final price).", "{0} — {1}: أكدت VIT AUTO البيع. العمولة: {2} ({3}% من السعر النهائي).", "{0} — {1}: venta confirmada por VIT AUTO. Comisión: {2} ({3} % del precio final).", "{0} — {1}：VIT AUTO 已确认销售。佣金：{2}（最终价格的 {3}%）。"],
+  // salesLeadService
+  ["Félicitations pour votre achat", "Congratulations on your purchase", "تهانينا على شرائك", "Enhorabuena por su compra", "恭喜您购车成功"],
+  // salesLeadService
+  ["Votre projet {0} est conclu. Merci d'avoir choisi VIT AUTO.", "Your purchase {0} is complete. Thank you for choosing VIT AUTO.", "اكتمل مشروعك {0}. شكرًا لاختيارك VIT AUTO.", "Su proyecto {0} se ha cerrado. Gracias por elegir VIT AUTO.", "您的购车计划 {0} 已完成。感谢您选择 VIT AUTO。"],
+  // salesLeadService
+  ["Vente non confirmée", "Sale not confirmed", "لم يتم تأكيد البيع", "Venta no confirmada", "销售未确认"],
+  // salesLeadService
+  ["{0} — la déclaration de vente n'a pas été confirmée{1}. Le dossier reste en négociation.", "{0} — the sale declaration was not confirmed{1}. The file remains under negotiation.", "{0} — لم يتم تأكيد إعلان البيع{1}. يبقى الملف قيد التفاوض.", "{0} — la declaración de venta no se ha confirmado{1}. El expediente sigue en negociación.", "{0} — 销售申报未获确认{1}。档案仍在议价中。"],
+  // salesLeadScheduler
+  ["Rappel — demande d'essai en attente", "Reminder — test drive request pending", "تذكير — طلب تجربة قيد الانتظار", "Recordatorio — solicitud de prueba pendiente", "提醒 — 试驾申请待处理"],
+  // salesLeadScheduler
+  ["{0} — {1} : {2} attend votre réponse. Un client répondu vite est un client qui vient.", "{0} — {1}: {2} is waiting for your reply. A customer answered quickly is a customer who comes.", "{0} — {1}: ينتظر {2} ردّك. العميل الذي يُردّ عليه بسرعة هو عميل يحضر.", "{0} — {1}: {2} espera su respuesta. Un cliente al que se responde rápido es un cliente que viene.", "{0} — {1}：{2} 正在等待您的回复。回复越快，客户越会到场。"],
+  // salesLeadScheduler
+  ["Demande d'essai toujours sans réponse", "Test drive request still unanswered", "طلب التجربة ما زال دون رد", "Solicitud de prueba aún sin respuesta", "试驾申请仍未回复"],
+  // salesLeadScheduler
+  ["{0} — {1} : {2} attend votre réponse depuis {3} h. Sans action, VIT AUTO prendra le relais.", "{0} — {1}: {2} has been waiting for your reply for {3} h. Without action, VIT AUTO will take over.", "{0} — {1}: ينتظر {2} ردّك منذ {3} ساعة. بدون إجراء، ستتولى VIT AUTO الأمر.", "{0} — {1}: {2} espera su respuesta desde hace {3} h. Sin acción, VIT AUTO tomará el relevo.", "{0} — {1}：{2} 已等待您的回复 {3} 小时。若无操作，VIT AUTO 将接手。"],
+  // salesLeadScheduler
+  ["Quel est le résultat de cette demande ?", "What is the outcome of this request?", "ما نتيجة هذا الطلب؟", "¿Cuál es el resultado de esta solicitud?", "此申请的结果如何？"],
+  // salesLeadScheduler
+  ["{0} — {1} avec {2} : essai réalisé, client absent, reporté, intéressé, négociation, vente conclue… Mettez à jour le dossier en un clic.", "{0} — {1} with {2}: test drive done, customer absent, rescheduled, interested, negotiation, sale closed… Update the file in one click.", "{0} — {1} مع {2}: تمت التجربة، العميل غائب، مؤجل، مهتم، تفاوض، تم البيع… حدّث الملف بنقرة واحدة.", "{0} — {1} con {2}: prueba realizada, cliente ausente, aplazada, interesado, negociación, venta cerrada… Actualice el expediente con un clic.", "{0} — {1}，客户 {2}：已试驾、客户缺席、改期、有意向、议价、已成交……一键更新档案。"],
+  // salesLeadScheduler
+  ["Rappel — résultat de l'essai", "Reminder — test drive outcome", "تذكير — نتيجة التجربة", "Recordatorio — resultado de la prueba", "提醒 — 试驾结果"],
+  // salesLeadScheduler
+  ["{0} — {1} : indiquez le résultat de l'essai avec {2}.", "{0} — {1}: enter the outcome of the test drive with {2}.", "{0} — {1}: أدخل نتيجة التجربة مع {2}.", "{0} — {1}: indique el resultado de la prueba con {2}.", "{0} — {1}：请填写与 {2} 的试驾结果。"],
+  // salesLeadScheduler
+  ["Demande d'essai clôturée", "Test drive request closed", "تم إغلاق طلب التجربة", "Solicitud de prueba cerrada", "试驾申请已关闭"],
+  // salesLeadScheduler
+  ["Le vendeur n'a pas donné suite à votre demande pour {0}. Nous en sommes désolés — d'autres véhicules vous attendent sur VIT AUTO.", "The seller did not follow up on your request for {0}. We are sorry — other vehicles are waiting for you on VIT AUTO.", "لم يتابع البائع طلبك بخصوص {0}. نأسف لذلك — مركبات أخرى بانتظارك على VIT AUTO.", "El vendedor no ha dado curso a su solicitud para {0}. Lo sentimos: otros vehículos le esperan en VIT AUTO.", "卖方未跟进您对 {0} 的申请。我们深表歉意——VIT AUTO 上还有其他车辆等着您。"],
+  // ieTransactionController
+  ["Votre véhicule est en route ! {0}", "Your vehicle is on its way! {0}", "مركبتك في الطريق! {0}", "¡Su vehículo está en camino! {0}", "您的车辆已在途中！{0}"],
+  // salesLeadService
+  ["{0} — {1} : {2} ({3}) {4}. Répondez sous 2 h : Accepter, proposer un autre créneau ou refuser.", "{0} — {1}: {2} ({3}) {4}. Reply within 2 h: Accept, suggest another slot or decline.", "{0} — {1}: {2} ({3}) {4}. ردّ خلال ساعتين: قبول أو اقتراح موعد آخر أو رفض.", "{0} — {1}: {2} ({3}) {4}. Responda en 2 h: Aceptar, proponer otra franja o rechazar.", "{0} — {1}：{2}（{3}）{4}。请在 2 小时内回复：接受、提议其他时段或拒绝。"],
+];
+
+// ── Fragments français à l'intérieur des valeurs variables ─────────────────
+// Certaines valeurs portent un bout de phrase (« Motif : … », « Devis
+// estimatif : … », créneau « (Matin) ») : il est traduit dans la valeur, le
+// reste (motif saisi, adresse, nom) est recopié tel quel. Les dates longues
+// en français et « à 14:00 » sont reformatées par utils/traduireNotification.js.
+// [fragment français, anglais, arabe, espagnol, chinois]
+export const FRAGMENTS_VALEURS = [
+  [" Motif : ", " Reason: ", " السبب: ", " Motivo: ", " 原因："],
+  [" Devis estimatif : ", " Estimated quote: ", " عرض سعر تقديري: ", " Presupuesto estimado: ", " 预估报价："],
+  [" Instructions : ", " Instructions: ", " تعليمات: ", " Instrucciones: ", " 说明："],
+  ["(Matin)", "(Morning)", "(صباحًا)", "(Mañana)", "（上午）"],
+  ["(Après-midi)", "(Afternoon)", "(بعد الظهر)", "(Tarde)", "（下午）"],
+  ["(Soir)", "(Evening)", "(مساءً)", "(Noche)", "（晚上）"],
+  ["(Créneau personnalisé)", "(Custom slot)", "(موعد مخصص)", "(Franja personalizada)", "（自定义时段）"],
+  ["N° de suivi : ", "Tracking no.: ", "رقم التتبع: ", "N.º de seguimiento: ", "跟踪号："],
+  ["Suivez l'acheminement dans votre espace.", "Follow the shipment in your account.", "تابع الشحن في حسابك.", "Siga el transporte en su espacio.", "请在您的账户中跟踪运输。"],
+  ["souhaite être rappelé", "would like a call back", "يرغب في معاودة الاتصال به", "desea que le llamen", "希望您回电"],
+  ["souhaite essayer le véhicule le ", "would like to test drive the vehicle on ", "يرغب في تجربة المركبة يوم ", "desea probar el vehículo el ", "希望试驾该车辆，日期："],
+  ["ville non précisée", "city not specified", "المدينة غير محددة", "ciudad no indicada", "未注明城市"],
+  ["véhicule indisponible", "vehicle unavailable", "المركبة غير متاحة", "vehículo no disponible", "车辆不可用"],
+  ["refusé par le vendeur", "declined by the seller", "رفض البائع", "rechazado por el vendedor", "卖方拒绝"],
 ];

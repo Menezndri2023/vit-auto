@@ -35,6 +35,31 @@ describe("traduireTexteNotification", () => {
   });
 });
 
+describe("lot N2 — essais, import-export, logistique (31/12/2026)", () => {
+  it("traduit dates longues, heure, adresse et instructions d'un essai confirmé", () => {
+    const fr = "Peugeot 208 — mardi 5 janvier 2027 à 14:00 — 12 rue Atlas. Instructions : sonner au portail Retrouvez tous les détails et le contact du service client dans votre espace.";
+    expect(traduireTexteNotification(fr, "en"))
+      .toBe("Peugeot 208 — Tuesday, 5 January 2027 at 14:00 — 12 rue Atlas. Instructions: sonner au portail Find all the details and customer service contact in your account.");
+  });
+
+  it("traduit le créneau et la ville non précisée d'une nouvelle demande d'essai", () => {
+    const fr = "VIT-ESS-3 — Clio 5 : Karim (ville non précisée) souhaite essayer le véhicule le mercredi 6 janvier 2027 (Matin). Répondez sous 2 h : Accepter, proposer un autre créneau ou refuser.";
+    expect(traduireTexteNotification(fr, "es"))
+      .toBe("VIT-ESS-3 — Clio 5: Karim (ciudad no indicada) desea probar el vehículo el miércoles, 6 de enero de 2027 (Mañana). Responda en 2 h: Aceptar, proponer otra franja o rechazar.");
+  });
+
+  it("traduit « Motif : » et garde le motif saisi tel quel", () => {
+    expect(traduireTexteNotification("Votre annonce \"Hilux 2021\" a été refusée. Motif : photos floues", "en"))
+      .toBe("Your listing \"Hilux 2021\" has been declined. Reason: photos floues");
+    expect(traduireTexteNotification("Votre candidature a été refusée.", "zh")).toBe("您的申请被拒绝。");
+  });
+
+  it("ne traduit pas les textes de l'ancien paiement par entiercement", () => {
+    const fr = NOTIFICATIONS_TRADUITES.map(([f]) => f).join("\n");
+    expect(fr).not.toMatch(/entiercement|séquestre|Fonds libérés|sécurisé/);
+  });
+});
+
 describe("dictionnaire des notifications", () => {
   it("chaque traduction porte exactement les valeurs variables du français", () => {
     const reperes = (s) => (s.match(/\{\d+\}/g) || []).sort().join(",");
