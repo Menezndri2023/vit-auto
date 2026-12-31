@@ -62,7 +62,7 @@ export default function CGU() {
           Conditions Générales d'Utilisation
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          En vigueur depuis le 1er Janvier 2026 · mise à jour le 30 décembre 2026 · VIT AUTO · Casablanca, Maroc
+          En vigueur depuis le 1er Janvier 2026 · mise à jour le 31 décembre 2026 · VIT AUTO · Casablanca, Maroc
         </p>
       </div>
 
@@ -103,7 +103,7 @@ export default function CGU() {
       </Art>
 
       <Art n="4" title="Commandes et réservations">
-        <p>Toute réservation confirmée constitue un contrat entre le client et le partenaire. VIT AUTO génère automatiquement un contrat digital. Le client s'engage à :</p>
+        <p>Toute réservation confirmée constitue un contrat entre le client et le partenaire. VIT AUTO remet au client un reçu de réservation, qui ne remplace pas ce contrat : le partenaire peut établir son propre contrat écrit, notamment avec l'outil Documents de VIT AUTO. VIT AUTO n'est pas partie à ce contrat. Le client s'engage à :</p>
         <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
           <Li>Restituer le véhicule à la date et en l'état convenu</Li>
           <Li>Régler la caution directement au partenaire à la remise du véhicule — elle n'est pas incluse dans le montant de la réservation et vous est restituée au retour, déduction faite des dommages constatés</Li>

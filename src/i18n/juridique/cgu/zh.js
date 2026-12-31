@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "📄",
   badge: "使用条款",
   titre: "通用使用条款",
-  sousTitre: "自 2026 年 1 月 1 日起生效 · 2026 年 12 月 30 日更新 · VIT AUTO · 摩洛哥卡萨布兰卡",
+  sousTitre: "自 2026 年 1 月 1 日起生效 · 2026 年 12 月 31 日更新 · VIT AUTO · 摩洛哥卡萨布兰卡",
   sections: [
     { n: "1", titre: "目的与接受", blocs: [
       `本通用使用条款（“本条款”）规范 **VIT AUTO** 平台的使用，该平台可通过 *vit-auto.com* 及其移动应用访问。平台由 **${COMPANY_LEGAL}** 发布，注册资本 ${COMPANY.capital}，商业登记号 ${COMPANY.rc}（卡萨布兰卡），ICE ${COMPANY.ice}，注册地址为 ${COMPANY_ADDRESS}（以下简称“VIT AUTO”）。创建账户或使用服务，即表示您完全接受本条款。`,
@@ -25,7 +25,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
       "完整访问需创建账户并提供：姓名、有效电子邮箱、经验证的电话号码。合作伙伴须提供身份证件和**准确地址**（用于 GPS 配送计算，必填）。您须自行负责密码保密。",
     ] },
     { n: "4", titre: "订单与预订", blocs: [
-      "每笔已确认的预订均构成客户与合作伙伴之间的合同。VIT AUTO 会自动生成电子合同。客户承诺：",
+      "每笔已确认的预订均构成客户与合作伙伴之间的合同。VIT AUTO 向客户提供预订收据，该收据不能替代上述合同：合作伙伴可自行拟定书面合同，尤其可使用 VIT AUTO 的「文件」工具。VIT AUTO 并非该合同的当事方。客户承诺：",
       { liste: [
         "按约定日期和约定状态归还车辆",
         "在交车时直接向合作伙伴支付押金——押金不包含在预订金额内，还车时扣除查明的损坏后退还给您",

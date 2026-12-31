@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "📄",
   badge: "Terms of use",
   titre: "General Terms of Use",
-  sousTitre: "In force since 1 January 2026 · updated on 30 December 2026 · VIT AUTO · Casablanca, Morocco",
+  sousTitre: "In force since 1 January 2026 · updated on 31 December 2026 · VIT AUTO · Casablanca, Morocco",
   sections: [
     { n: "1", titre: "Purpose and acceptance", blocs: [
       `These General Terms of Use (the "Terms") govern the use of the **VIT AUTO** platform, available at *vit-auto.com* and through its mobile applications. The platform is published by **${COMPANY_LEGAL}**, with a share capital of ${COMPANY.capital}, RC ${COMPANY.rc} Casablanca, ICE ${COMPANY.ice}, whose registered office is at ${COMPANY_ADDRESS} (hereinafter "VIT AUTO"). By creating an account or using the services, you accept these Terms in full.`,
@@ -25,7 +25,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
       "Full access requires creating an account with: name, valid email address, verified phone number. Partners must provide an identity document and an **exact address** (required for the GPS delivery calculation). You alone are responsible for keeping your password confidential.",
     ] },
     { n: "4", titre: "Orders and bookings", blocs: [
-      "Every confirmed booking constitutes a contract between the customer and the partner. VIT AUTO automatically generates a digital contract. The customer undertakes to:",
+      "Every confirmed booking constitutes a contract between the customer and the partner. VIT AUTO gives the customer a booking receipt, which does not replace this contract: the partner may draw up their own written contract, in particular with the VIT AUTO Documents tool. VIT AUTO is not a party to this contract. The customer undertakes to:",
       { liste: [
         "Return the vehicle on the agreed date and in the agreed condition",
         "Pay the deposit directly to the partner when the vehicle is handed over — it is not included in the booking amount and is returned to you on return, less any damage found",

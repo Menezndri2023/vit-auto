@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "📄",
   badge: "Condiciones de uso",
   titre: "Condiciones Generales de Uso",
-  sousTitre: "En vigor desde el 1 de enero de 2026 · actualizadas el 30 de diciembre de 2026 · VIT AUTO · Casablanca, Marruecos",
+  sousTitre: "En vigor desde el 1 de enero de 2026 · actualizadas el 31 de diciembre de 2026 · VIT AUTO · Casablanca, Marruecos",
   sections: [
     { n: "1", titre: "Objeto y aceptación", blocs: [
       `Las presentes Condiciones Generales de Uso (las «Condiciones») regulan el uso de la plataforma **VIT AUTO**, accesible en *vit-auto.com* y en sus aplicaciones móviles. La plataforma es editada por **${COMPANY_LEGAL}**, con un capital de ${COMPANY.capital}, RC ${COMPANY.rc} Casablanca, ICE ${COMPANY.ice}, con domicilio social en ${COMPANY_ADDRESS} (en adelante, «VIT AUTO»). Al crear una cuenta o utilizar los servicios, usted acepta íntegramente las presentes Condiciones.`,
@@ -25,7 +25,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
       "El acceso completo requiere crear una cuenta con: nombre, correo electrónico válido y número de teléfono verificado. Los socios deben aportar un documento de identidad y una **dirección exacta** (obligatoria para el cálculo GPS de la entrega). Usted es el único responsable de la confidencialidad de su contraseña.",
     ] },
     { n: "4", titre: "Pedidos y reservas", blocs: [
-      "Toda reserva confirmada constituye un contrato entre el cliente y el socio. VIT AUTO genera automáticamente un contrato digital. El cliente se compromete a:",
+      "Toda reserva confirmada constituye un contrato entre el cliente y el socio. VIT AUTO entrega al cliente un recibo de reserva, que no sustituye a este contrato: el socio puede redactar su propio contrato escrito, en particular con la herramienta Documentos de VIT AUTO. VIT AUTO no es parte de este contrato. El cliente se compromete a:",
       { liste: [
         "Devolver el vehículo en la fecha y en el estado acordados",
         "Abonar la fianza directamente al socio en la entrega del vehículo — no está incluida en el importe de la reserva y se le devuelve a la devolución, descontados los daños constatados",
