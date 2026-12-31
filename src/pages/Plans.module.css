@@ -670,3 +670,30 @@
   .howCard h3 { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .howCard p { grid-column: 2; grid-row: 3; }
 }
+
+/* ── Offre Partenaire Fondateur, 4ᵉ après les formules (31/12/2026) ── */
+.fondateurSection { max-width: 1100px; margin: 0 auto; padding: 8px 24px 40px; }
+.fondateurCarte {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;
+  padding: 28px 32px; border-radius: 20px; border: 2px solid #fbbf24;
+  background: linear-gradient(135deg, #fffbf0 0%, #fff7ed 100%);
+}
+.fondateurTexte { flex: 1 1 420px; min-width: 0; }
+.fondateurPastille {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 99px;
+  background: #fbbf24; color: #7c2d12; font-weight: 900; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase;
+}
+.fondateurSurtitre { margin: 12px 0 2px; font-size: .82rem; font-weight: 700; color: #92400e; }
+.fondateurTitre { margin: 0 0 6px; font-size: 1.2rem; font-weight: 900; color: #0f1b3f; }
+.fondateurSous { margin: 0; color: #78350f; font-size: .9rem; line-height: 1.5; }
+.fondateurCta {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  background: #f59e0b; color: #fff; font-weight: 800; font-size: .92rem; padding: 0 24px; border-radius: 11px;
+  text-decoration: none; box-shadow: 0 4px 16px rgba(245,158,11,.35); white-space: nowrap;
+}
+.fondateurCta:hover { background: #d97706; }
+@media (max-width: 640px) {
+  .fondateurSection { padding: 8px 12px 32px; }
+  .fondateurCarte { padding: 22px 18px; }
+  .fondateurCta { width: 100%; }
+}

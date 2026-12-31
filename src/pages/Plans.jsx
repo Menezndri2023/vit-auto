@@ -12,6 +12,7 @@ import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, PLACES_VITRINE_PAR_PLAN, LIBELLE_PL
 import { ACTIVITIES, SECTEUR_LABELS, secteursDuPartenaire } from "../constants/partnerTaxonomy";
 import { libelleTraduit } from "../i18n/libelles";
 import styles from "./Plans.module.css";
+import ComparatifFormules from "../components/ComparatifFormules/ComparatifFormules.jsx";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { useOffrePartenaire, dateFinOffre } from "../hooks/useOffrePartenaire";
 import { GRILLES_COMMISSION_REPLI } from "../constants/grillesCommission";
@@ -352,40 +353,6 @@ export default function Plans() {
         </div>
       </section>
 
-      {/* ════ OFFRE PARTENAIRE — masquée quand elle est fermée (date de fin ou interrupteur) ════ */}
-      {offre.ouverte && <section style={{ padding: "0 24px 24px", maxWidth: 1100, margin: "0 auto" }}>
-        <div style={{
-          background: "linear-gradient(135deg, #fffbf0 0%, #fff7ed 100%)",
-          border: "2px solid #fbbf24", borderRadius: 20, padding: "28px 32px",
-          display: "flex", alignItems: "center", justifyContent: "space-between",
-          flexWrap: "wrap", gap: 20,
-        }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-              <span style={{ fontSize: "1.6rem" }}><Ico e="👑" /></span>
-              <span style={{
-                background: "#fbbf24", color: "#7c2d12", fontWeight: 900,
-                fontSize: "0.7rem", padding: "3px 12px", borderRadius: 99,
-                letterSpacing: "0.08em", textTransform: "uppercase",
-              }}>{t("plans.limited", { date: dateFinOffre(offre.finInscriptions, lang) })}</span>
-            </div>
-            <h3 style={{ margin: "0 0 4px", fontWeight: 900, color: "#0f1b3f", fontSize: "1.1rem" }}>
-              {t("plans.founder.title")}
-            </h3>
-            <p style={{ margin: 0, color: "#78350f", fontSize: "0.88rem" }}>
-              {t("plans.founder.sub")} {afficherFondateur ? t("plans.founderTail", { n: fp.durationMonths }) : t("plans.founderTailTools", { n: fp.durationMonths })}
-            </p>
-          </div>
-          <Link to="/partenaires#offre-fondateur" style={{
-            background: "#f59e0b", color: "#fff", fontWeight: 800, fontSize: "0.9rem",
-            padding: "12px 24px", borderRadius: 11, textDecoration: "none",
-            boxShadow: "0 4px 16px rgba(245,158,11,.35)", whiteSpace: "nowrap",
-          }}>
-            {t("plans.founder.cta")}
-          </Link>
-        </div>
-      </section>}
-
       {/* ════ PLANS GRID ════ */}
       <section className={styles.plansSection}>
         <div className={styles.sectionHeader}>
@@ -579,6 +546,28 @@ export default function Plans() {
           ))}
         </div>
       </section>
+
+      {/* ════ OFFRE PARTENAIRE FONDATEUR — 4ᵉ, après les formules (exploitant
+          31/12/2026 : Gratuit → Pro → Premium → Offre Fondateur). Masquée
+          quand elle est fermée (date de fin ou interrupteur). ════ */}
+      {offre.ouverte && (
+        <section className={styles.fondateurSection} aria-labelledby="offre-fondateur-titre" data-offre-fondateur>
+          <div className={styles.fondateurCarte}>
+            <div className={styles.fondateurTexte}>
+              <span className={styles.fondateurPastille}><Ico e="👑" /> {t("plans.limited", { date: dateFinOffre(offre.finInscriptions, lang) })}</span>
+              <p className={styles.fondateurSurtitre}>{t("plans.founderSection.title")}</p>
+              <h2 id="offre-fondateur-titre" className={styles.fondateurTitre}>{t("plans.founder.title")}</h2>
+              <p className={styles.fondateurSous}>
+                {t("plans.founder.sub")} {afficherFondateur ? t("plans.founderTail", { n: fp.durationMonths }) : t("plans.founderTailTools", { n: fp.durationMonths })}
+              </p>
+            </div>
+            <Link to="/partenaires#offre-fondateur" className={styles.fondateurCta}>{t("plans.founder.cta")}</Link>
+          </div>
+        </section>
+      )}
+
+      {/* ════ COMPARATIF — mêmes constantes que les verrous ════ */}
+      <ComparatifFormules fondateur={offre.ouverte ? { mois: fp.durationMonths } : null} />
 
       {/* ════ COMMISSION TABLE ════ */}
       <section className={styles.commSection}>

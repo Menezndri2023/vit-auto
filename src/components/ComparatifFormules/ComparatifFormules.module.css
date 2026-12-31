@@ -1,0 +1,37 @@
+/* Comparatif des formules : lisible d'un coup d'œil, défilement horizontal
+   sur téléphone avec la colonne des fonctions figée. */
+.section { max-width: 1100px; margin: 0 auto; padding: 8px 24px 48px; }
+.entete { text-align: center; margin-bottom: 20px; }
+.entete h2 { margin: 0 0 6px; font-size: 1.6rem; font-weight: 900; color: var(--c-text-primary, #0f1b3f); }
+.entete p { margin: 0; color: var(--c-text-secondary, #4a5876); font-size: .95rem; }
+.defilement { overflow-x: auto; border: 1px solid var(--c-border, #e5eaf5); border-radius: 16px; background: #fff; -webkit-overflow-scrolling: touch; }
+.table { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 0; font-size: .88rem; }
+.table th, .table td { padding: 12px 14px; border-bottom: 1px solid var(--c-border, #e5eaf5); text-align: center; vertical-align: middle; }
+.table thead th { position: sticky; top: 0; background: #fff; font-size: .95rem; font-weight: 800; color: var(--c-text-primary, #0f1b3f); z-index: 2; }
+.table tbody th[scope="row"] {
+  position: sticky; left: 0; z-index: 1; background: #fff;
+  text-align: left; font-weight: 600; color: var(--c-text-primary, #0f1b3f); min-width: 220px;
+}
+.coin { position: sticky; left: 0; z-index: 3 !important; }
+.groupe th {
+  text-align: left !important; background: var(--c-bg-subtle, #f0f4ff) !important;
+  font-size: .8rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--c-brand, #0f1b3f);
+}
+.groupe th span { display: block; margin-top: 2px; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--c-text-secondary, #4a5876); font-size: .8rem; }
+.colPro { background: #fffaf0; }
+thead .colPro { background: #fffaf0 !important; }
+.colFondateur { background: #fff7e6; }
+thead .colFondateur { background: #fff7e6 !important; }
+.recommande, .offert { display: block; margin-top: 4px; font-size: .7rem; font-weight: 700; }
+.recommande { color: #b45309; }
+.offert { color: #92400e; }
+.oui { color: var(--c-success, #10b981); }
+.non { color: #cbd5e1; }
+.valeur { font-weight: 700; color: var(--c-text-primary, #0f1b3f); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+tbody:last-child tr:last-child th, tbody:last-child tr:last-child td { border-bottom: 0; }
+@media (max-width: 640px) {
+  .section { padding: 8px 12px 36px; }
+  .entete h2 { font-size: 1.3rem; }
+  .table tbody th[scope="row"] { min-width: 160px; font-size: .82rem; }
+}

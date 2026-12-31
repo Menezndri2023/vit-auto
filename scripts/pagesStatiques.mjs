@@ -82,8 +82,9 @@ export const PAGES = [
     route: "/plans", titre: "plans.hero.title", desc: "plans.metaDesc", h1: ["plans.hero.title"],
     blocs: [
       p("plans.hero.sub"),
-      h("plans.founder.title"), p("plans.founder.sub"),
       h("plans.choose.title"), p("plans.choose.sub", "plans.choose.sub2"),
+      h("plans.founder.title"), p("plans.founder.sub"),
+      h("cmp.titre"), p("cmp.sous"),
       h("plans.comm.title"), p("plans.comm.sub", "faq.partners.2.a"),
       h("plans.how.title"), liste(...[1, 2, 3, 4].map((n) => [`plans.how${n}`, `plans.how${n}d`])),
       h("plans.cta.title"), p("plans.cta.sub"),
