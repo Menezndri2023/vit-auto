@@ -210,8 +210,13 @@ ${l.description ? `<p>${echapper(resumer(l.description, 1500))}</p>` : ""}
 const CHAMPS_PARTENAIRE = "firstName lastName vitrineSlug kycStatus identity.status country defaultLocation.city business.companyName business.logo business.description rating";
 
 async function pageVitrine(res, filtre, cheminDemande) {
+  // `$and`, pas un étalement : la clause des comptes de test porte sur `_id`,
+  // comme le filtre de /partner/:id. Étalée après lui, elle l'ÉCRASAIT, et
+  // findOne rendait le premier compte venu : tout lien /partner/:id partagé
+  // sur WhatsApp s'affichait « Admin VIT AUTO » (signalé par l'exploitant
+  // le 31/12/2026, sur le lien d'un partenaire).
   const horsTest = await clauseHorsComptesDeTest("_id");
-  const partenaire = await User.findOne({ ...filtre, isActive: true, role: { $in: ["partenaire", "admin"] }, ...(horsTest || {}) })
+  const partenaire = await User.findOne({ $and: [filtre, { isActive: true, role: { $in: ["partenaire", "admin"] } }, ...(horsTest ? [horsTest] : [])] })
     .select(CHAMPS_PARTENAIRE).lean();
   if (!partenaire) return pageDefaut(res, cheminDemande);
 

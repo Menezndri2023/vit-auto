@@ -27,13 +27,13 @@ n'encaisse rien (pied de page de chaque PDF).
 - Prix de la réservation considérés comme TTC. Si le partenaire est assujetti, la facture détaille le HT et la TVA.
 - Jamais de commission VIT AUTO sur un document remis au client. La ligne a aussi été retirée du reçu de réservation, et du JSON lu par le client.
 
-## Paliers
+## Paliers (formules du 11/12/2026 : Gratuit, Pro, Premium — identifiant interne du Pro : `business`)
 | Outil | Palier |
 |---|---|
 | Contrat standard, téléchargé par le partenaire (brouillon, invisible du client) | Gratuit |
-| Envoi au client, signature en ligne, logo (`documentsClient`) | Essentiel |
-| Facture client (`factureClient`) — location, chauffeur, loisirs | Essentiel |
-| Clauses personnalisées (`clausesContrat`) | Business |
+| Envoi au client, signature en ligne, logo (`documentsClient`) | Pro |
+| Facture client (`factureClient`) — location, chauffeur, loisirs | Pro |
+| Clauses personnalisées (`clausesContrat`) | Pro |
 
 ## Code
 - Logique métier : `server/services/documentsPro/documentsPro.js`.
@@ -52,21 +52,21 @@ Un seul moteur pour tous les documents. Chaque type est décrit dans `server/ser
 
 | Document | Source | Possible quand | Signé par le client | Palier |
 |---|---|---|---|---|
-| Contrat de location (CL) | location | demande acceptée | oui | gratuit en brouillon, envoi Essentiel |
-| Contrat téléversé par le partenaire | location | idem | oui | Business (`contratTeleverse`) |
-| État des lieux départ / retour (EL) | location | relevé photo fait | oui | Business (`etatDesLieux`) |
-| Facture (FA) | location, chauffeur, loisirs, pièce, vente | demande acceptée ; vente déclarée | non | Essentiel (`factureClient`) |
-| Avoir (AV) | depuis une facture | à tout moment | non | Essentiel |
-| Devis (DV) | pièce | avant ou juste après acceptation | non | gratuit en brouillon, envoi Essentiel |
+| Contrat de location (CL) | location | demande acceptée | oui | gratuit en brouillon, envoi Pro |
+| Contrat téléversé par le partenaire | location | idem | oui | Pro (`contratTeleverse`) |
+| État des lieux départ / retour (EL) | location | relevé photo fait | oui | Pro (`etatDesLieux`) |
+| Facture (FA) | location, chauffeur, loisirs, pièce, vente | demande acceptée ; vente déclarée | non | Pro (`factureClient`) |
+| Avoir (AV) | depuis une facture | à tout moment | non | Pro |
+| Devis (DV) | pièce | avant ou juste après acceptation | non | gratuit en brouillon, envoi Pro |
 | Bon de livraison (BL) | pièce | commande acceptée | oui (réception) | idem |
 | Ordre de mission (OM) | chauffeur | demande acceptée | non | idem |
 | Décharge de responsabilité (DR) | loisirs | demande acceptée | oui | idem |
 | Bon de commande (BC) | vente (demande d'essai) | après l'essai | oui | idem |
-| Reçu d'acompte (RA) | vente | après l'essai, plusieurs possibles | non | Essentiel (`factureClient`) |
-| Facture proforma (PF) | import | dossier confirmé | non | gratuit en brouillon, envoi Essentiel |
+| Reçu d'acompte (RA) | vente | après l'essai, plusieurs possibles | non | Pro (`factureClient`) |
+| Facture proforma (PF) | import | dossier confirmé | non | gratuit en brouillon, envoi Pro |
 | Mandat d'importation (MI) | import | offre finale acceptée | oui | idem |
 | Liste de colisage (LC) | import | préparation de l'export | non | idem |
-| Export comptable (CSV) | registre | — | — | Business (`exportComptable`) |
+| Export comptable (CSV) | registre | — | — | Pro (`exportComptable`) |
 
 ### Règles ajoutées
 - **Contrat téléversé.** Le partenaire dépose son PDF (3 Mo et 30 pages au plus, non protégé) dans l'onglet Documents. Il est vérifié avant d'être rangé dans le dossier privé. À l'émission, VIT AUTO génère la page de conditions particulières (parties, véhicule, dates, prix, caution) et y annexe le PDF du partenaire. L'adresse du modèle est figée sur le contrat : un nouveau modèle ne change pas un contrat déjà émis. Si le modèle est injoignable, le PDF n'est pas livré à moitié (503).

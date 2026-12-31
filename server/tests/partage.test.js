@@ -125,6 +125,25 @@ describe("Pages lisibles sans JavaScript (moteurs de réponse)", () => {
     expect(balise(res.body, "robots")).toBeUndefined();
   });
 
+  // 31/12/2026 : la clause des comptes de test (sur `_id`) écrasait le filtre
+  // de /partner/:id dès qu'il existait un compte de test ou un loueur
+  // injoignable — l'aperçu montrait alors le premier compte venu
+  // (« Admin VIT AUTO » en production). Les tests précédents passaient parce
+  // que leur base n'en contenait aucun.
+  it("vitrine /partner/:id quand la base contient un administrateur et un loueur injoignable : c'est bien CE partenaire", async () => {
+    await createUser({ role: "admin", firstName: "Admin", lastName: "VIT AUTO" });
+    const injoignable = await createUser({ role: "partenaire", lastLogin: null, business: { companyName: "Loueur Injoignable" } });
+    const p = await createUser({ role: "partenaire", firstName: "Isaac", business: { companyName: "Casa Changan" } });
+    await createVehicleDoc({ owner: p._id, title: "Changan CS35+" });
+    cacheClear();
+    const res = await appel(apercuPartenaire, { id: String(p._id) });
+    expect(balise(res.body, "og:title")).toBe("Casa Changan — sur VIT AUTO");
+    expect(res.body).not.toMatch(/Admin VIT AUTO|Loueur Injoignable/);
+    // Le loueur injoignable, lui, reste hors des aperçus : page générique.
+    const masque = await appel(apercuPartenaire, { id: String(injoignable._id) });
+    expect(masque.body).not.toMatch(/Loueur Injoignable|Admin VIT AUTO/);
+  });
+
   it("vitrine avec adresse courte demandée par /partner/:id : le canonique reste l'adresse courte", async () => {
     const p = await createUser({ role: "partenaire", business: { companyName: "Atlas Duo" } });
     await User.updateOne({ _id: p._id }, { $set: { vitrineSlug: "atlas-duo" } });
